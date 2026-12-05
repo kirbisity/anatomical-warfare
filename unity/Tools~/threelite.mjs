@@ -1619,6 +1619,10 @@ export class Material {
     this.metalness = parameters.metalness ?? 0;
     this.side = parameters.side ?? FrontSide;
     this.map = parameters.map ?? null;
+    // (the maps a material is given: wardrobe/detailtex.js wearTile leaves a material with a normal map alone, as it is a sheet's)
+    this.normalMap = parameters.normalMap ?? null;
+    this.roughnessMap = parameters.roughnessMap ?? null;
+    this.metalnessMap = parameters.metalnessMap ?? null;
     this.vertexColors = Boolean(parameters.vertexColors);
     this.visible = parameters.visible ?? true;
     this.transparent = Boolean(parameters.transparent);
@@ -1645,6 +1649,9 @@ export function makeDocument() {
         get: (target, name) => {
           if (name in target) return target[name];
           if (name === 'createLinearGradient' || name === 'createRadialGradient') return () => ({ addColorStop() {} });
+          // (G4-W2b: a canvas's pixels, read back by chinahelmview.js chinaNormalCanvas: nothing is drawn here, so every pixel is transparent black)
+          if (name === 'getImageData' || name === 'createImageData') return (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) });
+          if (name === 'measureText') return () => ({ width: 0 });
           return () => {};
         },
         set: (target, name, value) => { target[name] = value; return true; },
@@ -1808,3 +1815,167 @@ export class Texture {
   }
 }
 W2_CLASSES.Texture = Texture;
+
+// ==== SLICE G4-W2b (every helmet the pilots wear; headfit.js fitHeadgear): more of r128, written out from its source ================================
+
+Float32BufferAttribute.prototype.setX = function setX(index, x) { this.array[index * this.itemSize] = x; return this; };
+Float32BufferAttribute.prototype.setY = function setY(index, y) { this.array[index * this.itemSize + 1] = y; return this; };
+
+// r128 Object3D.translateOnAxis / translateX / translateY / translateZ (the axis turned by the object's quaternion, the position moved along it)
+Object3D.prototype.translateOnAxis = function translateOnAxis(axis, distance) {
+  const v = new Vector3().copy(axis).applyQuaternion(this.quaternion);
+  this.position.add(v.multiplyScalar(distance));
+  return this;
+};
+Object3D.prototype.translateX = function translateX(distance) { return this.translateOnAxis(new Vector3(1, 0, 0), distance); };
+Object3D.prototype.translateY = function translateY(distance) { return this.translateOnAxis(new Vector3(0, 1, 0), distance); };
+Object3D.prototype.translateZ = function translateZ(distance) { return this.translateOnAxis(new Vector3(0, 0, 1), distance); };
+
+// r128 Texture's wrap and repeat, held by a canvas texture too
+for (const Class of [CanvasTexture, Texture]) {
+  Object.defineProperty(Class.prototype, 'repeat', { get() { return (this._repeat ??= new Vector2(1, 1)); }, configurable: true });
+}
+
+// r128 CircleGeometry(radius, segments, thetaStart, thetaLength): a fan from the centre, +z normals
+export class CircleGeometry extends BufferGeometry {
+  constructor(radius = 1, segments = 8, thetaStart = 0, thetaLength = TAU) {
+    super();
+    segments = Math.max(3, segments);
+    const indices = [], vertices = [], normals = [], uvs = [];
+    vertices.push(0, 0, 0);
+    normals.push(0, 0, 1);
+    uvs.push(0.5, 0.5);
+    for (let s = 0, i = 3; s <= segments; s += 1, i += 3) {
+      const segment = thetaStart + (s / segments) * thetaLength;
+      vertices.push(radius * Math.cos(segment), radius * Math.sin(segment), 0);
+      normals.push(0, 0, 1);
+      uvs.push((vertices[i] / radius + 1) / 2, (vertices[i + 1] / radius + 1) / 2);
+    }
+    for (let i = 1; i <= segments; i += 1) indices.push(i, i + 1, 0);
+    Object.assign(this, indexed(vertices, normals, uvs, indices));
+  }
+}
+W2_CLASSES.CircleGeometry = CircleGeometry;
+
+// r128 Object3D.lookAt for a mesh in a group whose own world matrix has no turn or scale (the hood's ear holes: the group is the headgear's, still at rest while it is built):
+// the world position is the parent chain's matrices times the position, and the turn into the parent's frame is the identity. Any other parent is not written out.
+const plainLookAt = Object3D.prototype.lookAt;
+Object3D.prototype.lookAt = function lookAt(target) {
+  if (!this.parent) return plainLookAt.call(this, target);
+  const chain = [];
+  for (let node = this.parent; node; node = node.parent) chain.unshift(node);
+  const world = new Matrix4();
+  for (const node of chain) {
+    node.updateMatrix();
+    world.multiply(node.matrix);
+  }
+  const e = world.elements;
+  const identityTurn = e[0] === 1 && e[5] === 1 && e[10] === 1 && e[1] === 0 && e[2] === 0 && e[4] === 0 && e[6] === 0 && e[8] === 0 && e[9] === 0;
+  if (!identityTurn) throw new Error('threelite: lookAt of an object in a turned or scaled group is not written out');
+  // (the target and the position in the world: the group's own offset added to the position)
+  const own = this.position.clone();
+  this.position.set(own.x + e[12], own.y + e[13], own.z + e[14]);
+  plainLookAt.call({ ...this, parent: null, position: this.position, quaternion: this.quaternion }, target);
+  this.position.copy(own);
+  return this;
+};
+
+// r128 Matrix3 (column-major elements as three has them): getNormalMatrix is setFromMatrix4, invert, transpose, as r128 writes them; and what headfit.js and headtuck.js call on it
+export class Matrix3 {
+  constructor() { this.isMatrix3 = true; this.elements = [1, 0, 0, 0, 1, 0, 0, 0, 1]; }
+  set(n11, n12, n13, n21, n22, n23, n31, n32, n33) {
+    const te = this.elements;
+    te[0] = n11; te[1] = n21; te[2] = n31;
+    te[3] = n12; te[4] = n22; te[5] = n32;
+    te[6] = n13; te[7] = n23; te[8] = n33;
+    return this;
+  }
+  setFromMatrix4(m) {
+    const me = m.elements;
+    return this.set(me[0], me[4], me[8], me[1], me[5], me[9], me[2], me[6], me[10]);
+  }
+  invert() {
+    const te = this.elements;
+    const n11 = te[0], n21 = te[1], n31 = te[2], n12 = te[3], n22 = te[4], n32 = te[5], n13 = te[6], n23 = te[7], n33 = te[8];
+    const t11 = n33 * n22 - n32 * n23;
+    const t12 = n32 * n13 - n33 * n12;
+    const t13 = n23 * n12 - n22 * n13;
+    const det = n11 * t11 + n21 * t12 + n31 * t13;
+    if (det === 0) return this.set(0, 0, 0, 0, 0, 0, 0, 0, 0);
+    const detInv = 1 / det;
+    te[0] = t11 * detInv;
+    te[1] = (n31 * n23 - n33 * n21) * detInv;
+    te[2] = (n32 * n21 - n31 * n22) * detInv;
+    te[3] = t12 * detInv;
+    te[4] = (n33 * n11 - n31 * n13) * detInv;
+    te[5] = (n31 * n12 - n32 * n11) * detInv;
+    te[6] = t13 * detInv;
+    te[7] = (n21 * n13 - n23 * n11) * detInv;
+    te[8] = (n22 * n11 - n21 * n12) * detInv;
+    return this;
+  }
+  transpose() {
+    const m = this.elements;
+    let tmp = m[1]; m[1] = m[3]; m[3] = tmp;
+    tmp = m[2]; m[2] = m[6]; m[6] = tmp;
+    tmp = m[5]; m[5] = m[7]; m[7] = tmp;
+    return this;
+  }
+  getNormalMatrix(matrix4) { return this.setFromMatrix4(matrix4).invert().transpose(); }
+}
+W2_CLASSES.Matrix3 = Matrix3;
+
+Vector3.prototype.applyMatrix3 = function applyMatrix3(m) {
+  const x = this.x, y = this.y, z = this.z;
+  const e = m.elements;
+  this.x = e[0] * x + e[3] * y + e[6] * z;
+  this.y = e[1] * x + e[4] * y + e[7] * z;
+  this.z = e[2] * x + e[5] * y + e[8] * z;
+  return this;
+};
+Vector3.prototype.fromBufferAttribute = function fromBufferAttribute(attribute, index) {
+  this.x = attribute.getX(index);
+  this.y = attribute.getY(index);
+  this.z = attribute.getZ(index);
+  return this;
+};
+
+// r128 Object3D.updateWorldMatrix(updateParents, updateChildren)
+Object3D.prototype.updateWorldMatrix = function updateWorldMatrix(updateParents, updateChildren) {
+  const parent = this.parent;
+  if (updateParents === true && parent !== null) parent.updateWorldMatrix(true, false);
+  if (this.matrixAutoUpdate) this.updateMatrix();
+  if (this.parent === null) this.matrixWorld.copy(this.matrix);
+  else this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix);
+  if (updateChildren === true) for (const child of this.children) child.updateWorldMatrix(false, true);
+};
+
+// r128 BufferGeometry.clone (attributes' arrays copied, the index and the groups), and a bounding sphere nothing here reads
+BufferGeometry.prototype.clone = function clone() {
+  const copy = new BufferGeometry();
+  for (const name of Object.keys(this.attributes)) {
+    const a = this.attributes[name];
+    copy.attributes[name] = new Float32BufferAttribute(a.array, a.itemSize);
+  }
+  if (this.index) copy.index = { array: this.index.array.slice() };
+  copy.groups = this.groups.map((g) => ({ ...g }));
+  return copy;
+};
+BufferGeometry.prototype.computeBoundingSphere = function computeBoundingSphere() {};
+
+// r128 BufferAttribute's index as headtuck.js reads it (`index.count`, `index.getX(i)`): the geometry's index keeps the array it was given and answers both
+{
+  const own = new WeakMap();
+  Object.defineProperty(BufferGeometry.prototype, 'index', {
+    configurable: true,
+    get() { return own.get(this) ?? null; },
+    set(value) {
+      if (value && value.array && value.getX === undefined) {
+        const array = value.array;
+        Object.defineProperty(value, 'count', { get: () => array.length });
+        value.getX = (i) => array[i];
+      }
+      own.set(this, value);
+    },
+  });
+}

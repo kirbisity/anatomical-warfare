@@ -20,7 +20,7 @@ import { gzipSync } from 'node:zlib';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
 export const OUT = join(ROOT, 'unity', 'Assets', 'Hacs', 'Viewer', 'Resources', 'hacs-helmsheets.bytes');
-export const SHEETS = ['knightSallet', 'maskMenpo'];
+export const SHEETS = ['knightSallet', 'maskMenpo', 'formKettleRidged', 'formTurbanTurkman'];
 export const KINDS = ['albedo', 'normal', 'orm'];
 
 /** The sheets as decoded images [{ name, kind, width, height, rgba }] (the order of SHEETS, then KINDS). */
