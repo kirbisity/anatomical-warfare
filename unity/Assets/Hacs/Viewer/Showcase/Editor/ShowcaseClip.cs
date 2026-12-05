@@ -50,6 +50,7 @@ namespace Hacs.Viewer.Showcase.Editor
             viewer.Open(Source());
             viewer.Playback.Playing = false;
             director.SetLook(ShowcaseLooks.ForPlace(viewer.Source?.Arena?.Place));
+            director.ProbeSync = true;
             ShowcaseCut cut = director.BeginCut(seconds);
             Debug.Log("[clip] " + cut.Describe());
             List<Still> stills = withStills ? StillsOf(cut) : new List<Still>();
@@ -109,6 +110,8 @@ namespace Hacs.Viewer.Showcase.Editor
                         CutCamera c = cut.Camera(t, 1f / fps);
                         Debug.Log("[clip] still " + path + " at clip " + t.ToString("0.00") + " s, fight " + cut.FightAt(t).ToString("0.00") + " s, " + c.Kind + " eye " + c.Eye + " aim " + c.Aim);
                         shotsJson.Add(ShotJson(stills[still].Name, t, cut.FightAt(t), c));
+                        var seen = director.AmbientSeen;
+                        Debug.Log("[clip] ambient from the probe: up " + seen.up + " down " + seen.down + " sunward " + seen.sunward);
                         if (still == stills.Count - 1) File.WriteAllText(Path.Combine(outDir, "shots.json"), "[\n " + string.Join(",\n ", shotsJson) + "\n]\n");
                         still++;
                     }

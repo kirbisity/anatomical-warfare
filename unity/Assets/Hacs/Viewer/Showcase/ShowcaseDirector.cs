@@ -123,6 +123,7 @@ namespace Hacs.Viewer.Showcase
             if (pipeline != null) QualitySettings.renderPipeline = pipeline;
             ShaderLookup.Override = Resolve;
             Hacs.Viewer.Env.Plants.PlantField.TreesCast = true;
+            _hacsLookBefore = Shader.GetGlobalFloat(Hacs.Viewer.Env.EnvGlobals.HacsLook);
             RenderPipelineManager.beginContextRendering += OnBeginRendering;
             viewer.Opened += OnOpened;
             viewer.AfterCameraPlaced = Place;
@@ -184,6 +185,8 @@ namespace Hacs.Viewer.Showcase
             if (!_begun) return;
             _begun = false;
             ShaderLookup.Override = null;
+            Shader.SetGlobalFloat(Hacs.Viewer.Env.EnvGlobals.HacsLook, _hacsLookBefore);
+            Shader.SetGlobalVector("_HacsAirTone", Vector4.zero);
             Hacs.Viewer.Env.Plants.PlantField.TreesCast = false;
             RenderPipelineManager.beginContextRendering -= OnBeginRendering;
             RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
@@ -272,11 +275,10 @@ namespace Hacs.Viewer.Showcase
             _sunIntensity = l.SunIntensity;
             RenderSettings.sun = sun;
 
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            // (F2: the sky's fill on the shade, the profile's: the A/B found the showcase's shade near black where the page's reads)
-            RenderSettings.ambientSkyColor = l.AmbientSky * Profile.AmbientFill;
-            RenderSettings.ambientEquatorColor = l.AmbientEquator * Profile.AmbientFill;
-            RenderSettings.ambientGroundColor = l.AmbientGround * Profile.AmbientFill;
+            // (F2: the sky's fill on the shade, the profile's: the A/B found the showcase's shade near black where the page's reads.
+            // F3: the look's three colours until the fight's probe has given its own: ApplyAmbient)
+            _ambientHave = false;
+            ApplyAmbient();
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = l.FogColour;
@@ -285,6 +287,15 @@ namespace Hacs.Viewer.Showcase
             RenderSettings.reflectionIntensity = 1f;
 
             if (_look < skyboxes.Length && skyboxes[_look] != null) RenderSettings.skybox = skyboxes[_look];
+            // (F3: the mist's sky reads its light from these: the camera's sky and the probe's are one)
+            Vector3 toSun = -sun.transform.forward;
+            Shader.SetGlobalVector("_HacsSkyZenith", l.SkyZenith);
+            Shader.SetGlobalVector("_HacsSkyHorizon", l.SkyHorizon);
+            Shader.SetGlobalVector("_HacsSkyGlow", new Vector4(l.SkyGlow.r, l.SkyGlow.g, l.SkyGlow.b, Mathf.Max(1f, l.SkyGlowTight)));
+            Shader.SetGlobalVector("_HacsSkySunDir", new Vector4(toSun.x, toSun.y, toSun.z, l.SkyCloud));
+            Shader.SetGlobalVector("_HacsAirTone", l.AirTone);
+            _ambientHave = false;
+            _probeAge = 1 << 20;
             viewer.ViewCamera.clearFlags = CameraClearFlags.Skybox;
             viewer.ViewCamera.backgroundColor = l.FogColour;
 
@@ -300,15 +311,170 @@ namespace Hacs.Viewer.Showcase
             }
         }
 
+        // ---- the fight's probe (F3): the steel's mirror and the ambient light, taken where the men stand
+
+        private int _probeAge = 1 << 20, _probeRead = -1;
+        private Vector3 _probeAt;
+        private bool _ambientHave;
+        private SphericalHarmonicsL2 _ambient, _ambientWant;
+        private readonly Color[][] _probeFaces = new Color[6][];
+        private int _probeFacesIn, _probeTake;
+        /// <summary>The captures and the clip wait for the probe's picture (so a frame's light does not depend on when the GPU answered); a playing scene does not.</summary>
+        public bool ProbeSync;
+        /// <summary>The ambient light the probe last gave, looking up, down and toward the sun (for the reports and the tests).</summary>
+        public (Color up, Color down, Color sunward) AmbientSeen { get; private set; }
+
+        /// <summary>
+        /// Stand the reflection probe at the fight (above the men's heads, so they are small in it), take it again every <see cref="ShowcaseProfile.ProbeEvery"/> frames or
+        /// when the fight has moved 2 m, and make its picture the ambient light: the nine spherical harmonics of its cube, as a light probe is, eased in.
+        /// </summary>
+        private void FollowProbe(Vector3 centre)
+        {
+            if (probe == null) return;
+            if (!Profile.Probes)
+            {
+                RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+                if (_ambientHave) { _ambientHave = false; ApplyAmbient(); }
+                return;
+            }
+            _probeAge++;
+            var want = new Vector3(centre.x, GroundAt(centre) + 2.5f, centre.z);
+            if (_probeAge >= Mathf.Max(4f, Profile.ProbeEvery) || (want - _probeAt).sqrMagnitude > 4f)
+            {
+                probe.transform.position = want;
+                _probeAt = want;
+                probe.intensity = Profile.Reflection;
+                probe.RenderProbe();
+                _probeAge = 0;
+                _probeRead = 2;
+            }
+            if (_probeRead > 0 && --_probeRead == 0)
+            {
+                // (the men, their kit and the plants are drawn instanced, Graphics.DrawMeshInstanced, and an instanced draw is given no reflection probe of its own:
+                // it mirrored the scene's default, the bare sky, from every side and from below, which lit the plate flat white. The fight's probe is that default now.)
+                if (probe.realtimeTexture != null)
+                {
+                    RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+                    RenderSettings.customReflectionTexture = probe.realtimeTexture;
+                    RenderSettings.reflectionIntensity = Profile.Reflection;
+                }
+                ReadProbe();
+            }
+            if (_ambientHave)
+            {
+                // (eased: a take that differs, a man having stepped into a shaft, does not step the light)
+                float ease = ProbeSync ? 1f : 0.08f;
+                for (int c = 0; c < 3; c++) for (int k = 0; k < 9; k++) _ambient[c, k] = Mathf.Lerp(_ambient[c, k], _ambientWant[c, k], ease);
+                ApplyAmbient();
+            }
+        }
+
+        private void ApplyAmbient()
+        {
+            ShowcaseLook l = ShowcaseLooks.Spec(_look);
+            if (!_ambientHave || !Profile.Probes)
+            {
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+                RenderSettings.ambientSkyColor = l.AmbientSky * Profile.AmbientFill;
+                RenderSettings.ambientEquatorColor = l.AmbientEquator * Profile.AmbientFill;
+                RenderSettings.ambientGroundColor = l.AmbientGround * Profile.AmbientFill;
+                return;
+            }
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Custom;
+            RenderSettings.ambientProbe = _ambient * Profile.AmbientFill;
+        }
+
+        private void ReadProbe()
+        {
+            Texture cube = probe.realtimeTexture;
+            if (cube == null) return;
+            // a small level of the cube is enough for nine harmonics (16 texels a side)
+            int level = 0, size = cube.width;
+            while (size > 16 && level < cube.mipmapCount - 1) { level++; size >>= 1; }
+            int take = ++_probeTake, side = size;
+            _probeFacesIn = 0;
+            for (int f = 0; f < 6; f++)
+            {
+                int face = f;
+                AsyncGPUReadback.Request(cube, level, 0, side, 0, side, face, 1, TextureFormat.RGBAFloat, request =>
+                {
+                    if (request.hasError || take != _probeTake) return;
+                    var data = request.GetData<Color>();
+                    if (_probeFaces[face] == null || _probeFaces[face].Length != data.Length) _probeFaces[face] = new Color[data.Length];
+                    data.CopyTo(_probeFaces[face]);
+                    if (++_probeFacesIn == 6) HarmonicsOf(side);
+                });
+            }
+            if (ProbeSync) AsyncGPUReadback.WaitAllRequests();
+        }
+
+        /// <summary>The way a texel of a cube's face looks (Unity's cube: +X, -X, +Y, -Y, +Z, -Z; u to the right and v down the face's picture, each -1 to 1).</summary>
+        public static Vector3 CubeWay(int face, float u, float v)
+        {
+            switch (face)
+            {
+                case 0: return new Vector3(1, -v, -u);
+                case 1: return new Vector3(-1, -v, u);
+                case 2: return new Vector3(u, 1, v);
+                case 3: return new Vector3(u, -1, -v);
+                case 4: return new Vector3(u, -v, 1);
+                default: return new Vector3(-u, -v, -1);
+            }
+        }
+
+        // the cube's light as nine harmonics: each texel a far light of its radiance x its solid angle (over pi: Unity's harmonics give irradiance over pi)
+        private void HarmonicsOf(int side)
+        {
+            var sh = new SphericalHarmonicsL2();
+            for (int face = 0; face < 6; face++)
+            {
+                Color[] texels = _probeFaces[face];
+                for (int y = 0; y < side; y++)
+                    for (int x = 0; x < side; x++)
+                    {
+                        float u = (x + 0.5f) / side * 2f - 1f, v = (y + 0.5f) / side * 2f - 1f;
+                        float solid = 4f / (side * side) / Mathf.Pow(1f + u * u + v * v, 1.5f);
+                        Color c = texels[y * side + x];
+                        // (a texel of the sun's own disc would swamp the nine: the sun is the direct light's already)
+                        float most = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
+                        if (most > 4f) c *= 4f / most;
+                        sh.AddDirectionalLight(CubeWay(face, u, v).normalized, new Color(c.r, c.g, c.b, 1f), solid / Mathf.PI);
+                    }
+            }
+            _ambientWant = sh;
+            if (!_ambientHave) { _ambient = sh; _ambientHave = true; }
+            var ways = new[] { Vector3.up, Vector3.down, sun != null ? -sun.transform.forward : Vector3.forward };
+            var seen = new Color[3];
+            sh.Evaluate(ways, seen);
+            AmbientSeen = (seen[0], seen[1], seen[2]);
+        }
+
         /// <summary>An open-air place is standing (the field, Sarhu: the official air's rig is on, uEnvOn).</summary>
         public static bool OpenAir => Shader.GetGlobalFloat(Hacs.Viewer.Env.EnvGlobals.On) > 0.5f;
 
         private float _sunIntensity = 1f;
+        private float _hacsLookBefore;
+        private float _exposureBase, _meter;
+
+        /// <summary>The camera's metering (F3): looking into the sun the lens is stopped down, away from it opened up, eased as a man's eye is (a cut's first frame: at once).</summary>
+        private void Meter(Camera camera, bool snap)
+        {
+            if (_switchAdjust == null || sun == null) return;
+            Vector3 view = Flat(camera.transform.forward), toSun = Flat(-sun.transform.forward);
+            float into = view.sqrMagnitude > 1e-6f && toSun.sqrMagnitude > 1e-6f ? Vector3.Dot(view.normalized, toSun.normalized) : 0f;
+            float want = -into * Profile.Adapt * (OpenAir ? 1f : 0f);
+            _meter = snap ? want : Mathf.Lerp(_meter, want, 0.06f);
+            _switchAdjust.postExposure.Override(_exposureBase + _meter);
+            // (the sun's glint is drawn at the sun: far along its way from the camera. Parented to the sun's object alone it sat at the world's middle, the pale disc of F1 and F2)
+            if (_flare != null) _flare.transform.position = camera.transform.position - sun.transform.forward * 1500f;
+        }
 
         // (the open air's rig sets the scene's sun to the air's power each frame, EnvRig.Update, after the camera is placed: the look's is put back before the frame renders)
         private void OnBeginRendering(ScriptableRenderContext context, System.Collections.Generic.List<Camera> cameras)
         {
             if (sun != null && _begun) sun.intensity = _sunIntensity;
+            // (F3: the steel the official look's, polished: the armour and helmets read it)
+            if (_begun) Shader.SetGlobalFloat(Hacs.Viewer.Env.EnvGlobals.HacsLook, Profile.Polished ? 1f : _hacsLookBefore);
         }
 
         // ---- what URP adds
@@ -373,7 +539,8 @@ namespace Hacs.Viewer.Showcase
             {
                 exposure = own.postExposure.value; saturation = own.saturation.value; contrast = own.contrast.value; filter = own.colorFilter.value;
             }
-            _switchAdjust.postExposure.Override(exposure + Profile.Exposure);
+            _exposureBase = exposure + Profile.Exposure;
+            _switchAdjust.postExposure.Override(_exposureBase + _meter);
             _switchAdjust.saturation.Override(Mathf.Clamp(saturation + Profile.Saturation, -100f, 100f));
             _switchAdjust.contrast.Override(Mathf.Clamp(contrast + Profile.Contrast, -100f, 100f));
             _switchAdjust.colorFilter.Override(filter);
@@ -471,6 +638,12 @@ namespace Hacs.Viewer.Showcase
             _dust?.Update(v);
             _leaves?.Update(v, v.ViewCamera, GroundAt);
             _sparks?.Update(v.Playback.Time, v.Drawn);
+            if (v.Drawn != null)
+            {
+                Vector3 among = Vector3.zero; int men = 0;
+                for (int i = 0; i < v.Drawn.FighterCount; i++) if (FrameFlags.State(v.Drawn.Flags[i]) != FrameFlags.Out) { among += v.Drawn.Particle(i, P.Pelvis); men++; }
+                if (men > 0) FollowProbe(among / men);
+            }
             if (_torches.Count > 0 && v.Drawn != null)
             {
                 Vector3 c = Vector3.zero; int n = 0;
@@ -478,7 +651,8 @@ namespace Hacs.Viewer.Showcase
                 for (int i = 0; i < f.FighterCount; i++) if (FrameFlags.State(f.Flags[i]) != FrameFlags.Out) { c += f.Particle(i, P.Pelvis); n++; }
                 if (n > 0) { c /= n; float reach = 0; for (int i = 0; i < f.FighterCount; i++) if (FrameFlags.State(f.Flags[i]) != FrameFlags.Out) reach = Mathf.Max(reach, Flat(f.Particle(i, P.Pelvis) - c).magnitude); PlaceTorches(new Vector3(c.x, 0, c.z), Mathf.Clamp(reach + 3.2f, 4f, 9f)); }
             }
-            if (Cut != null) { PlaceCut(v); return; }
+            if (Cut != null) { PlaceCut(v); Meter(v.ViewCamera, Cut.Camera(CutTime, 1f / 30f).First); return; }
+            Meter(v.ViewCamera, _snapShot);
             if (_shot == ShotKind.Orbit) return;
             FrameBuffer frame = v.Drawn;
             IFrameSource source = v.Source;
@@ -645,7 +819,7 @@ namespace Hacs.Viewer.Showcase
             if (_dof != null)
             {
                 _dof.focusDistance.Override(c.Focus);
-                _dof.aperture.Override(c.Aperture);
+                _dof.aperture.Override(Mathf.Clamp(c.Aperture * Profile.DofStop, 1f, 32f));
                 _dof.focalLength.Override(c.Focal);
                 _dofVolume.weight = Profile.Dof ? 1f : 0f;
             }

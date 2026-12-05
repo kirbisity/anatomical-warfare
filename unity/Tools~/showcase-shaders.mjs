@@ -330,6 +330,19 @@ const LIGHTS = ['uEnvSunDir', 'uEnvSunColour', 'uEnvSkyLight', 'uEnvBounce'];
   for (const u of LIGHTS) t = mustReplace(t, new RegExp(`^float3 ${u};`, 'm'), `static float3 ${u};  // (the showcase's: HacsUrpAirBegin)`, u);
   t = mustReplace(t, /^float uHacsLook;[^\n]*\n/m, LOOK_GLOBAL, 'uHacsLook');
   t = samplers(t);
+  // (F3: the air's own light, the page's sky in every direction, is the showcase's away from the sun: _HacsAirTone, the director's from the look. The page's
+  // mist is one pale colour all round; the video's is dark green-grey in the wood's shade and white only where the sun reaches it (the volumetric light adds that, through the shadows). rgb the air's light away from the
+  // sun as a share of the page's, a how much of it is on (0: the page's air, as the other looks keep it). The sun's own glare in the air is untouched.)
+  t = mustReplace(t, '// ---- the sky ---', `float4 _HacsAirTone;
+float3 HacsUrpAirTone(float3 dir, float3 sun)
+{
+    // (all round, toward the sun too: there the air is white where the sun reaches it, which is the volumetric light's to add, so the crowns' shadows cut it)
+    return lerp(float3(1.0, 1.0, 1.0), _HacsAirTone.rgb, _HacsAirTone.a);
+}
+
+// ---- the sky ---`, 'the sky\'s heading');
+  t = mustReplace(t, 'return sky * (1.0 + HACS_AUREOLE * (lobe - 1.0)) * (1.0 - once * (1.0 - share)) + glare * share;',
+    'return sky * HacsUrpAirTone(dir, sun) * (1.0 + HACS_AUREOLE * (lobe - 1.0)) * (1.0 - once * (1.0 - share)) + glare * share;', 'the airlight\'s return');
   t = mustReplace(t, /\n#endif\s*$/, `
 // ---- the showcase's side (written by showcase-shaders.mjs) -------------------------------------------------------------------------------------
 // The light the parity text reads is the showcase's: its sun (URP's main light, the JS's axes) and its ambient's sky above and ground below.

@@ -37,25 +37,38 @@ namespace Hacs.Viewer.Showcase
         public bool Volumetric = true;
         /// <summary>F2: leaves falling and blowing, lit and backlit, and motes in the sun (<see cref="ShowcaseLeaves"/>), from the place's drift.</summary>
         public bool Leaves = true;
+        /// <summary>F3: the wood's own light on the men (the skill's probes): the reflection probe stands at the fight and is taken again as the fight moves (via scripting,
+        /// on a timer), so the steel mirrors the trunks, crowns and ground round it and not a bare sky; and its picture, as nine spherical harmonics, is the ambient
+        /// light (a light probe made at run time: the place is built at run time, so none can be baked): bright from the sun's side and the sky, green and dark from the wood.</summary>
+        public bool Probes = true;
+        /// <summary>F3: the plate, mail and helmets as the page's official look polishes them (the armour's own official roughness, uHacsLook): the page the
+        /// showcase is held against is that look. Off: the classic look's duller steel, as F2 drew it.</summary>
+        public bool Polished = true;
 
-        public static readonly string[] Names = { "subsurface", "sweat", "clearcoat", "softshadows", "ssao", "bloom", "dof", "motionblur", "dust", "flare", "torches", "volumetric", "leaves" };
+        public static readonly string[] Names = { "subsurface", "sweat", "clearcoat", "softshadows", "ssao", "bloom", "dof", "motionblur", "dust", "flare", "torches", "volumetric", "leaves", "probes", "polished" };
 
         // ---- the lighting (F2: set from the A/B against the page, where the showcase crushed its blacks and darkened its men; each can be tried with -set)
 
         /// <summary>Exposure added to the look's own (EV).</summary>
-        public float Exposure = 0.2f;
+        public float Exposure = 0f;
         /// <summary>The sky's light on everything (the look's trilight ambient) times this.</summary>
-        public float AmbientFill = 1.4f;
+        public float AmbientFill = 0.6f;
         /// <summary>The sun's shadows' strength times this (1: the look's own; less: the sky fills them more).</summary>
         public float ShadowDensity = 0.9f;
         /// <summary>SSAO's intensity (the renderer feature's).</summary>
         public float Ao = 0.6f;
         /// <summary>Added to the look's saturation and contrast (the grade's).</summary>
-        public float Saturation = 6f, Contrast = 6f;
+        public float Saturation = -8f, Contrast = 6f;
         /// <summary>The tone curve: URP's Neutral (true; the page has none, and ACES in the project's gamma space crushed the shade) or ACES.</summary>
         public bool NeutralTone = true;
         /// <summary>The volumetric light's strength (x the look's air).</summary>
         public float VolumetricStrength = 1f;
+        /// <summary>F3: frames between two takes of the fight's probe (it is also taken again when the fight has moved 2 m), and the strength of its mirror on the steel.</summary>
+        public float ProbeEvery = 45f, Reflection = 1f;
+        /// <summary>F3: the depth of field's aperture times this (more: the wood behind the men sharper).</summary>
+        public float DofStop = 1f;
+        /// <summary>F3: the camera's metering (the skill's eye adaptation; URP has no auto exposure): EV added looking away from the sun and taken off looking into it.</summary>
+        public float Adapt = 0.45f;
 
         /// <summary>The profile with the named switches off ("all" turns them all off, "none" or null none).</summary>
         public static ShowcaseProfile Off(string list)
@@ -67,7 +80,7 @@ namespace Hacs.Viewer.Showcase
                 string name = raw.Trim().ToLowerInvariant();
                 switch (name)
                 {
-                    case "all": p.Subsurface = p.Sweat = p.ClearCoat = p.SoftShadows = p.Ssao = p.Bloom = p.Dof = p.MotionBlur = p.Dust = p.Flare = p.Torches = p.Volumetric = p.Leaves = false; break;
+                    case "all": p.Subsurface = p.Sweat = p.ClearCoat = p.SoftShadows = p.Ssao = p.Bloom = p.Dof = p.MotionBlur = p.Dust = p.Flare = p.Torches = p.Volumetric = p.Leaves = p.Probes = p.Polished = false; break;
                     case "none": break;
                     case "subsurface": p.Subsurface = false; break;
                     case "sweat": p.Sweat = false; break;
@@ -82,6 +95,8 @@ namespace Hacs.Viewer.Showcase
                     case "torches": p.Torches = false; break;
                     case "volumetric": p.Volumetric = false; break;
                     case "leaves": p.Leaves = false; break;
+                    case "probes": p.Probes = false; break;
+                    case "polished": p.Polished = false; break;
                     default: throw new ArgumentException("no showcase switch " + name + " (one of " + string.Join(", ", Names) + ", all)");
                 }
             }
@@ -107,7 +122,11 @@ namespace Hacs.Viewer.Showcase
                     case "contrast": Contrast = v; break;
                     case "neutraltone": NeutralTone = v > 0.5f; break;
                     case "volumetricstrength": VolumetricStrength = v; break;
-                    default: throw new ArgumentException("no showcase value " + kv[0] + " (exposure, ambientfill, shadowdensity, ao, saturation, contrast, neutraltone, volumetricstrength)");
+                    case "probeevery": ProbeEvery = v; break;
+                    case "reflection": Reflection = v; break;
+                    case "dofstop": DofStop = v; break;
+                    case "adapt": Adapt = v; break;
+                    default: throw new ArgumentException("no showcase value " + kv[0] + " (exposure, ambientfill, shadowdensity, ao, saturation, contrast, neutraltone, volumetricstrength, probeevery, reflection, dofstop, adapt)");
                 }
             }
             return this;

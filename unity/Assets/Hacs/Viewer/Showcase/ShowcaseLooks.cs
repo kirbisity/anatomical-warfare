@@ -76,7 +76,11 @@ namespace Hacs.Viewer.Showcase
                         AmbientSky = new Color(0.56f, 0.60f, 0.56f) * 0.85f, AmbientEquator = new Color(0.50f, 0.54f, 0.46f) * 0.8f, AmbientGround = new Color(0.24f, 0.26f, 0.18f) * 0.7f,
                         FogColour = new Color(0.70f, 0.72f, 0.64f), FogDensity = 0.011f,
                         SkyTint = new Color(0.82f, 0.82f, 0.78f), SkyGround = new Color(0.78f, 0.78f, 0.72f), Atmosphere = 0.35f, SunSize = 0.06f, Exposure = 1.45f,
-                        Air = new ShowcaseAir { Extinction = 1f, Height = 16f, Forward = 0.3f, Sun = 0.25f, Sky = 0f, Dims = 0f, Reach = 60f, Steps = 48, SkyShare = 0.5f, Shade = 0.45f },
+                        // (F3: the sky is the mist's, white-grey: Skybox/Procedural showed a deep blue above the crowns, and lit the steel with it)
+                        MistSky = true, SkyZenith = new Color(0.60f, 0.63f, 0.66f, 0.45f), SkyHorizon = new Color(0.80f, 0.80f, 0.76f), SkyGlow = new Color(1.00f, 0.90f, 0.72f) * 1.6f,
+                        SkyGlowTight = 24f, SkyCloud = 0.10f, AirTone = new Color(0.46f, 0.52f, 0.48f, 1f),
+                        // (F3: the sun's light in the mist is all the march's: lit air white, strongly ahead of the sun, shadowed air the shade's grey-green, AirTone: so the shafts are cut)
+                        Air = new ShowcaseAir { Extinction = 1f, Height = 16f, Forward = 0.45f, Sun = 0.22f, Sky = 0f, Dims = 0f, Reach = 70f, Steps = 56, SkyShare = 0.6f, Shade = 0f },
                     };
                 default:
                     // night: a pale moon low in a deep blue sky, the ground dark, and torches (point lights with shadows) round the fight
@@ -141,7 +145,7 @@ namespace Hacs.Viewer.Showcase
                     break;
                 case Mist: // the wood in mist: the mist's light bloomed toward the sun, the shade's green-grey kept, a firm contrast for the black trunks, a light vignette
                     bloom.threshold.Override(0.8f); bloom.intensity.Override(0.6f); bloom.scatter.Override(0.8f); bloom.tint.Override(new Color(1f, 0.9f, 0.74f));
-                    adjust.postExposure.Override(0.3f); adjust.contrast.Override(14f); adjust.saturation.Override(-14f); adjust.colorFilter.Override(new Color(0.98f, 1f, 0.97f));
+                    adjust.postExposure.Override(0f); adjust.contrast.Override(16f); adjust.saturation.Override(-4f); adjust.colorFilter.Override(new Color(0.98f, 1f, 0.97f));
                     balance.temperature.Override(2f); balance.tint.Override(4f);
                     vignette.intensity.Override(0.3f); vignette.color.Override(new Color(0.04f, 0.04f, 0.03f));
                     grain.intensity.Override(0.12f);
@@ -182,5 +186,13 @@ namespace Hacs.Viewer.Showcase
         public bool SunFromAir;
         /// <summary>F2: the air the volumetric light marches (<see cref="ShowcaseVolumetric"/>); its extinction 0: none. In the open air its extinction and height are the place's haze's (the env's).</summary>
         public ShowcaseAir Air;
+        /// <summary>F3: the sky is the mist's (Shaders/MistSky: white-grey, burning toward the sun), not Skybox/Procedural's: its light overhead and at the horizon, the sun's
+        /// glow in it (and how tight: the cosine's exponent), and the share of soft cloud.</summary>
+        public bool MistSky;
+        /// <summary>F3: the open air's own light (the page's haze, pale all round) away from the sun, as a share of the page's (rgb) and how much of that is on (a):
+        /// the mist dark green-grey in the wood's shade, white only toward the sun, as the video's. Alpha 0: the page's air.</summary>
+        public Color AirTone;
+        public Color SkyZenith, SkyHorizon, SkyGlow;
+        public float SkyGlowTight, SkyCloud;
     }
 }
