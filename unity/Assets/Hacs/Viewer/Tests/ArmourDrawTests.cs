@@ -39,8 +39,13 @@ namespace Hacs.Viewer.Tests
                 FighterInfo man = duel.Fighter(index);
                 string k = g.key + " ";
                 Assert.AreEqual(g.corner, HexOf(man.CornerColour), k + "the side's colour the golden painted with");
-                // (the golden paints the skin 0xc89a78; the replay's own skin is logged)
+                // (the golden paints the skin 0xc89a78; the replay's own skin is logged; and the time it takes, the second time with every table loaded)
+                var clock = System.Diagnostics.Stopwatch.StartNew();
                 ArmourPaint paint = ArmourSkins.Paint(man.Body, man.Dress, BaseRig.Shared()[g.sex == "female" ? 1 : 0], 0xc89a78, g.corner);
+                double first = clock.Elapsed.TotalMilliseconds;
+                clock.Restart();
+                ArmourSkins.Paint(man.Body, man.Dress, BaseRig.Shared()[g.sex == "female" ? 1 : 0], 0xc89a78, g.corner);
+                Debug.Log($"ArmourDraw {g.key}: built and painted in {first:0} ms, again in {clock.Elapsed.TotalMilliseconds:0} ms");
                 Assert.NotNull(paint, k + "tables: " + DressTables.Error);
                 double[] roles = GoldenBuf.F64s(g.paint.roleColors);
                 Assert.AreEqual(g.paint.roleNames, paint.Palette.Names.ToArray(), k + "roles");
