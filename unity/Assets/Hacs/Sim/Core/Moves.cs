@@ -34,7 +34,9 @@ namespace Hacs.Sim
         double? StrikeFrom { get; }
         double? Reach { get; }
         double? Length { get; }
-        /// <summary>`halfSword.along`; null when the spec has no `halfSword`.</summary>
+        /// <summary>Whether the spec has a `halfSword` grip.</summary>
+        bool HasHalfSword { get; }
+        /// <summary>`halfSword.along`; null when absent (a `halfSword` without it gives NaN in moveRange, as JS's undefined does).</summary>
         double? HalfSwordAlong { get; }
     }
 
@@ -171,7 +173,7 @@ namespace Hacs.Sim
             // (A sliding grip's move reaches with the length it holds out ahead, `lead`.)
             if (move.Reach == "weapon") return body.Reach * 1.05 + (move.Lead ?? weapon?.Length ?? 0) * (move.Mode == "thrust" ? 0.9 : 0.85) + (move.Lunge ?? 0) * body.HeightM;
             // At the half-sword: a short spear, the hand on the blade reaching as far as a hand does and the point only the blade beyond it.
-            if (move.Half == true && weapon != null && weapon.HalfSwordAlong.HasValue) return body.Reach * 1.05 + (weapon.Length ?? double.NaN) * (1 - weapon.HalfSwordAlong.Value);
+            if (move.Half == true && weapon != null && weapon.HasHalfSword) return body.Reach * 1.05 + (weapon.Length ?? double.NaN) * (1 - (weapon.HalfSwordAlong ?? double.NaN));
             if (move.Reach == "leg") return legReach * 1.25;
             if (move.Reach == "close") return body.Reach * 0.95;
             return body.Reach * 1.3;
@@ -286,7 +288,10 @@ namespace Hacs.Sim
             }
         }
 
-        /// <summary>A move done with the other arm: the same path mirrored across the body. (moves.js's `mirrored`; its results are in the data.)</summary>
+        /// <summary>
+        /// A move done with the other arm: the same path mirrored across the body. (moves.js's `mirrored`; its results are in the data.)
+        /// JS's `...change` would also copy a key set to undefined; no caller in src passes one (all five are literals in moves.js), so an absent field of `change` changes nothing.
+        /// </summary>
         public static MoveSpec Mirrored(MoveSpec move, MoveSpec change = null)
         {
             MoveSpec r = move.Copy();
