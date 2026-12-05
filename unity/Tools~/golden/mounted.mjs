@@ -163,6 +163,39 @@ for (const kit of Object.keys(BARDING)) {
 out.bardedMixes = MIXES.map(enc);
 out.bardedOptions = OPTIONS.map(enc);
 
+// ---- harmHorse ------------------------------------------------------------------------------------------------------------------------------------
+// Successive blows on one part of a horse (the wound summed left to right, :1558), each below what draws world.random (a point past the heart's
+// or the brain's depth) or brings it down (a broken leg, a stunning blow to the head, the blows past trunkFatal): its wounds, bleed, trauma and
+// the event's effects after each. The world is a stand-in that throws if harmHorse draws or brings the horse down.
+const HURT = [['chest', 'chest'], ['body', 'body'], ['neck', 'neck'], ['head', 'head'], ['lFore', 'legs'], ['rHind', 'legs'], ['rFore', 'legs']];
+const world = { time: 0, events: [], fighters: [], random: () => { throw new Error('mounted golden: harmHorse drew world.random'); } };
+// (A draw of all 53 bits: `between`'s 32 leave sums of a few of them exact in either order.)
+const fine = (low, high) => low + (high - low) * (random() + random() / 4294967296);
+let reordered = 0;
+out.harmHorse = [];
+for (let i = 0; i < 28; i += 1) {
+  const breed = BREEDS[i % BREEDS.length];
+  const [key, part] = HURT[i % HURT.length];
+  const horse = { spec: HORSES[breed], mass: HORSES[breed].mass + fine(0, 40), state: 'up', bleed: 0, bloodLost: 0, trauma: 0, wounds: {}, brain: null };
+  if (i % 4 === 3) horse.wounds = { body: fine(0, 30), [key]: fine(0, 30) };
+  const before = horseIn({ spec: horse.spec, mass: horse.mass, wounds: { ...horse.wounds } });
+  const capsule = { key, part, radius: fine(0.05, 0.2) };
+  const hits = [];
+  for (let k = 0; k < 3; k += 1) {
+    const harm = { blunt: k === 1 && i % 3 === 0 ? 0 : fine(0, 60), cut: i % 5 === 1 ? 0 : fine(0, 70), pierce: k === 2 && i % 2 === 0 ? 0 : fine(0, 40) };
+    const was = horse.wounds[key] ?? 0;
+    if ((was + harm.cut + harm.pierce + harm.blunt) !== (was + (harm.cut + harm.pierce + harm.blunt))) reordered += 1;
+    const event = { effects: [] };
+    M.harmHorse(world, horse, capsule, harm, event);
+    if (horse.state !== 'up' || world.events.length) throw new Error('mounted golden: harmHorse brought the horse down');
+    hits.push({ harm: enc(harm), wounds: enc(horse.wounds), bleed: f64(horse.bleed), trauma: f64(horse.trauma), lame: enc(horse.lame), effects: event.effects });
+  }
+  out.harmHorse.push({ horse: before, capsule: enc(capsule), hits });
+}
+// (The cases must tell the two orders apart, or they prove nothing about it.)
+if (reordered < 10) throw new Error(`mounted golden: only ${reordered} hits where the wound's order of addition matters`);
+out.harmHorseReordered = reordered;
+
 // ---- mountFootprint -----------------------------------------------------------------------------------------------------------------------------
 const MOUNTS = [...BREEDS, 'go2', 'vision60'];
 out.mountFootprint = MOUNTS.map((horse) => {

@@ -11,7 +11,8 @@ namespace Hacs.Sim.Tests
     /// <summary>
     /// mounted.js's tables and pure exports (slice C7.5b) against the JS (Tools~/golden/mounted.mjs -> Tests/Golden/mounted.json). EXACT (float64
     /// bits; strings, booleans and key lists equal) for HORSE_SHAPE, GAITS, gaitAt, turnRadius, yawAccelOf, turnAhead, hoofSpeed, horseTiring,
-    /// horseLoadTiring, horseHealth, barded and mountFootprint (sums, products, quotients and square roots: correctly rounded in both runtimes).
+    /// horseLoadTiring, horseHealth, barded, mountFootprint and harmHorse's wounds and trauma (sums, products, quotients and square roots:
+    /// correctly rounded in both runtimes); harmHorse's bleed goes through Math.exp (weapons.js bleedRate): bits or 1e-12.
     /// horsePoint, horseMotion, horseVelocityAt and turretLine turn by cos and sin (V8's fdlibm, .NET's C runtime: they may differ in the last ulp):
     /// bits, or relative 1e-12 (README rule 4), the count of values off by an ulp printed.
     /// A horse is made from the golden's keys as createHorse and stepHorse leave them (its spec the census copy of its breed, its shape
@@ -314,6 +315,97 @@ namespace Hacs.Sim.Tests
                 Exact(harm.Pierce, e["pierce"], at + ".pierce");
                 Exact(harm.Blunt, e["blunt"], at + ".blunt");
             }
+        }
+
+        // ---- harmHorse ------------------------------------------------------------------------------------------------------------------------------
+
+        private static double? WoundOf(Wounds wounds, string key)
+        {
+            switch (key)
+            {
+                case "chest": return wounds.Chest;
+                case "head": return wounds.Head;
+                case "neck": return wounds.Neck;
+                case "body": return wounds.Body;
+                case "rHind": return wounds.RHind;
+                case "rFore": return wounds.RFore;
+                case "lFore": return wounds.LFore;
+                default: throw new ArgumentException("no wound key " + key);
+            }
+        }
+
+        private static void SetWound(Wounds wounds, string key, double value)
+        {
+            switch (key)
+            {
+                case "chest": wounds.Chest = value; return;
+                case "head": wounds.Head = value; return;
+                case "neck": wounds.Neck = value; return;
+                case "body": wounds.Body = value; return;
+                case "rHind": wounds.RHind = value; return;
+                case "rFore": wounds.RFore = value; return;
+                case "lFore": wounds.LFore = value; return;
+                default: throw new ArgumentException("no wound key " + key);
+            }
+        }
+
+        private static readonly string[] WoundKeys = { "chest", "head", "neck", "body", "rHind", "rFore", "lFore" };
+
+        /// <summary>
+        /// Three successive blows on one part of a horse (some already wounded): the wound summed as :1558 sums it, left to right (the golden
+        /// has hits where the other order gives other bits), its trauma, lameness and the event's effects after each, exact; its bleed (through
+        /// weapons.js bleedRate's Math.exp) bits or 1e-12 relative.
+        /// </summary>
+        [Test]
+        public void HarmHorseIsTheJs()
+        {
+            DataNode cases = Golden["harmHorse"];
+            Assert.That(Golden["harmHorseReordered"].Int(), Is.GreaterThanOrEqualTo(10), "hits where the order of the wound's sum matters");
+            var world = new World(T);
+            _offByUlps = 0;
+            for (int i = 0; i < cases.Count; i++)
+            {
+                DataNode h = cases[i]["horse"]["o"];
+                HorseBreed breed = T.Horses.Horses[h["spec"].Text()];
+                var horse = new Horse
+                {
+                    Spec = new Spec
+                    {
+                        Label = breed.Label, Mass = breed.Mass, Withers = breed.Withers, Gallop = breed.Gallop, Canter = breed.Canter, Trot = breed.Trot, Walk = breed.Walk,
+                        Accel = breed.Accel, Lateral = breed.Lateral, Spin = breed.Spin, Coats = new List<string>(breed.Coats),
+                    },
+                    Mass = D(h["mass"]), State = "up", Bleed = 0, BloodLost = 0, Trauma = 0, Wounds = new Wounds(),
+                };
+                foreach (KeyValuePair<string, DataNode> wound in h["wounds"]["o"].Members) SetWound(horse.Wounds, wound.Key, D(wound.Value)); // js-for-of
+                DataNode c = cases[i]["capsule"]["o"];
+                var capsule = new Capsule { Key = c["key"].Text(), Part = c["part"].Text(), Radius = D(c["radius"]) };
+                DataNode hits = cases[i]["hits"];
+                for (int k = 0; k < hits.Count; k++)
+                {
+                    DataNode hit = hits[k];
+                    DataNode harm = hit["harm"]["o"];
+                    var evt = new SimEvent { Effects = new List<string>() };
+                    Mounted.HarmHorse(world, horse, capsule, D(harm["blunt"]), D(harm["cut"]), D(harm["pierce"]), evt);
+                    string at = "harmHorse case " + i + " (" + capsule.Key + ") hit " + k;
+                    DataNode wounds = hit["wounds"]["o"];
+                    for (int w = 0; w < WoundKeys.Length; w++)
+                    {
+                        double? actual = WoundOf(horse.Wounds, WoundKeys[w]);
+                        if (!wounds.Has(WoundKeys[w])) Assert.That(actual, Is.Null, at + " wounds." + WoundKeys[w]);
+                        else
+                        {
+                            Assert.That(actual, Is.Not.Null, at + " wounds." + WoundKeys[w]);
+                            Exact(actual.Value, wounds[WoundKeys[w]], at + " wounds." + WoundKeys[w]);
+                        }
+                    }
+                    Close(horse.Bleed, hit["bleed"], at + " bleed");
+                    Exact(horse.Trauma, hit["trauma"], at + " trauma");
+                    Assert.That(horse.Lame, Is.EqualTo(OutfitsFixture.IsUndefined(hit["lame"]) ? (bool?)null : hit["lame"].Bool()), at + " lame");
+                    Assert.That(evt.Effects, Is.EqualTo(Texts(hit["effects"])), at + " effects");
+                    Assert.That(horse.State, Is.EqualTo("up"), at);
+                }
+            }
+            TestContext.Progress.WriteLine("harmHorse bleed: " + _offByUlps + " values within 1e-12 but not bit-exact");
         }
 
         // ---- mountFootprint -------------------------------------------------------------------------------------------------------------------------

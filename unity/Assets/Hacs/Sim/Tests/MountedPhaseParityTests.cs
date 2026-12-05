@@ -131,6 +131,40 @@ namespace Hacs.Sim.Tests
             return world.Rng.State;
         }
 
+        /// <summary>
+        /// Mounted.Seams.cs reads a robot dog's keys (and world.ear, arena.ride, weapon.turret) as constants, and AddWound throws on lHind, because
+        /// the census types have no field for them: every world the codec can load has them undefined. Once a generated type gains one of these
+        /// keys the constant is wrong; this fails then, naming the key, so the accessor is replaced by a read of the new field.
+        /// </summary>
+        [Test]
+        public void TheCensusAccessorsHoldOnlyWhileTheCensusLacksTheirKeys()
+        {
+            var absent = new (Type Type, string[] Keys)[]
+            {
+                (typeof(Spec), new[] { "robot", "machine", "level", "legs", "yawAccel", "stance", "harm" }),
+                (typeof(World), new[] { "ear" }),
+                (typeof(Horse), new[] { "air", "lift", "kick", "severed", "severedDebris", "clearance", "jumpReadyAt" }),
+                (typeof(Shape), new[] { "strideMost" }),
+                (typeof(Leg), new[] { "bend" }),
+                (typeof(LFore), new[] { "severed" }),
+                (typeof(Weapon), new[] { "turret" }),
+                (typeof(Arena), new[] { "ride" }),
+                (typeof(Wounds), new[] { "lHind" }),
+            };
+            var found = new List<string>();
+            for (int t = 0; t < absent.Length; t++)
+            {
+                System.Reflection.FieldInfo[] fields = absent[t].Type.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+                for (int f = 0; f < fields.Length; f++)
+                {
+                    var js = (JsAttribute)Attribute.GetCustomAttribute(fields[f], typeof(JsAttribute), false);
+                    string key = js != null && js.Key != null ? js.Key : char.ToLowerInvariant(fields[f].Name[0]) + fields[f].Name.Substring(1);
+                    if (Array.IndexOf(absent[t].Keys, key) >= 0) found.Add(absent[t].Type.Name + "." + key);
+                }
+            }
+            Assert.That(found, Is.Empty, "the census now has these keys: replace their constant accessors in Mounted.Seams.cs (and AddWound's lHind)");
+        }
+
         /// <summary>Every pair the index lists has both records, and the fixtures stay small.</summary>
         [Test]
         public void FixturesAreListedAndSmall()

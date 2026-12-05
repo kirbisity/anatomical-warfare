@@ -305,7 +305,7 @@ namespace Hacs.Sim.Physics
             string zone = capsule.Part == "legs" ? "limb" : capsule.Part == "head" ? "head" : "trunk";
             double bleed = (Weapons.BleedRate(t, "cut", cut, zone) + Weapons.BleedRate(t, "pierce", pierce, zone)) * share;
             horse.Bleed += bleed;
-            AddWound(horse.Wounds, capsule.Key, cut + pierce + blunt);
+            AddWound(horse.Wounds, capsule.Key, cut, pierce, blunt);
             if (attacker != null) horse.LastHitBy = attacker.Id;
             if (cut > 1) evt.Effects.Add(cut > 60 ? "a deep cut" : "cut");
             if (pierce > 1) evt.Effects.Add(pierce > 40 ? "run through" : "stabbed");
@@ -344,18 +344,21 @@ namespace Hacs.Sim.Physics
             if (horse.Trauma > spec.TrunkFatal * toughness) BringDown(world, horse, "killed by the blows");
         }
 
-        /// <summary>`horse.wounds[key] = (horse.wounds[key] ?? 0) + harm` (the census' Wounds holds the parts it saw wounded).</summary>
-        private static void AddWound(Wounds wounds, string key, double harm)
+        /// <summary>
+        /// :1558 `horse.wounds[key] = (horse.wounds[key] ?? 0) + cut + pierce + blunt`, added left to right as the source does (((w + cut) +
+        /// pierce) + blunt, not w + (cut + pierce + blunt)). The census' Wounds holds the parts it saw wounded.
+        /// </summary>
+        private static void AddWound(Wounds wounds, string key, double cut, double pierce, double blunt)
         {
             switch (key)
             {
-                case "chest": wounds.Chest = (wounds.Chest ?? 0) + harm; return;
-                case "head": wounds.Head = (wounds.Head ?? 0) + harm; return;
-                case "neck": wounds.Neck = (wounds.Neck ?? 0) + harm; return;
-                case "body": wounds.Body = (wounds.Body ?? 0) + harm; return;
-                case "rHind": wounds.RHind = (wounds.RHind ?? 0) + harm; return;
-                case "rFore": wounds.RFore = (wounds.RFore ?? 0) + harm; return;
-                case "lFore": wounds.LFore = (wounds.LFore ?? 0) + harm; return;
+                case "chest": wounds.Chest = (wounds.Chest ?? 0) + cut + pierce + blunt; return;
+                case "head": wounds.Head = (wounds.Head ?? 0) + cut + pierce + blunt; return;
+                case "neck": wounds.Neck = (wounds.Neck ?? 0) + cut + pierce + blunt; return;
+                case "body": wounds.Body = (wounds.Body ?? 0) + cut + pierce + blunt; return;
+                case "rHind": wounds.RHind = (wounds.RHind ?? 0) + cut + pierce + blunt; return;
+                case "rFore": wounds.RFore = (wounds.RFore ?? 0) + cut + pierce + blunt; return;
+                case "lFore": wounds.LFore = (wounds.LFore ?? 0) + cut + pierce + blunt; return;
                 default: throw new NotPortedException("mounted.js:1558 harmHorse: horse.wounds." + key + " (E4 census: Engine.Wounds has no `" + key + "`)");
             }
         }
