@@ -25,7 +25,6 @@ namespace Hacs.Sim.Tests
     /// OutfitsFnsGoldenTests: sin, cos, `**`); and all pose.js makes of a built body (restArmAngle, armClearance, lockedHead, restPose,
     /// desiredPose, unleaned: the body's last-ulp differences carried, and sin, cos, asin, `**` of their own); elbowClearOfTrunk on the
     /// heavyweight's rest pose.
-    /// The one normalise edge a C4a function reads otherwise than the JS (a null exercise) is its own ignored test, reported.
     /// </summary>
     public class BodyGoldenTests
     {
@@ -153,40 +152,22 @@ namespace Hacs.Sim.Tests
             tallies.Report("edges");
         }
 
-        /// <summary>
-        /// The normalise edges whose result goes through a C4a function that reads a null where the JS reads 0: physiology.js:69 and :145 read
-        /// `inputs.exercise` in arithmetic (`Math.min(1, null)` is 0), Physiology.ExerciseOf reads null as NaN (BodyInputs.Exercise is null for
-        /// both; the record's keys tell them apart). A C4a follow-up, reported; checked in their own test, ignored until it is fixed.
-        /// </summary>
-        private static readonly string[] NullReadAsNaN = { "exerciseNull" };
-
-        private static void CheckNormalise(DataNode row)
-        {
-            string name = "normaliseInputs " + row["name"].Text();
-            BodyInputs raw = InputsOf(row["raw"]);
-            if (row.Has("threw"))
-            {
-                Assert.That(() => Bodies.NormaliseInputs(T, raw), Throws.Exception, name + ": the JS threw " + row["threw"].Text());
-                return;
-            }
-            MatchResult(Bodies.NormaliseInputs(T, raw), row["r"], name, new Compare { Raw = raw });
-        }
-
         [Test]
         public void NormaliseInputsCompletesTheSourcesInputs()
         {
             DataNode rows = Golden["normalise"];
             for (int i = 0; i < rows.Count; i++)
-                if (Array.IndexOf(NullReadAsNaN, rows[i]["name"].Text()) < 0) CheckNormalise(rows[i]);
-        }
-
-        [Test]
-        [Ignore("C4a gap: physiology.js:69/:145 read a null inputs.exercise as 0, Physiology.ExerciseOf (Core/Body/Physiology.cs:130) as NaN; the calories come out NaN")]
-        public void NormaliseInputsWithANullExerciseCountsItAsNone()
-        {
-            DataNode rows = Golden["normalise"];
-            for (int i = 0; i < rows.Count; i++)
-                if (Array.IndexOf(NullReadAsNaN, rows[i]["name"].Text()) >= 0) CheckNormalise(rows[i]);
+            {
+                DataNode row = rows[i];
+                string name = "normaliseInputs " + row["name"].Text();
+                BodyInputs raw = InputsOf(row["raw"]);
+                if (row.Has("threw"))
+                {
+                    Assert.That(() => Bodies.NormaliseInputs(T, raw), Throws.Exception, name + ": the JS threw " + row["threw"].Text());
+                    continue;
+                }
+                MatchResult(Bodies.NormaliseInputs(T, raw), row["r"], name, new Compare { Raw = raw });
+            }
         }
 
         [Test]
