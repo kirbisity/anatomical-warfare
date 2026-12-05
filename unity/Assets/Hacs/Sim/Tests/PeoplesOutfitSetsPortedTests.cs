@@ -71,10 +71,7 @@ namespace Hacs.Sim.Tests
             Assert.That(garrison.Exercise, Is.EqualTo(p.Peoples["ming"].Exercise.Value));
             Assert.That(garrison.Keys, Is.EqualTo(new[] { "heightCm", "weightKg", "exercise" }), "deepEqual: the three keys and no more");
             Assert.That(builds["ming"]["elite"].HeightCm, Is.EqualTo(p.Peoples["ming"].HeightCm.Value + p.Peoples["ming"].Ranks["elite"].HeightCm.Value));
-            // The source's line asserts 0.68, but ming.ranks.brigandine.exercise was raised from 0.18 to 0.28 (peoples.js:31, 2026-11-26) and the test
-            // was not: `node --test test/peoples.test.js` fails at the frozen commit with 0.78 !== 0.68. Here the figure the table states now (0.78);
-            // the old figure's case, 0.5 + 0.18 landing on 0.68, is in the golden's edges ('sums that land off the figure').
-            Assert.That(builds["ming"]["brigandine"].Exercise, Is.EqualTo(0.78), "a sum lands on the figure it states (source test says 0.68: stale)");
+            // (The source's line `brigandine.exercise === 0.68` is the ignored test below: it fails in JS too. The real 0.78 is in the golden.)
             // A body of men drawn from another people stands on that people's base.
             Assert.That(builds["qi"]["brigandine"].HeightCm, Is.EqualTo(p.Peoples["mingSouth"].HeightCm.Value + p.Peoples["qi"].Ranks["brigandine"].HeightCm.Value));
             // A mix's kinds are differences from their rank.
@@ -93,6 +90,13 @@ namespace Hacs.Sim.Tests
                     Assert.That(double.IsNaN(build.Exercise) || double.IsInfinity(build.Exercise), Is.False, people + " " + spec.Ranks.KeyAt(r) + " exercise");
                 }
             }
+        }
+
+        [Test]
+        [Ignore("source test fails at the frozen commit: peoples.js:31 changed ming.brigandine.exercise to 0.28; see PARITY source findings")]
+        public void ASumLandsOnTheFigureItStates_SourceLine12()
+        {
+            Assert.That(PeopleBuilds.Of(T.Peoples)["ming"]["brigandine"].Exercise, Is.EqualTo(0.68), "a sum lands on the figure it states");
         }
 
         [Test]
