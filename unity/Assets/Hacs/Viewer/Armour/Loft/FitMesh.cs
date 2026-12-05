@@ -19,6 +19,8 @@ namespace Hacs.Viewer
         public bool Free, Collar, Band, Over, Torn;
         /// <summary>The ring's own index in the build's ring table (identity for maps).</summary>
         public int Id;
+        /// <summary>A hung bag's ring (fallOf): `ring.hang` (its depth, m) and `ring.fall` (its limb's bone); NaN where the ring has none.</summary>
+        public double Hang = double.NaN, Fall = double.NaN;
     }
 
     /// <summary>A skin part's frame on the loft (baseParts[name]): its ends and forward axis, and what it can be asked.</summary>
@@ -129,6 +131,8 @@ namespace Hacs.Viewer
         /// <summary>mesh.heat: per vertex the bone-heat weights of the skin point it follows (bones, weights), null where none.</summary>
         public (int[] bones, double[] weights)[] Heat;
         public bool[] HasHeat;
+        /// <summary>mesh.falls: the points of a hung bag (vertex, its ring's id, its angle round, the points round the ring), in insertion order.</summary>
+        public List<(int vertex, int ring, double angle, int points)> Falls = new List<(int, int, double, int)>();
 
         // what the fit makes
         public Dictionary<int, string> WornPart = new Dictionary<int, string>();

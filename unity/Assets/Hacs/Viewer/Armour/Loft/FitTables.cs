@@ -37,7 +37,8 @@ namespace Hacs.Viewer
         public double F(string path) => _numbers.TryGetValue(path, out double[] v) ? v[0] : throw new KeyNotFoundException("LOFT." + path);
         public double F(string path, double fallback) => _numbers.TryGetValue(path, out double[] v) ? v[0] : fallback;
         public double[] A(string path) => _numbers.TryGetValue(path, out double[] v) ? v : throw new KeyNotFoundException("LOFT." + path);
-        public string[] S(string path) => _strings.TryGetValue(path, out string[] v) ? v : null;
+        /// <summary>The strings of an array of LOFT; an empty array (flattened as numbers: it has no strings to say so) is empty; null where LOFT has no such array.</summary>
+        public string[] S(string path) => _strings.TryGetValue(path, out string[] v) ? v : _numbers.TryGetValue(path, out double[] n) && n.Length == 0 ? new string[0] : null;
     }
 
     /// <summary>The numbers of LOFT the fit and the finish use, read once from <see cref="FitTables"/> (names as the source's).</summary>
@@ -58,7 +59,7 @@ namespace Hacs.Viewer
         public readonly int CollarSectors, CollarSpread, CollarBridge;
         // LOFT.layers
         public readonly double LayAlong, LayMargin, LayEndReach, LayTrunkFoot, LayThighRoot, LayMostPull, LayHemPull, LayHideGap, LayHemStand, LaySkinMargin;
-        public readonly int LayAround, LaySpread, LayReach, LayRankGap;
+        public readonly int LayAround, LaySpread, LayReach;
         public readonly double LayRankGapD;
         // other
         public readonly int Sides;
@@ -69,6 +70,11 @@ namespace Hacs.Viewer
         public readonly double SwayFrom, SwayFull, SwayCell, SwayLying, SwayHung, SwayHungPower, SwayPinned, HungSwingHung, HungSwingPlain, FallPower;
         // LOFT.stiff
         public readonly double StiffSharpen, StiffCoat, StiffHung;
+        // LOFT.armpit, boned.holds, sleeveBag (the finish)
+        public readonly double ArmpitSharpen, BonedHolds, SleeveBag;
+        public readonly double[] ArmpitFrom, ArmpitTo;
+        // LOFT.ease.roles (EASED_ROLES), LOFT.heat.bones (the bones a worn point of a part may take, '*' the side)
+        public readonly HashSet<string> EasedRoles;
 
         public FitSpec(FitTables t)
         {
@@ -95,6 +101,25 @@ namespace Hacs.Viewer
             SwayHungPower = t.F("sway.hungPower"); SwayPinned = t.F("sway.pinned");
             HungSwingHung = t.F("hungSwing.hung"); HungSwingPlain = t.F("hungSwing.hungPlain"); FallPower = t.F("armourRows.fallPower");
             StiffSharpen = t.F("stiff.sharpen"); StiffCoat = t.F("stiff.coat"); StiffHung = t.F("stiff.hung");
+            ArmpitSharpen = t.F("armpit.sharpen"); ArmpitFrom = t.A("armpit.from"); ArmpitTo = t.A("armpit.to");
+            BonedHolds = t.F("boned.holds"); SleeveBag = t.F("sleeveBag");
+            EasedRoles = new HashSet<string>(t.S("ease.roles") ?? throw new KeyNotFoundException("LOFT.ease.roles"));
+        }
+
+        /// <summary>LOFT.heat.bones[part with its side as '*'] with the side put back (clothHeat's ownOnly), or null where the part has none.</summary>
+        public string[] HeatBonesOf(string part)
+        {
+            string key = part.Length > 0 && (part[0] == 'l' || part[0] == 'r') ? "*" + part.Substring(1) : part;
+            string[] list = T.S("heat.bones." + key);
+            if (list == null) return null;
+            var named = new string[list.Length];
+            // (bone.replace('*', part[0]): the first '*' only)
+            for (int i = 0; i < list.Length; i++)
+            {
+                int star = list[i].IndexOf('*');
+                named[i] = star < 0 ? list[i] : list[i].Substring(0, star) + part[0] + list[i].Substring(star + 1);
+            }
+            return named;
         }
 
         /// <summary>LOFT.fit.kinds[kind] (squeeze, waist); soft where the kind has no entry.</summary>
@@ -105,8 +130,11 @@ namespace Hacs.Viewer
             waist = T.F("fit.kinds." + key + ".waist");
         }
 
-        // garmentCut's regions (CUT_REGIONS)
-        public static string RegionOf(string part)
+        // garmentCut's regions (CUT_REGIONS); its callers' `?? 'trunk'` for a part it does not name
+        public static string RegionOf(string part) => CutRegion(part) ?? "trunk";
+
+        /// <summary>CUT_REGIONS[part], null where it names none.</summary>
+        public static string CutRegion(string part)
         {
             switch (part)
             {
@@ -115,7 +143,7 @@ namespace Hacs.Viewer
                 case "lFore": case "rFore": return "fore";
                 case "lThigh": case "rThigh": return "thigh";
                 case "lShin": case "rShin": case "lFoot": case "rFoot": return "shin";
-                default: return "trunk";
+                default: return null;
             }
         }
 
@@ -130,10 +158,11 @@ namespace Hacs.Viewer
             return regions != null && Array.IndexOf(regions, RegionOf(part)) >= 0;
         }
 
-        /// <summary>cutHem (:682): how loose cloth cut `cut` over `part` hangs `down` towards its hem.</summary>
+        /// <summary>cutHem (:682): how loose cloth cut `cut` over `part` hangs `down` towards its hem (none over a part CUT_REGIONS does not name: no `?? 'trunk'` here).</summary>
         public double CutHem(string cut, string part, double down)
         {
-            string key = cut == null ? null : "ease.hem." + cut + "." + (part == null ? "trunk" : RegionOf(part));
+            string region = CutRegion(part);
+            string key = cut == null || region == null ? null : "ease.hem." + cut + "." + region;
             double most = key != null && T.Has(key) ? T.F(key) : 0;
             double share = Math.Min(1, Math.Max(0, down));
             return most * share * share * (3 - 2 * share);

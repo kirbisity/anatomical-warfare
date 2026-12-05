@@ -12,7 +12,11 @@
 // bulged at the t the fit asked, the bones the trunk's `abdomen` gave a base point, each garment's cut (garmentCut) by role and part.
 // Until the ring and part builders are in C# (slice W1a) the oracle stands in for them: the C# asks the same questions, in the same
 // order, and a question the oracle has no answer to is a port error (it throws), so the fit's calls are checked as well as its results.
-// The loft is the source's own, loaded from a temporary copy with four read-only hooks (as loftarmour.mjs does), the code unchanged.
+// For the finish (`finish`, the hooks 'covered', before `yield 'lofted'`, 'heat', after clothHeat, and 'relaxed', after relax): the bones'
+// frames and the joints the loft was built on, the stiff bodies' kinds, the coordinates retile measured again, the hung bags' falls, a digest
+// of clothHeat's answer for each worn point (its count of bones and sum((bone + 1) * weight), in its order) and of the skin's own heat, a
+// digest of relax's answer (with the welds; the base style puts every point back after it), and each fighter's clothContext.
+// The loft is the source's own, loaded from a temporary copy with six read-only hooks (as loftarmour.mjs does), the code unchanged.
 // Doubles are base64 of little-endian f64; the numbers of LOFT are exact (the shortest text that parses back, JSON).
 
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -31,7 +35,7 @@ globalThis.document = makeDocument();
 
 const detail = await load('src/detailmaps.js');
 
-/** src/loftbody.js with four hooks, from a temporary copy (src/ is not touched); it throws if the text a hook goes before has changed. */
+/** src/loftbody.js with six hooks, from a temporary copy (src/ is not touched); it throws if the text a hook goes before has changed. */
 async function loftWithHooks() {
   const here = fileURLToPath(import.meta.url);
   const src = join(here, '..', '..', '..', '..', 'src');
@@ -40,7 +44,9 @@ async function loftWithHooks() {
     ['  if (base?.measure) return { baseParts };\n', "  globalThis.__fit?.('pre', { mesh, baseParts, armoured, chestOnly, tight, look, clothContext, ribBand: Boolean(ribBand), faceted, lowDetail, hideCovered });\n"],
     ['    fitClothToBase(mesh, baseParts, armoured);\n', "    globalThis.__fit?.('base', { mesh });\n"],
     ['  retile(mesh);\n  // What the armour covers', "  globalThis.__fit?.('fit', { mesh });\n"],
-    ['  yield \'lofted\';\n', "  globalThis.__fit?.('covered', { covered, mesh });\n"],
+    ['  yield \'lofted\';\n', "  globalThis.__fit?.('covered', { covered, mesh, frames, points });\n"],
+    ['  if (faceted) ({ positions, indices, colors, bones, weightPositions, stiff } = facet(', "  globalThis.__fit?.('heat', { heat, mesh });\n"],
+    ["    yield 'relaxed';\n", "    globalThis.__fit?.('relaxed', { relaxed: positionArray, loose, mesh });\n"],
   ];
   for (const [before, hook] of hooks) {
     if (text.split(before).length !== 2) throw new Error(`src/loftbody.js: the text the hook goes before is not there once: ${before.trim()}`);
@@ -96,6 +102,7 @@ function make() {
     let baseStage = null;
     let fitStage = null;
     let coveredStage = null;
+    let finishStage = null;
     globalThis.__fit = (name, data) => {
       if (!data.mesh.ringOf) return; // (the reference body baseRigOf measures: no fit)
       if (name === 'pre') {
@@ -163,7 +170,39 @@ function make() {
           parts: names.map((part) => [part, ...mesh.parts[part]]),
           cover: Object.entries(mesh.cover ?? {}),
         };
-      } else if (name === 'covered') coveredStage = data.covered;
+      } else if (name === 'covered') {
+        const { mesh } = data;
+        coveredStage = data.covered;
+        // What the finish reads that the fit stage lacks: the bones' frames and the joints the loft was built on, the stiff bodies' kinds,
+        // the tiles measured again as worn (retile: only those points' coordinates change), the hung bags' falls.
+        const retiled = (mesh.wornTiles ?? []).flatMap(({ start, rows, stride }) => Array.from({ length: rows * stride * 2 }, (_, at) => mesh.uvs.get(start + Math.floor(at / 2))[at % 2]));
+        const falls = [...(mesh.falls ?? [])].map(([vertex, fall]) => ({ vertex, fall }));
+        finishStage = {
+          frames: data.frames.flatMap((frame) => [...frame.origin, ...frame.x, ...frame.y, ...frame.z, ...frame.end]),
+          points: data.points.flat(),
+          kinds: [...mesh.kinds],
+          retiled,
+          falls: { vertices: falls.map((f) => f.vertex), rings: falls.map((f) => idOf(f.fall.ring)), angles: falls.map((f) => f.fall.angle), points: falls.map((f) => f.fall.points), hang: falls.map((f) => f.fall.ring.hang ?? Number.NaN), fall: falls.map((f) => f.fall.ring.fall ?? Number.NaN) },
+        };
+      } else if (name === 'heat') {
+        // clothHeat's answer for each worn point (the skin's own are the rig's): how many bones, and sum((bone + 1) * weight) in its Map's order.
+        const { heat, mesh } = data;
+        const worn = heat.slice(0, mesh.base.start);
+        let skinSum = 0;
+        for (const [, weights] of mesh.heat) for (const [bone, w] of weights) skinSum += (bone + 1) * w;
+        finishStage.heat = { counts: worn.map((weights) => (weights ? weights.size : 255)), sums: worn.map((weights) => { let sum = 0; if (weights) for (const [bone, w] of weights) sum += (bone + 1) * w; return sum; }), skinCount: mesh.heat.size, skinSum };
+      } else if (name === 'relaxed') {
+        // The relax's own answer (bodymesh.js relax, with the welds), before every point but the lofted skin is put back: in the base style no
+        // lofted point is skin, so the arrays never show it; its digest (sum of x * (index % 13 + 1), in order) and how many coordinates it moved.
+        const { relaxed, loose } = data;
+        let digest = 0;
+        let moved = 0;
+        relaxed.forEach((x, at) => {
+          digest += x * ((at % 13) + 1);
+          if (x !== loose[at]) moved += 1;
+        });
+        finishStage.relax = { digest, moved };
+      }
     };
     const built = L.buildLoftBody(body, { ...L.baseLoftOptions(false), base: true });
     globalThis.__fit = null;
@@ -235,7 +274,8 @@ function make() {
       parts: parts.map((p) => ({ name: p.name, a: f64s(p.a), b: f64s(p.b), forward: f64s(p.forward), hasSwell: p.hasSwell, hasBulged: p.hasBulged, hasBones: p.hasBones })),
       oracle: { part: i32(oracle.map((e) => e[0])), fn: i32(oracle.map((e) => e[1])), a: f64s(oracle.map((e) => e[2])), b: f64s(oracle.map((e) => e[3])), value: f64s(oracle.map((e) => e[4])), count: oracle.length },
       cuts: [...state.cuts].map(([cutKey, cut]) => ({ key: cutKey, cut: cut ?? '' })),
-      clothDrape: clothDrape.map((d) => ({ role: d.role, swing: d.swing, air: d.air })),
+      // (base64 f64 like every double here: Unity's JsonUtility reads a JSON number's last bit wrong, 1.3627702877384937 one ulp low.)
+      clothDrape: clothDrape.map((d) => ({ role: d.role, swing: f64s([d.swing]), air: f64s([d.air]) })),
       base: { start: baseStage.start, count: baseStage.count, sources: baseStage.sources, herShare: baseStage.herShare ?? 0, family: baseStage.family, neckSources: i32(baseStage.neckNormals.map(([s]) => s)), neckShares: f64s(baseStage.neckNormals.map(([, n]) => n.share)), neckNormals: f64s(baseStage.neckNormals.flatMap(([, n]) => n.normal)), positions: f64s(baseStage.positions), heatCount: baseStage.heatCount, triangles: baseStage.triangles,
         own: u8(baseStage.own), armSkin: u8(baseStage.armSkin), swell: f64s(baseStage.swell), boneMasks: i32(baseStage.boneMasks), boneChest: u8(baseStage.boneChest.map(Number)) },
       fit: {
@@ -245,6 +285,15 @@ function make() {
         parts: fitStage.parts.map(([name, from, to]) => ({ name, from, to })),
       },
       covered: coveredStage ? Object.entries(coveredStage).map(([name, list]) => ({ name, values: f64s(list.flat()) })) : [],
+      clothContext: { faction: pre.clothContext.faction ?? '', outfit: pre.clothContext.outfit ?? '' },
+      finish: {
+        frames: f64s(finishStage.frames), points: f64s(finishStage.points),
+        kindBodies: i32(finishStage.kinds.map(([b]) => b)), kindNames: finishStage.kinds.map(([, k]) => k),
+        retiled: f64s(finishStage.retiled),
+        falls: { vertices: i32(finishStage.falls.vertices), rings: i32(finishStage.falls.rings), angles: f64s(finishStage.falls.angles), points: i32(finishStage.falls.points), hang: f64s(finishStage.falls.hang), fall: f64s(finishStage.falls.fall) },
+        heatCounts: u8(finishStage.heat.counts), heatSums: f64s(finishStage.heat.sums), skinHeatCount: finishStage.heat.skinCount, skinHeatSum: f64s([finishStage.heat.skinSum]),
+        relaxDigest: f64s([finishStage.relax.digest]), relaxMoved: finishStage.relax.moved,
+      },
       finalVertices: built.positions.length / 3,
     });
   }

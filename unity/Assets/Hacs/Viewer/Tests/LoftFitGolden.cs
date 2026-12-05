@@ -21,11 +21,21 @@ namespace Hacs.Viewer.Tests
     [Serializable] public class GFitPart { public string name, a, b, forward; public bool hasSwell, hasBulged, hasBones; }
     [Serializable] public class GFitOracle { public string part, fn, a, b, value; public int count; }
     [Serializable] public class GFitCut { public string key, cut; }
-    [Serializable] public class GFitDrape { public string role; public double swing, air; }
+    [Serializable] public class GFitDrape { public string role, swing, air; }
     [Serializable] public class GFitBase { public int start, count, sources; public double herShare; public bool family; public int[] triangles; public string own, armSkin, swell, boneMasks, boneChest, neckSources, neckShares, neckNormals, positions; public int heatCount; }
     [Serializable] public class GFitPartRange { public string name; public int from, to; }
     [Serializable] public class GFitFit { public string wornPartVertices; public string[] wornPartNames; public string onSkin, underLayer, collarBare, collarUnder; public string[] armFlesh; public GFitPartRange[] parts; }
     [Serializable] public class GFitCovered { public string name, values; }
+    [Serializable] public class GFitContext { public string faction, outfit; }
+    [Serializable] public class GFitFalls { public string vertices, rings, angles, points, hang, fall; }
+    [Serializable]
+    public class GFitFinish
+    {
+        public string frames, points, kindBodies, retiled, heatCounts, heatSums, skinHeatSum, relaxDigest;
+        public string[] kindNames;
+        public GFitFalls falls;
+        public int skinHeatCount, relaxMoved;
+    }
 
     [Serializable]
     public class GFitBody
@@ -53,6 +63,8 @@ namespace Hacs.Viewer.Tests
         public GFitBase @base;
         public GFitFit fit;
         public GFitCovered[] covered;
+        public GFitContext clothContext;
+        public GFitFinish finish;
     }
 
     // ---- loftarmour.json (the stages and the final arrays)
@@ -71,7 +83,7 @@ namespace Hacs.Viewer.Tests
     [Serializable]
     public class GArmBody
     {
-        public string key, sex;
+        public string key, sex, look;
         public GArmRecord record;
         public GArmBase @base;
         public string bindFrames;
@@ -253,7 +265,38 @@ namespace Hacs.Viewer.Tests
                 for (int k = 0; k < ruc[i]; k++) { rider.Rings[k] = rur[at]; rider.Weights[k] = ruw[at * 2]; rider.Was[k] = ruw[at * 2 + 1]; at++; }
                 mesh.Riders.Add(rider);
             }
+            // (The hung bags' points, for fallOf: none of the duel men's.)
+            if (fb.finish != null)
+            {
+                int[] fv = GoldenBuf.I32s(fb.finish.falls.vertices), fr = GoldenBuf.I32s(fb.finish.falls.rings), fp = GoldenBuf.I32s(fb.finish.falls.points);
+                double[] fa = GoldenBuf.F64s(fb.finish.falls.angles), fh = GoldenBuf.F64s(fb.finish.falls.hang), ff = GoldenBuf.F64s(fb.finish.falls.fall);
+                for (int i = 0; i < fv.Length; i++)
+                {
+                    mesh.Falls.Add((fv[i], fr[i], fa[i], fp[i]));
+                    mesh.Rings[fr[i]].Hang = fh[i];
+                    mesh.Rings[fr[i]].Fall = ff[i];
+                }
+            }
             return mesh;
+        }
+
+        /// <summary>The neck's top's normals as the head's wall (basebody.js neckUnderHead's, slice G5a's): the golden's, put on the mesh's base skin.</summary>
+        public static void NeckNormals(GFitBody fb, FitMesh mesh)
+        {
+            mesh.Base.NeckSources = GoldenBuf.I32s(fb.@base.neckSources);
+            mesh.Base.NeckShares = GoldenBuf.F64s(fb.@base.neckShares);
+            mesh.Base.NeckNormals = GoldenBuf.F64s(fb.@base.neckNormals);
+        }
+
+        /// <summary>What the finish reads beside the mesh, for a duel man: the loft's joints and frames from his record, his look and context, the rig's heat bones.</summary>
+        public static FitFinishInputs FinishInputs(GFitBody fb, GArmBody ab, BaseRig rig, BodyRecord record)
+        {
+            FitFinishInputs.LoftJoints(record, rig, out D3[] points, out BoneFrame[] frames);
+            return new FitFinishInputs
+            {
+                Frames = frames, Points = points, Look = PaintJson.Parse(ab.look), Faction = fb.clothContext.faction, Outfit = fb.clothContext.outfit,
+                Tight = fb.tight, RibBand = fb.ribBand, HideCovered = fb.hideCovered, HeatBoneNames = FitFinishInputs.HeatNamesOf(rig),
+            };
         }
     }
 }

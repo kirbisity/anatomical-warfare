@@ -312,8 +312,10 @@ namespace Hacs.Viewer
         /// <summary>
         /// bodymesh.js relax: each vertex moved <paramref name="amount"/> of the way to the mean of its neighbours (the corners it shares a triangle
         /// with, in the order they are met: a JS Set's), <paramref name="passes"/> times; the points kept as float32 between passes.
+        /// <paramref name="welds"/> (pairs [copy, original]: one point drawn twice, a texture's seam): the original takes the copy's neighbours and
+        /// not the copy, and after each pass the copy is put where the original is.
         /// </summary>
-        public static float[] Relax(float[] positions, int[] indices, int passes, double amount)
+        public static float[] Relax(float[] positions, int[] indices, int passes, double amount, IList<int[]> welds = null)
         {
             int count = positions.Length / 3;
             var neighbours = new List<int>[count];
@@ -324,6 +326,15 @@ namespace Hacs.Viewer
                 AddOnce(neighbours[a], b); AddOnce(neighbours[a], c);
                 AddOnce(neighbours[b], a); AddOnce(neighbours[b], c);
                 AddOnce(neighbours[c], a); AddOnce(neighbours[c], b);
+            }
+            if (welds != null)
+            {
+                foreach (int[] weld in welds)
+                {
+                    List<int> copy = neighbours[weld[0]], original = neighbours[weld[1]];
+                    for (int k = 0; k < copy.Count; k++) AddOnce(original, copy[k]);
+                    original.Remove(weld[0]);
+                }
             }
             var current = (float[])positions.Clone();
             for (int pass = 0; pass < passes; pass++)
@@ -341,6 +352,7 @@ namespace Hacs.Viewer
                         next[vertex * 3 + axis] = (float)(here + (mean - here) * amount);
                     }
                 }
+                if (welds != null) foreach (int[] weld in welds) Array.Copy(next, weld[1] * 3, next, weld[0] * 3, 3);
                 current = next;
             }
             return current;

@@ -10,12 +10,17 @@ namespace Hacs.Viewer
     /// </summary>
     public static class FitBaseSkin
     {
-        /// <summary>Add the base skin of <paramref name="body"/> to <paramref name="mesh"/>, after the pieces. <paramref name="parts"/> answers the trunk's `bones`; <paramref name="placedPositions"/> the drawn points as placeBaseBody places them (xyz, float32), or null to place them here.</summary>
-        public static void Add(FitMesh mesh, BodyRecord body, BaseRig rig, IFitParts parts, FitPart[] partList, FitSpec spec, float[] placedPositions = null)
+        /// <summary>
+        /// Add the base skin of <paramref name="body"/> to <paramref name="mesh"/>, after the pieces. <paramref name="parts"/> answers the trunk's `bones`;
+        /// <paramref name="placedPositions"/> the drawn points as placeBaseBody places them (xyz, float32), or null to place them here; <paramref name="textured"/>
+        /// (loftbody.js `textured`, true for a man drawn in full in the base style): the skin's points take their coordinates in the skin's map (baseBodyUvs).
+        /// </summary>
+        public static void Add(FitMesh mesh, BodyRecord body, BaseRig rig, IFitParts parts, FitPart[] partList, FitSpec spec, float[] placedPositions = null, bool textured = true)
         {
             BaseRecord rec = body.Base ?? throw new InvalidOperationException("no base record");
             // (placeBaseBody's points: slice G3's port; the neck's top run up under the head, neckUnderHead, is slice G5a's: a caller that has the points passes them.)
             float[] placed = placedPositions ?? BaseBody.Build(body, rig).Positions;
+            float[] uvs = textured ? BaseBodyUvs(rig) : null;
             int start = mesh.Count;
             int render = rig.Render;
             mesh.Grow(render);
@@ -40,6 +45,7 @@ namespace Hacs.Viewer
                 mesh.Stiff[v] = 0;
                 mesh.RingT[v] = rig.RenderT[index];
                 mesh.RingA[v] = rig.RenderAngle[index];
+                if (uvs != null) { mesh.Uvs[v * 2] = uvs[index * 2]; mesh.Uvs[v * 2 + 1] = uvs[index * 2 + 1]; }
             }
             // (Every copy of one point, drawn in two tiles or either side of a seam, takes the bones of the copy in its own part's tile.)
             var ownMask = new int[rig.Sources];
@@ -115,6 +121,28 @@ namespace Hacs.Viewer
         }
 
         private static bool IsArm(int part) => part == BaseRig.LUpper || part == BaseRig.LFore || part == BaseRig.RUpper || part == BaseRig.RFore;
+
+        /// <summary>
+        /// basebody.js baseBodyUvs (:1862): each drawn point's coordinates in the skin's map, by its part's tile (skindetail.js detailUv: across by its
+        /// share of the way round, `u`, up by its t over the tile's span), as a Float32Array.
+        /// </summary>
+        public static float[] BaseBodyUvs(BaseRig rig)
+        {
+            var uvs = new float[rig.Render * 2];
+            for (int index = 0; index < rig.Render; index++)
+            {
+                int tile = Array.IndexOf(FitFinishTables.TileNames, BaseRig.Names[rig.RenderPart[index]]);
+                if (tile < 0) throw new InvalidOperationException("no skin tile " + BaseRig.Names[rig.RenderPart[index]]);
+                double inner = FitFinishTables.TileW[tile] - 2 * FitFinishTables.DetailGutter;
+                double tall = FitFinishTables.TileH[tile] - 2 * FitFinishTables.DetailGutter;
+                double from = FitFinishTables.TileFrom[tile], to = FitFinishTables.TileTo[tile];
+                double around = rig.RenderU[index], t = rig.RenderT[index];
+                double up = Math.Min(1, Math.Max(0, (t - from) / (to - from)));
+                uvs[index * 2] = (float)((FitFinishTables.TileX[tile] + FitFinishTables.DetailGutter + 0.5 + around * (inner - 1)) / FitFinishTables.DetailWidth);
+                uvs[index * 2 + 1] = (float)((FitFinishTables.TileY[tile] + FitFinishTables.DetailGutter + 0.5 + up * (tall - 1)) / FitFinishTables.DetailHeight);
+            }
+            return uvs;
+        }
 
     }
 }
