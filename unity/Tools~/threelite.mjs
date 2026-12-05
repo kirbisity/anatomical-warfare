@@ -656,11 +656,13 @@ export class Float32BufferAttribute {
   setXY(i, x, y) { const k = i * this.itemSize; this.array[k] = x; this.array[k + 1] = y; return this; }
 }
 
+const indexOf = (array) => ({ array, get count() { return array.length; }, getX: (i) => array[i] });
 export class BufferGeometry {
   constructor() { this.attributes = {}; this.index = null; this.groups = []; this.userData = {}; }
   setAttribute(name, attribute) { this.attributes[name] = attribute; return this; }
   getAttribute(name) { return this.attributes[name]; }
-  setIndex(index) { this.index = { array: Uint32Array.from(index) }; return this; }
+  // (r128 BufferAttribute's index as headtuck.js reads it: `index.count`, `index.getX(i)`)
+  setIndex(index) { this.index = indexOf(Uint32Array.from(index)); return this; }
   addGroup(start, count, materialIndex = 0) { this.groups.push({ start, count, materialIndex }); }
   setFromPoints(points) {
     const position = [];
@@ -1957,25 +1959,8 @@ BufferGeometry.prototype.clone = function clone() {
     const a = this.attributes[name];
     copy.attributes[name] = new Float32BufferAttribute(a.array, a.itemSize);
   }
-  if (this.index) copy.index = { array: this.index.array.slice() };
+  if (this.index) copy.index = indexOf(this.index.array.slice());
   copy.groups = this.groups.map((g) => ({ ...g }));
   return copy;
 };
 BufferGeometry.prototype.computeBoundingSphere = function computeBoundingSphere() {};
-
-// r128 BufferAttribute's index as headtuck.js reads it (`index.count`, `index.getX(i)`): the geometry's index keeps the array it was given and answers both
-{
-  const own = new WeakMap();
-  Object.defineProperty(BufferGeometry.prototype, 'index', {
-    configurable: true,
-    get() { return own.get(this) ?? null; },
-    set(value) {
-      if (value && value.array && value.getX === undefined) {
-        const array = value.array;
-        Object.defineProperty(value, 'count', { get: () => array.length });
-        value.getX = (i) => array[i];
-      }
-      own.set(this, value);
-    },
-  });
-}

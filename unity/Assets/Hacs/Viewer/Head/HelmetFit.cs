@@ -147,7 +147,7 @@ namespace Hacs.Viewer
                     for (int c = 0; c < 3; c++)
                     {
                         int v = piece.Indices[t + c] * 3;
-                        g.Position(piece.Positions[v], piece.Positions[v + 1], piece.Positions[v + 2], out tris[at], out tris[at + 1], out tris[at + 2]);
+                        g.Position(piece.Exact[v], piece.Exact[v + 1], piece.Exact[v + 2], out tris[at], out tris[at + 1], out tris[at + 2]);
                         at += 3;
                     }
             }
@@ -447,7 +447,7 @@ namespace Hacs.Viewer
                 float[] positions = null;
                 for (int v = 0; v < n; v++)
                 {
-                    g.Position(piece.Positions[v * 3], piece.Positions[v * 3 + 1], piece.Positions[v * 3 + 2], out double x, out double y, out double z);
+                    g.Position(piece.Exact[v * 3], piece.Exact[v * 3 + 1], piece.Exact[v * 3 + 2], out double x, out double y, out double z);
                     y -= cy;
                     double length = Math.Sqrt(x * x + y * y + z * z);
                     double reach = wide[ClothCell(x, y, z)];
@@ -469,7 +469,7 @@ namespace Hacs.Viewer
             var positions = new float[piece.Vertices * 3];
             for (int v = 0; v < piece.Vertices; v++)
             {
-                g.Position(piece.Positions[v * 3], piece.Positions[v * 3 + 1], piece.Positions[v * 3 + 2], out double x, out double y, out double z);
+                g.Position(piece.Exact[v * 3], piece.Exact[v * 3 + 1], piece.Exact[v * 3 + 2], out double x, out double y, out double z);
                 positions[v * 3] = (float)x; positions[v * 3 + 1] = (float)y; positions[v * 3 + 2] = (float)z;
             }
             return positions;
@@ -489,7 +489,7 @@ namespace Hacs.Viewer
                 if (!piece.WarMask) continue;
                 for (int v = 0; v < piece.Vertices; v++)
                 {
-                    g.Position(piece.Positions[v * 3], piece.Positions[v * 3 + 1], piece.Positions[v * 3 + 2], out double x, out double y, out double z);
+                    g.Position(piece.Exact[v * 3], piece.Exact[v * 3 + 1], piece.Exact[v * 3 + 2], out double x, out double y, out double z);
                     Row(mask, x, y, z);
                 }
             }

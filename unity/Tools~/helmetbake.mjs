@@ -146,7 +146,7 @@ function flatten(root, accept = null) {
       const mat = materials[Math.min(materialIndex, materials.length - 1)];
       for (let k = 0; k < count; k += 1) {
         v.set(position.getX(k), position.getY(k), position.getZ(k)).applyMatrix4(matrix);
-        piece.positions.push(f32(v.x), f32(v.y), f32(v.z));
+        piece.positions.push(v.x, v.y, v.z); // (double: written as float32, and in double beside it for a piece the fit moves)
         const nx = normal.getX(k), ny = normal.getY(k), nz = normal.getZ(k);
         let x = n[0] * nx + n[1] * ny + n[2] * nz, y = n[3] * nx + n[4] * ny + n[5] * nz, z = n[6] * nx + n[7] * ny + n[8] * nz;
         const l = Math.sqrt(x * x + y * y + z * z) || 1;
@@ -317,6 +317,8 @@ export function encode(men) {
     parts.push(Buffer.from(Uint8Array.from(piece.rough).buffer));
     parts.push(Buffer.from(Uint8Array.from(piece.metal).buffer));
     parts.push(Buffer.from((wide ? Uint32Array : Uint16Array).from(piece.indices).buffer));
+    // (a piece the fit moves also holds its points as the page reads them, in double: headfit.js transforms its float32 geometry in double, and a point rounded to float32 in the head's frame measures 1e-8 off)
+    if (fit?.kind) parts.push(Buffer.from(Float64Array.from(piece.positions).buffer));
   }
   return gzipSync(Buffer.concat(parts), { level: 9 });
 }

@@ -83,6 +83,7 @@ namespace Hacs.Viewer
                     else { piece.Indices[i] = BitConverter.ToUInt16(raw, at); at += 2; }
                 }
                 piece.BodyLength = at - piece.BodyAt;
+                if (piece.FitKind.Length > 0) { piece.Exact = new double[vertices * 3]; Buffer.BlockCopy(raw, at, piece.Exact, 0, vertices * 24); at += vertices * 24; }
                 Pieces[m] = piece;
                 _at[piece.Key] = m;
             }
@@ -145,6 +146,9 @@ namespace Hacs.Viewer
         public double[] Origin, Span;
         public float[] MaskPoint, MaskAxis;
         public double Breadth;
+        /// <summary>The points as the page reads them (double, the head's frame) of a piece the fit moves; else the float32 ones.</summary>
+        public double[] Exact { get { if (_exact == null) { _exact = new double[Positions.Length]; for (int i = 0; i < _exact.Length; i++) _exact[i] = Positions[i]; } return _exact; } set { _exact = value; } }
+        private double[] _exact;
         /// <summary>The lacquer's 0xRRGGBB (mode 2).</summary>
         public uint MaskTint;
         public int Vertices;
