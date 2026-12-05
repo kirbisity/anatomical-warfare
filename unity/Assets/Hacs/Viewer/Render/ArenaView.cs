@@ -1,5 +1,6 @@
 using UnityEngine;
 using Hacs.Viewer.Env;
+using Hacs.Viewer.Env.Plants;
 
 namespace Hacs.Viewer
 {
@@ -46,6 +47,7 @@ namespace Hacs.Viewer
             if (_place.ApplyLight(camera, Official ? _env : null))
             {
                 if (!Official) _env.Off(camera);
+                MakePlants();
                 return true;
             }
             _env.Off(camera);
@@ -54,6 +56,30 @@ namespace Hacs.Viewer
         }
 
         private EnvRig _env;
+        private PlantScene _plants;
+
+        /// <summary>The land and plants of the open place standing in the official look (slice L3), or null (the classic look, the ring, an arena drawn from its features).</summary>
+        public PlantScene Plants => _plants;
+
+        /// <summary>Leave the land and plants out (the bench's "before": the official look as the painted ground had it).</summary>
+        public static bool NoPlants;
+
+        // The day's sun is the rig's (its weather and place), so the plants are planted once the light is applied; the painted ground gives way to the land.
+        private void MakePlants()
+        {
+            DisposePlants();
+            if (NoPlants || !Official || _env == null || !_env.OpenAir || _env.Air == null || _place.Spec == null) return;
+            Shader land = Shader.Find("Hacs/Land");
+            if (land == null) return;
+            _plants = PlantScene.Build(_place.Spec, _env.Air.Sun, land, _root.parent);
+            if (_plants != null) _place.HideGround();
+        }
+
+        private void DisposePlants()
+        {
+            _plants?.Dispose();
+            _plants = null;
+        }
 
         /// <summary>
         /// Which look the places of the pilot fights are drawn in (slice L1): the official one (the open air's sky, haze and film, the probe-lite light rig; a hall's lamps) by default,
@@ -62,7 +88,11 @@ namespace Hacs.Viewer
         public bool Official { get => _place.Official; set => _place.Official = value; }
 
         /// <summary>The air's own frame state, once a frame (the fight's clock in s): the wind and clouds' travel, the sun's share, the meter.</summary>
-        public void UpdateAir(Camera camera, double seconds) => _env?.Update(camera, seconds);
+        public void UpdateAir(Camera camera, double seconds)
+        {
+            _env?.Update(camera, seconds);
+            _plants?.Draw();
+        }
 
         /// <summary>The official look's rig (null before a light is applied).</summary>
         public EnvRig Env => _env;
@@ -72,6 +102,7 @@ namespace Hacs.Viewer
 
         public void Build(ArenaInfo arena)
         {
+            DisposePlants();
             for (int i = _root.childCount - 1; i >= 0; i--) { if (Application.isPlaying) Object.Destroy(_root.GetChild(i).gameObject); else Object.DestroyImmediate(_root.GetChild(i).gameObject); }
             // a place of the pilot fights is drawn as the page draws it; any other from the features the replay records
             if (_place.Build(arena)) return;

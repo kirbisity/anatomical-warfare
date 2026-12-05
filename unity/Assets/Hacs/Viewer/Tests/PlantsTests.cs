@@ -264,7 +264,7 @@ namespace Hacs.Viewer.Tests
         {
             Case c = Of(name);
             PlantPlace place = PlantTables.Place(c.place);
-            double[] sun = LandView.SunWay(LandPlaces.Find(c.place));
+            double[] sun = Hacs.Viewer.Env.EnvAir.SunWay(c.sunAzimuth, c.sunElevation);
             Same(F64(c.sun), sun, Tight, name + " sun");
             LandPlace landPlace = LandPlaces.Find(c.place);
             LieField field = EnvLie.Field(landPlace, c.halfX, c.halfZ);
@@ -479,6 +479,49 @@ namespace Hacs.Viewer.Tests
             Assert.AreEqual(Sha(a[3].Roots, 4), Sha(b[3].Roots, 4));
             GrassRing[] other = PlantBuild.BuildGrass(PlantTables.Place("meadow"));
             Assert.AreNotEqual(Sha(a[3].Roots, 4), Sha(other[3].Roots, 4));
+        }
+
+        // ---- the leaf atlas (the page's own, from GameAssets) and the shaders
+
+        [Test]
+        public void TheLeafAtlasIsThePagesBytesInTheRowOrderThePageUploads()
+        {
+            Assert.IsTrue(Hacs.Assets.GameAssets.Has(PlantField.LeafAtlasKey), "the manifest has the leaf atlas");
+            Texture2D atlas = PlantField.LeafAtlas(out bool placeholder);
+            Assert.IsFalse(placeholder, "the page's atlas, not the stand-in");
+            Assert.AreEqual(1536, atlas.width);
+            Assert.AreEqual(1536, atlas.height);
+            Assert.Greater(atlas.mipmapCount, 1, "mipmapped as trees.js's is");
+            Color32[] pixels = atlas.GetPixels32();
+            var bytes = new byte[pixels.Length * 4];
+            for (int i = 0; i < pixels.Length; i++) { bytes[i * 4] = pixels[i].r; bytes[i * 4 + 1] = pixels[i].g; bytes[i * 4 + 2] = pixels[i].b; bytes[i * 4 + 3] = pixels[i].a; }
+            // (Unity's row 0 is the page's row 0: v = 0.) 9,437,184 bytes, checked on both ends when the page gave them.
+            Assert.AreEqual(9437184, bytes.Length);
+            using (SHA256 sha = SHA256.Create())
+            {
+                var text = new System.Text.StringBuilder();
+                foreach (byte b in sha.ComputeHash(bytes)) text.Append(b.ToString("x2"));
+                Assert.AreEqual("68e9ad7d66222c266c886ce0c94137479aefefaf02eea618676eb5bf8a229a29", text.ToString());
+            }
+        }
+
+        [Test]
+        public void TheFourShadersCompile()
+        {
+            foreach (string name in new[] { "Hacs/Grass", "Hacs/Crowns", "Hacs/Trunks", "Hacs/Rocks" })
+            {
+                Shader shader = Shader.Find(name);
+                Assert.IsNotNull(shader, name);
+                Assert.IsFalse(UnityEditor.ShaderUtil.ShaderHasError(shader), name + " has a compile error");
+            }
+        }
+
+        [Test]
+        public void ThePlaceholderAtlasIsTheFallbackOnly()
+        {
+            Texture2D stand = PlantField.PlaceholderAtlas();
+            Assert.AreEqual(128, stand.width);
+            UnityEngine.Object.DestroyImmediate(stand);
         }
 
         // The JS number of "<text> <hex bits>" (the golden's f64 format).

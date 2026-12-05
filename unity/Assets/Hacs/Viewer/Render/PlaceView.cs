@@ -25,6 +25,10 @@ namespace Hacs.Viewer
         private readonly Light _key, _rim;
         private Light _sun;
         private Transform _skyBall;
+        private GameObject _groundPart;
+
+        /// <summary>The painted ground is not drawn (the official look's land, slice L2 and L3, stands in its place).</summary>
+        public void HideGround() { if (_groundPart != null) _groundPart.SetActive(false); }
         private PlaceSpec _spec;
         private bool _sunSaved;
         private Color _sunColour;
@@ -155,6 +159,7 @@ namespace Hacs.Viewer
             float reach = Official ? (float)(EnvConfig.Terrain.Reach * 2) : (float)s.PlaneX;
             float reachZ = Official ? reach : (float)s.PlaneZ;
             Add(Own(PlaceMeshes.Plane(reach, reachZ, s.Repeat * reach / (float)s.PlaneX)), Vector3.zero, Quaternion.identity, Vector3.one, new Color32(255, 255, 255, 255), false, groundMaterial);
+            _groundPart = _root.GetChild(_root.childCount - 1).gameObject;
             if (Official) { BuildRail(s); return; }
             if (s.TrackX > 0)
             {
