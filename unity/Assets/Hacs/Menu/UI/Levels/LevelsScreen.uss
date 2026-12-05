@@ -256,6 +256,11 @@
     margin-top: 4px;
 }
 
+.narrow .glyph {
+    width: 22px;                                        /* .choices.levels .choice .glyph { font-size: 22px } (L1314) */
+    height: 22px;
+}
+
 .narrow .kicker {
     font-size: 10px;
 }

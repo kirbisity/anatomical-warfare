@@ -275,6 +275,14 @@ namespace Hacs.Sim.Tests
             }
         }
 
+        // The same list is read by the Menu's JsNumberTests.MatchesTheSimsVectors (JsNumber copies Js.ParseNumber): the two cannot drift apart.
+        [Test]
+        public void ParseNumberReadsTheSameVectorsAsTheMenusCopy()
+        {
+            foreach (DataNode entry in Golden["numbers"].Items)
+                Assert.That(Bits(Js.ParseNumber(entry["text"].Text())), Is.EqualTo(SimFiles.Bits(entry["expect"])), entry["text"].Text());
+        }
+
         [Test]
         public void NumbersReadBackAsTheJsParsesThem()
         {

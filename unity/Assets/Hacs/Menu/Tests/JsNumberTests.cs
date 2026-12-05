@@ -1,4 +1,6 @@
 using System;
+using System.Globalization;
+using System.IO;
 using NUnit.Framework;
 
 namespace Hacs.Menu.Tests
@@ -24,6 +26,29 @@ namespace Hacs.Menu.Tests
         public void ReadsTheNearestDouble(string literal, long bits)
         {
             Assert.That(BitConverter.DoubleToInt64Bits(JsNumber.Parse(literal)), Is.EqualTo(bits));
+        }
+
+        /// <summary>
+        /// JsNumber is a copy of the sim's Js.ParseNumber (Menu's Core cannot reference the sim). Both are held to the same vectors: the
+        /// "numbers" group of the sim's foundation golden (Sim/Tests/Golden/foundation.json, written by unity/Tools~/golden/foundation.mjs from
+        /// JS Number(text): 2000+ literals, ties, limits, the data files' long tokens). The sim's FoundationGoldenTests runs Js.ParseNumber over
+        /// the same list, so neither copy can drift without one of the two tests failing.
+        /// </summary>
+        [Test]
+        public void MatchesTheSimsVectors()
+        {
+            string path = Path.GetFullPath(Path.Combine(TestData.Directory, "..", "..", "Sim", "Tests", "Golden", "foundation.json"));
+            var tables = Json.Object(Json.Object(Json.Parse(File.ReadAllText(path)), "foundation.json")["tables"], "tables");
+            var entries = Json.Array(tables["numbers"], "numbers");
+            Assert.That(entries.Count, Is.GreaterThan(2000));
+            foreach (object item in entries)
+            {
+                var entry = Json.Object(item, "numbers[]");
+                string text = Json.String(entry["text"], "text");
+                string[] expect = Json.String(entry["expect"], "expect").Split(' ');   // "<JS text> <IEEE 754 bits, hex>"
+                long bits = unchecked((long)ulong.Parse(expect[1], NumberStyles.HexNumber, CultureInfo.InvariantCulture));
+                Assert.That(BitConverter.DoubleToInt64Bits(JsNumber.Parse(text)), Is.EqualTo(bits), text);
+            }
         }
 
         [TestCase("")]

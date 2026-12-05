@@ -39,6 +39,7 @@ namespace Hacs.Menu.UI
         private VisualElement _stage;
         private HomeScreen _home;
         private Texture2D _ground;   // the ground of the screens that have none of their own (Gradients.ScreenGround)
+        private TutorialPart? _tutorialPart;   // the tutorial card's part, for the session (menu.js `tutorialPart`)
         private float _start;
 
         /// <summary>The picture behind the screens; null until Open.</summary>
@@ -126,7 +127,10 @@ namespace Hacs.Menu.UI
 
         private void OpenLevels()
         {
-            var levels = new LevelsScreen(levelsLayout, _strings, _catalog, _emblems, emblemSheet, _images, PlayerPrefs.GetInt(TutorialDoneKey, 0) == 1);
+            // menu.js `tutorialPart ??= tutorialDone() ? 'battle' : 'yard'`: worked out at the first visit, kept for the session
+            _tutorialPart ??= PlayerPrefs.GetInt(TutorialDoneKey, 0) == 1 ? TutorialPart.Battle : TutorialPart.Yard;
+            var levels = new LevelsScreen(levelsLayout, _strings, _catalog, _emblems, emblemSheet, _images, _tutorialPart.Value);
+            levels.TutorialPartChanged += part => _tutorialPart = part;
             levels.Back += Back;
             levels.CustomChosen += () => Debug.Log("[menu] custom battle: no screen yet");
             levels.TutorialStarted += part => Debug.Log("[menu] tutorial " + part + ": not in the menu yet");
