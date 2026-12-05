@@ -9,6 +9,8 @@ namespace Hacs.Sim.Engine
     /// (World.Ranged.cs, World.Command.cs ...), so a new mechanic adds a file and edits none.
     /// Every field that the source keeps on `world` is a public field here, named as there in PascalCase;
     /// the snapshot codec binds them by name and fails on a key it cannot bind.
+    /// The fields below are a hand-written sample so the stubs compile: E0 generates the declarations of World, Fighter,
+    /// SimEvent and their sub-objects from the census (design 5.1), and this sample is replaced by that output.
     /// </summary>
     public sealed partial class World
     {
@@ -34,12 +36,13 @@ namespace Hacs.Sim.Engine
         public List<Fighter> CrashQueued;
 
         // ---- not on the source's world: what its modules kept at module level (section 1 of the design) ----
-        /// <summary>The former module-level state of physics.js and its satellites. Not in a snapshot.</summary>
-        [NotInSnapshot] public readonly EngineState Engine = new EngineState();
-        /// <summary>The former module-level memo caches (identity-keyed). Not in a snapshot.</summary>
-        [NotInSnapshot] public readonly MemoTables Memo = new MemoTables();
-        /// <summary>The step's ordered phases (physics.js:5078-5239). Set by the world's maker; `StepPipeline.Source()` is the source's.</summary>
-        [NotInSnapshot] public StepPipeline Pipeline;
+        // Not keys of the source's `world` ([NotInSnapshot]); a probe's root holds them beside it, `{ world, engine, memo }`,
+        // and SnapshotCodec.LoadProbe sets them.
+        /// <summary>The former module-level state of physics.js and its satellites.</summary>
+        [NotInSnapshot] public EngineState Engine = new EngineState();
+        /// <summary>The former module-level memo caches. Per world: the JS keeps them for the process (design 1.4, a known difference).</summary>
+        [NotInSnapshot] public MemoTables Memo = new MemoTables();
+        // `Tables Tables` (immutable after its Load; holds `Config`, the fight's WORLD and switches) comes with C1: design 1.2.
     }
 
     /// <summary>The floor (physics.js:2321 `arena`): half-sizes, and what the place adds. Shared by reference with every fighter (`fighter.arena`).</summary>

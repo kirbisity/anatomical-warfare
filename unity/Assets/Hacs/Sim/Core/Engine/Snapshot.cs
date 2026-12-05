@@ -84,8 +84,22 @@ namespace Hacs.Sim.Engine
         /// </summary>
         public World Load(SnapshotDoc doc) => throw new System.NotImplementedException();
 
-        /// <summary>The world as a snapshot. A loaded object keeps its row's key order and undefined-or-null forms; a new one writes its fields in declaration order.</summary>
+        /// <summary>
+        /// The world as a snapshot, every value read from the typed fields now. What the codec remembers of a loaded object is
+        /// only its row's key order and which absent fields were `undefined` and which `null`; a new object writes its fields
+        /// in declaration order. (Tested: changing any bound field changes the output.)
+        /// </summary>
         public SnapshotDoc Save(World world) => throw new System.NotImplementedException();
+
+        /// <summary>
+        /// A probe record: the root row is `{ world, engine, memo }`, all three in the one row table, so what they share stays
+        /// shared (`engine.physics.bodies` holds the men of `world.fighters`; a memo's keys are the spec objects the men hold).
+        /// Returns the world with its Engine and Memo set from the record. Module values a record does not carry stay fresh.
+        /// </summary>
+        public World LoadProbe(SnapshotDoc doc) => throw new System.NotImplementedException();
+
+        /// <summary>The world with its Engine and identity memos, as a probe record: fields by their Lifetime at least `from`.</summary>
+        public SnapshotDoc SaveProbe(World world, Lifetime from) => throw new System.NotImplementedException();
     }
 
     /// <summary>A type whose source object holds functions (a terrain's lookups: simsnapshot.js:12): remade from its data once loaded.</summary>

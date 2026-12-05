@@ -7,6 +7,9 @@ namespace Hacs.Sim.Engine
     /// One man. Partial, as World: the solver's fields are here; each mechanism's fields (the ~330 names createFighter declares
     /// at :193-285, and those added elsewhere) go in the partial file of the module that owns them, in the source's order.
     /// Reference type with identity: `fighter.seenPunch` is the other man's `punch`, events hold ids, not men.
+    /// A hand-written sample: E0 generates the declarations from the census (design 5.1). Every sub-object and every
+    /// spec is a class compared by reference, never a record or a type with value equality (polegrip.js:34 and the memos
+    /// compare specs by identity).
     /// </summary>
     public sealed partial class Fighter
     {
@@ -99,12 +102,5 @@ namespace Hacs.Sim.Engine
         public const string Coarse = "coarse";
         public const string Unseen = "unseen";
         public const string Proxy = "proxy";
-    }
-
-    /// <summary>The 15 particles (body.js:10-14 PARTICLES, P), a leaf of its own so that pose and joints need not import body.</summary>
-    public static class P
-    {
-        public const int Head = 0, Neck = 1, LShoulder = 2, RShoulder = 3, LElbow = 4, RElbow = 5, LHand = 6, RHand = 7,
-            Pelvis = 8, LHip = 9, RHip = 10, LKnee = 11, RKnee = 12, LFoot = 13, RFoot = 14, Count = 15;
     }
 }

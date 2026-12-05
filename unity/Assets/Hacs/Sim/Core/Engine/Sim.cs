@@ -23,7 +23,7 @@ namespace Hacs.Sim.Engine
         /// <summary>physics.js:2321 createWorld. The men's inputs come typed from C6 (BodyInputs); the stub leaves them open.</summary>
         public static World CreateWorld(IReadOnlyList<object> fighterInputs, WorldOptions options = null) => throw new System.NotImplementedException();
 
-        /// <summary>physics.js:5073 step: `world.Pipeline.Step(world, dt)`.</summary>
+        /// <summary>physics.js:5073 step: `Stepping.Step(world, dt)`.</summary>
         public static void Step(World world, double dt) => throw new System.NotImplementedException();
 
         /// <summary>physics.js:5419 advance: think then step, `Math.min(stepSeconds, left)` while `left &gt; 1e-9`.</summary>
