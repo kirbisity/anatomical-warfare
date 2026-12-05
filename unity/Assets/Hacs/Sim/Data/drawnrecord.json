@@ -1,0 +1,545 @@
+{
+ "version": 1,
+ "source": "src/drawnrecord.js",
+ "tables": {
+  "DRAWN_RECORD": {
+   "version": 1,
+   "header": [
+    [
+     "time",
+     "f64",
+     1,
+     "world.time (s)"
+    ],
+    [
+     "steps",
+     "f64",
+     1,
+     "world.steps"
+    ],
+    [
+     "debris",
+     "f64",
+     1,
+     "world.debris.length"
+    ],
+    [
+     "arrows",
+     "f64",
+     1,
+     "world.arrows.length"
+    ],
+    [
+     "props",
+     "f64",
+     1,
+     "world.props.length"
+    ]
+   ],
+   "man": [
+    [
+     "x",
+     "f64",
+     45,
+     "fighter.x: the 15 particles (body.js PARTICLES) x, y, z (m)"
+    ],
+    [
+     "dir",
+     "f64",
+     3,
+     "fighter.weapon.dir: the main weapon's way, unit (flag hasDir)"
+    ],
+    [
+     "offDir",
+     "f64",
+     3,
+     "fighter.offWeapon.dir: the second weapon's way, unit (flag hasOffDir)"
+    ],
+    [
+     "root",
+     "f64",
+     2,
+     "fighter.root: where he stands on the floor (x, z)"
+    ],
+    [
+     "rootVelocity",
+     "f32",
+     2,
+     "fighter.rootVelocity: how he moves over the floor (m/s; the follow camera, the views' lean)"
+    ],
+    [
+     "v",
+     "f32",
+     45,
+     "fighter.v: the particles' velocities (m/s; blood thrown, a face's effort, a severed head's flight)"
+    ],
+    [
+     "weaponSpin",
+     "f32",
+     3,
+     "fighter.weapon.spin: the weapon's turn rate (rad/s; the blade's trail)"
+    ],
+    [
+     "weaponDraw",
+     "f32",
+     4,
+     "fighter.weapon.draw (a bow's draw, 0..1) and facing (the way the arrow points); NaN where none"
+    ],
+    [
+     "yaw",
+     "f64",
+     1,
+     "fighter.yaw: the way he faces (rad)"
+    ],
+    [
+     "proxyFrom",
+     "f32",
+     45,
+     "fighter.proxyFrom: a far man's pose before his last (physics.js poseProxy; flag hasProxy)"
+    ],
+    [
+     "proxyDirs",
+     "f32",
+     6,
+     "fighter.proxyDirs: his weapons' ways then (flags hasProxyDir, hasProxyOffDir)"
+    ],
+    [
+     "proxyAt",
+     "f64",
+     1,
+     "fighter.proxyAt: the step he was last posed at"
+    ],
+    [
+     "proxyEvery",
+     "u8",
+     1,
+     "fighter.proxyEvery: his beat (steps)"
+    ],
+    [
+     "flags",
+     "u8",
+     1,
+     "bits: MAN_FLAGS"
+    ],
+    [
+     "tier",
+     "u8",
+     1,
+     "fighter.detail, the large battle's simulation tier (tableduel.js, physics.js tiers): its index in DETAIL_TIERS (255: none)"
+    ],
+    [
+     "tierFlags",
+     "u8",
+     1,
+     "bits: TIER_FLAGS (a ghost, posed far, in a table duel, unseen by the man played and the camera)"
+    ]
+   ],
+   "horse": [
+    [
+     "at",
+     "f64",
+     2,
+     "horse.at: where it stands (x, z)"
+    ],
+    [
+     "gait",
+     "f64",
+     5,
+     "horse.yaw, stride (0..1, wraps), speed, roll, bank"
+    ]
+   ],
+   "debris": [
+    [
+     "x",
+     "f64",
+     3,
+     "debris.x: its place (flag 1)"
+    ],
+    [
+     "q",
+     "f64",
+     4,
+     "debris.q: its turn, a quaternion (flag 2)"
+    ],
+    [
+     "flags",
+     "u8",
+     1,
+     "bits: 1 has x, 2 has q"
+    ]
+   ],
+   "arrow": [
+    [
+     "x",
+     "f32",
+     3,
+     "arrow.x: its point"
+    ],
+    [
+     "v",
+     "f32",
+     3,
+     "arrow.v: its velocity (its way when drawn)"
+    ]
+   ],
+   "prop": [
+    [
+     "x",
+     "f32",
+     3,
+     "prop.x: a helmet or crest off his head"
+    ],
+    [
+     "turn",
+     "f32",
+     3,
+     "prop.turn: its tumble"
+    ]
+   ],
+   "room": {
+    "debris": 64,
+    "arrows": 512,
+    "props": 16
+   },
+   "slow": {
+    "man": [
+     [
+      "stamina",
+      {
+       "every": 4
+      }
+     ],
+     [
+      "fear",
+      {
+       "every": 4
+      }
+     ],
+     [
+      "adrenaline",
+      {
+       "every": 4
+      }
+     ],
+     [
+      "bloodLost",
+      {
+       "every": 4
+      }
+     ],
+     [
+      "bleed",
+      {
+       "every": 4
+      }
+     ],
+     [
+      "concussion",
+      {
+       "every": 4
+      }
+     ],
+     [
+      "aiConfidence",
+      {
+       "every": 4
+      }
+     ],
+     [
+      "aiWorth",
+      {
+       "every": 4
+      }
+     ],
+     [
+      "motorScale",
+      {
+       "every": 4
+      }
+     ],
+     [
+      "stats",
+      {
+       "every": 4
+      }
+     ],
+     [
+      "heat",
+      {
+       "every": 15
+      }
+     ],
+     [
+      "cold",
+      {
+       "every": 15
+      }
+     ],
+     "state",
+     "dormant",
+     "player",
+     "style",
+     "fled",
+     "outFor",
+     "crawling",
+     "crawlChosen",
+     "floored",
+     "knockdowns",
+     "broken",
+     "severed",
+     "severedCapsules",
+     "halves",
+     "cutParts",
+     "trauma",
+     "traumaDue",
+     "damage",
+     "damageVersion",
+     "armourWear",
+     "vessels",
+     "gunshot",
+     "injuries",
+     "pain",
+     "legDamage",
+     "limp",
+     "maimShock",
+     "panicked",
+     "rage",
+     "aiCharge",
+     "dazed",
+     "stagger",
+     "stun",
+     "fainted",
+     "blackout",
+     "air",
+     "jump",
+     "jumpReadyAt",
+     "committed",
+     "defence",
+     "guardHigh",
+     "focus",
+     "nearestFoe",
+     [
+      "hitAt",
+      {
+       "every": 4
+      }
+     ],
+     "blowAt",
+     "clinch",
+     "pin",
+     "finisher",
+     "netted",
+     "net",
+     "burning",
+     "pickup",
+     "reloading",
+     "rush",
+     "runMode",
+     "walking",
+     "stowed",
+     "tending",
+     "throwable",
+     "throwing",
+     "shield",
+     "wornStandard",
+     "artCharged",
+     "mount",
+     "arrows",
+     "shieldPose",
+     [
+      "punch",
+      {
+       "only": [
+        "type",
+        "zone",
+        "target",
+        "landed",
+        "heavy",
+        "beaten"
+       ]
+      }
+     ],
+     [
+      "punch.spec",
+      {
+       "identity": true
+      }
+     ],
+     [
+      "weapon",
+      {
+       "skip": [
+        "dir",
+        "spec",
+        "saddled",
+        "spin",
+        "tip",
+        "tipPrev",
+        "tipVelocity",
+        "strain",
+        "turnPace",
+        "draw",
+        "facing",
+        "handling"
+       ]
+      }
+     ],
+     [
+      "weapon.spec",
+      {
+       "identity": true
+      }
+     ],
+     [
+      "weapon.saddled",
+      {
+       "skip": [
+        "spec"
+       ]
+      }
+     ],
+     [
+      "weapon.saddled.spec",
+      {
+       "identity": true
+      }
+     ],
+     [
+      "offWeapon",
+      {
+       "skip": [
+        "dir",
+        "spec",
+        "saddled",
+        "spin",
+        "tip",
+        "tipPrev",
+        "tipVelocity",
+        "strain",
+        "turnPace",
+        "draw",
+        "facing",
+        "handling"
+       ]
+      }
+     ],
+     [
+      "offWeapon.spec",
+      {
+       "identity": true
+      }
+     ],
+     [
+      "body.gear.protection",
+      {
+       "every": 30
+      }
+     ],
+     [
+      "body.inputs",
+      {
+       "skip": [
+        "look"
+       ],
+       "every": 30
+      }
+     ]
+    ],
+    "horse": [
+     "state",
+     "fall",
+     "rider",
+     "dead",
+     "lame",
+     "sunk",
+     "wounds",
+     "bleed",
+     "bloodLost",
+     [
+      "spec",
+      {
+       "identity": true
+      }
+     ]
+    ],
+    "world": [
+     "verdict",
+     "verdictPending",
+     "collapseSince",
+     "generals",
+     "commanders",
+     "worksState",
+     "holdFire",
+     "commands",
+     "groupCommands",
+     "armed",
+     "over",
+     "detailShare",
+     [
+      "detailLoad",
+      {
+       "every": 8
+      }
+     ],
+     [
+      "stepLoad",
+      {
+       "every": 8
+      }
+     ],
+     "fireBy",
+     "fireSerial",
+     "nets",
+     "thrown",
+     "flame",
+     "artillery",
+     "siegeLadders"
+    ],
+    "debris": [
+     "resting",
+     "taken",
+     "stuck",
+     "wear",
+     "owner"
+    ],
+    "arrow": [
+     "landed",
+     "done"
+    ],
+    "prop": [
+     "attached",
+     "resting",
+     "owner",
+     "off",
+     "worn",
+     "head"
+    ]
+   },
+   "queues": [
+    "events",
+    "sounds"
+   ]
+  },
+  "MAN_FLAGS": {
+   "dormant": 1,
+   "hasDir": 2,
+   "hasOffDir": 4,
+   "hasProxy": 8,
+   "hasProxyDir": 16,
+   "hasProxyOffDir": 32
+  },
+  "DETAIL_TIERS": [
+   "full",
+   "coarse",
+   "proxy",
+   "unseen",
+   "low"
+  ],
+  "TIER_FLAGS": {
+   "ghost": 1,
+   "poseFar": 2,
+   "tableDuel": 4,
+   "unperceived": 8
+  }
+ }
+}

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The .NET side of the old-vs-new benchmark: `dotnet run` in unity/bench, Release (Tools~/bench/run.ps1 runs it with the Node side).
+       It references the Hacs.Sim library project (netstandard2.1, the code Unity compiles). One workload per module, as Tools~/bench/bench.mjs. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Hacs.Sim.Bench</AssemblyName>
+    <RootNamespace>Hacs.Sim.Bench</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>9.0</LangVersion>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <ProjectReference Include="..\dotnet-sim\core\Hacs.Sim.csproj" />
+  </ItemGroup>
+
+</Project>
