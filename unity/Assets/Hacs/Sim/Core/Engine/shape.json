@@ -310,14 +310,14 @@
   "walks": 35753,
   "objectsInTheLargestWalk": 132242,
   "generatedClasses": 201,
-  "fields": 1762,
+  "fields": 1763,
   "dictionaries": 27,
   "sided": 8,
   "undecided": 75,
   "mixed": 4,
   "nullAndUndefined": 29,
   "unseen": 1,
-  "added": 0,
+  "added": 1,
   "sharedPlaces": 672,
   "fieldTypes": {
    "Aged": 1,
@@ -334,6 +334,7 @@
    "AlongWall": 1,
    "Ambush": 1,
    "Arena": 2,
+   "ArmTable": 1,
    "ArmourWear": 1,
    "ArrowProjectile": 1,
    "Avoid": 1,
@@ -1074,7 +1075,14 @@
     "why": "ai.js:932-942, set and cleared inside thinkEach: null at every step boundary"
    }
   ],
-  "added": [],
+  "added": [
+   {
+    "path": "world.fighters[].body.gear.cover.arms",
+    "type": "ArmTable",
+    "why": "outfits.js:4472 gearTraits `...(arms ? { arms: arms.table } : {})`: the arm slot's piece, armPieceOf's table (OutfitsTypes.cs ArmTable, the type of the same object at look.armor.arms); no corpus man wears another kit's arm guard or none (outfit.arms, outfit.bareArms)",
+    "compileOnly": "until the census sees it"
+   }
+  ],
   "ownedElsewhere": [
    {
     "path": "world.fighters[].weapon.spec",
@@ -15666,6 +15674,12 @@
      "name": "Also",
      "type": "JsValue",
      "seen": "null|object:record"
+    },
+    {
+     "key": "arms",
+     "name": "Arms",
+     "type": "ArmTable",
+     "seen": "never (ADDED: outfits.js:4472 gearTraits `...(arms ? { arms: arms.table } : {})`: the arm slot's piece, armPieceOf's table (OutfitsTypes.cs ArmTable, the type of the same object at look.armor.arms); no corpus man wears another kit's arm guard or none (outfit.arms, outfit.bareArms))"
     },
     {
      "key": "head",

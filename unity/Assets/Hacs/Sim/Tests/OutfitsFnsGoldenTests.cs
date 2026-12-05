@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Hacs.Sim.Body;
 using Hacs.Sim.Foundation;
 using NUnit.Framework;
 using static Hacs.Sim.Tests.OutfitsFixture;
@@ -88,7 +89,6 @@ namespace Hacs.Sim.Tests
                 Expect(() => Outfits.GlovedFists(T, Memo, inputs), row["glovedFists"], name + " glovedFists");
             }
             Report("gearTraits, helmCardOf, wornCard, armSlotPieces", tally);
-            TestContext.Out.WriteLine("known gaps met so far (cover.arms, look.armor.arms): " + KnownGaps);
         }
 
         [Test]
@@ -106,7 +106,7 @@ namespace Hacs.Sim.Tests
                 string where = "helm " + kind + "/" + row["design"].Text();
                 OutfitInputs Inputs() => new OutfitInputs
                 {
-                    Outfit = new OutfitChoice().Put("kind", "boxing").Put("design", 0.0).Put("helm", new KitRef(kind, design)),
+                    Outfit = BodyOutfit.JsLiteral(("kind", "boxing"), ("design", 0.0), ("helm", BodyOutfitKit.JsLiteral(("kind", kind), ("design", design)))),
                 };
                 Expect(() => Outfits.OutfitOf(T, Memo, Inputs()), row["outfitOf"], where + " outfitOf");
                 Expect(() => Outfits.GearTraits(T, M, Memo, Inputs()), row["gearTraits"], where + " gearTraits", tally);
@@ -215,7 +215,7 @@ namespace Hacs.Sim.Tests
             Expect(() => Tiers(Outfits.ArmChoicesByTier(T, Memo)), Golden["armChoicesByTier"], "armChoicesByTier");
             // (The memos' lists are not the callers' to change.)
             Assert.That(Outfits.HelmChoices(T, Memo) is SlotChoice[], Is.False, "helmChoices hands out a read-only list");
-            Assert.That(Outfits.OutfitSets(T, Memo, "knight") is KitSet[], Is.False, "outfitSets hands out a read-only list");
+            Assert.That(Outfits.OutfitSets(T, Memo, "knight") is OutfitSet[], Is.False, "outfitSets hands out a read-only list");
         }
 
         [Test]
@@ -269,7 +269,7 @@ namespace Hacs.Sim.Tests
             for (int i = 0; i < finishes.Count; i++)
             {
                 DataNode row = finishes[i];
-                OutfitChoice outfit = OutfitOf(row["outfit"]);
+                BodyOutfit outfit = OutfitOf(row["outfit"]);
                 string before = outfit == null ? null : JsObj.Json(outfit);
                 string where = "withFinish " + row["field"].Text() + " " + (Str(row["value"]) ?? "undefined") + " over " + (before ?? "nothing");
                 Expect(() => Outfits.WithFinish(outfit, row["field"].Text(), Str(row["value"])), row, where);
@@ -352,7 +352,7 @@ namespace Hacs.Sim.Tests
             for (int i = 0; i < rows.Count; i++)
             {
                 DataNode row = rows[i];
-                OutfitChoice outfit = OutfitOf(row["outfit"]);
+                BodyOutfit outfit = OutfitOf(row["outfit"]);
                 RagsPlain tear = Outfits.RagTear(T, outfit);
                 string where = "rags " + i;
                 Match(tear, row["tear"], where + " ragTear");

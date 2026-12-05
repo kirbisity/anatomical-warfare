@@ -17,11 +17,24 @@ await generateModule({
     'OutfitSetsTables.OUTFIT_SETS.*[]': 'OutfitSet',
     'OutfitSetsTables.OUTFIT_BLURBS.*': 'OutfitBlurb',
     'OutfitSet.blurb': 'OutfitBlurb',
-    // A patch's protection by region (head, torso, limb or a part: Thigh, Shank, UpperArm, Forearm), merged region by region (outfits.js setSpec).
-    'OutfitSetPatchProtection.regions.*': 'OutfitSetGuard',
+    // E3: a patch's objects are the kinds of the spec they patch (outfits.js:3786 setSpec, `{ ...spec, ...patch }`), gen-outfits' classes:
+    // its helmet and gaps are handed out as the set's spec's own (gearTraits' gear.helmet, gear.gaps); its protection, the protection's
+    // bullet and its guards by region (head, torso, limb or a part: Thigh, Shank, UpperArm, Forearm) are merged over the spec's
+    // (patchedProtection).
+    'OutfitSetPatch.helmet': 'HelmetSpec',
+    'OutfitSetPatch.protection': 'OutfitProtection',
+    'OutfitSetPatch.gaps': 'OutfitGaps',
+    'OutfitProtection.regions.*': 'OutfitGuard',
+    'OutfitGaps.hung.*': 'OutfitGuard',
   },
   maps: [
     'OutfitSetsTables.OUTFIT_SETS', 'OutfitSetsTables.OUTFIT_BLURBS', 'OutfitSetsTables.HELM_NAMES', 'OutfitSetsTables.ARM_NAMES',
-    'OutfitSetPatchProtection.regions',
+    'OutfitProtection.regions', 'OutfitGaps.hung',
   ],
+  external: [{
+    generator: 'gen-outfits.mjs', file: 'Gear/OutfitsTables.g.cs', namespace: 'Hacs.Sim',
+    classes: ['HelmetSpec', 'OutfitProtection', 'OutfitProtectionBullet', 'OutfitGuard', 'OutfitGaps', 'OutfitGapsUnder'],
+  }],
+  // E3: outfitSets hands out `{ ...set, blurb }`, the blurb the set's, else its outfit's (OUTFIT_BLURBS), else '' (outfits.js:3758).
+  widen: { 'OutfitSet.blurb': [''] },
 });
