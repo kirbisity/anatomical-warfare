@@ -38,7 +38,9 @@ namespace Hacs.Viewer
                 Look = worn.Look == null ? DressValue.Null : DressJson.Of(worn.Look),
                 Outfit = worn.Kind,
                 Faction = Outfits.FactionOf(t, memo, outfitInputs),
-                MailGaps = worn.Spec?.Gaps == null || worn.Spec.Gaps.Mail.IsNullish ? DressValue.Null : DressJson.Of(worn.Spec.Gaps.Mail.Object),
+                // (an array of names, or a name: the krug's 'all')
+                MailGaps = worn.Spec?.Gaps == null || worn.Spec.Gaps.Mail.IsNullish ? DressValue.Null
+                    : worn.Spec.Gaps.Mail.Kind == JsKind.String ? DressJson.Of(worn.Spec.Gaps.Mail.Text) : DressJson.Of(worn.Spec.Gaps.Mail.Object),
                 MuscleKg = model.MuscleKg ?? double.NaN,
                 StatureM = model.StatureM ?? double.NaN,
                 Exercise = model.Inputs.Exercise ?? double.NaN,
@@ -203,16 +205,21 @@ namespace Hacs.Viewer
             mesh.RingOf = new int[n];
             for (int v = 0; v < n; v++) mesh.RingOf[v] = built.RingOf.TryGetValue(v, out ArmourRing ring) ? IdOf(ring) : -1;
             foreach (KeyValuePair<int, ArmourRing> grid in built.GridRing) mesh.GridRing.Add((grid.Key, IdOf(grid.Value)));
+            var noted = new Dictionary<List<int>, int[]>();
             foreach (Rider rider in built.Riders)
             {
                 var fit = new FitRider { Vertex = rider.Vertex, Angle = rider.Angle, Centre = rider.Centre, Rings = new int[rider.Under.Count], Weights = new double[rider.Under.Count], Was = new double[rider.Under.Count] };
                 for (int k = 0; k < rider.Under.Count; k++)
                 {
-                    // (A rider's points are its ring's last, mesh.ringPoints: the fit reads them there.)
                     RiderUnder under = rider.Under[k];
                     fit.Rings[k] = IdOf(under.Ring);
                     fit.Weights[k] = under.Weight;
                     fit.Was[k] = under.Was;
+                    // (A rider's points are the list it noted: its ring's last, mesh.ringPoints, unless a piece was lofted on the ring after it.)
+                    if (ReferenceEquals(under.Points, built.RingPoints[under.Ring])) continue;
+                    fit.Points ??= new int[rider.Under.Count][];
+                    if (!noted.TryGetValue(under.Points, out int[] points)) noted[under.Points] = points = under.Points.ToArray();
+                    fit.Points[k] = points;
                 }
                 mesh.Riders.Add(fit);
             }

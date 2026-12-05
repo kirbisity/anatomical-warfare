@@ -78,9 +78,20 @@ namespace Hacs.Viewer
                 string role = panel[3].Text;
                 return (ring, angle, index, step) => ring.T > from && ring.T < to && PageMath.Cos(angle) > ahead ? role : baseRole;
             }
-            foreach (string key in new[] { "back", "mirror", "checks", "tocapu", "spots", "lacework", "boning", "scales", "studded", "lamellae", "buckle", "braid" })
+            foreach (string key in new[] { "back", "checks", "tocapu", "spots", "lacework", "boning", "scales", "braid" })
                 if (Js2.Truthy(paint.Get(key))) throw Unported("a piece painted with `" + key + "` (paintFor)");
+            DressValue mirror = paint.Get("mirror");
+            bool hasMirror = Js2.Truthy(mirror);
+            double mirrorAt = hasMirror ? mirror[0].Number : 0, mirrorSize = hasMirror ? mirror[1].Number : 0;
+            string mirrorRole = hasMirror ? mirror[2].Text : null;
             bool lames = Js2.Truthy(paint.Get("lames"));
+            bool studded = Js2.Truthy(paint.Get("studded")), studsDrawn = Js2.Truthy(paint.Get("studsDrawn"));
+            DressValue openingValue = paint.Get("opening"), apron = paint.Get("apron"), placketValue = paint.Get("placket");
+            bool opening = Js2.Truthy(openingValue), hasApron = Js2.Truthy(apron), placket = Js2.Truthy(placketValue), bands = Js2.Truthy(paint.Get("bands"));
+            string edgeOrBase = !paint.Get("edge").IsNull ? paint.Get("edge").Text : baseRole;
+            bool lamellae = Js2.Truthy(paint.Get("lamellae"));
+            DressValue buckle = paint.Get("buckle");
+            string buckleRole = Js2.Truthy(buckle) ? buckle.Text : null;
             DressValue rivetsValue = paint.Get("rivets");
             bool rivets = Js2.Truthy(rivetsValue);
             double rivetEvery = rivets ? rivetsValue.Number : 0;
@@ -95,7 +106,21 @@ namespace Hacs.Viewer
             }
             return (ring, angle, index, step) =>
             {
+                // (a round plate over the breast, `mirror`: centre up the trunk, size, role)
+                if (hasMirror && PageMath.Cos(angle) > 0 && JsMath.Hypot((ring.T - mirrorAt) / mirrorSize, PageMath.Sin(angle) / (mirrorSize * 2.6)) < 1) return mirrorRole;
                 if (lames) return index % 2 != 0 ? "steel2" : "steel";
+                // (a brigandine: its edges, front opening and splits bound in the second colour; in a crowd, its apron, placket and bands painted)
+                if (studded)
+                {
+                    if ((edgeRole != null && index == 0) || (opening && PageMath.Cos(angle) > 1 - openingValue.Number) || InLamellaGap(paint, angle)) return edgeOrBase;
+                    if (studsDrawn) return baseRole;
+                    if (hasApron && ApronEdge(apron, ring.T, angle)) return edgeOrBase;
+                    if (placket && PageMath.Cos(angle) > PageMath.Cos(placketValue.Number * 2)) return edgeOrBase;
+                    if (bands && index > 0 && index % 2 == 0) return "steel";
+                    return baseRole;
+                }
+                if (lamellae) return InLamellaGap(paint, angle) ? "cloth" : index % 3 == 2 ? "lace" : "steel";
+                if (buckleRole != null) return PageMath.Cos(angle) > 0.96 ? buckleRole : baseRole;
                 if (rivets && index % rivetEvery == 1 && step % 3 == 0) return "gold";
                 if (edgeRole != null && index == 0) return edgeRole;
                 if (rowRoles != null) return rowRoles[index % rowRoles.Length];
@@ -160,6 +185,10 @@ namespace Hacs.Viewer
             double Depth(double u) => u >= -0.12 ? BodyDepth(u) : throw Unported("the apron of a hanging belly");
             double Lean(double u) => u >= -0.12 ? BodyLean(u) : throw Unported("the apron of a hanging belly");
             ArmourRings TrunkRings(double from, double to, int rings) => Tagged("trunk", Along(At(P.Pelvis), At(P.Neck), forward, rings, from, to, Depth, Width, Lean));
+            // :5049-5053 a coat cut straight (a kit's `straight`): from the chest to the hips never in from the line between them
+            const double chestAt = 0.7;
+            Func<double, double> Unwaisted(Func<double, double> shape) => u => u <= 0 || u >= chestAt ? shape(u) : Math.Max(shape(u), shape(0) + (shape(chestAt) - shape(0)) * (u / chestAt));
+            ArmourRings StraightRings(double from, double to, int rings) => Tagged("trunk", Along(At(P.Pelvis), At(P.Neck), forward, rings, from, to, Unwaisted(Depth), Unwaisted(Width), Lean));
             // :5059-5067 the bones a trunk piece takes
             int[] torso = { Rig.Pelvis, Rig.Spine, Rig.Chest, Rig.LThigh, Rig.RThigh };
             int[] hanging = { Rig.Pelvis, Rig.Spine, Rig.Chest };
@@ -261,9 +290,30 @@ namespace Hacs.Viewer
                     LacedShell(mesh, rings, inflate, (row, count) => first, boned, sides + 6, tile);
                     return;
                 }
-                if (Js2.Truthy(paint.Get("mail")) && tile != null) throw Unported("a mail piece with its maps");
-                if (Js2.Truthy(paint.Get("legs")) && !lowDetail) throw Unported("a piece split over the legs (legSplit)");
-                if (material == "studded" && tile != null) throw Unported("a studded piece with its maps");
+                // (mail with the mail's maps: one colour, the rings in the picture)
+                if (Js2.Truthy(paint.Get("mail")) && tile != null)
+                {
+                    UvMaker mailUv = ArmourDetail.MailUv(rings, inflate);
+                    mailUv.Worn = "mail";
+                    Loft(mesh, rings, sides, color: "mail", inflate: inflate, capStart: false, capEnd: false, bones: bones, shape: shape, uv: mailUv);
+                    return;
+                }
+                // (a skirt split into leg panels, `legs`: the splits cut from it, their edges bound, the front panel over the split before)
+                LegSplit split = Js2.Truthy(paint.Get("legs")) && !lowDetail ? LegSplitOf(paint, sides) : null;
+                PaintFunc Panel(bool drawn) => PaintFor(Js2.With(Js2.With(Js2.With(Js2.With(paint, "studsDrawn", Js2.Bool(drawn)), "gaps", DressValue.Null), "mirror", DressValue.Null), "rivets", DressValue.Null));
+                // (a brigandine with its tile: the cloth, its binding and opening in one loft, the rivet heads in the picture)
+                if (material == "studded" && tile != null)
+                {
+                    UvMaker worn = ArmourDetail.TileUv(rings, inflate, tile);
+                    worn.Worn = tile;
+                    PaintFunc cloth = PaintFor(Js2.With(Js2.With(Js2.With(paint, "studsDrawn", Js2.Bool(true)), "mirror", DressValue.Null), "rivets", DressValue.Null));
+                    Loft(mesh, rings, split != null ? split.Sides : sides, paint: cloth, inflate: inflate, capStart: false, capEnd: false, bones: bones, shape: shape, uv: worn, holes: split?.Holes);
+                    if (split != null) LegPanelsOn(mesh, rings, inflate, paint, boned, sides, split, Panel(true), stand => ArmourDetail.TileUv(rings, stand, tile), out _, out _);
+                    if (Js2.Truthy(paint.Get("apron"))) ApronOn(mesh, rings, inflate, paint, boned);
+                    if (Js2.Truthy(paint.Get("bands"))) BandsOn(mesh, rings, inflate, paint, boned);
+                    if (Js2.Truthy(paint.Get("placket"))) PlacketOn(mesh, rings, inflate, paint, boned);
+                    return;
+                }
                 if (material == "boned" && tile != null) throw Unported("a boned piece with its maps");
                 bool overShoulder = slot == "upperArm" && rings[0].T < 0 && (material == "steel" || material == "armor");
                 HolesFunc frontOnly = null;
@@ -281,13 +331,34 @@ namespace Hacs.Viewer
                     return;
                 }
                 if (Js2.Truthy(paint.Get("frill"))) throw Unported("a frill of lace");
+                // (drawn as faces of their own, the rivets and the mirror are not painted as well; from afar, lowDetail, one colour: farPaint)
+                bool studsDrawn = Js2.Truthy(paint.Get("studded")) && !lowDetail;
+                DressValue shown = paint.IsObject && lowDetail ? Js2.With(paint, "far", Js2.Bool(true)) : paint;
                 int heldFrom = Js2.Truthy(paint.Get("splints")) ? mesh.Count : -1;
-                Loft(mesh, rings, sides, paint: PaintFor(paint), inflate: inflate, capStart: overShoulder, capEnd: false, bones: bones, shape: shape, holes: frontOnly);
+                Loft(mesh, rings, split != null ? split.Sides : sides, paint: PaintFor(studsDrawn ? Js2.With(Js2.With(shown, "studsDrawn", Js2.Bool(true)), "mirror", DressValue.Null) : shown), inflate: inflate,
+                    capStart: overShoulder, capEnd: false, bones: bones, shape: shape, holes: split != null ? split.Holes : frontOnly);
+                if (split != null)
+                {
+                    LegPanelsOn(mesh, rings, inflate, paint, boned, sides, split, Panel(studsDrawn), null, out double edge, out double stand);
+                    // (the front panel's own rivet heads, in columns down it as the skirt's)
+                    if (studsDrawn)
+                    {
+                        double frontTop = paint.Get("legs").Get("front")[0].Number + 0.05;
+                        var panelRings = rings.FindAll(ring => ring.T <= frontTop);
+                        DressValue panelPaint = paint;
+                        foreach (string key in new[] { "gaps", "legs", "apron", "placket", "opening" }) panelPaint = Js2.With(panelPaint, key, DressValue.Null);
+                        panelPaint = Js2.With(panelPaint, "studded", Js2.Number(paint.Get("studded").Number * 2));
+                        StudsOn(mesh, panelRings, stand, panelPaint, boned, edge - LOFT.Get("legs").Get("wide").Number * 1.5);
+                    }
+                }
                 if (Js2.Truthy(paint.Get("lames")) && !lowDetail) LamesOn(mesh, rings, inflate, paint.Get("lames").Number, boned);
                 if (Js2.Truthy(paint.Get("splints")) && !lowDetail) SplintsOn(mesh, rings, inflate, paint, boned);
                 if (heldFrom >= 0) for (int vertex = heldFrom; vertex < mesh.Count; vertex++) mesh.Held.Add(vertex);
-                foreach (string key in new[] { "studded", "apron", "bands", "placket", "slashes", "panes", "lozenges" })
-                    if (Js2.Truthy(paint.Get(key)) && !lowDetail) throw Unported("a piece's `" + key + "`");
+                if (Js2.Truthy(paint.Get("studded")) && !lowDetail) StudsOn(mesh, rings, inflate, paint, boned);
+                if (Js2.Truthy(paint.Get("apron")) && !lowDetail) ApronOn(mesh, rings, inflate, paint, boned);
+                if (Js2.Truthy(paint.Get("bands")) && !lowDetail) BandsOn(mesh, rings, inflate, paint, boned);
+                if (Js2.Truthy(paint.Get("placket")) && !lowDetail) PlacketOn(mesh, rings, inflate, paint, boned);
+                if ((Js2.Truthy(paint.Get("slashes")) || Js2.Truthy(paint.Get("panes")) || Js2.Truthy(paint.Get("lozenges"))) && !lowDetail) throw Unported("a piece's slashes, panes or lozenges (slashesOn)");
             }
 
             int[] hanging3 = { Rig.Pelvis, Rig.LThigh, Rig.RThigh };
@@ -396,10 +467,10 @@ namespace Hacs.Viewer
             {
                 double from = piece[0].Number, to = piece[1].Number, inflate = piece[2].Number;
                 DressValue paint = piece[3];
-                if (Js2.Truthy(kit.Get("straight"))) throw Unported("a coat cut straight");
                 if (Js2.Truthy(paint.Get("boning"))) throw Unported("a boned piece");
                 if (Js2.Truthy(paint.Get("heraldry"))) throw Unported("heraldry");
-                ArmourRings rings = TrunkRings(from, to, Count(Math.Max(4, Js.Round(14 * 1 * (to - from)))));
+                int count = Count(Math.Max(4, Js.Round(14 * 1 * (to - from))));
+                ArmourRings rings = Js2.Truthy(kit.Get("straight")) ? StraightRings(from, to, count) : TrunkRings(from, to, count);
                 TablePiece(rings, inflate, paint, Abdomen, null, "trunk", PaintPieces.PieceMaterial(paint));
             }
             foreach (DressValue piece in ArmorPieces(kit, "skirt", "l"))
@@ -410,8 +481,70 @@ namespace Hacs.Viewer
                 ArmourRings rings = SkirtRings(SkirtTo(hemAt), Count(6), flare);
                 TablePiece(rings, inflate, paint, (ring, front) => hanging3, null, "skirt", PaintPieces.PieceMaterial(paint));
             }
-            foreach (string key in new[] { "belt", "straps", "studs", "mirrors", "plates", "discs", "tassels" })
-                if (kit != null && Js2.Truthy(kit.Get(key))) throw Unported("a kit's " + key);
+            // :5695-5699 the kit's belt (round the waist on the shorts' rings, held out over what it gathers: tablePiece's `band`)
+            foreach (DressValue piece in ArmorPieces(kit, "belt", "l"))
+            {
+                double from = piece[0].Number, to = piece[1].Number, inflate = piece[2].Number;
+                DressValue paint = piece[3];
+                ArmourRings rings = ShortsRings(from, to, Count(3));
+                TablePiece(rings, inflate, paint, Abdomen, null, "belt", PaintPieces.PieceMaterial(paint));
+                if (Js2.Truthy(paint.Get("plaques")) && !lowDetail) throw Unported("a belt's plaques");
+            }
+            // :5700-5705 straps across the trunk
+            if (kit != null && Js2.Truthy(kit.Get("straps")) && !lowDetail) throw Unported("a kit's straps");
+            // :5706-5714 studs on the trunk ([t, angle, half-size rad, out, role]): buttons, bosses
+            if (kit != null && Js2.Truthy(kit.Get("studs")) && !lowDetail)
+            {
+                ArmourRings rings = TrunkRings(0, 1, 20);
+                DressValue studs = kit.Get("studs");
+                for (int s = 0; s < studs.Count; s++)
+                {
+                    DressValue stud = studs[s];
+                    double t = stud[0].Number, angle = stud[1].Number, size = stud[2].Number, out_ = stud[3].Number;
+                    double place = t * 20;
+                    double tall = size * 0.6;
+                    AddPatch(mesh, rings, new[] { new[] { place - tall, angle - size, out_ }, new[] { place - tall, angle + size, out_ }, new[] { place + tall, angle + size, out_ }, new[] { place + tall, angle - size, out_ } }, stud[4].Text, Abdomen);
+                }
+            }
+            // :5715-5729 round plates on the trunk ([t, angle, radius rad, out, role]): a mirror over the heart, a gilt rim round it
+            if (kit != null && Js2.Truthy(kit.Get("mirrors")) && !lowDetail)
+            {
+                ArmourRings rings = TrunkRings(0, 1, 20);
+                DressValue mirrors = kit.Get("mirrors");
+                for (int m = 0; m < mirrors.Count; m++)
+                {
+                    DressValue mirror = mirrors[m];
+                    double t = mirror[0].Number, angle = mirror[1].Number, radius = mirror[2].Number, out_ = mirror[3].Number;
+                    double tall = radius * 9;
+                    double[][] Disc(double scale, double lift)
+                    {
+                        var disc = new double[16][];
+                        for (int side = 0; side < 16; side++)
+                        {
+                            double turn = (side / 16.0) * Math.PI * 2;
+                            disc[side] = new[] { t * 20 + PageMath.Sin(turn) * tall * scale, angle + PageMath.Cos(turn) * radius * scale, out_ + lift };
+                        }
+                        return disc;
+                    }
+                    AddPatch(mesh, rings, Disc(1.12, 0), "gold", Abdomen);
+                    AddPatch(mesh, rings, Disc(1, 0.01), mirror[4].Text, Abdomen);
+                }
+            }
+            // :5730-5749 rigid plates and domed discs on the trunk
+            if (kit != null && Js2.Truthy(kit.Get("plates")) && !lowDetail) throw Unported("a kit's plates");
+            if (kit != null && Js2.Truthy(kit.Get("discs")) && !lowDetail) throw Unported("a kit's discs");
+            // :5750-5756 tassels down the skirt ([angle, how far down (thigh lengths below the waist), width rad, out, role])
+            if (kit != null && Js2.Truthy(kit.Get("tassels")) && !lowDetail)
+            {
+                DressValue tassels = kit.Get("tassels");
+                for (int s = 0; s < tassels.Count; s++)
+                {
+                    DressValue tassel = tassels[s];
+                    double angle = tassel[0].Number, length = tassel[1].Number, width = tassel[2].Number, out_ = tassel[3].Number;
+                    ArmourRings rings = SkirtRings(SkirtTo(length), 8, 0.3);
+                    StripOn(mesh, rings, new[] { 8, angle }, new[] { 0, angle + 0.05 }, width, out_, tassel[4].Text, (ring, front) => hanging3);
+                }
+            }
             if (Js2.Truthy(armor.Get("over"))) throw Unported("a coat worn over the armour");
             // :5764-5765 the neck as the fit asks it (baseParts.neck; sculpted: its girth by the trunk's fat)
             double neckGirth = 1 + 3.4 * Math.Max(0, traits.Trunk.Fat - 0.03);
@@ -678,8 +811,11 @@ namespace Hacs.Viewer
                 }
                 if (shaft != null && !plate)
                 {
-                    if (shaftOver) throw Unported("a boot pulled on over the trousers");
-                    Loft(mesh, ShinRings(shaft[0], 0.98, Count(3)), sides, color: "boot", inflate: shaft[1], capStart: false, capEnd: false);
+                    // (A rider's boot, `over`, pulled on over the trousers: its shaft as straight and full as they are, untagged.)
+                    ArmourRings shaftRings = shaftOver
+                        ? Along(knee, foot, shinForward, Count(4), shaft[0], 0.98, t => shankR * (1.14 - 0.03 * t), t => shankR * (1.12 - 0.03 * t))
+                        : ShinRings(shaft[0], 0.98, Count(3));
+                    Loft(mesh, shaftRings, sides, color: "boot", inflate: shaft[1], capStart: false, capEnd: false);
                 }
                 if (Js2.Truthy(feet.Get("socks")) || Js2.Truthy(feet.Get("ankles"))) throw Unported("socks or ankle supports");
             }

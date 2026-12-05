@@ -209,14 +209,42 @@ namespace Hacs.Viewer.Tests
         public void TheArmourFromTheReplayIsTheJs()
         {
             Load();
-            RecordedJsFrames duel = RecordedJsFrames.FromFile(Path.Combine(Viewer, "Replays", "duel.bytes"));
-            foreach (GFitBody fb in _fit.bodies)
+            foreach (GFitBody fb in _fit.bodies) FromTheReplay(_arm, _build, fb.key, 1e-9);
+        }
+
+        private static GArm _censusArm;
+        private static LoftArmourGolden _censusBuild;
+
+        /// <summary>
+        /// The census's men (slice G4-W1e: Tests/Golden/loftcensus.json, the pilots' men the duel's two did not reach, recorded from the page's
+        /// own functions by loftarmour.mjs) from their replays alone: every final array bit-exact.
+        /// </summary>
+        [TestCase("2v2/3")]
+        [TestCase("sarhu60/0")]
+        [TestCase("sarhu60/30")]
+        public void TheCensusManFromTheReplayIsTheJs(string key)
+        {
+            Load();
+            if (_censusArm == null)
             {
-                int index = fb.key == "duel/0" ? 0 : 1;
-                GArmBody ab = Array.Find(_arm.bodies, b => b.key == fb.key);
-                LoftArmourBody lb = Array.Find(_build.bodies, b => b.key == fb.key);
-                FighterInfo man = duel.Fighter(index);
-                string k = fb.key + " ";
+                string census = File.ReadAllText(Path.Combine(Viewer, "Tests", "Golden", "loftcensus.json"));
+                _censusArm = JsonUtility.FromJson<GArm>(census);
+                _censusBuild = JsonUtility.FromJson<LoftArmourGolden>(census);
+            }
+            FromTheReplay(_censusArm, _censusBuild, key, 0);
+        }
+
+        /// <summary>One man's lofted armour from his replay (fight/index) against the golden's: his dress as the JS read it, the final arrays within `bound`.</summary>
+        private static void FromTheReplay(GArm arm, LoftArmourGolden build, string key, double bound)
+        {
+            {
+                string[] fightIndex = key.Split('/');
+                RecordedJsFrames replay = RecordedJsFrames.FromFile(Path.Combine(Viewer, "Replays", fightIndex[0] + ".bytes"));
+                GArmBody ab = Array.Find(arm.bodies, b => b.key == key);
+                LoftArmourBody lb = Array.Find(build.bodies, b => b.key == key);
+                Assert.IsNotNull(ab, key + " in the golden");
+                FighterInfo man = replay.Fighter(int.Parse(fightIndex[1]));
+                string k = key + " ";
                 Assert.IsNotNull(man.Body?.Base, k + "BASE record");
                 Assert.IsNotNull(man.Body.Face, k + "FACE record");
                 // What the dress record gives the build, against what the golden's JS read.
@@ -230,13 +258,13 @@ namespace Hacs.Viewer.Tests
                 Assert.AreEqual(gold.Outfit, dress.Outfit, k + "outfit");
                 Assert.AreEqual(DressJson.Write(gold.MailGaps), DressJson.Write(dress.MailGaps), k + "mail gaps");
                 Assert.AreEqual(DressJson.Write(gold.Look), DressJson.Write(dress.Look), k + "look");
-                FitFinal final = ArmourPipeline.Build(man.Body, dress, _rigs[fb.sex == "female" ? 1 : 0]);
+                FitFinal final = ArmourPipeline.Build(man.Body, dress, _rigs[lb.sex == "female" ? 1 : 0]);
                 GArmFinal g = ab.final;
                 Assert.AreEqual(g.vertices, final.Vertices, k + "vertices");
                 Assert.AreEqual(g.hiddenTriangles, final.HiddenTriangles, k + "hidden triangles");
                 Assert.AreEqual(GoldenBuf.U16s(g.indices), final.Indices, k + "indices");
                 int[] regions = GoldenBuf.U16s(g.regions);
-                for (int v = 0; v < regions.Length; v++) Assert.AreEqual(_arm.roles[regions[v]], final.Regions[v], k + "region of " + v);
+                for (int v = 0; v < regions.Length; v++) Assert.AreEqual(arm.roles[regions[v]], final.Regions[v], k + "region of " + v);
                 Assert.AreEqual(GoldenBuf.U16s(g.skinIndex), final.SkinIndex, k + "skinIndex");
                 double Max(float[] want, float[] got, string what)
                 {
@@ -244,7 +272,7 @@ namespace Hacs.Viewer.Tests
                     double most = 0;
                     int exact = 0;
                     for (int i = 0; i < want.Length; i++) { double d = Gap(want[i], got[i]); if (d == 0) exact++; most = Math.Max(most, d); }
-                    Debug.Log($"LoftPipeline {fb.key} from the replay, {what}: {want.Length} values, {exact} exact, max diff {most:E3}");
+                    Debug.Log($"LoftPipeline {key} from the replay, {what}: {want.Length} values, {exact} exact, max diff {most:E3}");
                     return most;
                 }
                 var gaps = new[]
@@ -255,7 +283,7 @@ namespace Hacs.Viewer.Tests
                 };
                 int[] rigid = GoldenBuf.U8s(g.rigid);
                 for (int v = 0; v < rigid.Length; v++) Assert.AreEqual(rigid[v] != 0, final.Rigid[v], k + "rigid " + v);
-                foreach (double gap in gaps) Assert.LessOrEqual(gap, 1e-9, k + "final arrays");
+                foreach (double gap in gaps) Assert.LessOrEqual(gap, bound, k + "final arrays");
             }
         }
     }

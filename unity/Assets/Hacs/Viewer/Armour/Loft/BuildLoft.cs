@@ -44,8 +44,15 @@ namespace Hacs.Viewer
         internal static ArmourRings Stiffen(ArmourMesh mesh, ArmourRings rings, string kind, int panels = 0, bool hung = false, double hangGive = 0, double hangBend = 0)
         {
             if (kind == null) return rings;
-            if (hung) throw Unported("a skirt of coat panels hung from the waist (stiffen hung)");
-            foreach (ArmourRing ring in rings) ring.Kind = kind;
+            foreach (ArmourRing ring in rings) ring.Kind = hung ? "panel" : kind;
+            if (hung)
+            {
+                // (a coat's skirt cut into panels hung from the waist: a body to each panel, hem to waist, one list every ring shares)
+                var down = new int[panels];
+                for (int i = 0; i < panels; i++) down[i] = mesh.StiffBody("panel");
+                foreach (ArmourRing ring in rings) { ring.Body = 0; ring.Panels = down; }
+                return rings;
+            }
             int whole = kind == "plate" ? mesh.StiffBody(kind) : 0;
             foreach (ArmourRing ring in rings)
             {

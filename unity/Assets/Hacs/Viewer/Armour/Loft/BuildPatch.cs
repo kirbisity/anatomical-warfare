@@ -161,32 +161,53 @@ namespace Hacs.Viewer
             if (rows.IsNull || !Js2.Truthy(rows)) rowRoles.Add(Js2.Truthy(paint.Get("base")) ? paint.Get("base").Text : "steel");
             else for (int i = 0; i < rows.Count; i++) rowRoles.Add(rows[i].Text);
             int first = mesh.Count;
+            // (A flap of a coat of plates, `studded`: one face of its cloth hanging whole, bound round in the coat's binding: a board of the
+            // binding under a face of the cloth a little smaller, the rivet heads its tile's.)
             bool flap = Js2.Truthy(paint.Get("studded"));
-            if (flap) throw Unported("a coat's shoulder flap (a board of studded cloth)");
             mesh.Body = mesh.StiffBody("hung");
             double length = ArmourDetail.MeasureRings(rings, 1).Length;
             double hem = Spec("hem"), tilt = Spec("tilt"), bow = Spec("bow");
-            for (int lame = 0; lame < lames; lame++)
+            bool field = flap && tile != null && !laced;
+            double fieldBand = 0, fieldRound = 0, fieldUp = 0;
+            if (field)
             {
-                int start = mesh.Count;
-                var grid = new double[2][][];
-                for (int foot = 0; foot < 2; foot++)
-                {
-                    grid[foot] = new double[columns + 1][];
-                    for (int column = 0; column <= columns; column++)
-                    {
-                        double share = (column / (double)columns) * 2 - 1;
-                        double reach = length * (1 - hem * JsMath.Pow(share, 4));
-                        double down = Math.Min(reach - 0, Math.Max(0, ((lame + foot) / (double)lames) * reach));
-                        double along = share * (half - 0);
-                        grid[foot][column] = Point((down / length) * last, along, clear + 0 + (foot != 0 ? 0 : tilt) - bow * JsMath.Pow(along / half, 2));
-                    }
-                }
-                AddGrid(mesh, rings, grid, laced ? rowRoles[0] : rowRoles[lame % rowRoles.Count], NoBones);
-                if (!laced || lame == 0) continue;
-                for (int index = 0; index < 2 * (columns + 1); index++)
-                    mesh.Uvs[start + index] = new[] { lacedSpec.Get("band").Number + ((index % (columns + 1)) / (double)columns) * across, (lames - lame - (index > columns ? 1 : 0)) / lacedSpec.Get("rows").Number };
+                fieldBand = ArmourDetail.DetailArmour(tile).Get("band").Number;
+                ArmourDetail.TileSize(tile, out fieldRound, out fieldUp);
             }
+            // [role (null: the rows'), bound, lift] of each pass
+            var passes = flap
+                ? new[] { (role: !paint.Get("edge").IsNull ? paint.Get("edge").Text : paint.Get("base").AsString(), bound: 0.0, lift: 0.0), (role: paint.Get("base").AsString(), bound: Spec("bound"), lift: tilt * 0.3) }
+                : new[] { (role: (string)null, bound: 0.0, lift: 0.0) };
+            foreach (var (role, bound, lift) in passes)
+                for (int lame = 0; lame < lames; lame++)
+                {
+                    int start = mesh.Count;
+                    var grid = new double[2][][];
+                    for (int foot = 0; foot < 2; foot++)
+                    {
+                        grid[foot] = new double[columns + 1][];
+                        for (int column = 0; column <= columns; column++)
+                        {
+                            double share = (column / (double)columns) * 2 - 1;
+                            double reach = length * (1 - hem * JsMath.Pow(share, 4));
+                            double down = Math.Min(reach - bound, Math.Max(bound, ((lame + foot) / (double)lames) * reach));
+                            double along = share * (half - bound);
+                            grid[foot][column] = Point((down / length) * last, along, clear + lift + (foot != 0 || flap ? 0 : tilt) - bow * JsMath.Pow(along / half, 2));
+                        }
+                    }
+                    AddGrid(mesh, rings, grid, role ?? (laced ? rowRoles[0] : rowRoles[lame % rowRoles.Count]), NoBones);
+                    if (field && bound != 0)
+                        for (int index = 0; index < 2 * (columns + 1); index++)
+                        {
+                            double share = ((index % (columns + 1)) / (double)columns) * 2 - 1;
+                            double reach = length * (1 - hem * JsMath.Pow(share, 4));
+                            double down = Math.Min(reach - bound, Math.Max(bound, ((lame + (index > columns ? 1 : 0)) / (double)lames) * reach));
+                            mesh.Uvs[start + index] = new[] { fieldBand + (((index % (columns + 1)) / (double)columns) * 2 * (half - bound)) / fieldRound, (length - down) / fieldUp };
+                        }
+                    if (!laced || lame == 0) continue;
+                    for (int index = 0; index < 2 * (columns + 1); index++)
+                        mesh.Uvs[start + index] = new[] { lacedSpec.Get("band").Number + ((index % (columns + 1)) / (double)columns) * across, (lames - lame - (index > columns ? 1 : 0)) / lacedSpec.Get("rows").Number };
+                }
             mesh.Body = 0;
             D3 axis = Sub(rings[last].Center, rings[0].Center);
             mesh.Boards.Add(new ArmourBoard
@@ -531,6 +552,22 @@ namespace Hacs.Viewer
                     double a = ((double)step / steps) * Math.PI * 2 - Math.PI, b = ((double)(step + 1) / steps) * Math.PI * 2 - Math.PI;
                     AddPatch(mesh, rings, new[] { Corner(from, a, tied), Corner(from, b, tied), Corner(to, b, tied), Corner(to, a, tied) }, paint.Get("tie").Text, bones);
                 }
+            }
+        }
+
+        /// <summary>stripOn (:2452): a strap or a cord laid over a piece, from [place along the rings, angle] to another, `width` rad round the piece, `out` times its radius.</summary>
+        internal static void StripOn(ArmourMesh mesh, IList<ArmourRing> rings, double[] from, double[] to, double width, double out_, string role, BonesFunc bones)
+        {
+            const int steps = 8;
+            for (int step = 0; step < steps; step++)
+            {
+                double a = (double)step / steps;
+                double b = (double)(step + 1) / steps;
+                double placeA = from[0] + (to[0] - from[0]) * a;
+                double placeB = from[0] + (to[0] - from[0]) * b;
+                double angleA = from[1] + (to[1] - from[1]) * a;
+                double angleB = from[1] + (to[1] - from[1]) * b;
+                AddPatch(mesh, rings, new[] { new[] { placeA, angleA - width / 2, out_ }, new[] { placeA, angleA + width / 2, out_ }, new[] { placeB, angleB + width / 2, out_ }, new[] { placeB, angleB - width / 2, out_ } }, role, bones);
             }
         }
 

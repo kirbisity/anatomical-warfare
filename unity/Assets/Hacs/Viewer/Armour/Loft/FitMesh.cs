@@ -66,6 +66,11 @@ namespace Hacs.Viewer
         public D3 Centre;
         public int[] Rings;
         public double[] Weights, Was;
+        /// <summary>
+        /// The points of each ring it rides, where they are not the ring's last (<see cref="FitMesh.RingPoints"/>): a piece lofted on the same rings
+        /// afterwards (a coat's front panel over its skirt) gives the ring new last points, and the JS's rider keeps the list it noted. Null: all its rings' last.
+        /// </summary>
+        public int[][] Points;
     }
 
     /// <summary>What the loft noted of the base skin (loftbody.js addBaseSkin's `mesh.base`).</summary>

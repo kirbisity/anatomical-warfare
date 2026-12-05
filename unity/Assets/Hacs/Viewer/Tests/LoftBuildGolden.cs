@@ -26,7 +26,8 @@ namespace Hacs.Viewer.Tests
         public int[] boneLists, stiffKinds;
         public string[] stiffKindNames;
     }
-    [Serializable] internal class LoftArmourBuild { public string muscleKg, statureM, exercise, faction, outfit; public string[] mailGaps; }
+    // (mailGapsJson: the census's, outfitOf(inputs).spec.gaps.mail as the JS holds it, an array, a name ('all') or null; loftarmour.json has mailGaps alone.)
+    [Serializable] internal class LoftArmourBuild { public string muscleKg, statureM, exercise, faction, outfit, mailGapsJson; public string[] mailGaps; }
 
     /// <summary>Reading the golden: its numbers and buffers, the man's record and dress, and the build's mesh set against the `pre` stage.</summary>
     internal static class LoftBuildGolden
@@ -56,6 +57,7 @@ namespace Hacs.Viewer.Tests
             LoftArmourBuild b = g.build;
             var gaps = new DressValue(DressKind.Array) { Items = new DressValue[b.mailGaps.Length] };
             for (int i = 0; i < b.mailGaps.Length; i++) gaps.Items[i] = new DressValue(DressKind.String) { Text = b.mailGaps[i] };
+            if (!string.IsNullOrEmpty(b.mailGapsJson)) gaps = Json(b.mailGapsJson);
             return new ArmourDress
             {
                 Look = Json(g.look), Outfit = b.outfit, Faction = b.faction, MailGaps = gaps,
