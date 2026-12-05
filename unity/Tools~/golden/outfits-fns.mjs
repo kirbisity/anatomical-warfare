@@ -11,7 +11,8 @@
 //   an object the module hands out by reference is {"=":"<name>"}: a table object by its path from an exported table
 //   ("OUTFITS/knight/designs/0/head"; the first path a walk of the tables in ROOTS order finds), or a per-process object of the
 //   module by its memo's name ("spec:<kind>/<key>" setSpec, "sets:<kind>" outfitSets, "arm:<kind>/<design>" armPieceOf,
-//   "helmChoices", "armChoices", "NO_HELMET", "NO_ARMS", and the paths under them). The C# resolves the name and compares by reference.
+//   "helmChoices", "armChoices", "NO_HELMET", "NO_ARMS", "NO_PROTECTION/bullet", and the paths under them). The C# resolves the name and
+//   compares by reference.
 // The memos' own contents are written out once (`memo`), each by value down to the objects it holds of another's.
 // ARMOR_KINDS's pieces (an arm piece's `table`) are by value: the C# holds them as data nodes.
 
@@ -44,6 +45,11 @@ const ARMS = O.armChoices();
 const NO_HELMET = O.gearTraits({ outfit: { kind: 'knight', design: 0, bareHead: true } }).helmet;
 const armOpen = KINDS.find((kind) => O.armSlotOpen(kind, 0));
 const NO_ARMS = O.armSlotPieces({ outfit: { kind: armOpen, design: 0, bareArms: true } }).worn;
+// NO_PROTECTION's `bullet` goes out by reference wherever a kit with no protection of its own (or none naming a bullet) is spread over it
+// (`{ ...NO_PROTECTION, ...spec.protection }`): the one object in every such result.
+const NO_PROTECTION_BULLET = O.gearTraits({ outfit: { kind: 'boxing', design: 0 } }).protection.bullet;
+if (NO_PROTECTION_BULLET !== O.gearTraits({ outfit: { kind: 'casual', design: 0 } }).protection.bullet
+  || JSON.stringify(NO_PROTECTION_BULLET) !== JSON.stringify(privateConst('NO_PROTECTION').bullet)) throw new Error('NO_PROTECTION.bullet not found');
 
 // ---- the registry: every object the module may hand out by reference, by name ------------------------------------------------------------
 const NAMES = new Map();
@@ -81,6 +87,7 @@ memo('helmChoices', HELMS);
 memo('armChoices', ARMS);
 memo('NO_HELMET', NO_HELMET);
 memo('NO_ARMS', NO_ARMS);
+memo('NO_PROTECTION/bullet', NO_PROTECTION_BULLET);
 
 // ---- encoding -----------------------------------------------------------------------------------------------------------------------------
 const F64 = /^\S+ [0-9a-f]{16}$/;
@@ -206,6 +213,20 @@ out.byInputs = CASES.map(({ name, inputs }) => {
     glovedFists: run(() => O.glovedFists(clone(inputs))),
   };
 });
+// `outfit.helm` naming any design of any kit, not only the helms the slot offers (helmChoices: a set's first design): Level Mode puts a
+// dead man's own helm on the man who takes it up, whatever his design (levelmode/ending.js:478). Over a bare-headed kit.
+out.helmEvery = KINDS.flatMap((kind) => designsOf(kind).map((design) => {
+  const inputs = { outfit: { kind: 'boxing', design: 0, helm: { kind, design } } };
+  return {
+    kind, design: f64(design),
+    outfitOf: run(() => O.outfitOf(clone(inputs))),
+    gearTraits: run(() => O.gearTraits(clone(inputs))),
+    helmSlotOf: run(() => O.helmSlotOf(clone(inputs))),
+    helmCardOf: run(() => O.helmCardOf(clone(inputs))),
+    helmetNameOf: run(() => O.helmetNameOf(clone(inputs))),
+    wornCard: run(() => O.wornCard(clone(inputs))),
+  };
+}));
 // setHelmSlot and setArmSlot: what they leave of the inputs' outfit.
 const SLOT_BASES = [['knight', { outfit: { kind: 'knight', design: 0, helm: { kind: 'samurai', design: 0 }, bareArms: true, steel: 'blued' } }], ['boxing', { outfit: { kind: 'boxing', design: 0 } }], ['none', {}], ['nullOutfit', { outfit: null }]];
 const slotRun = (base, set, key) => {

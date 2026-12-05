@@ -8,14 +8,15 @@ namespace Hacs.Sim.Tests
 {
     /// <summary>
     /// The functions of outfits.js (C6b.2) against the JS (Tools~/golden/outfits-fns.mjs -> Tests/Golden/outfits-fns.json), over every outfit and
-    /// design, set, helm and arm choice, every preset's inputs, the slots, finishes, paint, layers and a man's own figures, and the edges.
-    /// Every returned object is compared key by key in Object.keys order; where the JS hands out a table's own object or a memo's (setSpec,
-    /// outfitSets, armPieceOf, helmChoices, armChoices, NO_HELMET, NO_ARMS), the C# must hand out that same object (ReferenceEquals), and where
-    /// the JS makes a fresh one, so must the C#.
+    /// design, set, helm and arm choice, every preset's inputs, the slots (and `outfit.helm` naming every design of every kit), finishes, paint,
+    /// layers and a man's own figures, and the edges. Every returned object is compared key by key in Object.keys order; where the JS hands out a
+    /// table's own object or a memo's (setSpec, outfitSets, armPieceOf, helmChoices, armChoices, NO_HELMET, NO_ARMS), the C# must hand out that same
+    /// object (ReferenceEquals), and where the JS makes a fresh one, the C# must make one too: not a table's or a memo's, nor one an earlier result
+    /// had (OutfitsFixture).
     /// EXACT (float64 bits): factionOf, outfitOf, helmSlotOf, armSlotOf, helmetNameOf, underArmourOf, glovedFists, setHelmSlot, setArmSlot,
     /// finishOptions, headgearOptions, defaultHeadgear, outfitSets, setOfDesign, armSlotOpen, gauntletOf, setSpec, firstDesignOf, pickableSets,
     /// helmChoices, armChoices, *ByTier, familyKinds, randomColors, randomDesign, footCoverOf, withFinish, heelFooting, armourTier, resolveColor,
-    /// ragTear, ragTorn, ragSleeveTorn, ragHemTorn (their booleans).
+    /// ragTear, and the booleans of ragTorn, ragSleeveTorn and ragHemTorn (sin, cos, atan2 inside them: bit-equal today, kept exact; PARITY risk).
     /// TOLERANT (1e-9 relative, floor 1e-12; each writes how many values came out bit-identical): gearTraits (heelLift: sin, cos; protection
     /// through tempered and layeredProtection: weapons.js cutOfEdgeProof and the rest, `**` pow), setCard, wornCard, helmCardOf, armPieceOf and
     /// armSlotPieces and the memos' contents (tempered), layeredProtection (pow), heelLift (sin, cos), ragStrips (sin).
@@ -26,14 +27,9 @@ namespace Hacs.Sim.Tests
 
         private static OutfitInputs InputsAt(int i) => OutfitInputs.From(Golden["inputs"][i]["inputs"]);
 
-        private static object Pieces(ArmSlotPieces pieces) => pieces == null ? null : new JsRecord().Set("worn", pieces.Worn).Set("own", pieces.Own);
-
         private static object Tiers(ChoicesOfTier[] tiers) => Array.ConvertAll(tiers, each => new object[] { each.Tier, each.Choices });
 
-        private static object Strips(RagStrip[] strips) =>
-            Array.ConvertAll(strips, each => new JsRecord().Set("u", each.U).Set("angle", each.Angle).Set("length", each.Length));
-
-        private static object Undefined(double? x) => x.HasValue ? (object)x.Value : JsUndefined.Value;
+        private static object OrUndefined(double? x) => x.HasValue ? (object)x.Value : OutfitsFixture.Undefined;
 
         [Test]
         public void ThePrivateConstantsAreTheSourceTexts()
@@ -61,7 +57,7 @@ namespace Hacs.Sim.Tests
         {
             var tally = new KitTally();
             DataNode memo = Golden["memo"];
-            for (int i = 0; i < memo.Count; i++) Match(Resolve(memo[i]["name"].Text()), memo[i]["value"], memo[i]["name"].Text(), tally);
+            for (int i = 0; i < memo.Count; i++) MatchMemo(Resolve(memo[i]["name"].Text()), memo[i]["value"], memo[i]["name"].Text(), tally);
             Report("memos", tally);
         }
 
@@ -83,15 +79,45 @@ namespace Hacs.Sim.Tests
                 Expect(() => Outfits.FactionOf(T, Memo, inputs), row["factionOf"], name + " factionOf");
                 Expect(() => Outfits.HelmSlotOf(T, Memo, inputs), row["helmSlotOf"], name + " helmSlotOf");
                 Expect(() => Outfits.HelmCardOf(T, Memo, inputs), row["helmCardOf"], name + " helmCardOf", tally);
-                Expect(() => Outfits.WornCard(T, M, Memo, inputs), row["wornCard"], name + " wornCard", tally);
-                if (row.Has("wornCard90")) Expect(() => Outfits.WornCard(T, M, Memo, inputs, 90), row["wornCard90"], name + " wornCard 90", tally);
-                Expect(() => Pieces(Outfits.ArmSlotPiecesOf(T, Memo, inputs)), row["armSlotPieces"], name + " armSlotPieces", tally);
+                Expect(() => Outfits.WornCard(T, Memo, inputs), row["wornCard"], name + " wornCard", tally);
+                if (row.Has("wornCard90")) Expect(() => Outfits.WornCard(T, Memo, inputs, 90), row["wornCard90"], name + " wornCard 90", tally);
+                Expect(() => Outfits.ArmSlotPiecesOf(T, Memo, inputs), row["armSlotPieces"], name + " armSlotPieces", tally);
                 Expect(() => Outfits.ArmSlotOf(T, inputs), row["armSlotOf"], name + " armSlotOf");
                 Expect(() => Outfits.HelmetNameOf(T, Memo, inputs), row["helmetNameOf"], name + " helmetNameOf");
                 Expect(() => Outfits.UnderArmourOf(T, Memo, inputs), row["underArmourOf"], name + " underArmourOf");
                 Expect(() => Outfits.GlovedFists(T, Memo, inputs), row["glovedFists"], name + " glovedFists");
             }
             Report("gearTraits, helmCardOf, wornCard, armSlotPieces", tally);
+            TestContext.Out.WriteLine("known gaps met so far (cover.arms, look.armor.arms): " + KnownGaps);
+        }
+
+        [Test]
+        public void TheHelmOfEveryDesign()
+        {
+            var tally = new KitTally();
+            DataNode rows = Golden["helmEvery"];
+            Assert.That(rows.Count, Is.GreaterThan(300));
+            int carded = 0;
+            for (int i = 0; i < rows.Count; i++)
+            {
+                DataNode row = rows[i];
+                string kind = row["kind"].Text();
+                double design = SimFiles.Double(row["design"]);
+                string where = "helm " + kind + "/" + row["design"].Text();
+                OutfitInputs Inputs() => new OutfitInputs
+                {
+                    Outfit = new OutfitChoice().Put("kind", "boxing").Put("design", 0.0).Put("helm", new KitRef(kind, design)),
+                };
+                Expect(() => Outfits.OutfitOf(T, Memo, Inputs()), row["outfitOf"], where + " outfitOf");
+                Expect(() => Outfits.GearTraits(T, M, Memo, Inputs()), row["gearTraits"], where + " gearTraits", tally);
+                Expect(() => Outfits.HelmSlotOf(T, Memo, Inputs()), row["helmSlotOf"], where + " helmSlotOf");
+                Expect(() => Outfits.HelmCardOf(T, Memo, Inputs()), row["helmCardOf"], where + " helmCardOf", tally);
+                Expect(() => Outfits.HelmetNameOf(T, Memo, Inputs()), row["helmetNameOf"], where + " helmetNameOf");
+                Expect(() => Outfits.WornCard(T, Memo, Inputs()), row["wornCard"], where + " wornCard", tally);
+                if (row["helmCardOf"].Has("r") && !row["helmCardOf"]["r"].IsNull) carded++;
+            }
+            Assert.That(carded, Is.GreaterThan(250), "designs with a head piece");
+            Report("the helm of every design", tally);
         }
 
         private static OutfitInputs SlotBase(string name)
@@ -169,7 +195,7 @@ namespace Hacs.Sim.Tests
                 string key = Str(row["key"]);
                 string where = kind + "/" + (key ?? "undefined");
                 Expect(() => Outfits.SetSpec(T, Memo, kind, key), row["setSpec"], where + " setSpec");
-                Expect(() => Undefined(Outfits.FirstDesignOf(T, Memo, kind, key)), row["firstDesignOf"], where + " firstDesignOf");
+                Expect(() => OrUndefined(Outfits.FirstDesignOf(T, Memo, kind, key)), row["firstDesignOf"], where + " firstDesignOf");
                 Expect(() => Outfits.SetCard(T, Memo, kind, key), row["setCard"], where + " setCard", tally);
                 Expect(() => Outfits.SetCard(T, Memo, kind, key, 60), row["setCard60"], where + " setCard 60", tally);
             }
@@ -187,6 +213,9 @@ namespace Hacs.Sim.Tests
             Assert.That(ReferenceEquals(Outfits.ArmChoices(T, Memo), Outfits.ArmChoices(T, Memo)), Is.EqualTo(Golden["choicesSame"]["arm"].Bool()));
             Expect(() => Tiers(Outfits.HelmChoicesByTier(T, Memo)), Golden["helmChoicesByTier"], "helmChoicesByTier");
             Expect(() => Tiers(Outfits.ArmChoicesByTier(T, Memo)), Golden["armChoicesByTier"], "armChoicesByTier");
+            // (The memos' lists are not the callers' to change.)
+            Assert.That(Outfits.HelmChoices(T, Memo) is SlotChoice[], Is.False, "helmChoices hands out a read-only list");
+            Assert.That(Outfits.OutfitSets(T, Memo, "knight") is KitSet[], Is.False, "outfitSets hands out a read-only list");
         }
 
         [Test]
@@ -219,6 +248,17 @@ namespace Hacs.Sim.Tests
             }
         }
 
+        /// <summary>A golden heels argument: a table's own (by name), a literal, or none.</summary>
+        private static OutfitDesignFeetHeels HeelsOf(DataNode n)
+        {
+            if (n.IsNull || IsUndefined(n)) return null;
+            if (n.Has("=")) return (OutfitDesignFeetHeels)Resolve(n["="].Text());
+            return OutfitDesignFeetHeels.JsLiteral(Entries(n));
+        }
+
+        /// <summary>A golden guard argument of armourTier: a literal, or none.</summary>
+        private static OutfitGuard GuardOf(DataNode n) => n.IsNull || IsUndefined(n) ? null : OutfitGuard.JsLiteral(Entries(n));
+
         [Test]
         public void FootCoversFinishesHeelsTiersLayersAndColours()
         {
@@ -229,8 +269,7 @@ namespace Hacs.Sim.Tests
             for (int i = 0; i < finishes.Count; i++)
             {
                 DataNode row = finishes[i];
-                var given = Decode(row["outfit"]) as TableRecord;
-                OutfitChoice outfit = given == null ? null : OutfitChoice.From(given);
+                OutfitChoice outfit = OutfitOf(row["outfit"]);
                 string before = outfit == null ? null : JsObj.Json(outfit);
                 string where = "withFinish " + row["field"].Text() + " " + (Str(row["value"]) ?? "undefined") + " over " + (before ?? "nothing");
                 Expect(() => Outfits.WithFinish(outfit, row["field"].Text(), Str(row["value"])), row, where);
@@ -242,7 +281,7 @@ namespace Hacs.Sim.Tests
             DataNode heels = Golden["heels"];
             for (int i = 0; i < heels.Count; i++)
             {
-                var given = Decode(heels[i]["heels"]) as TableRecord;
+                OutfitDesignFeetHeels given = HeelsOf(heels[i]["heels"]);
                 string where = "heels " + i;
                 Expect(() => Outfits.HeelFooting(T, given), heels[i]["footing"], where + " heelFooting");
                 DataNode lifts = heels[i]["lift"];
@@ -256,9 +295,9 @@ namespace Hacs.Sim.Tests
 
             DataNode tiers = Golden["armourTier"];
             var choices = new Dictionary<string, string>();
-            SlotChoice[] helms = Outfits.HelmChoices(T, Memo), arms = Outfits.ArmChoices(T, Memo);
-            for (int i = 0; i < helms.Length; i++) choices[helms[i].Key] = helms[i].Tier;
-            for (int i = 0; i < arms.Length; i++) choices[arms[i].Key] = arms[i].Tier;
+            IReadOnlyList<SlotChoice> helms = Outfits.HelmChoices(T, Memo), arms = Outfits.ArmChoices(T, Memo);
+            for (int i = 0; i < helms.Count; i++) choices[helms[i].Key] = helms[i].Tier;
+            for (int i = 0; i < arms.Count; i++) choices[arms[i].Key] = arms[i].Tier;
             for (int i = 0; i < tiers.Count; i++)
             {
                 DataNode row = tiers[i];
@@ -267,7 +306,7 @@ namespace Hacs.Sim.Tests
                     Assert.That(choices[row["choice"].Text()], Is.EqualTo(row["r"].Text()), "the tier of " + row["choice"].Text());
                     continue;
                 }
-                var guard = Decode(row["guard"]) as TableRecord;
+                OutfitGuard guard = GuardOf(row["guard"]);
                 string stuff = Str(row["stuff"]);
                 Expect(() => Outfits.ArmourTier(guard, stuff), row, "armourTier " + i);
             }
@@ -277,14 +316,17 @@ namespace Hacs.Sim.Tests
             for (int i = 0; i < layers.Count; i++)
             {
                 DataNode row = layers[i];
-                TableRecord spec = Outfits.SetSpec(T, Memo, row["kind"].Text(), row["key"].Text());
+                OutfitSpec spec = Outfits.SetSpec(T, Memo, row["kind"].Text(), row["key"].Text());
                 string layerKey = Str(row["layer"]);
                 UnderArmourSpec layer = layerKey == null ? null : T.Outfits.UnderArmour[layerKey];
                 bool spread = row["spread"].Bool();
-                TableRecord protection = spread ? JsRecord.Copy(Memo.NoProtection).Spread(JsObj.Val(spec, "protection")) : JsObj.Rec(spec, "protection");
+                // (The golden spreads NO_PROTECTION read anew from the source text: a fresh one here too, not the world's.)
+                OutfitProtection noProtection = new OutfitsMemo().NoProtection;
+                OutfitProtection protection = !spread ? spec.Protection
+                    : spec.Protection != null ? OutfitProtection.JsSpread(noProtection, spec.Protection) : OutfitProtection.JsWith(noProtection);
                 string where = "layeredProtection " + row["kind"].Text() + "/" + row["key"].Text() + " " + (layerKey ?? "none") + (spread ? " spread" : "");
                 // (A kit with no protection at all: the JS hands back its `undefined`.)
-                Expect(() => (object)Outfits.LayeredProtection(T, protection, layer) ?? JsUndefined.Value, row, where, layered);
+                Expect(() => (object)Outfits.LayeredProtection(T, protection, layer) ?? OutfitsFixture.Undefined, row, where, layered);
             }
             Report("layeredProtection", layered);
 
@@ -310,8 +352,8 @@ namespace Hacs.Sim.Tests
             for (int i = 0; i < rows.Count; i++)
             {
                 DataNode row = rows[i];
-                var outfit = Decode(row["outfit"]) as TableRecord;
-                JsRecord tear = Outfits.RagTear(T, outfit);
+                OutfitChoice outfit = OutfitOf(row["outfit"]);
+                RagsPlain tear = Outfits.RagTear(T, outfit);
                 string where = "rags " + i;
                 Match(tear, row["tear"], where + " ragTear");
                 Assert.That(Grid((u, angle) => Outfits.RagTorn(T, tear, u, angle)), Is.EqualTo(row["torn"].Text()), where + " ragTorn");
@@ -322,7 +364,7 @@ namespace Hacs.Sim.Tests
                     Assert.That(Grid((t, angle) => Outfits.RagSleeveTorn(T, tear, side, t, angle)), Is.EqualTo(row["sleeve"][s].Text()), where + " ragSleeveTorn " + side);
                     Assert.That(Grid((t, angle) => Outfits.RagHemTorn(T, tear, side, t, angle)), Is.EqualTo(row["hem"][s].Text()), where + " ragHemTorn " + side);
                 }
-                Match(Strips(Outfits.RagStrips(T, tear)), row["strips"], where + " ragStrips", tally);
+                Match(Outfits.RagStrips(T, tear), row["strips"], where + " ragStrips", tally);
             }
             Report("ragStrips", tally);
         }

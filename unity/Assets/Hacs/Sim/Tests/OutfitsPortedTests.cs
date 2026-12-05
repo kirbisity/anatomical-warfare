@@ -1,5 +1,8 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
+using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 using NUnit.Framework;
 using static Hacs.Sim.Tests.OutfitsFixture;
@@ -21,20 +24,24 @@ namespace Hacs.Sim.Tests
     {
         private static OutfitInputs Wearing(string kind, double? design = null, string sex = null)
         {
-            var outfit = new OutfitChoice();
-            outfit.Set("kind", kind);
-            if (design.HasValue) outfit.Set("design", design.Value);
+            OutfitChoice outfit = new OutfitChoice().Put("kind", kind);
+            if (design.HasValue) outfit.Put("design", design.Value);
             return new OutfitInputs { Outfit = outfit, Sex = sex };
         }
 
-        private static KitTraits Gear(OutfitInputs inputs) => Outfits.GearTraits(T, M, Memo, inputs);
+        private static GearTraits Gear(OutfitInputs inputs) => Outfits.GearTraits(T, M, Memo, inputs);
 
-        private static TableRecord Head(KitTraits gear) => JsObj.Rec(JsObj.Rec(gear.Protection, "regions"), "head");
+        private static OutfitGuard Head(GearTraits gear) => JsObj.At(gear.Protection.Regions, "head");
 
-        /// <summary>assert.deepEqual (strict): the same own keys (in any order) holding the same values, numbers by Object.is.</summary>
+        private static object Unwrapped(object x) =>
+            x is JsValue v ? (v.Kind == JsKind.Undefined ? OutfitsFixture.Undefined : v.Kind == JsKind.Null ? null : TableRead.Unwrap(v)) : x;
+
+        /// <summary>assert.deepEqual (strict): the same own keys (in any order) holding the same values, numbers by Object.is; a state class field by field.</summary>
         private static bool DeepEqual(object a, object b)
         {
-            if (a is JsUndefined || b is JsUndefined) return a == b;
+            a = Unwrapped(a);
+            b = Unwrapped(b);
+            if (a == OutfitsFixture.Undefined || b == OutfitsFixture.Undefined) return a == b;
             if (a == null || b == null) return a == b;
             if (a is double x && b is double y) return x.Equals(y) && (x != 0 || 1 / x == 1 / y);
             if (a is string || a is bool) return a.Equals(b);
@@ -45,16 +52,22 @@ namespace Hacs.Sim.Tests
                 {
                     string key = r.Keys[i];
                     if (!s.Has(key)) return false;
-                    object u = r.IsUndefined(key) ? JsUndefined.Value : r.Get(key);
-                    object v = s.IsUndefined(key) ? JsUndefined.Value : s.Get(key);
+                    object u = r.IsUndefined(key) ? OutfitsFixture.Undefined : r.Get(key);
+                    object v = s.IsUndefined(key) ? OutfitsFixture.Undefined : s.Get(key);
                     if (!DeepEqual(u, v)) return false;
                 }
                 return true;
             }
-            if (a is Array p && b is Array q)
+            if (a is IList p && b is IList q)
             {
-                if (p.Length != q.Length) return false;
-                for (int i = 0; i < p.Length; i++) if (!DeepEqual(p.GetValue(i), q.GetValue(i))) return false;
+                if (p.Count != q.Count) return false;
+                for (int i = 0; i < p.Count; i++) if (!DeepEqual(p[i], q[i])) return false;
+                return true;
+            }
+            if (a.GetType() == b.GetType() && Attribute.IsDefined(a.GetType(), typeof(JsKeysAttribute)))
+            {
+                FieldInfo[] fields = a.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance);
+                for (int i = 0; i < fields.Length; i++) if (!DeepEqual(fields[i].GetValue(a), fields[i].GetValue(b))) return false;
                 return true;
             }
             return ReferenceEquals(a, b);
@@ -72,7 +85,7 @@ namespace Hacs.Sim.Tests
                 Assert.That(outfits.ValueAt(i).Designs.Length >= 1, Is.True, outfits.KeyAt(i));
                 Assert.That(JsObj.Includes(movements, outfits.ValueAt(i).Movement), Is.True, outfits.KeyAt(i));
             }
-            Assert.That(JsObj.Num(Gear(Wearing("boxing", sex: "male")).DamageDealt, "hand"), Is.EqualTo(0.9));
+            Assert.That(Gear(Wearing("boxing", sex: "male")).DamageDealt.Hand, Is.EqualTo(0.9));
             Assert.That(Gear(Wearing("hiking", sex: "male")).Kick, Is.EqualTo(1.1));
             Assert.That(Gear(Wearing("yakuza", sex: "male")).Kick, Is.EqualTo(1.1));
             Assert.That(Gear(Wearing("business", sex: "female")).Kick, Is.EqualTo(1.2));
@@ -82,8 +95,8 @@ namespace Hacs.Sim.Tests
             Assert.That(Gear(Wearing("victorianLady", sex: "female")).Balance < business, Is.True, "the lady's higher heels: easier still");
             Assert.That(Gear(Wearing("swat", sex: "male")).Balance > 1.3, Is.True, "riot gear: hard to fall");
             // The vest over the torso; the helmet over the head; riot pads on the limbs.
-            Assert.That(JsObj.Num(Head(Gear(Wearing("swat", sex: "male"))), "blunt"), Is.EqualTo(0.7));
-            Assert.That(JsObj.Num(Gear(Wearing("knight", sex: "male")).Protection, "blunt"), Is.EqualTo(0.6));
+            Assert.That(Head(Gear(Wearing("swat", sex: "male"))).Blunt, Is.EqualTo(0.7));
+            Assert.That(Gear(Wearing("knight", sex: "male")).Protection.Blunt, Is.EqualTo(0.6));
             // Every outfit says all four; a modern vest also says where it covers (`regions`).
             for (int i = 0; i < outfits.Count; i++)
             {
@@ -137,10 +150,10 @@ namespace Hacs.Sim.Tests
                 }
             }
             // Plate is proof against the edge and the point; the Templar's mail less so; the ashigaru is the lightest samurai.
-            double? Figure(string kind, string key) => JsObj.Num(outfits[kind].Protection, key);
-            Assert.That(Figure("knight", "cut") > Figure("templar", "cut"), Is.True);
-            Assert.That(Figure("templar", "pierce") < Figure("knight", "pierce"), Is.True);
-            Assert.That(outfits["ashigaru"].ExtraMass < outfits["samurai"].ExtraMass && Figure("ashigaru", "cut") < Figure("samurai", "cut"), Is.True);
+            OutfitProtection Of(string kind) => outfits[kind].Protection;
+            Assert.That(Of("knight").Cut > Of("templar").Cut, Is.True);
+            Assert.That(Of("templar").Pierce < Of("knight").Pierce, Is.True);
+            Assert.That(outfits["ashigaru"].ExtraMass < outfits["samurai"].ExtraMass && Of("ashigaru").Cut < Of("samurai").Cut, Is.True);
         }
 
         // test/outfits.test.js:163
@@ -163,11 +176,12 @@ namespace Hacs.Sim.Tests
             string[] kinds = T.Outfits.PickableOutfitKeys;
             for (int k = 0; k < kinds.Length; k++)
             {
-                KitSet[] sets = Outfits.OutfitSets(T, Memo, kinds[k]);
-                for (int s = 0; s < sets.Length; s++)
+                IReadOnlyList<KitSet> sets = Outfits.OutfitSets(T, Memo, kinds[k]);
+                for (int s = 0; s < sets.Count; s++)
                 {
-                    Assert.That(JsObj.Truthy(sets[s], "name"), Is.True, kinds[k] + "/" + sets[s].Key + " name");
-                    Assert.That(JsObj.Truthy(sets[s], "blurb"), Is.True, kinds[k] + "/" + sets[s].Key + " description");
+                    JsValue blurb = sets[s].Blurb;
+                    Assert.That(JsObj.Truthy(sets[s].Name), Is.True, kinds[k] + "/" + sets[s].Key + " name");
+                    Assert.That(blurb.Kind == JsKind.Object || (blurb.Kind == JsKind.String && blurb.Text.Length > 0), Is.True, kinds[k] + "/" + sets[s].Key + " description");
                 }
             }
         }
@@ -180,17 +194,17 @@ namespace Hacs.Sim.Tests
             for (int k = 0; k < listed.Count; k++)
             {
                 string kind = listed.KeyAt(k);
-                KitSet[] sets = Outfits.OutfitSets(T, Memo, kind);
+                IReadOnlyList<KitSet> sets = Outfits.OutfitSets(T, Memo, kind);
                 var stats = new HashSet<string>();
                 var names = new HashSet<string>();
-                for (int s = 0; s < sets.Length; s++)
+                for (int s = 0; s < sets.Count; s++)
                 {
                     KitCard card = Outfits.SetCard(T, Memo, kind, sets[s].Key);
-                    stats.Add(JsObj.Json(new object[] { JsObj.Raw(card, "kg"), card.Torso, card.Head, card.Arm, JsObj.Raw(card, "helmetKg"), JsObj.Raw(card, "face"), JsObj.Raw(card, "movement") }));
+                    stats.Add(JsObj.Json(new object[] { card.Kg, card.Torso, card.Head, card.Arm, card.HelmetKg, card.Face, card.Movement }));
                     names.Add(card.Name);
                 }
-                Assert.That(stats.Count, Is.EqualTo(sets.Length), kind + ": two sets with the same stats");
-                Assert.That(names.Count, Is.EqualTo(sets.Length), kind + ": two sets with the same name");
+                Assert.That(stats.Count, Is.EqualTo(sets.Count), kind + ": two sets with the same stats");
+                Assert.That(names.Count, Is.EqualTo(sets.Count), kind + ": two sets with the same name");
             }
         }
 
@@ -198,14 +212,14 @@ namespace Hacs.Sim.Tests
         [Test]
         public void AFighterWearsHisDesignsSet_ACloseHelmetGuardsTheHeadBetterThanASalletAndWeighsMore()
         {
-            KitTraits sallet = Gear(Wearing("knight", 0));
-            KitTraits close = Gear(Wearing("knight", 3));
+            GearTraits sallet = Gear(Wearing("knight", 0));
+            GearTraits close = Gear(Wearing("knight", 3));
             Assert.That(Outfits.OutfitOf(T, Memo, Wearing("knight", 3)).SetKey, Is.EqualTo("closeHelmet"));
-            Assert.That(JsObj.Num(Head(close), "blunt") > JsObj.Num(Head(sallet), "blunt"), Is.True);
+            Assert.That(Head(close).Blunt > Head(sallet).Blunt, Is.True);
             Assert.That(close.ExtraMass > sallet.ExtraMass, Is.True);
-            Assert.That(JsObj.Num(close.Helmet, "mass") > JsObj.Num(sallet.Helmet, "mass"), Is.True);
+            Assert.That(close.Helmet.Mass > sallet.Helmet.Mass, Is.True);
             // The trunk is the same harness.
-            Assert.That(JsObj.Num(close.Protection, "pierce"), Is.EqualTo(JsObj.Num(sallet.Protection, "pierce")));
+            Assert.That(close.Protection.Pierce, Is.EqualTo(sallet.Protection.Pierce));
         }
 
         // test/outfitsets.test.js:45
@@ -233,25 +247,26 @@ namespace Hacs.Sim.Tests
         [Test]
         public void TheHelmetSlot_AnotherKitsHelmBringsItsGuardWeightFaceAndThroat_NoneLeavesTheHeadBare()
         {
-            SlotChoice[] helms = Outfits.HelmChoices(T, Memo);
+            IReadOnlyList<SlotChoice> helms = Outfits.HelmChoices(T, Memo);
             var keys = new HashSet<string>();
-            for (int i = 0; i < helms.Length; i++) keys.Add(helms[i].Key);
-            Assert.That(keys.Count, Is.EqualTo(helms.Length), "each helm offered once");
+            for (int i = 0; i < helms.Count; i++) keys.Add(helms[i].Key);
+            Assert.That(keys.Count, Is.EqualTo(helms.Count), "each helm offered once");
             Assert.That(keys.Contains("stechhelm"), Is.False, "not a helm bolted to its breastplate");
             OutfitInputs own = Wearing("footman", 0);
             OutfitInputs swapped = Wearing("footman", 0);
             Outfits.SetHelmSlot(T, Memo, swapped, "bascinet:closeHelmet");
             Assert.That(Outfits.HelmSlotOf(T, Memo, swapped), Is.EqualTo("bascinet:closeHelmet"));
-            KitTraits before = Gear(own);
-            KitTraits after = Gear(swapped);
-            KitTraits close = Gear(Wearing("knight", 3));
+            GearTraits before = Gear(own);
+            GearTraits after = Gear(swapped);
+            GearTraits close = Gear(Wearing("knight", 3));
             Assert.That(DeepEqual(Head(after), Head(close)), Is.True);
-            Assert.That(DeepEqual(JsObj.Raw(after.Protection, "torso"), JsObj.Raw(before.Protection, "torso")), Is.True);
-            Assert.That(JsObj.Num(after.Helmet, "mass"), Is.EqualTo(JsObj.Num(close.Helmet, "mass")));
+            // (`protection.torso`: a protection has no such key, so both are undefined, as in the source.)
+            Assert.That(DeepEqual(after.Protection.Get("torso"), before.Protection.Get("torso")), Is.True);
+            Assert.That(after.Helmet.Mass, Is.EqualTo(close.Helmet.Mass));
             Assert.That(after.ExtraMass > before.ExtraMass, Is.True);
             Assert.That(after.HelmFace, Is.EqualTo("closed"));
-            Assert.That(JsObj.Includes(JsObj.Val(after.Gaps, "closed") as string[], "neck"), Is.True);
-            Assert.That(Outfits.WornCard(T, M, Memo, swapped).Helm, Is.EqualTo("Close helmet"));
+            Assert.That(JsObj.Includes(after.Gaps.Closed, "neck"), Is.True);
+            Assert.That(Outfits.WornCard(T, Memo, swapped).Helm, Is.EqualTo("Close helmet"));
             Outfits.SetHelmSlot(T, Memo, swapped, "none");
             Assert.That(Gear(swapped).HelmFace, Is.EqualTo("bare"));
             Assert.That(Gear(swapped).ExtraMass < before.ExtraMass, Is.True);

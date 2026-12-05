@@ -1,5 +1,6 @@
 // src/outfits.js:4587-4663 (slice C6b.2): where a torn shirt is gone (the `rags` kit). RAGS itself is C6a's table (t.Outfits.Rags). See Outfits.cs.
 using System;
+using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
@@ -27,14 +28,23 @@ namespace Hacs.Sim
             return sum / norm * 1.6;
         }
 
-        /// <summary>ragTear(outfit) (outfits.js:4604): a man's tear, completed: `{...RAGS.plain, ...outfit?.tear}` (a fresh object).</summary>
-        public static JsRecord RagTear(Tables t, TableRecord outfit) => new JsRecord().Spread(t.Outfits.Rags.Plain).Spread(JsObj.Val(outfit, "tear"));
+        /// <summary>
+        /// ragTear(outfit) (outfits.js:4604): a man's tear, completed: `{...RAGS.plain, ...outfit?.tear}` (a fresh object of RAGS.plain's kind;
+        /// `outfit.tear` is body.js's BodyOutfitTear, the same JS kind under gen-body's name: C6b.2 report).
+        /// </summary>
+        public static RagsPlain RagTear(Tables t, OutfitChoice outfit)
+        {
+            BodyOutfitTear tear = outfit?.Tear;
+            var changes = new (string Key, object Value)[tear == null ? 0 : tear.Keys.Count];
+            for (int i = 0; i < changes.Length; i++) changes[i] = (tear.Keys[i], tear.IsUndefined(tear.Keys[i]) ? JsValue.Undefined : tear.Get(tear.Keys[i]));
+            return RagsPlain.JsWith(t.Outfits.Rags.Plain, changes);
+        }
 
         /// <summary>ragTorn(tear, u, angle) (outfits.js:4607): whether the shirt is torn away at (u, angle) on the trunk.</summary>
-        public static bool RagTorn(Tables t, TableRecord tear, double u, double angle)
+        public static bool RagTorn(Tables t, RagsPlain tear, double u, double angle)
         {
             RagsTable rags = t.Outfits.Rags;
-            double seed = JsObj.NaNum(tear, "seed"), amount = JsObj.NaNum(tear, "amount");
+            double seed = tear.Seed, amount = tear.Amount;
             double a = JsMath.Atan2(JsMath.Sin(angle), JsMath.Cos(angle));
             if (u < rags.Hem + rags.HemJag * RagWave(angle * 3, seed, 1, 2, 9)) return true;
             // The front: open from the hem up over the belly and the cage, its top rounded.
@@ -66,27 +76,26 @@ namespace Hacs.Sim
         }
 
         /// <summary>ragSleeveTorn(tear, side, t, angle) (outfits.js:4637): whether a sleeve ('l' or 'r') is torn away at (t, angle) down the upper arm.</summary>
-        public static bool RagSleeveTorn(Tables t, TableRecord tear, string side, double along, double angle)
+        public static bool RagSleeveTorn(Tables t, RagsPlain tear, string side, double along, double angle)
         {
             RagsSleeve sleeve = t.Outfits.Rags.Sleeve;
-            object torn = JsObj.Val(tear, "sleeve");
-            bool gone = (torn is string ts && ts == side) || (torn is string tb && tb == "both");
+            bool gone = tear.Sleeve == side || tear.Sleeve == "both";
             double end = gone ? sleeve.Stub : sleeve.End;
-            return along > end + sleeve.Jag * RagWave(angle, JsObj.NaNum(tear, "seed"), side == "l" ? 7 : 8, 2, 8);
+            return along > end + sleeve.Jag * RagWave(angle, tear.Seed, side == "l" ? 7 : 8, 2, 8);
         }
 
         /// <summary>ragHemTorn(tear, side, t, angle) (outfits.js:4644): whether the breeches are torn away at (t, angle) down the shin.</summary>
-        public static bool RagHemTorn(Tables t, TableRecord tear, string side, double along, double angle)
+        public static bool RagHemTorn(Tables t, RagsPlain tear, string side, double along, double angle)
         {
             RagsTrousers trousers = t.Outfits.Rags.Trousers;
-            return along > trousers.Hem + trousers.Jag * RagWave(angle, JsObj.NaNum(tear, "seed"), side == "l" ? 12 : 13, 2, 8);
+            return along > trousers.Hem + trousers.Jag * RagWave(angle, tear.Seed, side == "l" ? 12 : 13, 2, 8);
         }
 
         /// <summary>ragStrips(tear) (outfits.js:4652): the strips of the shirt left hanging, each { u, angle, length (share of `strips.longest`) }.</summary>
-        public static RagStrip[] RagStrips(Tables t, TableRecord tear)
+        public static RagStrip[] RagStrips(Tables t, RagsPlain tear)
         {
             RagsTable rags = t.Outfits.Rags;
-            double seed = JsObj.NaNum(tear, "seed"), amount = JsObj.NaNum(tear, "amount");
+            double seed = tear.Seed, amount = tear.Amount;
             RagsFront f = rags.Front;
             double half = amount * (f.Width + f.Widen * (f.Top - rags.Hem));
             var first = new RagStrip(rags.Hem + 0.02, half + 0.05, 0.55 + 0.45 * RagHash(seed, 20));

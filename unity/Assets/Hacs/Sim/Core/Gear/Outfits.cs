@@ -2,12 +2,17 @@
 // picks, factions, sets and cards, outfitOf), Outfits.Slots.cs (the helmet and arm slots, armour tiers), Outfits.Traits.cs (helmets, the layer under a
 // kit, gearTraits) and Outfits.Rags.cs. Its tables are OutfitsTables (C6a, t.Outfits) and OutfitSetsTables (C4c, t.OutfitSets); ARMOR_KINDS and
 // coverage.js are C4a's (Hacs.Sim.Armour), weapons.js and loadout.js C6b.1's. Behaviour is the source's, its bugs too (PARITY.md, source quirks).
-// Results are JsRecords (OutfitsTypes.cs): the source's objects key for key, a table's own object where the source hands one out. The module's
-// private constants the port spells out (GAUNTLETS, HELM_SLOT_MIN_KG, HELM_SLOT_BODY_KG, the heel constants, NO_PROTECTION, NO_HELMET) are checked
-// against the source text by the golden (Tools~/golden/outfits-fns.mjs); ARM_REGION and NO_ARMS through what they make. Its memos and NO_* objects are the world's OutfitsMemo
-// (world.Memo.Outfits): every function that reaches one takes it.
+// Every object is of its JS kind's class: a set's spec an OutfitSpec, a protection an OutfitProtection, a guard an OutfitGuard, gaps OutfitGaps,
+// a helmet a HelmetSpec, a look an OutfitDesign (made with the classes' JsWith/JsLiteral, keys in the source's order), gearTraits' the state's
+// GearTraits; the module's own results are OutfitsTypes.cs's. The module's private constants the port spells out (GAUNTLETS, HELM_SLOT_MIN_KG,
+// HELM_SLOT_BODY_KG, the heel constants, NO_PROTECTION, NO_HELMET) are checked against the source text by the golden
+// (Tools~/golden/outfits-fns.mjs); ARM_REGION and NO_ARMS through what they make. Its memos are the world's (world.Memo): setSpecs E0's [Memo]
+// MemoTables.SetSpecs, the rest and the NO_* objects MemoTables.Outfits; every function that reaches one takes the MemoTables.
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Reflection;
+using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
@@ -46,6 +51,8 @@ namespace Hacs.Sim
         /// <summary>The keys of GAUNTLETS in the source's order (a new array; the golden checks it).</summary>
         public static string[] GauntletsKeys() => new[] { "greatHelm", "hounskull", "sallet", "closeHelmet", "stechhelm" };
 
+        // ---- reading and making the objects -------------------------------------------------------------------------------------------------
+
         private static string Num(double x) => Js.NumberToString(x);
 
         private static OutfitSpec OutfitOf(Tables t, string kind) => JsObj.At(t.Outfits.Outfits, kind);
@@ -54,10 +61,91 @@ namespace Hacs.Sim
         private static OutfitDesign[] DesignsOf(Tables t, string kind) =>
             (OutfitOf(t, kind) ?? throw new InvalidOperationException("outfits.js: OUTFITS[" + kind + "] is undefined (TypeError in JS)")).Designs;
 
-        private static bool IsUndefined(object v) => v is JsUndefined;
-
         private static T Must<T>(T value, string what) where T : class =>
             value ?? throw new InvalidOperationException("outfits.js: " + what + " is undefined (TypeError in JS)");
+
+        /// <summary>`o.key` of a number field that a record may lack (a fresh `{}` spread, a patch): the value where the key holds one, else null (undefined).</summary>
+        private static double? Figure(TableRecord o, string key, double value) => o != null && !o.IsUndefined(key) ? value : (double?)null;
+
+        /// <summary>A value for JsWith/JsLiteral: null is the key holding undefined.</summary>
+        private static object Undef(object value) => value ?? JsValue.Undefined;
+
+        /// <summary>A number for JsWith/JsLiteral where the source may write undefined (null).</summary>
+        private static object Undef(double? value) => value.HasValue ? (object)value.Value : JsValue.Undefined;
+
+        /// <summary>JS truthiness of a JsValue.</summary>
+        private static bool Truthy(JsValue v)
+        {
+            switch (v.Kind)
+            {
+                case JsKind.Bool: return v.Bool;
+                case JsKind.Number: return v.Number != 0 && !double.IsNaN(v.Number);
+                case JsKind.String: return v.Text.Length > 0;
+                case JsKind.Object: return true;
+                default: return false;
+            }
+        }
+
+        /// <summary>`{ ...a, ...b }` of two protections, b perhaps undefined (null: a's keys only).</summary>
+        private static OutfitProtection Spread(OutfitProtection a, OutfitProtection b) => b == null ? OutfitProtection.JsWith(a) : OutfitProtection.JsSpread(a, b);
+
+        /// <summary>`{ ...a, ...b }` of two guards, either perhaps undefined (null).</summary>
+        private static OutfitGuard Spread(OutfitGuard a, OutfitGuard b) =>
+            a == null ? (b == null ? OutfitGuard.JsLiteral() : OutfitGuard.JsWith(b)) : b == null ? OutfitGuard.JsWith(a) : OutfitGuard.JsSpread(a, b);
+
+        /// <summary>`{ blunt, cut, pierce, deflects }`: a guard's figures as a literal (a null figure the key holding undefined).</summary>
+        private static OutfitGuard GuardOf(double? blunt, double? cut, double? pierce, bool? deflects)
+        {
+            if (!deflects.HasValue) return OutfitGuard.JsLiteral(("blunt", Undef(blunt)), ("cut", Undef(cut)), ("pierce", Undef(pierce)));
+            return OutfitGuard.JsLiteral(("blunt", Undef(blunt)), ("cut", Undef(cut)), ("pierce", Undef(pierce)), ("deflects", deflects.Value));
+        }
+
+        /// <summary>A JS object of guards made key by key in code (`regions[k] = v`, `delete regions[k]`), then made a TableMap.</summary>
+        private sealed class Guards
+        {
+            private readonly List<string> _keys = new List<string>();
+            private readonly List<OutfitGuard> _values = new List<OutfitGuard>();
+
+            /// <summary>`{ ...from }` (null: `{}`).</summary>
+            public Guards(TableMap<OutfitGuard> from = null)
+            {
+                if (from == null) return;
+                for (int i = 0; i < from.Count; i++) Set(from.KeyAt(i), from.ValueAt(i));
+            }
+
+            public int Count => _keys.Count;
+            public string KeyAt(int i) => _keys[i];
+
+            public OutfitGuard this[string key]
+            {
+                get
+                {
+                    int at = _keys.IndexOf(key);
+                    return at >= 0 ? _values[at] : null;
+                }
+            }
+
+            public void Set(string key, OutfitGuard value)
+            {
+                int at = _keys.IndexOf(key);
+                if (at >= 0) _values[at] = value;
+                else
+                {
+                    _keys.Add(key);
+                    _values.Add(value);
+                }
+            }
+
+            public void Delete(string key)
+            {
+                int at = _keys.IndexOf(key);
+                if (at < 0) return;
+                _keys.RemoveAt(at);
+                _values.RemoveAt(at);
+            }
+
+            public TableMap<OutfitGuard> ToMap() => new TableMap<OutfitGuard>(_keys.ToArray(), _values.ToArray(), null);
+        }
 
         // ---- outfits.js:66 the armour's metal ------------------------------------------------------------------------------------------------
 
@@ -67,39 +155,52 @@ namespace Hacs.Sim
         /// tempered(protection, metal, to = null) (outfits.js:66): a kit's figures in its own metal; the parts in `to` only (`metalTo`), else all.
         /// The protection itself where the metal is iron's proof.
         /// </summary>
-        private static TableRecord Tempered(Tables t, TableRecord protection, string metal, string[] to)
+        private static OutfitProtection Tempered(Tables t, OutfitProtection protection, string metal, string[] to)
         {
             if (ProofOf(t, metal) == 1) return protection;
             bool Within(string key) => to == null || JsObj.Includes(to, key);
-            TableRecord own = JsObj.Rec(protection, "regions");
-            JsRecord regions = null;
+            TableMap<OutfitGuard> own = protection.Regions;
+            TableMap<OutfitGuard> regions = null;
             if (own != null)
             {
-                regions = new JsRecord();
-                IReadOnlyList<string> keys = own.Keys;
-                for (int i = 0; i < keys.Count; i++)
-                {
-                    object value = JsObj.Raw(own, keys[i]);
-                    regions.Set(keys[i], Within(keys[i]) ? TemperFigures(t, value as TableRecord, metal) ?? value : value);
-                }
+                var made = new Guards();
+                for (int i = 0; i < own.Count; i++) made.Set(own.KeyAt(i), Within(own.KeyAt(i)) ? TemperFigures(t, own.ValueAt(i), metal) : own.ValueAt(i));
+                regions = made.ToMap();
             }
-            var result = JsRecord.Copy(Within("torso") ? TemperFigures(t, protection, metal) : protection);
-            if (regions != null) result.Set("regions", regions);
-            return result;
+            OutfitProtection from = Within("torso") ? TemperFigures(t, protection, metal) : protection;
+            return regions != null ? OutfitProtection.JsWith(from, ("regions", regions)) : OutfitProtection.JsWith(from);
         }
 
-        /// <summary>temperFigures(figures, metal) (outfits.js:74): one set of figures in a metal; the figures themselves where nothing changes.</summary>
-        private static TableRecord TemperFigures(Tables t, TableRecord figures, string metal)
+        private static double Toward(double proof, double was, double now) => proof > 1 ? Js.Max(was, now) : Js.Min(was, now);
+
+        private static double TemperedCut(Tables t, double proof, double cut) =>
+            Toward(proof, cut, Js.Round(Weapons.CutOfEdgeProof(t, Weapons.EdgeProofOf(t, cut) * proof) * 1000) / 1000);
+
+        private static double TemperedPierce(Tables t, double proof, double pierce) =>
+            Toward(proof, pierce, Js.Round(Weapons.PierceOfPuncture(t, Weapons.PunctureOf(t, pierce) * proof) * 1000) / 1000);
+
+        /// <summary>temperFigures(figures, metal) (outfits.js:74) of a kit's whole: its figures in a metal; the figures themselves where nothing changes.</summary>
+        private static OutfitProtection TemperFigures(Tables t, OutfitProtection figures, string metal)
         {
             double proof = ProofOf(t, metal);
-            if (proof == 1 || figures == null || (JsObj.Truthy(figures, "worn") && metal != "bronze")) return figures;
-            JsRecord result = JsRecord.Copy(figures);
-            double Toward(double was, double now) => proof > 1 ? Js.Max(was, now) : Js.Min(was, now);
-            double? cut = JsObj.Num(result, "cut");
-            if (cut > 0) result.Set("cut", Toward(cut.Value, Js.Round(Weapons.CutOfEdgeProof(t, Weapons.EdgeProofOf(t, cut) * proof) * 1000) / 1000));
-            double? pierce = JsObj.Num(result, "pierce");
-            if (pierce > 0) result.Set("pierce", Toward(pierce.Value, Js.Round(Weapons.PierceOfPuncture(t, Weapons.PunctureOf(t, pierce) * proof) * 1000) / 1000));
-            return result;
+            // (A protection has no `worn`.)
+            if (proof == 1 || figures == null) return figures;
+            var changes = new List<(string Key, object Value)>();
+            double? cut = Figure(figures, "cut", figures.Cut), pierce = Figure(figures, "pierce", figures.Pierce);
+            if (cut > 0) changes.Add(("cut", TemperedCut(t, proof, cut.Value)));
+            if (pierce > 0) changes.Add(("pierce", TemperedPierce(t, proof, pierce.Value)));
+            return OutfitProtection.JsWith(figures, changes.ToArray());
+        }
+
+        /// <summary>temperFigures(figures, metal) (outfits.js:74) of a region's guard.</summary>
+        private static OutfitGuard TemperFigures(Tables t, OutfitGuard figures, string metal)
+        {
+            double proof = ProofOf(t, metal);
+            if (proof == 1 || figures == null || (figures.Worn == true && metal != "bronze")) return figures;
+            var changes = new List<(string Key, object Value)>();
+            if (figures.Cut > 0) changes.Add(("cut", (double?)TemperedCut(t, proof, figures.Cut.Value)));
+            if (figures.Pierce > 0) changes.Add(("pierce", (double?)TemperedPierce(t, proof, figures.Pierce.Value)));
+            return OutfitGuard.JsWith(figures, changes.ToArray());
         }
 
         // ---- outfits.js:140 ----------------------------------------------------------------------------------------------------------------------
@@ -116,46 +217,53 @@ namespace Hacs.Sim
 
         // ---- outfits.js:200 finishes ---------------------------------------------------------------------------------------------------------
 
+        /// <summary>The finish on a piece: `{ ...piece, color: steel, decor, gold: decor.gold }` (each where chosen), as a list for the class's JsWith.</summary>
+        private static (string Key, object Value)[] FinishOn(string steel, OutfitDecor decor)
+        {
+            var changes = new List<(string Key, object Value)>();
+            if (JsObj.Truthy(steel)) changes.Add(("color", steel));
+            if (decor != null)
+            {
+                changes.Add(("decor", decor));
+                changes.Add(("gold", decor.Gold));
+            }
+            return changes.ToArray();
+        }
+
+        /// <summary>`look[key]` for JsWith: the value, or undefined where the look lacks the key.</summary>
+        private static object PieceValue(OutfitDesign look, string key, object piece) => look.IsUndefined(key) ? JsValue.Undefined : piece;
+
         /// <summary>finishedLook(kind, outfit, look) (outfits.js:200): the look in the chosen steel and decoration where its kit offers them; else the look.</summary>
-        private static TableRecord FinishedLook(Tables t, string kind, OutfitChoice outfit, TableRecord look)
+        private static OutfitDesign FinishedLook(Tables t, string kind, OutfitChoice outfit, OutfitDesign look)
         {
             OutfitFinishes finishes = OutfitOf(t, kind).Finishes;
             if (finishes == null || outfit == null) return look;
             string steel = JsObj.Includes(finishes.Steels, outfit.Steel) ? t.Outfits.SteelFinishes[outfit.Steel].Color : null;
             ArmourDecorSpec chosen = JsObj.Includes(finishes.Decors, outfit.Decor) ? t.Outfits.ArmourDecor[outfit.Decor] : null;
             if (!JsObj.Truthy(steel) && chosen == null) return look;
-            JsRecord decor = chosen != null ? new JsRecord().Set("kind", chosen.Kind).Set("gold", chosen.Gold) : null;
-            object Finished(object piece, string slot)
-            {
-                if (JsObj.Truthy(piece) && JsObj.Includes(finishes.Pieces, slot) && (slot != "feet" || JsObj.Str(piece as TableRecord, "kind") == "sabaton"))
-                {
-                    JsRecord made = JsRecord.Copy(piece);
-                    if (JsObj.Truthy(steel)) made.Set("color", steel);
-                    if (decor != null) made.Set("decor", decor).Set("gold", JsObj.Val(decor, "gold"));
-                    return made;
-                }
-                return piece;
-            }
-            JsRecord result = JsRecord.Copy(look);
-            result.Set("armor", Finished(JsObj.Raw(look, "armor"), "armor"));
-            result.Set("head", Finished(JsObj.Raw(look, "head"), "head"));
-            result.Set("feet", Finished(JsObj.Raw(look, "feet"), "feet"));
-            return result;
+            OutfitDecor decor = chosen != null ? OutfitDecor.JsLiteral(("kind", chosen.Kind), ("gold", chosen.Gold)) : null;
+            // (`look.armor` of no look: a TypeError.)
+            Must(look, "look");
+            bool Finishes(TableRecord piece, string slot) => piece != null && JsObj.Includes(finishes.Pieces, slot);
+            OutfitDesignArmor armor = Finishes(look.Armor, "armor") ? OutfitDesignArmor.JsWith(look.Armor, FinishOn(steel, decor)) : look.Armor;
+            OutfitDesignHead head = Finishes(look.Head, "head") ? OutfitDesignHead.JsWith(look.Head, FinishOn(steel, decor)) : look.Head;
+            // (A foot only when it is steel: a sabaton, not a boot.)
+            OutfitDesignFeet feet = Finishes(look.Feet, "feet") && look.Feet.Kind == "sabaton" ? OutfitDesignFeet.JsWith(look.Feet, FinishOn(steel, decor)) : look.Feet;
+            return OutfitDesign.JsWith(look, ("armor", PieceValue(look, "armor", armor)), ("head", PieceValue(look, "head", head)), ("feet", PieceValue(look, "feet", feet)));
         }
 
         /// <summary>finishOptions(kind) (outfits.js:218): the steel and decoration pickers' [value, label] lists, each null for a kit that offers none.</summary>
         public static FinishOptions FinishOptions(Tables t, string kind)
         {
             OutfitFinishes finishes = OutfitOf(t, kind)?.Finishes;
-            var options = new FinishOptions();
-            if (finishes == null) return (FinishOptions)options.Set("steel", null).Set("decor", null);
+            if (finishes == null) return new FinishOptions(null, null);
             var steel = new string[finishes.Steels.Length + 1][];
             steel[0] = new[] { "own", "The finish's own" };
             for (int i = 0; i < finishes.Steels.Length; i++) steel[i + 1] = new[] { finishes.Steels[i], t.Outfits.SteelFinishes[finishes.Steels[i]].Label };
             var decor = new string[finishes.Decors.Length + 1][];
             decor[0] = new[] { "none", "None" };
             for (int i = 0; i < finishes.Decors.Length; i++) decor[i + 1] = new[] { finishes.Decors[i], t.Outfits.ArmourDecor[finishes.Decors[i]].Label };
-            return (FinishOptions)options.Set("steel", steel).Set("decor", decor);
+            return new FinishOptions(steel, decor);
         }
 
         /// <summary>
@@ -164,44 +272,39 @@ namespace Hacs.Sim
         /// </summary>
         public static OutfitChoice WithFinish(OutfitChoice outfit, string field, string value)
         {
-            var rest = new OutfitChoice();
-            if (outfit != null)
-            {
-                IReadOnlyList<string> keys = outfit.Keys;
-                for (int i = 0; i < keys.Count; i++) if (keys[i] != field) rest.Set(keys[i], JsObj.Raw(outfit, keys[i]));
-            }
+            OutfitChoice rest = outfit != null ? outfit.Without(field) : new OutfitChoice();
             if (value == "own" || value == "none") return rest;
             // (A value of none, a string argument's undefined, is set as undefined: `{ ...rest, [field]: undefined }`.)
-            rest.Set(field, (object)value ?? JsUndefined.Value);
-            return rest;
+            return rest.Put(field, Undef(value));
         }
 
         // ---- outfits.js:280 ----------------------------------------------------------------------------------------------------------------------
 
-        /// <summary>gauntletOf(look) (outfits.js:280): the gauntlet a design's harness has (a HAND_WEAR name).</summary>
-        public static object GauntletOf(TableRecord look)
+        /// <summary>
+        /// gauntletOf(look) (outfits.js:280): the gauntlet a design's harness has (a HAND_WEAR name). (`look.gauntlet`, the design's own, is read
+        /// first in the source: no design has one, and OutfitDesign has no such key.)
+        /// </summary>
+        public static string GauntletOf(OutfitDesign look)
         {
-            object own = JsObj.Val(Must(look, "look"), "gauntlet");
-            if (JsObj.Truthy(own)) return own;
-            TableRecord head = JsObj.Rec(look, "head");
-            string helm = JsObj.Str(head, "design") ?? JsObj.Str(head, "kind");
-            return GauntletsOf(helm) ?? (JsObj.Str(JsObj.Rec(look, "armor"), "kind") == "mail" ? "mailMitten" : "mitten");
+            Must(look, "look");
+            string helm = look.Head?.Design ?? look.Head?.Kind;
+            return GauntletsOf(helm) ?? (look.Armor?.Kind == "mail" ? "mailMitten" : "mitten");
         }
 
         // ---- outfits.js:746 heels ------------------------------------------------------------------------------------------------------------
 
         /// <summary>heelLift(heels, heightM) (outfits.js:746): how far heels lift the body (m); 0 for none.</summary>
-        public static double HeelLift(TableRecord heels, double heightM)
+        public static double HeelLift(OutfitDesignFeetHeels heels, double heightM)
         {
             if (heels == null) return 0;
-            double pitch = JsObj.NaNum(heels, "pitch");
-            double toeTip = FootPerMetre * heightM * (0.65 + JsObj.NaNum(heels, "point"));
-            return toeTip * JsMath.Sin(pitch) - HeelSoleBelowAnkle * (1 - JsMath.Cos(pitch)) + (JsObj.Num(heels, "platform") ?? 0);
+            double pitch = heels.Pitch;
+            double toeTip = FootPerMetre * heightM * (0.65 + heels.Point);
+            return toeTip * JsMath.Sin(pitch) - HeelSoleBelowAnkle * (1 - JsMath.Cos(pitch)) + (heels.Platform ?? 0);
         }
 
         /// <summary>heelFooting(heels) (outfits.js:754): footing in heels pitched this far (1 for none).</summary>
-        public static double HeelFooting(Tables t, TableRecord heels) =>
-            heels != null ? Js.Max(0.3, 1 - t.Outfits.HeelFootingPerRadian * JsObj.NaNum(heels, "pitch")) : 1;
+        public static double HeelFooting(Tables t, OutfitDesignFeetHeels heels) =>
+            heels != null ? Js.Max(0.3, 1 - t.Outfits.HeelFootingPerRadian * heels.Pitch) : 1;
 
         // ---- outfits.js:3632 headgear, the random picks, families --------------------------------------------------------------------------
 
@@ -225,20 +328,21 @@ namespace Hacs.Sim
         }
 
         /// <summary>
-        /// randomColors(kind, random) (outfits.js:3649): `{ top, bottom }` from the outfit's palette (a key only where the palette names one; a name
-        /// CLOTH_COLORS lacks holds undefined); `{}` for a kit with none. Draws one number from <paramref name="random"/> where there is a palette.
+        /// randomColors(kind, random) (outfits.js:3649): `{ top, bottom }` (inputs.outfit.colors, BodyOutfitColors) from the outfit's palette (a key
+        /// only where the palette names one; a name CLOTH_COLORS lacks holds undefined); `{}` for a kit with none. Draws one number from
+        /// <paramref name="random"/> where there is a palette.
         /// </summary>
-        public static JsRecord RandomColors(Tables t, string kind, Rng random)
+        public static BodyOutfitColors RandomColors(Tables t, string kind, Rng random)
         {
             string[][] palette = OutfitOf(t, kind)?.Palette;
-            var colors = new JsRecord();
-            if (palette == null || palette.Length == 0) return colors;
+            if (palette == null || palette.Length == 0) return BodyOutfitColors.JsLiteral();
             string[] pair = palette[(int)Math.Floor(random.Next() * palette.Length)];
             string top = pair.Length > 0 ? pair[0] : null, bottom = pair.Length > 1 ? pair[1] : null;
             TableMap<string> cloth = t.Outfits.ClothColors;
-            if (JsObj.Truthy(top)) colors.Set("top", cloth.ContainsKey(top) ? cloth[top] : (object)JsUndefined.Value);
-            if (JsObj.Truthy(bottom)) colors.Set("bottom", cloth.ContainsKey(bottom) ? cloth[bottom] : (object)JsUndefined.Value);
-            return colors;
+            var colors = new List<(string Key, object Value)>();
+            if (JsObj.Truthy(top)) colors.Add(("top", cloth.ContainsKey(top) ? cloth[top] : (object)JsValue.Undefined));
+            if (JsObj.Truthy(bottom)) colors.Add(("bottom", cloth.ContainsKey(bottom) ? cloth[bottom] : (object)JsValue.Undefined));
+            return BodyOutfitColors.JsLiteral(colors.ToArray());
         }
 
         /// <summary>
@@ -279,73 +383,116 @@ namespace Hacs.Sim
             return kinds.ToArray();
         }
 
-        /// <summary>
-        /// paintedLook(look, paint) (outfits.js:3676): the look with a theme's paint on it (each `paint` path's string field set to its colour, the
-        /// pieces on the path copied once); the look itself without paint.
-        /// </summary>
-        private static TableRecord PaintedLook(TableRecord look, TableRecord paint)
+        // ---- outfits.js:3676 paintedLook --------------------------------------------------------------------------------------------------------
+
+        /// <summary>The field a record's class binds `key` to (its [Js] key), or null.</summary>
+        private static FieldInfo FieldOf(Type type, string key)
         {
-            if (paint == null || look == null) return look;
-            JsRecord painted = JsRecord.Copy(look);
-            IReadOnlyList<string> paths = paint.Keys;
-            for (int p = 0; p < paths.Count; p++)
+            FieldInfo[] fields = type.GetFields(BindingFlags.Public | BindingFlags.Instance);
+            for (int i = 0; i < fields.Length; i++)
             {
-                object colour = JsObj.Raw(paint, paths[p]);
-                string[] parts = paths[p].Split('.');
-                string piece = parts[0];
-                if (parts.Length < 2 || !JsObj.Truthy(JsObj.Val(painted, piece)) || !IsObject(JsObj.Val(painted, piece))) continue;
-                object current = JsObj.Val(painted, piece);
-                JsRecord copy = ReferenceEquals(current, JsObj.Val(look, piece)) ? JsRecord.Copy(JsObj.Val(look, piece)) : (JsRecord)current;
-                painted.Set(piece, copy);
-                JsRecord at = copy;
-                for (int index = 1; index < parts.Length - 1; index += 1)
-                {
-                    object next = JsObj.Val(at, parts[index]);
-                    if (!JsObj.Truthy(next) || !IsObject(next)) { at = null; break; }
-                    JsRecord made = JsRecord.Copy(next);
-                    at.Set(parts[index], made);
-                    at = made;
-                }
-                if (at != null && JsObj.Val(at, parts[parts.Length - 1]) is string) at.Set(parts[parts.Length - 1], colour);
+                var js = (JsAttribute)Attribute.GetCustomAttribute(fields[i], typeof(JsAttribute));
+                if (js != null && js.Key == key) return fields[i];
             }
-            return painted;
+            return null;
         }
 
-        /// <summary>`typeof x === 'object'` for a value a JsRecord holds (null aside: the callers test truth first).</summary>
-        private static bool IsObject(object x) => x is TableRecord || x is Array;
+        /// <summary>
+        /// `{ ...record, key: value }` for a record of a look's whatever class (the look's pieces, and the pieces in them: paint names its path at
+        /// run time), by the class's own JsWith; a value is wrapped as a JsValue where the class holds one so. `{ ...record }` with no key.
+        /// </summary>
+        private static TableRecord RecordWith(TableRecord record, string key, object value)
+        {
+            Type type = record.GetType();
+            var changes = new (string Key, object Value)[key == null ? 0 : 1];
+            if (key != null)
+            {
+                FieldInfo field = FieldOf(type, key);
+                if (field != null && field.FieldType == typeof(JsValue) && !(value is JsValue))
+                    value = value is string s ? JsValue.Of(s) : JsValue.OfObject(value);
+                changes[0] = (key, value);
+            }
+            MethodInfo with = type.GetMethod("JsWith", BindingFlags.Public | BindingFlags.Static);
+            return (TableRecord)with.Invoke(null, new object[] { record, changes });
+        }
+
+        /// <summary>`typeof x === 'object'` of a value paint finds on its path (null aside: tested first). An array is one too, but no class holds an array as an object.</summary>
+        private static TableRecord PaintObject(object x)
+        {
+            if (x is Array) throw new InvalidOperationException("outfits.js paintedLook: a paint path through an array (copied as an object in JS) has no typed form");
+            return x as TableRecord;
+        }
+
+        /// <summary>
+        /// The rest of a paint path from `at` (a copy made for this look): each object on it copied (`at[rest[i]] = { ...at[rest[i]] }`), then a
+        /// string at its end set to the colour; at an end that is not an object, the copies made so far and nothing more (`at = null; break`).
+        /// </summary>
+        private static TableRecord PaintAlong(TableRecord at, string[] parts, int index, string colour)
+        {
+            string key = parts[index];
+            if (index == parts.Length - 1) return at.Get(key) is string && !at.IsUndefined(key) ? RecordWith(at, key, colour) : at;
+            object next = at.Get(key);
+            TableRecord inner = next == null ? null : PaintObject(next);
+            if (inner == null) return at;
+            return RecordWith(at, key, PaintAlong(RecordWith(inner, null, null), parts, index + 1, colour));
+        }
+
+        /// <summary>
+        /// paintedLook(look, paint) (outfits.js:3676): the look with a theme's paint on it (each `paint` path's string field set to its colour, the
+        /// pieces on the path copied: a design's own objects are shared by every man in it); the look itself without paint.
+        /// </summary>
+        private static OutfitDesign PaintedLook(OutfitDesign look, TableMap<string> paint)
+        {
+            if (paint == null || look == null) return look;
+            TableRecord painted = OutfitDesign.JsWith(look);
+            for (int p = 0; p < paint.Count; p++)
+            {
+                string colour = paint.ValueAt(p);
+                string[] parts = paint.KeyAt(p).Split('.');
+                string piece = parts[0];
+                object current = painted.Get(piece);
+                if (parts.Length < 2 || current == null || PaintObject(current) == null) continue;
+                // (A piece copied once, then its fields set.)
+                TableRecord copy = ReferenceEquals(current, look.Get(piece)) ? RecordWith((TableRecord)current, null, null) : (TableRecord)current;
+                painted = RecordWith(painted, piece, PaintAlong(copy, parts, 1, colour));
+            }
+            return (OutfitDesign)painted;
+        }
 
         // ---- outfits.js:3745 factions ----------------------------------------------------------------------------------------------------------
 
         /// <summary>factionOf(inputs) (outfits.js:3745): a character's faction as set (`inputs.faction`, a FACTIONS key), else his outfit's, else 'ring'.</summary>
-        public static string FactionOf(Tables t, OutfitsMemo memo, IOutfitInputs inputs)
+        public static string FactionOf(Tables t, MemoTables memo, IOutfitInputs inputs)
         {
             if (JsObj.At(t.Outfits.Factions, inputs.Faction) != null) return inputs.Faction;
-            return JsObj.Str(OutfitOf(t, memo, inputs).Spec, "faction") ?? "ring";
+            return OutfitOf(t, memo, inputs).Spec.Faction ?? "ring";
         }
 
         // ---- outfits.js:3754 sets ------------------------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// outfitSets(kind) (outfits.js:3754): the sets an outfit is worn in (the same array each call, memoised per world): those listed for it
-        /// (OUTFIT_SETS, a set's null blurb the outfit's, else ''), else one, `own`, of all its designs.
+        /// outfitSets(kind) (outfits.js:3754): the sets an outfit is worn in (the same list each call, memoised per world; read-only): those listed
+        /// for it (OUTFIT_SETS, a set's null blurb the outfit's, else ''), else one, `own`, of all its designs.
         /// </summary>
-        public static KitSet[] OutfitSets(Tables t, OutfitsMemo memo, string kind)
+        public static IReadOnlyList<KitSet> OutfitSets(Tables t, MemoTables memo, string kind)
         {
+            OutfitsMemo own = memo.Outfits;
             string id = kind ?? "undefined";
-            if (memo.SetsByKind.TryGetValue(id, out KitSet[] known)) return known;
+            if (own.SetsByKind.TryGetValue(id, out ReadOnlyCollection<KitSet> known)) return known;
             OutfitSpec spec = OutfitOf(t, kind);
             OutfitSet[] listed = JsObj.At(t.OutfitSets.OutfitSets, kind);
-            OutfitBlurb own = JsObj.At(t.OutfitSets.OutfitBlurbs, kind);
+            OutfitBlurb blurb = JsObj.At(t.OutfitSets.OutfitBlurbs, kind);
+            JsValue kitBlurb = blurb != null ? JsValue.OfObject(blurb) : JsValue.Of("");
             KitSet[] sets;
             if (listed != null)
             {
                 sets = new KitSet[listed.Length];
                 for (int i = 0; i < listed.Length; i++)
                 {
-                    var set = new KitSet();
-                    set.Spread(listed[i]);
-                    set.Set("blurb", (object)listed[i].Blurb ?? (object)own ?? "");
-                    sets[i] = set;
+                    OutfitSet set = listed[i];
+                    var keys = new List<string>(set.Keys);
+                    if (!keys.Contains("blurb")) keys.Add("blurb");
+                    sets[i] = new KitSet(keys.ToArray(), set.Key, set.Designs, set.Name, set.Blurb != null ? JsValue.OfObject(set.Blurb) : kitBlurb, set.Patch);
                 }
             }
             else
@@ -353,77 +500,147 @@ namespace Hacs.Sim
                 spec = Must(spec, "OUTFITS[" + kind + "]");
                 var designs = new double[spec.Designs.Length];
                 for (int i = 0; i < designs.Length; i++) designs[i] = i;
-                var set = new KitSet();
-                set.Set("key", "own").Set("name", spec.Label).Set("blurb", (object)own ?? "").Set("designs", designs).Set("patch", new JsRecord());
-                sets = new[] { set };
+                sets = new[] { new KitSet(new[] { "key", "name", "blurb", "designs", "patch" }, "own", designs, spec.Label, kitBlurb, OutfitSetPatch.JsLiteral()) };
             }
-            memo.SetsByKind[id] = sets;
-            return sets;
+            var made = new ReadOnlyCollection<KitSet>(sets);
+            own.SetsByKind[id] = made;
+            return made;
         }
 
-        private static KitSet FindSet(KitSet[] sets, string key)
+        private static KitSet FindSet(IReadOnlyList<KitSet> sets, string key)
         {
-            for (int i = 0; i < sets.Length; i++) if (sets[i].Key == key) return sets[i];
+            for (int i = 0; i < sets.Count; i++) if (sets[i].Key == key) return sets[i];
             return null;
         }
 
         /// <summary>setOfDesign(kind, design) (outfits.js:3765): the set a design belongs to (the first, for a design no set lists).</summary>
-        public static KitSet SetOfDesign(Tables t, OutfitsMemo memo, string kind, double design)
+        public static KitSet SetOfDesign(Tables t, MemoTables memo, string kind, double design)
         {
-            KitSet[] sets = OutfitSets(t, memo, kind);
-            for (int i = 0; i < sets.Length; i++) if (JsObj.Includes(sets[i].Designs, design)) return sets[i];
-            return sets.Length > 0 ? sets[0] : null;
+            IReadOnlyList<KitSet> sets = OutfitSets(t, memo, kind);
+            for (int i = 0; i < sets.Count; i++) if (JsObj.Includes(sets[i].Designs, design)) return sets[i];
+            return sets.Count > 0 ? sets[0] : null;
+        }
+
+        /// <summary>
+        /// INTERIM (C6b.2 report, gen-outfitsets): an OUTFIT_SETS patch's `helmet` as the spec's kind, HelmetSpec (gen-outfitsets types it
+        /// OutfitSetPatchHelmet): one per patch object per world, so a set's spec hands out the same object every time as the source hands out the
+        /// patch's own. Goes when the patch is typed with the spec's classes.
+        /// </summary>
+        public static HelmetSpec HelmetOfPatch(MemoTables memo, OutfitSetPatchHelmet helmet)
+        {
+            if (helmet == null) return null;
+            OrderedMap<object, TableRecord> kinds = memo.Outfits.PatchKinds;
+            if (kinds.TryGetValue(helmet, out TableRecord known)) return (HelmetSpec)known;
+            var entries = new (string Key, object Value)[helmet.Keys.Count];
+            for (int i = 0; i < entries.Length; i++) entries[i] = (helmet.Keys[i], helmet.IsUndefined(helmet.Keys[i]) ? JsValue.Undefined : helmet.Get(helmet.Keys[i]));
+            HelmetSpec made = HelmetSpec.JsLiteral(entries);
+            kinds[helmet] = made;
+            return made;
+        }
+
+        /// <summary>INTERIM (C6b.2 report, gen-outfitsets): an OUTFIT_SETS patch's `gaps` as the spec's kind, OutfitGaps; as <see cref="HelmetOfPatch"/>.</summary>
+        public static OutfitGaps GapsOfPatch(MemoTables memo, OutfitSetPatchGaps gaps)
+        {
+            if (gaps == null) return null;
+            OrderedMap<object, TableRecord> kinds = memo.Outfits.PatchKinds;
+            if (kinds.TryGetValue(gaps, out TableRecord known)) return (OutfitGaps)known;
+            var entries = new (string Key, object Value)[gaps.Keys.Count];
+            for (int i = 0; i < entries.Length; i++)
+            {
+                string key = gaps.Keys[i];
+                object value = gaps.IsUndefined(key) ? JsValue.Undefined : key == "mail" ? JsValue.OfObject(gaps.Mail) : gaps.Get(key);
+                entries[i] = (key, value);
+            }
+            OutfitGaps made = OutfitGaps.JsLiteral(entries);
+            kinds[gaps] = made;
+            return made;
         }
 
         /// <summary>
         /// patchedProtection(base = {}, patch) (outfits.js:3771): the outfit's protection with a set's over it, region by region. `base` null is the
         /// default's fresh `{}`; a null patch gives base itself.
         /// </summary>
-        private static TableRecord PatchedProtection(TableRecord baseProtection, TableRecord patch)
+        private static OutfitProtection PatchedProtection(OutfitProtection baseProtection, OutfitSetPatchProtection patch)
         {
-            TableRecord b = baseProtection ?? new JsRecord();
+            OutfitProtection b = baseProtection ?? OutfitProtection.JsLiteral();
             if (patch == null) return b;
-            TableRecord baseRegions = JsObj.Rec(b, "regions");
-            TableRecord patchRegions = JsObj.Rec(patch, "regions");
-            JsRecord regions = JsRecord.Copy(baseRegions);
+            TableMap<OutfitSetGuard> patchRegions = patch.Regions;
+            var regions = new Guards(b.Regions);
             if (patchRegions != null)
             {
-                IReadOnlyList<string> keys = patchRegions.Keys;
-                for (int i = 0; i < keys.Count; i++)
-                    regions.Set(keys[i], JsRecord.Copy(JsObj.Val(baseRegions, keys[i])).Spread(JsObj.Val(patchRegions, keys[i])));
+                for (int i = 0; i < patchRegions.Count; i++)
+                {
+                    OutfitSetGuard own = patchRegions.ValueAt(i);
+                    var changes = new (string Key, object Value)[own == null ? 0 : own.Keys.Count];
+                    for (int k = 0; k < changes.Length; k++) changes[k] = (own.Keys[k], own.IsUndefined(own.Keys[k]) ? JsValue.Undefined : own.Get(own.Keys[k]));
+                    OutfitGuard under = JsObj.At(b.Regions, patchRegions.KeyAt(i));
+                    regions.Set(patchRegions.KeyAt(i), under != null ? OutfitGuard.JsWith(under, changes) : OutfitGuard.JsLiteral(changes));
+                }
             }
-            JsRecord result = JsRecord.Copy(b).Spread(patch);
-            result.Set("bullet", JsRecord.Copy(JsObj.Val(b, "bullet")).Spread(JsObj.Val(patch, "bullet")));
-            if (baseRegions != null || patchRegions != null) result.Set("regions", regions);
-            return result;
+            // `{ ...base.bullet, ...patch.bullet }`.
+            OutfitSetPatchProtectionBullet patchBullet = patch.Bullet;
+            var bulletChanges = new (string Key, object Value)[patchBullet == null ? 0 : patchBullet.Keys.Count];
+            for (int k = 0; k < bulletChanges.Length; k++)
+                bulletChanges[k] = (patchBullet.Keys[k], patchBullet.IsUndefined(patchBullet.Keys[k]) ? JsValue.Undefined : patchBullet.Get(patchBullet.Keys[k]));
+            OutfitProtectionBullet bullet = b.Bullet != null ? OutfitProtectionBullet.JsWith(b.Bullet, bulletChanges) : OutfitProtectionBullet.JsLiteral(bulletChanges);
+            bool withRegions = b.Regions != null || patchRegions != null;
+            TableMap<OutfitGuard> merged = withRegions ? regions.ToMap() : null;
+            // `{ ...base, ...patch, bullet, ...(regions) }`: the patch's keys in its order, its bullet and regions the merged ones.
+            var all = new List<(string Key, object Value)>();
+            for (int i = 0; i < patch.Keys.Count; i++)
+            {
+                string key = patch.Keys[i];
+                if (key == "bullet") all.Add((key, bullet));
+                else if (key == "regions") all.Add((key, withRegions ? merged : (object)JsValue.Undefined));
+                else all.Add((key, patch.IsUndefined(key) ? JsValue.Undefined : patch.Get(key)));
+            }
+            all.Add(("bullet", bullet));
+            if (withRegions) all.Add(("regions", merged));
+            return OutfitProtection.JsWith(b, all.ToArray());
         }
 
         /// <summary>
-        /// setSpec(kind, key) (outfits.js:3780): an outfit as worn in one of its sets, memoised per world (the same object each time): the OUTFITS
-        /// object itself for no such set, or a lone set with an empty patch; else `{ ...spec, ...patch, label: set.name, protection }`.
+        /// setSpec(kind, key) (outfits.js:3780): an outfit as worn in one of its sets, memoised per world (the same object each time, in
+        /// MemoTables.SetSpecs): the OUTFITS object itself for no such set, or a lone set with an empty patch; else
+        /// `{ ...spec, ...patch, label: set.name, protection }`.
         /// </summary>
-        public static TableRecord SetSpec(Tables t, OutfitsMemo memo, string kind, string key)
+        public static OutfitSpec SetSpec(Tables t, MemoTables memo, string kind, string key)
         {
             string id = (kind ?? "undefined") + "/" + (key ?? "undefined");
-            if (memo.SetSpecs.TryGetValue(id, out TableRecord known)) return known;
+            if (memo.SetSpecs.TryGetValue(id, out OutfitSpec known)) return known;
             OutfitSpec spec = OutfitOf(t, kind);
-            KitSet[] sets = OutfitSets(t, memo, kind);
+            IReadOnlyList<KitSet> sets = OutfitSets(t, memo, kind);
             KitSet set = FindSet(sets, key);
-            TableRecord patch = (TableRecord)set?.Patch ?? new JsRecord();
-            TableRecord made;
-            if (set == null || (patch.Keys.Count == 0 && sets.Length == 1)) made = spec;
+            OutfitSetPatch patch = set?.Patch;
+            OutfitSpec made;
+            if (set == null || ((patch == null || patch.Keys.Count == 0) && sets.Count == 1)) made = spec;
             else
             {
                 Must(spec, "OUTFITS[" + kind + "]");
-                made = JsRecord.Copy(spec).Spread(patch).Set("label", set.Name)
-                    .Set("protection", PatchedProtection(spec.Protection, JsObj.Rec(patch, "protection")));
+                OutfitProtection protection = PatchedProtection(spec.Protection, patch?.Protection);
+                var changes = new List<(string Key, object Value)>();
+                for (int i = 0; patch != null && i < patch.Keys.Count; i++)
+                {
+                    string k = patch.Keys[i];
+                    object value;
+                    if (patch.IsUndefined(k)) value = JsValue.Undefined;
+                    else if (k == "helmet") value = HelmetOfPatch(memo, patch.Helmet);
+                    else if (k == "gaps") value = GapsOfPatch(memo, patch.Gaps);
+                    // (Its place the patch's; its value the merged one, set below.)
+                    else if (k == "protection") value = protection;
+                    else value = patch.Get(k);
+                    changes.Add((k, value));
+                }
+                changes.Add(("label", set.Name));
+                changes.Add(("protection", protection));
+                made = OutfitSpec.JsWith(spec, changes.ToArray());
             }
             memo.SetSpecs[id] = made;
             return made;
         }
 
         /// <summary>pickableSets() (outfits.js:3792): every set the builders offer, grouped by faction in FACTION_KEYS order (fresh objects).</summary>
-        public static PickableSet[] PickableSets(Tables t, OutfitsMemo memo)
+        public static PickableSet[] PickableSets(Tables t, MemoTables memo)
         {
             var sets = new List<PickableSet>();
             string[] kinds = t.Outfits.PickableOutfitKeys;
@@ -431,16 +648,14 @@ namespace Hacs.Sim
             {
                 string kind = kinds[k];
                 OutfitSpec spec = t.Outfits.Outfits[kind];
-                KitSet[] own = OutfitSets(t, memo, kind);
-                for (int i = 0; i < own.Length; i++)
+                IReadOnlyList<KitSet> own = OutfitSets(t, memo, kind);
+                for (int i = 0; i < own.Count; i++)
                 {
                     bool some = false;
                     double[] designs = own[i].Designs;
                     for (int d = 0; d < designs.Length && !some; d++) some = JsObj.At(spec.Designs, designs[d])?.LevelOnly != true;
                     if (!some) continue;
-                    var entry = new PickableSet();
-                    entry.Set("kind", kind).Set("key", own[i].Key).Set("name", own[i].Name).Set("faction", spec.Faction ?? "ring");
-                    sets.Add(entry);
+                    sets.Add(new PickableSet(kind, own[i].Key, own[i].Name, spec.Faction ?? "ring"));
                 }
             }
             var grouped = new List<PickableSet>();
@@ -450,10 +665,10 @@ namespace Hacs.Sim
         }
 
         /// <summary>firstDesignOf(kind, key) (outfits.js:3800): the first design of a set a builder may put on; null (undefined) for a set of none.</summary>
-        public static double? FirstDesignOf(Tables t, OutfitsMemo memo, string kind, string key)
+        public static double? FirstDesignOf(Tables t, MemoTables memo, string kind, string key)
         {
-            KitSet[] sets = OutfitSets(t, memo, kind);
-            KitSet set = Must(FindSet(sets, key) ?? (sets.Length > 0 ? sets[0] : null), "the set");
+            IReadOnlyList<KitSet> sets = OutfitSets(t, memo, kind);
+            KitSet set = Must(FindSet(sets, key) ?? (sets.Count > 0 ? sets[0] : null), "the set");
             OutfitDesign[] designs = DesignsOf(t, kind);
             double[] list = set.Designs;
             for (int i = 0; i < list.Length; i++) if (JsObj.At(designs, list[i])?.LevelOnly != true) return list[i];
@@ -461,48 +676,37 @@ namespace Hacs.Sim
         }
 
         /// <summary>The figures of `protection` at the first region named that it has (`at` of setCard, outfits.js:3814): a fresh `{ blunt, cut, pierce }`.</summary>
-        private static JsRecord FiguresAt(TableRecord protection, params string[] names)
+        private static OutfitGuard FiguresAt(OutfitProtection protection, params string[] names)
         {
-            TableRecord regions = JsObj.Rec(protection, "regions");
-            TableRecord own = null;
-            for (int i = 0; i < names.Length && own == null; i++)
-            {
-                object found = JsObj.Val(regions, names[i]);
-                if (JsObj.Truthy(found)) own = (TableRecord)found;
-            }
-            return new JsRecord()
-                .Set("blunt", (object)JsObj.Num(own, "blunt") ?? JsObj.Raw(protection, "blunt"))
-                .Set("cut", (object)JsObj.Num(own, "cut") ?? JsObj.Raw(protection, "cut"))
-                .Set("pierce", (object)JsObj.Num(own, "pierce") ?? JsObj.Raw(protection, "pierce"));
+            OutfitGuard own = null;
+            for (int i = 0; i < names.Length && own == null; i++) own = JsObj.At(protection.Regions, names[i]);
+            return GuardOf(own?.Blunt ?? Figure(protection, "blunt", protection.Blunt), own?.Cut ?? Figure(protection, "cut", protection.Cut),
+                own?.Pierce ?? Figure(protection, "pierce", protection.Pierce), null);
         }
 
         /// <summary>
         /// setCard(kind, key, bodyKg = 75) (outfits.js:3809): a set's card for a man of `bodyKg`: weight, movement, the share of each harm stopped on
         /// the trunk, head and arms, the helmet's mass and face, the finishes. A key no set has is the first set's.
         /// </summary>
-        public static KitCard SetCard(Tables t, OutfitsMemo memo, string kind, string key, double bodyKg = 75)
+        public static KitCard SetCard(Tables t, MemoTables memo, string kind, string key, double bodyKg = 75)
         {
-            KitSet[] sets = OutfitSets(t, memo, kind);
-            KitSet set = Must(FindSet(sets, key) ?? (sets.Length > 0 ? sets[0] : null), "the set");
-            TableRecord spec = SetSpec(t, memo, kind, set.Key);
-            UnderArmourSpec under = JsObj.At(t.Outfits.UnderArmour, JsObj.Str(spec, "under"));
-            TableRecord protection = LayeredProtection(t, JsRecord.Copy(memo.NoProtection).Spread(JsObj.Val(spec, "protection")), under);
+            IReadOnlyList<KitSet> sets = OutfitSets(t, memo, kind);
+            KitSet set = Must(FindSet(sets, key) ?? (sets.Count > 0 ? sets[0] : null), "the set");
+            OutfitSpec spec = SetSpec(t, memo, kind, set.Key);
+            UnderArmourSpec under = JsObj.At(t.Outfits.UnderArmour, spec.Under);
+            OutfitProtection protection = LayeredProtection(t, Spread(memo.Outfits.NoProtection, spec.Protection), under);
             OutfitDesign[] designs = DesignsOf(t, kind);
             // (`look` is read only where the source reads it: a set whose first design is missing throws there, as `look.head` does.)
             OutfitDesign look = JsObj.At(designs, set.Designs.Length > 0 ? set.Designs[0] : double.NaN);
-            TableRecord helmet = JsObj.Rec(spec, "helmet") ?? JsObj.At(t.Outfits.Helmets, Must(look, "the set's first design").Head?.Kind);
+            HelmetSpec helmet = spec.Helmet ?? JsObj.At(t.Outfits.Helmets, Must(look, "the set's first design").Head?.Kind);
             string face;
-            if (helmet != null && JsObj.NaNum(helmet, "mass") > 0.5)
-                face = JsObj.Str(helmet, "face") ?? (JsObj.Truthy(JsObj.Val(Must(look, "the set's first design").Head, "mask")) ? "closed" : "open");
+            if (helmet != null && helmet.Mass > 0.5) face = helmet.Face ?? (Truthy(look.Head?.Mask ?? JsValue.Undefined) ? "closed" : "open");
             else face = "bare";
             int finishes = 0;
             for (int i = 0; i < set.Designs.Length; i++) if (JsObj.At(designs, set.Designs[i])?.LevelOnly != true) finishes++;
-            var card = new KitCard();
-            card.Set("kind", kind).Set("key", set.Key).Set("name", set.Name).Set("blurb", set.Blurb).Set("faction", JsObj.Str(spec, "faction") ?? "ring")
-                .Set("kg", ((JsObj.Num(spec, "extraMass") ?? 0) + (under?.ExtraMass ?? 0)) * bodyKg).Set("movement", JsObj.Str(spec, "movement") ?? "excellent")
-                .Set("torso", FiguresAt(protection, "torso")).Set("head", FiguresAt(protection, "head")).Set("arm", FiguresAt(protection, "UpperArm", "limb"))
-                .Set("helmetKg", JsObj.Num(helmet, "mass") ?? 0).Set("face", face).Set("finishes", (double)finishes);
-            return card;
+            return new KitCard(kind, set.Key, set.Name, set.Blurb, spec.Faction ?? "ring", ((spec.ExtraMass ?? 0) + (under?.ExtraMass ?? 0)) * bodyKg,
+                spec.Movement ?? "excellent", FiguresAt(protection, "torso"), FiguresAt(protection, "head"), FiguresAt(protection, "UpperArm", "limb"),
+                helmet?.Mass ?? 0, face, finishes);
         }
 
         // ---- outfits.js:3829 outfitOf ----------------------------------------------------------------------------------------------------------
@@ -510,8 +714,10 @@ namespace Hacs.Sim
         /// <summary>
         /// outfitOf(inputs) (outfits.js:3829): the outfit a fighter wears: its kind (boxing for none or an unknown one), design (clamped to the outfit's),
         /// set, the set's spec, and the look (the design with the helmet slot's head, the arm slot's arms, the chosen finish and an army's paint).
+        /// KNOWN GAP (C6b.2 report, gen-outfits): the arm slot's `look.armor.arms` (its table) has no key in OutfitDesignArmor: look.armor is the
+        /// fresh copy the source makes, without it.
         /// </summary>
-        public static OutfitWorn OutfitOf(Tables t, OutfitsMemo memo, IOutfitInputs inputs)
+        public static OutfitWorn OutfitOf(Tables t, MemoTables memo, IOutfitInputs inputs)
         {
             OutfitChoice outfit = inputs.Outfit;
             string kind = OutfitOf(t, outfit?.Kind) != null ? outfit.Kind : "boxing";
@@ -520,16 +726,19 @@ namespace Hacs.Sim
             KitSet set = SetOfDesign(t, memo, kind, design);
             HelmPiece helm = WornHelm(t, memo, inputs);
             OutfitDesign own = JsObj.At(designs, design);
-            TableRecord drawn;
-            if (outfit != null && outfit.BareHead) drawn = JsRecord.Copy(own).Set("head", null);
-            else if (helm != null) drawn = JsRecord.Copy(own).Set("head", helm.Head);
+            OutfitDesign drawn;
+            if (outfit?.BareHead == true) drawn = own != null ? OutfitDesign.JsWith(own, ("head", null)) : OutfitDesign.JsLiteral(("head", null));
+            else if (helm != null) drawn = own != null ? OutfitDesign.JsWith(own, ("head", helm.Head)) : OutfitDesign.JsLiteral(("head", helm.Head));
             else drawn = own;
             ArmPiece arms = ArmsChanged(t, memo, inputs, kind, design);
-            TableRecord armed = arms != null ? JsRecord.Copy(drawn).Set("armor", JsRecord.Copy(JsObj.Val(drawn, "armor")).Set("arms", arms.Table)) : drawn;
-            var worn = new OutfitWorn();
-            worn.Set("kind", kind).Set("design", design).Set("set", Must(set, "the set").Key).Set("spec", SetSpec(t, memo, kind, set.Key))
-                .Set("look", (object)PaintedLook(FinishedLook(t, kind, outfit, armed), outfit?.Paint) ?? JsUndefined.Value);
-            return worn;
+            OutfitDesign armed = drawn;
+            if (arms != null)
+            {
+                // (`drawn.armor` of no design: a TypeError.)
+                OutfitDesignArmor armor = Must(drawn, "the design").Armor;
+                armed = OutfitDesign.JsWith(drawn, ("armor", armor != null ? OutfitDesignArmor.JsWith(armor) : OutfitDesignArmor.JsLiteral()));
+            }
+            return new OutfitWorn(kind, design, Must(set, "the set").Key, SetSpec(t, memo, kind, set.Key), PaintedLook(FinishedLook(t, kind, outfit, armed), outfit?.Paint));
         }
     }
 }
