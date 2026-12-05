@@ -56,3 +56,10 @@ Any change to the gauge (oracle tolerance, `--allow`, group limit, looser golden
 baseline replacing `oracle/baseline.json`); declaring the whole core ported; fixing a source bug in the port; editing
 `src/` at the frozen commit; dropping parts the game needs from "core"; performance restructuring (float, structs,
 Burst) before level 2 passes.
+
+## Who builds what (user's direction, 2026-12-05)
+
+Core engine slices (C6a/b, O1, C7.x, C8) are written by Opus developers; the physics engine's architecture gets a Fable
+design pass with the visionary-strategist before C7. Sonnet builds data tables, assets and repetitive ports (C1, C2, C3a,
+C4a, C3b/C4b, menu screens). Elegance shapes structure (World and systems, data-driven, extensible); behaviour stays the
+source's, and performance restructuring waits for level 2.
