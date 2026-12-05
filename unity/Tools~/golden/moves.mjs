@@ -78,7 +78,7 @@ for (const path of ['straight', 'hook', 'upper', 'club', 'swipe', 'elbow', 'upEl
       }
 
 // ---- moveRange
-const weapons = [null, { reach: 1.2 }, { length: 1.5 }, { length: 1, halfSword: { along: 0.3 } }, { reach: 0, length: 0.9 }, { length: 1.2, reach: 0.8, halfSword: { along: 0.5 } }, {}];
+const weapons = [null, { reach: 1.2 }, { length: 1.5 }, { length: 1, halfSword: { along: 0.3 } }, { reach: 0, length: 0.9 }, { length: 1.2, reach: 0.8, halfSword: { along: 0.5 } }, { length: 1, halfSword: {} }, {}];
 const rangeMoves = [{}, { reach: 'gun' }, { reach: 'weapon', lead: 0.5, mode: 'thrust' }, { reach: 'weapon', lunge: 0.2 }, { reach: 'weapon', mode: 'swing', lunge: 0.1, lead: 0 }, { half: true }, { half: true, reach: 'leg' }, { half: true, reach: 'weapon' }, { reach: 'leg' }, { reach: 'close' }];
 const ranges = [];
 moveNames.forEach((name, i) => weapons.forEach((weapon, w) => ranges.push(`${name}|${w}|${(i + w) % 2}|${f64(moveRange(MOVES[name], bodies[(i + w) % 2], weapon))}`)));
@@ -120,7 +120,7 @@ const pointRooms = [
 
 // ---- the private functions
 const strikeNames = moveNames.filter((name) => MOVES[name].kind === 'strike' && MOVES[name].limb);
-const mirrorNames = strikeNames.filter((_, i) => i % 4 === 0);
+const mirrorNames = strikeNames;
 const mirrorChanges = [
   ['kataKesa', { windup: 0.08, extendUntil: 0.26, duration: 0.5, cost: 0.018, twist: 0.3 }],
   ['kataTsuki', { windup: 0.05, extendUntil: 0.25, duration: 0.46, step: 1.4, cost: 0.017 }],
@@ -130,7 +130,7 @@ const mirrorChanges = [
   ['hook', {}],
   ['spearThrust', { windup: 0.2 }],
 ];
-const thrusts = moveNames.filter((name) => MOVES[name].path === 'blade' && MOVES[name].mode === 'thrust' && MOVES[name].from).slice(0, 24);
+const thrusts = moveNames.filter((name) => MOVES[name].path === 'blade' && MOVES[name].mode === 'thrust' && MOVES[name].from);
 const fellowNames = strikeNames.filter((_, i) => i % 3 === 0);
 const fellows = fellowNames.map((a) => fellowNames.map((b) => { try { return tapFellows(MOVES[a], MOVES[b]) ? '1' : '0'; } catch { return 'x'; } }).join(''));
 const mirroredOf = (name) => { try { return leaves(tapMirror(name, MOVES[name])); } catch { return ['throws']; } };

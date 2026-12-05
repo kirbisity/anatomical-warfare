@@ -201,7 +201,8 @@ namespace Hacs.Sim.Tests
             public double? StrikeFrom => Opt("strikeFrom");
             public double? Reach => Opt("reach");
             public double? Length => Opt("length");
-            public double? HalfSwordAlong => _n.Has("halfSword") ? _n["halfSword"]["along"].Number() : (double?)null;
+            public bool HasHalfSword => _n.Has("halfSword");
+            public double? HalfSwordAlong => _n.Has("halfSword") && _n["halfSword"].Has("along") ? _n["halfSword"]["along"].Number() : (double?)null;
         }
 
         private sealed class Fighter : IMoveFighter
