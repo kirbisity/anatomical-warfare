@@ -45,6 +45,12 @@ export const NAMES = {
   'world.fighters[].mount': 'Horse',
 };
 
+/** Generated stand-ins for types other slices own (besides every class in Specs.Fields.g.cs), and their owner: slice E1 rebinds them. */
+export const PROVISIONAL = {
+  PunchSpec: 'the punch\'s move spec; C2\'s MoveSpec owns it',
+  BodyInputsRecord: 'the body\'s inputs; C4a\'s Body.BodyInputs owns it',
+};
+
 /**
  * Named classes the corpus never shows one object of, and why. Declared without fields (the hand-written Engine types name them);
  * the codec throws on any key it meets in one. Their fields wait for a corpus that holds them.

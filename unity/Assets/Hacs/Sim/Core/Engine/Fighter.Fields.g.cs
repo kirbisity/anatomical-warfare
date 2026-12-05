@@ -985,6 +985,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].body.inputs: 24 keys.</summary>
+    // PROVISIONAL until slice E1: the body's inputs; C4a's Body.BodyInputs owns it. Only Core/Engine and the tests may name it (ArchitectureTests).
     public sealed partial class BodyInputsRecord
     {
         public string Name;
@@ -1145,6 +1146,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].punch.spec: 44 keys.</summary>
+    // PROVISIONAL until slice E1: the punch's move spec; C2's MoveSpec owns it. Only Core/Engine and the tests may name it (ArchitectureTests).
     public sealed partial class PunchSpec
     {
         public string Kind;

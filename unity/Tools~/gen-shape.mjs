@@ -381,13 +381,14 @@ for (const group of GROUPS) {
     'namespace Hacs.Sim.Engine',
     '{',
   ];
-  if (group.file === 'Specs.Fields.g.cs') lines.splice(3, 0, '// PROVISIONAL: the spec types belong to C6a (WeaponSpec, ShieldSpec, OutfitSpec, GearTraits and what they hold); these are the', '// census\' fields, kept only so the snapshot round trip binds until C6a\'s declarations replace this file.');
+  if (group.file === 'Specs.Fields.g.cs') lines.splice(3, 0, '// PROVISIONAL until slice E1: the spec types belong to C6a (WeaponSpec, ShieldSpec, OutfitSpec, GearTraits and what they hold); these', '// are the census\' fields, kept only so the snapshot round trip binds. Only Core/Engine and the tests may name them (ArchitectureTests).');
   const members = classes.filter((cls) => fileOf(cls) === group.file);
   members.forEach((cls, index) => {
     if (index > 0) lines.push('');
     const also = cls.labels.filter((label) => label !== cls.path).slice(0, 3);
     if (cls.unseen) lines.push(`    /// <summary>${xml(cls.path)}: never seen in the corpus (${xml(cls.unseen)}). No fields: the codec throws on any key.</summary>`);
     else lines.push(`    /// <summary>${xml(cls.path || '(root)')}${also.length ? ` (also ${xml(also.join(', '))})` : ''}: ${cls.fields.length} keys.</summary>`);
+    if (OVERRIDES.PROVISIONAL[cls.name]) lines.push(`    // PROVISIONAL until slice E1: ${OVERRIDES.PROVISIONAL[cls.name]}. Only Core/Engine and the tests may name it (ArchitectureTests).`);
     lines.push(`    public sealed partial class ${cls.name}`);
     lines.push('    {');
     for (const field of cls.fields) lines.push(`        ${field.attrs.length ? `[${field.attrs.join(', ')}] ` : ''}public ${field.type} ${field.name};`);
@@ -401,7 +402,12 @@ const sharedList = [...census.shared].map(([places, refs]) => ({ places, refs })
 const fieldCount = classes.reduce((sum, cls) => sum + cls.fields.length, 0);
 const typeCounts = {};
 for (const cls of classes) for (const field of cls.fields) typeCounts[field.type] = (typeCounts[field.type] ?? 0) + 1;
+// The provisional types (slice E1 replaces them by their owners' table kinds): no file outside Core/Engine and the tests may
+// name one (ArchitectureTests reads this list).
+const provisional = classes.filter((cls) => OVERRIDES.PROVISIONAL[cls.name] || fileOf(cls) === 'Specs.Fields.g.cs').map((cls) => cls.name);
 const shape = {
+  version: 1,
+  provisional: { until: 'E1', types: provisional },
   source: 'unity/Tools~/gen-shape.mjs (census of the probe root over the corpus; decisions in unity/Tools~/shape-overrides.mjs)',
   frozen: '37c54d48',
   corpus: ran,

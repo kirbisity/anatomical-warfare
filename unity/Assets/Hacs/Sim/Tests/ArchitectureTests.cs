@@ -252,7 +252,89 @@ namespace Hacs.Sim.Tests
             }
         }
 
-        private static readonly Regex EngineTypes = new Regex(@"\b(?:class|struct|record|interface)\s+(?:Fighter|World|EngineState)\b");
+        /// <summary>
+        /// E0's provisional types (Core/Engine/shape.json `provisional`: PunchSpec, BodyInputsRecord, every class of Specs.Fields.g.cs) are
+        /// named only under Core/Engine/ and in gen-shape's own Body/BodyModel.Fields.g.cs (and the tests): slice E1 replaces them by the
+        /// table kinds their owners declare, so no module may come to depend on them.
+        /// </summary>
+        private static IEnumerable<string> ProvisionalViolations(string file, string source, IReadOnlyList<string> provisional)
+        {
+            string path = file.Replace('\\', '/');
+            int core = path.IndexOf(CoreFolder, StringComparison.Ordinal);
+            string relative = core >= 0 ? path.Substring(core + CoreFolder.Length) : path;
+            if (relative.StartsWith("Engine/", StringComparison.Ordinal) || relative == "Body/BodyModel.Fields.g.cs") yield break;
+            string code = Code(source);
+            // They are Hacs.Sim.Engine types: a file reaches them only through that namespace (a using, a qualified name, or being in it).
+            if (!EngineNamespace.IsMatch(code)) yield break;
+            string[] lines = code.Split('\n');
+            for (int i = 0; i < lines.Length; i++)
+                for (int t = 0; t < provisional.Count; t++)
+                    if (Regex.IsMatch(lines[i], TypeUse(provisional[t]))) yield return file + ":" + (i + 1) + ": " + provisional[t] + " is provisional until E1 (only Core/Engine may name it)";
+        }
+
+        /// <summary>
+        /// The name where it is a type (several are also common member names: Feet, Guard, Harm): a declaration's type (`Name x;`,
+        /// `Name? x =`, `Name[] F(`), new/is/as, typeof, a generic argument, a cast.
+        /// </summary>
+        private static string TypeUse(string name)
+        {
+            string n = Regex.Escape(name);
+            return @"\b" + n + @"(?:\s*\?|\s*\[\s*\])*\s+@?[A-Za-z_]\w*\s*(?:[;=,)]|=>|\{|\()"
+                + @"|\b(?:new|is|as)\s+(?:[\w.]+\.)?" + n + @"\b"
+                + @"|\btypeof\s*\(\s*(?:[\w.]+\.)?" + n + @"\s*\)"
+                + @"|<\s*(?:[\w.]+\.)?" + n + @"\s*[,>?\[]|,\s*(?:[\w.]+\.)?" + n + @"\s*[>?\[]"
+                + @"|\(\s*(?:[\w.]+\.)?" + n + @"\s*\)\s*[\w(@]";
+        }
+
+        private static readonly Regex EngineNamespace = new Regex(@"\b(?:Hacs\.Sim\.)?Engine\b(?!/)|\busing\s+static\s+Hacs\.Sim\.Engine\b");
+
+        private static List<string> ProvisionalTypes()
+        {
+            DataNode shape = Data.Parse(File.ReadAllText(Path.Combine(SimFiles.Root, "Core", "Engine", "shape.json")), "shape.json");
+            var names = new List<string>();
+            IReadOnlyList<DataNode> types = shape["provisional"]["types"].Items;
+            for (int i = 0; i < types.Count; i++) names.Add(types[i].Text());
+            return names;
+        }
+
+        [Test]
+        public void ProvisionalEngineTypesAreNamedOnlyUnderCoreEngine()
+        {
+            List<string> provisional = ProvisionalTypes();
+            Assert.That(provisional, Does.Contain("PunchSpec").And.Contain("BodyInputsRecord").And.Contain("WeaponSpec").And.Contain("GearTraits").And.Contain("OutfitSpec"));
+            string[] files = Directory.GetFiles(Path.Combine(SimFiles.Root, "Core"), "*.cs", SearchOption.AllDirectories);
+            var violations = files.SelectMany(f => ProvisionalViolations(f, File.ReadAllText(f), provisional)).ToList();
+            Assert.That(violations, Is.Empty);
+        }
+
+        [TestCase("Moves.cs", "public double Reach(PunchSpec spec) => 0; using Hacs.Sim.Engine;")]
+        [TestCase("Body\\Physiology.cs", "var inputs = (Hacs.Sim.Engine.BodyInputsRecord)x;")]
+        [TestCase("Physics\\Terrain.cs", "Engine.WeaponSpec w = null;")]
+        [TestCase("Body\\BodyModel.cs", "public GearTraits Gear; namespace Hacs.Sim.Engine { }")]
+        [TestCase("Physics\\Press.cs", "var l = new OrderedMap<string, GearTraits>(); using Hacs.Sim.Engine;")]
+        [TestCase("Physics\\Press.cs", "if (x is PunchSpec p) { } using Hacs.Sim.Engine;")]
+        public void ProvisionalEngineTypes_Bad(string file, string source)
+        {
+            const string core = "C:\\x\\unity\\Assets\\Hacs\\Sim\\Core\\";
+            var provisional = new List<string> { "PunchSpec", "BodyInputsRecord", "WeaponSpec", "GearTraits" };
+            Assert.That(ProvisionalViolations(core + file, source, provisional), Is.Not.Empty);
+            Assert.That(ProvisionalViolations(core + file, source, provisional).First(), Does.Contain(":1:"), "the file:line is reported");
+        }
+
+        [Test]
+        public void ProvisionalEngineTypes_Good()
+        {
+            const string core = "C:\\x\\unity\\Assets\\Hacs\\Sim\\Core\\";
+            var provisional = new List<string> { "PunchSpec", "BodyInputsRecord", "WeaponSpec" };
+            Assert.That(ProvisionalViolations(core + "Engine\\Fighter.Fields.g.cs", "public PunchSpec Spec; public WeaponSpec W;", provisional), Is.Empty);
+            Assert.That(ProvisionalViolations(core + "Body\\BodyModel.Fields.g.cs", "public BodyInputsRecord Inputs;", provisional), Is.Empty, "gen-shape's own output");
+            Assert.That(ProvisionalViolations(core + "Moves.cs", "using Hacs.Sim.Engine; public MoveSpec Spec; // a PunchSpec in a comment; WeaponSpecs, \"PunchSpec\"", provisional), Is.Empty, "other names, comments and strings are fine");
+            Assert.That(ProvisionalViolations(core + "Moves.cs", "class Spec { WeaponSpec W; }", provisional), Is.Empty, "a file that does not reach Hacs.Sim.Engine names its own WeaponSpec");
+            Assert.That(ProvisionalViolations(core + "Armour\\Coverage.cs", "using Hacs.Sim.Engine; public string WeaponSpec; Use(WeaponSpec, x); return WeaponSpec;", provisional), Is.Empty, "a member of the same name is not the type");
+            Assert.That(ProvisionalViolations(core + "Body\\BodyInputs.cs", "public sealed partial class BodyInputs { }", provisional), Is.Empty);
+        }
+
+        private static readonly Regex EngineTypes =new Regex(@"\b(?:class|struct|record|interface)\s+(?:Fighter|World|EngineState)\b");
         private static readonly Regex BodyModelType = new Regex(@"\b(?:class|struct|record|interface)\s+BodyModel\b");
 
         [TestCase("partial class Fighter { double X; }")]
