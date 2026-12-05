@@ -499,6 +499,21 @@ namespace Hacs.Sim.Engine
         public JsKeysAttribute(string keys) { Keys = keys; }
     }
 
+    /// <summary>
+    /// The key orders the source writes an object of this class in, by the value of its <see cref="Discriminator"/> key (an event's
+    /// `kind`): pairs of (value, order), most seen first; gen-shape.mjs writes them from the census (E1). A key in an order is
+    /// `key`, or `key:u` / `key:n` / `key:b` where the source wrote it holding undefined / null / either. A new object takes the
+    /// first order of its kind with the fewest keys that holds every key it has a value for; its nullish keys in that order are
+    /// written as the source writes them. A loaded object writes its row's own order (as for [JsKeys]).
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Class)]
+    public sealed class JsKeyOrdersAttribute : Attribute
+    {
+        public readonly string Discriminator;
+        public readonly string[] KindsAndOrders;
+        public JsKeyOrdersAttribute(string discriminator, params string[] kindsAndOrders) { Discriminator = discriminator; KindsAndOrders = kindsAndOrders; }
+    }
+
     /// <summary>A `double[]` that is a Float64Array in the source (a typed row), not a plain array; on a collection, its double[] elements are.</summary>
     [AttributeUsage(AttributeTargets.Field)]
     public sealed class F64Attribute : Attribute { }

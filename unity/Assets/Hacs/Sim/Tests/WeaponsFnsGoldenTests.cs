@@ -335,7 +335,7 @@ namespace Hacs.Sim.Tests
                 DataNode c = g[i];
                 string kind = Str(c["kind"]);
                 string where = "createWeapon(" + (kind ?? "undefined") + ")";
-                WeaponInHand weapon = Weapons.CreateWeapon(T, kind);
+                Weapon weapon = Weapons.CreateWeapon(T, kind);
                 if (c["out"].IsNull) { Assert.That(weapon, Is.Null, where); continue; }
                 string[] keys = CreatedKeys;
                 Keys(keys, c["out"]["keys"], where);
@@ -371,18 +371,9 @@ namespace Hacs.Sim.Tests
                 }
                 Assert.That(ReferenceEquals(weapon.Dir, Weapons.CreateWeapon(T, kind).Dir), Is.False, where + ": a fresh dir each time");
             }
-            // WeaponInHand is E0's Weapon in waiting: the same keys first, and every field but `spec` (E1) of Weapon's type.
+            // createWeapon makes E0's Weapon (E1; C6b.1's interim WeaponInHand, pinned here field for field to Weapon, is gone): its keys first.
             var jsKeys = (JsKeysAttribute)Attribute.GetCustomAttribute(typeof(Weapon), typeof(JsKeysAttribute));
             Assert.That(jsKeys.Keys.StartsWith(string.Join(",", CreatedKeys) + ",", StringComparison.Ordinal), Is.True, "Weapon's keys begin with createWeapon's");
-            System.Reflection.FieldInfo[] mine = typeof(WeaponInHand).GetFields();
-            Assert.That(mine.Length, Is.EqualTo(CreatedKeys.Length), "WeaponInHand's fields");
-            for (int f = 0; f < mine.Length; f++)
-            {
-                if (mine[f].Name == "Spec") continue;
-                System.Reflection.FieldInfo theirs = typeof(Weapon).GetField(mine[f].Name);
-                Assert.That(theirs, Is.Not.Null, "Weapon." + mine[f].Name);
-                Assert.That(mine[f].FieldType, Is.EqualTo(theirs.FieldType), "Weapon." + mine[f].Name + "'s type");
-            }
             g = Group("handShares");
             for (int i = 0; i < g.Count; i++)
             {
@@ -401,21 +392,22 @@ namespace Hacs.Sim.Tests
         };
 
         /// <summary>A key the source sets to undefined, typed as E0's Weapon: null for a reference or nullable, JsValue.Undefined for a JsValue.</summary>
-        private static bool Undefined(WeaponInHand w, string key)
+        private static bool Undefined(Weapon w, string key)
         {
             switch (key)
             {
                 case "handling": return w.Handling == null;
                 case "charges": return w.Charges == null;
                 case "colour": return w.Colour == null;
-                case "edge": return w.Edge.Kind == JsKind.Undefined;
+                // (edge and saddled: typed once E1's widened census saw their values, a number and an object.)
+                case "edge": return w.Edge == null;
                 case "dulled": return w.Dulled.Kind == JsKind.Undefined;
                 case "spent": return w.Spent == null;
                 case "draw": return w.Draw == null;
                 case "facing": return w.Facing == null;
                 case "rope": return w.Rope.Kind == JsKind.Undefined;
                 case "wear": return w.Wear == null;
-                case "saddled": return w.Saddled.Kind == JsKind.Undefined;
+                case "saddled": return w.Saddled == null;
                 default: return false;
             }
         }

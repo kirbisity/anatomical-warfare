@@ -99,43 +99,6 @@ namespace Hacs.Sim
         }
     }
 
-    /// <summary>
-    /// A weapon in hand, as createWeapon (weapons.js:2710-2729) makes it: its fields in the literal's order. INTERIM, to be deleted for E0's
-    /// Engine.Weapon (its first 28 fields, the same names) once E1 types Weapon.Spec as the table's WeaponSpec: E0's is the provisional census
-    /// Engine.WeaponSpec (shape.json provisionalClashes), which cannot hold the table's own object createWeapon puts there.
-    /// </summary>
-    public sealed partial class WeaponInHand
-    {
-        [Js("kind")] public string Kind;
-        [Js("spec")] public WeaponSpec Spec;
-        [Js("main")] public string Main;
-        [Js("off")] public string Off;
-        [Js("held")] public bool Held;
-        [Js("twoHanded")] public bool TwoHanded;
-        [Js("dir")] public double[] Dir;
-        [Js("spin")] public double[] Spin;
-        [Js("tip")] public double[] Tip;
-        [Js("tipPrev")] public JsValue TipPrev = JsValue.Null;
-        [Js("tipVelocity")] public double[] TipVelocity;
-        [Js("strain")] public double Strain;
-        [Js("turnPace")] public double TurnPace;
-        [Js("loaded")] public bool Loaded;
-        [Js("reloaded")] public double Reloaded;
-        [Js("handling")] public Handling Handling;
-        [Js("charges", Undefined = true)] public double? Charges;
-        [Js("colour", Undefined = true)] public string Colour;
-        [Js("edge", Undefined = true)] public JsValue Edge;
-        [Js("dulled", Undefined = true)] public JsValue Dulled;
-        [Js("spent", Undefined = true)] public bool? Spent;
-        [Js("draw", Undefined = true)] public double? Draw;
-        [Js("facing", Undefined = true)] public double[] Facing;
-        [Js("rope")] public JsValue Rope;
-        [Js("wear", Undefined = true)] public Wear Wear;
-        [Js("saddled", Undefined = true)] public JsValue Saddled;
-        [Js("make")] public string Make;
-        [Js("lit")] public bool Lit;
-    }
-
     /// <summary>handShares's result (weapons.js:2734): `{ main, off }`, a fresh object.</summary>
     public sealed class HandSharesResult
     {

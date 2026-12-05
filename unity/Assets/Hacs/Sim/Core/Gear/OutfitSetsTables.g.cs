@@ -100,6 +100,52 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static OutfitSet JsSpread(OutfitSet a, OutfitSet b) => new OutfitSet(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static OutfitSet JsWith(OutfitSet a, params (string Key, object Value)[] changes) => new OutfitSet(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static OutfitSet JsLiteral(params (string Key, object Value)[] entries) => new OutfitSet(new OutfitSet(), entries);
+
+        private OutfitSet(OutfitSet a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Key = a.Key;
+            Designs = a.Designs;
+            Name = a.Name;
+            Blurb = a.Blurb;
+            Patch = a.Patch;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "key": Key = u ? default : (string)v; break;
+                    case "designs": Designs = u ? default : (double[])v; break;
+                    case "name": Name = u ? default : (string)v; break;
+                    case "blurb": Blurb = u ? default : (OutfitBlurb)v; break;
+                    case "patch": Patch = u ? default : (OutfitSetPatch)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "key":
+                case "designs":
+                case "name":
+                case "blurb":
+                case "patch":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -184,6 +230,67 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static OutfitSetPatch JsSpread(OutfitSetPatch a, OutfitSetPatch b) => new OutfitSetPatch(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static OutfitSetPatch JsWith(OutfitSetPatch a, params (string Key, object Value)[] changes) => new OutfitSetPatch(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static OutfitSetPatch JsLiteral(params (string Key, object Value)[] entries) => new OutfitSetPatch(new OutfitSetPatch(), entries);
+
+        private OutfitSetPatch(OutfitSetPatch a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Courage = a.Courage;
+            ExtraMass = a.ExtraMass;
+            Helmet = a.Helmet;
+            Protection = a.Protection;
+            Gaps = a.Gaps;
+            BulletRating = a.BulletRating;
+            Breastplate = a.Breastplate;
+            Under = a.Under;
+            Metal = a.Metal;
+            MetalTo = a.MetalTo;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "courage": Courage = u ? default : (double?)v; break;
+                    case "extraMass": ExtraMass = u ? default : (double?)v; break;
+                    case "helmet": Helmet = u ? default : (OutfitSetPatchHelmet)v; break;
+                    case "protection": Protection = u ? default : (OutfitSetPatchProtection)v; break;
+                    case "gaps": Gaps = u ? default : (OutfitSetPatchGaps)v; break;
+                    case "bulletRating": BulletRating = u ? default : (double?)v; break;
+                    case "breastplate": Breastplate = u ? default : (double?)v; break;
+                    case "under": Under = u ? default : (string)v; break;
+                    case "metal": Metal = u ? default : (string)v; break;
+                    case "metalTo": MetalTo = u ? default : (string[])v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "courage":
+                case "extraMass":
+                case "helmet":
+                case "protection":
+                case "gaps":
+                case "bulletRating":
+                case "breastplate":
+                case "under":
+                case "metal":
+                case "metalTo":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -248,6 +355,43 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static OutfitBlurb JsSpread(OutfitBlurb a, OutfitBlurb b) => new OutfitBlurb(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static OutfitBlurb JsWith(OutfitBlurb a, params (string Key, object Value)[] changes) => new OutfitBlurb(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static OutfitBlurb JsLiteral(params (string Key, object Value)[] entries) => new OutfitBlurb(new OutfitBlurb(), entries);
+
+        private OutfitBlurb(OutfitBlurb a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            En = a.En;
+            Zh = a.Zh;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "en": En = u ? default : (string)v; break;
+                    case "zh": Zh = u ? default : (string)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "en":
+                case "zh":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -314,6 +458,52 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static OutfitSetPatchHelmet JsSpread(OutfitSetPatchHelmet a, OutfitSetPatchHelmet b) => new OutfitSetPatchHelmet(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static OutfitSetPatchHelmet JsWith(OutfitSetPatchHelmet a, params (string Key, object Value)[] changes) => new OutfitSetPatchHelmet(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static OutfitSetPatchHelmet JsLiteral(params (string Key, object Value)[] entries) => new OutfitSetPatchHelmet(new OutfitSetPatchHelmet(), entries);
+
+        private OutfitSetPatchHelmet(OutfitSetPatchHelmet a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Mass = a.Mass;
+            Padding = a.Padding;
+            Curve = a.Curve;
+            Face = a.Face;
+            Hold = a.Hold;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "mass": Mass = u ? double.NaN : (double)v; break;
+                    case "padding": Padding = u ? double.NaN : (double)v; break;
+                    case "curve": Curve = u ? double.NaN : (double)v; break;
+                    case "face": Face = u ? default : (string)v; break;
+                    case "hold": Hold = u ? default : (string)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "mass":
+                case "padding":
+                case "curve":
+                case "face":
+                case "hold":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -384,6 +574,52 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static OutfitSetPatchProtection JsSpread(OutfitSetPatchProtection a, OutfitSetPatchProtection b) => new OutfitSetPatchProtection(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static OutfitSetPatchProtection JsWith(OutfitSetPatchProtection a, params (string Key, object Value)[] changes) => new OutfitSetPatchProtection(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static OutfitSetPatchProtection JsLiteral(params (string Key, object Value)[] entries) => new OutfitSetPatchProtection(new OutfitSetPatchProtection(), entries);
+
+        private OutfitSetPatchProtection(OutfitSetPatchProtection a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Regions = a.Regions;
+            Blunt = a.Blunt;
+            Cut = a.Cut;
+            Pierce = a.Pierce;
+            Bullet = a.Bullet;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "regions": Regions = u ? default : (TableMap<OutfitSetGuard>)v; break;
+                    case "blunt": Blunt = u ? default : (double?)v; break;
+                    case "cut": Cut = u ? default : (double?)v; break;
+                    case "pierce": Pierce = u ? default : (double?)v; break;
+                    case "bullet": Bullet = u ? default : (OutfitSetPatchProtectionBullet)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "regions":
+                case "blunt":
+                case "cut":
+                case "pierce":
+                case "bullet":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -452,6 +688,52 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static OutfitSetGuard JsSpread(OutfitSetGuard a, OutfitSetGuard b) => new OutfitSetGuard(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static OutfitSetGuard JsWith(OutfitSetGuard a, params (string Key, object Value)[] changes) => new OutfitSetGuard(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static OutfitSetGuard JsLiteral(params (string Key, object Value)[] entries) => new OutfitSetGuard(new OutfitSetGuard(), entries);
+
+        private OutfitSetGuard(OutfitSetGuard a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Blunt = a.Blunt;
+            Cut = a.Cut;
+            Pierce = a.Pierce;
+            Deflects = a.Deflects;
+            Worn = a.Worn;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "blunt": Blunt = u ? double.NaN : (double)v; break;
+                    case "cut": Cut = u ? double.NaN : (double)v; break;
+                    case "pierce": Pierce = u ? double.NaN : (double)v; break;
+                    case "deflects": Deflects = u ? default : (bool?)v; break;
+                    case "worn": Worn = u ? default : (bool?)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "blunt":
+                case "cut":
+                case "pierce":
+                case "deflects":
+                case "worn":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -525,6 +807,55 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static OutfitSetPatchGaps JsSpread(OutfitSetPatchGaps a, OutfitSetPatchGaps b) => new OutfitSetPatchGaps(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static OutfitSetPatchGaps JsWith(OutfitSetPatchGaps a, params (string Key, object Value)[] changes) => new OutfitSetPatchGaps(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static OutfitSetPatchGaps JsLiteral(params (string Key, object Value)[] entries) => new OutfitSetPatchGaps(new OutfitSetPatchGaps(), entries);
+
+        private OutfitSetPatchGaps(OutfitSetPatchGaps a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Mail = a.Mail;
+            Closed = a.Closed;
+            Opens = a.Opens;
+            Thrust = a.Thrust;
+            Swing = a.Swing;
+            Lacing = a.Lacing;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "mail": Mail = u ? default : (string[])v; break;
+                    case "closed": Closed = u ? default : (string[])v; break;
+                    case "opens": Opens = u ? default : (bool?)v; break;
+                    case "thrust": Thrust = u ? default : (double?)v; break;
+                    case "swing": Swing = u ? default : (double?)v; break;
+                    case "lacing": Lacing = u ? default : (double?)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "mail":
+                case "closed":
+                case "opens":
+                case "thrust":
+                case "swing":
+                case "lacing":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -588,6 +919,46 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static OutfitSetPatchProtectionBullet JsSpread(OutfitSetPatchProtectionBullet a, OutfitSetPatchProtectionBullet b) => new OutfitSetPatchProtectionBullet(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static OutfitSetPatchProtectionBullet JsWith(OutfitSetPatchProtectionBullet a, params (string Key, object Value)[] changes) => new OutfitSetPatchProtectionBullet(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static OutfitSetPatchProtectionBullet JsLiteral(params (string Key, object Value)[] entries) => new OutfitSetPatchProtectionBullet(new OutfitSetPatchProtectionBullet(), entries);
+
+        private OutfitSetPatchProtectionBullet(OutfitSetPatchProtectionBullet a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Head = a.Head;
+            Torso = a.Torso;
+            Limb = a.Limb;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "head": Head = u ? double.NaN : (double)v; break;
+                    case "torso": Torso = u ? default : (double?)v; break;
+                    case "limb": Limb = u ? default : (double?)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "head":
+                case "torso":
+                case "limb":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {

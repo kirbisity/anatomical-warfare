@@ -35,6 +35,21 @@ namespace Hacs.Sim
             if (undefinedKeys != null) throw new FormatException(n.Path + ": a dictionary holding undefined is not supported");
         }
 
+        /// <summary>
+        /// For the snapshot codec (D13): a table dictionary made from an object row, its keys in the row's order and each value as the codec
+        /// read it. A key holding undefined is refused, as in a table's (TableMap reads none).
+        /// </summary>
+        internal TableMap(string[] keys, V[] values, string[] undefinedKeys)
+        {
+            if (keys.Length != values.Length) throw new ArgumentException("a TableMap row: " + keys.Length + " keys, " + values.Length + " values");
+            if (undefinedKeys != null && undefinedKeys.Length > 0) throw new FormatException("a TableMap row holding undefined at " + undefinedKeys[0] + " (a table dictionary holds none)");
+            _values = values;
+            for (int i = 0; i < keys.Length; i++) _at[keys[i]] = i;
+            SetKeys(keys, null);
+        }
+
+        protected override bool IsKey(string key) => true;
+
         public int Count => _values.Length;
 
         /// <summary>`map[key]`: default when absent.</summary>

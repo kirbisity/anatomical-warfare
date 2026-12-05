@@ -10,7 +10,7 @@ namespace Hacs.Sim.Engine
     [JsKeys("inputs,heightM,statureM,massKg,bodyMassKg,gearKg,gear,leanKg,muscleKg,boneKg,fatKg,ffmi,boneDensity,bone,muscleQuality,ageQuality,neckIndex,composition,tScore,aged,joints,stoop,lengths,segments,masses,motorForce,muscleForce,strikeForce,topSpeed,aerobic,limbKg,technique,skill,reach,reachScale,headMass,headEffectiveMass,strikeMass,chin,fracture,crouch,dive,tuck,fold,radius,hump,peak,crouchHeight")]
     public sealed partial class BodyModel
     {
-        [Js(Optional = true)] public BodyInputsRecord Inputs;
+        [Js(Optional = true)] public Hacs.Sim.Body.BodyInputs Inputs;
         [Js(Optional = true)] public double? HeightM;
         [Js(Optional = true)] public double? StatureM;
         [Js(Optional = true)] public double? MassKg;

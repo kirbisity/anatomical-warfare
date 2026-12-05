@@ -3,8 +3,8 @@
 // BALLISTICS and BALL_GUN are read from the live module and written as classes with their values (the JS stays the cited source); nothing is typed by hand.
 // Mutable instances, one per Tables: tests assign `BALLISTICS.judge = ...` and `BALL_GUN`'s fields in the source.
 
-import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { CHECK, writeGeneratedFile } from './genfile.mjs';
 import { load, root } from './golden/run.mjs';
 
 const { BALLISTICS, BALL_GUN } = await load('src/physics/ballistics.js');
@@ -53,4 +53,6 @@ for (const key of Object.keys(BALL_GUN)) {
 }
 w('    }');
 w('}');
-writeFileSync(out, `${lines.join('\n')}\n`, 'utf8');
+// The file's own line endings; --check writes nothing and exits 1 when the committed file differs (genfile.mjs, E1).
+if (!writeGeneratedFile(out, `${lines.join('\n')}\n`, { generator: 'gen-ballistics.mjs', label: 'Physics/BallisticsTables.g.cs' })) process.exit(1);
+console.log(`gen-ballistics.mjs: Physics/BallisticsTables.g.cs${CHECK ? ' (check: up to date)' : ''}`);
