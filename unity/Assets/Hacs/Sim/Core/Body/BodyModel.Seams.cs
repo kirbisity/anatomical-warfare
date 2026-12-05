@@ -1,15 +1,15 @@
 // What the other modules read of a built body (body.js buildBody's result), implemented on BodyModel (slice C6b.3): stancefit.js's IStanceBody,
-// handling.js's IHandlingBody, moves.js's IMoveBody, weapons.js's IBladeBody, maiming.js's IMaimBody, press.js's IPressBody and physiology.js's
-// IStatsBody (its segments' IStatsSegment is on Segment, Core/Engine/Segment.cs: gen-shape lets only Core/Engine declare the Engine partials it
-// fills, BodyModel's aside). Each member reads the field of its JS key (explicit implementations: the fields of
-// the same names are the JS keys themselves). A number field the body lacks (null) reads NaN where the seam's member is a number, as the
+// handling.js's IHandlingBody, moves.js's IMoveBody, weapons.js's IBladeBody, maiming.js's IMaimBody and physiology.js's IStatsBody (its
+// segments' IStatsSegment is on Segment, Core/Engine/Segment.cs: gen-shape lets only Core/Engine declare the Engine partials it fills,
+// BodyModel's aside). press.js reads the body itself (C7.4a). Each member reads the field of its JS key (explicit implementations: the fields
+// of the same names are the JS keys themselves). A number field the body lacks (null) reads NaN where the seam's member is a number, as the
 // source's arithmetic reads undefined; null where the member is nullable (the reader's own `?? d`).
 using Hacs.Sim.Body;
 using Hacs.Sim.Physics;
 
 namespace Hacs.Sim.Engine
 {
-    public sealed partial class BodyModel : IStanceBody, IHandlingBody, IMoveBody, IBladeBody, IMaimBody, IPressBody, IStatsBody
+    public sealed partial class BodyModel : IStanceBody, IHandlingBody, IMoveBody, IBladeBody, IMaimBody, IStatsBody
     {
         /// <summary>
         /// stancefit.js's STANCE_FITS (a WeakMap by body): this body's entry, null until stanceAbility first sees him. A property, not a field:
@@ -56,9 +56,6 @@ namespace Hacs.Sim.Engine
         double? IMaimBody.MassKg => MassKg;
         double? IMaimBody.Skill => Skill;
         double? IMaimBody.Courage => Gear?.Courage;
-
-        // ---- press.js ----------------------------------------------------------------------------------------------------------------------
-        double IPressBody.MassKg => Number(MassKg);
 
         // ---- physiology.js (deriveStats) ---------------------------------------------------------------------------------------------------
         BodyInputs IStatsBody.Inputs => Inputs;
