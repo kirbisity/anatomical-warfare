@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "source": "unity/Assets/Hacs/Sim/Core/Engine/EngineState.cs ([Lives] but Scratch, [Memo]); written by unity/Tools~/gen-shape.mjs",
+  "engine": {
+    "physics": [
+      {
+        "key": "stepStamp",
+        "field": "PhysicsState.StepStamp",
+        "lifetime": "Carried"
+      },
+      {
+        "key": "stepEvery",
+        "field": "PhysicsState.StepEvery",
+        "lifetime": "Step"
+      },
+      {
+        "key": "posed",
+        "field": "PhysicsState.Posed",
+        "lifetime": "Step"
+      },
+      {
+        "key": "bodies",
+        "field": "PhysicsState.Bodies",
+        "lifetime": "Step"
+      },
+      {
+        "key": "bodyIndex",
+        "field": "PhysicsState.BodyIndex",
+        "lifetime": "Step"
+      },
+      {
+        "key": "crowdNeighbours",
+        "field": "PhysicsState.CrowdNeighbours",
+        "lifetime": "Step"
+      },
+      {
+        "key": "h",
+        "field": "PhysicsState.H",
+        "lifetime": "Step",
+        "local": "stepWorld"
+      },
+      {
+        "key": "stride",
+        "field": "PhysicsState.Stride",
+        "lifetime": "Step",
+        "local": "stepWorld"
+      },
+      {
+        "key": "moving",
+        "field": "PhysicsState.Moving",
+        "lifetime": "Substep"
+      },
+      {
+        "key": "movingSpan",
+        "field": "PhysicsState.MovingSpan",
+        "lifetime": "Substep"
+      }
+    ],
+    "crowdgrid": [
+      {
+        "key": "crowdGrids",
+        "field": "CrowdGridState.CrowdGrids",
+        "lifetime": "Step"
+      },
+      {
+        "key": "liveCrowdGrid",
+        "field": "CrowdGridState.LiveCrowdGrid",
+        "lifetime": "Step"
+      }
+    ],
+    "ai": [
+      {
+        "key": "nearGrid",
+        "field": "AiState.NearGrid",
+        "lifetime": "Step"
+      },
+      {
+        "key": "sightGrid",
+        "field": "AiState.SightGrid",
+        "lifetime": "Step"
+      },
+      {
+        "key": "fieldSeen",
+        "field": "AiState.FieldSeen",
+        "lifetime": "Step"
+      },
+      {
+        "key": "fieldCorners",
+        "field": "AiState.FieldCorners",
+        "lifetime": "Step"
+      },
+      {
+        "key": "headcount",
+        "field": "AiState.Headcount",
+        "lifetime": "Step"
+      },
+      {
+        "key": "fieldMap",
+        "field": "AiState.FieldMap",
+        "lifetime": "Step"
+      }
+    ],
+    "audiolog": [
+      {
+        "key": "fellAt",
+        "field": "AudioLogState.FellAt",
+        "lifetime": "Carried"
+      },
+      {
+        "key": "swings",
+        "field": "AudioLogState.Swings",
+        "lifetime": "Carried"
+      },
+      {
+        "key": "punchesHeard",
+        "field": "AudioLogState.PunchesHeard",
+        "lifetime": "Carried"
+      }
+    ]
+  },
+  "memo": [
+    {
+      "key": "poleSpecs",
+      "field": "MemoTables.PoleSpecs",
+      "module": "polegrip"
+    },
+    {
+      "key": "madeSpecs",
+      "field": "MemoTables.MadeSpecs",
+      "module": "physics"
+    },
+    {
+      "key": "setSpecs",
+      "field": "MemoTables.SetSpecs",
+      "module": "outfits"
+    },
+    {
+      "key": "groundPlans",
+      "field": "MemoTables.GroundPlans",
+      "module": "groundplan"
+    }
+  ]
+}

@@ -1,0 +1,470 @@
+// The field census and the C# declarations generated from it (unity/ENGINE-DESIGN.md 5.1, slice E0). Node 22, no change to src/:
+//
+//   node unity/Tools~/gen-shape.mjs            census over the corpus (~4 min), then writes
+//     unity/Tools~/probe-fields.json                       the probes' dump list, from EngineState.cs's [Lives] and [Memo]
+//     unity/Assets/Hacs/Sim/Core/Engine/shape.json         the census: every class, its fields, what each held; the lists to review
+//     unity/Assets/Hacs/Sim/Core/Engine/*.Fields.g.cs      the declarations (World, Fighter, SimEvent, Engine, Memo groups)
+//   --only <prefix>  only the corpus fights whose key starts so (a quick look; writes to --out, never over the committed files)
+//   --out <dir>      where to write (default: the paths above)
+//   --save-census <file>, --census <file>   keep the census and generate from a kept one (development: needs --out)
+//
+// The census (probe/census.mjs) walks the probe root `{ world, engine, memo }` (probe/root.mjs) as the corpus fights run under the
+// probe hooks: after every 10th step of a duel (60th of sarhu60, 300th of the big battles), at every phase boundary of steps 1 and
+// 301 of the duels, wherever a transient list holds something (pendingImpulses before Impulses, crashQueued before CrashQueue), and
+// at each fight's start and end. Decisions it cannot make are in shape-overrides.mjs (reviewed). What it cannot type is never
+// defaulted: a field never seen holding a value, or holding values of more than one kind, is a JsValue (any JS value, lossless) and
+// is listed in shape.json (`undecided`, `mixed`) and on stderr. A rerun is byte-identical (the fights are seeded; no dates).
+
+import './probe/register.mjs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Census } from './probe/census.mjs';
+import { corpus, loadSource, runFight } from './probe/corpus.mjs';
+import { probeFields } from './probe/probefields.mjs';
+import { probeRoot } from './probe/root.mjs';
+import * as OVERRIDES from './shape-overrides.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(HERE, '..', '..');
+const ENGINE = join(ROOT, 'unity', 'Assets', 'Hacs', 'Sim', 'Core', 'Engine');
+
+const argument = (name) => {
+  const at = process.argv.indexOf(name);
+  return at >= 0 ? process.argv[at + 1] : undefined;
+};
+const only = argument('--only');
+const fromCensus = argument('--census');
+const saveCensus = argument('--save-census');
+const outDir = argument('--out');
+if ((only || fromCensus) && !outDir) throw new Error('--only writes a partial census: give --out <dir> (the committed files are the whole corpus\'s)');
+const out = (...parts) => (outDir ? join(outDir, parts.at(-1)) : join(...parts));
+const write = (path, text) => {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, text.replace(/\r\n/g, '\n'), 'utf8');
+};
+
+// ---- 1. the dump list, from the C# attributes -----------------------------------------------------------------------------------
+
+const FIELDS = probeFields(join(ENGINE, 'EngineState.cs'));
+write(out(HERE, 'probe-fields.json'), `${JSON.stringify(FIELDS, null, 2)}\n`);
+
+// ---- 2. the census --------------------------------------------------------------------------------------------------------------
+
+const S = fromCensus ? null : await loadSource();
+const census = fromCensus ? Census.fromJSON(JSON.parse(readFileSync(fromCensus, 'utf8'))) : new Census();
+const ran = [];
+let current = null;
+globalThis.__hacsProbe = (edge, level, phase, world, locals) => {
+  const fight = current;
+  if (!fight || world !== fight.world) return;
+  if (edge === 'after' && level === 'step' && phase === 'end') {
+    fight.steps += 1;
+    if (fight.steps % fight.every === 0) census.walk(probeRoot(world, 'step', locals(), FIELDS));
+    return;
+  }
+  const boundary = fight.phaseSteps.includes(fight.steps + 1) && (level === 'step' || fight.substeps);
+  const transient = edge === 'before' && ((phase === 'impulses' && world.pendingImpulses.length) || (phase === 'crashQueue' && world.crashQueued?.length));
+  if (boundary || transient) census.walk(probeRoot(world, level, locals?.(), FIELDS));
+};
+for (const fight of fromCensus ? [] : corpus(S)) {
+  if (only && !fight.key.startsWith(only)) continue;
+  const big = /^battle:(sarhu600|wokou400)|^custom/.test(fight.key);
+  const battle = fight.key.startsWith('battle:');
+  const world = runFight(S, fight, (made) => {
+    current = { world: made, steps: 0, every: big ? 300 : battle ? 60 : 10, phaseSteps: big ? [] : [1, 301], substeps: !battle };
+    census.walk(probeRoot(made, 'between', undefined, FIELDS));
+  });
+  census.walk(probeRoot(world, 'between', undefined, FIELDS));
+  ran.push({ fight: fight.key, steps: current.steps });
+  process.stderr.write(`census: ${fight.key} ${current.steps} steps\n`);
+  current = null;
+}
+
+if (fromCensus) ran.push(...JSON.parse(readFileSync(fromCensus, 'utf8')).ran);
+if (saveCensus) writeFileSync(saveCensus, JSON.stringify({ ...census.toJSON(), ran }));
+
+// ---- 3. classes: merges, dictionaries, sided ------------------------------------------------------------------------------------
+
+const CORNERS = new Set(['red', 'blue', 'grey']);
+const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const labelSet = (cls) => new Set(cls.labels);
+const hasLabel = (cls, list) => cls.labels.some((label) => list.includes(label));
+
+function rootsByKind(kind) {
+  return census.classes().filter((cls) => cls.kind === kind);
+}
+
+for (const [a, b] of OVERRIDES.MERGE) {
+  const one = rootsByKind('o').find((cls) => labelSet(cls).has(a));
+  const two = rootsByKind('o').find((cls) => labelSet(cls).has(b));
+  if (!one || !two) {
+    if (only) continue;
+    throw new Error(`overrides MERGE: ${!one ? a : b} not in the census`);
+  }
+  census.union(one, two);
+}
+
+/** 'hand' | 'dict' | 'sided' | 'record', and why. */
+function decide(cls) {
+  const hand = cls.labels.find((label) => label in OVERRIDES.HAND_WRITTEN);
+  if (hand !== undefined) return { as: 'hand', name: OVERRIDES.HAND_WRITTEN[hand] };
+  if (hasLabel(cls, OVERRIDES.RECORDS)) return { as: 'record', why: 'override' };
+  if (hasLabel(cls, OVERRIDES.DICTS)) return { as: 'dict', why: 'override' };
+  const keys = [...cls.keys.keys()];
+  if (keys.some((key) => !IDENTIFIER.test(key))) return { as: 'dict', why: 'a key that is not an identifier' };
+  if (keys.length && keys.every((key) => CORNERS.has(key))) return { as: 'dict', why: 'every key a corner' };
+  if (keys.length === 2 && cls.keys.has('l') && cls.keys.has('r')) return { as: 'sided', why: 'keys l and r' };
+  return { as: 'record' };
+}
+
+for (let pass = 0; ; pass += 1) {
+  if (pass > 100) throw new Error('census: dictionary merging does not settle');
+  const before = census.merges;
+  for (const cls of rootsByKind('o')) {
+    const verdict = decide(cls);
+    if (verdict.as !== 'dict' && verdict.as !== 'sided') continue;
+    const slots = [...census.find(cls).keys.values()];
+    for (let at = 1; at < slots.length; at += 1) census.mergeSlots(slots[0], slots[at]);
+  }
+  if (census.merges === before) break;
+}
+
+// ---- 4. names, by the structure from the root (breadth first) -------------------------------------------------------------------
+
+const decisions = new Map();
+const classInfo = (cls) => {
+  cls = census.find(cls);
+  if (!decisions.has(cls)) decisions.set(cls, decide(cls));
+  return decisions.get(cls);
+};
+const valueSlotOf = (cls) => census.slot([...cls.keys.values()][0]);
+
+const singular = (word) => (/ies$/.test(word) ? `${word.slice(0, -3)}y` : /(ss|us|is)$/.test(word) ? word : /(x|ch|sh)es$/.test(word) ? word.slice(0, -2) : /s$/.test(word) && word.length > 3 ? word.slice(0, -1) : word);
+const pascal = (word) => word.replace(/^[^A-Za-z]+/, '').replace(/^./, (c) => c.toUpperCase());
+
+const names = new Map();
+const nameOwner = new Map();
+const spaths = new Map();
+const owners = new Map();
+for (const name of OVERRIDES.RESERVED) nameOwner.set(name, null);
+// Every type the hand-written files of Sim/Core declare (a generated class must not take its name: two types of one name in
+// two namespaces are ambiguous where both are used), but the Engine partials the generator fills, which only Core/Engine may declare.
+const PARTIAL_FILLED = new Set(Object.values(OVERRIDES.NAMES));
+const CORE = join(ENGINE, '..');
+const clashes = [];
+// The spec types' census view is provisional until E1 (Specs.Fields.g.cs, in Hacs.Sim.Engine); C6a declares the owners (Hacs.Sim.Gear):
+// those two of one name are listed (review.provisionalClashes), not refused, until E1 binds the owners.
+const SPEC_ROOTS = ['world.fighters[].weapon.spec', 'world.fighters[].shield.spec', 'world.fighters[].body.gear', 'memo.setSpecs<>'];
+const underSpec = (path) => SPEC_ROOTS.some((root) => path === root || path.startsWith(`${root}.`) || path.startsWith(`${root}<`) || path.startsWith(`${root}[`));
+const specNames = new Set(Object.entries(OVERRIDES.NAMES).filter(([label]) => underSpec(label)).map(([, name]) => name));
+const provisionalClashes = [];
+// The owner's namespace of each such name: there (and in a file of it) the name is the owner's type, not the provisional one.
+const ownerNamespace = {};
+for (const file of readdirSync(CORE, { recursive: true }).filter((name) => name.endsWith('.cs') && !name.endsWith('.Fields.g.cs'))) {
+  const text = readFileSync(join(CORE, file), 'utf8');
+  const engine = file.startsWith(`Engine${sep}`);
+  for (const match of text.matchAll(/\b(?:class|struct|enum|interface|delegate\s+\w+)\s+(\w+)/g)) {
+    const bodyModel = match[1] === 'BodyModel' && file.startsWith(`Body${sep}BodyModel`);
+    if (PARTIAL_FILLED.has(match[1]) && !engine && !bodyModel && specNames.has(match[1])) {
+      provisionalClashes.push(`${match[1]} (Core/${file.replace(/\\/g, '/')})`);
+      ownerNamespace[match[1]] = /\bnamespace\s+([\w.]+)/.exec(text)[1];
+    } else if (PARTIAL_FILLED.has(match[1]) && !engine && !bodyModel) clashes.push(`${match[1]} (Core/${file.replace(/\\/g, '/')})`);
+    if (!PARTIAL_FILLED.has(match[1])) nameOwner.set(match[1], null);
+  }
+}
+if (clashes.length) throw new Error(`gen-shape: NAMES gives names other Core files declare (two types of one name): ${clashes.join(', ')}`);
+for (const name of Object.values(OVERRIDES.NAMES)) nameOwner.set(name, 'override');
+for (const [label, name] of Object.entries(OVERRIDES.HAND_WRITTEN)) nameOwner.set(name, label);
+
+// Breadth first within each of the root's subtrees, world's first, then engine's, then memo's: a type the world holds is named
+// (and grouped) by its place in the world, not by a memo table keyed by it.
+const RANK = { world: 0, engine: 1, memo: 2 };
+const queues = [[{ slot: census.root, path: '', owner: null, last: '' }], [], [], []];
+const queue = { push: (item) => queues[item.path === '' ? 0 : RANK[item.path.split(/[.<[{]/)[0]] ?? 3].push(item) };
+const visitedSlots = new Set();
+const order = [];
+while (queues.some((q) => q.length)) {
+  const { slot: rawSlot, path, owner, last, element } = queues.find((q) => q.length).shift();
+  const slot = census.slot(rawSlot);
+  if (visitedSlots.has(slot)) continue;
+  visitedSlots.add(slot);
+  for (const kind of ['o', 'a', 't', 's', 'm']) {
+    if (!slot.cls[kind]) continue;
+    const cls = census.find(slot.cls[kind]);
+    if (spaths.has(cls)) continue;
+    spaths.set(cls, path);
+    owners.set(cls, owner);
+    order.push(cls);
+    if (kind === 'o') {
+      const info = classInfo(cls);
+      if (info.as === 'dict' || info.as === 'sided') {
+        if (cls.keys.size) queue.push({ slot: valueSlotOf(cls), path: `${path}<>`, owner, last, element: true });
+        continue;
+      }
+      for (const [key, child] of cls.keys) queue.push({ slot: child, path: path ? `${path}.${key}` : key, owner: cls, last: key });
+      continue;
+    }
+    if (cls.elem) queue.push({ slot: cls.elem, path: `${path}${kind === 's' ? '{}' : '[]'}`, owner, last, element: true });
+    if (cls.mkey) queue.push({ slot: cls.mkey, path: `${path}<key>`, owner, last, element: true });
+    if (cls.mval) queue.push({ slot: cls.mval, path: `${path}<>`, owner, last, element: true });
+  }
+  if (slot.cls.o) {
+    const cls = census.find(slot.cls.o);
+    const info = classInfo(cls);
+    if (info.as !== 'record' || names.has(cls)) continue;
+    const override = [path, ...cls.labels].map((label) => OVERRIDES.NAMES[label]).find(Boolean);
+    let name = override ?? pascal(element ? singular(last) : last);
+    if (!override && (nameOwner.has(name) || !name)) {
+      const parent = owner ? names.get(census.find(owner)) ?? '' : '';
+      name = `${parent}${name}`;
+      for (let n = 2; nameOwner.has(name); n += 1) name = `${parent}${pascal(element ? singular(last) : last)}${n}`;
+    }
+    if (override && nameOwner.get(name) !== 'override') throw new Error(`overrides NAMES: ${name} given twice (${path})`);
+    names.set(cls, name);
+    nameOwner.set(name, path);
+  }
+}
+
+for (const cls of order) if (cls.kind === 'o' && classInfo(cls).as === 'hand') names.set(cls, classInfo(cls).name);
+
+// ---- 5. C# types --------------------------------------------------------------------------------------------------------------
+
+const TYPED = { Float64Array: 'double[]', Float32Array: 'float[]', Uint8Array: 'byte[]', Uint8ClampedArray: 'byte[]', Int32Array: 'int[]', Uint32Array: 'uint[]', Int16Array: 'short[]', Uint16Array: 'ushort[]', Int8Array: 'sbyte[]' };
+const undecided = [];
+const mixed = [];
+const bothNulls = [];
+const typedNotes = [];
+
+const seenOf = (slot) => {
+  slot = census.slot(slot);
+  const parts = [...slot.prims].sort().map((prim) => (prim === 'number' && slot.integer ? 'number(int)' : prim));
+  for (const kind of ['o', 'a', 't', 's', 'm']) {
+    if (!slot.cls[kind]) continue;
+    const cls = census.find(slot.cls[kind]);
+    parts.push(kind === 't' ? [...cls.typed].sort().join('|') : kind === 'o' ? `object:${names.get(cls) ?? classInfo(cls).as}` : { a: 'array', s: 'Set', m: 'Map' }[kind]);
+  }
+  return parts.join('|');
+};
+
+/** The C# type of what a slot holds. `nullable`: the value may be null (an element, or a field seen absent / nullish). */
+function typeOf(slot, path, nullable, flags) {
+  slot = census.slot(slot);
+  const prims = [...slot.prims].filter((prim) => prim !== 'null' && prim !== 'undefined');
+  const kinds = Object.keys(slot.cls);
+  const nullish = slot.prims.has('null') || slot.prims.has('undefined');
+  const maybe = nullable || nullish;
+  if (slot.prims.has('null') && slot.prims.has('undefined')) bothNulls.push(path);
+  const all = [...prims, ...kinds];
+  if (all.length === 0) {
+    undecided.push({ path, seen: seenOf(slot) || 'nothing' });
+    // Seen only as null: a C#-made object starts null there as the JS does (a JsValue's default is undefined).
+    if (slot.prims.has('null') && !slot.prims.has('undefined')) flags.startsNull = true;
+    return 'JsValue';
+  }
+  if (all.length > 1) {
+    mixed.push({ path, seen: seenOf(slot) });
+    for (const kind of kinds) if (kind === 'o' && names.has(census.find(slot.cls.o))) flags.any.add(names.get(census.find(slot.cls.o)));
+    return 'JsValue';
+  }
+  const only = all[0];
+  if (only === 'function') return 'JsFunction';
+  if (only === 'number') {
+    if (OVERRIDES.INTS.includes(path)) {
+      if (!slot.integer) throw new Error(`overrides INTS: ${path} held a fraction`);
+      return maybe ? 'int?' : 'int';
+    }
+    return maybe ? 'double?' : 'double';
+  }
+  if (only === 'string') return 'string';
+  if (only === 'boolean') return maybe ? 'bool?' : 'bool';
+  const cls = census.find(slot.cls[only]);
+  if (only === 'o') {
+    const info = classInfo(cls);
+    if (info.as === 'dict') return `OrderedMap<string, ${cls.keys.size ? typeOf(valueSlotOf(cls), `${path}<>`, false, flags) : undecidedValue(`${path}<>`)}>`;
+    if (info.as === 'sided') return `Sided<${typeOf(valueSlotOf(cls), `${path}<>`, false, flags)}>`;
+    return names.get(cls);
+  }
+  if (only === 't') {
+    const typed = [...cls.typed];
+    if (typed.length > 1) {
+      mixed.push({ path, seen: typed.sort().join('|') });
+      return 'JsValue';
+    }
+    if (typed[0] === 'Float64Array') flags.f64 = true;
+    if (typed[0] === 'Float32Array') flags.f32 = true;
+    if (typed[0] === 'Uint8ClampedArray') typedNotes.push(`${path}: Uint8ClampedArray held as byte[] (a loaded one keeps its kind)`);
+    return TYPED[typed[0]];
+  }
+  const element = (part, suffix) => (cls[part] ? typeOf(cls[part], `${path}${suffix}`, false, flags) : undecidedValue(`${path}${suffix}`));
+  if (only === 'a') {
+    const inner = element('elem', '[]');
+    if (inner === 'double' && !cls.lengthChanged) return 'double[]';
+    return `List<${inner}>`;
+  }
+  if (only === 's') return `OrderedSet<${element('elem', '{}')}>`;
+  if (only === 'm') return `OrderedMap<${element('mkey', '<key>')}, ${element('mval', '<>')}>`;
+  throw new Error(`census: unknown kind ${only} at ${path}`);
+}
+
+function undecidedValue(path) {
+  undecided.push({ path, seen: 'always empty' });
+  return 'JsValue';
+}
+
+const addedKeys = [];
+const camel = (name) => name[0].toLowerCase() + name.slice(1);
+const classes = [];
+for (const cls of order) {
+  if (cls.kind !== 'o') continue;
+  const info = classInfo(cls);
+  if (info.as !== 'record') continue;
+  const name = names.get(cls);
+  const path = spaths.get(cls);
+  const fields = [];
+  const used = new Set([name]);
+  for (const [key, rawSlot] of cls.keys) {
+    const slot = census.slot(rawSlot);
+    const fieldPath = path ? `${path}.${key}` : key;
+    const absent = slot.present < cls.visits;
+    const flags = { f64: false, f32: false, any: new Set(), startsNull: false };
+    let type = typeOf(slot, fieldPath, absent, flags);
+    let fieldName = OVERRIDES.FIELD_NAMES[fieldPath] ?? pascal(key);
+    // A field named as a type would hide the type in the class's own code, but where it is of that type (C#'s Color Color).
+    if ((OVERRIDES.RESERVED.includes(fieldName) && type !== fieldName) || used.has(fieldName)) fieldName = `${fieldName}Value`;
+    if (flags.f32) {
+      if (type !== 'float[]') throw new Error(`gen-shape: a Float32Array inside a collection at ${fieldPath}: not supported by the F32 naming rule`);
+      fieldName = `${fieldName}F32`;
+    }
+    used.add(fieldName);
+    const attrs = [];
+    const js = [];
+    if (camel(fieldName) !== key) js.push(JSON.stringify(key));
+    if (absent) js.push('Optional = true');
+    const nulls = [...slot.prims].filter((prim) => prim === 'null' || prim === 'undefined');
+    if (nulls.length === 1 && nulls[0] === 'undefined') js.push('Undefined = true');
+    if (js.length) attrs.push(`Js(${js.join(', ')})`);
+    if (flags.f64) attrs.push('F64');
+    if (flags.f32) attrs.push('F32');
+    if (flags.any.size) attrs.push(`JsAny(${[...flags.any].sort().map((t) => `typeof(${t})`).join(', ')})`);
+    fields.push({ key, name: fieldName, type, attrs, init: flags.startsNull && !absent ? ' = JsValue.Null' : '', seen: seenOf(slot) + (absent ? '|absent' : ''), integer: slot.prims.has('number') && slot.integer });
+  }
+  // Keys the corpus never showed there but the source puts there (reviewed, shape-overrides ADDED): optional, of the owner's type.
+  for (const [key, added] of Object.entries(OVERRIDES.ADDED[path] ?? {})) {
+    if (cls.keys.has(key)) throw new Error(`overrides ADDED: ${path}.${key} is in the census now: drop it from ADDED`);
+    // Compile-only: declared so the ported code that reads it compiles; no corpus record holds it, so no round trip has checked it.
+    fields.push({ key, name: pascal(key), type: added.type, attrs: ['Js(Optional = true)'], seen: `never (ADDED: ${added.why})`, integer: false, init: '', note: 'COMPILE-ONLY (ADDED): never in the census; E1 adds an animal or robot fight to the corpus' });
+    addedKeys.push({ path: `${path}.${key}`, type: added.type, why: added.why, compileOnly: 'until the census sees it: E1 adds an animal or robot fight to the corpus' });
+  }
+  classes.push({ name, path, labels: cls.labels, instances: cls.visits, fields });
+}
+
+// A named class the corpus never showed one object of: declared without fields (the hand-written Engine types refer to it), listed
+// in review.unseen, and the codec throws on any key it meets in one. A name override that is neither seen nor UNSEEN is an error.
+const unseen = [];
+const namedSeen = new Set(names.values());
+for (const [label, name] of Object.entries(OVERRIDES.NAMES)) {
+  if (namedSeen.has(name)) continue;
+  const why = OVERRIDES.UNSEEN[label];
+  if (!why && !only) throw new Error(`gen-shape: NAMES ${label} (${name}) never seen in the census; say why in shape-overrides UNSEEN, or drop it`);
+  process.stderr.write(`gen-shape: ${name} (${label}) never seen: declared without fields (${why})\n`);
+  unseen.push({ name, path: label, why });
+  classes.push({ name, path: label, labels: [label], instances: 0, fields: [], unseen: why });
+}
+
+// ---- 6. output ----------------------------------------------------------------------------------------------------------------
+
+// BodyModel is declared only in Core/Body/BodyModel*.cs (Foundation/RULES.md, the source scan); its namespace stays the stub's.
+const BODY = join(ROOT, 'unity', 'Assets', 'Hacs', 'Sim', 'Core', 'Body');
+// The spec types are C6a's (lead decision): their census fields go in a file of their own, provisional, to be deleted (and
+// SPEC_ROOTS emptied) when C6a's declarations land; until then the snapshot round trip needs them.
+const GROUPS = [
+  { file: 'Specs.Fields.g.cs', match: underSpec },
+  { file: 'BodyModel.Fields.g.cs', dir: BODY, match: (path) => path === 'world.fighters[].body' },
+  { file: 'Fighter.Fields.g.cs', match: (path) => path.startsWith('world.fighters[]') },
+  { file: 'SimEvent.Fields.g.cs', match: (path) => path.startsWith('world.events[]') },
+  { file: 'World.Fields.g.cs', match: (path) => path === 'world' || path.startsWith('world.') },
+  { file: 'Engine.Fields.g.cs', match: (path) => path.startsWith('engine') },
+  { file: 'Memo.Fields.g.cs', match: (path) => path.startsWith('memo') },
+];
+
+const fileOf = (cls) => GROUPS.find((group) => group.match(cls.path))?.file ?? (() => { throw new Error(`gen-shape: no file for ${cls.path}`); })();
+const xml = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+for (const group of GROUPS) {
+  const lines = [
+    '// <auto-generated> by unity/Tools~/gen-shape.mjs from the field census (shape.json, beside this file); decisions in',
+    '// unity/Tools~/shape-overrides.mjs. Do not edit: rerun the generator. Each class is a partial: hand-written members go in',
+    '// a file of their own (unity/ENGINE-DESIGN.md 5.1). A field\'s type follows design 4.2 from what the census saw there.',
+    'using System.Collections.Generic;',
+    'using Hacs.Sim.Foundation;',
+    '',
+    'namespace Hacs.Sim.Engine',
+    '{',
+  ];
+  if (group.file === 'Specs.Fields.g.cs') lines.splice(3, 0, '// PROVISIONAL until slice E1: the spec types belong to C6a (WeaponSpec, ShieldSpec, OutfitSpec, GearTraits and what they hold); these', '// are the census\' fields, kept only so the snapshot round trip binds. Only Core/Engine and the tests may name them (ArchitectureTests).');
+  const members = classes.filter((cls) => fileOf(cls) === group.file);
+  members.forEach((cls, index) => {
+    if (index > 0) lines.push('');
+    const also = cls.labels.filter((label) => label !== cls.path).slice(0, 3);
+    if (cls.unseen) lines.push(`    /// <summary>${xml(cls.path)}: never seen in the corpus (${xml(cls.unseen)}). No fields: the codec throws on any key.</summary>`);
+    else lines.push(`    /// <summary>${xml(cls.path || '(root)')}${also.length ? ` (also ${xml(also.join(', '))})` : ''}: ${cls.fields.length} keys.</summary>`);
+    if (OVERRIDES.PROVISIONAL[cls.name]) lines.push(`    // PROVISIONAL until slice E1: ${OVERRIDES.PROVISIONAL[cls.name]}. Only Core/Engine and the tests may name it (ArchitectureTests).`);
+    // The order a new object writes its keys in: the census' (SnapshotCodec; partials' declaration order is not defined).
+    for (const field of cls.fields) if (!/^[\w$]+$/.test(field.key)) throw new Error(`gen-shape: ${cls.path}.${field.key}: a record key that [JsKeys] cannot list`);
+    if (cls.fields.length) lines.push(`    [JsKeys("${cls.fields.map((field) => field.key).join(',')}")]`);
+    lines.push(`    public sealed partial class ${cls.name}`);
+    lines.push('    {');
+    for (const field of cls.fields) {
+      if (field.note) lines.push(`        // ${field.note}`);
+      lines.push(`        ${field.attrs.length ? `[${field.attrs.join(', ')}] ` : ''}public ${field.type} ${field.name}${field.init};`);
+    }
+    lines.push('    }');
+  });
+  lines.push('}', '');
+  write(out(group.dir ?? ENGINE, group.file), lines.join('\n'));
+}
+
+const sharedList = [...census.shared].map(([places, refs]) => ({ places, refs })).sort((a, b) => (a.places < b.places ? -1 : a.places > b.places ? 1 : 0));
+const fieldCount = classes.reduce((sum, cls) => sum + cls.fields.length, 0);
+const typeCounts = {};
+for (const cls of classes) for (const field of cls.fields) typeCounts[field.type] = (typeCounts[field.type] ?? 0) + 1;
+// The provisional types (slice E1 replaces them by their owners' table kinds): no file outside Core/Engine and the tests may
+// name one (ArchitectureTests reads this list).
+const provisional = classes.filter((cls) => OVERRIDES.PROVISIONAL[cls.name] || fileOf(cls) === 'Specs.Fields.g.cs').map((cls) => cls.name);
+const shape = {
+  version: 1,
+  provisional: { until: 'E1', types: provisional, owners: Object.fromEntries(Object.entries(ownerNamespace).sort(([a], [b]) => (a < b ? -1 : 1))) },
+  source: 'unity/Tools~/gen-shape.mjs (census of the probe root over the corpus; decisions in unity/Tools~/shape-overrides.mjs)',
+  frozen: '37c54d48',
+  corpus: ran,
+  totals: {
+    walks: census.walks,
+    objectsInTheLargestWalk: census.objectsPerWalk,
+    generatedClasses: classes.length,
+    fields: fieldCount,
+    dictionaries: order.filter((cls) => cls.kind === 'o' && classInfo(cls).as === 'dict').length,
+    sided: order.filter((cls) => cls.kind === 'o' && classInfo(cls).as === 'sided').length,
+    undecided: undecided.length,
+    mixed: mixed.length,
+    nullAndUndefined: bothNulls.length,
+    unseen: unseen.length,
+    added: addedKeys.length,
+    sharedPlaces: sharedList.length,
+    fieldTypes: Object.fromEntries(Object.entries(typeCounts).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))),
+  },
+  review: {
+    undecided,
+    mixed,
+    nullAndUndefined: bothNulls,
+    typed: typedNotes,
+    dictionaries: order.filter((cls) => cls.kind === 'o' && classInfo(cls).as === 'dict').map((cls) => ({ path: spaths.get(cls), why: classInfo(cls).why, keysSeen: cls.keys.size })),
+    emptyRecords: classes.filter((cls) => cls.fields.length === 0 && !cls.unseen).map((cls) => cls.path),
+    unseen,
+    added: addedKeys,
+    provisionalClashes,
+  },
+  shared: sharedList,
+  classes: classes.map((cls) => ({ name: cls.name, path: cls.path, labels: cls.labels.slice(0, 8), instances: cls.instances, fields: cls.fields.map((field) => ({ key: field.key, name: field.name, type: field.type, seen: field.seen })) })),
+};
+write(out(ENGINE, 'shape.json'), `${JSON.stringify(shape, null, 1)}\n`);
+process.stderr.write(`gen-shape: ${classes.length} classes, ${fieldCount} fields; ${undecided.length} undecided and ${mixed.length} mixed (JsValue, listed in shape.json review); ${bothNulls.length} seen both null and undefined; ${sharedList.length} shared places\n`);

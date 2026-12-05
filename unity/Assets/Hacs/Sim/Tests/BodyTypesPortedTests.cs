@@ -30,7 +30,7 @@ namespace Hacs.Sim.Tests
             Assert.That(Joints.ShoulderBehindLimit(range, Math.PI / 2), Is.LessThan(Joints.ShoulderBehindLimit(range, 0)));
             // A build may bring its own shoulders.
             BodyBuild build = BodyBuild.Read(Data.Parse("{\"version\":1,\"build\":{\"shoulder\":{\"hanging\":0.5}}}", "own")["build"], new TableLinks());
-            CfgWorldJointShoulder own = Joints.ShoulderRangeOf(T, new BodyModel { Inputs = new BodyInputs { Build = build } });
+            CfgWorldJointShoulder own = Joints.ShoulderRangeOf(T, new BodyModel { Inputs = new BodyInputsRecord { Build = build } });
             Assert.That(own.Hanging, Is.EqualTo(0.5));
             Assert.That(own.Level, Is.EqualTo(range.Level));
         }

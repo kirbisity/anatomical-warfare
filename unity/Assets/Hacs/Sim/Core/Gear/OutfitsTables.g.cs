@@ -488,58 +488,58 @@ namespace Hacs.Sim
         [Js("label")] public readonly string Label;
         [Js("movement")] public readonly string Movement;
         [Js("fists")] public readonly string Fists;
-        [Js("damageDealt")] public readonly OutfitDamageDealt DamageDealt;
+        [Js("damageDealt", Optional = true)] public readonly OutfitDamageDealt DamageDealt;
         [Js("designs")] public readonly OutfitDesign[] Designs;
-        [Js("palette")] public readonly string[][] Palette;
-        [Js("headgear")] public readonly string[] Headgear;
-        [Js("skill")] public readonly double? Skill;
-        [Js("kick")] public readonly double? Kick;
-        [Js("female")] public readonly OutfitFemale Female;
-        [Js("bulletRating")] public readonly double? BulletRating;
-        [Js("plated")] public readonly bool? Plated;
-        [Js("balance")] public readonly double? Balance;
-        [Js("extraMass")] public readonly double? ExtraMass;
-        [Js("throwable")] public readonly string Throwable;
-        [Js("protection")] public readonly OutfitProtection Protection;
-        [Js("sidearm")] public readonly string Sidearm;
-        [Js("courage")] public readonly double? Courage;
-        [Js("carriedShare")] public readonly double? CarriedShare;
-        [Js("fireproof")] public readonly OutfitFireproof Fireproof;
-        [Js("sight")] public readonly double? Sight;
-        [Js("metal")] public readonly string Metal;
-        [Js("horse")] public readonly string Horse;
-        [Js("barding")] public readonly string Barding;
-        [Js("breastplate")] public readonly double? Breastplate;
-        [Js("defaultHeadgear")] public readonly string DefaultHeadgear;
-        [Js("finishes")] public readonly OutfitFinishes Finishes;
-        [Js("cutProof")] public readonly bool? CutProof;
-        [Js("gaps")] public readonly OutfitGaps Gaps;
-        [Js("deflects")] public readonly bool? Deflects;
-        [Js("family")] public readonly string Family;
-        [Js("picked")] public readonly double[] Picked;
-        [Js("poise")] public readonly double? Poise;
-        [Js("headLocked")] public readonly bool? HeadLocked;
-        [Js("skillFactor")] public readonly double? SkillFactor;
-        [Js("headBulk")] public readonly double? HeadBulk;
-        [Js("spare")] public readonly string Spare;
-        [Js("hands")] public readonly string Hands;
-        [Js("hairStyle")] public readonly string HairStyle;
-        [Js("coverAlso")] public readonly JsValue CoverAlso;
-        [Js("helmet")] public readonly HelmetSpec Helmet;
-        [Js("under")] public readonly string Under;
-        [Js("drill")] public readonly OutfitDrill Drill;
-        [Js("quiver")] public readonly double? Quiver;
-        [Js("frenzy")] public readonly bool? Frenzy;
-        [Js("levelOnly")] public readonly bool? LevelOnly;
-        [Js("optionalHead")] public readonly string OptionalHead;
-        [Js("unarmed")] public readonly bool? Unarmed;
-        [Js("machine")] public readonly bool? Machine;
-        [Js("bolted")] public readonly bool? Bolted;
-        [Js("mounted")] public readonly OutfitMounted Mounted;
-        [Js("assist")] public readonly OutfitAssist Assist;
-        [Js("limbsCarry")] public readonly double? LimbsCarry;
-        [Js("fistBones")] public readonly double? FistBones;
-        [Js("limbsProved")] public readonly bool? LimbsProved;
+        [Js("palette", Optional = true)] public readonly string[][] Palette;
+        [Js("headgear", Optional = true)] public readonly string[] Headgear;
+        [Js("skill", Optional = true)] public readonly double? Skill;
+        [Js("kick", Optional = true)] public readonly double? Kick;
+        [Js("female", Optional = true)] public readonly OutfitFemale Female;
+        [Js("bulletRating", Optional = true)] public readonly double? BulletRating;
+        [Js("plated", Optional = true)] public readonly bool? Plated;
+        [Js("balance", Optional = true)] public readonly double? Balance;
+        [Js("extraMass", Optional = true)] public readonly double? ExtraMass;
+        [Js("throwable", Optional = true)] public readonly string Throwable;
+        [Js("protection", Optional = true)] public readonly OutfitProtection Protection;
+        [Js("sidearm", Optional = true)] public readonly string Sidearm;
+        [Js("courage", Optional = true)] public readonly double? Courage;
+        [Js("carriedShare", Optional = true)] public readonly double? CarriedShare;
+        [Js("fireproof", Optional = true)] public readonly OutfitFireproof Fireproof;
+        [Js("sight", Optional = true)] public readonly double? Sight;
+        [Js("metal", Optional = true)] public readonly string Metal;
+        [Js("horse", Optional = true)] public readonly string Horse;
+        [Js("barding", Optional = true)] public readonly string Barding;
+        [Js("breastplate", Optional = true)] public readonly double? Breastplate;
+        [Js("defaultHeadgear", Optional = true)] public readonly string DefaultHeadgear;
+        [Js("finishes", Optional = true)] public readonly OutfitFinishes Finishes;
+        [Js("cutProof", Optional = true)] public readonly bool? CutProof;
+        [Js("gaps", Optional = true)] public readonly OutfitGaps Gaps;
+        [Js("deflects", Optional = true)] public readonly bool? Deflects;
+        [Js("family", Optional = true)] public readonly string Family;
+        [Js("picked", Optional = true)] public readonly double[] Picked;
+        [Js("poise", Optional = true)] public readonly double? Poise;
+        [Js("headLocked", Optional = true)] public readonly bool? HeadLocked;
+        [Js("skillFactor", Optional = true)] public readonly double? SkillFactor;
+        [Js("headBulk", Optional = true)] public readonly double? HeadBulk;
+        [Js("spare", Optional = true)] public readonly string Spare;
+        [Js("hands", Optional = true)] public readonly string Hands;
+        [Js("hairStyle", Optional = true)] public readonly string HairStyle;
+        [Js("coverAlso", Optional = true)] public readonly JsValue CoverAlso;
+        [Js("helmet", Optional = true)] public readonly HelmetSpec Helmet;
+        [Js("under", Optional = true)] public readonly string Under;
+        [Js("drill", Optional = true)] public readonly OutfitDrill Drill;
+        [Js("quiver", Optional = true)] public readonly double? Quiver;
+        [Js("frenzy", Optional = true)] public readonly bool? Frenzy;
+        [Js("levelOnly", Optional = true)] public readonly bool? LevelOnly;
+        [Js("optionalHead", Optional = true)] public readonly string OptionalHead;
+        [Js("unarmed", Optional = true)] public readonly bool? Unarmed;
+        [Js("machine", Optional = true)] public readonly bool? Machine;
+        [Js("bolted", Optional = true)] public readonly bool? Bolted;
+        [Js("mounted", Optional = true)] public readonly OutfitMounted Mounted;
+        [Js("assist", Optional = true)] public readonly OutfitAssist Assist;
+        [Js("limbsCarry", Optional = true)] public readonly double? LimbsCarry;
+        [Js("fistBones", Optional = true)] public readonly double? FistBones;
+        [Js("limbsProved", Optional = true)] public readonly bool? LimbsProved;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitSpec() { }
@@ -811,28 +811,28 @@ namespace Hacs.Sim
     public sealed partial class OutfitDesign : TableRecord
     {
         [Js("label")] public readonly string Label;
-        [Js("bottom")] public readonly OutfitDesignBottom Bottom;
-        [Js("top")] public readonly OutfitDesignTop Top;
+        [Js("bottom", Optional = true)] public readonly OutfitDesignBottom Bottom;
+        [Js("top", Optional = true)] public readonly OutfitDesignTop Top;
         [Js("feet")] public readonly OutfitDesignFeet Feet;
-        [Js("prajioud")] public readonly bool? Prajioud;
-        [Js("rope")] public readonly string Rope;
-        [Js("drawnGloves")] public readonly string DrawnGloves;
-        [Js("gloves")] public readonly string Gloves;
-        [Js("extras")] public readonly OutfitDesignExtrasItem[] Extras;
-        [Js("head")] public readonly OutfitDesignHead Head;
-        [Js("levelOnly")] public readonly bool? LevelOnly;
-        [Js("femaleFeet")] public readonly OutfitDesignFeet FemaleFeet;
-        [Js("sex")] public readonly string Sex;
-        [Js("tattoo")] public readonly string Tattoo;
-        [Js("armor")] public readonly OutfitDesignArmor Armor;
-        [Js("airPack")] public readonly OutfitDesignAirPack AirPack;
-        [Js("fit")] public readonly string Fit;
-        [Js("chosen")] public readonly bool? Chosen;
-        [Js("special")] public readonly bool? Special;
-        [Js("hair")] public readonly string Hair;
-        [Js("belt")] public readonly string Belt;
-        [Js("face")] public readonly OutfitDesignFace Face;
-        [Js("exo")] public readonly OutfitDesignExo Exo;
+        [Js("prajioud", Optional = true)] public readonly bool? Prajioud;
+        [Js("rope", Optional = true)] public readonly string Rope;
+        [Js("drawnGloves", Optional = true)] public readonly string DrawnGloves;
+        [Js("gloves", Optional = true)] public readonly string Gloves;
+        [Js("extras", Optional = true)] public readonly OutfitDesignExtrasItem[] Extras;
+        [Js("head", Optional = true)] public readonly OutfitDesignHead Head;
+        [Js("levelOnly", Optional = true)] public readonly bool? LevelOnly;
+        [Js("femaleFeet", Optional = true)] public readonly OutfitDesignFeet FemaleFeet;
+        [Js("sex", Optional = true)] public readonly string Sex;
+        [Js("tattoo", Optional = true)] public readonly string Tattoo;
+        [Js("armor", Optional = true)] public readonly OutfitDesignArmor Armor;
+        [Js("airPack", Optional = true)] public readonly OutfitDesignAirPack AirPack;
+        [Js("fit", Optional = true)] public readonly string Fit;
+        [Js("chosen", Optional = true)] public readonly bool? Chosen;
+        [Js("special", Optional = true)] public readonly bool? Special;
+        [Js("hair", Optional = true)] public readonly string Hair;
+        [Js("belt", Optional = true)] public readonly string Belt;
+        [Js("face", Optional = true)] public readonly OutfitDesignFace Face;
+        [Js("exo", Optional = true)] public readonly OutfitDesignExo Exo;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitDesign() { }
@@ -953,22 +953,22 @@ namespace Hacs.Sim
     {
         [Js("kind")] public readonly string Kind;
         [Js("color")] public readonly string Color;
-        [Js("trim")] public readonly string Trim;
-        [Js("stripe")] public readonly string Stripe;
-        [Js("rise")] public readonly double? Rise;
-        [Js("band")] public readonly double? Band;
-        [Js("reach")] public readonly double? Reach;
-        [Js("loose")] public readonly double? Loose;
-        [Js("stuff")] public readonly string Stuff;
-        [Js("vents")] public readonly bool? Vents;
-        [Js("skirt")] public readonly bool? Skirt;
-        [Js("crease")] public readonly bool? Crease;
-        [Js("break")] public readonly bool? Break;
-        [Js("flare")] public readonly bool? Flare;
-        [Js("fallFront")] public readonly bool? FallFront;
-        [Js("long")] public readonly bool? Long;
-        [Js("shape")] public readonly string Shape;
-        [Js("gown")] public readonly string Gown;
+        [Js("trim", Optional = true)] public readonly string Trim;
+        [Js("stripe", Optional = true)] public readonly string Stripe;
+        [Js("rise", Optional = true)] public readonly double? Rise;
+        [Js("band", Optional = true)] public readonly double? Band;
+        [Js("reach", Optional = true)] public readonly double? Reach;
+        [Js("loose", Optional = true)] public readonly double? Loose;
+        [Js("stuff", Optional = true)] public readonly string Stuff;
+        [Js("vents", Optional = true)] public readonly bool? Vents;
+        [Js("skirt", Optional = true)] public readonly bool? Skirt;
+        [Js("crease", Optional = true)] public readonly bool? Crease;
+        [Js("break", Optional = true)] public readonly bool? Break;
+        [Js("flare", Optional = true)] public readonly bool? Flare;
+        [Js("fallFront", Optional = true)] public readonly bool? FallFront;
+        [Js("long", Optional = true)] public readonly bool? Long;
+        [Js("shape", Optional = true)] public readonly string Shape;
+        [Js("gown", Optional = true)] public readonly string Gown;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitDesignBottom() { }
@@ -1074,28 +1074,28 @@ namespace Hacs.Sim
     {
         [Js("kind")] public readonly string Kind;
         [Js("color")] public readonly string Color;
-        [Js("female")] public readonly bool? Female;
-        [Js("zip")] public readonly bool? Zip;
-        [Js("hood")] public readonly bool? Hood;
-        [Js("cut")] public readonly string Cut;
-        [Js("block")] public readonly string Block;
-        [Js("stuff")] public readonly string Stuff;
-        [Js("check")] public readonly string Check;
-        [Js("under")] public readonly string Under;
-        [Js("trim")] public readonly string Trim;
-        [Js("stripe")] public readonly string Stripe;
-        [Js("shirt")] public readonly string Shirt;
-        [Js("tie")] public readonly string Tie;
-        [Js("square")] public readonly JsValue Square;
-        [Js("lapel")] public readonly string Lapel;
-        [Js("vest")] public readonly JsValue Vest;
-        [Js("stuffs")] public readonly OutfitDesignTopStuffs Stuffs;
-        [Js("kataginu")] public readonly bool? Kataginu;
-        [Js("cravat")] public readonly bool? Cravat;
-        [Js("brocade")] public readonly bool? Brocade;
-        [Js("collar")] public readonly string Collar;
-        [Js("velvet")] public readonly bool? Velvet;
-        [Js("brass")] public readonly bool? Brass;
+        [Js("female", Optional = true)] public readonly bool? Female;
+        [Js("zip", Optional = true)] public readonly bool? Zip;
+        [Js("hood", Optional = true)] public readonly bool? Hood;
+        [Js("cut", Optional = true)] public readonly string Cut;
+        [Js("block", Optional = true)] public readonly string Block;
+        [Js("stuff", Optional = true)] public readonly string Stuff;
+        [Js("check", Optional = true)] public readonly string Check;
+        [Js("under", Optional = true)] public readonly string Under;
+        [Js("trim", Optional = true)] public readonly string Trim;
+        [Js("stripe", Optional = true)] public readonly string Stripe;
+        [Js("shirt", Optional = true)] public readonly string Shirt;
+        [Js("tie", Optional = true)] public readonly string Tie;
+        [Js("square", Optional = true)] public readonly JsValue Square;
+        [Js("lapel", Optional = true)] public readonly string Lapel;
+        [Js("vest", Optional = true)] public readonly JsValue Vest;
+        [Js("stuffs", Optional = true)] public readonly OutfitDesignTopStuffs Stuffs;
+        [Js("kataginu", Optional = true)] public readonly bool? Kataginu;
+        [Js("cravat", Optional = true)] public readonly bool? Cravat;
+        [Js("brocade", Optional = true)] public readonly bool? Brocade;
+        [Js("collar", Optional = true)] public readonly string Collar;
+        [Js("velvet", Optional = true)] public readonly bool? Velvet;
+        [Js("brass", Optional = true)] public readonly bool? Brass;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitDesignTop() { }
@@ -1218,17 +1218,17 @@ namespace Hacs.Sim
     public sealed partial class OutfitDesignFeet : TableRecord
     {
         [Js("kind")] public readonly string Kind;
-        [Js("color")] public readonly string Color;
-        [Js("high")] public readonly bool? High;
-        [Js("ankles")] public readonly string Ankles;
-        [Js("accent")] public readonly string Accent;
-        [Js("heels")] public readonly OutfitDesignFeetHeels Heels;
-        [Js("point")] public readonly double? Point;
-        [Js("lames")] public readonly double? Lames;
-        [Js("rivets")] public readonly bool? Rivets;
-        [Js("decor")] public readonly OutfitDecor Decor;
-        [Js("gold")] public readonly string Gold;
-        [Js("laced")] public readonly bool? Laced;
+        [Js("color", Optional = true)] public readonly string Color;
+        [Js("high", Optional = true)] public readonly bool? High;
+        [Js("ankles", Optional = true)] public readonly string Ankles;
+        [Js("accent", Optional = true)] public readonly string Accent;
+        [Js("heels", Optional = true)] public readonly OutfitDesignFeetHeels Heels;
+        [Js("point", Optional = true)] public readonly double? Point;
+        [Js("lames", Optional = true)] public readonly double? Lames;
+        [Js("rivets", Optional = true)] public readonly bool? Rivets;
+        [Js("decor", Optional = true)] public readonly OutfitDecor Decor;
+        [Js("gold", Optional = true)] public readonly string Gold;
+        [Js("laced", Optional = true)] public readonly bool? Laced;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitDesignFeet() { }
@@ -1315,14 +1315,14 @@ namespace Hacs.Sim
     public sealed partial class OutfitDesignExtrasItem : TableRecord
     {
         [Js("kind")] public readonly string Kind;
-        [Js("color")] public readonly string Color;
-        [Js("count")] public readonly double? Count;
-        [Js("sag")] public readonly double? Sag;
-        [Js("cross")] public readonly string Cross;
-        [Js("length")] public readonly double? Length;
-        [Js("cord")] public readonly string Cord;
-        [Js("middle")] public readonly bool? Middle;
-        [Js("beads")] public readonly string Beads;
+        [Js("color", Optional = true)] public readonly string Color;
+        [Js("count", Optional = true)] public readonly double? Count;
+        [Js("sag", Optional = true)] public readonly double? Sag;
+        [Js("cross", Optional = true)] public readonly string Cross;
+        [Js("length", Optional = true)] public readonly double? Length;
+        [Js("cord", Optional = true)] public readonly string Cord;
+        [Js("middle", Optional = true)] public readonly bool? Middle;
+        [Js("beads", Optional = true)] public readonly string Beads;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitDesignExtrasItem() { }
@@ -1401,59 +1401,59 @@ namespace Hacs.Sim
     {
         [Js("kind")] public readonly string Kind;
         [Js("color")] public readonly string Color;
-        [Js("neck")] public readonly bool? Neck;
-        [Js("gold")] public readonly string Gold;
-        [Js("quilted")] public readonly bool? Quilted;
-        [Js("pointed")] public readonly bool? Pointed;
-        [Js("design")] public readonly string Design;
-        [Js("decor")] public readonly OutfitDecor Decor;
-        [Js("comb")] public readonly string Comb;
-        [Js("wings")] public readonly string Wings;
-        [Js("wingColor")] public readonly string WingColor;
-        [Js("wingTrim")] public readonly string WingTrim;
-        [Js("plume")] public readonly JsValue Plume;
-        [Js("mantling")] public readonly string[] Mantling;
-        [Js("style")] public readonly string Style;
-        [Js("breaths")] public readonly bool? Breaths;
-        [Js("crossCut")] public readonly bool? CrossCut;
-        [Js("coif")] public readonly JsValue Coif;
-        [Js("brim")] public readonly double? Brim;
-        [Js("tall")] public readonly bool? Tall;
-        [Js("trim")] public readonly string Trim;
-        [Js("flare")] public readonly double? Flare;
-        [Js("tiers")] public readonly double? Tiers;
-        [Js("fukigaeshi")] public readonly double? Fukigaeshi;
-        [Js("crest")] public readonly string Crest;
-        [Js("lace")] public readonly string Lace;
-        [Js("mask")] public readonly JsValue Mask;
-        [Js("maskHair")] public readonly string MaskHair;
-        [Js("leather")] public readonly string Leather;
-        [Js("greatWings")] public readonly bool? GreatWings;
-        [Js("hair")] public readonly string Hair;
-        [Js("eyeGlow")] public readonly string EyeGlow;
-        [Js("feather")] public readonly string Feather;
-        [Js("mane")] public readonly string Mane;
-        [Js("fringe")] public readonly string Fringe;
-        [Js("topknot")] public readonly string Topknot;
-        [Js("tassel")] public readonly string Tassel;
-        [Js("hood")] public readonly string Hood;
-        [Js("finish")] public readonly string Finish;
-        [Js("aventail")] public readonly string Aventail;
-        [Js("maskDesign")] public readonly string MaskDesign;
-        [Js("hoodStuff")] public readonly string HoodStuff;
-        [Js("plumeColor")] public readonly string PlumeColor;
-        [Js("fur")] public readonly double? Fur;
-        [Js("bowl")] public readonly string Bowl;
-        [Js("hinge")] public readonly string Hinge;
-        [Js("mail")] public readonly string Mail;
-        [Js("turban")] public readonly string Turban;
-        [Js("cap")] public readonly string Cap;
-        [Js("bevor")] public readonly bool? Bevor;
-        [Js("earspools")] public readonly string Earspools;
-        [Js("side")] public readonly double? Side;
-        [Js("face")] public readonly string Face;
-        [Js("visor")] public readonly string Visor;
-        [Js("led")] public readonly string Led;
+        [Js("neck", Optional = true)] public readonly bool? Neck;
+        [Js("gold", Optional = true)] public readonly string Gold;
+        [Js("quilted", Optional = true)] public readonly bool? Quilted;
+        [Js("pointed", Optional = true)] public readonly bool? Pointed;
+        [Js("design", Optional = true)] public readonly string Design;
+        [Js("decor", Optional = true)] public readonly OutfitDecor Decor;
+        [Js("comb", Optional = true)] public readonly string Comb;
+        [Js("wings", Optional = true)] public readonly string Wings;
+        [Js("wingColor", Optional = true)] public readonly string WingColor;
+        [Js("wingTrim", Optional = true)] public readonly string WingTrim;
+        [Js("plume", Optional = true)] public readonly JsValue Plume;
+        [Js("mantling", Optional = true)] public readonly string[] Mantling;
+        [Js("style", Optional = true)] public readonly string Style;
+        [Js("breaths", Optional = true)] public readonly bool? Breaths;
+        [Js("crossCut", Optional = true)] public readonly bool? CrossCut;
+        [Js("coif", Optional = true)] public readonly JsValue Coif;
+        [Js("brim", Optional = true)] public readonly double? Brim;
+        [Js("tall", Optional = true)] public readonly bool? Tall;
+        [Js("trim", Optional = true)] public readonly string Trim;
+        [Js("flare", Optional = true)] public readonly double? Flare;
+        [Js("tiers", Optional = true)] public readonly double? Tiers;
+        [Js("fukigaeshi", Optional = true)] public readonly double? Fukigaeshi;
+        [Js("crest", Optional = true)] public readonly string Crest;
+        [Js("lace", Optional = true)] public readonly string Lace;
+        [Js("mask", Optional = true)] public readonly JsValue Mask;
+        [Js("maskHair", Optional = true)] public readonly string MaskHair;
+        [Js("leather", Optional = true)] public readonly string Leather;
+        [Js("greatWings", Optional = true)] public readonly bool? GreatWings;
+        [Js("hair", Optional = true)] public readonly string Hair;
+        [Js("eyeGlow", Optional = true)] public readonly string EyeGlow;
+        [Js("feather", Optional = true)] public readonly string Feather;
+        [Js("mane", Optional = true)] public readonly string Mane;
+        [Js("fringe", Optional = true)] public readonly string Fringe;
+        [Js("topknot", Optional = true)] public readonly string Topknot;
+        [Js("tassel", Optional = true)] public readonly string Tassel;
+        [Js("hood", Optional = true)] public readonly string Hood;
+        [Js("finish", Optional = true)] public readonly string Finish;
+        [Js("aventail", Optional = true)] public readonly string Aventail;
+        [Js("maskDesign", Optional = true)] public readonly string MaskDesign;
+        [Js("hoodStuff", Optional = true)] public readonly string HoodStuff;
+        [Js("plumeColor", Optional = true)] public readonly string PlumeColor;
+        [Js("fur", Optional = true)] public readonly double? Fur;
+        [Js("bowl", Optional = true)] public readonly string Bowl;
+        [Js("hinge", Optional = true)] public readonly string Hinge;
+        [Js("mail", Optional = true)] public readonly string Mail;
+        [Js("turban", Optional = true)] public readonly string Turban;
+        [Js("cap", Optional = true)] public readonly string Cap;
+        [Js("bevor", Optional = true)] public readonly bool? Bevor;
+        [Js("earspools", Optional = true)] public readonly string Earspools;
+        [Js("side", Optional = true)] public readonly double? Side;
+        [Js("face", Optional = true)] public readonly string Face;
+        [Js("visor", Optional = true)] public readonly string Visor;
+        [Js("led", Optional = true)] public readonly string Led;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitDesignHead() { }
@@ -1723,10 +1723,10 @@ namespace Hacs.Sim
     {
         [Js("pitch")] public readonly double Pitch = double.NaN;
         [Js("point")] public readonly double Point = double.NaN;
-        [Js("platform")] public readonly double? Platform;
-        [Js("round")] public readonly bool? Round;
-        [Js("block")] public readonly bool? Block;
-        [Js("straps")] public readonly double? Straps;
+        [Js("platform", Optional = true)] public readonly double? Platform;
+        [Js("round", Optional = true)] public readonly bool? Round;
+        [Js("block", Optional = true)] public readonly bool? Block;
+        [Js("straps", Optional = true)] public readonly double? Straps;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitDesignFeetHeels() { }
@@ -1850,9 +1850,9 @@ namespace Hacs.Sim
         [Js("blunt")] public readonly double Blunt = double.NaN;
         [Js("cut")] public readonly double Cut = double.NaN;
         [Js("pierce")] public readonly double Pierce = double.NaN;
-        [Js("bullet")] public readonly OutfitProtectionBullet Bullet;
-        [Js("regions")] public readonly TableMap<OutfitGuard> Regions;
-        [Js("bites")] public readonly double? Bites;
+        [Js("bullet", Optional = true)] public readonly OutfitProtectionBullet Bullet;
+        [Js("regions", Optional = true)] public readonly TableMap<OutfitGuard> Regions;
+        [Js("bites", Optional = true)] public readonly double? Bites;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitProtection() { }
@@ -1981,11 +1981,11 @@ namespace Hacs.Sim
     /// <summary>OutfitProtection.regions.*, OutfitGaps.hung.*, UnderArmourSpec.guard (outfits.js).</summary>
     public sealed partial class OutfitGuard : TableRecord
     {
-        [Js("blunt")] public readonly double? Blunt;
-        [Js("cut")] public readonly double? Cut;
-        [Js("pierce")] public readonly double? Pierce;
-        [Js("deflects")] public readonly bool? Deflects;
-        [Js("worn")] public readonly bool? Worn;
+        [Js("blunt", Optional = true)] public readonly double? Blunt;
+        [Js("cut", Optional = true)] public readonly double? Cut;
+        [Js("pierce", Optional = true)] public readonly double? Pierce;
+        [Js("deflects", Optional = true)] public readonly bool? Deflects;
+        [Js("worn", Optional = true)] public readonly bool? Worn;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitGuard() { }
@@ -2051,30 +2051,30 @@ namespace Hacs.Sim
     public sealed partial class OutfitDesignArmor : TableRecord
     {
         [Js("kind")] public readonly string Kind;
-        [Js("color")] public readonly string Color;
-        [Js("backPrint")] public readonly string BackPrint;
-        [Js("cloth")] public readonly string Cloth;
-        [Js("gold")] public readonly string Gold;
-        [Js("cloth2")] public readonly string Cloth2;
-        [Js("fluted")] public readonly JsValue Fluted;
-        [Js("decor")] public readonly OutfitDecor Decor;
-        [Js("over")] public readonly string Over;
-        [Js("joust")] public readonly bool? Joust;
-        [Js("mail")] public readonly string Mail;
-        [Js("leather")] public readonly string Leather;
-        [Js("heraldry")] public readonly string Heraldry;
-        [Js("charge")] public readonly OutfitDesignArmorCharge Charge;
-        [Js("lace")] public readonly string Lace;
-        [Js("panel")] public readonly bool? Panel;
-        [Js("trim")] public readonly bool? Trim;
-        [Js("sode")] public readonly double? Sode;
-        [Js("stencil")] public readonly string Stencil;
-        [Js("cord")] public readonly string Cord;
-        [Js("matte")] public readonly bool? Matte;
-        [Js("fur")] public readonly string Fur;
-        [Js("steel")] public readonly string Steel;
-        [Js("robot")] public readonly OutfitDesignArmorRobot Robot;
-        [Js("backBox")] public readonly bool? BackBox;
+        [Js("color", Optional = true)] public readonly string Color;
+        [Js("backPrint", Optional = true)] public readonly string BackPrint;
+        [Js("cloth", Optional = true)] public readonly string Cloth;
+        [Js("gold", Optional = true)] public readonly string Gold;
+        [Js("cloth2", Optional = true)] public readonly string Cloth2;
+        [Js("fluted", Optional = true)] public readonly JsValue Fluted;
+        [Js("decor", Optional = true)] public readonly OutfitDecor Decor;
+        [Js("over", Optional = true)] public readonly string Over;
+        [Js("joust", Optional = true)] public readonly bool? Joust;
+        [Js("mail", Optional = true)] public readonly string Mail;
+        [Js("leather", Optional = true)] public readonly string Leather;
+        [Js("heraldry", Optional = true)] public readonly string Heraldry;
+        [Js("charge", Optional = true)] public readonly OutfitDesignArmorCharge Charge;
+        [Js("lace", Optional = true)] public readonly string Lace;
+        [Js("panel", Optional = true)] public readonly bool? Panel;
+        [Js("trim", Optional = true)] public readonly bool? Trim;
+        [Js("sode", Optional = true)] public readonly double? Sode;
+        [Js("stencil", Optional = true)] public readonly string Stencil;
+        [Js("cord", Optional = true)] public readonly string Cord;
+        [Js("matte", Optional = true)] public readonly bool? Matte;
+        [Js("fur", Optional = true)] public readonly string Fur;
+        [Js("steel", Optional = true)] public readonly string Steel;
+        [Js("robot", Optional = true)] public readonly OutfitDesignArmorRobot Robot;
+        [Js("backBox", Optional = true)] public readonly bool? BackBox;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitDesignArmor() { }
@@ -2264,9 +2264,9 @@ namespace Hacs.Sim
     /// <summary>OutfitDesign.airPack (outfits.js).</summary>
     public sealed partial class OutfitDesignAirPack : TableRecord
     {
-        [Js("color")] public readonly string Color;
-        [Js("band")] public readonly string Band;
-        [Js("covered")] public readonly bool? Covered;
+        [Js("color", Optional = true)] public readonly string Color;
+        [Js("band", Optional = true)] public readonly string Band;
+        [Js("covered", Optional = true)] public readonly bool? Covered;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitDesignAirPack() { }
@@ -2386,15 +2386,15 @@ namespace Hacs.Sim
     /// <summary>OutfitSpec.gaps (outfits.js).</summary>
     public sealed partial class OutfitGaps : TableRecord
     {
-        [Js("mail")] public readonly JsValue Mail;
-        [Js("thrust")] public readonly double? Thrust;
-        [Js("under")] public readonly OutfitGapsUnder Under;
-        [Js("closed")] public readonly string[] Closed;
-        [Js("swing")] public readonly double? Swing;
-        [Js("lacing")] public readonly double? Lacing;
-        [Js("hung")] public readonly TableMap<OutfitGuard> Hung;
-        [Js("mailMake")] public readonly string MailMake;
-        [Js("opens")] public readonly bool? Opens;
+        [Js("mail", Optional = true)] public readonly JsValue Mail;
+        [Js("thrust", Optional = true)] public readonly double? Thrust;
+        [Js("under", Optional = true)] public readonly OutfitGapsUnder Under;
+        [Js("closed", Optional = true)] public readonly string[] Closed;
+        [Js("swing", Optional = true)] public readonly double? Swing;
+        [Js("lacing", Optional = true)] public readonly double? Lacing;
+        [Js("hung", Optional = true)] public readonly TableMap<OutfitGuard> Hung;
+        [Js("mailMake", Optional = true)] public readonly string MailMake;
+        [Js("opens", Optional = true)] public readonly bool? Opens;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitGaps() { }
@@ -2589,7 +2589,7 @@ namespace Hacs.Sim
     /// <summary>OutfitDesignArmor.charge (outfits.js).</summary>
     public sealed partial class OutfitDesignArmorCharge : TableRecord
     {
-        [Js("kind")] public readonly string Kind;
+        [Js("kind", Optional = true)] public readonly string Kind;
         [Js("color")] public readonly string Color;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
@@ -2649,9 +2649,9 @@ namespace Hacs.Sim
         [Js("mass")] public readonly double Mass = double.NaN;
         [Js("padding")] public readonly double Padding = double.NaN;
         [Js("curve")] public readonly double Curve = double.NaN;
-        [Js("face")] public readonly string Face;
-        [Js("hold")] public readonly string Hold;
-        [Js("faceOpen")] public readonly double? FaceOpen;
+        [Js("face", Optional = true)] public readonly string Face;
+        [Js("hold", Optional = true)] public readonly string Hold;
+        [Js("faceOpen", Optional = true)] public readonly double? FaceOpen;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private HelmetSpec() { }
@@ -2720,8 +2720,8 @@ namespace Hacs.Sim
     public sealed partial class OutfitDrill : TableRecord
     {
         [Js("advance")] public readonly bool Advance;
-        [Js("charge")] public readonly double? Charge;
-        [Js("testudo")] public readonly bool? Testudo;
+        [Js("charge", Optional = true)] public readonly double? Charge;
+        [Js("testudo", Optional = true)] public readonly bool? Testudo;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitDrill() { }
@@ -2902,10 +2902,10 @@ namespace Hacs.Sim
     /// <summary>OutfitDesignArmor.robot (outfits.js).</summary>
     public sealed partial class OutfitDesignArmorRobot : TableRecord
     {
-        [Js("metal")] public readonly bool? Metal;
+        [Js("metal", Optional = true)] public readonly bool? Metal;
         [Js("led")] public readonly string Led;
-        [Js("bulk")] public readonly double? Bulk;
-        [Js("bare")] public readonly bool? Bare;
+        [Js("bulk", Optional = true)] public readonly double? Bulk;
+        [Js("bare", Optional = true)] public readonly bool? Bare;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitDesignArmorRobot() { }
@@ -2968,7 +2968,7 @@ namespace Hacs.Sim
     public sealed partial class OutfitMounted : TableRecord
     {
         [Js("r")] public readonly string R;
-        [Js("l")] public readonly string L;
+        [Js("l", Optional = true)] public readonly string L;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitMounted() { }
@@ -3162,9 +3162,9 @@ namespace Hacs.Sim
         [Js("knock")] public readonly double Knock = double.NaN;
         [Js("falls")] public readonly bool Falls;
         [Js("icon")] public readonly string Icon;
-        [Js("hidesHair")] public readonly bool? HidesHair;
-        [Js("cutFrom")] public readonly double? CutFrom;
-        [Js("maedate")] public readonly string Maedate;
+        [Js("hidesHair", Optional = true)] public readonly bool? HidesHair;
+        [Js("cutFrom", Optional = true)] public readonly double? CutFrom;
+        [Js("maedate", Optional = true)] public readonly string Maedate;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private HeadgearSpec() { }
@@ -3237,10 +3237,10 @@ namespace Hacs.Sim
     {
         [Js("label")] public readonly string Label;
         [Js("glyph")] public readonly string Glyph;
-        [Js("standard")] public readonly FactionStandard Standard;
+        [Js("standard", Optional = true)] public readonly FactionStandard Standard;
         [Js("blurb")] public readonly FactionBlurb Blurb;
-        [Js("strangers")] public readonly string[] Strangers;
-        [Js("lamellarCord")] public readonly string LamellarCord;
+        [Js("strangers", Optional = true)] public readonly string[] Strangers;
+        [Js("lamellarCord", Optional = true)] public readonly string LamellarCord;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private FactionSpec() { }
@@ -3309,8 +3309,8 @@ namespace Hacs.Sim
     public sealed partial class FactionStandard : TableRecord
     {
         [Js("weapon")] public readonly string Weapon;
-        [Js("colour")] public readonly string Colour;
-        [Js("worn")] public readonly bool? Worn;
+        [Js("colour", Optional = true)] public readonly string Colour;
+        [Js("worn", Optional = true)] public readonly bool? Worn;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private FactionStandard() { }
@@ -3494,7 +3494,7 @@ namespace Hacs.Sim
         [Js("covers")] public readonly string[] Covers;
         [Js("zones")] public readonly string[] Zones;
         [Js("skin")] public readonly UnderArmourSkin Skin;
-        [Js("regions")] public readonly TableMap<OutfitGuard> Regions;
+        [Js("regions", Optional = true)] public readonly TableMap<OutfitGuard> Regions;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private UnderArmourSpec() { }

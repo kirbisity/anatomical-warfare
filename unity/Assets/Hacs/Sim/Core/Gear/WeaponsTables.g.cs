@@ -208,36 +208,36 @@ namespace Hacs.Sim
     /// <summary>CROSSBOW, PILUM, DART (weapons.js).</summary>
     public sealed partial class WeaponShot : TableRecord
     {
-        [Js("bolt")] public readonly bool? Bolt;
-        [Js("speed")] public readonly double? Speed;
-        [Js("energy")] public readonly double? Energy;
-        [Js("length")] public readonly double? Length;
-        [Js("bounce")] public readonly double? Bounce;
+        [Js("bolt", Optional = true)] public readonly bool? Bolt;
+        [Js("speed", Optional = true)] public readonly double? Speed;
+        [Js("energy", Optional = true)] public readonly double? Energy;
+        [Js("length", Optional = true)] public readonly double? Length;
+        [Js("bounce", Optional = true)] public readonly double? Bounce;
         [Js("spread")] public readonly double Spread = double.NaN;
-        [Js("rounds")] public readonly double? Rounds;
+        [Js("rounds", Optional = true)] public readonly double? Rounds;
         [Js("misfire")] public readonly double Misfire = double.NaN;
         [Js("reloadSeconds")] public readonly double ReloadSeconds = double.NaN;
         [Js("ammo")] public readonly double Ammo = double.NaN;
-        [Js("span")] public readonly WeaponShotSpan Span;
-        [Js("thrown")] public readonly bool? Thrown;
-        [Js("dart")] public readonly bool? Dart;
-        [Js("projectile")] public readonly WeaponShotProjectile Projectile;
-        [Js("lethal")] public readonly WeaponShotLethal Lethal;
-        [Js("bleed")] public readonly WeaponShotBleed Bleed;
-        [Js("limbBreak")] public readonly double? LimbBreak;
-        [Js("impulse")] public readonly double? Impulse;
-        [Js("recoil")] public readonly double? Recoil;
-        [Js("movingSpread")] public readonly double? MovingSpread;
-        [Js("cylinder")] public readonly bool? Cylinder;
-        [Js("rainMisfire")] public readonly double? RainMisfire;
-        [Js("barrels")] public readonly double? Barrels;
-        [Js("between")] public readonly double? Between;
-        [Js("recoilSeconds")] public readonly double? RecoilSeconds;
-        [Js("reload")] public readonly string Reload;
-        [Js("automatic")] public readonly WeaponShotAutomatic Automatic;
-        [Js("pellets")] public readonly double? Pellets;
-        [Js("pellet")] public readonly double? Pellet;
-        [Js("flame")] public readonly bool? Flame;
+        [Js("span", Optional = true)] public readonly WeaponShotSpan Span;
+        [Js("thrown", Optional = true)] public readonly bool? Thrown;
+        [Js("dart", Optional = true)] public readonly bool? Dart;
+        [Js("projectile", Optional = true)] public readonly WeaponShotProjectile Projectile;
+        [Js("lethal", Optional = true)] public readonly WeaponShotLethal Lethal;
+        [Js("bleed", Optional = true)] public readonly WeaponShotBleed Bleed;
+        [Js("limbBreak", Optional = true)] public readonly double? LimbBreak;
+        [Js("impulse", Optional = true)] public readonly double? Impulse;
+        [Js("recoil", Optional = true)] public readonly double? Recoil;
+        [Js("movingSpread", Optional = true)] public readonly double? MovingSpread;
+        [Js("cylinder", Optional = true)] public readonly bool? Cylinder;
+        [Js("rainMisfire", Optional = true)] public readonly double? RainMisfire;
+        [Js("barrels", Optional = true)] public readonly double? Barrels;
+        [Js("between", Optional = true)] public readonly double? Between;
+        [Js("recoilSeconds", Optional = true)] public readonly double? RecoilSeconds;
+        [Js("reload", Optional = true)] public readonly string Reload;
+        [Js("automatic", Optional = true, Undefined = true)] public readonly WeaponShotAutomatic Automatic;
+        [Js("pellets", Optional = true)] public readonly double? Pellets;
+        [Js("pellet", Optional = true)] public readonly double? Pellet;
+        [Js("flame", Optional = true)] public readonly bool? Flame;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private WeaponShot() { }
@@ -449,8 +449,8 @@ namespace Hacs.Sim
         [Js("kg")] public readonly double Kg = double.NaN;
         [Js("velocity")] public readonly double Velocity = double.NaN;
         [Js("curve")] public readonly string Curve;
-        [Js("bc")] public readonly double? Bc;
-        [Js("calibre")] public readonly double? Calibre;
+        [Js("bc", Optional = true)] public readonly double? Bc;
+        [Js("calibre", Optional = true)] public readonly double? Calibre;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private WeaponShotProjectile() { }
@@ -1042,71 +1042,71 @@ namespace Hacs.Sim
     /// <summary>WEAPONS.*, WeaponSpec.makes.* (weapons.js).</summary>
     public sealed partial class WeaponSpec : TableRecord
     {
-        [Js("art")] public readonly string Art;
-        [Js("label")] public readonly string Label;
-        [Js("hands")] public readonly string Hands;
-        [Js("length")] public readonly double? Length;
-        [Js("strikeFrom")] public readonly double? StrikeFrom;
-        [Js("handle")] public readonly double? Handle;
-        [Js("mass")] public readonly double? Mass;
-        [Js("balance")] public readonly double? Balance;
-        [Js("radius")] public readonly double? Radius;
-        [Js("harm")] public readonly WeaponHarm Harm;
-        [Js("contactSeconds")] public readonly double? ContactSeconds;
-        [Js("rotation")] public readonly double? Rotation;
-        [Js("wrist")] public readonly WeaponWrist Wrist;
-        [Js("threat")] public readonly double? Threat;
-        [Js("spacing")] public readonly double? Spacing;
-        [Js("crossGuard")] public readonly TableMap<WeaponGuardPart> CrossGuard;
-        [Js("halfSword")] public readonly WeaponHalfSword HalfSword;
-        [Js("oneHand")] public readonly bool? OneHand;
-        [Js("curve")] public readonly double? Curve;
-        [Js("pointFrom")] public readonly double? PointFrom;
-        [Js("pointWidth")] public readonly double? PointWidth;
-        [Js("leadAhead")] public readonly bool? LeadAhead;
-        [Js("build")] public readonly WeaponBuild Build;
-        [Js("crush")] public readonly double? Crush;
-        [Js("face")] public readonly double? Face;
-        [Js("beak")] public readonly WeaponBeak Beak;
-        [Js("edgeLeads")] public readonly bool? EdgeLeads;
-        [Js("grip")] public readonly double? Grip;
-        [Js("setsForHorse")] public readonly bool? SetsForHorse;
-        [Js("saddleOnly")] public readonly bool? SaddleOnly;
-        [Js("vamplate")] public readonly double? Vamplate;
-        [Js("heldFast")] public readonly bool? HeldFast;
-        [Js("head")] public readonly double? Head;
-        [Js("tines")] public readonly double? Tines;
-        [Js("brush")] public readonly WeaponBrush Brush;
-        [Js("ranged")] public readonly bool? Ranged;
-        [Js("edgeUp")] public readonly bool? EdgeUp;
-        [Js("muzzle")] public readonly double[] Muzzle;
-        [Js("shot")] public readonly WeaponShot Shot;
-        [Js("firesOnce")] public readonly bool? FiresOnce;
-        [Js("belt")] public readonly bool? Belt;
-        [Js("rope")] public readonly WeaponRope Rope;
-        [Js("reach")] public readonly double? Reach;
-        [Js("supportAhead")] public readonly bool? SupportAhead;
-        [Js("longGun")] public readonly bool? LongGun;
-        [Js("makes")] public readonly TableMap<WeaponSpec> Makes;
-        [Js("keepsLoading")] public readonly bool? KeepsLoading;
-        [Js("tethered")] public readonly bool? Tethered;
-        [Js("hand")] public readonly string Hand;
-        [Js("mounted")] public readonly bool? Mounted;
-        [Js("turret")] public readonly WeaponTurret Turret;
-        [Js("slides")] public readonly bool? Slides;
-        [Js("ends")] public readonly double? Ends;
-        [Js("brittle")] public readonly double? Brittle;
-        [Js("cleave")] public readonly double? Cleave;
-        [Js("drawnRadius")] public readonly double? DrawnRadius;
-        [Js("bow")] public readonly bool? Bow;
-        [Js("drawN")] public readonly double? DrawN;
-        [Js("cast")] public readonly WeaponCast Cast;
-        [Js("ammo")] public readonly double? Ammo;
-        [Js("ricasso")] public readonly double? Ricasso;
-        [Js("torch")] public readonly WeaponTorch Torch;
-        [Js("curved")] public readonly bool? Curved;
-        [Js("flag")] public readonly string Flag;
-        [Js("etched")] public readonly bool? Etched;
+        [Js("art", Optional = true)] public readonly string Art;
+        [Js("label", Optional = true)] public readonly string Label;
+        [Js("hands", Optional = true)] public readonly string Hands;
+        [Js("length", Optional = true)] public readonly double? Length;
+        [Js("strikeFrom", Optional = true)] public readonly double? StrikeFrom;
+        [Js("handle", Optional = true)] public readonly double? Handle;
+        [Js("mass", Optional = true)] public readonly double? Mass;
+        [Js("balance", Optional = true)] public readonly double? Balance;
+        [Js("radius", Optional = true)] public readonly double? Radius;
+        [Js("harm", Optional = true)] public readonly WeaponHarm Harm;
+        [Js("contactSeconds", Optional = true)] public readonly double? ContactSeconds;
+        [Js("rotation", Optional = true)] public readonly double? Rotation;
+        [Js("wrist", Optional = true)] public readonly WeaponWrist Wrist;
+        [Js("threat", Optional = true)] public readonly double? Threat;
+        [Js("spacing", Optional = true)] public readonly double? Spacing;
+        [Js("crossGuard", Optional = true)] public readonly TableMap<WeaponGuardPart> CrossGuard;
+        [Js("halfSword", Optional = true)] public readonly WeaponHalfSword HalfSword;
+        [Js("oneHand", Optional = true)] public readonly bool? OneHand;
+        [Js("curve", Optional = true)] public readonly double? Curve;
+        [Js("pointFrom", Optional = true)] public readonly double? PointFrom;
+        [Js("pointWidth", Optional = true)] public readonly double? PointWidth;
+        [Js("leadAhead", Optional = true)] public readonly bool? LeadAhead;
+        [Js("build", Optional = true)] public readonly WeaponBuild Build;
+        [Js("crush", Optional = true)] public readonly double? Crush;
+        [Js("face", Optional = true)] public readonly double? Face;
+        [Js("beak", Optional = true)] public readonly WeaponBeak Beak;
+        [Js("edgeLeads", Optional = true)] public readonly bool? EdgeLeads;
+        [Js("grip", Optional = true)] public readonly double? Grip;
+        [Js("setsForHorse", Optional = true)] public readonly bool? SetsForHorse;
+        [Js("saddleOnly", Optional = true)] public readonly bool? SaddleOnly;
+        [Js("vamplate", Optional = true)] public readonly double? Vamplate;
+        [Js("heldFast", Optional = true)] public readonly bool? HeldFast;
+        [Js("head", Optional = true)] public readonly double? Head;
+        [Js("tines", Optional = true)] public readonly double? Tines;
+        [Js("brush", Optional = true)] public readonly WeaponBrush Brush;
+        [Js("ranged", Optional = true)] public readonly bool? Ranged;
+        [Js("edgeUp", Optional = true)] public readonly bool? EdgeUp;
+        [Js("muzzle", Optional = true)] public readonly double[] Muzzle;
+        [Js("shot", Optional = true)] public readonly WeaponShot Shot;
+        [Js("firesOnce", Optional = true)] public readonly bool? FiresOnce;
+        [Js("belt", Optional = true)] public readonly bool? Belt;
+        [Js("rope", Optional = true)] public readonly WeaponRope Rope;
+        [Js("reach", Optional = true)] public readonly double? Reach;
+        [Js("supportAhead", Optional = true)] public readonly bool? SupportAhead;
+        [Js("longGun", Optional = true)] public readonly bool? LongGun;
+        [Js("makes", Optional = true)] public readonly TableMap<WeaponSpec> Makes;
+        [Js("keepsLoading", Optional = true)] public readonly bool? KeepsLoading;
+        [Js("tethered", Optional = true)] public readonly bool? Tethered;
+        [Js("hand", Optional = true)] public readonly string Hand;
+        [Js("mounted", Optional = true)] public readonly bool? Mounted;
+        [Js("turret", Optional = true)] public readonly WeaponTurret Turret;
+        [Js("slides", Optional = true)] public readonly bool? Slides;
+        [Js("ends", Optional = true)] public readonly double? Ends;
+        [Js("brittle", Optional = true)] public readonly double? Brittle;
+        [Js("cleave", Optional = true)] public readonly double? Cleave;
+        [Js("drawnRadius", Optional = true)] public readonly double? DrawnRadius;
+        [Js("bow", Optional = true)] public readonly bool? Bow;
+        [Js("drawN", Optional = true)] public readonly double? DrawN;
+        [Js("cast", Optional = true)] public readonly WeaponCast Cast;
+        [Js("ammo", Optional = true)] public readonly double? Ammo;
+        [Js("ricasso", Optional = true)] public readonly double? Ricasso;
+        [Js("torch", Optional = true)] public readonly WeaponTorch Torch;
+        [Js("curved", Optional = true)] public readonly bool? Curved;
+        [Js("flag", Optional = true)] public readonly string Flag;
+        [Js("etched", Optional = true)] public readonly bool? Etched;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private WeaponSpec() { }
@@ -1409,8 +1409,8 @@ namespace Hacs.Sim
     public sealed partial class WeaponHarmSwing : TableRecord
     {
         [Js("blunt")] public readonly double Blunt = double.NaN;
-        [Js("cut")] public readonly double? Cut;
-        [Js("pierce")] public readonly double? Pierce;
+        [Js("cut", Optional = true)] public readonly double? Cut;
+        [Js("pierce", Optional = true)] public readonly double? Pierce;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private WeaponHarmSwing() { }
@@ -1470,8 +1470,8 @@ namespace Hacs.Sim
     public sealed partial class WeaponHarmThrust : TableRecord
     {
         [Js("blunt")] public readonly double Blunt = double.NaN;
-        [Js("pierce")] public readonly double? Pierce;
-        [Js("cut")] public readonly double? Cut;
+        [Js("pierce", Optional = true)] public readonly double? Pierce;
+        [Js("cut", Optional = true)] public readonly double? Cut;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private WeaponHarmThrust() { }
@@ -1588,10 +1588,10 @@ namespace Hacs.Sim
     public sealed partial class WeaponGuardPart : TableRecord
     {
         [Js("at")] public readonly double At = double.NaN;
-        [Js("half")] public readonly double? Half;
-        [Js("round")] public readonly bool? Round;
-        [Js("radius")] public readonly double? Radius;
-        [Js("flat")] public readonly double? Flat;
+        [Js("half", Optional = true)] public readonly double? Half;
+        [Js("round", Optional = true)] public readonly bool? Round;
+        [Js("radius", Optional = true)] public readonly double? Radius;
+        [Js("flat", Optional = true)] public readonly double? Flat;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private WeaponGuardPart() { }
@@ -1892,14 +1892,14 @@ namespace Hacs.Sim
     /// <summary>WeaponSpec.build (weapons.js).</summary>
     public sealed partial class WeaponBuild : TableRecord
     {
-        [Js("shaftRadius")] public readonly double? ShaftRadius;
-        [Js("langets")] public readonly double? Langets;
-        [Js("shaft")] public readonly string Shaft;
-        [Js("shaftTop")] public readonly double? ShaftTop;
-        [Js("section")] public readonly double[] Section;
-        [Js("wooden")] public readonly bool? Wooden;
-        [Js("edge")] public readonly string Edge;
-        [Js("blade")] public readonly string Blade;
+        [Js("shaftRadius", Optional = true)] public readonly double? ShaftRadius;
+        [Js("langets", Optional = true)] public readonly double? Langets;
+        [Js("shaft", Optional = true)] public readonly string Shaft;
+        [Js("shaftTop", Optional = true)] public readonly double? ShaftTop;
+        [Js("section", Optional = true)] public readonly double[] Section;
+        [Js("wooden", Optional = true)] public readonly bool? Wooden;
+        [Js("edge", Optional = true)] public readonly string Edge;
+        [Js("blade", Optional = true)] public readonly string Blade;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private WeaponBuild() { }
@@ -2376,10 +2376,10 @@ namespace Hacs.Sim
     public sealed partial class MaterialSpec : TableRecord
     {
         [Js("hardness")] public readonly double Hardness = double.NaN;
-        [Js("dulls")] public readonly double? Dulls;
-        [Js("blade")] public readonly MaterialBlade Blade;
-        [Js("shaft")] public readonly MaterialShaft Shaft;
-        [Js("board")] public readonly MaterialBoard Board;
+        [Js("dulls", Optional = true)] public readonly double? Dulls;
+        [Js("blade", Optional = true)] public readonly MaterialBlade Blade;
+        [Js("shaft", Optional = true)] public readonly MaterialShaft Shaft;
+        [Js("board", Optional = true)] public readonly MaterialBoard Board;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private MaterialSpec() { }
@@ -2523,7 +2523,7 @@ namespace Hacs.Sim
         [Js("modulus")] public readonly double Modulus = double.NaN;
         [Js("density")] public readonly double Density = double.NaN;
         [Js("bore")] public readonly double Bore = double.NaN;
-        [Js("rupture")] public readonly double? Rupture;
+        [Js("rupture", Optional = true)] public readonly double? Rupture;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private MaterialShaft() { }
@@ -2652,18 +2652,18 @@ namespace Hacs.Sim
     public sealed partial class ShieldSpec : TableRecord
     {
         [Js("label")] public readonly string Label;
-        [Js("radius")] public readonly double? Radius;
+        [Js("radius", Optional = true)] public readonly double? Radius;
         [Js("mass")] public readonly double Mass = double.NaN;
         [Js("offset")] public readonly double Offset = double.NaN;
         [Js("armHarm")] public readonly double ArmHarm = double.NaN;
         [Js("hold")] public readonly double Hold = double.NaN;
         [Js("material")] public readonly string Material;
-        [Js("look")] public readonly string Look;
-        [Js("makes")] public readonly TableMap<string> Makes;
-        [Js("shape")] public readonly string Shape;
-        [Js("width")] public readonly double? Width;
-        [Js("height")] public readonly double? Height;
-        [Js("curve")] public readonly double? Curve;
+        [Js("look", Optional = true)] public readonly string Look;
+        [Js("makes", Optional = true)] public readonly TableMap<string> Makes;
+        [Js("shape", Optional = true)] public readonly string Shape;
+        [Js("width", Optional = true)] public readonly double? Width;
+        [Js("height", Optional = true)] public readonly double? Height;
+        [Js("curve", Optional = true)] public readonly double? Curve;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private ShieldSpec() { }
@@ -2843,13 +2843,13 @@ namespace Hacs.Sim
         [Js("radius")] public readonly double Radius = double.NaN;
         [Js("fuse")] public readonly double Fuse = double.NaN;
         [Js("fragments")] public readonly double Fragments = double.NaN;
-        [Js("raysMost")] public readonly double? RaysMost;
-        [Js("joules")] public readonly double? Joules;
-        [Js("fade")] public readonly double? Fade;
-        [Js("reach")] public readonly double? Reach;
-        [Js("lethal")] public readonly ThrowableLethal Lethal;
-        [Js("bleed")] public readonly ThrowableBleed Bleed;
-        [Js("impulse")] public readonly double? Impulse;
+        [Js("raysMost", Optional = true)] public readonly double? RaysMost;
+        [Js("joules", Optional = true)] public readonly double? Joules;
+        [Js("fade", Optional = true)] public readonly double? Fade;
+        [Js("reach", Optional = true)] public readonly double? Reach;
+        [Js("lethal", Optional = true)] public readonly ThrowableLethal Lethal;
+        [Js("bleed", Optional = true)] public readonly ThrowableBleed Bleed;
+        [Js("impulse", Optional = true)] public readonly double? Impulse;
         [Js("blast")] public readonly ThrowableBlast Blast;
         [Js("flash")] public readonly ThrowableFlash Flash;
         [Js("ai")] public readonly ThrowableAi Ai;
@@ -3902,16 +3902,16 @@ namespace Hacs.Sim
     /// <summary>BladesGaps.zones.* (weapons.js).</summary>
     public sealed partial class BladesGapZone : TableRecord
     {
-        [Js("trunk")] public readonly JsValue Trunk;
-        [Js("UpperArm")] public readonly BladesGapZoneUpperArm UpperArm;
-        [Js("edge")] public readonly bool? Edge;
-        [Js("Thigh")] public readonly BladesGapZoneThigh Thigh;
-        [Js("head")] public readonly JsValue Head;
-        [Js("Forearm")] public readonly BladesGapZoneForearm Forearm;
-        [Js("Shank")] public readonly BladesGapZoneShank Shank;
-        [Js("helm")] public readonly string Helm;
-        [Js("under")] public readonly string Under;
-        [Js("open")] public readonly double? Open;
+        [Js("trunk", Optional = true)] [JsAny(typeof(BladesGapZoneTrunk))] public readonly JsValue Trunk;
+        [Js("UpperArm", Optional = true)] public readonly BladesGapZoneUpperArm UpperArm;
+        [Js("edge", Optional = true)] public readonly bool? Edge;
+        [Js("Thigh", Optional = true)] public readonly BladesGapZoneThigh Thigh;
+        [Js("head", Optional = true)] [JsAny(typeof(BladesGapZoneHead))] public readonly JsValue Head;
+        [Js("Forearm", Optional = true)] public readonly BladesGapZoneForearm Forearm;
+        [Js("Shank", Optional = true)] public readonly BladesGapZoneShank Shank;
+        [Js("helm", Optional = true)] public readonly string Helm;
+        [Js("under", Optional = true)] public readonly string Under;
+        [Js("open", Optional = true)] public readonly double? Open;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private BladesGapZone() { }
@@ -4105,9 +4105,9 @@ namespace Hacs.Sim
     /// <summary>BladesGapZone.trunk (weapons.js).</summary>
     public sealed partial class BladesGapZoneTrunk : TableRecord
     {
-        [Js("height")] public readonly double[] Height;
-        [Js("round")] public readonly double[] Round;
-        [Js("cap")] public readonly double? Cap;
+        [Js("height", Optional = true)] public readonly double[] Height;
+        [Js("round", Optional = true)] public readonly double[] Round;
+        [Js("cap", Optional = true)] public readonly double? Cap;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private BladesGapZoneTrunk() { }

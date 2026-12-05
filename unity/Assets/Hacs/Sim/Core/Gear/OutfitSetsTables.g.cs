@@ -117,16 +117,16 @@ namespace Hacs.Sim
     /// <summary>OutfitSet.patch (outfitsets.js).</summary>
     public sealed partial class OutfitSetPatch : TableRecord
     {
-        [Js("courage")] public readonly double? Courage;
-        [Js("extraMass")] public readonly double? ExtraMass;
-        [Js("helmet")] public readonly OutfitSetPatchHelmet Helmet;
-        [Js("protection")] public readonly OutfitSetPatchProtection Protection;
-        [Js("gaps")] public readonly OutfitSetPatchGaps Gaps;
-        [Js("bulletRating")] public readonly double? BulletRating;
-        [Js("breastplate")] public readonly double? Breastplate;
-        [Js("under")] public readonly string Under;
-        [Js("metal")] public readonly string Metal;
-        [Js("metalTo")] public readonly string[] MetalTo;
+        [Js("courage", Optional = true)] public readonly double? Courage;
+        [Js("extraMass", Optional = true)] public readonly double? ExtraMass;
+        [Js("helmet", Optional = true)] public readonly OutfitSetPatchHelmet Helmet;
+        [Js("protection", Optional = true)] public readonly OutfitSetPatchProtection Protection;
+        [Js("gaps", Optional = true)] public readonly OutfitSetPatchGaps Gaps;
+        [Js("bulletRating", Optional = true)] public readonly double? BulletRating;
+        [Js("breastplate", Optional = true)] public readonly double? Breastplate;
+        [Js("under", Optional = true)] public readonly string Under;
+        [Js("metal", Optional = true)] public readonly string Metal;
+        [Js("metalTo", Optional = true)] public readonly string[] MetalTo;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitSetPatch() { }
@@ -266,8 +266,8 @@ namespace Hacs.Sim
         [Js("mass")] public readonly double Mass = double.NaN;
         [Js("padding")] public readonly double Padding = double.NaN;
         [Js("curve")] public readonly double Curve = double.NaN;
-        [Js("face")] public readonly string Face;
-        [Js("hold")] public readonly string Hold;
+        [Js("face", Optional = true)] public readonly string Face;
+        [Js("hold", Optional = true)] public readonly string Hold;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitSetPatchHelmet() { }
@@ -332,11 +332,11 @@ namespace Hacs.Sim
     /// <summary>OutfitSetPatch.protection (outfitsets.js).</summary>
     public sealed partial class OutfitSetPatchProtection : TableRecord
     {
-        [Js("regions")] public readonly TableMap<OutfitSetGuard> Regions;
-        [Js("blunt")] public readonly double? Blunt;
-        [Js("cut")] public readonly double? Cut;
-        [Js("pierce")] public readonly double? Pierce;
-        [Js("bullet")] public readonly OutfitSetPatchProtectionBullet Bullet;
+        [Js("regions", Optional = true)] public readonly TableMap<OutfitSetGuard> Regions;
+        [Js("blunt", Optional = true)] public readonly double? Blunt;
+        [Js("cut", Optional = true)] public readonly double? Cut;
+        [Js("pierce", Optional = true)] public readonly double? Pierce;
+        [Js("bullet", Optional = true)] public readonly OutfitSetPatchProtectionBullet Bullet;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitSetPatchProtection() { }
@@ -404,8 +404,8 @@ namespace Hacs.Sim
         [Js("blunt")] public readonly double Blunt = double.NaN;
         [Js("cut")] public readonly double Cut = double.NaN;
         [Js("pierce")] public readonly double Pierce = double.NaN;
-        [Js("deflects")] public readonly bool? Deflects;
-        [Js("worn")] public readonly bool? Worn;
+        [Js("deflects", Optional = true)] public readonly bool? Deflects;
+        [Js("worn", Optional = true)] public readonly bool? Worn;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitSetGuard() { }
@@ -470,12 +470,12 @@ namespace Hacs.Sim
     /// <summary>OutfitSetPatch.gaps (outfitsets.js).</summary>
     public sealed partial class OutfitSetPatchGaps : TableRecord
     {
-        [Js("mail")] public readonly string[] Mail;
-        [Js("closed")] public readonly string[] Closed;
-        [Js("opens")] public readonly bool? Opens;
-        [Js("thrust")] public readonly double? Thrust;
-        [Js("swing")] public readonly double? Swing;
-        [Js("lacing")] public readonly double? Lacing;
+        [Js("mail", Optional = true)] public readonly string[] Mail;
+        [Js("closed", Optional = true)] public readonly string[] Closed;
+        [Js("opens", Optional = true)] public readonly bool? Opens;
+        [Js("thrust", Optional = true)] public readonly double? Thrust;
+        [Js("swing", Optional = true)] public readonly double? Swing;
+        [Js("lacing", Optional = true)] public readonly double? Lacing;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitSetPatchGaps() { }
@@ -544,8 +544,8 @@ namespace Hacs.Sim
     public sealed partial class OutfitSetPatchProtectionBullet : TableRecord
     {
         [Js("head")] public readonly double Head = double.NaN;
-        [Js("torso")] public readonly double? Torso;
-        [Js("limb")] public readonly double? Limb;
+        [Js("torso", Optional = true)] public readonly double? Torso;
+        [Js("limb", Optional = true)] public readonly double? Limb;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitSetPatchProtectionBullet() { }

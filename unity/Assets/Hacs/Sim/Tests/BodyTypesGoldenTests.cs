@@ -416,9 +416,9 @@ namespace Hacs.Sim.Tests
                 {
                     case "nothing": body = null; break;
                     case "no inputs": body = new BodyModel(); break;
-                    case "preset": body = new BodyModel { Inputs = T.Body.Presets[c["preset"].Text()] }; break;
+                    case "preset": body = new BodyModel { Inputs = new BodyInputsRecord { Build = T.Body.Presets[c["preset"].Text()].Build } }; break;
                     default:
-                        var inputs = new BodyInputs { Build = c["shoulder"].IsString ? EmptyBuild() : BuildOf(c) };
+                        var inputs = new BodyInputsRecord { Build = c["shoulder"].IsString ? EmptyBuild() : BuildOf(c) };
                         body = new BodyModel { Inputs = inputs };
                         break;
                 }

@@ -51,7 +51,7 @@ namespace Hacs.Sim
         [Js("second")] public readonly string[] Second;
         [Js("sword")] public readonly string Sword;
         [Js("short")] public readonly string Short;
-        [Js("third")] public readonly string[] Third;
+        [Js("third", Optional = true)] public readonly string[] Third;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private KitArms() { }
