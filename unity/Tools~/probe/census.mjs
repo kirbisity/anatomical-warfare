@@ -77,6 +77,18 @@ export class Census {
     a.lengthChanged ||= b.lengthChanged;
     a.lengths = [Math.min(a.lengths[0], b.lengths[0]), Math.max(a.lengths[1], b.lengths[1])];
     for (const name of b.typed) a.typed.add(name);
+    if (b.orders) {
+      a.orders ??= new Map();
+      for (const [kind, theirs] of b.orders) {
+        const mine = a.orders.get(kind);
+        if (!mine) {
+          a.orders.set(kind, theirs);
+          continue;
+        }
+        for (const [order, count] of theirs.orders) mine.orders.set(order, (mine.orders.get(order) ?? 0) + count);
+        for (const [key, seenAs] of Object.entries(theirs.nullish)) mine.nullish[key] = mine.nullish[key] && mine.nullish[key] !== seenAs ? 'both' : seenAs;
+      }
+    }
     for (const [key, slot] of b.keys) {
       if (a.keys.has(key)) this.mergeSlots(a.keys.get(key), slot);
       else a.keys.set(key, slot);
@@ -185,6 +197,21 @@ export class Census {
     }
     const prototype = Object.getPrototypeOf(value);
     if (prototype !== Object.prototype && prototype !== null) throw new Error(`census: an object of class ${prototype?.constructor?.name} at ${label}`);
+    // E1: an object with a string `kind` (an event, a move ...): the key orders seen per kind, and per kind which keys were present
+    // holding null or undefined (gen-shape KEY_ORDERS: how the source writes a kind's keys).
+    if (typeof value.kind === 'string') {
+      const root = this.find(cls);
+      root.orders ??= new Map();
+      let byKind = root.orders.get(value.kind);
+      if (!byKind) root.orders.set(value.kind, (byKind = { orders: new Map(), nullish: {} }));
+      const order = Object.keys(value).join(',');
+      byKind.orders.set(order, (byKind.orders.get(order) ?? 0) + 1);
+      for (const key of Object.keys(value)) {
+        if (value[key] !== null && value[key] !== undefined) continue;
+        const seenAs = value[key] === null ? 'null' : 'undefined';
+        byKind.nullish[key] = byKind.nullish[key] && byKind.nullish[key] !== seenAs ? 'both' : seenAs;
+      }
+    }
     for (const key of Object.keys(value)) {
       const root = this.find(cls);
       let keySlot = root.keys.get(key);
@@ -223,6 +250,7 @@ export class Census {
             id: found.id, kind: found.kind, labels: found.labels, visits: found.visits, typed: [...found.typed], lengthChanged: found.lengthChanged, lengths: found.lengths,
             keys: [...found.keys].map(([key, child]) => [key, slotId(child)]),
             elem: found.elem && slotId(found.elem), mkey: found.mkey && slotId(found.mkey), mval: found.mval && slotId(found.mval),
+            orders: found.orders ? [...found.orders].map(([kind, byKind]) => [kind, [...byKind.orders], byKind.nullish]) : null,
           });
         }
       }
@@ -246,6 +274,7 @@ export class Census {
       cls.elem = c.elem === null ? null : slots[c.elem];
       cls.mkey = c.mkey === null ? null : slots[c.mkey];
       cls.mval = c.mval === null ? null : slots[c.mval];
+      if (c.orders) cls.orders = new Map(c.orders.map(([kind, orders, nullish]) => [kind, { orders: new Map(orders), nullish }]));
       classes.set(c.id, cls);
     }
     data.slots.forEach((s, at) => { for (const [kind, id] of Object.entries(s.cls)) slots[at].cls[kind] = classes.get(id); });

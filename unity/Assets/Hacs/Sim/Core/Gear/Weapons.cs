@@ -74,8 +74,8 @@ namespace Hacs.Sim
 
         /// <summary>
         /// buildOf(spec, shaftFrom) (weapons.js:1735): the weapon's build (a fresh object), or NO_BUILD for one that does not wear here: the one
-        /// object <paramref name="memo"/> holds (memo.NoBuild, per world), the same each call. `ShaftRadius` is NaN where the source's is undefined
-        /// (no own radius and no spec radius: no table weapon), as E0's Build has no undefined there.
+        /// object <paramref name="memo"/> holds (memo.NoBuild, per world), the same each call. `ShaftRadius` is null where the source's is undefined
+        /// (no own radius and no spec radius: no table weapon); Build.ShaftRadius holds that undefined (E1: written `{u:1}`).
         /// </summary>
         public static Build BuildOf(WeaponsMemo memo, WeaponSpec spec, double shaftFrom)
         {
@@ -89,7 +89,7 @@ namespace Hacs.Sim
             string blade = Defined(own, "blade") ? own.Blade : Truthy(edge) && !Truthy(shaft) ? edge : null;
             return new Build
             {
-                Edge = edge, Blade = blade, Shaft = shaft, ShaftRadius = own?.ShaftRadius ?? spec.Radius ?? double.NaN, Langets = own?.Langets ?? 0,
+                Edge = edge, Blade = blade, Shaft = shaft, ShaftRadius = own?.ShaftRadius ?? spec.Radius, Langets = own?.Langets ?? 0,
                 Section = JsValue.OfObject(own?.Section),
             };
         }
@@ -429,14 +429,15 @@ namespace Hacs.Sim
 
         /// <summary>
         /// createWeapon(kind) (weapons.js:2710): a fighter's weapon in hand, or null for no such weapon. The keys the source sets to undefined keep
-        /// their defaults (null / Undefined). WeaponInHand mirrors E0's Weapon field for field until E1 types Weapon.Spec as the table's spec.
+        /// their defaults (null / Undefined), and a C#-made Weapon writes them `{u:1}` ([Js(Undefined = true)]). E0's Weapon (gen-shape), its
+        /// Spec the table's own WeaponSpec (E1; C6b.1's interim WeaponInHand is gone).
         /// </summary>
-        public static WeaponInHand CreateWeapon(Tables t, string kind)
+        public static Weapon CreateWeapon(Tables t, string kind)
         {
             WeaponSpec spec = kind == null ? null : t.Weapons.Weapons[kind];
             if (spec == null) return null;
             bool left = spec.Hand == "l";
-            return new WeaponInHand
+            return new Weapon
             {
                 Kind = kind, Spec = spec, Main = left ? "l" : "r", Off = left ? "r" : "l", Held = true, TwoHanded = spec.Hands != "one",
                 Dir = new double[] { 1, 0, 0 }, Spin = new double[] { 0, 0, 0 }, Tip = new double[] { 0, 0, 0 }, TipPrev = JsValue.Null, TipVelocity = new double[] { 0, 0, 0 }, Strain = 0,
@@ -467,7 +468,7 @@ namespace Hacs.Sim
             double reach = double.PositiveInfinity;
             if (stuff != null && Truthy(stuff.Modulus) && build.ShaftRadius > 0)
             {
-                double shaftRadius = build.ShaftRadius;
+                double shaftRadius = build.ShaftRadius.Value;
                 double outer = Truthy(spec.Build?.ShaftTop) ? JsMath.Sqrt(shaftRadius * spec.Build.ShaftTop.Value) : shaftRadius;
                 double inner = outer * (stuff.IsUndefined("bore") ? 0 : stuff.Bore);
                 double perMass = (stuff.Modulus * (outer * outer + inner * inner)) / (4 * stuff.Density);

@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
+using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 using NUnit.Framework;
 
@@ -58,6 +59,13 @@ namespace Hacs.Sim.Tests
                 case string s: o.Add(path + "|s|" + s); return;
                 case bool b: o.Add(path + "|b|" + (b ? "true" : "false")); return;
                 case IDictionary _: throw new InvalidOperationException(path);
+                // A mixed key (E1: MoveSpec.Hilt, a string or a bool): its value; undefined is an absent key.
+                case JsValue j:
+                    if (j.Kind == JsKind.String) Leaves(j.Text, path, o);
+                    else if (j.Kind == JsKind.Bool) Leaves(j.Bool, path, o);
+                    else if (j.Kind == JsKind.Number) Leaves(j.Number, path, o);
+                    else if (j.Kind != JsKind.Undefined) throw new InvalidOperationException(path + ": a " + j.Kind);
+                    return;
             }
             Type type = value.GetType();
             if (type.IsArray || (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>)))

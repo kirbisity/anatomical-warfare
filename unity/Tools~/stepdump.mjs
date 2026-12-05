@@ -6,7 +6,8 @@
 //       JSON.stringify(snapshotWorld(root)) file each, plus `index.json` (what each file is, the events so far) and, for each step,
 //       `world.json`: snapshotWorld(world) at the step's start (the source's own format). A boundary between two phases of one
 //       level is one state: written once, both edges listed. Fights: duel, 2v2 (tools/snapshot.js's), staff (tools/oracle.js's
-//       smash, parried), sarhu60 (tools/oracle.js BATTLES).
+//       smash, parried), sarhu60 (tools/oracle.js BATTLES), scenario-<key> (every level of scenarios.js, scenarioWorld), animals
+//       (gorilla against humanoid: fixed builds).
 //   node unity/Tools~/stepdump.mjs --fixtures
 //       the committed set: a few boundaries of the duel's steps 2 and 300 into unity/Assets/Hacs/Sim/Tests/Probes~/duel, and
 //       Tests/Golden/step-order.json (the phases one real step fired, in order). Byte-identical on a rerun.
@@ -19,9 +20,10 @@
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { writeGeneratedFile } from './genfile.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
@@ -39,7 +41,12 @@ function fights(S) {
       S.step(world, 1 / 60);
     }
   };
+  // E1: every level as scenarios.js scenarioWorld builds it (`--fight scenario-carrhae`: the name is a directory), and an animal
+  // against a robot.
+  const levels = Object.fromEntries(Object.keys(S.SCENARIOS).map((key) => [`scenario-${key}`,{ make: () => S.scenarioWorld(key, 1), drive: loop }]));
   return {
+    ...levels,
+    animals: { make: () => S.cases.duel('gorilla', 'humanoid', 1), drive: loop },
     duel: { make: () => S.cases.duel('plate', 'tosei', 7), drive: loop },
     '2v2': { make: () => S.cases.team(['plate', 'footSpear'], ['tosei', 'mingDao'], 7), drive: loop },
     sarhu60: { make: () => S.cases.scaledBattle('sarhu', 60, 1), drive: loop },
@@ -87,6 +94,9 @@ async function dump({ fight, steps, dir, only }) {
   let seq = 0;
   // A boundary name, or the name at one substep (`after:substep:contacts@0`).
   const keep = (name, at) => !only || only.has(name) || only.has(`${name}@${at}`);
+  // index.json is text (the snapshot files are one line each): written again in the line endings it had (a clean rerun leaves git clean).
+  const indexFile = join(dir, fight, 'index.json');
+  const indexCrlf = existsSync(indexFile) && readFileSync(indexFile, 'utf8').includes('\r\n');
   rmSync(join(dir, fight), { recursive: true, force: true });
   globalThis.__hacsProbe = (edge, level, phase, probed, locals) => {
     if (probed !== world) return;
@@ -119,7 +129,8 @@ async function dump({ fight, steps, dir, only }) {
   };
   setup.drive(world, last);
   globalThis.__hacsProbe = undefined;
-  writeFileSync(join(dir, fight, 'index.json'), `${JSON.stringify({ fight, steps, records: index }, null, 1)}\n`);
+  const indexText = `${JSON.stringify({ fight, steps, records: index }, null, 1)}\n`;
+  writeFileSync(indexFile, indexCrlf ? indexText.replace(/\n/g, '\r\n') : indexText);
   return order;
 }
 
@@ -146,7 +157,7 @@ async function fixtures() {
   const order = await dump({ fight: 'duel', steps: [2, 300], dir, only: new Set(FIXTURE_BOUNDARIES) });
   // The golden harness's file shape (golden/run.mjs writeGolden), with this script as its source.
   const golden = { version: 1, source: 'unity/Tools~/stepdump.mjs --fixtures', tables: stepOrder(order) };
-  writeFileSync(join(ROOT, 'unity', 'Assets', 'Hacs', 'Sim', 'Tests', 'Golden', 'step-order.json'), `${JSON.stringify(golden, null, 2)}\n`);
+  writeGeneratedFile(join(ROOT, 'unity', 'Assets', 'Hacs', 'Sim', 'Tests', 'Golden', 'step-order.json'), `${JSON.stringify(golden, null, 2)}\n`, { generator: 'stepdump.mjs --fixtures' });
 }
 
 /** worldHash and the snapshot's sha256 after `steps`, in this process, as `mode` says: plain | hooked | probed. */
