@@ -1,0 +1,99 @@
+// The helmets, plumes, crests and scabbards (slice G4-W2): the JS page's meshes (Hacs.Viewer.HelmetMeshes) with the helmets' sheets (albedo, normal, orm: helmmaps.js).
+// A vertex carries its albedo in its colour (alpha 255: a back face of a double-sided material), in uv0 its sheet coordinates and in uv1 its roughness (x, the JS's
+// times 100 over 100) and metalness (y). _Mode, as helmetbake.mjs writes it per piece:
+//   0 plain      the vertex albedo, its own roughness and metalness (no sheet: the shared 1x1 default maps change nothing);
+//   1 sheet      helmMaterial: albedo = colour x sheet, the sheet's normal (strength _Relief), roughness x orm.g, metalness x orm.b; the normal's alpha < 0.5 is cut away
+//                where _Cut is 1 (the sights and breaths of a sallet);
+//   2 lacquer    maskMaterial (a war mask in lacquer): the tint over the sheet where the albedo's alpha says lacquer, the red inside on a back face, the normal's alpha cuts;
+//   3 steel mask maskSteelMaterial: the helmet's steel with the sheet's relief, a back face darkened to 0.45.
+// Not ported: the toon bands of the page's cloth (Unity lights it as a plain material), the steel's reflection of the page's painted sky (a part of it as _Sheen), the
+// armour decoration over the steel. Built-in render pipeline.
+Shader "Hacs/Helm"
+{
+    Properties
+    {
+        _Color ("Tint", Color) = (1, 1, 1, 1)
+        _Albedo ("Sheet albedo", 2D) = "white" {}
+        _Normal ("Sheet normal (alpha: the cut-out)", 2D) = "white" {}
+        _Orm ("Sheet orm", 2D) = "white" {}
+        _Mode ("Mode", Float) = 0
+        _Cut ("Cut the normal's alpha out", Float) = 0
+        _Relief ("Normal strength", Float) = 1
+        _MaskTint ("Mask lacquer", Color) = (0, 0, 0, 1)
+        _MaskInside ("Mask inside", Color) = (0.541, 0.133, 0.078, 1)
+        _Sheen ("Metal sheen", Range(0, 1)) = 0.5
+    }
+    SubShader
+    {
+        Tags { "RenderType" = "Opaque" }
+        CGPROGRAM
+        #pragma surface surf Standard vertex:vert addshadow fullforwardshadows
+        #pragma multi_compile_instancing
+        #pragma target 3.5
+
+        sampler2D _Albedo, _Normal, _Orm;
+        float _Mode, _Cut, _Relief;
+        fixed4 _MaskTint, _MaskInside;
+        half _Sheen;
+
+        struct Input
+        {
+            float2 uv_Albedo;
+            float4 vcolor;
+            float2 pbr;
+        };
+
+        UNITY_INSTANCING_BUFFER_START(Props)
+            UNITY_DEFINE_INSTANCED_PROP(fixed4, _Color)
+        UNITY_INSTANCING_BUFFER_END(Props)
+
+        void vert(inout appdata_full v, out Input o)
+        {
+            UNITY_INITIALIZE_OUTPUT(Input, o);
+            o.vcolor = v.color;
+            o.pbr = v.texcoord1.xy;
+        }
+
+        void surf(Input IN, inout SurfaceOutputStandard o)
+        {
+            fixed3 side = UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb;
+            fixed3 albedo = IN.vcolor.rgb * side;
+            half rough = IN.pbr.x;
+            half metal = IN.pbr.y;
+            bool back = IN.vcolor.a > 0.5;
+            float3 normal = float3(0, 0, 1);
+            if (_Mode > 0.5)
+            {
+                fixed4 sheet = tex2D(_Albedo, IN.uv_Albedo);
+                fixed4 relief = tex2D(_Normal, IN.uv_Albedo);
+                fixed3 orm = tex2D(_Orm, IN.uv_Albedo).rgb;
+                if ((_Cut > 0.5 || _Mode > 1.5) && relief.a < 0.5) clip(-1);
+                normal = relief.rgb * 2 - 1;
+                normal.xy *= _Relief;
+                normal = normalize(normal);
+                rough = saturate(rough * orm.g);
+                metal = metal * orm.b;
+                if (_Mode < 1.5) albedo = albedo * sheet.rgb;
+                else if (_Mode < 2.5)
+                {
+                    fixed3 tint = GammaToLinearSpace(_MaskTint.rgb);
+                    albedo = lerp(sheet.rgb, sheet.rgb * tint + max(sheet.rgb - 0.86, 0) * fixed3(1.7, 0.6, 0.35), sheet.a);
+                    if (back) albedo = GammaToLinearSpace(_MaskInside.rgb) * (0.8 + 0.25 * sheet.a);
+                }
+                else
+                {
+                    albedo = albedo * sheet.rgb;
+                    if (back) albedo *= 0.45;
+                }
+            }
+            o.Albedo = albedo;
+            o.Normal = normal;
+            // (a metal takes its colour in its reflection, and the scene has no sky to reflect: held part way to a plain, glossy dielectric, as Hacs/Props does)
+            o.Metallic = metal * _Sheen;
+            o.Smoothness = saturate(1 - rough) * 0.85;
+            o.Alpha = 1;
+        }
+        ENDCG
+    }
+    Fallback "Diffuse"
+}
