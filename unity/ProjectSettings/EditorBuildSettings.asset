@@ -11,4 +11,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Hacs/Viewer/Battle.unity
     guid: a85b102471548ff4b9049c13de8093e2
+  - enabled: 1
+    path: Assets/Hacs/Viewer/Showcase/Showcase.unity
+    guid: 5951612b3f243c846a1c0f63a528bcf4
   m_configObjects: {}
