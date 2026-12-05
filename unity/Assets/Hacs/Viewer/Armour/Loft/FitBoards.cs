@@ -46,7 +46,8 @@ namespace Hacs.Viewer
                 {
                     FitRing ring = mesh.Rings[rider.Rings[k]];
                     double was = rider.Was[k];
-                    moved += rider.Weights[k] * (was > 1e-6 ? PieceRadius(mesh, ring, mesh.RingPoints[ring.Id], rider.Angle) / was : 1);
+                    int[] points = rider.Points?[k] ?? mesh.RingPoints[ring.Id];
+                    moved += rider.Weights[k] * (was > 1e-6 ? PieceRadius(mesh, ring, points, rider.Angle) / was : 1);
                 }
                 if (Math.Abs(moved - 1) < 1e-4) continue;
                 D3 p = mesh.P(rider.Vertex), c = rider.Centre;

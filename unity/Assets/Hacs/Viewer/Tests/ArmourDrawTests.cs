@@ -32,11 +32,32 @@ namespace Hacs.Viewer.Tests
         [Test]
         public void TheDuelMenArePaintedAndSplitFromTheReplayAsThePageDoes()
         {
-            RecordedJsFrames duel = Replay("duel");
-            foreach (GBody g in Gold.bodies)
+            foreach (GBody g in Gold.bodies) PaintedAsThePage(g);
+        }
+
+        private static Golden _census;
+
+        /// <summary>The census's men (slice G4-W1e: Tests/Golden/loftcensus.json) painted and split from their replays as the page does.</summary>
+        [TestCase("2v2/1")]
+        [TestCase("2v2/3")]
+        [TestCase("mounted/0")]
+        [TestCase("mounted/1")]
+        [TestCase("sarhu60/0")]
+        [TestCase("sarhu60/30")]
+        [TestCase("staff/0")]
+        public void TheCensusManIsPaintedAndSplitFromTheReplayAsThePageDoes(string key)
+        {
+            _census ??= JsonUtility.FromJson<Golden>(File.ReadAllText(Path.Combine(Viewer, "Tests", "Golden", "loftcensus.json")));
+            GBody g = Array.Find(_census.bodies, b => b.key == key);
+            Assert.NotNull(g, key + " in the golden");
+            PaintedAsThePage(g);
+        }
+
+        private static void PaintedAsThePage(GBody g)
+        {
             {
-                int index = g.key == "duel/0" ? 0 : 1;
-                FighterInfo man = duel.Fighter(index);
+                string[] fightIndex = g.key.Split('/');
+                FighterInfo man = Replay(fightIndex[0]).Fighter(int.Parse(fightIndex[1]));
                 string k = g.key + " ";
                 Assert.AreEqual(g.corner, HexOf(man.CornerColour), k + "the side's colour the golden painted with");
                 // (the golden paints the skin 0xc89a78; the replay's own skin is logged; and the time it takes, the second time with every table loaded)
@@ -158,7 +179,7 @@ namespace Hacs.Viewer.Tests
                     census.Append("2v2/").Append(i).Append(' ').Append(source.Fighter(i).Name).Append(": ").Append(armour != null ? "armour" : note).Append('\n');
                 }
                 Debug.Log("ArmourDraw 2v2:\n" + census);
-                Assert.AreEqual(2, armoured, "the knight and the samurai");
+                Assert.AreEqual(4, armoured, "every man of the 2v2 (G4-W1e: the census as far as it is ported)");
                 bodies.Draw(source, frame, camera);
                 Assert.AreEqual(4, bodies.Instances, "every man drawn, armoured or bare");
             });

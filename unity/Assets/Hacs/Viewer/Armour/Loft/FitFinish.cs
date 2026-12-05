@@ -697,7 +697,8 @@ namespace Hacs.Viewer
             FitBase b = mesh.Base;
             // (The belly's dome is never left out under a waistband, to its very edge.)
             for (int index = 0; index < b.Count; index++) if (b.Swell[index] > 0) inside[b.Start + index] = 0;
-            // (Nor, on a family body, the trunk's skin no piece lies over: skinInTheOpen; not under armour, and not ported: FitCloth throws.)
+            // (Nor, on a family body, the trunk's skin no piece lies over: skinInTheOpen.)
+            if (b.Open != null) for (int index = 0; index < b.Open.Length; index++) if (b.Open[index] != 0) inside[b.Start + index] = 0;
             if (b.ArmFlesh != null)
             {
                 List<double[]> trunkCover = mesh.Cover.TryGetValue("trunk", out List<double[]> tc) ? tc : null;

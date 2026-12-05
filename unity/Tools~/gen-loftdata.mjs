@@ -9,6 +9,9 @@
 //   from src/armourkinds.js  ARMOR_KINDS, MAIL, SPLINTED_SHIN, SPLINTED_SLEEVE
 //   from src/detailmaps.js   every exported table (DETAIL_ARMOUR, ARMOUR_TILES, ARMOUR_EDGES, ARMOUR_COVERAGE, CLOTH_*, DRAPE_RULE, HELMET_*,
 //                            MACHINE_TILES, MOULDED_TILES, INTERFACED_ROLES, DETAIL_MAPS, ...), in the module's export order
+//   from src/clothwear.js    OUTFIT_STATION, STATION_WEAR, CLOTH_WEAR (the worn colours' tables)
+// It is the lofted armour's one copy of the page's tables, its build's and its paint's (G4-W1e: the paint read detailmaps.js's and
+// clothwear.js's from a JSON text gen-painttables.mjs wrote, PaintTables.g.cs, before).
 // ARMOR_KINDS is also unity/Assets/Hacs/Sim/Data/armourkinds.json (the sim's); this throws if the two differ.
 // The encoding is the dress record's value tree (unity/Tools~/dressrecord.mjs; Viewer/Frames/DressRecord.cs DressValue), the file being
 // "HLFT" u32 version(1), then one value: u8 tag, then
@@ -32,11 +35,16 @@ const { load } = await import(pathToFileURL(join(HERE, 'golden', 'run.mjs')).hre
 const loft = await load('src/loftbody.js');
 const kinds = await load('src/armourkinds.js');
 const detail = await load('src/detailmaps.js');
+const wear = await load('src/clothwear.js');
 
 const TABLES = {};
 for (const name of ['LOFT', 'TOPS', 'FILLET']) TABLES[name] = loft[name];
 for (const name of ['ARMOR_KINDS', 'MAIL', 'SPLINTED_SHIN', 'SPLINTED_SLEEVE']) TABLES[name] = kinds[name];
 for (const name of Object.keys(detail)) if (typeof detail[name] !== 'function') TABLES[name] = detail[name];
+for (const name of ['OUTFIT_STATION', 'STATION_WEAR', 'CLOTH_WEAR']) {
+  if (name in TABLES) throw new Error(`clothwear.js ${name}: a table of that name is read already`);
+  TABLES[name] = wear[name];
+}
 
 // The sim's copy of ARMOR_KINDS is the same table (E0's encoding: undefined keys dropped).
 const sim = JSON.parse(readFileSync(SIM_KINDS, 'utf8')).tables.ARMOR_KINDS;

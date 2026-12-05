@@ -72,6 +72,31 @@ const BODIES = [
   { key: 'duel/0', fighter: 0 },
   { key: 'duel/1', fighter: 1 },
 ];
+// The census (slice G4-W1e): every other man of the pilot replays drawn in full (a BASE record and a dress record), each pilot's world made
+// as unity/Tools~/replay.mjs `fights` makes it (the body is built when the world is: what the fight does after does not change it). Written
+// to loftcensus.json, the same per-man shape as loftarmour.json's without the stage dumps (kept under the size the goldens keep to);
+// `--dump DIR` writes the census with its stages too, for a scratch harness.
+const ride = (key) => {
+  const inputs = structuredClone(S.cases.WARRIOR.get(key));
+  inputs.mounted = true;
+  return inputs;
+};
+const WORLDS = {
+  staff: () => S.cases.duel(S.oracle.STAFF_SMASH.monk, S.oracle.STAFF_SMASH.knight, 1),
+  '2v2': () => S.cases.team(['plate', 'footSpear'], ['tosei', 'mingDao'], 7),
+  mounted: () => S.createWorld([{ inputs: ride('sipahi'), corner: 'red' }, { inputs: ride('kheshig'), corner: 'blue' }], { seed: 3, arena: { halfX: 40, halfZ: 24 } }),
+  sarhu60: () => S.cases.scaledBattle('sarhu', 60, 1),
+};
+const CENSUS = [
+  { key: '2v2/1', fight: '2v2', fighter: 1 },
+  { key: '2v2/3', fight: '2v2', fighter: 3 },
+  { key: 'mounted/0', fight: 'mounted', fighter: 0 },
+  { key: 'mounted/1', fight: 'mounted', fighter: 1 },
+  { key: 'sarhu60/0', fight: 'sarhu60', fighter: 0 },
+  { key: 'sarhu60/30', fight: 'sarhu60', fighter: 30 },
+  { key: 'staff/0', fight: 'staff', fighter: 0 },
+];
+const CENSUS_OUT = join(root, 'unity', 'Assets', 'Hacs', 'Viewer', 'Tests', 'Golden', 'loftcensus.json');
 
 /** A JSON text of a value as the JS holds it, key order kept, numbers as the shortest text that parses back to the same double. */
 const jsonOf = (value) => JSON.stringify(value, (key, v) => (typeof v === 'number' && !Number.isFinite(v) ? String(v) : v));
@@ -117,12 +142,36 @@ function make() {
   const world = S.cases.duel('plate', 'tosei', 7);
   const roles = [];
   const bodies = [];
-  for (const spec of BODIES) {
-    const fighter = world.fighters[spec.fighter];
+  for (const spec of BODIES) bodies.push(manOf(world.fighters[spec.fighter], spec.key, `duel fighter ${spec.fighter}`, roles, true));
+  const json = { version: 1, source: 'unity/Tools~/golden/loftarmour.mjs', roles, bodies };
+  return `${JSON.stringify(json, null, 1)}\n`;
+}
+
+/** The census's men (CENSUS), each from his pilot's world; with their stage dumps where `withStages`. */
+function makeCensus(withStages) {
+  const roles = [];
+  const bodies = [];
+  const worlds = new Map();
+  for (const spec of CENSUS) {
+    if (!worlds.has(spec.fight)) worlds.set(spec.fight, WORLDS[spec.fight]());
+    const man = manOf(worlds.get(spec.fight).fighters[spec.fighter], spec.key, `${spec.fight} fighter ${spec.fighter}`, roles, withStages);
+    // (outfitOf(inputs).spec.gaps.mail as the JS holds it: an array of names, 'all', or none)
+    man.build.mailGapsJson = jsonOf(outfits.outfitOf(worlds.get(spec.fight).fighters[spec.fighter].body.inputs).spec?.gaps?.mail ?? null);
+    if (!Array.isArray(JSON.parse(man.build.mailGapsJson))) man.build.mailGaps = [];
+    bodies.push(man);
+  }
+  const json = { version: 1, source: 'unity/Tools~/golden/loftarmour.mjs (the census)', roles, bodies };
+  return `${JSON.stringify(json, null, 1)}\n`;
+}
+
+/** One man's golden: his inputs and records, the build's stages (where `withStages`), the final arrays, the paint and the split. */
+function manOf(fighter, key, where, roles, withStages) {
+  {
+    const spec = { key };
     const body = fighter.body;
     const stages = {};
     globalThis.__stage = (name, mesh, parts) => {
-      stages[name] = name === 'pre' ? dumpMesh(mesh, roles, {}) : { vertices: mesh.positions.length / 3, positions: f64s(mesh.positions), weightPositions: f64s(mesh.weightPositions) };
+      if (withStages) stages[name] = name === 'pre' ? dumpMesh(mesh, roles, {}) : { vertices: mesh.positions.length / 3, positions: f64s(mesh.positions), weightPositions: f64s(mesh.weightPositions) };
       void parts;
     };
     const built = L.buildLoftBody(body, { ...L.baseLoftOptions(false), base: true });
@@ -169,9 +218,9 @@ function make() {
       } else target = steel ? 1 : cell !== null ? (detail.metalClothCell(cell) ? 4 : 3) : worn ? 5 : 0;
       split.push(target);
     }
-    bodies.push({
+    return {
       key: spec.key,
-      source: `duel fighter ${spec.fighter} (${body.inputs.name})`,
+      source: `${where} (${body.inputs.name})`,
       sex: body.inputs.sex === 'female' ? 'female' : 'male',
       corner,
       inputs: jsonOf(body.inputs),
@@ -221,10 +270,8 @@ function make() {
         outfit: outfits.outfitOf(body.inputs).kind,
         mailGaps: outfits.outfitOf(body.inputs).spec?.gaps?.mail ?? [],
       },
-    });
+    };
   }
-  const json = { version: 1, source: 'unity/Tools~/golden/loftarmour.mjs', roles, bodies };
-  return `${JSON.stringify(json, null, 1)}\n`;
 }
 
 /** The rings the loft made (loft() notes each against its piece): per ring its piece, t, centre, axes, depth, width, kind, part. Only the ones the pieces were lofted on. */
@@ -234,12 +281,25 @@ function ringsOf(mesh) {
   return [...seen.keys()].map((ring) => ({ piece: ring.piece, kind: ring.kind ?? '', t: f64(ring.t), depth: f64(ring.depth), width: f64(ring.width) }));
 }
 
-const text = make();
+const dumpAt = process.argv.indexOf('--dump');
+if (dumpAt >= 0) {
+  const file = join(process.argv[dumpAt + 1], 'loftcensus-stages.json');
+  writeFileSync(file, makeCensus(true), 'utf8');
+  console.log(`${file}: the census with its stages`);
+  process.exit(0);
+}
+const outputs = [[OUT, make(), BODIES.length], [CENSUS_OUT, makeCensus(false), CENSUS.length]];
 if (process.argv.includes('--check')) {
   // (Ignoring line endings: the repo checks out CRLF on Windows, as genfile.mjs does.)
-  const same = existsSync(OUT) && readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') === text.replace(/\r\n/g, '\n');
-  console.log(`loftarmour.json: ${text.length} bytes, ${same ? 'the same as the file on disk' : 'DIFFERENT or missing'}`);
-  process.exit(same ? 0 : 1);
+  let all = true;
+  for (const [file, text] of outputs) {
+    const same = existsSync(file) && readFileSync(file, 'utf8').replace(/\r\n/g, '\n') === text.replace(/\r\n/g, '\n');
+    console.log(`${file.split(/[\\/]/).pop()}: ${text.length} bytes, ${same ? 'the same as the file on disk' : 'DIFFERENT or missing'}`);
+    all &&= same;
+  }
+  process.exit(all ? 0 : 1);
 }
-writeFileSync(OUT, text, 'utf8');
-console.log(`loftarmour.json: ${text.length} bytes, ${BODIES.length} bodies`);
+for (const [file, text, count] of outputs) {
+  writeFileSync(file, text, 'utf8');
+  console.log(`${file.split(/[\\/]/).pop()}: ${text.length} bytes, ${count} bodies`);
+}
