@@ -6,14 +6,21 @@
 //   node unity/Tools~/replay.mjs --fight duel         one of them
 //   node unity/Tools~/replay.mjs --fight sarhu --men 600 --steps 240 --out <dir>   a bigger one (not a pilot: the viewer's stress case)
 //   node unity/Tools~/replay.mjs --check              every pilot fight rerun in a fresh process and compared byte for byte
-//                                                     with the file on disk (exit 1 if one differs or is missing)
+//                                                     with the file on disk, and its world at the end hashed (sim.js worldHash)
+//                                                     against the same fight run unrecorded in another (the recorder changes
+//                                                     nothing); exit 1 if one differs or is missing
+//   node unity/Tools~/replay.mjs --fight duel --hash recorded|plain   that hash alone, of a recorded or an unrecorded run
 //   node unity/Tools~/replay.mjs --list               the fights
 //
-// ---- HRPL format, version 1 -------------------------------------------------------------------------------------------------
+// ---- HRPL format, version 2 -------------------------------------------------------------------------------------------------
+// Version 2 is version 1 with each fighter's BODY block (below, after his horse): what the Unity port's lofted body builds his skin
+// from (slice G2: unity/Tools~/bodyrecord.mjs says what each number is and where the source reads it). Version 1 files carry
+// none; a reader of both draws a v1 fighter as G1 did. Set-piece events (those before frame 0, the staff's throw) are kept, at
+// frame 0 (v1 dropped them).
 // The file is ONE gzip stream (Unity reads it with System.IO.Compression.GZipStream, no tool needed). Inside it, little-endian,
 // no padding:
 //
-//   "HRPL" u16 version(=1) u16 0
+//   "HRPL" u16 version(=2; 1: no BODY blocks) u16 0
 //   f32 stepHz            the source's step rate (60: tools run think + step at 1/60 s)
 //   u16 stride            source steps per recorded frame (1: every step); one frame lasts stride / stepHz seconds
 //   u32 frames            frame 0 is the world as made (after any set piece), frame k the world after k * stride steps
@@ -29,6 +36,12 @@
 //           u32 skin, u32 cloth (the outfit's top), u32 legs (its bottom), u32 armour, u32 helm (each ARGB, alpha 0: none),
 //           f32 radii[9]: head, trunk, upperArm, forearm, thigh, shank, hand, foot, neck (m, the body's skin radii),
 //           u8 horse (0: none; else) u32 coat ARGB, f32 withers, u8 capsules, u8 legs, f32 capsuleRadius[capsules]
+//           BODY (v2): u8 flags (bodyrecord.mjs FLAGS: 1 female, 2 gloved fists, 4 corset, 8 armoured, 16 a rigid breastplate,
+//           32 the plain loft's painted ribs wanted), u16 template (the fighter whose body a crowd man is drawn with: his own index
+//           where he is not a crowd man), f64 breastplate[2] (t from, to; 0 0: none), f64 heightM, f64 neckIndex,
+//           f64 lengths[10] (bodyrecord.mjs LENGTHS: ankle shank thigh trunk neckToHead hipSpan shoulderSpan upperArm forearmToFist
+//           headRadius), f64 segments[9][4] (bodyrecord.mjs SEGMENTS: trunk lUpperArm rUpperArm lForearm rForearm lThigh rThigh
+//           lShank rShank; each skinRadius muscleRadius tissue.muscle tissue.fat). Doubles: the loft is built from them exactly.
 //   FRAMES  for each frame, for each fighter, in this order:
 //           u8 flags      bits 0-1 state (0 up, 1 down, 2 out: dead or out of the fight), bit 2 main weapon held, bit 3 off-hand weapon
 //                         held, bit 4 shield on the arm, bit 5 shield is a rectangle (else a disc), bit 6 on his horse, bit 7 his horse is
@@ -53,6 +66,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { bodyRecord, bodyRecordSource, crowdTemplates } from './bodyrecord.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
@@ -63,7 +77,7 @@ const argument = (name) => {
   return at >= 0 ? process.argv[at + 1] : undefined;
 };
 
-const VERSION = 1;
+const VERSION = 2;
 const STEP_HZ = 60;
 const QUANTUM = 0.001;
 const CORNER_COLOURS = { red: 0xc8262c, blue: 0x2457c5 };
@@ -90,6 +104,7 @@ class Writer {
   u32(v) { this.room(4); this.buffer.writeUInt32LE(v >>> 0, this.at); this.at += 4; }
   i32(v) { this.room(4); this.buffer.writeInt32LE(v, this.at); this.at += 4; }
   f32(v) { this.room(4); this.buffer.writeFloatLE(v, this.at); this.at += 4; }
+  f64(v) { this.room(8); this.buffer.writeDoubleLE(v, this.at); this.at += 8; }
   str(s) {
     const bytes = Buffer.from(String(s ?? ''), 'utf8').subarray(0, 255);
     this.u8(bytes.length);
@@ -203,8 +218,8 @@ function arenaOf(world, OPEN_PLAINS, seed) {
   return arena;
 }
 
-/** The static record of a fighter and (if he rides) his horse. */
-function fighterInfo(S, fighter, horse) {
+/** The static record of a fighter and (if he rides) his horse; `template` his crowd template (bodyrecord.mjs). */
+function fighterInfo(S, fighter, horse, template) {
   const { body } = fighter;
   const inputs = body.inputs;
   const look = S.outfitOf(inputs).look ?? {};
@@ -222,6 +237,8 @@ function fighterInfo(S, fighter, horse) {
     helm: argb(look.head?.color),
     radii,
     horse: horse ? { coat: argb(horse.coat), withers: horse.withers, capsules: horse.shape.parts.length, legs: horse.shape.legs.length, radii: horse.shape.parts.map((part) => part.radius * horse.withers) } : null,
+    body: bodyRecord(S.bodyRecord, body),
+    template,
   };
 }
 
@@ -247,7 +264,8 @@ async function loadSource() {
   const outfits = await import('../../src/outfits.js');
   const skin = await import('../../src/skintones.js');
   const body = await import('../../src/body.js');
-  return { ...S, outfitOf: outfits.outfitOf, lookSkinHex: skin.lookSkinHex, P: body.P };
+  const record = await bodyRecordSource((path) => import(new URL(`../../${path}`, import.meta.url).href));
+  return { ...S, outfitOf: outfits.outfitOf, lookSkinHex: skin.lookSkinHex, P: body.P, bodyRecord: record };
 }
 
 /** OPEN_PLAINS lives in render.js, which needs three.js in a page: its four ground colours and hills are copied here from render.js:1121-1146. */
@@ -258,9 +276,28 @@ const OPEN_PLAINS = {
   carrhae: { ground: { base: '#c2ac84' }, hills: { count: 7, radius: [12, 20], height: [0.1, 0.2], colour: 0xa8906a, distance: [70, 66] } },
 };
 
-function record(S, key, { steps, men }) {
+/** A fight's spec: a pilot, or the big Sarhu of `men`. */
+function specOf(S, key, men, steps) {
   const spec = men ? { title: `The battle of Sarhu, ${men} men`, steps, make: () => ({ world: S.cases.scaledBattle('sarhu', men, 1), think: (w, dt) => S.thinkAll(w, dt) }) } : fights(S)[key];
   if (!spec) throw new Error(`replay: no fight ${key} (${Object.keys(fights(S)).join(', ')})`);
+  return spec;
+}
+
+/** The fight run as record() runs it, with nothing read or written: its world's hash at the end (sim.js worldHash). */
+function plainHash(S, key, { steps, men }) {
+  const spec = specOf(S, key, men, steps);
+  const total = steps ?? spec.steps;
+  const { world, think } = spec.make();
+  if (men) S.TABLE_DUEL.enabled = false;
+  for (let step = 0; step < total; step += 1) {
+    think(world, 1 / STEP_HZ);
+    S.step(world, 1 / STEP_HZ);
+  }
+  return S.worldHash(world);
+}
+
+function record(S, key, { steps, men }) {
+  const spec = specOf(S, key, men, steps);
   const total = steps ?? spec.steps;
   const { world, think } = spec.make();
   if (men) S.TABLE_DUEL.enabled = false;
@@ -269,7 +306,8 @@ function record(S, key, { steps, men }) {
   const arena = arenaOf(world, OPEN_PLAINS, 1);
   // Who rides (and his horse) is fixed at the start: a rider thrown still has a horse, drawn riderless.
   const horses = world.fighters.map((fighter) => world.horses.find((horse) => horse.rider === fighter.id) ?? null);
-  const infos = world.fighters.map((fighter, index) => fighterInfo(S, fighter, horses[index]));
+  const templates = crowdTemplates(S.bodyRecord, world.fighters);
+  const infos = world.fighters.map((fighter, index) => fighterInfo(S, fighter, horses[index], templates[index]));
   const table = { keys: [], entries: [] };
 
   // Everything per frame goes into one growing buffer, as the deltas the format says.
@@ -355,8 +393,9 @@ function record(S, key, { steps, men }) {
     }
   };
 
+  // (What happened as the world was made, a set piece's throw, is shown with frame 0.)
+  collect(0);
   writeFrame(0);
-  seen = world.events.length;
   for (let frame = 1; frame < frames; frame += 1) {
     for (let step = 0; step < stride; step += 1) {
       think(world, 1 / STEP_HZ);
@@ -414,6 +453,11 @@ function record(S, key, { steps, men }) {
       out.u8(info.horse.legs);
       for (const r of info.horse.radii) out.f32(r);
     } else out.u8(0);
+    // BODY (v2)
+    const { body: b } = info;
+    out.u8(b.flags);
+    out.u16(info.template);
+    for (const v of [...b.breastplate, b.heightM, b.neckIndex, ...b.lengths, ...b.segments.flat()]) out.f64(v);
   }
   const frameBytes = body.done();
   out.room(frameBytes.length);
@@ -440,7 +484,7 @@ function record(S, key, { steps, men }) {
     events: events.map((event) => ({ frame: event.frame, kind: kinds[event.kind], a: event.a, b: event.b, text: texts[event.text], point: event.point })),
     samples: [...sampleFrames].map(([frame, list]) => ({ frame, fighters: list })),
   };
-  return { bytes: gz, raw: out.at, frames, fighters: infos.length, events: events.length, golden };
+  return { bytes: gz, raw: out.at, frames, fighters: infos.length, events: events.length, golden, hash: S.worldHash(world) };
 }
 
 // ---- Main -------------------------------------------------------------------------------------------------------------------------
@@ -453,12 +497,16 @@ async function main() {
   const outDir = resolve(argument('--out') ?? OUT);
   if (process.argv.includes('--check')) {
     let bad = 0;
+    const run = (args) => execFileSync(process.execPath, [fileURLToPath(import.meta.url), ...args], { maxBuffer: 1 << 28 });
     for (const key of PILOTS) {
       const file = join(OUT, `${key}.bytes`);
-      const again = execFileSync(process.execPath, [fileURLToPath(import.meta.url), '--fight', key, '--stdout'], { maxBuffer: 1 << 28 });
+      const again = run(['--fight', key, '--stdout']);
       const same = existsSync(file) && readFileSync(file).equals(again);
-      if (!same) bad += 1;
-      console.log(`${key}: ${again.length} bytes, ${same ? 'same as the file on disk' : 'DIFFERENT or missing'}`);
+      // (Each run in a process of its own: what one run leaves in the modules cannot reach the other.)
+      const recorded = String(run(['--fight', key, '--hash', 'recorded'])).trim();
+      const plain = String(run(['--fight', key, '--hash', 'plain'])).trim();
+      if (!same || recorded !== plain) bad += 1;
+      console.log(`${key}: ${again.length} bytes, ${same ? 'same as the file on disk' : 'DIFFERENT or missing'}; world hash at the end ${recorded} recorded, ${plain} unrecorded: ${recorded === plain ? 'the same' : 'DIFFERENT'}`);
     }
     process.exit(bad ? 1 : 0);
   }
@@ -466,6 +514,13 @@ async function main() {
   const wanted = argument('--fight');
   const men = argument('--men') ? Number(argument('--men')) : 0;
   const steps = argument('--steps') ? Number(argument('--steps')) : undefined;
+  const hashOf = argument('--hash');
+  if (hashOf) {
+    if (!wanted) throw new Error('replay: --hash needs --fight');
+    const options = { steps, men: men && wanted.startsWith('sarhu') ? men : 0 };
+    console.log(hashOf === 'plain' ? plainHash(S, wanted, options) : record(S, wanted, options).hash);
+    return;
+  }
   const keys = wanted ? [wanted] : PILOTS;
   if (!process.argv.includes('--stdout')) mkdirSync(outDir, { recursive: true });
   for (const key of keys) {

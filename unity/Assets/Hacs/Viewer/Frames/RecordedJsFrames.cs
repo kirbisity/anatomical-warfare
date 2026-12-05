@@ -3,20 +3,23 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using System.Runtime.CompilerServices;
 using System.Text;
-using Hacs.Sim;
 using UnityEngine;
 
 namespace Hacs.Viewer
 {
     /// <summary>
-    /// A fight recorded from the JS game (unity/Tools~/replay.mjs; the format, HRPL v1, is documented at the top of that file): read whole,
-    /// kept as the file keeps it (16-bit deltas, with an absolute keyframe every <see cref="KeyEvery"/> frames), decoded a frame at a time
-    /// into the caller's buffer. A buffer that reads frame k, then k+1, then k+2 pays one frame's deltas for each.
+    /// A fight recorded from the JS game (unity/Tools~/replay.mjs; the format, HRPL v2 and v1, is documented at the top of that file): the
+    /// file inflated once and kept as it is (16-bit deltas, with an absolute keyframe every <see cref="KeyEvery"/> frames made at load), decoded
+    /// a frame at a time into the caller's buffer. A buffer that reads frame k, then k+1, then k+2 pays one frame's deltas for each.
+    /// <para>Memory: the inflated file itself (frames × fighters × (11 + 2 × channels) bytes, a channel per particle coordinate: 60 a man
+    /// on foot) and the keyframes (4 bytes a channel every 32 frames), nothing else: 600 men for 1,200 frames hold about 105 MB.</para>
     /// </summary>
     public sealed class RecordedJsFrames : IFrameSource
     {
-        public const int Version = 1;
+        /// <summary>The version written now; <see cref="OldestVersion"/> is read too.</summary>
+        public const int Version = 2, OldestVersion = 1;
         public const int KeyEvery = 32;
         private const int ParticleChannels = 45;
         private const int MetaBytes = 11;
@@ -27,9 +30,20 @@ namespace Hacs.Viewer
         private readonly float _quantum;
         private readonly int[] _channelStart;
         private readonly int _channelsPerFrame;
-        private readonly byte[] _meta;
-        private readonly short[] _deltas;
+        /// <summary>The inflated file; frame k's records start at <see cref="_frameAt"/>[k], fighter f's at <see cref="_fighterAt"/>[f] past that (k ≥ 1).</summary>
+        private readonly byte[] _raw;
+        private readonly int[] _frameAt;
+        private readonly int[] _fighterAt;
+        private readonly int _frame0At;
         private readonly List<int[]> _keys = new List<int[]>();
+        // each buffer's working state (its absolute channels and the frame they are of), the source's own: a buffer is the caller's
+        private readonly ConditionalWeakTable<FrameBuffer, Decoder> _decoders = new ConditionalWeakTable<FrameBuffer, Decoder>();
+
+        private sealed class Decoder
+        {
+            public int[] State;
+            public int Frame = -1;
+        }
 
         public string Title { get; }
         public string Key { get; }
@@ -41,6 +55,8 @@ namespace Hacs.Viewer
         public IReadOnlyList<WeaponInfo> Weapons => _weapons;
         public IReadOnlyList<FightEvent> Events => _events;
         public FighterInfo Fighter(int index) => _fighters[index];
+        /// <summary>The file's version (1: no bodies, <see cref="FighterInfo.Body"/> null).</summary>
+        public int FileVersion { get; }
         /// <summary>Source steps per recorded frame, and their rate (Hz).</summary>
         public int Stride { get; }
         public float StepHz { get; }
@@ -49,38 +65,58 @@ namespace Hacs.Viewer
         public int[] AbsoluteChannels(int frame)
         {
             var buffer = CreateBuffer();
-            Advance(buffer, Math.Clamp(frame, 0, FrameCount - 1));
-            return (int[])buffer.State.Clone();
+            Decoder decoder = DecoderOf(buffer);
+            Advance(decoder, Math.Clamp(frame, 0, FrameCount - 1));
+            return (int[])decoder.State.Clone();
         }
 
         public int ChannelStart(int fighter) => _channelStart[fighter];
 
-        public byte FlagsAt(int frame, int fighter) => _meta[(frame * FighterCount + fighter) * MetaBytes];
+        public byte FlagsAt(int frame, int fighter) => _raw[MetaAt(frame, fighter)];
 
         public static RecordedJsFrames FromBytes(byte[] file)
         {
             byte[] raw;
-            if (file.Length > 2 && file[0] == 0x1f && file[1] == 0x8b)
+            if (file.Length > 18 && file[0] == 0x1f && file[1] == 0x8b)
             {
+                // the inflated size is the gzip trailer's last four bytes (a file under 2 GB): one array, filled once. (Deflate packs
+                // at most 1032 to 1: a size past that is not a trailer, the file cut short.)
+                int size = BinaryPrimitives.ReadInt32LittleEndian(file.AsSpan(file.Length - 4));
+                if (size < 0 || size > file.Length * 1032L) throw new InvalidDataException("the replay ends early (no gzip trailer)");
+                raw = new byte[size];
                 using var input = new MemoryStream(file);
                 using var gzip = new GZipStream(input, CompressionMode.Decompress);
-                using var output = new MemoryStream(file.Length * 6);
-                gzip.CopyTo(output);
-                raw = output.ToArray();
+                int at = 0;
+                while (at < size)
+                {
+                    int read = gzip.Read(raw, at, size - at);
+                    if (read <= 0) throw new InvalidDataException("the replay ends early");
+                    at += read;
+                }
+                if (gzip.ReadByte() >= 0) throw new InvalidDataException("the replay inflates past its gzip trailer's size");
             }
             else raw = file;
-            return new RecordedJsFrames(raw);
+            try
+            {
+                return new RecordedJsFrames(raw);
+            }
+            catch (Exception e) when (e is IndexOutOfRangeException || e is ArgumentOutOfRangeException)
+            {
+                throw new InvalidDataException("the replay ends early", e);
+            }
         }
 
         public static RecordedJsFrames FromFile(string path) => FromBytes(File.ReadAllBytes(path));
 
         private RecordedJsFrames(byte[] raw)
         {
+            _raw = raw;
             var r = new Cursor(raw);
             if (raw.Length < 8 || raw[0] != 'H' || raw[1] != 'R' || raw[2] != 'P' || raw[3] != 'L') throw new InvalidDataException("not an HRPL replay");
             r.At = 4;
             int version = r.U16();
-            if (version != Version) throw new InvalidDataException("HRPL version " + version + ", this reader reads " + Version);
+            if (version < OldestVersion || version > Version) throw new InvalidDataException("HRPL version " + version + ", this reader reads " + OldestVersion + " to " + Version);
+            FileVersion = version;
             r.U16();
             StepHz = r.F32();
             Stride = r.U16();
@@ -112,7 +148,7 @@ namespace Hacs.Viewer
             _channelStart = new int[_fighters.Length + 1];
             for (int i = 0; i < _fighters.Length; i++)
             {
-                var info = new FighterInfo { Name = r.Str(), Style = r.Str(), Corner = r.U8() };
+                var info = new FighterInfo { Name = r.Str(), Style = r.Str(), Corner = r.U8(), Template = i };
                 info.CornerColour = r.Argb();
                 info.Skin = r.Argb();
                 info.Cloth = r.Argb();
@@ -128,34 +164,42 @@ namespace Hacs.Viewer
                     for (int k = 0; k < horse.Capsules; k++) horse.CapsuleRadii[k] = r.F32();
                     info.Horse = horse;
                 }
+                if (version >= 2)
+                {
+                    var body = new BodyRecord { Flags = r.U8() };
+                    info.Template = r.U16();
+                    body.BreastplateFrom = r.F64();
+                    body.BreastplateTo = r.F64();
+                    body.HeightM = r.F64();
+                    body.NeckIndex = r.F64();
+                    for (int k = 0; k < BodyRecord.LengthCount; k++) body.Lengths[k] = r.F64();
+                    for (int k = 0; k < BodyRecord.SegmentCount * 4; k++) body.Segments[k] = r.F64();
+                    info.Body = body;
+                }
                 _fighters[i] = info;
                 _channelStart[i + 1] = _channelStart[i] + ParticleChannels + 6 + 6 + 3 + (info.Horse?.FloatCount ?? 0);
             }
             _channelsPerFrame = _channelStart[_fighters.Length];
+            _fighterAt = new int[_fighters.Length];
+            for (int f = 1; f < _fighters.Length; f++) _fighterAt[f] = _fighterAt[f - 1] + MetaBytes + 2 * (_channelStart[f] - _channelStart[f - 1]);
+            int frameBytes = _fighters.Length * MetaBytes + 2 * _channelsPerFrame;
 
-            // the frames
-            _meta = new byte[(long)FrameCount * _fighters.Length * MetaBytes];
-            _deltas = new short[(long)FrameCount * _channelsPerFrame];
+            // the frames: where each lies, and the keyframes
+            _frame0At = r.At;
+            _frameAt = new int[FrameCount];
             var state = new int[_channelsPerFrame];
-            for (int frame = 0; frame < FrameCount; frame++)
+            for (int f = 0; f < _fighters.Length; f++)
             {
-                for (int f = 0; f < _fighters.Length; f++)
-                {
-                    Buffer.BlockCopy(raw, r.At, _meta, (frame * _fighters.Length + f) * MetaBytes, MetaBytes);
-                    r.At += MetaBytes;
-                    int from = _channelStart[f], to = _channelStart[f + 1];
-                    if (frame == 0) for (int c = from; c < to; c++) state[c] = r.I32();
-                    else
-                    {
-                        long row = (long)frame * _channelsPerFrame;
-                        for (int c = from; c < to; c++)
-                        {
-                            short delta = r.I16();
-                            _deltas[row + c] = delta;
-                            state[c] += delta;
-                        }
-                    }
-                }
+                r.At += MetaBytes;
+                for (int c = _channelStart[f]; c < _channelStart[f + 1]; c++) state[c] = r.I32();
+            }
+            _keys.Add((int[])state.Clone());
+            if (r.At + (long)(FrameCount - 1) * frameBytes > raw.Length) throw new InvalidDataException("the replay ends early");
+            for (int frame = 1; frame < FrameCount; frame++)
+            {
+                _frameAt[frame] = r.At;
+                r.At += frameBytes;
+                AddDeltas(frame, state);
                 if (frame % KeyEvery == 0) _keys.Add((int[])state.Clone());
             }
 
@@ -173,36 +217,68 @@ namespace Hacs.Viewer
             }
         }
 
+        /// <summary>Where fighter <paramref name="fighter"/>'s record (its 11 bytes of flags, then its channels) of <paramref name="frame"/> starts.</summary>
+        private int MetaAt(int frame, int fighter)
+        {
+            if (frame > 0) return _frameAt[frame] + _fighterAt[fighter];
+            int at = _frame0At;
+            for (int f = 0; f < fighter; f++) at += MetaBytes + 4 * (_channelStart[f + 1] - _channelStart[f]);
+            return at;
+        }
+
+        /// <summary>Add frame <paramref name="frame"/>'s deltas (frame ≥ 1) to <paramref name="state"/>.</summary>
+        private void AddDeltas(int frame, int[] state)
+        {
+            byte[] raw = _raw;
+            int at = _frameAt[frame];
+            for (int f = 0; f < _fighters.Length; f++)
+            {
+                at += MetaBytes;
+                for (int c = _channelStart[f], end = _channelStart[f + 1]; c < end; c++, at += 2) state[c] += (short)(raw[at] | (raw[at + 1] << 8));
+            }
+        }
+
         public FrameBuffer CreateBuffer()
         {
             var horse = new int[_fighters.Length];
             for (int i = 0; i < horse.Length; i++) horse[i] = _fighters[i].Horse?.FloatCount ?? 0;
-            return new FrameBuffer(_fighters.Length, horse) { State = new int[_channelsPerFrame] };
+            var buffer = new FrameBuffer(_fighters.Length, horse);
+            DecoderOf(buffer);
+            return buffer;
+        }
+
+        private Decoder DecoderOf(FrameBuffer buffer)
+        {
+            if (_decoders.TryGetValue(buffer, out Decoder decoder)) return decoder;
+            decoder = new Decoder { State = new int[_channelsPerFrame] };
+            _decoders.Add(buffer, decoder);
+            return decoder;
         }
 
         public void ReadFrame(int frame, FrameBuffer into)
         {
             frame = Math.Clamp(frame, 0, FrameCount - 1);
-            Advance(into, frame);
+            Decoder decoder = DecoderOf(into);
+            Advance(decoder, frame);
             into.Frame = frame;
-            var s = into.State;
+            var s = decoder.State;
             float q = _quantum;
             for (int f = 0; f < _fighters.Length; f++)
             {
-                int m = (frame * _fighters.Length + f) * MetaBytes;
-                into.Flags[f] = _meta[m];
-                into.MainKind[f] = _meta[m + 1];
-                into.OffKind[f] = _meta[m + 2];
+                int m = MetaAt(frame, f);
+                into.Flags[f] = _raw[m];
+                into.MainKind[f] = _raw[m + 1];
+                into.OffKind[f] = _raw[m + 2];
                 for (int k = 0; k < 3; k++)
                 {
-                    into.ShieldNormal[f * 3 + k] = (sbyte)_meta[m + 3 + k] / 127f;
-                    into.ShieldUp[f * 3 + k] = (sbyte)_meta[m + 6 + k] / 127f;
+                    into.ShieldNormal[f * 3 + k] = (sbyte)_raw[m + 3 + k] / 127f;
+                    into.ShieldUp[f * 3 + k] = (sbyte)_raw[m + 6 + k] / 127f;
                 }
                 // (z mirrored, for the unit vectors too)
                 into.ShieldNormal[f * 3 + 2] = -into.ShieldNormal[f * 3 + 2];
                 into.ShieldUp[f * 3 + 2] = -into.ShieldUp[f * 3 + 2];
-                into.ShieldHalf[f * 2] = _meta[m + 9] / 100f;
-                into.ShieldHalf[f * 2 + 1] = _meta[m + 10] / 100f;
+                into.ShieldHalf[f * 2] = _raw[m + 9] / 100f;
+                into.ShieldHalf[f * 2 + 1] = _raw[m + 10] / 100f;
                 int c = _channelStart[f];
                 CopyPoints(s, c, into.Particles, f * ParticleChannels, ParticleChannels, q);
                 CopyPoints(s, c + ParticleChannels, into.Main, f * 6, 6, q);
@@ -224,24 +300,19 @@ namespace Hacs.Viewer
             }
         }
 
-        /// <summary>Bring the buffer's absolute state to <paramref name="frame"/>: forward from where it is if that is near, else from the keyframe before.</summary>
-        private void Advance(FrameBuffer buffer, int frame)
+        /// <summary>Bring a buffer's absolute state to <paramref name="frame"/>: forward from where it is if that is near, else from the keyframe before.</summary>
+        private void Advance(Decoder decoder, int frame)
         {
-            if (buffer.StateFrame == frame) return;
+            if (decoder.Frame == frame) return;
             int start;
-            if (buffer.StateFrame >= 0 && buffer.StateFrame < frame && frame - buffer.StateFrame <= KeyEvery) start = buffer.StateFrame;
+            if (decoder.Frame >= 0 && decoder.Frame < frame && frame - decoder.Frame <= KeyEvery) start = decoder.Frame;
             else
             {
                 start = frame / KeyEvery * KeyEvery;
-                Array.Copy(_keys[start / KeyEvery], buffer.State, _channelsPerFrame);
+                Array.Copy(_keys[start / KeyEvery], decoder.State, _channelsPerFrame);
             }
-            var state = buffer.State;
-            for (int k = start + 1; k <= frame; k++)
-            {
-                long row = (long)k * _channelsPerFrame;
-                for (int c = 0; c < _channelsPerFrame; c++) state[c] += _deltas[row + c];
-            }
-            buffer.StateFrame = frame;
+            for (int k = start + 1; k <= frame; k++) AddDeltas(k, decoder.State);
+            decoder.Frame = frame;
         }
 
         /// <summary>A little-endian reader over the inflated file.</summary>
@@ -256,6 +327,7 @@ namespace Hacs.Viewer
             public uint U32() { uint v = BinaryPrimitives.ReadUInt32LittleEndian(_b.AsSpan(At)); At += 4; return v; }
             public int I32() { int v = BinaryPrimitives.ReadInt32LittleEndian(_b.AsSpan(At)); At += 4; return v; }
             public float F32() { float v = BitConverter.Int32BitsToSingle(BinaryPrimitives.ReadInt32LittleEndian(_b.AsSpan(At))); At += 4; return v; }
+            public double F64() { double v = BitConverter.Int64BitsToDouble(BinaryPrimitives.ReadInt64LittleEndian(_b.AsSpan(At))); At += 8; return v; }
             public string Str() { int n = _b[At++]; string s = Encoding.UTF8.GetString(_b, At, n); At += n; return s; }
             /// <summary>A point of the JS world, in Unity's axes.</summary>
             public Vector3 Point() { float x = F32(), y = F32(), z = F32(); return new Vector3(x, y, -z); }

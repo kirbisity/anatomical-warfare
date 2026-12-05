@@ -1,0 +1,337 @@
+using System;
+using System.Collections.Generic;
+using Hacs.Sim;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Hacs.Viewer
+{
+    /// <summary>
+    /// Draws every man's lofted skin (<see cref="LoftBody"/>), skinned on the GPU (<c>Hacs/Skinned</c>) to his bones (<see cref="Rig"/>), by the JS
+    /// renderer's rules (<see cref="CrowdLod"/>): in a fight of more than 8, each side's lead in full and the rest as a crowd on their templates'
+    /// skins, a crowd man culled off screen, his far body past 12 m, no shadow past 20 m; every man posed as often as his height on the screen
+    /// asks (viewbudget.js), held as he was between poses. Each man's pose (his particles, weapons, shield and horse) as last posed is kept in
+    /// <see cref="Posed"/>, so what is drawn of him by <see cref="FigureRenderer"/> (his head, hands, feet, weapons, shield, horse) goes with it.
+    /// The men of one skin are one instanced call (two with the shadowless); nothing is allocated per frame.
+    /// </summary>
+    public sealed class BodyRenderer : IDisposable
+    {
+        /// <summary>A seek re-plays this many recorded frames before the one drawn, so each bone's twist (rig.js coherentFrames) is carried in as played.</summary>
+        public const int WarmFrames = 30;
+        /// <summary>A jump of more than this many frames forward (or any back) is a seek, not play.</summary>
+        public const int SeekFrames = 8;
+        private const int RowsPerMan = Rig.BoneCount * 3;
+        private static readonly int BonesId = Shader.PropertyToID("_Bones");
+        private static readonly int BoneBaseId = Shader.PropertyToID("_BoneBase");
+        private static readonly int ColourId = Shader.PropertyToID("_Color");
+
+        private sealed class Man
+        {
+            public Rig Rig;
+            public double[] Inverses;
+            public bool Crowd;
+            public double HeightM;
+            public Vector4 Colour;
+            public readonly BoneFrame[] Frames = new BoneFrame[Rig.BoneCount], Previous = new BoneFrame[Rig.BoneCount];
+            public bool HasPrevious, Stale = true;
+            public CrowdDraw Draw = new CrowdDraw { Shadow = true };
+        }
+
+        /// <summary>A skin drawn for one or more men: a lead's own, or a crowd template's (with its far body).</summary>
+        private sealed class Skin
+        {
+            public Mesh Near, Far;
+            public int[] Men;
+        }
+
+        private readonly Material _material;
+        private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
+        private readonly Matrix4x4[] _identity = new Matrix4x4[InstanceBatch.MaxPerCall];
+        private readonly float[] _bases = new float[InstanceBatch.MaxPerCall];
+        private readonly Vector4[] _colours = new Vector4[InstanceBatch.MaxPerCall];
+        private readonly D3[] _points = new D3[P.Count];
+        private readonly double[] _scratch = new double[32];
+        private readonly float[] _matrices = new float[Rig.BoneCount * Skinning.Floats];
+        private readonly Plane[] _planes = new Plane[6];
+        private Man[] _men = Array.Empty<Man>();
+        private Skin[] _skins = Array.Empty<Skin>();
+        private bool[] _culled = Array.Empty<bool>();
+        private ComputeBuffer _bones;
+        private float[] _boneRows;
+        private FrameBuffer _posed, _warm;
+        private long _viewFrame;
+        private int _lastFrame = -1;
+        private int _count;
+
+        /// <summary>The view budget's tier (viewbudget.js VIEW_BUDGET.high on a desk), and its switch (off: every man posed every frame).</summary>
+        public PoseBudget Budget = PoseBudget.High;
+        public bool BudgetOn = true;
+
+        /// <summary>Each man as last posed (the frame's buffer for <see cref="FigureRenderer"/>).</summary>
+        public FrameBuffer Posed => _posed;
+        /// <summary>Skins drawn in the last <see cref="Draw"/>, the calls they took, the men posed, and the skins built for this fight (vertices).</summary>
+        public int Instances { get; private set; }
+        public int Calls { get; private set; }
+        public int PosedMen { get; private set; }
+        public int SkinCount => _skins.Length;
+        public int Vertices { get; private set; }
+
+        public BodyRenderer(Material material)
+        {
+            _material = material;
+            for (int i = 0; i < _identity.Length; i++) _identity[i] = Matrix4x4.identity;
+        }
+
+        /// <summary>Whether fighter <paramref name="i"/> is drawn lofted (else as G1's figure: a source without bodies).</summary>
+        public bool Lofted(int i) => i < _men.Length && _men[i] != null;
+
+        /// <summary>Whether fighter <paramref name="i"/> was left out of the last frame (a crowd man off screen: nothing of him drawn).</summary>
+        public bool Culled(int i) => i < _culled.Length && _culled[i];
+
+        /// <summary>Whether fighter <paramref name="i"/> is a crowd man, and whether he was drawn with his far body.</summary>
+        public bool CrowdMan(int i) => Lofted(i) && _men[i].Crowd;
+        public bool Far(int i) => Lofted(i) && _men[i].Draw.Far;
+
+        /// <summary>Build the skins of a fight's men (once a fight: lofting, relaxing and weighting a skin is a millisecond or two).</summary>
+        public void Build(IFrameSource source)
+        {
+            Release();
+            int n = source.FighterCount;
+            _men = new Man[n];
+            _culled = new bool[n];
+            _posed = source.CreateBuffer();
+            _warm = source.CreateBuffer();
+            _lastFrame = -1;
+            Vertices = 0;
+            bool crowded = CrowdLod.Crowded(n);
+            int redLead = CrowdLod.LeadOf(source, 0), blueLead = CrowdLod.LeadOf(source, 1);
+            var skins = new List<Skin>();
+            var men = new List<List<int>>();
+            var templates = new Dictionary<int, int>();
+            var templateMeshes = new Dictionary<int, LoftMesh>();
+            var ownFrames = new BoneFrame[Rig.BoneCount];
+            for (int i = 0; i < n; i++)
+            {
+                FighterInfo info = source.Fighter(i);
+                BodyRecord body = info.Body;
+                if (body == null) continue;
+                var man = new Man
+                {
+                    Rig = new Rig(body),
+                    HeightM = body.HeightM,
+                    Colour = new Vector4(info.Skin.r / 255f, info.Skin.g / 255f, info.Skin.b / 255f, 1f),
+                    Crowd = crowded && i != redLead && i != blueLead,
+                };
+                int skin;
+                if (!man.Crowd)
+                {
+                    LoftMesh full = LoftBody.Build(body, lowDetail: false);
+                    man.Inverses = Skinning.Inverses(full.BindFrames);
+                    skin = skins.Count;
+                    skins.Add(new Skin { Near = BodyMeshes.Of(full, info.Name) });
+                    men.Add(new List<int>());
+                    Vertices += full.Vertices;
+                }
+                else
+                {
+                    int template = info.Template >= 0 && info.Template < n && source.Fighter(info.Template).Body != null ? info.Template : i;
+                    if (!templates.TryGetValue(template, out skin))
+                    {
+                        FighterInfo of = source.Fighter(template);
+                        LoftMesh crowdSkin = LoftBody.Build(of.Body, lowDetail: true);
+                        var colour = new[] { (float)(of.Skin.r / 255.0), (float)(of.Skin.g / 255.0), (float)(of.Skin.b / 255.0) };
+                        FarMesh far = FarBody.Build(crowdSkin, colour);
+                        skin = skins.Count;
+                        templates.Add(template, skin);
+                        templateMeshes.Add(template, crowdSkin);
+                        skins.Add(new Skin { Near = BodyMeshes.Of(crowdSkin, of.Name + " (crowd)"), Far = BodyMeshes.Of(far, of.Name + " (far)") });
+                        men.Add(new List<int>());
+                        Vertices += crowdSkin.Vertices + far.Vertices;
+                    }
+                    LoftMesh shared = templateMeshes[template];
+                    man.Rig.BoneFrames(Rig.BindPoints(body), ownFrames);
+                    man.Inverses = Skinning.StretchedInverses(shared.BindFrames, ownFrames, body.Lengths[BodyRecord.HeadRadius] / source.Fighter(template).Body.Lengths[BodyRecord.HeadRadius]);
+                }
+                men[skin].Add(i);
+                _men[i] = man;
+            }
+            _skins = new Skin[skins.Count];
+            for (int s = 0; s < skins.Count; s++)
+            {
+                skins[s].Men = men[s].ToArray();
+                _skins[s] = skins[s];
+            }
+            if (_skins.Length == 0) return;
+            _boneRows = new float[n * RowsPerMan * 4];
+            // (No graphics device, -nographics: the men are posed and chosen as ever, and nothing is sent to be drawn.)
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
+            _bones = new ComputeBuffer(n * RowsPerMan, 16);
+            _bones.SetData(_boneRows);
+            _block.Clear();
+            _block.SetBuffer(BonesId, _bones);
+        }
+
+        /// <summary>Fighter <paramref name="i"/>'s skinning rows as last posed (17 bones × 3 rows × 4, Unity axes): for tests.</summary>
+        public void BoneRows(int i, float[] into) => Array.Copy(_boneRows, i * RowsPerMan * 4, into, 0, RowsPerMan * 4);
+
+        /// <summary>Pose the men due this frame from <paramref name="frame"/> (the blended frame), choose how each is drawn, and draw the skins.</summary>
+        public void Draw(IFrameSource source, FrameBuffer frame, Camera camera)
+        {
+            Instances = 0;
+            Calls = 0;
+            PosedMen = 0;
+            if (_posed == null) return;
+            _viewFrame++;
+            if (_lastFrame < 0 || frame.Frame < _lastFrame || frame.Frame - _lastFrame > SeekFrames) Warm(source, frame.Frame);
+            _lastFrame = frame.Frame;
+            GeometryUtility.CalculateFrustumPlanes(camera, _planes);
+            double scale = CrowdLod.ScreenScale(camera.pixelHeight, camera.fieldOfView);
+            Vector3 eye = camera.transform.position;
+            for (int i = 0; i < _men.Length; i++)
+            {
+                Man man = _men[i];
+                if (man == null)
+                {
+                    // (drawn as G1's figure, every frame)
+                    _posed.CopyFighter(frame, i);
+                    _culled[i] = false;
+                    continue;
+                }
+                Vector3 pelvis = frame.Particle(i, P.Pelvis);
+                double distance = (pelvis - eye).magnitude;
+                bool fallen = FrameFlags.State(frame.Flags[i]) != FrameFlags.Up;
+                if (man.Crowd) CrowdLod.ChooseDraw(ref man.Draw, distance, fallen, safe: false, inView: InView(pelvis, (float)CrowdLod.CullRadius), inShadow: true);
+                _culled[i] = man.Draw.Culled;
+                if (man.Draw.Culled)
+                {
+                    man.Stale = true;
+                    continue;
+                }
+                double px = CrowdLod.ScreenPx(scale, man.HeightM, distance);
+                if (BudgetOn && !CrowdLod.PoseNow(Budget, px, fallen, man.Stale, safe: false, _viewFrame, i)) continue;
+                man.Stale = false;
+                _posed.CopyFighter(frame, i);
+                Pose(man, frame, i);
+                PosedMen++;
+            }
+            if (_bones != null) _bones.SetData(_boneRows);
+            for (int s = 0; s < _skins.Length; s++)
+            {
+                Skin skin = _skins[s];
+                DrawSkin(skin, skin.Near, far: false, shadow: true);
+                DrawSkin(skin, skin.Near, far: false, shadow: false);
+                if (skin.Far == null) continue;
+                DrawSkin(skin, skin.Far, far: true, shadow: true);
+                DrawSkin(skin, skin.Far, far: true, shadow: false);
+            }
+        }
+
+        /// <summary>A man's bones from fighter <paramref name="i"/>'s particles of <paramref name="frame"/> (Unity axes, z mirrored back to the JS's), carried on from his last.</summary>
+        private void Bones(Man man, FrameBuffer frame, int i)
+        {
+            float[] particles = frame.Particles;
+            int at = i * FrameBuffer.ParticleFloats;
+            for (int p = 0; p < P.Count; p++) _points[p] = new D3(particles[at + p * 3], particles[at + p * 3 + 1], -particles[at + p * 3 + 2]);
+            man.Rig.BoneFrames(_points, man.Frames);
+            Rig.CoherentFrames(man.Frames, man.HasPrevious ? man.Previous : null);
+            Array.Copy(man.Frames, man.Previous, Rig.BoneCount);
+            man.HasPrevious = true;
+        }
+
+        /// <summary>Pose a man: his bones, and their skinning matrices (three.js's, float32) into the bone buffer as three rows each, in Unity's axes (S M S, S the z mirror).</summary>
+        private void Pose(Man man, FrameBuffer frame, int i)
+        {
+            Bones(man, frame, i);
+            Skinning.BoneMatrices(man.Frames, man.Inverses, _matrices, 0, _scratch);
+            float[] rows = _boneRows;
+            int to = i * RowsPerMan * 4;
+            for (int bone = 0; bone < Rig.BoneCount; bone++)
+            {
+                int m = bone * Skinning.Floats;
+                for (int r = 0; r < 3; r++)
+                {
+                    // row r of S M S: element (r, c) times s_r s_c, s = (1, 1, -1, 1)
+                    float sr = r == 2 ? -1f : 1f;
+                    rows[to++] = _matrices[m + r] * sr;
+                    rows[to++] = _matrices[m + 4 + r] * sr;
+                    rows[to++] = -_matrices[m + 8 + r] * sr;
+                    rows[to++] = _matrices[m + 12 + r] * sr;
+                }
+            }
+        }
+
+        /// <summary>After a seek: every man's bones re-played over the recorded frames before <paramref name="frame"/>, as if played to it.</summary>
+        private void Warm(IFrameSource source, int frame)
+        {
+            for (int i = 0; i < _men.Length; i++)
+            {
+                if (_men[i] == null) continue;
+                _men[i].HasPrevious = false;
+                _men[i].Stale = true;
+            }
+            for (int k = Math.Max(0, frame - WarmFrames); k < frame; k++)
+            {
+                source.ReadFrame(k, _warm);
+                for (int i = 0; i < _men.Length; i++) if (_men[i] != null) Bones(_men[i], _warm, i);
+            }
+        }
+
+        private bool InView(Vector3 centre, float radius)
+        {
+            for (int p = 0; p < 6; p++) if (_planes[p].GetDistanceToPoint(centre) < -radius) return false;
+            return true;
+        }
+
+        private void DrawSkin(Skin skin, Mesh mesh, bool far, bool shadow)
+        {
+            _count = 0;
+            int[] men = skin.Men;
+            for (int k = 0; k < men.Length; k++)
+            {
+                int i = men[k];
+                Man man = _men[i];
+                if (_culled[i] || man.Draw.Far != far || man.Draw.Shadow != shadow) continue;
+                if (_count == InstanceBatch.MaxPerCall) Flush(mesh, shadow);
+                _bases[_count] = i * Rig.BoneCount;
+                _colours[_count] = man.Colour;
+                _count++;
+            }
+            Flush(mesh, shadow);
+        }
+
+        private void Flush(Mesh mesh, bool shadow)
+        {
+            if (_count == 0) return;
+            if (_bones != null)
+            {
+                _block.SetFloatArray(BoneBaseId, _bases);
+                _block.SetVectorArray(ColourId, _colours);
+                Graphics.DrawMeshInstanced(mesh, 0, _material, _identity, _count, _block, shadow ? ShadowCastingMode.On : ShadowCastingMode.Off, true);
+            }
+            Instances += _count;
+            Calls++;
+            _count = 0;
+        }
+
+        private void Release()
+        {
+            foreach (Skin skin in _skins)
+            {
+                Destroy(skin.Near);
+                Destroy(skin.Far);
+            }
+            _skins = Array.Empty<Skin>();
+            _bones?.Release();
+            _bones = null;
+        }
+
+        private static void Destroy(UnityEngine.Object thing)
+        {
+            if (thing == null) return;
+            if (Application.isPlaying) UnityEngine.Object.Destroy(thing);
+            else UnityEngine.Object.DestroyImmediate(thing);
+        }
+
+        public void Dispose() => Release();
+    }
+}

@@ -5,9 +5,11 @@ namespace Hacs.Viewer
 {
     /// <summary>
     /// Draws every fighter of a frame as limbs, balls and slabs, instanced: no GameObject per limb, one draw call per 1023 of each kind.
-    /// The JS renderer skins a signed-distance body to these particles (bodymesh.js); this draws, in the same places and the body's own skin
-    /// radii (FighterInfo.Radii), a tapered limb between each pair of joints, a ball at each joint, the head with its helmet, the outfit's colours
-    /// (cloth, legs, armour) and the corner's on the shoulders, the weapon as a rod, the shield as a slab, the horse as capsules and legs.
+    /// A man whose lofted skin <see cref="BodyRenderer"/> draws (slice G2) is given here only what that skin is not: the head with its helmet, the
+    /// hands, the feet, his weapons and shield, his horse (later slices: the JS's head, hands, boots, kit and horse). A man without one (a source
+    /// with no bodies, HRPL v1) is drawn whole as G1 drew him: in the body's own skin radii (FighterInfo.Radii), a tapered limb between each pair
+    /// of joints, a ball at each joint, the outfit's colours (cloth, legs, armour) and the corner's on the shoulders.
+    /// The weapon is a rod, the shield a slab, the horse capsules and legs.
     /// </summary>
     public sealed class FigureRenderer
     {
@@ -29,15 +31,20 @@ namespace Hacs.Viewer
             _boxes = new InstanceBatch(ViewerMeshes.Box(), material, castShadows);
         }
 
-        public void Draw(IFrameSource source, FrameBuffer frame)
+        /// <summary>
+        /// Draw the frame's fighters. <paramref name="bodies"/> (may be null): the men whose skins it draws get only their head, hands, feet, kit
+        /// and horse here, and a man it left out (a crowd man off screen) nothing.
+        /// </summary>
+        public void Draw(IFrameSource source, FrameBuffer frame, BodyRenderer bodies = null)
         {
             _limbs.ResetStats(); _balls.ResetStats(); _discs.ResetStats(); _boxes.ResetStats();
             bool crowd = source.FighterCount > 6;
             for (int i = 0; i < frame.FighterCount; i++)
             {
+                if (bodies != null && bodies.Culled(i)) continue;
                 FighterInfo info = source.Fighter(i);
                 if (info.Horse != null) DrawHorse(info, frame, i);
-                DrawMan(info, frame, i, crowd);
+                DrawMan(info, frame, i, crowd, bodies != null && bodies.Lofted(i));
                 DrawWeapons(source, frame, i);
                 DrawShield(info, frame, i);
             }
@@ -46,7 +53,7 @@ namespace Hacs.Viewer
 
         // ---- the man
 
-        private void DrawMan(FighterInfo info, FrameBuffer f, int i, bool crowd)
+        private void DrawMan(FighterInfo info, FrameBuffer f, int i, bool crowd, bool lofted)
         {
             float[] r = info.Radii;
             float head = r[0], trunk = r[1], upperArm = r[2], forearm = r[3], thigh = r[4], shank = r[5], hand = r[6], foot = r[7], neckR = r[8];
@@ -56,7 +63,8 @@ namespace Hacs.Viewer
             Color32 sleeve = info.Cloth.a > 0 ? info.Cloth : armoured ? info.Armour : info.CornerColour;
             Color32 pants = info.Legs.a > 0 ? info.Legs : armoured ? Scale(info.Armour, 0.8f) : Scale(info.CornerColour, 0.7f);
             Color32 skin = info.Skin, corner = info.CornerColour, boot = Boot;
-            if (FrameFlags.State(f.Flags[i]) == FrameFlags.Out)
+            // (G1's mark of a man out: his figure darkened. The lofted skin is his own colour, as the JS draws it, and his head and hands with it.)
+            if (FrameFlags.State(f.Flags[i]) == FrameFlags.Out && !lofted)
             {
                 torso = Scale(torso, 0.55f); sleeve = Scale(sleeve, 0.55f); pants = Scale(pants, 0.55f); skin = Scale(skin, 0.6f); corner = Scale(corner, 0.5f); boot = Scale(boot, 0.7f);
             }
@@ -65,6 +73,17 @@ namespace Hacs.Viewer
             Vector3 lEl = f.Particle(i, P.LElbow), rEl = f.Particle(i, P.RElbow), lHa = f.Particle(i, P.LHand), rHa = f.Particle(i, P.RHand);
             Vector3 lHip = f.Particle(i, P.LHip), rHip = f.Particle(i, P.RHip), lKn = f.Particle(i, P.LKnee), rKn = f.Particle(i, P.RKnee);
             Vector3 lFo = f.Particle(i, P.LFoot), rFo = f.Particle(i, P.RFoot);
+
+            if (lofted)
+            {
+                // the skin is the lofted body's: the head (and helmet), the hands and the feet are still G1's
+                Ball(headP, head, skin);
+                if (info.Helm.a > 0) _balls.Add(Matrix4x4.TRS(headP + Vector3.up * (head * 0.38f), Quaternion.identity, new Vector3(head * 1.14f, head * 0.78f, head * 1.14f)), info.Helm);
+                if (crowd) Ball(headP + Vector3.up * (head * 1.9f), head * 0.5f, corner);
+                Ball(lHa, hand, skin); Ball(rHa, hand, skin);
+                Feet(lHip, rHip, lFo, rFo, foot, boot);
+                return;
+            }
 
             // trunk: wide at the chest, narrower at the waist (a limb drawn neck to pelvis); the neck; the head
             Limb(neck, pelvis, trunk * 1.08f, torso);
@@ -91,6 +110,11 @@ namespace Hacs.Viewer
             Limb(lHip, lKn, thigh, pants); Limb(rHip, rKn, thigh, pants);
             Ball(lKn, shank * 1.05f, pants); Ball(rKn, shank * 1.05f, pants);
             Limb(lKn, lFo, shank * 1.05f, pants); Limb(rKn, rFo, shank * 1.05f, pants);
+            Feet(lHip, rHip, lFo, rFo, foot, boot);
+        }
+
+        private void Feet(Vector3 lHip, Vector3 rHip, Vector3 lFo, Vector3 rFo, float foot, Color32 boot)
+        {
             // feet point where he faces: up x (left hip - right hip), the JS body's own frame (x forward, z left): in Unity axes, forward = (lHip - rHip) x up
             Vector3 face = Vector3.Cross(lHip - rHip, Vector3.up);
             face.y = 0;

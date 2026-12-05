@@ -65,7 +65,8 @@ namespace Hacs.Viewer.Tests
                 // the point: JS metres to Unity's (z mirrored)
                 Assert.AreEqual(want.point[0] * golden.quantum, got.Point.x, 1e-5f);
                 Assert.AreEqual(-want.point[2] * golden.quantum, got.Point.z, 1e-5f);
-                Assert.That(got.Frame, Is.InRange(1, replay.FrameCount - 1), "an event happens in a frame that exists (after frame 0)");
+                // (frame 0: what the set piece's start says, before the first step)
+                Assert.That(got.Frame, Is.InRange(0, replay.FrameCount - 1), "an event happens in a frame that exists");
                 Assert.GreaterOrEqual(got.Frame, last, "in frame order");
                 last = got.Frame;
             }
@@ -196,6 +197,100 @@ namespace Hacs.Viewer.Tests
             wrong[0] = (byte)'H'; wrong[1] = (byte)'R'; wrong[2] = (byte)'P'; wrong[3] = (byte)'L'; wrong[4] = 9;
             var ex = Assert.Throws<InvalidDataException>(() => RecordedJsFrames.FromBytes(wrong));
             StringAssert.Contains("version 9", ex.Message);
+        }
+
+        [Test]
+        public void AVersion1ReplayReadsWithNoBodies_AVersion2OneWithItsBodies()
+        {
+            RecordedJsFrames old = RecordedJsFrames.FromBytes(Stream(1));
+            Assert.AreEqual(1, old.FileVersion);
+            Assert.AreEqual(2, old.FighterCount);
+            for (int i = 0; i < 2; i++)
+            {
+                Assert.IsNull(old.Fighter(i).Body, "v1 has no BODY blocks");
+                Assert.AreEqual(i, old.Fighter(i).Template, "each man his own template");
+            }
+            RecordedJsFrames now = RecordedJsFrames.FromBytes(Stream(2));
+            Assert.AreEqual(2, now.FileVersion);
+            BodyRecord body = now.Fighter(1).Body;
+            Assert.NotNull(body);
+            Assert.AreEqual(0, now.Fighter(1).Template, "the template the file names");
+            Assert.AreEqual(BodyRecord.Gloved | BodyRecord.Ribs, body.Flags);
+            Assert.AreEqual(0.1, body.BreastplateFrom);
+            Assert.AreEqual(1.75, body.HeightM);
+            Assert.AreEqual(0.0123, body.Lengths[BodyRecord.HeadRadius]);
+            Assert.AreEqual(35 * 0.001, body.Segments[35]);
+            // the frames past the header read the same in either
+            FrameBuffer a = old.CreateBuffer(), b = now.CreateBuffer();
+            old.ReadFrame(1, a);
+            now.ReadFrame(1, b);
+            CollectionAssert.AreEqual(a.Particles, b.Particles);
+            Assert.AreEqual(1f + 0.5f, a.Particle(1, 0).x, 1e-6f, "frame 0's channel and frame 1's delta");
+            Assert.AreEqual("hit", now.Events[0].Kind);
+            // a cut file is refused, not read past its end: cut in its events, or in its frames, or a gzip cut short
+            foreach (int lost in new[] { 10, 100 })
+            {
+                byte[] cut = Stream(2);
+                Array.Resize(ref cut, cut.Length - lost);
+                Assert.Throws<InvalidDataException>(() => RecordedJsFrames.FromBytes(cut), lost + " bytes lost");
+            }
+            byte[] zipped;
+            using (var into = new MemoryStream())
+            {
+                using (var gzip = new System.IO.Compression.GZipStream(into, System.IO.Compression.CompressionLevel.Fastest, true)) gzip.Write(Stream(2), 0, Stream(2).Length);
+                zipped = into.ToArray();
+            }
+            Assert.AreEqual(2, RecordedJsFrames.FromBytes(zipped).FighterCount, "gzipped, as replay.mjs writes it");
+            Array.Resize(ref zipped, zipped.Length - 30);
+            Assert.Throws<InvalidDataException>(() => RecordedJsFrames.FromBytes(zipped), "a gzip cut short");
+        }
+
+        /// <summary>A two-man, two-frame HRPL file, uncompressed (the reader takes either), of version 1 or 2, as replay.mjs lays it out.</summary>
+        private static byte[] Stream(int version)
+        {
+            const float quantum = 0.5f;
+            var m = new MemoryStream();
+            var w = new BinaryWriter(m);
+            void Str(string s) { byte[] b = System.Text.Encoding.UTF8.GetBytes(s); w.Write((byte)b.Length); w.Write(b); }
+            w.Write((byte)'H'); w.Write((byte)'R'); w.Write((byte)'P'); w.Write((byte)'L');
+            w.Write((ushort)version); w.Write((ushort)0);
+            w.Write(60f); w.Write((ushort)1); w.Write((uint)2); w.Write(quantum);
+            Str("a test"); Str("test");
+            // the arena: half sizes, not a ring, ground y, ground and sky, no features; no weapons
+            w.Write(10f); w.Write(10f); w.Write((byte)0); w.Write(0f); w.Write(0xff808080u); w.Write(0xff8090a0u); w.Write((ushort)0);
+            w.Write((byte)0);
+            w.Write((ushort)2);
+            for (int i = 0; i < 2; i++)
+            {
+                Str("man " + i); Str("sword"); w.Write((byte)i);
+                for (int k = 0; k < 6; k++) w.Write(0xff102030u);
+                for (int k = 0; k < 9; k++) w.Write(0.05f);
+                w.Write((byte)0);
+                if (version < 2) continue;
+                w.Write((byte)(BodyRecord.Gloved | BodyRecord.Ribs));
+                w.Write((ushort)0);
+                w.Write(0.1); w.Write(0.2); w.Write(1.75); w.Write(0.85);
+                for (int k = 0; k < BodyRecord.LengthCount; k++) w.Write(k == BodyRecord.HeadRadius ? 0.0123 : 0.3);
+                for (int k = 0; k < BodyRecord.SegmentCount * 4; k++) w.Write(k * 0.001);
+            }
+            const int channels = 45 + 6 + 6 + 3;
+            // frame 0: flags and absolute channels; frame 1: flags and 16-bit deltas
+            for (int i = 0; i < 2; i++)
+            {
+                w.Write(new byte[11]);
+                for (int c = 0; c < channels; c++) w.Write(i * 2 + (c == 0 ? 0 : c));
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                w.Write(new byte[11]);
+                for (int c = 0; c < channels; c++) w.Write((short)(c == 0 ? 1 : 0));
+            }
+            // one event (in frame 1), its kind and its text
+            w.Write((uint)1); w.Write((uint)1); w.Write((byte)0); w.Write((short)0); w.Write((short)1); w.Write((ushort)0); w.Write(0); w.Write(0); w.Write(0);
+            w.Write((byte)1); Str("hit");
+            w.Write((ushort)1); Str("a hit");
+            w.Flush();
+            return m.ToArray();
         }
 
         [Test]

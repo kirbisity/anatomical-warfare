@@ -7,31 +7,23 @@ using UnityEngine;
 namespace Hacs.Viewer.Editor
 {
     /// <summary>
-    /// Builds Scenes: Assets/Hacs/Viewer/Battle.unity (a camera, a sun, the viewer with every replay in Replays/) and the material it draws with, and lists the
-    /// scene in the build settings. Menu Hacs / Viewer / Build Scene, or Unity.exe -batchmode -projectPath unity -executeMethod Hacs.Viewer.Editor.ViewerSceneBuilder.Build -quit
+    /// Builds Scenes: Assets/Hacs/Viewer/Battle.unity (a camera, a sun, the viewer with every replay in Replays/) and the materials it draws with (the
+    /// pieces' Hacs/Instanced, the lofted skins' Hacs/Skinned: the scene's own, so a player build has their shaders), and lists the scene in the build
+    /// settings. Menu Hacs / Viewer / Build Scene, or Unity.exe -batchmode -projectPath unity -executeMethod Hacs.Viewer.Editor.ViewerSceneBuilder.Build -quit
     /// </summary>
     public static class ViewerSceneBuilder
     {
         public const string ScenePath = "Assets/Hacs/Viewer/Battle.unity";
         public const string MaterialPath = "Assets/Hacs/Viewer/Materials/HacsInstanced.mat";
+        public const string SkinMaterialPath = "Assets/Hacs/Viewer/Materials/HacsSkinned.mat";
         public const string ReplayDirectory = "Assets/Hacs/Viewer/Replays";
-        private const string ShaderName = "Hacs/Instanced";
 
         [MenuItem("Hacs/Viewer/Build Scene")]
         public static void Build()
         {
             AssetDatabase.Refresh();
-            Shader shader = Shader.Find(ShaderName) ?? throw new FileNotFoundException("shader " + ShaderName + " is not imported");
-            Directory.CreateDirectory(Path.GetDirectoryName(MaterialPath));
-            var material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
-            if (material == null)
-            {
-                material = new Material(shader);
-                AssetDatabase.CreateAsset(material, MaterialPath);
-            }
-            material.shader = shader;
-            material.enableInstancing = true;
-            EditorUtility.SetDirty(material);
+            Material material = MaterialAt(MaterialPath, BattleViewer.InstancedShader);
+            Material skinMaterial = MaterialAt(SkinMaterialPath, BattleViewer.SkinnedShader);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var cameraObject = new GameObject("Main Camera") { tag = "MainCamera" };
@@ -57,7 +49,7 @@ namespace Hacs.Viewer.Editor
                 .Select(path => path.Replace('\\', '/'))
                 .OrderBy(path => Order(Path.GetFileNameWithoutExtension(path)))
                 .Select(AssetDatabase.LoadAssetAtPath<TextAsset>).ToArray();
-            viewer.Configure(replays, material, camera);
+            viewer.Configure(replays, material, skinMaterial, camera);
             EditorUtility.SetDirty(viewer);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -66,6 +58,23 @@ namespace Hacs.Viewer.Editor
             EditorBuildSettings.scenes = scenes.ToArray();
             AssetDatabase.SaveAssets();
             Debug.Log("[viewer] built " + ScenePath + " with " + replays.Length + " replays");
+        }
+
+        /// <summary>The material asset at <paramref name="path"/> (made if missing) on the shader <paramref name="shaderName"/>, instanced.</summary>
+        private static Material MaterialAt(string path, string shaderName)
+        {
+            Shader shader = Shader.Find(shaderName) ?? throw new FileNotFoundException("shader " + shaderName + " is not imported");
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.shader = shader;
+            material.enableInstancing = true;
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         /// <summary>The picker's order: the small fights first, the battle last.</summary>
