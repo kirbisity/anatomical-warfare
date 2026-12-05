@@ -295,7 +295,7 @@ namespace Hacs.Viewer.Tests
             return new FitFinishInputs
             {
                 Frames = frames, Points = points, Look = PaintJson.Parse(ab.look), Faction = fb.clothContext.faction, Outfit = fb.clothContext.outfit,
-                Tight = fb.tight, RibBand = fb.ribBand, HideCovered = fb.hideCovered, HeatBoneNames = FitFinishInputs.HeatNamesOf(rig),
+                Tight = fb.tight, RibBand = fb.ribBand, HideCovered = fb.hideCovered, HeatBoneNames = FitFinishInputs.HeatNamesOf(rig), SkinRig = rig,
             };
         }
     }

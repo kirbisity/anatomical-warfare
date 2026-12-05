@@ -62,12 +62,12 @@ namespace Hacs.Viewer
         }
 
         private static double Fract(double value) => value - Math.Floor(value);
-        private static double Grain(double x, double y, double z) => Fract(JsMath.Sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453);
+        private static double Grain(double x, double y, double z) => Fract(PageMath.Sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453);
 
         private static double Blotches(double x, double y, double z, double size)
         {
             double k = (2 * Math.PI) / size;
-            double value = JsMath.Sin(x * k + 1.3 * JsMath.Sin(y * k * 0.7)) * JsMath.Sin(y * k * 0.83 + 2.1) + JsMath.Sin(z * k * 1.1 + y * k * 0.4 + 0.7);
+            double value = PageMath.Sin(x * k + 1.3 * PageMath.Sin(y * k * 0.7)) * PageMath.Sin(y * k * 0.83 + 2.1) + PageMath.Sin(z * k * 1.1 + y * k * 0.4 + 0.7);
             return Math.Min(1, Math.Max(0, 0.5 + value * 0.3));
         }
 

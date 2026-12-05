@@ -22,7 +22,7 @@ namespace Hacs.Viewer
             D3 rel = D3.Sub(p, trunk.Part.A);
             double t = D3.Dot(rel, trunk.Axis) / trunk.Length;
             D3 outward = D3.Sub(rel, D3.Scale(trunk.Axis, t * trunk.Length));
-            return new Place { T = t, Out = outward, R = D3.Length(outward), Angle = V8Math.Atan2(D3.Dot(outward, trunk.WidthAxis), D3.Dot(outward, trunk.DepthAxis)) };
+            return new Place { T = t, Out = outward, R = D3.Length(outward), Angle = PageMath.Atan2(D3.Dot(outward, trunk.WidthAxis), D3.Dot(outward, trunk.DepthAxis)) };
         }
 
         // ================================================================================================================ raiseCollars
@@ -242,7 +242,7 @@ namespace Hacs.Viewer
                 D3 rel = D3.Sub(mesh.P(layer.Vertex), frame.Part.A);
                 double t = D3.Dot(rel, frame.Axis) / frame.Length;
                 D3 outward = D3.Sub(rel, D3.Scale(frame.Axis, t * frame.Length));
-                place = new Place { T = t, Angle = V8Math.Atan2(D3.Dot(outward, frame.WidthAxis), D3.Dot(outward, frame.DepthAxis)), R = D3.Length(outward), Out = outward };
+                place = new Place { T = t, Angle = PageMath.Atan2(D3.Dot(outward, frame.WidthAxis), D3.Dot(outward, frame.DepthAxis)), R = D3.Length(outward), Out = outward };
                 return layer;
             }
             Place PlaceOf(string name, int vertex)
@@ -274,7 +274,7 @@ namespace Hacs.Viewer
             foreach (int vertex in ctx.ShareVertices) if (mesh.Colors[vertex] == "top") clothesRank = Math.Max(clothesRank, pieceRank[ctx.Shares[vertex].Ring.Piece]);
             double gap = spec.LayRankGapD;
             foreach (int vertex in ctx.ShareVertices)
-                if (FitCloth.HardRoles.Contains(mesh.Colors[vertex]) && clothesRank > 0)
+                if (LoftRoles.Hard.Contains(mesh.Colors[vertex]) && clothesRank > 0)
                 {
                     int piece = ctx.Shares[vertex].Ring.Piece;
                     pieceRank[piece] = Math.Max(pieceRank[piece], clothesRank + 2 * gap);
@@ -358,7 +358,7 @@ namespace Hacs.Viewer
                         if (!cells.TryGetValue(KeyOf(name, row + dr, column + dc), out List<Layer> list)) continue;
                         foreach (Layer outer in list)
                         {
-                            if ((outer.Rank <= layer.Rank + gap && !(FitCloth.BandRoles.Contains(mesh.Colors[outer.Vertex]) && LegOf(layer))) || (layer.Dome && outer.Under)) continue;
+                            if ((outer.Rank <= layer.Rank + gap && !(LoftRoles.Band.Contains(mesh.Colors[outer.Vertex]) && LegOf(layer))) || (layer.Dome && outer.Under)) continue;
                             Dictionary<int, Layer> side = outer.T <= placeT ? below : above;
                             if (!side.TryGetValue(outer.Piece, out Layer held) || Math.Abs(outer.T - placeT) < Math.Abs(held.T - placeT) || (Math.Abs(outer.T - held.T) < 1e-6 && outer.R < held.R)) side[outer.Piece] = outer;
                         }
@@ -386,13 +386,13 @@ namespace Hacs.Viewer
                         if (layer.Skin && hem && layer.R - (end.R - spec.LayMargin) > spec.LayHemPull) continue;
                         r = end.R;
                     }
-                    double facet = r * V8Math.Cos(Math.PI / spec.Sides);
+                    double facet = r * PageMath.Cos(Math.PI / spec.Sides);
                     double margin = layer.Skin ? spec.LaySkinMargin : spec.LayMargin;
                     if (facet - margin < limit) { limit = facet - margin; limiting = piece; hasLimiting = true; }
                 }
                 return limit;
             }
-            double sag = 1 / V8Math.Cos(Math.PI / spec.Sides);
+            double sag = 1 / PageMath.Cos(Math.PI / spec.Sides);
             // A piece's upper hem stands outside the skin under it, `hemStand` (m) past the skin's furthest point in its cell and those beside it.
             var skinReach = new Dictionary<(string, int, int), double>();
             foreach (Layer layer in layers)
@@ -421,7 +421,7 @@ namespace Hacs.Viewer
             }
             // (A belt of armour, `band` on its rings, is one whatever its colour.)
             var bands = new List<Layer>();
-            foreach (Layer one in layers) if (!one.Skin && !one.Over && one.Placed && one.R > 1e-6 && (FitCloth.BandRoles.Contains(mesh.Colors[one.Vertex]) || one.Band)) bands.Add(one);
+            foreach (Layer one in layers) if (!one.Skin && !one.Over && one.Placed && one.R > 1e-6 && (LoftRoles.Band.Contains(mesh.Colors[one.Vertex]) || one.Band)) bands.Add(one);
             // .sort((a, b) => a.rank - b.rank): stable
             for (int i = 1; i < bands.Count; i++)
             {

@@ -22,13 +22,24 @@ namespace Hacs.Viewer
     }
 
     /// <summary>
+    /// The loft's per-vertex inputs to the cloth's sway (clothsway.js SWAY_DECLARATIONS: `clothSway`, `clothAir`, the sleeve-fall pair `clothFallOff`,
+    /// `clothFallWay`, four floats a vertex each), as the finish makes them (<see cref="FitFinal"/>); any may be null (none of it moves).
+    /// </summary>
+    public sealed class SwayAttributes
+    {
+        public float[] Sway, Air, FallOff, FallWay;
+    }
+
+    /// <summary>
     /// The split of src/render.js skinParts made into a Unity mesh for <c>Hacs/Armour</c>: as <see cref="BodyMeshes"/> makes the plain body's (the JS
     /// world's points with z mirrored, each triangle wound the other way, the four bones in uv2 and their weights in uv3), plus the paint in the vertex
-    /// colours, the loft's tile or cloth coordinates in uv0 and tangents made from them (the page's normal maps are read without tangents, by derivatives).
+    /// colours, the loft's tile or cloth coordinates in uv0 and tangents made from them (the page's normal maps are read without tangents, by derivatives);
+    /// and, given its <see cref="SwayAttributes"/>, the cloth's sway inputs: uv4 (clothSway, clothAir), uv5 clothFallOff and uv6 clothFallWay, their
+    /// vectors' z mirrored as the points' are (w as the JS has it: the shader turns the angle packed in clothFallWay.w the mirrored way round).
     /// </summary>
     public static class SplitMeshes
     {
-        public static SplitMesh Build(string name, int vertices, float[] positions, float[] normals, int[] skinIndex, float[] skinWeight, float[] colors, float[] uvs, SplitParts parts)
+        public static SplitMesh Build(string name, int vertices, float[] positions, float[] normals, int[] skinIndex, float[] skinWeight, float[] colors, float[] uvs, SplitParts parts, SwayAttributes sway = null)
         {
             var points = new Vector3[vertices];
             var turned = new Vector3[vertices];
@@ -71,6 +82,17 @@ namespace Hacs.Viewer
             }
             mesh.SetUVs(2, bones);
             mesh.SetUVs(3, weights);
+            if (sway != null)
+            {
+                var loose = new Vector2[vertices];
+                for (int v = 0; v < vertices; v++) loose[v] = new Vector2(sway.Sway != null ? sway.Sway[v] : 0f, sway.Air != null ? sway.Air[v] : 0f);
+                mesh.SetUVs(4, loose);
+                if (sway.FallOff != null && sway.FallWay != null)
+                {
+                    mesh.SetUVs(5, Mirrored(sway.FallOff, vertices));
+                    mesh.SetUVs(6, Mirrored(sway.FallWay, vertices));
+                }
+            }
             mesh.subMeshCount = lists.Count;
             for (int s = 0; s < lists.Count; s++)
             {
@@ -86,6 +108,14 @@ namespace Hacs.Viewer
             }
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);
             return new SplitMesh { Mesh = mesh, Parts = list.ToArray() };
+        }
+
+        /// <summary>Four floats a vertex (x, y, z, w) with z mirrored.</summary>
+        private static Vector4[] Mirrored(float[] values, int vertices)
+        {
+            var result = new Vector4[vertices];
+            for (int v = 0; v < vertices; v++) result[v] = new Vector4(values[v * 4], values[v * 4 + 1], -values[v * 4 + 2], values[v * 4 + 3]);
+            return result;
         }
 
         /// <summary>Each vertex's tangent from its triangles' uv gradients (summed, made orthogonal to the normal); w is the handedness.</summary>

@@ -18,7 +18,7 @@ namespace Hacs.Viewer
         /// <summary>patchUv: a flat patch's corners in the plate tile, where the mesh carries the plate's maps and the patch is steel.</summary>
         private static void PatchUv(ArmourMesh mesh, IList<ArmourRing> rings, string role, int index, double place, double angle)
         {
-            if (!mesh.SteelUv || !SteelRoles.Contains(role)) return;
+            if (!mesh.SteelUv || !LoftRoles.Steel.Contains(role)) return;
             if (!RingMeasures.TryGetValue(rings, out RingMeasure m))
             {
                 m = ArmourDetail.MeasureRings(rings, 1);
@@ -37,7 +37,7 @@ namespace Hacs.Viewer
             foreach (int vertex in points)
             {
                 double a = mesh.RingA[vertex];
-                double turn = JsMath.Atan2(JsMath.Sin(a - angle), JsMath.Cos(a - angle));
+                double turn = PageMath.Atan2(PageMath.Sin(a - angle), PageMath.Cos(a - angle));
                 if (turn <= 0 && (before < 0 || turn > beforeTurn)) { before = vertex; beforeTurn = turn; }
                 if (turn >= 0 && (after < 0 || turn < afterTurn)) { after = vertex; afterTurn = turn; }
             }
@@ -77,7 +77,7 @@ namespace Hacs.Viewer
                 mesh.Push(points[index]);
                 mesh.PushWeight(OnRing(ring, angle, 1));
                 mesh.Colors.Add(role);
-                mesh.Bones.Add(bones(rings[(int)Js.Round(Math.Max(0, Math.Min(rings.Count - 1, place)))], JsMath.Cos(angle)));
+                mesh.Bones.Add(bones(rings[(int)Js.Round(Math.Max(0, Math.Min(rings.Count - 1, place)))], PageMath.Cos(angle)));
                 mesh.Stiff.Add(BodyAt(mesh, ring, angle));
                 mesh.GridRing[start + index] = ring;
                 PatchUv(mesh, rings, role, start + index, place, angle);
@@ -108,7 +108,7 @@ namespace Hacs.Viewer
                     mesh.Push(OnRing(ring, angle, outward));
                     mesh.PushWeight(OnRing(ring, angle, 1));
                     mesh.Colors.Add(role);
-                    mesh.Bones.Add(bones(rings[(int)Js.Round(Math.Max(0, Math.Min(rings.Count - 1, place)))], JsMath.Cos(angle)));
+                    mesh.Bones.Add(bones(rings[(int)Js.Round(Math.Max(0, Math.Min(rings.Count - 1, place)))], PageMath.Cos(angle)));
                     mesh.Stiff.Add(BodyAt(mesh, ring, angle));
                     mesh.GridRing[mesh.Count - 1] = ring;
                     PatchUv(mesh, rings, role, mesh.Count - 1, place, angle);
@@ -154,7 +154,7 @@ namespace Hacs.Viewer
             {
                 ArmourRing ring = RingAt(rings, place);
                 double fore = along / ring.Depth, side = (outer * stand) / ring.Width;
-                return new[] { place, JsMath.Atan2(side, fore), JsMath.Hypot(fore, side) };
+                return new[] { place, PageMath.Atan2(side, fore), JsMath.Hypot(fore, side) };
             }
             var rowRoles = new List<string>();
             DressValue rows = paint.Get("rows");
@@ -494,7 +494,7 @@ namespace Hacs.Viewer
                 for (int step = 0; step <= steps; step++)
                 {
                     double angle = ((double)step / steps) * Math.PI * 2;
-                    double off = Math.Abs(JsMath.Atan2(JsMath.Sin(angle), JsMath.Cos(angle)));
+                    double off = Math.Abs(PageMath.Atan2(PageMath.Sin(angle), PageMath.Cos(angle)));
                     grid[p][step] = Corner(places[p], angle, lift * (1 + L("ridged.ridge") * Math.Max(0, 1 - off / L("ridged.width"))));
                 }
             }

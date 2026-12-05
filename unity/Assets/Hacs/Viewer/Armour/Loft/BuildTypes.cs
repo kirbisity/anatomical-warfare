@@ -7,6 +7,19 @@ namespace Hacs.Viewer
     // plain objects (a ring, the mesh being built) and the closures it passes about, named. Not for the skin: the base mesh is another
     // slice's (BaseBody.cs); this is what is lofted over it (the build up to the golden's `pre` stage).
 
+    /// <summary>loftbody.js's sets of roles (STEEL_ROLES :644, FABRIC_ROLES :654, SHELL_ROLES :688, PLATE_PAINTS :718, WAIST_ROLES .. HARD_ROLES :4844-4851), for the build, the fit and the finish.</summary>
+    internal static class LoftRoles
+    {
+        public static readonly HashSet<string> Steel = new HashSet<string> { "steel", "steel2", "gold" };
+        public static readonly HashSet<string> Fabric = new HashSet<string> { "top", "bottom", "cloth", "cloth2" };
+        public static readonly HashSet<string> Shell = new HashSet<string> { "armor", "pad" };
+        public static readonly HashSet<string> PlatePaints = new HashSet<string> { "steel", "steel2", "gold", "armor" };
+        public static readonly HashSet<string> Waist = new HashSet<string> { "kit", "under", "band", "trim2", "belt", "mawashi", "rope" };
+        public static readonly HashSet<string> Cinched = new HashSet<string> { "band", "belt", "mawashi", "rope" };
+        public static readonly HashSet<string> Band = new HashSet<string> { "band", "trim2", "belt", "rope" };
+        public static readonly HashSet<string> Hard = new HashSet<string> { "steel", "steel2", "gold", "armor", "pad", "mail", "charge" };
+    }
+
     /// <summary>A paint: the role a vertex takes, from its ring, the angle round it, the ring's index and the step round (loft's `color`).</summary>
     internal delegate string PaintFunc(ArmourRing ring, double angle, int index, int step);
     /// <summary>The bones a vertex may take (null: any); a list is one shared array, as the JS compares them by identity.</summary>
@@ -157,6 +170,9 @@ namespace Hacs.Viewer
         internal Func<string, string> ClothOf;
         /// <summary>`mesh.topPiece`: the trunk's top as noted (notedPiece).</summary>
         internal NotedPiece TopPiece;
+        /// <summary>`baseParts` (the skin parts, in the JS's key order), and the build's chest-only bone list (a rigid breastplate's: compared by identity).</summary>
+        internal readonly List<SkinPartShape> BaseParts = new List<SkinPartShape>();
+        internal int[] ChestOnly;
 
         public int Count => Positions.Count / 3;
 
@@ -172,6 +188,18 @@ namespace Hacs.Viewer
             Kinds[Bodies] = kind;
             return Bodies;
         }
+    }
+
+    /// <summary>
+    /// A skin part as the loft hands it to the fit (loftbody.js `baseParts[name]`): its ends, its forward axis, and what the fit asks of it at a t
+    /// along it (the sculpt profiles the pieces were lofted on): depth, width, offset, the trunk's `bulged` and `bones` (null where it has none).
+    /// </summary>
+    internal sealed class SkinPartShape
+    {
+        public string Name;
+        public D3 A, B, Forward;
+        public Func<double, double> Depth, Width, Offset, Bulged;
+        public Func<double, double, int[]> Bones;
     }
 
     /// <summary>notedPiece's result: a lofted piece noted for laying faces on afterwards.</summary>

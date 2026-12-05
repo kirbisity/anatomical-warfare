@@ -37,8 +37,9 @@ namespace Hacs.Viewer
         private static readonly double[] GustWeights = { 0.45, 0.3, 0.17, 0.08 };
         private static readonly double[] TurnRates = { 0.047, 0.113, 0.29 };
 
-        // CLOTH_WIND (clothwind.js :13-25)
+        // CLOTH_WIND (clothwind.js :13-25); the flap's frequency per m/s and the gusts' length are the cloth shader's (Hacs/Armour's sway)
         public const double FullAt = 9;
+        public const double FlutterHz = 0.3, GustLength = 9;
 
         private struct Own
         {

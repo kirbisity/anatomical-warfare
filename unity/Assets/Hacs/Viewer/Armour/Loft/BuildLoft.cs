@@ -12,10 +12,6 @@ namespace Hacs.Viewer
     /// </summary>
     internal static partial class ArmourLoft
     {
-        private static readonly HashSet<string> SteelRoles = new HashSet<string> { "steel", "steel2", "gold" };
-        private static readonly HashSet<string> ShellRoles = new HashSet<string> { "armor", "pad" };
-        private static readonly HashSet<string> PlatePaints = new HashSet<string> { "steel", "steel2", "gold", "armor" };
-
         /// <summary>loftbody.js LOFT.</summary>
         private static DressValue LoftTable => LoftData.Shared.Loft;
         /// <summary>LOFT's value at a dotted path (a number).</summary>
@@ -29,55 +25,18 @@ namespace Hacs.Viewer
 
         // ==================================================================================================================== stiff bodies
 
-        /// <summary>pieceMaterial (armourkinds.js): what an armour piece's paint says it is made of, or null.</summary>
-        internal static string PieceMaterial(DressValue paint)
-        {
-            if (!Js2.Truthy(paint)) return null;
-            if (paint.IsString)
-            {
-                string name = paint.Text;
-                return name == "steel" || name == "steel2" || name == "gold" ? "steel" : name == "mail" || name == "armor" || name == "pad" ? name : null;
-            }
-            if (!paint.IsObject) return null;
-            if (Js2.Truthy(paint.Get("mail"))) return "mail";
-            if (Js2.Truthy(paint.Get("lamellae"))) return Js2.Truthy(paint.Get("pointDown")) ? "scales" : "lamellae";
-            if (Js2.Truthy(paint.Get("scales"))) return "scales";
-            if (Js2.Truthy(paint.Get("kozane"))) return "kozane";
-            DressValue baseRole = paint.Get("base");
-            if (Js2.Truthy(paint.Get("studded")) || (Js2.Truthy(paint.Get("rivets")) && baseRole.IsString && baseRole.Text == "cloth")) return "studded";
-            if (Js2.Truthy(paint.Get("lames"))) return "steel";
-            if (Js2.Truthy(paint.Get("boning"))) return "boned";
-            var roles = new List<string>();
-            DressValue rows = paint.Get("rows");
-            if (rows.IsArray) for (int i = 0; i < rows.Count; i++) roles.Add(rows[i].Text);
-            if (Js2.Truthy(baseRole)) roles.Add(baseRole.Text);
-            DressValue mon = paint.Get("mon");
-            if (Js2.Truthy(mon)) roles.Add(mon[2].Text);
-            if (roles.Count == 0) return null;
-            bool allSteel = true, anyNotMail = false, allArmour = true;
-            foreach (string role in roles)
-            {
-                if (!(role == "steel" || role == "steel2" || role == "gold" || role == "mail")) allSteel = false;
-                if (role != "mail") anyNotMail = true;
-                if (!(role == "armor" || role == "gold")) allArmour = false;
-            }
-            if (allSteel && anyNotMail) return "steel";
-            if (allArmour) return "armor";
-            return null;
-        }
-
         /// <summary>stiffnessOf: how a piece moves on the body, by what it is made of ('plate', 'rows', 'coat', 'boned', or null: it follows the body).</summary>
         internal static string StiffnessOf(DressValue paint)
         {
-            if (paint != null && paint.IsString) return PlatePaints.Contains(paint.Text) ? "plate" : null;
+            if (paint != null && paint.IsString) return LoftRoles.PlatePaints.Contains(paint.Text) ? "plate" : null;
             if (!Js2.Truthy(paint) || !paint.IsObject || Js2.Truthy(paint.Get("mail"))) return null;
-            string material = PieceMaterial(paint);
+            string material = PaintPieces.PieceMaterial(paint);
             if (material == "studded") return "coat";
             if (material == "lamellae" || material == "scales" || material == "kozane") return "rows";
             if (material == "boned") return "boned";
             if (Js2.Truthy(paint.Get("lames"))) return "rows";
             DressValue rows = paint.Get("rows");
-            if (rows.IsArray) for (int i = 0; i < rows.Count; i++) if (rows[i].IsString && PlatePaints.Contains(rows[i].Text)) return "rows";
+            if (rows.IsArray) for (int i = 0; i < rows.Count; i++) if (rows[i].IsString && LoftRoles.PlatePaints.Contains(rows[i].Text)) return "rows";
             return material == "steel" || material == "armor" ? "plate" : null;
         }
 
@@ -153,6 +112,19 @@ namespace Hacs.Viewer
             return rings;
         }
 
+        /// <summary>ringProfiles (:3212): a skin part's depth, width and offset at a t, from the ring its builder makes there (`ringAt(t)`).</summary>
+        internal static SkinPartShape RingProfiles(string name, Func<double, ArmourRing> ringAt, D3 a, D3 b, D3 forward)
+        {
+            D3 axis = D3.Normalize(Sub(b, a));
+            double length = D3.Length(Sub(b, a));
+            D3 depthAxis = D3.Normalize(Sub(forward, Scale(axis, D3.Dot(forward, axis))));
+            return new SkinPartShape
+            {
+                Name = name, A = a, B = b, Forward = forward, Depth = t => ringAt(t).Depth, Width = t => ringAt(t).Width,
+                Offset = t => D3.Dot(Sub(ringAt(t).Center, Add(a, Scale(axis, t * length))), depthAxis),
+            };
+        }
+
         /// <summary>ringAt: a ring at a fractional place along a run of rings: its centre, axes and size between its neighbours.</summary>
         internal static ArmourRing RingAt(IList<ArmourRing> rings, double place)
         {
@@ -166,7 +138,7 @@ namespace Hacs.Viewer
 
         /// <summary>onRing: a point on a ring's surface at `angle` (0 at the front), `out` times its radius.</summary>
         internal static D3 OnRing(ArmourRing ring, double angle, double outward) =>
-            Add(ring.Center, Add(Scale(ring.DepthAxis, JsMath.Cos(angle) * ring.Depth * outward), Scale(ring.WidthAxis, JsMath.Sin(angle) * ring.Width * outward)));
+            Add(ring.Center, Add(Scale(ring.DepthAxis, PageMath.Cos(angle) * ring.Depth * outward), Scale(ring.WidthAxis, PageMath.Sin(angle) * ring.Width * outward)));
 
         /// <summary>placeAt (:3095): the fractional ring index at which t falls along a run.</summary>
         internal static double PlaceAt(IList<ArmourRing> rings, double t)
@@ -211,9 +183,9 @@ namespace Hacs.Viewer
             BonesFunc bonesOf = bones ?? ((ring, front) => null);
             if (uv == null && mesh.SteelUv && holes == null)
             {
-                bool steel = AllRoles(paintOf, rings, sides, SteelRoles);
+                bool steel = AllRoles(paintOf, rings, sides, LoftRoles.Steel);
                 if (steel) uv = ArmourDetail.TileUv(rings, inflate, mesh.SteelTile ?? "plate");
-                else if (mesh.ShellTile != null && AllRoles(paintOf, rings, sides, ShellRoles)) uv = ArmourDetail.TileUv(rings, inflate, mesh.ShellTile);
+                else if (mesh.ShellTile != null && AllRoles(paintOf, rings, sides, LoftRoles.Shell)) uv = ArmourDetail.TileUv(rings, inflate, mesh.ShellTile);
             }
             if (uv == null && mesh.ClothOf != null) uv = ClothLoftUv(mesh, rings, sides, inflate, paintOf);
             int stride = uv != null || arc != null ? sides + 1 : sides;
@@ -232,12 +204,12 @@ namespace Hacs.Viewer
                 {
                     double angle = AngleOf(ring, step);
                     double outward = inflate * (shape != null ? shape(ring, angle) : 1) * 1;
-                    D3 p = Add(ring.Center, Add(Scale(ring.DepthAxis, JsMath.Cos(angle) * ring.Depth * outward), Scale(ring.WidthAxis, JsMath.Sin(angle) * ring.Width * outward)));
+                    D3 p = Add(ring.Center, Add(Scale(ring.DepthAxis, PageMath.Cos(angle) * ring.Depth * outward), Scale(ring.WidthAxis, PageMath.Sin(angle) * ring.Width * outward)));
                     mesh.Push(p);
                     double weighed = weighAt ?? angle;
-                    mesh.PushWeight(Add(ring.Center, Add(Scale(ring.DepthAxis, JsMath.Cos(weighed) * ring.Depth), Scale(ring.WidthAxis, JsMath.Sin(weighed) * ring.Width))));
+                    mesh.PushWeight(Add(ring.Center, Add(Scale(ring.DepthAxis, PageMath.Cos(weighed) * ring.Depth), Scale(ring.WidthAxis, PageMath.Sin(weighed) * ring.Width))));
                     mesh.Colors.Add(paintOf(ring, angle, ringIndex, step % sides));
-                    mesh.Bones.Add(bonesOf(ring, JsMath.Cos(angle)));
+                    mesh.Bones.Add(bonesOf(ring, PageMath.Cos(angle)));
                     mesh.Stiff.Add(BodyAt(mesh, ring, angle));
                     int vertex = mesh.Count - 1;
                     mesh.RingT[vertex] = ring.T;

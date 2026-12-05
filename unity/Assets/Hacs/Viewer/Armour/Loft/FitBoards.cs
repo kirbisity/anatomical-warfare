@@ -25,7 +25,7 @@ namespace Hacs.Viewer
             foreach (int vertex in points)
             {
                 double d = mesh.RingA[vertex] - angle;
-                double turn = V8Math.Atan2(V8Math.Sin(d), V8Math.Cos(d));
+                double turn = PageMath.Atan2(PageMath.Sin(d), PageMath.Cos(d));
                 if (turn <= 0 && (before < 0 || turn > beforeTurn)) { before = vertex; beforeTurn = turn; }
                 if (turn >= 0 && (after < 0 || turn < afterTurn)) { after = vertex; afterTurn = turn; }
             }

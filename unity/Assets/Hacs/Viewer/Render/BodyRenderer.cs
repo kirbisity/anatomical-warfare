@@ -12,7 +12,9 @@ namespace Hacs.Viewer
     /// skins, a crowd man culled off screen, his far body past 12 m, no shadow past 20 m; every man posed as often as his height on the screen
     /// asks (viewbudget.js), held as he was between poses. Each man's pose (his particles, weapons, shield and horse) as last posed is kept in
     /// <see cref="Posed"/>, so what is drawn of him by <see cref="FigureRenderer"/> (his head, hands, feet, weapons, shield, horse) goes with it.
-    /// The men of one skin are one instanced call (two with the shadowless); nothing is allocated per frame.
+    /// The men of one skin are one instanced call (two with the shadowless); nothing is allocated per frame. A lead on the base body whose lofted armour
+    /// the pipeline builds (slice G4-W1: <see cref="ArmourSkins"/>) is drawn in it instead of his bare skin, on the same bones, a call a part in
+    /// <c>Hacs/Armour</c>, his cloth swaying by his <see cref="ClothSwing"/> and the wind (Kit/SWAY-HOOK.md); one it does not draw yet keeps his bare skin.
     /// </summary>
     public sealed class BodyRenderer : IDisposable
     {
@@ -24,6 +26,10 @@ namespace Hacs.Viewer
         private static readonly int BonesId = Shader.PropertyToID("_Bones");
         private static readonly int BoneBaseId = Shader.PropertyToID("_BoneBase");
         private static readonly int ColourId = Shader.PropertyToID("_Color");
+        // the armour's sway (Hacs/Armour: Kit/SWAY-HOOK.md's uniforms)
+        private static readonly int SwingId = Shader.PropertyToID("_ClothSwing"), HemId = Shader.PropertyToID("_ClothHem"), ClockId = Shader.PropertyToID("_ClothClock"),
+            SoftId = Shader.PropertyToID("_ClothSoft"), WetId = Shader.PropertyToID("_ClothWet"), WindTimeId = Shader.PropertyToID("_ClothWindTime"),
+            WindWayId = Shader.PropertyToID("_ClothWindWay"), WindStrengthId = Shader.PropertyToID("_ClothWindStrength");
 
         private sealed class Man
         {
@@ -39,16 +45,23 @@ namespace Hacs.Viewer
             public LoftMesh Full;
             public ClothSwing Sway;
             public int SwayFrame = -1;
+            /// <summary>His lofted armour, drawn in place of his bare skin (slice G4-W1; null: the bare skin), or why not (<see cref="ArmourNote"/>).</summary>
+            public ArmourSkin Armour;
+            public string ArmourNote;
+            /// <summary>His cloth's swing and hem per bone as the armour's shader reads them (Unity axes: z mirrored).</summary>
+            public readonly Vector4[] SwingRows = new Vector4[Rig.BoneCount], HemRows = new Vector4[Rig.BoneCount];
         }
 
-        /// <summary>A skin drawn for one or more men: a lead's own, or a crowd template's (with its far body).</summary>
+        /// <summary>A skin drawn for one or more men: a lead's own, or a crowd template's (with its far body); an armoured lead's, a material a submesh.</summary>
         private sealed class Skin
         {
             public Mesh Near, Far;
             public int[] Men;
+            public Material[] Materials;
         }
 
         private readonly Material _material;
+        private readonly Shader _armourShader;
         private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
         private readonly Matrix4x4[] _identity = new Matrix4x4[InstanceBatch.MaxPerCall];
         private readonly float[] _bases = new float[InstanceBatch.MaxPerCall];
@@ -85,11 +98,17 @@ namespace Hacs.Viewer
         public int SkinCount => _skins.Length;
         public int Vertices { get; private set; }
 
-        public BodyRenderer(Material material)
+        /// <summary><paramref name="armour"/>: <c>Hacs/Armour</c>, for the leads' lofted armour (null: every man in his bare skin, as before slice G4-W1).</summary>
+        public BodyRenderer(Material material, Shader armour = null)
         {
             _material = material;
+            _armourShader = armour;
             for (int i = 0; i < _identity.Length; i++) _identity[i] = Matrix4x4.identity;
         }
+
+        /// <summary>Fighter <paramref name="i"/>'s lofted armour as drawn (null: his bare skin), and why a lead drawn in full has none (null where he has it, or is not a lead).</summary>
+        public ArmourSkin ArmourOf(int i) => Lofted(i) ? _men[i].Armour : null;
+        public string ArmourNote(int i) => Lofted(i) ? _men[i].ArmourNote : null;
 
         /// <summary>Whether fighter <paramref name="i"/> is drawn lofted (else as G1's figure: a source without bodies).</summary>
         public bool Lofted(int i) => i < _men.Length && _men[i] != null;
@@ -155,16 +174,28 @@ namespace Hacs.Viewer
                 {
                     // The page's default body is the base body (basebody.js) wherever the replay carries its record and the rig is baked.
                     BaseRig[] baseRigs = body.Base != null ? BaseRig.Shared() : null;
+                    BaseRig baseRig = baseRigs?[body.Has(BodyRecord.Female) ? 1 : 0];
                     LoftMesh full = baseRigs != null
-                        ? BaseBody.Build(body, baseRigs[body.Has(BodyRecord.Female) ? 1 : 0])
+                        ? BaseBody.Build(body, baseRig)
                         : LoftBody.Build(body, lowDetail: false);
                     man.Inverses = Skinning.Inverses(full.BindFrames);
                     man.Full = full;
                     man.Sway = new ClothSwing(Rig.BoneCount);
                     skin = skins.Count;
-                    skins.Add(new Skin { Near = BodyMeshes.Of(full, info.Name) });
+                    // (slice G4-W1: the page's lofted armour over the base body, bound to the same bind frames; a man it does not draw yet keeps his bare skin)
+                    man.Armour = baseRig != null && _armourShader != null ? ArmourFor(info, baseRig, out man.ArmourNote) : null;
+                    if (baseRig != null && _armourShader == null) man.ArmourNote = "no Hacs/Armour shader";
+                    if (man.Armour != null)
+                    {
+                        skins.Add(new Skin { Near = man.Armour.Split.Mesh, Materials = man.Armour.Materials });
+                        Vertices += man.Armour.Vertices;
+                    }
+                    else
+                    {
+                        skins.Add(new Skin { Near = BodyMeshes.Of(full, info.Name) });
+                        Vertices += full.Vertices;
+                    }
                     men.Add(new List<int>());
-                    Vertices += full.Vertices;
                 }
                 else
                 {
@@ -205,6 +236,29 @@ namespace Hacs.Viewer
             _block.SetBuffer(BonesId, _bones);
         }
 
+        /// <summary>A lead's lofted armour from his records (<see cref="ArmourSkins"/>), or null and why: the pipeline does not draw him yet (NotSupported), or no tables.</summary>
+        private ArmourSkin ArmourFor(FighterInfo info, BaseRig rig, out string note)
+        {
+            note = null;
+            try
+            {
+                ArmourPaint paint = ArmourSkins.Paint(info.Body, info.Dress, rig, HexOf(info.Skin), HexOf(info.CornerColour));
+                if (paint == null)
+                {
+                    note = "the Sim's tables are not loaded: " + DressTables.Error;
+                    return null;
+                }
+                return ArmourSkins.Make(paint, _armourShader, info.Name + " (armour)");
+            }
+            catch (NotSupportedException e)
+            {
+                note = e.Message;
+                return null;
+            }
+        }
+
+        private static int HexOf(Color32 c) => (c.r << 16) | (c.g << 8) | c.b;
+
         /// <summary>Fighter <paramref name="i"/>'s skinning rows as last posed (17 bones × 3 rows × 4, Unity axes): for tests.</summary>
         public void BoneRows(int i, float[] into) => Array.Copy(_boneRows, i * RowsPerMan * 4, into, 0, RowsPerMan * 4);
 
@@ -219,6 +273,10 @@ namespace Hacs.Viewer
             if (_lastFrame < 0 || frame.Frame < _lastFrame || frame.Frame - _lastFrame > SeekFrames) Warm(source, frame.Frame);
             _lastFrame = frame.Frame;
             ClothWind.Update(ref _windBase, ref _windPlace, source.Arena.Place ?? "", WeatherWind.None, frame.Frame * _frameSeconds);
+            // (the wind every armour's cloth takes: clothwind.js's shared uniforms, its way's z mirrored)
+            Shader.SetGlobalFloat(WindTimeId, (float)ClothWind.Time);
+            Shader.SetGlobalFloat(WindStrengthId, (float)ClothWind.Strength);
+            Shader.SetGlobalVector(WindWayId, new Vector4((float)ClothWind.WayX, (float)-ClothWind.WayZ, 0f, 0f));
             GeometryUtility.CalculateFrustumPlanes(camera, _planes);
             double scale = CrowdLod.ScreenScale(camera.pixelHeight, camera.fieldOfView);
             Vector3 eye = camera.transform.position;
@@ -282,6 +340,13 @@ namespace Hacs.Viewer
             man.Sway.SoftWanted = _softSwing ? 1 : 0;
             man.Sway.Update(man.Frames, dt);
             man.SwayFrame = frameNumber;
+            if (man.Armour == null) return;
+            float[] swing = man.Sway.Swing, hem = man.Sway.Hem;
+            for (int bone = 0; bone < Rig.BoneCount; bone++)
+            {
+                man.SwingRows[bone] = new Vector4(swing[bone * 3], swing[bone * 3 + 1], -swing[bone * 3 + 2], 0f);
+                man.HemRows[bone] = new Vector4(hem[bone * 3], hem[bone * 3 + 1], -hem[bone * 3 + 2], 0f);
+            }
         }
 
         /// <summary>Pose a man: his bones, and their skinning matrices (three.js's, float32) into the bone buffer as three rows each, in Unity's axes (S M S, S the z mirror).</summary>
@@ -343,25 +408,38 @@ namespace Hacs.Viewer
                 int i = men[k];
                 Man man = _men[i];
                 if (_culled[i] || man.Draw.Far != far || man.Draw.Shadow != shadow) continue;
-                if (_count == InstanceBatch.MaxPerCall) Flush(mesh, shadow);
+                if (_count == InstanceBatch.MaxPerCall) Flush(skin, mesh, shadow);
                 _bases[_count] = i * Rig.BoneCount;
-                _colours[_count] = man.Colour;
+                // (the armour's paint is in its vertex colours, the skin's too)
+                _colours[_count] = skin.Materials != null ? Vector4.one : man.Colour;
                 _count++;
             }
-            Flush(mesh, shadow);
+            Flush(skin, mesh, shadow);
         }
 
-        private void Flush(Mesh mesh, bool shadow)
+        private void Flush(Skin skin, Mesh mesh, bool shadow)
         {
             if (_count == 0) return;
             if (_bones != null)
             {
                 _block.SetFloatArray(BoneBaseId, _bases);
                 _block.SetVectorArray(ColourId, _colours);
-                Graphics.DrawMeshInstanced(mesh, 0, _material, _identity, _count, _block, shadow ? ShadowCastingMode.On : ShadowCastingMode.Off, true);
+                ShadowCastingMode shadows = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                if (skin.Materials == null) Graphics.DrawMeshInstanced(mesh, 0, _material, _identity, _count, _block, shadows, true);
+                else
+                {
+                    // an armoured lead (his skin is his alone): his swing, and a call a part
+                    Man man = _men[skin.Men[0]];
+                    _block.SetVectorArray(SwingId, man.SwingRows);
+                    _block.SetVectorArray(HemId, man.HemRows);
+                    _block.SetFloat(ClockId, (float)man.Sway.Clock);
+                    _block.SetFloat(SoftId, (float)man.Sway.Soft);
+                    _block.SetFloat(WetId, (float)man.Sway.Wet);
+                    for (int s = 0; s < skin.Materials.Length; s++) Graphics.DrawMeshInstanced(mesh, s, skin.Materials[s], _identity, _count, _block, shadows, true);
+                }
             }
             Instances += _count;
-            Calls++;
+            Calls += skin.Materials?.Length ?? 1;
             _count = 0;
         }
 
@@ -371,6 +449,7 @@ namespace Hacs.Viewer
             {
                 Destroy(skin.Near);
                 Destroy(skin.Far);
+                if (skin.Materials != null) foreach (Material material in skin.Materials) Destroy(material);
             }
             _skins = Array.Empty<Skin>();
             _bones?.Release();

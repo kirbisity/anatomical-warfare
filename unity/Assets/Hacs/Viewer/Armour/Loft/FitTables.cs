@@ -33,6 +33,52 @@ namespace Hacs.Viewer
             }
         }
 
+        private FitTables() { }
+
+        /// <summary>
+        /// The table from LOFT itself (the build's, LoftData), flattened as loftfit.mjs `flatten` does: a number, a flag (1 or 0) or a string by its
+        /// path; an array of numbers or of strings (nested arrays flattened) by its path; any other array item by item (`path.index`); objects by key.
+        /// </summary>
+        public static FitTables FromLoft(DressValue loft)
+        {
+            var t = new FitTables();
+            t.Flatten(loft, "");
+            return t;
+        }
+
+        private static void Leaves(DressValue value, List<DressValue> into)
+        {
+            if (value.IsArray) foreach (DressValue item in value.Items) Leaves(item, into);
+            else into.Add(value);
+        }
+
+        private void Flatten(DressValue value, string path)
+        {
+            switch (value.Kind)
+            {
+                case DressKind.Number: _numbers[path] = new[] { value.Number }; return;
+                case DressKind.True: _numbers[path] = new[] { 1.0 }; return;
+                case DressKind.False: _numbers[path] = new[] { 0.0 }; return;
+                case DressKind.String: _strings[path] = new[] { value.Text }; return;
+                case DressKind.Array:
+                {
+                    var flat = new List<DressValue>();
+                    Leaves(value, flat);
+                    if (flat.TrueForAll(x => x.Kind == DressKind.Number)) _numbers[path] = flat.ConvertAll(x => x.Number).ToArray();
+                    else if (flat.TrueForAll(x => x.Kind == DressKind.String)) _strings[path] = flat.ConvertAll(x => x.Text).ToArray();
+                    else for (int i = 0; i < value.Items.Length; i++) Flatten(value.Items[i], path + "." + i);
+                    return;
+                }
+                case DressKind.Object:
+                    for (int i = 0; i < value.Keys.Length; i++) Flatten(value.Items[i], path.Length > 0 ? path + "." + value.Keys[i] : value.Keys[i]);
+                    return;
+            }
+        }
+
+        /// <summary>The paths of numbers, and of strings (for a test against the golden's).</summary>
+        public IEnumerable<string> NumberPaths => _numbers.Keys;
+        public IEnumerable<string> StringPaths => _strings.Keys;
+
         public bool Has(string path) => _numbers.ContainsKey(path);
         public double F(string path) => _numbers.TryGetValue(path, out double[] v) ? v[0] : throw new KeyNotFoundException("LOFT." + path);
         public double F(string path, double fallback) => _numbers.TryGetValue(path, out double[] v) ? v[0] : fallback;

@@ -87,21 +87,7 @@ namespace Hacs.Viewer
         /// </summary>
         public static LoftMesh Build(BodyRecord body, BaseRig rig, FaceData face, bool photoHead)
         {
-            BaseRecord rec = body.Base ?? throw new InvalidOperationException("no base record");
-            var rigBody = new Rig(body);
-            D3[] bindPoints = Rig.BindPoints(body);
-            // loftbody.js :4987-4996
-            BindJoints joints = BindJointsOf(rig, bindPoints, body.HeightM, rec.Apart, rec.WristToFist);
-            var frames = new BoneFrame[Rig.BoneCount];
-            rigBody.BoneFrames(joints.Loft, frames);
-            var bindFrames = new BoneFrame[Rig.BoneCount];
-            rigBody.BoneFrames(joints.Bind, bindFrames);
-
-            // loftbody.js :4996: the head as it is drawn at rest, for the neck's top to run up into (basebody.js neckUnderHead)
-            NeckJoin join = photoHead && face != null && body.Face != null
-                ? new NeckJoin { Data = face, Frame = bindFrames[Rig.Head], Morph = FaceMorph.Weights(body.Has(BodyRecord.Female), body.Face.Morph) }
-                : null;
-            float[] drawn = Place(rig, rec, body, joints, frames, join);
+            float[] drawn = Placed(body, rig, face, photoHead, out BoneFrame[] frames, out BoneFrame[] bindFrames, out NeckJoin join);
             int count = rig.Render;
             // addBaseSkin :3397-3426: the drawn points, then the triangles
             var positions = new float[count * 3];
@@ -133,6 +119,51 @@ namespace Hacs.Viewer
             for (int p = 0; p < BaseRig.PartCount; p++) starts[p] = rig.Ranges[p * 2];
             starts[BaseRig.PartCount] = count;
             return new LoftMesh(count, positions, normals, rig.Triangles, skinIndex, skinWeight, bindFrames, starts);
+        }
+
+        /// <summary>The placed points of the rig's sources (placeBaseBody), the neck's top run up under the photo head where the man has one.</summary>
+        private static float[] Placed(BodyRecord body, BaseRig rig, FaceData face, bool photoHead, out BoneFrame[] frames, out BoneFrame[] bindFrames, out NeckJoin join)
+        {
+            BaseRecord rec = body.Base ?? throw new InvalidOperationException("no base record");
+            var rigBody = new Rig(body);
+            D3[] bindPoints = Rig.BindPoints(body);
+            // loftbody.js :4987-4996
+            BindJoints joints = BindJointsOf(rig, bindPoints, body.HeightM, rec.Apart, rec.WristToFist);
+            frames = new BoneFrame[Rig.BoneCount];
+            rigBody.BoneFrames(joints.Loft, frames);
+            bindFrames = new BoneFrame[Rig.BoneCount];
+            rigBody.BoneFrames(joints.Bind, bindFrames);
+            // loftbody.js :4996: the head as it is drawn at rest, for the neck's top to run up into (basebody.js neckUnderHead)
+            join = photoHead && face != null && body.Face != null
+                ? new NeckJoin { Data = face, Frame = bindFrames[Rig.Head], Morph = FaceMorph.Weights(body.Has(BodyRecord.Female), body.Face.Morph) }
+                : null;
+            return Place(rig, rec, body, joints, frames, join);
+        }
+
+        /// <summary>
+        /// The base skin as the lofted armour adds it (loftbody.js addBaseSkin :3393): the drawn points (float32, rig.Render of them, by
+        /// RenderSource) with the neck's top run up under the photo head (as <see cref="Build(BodyRecord, BaseRig)"/>), and the neck's top's walls
+        /// (`neckNormals`: by source, in the order neckUnderHead met them, each wall's share and normal; empty where no head is drawn).
+        /// </summary>
+        internal static float[] DrawnForLoft(BodyRecord body, BaseRig rig, out int[] neckSources, out double[] neckShares, out double[] neckNormals)
+        {
+            float[] placed = Placed(body, rig, body.Face != null ? FaceData.Shared() : null, true, out _, out _, out NeckJoin join);
+            var drawn = new float[rig.Render * 3];
+            for (int i = 0; i < rig.Render; i++) Array.Copy(placed, rig.RenderSource[i] * 3, drawn, i * 3, 3);
+            int n = join?.Walls?.Count ?? 0;
+            neckSources = new int[n];
+            neckShares = new double[n];
+            neckNormals = new double[n * 3];
+            int at = 0;
+            if (n > 0)
+                foreach (KeyValuePair<int, NeckWall> wall in join.Walls)
+                {
+                    neckSources[at] = wall.Key;
+                    neckShares[at] = wall.Value.Share;
+                    neckNormals[at * 3] = wall.Value.Normal.X; neckNormals[at * 3 + 1] = wall.Value.Normal.Y; neckNormals[at * 3 + 2] = wall.Value.Normal.Z;
+                    at++;
+                }
+            return drawn;
         }
 
         // ================================================================================================================ baseBindJoints
@@ -993,15 +1024,18 @@ namespace Hacs.Viewer
 
         // ================================================================================================================ normals and weights
 
-        /// <summary>loftbody.js weldBaseNormals (:4886): the points drawn more than once given one normal (the mean of theirs), then smoothed over the surface.</summary>
-        private static void WeldNormals(float[] normals, BaseRig rig)
+        /// <summary>
+        /// loftbody.js weldBaseNormals (:4886): the points drawn more than once given one normal (the mean of theirs), then smoothed over the surface.
+        /// <paramref name="start"/>: where the skin begins in <paramref name="normals"/> (the lofted armour adds it after its pieces: FitFinish).
+        /// </summary>
+        internal static void WeldNormals(float[] normals, BaseRig rig, int start = 0)
         {
             int n = rig.Sources;
             var current = new double[n * 3];
             for (int index = 0; index < rig.Render; index++)
             {
                 int to = rig.RenderSource[index] * 3;
-                for (int axis = 0; axis < 3; axis++) current[to + axis] += normals[index * 3 + axis];
+                for (int axis = 0; axis < 3; axis++) current[to + axis] += normals[(start + index) * 3 + axis];
             }
             List<int>[] neighbours = Neighbours(rig);
             for (int pass = 0; pass < NormalPasses; pass++)
@@ -1029,7 +1063,7 @@ namespace Hacs.Viewer
                 int from = rig.RenderSource[index] * 3;
                 double length = JsMath.Hypot(current[from], current[from + 1], current[from + 2]);
                 if (length == 0 || double.IsNaN(length)) length = 1;
-                for (int axis = 0; axis < 3; axis++) normals[index * 3 + axis] = (float)(current[from + axis] / length);
+                for (int axis = 0; axis < 3; axis++) normals[(start + index) * 3 + axis] = (float)(current[from + axis] / length);
             }
         }
 
@@ -1132,7 +1166,7 @@ namespace Hacs.Viewer
         private static bool IsArm(int bone) => bone == Rig.LUpperArm || bone == Rig.LForearm || bone == Rig.RUpperArm || bone == Rig.RForearm;
 
         /// <summary>loftbody.js armpitSharpness (:3714): how much of LOFT.armpit's narrowing a point gets, 0 to 1: the nearer upper arm's armpit zone.</summary>
-        private static double ArmpitSharpness(in D3 point, BoneFrame[] frames)
+        internal static double ArmpitSharpness(in D3 point, BoneFrame[] frames)
         {
             double most = 0;
             for (int side = 0; side < 2; side++)

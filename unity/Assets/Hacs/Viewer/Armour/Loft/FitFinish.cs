@@ -28,6 +28,8 @@ namespace Hacs.Viewer
         public bool Tight, RibBand, HideCovered = true;
         /// <summary>basebody-data.js heatBones (baseHeatBones()): the model's bones' names, by the index mesh.heat uses.</summary>
         public string[] HeatBoneNames;
+        /// <summary>The man's sex's base mesh (weldBaseNormals smooths the skin over its triangles: BaseBody's).</summary>
+        public BaseRig SkinRig;
 
         /// <summary>The names of the rig's heat bones (BaseRig.HeatBones: -1 its one trunk bone).</summary>
         public static string[] HeatNamesOf(BaseRig rig)
@@ -77,10 +79,6 @@ namespace Hacs.Viewer
     /// </summary>
     public static class FitFinish
     {
-        // loftbody.js :644, :654, :688
-        private static readonly HashSet<string> SteelRoles = new HashSet<string> { "steel", "steel2", "gold" };
-        private static readonly HashSet<string> FabricRoles = new HashSet<string> { "top", "bottom", "cloth", "cloth2" };
-        private static readonly HashSet<string> ShellRoles = new HashSet<string> { "armor", "pad" };
         // bodymesh.js MESH
         private const double WeightPower = 6;
         private const int MaxInfluences = 4;
@@ -110,7 +108,7 @@ namespace Hacs.Viewer
             positions = LoftBody.Relax(positions, indices, spec.RelaxPasses, spec.RelaxAmount, mesh.Welds);
             for (int vertex = 0; vertex < count; vertex++)
                 if (colors[vertex] != "skin" || vertex >= mesh.Base.Start) Array.Copy(loose, vertex * 3, positions, vertex * 3, 3);
-            float[] normals = SmoothNormals(positions, indices, mesh, spec);
+            float[] normals = SmoothNormals(positions, indices, mesh, inputs.SkinRig ?? throw new InvalidOperationException("the finish needs the base rig (FitFinishInputs.SkinRig)"));
             NeckNormals(normals, mesh.Base);
             // Texture coordinates: every point (the textured style), the flat patch of the map where it has none of its own.
             var uvs = new float[count * 2];
@@ -438,8 +436,8 @@ namespace Hacs.Viewer
 
         // ================================================================================================================ normals
 
-        /// <summary>buildLoftBodySteps' smoothNormals (:6207): computeNormals, each weld's two copies given their mean, then the base skin's (weldBaseNormals).</summary>
-        private static float[] SmoothNormals(float[] positions, int[] indices, FitMesh mesh, FitSpec spec)
+        /// <summary>buildLoftBodySteps' smoothNormals (:6207): computeNormals, each weld's two copies given their mean, then the base skin's (weldBaseNormals: BaseBody's).</summary>
+        private static float[] SmoothNormals(float[] positions, int[] indices, FitMesh mesh, BaseRig rig)
         {
             float[] result = LoftBody.ComputeNormals(positions, indices);
             foreach (int[] weld in mesh.Welds)
@@ -452,67 +450,8 @@ namespace Hacs.Viewer
                 result[copy + 1] = result[original + 1] = (float)(sy / length);
                 result[copy + 2] = result[original + 2] = (float)(sz / length);
             }
-            WeldBaseNormals(result, mesh.Base, indices, spec.BaseNormalPasses);
+            BaseBody.WeldNormals(result, rig, mesh.Base.Start);
             return result;
-        }
-
-        /// <summary>
-        /// loftbody.js weldBaseNormals (:4886): the base skin's points drawn more than once given one normal (the mean of theirs), then smoothed over
-        /// the surface, `passes` rounds (the same code as BaseBody's, over the whole mesh's triangles: only those wholly of the skin count).
-        /// </summary>
-        public static void WeldBaseNormals(float[] normals, FitBase b, int[] indices, int passes)
-        {
-            var sums = new double[b.Sources * 3];
-            for (int index = 0; index < b.Count; index++)
-            {
-                int from = (b.Start + index) * 3, to = b.Source[index] * 3;
-                for (int axis = 0; axis < 3; axis++) sums[to + axis] += normals[from + axis];
-            }
-            var neighbours = new List<int>[b.Sources];
-            for (int s = 0; s < b.Sources; s++) neighbours[s] = new List<int>(8);
-            int SourceOf(int vertex) => vertex >= b.Start && vertex < b.Start + b.Count ? b.Source[vertex - b.Start] : -1;
-            var tri = new int[3];
-            for (int corner = 0; corner < indices.Length; corner += 3)
-            {
-                tri[0] = SourceOf(indices[corner]); tri[1] = SourceOf(indices[corner + 1]); tri[2] = SourceOf(indices[corner + 2]);
-                if (tri[0] < 0 || tri[1] < 0 || tri[2] < 0) continue;
-                for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) if (tri[i] != tri[j]) AddOnce(neighbours[tri[i]], tri[j]);
-            }
-            double[] current = sums;
-            for (int pass = 0; pass < passes; pass++)
-            {
-                var next = new double[current.Length];
-                for (int source = 0; source < b.Sources; source++)
-                {
-                    double own = Length(current, source * 3);
-                    for (int axis = 0; axis < 3; axis++) next[source * 3 + axis] = current[source * 3 + axis] / own;
-                    foreach (int other in neighbours[source])
-                    {
-                        double length = Length(current, other * 3);
-                        for (int axis = 0; axis < 3; axis++) next[source * 3 + axis] += current[other * 3 + axis] / length;
-                    }
-                }
-                current = next;
-            }
-            for (int index = 0; index < b.Count; index++)
-            {
-                int from = b.Source[index] * 3;
-                double length = Length(current, from);
-                for (int axis = 0; axis < 3; axis++) normals[(b.Start + index) * 3 + axis] = (float)(current[from + axis] / length);
-            }
-        }
-
-        /// <summary>Math.hypot of three || 1.</summary>
-        private static double Length(double[] v, int at)
-        {
-            double length = JsMath.Hypot(v[at], v[at + 1], v[at + 2]);
-            return length == 0 || double.IsNaN(length) ? 1 : length;
-        }
-
-        private static void AddOnce(List<int> set, int value)
-        {
-            for (int i = 0; i < set.Count; i++) if (set[i] == value) return;
-            set.Add(value);
         }
 
         /// <summary>The neck's top lit as the head's wall it meets (:6221): basebody.js neckUnderHead's normals there, blended in by their share.</summary>
@@ -584,7 +523,7 @@ namespace Hacs.Viewer
             for (int vertex = 0; vertex < count; vertex++)
             {
                 string role = regions[vertex];
-                if (role == "skin" || !(stiff[vertex] != 0 || SteelRoles.Contains(role) || ShellRoles.Contains(role) || GiveAt(vertex) != 0 || role == "mail")) continue;
+                if (role == "skin" || !(stiff[vertex] != 0 || LoftRoles.Steel.Contains(role) || LoftRoles.Shell.Contains(role) || GiveAt(vertex) != 0 || role == "mail")) continue;
                 var k = Cell(positions, vertex, cell);
                 if (!armourGrid.TryGetValue(k, out List<int> list)) armourGrid[k] = list = new List<int>();
                 list.Add(vertex);
@@ -633,7 +572,7 @@ namespace Hacs.Viewer
                     continue;
                 }
                 // (Rows, a coat's rings, a plate: held by the body where they do not hang; mail and cloth by how far they stand off it.)
-                if (body != 0 || (give == 0 && (SteelRoles.Contains(role) || ShellRoles.Contains(role)))) continue;
+                if (body != 0 || (give == 0 && (LoftRoles.Steel.Contains(role) || LoftRoles.Shell.Contains(role)))) continue;
                 double px = positions[vertex * 3], py = positions[vertex * 3 + 1], pz = positions[vertex * 3 + 2];
                 var (cx, cy, cz) = Cell(positions, vertex, cell);
                 double nearest = full * full;
@@ -658,7 +597,7 @@ namespace Hacs.Viewer
                 bool hung = mesh.Hung.TryGetValue(vertex, out double hungShare);
                 double loose = JsMax(JsMax(share * share * (3 - 2 * share), hung ? spec.SwayHung * JsMath.Pow(hungShare, spec.SwayHungPower) : 0), cut ? hem : 0);
                 bool still = cut && !stirs && !hung;
-                bool garment = FabricRoles.Contains(role) || (cut && spec.EasedRoles.Contains(role) && !still);
+                bool garment = LoftRoles.Fabric.Contains(role) || (cut && spec.EasedRoles.Contains(role) && !still);
                 bool pinnedHere = give == 0 && garment && Pinned(vertex);
                 sway[vertex] = (float)(give != 0 ? -loose * give : loose > 0 ? loose : garment && !pinnedHere && !still ? spec.SwayLying : 0);
                 if ((pinnedHere || still) && loose > 0) pins[vertex] = 1;
@@ -731,10 +670,10 @@ namespace Hacs.Viewer
                 if (D3.Length(outward) < 1e-5) continue;
                 D3 back = D3.Scale(ring.DepthAxis, -1);
                 off[vertex * 4] = (float)toMiddle.X; off[vertex * 4 + 1] = (float)toMiddle.Y; off[vertex * 4 + 2] = (float)toMiddle.Z;
-                off[vertex * 4 + 3] = (float)(ring.Hang * JsMath.Pow(Math.Max(0, -V8Math.Cos(angle)), spec.SleeveBag));
+                off[vertex * 4 + 3] = (float)(ring.Hang * JsMath.Pow(Math.Max(0, -PageMath.Cos(angle)), spec.SleeveBag));
                 D3 line = D3.Scale(axis, ring.Hang);
                 way[vertex * 4] = (float)line.X; way[vertex * 4 + 1] = (float)line.Y; way[vertex * 4 + 2] = (float)line.Z;
-                way[vertex * 4 + 3] = (float)(V8Math.Atan2(D3.Dot(D3.Cross(back, outward), axis), D3.Dot(back, outward)) + 7 * (points + 64 * ring.Fall));
+                way[vertex * 4 + 3] = (float)(PageMath.Atan2(D3.Dot(D3.Cross(back, outward), axis), D3.Dot(back, outward)) + 7 * (points + 64 * ring.Fall));
             }
         }
 
@@ -787,7 +726,7 @@ namespace Hacs.Viewer
                     foreach (double[] s in trunkCover) if (s[1] >= spec.ClosedTopTrunk) closedFrom = JsMin(closedFrom, s[0]);
                     for (int vertex = Math.Max(from, b.Start); vertex < to; vertex++)
                     {
-                        double angle = V8Math.Atan2(V8Math.Sin(mesh.RingA[vertex]), V8Math.Cos(mesh.RingA[vertex]));
+                        double angle = PageMath.Atan2(PageMath.Sin(mesh.RingA[vertex]), PageMath.Cos(mesh.RingA[vertex]));
                         if (mesh.RingT[vertex] >= spec.ClosedTopTrunk && Math.Abs(angle) > spec.CollarFrom && (mesh.CollarBare == null || !mesh.CollarBare.Contains(vertex))) inside[vertex] = 1;
                         // (And in front, down from the coat's own neckline to the stretch a closed piece reaching the top covers: collarUnder.)
                         if (mesh.CollarUnder != null && mesh.CollarUnder.Contains(vertex) && closedFrom <= mesh.RingT[vertex]) inside[vertex] = 1;
@@ -931,7 +870,7 @@ namespace Hacs.Viewer
                     else mix.Add(Array.IndexOf(Rig.Names, name), w);
                 }
                 // (The armpit: the arm's share against all the rest's, each raised to a power and summed to one again.)
-                double sharp = ArmpitSharpness(new D3(positions[vertex * 3], positions[vertex * 3 + 1], positions[vertex * 3 + 2]), frames, spec);
+                double sharp = BaseBody.ArmpitSharpness(new D3(positions[vertex * 3], positions[vertex * 3 + 1], positions[vertex * 3 + 2]), frames);
                 if (sharp > 0)
                 {
                     double arm = 0, total = 0;
@@ -951,31 +890,6 @@ namespace Hacs.Viewer
                 }
                 mix.Write(vertex, skinIndex, skinWeight);
             }
-        }
-
-        /// <summary>loftbody.js armpitSharpness (:3713): how much of LOFT.armpit's narrowing a point gets, 0 to 1 (BaseBody's, which is private to G3's file).</summary>
-        private static double ArmpitSharpness(in D3 point, BoneFrame[] frames, FitSpec spec)
-        {
-            double Ease(double a, double b, double x)
-            {
-                double u = Math.Min(1, Math.Max(0, (x - a) / (b - a)));
-                return u * u * (3 - 2 * u);
-            }
-            double most = 0;
-            for (int side = 0; side < 2; side++)
-            {
-                BoneFrame frame = frames[side == 0 ? Rig.LUpperArm : Rig.RUpperArm];
-                BoneFrame chest = frames[Rig.Chest];
-                double length = D3.Length(D3.Sub(frame.End, frame.Origin));
-                if (length == 0 || double.IsNaN(length)) length = 1;
-                D3 rel = D3.Sub(point, frame.Origin);
-                double t = D3.Dot(rel, frame.Y) / length;
-                D3 off = D3.Sub(rel, D3.Scale(frame.Y, t * length));
-                double inward = D3.Dot(off, D3.Normalize(D3.Sub(chest.Origin, frame.Origin)));
-                if (inward <= 0) continue;
-                most = Math.Max(most, Ease(spec.ArmpitFrom[0], spec.ArmpitFrom[1], t) * (1 - Ease(spec.ArmpitTo[0], spec.ArmpitTo[1], t)));
-            }
-            return most;
         }
 
         /// <summary>
