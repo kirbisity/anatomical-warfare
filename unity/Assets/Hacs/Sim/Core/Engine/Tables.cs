@@ -52,6 +52,7 @@ namespace Hacs.Sim.Engine
         /// <summary>
         /// The oracle's `--perturb 'module.js:PATH*k'` (tools/oracle.js:107): a new Tables with one number of one table scaled; this one is untouched.
         /// Only physics/config.js so far; another module's spec throws until its slice adds it.
+        /// When ballistics perturbation is ported: Projectile.ShapeCache/TableCache must then be keyed to the BallisticsSpec (or owned per Tables), else a Projectile shared across Tables returns a stale shape or range table. Not implemented now.
         /// </summary>
         public Tables Perturbed(string spec)
         {

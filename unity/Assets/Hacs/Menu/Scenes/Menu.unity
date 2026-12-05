@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &598272450
+--- !u!1 &1590977437
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,9 +127,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 598272453}
-  - component: {fileID: 598272452}
-  - component: {fileID: 598272451}
+  - component: {fileID: 1590977440}
+  - component: {fileID: 1590977439}
+  - component: {fileID: 1590977438}
   m_Layer: 0
   m_Name: Menu
   m_TagString: Untagged
@@ -137,26 +137,29 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &598272451
+--- !u!114 &1590977438
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 598272450}
+  m_GameObject: {fileID: 1590977437}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9c24c0eefc78b1e4ebcbed9c064cb28a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Hacs.Menu.UI::Hacs.Menu.UI.MenuRouter
-  document: {fileID: 598272452}
+  document: {fileID: 1590977439}
   theme: {fileID: 7433441132597879392, guid: 154cdc4d45b61e64eb097778930e8120, type: 3}
   homeLayout: {fileID: 9197481963319205126, guid: ec922fc409a7e8149b22ae0032c0ea60, type: 3}
+  levelsLayout: {fileID: 9197481963319205126, guid: ce01d11842150ac47b5994b3df59f1f5, type: 3}
   uiStrings: {fileID: 4900000, guid: 741fcf0f2e0519e41a20642746751bce, type: 3}
   names: {fileID: 4900000, guid: 1fb4b7ec0e9595d49b4660f26a877f55, type: 3}
   catalog: {fileID: 4900000, guid: 2dbd956344ef3d24c9d7a86dddde1975, type: 3}
   icons: {fileID: 4900000, guid: 349279f2bd9a21e48a5e00bdc1a6a890, type: 3}
   posters: {fileID: 4900000, guid: 0fee9bfe3daaac241b1460eb99f0acc8, type: 3}
+  emblems: {fileID: 4900000, guid: 0554dbe7ceeb4c149baaaafb246d02ed, type: 3}
+  emblemSheet: {fileID: 2800000, guid: 19ab2cfb134cd204787e22a08cf9e096, type: 3}
   posterImages:
   - {fileID: 2800000, guid: bfc9f8bfe7a1d6a44984261dd7c37736, type: 3}
   - {fileID: 2800000, guid: 0e10df97c399e924a9bc3d618168dcf1, type: 3}
@@ -216,13 +219,13 @@ MonoBehaviour:
   - {fileID: 2800000, guid: fa5d00e5c1063374e9d03b42a32d5ecd, type: 3}
   - {fileID: 2800000, guid: e62a53897a975a3419ee84cc9809d6b5, type: 3}
   - {fileID: 2800000, guid: 921c283195753a747bd397a42bc61243, type: 3}
---- !u!114 &598272452
+--- !u!114 &1590977439
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 598272450}
+  m_GameObject: {fileID: 1590977437}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
@@ -239,13 +242,13 @@ MonoBehaviour:
   m_PivotReferenceSize: 0
   m_Pivot: 0
   m_WorldSpaceCollider: {fileID: 0}
---- !u!4 &598272453
+--- !u!4 &1590977440
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 598272450}
+  m_GameObject: {fileID: 1590977437}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -258,4 +261,4 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 598272453}
+  - {fileID: 1590977440}

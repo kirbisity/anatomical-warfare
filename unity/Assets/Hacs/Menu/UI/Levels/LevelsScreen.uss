@@ -1,0 +1,321 @@
+/* Battle Mode (src/menu.js levels()): boxer.css L290-298, L1293-1316, the cascade's final values L1833-2146, and L2642-2676. The tokens are Theme.uss's;
+   the head is ScreenHead's. .narrow is set on the panel by the router (Breakpoints; PARITY D3): (max-width: 760px).
+   Set in LevelsScreen.cs instead, because they are computed from the panel or have no USS form: each card's width (the grid's columns,
+   L290 auto-fill), its picture's height (16:9), the cards' letter-spacing (Tracking, rich text), the head-to-body gap.
+   Not in USS at all: line-height, box-shadow, backdrop-filter, a picture's rounded top, the emblems' drop-shadow. */
+
+/* .screen: the screen scrolls (overflow: auto). Its content is 16px in from each side and centred. */
+.screen {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.screen > #unity-content-and-vertical-scroll-container > #unity-content-viewport > #unity-content-container {
+    padding: 16px;
+    align-items: center;
+}
+
+.screen-body {
+    width: 100%;
+    max-width: 980px;
+}
+
+/* .choices.levels: cards in rows, as many columns as the width holds; the sizes are set in LevelsScreen.cs */
+.grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: 1120px;
+}
+
+/* .choices.levels.levels-top: margin-bottom 18px (12px on a phone), plus the body's 16px gap */
+.top {
+    margin-bottom: 34px;
+}
+
+/* .choice: a card (L291, L1833, L2139): the plate, a 1px line, corners; the gold on hover */
+.card {
+    flex-direction: column;
+    margin: 0;
+    padding: 14px;
+    border-width: 1px;
+    border-color: var(--line);
+    border-radius: var(--r-plate);
+    background-color: var(--plate);
+    color: var(--fg);
+    transition-property: translate, border-color, background-color;
+    transition-duration: 0.12s;                         /* --quick */
+    transition-timing-function: ease-out;               /* --ease */
+}
+
+.card.gold {
+    border-color: rgba(216, 178, 94, 0.5);              /* rgba(var(--gilt), 0.5) */
+}
+
+.card:hover, .card:focus {
+    border-color: var(--gold);
+    background-color: rgba(40, 34, 25, 0.98);
+    translate: 0 -3px;
+}
+
+.card:active {
+    translate: 0 0;
+}
+
+/* .levels-tutorial:hover { transform: none } (L2645) */
+.tutorial:hover {
+    translate: 0 0;
+}
+
+.corners {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    color: rgba(216, 178, 94, 0.55);                    /* --corner: gilt 0.55; the gold on hover */
+}
+
+.card:hover .corners, .card:focus .corners {
+    color: var(--gold);
+}
+
+/* .choice .thumb: the picture across the card's top, over its padding (L1303); its height is 16:9 of its width (LevelsScreen.cs) */
+.thumb {
+    margin: -14px -14px 0 -14px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--line);
+    background-color: rgba(236, 229, 211, 0.04);        /* rgba(var(--ink), 0.04) */
+}
+
+/* .choice .glyph: the icon, 26px, gold (L1839); a card with a picture has none (L1302) */
+.glyph {
+    width: 26px;
+    height: 26px;
+    color: var(--gold);
+}
+
+.words {
+    margin-top: 8px;                                    /* the card's gap */
+}
+
+.kicker {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--mono);
+    font-size: 11.5px;
+    color: var(--gold);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.name {
+    margin: 3px 0 0 0;
+    padding: 0;
+    -unity-font-definition: var(--title);
+    font-size: 23px;
+    color: #ffffff;
+    white-space: normal;
+}
+
+/* .levels-tutorial .words .note: 13px, muted (L2646) */
+.note {
+    margin: 3px 0 0 0;
+    padding: 0;
+    -unity-font-definition: var(--body);
+    font-size: 13px;
+    color: var(--muted);
+    white-space: normal;
+}
+
+/* .branch-card .branch-emblems: the sides' emblems over the picture's top left (L2653); static above the words with no picture (L2655) */
+.emblems {
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    flex-direction: row;
+}
+
+.emblems.plain {
+    position: relative;
+    left: 0;
+    top: 0;
+}
+
+.emblem {
+    width: 28px;
+    height: 28px;
+    margin-right: 4px;
+}
+
+/* .branch-count: the pill over the picture's top right (L2667) */
+.count {
+    position: absolute;
+    right: 10px;
+    top: 10px;
+    margin: 0;
+    padding: 3px 9px;
+    border-width: 1px;
+    border-color: rgba(216, 178, 94, 0.45);
+    border-radius: var(--r-pill);
+    background-color: rgba(12, 11, 9, 0.82);            /* rgba(var(--pit), 0.82) */
+    -unity-font-definition: var(--mono);
+    font-size: 10.5px;
+    color: var(--gold);
+}
+
+/* .levels-tutorial (L2644): the glyph, the words, and at the foot the switch and Start */
+.foot {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 8px;
+}
+
+.tutorial .words {
+    flex-grow: 1;
+}
+
+.switch {
+    flex-direction: row;
+    margin-right: 8px;
+    border-width: 1px;
+    border-color: rgba(216, 178, 94, 0.45);             /* .tutorial-switch (L2648) */
+    border-radius: var(--r);
+}
+
+.part {
+    min-height: 40px;
+    margin: 0;
+    padding: 7px 14px;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    justify-content: center;
+}
+
+.part-label {
+    -unity-text-align: middle-center;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--body);
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.part.on {
+    background-color: rgba(216, 178, 94, 0.16);         /* rgba(var(--gilt), 0.16) */
+}
+
+.part.on .part-label {
+    color: var(--gold);
+}
+
+.start {
+    min-height: 40px;
+    margin: 0 0 0 auto;
+    padding: 7px 22px;
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: var(--r);
+    background-color: var(--gold);
+    justify-content: center;
+}
+
+.start:hover, .start:focus {
+    background-color: #e6c478;
+}
+
+.start-label {
+    -unity-text-align: middle-center;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--body);
+    font-size: 14px;
+    color: var(--on-gold);
+}
+
+/* (max-width: 760px): a phone. Two cards abreast, tighter; the tutorial's note is dropped and its foot stacks (L1305-1316, L2658-2670). */
+.narrow .top {
+    margin-bottom: 28px;
+}
+
+.narrow .card {
+    padding: 10px;
+}
+
+.narrow .thumb {
+    margin: -10px -10px 0 -10px;
+}
+
+.narrow .words {
+    margin-top: 4px;
+}
+
+.narrow .glyph {
+    width: 22px;                                        /* .choices.levels .choice .glyph { font-size: 22px } (L1314) */
+    height: 22px;
+}
+
+.narrow .kicker {
+    font-size: 10px;
+}
+
+.narrow .name {
+    font-size: 16px;
+}
+
+.narrow .tutorial .note {
+    display: none;
+}
+
+.narrow .foot {
+    flex-direction: column;
+    align-items: stretch;
+    margin-top: 4px;
+}
+
+.narrow .switch {
+    margin-right: 0;
+    margin-bottom: 6px;
+}
+
+.narrow .part {
+    flex-grow: 1;
+    padding: 6px 4px;
+}
+
+.narrow .part-label {
+    font-size: 12px;
+}
+
+.narrow .start {
+    margin-left: 0;
+    padding: 7px 10px;
+}
+
+.narrow .emblems {
+    left: 6px;
+    top: 6px;
+}
+
+.narrow .emblems.plain {
+    left: 0;
+    top: 0;
+}
+
+.narrow .emblem {
+    width: 22px;
+    height: 22px;
+}
+
+.narrow .count {
+    right: 6px;
+    top: 6px;
+    padding: 2px 7px;
+    font-size: 9.5px;
+}

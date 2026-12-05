@@ -220,7 +220,7 @@ namespace Hacs.Sim.Tests
                 case "solidAt": return (double)terrain.Solids.IndexOf(Terrain.SolidAt(terrain, D(a[0]), D(a[1]), D(a[2]), ND(a[3]) ?? 0));
                 case "clearOfSolids": return Terrain.ClearOfSolids(Cfg, terrain, new[] { D(a[0]), D(a[1]), D(a[2]) }, ND(a[3]) ?? 0.3);
                 case "twPivot": return Terrain.TerrainWorldOf(Cfg, terrain).Pivot(new[] { D(a[0]), D(a[1]), D(a[2]) }, ND(a[3]) ?? 0.3);
-                case "twFree": return Terrain.TerrainWorldOf(Cfg, terrain).Free(new[] { D(a[0]), D(a[1]), D(a[2]) }, D(a[3]));
+                case "twFree": return ND(a[3]) == null ? Terrain.TerrainWorldOf(Cfg, terrain).Free(new[] { D(a[0]), D(a[1]), D(a[2]) }) : Terrain.TerrainWorldOf(Cfg, terrain).Free(new[] { D(a[0]), D(a[1]), D(a[2]) }, D(a[3]));
                 default: throw new ArgumentException("unknown terrain op " + op);
             }
         }
@@ -624,7 +624,7 @@ namespace Hacs.Sim.Tests
                     DataNode m = menNode[i];
                     FakeMan man = BareMan(D(m["id"]), D(m["massKg"]), GoldenCompare.NArr(m["groundSlope"]));
                     man.State = m["state"].Text();
-                    man.HasMount = m["mount"].Bool();
+                    man.Mount = m["mount"].Bool();
                     man.Crawling = m["crawling"].Bool();
                     man.Air = m["air"].Bool();
                     man.Dormant = m["dormant"].Bool();

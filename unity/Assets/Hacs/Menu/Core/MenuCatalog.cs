@@ -18,11 +18,19 @@ namespace Hacs.Menu
         /// <summary>The title of the Last Stand mode as the source names it (src/lastgate.js LAST_GATE.title); null if not exported.</summary>
         public string LastGateTitle { get; private set; }
 
+        /// <summary>The custom battle's card (src/custombattle.js CUSTOM_BATTLE: its key, which names its poster, and its title); null if not exported.</summary>
+        public CustomBattle Custom { get; private set; }
+
         public static MenuCatalog FromJson(string catalogJson)
         {
             var root = Json.Object(Json.Parse(catalogJson), "catalog");
             var catalog = new MenuCatalog(ReadWar(Json.Object(Get(root, "other"), "catalog.other")));
             catalog.LastGateTitle = root.TryGetValue("lastGateTitle", out object title) ? title as string : null;
+            if (root.TryGetValue("custom", out object custom))
+            {
+                var c = Json.Object(custom, "catalog.custom");
+                catalog.Custom = new CustomBattle(Json.String(Get(c, "key"), "custom.key"), Json.String(Get(c, "title"), "custom.title"));
+            }
 
             foreach (var pair in Json.Object(Get(root, "battles"), "catalog.battles"))
             {
