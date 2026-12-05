@@ -1,10 +1,25 @@
 // src/physics/overdraft.js (slice C3a): the stamina overdraft, past empty a man keeps going, weaker, until he faints. Numbers are WORLD.overdraft's and WORLD.wind's.
-// No module state in the source. The fighter's fields it reads and writes are in Engine/Fighter.Overdraft.cs.
-using Hacs.Sim.Engine;
+// No module state in the source. The fighter fields it reads and writes are the IOverdraftFighter seam below.
+
 using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
 {
+    /// <summary>The fighter fields overdraft.js reads and writes (JS names in PascalCase). Null is JS undefined.</summary>
+    // SEAM (C7.1): the engine's Fighter implements this.
+    public interface IOverdraftFighter
+    {
+        /// <summary>`fighter.player`.</summary>
+        bool Player { get; }
+        /// <summary>`fighter.overdraw`.</summary>
+        bool Overdraw { get; }
+        double Stamina { get; set; }
+        double? FaintGrace { get; }
+        bool FaintDue { get; set; }
+        double? WindDebt { get; set; }
+        double? Blackout { get; }
+    }
+
     /// <summary>The stamina bar's two parts (staminaBar): `fill` the stamina left above empty, `debt` how deep below it he is.</summary>
     public sealed class StaminaBar
     {
@@ -14,7 +29,7 @@ namespace Hacs.Sim.Physics
     public static class Overdraft
     {
         /// <summary>Whether this man may draw past empty now: the man played, or one driving himself on (`overdraw`).</summary>
-        public static bool Overdraws(Fighter fighter) => fighter.Player || fighter.Overdraw;
+        public static bool Overdraws(IOverdraftFighter fighter) => fighter.Player || fighter.Overdraw;
 
         /// <summary>How deep in the overdraft a stamina is: 0 at empty or above, 1 at the floor.</summary>
         public static double OverdraftDepth(Config config, double stamina) => Js.Max(0, Js.Min(1, stamina / config.World.Overdraft.Floor));
@@ -30,7 +45,7 @@ namespace Hacs.Sim.Physics
         /// Draw `amount` of stamina. Anyone else stops at empty; the player goes on down to the floor, and a draw that would take him past it holds him there
         /// and marks him to faint (`faintDue`), unless he has only just woken (`faintGrace`).
         /// </summary>
-        public static void DrawStamina(Config config, Fighter fighter, double amount)
+        public static void DrawStamina(Config config, IOverdraftFighter fighter, double amount)
         {
             if (!Overdraws(fighter))
             {
@@ -50,7 +65,7 @@ namespace Hacs.Sim.Physics
         /// The wind a blow to the body takes, `demand` being the old cost. A blow (a shove, `push`, takes less) loses at most WORLD.wind's cap of the bar, and
         /// hits alone never bring him below its floor. Never faints the player.
         /// </summary>
-        public static void TakeWind(Config config, Fighter fighter, double demand, bool push)
+        public static void TakeWind(Config config, IOverdraftFighter fighter, double demand, bool push)
         {
             CfgWorldWind wind = config.World.Wind;
             double cap = push ? wind.PushCap : wind.BlowCap;
@@ -69,7 +84,7 @@ namespace Hacs.Sim.Physics
         public static double OverdraftScreen(Config config, double stamina) => JsMath.Pow(OverdraftDepth(config, stamina), config.World.Overdraft.Screen.Curve);
 
         /// <summary>The screen as the player sees it: the overdraft's, or the black of a faint while it lasts (`blackout`), whichever is more.</summary>
-        public static double FadeOf(Config config, Fighter fighter) => Js.Max(OverdraftScreen(config, fighter.Stamina), Js.Coalesce(fighter.Blackout, 0));
+        public static double FadeOf(Config config, IOverdraftFighter fighter) => Js.Max(OverdraftScreen(config, fighter.Stamina), Js.Coalesce(fighter.Blackout, 0));
 
         /// <summary>The stamina bar's two parts, shares of the bar.</summary>
         public static StaminaBar StaminaBarOf(Config config, double stamina) => new StaminaBar { Fill = Js.Max(0, Js.Min(1, stamina)), Debt = OverdraftDepth(config, stamina) };

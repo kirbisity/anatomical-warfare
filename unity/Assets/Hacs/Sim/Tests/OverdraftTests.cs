@@ -8,7 +8,7 @@ namespace Hacs.Sim.Tests
 {
     /// <summary>
     /// test/overdraft.test.js: the cases that call overdraft.js alone, with the same assertions: the force scale, depth, wind, the recovery share (its two direct
-    /// assertions), the screen (without `pulsedFade`, overdraftview.js, unported), the stamina bar. The player is a bare Fighter flagged `Player`, standing for
+    /// assertions), the screen (without `pulsedFade`, overdraftview.js, unported), the stamina bar. The player is a bare FakeMan flagged `Player`, standing for
     /// `played()`'s duel's red man (whose stamina is all these tests touch).
     /// Deferred (they need createWorld/advance/throwPunch/perform/reviveFighter of physics.js, thinkAll of ai.js, control.js, moves.js, fightui/logic.js, levelmode):
     /// an AI fighter is unchanged; an AI battle never takes stamina below zero; the player is not refused for want of breath; a dodge or a block draws from the player's breath;
@@ -22,7 +22,7 @@ namespace Hacs.Sim.Tests
         private static Config Cfg => Loaded.Config;
         private static CfgWorldOverdraft Spec => Cfg.World.Overdraft;
 
-        private static Fighter Played() => new Fighter { Player = true };
+        private static FakeMan Played() => new FakeMan { Player = true };
 
         private static long Bits(double x) => BitConverter.DoubleToInt64Bits(x);
 
@@ -60,7 +60,7 @@ namespace Hacs.Sim.Tests
             CfgWorldWind wind = Cfg.World.Wind;
             Func<double, double, bool, double> hit = (start, demand, push) =>
             {
-                Fighter me = Played();
+                FakeMan me = Played();
                 me.Stamina = start;
                 Overdraft.TakeWind(Cfg, me, demand, push);
                 return me.Stamina;
@@ -71,7 +71,7 @@ namespace Hacs.Sim.Tests
             double stamina = 1;
             for (int blow = 0; blow < 40; blow += 1)
             {
-                Fighter me = Played();
+                FakeMan me = Played();
                 me.Stamina = stamina;
                 Overdraft.TakeWind(Cfg, me, 5, false);
                 stamina = me.Stamina;
@@ -92,7 +92,7 @@ namespace Hacs.Sim.Tests
         public void DrawingPastTheFloorHoldsTheManThereAndMarksHimToFaint()
         {
             // (The line `drawStamina(me, 10)` of 'he cannot pass the floor': from the floor, a draw leaves him at the floor.)
-            Fighter me = Played();
+            FakeMan me = Played();
             me.Stamina = Spec.Floor;
             Overdraft.DrawStamina(Cfg, me, 10);
             Assert.That(me.Stamina, Is.EqualTo(Spec.Floor));
@@ -114,9 +114,9 @@ namespace Hacs.Sim.Tests
             }
             Assert.That(Overdraft.OverdraftScreen(Cfg, -0.2) > 0 && Overdraft.OverdraftScreen(Cfg, -0.2) < Overdraft.OverdraftScreen(Cfg, -0.5), Is.True);
             Assert.That(Overdraft.OverdraftScreen(Cfg, -0.8) > 0.7, Is.True, "near black close to the floor");
-            Assert.That(Overdraft.FadeOf(Cfg, new Fighter { Stamina = 1 }), Is.EqualTo(0));
-            Assert.That(Overdraft.FadeOf(Cfg, new Fighter { Stamina = 0.5, Blackout = 0.6 }), Is.EqualTo(0.6), "the faint's black counts");
-            Assert.That(Overdraft.FadeOf(Cfg, new Fighter { Stamina = -1, Blackout = 0.2 }), Is.EqualTo(1));
+            Assert.That(Overdraft.FadeOf(Cfg, new FakeMan { Stamina = 1 }), Is.EqualTo(0));
+            Assert.That(Overdraft.FadeOf(Cfg, new FakeMan { Stamina = 0.5, Blackout = 0.6 }), Is.EqualTo(0.6), "the faint's black counts");
+            Assert.That(Overdraft.FadeOf(Cfg, new FakeMan { Stamina = -1, Blackout = 0.2 }), Is.EqualTo(1));
             // (The heartbeat's pulsedFade of overdraftview.js is deferred with that module.)
         }
 

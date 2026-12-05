@@ -526,7 +526,7 @@ namespace Hacs.Sim.Tests
 
         // ================================================================ overdraft
 
-        private static Fighter ManOf(bool player, bool overdraw, double stamina) => new Fighter { Player = player, Overdraw = overdraw, Stamina = stamina };
+        private static FakeMan ManOf(bool player, bool overdraw, double stamina) => new FakeMan { Player = player, Overdraw = overdraw, Stamina = stamina };
 
         private static object RunOverdraftOp(string op, DataNode a)
         {
@@ -543,22 +543,22 @@ namespace Hacs.Sim.Tests
                 }
                 case "fadeOf":
                 {
-                    Fighter man = ManOf(false, false, D(a[0]));
+                    FakeMan man = ManOf(false, false, D(a[0]));
                     man.Blackout = ND(a[1]);
                     return Overdraft.FadeOf(Cfg, man);
                 }
                 case "overdraws":
-                    return Overdraft.Overdraws(new Fighter { Player = GoldenCompare.Truthy(a[0]), Overdraw = GoldenCompare.Truthy(a[1]) });
+                    return Overdraft.Overdraws(new FakeMan { Player = GoldenCompare.Truthy(a[0]), Overdraw = GoldenCompare.Truthy(a[1]) });
                 case "drawStamina":
                 {
-                    Fighter man = ManOf(a[0].Bool(), a[1].Bool(), D(a[2]));
+                    FakeMan man = ManOf(a[0].Bool(), a[1].Bool(), D(a[2]));
                     man.FaintGrace = ND(a[4]);
                     Overdraft.DrawStamina(Cfg, man, D(a[3]));
                     return Obj("stamina", man.Stamina, "faintDue", man.FaintDue);
                 }
                 case "takeWind":
                 {
-                    Fighter man = ManOf(false, false, D(a[0]));
+                    FakeMan man = ManOf(false, false, D(a[0]));
                     man.WindDebt = ND(a[3]);
                     Overdraft.TakeWind(Cfg, man, D(a[1]), a[2].Bool());
                     return Obj("stamina", man.Stamina, "windDebt", man.WindDebt);
@@ -583,8 +583,8 @@ namespace Hacs.Sim.Tests
 
         // ================================================================ press
 
-        private static Fighter BareMan(double id, double massKg, double[] slope)
-            => new Fighter { Id = (int)id, State = "up", Body = new BodyModel { MassKg = massKg }, Knock = new double[] { 0, 0, 0 }, RootVelocity = new double[] { 0, 0 }, GroundSlope = slope };
+        private static FakeMan BareMan(double id, double massKg, double[] slope)
+            => new FakeMan { Id = (int)id, State = "up", Body = new FakeBody { MassKg = massKg }, Knock = new double[] { 0, 0, 0 }, RootVelocity = new double[] { 0, 0 }, GroundSlope = slope };
 
         private static object RunPressOp(string op, DataNode a)
         {
@@ -617,14 +617,14 @@ namespace Hacs.Sim.Tests
             {
                 DataNode scenario = scenarios[s];
                 DataNode menNode = scenario["men"];
-                var men = new List<Fighter>();
+                var men = new List<FakeMan>();
                 var footings = new double[menNode.Count];
                 for (int i = 0; i < menNode.Count; i++)
                 {
                     DataNode m = menNode[i];
-                    Fighter man = BareMan(D(m["id"]), D(m["massKg"]), GoldenCompare.NArr(m["groundSlope"]));
+                    FakeMan man = BareMan(D(m["id"]), D(m["massKg"]), GoldenCompare.NArr(m["groundSlope"]));
                     man.State = m["state"].Text();
-                    man.Mount = m["mount"].Bool() ? new object() : null;
+                    man.HasMount = m["mount"].Bool();
                     man.Crawling = m["crawling"].Bool();
                     man.Air = m["air"].Bool();
                     man.Dormant = m["dormant"].Bool();
@@ -632,7 +632,7 @@ namespace Hacs.Sim.Tests
                     men.Add(man);
                     footings[i] = D(m["footing"]);
                 }
-                var world = new World { Fighters = men };
+                var world = new FakeWorld { Fighters = men };
                 double dt = D(scenario["dt"]);
                 double decay = D(scenario["decay"]);
                 DataNode steps = scenario["steps"];
@@ -651,7 +651,7 @@ namespace Hacs.Sim.Tests
                         DataNode drive = plan["drives"][i];
                         if (!drive.IsNull) Press.SetDrive(Cfg, men[i], Arr(drive["wanted"]), D(drive["pace"]));
                     }
-                    Press.SolvePress(Cfg, world, dt, man => footings[men.IndexOf(man)]);
+                    Press.SolvePress(Cfg, world, dt, man => footings[men.IndexOf((FakeMan)man)]);
                     Check(tally, where + " cleared", plan["afterPairs"], (double)world.Press.Pairs.Count, false);
                     Check(tally, where + " cleared list", plan["afterList"], (double)world.Press.List.Count, false);
                     for (int i = 0; i < men.Count; i++)
@@ -662,7 +662,7 @@ namespace Hacs.Sim.Tests
                         if (record != null)
                         {
                             var others = new double[record.Others.Count];
-                            for (int k = 0; k < others.Length; k++) others[k] = men.IndexOf(record.Others[k]);
+                            for (int k = 0; k < others.Length; k++) others[k] = men.IndexOf((FakeMan)record.Others[k]);
                             ((Dictionary<string, object>)press)["others"] = others;
                         }
                         Check(tally, where + " man " + i + " press", want["press"], press, false);

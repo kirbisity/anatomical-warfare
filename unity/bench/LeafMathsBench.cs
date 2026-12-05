@@ -11,6 +11,40 @@ namespace Hacs.Sim.Bench
     /// (same names, same inputs from the same LCG, same checksums). Only paths with no transcendental on them (no sin/cos/exp/pow/cbrt: yaw 0 solids, projectiles
     /// with a calibre) so the checksums are bit-equal across V8 and .NET.
     /// </summary>
+    internal sealed class BenchBody : IPressBody
+    {
+        public double MassKg { get; set; }
+    }
+
+    internal sealed class BenchMan : IOverdraftFighter, IPressFighter
+    {
+        public int Id { get; set; }
+        public string State { get; set; } = "up";
+        public BenchBody Body { get; set; }
+        IPressBody IPressFighter.Body => Body;
+        public bool HasMount { get; set; }
+        public bool Crawling { get; set; }
+        public bool Air { get; set; }
+        public bool Dormant { get; set; }
+        public double[] GroundSlope { get; set; }
+        public PressRecord Press { get; set; }
+        public double[] Knock { get; set; }
+        public double[] RootVelocity { get; set; }
+        public bool Player { get; set; }
+        public bool Overdraw { get; set; }
+        public double Stamina { get; set; } = 1;
+        public double? FaintGrace { get; set; }
+        public bool FaintDue { get; set; }
+        public double? WindDebt { get; set; }
+        public double? Blackout { get; set; }
+    }
+
+    internal sealed class BenchWorld : IPressWorld
+    {
+        public IReadOnlyList<IPressFighter> Fighters { get; set; }
+        public PressContacts Press { get; set; }
+    }
+
     internal static class LeafMathsBench
     {
         private const int TerrainQueries = 400_000;
@@ -91,7 +125,7 @@ namespace Hacs.Sim.Bench
             workloads.Add(new KeyValuePair<string, Func<string>>("overdraft.draw", () =>
             {
                 var random = new Lcg(31);
-                var man = new Fighter { Player = true, Stamina = 1 };
+                var man = new BenchMan { Player = true, Stamina = 1 };
                 double sum = 0;
                 for (int i = 0; i < Draws; i++)
                 {
@@ -105,14 +139,14 @@ namespace Hacs.Sim.Bench
 
             workloads.Add(new KeyValuePair<string, Func<string>>("press.solve", () =>
             {
-                var men = new List<Fighter>();
+                var men = new List<BenchMan>();
                 for (int i = 0; i < PressMen; i++)
                 {
-                    var man = new Fighter { Id = i, State = "up", Body = new BodyModel { MassKg = 70 + (i % 5) * 6 }, Knock = new double[] { 0, 0, 0 }, RootVelocity = new double[] { 0, 0 } };
+                    var man = new BenchMan { Id = i, State = "up", Body = new BenchBody { MassKg = 70 + (i % 5) * 6 }, Knock = new double[] { 0, 0, 0 }, RootVelocity = new double[] { 0, 0 } };
                     if (i % 7 == 3) man.GroundSlope = new double[] { -0.1, 0.02 };
                     men.Add(man);
                 }
-                var world = new World { Fighters = men };
+                var world = new BenchWorld { Fighters = men };
                 var random = new Lcg(5);
                 double sum = 0;
                 for (int step = 0; step < PressSteps; step++)

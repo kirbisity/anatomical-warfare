@@ -19,11 +19,11 @@ namespace Hacs.Sim.Tests
         private static Config Cfg => Loaded.Config;
 
         /// <summary>A bare man for the press: his mass, standing.</summary>
-        private static Fighter Man(int id, double kg = 80) => new Fighter { Id = id, State = "up", Body = new BodyModel { MassKg = kg }, Knock = new double[] { 0, 0, 0 }, RootVelocity = new double[] { 0, 0 } };
+        private static FakeMan Man(int id, double kg = 80) => new FakeMan { Id = id, State = "up", Body = new FakeBody { MassKg = kg }, Knock = new double[] { 0, 0, 0 }, RootVelocity = new double[] { 0, 0 } };
 
         private sealed class FileResult
         {
-            public List<Fighter> Men;
+            public List<FakeMan> Men;
             public double Most;
         }
 
@@ -33,9 +33,9 @@ namespace Hacs.Sim.Tests
         /// </summary>
         private static FileResult File(int count, int pushers, double seconds = 1)
         {
-            var men = new List<Fighter>();
+            var men = new List<FakeMan>();
             for (int index = 0; index < count; index++) men.Add(Man(index));
-            var world = new World { Fighters = men };
+            var world = new FakeWorld { Fighters = men };
             double dt = 1.0 / 60;
             double decay = JsMath.Exp(-Cfg.World.Balance.AbsorbPerSecond * dt);
             double most = 0;
@@ -73,8 +73,8 @@ namespace Hacs.Sim.Tests
         [Test]
         public void AManPinnedBetweenTheRanksPushingBehindHimAndAManBeforeHimIsSqueezedNotKnocked()
         {
-            List<Fighter> men = File(4, 2).Men;
-            Fighter pinned = men[2];
+            List<FakeMan> men = File(4, 2).Men;
+            FakeMan pinned = men[2];
             Assert.That(pinned.Press.Load > 0.5, Is.True, "load " + Js.ToFixed(pinned.Press.Load, 2));
             Assert.That(pinned.Press.Knock, Is.EqualTo(0));
             Assert.That(pinned.Press.Count, Is.EqualTo(2));
@@ -83,8 +83,8 @@ namespace Hacs.Sim.Tests
         [Test]
         public void AManBorneOnFromBehindCannotStepBackIntoHimAStepForwardOrBackFromAManIdleBehindHimGoes()
         {
-            List<Fighter> men = File(3, 1).Men;
-            Fighter middle = men[1];
+            List<FakeMan> men = File(3, 1).Men;
+            FakeMan middle = men[1];
             var facing = new double[] { 1, 0, 0 };
             var back = new double[] { -1, 0 };
             Press.BlockStep(middle, back, facing);
@@ -93,7 +93,7 @@ namespace Hacs.Sim.Tests
             Press.BlockStep(middle, on, facing);
             Assert.That(on[0], Is.EqualTo(1));
             // Nobody pushing: the man behind is shouldered aside.
-            Fighter idle = File(3, 0).Men[1];
+            FakeMan idle = File(3, 0).Men[1];
             var free = new double[] { -1, 0 };
             Press.BlockStep(idle, free, facing);
             Assert.That(free[0], Is.EqualTo(-1));
@@ -102,10 +102,10 @@ namespace Hacs.Sim.Tests
         [Test]
         public void OnASlopeAPushDownItIsHeldTheLessOneUpItTheMoreOnTheFlatAsEver()
         {
-            Fighter flat = Man(0);
+            FakeMan flat = Man(0);
             Assert.That(Press.SlopeHold(Cfg, flat, 1, 0), Is.EqualTo(1));
             // A 20% slope falling toward +x.
-            Fighter hill = Man(1);
+            FakeMan hill = Man(1);
             hill.GroundSlope = new double[] { -0.2, 0 };
             double down = Press.SlopeHold(Cfg, hill, 1, 0);
             double up = Press.SlopeHold(Cfg, hill, -1, 0);
@@ -114,14 +114,14 @@ namespace Hacs.Sim.Tests
             // Men standing on a hill each hold their own weight's pull; pushing down it, the slope's pull goes on with the push.
             Func<double, double> front = fall =>
             {
-                var men = new List<Fighter>();
+                var men = new List<FakeMan>();
                 for (int index = 0; index < 3; index++)
                 {
-                    Fighter m = Man(index);
+                    FakeMan m = Man(index);
                     m.GroundSlope = new double[] { -fall, 0 };
                     men.Add(m);
                 }
-                var world = new World { Fighters = men };
+                var world = new FakeWorld { Fighters = men };
                 for (int step = 0; step < 4; step += 1)
                 {
                     for (int index = 0; index + 1 < men.Count; index += 1) Press.RecordContact(world, men[index + 1], men[index], new double[] { 1, 0, 0 }, 0.02);
