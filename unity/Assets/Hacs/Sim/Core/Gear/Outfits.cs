@@ -649,8 +649,8 @@ namespace Hacs.Sim
             BodyOutfit outfit = inputs.Outfit;
             string kind = OutfitOf(t, outfit?.Kind) != null ? outfit.Kind : "boxing";
             OutfitDesign[] designs = t.Outfits.Outfits[kind].Designs;
-            // (`inputs.outfit?.design ?? 0`: BodyOutfit.design is a number always there in the tables, NaN where absent; absent here is 0.)
-            double design = Js.Max(0, Js.Min(designs.Length - 1, outfit == null || outfit.IsUndefined("design") ? 0 : outfit.Design));
+            // (`inputs.outfit?.design ?? 0`: BodyOutfit.design is a number or null, null where absent or undefined too: each is 0 here.)
+            double design = Js.Max(0, Js.Min(designs.Length - 1, outfit?.Design ?? 0));
             OutfitSet set = SetOfDesign(t, memo, kind, design);
             HelmPiece helm = WornHelm(t, memo, inputs);
             OutfitDesign own = JsObj.At(designs, design);

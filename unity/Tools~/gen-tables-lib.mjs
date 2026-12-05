@@ -65,8 +65,8 @@ function kindOf(v, path) {
  *   (E3, one C# type per JS kind across generators:)
  *   external: [{ generator, file, namespace, classes: [ClassName] }]: classes another generator writes (its C# output `file` under Core/):
  *     an object this module's tables hold at a slot `names` gives one of these is read by that class's own reader, never declared here, and
- *     every key and kind seen in such objects (at any depth) must be one the owner's class holds (the subset check, as gen-shape's), or
- *     this throws, naming the key and the owner;
+ *     every key and kind seen in such objects (at any depth) must be one the owner's class holds (the subset check, as gen-shape's; a
+ *     number at an integer field must be whole and in its range), or this throws, naming the key and the owner;
  *   codeOnly: { 'Class.key': { type, why } }: a key no table holds that code puts on objects of the class, of a hand-written C# type (an
  *     object the module makes: outfits.js's arm table); optional, and a table holding it throws at load;
  *   widen: { 'Class.key': [values] }: values code puts at a key the tables also hold (a set's `blurb` of '' where its table's is an
@@ -120,6 +120,14 @@ export async function generateModule(spec) {
     const kind = kindOf(value, path);
     slot.kinds.set(kind, (slot.kinds.get(kind) ?? 0) + 1);
     slot.count++;
+    // (For the external check: whether an owner's integer field holds every number here, the first one not a whole number and the range.)
+    if (kind === 'number') {
+      if (!Number.isInteger(value) || Object.is(value, -0)) slot.notWhole ??= value;
+      else {
+        slot.least = Math.min(slot.least ?? value, value);
+        slot.most = Math.max(slot.most ?? value, value);
+      }
+    }
     if (kind !== 'object' && kind !== 'array') return;
     if (path !== null && seen.has(value)) {
       const first = seen.get(value);
@@ -202,6 +210,8 @@ export async function generateModule(spec) {
     }
   }
   const subsetFailures = [];
+  /** The C# integer types a number can be (owned.mjs's scalars), by their ranges. */
+  const INTEGER_RANGES = { int: [-2147483648, 2147483647], uint: [0, 4294967295], short: [-32768, 32767], ushort: [0, 65535], byte: [0, 255], sbyte: [-128, 127] };
   /** Whether a slot's values fit the owner's field type (`type`, owned.mjs parseType); failures listed at `where`. */
   function checkSlotFits(slotId, type, where, generator) {
     const slot = slots.get(slotId);
@@ -214,6 +224,12 @@ export async function generateModule(spec) {
       }
       if (kind === 'number' || kind === 'string' || kind === 'boolean') {
         if (!holds(type, kind)) subsetFailures.push(`${where}: a ${kind}; the owner's type (${generator}) is ${JSON.stringify(type)}`);
+        else if (kind === 'number' && type.kind === 'scalar' && INTEGER_RANGES[type.name]) {
+          // An integer field holds whole numbers in its range only (the snapshot codec refuses the rest at load, as C# would truncate them).
+          const [lo, hi] = INTEGER_RANGES[type.name];
+          if (slot.notWhole !== undefined) subsetFailures.push(`${where}: ${Object.is(slot.notWhole, -0) ? '-0' : slot.notWhole}, not a whole number; the owner's ${type.name} (${generator}) cannot hold it`);
+          else if (slot.least < lo || slot.most > hi) subsetFailures.push(`${where}: ${slot.least < lo ? slot.least : slot.most}, outside the owner's ${type.name} (${generator})`);
+        }
         continue;
       }
       let as = type;

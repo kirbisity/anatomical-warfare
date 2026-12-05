@@ -129,16 +129,94 @@ namespace Hacs.Sim.Tests
             Assert.That(HandlingKeys(saved, 1), Is.EqualTo(new[] { "canHold", "holdLoad", "speed", "draw", "drawTime" }), "any other weapon's (handling.js:96)");
         }
 
-        private static List<string> HandlingKeys(SnapshotDoc doc, int man)
+        private static List<string> HandlingKeys(SnapshotDoc doc, int man) => RowAt(doc, man, "world", "fighters", null, "weapon", "handling").Keys;
+
+        /// <summary>The probe record's row at <paramref name="steps"/> from the root (null: the fighter <paramref name="man"/>).</summary>
+        private static SnapshotRow RowAt(SnapshotDoc doc, int man, params string[] steps)
         {
             SnapshotRow row = doc.Rows[doc.Root];
-            string[] steps = { "world", "fighters", null, "weapon", "handling" };
             for (int s = 0; s < steps.Length; s++)
             {
                 SnapshotValue next = steps[s] == null ? row.Values[man] : row.Values[row.Keys.IndexOf(steps[s])];
                 row = doc.Rows[next.Row];
             }
-            return row.Keys;
+            return row;
+        }
+
+        /// <summary>
+        /// E3 review: gearTraits' cover.arms is the arm slot piece's table (outfits.js:4472), its pieces ARMOR_KINDS' data nodes (ArmSides.L/R),
+        /// which no row holds: the writer put {} for each, and the record then failed to load with no place named. The codec refuses them,
+        /// naming the place, both ways: saving a world that holds one (as a world and as a probe record), and loading a record that holds one
+        /// as that writer wrote it. Writing the pieces is later work.
+        /// </summary>
+        [Test]
+        public void ACoverArmsTableIsRefusedNamingThePlaceBothWays()
+        {
+            var codec = new SnapshotCodec(T);
+            World world = codec.LoadProbe(Duel("000-before-begin.json"));
+            ArmTable table = Outfits.ArmPieceOf(T, world.Memo, "footman", 0).Table;
+            Assert.That(table.UpperArm?.L, Is.Not.Null.And.Not.Empty, "the footman's design 0 has upper-arm pieces");
+            world.Fighters[0].Body.Gear.Cover.Arms = table;
+            const string refused = "snapshot: world.fighters[0].body.gear.cover.arms.upperArm: ArmSides.L holds DataNode[], not snapshot-bindable";
+            Assert.That(Assert.Throws<InvalidOperationException>(() => codec.SaveProbe(world, Lifetime.Step)).Message, Does.StartWith(refused));
+            Assert.That(Assert.Throws<InvalidOperationException>(() => codec.Save(world)).Message, Does.StartWith(refused));
+            // With no pieces at all the table still cannot be made back from its row, so it is not written either.
+            world.Fighters[0].Body.Gear.Cover.Arms = new ArmTable(null, null, null);
+            const string unmakeable = "snapshot: world.fighters[0].body.gear.cover.arms: ArmTable has no parameterless constructor: the codec cannot make one from a row (not snapshot-loadable)";
+            Assert.That(Assert.Throws<InvalidOperationException>(() => codec.SaveProbe(world, Lifetime.Step)).Message, Is.EqualTo(unmakeable));
+
+            // The record with cover.arms as the writer wrote it before: { upperArm: { l: [{}], r: null }, forearm: null }.
+            SnapshotDoc doc = Duel("000-before-begin.json");
+            int piece = Add(doc, new SnapshotRow { Kind = SnapshotRowKind.Object, Keys = new List<string>() });
+            var list = new SnapshotRow { Kind = SnapshotRowKind.Array };
+            list.Values.Add(SnapshotValue.Ref(piece));
+            int pieces = Add(doc, list);
+            int sides = Add(doc, ObjectRow(("l", SnapshotValue.Ref(pieces)), ("r", SnapshotValue.Null)));
+            int arms = Add(doc, ObjectRow(("upperArm", SnapshotValue.Ref(sides)), ("forearm", SnapshotValue.Null)));
+            SnapshotRow cover = RowAt(doc, 0, "world", "fighters", null, "body", "gear", "cover");
+            Assert.That(cover.Keys, Does.Not.Contain("arms"));
+            cover.Keys.Add("arms");
+            cover.Values.Add(SnapshotValue.Ref(arms));
+            Assert.That(Assert.Throws<FormatException>(() => new SnapshotCodec(T).LoadProbe(doc)).Message, Is.EqualTo(unmakeable));
+        }
+
+        /// <summary>
+        /// E3 review: a man's `outfit.design` may hold null, which the source reads as design 0 (outfits.js:3831 `inputs.outfit?.design ?? 0`):
+        /// a record holding it loads (BodyOutfit.Design is a double?), outfitOf gives design 0 as for an outfit with none, and it saves back.
+        /// </summary>
+        [Test]
+        public void AnOutfitsNullDesignLoadsAndReadsAsZero()
+        {
+            SnapshotDoc doc = Duel("000-before-begin.json");
+            SnapshotRow outfit = RowAt(doc, 0, "world", "fighters", null, "body", "inputs", "outfit");
+            int at = outfit.Keys.IndexOf("design");
+            Assert.That(at, Is.GreaterThanOrEqualTo(0), "the duel's first man's outfit has a design");
+            outfit.Values[at] = SnapshotValue.Null;
+            var codec = new SnapshotCodec(T);
+            World world = codec.LoadProbe(doc);
+            BodyOutfit loaded = world.Fighters[0].Body.Inputs.Outfit;
+            Assert.That(loaded.Has("design") && !loaded.IsUndefined("design") && loaded.Design == null, Is.True, "design: null");
+            Assert.That(Outfits.OutfitOf(T, world.Memo, new OutfitInputs { Outfit = loaded }).Design, Is.EqualTo(0.0));
+            BodyOutfit none = BodyOutfit.JsLiteral(("kind", loaded.Kind));
+            Assert.That(Outfits.OutfitOf(T, world.Memo, new OutfitInputs { Outfit = none }).Design, Is.EqualTo(0.0), "as an outfit with no design");
+            Assert.That(codec.SaveProbe(world, Lifetime.Step).ToJson(), Is.EqualTo(doc.ToJson()), "saved: null again");
+        }
+
+        private static int Add(SnapshotDoc doc, SnapshotRow row)
+        {
+            doc.Rows.Add(row);
+            return doc.Rows.Count - 1;
+        }
+
+        private static SnapshotRow ObjectRow(params (string Key, SnapshotValue Value)[] entries)
+        {
+            var row = new SnapshotRow { Kind = SnapshotRowKind.Object, Keys = new List<string>() };
+            for (int i = 0; i < entries.Length; i++)
+            {
+                row.Keys.Add(entries[i].Key);
+                row.Values.Add(entries[i].Value);
+            }
+            return row;
         }
 
         /// <summary>The OUTFITS entry whose protection.bullet is <paramref name="bullet"/> itself, or null.</summary>

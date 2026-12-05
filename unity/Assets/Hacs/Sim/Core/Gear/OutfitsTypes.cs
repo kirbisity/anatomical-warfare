@@ -432,7 +432,8 @@ namespace Hacs.Sim
     /// An arm piece's `table`: `{ upperArm: { l, r }, forearm: { l, r } }`. <see cref="Sleeves"/> is the same for coverage.js (its slot values as
     /// ARMOR_KINDS writes them: coverageOf reads them side by side exactly as it reads this object); not a JS key. The one type of this JS kind
     /// wherever it is held (E3): the piece's `table`, the look's `armor.arms` (gen-outfits' OutfitDesignArmor.arms, codeOnly) and gearTraits'
-    /// `cover.arms` (gen-shape's Cover.arms, ADDED: no corpus state holds one yet).
+    /// `cover.arms` (gen-shape's Cover.arms, ADDED: no corpus state holds one yet). KNOWN GAP: no snapshot holds one yet: its pieces are
+    /// data nodes and it has no constructor for a row, so the codec refuses it, saving and loading, naming the place (E3 review).
     /// </summary>
     public sealed class ArmTable : KitRecord
     {

@@ -1975,7 +1975,7 @@ namespace Hacs.Sim.Body
     public sealed partial class BodyOutfit : TableRecord
     {
         [Js("kind")] public string Kind;
-        [Js("design")] public double Design = double.NaN;
+        [Js("design")] public double? Design;
         [Js("tear", Optional = true)] public RagsPlain Tear;
         [Js("badge", Optional = true)] public BodyOutfitBadge Badge;
         [Js("theme", Optional = true)] public string Theme;
@@ -1999,6 +1999,7 @@ namespace Hacs.Sim.Body
         [Js("extraMass", Optional = true)] public double? ExtraMass;
         [Js("carriedShare", Optional = true)] public double? CarriedShare;
         [Js("poise", Optional = true)] public double? Poise;
+        [Js("packKg", Optional = true)] public double? PackKg;
 
         /// <summary>An object made in code (its key list is empty: Has reads it as having none until the code that makes it says otherwise).</summary>
         public BodyOutfit() { }
@@ -2013,7 +2014,7 @@ namespace Hacs.Sim.Body
                 switch (m.Key)
                 {
                     case "kind": Kind = v.IsNull ? null : v.Text(); break;
-                    case "design": Design = v.Number(); break;
+                    case "design": Design = v.IsNull ? (double?)null : v.Number(); break;
                     case "tear": Tear = global::Hacs.Sim.RagsPlain.Read(v, links); break;
                     case "badge": Badge = global::Hacs.Sim.Body.BodyOutfitBadge.Read(v, links); break;
                     case "theme": Theme = v.IsNull ? null : v.Text(); break;
@@ -2037,6 +2038,7 @@ namespace Hacs.Sim.Body
                     case "extraMass": ExtraMass = v.IsNull ? (double?)null : v.Number(); break;
                     case "carriedShare": CarriedShare = v.IsNull ? (double?)null : v.Number(); break;
                     case "poise": Poise = v.IsNull ? (double?)null : v.Number(); break;
+                    case "packKg": PackKg = v.IsNull ? (double?)null : v.Number(); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
                 }
                 keys[i++] = m.Key;
@@ -2073,6 +2075,7 @@ namespace Hacs.Sim.Body
             ExtraMass = b.Has("extraMass") ? b.ExtraMass : a.ExtraMass;
             CarriedShare = b.Has("carriedShare") ? b.CarriedShare : a.CarriedShare;
             Poise = b.Has("poise") ? b.Poise : a.Poise;
+            PackKg = b.Has("packKg") ? b.PackKg : a.PackKg;
         }
 
         /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
@@ -2123,6 +2126,7 @@ namespace Hacs.Sim.Body
             ExtraMass = a.ExtraMass;
             CarriedShare = a.CarriedShare;
             Poise = a.Poise;
+            PackKg = a.PackKg;
             for (int i = 0; i < changes.Length; i++)
             {
                 object v = changes[i].Value;
@@ -2130,7 +2134,7 @@ namespace Hacs.Sim.Body
                 switch (changes[i].Key)
                 {
                     case "kind": Kind = u ? default : (string)v; break;
-                    case "design": Design = u ? double.NaN : (double)v; break;
+                    case "design": Design = u ? default : (double?)v; break;
                     case "tear": Tear = u ? default : (RagsPlain)v; break;
                     case "badge": Badge = u ? default : (BodyOutfitBadge)v; break;
                     case "theme": Theme = u ? default : (string)v; break;
@@ -2154,6 +2158,7 @@ namespace Hacs.Sim.Body
                     case "extraMass": ExtraMass = u ? default : (double?)v; break;
                     case "carriedShare": CarriedShare = u ? default : (double?)v; break;
                     case "poise": Poise = u ? default : (double?)v; break;
+                    case "packKg": PackKg = u ? default : (double?)v; break;
                 }
             }
         }
@@ -2187,6 +2192,7 @@ namespace Hacs.Sim.Body
                 case "extraMass":
                 case "carriedShare":
                 case "poise":
+                case "packKg":
                     return true;
                 default: return false;
             }
@@ -2221,6 +2227,7 @@ namespace Hacs.Sim.Body
                 case "extraMass": return ExtraMass;
                 case "carriedShare": return CarriedShare;
                 case "poise": return Poise;
+                case "packKg": return PackKg;
                 default: return null;
             }
         }
@@ -2242,7 +2249,7 @@ namespace Hacs.Sim.Body
             switch (key)
             {
                 case "kind": Kind = default; break;
-                case "design": Design = double.NaN; break;
+                case "design": Design = default; break;
                 case "tear": Tear = default; break;
                 case "badge": Badge = default; break;
                 case "theme": Theme = default; break;
@@ -2266,6 +2273,7 @@ namespace Hacs.Sim.Body
                 case "extraMass": ExtraMass = default; break;
                 case "carriedShare": CarriedShare = default; break;
                 case "poise": Poise = default; break;
+                case "packKg": PackKg = default; break;
             }
             SetKeys(keys, undefinedKeys);
         }

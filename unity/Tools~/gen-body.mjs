@@ -51,8 +51,13 @@ await generateModule({
       // they come from, setHelmSlot/setArmSlot :3913 :4162; `bareArms`), the finish (`steel`, `decor`: withFinish :228), and a man's own
       // figures over the kit's (`balance`, `extraMass`, `carriedShare`, `poise`: gearTraits :4447-4485).
       helm: { kind: 'k', design: 0 }, arms: { kind: 'k', design: 0 }, bareArms: true, steel: 's', decor: 'd', balance: 1, extraMass: 0.1, carriedShare: 0.1, poise: 0.1,
+      // (A flamethrower's tanks on his back: physics/flame.js:133 withTanks writes `packKg`; body.js:1291, physics.js:9657 and
+      // physics/heat.js:69 read it, `?? 0`.)
+      packKg: 0.1,
     },
   },
+  // (`design: null` is a design the source reads as 0: outfits.js:3831 `inputs.outfit?.design ?? 0`; so the key holds null as well as a number.)
+  widen: { 'BodyOutfit.design': [null] },
   // (E3: a man's outfit is made and changed in place by outfits.js: setHelmSlot and setArmSlot write `outfit.helm`, `outfit.bareHead`, ...)
   mutable: { BodyInputs: { declared: C4A_DECLARED }, BodyOutfit: {} },
   // E3: `outfit.tear` is the kind of RAGS.plain (outfits.js:4604 ragTear, `{ ...RAGS.plain, ...outfit?.tear }`): gen-outfits' RagsPlain.
