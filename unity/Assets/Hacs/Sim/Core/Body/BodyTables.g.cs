@@ -112,6 +112,43 @@ namespace Hacs.Sim.Body
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static SegmentSpec JsSpread(SegmentSpec a, SegmentSpec b) => new SegmentSpec(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static SegmentSpec JsWith(SegmentSpec a, params (string Key, object Value)[] changes) => new SegmentSpec(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static SegmentSpec JsLiteral(params (string Key, object Value)[] entries) => new SegmentSpec(new SegmentSpec(), entries);
+
+        private SegmentSpec(SegmentSpec a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            From = a.From;
+            To = a.To;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "from": From = u ? default : (string)v; break;
+                    case "to": To = u ? default : (string)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "from":
+                case "to":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -175,6 +212,49 @@ namespace Hacs.Sim.Body
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static ArmLengthsSpec JsSpread(ArmLengthsSpec a, ArmLengthsSpec b) => new ArmLengthsSpec(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static ArmLengthsSpec JsWith(ArmLengthsSpec a, params (string Key, object Value)[] changes) => new ArmLengthsSpec(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static ArmLengthsSpec JsLiteral(params (string Key, object Value)[] entries) => new ArmLengthsSpec(new ArmLengthsSpec(), entries);
+
+        private ArmLengthsSpec(ArmLengthsSpec a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            UpperArm = a.UpperArm;
+            ElbowToWrist = a.ElbowToWrist;
+            WristToFist = a.WristToFist;
+            ShoulderSpan = a.ShoulderSpan;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "upperArm": UpperArm = u ? double.NaN : (double)v; break;
+                    case "elbowToWrist": ElbowToWrist = u ? double.NaN : (double)v; break;
+                    case "wristToFist": WristToFist = u ? double.NaN : (double)v; break;
+                    case "shoulderSpan": ShoulderSpan = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "upperArm":
+                case "elbowToWrist":
+                case "wristToFist":
+                case "shoulderSpan":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -236,6 +316,46 @@ namespace Hacs.Sim.Body
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static FrameSpec JsSpread(FrameSpec a, FrameSpec b) => new FrameSpec(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static FrameSpec JsWith(FrameSpec a, params (string Key, object Value)[] changes) => new FrameSpec(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static FrameSpec JsLiteral(params (string Key, object Value)[] entries) => new FrameSpec(new FrameSpec(), entries);
+
+        private FrameSpec(FrameSpec a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Lean = a.Lean;
+            Bone = a.Bone;
+            Width = a.Width;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "lean": Lean = u ? double.NaN : (double)v; break;
+                    case "bone": Bone = u ? double.NaN : (double)v; break;
+                    case "width": Width = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "lean":
+                case "bone":
+                case "width":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -367,6 +487,115 @@ namespace Hacs.Sim.Body
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BodyTable JsSpread(BodyTable a, BodyTable b) => new BodyTable(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyTable JsWith(BodyTable a, params (string Key, object Value)[] changes) => new BodyTable(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyTable JsLiteral(params (string Key, object Value)[] entries) => new BodyTable(new BodyTable(), entries);
+
+        private BodyTable(BodyTable a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Toughness = a.Toughness;
+            ChinToughness = a.ChinToughness;
+            OrganShareOfLean = a.OrganShareOfLean;
+            ArmHypertrophy = a.ArmHypertrophy;
+            LimbWasting = a.LimbWasting;
+            OrganPerFatKg = a.OrganPerFatKg;
+            ReferenceBoneKg = a.ReferenceBoneKg;
+            ReferenceHeightM = a.ReferenceHeightM;
+            MuscleLossPerYear = a.MuscleLossPerYear;
+            JointSpeedFloor = a.JointSpeedFloor;
+            BoneLossPerYear = a.BoneLossPerYear;
+            AgingFrom = a.AgingFrom;
+            ForcePerMuscleKg = a.ForcePerMuscleKg;
+            AllometryExponent = a.AllometryExponent;
+            ReferenceMuscleKg = a.ReferenceMuscleKg;
+            TopSpeedPerMetre = a.TopSpeedPerMetre;
+            ReferenceBulk = a.ReferenceBulk;
+            PennationDeg = a.PennationDeg;
+            PennationMaxDeg = a.PennationMaxDeg;
+            HillCurvature = a.HillCurvature;
+            KickForcePerMuscleKg = a.KickForcePerMuscleKg;
+            NeuralDriveBase = a.NeuralDriveBase;
+            NeuralDriveTrained = a.NeuralDriveTrained;
+            GloveKg = a.GloveKg;
+            FractureN = a.FractureN;
+            Bone = a.Bone;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "toughness": Toughness = u ? double.NaN : (double)v; break;
+                    case "chinToughness": ChinToughness = u ? double.NaN : (double)v; break;
+                    case "organShareOfLean": OrganShareOfLean = u ? double.NaN : (double)v; break;
+                    case "armHypertrophy": ArmHypertrophy = u ? double.NaN : (double)v; break;
+                    case "limbWasting": LimbWasting = u ? double.NaN : (double)v; break;
+                    case "organPerFatKg": OrganPerFatKg = u ? double.NaN : (double)v; break;
+                    case "referenceBoneKg": ReferenceBoneKg = u ? default : (BodyReferenceBoneKg)v; break;
+                    case "referenceHeightM": ReferenceHeightM = u ? double.NaN : (double)v; break;
+                    case "muscleLossPerYear": MuscleLossPerYear = u ? double.NaN : (double)v; break;
+                    case "jointSpeedFloor": JointSpeedFloor = u ? double.NaN : (double)v; break;
+                    case "boneLossPerYear": BoneLossPerYear = u ? default : (BodyBoneLossPerYear)v; break;
+                    case "agingFrom": AgingFrom = u ? double.NaN : (double)v; break;
+                    case "forcePerMuscleKg": ForcePerMuscleKg = u ? default : (BodyForcePerMuscleKg)v; break;
+                    case "allometryExponent": AllometryExponent = u ? double.NaN : (double)v; break;
+                    case "referenceMuscleKg": ReferenceMuscleKg = u ? default : (BodyReferenceMuscleKg)v; break;
+                    case "topSpeedPerMetre": TopSpeedPerMetre = u ? default : (BodyTopSpeedPerMetre)v; break;
+                    case "referenceBulk": ReferenceBulk = u ? default : (BodyReferenceBulk)v; break;
+                    case "pennationDeg": PennationDeg = u ? double.NaN : (double)v; break;
+                    case "pennationMaxDeg": PennationMaxDeg = u ? double.NaN : (double)v; break;
+                    case "hillCurvature": HillCurvature = u ? double.NaN : (double)v; break;
+                    case "kickForcePerMuscleKg": KickForcePerMuscleKg = u ? double.NaN : (double)v; break;
+                    case "neuralDriveBase": NeuralDriveBase = u ? double.NaN : (double)v; break;
+                    case "neuralDriveTrained": NeuralDriveTrained = u ? double.NaN : (double)v; break;
+                    case "gloveKg": GloveKg = u ? double.NaN : (double)v; break;
+                    case "fractureN": FractureN = u ? default : (BodyFractureN)v; break;
+                    case "bone": Bone = u ? default : (BodyBone)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "toughness":
+                case "chinToughness":
+                case "organShareOfLean":
+                case "armHypertrophy":
+                case "limbWasting":
+                case "organPerFatKg":
+                case "referenceBoneKg":
+                case "referenceHeightM":
+                case "muscleLossPerYear":
+                case "jointSpeedFloor":
+                case "boneLossPerYear":
+                case "agingFrom":
+                case "forcePerMuscleKg":
+                case "allometryExponent":
+                case "referenceMuscleKg":
+                case "topSpeedPerMetre":
+                case "referenceBulk":
+                case "pennationDeg":
+                case "pennationMaxDeg":
+                case "hillCurvature":
+                case "kickForcePerMuscleKg":
+                case "neuralDriveBase":
+                case "neuralDriveTrained":
+                case "gloveKg":
+                case "fractureN":
+                case "bone":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -448,6 +677,43 @@ namespace Hacs.Sim.Body
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BodyReferenceBoneKg JsSpread(BodyReferenceBoneKg a, BodyReferenceBoneKg b) => new BodyReferenceBoneKg(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyReferenceBoneKg JsWith(BodyReferenceBoneKg a, params (string Key, object Value)[] changes) => new BodyReferenceBoneKg(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyReferenceBoneKg JsLiteral(params (string Key, object Value)[] entries) => new BodyReferenceBoneKg(new BodyReferenceBoneKg(), entries);
+
+        private BodyReferenceBoneKg(BodyReferenceBoneKg a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Male = a.Male;
+            Female = a.Female;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "male": Male = u ? double.NaN : (double)v; break;
+                    case "female": Female = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "male":
+                case "female":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -504,6 +770,43 @@ namespace Hacs.Sim.Body
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BodyBoneLossPerYear JsSpread(BodyBoneLossPerYear a, BodyBoneLossPerYear b) => new BodyBoneLossPerYear(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyBoneLossPerYear JsWith(BodyBoneLossPerYear a, params (string Key, object Value)[] changes) => new BodyBoneLossPerYear(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyBoneLossPerYear JsLiteral(params (string Key, object Value)[] entries) => new BodyBoneLossPerYear(new BodyBoneLossPerYear(), entries);
+
+        private BodyBoneLossPerYear(BodyBoneLossPerYear a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Male = a.Male;
+            Female = a.Female;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "male": Male = u ? double.NaN : (double)v; break;
+                    case "female": Female = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "male":
+                case "female":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -568,6 +871,49 @@ namespace Hacs.Sim.Body
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BodyForcePerMuscleKg JsSpread(BodyForcePerMuscleKg a, BodyForcePerMuscleKg b) => new BodyForcePerMuscleKg(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyForcePerMuscleKg JsWith(BodyForcePerMuscleKg a, params (string Key, object Value)[] changes) => new BodyForcePerMuscleKg(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyForcePerMuscleKg JsLiteral(params (string Key, object Value)[] entries) => new BodyForcePerMuscleKg(new BodyForcePerMuscleKg(), entries);
+
+        private BodyForcePerMuscleKg(BodyForcePerMuscleKg a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Arm = a.Arm;
+            Trunk = a.Trunk;
+            Leg = a.Leg;
+            Neck = a.Neck;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "arm": Arm = u ? double.NaN : (double)v; break;
+                    case "trunk": Trunk = u ? double.NaN : (double)v; break;
+                    case "leg": Leg = u ? double.NaN : (double)v; break;
+                    case "neck": Neck = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "arm":
+                case "trunk":
+                case "leg":
+                case "neck":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -630,6 +976,46 @@ namespace Hacs.Sim.Body
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BodyReferenceMuscleKg JsSpread(BodyReferenceMuscleKg a, BodyReferenceMuscleKg b) => new BodyReferenceMuscleKg(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyReferenceMuscleKg JsWith(BodyReferenceMuscleKg a, params (string Key, object Value)[] changes) => new BodyReferenceMuscleKg(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyReferenceMuscleKg JsLiteral(params (string Key, object Value)[] entries) => new BodyReferenceMuscleKg(new BodyReferenceMuscleKg(), entries);
+
+        private BodyReferenceMuscleKg(BodyReferenceMuscleKg a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Arm = a.Arm;
+            Leg = a.Leg;
+            Trunk = a.Trunk;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "arm": Arm = u ? double.NaN : (double)v; break;
+                    case "leg": Leg = u ? double.NaN : (double)v; break;
+                    case "trunk": Trunk = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "arm":
+                case "leg":
+                case "trunk":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -688,6 +1074,43 @@ namespace Hacs.Sim.Body
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BodyTopSpeedPerMetre JsSpread(BodyTopSpeedPerMetre a, BodyTopSpeedPerMetre b) => new BodyTopSpeedPerMetre(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyTopSpeedPerMetre JsWith(BodyTopSpeedPerMetre a, params (string Key, object Value)[] changes) => new BodyTopSpeedPerMetre(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyTopSpeedPerMetre JsLiteral(params (string Key, object Value)[] entries) => new BodyTopSpeedPerMetre(new BodyTopSpeedPerMetre(), entries);
+
+        private BodyTopSpeedPerMetre(BodyTopSpeedPerMetre a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Arm = a.Arm;
+            Leg = a.Leg;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "arm": Arm = u ? double.NaN : (double)v; break;
+                    case "leg": Leg = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "arm":
+                case "leg":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -744,6 +1167,43 @@ namespace Hacs.Sim.Body
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BodyReferenceBulk JsSpread(BodyReferenceBulk a, BodyReferenceBulk b) => new BodyReferenceBulk(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyReferenceBulk JsWith(BodyReferenceBulk a, params (string Key, object Value)[] changes) => new BodyReferenceBulk(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyReferenceBulk JsLiteral(params (string Key, object Value)[] entries) => new BodyReferenceBulk(new BodyReferenceBulk(), entries);
+
+        private BodyReferenceBulk(BodyReferenceBulk a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Arm = a.Arm;
+            Leg = a.Leg;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "arm": Arm = u ? double.NaN : (double)v; break;
+                    case "leg": Leg = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "arm":
+                case "leg":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -816,6 +1276,58 @@ namespace Hacs.Sim.Body
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BodyFractureN JsSpread(BodyFractureN a, BodyFractureN b) => new BodyFractureN(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyFractureN JsWith(BodyFractureN a, params (string Key, object Value)[] changes) => new BodyFractureN(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyFractureN JsLiteral(params (string Key, object Value)[] entries) => new BodyFractureN(new BodyFractureN(), entries);
+
+        private BodyFractureN(BodyFractureN a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Face = a.Face;
+            Hand = a.Hand;
+            Rib = a.Rib;
+            Forearm = a.Forearm;
+            UpperArm = a.UpperArm;
+            Shank = a.Shank;
+            Thigh = a.Thigh;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "face": Face = u ? double.NaN : (double)v; break;
+                    case "hand": Hand = u ? double.NaN : (double)v; break;
+                    case "rib": Rib = u ? double.NaN : (double)v; break;
+                    case "Forearm": Forearm = u ? double.NaN : (double)v; break;
+                    case "UpperArm": UpperArm = u ? double.NaN : (double)v; break;
+                    case "Shank": Shank = u ? double.NaN : (double)v; break;
+                    case "Thigh": Thigh = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "face":
+                case "hand":
+                case "rib":
+                case "Forearm":
+                case "UpperArm":
+                case "Shank":
+                case "Thigh":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -891,6 +1403,55 @@ namespace Hacs.Sim.Body
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BodyBone JsSpread(BodyBone a, BodyBone b) => new BodyBone(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyBone JsWith(BodyBone a, params (string Key, object Value)[] changes) => new BodyBone(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyBone JsLiteral(params (string Key, object Value)[] entries) => new BodyBone(new BodyBone(), entries);
+
+        private BodyBone(BodyBone a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            DensityPower = a.DensityPower;
+            WidthPower = a.WidthPower;
+            AgeFrom = a.AgeFrom;
+            StrengthPerDecade = a.StrengthPerDecade;
+            ToughnessPerDecade = a.ToughnessPerDecade;
+            AgeFloor = a.AgeFloor;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "densityPower": DensityPower = u ? double.NaN : (double)v; break;
+                    case "widthPower": WidthPower = u ? double.NaN : (double)v; break;
+                    case "ageFrom": AgeFrom = u ? double.NaN : (double)v; break;
+                    case "strengthPerDecade": StrengthPerDecade = u ? double.NaN : (double)v; break;
+                    case "toughnessPerDecade": ToughnessPerDecade = u ? double.NaN : (double)v; break;
+                    case "ageFloor": AgeFloor = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "densityPower":
+                case "widthPower":
+                case "ageFrom":
+                case "strengthPerDecade":
+                case "toughnessPerDecade":
+                case "ageFloor":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -924,6 +1485,13 @@ namespace Hacs.Sim.Body
         [Js("build", Optional = true)] public BodyBuild Build;
         [Js("noPrize", Optional = true)] public bool? NoPrize;
         [Js("mounted", Optional = true)] public bool? Mounted;
+        [Js("training", Optional = true)] public double? Training;
+        [Js("bodyFat", Optional = true)] public double? BodyFat;
+        [Js("aptitude", Optional = true)] public double? Aptitude;
+        [Js("rankUnit", Optional = true)] public string RankUnit;
+        [Js("polity", Optional = true)] public string Polity;
+        [Js("simple", Optional = true)] public bool? Simple;
+        [Js("rosterKey", Optional = true)] public string RosterKey;
 
         /// <summary>An object made in code (its key list is empty: Has reads it as having none until the code that makes it says otherwise).</summary>
         public BodyInputs() { }
@@ -958,6 +1526,13 @@ namespace Hacs.Sim.Body
                     case "build": Build = global::Hacs.Sim.Body.BodyBuild.Read(v, links); HasBuild = Build != null; break;
                     case "noPrize": NoPrize = v.IsNull ? (bool?)null : v.Bool(); break;
                     case "mounted": Mounted = v.IsNull ? (bool?)null : v.Bool(); break;
+                    case "training": Training = v.IsNull ? (double?)null : v.Number(); break;
+                    case "bodyFat": BodyFat = v.IsNull ? (double?)null : v.Number(); break;
+                    case "aptitude": Aptitude = v.IsNull ? (double?)null : v.Number(); break;
+                    case "rankUnit": RankUnit = v.IsNull ? null : v.Text(); break;
+                    case "polity": Polity = v.IsNull ? null : v.Text(); break;
+                    case "simple": Simple = v.IsNull ? (bool?)null : v.Bool(); break;
+                    case "rosterKey": RosterKey = v.IsNull ? null : v.Text(); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
                 }
                 keys[i++] = m.Key;
@@ -991,6 +1566,13 @@ namespace Hacs.Sim.Body
             HasBuild = Build != null;
             NoPrize = b.Has("noPrize") ? b.NoPrize : a.NoPrize;
             Mounted = b.Has("mounted") ? b.Mounted : a.Mounted;
+            Training = b.Has("training") ? b.Training : a.Training;
+            BodyFat = b.Has("bodyFat") ? b.BodyFat : a.BodyFat;
+            Aptitude = b.Has("aptitude") ? b.Aptitude : a.Aptitude;
+            RankUnit = b.Has("rankUnit") ? b.RankUnit : a.RankUnit;
+            Polity = b.Has("polity") ? b.Polity : a.Polity;
+            Simple = b.Has("simple") ? b.Simple : a.Simple;
+            RosterKey = b.Has("rosterKey") ? b.RosterKey : a.RosterKey;
         }
 
         /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
@@ -1003,6 +1585,125 @@ namespace Hacs.Sim.Body
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BodyInputs JsSpread(BodyInputs a, BodyInputs b) => new BodyInputs(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyInputs JsWith(BodyInputs a, params (string Key, object Value)[] changes) => new BodyInputs(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyInputs JsLiteral(params (string Key, object Value)[] entries) => new BodyInputs(new BodyInputs(), entries);
+
+        private BodyInputs(BodyInputs a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Name = a.Name;
+            Sex = a.Sex;
+            HeightCm = a.HeightCm;
+            Frame = a.Frame;
+            Age = a.Age;
+            Exercise = a.Exercise;
+            Calories = a.Calories;
+            Style = a.Style;
+            Skill = a.Skill;
+            Look = a.Look;
+            Outfit = a.Outfit;
+            Accessories = a.Accessories;
+            Undealt = a.Undealt;
+            Hero = a.Hero;
+            Sidearm = a.Sidearm;
+            StandardColour = a.StandardColour;
+            Leads = a.Leads;
+            Charging = a.Charging;
+            Build = a.Build;
+            NoPrize = a.NoPrize;
+            Mounted = a.Mounted;
+            Training = a.Training;
+            BodyFat = a.BodyFat;
+            Aptitude = a.Aptitude;
+            RankUnit = a.RankUnit;
+            Polity = a.Polity;
+            Simple = a.Simple;
+            RosterKey = a.RosterKey;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "name": Name = u ? default : (string)v; break;
+                    case "sex": Sex = u ? default : (string)v; break;
+                    case "heightCm": HeightCm = u ? double.NaN : (double)v; break;
+                    case "frame": Frame = u ? default : (string)v; break;
+                    case "age": Age = u ? default : (double?)v; break;
+                    case "exercise": Exercise = u ? default : (double?)v; break;
+                    case "calories": Calories = u ? default : (double?)v; break;
+                    case "style": Style = u ? default : (string)v; break;
+                    case "skill": Skill = u ? default : (double?)v; break;
+                    case "look": Look = u ? default : (BodyLook)v; break;
+                    case "outfit": Outfit = u ? default : (BodyOutfit)v; break;
+                    case "accessories": Accessories = u ? default : (string[])v; break;
+                    case "undealt": Undealt = u ? default : (bool?)v; break;
+                    case "hero": Hero = u ? default : (bool?)v; break;
+                    case "sidearm": Sidearm = u ? default : (string)v; break;
+                    case "standardColour": StandardColour = u ? default : (string)v; break;
+                    case "leads": Leads = u ? default : (bool?)v; break;
+                    case "charging": Charging = u ? default : (double?)v; break;
+                    case "build": Build = u ? default : (BodyBuild)v; break;
+                    case "noPrize": NoPrize = u ? default : (bool?)v; break;
+                    case "mounted": Mounted = u ? default : (bool?)v; break;
+                    case "training": Training = u ? default : (double?)v; break;
+                    case "bodyFat": BodyFat = u ? default : (double?)v; break;
+                    case "aptitude": Aptitude = u ? default : (double?)v; break;
+                    case "rankUnit": RankUnit = u ? default : (string)v; break;
+                    case "polity": Polity = u ? default : (string)v; break;
+                    case "simple": Simple = u ? default : (bool?)v; break;
+                    case "rosterKey": RosterKey = u ? default : (string)v; break;
+                }
+            }
+            HasBuild = Build != null;
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "name":
+                case "sex":
+                case "heightCm":
+                case "frame":
+                case "age":
+                case "exercise":
+                case "calories":
+                case "style":
+                case "skill":
+                case "look":
+                case "outfit":
+                case "accessories":
+                case "undealt":
+                case "hero":
+                case "sidearm":
+                case "standardColour":
+                case "leads":
+                case "charging":
+                case "build":
+                case "noPrize":
+                case "mounted":
+                case "training":
+                case "bodyFat":
+                case "aptitude":
+                case "rankUnit":
+                case "polity":
+                case "simple":
+                case "rosterKey":
+                    return true;
+                default: return false;
+            }
+        }
+
+        /// <summary>What reading a key sets besides its field, for an object the snapshot codec made from a row.</summary>
+        protected internal override void AfterRow() { HasBuild = Build != null; }
 
         protected override object Field(string key)
         {
@@ -1029,6 +1730,13 @@ namespace Hacs.Sim.Body
                 case "build": return Build;
                 case "noPrize": return NoPrize;
                 case "mounted": return Mounted;
+                case "training": return Training;
+                case "bodyFat": return BodyFat;
+                case "aptitude": return Aptitude;
+                case "rankUnit": return RankUnit;
+                case "polity": return Polity;
+                case "simple": return Simple;
+                case "rosterKey": return RosterKey;
                 default: return null;
             }
         }
@@ -1048,6 +1756,7 @@ namespace Hacs.Sim.Body
         [Js("faceColor", Optional = true)] public readonly string FaceColor;
         [Js("bodyStyle", Optional = true)] public readonly string BodyStyle;
         [Js("skinColor", Optional = true)] public readonly string SkinColor;
+        [Js("hairDealt", Optional = true)] public readonly bool? HairDealt;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private BodyLook() { }
@@ -1072,6 +1781,7 @@ namespace Hacs.Sim.Body
                     case "faceColor": FaceColor = v.IsNull ? null : v.Text(); break;
                     case "bodyStyle": BodyStyle = v.IsNull ? null : v.Text(); break;
                     case "skinColor": SkinColor = v.IsNull ? null : v.Text(); break;
+                    case "hairDealt": HairDealt = v.IsNull ? (bool?)null : v.Bool(); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
                 }
                 keys[i++] = m.Key;
@@ -1094,6 +1804,7 @@ namespace Hacs.Sim.Body
             FaceColor = b.Has("faceColor") ? b.FaceColor : a.FaceColor;
             BodyStyle = b.Has("bodyStyle") ? b.BodyStyle : a.BodyStyle;
             SkinColor = b.Has("skinColor") ? b.SkinColor : a.SkinColor;
+            HairDealt = b.Has("hairDealt") ? b.HairDealt : a.HairDealt;
         }
 
         /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
@@ -1106,6 +1817,73 @@ namespace Hacs.Sim.Body
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BodyLook JsSpread(BodyLook a, BodyLook b) => new BodyLook(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyLook JsWith(BodyLook a, params (string Key, object Value)[] changes) => new BodyLook(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyLook JsLiteral(params (string Key, object Value)[] entries) => new BodyLook(new BodyLook(), entries);
+
+        private BodyLook(BodyLook a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            SkinTone = a.SkinTone;
+            HairStyle = a.HairStyle;
+            HairColor = a.HairColor;
+            FacialHair = a.FacialHair;
+            EyeColor = a.EyeColor;
+            FaceRegion = a.FaceRegion;
+            FaceShape = a.FaceShape;
+            SkinShade = a.SkinShade;
+            FaceColor = a.FaceColor;
+            BodyStyle = a.BodyStyle;
+            SkinColor = a.SkinColor;
+            HairDealt = a.HairDealt;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "skinTone": SkinTone = u ? default : (string)v; break;
+                    case "hairStyle": HairStyle = u ? default : (string)v; break;
+                    case "hairColor": HairColor = u ? default : (string)v; break;
+                    case "facialHair": FacialHair = u ? default : (string)v; break;
+                    case "eyeColor": EyeColor = u ? default : (string)v; break;
+                    case "faceRegion": FaceRegion = u ? default : (string)v; break;
+                    case "faceShape": FaceShape = u ? JsValue.Undefined : (JsValue)v; break;
+                    case "skinShade": SkinShade = u ? default : (double?)v; break;
+                    case "faceColor": FaceColor = u ? default : (string)v; break;
+                    case "bodyStyle": BodyStyle = u ? default : (string)v; break;
+                    case "skinColor": SkinColor = u ? default : (string)v; break;
+                    case "hairDealt": HairDealt = u ? default : (bool?)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "skinTone":
+                case "hairStyle":
+                case "hairColor":
+                case "facialHair":
+                case "eyeColor":
+                case "faceRegion":
+                case "faceShape":
+                case "skinShade":
+                case "faceColor":
+                case "bodyStyle":
+                case "skinColor":
+                case "hairDealt":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -1122,6 +1900,7 @@ namespace Hacs.Sim.Body
                 case "faceColor": return FaceColor;
                 case "bodyStyle": return BodyStyle;
                 case "skinColor": return SkinColor;
+                case "hairDealt": return HairDealt;
                 default: return null;
             }
         }
@@ -1133,6 +1912,15 @@ namespace Hacs.Sim.Body
         [Js("kind")] public readonly string Kind;
         [Js("design")] public readonly double Design = double.NaN;
         [Js("tear", Optional = true)] public readonly BodyOutfitTear Tear;
+        [Js("badge", Optional = true)] public readonly BodyOutfitBadge Badge;
+        [Js("theme", Optional = true)] public readonly string Theme;
+        [Js("paint", Optional = true)] public readonly TableMap<string> Paint;
+        [Js("colors", Optional = true)] public readonly BodyOutfitColors Colors;
+        [Js("tint", Optional = true)] public readonly BodyOutfitTint Tint;
+        [Js("banner", Optional = true)] public readonly string Banner;
+        [Js("crest", Optional = true)] public readonly BodyOutfitCrest Crest;
+        [Js("under", Optional = true)] public readonly string Under;
+        [Js("bareHead", Optional = true)] public readonly bool? BareHead;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private BodyOutfit() { }
@@ -1149,6 +1937,15 @@ namespace Hacs.Sim.Body
                     case "kind": Kind = v.IsNull ? null : v.Text(); break;
                     case "design": Design = v.Number(); break;
                     case "tear": Tear = global::Hacs.Sim.Body.BodyOutfitTear.Read(v, links); break;
+                    case "badge": Badge = global::Hacs.Sim.Body.BodyOutfitBadge.Read(v, links); break;
+                    case "theme": Theme = v.IsNull ? null : v.Text(); break;
+                    case "paint": Paint = TableMap<string>.Read(v, links, (e0, l0) => e0.IsNull ? null : e0.Text()); break;
+                    case "colors": Colors = global::Hacs.Sim.Body.BodyOutfitColors.Read(v, links); break;
+                    case "tint": Tint = global::Hacs.Sim.Body.BodyOutfitTint.Read(v, links); break;
+                    case "banner": Banner = v.IsNull ? null : v.Text(); break;
+                    case "crest": Crest = global::Hacs.Sim.Body.BodyOutfitCrest.Read(v, links); break;
+                    case "under": Under = v.IsNull ? null : v.Text(); break;
+                    case "bareHead": BareHead = v.IsNull ? (bool?)null : v.Bool(); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
                 }
                 keys[i++] = m.Key;
@@ -1163,6 +1960,15 @@ namespace Hacs.Sim.Body
             Kind = b.Has("kind") ? b.Kind : a.Kind;
             Design = b.Has("design") ? b.Design : a.Design;
             Tear = b.Has("tear") ? b.Tear : a.Tear;
+            Badge = b.Has("badge") ? b.Badge : a.Badge;
+            Theme = b.Has("theme") ? b.Theme : a.Theme;
+            Paint = b.Has("paint") ? b.Paint : a.Paint;
+            Colors = b.Has("colors") ? b.Colors : a.Colors;
+            Tint = b.Has("tint") ? b.Tint : a.Tint;
+            Banner = b.Has("banner") ? b.Banner : a.Banner;
+            Crest = b.Has("crest") ? b.Crest : a.Crest;
+            Under = b.Has("under") ? b.Under : a.Under;
+            BareHead = b.Has("bareHead") ? b.BareHead : a.BareHead;
         }
 
         /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
@@ -1176,6 +1982,73 @@ namespace Hacs.Sim.Body
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BodyOutfit JsSpread(BodyOutfit a, BodyOutfit b) => new BodyOutfit(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyOutfit JsWith(BodyOutfit a, params (string Key, object Value)[] changes) => new BodyOutfit(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyOutfit JsLiteral(params (string Key, object Value)[] entries) => new BodyOutfit(new BodyOutfit(), entries);
+
+        private BodyOutfit(BodyOutfit a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Kind = a.Kind;
+            Design = a.Design;
+            Tear = a.Tear;
+            Badge = a.Badge;
+            Theme = a.Theme;
+            Paint = a.Paint;
+            Colors = a.Colors;
+            Tint = a.Tint;
+            Banner = a.Banner;
+            Crest = a.Crest;
+            Under = a.Under;
+            BareHead = a.BareHead;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "kind": Kind = u ? default : (string)v; break;
+                    case "design": Design = u ? double.NaN : (double)v; break;
+                    case "tear": Tear = u ? default : (BodyOutfitTear)v; break;
+                    case "badge": Badge = u ? default : (BodyOutfitBadge)v; break;
+                    case "theme": Theme = u ? default : (string)v; break;
+                    case "paint": Paint = u ? default : (TableMap<string>)v; break;
+                    case "colors": Colors = u ? default : (BodyOutfitColors)v; break;
+                    case "tint": Tint = u ? default : (BodyOutfitTint)v; break;
+                    case "banner": Banner = u ? default : (string)v; break;
+                    case "crest": Crest = u ? default : (BodyOutfitCrest)v; break;
+                    case "under": Under = u ? default : (string)v; break;
+                    case "bareHead": BareHead = u ? default : (bool?)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "kind":
+                case "design":
+                case "tear":
+                case "badge":
+                case "theme":
+                case "paint":
+                case "colors":
+                case "tint":
+                case "banner":
+                case "crest":
+                case "under":
+                case "bareHead":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -1183,6 +2056,15 @@ namespace Hacs.Sim.Body
                 case "kind": return Kind;
                 case "design": return Design;
                 case "tear": return Tear;
+                case "badge": return Badge;
+                case "theme": return Theme;
+                case "paint": return Paint;
+                case "colors": return Colors;
+                case "tint": return Tint;
+                case "banner": return Banner;
+                case "crest": return Crest;
+                case "under": return Under;
+                case "bareHead": return BareHead;
                 default: return null;
             }
         }
@@ -1236,6 +2118,46 @@ namespace Hacs.Sim.Body
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BodyOutfitTear JsSpread(BodyOutfitTear a, BodyOutfitTear b) => new BodyOutfitTear(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyOutfitTear JsWith(BodyOutfitTear a, params (string Key, object Value)[] changes) => new BodyOutfitTear(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyOutfitTear JsLiteral(params (string Key, object Value)[] entries) => new BodyOutfitTear(new BodyOutfitTear(), entries);
+
+        private BodyOutfitTear(BodyOutfitTear a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Seed = a.Seed;
+            Amount = a.Amount;
+            Sleeve = a.Sleeve;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "seed": Seed = u ? double.NaN : (double)v; break;
+                    case "amount": Amount = u ? double.NaN : (double)v; break;
+                    case "sleeve": Sleeve = u ? default : (string)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "seed":
+                case "amount":
+                case "sleeve":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -1328,6 +2250,76 @@ namespace Hacs.Sim.Body
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BodyBuild JsSpread(BodyBuild a, BodyBuild b) => new BodyBuild(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyBuild JsWith(BodyBuild a, params (string Key, object Value)[] changes) => new BodyBuild(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyBuild JsLiteral(params (string Key, object Value)[] entries) => new BodyBuild(new BodyBuild(), entries);
+
+        private BodyBuild(BodyBuild a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            MassKg = a.MassKg;
+            BodyFat = a.BodyFat;
+            Strength = a.Strength;
+            Fast = a.Fast;
+            Bulk = a.Bulk;
+            Bones = a.Bones;
+            Bite = a.Bite;
+            Lengths = a.Lengths;
+            Muscle = a.Muscle;
+            Brain = a.Brain;
+            Aerobic = a.Aerobic;
+            Rigid = a.Rigid;
+            Shoulder = a.Shoulder;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "massKg": MassKg = u ? double.NaN : (double)v; break;
+                    case "bodyFat": BodyFat = u ? double.NaN : (double)v; break;
+                    case "strength": Strength = u ? double.NaN : (double)v; break;
+                    case "fast": Fast = u ? default : (double?)v; break;
+                    case "bulk": Bulk = u ? default : (double?)v; break;
+                    case "bones": Bones = u ? default : (double?)v; break;
+                    case "bite": Bite = u ? default : (BodyBuildBite)v; break;
+                    case "lengths": Lengths = u ? default : (BodyBuildLengths)v; break;
+                    case "muscle": Muscle = u ? default : (BodyBuildMuscle)v; break;
+                    case "brain": Brain = u ? default : (double?)v; break;
+                    case "aerobic": Aerobic = u ? default : (double?)v; break;
+                    case "rigid": Rigid = u ? default : (bool?)v; break;
+                    case "shoulder": Shoulder = u ? default : (BuildShoulder)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "massKg":
+                case "bodyFat":
+                case "strength":
+                case "fast":
+                case "bulk":
+                case "bones":
+                case "bite":
+                case "lengths":
+                case "muscle":
+                case "brain":
+                case "aerobic":
+                case "rigid":
+                case "shoulder":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -1395,6 +2387,43 @@ namespace Hacs.Sim.Body
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BodyBuildBite JsSpread(BodyBuildBite a, BodyBuildBite b) => new BodyBuildBite(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyBuildBite JsWith(BodyBuildBite a, params (string Key, object Value)[] changes) => new BodyBuildBite(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyBuildBite JsLiteral(params (string Key, object Value)[] entries) => new BodyBuildBite(new BodyBuildBite(), entries);
+
+        private BodyBuildBite(BodyBuildBite a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            ForceN = a.ForceN;
+            Depth = a.Depth;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "forceN": ForceN = u ? double.NaN : (double)v; break;
+                    case "depth": Depth = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "forceN":
+                case "depth":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -1477,6 +2506,67 @@ namespace Hacs.Sim.Body
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BodyBuildLengths JsSpread(BodyBuildLengths a, BodyBuildLengths b) => new BodyBuildLengths(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyBuildLengths JsWith(BodyBuildLengths a, params (string Key, object Value)[] changes) => new BodyBuildLengths(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyBuildLengths JsLiteral(params (string Key, object Value)[] entries) => new BodyBuildLengths(new BodyBuildLengths(), entries);
+
+        private BodyBuildLengths(BodyBuildLengths a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Thigh = a.Thigh;
+            Shank = a.Shank;
+            Trunk = a.Trunk;
+            NeckToHead = a.NeckToHead;
+            UpperArm = a.UpperArm;
+            ForearmToFist = a.ForearmToFist;
+            WristToFist = a.WristToFist;
+            ShoulderSpan = a.ShoulderSpan;
+            HipSpan = a.HipSpan;
+            HeadRadius = a.HeadRadius;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "thigh": Thigh = u ? default : (double?)v; break;
+                    case "shank": Shank = u ? default : (double?)v; break;
+                    case "trunk": Trunk = u ? default : (double?)v; break;
+                    case "neckToHead": NeckToHead = u ? default : (double?)v; break;
+                    case "upperArm": UpperArm = u ? double.NaN : (double)v; break;
+                    case "forearmToFist": ForearmToFist = u ? double.NaN : (double)v; break;
+                    case "wristToFist": WristToFist = u ? default : (double?)v; break;
+                    case "shoulderSpan": ShoulderSpan = u ? default : (double?)v; break;
+                    case "hipSpan": HipSpan = u ? default : (double?)v; break;
+                    case "headRadius": HeadRadius = u ? default : (double?)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "thigh":
+                case "shank":
+                case "trunk":
+                case "neckToHead":
+                case "upperArm":
+                case "forearmToFist":
+                case "wristToFist":
+                case "shoulderSpan":
+                case "hipSpan":
+                case "headRadius":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -1548,6 +2638,49 @@ namespace Hacs.Sim.Body
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BodyBuildMuscle JsSpread(BodyBuildMuscle a, BodyBuildMuscle b) => new BodyBuildMuscle(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyBuildMuscle JsWith(BodyBuildMuscle a, params (string Key, object Value)[] changes) => new BodyBuildMuscle(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyBuildMuscle JsLiteral(params (string Key, object Value)[] entries) => new BodyBuildMuscle(new BodyBuildMuscle(), entries);
+
+        private BodyBuildMuscle(BodyBuildMuscle a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            UpperArm = a.UpperArm;
+            Forearm = a.Forearm;
+            Thigh = a.Thigh;
+            Shank = a.Shank;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "upperArm": UpperArm = u ? double.NaN : (double)v; break;
+                    case "forearm": Forearm = u ? double.NaN : (double)v; break;
+                    case "thigh": Thigh = u ? default : (double?)v; break;
+                    case "shank": Shank = u ? default : (double?)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "upperArm":
+                case "forearm":
+                case "thigh":
+                case "shank":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -1610,6 +2743,46 @@ namespace Hacs.Sim.Body
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BuildShoulder JsSpread(BuildShoulder a, BuildShoulder b) => new BuildShoulder(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BuildShoulder JsWith(BuildShoulder a, params (string Key, object Value)[] changes) => new BuildShoulder(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BuildShoulder JsLiteral(params (string Key, object Value)[] entries) => new BuildShoulder(new BuildShoulder(), entries);
+
+        private BuildShoulder(BuildShoulder a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Hanging = a.Hanging;
+            Level = a.Level;
+            Overhead = a.Overhead;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "hanging": Hanging = u ? default : (double?)v; break;
+                    case "level": Level = u ? default : (double?)v; break;
+                    case "overhead": Overhead = u ? default : (double?)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "hanging":
+                case "level":
+                case "overhead":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -1617,6 +2790,389 @@ namespace Hacs.Sim.Body
                 case "hanging": return Hanging;
                 case "level": return Level;
                 case "overhead": return Overhead;
+                default: return null;
+            }
+        }
+    }
+
+    /// <summary> (body.js).</summary>
+    public sealed partial class BodyOutfitBadge : TableRecord
+    {
+        [Js("field", Optional = true)] public readonly string FieldColour;
+        [Js("mark", Optional = true)] public readonly string Mark;
+        [Js("color", Optional = true)] public readonly string Color;
+
+        /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
+        private BodyOutfitBadge() { }
+
+        private BodyOutfitBadge(DataNode n, TableLinks links)
+        {
+            var keys = new string[n.Count];
+            int i = 0;
+            foreach (var m in n.Members) // js-for-of
+            {
+                DataNode v = m.Value;
+                switch (m.Key)
+                {
+                    case "field": FieldColour = v.IsNull ? null : v.Text(); break;
+                    case "mark": Mark = v.IsNull ? null : v.Text(); break;
+                    case "color": Color = v.IsNull ? null : v.Text(); break;
+                    default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
+                }
+                keys[i++] = m.Key;
+            }
+            SetKeys(links.KeysOf(n, keys, out string[] undefinedKeys), undefinedKeys);
+        }
+
+        /// <summary>JS <c>{ ...a, ...b }</c>: every key of b (an undefined one too) over a's, in the spread's key order. A new object.</summary>
+        private BodyOutfitBadge(BodyOutfitBadge a, BodyOutfitBadge b)
+        {
+            SetSpreadKeys(a, b);
+            FieldColour = b.Has("field") ? b.FieldColour : a.FieldColour;
+            Mark = b.Has("mark") ? b.Mark : a.Mark;
+            Color = b.Has("color") ? b.Color : a.Color;
+        }
+
+        /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
+        public static BodyOutfitBadge Read(DataNode n, TableLinks links)
+        {
+            if (n.IsNull) return null;
+            if (links.TryShared(n, out BodyOutfitBadge shared)) return shared;
+            return links.Made(n, new BodyOutfitBadge(n, links));
+        }
+
+        /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
+        public static BodyOutfitBadge JsSpread(BodyOutfitBadge a, BodyOutfitBadge b) => new BodyOutfitBadge(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyOutfitBadge JsWith(BodyOutfitBadge a, params (string Key, object Value)[] changes) => new BodyOutfitBadge(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyOutfitBadge JsLiteral(params (string Key, object Value)[] entries) => new BodyOutfitBadge(new BodyOutfitBadge(), entries);
+
+        private BodyOutfitBadge(BodyOutfitBadge a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            FieldColour = a.FieldColour;
+            Mark = a.Mark;
+            Color = a.Color;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "field": FieldColour = u ? default : (string)v; break;
+                    case "mark": Mark = u ? default : (string)v; break;
+                    case "color": Color = u ? default : (string)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "field":
+                case "mark":
+                case "color":
+                    return true;
+                default: return false;
+            }
+        }
+
+        protected override object Field(string key)
+        {
+            switch (key)
+            {
+                case "field": return FieldColour;
+                case "mark": return Mark;
+                case "color": return Color;
+                default: return null;
+            }
+        }
+    }
+
+    /// <summary> (body.js).</summary>
+    public sealed partial class BodyOutfitColors : TableRecord
+    {
+        [Js("top", Optional = true)] public readonly string Top;
+        [Js("bottom", Optional = true)] public readonly string Bottom;
+
+        /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
+        private BodyOutfitColors() { }
+
+        private BodyOutfitColors(DataNode n, TableLinks links)
+        {
+            var keys = new string[n.Count];
+            int i = 0;
+            foreach (var m in n.Members) // js-for-of
+            {
+                DataNode v = m.Value;
+                switch (m.Key)
+                {
+                    case "top": Top = v.IsNull ? null : v.Text(); break;
+                    case "bottom": Bottom = v.IsNull ? null : v.Text(); break;
+                    default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
+                }
+                keys[i++] = m.Key;
+            }
+            SetKeys(links.KeysOf(n, keys, out string[] undefinedKeys), undefinedKeys);
+        }
+
+        /// <summary>JS <c>{ ...a, ...b }</c>: every key of b (an undefined one too) over a's, in the spread's key order. A new object.</summary>
+        private BodyOutfitColors(BodyOutfitColors a, BodyOutfitColors b)
+        {
+            SetSpreadKeys(a, b);
+            Top = b.Has("top") ? b.Top : a.Top;
+            Bottom = b.Has("bottom") ? b.Bottom : a.Bottom;
+        }
+
+        /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
+        public static BodyOutfitColors Read(DataNode n, TableLinks links)
+        {
+            if (n.IsNull) return null;
+            if (links.TryShared(n, out BodyOutfitColors shared)) return shared;
+            return links.Made(n, new BodyOutfitColors(n, links));
+        }
+
+        /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
+        public static BodyOutfitColors JsSpread(BodyOutfitColors a, BodyOutfitColors b) => new BodyOutfitColors(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyOutfitColors JsWith(BodyOutfitColors a, params (string Key, object Value)[] changes) => new BodyOutfitColors(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyOutfitColors JsLiteral(params (string Key, object Value)[] entries) => new BodyOutfitColors(new BodyOutfitColors(), entries);
+
+        private BodyOutfitColors(BodyOutfitColors a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Top = a.Top;
+            Bottom = a.Bottom;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "top": Top = u ? default : (string)v; break;
+                    case "bottom": Bottom = u ? default : (string)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "top":
+                case "bottom":
+                    return true;
+                default: return false;
+            }
+        }
+
+        protected override object Field(string key)
+        {
+            switch (key)
+            {
+                case "top": return Top;
+                case "bottom": return Bottom;
+                default: return null;
+            }
+        }
+    }
+
+    /// <summary> (body.js).</summary>
+    public sealed partial class BodyOutfitTint : TableRecord
+    {
+        [Js("armor", Optional = true)] public readonly string Armor;
+        [Js("lace", Optional = true)] public readonly string Lace;
+
+        /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
+        private BodyOutfitTint() { }
+
+        private BodyOutfitTint(DataNode n, TableLinks links)
+        {
+            var keys = new string[n.Count];
+            int i = 0;
+            foreach (var m in n.Members) // js-for-of
+            {
+                DataNode v = m.Value;
+                switch (m.Key)
+                {
+                    case "armor": Armor = v.IsNull ? null : v.Text(); break;
+                    case "lace": Lace = v.IsNull ? null : v.Text(); break;
+                    default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
+                }
+                keys[i++] = m.Key;
+            }
+            SetKeys(links.KeysOf(n, keys, out string[] undefinedKeys), undefinedKeys);
+        }
+
+        /// <summary>JS <c>{ ...a, ...b }</c>: every key of b (an undefined one too) over a's, in the spread's key order. A new object.</summary>
+        private BodyOutfitTint(BodyOutfitTint a, BodyOutfitTint b)
+        {
+            SetSpreadKeys(a, b);
+            Armor = b.Has("armor") ? b.Armor : a.Armor;
+            Lace = b.Has("lace") ? b.Lace : a.Lace;
+        }
+
+        /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
+        public static BodyOutfitTint Read(DataNode n, TableLinks links)
+        {
+            if (n.IsNull) return null;
+            if (links.TryShared(n, out BodyOutfitTint shared)) return shared;
+            return links.Made(n, new BodyOutfitTint(n, links));
+        }
+
+        /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
+        public static BodyOutfitTint JsSpread(BodyOutfitTint a, BodyOutfitTint b) => new BodyOutfitTint(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyOutfitTint JsWith(BodyOutfitTint a, params (string Key, object Value)[] changes) => new BodyOutfitTint(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyOutfitTint JsLiteral(params (string Key, object Value)[] entries) => new BodyOutfitTint(new BodyOutfitTint(), entries);
+
+        private BodyOutfitTint(BodyOutfitTint a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Armor = a.Armor;
+            Lace = a.Lace;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "armor": Armor = u ? default : (string)v; break;
+                    case "lace": Lace = u ? default : (string)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "armor":
+                case "lace":
+                    return true;
+                default: return false;
+            }
+        }
+
+        protected override object Field(string key)
+        {
+            switch (key)
+            {
+                case "armor": return Armor;
+                case "lace": return Lace;
+                default: return null;
+            }
+        }
+    }
+
+    /// <summary> (body.js).</summary>
+    public sealed partial class BodyOutfitCrest : TableRecord
+    {
+        [Js("mark", Optional = true)] public readonly string Mark;
+        [Js("color", Optional = true)] public readonly string Color;
+
+        /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
+        private BodyOutfitCrest() { }
+
+        private BodyOutfitCrest(DataNode n, TableLinks links)
+        {
+            var keys = new string[n.Count];
+            int i = 0;
+            foreach (var m in n.Members) // js-for-of
+            {
+                DataNode v = m.Value;
+                switch (m.Key)
+                {
+                    case "mark": Mark = v.IsNull ? null : v.Text(); break;
+                    case "color": Color = v.IsNull ? null : v.Text(); break;
+                    default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
+                }
+                keys[i++] = m.Key;
+            }
+            SetKeys(links.KeysOf(n, keys, out string[] undefinedKeys), undefinedKeys);
+        }
+
+        /// <summary>JS <c>{ ...a, ...b }</c>: every key of b (an undefined one too) over a's, in the spread's key order. A new object.</summary>
+        private BodyOutfitCrest(BodyOutfitCrest a, BodyOutfitCrest b)
+        {
+            SetSpreadKeys(a, b);
+            Mark = b.Has("mark") ? b.Mark : a.Mark;
+            Color = b.Has("color") ? b.Color : a.Color;
+        }
+
+        /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
+        public static BodyOutfitCrest Read(DataNode n, TableLinks links)
+        {
+            if (n.IsNull) return null;
+            if (links.TryShared(n, out BodyOutfitCrest shared)) return shared;
+            return links.Made(n, new BodyOutfitCrest(n, links));
+        }
+
+        /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
+        public static BodyOutfitCrest JsSpread(BodyOutfitCrest a, BodyOutfitCrest b) => new BodyOutfitCrest(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyOutfitCrest JsWith(BodyOutfitCrest a, params (string Key, object Value)[] changes) => new BodyOutfitCrest(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyOutfitCrest JsLiteral(params (string Key, object Value)[] entries) => new BodyOutfitCrest(new BodyOutfitCrest(), entries);
+
+        private BodyOutfitCrest(BodyOutfitCrest a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Mark = a.Mark;
+            Color = a.Color;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "mark": Mark = u ? default : (string)v; break;
+                    case "color": Color = u ? default : (string)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "mark":
+                case "color":
+                    return true;
+                default: return false;
+            }
+        }
+
+        protected override object Field(string key)
+        {
+            switch (key)
+            {
+                case "mark": return Mark;
+                case "color": return Color;
                 default: return null;
             }
         }

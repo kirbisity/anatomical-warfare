@@ -7,7 +7,8 @@
 import { generateModule, writeGenerated } from './gen-tables-lib.mjs';
 import { load } from './golden/run.mjs';
 
-const C4A_DECLARED = ['sex', 'heightCm', 'age', 'exercise', 'calories', 'frame'];
+// The keys Core/Body/BodyInputs.cs declares, by their C# types there (JsWith casts to them; an absent age is null, an absent heightCm NaN).
+const C4A_DECLARED = { sex: 'string', heightCm: 'double', age: 'double?', exercise: 'double?', calories: 'double?', frame: 'string' };
 
 await generateModule({
   generator: 'gen-body.mjs',
@@ -29,9 +30,22 @@ await generateModule({
     'BodyInputs.build': 'BodyBuild',
     'BodyBuild.shoulder': 'BuildShoulder',
   },
-  maps: ['BodyTables.SEGMENTS', 'BodyTables.ARM_LENGTHS', 'BodyTables.FRAMES', 'BodyTables.PRESETS'],
-  samples: { BodyBuild: { shoulder: { hanging: 1, level: 1, overhead: 1 } } },
+  // (`outfit.paint`: a design's parts by name, cast.js.)
+  maps: ['BodyTables.SEGMENTS', 'BodyTables.ARM_LENGTHS', 'BodyTables.FRAMES', 'BodyTables.PRESETS', 'BodyOutfit.paint'],
+  // Keys no table holds that the source reads or the cast puts on a body's inputs (the second group: E1, the subset check of gen-shape.mjs
+  // against the census of the state; cast.js and normaliseInputs make them).
+  samples: {
+    BodyBuild: { shoulder: { hanging: 1, level: 1, overhead: 1 } },
+    BodyInputs: { training: 1, bodyFat: 0.1, aptitude: 1, rankUnit: 'unit', polity: 'polity', simple: true, rosterKey: 'key' },
+    BodyLook: { hairDealt: true },
+    BodyOutfit: {
+      badge: { field: 'f', mark: 'm', color: 'c' }, theme: 't', paint: { part: 'colour' }, colors: { top: 't', bottom: 'b' }, tint: { armor: 'a', lace: 'l' },
+      banner: 'b', crest: { mark: 'm', color: 'c' }, under: 'u', bareHead: true,
+    },
+  },
   mutable: { BodyInputs: { declared: C4A_DECLARED } },
+  // (`Field` is TableRecord's own member.)
+  renames: { 'BodyOutfitBadge.field': 'FieldColour' },
   afterRead: { 'BodyInputs.build': 'HasBuild = Build != null;' },
 });
 

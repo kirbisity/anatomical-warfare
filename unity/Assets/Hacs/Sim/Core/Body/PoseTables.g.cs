@@ -128,6 +128,94 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static PoseTable JsSpread(PoseTable a, PoseTable b) => new PoseTable(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static PoseTable JsWith(PoseTable a, params (string Key, object Value)[] changes) => new PoseTable(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static PoseTable JsLiteral(params (string Key, object Value)[] entries) => new PoseTable(new PoseTable(), entries);
+
+        private PoseTable(PoseTable a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            BladeAngle = a.BladeAngle;
+            HipBladeShare = a.HipBladeShare;
+            ForwardLean = a.ForwardLean;
+            Crouch = a.Crouch;
+            LeadFoot = a.LeadFoot;
+            RearFoot = a.RearFoot;
+            LeadGuard = a.LeadGuard;
+            RearGuard = a.RearGuard;
+            WeaponReach = a.WeaponReach;
+            WeaponWindupReach = a.WeaponWindupReach;
+            PolearmRearReach = a.PolearmRearReach;
+            PolearmRearAhead = a.PolearmRearAhead;
+            PolearmRearWindup = a.PolearmRearWindup;
+            WeaponPole = a.WeaponPole;
+            WeaponPoleBack = a.WeaponPoleBack;
+            WeaponClear = a.WeaponClear;
+            KneeOut = a.KneeOut;
+            RunElbow = a.RunElbow;
+            ArmClear = a.ArmClear;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "bladeAngle": BladeAngle = u ? double.NaN : (double)v; break;
+                    case "hipBladeShare": HipBladeShare = u ? double.NaN : (double)v; break;
+                    case "forwardLean": ForwardLean = u ? double.NaN : (double)v; break;
+                    case "crouch": Crouch = u ? double.NaN : (double)v; break;
+                    case "leadFoot": LeadFoot = u ? default : (double[])v; break;
+                    case "rearFoot": RearFoot = u ? default : (double[])v; break;
+                    case "leadGuard": LeadGuard = u ? default : (double[])v; break;
+                    case "rearGuard": RearGuard = u ? default : (double[])v; break;
+                    case "weaponReach": WeaponReach = u ? double.NaN : (double)v; break;
+                    case "weaponWindupReach": WeaponWindupReach = u ? double.NaN : (double)v; break;
+                    case "polearmRearReach": PolearmRearReach = u ? double.NaN : (double)v; break;
+                    case "polearmRearAhead": PolearmRearAhead = u ? double.NaN : (double)v; break;
+                    case "polearmRearWindup": PolearmRearWindup = u ? double.NaN : (double)v; break;
+                    case "weaponPole": WeaponPole = u ? default : (double[])v; break;
+                    case "weaponPoleBack": WeaponPoleBack = u ? default : (PoseWeaponPoleBack)v; break;
+                    case "weaponClear": WeaponClear = u ? default : (PoseWeaponClear)v; break;
+                    case "kneeOut": KneeOut = u ? double.NaN : (double)v; break;
+                    case "runElbow": RunElbow = u ? default : (double[])v; break;
+                    case "armClear": ArmClear = u ? default : (PoseArmClear)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "bladeAngle":
+                case "hipBladeShare":
+                case "forwardLean":
+                case "crouch":
+                case "leadFoot":
+                case "rearFoot":
+                case "leadGuard":
+                case "rearGuard":
+                case "weaponReach":
+                case "weaponWindupReach":
+                case "polearmRearReach":
+                case "polearmRearAhead":
+                case "polearmRearWindup":
+                case "weaponPole":
+                case "weaponPoleBack":
+                case "weaponClear":
+                case "kneeOut":
+                case "runElbow":
+                case "armClear":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -205,6 +293,46 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static PoseWeaponPoleBack JsSpread(PoseWeaponPoleBack a, PoseWeaponPoleBack b) => new PoseWeaponPoleBack(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static PoseWeaponPoleBack JsWith(PoseWeaponPoleBack a, params (string Key, object Value)[] changes) => new PoseWeaponPoleBack(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static PoseWeaponPoleBack JsLiteral(params (string Key, object Value)[] entries) => new PoseWeaponPoleBack(new PoseWeaponPoleBack(), entries);
+
+        private PoseWeaponPoleBack(PoseWeaponPoleBack a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Back = a.Back;
+            From = a.From;
+            Full = a.Full;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "back": Back = u ? double.NaN : (double)v; break;
+                    case "from": From = u ? double.NaN : (double)v; break;
+                    case "full": Full = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "back":
+                case "from":
+                case "full":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -263,6 +391,43 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static PoseWeaponClear JsSpread(PoseWeaponClear a, PoseWeaponClear b) => new PoseWeaponClear(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static PoseWeaponClear JsWith(PoseWeaponClear a, params (string Key, object Value)[] changes) => new PoseWeaponClear(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static PoseWeaponClear JsLiteral(params (string Key, object Value)[] entries) => new PoseWeaponClear(new PoseWeaponClear(), entries);
+
+        private PoseWeaponClear(PoseWeaponClear a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Clear = a.Clear;
+            Below = a.Below;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "clear": Clear = u ? double.NaN : (double)v; break;
+                    case "below": Below = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "clear":
+                case "below":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -319,6 +484,43 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static PoseArmClear JsSpread(PoseArmClear a, PoseArmClear b) => new PoseArmClear(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static PoseArmClear JsWith(PoseArmClear a, params (string Key, object Value)[] changes) => new PoseArmClear(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static PoseArmClear JsLiteral(params (string Key, object Value)[] entries) => new PoseArmClear(new PoseArmClear(), entries);
+
+        private PoseArmClear(PoseArmClear a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            WidthShare = a.WidthShare;
+            Margin = a.Margin;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "widthShare": WidthShare = u ? double.NaN : (double)v; break;
+                    case "margin": Margin = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "widthShare":
+                case "margin":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {

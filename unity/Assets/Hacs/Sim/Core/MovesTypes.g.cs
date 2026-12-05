@@ -2,6 +2,7 @@
 // A field is null when the source object has no such key (JS `undefined`); a source object read as a dictionary is an OrderedMap in the source's key order.
 using System;
 using System.Collections.Generic;
+using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim
@@ -23,10 +24,10 @@ namespace Hacs.Sim
             return r;
         }
 
-        public static List<T> List<T>(DataNode n, Func<DataNode, T> read)
+        public static T[] Array<T>(DataNode n, Func<DataNode, T> read)
         {
-            var r = new List<T>(n.Count);
-            for (int i = 0; i < n.Count; i++) r.Add(read(n[i]));
+            var r = new T[n.Count];
+            for (int i = 0; i < r.Length; i++) r[i] = read(n[i]);
             return r;
         }
 
@@ -47,73 +48,78 @@ namespace Hacs.Sim
 
     public sealed partial class MoveSpec
     {
-        public string Kind;
-        public string Limb;
-        public string Path;
-        public double? Windup;
-        public double? ExtendUntil;
-        public double? Duration;
-        public double? Twist;
-        public double? Shift;
-        public double? Cost;
-        public MoveMass Mass;
-        public double? Rotation;
-        public string[] Zones;
-        public string Reach;
-        public double? Dip;
-        public bool? Cuts;
-        public double? Lean;
-        public bool? Push;
-        public double? Shove;
-        public double? Harm;
-        public double? ContactSeconds;
-        public double? Step;
-        public double? FireAt;
-        public double? QuickFireAt;
-        public string Mode;
-        public string Grip;
-        public MovePlace From;
-        public double[] Mid;
-        public MovePlace To;
-        public bool? Sweep;
-        public double? Depth;
-        public string With;
-        public double? WithDelay;
-        public double? ContactAt;
-        public bool? Half;
-        public double? Placed;
-        public double? ExtendShare;
-        public string HiltText; // JS `hilt` when it is a string (the other field is null)
-        public bool? HiltFlag; // JS `hilt` when it is a boolean (the other field is null)
-        public double? Coil;
-        public double? StepLead;
-        public double? Range;
-        public double? Meet;
-        public string RefWeapon;
-        public double? Lead;
-        public MoveFits Fits;
-        public string Hook;
-        public bool? HoldHeading;
-        public MoveCouched Couched;
-        public bool? Bash;
-        public double? Lunge;
-        public double[] CounterArm;
-        public bool? Art;
-        public double? Turn;
-        public double? BodyAt;
-        public bool? TrueEdge;
-        public bool? SweetSpot;
-        public double? Retreat;
-        public bool? Beak;
-        public string[] Hands;
-        public string Then;
-        public bool? Throw;
-        public double? ThenAt;
-        public bool? Holds;
-        public double? OffAlong;
-        public string MirrorOf;
-        public double? Angled;
-        public string[] TapName;
+        [Js("kind")] public string Kind;
+        [Js("limb")] public string Limb;
+        [Js("path")] public string Path;
+        [Js("windup")] public double? Windup;
+        [Js("extendUntil")] public double? ExtendUntil;
+        [Js("duration")] public double? Duration;
+        [Js("twist")] public double? Twist;
+        [Js("shift")] public double? Shift;
+        [Js("cost")] public double? Cost;
+        [Js("mass")] public MoveMass Mass;
+        [Js("rotation")] public double? Rotation;
+        [Js("zones")] public string[] Zones;
+        [Js("reach")] public string Reach;
+        [Js("dip")] public double? Dip;
+        [Js("cuts")] public bool? Cuts;
+        [Js("lean")] public double? Lean;
+        [Js("push")] public bool? Push;
+        [Js("shove")] public double? Shove;
+        [Js("harm")] public double? Harm;
+        [Js("contactSeconds")] public double? ContactSeconds;
+        [Js("step")] public double? Step;
+        [Js("fireAt")] public double? FireAt;
+        [Js("quickFireAt")] public double? QuickFireAt;
+        [Js("mode")] public string Mode;
+        [Js("grip")] public string Grip;
+        [Js("from")] public MovePlace From;
+        [Js("mid")] public double[] Mid;
+        [Js("to")] public MovePlace To;
+        [Js("sweep")] public bool? Sweep;
+        [Js("depth")] public double? Depth;
+        [Js("with")] public string With;
+        [Js("withDelay")] public double? WithDelay;
+        [Js("contactAt")] public double? ContactAt;
+        [Js("half")] public bool? Half;
+        [Js("placed")] public double? Placed;
+        [Js("extendShare")] public double? ExtendShare;
+        [Js("hilt")] public JsValue Hilt;
+        [Js("coil")] public double? Coil;
+        [Js("stepLead")] public double? StepLead;
+        [Js("range")] public double? Range;
+        [Js("meet")] public double? Meet;
+        [Js("refWeapon")] public string RefWeapon;
+        [Js("lead")] public double? Lead;
+        [Js("fits")] public MoveFits Fits;
+        [Js("hook")] public string Hook;
+        [Js("holdHeading")] public bool? HoldHeading;
+        [Js("couched")] public MoveCouched Couched;
+        [Js("bash")] public bool? Bash;
+        [Js("lunge")] public double? Lunge;
+        [Js("counterArm")] public double[] CounterArm;
+        [Js("art")] public bool? Art;
+        [Js("turn")] public double? Turn;
+        [Js("bodyAt")] public double? BodyAt;
+        [Js("trueEdge")] public bool? TrueEdge;
+        [Js("sweetSpot")] public bool? SweetSpot;
+        [Js("retreat")] public double? Retreat;
+        [Js("beak")] public bool? Beak;
+        [Js("hands")] public string[] Hands;
+        [Js("then")] public string Then;
+        [Js("throw")] public bool? Throw;
+        [Js("thenAt")] public double? ThenAt;
+        [Js("holds")] public bool? Holds;
+        [Js("offAlong")] public double? OffAlong;
+        [Js("mirrorOf")] public string MirrorOf;
+        [Js("angled")] public double? Angled;
+        [Js("tapName")] public string[] TapName;
+
+        /// <summary>JS `hilt` when it is a string, else null.</summary>
+        public string HiltText => Hilt.Kind == JsKind.String ? Hilt.Text : null;
+
+        /// <summary>JS `hilt` when it is a boolean, else null.</summary>
+        public bool? HiltFlag => Hilt.Kind == JsKind.Bool ? Hilt.Bool : (bool?)null;
 
         public static MoveSpec Read(DataNode n)
         {
@@ -159,7 +165,7 @@ namespace Hacs.Sim
                     case "half": r.Half = v.Bool(); break;
                     case "placed": r.Placed = v.Number(); break;
                     case "extendShare": r.ExtendShare = v.Number(); break;
-                    case "hilt": if (v.IsString) r.HiltText = v.Text(); else r.HiltFlag = v.Bool(); break;
+                    case "hilt": r.Hilt = v.IsString ? JsValue.Of(v.Text()) : JsValue.Of(v.Bool()); break;
                     case "coil": r.Coil = v.Number(); break;
                     case "stepLead": r.StepLead = v.Number(); break;
                     case "range": r.Range = v.Number(); break;
@@ -237,8 +243,7 @@ namespace Hacs.Sim
             if (change.Half.HasValue) Half = change.Half;
             if (change.Placed.HasValue) Placed = change.Placed;
             if (change.ExtendShare.HasValue) ExtendShare = change.ExtendShare;
-            if (change.HiltText != null) HiltText = change.HiltText;
-            if (change.HiltFlag.HasValue) HiltFlag = change.HiltFlag;
+            if (change.Hilt.Kind != JsKind.Undefined) Hilt = change.Hilt;
             if (change.Coil.HasValue) Coil = change.Coil;
             if (change.StepLead.HasValue) StepLead = change.StepLead;
             if (change.Range.HasValue) Range = change.Range;
@@ -273,9 +278,9 @@ namespace Hacs.Sim
 
     public sealed partial class MoveMass
     {
-        public double? Arm;
-        public double? Body;
-        public double? Leg;
+        [Js("arm")] public double? Arm;
+        [Js("body")] public double? Body;
+        [Js("leg")] public double? Leg;
 
         public static MoveMass Read(DataNode n)
         {
@@ -300,8 +305,8 @@ namespace Hacs.Sim
 
     public sealed partial class MovePlace
     {
-        public double[] Hand;
-        public double[] Dir;
+        [Js("hand")] public double[] Hand;
+        [Js("dir")] public double[] Dir;
 
         public static MovePlace Read(DataNode n)
         {
@@ -325,11 +330,11 @@ namespace Hacs.Sim
 
     public sealed partial class MoveFits
     {
-        public double? Near;
-        public double? Far;
-        public double? GuardHigh;
-        public double? InLine;
-        public double? Open;
+        [Js("near")] public double? Near;
+        [Js("far")] public double? Far;
+        [Js("guardHigh")] public double? GuardHigh;
+        [Js("inLine")] public double? InLine;
+        [Js("open")] public double? Open;
 
         public static MoveFits Read(DataNode n)
         {
@@ -356,11 +361,11 @@ namespace Hacs.Sim
 
     public sealed partial class MoveCouched
     {
-        public double? Carry;
-        public double? Drive;
-        public double? Lead;
-        public double? Wander;
-        public double? Swing;
+        [Js("carry")] public double? Carry;
+        [Js("drive")] public double? Drive;
+        [Js("lead")] public double? Lead;
+        [Js("wander")] public double? Wander;
+        [Js("swing")] public double? Swing;
 
         public static MoveCouched Read(DataNode n)
         {
@@ -387,62 +392,62 @@ namespace Hacs.Sim
 
     public sealed partial class StyleSpec
     {
-        public string Art;
-        public string Label;
-        public StyleCadence Cadence;
-        public StyleStance Stance;
-        public StyleIdle Idle;
-        public OrderedMap<string, double> Attacks;
-        public OrderedMap<string, double> Combos;
-        public double? ComboChance;
-        public double? Tempo;
-        public OrderedMap<string, double> Defences;
-        public double? DefendChance;
-        public double? HeadMovement;
-        public double? Counter;
-        public OrderedMap<string, double> Plans;
-        public double? Pressure;
-        public double? Grappling;
-        public double? Technique;
-        public double? AimJitter;
-        public double? ReactionSlow;
-        public bool? ClinchDrive;
-        public double? ClinchDriveShare;
-        public StyleThrows Throws;
-        public bool? Hidden;
-        public OrderedMap<string, double> ClinchStrikes;
-        public bool? Passive;
-        public string[] Mix;
-        public StyleBite Bite;
-        public StyleDisplay Display;
-        public double? ChargeFrom;
-        public string Weapon;
-        public StyleWeaponGuard WeaponGuard;
-        public string Grip;
-        public string OffWeapon;
-        public string JsSingle;
-        public StyleOffGuard OffGuard;
-        public StyleRiposte Riposte;
-        public double? RangeInside;
-        public double? KeepPoint;
-        public OrderedMap<string, string> Own;
-        public string Fallback;
-        public StyleCouchedCharge CouchedCharge;
-        public double? BurstAbove;
-        public StyleRanged Ranged;
-        public bool? Custom;
-        public bool? Packed;
-        public string Shield;
-        public double[] ShieldGuard;
-        public string RatedAs;
-        public bool? OneHandAim;
-        public StyleKick Kick;
-        public StyleShoulderThrow ShoulderThrow;
-        public string EmptyStyle;
-        public bool? Net;
-        public double[] NetGuard;
-        public StylePaired Paired;
-        public List<StyleSwitches> Switches;
+        [Js("art")] public string Art;
+        [Js("label")] public string Label;
+        [Js("cadence")] public StyleCadence Cadence;
+        [Js("stance")] public StyleStance Stance;
+        [Js("idle")] public StyleIdle Idle;
+        [Js("attacks")] public OrderedMap<string, double> Attacks;
+        [Js("combos")] public OrderedMap<string, double> Combos;
+        [Js("comboChance")] public double? ComboChance;
+        [Js("tempo")] public double? Tempo;
+        [Js("defences")] public OrderedMap<string, double> Defences;
+        [Js("defendChance")] public double? DefendChance;
+        [Js("headMovement")] public double? HeadMovement;
+        [Js("counter")] public double? Counter;
+        [Js("plans")] public OrderedMap<string, double> Plans;
+        [Js("pressure")] public double? Pressure;
+        [Js("grappling")] public double? Grappling;
+        [Js("technique")] public double? Technique;
+        [Js("aimJitter")] public double? AimJitter;
+        [Js("reactionSlow")] public double? ReactionSlow;
+        [Js("clinchDrive")] public bool? ClinchDrive;
+        [Js("clinchDriveShare")] public double? ClinchDriveShare;
+        [Js("throws")] public StyleThrows Throws;
+        [Js("hidden")] public bool? Hidden;
+        [Js("clinchStrikes")] public OrderedMap<string, double> ClinchStrikes;
+        [Js("passive")] public bool? Passive;
+        [Js("mix")] public string[] Mix;
+        [Js("bite")] public StyleBite Bite;
+        [Js("display")] public StyleDisplay Display;
+        [Js("chargeFrom")] public double? ChargeFrom;
+        [Js("weapon")] public string Weapon;
+        [Js("weaponGuard")] public StyleWeaponGuard WeaponGuard;
+        [Js("grip")] public string Grip;
+        [Js("offWeapon")] public string OffWeapon;
+        [Js("single")] public string JsSingle;
+        [Js("offGuard")] public StyleOffGuard OffGuard;
+        [Js("riposte")] public StyleRiposte Riposte;
+        [Js("rangeInside")] public double? RangeInside;
+        [Js("keepPoint")] public double? KeepPoint;
+        [Js("own")] public OrderedMap<string, string> Own;
+        [Js("fallback")] public string Fallback;
+        [Js("couchedCharge")] public StyleCouchedCharge CouchedCharge;
+        [Js("burstAbove")] public double? BurstAbove;
+        [Js("ranged")] public StyleRanged Ranged;
+        [Js("custom")] public bool? Custom;
+        [Js("packed")] public bool? Packed;
+        [Js("shield")] public string Shield;
+        [Js("shieldGuard")] public double[] ShieldGuard;
+        [Js("ratedAs")] public string RatedAs;
+        [Js("oneHandAim")] public bool? OneHandAim;
+        [Js("kick")] public StyleKick Kick;
+        [Js("shoulderThrow")] public StyleShoulderThrow ShoulderThrow;
+        [Js("emptyStyle")] public string EmptyStyle;
+        [Js("net")] public bool? Net;
+        [Js("netGuard")] public double[] NetGuard;
+        [Js("paired")] public StylePaired Paired;
+        [Js("switches")] public StyleSwitches[] Switches;
 
         public static StyleSpec Read(DataNode n)
         {
@@ -507,7 +512,7 @@ namespace Hacs.Sim
                     case "net": r.Net = v.Bool(); break;
                     case "netGuard": r.NetGuard = MovesRead.Numbers(v); break;
                     case "paired": r.Paired = StylePaired.Read(v); break;
-                    case "switches": r.Switches = MovesRead.List(v, StyleSwitches.Read); break;
+                    case "switches": r.Switches = MovesRead.Array(v, StyleSwitches.Read); break;
                     default: throw new FormatException(v.Path + ": unknown key " + m.Key + " (rerun unity/Tools~/gen-moves.mjs)");
                 }
             }
@@ -520,10 +525,10 @@ namespace Hacs.Sim
 
     public sealed partial class StyleCadence
     {
-        public double? Work;
-        public double? Move;
-        public double? Burst;
-        public double? Mobility;
+        [Js("work")] public double? Work;
+        [Js("move")] public double? Move;
+        [Js("burst")] public double? Burst;
+        [Js("mobility")] public double? Mobility;
 
         public static StyleCadence Read(DataNode n)
         {
@@ -549,14 +554,14 @@ namespace Hacs.Sim
 
     public sealed partial class StyleStance
     {
-        public double? Blade;
-        public double? Crouch;
-        public double? Width;
-        public double? Lean;
-        public double? GuardHeight;
-        public double? Weight;
-        public StyleStanceGuard Guard;
-        public StyleStanceLunge Lunge;
+        [Js("blade")] public double? Blade;
+        [Js("crouch")] public double? Crouch;
+        [Js("width")] public double? Width;
+        [Js("lean")] public double? Lean;
+        [Js("guardHeight")] public double? GuardHeight;
+        [Js("weight")] public double? Weight;
+        [Js("guard")] public StyleStanceGuard Guard;
+        [Js("lunge")] public StyleStanceLunge Lunge;
 
         public static StyleStance Read(DataNode n)
         {
@@ -586,8 +591,8 @@ namespace Hacs.Sim
 
     public sealed partial class StyleStanceGuard
     {
-        public double[] Lead;
-        public double[] Rear;
+        [Js("lead")] public double[] Lead;
+        [Js("rear")] public double[] Rear;
 
         public static StyleStanceGuard Read(DataNode n)
         {
@@ -611,9 +616,9 @@ namespace Hacs.Sim
 
     public sealed partial class StyleStanceLunge
     {
-        public double? Weight;
-        public double? Crouch;
-        public double? Lean;
+        [Js("weight")] public double? Weight;
+        [Js("crouch")] public double? Crouch;
+        [Js("lean")] public double? Lean;
 
         public static StyleStanceLunge Read(DataNode n)
         {
@@ -638,10 +643,10 @@ namespace Hacs.Sim
 
     public sealed partial class StyleIdle
     {
-        public double? Bounce;
-        public double? Sway;
-        public double? Rock;
-        public double? Hz;
+        [Js("bounce")] public double? Bounce;
+        [Js("sway")] public double? Sway;
+        [Js("rock")] public double? Rock;
+        [Js("hz")] public double? Hz;
 
         public static StyleIdle Read(DataNode n)
         {
@@ -667,8 +672,8 @@ namespace Hacs.Sim
 
     public sealed partial class StyleThrows
     {
-        public double? After;
-        public double? Rate;
+        [Js("after")] public double? After;
+        [Js("rate")] public double? Rate;
 
         public static StyleThrows Read(DataNode n)
         {
@@ -692,11 +697,11 @@ namespace Hacs.Sim
 
     public sealed partial class StyleBite
     {
-        public double? First;
-        public double? Every;
-        public double? PierceShare;
-        public double? Slash;
-        public bool? Low;
+        [Js("first")] public double? First;
+        [Js("every")] public double? Every;
+        [Js("pierceShare")] public double? PierceShare;
+        [Js("slash")] public double? Slash;
+        [Js("low")] public bool? Low;
 
         public static StyleBite Read(DataNode n)
         {
@@ -723,12 +728,12 @@ namespace Hacs.Sim
 
     public sealed partial class StyleDisplay
     {
-        public double? Rate;
-        public double? From;
-        public double? Every;
-        public double? Charge;
-        public StyleDisplayBeat Beat;
-        public StyleDisplayStrut Strut;
+        [Js("rate")] public double? Rate;
+        [Js("from")] public double? From;
+        [Js("every")] public double? Every;
+        [Js("charge")] public double? Charge;
+        [Js("beat")] public StyleDisplayBeat Beat;
+        [Js("strut")] public StyleDisplayStrut Strut;
 
         public static StyleDisplay Read(DataNode n)
         {
@@ -756,9 +761,9 @@ namespace Hacs.Sim
 
     public sealed partial class StyleDisplayBeat
     {
-        public double? Weight;
-        public double? Seconds;
-        public double? Hz;
+        [Js("weight")] public double? Weight;
+        [Js("seconds")] public double? Seconds;
+        [Js("hz")] public double? Hz;
 
         public static StyleDisplayBeat Read(DataNode n)
         {
@@ -783,10 +788,10 @@ namespace Hacs.Sim
 
     public sealed partial class StyleDisplayStrut
     {
-        public double? Weight;
-        public double? Seconds;
-        public double? Pace;
-        public double? Turn;
+        [Js("weight")] public double? Weight;
+        [Js("seconds")] public double? Seconds;
+        [Js("pace")] public double? Pace;
+        [Js("turn")] public double? Turn;
 
         public static StyleDisplayStrut Read(DataNode n)
         {
@@ -812,10 +817,10 @@ namespace Hacs.Sim
 
     public sealed partial class StyleWeaponGuard
     {
-        public double[] Hand;
-        public double[] Dir;
-        public double? Reach;
-        public double? Lead;
+        [Js("hand")] public double[] Hand;
+        [Js("dir")] public double[] Dir;
+        [Js("reach")] public double? Reach;
+        [Js("lead")] public double? Lead;
 
         public static StyleWeaponGuard Read(DataNode n)
         {
@@ -841,9 +846,9 @@ namespace Hacs.Sim
 
     public sealed partial class StyleOffGuard
     {
-        public double[] Hand;
-        public double[] Dir;
-        public double? Counter;
+        [Js("hand")] public double[] Hand;
+        [Js("dir")] public double[] Dir;
+        [Js("counter")] public double? Counter;
 
         public static StyleOffGuard Read(DataNode n)
         {
@@ -868,8 +873,8 @@ namespace Hacs.Sim
 
     public sealed partial class StyleRiposte
     {
-        public double? Chance;
-        public OrderedMap<string, double> Moves;
+        [Js("chance")] public double? Chance;
+        [Js("moves")] public OrderedMap<string, double> Moves;
 
         public static StyleRiposte Read(DataNode n)
         {
@@ -893,11 +898,11 @@ namespace Hacs.Sim
 
     public sealed partial class StyleCouchedCharge
     {
-        public string Move;
-        public double? PointBand;
-        public double? CouchFrom;
-        public double? BackFor;
-        public bool? SaddleOnly;
+        [Js("move")] public string Move;
+        [Js("pointBand")] public double? PointBand;
+        [Js("couchFrom")] public double? CouchFrom;
+        [Js("backFor")] public double? BackFor;
+        [Js("saddleOnly")] public bool? SaddleOnly;
 
         public static StyleCouchedCharge Read(DataNode n)
         {
@@ -924,25 +929,25 @@ namespace Hacs.Sim
 
     public sealed partial class StyleRanged
     {
-        public double? Flee;
-        public double? Rest;
-        public double? RunFor;
-        public double? StandFor;
-        public double? Close;
-        public double? ShotSeconds;
-        public double? HeadShare;
-        public double[] Between;
-        public string Move;
-        public double? ReloadSafe;
-        public bool? HoldGround;
-        public double? Charge;
-        public double? Reach;
-        public double? SpareAlight;
-        public bool? CoverDown;
-        public double? Advance;
-        public bool? HoldFire;
-        public bool? Line;
-        public double? Volley;
+        [Js("flee")] public double? Flee;
+        [Js("rest")] public double? Rest;
+        [Js("runFor")] public double? RunFor;
+        [Js("standFor")] public double? StandFor;
+        [Js("close")] public double? Close;
+        [Js("shotSeconds")] public double? ShotSeconds;
+        [Js("headShare")] public double? HeadShare;
+        [Js("between")] public double[] Between;
+        [Js("move")] public string Move;
+        [Js("reloadSafe")] public double? ReloadSafe;
+        [Js("holdGround")] public bool? HoldGround;
+        [Js("charge")] public double? Charge;
+        [Js("reach")] public double? Reach;
+        [Js("spareAlight")] public double? SpareAlight;
+        [Js("coverDown")] public bool? CoverDown;
+        [Js("advance")] public double? Advance;
+        [Js("holdFire")] public bool? HoldFire;
+        [Js("line")] public bool? Line;
+        [Js("volley")] public double? Volley;
 
         public static StyleRanged Read(DataNode n)
         {
@@ -983,8 +988,8 @@ namespace Hacs.Sim
 
     public sealed partial class StyleKick
     {
-        public double? Chamber;
-        public bool? Tuck;
+        [Js("chamber")] public double? Chamber;
+        [Js("tuck")] public bool? Tuck;
 
         public static StyleKick Read(DataNode n)
         {
@@ -1008,8 +1013,8 @@ namespace Hacs.Sim
 
     public sealed partial class StyleShoulderThrow
     {
-        public double? After;
-        public double? Rate;
+        [Js("after")] public double? After;
+        [Js("rate")] public double? Rate;
 
         public static StyleShoulderThrow Read(DataNode n)
         {
@@ -1033,11 +1038,11 @@ namespace Hacs.Sim
 
     public sealed partial class StylePaired
     {
-        public string Weapon;
-        public double? Within;
-        public double? Every;
-        public double? Settled;
-        public double? Arc;
+        [Js("weapon")] public string Weapon;
+        [Js("within")] public double? Within;
+        [Js("every")] public double? Every;
+        [Js("settled")] public double? Settled;
+        [Js("arc")] public double? Arc;
 
         public static StylePaired Read(DataNode n)
         {
@@ -1064,10 +1069,10 @@ namespace Hacs.Sim
 
     public sealed partial class StyleSwitches
     {
-        public string To;
-        public double? Within;
-        public double? Beyond;
-        public double? Strikes;
+        [Js("to")] public string To;
+        [Js("within")] public double? Within;
+        [Js("beyond")] public double? Beyond;
+        [Js("strikes")] public double? Strikes;
 
         public static StyleSwitches Read(DataNode n)
         {
@@ -1093,8 +1098,8 @@ namespace Hacs.Sim
 
     public sealed partial class DefenceSpec
     {
-        public double? Seconds;
-        public double? Step;
+        [Js("seconds")] public double? Seconds;
+        [Js("step")] public double? Step;
 
         public static DefenceSpec Read(DataNode n)
         {
@@ -1118,15 +1123,15 @@ namespace Hacs.Sim
 
     public sealed partial class StrategySpec
     {
-        public string Label;
-        public double? Weight;
-        public double? Range;
-        public double? Tempo;
-        public double? Pressure;
-        public double? Defend;
-        public double? Counter;
-        public double? Heavy;
-        public StrategyCadence Cadence;
+        [Js("label")] public string Label;
+        [Js("weight")] public double? Weight;
+        [Js("range")] public double? Range;
+        [Js("tempo")] public double? Tempo;
+        [Js("pressure")] public double? Pressure;
+        [Js("defend")] public double? Defend;
+        [Js("counter")] public double? Counter;
+        [Js("heavy")] public double? Heavy;
+        [Js("cadence")] public StrategyCadence Cadence;
 
         public static StrategySpec Read(DataNode n)
         {
@@ -1157,11 +1162,11 @@ namespace Hacs.Sim
 
     public sealed partial class StrategyCadence
     {
-        public double? Work;
-        public double? Move;
-        public double? Burst;
-        public double? Mobility;
-        public double? Opening;
+        [Js("work")] public double? Work;
+        [Js("move")] public double? Move;
+        [Js("burst")] public double? Burst;
+        [Js("mobility")] public double? Mobility;
+        [Js("opening")] public double? Opening;
 
         public static StrategyCadence Read(DataNode n)
         {

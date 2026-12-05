@@ -6,7 +6,8 @@
 //       JSON.stringify(snapshotWorld(root)) file each, plus `index.json` (what each file is, the events so far) and, for each step,
 //       `world.json`: snapshotWorld(world) at the step's start (the source's own format). A boundary between two phases of one
 //       level is one state: written once, both edges listed. Fights: duel, 2v2 (tools/snapshot.js's), staff (tools/oracle.js's
-//       smash, parried), sarhu60 (tools/oracle.js BATTLES).
+//       smash, parried), sarhu60 (tools/oracle.js BATTLES), scenario-<key> (every level of scenarios.js, scenarioWorld), animals
+//       (gorilla against humanoid: fixed builds).
 //   node unity/Tools~/stepdump.mjs --fixtures
 //       the committed set: a few boundaries of the duel's steps 2 and 300 into unity/Assets/Hacs/Sim/Tests/Probes~/duel, and
 //       Tests/Golden/step-order.json (the phases one real step fired, in order). Byte-identical on a rerun.
@@ -39,7 +40,12 @@ function fights(S) {
       S.step(world, 1 / 60);
     }
   };
+  // E1: every level as scenarios.js scenarioWorld builds it (`--fight scenario-carrhae`: the name is a directory), and an animal
+  // against a robot.
+  const levels = Object.fromEntries(Object.keys(S.SCENARIOS).map((key) => [`scenario-${key}`,{ make: () => S.scenarioWorld(key, 1), drive: loop }]));
   return {
+    ...levels,
+    animals: { make: () => S.cases.duel('gorilla', 'humanoid', 1), drive: loop },
     duel: { make: () => S.cases.duel('plate', 'tosei', 7), drive: loop },
     '2v2': { make: () => S.cases.team(['plate', 'footSpear'], ['tosei', 'mingDao'], 7), drive: loop },
     sarhu60: { make: () => S.cases.scaledBattle('sarhu', 60, 1), drive: loop },

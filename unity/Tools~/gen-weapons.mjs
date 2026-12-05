@@ -23,6 +23,7 @@ await generateModule({
     'WeaponSpec.shot': 'WeaponShot',
     'WeaponSpec.rope': 'WeaponRope',
     'WeaponSpec.makes.*': 'WeaponSpec',
+    'WeaponSpec.gripOf': 'WeaponSpec',
     'WeaponSpec.crossGuard.*': 'WeaponGuardPart',
     'WeaponsTables.SHIELDS.*': 'ShieldSpec',
     'WeaponsTables.MATERIALS.*': 'MaterialSpec',
@@ -38,6 +39,9 @@ await generateModule({
     // physics.js:9748 BLADES.limbs[joint]; the gaps' layers and zones by name (physics/gaps.js).
     'BladesTable.limbs', 'BladesGaps.layers', 'BladesGaps.zones',
   ],
+  // A key the state's specs hold that no table does (E1, the subset check of gen-shape.mjs): physics/polegrip.js:53-55 poleGripSpec's
+  // `gripOf`, the spec a grip spec was made from.
+  samples: { WeaponSpec: { gripOf: {} } },
   derived: {
     WEAPON_KEYS: { type: 'string[]', expr: 'TableRead.KeysOf(Weapons)', doc: 'Object.keys(WEAPONS), computed at load as the module does.' },
   },

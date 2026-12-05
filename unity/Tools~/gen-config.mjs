@@ -5,8 +5,9 @@
 // Derived values: the two `Math.PI / n` of config.js are found in the source text (any other `Math.` in code stops the script) and generated as code that computes them.
 // Refuses what it cannot represent: a key that is not an identifier or an index, a function, a null, an array of anything but numbers.
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { CHECK, writeGeneratedFile } from './genfile.mjs';
 import { load, root } from './golden/run.mjs';
 
 const { WORLD, SPACING } = await load('src/physics/config.js');
@@ -160,5 +161,6 @@ const text = [
   '}',
   '',
 ].join('\n');
-writeFileSync(out, text, { encoding: 'utf8' });
-console.log(`${out}: ${classes.length + 1} classes`);
+// The file's own line endings; --check writes nothing and exits 1 when the committed file differs (genfile.mjs, E1).
+if (!writeGeneratedFile(out, text, { generator: 'gen-config.mjs', label: 'Physics/ConfigTypes.g.cs' })) process.exit(1);
+console.log(`gen-config.mjs: Physics/ConfigTypes.g.cs: ${classes.length + 1} classes${CHECK ? ' (check: up to date)' : ''}`);

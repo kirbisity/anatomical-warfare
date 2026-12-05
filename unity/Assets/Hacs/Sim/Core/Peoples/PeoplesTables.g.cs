@@ -88,6 +88,55 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static PeopleSpec JsSpread(PeopleSpec a, PeopleSpec b) => new PeopleSpec(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static PeopleSpec JsWith(PeopleSpec a, params (string Key, object Value)[] changes) => new PeopleSpec(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static PeopleSpec JsLiteral(params (string Key, object Value)[] entries) => new PeopleSpec(new PeopleSpec(), entries);
+
+        private PeopleSpec(PeopleSpec a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            HeightCm = a.HeightCm;
+            WeightKg = a.WeightKg;
+            Calories = a.Calories;
+            Exercise = a.Exercise;
+            Ranks = a.Ranks;
+            Of = a.Of;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "heightCm": HeightCm = u ? default : (double?)v; break;
+                    case "weightKg": WeightKg = u ? default : (double?)v; break;
+                    case "calories": Calories = u ? default : (double?)v; break;
+                    case "exercise": Exercise = u ? default : (double?)v; break;
+                    case "ranks": Ranks = u ? default : (TableMap<PeopleRank>)v; break;
+                    case "of": Of = u ? default : (string)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "heightCm":
+                case "weightKg":
+                case "calories":
+                case "exercise":
+                case "ranks":
+                case "of":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -163,6 +212,58 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static PeopleRank JsSpread(PeopleRank a, PeopleRank b) => new PeopleRank(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static PeopleRank JsWith(PeopleRank a, params (string Key, object Value)[] changes) => new PeopleRank(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static PeopleRank JsLiteral(params (string Key, object Value)[] entries) => new PeopleRank(new PeopleRank(), entries);
+
+        private PeopleRank(PeopleRank a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            HeightCm = a.HeightCm;
+            WeightKg = a.WeightKg;
+            Exercise = a.Exercise;
+            Skill = a.Skill;
+            Spread = a.Spread;
+            Mix = a.Mix;
+            Ages = a.Ages;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "heightCm": HeightCm = u ? default : (double?)v; break;
+                    case "weightKg": WeightKg = u ? default : (double?)v; break;
+                    case "exercise": Exercise = u ? default : (double?)v; break;
+                    case "skill": Skill = u ? default : (double?)v; break;
+                    case "spread": Spread = u ? default : (double?)v; break;
+                    case "mix": Mix = u ? default : (JsValue[][])v; break;
+                    case "ages": Ages = u ? default : (double[][])v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "heightCm":
+                case "weightKg":
+                case "exercise":
+                case "skill":
+                case "spread":
+                case "mix":
+                case "ages":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {

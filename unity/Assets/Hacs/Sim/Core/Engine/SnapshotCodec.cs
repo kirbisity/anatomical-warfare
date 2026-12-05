@@ -33,6 +33,11 @@ namespace Hacs.Sim.Engine
         /// <summary>A codec whose loaded worlds get <paramref name="tables"/> (World.Tables: not in a snapshot); null leaves it null.</summary>
         public SnapshotCodec(Tables tables = null) { _tables = tables; }
 
+        private TableObjects _tableObjects;
+
+        /// <summary>The Tables' objects by type (SnapshotTables.cs), walked at the first load that meets a table-typed row.</summary>
+        private TableObjects TableObjectsOf() => _tableObjects ??= new TableObjects(_tables);
+
         /// <summary>The World of a snapshot in the source's own format (the root row is `world`). Engine and Memo are fresh, as in a fresh process.</summary>
         public World Load(SnapshotDoc doc)
         {
@@ -409,10 +414,17 @@ namespace Hacs.Sim.Engine
                     return dict;
                 }
                 if (type.IsValueType || type.IsArray || typeof(IEnumerable).IsAssignableFrom(type) || type == typeof(string)) throw Fail("an object where a " + type.Name + " is declared");
-                if (IsGeneric(type, typeof(TableMap<>))) throw Fail("a TableMap row (a table dictionary, D13): loading one is E1's (TableMap has no row constructor)");
-                // Foundation's Rng has no parameterless constructor; its state is the row's `state`, set below. A table record (C6a's
-                // generated kinds) has a private one for the codec, and its key list is the row's (SetKeysFromRow).
                 bool record = typeof(TableRecord).IsAssignableFrom(type);
+                // A row that is a table object loads as that object (SnapshotTables.cs); any other loads as a new one.
+                if (record && _codec._tables != null)
+                {
+                    object table = BindTable(index, type);
+                    if (table != null) return table;
+                }
+                if (IsGeneric(type, typeof(TableMap<>))) return MakeTableMap(index, row, type, context, memory);
+                // Foundation's Rng has no parameterless constructor; its state is the row's `state`, set below. A table record (C6a's
+                // generated kinds) has a private one for the codec, and its key list is the row's (SetKeysFromRow), then what its reader
+                // sets besides the fields (AfterRow).
                 object obj = type == typeof(Rng) ? new Rng(0u) : type == typeof(World) ? new World(_codec._tables) : record ? Activator.CreateInstance(type, true) : Activator.CreateInstance(type);
                 TypeBinding binding = _codec.Bind(type);
                 _made[index] = obj;
@@ -429,9 +441,139 @@ namespace Hacs.Sim.Engine
                     Remember(memory, i, row.Values[i]);
                     if (row.Values[i].Kind == SnapshotValueKind.Undefined) (undefinedKeys ??= new List<string>()).Add(key);
                 }
-                if (record) ((TableRecord)obj).SetKeysFromRow(row.Keys.ToArray(), undefinedKeys?.ToArray());
+                if (record)
+                {
+                    ((TableRecord)obj).SetKeysFromRow(row.Keys.ToArray(), undefinedKeys?.ToArray());
+                    ((TableRecord)obj).AfterRow();
+                }
                 if (obj is IRemadeAfterLoad remade) _afterLoad.Add(remade);
                 return obj;
+            }
+
+            /// <summary>
+            /// A table dictionary that is not a table object (D13): a new TableMap, keys in the row's order, each value read as V. A key holding
+            /// undefined fails (a TableMap holds none), naming the path.
+            /// </summary>
+            private object MakeTableMap(int index, SnapshotRow row, Type type, FieldBinding context, Memory memory)
+            {
+                Type v = type.GetGenericArguments()[0];
+                for (int i = 0; i < row.Values.Count; i++)
+                    if (row.Values[i].Kind == SnapshotValueKind.Undefined) { _path.Add(row.Keys[i]); throw Fail("undefined in a TableMap row (a table dictionary holds none)"); }
+                var values = Array.CreateInstance(v, row.Values.Count);
+                ConstructorInfo ctor = type.GetConstructor(BindingFlags.NonPublic | BindingFlags.Instance, null, new[] { typeof(string[]), v.MakeArrayType(), typeof(string[]) }, null);
+                if (ctor == null) throw Fail("TableMap has no row constructor");
+                // The map holds the values array itself, so it is made (and memoised, for a row met again below it) before the values are read.
+                object map = ctor.Invoke(new object[] { row.Keys.ToArray(), values, null });
+                _made[index] = map;
+                _codec._memory[map] = memory;
+                for (int i = 0; i < row.Keys.Count; i++)
+                {
+                    _path.Add(row.Keys[i]);
+                    values.SetValue(Value(row.Values[i], v, context), i);
+                    _path.RemoveAt(_path.Count - 1);
+                }
+                return map;
+            }
+
+            // ---- table objects by reference (SnapshotTables.cs) ----
+
+            /// <summary>Each table object a row has loaded as, and its row (so no two rows are one object).</summary>
+            private readonly OrderedMap<object, int> _tableRow = new OrderedMap<object, int>(new ReferenceComparer());
+
+            /// <summary>The first table object of the row's type, in the tables' order, that the row is (and no other row is); null if none.</summary>
+            private object BindTable(int index, Type type)
+            {
+                List<object> candidates = _codec.TableObjectsOf().Of(type);
+                if (candidates == null) return null;
+                for (int c = 0; c < candidates.Count; c++)
+                {
+                    object table = candidates[c];
+                    if (_tableRow.ContainsKey(table)) continue;
+                    var pairing = new TablePairing();
+                    if (!Match(index, table, pairing)) continue;
+                    for (int r = 0; r < pairing.Rows.Count; r++)
+                    {
+                        int at = pairing.Rows[r];
+                        object paired = pairing.ObjectOf[at];
+                        _made[at] = paired;
+                        _tableRow[paired] = at;
+                    }
+                    return table;
+                }
+                return null;
+            }
+
+            /// <summary>Whether row <paramref name="index"/> is <paramref name="obj"/> key for key and value for value, through the rows below it, with the sharing the same.</summary>
+            private bool Match(int index, object obj, TablePairing pairing)
+            {
+                if (index < 0 || index >= _made.Length) return false;
+                if (pairing.ObjectOf.TryGetValue(index, out object paired)) return ReferenceEquals(paired, obj);
+                if (pairing.RowOf.ContainsKey(obj)) return false;
+                if (_made[index] != null) return ReferenceEquals(_made[index], obj);
+                if (_tableRow.ContainsKey(obj)) return false;
+                SnapshotRow row = _doc.Rows[index];
+                pairing.Add(index, obj);
+                if (obj is Array array)
+                {
+                    if (row.Kind != SnapshotRowKind.Array || row.Values.Count != array.Length) return false;
+                    for (int i = 0; i < array.Length; i++) if (!MatchValue(row.Values[i], array.GetValue(i), pairing)) return false;
+                    return true;
+                }
+                if (!(obj is TableRecord record) || row.Kind != SnapshotRowKind.Object || row.Keys.Count != record.Keys.Count) return false;
+                Type type = obj.GetType();
+                if (IsGeneric(type, typeof(TableMap<>)))
+                {
+                    MethodInfo valueAt = type.GetMethod("ValueAt");
+                    var args = new object[1];
+                    for (int i = 0; i < row.Keys.Count; i++)
+                    {
+                        if (row.Keys[i] != record.Keys[i]) return false;
+                        args[0] = i;
+                        if (!MatchValue(row.Values[i], valueAt.Invoke(obj, args), pairing)) return false;
+                    }
+                    return true;
+                }
+                TypeBinding binding = _codec.Bind(type);
+                for (int i = 0; i < row.Keys.Count; i++)
+                {
+                    string key = row.Keys[i];
+                    if (key != record.Keys[i] || !binding.ByKey.TryGetValue(key, out FieldBinding field)) return false;
+                    bool undefined = row.Values[i].Kind == SnapshotValueKind.Undefined;
+                    if (undefined != record.IsUndefined(key)) return false;
+                    if (!undefined && !MatchValue(row.Values[i], field.Field.GetValue(obj), pairing)) return false;
+                }
+                return true;
+            }
+
+            private bool MatchValue(SnapshotValue value, object held, TablePairing pairing)
+            {
+                if (held is JsValue any)
+                {
+                    switch (any.Kind)
+                    {
+                        case JsKind.Undefined: return value.Kind == SnapshotValueKind.Undefined;
+                        case JsKind.Null: return value.Kind == SnapshotValueKind.Null;
+                        case JsKind.Function: return value.Kind == SnapshotValueKind.Function;
+                        case JsKind.Object: return value.Kind == SnapshotValueKind.Ref && Match(value.Row, any.Object, pairing);
+                        case JsKind.Bool: held = any.Bool; break;
+                        case JsKind.Number: held = any.Number; break;
+                        default: held = any.Text; break;
+                    }
+                }
+                switch (held)
+                {
+                    case null: return value.Kind == SnapshotValueKind.Null;
+                    case string s: return value.Kind == SnapshotValueKind.String && value.Text == s;
+                    case bool b: return value.Kind == SnapshotValueKind.Bool && (value.Row != 0) == b;
+                    case JsFunction _: return value.Kind == SnapshotValueKind.Function;
+                }
+                if (held.GetType().IsValueType)
+                {
+                    if (value.Kind != SnapshotValueKind.Number) return false;
+                    double n = Convert.ToDouble(held, System.Globalization.CultureInfo.InvariantCulture);
+                    return BitConverter.DoubleToInt64Bits(n) == BitConverter.DoubleToInt64Bits(value.Number) || double.IsNaN(n) && double.IsNaN(value.Number);
+                }
+                return value.Kind == SnapshotValueKind.Ref && Match(value.Row, held, pairing);
             }
 
             private readonly List<IRemadeAfterLoad> _afterLoad = new List<IRemadeAfterLoad>();
@@ -500,12 +642,24 @@ namespace Hacs.Sim.Engine
                     case SnapshotValueKind.Number: return JsValue.Of(value.Number);
                     case SnapshotValueKind.Function: return JsValue.Function;
                 }
+                // The field's [JsAny] types say what its objects and arrays are (as the tables read them): the first that takes the row's
+                // kind, an object row a class or a TableMap, an array row an array or a List; none, an object row is a string-keyed map and an
+                // array row a List<JsValue>.
                 SnapshotRow row = _doc.Rows[value.Row];
                 Type type = typeof(object);
-                if (row.Kind == SnapshotRowKind.Object && context.Any != null)
-                    for (int i = 0; i < context.Any.Length; i++)
-                        if (!IsGeneric(context.Any[i], typeof(OrderedMap<,>))) type = context.Any[i];
                 if (row.Kind == SnapshotRowKind.Array) type = typeof(List<JsValue>);
+                if (context.Any != null)
+                    for (int i = 0; i < context.Any.Length; i++)
+                    {
+                        Type hint = context.Any[i];
+                        bool arrayHint = hint.IsArray || IsGeneric(hint, typeof(List<>));
+                        bool objectHint = !arrayHint && !IsGeneric(hint, typeof(OrderedMap<,>)) && !IsGeneric(hint, typeof(OrderedSet<>));
+                        if (row.Kind == SnapshotRowKind.Object && objectHint || row.Kind == SnapshotRowKind.Array && arrayHint)
+                        {
+                            type = hint;
+                            break;
+                        }
+                    }
                 return JsValue.OfObject(Make(value.Row, type, _codec._noContext));
             }
         }
@@ -661,6 +815,16 @@ namespace Hacs.Sim.Engine
                     string key = record.Keys[i];
                     if (!binding.ByKey.TryGetValue(key, out FieldBinding field)) throw new InvalidOperationException("snapshot: " + type.Name + " has the key " + key + ", which no field binds");
                     Put(row, field, field.Field.GetValue(record), record.IsUndefined(key));
+                }
+                // A mutable record (body inputs): a field C# assigned without SetKey is JS's `o.k = v` on a key the object lacks, so it is
+                // written last, as ObjectRow writes a key set since the load (a non-nullable double's NaN is its absent value).
+                for (int f = 0; f < binding.Fields.Count; f++)
+                {
+                    FieldBinding field = binding.Fields[f];
+                    if (field.Field.IsInitOnly || record.Has(field.Key)) continue;
+                    object held = field.Field.GetValue(record);
+                    if (held == null || held is JsValue any && any.Kind == JsKind.Undefined || held is double d && double.IsNaN(d) && field.Field.FieldType == typeof(double)) continue;
+                    Put(row, field, held, false);
                 }
                 return row;
             }

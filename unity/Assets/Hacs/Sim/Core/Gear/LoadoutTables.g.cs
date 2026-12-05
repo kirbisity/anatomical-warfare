@@ -97,6 +97,49 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static KitArms JsSpread(KitArms a, KitArms b) => new KitArms(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static KitArms JsWith(KitArms a, params (string Key, object Value)[] changes) => new KitArms(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static KitArms JsLiteral(params (string Key, object Value)[] entries) => new KitArms(new KitArms(), entries);
+
+        private KitArms(KitArms a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Second = a.Second;
+            Sword = a.Sword;
+            Short = a.Short;
+            Third = a.Third;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "second": Second = u ? default : (string[])v; break;
+                    case "sword": Sword = u ? default : (string)v; break;
+                    case "short": Short = u ? default : (string)v; break;
+                    case "third": Third = u ? default : (string[])v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "second":
+                case "sword":
+                case "short":
+                case "third":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)

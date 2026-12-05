@@ -21,8 +21,8 @@ namespace Hacs.Sim.Body
         /// <summary>`frame`: 'small' | 'medium' | 'large' (inputsForProfile writes it; the leaf modules read nothing from it).</summary>
         public string Frame;
 
-        /// <summary>`inputs.build` is set (a truthy fixed build): never starving.</summary>
-        public bool HasBuild;
+        /// <summary>`inputs.build` is set (a truthy fixed build): never starving. Not a key of the source's (set where `build` is read or spread).</summary>
+        [Engine.NotInSnapshot] public bool HasBuild;
 
         /// <summary>`{ ...inputs }`: a copy to change one member of.</summary>
         public BodyInputs Copy() => (BodyInputs)MemberwiseClone();

@@ -1,78 +1,8 @@
 {
  "version": 1,
  "provisional": {
-  "until": "E1",
-  "types": [
-   "BodyInputsRecord",
-   "GearTraits",
-   "PunchSpec",
-   "ShieldSpec",
-   "WeaponSpec",
-   "Protection",
-   "Under",
-   "GearTraitsHandCover",
-   "GearTraitsFootCover",
-   "Cover",
-   "Gaps",
-   "Helmet",
-   "DamageDealt",
-   "Harm",
-   "Wrist",
-   "CrossGuard",
-   "WeaponSpecHalfSword",
-   "WeaponSpecBuild",
-   "Beak",
-   "Cast",
-   "Shot",
-   "Bullet",
-   "Guard",
-   "Skin",
-   "Also",
-   "GapsUnder",
-   "Swing",
-   "Thrust",
-   "Cross",
-   "Tsuba",
-   "CrossGuardGuard",
-   "Hooks",
-   "Disc",
-   "WeaponSpecHalfSwordGuard",
-   "Low",
-   "ShotProjectile",
-   "Lethal",
-   "Bleed",
-   "Make",
-   "Region",
-   "Hung",
-   "LowGuard",
-   "OutfitSpec",
-   "OutfitSpecProtection",
-   "Finishes",
-   "Drill",
-   "Fireproof",
-   "Assist",
-   "OutfitSpecDamageDealt",
-   "Design",
-   "Top",
-   "Bottom",
-   "Armor",
-   "DesignHead",
-   "Feet",
-   "Face",
-   "AirPack",
-   "Exo",
-   "Decor",
-   "Charge",
-   "Robot",
-   "Heels",
-   "Extra",
-   "Makeup"
-  ],
-  "owners": {
-   "OutfitSpec": "Hacs.Sim",
-   "ShieldSpec": "Hacs.Sim",
-   "WeaponSpec": "Hacs.Sim"
-  }
+  "types": [],
+  "owners": {}
  },
  "source": "unity/Tools~/gen-shape.mjs (census of the probe root over the corpus; decisions in unity/Tools~/shape-overrides.mjs)",
  "frozen": "37c54d48",
@@ -241,15 +171,15 @@
  "totals": {
   "walks": 30812,
   "objectsInTheLargestWalk": 132242,
-  "generatedClasses": 234,
-  "fields": 2064,
-  "dictionaries": 27,
-  "sided": 8,
-  "undecided": 98,
-  "mixed": 13,
+  "generatedClasses": 160,
+  "fields": 1501,
+  "dictionaries": 23,
+  "sided": 7,
+  "undecided": 93,
+  "mixed": 4,
   "nullAndUndefined": 26,
   "unseen": 2,
-  "added": 1,
+  "added": 0,
   "sharedPlaces": 527,
   "fieldTypes": {
    "Aged": 1,
@@ -263,100 +193,64 @@
    "AiGive": 1,
    "AiRoom": 1,
    "AiStop": 1,
-   "AirPack": 1,
-   "Also": 1,
    "Arena": 2,
-   "Armor": 1,
    "ArmourWear": 1,
    "ArrowProjectile": 1,
-   "Assist": 1,
    "Avoid": 1,
-   "Badge": 1,
-   "Beak": 1,
-   "Bleed": 1,
    "BlowAt": 1,
    "BlowRead": 1,
-   "BodyInputsRecord": 1,
    "BodyModel": 4,
    "Bone": 1,
-   "Bottom": 1,
    "Brace": 1,
    "Brain": 1,
    "Build": 1,
-   "Bullet": 2,
    "CapsuleCache": 1,
-   "Cast": 1,
-   "Charge": 1,
    "Clear": 1,
    "Climate": 1,
    "Clinch": 1,
    "Cold": 1,
-   "Colors": 1,
    "CompanyMark": 1,
    "Composition": 1,
    "ContactCache": 1,
-   "Couched": 1,
    "Cover": 1,
-   "Crest": 1,
-   "Cross": 1,
-   "CrossGuard": 1,
-   "CrossGuardGuard": 1,
    "Crossed": 1,
    "Crossing": 1,
    "Crossings": 1,
    "CrowdGrid": 2,
-   "DamageDealt": 1,
    "Debris": 1,
-   "Decor": 3,
    "Defence": 1,
-   "DesignHead": 1,
-   "Disc": 1,
-   "Drill": 1,
    "Entry": 2,
-   "Exo": 1,
    "Exposure": 1,
-   "Face": 1,
    "FaceAt": 1,
    "FearMap": 1,
-   "Feet": 1,
    "FieldFear": 1,
    "Fighter": 7,
    "FighterPress": 1,
    "Finish": 1,
    "Finisher": 1,
-   "Finishes": 1,
-   "Fireproof": 1,
-   "Fits": 1,
    "Flank": 1,
+   "FootCover": 1,
    "Formations": 1,
    "Fracture": 1,
-   "From": 1,
    "GaitBody": 1,
    "GaitHead": 1,
-   "Gaps": 2,
-   "GapsUnder": 1,
    "GearTraits": 1,
-   "GearTraitsFootCover": 1,
-   "GearTraitsHandCover": 1,
    "Goal": 1,
    "Grip": 1,
-   "Guard": 1,
-   "Hacs.Sim.Body.BodyBuild": 1,
+   "Hacs.Sim.Body.BodyInputs": 1,
    "HalfSword": 1,
+   "HandCover": 1,
    "Handling": 1,
-   "Harm": 1,
    "Head": 1,
    "Heat": 1,
    "Hedge": 1,
-   "Heels": 1,
-   "Helmet": 2,
    "HelmetOff": 1,
+   "HelmetSpec": 1,
    "Hesitant": 1,
-   "Hooks": 1,
    "Horse": 1,
    "Intent": 1,
    "JsFunction": 2,
-   "JsValue": 102,
+   "JsValue": 92,
    "JumpBody": 1,
    "Keep": 1,
    "Kit": 1,
@@ -364,7 +258,6 @@
    "LHind": 1,
    "Legs": 1,
    "Lengths": 1,
-   "Lethal": 1,
    "Life": 1,
    "LimbCache": 1,
    "LimbKg": 1,
@@ -373,8 +266,6 @@
    "List<CapsuleCacheList>": 2,
    "List<Constraint>": 1,
    "List<Debris>": 1,
-   "List<Design>": 1,
-   "List<Extra>": 1,
    "List<Fighter>": 3,
    "List<FighterVessel>": 1,
    "List<Gait>": 1,
@@ -385,9 +276,7 @@
    "List<JointAtLimit>": 1,
    "List<JsValue>": 2,
    "List<Leg>": 1,
-   "List<List<JsValue>>": 3,
    "List<List<double>>": 1,
-   "List<List<string>>": 1,
    "List<Pair>": 1,
    "List<Part>": 1,
    "List<Prop>": 1,
@@ -395,14 +284,10 @@
    "List<SimEvent>": 1,
    "List<double>": 5,
    "List<double[]>": 12,
-   "List<string>": 19,
+   "List<string>": 8,
    "Lodged": 1,
-   "Look": 1,
-   "Low": 1,
-   "LowGuard": 1,
-   "Makeup": 1,
-   "Mass": 1,
    "Mired": 1,
+   "MoveSpec": 1,
    "NearMisses": 1,
    "OrderedMap<double, List<double>>": 1,
    "OrderedMap<double, Pair>": 1,
@@ -411,36 +296,34 @@
    "OrderedMap<string, CompanyMark>": 1,
    "OrderedMap<string, FearMapSide>": 1,
    "OrderedMap<string, General>": 1,
-   "OrderedMap<string, Hung>": 1,
    "OrderedMap<string, JsValue>": 2,
    "OrderedMap<string, Leader>": 1,
    "OrderedMap<string, LimbCut>": 1,
-   "OrderedMap<string, Make>": 1,
    "OrderedMap<string, OrderedMap<string, double[]>>": 1,
    "OrderedMap<string, Piece>": 1,
-   "OrderedMap<string, Region>": 2,
    "OrderedMap<string, Segment>": 1,
    "OrderedMap<string, Side>": 1,
    "OrderedMap<string, Spot>": 1,
    "OrderedMap<string, Standard>": 1,
    "OrderedMap<string, double>": 10,
-   "OrderedMap<string, string>": 1,
    "OrderedSet<JsValue>": 2,
    "OrderedSet<double>": 4,
    "OrderedSet<string>": 6,
-   "Outfit": 1,
-   "OutfitSpecDamageDealt": 1,
-   "OutfitSpecProtection": 1,
+   "OutfitAssist": 1,
+   "OutfitDamageDealt": 1,
+   "OutfitDrill": 1,
+   "OutfitFireproof": 1,
+   "OutfitGaps": 1,
+   "OutfitMounted": 1,
+   "OutfitProtection": 1,
    "Paces": 1,
    "Phase": 1,
    "Pickup": 1,
    "Pin": 1,
    "Place": 1,
    "Plan": 1,
-   "Protection": 1,
    "Punch": 8,
    "PunchFinisher": 1,
-   "PunchSpec": 1,
    "RFore": 1,
    "RHind": 1,
    "Reach": 2,
@@ -451,7 +334,6 @@
    "Rise": 1,
    "RiseBudget": 1,
    "Rng": 1,
-   "Robot": 1,
    "Round": 1,
    "Rules": 1,
    "Rush": 1,
@@ -462,15 +344,11 @@
    "Shares": 1,
    "Shield": 1,
    "ShieldSpec": 1,
-   "Shot": 2,
-   "ShotProjectile": 1,
    "Shoulders": 1,
    "Sided<Foot>": 1,
    "Sided<bool>": 2,
    "Sided<double>": 3,
    "Sided<double[]>": 1,
-   "Sided<string>": 1,
-   "Skin": 1,
    "Spec": 1,
    "Stance": 1,
    "Stats": 1,
@@ -478,26 +356,16 @@
    "StepLoad": 1,
    "StrikeMass": 1,
    "Stuck": 1,
-   "Swing": 1,
    "TableDuel": 1,
    "TableStrength": 1,
-   "Tear": 1,
    "Temperament": 1,
    "Through": 1,
-   "Thrust": 1,
-   "Tint": 1,
    "Tissue": 1,
-   "To": 1,
-   "Top": 1,
-   "Tsuba": 1,
    "Turn": 1,
-   "Under": 1,
+   "UnderArmourSpec": 1,
    "WaitsFor": 1,
    "Weapon": 3,
-   "WeaponSpec": 4,
-   "WeaponSpecBuild": 1,
-   "WeaponSpecHalfSword": 1,
-   "WeaponSpecHalfSwordGuard": 1,
+   "WeaponSpec": 3,
    "Wear": 3,
    "Wing": 1,
    "Wings": 1,
@@ -509,19 +377,18 @@
    "WorldPress": 1,
    "WornStandard": 1,
    "Wounds": 1,
-   "Wrist": 1,
    "Yielded": 1,
-   "bool": 55,
-   "bool?": 153,
+   "bool": 52,
+   "bool?": 81,
    "byte[]": 1,
-   "double": 581,
-   "double?": 359,
-   "double[]": 134,
+   "double": 465,
+   "double?": 266,
+   "double[]": 123,
    "float[]": 6,
    "int": 1,
    "int?": 1,
    "int[]": 3,
-   "string": 314
+   "string": 140
   }
  },
  "review": {
@@ -871,14 +738,6 @@
     "seen": "undefined"
    },
    {
-    "path": "world.fighters[].body.gear.drill",
-    "seen": "null"
-   },
-   {
-    "path": "world.fighters[].body.gear.fireproof",
-    "seen": "null"
-   },
-   {
     "path": "world.fighters[].body.gear.sight",
     "seen": "null"
    },
@@ -888,18 +747,6 @@
    },
    {
     "path": "world.fighters[].body.gear.pistol",
-    "seen": "null"
-   },
-   {
-    "path": "world.fighters[].body.gear.mounted",
-    "seen": "null"
-   },
-   {
-    "path": "world.fighters[].body.gear.quiver",
-    "seen": "null"
-   },
-   {
-    "path": "world.fighters[].body.gear.assist",
     "seen": "null"
    },
    {
@@ -935,42 +782,6 @@
    {
     "path": "world.fighters[].punch.hits{}",
     "seen": "number(int)|string"
-   },
-   {
-    "path": "world.fighters[].body.gear.gaps.mail",
-    "seen": "string|array"
-   },
-   {
-    "path": "world.fighters[].body.gear.cover.also.trunk[][]",
-    "seen": "number|string"
-   },
-   {
-    "path": "world.fighters[].body.gear.cover.also.skirt[][]",
-    "seen": "number|string"
-   },
-   {
-    "path": "world.fighters[].body.gear.cover.also.upperArm[][]",
-    "seen": "number|string"
-   },
-   {
-    "path": "memo.setSpecs<>.coverAlso",
-    "seen": "string|object:Also"
-   },
-   {
-    "path": "memo.setSpecs<>.designs[].armor.fluted",
-    "seen": "boolean|string"
-   },
-   {
-    "path": "memo.setSpecs<>.designs[].head.coif",
-    "seen": "boolean|string"
-   },
-   {
-    "path": "memo.setSpecs<>.designs[].head.plume",
-    "seen": "number(int)|string"
-   },
-   {
-    "path": "memo.setSpecs<>.designs[].head.mask",
-    "seen": "boolean|string"
    }
   ],
   "nullAndUndefined": [
@@ -1117,26 +928,6 @@
     "path": "world.fighters[].armourWear.pieces",
     "why": "a key that is not an identifier",
     "keysSeen": 7
-   },
-   {
-    "path": "world.fighters[].weapon.spec.makes",
-    "why": "override",
-    "keysSeen": 3
-   },
-   {
-    "path": "world.fighters[].body.inputs.outfit.paint",
-    "why": "a key that is not an identifier",
-    "keysSeen": 6
-   },
-   {
-    "path": "world.fighters[].body.gear.protection.regions",
-    "why": "override",
-    "keysSeen": 14
-   },
-   {
-    "path": "world.fighters[].body.gear.gaps.hung",
-    "why": "override",
-    "keysSeen": 2
    }
   ],
   "emptyRecords": [
@@ -1155,18 +946,116 @@
     "why": "ai.js:932-942, set and cleared inside thinkEach: null at every step boundary"
    }
   ],
-  "added": [
+  "added": [],
+  "ownedElsewhere": [
    {
-    "path": "world.fighters[].body.inputs.build",
-    "type": "Hacs.Sim.Body.BodyBuild",
-    "why": "body.js:921-997 a fixed build (robots, animals); C6a's BodyBuild",
-    "compileOnly": "until the census sees it: E1 adds an animal or robot fight to the corpus"
+    "path": "world.fighters[].weapon.spec",
+    "owner": "WeaponSpec",
+    "generator": "gen-weapons.mjs",
+    "why": "WEAPONS[kind], madeSpec (physics.js:405), poleGripSpec (polegrip.js:53)"
+   },
+   {
+    "path": "world.fighters[].shield.spec",
+    "owner": "ShieldSpec",
+    "generator": "gen-weapons.mjs",
+    "why": "SHIELDS[kind] and its makes"
+   },
+   {
+    "path": "memo.setSpecs<>",
+    "owner": "OutfitSpec",
+    "generator": "gen-outfits.mjs",
+    "why": "outfits.js:3786 setSpec: OUTFITS[kind] or `{ ...spec, ...patch }`"
+   },
+   {
+    "path": "world.fighters[].punch.spec",
+    "owner": "MoveSpec",
+    "generator": "gen-moves.mjs",
+    "why": "MOVES[name] and the moves made from one"
+   },
+   {
+    "path": "world.fighters[].body.inputs",
+    "owner": "BodyInputs",
+    "generator": "gen-body.mjs",
+    "why": "body.js normaliseInputs: DEFAULT_INPUTS spread with the cast's"
+   },
+   {
+    "path": "world.fighters[].body.gear.protection",
+    "owner": "OutfitProtection",
+    "generator": "gen-outfits.mjs",
+    "why": "outfits.js:4455 layeredProtection over `{ ...NO_PROTECTION, ...spec.protection }`"
+   },
+   {
+    "path": "world.fighters[].body.gear.under",
+    "owner": "UnderArmourSpec",
+    "generator": "gen-outfits.mjs",
+    "why": "outfits.js:4441, :4462 underArmourOf: UNDER_ARMOUR[key]"
+   },
+   {
+    "path": "world.fighters[].body.gear.handCover",
+    "owner": "HandCover",
+    "generator": "gen-outfits.mjs",
+    "why": "outfits.js:4465 HAND_COVERS[...] or the arm piece's"
+   },
+   {
+    "path": "world.fighters[].body.gear.footCover",
+    "owner": "FootCover",
+    "generator": "gen-outfits.mjs",
+    "why": "outfits.js:4467 footCoverOf: FOOT_COVERS[kind]"
+   },
+   {
+    "path": "world.fighters[].body.gear.cover.also",
+    "owner": "OutfitSpec.coverAlso",
+    "generator": "gen-outfits.mjs",
+    "why": "outfits.js:4470 `spec.coverAlso ?? null`"
+   },
+   {
+    "path": "world.fighters[].body.gear.gaps",
+    "owner": "OutfitGaps",
+    "generator": "gen-outfits.mjs",
+    "why": "outfits.js:4499 spec.gaps or gapsWithArms/gapsWithHelm of it"
+   },
+   {
+    "path": "world.fighters[].body.gear.helmet",
+    "owner": "HelmetSpec",
+    "generator": "gen-outfits.mjs",
+    "why": "outfits.js:4503 HELMETS[kind], NO_HELMET or the kit's own"
+   },
+   {
+    "path": "world.fighters[].body.gear.damageDealt",
+    "owner": "OutfitDamageDealt",
+    "generator": "gen-outfits.mjs",
+    "why": "outfits.js:4532 `{ hand: 1, foot: 1, ...spec.damageDealt }`"
+   },
+   {
+    "path": "world.fighters[].body.gear.drill",
+    "owner": "OutfitSpec.drill",
+    "generator": "gen-outfits.mjs",
+    "why": "outfits.js:4490 `spec.drill ?? null`"
+   },
+   {
+    "path": "world.fighters[].body.gear.fireproof",
+    "owner": "OutfitSpec.fireproof",
+    "generator": "gen-outfits.mjs",
+    "why": "outfits.js:4494 `spec.fireproof ?? null`"
+   },
+   {
+    "path": "world.fighters[].body.gear.mounted",
+    "owner": "OutfitSpec.mounted",
+    "generator": "gen-outfits.mjs",
+    "why": "outfits.js:4521 `spec.mounted ?? null`"
+   },
+   {
+    "path": "world.fighters[].body.gear.quiver",
+    "owner": "OutfitSpec.quiver",
+    "generator": "gen-outfits.mjs",
+    "why": "outfits.js:4528 `spec.quiver ?? null`"
+   },
+   {
+    "path": "world.fighters[].body.gear.assist",
+    "owner": "OutfitSpec.assist",
+    "generator": "gen-outfits.mjs",
+    "why": "outfits.js:4535 `spec.assist ?? null`"
    }
-  ],
-  "provisionalClashes": [
-   "OutfitSpec (Core/Gear/OutfitsTables.g.cs)",
-   "WeaponSpec (Core/Gear/WeaponsTables.g.cs)",
-   "ShieldSpec (Core/Gear/WeaponsTables.g.cs)"
   ]
  },
  "shared": [
@@ -7596,8 +7485,8 @@
     {
      "key": "inputs",
      "name": "Inputs",
-     "type": "BodyInputsRecord",
-     "seen": "object:BodyInputsRecord|absent"
+     "type": "Hacs.Sim.Body.BodyInputs",
+     "seen": "object:Hacs.Sim.Body.BodyInputs|absent"
     },
     {
      "key": "heightM",
@@ -8143,8 +8032,8 @@
     {
      "key": "spec",
      "name": "Spec",
-     "type": "PunchSpec",
-     "seen": "object:PunchSpec"
+     "type": "MoveSpec",
+     "seen": "object:MoveSpec"
     },
     {
      "key": "zone",
@@ -8691,7 +8580,7 @@
      "key": "handling",
      "name": "Handling",
      "type": "Handling",
-     "seen": "object:Handling"
+     "seen": "object:Handling|undefined (UNDEFINED: weapons.js:2721 createWeapon sets `handling: undefined` (armFighter then sets it))"
     },
     {
      "key": "charges",
@@ -11355,166 +11244,6 @@
    ]
   },
   {
-   "name": "BodyInputsRecord",
-   "path": "world.fighters[].body.inputs",
-   "labels": [
-    "world.fighters[].body.inputs"
-   ],
-   "instances": 368426,
-   "fields": [
-    {
-     "key": "name",
-     "name": "Name",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "sex",
-     "name": "Sex",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "heightCm",
-     "name": "HeightCm",
-     "type": "double",
-     "seen": "number(int)"
-    },
-    {
-     "key": "frame",
-     "name": "Frame",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "age",
-     "name": "Age",
-     "type": "double",
-     "seen": "number(int)"
-    },
-    {
-     "key": "exercise",
-     "name": "Exercise",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "calories",
-     "name": "Calories",
-     "type": "double",
-     "seen": "number(int)"
-    },
-    {
-     "key": "style",
-     "name": "Style",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "skill",
-     "name": "Skill",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "look",
-     "name": "Look",
-     "type": "Look",
-     "seen": "object:Look"
-    },
-    {
-     "key": "outfit",
-     "name": "Outfit",
-     "type": "Outfit",
-     "seen": "object:Outfit"
-    },
-    {
-     "key": "accessories",
-     "name": "Accessories",
-     "type": "List<string>",
-     "seen": "array"
-    },
-    {
-     "key": "training",
-     "name": "Training",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "bodyFat",
-     "name": "BodyFat",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "aptitude",
-     "name": "Aptitude",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "rankUnit",
-     "name": "RankUnit",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "polity",
-     "name": "Polity",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "simple",
-     "name": "Simple",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "mounted",
-     "name": "Mounted",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "rosterKey",
-     "name": "RosterKey",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "undealt",
-     "name": "Undealt",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "charging",
-     "name": "Charging",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "hero",
-     "name": "Hero",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "leads",
-     "name": "Leads",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "build",
-     "name": "Build",
-     "type": "Hacs.Sim.Body.BodyBuild",
-     "seen": "never (ADDED: body.js:921-997 a fixed build (robots, animals); C6a's BodyBuild)"
-    }
-   ]
-  },
-  {
    "name": "GearTraits",
    "path": "world.fighters[].body.gear",
    "labels": [
@@ -11573,8 +11302,8 @@
     {
      "key": "protection",
      "name": "Protection",
-     "type": "Protection",
-     "seen": "object:Protection"
+     "type": "OutfitProtection",
+     "seen": "object:OutfitProtection"
     },
     {
      "key": "metal",
@@ -11585,8 +11314,8 @@
     {
      "key": "under",
      "name": "Under",
-     "type": "Under",
-     "seen": "null|object:Under"
+     "type": "UnderArmourSpec",
+     "seen": "null|object:UnderArmourSpec"
     },
     {
      "key": "deflects",
@@ -11597,14 +11326,14 @@
     {
      "key": "handCover",
      "name": "HandCover",
-     "type": "GearTraitsHandCover",
-     "seen": "null|object:GearTraitsHandCover"
+     "type": "HandCover",
+     "seen": "null|object:HandCover"
     },
     {
      "key": "footCover",
      "name": "FootCover",
-     "type": "GearTraitsFootCover",
-     "seen": "null|object:GearTraitsFootCover"
+     "type": "FootCover",
+     "seen": "null|object:FootCover"
     },
     {
      "key": "cover",
@@ -11651,7 +11380,7 @@
     {
      "key": "drill",
      "name": "Drill",
-     "type": "JsValue",
+     "type": "OutfitDrill",
      "seen": "null"
     },
     {
@@ -11663,7 +11392,7 @@
     {
      "key": "fireproof",
      "name": "Fireproof",
-     "type": "JsValue",
+     "type": "OutfitFireproof",
      "seen": "null"
     },
     {
@@ -11675,8 +11404,8 @@
     {
      "key": "gaps",
      "name": "Gaps",
-     "type": "Gaps",
-     "seen": "null|object:Gaps"
+     "type": "OutfitGaps",
+     "seen": "null|object:OutfitGaps"
     },
     {
      "key": "headBulk",
@@ -11687,8 +11416,8 @@
     {
      "key": "helmet",
      "name": "Helmet",
-     "type": "Helmet",
-     "seen": "object:Helmet"
+     "type": "HelmetSpec",
+     "seen": "object:HelmetSpec"
     },
     {
      "key": "helmetHold",
@@ -11735,7 +11464,7 @@
     {
      "key": "mounted",
      "name": "Mounted",
-     "type": "JsValue",
+     "type": "OutfitMounted",
      "seen": "null"
     },
     {
@@ -11759,7 +11488,7 @@
     {
      "key": "quiver",
      "name": "Quiver",
-     "type": "JsValue",
+     "type": "double?",
      "seen": "null"
     },
     {
@@ -11771,13 +11500,13 @@
     {
      "key": "damageDealt",
      "name": "DamageDealt",
-     "type": "DamageDealt",
-     "seen": "object:DamageDealt"
+     "type": "OutfitDamageDealt",
+     "seen": "object:OutfitDamageDealt"
     },
     {
      "key": "assist",
      "name": "Assist",
-     "type": "JsValue",
+     "type": "OutfitAssist",
      "seen": "null"
     },
     {
@@ -12342,280 +12071,6 @@
    ]
   },
   {
-   "name": "PunchSpec",
-   "path": "world.fighters[].punch.spec",
-   "labels": [
-    "world.fighters[].punch.spec"
-   ],
-   "instances": 73300,
-   "fields": [
-    {
-     "key": "kind",
-     "name": "Kind",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "limb",
-     "name": "Limb",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "path",
-     "name": "Path",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "mode",
-     "name": "Mode",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "grip",
-     "name": "Grip",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "from",
-     "name": "From",
-     "type": "From",
-     "seen": "object:From|absent"
-    },
-    {
-     "key": "windup",
-     "name": "Windup",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "extendUntil",
-     "name": "ExtendUntil",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "duration",
-     "name": "Duration",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "twist",
-     "name": "Twist",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "lean",
-     "name": "Lean",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "shift",
-     "name": "Shift",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "depth",
-     "name": "Depth",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "step",
-     "name": "Step",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "cost",
-     "name": "Cost",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "mass",
-     "name": "Mass",
-     "type": "Mass",
-     "seen": "object:Mass"
-    },
-    {
-     "key": "rotation",
-     "name": "Rotation",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "zones",
-     "name": "Zones",
-     "type": "List<string>",
-     "seen": "array"
-    },
-    {
-     "key": "reach",
-     "name": "Reach",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "sweep",
-     "name": "Sweep",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "mid",
-     "name": "Mid",
-     "type": "double[]",
-     "seen": "array|absent"
-    },
-    {
-     "key": "to",
-     "name": "To",
-     "type": "To",
-     "seen": "object:To|absent"
-    },
-    {
-     "key": "half",
-     "name": "Half",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "placed",
-     "name": "Placed",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "dip",
-     "name": "Dip",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "extendShare",
-     "name": "ExtendShare",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "hilt",
-     "name": "Hilt",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "coil",
-     "name": "Coil",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "stepLead",
-     "name": "StepLead",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "range",
-     "name": "Range",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "meet",
-     "name": "Meet",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "contactAt",
-     "name": "ContactAt",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "push",
-     "name": "Push",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "shove",
-     "name": "Shove",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "harm",
-     "name": "Harm",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "contactSeconds",
-     "name": "ContactSeconds",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "refWeapon",
-     "name": "RefWeapon",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "lead",
-     "name": "Lead",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "fits",
-     "name": "Fits",
-     "type": "Fits",
-     "seen": "object:Fits|absent"
-    },
-    {
-     "key": "hook",
-     "name": "Hook",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "fireAt",
-     "name": "FireAt",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "quickFireAt",
-     "name": "QuickFireAt",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "holdHeading",
-     "name": "HoldHeading",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "couched",
-     "name": "Couched",
-     "type": "Couched",
-     "seen": "object:Couched|absent"
-    }
-   ]
-  },
-  {
    "name": "PunchFinisher",
    "path": "world.fighters[].punch.finisher",
    "labels": [
@@ -12692,363 +12147,6 @@
      "name": "Clear",
      "type": "bool",
      "seen": "boolean"
-    }
-   ]
-  },
-  {
-   "name": "ShieldSpec",
-   "path": "world.fighters[].shield.spec",
-   "labels": [
-    "world.fighters[].shield.spec"
-   ],
-   "instances": 664,
-   "fields": [
-    {
-     "key": "label",
-     "name": "Label",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "radius",
-     "name": "Radius",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "mass",
-     "name": "Mass",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "offset",
-     "name": "Offset",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "armHarm",
-     "name": "ArmHarm",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "hold",
-     "name": "Hold",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "look",
-     "name": "Look",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "material",
-     "name": "Material",
-     "type": "string",
-     "seen": "string"
-    }
-   ]
-  },
-  {
-   "name": "WeaponSpec",
-   "path": "world.fighters[].weapon.spec",
-   "labels": [
-    "world.fighters[].weapon.spec",
-    "memo.poleSpecs<><>"
-   ],
-   "instances": 6337011,
-   "fields": [
-    {
-     "key": "label",
-     "name": "Label",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "hands",
-     "name": "Hands",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "length",
-     "name": "Length",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "strikeFrom",
-     "name": "StrikeFrom",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "handle",
-     "name": "Handle",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "spacing",
-     "name": "Spacing",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "mass",
-     "name": "Mass",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "balance",
-     "name": "Balance",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "radius",
-     "name": "Radius",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "harm",
-     "name": "Harm",
-     "type": "Harm",
-     "seen": "object:Harm"
-    },
-    {
-     "key": "contactSeconds",
-     "name": "ContactSeconds",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "rotation",
-     "name": "Rotation",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "wrist",
-     "name": "Wrist",
-     "type": "Wrist",
-     "seen": "object:Wrist"
-    },
-    {
-     "key": "threat",
-     "name": "Threat",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "art",
-     "name": "Art",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "crossGuard",
-     "name": "CrossGuard",
-     "type": "CrossGuard",
-     "seen": "object:CrossGuard|absent"
-    },
-    {
-     "key": "halfSword",
-     "name": "HalfSword",
-     "type": "WeaponSpecHalfSword",
-     "seen": "object:WeaponSpecHalfSword|absent"
-    },
-    {
-     "key": "curve",
-     "name": "Curve",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "oneHand",
-     "name": "OneHand",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "pointWidth",
-     "name": "PointWidth",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "leadAhead",
-     "name": "LeadAhead",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "build",
-     "name": "Build",
-     "type": "WeaponSpecBuild",
-     "seen": "object:WeaponSpecBuild|absent"
-    },
-    {
-     "key": "crush",
-     "name": "Crush",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "face",
-     "name": "Face",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "beak",
-     "name": "Beak",
-     "type": "Beak",
-     "seen": "object:Beak|absent"
-    },
-    {
-     "key": "pointFrom",
-     "name": "PointFrom",
-     "type": "double?",
-     "seen": "number(int)|absent"
-    },
-    {
-     "key": "grip",
-     "name": "Grip",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "setsForHorse",
-     "name": "SetsForHorse",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "gripOf",
-     "name": "GripOf",
-     "type": "WeaponSpec",
-     "seen": "object:WeaponSpec|absent"
-    },
-    {
-     "key": "ricasso",
-     "name": "Ricasso",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "slides",
-     "name": "Slides",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "ends",
-     "name": "Ends",
-     "type": "double?",
-     "seen": "number(int)|absent"
-    },
-    {
-     "key": "edgeLeads",
-     "name": "EdgeLeads",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "hand",
-     "name": "Hand",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "ranged",
-     "name": "Ranged",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "bow",
-     "name": "Bow",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "drawN",
-     "name": "DrawN",
-     "type": "double?",
-     "seen": "number(int)|absent"
-    },
-    {
-     "key": "cast",
-     "name": "Cast",
-     "type": "Cast",
-     "seen": "object:Cast|absent"
-    },
-    {
-     "key": "ammo",
-     "name": "Ammo",
-     "type": "double?",
-     "seen": "number(int)|absent"
-    },
-    {
-     "key": "flag",
-     "name": "Flag",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "supportAhead",
-     "name": "SupportAhead",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "longGun",
-     "name": "LongGun",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "edgeUp",
-     "name": "EdgeUp",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "muzzle",
-     "name": "Muzzle",
-     "type": "double[]",
-     "seen": "array|absent"
-    },
-    {
-     "key": "shot",
-     "name": "Shot",
-     "type": "Shot",
-     "seen": "object:Shot|absent"
-    },
-    {
-     "key": "makes",
-     "name": "Makes",
-     "type": "OrderedMap<string, Make>",
-     "seen": "object:dict|absent"
-    },
-    {
-     "key": "head",
-     "name": "Head",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "heldFast",
-     "name": "HeldFast",
-     "type": "bool?",
-     "seen": "boolean|absent"
     }
    ]
   },
@@ -13728,8 +12826,8 @@
     {
      "key": "shaftRadius",
      "name": "ShaftRadius",
-     "type": "double",
-     "seen": "number"
+     "type": "double?",
+     "seen": "number|undefined (UNDEFINED: weapons.js:1744 buildOf: `own.shaftRadius ?? spec.radius`, undefined for a spec with neither)"
     },
     {
      "key": "langets",
@@ -14007,294 +13105,6 @@
    ]
   },
   {
-   "name": "Look",
-   "path": "world.fighters[].body.inputs.look",
-   "labels": [
-    "world.fighters[].body.inputs.look"
-   ],
-   "instances": 368426,
-   "fields": [
-    {
-     "key": "skinTone",
-     "name": "SkinTone",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "hairStyle",
-     "name": "HairStyle",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "hairColor",
-     "name": "HairColor",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "facialHair",
-     "name": "FacialHair",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "eyeColor",
-     "name": "EyeColor",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "hairDealt",
-     "name": "HairDealt",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "faceRegion",
-     "name": "FaceRegion",
-     "type": "string",
-     "seen": "string|absent"
-    }
-   ]
-  },
-  {
-   "name": "Outfit",
-   "path": "world.fighters[].body.inputs.outfit",
-   "labels": [
-    "world.fighters[].body.inputs.outfit"
-   ],
-   "instances": 368426,
-   "fields": [
-    {
-     "key": "kind",
-     "name": "Kind",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "design",
-     "name": "Design",
-     "type": "double?",
-     "seen": "number(int)|absent"
-    },
-    {
-     "key": "badge",
-     "name": "Badge",
-     "type": "Badge",
-     "seen": "object:Badge|absent"
-    },
-    {
-     "key": "theme",
-     "name": "Theme",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "paint",
-     "name": "Paint",
-     "type": "OrderedMap<string, string>",
-     "seen": "object:dict|absent"
-    },
-    {
-     "key": "colors",
-     "name": "Colors",
-     "type": "Colors",
-     "seen": "object:Colors|absent"
-    },
-    {
-     "key": "tear",
-     "name": "Tear",
-     "type": "Tear",
-     "seen": "object:Tear|absent"
-    },
-    {
-     "key": "tint",
-     "name": "Tint",
-     "type": "Tint",
-     "seen": "null|object:Tint|absent"
-    },
-    {
-     "key": "banner",
-     "name": "Banner",
-     "type": "string",
-     "seen": "null|string|absent"
-    },
-    {
-     "key": "crest",
-     "name": "Crest",
-     "type": "Crest",
-     "seen": "object:Crest|absent"
-    },
-    {
-     "key": "under",
-     "name": "Under",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "bareHead",
-     "name": "BareHead",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    }
-   ]
-  },
-  {
-   "name": "Protection",
-   "path": "world.fighters[].body.gear.protection",
-   "labels": [
-    "world.fighters[].body.gear.protection"
-   ],
-   "instances": 368426,
-   "fields": [
-    {
-     "key": "blunt",
-     "name": "Blunt",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "cut",
-     "name": "Cut",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "pierce",
-     "name": "Pierce",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "bullet",
-     "name": "Bullet",
-     "type": "Bullet",
-     "seen": "object:Bullet"
-    },
-    {
-     "key": "bites",
-     "name": "Bites",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "regions",
-     "name": "Regions",
-     "type": "OrderedMap<string, Region>",
-     "seen": "object:dict|absent"
-    }
-   ]
-  },
-  {
-   "name": "Under",
-   "path": "world.fighters[].body.gear.under",
-   "labels": [
-    "world.fighters[].body.gear.under"
-   ],
-   "instances": 724,
-   "fields": [
-    {
-     "key": "label",
-     "name": "Label",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "extraMass",
-     "name": "ExtraMass",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "guard",
-     "name": "Guard",
-     "type": "Guard",
-     "seen": "object:Guard"
-    },
-    {
-     "key": "bullet",
-     "name": "Bullet",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "covers",
-     "name": "Covers",
-     "type": "List<string>",
-     "seen": "array"
-    },
-    {
-     "key": "zones",
-     "name": "Zones",
-     "type": "List<string>",
-     "seen": "array"
-    },
-    {
-     "key": "skin",
-     "name": "Skin",
-     "type": "Skin",
-     "seen": "object:Skin"
-    }
-   ]
-  },
-  {
-   "name": "GearTraitsHandCover",
-   "path": "world.fighters[].body.gear.handCover",
-   "labels": [
-    "world.fighters[].body.gear.handCover"
-   ],
-   "instances": 21517,
-   "fields": [
-    {
-     "key": "blunt",
-     "name": "Blunt",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "cut",
-     "name": "Cut",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "pierce",
-     "name": "Pierce",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "GearTraitsFootCover",
-   "path": "world.fighters[].body.gear.footCover",
-   "labels": [
-    "world.fighters[].body.gear.footCover"
-   ],
-   "instances": 22416,
-   "fields": [
-    {
-     "key": "blunt",
-     "name": "Blunt",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "cut",
-     "name": "Cut",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "pierce",
-     "name": "Pierce",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
    "name": "Cover",
    "path": "world.fighters[].body.gear.cover",
    "labels": [
@@ -14329,8 +13139,8 @@
     {
      "key": "also",
      "name": "Also",
-     "type": "Also",
-     "seen": "null|object:Also"
+     "type": "JsValue",
+     "seen": "null|object:record"
     },
     {
      "key": "head",
@@ -14343,133 +13153,6 @@
      "name": "Aventail",
      "type": "string",
      "seen": "null|string"
-    }
-   ]
-  },
-  {
-   "name": "Gaps",
-   "path": "world.fighters[].body.gear.gaps",
-   "labels": [
-    "memo.setSpecs<>.gaps"
-   ],
-   "instances": 835030,
-   "fields": [
-    {
-     "key": "mail",
-     "name": "Mail",
-     "type": "JsValue",
-     "seen": "string|array|absent"
-    },
-    {
-     "key": "thrust",
-     "name": "Thrust",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "under",
-     "name": "Under",
-     "type": "GapsUnder",
-     "seen": "object:GapsUnder|absent"
-    },
-    {
-     "key": "closed",
-     "name": "Closed",
-     "type": "List<string>",
-     "seen": "array|absent"
-    },
-    {
-     "key": "swing",
-     "name": "Swing",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "lacing",
-     "name": "Lacing",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "mailMake",
-     "name": "MailMake",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "hung",
-     "name": "Hung",
-     "type": "OrderedMap<string, Hung>",
-     "seen": "object:dict|absent"
-    },
-    {
-     "key": "opens",
-     "name": "Opens",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    }
-   ]
-  },
-  {
-   "name": "Helmet",
-   "path": "world.fighters[].body.gear.helmet",
-   "labels": [
-    "world.fighters[].body.gear.helmet",
-    "memo.setSpecs<>.helmet"
-   ],
-   "instances": 617406,
-   "fields": [
-    {
-     "key": "mass",
-     "name": "Mass",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "padding",
-     "name": "Padding",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "curve",
-     "name": "Curve",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "hold",
-     "name": "Hold",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "face",
-     "name": "Face",
-     "type": "string",
-     "seen": "string|absent"
-    }
-   ]
-  },
-  {
-   "name": "DamageDealt",
-   "path": "world.fighters[].body.gear.damageDealt",
-   "labels": [
-    "world.fighters[].body.gear.damageDealt"
-   ],
-   "instances": 368426,
-   "fields": [
-    {
-     "key": "hand",
-     "name": "Hand",
-     "type": "double",
-     "seen": "number(int)"
-    },
-    {
-     "key": "foot",
-     "name": "Foot",
-     "type": "double",
-     "seen": "number(int)"
     }
    ]
   },
@@ -14612,481 +13295,6 @@
      "name": "Clear",
      "type": "Clear",
      "seen": "object:Clear|absent"
-    }
-   ]
-  },
-  {
-   "name": "From",
-   "path": "world.fighters[].punch.spec.from",
-   "labels": [
-    "world.fighters[].punch.spec.from"
-   ],
-   "instances": 70166,
-   "fields": [
-    {
-     "key": "hand",
-     "name": "Hand",
-     "type": "double[]",
-     "seen": "array"
-    },
-    {
-     "key": "dir",
-     "name": "Dir",
-     "type": "double[]",
-     "seen": "array"
-    }
-   ]
-  },
-  {
-   "name": "Mass",
-   "path": "world.fighters[].punch.spec.mass",
-   "labels": [
-    "world.fighters[].punch.spec.mass"
-   ],
-   "instances": 73242,
-   "fields": [
-    {
-     "key": "arm",
-     "name": "Arm",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "body",
-     "name": "Body",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "leg",
-     "name": "Leg",
-     "type": "double?",
-     "seen": "number|absent"
-    }
-   ]
-  },
-  {
-   "name": "To",
-   "path": "world.fighters[].punch.spec.to",
-   "labels": [
-    "world.fighters[].punch.spec.to"
-   ],
-   "instances": 36683,
-   "fields": [
-    {
-     "key": "hand",
-     "name": "Hand",
-     "type": "double[]",
-     "seen": "array"
-    },
-    {
-     "key": "dir",
-     "name": "Dir",
-     "type": "double[]",
-     "seen": "array"
-    }
-   ]
-  },
-  {
-   "name": "Fits",
-   "path": "world.fighters[].punch.spec.fits",
-   "labels": [
-    "world.fighters[].punch.spec.fits"
-   ],
-   "instances": 5366,
-   "fields": [
-    {
-     "key": "far",
-     "name": "Far",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "near",
-     "name": "Near",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "inLine",
-     "name": "InLine",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "open",
-     "name": "Open",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "guardHigh",
-     "name": "GuardHigh",
-     "type": "double?",
-     "seen": "number|absent"
-    }
-   ]
-  },
-  {
-   "name": "Couched",
-   "path": "world.fighters[].punch.spec.couched",
-   "labels": [
-    "world.fighters[].punch.spec.couched"
-   ],
-   "instances": 379,
-   "fields": [
-    {
-     "key": "carry",
-     "name": "Carry",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "drive",
-     "name": "Drive",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "lead",
-     "name": "Lead",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "wander",
-     "name": "Wander",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "swing",
-     "name": "Swing",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "Harm",
-   "path": "world.fighters[].weapon.spec.harm",
-   "labels": [
-    "world.fighters[].weapon.spec.harm"
-   ],
-   "instances": 90559,
-   "fields": [
-    {
-     "key": "swing",
-     "name": "Swing",
-     "type": "Swing",
-     "seen": "object:Swing"
-    },
-    {
-     "key": "thrust",
-     "name": "Thrust",
-     "type": "Thrust",
-     "seen": "object:Thrust"
-    }
-   ]
-  },
-  {
-   "name": "Wrist",
-   "path": "world.fighters[].weapon.spec.wrist",
-   "labels": [
-    "world.fighters[].weapon.spec.wrist"
-   ],
-   "instances": 90559,
-   "fields": [
-    {
-     "key": "omega",
-     "name": "Omega",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "zeta",
-     "name": "Zeta",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "CrossGuard",
-   "path": "world.fighters[].weapon.spec.crossGuard",
-   "labels": [
-    "world.fighters[].weapon.spec.crossGuard"
-   ],
-   "instances": 40321,
-   "fields": [
-    {
-     "key": "cross",
-     "name": "Cross",
-     "type": "Cross",
-     "seen": "object:Cross|absent"
-    },
-    {
-     "key": "tsuba",
-     "name": "Tsuba",
-     "type": "Tsuba",
-     "seen": "object:Tsuba|absent"
-    },
-    {
-     "key": "guard",
-     "name": "Guard",
-     "type": "CrossGuardGuard",
-     "seen": "object:CrossGuardGuard|absent"
-    },
-    {
-     "key": "hooks",
-     "name": "Hooks",
-     "type": "Hooks",
-     "seen": "object:Hooks|absent"
-    },
-    {
-     "key": "disc",
-     "name": "Disc",
-     "type": "Disc",
-     "seen": "object:Disc|absent"
-    }
-   ]
-  },
-  {
-   "name": "WeaponSpecHalfSword",
-   "path": "world.fighters[].weapon.spec.halfSword",
-   "labels": [
-    "world.fighters[].weapon.spec.halfSword"
-   ],
-   "instances": 26026,
-   "fields": [
-    {
-     "key": "along",
-     "name": "Along",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "guard",
-     "name": "Guard",
-     "type": "WeaponSpecHalfSwordGuard",
-     "seen": "object:WeaponSpecHalfSwordGuard"
-    },
-    {
-     "key": "move",
-     "name": "Move",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "low",
-     "name": "Low",
-     "type": "Low",
-     "seen": "object:Low"
-    }
-   ]
-  },
-  {
-   "name": "WeaponSpecBuild",
-   "path": "world.fighters[].weapon.spec.build",
-   "labels": [
-    "world.fighters[].weapon.spec.build"
-   ],
-   "instances": 22433,
-   "fields": [
-    {
-     "key": "shaftRadius",
-     "name": "ShaftRadius",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "langets",
-     "name": "Langets",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "shaft",
-     "name": "Shaft",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "wooden",
-     "name": "Wooden",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    }
-   ]
-  },
-  {
-   "name": "Beak",
-   "path": "world.fighters[].weapon.spec.beak",
-   "labels": [
-    "world.fighters[].weapon.spec.beak"
-   ],
-   "instances": 7706,
-   "fields": [
-    {
-     "key": "pierce",
-     "name": "Pierce",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "blunt",
-     "name": "Blunt",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "Cast",
-   "path": "world.fighters[].weapon.spec.cast",
-   "labels": [
-    "world.fighters[].weapon.spec.cast"
-   ],
-   "instances": 1203,
-   "fields": [
-    {
-     "key": "drawLength",
-     "name": "DrawLength",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "brace",
-     "name": "Brace",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "fullness",
-     "name": "Fullness",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "kept",
-     "name": "Kept",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "virtualKg",
-     "name": "VirtualKg",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "arrowKg",
-     "name": "ArrowKg",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "Shot",
-   "path": "world.fighters[].weapon.spec.shot",
-   "labels": [
-    "world.fighters[].weapon.spec.shot",
-    "world.fighters[].weapon.spec.makes.chinese.shot",
-    "world.fighters[].weapon.spec.makes.manchu.shot",
-    "world.fighters[].weapon.spec.makes.plumbLine.shot"
-   ],
-   "instances": 3766,
-   "fields": [
-    {
-     "key": "projectile",
-     "name": "Projectile",
-     "type": "ShotProjectile",
-     "seen": "object:ShotProjectile"
-    },
-    {
-     "key": "energy",
-     "name": "Energy",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "lethal",
-     "name": "Lethal",
-     "type": "Lethal",
-     "seen": "object:Lethal"
-    },
-    {
-     "key": "bleed",
-     "name": "Bleed",
-     "type": "Bleed",
-     "seen": "object:Bleed"
-    },
-    {
-     "key": "limbBreak",
-     "name": "LimbBreak",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "impulse",
-     "name": "Impulse",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "recoil",
-     "name": "Recoil",
-     "type": "double",
-     "seen": "number(int)"
-    },
-    {
-     "key": "spread",
-     "name": "Spread",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "movingSpread",
-     "name": "MovingSpread",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "misfire",
-     "name": "Misfire",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "rainMisfire",
-     "name": "RainMisfire",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "reloadSeconds",
-     "name": "ReloadSeconds",
-     "type": "double",
-     "seen": "number(int)"
-    },
-    {
-     "key": "ammo",
-     "name": "Ammo",
-     "type": "double",
-     "seen": "number(int)"
-    },
-    {
-     "key": "barrels",
-     "name": "Barrels",
-     "type": "double?",
-     "seen": "number(int)|absent"
-    },
-    {
-     "key": "between",
-     "name": "Between",
-     "type": "double?",
-     "seen": "number|absent"
     }
    ]
   },
@@ -15350,263 +13558,6 @@
    ]
   },
   {
-   "name": "Badge",
-   "path": "world.fighters[].body.inputs.outfit.badge",
-   "labels": [
-    "world.fighters[].body.inputs.outfit.badge"
-   ],
-   "instances": 113,
-   "fields": [
-    {
-     "key": "field",
-     "name": "Field",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "mark",
-     "name": "Mark",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "color",
-     "name": "Color",
-     "type": "string",
-     "seen": "string"
-    }
-   ]
-  },
-  {
-   "name": "Colors",
-   "path": "world.fighters[].body.inputs.outfit.colors",
-   "labels": [
-    "world.fighters[].body.inputs.outfit.colors"
-   ],
-   "instances": 45574,
-   "fields": [
-    {
-     "key": "top",
-     "name": "Top",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "bottom",
-     "name": "Bottom",
-     "type": "string",
-     "seen": "string|absent"
-    }
-   ]
-  },
-  {
-   "name": "Tear",
-   "path": "world.fighters[].body.inputs.outfit.tear",
-   "labels": [
-    "world.fighters[].body.inputs.outfit.tear"
-   ],
-   "instances": 226,
-   "fields": [
-    {
-     "key": "seed",
-     "name": "Seed",
-     "type": "double",
-     "seen": "number(int)"
-    },
-    {
-     "key": "amount",
-     "name": "Amount",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "sleeve",
-     "name": "Sleeve",
-     "type": "string",
-     "seen": "string"
-    }
-   ]
-  },
-  {
-   "name": "Tint",
-   "path": "world.fighters[].body.inputs.outfit.tint",
-   "labels": [
-    "world.fighters[].body.inputs.outfit.tint"
-   ],
-   "instances": 4520,
-   "fields": [
-    {
-     "key": "armor",
-     "name": "Armor",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "lace",
-     "name": "Lace",
-     "type": "string",
-     "seen": "string"
-    }
-   ]
-  },
-  {
-   "name": "Crest",
-   "path": "world.fighters[].body.inputs.outfit.crest",
-   "labels": [
-    "world.fighters[].body.inputs.outfit.crest"
-   ],
-   "instances": 113,
-   "fields": [
-    {
-     "key": "mark",
-     "name": "Mark",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "color",
-     "name": "Color",
-     "type": "string",
-     "seen": "string"
-    }
-   ]
-  },
-  {
-   "name": "Bullet",
-   "path": "world.fighters[].body.gear.protection.bullet",
-   "labels": [
-    "world.fighters[].body.gear.protection.bullet",
-    "memo.setSpecs<>.protection.bullet"
-   ],
-   "instances": 2563478,
-   "fields": [
-    {
-     "key": "head",
-     "name": "Head",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "torso",
-     "name": "Torso",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "limb",
-     "name": "Limb",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "Guard",
-   "path": "world.fighters[].body.gear.under.guard",
-   "labels": [
-    "world.fighters[].body.gear.under.guard"
-   ],
-   "instances": 724,
-   "fields": [
-    {
-     "key": "blunt",
-     "name": "Blunt",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "cut",
-     "name": "Cut",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "pierce",
-     "name": "Pierce",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "Skin",
-   "path": "world.fighters[].body.gear.under.skin",
-   "labels": [
-    "world.fighters[].body.gear.under.skin"
-   ],
-   "instances": 724,
-   "fields": [
-    {
-     "key": "trunk",
-     "name": "Trunk",
-     "type": "double",
-     "seen": "number(int)"
-    },
-    {
-     "key": "limb",
-     "name": "Limb",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "Also",
-   "path": "world.fighters[].body.gear.cover.also",
-   "labels": [
-    "memo.setSpecs<>.coverAlso"
-   ],
-   "instances": 61624,
-   "fields": [
-    {
-     "key": "trunk",
-     "name": "Trunk",
-     "type": "List<List<JsValue>>",
-     "seen": "array"
-    },
-    {
-     "key": "skirt",
-     "name": "Skirt",
-     "type": "List<List<JsValue>>",
-     "seen": "array"
-    },
-    {
-     "key": "upperArm",
-     "name": "UpperArm",
-     "type": "List<List<JsValue>>",
-     "seen": "array|absent"
-    }
-   ]
-  },
-  {
-   "name": "GapsUnder",
-   "path": "world.fighters[].body.gear.gaps.under",
-   "labels": [
-    "memo.setSpecs<>.gaps.under"
-   ],
-   "instances": 30812,
-   "fields": [
-    {
-     "key": "blunt",
-     "name": "Blunt",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "cut",
-     "name": "Cut",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "pierce",
-     "name": "Pierce",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
    "name": "Tissue",
    "path": "world.fighters[].body.segments<>.tissue",
    "labels": [
@@ -15685,440 +13636,6 @@
      "name": "Seconds",
      "type": "double",
      "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "Swing",
-   "path": "world.fighters[].weapon.spec.harm.swing",
-   "labels": [
-    "world.fighters[].weapon.spec.harm.swing"
-   ],
-   "instances": 90559,
-   "fields": [
-    {
-     "key": "cut",
-     "name": "Cut",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "blunt",
-     "name": "Blunt",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "pierce",
-     "name": "Pierce",
-     "type": "double?",
-     "seen": "number|absent"
-    }
-   ]
-  },
-  {
-   "name": "Thrust",
-   "path": "world.fighters[].weapon.spec.harm.thrust",
-   "labels": [
-    "world.fighters[].weapon.spec.harm.thrust"
-   ],
-   "instances": 90559,
-   "fields": [
-    {
-     "key": "pierce",
-     "name": "Pierce",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "cut",
-     "name": "Cut",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "blunt",
-     "name": "Blunt",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "Cross",
-   "path": "world.fighters[].weapon.spec.crossGuard.cross",
-   "labels": [
-    "world.fighters[].weapon.spec.crossGuard.cross"
-   ],
-   "instances": 33123,
-   "fields": [
-    {
-     "key": "at",
-     "name": "At",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "half",
-     "name": "Half",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "Tsuba",
-   "path": "world.fighters[].weapon.spec.crossGuard.tsuba",
-   "labels": [
-    "world.fighters[].weapon.spec.crossGuard.tsuba"
-   ],
-   "instances": 5035,
-   "fields": [
-    {
-     "key": "at",
-     "name": "At",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "round",
-     "name": "Round",
-     "type": "bool",
-     "seen": "boolean"
-    },
-    {
-     "key": "radius",
-     "name": "Radius",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "CrossGuardGuard",
-   "path": "world.fighters[].weapon.spec.crossGuard.guard",
-   "labels": [
-    "world.fighters[].weapon.spec.crossGuard.guard"
-   ],
-   "instances": 484,
-   "fields": [
-    {
-     "key": "at",
-     "name": "At",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "half",
-     "name": "Half",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "flat",
-     "name": "Flat",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "Hooks",
-   "path": "world.fighters[].weapon.spec.crossGuard.hooks",
-   "labels": [
-    "world.fighters[].weapon.spec.crossGuard.hooks"
-   ],
-   "instances": 7097,
-   "fields": [
-    {
-     "key": "at",
-     "name": "At",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "half",
-     "name": "Half",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "Disc",
-   "path": "world.fighters[].weapon.spec.crossGuard.disc",
-   "labels": [
-    "world.fighters[].weapon.spec.crossGuard.disc"
-   ],
-   "instances": 1679,
-   "fields": [
-    {
-     "key": "at",
-     "name": "At",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "round",
-     "name": "Round",
-     "type": "bool",
-     "seen": "boolean"
-    },
-    {
-     "key": "radius",
-     "name": "Radius",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "WeaponSpecHalfSwordGuard",
-   "path": "world.fighters[].weapon.spec.halfSword.guard",
-   "labels": [
-    "world.fighters[].weapon.spec.halfSword.guard"
-   ],
-   "instances": 26026,
-   "fields": [
-    {
-     "key": "hand",
-     "name": "Hand",
-     "type": "double[]",
-     "seen": "array"
-    },
-    {
-     "key": "dir",
-     "name": "Dir",
-     "type": "double[]",
-     "seen": "array"
-    }
-   ]
-  },
-  {
-   "name": "Low",
-   "path": "world.fighters[].weapon.spec.halfSword.low",
-   "labels": [
-    "world.fighters[].weapon.spec.halfSword.low"
-   ],
-   "instances": 26026,
-   "fields": [
-    {
-     "key": "guard",
-     "name": "Guard",
-     "type": "LowGuard",
-     "seen": "object:LowGuard"
-    },
-    {
-     "key": "move",
-     "name": "Move",
-     "type": "string",
-     "seen": "string"
-    }
-   ]
-  },
-  {
-   "name": "ShotProjectile",
-   "path": "world.fighters[].weapon.spec.shot.projectile",
-   "labels": [
-    "world.fighters[].weapon.spec.shot.projectile"
-   ],
-   "instances": 1699,
-   "fields": [
-    {
-     "key": "kg",
-     "name": "Kg",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "velocity",
-     "name": "Velocity",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "curve",
-     "name": "Curve",
-     "type": "string",
-     "seen": "string"
-    }
-   ]
-  },
-  {
-   "name": "Lethal",
-   "path": "world.fighters[].weapon.spec.shot.lethal",
-   "labels": [
-    "world.fighters[].weapon.spec.shot.lethal"
-   ],
-   "instances": 1699,
-   "fields": [
-    {
-     "key": "head",
-     "name": "Head",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "torso",
-     "name": "Torso",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "limb",
-     "name": "Limb",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "Bleed",
-   "path": "world.fighters[].weapon.spec.shot.bleed",
-   "labels": [
-    "world.fighters[].weapon.spec.shot.bleed"
-   ],
-   "instances": 1699,
-   "fields": [
-    {
-     "key": "head",
-     "name": "Head",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "torso",
-     "name": "Torso",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "limb",
-     "name": "Limb",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "Make",
-   "path": "world.fighters[].weapon.spec.makes<>",
-   "labels": [
-    "world.fighters[].weapon.spec.makes.chinese",
-    "world.fighters[].weapon.spec.makes.manchu",
-    "world.fighters[].weapon.spec.makes.plumbLine"
-   ],
-   "instances": 2931,
-   "fields": [
-    {
-     "key": "shot",
-     "name": "Shot",
-     "type": "Shot",
-     "seen": "object:Shot"
-    },
-    {
-     "key": "label",
-     "name": "Label",
-     "type": "string",
-     "seen": "string|absent"
-    }
-   ]
-  },
-  {
-   "name": "Region",
-   "path": "world.fighters[].body.gear.protection.regions<>",
-   "labels": [
-    "memo.setSpecs<>.protection.regions.head",
-    "memo.setSpecs<>.protection.regions.limb",
-    "memo.setSpecs<>.protection.regions.Shank",
-    "memo.setSpecs<>.protection.regions.rShank",
-    "memo.setSpecs<>.protection.regions.UpperArm",
-    "memo.setSpecs<>.protection.regions.Forearm",
-    "memo.setSpecs<>.protection.regions.lForearm",
-    "memo.setSpecs<>.protection.regions.Thigh"
-   ],
-   "instances": 4170810,
-   "fields": [
-    {
-     "key": "blunt",
-     "name": "Blunt",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "cut",
-     "name": "Cut",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "pierce",
-     "name": "Pierce",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "deflects",
-     "name": "Deflects",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "worn",
-     "name": "Worn",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    }
-   ]
-  },
-  {
-   "name": "Hung",
-   "path": "world.fighters[].body.gear.gaps.hung<>",
-   "labels": [
-    "memo.setSpecs<>.gaps.hung.lUpperArm",
-    "memo.setSpecs<>.gaps.hung.rUpperArm"
-   ],
-   "instances": 61624,
-   "fields": [
-    {
-     "key": "blunt",
-     "name": "Blunt",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "cut",
-     "name": "Cut",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "pierce",
-     "name": "Pierce",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "LowGuard",
-   "path": "world.fighters[].weapon.spec.halfSword.low.guard",
-   "labels": [
-    "world.fighters[].weapon.spec.halfSword.low.guard"
-   ],
-   "instances": 26026,
-   "fields": [
-    {
-     "key": "hand",
-     "name": "Hand",
-     "type": "double[]",
-     "seen": "array"
-    },
-    {
-     "key": "dir",
-     "name": "Dir",
-     "type": "double[]",
-     "seen": "array"
     }
    ]
   },
@@ -16283,1768 +13800,6 @@
      "name": "Found",
      "type": "List<double>",
      "seen": "array"
-    }
-   ]
-  },
-  {
-   "name": "OutfitSpec",
-   "path": "memo.setSpecs<>",
-   "labels": [
-    "memo.setSpecs<>"
-   ],
-   "instances": 3183293,
-   "fields": [
-    {
-     "key": "skill",
-     "name": "Skill",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "faction",
-     "name": "Faction",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "bulletRating",
-     "name": "BulletRating",
-     "type": "double?",
-     "seen": "number(int)|absent"
-    },
-    {
-     "key": "plated",
-     "name": "Plated",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "label",
-     "name": "Label",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "movement",
-     "name": "Movement",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "fists",
-     "name": "Fists",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "sidearm",
-     "name": "Sidearm",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "extraMass",
-     "name": "ExtraMass",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "carriedShare",
-     "name": "CarriedShare",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "courage",
-     "name": "Courage",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "protection",
-     "name": "Protection",
-     "type": "OutfitSpecProtection",
-     "seen": "object:OutfitSpecProtection|absent"
-    },
-    {
-     "key": "designs",
-     "name": "Designs",
-     "type": "List<Design>",
-     "seen": "array"
-    },
-    {
-     "key": "metal",
-     "name": "Metal",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "horse",
-     "name": "Horse",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "barding",
-     "name": "Barding",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "breastplate",
-     "name": "Breastplate",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "defaultHeadgear",
-     "name": "DefaultHeadgear",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "headgear",
-     "name": "Headgear",
-     "type": "List<string>",
-     "seen": "array|absent"
-    },
-    {
-     "key": "finishes",
-     "name": "Finishes",
-     "type": "Finishes",
-     "seen": "object:Finishes|absent"
-    },
-    {
-     "key": "palette",
-     "name": "Palette",
-     "type": "List<List<string>>",
-     "seen": "array|absent"
-    },
-    {
-     "key": "cutProof",
-     "name": "CutProof",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "gaps",
-     "name": "Gaps",
-     "type": "Gaps",
-     "seen": "object:Gaps|absent"
-    },
-    {
-     "key": "deflects",
-     "name": "Deflects",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "family",
-     "name": "Family",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "picked",
-     "name": "Picked",
-     "type": "double[]",
-     "seen": "array|absent"
-    },
-    {
-     "key": "helmet",
-     "name": "Helmet",
-     "type": "Helmet",
-     "seen": "object:Helmet|absent"
-    },
-    {
-     "key": "headBulk",
-     "name": "HeadBulk",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "poise",
-     "name": "Poise",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "headLocked",
-     "name": "HeadLocked",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "skillFactor",
-     "name": "SkillFactor",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "hands",
-     "name": "Hands",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "hairStyle",
-     "name": "HairStyle",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "metalTo",
-     "name": "MetalTo",
-     "type": "List<string>",
-     "seen": "array|absent"
-    },
-    {
-     "key": "spare",
-     "name": "Spare",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "coverAlso",
-     "name": "CoverAlso",
-     "type": "JsValue",
-     "seen": "string|object:Also|absent"
-    },
-    {
-     "key": "drill",
-     "name": "Drill",
-     "type": "Drill",
-     "seen": "object:Drill|absent"
-    },
-    {
-     "key": "frenzy",
-     "name": "Frenzy",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "under",
-     "name": "Under",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "balance",
-     "name": "Balance",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "throwable",
-     "name": "Throwable",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "optionalHead",
-     "name": "OptionalHead",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "fireproof",
-     "name": "Fireproof",
-     "type": "Fireproof",
-     "seen": "object:Fireproof|absent"
-    },
-    {
-     "key": "sight",
-     "name": "Sight",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "kick",
-     "name": "Kick",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "unarmed",
-     "name": "Unarmed",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "machine",
-     "name": "Machine",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "bolted",
-     "name": "Bolted",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "mounted",
-     "name": "Mounted",
-     "type": "Sided<string>",
-     "seen": "object:sided|absent"
-    },
-    {
-     "key": "assist",
-     "name": "Assist",
-     "type": "Assist",
-     "seen": "object:Assist|absent"
-    },
-    {
-     "key": "limbsCarry",
-     "name": "LimbsCarry",
-     "type": "double?",
-     "seen": "number(int)|absent"
-    },
-    {
-     "key": "fistBones",
-     "name": "FistBones",
-     "type": "double?",
-     "seen": "number(int)|absent"
-    },
-    {
-     "key": "limbsProved",
-     "name": "LimbsProved",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "damageDealt",
-     "name": "DamageDealt",
-     "type": "OutfitSpecDamageDealt",
-     "seen": "object:OutfitSpecDamageDealt|absent"
-    }
-   ]
-  },
-  {
-   "name": "OutfitSpecProtection",
-   "path": "memo.setSpecs<>.protection",
-   "labels": [
-    "memo.setSpecs<>.protection"
-   ],
-   "instances": 2690301,
-   "fields": [
-    {
-     "key": "blunt",
-     "name": "Blunt",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "cut",
-     "name": "Cut",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "pierce",
-     "name": "Pierce",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "bullet",
-     "name": "Bullet",
-     "type": "Bullet",
-     "seen": "object:Bullet|absent"
-    },
-    {
-     "key": "regions",
-     "name": "Regions",
-     "type": "OrderedMap<string, Region>",
-     "seen": "object:dict|absent"
-    },
-    {
-     "key": "bites",
-     "name": "Bites",
-     "type": "double?",
-     "seen": "number|absent"
-    }
-   ]
-  },
-  {
-   "name": "Finishes",
-   "path": "memo.setSpecs<>.finishes",
-   "labels": [
-    "memo.setSpecs<>.finishes"
-   ],
-   "instances": 61624,
-   "fields": [
-    {
-     "key": "steels",
-     "name": "Steels",
-     "type": "List<string>",
-     "seen": "array"
-    },
-    {
-     "key": "decors",
-     "name": "Decors",
-     "type": "List<string>",
-     "seen": "array"
-    },
-    {
-     "key": "pieces",
-     "name": "Pieces",
-     "type": "List<string>",
-     "seen": "array"
-    }
-   ]
-  },
-  {
-   "name": "Drill",
-   "path": "memo.setSpecs<>.drill",
-   "labels": [
-    "memo.setSpecs<>.drill"
-   ],
-   "instances": 92436,
-   "fields": [
-    {
-     "key": "advance",
-     "name": "Advance",
-     "type": "bool",
-     "seen": "boolean"
-    },
-    {
-     "key": "charge",
-     "name": "Charge",
-     "type": "double?",
-     "seen": "number(int)|absent"
-    },
-    {
-     "key": "testudo",
-     "name": "Testudo",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    }
-   ]
-  },
-  {
-   "name": "Fireproof",
-   "path": "memo.setSpecs<>.fireproof",
-   "labels": [
-    "memo.setSpecs<>.fireproof"
-   ],
-   "instances": 30812,
-   "fields": [
-    {
-     "key": "tpp",
-     "name": "Tpp",
-     "type": "double",
-     "seen": "number(int)"
-    },
-    {
-     "key": "reflect",
-     "name": "Reflect",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "leak",
-     "name": "Leak",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "breach",
-     "name": "Breach",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "Assist",
-   "path": "memo.setSpecs<>.assist",
-   "labels": [
-    "memo.setSpecs<>.assist"
-   ],
-   "instances": 30812,
-   "fields": [
-    {
-     "key": "arm",
-     "name": "Arm",
-     "type": "double",
-     "seen": "number(int)"
-    },
-    {
-     "key": "leg",
-     "name": "Leg",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "trunk",
-     "name": "Trunk",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "OutfitSpecDamageDealt",
-   "path": "memo.setSpecs<>.damageDealt",
-   "labels": [
-    "memo.setSpecs<>.damageDealt"
-   ],
-   "instances": 30812,
-   "fields": [
-    {
-     "key": "hand",
-     "name": "Hand",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "Design",
-   "path": "memo.setSpecs<>.designs[]",
-   "labels": [
-    "memo.setSpecs<>.designs[]"
-   ],
-   "instances": 8389657,
-   "fields": [
-    {
-     "key": "label",
-     "name": "Label",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "top",
-     "name": "Top",
-     "type": "Top",
-     "seen": "object:Top|absent"
-    },
-    {
-     "key": "bottom",
-     "name": "Bottom",
-     "type": "Bottom",
-     "seen": "object:Bottom|absent"
-    },
-    {
-     "key": "armor",
-     "name": "Armor",
-     "type": "Armor",
-     "seen": "object:Armor|absent"
-    },
-    {
-     "key": "head",
-     "name": "Head",
-     "type": "DesignHead",
-     "seen": "null|object:DesignHead|absent"
-    },
-    {
-     "key": "feet",
-     "name": "Feet",
-     "type": "Feet",
-     "seen": "object:Feet"
-    },
-    {
-     "key": "fit",
-     "name": "Fit",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "chosen",
-     "name": "Chosen",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "extras",
-     "name": "Extras",
-     "type": "List<Extra>",
-     "seen": "array|absent"
-    },
-    {
-     "key": "special",
-     "name": "Special",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "levelOnly",
-     "name": "LevelOnly",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "hair",
-     "name": "Hair",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "belt",
-     "name": "Belt",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "gloves",
-     "name": "Gloves",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "face",
-     "name": "Face",
-     "type": "Face",
-     "seen": "object:Face|absent"
-    },
-    {
-     "key": "airPack",
-     "name": "AirPack",
-     "type": "AirPack",
-     "seen": "object:AirPack|absent"
-    },
-    {
-     "key": "tattoo",
-     "name": "Tattoo",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "exo",
-     "name": "Exo",
-     "type": "Exo",
-     "seen": "object:Exo|absent"
-    },
-    {
-     "key": "prajioud",
-     "name": "Prajioud",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "rope",
-     "name": "Rope",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "drawnGloves",
-     "name": "DrawnGloves",
-     "type": "string",
-     "seen": "string|absent"
-    }
-   ]
-  },
-  {
-   "name": "Top",
-   "path": "memo.setSpecs<>.designs[].top",
-   "labels": [
-    "memo.setSpecs<>.designs[].top"
-   ],
-   "instances": 7650169,
-   "fields": [
-    {
-     "key": "kind",
-     "name": "Kind",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "color",
-     "name": "Color",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "under",
-     "name": "Under",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "trim",
-     "name": "Trim",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "kataginu",
-     "name": "Kataginu",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "female",
-     "name": "Female",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "shirt",
-     "name": "Shirt",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "tie",
-     "name": "Tie",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "cut",
-     "name": "Cut",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "cravat",
-     "name": "Cravat",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "square",
-     "name": "Square",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "stuff",
-     "name": "Stuff",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "vest",
-     "name": "Vest",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "brocade",
-     "name": "Brocade",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "collar",
-     "name": "Collar",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "velvet",
-     "name": "Velvet",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "brass",
-     "name": "Brass",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "check",
-     "name": "Check",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "zip",
-     "name": "Zip",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "stripe",
-     "name": "Stripe",
-     "type": "string",
-     "seen": "string|absent"
-    }
-   ]
-  },
-  {
-   "name": "Bottom",
-   "path": "memo.setSpecs<>.designs[].bottom",
-   "labels": [
-    "memo.setSpecs<>.designs[].bottom"
-   ],
-   "instances": 8081537,
-   "fields": [
-    {
-     "key": "kind",
-     "name": "Kind",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "color",
-     "name": "Color",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "stuff",
-     "name": "Stuff",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "long",
-     "name": "Long",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "trim",
-     "name": "Trim",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "skirt",
-     "name": "Skirt",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "fallFront",
-     "name": "FallFront",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "shape",
-     "name": "Shape",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "gown",
-     "name": "Gown",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "crease",
-     "name": "Crease",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "stripe",
-     "name": "Stripe",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "rise",
-     "name": "Rise",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "band",
-     "name": "Band",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "reach",
-     "name": "Reach",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "loose",
-     "name": "Loose",
-     "type": "double?",
-     "seen": "number|absent"
-    }
-   ]
-  },
-  {
-   "name": "Armor",
-   "path": "memo.setSpecs<>.designs[].armor",
-   "labels": [
-    "memo.setSpecs<>.designs[].armor"
-   ],
-   "instances": 6941493,
-   "fields": [
-    {
-     "key": "kind",
-     "name": "Kind",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "color",
-     "name": "Color",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "cloth",
-     "name": "Cloth",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "cloth2",
-     "name": "Cloth2",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "fluted",
-     "name": "Fluted",
-     "type": "JsValue",
-     "seen": "boolean|string|absent"
-    },
-    {
-     "key": "decor",
-     "name": "Decor",
-     "type": "Decor",
-     "seen": "object:Decor|absent"
-    },
-    {
-     "key": "gold",
-     "name": "Gold",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "mail",
-     "name": "Mail",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "heraldry",
-     "name": "Heraldry",
-     "type": "string",
-     "seen": "null|string|absent"
-    },
-    {
-     "key": "charge",
-     "name": "Charge",
-     "type": "Charge",
-     "seen": "object:Charge|absent"
-    },
-    {
-     "key": "leather",
-     "name": "Leather",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "over",
-     "name": "Over",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "joust",
-     "name": "Joust",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "lace",
-     "name": "Lace",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "panel",
-     "name": "Panel",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "trim",
-     "name": "Trim",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "sode",
-     "name": "Sode",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "stencil",
-     "name": "Stencil",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "matte",
-     "name": "Matte",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "fur",
-     "name": "Fur",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "steel",
-     "name": "Steel",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "cord",
-     "name": "Cord",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "backPrint",
-     "name": "BackPrint",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "robot",
-     "name": "Robot",
-     "type": "Robot",
-     "seen": "object:Robot|absent"
-    },
-    {
-     "key": "backBox",
-     "name": "BackBox",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    }
-   ]
-  },
-  {
-   "name": "DesignHead",
-   "path": "memo.setSpecs<>.designs[].head",
-   "labels": [
-    "memo.setSpecs<>.designs[].head"
-   ],
-   "instances": 7063764,
-   "fields": [
-    {
-     "key": "kind",
-     "name": "Kind",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "color",
-     "name": "Color",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "pointed",
-     "name": "Pointed",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "design",
-     "name": "Design",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "decor",
-     "name": "Decor",
-     "type": "Decor",
-     "seen": "object:Decor|absent"
-    },
-    {
-     "key": "gold",
-     "name": "Gold",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "comb",
-     "name": "Comb",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "wings",
-     "name": "Wings",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "wingColor",
-     "name": "WingColor",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "wingTrim",
-     "name": "WingTrim",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "breaths",
-     "name": "Breaths",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "crossCut",
-     "name": "CrossCut",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "coif",
-     "name": "Coif",
-     "type": "JsValue",
-     "seen": "boolean|string|absent"
-    },
-    {
-     "key": "plume",
-     "name": "Plume",
-     "type": "JsValue",
-     "seen": "number(int)|string|absent"
-    },
-    {
-     "key": "mantling",
-     "name": "Mantling",
-     "type": "List<string>",
-     "seen": "array|absent"
-    },
-    {
-     "key": "style",
-     "name": "Style",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "brim",
-     "name": "Brim",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "tall",
-     "name": "Tall",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "crest",
-     "name": "Crest",
-     "type": "string",
-     "seen": "null|string|absent"
-    },
-    {
-     "key": "mask",
-     "name": "Mask",
-     "type": "JsValue",
-     "seen": "boolean|string|absent"
-    },
-    {
-     "key": "lace",
-     "name": "Lace",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "maskHair",
-     "name": "MaskHair",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "hair",
-     "name": "Hair",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "eyeGlow",
-     "name": "EyeGlow",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "trim",
-     "name": "Trim",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "flare",
-     "name": "Flare",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "tiers",
-     "name": "Tiers",
-     "type": "double?",
-     "seen": "number(int)|absent"
-    },
-    {
-     "key": "fukigaeshi",
-     "name": "Fukigaeshi",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "leather",
-     "name": "Leather",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "greatWings",
-     "name": "GreatWings",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "aventail",
-     "name": "Aventail",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "tassel",
-     "name": "Tassel",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "plumeColor",
-     "name": "PlumeColor",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "fur",
-     "name": "Fur",
-     "type": "double?",
-     "seen": "number(int)|absent"
-    },
-    {
-     "key": "maskDesign",
-     "name": "MaskDesign",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "bowl",
-     "name": "Bowl",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "hinge",
-     "name": "Hinge",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "mail",
-     "name": "Mail",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "turban",
-     "name": "Turban",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "cap",
-     "name": "Cap",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "finish",
-     "name": "Finish",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "hood",
-     "name": "Hood",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "topknot",
-     "name": "Topknot",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "hoodStuff",
-     "name": "HoodStuff",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "fringe",
-     "name": "Fringe",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "feather",
-     "name": "Feather",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "mane",
-     "name": "Mane",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "neck",
-     "name": "Neck",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "side",
-     "name": "Side",
-     "type": "double?",
-     "seen": "number(int)|absent"
-    },
-    {
-     "key": "face",
-     "name": "Face",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "visor",
-     "name": "Visor",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "led",
-     "name": "Led",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "bevor",
-     "name": "Bevor",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    }
-   ]
-  },
-  {
-   "name": "Feet",
-   "path": "memo.setSpecs<>.designs[].feet",
-   "labels": [
-    "memo.setSpecs<>.designs[].feet"
-   ],
-   "instances": 8328033,
-   "fields": [
-    {
-     "key": "kind",
-     "name": "Kind",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "color",
-     "name": "Color",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "point",
-     "name": "Point",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "lames",
-     "name": "Lames",
-     "type": "double?",
-     "seen": "number(int)|absent"
-    },
-    {
-     "key": "rivets",
-     "name": "Rivets",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "decor",
-     "name": "Decor",
-     "type": "Decor",
-     "seen": "object:Decor|absent"
-    },
-    {
-     "key": "gold",
-     "name": "Gold",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "high",
-     "name": "High",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "laced",
-     "name": "Laced",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "heels",
-     "name": "Heels",
-     "type": "Heels",
-     "seen": "object:Heels|absent"
-    },
-    {
-     "key": "ankles",
-     "name": "Ankles",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "accent",
-     "name": "Accent",
-     "type": "string",
-     "seen": "string|absent"
-    }
-   ]
-  },
-  {
-   "name": "Face",
-   "path": "memo.setSpecs<>.designs[].face",
-   "labels": [
-    "memo.setSpecs<>.designs[].face"
-   ],
-   "instances": 30812,
-   "fields": [
-    {
-     "key": "skinTone",
-     "name": "SkinTone",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "makeup",
-     "name": "Makeup",
-     "type": "Makeup",
-     "seen": "object:Makeup"
-    }
-   ]
-  },
-  {
-   "name": "AirPack",
-   "path": "memo.setSpecs<>.designs[].airPack",
-   "labels": [
-    "memo.setSpecs<>.designs[].airPack"
-   ],
-   "instances": 30812,
-   "fields": [
-    {
-     "key": "color",
-     "name": "Color",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "band",
-     "name": "Band",
-     "type": "string",
-     "seen": "string"
-    }
-   ]
-  },
-  {
-   "name": "Exo",
-   "path": "memo.setSpecs<>.designs[].exo",
-   "labels": [
-    "memo.setSpecs<>.designs[].exo"
-   ],
-   "instances": 30812,
-   "fields": [
-    {
-     "key": "cover",
-     "name": "Cover",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "frame",
-     "name": "Frame",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "joint",
-     "name": "Joint",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "accent",
-     "name": "Accent",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "plate",
-     "name": "Plate",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "led",
-     "name": "Led",
-     "type": "string",
-     "seen": "string"
-    }
-   ]
-  },
-  {
-   "name": "Decor",
-   "path": "memo.setSpecs<>.designs[].armor.decor",
-   "labels": [
-    "memo.setSpecs<>.designs[].armor.decor"
-   ],
-   "instances": 246496,
-   "fields": [
-    {
-     "key": "kind",
-     "name": "Kind",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "gold",
-     "name": "Gold",
-     "type": "string",
-     "seen": "string"
-    }
-   ]
-  },
-  {
-   "name": "Charge",
-   "path": "memo.setSpecs<>.designs[].armor.charge",
-   "labels": [
-    "memo.setSpecs<>.designs[].armor.charge"
-   ],
-   "instances": 184872,
-   "fields": [
-    {
-     "key": "kind",
-     "name": "Kind",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "color",
-     "name": "Color",
-     "type": "string",
-     "seen": "string"
-    }
-   ]
-  },
-  {
-   "name": "Robot",
-   "path": "memo.setSpecs<>.designs[].armor.robot",
-   "labels": [
-    "memo.setSpecs<>.designs[].armor.robot"
-   ],
-   "instances": 184872,
-   "fields": [
-    {
-     "key": "metal",
-     "name": "Metal",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "led",
-     "name": "Led",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "bare",
-     "name": "Bare",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "bulk",
-     "name": "Bulk",
-     "type": "double?",
-     "seen": "number|absent"
-    }
-   ]
-  },
-  {
-   "name": "Heels",
-   "path": "memo.setSpecs<>.designs[].feet.heels",
-   "labels": [
-    "memo.setSpecs<>.designs[].feet.heels"
-   ],
-   "instances": 61624,
-   "fields": [
-    {
-     "key": "pitch",
-     "name": "Pitch",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "point",
-     "name": "Point",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "platform",
-     "name": "Platform",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "round",
-     "name": "Round",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "block",
-     "name": "Block",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "straps",
-     "name": "Straps",
-     "type": "double?",
-     "seen": "number(int)|absent"
-    }
-   ]
-  },
-  {
-   "name": "Extra",
-   "path": "memo.setSpecs<>.designs[].extras[]",
-   "labels": [
-    "memo.setSpecs<>.designs[].extras[]"
-   ],
-   "instances": 770300,
-   "fields": [
-    {
-     "key": "kind",
-     "name": "Kind",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "color",
-     "name": "Color",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "cross",
-     "name": "Cross",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "length",
-     "name": "Length",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "cord",
-     "name": "Cord",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "middle",
-     "name": "Middle",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "beads",
-     "name": "Beads",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "count",
-     "name": "Count",
-     "type": "double?",
-     "seen": "number(int)|absent"
-    },
-    {
-     "key": "sag",
-     "name": "Sag",
-     "type": "double?",
-     "seen": "number|absent"
-    }
-   ]
-  },
-  {
-   "name": "Makeup",
-   "path": "memo.setSpecs<>.designs[].face.makeup",
-   "labels": [
-    "memo.setSpecs<>.designs[].face.makeup"
-   ],
-   "instances": 30812,
-   "fields": [
-    {
-     "key": "eyes",
-     "name": "Eyes",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "liner",
-     "name": "Liner",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "lowerLash",
-     "name": "LowerLash",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "lips",
-     "name": "Lips",
-     "type": "string",
-     "seen": "string"
     }
    ]
   },

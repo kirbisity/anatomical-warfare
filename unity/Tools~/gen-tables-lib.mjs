@@ -16,9 +16,11 @@
 // not an identifier in a record, undefined in a dictionary or an array, a key whose field name is taken.
 // `--check`: writes nothing, exits 1 if the generated file differs. A rerun is byte-identical.
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { CHECK, writeGeneratedFile } from './genfile.mjs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { MIXED, anyAttribute, arrayType, boolType, dictType, nullishFlags, numberType, oneKind, stringType } from './jskinds.mjs';
 
 export const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const coreDir = join(root, 'unity', 'Assets', 'Hacs', 'Sim', 'Core');
@@ -30,7 +32,8 @@ const E0_ATTRIBUTES = /public bool Optional;/.test(readFileSync(join(coreDir, 'E
 const isPlain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
 const isIndexKey = (k) => /^(0|[1-9]\d*)$/.test(k) && Number(k) < 2 ** 32 - 1;
 const pascal = (key) => key[0].toUpperCase() + key.slice(1);
-const RESERVED = new Set(['Keys', 'Has', 'IsUndefined', 'Get', 'Field', 'Read', 'JsSpread', 'JsFields', 'SetKeys', 'SetSpreadKeys', 'Equals', 'GetType', 'ToString', 'GetHashCode', 'MemberwiseClone', 'Finalize', 'Json', 'Load']);
+const RESERVED = new Set(['Keys', 'Has', 'IsUndefined', 'Get', 'Field', 'Read', 'JsSpread', 'JsFields', 'SetKeys', 'SetSpreadKeys', 'Equals', 'GetType', 'ToString', 'GetHashCode', 'MemberwiseClone', 'Finalize', 'Json', 'Load',
+  'IsKey', 'SetKey', 'SetWithKeys', 'MarkUndefined', 'JsWith', 'JsLiteral', 'AfterRow']);
 // PascalCase names the source scan bans (RULES.md: \bSingle\b, \bRandom\b) or that are C# keywords once capitalised: a Js prefix.
 const BANNED_NAMES = new Set(['Single', 'Random']);
 
@@ -161,16 +164,13 @@ export async function generateModule(spec) {
     }
   }
 
-  // ---- types: THE RULES, JS kind -> C# type, all in csTypeOf (for E1 to lift into one rule module shared with gen-shape.mjs).
-  //   number  -> double where every object of the class has a number there (absent reads NaN, as undefined does in arithmetic), else
-  //              double?; Infinity, -Infinity, NaN and -0 are numbers, their bits kept (the data's $number);
-  //   string  -> string (null for null or absent);  boolean -> bool where always there, else bool?;
-  //   array   -> T[] of its elements' type (ENGINE-DESIGN 4.2: T[] where the source never changes the length; a table's never does);
-  //   object  -> its record class (a TableRecord), or TableMap<V> where the slot is a dictionary (`maps`);
-  //   several kinds (null and undefined aside), or nothing but null -> JsValue: one key, one field; an object or array it holds is read
-  //              as that kind's type at the slot, with its identity;
+  // ---- types: THE RULES are jskinds.mjs's (one module with gen-shape.mjs and gen-moves.mjs, slice E1), owner 'table'. Here: a number
+  //   always there is double (starting NaN: absent reads NaN, as undefined does in arithmetic), else double?; Infinity, -Infinity, NaN and
+  //   -0 are numbers, their bits kept (the data's $number); an array T[]; an object its record class (a TableRecord) or, where the slot is a
+  //   dictionary (`maps`), TableMap<V>; several kinds, or nothing but null, a JsValue whose object or array is read as that kind's type at
+  //   the slot, with its identity ([JsAny] names those types, so the snapshot codec makes the same);
   //   field   -> the key in PascalCase (a name the source scan bans gets a Js prefix; `renames` for a collision), with [Js("key")]
-  //              (Optional where an object of the class lacks the key, Undefined where one holds undefined).
+  //              (Optional where an object of the class lacks the key, Undefined where one holds undefined and none null).
   const valueKinds = (slot) => [...slot.kinds.keys()].filter((k) => k !== 'null' && k !== 'undefined');
   /**
    * The C# type of a slot's values: { cs, init, read(node, links, depth) -> a C# expression }. `alwaysThere`: a record key every object of
@@ -180,15 +180,16 @@ export async function generateModule(spec) {
     const slot = slots.get(slotId);
     const kinds = slot ? valueKinds(slot) : [];
     const nullable = !alwaysThere || !slot || slot.kinds.has('null') || slot.kinds.has('undefined');
-    if (kinds.length !== 1) {
+    if (oneKind(kinds) === 'mixed') {
       const objectRead = (d) => (kinds.includes('object') ? reader(typed(slotId, 'object').read, d) : 'null');
       const arrayRead = (d) => (kinds.includes('array') ? reader(typed(slotId, 'array').read, d) : 'null');
-      return { cs: 'JsValue', init: '', read: (n, l, d) => `TableRead.Value(${n}, ${l}, ${objectRead(d)}, ${arrayRead(d)})` };
+      const any = [...(kinds.includes('object') ? [typed(slotId, 'object').cs] : []), ...(kinds.includes('array') ? [typed(slotId, 'array').cs] : [])];
+      return { cs: MIXED, init: '', any, read: (n, l, d) => `TableRead.Value(${n}, ${l}, ${objectRead(d)}, ${arrayRead(d)})` };
     }
     const [kind] = kinds;
-    if (kind === 'number') return nullable ? { cs: 'double?', init: '', read: (n) => `${n}.IsNull ? (double?)null : ${n}.Number()` } : { cs: 'double', init: ' = double.NaN', read: (n) => `${n}.Number()` };
-    if (kind === 'string') return { cs: 'string', init: '', read: (n) => `${n}.IsNull ? null : ${n}.Text()` };
-    if (kind === 'boolean') return nullable ? { cs: 'bool?', init: '', read: (n) => `${n}.IsNull ? (bool?)null : ${n}.Bool()` } : { cs: 'bool', init: '', read: (n) => `${n}.Bool()` };
+    if (kind === 'number') return { ...numberType({ owner: 'table', nullable }), read: nullable ? (n) => `${n}.IsNull ? (double?)null : ${n}.Number()` : (n) => `${n}.Number()` };
+    if (kind === 'string') return { ...stringType(), read: (n) => `${n}.IsNull ? null : ${n}.Text()` };
+    if (kind === 'boolean') return { ...boolType({ nullable }), read: nullable ? (n) => `${n}.IsNull ? (bool?)null : ${n}.Bool()` : (n) => `${n}.Bool()` };
     return { ...typed(slotId, kind), init: '' };
   }
   const reader = (read, d) => `(e${d}, l${d}) => ${read(`e${d}`, `l${d}`, d + 1)}`;
@@ -196,11 +197,11 @@ export async function generateModule(spec) {
   function typed(slotId, kind) {
     if (kind === 'array') {
       const element = csTypeOf(`${slotId}[]`, !slots.get(`${slotId}[]`)?.kinds.has('null'));
-      return { cs: `${element.cs}[]`, read: (n, l, d) => `TableRead.Array(${n}, ${l}, ${reader(element.read, d)})` };
+      return { cs: arrayType(element.cs, { owner: 'table' }), read: (n, l, d) => `TableRead.Array(${n}, ${l}, ${reader(element.read, d)})` };
     }
     if (maps.has(slotId)) {
       const value = csTypeOf(`${slotId}.*`, !slots.get(`${slotId}.*`)?.kinds.has('null'));
-      return { cs: `TableMap<${value.cs}>`, read: (n, l, d) => `TableMap<${value.cs}>.Read(${n}, ${l}, ${reader(value.read, d)})` };
+      return { cs: dictType(value.cs, { owner: 'table' }), read: (n, l, d) => `TableMap<${value.cs}>.Read(${n}, ${l}, ${reader(value.read, d)})` };
     }
     const cls = classOf(slotId);
     // Qualified: a field can bear its class's name (loadout's KIT_ARMS is a TableMap<KitArms> named KitArms).
@@ -215,9 +216,10 @@ export async function generateModule(spec) {
     const type = csTypeOf(slotId, everyObject && !slot.kinds.has('null') && !slot.kinds.has('undefined'));
     // E0's codec attributes (Snapshot.cs): [Js("key")] always; Optional and Undefined, and [JsAny] (the class an object in a JsValue field
     // is made as), where the tree's JsAttribute has them (E0's does; the one before E0's merge takes the key only: rerun after the merge).
-    const optional = E0_ATTRIBUTES && !everyObject ? ', Optional = true' : '';
-    const undefinedToo = E0_ATTRIBUTES && slot.kinds.has('undefined') ? ', Undefined = true' : '';
-    const any = E0_ATTRIBUTES && type.cs === 'JsValue' && slot.kinds.has('object') && !maps.has(slotId) ? `[JsAny(typeof(${classOf(slotId)}))] ` : '';
+    const flags = nullishFlags({ absent: !everyObject, nulls: [...slot.kinds.keys()].filter((k) => k === 'null' || k === 'undefined') });
+    const optional = E0_ATTRIBUTES && flags.optional ? ', Optional = true' : '';
+    const undefinedToo = E0_ATTRIBUTES && flags.undefined ? ', Undefined = true' : '';
+    const any = E0_ATTRIBUTES && type.cs === MIXED && type.any.length ? `[${anyAttribute(type.any)}] ` : '';
     const attribute = `[Js("${key}"${optional}${undefinedToo})] ${any}`.trimEnd();
     return { key, field: name, attribute, cs: type.cs, init: type.init, read: type.read('v', 'links', 0) };
   }
@@ -294,7 +296,7 @@ export async function generateModule(spec) {
     // A mutable class (a runtime object the source also makes and changes, as body inputs): plain fields, a public constructor; the keys
     // another file of the partial class declares are read here, not declared again.
     const mutable = spec.mutable?.[cls.name];
-    for (const f of fields) if (!mutable?.declared?.includes(f.key)) emit(`        ${f.attribute} public ${mutable ? '' : 'readonly '}${f.cs} ${f.field}${f.init};`);
+    for (const f of fields) if (!(mutable?.declared && f.key in mutable.declared)) emit(`        ${f.attribute} public ${mutable ? '' : 'readonly '}${f.cs} ${f.field}${f.init};`);
     emit();
     if (mutable) {
       emit('        /// <summary>An object made in code (its key list is empty: Has reads it as having none until the code that makes it says otherwise).</summary>');
@@ -345,6 +347,54 @@ export async function generateModule(spec) {
     emit(`        /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>`);
     emit(`        public static ${cls.name} JsSpread(${cls.name} a, ${cls.name} b) => new ${cls.name}(a, b);`);
     emit();
+    // E1: objects made in code record their keys. A spread with some keys changed (`{ ...inputs, mounted: true }`) and a literal made in code
+    // (`{ kind, spec }`), each value boxed as its field's C# type (a double as double, JsValue.Undefined for a key holding undefined).
+    emit('        /// <summary>');
+    emit('        /// JS <c>{ ...a, key: value, ... }</c>: a\'s keys keep their places and a key a lacks goes last, in the order given (Object.keys of the');
+    emit('        /// result). Each value is its field\'s C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.');
+    emit('        /// </summary>');
+    emit(`        public static ${cls.name} JsWith(${cls.name} a, params (string Key, object Value)[] changes) => new ${cls.name}(a, changes);`);
+    emit();
+    emit('        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith\'s).</summary>');
+    emit(`        public static ${cls.name} JsLiteral(params (string Key, object Value)[] entries) => new ${cls.name}(new ${cls.name}(), entries);`);
+    emit();
+    // A key another file declares has that file's C# type (mutable.declared: { key: type }); undefined is its absent value.
+    const csOf = (f) => (mutable?.declared?.[f.key] ?? f.cs);
+    const undefinedOf = (f) => (csOf(f) === 'JsValue' ? 'JsValue.Undefined' : csOf(f) === 'double' ? 'double.NaN' : 'default');
+    emit(`        private ${cls.name}(${cls.name} a, (string Key, object Value)[] changes)`);
+    emit('        {');
+    emit('            SetWithKeys(a, changes);');
+    for (const f of fields) emit(`            ${f.field} = a.${f.field};`);
+    if (fields.length) {
+      emit('            for (int i = 0; i < changes.Length; i++)');
+      emit('            {');
+      emit('                object v = changes[i].Value;');
+      emit('                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;');
+      emit('                switch (changes[i].Key)');
+      emit('                {');
+      for (const f of fields) emit(`                    case "${f.key}": ${f.field} = u ? ${undefinedOf(f)} : (${csOf(f)})v; break;`);
+      emit('                }');
+      emit('            }');
+    }
+    for (const f of fields) if (spec.afterRead?.[`${cls.name}.${f.key}`]) emit(`            ${spec.afterRead[`${cls.name}.${f.key}`]}`);
+    emit('        }');
+    emit();
+    emit('        protected override bool IsKey(string key)');
+    emit('        {');
+    emit('            switch (key)');
+    emit('            {');
+    for (const f of fields) emit(`                case "${f.key}":`);
+    if (fields.length) emit('                    return true;');
+    emit('                default: return false;');
+    emit('            }');
+    emit('        }');
+    emit();
+    const after = fields.map((f) => spec.afterRead?.[`${cls.name}.${f.key}`]).filter(Boolean);
+    if (after.length) {
+      emit('        /// <summary>What reading a key sets besides its field, for an object the snapshot codec made from a row.</summary>');
+      emit(`        protected internal override void AfterRow() { ${after.join(' ')} }`);
+      emit();
+    }
     emit('        protected override object Field(string key)');
     emit('        {');
     emit('            switch (key)');
@@ -368,19 +418,8 @@ export async function generateModule(spec) {
   writeGenerated(spec.generator, spec.out, `${out.join('\n')}\n`, `${order.length} tables, ${classes.size} classes, ${shared.length} shared, ${undefinedKeys.length} undefined`);
 }
 
-/** Writes a generated file under Core/ (or with --check, exits 1 if the committed one differs, line endings aside). */
+/** Writes a generated file under Core/ in its own line endings (or with --check, exits 1 if the committed one differs, line endings aside). */
 export function writeGenerated(generator, relative, content, note) {
-  const file = join(coreDir, relative);
-  if (process.argv.includes('--check')) {
-    let current = '';
-    try { current = lf(readFileSync(file, 'utf8')); } catch { /* missing */ }
-    if (current !== content) {
-      console.error(`${generator} --check: ${relative} is out of date (run node unity/Tools~/${generator})`);
-      process.exit(1);
-    }
-    console.log(`${generator}: ${relative}: ${note} (check: up to date)`);
-    return;
-  }
-  writeFileSync(file, content, { encoding: 'utf8' });
-  console.log(`${generator}: ${relative}: ${note}`);
+  if (!writeGeneratedFile(join(coreDir, relative), content, { generator, label: relative })) process.exit(1);
+  console.log(`${generator}: ${relative}: ${note}${CHECK ? ' (check: up to date)' : ''}`);
 }

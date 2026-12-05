@@ -390,7 +390,7 @@ namespace Hacs.Sim.Engine
     public sealed partial class Punch
     {
         [Js("type")] public string TypeValue;
-        public PunchSpec Spec;
+        public MoveSpec Spec;
         public string Zone;
         public double T;
         public double Age;
@@ -507,7 +507,7 @@ namespace Hacs.Sim.Engine
         public double TurnPace;
         public bool Loaded;
         public double Reloaded;
-        public Handling Handling;
+        [Js(Undefined = true)] public Handling Handling;
         [Js(Undefined = true)] public double? Charges;
         [Js(Undefined = true)] public string Colour;
         [Js(Undefined = true)] public JsValue Edge;
@@ -1041,37 +1041,55 @@ namespace Hacs.Sim.Engine
         public double Value;
     }
 
-    /// <summary>world.fighters[].body.inputs: 25 keys.</summary>
-    // PROVISIONAL until slice E1: the body's inputs; C4a's Body.BodyInputs owns it. Only Core/Engine and the tests may name it (ArchitectureTests).
-    [JsKeys("name,sex,heightCm,frame,age,exercise,calories,style,skill,look,outfit,accessories,training,bodyFat,aptitude,rankUnit,polity,simple,mounted,rosterKey,undealt,charging,hero,leads,build")]
-    public sealed partial class BodyInputsRecord
+    /// <summary>world.fighters[].body.gear: 45 keys.</summary>
+    [JsKeys("foot,accel,swing,balance,heelLift,kick,extraMass,carriedShare,protection,metal,under,deflects,handCover,footCover,cover,headLocked,skillFactor,poise,courage,frenzy,machine,drill,cutProof,fireproof,sight,gaps,headBulk,helmet,helmetHold,breastplate,helmFace,sidearm,saddle,throwable,pistol,mounted,unarmed,bolted,spare,quiver,endlessAmmo,damageDealt,assist,limbsCarry,fistBones")]
+    public sealed partial class GearTraits
     {
-        public string Name;
-        public string Sex;
-        public double HeightCm;
-        public string Frame;
-        public double Age;
-        public double Exercise;
-        public double Calories;
-        public string Style;
-        public double Skill;
-        public Look Look;
-        public Outfit Outfit;
-        public List<string> Accessories;
-        public double Training;
-        public double BodyFat;
-        [Js(Optional = true)] public double? Aptitude;
-        [Js(Optional = true)] public string RankUnit;
-        [Js(Optional = true)] public string Polity;
-        [Js(Optional = true)] public bool? Simple;
-        [Js(Optional = true)] public bool? Mounted;
-        [Js(Optional = true)] public string RosterKey;
-        [Js(Optional = true)] public bool? Undealt;
-        [Js(Optional = true)] public double? Charging;
-        [Js(Optional = true)] public bool? Hero;
-        [Js(Optional = true)] public bool? Leads;
-        // COMPILE-ONLY (ADDED): never in the census; E1 adds an animal or robot fight to the corpus
-        [Js(Optional = true)] public Hacs.Sim.Body.BodyBuild Build;
+        public double Foot;
+        public double Accel;
+        public double Swing;
+        public double Balance;
+        public double HeelLift;
+        public double Kick;
+        public double ExtraMass;
+        public double CarriedShare;
+        public OutfitProtection Protection;
+        public string Metal;
+        public UnderArmourSpec Under;
+        public bool Deflects;
+        public HandCover HandCover;
+        public FootCover FootCover;
+        public Cover Cover;
+        public bool HeadLocked;
+        public double SkillFactor;
+        public double Poise;
+        public double Courage;
+        public bool Frenzy;
+        public bool Machine;
+        public OutfitDrill Drill;
+        public bool CutProof;
+        public OutfitFireproof Fireproof;
+        public JsValue Sight = JsValue.Null;
+        public OutfitGaps Gaps;
+        public double HeadBulk;
+        public HelmetSpec Helmet;
+        public string HelmetHold;
+        public double Breastplate;
+        public string HelmFace;
+        public string Sidearm;
+        public string Saddle;
+        public JsValue Throwable = JsValue.Null;
+        public JsValue Pistol = JsValue.Null;
+        public OutfitMounted Mounted;
+        public bool Unarmed;
+        public bool Bolted;
+        public string Spare;
+        public double? Quiver;
+        public bool EndlessAmmo;
+        public OutfitDamageDealt DamageDealt;
+        public OutfitAssist Assist;
+        public double LimbsCarry;
+        public double FistBones;
     }
 
     /// <summary>world.fighters[].body.bone: 5 keys.</summary>
@@ -1215,57 +1233,6 @@ namespace Hacs.Sim.Engine
         public string Kind;
         public double Time;
         [Js(Optional = true)] public string Side;
-    }
-
-    /// <summary>world.fighters[].punch.spec: 44 keys.</summary>
-    // PROVISIONAL until slice E1: the punch's move spec; C2's MoveSpec owns it. Only Core/Engine and the tests may name it (ArchitectureTests).
-    [JsKeys("kind,limb,path,mode,grip,from,windup,extendUntil,duration,twist,lean,shift,depth,step,cost,mass,rotation,zones,reach,sweep,mid,to,half,placed,dip,extendShare,hilt,coil,stepLead,range,meet,contactAt,push,shove,harm,contactSeconds,refWeapon,lead,fits,hook,fireAt,quickFireAt,holdHeading,couched")]
-    public sealed partial class PunchSpec
-    {
-        public string Kind;
-        public string Limb;
-        public string Path;
-        [Js(Optional = true)] public string Mode;
-        [Js(Optional = true)] public string Grip;
-        [Js(Optional = true)] public From From;
-        public double Windup;
-        public double ExtendUntil;
-        public double Duration;
-        public double Twist;
-        [Js(Optional = true)] public double? Lean;
-        [Js(Optional = true)] public double? Shift;
-        [Js(Optional = true)] public double? Depth;
-        [Js(Optional = true)] public double? Step;
-        public double Cost;
-        public Mass Mass;
-        public double Rotation;
-        public List<string> Zones;
-        public string Reach;
-        [Js(Optional = true)] public bool? Sweep;
-        [Js(Optional = true)] public double[] Mid;
-        [Js(Optional = true)] public To To;
-        [Js(Optional = true)] public bool? Half;
-        [Js(Optional = true)] public double? Placed;
-        [Js(Optional = true)] public double? Dip;
-        [Js(Optional = true)] public double? ExtendShare;
-        [Js(Optional = true)] public string Hilt;
-        [Js(Optional = true)] public double? Coil;
-        [Js(Optional = true)] public double? StepLead;
-        [Js(Optional = true)] public double? Range;
-        [Js(Optional = true)] public double? Meet;
-        [Js(Optional = true)] public double? ContactAt;
-        [Js(Optional = true)] public bool? Push;
-        [Js(Optional = true)] public double? Shove;
-        [Js(Optional = true)] public double? Harm;
-        [Js(Optional = true)] public double? ContactSeconds;
-        [Js(Optional = true)] public string RefWeapon;
-        [Js(Optional = true)] public double? Lead;
-        [Js(Optional = true)] public Fits Fits;
-        [Js(Optional = true)] public string Hook;
-        [Js(Optional = true)] public double? FireAt;
-        [Js(Optional = true)] public double? QuickFireAt;
-        [Js(Optional = true)] public bool? HoldHeading;
-        [Js(Optional = true)] public Couched Couched;
     }
 
     /// <summary>world.fighters[].punch.finisher: 6 keys.</summary>
@@ -1472,35 +1439,17 @@ namespace Hacs.Sim.Engine
         public double At;
     }
 
-    /// <summary>world.fighters[].body.inputs.look: 7 keys.</summary>
-    [JsKeys("skinTone,hairStyle,hairColor,facialHair,eyeColor,hairDealt,faceRegion")]
-    public sealed partial class Look
+    /// <summary>world.fighters[].body.gear.cover: 7 keys.</summary>
+    [JsKeys("armor,fists,hands,feet,also,head,aventail")]
+    public sealed partial class Cover
     {
-        public string SkinTone;
-        public string HairStyle;
-        public string HairColor;
-        public string FacialHair;
-        public string EyeColor;
-        [Js(Optional = true)] public bool? HairDealt;
-        [Js(Optional = true)] public string FaceRegion;
-    }
-
-    /// <summary>world.fighters[].body.inputs.outfit: 12 keys.</summary>
-    [JsKeys("kind,design,badge,theme,paint,colors,tear,tint,banner,crest,under,bareHead")]
-    public sealed partial class Outfit
-    {
-        public string Kind;
-        [Js(Optional = true)] public double? Design;
-        [Js(Optional = true)] public Badge Badge;
-        [Js(Optional = true)] public string Theme;
-        [Js(Optional = true)] public OrderedMap<string, string> Paint;
-        [Js(Optional = true)] public Colors Colors;
-        [Js(Optional = true)] public Tear Tear;
-        [Js(Optional = true)] public Tint Tint;
-        [Js(Optional = true)] public string Banner;
-        [Js(Optional = true)] public Crest Crest;
-        [Js(Optional = true)] public string Under;
-        [Js(Optional = true)] public bool? BareHead;
+        public string Armor;
+        public string Fists;
+        public string Hands;
+        public string Feet;
+        [JsAny(typeof(TableMap<JsValue[][]>))] public JsValue Also;
+        public string Head;
+        public string Aventail;
     }
 
     /// <summary>world.fighters[].body.segments&lt;&gt; (also world.fighters[].body.segments.head, world.fighters[].body.segments.trunk, world.fighters[].body.segments.lUpperArm): 8 keys.</summary>
@@ -1532,53 +1481,6 @@ namespace Hacs.Sim.Engine
         public bool Early;
         [Js(Undefined = true)] public double[] Rel;
         [Js(Optional = true)] public Clear Clear;
-    }
-
-    /// <summary>world.fighters[].punch.spec.from: 2 keys.</summary>
-    [JsKeys("hand,dir")]
-    public sealed partial class From
-    {
-        public double[] Hand;
-        public double[] Dir;
-    }
-
-    /// <summary>world.fighters[].punch.spec.mass: 3 keys.</summary>
-    [JsKeys("arm,body,leg")]
-    public sealed partial class Mass
-    {
-        [Js(Optional = true)] public double? Arm;
-        [Js(Optional = true)] public double? Body;
-        [Js(Optional = true)] public double? Leg;
-    }
-
-    /// <summary>world.fighters[].punch.spec.to: 2 keys.</summary>
-    [JsKeys("hand,dir")]
-    public sealed partial class To
-    {
-        public double[] Hand;
-        public double[] Dir;
-    }
-
-    /// <summary>world.fighters[].punch.spec.fits: 5 keys.</summary>
-    [JsKeys("far,near,inLine,open,guardHigh")]
-    public sealed partial class Fits
-    {
-        [Js(Optional = true)] public double? Far;
-        [Js(Optional = true)] public double? Near;
-        [Js(Optional = true)] public double? InLine;
-        [Js(Optional = true)] public double? Open;
-        [Js(Optional = true)] public double? GuardHigh;
-    }
-
-    /// <summary>world.fighters[].punch.spec.couched: 5 keys.</summary>
-    [JsKeys("carry,drive,lead,wander,swing")]
-    public sealed partial class Couched
-    {
-        public double Carry;
-        public double Drive;
-        public double Lead;
-        public double Wander;
-        public double Swing;
     }
 
     /// <summary>world.fighters[].capsuleCache.list[]: 8 keys.</summary>
@@ -1614,48 +1516,6 @@ namespace Hacs.Sim.Engine
         public string Construction;
         public string Stage;
         public bool Loose;
-    }
-
-    /// <summary>world.fighters[].body.inputs.outfit.badge: 3 keys.</summary>
-    [JsKeys("field,mark,color")]
-    public sealed partial class Badge
-    {
-        public string Field;
-        public string Mark;
-        public string Color;
-    }
-
-    /// <summary>world.fighters[].body.inputs.outfit.colors: 2 keys.</summary>
-    [JsKeys("top,bottom")]
-    public sealed partial class Colors
-    {
-        public string Top;
-        [Js(Optional = true)] public string Bottom;
-    }
-
-    /// <summary>world.fighters[].body.inputs.outfit.tear: 3 keys.</summary>
-    [JsKeys("seed,amount,sleeve")]
-    public sealed partial class Tear
-    {
-        public double Seed;
-        public double Amount;
-        public string Sleeve;
-    }
-
-    /// <summary>world.fighters[].body.inputs.outfit.tint: 2 keys.</summary>
-    [JsKeys("armor,lace")]
-    public sealed partial class Tint
-    {
-        [Js(Optional = true)] public string Armor;
-        public string Lace;
-    }
-
-    /// <summary>world.fighters[].body.inputs.outfit.crest: 2 keys.</summary>
-    [JsKeys("mark,color")]
-    public sealed partial class Crest
-    {
-        public string Mark;
-        public string Color;
     }
 
     /// <summary>world.fighters[].body.segments&lt;&gt;.tissue (also world.fighters[].body.segments.head.tissue, world.fighters[].body.segments.trunk.tissue, world.fighters[].body.segments.lUpperArm.tissue): 4 keys.</summary>

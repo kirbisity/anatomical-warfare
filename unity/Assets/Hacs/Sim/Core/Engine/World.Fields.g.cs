@@ -592,7 +592,7 @@ namespace Hacs.Sim.Engine
         public string Edge;
         public string Blade;
         public string Shaft;
-        public double ShaftRadius;
+        [Js(Undefined = true)] public double? ShaftRadius;
         public double Langets;
         public JsValue Section = JsValue.Null;
     }
