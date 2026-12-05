@@ -27,7 +27,7 @@ namespace Hacs.Sim.Engine
     public sealed class SnapshotCodec
     {
         private readonly OrderedMap<Type, TypeBinding> _bindings = new OrderedMap<Type, TypeBinding>();
-        private readonly OrderedMap<object, Memory> _memory = new OrderedMap<object, Memory>();
+        private readonly OrderedMap<object, Memory> _memory = new OrderedMap<object, Memory>(new ReferenceComparer());
         private readonly Tables _tables;
 
         /// <summary>A codec whose loaded worlds get <paramref name="tables"/> (World.Tables: not in a snapshot); null leaves it null.</summary>
@@ -118,6 +118,24 @@ namespace Hacs.Sim.Engine
                 if (fb.Lives != null) binding.ByLifetime = true;
                 binding.Fields.Add(fb);
                 binding.ByKey[fb.Key] = fb;
+            }
+            // A generated class's key order is the census' ([JsKeys]); the declaration order (MetadataToken) of partials in several
+            // files is not defined, so it only orders the hand-written fields left over, after the listed ones.
+            var order = (JsKeysAttribute)type.GetCustomAttribute(typeof(JsKeysAttribute), false);
+            if (order != null)
+            {
+                string[] keys = order.Keys.Split(',');
+                var ordered = new List<FieldBinding>(binding.Fields.Count);
+                var listed = new OrderedSet<string>();
+                for (int k = 0; k < keys.Length; k++)
+                {
+                    if (!binding.ByKey.TryGetValue(keys[k], out FieldBinding listedField)) throw new InvalidOperationException(type.Name + ": [JsKeys] lists " + keys[k] + ", which no field binds");
+                    ordered.Add(listedField);
+                    listed.Add(keys[k]);
+                }
+                for (int f = 0; f < binding.Fields.Count; f++) if (!listed.Contains(binding.Fields[f].Key)) ordered.Add(binding.Fields[f]);
+                binding.Fields.Clear();
+                binding.Fields.AddRange(ordered);
             }
             _bindings[type] = binding;
             return binding;
@@ -244,7 +262,13 @@ namespace Hacs.Sim.Engine
                 else
                 {
                     var typed = Array.CreateInstance(element, values.Count);
-                    for (int i = 0; i < values.Count; i++) typed.SetValue(Convert.ChangeType(Number(values[i], i), element, System.Globalization.CultureInfo.InvariantCulture), i);
+                    for (int i = 0; i < values.Count; i++)
+                    {
+                        _path.Add("[" + i + "]");
+                        double n = Number(values[i], i);
+                        typed.SetValue(element == Type.GetType("System.Single") ? Float32Element(n) : NumberAs(n, element, element), i);
+                        _path.RemoveAt(_path.Count - 1);
+                    }
                     array = typed;
                 }
                 _made[index] = array;
@@ -266,6 +290,8 @@ namespace Hacs.Sim.Engine
                 if (type.IsArray)
                 {
                     Type element = type.GetElementType();
+                    // A float[] is an [F32] field: only a Float32Array goes there (a plain array of doubles would be rounded silently).
+                    if (element == Type.GetType("System.Single")) throw Fail("a plain array where a Float32Array (float[], [F32]) is declared");
                     var array = Array.CreateInstance(element, values.Count);
                     _made[index] = array;
                     _codec._memory[array] = memory;
@@ -426,10 +452,19 @@ namespace Hacs.Sim.Engine
             {
                 if (plain == typeof(double)) return n;
                 if (!IsNumeric(plain)) throw Fail("a number where a " + declared.Name + " is declared");
-                if (plain == Type.GetType("System.Single")) return Convert.ChangeType(n, plain, System.Globalization.CultureInfo.InvariantCulture);
+                if (plain == Type.GetType("System.Single")) return Float32Element(n);
                 if (double.IsNaN(n) || double.IsInfinity(n) || n != Math.Floor(n) || (n == 0 && double.IsNegative(n))) throw Fail(Js.NumberToString(n) + (n == 0 ? " (-0)" : "") + " where an integer " + declared.Name + " is declared");
                 try { return Convert.ChangeType(n, plain, System.Globalization.CultureInfo.InvariantCulture); }
                 catch (OverflowException) { throw Fail(Js.NumberToString(n) + " is outside " + plain.Name); }
+            }
+
+            /// <summary>A Float32Array's element: a number single precision holds exactly (the JS array rounded it when stored), else this is not one.</summary>
+            private object Float32Element(double n)
+            {
+                object single = Convert.ChangeType(n, Type.GetType("System.Single"), System.Globalization.CultureInfo.InvariantCulture);
+                double back = Convert.ToDouble(single, System.Globalization.CultureInfo.InvariantCulture);
+                if (back != n && !(double.IsNaN(n) && double.IsNaN(back))) throw Fail(Js.NumberToString(n) + " is not a single-precision value (a Float32Array holds only those)");
+                return single;
             }
 
             private JsValue Any(SnapshotValue value, FieldBinding context)
@@ -460,7 +495,7 @@ namespace Hacs.Sim.Engine
             private readonly SnapshotCodec _codec;
             private readonly Lifetime _from;
             private readonly SnapshotDoc _doc = new SnapshotDoc();
-            private readonly OrderedMap<object, int> _rowOf = new OrderedMap<object, int>();
+            private readonly OrderedMap<object, int> _rowOf = new OrderedMap<object, int>(new ReferenceComparer());
 
             public Writer(SnapshotCodec codec, Lifetime from)
             {
@@ -607,6 +642,12 @@ namespace Hacs.Sim.Engine
                         written.Add(field.Key);
                         object held = field.Field.GetValue(value);
                         bool undefined = memory.Undefined != null && i < memory.Undefined.Count ? memory.Undefined[i] : field.Undefined;
+                        // A key loaded as undefined that now holds a value has been written: from now on its null is the null C# set.
+                        if (undefined && held != null && !(held is JsValue now && now.IsNullish) && memory.Undefined != null && i < memory.Undefined.Count)
+                        {
+                            memory.Undefined[i] = false;
+                            undefined = false;
+                        }
                         Put(row, field, held, undefined);
                     }
                     // Keys set since the load: a JS object takes a new key last.

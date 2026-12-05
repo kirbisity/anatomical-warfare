@@ -9,6 +9,7 @@ using Hacs.Sim.Foundation;
 namespace Hacs.Sim.Engine
 {
     /// <summary>world.fighters[].body.gear: 45 keys.</summary>
+    [JsKeys("foot,accel,swing,balance,heelLift,kick,extraMass,carriedShare,protection,metal,under,deflects,handCover,footCover,cover,headLocked,skillFactor,poise,courage,frenzy,machine,drill,cutProof,fireproof,sight,gaps,headBulk,helmet,helmetHold,breastplate,helmFace,sidearm,saddle,throwable,pistol,mounted,unarmed,bolted,spare,quiver,endlessAmmo,damageDealt,assist,limbsCarry,fistBones")]
     public sealed partial class GearTraits
     {
         public double Foot;
@@ -32,10 +33,10 @@ namespace Hacs.Sim.Engine
         public double Courage;
         public bool Frenzy;
         public bool Machine;
-        public JsValue Drill;
+        public JsValue Drill = JsValue.Null;
         public bool CutProof;
-        public JsValue Fireproof;
-        public JsValue Sight;
+        public JsValue Fireproof = JsValue.Null;
+        public JsValue Sight = JsValue.Null;
         public Gaps Gaps;
         public double HeadBulk;
         public Helmet Helmet;
@@ -44,21 +45,22 @@ namespace Hacs.Sim.Engine
         public string HelmFace;
         public string Sidearm;
         public string Saddle;
-        public JsValue Throwable;
-        public JsValue Pistol;
-        public JsValue Mounted;
+        public JsValue Throwable = JsValue.Null;
+        public JsValue Pistol = JsValue.Null;
+        public JsValue Mounted = JsValue.Null;
         public bool Unarmed;
         public bool Bolted;
         public string Spare;
-        public JsValue Quiver;
+        public JsValue Quiver = JsValue.Null;
         public bool EndlessAmmo;
         public DamageDealt DamageDealt;
-        public JsValue Assist;
+        public JsValue Assist = JsValue.Null;
         public double LimbsCarry;
         public double FistBones;
     }
 
     /// <summary>world.fighters[].shield.spec: 8 keys.</summary>
+    [JsKeys("label,radius,mass,offset,armHarm,hold,look,material")]
     public sealed partial class ShieldSpec
     {
         public string Label;
@@ -72,6 +74,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.spec (also memo.poleSpecs&lt;&gt;&lt;&gt;): 48 keys.</summary>
+    [JsKeys("label,hands,length,strikeFrom,handle,spacing,mass,balance,radius,harm,contactSeconds,rotation,wrist,threat,art,crossGuard,halfSword,curve,oneHand,pointWidth,leadAhead,build,crush,face,beak,pointFrom,grip,setsForHorse,gripOf,ricasso,slides,ends,edgeLeads,hand,ranged,bow,drawN,cast,ammo,flag,supportAhead,longGun,edgeUp,muzzle,shot,makes,head,heldFast")]
     public sealed partial class WeaponSpec
     {
         public string Label;
@@ -125,6 +128,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].body.gear.protection: 6 keys.</summary>
+    [JsKeys("blunt,cut,pierce,bullet,bites,regions")]
     public sealed partial class Protection
     {
         public double Blunt;
@@ -136,6 +140,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].body.gear.under: 7 keys.</summary>
+    [JsKeys("label,extraMass,guard,bullet,covers,zones,skin")]
     public sealed partial class Under
     {
         public string Label;
@@ -148,6 +153,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].body.gear.handCover: 3 keys.</summary>
+    [JsKeys("blunt,cut,pierce")]
     public sealed partial class HandCover
     {
         public double Blunt;
@@ -156,6 +162,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].body.gear.footCover: 3 keys.</summary>
+    [JsKeys("blunt,cut,pierce")]
     public sealed partial class FootCover
     {
         public double Blunt;
@@ -164,6 +171,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].body.gear.cover: 7 keys.</summary>
+    [JsKeys("armor,fists,hands,feet,also,head,aventail")]
     public sealed partial class Cover
     {
         public string Armor;
@@ -176,6 +184,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].body.gear.gaps (also memo.setSpecs&lt;&gt;.gaps): 9 keys.</summary>
+    [JsKeys("mail,thrust,under,closed,swing,lacing,mailMake,hung,opens")]
     public sealed partial class Gaps
     {
         [Js(Optional = true)] public JsValue Mail;
@@ -190,6 +199,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].body.gear.helmet (also memo.setSpecs&lt;&gt;.helmet): 5 keys.</summary>
+    [JsKeys("mass,padding,curve,hold,face")]
     public sealed partial class Helmet
     {
         public double Mass;
@@ -200,6 +210,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].body.gear.damageDealt: 2 keys.</summary>
+    [JsKeys("hand,foot")]
     public sealed partial class DamageDealt
     {
         public double Hand;
@@ -207,6 +218,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.spec.harm: 2 keys.</summary>
+    [JsKeys("swing,thrust")]
     public sealed partial class Harm
     {
         public Swing Swing;
@@ -214,6 +226,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.spec.wrist: 2 keys.</summary>
+    [JsKeys("omega,zeta")]
     public sealed partial class Wrist
     {
         public double Omega;
@@ -221,6 +234,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.spec.crossGuard: 5 keys.</summary>
+    [JsKeys("cross,tsuba,guard,hooks,disc")]
     public sealed partial class CrossGuard
     {
         [Js(Optional = true)] public Cross Cross;
@@ -231,6 +245,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.spec.halfSword: 4 keys.</summary>
+    [JsKeys("along,guard,move,low")]
     public sealed partial class WeaponSpecHalfSword
     {
         public double Along;
@@ -240,6 +255,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.spec.build: 4 keys.</summary>
+    [JsKeys("shaftRadius,langets,shaft,wooden")]
     public sealed partial class WeaponSpecBuild
     {
         [Js(Optional = true)] public double? ShaftRadius;
@@ -249,6 +265,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.spec.beak: 2 keys.</summary>
+    [JsKeys("pierce,blunt")]
     public sealed partial class Beak
     {
         public double Pierce;
@@ -256,6 +273,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.spec.cast: 6 keys.</summary>
+    [JsKeys("drawLength,brace,fullness,kept,virtualKg,arrowKg")]
     public sealed partial class Cast
     {
         public double DrawLength;
@@ -267,6 +285,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.spec.shot (also world.fighters[].weapon.spec.makes.chinese.shot, world.fighters[].weapon.spec.makes.manchu.shot, world.fighters[].weapon.spec.makes.plumbLine.shot): 15 keys.</summary>
+    [JsKeys("projectile,energy,lethal,bleed,limbBreak,impulse,recoil,spread,movingSpread,misfire,rainMisfire,reloadSeconds,ammo,barrels,between")]
     public sealed partial class Shot
     {
         public ShotProjectile Projectile;
@@ -287,6 +306,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].body.gear.protection.bullet (also memo.setSpecs&lt;&gt;.protection.bullet): 3 keys.</summary>
+    [JsKeys("head,torso,limb")]
     public sealed partial class Bullet
     {
         public double Head;
@@ -295,6 +315,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].body.gear.under.guard: 3 keys.</summary>
+    [JsKeys("blunt,cut,pierce")]
     public sealed partial class Guard
     {
         public double Blunt;
@@ -303,6 +324,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].body.gear.under.skin: 2 keys.</summary>
+    [JsKeys("trunk,limb")]
     public sealed partial class Skin
     {
         public double Trunk;
@@ -310,6 +332,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].body.gear.cover.also (also memo.setSpecs&lt;&gt;.coverAlso): 3 keys.</summary>
+    [JsKeys("trunk,skirt,upperArm")]
     public sealed partial class Also
     {
         public List<List<JsValue>> Trunk;
@@ -318,6 +341,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].body.gear.gaps.under (also memo.setSpecs&lt;&gt;.gaps.under): 3 keys.</summary>
+    [JsKeys("blunt,cut,pierce")]
     public sealed partial class GapsUnder
     {
         public double Blunt;
@@ -326,6 +350,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.spec.harm.swing: 3 keys.</summary>
+    [JsKeys("cut,blunt,pierce")]
     public sealed partial class Swing
     {
         [Js(Optional = true)] public double? Cut;
@@ -334,6 +359,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.spec.harm.thrust: 3 keys.</summary>
+    [JsKeys("pierce,cut,blunt")]
     public sealed partial class Thrust
     {
         [Js(Optional = true)] public double? Pierce;
@@ -342,6 +368,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.spec.crossGuard.cross: 2 keys.</summary>
+    [JsKeys("at,half")]
     public sealed partial class Cross
     {
         public double At;
@@ -349,6 +376,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.spec.crossGuard.tsuba: 3 keys.</summary>
+    [JsKeys("at,round,radius")]
     public sealed partial class Tsuba
     {
         public double At;
@@ -357,6 +385,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.spec.crossGuard.guard: 3 keys.</summary>
+    [JsKeys("at,half,flat")]
     public sealed partial class CrossGuardGuard
     {
         public double At;
@@ -365,6 +394,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.spec.crossGuard.hooks: 2 keys.</summary>
+    [JsKeys("at,half")]
     public sealed partial class Hooks
     {
         public double At;
@@ -372,6 +402,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.spec.crossGuard.disc: 3 keys.</summary>
+    [JsKeys("at,round,radius")]
     public sealed partial class Disc
     {
         public double At;
@@ -380,6 +411,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.spec.halfSword.guard: 2 keys.</summary>
+    [JsKeys("hand,dir")]
     public sealed partial class WeaponSpecHalfSwordGuard
     {
         public double[] Hand;
@@ -387,6 +419,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.spec.halfSword.low: 2 keys.</summary>
+    [JsKeys("guard,move")]
     public sealed partial class Low
     {
         public LowGuard Guard;
@@ -394,6 +427,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.spec.shot.projectile: 3 keys.</summary>
+    [JsKeys("kg,velocity,curve")]
     public sealed partial class ShotProjectile
     {
         public double Kg;
@@ -402,6 +436,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.spec.shot.lethal: 3 keys.</summary>
+    [JsKeys("head,torso,limb")]
     public sealed partial class Lethal
     {
         public double Head;
@@ -410,6 +445,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.spec.shot.bleed: 3 keys.</summary>
+    [JsKeys("head,torso,limb")]
     public sealed partial class Bleed
     {
         public double Head;
@@ -418,6 +454,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.spec.makes&lt;&gt; (also world.fighters[].weapon.spec.makes.chinese, world.fighters[].weapon.spec.makes.manchu, world.fighters[].weapon.spec.makes.plumbLine): 2 keys.</summary>
+    [JsKeys("shot,label")]
     public sealed partial class Make
     {
         public Shot Shot;
@@ -425,6 +462,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].body.gear.protection.regions&lt;&gt; (also memo.setSpecs&lt;&gt;.protection.regions.head, memo.setSpecs&lt;&gt;.protection.regions.limb, memo.setSpecs&lt;&gt;.protection.regions.Shank): 5 keys.</summary>
+    [JsKeys("blunt,cut,pierce,deflects,worn")]
     public sealed partial class Region
     {
         [Js(Optional = true)] public double? Blunt;
@@ -435,6 +473,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].body.gear.gaps.hung&lt;&gt; (also memo.setSpecs&lt;&gt;.gaps.hung.lUpperArm, memo.setSpecs&lt;&gt;.gaps.hung.rUpperArm): 3 keys.</summary>
+    [JsKeys("blunt,cut,pierce")]
     public sealed partial class Hung
     {
         public double Blunt;
@@ -443,6 +482,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.spec.halfSword.low.guard: 2 keys.</summary>
+    [JsKeys("hand,dir")]
     public sealed partial class LowGuard
     {
         public double[] Hand;
@@ -450,6 +490,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>memo.setSpecs&lt;&gt;: 54 keys.</summary>
+    [JsKeys("skill,faction,bulletRating,plated,label,movement,fists,sidearm,extraMass,carriedShare,courage,protection,designs,metal,horse,barding,breastplate,defaultHeadgear,headgear,finishes,palette,cutProof,gaps,deflects,family,picked,helmet,headBulk,poise,headLocked,skillFactor,hands,hairStyle,metalTo,spare,coverAlso,drill,frenzy,under,balance,throwable,optionalHead,fireproof,sight,kick,unarmed,machine,bolted,mounted,assist,limbsCarry,fistBones,limbsProved,damageDealt")]
     public sealed partial class OutfitSpec
     {
         [Js(Optional = true)] public double? Skill;
@@ -509,6 +550,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>memo.setSpecs&lt;&gt;.protection: 6 keys.</summary>
+    [JsKeys("blunt,cut,pierce,bullet,regions,bites")]
     public sealed partial class OutfitSpecProtection
     {
         [Js(Optional = true)] public double? Blunt;
@@ -520,6 +562,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>memo.setSpecs&lt;&gt;.finishes: 3 keys.</summary>
+    [JsKeys("steels,decors,pieces")]
     public sealed partial class Finishes
     {
         public List<string> Steels;
@@ -528,6 +571,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>memo.setSpecs&lt;&gt;.drill: 3 keys.</summary>
+    [JsKeys("advance,charge,testudo")]
     public sealed partial class Drill
     {
         public bool Advance;
@@ -536,6 +580,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>memo.setSpecs&lt;&gt;.fireproof: 4 keys.</summary>
+    [JsKeys("tpp,reflect,leak,breach")]
     public sealed partial class Fireproof
     {
         public double Tpp;
@@ -545,6 +590,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>memo.setSpecs&lt;&gt;.assist: 3 keys.</summary>
+    [JsKeys("arm,leg,trunk")]
     public sealed partial class Assist
     {
         public double Arm;
@@ -553,12 +599,14 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>memo.setSpecs&lt;&gt;.damageDealt: 1 keys.</summary>
+    [JsKeys("hand")]
     public sealed partial class OutfitSpecDamageDealt
     {
         public double Hand;
     }
 
     /// <summary>memo.setSpecs&lt;&gt;.designs[]: 21 keys.</summary>
+    [JsKeys("label,top,bottom,armor,head,feet,fit,chosen,extras,special,levelOnly,hair,belt,gloves,face,airPack,tattoo,exo,prajioud,rope,drawnGloves")]
     public sealed partial class Design
     {
         public string Label;
@@ -585,6 +633,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>memo.setSpecs&lt;&gt;.designs[].top: 20 keys.</summary>
+    [JsKeys("kind,color,under,trim,kataginu,female,shirt,tie,cut,cravat,square,stuff,vest,brocade,collar,velvet,brass,check,zip,stripe")]
     public sealed partial class Top
     {
         public string Kind;
@@ -610,6 +659,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>memo.setSpecs&lt;&gt;.designs[].bottom: 15 keys.</summary>
+    [JsKeys("kind,color,stuff,long,trim,skirt,fallFront,shape,gown,crease,stripe,rise,band,reach,loose")]
     public sealed partial class Bottom
     {
         public string Kind;
@@ -630,6 +680,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>memo.setSpecs&lt;&gt;.designs[].armor: 25 keys.</summary>
+    [JsKeys("kind,color,cloth,cloth2,fluted,decor,gold,mail,heraldry,charge,leather,over,joust,lace,panel,trim,sode,stencil,matte,fur,steel,cord,backPrint,robot,backBox")]
     public sealed partial class Armor
     {
         public string Kind;
@@ -660,6 +711,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>memo.setSpecs&lt;&gt;.designs[].head: 53 keys.</summary>
+    [JsKeys("kind,color,pointed,design,decor,gold,comb,wings,wingColor,wingTrim,breaths,crossCut,coif,plume,mantling,style,brim,tall,crest,mask,lace,maskHair,hair,eyeGlow,trim,flare,tiers,fukigaeshi,leather,greatWings,aventail,tassel,plumeColor,fur,maskDesign,bowl,hinge,mail,turban,cap,finish,hood,topknot,hoodStuff,fringe,feather,mane,neck,side,face,visor,led,bevor")]
     public sealed partial class DesignHead
     {
         public string Kind;
@@ -718,6 +770,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>memo.setSpecs&lt;&gt;.designs[].feet: 12 keys.</summary>
+    [JsKeys("kind,color,point,lames,rivets,decor,gold,high,laced,heels,ankles,accent")]
     public sealed partial class Feet
     {
         public string Kind;
@@ -735,6 +788,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>memo.setSpecs&lt;&gt;.designs[].face: 2 keys.</summary>
+    [JsKeys("skinTone,makeup")]
     public sealed partial class Face
     {
         public string SkinTone;
@@ -742,6 +796,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>memo.setSpecs&lt;&gt;.designs[].airPack: 2 keys.</summary>
+    [JsKeys("color,band")]
     public sealed partial class AirPack
     {
         public string Color;
@@ -749,6 +804,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>memo.setSpecs&lt;&gt;.designs[].exo: 6 keys.</summary>
+    [JsKeys("cover,frame,joint,accent,plate,led")]
     public sealed partial class Exo
     {
         public string Cover;
@@ -760,6 +816,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>memo.setSpecs&lt;&gt;.designs[].armor.decor: 2 keys.</summary>
+    [JsKeys("kind,gold")]
     public sealed partial class Decor
     {
         public string Kind;
@@ -767,6 +824,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>memo.setSpecs&lt;&gt;.designs[].armor.charge: 2 keys.</summary>
+    [JsKeys("kind,color")]
     public sealed partial class Charge
     {
         [Js(Optional = true)] public string Kind;
@@ -774,6 +832,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>memo.setSpecs&lt;&gt;.designs[].armor.robot: 4 keys.</summary>
+    [JsKeys("metal,led,bare,bulk")]
     public sealed partial class Robot
     {
         [Js(Optional = true)] public bool? Metal;
@@ -783,6 +842,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>memo.setSpecs&lt;&gt;.designs[].feet.heels: 6 keys.</summary>
+    [JsKeys("pitch,point,platform,round,block,straps")]
     public sealed partial class Heels
     {
         public double Pitch;
@@ -794,6 +854,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>memo.setSpecs&lt;&gt;.designs[].extras[]: 9 keys.</summary>
+    [JsKeys("kind,color,cross,length,cord,middle,beads,count,sag")]
     public sealed partial class Extra
     {
         public string Kind;
@@ -808,6 +869,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>memo.setSpecs&lt;&gt;.designs[].face.makeup: 4 keys.</summary>
+    [JsKeys("eyes,liner,lowerLash,lips")]
     public sealed partial class Makeup
     {
         public string Eyes;

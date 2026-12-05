@@ -5,8 +5,9 @@
 // What a patch does:
 // - physics.js: a probe call at every phase boundary of stepWorld (the phases of Stepping.cs, physics.js:5078-5239), and its
 //   module-level state exposed (`globalThis.__hacsState.physics()`).
-// - crowdgrid.js, ai.js, physics/polegrip.js, outfits.js, physics/groundplan.js: their module-level state (and identity memos)
-//   exposed; polegrip's and groundplan's WeakMaps made Maps, so the memo can be listed (same lookups; entries are kept).
+// - crowdgrid.js, ai.js, physics/polegrip.js, outfits.js, physics/groundplan.js, audio/log.js: their module-level state (and
+//   identity memos) exposed; polegrip's, groundplan's and audio/log's WeakMaps/WeakSet made Maps/Set, so they can be listed
+//   (same lookups; entries are kept).
 //
 // A probe call is `globalThis.__hacsProbe?.(edge, level, phase, world, locals)`: `edge` 'before' | 'after', `level` 'step' |
 // 'substep', `phase` the phase's key (StepPhase / SubstepPhase with a small first letter), `locals` a function giving stepWorld's
@@ -109,6 +110,17 @@ export const PATCHES = {
     edits: [{ find: 'const groundPlans = new WeakMap();\n', replace: 'const groundPlans = new Map();\n' }],
     module: 'groundplan',
     names: ['groundPlans'],
+  },
+  // The sound log's memory (design 1.3, Carried; written only under `world.ear`): Weak collections made plain, so they can be listed.
+  'src/audio/log.js': {
+    sha256: '91a97430059ba10c7c8c8afbba21940f368fa66bd161f843f99c27d62752db15',
+    edits: [
+      { find: 'const fellAt = new WeakMap();\n', replace: 'const fellAt = new Map();\n' },
+      { find: 'const swings = new WeakMap();\n', replace: 'const swings = new Map();\n' },
+      { find: 'const punchesHeard = new WeakSet();\n', replace: 'const punchesHeard = new Set();\n' },
+    ],
+    module: 'audiolog',
+    names: ['fellAt', 'swings', 'punchesHeard'],
   },
 };
 

@@ -7,6 +7,7 @@ using Hacs.Sim.Foundation;
 namespace Hacs.Sim.Engine
 {
     /// <summary>world: 54 keys.</summary>
+    [JsKeys("time,fighters,events,rng,random,over,pendingImpulses,lastDt,arena,props,debris,arrows,clashing,rules,standards,horses,climate,place,screened,armed,formations,discipline,quarter,artillery,siegeLadders,timeLimit,startPlaces,leaders,sides,shockCursor,openingHoldUntil,sideDoctrines,steps,press,stepLoad,blockCursor,brushBorne,bumps,crashQueued,crossings,lodging,largeBattle,perceiver,fearMap,generals,inFull,worksState,contactCache,underFire,companyMarks,wings,braceLooked,nearMisses,tableDowned")]
     public sealed partial class World
     {
         public double Time;
@@ -32,9 +33,9 @@ namespace Hacs.Sim.Engine
         public Formations Formations;
         public OrderedMap<string, double> Discipline;
         public OrderedMap<string, JsValue> Quarter;
-        public JsValue Artillery;
-        public JsValue SiegeLadders;
-        public JsValue TimeLimit;
+        public JsValue Artillery = JsValue.Null;
+        public JsValue SiegeLadders = JsValue.Null;
+        public JsValue TimeLimit = JsValue.Null;
         public OrderedMap<string, OrderedMap<string, double[]>> StartPlaces;
         [Js(Optional = true)] public OrderedMap<string, Leader> Leaders;
         [Js(Optional = true)] public OrderedMap<string, Side> Sides;
@@ -66,6 +67,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.arena (also world.fighters[].arena): 4 keys.</summary>
+    [JsKeys("halfX,halfZ,ring,works")]
     public sealed partial class Arena
     {
         public double HalfX;
@@ -80,6 +82,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.climate: 2 keys.</summary>
+    [JsKeys("air,humidity")]
     public sealed partial class Climate
     {
         public double Air;
@@ -92,6 +95,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.press: 2 keys.</summary>
+    [JsKeys("pairs,list")]
     public sealed partial class WorldPress
     {
         public OrderedMap<double, Pair> Pairs;
@@ -99,6 +103,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.stepLoad: 6 keys.</summary>
+    [JsKeys("full,unseen,coarse,pose,horseFull,horseCoarse")]
     public sealed partial class StepLoad
     {
         public double Full;
@@ -110,6 +115,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.crossings: 3 keys.</summary>
+    [JsKeys("step,leap,round")]
     public sealed partial class Crossings
     {
         public double Step;
@@ -118,6 +124,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fearMap: 3 keys.</summary>
+    [JsKeys("at,count,map")]
     public sealed partial class WorldFearMap
     {
         public double At;
@@ -126,18 +133,20 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.worksState: 7 keys.</summary>
+    [JsKeys("broken,smother,closed,version,closedWalls,closedFor,closedVersion")]
     public sealed partial class WorksState
     {
         public OrderedSet<JsValue> Broken;
         public double Smother;
         public List<JsValue> Closed;
         public double Version;
-        public JsValue ClosedWalls;
-        public JsValue ClosedFor;
+        public JsValue ClosedWalls = JsValue.Null;
+        public JsValue ClosedFor = JsValue.Null;
         public double ClosedVersion;
     }
 
     /// <summary>world.contactCache: 3 keys.</summary>
+    [JsKeys("time,count,near")]
     public sealed partial class ContactCache
     {
         public double Time;
@@ -146,6 +155,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.wings: 3 keys.</summary>
+    [JsKeys("release,by,review")]
     public sealed partial class Wings
     {
         public double Release;
@@ -154,6 +164,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.nearMisses: 2 keys.</summary>
+    [JsKeys("flinches,seconds")]
     public sealed partial class NearMisses
     {
         public double Flinches;
@@ -161,6 +172,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.pendingImpulses[]: 7 keys.</summary>
+    [JsKeys("fighter,shares,direction,impulse,massShare,braced,holding")]
     public sealed partial class Impulse
     {
         public Fighter Fighter;
@@ -173,12 +185,14 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.arena.works (also world.fighters[].arena.works): 1 keys.</summary>
+    [JsKeys("ground")]
     public sealed partial class Works
     {
         public List<Ground> Ground;
     }
 
     /// <summary>world.props[]: 10 keys.</summary>
+    [JsKeys("kind,owner,attached,x,v,spin,turn,resting,head,radius")]
     public sealed partial class Prop
     {
         public string Kind;
@@ -194,6 +208,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.debris[]: 26 keys.</summary>
+    [JsKeys("id,kind,weapon,owner,x,loaded,charges,make,colour,wear,v,q,spin,radius,axis,half,resting,joint,side,cut,origin,wood,stuck,shield,plate,taken")]
     public sealed partial class Debris
     {
         public double Id;
@@ -225,6 +240,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.arrows[]: 17 keys.</summary>
+    [JsKeys("id,owner,x,v,speed,energy,kg,projectile,bolt,thrown,dart,length,bounce,age,landed,done,passed")]
     public sealed partial class Arrow
     {
         public double Id;
@@ -247,6 +263,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.standards&lt;&gt; (also world.standards.red, world.standards.blue): 4 keys.</summary>
+    [JsKeys("leader,kind,colour,taker")]
     public sealed partial class Standard
     {
         public double Leader;
@@ -256,6 +273,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.horses[] (also world.fighters[].mount): 56 keys.</summary>
+    [JsKeys("id,corner,rider,breed,barding,finish,coat,spec,withers,mass,load,burden,tire,paces,accel,at,yaw,speed,yawRate,shove,shock,goal,goalAt,avoid,detail,stepped,stride,state,fall,roll,bleed,bloodLost,trauma,wounds,capsules,legs,shape,gaits,bob,pitch,rock,brain,sunk,hedge,acceleration,yawWant,bankRate,bank,velocity,landed,chargeHeading,lastHitBy,side,dead,boltUntil,lame")]
     public sealed partial class Horse
     {
         public double Id;
@@ -317,6 +335,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.leaders&lt;&gt; (also world.leaders.red, world.leaders.blue): 7 keys.</summary>
+    [JsKeys("leader,general,at,standing,lying,taker,shaken")]
     public sealed partial class Leader
     {
         [Js("leader")] public Fighter LeaderValue;
@@ -329,6 +348,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.sides&lt;&gt; (also world.sides.red, world.sides.blue): 13 keys.</summary>
+    [JsKeys("men,rear,worth,lost,recentDown,downWas,downAt,history,shock,fighting,strength,broken,fallen")]
     public sealed partial class Side
     {
         public double Men;
@@ -347,6 +367,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fearMap.map: 7 keys.</summary>
+    [JsKeys("corners,sides,originX,originZ,nx,nz,cell")]
     public sealed partial class FearMap
     {
         public List<string> Corners;
@@ -359,6 +380,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.generals&lt;&gt; (also world.generals.red, world.generals.blue): 5 keys.</summary>
+    [JsKeys("id,fellAt,fellWhere,threat,guards")]
     public sealed partial class General
     {
         public double Id;
@@ -369,6 +391,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.companyMarks&lt;&gt; (also world.fighters[].clearMarkKept): 2 keys.</summary>
+    [JsKeys("who,at")]
     public sealed partial class CompanyMark
     {
         public double Who;
@@ -376,6 +399,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.props[].head: 7 keys.</summary>
+    [JsKeys("kind,color,gold,coif,aventail,lace,tassel")]
     public sealed partial class Head
     {
         public string Kind;
@@ -388,6 +412,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.debris[].wear (also world.fighters[].weapon.wear, world.fighters[].shield.wear): 15 keys.</summary>
+    [JsKeys("build,edge,blade,bladeStrength,bladeCapacity,bladeBuckle,bladeBow,shaftStrength,shaftBend,shaftAcross,chop,chopCapacity,hacked,blows,capacity")]
     public sealed partial class Wear
     {
         [Js(Optional = true)] public Build Build;
@@ -408,6 +433,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.debris[].stuck: 10 keys.</summary>
+    [JsKeys("in,a,b,t,ref,at,dir,exit,sunk,back")]
     public sealed partial class Stuck
     {
         public double In;
@@ -423,6 +449,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.arrows[].projectile: 4 keys.</summary>
+    [JsKeys("kg,velocity,curve,calibre")]
     public sealed partial class ArrowProjectile
     {
         public double Kg;
@@ -432,6 +459,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.horses[].finish (also world.fighters[].mount.finish): 5 keys.</summary>
+    [JsKeys("style,steel,lace,cloth,gold")]
     public sealed partial class Finish
     {
         public string Style;
@@ -442,6 +470,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.horses[].spec (also world.fighters[].mount.spec): 11 keys.</summary>
+    [JsKeys("label,mass,withers,gallop,canter,trot,walk,accel,lateral,spin,coats")]
     public sealed partial class Spec
     {
         public string Label;
@@ -458,6 +487,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.horses[].paces (also world.fighters[].mount.paces): 4 keys.</summary>
+    [JsKeys("gallop,canter,trot,walk")]
     public sealed partial class Paces
     {
         public double Gallop;
@@ -467,6 +497,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.horses[].goal (also world.fighters[].mount.goal): 2 keys.</summary>
+    [JsKeys("heading,speed")]
     public sealed partial class Goal
     {
         public double Heading;
@@ -474,6 +505,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.horses[].avoid (also world.fighters[].mount.avoid): 3 keys.</summary>
+    [JsKeys("at,turn,speed")]
     public sealed partial class Avoid
     {
         public double At;
@@ -482,6 +514,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.horses[].wounds (also world.fighters[].mount.wounds): 5 keys.</summary>
+    [JsKeys("chest,head,neck,body,rHind")]
     public sealed partial class Wounds
     {
         [Js(Optional = true)] public double? Chest;
@@ -492,6 +525,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.horses[].legs (also world.fighters[].mount.legs): 4 keys.</summary>
+    [JsKeys("lFore,rFore,lHind,rHind")]
     public sealed partial class Legs
     {
         public LFore LFore;
@@ -501,6 +535,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.horses[].shape (also world.fighters[].mount.shape): 7 keys.</summary>
+    [JsKeys("parts,legs,legRadius,brain,upperLeg,lowerLeg,seat")]
     public sealed partial class Shape
     {
         public List<Part> Parts;
@@ -513,6 +548,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.horses[].brain (also world.fighters[].mount.brain): 2 keys.</summary>
+    [JsKeys("at,radius")]
     public sealed partial class Brain
     {
         public double[] At;
@@ -520,6 +556,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.horses[].hedge (also world.fighters[].mount.hedge): 2 keys.</summary>
+    [JsKeys("at,speed")]
     public sealed partial class Hedge
     {
         public double At;
@@ -527,6 +564,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.press.pairs&lt;&gt;: 5 keys.</summary>
+    [JsKeys("a,b,nx,nz,depth")]
     public sealed partial class Pair
     {
         public Fighter A;
@@ -537,6 +575,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.arena.works.ground[] (also world.fighters[].arena.works.ground[]): 5 keys.</summary>
+    [JsKeys("at,size,cells,heights,base")]
     public sealed partial class Ground
     {
         public double[] At;
@@ -547,6 +586,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.debris[].wear.build (also world.fighters[].weapon.wear.build): 6 keys.</summary>
+    [JsKeys("edge,blade,shaft,shaftRadius,langets,section")]
     public sealed partial class Build
     {
         public string Edge;
@@ -554,10 +594,11 @@ namespace Hacs.Sim.Engine
         public string Shaft;
         public double ShaftRadius;
         public double Langets;
-        public JsValue Section;
+        public JsValue Section = JsValue.Null;
     }
 
     /// <summary>world.horses[].capsules[] (also world.fighters[].mount.capsules[]): 6 keys.</summary>
+    [JsKeys("key,part,a,b,radius,mass")]
     public sealed partial class Capsule
     {
         public string Key;
@@ -569,6 +610,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.horses[].legs.lFore (also world.fighters[].mount.legs.lFore): 3 keys.</summary>
+    [JsKeys("root,knee,hoof")]
     public sealed partial class LFore
     {
         public double[] Root;
@@ -577,6 +619,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.horses[].legs.rFore (also world.fighters[].mount.legs.rFore): 3 keys.</summary>
+    [JsKeys("root,knee,hoof")]
     public sealed partial class RFore
     {
         public double[] Root;
@@ -585,6 +628,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.horses[].legs.lHind (also world.fighters[].mount.legs.lHind): 3 keys.</summary>
+    [JsKeys("root,knee,hoof")]
     public sealed partial class LHind
     {
         public double[] Root;
@@ -593,6 +637,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.horses[].legs.rHind (also world.fighters[].mount.legs.rHind): 3 keys.</summary>
+    [JsKeys("root,knee,hoof")]
     public sealed partial class RHind
     {
         public double[] Root;
@@ -601,6 +646,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.horses[].shape.brain (also world.fighters[].mount.shape.brain): 2 keys.</summary>
+    [JsKeys("at,radius")]
     public sealed partial class ShapeBrain
     {
         public double[] At;
@@ -608,6 +654,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.horses[].gaits[] (also world.fighters[].mount.gaits[]): 5 keys.</summary>
+    [JsKeys("name,upTo,hz,duty,phase")]
     public sealed partial class Gait
     {
         public string Name;
@@ -618,6 +665,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fearMap.map.sides&lt;&gt; (also world.fearMap.map.sides.red, world.fearMap.map.sides.blue): 5 keys.</summary>
+    [JsKeys("own,knot,ownHeads,knotHeads,nearest")]
     public sealed partial class FearMapSide
     {
         [Js("own"), F32] public float[] OwnF32;
@@ -628,6 +676,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.horses[].shape.parts[] (also world.fighters[].mount.shape.parts[]): 6 keys.</summary>
+    [JsKeys("key,part,a,b,radius,mass")]
     public sealed partial class Part
     {
         public string Key;
@@ -639,6 +688,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.horses[].shape.legs[] (also world.fighters[].mount.shape.legs[]): 4 keys.</summary>
+    [JsKeys("key,fore,root,mass")]
     public sealed partial class Leg
     {
         public string Key;
@@ -648,6 +698,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.horses[].gaits[].phase (also world.fighters[].mount.gaits[].phase): 4 keys.</summary>
+    [JsKeys("lFore,rFore,lHind,rHind")]
     public sealed partial class Phase
     {
         public double LFore;

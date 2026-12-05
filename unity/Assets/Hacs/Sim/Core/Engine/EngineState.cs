@@ -52,6 +52,32 @@ namespace Hacs.Sim.Engine
         public PhysicsState Physics = new PhysicsState();
         [Js("crowdgrid")] public CrowdGridState CrowdGrid = new CrowdGridState();
         public AiState Ai = new AiState();
+        [Js("audiolog")] public AudioLogState AudioLog = new AudioLogState();
+    }
+
+    /// <summary>
+    /// audio/log.js's memory of what it has logged (design 1.3, Carried), written only under `world.ear` (no corpus fight has an
+    /// ear: always empty there, so these types are read from the source, not the census). WeakMap/WeakSet in the source, held
+    /// by identity here.
+    /// </summary>
+    public sealed class AudioLogState
+    {
+        /// <summary>:222 `fellAt`: the time each man last thudded down (one fall within FALL_AGAIN s is one sound).</summary>
+        [Lives(Lifetime.Carried)] public OrderedMap<Fighter, double> FellAt = new OrderedMap<Fighter, double>();
+        /// <summary>:247 `swings`: each weapon's stroke as the swing tracker last saw it.</summary>
+        [Lives(Lifetime.Carried)] public OrderedMap<Weapon, SwingSeen> Swings = new OrderedMap<Weapon, SwingSeen>();
+        /// <summary>:278 `punchesHeard`: the unarmed strikes already heard.</summary>
+        [Lives(Lifetime.Carried)] public OrderedSet<Punch> PunchesHeard = new OrderedSet<Punch>();
+    }
+
+    /// <summary>audio/log.js:257 `{ stroke, peak, at, sent }`: the stroke (strokeOf: the punch, or its `with`, or null), its fastest tip speed, where, whether logged.</summary>
+    public sealed class SwingSeen
+    {
+        [Js("stroke")] public Punch Stroke;
+        [Js("peak")] public double Peak;
+        /// <summary>`[...weapon.tip]` at the peak, or null.</summary>
+        [Js("at")] public double[] At;
+        [Js("sent")] public bool Sent;
     }
 
     /// <summary>physics.js's module-level variables (and stepWorld's shared locals). Every field carries its lifetime; keys are the source's names.</summary>

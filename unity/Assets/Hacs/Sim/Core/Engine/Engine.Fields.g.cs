@@ -7,6 +7,7 @@ using Hacs.Sim.Foundation;
 namespace Hacs.Sim.Engine
 {
     /// <summary>engine.crowdgrid.crowdGrids: 2 keys.</summary>
+    [JsKeys("think,step")]
     public sealed partial class CrowdGrids
     {
         public CrowdGrid Think;
@@ -14,6 +15,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>engine.crowdgrid.liveCrowdGrid (also engine.crowdgrid.crowdGrids.think, engine.crowdgrid.crowdGrids.step): 14 keys.</summary>
+    [JsKeys("world,count,cell,minX,minZ,nx,nz,x,z,start,order,loose,found,seen")]
     public sealed partial class CrowdGrid
     {
         public World World;
@@ -33,6 +35,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>engine.ai.nearGrid (also engine.ai.sightGrid): 6 keys.</summary>
+    [JsKeys("cell,count,x,z,cells,found")]
     public sealed partial class FloorGrid
     {
         public double Cell;

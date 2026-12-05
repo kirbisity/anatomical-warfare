@@ -13,8 +13,35 @@ namespace Hacs.Sim.Engine
         /// </summary>
         public double Relative = 1e-9;
 
-        /// <summary>Null, undefined and an absent key are one (design 5.3); false tells them apart (the codec's own tests).</summary>
-        public bool NullishEqual = true;
+        /// <summary>
+        /// Absolute floor for the same numbers near 0, where no relative tolerance accepts anything: 1e-12. A quantity that should
+        /// cancel to 0 keeps rounding noise of a few ulps of its operands, and the world's quantities run to ~1e3 (m, kg, N; ulp ~1e-13).
+        /// 0 is none; not used when Relative is 0 (exact).
+        /// </summary>
+        public double Absolute = 1e-12;
+
+        /// <summary>
+        /// The fields where null, undefined and an absent key are one (design 5.3), by census label (`world.fighters[].mount`: indices
+        /// as [], {}, &lt;&gt;; a probe record's root keys world, engine, memo). Empty by default: strict everywhere.
+        /// </summary>
+        public readonly OrderedSet<string> NullishEqual = new OrderedSet<string>();
+
+        /// <summary>A path's census label: [3] to [], {3} to {}, &lt;3&gt; to &lt;&gt;, &lt;key 3&gt; to &lt;key&gt;.</summary>
+        public static string Label(string path)
+        {
+            var sink = new TextSink(path.Length);
+            for (int i = 0; i < path.Length; i++)
+            {
+                char c = path[i];
+                sink.Append(c);
+                if (c != '[' && c != '{' && c != '<') continue;
+                int end = path.IndexOf(c == '[' ? ']' : c == '{' ? '}' : '>', i);
+                if (end < 0) continue;
+                if (c == '<' && string.CompareOrdinal(path, i + 1, "key", 0, 3) == 0) sink.Append("key");
+                i = end - 1;
+            }
+            return sink.Text();
+        }
 
         /// <summary>The first `limit` differences, walking both from the root in the expected snapshot's order.</summary>
         public List<SnapshotDifference> Compare(SnapshotDoc expected, SnapshotDoc actual, int limit = 20)
@@ -76,6 +103,8 @@ namespace Hacs.Sim.Engine
 
             private bool Nullish(SnapshotValue v) => v.IsNullish;
 
+            private bool Loose(string path) => _diff.NullishEqual.Count > 0 && _diff.NullishEqual.Contains(Label(path));
+
             public void Value(SnapshotValue e, SnapshotValue a, string path)
             {
                 if (Full) return;
@@ -84,7 +113,7 @@ namespace Hacs.Sim.Engine
                     Rows(e.Row, a.Row, path);
                     return;
                 }
-                if (_diff.NullishEqual && Nullish(e) && Nullish(a)) return;
+                if (Nullish(e) && Nullish(a) && Loose(path)) return;
                 if (e.Kind != a.Kind)
                 {
                     Add(path, Show(e), Show(a));
@@ -111,7 +140,8 @@ namespace Hacs.Sim.Engine
                 bool integers = e == System.Math.Floor(e) && a == System.Math.Floor(a);
                 if (integers || _diff.Relative <= 0 || double.IsInfinity(e) || double.IsInfinity(a)) return false;
                 double scale = Js.Max(System.Math.Abs(e), System.Math.Abs(a));
-                return System.Math.Abs(e - a) <= _diff.Relative * scale;
+                double off = System.Math.Abs(e - a);
+                return off <= _diff.Relative * scale || off <= _diff.Absolute;
             }
 
             private void Rows(int e, int a, string path)
@@ -162,10 +192,10 @@ namespace Hacs.Sim.Engine
                         lastCommon = j;
                         Value(x.Values[i], y.Values[j], Join(path, key));
                     }
-                    else if (!(_diff.NullishEqual && Nullish(x.Values[i]))) Add(Join(path, key), Show(x.Values[i]), "no key");
+                    else if (!(Nullish(x.Values[i]) && Loose(Join(path, key)))) Add(Join(path, key), Show(x.Values[i]), "no key");
                 }
                 for (int j = 0; j < y.Keys.Count && !Full; j++)
-                    if (!expectedKeys.Contains(y.Keys[j]) && !(_diff.NullishEqual && Nullish(y.Values[j]))) Add(Join(path, y.Keys[j]), "no key", Show(y.Values[j]));
+                    if (!expectedKeys.Contains(y.Keys[j]) && !(Nullish(y.Values[j]) && Loose(Join(path, y.Keys[j])))) Add(Join(path, y.Keys[j]), "no key", Show(y.Values[j]));
                 if (!ordered) Add(path + " (key order)", string.Join(",", x.Keys), string.Join(",", y.Keys));
             }
         }

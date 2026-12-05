@@ -16,7 +16,7 @@ namespace Hacs.Sim.Foundation
     /// </summary>
     public sealed class OrderedMap<K, V> : IEnumerable<KeyValuePair<K, V>>
     {
-        private readonly Dictionary<K, int> _at = new Dictionary<K, int>();
+        private readonly Dictionary<K, int> _at;
         private readonly List<KeyValuePair<K, V>> _entries = new List<KeyValuePair<K, V>>();
         private readonly List<bool> _live = new List<bool>();
         private readonly bool _objectKeys;
@@ -27,6 +27,13 @@ namespace Hacs.Sim.Foundation
         {
             if (jsObjectKeys && typeof(K) != typeof(string)) throw new ArgumentException("jsObjectKeys needs string keys");
             _objectKeys = jsObjectKeys;
+            _at = new Dictionary<K, int>();
+        }
+
+        /// <summary>A JS Map whose keys are compared by <paramref name="comparer"/> (ReferenceComparer: by identity, whatever Equals says).</summary>
+        public OrderedMap(IEqualityComparer<K> comparer)
+        {
+            _at = new Dictionary<K, int>(comparer);
         }
 
         public int Count => _at.Count;

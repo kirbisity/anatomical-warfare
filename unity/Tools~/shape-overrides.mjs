@@ -9,6 +9,7 @@ export const HAND_WRITTEN = {
   'engine.physics': 'PhysicsState',
   'engine.crowdgrid': 'CrowdGridState',
   'engine.ai': 'AiState',
+  'engine.audiolog': 'AudioLogState',
   memo: 'MemoTables',
   'world.rng': 'Rng',
 };

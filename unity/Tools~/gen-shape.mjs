@@ -246,6 +246,8 @@ function typeOf(slot, path, nullable, flags) {
   const all = [...prims, ...kinds];
   if (all.length === 0) {
     undecided.push({ path, seen: seenOf(slot) || 'nothing' });
+    // Seen only as null: a C#-made object starts null there as the JS does (a JsValue's default is undefined).
+    if (slot.prims.has('null') && !slot.prims.has('undefined')) flags.startsNull = true;
     return 'JsValue';
   }
   if (all.length > 1) {
@@ -312,7 +314,7 @@ for (const cls of order) {
     const slot = census.slot(rawSlot);
     const fieldPath = path ? `${path}.${key}` : key;
     const absent = slot.present < cls.visits;
-    const flags = { f64: false, f32: false, any: new Set() };
+    const flags = { f64: false, f32: false, any: new Set(), startsNull: false };
     let type = typeOf(slot, fieldPath, absent, flags);
     let fieldName = OVERRIDES.FIELD_NAMES[fieldPath] ?? pascal(key);
     // A field named as a type would hide the type in the class's own code, but where it is of that type (C#'s Color Color).
@@ -332,7 +334,7 @@ for (const cls of order) {
     if (flags.f64) attrs.push('F64');
     if (flags.f32) attrs.push('F32');
     if (flags.any.size) attrs.push(`JsAny(${[...flags.any].sort().map((t) => `typeof(${t})`).join(', ')})`);
-    fields.push({ key, name: fieldName, type, attrs, seen: seenOf(slot) + (absent ? '|absent' : ''), integer: slot.prims.has('number') && slot.integer });
+    fields.push({ key, name: fieldName, type, attrs, init: flags.startsNull && !absent ? ' = JsValue.Null' : '', seen: seenOf(slot) + (absent ? '|absent' : ''), integer: slot.prims.has('number') && slot.integer });
   }
   classes.push({ name, path, labels: cls.labels, instances: cls.visits, fields });
 }
@@ -389,9 +391,12 @@ for (const group of GROUPS) {
     if (cls.unseen) lines.push(`    /// <summary>${xml(cls.path)}: never seen in the corpus (${xml(cls.unseen)}). No fields: the codec throws on any key.</summary>`);
     else lines.push(`    /// <summary>${xml(cls.path || '(root)')}${also.length ? ` (also ${xml(also.join(', '))})` : ''}: ${cls.fields.length} keys.</summary>`);
     if (OVERRIDES.PROVISIONAL[cls.name]) lines.push(`    // PROVISIONAL until slice E1: ${OVERRIDES.PROVISIONAL[cls.name]}. Only Core/Engine and the tests may name it (ArchitectureTests).`);
+    // The order a new object writes its keys in: the census' (SnapshotCodec; partials' declaration order is not defined).
+    for (const field of cls.fields) if (!/^[\w$]+$/.test(field.key)) throw new Error(`gen-shape: ${cls.path}.${field.key}: a record key that [JsKeys] cannot list`);
+    if (cls.fields.length) lines.push(`    [JsKeys("${cls.fields.map((field) => field.key).join(',')}")]`);
     lines.push(`    public sealed partial class ${cls.name}`);
     lines.push('    {');
-    for (const field of cls.fields) lines.push(`        ${field.attrs.length ? `[${field.attrs.join(', ')}] ` : ''}public ${field.type} ${field.name};`);
+    for (const field of cls.fields) lines.push(`        ${field.attrs.length ? `[${field.attrs.join(', ')}] ` : ''}public ${field.type} ${field.name}${field.init};`);
     lines.push('    }');
   });
   lines.push('}', '');

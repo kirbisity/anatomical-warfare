@@ -99,6 +99,23 @@
         "field": "AiState.FieldMap",
         "lifetime": "Step"
       }
+    ],
+    "audiolog": [
+      {
+        "key": "fellAt",
+        "field": "AudioLogState.FellAt",
+        "lifetime": "Carried"
+      },
+      {
+        "key": "swings",
+        "field": "AudioLogState.Swings",
+        "lifetime": "Carried"
+      },
+      {
+        "key": "punchesHeard",
+        "field": "AudioLogState.PunchesHeard",
+        "lifetime": "Carried"
+      }
     ]
   },
   "memo": [

@@ -7,6 +7,7 @@ using Hacs.Sim.Foundation;
 namespace Hacs.Sim.Engine
 {
     /// <summary>world.fighters[].body (also world.fighters[].diveRollShapes.1): 48 keys.</summary>
+    [JsKeys("inputs,heightM,statureM,massKg,bodyMassKg,gearKg,gear,leanKg,muscleKg,boneKg,fatKg,ffmi,boneDensity,bone,muscleQuality,ageQuality,neckIndex,composition,tScore,aged,joints,stoop,lengths,segments,masses,motorForce,muscleForce,strikeForce,topSpeed,aerobic,limbKg,technique,skill,reach,reachScale,headMass,headEffectiveMass,strikeMass,chin,fracture,crouch,dive,tuck,fold,radius,hump,peak,crouchHeight")]
     public sealed partial class BodyModel
     {
         [Js(Optional = true)] public BodyInputsRecord Inputs;

@@ -29,7 +29,80 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>Which lifetime a fixture's engine was dumped from (stepdump: a substep boundary dumps from Substep, a step's from Step).</summary>
-        private static Lifetime FromOf(string file) => Path.GetFileName(file).Contains("-sub") ? Lifetime.Substep : Lifetime.Step;
+        /// (stepdump names a substep boundary's record `NNN-sub<k>-edge-phase.json`; the step phase `substeps` is `NNN-after-substeps.json`.)
+        private static Lifetime FromOf(string file) =>
+            System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(file), @"^\d{3}-sub\d+-") ? Lifetime.Substep : Lifetime.Step;
+
+        /// <summary>A float[] ([F32]) field takes only a Float32Array, and only numbers single precision holds exactly.</summary>
+        [TestCase(@"{""a"":[0.1,0.2]}", "plain array")]
+        [TestCase(@"{""t"":""Float32Array"",""v"":[0.1,0.2]}", "single-precision")]
+        [TestCase(@"{""t"":""Float64Array"",""v"":[0.5,0.25]}", "Float64Array")]
+        public void PoseVelocityIsAFloat32ArrayOrALoudFailure(string row, string why)
+        {
+            string text = @"{""version"":1,""root"":0,""rows"":[{""o"":{""fighters"":{""r"":1}}},{""a"":[{""r"":2}]},{""o"":{""poseVelocity"":{""r"":3}}}," + row + "]}";
+            var thrown = Assert.Throws<FormatException>(() => new SnapshotCodec().Load(SnapshotDoc.Parse(text)));
+            Assert.That(thrown.Message, Does.Contain(why).And.Contain("world.fighters[0].poseVelocity"));
+            string exact = @"{""version"":1,""root"":0,""rows"":[{""o"":{""fighters"":{""r"":1}}},{""a"":[{""r"":2}]},{""o"":{""poseVelocity"":{""r"":3}}},{""t"":""Float32Array"",""v"":[0.5,-0.25]}]}";
+            World world = new SnapshotCodec().Load(SnapshotDoc.Parse(exact));
+            Assert.That(world.Fighters[0].PoseVelocityF32.Length, Is.EqualTo(2));
+        }
+
+        [TestCase("028-sub0-after-contacts.json", Lifetime.Substep)]
+        [TestCase("220-sub7-after-crashQueue.json", Lifetime.Substep)]
+        [TestCase("221-after-substeps.json", Lifetime.Step)]
+        [TestCase("012-before-substeps.json", Lifetime.Step)]
+        [TestCase("000-before-begin.json", Lifetime.Step)]
+        public void ARecordsLifetimeIsItsLevels(string name, Lifetime from) => Assert.That(FromOf(name), Is.EqualTo(from));
+
+        private const string MountNull = @"{""version"":1,""root"":0,""rows"":[{""o"":{""world"":{""r"":1}}},{""o"":{""fighters"":{""r"":2}}},{""a"":[{""r"":3}]},{""o"":{""mount"":null,""x"":1e-17}}]}";
+        private const string MountUndefined = @"{""version"":1,""root"":0,""rows"":[{""o"":{""world"":{""r"":1}}},{""o"":{""fighters"":{""r"":2}}},{""a"":[{""r"":3}]},{""o"":{""mount"":{""u"":1},""x"":0}}]}";
+        private const string MountAbsent = @"{""version"":1,""root"":0,""rows"":[{""o"":{""world"":{""r"":1}}},{""o"":{""fighters"":{""r"":2}}},{""a"":[{""r"":3}]},{""o"":{""x"":0}}]}";
+
+        /// <summary>Design 5.3: null, undefined and an absent key differ unless the field is listed; numbers near 0 within the absolute floor are one.</summary>
+        [Test]
+        public void SnapshotDiffIsStrictButForTheListedFields()
+        {
+            SnapshotDoc nulled = SnapshotDoc.Parse(MountNull), undefinedDoc = SnapshotDoc.Parse(MountUndefined), absent = SnapshotDoc.Parse(MountAbsent);
+            var strict = new SnapshotDiff();
+            Assert.That(strict.Compare(nulled, undefinedDoc).Count, Is.EqualTo(1));
+            Assert.That(strict.Compare(nulled, undefinedDoc)[0].Path, Is.EqualTo("world.fighters[0].mount"));
+            Assert.That(strict.Compare(nulled, absent).Count, Is.EqualTo(1));
+            var loose = new SnapshotDiff();
+            loose.NullishEqual.Add("world.fighters[].mount");
+            Assert.That(loose.Compare(nulled, undefinedDoc), Is.Empty, "listed: null and undefined are one; 1e-17 and 0 within the absolute floor");
+            Assert.That(loose.Compare(nulled, absent), Is.Empty);
+            Assert.That(new SnapshotDiff { Relative = 0 }.Compare(nulled, nulled), Is.Empty);
+            var exact = new SnapshotDiff { Relative = 0 };
+            exact.NullishEqual.Add("world.fighters[].mount");
+            Assert.That(exact.Compare(nulled, undefinedDoc).Count, Is.EqualTo(1), "exact: 1e-17 is not 0");
+        }
+
+        [TestCase("world.fighters[12].mount", "world.fighters[].mount")]
+        [TestCase("engine.crowdgrid.crowdGrids.step.found[3]", "engine.crowdgrid.crowdGrids.step.found[]")]
+        [TestCase("memo.poleSpecs<key 2>", "memo.poleSpecs<key>")]
+        [TestCase("memo.poleSpecs<2>.x", "memo.poleSpecs<>.x")]
+        [TestCase("world.sets{4}", "world.sets{}")]
+        public void ADiffPathsLabelIsTheCensus(string path, string label) => Assert.That(SnapshotDiff.Label(path), Is.EqualTo(label));
+
+        /// <summary>A key loaded as undefined, given a value and then null by C#, saves as null: the remembered undefined is dropped once it holds a value.</summary>
+        [Test]
+        public void AKeyLoadedUndefinedThatCSharpWritesSavesWhatItHolds()
+        {
+            string file = Path.Combine(ProbeDir, "duel", "step2", "world.json");
+            SnapshotDoc doc = SnapshotDoc.Parse(File.ReadAllText(file));
+            var codec = new SnapshotCodec();
+            World world = codec.Load(doc);
+            Fighter man = world.Fighters[0];
+            Assert.That(man.PoseVelocityF32, Is.Null);
+            Assert.That(new SnapshotDiff { Relative = 0 }.Compare(doc, codec.Save(world)), Is.Empty, "untouched: undefined as loaded");
+            man.PoseVelocityF32 = new float[] { 0, 0, 0 };
+            codec.Save(world);
+            man.PoseVelocityF32 = null;
+            List<SnapshotDifference> found = new SnapshotDiff { Relative = 0 }.Compare(doc, codec.Save(world));
+            Assert.That(found.Count, Is.EqualTo(1));
+            Assert.That(found[0].Path, Does.EndWith("fighters[0].poseVelocity"));
+            Assert.That(found[0].Actual, Is.EqualTo("null"));
+        }
 
         private static bool IsWorldFormat(string file) => Path.GetFileName(file) == "world.json";
 
@@ -72,7 +145,7 @@ namespace Hacs.Sim.Tests
             if (IsWorldFormat(file)) back = codec.Save(codec.Load(doc)).ToJson();
             else back = codec.SaveProbe(codec.LoadProbe(doc), FromOf(file)).ToJson();
             if (back == text) return;
-            var differences = new SnapshotDiff { Relative = 0, NullishEqual = false }.Compare(doc, SnapshotDoc.Parse(back));
+            var differences = new SnapshotDiff { Relative = 0 }.Compare(doc, SnapshotDoc.Parse(back));
             Assert.Fail(file + ": the text differs; " + (differences.Count == 0 ? "no difference by value (row order or number text)" : string.Join("; ", differences)));
         }
 
@@ -138,7 +211,7 @@ namespace Hacs.Sim.Tests
             SnapshotDoc doc = SnapshotDoc.Parse(File.ReadAllText(file));
             World world = codec.LoadProbe(doc);
             SnapshotDoc baseline = codec.SaveProbe(world, Lifetime.Substep);
-            var diff = new SnapshotDiff { Relative = 0, NullishEqual = false };
+            var diff = new SnapshotDiff { Relative = 0 };
             Assert.That(diff.Compare(doc, baseline), Is.Empty, "the unpoked save is the record");
 
             var firstOfType = new List<object>();
@@ -168,11 +241,16 @@ namespace Hacs.Sim.Tests
                     string key = KeyOf(field);
                     bool there = found.Count == 1 && (found[0].Path.EndsWith("." + key, StringComparison.Ordinal) || found[0].Path == key);
                     if (!there) failures.Add(target.GetType().Name + "." + field.Name + ": " + (found.Count == 0 ? "no difference" : string.Join("; ", found)));
+                    // A key loaded undefined that the poke gave a value is now written by C#: put back, its null is a null (the
+                    // codec drops the remembered undefined). The next poke compares against the state as it is now.
+                    baseline = codec.SaveProbe(world, Lifetime.Substep);
                 }
             }
             Assert.That(failures, Is.Empty, failures.Count + " of " + poked + " pokes");
             Assert.That(poked, Is.GreaterThan(500));
-            Assert.That(diff.Compare(doc, codec.SaveProbe(world, Lifetime.Substep)), Is.Empty, "every poke undone");
+            // Every poke undone: the record again, but a key loaded undefined and poked now holds the null C# put back.
+            List<SnapshotDifference> left = diff.Compare(doc, codec.SaveProbe(world, Lifetime.Substep), 1000);
+            for (int i = 0; i < left.Count; i++) Assert.That(left[i].Expected + " " + left[i].Actual, Is.EqualTo("undefined null"), left[i].Path);
         }
 
         private static string KeyOf(FieldInfo field)

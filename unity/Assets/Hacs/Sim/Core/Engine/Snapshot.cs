@@ -487,6 +487,18 @@ namespace Hacs.Sim.Engine
         public JsAttribute(string key = null) { Key = key; }
     }
 
+    /// <summary>
+    /// The order a new object of this class writes its keys in (the census' order: the source's object literal's, then keys as
+    /// they were added), comma-separated; gen-shape.mjs writes it. A loaded object writes its row's own order. Fields not listed
+    /// (hand-written ones) follow in declaration order.
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Class)]
+    public sealed class JsKeysAttribute : Attribute
+    {
+        public readonly string Keys;
+        public JsKeysAttribute(string keys) { Keys = keys; }
+    }
+
     /// <summary>A `double[]` that is a Float64Array in the source (a typed row), not a plain array; on a collection, its double[] elements are.</summary>
     [AttributeUsage(AttributeTargets.Field)]
     public sealed class F64Attribute : Attribute { }
