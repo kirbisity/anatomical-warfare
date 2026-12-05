@@ -19,7 +19,9 @@ namespace Hacs.Viewer
     public sealed class RecordedJsFrames : IFrameSource
     {
         /// <summary>The version written now; <see cref="OldestVersion"/> is read too.</summary>
-        public const int Version = 6, OldestVersion = 1;
+        public const int Version = 7, OldestVersion = 1;
+        /// <summary>The version that added each fighter's OUTFIT block and the 'accessory' and 'severed' events (slice G4-W0).</summary>
+        public const int DressVersion = 7;
         /// <summary>HRPL v4's pose channels, in metres, radians or cycles (unity/Tools~/horserecord.mjs POSE_QUANTUM): a float32 constant, as the reader multiplies.</summary>
         public const float PoseQuantum = 0.001f;
         public const int KeyEvery = 32;
@@ -209,6 +211,7 @@ namespace Hacs.Viewer
                     horse.Robot = r.U8() != 0;
                     horse.Gallop = r.F32();
                 }
+                if (version >= DressVersion) info.Dress = DressInputs.Read(raw, ref r.At);
                 _fighters[i] = info;
                 _channelStart[i + 1] = _channelStart[i] + ParticleChannels + 6 + 6 + 3 + (info.Horse?.FloatCount ?? 0) + (version >= ArmsVersion ? ArmsChannels : 0);
             }

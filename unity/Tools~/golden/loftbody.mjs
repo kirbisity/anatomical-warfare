@@ -27,6 +27,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { f64, load, root } from './run.mjs';
 import { bodyRecord, bodyRecordSource, crowdTemplates } from '../bodyrecord.mjs';
+import { skipDress } from '../dressrecord.mjs';
 
 const OUT = join(root, 'unity', 'Assets', 'Hacs', 'Viewer', 'Tests', 'Golden', 'loftbody.json');
 const REPLAYS = join(root, 'unity', 'Assets', 'Hacs', 'Viewer', 'Replays');
@@ -116,7 +117,7 @@ function readReplay(name) {
   at = 4;
   const version = u16();
   // (v6, slice G6: a SHIELDS table after the weapons, 22 ARMS channels a man; the particles and the body blocks are as before)
-  if (version < 2 || version > 6) throw new Error(`${name}: HRPL v${version}, this reads v2 to v6`);
+  if (version < 2 || version > 7) throw new Error(`${name}: HRPL v${version}, this reads v2 to v7`);
   u16();
   f32r();
   u16();
@@ -149,6 +150,8 @@ function readReplay(name) {
     if (version >= 3 && u8()) at += (28 + 1950) * 8;
     // (v4's HORSE block, slice G7)
     if (version >= 4 && horse) { at += 2; str(); str(); str(); at += 1 + 1 + 4; }
+    // (v7, G4-W0: the OUTFIT block, dressrecord.mjs; none of the body's)
+    if (version >= 7) at = skipDress(raw, at);
     // (v6, slice G6: 22 ARMS channels a man)
     channels.push(45 + 6 + 6 + 3 + horse + (version >= 6 ? 22 : 0));
   }
