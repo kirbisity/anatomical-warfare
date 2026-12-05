@@ -1,0 +1,105 @@
+{
+ "fight": "duel",
+ "steps": [
+  2,
+  300
+ ],
+ "records": [
+  {
+   "step": 2,
+   "substep": -1,
+   "boundary": "before:step:begin",
+   "events": 4,
+   "file": "step2/000-before-begin.json",
+   "from": "Step"
+  },
+  {
+   "step": 2,
+   "substep": -1,
+   "boundary": "after:step:physicalMen",
+   "events": 4,
+   "file": "step2/011-after-physicalMen.json",
+   "from": "Step"
+  },
+  {
+   "step": 2,
+   "substep": 0,
+   "boundary": "before:substep:horses",
+   "events": 4,
+   "file": "step2/013-sub0-before-horses.json",
+   "from": "Substep"
+  },
+  {
+   "step": 2,
+   "substep": 0,
+   "boundary": "after:substep:contacts",
+   "events": 4,
+   "file": "step2/028-sub0-after-contacts.json",
+   "from": "Substep"
+  },
+  {
+   "step": 2,
+   "substep": 7,
+   "boundary": "after:substep:crashQueue",
+   "events": 4,
+   "file": "step2/220-sub7-after-crashQueue.json",
+   "from": "Substep"
+  },
+  {
+   "step": 2,
+   "substep": -1,
+   "boundary": "after:step:end",
+   "events": 4,
+   "file": "step2/251-after-end.json",
+   "from": "Step"
+  },
+  {
+   "step": 300,
+   "substep": -1,
+   "boundary": "before:step:begin",
+   "events": 23,
+   "file": "step300/000-before-begin.json",
+   "from": "Step"
+  },
+  {
+   "step": 300,
+   "substep": -1,
+   "boundary": "after:step:physicalMen",
+   "events": 23,
+   "file": "step300/011-after-physicalMen.json",
+   "from": "Step"
+  },
+  {
+   "step": 300,
+   "substep": 0,
+   "boundary": "before:substep:horses",
+   "events": 23,
+   "file": "step300/013-sub0-before-horses.json",
+   "from": "Substep"
+  },
+  {
+   "step": 300,
+   "substep": 0,
+   "boundary": "after:substep:contacts",
+   "events": 23,
+   "file": "step300/028-sub0-after-contacts.json",
+   "from": "Substep"
+  },
+  {
+   "step": 300,
+   "substep": 7,
+   "boundary": "after:substep:crashQueue",
+   "events": 23,
+   "file": "step300/220-sub7-after-crashQueue.json",
+   "from": "Substep"
+  },
+  {
+   "step": 300,
+   "substep": -1,
+   "boundary": "after:step:end",
+   "events": 23,
+   "file": "step300/251-after-end.json",
+   "from": "Step"
+  }
+ ]
+}

@@ -911,19 +911,19 @@ namespace Hacs.Sim.Body
     {
         [Js("name")] public string Name;
         [Js("style")] public string Style;
-        [Js("skill")] public double? Skill;
+        [Js("skill", Optional = true)] public double? Skill;
         [Js("look")] public BodyLook Look;
-        [Js("outfit")] public BodyOutfit Outfit;
-        [Js("accessories")] public string[] Accessories;
-        [Js("undealt")] public bool? Undealt;
-        [Js("hero")] public bool? Hero;
-        [Js("sidearm")] public string Sidearm;
-        [Js("standardColour")] public string StandardColour;
-        [Js("leads")] public bool? Leads;
-        [Js("charging")] public double? Charging;
-        [Js("build")] public BodyBuild Build;
-        [Js("noPrize")] public bool? NoPrize;
-        [Js("mounted")] public bool? Mounted;
+        [Js("outfit", Optional = true)] public BodyOutfit Outfit;
+        [Js("accessories", Optional = true)] public string[] Accessories;
+        [Js("undealt", Optional = true)] public bool? Undealt;
+        [Js("hero", Optional = true)] public bool? Hero;
+        [Js("sidearm", Optional = true)] public string Sidearm;
+        [Js("standardColour", Optional = true)] public string StandardColour;
+        [Js("leads", Optional = true)] public bool? Leads;
+        [Js("charging", Optional = true)] public double? Charging;
+        [Js("build", Optional = true)] public BodyBuild Build;
+        [Js("noPrize", Optional = true)] public bool? NoPrize;
+        [Js("mounted", Optional = true)] public bool? Mounted;
 
         /// <summary>An object made in code (its key list is empty: Has reads it as having none until the code that makes it says otherwise).</summary>
         public BodyInputs() { }
@@ -1042,12 +1042,12 @@ namespace Hacs.Sim.Body
         [Js("hairColor")] public readonly string HairColor;
         [Js("facialHair")] public readonly string FacialHair;
         [Js("eyeColor")] public readonly string EyeColor;
-        [Js("faceRegion")] public readonly string FaceRegion;
-        [Js("faceShape")] public readonly JsValue FaceShape;
-        [Js("skinShade")] public readonly double? SkinShade;
-        [Js("faceColor")] public readonly string FaceColor;
-        [Js("bodyStyle")] public readonly string BodyStyle;
-        [Js("skinColor")] public readonly string SkinColor;
+        [Js("faceRegion", Optional = true)] public readonly string FaceRegion;
+        [Js("faceShape", Optional = true)] public readonly JsValue FaceShape;
+        [Js("skinShade", Optional = true)] public readonly double? SkinShade;
+        [Js("faceColor", Optional = true)] public readonly string FaceColor;
+        [Js("bodyStyle", Optional = true)] public readonly string BodyStyle;
+        [Js("skinColor", Optional = true)] public readonly string SkinColor;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private BodyLook() { }
@@ -1132,7 +1132,7 @@ namespace Hacs.Sim.Body
     {
         [Js("kind")] public readonly string Kind;
         [Js("design")] public readonly double Design = double.NaN;
-        [Js("tear")] public readonly BodyOutfitTear Tear;
+        [Js("tear", Optional = true)] public readonly BodyOutfitTear Tear;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private BodyOutfit() { }
@@ -1255,16 +1255,16 @@ namespace Hacs.Sim.Body
         [Js("massKg")] public readonly double MassKg = double.NaN;
         [Js("bodyFat")] public readonly double BodyFat = double.NaN;
         [Js("strength")] public readonly double Strength = double.NaN;
-        [Js("fast")] public readonly double? Fast;
-        [Js("bulk")] public readonly double? Bulk;
-        [Js("bones")] public readonly double? Bones;
-        [Js("bite")] public readonly BodyBuildBite Bite;
-        [Js("lengths")] public readonly BodyBuildLengths Lengths;
-        [Js("muscle")] public readonly BodyBuildMuscle Muscle;
-        [Js("brain")] public readonly double? Brain;
-        [Js("aerobic")] public readonly double? Aerobic;
-        [Js("rigid")] public readonly bool? Rigid;
-        [Js("shoulder")] public readonly BuildShoulder Shoulder;
+        [Js("fast", Optional = true)] public readonly double? Fast;
+        [Js("bulk", Optional = true)] public readonly double? Bulk;
+        [Js("bones", Optional = true)] public readonly double? Bones;
+        [Js("bite", Optional = true)] public readonly BodyBuildBite Bite;
+        [Js("lengths", Optional = true)] public readonly BodyBuildLengths Lengths;
+        [Js("muscle", Optional = true)] public readonly BodyBuildMuscle Muscle;
+        [Js("brain", Optional = true)] public readonly double? Brain;
+        [Js("aerobic", Optional = true)] public readonly double? Aerobic;
+        [Js("rigid", Optional = true)] public readonly bool? Rigid;
+        [Js("shoulder", Optional = true)] public readonly BuildShoulder Shoulder;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private BodyBuild() { }
@@ -1410,16 +1410,16 @@ namespace Hacs.Sim.Body
     /// <summary>BodyBuild.lengths (body.js).</summary>
     public sealed partial class BodyBuildLengths : TableRecord
     {
-        [Js("thigh")] public readonly double? Thigh;
-        [Js("shank")] public readonly double? Shank;
-        [Js("trunk")] public readonly double? Trunk;
-        [Js("neckToHead")] public readonly double? NeckToHead;
+        [Js("thigh", Optional = true)] public readonly double? Thigh;
+        [Js("shank", Optional = true)] public readonly double? Shank;
+        [Js("trunk", Optional = true)] public readonly double? Trunk;
+        [Js("neckToHead", Optional = true)] public readonly double? NeckToHead;
         [Js("upperArm")] public readonly double UpperArm = double.NaN;
         [Js("forearmToFist")] public readonly double ForearmToFist = double.NaN;
-        [Js("wristToFist")] public readonly double? WristToFist;
-        [Js("shoulderSpan")] public readonly double? ShoulderSpan;
-        [Js("hipSpan")] public readonly double? HipSpan;
-        [Js("headRadius")] public readonly double? HeadRadius;
+        [Js("wristToFist", Optional = true)] public readonly double? WristToFist;
+        [Js("shoulderSpan", Optional = true)] public readonly double? ShoulderSpan;
+        [Js("hipSpan", Optional = true)] public readonly double? HipSpan;
+        [Js("headRadius", Optional = true)] public readonly double? HeadRadius;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private BodyBuildLengths() { }
@@ -1501,8 +1501,8 @@ namespace Hacs.Sim.Body
     {
         [Js("upperArm")] public readonly double UpperArm = double.NaN;
         [Js("forearm")] public readonly double Forearm = double.NaN;
-        [Js("thigh")] public readonly double? Thigh;
-        [Js("shank")] public readonly double? Shank;
+        [Js("thigh", Optional = true)] public readonly double? Thigh;
+        [Js("shank", Optional = true)] public readonly double? Shank;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private BodyBuildMuscle() { }
@@ -1564,9 +1564,9 @@ namespace Hacs.Sim.Body
     /// <summary> (body.js).</summary>
     public sealed partial class BuildShoulder : TableRecord
     {
-        [Js("hanging")] public readonly double? Hanging;
-        [Js("level")] public readonly double? Level;
-        [Js("overhead")] public readonly double? Overhead;
+        [Js("hanging", Optional = true)] public readonly double? Hanging;
+        [Js("level", Optional = true)] public readonly double? Level;
+        [Js("overhead", Optional = true)] public readonly double? Overhead;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private BuildShoulder() { }

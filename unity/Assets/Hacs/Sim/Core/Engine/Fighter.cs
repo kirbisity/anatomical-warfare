@@ -1,80 +1,26 @@
-// Interface stub (unity/ENGINE-DESIGN.md section 3). Source: src/physics.js createFighter :158-296.
-using System.Collections.Generic;
+// unity/ENGINE-DESIGN.md section 3. Source: src/physics.js createFighter :158-296.
 
 namespace Hacs.Sim.Engine
 {
     /// <summary>
-    /// One man. Partial, as World: the solver's fields are here; each mechanism's fields (the ~330 names createFighter declares
-    /// at :193-285, and those added elsewhere) go in the partial file of the module that owns them, in the source's order.
-    /// Reference type with identity: `fighter.seenPunch` is the other man's `punch`, events hold ids, not men.
-    /// A hand-written sample: E0 generates the declarations from the census (design 5.1). Every sub-object and every
-    /// spec is a class compared by reference, never a record or a type with value equality (polegrip.js:34 and the memos
-    /// compare specs by identity).
+    /// One man. Partial, as World: the source's keys (createFighter's literal :162-286 first, in its order, then those added
+    /// elsewhere) are declared in Fighter.Fields.g.cs, generated from the field census (design 5.1); a mechanism's C#-only members
+    /// go in a file of their own. Reference type with identity: `fighter.seenPunch` is the other man's `punch`. Every sub-object
+    /// and every spec is a class compared by reference, never a record or a type with value equality (polegrip.js:34 and the
+    /// memos compare specs by identity).
     /// </summary>
     public sealed partial class Fighter
     {
-        public int Id;
-        public string Corner;
-        public BodyModel Body;
-
-        // ---- particles (physics.js:164): 15 x 3 float64, per man, as the source. See design 1.1 for why not one slab yet. ----
-        [F64] public double[] X;
-        [F64] public double[] V;
-        [F64] public double[] Prev;
-        public double[] InvMass;              // :165, a plain array of 15
-        public double[] Radius;               // :166
-        public List<Constraint> Constraints = new List<Constraint>();   // :167, filled :290-291
-
-        // ---- root and pose (physics.js:168-169) ----
-        public double[] Root;                 // [x, z]
-        public double[] RootVelocity;         // [x, z]
-        public double Yaw;
-        public double Move;
-        public double[][] Desired;            // the pose in his own frame, 15 points
-        public double[][] Targets;            // the motors' aims in the world, written by integrate :6718
-        [F64] public double[] HitAt;          // :171, 15, -1e9 = never
-
-        // ---- state (physics.js:173-174) ----
-        public string State = FighterStates.Up;
-        public double MotorScale = 1;
-        public double Stun, Stagger, StaggerFor, Dazed, DazedFor, DownTimer;
-        public double Stamina = 1;
-        public double[] Knock;                // :187
-
-        // ---- the step's own (physics.js:196, set by chooseDetail :5906 and the substeps) ----
-        /// <summary>'full' | 'coarse' | 'unseen' | 'proxy', or null before the first step (FighterDetails).</summary>
-        public string Detail;
-        public int? UnposedAt;                // :5975
-        /// <summary>physics.js:5976 `Float32Array.from(fighter.v)`: float32 on purpose (a sim input). Null when not held.</summary>
-        [F32] public float[] PoseVelocityF32;
-        public int? PoseOverlapAt;
-        public double? LimitStep;             // :6935
-        public List<JointAtLimit> AtLimits;   // :6884 `fighter.atLimits ??= []`
-        public double? PoseOwed;              // :5100
-        public Arena Arena;                   // :2432, the world's, by reference
-
-        // ---- drawn only, kept because the snapshot carries them (physics.js:5201-5204) ----
-        [F32] public float[] ProxyFromF32;    // `proxyFrom ??= new Float32Array(...)`: null until his first pose beat
-        public double[][] ProxyDirs;
-        public int? ProxyAt;
-        public int? ProxyEvery;
     }
 
-    /// <summary>A distance constraint (physics.js:2284 `{ i, j, rest, compliance }`). A class while the port mirrors the source's objects.</summary>
-    public sealed class Constraint
+    /// <summary>A distance constraint (physics.js:2284 `{ i, j, rest, compliance }`). Fields: Fighter.Fields.g.cs.</summary>
+    public sealed partial class Constraint
     {
-        public int I;
-        public int J;
-        public double Rest;
-        public double Compliance;
     }
 
-    /// <summary>A limit a limp or rising body met this substep (physics.js:6884), stopped by stopAtLimits :6899.</summary>
-    public sealed class JointAtLimit
+    /// <summary>A limit a limp or rising body met this substep (physics.js:6884), stopped by stopAtLimits :6899. Fields: Fighter.Fields.g.cs.</summary>
+    public sealed partial class JointAtLimit
     {
-        public int Index;
-        public int[] Others;
-        public double[] Normal;
     }
 
     /// <summary>`fighter.state` (physics.js:173, :5369, :6461-6572, :11887). Strings, as the source and the snapshot have them.</summary>
