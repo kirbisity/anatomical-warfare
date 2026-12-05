@@ -1,0 +1,24 @@
+{
+  "name": "Hacs.Viewer.Showcase.Editor",
+  "rootNamespace": "Hacs.Viewer.Showcase.Editor",
+  "references": [
+    "Hacs.Sim",
+    "Hacs.Viewer",
+    "Hacs.Viewer.Showcase",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Core.Editor",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Universal.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

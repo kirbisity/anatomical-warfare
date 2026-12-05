@@ -1,0 +1,91 @@
+using System.Text;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace Hacs.Viewer.Showcase.Tests
+{
+    /// <summary>
+    /// The showcase look (slice S1) must leave the parity look as it is: the built-in pipeline stays the project's, and only the "Showcase" quality level has a render
+    /// pipeline. And what it adds must work: its shaders compile, its assets exist, its looks differ.
+    /// </summary>
+    public sealed class ShowcaseTests
+    {
+        private static readonly string[] Shaders =
+        {
+            "Hacs/Showcase/Skinned", "Hacs/Showcase/Horse", "Hacs/Showcase/Instanced", "Hacs/Showcase/Props", "Hacs/Showcase/Ground", "Hacs/Showcase/Overlay", "Hacs/Showcase/SkyHidden",
+        };
+
+        [Test]
+        public void TheShowcaseShadersCompile()
+        {
+            foreach (string name in Shaders)
+            {
+                Shader shader = Shader.Find(name);
+                Assert.NotNull(shader, name);
+                var errors = new StringBuilder();
+                foreach (ShaderMessage message in ShaderUtil.GetShaderMessages(shader))
+                    if (message.severity == UnityEditor.Rendering.ShaderCompilerMessageSeverity.Error) errors.Append(message.platform).Append(" line ").Append(message.line).Append(": ").Append(message.message).Append('\n');
+                Assert.IsFalse(ShaderUtil.ShaderHasError(shader), name + ":\n" + errors);
+            }
+        }
+
+        [Test]
+        public void ThePipelineAssetIsOnlyTheShowcaseQualityLevelsAndTheDefaultIsBuiltIn()
+        {
+            Assert.IsNull(GraphicsSettings.defaultRenderPipeline, "the project default must stay the built-in pipeline");
+            var settings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset")[0]);
+            SerializedProperty levels = settings.FindProperty("m_QualitySettings");
+            int showcase = 0;
+            for (int i = 0; i < levels.arraySize; i++)
+            {
+                SerializedProperty level = levels.GetArrayElementAtIndex(i);
+                string name = level.FindPropertyRelative("name").stringValue;
+                Object pipeline = level.FindPropertyRelative("customRenderPipeline").objectReferenceValue;
+                if (name == Editor.ShowcaseBuilder.QualityName) { showcase++; Assert.IsInstanceOf<UniversalRenderPipelineAsset>(pipeline, "the Showcase level's pipeline"); }
+                else Assert.IsNull(pipeline, "quality level " + name + " must keep the built-in pipeline");
+            }
+            Assert.AreEqual(1, showcase, "one Showcase quality level");
+        }
+
+        [Test]
+        public void TheShowcaseSceneAndItsAssetsExist()
+        {
+            Assert.NotNull(AssetDatabase.LoadAssetAtPath<SceneAsset>(Editor.ShowcaseBuilder.ScenePath));
+            var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(Editor.ShowcaseBuilder.PipelinePath);
+            Assert.NotNull(pipeline);
+            Assert.AreEqual(4, pipeline.shadowCascadeCount, "4 cascades");
+            Assert.IsTrue(pipeline.supportsSoftShadows);
+            Assert.AreEqual(4, pipeline.msaaSampleCount, "4x MSAA");
+            Assert.AreEqual(4096, pipeline.mainLightShadowmapResolution, "a 4096 shadow map");
+            var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(Editor.ShowcaseBuilder.RendererPath);
+            Assert.NotNull(renderer);
+            bool ssao = false;
+            foreach (var f in renderer.rendererFeatures) if (f is ScreenSpaceAmbientOcclusion) ssao = true;
+            Assert.IsTrue(ssao, "the renderer has screen space ambient occlusion");
+        }
+
+        [Test]
+        public void TheLooksDifferAndEachHasItsPostEffects()
+        {
+            for (int look = 0; look < ShowcaseLooks.Count; look++)
+            {
+                var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                ShowcaseLooks.Fill(profile, look);
+                Assert.IsTrue(profile.TryGet(out Tonemapping tone) && tone.mode.value == TonemappingMode.ACES, "ACES in look " + look);
+                Assert.IsTrue(profile.Has<Bloom>() && profile.Has<ColorAdjustments>() && profile.Has<WhiteBalance>() && profile.Has<Vignette>() && profile.Has<FilmGrain>(), "post effects in look " + look);
+                Object.DestroyImmediate(profile);
+            }
+            for (int a = 0; a < ShowcaseLooks.Count; a++)
+                for (int b = a + 1; b < ShowcaseLooks.Count; b++)
+                {
+                    ShowcaseLook x = ShowcaseLooks.Spec(a), y = ShowcaseLooks.Spec(b);
+                    Assert.AreNotEqual(x.Name, y.Name);
+                    Assert.AreNotEqual(x.SunColour, y.SunColour);
+                    Assert.AreNotEqual(x.SunElevation, y.SunElevation);
+                }
+        }
+    }
+}

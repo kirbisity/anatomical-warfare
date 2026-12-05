@@ -1,0 +1,51 @@
+// Hacs/Showcase/Overlay: the showcase look's shader (slice S1, Universal Render Pipeline), written by Tools~/showcase-shaders.mjs; see HacsUrp.hlsl. Not part of the parity look.
+Shader "Hacs/Showcase/Overlay"
+{
+    Properties
+    {
+        _MainTex ("Image", 2D) = "white" {}
+        _Color ("Colour", Color) = (1, 1, 1, 1)
+        _Gain ("Gain", Float) = 1
+    }
+    SubShader
+    {
+        Tags { "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry+1" }
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode" = "UniversalForward" }
+            Blend SrcAlpha OneMinusSrcAlpha
+            ZWrite Off
+            Offset -2, -2
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex ForwardVertex
+            #pragma fragment ForwardFragment
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fog
+            #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
+            #define HACS_INST_COLOR
+            #define HACS_PASS_FORWARD
+            #include "HacsUrp.hlsl"
+            TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
+            float4 _MainTex_TexelSize;
+            float _Gain;
+
+            void HacsSurface(Varyings i, inout HacsSurf s)
+            {
+                float4 c = UNITY_ACCESS_INSTANCED_PROP(HacsInst, _Color);
+                s.albedo = c.rgb;
+                s.alpha = c.a;
+                s.metallic = 0;
+                s.smoothness = 0.1;
+            }
+            #include "HacsUrpForward.hlsl"
+            ENDHLSL
+        }
+    }
+    Fallback Off
+}

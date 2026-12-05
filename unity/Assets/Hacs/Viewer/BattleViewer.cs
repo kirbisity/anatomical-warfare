@@ -70,6 +70,13 @@ namespace Hacs.Viewer
         public string ReplayName(int index) => replays[index].name;
         public Camera ViewCamera => viewCamera;
 
+        /// <summary>
+        /// Hooks for a second look (the showcase, Hacs.Viewer.Showcase): <see cref="Opened"/> is raised when a fight has been opened and lit as the page lights it,
+        /// and <see cref="AfterCameraPlaced"/> after each frame's camera is placed, before anything is drawn (it may move the camera). Both are null in the parity look.
+        /// </summary>
+        public event Action<BattleViewer> Opened;
+        public Action<BattleViewer> AfterCameraPlaced;
+
         /// <summary>The blended frame the last <see cref="DrawFrame"/> drew (for the editor's captures and tests).</summary>
         public FrameBuffer Drawn => _mix;
 
@@ -200,6 +207,7 @@ namespace Hacs.Viewer
             _lastFrame = -1;
             _status = source.Title;
             _statusLabel = "<color=#cccccc>" + _status + "</color>";
+            Opened?.Invoke(this);
         }
 
         // ---- a frame
@@ -235,6 +243,7 @@ namespace Hacs.Viewer
             _rig.Update(Time.unscaledDeltaTime, centre, spread, _snap);
             _snap = false;
             _rig.Place(viewCamera.transform);
+            AfterCameraPlaced?.Invoke(this);
             _arena.Follow(viewCamera.transform.position);
             _bodies.Draw(_source, _mix, viewCamera);
             _horses.Draw(_source, _bodies.Posed, _bodies, _a.Frame);
