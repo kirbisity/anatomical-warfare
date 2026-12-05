@@ -442,7 +442,7 @@ namespace Hacs.Sim.Physics
             double speed = bolt != null ? U(bolt.Speed) : DrawnCast(t, weapon).Speed;
             // What it flies as, and the drop it is laid above the mark for: at the distance he judges, the flat-fire fall with the air's drag.
             ArrowProjectile projectile = ArrowProjectileOf(world, weapon, bolt);
-            double k = Ballistics.DragRate(t.Ballistics, projectile.Flight, speed);
+            double k = Ballistics.DragRate(t.Ballistics, ArrowFlight(world.Memo.Shot, projectile), speed);
             double reckoned = distance * judgedOf;
             double effective = (2 * Ballistics.FlatFallOf(k, 0, reckoned).Fall) / Js.Max(1e-6, reckoned);
             double lift = Js.Min(0.3, 0.5 * JsMath.Asin(Js.Min(1, (t.Weapons.Arrow.Gravity * effective) / JsMath.Pow(speed, 2))));
@@ -478,6 +478,19 @@ namespace Hacs.Sim.Physics
                 memo.ArrowProjectiles[key] = projectile;
             }
             return projectile;
+        }
+
+        /// <summary>
+        /// The ballistics Projectile an arrow's `projectile` flies as: the source hands that very object to ballistics.js (flightStep,
+        /// dragRate), whose WeakMaps key its drag shape by it (PARITY D11: a Projectile's own fields here). One for each ArrowProjectile,
+        /// kept in the memo by the object (`curve` a number: a constant drag coefficient, CurveCd).
+        /// </summary>
+        public static Projectile ArrowFlight(ShotMemo memo, ArrowProjectile projectile)
+        {
+            if (memo.Flights.TryGetValue(projectile, out Projectile made)) return made;
+            made = new Projectile { Kg = projectile.Kg, Velocity = projectile.Velocity, CurveCd = projectile.Curve, Calibre = projectile.Calibre };
+            memo.Flights[projectile] = made;
+            return made;
         }
 
         /// <summary>
@@ -576,7 +589,7 @@ namespace Hacs.Sim.Physics
                 flown += V3.Length(V3.Sub(next, at));
                 after += step;
                 // (Drag and gravity, as it flies: flyArrows.)
-                if (laid.Projectile != null) Ballistics.FlightStep(t.Ballistics, laid.Projectile.Flight, v, step);
+                if (laid.Projectile != null) Ballistics.FlightStep(t.Ballistics, ArrowFlight(world.Memo.Shot, laid.Projectile), v, step);
                 else v = new[] { v[0], v[1] - t.Weapons.Arrow.Gravity * step, v[2] };
                 at = next;
             }
@@ -617,7 +630,7 @@ namespace Hacs.Sim.Physics
                 // Gravity and the air's drag: what the drag takes of its speed it takes of its energy, squared.
                 if (arrow.Projectile != null)
                 {
-                    double kept = Ballistics.FlightStep(t.Ballistics, arrow.Projectile.Flight, arrow.V, dt);
+                    double kept = Ballistics.FlightStep(t.Ballistics, ArrowFlight(world.Memo.Shot, arrow.Projectile), arrow.V, dt);
                     // (`arrow.energy !== undefined`: the census saw a number on every arrow.)
                     arrow.Energy *= kept * kept;
                 }
@@ -1520,7 +1533,8 @@ namespace Hacs.Sim.Physics
     /// <summary>
     /// The shot modules' memos and scratch of a world (world.Memo.Shot, ENGINE-DESIGN 1.4), transparent: ranged.js:562 ARROW_PROJECTILES (one
     /// projectile object for each speed, mass and kind), :230 referenceSegments, the ballistics Projectile of each table projectile (by the
-    /// table object, as the source's WeakMaps key it), and :750 ARROW_PASSING (empty between arrows).
+    /// table object, as the source's WeakMaps key it) and of each arrow's projectile (ArrowFlight, by that object), and :750 ARROW_PASSING
+    /// (empty between arrows).
     /// </summary>
     public sealed class ShotMemo
     {

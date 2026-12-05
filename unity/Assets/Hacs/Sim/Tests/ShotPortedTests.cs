@@ -156,7 +156,7 @@ namespace Hacs.Sim.Tests
             ArrowProjectile bolt = Ranged.ArrowProjectileOf(T, memo, null, T.Weapons.Crossbow);
             Assert.That(war.Kg > 0.06 && war.Kg < 0.1, Is.True, "war arrow " + Js.NumberToString(Js.Round(war.Kg * 1000)) + " g");
             Assert.That(light.Kg < war.Kg, Is.True, "the steppe arrow is the lighter");
-            double Share(ArrowProjectile projectile, double d) => JsMath.Exp(-2 * Ballistics.DragRate(T.Ballistics, projectile.Flight, projectile.Velocity) * d);
+            double Share(ArrowProjectile projectile, double d) => JsMath.Exp(-2 * Ballistics.DragRate(T.Ballistics, Ranged.ArrowFlight(memo, projectile), projectile.Velocity) * d);
             Assert.That(Share(light, 60) < Share(war, 60) && Share(light, 60) < Share(bolt, 60), Is.True);
             Assert.That(Math.Abs(Share(war, 60) - Share(bolt, 60)) < 0.02, Is.True);
             Assert.That(Share(war, 60) > 0.7 && Share(war, 60) < 0.92, Is.True, "a war arrow keeps " + Js.ToFixed(Share(war, 60), 2) + " of its energy over 60 m");
