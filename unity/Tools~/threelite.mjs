@@ -1964,3 +1964,206 @@ BufferGeometry.prototype.clone = function clone() {
   return copy;
 };
 BufferGeometry.prototype.computeBoundingSphere = function computeBoundingSphere() {};
+
+// ============================================================================================================================================
+// G9e (the crowd template: the page's own bake of a man, unity/Tools~/crowdtemplate.mjs): what face.js buildHead, wardrobe.js buildHand and buildFootwear and
+// crowdview.js bakePieces call that the sections above did not have, written from three.js r128's source (build/three.js): Path.quadraticCurveTo and
+// absellipse (a Shape's curves, extracted as CurvePath.getPoints does), ShapeGeometry's curveSegments, Raycaster.intersectObject on a Mesh (Mesh.raycast,
+// checkIntersection, Ray.intersectTriangle, Triangle.getNormal), Sphere, MeshLambertMaterial and Uint16BufferAttribute. The shapes' arithmetic is the
+// source's own; what only decides a draw (frustum, shadows, bounding volumes) is not here.
+// ============================================================================================================================================
+
+/** r128 Path.quadraticCurveTo: a QuadraticBezierCurve from where the path is; its points are made at extraction (CurvePath.getPoints). */
+Shape.prototype.quadraticCurveTo = function quadraticCurveTo(cx, cy, x, y) {
+  const last = this.points[this.points.length - 1];
+  const from = last.arc ? arcPoint(last.arc, 1) : last.quad ? new Vector2(last.quad.x, last.quad.y) : last;
+  this.points.push({ quad: { from: from.clone(), cx, cy, x, y } });
+  return this;
+};
+/** r128 Path.absellipse(x, y, xRadius, yRadius, startAngle, endAngle, clockwise, rotation) with no rotation; a first curve of the path is not joined by a line. */
+Shape.prototype.absellipse = function absellipse(x, y, xRadius, yRadius, startAngle, endAngle, clockwise, rotation = 0) {
+  if (rotation !== 0) throw new Error('threelite: a rotated ellipse is not written out');
+  if (this.points.length > 0) throw new Error('threelite: an ellipse after other segments of a path is not written out');
+  this.points.push({ arc: { x, y, radius: xRadius, yRadius, startAngle, endAngle, clockwise } });
+  return this;
+};
+/** r128 EllipseCurve.getPoint(t) (no rotation). */
+function arcPoint(arc, t) {
+  const { x, y, startAngle, endAngle, clockwise } = arc;
+  const xRadius = arc.radius, yRadius = arc.yRadius ?? arc.radius;
+  const twoPi = Math.PI * 2;
+  let deltaAngle = endAngle - startAngle;
+  const samePoints = Math.abs(deltaAngle) < Number.EPSILON;
+  while (deltaAngle < 0) deltaAngle += twoPi;
+  while (deltaAngle > twoPi) deltaAngle -= twoPi;
+  if (deltaAngle < Number.EPSILON) deltaAngle = samePoints ? 0 : twoPi;
+  if (clockwise === true && !samePoints) deltaAngle = deltaAngle === twoPi ? -twoPi : deltaAngle - twoPi;
+  const angle = startAngle + t * deltaAngle;
+  return new Vector2(x + xRadius * Math.cos(angle), y + yRadius * Math.sin(angle));
+}
+/** r128 QuadraticBezierCurve.getPoint(t). */
+function quadPoint(quad, t) {
+  const bezier = (p0, p1, p2) => (1 - t) * (1 - t) * p0 + 2 * (1 - t) * t * p1 + t * t * p2;
+  return new Vector2(bezier(quad.from.x, quad.cx, quad.x), bezier(quad.from.y, quad.cy, quad.y));
+}
+/** r128 CurvePath.getPoints(divisions) over the lines, ellipses and quadratic curves of a path: a point equal to the one before is dropped. */
+Shape.prototype.extractPoints = function extractPoints(divisions = 12) {
+  const points = [];
+  let last = null;
+  const push = (p) => { if (last && last.equals(p)) return; points.push(p); last = p; };
+  for (const item of this.points) {
+    if (item.arc) {
+      const steps = divisions * 2;
+      for (let d = 0; d <= steps; d += 1) push(arcPoint(item.arc, d / steps));
+    } else if (item.quad) {
+      for (let d = 0; d <= divisions; d += 1) push(quadPoint(item.quad, d / divisions));
+    } else push(item.clone());
+  }
+  return { shape: points, holes: [] };
+};
+/** r128 ShapeGeometry(shape, curveSegments = 12), one shape (the older class above always took 12). */
+class ShapeGeometryCurves extends BufferGeometry {
+  constructor(shape, curveSegments = 12) {
+    super();
+    let shapeVertices = shape.extractPoints(curveSegments).shape;
+    if (ShapeUtils.isClockWise(shapeVertices) === false) shapeVertices = shapeVertices.reverse();
+    const faces = ShapeUtils.triangulateShape(shapeVertices, []);
+    const vertices = [], normals = [], uvs = [], indices = [];
+    for (const p of shapeVertices) { vertices.push(p.x, p.y, 0); normals.push(0, 0, 1); uvs.push(p.x, p.y); }
+    for (const f of faces) indices.push(f[0], f[1], f[2]);
+    Object.assign(this, indexed(vertices, normals, uvs, indices));
+  }
+}
+W2_CLASSES.ShapeGeometry = ShapeGeometryCurves;
+
+export class MeshLambertMaterial extends Material { constructor(p = {}) { super(p); this.isMeshLambertMaterial = true; this.roughness = 1; this.metalness = 0; } }
+W2_CLASSES.MeshLambertMaterial = MeshLambertMaterial;
+export class Uint16BufferAttribute {
+  constructor(array, itemSize) { this.array = Uint16Array.from(array); this.itemSize = itemSize; this.count = this.array.length / itemSize; }
+  getX(i) { return this.array[i * this.itemSize]; }
+}
+W2_CLASSES.Uint16BufferAttribute = Uint16BufferAttribute;
+export class Sphere {
+  constructor(center = new Vector3(), radius = -1) { this.center = center; this.radius = radius; }
+  copy(s) { this.center.copy(s.center); this.radius = s.radius; return this; }
+}
+W2_CLASSES.Sphere = Sphere;
+
+/** r128 Raycaster (near 0, far Infinity) with Mesh.raycast's triangle test: `intersectObject(object)` sorted by distance; the bounding sphere and box culls are not run (they only skip work). */
+export class Raycaster {
+  constructor() { this.ray = { origin: new Vector3(), direction: new Vector3(0, 0, -1) }; this.near = 0; this.far = Infinity; }
+  set(origin, direction) { this.ray.origin.copy(origin); this.ray.direction.copy(direction); }
+  intersectObject(object, recursive = false) {
+    const hits = [];
+    const visit = (o) => {
+      if (o.isMesh) meshRaycast(o, this, hits);
+      if (recursive) for (const child of o.children) visit(child);
+    };
+    visit(object);
+    return hits.sort((a, b) => a.distance - b.distance);
+  }
+}
+W2_CLASSES.Raycaster = Raycaster;
+function meshRaycast(mesh, raycaster, hits) {
+  const geometry = mesh.geometry;
+  const position = geometry.attributes.position;
+  if (!position) return;
+  // Mesh.raycast: the ray in the mesh's own space (the origin by the inverse of matrixWorld, the direction by its rotation part, normalised: transformDirection)
+  const inverse = new Matrix4().copy(mesh.matrixWorld).invert();
+  const origin = raycaster.ray.origin.clone().applyMatrix4(inverse);
+  const e = inverse.elements;
+  const d = raycaster.ray.direction;
+  const direction = new Vector3(e[0] * d.x + e[4] * d.y + e[8] * d.z, e[1] * d.x + e[5] * d.y + e[9] * d.z, e[2] * d.x + e[6] * d.y + e[10] * d.z).normalize();
+  const side = mesh.material.side ?? FrontSide;
+  const pA = new Vector3(), pB = new Vector3(), pC = new Vector3();
+  const edge1 = new Vector3(), edge2 = new Vector3(), normal = new Vector3(), diff = new Vector3(), cross = new Vector3();
+  // Ray.intersectTriangle(a, b, c, backfaceCulling): the point, or null
+  const intersectTriangle = (a, b, c, backfaceCulling) => {
+    edge1.subVectors(b, a);
+    edge2.subVectors(c, a);
+    normal.crossVectors(edge1, edge2);
+    let DdN = direction.dot(normal);
+    let sign;
+    if (DdN > 0) {
+      if (backfaceCulling) return null;
+      sign = 1;
+    } else if (DdN < 0) {
+      sign = -1;
+      DdN = -DdN;
+    } else return null;
+    diff.subVectors(origin, a);
+    const DdQxE2 = sign * direction.dot(cross.crossVectors(diff, edge2));
+    if (DdQxE2 < 0) return null;
+    const DdE1xQ = sign * direction.dot(edge1.cross(diff));
+    if (DdE1xQ < 0) return null;
+    if (DdQxE2 + DdE1xQ > DdN) return null;
+    const QdN = -sign * diff.dot(normal);
+    if (QdN < 0) return null;
+    // Ray.at(t)
+    return direction.clone().multiplyScalar(QdN / DdN).add(origin);
+  };
+  const triangle = (a, b, c) => {
+    pA.set(position.getX(a), position.getY(a), position.getZ(a));
+    pB.set(position.getX(b), position.getY(b), position.getZ(b));
+    pC.set(position.getX(c), position.getY(c), position.getZ(c));
+    const point = side === BackSide ? intersectTriangle(pC, pB, pA, true) : intersectTriangle(pA, pB, pC, side !== DoubleSide);
+    if (point === null) return;
+    const world = point.clone().applyMatrix4(mesh.matrixWorld);
+    const distance = raycaster.ray.origin.distanceTo(world);
+    if (distance < raycaster.near || distance > raycaster.far) return;
+    // Triangle.getNormal(a, b, c)
+    const faceNormal = new Vector3().subVectors(pC, pB).cross(new Vector3().subVectors(pA, pB));
+    const lengthSq = faceNormal.lengthSq();
+    if (lengthSq > 0) faceNormal.multiplyScalar(1 / Math.sqrt(lengthSq)); else faceNormal.set(0, 0, 0);
+    hits.push({ distance, point: world, object: mesh, face: { a, b, c, normal: faceNormal, materialIndex: 0 } });
+  };
+  if (geometry.index) {
+    const index = geometry.index.array;
+    for (let i = 0; i < index.length; i += 3) triangle(index[i], index[i + 1], index[i + 2]);
+  } else for (let i = 0; i < position.count; i += 3) triangle(i, i + 1, i + 2);
+}
+
+/** r128 Matrix4.decompose(position, quaternion, scale). */
+Matrix4.prototype.decompose = function decompose(position, quaternion, scale) {
+  const te = this.elements;
+  let sx = new Vector3(te[0], te[1], te[2]).length();
+  const sy = new Vector3(te[4], te[5], te[6]).length();
+  const sz = new Vector3(te[8], te[9], te[10]).length();
+  const det = this.determinant();
+  if (det < 0) sx = -sx;
+  position.x = te[12];
+  position.y = te[13];
+  position.z = te[14];
+  const m1 = new Matrix4().copy(this);
+  const invSX = 1 / sx, invSY = 1 / sy, invSZ = 1 / sz;
+  m1.elements[0] *= invSX; m1.elements[1] *= invSX; m1.elements[2] *= invSX;
+  m1.elements[4] *= invSY; m1.elements[5] *= invSY; m1.elements[6] *= invSY;
+  m1.elements[8] *= invSZ; m1.elements[9] *= invSZ; m1.elements[10] *= invSZ;
+  quaternion.setFromRotationMatrix(m1);
+  scale.x = sx;
+  scale.y = sy;
+  scale.z = sz;
+  return this;
+};
+
+/** r128 Matrix4.scale(v): the columns multiplied by the scale (a matrix times a scale on its right). */
+Matrix4.prototype.scale = function scale(v) {
+  const te = this.elements;
+  const x = v.x, y = v.y, z = v.z;
+  te[0] *= x; te[4] *= y; te[8] *= z;
+  te[1] *= x; te[5] *= y; te[9] *= z;
+  te[2] *= x; te[6] *= y; te[10] *= z;
+  te[3] *= x; te[7] *= y; te[11] *= z;
+  return this;
+};
+
+/** r128 Color.fromBufferAttribute(attribute, index) (a normalized attribute is not met here). */
+Color.prototype.fromBufferAttribute = function fromBufferAttribute(attribute, index) {
+  this.r = attribute.getX(index);
+  this.g = attribute.getY(index);
+  this.b = attribute.getZ(index);
+  return this;
+};
+
+// (r128 marks its vectors `isVector3`: Matrix4.setPosition(vector) tells a vector from a number by it.)
+Vector3.prototype.isVector3 = true;
