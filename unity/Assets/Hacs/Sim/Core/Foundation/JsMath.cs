@@ -42,6 +42,12 @@ namespace Hacs.Sim.Foundation
             return Math.Pow(x, y);
         }
         public static double Sqrt(double x) => Math.Sqrt(x);
+
+        /// <summary>
+        /// Math.fround: the nearest single-precision value (ties to even), as a Float32Array's store rounds what is written into it. The
+        /// one narrowing in Hacs.Sim: a float[] ([F32] field) is written only through this (the source scan exempts this line alone).
+        /// </summary>
+        public static float Fround(double x) => (float)x;
         public static double Cbrt(double x) => Math.Cbrt(x);
 
         /// <summary>Math.hypot(a, b) as V8 computes it (builtins/math.tq MathHypot), not Sqrt(a*a + b*b).</summary>

@@ -154,7 +154,39 @@ for (const [stagger, staggerFor, floor] of [[0, 0, 0.4], [0.5, 1, 0.4], [1, 1, 0
 const armoured = [];
 for (const blunt of [0, WORLD.stagger.armouredFrom - 1e-9, WORLD.stagger.armouredFrom, 0.9, NaN]) armoured.push({ blunt: enc(blunt), out: physics.armoured({ body: { gear: { protection: { blunt } } } }) });
 
+// ---- deliverImpulse: a push spread over its shares; the trunk's knocks the whole body; a pose's speed (a Float32Array) kept with it ----
+const deliverImpulse = [];
+const masses = spread(15, 2, 12);
+const pushes = [
+  { shares: [[P.pelvis, 1], [P.lHip, 0.5], [P.rHip, 0.5]], pose: true },
+  { shares: [[P.neck, 1], [P.lShoulder, 0.7], [P.head, 0.4]], pose: true, braced: 0.3, massShare: 0.9 },
+  { shares: [[P.rHand, 1], [P.rElbow, 0.5]], pose: true },
+  { shares: [[P.lHand, 1]], pose: true, holding: true },
+  { shares: [[P.pelvis, 1], [P.rKnee, 0.5]], pose: false, braced: 10 },
+  { shares: [[P.lFoot, 0]], pose: true },
+];
+for (const push of pushes) {
+  const v = spread(45, -3, 3);
+  const pose = push.pose ? Float32Array.from(spread(45, -3, 3)) : null;
+  const knock = spread(3, -1, 1);
+  const fighter = { stillFor: 0.4, body: { masses, massKg: 78.5 }, knock: [...knock], v: Float64Array.from(v), poseVelocity: pose ? Float32Array.from(pose) : undefined };
+  const direction = unit();
+  const impulse = between(5, 60);
+  const args = { fighter, shares: push.shares, direction, impulse };
+  if (push.braced !== undefined) args.braced = push.braced;
+  if (push.massShare !== undefined) args.massShare = push.massShare;
+  if (push.holding !== undefined) args.holding = push.holding;
+  physics.deliverImpulse(args);
+  deliverImpulse.push({
+    shares: push.shares.map(([index, share]) => [index, enc(share)]), direction: enc(direction), impulse: enc(impulse), braced: enc(push.braced), massShare: enc(push.massShare), holding: enc(push.holding),
+    v: enc(v), poseVelocity: enc(pose), knock: enc(knock),
+    outV: enc(fighter.v), outPoseVelocity: enc(fighter.poseVelocity), outKnock: enc(fighter.knock), outStillFor: enc(fighter.stillFor),
+  });
+}
+
 writeGolden('solver-helpers', {
+  impulseMasses: enc(masses),
+  deliverImpulse,
   quatFromTo,
   quatMultiply: quatMultiplyCases,
   quatRotate: quatRotateCases,

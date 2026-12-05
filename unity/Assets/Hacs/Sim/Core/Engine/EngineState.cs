@@ -126,6 +126,7 @@ namespace Hacs.Sim.Engine
         [Lives(Lifetime.Scratch)] public double[] MotorVelocity = new double[3];      // :6593
         [Lives(Lifetime.Scratch)] public double[] Want = new double[3];               // :6695
         [Lives(Lifetime.Scratch)] public double[] Accelerations = new double[P.Count * 3]; // :6696
+        [Lives(Lifetime.Scratch)] public List<string> StrainJoints = new List<string>();   // :6936's for-in keys (C#'s: no enumerator per substep)
         [Lives(Lifetime.Scratch)] public double[] SegmentPair = new double[12];       // :8201
         [Lives(Lifetime.Scratch)] public double[] CrowdHipX = new double[0];          // :8010, refilled each substep :8038-8048
         [Lives(Lifetime.Scratch)] public double[] CrowdHipZ = new double[0];          // :8011

@@ -203,6 +203,47 @@ namespace Hacs.Sim.Tests
             for (int i = 0; i < cases.Count; i++) Assert.That(Solver.JointName(cases[i]["joint"].Text()), Is.EqualTo(cases[i]["out"].Text()), "jointName " + cases[i]["joint"].Text());
         }
 
+        /// <summary>deliverImpulse on a fighter just back from a pose: v, the knock, and the Float32Array poseVelocity (JsMath.Fround) to the bit.</summary>
+        [Test]
+        public void DeliverImpulse()
+        {
+            double[] masses = Array(Golden["impulseMasses"]);
+            DataNode cases = Golden["deliverImpulse"];
+            for (int i = 0; i < cases.Count; i++)
+            {
+                DataNode c = cases[i];
+                float[] poseF32 = null;
+                if (!c["poseVelocity"].IsNull)
+                {
+                    double[] pose = Array(c["poseVelocity"]);
+                    poseF32 = new float[pose.Length];
+                    for (int k = 0; k < pose.Length; k++) poseF32[k] = JsMath.Fround(pose[k]);
+                }
+                var fighter = new Fighter { StillFor = 0.4, Body = new BodyModel { Masses = masses, MassKg = 78.5 }, Knock = Array(c["knock"]), V = Array(c["v"]), PoseVelocityF32 = poseF32 };
+                var shares = new System.Collections.Generic.List<double[]>();
+                for (int s = 0; s < c["shares"].Count; s++) shares.Add(new[] { (double)c["shares"][s][0].Int(), D(c["shares"][s][1]) });
+                var push = new Impulse
+                {
+                    Fighter = fighter, Shares = shares, Direction = Array(c["direction"]), ImpulseValue = D(c["impulse"]),
+                    Braced = IsUndefined(c["braced"]) ? (double?)null : D(c["braced"]),
+                    MassShare = IsUndefined(c["massShare"]) ? (double?)null : D(c["massShare"]),
+                    Holding = IsUndefined(c["holding"]) ? (bool?)null : c["holding"].Bool(),
+                };
+                Knocks.DeliverImpulse(T, push);
+                string where = "deliverImpulse[" + i + "]";
+                Exact(fighter.V, c["outV"], where + " v");
+                Exact(fighter.Knock, c["outKnock"], where + " knock");
+                Exact(fighter.StillFor.Value, c["outStillFor"], where + " stillFor");
+                if (poseF32 == null) Assert.That(IsUndefined(c["outPoseVelocity"]), where + " no pose");
+                else
+                {
+                    var widened = new double[poseF32.Length];
+                    for (int k = 0; k < widened.Length; k++) widened[k] = poseF32[k];
+                    Exact(widened, c["outPoseVelocity"], where + " poseVelocity");
+                }
+            }
+        }
+
         [Test]
         public void KnocksShares()
         {

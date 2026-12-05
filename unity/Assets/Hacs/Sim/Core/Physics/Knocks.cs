@@ -23,6 +23,8 @@ namespace Hacs.Sim.Physics
             List<double[]> shares = push.Shares;
             double[] direction = push.Direction;
             double impulse = push.ImpulseValue;
+            // The source's defaults are a destructuring's (`braced = 0`): undefined only. The census's Impulse holds these keys Optional
+            // (null is absent, never a JS null: no producer writes one), so null is undefined here; a NaN stays NaN, as in the JS.
             double braced = Js.Coalesce(push.Braced, 0);
             double massShare = Js.Coalesce(push.MassShare, t.Config.World.Balance.MassShare);
             bool holding = push.Holding ?? false;
@@ -76,8 +78,8 @@ namespace Hacs.Sim.Physics
                 double deltaV = (impulse * shares[at][1]) / weightedMass;
                 for (int axis = 0; axis < 3; axis += 1) fighter.V[index * 3 + axis] += direction[axis] * deltaV;
                 float[] poseF32 = fighter.PoseVelocityF32;
-                // A Float32Array's store rounds to single precision: the narrowing written as Convert.ToSingle, the scan banning the cast.
-                if (poseF32 != null) for (int axis = 0; axis < 3; axis += 1) poseF32[index * 3 + axis] = System.Convert.ToSingle(poseF32[index * 3 + axis] + direction[axis] * deltaV);
+                // (A Float32Array's store rounds to single precision: JsMath.Fround.)
+                if (poseF32 != null) for (int axis = 0; axis < 3; axis += 1) poseF32[index * 3 + axis] = JsMath.Fround(poseF32[index * 3 + axis] + direction[axis] * deltaV);
             }
         }
 

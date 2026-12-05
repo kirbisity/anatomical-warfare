@@ -147,7 +147,13 @@ namespace Hacs.Sim.Physics
             CfgWorld W = t.Config.World;
             // Strain leaks away every step, whether or not the joint is still over its range.
             fighter.LimitStep = h;
-            if (fighter.Strain != null) foreach (KeyValuePair<string, double> joint in fighter.Strain) fighter.Strain[joint.Key] = joint.Value * JsMath.Exp(-W.Joint.StrainLeak * h); // js-for-of
+            if (fighter.Strain != null)
+            {
+                // (`for (const joint in fighter.strain)`: the keys taken as the loop starts, the values read live.)
+                List<string> joints = world.Engine.Physics.StrainJoints;
+                fighter.Strain.KeysInto(joints);
+                for (int at = 0; at < joints.Count; at += 1) fighter.Strain[joints[at]] *= JsMath.Exp(-W.Joint.StrainLeak * h);
+            }
             bool limp = IsLimp(fighter);
             double[] pelvis = SolverPending.Point(fighter.X, P.Pelvis);
             double[] neck = SolverPending.Point(fighter.X, P.Neck);

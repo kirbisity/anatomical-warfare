@@ -64,6 +64,24 @@ namespace Hacs.Sim.Tests
             Assert.That(phases, Is.EquivalentTo(new[] { "select", "integrate", "constraints", "finish", "impulses" }));
         }
 
+        /// <summary>
+        /// Tripwire: SolverPending reads fighter.diveRoll, world.ear and world.arena.open as always absent (HasDiveRoll, HasEar,
+        /// IsOpen return false) because the census has no field for them. Once it gains one, this fails: read the field there.
+        /// </summary>
+        [TestCase(typeof(Fighter), "diveRoll", "SolverPending.HasDiveRoll")]
+        [TestCase(typeof(World), "ear", "SolverPending.HasEar")]
+        [TestCase(typeof(Arena), "open", "SolverPending.IsOpen")]
+        public void TheCensusStillLacksAKeyTheSolverReadsAsAbsent(Type type, string key, string accessor)
+        {
+            System.Reflection.FieldInfo[] fields = type.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+            for (int i = 0; i < fields.Length; i++)
+            {
+                var js = (JsAttribute)Attribute.GetCustomAttribute(fields[i], typeof(JsAttribute));
+                string bound = js != null && js.Key != null ? js.Key : char.ToLowerInvariant(fields[i].Name[0]) + fields[i].Name.Substring(1);
+                Assert.That(bound, Is.Not.EqualTo(key), type.Name + "." + fields[i].Name + " now binds `" + key + "`: " + accessor + " must read it, not return false");
+            }
+        }
+
         [TestCaseSource(nameof(Pairs))]
         public void ThePhaseIsTheJsPhase(string name, string phase, int substep, string before, string after)
         {
@@ -92,7 +110,24 @@ namespace Hacs.Sim.Tests
             List<SnapshotDifference> inexact = new SnapshotDiff { Relative = 0 }.Compare(wanted, made, int.MaxValue);
             int most = MostRelative(inexact);
             TestContext.Out.WriteLine(name + " " + phase + ": " + inexact.Count + " numbers not bit-exact; max relative difference "
-                + (most < 0 ? "0" : Js.NumberToString(Relative(inexact[most])) + " at " + inexact[most]));        }
+                + (most < 0 ? "0" : Js.NumberToString(Relative(inexact[most])) + " at " + inexact[most]));
+            // Bit-exact is the rule; a regression fails even inside 1e-9. The known exceptions are counted exactly.
+            Assert.That(inexact.Count, Is.EqualTo(InexactIn(name + " sub" + substep + " " + phase)), "numbers not bit-exact:\n" + string.Join("\n", inexact));
+        }
+
+        // `<case> sub<k> <phase>` -> how many numbers differ from the JS in their last bits, and why; every other case is bit-exact.
+        private static readonly string[][] Inexact =
+        {
+            // Two of V8's Math.atan2 results in this substep's holdLimbTwist (physics.js:7273, joints.js limbTwist) are 1 ulp from
+            // System.Math.Atan2's (JsMath: the transcendentals' known gap); the limit's small turn carries them into 9 numbers (<= 3.6e-12).
+            new[] { "duel-1210 sub1 constraints", "9" },
+        };
+
+        private static int InexactIn(string key)
+        {
+            for (int i = 0; i < Inexact.Length; i++) if (Inexact[i][0] == key) return int.Parse(Inexact[i][1], System.Globalization.CultureInfo.InvariantCulture);
+            return 0;
+        }
 
         private static string BlockedBy(string key)
         {
