@@ -1,0 +1,216 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Hacs.Viewer
+{
+    /// <summary>
+    /// What the viewer draws from: a fight as a sequence of frames. The viewer knows nothing of where they come from.
+    /// <list type="bullet">
+    /// <item><see cref="RecordedJsFrames"/>: a replay file recorded from the JS game (unity/Tools~/replay.mjs, format HRPL v1).</item>
+    /// <item>SimFrames (later; not written): reads a C# <c>Hacs.Sim</c> <c>World</c> as the C# sim steps it. THE SEAM: see below.</item>
+    /// </list>
+    /// All positions are Unity world coordinates (metres, y up). The JS world is right handed (x forward, y up, z to a man's left) and
+    /// Unity is left handed, so a source gives (x, y, -z) of the sim's; <see cref="FrameBuffer"/> holds them so.
+    /// Per-frame data go into a caller-owned <see cref="FrameBuffer"/> (made by <see cref="CreateBuffer"/>): nothing is allocated per frame.
+    /// </summary>
+    /// <remarks>
+    /// The seam for a C# sim (SimFrames : IFrameSource). The viewer needs, per fighter and per frame, exactly what a replay frame holds:
+    /// 1. the 15 body particles' positions (<c>Fighter.X</c> as <c>P</c> indices: <c>Hacs.Sim.P</c>), state up/down/out (<c>Fighter.State</c>);
+    /// 2. each held weapon's hand end and tip: the main hand's particle (<c>P.LHand/P.RHand</c> by <c>Weapon.Main</c>), <c>Weapon.Dir</c>, <c>Weapon.Tip</c>,
+    ///    <c>Spec.Handle/Length/Radius</c>, its kind and colour;
+    /// 3. the shield's disc (<c>Gear/ShieldDisc</c>: centre, normal, up, its spec's radius or width and height);
+    /// 4. for a rider, his horse's capsules and legs (<c>Horse.Capsules</c>, <c>Horse.Legs</c>, <c>Horse.Shape</c>, coat, withers) and whether he is seated;
+    /// 5. once, each fighter's look: his body's skin radii (<c>Body.Segments</c>, <c>Body.Lengths</c>), skin tone, the outfit's cloth, armour and helm colours (the
+    ///    outfit's look table), corner; and the arena (<c>World.Arena</c>, <c>Place</c>);
+    /// 6. the events the sim logs (<c>World.Events</c>: landed, blocked, killed, ...), each with the frame (the step count) it happened in.
+    /// A live source is <see cref="Live"/>: its <see cref="FrameCount"/> grows as the sim steps, <see cref="ReadFrame"/> serves the newest frame
+    /// (and a ring of the last few for interpolation), and the viewer's scrub bar is hidden. The viewer's sampling at 60 Hz of a sim that steps at 60 Hz
+    /// is the same as playing a recorded fight: it reads frame k and k+1 and blends.
+    /// </remarks>
+    public interface IFrameSource
+    {
+        string Title { get; }
+
+        /// <summary>A short name (the replay's file name); the picker's label.</summary>
+        string Key { get; }
+
+        /// <summary>Frames now available. A recording's is fixed; a live source's grows.</summary>
+        int FrameCount { get; }
+
+        /// <summary>True for a source still being made (a running sim): <see cref="FrameCount"/> grows, no scrubbing back past what it keeps.</summary>
+        bool Live { get; }
+
+        int FighterCount { get; }
+
+        /// <summary>Seconds of the fight one frame lasts.</summary>
+        float FrameSeconds { get; }
+
+        ArenaInfo Arena { get; }
+
+        FighterInfo Fighter(int index);
+
+        /// <summary>The weapon table: a frame's <see cref="FrameBuffer.MainKind"/> indexes it.</summary>
+        IReadOnlyList<WeaponInfo> Weapons { get; }
+
+        /// <summary>The events so far, in frame order.</summary>
+        IReadOnlyList<FightEvent> Events { get; }
+
+        /// <summary>A buffer sized for this source's fighters (and their horses).</summary>
+        FrameBuffer CreateBuffer();
+
+        /// <summary>Fill <paramref name="into"/> with the world at <paramref name="frame"/> (clamped to the frames there are). Allocation free.</summary>
+        void ReadFrame(int frame, FrameBuffer into);
+    }
+
+    /// <summary>The ground and what stands on it (the JS renderer's ring, or a plain with its far hills).</summary>
+    public sealed class ArenaInfo
+    {
+        public float HalfX, HalfZ;
+        public bool Ring;
+        public float GroundY;
+        public Color32 Ground, Sky;
+        public ArenaFeature[] Features;
+    }
+
+    public enum FeatureKind : byte
+    {
+        /// <summary>A flattened dome: centre P0, height P1.y, radius.</summary>
+        Dome = 0,
+        /// <summary>A cylinder from P0 to P1 of the radius.</summary>
+        Bar = 1,
+        /// <summary>A box at centre P0, half sizes P1.</summary>
+        Box = 2,
+    }
+
+    public struct ArenaFeature
+    {
+        public FeatureKind Kind;
+        public Vector3 P0, P1;
+        public float Radius;
+        public Color32 Colour;
+    }
+
+    /// <summary>What a fighter is (does not change in a fight): his look and his horse.</summary>
+    public sealed class FighterInfo
+    {
+        public string Name, Style;
+        /// <summary>0 red, 1 blue.</summary>
+        public int Corner;
+        public Color32 CornerColour;
+        /// <summary>Alpha 0: none (the outfit has no such piece).</summary>
+        public Color32 Skin, Cloth, Legs, Armour, Helm;
+        /// <summary>Head, trunk, upper arm, forearm, thigh, shank, hand, foot, neck: radii in metres.</summary>
+        public float[] Radii;
+        public HorseInfo Horse;
+    }
+
+    public sealed class HorseInfo
+    {
+        public Color32 Coat;
+        public float Withers;
+        public int Capsules, Legs;
+        public float[] CapsuleRadii;
+        /// <summary>Floats of a frame's horse data: 6 per capsule, 9 per leg.</summary>
+        public int FloatCount => Capsules * 6 + Legs * 9;
+    }
+
+    public sealed class WeaponInfo
+    {
+        public string Kind;
+        public float Radius, Length;
+        /// <summary>Alpha 0: the steel's own.</summary>
+        public Color32 Colour;
+    }
+
+    public struct FightEvent
+    {
+        public int Frame;
+        public string Kind;
+        public int A, B;
+        public string Text;
+        public Vector3 Point;
+    }
+
+    /// <summary>The bits of <see cref="FrameBuffer.Flags"/>.</summary>
+    public static class FrameFlags
+    {
+        public const int Up = 0, Down = 1, Out = 2;
+        public static int State(byte flags) => flags & 3;
+        public static bool HasMain(byte flags) => (flags & 4) != 0;
+        public static bool HasOff(byte flags) => (flags & 8) != 0;
+        public static bool HasShield(byte flags) => (flags & 16) != 0;
+        public static bool ShieldIsRect(byte flags) => (flags & 32) != 0;
+        public static bool Mounted(byte flags) => (flags & 64) != 0;
+        public static bool HorseNotUp(byte flags) => (flags & 128) != 0;
+    }
+
+    /// <summary>
+    /// One frame's poses of every fighter, in arrays the caller owns. Fighter i's particles are
+    /// <c>Particles[i * 45 + p * 3 ..+2]</c> for particle p of <c>Hacs.Sim.P</c>; weapons and shields as their names say.
+    /// </summary>
+    public sealed class FrameBuffer
+    {
+        public const int ParticleFloats = 45;
+
+        public readonly int FighterCount;
+        public readonly byte[] Flags, MainKind, OffKind;
+        public readonly float[] Particles;
+        /// <summary>Tail xyz, tip xyz of the main hand's weapon (at the right hand while none is held).</summary>
+        public readonly float[] Main, Off;
+        public readonly float[] ShieldCentre, ShieldNormal, ShieldUp;
+        /// <summary>Half width, half height of the shield (m).</summary>
+        public readonly float[] ShieldHalf;
+        /// <summary>Fighter i's horse floats start at <c>HorseOffset[i]</c> (and run <c>HorseOffset[i+1] - HorseOffset[i]</c>).</summary>
+        public readonly int[] HorseOffset;
+        public readonly float[] Horse;
+
+        /// <summary>For the source's own use: the frame the arrays hold, and its working state.</summary>
+        public int Frame = -1;
+        internal int[] State;
+        internal int StateFrame = -1;
+
+        public FrameBuffer(int fighterCount, int[] horseFloats)
+        {
+            FighterCount = fighterCount;
+            Flags = new byte[fighterCount];
+            MainKind = new byte[fighterCount];
+            OffKind = new byte[fighterCount];
+            Particles = new float[fighterCount * ParticleFloats];
+            Main = new float[fighterCount * 6];
+            Off = new float[fighterCount * 6];
+            ShieldCentre = new float[fighterCount * 3];
+            ShieldNormal = new float[fighterCount * 3];
+            ShieldUp = new float[fighterCount * 3];
+            ShieldHalf = new float[fighterCount * 2];
+            HorseOffset = new int[fighterCount + 1];
+            for (int i = 0; i < fighterCount; i++) HorseOffset[i + 1] = HorseOffset[i] + horseFloats[i];
+            Horse = new float[HorseOffset[fighterCount]];
+        }
+
+        public Vector3 Particle(int fighter, int p) =>
+            new Vector3(Particles[fighter * ParticleFloats + p * 3], Particles[fighter * ParticleFloats + p * 3 + 1], Particles[fighter * ParticleFloats + p * 3 + 2]);
+
+        /// <summary>This buffer as the blend of <paramref name="a"/> and <paramref name="b"/> (t in 0..1): positions blended, the rest of the earlier frame (the later past halfway).</summary>
+        public void Blend(FrameBuffer a, FrameBuffer b, float t)
+        {
+            FrameBuffer m = t < 0.5f ? a : b;
+            System.Array.Copy(m.Flags, Flags, FighterCount);
+            System.Array.Copy(m.MainKind, MainKind, FighterCount);
+            System.Array.Copy(m.OffKind, OffKind, FighterCount);
+            System.Array.Copy(a.ShieldNormal, ShieldNormal, ShieldNormal.Length);
+            System.Array.Copy(a.ShieldUp, ShieldUp, ShieldUp.Length);
+            System.Array.Copy(m.ShieldHalf, ShieldHalf, ShieldHalf.Length);
+            Lerp(a.Particles, b.Particles, Particles, t);
+            Lerp(a.Main, b.Main, Main, t);
+            Lerp(a.Off, b.Off, Off, t);
+            Lerp(a.ShieldCentre, b.ShieldCentre, ShieldCentre, t);
+            Lerp(a.Horse, b.Horse, Horse, t);
+            Frame = a.Frame;
+        }
+
+        private static void Lerp(float[] a, float[] b, float[] into, float t)
+        {
+            for (int i = 0; i < into.Length; i++) into[i] = a[i] + (b[i] - a[i]) * t;
+        }
+    }
+}

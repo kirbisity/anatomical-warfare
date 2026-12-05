@@ -62,12 +62,12 @@ namespace Hacs.Sim.Physics
             {
                 Fighter other = world.Fighters[index];
                 if (other.Corner == net.Corner || other.State != "up" || Truthy(other.Netted)) continue;
-                List<CapsuleCacheList> parts = ShotPending.Capsules(other);
+                List<CapsuleCacheList> parts = Capsules.Of(world.Tables, other);
                 for (int c = 0; c < parts.Count; c += 1)
                 {
                     CapsuleCacheList capsule = parts[c];
                     if (!ShotTables.NetCatches(capsule.Key)) continue;
-                    SegmentMeet meet = ShotPending.ClosestBetween(net.X, net.X, ShotPending.Point(other.X, (int)capsule.A), ShotPending.Point(other.X, (int)capsule.B));
+                    Closest meet = Contacts.ClosestBetween(net.X, net.X, ShotPending.Point(other.X, (int)capsule.A), ShotPending.Point(other.X, (int)capsule.B));
                     if (V3.Length(V3.Sub(meet.OnFirst, meet.OnSecond)) > open * 0.7 + capsule.Radius) continue;
                     net.State = "wrapped";
                     net.Target = other.Id;

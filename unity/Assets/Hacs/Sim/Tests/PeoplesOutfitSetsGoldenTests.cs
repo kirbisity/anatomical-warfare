@@ -148,8 +148,8 @@ namespace Hacs.Sim.Tests
         public void TheSharedObjectsAreOneInstance()
         {
             OutfitSetsTables s = T.OutfitSets;
-            Assert.That(s.OutfitSets["bayara"][0].Blurb, Is.SameAs(s.OutfitBlurbs["bayara"]));
-            Assert.That(s.OutfitSets["cumanHeavy"][0].Blurb, Is.SameAs(s.OutfitBlurbs["cumanHeavy"]));
+            Assert.That(s.OutfitSets["bayara"][0].Blurb.Object, Is.SameAs(s.OutfitBlurbs["bayara"]));
+            Assert.That(s.OutfitSets["cumanHeavy"][0].Blurb.Object, Is.SameAs(s.OutfitBlurbs["cumanHeavy"]));
             Assert.That(s.OutfitSets["wokouArmoured"][1].Patch.Protection.Regions["head"], Is.SameAs(s.OutfitSets["wokouArmoured"][0].Patch.Protection.Regions["head"]));
         }
 

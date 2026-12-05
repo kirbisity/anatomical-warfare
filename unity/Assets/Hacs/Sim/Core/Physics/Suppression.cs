@@ -1,7 +1,7 @@
 // src/physics/suppression.js (slice C7.5c): the near miss (a missile going close by a man makes him flinch), volley shock, and the
 // flinch of a missile that strikes. Tables: world.Tables.Shot (NEAR_MISS, VOLLEY_SHOCK, MISSILE_HIT). No module state.
-// Other slices' functions it calls (ShotPending): physics.js closestBetween (C7.4a), hostile (C7.3b), reelBy (C7.4b); audio/log.js soundEvent
-// (only under `world.ear`, which no C# world has).
+// Other slices' functions it calls: physics.js closestBetween (C7.4a's Contacts); placeholders until theirs land (ShotPending): hostile
+// (C7.3b), reelBy (C7.4b), audio/log.js soundEvent (only under `world.ear`, which no C# world has).
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -62,7 +62,7 @@ namespace Hacs.Sim.Physics
         {
             double[] hips = { fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 1], fighter.X[P.Pelvis * 3 + 2] };
             double[] head = { fighter.X[P.Head * 3], fighter.X[P.Head * 3 + 1], fighter.X[P.Head * 3 + 2] };
-            SegmentMeet meet = ShotPending.ClosestBetween(from, to, hips, head);
+            Closest meet = Contacts.ClosestBetween(from, to, hips, head);
             double[] at = meet.OnFirst;
             double[] on = meet.OnSecond;
             return new PathMiss { Miss = JsMath.Hypot(at[0] - on[0], at[1] - on[1], at[2] - on[2]), S = meet.S, Point = at, On = on };

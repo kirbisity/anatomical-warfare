@@ -12,7 +12,8 @@ namespace Hacs.Sim.Tests
     /// and tolerances. test/suppression.test.js 'what passes'; test/beltpistol.test.js the wheellock pistol's two; test/reload.test.js
     /// 'each gun is loaded its own way' and 'the magazine change'; test/ballistics.test.js 'held over for the drop' (its flight: gunFlight and
     /// heldOver; its holdover and judged share are BallisticsTests') and 'arrows lose energy to the air'.
-    /// Deferred, each needing a world made and stepped: the rest of suppression, beltpistol, reload, ballistics, and every test of ammo,
+    /// Deferred, each needing a world made and stepped: the rest of suppression (every one builds its field with createWorld and advance;
+    /// the functions they call are checked on probe-record fighters by ShotSuppressionGoldenTests), beltpistol, reload, ballistics, and every test of ammo,
     /// arrowpath, artillery (cover.js), bowcast ('an arrow knocks a man'), fieldworks (missileInHorse), horsepeoples, lastgate, levelplayer,
     /// matchlock, optimal, pikeshot, robodogs, throwable, whip, weapons ('the retiarius throws his net').
     /// </summary>

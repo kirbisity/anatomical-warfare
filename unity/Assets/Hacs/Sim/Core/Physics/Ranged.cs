@@ -3,7 +3,9 @@
 // memos (ARROW_PROJECTILES, referenceSegments, and the ballistics WeakMaps keyed by a table projectile) are world.Memo.Shot (ShotMemo,
 // transparent: made from the tables alone). ARROW_PASSING, the module's scratch Map that firstHit fills and arrowPasses empties for each
 // arrow, is ShotMemo's scratch too (empty between arrows in the source, so nothing lives across calls and a loaded world starts it empty).
-// Other slices' functions it calls are ShotPending placeholders (ShotShared.cs); the fields the census has not typed, CensusGap.
+// Other slices' functions it calls: the merged ones by their owners' ports (C7.2 GroundContact, Knocks, Solver, WeaponPose; C7.3a Capsules;
+// C7.4a Contacts; C7.5b Mounted; C7.5e Flame; C7.5e's Tables.Moves for STYLES), the rest ShotPending placeholders (ShotShared.cs); the
+// fields the census has not typed, CensusGap.
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Body;
@@ -19,6 +21,14 @@ namespace Hacs.Sim.Physics
 
         // Math.hypot(...v) of a 2- or 3-vector (rootVelocity is [x, z]).
         private static double HypotOf(double[] v) => v.Length == 2 ? JsMath.Hypot(v[0], v[1]) : JsMath.Hypot(v[0], v[1], v[2]);
+
+        /// <summary>moves.js `STYLES[key]` (ranged.js:962, :1161): the style, or null where the source's is undefined.</summary>
+        private static StyleSpec StyleOf(World world, string key)
+        {
+            StyleSpec style = null;
+            if (key != null) world.Tables.Moves.Styles.TryGetValue(key, out style);
+            return style;
+        }
 
         /// <summary>A shooter's skill on his spread: an ordinary 0.5 as the weapon's figures; a master halves it, a novice half again as wide.</summary>
         private static double SkillSpread(Tables t, Fighter fighter) => 1 + t.Config.World.Skill.GunSpread * (0.5 - (fighter.Body.Skill ?? 0.5));
@@ -158,7 +168,7 @@ namespace Hacs.Sim.Physics
                 if (offLine > shot.FarOffLine) continue;
                 if (other.Shield != null)
                 {
-                    ShieldDisc disc = ShotPending.ShieldDiscOf(other);
+                    ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, other);
                     double facing = V3.Dot(along, disc.Normal);
                     if (Math.Abs(facing) > 1e-6)
                     {
@@ -172,11 +182,11 @@ namespace Hacs.Sim.Physics
                         if (s > 0 && s < 1 && onFace && (best == null || s < best.S)) best = new PathHit { Fighter = other, Target = "shield", S = s, Point = at };
                     }
                 }
-                List<CapsuleCacheList> parts = ShotPending.Capsules(other);
+                List<CapsuleCacheList> parts = Capsules.Of(world.Tables, other);
                 for (int c = 0; c < parts.Count; c += 1)
                 {
                     CapsuleCacheList capsule = parts[c];
-                    SegmentMeet meet = ShotPending.ClosestBetween(from, to, ShotPending.Point(other.X, (int)capsule.A), ShotPending.Point(other.X, (int)capsule.B));
+                    Closest meet = Contacts.ClosestBetween(from, to, ShotPending.Point(other.X, (int)capsule.A), ShotPending.Point(other.X, (int)capsule.B));
                     double miss = V3.Length(V3.Sub(meet.OnFirst, meet.OnSecond));
                     if (miss > capsule.Radius) continue;
                     // The trunk's rounded top above the neck is the head's to take, not the chest's.
@@ -218,7 +228,7 @@ namespace Hacs.Sim.Physics
                 for (int c = 0; c < horse.Capsules.Count; c += 1)
                 {
                     Capsule capsule = horse.Capsules[c];
-                    SegmentMeet meet = ShotPending.ClosestBetween(from, to, capsule.A, capsule.B);
+                    Closest meet = Contacts.ClosestBetween(from, to, capsule.A, capsule.B);
                     double miss = V3.Length(V3.Sub(meet.OnFirst, meet.OnSecond));
                     if (miss > capsule.Radius) continue;
                     double s = Js.Max(0, meet.S - JsMath.Sqrt(capsule.Radius * capsule.Radius - miss * miss) / length);
@@ -254,7 +264,7 @@ namespace Hacs.Sim.Physics
             // much as it is proof against. horses.js barding parts carry no `bulletRating`: undefined, as the source reads it.)
             double pierce = arrow ? joules * Weapons.PointThrough(t, joules, barding.Pierce, world.Rng.Next()) : joules * t.Weapons.Arrow.HorseShare * (1 - (barding.Bullet ?? 0) * Weapons.BulletProof(t, null, joules));
             if (shooter != null) shooter.Stats.Landed += 1;
-            ShotPending.HarmHorse(world, horse, hit.Capsule, 0, 0, pierce, @event, shooter);
+            Mounted.HarmHorse(world, horse, hit.Capsule, 0, 0, pierce, @event, shooter);
             // Gone in, it falters (WORLD.mount.struck): checked to a canter a moment, as at the gunfire.
             var struck = t.Config.World.Mount.Struck;
             if (pierce > 0 && horse.State == "up" && !CensusGap.HorseMachine(horse))
@@ -264,7 +274,7 @@ namespace Hacs.Sim.Physics
             {
                 horse.Lame = true;
                 @event.Effects.Add("its leg broken");
-                ShotPending.BringDown(world, horse, "goes down on a broken leg");
+                Mounted.BringDown(world, horse, "goes down on a broken leg");
             }
         }
 
@@ -276,7 +286,7 @@ namespace Hacs.Sim.Physics
             GunTable gun = world.Tables.Weapons.Gun;
             double[] hand = ShotPending.Point(fighter.X, Hand(weapon.Main));
             // A turret's fire control: the barrel laid on the mark and steady there (physics/mounted.js turretLaid).
-            if (weapon.Spec.Turret != null && CensusGap.Turret(weapon)) return ShotPending.TurretLaid(weapon, CensusGap.TurretMark(weapon) ?? ShotPending.ToWorld(fighter, fighter.Punch.Aim));
+            if (weapon.Spec.Turret != null && CensusGap.Turret(weapon)) return Mounted.TurretLaid(weapon, CensusGap.TurretMark(weapon) ?? ShotPending.ToWorld(fighter, fighter.Punch.Aim));
             double[] toMark = V3.Normalize(V3.Sub(ShotPending.ToWorld(fighter, fighter.Punch.Aim), hand));
             if (V3.Dot(toMark, weapon.Dir) <= JsMath.Cos(gun.Settled)) return false;
             // A shouldered gun is fired once it has stopped swinging onto the mark.
@@ -393,8 +403,11 @@ namespace Hacs.Sim.Physics
             return (weapon.Spec.Bow == true ? fighter.Arrows : fighter.Rounds) ?? AmmoCarried(fighter, weapon);
         }
 
-        /// <summary>One missile spent from what he carries. The last gone: in his side's formation on foot, a fresh load brought up to him; else the weapon is spent.</summary>
-        private static void SpendMissile(World world, Fighter fighter, Weapon weapon)
+        /// <summary>
+        /// :476 spendMissile: one missile spent from what he carries. The last gone: in his side's formation on foot, a fresh load brought up to
+        /// him; else the weapon is spent. (The module's own; public for its test: loose and fire, its callers, reach physics.js point, C7.1, first.)
+        /// </summary>
+        public static void SpendMissile(World world, Fighter fighter, Weapon weapon)
         {
             double carried = AmmoCarried(fighter, weapon);
             if (carried == double.PositiveInfinity) return;
@@ -420,7 +433,7 @@ namespace Hacs.Sim.Physics
         private static double MissileSpread(World world, Fighter fighter, WeaponShot bolt = null)
         {
             Tables t = world.Tables;
-            double unsteady = fighter.Mount != null ? ShotTables.SaddleSpread(ShotPending.GaitAt(fighter.Mount.Speed).Name) ?? 0 : t.Weapons.Gun.MovingSpread * HypotOf(fighter.RootVelocity ?? new double[] { 0, 0 });
+            double unsteady = fighter.Mount != null ? ShotTables.SaddleSpread(Mounted.GaitAt(world.Tables, fighter.Mount.Speed).Name) ?? 0 : t.Weapons.Gun.MovingSpread * HypotOf(fighter.RootVelocity ?? new double[] { 0, 0 });
             return ((bolt != null ? bolt.Spread : t.Weapons.Arrow.Spread) + unsteady) * (fighter.Stagger > 0 ? t.Weapons.Gun.ReelingSpread : 1) * SkillSpread(t, fighter);
         }
 
@@ -525,7 +538,7 @@ namespace Hacs.Sim.Physics
                 double along = offset[0] * way[0] + offset[1] * way[1];
                 if (along <= 0 || along >= range - 0.5) continue;
                 double across = offset[0] * way[1] - offset[1] * way[0];
-                double radius = HeadCapsule(ShotPending.Capsules(mate)).Radius;
+                double radius = HeadCapsule(Capsules.Of(world.Tables, mate)).Radius;
                 if (Room(radius, across, along + reach) > double.NegativeInfinity) heads.Add(new HeadInWay { Mate = mate, Along = along, Across = across, Radius = radius, Above = head[1] - shoulder[1] });
             }
             // Whether the arc at elevation `angle`, from the bow hand raised to it, cast at `cast` m/s, passes each head by its room.
@@ -679,7 +692,7 @@ namespace Hacs.Sim.Physics
                 }
                 arrow.X = to;
                 // (Into the ground where it is: the arena's floor under it, the lie of the land or a level's floors, 0 on a flat one.)
-                double floor = ShotPending.FloorUnder(world.Arena, arrow.X[2], arrow.X[0], arrow.X[1]) + 0.02;
+                double floor = GroundContact.FloorUnder(world.Tables, world.Arena, arrow.X[2], arrow.X[0], arrow.X[1]) + 0.02;
                 if (arrow.X[1] <= floor || Math.Abs(arrow.X[0]) > 60 || Math.Abs(arrow.X[2]) > 60)
                 {
                     arrow.X[1] = Js.Max(floor, arrow.X[1]);
@@ -780,17 +793,17 @@ namespace Hacs.Sim.Physics
             // The knock: the reference war arrow's, by this one's momentum against that one's.
             world.PendingImpulses.Add(new Impulse { Fighter = victim, Shares = new List<double[]> { new[] { hit.Capsule.A, 0.5 }, new[] { hit.Capsule.B, 0.5 } }, Direction = dir, ImpulseValue = arrowSpec.Impulse * (momentumOf / t.Weapons.ArrowMomentum) });
             // The struck surface's outward normal: off the part's axis at the point.
-            double[][] ends = ShotPending.CapsuleEnds(victim, hit.Capsule);
+            double[][] ends = Capsules.CapsuleEnds(victim, hit.Capsule);
             double[] a = ends[0];
             double[] b = ends[1];
             double[] axis = V3.Sub(b, a);
             double along = Js.Max(0, Js.Min(1, V3.Dot(V3.Sub(hit.Point, a), axis) / Js.Max(1e-9, V3.Dot(axis, axis))));
             double[] normal = V3.Normalize(V3.Sub(hit.Point, V3.Add(a, V3.Scale(axis, along))));
             // A curved helmet or breastplate turns an arrow that does not meet it square: mostly glancing, it skids off; else it goes in with what is left.
-            double curve = hit.Throat ? 0 : ShotPending.SurfaceCurve(victim, key);
+            double curve = hit.Throat ? 0 : Contacts.SurfaceCurve(victim, key);
             if (curve > 0)
             {
-                double glance = ShotPending.GlanceShare(curve, dir, normal);
+                double glance = Contacts.GlanceShare(world.Tables.Config, curve, dir, normal);
                 if (glance < t.Config.World.Helmet.GlancedBelow)
                 {
                     @event.Bounced = true;
@@ -941,7 +954,7 @@ namespace Hacs.Sim.Physics
         /// <summary>Fired out: a style that fights on with the empty gun (`emptyStyle`) takes it up as a club.</summary>
         public static void Emptied(World world, Fighter fighter)
         {
-            string next = ShotPending.StyleOf(world, fighter.Style)?.EmptyStyle;
+            string next = StyleOf(world, fighter.Style)?.EmptyStyle;
             if (string.IsNullOrEmpty(next)) return;
             fighter.Weapon.Spent = true;
             fighter.Style = next;
@@ -984,19 +997,19 @@ namespace Hacs.Sim.Physics
                 double s = Js.Max(0, Js.Min(length, V3.Dot(V3.Sub(hips, from), along)));
                 if (V3.Length(V3.Sub(hips, V3.Add(from, V3.Scale(along, s)))) > shot.FarOffLine + Room(length)) continue;
                 double nearest = double.PositiveInfinity;
-                List<CapsuleCacheList> parts = ShotPending.Capsules(mate);
+                List<CapsuleCacheList> parts = Capsules.Of(world.Tables, mate);
                 for (int c = 0; c < parts.Count; c += 1)
                 {
                     CapsuleCacheList capsule = parts[c];
-                    double[][] ends = ShotPending.CapsuleEnds(mate, capsule);
-                    SegmentMeet meet = ShotPending.ClosestBetween(from, end, ends[0], ends[1]);
+                    double[][] ends = Capsules.CapsuleEnds(mate, capsule);
+                    Closest meet = Contacts.ClosestBetween(from, end, ends[0], ends[1]);
                     double at = meet.S * length;
                     if (at <= 0) continue;
                     if (V3.Length(V3.Sub(meet.OnFirst, meet.OnSecond)) < capsule.Radius + Room(at)) nearest = Js.Min(nearest, at);
                 }
                 if (mate.Shield != null)
                 {
-                    ShieldDisc disc = ShotPending.ShieldDiscOf(mate);
+                    ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, mate);
                     double at = V3.Dot(V3.Sub(disc.Centre, from), along);
                     if (at > 0 && at < length && V3.Length(V3.Sub(disc.Centre, V3.Add(from, V3.Scale(along, at)))) < U(disc.Radius) + Room(at)) nearest = Js.Min(nearest, at);
                 }
@@ -1156,13 +1169,13 @@ namespace Hacs.Sim.Physics
             }
             if (shot?.Flame == true)
             {
-                ShotPending.FlamePulse(world, fighter, weapon);
+                Flame.FlamePulse(world, fighter, weapon);
                 return;
             }
             // Heard: the powder going off, over the whole field.
             if (CensusGap.Ear(world)) ShotPending.SoundEvent(world, "shot", "at", ShotPending.Point(fighter.X, Hand(weapon.Main)), "kind", "matchlock", "weapon", weapon.Kind, "who", fighter.Id);
             // (And the horses near it start at it: physics/mounted.js startleHorses.)
-            ShotPending.StartleHorses(world, ShotPending.Point(fighter.X, Hand(weapon.Main)), 1, fighter);
+            Mounted.StartleHorses(world, ShotPending.Point(fighter.X, Hand(weapon.Main)), 1, fighter);
             int handIndex = Hand(weapon.Main);
             double[] barrel = weapon.Dir;
             double[] up = V3.Normalize(V3.Sub(new double[] { 0, 1, 0 }, V3.Scale(barrel, barrel[1])));
@@ -1179,7 +1192,7 @@ namespace Hacs.Sim.Physics
             double strength = fighter.Body.StrikeForce[handIndex];
             CfgWorldRecoil recoil = t.Config.World.Recoil;
             double steadiness = Js.Min(recoil.Shakiest, Js.Max(recoil.Steadiest, JsMath.Sqrt(recoil.Reference / Js.Max(1, strength))));
-            StyleSpec style = ShotPending.StyleOf(world, fighter.Style);
+            StyleSpec style = StyleOf(world, fighter.Style);
             double spread = ((shot != null ? shot.Spread : gun.Spread) + (shot?.MovingSpread ?? gun.MovingSpread) * moving + gun.Unsettled * shaking) * steadiness * (fighter.Stagger > 0 ? gun.ReelingSpread : 1)
                 * (Js.Or(style?.AimJitter, 0) != 0 ? 2 : 1) * SkillSpread(t, fighter) * Suppression.UnderFireSpread(world, fighter);
             double Gauss() => JsMath.Sqrt(-2 * JsMath.Log(1 - random.Next() * 0.999999)) * JsMath.Cos(2 * Math.PI * random.Next());
@@ -1199,7 +1212,7 @@ namespace Hacs.Sim.Physics
             // A turret's kick climbs its muzzle on the cradle and goes on through its mount into the robot (physics/mounted.js turretRecoil).
             if (turret)
             {
-                ShotPending.TurretRecoil(world, fighter, weapon, shot?.Recoil ?? gun.Recoil);
+                Mounted.TurretRecoil(world, fighter, weapon, shot?.Recoil ?? gun.Recoil);
                 return;
             }
             // The gun kicks up and back in the hand: into both hands, the arms and the shoulders; a long gun's stock into the shoulder and the cheek.
@@ -1224,7 +1237,7 @@ namespace Hacs.Sim.Physics
             double beyond = peak / (recoil.SnapOver * strength) - 1;
             if (beyond > 0 && world.Rng.Next() < beyond * recoil.SnapRise && !fighter.Broken.Contains(weapon.Main + "Elbow"))
             {
-                ShotPending.BreakJoint(world, fighter, weapon.Main + "Elbow");
+                Solver.BreakJoint(world, fighter, weapon.Main + "Elbow");
                 world.Events.Add(new SimEvent { Time = world.Time, Kind = "recoil", Fighter = fighter.Id, Effects = new List<string> { "the recoil snapped his arm" } });
             }
             // A long gun kicks the whole man back through the shoulder: a light body takes more speed from the same kick, and past `rockedOver` it reels.
@@ -1233,7 +1246,7 @@ namespace Hacs.Sim.Physics
             {
                 var @event = new SimEvent { Time = world.Time, Kind = "recoil", Fighter = fighter.Id, Effects = new List<string> { "rocked back by the kick" } };
                 world.Events.Add(@event);
-                ShotPending.Stagger(world, fighter, t.Config.World.Stagger.StartAt + recoil.Rocked * (rocking / recoil.RockedOver), @event, true);
+                Knocks.Stagger(world, fighter, t.Config.World.Stagger.StartAt + recoil.Rocked * (rocking / recoil.RockedOver), @event, true);
                 // What his weight could not soak up wrenches at his hands: shot after shot, he loses the gun.
                 ShotPending.StrainGrip(world, fighter, kick * (rocking / recoil.RockedOver - 1));
             }
@@ -1374,7 +1387,7 @@ namespace Hacs.Sim.Physics
                 shooter.Stats.Landed += 1;
                 world.PendingImpulses.Add(new Impulse { Fighter = victim, Shares = new List<double[]> { new[] { hit.Capsule.A, 0.5 }, new[] { hit.Capsule.B, 0.5 } }, Direction = dir, ImpulseValue = shot.Impulse ?? gun.Impulse });
                 if (region == "head") victim.Stun = Js.Max(victim.Stun, gun.PlateKnock.Stun * shot.Energy / gun.Energy);
-                ShotPending.Stagger(world, victim, t.Config.World.Stagger.StartAt + gun.PlateKnock.Stagger * shot.Energy / gun.Energy, @event, true);
+                Knocks.Stagger(world, victim, t.Config.World.Stagger.StartAt + gun.PlateKnock.Stagger * shot.Energy / gun.Energy, @event, true);
                 Felt();
                 return;
             }
@@ -1405,7 +1418,7 @@ namespace Hacs.Sim.Physics
             string joint = region == "limb" ? ShotTables.BulletJoint(key.Substring(1)) : null;
             if (shot != null && joint != null && victim.State != "out" && !victim.Broken.Contains(key.Substring(0, 1) + joint) && world.Rng.Next() < shot.LimbBreak * (1 - armour))
             {
-                ShotPending.BreakJoint(world, victim, key.Substring(0, 1) + joint);
+                Solver.BreakJoint(world, victim, key.Substring(0, 1) + joint);
                 @event.Effects.Add("the bone shattered");
             }
             // A round through the gun arm takes the gun with it.
@@ -1416,7 +1429,7 @@ namespace Hacs.Sim.Physics
                 ShotPending.KnockOut(world, victim, @event, shot?.KilledBy ?? (region == "head" ? "shot through the head" : "shot dead"), "killed");
                 return;
             }
-            if (region != "limb") ShotPending.Stagger(world, victim, t.Config.World.Stagger.StartAt + harm * 1.6, @event, true);
+            if (region != "limb") Knocks.Stagger(world, victim, t.Config.World.Stagger.StartAt + harm * 1.6, @event, true);
             Felt();
         }
     }

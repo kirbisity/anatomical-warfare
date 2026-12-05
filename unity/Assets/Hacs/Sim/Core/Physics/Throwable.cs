@@ -62,7 +62,7 @@ namespace Hacs.Sim.Physics
         private static double[] FeetOf(World world, Fighter man)
         {
             double[] hips = ShotPending.Point(man.X, P.Pelvis);
-            return new[] { hips[0], ShotPending.FloorUnder(world.Arena, hips[2], hips[0], hips[1] - 0.8), hips[2] };
+            return new[] { hips[0], GroundContact.FloorUnder(world.Tables, world.Arena, hips[2], hips[0], hips[1] - 0.8), hips[2] };
         }
 
         /// <summary>Where the player's throw goes: at the man he is on within THROW.reach, else THROW.ahead m straight on.</summary>
@@ -74,7 +74,7 @@ namespace Hacs.Sim.Physics
             if (man != null && ShotPending.InFight(man) && JsMath.Hypot(man.X[P.Pelvis * 3] - hips[0], man.X[P.Pelvis * 3 + 2] - hips[2]) <= spec.Reach) return FeetOf(world, man);
             double x = hips[0] + JsMath.Cos(fighter.Yaw) * spec.Ahead;
             double z = hips[2] - JsMath.Sin(fighter.Yaw) * spec.Ahead;
-            return new[] { x, ShotPending.FloorUnder(world.Arena, z, x, hips[1]), z };
+            return new[] { x, GroundContact.FloorUnder(world.Tables, world.Arena, z, x, hips[1]), z };
         }
 
         /// <summary>Pull the pin and begin the throw at the mark straight on (`startThrow(world, fighter)`: its default mark, throwMark). Returns whether he threw.</summary>
@@ -178,7 +178,7 @@ namespace Hacs.Sim.Physics
                 ThrowableSpec spec = t.Weapons.Throwables[item.Kind];
                 item.V[1] -= t.Config.World.Gravity * dt;
                 double[] next = V3.Add(item.X, V3.Scale(item.V, dt));
-                double floor = ShotPending.FloorUnder(world.Arena, next[2], next[0], item.X[1]);
+                double floor = GroundContact.FloorUnder(world.Tables, world.Arena, next[2], next[0], item.X[1]);
                 if (next[1] - spec.Radius <= floor)
                 {
                     next[1] = floor + spec.Radius;
@@ -273,7 +273,7 @@ namespace Hacs.Sim.Physics
             world.PendingImpulses.Add(new Impulse { Fighter = man, Shares = world.Tables.Shot.WholeBody, Direction = direction, ImpulseValue = impulse });
             // A push of half what takes his feet from under him (WORLD.balance.speed) and more rocks him.
             double severity = (2 * impulse) / U(man.Body.MassKg) / world.Tables.Config.World.Balance.Speed;
-            if (severity >= world.Tables.Config.World.Stagger.StartAt) ShotPending.Stagger(world, man, severity, @event, true);
+            if (severity >= world.Tables.Config.World.Stagger.StartAt) Knocks.Stagger(world, man, severity, @event, true);
         }
 
         /// <summary>A Poisson draw of mean `mean` (how many of a frag's fragments a man's body is in the way of).</summary>
@@ -299,11 +299,11 @@ namespace Hacs.Sim.Physics
             if (distance > U(spec.Reach)) return;
             var parts = new List<PresentedPart>();
             double area = 0;
-            List<CapsuleCacheList> capsules = ShotPending.Capsules(man);
+            List<CapsuleCacheList> capsules = Capsules.Of(world.Tables, man);
             for (int c = 0; c < capsules.Count; c += 1)
             {
                 CapsuleCacheList capsule = capsules[c];
-                double[][] ends = ShotPending.CapsuleEnds(man, capsule);
+                double[][] ends = Capsules.CapsuleEnds(man, capsule);
                 double[] a = ends[0];
                 double[] b = ends[1];
                 double[] axis = V3.Sub(b, a);
@@ -373,10 +373,10 @@ namespace Hacs.Sim.Physics
             double eyes = hidden ? flash.Hidden : flash.Away + (1 - flash.Away) * Js.Min(1, Js.Max(0, (facing + 0.2) / 1.2));
             double dazedFor = seconds * eyes;
             CfgWorldDaze spec = t.Config.World.Daze;
-            if (dazedFor >= 0.5) ShotPending.Daze(world, man, (dazedFor - spec.MinSeconds) / (spec.MaxSeconds - spec.MinSeconds), @event);
+            if (dazedFor >= 0.5) Knocks.Daze(world, man, (dazedFor - spec.MinSeconds) / (spec.MaxSeconds - spec.MinSeconds), @event);
             man.Stun = Js.Max(man.Stun, dazedFor * flash.StunShare);
             double startAt = t.Config.World.Stagger.StartAt;
-            if (!hidden && distance < flash.StaggerWithin) ShotPending.Stagger(world, man, startAt + (flash.Stagger - startAt) * (1 - distance / flash.StaggerWithin), @event, true);
+            if (!hidden && distance < flash.StaggerWithin) Knocks.Stagger(world, man, startAt + (flash.Stagger - startAt) * (1 - distance / flash.StaggerWithin), @event, true);
             return (seconds / most) * eyes;
         }
 
@@ -428,7 +428,7 @@ namespace Hacs.Sim.Physics
                 for (int k = 0; k < friends.Count; k += 1) if (Flat(friends[k], middle) <= ai.Clear) { crowded = true; break; }
                 if (crowded) continue;
                 bestKnot = knot.Count;
-                bestMark = new[] { middle[0], ShotPending.FloorUnder(world.Arena, middle[2], middle[0], middle[1]), middle[2] };
+                bestMark = new[] { middle[0], GroundContact.FloorUnder(world.Tables, world.Arena, middle[2], middle[0], middle[1]), middle[2] };
             }
             return bestMark;
         }

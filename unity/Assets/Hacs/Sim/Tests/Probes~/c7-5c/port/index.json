@@ -1,8 +1,7 @@
 {
  "fight": "port",
  "steps": [
-  100,
-  160
+  100
  ],
  "records": [
   {
@@ -14,19 +13,11 @@
    "from": "Step"
   },
   {
-   "step": 160,
-   "substep": -1,
-   "boundary": "before:step:thrown",
-   "events": 61,
-   "file": "step160/236-before-thrown.json",
-   "from": "Step"
-  },
-  {
-   "step": 160,
+   "step": 100,
    "substep": -1,
    "boundary": "after:step:thrown",
-   "events": 61,
-   "file": "step160/237-after-thrown.json",
+   "events": 37,
+   "file": "step100/237-after-thrown.json",
    "from": "Step"
   }
  ]

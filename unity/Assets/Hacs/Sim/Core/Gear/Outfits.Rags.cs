@@ -29,15 +29,13 @@ namespace Hacs.Sim
         }
 
         /// <summary>
-        /// ragTear(outfit) (outfits.js:4604): a man's tear, completed: `{...RAGS.plain, ...outfit?.tear}` (a fresh object of RAGS.plain's kind;
-        /// `outfit.tear` is body.js's BodyOutfitTear, the same JS kind under gen-body's name: C6b.2 report).
+        /// ragTear(outfit) (outfits.js:4604): a man's tear, completed: `{...RAGS.plain, ...outfit?.tear}` (a fresh object of RAGS.plain's kind,
+        /// which `outfit.tear` is too: gen-body types it RagsPlain).
         /// </summary>
-        public static RagsPlain RagTear(Tables t, OutfitChoice outfit)
+        public static RagsPlain RagTear(Tables t, BodyOutfit outfit)
         {
-            BodyOutfitTear tear = outfit?.Tear;
-            var changes = new (string Key, object Value)[tear == null ? 0 : tear.Keys.Count];
-            for (int i = 0; i < changes.Length; i++) changes[i] = (tear.Keys[i], tear.IsUndefined(tear.Keys[i]) ? JsValue.Undefined : tear.Get(tear.Keys[i]));
-            return RagsPlain.JsWith(t.Outfits.Rags.Plain, changes);
+            RagsPlain tear = outfit?.Tear;
+            return tear != null ? RagsPlain.JsSpread(t.Outfits.Rags.Plain, tear) : RagsPlain.JsWith(t.Outfits.Rags.Plain);
         }
 
         /// <summary>ragTorn(tear, u, angle) (outfits.js:4607): whether the shirt is torn away at (u, angle) on the trunk.</summary>

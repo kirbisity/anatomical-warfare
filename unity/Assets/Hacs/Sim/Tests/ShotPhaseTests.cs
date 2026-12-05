@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -11,8 +13,10 @@ namespace Hacs.Sim.Tests
     /// <summary>
     /// Slice C7.5c, phase parity: the step's `arrows`, `nets`, `thrown` (physics.js:5227-5229) and the substep's `whips` (:5164) run alone
     /// from the JS's `before` record (Tools~/probes-c7-5c.mjs, Tests/Probes~/c7-5c) and saved: the JS's `after` record, positions and
-    /// velocities to 1e-9 relative, the rest exact, `rng.state` exact. A boundary whose phase reaches another slice's unported function (or
-    /// a key the census never saw) has its `before` alone, and the run must stop there, at that slice's placeholder and nowhere else.
+    /// velocities to 1e-9 relative, the rest exact, `rng.state` exact; an `after` kept as the sha256 of its text (.sha256, to keep the set
+    /// small) is compared EXACT: the sha256 of the save's text (a record round trips byte for byte). A boundary whose phase reaches another
+    /// slice's unported function (or a key the census never saw) has its `before` alone, and the run must stop there, at that slice's
+    /// placeholder and nowhere else.
     /// </summary>
     public class ShotPhaseTests
     {
@@ -26,10 +30,11 @@ namespace Hacs.Sim.Tests
         private static readonly object[] Pairs =
         {
             new object[] { "archers", 100, "arrows" },  // one arrow on the ground (aging), the others done
+            new object[] { "archers", 300, "arrows" },  // that arrow 3.33 s on the ground: past half of ARROW.stays (6 s), not done (hashed)
             new object[] { "archers", 460, "arrows" },  // that arrow goes done (ARROW.stays)
             new object[] { "archers", 100, "nets" },    // no net: world.nets undefined
             new object[] { "archers", 100, "whips" },   // no whip in hand: every man passed over
-            new object[] { "port", 160, "thrown" },     // both grenades gone off: every throw done
+            new object[] { "port", 100, "thrown" },     // a grenade in the air: it falls toward the floor under it
         };
 
         /// <summary>The `before` records whose phase stops at another slice's placeholder: fight, step, phase, the message's source site.</summary>
@@ -37,20 +42,25 @@ namespace Hacs.Sim.Tests
         {
             // Two arrows in the air: flyArrows -> firstHit, the other archer near the line -> nearMissable -> hostile.
             new object[] { "archers", 34, "arrows", "physics.js:3991 hostile (C7.3b)" },
-            // A grenade in the air: flyThrown -> floorUnder.
-            new object[] { "port", 100, "thrown", "physics.js:7608 floorUnder (C7.2)" },
+            // One arrow in free flight, no man within NEAR_OFF_LINE of its step: flightStep, firstHit (nothing near: no nearMissable, no
+            // capsule), horseOnPath (no horses) run; then screenOnPath (cover.js:68) -> worksOf, whatever the arena (every arrow in flight).
+            new object[] { "archers", 50, "arrows", "physics/fieldworks.js:218 worksOf (C7.5d)" },
         };
 
         /// <summary>
         /// The keys the shot modules read and write that the census never saw (CensusGap; needs/c7-5c-shot.md): no C# world holds one, the
-        /// codec fails on it. A net in the air is `world.nets` (the retiarius duel, step 250: Tools~/probes-c7-5c.mjs names it). When E3 types
-        /// a key, its row here fails: CensusGap's read of it is then the field's.
+        /// codec fails on it. A net in the air is `world.nets` (the retiarius duel, step 250: Tools~/probes-c7-5c.mjs names it). `weapon.turret`,
+        /// `weapon.turretMark` (a robot's turret, mounted.js) and `horse.spec.machine` (a robot dog's spec) are read as undefined (CensusGap
+        /// Turret, TurretMark, HorseMachine). When E3 types a key, its row here fails: CensusGap's read of it is then the field's.
         /// </summary>
         [TestCase(@"{""o"":{""nets"":{""r"":1}}},{""a"":[]}", "nets")]
         [TestCase(@"{""o"":{""hangFires"":{""r"":1}}},{""a"":[]}", "hangFires")]
         [TestCase(@"{""o"":{""stage"":{""r"":1}}},{""o"":{}}", "stage")]
         [TestCase(@"{""o"":{""ear"":{""r"":1}}},{""o"":{}}", "ear")]
         [TestCase(@"{""o"":{""fighters"":{""r"":1}}},{""a"":[{""r"":2}]},{""o"":{""supplied"":1}}", "supplied")]
+        [TestCase(@"{""o"":{""fighters"":{""r"":1}}},{""a"":[{""r"":2}]},{""o"":{""weapon"":{""r"":3}}},{""o"":{""turret"":{""r"":4}}},{""o"":{}}", "turret")]
+        [TestCase(@"{""o"":{""fighters"":{""r"":1}}},{""a"":[{""r"":2}]},{""o"":{""weapon"":{""r"":3}}},{""o"":{""turretMark"":{""r"":4}}},{""a"":[0,1,2]}", "turretMark")]
+        [TestCase(@"{""o"":{""horses"":{""r"":1}}},{""a"":[{""r"":2}]},{""o"":{""spec"":{""r"":3}}},{""o"":{""machine"":true}}", "machine")]
         public void AKeyTheCensusNeverSawDoesNotLoad(string rows, string key)
         {
             SnapshotDoc doc = SnapshotDoc.Parse(@"{""version"":1,""root"":0,""rows"":[" + rows + "]}");
@@ -68,8 +78,20 @@ namespace Hacs.Sim.Tests
             World world = codec.LoadProbe(Doc(fight, before));
             uint rngBefore = world.Rng.State;
             Run(world, phase);
-            SnapshotDoc expected = Doc(fight, after);
             SnapshotDoc actual = codec.SaveProbe(world, before.From);
+            if (after.File.EndsWith(".sha256", StringComparison.Ordinal))
+            {
+                // Kept as its hash: the save's text exactly, or where the save moved from the before record.
+                string hash = File.ReadAllText(Path.Combine(ProbeDir, fight, after.File)).Trim();
+                if (Sha256(actual.ToJson()) != hash)
+                {
+                    List<SnapshotDifference> moved = new SnapshotDiff { Relative = 0 }.Compare(Doc(fight, before), actual);
+                    Assert.Fail("the save is not the JS's after record (sha256); against the before record: " + (moved.Count == 0 ? "no difference by value" : string.Join("; ", moved)));
+                }
+                TestContext.Progress.WriteLine(fight + " step " + step + " " + phase + ": the after record's text exactly (sha256)");
+                return;
+            }
+            SnapshotDoc expected = Doc(fight, after);
             List<SnapshotDifference> differences = new SnapshotDiff { Relative = 1e-9 }.Compare(expected, actual);
             Assert.That(differences, Is.Empty, string.Join("; ", differences));
 
@@ -137,6 +159,17 @@ namespace Hacs.Sim.Tests
                 string phase = (string)row[2];
                 used.Add(fight + "/" + Find(fight, step, "before", phase).File);
                 if (after) used.Add(fight + "/" + Find(fight, step, "after", phase).File);
+            }
+        }
+
+        private static string Sha256(string text)
+        {
+            using (SHA256 sha = SHA256.Create())
+            {
+                byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(text));
+                var hex = new StringBuilder(hash.Length * 2);
+                for (int i = 0; i < hash.Length; i++) hex.Append(hash[i].ToString("x2"));
+                return hex.ToString();
             }
         }
 

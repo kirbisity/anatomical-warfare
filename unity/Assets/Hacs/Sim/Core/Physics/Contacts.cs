@@ -1,0 +1,844 @@
+// src/physics.js:7973-8576 (slice C7.4a): the substep's contacts. Who can touch whom (all pairs in a small fight, a grid's
+// candidates in a big one), what of a man can hit (his strikers), and a striker meeting a body, a shield or a blade.
+// The rest of the slice's range is in Contacts.Bodies.cs (:8578-8752, bodies pushed apart and trodden on),
+// Contacts.Crashes.cs (:8754-9154, bodies meeting) and Contacts.Blows.cs (:9156-9696, a blunt blow and what it does);
+// the range ends at :9696, the end of pushBack: :9698 "Blades and points" (SEVER_PARTS :9704 on) is C7.4b's wound code.
+// Calls into other slices' lines are placeholders in Contacts.Pending.cs.
+//
+// Module state: physics.js:8010-8014 (crowdHipX/Z, crowdBeyond, crowdNeighbours, contactGrid) and :8201 segmentPair are
+// world.Engine.Physics's (EngineState.cs); :8147 handStrikerCache is a transparent memo, world.Memo.Contacts (ContactsMemo).
+using System.Collections.Generic;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+
+namespace Hacs.Sim.Physics
+{
+    /// <summary>
+    /// physics.js:8128 strikerOf: `{ key, weapon, haft, bash, shin, a, b, pa, pb, radius, side, span }`, what of a man can hit.
+    /// Made per substep by strikers() and never stored on the world, so not a census kind. `a`/`b` are particles; `pa`/`pb`,
+    /// where set, the segment's ends (a blade's head and tip, a shield's face), else the particles'. Unset fields are JS undefined:
+    /// null, false.
+    /// </summary>
+    public sealed class Striker
+    {
+        public string Key;
+        public Weapon Weapon;
+        public bool Haft;
+        public bool Bash;
+        public bool Shin;
+        public int A;
+        public int B;
+        public double[] Pa;
+        public double[] Pb;
+        public double Radius;
+        public string Side;
+        /// <summary>The striking span along the weapon (physics/arts.js strikeSpan), m from the main hand: `[from, to]`.</summary>
+        public double[] Span;
+    }
+
+    /// <summary>physics.js:8320 closestBetween's `{ s, t, onFirst, onSecond }` (callers scale `t`, :8519).</summary>
+    public sealed class Closest
+    {
+        public double S;
+        public double T;
+        public double[] OnFirst;
+        public double[] OnSecond;
+    }
+
+    /// <summary>
+    /// physics.js:8147 handStrikerCache: the two hand strikers by fist radius. A transparent memo (design 1.4, verdict C7.4a):
+    /// strikers are never written (collideStriker and its callees only read them; strikers() copies the list before it
+    /// replaces the left hand for a bash), stored or compared, so a fresh pair would do the same.
+    /// </summary>
+    public sealed class ContactsMemo
+    {
+        public readonly OrderedMap<double, List<Striker>> HandStrikers = new OrderedMap<double, List<Striker>>();
+    }
+
+    public static partial class Contacts
+    {
+        /// <summary>physics.js:8361 REACH_MARGIN: m, what a defender can be pushed in one substep's contacts, and more.</summary>
+        private const double ReachMargin = 0.1;
+
+        // JS arithmetic on a number field that may be undefined (an optional table number): undefined is NaN.
+        private static double N(double? x) => x ?? double.NaN;
+
+        private static CfgWorld W(World world) => world.Tables.Config.World;
+
+        /// <summary>physics.js:7973 collideFighters: the substep's contacts (Stepping's Contacts phase, :5159).</summary>
+        public static void CollideFighters(World world, double h, double time, int substep = 0)
+        {
+            CfgWorld cfg = W(world);
+            List<Fighter> fighters = world.Fighters;
+            if (fighters.Count > cfg.Tiers.Full)
+            {
+                CollideCrowd(world, time, substep);
+                return;
+            }
+            // Two bodies whose hips are further apart than a kick and a body can
+            // span cannot touch: skip them. In a crowd most pairs are like that.
+            int count = fighters.Count;
+            var hips = new double[count][];
+            for (int at = 0; at < count; at += 1) hips[at] = Point(fighters[at].X, P.Pelvis);
+            for (int at = 0; at < fighters.Count; at += 1) fighters[at].ReachBound = ReachBound(world, fighters[at]); // js-for-of
+            // A weapon reaching past what a body can (a lance's point, ~2.8 m out) widens the range by as much:
+            // otherwise its point could never meet a man before he was inside it.
+            var beyond = new double[count];
+            for (int at = 0; at < count; at += 1)
+            {
+                Fighter fighter = fighters[at];
+                beyond[at] = fighter.Weapon != null && fighter.Weapon.Held ? Js.Max(0, (fighter.ReachBound ?? 0) - ReachMargin - cfg.BodyReach) : 0;
+            }
+            for (int a = 0; a < count; a += 1)
+            {
+                Fighter attacker = fighters[a];
+                if (attacker.Dormant == true) continue;
+                List<Striker> limbs = Strikers(world, attacker);
+                for (int d = 0; d < count; d += 1)
+                {
+                    Fighter defender = fighters[d];
+                    if (attacker == defender || !Near(cfg, fighters, hips, beyond, a, d)) continue;
+                    // A man's blows meet his own side's men only when aimed at one (the player may strike anyone: control.js attackMark):
+                    // drilled men in a line cut past each other (a stroke going astray into the man beside him wounded more of a close
+                    // line than of the enemy: the user's call, 2026-11-23). Bodies still push.
+                    if (attacker.Corner == defender.Corner && !(attacker.Punch != null && attacker.Punch.Target == defender.Id)) continue;
+                    for (int k = 0; k < limbs.Count; k += 1) CollideStriker(world, attacker, defender, limbs[k], time); // js-for-of
+                }
+            }
+            for (int first = 0; first < fighters.Count; first += 1)
+            {
+                for (int second = first + 1; second < fighters.Count; second += 1)
+                {
+                    if (!Near(cfg, fighters, hips, beyond, first, second)) continue;
+                    PushApart(world, fighters[first], fighters[second]);
+                    if (fighters[first].Corner != fighters[second].Corner) ClashBlades(world, fighters[first], fighters[second]);
+                }
+            }
+        }
+
+        // physics.js:7986 `near`.
+        private static bool Near(CfgWorld cfg, List<Fighter> fighters, double[][] hips, double[] beyond, int a, int b) =>
+            fighters[a].Dormant != true && fighters[b].Dormant != true && JsMath.Hypot(hips[a][0] - hips[b][0], hips[a][2] - hips[b][2]) < cfg.ContactRange + beyond[a] + beyond[b];
+
+        /// <summary>physics.js:8017 beyondBody: how far (m) the weapon he holds reaches past what a body can, as his last reachBound has it.</summary>
+        private static double BeyondBody(CfgWorld cfg, Fighter fighter) =>
+            fighter.Weapon != null && fighter.Weapon.Held ? Js.Max(0, (fighter.ReachBound ?? 0) - ReachMargin - cfg.BodyReach) : 0;
+
+        /// <summary>
+        /// physics.js:8026 collideCrowd: a big fight's contacts. Near pairs are found through a grid, in the same order as the
+        /// all-pairs test of a small one; a proxy (posed, not simulated) touches nothing.
+        /// </summary>
+        private static void CollideCrowd(World world, double time, int substep)
+        {
+            CfgWorld cfg = W(world);
+            PhysicsState state = world.Engine.Physics;
+            List<Fighter> bodies = state.Bodies;
+            List<int> bodyIndex = state.BodyIndex;
+            byte[] posed = state.Posed;
+            byte[] stepEvery = state.StepEvery;
+            List<Fighter> fighters = world.Fighters;
+            int count = fighters.Count;
+            if (state.CrowdHipX.Length < count)
+            {
+                state.CrowdHipX = new double[count * 2];
+                state.CrowdHipZ = new double[count * 2];
+                state.CrowdBeyond = new double[count * 2];
+            }
+            double[] hipX = state.CrowdHipX;
+            double[] hipZ = state.CrowdHipZ;
+            double[] beyond = state.CrowdBeyond;
+            // (Only the bodies': a pose touches nothing, so nothing asks where its hips are or how far it reaches.)
+            for (int at = 0; at < bodies.Count; at += 1)
+            {
+                int index = bodyIndex[at];
+                if (posed[index] != 0) continue;
+                Fighter fighter = bodies[at];
+                hipX[index] = fighter.X[P.Pelvis * 3];
+                hipZ[index] = fighter.X[P.Pelvis * 3 + 2];
+                fighter.ReachBound = ReachBound(world, fighter);
+                // A weapon reaching past what a body can (a lance's point, ~2.8 m out) widens the range by as much:
+                // otherwise its point could never meet a man before he was inside it.
+                beyond[index] = BeyondBody(cfg, fighter);
+            }
+            // Candidates once a step (the grid, its lookups and sorts were a tenth of
+            // a big fight's step when made every substep); the exact range each substep.
+            if (world.ContactCache == null || world.ContactCache.Time != world.Time || world.ContactCache.Count != count)
+            {
+                if (state.ContactGrid == null) state.ContactGrid = FloorGrid();
+                FloorGrid grid = FillGrid(state.ContactGrid, fighters, cfg.ContactRange + cfg.ContactMargin);
+                // (Its lists kept and refilled: footDown reads them, the step after, as they were left.)
+                if (world.ContactCache == null) world.ContactCache = new ContactCache { Time = world.Time, Count = count, Near = new List<List<double>>() };
+                ContactCache cache = world.ContactCache;
+                cache.Time = world.Time;
+                cache.Count = count;
+                // (`near.length = count`: cut short, or lengthened with holes the loop below fills.)
+                if (cache.Near.Count > count) cache.Near.RemoveRange(count, cache.Near.Count - count);
+                while (cache.Near.Count < count) cache.Near.Add(null);
+                for (int index = 0; index < count; index += 1)
+                {
+                    if (cache.Near[index] == null) cache.Near[index] = new List<double>();
+                    List<double> list = cache.Near[index];
+                    if (fighters[index].Detail == "proxy") list.Clear();
+                    else GridNear(grid, index, list);
+                }
+            }
+            List<List<double>> candidates = world.ContactCache.Near;
+            // Two coarse fighters move only on their substeps: they are tested then.
+            double stride = CoarseStride(world);
+            bool coarseSubstep = substep % stride == stride - 1;
+            // In a big fight a hand or blade not striking (guarding, hanging) is
+            // tested on every other substep; the strike in flight on every one.
+            int idleEvery = FightTier(world) >= 3 ? 2 : 1;
+            List<List<int>> neighbours = state.CrowdNeighbours;
+            for (int at = 0; at < bodies.Count; at += 1)
+            {
+                int a = bodyIndex[at];
+                while (neighbours.Count <= a) neighbours.Add(null);
+                if (neighbours[a] == null) neighbours[a] = new List<int>();
+                List<int> list = neighbours[a];
+                list.Clear();
+                if (posed[a] != 0) continue;
+                List<double> mine = candidates[a];
+                int everyA = stepEvery[a];
+                bool steppingA = everyA != 0 && substep % everyA == everyA - 1;
+                // (Among the grid's candidates: a long weapon's extra reach counts out to contactMargin.)
+                for (int k = 0; k < mine.Count; k += 1)
+                {
+                    int b = (int)mine[k];
+                    if (posed[b] != 0) continue;
+                    if (!(JsMath.Pow(hipX[a] - hipX[b], 2) + JsMath.Pow(hipZ[a] - hipZ[b], 2) < JsMath.Pow(cfg.ContactRange + beyond[a] + beyond[b], 2))) continue;
+                    // (On the substeps either of them moves: two coarse men's, an unseen pair's, every one with a man in full.)
+                    int everyB = stepEvery[b];
+                    if (coarseSubstep || steppingA || (everyB != 0 && substep % everyB == everyB - 1)) list.Add(b);
+                }
+            }
+            for (int at = 0; at < bodies.Count; at += 1)
+            {
+                int a = bodyIndex[at];
+                List<int> list = neighbours[a];
+                if (list.Count == 0) continue;
+                Fighter attacker = fighters[a];
+                List<Striker> limbs = Strikers(world, attacker);
+                // (An unseen man's on the substeps he moves on: one in two already, and not the even ones the others' are tested on.)
+                bool idleTested = attacker.Detail == "unseen" ? stepEvery[a] != 0 && substep % stepEvery[a] == stepEvery[a] - 1 : substep % idleEvery == 0;
+                for (int k = 0; k < list.Count; k += 1)
+                {
+                    Fighter defender = fighters[list[k]];
+                    // (His own side's men only when aimed at: as above.)
+                    if (attacker.Corner == defender.Corner && !(attacker.Punch != null && attacker.Punch.Target == defender.Id)) continue;
+                    // With no strike in flight nothing of his is striking: on a substep the idle ones are not tested, none is.
+                    if (!idleTested && attacker.Punch == null) continue;
+                    for (int index = 0; index < limbs.Count; index += 1)
+                    {
+                        Striker striker = limbs[index];
+                        // (Whether it strikes is asked only on the substeps it decides anything.)
+                        if (idleTested || StrikingNow(attacker, striker)) CollideStriker(world, attacker, defender, striker, time);
+                    }
+                }
+            }
+            for (int at = 0; at < bodies.Count; at += 1)
+            {
+                int a = bodyIndex[at];
+                List<int> list = neighbours[a];
+                for (int k = 0; k < list.Count; k += 1)
+                {
+                    int b = list[k];
+                    if (b <= a) continue;
+                    PushApart(world, fighters[a], fighters[b]);
+                    if (fighters[a].Corner != fighters[b].Corner) ClashBlades(world, fighters[a], fighters[b]);
+                }
+            }
+        }
+
+        /// <summary>physics.js:8123 strikingNow: whether a striker is the one a strike in flight is made with (a blade's own stroke, or the punch's limb).</summary>
+        private static bool StrikingNow(Fighter attacker, Striker striker) =>
+            striker.Weapon != null ? StrokeOf(attacker, striker.Weapon) != null : attacker.Punch != null && attacker.Punch.Spec.Limb == striker.Key;
+
+        /// <summary>physics.js:8128 strikerOf: a striker with every field set (unset ones undefined), so all strikers share one shape.</summary>
+        private static Striker StrikerOf(string key, int a, int b, double radius, string side, Weapon weapon = null, bool haft = false, bool bash = false, bool shin = false, double[] pa = null, double[] pb = null, double[] span = null) =>
+            new Striker { Key = key, Weapon = weapon, Haft = haft, Bash = bash, Shin = shin, A = a, B = b, Pa = pa, Pb = pb, Radius = radius, Side = side, Span = span };
+
+        /// <summary>physics.js:8133 hasHaft: whether a weapon has a haft that strikes (WORLD.haft): a shaft at least `shortest` long between the hand and the head.</summary>
+        public static bool HasHaft(Config config, WeaponSpec spec) =>
+            spec.Rope == null && N(spec.StrikeFrom) < N(spec.Length) && N(spec.StrikeFrom) - config.World.Haft.From >= config.World.Haft.Shortest;
+
+        /// <summary>physics.js:8138 strikerDistance: how far along a weapon (m from the main hand) a weapon striker is touched at `s` (0..1) of it: its haft, or its head.</summary>
+        public static double StrikerDistance(Config config, Striker striker, double s)
+        {
+            WeaponSpec spec = striker.Weapon.Spec;
+            if (striker.Haft) return config.World.Haft.From + s * (N(spec.StrikeFrom) - config.World.Haft.From);
+            // (Its striking span: the head to the tip, or the pommel behind the hand for a blow with the hilt, physics/arts.js strikeSpan.)
+            double from = striker.Span != null ? striker.Span[0] : N(spec.StrikeFrom);
+            double to = striker.Span != null ? striker.Span[1] : N(spec.Length);
+            return from + s * (to - from);
+        }
+
+        /// <summary>physics.js:8148 handStrikers: the two hands as strikers, by fist radius (gloved or bare), made once.</summary>
+        private static List<Striker> HandStrikers(World world, double fist)
+        {
+            OrderedMap<double, List<Striker>> cache = world.Memo.Contacts.HandStrikers;
+            if (!cache.TryGetValue(fist, out List<Striker> hands)) hands = null;
+            if (hands == null)
+            {
+                hands = new List<Striker> { StrikerOf("lHand", P.LHand, P.LHand, fist, "l"), StrikerOf("rHand", P.RHand, P.RHand, fist, "r") };
+                cache[fist] = hands;
+            }
+            return hands;
+        }
+
+        /// <summary>
+        /// physics.js:8162 strikers: what of the attacker can hit. Both gloves always (they block and push), and the limb of a
+        /// strike in flight: an elbow or knee as a ball, a kick as the shin from knee to foot.
+        /// </summary>
+        private static List<Striker> Strikers(World world, Fighter fighter)
+        {
+            CfgWorld cfg = W(world);
+            double fist = FistsOf(world, fighter.Body).Radius;
+            var list = new List<Striker>(HandStrikers(world, fist));
+            // A shield bash: the left hand's blow lands with the shield's face, a broad capsule up its middle.
+            if (fighter.Punch != null && fighter.Punch.Spec.Bash == true && fighter.Shield != null)
+            {
+                ShieldDisc shield = ShieldDisc(fighter);
+                ShieldSpec spec = fighter.Shield.Spec;
+                double reach = (spec.Shape != null ? N(spec.Height) / 2 : N(spec.Radius)) * 0.75;
+                double[] face = V3.Add(shield.Centre, V3.Scale(shield.Normal, 0.02));
+                list[0] = StrikerOf("lHand", P.LHand, P.LHand, spec.Shape != null ? N(spec.Width) * 0.4 : N(spec.Radius) * 0.75, "l", bash: true, pa: V3.Sub(face, V3.Scale(shield.Up, reach)), pb: V3.Add(face, V3.Scale(shield.Up, reach)));
+            }
+            // Each blade in his hands (two blades: the off hand's too, `offWeapon`).
+            List<Weapon> blades = HeldBlades(fighter);
+            for (int k = 0; k < blades.Count; k += 1) // js-for-of
+            {
+                Weapon weapon = blades[k];
+                // (A whip's handle strikes nothing: its thong's tip does, in physics/whip.js.)
+                if (weapon.Spec.Rope != null) continue;
+                // The weapon, from where it starts to strike to its tip.
+                int hand = HandOf(weapon.Main);
+                string key = weapon == fighter.Weapon ? "weapon" : "offWeapon";
+                double[] grip = Point(fighter.X, hand);
+                // (A blow with the hilt strikes with the pommel behind the hand: physics/arts.js strikeSpan.)
+                double[] span = StrikeSpan(weapon, StrokeOf(fighter, weapon));
+                double[] head = V3.Add(grip, V3.Scale(weapon.Dir, span[0]));
+                double[] end = span[1] == N(weapon.Spec.Length) ? weapon.Tip : V3.Add(grip, V3.Scale(weapon.Dir, span[1]));
+                // (The pommel is a knob of its own size, not the blade's: ART_MECHANICS.hilt.knob.)
+                list.Add(StrikerOf(key, hand, hand, span[0] < 0 ? Js.Max(N(weapon.Spec.Radius), HiltKnob()) : N(weapon.Spec.Radius), weapon.Main, weapon: weapon, pa: head, pb: end, span: span));
+                // Its haft, short of the head (WORLD.haft): a man inside the head meets the wood (not when the pommel is what strikes).
+                if (HasHaft(world.Tables.Config, weapon.Spec) && span[0] > cfg.Haft.From)
+                    list.Add(StrikerOf(key + "Haft", hand, hand, Js.Min(cfg.Haft.Radius, N(weapon.Spec.Radius)), weapon.Main, weapon: weapon, haft: true, pa: V3.Add(grip, V3.Scale(weapon.Dir, cfg.Haft.From)), pb: head));
+            }
+            Punch punch = fighter.Punch;
+            if (punch == null || punch.T > N(punch.Spec.ExtendUntil) + 0.06) return list;
+            string limb = punch.Spec.Limb;
+            string side = limb.Substring(0, 1);
+            if (limb.EndsWith("Elbow", System.StringComparison.Ordinal)) list.Add(StrikerOf(limb, ParticleOf(limb), ParticleOf(limb), 0.05, side));
+            else if (limb.EndsWith("Knee", System.StringComparison.Ordinal)) list.Add(StrikerOf(limb, ParticleOf(limb), ParticleOf(limb), 0.07, side));
+            else if (limb.EndsWith("Foot", System.StringComparison.Ordinal)) list.Add(StrikerOf(limb, ParticleOf(side + "Knee"), ParticleOf(limb), 0.05, side, shin: true));
+            return list;
+        }
+
+        /// <summary>physics.js:8204 writeCapsuleEnds: the end points of a capsule's axis (capsuleEnds' arithmetic) written into `into` at `at`.</summary>
+        private static void WriteCapsuleEnds(double[] into, int at, Fighter fighter, CapsuleCacheList capsule) =>
+            WriteCapsuleEnds(into, at, fighter, (int)capsule.A, (int)capsule.B, capsule.BLength);
+
+        // (The shoulders' capsule, shoulderCapsule :8615, is the census's own kind, Shoulders `{ key, a, b, radius }`: no bLength.)
+        private static void WriteCapsuleEnds(double[] into, int at, Fighter fighter, Shoulders capsule) =>
+            WriteCapsuleEnds(into, at, fighter, (int)capsule.A, (int)capsule.B, null);
+
+        private static void WriteCapsuleEnds(double[] into, int at, Fighter fighter, int capsuleA, int capsuleB, double? bLength)
+        {
+            double[] x = fighter.X;
+            int aAt = capsuleA * 3;
+            int bAt = capsuleB * 3;
+            double ax = x[aAt];
+            double ay = x[aAt + 1];
+            double az = x[aAt + 2];
+            into[at] = ax;
+            into[at + 1] = ay;
+            into[at + 2] = az;
+            if (bLength.HasValue && bLength.Value != 0 && !double.IsNaN(bLength.Value))
+            {
+                double along = bLength.Value;
+                into[at + 3] = ax + (x[bAt] - ax) * along;
+                into[at + 4] = ay + (x[bAt + 1] - ay) * along;
+                into[at + 5] = az + (x[bAt + 2] - az) * along;
+            }
+            else
+            {
+                into[at + 3] = x[bAt];
+                into[at + 4] = x[bAt + 1];
+                into[at + 5] = x[bAt + 2];
+            }
+        }
+
+        /// <summary>
+        /// physics.js:8231 segmentsGap: the distance between the segments in `segmentPair` (twelve numbers, p1 q1 p2 q2): the length
+        /// of closestBetween's onFirst minus onSecond, in numbers rather than vectors (a crowd asks it of thousands of pairs a
+        /// substep, nearly all of them clear).
+        /// </summary>
+        public static double SegmentsGap(double[] pair)
+        {
+            double d1x = pair[3] - pair[0];
+            double d1y = pair[4] - pair[1];
+            double d1z = pair[5] - pair[2];
+            double d2x = pair[9] - pair[6];
+            double d2y = pair[10] - pair[7];
+            double d2z = pair[11] - pair[8];
+            double rx = pair[0] - pair[6];
+            double ry = pair[1] - pair[7];
+            double rz = pair[2] - pair[8];
+            double a = d1x * d1x + d1y * d1y + d1z * d1z;
+            double e = d2x * d2x + d2y * d2y + d2z * d2z;
+            double f = d2x * rx + d2y * ry + d2z * rz;
+            double s;
+            double t;
+            if (a < 1e-12 && e < 1e-12)
+            {
+                s = 0;
+                t = 0;
+            }
+            else if (a < 1e-12)
+            {
+                s = 0;
+                t = Js.Max(0, Js.Min(1, f / e));
+            }
+            else
+            {
+                double c = d1x * rx + d1y * ry + d1z * rz;
+                if (e < 1e-12)
+                {
+                    t = 0;
+                    s = Js.Max(0, Js.Min(1, -c / a));
+                }
+                else
+                {
+                    double b = d1x * d2x + d1y * d2y + d1z * d2z;
+                    double denominator = a * e - b * b;
+                    s = denominator > 1e-12 ? Js.Max(0, Js.Min(1, (b * f - c * e) / denominator)) : 0;
+                    t = (b * s + f) / e;
+                    if (t < 0)
+                    {
+                        t = 0;
+                        s = Js.Max(0, Js.Min(1, -c / a));
+                    }
+                    else if (t > 1)
+                    {
+                        t = 1;
+                        s = Js.Max(0, Js.Min(1, (b - c) / a));
+                    }
+                }
+            }
+            double ox = pair[0] + d1x * s - (pair[6] + d2x * t);
+            double oy = pair[1] + d1y * s - (pair[7] + d2y * t);
+            double oz = pair[2] + d1z * s - (pair[8] + d2z * t);
+            return JsMath.Sqrt(ox * ox + oy * oy + oz * oz);
+        }
+
+        /// <summary>physics.js:8279 closestBetween: closest points between two segments: parameters s on the first, t on the second.</summary>
+        public static Closest ClosestBetween(double[] p1, double[] q1, double[] p2, double[] q2)
+        {
+            // (The segments' directions and offset in numbers: only the two closest points are made.)
+            double d1x = q1[0] - p1[0];
+            double d1y = q1[1] - p1[1];
+            double d1z = q1[2] - p1[2];
+            double d2x = q2[0] - p2[0];
+            double d2y = q2[1] - p2[1];
+            double d2z = q2[2] - p2[2];
+            double rx = p1[0] - p2[0];
+            double ry = p1[1] - p2[1];
+            double rz = p1[2] - p2[2];
+            double a = d1x * d1x + d1y * d1y + d1z * d1z;
+            double e = d2x * d2x + d2y * d2y + d2z * d2z;
+            double f = d2x * rx + d2y * ry + d2z * rz;
+            double s;
+            double t;
+            if (a < 1e-12 && e < 1e-12)
+            {
+                s = 0;
+                t = 0;
+            }
+            else if (a < 1e-12)
+            {
+                s = 0;
+                t = ClampShare(f / e);
+            }
+            else
+            {
+                double c = d1x * rx + d1y * ry + d1z * rz;
+                if (e < 1e-12)
+                {
+                    t = 0;
+                    s = ClampShare(-c / a);
+                }
+                else
+                {
+                    double b = d1x * d2x + d1y * d2y + d1z * d2z;
+                    double denominator = a * e - b * b;
+                    s = denominator > 1e-12 ? ClampShare((b * f - c * e) / denominator) : 0;
+                    t = (b * s + f) / e;
+                    if (t < 0)
+                    {
+                        t = 0;
+                        s = ClampShare(-c / a);
+                    }
+                    else if (t > 1)
+                    {
+                        t = 1;
+                        s = ClampShare((b - c) / a);
+                    }
+                }
+            }
+            return new Closest { S = s, T = t, OnFirst = new[] { p1[0] + d1x * s, p1[1] + d1y * s, p1[2] + d1z * s }, OnSecond = new[] { p2[0] + d2x * t, p2[1] + d2y * t, p2[2] + d2z * t } };
+        }
+
+        /// <summary>physics.js:8323 clampShare.</summary>
+        private static double ClampShare(double value) => Js.Max(0, Js.Min(1, value));
+
+        /// <summary>
+        /// physics.js:8332 reachBound: how far from his hips anything of a fighter a strike can meet reaches: his body, his shield,
+        /// his blade. Taken once a substep, with room for the pushes the substep's contacts can give him.
+        /// </summary>
+        private static double ReachBound(World world, Fighter fighter)
+        {
+            CfgWorld cfg = W(world);
+            double[] hips = Point(fighter.X, P.Pelvis);
+            // His body as it lies now: its furthest particle, and the fattest capsule
+            // round it (a standing man reaches far less than bodyReach allows).
+            double furthest = 0;
+            for (int index = 0; index < fighter.X.Length / 3; index += 1)
+            {
+                double dx = fighter.X[index * 3] - hips[0];
+                double dy = fighter.X[index * 3 + 1] - hips[1];
+                double dz = fighter.X[index * 3 + 2] - hips[2];
+                furthest = Js.Max(furthest, dx * dx + dy * dy + dz * dz);
+            }
+            double fattest = 0;
+            List<CapsuleCacheList> all = Capsules(fighter);
+            for (int k = 0; k < all.Count; k += 1) fattest = Js.Max(fattest, all[k].Radius); // js-for-of
+            double bound = Js.Min(cfg.BodyReach, JsMath.Sqrt(furthest) + fattest);
+            if (fighter.Shield != null && fighter.State != "out")
+            {
+                ShieldDisc disc = ShieldDisc(fighter);
+                bound = Js.Max(bound, From(disc.Centre, hips) + N(disc.Radius) + 0.012);
+            }
+            if (fighter.State == "up")
+            {
+                List<Weapon> blades = HeldBlades(fighter);
+                for (int k = 0; k < blades.Count; k += 1) // js-for-of
+                {
+                    Weapon weapon = blades[k];
+                    double[] hilt = V3.Add(Point(fighter.X, HandOf(weapon.Main)), V3.Scale(weapon.Dir, N(weapon.Spec.StrikeFrom)));
+                    bound = Js.Max(bound, Js.Max(From(hilt, hips), From(weapon.Tip, hips)) + N(weapon.Spec.Radius));
+                }
+            }
+            return bound + ReachMargin;
+        }
+
+        // physics.js:8334 `from`: how far a point is from his hips.
+        private static double From(double[] at, double[] hips) => V3.Length(V3.Sub(at, hips));
+
+        /// <summary>physics.js:8364 bladeKeyOf: the contact key for a defender's blade met by a limb: `blade`, or `offBlade` for the off hand's.</summary>
+        private static string BladeKeyOf(Fighter defender, Weapon weapon) => weapon == defender.OffWeapon ? "offBlade" : "blade";
+
+        /// <summary>physics.js:8369 guardKey: whether a contact key is with something held before the body (a shield or a blade), not the body.</summary>
+        private static bool GuardKey(string key) =>
+            key.EndsWith(":shield", System.StringComparison.Ordinal) || key.EndsWith(":blade", System.StringComparison.Ordinal) || key.EndsWith(":offBlade", System.StringComparison.Ordinal);
+
+        // Forget his contacts with this limb on the man, but those with what he holds before him (:8396, :8420, :8475).
+        private static void ForgetBodyContacts(Fighter attacker, string prefix)
+        {
+            foreach (string key in attacker.Contacts) if (key.StartsWith(prefix, System.StringComparison.Ordinal) && !GuardKey(key)) attacker.Contacts.Remove(key); // js-for-of
+        }
+
+        /// <summary>physics.js:8373 collideStriker: one striker of the attacker against the defender.</summary>
+        private static void CollideStriker(World world, Fighter attacker, Fighter defender, Striker striker, double time)
+        {
+            CfgWorld cfg = W(world);
+            // A haft among his own side's men is carried past them (over a shoulder, between files): the ranks are not drawn man by man.
+            if (striker.Haft && attacker.Corner == defender.Corner) return;
+            double[] from = striker.Pa;
+            double[] to = striker.Pb;
+            // Out of reach of all of him, shield and blade too (most pairs in a
+            // crowd): nothing to test, only contacts to forget, as below.
+            if (defender.ReachBound != null)
+            {
+                double[] ends = attacker.X;
+                int aAt = striker.A * 3;
+                int bAt = striker.B * 3;
+                int hipsAt = P.Pelvis * 3;
+                double gap = GapToSegment(
+                    defender.X[hipsAt], defender.X[hipsAt + 1], defender.X[hipsAt + 2],
+                    from != null ? from[0] : ends[aAt], from != null ? from[1] : ends[aAt + 1], from != null ? from[2] : ends[aAt + 2],
+                    to != null ? to[0] : ends[bAt], to != null ? to[1] : ends[bAt + 1], to != null ? to[2] : ends[bAt + 2]);
+                if (gap - striker.Radius > defender.ReachBound.Value)
+                {
+                    if (attacker.Contacts.Count != 0)
+                    {
+                        string prefixOut = Js.NumberToString(defender.Id) + ":" + striker.Key + ":";
+                        if (defender.Shield != null && defender.State != "out") attacker.Contacts.Remove(prefixOut + "shield");
+                        bool shieldArmOut = attacker.Shield != null && (striker.Key == "lHand" || striker.Key == "lForearm");
+                        if (striker.Weapon == null && !shieldArmOut && defender.State == "up")
+                        {
+                            List<Weapon> held = HeldBlades(defender);
+                            for (int k = 0; k < held.Count; k += 1) attacker.Contacts.Remove(prefixOut + BladeKeyOf(defender, held[k])); // js-for-of
+                        }
+                        ForgetBodyContacts(attacker, prefixOut);
+                    }
+                    return;
+                }
+            }
+            double[] sa = from ?? Point(attacker.X, striker.A);
+            double[] sb = to ?? Point(attacker.X, striker.B);
+            // Whether he has any contact with this limb to forget: the keys are only
+            // built when he does (most tests touch nothing and remember nothing).
+            string prefix = Js.NumberToString(defender.Id) + ":" + striker.Key + ":";
+            bool touching = false;
+            foreach (string key in attacker.Contacts) // js-for-of
+            {
+                if (key.StartsWith(prefix, System.StringComparison.Ordinal))
+                {
+                    touching = true;
+                    break;
+                }
+            }
+            // The stroke this striker is making (a blade's own, with two), if any.
+            Punch stroke = striker.Weapon != null ? StrokeOf(attacker, striker.Weapon) : attacker.Punch != null && attacker.Punch.Spec.Limb == striker.Key ? attacker.Punch : null;
+            bool striking = stroke != null;
+            // A haft not striking gives: the hands let the shaft slide and turn as a man comes onto it (a held
+            // polearm is not braced against every touch), so it neither shoves him nor is jammed back into its holder.
+            // So too once its blow is struck (or the stroke is spent): the weapon is drawn back, not leant on him.
+            if (striker.Haft && (!striking || stroke.Landed || stroke.Stopped == true || stroke.T > StrikeLiveUntil(stroke.Spec)))
+            {
+                if (touching) ForgetBodyContacts(attacker, prefix);
+                return;
+            }
+            // A shield the strike has met: what lies behind its face is out of reach.
+            ShieldDisc shadow = null;
+            if (defender.Shield != null && defender.State != "out")
+            {
+                ShieldDisc disc = ShieldDisc(defender);
+                ShieldContactResult hit = Weapons.ShieldContact(sa, sb, disc, striker.Radius + 0.012);
+                string shieldKey = prefix + "shield";
+                if (hit != null)
+                {
+                    double[] away = hit.Away;
+                    if (!attacker.Contacts.Contains(shieldKey))
+                    {
+                        attacker.Contacts.Add(shieldKey);
+                        RegisterShieldImpact(world, attacker, defender, striker, disc, hit, away);
+                    }
+                    else if (striking && Truthy(stroke.Drove) && stroke.Stopped != true && V3.Length(V3.Sub(StrikerVelocity(attacker, striker, hit.Along), Point(defender.V, P.LHand))) < cfg.MinImpactSpeed)
+                    {
+                        // A blow that drove on into a shield that gave is spent once it comes to rest on it.
+                        stroke.Landed = true;
+                        stroke.Stopped = true;
+                        if (stroke.T < N(stroke.Spec.ExtendUntil)) stroke.T = N(stroke.Spec.ExtendUntil);
+                    }
+                    PressOnShield(attacker, defender, striker, hit, away, hit.Depth);
+                    // A shield in the way takes the blow: nothing behind is touched. A blow
+                    // that glanced off its face goes on, round the rim if it was going there.
+                    if (!striking || stroke.Stopped == true) return;
+                    shadow = disc;
+                }
+                else if (touching) attacker.Contacts.Remove(shieldKey);
+            }
+            // The hand and forearm in a shield's grip are behind it: a blade meets the shield.
+            bool shieldArm = attacker.Shield != null && (striker.Key == "lHand" || striker.Key == "lForearm");
+            if (striker.Weapon == null && !shieldArm && defender.State == "up")
+            {
+                // A blade in the way (either of two): a fist, shin, elbow or knee that comes on meets its edge.
+                List<Weapon> held = HeldBlades(defender);
+                for (int k = 0; k < held.Count; k += 1) // js-for-of
+                {
+                    Weapon weapon = held[k];
+                    double[] hilt = V3.Add(Point(defender.X, HandOf(weapon.Main)), V3.Scale(weapon.Dir, N(weapon.Spec.StrikeFrom)));
+                    Closest closest = ClosestBetween(sa, sb, hilt, weapon.Tip);
+                    double[] offset = V3.Sub(closest.OnFirst, closest.OnSecond);
+                    double distance = V3.Length(offset);
+                    string bladeKey = prefix + BladeKeyOf(defender, weapon);
+                    if (distance < striker.Radius + N(weapon.Spec.Radius))
+                    {
+                        double[] away = distance > 1e-6 ? V3.Scale(offset, 1 / distance) : Yaw.Rotate(new double[] { -1, 0, 0 }, defender.Yaw);
+                        if (!attacker.Contacts.Contains(bladeKey))
+                        {
+                            attacker.Contacts.Add(bladeKey);
+                            RegisterBladeBlock(world, attacker, defender, striker, closest, away, weapon);
+                        }
+                        double push = Js.Min(striker.Radius + N(weapon.Spec.Radius) - distance, cfg.ContactStep);
+                        // (`new Set([striker.a, striker.b])`: each particle once.)
+                        for (int axis = 0; axis < 3; axis += 1) attacker.X[striker.A * 3 + axis] += away[axis] * push;
+                        if (striker.B != striker.A) for (int axis = 0; axis < 3; axis += 1) attacker.X[striker.B * 3 + axis] += away[axis] * push;
+                        return;
+                    }
+                    if (touching) attacker.Contacts.Remove(bladeKey);
+                }
+            }
+            // Nowhere near him: no part of his body can be touched (a crowd is mostly
+            // this). Forget any contact with him, so the next real one counts.
+            double[] hips = Point(defender.X, P.Pelvis);
+            if (GapToSegment(hips[0], hips[1], hips[2], sa[0], sa[1], sa[2], sb[0], sb[1], sb[2]) > cfg.BodyReach + striker.Radius)
+            {
+                if (touching) ForgetBodyContacts(attacker, prefix);
+                return;
+            }
+            // One push out of the body per substep, however many parts it touches
+            // (a long weapon can lie across several at once).
+            double pushBudget = cfg.ContactStep;
+            // The striker as a ball round its middle: a part further than both
+            // half-lengths and the reach from it cannot be touched (the closest test skipped).
+            double middleX = (sa[0] + sb[0]) / 2;
+            double middleY = (sa[1] + sb[1]) / 2;
+            double middleZ = (sa[2] + sb[2]) / 2;
+            double strikerHalf = V3.Length(V3.Sub(sb, sa)) / 2;
+            List<CapsuleCacheList> parts = striker.Weapon != null ? BladeCapsules(defender) : Capsules(defender);
+            for (int p = 0; p < parts.Count; p += 1) // js-for-of
+            {
+                CapsuleCacheList capsule = parts[p];
+                // Kicks and weapons hit legs and bodies; gloves only collide above the waist.
+                if (!striker.Shin && capsule.Leg == true && !striking) continue;
+                double reach = capsule.Radius + striker.Radius;
+                // Whether the part is clear is worked in numbers; the vectors are made only for one in reach.
+                double[] pair = world.Engine.Physics.SegmentPair;
+                pair[0] = sa[0];
+                pair[1] = sa[1];
+                pair[2] = sa[2];
+                pair[3] = sb[0];
+                pair[4] = sb[1];
+                pair[5] = sb[2];
+                WriteCapsuleEnds(pair, 6, defender, capsule);
+                double offsetX = (pair[6] + pair[9]) / 2 - middleX;
+                double offsetY = (pair[7] + pair[10]) / 2 - middleY;
+                double offsetZ = (pair[8] + pair[11]) / 2 - middleZ;
+                double apart = JsMath.Sqrt(offsetX * offsetX + offsetY * offsetY + offsetZ * offsetZ);
+                double lengthX = pair[9] - pair[6];
+                double lengthY = pair[10] - pair[7];
+                double lengthZ = pair[11] - pair[8];
+                bool clear = apart - strikerHalf - JsMath.Sqrt(lengthX * lengthX + lengthY * lengthY + lengthZ * lengthZ) / 2 >= reach;
+                if ((clear ? double.PositiveInfinity : SegmentsGap(pair)) >= reach)
+                {
+                    if (touching)
+                    {
+                        string forget = prefix + (capsule.Contact ?? capsule.Key);
+                        attacker.Contacts.Remove(forget);
+                        attacker.Contacts.Remove(forget + ":through");
+                    }
+                    continue;
+                }
+                double[][] ends = CapsuleEnds(defender, capsule);
+                Closest closest = ClosestBetween(sa, sb, ends[0], ends[1]);
+                closest.T *= capsule.BLength ?? 1;
+                double[] offset = V3.Sub(closest.OnFirst, closest.OnSecond);
+                double distance = V3.Length(offset);
+                // Past a shield's rim the blow finds him; through its face it does not.
+                if (shadow != null && Weapons.BehindShield(closest.OnFirst, shadow)) continue;
+                // A blade come onto the hand that holds a sword meets the sword's guard first where the guard reaches it (physics/hilt.js
+                // guardShelters): the clash finds it there (clashWeapons), not the fingers.
+                if (striker.Weapon != null && HiltShelters(defender, capsule, closest.T, sa, sb, striker.Radius)) continue;
+                string contactKey = prefix + (capsule.Contact ?? capsule.Key);
+                double[] normal = distance > 1e-9 ? V3.Scale(offset, 1 / distance) : new double[] { 0, 1, 0 };
+                if (!attacker.Contacts.Contains(contactKey))
+                {
+                    attacker.Contacts.Add(contactKey);
+                    if (striker.Weapon != null)
+                    {
+                        bool? landed = RegisterWeaponImpact(world, attacker, defender, striker, closest, capsule, normal, time);
+                        if (landed == true) attacker.Contacts.Add(contactKey + ":through");
+                        // Touching him before the blow is struck (its windup), or too slowly to count yet (a point laid on
+                        // him as the drive begins): not a blow, so not remembered as one, and tested again while it stays.
+                        else if (landed == null) attacker.Contacts.Remove(contactKey);
+                    }
+                    else RegisterImpact(world, attacker, defender, striker, closest, capsule, normal, time);
+                }
+                // A blade that went through is not held back by what it cut.
+                if (attacker.Contacts.Contains(contactKey + ":through")) continue;
+                // A sumo push: while the palms are on his trunk, the legs keep driving.
+                bool pushing = attacker.Punch != null && Truthy(attacker.Punch.Spec.Shove) && striker.Weapon == null && striker.Key.EndsWith("Hand", System.StringComparison.Ordinal) && attacker.Punch.T <= N(attacker.Punch.Spec.ExtendUntil) + 0.1;
+                if (pushing && capsule.Key == "trunk") Drive(world, attacker, defender, V3.Scale(normal, -1), N(attacker.Punch.Spec.Shove));
+                // Separate them, sharing the push by inverse mass; a limb that starts a
+                // strike already inside a body is eased out over a few substeps, not
+                // thrown clear in one.
+                double penetration = Js.Min(reach - distance, pushBudget);
+                pushBudget -= penetration;
+                if (penetration <= 0) continue;
+                // (`[[attacker, a, share, 1], [attacker, b, ...], [defender, a, ...], [defender, b, ...]].filter(share > 0)`.)
+                double shareA = striker.A == striker.B ? 1 : 1 - closest.S;
+                double shareB = striker.A == striker.B ? 0 : closest.S;
+                double shareC = capsule.A == capsule.B ? 1 : 1 - closest.T;
+                double shareD = capsule.A == capsule.B ? 0 : closest.T;
+                double total = 0;
+                if (shareA > 0) total += attacker.InvMass[striker.A] * shareA;
+                if (shareB > 0) total += attacker.InvMass[striker.B] * shareB;
+                if (shareC > 0) total += defender.InvMass[(int)capsule.A] * shareC;
+                if (shareD > 0) total += defender.InvMass[(int)capsule.B] * shareD;
+                // (Only once the stroke has landed: its blow reckoned, the weapon carried on into him by the rest of the stroke. A
+                // weapon held against him with no stroke going, or a point laid on him before its drive, parts them as bodies do.)
+                bool struck = striker.Weapon != null && attacker.Punch != null && attacker.Punch.Landed;
+                if (shareA > 0) Separate(attacker, striker.A, shareA, 1, penetration, total, normal, striker.Weapon != null, struck, true);
+                if (shareB > 0) Separate(attacker, striker.B, shareB, 1, penetration, total, normal, striker.Weapon != null, struck, true);
+                if (shareC > 0) Separate(defender, (int)capsule.A, shareC, -1, penetration, total, normal, striker.Weapon != null, struck, false);
+                if (shareD > 0) Separate(defender, (int)capsule.B, shareD, -1, penetration, total, normal, striker.Weapon != null, struck, false);
+            }
+        }
+
+        // physics.js:8560-8574, one share: the particle moved out by its part of the penetration.
+        private static void Separate(Fighter fighter, int index, double share, double sign, double penetration, double total, double[] normal, bool weapon, bool struck, bool isAttacker)
+        {
+            double amount = (penetration * fighter.InvMass[index] * share) / total;
+            for (int axis = 0; axis < 3; axis += 1)
+            {
+                fighter.X[index * 3 + axis] += sign * normal[axis] * amount;
+                // A weapon resting in a body is held off it at the hand, far from
+                // where it touches: move the hand without making that a speed, or
+                // the push repeated each substep winds the arm up into a fling.
+                // Nor, once the stroke has landed (`struck`), the man it is carried on into: the blow's momentum was his once, at the
+                // impact (registerWeaponImpact, pushBack), and the club or haft going on after it is kept out of him, not struck
+                // again each substep. (Made a speed, the push
+                // repeated 240 times a second drove a man a kanabo had dropped into the floor at 10-17 m/s, faster than the club
+                // itself was going: his shoulders and hands hit the ground at a fall's three times, "hand broken in the fall".)
+                if (weapon && (isAttacker || struck)) fighter.Prev[index * 3 + axis] += sign * normal[axis] * amount;
+            }
+        }
+
+        // JS truthiness of a value the census types loosely (punch.drove: true, or a number).
+        private static bool Truthy(JsValue value)
+        {
+            switch (value.Kind)
+            {
+                case JsKind.Undefined:
+                case JsKind.Null: return false;
+                case JsKind.Bool: return value.Bool;
+                case JsKind.Number: return value.Number != 0 && !double.IsNaN(value.Number);
+                case JsKind.String: return value.Text.Length != 0;
+                default: return true;
+            }
+        }
+
+        // JS truthiness of an optional number.
+        private static bool Truthy(double? value) => value.HasValue && value.Value != 0 && !double.IsNaN(value.Value);
+
+        /// <summary>P[`${side}Hand`].</summary>
+        private static int HandOf(string side) => side == "l" ? P.LHand : side == "r" ? P.RHand : throw new System.InvalidOperationException("no hand " + side);
+
+        /// <summary>P[name] (body.js:14), by the particle's name.</summary>
+        private static int ParticleOf(string name)
+        {
+            switch (name)
+            {
+                case "head": return P.Head;
+                case "neck": return P.Neck;
+                case "lShoulder": return P.LShoulder;
+                case "rShoulder": return P.RShoulder;
+                case "lElbow": return P.LElbow;
+                case "rElbow": return P.RElbow;
+                case "lHand": return P.LHand;
+                case "rHand": return P.RHand;
+                case "pelvis": return P.Pelvis;
+                case "lHip": return P.LHip;
+                case "rHip": return P.RHip;
+                case "lKnee": return P.LKnee;
+                case "rKnee": return P.RKnee;
+                case "lFoot": return P.LFoot;
+                case "rFoot": return P.RFoot;
+                default: throw new System.InvalidOperationException("no particle " + name);
+            }
+        }
+    }
+}

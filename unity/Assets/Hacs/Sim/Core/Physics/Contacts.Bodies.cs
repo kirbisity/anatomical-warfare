@@ -1,0 +1,305 @@
+// src/physics.js:8578-8752 (slice C7.4a): bodies meet. Trunks, shoulders and heads pushed apart (pushApart), a small animal
+// run under a man's legs (leapOn), and a man walking into one on the floor (trodOver).
+using System.Collections.Generic;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+
+namespace Hacs.Sim.Physics
+{
+    public static partial class Contacts
+    {
+        // physics.js:8589 PUSH_PAIRS, :8594 UNDER_LEG_PAIRS, :8604 PUSH_AND_LEG_PAIRS: the pairs of parts pushed apart, in the
+        // source's order (static tables may hold no arrays here: the pairs are worked out from their index).
+        private const int PushPairCount = 7;
+        private const int PushAndLegPairCount = PushPairCount + 16;
+
+        // PUSH_PAIRS: trunk-trunk, head-head, head-trunk, trunk-head, shoulders-trunk, trunk-shoulders, shoulders-shoulders.
+        // UNDER_LEG_PAIRS: ['trunk', 'head'].flatMap(part => UNDER_LEGS.flatMap(leg => [[part, leg], [leg, part]])).
+        private static string PairKey(int pair, bool second)
+        {
+            switch (pair)
+            {
+                case 0: return "trunk";
+                case 1: return "head";
+                case 2: return second ? "trunk" : "head";
+                case 3: return second ? "head" : "trunk";
+                case 4: return second ? "trunk" : "shoulders";
+                case 5: return second ? "shoulders" : "trunk";
+                case 6: return "shoulders";
+            }
+            int under = pair - PushPairCount;
+            string part = under < 8 ? "trunk" : "head";
+            string leg = UnderLeg((under % 8) / 2);
+            bool legFirst = under % 2 == 1;
+            return second == legFirst ? part : leg;
+        }
+
+        /// <summary>physics.js:8593 UNDER_LEGS: an animal small enough to run under a man's trunk meets his legs (pushed apart only; no crash).</summary>
+        private static string UnderLeg(int k) => k == 0 ? "lThigh" : k == 1 ? "rThigh" : k == 2 ? "lShank" : "rShank";
+
+        /// <summary>physics.js:8595 UNDER_LEG_KEYS.has.</summary>
+        private static bool UnderLegKey(string key) => key == "lThigh" || key == "rThigh" || key == "lShank" || key == "rShank";
+
+        /// <summary>physics.js:8590 BODY_PARTS.has.</summary>
+        private static bool BodyPart(string key) => key == "trunk" || key == "shoulders";
+
+        /// <summary>physics.js:8605 UNDER_LEG_EASE: m/s, the most a small body against a leg is eased out at.</summary>
+        private const double UnderLegEase = 1.5;
+
+        /// <summary>
+        /// physics.js:8597 runsUnder: whether his style's bite goes low (a small animal). Asked of every pair pushed apart, every
+        /// substep: kept on the fighter, for the style it was read for (a style changes with a weapon).
+        /// </summary>
+        private static bool RunsUnder(World world, Fighter fighter)
+        {
+            if (fighter.UnderStyle != fighter.Style)
+            {
+                fighter.UnderStyle = fighter.Style;
+                StyleSpec style = StyleOf(world, fighter.Style);
+                fighter.RunsUnder = style != null && style.Bite != null && style.Bite.Low == true;
+            }
+            return fighter.RunsUnder == true;
+        }
+
+        /// <summary>physics.js:8608 leapOn: a small animal's charge that runs into a man's legs ends there: it takes hold of him (a clinch, grappling.js clinchGrip).</summary>
+        private static void LeapOn(World world, Fighter animal, Fighter man)
+        {
+            if (animal.Rush == null || !RunsUnder(world, animal) || animal.Clinch != null || animal.State != "up" || !Hostile(animal, man)) return;
+            animal.Rush = null;
+            Perform(world, animal, "clinch");
+        }
+
+        /// <summary>physics.js:8615 shoulderCapsule: the breadth of a man's shoulders as a capsule, joint to joint, as thick as the deltoid over them (kept with his capsules).</summary>
+        private static Shoulders ShoulderCapsule(Fighter fighter)
+        {
+            CapsuleCache cache = fighter.CapsuleCache;
+            if (cache.Shoulders == null) cache.Shoulders = new Shoulders { Key = "shoulders", A = P.LShoulder, B = P.RShoulder, Radius = fighter.Body.Segments["lUpperArm"].SkinRadius };
+            return cache.Shoulders;
+        }
+
+        /// <summary>
+        /// A part pushApart meets: one of his capsules (CapsuleCacheList), or his shoulders' (Shoulders, the census's own kind for
+        /// the same `{ key, a, b, radius }` shape without the optional keys). The source reads both alike; this reads either.
+        /// </summary>
+        private readonly struct BodyCapsule
+        {
+            public readonly CapsuleCacheList Capsule;
+            public readonly Shoulders Shoulders;
+            public BodyCapsule(CapsuleCacheList capsule, Shoulders shoulders) { Capsule = capsule; Shoulders = shoulders; }
+            public bool Missing => Capsule == null && Shoulders == null;
+            public int A => Capsule != null ? (int)Capsule.A : (int)Shoulders.A;
+            public int B => Capsule != null ? (int)Capsule.B : (int)Shoulders.B;
+            public double Radius => Capsule != null ? Capsule.Radius : Shoulders.Radius;
+        }
+
+        private static BodyCapsule PartOf(Fighter fighter, OrderedMap<string, CapsuleCacheList> byKey, string key)
+        {
+            if (key == "shoulders") return new BodyCapsule(null, ShoulderCapsule(fighter));
+            return new BodyCapsule(byKey.TryGetValue(key, out CapsuleCacheList capsule) ? capsule : null, null);
+        }
+
+        private static void WriteCapsuleEnds(double[] into, int at, Fighter fighter, in BodyCapsule part)
+        {
+            if (part.Capsule != null) WriteCapsuleEnds(into, at, fighter, part.Capsule);
+            else WriteCapsuleEnds(into, at, fighter, part.Shoulders);
+        }
+
+        private static double[][] CapsuleEnds(Fighter fighter, in BodyCapsule part) =>
+            part.Capsule != null ? CapsuleEnds(fighter, part.Capsule) : CapsuleEnds(fighter, part.Shoulders);
+
+        /// <summary>
+        /// physics.js:8621 pushApart. Bodies meet: trunks, shoulders and heads cannot overlap. The push is shared by inverse mass,
+        /// so a heavy fighter moves a light one; and a charge that arrives fast hands its momentum over in a collision. The body
+        /// is its trunk (pelvis to collarbones, as deep as the chest) and the breadth of its shoulders (joint to joint, as thick
+        /// as the deltoid over them). Whichever of them touch, a pair's bodies are one crash (at the deepest touch): a shoulder
+        /// and a chest meeting together are not two.
+        /// </summary>
+        private static void PushApart(World world, Fighter first, Fighter second)
+        {
+            CfgWorld cfg = W(world);
+            Capsules(first);
+            Capsules(second);
+            OrderedMap<string, CapsuleCacheList> firstCapsules = first.CapsuleCache.ByKey;
+            OrderedMap<string, CapsuleCacheList> secondCapsules = second.CapsuleCache.ByKey;
+            bool body = false;
+            double bodyDepth = 0;
+            double[] bodyNormal = null;
+            // One of them just back from a pose (chooseDetail), which touched no one: the overlap it was left in is undone as a
+            // placement (prev moved with x), not turned into a speed. Two trunks 0.2 m into each other, put apart in one substep, met
+            // at 30 m/s and knocked each other cold.
+            bool placed = first.UnposedAt == world.Steps || second.UnposedAt == world.Steps;
+            int pairs = RunsUnder(world, first) || RunsUnder(world, second) ? PushAndLegPairCount : PushPairCount;
+            double[] segmentPair = world.Engine.Physics.SegmentPair;
+            for (int pair = 0; pair < pairs; pair += 1) // js-for-of
+            {
+                string firstKey = PairKey(pair, false);
+                string secondKey = PairKey(pair, true);
+                BodyCapsule one = PartOf(first, firstCapsules, firstKey);
+                BodyCapsule two = PartOf(second, secondCapsules, secondKey);
+                // A part cut off no longer meets anything.
+                if (one.Missing || two.Missing) continue;
+                // Clear of each other is told in numbers; the vectors are made only for parts that touch.
+                WriteCapsuleEnds(segmentPair, 0, first, one);
+                WriteCapsuleEnds(segmentPair, 6, second, two);
+                double distance = SegmentsGap(segmentPair);
+                // A head meets another in whatever it wears (a great helm is a can well wider than the head).
+                double reach = one.Radius * (firstKey == "head" ? first.Body.Gear.HeadBulk : 1) + two.Radius * (secondKey == "head" ? second.Body.Gear.HeadBulk : 1);
+                if (distance >= reach || distance < 1e-9) continue;
+                if (placed)
+                {
+                    if (first.UnposedAt == world.Steps) first.PoseOverlapAt = world.Steps;
+                    if (second.UnposedAt == world.Steps) second.PoseOverlapAt = world.Steps;
+                }
+                double[][] firstEnds = CapsuleEnds(first, one);
+                double[][] secondEnds = CapsuleEnds(second, two);
+                Closest closest = ClosestBetween(firstEnds[0], firstEnds[1], secondEnds[0], secondEnds[1]);
+                double[] offset = V3.Sub(closest.OnFirst, closest.OnSecond);
+                double[] normal = V3.Scale(offset, 1 / distance);
+                // Body against body (trunk or shoulders, the trunk's mass either way): the deepest touch is the crash, after the loop.
+                if (BodyPart(firstKey) && BodyPart(secondKey))
+                {
+                    if (!body || reach - distance > bodyDepth)
+                    {
+                        body = true;
+                        bodyDepth = reach - distance;
+                        bodyNormal = normal;
+                    }
+                }
+                else if (!UnderLegKey(firstKey) && !UnderLegKey(secondKey)) CrashBodies(world, first, second, firstKey, secondKey, normal);
+                else LeapOn(world, UnderLegKey(firstKey) ? second : first, UnderLegKey(firstKey) ? first : second);
+                // (`[[first, one.a, ...], [first, one.b, ...], [second, two.a, ...], [second, two.b, ...]].filter(share > 0)`.)
+                double shareA = one.A == one.B ? 1 : 1 - closest.S;
+                double shareB = one.A == one.B ? 0 : closest.S;
+                double shareC = two.A == two.B ? 1 : 1 - closest.T;
+                double shareD = two.A == two.B ? 0 : closest.T;
+                double total = 0;
+                if (shareA > 0) total += first.InvMass[one.A] * shareA;
+                if (shareB > 0) total += first.InvMass[one.B] * shareB;
+                if (shareC > 0) total += second.InvMass[two.A] * shareC;
+                if (shareD > 0) total += second.InvMass[two.B] * shareD;
+                // (A small body against a leg is eased out, no faster than UNDER_LEG_EASE m/s: put out of a deep overlap in one substep it would fly.)
+                double depth = UnderLegKey(firstKey) || UnderLegKey(secondKey) ? Js.Min(reach - distance, UnderLegEase * world.LastDt / cfg.Substeps) : reach - distance;
+                if (shareA > 0) Ease(first, one.A, shareA, 1, depth, total, normal, placed);
+                if (shareB > 0) Ease(first, one.B, shareB, 1, depth, total, normal, placed);
+                if (shareC > 0) Ease(second, two.A, shareC, -1, depth, total, normal, placed);
+                if (shareD > 0) Ease(second, two.B, shareD, -1, depth, total, normal, placed);
+            }
+            if (body)
+            {
+                CrashBodies(world, first, second, "trunk", "trunk", bodyNormal);
+                // (Kept for the step's press: physics/press.js.)
+                Press.RecordContact(world, first, second, bodyNormal, bodyDepth);
+            }
+            // A shield held in front is what a body running into the man meets first.
+            CrashIntoShield(world, first, second);
+            CrashIntoShield(world, second, first);
+            // A man on his feet walking into one on the floor.
+            TrodOver(world, first, second);
+            TrodOver(world, second, first);
+        }
+
+        // physics.js:8665-8671, one share: the particle put out by its part of the depth (as a placement too, `placed`).
+        private static void Ease(Fighter fighter, int index, double share, double sign, double depth, double total, double[] normal, bool placed)
+        {
+            double amount = (depth * fighter.InvMass[index] * share) / total;
+            for (int axis = 0; axis < 3; axis += 1)
+            {
+                fighter.X[index * 3 + axis] += sign * normal[axis] * amount;
+                if (placed) fighter.Prev[index * 3 + axis] += sign * normal[axis] * amount;
+            }
+        }
+
+        // physics.js:8686 TROD_LEGS: [legKey, top, bottom] for each leg capsule, in the source's order.
+        private const int TrodLegCount = 4;
+        private static string TrodLegKey(int k) => k == 0 ? "lShank" : k == 1 ? "rShank" : k == 2 ? "lThigh" : "rThigh";
+        private static int TrodLegTop(int k) => k == 0 ? P.LKnee : k == 1 ? P.RKnee : k == 2 ? P.LHip : P.RHip;
+        private static int TrodLegBottom(int k) => k == 0 ? P.LFoot : k == 1 ? P.RFoot : k == 2 ? P.LKnee : P.RKnee;
+
+        // physics.js:8687 TROD_BODY.
+        private const int TrodBodyCount = 2;
+        private static string TrodBodyKey(int k) => k == 0 ? "trunk" : "head";
+
+        /// <summary>
+        /// physics.js:8697 trodOver. A man on his feet whose leg runs into one on the floor (WORLD.trod): the leg, with `legDrive`
+        /// of his weight behind it, meets the body there at the speed they close (a collision of the two, `restitution`); the man
+        /// on the floor holds by the grip of his weight on the ground (WORLD.crash.brace). Past that hold he is shoved, and one on
+        /// his knees shoved `flatFrom` m/s or more is knocked flat; the leg stopped by `tripFrom` m/s or more trips the walker over
+        /// him. Reckoned in a small fight (WORLD.tiers.full fighters or fewer) and, in a big one, only where the player is one of the two.
+        /// </summary>
+        private static void TrodOver(World world, Fighter walker, Fighter lying)
+        {
+            CfgWorld cfg = W(world);
+            CfgWorldTrod spec = cfg.Trod;
+            if (walker.State != "up" || walker.Crawling == true || walker.Mount != null || walker.Air == true || !LyingLow(lying) || lying.Mount != null) return;
+            if (world.Fighters.Count > cfg.Tiers.Full && !Truthy(walker.Player) && !Truthy(lying.Player)) return;
+            if (RunsUnder(world, walker) || RunsUnder(world, lying)) return;
+            string key = "trod:" + Js.NumberToString(walker.Id) + ":" + Js.NumberToString(lying.Id);
+            if (world.Bumps == null) world.Bumps = new OrderedMap<string, double>();
+            if (world.Time - (world.Bumps.TryGetValue(key, out double last) ? last : double.NegativeInfinity) < cfg.Crash.Cooldown) return;
+            OrderedMap<string, CapsuleCacheList> legs = walker.CapsuleCache.ByKey;
+            OrderedMap<string, CapsuleCacheList> body = lying.CapsuleCache.ByKey;
+            for (int l = 0; l < TrodLegCount; l += 1) // js-for-of
+            {
+                string legKey = TrodLegKey(l);
+                int top = TrodLegTop(l);
+                int bottom = TrodLegBottom(l);
+                if (!legs.TryGetValue(legKey, out CapsuleCacheList leg) || leg == null) continue;
+                for (int b = 0; b < TrodBodyCount; b += 1) // js-for-of
+                {
+                    if (!body.TryGetValue(TrodBodyKey(b), out CapsuleCacheList part) || part == null) continue;
+                    double[][] legEnds = CapsuleEnds(walker, leg);
+                    double[][] partEnds = CapsuleEnds(lying, part);
+                    Closest closest = ClosestBetween(legEnds[0], legEnds[1], partEnds[0], partEnds[1]);
+                    double[] offset = V3.Sub(closest.OnSecond, closest.OnFirst);
+                    double distance = V3.Length(offset);
+                    if (distance >= leg.Radius + part.Radius || distance < 1e-9) continue;
+                    // (Level: what the leg drives into him along the ground.)
+                    double[] along = { offset[0], 0, offset[2] };
+                    double flat = V3.Length(along);
+                    if (flat < 1e-6) continue;
+                    double[] direction = V3.Scale(along, 1 / flat);
+                    double[] legVelocity = V3.Lerp(Point(walker.V, top), Point(walker.V, bottom), closest.S);
+                    double closing = V3.Dot(V3.Sub(legVelocity, CrashVelocity(lying, "trunk")), direction);
+                    if (closing < spec.From) continue;
+                    world.Bumps[key] = world.Time;
+                    double legMass = (legKey[0] == 'l' ? walker.Body.LimbKg.LLeg : walker.Body.LimbKg.RLeg) + spec.LegDrive * N(walker.Body.MassKg);
+                    double floorMass = N(lying.Body.MassKg);
+                    double exchanged = ((legMass * floorMass) / (legMass + floorMass)) * closing * (1 + spec.Restitution);
+                    double hold = cfg.Crash.Brace.Grip * floorMass * cfg.Gravity * cfg.Crash.Brace.Seconds;
+                    // Held, he is as a wall to the leg: it is stopped against him as far as his hold goes.
+                    double onLeg = exchanged > hold ? exchanged : Js.Min(legMass * closing * (1 + spec.Restitution), hold);
+                    double shoved = Js.Max(0, exchanged - hold);
+                    double shovedSpeed = shoved / floorMass;
+                    double legStopped = onLeg / legMass;
+                    if (shoved > 0) world.PendingImpulses.Add(new Impulse { Fighter = lying, Shares = TrunkShares(), Direction = direction, ImpulseValue = shoved });
+                    world.PendingImpulses.Add(new Impulse { Fighter = walker, Shares = new List<double[]> { new double[] { bottom, 1 }, new double[] { top, 0.5 } }, Direction = V3.Scale(direction, -1), ImpulseValue = onLeg });
+                    var effects = new List<string>();
+                    if (lying.Crawling == true && lying.State == "up" && shovedSpeed >= spec.FlatFrom)
+                    {
+                        Fall(world, lying, "knocked flat by a man walking into him");
+                        effects.Add("knocked flat");
+                    }
+                    if (legStopped >= spec.TripFrom)
+                    {
+                        Fall(world, walker, "tripped over a man on the floor");
+                        effects.Add("tripped");
+                    }
+                    world.Events.Add(new SimEvent { Time = world.Time, Kind = "trod", Attacker = walker.Id, Defender = lying.Id, Speed = closing, Impulse = onLeg, Shoved = shovedSpeed, LegStopped = legStopped, Point = closest.OnSecond, Effects = effects.Count != 0 ? effects : new List<string> { "walks into a man on the floor" } });
+                    return;
+                }
+            }
+        }
+
+        // physics.js:109 TRUNK_PARTICLES (pelvis, lHip, rHip, neck, lShoulder, rShoulder), C7.1's constant: its count and members.
+        private const int TrunkParticleCount = 6;
+        private static int TrunkParticle(int k) => k == 0 ? P.Pelvis : k == 1 ? P.LHip : k == 2 ? P.RHip : k == 3 ? P.Neck : k == 4 ? P.LShoulder : P.RShoulder;
+
+        // `TRUNK_PARTICLES.map((index) => [index, 1])`.
+        private static List<double[]> TrunkShares()
+        {
+            var shares = new List<double[]>(TrunkParticleCount);
+            for (int k = 0; k < TrunkParticleCount; k += 1) shares.Add(new double[] { TrunkParticle(k), 1 });
+            return shares;
+        }
+    }
+}

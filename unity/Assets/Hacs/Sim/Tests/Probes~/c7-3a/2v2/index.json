@@ -1,0 +1,40 @@
+{
+ "fight": "2v2",
+ "steps": [
+  300
+ ],
+ "records": [
+  {
+   "step": 300,
+   "substep": -1,
+   "boundary": "before:step:begin",
+   "events": 42,
+   "file": "step300/000-before-begin.json",
+   "from": "Step"
+  },
+  {
+   "step": 300,
+   "substep": -1,
+   "boundary": "after:step:begin",
+   "events": 42,
+   "file": "step300/001-after-begin.json",
+   "from": "Step"
+  },
+  {
+   "step": 300,
+   "substep": -1,
+   "boundary": "before:step:props",
+   "events": 42,
+   "file": "step300/228-before-props.json",
+   "from": "Step"
+  },
+  {
+   "step": 300,
+   "substep": -1,
+   "boundary": "after:step:props",
+   "events": 42,
+   "file": "step300/229-after-props.json",
+   "from": "Step"
+  }
+ ]
+}

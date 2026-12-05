@@ -2,7 +2,9 @@
  "fight": "archers",
  "steps": [
   34,
+  50,
   100,
+  300,
   460
  ],
  "records": [
@@ -12,6 +14,14 @@
    "boundary": "before:step:arrows",
    "events": 6,
    "file": "step34/232-before-arrows.json",
+   "from": "Step"
+  },
+  {
+   "step": 50,
+   "substep": -1,
+   "boundary": "before:step:arrows",
+   "events": 7,
+   "file": "step50/232-before-arrows.json",
    "from": "Step"
   },
   {
@@ -59,6 +69,22 @@
    "boundary": "after:step:nets",
    "events": 11,
    "file": "step100/235-after-nets.json",
+   "from": "Step"
+  },
+  {
+   "step": 300,
+   "substep": -1,
+   "boundary": "before:step:arrows",
+   "events": 11,
+   "file": "step300/232-before-arrows.json",
+   "from": "Step"
+  },
+  {
+   "step": 300,
+   "substep": -1,
+   "boundary": "after:step:arrows",
+   "events": 11,
+   "file": "step300/233-after-arrows.sha256",
    "from": "Step"
   },
   {

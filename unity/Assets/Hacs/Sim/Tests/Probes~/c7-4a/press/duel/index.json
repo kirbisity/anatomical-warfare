@@ -1,0 +1,41 @@
+{
+ "fight": "duel",
+ "steps": [
+  243,
+  244
+ ],
+ "records": [
+  {
+   "step": 243,
+   "substep": -1,
+   "boundary": "before:step:press",
+   "events": 18,
+   "file": "step243/002-before-press.json",
+   "from": "Step"
+  },
+  {
+   "step": 243,
+   "substep": -1,
+   "boundary": "after:step:press",
+   "events": 18,
+   "file": "step243/003-after-press.json",
+   "from": "Step"
+  },
+  {
+   "step": 244,
+   "substep": -1,
+   "boundary": "before:step:press",
+   "events": 18,
+   "file": "step244/002-before-press.json",
+   "from": "Step"
+  },
+  {
+   "step": 244,
+   "substep": -1,
+   "boundary": "after:step:press",
+   "events": 18,
+   "file": "step244/003-after-press.json",
+   "from": "Step"
+  }
+ ]
+}

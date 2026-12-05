@@ -1,6 +1,7 @@
 // Slice C7.5c (ranged.js, suppression.js, cover.js, net.js, throwable.js, beltpistol.js, whip.js): what the seven modules share.
-// - ShotPending: the functions of other slices they call, each a placeholder that throws NotPortedException naming its source line and
-//   its slice (never a made-up value). Integration replaces each call by the owner's port; the provisional result types below go with them.
+// - ShotPending: the functions of other slices they call that are not ported yet (C7.1, C7.3b, C7.4b, C6b.3, C7.5d, audio), each a
+//   placeholder that throws NotPortedException naming its source line and its slice (never a made-up value). Integration replaces each
+//   call by the owner's port; the provisional result types below go with them. (C7.2's, C7.3a's, C7.4a's, C7.5b's and C7.5e's are called.)
 // - ShotJs: the JS semantics the modules lean on (undefined in arithmetic, `world.fighters[i]`, a side's particle, truthiness, the untyped
 //   records the census left as JsValue).
 // - CensusGap: the keys the field census never saw (`world.nets`, `world.hangFires`, `world.stage`, `world.ear`, `fighter.supplied`,
@@ -12,15 +13,6 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
 {
-    /// <summary>closestBetween's result (physics.js:8279): `{ onFirst, onSecond, s, t }`. Provisional: C7.4a ports the function and its type.</summary>
-    public sealed class SegmentMeet
-    {
-        public double[] OnFirst;
-        public double[] OnSecond;
-        public double S;
-        public double T;
-    }
-
     /// <summary>What a kit stops at a place (physics.js:969 protectionAt's guard; gaps.js:139 gapUnder's `{ blunt, cut, pierce }`). Provisional (C7.1, C7.4b).</summary>
     public sealed class PartGuard
     {
@@ -41,12 +33,6 @@ namespace Hacs.Sim.Physics
     public sealed class GapsView
     {
         public string[] Closed;
-    }
-
-    /// <summary>mounted.js:76 gaitAt's gait, as far as these modules read it (`name`). Provisional (C7.5b).</summary>
-    public sealed class GaitView
-    {
-        public string Name;
     }
 
     /// <summary>fieldworks.js:218 worksOf's compiled works, as far as cover.js reads them (`screens`). Provisional (C7.5d).</summary>
@@ -90,27 +76,13 @@ namespace Hacs.Sim.Physics
         public static PartGuard ProtectionAt(GearTraits gear, string capsuleKey, double? along = null) => throw Not("physics.js:969 protectionAt (C7.1)");
         public static double AlongPart(Fighter fighter, string key, double[] at) => throw Not("physics.js:1124 alongPart (C7.1)");
         public static void StrainGrip(World world, Fighter fighter, double impulse) => throw Not("physics.js:1213 strainGrip (C7.1)");
-        public static ShieldDisc ShieldDiscOf(Fighter fighter) => throw Not("physics.js:2081 shieldDisc (C7.2)");
         public static bool InFight(Fighter fighter) => throw Not("physics.js:3982 inFight (C7.3b)");
         public static bool Hostile(Fighter first, Fighter second) => throw Not("physics.js:3991 hostile (C7.3b)");
-        public static void BreakJoint(World world, Fighter fighter, string joint) => throw Not("physics.js:7362 breakJoint (C7.2)");
-        public static double FloorUnder(Arena arena, double z, double x = 0, double y = 0) => throw Not("physics.js:7608 floorUnder (C7.2)");
-        public static List<CapsuleCacheList> Capsules(Fighter fighter) => throw Not("physics.js:7897 capsules (C7.3a)");
-        /// <summary>capsuleEnds' `[a, b]` (world points of the capsule's ends).</summary>
-        public static double[][] CapsuleEnds(Fighter fighter, CapsuleCacheList capsule) => throw Not("physics.js:7954 capsuleEnds (C7.3a)");
-        public static SegmentMeet ClosestBetween(double[] p1, double[] q1, double[] p2, double[] q2) => throw Not("physics.js:8279 closestBetween (C7.4a)");
-        public static double SurfaceCurve(Fighter defender, string key) => throw Not("physics.js:9192 surfaceCurve (C7.4a)");
-        public static double GlanceShare(double curve, double[] dir, double[] normal) => throw Not("physics.js:9200 glanceShare (C7.4a)");
-        public static double PoiseOf(Fighter fighter) => throw Not("physics.js:9653 poiseOf (C7.4a)");
         public static void Wound(Fighter defender, string kind, double joules, string key, Fighter attacker) => throw Not("physics.js:10154 wound (C7.4b)");
-        public static void Daze(World world, Fighter fighter, double share, SimEvent @event) => throw Not("physics.js:11477 daze (C7.2)");
-        public static void Stagger(World world, Fighter fighter, double severity, SimEvent @event, bool anyone) => throw Not("physics.js:11513 stagger (C7.2)");
         // physics.js past :11520 is in no row of ENGINE-DESIGN 6; the wounds' slice (C7.4b) is the nearest.
         public static void ReelBy(World world, Fighter fighter, double share, SimEvent @event) => throw Not("physics.js:11559 reelBy (C7.4b)");
         public static void AddDamage(Fighter fighter, string key, double deltaV, bool blocked) => throw Not("physics.js:11694 addDamage (C7.4b)");
         public static void KnockOut(World world, Fighter defender, SimEvent @event, string reason, string kind) => throw Not("physics.js:11885 knockOut (C7.4b)");
-        /// <summary>moves.js:502 `STYLES[key]`: the styles are not on Tables (Moves.Load is, but nothing holds it for a world).</summary>
-        public static StyleSpec StyleOf(World world, string key) => throw Not("moves.js:502 STYLES on the world's tables (C7.1)");
 
         // ---- body.js ----
         /// <summary>body.js:1091 `normaliseInputs({ ...PRESETS.contender, sex: 'male', heightCm: 178, frame: 'medium', exercise: 0.4, outfit: null, accessories: [] })` (ranged.js:235).</summary>
@@ -128,17 +100,7 @@ namespace Hacs.Sim.Physics
         public static double GapExposure(Fighter fighter, string key, string zone, double[] point) => throw Not("physics/gaps.js:203 gapExposure (C7.4b)");
         public static HungOffResult HungOff(Fighter fighter, string key) => throw Not("physics/gaps.js:213 hungOff (C7.4b)");
 
-        // ---- physics/mounted.js (C7.5b) ----
-        public static GaitView GaitAt(double speed) => throw Not("physics/mounted.js:76 gaitAt (C7.5b)");
-        public static bool TurretLaid(Weapon weapon, double[] mark) => throw Not("physics/mounted.js:741 turretLaid (C7.5b)");
-        public static void TurretRecoil(World world, Fighter fighter, Weapon weapon, double impulse) => throw Not("physics/mounted.js:754 turretRecoil (C7.5b)");
-        /// <summary>harmHorse(world, horse, capsule, { blunt, cut, pierce }, event, attacker).</summary>
-        public static void HarmHorse(World world, Horse horse, Capsule capsule, double blunt, double cut, double pierce, SimEvent @event, Fighter attacker) => throw Not("physics/mounted.js:1551 harmHorse (C7.5b)");
-        public static void BringDown(World world, Horse horse, string reason) => throw Not("physics/mounted.js:1666 bringDown (C7.5b)");
-        public static void StartleHorses(World world, double[] at, double loud, Fighter shooter) => throw Not("physics/mounted.js:2159 startleHorses (C7.5b)");
-
-        // ---- physics/flame.js (C7.5e), physics/fieldworks.js (C7.5d) ----
-        public static void FlamePulse(World world, Fighter fighter, Weapon weapon) => throw Not("physics/flame.js:161 flamePulse (C7.5e)");
+        // ---- physics/fieldworks.js (C7.5d) ----
         public static WorksScreens WorksOf(Arena arena) => throw Not("physics/fieldworks.js:218 worksOf (C7.5d)");
         public static double WalkingDistance(World world, double[] from, double[] to) => throw Not("physics/fieldworks.js:699 walkingDistance (C7.5d)");
 

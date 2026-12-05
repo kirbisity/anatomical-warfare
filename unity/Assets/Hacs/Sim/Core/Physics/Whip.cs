@@ -123,7 +123,8 @@ namespace Hacs.Sim.Physics
         private static Fighter StrokeMan(World world, Fighter fighter, JsValue rope, bool laid = true)
         {
             Punch punch = fighter.Punch;
-            // (`punch.target === null`: the census holds a number there always.)
+            // (`punch.target === null`: the census holds a number there always, and a punch with a null target does not load: ShotCensusTests.
+            // When E3 makes Punch.Target nullable, the test goes here.)
             if (punch == null || punch.Spec.Path != "blade" || ShotPending.BladeFor(fighter, punch.Spec) != fighter.Weapon) return null;
             if (Get(rope, "stroke").Object != punch)
             {
@@ -218,7 +219,7 @@ namespace Hacs.Sim.Physics
                     if (world.Time - (was.Kind == JsKind.Number ? was.Number : double.NegativeInfinity) < 0.4) continue;
                     if (other.Shield != null)
                     {
-                        ShieldDisc disc = ShotPending.ShieldDiscOf(other);
+                        ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, other);
                         // (Swept: the tip's whole path this substep, through the board's face or ending on it.)
                         double before = V3.Dot(V3.Sub(from, disc.Centre), disc.Normal);
                         double after = V3.Dot(V3.Sub(to, disc.Centre), disc.Normal);
@@ -242,12 +243,12 @@ namespace Hacs.Sim.Physics
                             continue;
                         }
                     }
-                    List<CapsuleCacheList> parts = ShotPending.Capsules(other);
+                    List<CapsuleCacheList> parts = Capsules.Of(world.Tables, other);
                     for (int c = 0; c < parts.Count; c += 1)
                     {
                         CapsuleCacheList capsule = parts[c];
-                        double[][] ends = ShotPending.CapsuleEnds(other, capsule);
-                        SegmentMeet meet = ShotPending.ClosestBetween(from, to, ends[0], ends[1]);
+                        double[][] ends = Capsules.CapsuleEnds(other, capsule);
+                        Closest meet = Contacts.ClosestBetween(from, to, ends[0], ends[1]);
                         if (V3.Length(V3.Sub(meet.OnFirst, meet.OnSecond)) > capsule.Radius + 0.01) continue;
                         lashed[JsValue.Of(other.Id)] = JsValue.Of(world.Time);
                         Set(rope, "strokeLanded", JsValue.True);
@@ -283,9 +284,9 @@ namespace Hacs.Sim.Physics
             // The thong's momentum into the part it struck, whatever he wears: the part flinches from it, and his body takes a short shove, the less
             // the heavier he is; braced in a shell (`braced` per unit of poise over 1, m/s) he takes none of that, only the flinch.
             CapsuleCacheList capsule = null;
-            List<CapsuleCacheList> parts = ShotPending.Capsules(defender);
+            List<CapsuleCacheList> parts = Capsules.Of(world.Tables, defender);
             for (int c = 0; c < parts.Count; c += 1) if (parts[c].Key == key) { capsule = parts[c]; break; }
-            double poise = ShotPending.PoiseOf(defender);
+            double poise = Contacts.PoiseOf(world.Tables.Config, defender);
             @event.Transferred = tipKg * speed * spec.Impact;
             if (capsule != null)
                 world.PendingImpulses.Add(new Impulse
@@ -306,7 +307,7 @@ namespace Hacs.Sim.Physics
             // The pain: likelier to put him on his knees the harder it was; short of that, he reels from it.
             double chance = Js.Max(0, Js.Min(0.9, (through - spec.PainFrom) / (spec.PainSure - spec.PainFrom)));
             if (defender.State == "up" && !Truthy(defender.Pain) && world.Rng.Next() < chance) StartPain(world, defender, key);
-            else if (through > spec.PainFrom * spec.StaggerFrom) ShotPending.Stagger(world, defender, spec.StaggerSeverity + spec.StaggerPerPain * (through / spec.PainFrom), @event, true);
+            else if (through > spec.PainFrom * spec.StaggerFrom) Knocks.Stagger(world, defender, spec.StaggerSeverity + spec.StaggerPerPain * (through / spec.PainFrom), @event, true);
         }
 
         /// <summary>Down on his knees with the pain, a hand to where it struck; he will get up (WHIP.kneelSeconds, riseSeconds).</summary>

@@ -8,12 +8,16 @@
 //   node unity/Tools~/probes-c7-5c.mjs --check   write them again into a scratch directory and compare byte for byte; exit 1 if any differs
 //
 // The fights (stepdump's own drive: think then step, 1/60 s):
-//   archers   tools/simcases.js duel('steppeArcher', 'steppeArcher', 1): two horse archers on foot. Step 34: two arrows in the air;
-//             step 100: one arrow on the ground (aging), the rest done, and no net and no whip (the nets and whips phases do
-//             nothing); step 460: the arrow on the ground goes done (ARROW.stays).
-//   port      scenarios.js scenarioWorld('port', 1): the level with grenades. Step 100: a grenade in the air; step 160: both gone off.
+//   archers   tools/simcases.js duel('steppeArcher', 'steppeArcher', 1): two horse archers on foot. Step 34: two arrows in the air,
+//             one near the other archer; step 50: one arrow in free flight, 15 m from any man (steps 39-95 are all such); step 100:
+//             one arrow on the ground (aging, 0 s), the rest done, and no net and no whip (the nets and whips phases do nothing);
+//             step 300: that arrow 3.33 s on the ground, past half of ARROW.stays (6 s) and short of it; step 460: it goes done.
+//   port      scenarios.js scenarioWorld('port', 1): the level with grenades. Step 100: a grenade in the air. (Step 160, both gone off and
+//             the thrown phase doing nothing, is not written: step 100 runs that phase in earnest, and the set stays under 5 MiB.)
 // A boundary's `after` and the next phase's `before` with nothing between are one state, one file (as stepdump writes them).
 
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
@@ -24,8 +28,9 @@ const ROOT = join(HERE, '..', '..');
 const OUT = join(ROOT, 'unity', 'Assets', 'Hacs', 'Sim', 'Tests', 'Probes~', 'c7-5c');
 
 // A phase the C# runs to the end has its `before` and `after`; one that stops at another slice's placeholder (the test names which) has
-// its `before` alone, to keep the set small: add the `after` and rerun this script when that slice lands. Two fights are named here and
-// not written, the set being small (under 5 MB): the whip in hand stops at once (whip.js stepWhips' first `point`, C7.1), and the net in
+// its `before` alone, to keep the set small: add the `after` and rerun this script when that slice lands. A boundary named with a `#`
+// (`after:step:arrows#`) is kept as the sha256 of its record's text (.sha256), not the record. Two fights are named here and
+// not written, the set being small (under 5 MiB): the whip in hand stops at once (whip.js stepWhips' first `point`, C7.1), and the net in
 // the air is `world.nets`, a key the census never saw (no C# world loads it). Add them back when those land:
 //   { name: 'lorarius', make: (S) => S.cases.duel('lorarius', 'unskilled', 1), steps: { 2: ['before:substep:whips@0', 'after:substep:whips@0'] } },
 //   { name: 'retiarius', make: (S) => S.cases.duel('retiarius', 'unskilled', 1), steps: { 250: ['before:step:nets', 'after:step:nets'] } },
@@ -34,11 +39,13 @@ const FIGHTS = [
     name: 'archers', make: (S) => S.cases.duel('steppeArcher', 'steppeArcher', 1),
     steps: {
       34: ['before:step:arrows'],
+      50: ['before:step:arrows'],
       100: ['before:step:arrows', 'after:step:arrows', 'before:step:nets', 'after:step:nets', 'before:substep:whips@0', 'after:substep:whips@0'],
+      300: ['before:step:arrows', 'after:step:arrows#'],
       460: ['before:step:arrows', 'after:step:arrows'],
     },
   },
-  { name: 'port', make: (S) => S.scenarioWorld('port', 1), steps: { 100: ['before:step:thrown'], 160: ['before:step:thrown', 'after:step:thrown'] } },
+  { name: 'port', make: (S) => S.scenarioWorld('port', 1), steps: { 100: ['before:step:thrown', 'after:step:thrown'] } },
 ];
 
 /** One fight's records into `dir/<name>`: the wanted boundaries of its wanted steps, and index.json. */
@@ -65,18 +72,23 @@ function dump(S, fight, dir, probeRoot, FIELDS, withTables, PATHS) {
     if (!keep) return;
     const name = `${edge}:${level}:${phase}`;
     const at = level === 'substep' ? `${name}@${substep}` : name;
+    // (`<boundary>#`: the record kept as the sha256 of its text, NNN-...-<phase>.sha256: the C# hashes its own save, which round trips byte
+    // for byte. For an `after` whose pair is checked exact, to keep the set small.)
+    const hashed = keep.has(`${at}#`);
     const entry = { step, substep, boundary: name, events: world.events.length };
     if (previous?.file && edge === 'before' && previous.edge === 'after' && previous.level === level) entry.file = previous.file;
-    else if (keep.has(at)) {
+    else if (keep.has(at) || hashed) {
       mkdirSync(join(dir, fight.name, `step${step}`), { recursive: true });
-      const file = `step${step}/${String(seq).padStart(3, '0')}-${substep >= 0 ? `sub${substep}-` : ''}${edge}-${phase}.json`;
-      writeFileSync(join(dir, fight.name, file), JSON.stringify(S.snapshotWorld(withTables(probeRoot(world, level, locals?.(), FIELDS), PATHS))));
+      const file = `step${step}/${String(seq).padStart(3, '0')}-${substep >= 0 ? `sub${substep}-` : ''}${edge}-${phase}.${hashed ? 'sha256' : 'json'}`;
+      const text = JSON.stringify(S.snapshotWorld(withTables(probeRoot(world, level, locals?.(), FIELDS), PATHS)));
+      writeFileSync(join(dir, fight.name, file), hashed ? createHash('sha256').update(text).digest('hex') : text);
       entry.file = file;
       entry.from = level === 'substep' ? 'Substep' : 'Step';
     }
     seq += 1;
-    previous = { edge, level, file: entry.file };
-    if (entry.file && keep.has(at)) records.push(entry);
+    // (A hash is no state the next boundary can share.)
+    previous = { edge, level, file: hashed ? null : entry.file };
+    if (entry.file && (keep.has(at) || hashed)) records.push(entry);
   };
   try {
     for (let index = 0; index < last; index += 1) {
@@ -89,7 +101,8 @@ function dump(S, fight, dir, probeRoot, FIELDS, withTables, PATHS) {
   writeFileSync(join(dir, fight.name, 'index.json'), `${JSON.stringify({ fight: fight.name, steps: [...wanted.keys()], records }, null, 1)}\n`);
 }
 
-async function writeAll(dir) {
+/** One fight's records, in this process (a child's: `--fight <name> --out <dir>`). */
+async function writeFight(name, dir) {
   await import('./probe/register.mjs');
   const { probeRoot, readProbeFields } = await import('./probe/root.mjs');
   const { tablePaths, withTables } = await import('./probe/identity.mjs');
@@ -97,7 +110,15 @@ async function writeAll(dir) {
   const S = await loadSource();
   const FIELDS = readProbeFields();
   const PATHS = await tablePaths();
-  for (const fight of FIGHTS) dump(S, fight, dir, probeRoot, FIELDS, withTables, PATHS);
+  dump(S, FIGHTS.find((fight) => fight.name === name), dir, probeRoot, FIELDS, withTables, PATHS);
+}
+
+/**
+ * Each fight in a process of its own: the engine's module state (physics.js stepStamp, the steps of every world run in the process) is in
+ * the records, so a fight's records are its own run's from a fresh start, whatever else is written (golden/shot-suppression.mjs runs to them).
+ */
+async function writeAll(dir) {
+  for (const fight of FIGHTS) execFileSync(process.execPath, [fileURLToPath(import.meta.url), '--fight', fight.name, '--out', dir], { cwd: ROOT, stdio: 'inherit' });
 }
 
 /** Every file under `dir`, relative, sorted. */
@@ -114,7 +135,9 @@ function files(dir) {
   return out.sort();
 }
 
-if (process.argv.includes('--check')) {
+if (process.argv.includes('--fight')) {
+  await writeFight(process.argv[process.argv.indexOf('--fight') + 1], process.argv[process.argv.indexOf('--out') + 1]);
+} else if (process.argv.includes('--check')) {
   const scratch = mkdtempSync(join(tmpdir(), 'probes-c7-5c-'));
   try {
     await writeAll(scratch);
