@@ -53,6 +53,17 @@ public readonly struct PathCommand { public char Op { get; } public float[] Args
 public static class SvgPath {
     public static System.Collections.Generic.IReadOnlyList<PathCommand> Parse(string d); // M L H V C S Q A Z, relative and absolute
 }
+public static class PathGeometry {
+    public static System.Collections.Generic.IReadOnlyList<PathCommand> ToDrawable(System.Collections.Generic.IReadOnlyList<PathCommand> commands); // M L C Q Z only: arcs -> cubics (SVG F.6.5/F.6.6, <= 90 degrees each)
+}
+public sealed class IconSet {                     // icons.json
+    public static IconSet FromJson(string iconsJson);
+    public System.Collections.Generic.IEnumerable<string> Names { get; }
+    public bool Has(string name);
+    public System.Collections.Generic.IReadOnlyList<PathCommand> Commands(string name); // drawable; null if unknown
+    public float StrokeWidth(string name);        // 24-unit viewBox; default 1.5
+    public Emblem Emblem { get; }                 // ViewBox, Stroke ("#d8b25e"), StrokeWidth, Shapes[{Commands, StrokeWidth?, Opacity?}]
+}
 ```
 
 ## Data (converted by script, never by hand)
