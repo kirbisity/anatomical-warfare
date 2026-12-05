@@ -574,6 +574,7 @@ namespace Hacs.Sim.Tests
                 if (c["result"].Has("throws"))
                 {
                     Assert.Throws<InvalidOperationException>(() => Maiming.OpenArtery(T, fighter, c["level"].Text(), () => { calls++; return draw; }, c["ruin"].Bool()), where);
+                    Assert.That(calls, Is.EqualTo(c["calls"].Int()), where + " draws before the throw");
                     continue;
                 }
                 Vessel vessel = Maiming.OpenArtery(T, fighter, c["level"].Text(), () => { calls++; return draw; }, c["ruin"].Bool());

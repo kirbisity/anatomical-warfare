@@ -67,8 +67,10 @@ namespace Hacs.Sim.Body
         public static Vessel OpenArtery(Tables t, IMaimFighter fighter, string level, Func<double> random, bool ruin = false)
         {
             MaimingTable m = t.LeafBody.Maiming;
+            // JS order: `!ruin && random() < spec.clamp` draws before `spec.clamp` throws for a level that is not in the table.
+            double? draw = ruin ? (double?)null : random();
             TableObject spec = m.Vessels.Obj(level) ?? throw new InvalidOperationException("MAIMING.vessels." + level + " is undefined (the source throws a TypeError reading it)");
-            bool clamped = !ruin && random() < spec.NumOrNaN("clamp");
+            bool clamped = draw.HasValue && draw.Value < spec.NumOrNaN("clamp");
             double ratio = Js.Coalesce(MassOf(fighter) ?? m.FlowRefKg, double.NaN) / m.FlowRefKg;
             double size = JsMath.Pow(ratio, m.FlowExponent);
             double flow = (ruin ? spec.NumOrNaN("real") * m.Ruin.Flow : spec.NumOrNaN("flow") * (clamped ? m.Clamped.Flow : 1)) * size;
