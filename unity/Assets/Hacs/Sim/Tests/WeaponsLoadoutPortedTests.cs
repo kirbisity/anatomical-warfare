@@ -28,6 +28,15 @@ namespace Hacs.Sim.Tests
             return copy;
         }
 
+        /// <summary>`{ ...inputs, arms: { second, third } }`: the arms replaced whole (a slot the new object leaves out is undefined, not the old one's).</summary>
+        private static LoadoutInputs WithArms(LoadoutInputs inputs, string second, string third, bool? mounted = null) =>
+            With(inputs, x =>
+            {
+                if (mounted.HasValue) x.Mounted = mounted.Value;
+                x.ArmsSecond = second;
+                x.ArmsThird = third;
+            });
+
         private static HarmMixResult HarmMix(string kind, string mode, double along, double at) => Weapons.HarmMix(T, T.Weapons.Weapons[kind], mode, along, at);
 
         // test/weapons.test.js:51
@@ -90,10 +99,10 @@ namespace Hacs.Sim.Tests
         public void HisOwnChoiceStandsWhereTheKitAllowsIt_NoneIsAChoice_AWeaponTheKitNeverCarriedIsNot()
         {
             LoadoutInputs knight = Preset("warhammer");
-            Assert.That(Loadout.ResolveArms(T, M, With(knight, x => x.ArmsSecond = "dagger")).Second, Is.EqualTo("dagger"));
-            Assert.That(Loadout.ResolveArms(T, M, With(knight, x => x.ArmsSecond = "none")).Second, Is.Null);
-            Assert.That(Loadout.ResolveArms(T, M, With(knight, x => x.ArmsSecond = "katana")).Second, Is.EqualTo("longsword"));
-            Assert.That(Loadout.ResolveArms(T, M, With(knight, x => { x.Mounted = true; x.ArmsThird = "flangedMace"; })).Third, Is.EqualTo("flangedMace"));
+            Assert.That(Loadout.ResolveArms(T, M, WithArms(knight, "dagger", null)).Second, Is.EqualTo("dagger"));
+            Assert.That(Loadout.ResolveArms(T, M, WithArms(knight, "none", null)).Second, Is.Null);
+            Assert.That(Loadout.ResolveArms(T, M, WithArms(knight, "katana", null)).Second, Is.EqualTo("longsword"));
+            Assert.That(Loadout.ResolveArms(T, M, WithArms(knight, null, "flangedMace", mounted: true)).Third, Is.EqualTo("flangedMace"));
         }
 
         // test/loadout.test.js:86-89 (the ridingInputs half of the fifth test; its createWorld half waits for C7)

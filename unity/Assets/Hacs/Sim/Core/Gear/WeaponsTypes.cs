@@ -1,6 +1,7 @@
 // The values src/weapons.js's functions take and return that are not its tables (slice C6b.1), and the seams through which they read a body
 // and an armour's protection (D10: named after the JS fields read). Each result is a class compared by reference (ENGINE-DESIGN 3.1); a fresh
 // object where the source makes a fresh one. A member that is `undefined` in the source is null here (as `x ?? d` and `x == null` read it).
+using System.Runtime.CompilerServices;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
@@ -42,31 +43,6 @@ namespace Hacs.Sim
             Joules = joules;
             Kg = kg;
             Speed = speed;
-        }
-    }
-
-    /// <summary>
-    /// buildOf's result (weapons.js:1744): `{ edge, blade, shaft, shaftRadius, langets, section }`: material keys or null; `shaftRadius` null where
-    /// the source's is undefined (no own radius and no spec radius); `section` the spec build's own array (the table's, by reference) or null.
-    /// Immutable: buildOf hands every caller one NO_BUILD (Weapons.NoBuild).
-    /// </summary>
-    public sealed class WeaponBuildOf
-    {
-        [Js("edge")] public readonly string Edge;
-        [Js("blade")] public readonly string Blade;
-        [Js("shaft")] public readonly string Shaft;
-        [Js("shaftRadius")] public readonly double? ShaftRadius;
-        [Js("langets")] public readonly double Langets;
-        [Js("section")] public readonly double[] Section;
-
-        public WeaponBuildOf(string edge, string blade, string shaft, double? shaftRadius, double langets, double[] section)
-        {
-            Edge = edge;
-            Blade = blade;
-            Shaft = shaft;
-            ShaftRadius = shaftRadius;
-            Langets = langets;
-            Section = section;
         }
     }
 
@@ -124,9 +100,9 @@ namespace Hacs.Sim
     }
 
     /// <summary>
-    /// A weapon in hand, as createWeapon (weapons.js:2710-2729) makes it: its fields in the literal's order. The fields named `undefined` there
-    /// (what a weapon gains in the fight) are JsValue until the census (E0) types them; `make` is null (the weapon as listed). The fight adds
-    /// more fields (physics.js): this class is partial for the slices that port them.
+    /// A weapon in hand, as createWeapon (weapons.js:2710-2729) makes it: its fields in the literal's order. INTERIM, to be deleted for E0's
+    /// Engine.Weapon (its first 28 fields, the same names) once E1 types Weapon.Spec as the table's WeaponSpec: E0's is the provisional census
+    /// Engine.WeaponSpec (shape.json provisionalClashes), which cannot hold the table's own object createWeapon puts there.
     /// </summary>
     public sealed partial class WeaponInHand
     {
@@ -139,32 +115,25 @@ namespace Hacs.Sim
         [Js("dir")] public double[] Dir;
         [Js("spin")] public double[] Spin;
         [Js("tip")] public double[] Tip;
-        [Js("tipPrev")] public double[] TipPrev;
+        [Js("tipPrev")] public JsValue TipPrev = JsValue.Null;
         [Js("tipVelocity")] public double[] TipVelocity;
         [Js("strain")] public double Strain;
         [Js("turnPace")] public double TurnPace;
         [Js("loaded")] public bool Loaded;
         [Js("reloaded")] public double Reloaded;
-        [Js("handling")] public JsValue Handling;
-        [Js("charges")] public JsValue Charges;
-        [Js("colour")] public JsValue Colour;
-        [Js("edge")] public JsValue Edge;
-        [Js("dulled")] public JsValue Dulled;
-        [Js("spent")] public JsValue Spent;
-        [Js("draw")] public JsValue Draw;
-        [Js("facing")] public JsValue Facing;
+        [Js("handling")] public Handling Handling;
+        [Js("charges", Undefined = true)] public double? Charges;
+        [Js("colour", Undefined = true)] public string Colour;
+        [Js("edge", Undefined = true)] public JsValue Edge;
+        [Js("dulled", Undefined = true)] public JsValue Dulled;
+        [Js("spent", Undefined = true)] public bool? Spent;
+        [Js("draw", Undefined = true)] public double? Draw;
+        [Js("facing", Undefined = true)] public double[] Facing;
         [Js("rope")] public JsValue Rope;
-        [Js("wear")] public JsValue Wear;
-        [Js("saddled")] public JsValue Saddled;
+        [Js("wear", Undefined = true)] public Wear Wear;
+        [Js("saddled", Undefined = true)] public JsValue Saddled;
         [Js("make")] public string Make;
         [Js("lit")] public bool Lit;
-
-        /// <summary>Object.keys of a weapon as createWeapon makes it (the literal's order), a new array.</summary>
-        public static string[] CreatedKeys() => new[]
-        {
-            "kind", "spec", "main", "off", "held", "twoHanded", "dir", "spin", "tip", "tipPrev", "tipVelocity", "strain", "turnPace", "loaded", "reloaded",
-            "handling", "charges", "colour", "edge", "dulled", "spent", "draw", "facing", "rope", "wear", "saddled", "make", "lit",
-        };
     }
 
     /// <summary>handShares's result (weapons.js:2734): `{ main, off }`, a fresh object.</summary>
@@ -239,13 +208,18 @@ namespace Hacs.Sim
     }
 
     /// <summary>
-    /// weapons.js's two memos (ENGINE-DESIGN 1.4: transparent): `bendReaches` (:2754, shaftFlexOf by spec) and `LEVEL_CUTS` (:3045, levelCut by
-    /// move), keyed by the object (by reference, as the WeakMaps). Per world (D7), held by its owner (world.Memo, E0); a call given none
-    /// works the value out afresh, which is the same value (and for shaftFlexOf a fresh object).
+    /// weapons.js's per-process objects, held per world on world.Memo.Weapons (D7, D15): its two memos (ENGINE-DESIGN 1.4: transparent, not
+    /// dumped) `bendReaches` (:2754, shaftFlexOf by spec) and `LEVEL_CUTS` (:3045, levelCut by move), keyed by the object as the WeakMaps;
+    /// and NO_BUILD (:1746), the one object buildOf hands out for a weapon that does not wear (a mutable Build, so not a static).
+    /// LevelCuts is weak (physics.js:1799 closeCut makes a fresh move each substep; a strong map would keep them all) and never iterated;
+    /// BendReaches holds specs, which are table objects or memoised made and grip specs (bounded), and is a plain map.
     /// </summary>
     public sealed class WeaponsMemo
     {
         public readonly OrderedMap<WeaponSpec, ShaftFlexResult> BendReaches = new OrderedMap<WeaponSpec, ShaftFlexResult>();
-        public readonly OrderedMap<MoveSpec, bool> LevelCuts = new OrderedMap<MoveSpec, bool>();
+        public readonly ConditionalWeakTable<MoveSpec, object> LevelCuts = new ConditionalWeakTable<MoveSpec, object>();
+
+        /// <summary>weapons.js:1746 NO_BUILD: `{ edge: null, blade: null, shaft: null, shaftRadius: 0, langets: 0, section: null }`.</summary>
+        public readonly Build NoBuild = new Build { Edge = null, Blade = null, Shaft = null, ShaftRadius = 0, Langets = 0, Section = JsValue.Null };
     }
 }

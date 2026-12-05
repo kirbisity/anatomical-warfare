@@ -2,7 +2,7 @@
 // its bugs too (PARITY.md, source quirks): `undefined` reads as null (`x ?? d`), as NaN where the source does arithmetic on it, and as false
 // where it is tested for truth. The module's private tables the port spells out (SHAFT_FLEX, NO_BUILD) are checked against the source text by
 // the golden (Tools~/golden/weapons-fns.mjs). Its module scratch (`measured`, the `sample*` arrays: ENGINE-DESIGN 1.3, Scratch) is local to
-// each call here; its memos (`bendReaches`, `LEVEL_CUTS`) are a WeaponsMemo the caller holds (1.4).
+// each call here; its memos (`bendReaches`, `LEVEL_CUTS`) and NO_BUILD's one object are the world's WeaponsMemo (world.Memo.Weapons, D15).
 using System;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -19,11 +19,6 @@ namespace Hacs.Sim
 
         /// <summary>Math.SQRT1_2 (weapons.js:3065), the correctly rounded √½ (the golden checks it against V8's).</summary>
         public const double Sqrt1Over2 = 0.7071067811865476;
-
-        private static readonly WeaponBuildOf NoBuildValue = new WeaponBuildOf(null, null, null, 0, 0, null);
-
-        /// <summary>weapons.js:1746 NO_BUILD: the one object buildOf returns for a weapon that does not wear here.</summary>
-        public static WeaponBuildOf NoBuild => NoBuildValue;
 
         // ---- JS reads of a value that may be undefined ----------------------------------------------------------------------------------------
 
@@ -77,10 +72,14 @@ namespace Hacs.Sim
 
         // ---- weapons.js:1735 --------------------------------------------------------------------------------------------------------------------
 
-        /// <summary>buildOf(spec, shaftFrom) (weapons.js:1735): the weapon's build, or NO_BUILD (the one object) for one that does not wear here.</summary>
-        public static WeaponBuildOf BuildOf(WeaponSpec spec, double shaftFrom)
+        /// <summary>
+        /// buildOf(spec, shaftFrom) (weapons.js:1735): the weapon's build (a fresh object), or NO_BUILD for one that does not wear here: the one
+        /// object <paramref name="memo"/> holds (memo.NoBuild, per world), the same each call. `ShaftRadius` is NaN where the source's is undefined
+        /// (no own radius and no spec radius: no table weapon), as E0's Build has no undefined there.
+        /// </summary>
+        public static Build BuildOf(WeaponsMemo memo, WeaponSpec spec, double shaftFrom)
         {
-            if (Truthy(spec.Ranged) || Truthy(spec.Bow) || spec.Rope != null || Truthy(spec.Mounted) || Truthy(spec.Tethered)) return NoBuildValue;
+            if (Truthy(spec.Ranged) || Truthy(spec.Bow) || spec.Rope != null || Truthy(spec.Mounted) || Truthy(spec.Tethered)) return memo.NoBuild;
             WeaponBuild own = spec.Build;
             bool edged = !Truthy(spec.Brittle) && Edged(spec.Harm);
             double strikeFrom = N(spec.StrikeFrom);
@@ -88,7 +87,11 @@ namespace Hacs.Sim
             string edge = Defined(own, "edge") ? own.Edge : edged ? "steel" : null;
             string shaft = Defined(own, "shaft") ? own.Shaft : hafted ? "hardwood" : null;
             string blade = Defined(own, "blade") ? own.Blade : Truthy(edge) && !Truthy(shaft) ? edge : null;
-            return new WeaponBuildOf(edge, blade, shaft, own?.ShaftRadius ?? spec.Radius, own?.Langets ?? 0, own?.Section);
+            return new Build
+            {
+                Edge = edge, Blade = blade, Shaft = shaft, ShaftRadius = own?.ShaftRadius ?? spec.Radius ?? double.NaN, Langets = own?.Langets ?? 0,
+                Section = JsValue.OfObject(own?.Section),
+            };
         }
 
         /// <summary>`Object.values(spec.harm ?? {}).some((mix) => (mix.cut ?? 0) > 0 || (mix.pierce ?? 0) > 0)`, in the harm's key order.</summary>
@@ -108,7 +111,7 @@ namespace Hacs.Sim
         }
 
         /// <summary>freeShaft(spec, build) (weapons.js:1754): the free wood ahead of the front hand (m), null for a weapon that is all pole.</summary>
-        public static double? FreeShaft(WeaponSpec spec, WeaponBuildOf build)
+        public static double? FreeShaft(WeaponSpec spec, Build build)
         {
             double strikeFrom = N(spec.StrikeFrom);
             if (strikeFrom < 0) return null;
@@ -424,7 +427,10 @@ namespace Hacs.Sim
             return best;
         }
 
-        /// <summary>createWeapon(kind) (weapons.js:2710): a fighter's weapon in hand, or null for no such weapon.</summary>
+        /// <summary>
+        /// createWeapon(kind) (weapons.js:2710): a fighter's weapon in hand, or null for no such weapon. The keys the source sets to undefined keep
+        /// their defaults (null / Undefined). WeaponInHand mirrors E0's Weapon field for field until E1 types Weapon.Spec as the table's spec.
+        /// </summary>
         public static WeaponInHand CreateWeapon(Tables t, string kind)
         {
             WeaponSpec spec = kind == null ? null : t.Weapons.Weapons[kind];
@@ -433,7 +439,7 @@ namespace Hacs.Sim
             return new WeaponInHand
             {
                 Kind = kind, Spec = spec, Main = left ? "l" : "r", Off = left ? "r" : "l", Held = true, TwoHanded = spec.Hands != "one",
-                Dir = new double[] { 1, 0, 0 }, Spin = new double[] { 0, 0, 0 }, Tip = new double[] { 0, 0, 0 }, TipPrev = null, TipVelocity = new double[] { 0, 0, 0 }, Strain = 0,
+                Dir = new double[] { 1, 0, 0 }, Spin = new double[] { 0, 0, 0 }, Tip = new double[] { 0, 0, 0 }, TipPrev = JsValue.Null, TipVelocity = new double[] { 0, 0, 0 }, Strain = 0,
                 // The share of the turn the stroke asks that the weapon can make (physics.js updateWeapon, turnLimit): the stroke's pace.
                 TurnPace = 1,
                 // A gun with a charge (a matchlock) starts loaded.
@@ -451,18 +457,17 @@ namespace Hacs.Sim
 
         /// <summary>
         /// shaftFlexOf(spec) (weapons.js:2760): how far a blow's bending wave runs along the shaft in its contact (Infinity: none that bends) and the
-        /// free wood ahead of the hand. Kept in <paramref name="memo"/> by spec, as the source's `bendReaches` (the same object each time); with no
-        /// memo, worked out afresh.
+        /// free wood ahead of the hand. Kept in <paramref name="memo"/> by spec, as the source's `bendReaches` (the same object each time).
         /// </summary>
-        public static ShaftFlexResult ShaftFlexOf(Tables t, WeaponSpec spec, WeaponsMemo memo = null)
+        public static ShaftFlexResult ShaftFlexOf(Tables t, WeaponsMemo memo, WeaponSpec spec)
         {
-            if (memo != null && memo.BendReaches.TryGetValue(spec, out ShaftFlexResult known)) return known;
-            WeaponBuildOf build = BuildOf(spec, t.Config.World.Wear.ShaftFrom);
+            if (memo.BendReaches.TryGetValue(spec, out ShaftFlexResult known)) return known;
+            Build build = BuildOf(memo, spec, t.Config.World.Wear.ShaftFrom);
             MaterialShaft stuff = Truthy(build.Shaft) ? t.Weapons.Materials[build.Shaft]?.Shaft : null;
             double reach = double.PositiveInfinity;
             if (stuff != null && Truthy(stuff.Modulus) && build.ShaftRadius > 0)
             {
-                double shaftRadius = build.ShaftRadius.Value;
+                double shaftRadius = build.ShaftRadius;
                 double outer = Truthy(spec.Build?.ShaftTop) ? JsMath.Sqrt(shaftRadius * spec.Build.ShaftTop.Value) : shaftRadius;
                 double inner = outer * (stuff.IsUndefined("bore") ? 0 : stuff.Bore);
                 double perMass = (stuff.Modulus * (outer * outer + inner * inner)) / (4 * stuff.Density);
@@ -470,21 +475,21 @@ namespace Hacs.Sim
                 reach = 2 * JsMath.Sqrt(ShaftFlexPulse * seconds) * JsMath.Pow(perMass, 0.25);
             }
             var bend = new ShaftFlexResult(reach, double.IsPositiveInfinity(reach) ? null : FreeShaft(spec, build));
-            if (memo != null) memo.BendReaches[spec] = bend;
+            memo.BendReaches[spec] = bend;
             return bend;
         }
 
         /// <summary>shaftFlexShare(spec, distance) (weapons.js:2778, private).</summary>
-        private static double ShaftFlexShare(Tables t, WeaponSpec spec, double distance, WeaponsMemo memo)
+        private static double ShaftFlexShare(Tables t, WeaponsMemo memo, WeaponSpec spec, double distance)
         {
-            ShaftFlexResult flex = ShaftFlexOf(t, spec, memo);
+            ShaftFlexResult flex = ShaftFlexOf(t, memo, spec);
             if (double.IsPositiveInfinity(flex.Reach)) return 1;
             double lever = Math.Abs(distance);
             return Js.Min(1, flex.Reach / Js.Max(1e-3, flex.Wood == null ? lever : Js.Min(lever, flex.Wood.Value)));
         }
 
         /// <summary>effectiveMassAt(spec, armMass, distance, armLength = 0.6, along = 0, held = false) (weapons.js:2791).</summary>
-        public static double EffectiveMassAt(Tables t, WeaponSpec spec, double armMass, double distance, double armLength = 0.6, double along = 0, bool held = false, WeaponsMemo memo = null)
+        public static double EffectiveMassAt(Tables t, WeaponsMemo memo, WeaponSpec spec, double armMass, double distance, double armLength = 0.6, double along = 0, bool held = false)
         {
             double mass = N(spec.Mass);
             double balance = N(spec.Balance);
@@ -497,7 +502,7 @@ namespace Hacs.Sim
             // A committed blow is struck with the wrist locked: arm and weapon turn as one about the shoulder for the instant of contact.
             double pivoted = (armMass * JsMath.Pow(armLength * 0.45, 2) + ownInertia + mass * JsMath.Pow(armLength + balance, 2)) / JsMath.Pow(armLength + Math.Abs(distance), 2);
             // (A long shaft's flex: only as much of that turning mass as its bending wave reaches in the contact, SHAFT_FLEX.)
-            double turning = Js.Max(loose, pivoted) * ShaftFlexShare(t, spec, distance, memo);
+            double turning = Js.Max(loose, pivoted) * ShaftFlexShare(t, memo, spec, distance);
             if (held) return along * along * total + (1 - along * along) * turning;
             return 1 / ((along * along) / total + (1 - along * along) / turning);
         }
@@ -684,11 +689,11 @@ namespace Hacs.Sim
 
         private static double[] Unit(double[] v) => V3.Length(v) > 1e-6 ? V3.Normalize(v) : new double[] { 0, 0, 0 };
 
-        /// <summary>levelCut(spec) (weapons.js:3053): whether a move is a level cut. Kept in <paramref name="memo"/> by move, as the source's LEVEL_CUTS.</summary>
-        public static bool LevelCut(MoveSpec spec, WeaponsMemo memo = null)
+        /// <summary>levelCut(spec) (weapons.js:3053): whether a move is a level cut. Kept in <paramref name="memo"/> by move (weakly), as the source's LEVEL_CUTS.</summary>
+        public static bool LevelCut(WeaponsMemo memo, MoveSpec spec)
         {
             if (spec == null || spec.Path != "blade" || spec.Mode != "swing" || spec.From?.Dir == null) return false;
-            if (memo != null && memo.LevelCuts.TryGetValue(spec, out bool known)) return known;
+            if (memo.LevelCuts.TryGetValue(spec, out object known)) return (bool)known;
             double[] from = V3.Normalize(spec.From.Dir);
             double[] to = V3.Normalize(spec.To.Dir);
             double[] middle = spec.Mid != null ? V3.Normalize(spec.Mid) : SlerpDir(from, to, 0.5);
@@ -697,18 +702,16 @@ namespace Hacs.Sim
             // (And the hands carry it more across than down or up: a draw cut turned flat as the hands drop is still a cut down.)
             double[] travel = V3.Sub(spec.To.Hand, spec.From.Hand);
             bool level = size > 1e-6 && Math.Abs(normal[1]) / size > Sqrt1Over2 && Math.Abs(travel[1]) < JsMath.Hypot(travel[0], travel[2]);
-            if (memo != null) memo.LevelCuts[spec] = level;
+            memo.LevelCuts.AddOrUpdate(spec, level);
             return level;
         }
 
-        private static bool Hilt(MoveSpec move) => Truthy(move.HiltText) || move.HiltFlag == true;
-
         /// <summary>bladeTargets(move, t, aim, body, spec, reachShare = 1) (weapons.js:3078): the main hand (local) and the blade's direction at time t.</summary>
-        public static HandDir BladeTargets(MoveSpec move, double t, double[] aim, IBladeBody body, WeaponSpec spec, double reachShare = 1, WeaponsMemo memo = null)
+        public static HandDir BladeTargets(WeaponsMemo memo, MoveSpec move, double t, double[] aim, IBladeBody body, WeaponSpec spec, double reachShare = 1)
         {
             double height = body.HeightM;
             var from = new HandDir(Scale3(move.From.Hand, height), V3.Normalize(move.From.Dir));
-            bool hilt = Hilt(move);
+            bool hilt = move.HiltTruthy;
             double windup = N(move.Windup);
             double extendUntil = N(move.ExtendUntil);
             if (move.Mode == "thrust")
@@ -736,7 +739,7 @@ namespace Hacs.Sim
             // A quadratic curve through `middle` at u = `meet` (½ unless the move says).
             double meet = move.Meet ?? 0.5;
             // A level cut (levelCut) is cocked and carried through at the height it is to meet its mark, so it crosses him level there.
-            if (LevelCut(move, memo))
+            if (LevelCut(memo, move))
             {
                 double hips = body.Ankle + body.Shank + body.Thigh;
                 double want = Js.Min(hips + body.Trunk, Js.Max(hips, middle[1]));

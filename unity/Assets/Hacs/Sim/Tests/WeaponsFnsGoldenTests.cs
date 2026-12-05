@@ -1,4 +1,5 @@
 using System;
+using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 using NUnit.Framework;
 using static Hacs.Sim.Tests.WeaponsFixture;
@@ -9,11 +10,11 @@ namespace Hacs.Sim.Tests
     /// The functions of weapons.js and loadout.js (C6b.1) against the JS (Tools~/golden/weapons-fns.mjs -> Tests/Golden/weapons-fns.json), over
     /// every weapon and make, shield, outfit, move, style and kit they apply to, and the edges.
     /// EXACT (float64 bits; strings, booleans equal; identity by reference where the JS hands out an input's or a table's own object):
-    /// cartridgeRecoil, bowCast, buildOf, freeShaft, shieldReach (V8's hypot), shieldClosest / behindShield / shieldContact on a round shield,
+    /// cartridgeRecoil, buildOf, freeShaft, shieldReach (V8's hypot), shieldClosest / behindShield / shieldContact on a round shield,
     /// bulletRatingAt, bulletProof, bulletRegion, offHandAlong, segmentToDisc, createWeapon, handShares, pointFirst, stoppedBlunt, edgeThrough,
     /// pointWidthOf, cuttingWidth, guardTargets, contactShare, levelCut, and every loadout.js function.
     /// TOLERANT (1e-9 relative, floor 1e-12; System.Math's transcendentals need not equal V8's last bit): shieldClosest / shieldContact on a
-    /// shaped shield (atan2, cos, sin), bleedRate and bleedToLose (exp), shaftFlexOf (pow ^0.25), effectiveMassAt (pow ^2), harmMix,
+    /// shaped shield (atan2, cos, sin), bowCast (pow ^2 on its reference arrow), bleedRate and bleedToLose (exp), shaftFlexOf (pow ^0.25), effectiveMassAt (pow ^2), harmMix,
     /// cutOfEdgeProof, edgeProofOf, pierceOfPuncture, punctureOf, pointThrough (pow), sliceGain and edgeSlide (atan, cos, sin), slerpDir
     /// (acos, sin), bladeTargets (pow, acos, sin). Each writes how many of its values came out bit-identical.
     /// </summary>
@@ -118,14 +119,14 @@ namespace Hacs.Sim.Tests
             Exact(Weapons.ShaftFlexPulse, c["shaftFlex"]["pulse"], "SHAFT_FLEX.pulse");
             Exact(Weapons.ShaftFlexDefaultSeconds, c["shaftFlex"]["defaultSeconds"], "SHAFT_FLEX.defaultSeconds");
             Keys(new[] { "pulse", "defaultSeconds" }, c["shaftFlex"]["keys"], "SHAFT_FLEX");
-            WeaponBuildOf none = Weapons.NoBuild;
+            Build none = new WeaponsMemo().NoBuild;
             Keys(new[] { "edge", "blade", "shaft", "shaftRadius", "langets", "section" }, c["noBuild"]["keys"], "NO_BUILD");
             Assert.That(none.Edge, Is.EqualTo(Str(c["noBuild"]["edge"])));
             Assert.That(none.Blade, Is.EqualTo(Str(c["noBuild"]["blade"])));
             Assert.That(none.Shaft, Is.EqualTo(Str(c["noBuild"]["shaft"])));
             Exact(none.ShaftRadius, c["noBuild"]["shaftRadius"], "NO_BUILD.shaftRadius");
             Exact(none.Langets, c["noBuild"]["langets"], "NO_BUILD.langets");
-            Assert.That(none.Section, Is.Null);
+            Assert.That(none.Section.Kind, Is.EqualTo(JsKind.Null), "NO_BUILD.section");
             Assert.That(c["noBuild"]["section"].IsNull, Is.True);
             DataNode drawn = c["drawnStyle"];
             string[] keys = Loadout.DrawnStyleKeys();
@@ -156,42 +157,53 @@ namespace Hacs.Sim.Tests
         public void BowCast()
         {
             DataNode g = Group("bowCast");
+            var tally = new Tally();
             for (int i = 0; i < g.Count; i++)
             {
                 DataNode c = g[i];
                 string where = "bowCast[" + i + "] " + c["spec"].Text();
                 BowCastResult cast = Weapons.BowCast(T, Spec(c["spec"].Text()), IsU(c["share"]) ? 1 : D(c["share"]), Opt(c["arrowKg"]));
                 DataNode o = c["out"];
-                Exact(cast.Stroke, o["stroke"], where + ".stroke");
-                Exact(cast.Stored, o["stored"], where + ".stored");
-                Exact(cast.Efficiency, o["efficiency"], where + ".efficiency");
-                Exact(cast.Joules, o["joules"], where + ".joules");
-                Exact(cast.Kg, o["kg"], where + ".kg");
-                Exact(cast.Speed, o["speed"], where + ".speed");
+                Close(cast.Stroke, o["stroke"], where + ".stroke", tally);
+                Close(cast.Stored, o["stored"], where + ".stored", tally);
+                Close(cast.Efficiency, o["efficiency"], where + ".efficiency", tally);
+                Close(cast.Joules, o["joules"], where + ".joules", tally);
+                Close(cast.Kg, o["kg"], where + ".kg", tally);
+                Close(cast.Speed, o["speed"], where + ".speed", tally);
             }
+            Report("bowCast", tally);
         }
 
         [Test]
         public void BuildOfAndFreeShaft()
         {
             DataNode g = Group("buildOf");
+            // One world's memo: NO_BUILD is its one object, the same across calls (another world has its own).
+            var memo = new WeaponsMemo();
+            Build noBuild = memo.NoBuild;
+            Assert.That(ReferenceEquals(noBuild, new WeaponsMemo().NoBuild), Is.False, "NO_BUILD is per world");
             for (int i = 0; i < g.Count; i++)
             {
                 DataNode c = g[i];
                 string where = "buildOf[" + i + "] " + c["spec"].Text();
                 WeaponSpec spec = Spec(c["spec"].Text());
-                WeaponBuildOf build = Weapons.BuildOf(spec, D(c["shaftFrom"]));
+                Build build = Weapons.BuildOf(memo, spec, D(c["shaftFrom"]));
                 DataNode o = c["out"];
-                Assert.That(ReferenceEquals(build, Weapons.NoBuild), Is.EqualTo(o["noBuild"].Bool()), where + ": NO_BUILD");
+                Assert.That(ReferenceEquals(build, noBuild), Is.EqualTo(o["noBuild"].Bool()), where + ": NO_BUILD");
+                Assert.That(ReferenceEquals(Weapons.BuildOf(memo, spec, D(c["shaftFrom"])), build), Is.EqualTo(o["noBuild"].Bool()), where + ": the same object again only for NO_BUILD");
                 Assert.That(build.Edge, Is.EqualTo(Str(o["edge"])), where + ".edge");
                 Assert.That(build.Blade, Is.EqualTo(Str(o["blade"])), where + ".blade");
                 Assert.That(build.Shaft, Is.EqualTo(Str(o["shaft"])), where + ".shaft");
                 Exact(build.ShaftRadius, o["shaftRadius"], where + ".shaftRadius");
                 Exact(build.Langets, o["langets"], where + ".langets");
                 DataNode section = o["section"];
-                if (section.IsNull) Assert.That(build.Section, Is.Null, where + ".section");
-                else if (section.IsString) Assert.That(build.Section != null && ReferenceEquals(build.Section, spec.Build.Section), Is.True, where + ".section is the spec's own");
-                else Exact(build.Section, section, where + ".section");
+                if (section.IsNull) Assert.That(build.Section.Kind, Is.EqualTo(JsKind.Null), where + ".section");
+                else
+                {
+                    Assert.That(build.Section.Kind, Is.EqualTo(JsKind.Object), where + ".section");
+                    if (section.IsString) Assert.That(build.Section.Object != null && ReferenceEquals(build.Section.Object, spec.Build.Section), Is.True, where + ".section is the spec's own");
+                    else Exact((double[])build.Section.Object, section, where + ".section");
+                }
             }
             g = Group("freeShaft");
             double shaftFrom = T.Config.World.Wear.ShaftFrom;
@@ -199,9 +211,9 @@ namespace Hacs.Sim.Tests
             {
                 DataNode c = g[i];
                 WeaponSpec spec = Spec(c["spec"].Text());
-                WeaponBuildOf build = Weapons.BuildOf(spec, shaftFrom);
+                Build build = Weapons.BuildOf(memo, spec, shaftFrom);
                 if (!c["build"].IsString || c["build"].Text() != "world")
-                    build = new WeaponBuildOf(build.Edge, build.Blade, build.Shaft, build.ShaftRadius, D(c["build"]), build.Section);
+                    build = new Build { Edge = build.Edge, Blade = build.Blade, Shaft = build.Shaft, ShaftRadius = build.ShaftRadius, Langets = D(c["build"]), Section = build.Section };
                 Exact(Weapons.FreeShaft(spec, build), c["out"], "freeShaft[" + i + "] " + c["spec"].Text());
             }
         }
@@ -325,7 +337,7 @@ namespace Hacs.Sim.Tests
                 string where = "createWeapon(" + (kind ?? "undefined") + ")";
                 WeaponInHand weapon = Weapons.CreateWeapon(T, kind);
                 if (c["out"].IsNull) { Assert.That(weapon, Is.Null, where); continue; }
-                string[] keys = WeaponInHand.CreatedKeys();
+                string[] keys = CreatedKeys;
                 Keys(keys, c["out"]["keys"], where);
                 DataNode values = c["out"]["values"];
                 for (int k = 0; k < keys.Length; k++)
@@ -343,7 +355,7 @@ namespace Hacs.Sim.Tests
                         case "dir": Exact(weapon.Dir, e, at); break;
                         case "spin": Exact(weapon.Spin, e, at); break;
                         case "tip": Exact(weapon.Tip, e, at); break;
-                        case "tipPrev": Exact(weapon.TipPrev, e, at); Assert.That(e.IsNull, Is.True, at); break;
+                        case "tipPrev": Assert.That(weapon.TipPrev.Kind, Is.EqualTo(JsKind.Null), at); Assert.That(e.IsNull, Is.True, at); break;
                         case "tipVelocity": Exact(weapon.TipVelocity, e, at); break;
                         case "strain": Exact(weapon.Strain, e, at); break;
                         case "turnPace": Exact(weapon.TurnPace, e, at); break;
@@ -359,6 +371,18 @@ namespace Hacs.Sim.Tests
                 }
                 Assert.That(ReferenceEquals(weapon.Dir, Weapons.CreateWeapon(T, kind).Dir), Is.False, where + ": a fresh dir each time");
             }
+            // WeaponInHand is E0's Weapon in waiting: the same keys first, and every field but `spec` (E1) of Weapon's type.
+            var jsKeys = (JsKeysAttribute)Attribute.GetCustomAttribute(typeof(Weapon), typeof(JsKeysAttribute));
+            Assert.That(jsKeys.Keys.StartsWith(string.Join(",", CreatedKeys) + ",", StringComparison.Ordinal), Is.True, "Weapon's keys begin with createWeapon's");
+            System.Reflection.FieldInfo[] mine = typeof(WeaponInHand).GetFields();
+            Assert.That(mine.Length, Is.EqualTo(CreatedKeys.Length), "WeaponInHand's fields");
+            for (int f = 0; f < mine.Length; f++)
+            {
+                if (mine[f].Name == "Spec") continue;
+                System.Reflection.FieldInfo theirs = typeof(Weapon).GetField(mine[f].Name);
+                Assert.That(theirs, Is.Not.Null, "Weapon." + mine[f].Name);
+                Assert.That(mine[f].FieldType, Is.EqualTo(theirs.FieldType), "Weapon." + mine[f].Name + "'s type");
+            }
             g = Group("handShares");
             for (int i = 0; i < g.Count; i++)
             {
@@ -369,21 +393,29 @@ namespace Hacs.Sim.Tests
             }
         }
 
+        /// <summary>createWeapon's keys in the source's order (weapons.js:2713-2728): the first 28 of E0's Weapon [JsKeys] (checked).</summary>
+        private static readonly string[] CreatedKeys =
+        {
+            "kind", "spec", "main", "off", "held", "twoHanded", "dir", "spin", "tip", "tipPrev", "tipVelocity", "strain", "turnPace", "loaded", "reloaded",
+            "handling", "charges", "colour", "edge", "dulled", "spent", "draw", "facing", "rope", "wear", "saddled", "make", "lit",
+        };
+
+        /// <summary>A key the source sets to undefined, typed as E0's Weapon: null for a reference or nullable, JsValue.Undefined for a JsValue.</summary>
         private static bool Undefined(WeaponInHand w, string key)
         {
             switch (key)
             {
-                case "handling": return w.Handling.Kind == Engine.JsKind.Undefined;
-                case "charges": return w.Charges.Kind == Engine.JsKind.Undefined;
-                case "colour": return w.Colour.Kind == Engine.JsKind.Undefined;
-                case "edge": return w.Edge.Kind == Engine.JsKind.Undefined;
-                case "dulled": return w.Dulled.Kind == Engine.JsKind.Undefined;
-                case "spent": return w.Spent.Kind == Engine.JsKind.Undefined;
-                case "draw": return w.Draw.Kind == Engine.JsKind.Undefined;
-                case "facing": return w.Facing.Kind == Engine.JsKind.Undefined;
-                case "rope": return w.Rope.Kind == Engine.JsKind.Undefined;
-                case "wear": return w.Wear.Kind == Engine.JsKind.Undefined;
-                case "saddled": return w.Saddled.Kind == Engine.JsKind.Undefined;
+                case "handling": return w.Handling == null;
+                case "charges": return w.Charges == null;
+                case "colour": return w.Colour == null;
+                case "edge": return w.Edge.Kind == JsKind.Undefined;
+                case "dulled": return w.Dulled.Kind == JsKind.Undefined;
+                case "spent": return w.Spent == null;
+                case "draw": return w.Draw == null;
+                case "facing": return w.Facing == null;
+                case "rope": return w.Rope.Kind == JsKind.Undefined;
+                case "wear": return w.Wear == null;
+                case "saddled": return w.Saddled.Kind == JsKind.Undefined;
                 default: return false;
             }
         }
@@ -399,13 +431,11 @@ namespace Hacs.Sim.Tests
                 DataNode c = g[i];
                 string where = "shaftFlexOf " + c["spec"].Text();
                 WeaponSpec spec = Spec(c["spec"].Text());
-                ShaftFlexResult flex = Weapons.ShaftFlexOf(T, spec, memo);
+                ShaftFlexResult flex = Weapons.ShaftFlexOf(T, memo, spec);
                 Keys(new[] { "reach", "wood" }, c["keys"], where);
                 Close(flex.Reach, c["reach"], where + ".reach", tally);
                 Close(flex.Wood, c["wood"], where + ".wood", tally);
-                Assert.That(ReferenceEquals(Weapons.ShaftFlexOf(T, spec, memo), flex), Is.EqualTo(c["again"].Bool()), where + ": the memo's object again");
-                ShaftFlexResult fresh = Weapons.ShaftFlexOf(T, spec);
-                Assert.That(SimFiles.Canonical(fresh.Reach), Is.EqualTo(SimFiles.Canonical(flex.Reach)), where + ": with no memo, the same reach");
+                Assert.That(ReferenceEquals(Weapons.ShaftFlexOf(T, memo, spec), flex), Is.EqualTo(c["again"].Bool()), where + ": the memo's object again");
             }
             g = Group("effectiveMassAt");
             for (int i = 0; i < g.Count; i++)
@@ -416,8 +446,7 @@ namespace Hacs.Sim.Tests
                 bool held = c["held"].IsBool && c["held"].Bool();
                 WeaponSpec spec = Spec(c["spec"].Text());
                 string where = "effectiveMassAt[" + i + "] " + c["spec"].Text();
-                Close(Weapons.EffectiveMassAt(T, spec, D(c["armMass"]), D(c["distance"]), armLength, along, held, memo), c["out"], where, tally);
-                Close(Weapons.EffectiveMassAt(T, spec, D(c["armMass"]), D(c["distance"]), armLength, along, held), c["out"], where + " (no memo)", tally);
+                Close(Weapons.EffectiveMassAt(T, memo, spec, D(c["armMass"]), D(c["distance"]), armLength, along, held), c["out"], where, tally);
             }
             Report("shaftFlexOf, effectiveMassAt", tally);
         }
@@ -541,9 +570,8 @@ namespace Hacs.Sim.Tests
             {
                 MoveSpec move = Move(g[i]["move"].Text());
                 string where = "levelCut " + g[i]["move"].Text();
-                Assert.That(Weapons.LevelCut(move), Is.EqualTo(g[i]["out"].Bool()), where);
-                Assert.That(Weapons.LevelCut(move, memo), Is.EqualTo(g[i]["out"].Bool()), where + " (memo)");
-                Assert.That(Weapons.LevelCut(move, memo), Is.EqualTo(g[i]["again"].Bool()), where + " (memo, again)");
+                Assert.That(Weapons.LevelCut(memo, move), Is.EqualTo(g[i]["out"].Bool()), where);
+                Assert.That(Weapons.LevelCut(memo, move), Is.EqualTo(g[i]["again"].Bool()), where + " (again, from the memo)");
             }
         }
 
@@ -560,7 +588,7 @@ namespace Hacs.Sim.Tests
                 string where = "bladeTargets[" + i + "] " + c["move"].Text() + " t=" + c["t"].Text();
                 MoveSpec move = Move(c["move"].Text());
                 double reachShare = IsU(c["reachShare"]) ? 1 : D(c["reachShare"]);
-                HandDir got = Weapons.BladeTargets(move, D(c["t"]), Vec(c["aim"]), bodies[c["body"].Int()], Spec(c["spec"].Text()), reachShare, i % 2 == 0 ? memo : null);
+                HandDir got = Weapons.BladeTargets(memo, move, D(c["t"]), Vec(c["aim"]), bodies[c["body"].Int()], Spec(c["spec"].Text()), reachShare);
                 DataNode o = c["out"];
                 Assert.That(o.Has("threw"), Is.False, where + ": the JS threw");
                 Keys(new[] { "hand", "dir" }, o["keys"], where);
