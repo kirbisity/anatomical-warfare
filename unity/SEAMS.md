@@ -1,0 +1,76 @@
+# Seams: the menu pilot
+
+The team lead owns these boundaries; developers fill in the insides and may not
+change a public signature without the lead. Source frozen at HACS `37c54d48`.
+
+## Assemblies
+
+| Assembly | Folder | References | Rule |
+|---|---|---|---|
+| `Hacs.Menu` | `Assets/Hacs/Menu/Core/` | nothing (`noEngineReferences: true`) | Pure C#. No `UnityEngine`. Tested by `dotnet test` and by Unity. |
+| `Hacs.Menu.UI` | `Assets/Hacs/Menu/UI/` | `Hacs.Menu`, UnityEngine, UI Toolkit | Presentation only. All text and data come through `Hacs.Menu`. |
+| `Hacs.Menu.Tests` | `Assets/Hacs/Menu/Tests/` | `Hacs.Menu`, NUnit | EditMode tests at the core's boundary. |
+
+The core may never reference the UI assembly (enforced by the asmdef references).
+
+## Core API (`namespace Hacs.Menu`)
+
+```csharp
+public enum Lang { En, Zh }
+
+public readonly struct Localized {               // a {en, zh} pair, as pick() reads it
+    public Localized(string en, string zh);
+    public string En { get; } public string Zh { get; }
+    public string Pick(Lang lang);               // zh falls back to en when empty
+}
+
+public sealed class Strings {                    // t(), tname(), setLang(), as src/i18n.js
+    public static Strings FromJson(string uiJson, string namesJson, Lang lang);
+    public Lang Lang { get; }
+    public event System.Action LangChanged;
+    public void SetLang(Lang lang);
+    public string T(string key, System.Collections.Generic.IReadOnlyDictionary<string, string> vars = null); // unknown key -> key
+    public string Name(string english);          // tname(): English proper name -> current language
+}
+
+public sealed class Battle {                      // one SCENARIOS entry, as the menu reads it
+    public string Key { get; } public string Title { get; } public string Place { get; } public bool HasCast { get; }
+}
+
+public sealed class War {                         // one BATTLE_BRANCHES entry
+    public string Key { get; } public Localized Title { get; } public Localized Years { get; }
+    public Localized Blurb { get; } public System.Collections.Generic.IReadOnlyList<string> BattleKeys { get; }
+    public System.Collections.Generic.IReadOnlyList<string> Emblems { get; } public string Poster { get; } // may be null
+}
+
+public sealed class MenuCatalog {
+    public static MenuCatalog FromJson(string catalogJson);
+    public System.Collections.Generic.IReadOnlyDictionary<string, Battle> Battles { get; }
+    public System.Collections.Generic.IReadOnlyList<War> Wars();   // as battleBranches(): placed wars + "Other battles" if any unplaced
+}
+
+public readonly struct PathCommand { public char Op { get; } public float[] Args { get; } } // absolute, normalised
+public static class SvgPath {
+    public static System.Collections.Generic.IReadOnlyList<PathCommand> Parse(string d); // M L H V C S Q A Z, relative and absolute
+}
+```
+
+## Data (converted by script, never by hand)
+
+`Tools~/export-menu-data.mjs` (Node 22, run from the repo root) imports the source modules and writes
+`Assets/Hacs/Menu/Data/`: `ui-strings.json`, `names.json`, `catalog.json`, `icons.json` (icon name -> SVG path `d`,
+plus the emblem). Re-running it on the frozen source must reproduce the files byte for byte.
+
+## UI (`namespace Hacs.Menu.UI`)
+
+| Type | Kind | Owns |
+|---|---|---|
+| `Theme.uss` | USS | The tokens from `boxer.css` L5-41 as USS variables; fonts |
+| `IconElement` | `VisualElement` | Draws an icon from `icons.json` with `Painter2D`, stroke = resolved `color` |
+| `CornerBrackets`, `DiamondRule` | `VisualElement` | The gold L-corners and the diamond rule |
+| `MenuBackdrop` | `VisualElement` | Poster crossfade (hold 9 s, fade 2.4 s, drift 16 s) and the veil |
+| `HomeScreen` | UXML + USS + controller | The home screen |
+| `LevelsScreen` | UXML + USS + controller | Battle Mode: custom card, tutorial card, war cards |
+| `MenuRouter` | `MonoBehaviour` | Owns the `UIDocument`, loads data, swaps screens, Back |
+
+Responsive rules (`max-width: 760px` etc.) become classes the router sets on geometry change: `.narrow`, `.short`, `.very-short`.
