@@ -33,12 +33,12 @@ namespace Hacs.Sim
     /// <summary>PEOPLES.* (peoples.js).</summary>
     public sealed partial class PeopleSpec : TableRecord
     {
-        [Js("heightCm")] public readonly double? HeightCm;
-        [Js("weightKg")] public readonly double? WeightKg;
-        [Js("calories")] public readonly double? Calories;
-        [Js("exercise")] public readonly double? Exercise;
+        [Js("heightCm", Optional = true)] public readonly double? HeightCm;
+        [Js("weightKg", Optional = true)] public readonly double? WeightKg;
+        [Js("calories", Optional = true)] public readonly double? Calories;
+        [Js("exercise", Optional = true)] public readonly double? Exercise;
         [Js("ranks")] public readonly TableMap<PeopleRank> Ranks;
-        [Js("of")] public readonly string Of;
+        [Js("of", Optional = true)] public readonly string Of;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private PeopleSpec() { }
@@ -106,13 +106,13 @@ namespace Hacs.Sim
     /// <summary>PeopleSpec.ranks.*, PeopleRank.mix[][] (peoples.js).</summary>
     public sealed partial class PeopleRank : TableRecord
     {
-        [Js("heightCm")] public readonly double? HeightCm;
-        [Js("weightKg")] public readonly double? WeightKg;
-        [Js("exercise")] public readonly double? Exercise;
-        [Js("skill")] public readonly double? Skill;
-        [Js("spread")] public readonly double? Spread;
-        [Js("mix")] public readonly JsValue[][] Mix;
-        [Js("ages")] public readonly double[][] Ages;
+        [Js("heightCm", Optional = true)] public readonly double? HeightCm;
+        [Js("weightKg", Optional = true)] public readonly double? WeightKg;
+        [Js("exercise", Optional = true)] public readonly double? Exercise;
+        [Js("skill", Optional = true)] public readonly double? Skill;
+        [Js("spread", Optional = true)] public readonly double? Spread;
+        [Js("mix", Optional = true)] public readonly JsValue[][] Mix;
+        [Js("ages", Optional = true)] public readonly double[][] Ages;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private PeopleRank() { }
