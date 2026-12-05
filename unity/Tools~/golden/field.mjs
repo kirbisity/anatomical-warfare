@@ -14,10 +14,17 @@
 //   a horse, groundOpen and clearOnGround at seeded points.
 // - ladders: a story wall's ladders (story/ground/walls.js wallWorks, createLadders on a world with no men), each as the source makes it,
 //   and ladderPlace and ladderQueuePlace along it.
+// - mire: mireStep (the Mire phase) on Agincourt's ground for one man at a time, at the soft places' edges (a share of the place below 1,
+//   which no probe record has a mired man on), well inside them and off them: his sinking, footing, stance, feet's floors, wading and
+//   wind after the first step and the fortieth.
+// - heap: walkfield.js's open set (walkHeapPush, walkHeapPop: module-private, taken from the source text with their module variables)
+//   over a fixed sequence of pushes and pops with many equal keys, past its first 1024 entries: the order things come off.
 //
 // Every number is f64 "<JS text> <bits hex>" (run.mjs); null is null; strings are themselves. The seeded inputs are written too.
 
-import { f64, load, writeGolden } from './run.mjs';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { f64, load, root, writeGolden } from './run.mjs';
 
 if (process.version !== 'v22.23.5') throw new Error(`field golden must be generated on Node v22.23.5 (the pinned baseline), not ${process.version}`);
 
@@ -272,4 +279,88 @@ const ladders = [];
   }
 }
 
-writeGolden('field', { works, sinkage, mud, stepover, brush, groundplan, ladders });
+// ---- mire: the Mire phase for one man on Agincourt's ground ---------------------------------------------------------------------------------------
+const mire = [];
+{
+  const { arena } = ARENAS[0];
+  const compiled = FW.worksOf(arena);
+  const BODIES = [{ massKg: 72, heightM: 1.72, aerobic: 1.1 }, { massKg: 118, heightM: 1.8, aerobic: 0.9 }];
+  const STEPS = [1, 40];
+  const manAt = ([x, z], body, stepping) => ({
+    id: 0, corner: 'blue', state: 'up', root: [x, z], rootVelocity: [1.4, 0.3], stamina: 80, lift: 0,
+    body: { massKg: body.massKg, heightM: body.heightM, aerobic: body.aerobic, gear: { foot: 1, accel: 1 } },
+    weapon: null, mount: null, dormant: false, jump: null, climbing: null, crawling: false, mired: null, wading: null,
+    feet: {
+      l: { index: 0, planted: [x - 0.12, 0, z + 0.05], step: null },
+      r: { index: 1, planted: [x + 0.12, 0, z - 0.05], step: stepping ? { from: [x + 0.12, 0, z - 0.05], to: [x + 0.5, 0, z + 0.1] } : null },
+    },
+  });
+  const opt = (v) => (v === undefined || v === null ? null : f64(v));
+  const stateOf = (world, man) => {
+    const { l, r } = man.feet;
+    const w = man.wading;
+    return {
+      sunk: f64(man.mired.sunk), footing: f64(man.mired.footing), lift: f64(man.lift),
+      floors: [opt(l.floor), opt(r.floor), opt(r.step?.floorFrom), opt(r.step?.floorTo)],
+      gear: F([man.body.gear.foot, man.body.gear.accel]),
+      wading: w ? { drag: F([w.drag.depth, w.drag.foot, w.drag.accel, w.drag.act, w.drag.viscosity]), act: f64(w.act), base: F([w.base.foot, w.base.accel]), set: F([w.set.foot, w.set.accel]) } : null,
+      stamina: f64(man.stamina), smother: f64(world.worksState.smother),
+    };
+  };
+  // (Agincourt's one soft place is the whole field, its `edge` 0.1 m: from its west edge in, a share of 0.15, 0.5 and 0.85 of the place,
+  // and 3 edges in, all of it; from its south edge, 0.3 and 0.7; and just off it.)
+  const spots = [];
+  for (const area of compiled.soft) {
+    const x = (area.x[0] + area.x[1]) / 2;
+    const z = (area.z[0] + area.z[1]) / 2;
+    for (const f of [0.15, 0.5, 0.85, 3]) spots.push([area.x[0] + area.edge * f, z]);
+    for (const f of [0.3, 0.7]) spots.push([x, area.z[0] + area.edge * f]);
+    spots.push([area.x[0] - 0.5, z]);
+  }
+  if (spots.length === 0 || FW.softAt(compiled, ...spots[spots.length - 1])) throw new Error('mire: Agincourt has no soft place, or the spot off it is on one');
+  for (const [s, spot] of spots.entries()) {
+    for (const [b, body] of BODIES.entries()) {
+      const stepping = (s + b) % 2 === 1;
+      const man = manAt(spot, body, stepping);
+      const world = { time: 0, arena, fighters: [man], events: [] };
+      const soft = FW.softAt(compiled, spot[0], spot[1]);
+      const states = [];
+      for (let step = 1; step <= STEPS[STEPS.length - 1]; step += 1) {
+        FW.mireStep(world, 1 / 60);
+        if (STEPS.includes(step)) states.push(stateOf(world, man));
+      }
+      mire.push({ at: F(spot), share: soft ? f64(soft.share) : null, body: F([body.massKg, body.heightM, body.aerobic]), stepping, steps: STEPS, states });
+    }
+  }
+}
+
+// ---- heap: walkfield.js's open set, its own code ----------------------------------------------------------------------------------------------------
+const heap = { ops: [], pops: [] };
+{
+  // (From `let walkHeapKeys` to the end of walkHeapPop, compiled alone: the module's variables are the closure's.)
+  const text = readFileSync(join(root, 'src/physics/walkfield.js'), 'utf8').replace(/\r\n/g, '\n');
+  const start = text.indexOf('let walkHeapKeys');
+  const pop = text.indexOf('function walkHeapPop(');
+  const end = text.indexOf('\n}\n', pop);
+  if (start < 0 || pop < start || end < 0) throw new Error('walkfield.js: the walk heap is not where it was');
+  const H = new Function(`"use strict";\n${text.slice(start, end + 2)}\nreturn { push: walkHeapPush, pop: walkHeapPop, top: () => walkHeapTop, size: () => walkHeapSize };`)();
+  const random = seeded(23);
+  let node = 0;
+  const popOne = () => {
+    heap.ops.push(null);
+    const off = H.pop();
+    heap.pops.push([off, f64(H.top())]);
+  };
+  // (1200 pushes first, past the arrays' 1024; then pushes and pops by turns, a key one of twelve values, so most keys are tied; then drained.)
+  for (let k = 0; k < 3600; k += 1) {
+    if (k < 1200 || H.size() === 0 || random() < 0.5) {
+      const key = Math.floor(random() * 12) / 2;
+      heap.ops.push(f64(key));
+      H.push(key, node);
+      node += 1;
+    } else popOne();
+  }
+  while (H.size() > 0) popOne();
+}
+
+writeGolden('field', { works, sinkage, mud, stepover, brush, groundplan, ladders, mire, heap });

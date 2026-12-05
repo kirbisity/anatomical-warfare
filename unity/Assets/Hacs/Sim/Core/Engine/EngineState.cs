@@ -7,6 +7,7 @@
 // unity/Tools~/probe-fields.json, is written from the [Lives] and [Memo] attributes below by Tools~/gen-shape.mjs, and
 // EngineFrameTests fails when it is stale.
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Engine
@@ -204,15 +205,19 @@ namespace Hacs.Sim.Engine
         public Physics.ContactsMemo Contacts { get; } = new Physics.ContactsMemo();
 
         /// <summary>
-        /// physics/fieldworks.js:192 `compiledWorks` (a WeakMap): the compiled works by the level's works spec (FieldWorks.WorksOf). Transparent
-        /// (C7.5d: read, nothing writes into compiled works; the mutable part is `world.worksState`). Get-only, as Weapons above.
+        /// physics/fieldworks.js:192 `compiledWorks` (a WeakMap): the compiled works by the level's works spec (FieldWorks.WorksOf). An identity
+        /// memo (C7.5d): nothing writes into compiled works, but their walls are compared by reference (`fighter.alongWall.wall`,
+        /// fieldworks.js:678) and key walkGrids. Weak as the WeakMap (and LEVEL_CUTS, D15). Get-only, not dumped (the JS probe cannot reach
+        /// a module's WeakMap): a loaded world's own compiled works, its walk grids' `works`, are put back by WalkFieldFns.SeedLoaded.
         /// </summary>
-        public OrderedMap<Works, GridWorks> CompiledWorks { get; } = new OrderedMap<Works, GridWorks>(new ReferenceComparer());
+        public ConditionalWeakTable<Works, GridWorks> CompiledWorks { get; } = new ConditionalWeakTable<Works, GridWorks>();
 
         /// <summary>
         /// physics/walkfield.js:53 `walkGrids` (a WeakMap): the walk grid by the walls array it was made for, the works' own or one wallsOf built
-        /// (null for works with no walls or ditches). Transparent (C7.5d: a grid's step costs fill as asked, the same whoever asks). Get-only.
+        /// (null for works with no walls or ditches). An identity memo (C7.5d): a grid's step costs are written as asked (walkfield.js:188, a
+        /// Float32Array: a warm grid's cost is the cold one's rounded) and walkFieldOf (:304) remakes a field whose grid is not this one. Weak
+        /// as the WeakMap. Get-only, not dumped: a loaded world's grids (`world.walkFields[].grid`) are put back by WalkFieldFns.SeedLoaded.
         /// </summary>
-        public OrderedMap<List<Wall>, Grid> WalkGrids { get; } = new OrderedMap<List<Wall>, Grid>(new ReferenceComparer());
+        public ConditionalWeakTable<List<Wall>, Grid> WalkGrids { get; } = new ConditionalWeakTable<List<Wall>, Grid>();
     }
 }

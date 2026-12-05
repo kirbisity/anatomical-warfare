@@ -1,7 +1,7 @@
 // src/physics/fieldworks.js (slice C7.5d): fieldworks and soft ground: stakes, walls, ditches, the lie of the land and mud, as the physics
 // meets them; the step's `Mire` phase (physics.js:5085 mireStep). Every function in the source's order, whole.
-// Module state: `compiledWorks` (:192, a WeakMap by the level's works spec) is a transparent memo, the world's MemoTables.CompiledWorks
-// (WorksOf takes the memo). The world's own state is `world.worksState`.
+// Module state: `compiledWorks` (:192, a WeakMap by the level's works spec) is an identity memo, the world's MemoTables.CompiledWorks
+// (WorksOf takes the memo; a loaded world's is seeded by WalkFieldFns.SeedLoaded). The world's own state is `world.worksState`.
 // Calls into other slices' code are placeholders that throw (knockOut: C7.4b). levelmode/water.js wadeDrag (no slice owns levelmode) is
 // ported here, private, whole. Undefined is null; a JS truthiness test of a JsValue is FieldJs.Truthy.
 using System;
@@ -180,7 +180,7 @@ namespace Hacs.Sim.Physics
     {
         /// <summary>
         /// worksOf (:218): the works of an arena, compiled once per works spec (null for an arena without `works`). The source's WeakMap by spec
-        /// is the world's memo.CompiledWorks (transparent: nothing writes into compiled works), so a caller passes the world's memo, as
+        /// is the world's memo.CompiledWorks (an identity memo: its walls are compared by reference), so a caller passes the world's memo, as
         /// Outfits' functions do; the source's callers that have only an arena (floorUnder, createWorld, ...) pass it at integration.
         /// </summary>
         public static GridWorks WorksOf(MemoTables memo, Arena arena)
@@ -190,7 +190,7 @@ namespace Hacs.Sim.Physics
             if (!memo.CompiledWorks.TryGetValue(spec, out GridWorks works))
             {
                 works = CompileWorks(spec);
-                memo.CompiledWorks[spec] = works;
+                memo.CompiledWorks.AddOrUpdate(spec, works);
             }
             return works;
         }
@@ -1313,7 +1313,7 @@ namespace Hacs.Sim.Physics
         private static double? HorseLift(Horse horse) => null;
 
         /// <summary>`horse.hurdle`, of the kind horseBalks writes.</summary>
-        private static Hurdle HurdleOf(Horse horse) => horse.Hurdle.IsNullish ? null : horse.Hurdle.Object as Hurdle ?? throw FieldJs.Census("world.horses[].hurdle");
+        public static Hurdle HurdleOf(Horse horse) => horse.Hurdle.IsNullish ? null : horse.Hurdle.Object as Hurdle ?? throw FieldJs.Census("world.horses[].hurdle");
 
         /// <summary>horseBalks' `hurdle(distance, height)`: the nearest jumpable thing ahead.</summary>
         private static void OfferHurdle(Horse horse, double distance, double height)

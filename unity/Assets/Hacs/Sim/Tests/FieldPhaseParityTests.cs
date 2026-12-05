@@ -115,6 +115,75 @@ namespace Hacs.Sim.Tests
             TestContext.Progress.WriteLine(Measure(fight + " " + step + " " + name, moved, inexact, worst, where));
         }
 
+        /// <summary>
+        /// The memos a loaded world needs (walkfield.js:53 walkGrids, fieldworks.js:192 compiledWorks: identity memos, not dumped): unseeded, the
+        /// world compiles its works afresh, so its loaded walk grids and its fighter's alongWall.wall are not the works it is handed; seeded
+        /// (WalkFieldFns.SeedLoaded), they are, and nearestWalk asks the loaded field as it stands (walkFieldOf, :304: same grid, not yet
+        /// WALKFIELD.every old) instead of making it again. Agincourt at step 8: both sides' fields on one grid, and an archer along a wall.
+        /// </summary>
+        [Test]
+        public void ALoadedWorldsWalkFieldsAndWorksAreItsOwnOnceSeeded()
+        {
+            string text = Record("scenario-agincourt", "step8", "before-mire");
+            World cold = Load(text);
+            Grid loaded = cold.WalkFields["blue"].Grid;
+            GridWorks fresh = Physics.FieldWorks.WorksOf(cold.Memo, cold.Arena);
+            Assert.That(fresh, Is.Not.SameAs(loaded.Works), "unseeded: the works compiled afresh");
+
+            World world = Load(text);
+            Physics.WalkFieldFns.SeedLoaded(world);
+            WalkField field = world.WalkFields["blue"];
+            Grid grid = field.Grid;
+            Assert.That(world.WalkFields["red"].Grid, Is.SameAs(grid), "one grid for both sides");
+            GridWorks works = Physics.FieldWorks.WorksOf(world.Memo, world.Arena);
+            Assert.That(works, Is.SameAs(grid.Works), "the works WorksOf hands out are the loaded grid's");
+            Assert.That(Physics.FieldWorks.WallsOf(works, world), Is.SameAs(grid.Walls), "wallsOf is the loaded grid's walls array");
+            Fighter along = FirstAlong(world);
+            Assert.That(along, Is.Not.Null, "an archer along a wall");
+            bool same = false;
+            for (int w = 0; w < works.Walls.Count; w++) same |= ReferenceEquals(works.Walls[w], along.AlongWall.Wall);
+            Assert.That(same, Is.True, "his alongWall.wall is one of the compiled works' walls, by reference");
+            bool coldSame = false;
+            for (int w = 0; w < fresh.Walls.Count; w++) coldSame |= ReferenceEquals(fresh.Walls[w], FirstAlong(cold).AlongWall.Wall);
+            Assert.That(coldSame, Is.False, "unseeded, it is not");
+
+            // nearestWalk at a spot inside the grid and its inner box (the grid stops at the floor's edge), with no man of the side within two
+            // cells (so no man is asked of: inFight is C7.3b's).
+            Assert.That(world.Time - field.At, Is.LessThan(Physics.WalkFieldSpec.Every), "the loaded field is fresh");
+            double[] dist = field.Dist;
+            double at = field.At;
+            double x = Js.Max(grid.Inner.X[0], grid.X0) + 0.5;
+            double z = Js.Max(grid.Inner.Z[0], grid.Z0) + 0.5;
+            Assert.That(QuietCell(grid, field, x, z), Is.True, "no man near the asked spot");
+            Physics.WalkNearest near = Physics.WalkFieldFns.NearestWalk(world, "blue", x, z);
+            Assert.That(near, Is.Not.Null);
+            Assert.That(world.WalkFields["blue"], Is.SameAs(field), "walkFieldOf kept the loaded field");
+            Assert.That(field.Grid, Is.SameAs(grid));
+            Assert.That(field.Dist, Is.SameAs(dist), "not made again");
+            Assert.That(field.At, Is.EqualTo(at), "not spread again");
+        }
+
+        private static Fighter FirstAlong(World world)
+        {
+            for (int i = 0; i < world.Fighters.Count; i++) if (world.Fighters[i].AlongWall != null) return world.Fighters[i];
+            return null;
+        }
+
+        /// <summary>No man in `field.near` within WALK_NEAR (2) cells of the cell of (x, z).</summary>
+        private static bool QuietCell(Grid grid, WalkField field, double x, double z)
+        {
+            double ci = Math.Floor((x - grid.X0) / 1);
+            double cj = Math.Floor((z - grid.Z0) / 1);
+            for (int slot = 0; slot < field.Near.Slots; slot++)
+            {
+                if (!field.Near.TryAt(slot, out double node, out double[] _)) continue;
+                double i = Math.Floor(node / grid.Nz);
+                double j = node - i * grid.Nz;
+                if (Math.Abs(i - ci) <= 2 && Math.Abs(j - cj) <= 2) return false;
+            }
+            return true;
+        }
+
         /// <summary>The Mire records do work: the JS's after differs from its before (else the parity above would prove nothing).</summary>
         [TestCase("scenario-agincourt", "step8")]
         [TestCase("scenario-qiJiguang", "step20")]

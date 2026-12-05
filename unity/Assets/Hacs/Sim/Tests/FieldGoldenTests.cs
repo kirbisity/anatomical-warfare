@@ -390,5 +390,134 @@ namespace Hacs.Sim.Tests
                     Same(Ladders.LadderQueuePlace(ladder, D(queue[i]["lane"]), D(queue[i]["depth"]), queue[i]["up"].Bool()), queue[i]["value"], "ladder " + l + " ladderQueuePlace " + i);
             }
         }
+
+        // ---- mire ----
+
+        private static void Near(double? actual, DataNode expected, string where)
+        {
+            if (expected.IsNull) Assert.That(actual, Is.Null, where);
+            else
+            {
+                Assert.That(actual, Is.Not.Null, where);
+                Near(actual.Value, expected, where);
+            }
+        }
+
+        private static void Near(double[] actual, DataNode expected, string where)
+        {
+            Assert.That(actual.Length, Is.EqualTo(expected.Count), where + " length");
+            for (int i = 0; i < actual.Length; i++) Near(actual[i], expected[i], where + "[" + i + "]");
+        }
+
+        /// <summary>
+        /// The Mire phase (fieldworks.js:532 mireStep) for one man on Agincourt's ground, at the soft place's edges (a share below 1: its footing
+        /// there is `1 - (1 - footing) * share`), well inside it and off it: his footing exactly; his sinking and all that follows from it (the
+        /// stance, the feet's floors, the wading drag, the wind it costs) to 1e-12, sinkage and wadeDrag having pow on their path.
+        /// </summary>
+        [Test]
+        public void TheMirePhaseForOneManIsTheJs()
+        {
+            World ground = WorldOf("agincourt");
+            DataNode all = Golden["mire"];
+            Assert.That(all.Count, Is.GreaterThan(0));
+            int edges = 0;
+            for (int c = 0; c < all.Count; c++)
+            {
+                DataNode entry = all[c];
+                double[] at = Vec(entry["at"]);
+                double[] body = Vec(entry["body"]);
+                bool stepping = entry["stepping"].Bool();
+                string where = "mire " + c;
+                var man = new Fighter
+                {
+                    Id = 0, Corner = "blue", State = FighterStates.Up, Root = new[] { at[0], at[1] }, RootVelocity = new[] { 1.4, 0.3 }, Stamina = 80, Lift = 0,
+                    Body = new BodyModel { MassKg = body[0], HeightM = body[1], Aerobic = body[2], Gear = new GearTraits { Foot = 1, Accel = 1 } },
+                    Dormant = false, Crawling = false,
+                    Feet = new Sided<Foot>
+                    {
+                        L = new Foot { Index = 0, Planted = new[] { at[0] - 0.12, 0, at[1] + 0.05 } },
+                        R = new Foot { Index = 1, Planted = new[] { at[0] + 0.12, 0, at[1] - 0.05 }, Step = stepping ? new Step { From = new[] { at[0] + 0.12, 0, at[1] - 0.05 }, To = new[] { at[0] + 0.5, 0, at[1] + 0.1 } } : null },
+                    },
+                };
+                var world = new World(TablesOnce.Value) { Time = 0, Arena = ground.Arena, Fighters = new List<Fighter> { man }, Events = new List<SimEvent>() };
+                GridWorks works = FieldWorks.WorksOf(world.Memo, world.Arena);
+                SoftSpot soft = FieldWorks.SoftAt(works, at[0], at[1]);
+                if (entry["share"].IsNull) Assert.That(soft.Area, Is.Null, where + " softAt");
+                else
+                {
+                    Same(soft.Share, entry["share"], where + " share");
+                    if (soft.Share < 1) edges++;
+                }
+                DataNode steps = entry["steps"];
+                int last = steps[steps.Count - 1].Int();
+                int k = 0;
+                for (int step = 1; step <= last; step++)
+                {
+                    FieldWorks.MireStep(world, 1.0 / 60);
+                    if (step != steps[k].Int()) continue;
+                    DataNode want = entry["states"][k];
+                    string now = where + " step " + step;
+                    Near(man.Mired.Sunk, want["sunk"], now + " mired.sunk");
+                    Same(man.Mired.Footing, want["footing"], now + " mired.footing");
+                    Near(man.Lift, want["lift"], now + " lift");
+                    Near(man.Feet.L.Floor, want["floors"][0], now + " feet.l.floor");
+                    Near(man.Feet.R.Floor, want["floors"][1], now + " feet.r.floor");
+                    Near(man.Feet.R.Step?.FloorFrom, want["floors"][2], now + " feet.r.step.floorFrom");
+                    Near(man.Feet.R.Step?.FloorTo, want["floors"][3], now + " feet.r.step.floorTo");
+                    Near(new[] { man.Body.Gear.Foot, man.Body.Gear.Accel }, want["gear"], now + " gear");
+                    DataNode wading = want["wading"];
+                    if (wading.IsNull) Assert.That(man.Wading, Is.Null, now + " wading");
+                    else
+                    {
+                        Assert.That(man.Wading, Is.Not.Null, now + " wading");
+                        Drag drag = man.Wading.Drag;
+                        Near(new[] { drag.Depth, drag.Foot, drag.Accel, drag.Act, drag.Viscosity }, wading["drag"], now + " wading.drag");
+                        Near(man.Wading.Act, wading["act"], now + " wading.act");
+                        Near(new[] { man.Wading.Base.Foot, man.Wading.Base.Accel }, wading["base"], now + " wading.base");
+                        Near(new[] { man.Wading.Set.Foot, man.Wading.Set.Accel }, wading["set"], now + " wading.set");
+                    }
+                    Near(man.Stamina, want["stamina"], now + " stamina");
+                    Same(world.WorksState.Smother, want["smother"], now + " worksState.smother");
+                    k++;
+                }
+                Assert.That(k, Is.EqualTo(steps.Count), where + " steps");
+            }
+            Assert.That(edges, Is.GreaterThan(0), "a spot on the soft place's edge");
+        }
+
+        // ---- the walk heap ----
+
+        /// <summary>
+        /// walkfield.js's open set (walkHeapPush :198, walkHeapPop :222), the source's own code run alone by the golden: a fixed sequence of
+        /// pushes (keys one of twelve values, so most are tied; nodes numbered as pushed) and pops, past the arrays' first 1024 entries, then
+        /// drained. Each pop's node and walkHeapTop exactly: which of equal keys comes off first is the heap's own order.
+        /// </summary>
+        [Test]
+        public void TheWalkHeapPopsAsTheJs()
+        {
+            DataNode ops = Golden["heap"]["ops"];
+            DataNode pops = Golden["heap"]["pops"];
+            var heap = new WalkHeap();
+            int node = 0;
+            int popped = 0;
+            int most = 0;
+            for (int i = 0; i < ops.Count; i++)
+            {
+                if (!ops[i].IsNull)
+                {
+                    WalkFieldFns.WalkHeapPush(heap, D(ops[i]), node);
+                    node += 1;
+                    if (heap.Size > most) most = heap.Size;
+                    continue;
+                }
+                int off = WalkFieldFns.WalkHeapPop(heap);
+                Assert.That(off, Is.EqualTo(pops[popped][0].Int()), "pop " + popped + " node");
+                Same(heap.Top, pops[popped][1], "pop " + popped + " walkHeapTop");
+                popped++;
+            }
+            Assert.That(popped, Is.EqualTo(pops.Count));
+            Assert.That(heap.Size, Is.EqualTo(0));
+            Assert.That(most, Is.GreaterThan(1024), "the heap grew past its first arrays");
+        }
     }
 }

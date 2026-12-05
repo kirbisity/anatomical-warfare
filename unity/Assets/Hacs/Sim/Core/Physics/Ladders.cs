@@ -4,7 +4,7 @@
 // their literals write them: SiegeLadder (`world.siegeLadders[]`), LadderClimb (`fighter.climbing`), LadderPost (`fighter.ladderPost`),
 // LadderQueue (`fighter.ladderQueue`, a key no Fighter field holds yet), WorksLadder (`arena.works.ladders[]`, a key Works lacks). They are
 // held in the engine's JsValue fields; one loaded untyped (or a key with no field) is a census need (E4), thrown, never guessed. Calls into
-// other slices' code are placeholders that throw (point, toLocal: C7.1; fall: C7.3a).
+// other slices' code are placeholders that throw (point, toLocal: C7.1).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -215,9 +215,6 @@ namespace Hacs.Sim.Physics
 
         /// <summary>physics.js:2820 toLocal (C7.1's).</summary>
         private static double[] ToLocal(Fighter fighter, double[] at) => throw new NotPortedException("physics.js:2820 toLocal (C7.1)");
-
-        /// <summary>physics.js:5368 fall (C7.3a's).</summary>
-        private static void Fall(World world, Fighter fighter, string reason) => throw new NotPortedException("physics.js:5368 fall (C7.3a)");
 
         // ---- ladders.js ----
 
@@ -605,7 +602,7 @@ namespace Hacs.Sim.Physics
             {
                 SetClimbing(fighter, null);
                 ladder.Fell += 1;
-                Fall(world, fighter, "knocked off the ladder");
+                Balance.Fall(world, fighter, "knocked off the ladder");
                 return true;
             }
             // Off it: at its foot again (stepped off it onto the ground), or in on the walk.
@@ -1121,7 +1118,7 @@ namespace Hacs.Sim.Physics
                     fighter.Prev[index * 3 + 2] = fighter.X[index * 3 + 2] - ladder.Out[1] * LaddersSpec.ThrownSpeed * step;
                 }
                 fighter.Root = new[] { fighter.Root[0] + ladder.Out[0] * shift, fighter.Root[1] + ladder.Out[1] * shift };
-                Fall(world, fighter, "thrown down with the ladder");
+                Balance.Fall(world, fighter, "thrown down with the ladder");
             }
             LadderEvent(world);
         }

@@ -49,8 +49,9 @@ namespace Hacs.Sim.Physics
     }
 
     /// <summary>
-    /// leapOver's result (stepover.js:229): `{ rise, up, flight, runUp, cost }`, a fresh object. physics.js's startLeap stores it as
-    /// `fighter.jump.leap` with `over` added (physics.js:4228); fighter.jump is untyped in the census (E4).
+    /// leapOver's result (stepover.js:229): `{ rise, up, flight, runUp, cost }`, a fresh object. physics.js's startLeap (:4228) hands it,
+    /// with `over` added, to startJump, which takes its cost, up and rise and keeps only `over` on the jump (:4703, C7.3a's JumpState.Over):
+    /// it is never held in the world.
     /// </summary>
     [JsKeys("rise,up,flight,runUp,cost")]
     public sealed class LeapPlan
@@ -107,32 +108,18 @@ namespace Hacs.Sim.Physics
 
         // ---- Placeholders: other slices' code ----
 
-        private static List<CapsuleCacheList> Capsules(Fighter fighter) => throw new NotPortedException("physics.js:7897 capsules (C7.3a)");
-
-        private static void CapsuleEnds(Fighter fighter, CapsuleCacheList capsule, out double[] a, out double[] b) => throw new NotPortedException("physics.js:7954 capsuleEnds (C7.3a)");
-
-        private static double FloorUnder(Arena arena, double z, double x, double y) => throw new NotPortedException("physics.js:7608 floorUnder (C7.2)");
-
         private static Fighter OpponentFor(World world, Fighter fighter) => throw new NotPortedException("physics.js:2828 opponentFor (C7.1)");
-
-        private static double SightAngle(Fighter fighter) => throw new NotPortedException("physics.js:7756 sightAngle (C7.2)");
-
-        private static bool LyingLow(Fighter fighter) => throw new NotPortedException("footing.js:35 lyingLow (C7.3a)");
-
-        private static bool Carried(Fighter fighter) => throw new NotPortedException("press.js:259 carried (C7.4a)");
 
         // ---- Census gaps: read as absent ----
 
         /// <summary>`fighter.brokenOpen` (physics.js throwDownOpen): no field on the census's Fighter; absent reads as undefined (`undefined &gt; 0` is false).</summary>
         private static double? BrokenOpenOf(Fighter fighter) => null;
 
-        /// <summary>`fighter.jump.over` (physics.js:4228): the id of the man he leaps; Undefined where he is not in a jump or it has none.</summary>
-        private static JsValue JumpOver(Fighter fighter)
-        {
-            if (!FieldJs.Truthy(fighter.Jump)) return JsValue.Undefined;
-            if (fighter.Jump.Object is OrderedMap<string, JsValue> loaded) return loaded.TryGetValue("over", out JsValue over) ? over : JsValue.Undefined;
-            throw FieldJs.Census("world.fighters[].jump");
-        }
+        /// <summary>
+        /// `fighter.jump.over` (physics.js:4703, startJump's `over: leap ? leap.over : undefined`): the id of the man he leaps; null where he is not in a jump or
+        /// it has none. fighter.jump is C7.3a's JumpState (Feet.JumpOf, which refuses a jump the census could not type).
+        /// </summary>
+        public static double? JumpOver(Fighter fighter) => Feet.JumpOf(fighter)?.Over;
 
         /// <summary>wayOf (:101): false standing still.</summary>
         private static bool WayOf(Fighter fighter, out Way way)
@@ -172,12 +159,14 @@ namespace Hacs.Sim.Physics
                 double hz = lying.X[P.Pelvis * 3 + 2] - way.Z;
                 double along = hx * way.Dx + hz * way.Dz;
                 if (along < -w.BodyReach - back || along > within || System.Math.Abs(hz * way.Dx - hx * way.Dz) > w.BodyReach + StepOverSpec.Track) continue;
-                if (!LyingLow(lying)) continue;
-                List<CapsuleCacheList> parts = Capsules(lying);
+                if (!Footing.LyingLow(lying)) continue;
+                List<CapsuleCacheList> parts = Capsules.Of(world.Tables, lying);
                 for (int c = 0; c < parts.Count; c++)
                 {
                     CapsuleCacheList capsule = parts[c];
-                    CapsuleEnds(lying, capsule, out double[] a, out double[] b);
+                    double[][] ends = Capsules.CapsuleEnds(lying, capsule);
+                    double[] a = ends[0];
+                    double[] b = ends[1];
                     double radius = capsule.Radius * (capsule.Key == "head" ? lying.Body.Gear.HeadBulk : 1);
                     // (Three places along the part: its ends and its middle. A trunk is ~0.5 m of a ~0.14 m radius, a shin ~0.4 m of 0.05.)
                     for (int n = 0; n < 3; n += 1)
@@ -191,7 +180,7 @@ namespace Hacs.Sim.Physics
                         double off = pz * way.Dx - px * way.Dz;
                         double outside = Js.Max(0, System.Math.Abs(off) - StepOverSpec.Track);
                         if (outside >= radius) continue;
-                        double top = py + radius - FloorUnder(lying.Arena, pz + way.Z, px + way.X, py);
+                        double top = py + radius - GroundContact.FloorUnder(world.Tables, lying.Arena, pz + way.Z, px + way.X, py);
                         if (top < w.BodyFooting.Least) continue;
                         double half = JsMath.Sqrt(radius * radius - outside * outside);
                         if (s + half < -back || s - half > reach) continue;
@@ -227,11 +216,11 @@ namespace Hacs.Sim.Physics
         /// </summary>
         public static double GroundAttention(World world, Fighter fighter, Crossing crossing, Fighter opponent, IReadOnlyList<int> near)
         {
-            if (fighter.State != FighterStates.Up || fighter.Stagger > 0 || fighter.Dazed > 0 || BrokenOpenOf(fighter) > 0 || Carried(fighter)) return 0;
+            if (fighter.State != FighterStates.Up || fighter.Stagger > 0 || fighter.Dazed > 0 || BrokenOpenOf(fighter) > 0 || Press.Carried(world.Tables.Config, fighter)) return 0;
             // In what he sees: off his facing by no more than his sight (his helmet's; backing, the ground he treads is behind him).
             double facing0 = JsMath.Cos(fighter.Yaw);
             double facing1 = -JsMath.Sin(fighter.Yaw);
-            double sight = SightAngle(fighter);
+            double sight = GroundContact.SightAngle(world.Tables, fighter);
             if (facing0 * crossing.Dx + facing1 * crossing.Dz < JsMath.Cos(sight)) return 0;
             // No man on his feet between him and it.
             List<Fighter> fighters = world.Fighters;
@@ -347,11 +336,7 @@ namespace Hacs.Sim.Physics
                     else if (ahead.Height > reachNow.Rise) ahead.How = "onto";
                     else ahead.How = width <= reachNow.Span ? "step" : "pick";
                     // (The man he is in the air over is being leapt.)
-                    if (FieldJs.Truthy(fighter.Jump))
-                    {
-                        JsValue over = JumpOver(fighter);
-                        if (over.Kind == JsKind.Number && over.Number == ahead.Id) ahead.How = "leap";
-                    }
+                    if (FieldJs.Truthy(fighter.Jump) && JumpOver(fighter) == ahead.Id) ahead.How = "leap";
                 }
             }
             Crossing crossing = fighter.Crossing;

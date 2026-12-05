@@ -49,8 +49,6 @@ namespace Hacs.Sim.Physics
 
         private static double[] ToLocal(Fighter fighter, double[] at) => throw new NotPortedException("physics.js:2820 toLocal (C7.1)");
 
-        private static void ClosestBetween(double[] p1, double[] q1, double[] p2, double[] q2, out double[] onFirst, out double[] onSecond) => throw new NotPortedException("physics.js:8279 closestBetween (C7.4a)");
-
         // ---- State the census has not typed ----
 
         /// <summary>
@@ -244,8 +242,8 @@ namespace Hacs.Sim.Physics
                 if (other.Corner == fighter.Corner || !(brush != null && brush.Held) || brush.Spec.Brush == null || other.State != FighterStates.Up) continue;
                 double[] hand = Point(other.X, HandOf(brush.Main));
                 double[] from = V3.Add(hand, V3.Scale(brush.Dir, brush.Spec.Brush.From));
-                ClosestBetween(eye, them, from, brush.Tip, out double[] onFirst, out double[] onSecond);
-                if (V3.Length(V3.Sub(onFirst, onSecond)) < FieldJs.Num(brush.Spec.Radius)) return true;
+                Closest closest = Contacts.ClosestBetween(eye, them, from, brush.Tip);
+                if (V3.Length(V3.Sub(closest.OnFirst, closest.OnSecond)) < FieldJs.Num(brush.Spec.Radius)) return true;
             }
             return false;
         }

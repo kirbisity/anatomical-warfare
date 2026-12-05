@@ -1,8 +1,9 @@
 // src/physics/walkfield.js (slice C7.5d): walk fields: how far the nearest man of a side would have to walk to reach any spot of a battlefield
 // with works on it (walls gone round, ditches climbed), spread once for the whole field from the men outward (Dijkstra's). Every function in
 // the source's order, whole.
-// Module state: `walkGrids` (:53, a WeakMap by walls array) is a transparent memo, the world's MemoTables.WalkGrids (a walls array is its
-// works' own or one wallsOf built from them); the heap (:194-221) is scratch, EngineState.WalkHeap (per world). A grid's `steps` is
+// Module state: `walkGrids` (:53, a WeakMap by walls array) is an identity memo, the world's MemoTables.WalkGrids (a walls array is its
+// works' own or one wallsOf built from them), seeded from a loaded world by SeedLoaded (not the source's: a JS world is never loaded);
+// the heap (:194-221) is scratch, EngineState.WalkHeap (per world). A grid's `steps` is
 // a Float32Array ([F32]): a step's cost is stored rounded to single precision, and read back widened (the first ask returns the double, as the
 // source's does). Calls into other slices' code are placeholders that throw (inFight: C7.3b).
 using System;
@@ -80,8 +81,29 @@ namespace Hacs.Sim.Physics
             List<Wall> walls = FieldWorks.WallsOf(works, world);
             if (world.Memo.WalkGrids.TryGetValue(walls, out Grid known)) return known;
             Grid grid = MakeWalkGrid(world.Arena, works, walls);
-            world.Memo.WalkGrids[walls] = grid;
+            world.Memo.WalkGrids.AddOrUpdate(walls, grid);
             return grid;
+        }
+
+        /// <summary>
+        /// Not the source's (a JS world is never loaded): puts a loaded world's own objects back in the memos the source made them in, so
+        /// it goes on as the JS world did. Each walk field's grid under its walls array (walkGrids, :53: walkFieldOf, :304, keeps a field
+        /// whose grid is the one asked for, and the grid's step costs are the ones already written) and the grid's works under their spec
+        /// (fieldworks.js:192 compiledWorks: a loaded fighter.alongWall.wall is a wall of the works WorksOf hands out). A world with no walk
+        /// field has none to give: its works compile afresh. For the load, after LoadProbe (I1 wires it); seeding twice is seeding once.
+        /// </summary>
+        public static void SeedLoaded(World world)
+        {
+            if (world.WalkFields == null) return;
+            var corners = new List<string>();
+            world.WalkFields.KeysInto(corners);
+            for (int c = 0; c < corners.Count; c++)
+            {
+                Grid grid = world.WalkFields[corners[c]]?.Grid;
+                if (grid?.Walls == null) continue;
+                world.Memo.WalkGrids.AddOrUpdate(grid.Walls, grid);
+                if (grid.Works?.Spec != null) world.Memo.CompiledWorks.AddOrUpdate(grid.Works.Spec, grid.Works);
+            }
         }
 
         /// <summary>makeWalkGrid (:64).</summary>
@@ -269,7 +291,7 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>walkHeapPush (:198).</summary>
-        private static void WalkHeapPush(WalkHeap heap, double key, int node)
+        public static void WalkHeapPush(WalkHeap heap, double key, int node)
         {
             if (heap.Size == heap.Keys.Length)
             {
@@ -295,7 +317,7 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>walkHeapPop (:222): takes the least entry off the heap: its node (its walk left in heap.Top).</summary>
-        private static int WalkHeapPop(WalkHeap heap)
+        public static int WalkHeapPop(WalkHeap heap)
         {
             int node = heap.Nodes[0];
             heap.Top = heap.Keys[0];
