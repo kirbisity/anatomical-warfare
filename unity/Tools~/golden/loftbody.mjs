@@ -117,7 +117,8 @@ function readReplay(name) {
   at = 4;
   const version = u16();
   // (v6, slice G6: a SHIELDS table after the weapons, 22 ARMS channels a man; the particles and the body blocks are as before)
-  if (version < 2 || version > 7) throw new Error(`${name}: HRPL v${version}, this reads v2 to v7`);
+  // (v8, slice G5c: an EXPR block of 15 bytes a man drawn in full at the end of each frame; skipped below)
+  if (version < 2 || version > 8) throw new Error(`${name}: HRPL v${version}, this reads v2 to v8`);
   u16();
   f32r();
   u16();
@@ -134,6 +135,7 @@ function readReplay(name) {
   if (version >= 6) { const shields = u8(); for (let i = 0; i < shields; i += 1) { str(); at += 4; } }
   const count = u16();
   const channels = [];
+  let exprMen = 0;
   for (let i = 0; i < count; i += 1) {
     str(); str(); u8();
     at += 6 * 4 + 9 * 4;
@@ -147,7 +149,7 @@ function readReplay(name) {
     }
     at += 1 + 2 + (2 + 2 + 10 + 36) * 8;
     // (v3's BASE block, slice G3: u8 present, then 28 scalars and 1950 ring values, doubles)
-    if (version >= 3 && u8()) at += (28 + 1950) * 8;
+    if (version >= 3 && u8()) { at += (28 + 1950) * 8; exprMen += 1; }
     // (v4's HORSE block, slice G7)
     if (version >= 4 && horse) { at += 2; str(); str(); str(); at += 1 + 1 + 4; }
     // (v7, G4-W0: the OUTFIT block, dressrecord.mjs; none of the body's)
@@ -167,6 +169,7 @@ function readReplay(name) {
       row.push(Array.from({ length: 15 }, (_, p) => [0, 1, 2].map((axis) => Math.fround(Math.fround(state[f][p * 3 + axis]) * q))));
     }
     particles.push(row);
+    if (version >= 8) at += exprMen * 15;
   }
   return { frames, count, particles };
 }

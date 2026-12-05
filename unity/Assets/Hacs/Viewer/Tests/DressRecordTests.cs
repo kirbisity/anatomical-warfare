@@ -170,7 +170,7 @@ namespace Hacs.Viewer.Tests
             RecordedJsFrames old = RecordedJsFrames.FromFile(Path.Combine(Viewer, "Tests", "Fixtures", "staff-v6.bytes"));
             RecordedJsFrames now = Load("staff");
             Assert.AreEqual(6, old.FileVersion);
-            Assert.AreEqual(7, now.FileVersion);
+            Assert.AreEqual(RecordedJsFrames.Version, now.FileVersion);
             Assert.IsNull(old.Fighter(0).Dress, "v6 has no OUTFIT block");
             Assert.NotNull(now.Fighter(0).Dress);
             Assert.AreEqual(0, DressEvents.Of(old.Events).Count);

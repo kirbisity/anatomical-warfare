@@ -85,6 +85,9 @@ namespace Hacs.Viewer
         /// <summary>Whether fighter <paramref name="i"/> is drawn lofted (else as G1's figure: a source without bodies).</summary>
         public bool Lofted(int i) => i < _men.Length && _men[i] != null;
 
+        /// <summary>The bone frames fighter <paramref name="i"/> was last posed with (null: not lofted). Read-only: the helmets and scabbards ride on them (slice G4-W2).</summary>
+        public BoneFrame[] FramesOf(int i) => Lofted(i) && _men[i].HasPrevious ? _men[i].Frames : null;
+
         /// <summary>Whether fighter <paramref name="i"/> was left out of the last frame (a crowd man off screen: nothing of him drawn).</summary>
         public bool Culled(int i) => i < _culled.Length && _culled[i];
 

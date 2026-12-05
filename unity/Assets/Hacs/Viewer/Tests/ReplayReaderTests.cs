@@ -323,7 +323,7 @@ namespace Hacs.Viewer.Tests
             Short("name"); Long("ä");
         }
 
-        /// <summary>A two-man, two-frame HRPL file, uncompressed (the reader takes either), of version 1 to 7, as replay.mjs lays it out.</summary>
+        /// <summary>A two-man, two-frame HRPL file, uncompressed (the reader takes either), of version 1 to 8, as replay.mjs lays it out.</summary>
         internal static byte[] Stream(int version)
         {
             const float quantum = 0.5f;
@@ -371,11 +371,14 @@ namespace Hacs.Viewer.Tests
                 w.Write(new byte[11]);
                 for (int c = 0; c < channels; c++) w.Write(i * 2 + (c == 0 ? 0 : c));
             }
+            // (v8, G5c: the EXPR block of each frame, for the one man drawn in full: 15 bytes, frame 0's 0 to 14 and frame 1's 100 to 114)
+            if (version >= 8) for (int k = 0; k < FaceExprFrame.Bytes; k++) w.Write((byte)k);
             for (int i = 0; i < 2; i++)
             {
                 w.Write(new byte[11]);
                 for (int c = 0; c < channels; c++) w.Write((short)(c == 0 ? 1 : 0));
             }
+            if (version >= 8) for (int k = 0; k < FaceExprFrame.Bytes; k++) w.Write((byte)(100 + k));
             // one event (in frame 1), its kind and its text
             w.Write((uint)1); w.Write((uint)1); w.Write((byte)0); w.Write((short)0); w.Write((short)1); w.Write((ushort)0); w.Write(0); w.Write(0); w.Write(0);
             w.Write((byte)1); Str("hit");

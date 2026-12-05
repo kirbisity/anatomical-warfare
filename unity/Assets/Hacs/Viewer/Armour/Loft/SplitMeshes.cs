@@ -1,0 +1,123 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Hacs.Viewer
+{
+    /// <summary>One drawn part of a split body: which material it wears and which submesh of <see cref="SplitMesh.Mesh"/> it is.</summary>
+    public sealed class SplitPart
+    {
+        public SplitRole Role;
+        /// <summary>The armour tile's kind for <see cref="SplitRole.Tile"/> ('plate', 'yokohagi'...), else null.</summary>
+        public string Kind;
+        public int Submesh;
+    }
+
+    /// <summary>A lofted body's split meshes as one Unity mesh: the vertices once, a submesh a part (the page shares one geometry between its meshes alike).</summary>
+    public sealed class SplitMesh
+    {
+        public Mesh Mesh;
+        public SplitPart[] Parts;
+    }
+
+    /// <summary>
+    /// The split of src/render.js skinParts made into a Unity mesh for <c>Hacs/Armour</c>: as <see cref="BodyMeshes"/> makes the plain body's (the JS
+    /// world's points with z mirrored, each triangle wound the other way, the four bones in uv2 and their weights in uv3), plus the paint in the vertex
+    /// colours, the loft's tile or cloth coordinates in uv0 and tangents made from them (the page's normal maps are read without tangents, by derivatives).
+    /// </summary>
+    public static class SplitMeshes
+    {
+        public static SplitMesh Build(string name, int vertices, float[] positions, float[] normals, int[] skinIndex, float[] skinWeight, float[] colors, float[] uvs, SplitParts parts)
+        {
+            var points = new Vector3[vertices];
+            var turned = new Vector3[vertices];
+            var bones = new List<Vector4>(vertices);
+            var weights = new List<Vector4>(vertices);
+            var paint = new Color[vertices];
+            var uv0 = uvs != null ? new Vector2[vertices] : null;
+            for (int v = 0; v < vertices; v++)
+            {
+                points[v] = new Vector3(positions[v * 3], positions[v * 3 + 1], -positions[v * 3 + 2]);
+                turned[v] = new Vector3(normals[v * 3], normals[v * 3 + 1], -normals[v * 3 + 2]);
+                bones.Add(new Vector4(skinIndex[v * 4], skinIndex[v * 4 + 1], skinIndex[v * 4 + 2], skinIndex[v * 4 + 3]));
+                weights.Add(new Vector4(skinWeight[v * 4], skinWeight[v * 4 + 1], skinWeight[v * 4 + 2], skinWeight[v * 4 + 3]));
+                paint[v] = new Color(colors[v * 3], colors[v * 3 + 1], colors[v * 3 + 2], 1f);
+                if (uv0 != null) uv0[v] = new Vector2(uvs[v * 2], uvs[v * 2 + 1]);
+            }
+            var lists = new List<int[]>();
+            var list = new List<SplitPart>();
+            void Add(SplitRole role, string kind, int[] indices)
+            {
+                if (indices.Length == 0) return;
+                list.Add(new SplitPart { Role = role, Kind = kind, Submesh = lists.Count });
+                lists.Add(indices);
+            }
+            Add(SplitRole.Body, null, parts.Body);
+            Add(SplitRole.Steel, null, parts.Steel);
+            for (int k = 0; k < parts.Kinds.Length; k++) Add(SplitRole.Tile, parts.Kinds[k], parts.Tiles[k]);
+            Add(SplitRole.Cloth, null, parts.Cloth);
+            Add(SplitRole.Foil, null, parts.Foil);
+            Add(SplitRole.Worn, null, parts.Worn);
+
+            var mesh = new Mesh { name = name, indexFormat = vertices > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+            mesh.vertices = points;
+            mesh.normals = turned;
+            mesh.colors = paint;
+            if (uv0 != null)
+            {
+                mesh.uv = uv0;
+                mesh.tangents = Tangents(points, turned, uv0, lists);
+            }
+            mesh.SetUVs(2, bones);
+            mesh.SetUVs(3, weights);
+            mesh.subMeshCount = lists.Count;
+            for (int s = 0; s < lists.Count; s++)
+            {
+                int[] indices = lists[s];
+                var triangles = new int[indices.Length];
+                for (int t = 0; t < indices.Length; t += 3)
+                {
+                    triangles[t] = indices[t];
+                    triangles[t + 1] = indices[t + 2];
+                    triangles[t + 2] = indices[t + 1];
+                }
+                mesh.SetTriangles(triangles, s, false);
+            }
+            mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);
+            return new SplitMesh { Mesh = mesh, Parts = list.ToArray() };
+        }
+
+        /// <summary>Each vertex's tangent from its triangles' uv gradients (summed, made orthogonal to the normal); w is the handedness.</summary>
+        public static Vector4[] Tangents(Vector3[] points, Vector3[] normals, Vector2[] uvs, List<int[]> lists)
+        {
+            var tan = new Vector3[points.Length];
+            var bitan = new Vector3[points.Length];
+            foreach (int[] indices in lists)
+                for (int t = 0; t < indices.Length; t += 3)
+                {
+                    int a = indices[t], b = indices[t + 1], c = indices[t + 2];
+                    Vector3 e1 = points[b] - points[a], e2 = points[c] - points[a];
+                    Vector2 d1 = uvs[b] - uvs[a], d2 = uvs[c] - uvs[a];
+                    float det = d1.x * d2.y - d2.x * d1.y;
+                    if (!(Mathf.Abs(det) > 1e-12f)) continue;
+                    Vector3 tu = (e1 * d2.y - e2 * d1.y) / det, tv = (e2 * d1.x - e1 * d2.x) / det;
+                    if (float.IsNaN(tu.x + tu.y + tu.z + tv.x + tv.y + tv.z)) continue;
+                    tan[a] += tu; tan[b] += tu; tan[c] += tu;
+                    bitan[a] += tv; bitan[b] += tv; bitan[c] += tv;
+                }
+            var result = new Vector4[points.Length];
+            for (int v = 0; v < points.Length; v++)
+            {
+                Vector3 n = normals[v];
+                Vector3 t = tan[v] - n * Vector3.Dot(n, tan[v]);
+                if (t.sqrMagnitude < 1e-20f) t = Mathf.Abs(n.y) < 0.9f ? Vector3.Cross(n, Vector3.up) : Vector3.Cross(n, Vector3.right);
+                t.Normalize();
+                // (The mirror in z that the mesh is made in turns the winding; the handedness is measured in the mirrored space itself.)
+                float w = Vector3.Dot(Vector3.Cross(n, t), bitan[v]) < 0f ? -1f : 1f;
+                result[v] = new Vector4(t.x, t.y, t.z, w);
+            }
+            return result;
+        }
+    }
+}

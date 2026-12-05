@@ -45,6 +45,7 @@ namespace Hacs.Viewer
         private IFrameSource _source;
         private FrameBuffer _a, _b, _mix;
         private FigureRenderer _figures;
+        private HelmetDresser _helmets;
         private BodyRenderer _bodies;
         private HorseRenderer _horses;
         private ArenaView _arena;
@@ -68,11 +69,19 @@ namespace Hacs.Viewer
         public Playback Playback => _playback;
         public OrbitRig Rig => _rig;
         public FigureRenderer Figures => _figures;
+        public HelmetDresser Helmets => _helmets;
         public BodyRenderer Bodies => _bodies;
         public HorseRenderer Horses => _horses;
         public int ReplayCount => replays.Length;
         public string ReplayName(int index) => replays[index].name;
         public Camera ViewCamera => viewCamera;
+
+        /// <summary>
+        /// Hooks for a second look (the showcase, Hacs.Viewer.Showcase): <see cref="Opened"/> is raised when a fight has been opened and lit as the page lights it,
+        /// and <see cref="AfterCameraPlaced"/> after each frame's camera is placed, before anything is drawn (it may move the camera). Both are null in the parity look.
+        /// </summary>
+        public event Action<BattleViewer> Opened;
+        public Action<BattleViewer> AfterCameraPlaced;
 
         /// <summary>The blended frame the last <see cref="DrawFrame"/> drew (for the editor's captures and tests).</summary>
         public FrameBuffer Drawn => _mix;
@@ -133,6 +142,9 @@ namespace Hacs.Viewer
                 arms = new WeaponRenderer(new WeaponMeshes(WeaponMeshFile.FromBytes(weaponMeshes.bytes)), propMaterial);
             }
             _figures = new FigureRenderer(material, true, arms);
+            // (G4-W2: the page's helmets, plumes, crests and scabbards, where the duel's men have them baked; the others keep G1's ellipsoid)
+            HelmetMeshes helmets = HelmetMeshes.FromResources();
+            if (helmets != null) _figures.Helmets = _helmets = new HelmetDresser(helmets);
             _bodies = new BodyRenderer(skinMaterial);
             _arena = new ArenaView(transform, material, groundMaterial, overlayMaterial, skyMaterial);
             if (horseMaterial == null) horseMaterial = new Material(FindShader(HorseShader));
@@ -220,6 +232,7 @@ namespace Hacs.Viewer
             _lastFrame = -1;
             _status = source.Title;
             _statusLabel = "<color=#cccccc>" + _status + "</color>";
+            Opened?.Invoke(this);
         }
 
         // ---- a frame
@@ -255,8 +268,10 @@ namespace Hacs.Viewer
             _rig.Update(Time.unscaledDeltaTime, centre, spread, _snap);
             _snap = false;
             _rig.Place(viewCamera.transform);
+            AfterCameraPlaced?.Invoke(this);
             _arena.Follow(viewCamera.transform.position);
             _bodies.Draw(_source, _mix, viewCamera);
+            _helmets?.Draw(_source, _bodies, _a.Frame);
             _horses.Draw(_source, _bodies.Posed, _bodies, _a.Frame);
             _heads?.Draw(_source, _bodies, viewCamera);
             _figures.Draw(_source, _bodies.Posed, _bodies, _horses, _heads);
