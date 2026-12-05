@@ -4,7 +4,9 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
+using Hacs.Sim.Physics;
 
 namespace Hacs.Sim.Bench
 {
@@ -19,6 +21,9 @@ namespace Hacs.Sim.Bench
         private const int Draws = 10_000_000;
         private const int Hashes = 1_000_000;
         private const int Numbers = 200_000;
+        private const int ConfigLoads = 50;
+        private const int ConfigReads = 20_000_000;
+        private const int ConfigPerturbs = 2000;
 
         private static int Main()
         {
@@ -28,6 +33,9 @@ namespace Hacs.Sim.Bench
             for (int i = 0; i < texts.Length; i++)
                 texts[i] = i % 2 == 0 ? (i % 1000) + "." + (i * 7919L) % 1000003 : "0." + (i * 104729L) % 1000003 + (i * 7919L) % 1000003 + (i * 31L) % 1000003;
             string dataDir = FindData();
+
+            Tables loaded = Tables.Load(name => File.ReadAllText(Path.Combine(dataDir, name)));
+            Tables lowGravity = loaded.Perturbed("physics/config.js:WORLD.gravity*0.5");
 
             var workloads = new List<KeyValuePair<string, Func<string>>>
             {
@@ -67,6 +75,33 @@ namespace Hacs.Sim.Bench
                     }
                     return chars.ToString(CultureInfo.InvariantCulture);
                 }),
+                new KeyValuePair<string, Func<string>>("config.load", () =>
+                {
+                    double sum = 0;
+                    for (int i = 0; i < ConfigLoads; i++)
+                    {
+                        Config config = Tables.Load(name => File.ReadAllText(Path.Combine(dataDir, name))).Config;
+                        sum += Probe(config.World, config.Spacing, i);
+                    }
+                    return sum.ToString("R", CultureInfo.InvariantCulture);
+                }),
+                new KeyValuePair<string, Func<string>>("config.read", () =>
+                {
+                    double sum = 0;
+                    for (int i = 0; i < ConfigReads; i++) sum += Probe((i & 1) == 0 ? loaded.Config.World : lowGravity.Config.World, loaded.Config.Spacing, i);
+                    return sum.ToString("R", CultureInfo.InvariantCulture);
+                }),
+                new KeyValuePair<string, Func<string>>("config.perturb", () =>
+                {
+                    double sum = 0;
+                    for (int i = 0; i < ConfigPerturbs; i++)
+                    {
+                        Config copy = loaded.Config.Clone();
+                        copy.World.Fists.Bare.Radius *= 1 + (i & 3) / 8.0;
+                        sum += Probe(copy.World, copy.Spacing, i);
+                    }
+                    return sum.ToString("R", CultureInfo.InvariantCulture);
+                }),
             };
 
             var json = new StringBuilder("{\"runtime\":\"dotnet\",\"results\":[");
@@ -90,6 +125,10 @@ namespace Hacs.Sim.Bench
             Console.WriteLine(json.Append("]}"));
             return 0;
         }
+
+        // Seven leaves of WORLD and SPACING (same expression in Tools~/bench/bench.mjs).
+        private static double Probe(CfgWorld w, CfgSpacing s, int i) =>
+            w.Gravity + w.Substeps * (i & 3) + w.Fists.Bare.Radius + w.Fists.Gloved.ContactSeconds * (i & 7) + w.BlindsideAngle + w.Skill.EdgeTilt[1] + s.Foot;
 
         private static string FindData()
         {
