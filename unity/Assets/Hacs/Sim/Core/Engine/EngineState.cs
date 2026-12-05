@@ -7,6 +7,7 @@
 // unity/Tools~/probe-fields.json, is written from the [Lives] and [Memo] attributes below by Tools~/gen-shape.mjs, and
 // EngineFrameTests fails when it is stale.
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Engine
@@ -59,6 +60,12 @@ namespace Hacs.Sim.Engine
         /// closure per step (I1a). Not the source's state: a get-only property, not a field, so the probe list and the codec never see it.
         /// </summary>
         public Physics.PressFooting PressFooting { get; } = new Physics.PressFooting();
+
+        /// <summary>
+        /// physics/walkfield.js:194-221 the open set of a walk field being made (walkHeapKeys, walkHeapNodes, walkHeapSize, walkHeapTop): Scratch,
+        /// emptied before every use (spreadWalkField). Get-only, not a field: not module state a probe dumps (C7.5d).
+        /// </summary>
+        public Physics.WalkHeap WalkHeap { get; } = new Physics.WalkHeap();
     }
 
     /// <summary>
@@ -202,5 +209,21 @@ namespace Hacs.Sim.Engine
 
         /// <summary>physics.js:8147 handStrikerCache, the two hand strikers by fist radius: transparent (C7.4a: strikers are only read). Get-only, as Weapons above.</summary>
         public Physics.ContactsMemo Contacts { get; } = new Physics.ContactsMemo();
+
+        /// <summary>
+        /// physics/fieldworks.js:192 `compiledWorks` (a WeakMap): the compiled works by the level's works spec (FieldWorks.WorksOf). An identity
+        /// memo (C7.5d): nothing writes into compiled works, but their walls are compared by reference (`fighter.alongWall.wall`,
+        /// fieldworks.js:678) and key walkGrids. Weak as the WeakMap (and LEVEL_CUTS, D15). Get-only, not dumped (the JS probe cannot reach
+        /// a module's WeakMap): a loaded world's own compiled works, its walk grids' `works`, are put back by WalkFieldFns.SeedLoaded.
+        /// </summary>
+        public ConditionalWeakTable<Works, GridWorks> CompiledWorks { get; } = new ConditionalWeakTable<Works, GridWorks>();
+
+        /// <summary>
+        /// physics/walkfield.js:53 `walkGrids` (a WeakMap): the walk grid by the walls array it was made for, the works' own or one wallsOf built
+        /// (null for works with no walls or ditches). An identity memo (C7.5d): a grid's step costs are written as asked (walkfield.js:188, a
+        /// Float32Array: a warm grid's cost is the cold one's rounded) and walkFieldOf (:304) remakes a field whose grid is not this one. Weak
+        /// as the WeakMap. Get-only, not dumped: a loaded world's grids (`world.walkFields[].grid`) are put back by WalkFieldFns.SeedLoaded.
+        /// </summary>
+        public ConditionalWeakTable<List<Wall>, Grid> WalkGrids { get; } = new ConditionalWeakTable<List<Wall>, Grid>();
     }
 }

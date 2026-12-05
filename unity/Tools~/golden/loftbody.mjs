@@ -115,7 +115,7 @@ function readReplay(name) {
   if (raw.toString('latin1', 0, 4) !== 'HRPL') throw new Error(`${name}: not HRPL`);
   at = 4;
   const version = u16();
-  if (version !== 2) throw new Error(`${name}: HRPL v${version}, this reads v2`);
+  if (version < 2 || version > 4) throw new Error(`${name}: HRPL v${version}, this reads v2 to v4`);
   u16();
   f32r();
   u16();
@@ -139,9 +139,13 @@ function readReplay(name) {
       const capsules = u8();
       const legs = u8();
       at += capsules * 4;
-      horse = capsules * 6 + legs * 9;
+      horse = capsules * 6 + legs * 9 + (version >= 4 ? 16 : 0);
     }
     at += 1 + 2 + (2 + 2 + 10 + 36) * 8;
+    // (v3's BASE block, slice G3: u8 present, then 28 scalars and 1950 ring values, doubles)
+    if (version >= 3 && u8()) at += (28 + 1950) * 8;
+    // (v4's HORSE block, slice G7)
+    if (version >= 4 && horse) { at += 2; str(); str(); str(); at += 1 + 1 + 4; }
     channels.push(45 + 6 + 6 + 3 + horse);
   }
   // Each frame's particles of each fighter, as the reader's floats: the absolute integer times the float32 quantum, in float32.
@@ -376,7 +380,8 @@ function make() {
 const skinTones = await load('src/skintones.js');
 const text = make();
 if (process.argv.includes('--check')) {
-  const same = existsSync(OUT) && readFileSync(OUT, 'utf8') === text;
+  // (Ignoring line endings: the repo checks out CRLF on Windows, as genfile.mjs does.)
+  const same = existsSync(OUT) && readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') === text.replace(/\r\n/g, '\n');
   console.log(`loftbody.json: ${text.length} bytes, ${same ? 'the same as the file on disk' : 'DIFFERENT or missing'}`);
   process.exit(same ? 0 : 1);
 }

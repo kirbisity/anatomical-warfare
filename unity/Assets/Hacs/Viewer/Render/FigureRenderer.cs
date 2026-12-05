@@ -35,7 +35,7 @@ namespace Hacs.Viewer
         /// Draw the frame's fighters. <paramref name="bodies"/> (may be null): the men whose skins it draws get only their head, hands, feet, kit
         /// and horse here, and a man it left out (a crowd man off screen) nothing.
         /// </summary>
-        public void Draw(IFrameSource source, FrameBuffer frame, BodyRenderer bodies = null)
+        public void Draw(IFrameSource source, FrameBuffer frame, BodyRenderer bodies = null, HorseRenderer horses = null)
         {
             _limbs.ResetStats(); _balls.ResetStats(); _discs.ResetStats(); _boxes.ResetStats();
             bool crowd = source.FighterCount > 6;
@@ -43,7 +43,7 @@ namespace Hacs.Viewer
             {
                 if (bodies != null && bodies.Culled(i)) continue;
                 FighterInfo info = source.Fighter(i);
-                if (info.Horse != null) DrawHorse(info, frame, i);
+                if (info.Horse != null && !(horses != null && horses.Draws(i))) DrawHorse(info, frame, i);
                 DrawMan(info, frame, i, crowd, bodies != null && bodies.Lofted(i));
                 DrawWeapons(source, frame, i);
                 DrawShield(info, frame, i);

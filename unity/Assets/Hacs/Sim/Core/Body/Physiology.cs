@@ -127,7 +127,14 @@ namespace Hacs.Sim.Body
 
     public static class Physiology
     {
-        private static double ExerciseOf(BodyInputs inputs) => inputs.Exercise ?? double.NaN;
+        /// <summary>
+        /// `inputs.exercise` in arithmetic (physiology.js:69, :145, :241, :303): a key holding null is 0, an absent or undefined one NaN, as JS
+        /// reads them. BodyInputs.Exercise is null for both; the record's keys tell them apart (a BodyInputs made in code with no keys: NaN).
+        /// </summary>
+        private static double ExerciseOf(BodyInputs inputs) => inputs.Exercise ?? (inputs.IsUndefined("exercise") ? double.NaN : 0);
+
+        /// <summary>`${inputs.exercise}` in the settled bodies' key: "null" for a key holding null, "undefined" for an absent one.</summary>
+        private static string ExerciseKey(BodyInputs inputs) => inputs.Exercise.HasValue || inputs.IsUndefined("exercise") ? KeyOf(inputs.Exercise) : "null";
 
         /// <summary>Exercise hours a week for an exercise level.</summary>
         public static double ExerciseHours(Tables t, double level)
@@ -240,7 +247,7 @@ namespace Hacs.Sim.Body
         {
             if (cache == null) return SimulateComposition(t, inputs, frameLean);
             // The source's key is the template text of the six values; the same values by their bits (-0 and 0 are the one text "0").
-            string key = (inputs.Sex ?? "undefined") + "|" + KeyOf(inputs.HeightCm) + "|" + KeyOf(inputs.Age) + "|" + KeyOf(inputs.Exercise) + "|" + KeyOf(inputs.Calories) + "|" + KeyOf(frameLean);
+            string key = (inputs.Sex ?? "undefined") + "|" + KeyOf(inputs.HeightCm) + "|" + KeyOf(inputs.Age) + "|" + ExerciseKey(inputs) + "|" + KeyOf(inputs.Calories) + "|" + KeyOf(frameLean);
             if (cache.Bodies.TryGetValue(key, out SettledBody known)) return known.Copy();
             SettledBody settled = SimulateComposition(t, inputs, frameLean);
             if (cache.Bodies.Count > 2000) cache.Bodies.Clear();
