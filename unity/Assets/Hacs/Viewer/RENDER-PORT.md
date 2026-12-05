@@ -241,6 +241,21 @@ The sallet with its bevor, the kabuto with its menpo mask, the plumes and crest,
 - Drawn at rest: the shikoro, the haguma plume and the hanging mail swing on the page (`pagodaSwing`, `maneSwing`, `hangingSwing`). Not carried: the ink outlines, the toon bands,
   the steel's reflection, the armour decoration (brass) over the steel, `fitHeadgear` and `fitMasksToFace` (they measure the drawn head: G5).
 
+## The horse's mane, tail, tack and bard (G7b)
+
+- The page lays the tack and the bard over surfaces measured off the user's horse model (`horsebase.js horseBaseFit`); `horsemesh.js buildHorseModel` builds each model once per key
+  `[breed, barding, style, coat, seed, 'c', 'full', corner, 'model']` (the withers are not in it). `unity/Tools~/horsetackbake.mjs` runs those builders in Node on threelite and bakes
+  every piece (body, neck, head, ear, stirrup ring, tread, leather; soft, metal, detail tiles) into `Resources/hacs-horsetack.bytes` (format `HHTK`, documented in the tool's header).
+  `golden/horsetack.mjs --check` writes both that file and `Tests/Golden/horsetack.json`. The C# does not rebuild a model: a horse whose model is not baked has no tack
+  (the pilots' four horses and five showcase horses are).
+- The dynamic parts are ported, not baked: `HorseHang` (`HorseHair.Advance` is `horsehair.js stepHair`; the mane, tail, stirrups and reins are `horseview.js updateMane`,
+  `updateTail`, `updateStirrups`, `updateReins`). The hang runs on the frame number: a step of 1 to 3 frames is dt delta/60, any other (a seek) resets the chains.
+- Bones: the horse's 15 plus 7 (`HorseTackRenderer.BonesPerHorse` = 22): 15/16 the irons, 17/18 the leathers, 19 the neck's world matrix, 20 the head's, 21 the world (reins).
+  Static pieces carry `uv2` = bone and `uv3` = (1,0,0,0); mane = 19, tail = 0, reins = 21 (lines). Drawn with `Hacs/Armour` (modes body, steel, tile), instanced per submesh.
+- HRPL v10 adds a TACK block after the FACE block (order OUTFIT v7, FACE v9, TACK v10) of a fighter with a horse: corner colour, and `horse.finish` (style, steel, lace, cloth, gold). `horsetackrecord.mjs`.
+- The look hooks: L1 (the official look) takes over `HorseTackRenderer.Materials(tile, kind, lace)` (and `TintOf` for the finish colours).
+- Captures: `ViewerCapture.CaptureHorse -captureOut DIR [-captureFight mounted -captureFrames 0,150,300 -captureRider N]`: three-quarter, side and head close.
+
 ## Heads and photo faces (G5a)
 
 The head of a man drawn in full is the page's: the 72 x 117 lattice of `head.js` (five base heads mixed by `faceMorph`'s shares, the per-face PCA residual, the skirt, the neck join into the

@@ -18,6 +18,7 @@ namespace Hacs.Viewer
     {
         public const string InstancedShader = "Hacs/Instanced", SkinnedShader = "Hacs/Skinned", PropShader = "Hacs/Props";
         public const string HorseShader = "Hacs/SkinnedHorse";
+        public const string ArmourShader = "Hacs/Armour";
         public const string FaceShader = "Hacs/Face";
         private static readonly float[] Speeds = Playback.Speeds;
         private static readonly string[] SpeedLabels = SpeedLabelsOf(Speeds);
@@ -161,7 +162,12 @@ namespace Hacs.Viewer
             _arena = new ArenaView(transform, material, groundMaterial, overlayMaterial, skyMaterial) { Official = official };
             if (horseMaterial == null) horseMaterial = new Material(FindShader(HorseShader));
             horseMaterial.enableInstancing = true;
-            _horses = new HorseRenderer(horseMaterial);
+            // (G7b: the horses' tack, bard and hair, baked by unity/Tools~/golden/horsetack.mjs; none where the file or the armour shader is not there)
+            HorseTackRenderer tack = null;
+            TextAsset tackBytes = Resources.Load<TextAsset>("hacs-horsetack");
+            Shader armour = Shader.Find(ArmourShader);
+            if (tackBytes != null && armour != null) tack = new HorseTackRenderer(TackFile.FromBytes(tackBytes.bytes), armour);
+            _horses = new HorseRenderer(horseMaterial, tack);
             // (slice G5a: the photo heads; a viewer put together without the face materials draws G1's balls)
             if (faceMaterial != null && paintedFaceMaterial != null)
             {
