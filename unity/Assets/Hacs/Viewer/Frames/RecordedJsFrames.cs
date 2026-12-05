@@ -19,7 +19,9 @@ namespace Hacs.Viewer
     public sealed class RecordedJsFrames : IFrameSource
     {
         /// <summary>The version written now; <see cref="OldestVersion"/> is read too.</summary>
-        public const int Version = 8, OldestVersion = 1;
+        public const int Version = 9, OldestVersion = 1;
+        /// <summary>The version that added the TACK block of a fighter who rides (slice G7b): horse.corner and horse.finish (unity/Tools~/horsetackrecord.mjs).</summary>
+        public const int TackVersion = 9;
         /// <summary>The version that added each fighter's OUTFIT block and the 'accessory' and 'severed' events (slice G4-W0).</summary>
         public const int DressVersion = 7;
         /// <summary>The version that added the EXPR block (slice G5c): each frame ends with <see cref="FaceExprFrame.Bytes"/> for each man drawn in full. v8 has OUTFIT as v7 does.</summary>
@@ -234,6 +236,7 @@ namespace Hacs.Viewer
                     horse.Gallop = r.F32();
                 }
                 if (version >= DressVersion) info.Dress = DressInputs.Read(raw, ref r.At);
+                if (version >= TackVersion && info.Horse != null) ReadTack(r, info.Horse);
                 _fighters[i] = info;
                 _channelStart[i + 1] = _channelStart[i] + ParticleChannels + 6 + 6 + 3 + (info.Horse?.FloatCount ?? 0) + (version >= ArmsVersion ? ArmsChannels : 0);
             }
@@ -396,6 +399,22 @@ namespace Hacs.Viewer
             }
             for (int k = start + 1; k <= frame; k++) AddDeltas(k, decoder.State);
             decoder.Frame = frame;
+        }
+
+        /// <summary>HRPL v9's TACK block (unity/Tools~/horsetackrecord.mjs): the horse's corner, and its finish if it has one (a number is kept as its #rrggbb text).</summary>
+        private static void ReadTack(Cursor r, HorseInfo horse)
+        {
+            horse.Corner = r.Str();
+            horse.Finished = r.U8() != 0;
+            if (!horse.Finished) return;
+            horse.FinishStyle = r.Str();
+            horse.Finish = new string[4];
+            for (int k = 0; k < 4; k++)
+            {
+                int tag = r.U8();
+                if (tag == 1) horse.Finish[k] = "#" + ((int)r.F64()).ToString("x6");
+                else if (tag == 2) horse.Finish[k] = r.Str();
+            }
         }
 
         /// <summary>A little-endian reader over the inflated file.</summary>

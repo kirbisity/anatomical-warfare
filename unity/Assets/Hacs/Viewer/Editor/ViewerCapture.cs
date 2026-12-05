@@ -63,6 +63,67 @@ namespace Hacs.Viewer.Editor
             });
         }
 
+        /// <summary>
+        /// Slice G7b: the first horse of -captureFight (mounted), at each of -captureFrames (0,150,300), from three cameras laid on it:
+        /// three-quarter, side, and close on the head and saddle. Written as fight-horse-f{frame}-{view}-1600x900.png.
+        /// </summary>
+        public static void CaptureHorse()
+        {
+            string outDir = Argument("-captureOut") ?? throw new ArgumentException("-captureOut <dir> is required");
+            string fight = Argument("-captureFight") ?? "mounted";
+            int rider = int.Parse(Argument("-captureRider") ?? "-1");
+            int[] frames = Array.ConvertAll((Argument("-captureFrames") ?? "0,150,300").Split(','), int.Parse);
+            Directory.CreateDirectory(outDir);
+            BattleViewer viewer = OpenScene();
+            var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
+            viewer.ViewCamera.targetTexture = target;
+            viewer.ViewCamera.aspect = Width / (float)Height;
+            viewer.Open(Array.IndexOf(FightKeys(viewer), fight));
+            viewer.Playback.Playing = false;
+            if (rider < 0)
+                for (int i = 0; i < viewer.Source.FighterCount && rider < 0; i++)
+                    if (HorseRenderer.CanDraw(viewer.Source.Fighter(i))) rider = i;
+            string[] views = { "threequarter", "side", "head" };
+            var shots = new System.Collections.Generic.Queue<(int Frame, int View)>();
+            foreach (int frame in frames) for (int v = 0; v < views.Length; v++) shots.Enqueue((frame, v));
+            (int Frame, int View) now = default;
+            viewer.AfterCameraPlaced = v =>
+            {
+                FrameBuffer buffer = v.Drawn;
+                HorseInfo horse = v.Source.Fighter(rider).Horse;
+                int p = buffer.HorseOffset[rider] + horse.PoseAt;
+                float x = buffer.Horse[p], z = -buffer.Horse[p + 1];
+                float yaw = Mathf.Atan2(buffer.Horse[p + 3], buffer.Horse[p + 2]);
+                var forward = new Vector3(Mathf.Cos(yaw), 0, -Mathf.Sin(yaw));
+                var side = new Vector3(forward.z, 0, -forward.x);
+                float w = horse.Withers;
+                Vector3 centre = new Vector3(x, w * 0.7f, z);
+                Vector3 at, from;
+                switch (now.View)
+                {
+                    case 0: from = centre + (forward * 0.9f + side * 1.1f) * (w * 1.9f) + Vector3.up * w * 0.35f; at = centre; break;
+                    case 1: from = centre + side * (w * 3.2f); at = centre; break;
+                    default: at = centre + forward * (w * 0.55f) + Vector3.up * (w * 0.25f); from = at + (forward * 0.7f + side * 0.7f) * (w * 1.5f) + Vector3.up * w * 0.15f; break;
+                }
+                Transform t = v.ViewCamera.transform;
+                t.position = from;
+                t.LookAt(at);
+            };
+            RunPerTick(() =>
+            {
+                if (shots.Count == 0) { viewer.AfterCameraPlaced = null; viewer.ViewCamera.targetTexture = null; target.Release(); return false; }
+                now = shots.Dequeue();
+                viewer.Playback.SeekFrame(now.Frame);
+                viewer.SnapCamera();
+                Texture2D shot = Render(viewer, target);
+                string path = Path.Combine(outDir, fight + "-horse-f" + now.Frame + "-" + views[now.View] + "-" + Width + "x" + Height + ".png");
+                File.WriteAllBytes(path, shot.EncodeToPNG());
+                Debug.Log("[capture] " + path);
+                UnityEngine.Object.DestroyImmediate(shot);
+                return true;
+            });
+        }
+
         /// <summary>Run <paramref name="step"/> once each editor tick until it returns false (then exit the editor), or throws (then exit 1).</summary>
         private static void RunPerTick(Func<bool> step)
         {

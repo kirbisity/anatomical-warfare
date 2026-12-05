@@ -18,6 +18,7 @@ namespace Hacs.Viewer
     {
         public const string InstancedShader = "Hacs/Instanced", SkinnedShader = "Hacs/Skinned", PropShader = "Hacs/Props";
         public const string HorseShader = "Hacs/SkinnedHorse";
+        public const string ArmourShader = "Hacs/Armour";
         private static readonly float[] Speeds = Playback.Speeds;
         private static readonly string[] SpeedLabels = SpeedLabelsOf(Speeds);
         // (the controls' widths, made once: GUILayout.Width makes an option, and a params call an array, each time)
@@ -137,7 +138,12 @@ namespace Hacs.Viewer
             _arena = new ArenaView(transform, material, groundMaterial, overlayMaterial, skyMaterial);
             if (horseMaterial == null) horseMaterial = new Material(FindShader(HorseShader));
             horseMaterial.enableInstancing = true;
-            _horses = new HorseRenderer(horseMaterial);
+            // (G7b: the horses' tack, bard and hair, baked by unity/Tools~/golden/horsetack.mjs; none where the file or the armour shader is not there)
+            HorseTackRenderer tack = null;
+            TextAsset tackBytes = Resources.Load<TextAsset>("hacs-horsetack");
+            Shader armour = Shader.Find(ArmourShader);
+            if (tackBytes != null && armour != null) tack = new HorseTackRenderer(TackFile.FromBytes(tackBytes.bytes), armour);
+            _horses = new HorseRenderer(horseMaterial, tack);
             
             _loaded = new IFrameSource[replays.Length];
             _pickerLabels = new string[replays.Length];
