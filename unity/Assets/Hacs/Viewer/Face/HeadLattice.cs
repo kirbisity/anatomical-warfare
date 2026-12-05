@@ -15,6 +15,8 @@ namespace Hacs.Viewer
         public int[] Indices, FarIndices;
         public double MouthY, EarZ;
         public int Rows, Stride, LidRow;
+        /// <summary>(G5c) The points in unit space (the JS's `unit`: headExpressions' input) and the lattice's rows' atlas rows (`grid.rows`).</summary>
+        public double[] Unit, RowValues;
         public bool Coarse;
         /// <summary>The vertices on the head's sides, whose nearest is an ear's texture coordinate (uvAt).</summary>
         internal int[] Sides;
@@ -647,6 +649,8 @@ namespace Hacs.Viewer
                 LidRow = lid ? lidRow : rows.Length - 1,
                 Coarse = coarse,
                 Sides = sides.ToArray(),
+                Unit = finalUnit,
+                RowValues = rows,
             };
         }
 
