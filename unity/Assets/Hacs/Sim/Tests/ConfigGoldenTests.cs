@@ -209,6 +209,10 @@ namespace Hacs.Sim.Tests
                 string path = Golden["refused"][i].Text();
                 Assert.Throws<ArgumentException>(() => Loaded.Perturbed("physics/config.js:" + path + "*2"), path);
             }
+            string[] notIndexes = { "01", "1.0", "-0", " 1", "", "+1", "1e0", "00", "0x1" };
+            for (int i = 0; i < notIndexes.Length; i++)
+                Assert.Throws<ArgumentException>(() => Loaded.Config.Clone().Scale("WORLD.skill.edgeTilt." + notIndexes[i], 2), "edgeTilt[\"" + notIndexes[i] + "\"]");
+            Assert.DoesNotThrow(() => Loaded.Config.Clone().Scale("WORLD.skill.edgeTilt.0", 2));
             Assert.Throws<ArgumentException>(() => Loaded.Perturbed("weapons.js:PUNCTURE.joules*0.7"), "another module");
             Assert.Throws<ArgumentException>(() => Loaded.Perturbed("physics/config.js:WORLD.gravity"), "no factor");
             Assert.Throws<ArgumentException>(() => Loaded.Perturbed("physics/config.js:WORLD.gravity*"), "empty factor");

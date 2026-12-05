@@ -38,8 +38,16 @@ namespace Hacs.Sim.Physics
         // `at` is the array's key in the path: the element's index follows it, and ends the path.
         protected static void ScaleElement(double[] a, string[] path, int at, double k)
         {
-            if (at + 2 != path.Length || !int.TryParse(path[at + 1], out int i) || i < 0 || i >= a.Length || i.ToString() != path[at + 1])
-                throw new ArgumentException(string.Join(".", path) + " is not a number of the table");
+            // a canonical array index: digits only, no leading zero unless "0", below the length (as JS's `array["01"]`, `array["1.0"]`, `array["-0"]`, `array[" 1"]` are undefined)
+            string s = at + 2 == path.Length ? path[at + 1] : "";
+            bool canonical = s.Length > 0 && s.Length < 10 && (s.Length == 1 || s[0] != '0');
+            int i = 0;
+            for (int c = 0; canonical && c < s.Length; c++)
+            {
+                canonical = s[c] >= '0' && s[c] <= '9';
+                i = i * 10 + (s[c] - '0');
+            }
+            if (!canonical || i >= a.Length) throw new ArgumentException(string.Join(".", path) + " is not a number of the table");
             a[i] *= k;
         }
     }
