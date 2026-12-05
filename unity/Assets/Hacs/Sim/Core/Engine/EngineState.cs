@@ -2,6 +2,7 @@
 // A fresh World has these as a fresh JS process has them. src/simsnapshot.js does not write them (it writes `world`);
 // a parity probe does, beside the world, in the one row table (design 4.4).
 using System.Collections.Generic;
+using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Engine
 {
@@ -65,13 +66,13 @@ namespace Hacs.Sim.Engine
         /// :6018 `seenExchanges`: cleared and refilled by markSeenExchanges :6046 (called at :5920), read only by unseenExchange
         /// :6086 (called at :5951 under the same `played`). Membership only (`has`): no order.
         /// </summary>
-        [Lives(Lifetime.Scratch)] public HashSet<int> SeenExchanges = new HashSet<int>();
+        [Lives(Lifetime.Scratch)] public OrderedSet<int> SeenExchanges = new OrderedSet<int>();
         /// <summary>:6021-6023: set at :6051-6054, read by watched :6029 and horseWatched :6158 within the same chooseDetail.</summary>
         [Lives(Lifetime.Scratch)] public double WatchX;
         [Lives(Lifetime.Scratch)] public double WatchZ;
         [Lives(Lifetime.Scratch)] public double WatchFar = double.PositiveInfinity;
         [Lives(Lifetime.Scratch)] public List<string> DetailBefore = new List<string>();   // :5902
-        [Lives(Lifetime.Scratch)] public HashSet<int> TargetedIds = new HashSet<int>();    // :5904
+        [Lives(Lifetime.Scratch)] public OrderedSet<int> TargetedIds = new OrderedSet<int>();    // :5904
 
         // ---- scratch ----
         [Lives(Lifetime.Scratch)] public double[] MotorAim = new double[3];           // :6592
