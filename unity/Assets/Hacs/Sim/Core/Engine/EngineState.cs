@@ -168,5 +168,10 @@ namespace Hacs.Sim.Engine
         [Memo("outfits")] public OrderedMap<string, OutfitSpec> SetSpecs = new OrderedMap<string, OutfitSpec>();
         /// <summary>physics/groundplan.js:73 `groundPlans` (a WeakMap, a Map under the probe): plans by terrain, then by `halfX,halfZ`.</summary>
         [Memo("groundplan")] public OrderedMap<Physics.TerrainData, OrderedMap<string, GroundPlan>> GroundPlans = new OrderedMap<Physics.TerrainData, OrderedMap<string, GroundPlan>>();
+        /// <summary>
+        /// weapons.js:2754 `bendReaches`, :3045 `LEVEL_CUTS` (transparent: not dumped, design 1.4) and :1746 NO_BUILD's one object (C6b.1, D15).
+        /// A get-only property, not a field: the codec, the probe list (probefields.mjs) and EngineFrameTests see public fields only.
+        /// </summary>
+        public WeaponsMemo Weapons { get; } = new WeaponsMemo();
     }
 }
