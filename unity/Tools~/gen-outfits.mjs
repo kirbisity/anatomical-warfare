@@ -45,6 +45,10 @@ await generateModule({
     // outfits.js:4384 `regions[region]`; :4401 `layer.regions?.[region]`; a kit's hung pieces and its coverAlso by region (coverage.js).
     'OutfitProtection.regions', 'UnderArmourSpec.regions', 'OutfitGaps.hung', 'OutfitSpec.coverAlso',
   ],
+  // Keys the state's objects of these kinds hold that no table does (E1, the subset check of gen-shape.mjs): a set's patch over a kit
+  // (outfits.js:3786 setSpec, `{ ...spec, ...patch }`) brings its `metalTo` (OUTFIT_SETS' patches; gearTraits reads `spec.metalTo ?? null`,
+  // :4456); gearTraits' `damageDealt` is `{ hand: 1, foot: 1, ...spec.damageDealt }` (:4532).
+  samples: { OutfitSpec: { metalTo: ['steel'] }, OutfitDamageDealt: { foot: 1 } },
   derived: {
     OUTFIT_KEYS: { type: 'string[]', expr: 'TableRead.KeysOf(Outfits)', doc: 'Object.keys(OUTFITS), computed at load as the module does.' },
     PICKABLE_OUTFIT_KEYS: { type: 'string[]', expr: 'PickableKeys(Outfits, OutfitKeys)', doc: 'the outfits the builders offer, computed at load as the module does (OutfitsTables.cs).' },

@@ -43,6 +43,51 @@ namespace Hacs.Sim
         /// </summary>
         internal void SetKeysFromRow(string[] keys, string[] undefinedKeys) => SetKeys(keys, undefinedKeys);
 
+        /// <summary>Whether <paramref name="key"/> is a key of this class (a field binds it); a TableMap takes any key.</summary>
+        protected abstract bool IsKey(string key);
+
+        /// <summary>
+        /// JS <c>o.key = value</c> on an object made in code (a mutable record: the caller sets the field): the key joins Object.keys, last if
+        /// it is new, and no longer holds undefined; <paramref name="undefinedValue"/> true for <c>o.key = undefined</c>.
+        /// </summary>
+        public void SetKey(string key, bool undefinedValue = false)
+        {
+            if (!IsKey(key)) throw new ArgumentException(GetType().Name + " has no key " + key);
+            if (!Has(key))
+            {
+                var keys = new string[_keys.Length + 1];
+                Array.Copy(_keys, keys, _keys.Length);
+                keys[_keys.Length] = key;
+                _keys = keys;
+            }
+            MarkUndefined(key, undefinedValue);
+        }
+
+        private void MarkUndefined(string key, bool undefinedValue)
+        {
+            bool now = _undefined != null && Array.IndexOf(_undefined, key) >= 0;
+            if (now == undefinedValue) return;
+            var list = new List<string>(_undefined ?? Array.Empty<string>());
+            if (undefinedValue) list.Add(key);
+            else list.Remove(key);
+            _undefined = list.Count > 0 ? list.ToArray() : null;
+        }
+
+        /// <summary>
+        /// The keys of `{ ...a, k1: v1, ... }` (the generated JsWith and JsLiteral): a's in its order, then each changed key a lacks, in the
+        /// order given; a changed key holds undefined where its value is JsValue.Undefined, an unchanged one where it did in a.
+        /// </summary>
+        protected void SetWithKeys(TableRecord a, (string Key, object Value)[] changes)
+        {
+            _keys = (string[])a._keys.Clone();
+            _undefined = a._undefined != null ? (string[])a._undefined.Clone() : null;
+            for (int i = 0; i < changes.Length; i++)
+                SetKey(changes[i].Key, changes[i].Value is Engine.JsValue v && v.Kind == Engine.JsKind.Undefined);
+        }
+
+        /// <summary>What the generated reader sets besides the fields (gen-tables-lib `afterRead`), for a record the snapshot codec made from a row.</summary>
+        protected internal virtual void AfterRow() { }
+
         /// <summary>
         /// The keys of `{ ...a, ...b }`: a's in its order, then b's that a lacks, in b's; a key holds undefined where the object that gave it its
         /// value (b if b has it, else a) holds undefined there.

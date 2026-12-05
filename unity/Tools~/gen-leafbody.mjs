@@ -6,8 +6,8 @@
 // not generated at all: it is read as a DataNode tree (Armour/ArmourKinds.cs).
 // Refuses what it cannot represent: a key that is not an identifier, a function, a null, an array of mixed things, an object array of unlike objects.
 
-import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { CHECK, writeGeneratedFile } from './genfile.mjs';
 import { load, root } from './golden/run.mjs';
 
 const aging = await load('src/aging.js');
@@ -223,5 +223,6 @@ const text = [
   '}',
   '',
 ].join('\n');
-writeFileSync(out, text, { encoding: 'utf8' });
-console.log(`${out}: ${classes.length} classes`);
+// The file's own line endings; --check writes nothing and exits 1 when the committed file differs (genfile.mjs, E1).
+if (!writeGeneratedFile(out, text, { generator: 'gen-leafbody.mjs', label: 'Body/LeafTables.g.cs' })) process.exit(1);
+console.log(`gen-leafbody.mjs: Body/LeafTables.g.cs: ${classes.length} classes${CHECK ? ' (check: up to date)' : ''}`);

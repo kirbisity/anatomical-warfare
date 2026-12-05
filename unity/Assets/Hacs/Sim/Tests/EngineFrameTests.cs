@@ -112,7 +112,8 @@ namespace Hacs.Sim.Tests
             var again = new SnapshotCodec(tables);
             World back = again.Load(saved);
             Hacs.Sim.Body.BodyBuild loaded = back.Fighters[0].Body.Inputs.Build;
-            Assert.That(loaded, Is.Not.SameAs(build));
+            // E1: a row that is a table object loads as that object (E0, which had no table binding, asserted Is.Not.SameAs).
+            Assert.That(loaded, Is.SameAs(build), "the gorilla's build row is PRESETS.gorilla.build");
             Assert.That(loaded.Keys, Is.EqualTo(build.Keys));
             Assert.That(loaded.MassKg, Is.EqualTo(build.MassKg));
             Assert.That(loaded.Bite.ForceN, Is.EqualTo(build.Bite.ForceN));
