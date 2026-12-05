@@ -91,7 +91,7 @@ namespace Hacs.Sim.Tests
             Assert.That(real, Is.SameAs(T.Outfits.Outfits["samuraiTosei"].Protection.Bullet), "listed: OUTFITS.samuraiTosei.protection.bullet itself");
             Assert.That(TableBullet(derived), Is.Null, "not listed: a new object, though a table holds one equal to it");
             Assert.That(world.Fighters[0].Weapon.Spec, Is.SameAs(T.Weapons.Weapons[world.Fighters[0].Weapon.Kind]), "weapon.spec === WEAPONS[kind]");
-            Assert.That(codec.UnfitTableRows, Is.Not.Empty, "the knight's helmet is OUTFIT_SETS' own, a class of its own in C# (a known gap)");
+            Assert.That(codec.UnfitTableRows, Is.Empty, "every listed row binds (E3: the knight's helmet, OUTFIT_SETS' own, is gen-outfitsets' HelmetSpec as the place declares)");
 
             // The same record without its list: the fallback guesses, and binds the knight's made bullet to a table's.
             int at = doc.Rows[doc.Root].Keys.IndexOf("tables");

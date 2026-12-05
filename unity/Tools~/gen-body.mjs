@@ -29,6 +29,10 @@ await generateModule({
     'BodyInputs.outfit': 'BodyOutfit',
     'BodyInputs.build': 'BodyBuild',
     'BodyBuild.shoulder': 'BuildShoulder',
+    'BodyOutfit.tear': 'RagsPlain',
+    // (One kind: a kit by name and design, `outfit.helm` and `outfit.arms`.)
+    'BodyOutfit.helm': 'BodyOutfitKit',
+    'BodyOutfit.arms': 'BodyOutfitKit',
   },
   // (`outfit.paint`: a design's parts by name, cast.js.)
   maps: ['BodyTables.SEGMENTS', 'BodyTables.ARM_LENGTHS', 'BodyTables.FRAMES', 'BodyTables.PRESETS', 'BodyOutfit.paint'],
@@ -43,9 +47,16 @@ await generateModule({
     BodyOutfit: {
       badge: { field: 'f', mark: 'm', color: 'c', border: 'b', tabard: true }, theme: 't', paint: { part: 'colour' }, colors: { top: 't', bottom: 'b' }, tint: { armor: 'a', lace: 'l' },
       banner: 'b', crest: { mark: 'm', color: 'c' }, under: 'u', bareHead: true, sash: 's', horse: 'h', courage: 1, frenzy: true,
+      // E3: what outfits.js reads and writes of it besides (C6b.2): the helmet and arm slots (`helm`, `arms`: `{ kind, design }` of the kit
+      // they come from, setHelmSlot/setArmSlot :3913 :4162; `bareArms`), the finish (`steel`, `decor`: withFinish :228), and a man's own
+      // figures over the kit's (`balance`, `extraMass`, `carriedShare`, `poise`: gearTraits :4447-4485).
+      helm: { kind: 'k', design: 0 }, arms: { kind: 'k', design: 0 }, bareArms: true, steel: 's', decor: 'd', balance: 1, extraMass: 0.1, carriedShare: 0.1, poise: 0.1,
     },
   },
-  mutable: { BodyInputs: { declared: C4A_DECLARED } },
+  // (E3: a man's outfit is made and changed in place by outfits.js: setHelmSlot and setArmSlot write `outfit.helm`, `outfit.bareHead`, ...)
+  mutable: { BodyInputs: { declared: C4A_DECLARED }, BodyOutfit: {} },
+  // E3: `outfit.tear` is the kind of RAGS.plain (outfits.js:4604 ragTear, `{ ...RAGS.plain, ...outfit?.tear }`): gen-outfits' RagsPlain.
+  external: [{ generator: 'gen-outfits.mjs', file: 'Gear/OutfitsTables.g.cs', namespace: 'Hacs.Sim', classes: ['RagsPlain'] }],
   // (`Field` is TableRecord's own member.)
   renames: { 'BodyOutfitBadge.field': 'FieldColour' },
   afterRead: { 'BodyInputs.build': 'HasBuild = Build != null;' },

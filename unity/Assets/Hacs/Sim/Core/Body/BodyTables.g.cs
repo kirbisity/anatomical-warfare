@@ -1754,6 +1754,57 @@ namespace Hacs.Sim.Body
                 default: return null;
             }
         }
+
+        /// <summary>JS <c>delete o.key</c>: the key leaves Object.keys (the others keep their order) and its field takes its absent value.</summary>
+        public void JsDelete(string key)
+        {
+            if (!Has(key)) return;
+            var keys = new string[Keys.Count - 1];
+            int undefinedCount = 0;
+            for (int i = 0, k = 0; i < Keys.Count; i++)
+            {
+                if (Keys[i] == key) continue;
+                keys[k++] = Keys[i];
+                if (IsUndefined(Keys[i])) undefinedCount++;
+            }
+            var undefinedKeys = new string[undefinedCount];
+            for (int i = 0, k = 0; i < keys.Length; i++) if (IsUndefined(keys[i])) undefinedKeys[k++] = keys[i];
+            switch (key)
+            {
+                case "name": Name = default; break;
+                case "sex": Sex = default; break;
+                case "heightCm": HeightCm = double.NaN; break;
+                case "frame": Frame = default; break;
+                case "age": Age = default; break;
+                case "exercise": Exercise = default; break;
+                case "calories": Calories = default; break;
+                case "style": Style = default; break;
+                case "skill": Skill = default; break;
+                case "look": Look = default; break;
+                case "outfit": Outfit = default; break;
+                case "accessories": Accessories = default; break;
+                case "undealt": Undealt = default; break;
+                case "hero": Hero = default; break;
+                case "sidearm": Sidearm = default; break;
+                case "standardColour": StandardColour = default; break;
+                case "leads": Leads = default; break;
+                case "charging": Charging = default; break;
+                case "build": Build = default; break;
+                case "noPrize": NoPrize = default; break;
+                case "mounted": Mounted = default; break;
+                case "training": Training = default; break;
+                case "bodyFat": BodyFat = default; break;
+                case "aptitude": Aptitude = default; break;
+                case "rankUnit": RankUnit = default; break;
+                case "polity": Polity = default; break;
+                case "simple": Simple = default; break;
+                case "rosterKey": RosterKey = default; break;
+                case "footStyle": FootStyle = default; break;
+                case "arms": Arms = default; break;
+            }
+            HasBuild = Build != null;
+            SetKeys(keys, undefinedKeys);
+        }
     }
 
     /// <summary>BodyInputs.look (body.js).</summary>
@@ -1923,25 +1974,34 @@ namespace Hacs.Sim.Body
     /// <summary>BodyInputs.outfit (body.js).</summary>
     public sealed partial class BodyOutfit : TableRecord
     {
-        [Js("kind")] public readonly string Kind;
-        [Js("design")] public readonly double Design = double.NaN;
-        [Js("tear", Optional = true)] public readonly BodyOutfitTear Tear;
-        [Js("badge", Optional = true)] public readonly BodyOutfitBadge Badge;
-        [Js("theme", Optional = true)] public readonly string Theme;
-        [Js("paint", Optional = true)] public readonly TableMap<string> Paint;
-        [Js("colors", Optional = true)] public readonly BodyOutfitColors Colors;
-        [Js("tint", Optional = true)] public readonly BodyOutfitTint Tint;
-        [Js("banner", Optional = true)] public readonly string Banner;
-        [Js("crest", Optional = true)] public readonly BodyOutfitCrest Crest;
-        [Js("under", Optional = true)] public readonly string Under;
-        [Js("bareHead", Optional = true)] public readonly bool? BareHead;
-        [Js("sash", Optional = true)] public readonly string Sash;
-        [Js("horse", Optional = true)] public readonly string Horse;
-        [Js("courage", Optional = true)] public readonly double? Courage;
-        [Js("frenzy", Optional = true)] public readonly bool? Frenzy;
+        [Js("kind")] public string Kind;
+        [Js("design")] public double Design = double.NaN;
+        [Js("tear", Optional = true)] public RagsPlain Tear;
+        [Js("badge", Optional = true)] public BodyOutfitBadge Badge;
+        [Js("theme", Optional = true)] public string Theme;
+        [Js("paint", Optional = true)] public TableMap<string> Paint;
+        [Js("colors", Optional = true)] public BodyOutfitColors Colors;
+        [Js("tint", Optional = true)] public BodyOutfitTint Tint;
+        [Js("banner", Optional = true)] public string Banner;
+        [Js("crest", Optional = true)] public BodyOutfitCrest Crest;
+        [Js("under", Optional = true)] public string Under;
+        [Js("bareHead", Optional = true)] public bool? BareHead;
+        [Js("sash", Optional = true)] public string Sash;
+        [Js("horse", Optional = true)] public string Horse;
+        [Js("courage", Optional = true)] public double? Courage;
+        [Js("frenzy", Optional = true)] public bool? Frenzy;
+        [Js("helm", Optional = true)] public BodyOutfitKit Helm;
+        [Js("arms", Optional = true)] public BodyOutfitKit Arms;
+        [Js("bareArms", Optional = true)] public bool? BareArms;
+        [Js("steel", Optional = true)] public string Steel;
+        [Js("decor", Optional = true)] public string Decor;
+        [Js("balance", Optional = true)] public double? Balance;
+        [Js("extraMass", Optional = true)] public double? ExtraMass;
+        [Js("carriedShare", Optional = true)] public double? CarriedShare;
+        [Js("poise", Optional = true)] public double? Poise;
 
-        /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
-        private BodyOutfit() { }
+        /// <summary>An object made in code (its key list is empty: Has reads it as having none until the code that makes it says otherwise).</summary>
+        public BodyOutfit() { }
 
         private BodyOutfit(DataNode n, TableLinks links)
         {
@@ -1954,7 +2014,7 @@ namespace Hacs.Sim.Body
                 {
                     case "kind": Kind = v.IsNull ? null : v.Text(); break;
                     case "design": Design = v.Number(); break;
-                    case "tear": Tear = global::Hacs.Sim.Body.BodyOutfitTear.Read(v, links); break;
+                    case "tear": Tear = global::Hacs.Sim.RagsPlain.Read(v, links); break;
                     case "badge": Badge = global::Hacs.Sim.Body.BodyOutfitBadge.Read(v, links); break;
                     case "theme": Theme = v.IsNull ? null : v.Text(); break;
                     case "paint": Paint = TableMap<string>.Read(v, links, (e0, l0) => e0.IsNull ? null : e0.Text()); break;
@@ -1968,6 +2028,15 @@ namespace Hacs.Sim.Body
                     case "horse": Horse = v.IsNull ? null : v.Text(); break;
                     case "courage": Courage = v.IsNull ? (double?)null : v.Number(); break;
                     case "frenzy": Frenzy = v.IsNull ? (bool?)null : v.Bool(); break;
+                    case "helm": Helm = global::Hacs.Sim.Body.BodyOutfitKit.Read(v, links); break;
+                    case "arms": Arms = global::Hacs.Sim.Body.BodyOutfitKit.Read(v, links); break;
+                    case "bareArms": BareArms = v.IsNull ? (bool?)null : v.Bool(); break;
+                    case "steel": Steel = v.IsNull ? null : v.Text(); break;
+                    case "decor": Decor = v.IsNull ? null : v.Text(); break;
+                    case "balance": Balance = v.IsNull ? (double?)null : v.Number(); break;
+                    case "extraMass": ExtraMass = v.IsNull ? (double?)null : v.Number(); break;
+                    case "carriedShare": CarriedShare = v.IsNull ? (double?)null : v.Number(); break;
+                    case "poise": Poise = v.IsNull ? (double?)null : v.Number(); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
                 }
                 keys[i++] = m.Key;
@@ -1995,6 +2064,15 @@ namespace Hacs.Sim.Body
             Horse = b.Has("horse") ? b.Horse : a.Horse;
             Courage = b.Has("courage") ? b.Courage : a.Courage;
             Frenzy = b.Has("frenzy") ? b.Frenzy : a.Frenzy;
+            Helm = b.Has("helm") ? b.Helm : a.Helm;
+            Arms = b.Has("arms") ? b.Arms : a.Arms;
+            BareArms = b.Has("bareArms") ? b.BareArms : a.BareArms;
+            Steel = b.Has("steel") ? b.Steel : a.Steel;
+            Decor = b.Has("decor") ? b.Decor : a.Decor;
+            Balance = b.Has("balance") ? b.Balance : a.Balance;
+            ExtraMass = b.Has("extraMass") ? b.ExtraMass : a.ExtraMass;
+            CarriedShare = b.Has("carriedShare") ? b.CarriedShare : a.CarriedShare;
+            Poise = b.Has("poise") ? b.Poise : a.Poise;
         }
 
         /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
@@ -2036,6 +2114,15 @@ namespace Hacs.Sim.Body
             Horse = a.Horse;
             Courage = a.Courage;
             Frenzy = a.Frenzy;
+            Helm = a.Helm;
+            Arms = a.Arms;
+            BareArms = a.BareArms;
+            Steel = a.Steel;
+            Decor = a.Decor;
+            Balance = a.Balance;
+            ExtraMass = a.ExtraMass;
+            CarriedShare = a.CarriedShare;
+            Poise = a.Poise;
             for (int i = 0; i < changes.Length; i++)
             {
                 object v = changes[i].Value;
@@ -2044,7 +2131,7 @@ namespace Hacs.Sim.Body
                 {
                     case "kind": Kind = u ? default : (string)v; break;
                     case "design": Design = u ? double.NaN : (double)v; break;
-                    case "tear": Tear = u ? default : (BodyOutfitTear)v; break;
+                    case "tear": Tear = u ? default : (RagsPlain)v; break;
                     case "badge": Badge = u ? default : (BodyOutfitBadge)v; break;
                     case "theme": Theme = u ? default : (string)v; break;
                     case "paint": Paint = u ? default : (TableMap<string>)v; break;
@@ -2058,6 +2145,15 @@ namespace Hacs.Sim.Body
                     case "horse": Horse = u ? default : (string)v; break;
                     case "courage": Courage = u ? default : (double?)v; break;
                     case "frenzy": Frenzy = u ? default : (bool?)v; break;
+                    case "helm": Helm = u ? default : (BodyOutfitKit)v; break;
+                    case "arms": Arms = u ? default : (BodyOutfitKit)v; break;
+                    case "bareArms": BareArms = u ? default : (bool?)v; break;
+                    case "steel": Steel = u ? default : (string)v; break;
+                    case "decor": Decor = u ? default : (string)v; break;
+                    case "balance": Balance = u ? default : (double?)v; break;
+                    case "extraMass": ExtraMass = u ? default : (double?)v; break;
+                    case "carriedShare": CarriedShare = u ? default : (double?)v; break;
+                    case "poise": Poise = u ? default : (double?)v; break;
                 }
             }
         }
@@ -2082,6 +2178,15 @@ namespace Hacs.Sim.Body
                 case "horse":
                 case "courage":
                 case "frenzy":
+                case "helm":
+                case "arms":
+                case "bareArms":
+                case "steel":
+                case "decor":
+                case "balance":
+                case "extraMass":
+                case "carriedShare":
+                case "poise":
                     return true;
                 default: return false;
             }
@@ -2107,109 +2212,62 @@ namespace Hacs.Sim.Body
                 case "horse": return Horse;
                 case "courage": return Courage;
                 case "frenzy": return Frenzy;
+                case "helm": return Helm;
+                case "arms": return Arms;
+                case "bareArms": return BareArms;
+                case "steel": return Steel;
+                case "decor": return Decor;
+                case "balance": return Balance;
+                case "extraMass": return ExtraMass;
+                case "carriedShare": return CarriedShare;
+                case "poise": return Poise;
                 default: return null;
             }
         }
-    }
 
-    /// <summary>BodyOutfit.tear (body.js).</summary>
-    public sealed partial class BodyOutfitTear : TableRecord
-    {
-        [Js("seed")] public readonly double Seed = double.NaN;
-        [Js("amount")] public readonly double Amount = double.NaN;
-        [Js("sleeve")] public readonly string Sleeve;
-
-        /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
-        private BodyOutfitTear() { }
-
-        private BodyOutfitTear(DataNode n, TableLinks links)
+        /// <summary>JS <c>delete o.key</c>: the key leaves Object.keys (the others keep their order) and its field takes its absent value.</summary>
+        public void JsDelete(string key)
         {
-            var keys = new string[n.Count];
-            int i = 0;
-            foreach (var m in n.Members) // js-for-of
+            if (!Has(key)) return;
+            var keys = new string[Keys.Count - 1];
+            int undefinedCount = 0;
+            for (int i = 0, k = 0; i < Keys.Count; i++)
             {
-                DataNode v = m.Value;
-                switch (m.Key)
-                {
-                    case "seed": Seed = v.Number(); break;
-                    case "amount": Amount = v.Number(); break;
-                    case "sleeve": Sleeve = v.IsNull ? null : v.Text(); break;
-                    default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
-                }
-                keys[i++] = m.Key;
+                if (Keys[i] == key) continue;
+                keys[k++] = Keys[i];
+                if (IsUndefined(Keys[i])) undefinedCount++;
             }
-            SetKeys(links.KeysOf(n, keys, out string[] undefinedKeys), undefinedKeys);
-        }
-
-        /// <summary>JS <c>{ ...a, ...b }</c>: every key of b (an undefined one too) over a's, in the spread's key order. A new object.</summary>
-        private BodyOutfitTear(BodyOutfitTear a, BodyOutfitTear b)
-        {
-            SetSpreadKeys(a, b);
-            Seed = b.Has("seed") ? b.Seed : a.Seed;
-            Amount = b.Has("amount") ? b.Amount : a.Amount;
-            Sleeve = b.Has("sleeve") ? b.Sleeve : a.Sleeve;
-        }
-
-        /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
-        public static BodyOutfitTear Read(DataNode n, TableLinks links)
-        {
-            if (n.IsNull) return null;
-            if (links.TryShared(n, out BodyOutfitTear shared)) return shared;
-            return links.Made(n, new BodyOutfitTear(n, links));
-        }
-
-        /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
-        public static BodyOutfitTear JsSpread(BodyOutfitTear a, BodyOutfitTear b) => new BodyOutfitTear(a, b);
-
-        /// <summary>
-        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
-        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
-        /// </summary>
-        public static BodyOutfitTear JsWith(BodyOutfitTear a, params (string Key, object Value)[] changes) => new BodyOutfitTear(a, changes);
-
-        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
-        public static BodyOutfitTear JsLiteral(params (string Key, object Value)[] entries) => new BodyOutfitTear(new BodyOutfitTear(), entries);
-
-        private BodyOutfitTear(BodyOutfitTear a, (string Key, object Value)[] changes)
-        {
-            SetWithKeys(a, changes);
-            Seed = a.Seed;
-            Amount = a.Amount;
-            Sleeve = a.Sleeve;
-            for (int i = 0; i < changes.Length; i++)
-            {
-                object v = changes[i].Value;
-                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
-                switch (changes[i].Key)
-                {
-                    case "seed": Seed = u ? double.NaN : (double)v; break;
-                    case "amount": Amount = u ? double.NaN : (double)v; break;
-                    case "sleeve": Sleeve = u ? default : (string)v; break;
-                }
-            }
-        }
-
-        protected override bool IsKey(string key)
-        {
+            var undefinedKeys = new string[undefinedCount];
+            for (int i = 0, k = 0; i < keys.Length; i++) if (IsUndefined(keys[i])) undefinedKeys[k++] = keys[i];
             switch (key)
             {
-                case "seed":
-                case "amount":
-                case "sleeve":
-                    return true;
-                default: return false;
+                case "kind": Kind = default; break;
+                case "design": Design = double.NaN; break;
+                case "tear": Tear = default; break;
+                case "badge": Badge = default; break;
+                case "theme": Theme = default; break;
+                case "paint": Paint = default; break;
+                case "colors": Colors = default; break;
+                case "tint": Tint = default; break;
+                case "banner": Banner = default; break;
+                case "crest": Crest = default; break;
+                case "under": Under = default; break;
+                case "bareHead": BareHead = default; break;
+                case "sash": Sash = default; break;
+                case "horse": Horse = default; break;
+                case "courage": Courage = default; break;
+                case "frenzy": Frenzy = default; break;
+                case "helm": Helm = default; break;
+                case "arms": Arms = default; break;
+                case "bareArms": BareArms = default; break;
+                case "steel": Steel = default; break;
+                case "decor": Decor = default; break;
+                case "balance": Balance = default; break;
+                case "extraMass": ExtraMass = default; break;
+                case "carriedShare": CarriedShare = default; break;
+                case "poise": Poise = default; break;
             }
-        }
-
-        protected override object Field(string key)
-        {
-            switch (key)
-            {
-                case "seed": return Seed;
-                case "amount": return Amount;
-                case "sleeve": return Sleeve;
-                default: return null;
-            }
+            SetKeys(keys, undefinedKeys);
         }
     }
 
@@ -3323,6 +3381,100 @@ namespace Hacs.Sim.Body
             {
                 case "mark": return Mark;
                 case "color": return Color;
+                default: return null;
+            }
+        }
+    }
+
+    /// <summary> (body.js).</summary>
+    public sealed partial class BodyOutfitKit : TableRecord
+    {
+        [Js("kind", Optional = true)] public readonly string Kind;
+        [Js("design", Optional = true)] public readonly double? Design;
+
+        /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
+        private BodyOutfitKit() { }
+
+        private BodyOutfitKit(DataNode n, TableLinks links)
+        {
+            var keys = new string[n.Count];
+            int i = 0;
+            foreach (var m in n.Members) // js-for-of
+            {
+                DataNode v = m.Value;
+                switch (m.Key)
+                {
+                    case "kind": Kind = v.IsNull ? null : v.Text(); break;
+                    case "design": Design = v.IsNull ? (double?)null : v.Number(); break;
+                    default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
+                }
+                keys[i++] = m.Key;
+            }
+            SetKeys(links.KeysOf(n, keys, out string[] undefinedKeys), undefinedKeys);
+        }
+
+        /// <summary>JS <c>{ ...a, ...b }</c>: every key of b (an undefined one too) over a's, in the spread's key order. A new object.</summary>
+        private BodyOutfitKit(BodyOutfitKit a, BodyOutfitKit b)
+        {
+            SetSpreadKeys(a, b);
+            Kind = b.Has("kind") ? b.Kind : a.Kind;
+            Design = b.Has("design") ? b.Design : a.Design;
+        }
+
+        /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
+        public static BodyOutfitKit Read(DataNode n, TableLinks links)
+        {
+            if (n.IsNull) return null;
+            if (links.TryShared(n, out BodyOutfitKit shared)) return shared;
+            return links.Made(n, new BodyOutfitKit(n, links));
+        }
+
+        /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
+        public static BodyOutfitKit JsSpread(BodyOutfitKit a, BodyOutfitKit b) => new BodyOutfitKit(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyOutfitKit JsWith(BodyOutfitKit a, params (string Key, object Value)[] changes) => new BodyOutfitKit(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyOutfitKit JsLiteral(params (string Key, object Value)[] entries) => new BodyOutfitKit(new BodyOutfitKit(), entries);
+
+        private BodyOutfitKit(BodyOutfitKit a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Kind = a.Kind;
+            Design = a.Design;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "kind": Kind = u ? default : (string)v; break;
+                    case "design": Design = u ? default : (double?)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "kind":
+                case "design":
+                    return true;
+                default: return false;
+            }
+        }
+
+        protected override object Field(string key)
+        {
+            switch (key)
+            {
+                case "kind": return Kind;
+                case "design": return Design;
                 default: return null;
             }
         }
