@@ -1,0 +1,23 @@
+{
+  "name": "Hacs.Viewer.Showcase.Camps.Editor",
+  "rootNamespace": "Hacs.Viewer.Showcase.Camps.Editor",
+  "references": [
+    "Hacs.Sim",
+    "Hacs.Viewer",
+    "Hacs.Viewer.Showcase",
+    "Hacs.Viewer.Showcase.Editor",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

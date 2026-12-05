@@ -3,6 +3,30 @@
 You port one slice of the HACS JS renderer to the Unity viewer, which plays recorded JS fights. The JS source is the spec.
 The lead (Opus, main session) merges on evidence.
 
+## What must be exact and what may be better (the user's decision, 2026-12-05; PARITY D30)
+- **The simulation is exact.** The simulation is the game:
+  - armour coverage and gaps, and material strength;
+  - arrows and bullets against armour;
+  - bones and joints scaled by diet, height, size and age;
+  - each weapon's speed and momentum, against each kind of armour;
+  - fear;
+  - and the rest.
+
+  Everything under `Assets/Hacs/Sim/` stays a bit-exact port, held by its goldens and tests. "Port, don't improve" applies there
+  in full.
+- **The graphics are faithful, not exact.**
+  - *Faithful:* the picture shows what the sim measures, as the sim has it. Bodies, armour and its gaps, weapons, helmets,
+    wounds, and where everything stands come from the source's own data and geometry. They are converted by script and kept by
+    their goldens.
+  - *Free:* how it all is lit, shaded and set. That covers materials, light, fog, particles, cloth, post effects and the
+    environment's own assets. Unity's own methods are welcome, and the aim is to look better than the web.
+  - *How to judge it:* against the user's references (`scratchpad\ref\user\`) and against the page, side by side, with
+    measurements where they help.
+- **The parity looks (classic, official) stay as they stand.** They are a reference and a regression guard. Their captures must
+  not change, and no new work goes into them. New graphics go into the Unity-native look (today `Viewer/Showcase/`).
+- **Third-party assets and packages need the user's approval before any download.** That covers models, textures, Asset Store
+  packs and new packages. Ask the lead, with the name, source, size and cost.
+
 ## Setup
 - **Branch.** Your worktree is your own. First run `git checkout -b unity-port/<slice> <pilot SHA from your brief>`.
   Never push, never touch `main`, never merge other branches unless told.
@@ -51,7 +75,8 @@ Read RENDER-PORT.md whole; it is the pattern G2 (the lofted body) set. In short:
   - another slice's area, except the shared viewer files your slice must touch.
 - **Shared viewer files.** Change `BattleViewer.cs`, `BodyRenderer.cs`, `replay.mjs`, `bodyrecord.mjs` and `RecordedJsFrames` only where
   your slice needs it, in small, clearly separated edits. Parallel slices touch them too.
-- **Port, don't improve.** Port source bugs as they are and list them with file:line.
+- **Port, don't improve: the simulation, and the data and geometry the picture draws from.** Port source bugs as they are and list
+  them with file:line. Lighting, shading and setting in the Unity-native look may improve on the page (see the top of this file).
 - **Evidence over taste.** Where a JS function's output can be computed in Node, it goes in the golden. "Looks right" is evidence
   only for shading and lighting.
 - **Stop and report** rather than change a tolerance, a golden or a test assertion to get a pass. After two honest rounds on one
