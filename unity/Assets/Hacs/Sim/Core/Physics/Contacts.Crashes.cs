@@ -93,7 +93,7 @@ namespace Hacs.Sim.Physics
                 double x = fighter.X[index * 3];
                 double y = fighter.X[index * 3 + 1];
                 double z = fighter.X[index * 3 + 2];
-                if (!(y - FloorUnder(fighter.Arena, z, x, y) < fighter.Radius[index] + config.World.Crash.Lying)) return false;
+                if (!(y - GroundContact.FloorUnder(config, fighter.Arena, z, x, y) < fighter.Radius[index] + config.World.Crash.Lying)) return false;
             }
             return true;
         }
@@ -101,7 +101,7 @@ namespace Hacs.Sim.Physics
         /// <summary>physics.js:8811 fighterParty: what a part (trunk, head, a limb) of a fighter brings to a crash: its standing mass, his whole, his motion.</summary>
         public static CrashParty FighterParty(Config config, Fighter fighter, string key)
         {
-            double kg = fighter.Mount != null ? SeatMass(fighter) : N(fighter.Body.MassKg);
+            double kg = fighter.Mount != null ? Mounted.SeatMass(config, fighter) : N(fighter.Body.MassKg);
             return new CrashParty { Local = StruckMassOf(fighter, key, false), Whole = config.World.Balance.MassShare * kg, Velocity = WholeVelocity(fighter), Supported = LyingOnFloor(config, fighter, key) };
         }
 
@@ -209,7 +209,7 @@ namespace Hacs.Sim.Physics
         {
             Fighter fighter = impulse.Fighter;
             world.PendingImpulses.Add(impulse);
-            double kg = W(world).Balance.MassShare * (fighter.Mount != null ? SeatMass(fighter) : N(fighter.Body.MassKg));
+            double kg = W(world).Balance.MassShare * (fighter.Mount != null ? Mounted.SeatMass(world.Tables.Config, fighter) : N(fighter.Body.MassKg));
             if (fighter.CrashDv == null)
             {
                 fighter.CrashDv = new double[] { 0, 0, 0 };
@@ -230,7 +230,7 @@ namespace Hacs.Sim.Physics
         {
             CfgWorld cfg = W(world);
             if (fighter.State != "up" || fighter.Mount != null || fighter.Air == true || Truthy(fighter.Jump) || fighter.Crawling == true || fighter.Rush != null) return 0;
-            if (fighter.Feet.L.Lifted == true || fighter.Feet.R.Lifted == true || Striding(fighter)) return 0;
+            if (fighter.Feet.L.Lifted == true || fighter.Feet.R.Lifted == true || Feet.Striding(world.Tables.Config, fighter)) return 0;
             if (fighter.Punch != null && fighter.Punch.T <= N(fighter.Punch.Spec.ExtendUntil)) return 0;
             CfgWorldCrashBrace spec = cfg.Crash.Brace;
             double[] facing = Yaw.Rotate(new double[] { 1, 0, 0 }, fighter.Yaw);
@@ -369,7 +369,7 @@ namespace Hacs.Sim.Physics
         {
             BodyModel body = bearer.Body;
             double braced = bearer.Shield.Spec.Mass + body.Segments["lForearm"].Mass + body.Segments["lUpperArm"].Mass + N(body.MassKg) * 0.3;
-            return new CrashParty { Local = braced, Whole = config.World.Balance.MassShare * (bearer.Mount != null ? SeatMass(bearer) : N(body.MassKg)), Velocity = WholeVelocity(bearer), Supported = false };
+            return new CrashParty { Local = braced, Whole = config.World.Balance.MassShare * (bearer.Mount != null ? Mounted.SeatMass(config, bearer) : N(body.MassKg)), Velocity = WholeVelocity(bearer), Supported = false };
         }
 
         /// <summary>
@@ -408,7 +408,7 @@ namespace Hacs.Sim.Physics
             if (bearer.Broken.Contains("lElbow") || !Truthy(body.Fracture.Forearm)) return;
             double load = (((System.Math.PI / 2) * impulse) / (seconds * BluntPart(world, body, "lForearm").Stretch)) * armHarm * (1 - (ProtectionAt(body.Gear, "lForearm").Blunt ?? 0));
             if (load <= body.Fracture.Forearm) return;
-            BreakJoint(world, bearer, "lElbow", "lForearm");
+            Solver.BreakJoint(world, bearer, "lElbow", "lForearm");
             simEvent.Effects.Add("shield arm broken");
         }
 
@@ -424,7 +424,7 @@ namespace Hacs.Sim.Physics
             if (bearer.Shield == null || bearer.State == "out") return;
             // Level mode: a man left lying is no one charging a shield (stooping over a body to loot it must not knock the shield off).
             if (Stage(world) && mover.State == "out") return;
-            ShieldDisc disc = ShieldDisc(bearer);
+            ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, bearer);
             ShieldContactResult hit = Weapons.ShieldContact(Point(mover.X, P.Pelvis), Point(mover.X, P.Neck), disc, mover.Body.Segments["trunk"].SkinRadius);
             if (hit == null) return;
             double[] away = FlatOf(hit.Away);

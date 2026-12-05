@@ -96,8 +96,8 @@ namespace Hacs.Sim.Physics
         /// <summary>physics.js:9220 struckMassOf: the mass a struck part brings to a collision: the part, and what is braced behind it.</summary>
         private static double StruckMassOf(Fighter defender, CapsuleCacheList capsule, double t = 1) => StruckMassOf(defender, capsule.Key, capsule.Neck == true, t);
 
-        // (fighterParty asks it of `{ key }`: no neck.)
-        private static double StruckMassOf(Fighter defender, string key, bool neck, double t = 1)
+        // (fighterParty, and kickLying (physics.js:4268, Feet.cs), ask it of `{ key }`: no neck.)
+        internal static double StruckMassOf(Fighter defender, string key, bool neck, double t = 1)
         {
             BodyModel body = defender.Body;
             // (His neck, bladeCapsules: a column between the head and the trunk, met `t` of the way up it. Struck there it moves both,
@@ -150,7 +150,7 @@ namespace Hacs.Sim.Physics
             bool kicking = spec.Limb.Contains("Foot") || spec.Limb.Contains("Knee");
             // A bash carries the shield's own weight in front of the arm and body.
             double shieldMass = striker.Bash && attacker.Shield != null ? attacker.Shield.Spec.Mass : 0;
-            double strikeMass = (((spec.Mass.Arm ?? 0) * (side == "l" ? limbs.LArm : limbs.RArm) + (spec.Mass.Leg ?? 0) * (side == "l" ? limbs.LLeg : limbs.RLeg) + (spec.Mass.Body ?? 0) * N(attacker.Body.MassKg)) * technique * (punch.Heavy ? cfg.Heavy.MassFactor : 1) * (kicking ? attacker.Body.Gear.Kick : 1) + shieldMass) * StaggerShare(attacker, cfg.Stagger.Harm) * (punch.Weak ?? 1);
+            double strikeMass = (((spec.Mass.Arm ?? 0) * (side == "l" ? limbs.LArm : limbs.RArm) + (spec.Mass.Leg ?? 0) * (side == "l" ? limbs.LLeg : limbs.RLeg) + (spec.Mass.Body ?? 0) * N(attacker.Body.MassKg)) * technique * (punch.Heavy ? cfg.Heavy.MassFactor : 1) * (kicking ? attacker.Body.Gear.Kick : 1) + shieldMass) * Knocks.StaggerShare(attacker, cfg.Stagger.Harm) * (punch.Weak ?? 1);
             // (The part's own mass, and with the floor behind it if he lies there: backedMass.)
             double partMass = StruckMassOf(defender, capsule);
             double struckMass = BackedMass(world.Tables.Config, defender, capsule, normal, partMass);
@@ -178,7 +178,7 @@ namespace Hacs.Sim.Physics
             if (glanceShare < cfg.Helmet.GlancedBelow) simEvent.Effects.Add("glanced off the helmet");
             // Harm, apart from physics: what the defender wears takes some of it, and
             // a padded glove gives less. The impulse and the knockback are untouched.
-            double harm = HarmShare(attacker, defender, spec, capsule.Key);
+            double harm = GroundContact.HarmShare(attacker, defender, spec, capsule.Key);
             simEvent.Harm = harm;
             // (Pressed into the floor, the part takes the whole impulse: its own speed change is the blow's harm.)
             BluntConsequences(world, attacker, defender, capsule.Key, capsule.Neck == true, simEvent, impulse, partMass, peakForce, harm, blocked, N(spec.Rotation) * glanceTwist, side,
@@ -333,7 +333,7 @@ namespace Hacs.Sim.Physics
             AddDamage(defender, key, Js.Max(crushed, stressed * met), false);
             if (breaks)
             {
-                BreakJoint(world, defender, joint, key);
+                Solver.BreakJoint(world, defender, joint, key);
                 if (guard != null) simEvent.Effects.Add("guarding arm broken");
             }
             if (blocked)
@@ -360,7 +360,7 @@ namespace Hacs.Sim.Physics
                 // (A blow on his neck, bladeCapsules, moves his head only by the head's share of it: neckHeadShare.)
                 simEvent.HeadDeltaV = impulse * (neck ? NeckHeadShare(body, simEvent.StruckAt ?? 0.5) : 1 / N(body.HeadEffectiveMass)) * rotation;
                 // Unseen, unbraced: a blow from well off where he faces finds the neck slack, and the head snaps further.
-                if (attacker != null && Blindside(defender, attacker))
+                if (attacker != null && GroundContact.Blindside(world.Tables, defender, attacker))
                 {
                     simEvent.HeadDeltaV *= cfg.BlindsideFactor;
                     simEvent.Effects.Add("blindsided");
@@ -370,9 +370,9 @@ namespace Hacs.Sim.Physics
                 // (`brainHarm`: of the blow, the share the brain feels through what is on the head: brainShare.)
                 double padded = 1 + cfg.Helmet.PaddingStretch * (body.Gear.Helmet != null ? body.Gear.Helmet.Padding : 0);
                 simEvent.HarmDeltaV = (simEvent.HeadDeltaV * brain * concentration) / JsMath.Sqrt(padded);
-                ApplyHeadDamage(world, defender, simEvent);
-                KnockOff(world, defender, simEvent);
-                KnockHelmetOff(world, defender, simEvent);
+                Knocks.ApplyHeadDamage(world, defender, simEvent);
+                Props.KnockOff(world, defender, simEvent);
+                Props.KnockHelmetOff(world, defender, simEvent);
                 double cutting = peakForce * (1 - N(ProtectionAt(defender.Body.Gear, "head").Cut));
                 if ((cuts && cutting > cfg.Head.CutForce) || cutting > cutForce)
                 {
@@ -391,7 +391,7 @@ namespace Hacs.Sim.Physics
             {
                 // The wind is knocked out of a belly caught slack; a man who went into the crash ready met it on his shoulder, braced.
                 // (Through the belly's own fat and muscle, `pad`; unseen, the belly is slack: the blindside's share more, as the neck's.)
-                double slack = attacker != null && Blindside(defender, attacker) ? cfg.BlindsideFactor : 1;
+                double slack = attacker != null && GroundContact.Blindside(world.Tables, defender, attacker) ? cfg.BlindsideFactor : 1;
                 if (!braced) TakeWind(defender, ((impulse / (N(body.MassKg) * 0.6)) / N(body.Aerobic)) * harm * part.Pad * slack, push);
                 simEvent.Effects.Add(braced ? "braced for it" : push ? "pushed back" : "body: wind taken");
                 // (Pressed in as its striking face presses through the flesh, as a long bone is above.)
@@ -528,7 +528,7 @@ namespace Hacs.Sim.Physics
                 // (A helmet's padding draws it out, as any blow: bluntConsequences.)
                 simEvent.HarmDeltaV = deltaV / JsMath.Sqrt(1 + cfg.Helmet.PaddingStretch * (body.Gear.Helmet != null ? body.Gear.Helmet.Padding : 0));
                 AddDamage(defender, "head", deltaV * (1 - (under.Blunt ?? 0)) * BluntPart(world, body, "head").Toll, false);
-                ApplyHeadDamage(world, defender, simEvent);
+                Knocks.ApplyHeadDamage(world, defender, simEvent);
                 return;
             }
             BluntMeets trunk = BluntPart(world, body, "trunk");
@@ -627,7 +627,7 @@ namespace Hacs.Sim.Physics
             BodyModel body = fighter.Body;
             double share = body.BodyMassKg > 0 ? (body.GearKg ?? 0) / body.BodyMassKg.Value : 0;
             // A load (tanks, a frame, a battery) is not armour: its weight counts at the plain rate.
-            double carried = Js.Min(share, body.Gear.CarriedShare + (body.BodyMassKg > 0 ? PackKg(body) / body.BodyMassKg.Value : 0));
+            double carried = Js.Min(share, body.Gear.CarriedShare + (body.BodyMassKg > 0 ? (body.Inputs?.Outfit?.PackKg ?? 0) / body.BodyMassKg.Value : 0));
             CfgWorldPoise poise = config.World.Poise;
             return 1 + poise.Mass * (share - carried) + poise.Carried * carried + poise.Shell * (ProtectionAt(body.Gear, "trunk").Blunt ?? 0) + body.Gear.Poise;
         }
@@ -656,7 +656,7 @@ namespace Hacs.Sim.Physics
             simEvent.Transferred = transferred;
             // A heavy blunt blow on armour: he reels. Its blunt peak force is what tells a hammer from a glove (a cut's sharp force is
             // no shove); his poise spreads it.
-            if (Truthy(simEvent.Force)) Stagger(world, defender, (simEvent.Force.Value * Js.Min(1, simEvent.BluntMix ?? 1) * share) / cfg.Stagger.Force / poise, simEvent);
+            if (Truthy(simEvent.Force)) Knocks.Stagger(world, defender, (simEvent.Force.Value * Js.Min(1, simEvent.BluntMix ?? 1) * share) / cfg.Stagger.Force / poise, simEvent);
             double bodyDeltaV = transferred / N(body.MassKg) / poise;
             // (Through a guard, what of it the guard let through: bluntConsequences `through`; into a trunk as padded as his: bluntPart.)
             double reaches = (blocked ? simEvent.Through ?? 0 : 1) * BluntPart(world, body, "trunk").Pad;

@@ -692,7 +692,7 @@ namespace Hacs.Sim.Physics
                 }
                 arrow.X = to;
                 // (Into the ground where it is: the arena's floor under it, the lie of the land or a level's floors, 0 on a flat one.)
-                double floor = GroundContact.FloorUnder(world.Tables, world.Arena, arrow.X[2], arrow.X[0], arrow.X[1]) + 0.02;
+                double floor = GroundContact.FloorUnder(world.Tables.Config, world.Arena, arrow.X[2], arrow.X[0], arrow.X[1], world.Memo) + 0.02;
                 if (arrow.X[1] <= floor || Math.Abs(arrow.X[0]) > 60 || Math.Abs(arrow.X[2]) > 60)
                 {
                     arrow.X[1] = Js.Max(floor, arrow.X[1]);

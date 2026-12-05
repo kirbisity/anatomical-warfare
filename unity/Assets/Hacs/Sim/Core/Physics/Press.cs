@@ -289,10 +289,33 @@ namespace Hacs.Sim.Physics
 
         // ---- the step's phase (physics.js:5083 `solvePress(world, dt, balanceFooting)`) ----
 
-        /// <summary>physics.js:5083: the Press phase, `solvePress(world, dt, balanceFooting)`.</summary>
-        public static void Step(World world, double dt) => SolvePress(world.Tables.Config, world, dt, BalanceFooting);
+        /// <summary>
+        /// physics.js:5083: the Press phase, `solvePress(world, dt, balanceFooting)`: balanceFooting (:5793, Roots.BalanceFooting) bound to
+        /// the world's tables once (EngineState.PressFooting), the same delegate every step.
+        /// </summary>
+        public static void Step(World world, double dt)
+        {
+            PressFooting footing = world.Engine.PressFooting;
+            if (footing.Of == null || footing.Tables != world.Tables) footing.Bind(world.Tables);
+            SolvePress(world.Tables.Config, world, dt, footing.Of);
+        }
+    }
 
-        /// <summary>physics.js:5793 `balanceFooting` (slice C7.3a: Roots :5429-5880): a placeholder until integration.</summary>
-        private static double BalanceFooting(Fighter fighter) => throw new NotPortedException("physics.js:5793 balanceFooting (C7.3a)");
+    /// <summary>physics.js:5793 balanceFooting (Roots.BalanceFooting) bound to one world's tables: made at its first Press phase, then reused.</summary>
+    public sealed class PressFooting
+    {
+        /// <summary>The tables it is bound to (the world's: World.Tables is readonly).</summary>
+        public Tables Tables { get; private set; }
+
+        /// <summary>The bound balanceFooting: null until the world's first Press phase.</summary>
+        public Func<Fighter, double> Of { get; private set; }
+
+        internal void Bind(Tables tables)
+        {
+            Tables = tables;
+            Of = BalanceFooting;
+        }
+
+        private double BalanceFooting(Fighter fighter) => Roots.BalanceFooting(Tables, fighter);
     }
 }

@@ -5,7 +5,7 @@
 // fight has a flamethrower or a lit torch (scratchpad needs/c7-5e-fire-guns.md). The engine types reach them through the typed accessors at
 // the end ("the census' gaps"): a key no World, Fighter or Horse field holds reads as absent (a loaded world never has one: the codec throws
 // on a key no field binds), and writing one throws NotPortedException until E4 declares the field. Calls into other slices' code are the
-// placeholders at the very end, which throw.
+// placeholders at the very end, which throw, for those not ported yet (the ported ones are called directly since I1a).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -269,12 +269,13 @@ namespace Hacs.Sim.Physics
         /// <summary>
         /// A man to carry the flamethrower (:129): his kit's weight cut to what he keeps on under the tanks (FLAME.keptKg) and the full tanks added,
         /// carried on his back (`packKg`: body.js, a load that costs him wind), a pistol for his sidearm. New inputs (`{ ...inputs, sidearm, outfit }`).
+        /// `memo`: the memos buildBody reads (the source's are the process's; here the world's, as Outfits' take them).
         /// </summary>
-        public static Body.BodyInputs WithTanks(Tables t, Body.BodyInputs inputs)
+        public static Body.BodyInputs WithTanks(Tables t, MemoTables memo, Body.BodyInputs inputs)
         {
             FlameTable spec = t.Flame;
             Body.BodyOutfit outfit = inputs.Outfit;
-            double own = BodyMassKgOf(t, Body.BodyInputs.JsWith(inputs, ("outfit", OutfitWith(outfit, ("extraMass", 0.0)))));
+            double own = BodyMassKgOf(t, memo, Body.BodyInputs.JsWith(inputs, ("outfit", OutfitWith(outfit, ("extraMass", 0.0)))));
             // `inputs.outfit?.extraMass ?? (OUTFITS[inputs.outfit?.kind] ? outfitOf(inputs).spec.extraMass : 0) ?? 0`.
             double? extra = outfit?.ExtraMass;
             if (extra == null) extra = outfit?.Kind != null && t.Outfits.Outfits.ContainsKey(outfit.Kind) ? OutfitSpecExtraMass(t, inputs) : 0;
@@ -710,15 +711,15 @@ namespace Hacs.Sim.Physics
                         double dx = man.X[P.Pelvis * 3] - fire.Tip[0];
                         double dz = man.X[P.Pelvis * 3 + 2] - fire.Tip[2];
                         if (dx * dx + dz * dz > 2.25) continue;
-                        List<CapsuleCacheList> parts = Capsules(man);
+                        List<CapsuleCacheList> parts = Capsules.Of(world.Tables, man);
                         for (int c = 0; c < parts.Count; c += 1)
                         {
                             CapsuleCacheList capsule = parts[c];
-                            double[][] ends = CapsuleEnds(man, capsule);
+                            double[][] ends = Capsules.CapsuleEnds(man, capsule);
                             double[] a = ends[0];
                             double[] bEnd = ends[1];
-                            Closest onHead = ClosestBetween(fire.Base, fire.Tip, a, bEnd);
-                            Closest inFlame = ClosestBetween(fire.Tip, fire.Top, a, bEnd);
+                            Closest onHead = Contacts.ClosestBetween(fire.Base, fire.Tip, a, bEnd);
+                            Closest inFlame = Contacts.ClosestBetween(fire.Tip, fire.Top, a, bEnd);
                             // (The flames over the head as wide as round it at their foot, narrowing to their tip.)
                             bool touched = V3.Length(V3.Sub(onHead.OnFirst, onHead.OnSecond)) - capsule.Radius < head || V3.Length(V3.Sub(inFlame.OnFirst, inFlame.OnSecond)) - capsule.Radius < head * (1 - inFlame.S);
                             if (!touched) continue;
@@ -912,13 +913,13 @@ namespace Hacs.Sim.Physics
                 double heatC = Warmed(world.Tables, HorseHeatCOf(horse), MachineHeating(world.Tables, heat), (horse.Mass + riderKg) * flameTable.Machine.SpecificHeat, dt);
                 SetHorseHeatC(horse, heatC);
                 if (heatC < 0.05 && HorseBurningOf(horse) == null) SetHorseHeatC(horse, heatC = 0);
-                if (heatC > flameTable.Machine.Limit) BringDown(world, horse, "overheats: its cut-outs stop it");
+                if (heatC > flameTable.Machine.Limit) Mounted.BringDown(world, horse, "overheats: its cut-outs stop it");
                 return;
             }
             // `{ ...WORLD.mount.horse, ...horse.spec?.harm }.trunkFatal`: the breed's own harm's, else WORLD's.
             double limit = (HorseHarmTrunkFatal(horse) ?? world.Tables.Config.World.Mount.Horse.TrunkFatal) * world.Tables.Body.Body.Toughness;
             horse.Trauma += heat * flameTable.Man.Trunk * limit * dt;
-            if (horse.Trauma > limit) BringDown(world, horse, "burned");
+            if (horse.Trauma > limit) Mounted.BringDown(world, horse, "burned");
         }
 
         /// <summary>Alight: he drops and rolls (the drilled, the skilled the more often), or panics and runs, letting his weapon go (:614).</summary>
@@ -953,7 +954,7 @@ namespace Hacs.Sim.Physics
             ManBurning burning = BurningOf(fighter);
             if (burning == null || burning.Rolling || fighter.State != FighterStates.Up) return false;
             burning.Reacted = true;
-            Fall(world, fighter, "on fire: drops and rolls");
+            Balance.Fall(world, fighter, "on fire: drops and rolls");
             fighter.DownTimer = world.Tables.Flame.Man.RollSeconds;
             burning.Rolling = true;
             return true;
@@ -1132,22 +1133,8 @@ namespace Hacs.Sim.Physics
 
         // ---- placeholders: other slices' code (the lead swaps in the real calls at integration) ----------------------------------------------
 
-        /// <summary>closestBetween's result (physics.js:8279 `{ s, t, onFirst, onSecond }`), as far as this file reads it.</summary>
-        private sealed class Closest
-        {
-            public readonly double S;
-            public readonly double T;
-            public readonly double[] OnFirst;
-            public readonly double[] OnSecond;
-
-            public Closest(double s, double t, double[] onFirst, double[] onSecond)
-            {
-                S = s;
-                T = t;
-                OnFirst = onFirst;
-                OnSecond = onSecond;
-            }
-        }
+        // (physics.js fall (C7.3a: Balance), capsules and capsuleEnds (C7.3a: Capsules), closestBetween (C7.4a: Contacts, its Closest) and
+        // mounted.js bringDown (C7.5b: Mounted) are called directly since I1a.)
 
         /// <summary>protectionAt's guard (physics.js:969), as far as torchCover reads it: `stuff` (null: undefined) and `cut`.</summary>
         private sealed class ProtectionGuard
@@ -1170,14 +1157,6 @@ namespace Hacs.Sim.Physics
 
         private static void DropWeapon(World world, Fighter fighter, string reason) => throw new NotPortedException("physics.js:519 dropWeapon (C7.1)");
 
-        private static void Fall(World world, Fighter fighter, string reason) => throw new NotPortedException("physics.js:5368 fall (C7.3a)");
-
-        private static List<CapsuleCacheList> Capsules(Fighter fighter) => throw new NotPortedException("physics.js:7897 capsules (C7.3a)");
-
-        private static double[][] CapsuleEnds(Fighter fighter, CapsuleCacheList capsule) => throw new NotPortedException("physics.js:7954 capsuleEnds (C7.3a)");
-
-        private static Closest ClosestBetween(double[] p1, double[] q1, double[] p2, double[] q2) => throw new NotPortedException("physics.js:8279 closestBetween (C7.4a)");
-
         private static void AddDamage(Fighter fighter, string key, double deltaV, bool blocked) => throw new NotPortedException("physics.js:11694 addDamage (C7.4b)");
 
         private static void KnockOut(World world, Fighter defender, SimEvent ev, string reason) => throw new NotPortedException("physics.js:11885 knockOut (C7.4b)");
@@ -1199,10 +1178,8 @@ namespace Hacs.Sim.Physics
         private static string SurfaceAt(World world, double x, double y, double z) =>
             throw new NotPortedException("audio/surface.js:130 surfaceAt (sim logic, read by flame.js:328 and :526; owner to be decided, after C7.5d)");
 
-        private static void BringDown(World world, Horse horse, string reason) => throw new NotPortedException("physics/mounted.js:1666 bringDown (C7.5b)");
-
-        /// <summary>`buildBody(inputs).bodyMassKg` (body.js buildBody, withTanks :130).</summary>
-        private static double BodyMassKgOf(Tables t, Body.BodyInputs inputs) => throw new NotPortedException("body.js buildBody (C6b.3)");
+        /// <summary>`buildBody(inputs).bodyMassKg` (body.js buildBody, withTanks :130): Bodies.BuildBody with the memo the caller hands in (I1a pass b).</summary>
+        private static double BodyMassKgOf(Tables t, MemoTables memo, Body.BodyInputs inputs) => Bodies.BuildBody(t, t.Moves, memo, inputs).BodyMassKg ?? double.NaN;
 
         /// <summary>`outfitOf(inputs).spec.extraMass` (withTanks :131): Outfits.OutfitOf takes an IOutfitInputs, which BodyInputs is not yet (the D10 seam).</summary>
         private static double? OutfitSpecExtraMass(Tables t, Body.BodyInputs inputs) =>

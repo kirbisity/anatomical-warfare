@@ -5,7 +5,7 @@
 // world.artillery only null (no corpus fight has a gun: scratchpad needs/c7-5e-fire-guns.md), so World holds it as a JsValue: ArtilleryOf
 // reads an ArtilleryState made here and throws on anything else (an untyped one a probe loaded) until E4 types it. The events a gun raises
 // (cannon, cannonHit, a ball's shot) have keys the census' SimEvent lacks: making one throws. Calls into other slices' code are the
-// placeholders at the end, which throw.
+// placeholders at the end, which throw, for those not ported yet (the ported ones are called directly since I1a).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -392,7 +392,7 @@ namespace Hacs.Sim.Physics
                 double up = k == 0 ? -0.25 : 0;
                 double[] mark = Point(fighter.X, part);
                 mark[1] += up;
-                ScreenHit screen = ScreenOnPath(world, muzzle, mark, missile);
+                ScreenHit screen = CoverFns.ScreenOnPath(world, muzzle, mark, missile);
                 if (!(screen != null && screen.Stops)) return mark;
             }
             return null;
@@ -489,8 +489,8 @@ namespace Hacs.Sim.Physics
         private static void GunServe(World world, GunPiece piece, double dt)
         {
             GunPieceSpec spec = piece.Spec;
-            object works = WorksOf(world.Arena);
-            piece.Ground = works != null ? ReliefAt(works, piece.At[0], piece.At[1]) : 0;
+            GridWorks works = FieldWorks.WorksOf(world.Memo, world.Arena);
+            piece.Ground = works != null ? FieldWorks.ReliefAt(works, piece.At[0], piece.At[1]) : 0;
             piece.Recoil = Js.Max(0, piece.Recoil - dt * 0.5);
             List<Fighter> men = GunCrewAt(world, piece);
             piece.Served = men.Count;
@@ -582,7 +582,7 @@ namespace Hacs.Sim.Physics
             world.Events.Add(CannonEvent(world.Time, piece.Index, piece.Kind, kind, gunner.Id, piece.MarkId, muzzle, Aim(piece.Bearing, piece.Elevation), kind == "canister" ? "fires canister" : "fires a ball"));
             if (EarOf(world)) SoundEvent(world, "shot", muzzle, "matchlock", piece.Kind, gunner.Id);
             // (The horses near it start at it, further off than at a hand gun's: physics/mounted.js startleHorses.)
-            StartleHorses(world, muzzle, world.Tables.Config.World.Mount.Gunfire.Cannon, gunner);
+            Mounted.StartleHorses(world, muzzle, world.Tables.Config.World.Mount.Gunfire.Cannon, gunner);
         }
 
         /// <summary>firePiece's `gauss`: a normal draw (Box-Muller), two of the world's draws in this order.</summary>
@@ -621,7 +621,7 @@ namespace Hacs.Sim.Physics
         {
             ArtilleryTable spec = world.Tables.Artillery;
             ArtilleryState artillery = ArtilleryOf(world);
-            object works = WorksOf(world.Arena);
+            GridWorks works = FieldWorks.WorksOf(world.Memo, world.Arena);
             for (int i = 0; i < artillery.Balls.Count; i += 1)
             {
                 GunBall ball = artillery.Balls[i];
@@ -636,8 +636,8 @@ namespace Hacs.Sim.Physics
                 {
                     double joules = 0.5 * ball.Kg * V3.Dot(ball.V, ball.V);
                     BodyHit body = BallBodyOnPath(world, ball, from, to);
-                    HorseHit horse = HorseOnPath(world, null, from, to);
-                    ScreenHit screen = ScreenOnPath(world, from, to, new ScreenMissile { Area = ball.Area, Joules = joules });
+                    HorseHit horse = Ranged.HorseOnPath(world, null, from, to);
+                    ScreenHit screen = CoverFns.ScreenOnPath(world, from, to, new ScreenMissile { Area = ball.Area, Joules = joules });
                     double? ground = BallGroundOnPath(works, from, to);
                     var firsts = new List<Meeting>(4);
                     if (body != null) firsts.Add(new Meeting { S = body.S, What = "body" });
@@ -684,7 +684,7 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>Where on the way (share) the ball comes down to the ground (the relief there), or null (:427; works null: the flat floor; public for its golden).</summary>
-        public static double? BallGroundOnPath(object works, double[] from, double[] to)
+        public static double? BallGroundOnPath(GridWorks works, double[] from, double[] to)
         {
             if (Below(works, from, to, 1) > 0) return null;
             if (Below(works, from, to, 0) <= 0) return 0;
@@ -700,13 +700,13 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>ballGroundOnPath's `below(s)`: the height over the relief at a share of the way (the point worked out twice, as the source does).</summary>
-        private static double Below(object works, double[] from, double[] to, double s) => V3.Lerp(from, to, s)[1] - FloorOf(works, V3.Lerp(from, to, s));
+        private static double Below(GridWorks works, double[] from, double[] to, double s) => V3.Lerp(from, to, s)[1] - FloorOf(works, V3.Lerp(from, to, s));
 
         /// <summary>ballGroundOnPath's `floor(p)`.</summary>
-        private static double FloorOf(object works, double[] p) => works != null ? ReliefAt(works, p[0], p[2]) : 0;
+        private static double FloorOf(GridWorks works, double[] p) => works != null ? FieldWorks.ReliefAt(works, p[0], p[2]) : 0;
 
         /// <summary>The ball at the ground: a graze (shallow: it bounds on, slower) or buried (steep) (:443; works null: the flat floor; public for its golden).</summary>
-        public static void BallGraze(Tables t, GunBall ball, double[] at, object works)
+        public static void BallGraze(Tables t, GunBall ball, double[] at, GridWorks works)
         {
             ArtilleryTable spec = t.Artillery;
             double flat = JsMath.Hypot(ball.V[0], ball.V[2]);
@@ -718,7 +718,7 @@ namespace Hacs.Sim.Physics
             }
             ball.V = new[] { ball.V[0] * spec.Keep, Math.Abs(ball.V[1]) * spec.Bounce + 0.01, ball.V[2] * spec.Keep };
             ball.X = at;
-            ball.X[1] = (works != null ? ReliefAt(works, at[0], at[2]) : 0) + 0.01;
+            ball.X[1] = (works != null ? FieldWorks.ReliefAt(works, at[0], at[2]) : 0) + 0.01;
         }
 
         // ---- :460 ballBodyOnPath, :495 ballInBody, :526 ballInHorse --------------------------------------------------------------------------
@@ -757,11 +757,11 @@ namespace Hacs.Sim.Physics
                 double most = 0;
                 double offAxis = 1;
                 double alongPart = 0;
-                List<CapsuleCacheList> parts = Capsules(other);
+                List<CapsuleCacheList> parts = Capsules.Of(world.Tables, other);
                 for (int c = 0; c < parts.Count; c += 1)
                 {
                     CapsuleCacheList capsule = parts[c];
-                    Closest meet = ClosestBetween(from, to, Point(other.X, (int)capsule.A), Point(other.X, (int)capsule.B));
+                    Closest meet = Contacts.ClosestBetween(from, to, Point(other.X, (int)capsule.A), Point(other.X, (int)capsule.B));
                     double miss = V3.Length(V3.Sub(meet.OnFirst, meet.OnSecond));
                     double reach = capsule.Radius + ball.Radius;
                     if (miss > reach) continue;
@@ -810,7 +810,7 @@ namespace Hacs.Sim.Physics
             // The wound: the matchlock ball's, as many times over as this one left more energy in him along the same path.
             double share = loss.Left / Js.Max(1, BallReferenceLoss(t, body.Path));
             WeaponShot matchlock = t.Weapons.Matchlock;
-            var shot = new GunShot
+            var shot = new SpentShot
             {
                 Energy = joules, Lethal = Scaled(matchlock.Lethal, share), Bleed = Scaled(matchlock.Bleed, share), LimbBreak = 1, Impulse = ball.Kg * (speedBefore - speedAfter),
                 KilledBy = ball.Kind == "canister" ? "cut down by canister" : "struck by a cannon ball",
@@ -818,7 +818,7 @@ namespace Hacs.Sim.Physics
             SimEvent ev = GunShotEvent(world.Time, gunner.Id, victim.Id, piece.Kind, ball.Kind, (double[])ball.X.Clone(), at, key, V3.Scale(V3.Normalize(ball.V), -1), joules, loss.Left, armour, body.Path, left / Js.Max(1e-9, joules));
             world.Events.Add(ev);
             bool wasUp = victim.State != FighterStates.Out;
-            BulletHit(world, gunner, victim, body.Part, key, at, body.OffAxis, body.AlongPart, V3.Normalize(AnyNonZero(ball.V) ? ball.V : new double[] { 1, 0, 0 }), ev, shot);
+            Ranged.BulletHit(world, gunner, new PathHit { Fighter = victim, Capsule = body.Part, Target = key, Throat = false, Point = at, OffAxis = body.OffAxis, Along = body.AlongPart }, V3.Normalize(AnyNonZero(ball.V) ? ball.V : new double[] { 1, 0, 0 }), ev, shot);
             piece.Hits += 1;
             if (wasUp && victim.State == FighterStates.Out) piece.Kills += 1;
         }
@@ -830,13 +830,12 @@ namespace Hacs.Sim.Physics
             return false;
         }
 
-        /// <summary>ballInBody's `scaled(table)`: each of a table's figures times `share`, in its keys' order.</summary>
-        private static OrderedMap<string, double> Scaled(TableRecord table, double share)
-        {
-            var scaled = new OrderedMap<string, double>(jsObjectKeys: true);
-            for (int i = 0; i < table.Keys.Count; i += 1) scaled[table.Keys[i]] = Figure(table, table.Keys[i]) * share;
-            return scaled;
-        }
+        /// <summary>
+        /// ballInBody's `scaled(table)`: each of a table's figures times `share`. MATCHLOCK's lethal and bleed have the keys head, torso, limb, the
+        /// three a SpentShot holds (bulletHit reads `shot.lethal[region]`, `shot.bleed[region]`).
+        /// </summary>
+        private static RegionTable Scaled(TableRecord table, double share) =>
+            new RegionTable { Head = Figure(table, "head") * share, Torso = Figure(table, "torso") * share, Limb = Figure(table, "limb") * share };
 
         /// <summary>`table[key]` of a table of figures: NaN (undefined in arithmetic) where it has none.</summary>
         private static double Figure(TableRecord table, string key) => table?.Get(key) is double value ? value : double.NaN;
@@ -859,15 +858,15 @@ namespace Hacs.Sim.Physics
             Horse horse = hit.Horse;
             bool wasUp = horse.State == "up";
             WeaponShot matchlock = t.Weapons.Matchlock;
-            MissileInHorse(world, JsObj.At(world.Fighters, ball.Gunner), hit, V3.Normalize(ball.V), loss.Left / t.Weapons.Arrow.HorseShare, false, Js.Min(1, (matchlock.LimbBreak ?? double.NaN) * share));
+            Ranged.MissileInHorse(world, JsObj.At(world.Fighters, ball.Gunner), hit, V3.Normalize(ball.V), loss.Left / t.Weapons.Arrow.HorseShare, false, limbBreak: Js.Min(1, (matchlock.LimbBreak ?? double.NaN) * share));
             // And the man's lethal share there (MATCHLOCK.lethal), as much less as the horse's part outweighs the man's (bulletHit's
             // `scale`): one wound past what drops a man (1) drops the horse at once, its barrel or chest torn open, its head smashed.
             // (Not summed over wounds: a matchlock ball leaves ~0.3 of it in the barrel, and a horse runs on with several.)
             string part = hit.Capsule.Part;
             string region = part == "legs" ? "limb" : part == "head" ? "head" : "torso";
             string manPart = part == "legs" ? "lShank" : part == "head" ? "head" : "trunk";
-            double lethal = Figure(matchlock.Lethal, region) * share * (BulletReferenceMass(manPart) / (horse.Mass * hit.Capsule.Mass));
-            if (wasUp && lethal >= 1 && !HorseMachine(horse)) BringDown(world, horse, ball.Kind == "canister" ? "cut down by canister" : "struck by a cannon ball");
+            double lethal = Figure(matchlock.Lethal, region) * share * (Ranged.BulletReference(world)[manPart].Mass / (horse.Mass * hit.Capsule.Mass));
+            if (wasUp && lethal >= 1 && !HorseMachine(horse)) Mounted.BringDown(world, horse, ball.Kind == "canister" ? "cut down by canister" : "struck by a cannon ball");
         }
 
         // ---- the source's small reads ----------------------------------------------------------------------------------------------------------
@@ -938,100 +937,14 @@ namespace Hacs.Sim.Physics
 
         // ---- placeholders: other slices' code (the lead swaps in the real calls at integration) ----------------------------------------------
 
-        /// <summary>The shot ballInBody hands bulletHit (:516 `{ energy, lethal, bleed, limbBreak, impulse, killedBy }`).</summary>
-        private sealed class GunShot
-        {
-            public double Energy;
-            public OrderedMap<string, double> Lethal;
-            public OrderedMap<string, double> Bleed;
-            public double LimbBreak;
-            public double Impulse;
-            public string KilledBy;
-        }
-
-        /// <summary>screenOnPath's missile (cover.js:67 `{ area, joules }`).</summary>
-        private sealed class ScreenMissile
-        {
-            public double Area;
-            public double Joules;
-        }
-
-        /// <summary>screenOnPath's result (cover.js:67), as far as this file reads it: `{ s, stops, left }`.</summary>
-        private sealed class ScreenHit
-        {
-            public readonly double S;
-            public readonly bool Stops;
-            public readonly double Left;
-
-            public ScreenHit(double s, bool stops, double left)
-            {
-                S = s;
-                Stops = stops;
-                Left = left;
-            }
-        }
-
-        /// <summary>horseOnPath's result (ranged.js:305), as far as this file reads it: `{ s, horse, capsule }`.</summary>
-        private sealed class HorseHit
-        {
-            public readonly double S;
-            public readonly Horse Horse;
-            public readonly Capsule Capsule;
-
-            public HorseHit(double s, Horse horse, Capsule capsule)
-            {
-                S = s;
-                Horse = horse;
-                Capsule = capsule;
-            }
-        }
-
-        /// <summary>closestBetween's result (physics.js:8279 `{ s, t, onFirst, onSecond }`).</summary>
-        private sealed class Closest
-        {
-            public readonly double S;
-            public readonly double T;
-            public readonly double[] OnFirst;
-            public readonly double[] OnSecond;
-
-            public Closest(double s, double t, double[] onFirst, double[] onSecond)
-            {
-                S = s;
-                T = t;
-                OnFirst = onFirst;
-                OnSecond = onSecond;
-            }
-        }
+        // (physics.js capsules (C7.3a: Capsules), closestBetween (C7.4a: Contacts, its Closest), mounted.js bringDown and startleHorses (C7.5b:
+        // Mounted) are called directly since I1a; fieldworks.js worksOf, reliefAt (C7.5d: FieldWorks), cover.js screenOnPath (C7.5c: CoverFns)
+        // and ranged.js horseOnPath, bulletHit, missileInHorse, bulletReference (C7.5c: Ranged, with their PathHit, SpentShot, HorseHit) since pass b.)
 
         private static double[] Point(double[] x, int index) => throw new NotPortedException("physics.js:2801 point (C7.1)");
 
-        private static List<CapsuleCacheList> Capsules(Fighter fighter) => throw new NotPortedException("physics.js:7897 capsules (C7.3a)");
-
-        private static Closest ClosestBetween(double[] p1, double[] q1, double[] p2, double[] q2) => throw new NotPortedException("physics.js:8279 closestBetween (C7.4a)");
-
         /// <summary>`outfitOf(fighter.body.inputs).kind`: Outfits.OutfitOf takes an IOutfitInputs, which BodyInputs is not yet (the D10 seam, C7.1).</summary>
         private static string OutfitKindOf(World world, Fighter fighter) => throw new NotPortedException("outfits.js:3829 outfitOf(body.inputs): BodyInputs as IOutfitInputs, the D10 seam (C7.1)");
-
-        private static object WorksOf(Arena arena) => throw new NotPortedException("physics/fieldworks.js:218 worksOf (C7.5d)");
-
-        private static double ReliefAt(object works, double x, double z) => throw new NotPortedException("physics/fieldworks.js:395 reliefAt (C7.5d)");
-
-        private static ScreenHit ScreenOnPath(World world, double[] from, double[] to, ScreenMissile missile) => throw new NotPortedException("physics/cover.js:67 screenOnPath (C7.5c)");
-
-        private static HorseHit HorseOnPath(World world, Fighter shooter, double[] from, double[] to) => throw new NotPortedException("physics/ranged.js:305 horseOnPath (C7.5c)");
-
-        private static void BulletHit(World world, Fighter shooter, Fighter fighter, CapsuleCacheList capsule, string target, double[] point, double offAxis, double along, double[] dir, SimEvent ev, GunShot shot) =>
-            throw new NotPortedException("physics/ranged.js:1296 bulletHit (C7.5c)");
-
-        private static void MissileInHorse(World world, Fighter shooter, HorseHit hit, double[] dir, double joules, bool arrow, double limbBreak) =>
-            throw new NotPortedException("physics/ranged.js:334 missileInHorse (C7.5c)");
-
-        /// <summary>`bulletReference()[manPart].mass` (ranged.js:233).</summary>
-        private static double BulletReferenceMass(string manPart) => throw new NotPortedException("physics/ranged.js:233 bulletReference (C7.5c)");
-
-        private static void BringDown(World world, Horse horse, string reason) => throw new NotPortedException("physics/mounted.js:1666 bringDown (C7.5b)");
-
-        private static void StartleHorses(World world, double[] at, double loud, Fighter shooter) => throw new NotPortedException("physics/mounted.js:2159 startleHorses (C7.5b)");
 
         /// <summary>audio/log.js:30 soundEvent(world, 'shot', { at, kind, weapon, who }): under `world.ear` only.</summary>
         private static void SoundEvent(World world, string type, double[] at, string kind, string weapon, double who) => throw new NotPortedException("audio/log.js:30 soundEvent (audio: no slice)");

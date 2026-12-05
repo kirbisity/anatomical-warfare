@@ -24,7 +24,7 @@ namespace Hacs.Sim.Tests
         /// <summary>
         /// duel 244 and 2v2 581: the press list empty, the step before's records reset (solvePress :102-113), all of solvePress that
         /// such a step runs. duel 243: two standing men in the list, so solvePress asks for their footing (physics.js:5793
-        /// balanceFooting, C7.3a): inconclusive until then.
+        /// balanceFooting, C7.3a's Roots since I1a), which reads physics.js:11815 legCapacity (C7.4b): inconclusive until then.
         /// </summary>
         [TestCase("duel", 244)]
         [TestCase("2v2", 581)]
@@ -34,6 +34,24 @@ namespace Hacs.Sim.Tests
             string dir = Path.Combine(Dir, "press", fight, "step" + step);
             Check(One(dir, "-before-press.json"), One(dir, "-after-press.json"), Lifetime.Step,
                 world => Stepping.Run(world, StepPhase.Press, Dt));
+        }
+
+        /// <summary>
+        /// I1a: solvePress's `balanceFooting` is Roots.BalanceFooting bound to the world's tables once (EngineState.PressFooting): every Press
+        /// phase of a world hands solvePress the same delegate, not a closure made per call.
+        /// </summary>
+        [Test]
+        public void PressBindsBalanceFootingOncePerWorld()
+        {
+            string dir = Path.Combine(Dir, "press", "duel", "step244");
+            World world = new SnapshotCodec(Loaded).LoadProbe(SnapshotDoc.Parse(File.ReadAllText(One(dir, "-before-press.json"))));
+            Assert.That(world.Engine.PressFooting.Of, Is.Null, "unbound before the world's first Press phase");
+            Stepping.Run(world, StepPhase.Press, Dt);
+            System.Func<Fighter, double> first = world.Engine.PressFooting.Of;
+            Assert.That(first, Is.Not.Null);
+            Assert.That(world.Engine.PressFooting.Tables, Is.SameAs(world.Tables));
+            Stepping.Run(world, StepPhase.Press, Dt);
+            Assert.That(world.Engine.PressFooting.Of, Is.SameAs(first), "the same delegate the next step");
         }
 
         /// <summary>

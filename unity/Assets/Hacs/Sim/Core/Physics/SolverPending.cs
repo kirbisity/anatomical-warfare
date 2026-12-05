@@ -100,6 +100,12 @@ namespace Hacs.Sim.Physics
             throw new NotPortedException("census: fighter.jump untyped (physics.js:4695; E4)");
         }
 
+        /// <summary>
+        /// `weapon.turretMark ?? null` (physics.js:1912, set by the robot's aim, :1603): not in the census (no corpus fight has a turret), so no
+        /// loaded weapon holds one: null, as the source's `?? null` makes of undefined.
+        /// </summary>
+        internal static double[] TurretMark(Weapon weapon) => null;
+
         /// <summary>`fighter.jumpLandedAt` (physics.js:4993, a time): null where undefined.</summary>
         internal static double? JumpLandedAt(Fighter fighter) => TimeOf(fighter.JumpLandedAt, "fighter.jumpLandedAt (physics.js:4993)");
 
@@ -119,14 +125,6 @@ namespace Hacs.Sim.Physics
         internal static double? ProtectionOf(GearTraits gear, string capsuleKey, string kind) => throw new NotPortedException("physics.js:969 protectionAt (C7.1)");
         internal static void DropWeapon(World world, Fighter fighter, string reason) => throw new NotPortedException("physics.js:519 dropWeapon (C7.1)");
         internal static void FitToHands(World world, Fighter fighter) => throw new NotPortedException("physics.js:618 fitToHands (C7.1)");
-
-        // physics.js (C7.3a: feet, roots, timers)
-        internal static double[] FootTarget(Fighter fighter, Foot foot) => throw new NotPortedException("physics.js:4423 footTarget (C7.3a)");
-        internal static double[] SwingVelocity(Fighter fighter, Foot foot) => throw new NotPortedException("physics.js:4487 swingVelocity (C7.3a)");
-        internal static double AirSpell(World world, Fighter fighter) => throw new NotPortedException("physics.js:4638 airSpell (C7.3a)");
-        internal static void Fall(World world, Fighter fighter, string reason) => throw new NotPortedException("physics.js:5368 fall (C7.3a)");
-        internal static double ReflexShare(Fighter fighter, double elapsed) => throw new NotPortedException("physics.js:6581 reflexShare (C7.3a)");
-        internal static double HeatStrength(Fighter fighter) => throw new NotPortedException("physics/heat.js:169 heatStrength (C7.3a)");
 
         // physics.js (C7.3b: intent)
         internal static bool OnKnees(Fighter fighter) => throw new NotPortedException("physics.js:3861 onKnees (C7.3b; census: fighter.kneel)");
@@ -149,32 +147,21 @@ namespace Hacs.Sim.Physics
         internal static (Sided<double> Arm, Sided<double> Leg) RiseForces(Fighter fighter, double strength) => throw new NotPortedException("physics/rising.js:61 riseForces (C7.5a)");
         internal static PartTarget DiveRollTarget(Fighter fighter, int index) => throw new NotPortedException("physics/diveroll.js:589 diveRollTarget (C7.5a)");
 
-        // physics/mounted.js (C7.5b)
-        internal static void StepTurret(Fighter fighter, Weapon weapon, double h) => throw new NotPortedException("physics/mounted.js:662 stepTurret (C7.5b; census: weapon.turretMark)");
-        internal static double[] TurnCarried(Fighter fighter) => throw new NotPortedException("physics/mounted.js:928 turnCarried (C7.5b)");
-        internal static void SeatRider(Fighter fighter, double h) => throw new NotPortedException("physics/mounted.js:1031 seatRider (C7.5b)");
-        internal static double SeatMass(Fighter fighter) => throw new NotPortedException("physics/mounted.js:1198 seatMass (C7.5b)");
-
-        // physics/fieldworks.js (C7.5d). worksOf is null for an arena without works (fieldworks.js:219), the corpus duels' case.
-        internal static object WorksOf(Arena arena)
-        {
-            if (arena?.Works == null) return null;
-            throw new NotPortedException("physics/fieldworks.js:218 worksOf (C7.5d)");
-        }
-        internal static double FloorFor(object works, Fighter fighter, int index, double x, double z) => throw new NotPortedException("physics/fieldworks.js:501 floorFor (C7.5d)");
-        /// <summary>fieldworks.js:440 faceOutside: `{ at: [x, z], up: [x, z] }` or null (null At here); its type is C7.5d's to declare.</summary>
-        internal static (double[] At, double[] Up) FaceOutside(object works, double x, double z, double height) => throw new NotPortedException("physics/fieldworks.js:440 faceOutside (C7.5d)");
-        internal static double LooseFloor(object works, double x, double z) => throw new NotPortedException("physics/fieldworks.js:513 looseFloor (C7.5d)");
-        internal static void CollideWorks(World world, Fighter fighter) => throw new NotPortedException("physics/fieldworks.js:820 collideWorks (C7.5d)");
+        // physics/fieldworks.js (C7.5d): worksOf, floorFor, faceOutside and collideWorks are called directly since I1a pass b (GroundContact.CollideFloor).
+        /// <summary>
+        /// physics.js:7615 floorUnder on fieldworks, `looseFloor(worksOf(arena), x, z)`: FieldWorks.WorksOf keeps its compiled works in the world's
+        /// memo (MemoTables.CompiledWorks), and of floorUnder's callers the contacts, footing and feet hold only the Config (the others pass the
+        /// memo). Unreached by every probe (no probed arena has works); joined once the memo is threaded to those.
+        /// </summary>
+        internal static double LooseFloorUnder(Arena arena, double x, double z) =>
+            throw new NotPortedException("physics.js:7615 floorUnder on fieldworks: looseFloor(worksOf(arena)) needs the world's memo, which floorUnder's Config-only callers lack (I1)");
 
         // physics/polegrip.js (ported: PoleGrip; its IPoleFighter/IPoleWeapon seams are C7.1's) and moves.js STYLES (not on Tables: E4)
         internal static void StepPoleGrip(Fighter fighter, Weapon weapon, Punch stroke, double h) => throw new NotPortedException("physics/polegrip.js:103 stepPoleGrip (C7.1 seams; STYLES: E4)");
         internal static double SlidingHandAlong(Weapon weapon, double reached, double shortest, double clear) => throw new NotPortedException("physics/polegrip.js:129 slidingHandAlong (C7.1 seam)");
         internal static double? StyleStanceLean(Fighter fighter) => throw new NotPortedException("moves.js STYLES[fighter.style].stance.lean (E4: STYLES not on Tables)");
 
-        // pose.js (C6b.3)
-        internal static double[] TwoBoneIK(double[] root, double[] target, double upperLength, double lowerLength, double[] pole) => throw new NotPortedException("pose.js:162 twoBoneIK (C6b.3)");
-        internal static double[] LockedHead(BodyModel body, double[] neck, double[] up, double[] forward, double restLean) => throw new NotPortedException("pose.js:204 lockedHead (C6b.3)");
+        // (pose.js twoBoneIK and lockedHead (C6b.3: Pose) are called directly since I1a pass b.)
 
         // maiming.js (ported: Maiming; its IMaimFighter seam is C7.1's)
         internal static void OpenArtery(World world, Fighter fighter, string level) => throw new NotPortedException("maiming.js:117 openArtery (C7.1 seam)");

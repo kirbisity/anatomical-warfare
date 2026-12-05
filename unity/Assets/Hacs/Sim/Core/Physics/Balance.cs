@@ -27,10 +27,10 @@ namespace Hacs.Sim.Physics
                     for (int b = 0; b < blades.Count; b += 1) RootsFeetPlaceholders.TrackSwing(world, fighter, blades[b], RootsFeetPlaceholders.StrokeOf(fighter, blades[b]));
                     RootsFeetPlaceholders.TrackPunchSwing(world, fighter);
                 }
-                if (fighter.Mount != null) RootsFeetPlaceholders.KeepSeat(world, fighter);
+                if (fighter.Mount != null) Mounted.KeepSeat(world, fighter);
                 else CheckBalance(world, fighter);
                 if (fighter.State != FighterStates.Up && fighter.State != FighterStates.Rising) Props.KnockOff(world, fighter, null);
-                if (world.Arena.Terrain != null) RootsFeetPlaceholders.LostToSea(world, fighter);
+                if (world.Arena.Terrain != null) GroundContact.LostToSea(world, fighter);
             }
         }
 
@@ -81,8 +81,8 @@ namespace Hacs.Sim.Physics
                 bool struck = latest > world.Time - w.Stagger.HitWithin;
                 if (world.Time < (fighter.StumbleUntil ?? -1)) return;
                 // His poise takes the blow's share of it: in heavy armour a step catches him without his reeling.
-                double severity = Js.Max(pushed, overreached) / RootsFeetPlaceholders.PoiseOf(fighter);
-                if (struck && severity < w.Stagger.StartAt && RootsFeetPlaceholders.Armoured(fighter))
+                double severity = Js.Max(pushed, overreached) / Contacts.PoiseOf(config, fighter);
+                if (struck && severity < w.Stagger.StartAt && Knocks.Armoured(world.Tables, fighter))
                 {
                     fighter.Knock = new double[] { 0, 0, 0 };
                     fighter.StumbleUntil = world.Time + w.Stagger.CatchSeconds;
@@ -95,7 +95,7 @@ namespace Hacs.Sim.Physics
                     return;
                 }
             }
-            else RootsFeetPlaceholders.Stagger(world, fighter, pushed);
+            else Knocks.Stagger(world, fighter, pushed, null);
             if (knock > w.Balance.Speed * footing || outside > w.Balance.Reach * legLength * footing)
             {
                 fighter.Knock = new double[] { 0, 0, 0 };

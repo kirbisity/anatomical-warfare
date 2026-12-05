@@ -132,7 +132,7 @@ namespace Hacs.Sim.Physics
             // A man lying in his way: seen or not, and what he means to do about it (physics/stepover.js).
             KeepCrossing(world, fighter, dt);
             bool stair = fighter.RunSlope > config.World.RunMode.Stairs.Slope;
-            Stride run = Striding(config, fighter) ? (stair ? StairStep(config) : GaitFns.StrideOf(config, fighter, JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]))) : null;
+            Stride run = Striding(config, fighter) ? (stair ? StairStep(config) : GaitFns.StrideOf(world, fighter, JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]))) : null;
             // ({ ...WORLD.step, ...run }: a run's spec has every key of WORLD.step's, so the spread is the run's own numbers.)
             Stride spec = run != null ? With(run, run.Seconds, run.Lead) : WorldStep(config);
             Sided<Foot> feet = fighter.Feet;
@@ -170,7 +170,7 @@ namespace Hacs.Sim.Physics
             if (worst != null && (!stepping || overReach))
             {
                 // Step to where the stance will be, not where it is: lead the motion. (On a hurt leg he hobbles: limpOf.)
-                Stride own = run != null && !stair ? Limped(config, fighter, worst, spec) : spec;
+                Stride own = run != null && !stair ? Limped(world, fighter, worst, spec) : spec;
                 double[] to = LandingOf(config, fighter, worst, own, run != null, 0);
                 bool stride = run != null && !stair;
                 worst.Step = new Step
@@ -198,7 +198,7 @@ namespace Hacs.Sim.Physics
                 {
                     if (foot.Step.T < config.World.RunMode.Settle && run != null)
                     {
-                        Stride limped = Limped(config, fighter, foot, spec);
+                        Stride limped = Limped(world, fighter, foot, spec);
                         foot.Step.To = LandingOf(config, fighter, foot, With(limped, foot.Step.Seconds, limped.Lead), true, foot.Step.T);
                         StepOverBody(world, fighter, foot.Step, run);
                     }
@@ -289,10 +289,10 @@ namespace Hacs.Sim.Physics
             double[] way = { fighter.RootVelocity[0] / pace, 0, fighter.RootVelocity[1] / pace };
             double closing = pace * config.World.BodyFooting.Kick.Swing;
             double leg = side == "l" ? fighter.Body.LimbKg.LLeg : fighter.Body.LimbKg.RLeg;
-            double part = RootsFeetPlaceholders.StruckMassOf(lying, under.Key);
-            CrashFound crash = RootsFeetPlaceholders.CrashOf(leg, part, closing);
-            double hard = RootsFeetPlaceholders.CrashHardness(RootsFeetPlaceholders.ProtectionAt(fighter.Body.Gear, side + "Shank").Blunt);
-            SimEvent harm = RootsFeetPlaceholders.CrashHarm(world, lying, under.Key, crash.Impulse, part, closing, crash.Energy, under.Point, V3.Scale(way, -1), lying.Corner == fighter.Corner ? null : fighter, hard, null, null, null);
+            double part = Contacts.StruckMassOf(lying, under.Key, false);
+            (double Reduced, double Impulse, double Energy) crash = Contacts.CrashOf(config, leg, part, closing);
+            double hard = Contacts.CrashHardness(config, RootsFeetPlaceholders.ProtectionAt(fighter.Body.Gear, side + "Shank").Blunt);
+            SimEvent harm = Contacts.CrashHarm(world, lying, under.Key, crash.Impulse, part, closing, crash.Energy, under.Point, V3.Scale(way, -1), lying.Corner == fighter.Corner ? null : fighter, hard);
             List<double[]> shares;
             if (under.Key == "head") shares = new List<double[]> { new double[] { P.Head, 1 } };
             else
@@ -304,7 +304,7 @@ namespace Hacs.Sim.Physics
                     new double[] { P.Neck, 1 }, new double[] { P.LShoulder, 1 }, new double[] { P.RShoulder, 1 },
                 };
             }
-            RootsFeetPlaceholders.PushCrash(world, lying, shares, way, crash.Impulse, 0);
+            Contacts.PushCrash(world, new Impulse { Fighter = lying, Shares = shares, Direction = way, ImpulseValue = crash.Impulse, Braced = 0 });
             // The runner checked by the kick: his speed change against what his legs hold.
             double check = crash.Impulse / (config.World.Balance.MassShare * N(fighter.Body.MassKg));
             double limit = config.World.Balance.Speed * Roots.BalanceFooting(world.Tables, fighter);
@@ -346,7 +346,7 @@ namespace Hacs.Sim.Physics
             if (under == null) return;
             // Not hurrying, nor broken: he sees a man lying low where he goes and steps over him. Carried in a press, he treads on him.
             CfgWorldBodyFootingStepOver over = config.World.BodyFooting.StepOver;
-            bool pressed = RootsFeetPlaceholders.Carried(fighter);
+            bool pressed = Press.Carried(config, fighter);
             double pace = JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]);
             if (!pressed && fighter.Panicked != true && under.Fighter.Crawling != true && pace < over.Below && under.Height <= over.Height * legLength) return;
             string side = index == P.LFoot ? "l" : "r";
@@ -361,7 +361,7 @@ namespace Hacs.Sim.Physics
             double massKg = N(fighter.Body.MassKg);
             double legKg = side == "l" ? fighter.Body.LimbKg.LLeg : fighter.Body.LimbKg.RLeg;
             Fighter source = lying.Corner == fighter.Corner ? null : fighter;
-            double hard = RootsFeetPlaceholders.CrashHardness(RootsFeetPlaceholders.ProtectionAt(fighter.Body.Gear, side + "Shank").Blunt);
+            double hard = Contacts.CrashHardness(config, RootsFeetPlaceholders.ProtectionAt(fighter.Body.Gear, side + "Shank").Blunt);
             Tread tread = Footing.TreadOn(world, under, legKg + config.World.Trod.LegDrive * massKg, speed, massKg * config.World.Gravity, "knocked flat by a man treading on him", source, hard);
             double[] leg = V3.Normalize(V3.Sub(under.Point, Point(fighter.X, side == "l" ? P.LHip : P.RHip)));
             FootingFound footing = Footing.FootingOn(config, under, leg, new[] { fighter.RootVelocity[0], 0, fighter.RootVelocity[1] }, legLength, massKg, tread.Flattened);
@@ -420,10 +420,10 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>limped(fighter, foot, spec) (:4359): a run's step for this foot on a hurt leg: the swing off the bad leg quicker, the step shorter.</summary>
-        private static Stride Limped(Config config, Fighter fighter, Foot foot, Stride spec)
+        private static Stride Limped(World world, Fighter fighter, Foot foot, Stride spec)
         {
             if (fighter.LegDamage.L + fighter.LegDamage.R <= 0 && fighter.Stamina > 0) return spec;
-            Limp limp = GaitFns.LimpOf(config, fighter, IsLeft(foot) ? "l" : "r");
+            Limp limp = GaitFns.LimpOf(world, fighter, IsLeft(foot) ? "l" : "r");
             if (limp.Seconds >= 1 && limp.Length >= 1) return spec;
             return With(spec, spec.Seconds * limp.Seconds, 1 + (spec.Lead - 1) * limp.Length);
         }
@@ -724,7 +724,7 @@ namespace Hacs.Sim.Physics
             // (On a robot dog's back: the robot's jump, physics/mounted.js.)
             if (RootsFeetPlaceholders.RobotMount(fighter)) return RootsFeetPlaceholders.MountJumpNow(world, fighter);
             Config config = world.Tables.Config;
-            Shares shares = RootsFeetPlaceholders.LimbShares(fighter);
+            Shares shares = Motors.LimbShares(world, fighter);
             JumpModel model = RootsFeetPlaceholders.JumpOf(config, fighter, shares.Leg, fighter.MotorScale);
             string blocked = RootsFeetPlaceholders.JumpBlocked(fighter, world.Time);
             if (blocked == null && RootsFeetPlaceholders.LegBroken(fighter)) blocked = "hurt";
@@ -740,12 +740,13 @@ namespace Hacs.Sim.Physics
         /// </summary>
         public static bool StartJump(World world, Fighter fighter, JumpHop hop = null, JumpLeap leap = null)
         {
-            // On a robot dog's back, the robot jumps (physics/mounted.js mountJump).
+            // On a robot dog's back, the robot jumps (physics/mounted.js mountJump): on the move, a leap the way it is going; standing, straight up.
             Horse robot = RootsFeetPlaceholders.RobotMount(fighter) ? fighter.Mount : null;
             if (robot != null)
             {
                 if (fighter.State != FighterStates.Up) return false;
-                return RootsFeetPlaceholders.MountJump(world, robot);
+                bool moving = Math.Abs(robot.Speed) > 0.3 || robot.Goal.Speed > 0.3;
+                return Mounted.MountJump(world, robot, moving ? "leap" : "up", moving ? robot.Goal.Heading : robot.Yaw);
             }
             Config config = world.Tables.Config;
             JumpTry model = JumpNow(world, fighter);
@@ -821,7 +822,7 @@ namespace Hacs.Sim.Physics
             // Going forward faster than a step can catch, the step out is a dive into a forward roll (physics/diveroll.js).
             if (RootsFeetPlaceholders.WantsDiveRoll(world, fighter, striker)) return RootsFeetPlaceholders.StartDiveRoll(world, fighter, false, striker != null ? "dives under the blow into a roll" : "dives into a roll");
             string kind = EvadeKind(striker?.Punch);
-            Shares shares = RootsFeetPlaceholders.LimbShares(fighter);
+            Shares shares = Motors.LimbShares(world, fighter);
             JumpModel model = RootsFeetPlaceholders.JumpOf(config, fighter, shares.Leg, fighter.MotorScale);
             double cost = rule.CostJumps * model.Cost;
             if (!JsValueRead.Truthy(fighter.Player) && fighter.Stamina < cost) return false;
@@ -852,7 +853,7 @@ namespace Hacs.Sim.Physics
         {
             TerrainData terrain = fighter.Arena.Terrain;
             if (terrain != null) return Terrain.FloorAt(terrain, x, z, y + config.World.Terrain.StepUp);
-            return RootsFeetPlaceholders.FloorUnder(fighter.Arena, z, 0, 0);
+            return GroundContact.FloorUnder(config, fighter.Arena, z, 0, 0);
         }
 
         /// <summary>healLandBruise(fighter, dt) (:4769): a landing's bruise heals at WORLD.jump.land.heal (leg damage per s).</summary>
@@ -1081,7 +1082,7 @@ namespace Hacs.Sim.Physics
         {
             JumpState jump = JumpOf(fighter);
             Config config = world.Tables.Config;
-            Shares shares = RootsFeetPlaceholders.LimbShares(fighter);
+            Shares shares = Motors.LimbShares(world, fighter);
             JumpLandingResult landing = RootsFeetPlaceholders.JumpLanding(config, fighter, speed, shares.Leg, fighter.MotorScale);
             if (RootsFeetPlaceholders.Ear(world)) RootsFeetPlaceholders.SoundDown(world, fighter, "land", P.LFoot, speed);
             jump.Phase = "land";
@@ -1148,7 +1149,7 @@ namespace Hacs.Sim.Physics
                 effects.Add("a leg broken by the landing");
                 // ({ time, kind: 'land', fighter, speed, ratio, height, effects }: the census has no `ratio` on an event.)
                 world.Events.Add(RootsFeetPlaceholders.CensusGap<SimEvent>("SimEvent.ratio", "physics.js:5012 landJump's land event"));
-                RootsFeetPlaceholders.BreakJoint(world, fighter, side + "Knee");
+                Solver.BreakJoint(world, fighter, side + "Knee");
                 EndJump(fighter);
                 return;
             }

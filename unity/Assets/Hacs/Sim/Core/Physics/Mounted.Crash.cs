@@ -210,7 +210,7 @@ namespace Hacs.Sim.Physics
             {
                 Capsule capsule = horse.Capsules[i];
                 if (capsule.Part == "legs") continue;
-                ClosestPoints closest = ClosestBetween(pelvis, neck, capsule.A, capsule.B);
+                Closest closest = Contacts.ClosestBetween(pelvis, neck, capsule.A, capsule.B);
                 double[] offset = V3.Sub(closest.OnFirst, closest.OnSecond);
                 double gap = V3.Length(offset) - radius - capsule.Radius;
                 if (gap >= 0 || (found && gap >= deepestGap)) continue;
@@ -305,7 +305,7 @@ namespace Hacs.Sim.Physics
                 for (int c = 0; c < horse.Capsules.Count; c++)
                 {
                     Capsule capsule = horse.Capsules[c];
-                    ClosestPoints closest = ClosestBetween(limb.From, limb.To, capsule.A, capsule.B);
+                    Closest closest = Contacts.ClosestBetween(limb.From, limb.To, capsule.A, capsule.B);
                     double[] offset = V3.Sub(closest.OnFirst, closest.OnSecond);
                     double gap = V3.Length(offset) - limb.Thick - capsule.Radius;
                     if (gap < 0 && (bestCapsule == null || gap < bestGap))
@@ -324,11 +324,11 @@ namespace Hacs.Sim.Physics
                 double[] moving = V3.Scale(V3.Add(Point(man.V, a), Point(man.V, b)), 0.5);
                 double closing = V3.Dot(V3.Sub(HorseVelocityAt(horse, bestAt), moving), normal);
                 if (closing <= Cfg(world).Crash.From || !Meeting(world, "horse" + Js.NumberToString(horse.Id) + ":" + Js.NumberToString(man.Id) + ":" + limb.Key)) continue;
-                CrashMet met = CrashBetween(HorseParty(world, horse, bestCapsule), FighterParty(man, limb.Key), normal, closing);
-                double hard = CrashHardness(JsObj.At(JsObj.At(t.Horses.Barding, horse.Barding).Parts, bestCapsule.Part)?.Blunt);
+                Crash met = Contacts.CrashBetween(t.Config, HorseParty(world, horse, bestCapsule), Contacts.FighterParty(t.Config, man, limb.Key), normal, closing);
+                double hard = Contacts.CrashHardness(t.Config, JsObj.At(JsObj.At(t.Horses.Barding, horse.Barding).Parts, bestCapsule.Part)?.Blunt);
                 bool bony = bestCapsule.Part == "head" || bestCapsule.Part == "legs";
                 double face = bestCapsule.Part == "legs" ? (horse.Shape ?? t.HorseShape).LegRadius * horse.Withers : bestCapsule.Radius;
-                CrashHarm(world, man, limb.Key, met.Impulse, met.MassSecond, closing, met.Energy, bestAt, normal, rider, hard, bestCapsule.Part, !bony, face);
+                Contacts.CrashHarm(world, man, limb.Key, met.Impulse, met.MassSecond, closing, met.Energy, bestAt, normal, rider, hard, false, new CrashStriker { Key = bestCapsule.Part, Soft = !bony }, face);
             }
         }
 
@@ -394,7 +394,7 @@ namespace Hacs.Sim.Physics
                     for (int p = 0; p < parts.Count; p++)
                     {
                         ManSegment part = parts[p];
-                        ClosestPoints closest = ClosestBetween(part.From, part.To, capsule.A, capsule.B);
+                        Closest closest = Contacts.ClosestBetween(part.From, part.To, capsule.A, capsule.B);
                         double[] offset = V3.Sub(closest.OnFirst, closest.OnSecond);
                         double gap = V3.Length(offset) - part.Thick - capsule.Radius;
                         if (gap >= 0 || (best != null && gap >= best.Gap)) continue;
@@ -406,7 +406,7 @@ namespace Hacs.Sim.Physics
                 // A shield held in front of him is what the horse meets first.
                 if (fighter.Shield != null && fighter.State != "out")
                 {
-                    ShieldDisc disc = ShieldDiscOf(fighter);
+                    ShieldDisc disc = WeaponPose.ShieldDisc(t, fighter);
                     for (int c = 0; c < horse.Capsules.Count; c++)
                     {
                         Capsule capsule = horse.Capsules[c];
@@ -434,7 +434,7 @@ namespace Hacs.Sim.Physics
             double mass = 0;
             for (int i = 0; i < block.Count; i++) mass = mass + Weight(touching, block[i], spec) * WholeManKg(block[i]);
             double[] momentum = { 0, 0, 0 };
-            for (int i = 0; i < block.Count; i++) momentum = V3.Add(momentum, V3.Scale(WholeVelocity(block[i]), Weight(touching, block[i], spec) * WholeManKg(block[i])));
+            for (int i = 0; i < block.Count; i++) momentum = V3.Add(momentum, V3.Scale(Contacts.WholeVelocity(block[i]), Weight(touching, block[i], spec) * WholeManKg(block[i])));
             double[] moving = V3.Scale(momentum, 1 / mass);
             double[] push = { 0, 0, 0 };
             for (int i = 0; i < touched.Count; i++) push = V3.Add(push, V3.Scale(touched[i].Normal, -touched[i].Gap));
@@ -465,7 +465,7 @@ namespace Hacs.Sim.Physics
             }
             double closing = V3.Dot(V3.Sub(HorseVelocityAt(horse, deepest.At), moving), direction);
             if (closing <= cfg.Crash.From) return;
-            double impulse = CrashOf(laden, mass, closing).Impulse;
+            double impulse = Contacts.CrashOf(t.Config, laden, mass, closing).Impulse;
             Fighter rider = horse.Rider == null ? null : FighterAt(world, horse.Rider.Value);
             // The harm is the general crash's (physics.js crashBetween), done before they are put over.
             var crash = new SimEvent
@@ -477,28 +477,28 @@ namespace Hacs.Sim.Physics
             {
                 Touched entry = touched[i];
                 Fighter man = entry.Fighter;
-                double closingMan = V3.Dot(V3.Sub(HorseVelocityAt(horse, entry.At), WholeVelocity(man)), direction);
+                double closingMan = V3.Dot(V3.Sub(HorseVelocityAt(horse, entry.At), Contacts.WholeVelocity(man)), direction);
                 if (closingMan <= cfg.Crash.From || !Meeting(world, "horse" + Js.NumberToString(horse.Id) + ":" + Js.NumberToString(man.Id))) continue;
-                double hard = CrashHardness(JsObj.At(JsObj.At(t.Horses.Barding, horse.Barding).Parts, entry.Capsule.Part).Blunt);
+                double hard = Contacts.CrashHardness(t.Config, JsObj.At(JsObj.At(t.Horses.Barding, horse.Barding).Parts, entry.Capsule.Part).Blunt);
                 if (entry.OnShield)
                 {
                     // On his shield: the arm and what is braced behind it take it.
-                    CrashMet onShield = CrashBetween(HorseParty(world, horse, entry.Capsule), ShieldParty(man), direction, closingMan);
+                    Crash onShield = Contacts.CrashBetween(t.Config, HorseParty(world, horse, entry.Capsule), Contacts.ShieldParty(t.Config, man), direction, closingMan);
                     // (Heard: the horse's weight on his shield.)
                     if (Ear(world)) Sound("mounted.js:2035 rideDown: soundHit on his shield");
-                    ShieldHarm(world, man, onShield, closingMan, entry.At, V3.Scale(direction, -1), entry.OffCentre, rider);
-                    double shieldBlunt = HorseCrashHarm(world, horse, entry.Capsule, onShield.Energy, CrashHardness(0.5));
+                    Contacts.ShieldHarm(world, man, onShield, closingMan, entry.At, V3.Scale(direction, -1), entry.OffCentre, rider);
+                    double shieldBlunt = HorseCrashHarm(world, horse, entry.Capsule, onShield.Energy, Contacts.CrashHardness(t.Config, 0.5));
                     crash.Energy += shieldBlunt;
                     HarmHorse(world, horse, entry.Capsule, shieldBlunt, 0, 0, crash);
                     continue;
                 }
-                CrashMet met = CrashBetween(HorseParty(world, horse, entry.Capsule), FighterParty(man, "trunk"), direction, closingMan);
+                Crash met = Contacts.CrashBetween(t.Config, HorseParty(world, horse, entry.Capsule), Contacts.FighterParty(t.Config, man, "trunk"), direction, closingMan);
                 // (Heard: the horse's chest into him.)
                 if (Ear(world)) Sound("mounted.js:2044 rideDown: soundHit on his trunk");
                 bool bony = entry.Capsule.Part == "head" || entry.Capsule.Part == "legs";
                 double face = entry.Capsule.Part == "legs" ? (horse.Shape ?? t.HorseShape).LegRadius * horse.Withers : entry.Capsule.Radius;
-                CrashHarm(world, man, entry.Key ?? "trunk", met.Impulse, met.MassSecond, closingMan, met.Energy, entry.At, direction, rider, hard, entry.Capsule.Part, !bony, face);
-                double blunt = HorseCrashHarm(world, horse, entry.Capsule, met.Energy, CrashHardness(man.Body.Gear.Protection.Blunt));
+                Contacts.CrashHarm(world, man, entry.Key ?? "trunk", met.Impulse, met.MassSecond, closingMan, met.Energy, entry.At, direction, rider, hard, false, new CrashStriker { Key = entry.Capsule.Part, Soft = !bony }, face);
+                double blunt = HorseCrashHarm(world, horse, entry.Capsule, met.Energy, Contacts.CrashHardness(t.Config, man.Body.Gear.Protection.Blunt));
                 crash.Energy += blunt;
                 HarmHorse(world, horse, entry.Capsule, blunt, 0, 0, crash);
             }
@@ -514,7 +514,7 @@ namespace Hacs.Sim.Physics
                 if (man.State == "out") continue;
                 var effects = new List<string> { "ridden down at " + Js.ToFixed(closing, 1) + " m/s" };
                 // Put over by what he cannot take, or reeling from near it.
-                double limit = spec.Fell * (1 + spec.PoiseGain * (PoiseOf(man) - 1)) * man.Body.Gear.Balance;
+                double limit = spec.Fell * (1 + spec.PoiseGain * (Contacts.PoiseOf(t.Config, man) - 1)) * man.Body.Gear.Balance;
                 var evt = new SimEvent
                 {
                     Time = world.Time, Kind = "trampled", Fighter = man.Id, Horse = horse.Id, Attacker = rider?.Id, Speed = closing, Impulse = dv * WholeManKg(man), Dv = dv,
@@ -524,15 +524,15 @@ namespace Hacs.Sim.Physics
                 {
                     // What his feet hold against the ground while the horse shoves him (physics.js groundBrace) is no fling.
                     bool set = man.Shield != null && (man.Defence?.Name == "shieldBlock" || man.ShieldPose == "wall");
-                    double flung = Js.Max(0, dv - GroundBrace(man, direction, set));
+                    double flung = Js.Max(0, dv - Contacts.GroundBrace(world, man, direction, set));
                     man.Knock = new double[] { 0, 0, 0 };
                     if (flung > limit)
                     {
                         effects.Add("knocked down, flung at " + Js.ToFixed(dv, 1) + " m/s");
-                        Fall(world, man, "ridden down by a horse");
+                        Balance.Fall(world, man, "ridden down by a horse");
                         evt.Fell = true;
                     }
-                    else if (flung > limit * cfg.Stagger.StartAt && Stagger(world, man, flung / limit, evt, true)) effects.Add("reels");
+                    else if (flung > limit * cfg.Stagger.StartAt && Knocks.Stagger(world, man, flung / limit, evt, true)) effects.Add("reels");
                 }
                 if (!Truthy(man.TrampledAt) || world.Time - man.TrampledAt.Value > 0.5)
                 {
@@ -565,7 +565,7 @@ namespace Hacs.Sim.Physics
             for (int w = 0; w < 2; w++)
             {
                 double way = w == 0 ? reach : -reach;
-                if (PartUnder(world, near, hoof[0] + ahead[0] * way, hoof[2] + ahead[1] * way, sole, (fighter) => fighter.Corner == horse.Corner, legLength) == null) return true;
+                if (Footing.PartUnder(world.Tables, near, null, hoof[0] + ahead[0] * way, hoof[2] + ahead[1] * way, sole, (fighter) => fighter.Corner == horse.Corner, legLength) == null) return true;
             }
             return false;
         }
@@ -597,30 +597,30 @@ namespace Hacs.Sim.Physics
                 double[] root = LegRoot(horse.Legs, key);
                 // (In a step, the men near the hoof: partUnder looks only within WORLD.bodyReach + the sole each way, a square.)
                 List<Fighter> near = CrowdNear(world, hoof[0], hoof[2], (cfg.BodyReach + sole) * Sqrt2) ?? world.Fighters;
-                PartUnderResult under = PartUnder(world, near, hoof[0], hoof[2], sole, (fighter) => fighter.Corner == horse.Corner, legLength);
+                Underfoot under = Footing.PartUnder(t, near, null, hoof[0], hoof[2], sole, (fighter) => fighter.Corner == horse.Corner, legLength);
                 if (under == null) continue;
                 Fighter man = under.Fighter;
                 // A man lying out of the fight, seen: the hoof is set down clear of him where there is clear ground (STEPOVER.horse).
                 if (man.State == "out" && HoofClear(world, horse, near, hoof, sole, legLength)) continue;
                 bool? crawling = man.Crawling == true ? man.State == "up" : man.Crawling;
                 // (A hoof is horn on bone: a narrow, hard face, crashGive.)
-                TreadResult tread = TreadOn(world, under, share * laden, speed, share * laden * cfg.Gravity, rider?.Mount == horse ? rider : null, "knocked flat by a hoof", "hoof", false, sole);
+                Tread tread = Footing.TreadOn(world, under, share * laden, speed, share * laden * cfg.Gravity, "knocked flat by a hoof", rider?.Mount == horse ? rider : null, 1, new CrashStriker { Key = "hoof", Soft = false }, sole);
                 // (Heard: a hoof on a man lying there.)
-                if (Ear(world) && tread.Harmed) Sound("mounted.js:2134 trodOn: soundHit under a hoof");
-                FootingResult footing = FootingOn(world, under, V3.Normalize(V3.Sub(under.Point, root)), horse.Velocity ?? new double[] { 0, 0, 0 }, legLength, laden, tread.Flattened);
+                if (Ear(world) && tread.Harm != null) Sound("mounted.js:2134 trodOn: soundHit under a hoof");
+                FootingFound footing = Footing.FootingOn(t.Config, under, V3.Normalize(V3.Sub(under.Point, root)), horse.Velocity ?? new double[] { 0, 0, 0 }, legLength, laden, tread.Flattened);
                 double jolted = footing.Size > 0 ? Jolt(world, horse, V3.Scale(footing.Knock, share), "falls over the bodies underfoot") : 0;
-                if (man.State == "out" && !tread.Harmed) continue;
+                if (man.State == "out" && tread.Harm == null) continue;
                 if (!Truthy(man.TrampledAt) || world.Time - man.TrampledAt.Value > 0.5 || tread.Flattened)
                 {
                     man.TrampledAt = world.Time;
                     var effects = new List<string> { crawling == true ? "trodden by a hoof on his knees" : "trodden by a hoof" };
                     if (tread.Flattened) effects.Add("knocked flat");
-                    if (tread.Harmed) effects.AddRange(tread.HarmEffects);
+                    if (tread.Harm != null) effects.AddRange(tread.Harm.Effects);
                     if (footing.Slipped) effects.Add("the hoof slips off him");
                     world.Events.Add(new SimEvent
                     {
                         Time = world.Time, Kind = "trampled", Fighter = man.Id, Horse = horse.Id, Attacker = rider?.Id, Speed = Math.Abs(horse.Speed), HoofSpeed = speed, Part = under.Key,
-                        Impulse = tread.Impulse, Crawling = crawling, Fell = tread.Flattened ? true : (bool?)null, Harmed = tread.Harmed, HorseJolt = jolted, Effects = effects,
+                        Impulse = tread.Impulse, Crawling = crawling, Fell = tread.Flattened ? true : (bool?)null, Harmed = tread.Harm != null, HorseJolt = jolted, Effects = effects,
                     });
                 }
             }
@@ -757,7 +757,7 @@ namespace Hacs.Sim.Physics
                 {
                     Capsule two = second.Capsules[k];
                     if (two.Part == "legs") continue;
-                    ClosestPoints closest = ClosestBetween(one.A, one.B, two.A, two.B);
+                    Closest closest = Contacts.ClosestBetween(one.A, one.B, two.A, two.B);
                     double[] offset = V3.Sub(closest.OnFirst, closest.OnSecond);
                     double gap = V3.Length(offset) - one.Radius - two.Radius;
                     if (gap >= 0 || (deepestOne != null && gap >= deepestGap)) continue;
@@ -791,19 +791,19 @@ namespace Hacs.Sim.Physics
                 second.Shove[1] += (normal[2] * push) / b;
                 return;
             }
-            double impulse = CrashOf(a, b, closing).Impulse;
+            double impulse = Contacts.CrashOf(t.Config, a, b, closing).Impulse;
             double sizeFirst = Jolt(world, first, V3.Scale(normal, -impulse / a));
             double sizeSecond = Jolt(world, second, V3.Scale(normal, impulse / b));
             // The crash of the parts that met: blunt harm to each, through its barding.
             if (!Meeting(world, "horses" + Js.NumberToString(Js.Min(first.Id, second.Id)) + ":" + Js.NumberToString(Js.Max(first.Id, second.Id)))) return;
-            CrashMet met = CrashBetween(HorseParty(world, first, deepestOne), HorseParty(world, second, deepestTwo), normal, closing);
+            Crash met = Contacts.CrashBetween(t.Config, HorseParty(world, first, deepestOne), HorseParty(world, second, deepestTwo), normal, closing);
             for (int which = 0; which < 2; which++)
             {
                 Horse horse = which == 0 ? first : second;
                 Capsule capsule = which == 0 ? deepestOne : deepestTwo;
                 double size = which == 0 ? sizeFirst : sizeSecond;
                 Horse other = which == 0 ? second : first;
-                double hard = CrashHardness(JsObj.At(JsObj.At(t.Horses.Barding, other.Barding).Parts, other == first ? deepestOne.Part : deepestTwo.Part).Blunt);
+                double hard = Contacts.CrashHardness(t.Config, JsObj.At(JsObj.At(t.Horses.Barding, other.Barding).Parts, other == first ? deepestOne.Part : deepestTwo.Part).Blunt);
                 double blunt = HorseCrashHarm(world, horse, capsule, met.Energy, hard);
                 var crash = new SimEvent
                 {

@@ -40,7 +40,7 @@ namespace Hacs.Sim.Physics
                 double own = physics.MovingSpan[at];
                 if (Solver.IsLimp(fighter)) Solver.RelaxedTone(world.Tables, fighter, own);
                 Motors.Integrate(world, fighter, own, s.Time);
-                if (fighter.Mount != null) SolverPending.SeatRider(fighter, own);
+                if (fighter.Mount != null) Mounted.SeatRider(world, fighter, own);
             }
         }
 
@@ -93,7 +93,7 @@ namespace Hacs.Sim.Physics
                 Solver.StopAtLimits(t, fighter);
                 Solver.ResistLimbTwist(world, fighter);
                 Solver.SettleWhenStill(t, fighter, own);
-                if (fighter.Mount != null) SolverPending.SeatRider(fighter, own);
+                if (fighter.Mount != null) Mounted.SeatRider(world, fighter, own);
             }
         }
 
