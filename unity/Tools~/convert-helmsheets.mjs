@@ -5,7 +5,7 @@
 //   node unity/Tools~/convert-helmsheets.mjs           writes unity/Assets/Hacs/Viewer/Resources/hacs-helmsheets.bytes
 //   node unity/Tools~/convert-helmsheets.mjs --check   decodes again and compares with the file (exit 1 if different)
 //
-// Only the sheets the meshes of helmets.bytes wear are written (SHEETS below: the pilots' men: the knight's sallet and the samurai's menpo).
+// Only the sheets the meshes of helmets.bytes wear are written (SHEETS below: the pilots' men: the knight's sallet, the samurai's menpo, and the Ming, Qing and kettle-hat sheets (G4-W2b)).
 // WIC's WebP decoder is not Chrome's libwebp: a pixel may differ from the page's in its last bit (a look difference, not a geometry one).
 // File (one gzip stream, mtime 0, little endian): "HHSB" u16 version(1) u16 images; each image: u8 length + UTF-8 sheet name, u8 kind (0 albedo,
 // 1 normal, 2 orm), u16 width, u16 height, width*height*4 bytes R, G, B, A (straight alpha, top row first).

@@ -8,7 +8,7 @@
 // A man's pieces are baked in the frame of what carries them, as render.js builds them:
 //   anchor 0, the head's group: headView.group, which updateFighterView sets from the head bone's frame, its origin moved down the bone's y by headRadius * HEAD_SEAT,
 //           and scaled by HEAD_SCALE (render.js:4822). The helmet is a child of it with HELM_SPAN's scale (render.js:2801; `widen` is 1: it needs the drawn head's breadth, G5's),
-//           and so are the worn props. NOT carried: headfit.js fitHeadgear (it measures the drawn head's mesh: G5's; the page skips it too for a closed helm).
+//           and so are the worn props. The fit (headfit.js, render.js fitMasksToFace) is not baked in: Head/HelmetFit.cs does it on these pieces (G4-W2b; file v2 carries each group's fit block, and its points in double).
 //   anchor 1, the hips' group: the pelvis bone's frame with its origin at the pelvis particle (render.js:4826), which the scabbards hang from.
 // What each builder returns is a tree of meshes; it is flattened to one mesh a piece (a piece: a group of the man, one sheet, one way of lighting it): every mesh's
 // vertices carried to the anchor's frame by its world matrix (positions, and normals by the inverse transpose), an InstancedMesh expanded, a double-sided material drawn

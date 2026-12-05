@@ -65,9 +65,10 @@ namespace Hacs.Viewer
         /// <summary>The piece's material, made on first use (one a sheet, mode and lacquer; pieces that share them share it).</summary>
         public Material MaterialOf(int index) => _materials[index] ??= MakeMaterial(_file.Pieces[index]);
 
-        /// <summary>The mesh of a baked piece as Unity has it: mirrored in z, with tangents for the sheet's normal map.</summary>
-        public static Mesh Make(HelmetPiece p)
+        /// <summary>The mesh of a baked piece as Unity has it: mirrored in z, with tangents for the sheet's normal map. <paramref name="laid"/> and <paramref name="laidNormals"/>: where the fit laid its cloth over a head (HelmetFit), in place of the baked points.</summary>
+        public static Mesh Make(HelmetPiece p, float[] laid = null, float[] laidNormals = null)
         {
+            float[] at = laid ?? p.Positions, to = laidNormals ?? p.Normals;
             int n = p.Vertices;
             var vertices = new Vector3[n];
             var normals = new Vector3[n];
@@ -76,8 +77,8 @@ namespace Hacs.Viewer
             var pbr = new Vector2[n];
             for (int i = 0; i < n; i++)
             {
-                vertices[i] = new Vector3(p.Positions[i * 3], p.Positions[i * 3 + 1], -p.Positions[i * 3 + 2]);
-                normals[i] = new Vector3(p.Normals[i * 3], p.Normals[i * 3 + 1], -p.Normals[i * 3 + 2]);
+                vertices[i] = new Vector3(at[i * 3], at[i * 3 + 1], -at[i * 3 + 2]);
+                normals[i] = new Vector3(to[i * 3], to[i * 3 + 1], -to[i * 3 + 2]);
                 colours[i] = new Color32(p.Rgba[i * 4], p.Rgba[i * 4 + 1], p.Rgba[i * 4 + 2], p.Rgba[i * 4 + 3]);
                 uv[i] = new Vector2(p.Uv[i * 2], p.Uv[i * 2 + 1]);
                 pbr[i] = new Vector2(p.Rough[i] / 100f, p.Metal[i] / 255f);

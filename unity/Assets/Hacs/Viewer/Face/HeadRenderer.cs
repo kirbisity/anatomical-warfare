@@ -37,6 +37,7 @@ namespace Hacs.Viewer
             public bool Painted, HasFar;
             public MaterialPropertyBlock Block;
             public double Radius;
+            public HeadGeometry Geometry;
         }
 
         private readonly Material _full, _painted;
@@ -60,6 +61,12 @@ namespace Hacs.Viewer
 
         /// <summary>Whether fighter <paramref name="i"/>'s head is drawn here (so G1's ball is not).</summary>
         public bool Draws(int i) => i < _men.Length && _men[i] != null && _men[i].Draws;
+
+        /// <summary>The lattice head of fighter <paramref name="i"/> as built for him (HelmetFit measures it), or null: a crowd man's shared coarse head, a closed helm's, none.</summary>
+        public HeadGeometry GeometryOf(int i) => i < _men.Length && _men[i] != null && !_men[i].Crowd ? _men[i].Head?.Geometry : null;
+
+        /// <summary>A crowd man's head radius over his template's (1 for the rest): the scale his helmet takes with his head.</summary>
+        public double RatioOf(int i) => i < _men.Length && _men[i] != null ? _men[i].Ratio : 1;
 
         public void Build(IFrameSource source, BodyRenderer bodies)
         {
@@ -135,7 +142,7 @@ namespace Hacs.Viewer
             if (far) mesh.SetTriangles(Wound(g.Far, g.Ears), 1, false);
             mesh.RecalculateBounds();
             Vertices += n;
-            var head = new HeadMesh { Mesh = mesh, Painted = g.Painted, HasFar = far, Radius = g.Radius };
+            var head = new HeadMesh { Mesh = mesh, Painted = g.Painted, HasFar = far, Radius = g.Radius, Geometry = g.Painted ? null : g };
             if (!g.Painted) head.Block = Block(record, female, g.Scalp);
             return head;
         }

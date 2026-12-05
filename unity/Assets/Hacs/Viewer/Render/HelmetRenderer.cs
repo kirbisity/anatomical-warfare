@@ -15,6 +15,8 @@ namespace Hacs.Viewer
         private readonly InstanceBatch[] _batches;
         private readonly List<InstanceBatch> _used = new List<InstanceBatch>();
         private readonly Dictionary<string, int[]> _pieces = new Dictionary<string, int[]>();
+        private readonly Dictionary<string, InstanceBatch> _laid = new Dictionary<string, InstanceBatch>();
+        private readonly Dictionary<string, Mesh> _laidMeshes = new Dictionary<string, Mesh>();
         private static readonly int[] None = new int[0];
         private static readonly Color32 White = new Color32(255, 255, 255, 255);
 
@@ -65,6 +67,48 @@ namespace Hacs.Viewer
                 if (((hidden >> _meshes.GroupOf(piece)) & 1UL) != 0) continue;
                 Batch(piece).Add(_meshes.File.Pieces[piece].Anchor == HelmetMeshFile.AnchorHead ? head : hips, White);
             }
+        }
+
+        /// <summary>
+        /// Add a man fitted to his head (HelmetFit, slice G4-W2b): each of his head pieces rides <paramref name="headJs"/> (the head group's matrix in the JS's axes) times its own fit matrix
+        /// (the lift, the widening, the mask drawn out), and a piece the fit laid over the head (a soft cloth) is drawn from its laid mesh. <paramref name="headOnly"/>: a crowd man on his
+        /// template's pieces has no hips here.
+        /// </summary>
+        public void Add(string man, in Matrix4x4 head, in Matrix4x4 hips, ulong hidden, ManFit fit, double[] headJs, bool headOnly = false)
+        {
+            int[] pieces = PiecesOf(man);
+            for (int k = 0; k < pieces.Length; k++)
+            {
+                int piece = pieces[k];
+                HelmetPiece p = _meshes.File.Pieces[piece];
+                bool onHead = p.Anchor == HelmetMeshFile.AnchorHead;
+                if (headOnly && !onHead) continue;
+                if (((hidden >> _meshes.GroupOf(piece)) & 1UL) != 0) continue;
+                Matrix4x4 at = onHead ? head : hips;
+                if (onHead && fit?.Adjust != null && k < fit.Adjust.Length && fit.Adjust[k] != null) at = HelmetMeshes.ToUnity(HelmetFit.Multiply(headJs, fit.Adjust[k]));
+                InstanceBatch batch = fit?.Laid != null && k < fit.Laid.Length && fit.Laid[k] != null ? Laid(man, k, piece, fit) : Batch(piece);
+                batch.Add(at, White);
+            }
+        }
+
+        /// <summary>Forget the meshes made for laid pieces (the men or the head changed).</summary>
+        public void ForgetLaid()
+        {
+            foreach (KeyValuePair<string, InstanceBatch> pair in _laid) { _used.Remove(pair.Value); if (_laidMeshes.TryGetValue(pair.Key, out Mesh mesh)) UnityEngine.Object.DestroyImmediate(mesh); }
+            _laid.Clear();
+            _laidMeshes.Clear();
+        }
+
+        private InstanceBatch Laid(string man, int k, int piece, ManFit fit)
+        {
+            string key = man + "#" + k;
+            if (_laid.TryGetValue(key, out InstanceBatch batch)) return batch;
+            Mesh mesh = HelmetMeshes.Make(_meshes.File.Pieces[piece], fit.Laid[k], fit.LaidNormals[k]);
+            batch = new InstanceBatch(mesh, _meshes.MaterialOf(piece), _shadows);
+            _laid[key] = batch;
+            _laidMeshes[key] = mesh;
+            _used.Add(batch);
+            return batch;
         }
 
         public void End()
