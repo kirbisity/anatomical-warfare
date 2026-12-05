@@ -17,3 +17,4 @@
   write `(int)Math.Truncate(x)` only if it is known to be in range; if it can be NaN, Infinity or out of range, it is `Js.ToInt32`.
 - The exemptions are exact paths: `Foundation/JsMath.cs` may call System.Math's transcendentals, `Foundation/OrderedMap.cs` and `OrderedSet.cs` may use `Dictionary`,
   the `Foundation` folder directly under Core may use the banned .NET calls it replaces and `foreach`.
+- No manual `GetEnumerator()` or `IEnumerator<>` outside Foundation: an enumerator that is never disposed keeps an `OrderedMap` from compacting. `foreach` disposes. While any enumerator is open the map never compacts (JS keeps iterating whatever is deleted or added), so growth is bounded by the loop's own work.

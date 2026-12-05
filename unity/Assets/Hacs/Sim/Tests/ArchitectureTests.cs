@@ -194,6 +194,7 @@ namespace Hacs.Sim.Tests
             @"\.\s*ToDictionary\s*\(", @"\.\s*ToHashSet\s*\(", @"\bHashtable\b", @"\bIDictionary\s*<", @"\bRandom\b",
             @"(?<!\bJs)\.\s*(?:Max|Min)\s*\(", @"\.\s*(?:OrderBy|OrderByDescending|ThenBy|ThenByDescending)\s*\(",
             @"\.\s*ToString\s*\(",
+            @"\.\s*GetEnumerator\s*\(", @"\bIEnumerator\b", // a manual enumerator never disposed would keep an OrderedMap from compacting; foreach disposes
         };
 
         private static readonly string[] Banned =
@@ -305,6 +306,9 @@ namespace Hacs.Sim.Tests
         [TestCase("var m = list.OrderBy(e => e.X).ThenBy(e => e.Y);", 1)]
         [TestCase("var x = Math.Asinh(a);", 1)]
         [TestCase("var x = Math.Acosh(a) + Math.Atanh(b);", 1)]
+        [TestCase("var e = map.GetEnumerator(); e.MoveNext();", 1)]
+        [TestCase("IEnumerator<int> e = null;", 1)]
+        [TestCase("foreach (var x in map) { } // js-for-of", 0)]
         [TestCase("var s = value.ToString();", 1)]
         [TestCase("var s = value.ToString(\"R\");", 1)]
         [TestCase("var x = Js.Max(a, b) + Js.Min(a, b) + Js.Sign(a) + JsMath.Sqrt(a) + Js.ToFixed(a, 2) + Js.ToInt32(a);", 0)]

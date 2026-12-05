@@ -177,4 +177,17 @@ const visit = (kind, init, actions) => {
 };
 const iteration = ['map', 'set', 'object'].flatMap((kind) => scenarios.map(([name, init, actions]) => ({ kind, name, init, actions, expect: visit(kind, init, actions) })));
 
-writeGolden('foundation', { rng, fnv, round, toFixed, sort, sortDouble, maxMin, sign, hypot, iteration, orderedMap, or, orStrings, toUint32, numbers });
+// ---- A loop that deletes each visited key and adds a new one (5000 entries, 7000 additions in all): JS keeps iterating, in this order
+const churn = (() => {
+  const map = new Map(Array.from({ length: 5000 }, (_, i) => [`a${i}`, i]));
+  const visited = [];
+  let added = 0;
+  for (const [key] of map) {
+    visited.push(key);
+    map.delete(key);
+    if (added < 7000) { map.set(`b${added}`, added); added += 1; }
+  }
+  return { start: 5000, additions: 7000, visited, left: map.size };
+})();
+
+writeGolden('foundation', { churn, rng, fnv, round, toFixed, sort, sortDouble, maxMin, sign, hypot, iteration, orderedMap, or, orStrings, toUint32, numbers });

@@ -133,16 +133,42 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
-        public void AnAbandonedEnumeratorDoesNotStopCompactionAndGoesStale()
+        public void CompactionWaitsForTheOpenEnumeratorAndRunsAfterItIsDisposed()
         {
+            // The contract: no compaction while an enumerator is open (it indexes the entries; JS keeps iterating whatever changes). Only a manual
+            // GetEnumerator() can stay open without a loop ending, and Core outside Foundation may not call it (source scan), so this is a Foundation-only case.
             var map = new OrderedMap<int, int> { [-1] = 0 };
-            var abandoned = map.GetEnumerator();
-            abandoned.MoveNext();
+            var open = map.GetEnumerator();
+            open.MoveNext();
             for (int i = 0; i < 100000; i++) { map[i] = i; map.Remove(i); }
-            var entries = (System.Collections.IList)typeof(OrderedMap<int, int>).GetField("_entries", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(map);
-            Assert.That(entries.Count, Is.LessThan(5000), "dead entries are dropped although an enumerator was never disposed");
-            Assert.That(map.Count, Is.EqualTo(1));
-            Assert.Throws<System.InvalidOperationException>(() => abandoned.MoveNext(), "the stale enumerator is refused, not wrong");
+            Assert.That(Entries(map), Is.GreaterThan(100000), "growth continues while the enumerator is open");
+            open.Dispose();
+            map[0] = 0;
+            Assert.That(Entries(map), Is.LessThan(10), "the next mutation after Dispose compacts");
+            Assert.That(map.Count, Is.EqualTo(2));
+        }
+
+        private static int Entries(OrderedMap<int, int> map) =>
+            ((System.Collections.IList)typeof(OrderedMap<int, int>).GetField("_entries", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(map)).Count;
+
+        [Test]
+        public void DeletingEachVisitedKeyAndAddingAnotherKeepsIteratingAsJsDoes()
+        {
+            DataNode churn = Golden["churn"];
+            var map = new OrderedMap<string, int>();
+            for (int i = 0; i < churn["start"].Int(); i++) map["a" + i] = i;
+            var visited = new List<string>();
+            int added = 0;
+            foreach (var pair in map)
+            {
+                visited.Add(pair.Key);
+                map.Remove(pair.Key);
+                if (added < churn["additions"].Int()) { map["b" + added] = added; added++; }
+            }
+            var expect = new List<string>();
+            foreach (DataNode key in churn["visited"].Items) expect.Add(key.Text());
+            Assert.That(visited, Is.EqualTo(expect));
+            Assert.That(map.Count, Is.EqualTo(churn["left"].Int()));
         }
 
         private static void Apply(OrderedMap<string, int> map, IReadOnlyList<DataNode> op)

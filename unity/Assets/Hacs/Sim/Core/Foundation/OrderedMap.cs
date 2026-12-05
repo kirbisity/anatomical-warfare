@@ -22,7 +22,6 @@ namespace Hacs.Sim.Foundation
         private readonly bool _objectKeys;
         private int _indexKeys;
         private int _enumerating;
-        private int _epoch;
 
         public OrderedMap(bool jsObjectKeys = false)
         {
@@ -38,7 +37,7 @@ namespace Hacs.Sim.Foundation
             set
             {
                 if (_at.TryGetValue(key, out int i)) { _entries[i] = new KeyValuePair<K, V>(key, value); return; }
-                if (_entries.Count > 16 && _entries.Count > 2 * _at.Count && (_enumerating == 0 || _entries.Count > 4 * _at.Count + 1024)) Compact();
+                if (_entries.Count > 16 && _entries.Count > 2 * _at.Count && _enumerating == 0) Compact();
                 _at[key] = _entries.Count;
                 _entries.Add(new KeyValuePair<K, V>(key, value));
                 _live.Add(true);
@@ -81,7 +80,6 @@ namespace Hacs.Sim.Foundation
         public IEnumerator<KeyValuePair<K, V>> GetEnumerator()
         {
             _enumerating++;
-            int epoch = _epoch;
             try
             {
                 if (_objectKeys)
@@ -92,7 +90,6 @@ namespace Hacs.Sim.Foundation
                 }
                 for (int i = 0; i < _entries.Count; i++)
                 {
-                    if (epoch != _epoch) throw new InvalidOperationException("OrderedMap was compacted under this enumerator (more than 1024 dead entries built up while it was open)");
                     if (_live[i]) yield return _entries[i];
                 }
             }
@@ -127,11 +124,9 @@ namespace Hacs.Sim.Foundation
             return n <= 4294967294L ? n : -1;
         }
 
-        // Drops the dead entries. An enumerator open across this would index the wrong entry, so it throws on its next step; an
-        // enumerator that is never disposed cannot stop compaction for ever (it would, unbounded, hold every dead entry).
+        // Drops the dead entries; never while an enumerator is open (it indexes the entries, and JS keeps iterating whatever is deleted or added).
         private void Compact()
         {
-            _epoch++;
             int to = 0;
             for (int i = 0; i < _entries.Count; i++)
             {
