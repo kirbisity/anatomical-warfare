@@ -22,3 +22,18 @@ Source: HACS `37c54d48`. Target: Unity 6, UI Toolkit. Branch `unity-port/pilot-m
 | D3 | CSS media queries become router-set classes (`.narrow`, `.short`, `.very-short`) | UI Toolkit has no media queries | lead, pending strategist |
 | D4 | No live language toggle on home, as the source (Settings holds it); the pilot adds none | Port, don't improve | â€” |
 | D5 | The source's overlay-id to poster-group map (menubackdrop.js `SCREEN_POSTERS`) is not exported; each Unity screen passes its own group name ("home", "battles") to `MenuBackdrop` | Not needed for the pilot's screens | lead |
+
+## Core slices (lead-decided 2026-12-05, unattended run; for user review)
+
+| # | Slice | Source | Target | Depends | Level | Risk | Owner | Status | Evidence |
+|---|---|---|---|---|---|---|---|---|---|
+| C0 | Foundation: Rng (mulberry32), FNV hashes, Js semantics helpers, OrderedMap, data loader ($number/$set), sim data export, golden + bench harness, architecture tests | physics.js:121-137, physics/wear.js:17-20, armythemes.js:335, data/*.json, tools/exportdata.js | Sim/Core/Foundation, Sim/Data, Tools~/export-sim-data.mjs, Tools~/golden, Tools~/bench, dotnet-sim | — | 1 | Normal | dev | planned | |
+| C1 | physics/config.js | src/physics/config.js (1969) | Sim/Core/Physics/Config.cs | C0 | 1 | Normal | dev | planned | |
+| C2 | moves.js | src/moves.js (2774) | Sim/Core/Moves.cs | C0 | 1 | Normal | dev | planned | |
+| C3 | terrain, ballistics, overdraft, press, effort, hilt | src/physics/terrain.js etc. | Sim/Core/Physics/ | C0, C1 | 1 | Normal | dev | planned | |
+| C4 | aging, physiology, maiming, coverage, handling, horses | src/… | Sim/Core/ | C0, C1 | 1 | Normal | dev | planned | |
+| C5 | armourkinds and the rest of L0/L1 | src/armourkinds.js … | Sim/Core/ | C0 | 1 | Normal | dev | planned | |
+| C6 | pose/joints maths, body (createFighter) — the 6-module cycle | pose.js, joints.js, body.js, outfits.js, weapons.js, loadout.js | Sim/Core/Body/ | C1-C5 | 1 | High | dev | planned | |
+| C7 | The 31-module physics cycle (design pass first) | physics.js + satellites | Sim/Core/Physics/ | C6 | 1?2 | High | dev | planned | |
+
+Module map: [CORE-MAP.md](CORE-MAP.md). Interfaces and rules: [CORE-SEAMS.md](CORE-SEAMS.md).
