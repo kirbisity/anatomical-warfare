@@ -34,7 +34,7 @@ namespace Hacs.Menu
                     if (first && cmd != 'M' && cmd != 'm') throw new FormatException("SvgPath: a path starts with M, not '" + cmd + "'");
                     if (cmd == 'Z' || cmd == 'z')
                     {
-                        result.Add(new PathCommand('Z', new float[0]));
+                        result.Add(new PathCommand('Z', Array.Empty<float>()));
                         cx = startX;
                         cy = startY;
                         ctrlKind = ' ';

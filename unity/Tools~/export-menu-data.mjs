@@ -110,8 +110,20 @@ const emblem = {
   viewBox: svgAttrs.viewBox,
   stroke: svgAttrs.stroke,
   strokeWidth: +svgAttrs['stroke-width'],
+  linecap: svgAttrs['stroke-linecap'],
   shapes: shapes(svg),
 };
 
-write('icons.json', { icons, strokeWidths, emblem });
+// The attributes every icon shares: the <svg> tag uiIconMarkup() wraps them in.
+const iconSvg = attrsOf(uiIconMarkup(UI_ICON_NAMES[0]).match(/<svg\b([^>]*)>/)[1]);
+const style = {
+  viewBox: iconSvg.viewBox,
+  fill: iconSvg.fill,
+  stroke: iconSvg.stroke,
+  strokeWidth: +iconSvg['stroke-width'],
+  linecap: iconSvg['stroke-linecap'],
+  linejoin: iconSvg['stroke-linejoin'],
+};
+
+write('icons.json', { style, icons, strokeWidths, emblem });
 console.log(`exported ${Object.keys(uiStrings).length} strings, ${Object.keys(NAMES_ZH).length} names, ${Object.keys(battles).length} battles, ${BATTLE_BRANCHES.length} wars, ${UI_ICON_NAMES.length} icons to ${out}`);

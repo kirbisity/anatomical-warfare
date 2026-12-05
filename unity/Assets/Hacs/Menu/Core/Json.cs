@@ -6,7 +6,7 @@ using System.Text;
 namespace Hacs.Menu
 {
     /// <summary>
-    /// A small strict JSON reader (System.Text.Json is not in Unity 6 without packages). Values come back as
+    /// A small JSON reader (rejects malformed text with FormatException; no number-grammar or duplicate-key checks) (System.Text.Json is not in Unity 6 without packages). Values come back as
     /// Dictionary&lt;string, object&gt;, List&lt;object&gt;, string, double, bool or null.
     /// </summary>
     internal static class Json

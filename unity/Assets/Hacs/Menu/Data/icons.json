@@ -1,4 +1,12 @@
 {
+  "style": {
+    "viewBox": "0 0 24 24",
+    "fill": "none",
+    "stroke": "currentColor",
+    "strokeWidth": 1.5,
+    "linecap": "round",
+    "linejoin": "round"
+  },
   "icons": {
     "trophy": "M8 4h8v5a4 4 0 0 1-8 0z M8 6H5.2c0 2.2 1.2 3.6 3.1 4M16 6h2.8c0 2.2-1.2 3.6-3.1 4 M12 13v4M9.5 17h5v3h-5zM7.5 20h9",
     "book": "M6 6.5a2.5 2.5 0 0 1 2.5-2.5H18v12.5H8.5A2.5 2.5 0 0 0 6 19z M6 19a2.5 2.5 0 0 0 2.5 1.5H18v-4 M10 8h5M10 11h5",
@@ -108,6 +116,7 @@
     "viewBox": "0 0 64 64",
     "stroke": "#d8b25e",
     "strokeWidth": 2,
+    "linecap": "round",
     "shapes": [
       {
         "d": "M19 32A13 13 0 1 0 45 32A13 13 0 1 0 19 32Z"

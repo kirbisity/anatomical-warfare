@@ -1,52 +1,63 @@
 using System;
-using System.Collections.Generic;
 using NUnit.Framework;
 
 namespace Hacs.Menu.Tests
 {
+    /// <summary>The JSON reader, tested through its public callers: Strings.FromJson and MenuCatalog.FromJson.</summary>
     public class JsonTests
     {
+        private static string Read(string uiJson) => Strings.FromJson(uiJson, "{}", Lang.En).T("k");
+
         [Test]
-        public void ReadsEveryValueKind()
+        public void ReadsEveryEscape()
         {
-            var map = Json.Object(Json.Parse(" { \"s\": \"a\\\"b\\\\c\\/d\\n\\t\\u00e9\\u4e2d\", \"n\": -1.5e2, \"t\": true, \"f\": false, \"z\": null, \"l\": [1, [], {}], \"o\": {} } "), "root");
-            Assert.That(map["s"], Is.EqualTo("a\"b\\c/d\n\té中"));
-            Assert.That(map["n"], Is.EqualTo(-150.0));
-            Assert.That(map["t"], Is.EqualTo(true));
-            Assert.That(map["f"], Is.EqualTo(false));
-            Assert.That(map["z"], Is.Null);
-            Assert.That(((List<object>)map["l"]).Count, Is.EqualTo(3));
-            Assert.That(((Dictionary<string, object>)map["o"]).Count, Is.EqualTo(0));
+            Assert.That(Read("{\"k\":{\"en\":\"a\\\"b\\\\c\\/d\\n\\t\\r\\b\\f\\u00e9\\u4e2d\",\"zh\":\"\"}}"), Is.EqualTo("a\"b\\c/d\n\t\r\b\fé中"));
         }
 
         [Test]
         public void KeepsUnicodeAsWritten()
         {
-            Assert.That(Json.Parse("\"战役模式 – ·\""), Is.EqualTo("战役模式 – ·"));
+            Assert.That(Read("{\"k\":{\"en\":\"战役模式 – ·\"}}"), Is.EqualTo("战役模式 – ·"));
+        }
+
+        [Test]
+        public void SurrogatePairsRoundTrip()
+        {
+            Assert.That(Read("{\"k\":{\"en\":\"\\ud83d\\ude00\"}}"), Is.EqualTo("\U0001F600"), "escaped pair");
+            Assert.That(Read("{\"k\":{\"en\":\"😀\"}}"), Is.EqualTo("\U0001F600"), "raw character");
+        }
+
+        [Test]
+        public void SkipsEveryValueKindItDoesNotRead()
+        {
+            const string json = "{\"k\":{\"en\":\"x\",\"n\":-1.5e2,\"t\":true,\"f\":false,\"z\":null,\"l\":[1,[],{}],\"o\":{}}}";
+            Assert.That(Read(" \n" + json + "\t "), Is.EqualTo("x"));
         }
 
         [TestCase("")]
         [TestCase("{")]
         [TestCase("{\"a\":}")]
         [TestCase("{\"a\" 1}")]
-        [TestCase("[1,]")]
-        [TestCase("[1 2]")]
-        [TestCase("\"open")]
-        [TestCase("\"\\q\"")]
-        [TestCase("\"\\u12\"")]
-        [TestCase("tru")]
-        [TestCase("1 2")]
-        [TestCase("-")]
+        [TestCase("{\"a\":1,}")]
+        [TestCase("{\"a\":[1,]}")]
+        [TestCase("{\"a\":[1 2]}")]
+        [TestCase("{\"a\":\"open}")]
+        [TestCase("{\"a\":\"\\q\"}")]
+        [TestCase("{\"a\":\"\\u12\"}")]
+        [TestCase("{\"a\":tru}")]
+        [TestCase("{\"a\":-}")]
+        [TestCase("{} {}")]
         public void RejectsMalformedText(string text)
         {
-            Assert.Throws<FormatException>(() => Json.Parse(text));
+            Assert.Throws<FormatException>(() => Strings.FromJson(text, "{}", Lang.En));
+            Assert.Throws<FormatException>(() => MenuCatalog.FromJson(text));
         }
 
         [Test]
         public void ParsesTheRealExports()
         {
-            foreach (string file in new[] { "ui-strings.json", "names.json", "catalog.json", "icons.json" })
-                Assert.That(Json.Parse(TestData.Read(file)), Is.InstanceOf<Dictionary<string, object>>(), file);
+            Assert.DoesNotThrow(() => TestData.LoadStrings(Lang.En));
+            Assert.DoesNotThrow(() => TestData.Catalog());
         }
     }
 }

@@ -62,6 +62,8 @@ namespace Hacs.Menu
         }
 
         /// <summary>A proper name kept English in the data, in the language in force; the English itself when there is no Chinese.</summary>
+        public string Name(Localized english) => english.Pick(Lang); // tname()'s object branch: a word given in both languages is picked as it is
+
         public string Name(string english)
         {
             if (english == null) return "";
