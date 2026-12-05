@@ -116,6 +116,17 @@ namespace Hacs.Sim.Physics
             return new[] { a, bLength != 0 && !double.IsNaN(bLength) ? V3.Lerp(a, b, bLength) : b };
         }
 
+        /// <summary>
+        /// capsuleEnds(fighter, capsule) (:7954) of his shoulders' capsule (physics.js:8615 shoulderCapsule, the census's Shoulders `{ key, a, b,
+        /// radius }`): the same lines; it has no `bLength`, so its far end is b.
+        /// </summary>
+        public static double[][] CapsuleEnds(Fighter fighter, Shoulders capsule)
+        {
+            double[] a = RootsFeetPlaceholders.Point(fighter.X, (int)capsule.A);
+            double[] b = RootsFeetPlaceholders.Point(fighter.X, (int)capsule.B);
+            return new[] { a, b };
+        }
+
         /// <summary>gapToSegment(px, py, pz, ax, ay, az, bx, by, bz) (:7961): how far the point is from the segment a to b.</summary>
         public static double GapToSegment(double px, double py, double pz, double ax, double ay, double az, double bx, double by, double bz)
         {

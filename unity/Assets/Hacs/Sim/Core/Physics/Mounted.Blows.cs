@@ -92,12 +92,12 @@ namespace Hacs.Sim.Physics
                         if (horse == attacker.Mount || horse.Corner == attacker.Corner || horse.State == "down" || punch.Hits.Contains(JsValue.Of("horse" + Js.NumberToString(horse.Id)))) continue;
                         if (JsMath.Hypot(weapon.Tip[0] - horse.At[0], weapon.Tip[2] - horse.At[1]) > 2.2 * horse.Withers) continue;
                         Capsule bestCapsule = null;
-                        ClosestPoints bestClosest = null;
+                        Closest bestClosest = null;
                         double bestGap = 0;
                         for (int c = 0; c < horse.Capsules.Count; c++)
                         {
                             Capsule capsule = horse.Capsules[c];
-                            ClosestPoints closest = ClosestBetween(from, weapon.Tip, capsule.A, capsule.B);
+                            Closest closest = Contacts.ClosestBetween(from, weapon.Tip, capsule.A, capsule.B);
                             double gap = V3.Length(V3.Sub(closest.OnFirst, closest.OnSecond)) - (weapon.Spec.Radius ?? double.NaN) - capsule.Radius;
                             if (gap < 0 && (bestCapsule == null || gap < bestGap))
                             {
@@ -129,7 +129,7 @@ namespace Hacs.Sim.Physics
                 if (horse.Corner == man.Corner || horse.State == "down") continue;
                 if (JsMath.Hypot(weapon.Tip[0] - horse.At[0], weapon.Tip[2] - horse.At[1]) > 2.2 * horse.Withers) continue;
                 Capsule bestCapsule = null;
-                ClosestPoints bestClosest = null;
+                Closest bestClosest = null;
                 double bestGap = 0;
                 for (int c = 0; c < horse.Capsules.Count; c++)
                 {
@@ -137,7 +137,7 @@ namespace Hacs.Sim.Physics
                     double struckAt = double.NegativeInfinity;
                     if (brace.Struck != null && brace.Struck.TryGetValue(Js.NumberToString(horse.Id) + ":" + capsule.Key, out double at)) struckAt = at;
                     if (world.Time - struckAt < SetPointAgain) continue;
-                    ClosestPoints closest = ClosestBetween(from, weapon.Tip, capsule.A, capsule.B);
+                    Closest closest = Contacts.ClosestBetween(from, weapon.Tip, capsule.A, capsule.B);
                     double gap = V3.Length(V3.Sub(closest.OnFirst, closest.OnSecond)) - (weapon.Spec.Radius ?? double.NaN) - capsule.Radius;
                     if (gap < 0 && (bestCapsule == null || gap < bestGap))
                     {
@@ -183,7 +183,7 @@ namespace Hacs.Sim.Physics
         /// mass behind it against the part's, its harm through the barding, the horse pushed back past what it shrugs off, the arm jarred. False if
         /// it does not close fast enough to be a blow. `grounded`: a point set for horse, the earth behind it (`punch.grounded`).
         /// </summary>
-        private static bool HitHorse(World world, Fighter attacker, Weapon weapon, Punch punch, bool grounded, Horse horse, Capsule capsule, ClosestPoints closest)
+        private static bool HitHorse(World world, Fighter attacker, Weapon weapon, Punch punch, bool grounded, Horse horse, Capsule capsule, Closest closest)
         {
             Tables t = world.Tables;
             CfgWorld cfg = t.Config.World;
@@ -193,7 +193,7 @@ namespace Hacs.Sim.Physics
             double length = wspec.Length ?? double.NaN;
             double strikeFrom = wspec.StrikeFrom ?? double.NaN;
             double distance = strikeFrom + closest.S * (length - strikeFrom);
-            double[] bladeVelocity = V3.Lerp(HandVelocityOf(attacker, main), weapon.TipVelocity, distance / length);
+            double[] bladeVelocity = V3.Lerp(WeaponPose.HandVelocityOf(attacker, main), weapon.TipVelocity, distance / length);
             double[] struckVelocity = HorseVelocityAt(horse, closest.OnSecond);
             double[] relative = V3.Sub(bladeVelocity, struckVelocity);
             double[] away = V3.Sub(closest.OnFirst, closest.OnSecond);

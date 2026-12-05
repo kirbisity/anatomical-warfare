@@ -165,7 +165,7 @@ namespace Hacs.Sim.Physics
                 prop.V[1] -= w.Gravity * dt;
                 prop.X = V3.Add(prop.X, V3.Scale(prop.V, dt));
                 prop.Turn = V3.Add(prop.Turn, V3.Scale(prop.Spin, dt));
-                double propFloor = (prop.Radius ?? spec.Radius) + RootsFeetPlaceholders.FloorUnder(world.Arena, prop.X[2], prop.X[0], prop.X[1]);
+                double propFloor = (prop.Radius ?? spec.Radius) + GroundContact.FloorUnder(world.Tables.Config, world.Arena, prop.X[2], prop.X[0], prop.X[1]);
                 if (prop.X[1] < propFloor)
                 {
                     prop.X[1] = propFloor;

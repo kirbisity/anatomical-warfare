@@ -28,19 +28,19 @@ namespace Hacs.Sim.Physics
             {
                 Fighter fighter = fighters[i];
                 if (fighter.State == FighterStates.Out) fighter.OutFor = (fighter.OutFor ?? 0) + dt;
-                if (RootsFeetPlaceholders.Gone(fighter))
+                if (Solver.Gone(world.Tables, fighter))
                 {
                     // (Left lying, he bleeds on.)
                     if (fighter.Dormant != true) Timers.BleedOn(world, fighter, dt);
                     continue;
                 }
-                if (fighter.Mount != null) RootsFeetPlaceholders.GoalFromFootwork(world, fighter, dt);
+                if (fighter.Mount != null) Mounted.GoalFromFootwork(world, fighter, dt);
                 // Set for horse, or getting into it or out of it (physics/setpoint.js).
                 if (fighter.Brace != null) RootsFeetPlaceholders.StepBrace(fighter, dt);
                 MoveRoot(world, fighter, dt);
                 // With the table on, a pose on foot has his timers run on his own beat, for the time since (TABLE_DUEL poseBeat).
                 double owed = (fighter.PoseOwed ?? 0) + dt;
-                if (RootsFeetPlaceholders.TableOn(world) && RootsFeetPlaceholders.TableDuelPoseBeat() && fighter.Detail == FighterDetails.Proxy && fighter.Mount == null)
+                if (TableDuelFns.TableOn(world) && world.Tables.Config.TableDuel.PoseBeat && fighter.Detail == FighterDetails.Proxy && fighter.Mount == null)
                 {
                     fighter.PoseOwed = owed;
                     if (!RootsFeetPlaceholders.ProxyBeat(world, fighter)) continue;
@@ -79,7 +79,7 @@ namespace Hacs.Sim.Physics
             {
                 // In the saddle: the horse carries him (seatRider); he turns his shoulders to his man or his mark.
                 double[] faced = fighter.FaceAt != null && world.Time < fighter.FaceAt.Until ? fighter.FaceAt.At : null;
-                RootsFeetPlaceholders.RiderFacing(fighter, fighter.Punch?.At ?? faced ?? (opponent != null ? RootsFeetPlaceholders.AimPoint(opponent, "body") : null), dt);
+                Mounted.RiderFacing(world, fighter, fighter.Punch?.At ?? faced ?? (opponent != null ? RootsFeetPlaceholders.AimPoint(opponent, "body") : null), dt);
                 return;
             }
             if (fighter.State != FighterStates.Up)
@@ -125,7 +125,7 @@ namespace Hacs.Sim.Physics
                 // Running, his heading turns no faster than the floor can carry his path round (gait.js turnRateMost).
                 if ((fighter.Running == true && fighter.Rush == null && fighter.Crawling != true && fighter.Air != true) || fighter.GaitCarry == true)
                 {
-                    double most = GaitFns.TurnRateMost(config, fighter, JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1])) * dt;
+                    double most = GaitFns.TurnRateMost(world, fighter, JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1])) * dt;
                     change = Js.Max(-most, Js.Min(most, change));
                 }
                 // Set for horse, the butt in the ground: he turns it by shifting his feet round it, slowly (physics/setpoint.js).
@@ -149,19 +149,19 @@ namespace Hacs.Sim.Physics
             if (fighter.Running == true && fighter.Rush == null && fighter.Crawling != true)
             {
                 bool sprint = JsValueRead.Truthy(fighter.RunMode);
-                runPace = Js.Max(0, fighter.Move) * (RootsFeetPlaceholders.QuadRunSpeed(fighter, sprint) ?? GaitFns.RunSpeed(config, fighter, sprint));
+                runPace = Js.Max(0, fighter.Move) * (RootsFeetPlaceholders.QuadRunSpeed(fighter, sprint) ?? GaitFns.RunSpeed(world, fighter, sprint));
                 // A turn still to make slows him to the pace at which his grip carries him round it in `room` m (gait.js cornerPace).
                 double room = fighter.GoTo != null
                     ? Js.Max(w.Gait.Corner.RoomLeast, Js.Min(w.Gait.Corner.Room, JsMath.Hypot(fighter.GoTo[0] - fighter.Root[0], fighter.GoTo[2] - fighter.Root[1])))
                     : w.Gait.Corner.Room;
-                runPace = Js.Min(runPace.Value, GaitFns.CornerPace(config, fighter, toTurn, room));
+                runPace = Js.Min(runPace.Value, GaitFns.CornerPace(world, fighter, toTurn, room));
                 // Running to a place (an AI man's goTo): no faster than he can stop there.
-                if (fighter.GoTo != null && !JsValueRead.Truthy(fighter.RunMode)) runPace = Js.Min(runPace.Value, ArrivalSpeed(config, fighter, JsMath.Hypot(fighter.GoTo[0] - fighter.Root[0], fighter.GoTo[2] - fighter.Root[1])));
+                if (fighter.GoTo != null && !JsValueRead.Truthy(fighter.RunMode)) runPace = Js.Min(runPace.Value, ArrivalSpeed(world, fighter, JsMath.Hypot(fighter.GoTo[0] - fighter.Root[0], fighter.GoTo[2] - fighter.Root[1])));
             }
             else if (walkSpeed > 0 && fighter.Rush == null && fighter.Crawling != true && fighter.Punch == null && fighter.Defence == null)
             {
                 // A walk at the pace the player chose (control.js walkPace), round a turn no faster than the floor carries him.
-                runPace = Js.Min(walkSpeed, GaitFns.CornerPace(config, fighter, toTurn));
+                runPace = Js.Min(walkSpeed, GaitFns.CornerPace(world, fighter, toTurn));
             }
             // (The pace his legs are set for, a run's or a walk's: gait.js gaitKind.)
             fighter.GaitWanted = runPace ?? 0;
@@ -247,7 +247,7 @@ namespace Hacs.Sim.Physics
                 fighter.GroundSlope = SlopeUnder(config, fighter, fighter.GroundSlope);
                 if (fighter.Rush != null || runPace != null)
                 {
-                    double accel = fighter.Rush != null ? w.FootAcceleration * legs * gear.Accel * 1.6 : GaitFns.RunChange(config, fighter, 0, 1, 1);
+                    double accel = fighter.Rush != null ? w.FootAcceleration * legs * gear.Accel * 1.6 : GaitFns.RunChange(world, fighter, 0, 1, 1);
                     downhill = DownhillPull(config, fighter, wanted);
                     double share = Js.Max(w.Gait.Least, 1 + downhill / accel);
                     if (share >= 1)
@@ -283,8 +283,8 @@ namespace Hacs.Sim.Physics
                 wanted[1] = kept[1];
             }
             // In a press (physics/press.js): his drive into the bodies before him, and no step back into one bearing on him.
-            RootsFeetPlaceholders.SetDrive(config, fighter, wanted, footwork);
-            RootsFeetPlaceholders.BlockStep(fighter, wanted, forward);
+            Press.SetDrive(config, fighter, wanted, footwork);
+            Press.BlockStep(fighter, wanted, forward);
             double change0 = wanted[0] - fighter.RootVelocity[0], change1 = wanted[1] - fighter.RootVelocity[1];
             double size = JsMath.Hypot(change0, change1);
             double speedNow = JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]);
@@ -294,7 +294,7 @@ namespace Hacs.Sim.Physics
             if (fighter.GaitCarry == true && fighter.Rush == null && fighter.Crawling != true && fighter.Air != true)
             {
                 // Running, or carried on from a run: he gathers speed and brakes as his body can, and turns no sharper than his brake allows.
-                RunTowards(config, fighter, wanted, speedNow, dt);
+                RunTowards(world, fighter, wanted, speedNow, dt);
                 if (downhill != 0 && !double.IsNaN(downhill) && speedNow > 0.1 && fighter.Air != true)
                 {
                     fighter.RootVelocity[0] += (fighter.RootVelocity[0] / speedNow) * downhill * dt;
@@ -382,15 +382,15 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>arrivalSpeed(fighter, distance) (:5705): the speed (m/s) from which a runner stops in `distance` m, never under a walk.</summary>
-        private static double ArrivalSpeed(Config config, Fighter fighter, double distance) =>
-            Js.Max(config.World.FootSpeed, JsMath.Sqrt(2 * config.World.Gait.Arrive * GaitFns.RunChange(config, fighter, 1, 0, 1) * Js.Max(0, distance)));
+        private static double ArrivalSpeed(World world, Fighter fighter, double distance) =>
+            Js.Max(world.Tables.Config.World.FootSpeed, JsMath.Sqrt(2 * world.Tables.Config.World.Gait.Arrive * GaitFns.RunChange(world, fighter, 1, 0, 1) * Js.Max(0, distance)));
 
         /// <summary>The walk's or the run's change (:5719, :5736): walkChange for a chosen walk, runChange else.</summary>
-        private static double ChangeOf(Config config, Fighter fighter, double speed, double wanted, double dt) =>
-            JsValueRead.Number(fighter.WalkSpeed) > 0 ? GaitFns.WalkChange(config, fighter, speed, wanted, dt) : GaitFns.RunChange(config, fighter, speed, wanted, dt);
+        private static double ChangeOf(World world, Fighter fighter, double speed, double wanted, double dt) =>
+            JsValueRead.Number(fighter.WalkSpeed) > 0 ? GaitFns.WalkChange(world, fighter, speed, wanted, dt) : GaitFns.RunChange(world, fighter, speed, wanted, dt);
 
         /// <summary>runTowards(fighter, wanted, speed, dt) (:5713): the stance's velocity changed towards `wanted` as a runner's can.</summary>
-        private static void RunTowards(Config config, Fighter fighter, double[] wanted, double speed, double dt)
+        private static void RunTowards(World world, Fighter fighter, double[] wanted, double speed, double dt)
         {
             double[] velocity = fighter.RootVelocity;
             double wantedSpeed = JsMath.Hypot(wanted[0], wanted[1]);
@@ -398,7 +398,7 @@ namespace Hacs.Sim.Physics
             {
                 double c0 = wanted[0] - velocity[0], c1 = wanted[1] - velocity[1];
                 double size = JsMath.Hypot(c0, c1);
-                double limit = ChangeOf(config, fighter, speed, wantedSpeed, dt);
+                double limit = ChangeOf(world, fighter, speed, wantedSpeed, dt);
                 double scale = size > limit ? limit / size : 1;
                 velocity[0] += c0 * scale;
                 velocity[1] += c1 * scale;
@@ -410,10 +410,10 @@ namespace Hacs.Sim.Physics
             double along = change0 * ux + change1 * uz;
             double across0 = change0 - along * ux, across1 = change1 - along * uz;
             // Across his way (a turn) the floor gives what the foot and the leg hold; along it he gathers speed at his start and brakes at his brake.
-            double acrossMost = GaitFns.CorneringOf(config, fighter).Accel * dt;
+            double acrossMost = GaitFns.CorneringOf(world, fighter).Accel * dt;
             double acrossSize = JsMath.Hypot(across0, across1);
             double acrossScale = acrossSize > acrossMost ? acrossMost / acrossSize : 1;
-            double alongMost = ChangeOf(config, fighter, speed, speed + along, dt) * (along > 0 ? GaitFns.CornerShare(config, fighter, speed * (fighter.Turn ?? 0)) : 1);
+            double alongMost = ChangeOf(world, fighter, speed, speed + along, dt) * (along > 0 ? GaitFns.CornerShare(world, fighter, speed * (fighter.Turn ?? 0)) : 1);
             double alongDone = Js.Max(-alongMost, Js.Min(alongMost, along));
             velocity[0] += alongDone * ux + across0 * acrossScale;
             velocity[1] += alongDone * uz + across1 * acrossScale;

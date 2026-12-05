@@ -20,7 +20,8 @@ namespace Hacs.Sim.Tests
         // `<case> <phase>` -> the placeholder its probe reaches first (the source site in the NotPortedException), until that slice lands.
         private static readonly string[][] Blocked =
         {
-            new[] { "duel-97 integrate", "physics/heat.js:169 heatStrength (C7.3a)" },
+            // (I1a: heat.js heatStrength runs now; it reaches afflictions.js coldStrength.)
+            new[] { "duel-97 integrate", "physics/afflictions.js:230 coldStrength (C7.5a)" },
         };
 
         private Tables _tables;
@@ -65,12 +66,13 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// Tripwire: SolverPending reads fighter.diveRoll, world.ear and world.arena.open as always absent (HasDiveRoll, HasEar,
-        /// IsOpen return false) because the census has no field for them. Once it gains one, this fails: read the field there.
+        /// Tripwire: SolverPending reads fighter.diveRoll, world.ear, world.arena.open and weapon.turretMark as always absent (HasDiveRoll,
+        /// HasEar, IsOpen return false, TurretMark null) because the census has no field for them. Once it gains one, this fails: read the field there.
         /// </summary>
         [TestCase(typeof(Fighter), "diveRoll", "SolverPending.HasDiveRoll")]
         [TestCase(typeof(World), "ear", "SolverPending.HasEar")]
         [TestCase(typeof(Arena), "open", "SolverPending.IsOpen")]
+        [TestCase(typeof(Weapon), "turretMark", "SolverPending.TurretMark")]
         public void TheCensusStillLacksAKeyTheSolverReadsAsAbsent(Type type, string key, string accessor)
         {
             System.Reflection.FieldInfo[] fields = type.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);

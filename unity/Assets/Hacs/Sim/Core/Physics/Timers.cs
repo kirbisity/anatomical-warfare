@@ -255,7 +255,7 @@ namespace Hacs.Sim.Physics
             BleedOn(world, fighter, dt);
             RootsFeetPlaceholders.DrainInjury(fighter, dt);
             if (fighter.Trauma != null && fighter.State != FighterStates.Out) RootsFeetPlaceholders.SufferInjuries(world, fighter);
-            RootsFeetPlaceholders.OverTheEdge(world, fighter);
+            GroundContact.OverTheEdge(world, fighter);
             fighter.Cooldown = Js.Max(0, fighter.Cooldown - dt);
             fighter.GuardHigh = Js.Max(0, fighter.GuardHigh - dt);
             fighter.Slip = Js.Max(0, fighter.Slip - dt);
@@ -328,7 +328,7 @@ namespace Hacs.Sim.Physics
                     if (RootsFeetPlaceholders.LegBroken(fighter) && !fighter.Broken.Contains("neck") && fighter.Crawling != true)
                     {
                         if (fighter.Panicked == true) RootsFeetPlaceholders.StartCrawl(world, fighter, "drags himself away on his knees");
-                        else RootsFeetPlaceholders.FightFromGround(world, fighter);
+                        else Solver.FightFromGround(world, fighter);
                     }
                     if (fighter.Knockdowns >= w.KnockdownsToStop && fighter.Crawling != true)
                     {
@@ -424,7 +424,7 @@ namespace Hacs.Sim.Physics
                 // A battered trunk saps him as blood loss does.
                 double trunk = fighter.Trauma != null && fighter.Trauma.TryGetValue("trunk", out double trauma) ? trauma : 0;
                 double battered = 1 - (1 - w.Injury.ShockStrength) * JsMath.Pow(Js.Min(1, trunk / w.Injury.TrunkFatal), 2);
-                fighter.MotorScale = (fighter.Stun > 0 ? 0.55 : 1) * recovering * shock * battered * RootsFeetPlaceholders.StaggerShare(fighter, w.Stagger.Strength) * (1 - w.Daze.Strength * RootsFeetPlaceholders.DazedShare(fighter));
+                fighter.MotorScale = (fighter.Stun > 0 ? 0.55 : 1) * recovering * shock * battered * Knocks.StaggerShare(fighter, w.Stagger.Strength) * (1 - w.Daze.Strength * Knocks.DazedShare(fighter));
             }
         }
 

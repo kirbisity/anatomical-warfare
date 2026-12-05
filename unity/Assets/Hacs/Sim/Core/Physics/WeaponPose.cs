@@ -42,7 +42,7 @@ namespace Hacs.Sim.Physics
             WeaponSpec spec = weapon.Spec;
             if (spec.Turret != null && fighter.Mount != null)
             {
-                SolverPending.StepTurret(fighter, weapon, h);
+                Mounted.StepTurret(world, fighter, weapon, SolverPending.TurretMark(weapon), h);
                 return;
             }
             int main = Hand(weapon.Main);

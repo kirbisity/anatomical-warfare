@@ -5,7 +5,7 @@
 // world.artillery only null (no corpus fight has a gun: scratchpad needs/c7-5e-fire-guns.md), so World holds it as a JsValue: ArtilleryOf
 // reads an ArtilleryState made here and throws on anything else (an untyped one a probe loaded) until E4 types it. The events a gun raises
 // (cannon, cannonHit, a ball's shot) have keys the census' SimEvent lacks: making one throws. Calls into other slices' code are the
-// placeholders at the end, which throw.
+// placeholders at the end, which throw, for those not ported yet (the ported ones are called directly since I1a).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -582,7 +582,7 @@ namespace Hacs.Sim.Physics
             world.Events.Add(CannonEvent(world.Time, piece.Index, piece.Kind, kind, gunner.Id, piece.MarkId, muzzle, Aim(piece.Bearing, piece.Elevation), kind == "canister" ? "fires canister" : "fires a ball"));
             if (EarOf(world)) SoundEvent(world, "shot", muzzle, "matchlock", piece.Kind, gunner.Id);
             // (The horses near it start at it, further off than at a hand gun's: physics/mounted.js startleHorses.)
-            StartleHorses(world, muzzle, world.Tables.Config.World.Mount.Gunfire.Cannon, gunner);
+            Mounted.StartleHorses(world, muzzle, world.Tables.Config.World.Mount.Gunfire.Cannon, gunner);
         }
 
         /// <summary>firePiece's `gauss`: a normal draw (Box-Muller), two of the world's draws in this order.</summary>
@@ -757,11 +757,11 @@ namespace Hacs.Sim.Physics
                 double most = 0;
                 double offAxis = 1;
                 double alongPart = 0;
-                List<CapsuleCacheList> parts = Capsules(other);
+                List<CapsuleCacheList> parts = Capsules.Of(world.Tables, other);
                 for (int c = 0; c < parts.Count; c += 1)
                 {
                     CapsuleCacheList capsule = parts[c];
-                    Closest meet = ClosestBetween(from, to, Point(other.X, (int)capsule.A), Point(other.X, (int)capsule.B));
+                    Closest meet = Contacts.ClosestBetween(from, to, Point(other.X, (int)capsule.A), Point(other.X, (int)capsule.B));
                     double miss = V3.Length(V3.Sub(meet.OnFirst, meet.OnSecond));
                     double reach = capsule.Radius + ball.Radius;
                     if (miss > reach) continue;
@@ -867,7 +867,7 @@ namespace Hacs.Sim.Physics
             string region = part == "legs" ? "limb" : part == "head" ? "head" : "torso";
             string manPart = part == "legs" ? "lShank" : part == "head" ? "head" : "trunk";
             double lethal = Figure(matchlock.Lethal, region) * share * (BulletReferenceMass(manPart) / (horse.Mass * hit.Capsule.Mass));
-            if (wasUp && lethal >= 1 && !HorseMachine(horse)) BringDown(world, horse, ball.Kind == "canister" ? "cut down by canister" : "struck by a cannon ball");
+            if (wasUp && lethal >= 1 && !HorseMachine(horse)) Mounted.BringDown(world, horse, ball.Kind == "canister" ? "cut down by canister" : "struck by a cannon ball");
         }
 
         // ---- the source's small reads ----------------------------------------------------------------------------------------------------------
@@ -986,28 +986,10 @@ namespace Hacs.Sim.Physics
             }
         }
 
-        /// <summary>closestBetween's result (physics.js:8279 `{ s, t, onFirst, onSecond }`).</summary>
-        private sealed class Closest
-        {
-            public readonly double S;
-            public readonly double T;
-            public readonly double[] OnFirst;
-            public readonly double[] OnSecond;
-
-            public Closest(double s, double t, double[] onFirst, double[] onSecond)
-            {
-                S = s;
-                T = t;
-                OnFirst = onFirst;
-                OnSecond = onSecond;
-            }
-        }
+        // (physics.js capsules (C7.3a: Capsules), closestBetween (C7.4a: Contacts, its Closest), mounted.js bringDown and startleHorses (C7.5b:
+        // Mounted) are called directly since I1a.)
 
         private static double[] Point(double[] x, int index) => throw new NotPortedException("physics.js:2801 point (C7.1)");
-
-        private static List<CapsuleCacheList> Capsules(Fighter fighter) => throw new NotPortedException("physics.js:7897 capsules (C7.3a)");
-
-        private static Closest ClosestBetween(double[] p1, double[] q1, double[] p2, double[] q2) => throw new NotPortedException("physics.js:8279 closestBetween (C7.4a)");
 
         /// <summary>`outfitOf(fighter.body.inputs).kind`: Outfits.OutfitOf takes an IOutfitInputs, which BodyInputs is not yet (the D10 seam, C7.1).</summary>
         private static string OutfitKindOf(World world, Fighter fighter) => throw new NotPortedException("outfits.js:3829 outfitOf(body.inputs): BodyInputs as IOutfitInputs, the D10 seam (C7.1)");
@@ -1028,10 +1010,6 @@ namespace Hacs.Sim.Physics
 
         /// <summary>`bulletReference()[manPart].mass` (ranged.js:233).</summary>
         private static double BulletReferenceMass(string manPart) => throw new NotPortedException("physics/ranged.js:233 bulletReference (C7.5c)");
-
-        private static void BringDown(World world, Horse horse, string reason) => throw new NotPortedException("physics/mounted.js:1666 bringDown (C7.5b)");
-
-        private static void StartleHorses(World world, double[] at, double loud, Fighter shooter) => throw new NotPortedException("physics/mounted.js:2159 startleHorses (C7.5b)");
 
         /// <summary>audio/log.js:30 soundEvent(world, 'shot', { at, kind, weapon, who }): under `world.ear` only.</summary>
         private static void SoundEvent(World world, string type, double[] at, string kind, string weapon, double who) => throw new NotPortedException("audio/log.js:30 soundEvent (audio: no slice)");

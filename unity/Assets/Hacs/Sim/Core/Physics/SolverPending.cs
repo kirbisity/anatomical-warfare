@@ -100,6 +100,12 @@ namespace Hacs.Sim.Physics
             throw new NotPortedException("census: fighter.jump untyped (physics.js:4695; E4)");
         }
 
+        /// <summary>
+        /// `weapon.turretMark ?? null` (physics.js:1912, set by the robot's aim, :1603): not in the census (no corpus fight has a turret), so no
+        /// loaded weapon holds one: null, as the source's `?? null` makes of undefined.
+        /// </summary>
+        internal static double[] TurretMark(Weapon weapon) => null;
+
         /// <summary>`fighter.jumpLandedAt` (physics.js:4993, a time): null where undefined.</summary>
         internal static double? JumpLandedAt(Fighter fighter) => TimeOf(fighter.JumpLandedAt, "fighter.jumpLandedAt (physics.js:4993)");
 
@@ -119,14 +125,6 @@ namespace Hacs.Sim.Physics
         internal static double? ProtectionOf(GearTraits gear, string capsuleKey, string kind) => throw new NotPortedException("physics.js:969 protectionAt (C7.1)");
         internal static void DropWeapon(World world, Fighter fighter, string reason) => throw new NotPortedException("physics.js:519 dropWeapon (C7.1)");
         internal static void FitToHands(World world, Fighter fighter) => throw new NotPortedException("physics.js:618 fitToHands (C7.1)");
-
-        // physics.js (C7.3a: feet, roots, timers)
-        internal static double[] FootTarget(Fighter fighter, Foot foot) => throw new NotPortedException("physics.js:4423 footTarget (C7.3a)");
-        internal static double[] SwingVelocity(Fighter fighter, Foot foot) => throw new NotPortedException("physics.js:4487 swingVelocity (C7.3a)");
-        internal static double AirSpell(World world, Fighter fighter) => throw new NotPortedException("physics.js:4638 airSpell (C7.3a)");
-        internal static void Fall(World world, Fighter fighter, string reason) => throw new NotPortedException("physics.js:5368 fall (C7.3a)");
-        internal static double ReflexShare(Fighter fighter, double elapsed) => throw new NotPortedException("physics.js:6581 reflexShare (C7.3a)");
-        internal static double HeatStrength(Fighter fighter) => throw new NotPortedException("physics/heat.js:169 heatStrength (C7.3a)");
 
         // physics.js (C7.3b: intent)
         internal static bool OnKnees(Fighter fighter) => throw new NotPortedException("physics.js:3861 onKnees (C7.3b; census: fighter.kneel)");
@@ -148,12 +146,6 @@ namespace Hacs.Sim.Physics
         /// <summary>physics/rising.js:61 riseForces: `{ arm: { l, r }, leg: { l, r }, weight }`, of which supportLimit reads arm and leg.</summary>
         internal static (Sided<double> Arm, Sided<double> Leg) RiseForces(Fighter fighter, double strength) => throw new NotPortedException("physics/rising.js:61 riseForces (C7.5a)");
         internal static PartTarget DiveRollTarget(Fighter fighter, int index) => throw new NotPortedException("physics/diveroll.js:589 diveRollTarget (C7.5a)");
-
-        // physics/mounted.js (C7.5b)
-        internal static void StepTurret(Fighter fighter, Weapon weapon, double h) => throw new NotPortedException("physics/mounted.js:662 stepTurret (C7.5b; census: weapon.turretMark)");
-        internal static double[] TurnCarried(Fighter fighter) => throw new NotPortedException("physics/mounted.js:928 turnCarried (C7.5b)");
-        internal static void SeatRider(Fighter fighter, double h) => throw new NotPortedException("physics/mounted.js:1031 seatRider (C7.5b)");
-        internal static double SeatMass(Fighter fighter) => throw new NotPortedException("physics/mounted.js:1198 seatMass (C7.5b)");
 
         // physics/fieldworks.js (C7.5d). worksOf is null for an arena without works (fieldworks.js:219), the corpus duels' case.
         internal static object WorksOf(Arena arena)

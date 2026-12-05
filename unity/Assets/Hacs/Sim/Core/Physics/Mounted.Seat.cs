@@ -523,8 +523,8 @@ namespace Hacs.Sim.Physics
             return share * ((fighter.Body.MassKg ?? double.NaN) + coupling.Horse * fighter.Mount.Mass);
         }
 
-        /// <summary>:1198 seatMass: the share of the horse's mass a blow on its rider must move with him (the seat).</summary>
-        public static double SeatMass(Tables t, Fighter fighter) => (fighter.Body.MassKg ?? double.NaN) + t.Config.World.Mount.Seat.HorseShare * fighter.Mount.Mass;
+        /// <summary>:1198 seatMass: the share of the horse's mass a blow on its rider must move with him (the seat). It reads WORLD only: the Config (the contacts ask it where they have no more; I1a).</summary>
+        public static double SeatMass(Config config, Fighter fighter) => (fighter.Body.MassKg ?? double.NaN) + config.World.Mount.Seat.HorseShare * fighter.Mount.Mass;
 
         // ---- off and on (:1202-1342) --------------------------------------------------------------------------------------------------------
 

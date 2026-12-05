@@ -3,7 +3,8 @@
 // classes declared here), and the keys of a horse the census does not have (a robot dog's: E4), read as the census can hold them.
 //
 // Imports ported already and called directly: horses.js (HorsesFns, Tables.Horses), robotdogs.js DOG_JUMP (Tables.RobotDogs), body.js P and
-// BODY (P, Tables.Body), pose.js vec and yawRotate (V3, Yaw), weapons.js (Weapons, Tables.Weapons), config.js WORLD and SPACING (Tables.Config).
+// BODY (P, Tables.Body), pose.js vec and yawRotate (V3, Yaw), weapons.js (Weapons, Tables.Weapons), config.js WORLD and SPACING (Tables.Config);
+// since I1a, physics.js's solver (WeaponPose, Knocks), roots (Balance), contacts (Contacts) and footing.js (Footing), with their result types.
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -132,45 +133,6 @@ namespace Hacs.Sim.Physics
 
         // ---- result types of other slices' functions (theirs replace these at integration; only their placeholders make them) -------------
 
-        /// <summary>physics.js:8279 closestBetween's result: `s` along the first segment, the closest points on each.</summary>
-        private sealed class ClosestPoints
-        {
-            public readonly double S;
-            public readonly double[] OnFirst;
-            public readonly double[] OnSecond;
-
-            public ClosestPoints(double s, double[] onFirst, double[] onSecond)
-            {
-                S = s;
-                OnFirst = onFirst;
-                OnSecond = onSecond;
-            }
-        }
-
-        /// <summary>A body in a crash (physics.js crashBetween's parties): `{ local, whole, velocity, supported }` (horseParty :1707, fighterParty, shieldParty).</summary>
-        private sealed class CrashParty
-        {
-            public double Local;
-            public double Whole;
-            public double[] Velocity;
-            public bool Supported;
-        }
-
-        /// <summary>physics.js:8823 crashBetween's (and :8780 crashOf's) result: the impulse, the second's mass in it, the energy taken up.</summary>
-        private sealed class CrashMet
-        {
-            public readonly double Impulse;
-            public readonly double MassSecond;
-            public readonly double Energy;
-
-            public CrashMet(double impulse, double massSecond, double energy)
-            {
-                Impulse = impulse;
-                MassSecond = massSecond;
-                Energy = energy;
-            }
-        }
-
         /// <summary>physics.js:10281 bladeStrike's result: `along` the blade, the `strikeMass` behind it.</summary>
         private sealed class BladedStrike
         {
@@ -211,55 +173,6 @@ namespace Hacs.Sim.Physics
             {
                 Sunk = sunk;
                 Pace = pace;
-            }
-        }
-
-        /// <summary>physics/footing.js partUnder's result: the man, his part's key, the point under the sole.</summary>
-        private sealed class PartUnderResult
-        {
-            public readonly Fighter Fighter;
-            public readonly string Key;
-            public readonly double[] Point;
-
-            public PartUnderResult(Fighter fighter, string key, double[] point)
-            {
-                Fighter = fighter;
-                Key = key;
-                Point = point;
-            }
-        }
-
-        /// <summary>physics/footing.js treadOn's result: its harm (null: none) `{ energy, effects }`, the impulse, whether he was pressed flat.</summary>
-        private sealed class TreadResult
-        {
-            public readonly double? HarmEnergy;
-            public readonly List<string> HarmEffects;
-            public readonly bool Harmed;
-            public readonly double Impulse;
-            public readonly bool Flattened;
-
-            public TreadResult(double? harmEnergy, List<string> harmEffects, bool harmed, double impulse, bool flattened)
-            {
-                HarmEnergy = harmEnergy;
-                HarmEffects = harmEffects;
-                Harmed = harmed;
-                Impulse = impulse;
-                Flattened = flattened;
-            }
-        }
-
-        /// <summary>physics/footing.js footingOn's result: the size of the knock, the knock (m/s), whether the sole slipped off.</summary>
-        private sealed class FootingResult
-        {
-            public readonly double Size;
-            public readonly double[] Knock;
-            public readonly bool Slipped;
-
-            public FootingResult(double size, double[] knock, bool slipped)
-            {
-                Size = size;
-                Knock = knock;
-                Slipped = slipped;
             }
         }
 
@@ -304,56 +217,9 @@ namespace Hacs.Sim.Physics
         /// <summary>body.js inputs (BodyInputs) as horses.js reads them (IOutfitInputs): the seam C6b.3 makes.</summary>
         private static IOutfitInputs InputsOf(Fighter fighter) => throw new NotPortedException("body.js inputs as IOutfitInputs (C6b.3)");
 
-        // ---- placeholders: physics.js, solver (C7.2) ----------------------------------------------------------------------------------------
-
-        private static double[] HandVelocityOf(Fighter fighter, int hand) => throw new NotPortedException("physics.js:2026 handVelocityOf (C7.2)");
-
-        private static ShieldDisc ShieldDiscOf(Fighter fighter) => throw new NotPortedException("physics.js:2081 shieldDisc (C7.2)");
-
-        private static bool Stagger(World world, Fighter fighter, double strength, SimEvent evt, bool flag) => throw new NotPortedException("physics.js:11513 stagger (C7.2)");
-
-        // ---- placeholders: physics.js, roots and feet (C7.3a) -------------------------------------------------------------------------------
-
-        private static void Fall(World world, Fighter fighter, string reason) => throw new NotPortedException("physics.js:5368 fall (C7.3a)");
-
-        private static PartUnderResult PartUnder(World world, List<Fighter> near, double x, double z, double sole, Func<Fighter, bool> skip, double legLength) =>
-            throw new NotPortedException("physics/footing.js partUnder (C7.3a)");
-
-        /// <summary>footing.js treadOn(world, under, { mass, speed, weight, source, reason, by: { key: 'hoof', soft: false }, face }).</summary>
-        private static TreadResult TreadOn(World world, PartUnderResult under, double mass, double speed, double weight, Fighter source, string reason, string byKey, bool bySoft, double face) =>
-            throw new NotPortedException("physics/footing.js treadOn (C7.3a)");
-
-        /// <summary>footing.js footingOn(under, { leg, velocity, legLength, mass, flattened }).</summary>
-        private static FootingResult FootingOn(World world, PartUnderResult under, double[] leg, double[] velocity, double legLength, double mass, bool flattened) =>
-            throw new NotPortedException("physics/footing.js footingOn (C7.3a)");
-
-        // ---- placeholders: physics.js, contacts (C7.4a) -------------------------------------------------------------------------------------
-
-        private static ClosestPoints ClosestBetween(double[] a, double[] b, double[] c, double[] d) => throw new NotPortedException("physics.js:8279 closestBetween (C7.4a)");
-
-        private static double[] WholeVelocity(Fighter fighter) => throw new NotPortedException("physics.js:8769 wholeVelocity (C7.4a)");
-
-        private static CrashMet CrashOf(double first, double second, double closing) => throw new NotPortedException("physics.js:8780 crashOf (C7.4a)");
-
-        private static CrashParty FighterParty(Fighter fighter, string key) => throw new NotPortedException("physics.js:8811 fighterParty (C7.4a)");
-
-        private static CrashMet CrashBetween(CrashParty first, CrashParty second, double[] normal, double closing) => throw new NotPortedException("physics.js:8823 crashBetween (C7.4a)");
-
-        /// <summary>physics.js crashHarm(world, man, key, { impulse, mass, closing, energy, point, normal, source, hard, by: { key, soft }, face }).</summary>
-        private static void CrashHarm(World world, Fighter man, string key, double impulse, double mass, double closing, double energy, double[] point, double[] normal, Fighter source,
-            double hard, string byKey, bool bySoft, double face) => throw new NotPortedException("physics.js:8843 crashHarm (C7.4a)");
-
-        private static double CrashHardness(double? blunt) => throw new NotPortedException("physics.js:8885 crashHardness (C7.4a)");
-
-        private static double GroundBrace(Fighter fighter, double[] direction, bool set) => throw new NotPortedException("physics.js:8929 groundBrace (C7.4a)");
-
-        private static CrashParty ShieldParty(Fighter fighter) => throw new NotPortedException("physics.js:9053 shieldParty (C7.4a)");
-
-        /// <summary>physics.js shieldHarm(world, man, { crash, closing, at, normal, offCentre, source }).</summary>
-        private static void ShieldHarm(World world, Fighter man, CrashMet crash, double closing, double[] at, double[] normal, double offCentre, Fighter source) =>
-            throw new NotPortedException("physics.js:9065 shieldHarm (C7.4a)");
-
-        private static double PoiseOf(Fighter fighter) => throw new NotPortedException("physics.js:9653 poiseOf (C7.4a)");
+        // (physics.js's solver (C7.2: handVelocityOf, shieldDisc, stagger), roots and feet (C7.3a: fall; footing.js partUnder, treadOn, footingOn)
+        // and contacts (C7.4a: closestBetween, wholeVelocity, crashOf, fighterParty, crashBetween, crashHarm, crashHardness, groundBrace, shieldParty,
+        // shieldHarm, poiseOf) are called directly since I1a, with their own result types.)
 
         // ---- placeholders: physics.js, wounds; wear.js (C7.4b) ------------------------------------------------------------------------------
 

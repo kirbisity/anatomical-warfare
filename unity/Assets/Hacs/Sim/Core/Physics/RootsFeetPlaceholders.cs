@@ -9,14 +9,6 @@ using Hacs.Sim.Engine;
 
 namespace Hacs.Sim.Physics
 {
-    /// <summary>crashOf's result (physics.js:8782): `{ reduced, impulse, energy }`.</summary>
-    public sealed class CrashFound
-    {
-        public double Reduced;
-        public double Impulse;
-        public double Energy;
-    }
-
     /// <summary>riseForces' result (physics/rising.js:61) as footing.js reads it: the arms' and legs' push (N) and the weight they bear.</summary>
     public sealed class RiseForcesFound
     {
@@ -103,7 +95,6 @@ namespace Hacs.Sim.Physics
         public static double LaddersClimbHold() => No<double>("physics/ladders.js:43 LADDERS.climb.hold (C7.5d)");
         public static double FieldworksFaceReach() => No<double>("physics/fieldworks.js:61 FIELDWORKS.face.reach (C7.5d)");
         public static double FieldworksFaceDrop() => No<double>("physics/fieldworks.js:61 FIELDWORKS.face.drop (C7.5d)");
-        public static bool TableDuelPoseBeat() => No<bool>("tableduel.js:61 TABLE_DUEL.poseBeat (C7.5e)");
         public static double SidestepStep() => No<double>("moves.js DEFENCES.sidestep.step (lead: the world reaches no Moves)");
         public static bool StyleChargeFours(string style) => No<bool>("moves.js STYLES[style].charge.fours (lead: the world reaches no Moves)");
         public static double BlowSide(MoveSpec spec) => No<double>("moves.js:2678 blowSide (lead: the world reaches no Moves)");
@@ -135,34 +126,6 @@ namespace Hacs.Sim.Physics
         public static double? RangeDrive(Punch punch) => No<double?>("physics/arts.js:81 rangeDrive (C7.3b)");
         public static double? RetreatDrive(Punch punch) => No<double?>("physics/arts.js:116 retreatDrive (C7.3b)");
         public static void NoteGuard(World world, Fighter fighter) => No("physics/deflect.js:29 noteGuard (C7.3b)");
-
-        // ---- physics.js, C7.2 solver ----
-
-        public static Shares LimbShares(Fighter fighter) => No<Shares>("physics.js:6816 limbShares (C7.2)");
-        public static bool Gone(Fighter fighter) => No<bool>("physics.js:7085 gone (C7.2)");
-        public static void BreakJoint(World world, Fighter fighter, string joint) => No("physics.js:7362 breakJoint (C7.2)");
-        public static void FightFromGround(World world, Fighter fighter) => No("physics.js:7418 fightFromGround (C7.2)");
-        public static void LostToSea(World world, Fighter fighter) => No("physics.js:7521 lostToSea (C7.2)");
-        public static double FloorUnder(Arena arena, double z, double x, double y) => No<double>("physics.js:7608 floorUnder (C7.2)");
-        public static void OverTheEdge(World world, Fighter fighter) => No("physics.js:7626 overTheEdge (C7.2)");
-        public static double DazedShare(Fighter fighter) => No<double>("physics.js:11489 dazedShare (C7.2)");
-        public static bool Armoured(Fighter fighter) => No<bool>("physics.js:11496 armoured (C7.2)");
-        public static double StaggerShare(Fighter fighter, double strength) => No<double>("physics.js:11504 staggerShare (C7.2)");
-        public static void Stagger(World world, Fighter fighter, double severity) => No("physics.js:11513 stagger (C7.2)");
-
-        // ---- physics.js, C7.4a contacts; press.js ----
-
-        public static CrashFound CrashOf(double a, double b, double closing) => No<CrashFound>("physics.js:8780 crashOf (C7.4a)");
-        public static bool LyingOnFloor(Fighter fighter, string key) => No<bool>("physics.js:8801 lyingOnFloor (C7.4a)");
-        public static SimEvent CrashHarm(World world, Fighter victim, string key, double impulse, double mass, double closing, double energy, double[] point, double[] normal,
-            Fighter source, double hard, string by, double? face, double? reduced) => No<SimEvent>("physics.js:8843 crashHarm (C7.4a)");
-        public static double CrashHardness(double? blunt) => No<double>("physics.js:8885 crashHardness (C7.4a)");
-        public static void PushCrash(World world, Fighter fighter, List<double[]> shares, double[] way, double impulse, double spin) => No("physics.js:8908 pushCrash (C7.4a)");
-        public static double StruckMassOf(Fighter fighter, string key) => No<double>("physics.js:9220 struckMassOf (C7.4a)");
-        public static double PoiseOf(Fighter fighter) => No<double>("physics.js:9653 poiseOf (C7.4a)");
-        public static void SetDrive(Config config, Fighter fighter, double[] wanted, double footwork) => No("physics/press.js:221 setDrive (C7.4a)");
-        public static void BlockStep(Fighter fighter, double[] wanted, double[] forward) => No("physics/press.js:239 blockStep (C7.4a)");
-        public static bool Carried(Fighter fighter) => No<bool>("physics/press.js:259 carried (C7.4a)");
 
         // ---- physics.js, C7.4b wounds ----
 
@@ -219,13 +182,14 @@ namespace Hacs.Sim.Physics
         public static void StepCold(World world, Fighter fighter, Kit kit, double made, double dry, double dt) => No("physics/afflictions.js:289 stepCold (C7.5a)");
         public static bool FrozenToDeath(Fighter fighter) => No<bool>("physics/afflictions.js:327 frozenToDeath (C7.5a)");
 
-        // ---- C7.5b horse ----
+        // ---- C7.5b horse: a robot's jump spread into jumpNow's answer ----
 
-        public static bool MountJump(World world, Horse robot) => No<bool>("physics/mounted.js:550 mountJump (C7.5b)");
-        public static JumpTry MountJumpNow(World world, Fighter fighter) => No<JumpTry>("physics.js:4657 mountJumpOf, mountJumpBlocked (physics/mounted.js, C7.5b)");
-        public static void RiderFacing(Fighter fighter, double[] at, double dt) => No("physics/mounted.js:1070 riderFacing (C7.5b)");
-        public static void GoalFromFootwork(World world, Fighter fighter, double dt) => No("physics/mounted.js:1101 goalFromFootwork (C7.5b)");
-        public static void KeepSeat(World world, Fighter fighter) => No("physics/mounted.js:1150 keepSeat (C7.5b)");
+        /// <summary>
+        /// jumpNow on a robot dog's back (physics.js:4657): `{ ...mountJumpOf(world, fighter.mount), blocked }`. mountJumpOf and mountJumpBlocked are
+        /// ported (Mounted, C7.5b), but their model is a robot's `{ v, stroke, push, height, reach }`, and JumpTry, the answer this returns, holds a
+        /// man's (no stroke, no reach): a spread C# cannot make without a type for the robot's answer. Unreachable while RobotMount is false (E4).
+        /// </summary>
+        public static JumpTry MountJumpNow(World world, Fighter fighter) => No<JumpTry>("physics.js:4657 jumpNow's robot answer: mountJumpOf's { stroke, reach } have no place in JumpTry (C7.3a type; robot keys: E4)");
 
         // ---- C7.5c shot ----
 
@@ -249,10 +213,6 @@ namespace Hacs.Sim.Physics
         public static Clear ClearStep(Fighter fighter, double[] from, double[] to, double stride) => No<Clear>("physics/stepover.js:350 clearStep (C7.5d)");
         public static double ClearHeight(Clear clear, double t) => No<double>("physics/stepover.js:382 clearHeight (C7.5d)");
         public static double[] BrushKeepsOff(World world, Fighter fighter, double[] wanted) => No<double[]>("physics/brush.js:170 brushKeepsOff (C7.5d)");
-
-        // ---- C7.5e table duel ----
-
-        public static bool TableOn(World world) => No<bool>("tableduel.js:67 tableOn (C7.5e)");
 
         // ---- The audio log (never reached: world.ear is never set in a simulated world) ----
 

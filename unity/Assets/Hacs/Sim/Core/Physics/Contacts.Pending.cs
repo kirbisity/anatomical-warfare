@@ -62,31 +62,7 @@ namespace Hacs.Sim.Physics
         // overdraft.js:52 takeWind: C3a's Overdraft.TakeWind reads an IOverdraftFighter, which Fighter does not implement yet.
         private static void TakeWind(Fighter fighter, double demand, bool push) => throw new NotPortedException("physics/overdraft.js:52 takeWind of a Fighter (C7.1: Fighter as IOverdraftFighter)");
 
-        // ---- C7.2 solver (physics.js:1907-2108, :6590-7766, :11418-~11520) ----
-        private static ShieldDisc ShieldDisc(Fighter fighter) => throw new NotPortedException("physics.js:2081 shieldDisc (C7.2)");
-        private static void BreakJoint(World world, Fighter fighter, string joint, string segment) => throw new NotPortedException("physics.js:7362 breakJoint (C7.2)");
-        private static double FloorUnder(Arena arena, double z, double x, double y) => throw new NotPortedException("physics.js:7608 floorUnder (C7.2)");
-        private static double HarmShare(Fighter attacker, Fighter defender, MoveSpec spec, string struckKey) => throw new NotPortedException("physics.js:7740 harmShare (C7.2)");
-        private static bool Blindside(Fighter defender, Fighter attacker) => throw new NotPortedException("physics.js:7748 blindside (C7.2)");
-        private static void ApplyHeadDamage(World world, Fighter defender, SimEvent simEvent) => throw new NotPortedException("physics.js:11452 applyHeadDamage (C7.2)");
-        private static double StaggerShare(Fighter fighter, double floor) => throw new NotPortedException("physics.js:11504 staggerShare (C7.2)");
-        private static void Stagger(World world, Fighter fighter, double severity, SimEvent simEvent) => throw new NotPortedException("physics.js:11513 stagger (C7.2)");
-
-        // ---- C7.3a roots, timers, feet (physics.js:4139-5060, :5304-5417, :5429-5880, :6204-6590, :7766-7972; footing.js) ----
-        private static List<CapsuleCacheList> Capsules(Fighter fighter) => throw new NotPortedException("physics.js:7897 capsules (C7.3a)");
-        private static List<CapsuleCacheList> BladeCapsules(Fighter fighter) => throw new NotPortedException("physics.js:7918 bladeCapsules (C7.3a)");
-        private static double[][] CapsuleEnds(Fighter fighter, CapsuleCacheList capsule) => throw new NotPortedException("physics.js:7954 capsuleEnds (C7.3a)");
-        // (The shoulders' capsule is the census's Shoulders, not a CapsuleCacheList: the same call on the other kind.)
-        private static double[][] CapsuleEnds(Fighter fighter, Shoulders capsule) => throw new NotPortedException("physics.js:7954 capsuleEnds of the shoulders (C7.3a)");
-        private static double GapToSegment(double px, double py, double pz, double ax, double ay, double az, double bx, double by, double bz) => throw new NotPortedException("physics.js:7961 gapToSegment (C7.3a)");
-        private static FloorGrid FloorGrid() => throw new NotPortedException("physics.js:6274 floorGrid (C7.3a)");
-        private static FloorGrid FillGrid(FloorGrid grid, List<Fighter> fighters, double cell) => throw new NotPortedException("physics.js:6279 fillGrid (C7.3a)");
-        private static List<double> GridNear(FloorGrid grid, int index, List<double> found) => throw new NotPortedException("physics.js:6326 gridNear (C7.3a)");
-        private static void KnockOff(World world, Fighter fighter, SimEvent simEvent) => throw new NotPortedException("physics.js:7766 knockOff (C7.3a)");
-        private static void KnockHelmetOff(World world, Fighter fighter, SimEvent simEvent) => throw new NotPortedException("physics.js:7817 knockHelmetOff (C7.3a)");
-        private static void Fall(World world, Fighter fighter, string reason) => throw new NotPortedException("physics.js:5368 fall (C7.3a)");
-        private static bool Striding(Fighter fighter) => throw new NotPortedException("physics.js:4353 striding (C7.3a)");
-        private static bool LyingLow(Fighter fighter) => throw new NotPortedException("physics/footing.js:35 lyingLow (C7.3a)");
+        // (C7.2 solver, C7.3a roots, timers, feet and footing.js, and C7.5b mounted.js seatMass are called directly since I1a.)
 
         // ---- C7.3b intent and blows begun (physics.js:2945-4139, :5262-5302, :5880-6203; arts.js) ----
         private static double CoarseStride(World world) => throw new NotPortedException("physics.js:5880 coarseStride (C7.3b)");
@@ -119,7 +95,6 @@ namespace Hacs.Sim.Physics
 
         // ---- satellites ----
         private static void Drive(World world, Fighter fighter, Fighter target, double[] direction, double share) => throw new NotPortedException("physics/grappling.js:387 drive (C7.5a)");
-        private static double SeatMass(Fighter fighter) => throw new NotPortedException("physics/mounted.js:1198 seatMass (C7.5b)");
         private static BluntMeets BluntPart(World world, BodyModel body, string key) => throw new NotPortedException("physics/blunt.js:131 bluntPart (blunt.js: no slice row)");
         private static BluntMeets GuardMeets(World world, BodyModel body, string key, double[] at, double[] normal, double[] elbow, double[] hand, double[] shoulder, bool gloved, double gloveStretch, double handFrom) =>
             throw new NotPortedException("physics/blunt.js:157 guardMeets (blunt.js: no slice row)");
@@ -145,7 +120,5 @@ namespace Hacs.Sim.Physics
         private static bool Stage(World world) => false;
         /// <summary>`fighter.intent.check` (set at physics.js:4097, read :9261): no such field on Intent; undefined on every Intent, so falsy.</summary>
         private static bool IntentCheck(Intent intent) => false;
-        /// <summary>`body.inputs?.outfit?.packKg ?? 0` (physics.js:9657; set by flame.js withTanks): BodyOutfit has no packKg, so 0.</summary>
-        private static double PackKg(BodyModel body) => 0;
     }
 }

@@ -142,7 +142,7 @@ namespace Hacs.Sim.Physics
                     fighter.X[@base + 2] = drop.At;
                     fighter.Prev[@base + 2] = Js.Max(fighter.Prev[@base + 2], drop.At);
                 }
-                double floor = fighter.Radius[index] + (works != null ? SolverPending.FloorFor(works, fighter, index, fighter.X[@base], fighter.X[@base + 2]) : FloorUnder(t, arena, fighter.X[@base + 2]));
+                double floor = fighter.Radius[index] + (works != null ? SolverPending.FloorFor(works, fighter, index, fighter.X[@base], fighter.X[@base + 2]) : FloorUnder(t.Config, arena, fighter.X[@base + 2]));
                 // In a face of the works, not come down onto it from above, the part is put back out of its side, as a wall stops it.
                 if (works != null && fighter.X[@base + 1] < floor && fighter.Prev[@base + 1] < floor - 1e-4)
                 {
@@ -205,12 +205,13 @@ namespace Hacs.Sim.Physics
         /// <summary>
         /// physics.js:7608 floorUnder(arena, z, x = 0, y = 0): the floor's height: on terrain the highest within a stride of y (the sea
         /// where there is none); on fieldworks the relief, sunk into its mud; else 0, or past a drop edge (`arena.drop`, +z) the lower floor.
+        /// It reads WORLD only, so it takes the Config: footing.js and the contacts ask it where they have no more (I1a).
         /// </summary>
-        public static double FloorUnder(Tables t, Arena arena, double z, double x = 0, double y = 0)
+        public static double FloorUnder(Config config, Arena arena, double z, double x = 0, double y = 0)
         {
             if (arena?.Terrain != null)
             {
-                double floor = Terrain.FloorAt(arena.Terrain, x, z, y + t.Config.World.Terrain.StepUp);
+                double floor = Terrain.FloorAt(arena.Terrain, x, z, y + config.World.Terrain.StepUp);
                 return floor == double.NegativeInfinity ? arena.Terrain.Sea : floor;
             }
             if (arena?.Works != null) return SolverPending.LooseFloor(SolverPending.WorksOf(arena), x, z);
@@ -235,7 +236,7 @@ namespace Hacs.Sim.Physics
                 SolverPending.KnockOut(world, fighter, off, drop.Reason ?? "fell off the edge");
                 return;
             }
-            if ((fighter.State == FighterStates.Up || fighter.State == FighterStates.Rising) && pelvis[2] > drop.At + W.Drop.Footing) SolverPending.Fall(world, fighter, "steps back into nothing");
+            if ((fighter.State == FighterStates.Up || fighter.State == FighterStates.Rising) && pelvis[2] > drop.At + W.Drop.Footing) Balance.Fall(world, fighter, "steps back into nothing");
         }
 
         // physics.js:7640 IMPACT_PART: the body part a particle meeting the floor bruises; the feet (and the head, a blow) are not in it.
@@ -344,7 +345,7 @@ namespace Hacs.Sim.Physics
             double through = speed - spec.Safe;
             if (through <= 0) return;
             // A foot come down fast onto the next tread is a step and not a fall: it lands hard only after a spell in the air.
-            if (SolverPending.AirSpell(world, fighter) < spec.AirMin) return;
+            if (Feet.AirSpell(world, fighter) < spec.AirMin) return;
             string side = t.ParticleInfo[index].Side;
             double bone = BoneOf(fighter);
             GearTraits gear = fighter.Body.Gear;
@@ -371,7 +372,7 @@ namespace Hacs.Sim.Physics
             if (first && speed > spec.Stumble && fighter.State == FighterStates.Up)
             {
                 fighter.Knock = new double[] { 0, 0, 0 };
-                SolverPending.Fall(world, fighter, "lands hard");
+                Balance.Fall(world, fighter, "lands hard");
             }
         }
 
