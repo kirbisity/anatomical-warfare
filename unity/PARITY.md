@@ -50,6 +50,15 @@ run under both `dotnet test unity/dotnet-sim` and Unity EditMode; old-vs-new ben
 | C8 | AI, command, doctrine, tableduel | ai.js ... | Sim/Core/AI | C7.5 | 2 | High | dev | planned | |
 | C9 | Scenarios, roster, cast, custombattle, muster, the sim.js boundary | scenarios.js ... | Sim/Core/Scenarios | C8 | 2 | High | dev | planned | |
 
+## Viewer and renderer slices (lead-decided 2026-12-05 after the user's direction: core and physics, then graphics with a few pilot units and battles)
+
+The viewer plays fights recorded from the JS game now (`Tools~/replay.mjs`), through `IFrameSource`; a C# `World` drives it later through the same seam. Renderer slices port the JS three.js drawing with vertex goldens (RENDER-PORT.md, written by G2). Look and feel is level 3: the user's call.
+
+| # | Slice | Source | Target | Depends | Level | Risk | Owner | Status | Evidence |
+|---|---|---|---|---|---|---|---|---|---|
+| G1 | Battle viewer, recorded JS fights | the sim via probe/corpus.mjs (read-only); camera start from camerarig.js; colours from the outfits | Tools~/replay.mjs (HRPL v1); Assets/Hacs/Viewer (Hacs.Viewer, Hacs.Viewer.Editor), Battle.unity | C0, E0 | 3 (placeholder look) | Normal | dev (Sonnet) | merged 337ba9a3 | Sonnet review MERGE-WITH-FOLLOWUPS, no blockers. replay --check byte-equal on duel, staff, 2v2, mounted, sarhu60 (3.1 MB in all); the recorder adds no hooks and no draws. Reader allocation-free (test: 0 bytes over 100 frames); frames read in any order equal. Hacs.Sim does not reference Hacs.Viewer (asmdef and source tests). Editor batch bench at 1600x900: 60 men 1.8 ms a frame, 600 men 8.3 ms (not a player build). Gates on the merge: dotnet-sim 415/420, Unity 588/593 (5 ignored), 0 error CS. Follow-ups F1-F7 (material leak, shader in player, OnGUI allocation, reader memory for big fights, reader state in FrameBuffer, set-piece events and a recorder-inert hash check) moved to G2. Placeholder figures: cylinders and balls, rods for weapons. |
+| G2 | Lofted body | loftbody.js, bodymesh.js, viewbudget.js (LOD), skin colour rules | Assets/Hacs/Viewer/Body; RENDER-PORT.md | G1 | 1 (vertex golden, 1e-5) + 3 | Normal | dev (Opus) | in progress | |
+
 ## Oracle baseline
 
 `oracle/baseline.json` was made at `d6a3ad61` (src tree `afc32f7e`), not at the frozen `37c54d48` (src tree `34df2a87`):
