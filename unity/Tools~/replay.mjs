@@ -12,10 +12,21 @@
 //   node unity/Tools~/replay.mjs --fight duel --hash recorded|plain   that hash alone, of a recorded or an unrecorded run
 //   node unity/Tools~/replay.mjs --list               the fights
 //
-// ---- HRPL format, version 8 (v7 to v1 below it) ----------------------------------------------------------------------------
+// ---- HRPL format, version 9 (v8 to v1 below it) ------------------------------------------------------------------------------
+// Version 9 (slice G5a, heads and photo faces) is version 8 with each fighter's FACE block after his OUTFIT block (the last of his
+// header): facerecord.mjs says what each field is. str helm kind ('' none), u8 helm flags (1 closed, 2 hides the
+// hair, 4 shows the beard, 8 open face), f64 morph[6] (facemorph.js faceMorphWeights' inputs: bmi, smi, bodyFat, exercise, frame, age),
+// u8 cast (0: no photo face, nothing follows; else) u16 face (the index in assets/faces/manifest.json's faces), u32 skin, u32 hair, u32
+// paint (the scalp's colour: the look's hairColor else the hair) ARGB, f64 jitter[3] (width, eyeRow, mouthRow), f64 detail[6] (seed,
+// stubble, freckles, moles, redness, wrinkles), f64 age, str hairStyle, str facialHair, str hairLength, str hairScalp, f64 hairStubble
+// (-1 none). The cast is photoFaceFor's, dealt in the page's own order (main.js rebuildViews: the leads first), never recomputed.
+// A v8 or older file has none: its men are drawn as G1 drew them, with the look's skin. v9 carries the EXPR block as v8 does.
+//
+// ---- version 8 ---------------------------------------------------------------------------------------------------------------
 // Version 8 (slice G5c, the face's life) is version 7 with an EXPR block at the end of each frame, after the last fighter's channels: for each
 // fighter drawn in full (BASE present), in order, exprrecord.mjs EXPR_BYTES (15) bytes: the ten expression weights of faceexpr.js, the face rig's
 // lid, mouth, brow and flush targets and the head's damage (exprrecord.mjs says what each is, and what is not recorded). v8 carries OUTFIT as v7 does.
+//
 // Version 7 (slice G4-W0, the dress) is version 6 with each fighter's OUTFIT block after his HORSE block (dressrecord.mjs says what and
 // why: his faction, his second weapon, and his inputs as a typed value tree in the JS's key order: what the dress code reads) and the
 // events 'accessory' and 'severed' kept (a prop or helmet knocked off, a limb cut: a is the man it happened to, b is -1, text the piece,
@@ -98,9 +109,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { baseRecord, baseRecordSource, baseScalars, bodyRecord, bodyRecordSource, crowdTemplates, drawnInFull } from './bodyrecord.mjs';
+import { baseRecord, baseRecordSource, baseScalars, bodyRecord, bodyRecordSource, CROWD_DRAWING, crowdTemplates, drawnInFull } from './bodyrecord.mjs';
 import { DRESS_EVENTS, dressEventText, dressRecord, dressRecordSource, encodeDress } from './dressrecord.mjs';
 import { horsePose, horseRecord } from './horserecord.mjs';
+import { faceRecordSource, faceRecords, writeFace } from './facerecord.mjs';
 import { exprBytes, exprFrame, exprRecordSource, newExpression, writeExpr } from './exprrecord.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -112,7 +124,7 @@ const argument = (name) => {
   return at >= 0 ? process.argv[at + 1] : undefined;
 };
 
-const VERSION = 8;
+const VERSION = 9;
 /** The channels a fighter has past his particles, weapons, shield centre and horse (v6): main weapon 9, off-hand weapon 9, shield 4. */
 const ARMS_CHANNELS = 22;
 // G8: the places the viewer draws as the page does (unity/Assets/Hacs/Viewer/Place; placegeom.mjs says where each comes from in render.js).
@@ -319,9 +331,11 @@ export async function loadSource() {
     const rig = await import('../../src/rig.js');
     return { updateArms: weaponview.updateArms, boneFrames: rig.boneFrames, coherentFrames: rig.coherentFrames, PARTICLES: body.PARTICLES };
   });
+  // (G5a: the photo faces' cast and what the heads need: facerecord.mjs. It wants the page's globals while it imports and while it runs.)
+  const faceSource = await withPage(() => faceRecordSource((path) => import(new URL(`../../${path}`, import.meta.url).href)));
   S_outfitOf = outfits.outfitOf;
   const expr = await exprRecordSource((path) => import(new URL(`../../${path}`, import.meta.url).href));
-  return { ...S, outfitOf: outfits.outfitOf, lookSkinHex: skin.lookSkinHex, P: body.P, bodyRecord: record, baseSource, dressSource, arms, expr };
+  return { ...S, outfitOf: outfits.outfitOf, lookSkinHex: skin.lookSkinHex, P: body.P, bodyRecord: record, baseSource, dressSource, arms, expr, faceSource };
 }
 
 const lite = await import('./threelite.mjs');
@@ -429,6 +443,10 @@ function record(S, key, { steps, men }) {
   const templates = crowdTemplates(S.bodyRecord, world.fighters);
   const full = drawnInFull(S.bodyRecord, world.fighters);
   const infos = world.fighters.map((fighter, index) => fighterInfo(S, fighter, horses[index], templates[index], full[index]));
+  // (G5a, v7: each man's FACE record, cast in the page's order: main.js rebuildViews. facerecord.mjs.)
+  const leads = new Set(['red', 'blue'].map((corner) => S.bodyRecord.leadOf(world.fighters, corner, 0)?.id));
+  const faces = withPageSync(() => faceRecords(S.faceSource, world.fighters, { crowd: world.fighters.length > CROWD_DRAWING, leads }));
+  faces.forEach((face, index) => { infos[index].face = face; });
   const table = { keys: [], entries: [] };
   // the shields held (a kind and the paint it takes: weaponview.js drawMounted), in the order first seen
   const shields = { keys: [], entries: [] };
@@ -654,6 +672,8 @@ function record(S, key, { steps, men }) {
     }
     // OUTFIT (v7, dressrecord.mjs)
     out.bytes(info.dress);
+    // FACE (v9, facerecord.mjs)
+    writeFace(out, info.face);
   }
   const frameBytes = body.done();
   out.room(frameBytes.length);

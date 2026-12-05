@@ -240,3 +240,19 @@ The sallet with its bevor, the kabuto with its menpo mask, the plumes and crest,
   (the r128 `Color`, `Vector3.setScalar`, `Box3`, `computeBoundingBox`); `golden/helmetdigest.mjs` digests the builders' meshes for a check against real three in the page.
 - Drawn at rest: the shikoro, the haguma plume and the hanging mail swing on the page (`pagodaSwing`, `maneSwing`, `hangingSwing`). Not carried: the ink outlines, the toon bands,
   the steel's reflection, the armour decoration (brass) over the steel, `fitHeadgear` and `fitMasksToFace` (they measure the drawn head: G5).
+
+## Heads and photo faces (G5a)
+
+The head of a man drawn in full is the page's: the 72 x 117 lattice of `head.js` (five base heads mixed by `faceMorph`'s shares, the per-face PCA residual, the skirt, the neck join into the
+lofted body) with the photographed face's maps. Ported to C# in `Viewer/Face` and bit-exact against `Tests/Golden/head.json` (`unity/Tools~/golden/head.mjs`, `--check`).
+- Data: `Resources/hacs-faces.bytes` (the base heads, PCA tables, manifest) and `Resources/Faces/*` (478 maps copied byte for byte from `assets/faces`) from `unity/Tools~/gen-faces.mjs`.
+  `FaceTextureImport` sets the import: albedo CompressedHQ sRGB, every other map uncompressed linear (read as numbers; the normal maps are NOT Unity normal maps), pores repeat.
+- HRPL v9 (v8 is G5c's EXPR) adds a FACE block after OUTFIT (`facerecord.mjs`, `replay.mjs`'s header says each field): the helm kind and flags, the morph inputs, and the cast (photoFaceFor's
+  result, order dependent: the leads are cast first). The cast is recorded, never recomputed. A file older than v9 has no cast: its men keep G1's ball head.
+- Order of the page's builds matters twice. `headJawLine` caches by sex and morph weights to two places (a later head with the same key gets the first's line: kept), so the C# tests call
+  `HeadJaw.Forget()` and replay the golden's order. The lattice and neck join run on the page's correctly rounded sin/cos; the recorder steps on Node's.
+- Crowd rule: more than 8 men means the leads in full and the rest painted coarse heads (37 x 59, Lambert vertex colour, `_PAINTED`) on their template's head. A closed helm (great helm, stechhelm, bascinet,
+  proximity hood) means no head drawn. `HeadRenderer` draws one instanced batch a head shape; `HacsFace.shader` is a surface shader with `LightingHacsSkin` (wrap 0.5, fill 1).
+- Geometry is built in the JS's axes and mirrored at the mesh (negate z, flip winding, tangent w negated).
+- Left out: expression (G5c's EXPR is recorded and not yet read by the head), the eye and mouth rig motion, the hair cards' lighting, the ink outline, `fitHeadgear`/`fitMasksToFace`.
+- `FaceCapture` (Hacs / Viewer: `-executeMethod Hacs.Viewer.Editor.FaceCapture.Capture -captureOut DIR [-faces duel:1:150,...]`) takes the head close-ups.

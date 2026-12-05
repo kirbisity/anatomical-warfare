@@ -22,6 +22,8 @@ namespace Hacs.Viewer.Editor
         public const string OverlayMaterialPath = "Assets/Hacs/Viewer/Materials/HacsOverlay.mat";
         public const string SkyMaterialPath = "Assets/Hacs/Viewer/Materials/HacsSky.mat";
         public const string HorseMaterialPath = "Assets/Hacs/Viewer/Materials/HacsHorse.mat";
+        public const string FaceMaterialPath = "Assets/Hacs/Viewer/Materials/HacsFace.mat";
+        public const string PaintedFaceMaterialPath = "Assets/Hacs/Viewer/Materials/HacsFacePainted.mat";
         public const string ReplayDirectory = "Assets/Hacs/Viewer/Replays";
 
         [MenuItem("Hacs/Viewer/Build Scene")]
@@ -61,6 +63,14 @@ namespace Hacs.Viewer.Editor
             viewer.ConfigurePlaces(MaterialAt(GroundMaterialPath, "Hacs/Ground"), MaterialAt(OverlayMaterialPath, "Hacs/Overlay"), MaterialAt(SkyMaterialPath, "Hacs/Sky"));
             viewer.ConfigureEnv(new[] { Shader.Find("Hacs/SkyEnv"), Shader.Find("Hacs/EnvPost"), Shader.Find("Hacs/SteelCube") });
             viewer.ConfigureHorses(MaterialAt(HorseMaterialPath, BattleViewer.HorseShader));
+            // (slice G5a: the photo heads' materials; the crowd's painted one is the same shader with _PAINTED)
+            Material faceMaterial = MaterialAt(FaceMaterialPath, BattleViewer.FaceShader);
+            faceMaterial.DisableKeyword("_PAINTED");
+            Material paintedFaceMaterial = MaterialAt(PaintedFaceMaterialPath, BattleViewer.FaceShader);
+            paintedFaceMaterial.EnableKeyword("_PAINTED");
+            EditorUtility.SetDirty(faceMaterial);
+            EditorUtility.SetDirty(paintedFaceMaterial);
+            viewer.ConfigureFaces(faceMaterial, paintedFaceMaterial);
             EditorUtility.SetDirty(viewer);
 
             EditorSceneManager.SaveScene(scene, ScenePath);

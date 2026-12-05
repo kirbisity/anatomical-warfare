@@ -1665,7 +1665,7 @@ export function makeDocument() {
 export function makeThree() {
   installPageMath();
   const known = {
-    Vector2, Vector3, Vector4, Color, Quaternion, Euler, Matrix4, Float32BufferAttribute, BufferGeometry, BoxGeometry, CylinderGeometry, ConeGeometry,
+    Vector2, Vector3, Vector4, Color, Quaternion, Euler, Matrix4, Float32BufferAttribute, BufferAttribute: Float32BufferAttribute, BufferGeometry, BoxGeometry, CylinderGeometry, ConeGeometry,
     SphereGeometry, TorusGeometry, LatheGeometry, PlaneGeometry, RingGeometry, CatmullRomCurve3, QuadraticBezierCurve3, TubeGeometry, Shape, ExtrudeGeometry,
     ShapeGeometry, Object3D, Group, Mesh, InstancedMesh, Line, Box3, Material, MeshStandardMaterial, MeshToonMaterial, MeshBasicMaterial, LineBasicMaterial,
     CanvasTexture, DataTexture, FrontSide, BackSide, DoubleSide,

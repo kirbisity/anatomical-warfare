@@ -19,11 +19,13 @@ namespace Hacs.Viewer
     public sealed class RecordedJsFrames : IFrameSource
     {
         /// <summary>The version written now; <see cref="OldestVersion"/> is read too.</summary>
-        public const int Version = 8, OldestVersion = 1;
+        public const int Version = 9, OldestVersion = 1;
         /// <summary>The version that added each fighter's OUTFIT block and the 'accessory' and 'severed' events (slice G4-W0).</summary>
         public const int DressVersion = 7;
         /// <summary>The version that added the EXPR block (slice G5c): each frame ends with <see cref="FaceExprFrame.Bytes"/> for each man drawn in full. v8 has OUTFIT as v7 does.</summary>
         public const int ExprVersion = 8;
+        /// <summary>The version that added the FACE block, after the OUTFIT block (slice G5a). v9 has the EXPR block as v8 does.</summary>
+        public const int FaceVersion = 9;
         /// <summary>HRPL v4's pose channels, in metres, radians or cycles (unity/Tools~/horserecord.mjs POSE_QUANTUM): a float32 constant, as the reader multiplies.</summary>
         public const float PoseQuantum = 0.001f;
         public const int KeyEvery = 32;
@@ -234,6 +236,28 @@ namespace Hacs.Viewer
                     horse.Gallop = r.F32();
                 }
                 if (version >= DressVersion) info.Dress = DressInputs.Read(raw, ref r.At);
+                if (version >= FaceVersion && info.Body != null)
+                {
+                    // FACE (v9): his headgear's flags, the morph's inputs, and his cast
+                    var face = new FaceRecord { HelmKind = r.Str(), HelmFlags = r.U8() };
+                    for (int k = 0; k < 6; k++) face.Morph[k] = r.F64();
+                    if (r.U8() != 0)
+                    {
+                        var cast = new FaceCast { Face = r.U16(), Skin = r.Argb(), Hair = r.Argb(), Paint = r.Argb() };
+                        for (int k = 0; k < 3; k++) cast.Jitter[k] = r.F64();
+                        for (int k = 0; k < 6; k++) cast.Detail[k] = r.F64();
+                        cast.Age = r.F64();
+                        cast.HairStyle = r.Str();
+                        cast.FacialHair = r.Str();
+                        cast.HairLength = r.Str();
+                        cast.HairScalp = r.Str();
+                        cast.HairStubble = r.F64();
+                        face.Cast = cast;
+                        // the body, hands and neck are drawn in the cast's skin
+                        info.Skin = cast.Skin;
+                    }
+                    info.Body.Face = face;
+                }
                 _fighters[i] = info;
                 _channelStart[i + 1] = _channelStart[i] + ParticleChannels + 6 + 6 + 3 + (info.Horse?.FloatCount ?? 0) + (version >= ArmsVersion ? ArmsChannels : 0);
             }
