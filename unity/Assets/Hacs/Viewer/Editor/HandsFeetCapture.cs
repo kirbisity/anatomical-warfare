@@ -38,6 +38,7 @@ namespace Hacs.Viewer.Editor
             if (catalogue < 0) throw new InvalidOperationException("no replay " + fight);
             viewer.Open(catalogue);
             viewer.Playback.Playing = false;
+            viewer.Figures.HandsFeet.Background = false;
 
             // (frame, man, what: 0 both hands, 1 both feet, 2 the whole man), each two ticks
             var shots = new System.Collections.Generic.Queue<(int Frame, int Man, int What)>();

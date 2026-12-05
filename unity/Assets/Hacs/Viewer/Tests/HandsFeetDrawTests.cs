@@ -52,7 +52,8 @@ namespace Hacs.Viewer.Tests
                 men++;
                 FighterInfo info = replay.Fighter(want.index);
                 string who = key + " man " + want.index + " (" + want.name + ")";
-                Assert.AreEqual(want.skin, HexOf(info.Skin), who + " skin");
+                // (a man with a cast is drawn in the cast's skin from HRPL v9 on, G5a; the page's lookSkinHex the resolver is given is the golden's)
+                Assert.AreEqual(info.Body?.Face?.Cast != null ? HexOf(info.Body.Face.Cast.Skin) : want.skin, HexOf(info.Skin), who + " skin");
                 Assert.AreEqual(want.corner, HexOf(info.CornerColour), who + " corner");
                 HandsFeetDress got = HandsFeetDress.Resolve(info.Dress, info.Body, want.skin, want.corner);
                 Assert.NotNull(got, who + " resolves (" + DressTables.Error + ")");
@@ -198,11 +199,11 @@ namespace Hacs.Viewer.Tests
 
         // ---- the drawing, on the duel
 
-        private static void WithDuel(Action<RecordedJsFrames, BodyRenderer, HandsFeetRenderer, FrameBuffer, Camera> act)
+        private static void WithDuel(Action<RecordedJsFrames, BodyRenderer, HandsFeetRenderer, FrameBuffer, Camera> act, bool background = false)
         {
             RecordedJsFrames source = Replay("duel");
             var bodies = new BodyRenderer(null);
-            var hf = new HandsFeetRenderer(null, null);
+            var hf = new HandsFeetRenderer(null, null) { Background = background };
             var cameraObject = new GameObject("test camera");
             try
             {
@@ -254,6 +255,66 @@ namespace Hacs.Viewer.Tests
                 for (int k = 0; k < 200; k++) { hf.Begin(); for (int i = 0; i < 2; i++) hf.Add(source, bodies.Posed, bodies, i); }
                 Assert.AreEqual(0, GC.GetAllocatedBytesForCurrentThread() - before, "two hundred frames of both men's hands and feet");
             });
+        }
+
+        private static void Run(RecordedJsFrames source, BodyRenderer bodies, HandsFeetRenderer hf, FrameBuffer frame, Camera camera, int from, int to)
+        {
+            for (int f = from; f < to; f++)
+            {
+                source.ReadFrame(f, frame);
+                bodies.Draw(source, frame, camera);
+                hf.Begin();
+                for (int i = 0; i < 2; i++) hf.Add(source, bodies.Posed, bodies, i);
+            }
+        }
+
+        /// <summary>The standard of PosingAManAllocatesNothing, over a fight's own frames: the postures and turns of the first 150 frames made, the same 150 again make nothing and allocate nothing.</summary>
+        [Test]
+        public void ReplayingFramesWhoseMeshesAreMadeBuildsAndAllocatesNothing()
+        {
+            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null) Assert.Inconclusive("needs the null graphics device (-nographics)");
+            WithDuel((source, bodies, hf, frame, camera) =>
+            {
+                Run(source, bodies, hf, frame, camera, 0, 150);
+                Assert.Greater(hf.Built, 8, "the first pass made hand meshes");
+                Run(source, bodies, hf, frame, camera, 0, 150);
+                int built = hf.Built;
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                Run(source, bodies, hf, frame, camera, 0, 150);
+                long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+                Assert.AreEqual(built, hf.Built, "no mesh is made on a frame seen before");
+                Assert.AreEqual(0, allocated, "a hundred and fifty frames of both men's hands and feet");
+            });
+        }
+
+
+        /// <summary>On a worker thread a posture's mesh is made while the hand keeps its last; once it is made the hand shows the very mesh the page's way makes.</summary>
+        [Test]
+        public void ABackgroundMeshIsTheMeshMadeAtOnceOnceItIsMade()
+        {
+            Vector3[][] exact = new Vector3[4][];
+            WithDuel((source, bodies, hf, frame, camera) =>
+            {
+                Run(source, bodies, hf, frame, camera, 0, 100);
+                for (int k = 0; k < 6; k++) Run(source, bodies, hf, frame, camera, 99, 100);
+                for (int i = 0; i < 2; i++) for (int s = 0; s < 2; s++) exact[i * 2 + s] = hf.HandMeshOf(i, s).vertices;
+            });
+            WithDuel((source, bodies, hf, frame, camera) =>
+            {
+                Run(source, bodies, hf, frame, camera, 0, 100);
+                var wait = System.Diagnostics.Stopwatch.StartNew();
+                // (the same last frame again, until the workers are done and the hands have the meshes they were waiting for)
+                while (wait.ElapsedMilliseconds < 30000)
+                {
+                    Run(source, bodies, hf, frame, camera, 99, 100);
+                    if (hf.Pending == 0) { Run(source, bodies, hf, frame, camera, 99, 100); break; }
+                    System.Threading.Thread.Sleep(20);
+                }
+                Assert.AreEqual(0, hf.Pending, "the workers finish");
+                for (int i = 0; i < 2; i++)
+                    for (int s = 0; s < 2; s++)
+                        CollectionAssert.AreEqual(exact[i * 2 + s], hf.HandMeshOf(i, s).vertices, "man " + i + " hand " + s);
+            }, true);
         }
 
         [Test]
