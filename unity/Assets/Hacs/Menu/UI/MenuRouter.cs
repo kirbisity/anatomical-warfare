@@ -29,6 +29,8 @@ namespace Hacs.Menu.UI
         private Strings _strings;
         private MenuCatalog _catalog;
         private VisualElement _stage;
+        private HomeScreen _home;
+        private Texture2D _ground;   // the ground of the screens that have none of their own (Gradients.ScreenGround)
         private float _start;
 
         /// <summary>The picture behind the screens; null until Open.</summary>
@@ -38,9 +40,12 @@ namespace Hacs.Menu.UI
 
         private void Update() => Backdrop?.Seek(Time.unscaledTime - _start);
 
+        private void OnDestroy() => Release();
+
         /// <summary>Loads the data, builds the backdrop and shows the home screen. `backdropSeed` fixes the backdrop's random picks.</summary>
         public void Open(int backdropSeed)
         {
+            Release();
             _strings = Strings.FromJson(uiStrings.text, names.text, Lang.En);
             _catalog = MenuCatalog.FromJson(catalog.text);
             IconElement.Icons = IconSet.FromJson(icons.text);
@@ -57,9 +62,22 @@ namespace Hacs.Menu.UI
             root.Add(_stage);
 
             _start = Time.unscaledTime;
-            var home = new HomeScreen(homeLayout, _strings, _catalog);
-            home.Chosen += OnHomeChosen;
-            Push(home.Root, HomeScreen.PosterGroup);
+            _ground = Gradients.ScreenGround();
+            _home = new HomeScreen(homeLayout, _strings, _catalog);
+            _home.Chosen += OnHomeChosen;
+            _stack.Clear();
+            Push(_home.Root, HomeScreen.PosterGroup);
+        }
+
+        // Frees what the router baked: the screens' textures, the backdrop's, and the home's subscription to the language.
+        private void Release()
+        {
+            _home?.Dispose();
+            Backdrop?.Dispose();
+            Gradients.Release(_ground);
+            _home = null;
+            Backdrop = null;
+            _ground = null;
         }
 
         /// <summary>Shows a screen over the one before, drawing its group of posters behind it.</summary>
@@ -97,6 +115,7 @@ namespace Hacs.Menu.UI
         {
             var screen = new VisualElement();
             screen.StretchToParentSize();
+            screen.style.backgroundImage = _ground;   // body[data-game="home"] .screen (boxer.css L2624)
             screen.style.alignItems = Align.Center;
             screen.style.justifyContent = Justify.Center;
             screen.Add(new Label(_strings.T(titleKey)) { style = { fontSize = 40, color = Color.white } });

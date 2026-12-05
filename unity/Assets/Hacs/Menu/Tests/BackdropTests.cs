@@ -6,7 +6,7 @@ namespace Hacs.Menu.Tests
     /// <summary>The backdrop's data (posters.json) and motion (menubackdrop.js, boxer.css .mb-slide), at the core's boundary.</summary>
     public class BackdropTests
     {
-        private static readonly BackdropPace Pace = new BackdropPace(9f, 2.4f, 16f, 14);
+        private static readonly BackdropPace Pace = new BackdropPace(9f, 2.4f, 16f);
 
         private static Posters Load() => Posters.FromJson(TestData.Read("posters.json"));
 
@@ -17,18 +17,19 @@ namespace Hacs.Menu.Tests
             Assert.That(pace.Hold, Is.EqualTo(9f));
             Assert.That(pace.Fade, Is.EqualTo(2.4f));
             Assert.That(pace.Drift, Is.EqualTo(16f));
-            Assert.That(pace.Embers, Is.EqualTo(14));
         }
 
-        [Test]
-        public void HomeGroupIsTheSourcesAndEveryPosterHasAFile()
+        // MENU_POSTERS of src/menubackdrop.js L15-21, in its order (the export checks posters.json against it).
+        [TestCase("home", "agincourt carrhae catalaunian cerignola legion mobei sekigahara sarhu pyongyang cajamarca rhodes zeelandia rebellion dunnottar")]
+        [TestCase("battles", "agincourt carrhae catalaunian cerignola sekigahara cajamarca mobei rhodes zeelandia pyongyang sarhu legion")]
+        [TestCase("duels", "legion carrhae mobei qiJiguang wokou rebellion pride subway port")]
+        [TestCase("gate", "dunnottar zeelandia rhodes cajamarca")]
+        [TestCase("story", "sarhu pyongyang wokou qiJiguang mobei")]
+        public void EveryGroupIsTheSourcesAndEveryPosterHasItsFile(string group, string keys)
         {
             Posters posters = Load();
-            Assert.That(posters.Group("home").Count, Is.EqualTo(14));
-            Assert.That(posters.Group("home")[0], Is.EqualTo("agincourt"));
-            Assert.That(posters.Group("battles").Count, Is.EqualTo(12));
-            foreach (string name in new[] { "home", "battles", "duels", "gate", "story" })
-                foreach (string key in posters.Group(name)) Assert.That(posters.File(key), Is.EqualTo(key + ".png"), key);
+            Assert.That(posters.Group(group), Is.EqualTo(keys.Split(' ')));
+            foreach (string key in posters.Group(group)) Assert.That(posters.File(key), Is.EqualTo(key + ".png"), key);
         }
 
         [Test]

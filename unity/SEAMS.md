@@ -87,7 +87,7 @@ As built (S1):
 | `IconElement` | `VisualElement` | Draws an icon from `icons.json` with `Painter2D`, stroke = resolved `color` |
 | `CornerBrackets`, `DiamondRule` | `VisualElement` | The gold L-corners and the diamond rule |
 | `MenuBackdrop` | `VisualElement` | Poster crossfade, drift and veil, paced by `posters.json` (timeline in Core `BackdropTimeline`); `Seek(seconds)` is deterministic; `SetGroup` picks the screen's posters; no embers |
-| `HomeScreen` | UXML + USS + controller | The home screen; raises `Chosen(HomeAction)`; sizes from Core `HomeLayout` |
+| `HomeScreen` | UXML + USS + controller | The home screen; raises `Chosen(HomeAction)`; sizes from Core `HomeLayout`, letter-spacing from Core `Tracking` (`<cspace>`). In S4 only Battle navigates (to a placeholder); the other cards log `[menu] <action>: no screen yet` until their screens exist |
 | `LevelsScreen` | UXML + USS + controller | Battle Mode: custom card, tutorial card, war cards |
 | `MenuRouter` | `MonoBehaviour` | Owns the `UIDocument`, loads data from serialized TextAssets, swaps screens, Back, sets the breakpoint classes (Core `Breakpoints`) |
 | `Hacs.Menu.Editor` | Editor asmdef | `MenuSceneBuilder` (builds `Scenes/Menu.unity` and the PanelSettings), `MenuCapture` (`-executeMethod` PNG render) |

@@ -3,21 +3,19 @@ using System.Collections.Generic;
 
 namespace Hacs.Menu
 {
-    /// <summary>The backdrop's pace in seconds (menubackdrop.js MENU_BACKDROP_PACE): a poster held Hold, crossfaded over Fade, drifting Drift; Embers is a count.</summary>
+    /// <summary>The backdrop's pace in seconds (menubackdrop.js MENU_BACKDROP_PACE): a poster held Hold, crossfaded over Fade, drifting Drift (the embers count is not ported).</summary>
     public readonly struct BackdropPace
     {
-        public BackdropPace(float hold, float fade, float drift, int embers)
+        public BackdropPace(float hold, float fade, float drift)
         {
             Hold = hold;
             Fade = fade;
             Drift = drift;
-            Embers = embers;
         }
 
         public float Hold { get; }
         public float Fade { get; }
         public float Drift { get; }
-        public int Embers { get; }
     }
 
     /// <summary>posters.json: the poster files by battle key, the posters each screen draws from (MENU_POSTERS) and the pace.</summary>
@@ -57,7 +55,7 @@ namespace Hacs.Menu
             if (!groups.ContainsKey("home")) throw new FormatException("menuPosters has no home group");
 
             var pace = Json.Object(root["backdropPace"], "backdropPace");
-            return new Posters(files, groups, new BackdropPace(Number(pace, "hold"), Number(pace, "fade"), Number(pace, "drift"), (int)Number(pace, "embers")));
+            return new Posters(files, groups, new BackdropPace(Number(pace, "hold"), Number(pace, "fade"), Number(pace, "drift")));
         }
 
         private static float Number(Dictionary<string, object> o, string key) =>

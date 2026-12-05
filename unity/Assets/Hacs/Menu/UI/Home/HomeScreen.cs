@@ -12,7 +12,7 @@ namespace Hacs.Menu.UI
     /// The pattern of a screen: built from its UXML, text bound from Strings, a `Root` for the router to show, a `PosterGroup`
     /// for the backdrop, and events for what the router should do. It sets what USS cannot (see HomeScreen.uss).
     /// </summary>
-    public sealed class HomeScreen
+    public sealed class HomeScreen : IDisposable
     {
         /// <summary>The backdrop's group of posters for this screen (menubackdrop.js SCREEN_POSTERS: home).</summary>
         public const string PosterGroup = "home";
@@ -35,8 +35,15 @@ namespace Hacs.Menu.UI
 
         private const float HoverCornerLength = 24f;   // .choice:hover { --corner-len: 24px }
 
+        // CSS letter-spacing in em of the labels that have it (applied as Tracking; the kicker's depends on the window, see Layout).
+        private const float InitialsEm = 0.5f, TitleEm = 0.045f, LinkEm = 0.12f;
+
         private readonly Strings _strings;
         private readonly MenuCatalog _catalog;
+        private readonly Texture2D _ground;
+        private readonly Label _initials, _title;
+        private readonly Label[] _kickers, _linkLabels;
+        private float _titleSize, _kickerEm;
 
         public HomeScreen(VisualTreeAsset layout, Strings strings, MenuCatalog catalog)
         {
@@ -45,12 +52,18 @@ namespace Hacs.Menu.UI
 
             Root = layout.CloneTree();
             Root.StretchToParentSize();
-            // #home.screen: linear-gradient(180deg, pit 0.94 at 0, 0.88 at 30%, 0.6 at 58%, 0.82 at 100%)
-            Root.Q("home").style.backgroundImage = Gradients.Vertical(new[]
+            _initials = Root.Q<Label>("initials");
+            _title = Root.Q<Label>("title");
+            _kickers = Root.Query<Label>(className: "kicker").ToList().ToArray();
+            _linkLabels = Root.Query<Label>(className: "link-label").ToList().ToArray();
+            // body[data-game="home"] #home.screen (boxer.css L2625), which wins over L1976 while the backdrop shows:
+            // linear-gradient(180deg, pit 0.84 at 0, 0.7 at 30%, 0.38 at 58%, 0.7 at 100%)
+            _ground = Gradients.Vertical(new[]
             {
-                (0f, new Color(12 / 255f, 11 / 255f, 9 / 255f, 0.94f)), (0.3f, new Color(12 / 255f, 11 / 255f, 9 / 255f, 0.88f)),
-                (0.58f, new Color(12 / 255f, 11 / 255f, 9 / 255f, 0.6f)), (1f, new Color(12 / 255f, 11 / 255f, 9 / 255f, 0.82f)),
+                (0f, new Color(12 / 255f, 11 / 255f, 9 / 255f, 0.84f)), (0.3f, new Color(12 / 255f, 11 / 255f, 9 / 255f, 0.7f)),
+                (0.58f, new Color(12 / 255f, 11 / 255f, 9 / 255f, 0.38f)), (1f, new Color(12 / 255f, 11 / 255f, 9 / 255f, 0.7f)),
             });
+            Root.Q("home").style.backgroundImage = _ground;
 
             // The theme's own button look is not wanted: the plates and links are styled by HomeScreen.uss alone.
             foreach (Button button in Root.Query<Button>().ToList()) button.RemoveFromClassList(Button.ussClassName);
@@ -78,19 +91,26 @@ namespace Hacs.Menu.UI
         /// <summary>A plate or a link was pressed.</summary>
         public event Action<HomeAction> Chosen;
 
+        /// <summary>Stops following the language and frees the ground texture; the screen is not used after.</summary>
+        public void Dispose()
+        {
+            _strings.LangChanged -= Bind;
+            Gradients.Release(_ground);
+        }
+
         // The text, from Strings. text-transform: uppercase (the title, the kickers, the links) is done here: USS has none.
+        // The tracked labels keep their plain text in userData and get it wrapped by Track.
         private void Bind()
         {
-            Root.Q<Label>("title").text = HomeLayout.Balanced(_strings.T("game.title").ToUpperInvariant());
+            _title.userData = HomeLayout.Balanced(_strings.T("game.title").ToUpperInvariant());
             Root.Q<Label>("lede").text = _strings.T("menu.home.lede");
-            // the CSS ::before content; USS letter-spacing is ~1/20 of CSS strength here, so the 0.5em tracking is rich text
-            Root.Q<Label>("initials").text ="<cspace=6.5px>H · A · C · S</cspace>";
+            _initials.userData = "H · A · C · S";   // the CSS ::before content
 
             for (int i = 0; i < Plates.Length; i++)
             {
                 var (name, _, key) = Plates[i];
                 Button plate = Root.Q<Button>(name);
-                plate.Q<Label>(className: "kicker").text = _strings.T(key + ".kicker").ToUpperInvariant();
+                plate.Q<Label>(className: "kicker").userData = _strings.T(key + ".kicker").ToUpperInvariant();
                 // The last gate's plate is named by the game's own title for it (tname(LAST_GATE.title)), the others by their string.
                 plate.Q<Label>(className: "name").text = name == "gate" ? _strings.Name(_catalog.LastGateTitle) : _strings.T(key + ".title");
                 string note = _strings.T(key + ".text");
@@ -99,17 +119,29 @@ namespace Hacs.Menu.UI
                 plate.tooltip = note;   // the plate's `title` attribute
             }
 
-            foreach (var (name, _, key) in Links) Root.Q<Button>(name).Q<Label>(className: "link-label").text = _strings.T(key).ToUpperInvariant();
+            foreach (var (name, _, key) in Links) Root.Q<Button>(name).Q<Label>(className: "link-label").userData = _strings.T(key).ToUpperInvariant();
             Root.Q<Button>("sandbox").tooltip = _strings.T("menu.home.sandbox.text");
+            Track();
         }
+
+        // The tracked labels' text with its letter-spacing, at the font size they have now.
+        private void Track()
+        {
+            Spread(_initials, InitialsEm, _initials.resolvedStyle.fontSize);
+            Spread(_title, TitleEm, _titleSize);
+            foreach (Label kicker in _kickers) Spread(kicker, _kickerEm, kicker.resolvedStyle.fontSize);
+            foreach (Label link in _linkLabels) Spread(link, LinkEm, link.resolvedStyle.fontSize);
+        }
+
+        private static void Spread(Label label, float em, float fontSize) => label.text = Tracking.Apply((string)label.userData, em, fontSize);
 
         // The sizes that follow the viewport: boxer.css clamp(), here HomeLayout's.
         private void Layout(float width, float height)
         {
-            Label title = Root.Q<Label>("title");
-            float size = HomeLayout.TitleSize(width, height);
-            title.style.fontSize = size;
-            title.style.letterSpacing = 0.045f * size;
+            _titleSize = HomeLayout.TitleSize(width, height);
+            _kickerEm = HomeLayout.KickerTracking(width, height);
+            _title.style.fontSize = _titleSize;
+            Track();
             Root.Q<Label>("lede").style.fontSize = HomeLayout.LedeSize(width, height);
 
             VisualElement titles = Root.Q("titles");

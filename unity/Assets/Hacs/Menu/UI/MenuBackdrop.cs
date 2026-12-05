@@ -12,8 +12,9 @@ namespace Hacs.Menu.UI
     /// posters.json's; the motion is BackdropTimeline's. Driven by Seek(seconds), so a frame can be asked for at any moment.
     /// Its box and layers are styled here, not in USS: the grounds are baked textures and the drift is a value per frame.
     /// </summary>
-    public sealed class MenuBackdrop : VisualElement
+    public sealed class MenuBackdrop : VisualElement, System.IDisposable
     {
+        private readonly List<Texture2D> _baked = new List<Texture2D>();    // the gradients, freed with the backdrop
         private readonly Posters _posters;
         private readonly IReadOnlyDictionary<string, Texture2D> _textures;   // by the poster file's name, without its extension
         private readonly System.Random _random;
@@ -38,8 +39,8 @@ namespace Hacs.Menu.UI
             Fill(this);
             style.overflow = Overflow.Hidden;
             // #menu-backdrop: radial-gradient(ellipse at 50% 38%, #2b2218 0%, #16120d 55%, #0a0907 100%), farthest-corner
-            style.backgroundImage = Gradients.Radial(0.5f, 0.38f, 0.5f * Mathf.Sqrt(2f), 0.62f * Mathf.Sqrt(2f),
-                new[] { (0f, Hex(0x2b, 0x22, 0x18)), (0.55f, Hex(0x16, 0x12, 0x0d)), (1f, Hex(0x0a, 0x09, 0x07)) });
+            style.backgroundImage = Bake(Gradients.Radial(0.5f, 0.38f, 0.5f * Mathf.Sqrt(2f), 0.62f * Mathf.Sqrt(2f),
+                new[] { (0f, Hex(0x2b, 0x22, 0x18)), (0.55f, Hex(0x16, 0x12, 0x0d)), (1f, Hex(0x0a, 0x09, 0x07)) }));
 
             for (int i = 0; i < _slides.Length; i++)
             {
@@ -111,8 +112,21 @@ namespace Hacs.Menu.UI
         {
             var veil = new VisualElement { pickingMode = PickingMode.Ignore };
             Fill(veil);
-            veil.style.backgroundImage = layer;
+            veil.style.backgroundImage = Bake(layer);
             Add(veil);
+        }
+
+        private Texture2D Bake(Texture2D gradient)
+        {
+            _baked.Add(gradient);
+            return gradient;
+        }
+
+        /// <summary>Frees the gradient textures; the backdrop is not used after.</summary>
+        public void Dispose()
+        {
+            foreach (Texture2D texture in _baked) Gradients.Release(texture);
+            _baked.Clear();
         }
 
         private static void Fill(VisualElement e)

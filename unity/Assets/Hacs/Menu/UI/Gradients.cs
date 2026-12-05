@@ -20,6 +20,22 @@ namespace Hacs.Menu.UI
         public static Texture2D Radial(float cx, float cy, float rx, float ry, (float At, Color Color)[] stops) =>
             Bake(128, 128, (u, v) => Blend(stops, Mathf.Sqrt(Mathf.Pow((u - cx) / rx, 2f) + Mathf.Pow((v - cy) / ry, 2f))));
 
+        /// <summary>
+        /// `radial-gradient(ellipse at 50% 36%, rgba(var(--pit), 0.45), rgba(var(--pit), 0.86))` (boxer.css L2624): the ground every screen
+        /// but the home has over the backdrop. The home's is its own (L2625).
+        /// </summary>
+        public static Texture2D ScreenGround() =>
+            Radial(0.5f, 0.36f, 0.5f * Mathf.Sqrt(2f), 0.64f * Mathf.Sqrt(2f),
+                new[] { (0f, new Color(12 / 255f, 11 / 255f, 9 / 255f, 0.45f)), (1f, new Color(12 / 255f, 11 / 255f, 9 / 255f, 0.86f)) });
+
+        /// <summary>Frees a baked texture (they are not owned by any asset).</summary>
+        public static void Release(Texture2D texture)
+        {
+            if (texture == null) return;
+            if (Application.isPlaying) Object.Destroy(texture);
+            else Object.DestroyImmediate(texture);
+        }
+
         private static Texture2D Bake(int width, int height, System.Func<float, float, Color> colorAt)
         {
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
