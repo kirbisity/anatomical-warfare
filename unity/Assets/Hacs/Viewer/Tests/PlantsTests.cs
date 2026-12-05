@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using NUnit.Framework;
 using UnityEngine;
 using Hacs.Viewer.Env.Plants;
+using Hacs.Viewer.Land;
 
 namespace Hacs.Viewer.Tests
 {
@@ -193,7 +194,7 @@ namespace Hacs.Viewer.Tests
         {
             foreach (RandomG want in G.randoms)
             {
-                var random = new EnvRandom(want.seed);
+                var random = new EnvNoise.Generator(want.seed);
                 double[] draws = F64(want.draws);
                 var got = new double[draws.Length];
                 for (int i = 0; i < got.Length; i++) got[i] = random.Next();
@@ -222,9 +223,9 @@ namespace Hacs.Viewer.Tests
             var ridge = new double[n];
             for (int i = 0; i < n; i++)
             {
-                value[i] = PlantNoise.ValueNoise(xz[i * 2], xz[i * 2 + 1], 923);
-                fbm[i] = PlantNoise.Fbm(xz[i * 2] / 7, xz[i * 2 + 1] / 7, 913, 3, false);
-                ridge[i] = PlantNoise.Fbm(xz[i * 2] / 9, xz[i * 2 + 1] / 9, 37, 5, true);
+                value[i] = EnvNoise.Value(xz[i * 2], xz[i * 2 + 1], 923);
+                fbm[i] = EnvNoise.Fbm(xz[i * 2] / 7, xz[i * 2 + 1] / 7, 913, 3, false);
+                ridge[i] = EnvNoise.Fbm(xz[i * 2] / 9, xz[i * 2 + 1] / 9, 37, 5, true);
             }
             Same(F64(G.noises.value), value, 0, "envValueNoise");
             Same(F64(G.noises.fbm), fbm, 0, "envFbm");
@@ -238,7 +239,7 @@ namespace Hacs.Viewer.Tests
             public Case C;
             public PlantPlace Place;
             public double[] Sun;
-            public Func<double, double, double> Height;
+            public HeightField Height;
             public List<Footprint> Prints = new List<Footprint>();
             public List<PlantedTree> Trees;
             public List<PlantedRock> Rocks;
@@ -250,8 +251,9 @@ namespace Hacs.Viewer.Tests
             var p = new Planted { C = c, Place = PlantTables.Place(c.place), Sun = F64(c.sun) };
             double[] prints = F64(c.footprints);
             for (int i = 0; i < prints.Length; i += 5) p.Prints.Add(new Footprint { X = prints[i], Z = prints[i + 1], HalfX = prints[i + 2], HalfZ = prints[i + 3], Top = prints[i + 4] });
-            LieField field = PlantLand.MakeLieField(p.Place, c.halfX, c.halfZ);
-            p.Height = PlantLand.HeightField(p.Place, c.keepOut[0], c.keepOut[1], field);
+            LandPlace landPlace = LandPlaces.Find(c.place);
+            LieField field = EnvLie.Field(landPlace, c.halfX, c.halfZ);
+            p.Height = new HeightField(landPlace, c.keepOut[0], c.keepOut[1], field);
             p.Trees = Planting.PlantTrees(p.Place, p.Height, p.Sun, c.keepOut[0], c.keepOut[1], p.Prints);
             p.Rocks = Planting.PlantRocks(p.Place, p.Height, p.Sun, c.keepOut[0], c.keepOut[1], p.Prints);
             return p;
@@ -262,16 +264,17 @@ namespace Hacs.Viewer.Tests
         {
             Case c = Of(name);
             PlantPlace place = PlantTables.Place(c.place);
-            double[] sun = PlantLand.SunWay(c.sunAzimuth, c.sunElevation);
+            double[] sun = Hacs.Viewer.Env.EnvAir.SunWay(c.sunAzimuth, c.sunElevation);
             Same(F64(c.sun), sun, Tight, name + " sun");
-            LieField field = PlantLand.MakeLieField(place, c.halfX, c.halfZ);
+            LandPlace landPlace = LandPlaces.Find(c.place);
+            LieField field = EnvLie.Field(landPlace, c.halfX, c.halfZ);
             Assert.AreEqual(c.lieCells.Length == 2 && c.lieCells[0] > 0, field != null, name + " has a fought ground");
             if (field != null)
             {
-                Assert.AreEqual(c.lieCells[0], field.Nu);
-                Assert.AreEqual(c.lieCells[1], field.Nv);
+                Assert.AreEqual(c.lieCells[0], field.Cells[0]);
+                Assert.AreEqual(c.lieCells[1], field.Cells[1]);
             }
-            Func<double, double, double> height = PlantLand.HeightField(place, c.keepOut[0], c.keepOut[1], field);
+            var height = new HeightField(landPlace, c.keepOut[0], c.keepOut[1], field);
             double[] xz = F64(c.probes);
             int n = xz.Length / 2;
             var heights = new double[n];
@@ -279,9 +282,9 @@ namespace Hacs.Viewer.Tests
             var sunPast = new double[n];
             for (int i = 0; i < n; i++)
             {
-                heights[i] = height(xz[i * 2], xz[i * 2 + 1]);
-                woods[i] = PlantLand.WoodsAt(xz[i * 2], xz[i * 2 + 1], place.Seed);
-                sunPast[i] = PlantLand.SunPast(height, F64(c.sun), xz[i * 2], heights[i] + 6, xz[i * 2 + 1]);
+                heights[i] = height.At(xz[i * 2], xz[i * 2 + 1]);
+                woods[i] = EnvTerrain.WoodsAt(xz[i * 2], xz[i * 2 + 1], place.Seed);
+                sunPast[i] = EnvTerrain.SunPast(height, F64(c.sun), xz[i * 2], heights[i] + 6, xz[i * 2 + 1]);
             }
             Same(F64(c.heights), heights, Tight, name + " height field");
             Same(F64(c.woods), woods, Tight, name + " woods");
@@ -476,6 +479,49 @@ namespace Hacs.Viewer.Tests
             Assert.AreEqual(Sha(a[3].Roots, 4), Sha(b[3].Roots, 4));
             GrassRing[] other = PlantBuild.BuildGrass(PlantTables.Place("meadow"));
             Assert.AreNotEqual(Sha(a[3].Roots, 4), Sha(other[3].Roots, 4));
+        }
+
+        // ---- the leaf atlas (the page's own, from GameAssets) and the shaders
+
+        [Test]
+        public void TheLeafAtlasIsThePagesBytesInTheRowOrderThePageUploads()
+        {
+            Assert.IsTrue(Hacs.Assets.GameAssets.Has(PlantField.LeafAtlasKey), "the manifest has the leaf atlas");
+            Texture2D atlas = PlantField.LeafAtlas(out bool placeholder);
+            Assert.IsFalse(placeholder, "the page's atlas, not the stand-in");
+            Assert.AreEqual(1536, atlas.width);
+            Assert.AreEqual(1536, atlas.height);
+            Assert.Greater(atlas.mipmapCount, 1, "mipmapped as trees.js's is");
+            Color32[] pixels = atlas.GetPixels32();
+            var bytes = new byte[pixels.Length * 4];
+            for (int i = 0; i < pixels.Length; i++) { bytes[i * 4] = pixels[i].r; bytes[i * 4 + 1] = pixels[i].g; bytes[i * 4 + 2] = pixels[i].b; bytes[i * 4 + 3] = pixels[i].a; }
+            // (Unity's row 0 is the page's row 0: v = 0.) 9,437,184 bytes, checked on both ends when the page gave them.
+            Assert.AreEqual(9437184, bytes.Length);
+            using (SHA256 sha = SHA256.Create())
+            {
+                var text = new System.Text.StringBuilder();
+                foreach (byte b in sha.ComputeHash(bytes)) text.Append(b.ToString("x2"));
+                Assert.AreEqual("68e9ad7d66222c266c886ce0c94137479aefefaf02eea618676eb5bf8a229a29", text.ToString());
+            }
+        }
+
+        [Test]
+        public void TheFourShadersCompile()
+        {
+            foreach (string name in new[] { "Hacs/Grass", "Hacs/Crowns", "Hacs/Trunks", "Hacs/Rocks" })
+            {
+                Shader shader = Shader.Find(name);
+                Assert.IsNotNull(shader, name);
+                Assert.IsFalse(UnityEditor.ShaderUtil.ShaderHasError(shader), name + " has a compile error");
+            }
+        }
+
+        [Test]
+        public void ThePlaceholderAtlasIsTheFallbackOnly()
+        {
+            Texture2D stand = PlantField.PlaceholderAtlas();
+            Assert.AreEqual(128, stand.width);
+            UnityEngine.Object.DestroyImmediate(stand);
         }
 
         // The JS number of "<text> <hex bits>" (the golden's f64 format).

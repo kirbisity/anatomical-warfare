@@ -1,5 +1,6 @@
 using UnityEngine;
 using Hacs.Viewer.Env;
+using Hacs.Viewer.Env.Plants;
 
 namespace Hacs.Viewer
 {
@@ -55,6 +56,12 @@ namespace Hacs.Viewer
 
         private EnvRig _env;
 
+        /// <summary>The plants of the open place standing in the official look (slice L3; planted with the place's land), or null (the classic look, the ring, an arena drawn from its features).</summary>
+        public PlantScene Plants => _place.Plants;
+
+        /// <summary>Leave the plants out (the bench's "before": the official look with the land alone).</summary>
+        public static bool NoPlants { get => PlaceView.NoPlants; set => PlaceView.NoPlants = value; }
+
         /// <summary>
         /// Which look the places of the pilot fights are drawn in (slice L1): the official one (the open air's sky, haze and film, the probe-lite light rig; a hall's lamps) by default,
         /// or the classic one (the page's hemisphere, key, rim and painted sky). Takes effect at the next <see cref="Build"/> and <see cref="ApplyLight"/>.
@@ -62,7 +69,11 @@ namespace Hacs.Viewer
         public bool Official { get => _place.Official; set => _place.Official = value; }
 
         /// <summary>The air's own frame state, once a frame (the fight's clock in s): the wind and clouds' travel, the sun's share, the meter.</summary>
-        public void UpdateAir(Camera camera, double seconds) => _env?.Update(camera, seconds);
+        public void UpdateAir(Camera camera, double seconds)
+        {
+            _env?.Update(camera, seconds);
+            _place.Plants?.Draw();
+        }
 
         /// <summary>The land's bodies (L2): the spheres of the fighters nearest the camera, for the shade at their feet; only while a land stands.</summary>
         public void UpdateBodies(FrameBuffer drawn, Vector3 eye) { if (_place.Land != null) Hacs.Viewer.Land.LandBodies.Update(drawn, eye); }

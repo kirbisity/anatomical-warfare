@@ -2,7 +2,7 @@
  "version": 1,
  "generator": "unity/Tools~/assets/convert.mjs",
  "note": "Every asset the web game loads that no other slice converts; see unity/Tools~/assets/INVENTORY.md. Keys are the JS own names. Hashes are SHA-256 (text: over LF line endings).",
- "count": 441,
+ "count": 442,
  "assets": [
   {
    "key": "battles/agincourt",
@@ -1757,6 +1757,39 @@
    "format": "html",
    "sourceFormat": "html",
    "bytes": 42387
+  },
+  {
+   "key": "env/leaf-atlas",
+   "group": "env",
+   "kind": "texture",
+   "source": {
+    "path": "unity/Tools~/assets/leafatlas/leaf-atlas.png",
+    "module": "src/env/trees.js",
+    "export": "envLeafTexture() DataTexture image.data",
+    "browser": "Chrome 156.0.8078.129",
+    "rawRgbaSha256": "68e9ad7d66222c266c886ce0c94137479aefefaf02eea618676eb5bf8a229a29"
+   },
+   "target": "Assets/Hacs/GameAssets/env/leaf-atlas.png",
+   "sourceSha256": "c248ce2bc02b782f9642a85651f23c5c9693022f2ef6b358cfd3590c47aa2753",
+   "targetSha256": "c248ce2bc02b782f9642a85651f23c5c9693022f2ef6b358cfd3590c47aa2753",
+   "format": "png",
+   "sourceFormat": "png",
+   "bytes": 796087,
+   "width": 1536,
+   "height": 1536,
+   "pixelsSha256": "017f95cfd8deb179c118db9131a78512dbc46da5b370c160b65caf4dcb19cc88",
+   "import": {
+    "srgb": false,
+    "wrapU": "Clamp",
+    "wrapV": "Clamp",
+    "filter": "Trilinear",
+    "mipmaps": true,
+    "aniso": 1,
+    "maxSize": 2048,
+    "compression": "None",
+    "readable": true,
+    "alphaIsTransparency": false
+   }
   },
   {
    "key": "factions/emblems",

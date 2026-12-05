@@ -131,6 +131,8 @@ MonoBehaviour:
     asset: {fileID: 2800000, guid: a8870d043973ba04a85531c782fa6fd0, type: 3}
   - key: docs/armour
     asset: {fileID: 4900000, guid: bf707996765e8ed4c877e068e8706c9a, type: 3}
+  - key: env/leaf-atlas
+    asset: {fileID: 2800000, guid: 650ab41ea4ff32f46825ccad513981f9, type: 3}
   - key: factions/emblems
     asset: {fileID: 2800000, guid: 216dad3a302c4f443a14e04230b8e4c9, type: 3}
   - key: factions/emblems-index
