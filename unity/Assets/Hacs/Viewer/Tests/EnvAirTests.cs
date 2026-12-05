@@ -305,6 +305,9 @@ namespace Hacs.Viewer.Tests
         [TestCase("Hacs/SkinnedHorse")]
         [TestCase("Hacs/Ground")]
         [TestCase("Hacs/Props")]
+        [TestCase("Hacs/Face")]
+        [TestCase("Hacs/Helm")]
+        [TestCase("Hacs/Armour")]
         public void TheShadersCompile(string name)
         {
             Shader shader = Shader.Find(name);
