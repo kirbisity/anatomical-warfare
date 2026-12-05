@@ -20,6 +20,7 @@ namespace Hacs.Viewer.Showcase.Tests
         };
 
         [Test]
+        [Timeout(1800000)]   // (every variant of ten shaders is compiled now: minutes)
         public void TheShowcaseShadersCompile()
         {
             foreach (string name in Shaders)
