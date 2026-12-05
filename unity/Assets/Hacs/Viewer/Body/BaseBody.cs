@@ -86,8 +86,25 @@ namespace Hacs.Viewer
         /// neck is run up under the photo head's jaw line (NECK_JOIN.photoHead, the page's default: <paramref name="photoHead"/> false is the drawn head's).
         /// </summary>
         public static LoftMesh Build(BodyRecord body, BaseRig rig, FaceData face, bool photoHead)
+            => BuildWith(body, body.Base ?? throw new InvalidOperationException("no base record"), rig, face, photoHead);
+
+        /// <summary>
+        /// A crowd man's base skin (slice G9a): <c>buildLoftBody(body, { lowDetail: true, base: true })</c>'s skin before the clothes are fitted, on the crowd mesh
+        /// (<see cref="BaseRig.SharedCrowd"/>) and the man's crowd record (<see cref="BodyRecord.CrowdBase"/>): no family of builds, no rules, no neck girth, and
+        /// the weights the loft gives a point by distance to the bones (the crowd mesh has no bone-heat weights), the trunk's from its abdomen's lists.
+        /// </summary>
+        public static LoftMesh BuildCrowd(BodyRecord body, BaseRig rig) => BuildCrowd(body, rig, body.Face != null ? FaceData.Shared() : null, true);
+
+        /// <summary>As <see cref="BuildCrowd(BodyRecord, BaseRig)"/>, with the head model's data and whether the neck runs up under the photo head (see <see cref="Build(BodyRecord, BaseRig, FaceData, bool)"/>).</summary>
+        public static LoftMesh BuildCrowd(BodyRecord body, BaseRig rig, FaceData face, bool photoHead)
         {
-            float[] drawn = Placed(body, rig, face, photoHead, out BoneFrame[] frames, out BoneFrame[] bindFrames, out NeckJoin join);
+            if (!rig.Crowd) throw new ArgumentException("not the crowd's mesh", nameof(rig));
+            return BuildWith(body, body.CrowdBase ?? throw new InvalidOperationException("no crowd base record"), rig, face, photoHead);
+        }
+
+        private static LoftMesh BuildWith(BodyRecord body, BaseRecord rec, BaseRig rig, FaceData face, bool photoHead)
+        {
+            float[] drawn = Placed(body, rec, rig, face, photoHead, out BoneFrame[] frames, out BoneFrame[] bindFrames, out NeckJoin join);
             int count = rig.Render;
             // addBaseSkin :3397-3426: the drawn points, then the triangles
             var positions = new float[count * 3];
@@ -114,7 +131,8 @@ namespace Hacs.Viewer
             }
             var skinIndex = new int[count * 4];
             var skinWeight = new float[count * 4];
-            HeatWeights(rig, body, positions, frames, skinIndex, skinWeight);
+            if (rig.Crowd) CrowdWeights(rig, body, positions, frames, skinIndex, skinWeight);
+            else HeatWeights(rig, body, positions, frames, skinIndex, skinWeight);
             var starts = new int[BaseRig.PartCount + 1];
             for (int p = 0; p < BaseRig.PartCount; p++) starts[p] = rig.Ranges[p * 2];
             starts[BaseRig.PartCount] = count;
@@ -122,9 +140,8 @@ namespace Hacs.Viewer
         }
 
         /// <summary>The placed points of the rig's sources (placeBaseBody), the neck's top run up under the photo head where the man has one.</summary>
-        private static float[] Placed(BodyRecord body, BaseRig rig, FaceData face, bool photoHead, out BoneFrame[] frames, out BoneFrame[] bindFrames, out NeckJoin join)
+        private static float[] Placed(BodyRecord body, BaseRecord rec, BaseRig rig, FaceData face, bool photoHead, out BoneFrame[] frames, out BoneFrame[] bindFrames, out NeckJoin join)
         {
-            BaseRecord rec = body.Base ?? throw new InvalidOperationException("no base record");
             var rigBody = new Rig(body);
             D3[] bindPoints = Rig.BindPoints(body);
             // loftbody.js :4987-4996
@@ -147,7 +164,7 @@ namespace Hacs.Viewer
         /// </summary>
         internal static float[] DrawnForLoft(BodyRecord body, BaseRig rig, out int[] neckSources, out double[] neckShares, out double[] neckNormals)
         {
-            float[] placed = Placed(body, rig, body.Face != null ? FaceData.Shared() : null, true, out _, out _, out NeckJoin join);
+            float[] placed = Placed(body, body.Base ?? throw new InvalidOperationException("no base record"), rig, body.Face != null ? FaceData.Shared() : null, true, out _, out _, out NeckJoin join);
             var drawn = new float[rig.Render * 3];
             for (int i = 0; i < rig.Render; i++) Array.Copy(placed, rig.RenderSource[i] * 3, drawn, i * 3, 3);
             int n = join?.Walls?.Count ?? 0;
@@ -480,7 +497,8 @@ namespace Hacs.Viewer
             // ---- the neighbours (through the drawn triangles, as shoulderPlus reads them: JS Sets' insertion order)
             List<int>[] neighbours = Neighbours(rig);
             ShoulderPlus(rig, rec, joints, bind, frames, placed, neighbours, height, rec.Waste * (1 - herShare), rec.NeckGirth);
-            Family(rig, rec, frames, placed, height, AlongOf, bind.GameHead, rec.Across);
+            // (basebody.js :1146 `if (family && sources.builds)`: the crowd's mesh has no builds, and a family of all zeros would put every point on its axis's start)
+            if (rig.BuildCoords.Length > 0) Family(rig, rec, frames, placed, height, AlongOf, bind.GameHead, rec.Across);
             NeckToHead(rig, placed, bind.BoundHead, bind.BoundNeck, frames[BaseRig.Neck], height, bind.GameHead);
             if (join != null) join.Walls = NeckUnderHead(rig, placed, join, height);
             return placed;
@@ -1161,6 +1179,40 @@ namespace Hacs.Viewer
                     skinWeight[vertex * 4 + slot] = slot < kept ? (float)(values[order[slot]] / sum) : 0f;
                 }
             }
+        }
+
+        /// <summary>
+        /// The crowd mesh's weights (loftbody.js :6393 with no bone-heat weights, so none of baseHeatWeights and none of blendShoulders: `heat` is an array of nulls, a
+        /// truthy one): each point's by distance to the bones (bodymesh.js skinWeightsSteps) among the bones its point's list allows, as addBaseSkin gives it
+        /// (:3407-3417): the trunk's points the abdomen's list (:5067: the chest bone alone on a rigid breastplate's span, the pelvis, spine and chest where the
+        /// ring is under the waist or the belly's front hangs, the torso and thighs under 0.55 of the trunk, any bone above), every other part's any bone; all
+        /// copies of a source the list of the copy in its own part's tile, else the first.
+        /// </summary>
+        private static void CrowdWeights(BaseRig rig, BodyRecord body, float[] positions, BoneFrame[] frames, int[] skinIndex, float[] skinWeight)
+        {
+            // the lists of bodymesh.js' weights (LoftBody.Allowed): any bone, the pelvis-spine-chest, those and the thighs, the chest alone
+            const int anyBones = 0, hanging = 1, torso = 2, chestOnly = 3;
+            int count = rig.Render;
+            bool plate = body.Has(BodyRecord.Breastplate);
+            double belly = Math.Max(0, Math.Max(0, body.SkinRadius(BodyRecord.TrunkSegment) - body.MuscleRadius(BodyRecord.TrunkSegment)) - BellyFrom);
+            var listOf = new int[count];
+            for (int i = 0; i < count; i++)
+            {
+                if (rig.RenderPart[i] != BaseRig.Trunk) { listOf[i] = anyBones; continue; }
+                double t = rig.RenderT[i], front = JsMath.Cos(rig.RenderAngle[i]);
+                if (plate && t >= body.BreastplateFrom && t <= body.BreastplateTo) listOf[i] = chestOnly;
+                else listOf[i] = t < -0.12 || (belly > 0 && front > 0.2) ? hanging : t < 0.55 ? torso : anyBones;
+            }
+            var chosen = new int[rig.Sources];
+            for (int s = 0; s < chosen.Length; s++) chosen[s] = -1;
+            for (int i = 0; i < count; i++)
+            {
+                int source = rig.RenderSource[i];
+                if (rig.RenderPart[i] == rig.Part[source] || chosen[source] < 0) chosen[source] = i;
+            }
+            var allowed = new List<int>(count);
+            for (int i = 0; i < count; i++) allowed.Add(listOf[chosen[rig.RenderSource[i]]]);
+            LoftBody.SkinWeights(positions, frames, allowed, skinIndex, skinWeight);
         }
 
         private static bool IsArm(int bone) => bone == Rig.LUpperArm || bone == Rig.LForearm || bone == Rig.RUpperArm || bone == Rig.RForearm;

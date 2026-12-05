@@ -172,7 +172,7 @@ namespace Hacs.Viewer.Tests
             foreach (string name in new[] { "mounted", "sarhu60" })
             {
                 var source = RecordedJsFrames.FromFile(Path.Combine(Viewer, "Replays", name + ".bytes"));
-                Assert.AreEqual(RecordedJsFrames.TackVersion, source.FileVersion, name);
+                Assert.AreEqual(RecordedJsFrames.Version, source.FileVersion, name); // (the newest the reader reads: v11 adds the CROWD block after TACK, which the pilots keep)
                 int horses = 0;
                 for (int i = 0; i < source.FighterCount; i++)
                 {

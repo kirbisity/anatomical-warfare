@@ -33,7 +33,7 @@ export async function bodyRecordSource(load) {
   const rules = await load('src/skinrules.js');
   const crowd = await load('src/crowdview.js');
   const muster = await load('src/muster.js');
-  return { outfitOf: outfits.outfitOf, glovedFists: outfits.glovedFists, ARMOR_KINDS: kinds.ARMOR_KINDS, LOFT: loft.LOFT, rulesTraits: rules.rulesTraits, crowdShapeKey: crowd.crowdShapeKey, leadOf: muster.leadOf };
+  return { outfitOf: outfits.outfitOf, glovedFists: outfits.glovedFists, ARMOR_KINDS: kinds.ARMOR_KINDS, LOFT: loft.LOFT, rulesTraits: rules.rulesTraits, crowdShapeKey: crowd.crowdShapeKey, crowdKey: crowd.crowdKey, leadOf: muster.leadOf };
 }
 
 /** main.js rebuildViews: a fight of more than this many fighters draws all but each side's lead as a crowd. */
@@ -79,6 +79,23 @@ export function crowdTemplates(R, fighters) {
   });
 }
 
+/**
+ * Each fighter's crowd colouring (HRPL v11): the index of the first fighter with his crowdKey (crowdview.js crowdKey: the shape and the colours;
+ * render.js buildFighterView bakes one template per key, with the first man's body, and another of the same shape only re-cuts its colours).
+ * A lead, or a fight of CROWD_DRAWING or fewer, is drawn in full: his own index. `template` (above) is the same for a shape (crowdShapeKey).
+ */
+export function crowdColourings(R, fighters) {
+  if (fighters.length <= CROWD_DRAWING) return fighters.map((_, index) => index);
+  const leads = new Set(['red', 'blue'].map((corner) => R.leadOf(fighters, corner, 0)?.id));
+  const first = new Map();
+  return fighters.map((fighter, index) => {
+    if (leads.has(fighter.id)) return index;
+    const key = R.crowdKey(fighter);
+    if (!first.has(key)) first.set(key, index);
+    return first.get(key);
+  });
+}
+
 // ---- The base body's record (slice G3: unity/Assets/Hacs/Viewer/Body/BaseBody.cs, HRPL v3's BASE block) ---------------------------------------
 //
 // What the C# base body needs of a man that the loft's ring makers hold (sculpt.js, skinrules.js: not ported), each the source's own
@@ -90,7 +107,9 @@ export function crowdTemplates(R, fighters) {
 //   shoulderKeep addBaseSkin :3392
 //   starve       basebody.js baseStarvation; waste baseWasting; neckGirth baseNeckGirth; family baseFamilyWeights (7, BASE_BODY.family.builds'
 //                order); across, apart baseFrame (:3291); wristToFist body.lengths.wristToFist
-// A man drawn in full only (a crowd man is drawn on the loft's crowd skin in this slice).
+// A man drawn in full: baseRecord(B, body). A crowd man's (HRPL v11's crowd BASE block, slice G9a): baseRecord(B, body, true), on the crowd mesh
+// (baseRigOf(sex, true), baseLoftOptions(true)): the same scalars, with no family (zeros), apart and across 1, no neck girth, no shoulder keep and no
+// arm forms (loftbody.js :4988, :6175: lowDetail passes no rules).
 
 /**
  * src/loftbody.js with one condition changed, loaded from a temporary copy (src/ is not touched): a build asked `base: { measure: true,
@@ -145,12 +164,13 @@ const STOPS = 64;
 const TRAIT_OF = { trunk: 'trunk', neck: 'trunk', Upper: 'arm', Fore: 'fore', Thigh: 'thigh', Shin: 'shank' };
 
 /** A man's base record: { apart, across, wristToFist, starve, waste, neckGirth, shoulderKeep, family[7], relief[10], armForms[4], rings[10 * 65 * 3] }. */
-export function baseRecord(B, body) {
+export function baseRecord(B, body, crowd = false) {
   const sex = body.inputs.sex === 'female' ? 'female' : 'male';
-  const rig = B.baseRigOf(sex, false);
-  const options = B.baseLoftOptions(false);
+  const rig = B.baseRigOf(sex, crowd);
+  const options = B.baseLoftOptions(crowd);
   const { baseParts } = B.buildLoftBodyWithParts(body, { ...options, base: { measure: true, parts: true } });
-  const breadth = B.BASE_BODY.family.use ? B.baseFrame(body, rig.height) : { apart: 1, across: 1 };
+  // (A crowd's: no family of builds, breadth 1, no rules, no neck girth: loftbody.js :4988 and :6175's arguments for lowDetail.)
+  const breadth = !crowd && B.BASE_BODY.family.use ? B.baseFrame(body, rig.height) : { apart: 1, across: 1 };
   const traits = B.sculptTraits(body);
   const smooth = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
   const definedBy = (fat) => smooth(B.SCULPT.definedFrom, B.SCULPT.definedTo, fat);
@@ -160,13 +180,13 @@ export function baseRecord(B, body) {
     return modelled <= 0 ? 1 : Math.min(1, definedBy(traits[key].fat) / modelled);
   });
   const rules = B.rulesTraits(body);
-  const shoulderKeep = Math.min(1, rules.dev * rules.traits.arm.lean * Math.min(1, Math.max(0, (0.016 - rules.traits.arm.fat) / 0.011)));
+  const shoulderKeep = crowd ? 0 : Math.min(1, rules.dev * rules.traits.arm.lean * Math.min(1, Math.max(0, (0.016 - rules.traits.arm.fat) / 0.011)));
   const spec = B.LOFT.armForms;
   const carried = spec.carried[sex];
   const shows = (R, key) => ({ muscle: R.dev * R.traits[key].lean * smooth(0.016, 0.005, R.traits[key].fat), bony: R.traits[key].bony });
   const own = { upper: shows(rules, 'arm'), fore: shows(rules, 'fore') };
   const ref = { upper: shows(rig.refRules, 'arm'), fore: shows(rig.refRules, 'fore') };
-  const armForms = ['upper', 'fore'].flatMap((kind) => [spec.muscle * (own[kind].muscle - carried.muscle * ref[kind].muscle), spec.joint * (own[kind].bony - carried.joint * ref[kind].bony)]);
+  const armForms = crowd ? [0, 0, 0, 0] : ['upper', 'fore'].flatMap((kind) => [spec.muscle * (own[kind].muscle - carried.muscle * ref[kind].muscle), spec.joint * (own[kind].bony - carried.joint * ref[kind].bony)]);
   const rings = rig.names.flatMap((name) => {
     const part = baseParts[name];
     const [from, to] = rig.spans[name];
@@ -181,11 +201,37 @@ export function baseRecord(B, body) {
     wristToFist: body.lengths.wristToFist,
     starve: B.baseStarvation(body),
     waste: B.baseWasting(body),
-    neckGirth: B.baseNeckGirth(body),
+    neckGirth: crowd ? 0 : B.baseNeckGirth(body),
     shoulderKeep,
-    family: B.baseFamilyWeights(body, rig.height),
+    family: crowd ? new Array(7).fill(0) : B.baseFamilyWeights(body, rig.height),
     relief,
     armForms,
     rings,
   };
+}
+
+// ---- The crowd's record (slice G9a, HRPL v11): per fighter, the last of his header (after TACK) -----------------------------------------------
+//
+//   u16 colouring   crowdColourings: the fighter whose crowd BASE block his colouring is cut from (his own for a lead, or where nobody is a crowd)
+//   u8 present      1 for the first man of a crowdKey who is drawn in a crowd (colouring his own index, not a lead): then
+//   f64 scalars[28], f64 rings[1950]   as the BASE block's (baseScalars of baseRecord(B, body, true))
+//
+// What a reader that does not want it does: skipCrowd.
+
+/** Where a v11 crowd block ends; `at` its start in `raw` (a Buffer). */
+export function skipCrowd(raw, at) {
+  at += 2;
+  if (!raw[at++]) return at;
+  return at + (28 + 1950) * 8;
+}
+
+/** Write one fighter's crowd block (`out`: the recorder's Writer); `record` a baseRecord(B, body, true), or null. */
+export function writeCrowd(out, colouring, record) {
+  out.u16(colouring);
+  if (!record) {
+    out.u8(0);
+    return;
+  }
+  out.u8(1);
+  for (const v of [...baseScalars(record), ...record.rings]) out.f64(v);
 }
