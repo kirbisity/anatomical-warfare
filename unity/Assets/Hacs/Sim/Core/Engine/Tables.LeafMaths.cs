@@ -6,9 +6,9 @@ namespace Hacs.Sim.Engine
     public sealed partial class Tables
     {
         /// <summary>physics/ballistics.js BALLISTICS.</summary>
-        public readonly BallisticsSpec Ballistics = new BallisticsSpec();
+        public readonly BallisticsSpec Ballistics;
 
         /// <summary>physics/ballistics.js BALL_GUN.</summary>
-        public readonly BallGunSpec BallGun = new BallGunSpec();
+        public readonly BallGunSpec BallGun;
     }
 }

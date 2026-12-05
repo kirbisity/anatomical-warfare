@@ -28,6 +28,14 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
+        public void WithCarriesTheBallisticsTablesItDoesNotRebuildThem()
+        {
+            Tables other = Loaded.With(Loaded.Config.Clone());
+            Assert.That(other.Ballistics, Is.SameAs(Loaded.Ballistics));
+            Assert.That(other.BallGun, Is.SameAs(Loaded.BallGun));
+        }
+
+        [Test]
         public void ARoundBallShedsAbout25MetresPerSecondAMetreFrom450AsTheGrazArmouryMeasuredItsGunsBalls()
         {
             var ball = new Projectile { Kg = 0.025, Velocity = 454, Curve = "sphere" };
