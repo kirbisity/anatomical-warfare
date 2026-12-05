@@ -84,14 +84,22 @@ namespace Hacs.Viewer.Showcase.Fx
         public static float FovShare(Beat b) => b == Beat.Block ? 0.5f : b == Beat.Deflect ? 1.2f : b == Beat.BigDeflect ? 1.5f : 1f;
 
         /// <summary>HITFEEL.share: landed in full; his own stopped on a guard (blocked) a little; a blow he deflects in full.</summary>
-        public const float ShareLanded = 1f, ShareBlocked = 0.3f, ShareDeflected = 1f;
+        public const float ShareLanded = 1f, ShareBlocked = 0.3f, ShareGuarded = 0.45f, ShareDeflected = 1f;
         /// <summary>HITFEEL.kick: metres at full strength, Hz, decay (s), kept (s). HITFEEL.fov: degrees at full strength, and the time (s) it eases back.</summary>
         public const float KickMetres = 0.03f, KickHz = 9f, KickDecay = 0.06f, KickSeconds = 0.3f, FovDegrees = 2.2f, FovSeconds = 0.28f;
+
+        // ---- the blade's trail (src/hitfeel.js:154 HITFEEL.trail)
+
+        public const float TrailSeconds = 0.13f, TrailFrom = 6f, TrailFull = 14f, TrailInner = 0.45f, TrailPeak = 0.32f;
+        public const int TrailSteps = 3, TrailSamples = 40;
+        public static readonly Color TrailColour = new Color(0.92f, 0.95f, 1f);
 
         // ---- the ground's dust (src/grounddust.js GROUND_DUST)
 
         public const float TouchHeight = 0.09f, RestSpeed = 0.35f, Soft = 1.8f, Hard = 7.5f, Scrape = 0.03f, Slide = 1.1f, TrailPerSecond = 5f;
         public const float DustCount = 6f, DustThrow = 1.7f, DustUp = 0.55f, DustRise = -0.04f;
+        /// <summary>GROUND_DUST.bodies: the men read each frame.</summary>
+        public const int DustMen = 14;
         public static readonly float[] DustSize = { 0.45f, 1.3f }, DustLife = { 1.4f, 4.2f }, DustThick = { 0.2f, 0.55f };
 
         /// <summary>The parts GROUND_DUST.parts reads, each with its weight in the rule (a foot 1; the hips carry the trunk; a hand next to nothing), and the skin radius slot of FighterInfo.Radii it rides on.</summary>
