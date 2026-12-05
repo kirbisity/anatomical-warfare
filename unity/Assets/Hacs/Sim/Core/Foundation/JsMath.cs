@@ -29,7 +29,18 @@ namespace Hacs.Sim.Foundation
         }
 
         public static double Log10(double x) => Math.Log10(x);
-        public static double Pow(double x, double y) => Math.Pow(x, y);
+        /// <summary>
+        /// Math.pow / `**` (ECMA-262 Number::exponentiate). System.Math.Pow is C99's, which differs in two special cases: a NaN exponent gives NaN (C99: 1 ** NaN is 1)
+        /// and a base of +-1 with an infinite exponent gives NaN (C99: 1). A zero exponent gives 1 even for a NaN base. The rest (zero and infinite bases, odd, even
+        /// and fractional exponents) agree and are System.Math's; so is the finite path (the last ulp of fdlibm's pow is the transcendentals' known gap).
+        /// </summary>
+        public static double Pow(double x, double y)
+        {
+            if (double.IsNaN(y)) return double.NaN;
+            if (y == 0) return 1;
+            if ((x == 1 || x == -1) && double.IsInfinity(y)) return double.NaN;
+            return Math.Pow(x, y);
+        }
         public static double Sqrt(double x) => Math.Sqrt(x);
         public static double Cbrt(double x) => Math.Cbrt(x);
 
