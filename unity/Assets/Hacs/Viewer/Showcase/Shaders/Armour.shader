@@ -5,8 +5,10 @@ Shader "Hacs/Showcase/Armour"
     {
         _Color ("Colour", Color) = (1, 1, 1, 1)
         _Mode ("Mode (0 body, 1 steel, 2 tile, 3 cloth, 4 foil)", Float) = 0
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull (0 off: the page's doubleSided; 2 back: its single-sided skin)", Float) = 0
         _Metallic ("Metalness", Range(0, 1)) = 0
         _Roughness ("Roughness", Range(0, 1)) = 1
+        _OfficialRoughness ("Steel's roughness in the official look (probe-lite.js steel; negative: _Roughness)", Float) = -1
         _MainTex ("Tile albedo (A: lace mask)", 2D) = "white" {}
         _BumpMap ("Tile normal (A: second mask)", 2D) = "bump" {}
         _OrmTex ("Tile ORM", 2D) = "white" {}
