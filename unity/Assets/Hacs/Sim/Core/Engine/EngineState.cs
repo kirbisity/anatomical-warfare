@@ -173,5 +173,11 @@ namespace Hacs.Sim.Engine
         /// A get-only property, not a field: the codec, the probe list (probefields.mjs) and EngineFrameTests see public fields only.
         /// </summary>
         public WeaponsMemo Weapons { get; } = new WeaponsMemo();
+
+        /// <summary>
+        /// outfits.js's other memos: setsByKind (:3752), armPieces (:3995), helmChoiceList (:3883), armChoiceList (:4114), and NO_PROTECTION,
+        /// NO_HELMET, NO_ARMS's one objects (C6b.2, D16). Get-only, as Weapons above. setSpecs (:3778, the identity memo) is SetSpecs above.
+        /// </summary>
+        public OutfitsMemo Outfits { get; } = new OutfitsMemo();
     }
 }
