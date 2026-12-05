@@ -69,9 +69,11 @@ namespace Hacs.Viewer
         public bool Official { get => _place.Official; set => _place.Official = value; }
 
         /// <summary>The air's own frame state, once a frame (the fight's clock in s): the wind and clouds' travel, the sun's share, the meter.</summary>
-        public void UpdateAir(Camera camera, double seconds)
+        public void UpdateAir(Camera camera, double seconds, Vector3? target = null)
         {
             _env?.Update(camera, seconds);
+            // a hall's steel mirrors the place pictured from where the fight is (probe-lite.js beforeFrame), before anything is drawn
+            if (target.HasValue) _env?.Mirror(target.Value);
             _place.Plants?.Draw();
         }
 

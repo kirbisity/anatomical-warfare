@@ -50,18 +50,45 @@ namespace Hacs.Viewer.Env
 
         private static Vector3 V(double[] a) => new Vector3((float)a[0], (float)a[1], (float)a[2]);
 
+        private void EnsureCube(int size)
+        {
+            if (_cube != null && _cube.width == size) return;
+            if (_cube != null) Object.DestroyImmediate(_cube);
+            _cube = new RenderTexture(size, size, 24, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear)
+            {
+                dimension = TextureDimension.Cube, useMipMap = true, autoGenerateMips = true, filterMode = FilterMode.Trilinear,
+                wrapMode = TextureWrapMode.Clamp, name = "HacsSteelCube", hideFlags = HideFlags.HideAndDontSave
+            };
+            _cube.Create();
+        }
+
+        /// <summary>
+        /// What probe-lite.js beforeFrame does in a hall (kit.js shootSurroundings): the place itself as it stands under its own lamps, pictured from
+        /// <paramref name="at"/> (Unity axes), is what steel mirrors. Only the places and the lamps are in it: the men, their arms and what lies loose are
+        /// not (they are drawn with Graphics.Draw calls after this, each frame, so none is queued yet when this runs). The page holds the picture's light
+        /// in half floats where it can, as this does (a lit canvas reads past 1).
+        /// </summary>
+        public void BakeSurroundings(Vector3 at, Color background, int size = 96)
+        {
+            EnsureCube(size);
+            var camGo = new GameObject("SteelShot") { hideFlags = HideFlags.HideAndDontSave };
+            camGo.transform.position = at;
+            var cam = camGo.AddComponent<Camera>();
+            cam.cullingMask = ~(1 << Layer);
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = background;
+            cam.allowHDR = true;
+            cam.nearClipPlane = 0.3f;
+            cam.farClipPlane = 60f;
+            cam.enabled = false;
+            cam.RenderToCubemap(_cube);
+            Object.DestroyImmediate(camGo);
+            Publish(size);
+        }
+
         private void Bake(int size)
         {
-            if (_cube == null || _cube.width != size)
-            {
-                if (_cube != null) Object.DestroyImmediate(_cube);
-                _cube = new RenderTexture(size, size, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear)
-                {
-                    dimension = TextureDimension.Cube, useMipMap = true, autoGenerateMips = true, filterMode = FilterMode.Trilinear,
-                    wrapMode = TextureWrapMode.Clamp, name = "HacsSteelCube", hideFlags = HideFlags.HideAndDontSave
-                };
-                _cube.Create();
-            }
+            EnsureCube(size);
             if (_ball == null) _ball = PlaceMeshes.Sphere(10, 24, 12, System.Math.PI, "HacsSteelBall");
             var go = new GameObject("SteelBake") { hideFlags = HideFlags.HideAndDontSave, layer = Layer };
             go.transform.position = new Vector3(0, -2000, 0);
@@ -83,6 +110,11 @@ namespace Hacs.Viewer.Env
             cam.RenderToCubemap(_cube);
             Object.DestroyImmediate(camGo);
             Object.DestroyImmediate(go);
+            Publish(size);
+        }
+
+        private void Publish(int size)
+        {
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
             if (_map == null || _map.width != size)
             {

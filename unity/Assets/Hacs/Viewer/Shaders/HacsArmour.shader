@@ -7,7 +7,8 @@
 //     ORM map; a laced tile's two masks (albedo A, normal A) in the kit's cords (_CordA, _CordB)
 //   3 cloth, 4 aluminized cloth: the cloth atlas (detailtex.js clothDetailMaterial): the cell named by the vertex's uv (detailmaps.js clothCellOf), the
 //     normal (R, G), the fibre's shade (B) and roughness (A); the drape's folds (clothFoldAt) are not drawn
-// Tile, cloth, steel and worn parts are double-sided (the page's doubleSided). The tangents are the mesh's (SplitMeshes: from the uvs). Built-in pipeline.
+// Tile, cloth, steel and worn parts are double-sided (the page's doubleSided: _Cull 0); the body's skin part is not (the page's skinMesh keeps three's FrontSide:
+// _Cull 2, set by ArmourSkins.Make), so a gap in a vambrace or a cuff shows what is behind the arm, not the skin tube's inside. The tangents are the mesh's (SplitMeshes: from the uvs). Built-in pipeline.
 // After the skinning, the loose cloth and the armour that gives sway as the page's (clothsway.js SWAY_MOVE; the vert below, slice G4-W1 wire).
 Shader "Hacs/Armour"
 {
@@ -15,8 +16,10 @@ Shader "Hacs/Armour"
     {
         _Color ("Colour", Color) = (1, 1, 1, 1)
         _Mode ("Mode (0 body, 1 steel, 2 tile, 3 cloth, 4 foil)", Float) = 0
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull (0 off: the page's doubleSided; 2 back: its single-sided skin)", Float) = 0
         _Metallic ("Metalness", Range(0, 1)) = 0
         _Roughness ("Roughness", Range(0, 1)) = 1
+        _OfficialRoughness ("Steel's roughness in the official look (probe-lite.js steel; negative: _Roughness)", Float) = -1
         _MainTex ("Tile albedo (A: lace mask)", 2D) = "white" {}
         _BumpMap ("Tile normal (A: second mask)", 2D) = "bump" {}
         _OrmTex ("Tile ORM", 2D) = "white" {}
@@ -29,7 +32,7 @@ Shader "Hacs/Armour"
     SubShader
     {
         Tags { "RenderType" = "Opaque" }
-        Cull Off
+        Cull [_Cull]
         CGPROGRAM
         #pragma surface surf HacsStandard vertex:vert addshadow fullforwardshadows finalcolor:hacsFinal exclude_path:deferred exclude_path:prepass
         #pragma multi_compile_instancing
@@ -37,7 +40,7 @@ Shader "Hacs/Armour"
         #include "HacsEnvLit.cginc"
 
         sampler2D _MainTex, _BumpMap, _OrmTex, _Atlas;
-        float _Mode, _Metallic, _Roughness;
+        float _Mode, _Metallic, _Roughness, _OfficialRoughness;
         fixed4 _CordA, _CordB;
         float4 _Plates, _AtlasInfo;
 
@@ -250,6 +253,8 @@ Shader "Hacs/Armour"
             float3 normal = float3(0, 0, 1);
             float metal = _Metallic, rough = _Roughness, occlusion = 1;
             float3 albedo = paint;
+            // steel: the official look's roughness (the material carries the classic look's)
+            if (_Mode > 0.5 && _Mode < 1.5 && uHacsLook > 0.5 && _OfficialRoughness >= 0.0) rough = _OfficialRoughness;
             if (_Mode > 1.5 && _Mode < 2.5)
             {
                 float4 a = tex2D(_MainTex, IN.uv_MainTex);

@@ -156,6 +156,8 @@ namespace Hacs.Viewer
             {
                 FighterInfo info = source.Fighter(i);
                 LoftMesh skin = bodies.LoftOf(i);
+                // render.js :2774: the hand and the foot meet the body AS BUILT (`built`: the armour's fitted mesh, its regions, its bones and weights), not the bare skin
+                FitFinal armour = bodies.ArmourOf(i)?.Paint.Final;
                 if (info.Dress == null || info.Body == null || info.Body.Base == null || skin == null || rigs == null) continue;
                 HandsFeetDress dress = HandsFeetDress.Resolve(info.Dress, info.Body, HexOf(info.Skin), HexOf(info.CornerColour));
                 if (dress == null) continue;
@@ -173,11 +175,13 @@ namespace Hacs.Viewer
                     {
                         BoneFrame armFrame = skin.BindFrames[armBone];
                         D3 handAt = bind[s == 0 ? P.LHand : P.RHand];
-                        int[] skinIndex = skin.SkinIndex;
-                        float[] skinWeight = skin.SkinWeight;
+                        float[] built = armour != null ? armour.Positions : skin.Positions;
+                        int[] skinIndex = armour != null ? armour.SkinIndex : skin.SkinIndex;
+                        float[] skinWeight = armour != null ? armour.SkinWeight : skin.SkinWeight;
+                        string[] regions = armour?.Regions;
                         Func<int, bool> onArm = v => ((skinIndex[v * 4] == armBone ? skinWeight[v * 4] : 0) + (skinIndex[v * 4 + 1] == armBone ? skinWeight[v * 4 + 1] : 0)
                             + (skinIndex[v * 4 + 2] == armBone ? skinWeight[v * 4 + 2] : 0) + (skinIndex[v * 4 + 3] == armBone ? skinWeight[v * 4 + 3] : 0)) >= 0.5;
-                        HandForm.WristFitResult wrist = HandForm.WristFit(skin.Positions, in armFrame, handAt, body.Base.WristToFist, body.HeightM / 1.8, onArm, v => true);
+                        HandForm.WristFitResult wrist = HandForm.WristFit(built, in armFrame, handAt, body.Base.WristToFist, body.HeightM / 1.8, onArm, v => regions == null || regions[v] == "skin");
                         hand.Fit = wrist?.Coarse(dress.Heel);
                     }
                     string dressKey = dress.Cover + "|" + side + "|" + dress.Heel.ToString("R") + "|" + dress.Face.ToString("R") + "|" + dress.Girth.ToString("R") + "|" + dress.GloveHex + "|" + dress.SteelHex + "|" + dress.SkinHex
@@ -187,7 +191,7 @@ namespace Hacs.Viewer
                     man.Hands2[s] = hand;
                     // the foot meets the shank's end as the loft was built (footwear.js ankleFit), each figure to 2 mm (wardrobe.js :501)
                     BoneFrame footFrame = skin.BindFrames[footBone];
-                    Func<string, Footwear.Fit?> measure = which => Footwear.AnkleFit(skin.Positions, v => false, in footFrame, side, which, body.HeightM / 1.8);
+                    Func<string, Footwear.Fit?> measure = which => Footwear.AnkleFit(armour != null ? armour.Positions : skin.Positions, v => armour?.Regions != null && armour.Regions[v] == "boot", in footFrame, side, which, body.HeightM / 1.8);
                     Footwear.Fit? fit = Footwear.FootFit(dress.FeetKind, measure);
                     man.AnkleFits[s] = fit;
                 }
