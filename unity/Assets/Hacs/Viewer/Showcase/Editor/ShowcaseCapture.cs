@@ -159,6 +159,7 @@ namespace Hacs.Viewer.Showcase.Editor
             var source = RecordedJsFrames.FromFile(file);
             viewer.Open(source);
             director.SetLook(look);
+            if (Argument("-shot") != null) director.SetShot((ShotKind)int.Parse(Argument("-shot")));
             viewer.Playback.Playing = false;
             var read = new Texture2D(1, 1, TextureFormat.RGBA32, false);
             double drawMs = 0, renderMs = 0;

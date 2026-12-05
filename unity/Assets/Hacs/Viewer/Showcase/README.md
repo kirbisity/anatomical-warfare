@@ -42,3 +42,17 @@ When the faces (G5a) and armour (W1 to W3) merge, their URP materials belong her
   and branch in `HacsSurface` (PBR steel and brass for the plate, glossy lacquer and silk lacing for the tosei-do).
 - The photo faces' skin with a normal map: `HacsSurf.normalWS` is already the shading normal (the Ground shader perturbs it); a tangent-space normal map adds `tangentOS` to `Attributes`.
 - Their materials are handed to the viewer in `ShowcaseBuilder.Build` (the `viewer.Configure...` calls), as the parity look's are in `ViewerSceneBuilder`.
+
+## Round 2: everything the viewer draws, and what URP adds
+
+- **Faces, helmets, armour** (`Shaders/Face`, `Helm`, `Armour`): written by `Tools~/showcase-shaders.mjs` OUT OF THE PARITY SHADERS' OWN TEXT (`HacsFace/Helm/Armour.shader`): their Properties, uniforms, helper
+  functions, surface function and (the armour's) sway vertex function are cut from the parity files, and only the lighting is URP's (`HacsUrpForward.hlsl`). `--check` fails if a parity
+  shader gains a property the twin does not name, or its sway function reads a vertex stream the twin lacks. The generated parts are `Hacs*Surf.g.hlsl` and `HacsArmourSway.g.hlsl`.
+- **How the renderers get them**: `ConfigureArmour`, `ConfigureFaces` (existing calls), and `Viewer/ShaderLookup.cs` (new, additive: the helmets, land, plants and tack, which find their shader by
+  name, ask it; the director sets `ShaderLookup.Override` in `Begin`, null in the parity look = `Shader.Find`). `PlaceView.StandLand` asks for the land shader before it plants.
+- **Not yet in URP**: the land (`Hacs/Land`), grass, crowns, trunks and rocks: they read L1's near map and the page's air in built-in HLSL. In the showcase the land is not stood and the plants draw nothing.
+- **The switches** (`ShowcaseProfile`, all on; `-off name,name` on the capture and bench): subsurface, sweat, clearcoat, softshadows, ssao, bloom, dof, motionblur, dust, flare, torches.
+  What each is: see `ShowcaseProfile.cs`. Notes: URP has no contact-hardening shadow (the soft shadows are its high quality PCF filter over the 4 cascades) and no per-object motion blur (the blur is the camera's).
+- **Night look** (look 3): a pale moon, four torches (point lights with shadows, per-pixel additional lights, a 4096 shadow atlas). **Dust** (`ShowcaseDust`, Unity's ParticleSystem with URP's particle shader) puffs
+  where a foot or hoof that is down has moved. **Lens flare**: SRP Lens Flare on the sun (a core and ghosts), on in the looks with the sun up.
+- **Capture**: `-hero 1 -size 1920x1080` writes the hero shots; **bench**: `-shot N` takes a cinematic shot, `-off` the switches.
