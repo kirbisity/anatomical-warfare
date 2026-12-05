@@ -88,6 +88,15 @@ namespace Hacs.Viewer
         /// <summary>Whether fighter <paramref name="i"/> was left out of the last frame (a crowd man off screen: nothing of him drawn).</summary>
         public bool Culled(int i) => i < _culled.Length && _culled[i];
 
+        /// <summary>Fighter <paramref name="i"/>'s head bone's frame as last posed (the JS's axes): where <see cref="HeadRenderer"/> sets his head.</summary>
+        public bool HeadFrame(int i, out BoneFrame frame)
+        {
+            frame = default;
+            if (!Lofted(i)) return false;
+            frame = _men[i].Frames[Rig.Head];
+            return true;
+        }
+
         /// <summary>Whether fighter <paramref name="i"/> is a crowd man, and whether he was drawn with his far body.</summary>
         public bool CrowdMan(int i) => Lofted(i) && _men[i].Crowd;
         public bool Far(int i) => Lofted(i) && _men[i].Draw.Far;

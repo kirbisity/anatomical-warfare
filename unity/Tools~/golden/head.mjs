@@ -146,6 +146,7 @@ const weightSets = [
 ];
 const morphSets = weightSets.map((w) => ({
   weights: f64s(weightsOf(w)),
+  female: Boolean(w.female),
   moved: f64s(morphPoints.flatMap((p) => morphJs.morphHeadPoint(p[0], p[1], p[2], w))),
   marks: f64s(morphPoints.flatMap((p) => morphJs.faceMarks(p[0], p[1], p[2], w))),
 }));
@@ -251,7 +252,7 @@ const addHead = (key, { entry, female, coarse = false, residual = true, morph = 
   headCases.push({
     key, female, coarse, step: full ? 1 : step,
     radius: radius ?? entry.body.lengths.headRadius,
-    jitter: jitter ?? (cast ? [cast.jitter.width, cast.jitter.eyeRow, cast.jitter.mouthRow] : [0, 0, 0]),
+    jitter: jitter ?? (cast ? [...cast.jitter] : [0, 0, 0]),
     weights: w,
     residual: residual && shapeOf?.residual && headsJs.hasFaceHead(shapeOf.residual) ? shapeOf.residual : '',
     morph: morph === 'own' ? weightsOf(morphJs.faceMorphWeights(entry.body)) : morph,
@@ -307,14 +308,15 @@ const jawSample = (female, morph) => {
   const line = basebody.headJawLine(female, morph);
   return f64s(ANGLES.flatMap((angle) => { const p = line(angle); return [p.y, p.r, p.fill, p.slope, p.wall]; }));
 };
-const jawCalls = headCases.map((c) => ({ female: c.female, morph: c.morph ? { gaunt: c.morph[0], full: c.morph[1], defined: c.morph[2], square: c.morph[3], sag: c.morph[4] } : null }));
+// (A morph carries its sex, as faceMorphWeights gives it: the brow's term reads it.)
+const jawCalls = headCases.map((c) => ({ female: c.female, morph: c.morph ? { gaunt: c.morph[0], full: c.morph[1], defined: c.morph[2], square: c.morph[3], sag: c.morph[4], female: c.female } : null }));
 jawCalls.push(
-  { female: false, morph: { gaunt: 0.301, full: 0.5, defined: 0.2, square: 0.4, sag: 0.1 } },
+  { female: false, morph: { gaunt: 0.301, full: 0.5, defined: 0.2, square: 0.4, sag: 0.1, female: false } },
   // (the same key to two places: the line is the first's)
-  { female: false, morph: { gaunt: 0.304, full: 0.504, defined: 0.196, square: 0.4, sag: 0.104 } },
-  { female: true, morph: { gaunt: 0.9, full: 0, defined: 0.5, square: 0.1, sag: 0.8 } },
+  { female: false, morph: { gaunt: 0.304, full: 0.504, defined: 0.196, square: 0.4, sag: 0.104, female: false } },
+  { female: true, morph: { gaunt: 0.9, full: 0, defined: 0.5, square: 0.1, sag: 0.8, female: true } },
   { female: true, morph: null },
-  { female: false, morph: { gaunt: 0, full: 0, defined: 0, square: 0, sag: 0 } },
+  { female: false, morph: { gaunt: 0, full: 0, defined: 0, square: 0, sag: 0, female: false } },
 );
 const jaw = jawCalls.map((call) => ({
   female: call.female, hasMorph: Boolean(call.morph), morph: f64s(call.morph ? [call.morph.gaunt, call.morph.full, call.morph.defined, call.morph.square, call.morph.sag] : [0, 0, 0, 0, 0]),
@@ -354,7 +356,7 @@ const paintedGolden = ['sarhu60/1', 'sarhu60/2', 'ladyAshford', 'duel/1'].map((k
   const morph = morphJs.faceMorphWeights(entry.body);
   const head = latticeJs.buildLatticeHead({
     data: HEAD_GRID_DATA, radius: entry.body.lengths.headRadius, skull: SKULL, shape: { morph }, atlas: PHOTO_ATLAS, weights: shape.weights, residual: null,
-    jitter: cast.jitter, coarse: true, female,
+    jitter: { width: cast.jitter[0], eyeRow: cast.jitter[1], mouthRow: cast.jitter[2] }, coarse: true, female,
   });
   const photo = F.photo;
   const bytes = Uint8Array.from(Buffer.from(manifest.faces[cast.faceId].thumb, 'base64'));

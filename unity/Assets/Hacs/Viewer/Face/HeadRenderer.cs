@@ -1,0 +1,278 @@
+using System;
+using System.Collections.Generic;
+using Hacs.Sim;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Hacs.Viewer
+{
+    /// <summary>
+    /// Draws the photo heads (slice G5a): every man whose replay carries a cast (HRPL v8's FACE block) wears his own head, face.js buildHead on the
+    /// photo path (<see cref="HeadGeometries"/>), set on his head bone as render.js sets it (the bone's frame, its origin down HEAD_SEAT of his head's
+    /// radius, scaled by HEAD_SCALE). A man in full has the face's maps (<c>Hacs/Face</c>, per man: textures and the cast's numbers in a property
+    /// block, a call a man); a crowd man wears his template's coarse head painted in vertex colours (<c>_PAINTED</c>), instanced a call a template.
+    /// A closed helm (render.js CLOSED_HELMS) shows no head; a man without a cast (a v1 to v7 file, or a made face) keeps G1's ball.
+    /// The JS's axes are mirrored for Unity (z negated, each triangle wound the other way, the tangent's sign turned), the head's matrix is S M S.
+    /// </summary>
+    public sealed class HeadRenderer : IDisposable
+    {
+        /// <summary>render.js: the head is seated this far down its bone (of his head's radius) and drawn this much larger than the body's head.</summary>
+        public const double HeadSeat = 0.18 - 0.13, HeadSize = 1.12, HeadSmaller = 0.045;
+        /// <summary>face.js HEAD_LOD: the head is drawn from its coarse triangles when it stands under this many pixels, with this much band.</summary>
+        public const double LodPixels = 150, LodBand = 0.08;
+
+        private static readonly int ColourId = Shader.PropertyToID("_Color");
+
+        private sealed class Man
+        {
+            public bool Draws, Closed, Crowd;
+            public HeadMesh Head;
+            public double Radius, Ratio = 1;
+            public bool Far;
+        }
+
+        private sealed class HeadMesh
+        {
+            public Mesh Mesh;
+            public bool Painted, HasFar;
+            public MaterialPropertyBlock Block;
+            public double Radius;
+        }
+
+        private readonly Material _full, _painted;
+        private Man[] _men = Array.Empty<Man>();
+        private readonly Dictionary<int, HeadMesh> _templates = new Dictionary<int, HeadMesh>();
+        private readonly List<HeadMesh> _owned = new List<HeadMesh>();
+        private readonly Dictionary<string, Texture2D> _textures = new Dictionary<string, Texture2D>();
+        private readonly Matrix4x4[] _matrices = new Matrix4x4[InstanceBatch.MaxPerCall];
+        private Dictionary<HeadMesh, List<Matrix4x4>> _crowd = new Dictionary<HeadMesh, List<Matrix4x4>>();
+        private FaceData _data;
+
+        public int Instances { get; private set; }
+        public int Calls { get; private set; }
+        public int Vertices { get; private set; }
+
+        public HeadRenderer(Material full, Material painted)
+        {
+            _full = full;
+            _painted = painted;
+        }
+
+        /// <summary>Whether fighter <paramref name="i"/>'s head is drawn here (so G1's ball is not).</summary>
+        public bool Draws(int i) => i < _men.Length && _men[i] != null && _men[i].Draws;
+
+        public void Build(IFrameSource source, BodyRenderer bodies)
+        {
+            Release();
+            _data = FaceData.Shared();
+            int n = source.FighterCount;
+            _men = new Man[n];
+            if (_data == null || _full == null) return;
+            for (int i = 0; i < n; i++)
+            {
+                FighterInfo info = source.Fighter(i);
+                BodyRecord body = info.Body;
+                FaceRecord face = body?.Face;
+                if (face == null || face.Cast == null || !bodies.Lofted(i)) continue;
+                var man = new Man { Draws = true, Closed = face.Closed, Radius = body.Lengths[BodyRecord.HeadRadius] };
+                _men[i] = man;
+                if (man.Closed) continue;
+                bool female = body.Has(BodyRecord.Female);
+                if (bodies.CrowdMan(i))
+                {
+                    int template = info.Template >= 0 && info.Template < n ? info.Template : i;
+                    FighterInfo of = source.Fighter(template);
+                    FaceRecord theirs = of.Body?.Face;
+                    if (theirs?.Cast == null) { man.Draws = false; continue; }
+                    if (!_templates.TryGetValue(template, out HeadMesh shared))
+                    {
+                        bool theirFemale = of.Body.Has(BodyRecord.Female);
+                        double theirRadius = of.Body.Lengths[BodyRecord.HeadRadius];
+                        shared = Make(HeadGeometries.Build(_data, theirs, theirFemale, theirRadius, painted: true), theirs, theirFemale, "crowd " + of.Name);
+                        _templates.Add(template, shared);
+                        _owned.Add(shared);
+                    }
+                    man.Crowd = true;
+                    man.Head = shared;
+                    man.Ratio = man.Radius / shared.Radius;
+                }
+                else
+                {
+                    HeadMesh mine = Make(HeadGeometries.Build(_data, face, female, man.Radius, painted: false), face, female, info.Name);
+                    _owned.Add(mine);
+                    man.Head = mine;
+                }
+            }
+        }
+
+        private HeadMesh Make(HeadGeometry g, FaceRecord record, bool female, string name)
+        {
+            int n = g.Vertices;
+            var points = new Vector3[n];
+            var normals = new Vector3[n];
+            var tangents = new Vector4[n];
+            var uvs = new Vector2[n];
+            var colours = new Color[n];
+            for (int v = 0; v < n; v++)
+            {
+                points[v] = new Vector3(g.Positions[v * 3], g.Positions[v * 3 + 1], -g.Positions[v * 3 + 2]);
+                normals[v] = new Vector3(g.Normals[v * 3], g.Normals[v * 3 + 1], -g.Normals[v * 3 + 2]);
+                // (A mirror turns the bitangent's handedness: the sign turns with it.)
+                tangents[v] = new Vector4(g.Tangents[v * 4], g.Tangents[v * 4 + 1], -g.Tangents[v * 4 + 2], -g.Tangents[v * 4 + 3]);
+                uvs[v] = new Vector2(g.Uvs[v * 2], g.Uvs[v * 2 + 1]);
+                colours[v] = new Color(g.Colours[v * 3], g.Colours[v * 3 + 1], g.Colours[v * 3 + 2], 1f);
+            }
+            var mesh = new Mesh { name = "head " + name, indexFormat = IndexFormat.UInt32 };
+            mesh.vertices = points;
+            mesh.normals = normals;
+            mesh.tangents = tangents;
+            mesh.uv = uvs;
+            mesh.colors = colours;
+            bool far = g.Far != null;
+            mesh.subMeshCount = far ? 2 : 1;
+            // submesh 0: the near triangles and the ears; submesh 1: the coarse triangles and the ears
+            mesh.SetTriangles(Wound(g.Near, g.Ears), 0, false);
+            if (far) mesh.SetTriangles(Wound(g.Far, g.Ears), 1, false);
+            mesh.RecalculateBounds();
+            Vertices += n;
+            var head = new HeadMesh { Mesh = mesh, Painted = g.Painted, HasFar = far, Radius = g.Radius };
+            if (!g.Painted) head.Block = Block(record, female, g.Scalp);
+            return head;
+        }
+
+        private static int[] Wound(int[] first, int[] second)
+        {
+            var triangles = new int[first.Length + second.Length];
+            int at = 0;
+            foreach (int[] list in new[] { first, second })
+                for (int t = 0; t < list.Length; t += 3)
+                {
+                    triangles[at++] = list[t];
+                    triangles[at++] = list[t + 2];
+                    triangles[at++] = list[t + 1];
+                }
+            return triangles;
+        }
+
+        private Texture2D Texture(string name)
+        {
+            if (!_textures.TryGetValue(name, out Texture2D texture))
+            {
+                texture = Resources.Load<Texture2D>("Faces/" + name);
+                _textures[name] = texture;
+            }
+            return texture;
+        }
+
+        /// <summary>photoSkinMaterial's numbers for a cast, in a property block: the maps by the face's id, the tone, the detail, the hair's tint and the scalp.</summary>
+        private MaterialPropertyBlock Block(FaceRecord record, bool female, Scalp scalp)
+        {
+            FaceCast cast = record.Cast;
+            var block = new MaterialPropertyBlock();
+            HeadShape shape = FaceBases.ShapeForCast(_data, _data.FaceSets[cast.Face], cast.FaceId ?? _data.FaceIds[cast.Face], female);
+            string id = cast.FaceId ?? _data.FaceIds[cast.Face];
+            block.SetTexture("_MainTex", Texture(id + "-albedo"));
+            block.SetTexture("_Relief", Texture("relief-" + (female ? "female" : "male") + "-" + shape.Relief));
+            block.SetTexture("_Rough", Texture("rough"));
+            block.SetTexture("_Fine", Texture(id + "-normal"));
+            block.SetTexture("_Detail", Texture("detail"));
+            block.SetTexture("_Wrinkle", Texture("wrinkles"));
+            block.SetTexture("_Pores", Texture("pores"));
+            float neutral = (float)_data.Neutral;
+            float[] skin = { cast.Skin.r / 255f, cast.Skin.g / 255f, cast.Skin.b / 255f };
+            float[] hair = { cast.Paint.r / 255f, cast.Paint.g / 255f, cast.Paint.b / 255f };
+            block.SetColor(ColourId, new Color(skin[0] / neutral, skin[1] / neutral, skin[2] / neutral, 1f));
+            block.SetVector("_HairTint", new Vector4(Tint(hair[0], skin[0]), Tint(hair[1], skin[1]), Tint(hair[2], skin[2]), 0f));
+            block.SetFloat("_Neutral", neutral);
+            block.SetFloat("_Seed", (float)cast.Detail[0]);
+            block.SetFloat("_Stubble", (float)cast.Detail[1]);
+            block.SetFloat("_Freckles", (float)cast.Detail[2]);
+            block.SetFloat("_Moles", (float)cast.Detail[3]);
+            block.SetFloat("_Redness", (float)cast.Detail[4]);
+            block.SetFloat("_Wrinkles", (float)cast.Detail[5]);
+            block.SetFloat("_Hairline", (float)scalp.Hairline);
+            block.SetFloat("_Temple", (float)scalp.Temple);
+            block.SetFloat("_Sideburn", (float)scalp.Sideburn);
+            block.SetFloat("_HairNape", (float)scalp.Nape);
+            block.SetFloat("_HairDensity", (float)scalp.Density);
+            block.SetFloat("_Crown", (float)scalp.Crown);
+            block.SetFloat("_HairSeed", (float)scalp.Seed);
+            bool beard = cast.FacialHair == "beard" || cast.FacialHair == "longBeard";
+            bool mustache = beard || cast.FacialHair == "mustache" || cast.FacialHair == "handlebar";
+            block.SetFloat("_Beard", beard ? 0.85f : 0f);
+            block.SetFloat("_Mustache", mustache ? 0.85f : 0f);
+            return block;
+        }
+
+        private static float Tint(float hair, float skin) => Mathf.Min(1f, Mathf.Max(0.12f, hair / Mathf.Max(0.05f, skin)));
+
+        /// <summary>Draw the heads of the men drawn this frame, set on their head bones as <paramref name="bodies"/> last posed them.</summary>
+        public void Draw(IFrameSource source, BodyRenderer bodies, Camera camera)
+        {
+            Instances = 0;
+            Calls = 0;
+            foreach (List<Matrix4x4> list in _crowd.Values) list.Clear();
+            if (_data == null) return;
+            double scale = HeadSize * (1 - HeadSmaller);
+            float tan = Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad * 0.5f);
+            for (int i = 0; i < _men.Length; i++)
+            {
+                Man man = _men[i];
+                if (man == null || man.Head == null || bodies.Culled(i) || !bodies.HeadFrame(i, out BoneFrame f)) continue;
+                double seat = HeadSeat * man.Radius;
+                double s = scale * man.Ratio;
+                // M's columns in the JS's axes; S M S in Unity's (the z row and the z column turn)
+                var matrix = new Matrix4x4();
+                matrix.SetColumn(0, new Vector4((float)(f.X.X * s), (float)(f.X.Y * s), (float)(-f.X.Z * s), 0));
+                matrix.SetColumn(1, new Vector4((float)(f.Y.X * s), (float)(f.Y.Y * s), (float)(-f.Y.Z * s), 0));
+                matrix.SetColumn(2, new Vector4((float)(-f.Z.X * s), (float)(-f.Z.Y * s), (float)(f.Z.Z * s), 0));
+                matrix.SetColumn(3, new Vector4((float)(f.Origin.X - f.Y.X * seat), (float)(f.Origin.Y - f.Y.Y * seat), (float)-(f.Origin.Z - f.Y.Z * seat), 1));
+                if (man.Crowd)
+                {
+                    if (!_crowd.TryGetValue(man.Head, out List<Matrix4x4> list)) _crowd[man.Head] = list = new List<Matrix4x4>();
+                    list.Add(matrix);
+                    continue;
+                }
+                // the coarse triangles when the head stands under HEAD_LOD pixels, with a band so it does not flicker at the edge
+                float distance = Mathf.Max(1e-3f, (matrix.GetColumn(3) - (Vector4)camera.transform.position).magnitude);
+                double px = (2 * man.Head.Radius * 1.06) / (2 * distance * tan) * camera.pixelHeight;
+                double edge = LodPixels * (1 + (man.Far ? LodBand : -LodBand));
+                man.Far = man.Head.HasFar && px < edge;
+                Graphics.DrawMesh(man.Head.Mesh, matrix, _full, 0, null, man.Far ? 1 : 0, man.Head.Block, ShadowCastingMode.On, true);
+                Instances++;
+                Calls++;
+            }
+            foreach (KeyValuePair<HeadMesh, List<Matrix4x4>> pair in _crowd)
+            {
+                List<Matrix4x4> list = pair.Value;
+                for (int from = 0; from < list.Count; from += InstanceBatch.MaxPerCall)
+                {
+                    int count = Math.Min(InstanceBatch.MaxPerCall, list.Count - from);
+                    list.CopyTo(from, _matrices, 0, count);
+                    Graphics.DrawMeshInstanced(pair.Key.Mesh, 0, _painted, _matrices, count, null, ShadowCastingMode.On, true);
+                    Instances += count;
+                    Calls++;
+                }
+            }
+        }
+
+        private void Release()
+        {
+            foreach (HeadMesh head in _owned) Destroy(head.Mesh);
+            _owned.Clear();
+            _templates.Clear();
+            _crowd = new Dictionary<HeadMesh, List<Matrix4x4>>();
+            _men = Array.Empty<Man>();
+            Vertices = 0;
+        }
+
+        private static void Destroy(UnityEngine.Object thing)
+        {
+            if (thing == null) return;
+            if (Application.isPlaying) UnityEngine.Object.Destroy(thing);
+            else UnityEngine.Object.DestroyImmediate(thing);
+        }
+
+        public void Dispose() => Release();
+    }
+}

@@ -20,6 +20,8 @@ namespace Hacs.Viewer
         private readonly InstanceBatch _limbs, _balls, _discs, _boxes;
         /// <summary>The JS meshes of the weapons and shields (slice G6), where the source has the arms; null: G1's rods and slabs.</summary>
         private readonly WeaponRenderer _arms;
+        /// <summary>The photo heads (slice G5a), where the source records the casts: a man whose head it draws has no ball here (the helmet's ellipsoid and a crowd's bobble stay).</summary>
+        private HeadRenderer _heads;
 
         /// <summary>Instances drawn in the last <see cref="Draw"/>, and the draw calls they took.</summary>
         public int Instances => _limbs.Drawn + _balls.Drawn + _discs.Drawn + _boxes.Drawn + (_arms?.Instances ?? 0);
@@ -38,8 +40,9 @@ namespace Hacs.Viewer
         /// Draw the frame's fighters. <paramref name="bodies"/> (may be null): the men whose skins it draws get only their head, hands, feet, kit
         /// and horse here, and a man it left out (a crowd man off screen) nothing.
         /// </summary>
-        public void Draw(IFrameSource source, FrameBuffer frame, BodyRenderer bodies = null, HorseRenderer horses = null)
+        public void Draw(IFrameSource source, FrameBuffer frame, BodyRenderer bodies = null, HorseRenderer horses = null, HeadRenderer heads = null)
         {
+            _heads = heads;
             _limbs.ResetStats(); _balls.ResetStats(); _discs.ResetStats(); _boxes.ResetStats();
             bool crowd = source.FighterCount > 6;
             bool arms = _arms != null && source.HasArms;
@@ -83,8 +86,8 @@ namespace Hacs.Viewer
 
             if (lofted)
             {
-                // the skin is the lofted body's: the head (and helmet), the hands and the feet are still G1's
-                Ball(headP, head, skin);
+                // the skin is the lofted body's: the head (and helmet), the hands and the feet are still G1's; the head is the photo head's (G5a) where it has one
+                if (!(_heads != null && _heads.Draws(i))) Ball(headP, head, skin);
                 if (info.Helm.a > 0) _balls.Add(Matrix4x4.TRS(headP + Vector3.up * (head * 0.38f), Quaternion.identity, new Vector3(head * 1.14f, head * 0.78f, head * 1.14f)), info.Helm);
                 if (crowd) Ball(headP + Vector3.up * (head * 1.9f), head * 0.5f, corner);
                 Ball(lHa, hand, skin); Ball(rHa, hand, skin);

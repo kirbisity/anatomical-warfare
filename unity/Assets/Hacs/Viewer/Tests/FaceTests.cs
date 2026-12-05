@@ -20,7 +20,7 @@ namespace Hacs.Viewer.Tests
         [Serializable] private class Golden { public GMorph morph; public GBases bases; public GLattice lattice; public GHead[] heads; public GJaw jaw; public GScalp[] scalps; public GCovers covers; public GPainted[] painted; public GCast[] casts; }
         [Serializable] private class GMorph { public GMorphWeights[] weights; public string points; public GMorphSet[] sets; }
         [Serializable] private class GMorphWeights { public string key; public bool female; public string inputs, weights; }
-        [Serializable] private class GMorphSet { public string weights, moved, marks; }
+        [Serializable] private class GMorphSet { public string weights, moved, marks; public bool female; }
         [Serializable] private class GBases { public string[] names; public GBaseSet[] sets; public GShape[] shapes; public GResidual[] residuals; }
         [Serializable] private class GBaseSet { public string id; public bool female; public string weights; }
         [Serializable] private class GShape { public string faceId, set; public bool female; public string weights, residual, relief; }
@@ -140,7 +140,7 @@ namespace Hacs.Viewer.Tests
             int n = points.Length / 3;
             foreach (GMorphSet s in g.morph.sets)
             {
-                MorphWeights w = WeightsOf(F64s(s.weights));
+                MorphWeights w = WeightsOf(F64s(s.weights), s.female);
                 var moved = new double[n * 3];
                 var marks = new double[n * 3];
                 for (int k = 0; k < n; k++)
@@ -313,14 +313,12 @@ namespace Hacs.Viewer.Tests
                     Assert.AreEqual(c.far.count, head.FarIndices.Length, c.key + ": far corners");
                     Assert.AreEqual(c.far.hash, Fnv(head.FarIndices), c.key + ": far triangles");
                 }
-                double[] scalars = F64s(c.scalars);
-                Assert.AreEqual(scalars[0], head.MouthY, 1e-12, c.key + ": mouthY");
-                Assert.AreEqual(scalars[1], head.EarZ, 1e-12, c.key + ": earZ");
                 float[] position = F32s(c.positions);
                 var got = Narrow(head.Positions);
                 double most = Near(c.key + " positions", Widen(position), got, Tolerance);
                 worstPosition = Math.Max(worstPosition, most);
                 for (int i = 0; i < position.Length; i++) { positions++; if (BitConverter.SingleToInt32Bits(position[i]) == BitConverter.SingleToInt32Bits((float)got[i])) exactPositions++; }
+                Near(c.key + " mouthY, earZ", F64s(c.scalars), new[] { head.MouthY, head.EarZ }, 1e-12);
                 // the sampled vertices (every step-th: all, for a head written whole)
                 int n = (head.Vertices + c.step - 1) / c.step;
                 float[] normals = F32s(c.normals), tangents = F32s(c.tangents), colours = F32s(c.colors);
@@ -412,7 +410,7 @@ namespace Hacs.Viewer.Tests
             {
                 GCast c = Array.Find(g.casts, x => x.key == p.key);
                 HeadJaw.Forget();
-                HeadGeometry head = HeadGeometries.Build(_data, RecordOf(c), c.female, F64s(c.radius)[0], true);
+                HeadGeometry head = HeadGeometries.Build(_data, RecordOf(c), c.female, F64(c.radius), true);
                 Assert.AreEqual(p.vertices, head.SkullVertices, p.key + ": vertices");
                 var got = new float[p.vertices * 3];
                 Array.Copy(head.Colours, got, got.Length);
