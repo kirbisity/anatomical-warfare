@@ -47,6 +47,18 @@ run under both `dotnet test unity/dotnet-sim` and Unity EditMode; old-vs-new ben
 from the source's own: `unity/oracle/baseline-37c54d48.json` (8 seeds, the checker's default design) and
 `unity/oracle/baseline-37c54d48-s32.json` (32 seeds, battles 8; a tighter gauge). Tolerances are unchanged.
 
+Gauge checks (2026-12-05, Node v22.23.5, 16 workers; `node tools/oraclecheck.js <run> --baseline <file>`):
+
+| Run | vs 8-seed baseline | vs 32-seed baseline |
+|---|---|---|
+| Independent seeds (noise) | PASS, 4 failed of 898 (8 allowed) | PASS, 1 failed of 899 |
+| PUNCTURE ×0.3 (a gross error) | **PASS** (3 failed): the 8-seed gauge cannot see it at the frozen commit | **FAIL**, 30 failed, groups samurai 9.6 and footman 3.8 over 3.5 |
+| PUNCTURE ×0.7 | — | PASS (1 failed): below what the oracle resolves |
+| Old baseline (d6a3ad61) | FAIL, 14 failed, 2 groups: the 289 source commits moved behaviour | — |
+
+Decision (lead): level 2 for the port is the 32-seed design (32 seeds, battles 8), tolerances unchanged. A ×0.7 change
+is invisible to it, so exact phase parity (CORE-SEAMS) carries the fine-grained proof; the oracle catches gross gaps.
+
 ## Deviations
 
 | # | Difference | Why | Approved by |
