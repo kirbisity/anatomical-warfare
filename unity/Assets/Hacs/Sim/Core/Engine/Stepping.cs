@@ -181,9 +181,9 @@ namespace Hacs.Sim.Engine
         static void Aftermath(World world) => throw new System.NotImplementedException();              // :5212-5224
         static void Props(World world, double dt) => throw new System.NotImplementedException();       // :5225
         static void Debris(World world, double dt) => throw new System.NotImplementedException();      // :5226
-        static void Arrows(World world, double dt) => throw new System.NotImplementedException();      // :5227
-        static void Nets(World world, double dt) => throw new System.NotImplementedException();        // :5228
-        static void Thrown(World world, double dt) => throw new System.NotImplementedException();      // :5229
+        static void Arrows(World world, double dt) { if (world.Arrows.Count > 0) Physics.Ranged.FlyArrows(world, dt); }      // :5227
+        static void Nets(World world, double dt) { if (Physics.CensusGap.Nets(world)?.Count > 0) Physics.NetFns.FlyNets(world, dt); }        // :5228
+        static void Thrown(World world, double dt) { if (world.Thrown?.Count > 0) Physics.ThrowableFns.FlyThrown(world, dt); }      // :5229
         static void Artillery(World world, double dt) => throw new System.NotImplementedException();   // :5230
         static void Ladders(World world, double dt) => throw new System.NotImplementedException();     // :5231
         static void Flame(World world, double dt) => throw new System.NotImplementedException();       // :5232
@@ -201,7 +201,7 @@ namespace Hacs.Sim.Engine
         static void Pins(World world, in Substep s) => throw new System.NotImplementedException();          // :5158
         static void Contacts(World world, in Substep s) => throw new System.NotImplementedException();      // :5159
         static void HorseContacts(World world, in Substep s) => throw new System.NotImplementedException(); // :5160-5163
-        static void Whips(World world, in Substep s) => throw new System.NotImplementedException();         // :5164
+        static void Whips(World world, in Substep s) => Physics.Whip.StepWhips(world, s.H);         // :5164
         static void Finish(World world, in Substep s) => throw new System.NotImplementedException();        // :5165-5187
         /// <summary>:5188-5189. An index loop re-reading Count; then `world.PendingImpulses = new List` (a new list, not a Clear).</summary>
         static void Impulses(World world) => throw new System.NotImplementedException();
