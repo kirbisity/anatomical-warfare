@@ -20,10 +20,15 @@ namespace Hacs.Viewer
         private readonly InstanceBatch _limbs, _balls, _discs, _boxes;
         /// <summary>The JS meshes of the weapons and shields (slice G6), where the source has the arms; null: G1's rods and slabs.</summary>
         private readonly WeaponRenderer _arms;
+        /// <summary>The photo heads (slice G5a), where the source records the casts: a man whose head it draws has no ball here (the helmet's ellipsoid and a crowd's bobble stay).</summary>
+        private HeadRenderer _heads;
 
         /// <summary>Instances drawn in the last <see cref="Draw"/>, and the draw calls they took.</summary>
-        public int Instances => _limbs.Drawn + _balls.Drawn + _discs.Drawn + _boxes.Drawn + (_arms?.Instances ?? 0);
-        public int Calls => _limbs.Calls + _balls.Calls + _discs.Calls + _boxes.Calls + (_arms?.Calls ?? 0);
+        public int Instances => _limbs.Drawn + _balls.Drawn + _discs.Drawn + _boxes.Drawn + (_arms?.Instances ?? 0) + (HandsFeet?.Instances ?? 0);
+        public int Calls => _limbs.Calls + _balls.Calls + _discs.Calls + _boxes.Calls + (_arms?.Calls ?? 0) + (HandsFeet?.Calls ?? 0);
+
+        /// <summary>The hands and feet of the men drawn in full, as the page draws them (slice G4-W3); where it draws a man's, G1's ball and foot are left out.</summary>
+        public HandsFeetRenderer HandsFeet;
 
         /// <summary>The page's helmets (slice G4-W2): a lofted man it draws a helmet for gets no G1 helm ellipsoid.</summary>
         public HelmetDresser Helmets;
@@ -42,12 +47,14 @@ namespace Hacs.Viewer
         /// Draw the frame's fighters. <paramref name="bodies"/> (may be null): the men whose skins it draws get only their head, hands, feet, kit
         /// and horse here, and a man it left out (a crowd man off screen) nothing.
         /// </summary>
-        public void Draw(IFrameSource source, FrameBuffer frame, BodyRenderer bodies = null, HorseRenderer horses = null)
+        public void Draw(IFrameSource source, FrameBuffer frame, BodyRenderer bodies = null, HorseRenderer horses = null, HeadRenderer heads = null)
         {
+            _heads = heads;
             _limbs.ResetStats(); _balls.ResetStats(); _discs.ResetStats(); _boxes.ResetStats();
             bool crowd = source.FighterCount > 6;
             bool arms = _arms != null && source.HasArms;
             if (arms) { _arms.Bind(source); _arms.Begin(); }
+            HandsFeet?.Begin();
             for (int i = 0; i < frame.FighterCount; i++)
             {
                 if (bodies != null && bodies.Culled(i)) continue;
@@ -55,6 +62,7 @@ namespace Hacs.Viewer
                 if (info.Horse != null && !(horses != null && horses.Draws(i))) DrawHorse(info, frame, i);
                 _helmDrawn = Helmets != null && bodies != null && bodies.Lofted(i) && Helmets.Draws(source, i);
                 DrawMan(info, frame, i, crowd, bodies != null && bodies.Lofted(i));
+                if (bodies != null && bodies.Lofted(i)) HandsFeet?.Add(source, frame, bodies, i);
                 DrawWeapons(source, frame, i, arms);
                 DrawShield(info, frame, i, arms);
                 if (arms) _arms.Add(frame, i);
@@ -88,12 +96,12 @@ namespace Hacs.Viewer
 
             if (lofted)
             {
-                // the skin is the lofted body's: the head (and helmet), the hands and the feet are still G1's
-                Ball(headP, head, skin);
+                // the skin is the lofted body's: the head (and helmet), the hands and the feet are still G1's; the head is the photo head's (G5a) where it has one
+                if (!(_heads != null && _heads.Draws(i))) Ball(headP, head, skin);
                 if (info.Helm.a > 0 && !_helmDrawn) _balls.Add(Matrix4x4.TRS(headP + Vector3.up * (head * 0.38f), Quaternion.identity, new Vector3(head * 1.14f, head * 0.78f, head * 1.14f)), info.Helm);
                 if (crowd) Ball(headP + Vector3.up * (head * 1.9f), head * 0.5f, corner);
-                Ball(lHa, hand, skin); Ball(rHa, hand, skin);
-                Feet(lHip, rHip, lFo, rFo, foot, boot);
+                if (!(HandsFeet != null && HandsFeet.DrawsHands(i))) { Ball(lHa, hand, skin); Ball(rHa, hand, skin); }
+                if (!(HandsFeet != null && HandsFeet.DrawsFeet(i))) Feet(lHip, rHip, lFo, rFo, foot, boot);
                 return;
             }
 

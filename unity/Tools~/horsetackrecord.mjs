@@ -1,8 +1,8 @@
-// What the Unity port's horse tack view (slice G7b, unity/Assets/Hacs/Viewer/Horse) is given of a horse beyond G7's HORSE block: HRPL v9's TACK block of a
+// What the Unity port's horse tack view (slice G7b, unity/Assets/Hacs/Viewer/Horse) is given of a horse beyond G7's HORSE block: HRPL v10's TACK block of a
 // fighter who rides. Written from here by the recorder (replay.mjs), read by the golden tool and the bake (golden/horsetack.mjs, horsetackbake.mjs) and by
 // the C# reader (RecordedJsFrames), so the file and the golden cannot disagree.
 //
-// TACK (v9, after the fighter's OUTFIT block; only for a fighter who has a horse):
+// TACK (v10, after the fighter's FACE block; only for a fighter who has a horse):
 //   str corner                    horse.corner ('red', 'blue' or ''): horsemesh.js `dyed`, the saddle cloth's colour (blue: a blue cloth, else red)
 //   u8 finished                   1 if horse.finish is an object (mountOf), else 0 (and nothing below)
 //   str style                     finish.style ('fluted', 'etched', 'plain', or '' unset): horseview.js horseModelFor's `style`, read only on a plate bard

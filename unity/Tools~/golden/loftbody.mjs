@@ -29,6 +29,7 @@ import { f64, load, root } from './run.mjs';
 import { bodyRecord, bodyRecordSource, crowdTemplates } from '../bodyrecord.mjs';
 import { skipDress } from '../dressrecord.mjs';
 import { skipTack } from '../horsetackrecord.mjs';
+import { skipFace } from '../facerecord.mjs';
 
 const OUT = join(root, 'unity', 'Assets', 'Hacs', 'Viewer', 'Tests', 'Golden', 'loftbody.json');
 const REPLAYS = join(root, 'unity', 'Assets', 'Hacs', 'Viewer', 'Replays');
@@ -119,7 +120,7 @@ function readReplay(name) {
   const version = u16();
   // (v6, slice G6: a SHIELDS table after the weapons, 22 ARMS channels a man; the particles and the body blocks are as before)
   // (v8, slice G5c: an EXPR block of 15 bytes a man drawn in full at the end of each frame; skipped below)
-  if (version < 2 || version > 9) throw new Error(`${name}: HRPL v${version}, this reads v2 to v9`);
+  if (version < 2 || version > 10) throw new Error(`${name}: HRPL v${version}, this reads v2 to v10`);
   u16();
   f32r();
   u16();
@@ -155,8 +156,9 @@ function readReplay(name) {
     if (version >= 4 && horse) { at += 2; str(); str(); str(); at += 1 + 1 + 4; }
     // (v7, G4-W0: the OUTFIT block, dressrecord.mjs; none of the body's)
     if (version >= 7) at = skipDress(raw, at);
-    // (v9, slice G7b: the TACK block of a man who rides, horsetackrecord.mjs)
-    if (version >= 9 && horse) at = skipTack(raw, at);
+    if (version >= 9) at = skipFace(raw, at); // FACE (v9, G5a: facerecord.mjs)
+    // (v10, slice G7b: the TACK block of a man who rides, horsetackrecord.mjs)
+    if (version >= 10 && horse) at = skipTack(raw, at);
     // (v6, slice G6: 22 ARMS channels a man)
     channels.push(45 + 6 + 6 + 3 + horse + (version >= 6 ? 22 : 0));
   }

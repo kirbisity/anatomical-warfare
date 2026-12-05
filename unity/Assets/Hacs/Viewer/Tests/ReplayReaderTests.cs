@@ -197,9 +197,9 @@ namespace Hacs.Viewer.Tests
         {
             Assert.Throws<InvalidDataException>(() => RecordedJsFrames.FromBytes(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }));
             var wrong = new byte[16];
-            wrong[0] = (byte)'H'; wrong[1] = (byte)'R'; wrong[2] = (byte)'P'; wrong[3] = (byte)'L'; wrong[4] = 10;
+            wrong[0] = (byte)'H'; wrong[1] = (byte)'R'; wrong[2] = (byte)'P'; wrong[3] = (byte)'L'; wrong[4] = RecordedJsFrames.Version + 1; // (one past the newest the reader knows)
             var ex = Assert.Throws<InvalidDataException>(() => RecordedJsFrames.FromBytes(wrong));
-            StringAssert.Contains("version 10", ex.Message);
+            StringAssert.Contains("version " + (RecordedJsFrames.Version + 1), ex.Message);
         }
 
         [Test]

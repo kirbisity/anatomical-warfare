@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Hacs.Viewer.Env;
 using UnityEngine.Rendering;
 
 namespace Hacs.Viewer
@@ -30,6 +31,12 @@ namespace Hacs.Viewer
         private float _sunIntensity;
         private Quaternion _sunRotation;
         private LightShadows _sunShadows;
+
+        /// <summary>The official look (slice L1): the open air's far hills, litter, track and painted sky are not drawn (the dome and the haze are the air's; the land is L2's), the ground reaches the horizon. Set before <see cref="Build"/>.</summary>
+        public bool Official;
+
+        /// <summary>The scene's sun light, once a place has been lit (null before).</summary>
+        public Light Sun => _sun;
 
         /// <summary>The place now standing (null: none of the places this draws).</summary>
         public PlaceSpec Spec => _spec;
@@ -126,22 +133,29 @@ namespace Hacs.Viewer
         {
             PlaceSpec s = _spec;
             // the sky: daySky, a ball of radius 52 (SphereGeometry(52, 32, 16)), the ball round the camera (the JS's is round the origin)
-            Texture2D skyTexture = Own(PlaceTextures.Sky(7));
-            var ball = new GameObject("Sky");
-            ball.transform.SetParent(_root, false);
-            ball.AddComponent<MeshFilter>().sharedMesh = Own(PlaceMeshes.Sphere(PlaceTextures.SkyRadius, 32, 16, System.Math.PI, "HacsSky"));
-            var skyMaterial = Own(new Material(_sky) { mainTexture = skyTexture });
-            skyMaterial.SetColor(ColourId, new Color(1, 1, 1, (float)s.Light.SkyOpacity));
-            var skyRenderer = ball.AddComponent<MeshRenderer>();
-            skyRenderer.sharedMaterial = skyMaterial;
-            skyRenderer.shadowCastingMode = ShadowCastingMode.Off;
-            skyRenderer.receiveShadows = false;
-            _skyBall = ball.transform;
+            if (!Official)
+            {
+                Texture2D skyTexture = Own(PlaceTextures.Sky(7));
+                var ball = new GameObject("Sky");
+                ball.transform.SetParent(_root, false);
+                ball.AddComponent<MeshFilter>().sharedMesh = Own(PlaceMeshes.Sphere(PlaceTextures.SkyRadius, 32, 16, System.Math.PI, "HacsSky"));
+                var skyMaterial = Own(new Material(_sky) { mainTexture = skyTexture });
+                skyMaterial.SetColor(ColourId, new Color(1, 1, 1, (float)s.Light.SkyOpacity));
+                var skyRenderer = ball.AddComponent<MeshRenderer>();
+                skyRenderer.sharedMaterial = skyMaterial;
+                skyRenderer.shadowCastingMode = ShadowCastingMode.Off;
+                skyRenderer.receiveShadows = false;
+                _skyBall = ball.transform;
+            }
 
             // the ground: a plane lying in x and z, the painted speckle tiled `repeat` times across it
             Texture2D speckle = Own(PlaceTextures.Ground(s.GroundBase, s.Speckle, s.Strokes, s.Repeat, 11));
             var groundMaterial = Own(new Material(_ground) { mainTexture = speckle });
-            Add(Own(PlaceMeshes.Plane((float)s.PlaneX, (float)s.PlaneZ, s.Repeat)), Vector3.zero, Quaternion.identity, Vector3.one, new Color32(255, 255, 255, 255), false, groundMaterial);
+            // (the official look's ground runs out to the land's reach, the speckle at the same size)
+            float reach = Official ? (float)(EnvConfig.Terrain.Reach * 2) : (float)s.PlaneX;
+            float reachZ = Official ? reach : (float)s.PlaneZ;
+            Add(Own(PlaceMeshes.Plane(reach, reachZ, s.Repeat * reach / (float)s.PlaneX)), Vector3.zero, Quaternion.identity, Vector3.one, new Color32(255, 255, 255, 255), false, groundMaterial);
+            if (Official) { BuildRail(s); return; }
             if (s.TrackX > 0)
             {
                 // the hoof-churned track: 0.35 opaque, 4 mm over the ground
@@ -170,6 +184,11 @@ namespace Hacs.Viewer
             Add(Own(PlaceMeshes.Litter(tufts, false)), Vector3.zero, Quaternion.identity, Vector3.one, Rgb(s.TuftColour, 1f), false, _instanced);
             Add(Own(PlaceMeshes.Litter(stones, true)), Vector3.zero, Quaternion.identity, Vector3.one, Rgb(s.StoneColour, 1f), false, _instanced);
 
+            BuildRail(s);
+        }
+
+        private void BuildRail(PlaceSpec s)
+        {
             if (s.HasRail)
             {
                 // weathered silver-grey oak (props/rural.js: its texture and the per-post tint are not ported: one grey)
@@ -212,7 +231,7 @@ namespace Hacs.Viewer
         /// Set the scene's light, fog and background for the place standing, on <paramref name="camera"/>: the hemisphere as trilight ambient, the key spot,
         /// the rim, the sun (the scene's own directional light), the linear fog. False (nothing set) when no place of this is standing.
         /// </summary>
-        public bool ApplyLight(Camera camera)
+        public bool ApplyLight(Camera camera, EnvRig rig = null)
         {
             if (_spec == null) return false;
             SaveSun();
@@ -254,6 +273,14 @@ namespace Hacs.Viewer
                 _sun.intensity = (float)l.Sun;
                 _sun.shadows = LightShadows.Soft;
                 _sun.transform.rotation = Quaternion.LookRotation(-new Vector3((float)PlaceRig.SunPosition[0], (float)PlaceRig.SunPosition[1], -(float)PlaceRig.SunPosition[2]));
+            }
+            // the official look: the place's air (the open air) or the hall's lamps over what the page's rig set (slice L1)
+            if (rig != null)
+            {
+                rig.Apply(_spec.Place, camera, _sun);
+                _rim.enabled = false;
+                if (rig.OpenAir) _key.enabled = false;
+                else _key.intensity *= rig.HallKeyGain;
             }
             return true;
         }

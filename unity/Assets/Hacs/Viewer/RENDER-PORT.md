@@ -162,6 +162,23 @@ the ring (duel, staff, 2v2), the open field (mounted: the world has no place, an
   `Math.random` too (seeded here, `PlaceSpec.HillSeed`).
 - **Lighting.** `lightPlace` and `applyWeather`'s numbers are set as the scene's parameters (linear fog, the hemisphere as trilight ambient, the key
   spot, the rim, the sun); the shading is Unity's.
+## The official look's air (L1)
+
+The official look is probe-lite plus the open air. The ring is a hall (the hall's SH probe, the key times `keyGain`, no sun, no rim, the place's own fog); the field and Sarhu are
+the open air (`env/`'s air state, the sun, the haze, the sky dome, the post chain). `BattleViewer.Official` (the `L` key; default on) and `ViewerCapture -look official|classic`.
+
+- **Contract.** `Env/EnvGlobals.cs` names every shared uniform as the JS does (`uEnv*`, `uHacsLook`, `uHacsSH`, `uHacsProbe`); `Shaders/HacsEnv.cginc` is the JS's GLSL as HLSL
+  (haze, sky, cloud, the air walk, the film curve, the probe's irradiance); `HacsEnvConfig.g.cginc` and `Env/Air/EnvConfig.g.cs` are generated from `src/env/config.js`
+  (`unity/Tools~/gen-envconfig.mjs`, `--check`). Surface shaders opt in with `HacsEnvLit.cginc` (see its head): a lighting model, `finalcolor:hacsFinal`, `worldPos` in `Input`.
+- **Code.** `Env/Air/` is the processor's port (noise picture, air state, tone and meter, cloud share, probe-lite), golden-exact against `Tests/Golden/envair.json`
+  (`unity/Tools~/golden/envair.mjs`, the JS's own code; scalars at 1e-12). `Env/EnvRig.cs` sets the scene (sun, haze, cloud, wind, probe, camera), `EnvPost.cs` is the frame's passes
+  (`Hacs/EnvPost`), `EnvSteel.cs` bakes what steel mirrors (`Hacs/SteelCube`), `Hacs/SkyEnv` is the dome.
+- **Left out (later slices).** The near map, the cover and the bodies are neutral until L2 and L3 set them (`EnvGlobals.SetNearMap`, `SetBodies`); the place's own sun map, the wet and
+  snow layers, falling particles, the pressed ground, the crowns' cover in the frame's air share. In the official open air the far hills, litter, track and painted sky are not drawn
+  (the land is L2's): the painted ground runs to the land's reach.
+- **Source quirk.** `post.js:53` reads `tune.bloomFrom` where `tune` is `ENV.tone` (the bloom's default `bloomFrom` is in `ENV.post`): a grade with none gives `undefined`, and the draw
+  (`post.js:408`) falls back to `ENV.post.bloomFrom` with `??`. Same result, ported as it is (`EnvTone.BloomFrom` is nullable).
+
 ## The base body (G3)
 
 The page's default body is `src/basebody.js`: a modelled human skin, with no head, hands or feet, placed on each man by his build
@@ -235,6 +252,22 @@ The sallet with its bevor, the kabuto with its menpo mask, the plumes and crest,
   `updateTail`, `updateStirrups`, `updateReins`). The hang runs on the frame number: a step of 1 to 3 frames is dt delta/60, any other (a seek) resets the chains.
 - Bones: the horse's 15 plus 7 (`HorseTackRenderer.BonesPerHorse` = 22): 15/16 the irons, 17/18 the leathers, 19 the neck's world matrix, 20 the head's, 21 the world (reins).
   Static pieces carry `uv2` = bone and `uv3` = (1,0,0,0); mane = 19, tail = 0, reins = 21 (lines). Drawn with `Hacs/Armour` (modes body, steel, tile), instanced per submesh.
-- HRPL v9 adds a TACK block after the dress record of a fighter with a horse: corner colour, and `horse.finish` (style, steel, lace, cloth, gold). `horsetackrecord.mjs`.
+- HRPL v10 adds a TACK block after the FACE block (order OUTFIT v7, FACE v9, TACK v10) of a fighter with a horse: corner colour, and `horse.finish` (style, steel, lace, cloth, gold). `horsetackrecord.mjs`.
 - The look hooks: L1 (the official look) takes over `HorseTackRenderer.Materials(tile, kind, lace)` (and `TintOf` for the finish colours).
 - Captures: `ViewerCapture.CaptureHorse -captureOut DIR [-captureFight mounted -captureFrames 0,150,300 -captureRider N]`: three-quarter, side and head close.
+
+## Heads and photo faces (G5a)
+
+The head of a man drawn in full is the page's: the 72 x 117 lattice of `head.js` (five base heads mixed by `faceMorph`'s shares, the per-face PCA residual, the skirt, the neck join into the
+lofted body) with the photographed face's maps. Ported to C# in `Viewer/Face` and bit-exact against `Tests/Golden/head.json` (`unity/Tools~/golden/head.mjs`, `--check`).
+- Data: `Resources/hacs-faces.bytes` (the base heads, PCA tables, manifest) and `Resources/Faces/*` (478 maps copied byte for byte from `assets/faces`) from `unity/Tools~/gen-faces.mjs`.
+  `FaceTextureImport` sets the import: albedo CompressedHQ sRGB, every other map uncompressed linear (read as numbers; the normal maps are NOT Unity normal maps), pores repeat.
+- HRPL v9 (v8 is G5c's EXPR) adds a FACE block after OUTFIT (`facerecord.mjs`, `replay.mjs`'s header says each field): the helm kind and flags, the morph inputs, and the cast (photoFaceFor's
+  result, order dependent: the leads are cast first). The cast is recorded, never recomputed. A file older than v9 has no cast: its men keep G1's ball head.
+- Order of the page's builds matters twice. `headJawLine` caches by sex and morph weights to two places (a later head with the same key gets the first's line: kept), so the C# tests call
+  `HeadJaw.Forget()` and replay the golden's order. The lattice and neck join run on the page's correctly rounded sin/cos; the recorder steps on Node's.
+- Crowd rule: more than 8 men means the leads in full and the rest painted coarse heads (37 x 59, Lambert vertex colour, `_PAINTED`) on their template's head. A closed helm (great helm, stechhelm, bascinet,
+  proximity hood) means no head drawn. `HeadRenderer` draws one instanced batch a head shape; `HacsFace.shader` is a surface shader with `LightingHacsSkin` (wrap 0.5, fill 1).
+- Geometry is built in the JS's axes and mirrored at the mesh (negate z, flip winding, tangent w negated).
+- Left out: expression (G5c's EXPR is recorded and not yet read by the head), the eye and mouth rig motion, the hair cards' lighting, the ink outline, `fitHeadgear`/`fitMasksToFace`.
+- `FaceCapture` (Hacs / Viewer: `-executeMethod Hacs.Viewer.Editor.FaceCapture.Capture -captureOut DIR [-faces duel:1:150,...]`) takes the head close-ups.

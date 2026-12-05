@@ -27,6 +27,7 @@ import { f64, load, root } from './run.mjs';
 import { POSE_QUANTUM } from '../horserecord.mjs';
 import { skipDress } from '../dressrecord.mjs';
 import { skipTack } from '../horsetackrecord.mjs';
+import { skipFace } from '../facerecord.mjs';
 
 const OUT = join(root, 'unity', 'Assets', 'Hacs', 'Viewer', 'Tests', 'Golden', 'horses.json');
 const REPLAYS = join(root, 'unity', 'Assets', 'Hacs', 'Viewer', 'Replays');
@@ -421,7 +422,7 @@ function readReplay(name) {
   if (raw.toString('latin1', 0, 4) !== 'HRPL') throw new Error(`${name}: not HRPL`);
   at = 4;
   const version = u16();
-  if (version < 5 || version > 9) throw new Error(`${name}: HRPL v${version}, this reads v5 to v9`);
+  if (version < 5 || version > 10) throw new Error(`${name}: HRPL v${version}, this reads v5 to v10`);
   u16();
   f32r();
   u16();
@@ -464,7 +465,8 @@ function readReplay(name) {
       f.horse.gallop = f32r();
     }
     if (version >= 7) at = skipDress(raw, at); // OUTFIT (v7, G4-W0: dressrecord.mjs)
-    if (version >= 9 && f.horse) at = skipTack(raw, at); // TACK (v9, G7b: horsetackrecord.mjs)
+    if (version >= 9) at = skipFace(raw, at); // FACE (v9, G5a: facerecord.mjs)
+    if (version >= 10 && f.horse) at = skipTack(raw, at); // TACK (v10, G7b: horsetackrecord.mjs)
     fighters.push(f);
   }
   const state = fighters.map((f) => new Int32Array(f.channels));

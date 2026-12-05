@@ -20,6 +20,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { f64, load, root } from './run.mjs';
 import { bodyRecord, bodyRecordSource, baseRecord, baseRecordSource, baseScalars } from '../bodyrecord.mjs';
+import { morphInputs } from '../facerecord.mjs';
+import { installPageMath, restoreNodeMath } from '../threelite.mjs';
 
 const OUT = join(root, 'unity', 'Assets', 'Hacs', 'Viewer', 'Tests', 'Golden', 'basebody.json');
 
@@ -74,6 +76,7 @@ function make() {
   const fightWorlds = {};
   const bodies = [];
   const topology = {};
+  const neckJoin = [];
   for (const spec of BODIES) {
     let body;
     if (spec.fight) {
@@ -111,6 +114,34 @@ function make() {
     const joints = base.baseBindJoints(baked, named, body.heightM, record.apart, body.lengths.wristToFist);
     const scalars = baseScalars(record);
     const record0 = bodyRecord(R, body);
+    // G5a: the same skin with the neck run up under the photo head's jaw line (basebody.js neckUnderHead: NECK_JOIN.photoHead), on the page's own
+    // sine and cosine (headJawLine's cosine series). Only the points it changes are written, with the morph's inputs it is given. The jaw lines
+    // are kept by key in the JS, so the men are joined in this order (the C# test builds them in it, from none).
+    base.NECK_JOIN.photoHead = true;
+    installPageMath();
+    const joined = B.buildLoftBodyWithParts(body, { ...L.baseLoftOptions(false), base: { skipFit: true }, hideCovered: false });
+    restoreNodeMath();
+    base.NECK_JOIN.photoHead = false;
+    const changed = [];
+    const joinedPositions = slice(joined.positions, 3);
+    const joinedNormals = slice(joined.normals, 3);
+    const plainPositions = slice(built.positions, 3);
+    const plainNormals = slice(built.normals, 3);
+    for (let vertex = 0; vertex < count; vertex += 1) {
+      let differs = false;
+      for (let axis = 0; axis < 3; axis += 1) {
+        if (joinedPositions[vertex * 3 + axis] !== plainPositions[vertex * 3 + axis] || joinedNormals[vertex * 3 + axis] !== plainNormals[vertex * 3 + axis]) differs = true;
+      }
+      if (differs) changed.push(vertex);
+    }
+    neckJoin.push({
+      key: spec.key,
+      female: sex === 'female',
+      morph: f64s(morphInputs(body)),
+      changed: b64(Uint16Array.from(changed)),
+      positions: b64(Float32Array.from(changed.flatMap((vertex) => [0, 1, 2].map((axis) => joinedPositions[vertex * 3 + axis])))),
+      normals: b64(Float32Array.from(changed.flatMap((vertex) => [0, 1, 2].map((axis) => joinedNormals[vertex * 3 + axis])))),
+    });
     bodies.push({
       key: spec.key,
       source: spec.fight ? `${spec.fight} fighter ${spec.fighter} (${body.inputs.name})` : `roster ${spec.roster} (${body.inputs.name})`,
@@ -128,7 +159,7 @@ function make() {
       skinWeight: b64(slice(built.skinWeight, 4)),
     });
   }
-  const json = { version: 1, source: 'unity/Tools~/golden/basebody.mjs', topology, bodies };
+  const json = { version: 1, source: 'unity/Tools~/golden/basebody.mjs', topology, bodies, neckJoin };
   return `${JSON.stringify(json, null, 1)}\n`;
 }
 

@@ -19,6 +19,7 @@ namespace Hacs.Viewer
         public const string InstancedShader = "Hacs/Instanced", SkinnedShader = "Hacs/Skinned", PropShader = "Hacs/Props";
         public const string HorseShader = "Hacs/SkinnedHorse";
         public const string ArmourShader = "Hacs/Armour";
+        public const string FaceShader = "Hacs/Face";
         private static readonly float[] Speeds = Playback.Speeds;
         private static readonly string[] SpeedLabels = SpeedLabelsOf(Speeds);
         // (the controls' widths, made once: GUILayout.Width makes an option, and a params call an array, each time)
@@ -35,6 +36,12 @@ namespace Hacs.Viewer
         // the places' ground, overlay and sky (slice G8: Hacs/Ground, Hacs/Overlay, Hacs/Sky)
         [SerializeField] private Material groundMaterial, overlayMaterial, skyMaterial;
         [SerializeField] private Material horseMaterial;
+        // (slice L1: the official look, the open air's sky, haze and film and the probe-lite light rig, is the default; L switches to the classic one)
+        [SerializeField] private bool official = true;
+        [SerializeField] private Shader[] envShaders = Array.Empty<Shader>();
+        // the photo heads' (slice G5a: Hacs/Face, and its _PAINTED variant for a crowd's)
+        [SerializeField] private Material faceMaterial, paintedFaceMaterial;
+        private HeadRenderer _heads;
 
         private readonly Playback _playback = new Playback();
         private readonly OrbitRig _rig = new OrbitRig();
@@ -102,14 +109,26 @@ namespace Hacs.Viewer
             overlayMaterial = overlay;
             skyMaterial = sky;
         }
+        /// <summary>The official look's shaders (slice L1: Hacs/SkyEnv, Hacs/EnvPost, Hacs/SteelCube), held so that a player build has them (the rig finds them by name).</summary>
+        public void ConfigureEnv(Shader[] shaders) => envShaders = shaders;
+
         /// <summary>The horses' material (slice G7: Hacs/SkinnedHorse), kept apart from <see cref="Configure"/>.</summary>
         public void ConfigureHorses(Material mat) => horseMaterial = mat;
+        /// <summary>The photo heads' materials (slice G5a: Hacs/Face, and the same with _PAINTED for a crowd's).</summary>
+        public void ConfigureFaces(Material face, Material painted)
+        {
+            faceMaterial = face;
+            paintedFaceMaterial = painted;
+        }
+        public HeadRenderer Heads => _heads;
 
         private void Awake() => Prepare();
 
         private void OnDestroy()
         {
             _bodies?.Dispose();
+            _heads?.Dispose();
+            _figures?.HandsFeet?.Dispose();
             _horses?.Dispose();
         }
 
@@ -134,8 +153,12 @@ namespace Hacs.Viewer
             // (G4-W2: the page's helmets, plumes, crests and scabbards, where the duel's men have them baked; the others keep G1's ellipsoid)
             HelmetMeshes helmets = HelmetMeshes.FromResources();
             if (helmets != null) _figures.Helmets = _helmets = new HelmetDresser(helmets);
+            // (the hands and feet the page draws on the men drawn in full, slice G4-W3: lit as the props are)
+            if (propMaterial == null) propMaterial = new Material(FindShader(PropShader));
+            propMaterial.enableInstancing = true;
+            _figures.HandsFeet = new HandsFeetRenderer(propMaterial, material);
             _bodies = new BodyRenderer(skinMaterial);
-            _arena = new ArenaView(transform, material, groundMaterial, overlayMaterial, skyMaterial);
+            _arena = new ArenaView(transform, material, groundMaterial, overlayMaterial, skyMaterial) { Official = official };
             if (horseMaterial == null) horseMaterial = new Material(FindShader(HorseShader));
             horseMaterial.enableInstancing = true;
             // (G7b: the horses' tack, bard and hair, baked by unity/Tools~/golden/horsetack.mjs; none where the file or the armour shader is not there)
@@ -144,7 +167,14 @@ namespace Hacs.Viewer
             Shader armour = Shader.Find(ArmourShader);
             if (tackBytes != null && armour != null) tack = new HorseTackRenderer(TackFile.FromBytes(tackBytes.bytes), armour);
             _horses = new HorseRenderer(horseMaterial, tack);
-            
+            // (slice G5a: the photo heads; a viewer put together without the face materials draws G1's balls)
+            if (faceMaterial != null && paintedFaceMaterial != null)
+            {
+                faceMaterial.enableInstancing = true;
+                paintedFaceMaterial.enableInstancing = true;
+                _heads = new HeadRenderer(faceMaterial, paintedFaceMaterial);
+            }
+
             _loaded = new IFrameSource[replays.Length];
             _pickerLabels = new string[replays.Length];
             for (int i = 0; i < replays.Length; i++) _pickerLabels[i] = replays[i].name;
@@ -196,6 +226,8 @@ namespace Hacs.Viewer
             _playback.Open(source.FrameCount, source.FrameSeconds);
             _arena.Build(source.Arena);
             _bodies.Build(source);
+            _heads?.Build(source, _bodies);
+            _figures.HandsFeet.Build(source, _bodies);
             _horses.Build(source);
             _names = new string[source.FighterCount];
             for (int i = 0; i < _names.Length; i++)
@@ -256,10 +288,28 @@ namespace Hacs.Viewer
             _rig.Place(viewCamera.transform);
             AfterCameraPlaced?.Invoke(this);
             _arena.Follow(viewCamera.transform.position);
+            _arena.UpdateAir(viewCamera, frame * (double)_source.FrameSeconds);
             _bodies.Draw(_source, _mix, viewCamera);
             _helmets?.Draw(_source, _bodies, _a.Frame);
             _horses.Draw(_source, _bodies.Posed, _bodies, _a.Frame);
-            _figures.Draw(_source, _bodies.Posed, _bodies, _horses);
+            _heads?.Draw(_source, _bodies, viewCamera);
+            _figures.Draw(_source, _bodies.Posed, _bodies, _horses, _heads);
+        }
+
+        /// <summary>The official look (true) or the classic one: the place is built and lit again at once.</summary>
+        public bool Official
+        {
+            get => _arena != null ? _arena.Official : official;
+            set
+            {
+                official = value;
+                if (_arena == null) return;
+                _arena.Official = value;
+                if (_source == null) return;
+                _arena.Build(_source.Arena);
+                if (!_arena.ApplyLight(viewCamera)) return;
+                _arena.Follow(viewCamera.transform.position);
+            }
         }
 
         /// <summary>The camera put on the fight at once, as a new fight's (the captures use it after a seek).</summary>
@@ -340,6 +390,7 @@ namespace Hacs.Viewer
                 case KeyCode.F: _rig.Follow = !_rig.Follow; e.Use(); break;
                 case KeyCode.Home: _rig.Reset(); _snap = true; e.Use(); break;
                 case KeyCode.T: _showTicker = !_showTicker; e.Use(); break;
+                case KeyCode.L: Official = !Official; e.Use(); break;
                 case KeyCode.Tab: if (replays.Length > 0) Open((_current + 1) % replays.Length); e.Use(); break;
             }
         }

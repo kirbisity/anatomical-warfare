@@ -12,13 +12,27 @@
 //   node unity/Tools~/replay.mjs --fight duel --hash recorded|plain   that hash alone, of a recorded or an unrecorded run
 //   node unity/Tools~/replay.mjs --list               the fights
 //
-// ---- HRPL format, version 9 (v8 to v1 below it) ----------------------------------------------------------------------------
-// Version 9 (slice G7b, the horse's tack) is version 8 with, for a fighter who rides, a TACK block after his OUTFIT block (horsetackrecord.mjs says
-// what: horse.corner, which colours the saddle cloth, and horse.finish, the bard's finish). Files of versions 1 to 8 are still read; they have no TACK
-// block, and their horses are drawn without tack by a reader that finds no baked model for them (the C# builds none: hacs-horsetack.bytes holds them).
+// ---- HRPL format, version 10 (v9 to v1 below it) ----------------------------------------------------------------------------
+// Version 10 (slice G7b, the horse's tack) is version 9 with, for a fighter who rides, a TACK block after his FACE block, the last of his header
+// (OUTFIT v7, FACE v9, TACK v10; horsetackrecord.mjs says what: horse.corner, which colours the saddle cloth, and horse.finish, the bard's finish).
+// Files of versions 1 to 9 are still read; they have no TACK block, and their horses are drawn without tack by a reader that finds no baked model
+// for them (the C# builds none: hacs-horsetack.bytes holds them).
+//
+// ---- version 9 ---------------------------------------------------------------------------------------------------------------
+// Version 9 (slice G5a, heads and photo faces) is version 8 with each fighter's FACE block after his OUTFIT block (the last of his
+// header): facerecord.mjs says what each field is. str helm kind ('' none), u8 helm flags (1 closed, 2 hides the
+// hair, 4 shows the beard, 8 open face), f64 morph[6] (facemorph.js faceMorphWeights' inputs: bmi, smi, bodyFat, exercise, frame, age),
+// u8 cast (0: no photo face, nothing follows; else) u16 face (the index in assets/faces/manifest.json's faces), u32 skin, u32 hair, u32
+// paint (the scalp's colour: the look's hairColor else the hair) ARGB, f64 jitter[3] (width, eyeRow, mouthRow), f64 detail[6] (seed,
+// stubble, freckles, moles, redness, wrinkles), f64 age, str hairStyle, str facialHair, str hairLength, str hairScalp, f64 hairStubble
+// (-1 none). The cast is photoFaceFor's, dealt in the page's own order (main.js rebuildViews: the leads first), never recomputed.
+// A v8 or older file has none: its men are drawn as G1 drew them, with the look's skin. v9 carries the EXPR block as v8 does.
+//
+// ---- version 8 ---------------------------------------------------------------------------------------------------------------
 // Version 8 (slice G5c, the face's life) is version 7 with an EXPR block at the end of each frame, after the last fighter's channels: for each
 // fighter drawn in full (BASE present), in order, exprrecord.mjs EXPR_BYTES (15) bytes: the ten expression weights of faceexpr.js, the face rig's
 // lid, mouth, brow and flush targets and the head's damage (exprrecord.mjs says what each is, and what is not recorded). v8 carries OUTFIT as v7 does.
+//
 // Version 7 (slice G4-W0, the dress) is version 6 with each fighter's OUTFIT block after his HORSE block (dressrecord.mjs says what and
 // why: his faction, his second weapon, and his inputs as a typed value tree in the JS's key order: what the dress code reads) and the
 // events 'accessory' and 'severed' kept (a prop or helmet knocked off, a limb cut: a is the man it happened to, b is -1, text the piece,
@@ -42,7 +56,7 @@
 // The file is ONE gzip stream (Unity reads it with System.IO.Compression.GZipStream, no tool needed). Inside it, little-endian,
 // no padding:
 //
-//   "HRPL" u16 version(=9; 8: no TACK blocks; 7: no EXPR blocks; 6: no OUTFIT blocks; 5: no SHIELDS table, no ARMS channels; 4: no place string; 3: no HORSE blocks, 2: no BASE blocks; 1: no BODY blocks) u16 0
+//   "HRPL" u16 version(=10; 9: no TACK blocks; 8: no FACE blocks; 7: no EXPR blocks; 6: no OUTFIT blocks; 5: no SHIELDS table, no ARMS channels; 4: no place string; 3: no HORSE blocks, 2: no BASE blocks; 1: no BODY blocks) u16 0
 //   f32 stepHz            the source's step rate (60: tools run think + step at 1/60 s)
 //   u16 stride            source steps per recorded frame (1: every step); one frame lasts stride / stepHz seconds
 //   u32 frames            frame 0 is the world as made (after any set piece), frame k the world after k * stride steps
@@ -67,7 +81,7 @@
 //           headRadius), f64 segments[9][4] (bodyrecord.mjs SEGMENTS: trunk lUpperArm rUpperArm lForearm rForearm lThigh rThigh
 //           lShank rShank; each skinRadius muscleRadius tissue.muscle tissue.fat). Doubles: the loft is built from them exactly.
 //           OUTFIT (v7, written after the HORSE block below): str faction, str second, then his inputs as a value tree (dressrecord.mjs)
-//           TACK (v9, after OUTFIT, a fighter who rides): str corner, u8 finished, then (finished) str style and four tagged values (horsetackrecord.mjs)
+//           TACK (v10, after FACE, a fighter who rides): str corner, u8 finished, then (finished) str style and four tagged values (horsetackrecord.mjs)
 //           BASE (v3): u8 present (1: a man drawn in full, so on the base body; 0: a crowd man, drawn on the loft's crowd skin, and
 //           nothing follows), then f64 scalars[28] (apart across wristToFist starve waste neckGirth shoulderKeep, family[7], relief[10],
 //           armForms[4]: bodyrecord.mjs baseScalars; bodyrecord.mjs baseRecord says what each is and where the source reads it) and
@@ -102,10 +116,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { baseRecord, baseRecordSource, baseScalars, bodyRecord, bodyRecordSource, crowdTemplates, drawnInFull } from './bodyrecord.mjs';
+import { baseRecord, baseRecordSource, baseScalars, bodyRecord, bodyRecordSource, CROWD_DRAWING, crowdTemplates, drawnInFull } from './bodyrecord.mjs';
 import { DRESS_EVENTS, dressEventText, dressRecord, dressRecordSource, encodeDress } from './dressrecord.mjs';
 import { horsePose, horseRecord } from './horserecord.mjs';
 import { tackRecord, writeTack } from './horsetackrecord.mjs';
+import { faceRecordSource, faceRecords, writeFace } from './facerecord.mjs';
 import { exprBytes, exprFrame, exprRecordSource, newExpression, writeExpr } from './exprrecord.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -117,7 +132,7 @@ const argument = (name) => {
   return at >= 0 ? process.argv[at + 1] : undefined;
 };
 
-const VERSION = 9;
+const VERSION = 10;
 /** The channels a fighter has past his particles, weapons, shield centre and horse (v6): main weapon 9, off-hand weapon 9, shield 4. */
 const ARMS_CHANNELS = 22;
 // G8: the places the viewer draws as the page does (unity/Assets/Hacs/Viewer/Place; placegeom.mjs says where each comes from in render.js).
@@ -324,9 +339,11 @@ export async function loadSource() {
     const rig = await import('../../src/rig.js');
     return { updateArms: weaponview.updateArms, boneFrames: rig.boneFrames, coherentFrames: rig.coherentFrames, PARTICLES: body.PARTICLES };
   });
+  // (G5a: the photo faces' cast and what the heads need: facerecord.mjs. It wants the page's globals while it imports and while it runs.)
+  const faceSource = await withPage(() => faceRecordSource((path) => import(new URL(`../../${path}`, import.meta.url).href)));
   S_outfitOf = outfits.outfitOf;
   const expr = await exprRecordSource((path) => import(new URL(`../../${path}`, import.meta.url).href));
-  return { ...S, outfitOf: outfits.outfitOf, lookSkinHex: skin.lookSkinHex, P: body.P, bodyRecord: record, baseSource, dressSource, arms, expr };
+  return { ...S, outfitOf: outfits.outfitOf, lookSkinHex: skin.lookSkinHex, P: body.P, bodyRecord: record, baseSource, dressSource, arms, expr, faceSource };
 }
 
 const lite = await import('./threelite.mjs');
@@ -434,6 +451,10 @@ function record(S, key, { steps, men }) {
   const templates = crowdTemplates(S.bodyRecord, world.fighters);
   const full = drawnInFull(S.bodyRecord, world.fighters);
   const infos = world.fighters.map((fighter, index) => fighterInfo(S, fighter, horses[index], templates[index], full[index]));
+  // (G5a, v7: each man's FACE record, cast in the page's order: main.js rebuildViews. facerecord.mjs.)
+  const leads = new Set(['red', 'blue'].map((corner) => S.bodyRecord.leadOf(world.fighters, corner, 0)?.id));
+  const faces = withPageSync(() => faceRecords(S.faceSource, world.fighters, { crowd: world.fighters.length > CROWD_DRAWING, leads }));
+  faces.forEach((face, index) => { infos[index].face = face; });
   const table = { keys: [], entries: [] };
   // the shields held (a kind and the paint it takes: weaponview.js drawMounted), in the order first seen
   const shields = { keys: [], entries: [] };
@@ -659,7 +680,9 @@ function record(S, key, { steps, men }) {
     }
     // OUTFIT (v7, dressrecord.mjs)
     out.bytes(info.dress);
-    // TACK (v9, horsetackrecord.mjs)
+    // FACE (v9, facerecord.mjs)
+    writeFace(out, info.face);
+    // TACK (v10, horsetackrecord.mjs): after FACE
     if (info.horse) writeTack(out, info.horse.tack);
   }
   const frameBytes = body.done();

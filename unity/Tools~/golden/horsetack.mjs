@@ -1,5 +1,5 @@
 // The golden of slice G7b (the horse's mane, tail, tack and bard, unity/Assets/Hacs/Viewer/Horse): the page's own builders run in Node, on the horses of the pilot
-// fights (HRPL v9's TACK block) and a showcase of the barded ones. Node 22, no change to src/.
+// fights (HRPL v10's TACK block) and a showcase of the barded ones. Node 22, no change to src/.
 //
 //   node unity/Tools~/golden/horsetack.mjs           writes Resources/hacs-horsetack.bytes and Tests/Golden/horsetack.json
 //   node unity/Tools~/golden/horsetack.mjs --check   builds both again and compares them with the files on disk, ignoring line endings (exit 1 if they differ)
@@ -20,6 +20,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { f64, load, root } from './run.mjs';
 import { skipDress } from '../dressrecord.mjs';
+import { skipFace } from '../facerecord.mjs';
 import { horseOf, readTack } from '../horsetackrecord.mjs';
 import * as T from '../threelite.mjs';
 import { FrameNode, buildModel, encode, pageFunctions, PARTS, KINDS, sha } from '../horsetackbake.mjs';
@@ -102,7 +103,7 @@ function poseNodes(rig, s) {
   return { frame, neck, head, motion };
 }
 
-// ---- A recorded fight (HRPL v9) ---------------------------------------------------------------------------------------------------------------
+// ---- A recorded fight (HRPL v10) ---------------------------------------------------------------------------------------------------------------
 
 function readReplay(name) {
   const raw = gunzipSync(readFileSync(join(REPLAYS, `${name}.bytes`)));
@@ -117,7 +118,7 @@ function readReplay(name) {
   if (raw.toString('latin1', 0, 4) !== 'HRPL') throw new Error(`${name}: not HRPL`);
   at = 4;
   const version = u16();
-  if (version < 9) throw new Error(`${name}: HRPL v${version} has no TACK block: run unity/Tools~/replay.mjs`);
+  if (version < 10) throw new Error(`${name}: HRPL v${version} has no TACK block: run unity/Tools~/replay.mjs`);
   u16();
   f32r();
   u16();
@@ -161,6 +162,7 @@ function readReplay(name) {
       f.horse.gallop = f32r();
     }
     at = skipDress(raw, at);
+    at = skipFace(raw, at);
     if (f.horse) {
       const read = readTack(raw, at);
       f.horse.tack = read.tack;
