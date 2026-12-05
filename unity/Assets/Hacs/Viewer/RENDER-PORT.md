@@ -66,6 +66,9 @@ pipeline), so they are matched by eye in the captures and listed as differences.
 
 ## How replay data grows
 
+(HRPL is at v3: G6 added the SHIELDS table and each man's 22 ARMS channels after his horse's. `RecordedJsFrames` reads v1 to v3; a file without ARMS draws
+its weapons and shields as G1's rods and slabs.)
+
 A slice that needs more of a man than the particles adds a block to the replay format (HRPL, documented at the top of `replay.mjs`).
 1. Bump the version and append the block where it belongs. G2 put the `BODY` block after each fighter's horse.
 2. Write the block from a module that the golden tool shares (`bodyrecord.mjs`), so the replay and the golden can't disagree.
@@ -79,6 +82,29 @@ A slice that needs more of a man than the particles adds a block to the replay f
 Memory: the reader keeps the inflated file and a keyframe every 32 frames. Each frame takes (11 + 2 × channels) bytes a man, which is
 about 131 bytes for a man on foot. A 600-man replay holds about 82 KB a frame, so 1,200 frames take about 105 MB with the keyframes.
 The stress file, 601 frames, inflates to 49.6 MB.
+
+## Weapons and shields (G6): the page's meshes, built once by the JS and drawn from a data file
+
+The weapon and shield builders are some 2,000 lines of recipe over three.js's geometry classes. They are not ported to C#. They are run, unchanged, by a
+committed script, and the viewer draws what they build (this is the "data file converted by a script you write" of the method, not a hand copy):
+
+- `unity/Tools~/threelite.mjs` is the part of three.js r128 (the page's version) the builders call, written out: the primitives (Box, Cylinder, Cone,
+  Sphere, Torus, Lathe, Tube, Plane, Ring), CatmullRomCurve3 and QuadraticBezierCurve3 with their arc-length mapping and Frenet frames, Shape, ShapeGeometry
+  and ExtrudeGeometry with earcut 2.2 as r128 embeds it, `computeVertexNormals`, Matrix4, Quaternion, Euler and Object3D. `src/weaponview.js` is imported as
+  it is, with `THREE` and `document` set to these; a name three has that the builders never call is a Proxy that throws if it is built with.
+  Not written out: a bevel (the sica's and the scissors' blades ask for 1.5 to 2 mm of it: `ExtrudeGeometry` ignores it), a canvas texture's painting.
+- `unity/Tools~/weaponbake.mjs` flattens each built tree (the position, turn and scale of every piece, an `InstancedMesh`'s instances, a double-sided
+  material as two single-sided sets of triangles) to one mesh a kind: positions, normals, albedo, smoothness, metalness. A material that is the side's
+  colour (a standard's cloth, a painted shield's field) is built white and marked, and the viewer tints it with the colour the replay gives.
+- `unity/Tools~/golden/weapons.mjs` writes `Weapons/weaponmeshes.bytes` (what the viewer loads, 0.7 MB) and `Tests/Golden/weapons.json` (every kind's counts,
+  box and a sha256 of its bytes; the whole mesh of the pilots' kinds and of one kind for each hard primitive; the matrices `updateArms` gave at the sampled
+  frames). `--check` rebuilds both and compares. It also asserts three's own vertex and index counts for each primitive (r128's formulas).
+- `WeaponMeshFile` reads the data, `WeaponMeshes` mirrors it in z into Unity meshes (z and the normals' z negated, each triangle a, c, b), `WeaponPlacement`
+  makes the matrices, `WeaponRenderer` draws one instanced batch a kind, `Hacs/Props` lights them.
+- **Where a weapon stands** is `updateArms`' own matrix, not a rederivation: `replay.mjs` runs `updateArms` on each fighter (his bone frames from `rig.js`, a
+  stand-in for the scene) and records its weapon matrices' origin, +y and +z (the edge) and the shield's +z, in HRPL v3's ARMS channels. The edge's facing
+  depends on the forearm's bone, the bow's `facing`, `edgeUp`, the polearm's smoothed leading edge (a state kept between frames) and a staff's grip shift;
+  the recorder gets all of them by running the JS. `+x = y cross z`, and the quantised vectors are made orthonormal again in C#.
 
 ## The LOD rule (the JS's, ported)
 

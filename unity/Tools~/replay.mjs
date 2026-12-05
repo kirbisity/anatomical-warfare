@@ -12,7 +12,10 @@
 //   node unity/Tools~/replay.mjs --fight duel --hash recorded|plain   that hash alone, of a recorded or an unrecorded run
 //   node unity/Tools~/replay.mjs --list               the fights
 //
-// ---- HRPL format, version 2 -------------------------------------------------------------------------------------------------
+// ---- HRPL format, version 3 -------------------------------------------------------------------------------------------------
+// Version 3 (slice G6, weapons and shields) is version 2 with a SHIELDS table after WEAPONS and, in each frame after the horse, the ARMS
+// channels (below): where src/weaponview.js updateArms puts each weapon and the shield. Files of versions 1 and 2 are still read; their
+// weapons and shields are drawn as G1 drew them. A fighter's channel count is 45 + 6 + 6 + 3 + horse (+ 22 in v3).
 // Version 2 is version 1 with each fighter's BODY block (below, after his horse): what the Unity port's lofted body builds his skin
 // from (slice G2: unity/Tools~/bodyrecord.mjs says what each number is and where the source reads it). Version 1 files carry
 // none; a reader of both draws a v1 fighter as G1 did. Set-piece events (those before frame 0, the staff's throw) are kept, at
@@ -32,6 +35,8 @@
 //           f32 p0[3], f32 p1[3], f32 radius, u32 ARGB. Coordinates are the JS world's: x forward, y up, z to the left of a man facing +x
 //           (three.js, right handed); the viewer mirrors z.
 //   WEAPONS u8 count, each: str kind, f32 radius (m), f32 length (m), u32 ARGB colour (alpha 0: the steel's own)
+//   SHIELDS (v3) u8 count, each: str kind (a key of weapons.js SHIELDS), u32 paint ARGB (the colour a painted shield (the late Roman oval,
+//           the Germanic round: weaponview.js PAINTED_SHIELDS) takes from its wearer's cloth; 0: none, the shield's own)
 //   FIGHTERS u16 count, each: str name, str style, u8 corner (0 red, 1 blue), u32 ARGB corner colour (render.js CORNER_COLORS),
 //           u32 skin, u32 cloth (the outfit's top), u32 legs (its bottom), u32 armour, u32 helm (each ARGB, alpha 0: none),
 //           f32 radii[9]: head, trunk, upperArm, forearm, thigh, shank, hand, foot, neck (m, the body's skin radii),
@@ -54,6 +59,11 @@
 //             main[6], off[6]  a held weapon's tail and tip (x y z, x y z); both at the right hand while it is not held
 //             shield[3]      the shield's centre (at the left hand while none)
 //             horse[capsules * 6 + legs * 9]   the horse's body capsules (a, b) and its legs (root, knee, hoof), as the physics poses them
+//             ARMS[22] (v3): from the matrix weaponview.js updateArms (run here, on the fighter as the page runs it) gives the weapon in
+//                            his hand: main[9] and off[9], each origin xyz (the grip), the weapon's +y xyz (along it) and its +z xyz (the
+//                            edge's way), in quantum units (zeros while none is held); its +x is y cross z. Then shield[4]: the shield's
+//                            +z xyz (the way it faces: its x and y are made from it and the up, as updateArms makes them), in quantum
+//                            units, and its index in SHIELDS + 1 (a plain integer; 0: none)
 //   EVENTS  u32 count, each: u32 frame (the frame that first shows it), u8 kind (index in the kind table), i16 a, i16 b (fighter ids;
 //           -1: none), u16 text (index in the string table), i32 point[3] (quantum units; all 0 with no point)
 //           u8 kinds, each str; u16 strings, each str (u8 length)
@@ -77,7 +87,9 @@ const argument = (name) => {
   return at >= 0 ? process.argv[at + 1] : undefined;
 };
 
-const VERSION = 2;
+const VERSION = 3;
+/** The channels a fighter has past his particles, weapons, shield centre and horse (v3): main weapon 9, off-hand weapon 9, shield 4. */
+const ARMS_CHANNELS = 22;
 const STEP_HZ = 60;
 const QUANTUM = 0.001;
 const CORNER_COLOURS = { red: 0xc8262c, blue: 0x2457c5 };
@@ -265,7 +277,72 @@ async function loadSource() {
   const skin = await import('../../src/skintones.js');
   const body = await import('../../src/body.js');
   const record = await bodyRecordSource((path) => import(new URL(`../../${path}`, import.meta.url).href));
-  return { ...S, outfitOf: outfits.outfitOf, lookSkinHex: skin.lookSkinHex, P: body.P, bodyRecord: record };
+  // (G6: weaponview.js updateArms, run for the weapon's and the shield's matrices. It is view code and wants three.js and a page: the part of
+  // three it calls is threelite.mjs, and the globals are in place only while it is imported and called, never while the fight steps.)
+  const arms = await withPage(async () => {
+    const weaponview = await import('../../src/weaponview.js');
+    const rig = await import('../../src/rig.js');
+    return { updateArms: weaponview.updateArms, boneFrames: rig.boneFrames, coherentFrames: rig.coherentFrames, PARTICLES: body.PARTICLES };
+  });
+  S_outfitOf = outfits.outfitOf;
+  return { ...S, outfitOf: outfits.outfitOf, lookSkinHex: skin.lookSkinHex, P: body.P, bodyRecord: record, arms };
+}
+
+const lite = await import('./threelite.mjs');
+const pageGlobals = { THREE: lite.makeThree(), document: lite.makeDocument() };
+
+/** Run `run` with THREE and `document` the page's globals (threelite.mjs), and take them away again. */
+async function withPage(run) {
+  const had = { THREE: globalThis.THREE, document: globalThis.document };
+  Object.assign(globalThis, pageGlobals);
+  try {
+    return await run();
+  } finally {
+    for (const [name, value] of Object.entries(had)) {
+      if (value === undefined) delete globalThis[name];
+      else globalThis[name] = value;
+    }
+  }
+}
+
+function withPageSync(run) {
+  const had = { THREE: globalThis.THREE, document: globalThis.document };
+  Object.assign(globalThis, pageGlobals);
+  try {
+    return run();
+  } finally {
+    for (const [name, value] of Object.entries(had)) {
+      if (value === undefined) delete globalThis[name];
+      else globalThis[name] = value;
+    }
+  }
+}
+
+/** What updateArms reads of the page's view: no steel reflection, no camera light (so no glint of the blade). */
+const pageView = { steelEnv: null, camera: { position: { x: 0, y: 0, z: 0 } }, battleFx: null };
+
+/** The shield table's entry for what a fighter holds: its kind and the paint it takes from his cloth (weaponview.js drawMounted), by index + 1. */
+function shieldIndex(table, fighter) {
+  const { kind, spec } = fighter.shield;
+  const painted = spec.look === 'oval' || spec.look === 'germanic';
+  const paint = painted ? S_outfitOf(fighter.body.inputs).look.armor?.cloth ?? null : null;
+  const key = `${kind}:${paint ?? ''}`;
+  let at = table.keys.indexOf(key);
+  if (at < 0) {
+    at = table.keys.length;
+    table.keys.push(key);
+    table.entries.push({ kind, paint: paint ? argb(paint) : 0 });
+  }
+  return at + 1;
+}
+let S_outfitOf = null;
+
+/**
+ * One fighter's drawing state as updateArms keeps it (`fighterView`): no scene, only what updateArms reads (his bones' frames, the layer that
+ * shows him, a group to add the weapon to), and what it writes (`arms`: the weapon's matrix, the shield's).
+ */
+function armsView(fighter) {
+  return { fighter, layers: { skin: { visible: true } }, group: { add() {}, remove() {} }, frames: null, stale: true, arms: undefined, baked: false };
 }
 
 /** OPEN_PLAINS lives in render.js, which needs three.js in a page: its four ground colours and hills are copied here from render.js:1121-1146. */
@@ -309,10 +386,40 @@ function record(S, key, { steps, men }) {
   const templates = crowdTemplates(S.bodyRecord, world.fighters);
   const infos = world.fighters.map((fighter, index) => fighterInfo(S, fighter, horses[index], templates[index]));
   const table = { keys: [], entries: [] };
+  // the shields held (a kind and the paint it takes: weaponview.js drawMounted), in the order first seen
+  const shields = { keys: [], entries: [] };
+  const armViews = world.fighters.map((fighter) => armsView(fighter));
+
+  /** The ARMS channels of a fighter now (the format's): updateArms run on him, its matrices read. */
+  const armsChannels = (fighter, view, time) => {
+    const points = S.arms.PARTICLES.map((_, index) => S.point(fighter.x, index));
+    view.frames = S.arms.coherentFrames(S.arms.boneFrames(points, fighter.body), view.stale ? null : view.frames);
+    view.stale = false;
+    withPageSync(() => S.arms.updateArms(pageView, view, time));
+    const out = [];
+    const matrix = (object) => {
+      // (none held: its origin at the right hand, as the tail and tip are; a jump across the arena would not fit a delta)
+      if (!object) { for (let axis = 0; axis < 3; axis += 1) out.push(quantise(fighter.x[S.P.rHand * 3 + axis])); for (let i = 0; i < 6; i += 1) out.push(0); return; }
+      const e = object.matrix.elements;
+      for (const at of [12, 13, 14, 4, 5, 6, 8, 9, 10]) out.push(quantise(e[at]));
+    };
+    matrix(view.arms?.weapon);
+    matrix(view.arms?.second?.weapon);
+    const shield = view.arms?.shield;
+    // (the shield's drawing is kept while he holds it: drawMounted drops it when he has none)
+    if (fighter.shield && shield) {
+      const e = shield.matrix.elements;
+      for (const at of [8, 9, 10]) out.push(quantise(e[at]));
+      out.push(shieldIndex(shields, fighter));
+    } else out.push(0, 0, 0, 0);
+    // (what the JS had, unquantised, for the tests: the golden file lists it with the sampled frames)
+    view.exact = { main: view.arms?.weapon ? [...view.arms.weapon.matrix.elements] : null, off: view.arms?.second?.weapon ? [...view.arms.second.weapon.matrix.elements] : null, shield: fighter.shield && shield ? [...shield.matrix.elements] : null };
+    return out;
+  };
 
   // Everything per frame goes into one growing buffer, as the deltas the format says.
   const body = new Writer();
-  const previous = world.fighters.map((_, index) => new Int32Array(45 + 6 + 6 + 3 + (horses[index] ? horses[index].shape.parts.length * 6 + horses[index].shape.legs.length * 9 : 0)));
+  const previous = world.fighters.map((_, index) => new Int32Array(45 + 6 + 6 + 3 + (horses[index] ? horses[index].shape.parts.length * 6 + horses[index].shape.legs.length * 9 : 0) + ARMS_CHANNELS));
   const events = [];
   const kinds = [];
   const texts = [''];
@@ -358,7 +465,9 @@ function record(S, key, { steps, men }) {
         for (const capsule of horse.capsules.slice(0, horse.shape.parts.length)) for (const end of [capsule.a, capsule.b]) for (let axis = 0; axis < 3; axis += 1) channel.push(quantise(end[axis]));
         for (const leg of horse.shape.legs) for (const joint of ['root', 'knee', 'hoof']) for (let axis = 0; axis < 3; axis += 1) channel.push(quantise(horse.legs[leg.key][joint][axis]));
       }
-      sampleFrames.get(frame)?.push({ flags, main: kindsAt[0], off: kindsAt[1], channels: channel.slice() });
+      // (v3: where the weapons and the shield are drawn)
+      channel.push(...armsChannels(fighter, armViews[index], world.time));
+      sampleFrames.get(frame)?.push({ flags, main: kindsAt[0], off: kindsAt[1], channels: channel.slice(), arms: armViews[index].exact });
       body.u8(flags);
       body.u8(kindsAt[0]);
       body.u8(kindsAt[1]);
@@ -437,6 +546,11 @@ function record(S, key, { steps, men }) {
     out.f32(entry.radius);
     out.f32(entry.length);
     out.u32(entry.colour);
+  }
+  out.u8(shields.entries.length);
+  for (const entry of shields.entries) {
+    out.str(entry.kind);
+    out.u32(entry.paint);
   }
   out.u16(infos.length);
   for (const info of infos) {

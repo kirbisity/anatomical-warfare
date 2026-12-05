@@ -19,13 +19,16 @@ namespace Hacs.Viewer
     public sealed class RecordedJsFrames : IFrameSource
     {
         /// <summary>The version written now; <see cref="OldestVersion"/> is read too.</summary>
-        public const int Version = 2, OldestVersion = 1;
+        public const int Version = 3, OldestVersion = 1;
         public const int KeyEvery = 32;
         private const int ParticleChannels = 45;
+        /// <summary>The channels a v3 fighter has past his horse: main weapon 9, off-hand weapon 9, shield 4 (replay.mjs ARMS).</summary>
+        public const int ArmsChannels = 22;
         private const int MetaBytes = 11;
 
         private readonly FighterInfo[] _fighters;
         private readonly WeaponInfo[] _weapons;
+        private readonly ShieldInfo[] _shields;
         private readonly FightEvent[] _events;
         private readonly float _quantum;
         private readonly int[] _channelStart;
@@ -53,6 +56,8 @@ namespace Hacs.Viewer
         public float FrameSeconds { get; }
         public ArenaInfo Arena { get; }
         public IReadOnlyList<WeaponInfo> Weapons => _weapons;
+        public bool HasArms => FileVersion >= 3;
+        public IReadOnlyList<ShieldInfo> Shields => _shields;
         public IReadOnlyList<FightEvent> Events => _events;
         public FighterInfo Fighter(int index) => _fighters[index];
         /// <summary>The file's version (1: no bodies, <see cref="FighterInfo.Body"/> null).</summary>
@@ -143,6 +148,8 @@ namespace Hacs.Viewer
 
             _weapons = new WeaponInfo[r.U8()];
             for (int i = 0; i < _weapons.Length; i++) _weapons[i] = new WeaponInfo { Kind = r.Str(), Radius = r.F32(), Length = r.F32(), Colour = r.Argb() };
+            _shields = new ShieldInfo[version >= 3 ? r.U8() : 0];
+            for (int i = 0; i < _shields.Length; i++) _shields[i] = new ShieldInfo { Kind = r.Str(), Paint = r.Argb() };
 
             _fighters = new FighterInfo[r.U16()];
             _channelStart = new int[_fighters.Length + 1];
@@ -177,7 +184,7 @@ namespace Hacs.Viewer
                     info.Body = body;
                 }
                 _fighters[i] = info;
-                _channelStart[i + 1] = _channelStart[i] + ParticleChannels + 6 + 6 + 3 + (info.Horse?.FloatCount ?? 0);
+                _channelStart[i + 1] = _channelStart[i] + ParticleChannels + 6 + 6 + 3 + (info.Horse?.FloatCount ?? 0) + (version >= 3 ? ArmsChannels : 0);
             }
             _channelsPerFrame = _channelStart[_fighters.Length];
             _fighterAt = new int[_fighters.Length];
@@ -286,6 +293,14 @@ namespace Hacs.Viewer
                 CopyPoints(s, c + ParticleChannels + 12, into.ShieldCentre, f * 3, 3, q);
                 int horse = into.HorseOffset[f + 1] - into.HorseOffset[f];
                 if (horse > 0) CopyPoints(s, c + ParticleChannels + 15, into.Horse, into.HorseOffset[f], horse, q);
+                if (FileVersion >= 3)
+                {
+                    int arms = c + ParticleChannels + 15 + horse;
+                    CopyPoints(s, arms, into.MainArms, f * 9, 9, q);
+                    CopyPoints(s, arms + 9, into.OffArms, f * 9, 9, q);
+                    CopyPoints(s, arms + 18, into.ShieldFacing, f * 3, 3, q);
+                    into.ShieldKind[f] = (byte)s[arms + 21];
+                }
             }
         }
 

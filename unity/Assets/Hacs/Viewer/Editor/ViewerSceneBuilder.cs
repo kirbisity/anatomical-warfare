@@ -16,6 +16,8 @@ namespace Hacs.Viewer.Editor
         public const string ScenePath = "Assets/Hacs/Viewer/Battle.unity";
         public const string MaterialPath = "Assets/Hacs/Viewer/Materials/HacsInstanced.mat";
         public const string SkinMaterialPath = "Assets/Hacs/Viewer/Materials/HacsSkinned.mat";
+        public const string PropMaterialPath = "Assets/Hacs/Viewer/Materials/HacsProps.mat";
+        public const string WeaponMeshPath = "Assets/Hacs/Viewer/Weapons/weaponmeshes.bytes";
         public const string ReplayDirectory = "Assets/Hacs/Viewer/Replays";
 
         [MenuItem("Hacs/Viewer/Build Scene")]
@@ -24,6 +26,8 @@ namespace Hacs.Viewer.Editor
             AssetDatabase.Refresh();
             Material material = MaterialAt(MaterialPath, BattleViewer.InstancedShader);
             Material skinMaterial = MaterialAt(SkinMaterialPath, BattleViewer.SkinnedShader);
+            Material propMaterial = MaterialAt(PropMaterialPath, BattleViewer.PropShader);
+            TextAsset weaponMeshes = AssetDatabase.LoadAssetAtPath<TextAsset>(WeaponMeshPath);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var cameraObject = new GameObject("Main Camera") { tag = "MainCamera" };
@@ -49,7 +53,7 @@ namespace Hacs.Viewer.Editor
                 .Select(path => path.Replace('\\', '/'))
                 .OrderBy(path => Order(Path.GetFileNameWithoutExtension(path)))
                 .Select(AssetDatabase.LoadAssetAtPath<TextAsset>).ToArray();
-            viewer.Configure(replays, material, skinMaterial, camera);
+            viewer.Configure(replays, material, skinMaterial, camera, propMaterial, weaponMeshes);
             EditorUtility.SetDirty(viewer);
 
             EditorSceneManager.SaveScene(scene, ScenePath);

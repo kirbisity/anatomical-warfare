@@ -245,6 +245,27 @@ namespace Hacs.Viewer.Tests
             Assert.Throws<InvalidDataException>(() => RecordedJsFrames.FromBytes(zipped), "a gzip cut short");
         }
 
+        [Test]
+        public void AVersion3ReplayHasTheArmsChannelsAndItsShields_OlderOnesHaveNone()
+        {
+            Assert.IsFalse(RecordedJsFrames.FromBytes(Stream(1)).HasArms);
+            Assert.IsFalse(RecordedJsFrames.FromBytes(Stream(2)).HasArms);
+            RecordedJsFrames v3 = RecordedJsFrames.FromBytes(Stream(3));
+            Assert.AreEqual(3, v3.FileVersion);
+            Assert.IsTrue(v3.HasArms);
+            Assert.AreEqual(0, v3.Shields.Count);
+            FrameBuffer b = v3.CreateBuffer();
+            v3.ReadFrame(0, b);
+            // fighter 1's channel c of frame 0 is 2 + c (the file's quantum 0.5); the arms start at 45 + 15 = 60, the JS z negated
+            Assert.AreEqual((2 + 60) * 0.5f, b.MainArms[9], 1e-6f, "main origin x");
+            Assert.AreEqual(-(2 + 62) * 0.5f, b.MainArms[11], 1e-6f, "main origin z, mirrored");
+            Assert.AreEqual((2 + 69) * 0.5f, b.OffArms[9], 1e-6f, "off origin x");
+            Assert.AreEqual(-(2 + 80) * 0.5f, b.ShieldFacing[5], 1e-6f, "the shield's facing z, mirrored");
+            Assert.AreEqual(2 + 81, b.ShieldKind[1], "the shield's kind is the channel itself");
+            // the particles and the rest read as they did
+            Assert.AreEqual((2 + 3) * 0.5f, b.Particle(1, 1).x, 1e-6f);
+        }
+
         /// <summary>A two-man, two-frame HRPL file, uncompressed (the reader takes either), of version 1 or 2, as replay.mjs lays it out.</summary>
         private static byte[] Stream(int version)
         {
@@ -259,6 +280,7 @@ namespace Hacs.Viewer.Tests
             // the arena: half sizes, not a ring, ground y, ground and sky, no features; no weapons
             w.Write(10f); w.Write(10f); w.Write((byte)0); w.Write(0f); w.Write(0xff808080u); w.Write(0xff8090a0u); w.Write((ushort)0);
             w.Write((byte)0);
+            if (version >= 3) w.Write((byte)0);
             w.Write((ushort)2);
             for (int i = 0; i < 2; i++)
             {
@@ -273,7 +295,7 @@ namespace Hacs.Viewer.Tests
                 for (int k = 0; k < BodyRecord.LengthCount; k++) w.Write(k == BodyRecord.HeadRadius ? 0.0123 : 0.3);
                 for (int k = 0; k < BodyRecord.SegmentCount * 4; k++) w.Write(k * 0.001);
             }
-            const int channels = 45 + 6 + 6 + 3;
+            int channels = 45 + 6 + 6 + 3 + (version >= 3 ? RecordedJsFrames.ArmsChannels : 0);
             // frame 0: flags and absolute channels; frame 1: flags and 16-bit deltas
             for (int i = 0; i < 2; i++)
             {

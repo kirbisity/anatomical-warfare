@@ -56,6 +56,15 @@ namespace Hacs.Viewer
         /// <summary>The events so far, in frame order.</summary>
         IReadOnlyList<FightEvent> Events { get; }
 
+        /// <summary>
+        /// Whether a frame has the weapons' and shields' drawn places (<see cref="FrameBuffer.MainArms"/> and the rest: slice G6, HRPL v3). Without
+        /// them (a v1 or v2 replay) <see cref="FigureRenderer"/> draws G1's rods and slabs from the tail and tip.
+        /// </summary>
+        bool HasArms => false;
+
+        /// <summary>The shields held in the fight (a frame's <see cref="FrameBuffer.ShieldKind"/> is an index here + 1).</summary>
+        IReadOnlyList<ShieldInfo> Shields => System.Array.Empty<ShieldInfo>();
+
         /// <summary>A buffer sized for this source's fighters (and their horses).</summary>
         FrameBuffer CreateBuffer();
 
@@ -127,6 +136,13 @@ namespace Hacs.Viewer
         public Color32 Colour;
     }
 
+    /// <summary>A shield held in the fight: its kind (a key of the JS SHIELDS) and the paint it takes from its wearer's cloth (alpha 0: its own).</summary>
+    public sealed class ShieldInfo
+    {
+        public string Kind;
+        public Color32 Paint;
+    }
+
     public struct FightEvent
     {
         public int Frame;
@@ -163,6 +179,15 @@ namespace Hacs.Viewer
         /// <summary>Tail xyz, tip xyz of the main hand's weapon (at the right hand while none is held).</summary>
         public readonly float[] Main, Off;
         public readonly float[] ShieldCentre, ShieldNormal, ShieldUp;
+        /// <summary>
+        /// Where weaponview.js updateArms draws the main hand's and the off hand's weapon (slice G6; a source with <see cref="IFrameSource.HasArms"/>):
+        /// nine floats a fighter, the weapon's grip (its origin), its +y (along it) and its +z (the edge's way), each x y z in Unity's axes (the JS
+        /// vectors with z negated). Where no weapon is held the origin is the right hand and the vectors are zero.
+        /// </summary>
+        public readonly float[] MainArms, OffArms;
+        /// <summary>The way the shield faces (the JS +z with z negated), and its index in <see cref="IFrameSource.Shields"/> + 1 (0: none).</summary>
+        public readonly float[] ShieldFacing;
+        public readonly byte[] ShieldKind;
         /// <summary>Half width, half height of the shield (m).</summary>
         public readonly float[] ShieldHalf;
         /// <summary>Fighter i's horse floats start at <c>HorseOffset[i]</c> (and run <c>HorseOffset[i+1] - HorseOffset[i]</c>).</summary>
@@ -185,6 +210,10 @@ namespace Hacs.Viewer
             ShieldNormal = new float[fighterCount * 3];
             ShieldUp = new float[fighterCount * 3];
             ShieldHalf = new float[fighterCount * 2];
+            MainArms = new float[fighterCount * 9];
+            OffArms = new float[fighterCount * 9];
+            ShieldFacing = new float[fighterCount * 3];
+            ShieldKind = new byte[fighterCount];
             HorseOffset = new int[fighterCount + 1];
             for (int i = 0; i < fighterCount; i++) HorseOffset[i + 1] = HorseOffset[i] + horseFloats[i];
             Horse = new float[HorseOffset[fighterCount]];
@@ -203,6 +232,10 @@ namespace Hacs.Viewer
             System.Array.Copy(a.ShieldNormal, ShieldNormal, ShieldNormal.Length);
             System.Array.Copy(a.ShieldUp, ShieldUp, ShieldUp.Length);
             System.Array.Copy(m.ShieldHalf, ShieldHalf, ShieldHalf.Length);
+            System.Array.Copy(m.ShieldKind, ShieldKind, ShieldKind.Length);
+            Lerp(a.MainArms, b.MainArms, MainArms, t);
+            Lerp(a.OffArms, b.OffArms, OffArms, t);
+            Lerp(a.ShieldFacing, b.ShieldFacing, ShieldFacing, t);
             Lerp(a.Particles, b.Particles, Particles, t);
             Lerp(a.Main, b.Main, Main, t);
             Lerp(a.Off, b.Off, Off, t);
@@ -224,6 +257,10 @@ namespace Hacs.Viewer
             System.Array.Copy(from.ShieldNormal, i * 3, ShieldNormal, i * 3, 3);
             System.Array.Copy(from.ShieldUp, i * 3, ShieldUp, i * 3, 3);
             System.Array.Copy(from.ShieldHalf, i * 2, ShieldHalf, i * 2, 2);
+            System.Array.Copy(from.MainArms, i * 9, MainArms, i * 9, 9);
+            System.Array.Copy(from.OffArms, i * 9, OffArms, i * 9, 9);
+            System.Array.Copy(from.ShieldFacing, i * 3, ShieldFacing, i * 3, 3);
+            ShieldKind[i] = from.ShieldKind[i];
             System.Array.Copy(from.Horse, from.HorseOffset[i], Horse, HorseOffset[i], HorseOffset[i + 1] - HorseOffset[i]);
             Frame = from.Frame;
         }

@@ -16,7 +16,7 @@ namespace Hacs.Viewer
     [DisallowMultipleComponent]
     public sealed class BattleViewer : MonoBehaviour
     {
-        public const string InstancedShader = "Hacs/Instanced", SkinnedShader = "Hacs/Skinned";
+        public const string InstancedShader = "Hacs/Instanced", SkinnedShader = "Hacs/Skinned", PropShader = "Hacs/Props";
         private static readonly float[] Speeds = Playback.Speeds;
         private static readonly string[] SpeedLabels = SpeedLabelsOf(Speeds);
         // (the controls' widths, made once: GUILayout.Width makes an option, and a params call an array, each time)
@@ -27,6 +27,9 @@ namespace Hacs.Viewer
         [SerializeField] private Material material;
         [SerializeField] private Material skinMaterial;
         [SerializeField] private Camera viewCamera;
+        // (slice G6: the weapons' and shields' meshes and their material)
+        [SerializeField] private Material propMaterial;
+        [SerializeField] private TextAsset weaponMeshes;
 
         private readonly Playback _playback = new Playback();
         private readonly OrbitRig _rig = new OrbitRig();
@@ -66,12 +69,14 @@ namespace Hacs.Viewer
 
         // ---- setup
 
-        public void Configure(TextAsset[] fights, Material mat, Material skinMat, Camera cam)
+        public void Configure(TextAsset[] fights, Material mat, Material skinMat, Camera cam, Material propMat = null, TextAsset weaponMeshFile = null)
         {
             replays = fights;
             material = mat;
             skinMaterial = skinMat;
             viewCamera = cam;
+            propMaterial = propMat;
+            weaponMeshes = weaponMeshFile;
         }
 
         private void Awake() => Prepare();
@@ -88,7 +93,14 @@ namespace Hacs.Viewer
             material.enableInstancing = true;
             skinMaterial.enableInstancing = true;
             if (viewCamera == null) viewCamera = Camera.main;
-            _figures = new FigureRenderer(material);
+            WeaponRenderer arms = null;
+            if (weaponMeshes != null)
+            {
+                if (propMaterial == null) propMaterial = new Material(FindShader(PropShader));
+                propMaterial.enableInstancing = true;
+                arms = new WeaponRenderer(new WeaponMeshes(WeaponMeshFile.FromBytes(weaponMeshes.bytes)), propMaterial);
+            }
+            _figures = new FigureRenderer(material, true, arms);
             _bodies = new BodyRenderer(skinMaterial);
             _arena = new ArenaView(transform, material);
             _loaded = new IFrameSource[replays.Length];
