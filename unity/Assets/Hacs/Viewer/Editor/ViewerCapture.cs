@@ -70,7 +70,7 @@ namespace Hacs.Viewer.Editor
                 Texture2D shot = Render(viewer, target);
                 string path = Path.Combine(outDir, fight + "-f" + frame + (zoom != 1f ? "-close" : "") + "-" + (official ? "official" : "classic") + "-" + Width + "x" + Height + ".png");
                 File.WriteAllBytes(path, shot.EncodeToPNG());
-                Debug.Log("[capture] " + path + " (" + viewer.Bodies.Instances + " bodies in " + viewer.Bodies.Calls + " calls, " + viewer.Figures.Instances + " pieces in " + viewer.Figures.Calls + " calls)");
+                Debug.Log("[capture] exposure " + Hacs.Viewer.Env.EnvRig.LastExposure + " " + path + " (" + viewer.Bodies.Instances + " bodies in " + viewer.Bodies.Calls + " calls, " + viewer.Figures.Instances + " pieces in " + viewer.Figures.Calls + " calls)");
                 UnityEngine.Object.DestroyImmediate(shot);
                 return true;
             });
@@ -183,6 +183,12 @@ namespace Hacs.Viewer.Editor
         private static Texture2D Render(BattleViewer viewer, RenderTexture target)
         {
             viewer.DrawFrame();
+            if (Argument("-faceSun") != null && RenderSettings.sun != null && RenderSettings.sun.enabled)
+            {
+                // (the look at the sun: its disc and glare, the shafts; the camera turned after the rig placed it)
+                Vector3 toSun = -RenderSettings.sun.transform.forward;
+                viewer.ViewCamera.transform.rotation = Quaternion.LookRotation(toSun, Vector3.up) * Quaternion.Euler(8f, 0f, 0f);
+            }
             viewer.ViewCamera.Render();
             var shot = new Texture2D(Width, Height, TextureFormat.RGBA32, false);
             RenderTexture.active = target;

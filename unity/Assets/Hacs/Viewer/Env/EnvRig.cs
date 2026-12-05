@@ -36,6 +36,8 @@ namespace Hacs.Viewer.Env
         public bool OpenAir => _open;
         /// <summary>The shafts' strength (index.js envUpdate state.shafts), set each frame.</summary>
         public double Shafts { get; private set; }
+        /// <summary>The meter's last exposure (for the captures' log).</summary>
+        public static float LastExposure;
 
         public EnvRig(Shader skyShader, Shader steelShader)
         {
@@ -214,7 +216,8 @@ namespace Hacs.Viewer.Env
             double airShare = EnvClouds.AirShareAt(_air, p.x, p.y, -p.z, lx, ly, lz, wx * aloft, wz * aloft, strength, _extinction);
             _tone.AirShare = airShare;
             Shader.SetGlobalVector(EnvGlobals.Shade, new Vector4((float)EnvConfig.Air.ShadeBeam, 0, 1, 1));
-            EnvGlobals.SetExposure((float)EnvToneMath.Meter(_tone, _air, lx, lz));
+            LastExposure = (float)EnvToneMath.Meter(_tone, _air, lx, lz);
+            EnvGlobals.SetExposure(LastExposure);
             Shafts = EnvConfig.Post.Shafts * (_weather.Shafts ?? 1) * _weather.Sun * (1 - Math.Exp(-_extinction * EnvConfig.Post.ShaftPath));
 
             if (_domeObject != null) _domeObject.transform.position = p;
