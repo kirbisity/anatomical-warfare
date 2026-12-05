@@ -1,5 +1,9 @@
 // Hacs/Showcase/Armour: the parity armour shader's uniforms, cloth atlas and surface function (slice G4-W1c).
 // Written by Tools~/showcase-shaders.mjs out of the parity shader's own text: do not edit.
+#ifndef HACS_LOOK_GLOBAL
+#define HACS_LOOK_GLOBAL
+float uHacsLook;
+#endif
 TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
 
         TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);

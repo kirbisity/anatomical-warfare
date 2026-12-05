@@ -1,5 +1,9 @@
 // Hacs/Showcase/Helm: the parity helmet shader's uniforms and surface function (slice G4-W2).
 // Written by Tools~/showcase-shaders.mjs out of the parity shader's own text: do not edit.
+#ifndef HACS_LOOK_GLOBAL
+#define HACS_LOOK_GLOBAL
+float uHacsLook;
+#endif
 TEXTURE2D(_Albedo); SAMPLER(sampler_Albedo);
 
         TEXTURE2D(_Normal); SAMPLER(sampler_Normal);

@@ -53,7 +53,10 @@ float4 uEnvBodies[20];     // what stands on the ground nearest the camera, as s
 float4 uEnvBodiesAt;
 
 // the look's own (HacsEnvLit.cginc reads them)
-float uHacsLook;           // 0 the classic look, 1 the official look in the open air, 2 the official look in a hall
+#ifndef HACS_LOOK_GLOBAL
+#define HACS_LOOK_GLOBAL
+float uHacsLook;
+#endif
 float4 uHacsSH[9];         // the light probe's nine coefficients (rgb), the JS's own basis; w unused
 float uHacsProbe;          // the probe's intensity
 
