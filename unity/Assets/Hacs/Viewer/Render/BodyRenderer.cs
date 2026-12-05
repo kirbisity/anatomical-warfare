@@ -35,6 +35,10 @@ namespace Hacs.Viewer
             public readonly BoneFrame[] Frames = new BoneFrame[Rig.BoneCount], Previous = new BoneFrame[Rig.BoneCount];
             public bool HasPrevious, Stale = true;
             public CrowdDraw Draw = new CrowdDraw { Shadow = true };
+            /// <summary>His lofted skin (a man drawn in full: the fits of his wrists and ankles read it) and his cloth's springs (slice G4-W3; null for a crowd man).</summary>
+            public LoftMesh Full;
+            public ClothSwing Sway;
+            public int SwayFrame = -1;
         }
 
         /// <summary>A skin drawn for one or more men: a lead's own, or a crowd template's (with its far body).</summary>
@@ -62,6 +66,11 @@ namespace Hacs.Viewer
         private long _viewFrame;
         private int _lastFrame = -1;
         private int _count;
+        // the cloth sway (slice G4-W3, Kit/SWAY-HOOK.md): the soft swing is the page's for the two of a duel (main.js :2235), the frames' length, the shared wind
+        private double _frameSeconds = 1.0 / 60;
+        private bool _softSwing;
+        private PlaceWindBase _windBase;
+        private string _windPlace;
 
         /// <summary>The view budget's tier (viewbudget.js VIEW_BUDGET.high on a desk), and its switch (off: every man posed every frame).</summary>
         public PoseBudget Budget = PoseBudget.High;
@@ -104,6 +113,11 @@ namespace Hacs.Viewer
         public bool CrowdMan(int i) => Lofted(i) && _men[i].Crowd;
         public bool Far(int i) => Lofted(i) && _men[i].Draw.Far;
 
+        /// <summary>Fighter <paramref name="i"/>'s lofted skin when he is drawn in full (else null), his bone frames as last posed (JS axes), and his cloth swing: the per-bone offsets the body shader reads (Kit/SWAY-HOOK.md).</summary>
+        public LoftMesh LoftOf(int i) => Lofted(i) ? _men[i].Full : null;
+        public BoneFrame[] FramesOf(int i) => Lofted(i) ? _men[i].Frames : null;
+        public ClothSwing SwayOf(int i) => Lofted(i) ? _men[i].Sway : null;
+
         /// <summary>Build the skins of a fight's men (once a fight: lofting, relaxing and weighting a skin is a millisecond or two).</summary>
         public void Build(IFrameSource source)
         {
@@ -114,6 +128,9 @@ namespace Hacs.Viewer
             _posed = source.CreateBuffer();
             _warm = source.CreateBuffer();
             _lastFrame = -1;
+            _frameSeconds = source.FrameSeconds > 0 ? source.FrameSeconds : 1.0 / 60;
+            _softSwing = n <= 2;
+            _windPlace = null;
             Vertices = 0;
             bool crowded = CrowdLod.Crowded(n);
             int redLead = CrowdLod.LeadOf(source, 0), blueLead = CrowdLod.LeadOf(source, 1);
@@ -143,6 +160,8 @@ namespace Hacs.Viewer
                         ? BaseBody.Build(body, baseRigs[body.Has(BodyRecord.Female) ? 1 : 0])
                         : LoftBody.Build(body, lowDetail: false);
                     man.Inverses = Skinning.Inverses(full.BindFrames);
+                    man.Full = full;
+                    man.Sway = new ClothSwing(Rig.BoneCount);
                     skin = skins.Count;
                     skins.Add(new Skin { Near = BodyMeshes.Of(full, info.Name) });
                     men.Add(new List<int>());
@@ -200,6 +219,7 @@ namespace Hacs.Viewer
             _viewFrame++;
             if (_lastFrame < 0 || frame.Frame < _lastFrame || frame.Frame - _lastFrame > SeekFrames) Warm(source, frame.Frame);
             _lastFrame = frame.Frame;
+            ClothWind.Update(ref _windBase, ref _windPlace, source.Arena.Place ?? "", WeatherWind.None, frame.Frame * _frameSeconds);
             GeometryUtility.CalculateFrustumPlanes(camera, _planes);
             double scale = CrowdLod.ScreenScale(camera.pixelHeight, camera.fieldOfView);
             Vector3 eye = camera.transform.position;
@@ -228,6 +248,7 @@ namespace Hacs.Viewer
                 man.Stale = false;
                 _posed.CopyFighter(frame, i);
                 Pose(man, frame, i);
+                Sway(man, frame.Frame);
                 PosedMen++;
             }
             if (_bones != null) _bones.SetData(_boneRows);
@@ -252,6 +273,16 @@ namespace Hacs.Viewer
             Rig.CoherentFrames(man.Frames, man.HasPrevious ? man.Previous : null);
             Array.Copy(man.Frames, man.Previous, Rig.BoneCount);
             man.HasPrevious = true;
+        }
+
+        /// <summary>The man's cloth springs moved on to <paramref name="frameNumber"/> (clothsway.js ClothSwing.update, at the frames' own length: none while the frame is the same).</summary>
+        private void Sway(Man man, int frameNumber)
+        {
+            if (man.Sway == null) return;
+            double dt = man.SwayFrame < 0 ? 0 : Math.Max(0, frameNumber - man.SwayFrame) * _frameSeconds;
+            man.Sway.SoftWanted = _softSwing ? 1 : 0;
+            man.Sway.Update(man.Frames, dt);
+            man.SwayFrame = frameNumber;
         }
 
         /// <summary>Pose a man: his bones, and their skinning matrices (three.js's, float32) into the bone buffer as three rows each, in Unity's axes (S M S, S the z mirror).</summary>
@@ -284,11 +315,17 @@ namespace Hacs.Viewer
                 if (_men[i] == null) continue;
                 _men[i].HasPrevious = false;
                 _men[i].Stale = true;
+                _men[i].SwayFrame = -1;
             }
             for (int k = Math.Max(0, frame - WarmFrames); k < frame; k++)
             {
                 source.ReadFrame(k, _warm);
-                for (int i = 0; i < _men.Length; i++) if (_men[i] != null) Bones(_men[i], _warm, i);
+                for (int i = 0; i < _men.Length; i++)
+                    if (_men[i] != null)
+                    {
+                        Bones(_men[i], _warm, i);
+                        Sway(_men[i], k);
+                    }
             }
         }
 

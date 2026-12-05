@@ -121,6 +121,7 @@ namespace Hacs.Viewer
         {
             _bodies?.Dispose();
             _heads?.Dispose();
+            _figures?.HandsFeet?.Dispose();
             _horses?.Dispose();
         }
 
@@ -145,6 +146,10 @@ namespace Hacs.Viewer
             // (G4-W2: the page's helmets, plumes, crests and scabbards, where the duel's men have them baked; the others keep G1's ellipsoid)
             HelmetMeshes helmets = HelmetMeshes.FromResources();
             if (helmets != null) _figures.Helmets = _helmets = new HelmetDresser(helmets);
+            // (the hands and feet the page draws on the men drawn in full, slice G4-W3: lit as the props are)
+            if (propMaterial == null) propMaterial = new Material(FindShader(PropShader));
+            propMaterial.enableInstancing = true;
+            _figures.HandsFeet = new HandsFeetRenderer(propMaterial, material);
             _bodies = new BodyRenderer(skinMaterial);
             _arena = new ArenaView(transform, material, groundMaterial, overlayMaterial, skyMaterial);
             if (horseMaterial == null) horseMaterial = new Material(FindShader(HorseShader));
@@ -210,6 +215,7 @@ namespace Hacs.Viewer
             _arena.Build(source.Arena);
             _bodies.Build(source);
             _heads?.Build(source, _bodies);
+            _figures.HandsFeet.Build(source, _bodies);
             _horses.Build(source);
             _names = new string[source.FighterCount];
             for (int i = 0; i < _names.Length; i++)
