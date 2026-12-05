@@ -20,7 +20,9 @@ namespace Hacs.Viewer
     {
         /// <summary>The version written now; <see cref="OldestVersion"/> is read too.</summary>
         public const int Version = 8, OldestVersion = 1;
-        /// <summary>The version that added the EXPR block (slice G5c): each frame ends with <see cref="FaceExprFrame.Bytes"/> for each man drawn in full. (7 is another slice's, not read here.)</summary>
+        /// <summary>The version that added each fighter's OUTFIT block and the 'accessory' and 'severed' events (slice G4-W0).</summary>
+        public const int DressVersion = 7;
+        /// <summary>The version that added the EXPR block (slice G5c): each frame ends with <see cref="FaceExprFrame.Bytes"/> for each man drawn in full. v8 has OUTFIT as v7 does.</summary>
         public const int ExprVersion = 8;
         /// <summary>HRPL v4's pose channels, in metres, radians or cycles (unity/Tools~/horserecord.mjs POSE_QUANTUM): a float32 constant, as the reader multiplies.</summary>
         public const float PoseQuantum = 0.001f;
@@ -146,7 +148,7 @@ namespace Hacs.Viewer
             if (raw.Length < 8 || raw[0] != 'H' || raw[1] != 'R' || raw[2] != 'P' || raw[3] != 'L') throw new InvalidDataException("not an HRPL replay");
             r.At = 4;
             int version = r.U16();
-            if (version < OldestVersion || version > Version || version == 7) throw new InvalidDataException("HRPL version " + version + ", this reader reads " + OldestVersion + " to " + Version);
+            if (version < OldestVersion || version > Version) throw new InvalidDataException("HRPL version " + version + ", this reader reads " + OldestVersion + " to " + Version);
             FileVersion = version;
             r.U16();
             StepHz = r.F32();
@@ -231,6 +233,7 @@ namespace Hacs.Viewer
                     horse.Robot = r.U8() != 0;
                     horse.Gallop = r.F32();
                 }
+                if (version >= DressVersion) info.Dress = DressInputs.Read(raw, ref r.At);
                 _fighters[i] = info;
                 _channelStart[i + 1] = _channelStart[i] + ParticleChannels + 6 + 6 + 3 + (info.Horse?.FloatCount ?? 0) + (version >= ArmsVersion ? ArmsChannels : 0);
             }

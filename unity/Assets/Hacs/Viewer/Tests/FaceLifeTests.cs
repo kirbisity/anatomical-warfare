@@ -486,7 +486,7 @@ namespace Hacs.Viewer.Tests
         }
 
         [Test]
-        public void AVersion8ReplayReadsItsExprBlock_AVersion7IsRefused()
+        public void AVersion8ReplayReadsItsExprBlock_AVersion7HasNone()
         {
             RecordedJsFrames v8 = RecordedJsFrames.FromBytes(ReplayReaderTests.Stream(8));
             Assert.AreEqual(8, v8.FileVersion);
@@ -507,9 +507,11 @@ namespace Hacs.Viewer.Tests
             v8.ReadFrame(1, b);
             CollectionAssert.AreEqual(a.Particles, b.Particles);
             Assert.IsFalse(RecordedJsFrames.FromBytes(ReplayReaderTests.Stream(6)).HasExpr, "v6 has none");
-            byte[] seven = ReplayReaderTests.Stream(8);
-            seven[4] = 7;
-            Assert.Throws<InvalidDataException>(() => RecordedJsFrames.FromBytes(seven), "version 7 is another slice's");
+            RecordedJsFrames v7 = RecordedJsFrames.FromBytes(ReplayReaderTests.Stream(7));
+            Assert.AreEqual(7, v7.FileVersion);
+            Assert.IsFalse(v7.HasExpr, "v7 (the dress) has no EXPR block");
+            Assert.IsNotNull(v7.Fighter(0).Dress, "v7 carries OUTFIT");
+            Assert.IsNotNull(v8.Fighter(0).Dress, "and v8 carries it as v7 does");
         }
 
         // ---- cost
