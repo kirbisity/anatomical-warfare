@@ -19,7 +19,7 @@ namespace Hacs.Viewer
     public sealed class RecordedJsFrames : IFrameSource
     {
         /// <summary>The version written now; <see cref="OldestVersion"/> is read too.</summary>
-        public const int Version = 11, OldestVersion = 1;
+        public const int Version = 12, OldestVersion = 1;
         /// <summary>The version that added each fighter's OUTFIT block and the 'accessory' and 'severed' events (slice G4-W0).</summary>
         public const int DressVersion = 7;
         /// <summary>The version that added the EXPR block (slice G5c): each frame ends with <see cref="FaceExprFrame.Bytes"/> for each man drawn in full. v8 has OUTFIT as v7 does.</summary>
@@ -30,6 +30,8 @@ namespace Hacs.Viewer
         public const int TackVersion = 10;
         /// <summary>The version that added each fighter's CROWD block, after TACK (slice G9a): his crowd colouring, and the crowd BASE record of the first man of a crowdKey (unity/Tools~/bodyrecord.mjs writeCrowd).</summary>
         public const int CrowdVersion = 11;
+        /// <summary>The version that added the IMPACT block after the string table (slice FX-A): for each event, what the page reads of it for its sparks and hit feel (impulse, edge energy, harm, normal, slide, flags; unity/Tools~/impactrecord.mjs).</summary>
+        public const int ImpactVersion = 12;
         /// <summary>HRPL v4's pose channels, in metres, radians or cycles (unity/Tools~/horserecord.mjs POSE_QUANTUM): a float32 constant, as the reader multiplies.</summary>
         public const float PoseQuantum = 0.001f;
         public const int KeyEvery = 32;
@@ -322,6 +324,20 @@ namespace Hacs.Viewer
             {
                 var e = eventRaw[i];
                 _events[i] = new FightEvent { Frame = (int)e.frame, Kind = kinds[e.kind], A = e.a, B = e.b, Text = texts[e.text], Point = new Vector3(e.x * _quantum, e.y * _quantum, -e.z * _quantum) };
+            }
+            if (version >= ImpactVersion)
+            {
+                // (v12, IMPACT: u8 flags, f32 impulse, edge, harm, normal[3], slide[3] for each event, in its order; z mirrored as the points are)
+                for (int i = 0; i < _events.Length; i++)
+                {
+                    FightEvent e = _events[i];
+                    e.Impact = (byte)(r.U8() | FightEvent.Recorded);
+                    e.Impulse = r.F32(); e.Edge = r.F32(); e.Harm = r.F32();
+                    float nx = r.F32(), ny = r.F32(), nz = r.F32(), sx = r.F32(), sy = r.F32(), sz = r.F32();
+                    e.Normal = new Vector3(nx, ny, -nz);
+                    e.Slide = new Vector3(sx, sy, -sz);
+                    _events[i] = e;
+                }
             }
         }
 
