@@ -1127,6 +1127,9 @@ namespace Hacs.Sim.Physics
         /// <summary>`horse.spec?.harm?.trunkFatal` (flame.js:608): the census' Spec has no `harm`.</summary>
         private static double? HorseHarmTrunkFatal(Horse horse) => null;
 
+        /// <summary>`world.ear` (audio/log.js's guard, soundVoice :215): no World field, so never set.</summary>
+        private static bool EarOf(World world) => false;
+
         // ---- placeholders: other slices' code (the lead swaps in the real calls at integration) ----------------------------------------------
 
         /// <summary>closestBetween's result (physics.js:8279 `{ s, t, onFirst, onSecond }`), as far as this file reads it.</summary>
@@ -1179,10 +1182,22 @@ namespace Hacs.Sim.Physics
 
         private static void KnockOut(World world, Fighter defender, SimEvent ev, string reason) => throw new NotPortedException("physics.js:11885 knockOut (C7.4b)");
 
-        /// <summary>audio/log.js:214 soundVoice(world, fighter, kind, strength, { striker }): returns at once without `world.ear`, which the port's World has not.</summary>
-        private static void SoundVoice(World world, Fighter fighter, string kind, double strength, string striker) => throw new NotPortedException("audio/log.js:214 soundVoice (audio: no slice)");
+        /// <summary>
+        /// audio/log.js:214 soundVoice(world, fighter, kind, strength, { striker }): its first line, `if (!world.ear) return` (:215), is kept, so a
+        /// headless world (no ear) goes on as the JS does; with an ear, the rest (the voice into the ear) throws until audio is ported.
+        /// </summary>
+        private static void SoundVoice(World world, Fighter fighter, string kind, double strength, string striker)
+        {
+            if (!EarOf(world)) return;
+            throw new NotPortedException("audio/log.js:214 soundVoice (audio: no slice)");
+        }
 
-        private static string SurfaceAt(World world, double x, double y, double z) => throw new NotPortedException("audio/surface.js:130 surfaceAt (audio: no slice)");
+        /// <summary>
+        /// audio/surface.js:130 surfaceAt: what the floor is at a point (water, mud, ...). SIM logic despite its folder: a patch on water burns
+        /// faster (flame.js:328) and a man in water is put out (inWaterNow :526, from burnOnMan and burnOnMachine). Owner to be decided (after C7.5d).
+        /// </summary>
+        private static string SurfaceAt(World world, double x, double y, double z) =>
+            throw new NotPortedException("audio/surface.js:130 surfaceAt (sim logic, read by flame.js:328 and :526; owner to be decided, after C7.5d)");
 
         private static void BringDown(World world, Horse horse, string reason) => throw new NotPortedException("physics/mounted.js:1666 bringDown (C7.5b)");
 

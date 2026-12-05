@@ -18,7 +18,8 @@ namespace Hacs.Sim.Tests
     ///   makes battles (battleOf, createSim: C8).
     /// Deferred, each running a world (createWorld, step, thinkAll, stepFlame on placed men; scaledBattle): flame.test.js :63-:180, artillery.test.js
     /// :44-:209, firesuit.test.js :65-:136, torch.test.js :65-:182, tableduel.test.js :15-:78.
-    /// Then this slice's own checks: TABLE_DUEL on the Config (a Clone's switch is its own); kindleTorches with and without a lit torch.
+    /// Then this slice's own checks: TABLE_DUEL on the Config (a Clone's switch is its own); kindleTorches with and without a lit torch; the
+    /// tripwire over the census stand-ins.
     /// </summary>
     public class FireGunsPortedTests
     {
@@ -131,6 +132,57 @@ namespace Hacs.Sim.Tests
             Assert.That(Flame.FlameOf(unlit), Is.Null);
             var lit = new World(T) { Fighters = new List<Fighter> { new Fighter(), new Fighter { OffWeapon = new Weapon { Kind = "torch", Spec = torch, Held = true, Lit = true } } } };
             Assert.That(() => Flame.KindleTorches(lit), Throws.TypeOf<NotPortedException>().With.Message.Contains("world.flame"));
+        }
+
+        /// <summary>
+        /// The tripwire over the census stand-ins: each reads a key no World, Fighter, Horse or horse-spec field holds as absent (a constant), and
+        /// writing it throws. Once the census declares one of those keys, this fails, naming the stand-in to replace with the field (else the port
+        /// would go on reading absent while the world holds a value). The horse's spec type is read from Horse.Spec, so a retyping (E4 item 3) is followed.
+        /// </summary>
+        [Test]
+        public void TheCensusStandInsStandForKeysNoEngineTypeHolds()
+        {
+            System.Type spec = typeof(Horse).GetField("Spec").FieldType;
+            var standIns = new (string StandIn, System.Type On, string Key)[]
+            {
+                ("Flame.FlameOf", typeof(World), "flame"),
+                ("Flame.SearedOf", typeof(Fighter), "seared"),
+                ("Flame.HeatCOf", typeof(Fighter), "heatC"),
+                ("Flame.CarriesLightOf", typeof(Fighter), "carriesLight"),
+                ("Flame.SuitSpentOf", typeof(Fighter), "suitSpent"),
+                ("Flame.HorseBurningOf", typeof(Horse), "burning"),
+                ("Flame.HorseHeatCOf", typeof(Horse), "heatC"),
+                ("Flame.HorseMachine, Artillery.HorseMachine", spec, "machine"),
+                ("Flame.HorseHarmTrunkFatal", spec, "harm"),
+                ("Flame.EarOf, Artillery.EarOf", typeof(World), "ear"),
+                ("TableDuelFns.DetailShareOf", typeof(World), "detailShare"),
+                ("TableDuelFns.ViewAtOf, TableDuelFns.ViewEyeOf", typeof(World), "view"),
+                ("TableDuelFns.HorseAirOf", typeof(Horse), "air"),
+                ("TableDuelFns.DrivenOf", typeof(Fighter), "driven"),
+            };
+            // (The reflection finds a key the census does declare, read through the same rule: the tripwire can trip.)
+            Assert.That(FieldOfKey(typeof(Fighter), "gunCrew"), Is.EqualTo("GunCrew"));
+            Assert.That(FieldOfKey(typeof(World), "artillery"), Is.EqualTo("Artillery"));
+            var declared = new List<string>();
+            foreach (var standIn in standIns) // js-for-of
+            {
+                string field = FieldOfKey(standIn.On, standIn.Key);
+                if (field != null) declared.Add(standIn.On.Name + "." + standIn.Key + " is declared (" + field + "): replace " + standIn.StandIn + " with the field");
+            }
+            Assert.That(declared, Is.Empty);
+        }
+
+        /// <summary>The public field of `type` the codec binds to JS key `key` ([Js] key, else the name camelCased), or null.</summary>
+        private static string FieldOfKey(System.Type type, string key)
+        {
+            System.Reflection.FieldInfo[] fields = type.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+            for (int i = 0; i < fields.Length; i++)
+            {
+                var js = (JsAttribute)System.Attribute.GetCustomAttribute(fields[i], typeof(JsAttribute), false);
+                string bound = js != null && js.Key != null ? js.Key : char.ToLowerInvariant(fields[i].Name[0]) + fields[i].Name.Substring(1);
+                if (bound == key) return fields[i].Name;
+            }
+            return null;
         }
 
         /// <summary>The two phases on a world with no fire and no guns do nothing (physics.js:5230 `if (world.artillery)`, :5232 `if (world.flame)`).</summary>
