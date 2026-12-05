@@ -1,0 +1,56 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:hacs="Hacs.Menu.UI" editor-extension-mode="False">
+    <ui:Style src="HomeScreen.uss" />
+    <!-- src/menu.js home(): the title block, the four ways to play (the plates), and the small links. Text is bound by HomeScreen.cs. -->
+    <ui:VisualElement name="home" class="home">
+        <ui:VisualElement class="screen-head">
+            <ui:VisualElement name="titles" class="titles">
+                <hacs:CornerBrackets name="titles-corners" class="titles-corners" length="26" inset="0" />
+                <hacs:IconElement name="device" class="device" icon="emblem" />
+                <!-- boxer.css .home .titles::before { content: 'H · A · C · S' }: the book's initials, not a string of the game's -->
+                <ui:Label name="initials" class="initials" text="H · A · C · S" />
+                <ui:Label name="title" class="title" />
+                <ui:Label name="lede" class="lede" />
+                <hacs:DiamondRule class="rule" wide="true" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="body" class="screen-body">
+            <ui:VisualElement class="row">
+                <ui:Button name="story" class="choice gold">
+                    <hacs:CornerBrackets class="corners" />
+                    <ui:VisualElement class="glyph"><ui:VisualElement class="ring" /><hacs:IconElement icon="book" /></ui:VisualElement>
+                    <ui:VisualElement class="words"><ui:Label class="kicker" /><ui:Label class="name" /><ui:Label class="note" /></ui:VisualElement>
+                    <ui:Label class="numeral" />
+                </ui:Button>
+                <ui:Button name="battle" class="choice right gold">
+                    <hacs:CornerBrackets class="corners" />
+                    <ui:VisualElement class="glyph"><ui:VisualElement class="ring" /><hacs:IconElement icon="banner" /></ui:VisualElement>
+                    <ui:VisualElement class="words"><ui:Label class="kicker" /><ui:Label class="name" /><ui:Label class="note" /></ui:VisualElement>
+                    <ui:Label class="numeral" />
+                </ui:Button>
+            </ui:VisualElement>
+            <ui:VisualElement class="row second">
+                <ui:Button name="versus" class="choice">
+                    <hacs:CornerBrackets class="corners" />
+                    <ui:VisualElement class="glyph"><ui:VisualElement class="ring" /><hacs:IconElement icon="skull" /></ui:VisualElement>
+                    <ui:VisualElement class="words"><ui:Label class="kicker" /><ui:Label class="name" /><ui:Label class="note" /></ui:VisualElement>
+                    <ui:Label class="numeral" />
+                </ui:Button>
+                <ui:Button name="gate" class="choice right">
+                    <hacs:CornerBrackets class="corners" />
+                    <ui:VisualElement class="glyph"><ui:VisualElement class="ring" /><hacs:IconElement icon="shield" /></ui:VisualElement>
+                    <ui:VisualElement class="words"><ui:Label class="kicker" /><ui:Label class="name" /><ui:Label class="note" /></ui:VisualElement>
+                    <ui:Label class="numeral" />
+                </ui:Button>
+            </ui:VisualElement>
+            <ui:VisualElement class="home-links">
+                <ui:Button name="tutorial" class="link"><hacs:IconElement icon="target" /><ui:Label class="link-label" /></ui:Button>
+                <ui:Button name="battleTutorial" class="link"><hacs:IconElement icon="banner" /><ui:Label class="link-label" /></ui:Button>
+                <ui:Button name="sandbox" class="link"><hacs:IconElement icon="flask" /><ui:Label class="link-label" /></ui:Button>
+                <ui:Button name="armour" class="link"><hacs:IconElement icon="shield" /><ui:Label class="link-label" /></ui:Button>
+                <ui:Button name="weapons" class="link"><hacs:IconElement icon="swords" /><ui:Label class="link-label" /></ui:Button>
+                <ui:Button name="units" class="link"><hacs:IconElement icon="figure" /><ui:Label class="link-label" /></ui:Button>
+                <ui:Button name="settings" class="link"><hacs:IconElement icon="cog" /><ui:Label class="link-label" /></ui:Button>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

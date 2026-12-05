@@ -1,0 +1,422 @@
+/* The home screen: boxer.css L1827-2226, the cascade's final values. The tokens are Theme.uss's.
+   .short and .narrow are set on the panel by the router (Breakpoints; PARITY D3): .short is the home's
+   `(max-height: 760px) and (min-width: 761px)`, .narrow its `(max-width: 760px)`.
+   Set in HomeScreen.cs instead, because they are clamp() of the viewport or have no USS form: the title's, the line's and the
+   block's side padding sizes, the gap above the body, the ground's gradient (boxer.css L2625), and each plate's corner length on hover.
+   Letter-spacing is Tracking's (rich text), not USS's: the initials, title, kickers and link labels.
+   Not in USS at all: line-height (Unity sets a line's height from the font), box-shadow, backdrop-filter, a gradient on text.
+   Washes of --pit, --ink and --gilt are rgba() literals (Theme.uss says why), each with the CSS it stands for. */
+
+/* #home.screen: the full-screen ground over the backdrop (its gradient is baked in HomeScreen.cs); the head over the body, centred */
+.home {
+    flex-grow: 1;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+}
+
+.screen-head {
+    width: 100%;
+    max-width: 1240px;
+    align-items: center;
+}
+
+/* .home .screen-head .titles: the title block between its corner marks (--corner: gilt 0.8) */
+.titles {
+    width: 100%;
+    align-items: center;
+    padding-top: 10px;
+    padding-bottom: 14px;
+}
+
+.titles-corners {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    color: rgba(216, 178, 94, 0.8);
+}
+
+.device {
+    width: 46px;
+    height: 46px;
+    margin-bottom: 6px;
+}
+
+/* ::before 'H · A · C · S': 13px display 600, 0.5em tracking, on a 1px gilt 0.55 rule 300px wide. text-indent 0.5em is the padding. */
+.initials {
+    width: 300px;
+    margin: 0;
+    padding: 0 0 8px 6.5px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(216, 178, 94, 0.55);
+    -unity-font-definition: var(--display-semibold);
+    font-size: 13px;
+    color: var(--gold);
+    -unity-text-align: upper-center;
+}
+
+/* h1: Cormorant 700, the capitals gilt. The CSS fills the letters with a gradient (#fbe7ab, #e3bd63, #b8892f), which text cannot
+   take here: they are its middle, #e9c877, flat. Its drop-shadows are the one hard shadow. */
+.title {
+    margin: 12px 0 0 0;
+    padding: 0;
+    -unity-font-definition: var(--title);
+    color: #e9c877;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.85);
+    -unity-text-align: upper-center;
+}
+
+.lede {
+    margin: 8px 0 0 0;
+    padding: 0;
+    -unity-font-definition: var(--title-italic);
+    color: var(--fg);
+    -unity-text-align: upper-center;
+}
+
+/* ::after: the long rule, min(520px, 86%) by 11px, in gold */
+.rule {
+    width: 520px;
+    max-width: 86%;
+    height: 11px;
+    margin-top: 10px;
+    color: var(--gold);
+}
+
+.screen-body {
+    width: 100%;
+    max-width: 1120px;
+    align-items: center;
+}
+
+.row {
+    width: 100%;
+    flex-direction: row;
+}
+
+.row.second {
+    margin-top: 10px;
+}
+
+/* .choice: a plate. Two to a row, equal, 10px apart. */
+.choice {
+    flex-grow: 1;
+    flex-basis: 0;
+    flex-direction: row;
+    align-items: flex-start;
+    margin: 0;
+    padding: 14px 18px 14px 16px;
+    border-width: 1px;
+    border-color: var(--line);
+    border-radius: var(--r-plate);
+    background-color: var(--plate);
+    color: var(--fg);
+    transition-property: translate, border-color, background-color;
+    transition-duration: 0.12s;                         /* --quick */
+    transition-timing-function: ease-out;               /* --ease */
+}
+
+.choice.right {
+    margin-left: 10px;
+}
+
+.choice.gold {
+    border-color: rgba(216, 178, 94, 0.5);              /* rgba(var(--gilt), 0.5) */
+}
+
+.choice:hover, .choice:focus {
+    border-color: var(--gold);
+    background-color: rgba(40, 34, 25, 0.98);
+    translate: 0 -3px;
+}
+
+.choice:active {
+    translate: 0 0;
+}
+
+.corners {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    color: rgba(216, 178, 94, 0.55);                    /* --corner: gilt 0.55; the gold on hover */
+}
+
+.choice:hover .corners, .choice:focus .corners {
+    color: var(--gold);
+}
+
+/* .glyph: the icon in a round medallion with an inner ring (the CSS's inset box-shadow); the gold disc on hover */
+.glyph {
+    width: 50px;
+    height: 50px;
+    margin: 0 16px 0 0;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-width: 1px;
+    border-color: rgba(216, 178, 94, 0.7);
+    border-radius: 50%;
+    background-color: var(--pit);
+    color: var(--gold);
+    transition-property: background-color, color;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out;
+}
+
+.glyph IconElement {
+    width: 26px;
+    height: 26px;
+}
+
+.ring {
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    right: 3px;
+    bottom: 3px;
+    border-width: 1px;
+    border-color: rgba(216, 178, 94, 0.3);
+    border-radius: 50%;
+}
+
+.choice:hover .glyph, .choice:focus .glyph {
+    background-color: var(--gold);
+    color: var(--on-gold);
+}
+
+.words {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    padding-right: 22px;
+}
+
+/* em: the kicker, mono 500 11.5px, tracked, gold (uppercased in HomeScreen.cs: USS has no text-transform) */
+.kicker {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--mono);
+    font-size: 11.5px;
+    color: var(--gold);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* b: the plate's name, Cormorant 700 28px, white */
+.name {
+    margin: 4px 0 0 0;
+    padding: 0;
+    -unity-font-definition: var(--title);
+    font-size: 28px;
+    letter-spacing: 0.14px;
+    color: #ffffff;
+}
+
+.note {
+    margin: 4px 0 0 0;
+    padding: 0;
+    -unity-font-definition: var(--body);
+    font-size: 14px;
+    color: var(--soft);
+    white-space: normal;
+}
+
+/* ::after: the plate's number, Cormorant italic 17px, gilt 0.8 */
+.numeral {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--title-italic);
+    font-size: 17px;
+    color: rgba(216, 178, 94, 0.8);
+}
+
+/* .home-links: the small links in one bar */
+.home-links {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 100%;
+    margin-top: 14px;
+    padding: 0 6px;
+    border-width: 1px;
+    border-color: var(--line);
+    border-radius: var(--r);
+    background-color: rgba(12, 11, 9, 0.72);            /* rgba(var(--pit), 0.72) */
+}
+
+.link {
+    flex-direction: row;
+    align-items: center;
+    min-height: 44px;
+    margin: 0;
+    padding: 10px 16px;
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: var(--r);
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--fg);
+}
+
+.link:hover, .link:focus {
+    border-color: rgba(0, 0, 0, 0);
+    background-color: rgba(236, 229, 211, 0.06);        /* rgba(var(--ink), 0.06) */
+}
+
+.link IconElement {
+    width: 15.5px;
+    height: 15.5px;
+    margin-right: 5.7px;
+    color: var(--gold);
+}
+
+/* .replay-intro: display 600 13.5px, tracked (uppercased in HomeScreen.cs) */
+.link-label {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--display-semibold);
+    font-size: 13.5px;
+    color: var(--fg);
+}
+
+.link:hover .link-label, .link:focus .link-label {
+    color: var(--gold);
+}
+
+/* (max-height: 760px) and (min-width: 761px): a short window. The device goes, the plates go flat, the notes are dropped. */
+.short .titles {
+    padding-bottom: 12px;
+}
+
+.short .device {
+    display: none;
+}
+
+.short .choice {
+    align-items: center;
+    padding: 10px 14px;
+}
+
+.short .glyph {
+    width: 40px;
+    height: 40px;
+    margin-right: 12px;
+}
+
+.short .glyph IconElement {
+    width: 21px;
+    height: 21px;
+}
+
+.short .name {
+    font-size: 24px;
+}
+
+.short .note {
+    display: none;
+}
+
+/* (max-height: 460px) and (min-width: 761px), boxer.css L2514-2521: a phone on its side, the page tightened (after .short, which also holds
+   there, so these win). The padding and gap of .home, h1's size and the head-to-body gap are HomeScreen.cs's (HomeLayout). */
+.very-short .home {
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+
+.very-short .titles {
+    padding-top: 2px;
+    padding-bottom: 6px;
+}
+
+.very-short .initials {
+    display: none;
+}
+
+.very-short .row.second {
+    margin-top: 6px;
+}
+
+.very-short .home-links {
+    margin-top: 6px;
+}
+
+.very-short .choice {
+    padding: 8px 14px;
+}
+
+.very-short .link {
+    min-height: 40px;
+}
+
+/* (max-width: 760px): a phone. The plates are two to a row, the glyph beside the kicker and the name under both. */
+.narrow .titles {
+    padding-top: 6px;
+    padding-bottom: 8px;
+}
+
+.narrow .device {
+    width: 34px;
+    height: 34px;
+}
+
+.narrow .lede {
+    margin-top: 14px;
+}
+
+.narrow .choice {
+    padding: 9px 10px 10px 10px;
+}
+
+.narrow .glyph {
+    position: absolute;
+    left: 10px;
+    top: 9px;
+    width: 28px;
+    height: 28px;
+    margin: 0;
+}
+
+.narrow .glyph IconElement {
+    width: 15px;
+    height: 15px;
+}
+
+.narrow .ring {
+    display: none;
+}
+
+.narrow .words {
+    padding-right: 0;
+}
+
+.narrow .kicker {
+    height: 28px;
+    margin-left: 36px;
+    padding-right: 20px;
+    -unity-text-align: middle-left;
+}
+
+.narrow .name {
+    margin-top: 5px;
+    font-size: 19.5px;
+    letter-spacing: 0.0975px;
+}
+
+.narrow .note {
+    display: none;
+}
+
+.narrow .numeral {
+    top: 8px;
+    right: 9px;
+    font-size: 14px;
+}
