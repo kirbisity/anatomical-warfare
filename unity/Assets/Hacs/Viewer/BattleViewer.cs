@@ -20,7 +20,6 @@ namespace Hacs.Viewer
         public const string HorseShader = "Hacs/SkinnedHorse";
         public const string ArmourShader = "Hacs/Armour";
         public const string FaceShader = "Hacs/Face";
-        public const string ArmourShader = "Hacs/Armour";
         private static readonly float[] Speeds = Playback.Speeds;
         private static readonly string[] SpeedLabels = SpeedLabelsOf(Speeds);
         // (the controls' widths, made once: GUILayout.Width makes an option, and a params call an array, each time)
