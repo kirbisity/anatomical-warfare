@@ -14,7 +14,7 @@ namespace Hacs.Viewer
     /// A closed helm (render.js CLOSED_HELMS) shows no head; a man without a cast (a v1 to v7 file, or a made face) keeps G1's ball.
     /// The JS's axes are mirrored for Unity (z negated, each triangle wound the other way, the tangent's sign turned), the head's matrix is S M S.
     /// </summary>
-    public sealed class HeadRenderer : IDisposable
+    public sealed partial class HeadRenderer : IDisposable
     {
         /// <summary>render.js: the head is seated this far down its bone (of his head's radius) and drawn this much larger than the body's head.</summary>
         public const double HeadSeat = 0.18 - 0.13, HeadSize = 1.12, HeadSmaller = 0.045;
@@ -29,6 +29,7 @@ namespace Hacs.Viewer
             public HeadMesh Head;
             public double Radius, Ratio = 1;
             public bool Far;
+            public HeadFace Face;
         }
 
         private sealed class HeadMesh
@@ -37,6 +38,8 @@ namespace Hacs.Viewer
             public bool Painted, HasFar;
             public MaterialPropertyBlock Block;
             public double Radius;
+            public Vector3[] Points;
+            public Color BaseSkin;
         }
 
         private readonly Material _full, _painted;
@@ -98,9 +101,11 @@ namespace Hacs.Viewer
                 }
                 else
                 {
-                    HeadMesh mine = Make(HeadGeometries.Build(_data, face, female, man.Radius, painted: false), face, female, info.Name);
+                    HeadGeometry geometry = HeadGeometries.Build(_data, face, female, man.Radius, painted: false);
+                    HeadMesh mine = Make(geometry, face, female, info.Name);
                     _owned.Add(mine);
                     man.Head = mine;
+                    if (source.HasExprFor(i)) AttachFace(man, mine, geometry, i);
                 }
             }
         }
@@ -263,6 +268,7 @@ namespace Hacs.Viewer
             _templates.Clear();
             _crowd = new Dictionary<HeadMesh, List<Matrix4x4>>();
             _men = Array.Empty<Man>();
+            _drivenTo = -1;
             Vertices = 0;
         }
 

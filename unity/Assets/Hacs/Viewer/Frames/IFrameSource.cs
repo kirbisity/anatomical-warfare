@@ -62,6 +62,12 @@ namespace Hacs.Viewer
         /// </summary>
         bool HasArms => false;
 
+        /// <summary>Whether <paramref name="fighter"/> has a face's expression record (slice G5c, HRPL v8's EXPR block: a man drawn in full).</summary>
+        bool HasExprFor(int fighter) => false;
+
+        /// <summary>His face at <paramref name="frame"/> into <paramref name="into"/>: false, and nothing written, for a man with none.</summary>
+        bool ReadExpr(int frame, int fighter, FaceExprFrame into) => false;
+
         /// <summary>The shields held in the fight (a frame's <see cref="FrameBuffer.ShieldKind"/> is an index here + 1).</summary>
         IReadOnlyList<ShieldInfo> Shields => System.Array.Empty<ShieldInfo>();
 

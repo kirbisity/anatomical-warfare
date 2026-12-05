@@ -1,0 +1,78 @@
+using System;
+using UnityEngine;
+
+namespace Hacs.Viewer
+{
+    /// <summary>
+    /// One man's living face (slice G5c): the head the page draws on his photo cast (<see cref="HeadGeometry"/>) with face.js buildHead's <c>update</c> rig
+    /// (<see cref="FaceRig"/>) and <c>setExpression</c> (<see cref="HeadExpressions"/>) on it. <see cref="Step"/> eases the rig toward the frame's recorded
+    /// targets, mixes the weights as the page does (the ten channels, with the rig's jaw and brow added) and has the solver move the head's lattice points;
+    /// <see cref="WriteVertices"/> gives the skull's drawn points (the rest points and the offsets, in Unity's axes: z turned). The page does not move the ears
+    /// and does not recompute the normals, and nor does this.
+    /// </summary>
+    public sealed class HeadFace
+    {
+        public readonly FaceRig Rig;
+        public readonly HeadExpressions Expressions;
+        /// <summary>The lips and the jaw as the last write left them (the shader's mouth uniforms are these, times 1000).</summary>
+        public FaceMouth Mouth { get; private set; }
+        /// <summary>Whether the offsets (and so <see cref="Mouth"/>) have been written since the points were last read with <see cref="WriteVertices"/>.</summary>
+        public bool Changed { get; private set; }
+        /// <summary>The mouth band's four numbers (face.js :839): the lip line's two atlas rows, the corner's reach, the lens.</summary>
+        public readonly double[] Band;
+
+        private readonly bool _fearParts;
+        private readonly Vector3[] _rest;
+        private readonly double[] _mix = new double[HeadExpressions.Slots];
+
+        /// <summary>The head's lattice as the solver reads it (headlattice.js's `unit`, `uvs` and `grid`) and the mesh units its expressions are worked in.</summary>
+        public static FaceHeadModel ModelOf(LatticeHead skull)
+        {
+            var unit = new float[skull.Unit.Length];
+            for (int k = 0; k < unit.Length; k++) unit[k] = (float)skull.Unit[k];
+            return new FaceHeadModel { Unit = unit, Uvs = skull.Uvs, RowCount = skull.Rows, Stride = skull.Stride, LidRow = skull.LidRow, Rows = skull.RowValues };
+        }
+
+        /// <summary><paramref name="axes"/>: the skull's proportions (FaceData.Skull); the head's radius is the geometry's. <paramref name="fighter"/>: his id, which seeds how his fear sets his mouth and his blinks.</summary>
+        public HeadFace(HeadGeometry head, double[] axes, int fighter, bool blinks = true)
+        {
+            double r = head.Radius;
+            Expressions = new HeadExpressions(ModelOf(head.Skull), new[] { axes[0] * r, axes[1] * r, axes[2] * r });
+            Rig = new FaceRig(fighter, blinks);
+            _fearParts = FaceExpression.Create(fighter).FearParts;
+            _rest = new Vector3[head.SkullVertices];
+            for (int v = 0; v < _rest.Length; v++) _rest[v] = new Vector3(head.Positions[v * 3], head.Positions[v * 3 + 1], -head.Positions[v * 3 + 2]);
+            Band = new[] { Expressions.Lips[0], Expressions.Lips[1], FaceTables.PlaceDu[Array.IndexOf(FaceTables.PlaceNames, "mouthCorner")] * FaceTables.MouthSpan, FaceTables.MouthLens };
+        }
+
+        /// <summary>One step of <paramref name="dt"/> seconds toward <paramref name="frame"/>'s targets. True when the head's points moved (the offsets were written).</summary>
+        public bool Step(double dt, FaceExprFrame frame)
+        {
+            Rig.Update(dt, frame);
+            Rig.Mix(frame, _mix);
+            if (!Expressions.Set(_mix, _fearParts)) return false;
+            Mouth = Expressions.Mouth();
+            Changed = true;
+            return true;
+        }
+
+        /// <summary>The skull's points drawn now (<see cref="HeadGeometry.SkullVertices"/> of them, the rest points moved by the offsets), in Unity's axes.</summary>
+        public void WriteVertices(Vector3[] into)
+        {
+            float[] offsets = Expressions.Offsets;
+            for (int v = 0; v < _rest.Length; v++)
+                into[v] = new Vector3(_rest[v].x + offsets[v * 3], _rest[v].y + offsets[v * 3 + 1], _rest[v].z - offsets[v * 3 + 2]);
+            Changed = false;
+        }
+
+        /// <summary>The photo skin's colour at the damage now: the cast's (over the atlas's neutral) taken toward the bruise's 0x9c3b48 (face.js :782).</summary>
+        public Color Skin(Color baseSkin)
+        {
+            float k = (float)Rig.Bruise;
+            return new Color(baseSkin.r + (0x9c / 255f - baseSkin.r) * k, baseSkin.g + (0x3b / 255f - baseSkin.g) * k, baseSkin.b + (0x48 / 255f - baseSkin.b) * k, 1f);
+        }
+
+        /// <summary>PHOTO_MOUTH.gaze's slide: the iris moved within its opening, no further than <c>gazeMost</c>.</summary>
+        public static float Slide(double gaze) => (float)Math.Max(-0.2, Math.Min(0.2, gaze * 3));
+    }
+}

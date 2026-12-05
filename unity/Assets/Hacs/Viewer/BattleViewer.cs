@@ -287,6 +287,7 @@ namespace Hacs.Viewer
             _bodies.Draw(_source, _mix, viewCamera);
             _helmets?.Draw(_source, _bodies, _a.Frame);
             _horses.Draw(_source, _bodies.Posed, _bodies, _a.Frame);
+            _heads?.Drive(_source, _bodies, frame);
             _heads?.Draw(_source, _bodies, viewCamera);
             _figures.Draw(_source, _bodies.Posed, _bodies, _horses, _heads);
         }
