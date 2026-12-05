@@ -12,7 +12,12 @@
 //   node unity/Tools~/replay.mjs --fight duel --hash recorded|plain   that hash alone, of a recorded or an unrecorded run
 //   node unity/Tools~/replay.mjs --list               the fights
 //
-// ---- HRPL format, version 10 (v9 to v1 below it) ----------------------------------------------------------------------------
+// ---- HRPL format, version 11 (v10 to v1 below it) ----------------------------------------------------------------------------
+// Version 11 (slice G9a, the crowd's base body) is version 10 with, for every fighter, a CROWD block after his TACK block, the last of his
+// header (below: his crowd colouring, and for the first man of each crowdKey drawn in a crowd, his base record on the crowd mesh). Files of
+// versions 1 to 10 are still read; they have no CROWD block (their crowd men are drawn on the loft's crowd skin).
+//
+// ---- version 10 ---------------------------------------------------------------------------------------------------------------
 // Version 10 (slice G7b, the horse's tack) is version 9 with, for a fighter who rides, a TACK block after his FACE block, the last of his header
 // (OUTFIT v7, FACE v9, TACK v10; horsetackrecord.mjs says what: horse.corner, which colours the saddle cloth, and horse.finish, the bard's finish).
 // Files of versions 1 to 9 are still read; they have no TACK block, and their horses are drawn without tack by a reader that finds no baked model
@@ -56,7 +61,7 @@
 // The file is ONE gzip stream (Unity reads it with System.IO.Compression.GZipStream, no tool needed). Inside it, little-endian,
 // no padding:
 //
-//   "HRPL" u16 version(=10; 9: no TACK blocks; 8: no FACE blocks; 7: no EXPR blocks; 6: no OUTFIT blocks; 5: no SHIELDS table, no ARMS channels; 4: no place string; 3: no HORSE blocks, 2: no BASE blocks; 1: no BODY blocks) u16 0
+//   "HRPL" u16 version(=11; 10: no CROWD blocks; 9: no TACK blocks; 8: no FACE blocks; 7: no EXPR blocks; 6: no OUTFIT blocks; 5: no SHIELDS table, no ARMS channels; 4: no place string; 3: no HORSE blocks, 2: no BASE blocks; 1: no BODY blocks) u16 0
 //   f32 stepHz            the source's step rate (60: tools run think + step at 1/60 s)
 //   u16 stride            source steps per recorded frame (1: every step); one frame lasts stride / stepHz seconds
 //   u32 frames            frame 0 is the world as made (after any set piece), frame k the world after k * stride steps
@@ -82,6 +87,10 @@
 //           lShank rShank; each skinRadius muscleRadius tissue.muscle tissue.fat). Doubles: the loft is built from them exactly.
 //           OUTFIT (v7, written after the HORSE block below): str faction, str second, then his inputs as a value tree (dressrecord.mjs)
 //           TACK (v10, after FACE, a fighter who rides): str corner, u8 finished, then (finished) str style and four tagged values (horsetackrecord.mjs)
+//           CROWD (v11, after TACK, every fighter, the last of his header): u16 colouring (the fighter whose crowd BASE block his colouring is
+//           cut from: the first with his crowdKey, crowdview.js; his own index for a lead, or in a fight of 8 or fewer), u8 present (1 for the first
+//           man of a crowdKey who is drawn in a crowd), then f64 scalars[28] and f64 rings[1950] as the BASE block's, of the crowd mesh and
+//           baseLoftOptions(true) (bodyrecord.mjs baseRecord(B, body, true), writeCrowd). `template` (BODY) is still the first of his crowdShapeKey.
 //           BASE (v3): u8 present (1: a man drawn in full, so on the base body; 0: a crowd man, drawn on the loft's crowd skin, and
 //           nothing follows), then f64 scalars[28] (apart across wristToFist starve waste neckGirth shoulderKeep, family[7], relief[10],
 //           armForms[4]: bodyrecord.mjs baseScalars; bodyrecord.mjs baseRecord says what each is and where the source reads it) and
@@ -116,7 +125,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { baseRecord, baseRecordSource, baseScalars, bodyRecord, bodyRecordSource, CROWD_DRAWING, crowdTemplates, drawnInFull } from './bodyrecord.mjs';
+import { baseRecord, baseRecordSource, baseScalars, bodyRecord, bodyRecordSource, CROWD_DRAWING, crowdColourings, crowdTemplates, drawnInFull, writeCrowd } from './bodyrecord.mjs';
 import { DRESS_EVENTS, dressEventText, dressRecord, dressRecordSource, encodeDress } from './dressrecord.mjs';
 import { horsePose, horseRecord } from './horserecord.mjs';
 import { tackRecord, writeTack } from './horsetackrecord.mjs';
@@ -132,7 +141,7 @@ const argument = (name) => {
   return at >= 0 ? process.argv[at + 1] : undefined;
 };
 
-const VERSION = 10;
+const VERSION = 11;
 /** The channels a fighter has past his particles, weapons, shield centre and horse (v6): main weapon 9, off-hand weapon 9, shield 4. */
 const ARMS_CHANNELS = 22;
 // G8: the places the viewer draws as the page does (unity/Assets/Hacs/Viewer/Place; placegeom.mjs says where each comes from in render.js).
@@ -215,10 +224,20 @@ export function fights(S) {
       make: plain(() => S.createWorld([{ inputs: ride('sipahi'), corner: 'red' }, { inputs: ride('kheshig'), corner: 'blue' }], { seed: 3, arena: { halfX: 40, halfZ: 24 }, place: 'field' })),
     },
     sarhu60: { title: 'The battle of Sarhu, sixty men (tools/oracle.js BATTLES)', steps: 1200, make: plain(() => S.cases.scaledBattle('sarhu', 60, 1)) },
+    // The duel's own scenario (same two men, same seed 7) on the open field, as the mounted pilot is: the world's place 'field' stands the men on the field's lie
+    // (physics.js createWorld, env/lie.js), and the arena is the field's open 40 by 24 m, not the ring. Not in PILOTS (no golden reads it): in REPLAYS.
+    'duel-field': {
+      title: 'Duel on the open field: plate knight against a Tosei samurai (the same duel, seed 7, on the field)',
+      steps: 900,
+      place: 'field',
+      make: plain(() => S.createWorld([{ inputs: structuredClone(S.cases.WARRIOR.get('plate')), corner: 'red' }, { inputs: structuredClone(S.cases.WARRIOR.get('tosei')), corner: 'blue' }], { seed: 7, arena: { halfX: 40, halfZ: 24 }, place: 'field' })),
+    },
   };
 }
 
 export const PILOTS = ['duel', 'staff', '2v2', 'mounted', 'sarhu60'];
+/** Every replay the recorder keeps: the pilots (the goldens' set) and the duel on the field. */
+export const REPLAYS = [...PILOTS, 'duel-field'];
 
 // ---- What is drawn --------------------------------------------------------------------------------------------------------------
 
@@ -281,7 +300,7 @@ function arenaOf(world, OPEN_PLAINS, seed) {
 }
 
 /** The static record of a fighter and (if he rides) his horse; `template` his crowd template (bodyrecord.mjs). */
-function fighterInfo(S, fighter, horse, template, full) {
+function fighterInfo(S, fighter, horse, template, full, colouring, index) {
   const { body } = fighter;
   const inputs = body.inputs;
   const look = S.outfitOf(inputs).look ?? {};
@@ -304,6 +323,9 @@ function fighterInfo(S, fighter, horse, template, full) {
     dress: encodeDress(dressRecord(S.dressSource, body)),
     base: full ? baseRecord(S.baseSource, body) : null,
     template,
+    // (G9a, v11: a crowd man the first of his crowdKey carries the crowd mesh's record; the rest are cut from his.)
+    colouring,
+    crowdBase: !full && colouring === index ? baseRecord(S.baseSource, body, true) : null,
   };
 }
 
@@ -450,7 +472,8 @@ function record(S, key, { steps, men }) {
   const horses = world.fighters.map((fighter) => world.horses.find((horse) => horse.rider === fighter.id) ?? null);
   const templates = crowdTemplates(S.bodyRecord, world.fighters);
   const full = drawnInFull(S.bodyRecord, world.fighters);
-  const infos = world.fighters.map((fighter, index) => fighterInfo(S, fighter, horses[index], templates[index], full[index]));
+  const colourings = crowdColourings(S.bodyRecord, world.fighters);
+  const infos = world.fighters.map((fighter, index) => fighterInfo(S, fighter, horses[index], templates[index], full[index], colourings[index], index));
   // (G5a, v7: each man's FACE record, cast in the page's order: main.js rebuildViews. facerecord.mjs.)
   const leads = new Set(['red', 'blue'].map((corner) => S.bodyRecord.leadOf(world.fighters, corner, 0)?.id));
   const faces = withPageSync(() => faceRecords(S.faceSource, world.fighters, { crowd: world.fighters.length > CROWD_DRAWING, leads }));
@@ -684,6 +707,8 @@ function record(S, key, { steps, men }) {
     writeFace(out, info.face);
     // TACK (v10, horsetackrecord.mjs): after FACE
     if (info.horse) writeTack(out, info.horse.tack);
+    // CROWD (v11, bodyrecord.mjs writeCrowd): the last of the header
+    writeCrowd(out, info.colouring, info.crowdBase);
   }
   const frameBytes = body.done();
   out.room(frameBytes.length);
@@ -719,14 +744,14 @@ function record(S, key, { steps, men }) {
 
 async function main() {
   if (process.argv.includes('--list')) {
-    console.log(PILOTS.join('\n'));
+    console.log(REPLAYS.join('\n'));
     return;
   }
   const outDir = resolve(argument('--out') ?? OUT);
   if (process.argv.includes('--check')) {
     let bad = 0;
     const run = (args) => execFileSync(process.execPath, [fileURLToPath(import.meta.url), ...args], { maxBuffer: 1 << 28 });
-    for (const key of PILOTS) {
+    for (const key of REPLAYS) {
       const file = join(OUT, `${key}.bytes`);
       const again = run(['--fight', key, '--stdout']);
       const same = existsSync(file) && readFileSync(file).equals(again);
@@ -755,7 +780,7 @@ async function main() {
     process.stdout.write(JSON.stringify(record(S, wanted, { steps, men: men && wanted.startsWith('sarhu') ? men : 0 }).expr));
     return;
   }
-  const keys = wanted ? [wanted] : PILOTS;
+  const keys = wanted ? [wanted] : REPLAYS;
   if (!process.argv.includes('--stdout')) mkdirSync(outDir, { recursive: true });
   for (const key of keys) {
     const result = record(S, key, { steps, men: men && key.startsWith('sarhu') ? men : 0 });
@@ -766,7 +791,7 @@ async function main() {
     const name = men && key.startsWith('sarhu') ? `sarhu${men}` : key;
     writeFileSync(join(outDir, `${name}.bytes`), result.bytes);
     // (the golden of the small fights, for the reader's tests, only when writing to the project)
-    if (outDir === OUT && result.fighters <= 4) {
+    if (outDir === OUT && result.fighters <= 4 && PILOTS.includes(name)) {
       mkdirSync(GOLDEN, { recursive: true });
       writeFileSync(join(GOLDEN, `${name}.json`), JSON.stringify(result.golden));
     }

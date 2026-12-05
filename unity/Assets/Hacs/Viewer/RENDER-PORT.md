@@ -198,12 +198,23 @@ The page's default body is `src/basebody.js`: a modelled human skin, with no hea
   skin points under the clothes (1 to 12 cm): that is G4's.
 - **Skinning.** The model's bone-heat weights are carried on the rig's bones, the trunk's share parted over pelvis, spine and chest by
   distance, the armpit sharpened, a breastplate's chest rigid. The page may skin with dual quaternions; this is linear blend skinning, as G2's.
-- **Crowd men** keep G2's crowd loft and far body (`crowdview.js` does not use the base body for them), so the BASE block is recorded
-  only for men drawn in full.
+- **Crowd men** (corrected, G9a): the page bakes a crowd template on the base body too, on its own coarser mesh: `buildLoftBody(body,
+  { lowDetail: true, base: true })` (render.js :2705; `crowdBase` is true for the default style 'base') takes `baseRigOf(sex, true)`
+  (loftbody.js :4944, `baseBodyMesh(sex, true)` basebody.js :346: 1420 points to place and 1846 drawn on a man, no family of builds, no
+  bone-heat weights). G2's crowd loft in `BodyRenderer` is the stand-in until the crowd is dressed (G9). The BASE block (v3) is still
+  recorded only for men drawn in full; the crowd mesh's record is HRPL v11's CROWD block (see G9a below).
 - **Left out.** `neckUnderHead` (it needs the drawn head: G5, with `NECK_JOIN.photoHead` and `HEAD_SKULL` = [0.94, 1.06, 0.86], which the
   golden pins to `photoHead = false`), uvs and skin textures, the slosh, and clothes fitting.
 - **Source quirks, carried.** A trunk point blended into an arm is thinned about the trunk's axis, not the arm's; `shoulderPlus` reads
   `frames[partName] ?? side.frame`.
+- **The crowd's base body (G9a).** `BaseBody.BuildCrowd(body, BaseRig.SharedCrowd()[sex])`, from `hacs-basebody.bytes` v2 (the crowd's two
+  meshes after the fighter's two; `BaseRig.LoadCrowd`) and `BodyRecord.CrowdBase`. The crowd record is `baseRecord(B, body, true)`: apart and
+  across 1, no family, neck girth, shoulder keep or arm forms (lowDetail passes no rules: loftbody.js :4988, :6175). Its weights are by
+  distance to the bones among the lists of the trunk's `abdomen` (the other parts any bone): the crowd mesh has no bone-heat weights, so
+  `mesh.heat` is an array of nulls, still truthy, and `blendShoulders` (:6395) is never reached for a crowd (a fighter without heat would
+  reach it; none exists). Golden `crowdbase.json`: 6 men of sarhu60 (the six kits), bit for bit, plain and with the neck run up under
+  the photo head. **HRPL v11**: each fighter's CROWD block (after TACK): `u16 colouring` (the first man with his `crowdKey`; `template`
+  stays the first of his `crowdShapeKey`), `u8 present`, and for the first man of each key drawn in a crowd the 28 scalars and 1950 rings.
 
 ## Captures and the bench
 
@@ -253,6 +264,7 @@ The sallet with its bevor, the kabuto with its menpo mask, the plumes and crest,
 - Bones: the horse's 15 plus 7 (`HorseTackRenderer.BonesPerHorse` = 22): 15/16 the irons, 17/18 the leathers, 19 the neck's world matrix, 20 the head's, 21 the world (reins).
   Static pieces carry `uv2` = bone and `uv3` = (1,0,0,0); mane = 19, tail = 0, reins = 21 (lines). Drawn with `Hacs/Armour` (modes body, steel, tile), instanced per submesh.
 - HRPL v10 adds a TACK block after the FACE block (order OUTFIT v7, FACE v9, TACK v10) of a fighter with a horse: corner colour, and `horse.finish` (style, steel, lace, cloth, gold). `horsetackrecord.mjs`.
+- HRPL v11 adds a CROWD block after TACK (order OUTFIT v7, FACE v9, TACK v10, CROWD v11) of every fighter: his crowd colouring and, for the first man of each crowdKey drawn in a crowd, his base record on the crowd mesh. `bodyrecord.mjs` (`crowdColourings`, `writeCrowd`, `skipCrowd`).
 - The look hooks: L1 (the official look) takes over `HorseTackRenderer.Materials(tile, kind, lace)` (and `TintOf` for the finish colours).
 - Captures: `ViewerCapture.CaptureHorse -captureOut DIR [-captureFight mounted -captureFrames 0,150,300 -captureRider N]`: three-quarter, side and head close.
 

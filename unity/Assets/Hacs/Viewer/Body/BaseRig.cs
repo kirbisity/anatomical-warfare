@@ -32,7 +32,7 @@ namespace Hacs.Viewer
         public int Sources;
         public byte[] Part, Part2;
         public float[] Blend, Coords, Starved, Facing;
-        /// <summary>Each of the family's builds: each source's coordinates on its two parts there (6 a source).</summary>
+        /// <summary>Each of the family's builds: each source's coordinates on its two parts there (6 a source). Empty for the crowd's mesh.</summary>
         public float[][] BuildCoords;
         /// <summary>Each source's bone-heat weights: HeatStart[s]..HeatStart[s + 1] of HeatBone and HeatWeight (the model's bone, its weight), in the JS Map's order.</summary>
         public int[] HeatStart;
@@ -50,7 +50,10 @@ namespace Hacs.Viewer
         /// <summary>The model's bones (basebody-data.js heatBones) as rig.js bone indices, -1 for its one trunk bone.</summary>
         public sbyte[] HeatBones;
 
-        private static BaseRig[] _shared;
+        /// <summary>True for the crowd's mesh (loftbody.js baseRigOf(sex, true), basebody.js baseBodyMesh(sex, true)): fewer points, no family of builds, no bone-heat weights.</summary>
+        public bool Crowd;
+
+        private static BaseRig[] _shared, _sharedCrowd;
 
         /// <summary>
         /// The two sexes' rigs from the baked Resources asset, read once; null when the asset is missing (the viewer then lofts the plain body).
@@ -64,24 +67,46 @@ namespace Hacs.Viewer
             return _shared;
         }
 
-        /// <summary>The two sexes' rigs (male, female) of a baked file.</summary>
-        public static BaseRig[] Load(byte[] file)
+        /// <summary>The crowd's two rigs (male, female) from the baked Resources asset, read once; null when the asset is missing or has none (version 1).</summary>
+        public static BaseRig[] SharedCrowd()
+        {
+            if (_sharedCrowd != null) return _sharedCrowd;
+            var asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>("hacs-basebody");
+            if (asset == null) return null;
+            _sharedCrowd = LoadCrowd(asset.bytes);
+            return _sharedCrowd;
+        }
+
+        /// <summary>The fighter's two rigs (male, female) of a baked file.</summary>
+        public static BaseRig[] Load(byte[] file) => ReadFile(file, false);
+
+        /// <summary>The crowd's two rigs (male, female) of a baked file (version 2; null in a version 1 file).</summary>
+        public static BaseRig[] LoadCrowd(byte[] file) => ReadFile(file, true);
+
+        private static BaseRig[] ReadFile(byte[] file, bool crowd)
         {
             using (var gz = new GZipStream(new MemoryStream(file), CompressionMode.Decompress))
             using (var r = new BinaryReader(gz))
             {
                 if (r.ReadByte() != 'H' || r.ReadByte() != 'B' || r.ReadByte() != 'B' || r.ReadByte() != 'D') throw new InvalidDataException("not a base body file");
                 int version = r.ReadInt32();
-                if (version != 1) throw new InvalidDataException("base body file version " + version);
-                var rigs = new BaseRig[r.ReadInt32()];
-                for (int s = 0; s < rigs.Length; s++) rigs[s] = Read(r, s == 1);
+                if (version != 1 && version != 2) throw new InvalidDataException("base body file version " + version);
+                int meshes = r.ReadInt32();
+                if (crowd && meshes < 4) return null;
+                var rigs = new BaseRig[2];
+                // (the meshes in the file's order: male, female, then (version 2) the crowd's male, female)
+                for (int s = 0; s < meshes; s++)
+                {
+                    BaseRig rig = Read(r, s % 2 == 1, s >= 2);
+                    if ((s >= 2) == crowd) rigs[s % 2] = rig;
+                }
                 return rigs;
             }
         }
 
-        private static BaseRig Read(BinaryReader r, bool female)
+        private static BaseRig Read(BinaryReader r, bool female, bool crowd)
         {
-            var rig = new BaseRig { Female = female, Height = r.ReadDouble(), Spacing = r.ReadDouble() };
+            var rig = new BaseRig { Female = female, Crowd = crowd, Height = r.ReadDouble(), Spacing = r.ReadDouble() };
             if (r.ReadByte() != PartCount) throw new InvalidDataException("parts");
             rig.Spans = Doubles(r, PartCount * 2);
             rig.RefRows = Doubles(r, PartCount * (Stops + 1) * 3);
@@ -96,7 +121,7 @@ namespace Hacs.Viewer
             rig.Starved = Floats(r, n);
             rig.Facing = Floats(r, n * 6);
             int builds = r.ReadByte();
-            if (builds != Builds) throw new InvalidDataException("builds");
+            if (builds != (crowd ? 0 : Builds)) throw new InvalidDataException("builds");
             rig.BuildCoords = new float[builds][];
             for (int b = 0; b < builds; b++) rig.BuildCoords[b] = Floats(r, n * 6);
             rig.HeatStart = new int[n + 1];

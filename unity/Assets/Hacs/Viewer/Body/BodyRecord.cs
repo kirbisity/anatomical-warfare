@@ -22,6 +22,11 @@ namespace Hacs.Viewer
         public int Flags;
         /// <summary>What the base body needs of the man (HRPL v3's BASE block), or null (a v1 or v2 file, or a man drawn on the crowd's skin).</summary>
         public BaseRecord Base;
+        /// <summary>
+        /// What the base body needs of the man as a crowd man's, on the crowd mesh (HRPL v11's CROWD block; unity/Tools~/bodyrecord.mjs baseRecord(B, body, true)):
+        /// only for the first man of each crowdKey drawn in a crowd. Null for every other man (a man drawn in full, a later man of a key, a file before v11).
+        /// </summary>
+        public BaseRecord CrowdBase;
         /// <summary>What the head needs of the man (HRPL v7's FACE block), or null (a v1 to v6 file).</summary>
         public FaceRecord Face;
         /// <summary>The span of the trunk (t) a rigid breastplate carries on the chest bone alone (both 0: none).</summary>
