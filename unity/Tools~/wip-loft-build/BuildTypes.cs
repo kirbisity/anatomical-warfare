@@ -1,0 +1,188 @@
+using System;
+using System.Collections.Generic;
+
+namespace Hacs.Viewer
+{
+    // The types the lofted armour's build (src/loftbody.js buildLoftBodySteps, its pieces and the helpers they call) is made of: the JS's
+    // plain objects (a ring, the mesh being built) and the closures it passes about, named. Not for the skin: the base mesh is another
+    // slice's (BaseBody.cs); this is what is lofted over it (the build up to the golden's `pre` stage).
+
+    /// <summary>A paint: the role a vertex takes, from its ring, the angle round it, the ring's index and the step round (loft's `color`).</summary>
+    internal delegate string PaintFunc(ArmourRing ring, double angle, int index, int step);
+    /// <summary>The bones a vertex may take (null: any); a list is one shared array, as the JS compares them by identity.</summary>
+    internal delegate int[] BonesFunc(ArmourRing ring, double front);
+    internal delegate double ShapeFunc(ArmourRing ring, double angle);
+    /// <summary>Where cloth is torn away: t and angle to true where it is gone.</summary>
+    internal delegate bool HolesFunc(double t, double angle);
+    internal delegate void ArcFunc(ArmourRing ring, out double from, out double to);
+
+    /// <summary>A loft's texture coordinates: ring, share round, ring index, step to [u, v]; <see cref="Worn"/> the tile of something that gives (retile).</summary>
+    internal sealed class UvMaker
+    {
+        public Func<ArmourRing, double, int, int, double[]> Fn;
+        public string Worn;
+        public UvMaker(Func<ArmourRing, double, int, int, double[]> fn) { Fn = fn; }
+    }
+
+    /// <summary>One ring of a loft (loftbody.js `along`'s object, and the fields later code puts on it).</summary>
+    internal sealed class ArmourRing
+    {
+        public double T, Depth, Width;
+        public D3 Center, DepthAxis, WidthAxis;
+        /// <summary>`ring.piece`: the first vertex of the piece lofted on it (-1: none yet).</summary>
+        public int Piece = -1;
+        /// <summary>`ring.kind` (stiffen's kind, 'rows' for a lames skirt), null: none.</summary>
+        public string Kind;
+        /// <summary>`ring.body`: one stiff body, or `Panels` (a body to each panel round), or none (0).</summary>
+        public int Body;
+        public int[] Panels;
+        public bool HasBody => Body != 0 || Panels != null;
+        public bool Band, Collar, Free, Over, Torn;
+        /// <summary>`ring.hung` (NaN: undefined).</summary>
+        public double Hung = double.NaN;
+        /// <summary>`ring.flare` (NaN: undefined), read by shape functions.</summary>
+        public double Flare = double.NaN;
+        /// <summary>A shell's row (lacedShell): its paint, how far out, its v.</summary>
+        public string Role;
+        public double Out, V;
+        /// <summary>`ring.along` (tiltWaist): the part's own axis.</summary>
+        public D3? Along;
+
+        /// <summary>`{ ...ring }` as ringAt makes one: the geometry and the body only.</summary>
+        public ArmourRing Blank() => new ArmourRing { T = T, Depth = Depth, Width = Width, Center = Center, DepthAxis = DepthAxis, WidthAxis = WidthAxis };
+    }
+
+    /// <summary>A run of rings, tagged with the skin part it lies along (loftbody.js `tagged`: `rings.part`).</summary>
+    internal sealed class ArmourRings : List<ArmourRing>
+    {
+        public string Part;
+        public bool Over;
+        public ArmourRings() { }
+        public ArmourRings(IEnumerable<ArmourRing> rings) : base(rings) { }
+    }
+
+    /// <summary>detailmaps.js measureRings.</summary>
+    internal sealed class RingMeasure
+    {
+        public double Girth, Length;
+        public double[] Along;
+        public bool Rising;
+    }
+
+    /// <summary>A stiff body's hang (stiffen's `hangs`: its tile's give and bend, and how far down its fall).</summary>
+    internal sealed class BodyFall
+    {
+        public double Give, Bend, Share, Top, Hem;
+    }
+
+    /// <summary>A point laid on a piece that rides it once fitted (loftbody.js ridePiece's `riders`).</summary>
+    internal sealed class Rider
+    {
+        public int Vertex;
+        public double Angle;
+        public D3 Centre;
+        public List<RiderUnder> Under = new List<RiderUnder>();
+    }
+
+    internal sealed class RiderUnder
+    {
+        public ArmourRing Ring;
+        public List<int> Points;
+        public double Weight, Was;
+    }
+
+    /// <summary>`mesh.caps`: a loft's cap's middle kept on its ring (capsFollow).</summary>
+    internal struct ArmourCap
+    {
+        public int Center, From, Count;
+        public D3 Away;
+    }
+
+    /// <summary>`mesh.boards`: a board hung beside a limb (boardOn), laid on what is under it afterwards (clearBoards).</summary>
+    internal sealed class ArmourBoard
+    {
+        public int From, To;
+        public D3 Origin, Axis, Fore, Out;
+        public double Length, Half, Over, Give;
+        public double Bow, Clear;
+    }
+
+    /// <summary>`mesh.wornTiles` entries (retile).</summary>
+    internal struct WornTile
+    {
+        public int Start, Rows, Stride;
+        public string Tile;
+    }
+
+    /// <summary>
+    /// The `mesh` of loftbody.js buildLoftBodySteps as the pieces are lofted onto it (the golden's `pre` stage reads it): vertices as flat lists
+    /// of doubles, the roles (`colors`), the bone lists, the stiff bodies, the tile coordinates; and what fitting the pieces to the base skin
+    /// afterwards reads (the ring of each vertex, the points riding a piece, the boards, the caps, the covers).
+    /// </summary>
+    public sealed class ArmourMesh
+    {
+        public readonly List<double> Positions = new List<double>(), WeightPositions = new List<double>();
+        public readonly List<int> Indices = new List<int>();
+        /// <summary>A vertex's role (`mesh.colors`).</summary>
+        public readonly List<string> Colors = new List<string>();
+        /// <summary>A vertex's bone list: one of the build's shared arrays, null for any bone.</summary>
+        public readonly List<int[]> Bones = new List<int[]>();
+        /// <summary>A vertex's stiff body (0: none).</summary>
+        public readonly List<int> Stiff = new List<int>();
+        /// <summary>Stiff bodies made so far (`mesh.bodies`), and the kind of each (`mesh.kinds`, body number to kind; bodies are numbered from 1).</summary>
+        public int Bodies;
+        public readonly Dictionary<int, string> Kinds = new Dictionary<int, string>();
+        /// <summary>The piece being built as one body (`mesh.body`; 0: none).</summary>
+        public int Body;
+        public bool Stiffens = true;
+        public readonly Dictionary<int, double[]> Uvs = new Dictionary<int, double[]>();
+        public readonly List<int[]> Welds = new List<int[]>();
+        public readonly Dictionary<int, double> RingT = new Dictionary<int, double>(), RingA = new Dictionary<int, double>();
+        /// <summary>The stretches of each skin part a closed piece covers (`mesh.cover`), in the order the parts were first covered.</summary>
+        public readonly List<string> CoverParts = new List<string>();
+        public readonly Dictionary<string, List<double[]>> Cover = new Dictionary<string, List<double[]>>();
+        /// <summary>What each skin part's cloth covers by its own table (`mesh.covers`).</summary>
+        public readonly Dictionary<string, List<double[]>> Covers = new Dictionary<string, List<double[]>>();
+
+        internal Dictionary<int, ArmourRing> RingOf = new Dictionary<int, ArmourRing>();
+        internal bool HasRingOf = true;
+        internal readonly Dictionary<ArmourRing, List<int>> RingPoints = new Dictionary<ArmourRing, List<int>>();
+        internal readonly Dictionary<int, ArmourRing> GridRing = new Dictionary<int, ArmourRing>();
+        internal readonly List<Rider> Riders = new List<Rider>();
+        internal readonly List<ArmourCap> Caps = new List<ArmourCap>();
+        internal readonly List<ArmourBoard> Boards = new List<ArmourBoard>();
+        internal readonly List<WornTile> WornTiles = new List<WornTile>();
+        internal readonly Dictionary<int, BodyFall> BodyFall = new Dictionary<int, BodyFall>();
+        internal readonly HashSet<int> Held = new HashSet<int>();
+        internal readonly Dictionary<int, double> Hung = new Dictionary<int, double>();
+        /// <summary>`mesh.steelUv`, and the tiles its steel and shell wear.</summary>
+        public bool SteelUv;
+        public string SteelTile, ShellTile, PatchTile;
+        internal Func<string, string> ClothOf;
+        /// <summary>`mesh.topPiece`: the trunk's top as noted (notedPiece).</summary>
+        internal NotedPiece TopPiece;
+
+        public int Count => Positions.Count / 3;
+
+        public D3 Point(int vertex) => new D3(Positions[vertex * 3], Positions[vertex * 3 + 1], Positions[vertex * 3 + 2]);
+        internal void Push(in D3 p) { Positions.Add(p.X); Positions.Add(p.Y); Positions.Add(p.Z); }
+        internal void PushWeight(in D3 p) { WeightPositions.Add(p.X); WeightPositions.Add(p.Y); WeightPositions.Add(p.Z); }
+
+        /// <summary>stiffBody: a new stiff body of the mesh (its number), of a kind; none (0) in a crowd's body.</summary>
+        internal int StiffBody(string kind)
+        {
+            if (!Stiffens) return 0;
+            Bodies += 1;
+            Kinds[Bodies] = kind;
+            return Bodies;
+        }
+    }
+
+    /// <summary>notedPiece's result: a lofted piece noted for laying faces on afterwards.</summary>
+    internal sealed class NotedPiece
+    {
+        public ArmourRings Rings;
+        public int From, To, CornerFrom, CornerTo;
+        public D3 Origin, Up, Left, Ahead;
+    }
+}
