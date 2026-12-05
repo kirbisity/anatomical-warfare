@@ -219,7 +219,9 @@ namespace Hacs.Viewer.Tests
         /// The census's men (slice G4-W1e: Tests/Golden/loftcensus.json, the pilots' men the duel's two did not reach, recorded from the page's
         /// own functions by loftarmour.mjs) from their replays alone: every final array bit-exact.
         /// </summary>
+        [TestCase("2v2/1")]
         [TestCase("2v2/3")]
+        [TestCase("mounted/0")]
         [TestCase("sarhu60/0")]
         [TestCase("sarhu60/30")]
         public void TheCensusManFromTheReplayIsTheJs(string key)

@@ -559,11 +559,12 @@ namespace Hacs.Viewer
             if (plate || lamellar || hasCollar || armorKind == "heavyRiot")
             {
                 ArmourRings collarRings = Tagged("neck", Along(At(P.Neck), At(P.Head), forward, Count(3), collarFrom, 0.55, t => neckR * 1.55 * Flare(t), t => neckR * 1.6 * Flare(t) * Flare(t)));
-                if (kitCollar.AsString() == "mail") throw Unported("a mail collar");
+                // (a mail collar with the mail's maps)
+                UvMaker mailMaps = kitCollar.AsString() == "mail" && detailMaps && !lowDetail ? ArmourDetail.MailUv(collarRings, 1) : null;
                 Stiffen(mesh, collarRings, hasCollar ? StiffnessOf(kitCollar) : "plate");
                 if (hasCollar) foreach (ArmourRing ring in collarRings) ring.Collar = true;
                 PaintFunc collarPaint = hasCollar ? PaintFor(kitCollar) : plate ? RolePaint("steel") : throw Unported("a riot collar");
-                Loft(mesh, collarRings, sides, paint: collarPaint, capStart: false, capEnd: false);
+                Loft(mesh, collarRings, sides, paint: collarPaint, capStart: false, capEnd: false, uv: mailMaps);
                 if (plate && brassStrips) GorgetBorder(mesh, collarRings);
             }
             if (Js2.Truthy(topShape.Get("standCollar"))) throw Unported("a standing collar");
@@ -746,9 +747,10 @@ namespace Hacs.Viewer
                         double from = piece[0].Number, to = piece[1].Number;
                         TablePiece(ThighRings(from, to, Count(Math.Max(2, Js.Round(8 * (to - from))))), piece[2].Number, piece[3], null, null, "thigh", PaintPieces.PieceMaterial(piece[3]));
                     }
-                    if (ArmorPieces(kit, "knee", side).Count > 0) throw Unported("a kit's knee pieces");
+                    foreach (DressValue piece in ArmorPieces(kit, "knee", side))
+                        TablePiece(ThighRings(piece[0].Number, piece[1].Number, Count(2)), piece[2].Number, piece[3], null, null, "knee", PaintPieces.PieceMaterial(piece[3]));
                 }
-                else
+                else if (Js2.Truthy(armor))
                 {
                     if (!plate) throw Unported("a modern kit's legs");
                     HarnessPiece(ThighRings(-0.05, 0.84, Count(5)), harness.Get("thigh").Number);

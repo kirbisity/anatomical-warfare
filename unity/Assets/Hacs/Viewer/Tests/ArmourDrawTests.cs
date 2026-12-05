@@ -38,7 +38,9 @@ namespace Hacs.Viewer.Tests
         private static Golden _census;
 
         /// <summary>The census's men (slice G4-W1e: Tests/Golden/loftcensus.json) painted and split from their replays as the page does.</summary>
+        [TestCase("2v2/1")]
         [TestCase("2v2/3")]
+        [TestCase("mounted/0")]
         [TestCase("sarhu60/0")]
         [TestCase("sarhu60/30")]
         public void TheCensusManIsPaintedAndSplitFromTheReplayAsThePageDoes(string key)
@@ -175,7 +177,7 @@ namespace Hacs.Viewer.Tests
                     census.Append("2v2/").Append(i).Append(' ').Append(source.Fighter(i).Name).Append(": ").Append(armour != null ? "armour" : note).Append('\n');
                 }
                 Debug.Log("ArmourDraw 2v2:\n" + census);
-                Assert.AreEqual(3, armoured, "the knight, the samurai and the garrison swordsman (G4-W1e: the census as far as it is ported)");
+                Assert.AreEqual(4, armoured, "every man of the 2v2 (G4-W1e: the census as far as it is ported)");
                 bodies.Draw(source, frame, camera);
                 Assert.AreEqual(4, bodies.Instances, "every man drawn, armoured or bare");
             });
