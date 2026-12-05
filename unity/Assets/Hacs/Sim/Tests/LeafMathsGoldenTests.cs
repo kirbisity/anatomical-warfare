@@ -583,8 +583,7 @@ namespace Hacs.Sim.Tests
 
         // ================================================================ press
 
-        private static FakeMan BareMan(double id, double massKg, double[] slope)
-            => new FakeMan { Id = (int)id, State = "up", Body = new FakeBody { MassKg = massKg }, Knock = new double[] { 0, 0, 0 }, RootVelocity = new double[] { 0, 0 }, GroundSlope = slope };
+        private static Fighter BareMan(double id, double massKg, double[] slope) => PressFakes.BareMan((int)id, massKg, slope);
 
         private static object RunPressOp(string op, DataNode a)
         {
@@ -598,11 +597,11 @@ namespace Hacs.Sim.Tests
             }
         }
 
-        private static object PressOf(PressRecord p)
+        private static object PressOf(FighterPress p)
         {
             if (p == null) return null;
             var others = new double[p.Others.Count];
-            return Obj("load", p.Load, "count", (double)p.Count, "others", others, "nx", p.Nx.ToArray(), "nz", p.Nz.ToArray(), "fx", p.Fx, "fz", p.Fz, "tx", p.Tx, "tz", p.Tz, "dx", p.Dx, "dz", p.Dz, "knock", p.Knock);
+            return Obj("load", p.Load, "count", p.Count, "others", others, "nx", p.Nx.ToArray(), "nz", p.Nz.ToArray(), "fx", p.Fx, "fz", p.Fz, "tx", p.Tx, "tz", p.Tz, "dx", p.Dx, "dz", p.Dz, "knock", p.Knock);
         }
 
         [Test]
@@ -617,14 +616,15 @@ namespace Hacs.Sim.Tests
             {
                 DataNode scenario = scenarios[s];
                 DataNode menNode = scenario["men"];
-                var men = new List<FakeMan>();
+                var men = new List<Fighter>();
                 var footings = new double[menNode.Count];
                 for (int i = 0; i < menNode.Count; i++)
                 {
                     DataNode m = menNode[i];
-                    FakeMan man = BareMan(D(m["id"]), D(m["massKg"]), GoldenCompare.NArr(m["groundSlope"]));
+                    Fighter man = BareMan(D(m["id"]), D(m["massKg"]), GoldenCompare.NArr(m["groundSlope"]));
                     man.State = m["state"].Text();
-                    man.Mount = m["mount"].Bool();
+                    // (The JS man's `mount` is a flag here: press.js only tests it. A horse stands for true.)
+                    man.Mount = m["mount"].Bool() ? new Horse() : null;
                     man.Crawling = m["crawling"].Bool();
                     man.Air = m["air"].Bool();
                     man.Dormant = m["dormant"].Bool();
@@ -632,7 +632,7 @@ namespace Hacs.Sim.Tests
                     men.Add(man);
                     footings[i] = D(m["footing"]);
                 }
-                var world = new FakeWorld { Fighters = men };
+                World world = PressFakes.WorldOf(men);
                 double dt = D(scenario["dt"]);
                 double decay = D(scenario["decay"]);
                 DataNode steps = scenario["steps"];
@@ -645,24 +645,24 @@ namespace Hacs.Sim.Tests
                         DataNode contact = plan["contacts"][c];
                         Press.RecordContact(world, men[(int)D(contact["a"])], men[(int)D(contact["b"])], Arr(contact["normal"]), D(contact["depth"]));
                     }
-                    Check(tally, where + " pairs", plan["worldAfterRecord"], Obj("pairs", (double)world.Press.Pairs.Count, "list", (double)world.Press.List.Count), false);
+                    Check(tally, where + " pairs", plan["worldAfterRecord"], Obj("pairs", (double)world.Press.Pairs.Count, "list", (double)world.Press.ListValue.Count), false);
                     for (int i = 0; i < men.Count; i++)
                     {
                         DataNode drive = plan["drives"][i];
                         if (!drive.IsNull) Press.SetDrive(Cfg, men[i], Arr(drive["wanted"]), D(drive["pace"]));
                     }
-                    Press.SolvePress(Cfg, world, dt, man => footings[men.IndexOf((FakeMan)man)]);
+                    Press.SolvePress(Cfg, world, dt, man => footings[men.IndexOf(man)]);
                     Check(tally, where + " cleared", plan["afterPairs"], (double)world.Press.Pairs.Count, false);
-                    Check(tally, where + " cleared list", plan["afterList"], (double)world.Press.List.Count, false);
+                    Check(tally, where + " cleared list", plan["afterList"], (double)world.Press.ListValue.Count, false);
                     for (int i = 0; i < men.Count; i++)
                     {
                         DataNode want = plan["result"][i];
-                        PressRecord record = men[i].Press;
+                        FighterPress record = men[i].Press;
                         object press = PressOf(record);
                         if (record != null)
                         {
                             var others = new double[record.Others.Count];
-                            for (int k = 0; k < others.Length; k++) others[k] = men.IndexOf((FakeMan)record.Others[k]);
+                            for (int k = 0; k < others.Length; k++) others[k] = men.IndexOf(record.Others[k]);
                             ((Dictionary<string, object>)press)["others"] = others;
                         }
                         Check(tally, where + " man " + i + " press", want["press"], press, false);

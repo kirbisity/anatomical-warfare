@@ -1,0 +1,24 @@
+{
+ "fight": "staff",
+ "steps": [
+  45
+ ],
+ "records": [
+  {
+   "step": 45,
+   "substep": 5,
+   "boundary": "before:substep:contacts",
+   "events": 3,
+   "file": "step45/157-sub5-before-contacts.json",
+   "from": "Substep"
+  },
+  {
+   "step": 45,
+   "substep": 5,
+   "boundary": "after:substep:contacts",
+   "events": 4,
+   "file": "step45/158-sub5-after-contacts.json",
+   "from": "Substep"
+  }
+ ]
+}
