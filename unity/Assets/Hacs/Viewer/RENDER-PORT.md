@@ -162,6 +162,23 @@ the ring (duel, staff, 2v2), the open field (mounted: the world has no place, an
   `Math.random` too (seeded here, `PlaceSpec.HillSeed`).
 - **Lighting.** `lightPlace` and `applyWeather`'s numbers are set as the scene's parameters (linear fog, the hemisphere as trilight ambient, the key
   spot, the rim, the sun); the shading is Unity's.
+## The official look's air (L1)
+
+The official look is probe-lite plus the open air. The ring is a hall (the hall's SH probe, the key times `keyGain`, no sun, no rim, the place's own fog); the field and Sarhu are
+the open air (`env/`'s air state, the sun, the haze, the sky dome, the post chain). `BattleViewer.Official` (the `L` key; default on) and `ViewerCapture -look official|classic`.
+
+- **Contract.** `Env/EnvGlobals.cs` names every shared uniform as the JS does (`uEnv*`, `uHacsLook`, `uHacsSH`, `uHacsProbe`); `Shaders/HacsEnv.cginc` is the JS's GLSL as HLSL
+  (haze, sky, cloud, the air walk, the film curve, the probe's irradiance); `HacsEnvConfig.g.cginc` and `Env/Air/EnvConfig.g.cs` are generated from `src/env/config.js`
+  (`unity/Tools~/gen-envconfig.mjs`, `--check`). Surface shaders opt in with `HacsEnvLit.cginc` (see its head): a lighting model, `finalcolor:hacsFinal`, `worldPos` in `Input`.
+- **Code.** `Env/Air/` is the processor's port (noise picture, air state, tone and meter, cloud share, probe-lite), golden-exact against `Tests/Golden/envair.json`
+  (`unity/Tools~/golden/envair.mjs`, the JS's own code; scalars at 1e-12). `Env/EnvRig.cs` sets the scene (sun, haze, cloud, wind, probe, camera), `EnvPost.cs` is the frame's passes
+  (`Hacs/EnvPost`), `EnvSteel.cs` bakes what steel mirrors (`Hacs/SteelCube`), `Hacs/SkyEnv` is the dome.
+- **Left out (later slices).** The near map, the cover and the bodies are neutral until L2 and L3 set them (`EnvGlobals.SetNearMap`, `SetBodies`); the place's own sun map, the wet and
+  snow layers, falling particles, the pressed ground, the crowns' cover in the frame's air share. In the official open air the far hills, litter, track and painted sky are not drawn
+  (the land is L2's): the painted ground runs to the land's reach.
+- **Source quirk.** `post.js:53` reads `tune.bloomFrom` where `tune` is `ENV.tone` (the bloom's default `bloomFrom` is in `ENV.post`): a grade with none gives `undefined`, and the draw
+  (`post.js:408`) falls back to `ENV.post.bloomFrom` with `??`. Same result, ported as it is (`EnvTone.BloomFrom` is nullable).
+
 ## The base body (G3)
 
 The page's default body is `src/basebody.js`: a modelled human skin, with no head, hands or feet, placed on each man by his build

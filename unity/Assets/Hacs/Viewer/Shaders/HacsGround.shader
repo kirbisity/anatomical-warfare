@@ -11,7 +11,10 @@ Shader "Hacs/Ground"
     {
         Tags { "RenderType" = "Opaque" }
         CGPROGRAM
-        #pragma surface surf Lambert fullforwardshadows
+        #pragma surface surf HacsLambert fullforwardshadows finalcolor:hacsFinal exclude_path:deferred exclude_path:prepass
+
+        #pragma target 3.5
+        #include "HacsEnvLit.cginc"
 
         sampler2D _MainTex;
         fixed4 _Color;
@@ -19,7 +22,11 @@ Shader "Hacs/Ground"
         struct Input
         {
             float2 uv_MainTex;
+            float3 worldPos;
         };
+
+        // the official look's haze (HacsEnvLit.cginc; the classic look: unchanged)
+        void hacsFinal(Input IN, SurfaceOutput o, inout fixed4 color) { HACS_FINAL(color, IN.worldPos); }
 
         void surf(Input IN, inout SurfaceOutput o)
         {

@@ -1,4 +1,5 @@
 using UnityEngine;
+using Hacs.Viewer.Env;
 
 namespace Hacs.Viewer
 {
@@ -41,10 +42,30 @@ namespace Hacs.Viewer
         /// </summary>
         public bool ApplyLight(Camera camera)
         {
-            if (_place.ApplyLight(camera)) return true;
+            _env ??= new EnvRig(Shader.Find("Hacs/SkyEnv"), Shader.Find("Hacs/SteelCube"));
+            if (_place.ApplyLight(camera, Official ? _env : null))
+            {
+                if (!Official) _env.Off(camera);
+                return true;
+            }
+            _env.Off(camera);
             _place.ResetLight();
             return false;
         }
+
+        private EnvRig _env;
+
+        /// <summary>
+        /// Which look the places of the pilot fights are drawn in (slice L1): the official one (the open air's sky, haze and film, the probe-lite light rig; a hall's lamps) by default,
+        /// or the classic one (the page's hemisphere, key, rim and painted sky). Takes effect at the next <see cref="Build"/> and <see cref="ApplyLight"/>.
+        /// </summary>
+        public bool Official { get => _place.Official; set => _place.Official = value; }
+
+        /// <summary>The air's own frame state, once a frame (the fight's clock in s): the wind and clouds' travel, the sun's share, the meter.</summary>
+        public void UpdateAir(Camera camera, double seconds) => _env?.Update(camera, seconds);
+
+        /// <summary>The official look's rig (null before a light is applied).</summary>
+        public EnvRig Env => _env;
 
         /// <summary>The sky goes with the camera.</summary>
         public void Follow(Vector3 camera) => _place.Follow(camera);

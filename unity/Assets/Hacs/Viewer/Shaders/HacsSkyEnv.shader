@@ -1,0 +1,148 @@
+// The sky of the open air (slice L1; src/env/sky.js): a dome round the camera that draws the sky table (air.js), the sun's disc and glare, one sheet of cloud drifting on the wind aloft
+// and lit from the sun's side, and the ground haze looked up through; by night the moon and the stars. It writes display values that may pass 1 into the camera's light buffer; the frame's
+// last pass (HacsEnvPost) bends them. Drawn first, to no depth (the page's dome sits on the far plane). Built-in render pipeline; all of the math is HacsEnv.cginc's.
+Shader "Hacs/SkyEnv"
+{
+    SubShader
+    {
+        Tags { "Queue" = "Background" "RenderType" = "Background" "IgnoreProjector" = "True" }
+        Cull Off
+        ZWrite Off
+        ZTest Always
+        Pass
+        {
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.5
+            #include "HacsEnv.cginc"
+
+            struct v2f
+            {
+                float4 pos : SV_POSITION;
+                float3 dir : TEXCOORD0;
+            };
+
+            v2f vert(appdata_base v)
+            {
+                v2f o;
+                o.pos = UnityObjectToClipPos(v.vertex);
+                o.dir = mul(unity_ObjectToWorld, v.vertex).xyz - _WorldSpaceCameraPos;
+                return o;
+            }
+
+            // The cloud sheet where the sight line meets it, lift (0..1) of the clouds' depth above their base: rgb its colour, a its cover.
+            // (The 0.05 bends the sheet down a little at the horizon, as the earth does.) eye: JS space.
+            float4 envSkyCloud(float3 dir, float3 eye, float lift)
+            {
+                float2 sheet = (eye.xz + dir.xz / (max(dir.y, 0.0) + 0.05) * (uEnvCloud.w + lift * HACS_CLOUD_DEEP)) * uEnvCloud.z - uEnvCloudTravel;
+                // the sheet's own rate of change over the screen picks the noise's level, as texture2D did
+                gHacsGradX = ddx(sheet);
+                gHacsGradY = ddy(sheet);
+                float away = (uEnvCloud.w + lift * HACS_CLOUD_DEEP) / (max(dir.y, 0.0) + 0.05);
+                float near = 1.0 - HacsSmooth(HACS_CLOUD_NEAR_FROM * 0.5, HACS_CLOUD_NEAR_FROM, away);
+                float finer = HacsNoiseSheet(sheet, HACS_CLOUD_NEAR_DETAIL_A, float2(0.53, 0.19)).a;
+                float depth = envCloudDepth(sheet) + near * (finer - 0.5) * uEnvCloudForm.x * HACS_CLOUD_NEAR_DETAIL_B - lift * HACS_CLOUD_TAPER;
+                float phase = HacsSmooth(0.0, 0.8, 0.5 - 0.5 * dot(dir, uEnvSunDir));
+                float2 sunward = normalize(uEnvSunDir.xz + float2(1e-4, 0.0)) * HACS_CLOUD_SELF_SHADOW;
+                float behind = envCloud(sheet + sunward);
+                float beyond = envCloud(sheet + sunward * 2.6);
+                float thick = HacsSmooth(0.02, uEnvCloudForm.y, depth) * (1.0 - lift * phase);
+                float lit = (1.0 - thick) * (1.0 - 0.3 * behind) + 0.3 * (1.0 - behind) * (1.0 - 0.6 * beyond);
+                lit = clamp(lit * (1.0 + 1.25 * uEnvCloudForm.x * (HacsNoiseSheet(sheet, 1.9, float2(0, 0)).a - 0.5 + near * (finer - 0.5))), 0.0, 1.0);
+                return float4(lerp(uEnvCloudDark, uEnvCloudLit, lit), HacsSmooth(-0.07 * uEnvCloudForm.z, 0.11 * uEnvCloudForm.z, depth));
+            }
+
+            // By night: the stars, points of a hash over cells of direction, a few in each hundred cells bright and most faint.
+            float3 envSkyStars(float3 dir)
+            {
+                float3 scaled = dir * 260.0;
+                float3 cell = floor(scaled);
+                float3 seed = frac(cell * float3(0.1031, 0.1030, 0.0973));
+                seed += dot(seed, seed.yxz + 33.33);
+                float3 jitter = frac((seed.xxy + seed.yzz) * seed.zyx);
+                float pick = frac(jitter.x * 7.13 + jitter.y * 3.71);
+                float3 centre = normalize((cell + 0.15 + 0.7 * jitter) / 260.0);
+                float apart = length(dir - centre) * 260.0;
+                float magnitude = pow((pick - 0.8) / 0.2, 5.0);
+                float twinkle = 0.75 + 0.25 * sin(uEnvTime * (2.0 + 3.0 * jitter.z) + jitter.y * 40.0);
+                float3 hue = lerp(float3(0.75, 0.85, 1.0), float3(1.0, 0.9, 0.75), jitter.z);
+                return pick < 0.8 ? float3(0, 0, 0) : hue * (0.12 + 2.5 * magnitude) * twinkle * HacsSmooth(0.42, 0.12, apart);
+            }
+
+            // The moon by night, where the sun would be: its disc, lit on the side its phase says, its grey seas, and the earthshine on its dark part.
+            float3 envSkyMoon(float3 dir)
+            {
+                float3 toward = normalize(uEnvSunDir);
+                float3 right = normalize(cross(toward, float3(0.0, 1.0, 0.0)) + float3(1e-5, 0.0, 0.0));
+                float3 up = cross(right, toward);
+                float2 face = float2(dot(dir, right), dot(dir, up)) / uEnvMoon.y;
+                float out2 = dot(face, face);
+                float edge = HacsSmooth(1.0, 0.9, out2);
+                float3 normal = float3(face, sqrt(max(1.0 - out2, 0.0)));
+                float turn = 6.2831853 * uEnvMoon.x;
+                float3 light = float3(sin(turn), 0.0, -cos(turn));
+                float lit = HacsSmooth(-0.06, 0.08, dot(normal, light));
+                float seas = 0.72 + 0.28 * HacsSmooth(0.35, 0.65, tex2Dlod(uEnvNoise, float4(face * 0.22 + float2(0.31, 0.77), 0, 0)).a);
+                float3 moon = float3(1.0, 0.97, 0.9) * uEnvMoon.z * edge * (lit * seas + 0.015);
+                return (dot(dir, toward) < 0.0 || out2 > 1.2) ? float3(0, 0, 0) : moon;
+            }
+
+            float4 frag(v2f i) : SV_Target
+            {
+                float3 dir = normalize(HacsDirJs(i.dir));
+                float3 eye = HacsJs(_WorldSpaceCameraPos);
+                float3 colour = envSky(dir);
+                float toSun = dot(dir, uEnvSunDir);
+                float up = max(dir.y, 0.0);
+                float3 sunTint = uEnvSunColour / max(max(uEnvSunColour.r, uEnvSunColour.g), max(uEnvSunColour.b, 0.05));
+                float sunPower = clamp(max(uEnvSunColour.r, uEnvSunColour.g), 0.0, 1.2);
+                float above = step(0.0, dir.y) * step(1e-6, dir.y);
+
+                // The clouds have depth: the sheet is met at its base and again at levels above it, where a cloud is narrower and in the sun.
+                float density = 0.0;
+                float3 cloud = float3(0, 0, 0);
+                [unroll(3)] for (int level = (int)HACS_CLOUD_LEVELS - 1; level >= 0; level--)
+                {
+                    float4 layer = envSkyCloud(dir, eye, float(level) / (HACS_CLOUD_LEVELS - 1.0));
+                    cloud = lerp(cloud, layer.rgb, layer.a);
+                    density = lerp(density, 1.0, layer.a);
+                }
+                float lining = pow(max(toSun, 0.0), 24.0) * (1.0 - density * 0.7);
+                cloud += sunTint * sunPower * lining * 0.9;
+                density *= HacsSmooth(0.0, HACS_CLOUD_HORIZON_FADE, up) * above;
+
+                // The sun: its disc and the glare round it, behind the cloud.
+                float disc = HacsSmooth(cos(HACS_DISC_RADIUS * 1.25), cos(HACS_DISC_RADIUS), toSun);
+                float glare = HACS_GLOW_GAIN * pow(max(toSun, 0.0), 900.0) + 0.12 * pow(max(toSun, 0.0), 90.0) + uEnvGlare.x * pow(max(toSun, 0.0), uEnvGlare.y);
+                float3 sun = sunTint * sunPower * (disc * HACS_DISC_GAIN * (1.0 - uEnvMirrorShot) * (1.0 - uEnvNight.w) + glare);
+                if (uEnvNight.w > 0.5) sun += (envSkyMoon(dir) + envSkyStars(dir) * uEnvMoon.w) * (1.0 - uEnvMirrorShot);
+                colour += sun * (1.0 - density) * step(0.0, dir.y + 0.01);
+                colour = lerp(colour, cloud, density);
+
+                // The ground haze looked up through: all of it along the horizon, little of it overhead.
+                float column = uEnvRayleigh.a / uEnvHaze.w * exp(-max(eye.y, 0.0) * uEnvHaze.w) / max(dir.y, 0.004);
+                float share = uEnvShade.w;
+                if (share < 0.0 && dir.y > 0.0)
+                {
+                    float gone = 1.0 - exp(-column);
+                    float rise = max(dir.y, 0.004) * uEnvHaze.w;
+                    share = 0.0;
+                    [unroll(4)] for (int k = 0; k < 4; k++)
+                    {
+                        float depth = -log(1.0 - (float(k) + 0.5) * 0.25 * gone);
+                        float3 point_ = eye + dir * (-log(max(1.0 - depth / column, 1e-4)) / rise);
+                        share += point_.y < uEnvCloud.w ? envAirSun(point_) * 0.25 : 0.25;
+                    }
+                }
+                colour = lerp(envAirlightIn(dir, max(share, 0.0)), colour, dir.y > 0.0 ? exp(-column) : 0.0);
+
+                // A grain of half a display step: the table is 8 bits and a clear sky would band without it.
+                float dither = frac(sin(dot(i.pos.xy, float2(12.9898, 78.233))) * 43758.5453) - 0.5;
+                colour += dither * HACS_SKY_DITHER;
+                return float4(colour, 1.0);
+            }
+            ENDCG
+        }
+    }
+}

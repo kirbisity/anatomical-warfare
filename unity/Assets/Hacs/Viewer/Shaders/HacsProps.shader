@@ -14,15 +14,20 @@ Shader "Hacs/Props"
     {
         Tags { "RenderType" = "Opaque" }
         CGPROGRAM
-        #pragma surface surf Standard vertex:vert addshadow fullforwardshadows
+        #pragma surface surf HacsStandard vertex:vert addshadow fullforwardshadows finalcolor:hacsFinal exclude_path:deferred exclude_path:prepass
         #pragma multi_compile_instancing
         #pragma target 3.5
+        #include "HacsEnvLit.cginc"
 
         struct Input
         {
             float4 vcolor;
             float2 pbr;
+            float3 worldPos;
         };
+
+        // the official look's haze (HacsEnvLit.cginc; the classic look: unchanged)
+        void hacsFinal(Input IN, SurfaceOutputStandard o, inout fixed4 color) { HACS_FINAL(color, IN.worldPos); }
 
         half _Sheen;
 
