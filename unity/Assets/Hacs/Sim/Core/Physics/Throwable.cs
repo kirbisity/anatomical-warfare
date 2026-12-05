@@ -21,9 +21,10 @@ namespace Hacs.Sim.Physics
     public static class ThrowableFns
     {
         // throwable.js:357 THROW_KEYS: [share of THROW's times], hand (× height: forward, up, out to his side), twist (toward the hand's side), lean.
-        private const int ThrowKeyCount = 5;
+        public const int ThrowKeyCount = 5;
 
-        private static double ThrowKeyAt(ThrowTable spec, int index)
+        /// <summary>THROW_KEYS[index].at: 0 the start, 1 the pin, 2 cocked, 3 the release, 4 the end (THROW's times).</summary>
+        public static double ThrowKeyAt(ThrowTable spec, int index)
         {
             switch (index)
             {

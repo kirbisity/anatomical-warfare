@@ -2,7 +2,7 @@
 // VOLLEY_SHOCK, MISSILE_HIT; cover.js COVER; ranged.js SUPPORT_GRIP, SADDLE_SPREAD, LONG_GUN, CYLINDER_LOAD, MAGAZINE_CHANGE, TUBE_LOAD,
 // FAR_OFF_LINE, NEAR_OFF_LINE, ARROW_PATH, FIRE_LANE, BULLET_JOINT; net.js CATCHES; throwable.js WHOLE_BODY; beltpistol.js DRAWN_FROM,
 // POINTED. Reached as `world.Tables.Shot` (Engine/Tables.Shot.cs): one per Tables, immutable after it is made. throwable.js THROW_KEYS is
-// made from weapons.js THROW: ThrowableFns.ThrowKey reads it there. Bound to the live modules bit for bit by Tests/ShotGoldenTests.cs.
+// made from weapons.js THROW: ThrowableFns.ThrowKeyAt reads its times there. Bound to the live modules bit for bit by Tests/ShotGoldenTests.cs.
 using System.Collections.Generic;
 
 namespace Hacs.Sim.Physics

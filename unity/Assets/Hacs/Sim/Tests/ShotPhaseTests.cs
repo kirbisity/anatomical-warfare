@@ -1,0 +1,213 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text.RegularExpressions;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+using NUnit.Framework;
+
+namespace Hacs.Sim.Tests
+{
+    /// <summary>
+    /// Slice C7.5c, phase parity: the step's `arrows`, `nets`, `thrown` (physics.js:5227-5229) and the substep's `whips` (:5164) run alone
+    /// from the JS's `before` record (Tools~/probes-c7-5c.mjs, Tests/Probes~/c7-5c) and saved: the JS's `after` record, positions and
+    /// velocities to 1e-9 relative, the rest exact, `rng.state` exact. A boundary whose phase reaches another slice's unported function (or
+    /// a key the census never saw) has its `before` alone, and the run must stop there, at that slice's placeholder and nowhere else.
+    /// </summary>
+    public class ShotPhaseTests
+    {
+        private static readonly Tables T = Tables.Load(name => SimFiles.Read("Data", name));
+
+        private static string ProbeDir => Path.Combine(SimFiles.Root, "Tests", "Probes~", "c7-5c");
+
+        private const double Dt = 1.0 / 60;
+
+        /// <summary>The pairs the C# runs to the end: fight, step, phase.</summary>
+        private static readonly object[] Pairs =
+        {
+            new object[] { "archers", 100, "arrows" },  // one arrow on the ground (aging), the others done
+            new object[] { "archers", 460, "arrows" },  // that arrow goes done (ARROW.stays)
+            new object[] { "archers", 100, "nets" },    // no net: world.nets undefined
+            new object[] { "archers", 100, "whips" },   // no whip in hand: every man passed over
+            new object[] { "port", 160, "thrown" },     // both grenades gone off: every throw done
+        };
+
+        /// <summary>The `before` records whose phase stops at another slice's placeholder: fight, step, phase, the message's source site.</summary>
+        private static readonly object[] Stops =
+        {
+            // Two arrows in the air: flyArrows -> firstHit, the other archer near the line -> nearMissable -> hostile.
+            new object[] { "archers", 34, "arrows", "physics.js:3991 hostile (C7.3b)" },
+            // A grenade in the air: flyThrown -> floorUnder.
+            new object[] { "port", 100, "thrown", "physics.js:7608 floorUnder (C7.2)" },
+        };
+
+        /// <summary>
+        /// The keys the shot modules read and write that the census never saw (CensusGap; needs/c7-5c-shot.md): no C# world holds one, the
+        /// codec fails on it. A net in the air is `world.nets` (the retiarius duel, step 250: Tools~/probes-c7-5c.mjs names it). When E3 types
+        /// a key, its row here fails: CensusGap's read of it is then the field's.
+        /// </summary>
+        [TestCase(@"{""o"":{""nets"":{""r"":1}}},{""a"":[]}", "nets")]
+        [TestCase(@"{""o"":{""hangFires"":{""r"":1}}},{""a"":[]}", "hangFires")]
+        [TestCase(@"{""o"":{""stage"":{""r"":1}}},{""o"":{}}", "stage")]
+        [TestCase(@"{""o"":{""ear"":{""r"":1}}},{""o"":{}}", "ear")]
+        [TestCase(@"{""o"":{""fighters"":{""r"":1}}},{""a"":[{""r"":2}]},{""o"":{""supplied"":1}}", "supplied")]
+        public void AKeyTheCensusNeverSawDoesNotLoad(string rows, string key)
+        {
+            SnapshotDoc doc = SnapshotDoc.Parse(@"{""version"":1,""root"":0,""rows"":[" + rows + "]}");
+            var thrown = Assert.Throws<FormatException>(() => new SnapshotCodec(T).Load(doc));
+            Assert.That(thrown.Message, Does.Contain("." + key + ": no field of ").And.Contain("binds this key"));
+        }
+
+        [TestCaseSource(nameof(Pairs))]
+        public void APhaseRunFromItsBeforeRecordIsItsAfterRecord(string fight, int step, string phase)
+        {
+            Record before = Find(fight, step, "before", phase);
+            Record after = Find(fight, step, "after", phase);
+            Assert.That(after, Is.Not.Null, "no after record");
+            var codec = new SnapshotCodec(T);
+            World world = codec.LoadProbe(Doc(fight, before));
+            uint rngBefore = world.Rng.State;
+            Run(world, phase);
+            SnapshotDoc expected = Doc(fight, after);
+            SnapshotDoc actual = codec.SaveProbe(world, before.From);
+            List<SnapshotDifference> differences = new SnapshotDiff { Relative = 1e-9 }.Compare(expected, actual);
+            Assert.That(differences, Is.Empty, string.Join("; ", differences));
+
+            // The report: how far from exact (every difference a number, its relative distance), and the generator's state.
+            List<SnapshotDifference> inexact = new SnapshotDiff { Relative = 0 }.Compare(expected, actual, 1000000);
+            double most = 0;
+            for (int i = 0; i < inexact.Count; i++)
+            {
+                double e = Js.ToNumber(inexact[i].Expected);
+                double a = Js.ToNumber(inexact[i].Actual);
+                Assert.That(double.IsNaN(e) || double.IsNaN(a), Is.False, "a difference that is not a number: " + inexact[i]);
+                double scale = Js.Max(Math.Abs(e), Math.Abs(a));
+                double relative = scale == 0 ? 0 : Math.Abs(e - a) / scale;
+                if (relative > most) most = relative;
+            }
+            uint rngAfter = new SnapshotCodec(T).LoadProbe(expected).Rng.State;
+            Assert.That(world.Rng.State, Is.EqualTo(rngAfter), "rng.state");
+            TestContext.Progress.WriteLine(fight + " step " + step + " " + phase + ": " + inexact.Count + " values not bit-exact, max relative "
+                + Js.NumberToString(most) + "; rng " + (rngBefore == rngAfter ? "untouched" : "advanced") + ", exact");
+        }
+
+        [TestCaseSource(nameof(Stops))]
+        public void APhaseThatReachesAnotherSlicesFunctionStopsAtItsPlaceholder(string fight, int step, string phase, string site)
+        {
+            Record before = Find(fight, step, "before", phase);
+            Assert.That(Find(fight, step, "after", phase), Is.Null, "an after record: this phase now runs, move it to Pairs");
+            World world = new SnapshotCodec(T).LoadProbe(Doc(fight, before));
+            var thrown = Assert.Throws<NotPortedException>(() => Run(world, phase));
+            Assert.That(thrown.Message, Is.EqualTo("not ported: " + site));
+        }
+
+        /// <summary>Every record the script wrote is one of the cases above, and the set stays small.</summary>
+        [Test]
+        public void EveryFixtureIsACaseAndTheSetIsSmall()
+        {
+            var used = new OrderedSet<string>();
+            AddUsed(used, Pairs, true);
+            AddUsed(used, Stops, false);
+            string[] fights = Directory.GetDirectories(ProbeDir);
+            long bytes = 0;
+            var unused = new List<string>();
+            for (int f = 0; f < fights.Length; f++)
+            {
+                string fight = Path.GetFileName(fights[f]);
+                List<Record> records = Index(fight);
+                for (int r = 0; r < records.Count; r++)
+                {
+                    string key = fight + "/" + records[r].File;
+                    if (!used.Contains(key)) unused.Add(key + " (" + records[r].Boundary + ")");
+                }
+                string[] files = Directory.GetFiles(fights[f], "*", SearchOption.AllDirectories);
+                for (int i = 0; i < files.Length; i++) bytes += new FileInfo(files[i]).Length;
+            }
+            Assert.That(unused, Is.Empty);
+            Assert.That(bytes, Is.LessThan(5L * 1024 * 1024), "Probes~/c7-5c is " + bytes + " bytes");
+        }
+
+        private static void AddUsed(OrderedSet<string> used, object[] cases, bool after)
+        {
+            for (int i = 0; i < cases.Length; i++)
+            {
+                var row = (object[])cases[i];
+                string fight = (string)row[0];
+                int step = (int)row[1];
+                string phase = (string)row[2];
+                used.Add(fight + "/" + Find(fight, step, "before", phase).File);
+                if (after) used.Add(fight + "/" + Find(fight, step, "after", phase).File);
+            }
+        }
+
+        private static void Run(World world, string phase)
+        {
+            switch (phase)
+            {
+                case "arrows": Stepping.Run(world, StepPhase.Arrows, Dt); return;
+                case "nets": Stepping.Run(world, StepPhase.Nets, Dt); return;
+                case "thrown": Stepping.Run(world, StepPhase.Thrown, Dt); return;
+                case "whips":
+                    // The probes dump the first substep (physics.js:5124-5125: h = dt / WORLD.substeps, time = world.time + substep * h).
+                    double h = world.Engine.Physics.H.Value;
+                    Stepping.Run(world, SubstepPhase.Whips, new Substep(0, h, world.Time));
+                    return;
+                default: throw new ArgumentException(phase);
+            }
+        }
+
+        private sealed class Record
+        {
+            public int Step;
+            public int Substep;
+            public string Boundary;
+            public string File;
+            public Lifetime From;
+        }
+
+        private static readonly Regex Entry = new Regex(
+            "\\{\\s*\"step\": (\\d+),\\s*\"substep\": (-?\\d+),\\s*\"boundary\": \"([^\"]+)\",\\s*\"events\": \\d+,\\s*\"file\": \"([^\"]+)\"(?:,\\s*\"from\": \"(\\w+)\")?\\s*\\}");
+
+        /// <summary>A fight's index.json (the script's, stepdump's format): its records in order.</summary>
+        private static List<Record> Index(string fight)
+        {
+            string text = File.ReadAllText(Path.Combine(ProbeDir, fight, "index.json"));
+            var records = new List<Record>();
+            MatchCollection found = Entry.Matches(text);
+            for (int i = 0; i < found.Count; i++)
+            {
+                Match m = found[i];
+                string file = m.Groups[4].Value;
+                // A record sharing the previous boundary's file has no `from`: its file's name says (a substep's is NNN-sub<k>-...).
+                bool substep = m.Groups[5].Success ? m.Groups[5].Value == "Substep" : Regex.IsMatch(Path.GetFileName(file), @"^\d{3}-sub\d+-");
+                records.Add(new Record
+                {
+                    Step = int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture),
+                    Substep = int.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture),
+                    Boundary = m.Groups[3].Value,
+                    File = file,
+                    From = substep ? Lifetime.Substep : Lifetime.Step,
+                });
+            }
+            Assert.That(found.Count, Is.EqualTo(Regex.Matches(text, "\"boundary\"").Count), fight + "/index.json: every record read");
+            return records;
+        }
+
+        /// <summary>The record at `edge` of `phase` in the step (a substep phase: its first substep), or null.</summary>
+        private static Record Find(string fight, int step, string edge, string phase)
+        {
+            string level = phase == "whips" ? "substep" : "step";
+            List<Record> records = Index(fight);
+            for (int i = 0; i < records.Count; i++)
+                if (records[i].Step == step && records[i].Boundary == edge + ":" + level + ":" + phase && records[i].Substep == (level == "substep" ? 0 : -1))
+                    return records[i];
+            return null;
+        }
+
+        private static SnapshotDoc Doc(string fight, Record record)
+        {
+            Assert.That(record, Is.Not.Null, fight + ": no such record");
+            return SnapshotDoc.Parse(File.ReadAllText(Path.Combine(ProbeDir, fight, record.File)));
+        }
+    }
+}

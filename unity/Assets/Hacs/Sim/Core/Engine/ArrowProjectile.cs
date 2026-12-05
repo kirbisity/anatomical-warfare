@@ -9,6 +9,6 @@ namespace Hacs.Sim.Engine
         private Physics.Projectile _flight;
 
         /// <summary>The ballistics projectile this arrow (or bolt) flies as: its fields, and the drag shape and range table its own.</summary>
-        internal Physics.Projectile Flight => _flight ?? (_flight = new Physics.Projectile { Kg = Kg, Velocity = Velocity, CurveCd = Curve, Calibre = Calibre });
+        public Physics.Projectile Flight => _flight ?? (_flight = new Physics.Projectile { Kg = Kg, Velocity = Velocity, CurveCd = Curve, Calibre = Calibre });
     }
 }
