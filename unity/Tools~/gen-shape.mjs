@@ -17,7 +17,7 @@
 
 import './probe/register.mjs';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Census } from './probe/census.mjs';
 import { corpus, loadSource, runFight } from './probe/corpus.mjs';
@@ -148,12 +148,20 @@ const nameOwner = new Map();
 const spaths = new Map();
 const owners = new Map();
 for (const name of OVERRIDES.RESERVED) nameOwner.set(name, null);
-// Every type the hand-written Engine files declare (a generated class must not take its name), but the partials the generator fills.
+// Every type the hand-written files of Sim/Core declare (a generated class must not take its name: two types of one name in
+// two namespaces are ambiguous where both are used), but the Engine partials the generator fills, which only Core/Engine may declare.
 const PARTIAL_FILLED = new Set(Object.values(OVERRIDES.NAMES));
-for (const file of readdirSync(ENGINE).filter((name) => name.endsWith('.cs') && !name.endsWith('.g.cs'))) {
-  const text = readFileSync(join(ENGINE, file), 'utf8');
-  for (const match of text.matchAll(/\b(?:class|struct|enum|interface|delegate\s+\w+)\s+(\w+)/g)) if (!PARTIAL_FILLED.has(match[1])) nameOwner.set(match[1], null);
+const CORE = join(ENGINE, '..');
+const clashes = [];
+for (const file of readdirSync(CORE, { recursive: true }).filter((name) => name.endsWith('.cs') && !name.endsWith('.Fields.g.cs'))) {
+  const text = readFileSync(join(CORE, file), 'utf8');
+  const engine = file.startsWith(`Engine${sep}`);
+  for (const match of text.matchAll(/\b(?:class|struct|enum|interface|delegate\s+\w+)\s+(\w+)/g)) {
+    if (PARTIAL_FILLED.has(match[1]) && !engine) clashes.push(`${match[1]} (Core/${file.replace(/\\/g, '/')})`);
+    if (!PARTIAL_FILLED.has(match[1])) nameOwner.set(match[1], null);
+  }
 }
+if (clashes.length) throw new Error(`gen-shape: NAMES gives names other Core files declare (two types of one name): ${clashes.join(', ')}`);
 for (const name of Object.values(OVERRIDES.NAMES)) nameOwner.set(name, 'override');
 for (const [label, name] of Object.entries(OVERRIDES.HAND_WRITTEN)) nameOwner.set(name, label);
 
@@ -346,7 +354,12 @@ for (const [label, name] of Object.entries(OVERRIDES.NAMES)) {
 
 // BodyModel is declared only in Core/Body/BodyModel*.cs (Foundation/RULES.md, the source scan); its namespace stays the stub's.
 const BODY = join(ROOT, 'unity', 'Assets', 'Hacs', 'Sim', 'Core', 'Body');
+// The spec types are C6a's (lead decision): their census fields go in a file of their own, provisional, to be deleted (and
+// SPEC_ROOTS emptied) when C6a's declarations land; until then the snapshot round trip needs them.
+const SPEC_ROOTS = ['world.fighters[].weapon.spec', 'world.fighters[].shield.spec', 'world.fighters[].body.gear', 'memo.setSpecs<>'];
+const underSpec = (path) => SPEC_ROOTS.some((root) => path === root || path.startsWith(`${root}.`) || path.startsWith(`${root}<`) || path.startsWith(`${root}[`));
 const GROUPS = [
+  { file: 'Specs.Fields.g.cs', match: underSpec },
   { file: 'BodyModel.Fields.g.cs', dir: BODY, match: (path) => path === 'world.fighters[].body' },
   { file: 'Fighter.Fields.g.cs', match: (path) => path.startsWith('world.fighters[]') },
   { file: 'SimEvent.Fields.g.cs', match: (path) => path.startsWith('world.events[]') },
@@ -368,6 +381,7 @@ for (const group of GROUPS) {
     'namespace Hacs.Sim.Engine',
     '{',
   ];
+  if (group.file === 'Specs.Fields.g.cs') lines.splice(3, 0, '// PROVISIONAL: the spec types belong to C6a (WeaponSpec, ShieldSpec, OutfitSpec, GearTraits and what they hold); these are the', '// census\' fields, kept only so the snapshot round trip binds until C6a\'s declarations replace this file.');
   const members = classes.filter((cls) => fileOf(cls) === group.file);
   members.forEach((cls, index) => {
     if (index > 0) lines.push('');

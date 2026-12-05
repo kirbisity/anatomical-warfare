@@ -20,14 +20,16 @@ export const NAMES = {
   'world.events[]': 'SimEvent',
   'world.fighters[].body': 'BodyModel',
   'world.fighters[].body.gear': 'GearTraits',
-  'world.fighters[].body.inputs': 'BodyInputs',
+  // Not BodyInputs: C4a's Hacs.Sim.Body.BodyInputs is the leaf modules' view of these inputs (7 hand members, one not a key).
+  'world.fighters[].body.inputs': 'BodyInputsRecord',
   'world.fighters[].body.segments<>': 'Segment',
   'world.fighters[].weapon': 'Weapon',
   'world.fighters[].weapon.spec': 'WeaponSpec',
   'world.fighters[].shield': 'Shield',
   'world.fighters[].shield.spec': 'ShieldSpec',
   'world.fighters[].punch': 'Punch',
-  'world.fighters[].punch.spec': 'MoveSpec',
+  // Not MoveSpec: C2's Hacs.Sim.MoveSpec types the same moves.js objects from the tables, but not by key (HiltText/HiltFlag ...).
+  'world.fighters[].punch.spec': 'PunchSpec',
   'world.fighters[].constraints[]': 'Constraint',
   'world.fighters[].atLimits[]': 'JointAtLimit',
   'world.fighters[].feet<>': 'Foot',

@@ -133,7 +133,7 @@ namespace Hacs.Sim.Engine
         [Js(Undefined = true)] public OrderedSet<string> SeveredCapsules;
         [Js(Undefined = true)] public double? StumbleUntil;
         public string PendingArm;
-        [Js(Undefined = true)] public List<Vessel> Vessels;
+        [Js(Undefined = true)] public List<FighterVessel> Vessels;
         [Js(Undefined = true)] public double? MaimShock;
         [Js(Undefined = true)] public double? MaimShockAt;
         [Js(Undefined = true)] public double? MaimFeltAt;
@@ -335,59 +335,6 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public double? Rallies;
     }
 
-    /// <summary>world.fighters[].body (also world.fighters[].diveRollShapes.1): 48 keys.</summary>
-    public sealed partial class BodyModel
-    {
-        [Js(Optional = true)] public BodyInputs Inputs;
-        [Js(Optional = true)] public double? HeightM;
-        [Js(Optional = true)] public double? StatureM;
-        [Js(Optional = true)] public double? MassKg;
-        [Js(Optional = true)] public double? BodyMassKg;
-        [Js(Optional = true)] public double? GearKg;
-        [Js(Optional = true)] public GearTraits Gear;
-        [Js(Optional = true)] public double? LeanKg;
-        [Js(Optional = true)] public double? MuscleKg;
-        [Js(Optional = true)] public double? BoneKg;
-        [Js(Optional = true)] public double? FatKg;
-        [Js(Optional = true)] public double? Ffmi;
-        [Js(Optional = true)] public double? BoneDensity;
-        [Js(Optional = true)] public Bone Bone;
-        [Js(Optional = true)] public double? MuscleQuality;
-        [Js(Optional = true)] public double? AgeQuality;
-        [Js(Optional = true)] public double? NeckIndex;
-        [Js(Optional = true)] public Composition Composition;
-        [Js(Optional = true)] public double? TScore;
-        [Js(Optional = true)] public Aged Aged;
-        [Js(Optional = true)] public double? Joints;
-        [Js(Optional = true)] public double? Stoop;
-        [Js(Optional = true)] public Lengths Lengths;
-        [Js(Optional = true)] public OrderedMap<string, Segment> Segments;
-        [Js(Optional = true)] public double[] Masses;
-        [Js(Optional = true)] public double[] MotorForce;
-        [Js(Optional = true)] public double[] MuscleForce;
-        [Js(Optional = true)] public double[] StrikeForce;
-        [Js(Optional = true)] public double[] TopSpeed;
-        [Js(Optional = true)] public double? Aerobic;
-        [Js(Optional = true)] public LimbKg LimbKg;
-        [Js(Optional = true)] public double? Technique;
-        [Js(Optional = true)] public double? Skill;
-        [Js(Optional = true)] public double? Reach;
-        [Js(Optional = true)] public double? ReachScale;
-        [Js(Optional = true)] public double? HeadMass;
-        [Js(Optional = true)] public double? HeadEffectiveMass;
-        [Js(Optional = true)] public StrikeMass StrikeMass;
-        [Js(Optional = true)] public double? Chin;
-        [Js(Optional = true)] public Fracture Fracture;
-        [Js(Optional = true)] public List<double[]> Crouch;
-        [Js(Optional = true)] public List<double[]> Dive;
-        [Js(Optional = true)] public List<double[]> Tuck;
-        [Js(Optional = true)] public double? Fold;
-        [Js(Optional = true)] public double? Radius;
-        [Js(Optional = true)] public double? Hump;
-        [Js(Optional = true)] public double? Peak;
-        [Js(Optional = true)] public double? CrouchHeight;
-    }
-
     /// <summary>world.fighters[].intent: 34 keys.</summary>
     public sealed partial class Intent
     {
@@ -439,7 +386,7 @@ namespace Hacs.Sim.Engine
     public sealed partial class Punch
     {
         [Js("type")] public string TypeValue;
-        public MoveSpec Spec;
+        public PunchSpec Spec;
         public string Zone;
         public double T;
         public double Age;
@@ -1038,7 +985,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].body.inputs: 24 keys.</summary>
-    public sealed partial class BodyInputs
+    public sealed partial class BodyInputsRecord
     {
         public string Name;
         public string Sex;
@@ -1064,56 +1011,6 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public double? Charging;
         [Js(Optional = true)] public bool? Hero;
         [Js(Optional = true)] public bool? Leads;
-    }
-
-    /// <summary>world.fighters[].body.gear: 45 keys.</summary>
-    public sealed partial class GearTraits
-    {
-        public double Foot;
-        public double Accel;
-        public double Swing;
-        public double Balance;
-        public double HeelLift;
-        public double Kick;
-        public double ExtraMass;
-        public double CarriedShare;
-        public Protection Protection;
-        public string Metal;
-        public Under Under;
-        public bool Deflects;
-        public HandCover HandCover;
-        public FootCover FootCover;
-        public Cover Cover;
-        public bool HeadLocked;
-        public double SkillFactor;
-        public double Poise;
-        public double Courage;
-        public bool Frenzy;
-        public bool Machine;
-        public JsValue Drill;
-        public bool CutProof;
-        public JsValue Fireproof;
-        public JsValue Sight;
-        public Gaps Gaps;
-        public double HeadBulk;
-        public Helmet Helmet;
-        public string HelmetHold;
-        public double Breastplate;
-        public string HelmFace;
-        public string Sidearm;
-        public string Saddle;
-        public JsValue Throwable;
-        public JsValue Pistol;
-        public JsValue Mounted;
-        public bool Unarmed;
-        public bool Bolted;
-        public string Spare;
-        public JsValue Quiver;
-        public bool EndlessAmmo;
-        public DamageDealt DamageDealt;
-        public JsValue Assist;
-        public double LimbsCarry;
-        public double FistBones;
     }
 
     /// <summary>world.fighters[].body.bone: 5 keys.</summary>
@@ -1248,7 +1145,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].punch.spec: 44 keys.</summary>
-    public sealed partial class MoveSpec
+    public sealed partial class PunchSpec
     {
         public string Kind;
         public string Limb;
@@ -1314,72 +1211,6 @@ namespace Hacs.Sim.Engine
         public double Keep;
         [Js(Undefined = true)] public string Past;
         public bool Clear;
-    }
-
-    /// <summary>world.fighters[].shield.spec: 8 keys.</summary>
-    public sealed partial class ShieldSpec
-    {
-        public string Label;
-        public double Radius;
-        public double Mass;
-        public double Offset;
-        public double ArmHarm;
-        public double Hold;
-        public string Look;
-        public string Material;
-    }
-
-    /// <summary>world.fighters[].weapon.spec (also memo.poleSpecs&lt;&gt;&lt;&gt;): 48 keys.</summary>
-    public sealed partial class WeaponSpec
-    {
-        public string Label;
-        public string Hands;
-        public double Length;
-        public double StrikeFrom;
-        public double Handle;
-        [Js(Optional = true)] public double? Spacing;
-        public double Mass;
-        public double Balance;
-        public double Radius;
-        public Harm Harm;
-        public double ContactSeconds;
-        public double Rotation;
-        public Wrist Wrist;
-        public double Threat;
-        [Js(Optional = true)] public string Art;
-        [Js(Optional = true)] public CrossGuard CrossGuard;
-        [Js(Optional = true)] public WeaponSpecHalfSword HalfSword;
-        [Js(Optional = true)] public double? Curve;
-        [Js(Optional = true)] public bool? OneHand;
-        [Js(Optional = true)] public double? PointWidth;
-        [Js(Optional = true)] public bool? LeadAhead;
-        [Js(Optional = true)] public WeaponSpecBuild Build;
-        [Js(Optional = true)] public double? Crush;
-        [Js(Optional = true)] public double? Face;
-        [Js(Optional = true)] public Beak Beak;
-        [Js(Optional = true)] public double? PointFrom;
-        [Js(Optional = true)] public double? Grip;
-        [Js(Optional = true)] public bool? SetsForHorse;
-        [Js(Optional = true)] public WeaponSpec GripOf;
-        [Js(Optional = true)] public double? Ricasso;
-        [Js(Optional = true)] public bool? Slides;
-        [Js(Optional = true)] public double? Ends;
-        [Js(Optional = true)] public bool? EdgeLeads;
-        [Js(Optional = true)] public string Hand;
-        [Js(Optional = true)] public bool? Ranged;
-        [Js(Optional = true)] public bool? Bow;
-        [Js(Optional = true)] public double? DrawN;
-        [Js(Optional = true)] public Cast Cast;
-        [Js(Optional = true)] public double? Ammo;
-        [Js(Optional = true)] public string Flag;
-        [Js(Optional = true)] public bool? SupportAhead;
-        [Js(Optional = true)] public bool? LongGun;
-        [Js(Optional = true)] public bool? EdgeUp;
-        [Js(Optional = true)] public double[] Muzzle;
-        [Js(Optional = true)] public Shot Shot;
-        [Js(Optional = true)] public OrderedMap<string, Make> Makes;
-        [Js(Optional = true)] public double? Head;
-        [Js(Optional = true)] public bool? HeldFast;
     }
 
     /// <summary>world.fighters[].weapon.handling (also world.fighters[].offWeapon.handling): 6 keys.</summary>
@@ -1463,7 +1294,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].vessels[]: 4 keys.</summary>
-    public sealed partial class Vessel
+    public sealed partial class FighterVessel
     {
         public string Level;
         public double Rate;
@@ -1574,88 +1405,6 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public bool? BareHead;
     }
 
-    /// <summary>world.fighters[].body.gear.protection: 6 keys.</summary>
-    public sealed partial class Protection
-    {
-        public double Blunt;
-        public double Cut;
-        public double Pierce;
-        public Bullet Bullet;
-        [Js(Optional = true)] public double? Bites;
-        [Js(Optional = true)] public OrderedMap<string, Region> Regions;
-    }
-
-    /// <summary>world.fighters[].body.gear.under: 7 keys.</summary>
-    public sealed partial class Under
-    {
-        public string Label;
-        public double ExtraMass;
-        public Guard Guard;
-        public double Bullet;
-        public List<string> Covers;
-        public List<string> Zones;
-        public Skin Skin;
-    }
-
-    /// <summary>world.fighters[].body.gear.handCover: 3 keys.</summary>
-    public sealed partial class HandCover
-    {
-        public double Blunt;
-        public double Cut;
-        public double Pierce;
-    }
-
-    /// <summary>world.fighters[].body.gear.footCover: 3 keys.</summary>
-    public sealed partial class FootCover
-    {
-        public double Blunt;
-        public double Cut;
-        public double Pierce;
-    }
-
-    /// <summary>world.fighters[].body.gear.cover: 7 keys.</summary>
-    public sealed partial class Cover
-    {
-        public string Armor;
-        public string Fists;
-        public string Hands;
-        public string Feet;
-        public Also Also;
-        public string Head;
-        public string Aventail;
-    }
-
-    /// <summary>world.fighters[].body.gear.gaps (also memo.setSpecs&lt;&gt;.gaps): 9 keys.</summary>
-    public sealed partial class Gaps
-    {
-        [Js(Optional = true)] public JsValue Mail;
-        [Js(Optional = true)] public double? Thrust;
-        [Js(Optional = true)] public GapsUnder Under;
-        [Js(Optional = true)] public List<string> Closed;
-        [Js(Optional = true)] public double? Swing;
-        [Js(Optional = true)] public double? Lacing;
-        [Js(Optional = true)] public string MailMake;
-        [Js(Optional = true)] public OrderedMap<string, Hung> Hung;
-        [Js(Optional = true)] public bool? Opens;
-    }
-
-    /// <summary>world.fighters[].body.gear.helmet (also memo.setSpecs&lt;&gt;.helmet): 5 keys.</summary>
-    public sealed partial class Helmet
-    {
-        public double Mass;
-        public double Padding;
-        public double Curve;
-        [Js(Optional = true)] public string Hold;
-        [Js(Optional = true)] public string Face;
-    }
-
-    /// <summary>world.fighters[].body.gear.damageDealt: 2 keys.</summary>
-    public sealed partial class DamageDealt
-    {
-        public double Hand;
-        public double Foot;
-    }
-
     /// <summary>world.fighters[].body.segments&lt;&gt; (also world.fighters[].body.segments.head, world.fighters[].body.segments.trunk, world.fighters[].body.segments.lUpperArm): 8 keys.</summary>
     public sealed partial class Segment
     {
@@ -1727,86 +1476,6 @@ namespace Hacs.Sim.Engine
         public double Swing;
     }
 
-    /// <summary>world.fighters[].weapon.spec.harm: 2 keys.</summary>
-    public sealed partial class Harm
-    {
-        public Swing Swing;
-        public Thrust Thrust;
-    }
-
-    /// <summary>world.fighters[].weapon.spec.wrist: 2 keys.</summary>
-    public sealed partial class Wrist
-    {
-        public double Omega;
-        public double Zeta;
-    }
-
-    /// <summary>world.fighters[].weapon.spec.crossGuard: 5 keys.</summary>
-    public sealed partial class CrossGuard
-    {
-        [Js(Optional = true)] public Cross Cross;
-        [Js(Optional = true)] public Tsuba Tsuba;
-        [Js(Optional = true)] public CrossGuardGuard Guard;
-        [Js(Optional = true)] public Hooks Hooks;
-        [Js(Optional = true)] public Disc Disc;
-    }
-
-    /// <summary>world.fighters[].weapon.spec.halfSword: 4 keys.</summary>
-    public sealed partial class WeaponSpecHalfSword
-    {
-        public double Along;
-        public WeaponSpecHalfSwordGuard Guard;
-        public string Move;
-        public Low Low;
-    }
-
-    /// <summary>world.fighters[].weapon.spec.build: 4 keys.</summary>
-    public sealed partial class WeaponSpecBuild
-    {
-        [Js(Optional = true)] public double? ShaftRadius;
-        [Js(Optional = true)] public double? Langets;
-        [Js(Optional = true)] public string Shaft;
-        [Js(Optional = true)] public bool? Wooden;
-    }
-
-    /// <summary>world.fighters[].weapon.spec.beak: 2 keys.</summary>
-    public sealed partial class Beak
-    {
-        public double Pierce;
-        public double Blunt;
-    }
-
-    /// <summary>world.fighters[].weapon.spec.cast: 6 keys.</summary>
-    public sealed partial class Cast
-    {
-        public double DrawLength;
-        public double Brace;
-        public double Fullness;
-        public double Kept;
-        public double VirtualKg;
-        public double ArrowKg;
-    }
-
-    /// <summary>world.fighters[].weapon.spec.shot (also world.fighters[].weapon.spec.makes.chinese.shot, world.fighters[].weapon.spec.makes.manchu.shot, world.fighters[].weapon.spec.makes.plumbLine.shot): 15 keys.</summary>
-    public sealed partial class Shot
-    {
-        public ShotProjectile Projectile;
-        public double Energy;
-        public Lethal Lethal;
-        public Bleed Bleed;
-        public double LimbBreak;
-        public double Impulse;
-        public double Recoil;
-        public double Spread;
-        public double MovingSpread;
-        public double Misfire;
-        [Js(Optional = true)] public double? RainMisfire;
-        public double ReloadSeconds;
-        public double Ammo;
-        [Js(Optional = true)] public double? Barrels;
-        [Js(Optional = true)] public double? Between;
-    }
-
     /// <summary>world.fighters[].capsuleCache.list[]: 8 keys.</summary>
     public sealed partial class CapsuleCacheList
     {
@@ -1876,45 +1545,6 @@ namespace Hacs.Sim.Engine
         public string Color;
     }
 
-    /// <summary>world.fighters[].body.gear.protection.bullet (also memo.setSpecs&lt;&gt;.protection.bullet): 3 keys.</summary>
-    public sealed partial class Bullet
-    {
-        public double Head;
-        public double Torso;
-        public double Limb;
-    }
-
-    /// <summary>world.fighters[].body.gear.under.guard: 3 keys.</summary>
-    public sealed partial class Guard
-    {
-        public double Blunt;
-        public double Cut;
-        public double Pierce;
-    }
-
-    /// <summary>world.fighters[].body.gear.under.skin: 2 keys.</summary>
-    public sealed partial class Skin
-    {
-        public double Trunk;
-        public double Limb;
-    }
-
-    /// <summary>world.fighters[].body.gear.cover.also (also memo.setSpecs&lt;&gt;.coverAlso): 3 keys.</summary>
-    public sealed partial class Also
-    {
-        public List<List<JsValue>> Trunk;
-        public List<List<JsValue>> Skirt;
-        [Js(Optional = true)] public List<List<JsValue>> UpperArm;
-    }
-
-    /// <summary>world.fighters[].body.gear.gaps.under (also memo.setSpecs&lt;&gt;.gaps.under): 3 keys.</summary>
-    public sealed partial class GapsUnder
-    {
-        public double Blunt;
-        public double Cut;
-        public double Pierce;
-    }
-
     /// <summary>world.fighters[].body.segments&lt;&gt;.tissue (also world.fighters[].body.segments.head.tissue, world.fighters[].body.segments.trunk.tissue, world.fighters[].body.segments.lUpperArm.tissue): 4 keys.</summary>
     public sealed partial class Tissue
     {
@@ -1932,129 +1562,5 @@ namespace Hacs.Sim.Engine
         public double From;
         public double Until;
         public double Seconds;
-    }
-
-    /// <summary>world.fighters[].weapon.spec.harm.swing: 3 keys.</summary>
-    public sealed partial class Swing
-    {
-        [Js(Optional = true)] public double? Cut;
-        public double Blunt;
-        [Js(Optional = true)] public double? Pierce;
-    }
-
-    /// <summary>world.fighters[].weapon.spec.harm.thrust: 3 keys.</summary>
-    public sealed partial class Thrust
-    {
-        [Js(Optional = true)] public double? Pierce;
-        [Js(Optional = true)] public double? Cut;
-        public double Blunt;
-    }
-
-    /// <summary>world.fighters[].weapon.spec.crossGuard.cross: 2 keys.</summary>
-    public sealed partial class Cross
-    {
-        public double At;
-        public double Half;
-    }
-
-    /// <summary>world.fighters[].weapon.spec.crossGuard.tsuba: 3 keys.</summary>
-    public sealed partial class Tsuba
-    {
-        public double At;
-        public bool Round;
-        public double Radius;
-    }
-
-    /// <summary>world.fighters[].weapon.spec.crossGuard.guard: 3 keys.</summary>
-    public sealed partial class CrossGuardGuard
-    {
-        public double At;
-        public double Half;
-        public double Flat;
-    }
-
-    /// <summary>world.fighters[].weapon.spec.crossGuard.hooks: 2 keys.</summary>
-    public sealed partial class Hooks
-    {
-        public double At;
-        public double Half;
-    }
-
-    /// <summary>world.fighters[].weapon.spec.crossGuard.disc: 3 keys.</summary>
-    public sealed partial class Disc
-    {
-        public double At;
-        public bool Round;
-        public double Radius;
-    }
-
-    /// <summary>world.fighters[].weapon.spec.halfSword.guard: 2 keys.</summary>
-    public sealed partial class WeaponSpecHalfSwordGuard
-    {
-        public double[] Hand;
-        public double[] Dir;
-    }
-
-    /// <summary>world.fighters[].weapon.spec.halfSword.low: 2 keys.</summary>
-    public sealed partial class Low
-    {
-        public LowGuard Guard;
-        public string Move;
-    }
-
-    /// <summary>world.fighters[].weapon.spec.shot.projectile: 3 keys.</summary>
-    public sealed partial class ShotProjectile
-    {
-        public double Kg;
-        public double Velocity;
-        public string Curve;
-    }
-
-    /// <summary>world.fighters[].weapon.spec.shot.lethal: 3 keys.</summary>
-    public sealed partial class Lethal
-    {
-        public double Head;
-        public double Torso;
-        public double Limb;
-    }
-
-    /// <summary>world.fighters[].weapon.spec.shot.bleed: 3 keys.</summary>
-    public sealed partial class Bleed
-    {
-        public double Head;
-        public double Torso;
-        public double Limb;
-    }
-
-    /// <summary>world.fighters[].weapon.spec.makes&lt;&gt; (also world.fighters[].weapon.spec.makes.chinese, world.fighters[].weapon.spec.makes.manchu, world.fighters[].weapon.spec.makes.plumbLine): 2 keys.</summary>
-    public sealed partial class Make
-    {
-        public Shot Shot;
-        [Js(Optional = true)] public string Label;
-    }
-
-    /// <summary>world.fighters[].body.gear.protection.regions&lt;&gt; (also memo.setSpecs&lt;&gt;.protection.regions.head, memo.setSpecs&lt;&gt;.protection.regions.limb, memo.setSpecs&lt;&gt;.protection.regions.Shank): 5 keys.</summary>
-    public sealed partial class Region
-    {
-        [Js(Optional = true)] public double? Blunt;
-        [Js(Optional = true)] public double? Cut;
-        [Js(Optional = true)] public double? Pierce;
-        [Js(Optional = true)] public bool? Deflects;
-        [Js(Optional = true)] public bool? Worn;
-    }
-
-    /// <summary>world.fighters[].body.gear.gaps.hung&lt;&gt; (also memo.setSpecs&lt;&gt;.gaps.hung.lUpperArm, memo.setSpecs&lt;&gt;.gaps.hung.rUpperArm): 3 keys.</summary>
-    public sealed partial class Hung
-    {
-        public double Blunt;
-        public double Cut;
-        public double Pierce;
-    }
-
-    /// <summary>world.fighters[].weapon.spec.halfSword.low.guard: 2 keys.</summary>
-    public sealed partial class LowGuard
-    {
-        public double[] Hand;
-        public double[] Dir;
     }
 }
