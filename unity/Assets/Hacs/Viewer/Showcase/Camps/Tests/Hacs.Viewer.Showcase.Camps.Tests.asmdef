@@ -1,0 +1,26 @@
+{
+  "name": "Hacs.Viewer.Showcase.Camps.Tests",
+  "rootNamespace": "Hacs.Viewer.Showcase.Camps.Tests",
+  "references": [
+    "Hacs.Viewer",
+    "Hacs.Viewer.Showcase",
+    "Hacs.Sim",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
