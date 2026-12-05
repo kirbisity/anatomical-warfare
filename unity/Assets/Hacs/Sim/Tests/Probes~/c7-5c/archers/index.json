@@ -1,0 +1,107 @@
+{
+ "fight": "archers",
+ "steps": [
+  34,
+  50,
+  100,
+  300,
+  460
+ ],
+ "records": [
+  {
+   "step": 34,
+   "substep": -1,
+   "boundary": "before:step:arrows",
+   "events": 6,
+   "file": "step34/232-before-arrows.json",
+   "from": "Step"
+  },
+  {
+   "step": 50,
+   "substep": -1,
+   "boundary": "before:step:arrows",
+   "events": 7,
+   "file": "step50/232-before-arrows.json",
+   "from": "Step"
+  },
+  {
+   "step": 100,
+   "substep": 0,
+   "boundary": "before:substep:whips",
+   "events": 11,
+   "file": "step100/031-sub0-before-whips.json",
+   "from": "Substep"
+  },
+  {
+   "step": 100,
+   "substep": 0,
+   "boundary": "after:substep:whips",
+   "events": 11,
+   "file": "step100/032-sub0-after-whips.json",
+   "from": "Substep"
+  },
+  {
+   "step": 100,
+   "substep": -1,
+   "boundary": "before:step:arrows",
+   "events": 11,
+   "file": "step100/232-before-arrows.json",
+   "from": "Step"
+  },
+  {
+   "step": 100,
+   "substep": -1,
+   "boundary": "after:step:arrows",
+   "events": 11,
+   "file": "step100/233-after-arrows.json",
+   "from": "Step"
+  },
+  {
+   "step": 100,
+   "substep": -1,
+   "boundary": "before:step:nets",
+   "events": 11,
+   "file": "step100/233-after-arrows.json"
+  },
+  {
+   "step": 100,
+   "substep": -1,
+   "boundary": "after:step:nets",
+   "events": 11,
+   "file": "step100/235-after-nets.json",
+   "from": "Step"
+  },
+  {
+   "step": 300,
+   "substep": -1,
+   "boundary": "before:step:arrows",
+   "events": 11,
+   "file": "step300/232-before-arrows.json",
+   "from": "Step"
+  },
+  {
+   "step": 300,
+   "substep": -1,
+   "boundary": "after:step:arrows",
+   "events": 11,
+   "file": "step300/233-after-arrows.sha256",
+   "from": "Step"
+  },
+  {
+   "step": 460,
+   "substep": -1,
+   "boundary": "before:step:arrows",
+   "events": 11,
+   "file": "step460/232-before-arrows.json",
+   "from": "Step"
+  },
+  {
+   "step": 460,
+   "substep": -1,
+   "boundary": "after:step:arrows",
+   "events": 11,
+   "file": "step460/233-after-arrows.json",
+   "from": "Step"
+  }
+ ]
+}

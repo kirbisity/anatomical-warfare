@@ -1,7 +1,7 @@
 // src/physics/footing.js (slice C7.3a), whole: footing on a body (WORLD.bodyFooting): a man's foot or a horse's hoof coming down on a man on
-// the floor. No module state. physics.js's lyingOnFloor, floorUnder, crashOf, crashHarm and rising.js riseForces belong to other slices and
-// are reached through placeholders (RootsFeetPlaceholders) until the lead joins them; capsules, capsuleEnds (Capsules.cs) and fall
-// (Balance.cs) are this slice's.
+// the floor. No module state. physics.js's lyingOnFloor, crashOf, crashHarm (C7.4a: Contacts) and floorUnder (C7.2: GroundContact) are
+// called; rising.js riseForces (C7.5a) is reached through a placeholder (RootsFeetPlaceholders) until the lead joins it; capsules,
+// capsuleEnds (Capsules.cs) and fall (Balance.cs) are this slice's. treadOn's `by` is crashHarm's striker (`{ key, soft }`: CrashStriker).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -45,7 +45,7 @@ namespace Hacs.Sim.Physics
     public static class Footing
     {
         /// <summary>lyingLow(fighter): a man on the floor: on his hands and knees crawling, or lying there come to rest.</summary>
-        public static bool LyingLow(Fighter fighter) => (fighter.Crawling == true && fighter.State == FighterStates.Up) || RootsFeetPlaceholders.LyingOnFloor(fighter, "trunk");
+        public static bool LyingLow(Config config, Fighter fighter) => (fighter.Crawling == true && fighter.State == FighterStates.Up) || Contacts.LyingOnFloor(config, fighter, "trunk");
 
         /// <summary>The mass (kg) of a man that moves as one in a crash (WORLD.balance `massShare` of him).</summary>
         private static double WholeOf(Config config, Fighter fighter) => config.World.Balance.MassShare * fighter.Body.MassKg.Value;
@@ -71,7 +71,7 @@ namespace Hacs.Sim.Physics
                 if (fighter == null || fighter.Mount != null || (skip != null && skip(fighter))) continue;
                 int pelvis = P.Pelvis * 3;
                 if (Math.Abs(fighter.X[pelvis] - x) > reach || Math.Abs(fighter.X[pelvis + 2] - z) > reach) continue;
-                if (!LyingLow(fighter)) continue;
+                if (!LyingLow(config, fighter)) continue;
                 List<CapsuleCacheList> list = Capsules.Of(tables, fighter);
                 for (int c = 0; c < list.Count; c += 1)
                 {
@@ -87,7 +87,7 @@ namespace Hacs.Sim.Physics
                     double R = radius + sole;
                     double off = JsMath.Hypot(x - axis[0], z - axis[2]);
                     if (off >= R) continue;
-                    double floor = RootsFeetPlaceholders.FloorUnder(fighter.Arena, axis[2], axis[0], axis[1]);
+                    double floor = GroundContact.FloorUnder(config, fighter.Arena, axis[2], axis[0], axis[1]);
                     double rise = JsMath.Sqrt(R * R - off * off);
                     double height = axis[1] + rise - sole - floor;
                     if (height < spec.Least || height > highest || (best != null && height <= best.Height)) continue;
@@ -114,13 +114,13 @@ namespace Hacs.Sim.Physics
         /// coming down at `speed` m/s on `under`, with `weight` N of the stepper's weight on it: a crawler pressed flat if he cannot hold it, and the
         /// blunt crash on the part (crashHarm).
         /// </summary>
-        public static Tread TreadOn(World world, Underfoot under, double mass, double speed, double weight, string reason, Fighter source = null, double hard = 1, string by = null, double? face = null)
+        public static Tread TreadOn(World world, Underfoot under, double mass, double speed, double weight, string reason, Fighter source = null, double hard = 1, CrashStriker by = null, double? face = null)
         {
             Config config = world.Tables.Config;
             Fighter man = under.Fighter;
             double whole = WholeOf(config, man);
             double restitution = config.World.Crash.Restitution;
-            double held = RootsFeetPlaceholders.CrashOf(mass, whole, speed).Impulse;
+            double held = Contacts.CrashOf(config, mass, whole, speed).Impulse;
             bool flattened = false;
             if (man.Crawling == true && man.State == FighterStates.Up)
             {
@@ -135,7 +135,7 @@ namespace Hacs.Sim.Physics
             bool backed = flattened || under.Bottom < config.World.Crash.Lying;
             double impulse = backed ? mass * speed * (1 + restitution) : held;
             SimEvent harm = speed > 0
-                ? RootsFeetPlaceholders.CrashHarm(world, man, under.Key, impulse, whole, impulse / whole, (impulse * impulse) / (2 * whole), under.Point, new double[] { 0, -1, 0 }, source, hard, by, face, backed ? mass : (mass * whole) / (mass + whole))
+                ? Contacts.CrashHarm(world, man, under.Key, impulse, whole, impulse / whole, (impulse * impulse) / (2 * whole), under.Point, new double[] { 0, -1, 0 }, source, hard, false, by, face, backed ? mass : (mass * whole) / (mass + whole))
                 : null;
             return new Tread { Flattened = flattened, Impulse = impulse, Harm = harm };
         }

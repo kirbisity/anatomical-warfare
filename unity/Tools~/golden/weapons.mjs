@@ -45,12 +45,13 @@ function replayKinds(name) {
   const u16 = () => { const v = raw.readUInt16LE(at); at += 2; return v; };
   const str = () => { const n = u8(); const s = raw.toString('utf8', at, at + n); at += n; return s; };
   const version = u16();
-  if (version < 3) throw new Error(`${name}: HRPL v${version} has no SHIELDS table: run unity/Tools~/replay.mjs`);
+  if (version < 6) throw new Error(`${name}: HRPL v${version} has no SHIELDS table: run unity/Tools~/replay.mjs`);
   at += 2 + 4 + 2 + 4 + 4;
   str(); str();
   at += 4 + 4 + 1 + 4 + 4 + 4;
   const features = u16();
   at += features * (1 + 12 + 12 + 4 + 4);
+  str(); // (v5, G8: the place)
   const weapons = [];
   for (let i = u8(); i > 0; i -= 1) { weapons.push(str()); at += 12; }
   const shields = [];

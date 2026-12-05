@@ -157,11 +157,14 @@ namespace Hacs.Viewer.Tests
             var duel = Load("duel");
             Assert.IsTrue(duel.Arena.Ring);
             Assert.AreEqual(2.85f, duel.Arena.HalfX, 1e-4f);
-            Assert.AreEqual(2 + 4 * 2 + 12, duel.Arena.Features.Length, "two slabs, four posts and four pads, twelve ropes");
+            // (HRPL v3, slice G8: the places of the pilots are named, not recorded as features; they are drawn from render.js's tables, PlaceTests)
+            Assert.AreEqual("ring", duel.Arena.Place);
+            Assert.AreEqual(0, duel.Arena.Features.Length);
             var battle = Load("sarhu60");
             Assert.IsFalse(battle.Arena.Ring);
             Assert.Greater(battle.Arena.HalfX, 30f);
-            Assert.AreEqual(10, battle.Arena.Features.Length, "ten far hills");
+            Assert.AreEqual("sarhu", battle.Arena.Place);
+            Assert.AreEqual(0, battle.Arena.Features.Length);
             Assert.AreEqual(60, battle.FighterCount);
             Assert.AreEqual(30, Count(battle, 0));
             Assert.AreEqual(30, Count(battle, 1));
@@ -246,16 +249,17 @@ namespace Hacs.Viewer.Tests
         }
 
         [Test]
-        public void AVersion3ReplayHasTheArmsChannelsAndItsShields_OlderOnesHaveNone()
+        public void AVersion6ReplayHasTheArmsChannelsAndItsShields_OlderOnesHaveNone()
         {
             Assert.IsFalse(RecordedJsFrames.FromBytes(Stream(1)).HasArms);
             Assert.IsFalse(RecordedJsFrames.FromBytes(Stream(2)).HasArms);
-            RecordedJsFrames v3 = RecordedJsFrames.FromBytes(Stream(3));
-            Assert.AreEqual(3, v3.FileVersion);
-            Assert.IsTrue(v3.HasArms);
-            Assert.AreEqual(0, v3.Shields.Count);
-            FrameBuffer b = v3.CreateBuffer();
-            v3.ReadFrame(0, b);
+            Assert.IsFalse(RecordedJsFrames.FromBytes(Stream(5)).HasArms, "v5 has no ARMS channels");
+            RecordedJsFrames v6 = RecordedJsFrames.FromBytes(Stream(6));
+            Assert.AreEqual(6, v6.FileVersion);
+            Assert.IsTrue(v6.HasArms);
+            Assert.AreEqual(0, v6.Shields.Count);
+            FrameBuffer b = v6.CreateBuffer();
+            v6.ReadFrame(0, b);
             // fighter 1's channel c of frame 0 is 2 + c (the file's quantum 0.5); the arms start at 45 + 15 = 60, the JS z negated
             Assert.AreEqual((2 + 60) * 0.5f, b.MainArms[9], 1e-6f, "main origin x");
             Assert.AreEqual(-(2 + 62) * 0.5f, b.MainArms[11], 1e-6f, "main origin z, mirrored");
@@ -266,7 +270,45 @@ namespace Hacs.Viewer.Tests
             Assert.AreEqual((2 + 3) * 0.5f, b.Particle(1, 1).x, 1e-6f);
         }
 
-        /// <summary>A two-man, two-frame HRPL file, uncompressed (the reader takes either), of version 1 or 2, as replay.mjs lays it out.</summary>
+        [Test]
+        public void AVersion5ReplayNamesItsPlace_OlderOnesHaveNone()
+        {
+            Assert.AreEqual("", RecordedJsFrames.FromBytes(Stream(1)).Arena.Place);
+            Assert.AreEqual("", RecordedJsFrames.FromBytes(Stream(4)).Arena.Place);
+            RecordedJsFrames now = RecordedJsFrames.FromBytes(Stream(5));
+            Assert.AreEqual(5, now.FileVersion);
+            Assert.AreEqual("field", now.Arena.Place);
+            Assert.AreEqual(2, now.FighterCount, "the fighters read on past the place");
+            Assert.NotNull(now.Fighter(1).Body);
+            Assert.AreEqual("hit", now.Events[0].Kind);
+        }
+
+        [Test]
+        public void AVersion3ReplayCarriesTheBaseBlock_AVersion2OneHasNone()
+        {
+            RecordedJsFrames v2 = RecordedJsFrames.FromBytes(Stream(2));
+            Assert.IsNull(v2.Fighter(0).Body.Base, "v2 has no BASE blocks");
+            RecordedJsFrames v3 = RecordedJsFrames.FromBytes(Stream(3));
+            Assert.AreEqual(3, v3.FileVersion);
+            BaseRecord b = v3.Fighter(0).Body.Base;
+            Assert.NotNull(b);
+            Assert.IsNull(v3.Fighter(1).Body.Base, "a crowd man has none");
+            Assert.AreEqual(0.5, b.Apart);
+            Assert.AreEqual(6.5, b.ShoulderKeep);
+            Assert.AreEqual(7.5, b.Family[0]);
+            Assert.AreEqual(7 + BaseRig.Builds + 0.5, b.Relief[0]);
+            Assert.AreEqual(BaseRecord.ScalarCount - 1 + 0.5, b.ArmForms[3]);
+            Assert.AreEqual(0.0, b.Rings[0]);
+            Assert.AreEqual(-(b.Rings.Length - 1) * 0.25, b.Rings[b.Rings.Length - 1]);
+            Assert.AreEqual(1.75, v3.Fighter(0).Body.HeightM, "the BODY block before it reads as ever");
+            // the frames after it read the same
+            FrameBuffer a = v2.CreateBuffer(), c = v3.CreateBuffer();
+            v2.ReadFrame(1, a);
+            v3.ReadFrame(1, c);
+            CollectionAssert.AreEqual(a.Particles, c.Particles);
+        }
+
+        /// <summary>A two-man, two-frame HRPL file, uncompressed (the reader takes either), of version 1 to 6, as replay.mjs lays it out.</summary>
         private static byte[] Stream(int version)
         {
             const float quantum = 0.5f;
@@ -279,8 +321,9 @@ namespace Hacs.Viewer.Tests
             Str("a test"); Str("test");
             // the arena: half sizes, not a ring, ground y, ground and sky, no features; no weapons
             w.Write(10f); w.Write(10f); w.Write((byte)0); w.Write(0f); w.Write(0xff808080u); w.Write(0xff8090a0u); w.Write((ushort)0);
+            if (version >= 5) Str("field");
             w.Write((byte)0);
-            if (version >= 3) w.Write((byte)0);
+            if (version >= 6) w.Write((byte)0); // (v6, G6: the SHIELDS table, empty)
             w.Write((ushort)2);
             for (int i = 0; i < 2; i++)
             {
@@ -289,13 +332,20 @@ namespace Hacs.Viewer.Tests
                 for (int k = 0; k < 9; k++) w.Write(0.05f);
                 w.Write((byte)0);
                 if (version < 2) continue;
+                // (v3 adds no per-fighter data: its one string is the arena's)
                 w.Write((byte)(BodyRecord.Gloved | BodyRecord.Ribs));
                 w.Write((ushort)0);
                 w.Write(0.1); w.Write(0.2); w.Write(1.75); w.Write(0.85);
                 for (int k = 0; k < BodyRecord.LengthCount; k++) w.Write(k == BodyRecord.HeadRadius ? 0.0123 : 0.3);
                 for (int k = 0; k < BodyRecord.SegmentCount * 4; k++) w.Write(k * 0.001);
+                if (version < 3) continue;
+                // BASE (v3): the first man drawn in full, the second a crowd man (no block)
+                w.Write((byte)(i == 0 ? 1 : 0));
+                if (i != 0) continue;
+                for (int k = 0; k < BaseRecord.ScalarCount; k++) w.Write(k + 0.5);
+                for (int k = 0; k < BaseRig.PartCount * (BaseRig.Stops + 1) * 3; k++) w.Write(-k * 0.25);
             }
-            int channels = 45 + 6 + 6 + 3 + (version >= 3 ? RecordedJsFrames.ArmsChannels : 0);
+            int channels = 45 + 6 + 6 + 3 + (version >= 6 ? RecordedJsFrames.ArmsChannels : 0);
             // frame 0: flags and absolute channels; frame 1: flags and 16-bit deltas
             for (int i = 0; i < 2; i++)
             {

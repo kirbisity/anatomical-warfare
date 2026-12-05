@@ -105,7 +105,7 @@ namespace Hacs.Sim.Physics
         }
 
         private static double[][] CapsuleEnds(Fighter fighter, in BodyCapsule part) =>
-            part.Capsule != null ? CapsuleEnds(fighter, part.Capsule) : CapsuleEnds(fighter, part.Shoulders);
+            part.Capsule != null ? Capsules.CapsuleEnds(fighter, part.Capsule) : Capsules.CapsuleEnds(fighter, part.Shoulders);
 
         /// <summary>
         /// physics.js:8621 pushApart. Bodies meet: trunks, shoulders and heads cannot overlap. The push is shared by inverse mass,
@@ -117,8 +117,8 @@ namespace Hacs.Sim.Physics
         private static void PushApart(World world, Fighter first, Fighter second)
         {
             CfgWorld cfg = W(world);
-            Capsules(first);
-            Capsules(second);
+            Capsules.Of(world.Tables, first);
+            Capsules.Of(world.Tables, second);
             OrderedMap<string, CapsuleCacheList> firstCapsules = first.CapsuleCache.ByKey;
             OrderedMap<string, CapsuleCacheList> secondCapsules = second.CapsuleCache.ByKey;
             bool body = false;
@@ -230,7 +230,7 @@ namespace Hacs.Sim.Physics
         {
             CfgWorld cfg = W(world);
             CfgWorldTrod spec = cfg.Trod;
-            if (walker.State != "up" || walker.Crawling == true || walker.Mount != null || walker.Air == true || !LyingLow(lying) || lying.Mount != null) return;
+            if (walker.State != "up" || walker.Crawling == true || walker.Mount != null || walker.Air == true || !Footing.LyingLow(world.Tables.Config, lying) || lying.Mount != null) return;
             if (world.Fighters.Count > cfg.Tiers.Full && !Truthy(walker.Player) && !Truthy(lying.Player)) return;
             if (RunsUnder(world, walker) || RunsUnder(world, lying)) return;
             string key = "trod:" + Js.NumberToString(walker.Id) + ":" + Js.NumberToString(lying.Id);
@@ -247,8 +247,8 @@ namespace Hacs.Sim.Physics
                 for (int b = 0; b < TrodBodyCount; b += 1) // js-for-of
                 {
                     if (!body.TryGetValue(TrodBodyKey(b), out CapsuleCacheList part) || part == null) continue;
-                    double[][] legEnds = CapsuleEnds(walker, leg);
-                    double[][] partEnds = CapsuleEnds(lying, part);
+                    double[][] legEnds = Capsules.CapsuleEnds(walker, leg);
+                    double[][] partEnds = Capsules.CapsuleEnds(lying, part);
                     Closest closest = ClosestBetween(legEnds[0], legEnds[1], partEnds[0], partEnds[1]);
                     double[] offset = V3.Sub(closest.OnSecond, closest.OnFirst);
                     double distance = V3.Length(offset);
@@ -276,12 +276,12 @@ namespace Hacs.Sim.Physics
                     var effects = new List<string>();
                     if (lying.Crawling == true && lying.State == "up" && shovedSpeed >= spec.FlatFrom)
                     {
-                        Fall(world, lying, "knocked flat by a man walking into him");
+                        Balance.Fall(world, lying, "knocked flat by a man walking into him");
                         effects.Add("knocked flat");
                     }
                     if (legStopped >= spec.TripFrom)
                     {
-                        Fall(world, walker, "tripped over a man on the floor");
+                        Balance.Fall(world, walker, "tripped over a man on the floor");
                         effects.Add("tripped");
                     }
                     world.Events.Add(new SimEvent { Time = world.Time, Kind = "trod", Attacker = walker.Id, Defender = lying.Id, Speed = closing, Impulse = onLeg, Shoved = shovedSpeed, LegStopped = legStopped, Point = closest.OnSecond, Effects = effects.Count != 0 ? effects : new List<string> { "walks into a man on the floor" } });

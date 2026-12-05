@@ -1,0 +1,1547 @@
+// src/physics/fieldworks.js (slice C7.5d): fieldworks and soft ground: stakes, walls, ditches, the lie of the land and mud, as the physics
+// meets them; the step's `Mire` phase (physics.js:5085 mireStep). Every function in the source's order, whole.
+// Module state: `compiledWorks` (:192, a WeakMap by the level's works spec) is an identity memo, the world's MemoTables.CompiledWorks
+// (WorksOf takes the memo; a loaded world's is seeded by WalkFieldFns.SeedLoaded). The world's own state is `world.worksState`.
+// Calls into other slices' code are placeholders that throw (knockOut: C7.4b). levelmode/water.js wadeDrag (no slice owns levelmode) is
+// ported here, private, whole. Undefined is null; a JS truthiness test of a JsValue is FieldJs.Truthy.
+using System;
+using System.Collections.Generic;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+
+namespace Hacs.Sim.Physics
+{
+    /// <summary>FIELDWORKS (fieldworks.js:61): the works' physical numbers.</summary>
+    public static class FieldWorksSpec
+    {
+        public static class Stakes
+        {
+            public const double Radius = 0.04;
+            public const double Holds = 3600;
+            public const double Across = 0.1;
+            public const double Pierce = 0.8;
+            public const double Blunt = 0.2;
+        }
+
+        public static class Walls
+        {
+            public const double Thick = 0.08;
+            public const double Near = 0.9;
+            public const double Touch = 0.35;
+            public const double Root = 0.32;
+        }
+
+        public static class Horses
+        {
+            public const double Step = 0.45;
+            public const double Front = 0.6;
+            public const double Told = 1;
+            public const double Look = 14;
+            public const double Lane = 0.7;
+            public const double Short = 0.5;
+            public const double Brake = 1.4;
+            public const double Knee = 0.3;
+            public const double Fetlock = 0.35;
+            public const double Founder = 2;
+        }
+
+        public static class Climb
+        {
+            public const double Up = 2;
+            public const double Down = 0.8;
+            public const double Span = 0.35;
+        }
+
+        public static class Face
+        {
+            public const double Steepest = 3;
+            public const double Tread = 0.02;
+            public const double Reach = 0.6;
+            public const double Drop = 0.45;
+        }
+
+        public static class Mud
+        {
+            public const double FootArea = 0.03;
+            public const double Pressure = 80 * 9.81 / 0.03;
+            public const double Exponent = 1.25;
+            public const double HoofArea = 0.013;
+            public const double Hoofs = 2;
+            public const double HorseHeight = 1.98;
+            public const double Lying = 0.12;
+            public const double Knee = 0.5;
+            public const double Hand = 0.4;
+            public const double SinkRate = 0.8;
+            public const double Stride = 0.06;
+            public const double Step = 0.65;
+            public const double Labour = 0.3;
+            public const double Edge = 1.2;
+        }
+
+        public static class Smother
+        {
+            public const double Prone = 0.5;
+            public const double Mouth = 0.12;
+            public const double Pile = 140;
+            public const double On = 0.35;
+            public const double Seconds = 30;
+            public const double Recover = 3;
+            public const double Every = 0.25;
+        }
+    }
+
+    /// <summary>softAt's `{ area, share }`; Area null is the source's null (no soft place there).</summary>
+    public readonly struct SoftSpot
+    {
+        public readonly GridWorksSoft Area;
+        public readonly double Share;
+
+        public SoftSpot(GridWorksSoft area, double share)
+        {
+            Area = area;
+            Share = share;
+        }
+    }
+
+    /// <summary>faceOutside's `{ at: [x, z], up: [ux, uz] }`: the way out of a face's side.</summary>
+    public sealed class FaceExit
+    {
+        public double[] At;
+        public double[] Up;
+    }
+
+    /// <summary>horseMire's `{ sunk, pace }`.</summary>
+    public readonly struct HorseMired
+    {
+        public readonly double Sunk;
+        public readonly double Pace;
+
+        public HorseMired(double sunk, double pace)
+        {
+            Sunk = sunk;
+            Pace = pace;
+        }
+    }
+
+    /// <summary>A horse's `hurdle` (fieldworks.js:998 `{ distance, height }`): the census never saw one (Horse.Hurdle is a JsValue); this is its kind.</summary>
+    [JsKeys("distance,height")]
+    public sealed class Hurdle
+    {
+        public double Distance;
+        public double Height;
+    }
+
+    /// <summary>What a stake's point does to a horse (fieldworks.js:1149 `{ blunt, cut, pierce }`), handed to mounted.js harmHorse.</summary>
+    public sealed class WorksHarm
+    {
+        public double Blunt;
+        public double Cut;
+        public double Pierce;
+    }
+
+    /// <summary>
+    /// mounted.js's `hurt` (`{ jolt, harm }`, handed in to horseOnWorks and horseOnSolids): its jolt (a speed change, m/s, and the reason a fall
+    /// would be told with) and its harmHorse. C7.5b implements it.
+    /// </summary>
+    public interface IWorksHurt
+    {
+        void Jolt(World world, Horse horse, double[] dv, string reason);
+        void Harm(World world, Horse horse, Capsule capsule, WorksHarm harm, SimEvent ev);
+    }
+
+    /// <summary>JS value tests these modules make of the engine's JsValue fields, and `undefined` arithmetic on a nullable number.</summary>
+    internal static class FieldJs
+    {
+        /// <summary>`if (value)`: undefined, null, false, 0, NaN and '' are false; any object is true.</summary>
+        public static bool Truthy(JsValue value)
+        {
+            switch (value.Kind)
+            {
+                case JsKind.Undefined:
+                case JsKind.Null: return false;
+                case JsKind.Bool: return value.Bool;
+                case JsKind.Number: return value.Number != 0 && !double.IsNaN(value.Number);
+                case JsKind.String: return value.Text.Length > 0;
+                default: return true;
+            }
+        }
+
+        /// <summary>`if (number)`: 0 and NaN are false.</summary>
+        public static bool Truthy(double value) => value != 0 && !double.IsNaN(value);
+
+        /// <summary>A number the source reads as it is: undefined (null here) is NaN in arithmetic.</summary>
+        public static double Num(double? value) => value ?? double.NaN;
+
+        /// <summary>The census gap a write would need (unity/Tools~ field census, slice E4): thrown, never skipped.</summary>
+        public static NotPortedException Census(string place) => new NotPortedException("census: " + place + " has no typed field yet (E4)");
+    }
+
+    public static class FieldWorks
+    {
+        /// <summary>
+        /// worksOf (:218): the works of an arena, compiled once per works spec (null for an arena without `works`). The source's WeakMap by spec
+        /// is the world's memo.CompiledWorks (an identity memo: its walls are compared by reference), so a caller passes the world's memo, as
+        /// Outfits' functions do; the source's callers that have only an arena (floorUnder, createWorld, ...) pass it at integration.
+        /// </summary>
+        public static GridWorks WorksOf(MemoTables memo, Arena arena)
+        {
+            Works spec = arena?.Works;
+            if (spec == null) return null;
+            if (!memo.CompiledWorks.TryGetValue(spec, out GridWorks works))
+            {
+                works = CompileWorks(spec);
+                memo.CompiledWorks.AddOrUpdate(spec, works);
+            }
+            return works;
+        }
+
+        /// <summary>compileWorks (:229).</summary>
+        private static GridWorks CompileWorks(Works spec)
+        {
+            var stakes = new List<GridWorksStake>();
+            List<Stake> stakeLines = spec.Stakes;
+            if (stakeLines != null)
+            {
+                for (int s = 0; s < stakeLines.Count; s++)
+                {
+                    Stake line = stakeLines[s];
+                    double dx = line.To[0] - line.From[0];
+                    double dz = line.To[1] - line.From[1];
+                    double length = Js.Or(JsMath.Hypot(dx, dz), 1);
+                    double count = Js.Max(1, Math.Floor(length / line.Every) + 1);
+                    for (int row = 0; row < line.Rows; row += 1)
+                    {
+                        double shift = ((row % 2) * line.Stagger) * line.Every;
+                        for (int k = 0; k < count; k += 1)
+                        {
+                            double along = Js.Min(length, k * line.Every + shift);
+                            double[] foot = { line.From[0] + (dx * along) / length - line.Toward * row * line.RowGap, line.From[1] + (dz * along) / length };
+                            double[] tip = { foot[0] + line.Toward * line.Reach, line.Height, foot[1] };
+                            stakes.Add(new GridWorksStake { Id = stakes.Count, Foot = foot, Tip = tip });
+                        }
+                    }
+                }
+            }
+            var walls = new List<Wall>();
+            var screens = new List<JsValue>();
+            List<WorksWall> wallLines = spec.Walls;
+            if (wallLines != null)
+            {
+                for (int w = 0; w < wallLines.Count; w++)
+                {
+                    WorksWall wall = wallLines[w];
+                    List<double[]> points = wall.Points;
+                    // (A screen only, `screen`: a parapet atop a wall's mass, standing over a walk men are on; bodies meet the wall's face, not it.)
+                    bool intoScreens = ScreenOf(wall);
+                    double along = 0;
+                    for (int k = 0; k + 1 < points.Count; k += 1)
+                    {
+                        double[] a = points[k];
+                        double[] b = points[k + 1];
+                        double length = JsMath.Hypot(b[0] - a[0], b[1] - a[1]);
+                        // The gaps of the whole line cut this piece into the stretches that stand.
+                        var pieces = new List<double[]> { new[] { 0, length } };
+                        List<double[]> gaps = wall.Gaps;
+                        if (gaps != null)
+                        {
+                            for (int g = 0; g < gaps.Count; g++)
+                            {
+                                double from = gaps[g][0] - along;
+                                double to = gaps[g][1] - along;
+                                var cut = new List<double[]>();
+                                for (int p = 0; p < pieces.Count; p++)
+                                {
+                                    double p0 = pieces[p][0];
+                                    double p1 = pieces[p][1];
+                                    if (to <= p0 || from >= p1)
+                                    {
+                                        cut.Add(new[] { p0, p1 });
+                                        continue;
+                                    }
+                                    double s0 = Js.Max(p0, from);
+                                    if (s0 - p0 > 0.05) cut.Add(new[] { p0, s0 });
+                                    double e0 = Js.Min(p1, to);
+                                    if (p1 - e0 > 0.05) cut.Add(new[] { e0, p1 });
+                                }
+                                pieces = cut;
+                            }
+                        }
+                        for (int p = 0; p < pieces.Count; p++)
+                        {
+                            double p0 = pieces[p][0];
+                            double p1 = pieces[p][1];
+                            double ux = (b[0] - a[0]) / length;
+                            double uz = (b[1] - a[1]) / length;
+                            var piece = new Wall
+                            {
+                                A = new[] { a[0] + ux * p0, a[1] + uz * p0 },
+                                B = new[] { a[0] + ux * p1, a[1] + uz * p1 },
+                                U = new[] { ux, uz },
+                                Length = p1 - p0,
+                                Height = wall.Height,
+                                Kind = Js.Coalesce(wall.Kind, "palisade"),
+                                Cover = CoverOf(wall),
+                                ScreenHeight = ScreenHeightOf(wall) ?? wall.Height,
+                            };
+                            if (intoScreens) screens.Add(JsValue.OfObject(piece));
+                            else walls.Add(piece);
+                        }
+                        // What stops a missile (physics/cover.js): the standing stretches to their top, and in each gap the solid mass below it
+                        // (`solid` m: a town wall's face under its crenel, where a ladder stands; a cart's interval in a palisade has none).
+                        if (FieldJs.Truthy(CoverOf(wall)) && SolidOf(wall) > 0 && gaps != null)
+                        {
+                            for (int g = 0; g < gaps.Count; g++)
+                            {
+                                double from = Js.Max(0, gaps[g][0] - along);
+                                double to = Js.Min(length, gaps[g][1] - along);
+                                if (to - from <= 0.05) continue;
+                                double ux = (b[0] - a[0]) / length;
+                                double uz = (b[1] - a[1]) / length;
+                                // (A gap's solid piece: the wall's keys in this literal's order, and `gap`; the census never saw one, so held as a record.)
+                                var gap = new OrderedMap<string, JsValue>(true);
+                                gap["a"] = JsValue.OfObject(new[] { a[0] + ux * from, a[1] + uz * from });
+                                gap["b"] = JsValue.OfObject(new[] { a[0] + ux * to, a[1] + uz * to });
+                                gap["u"] = JsValue.OfObject(new[] { ux, uz });
+                                gap["length"] = JsValue.Of(to - from);
+                                gap["height"] = JsValue.Of(SolidOf(wall).Value);
+                                gap["screenHeight"] = JsValue.Of(SolidOf(wall).Value);
+                                gap["kind"] = JsValue.Of(Js.Coalesce(wall.Kind, "palisade"));
+                                gap["cover"] = CoverOf(wall);
+                                gap["gap"] = JsValue.True;
+                                screens.Add(JsValue.OfObject(gap));
+                            }
+                        }
+                        along += length;
+                    }
+                }
+            }
+            var ditches = new List<GridWorksDitch>();
+            if (spec.Ditches != null) for (int d = 0; d < spec.Ditches.Count; d++) ditches.Add(CompileDitch(spec.Ditches[d]));
+            var ground = new List<GridWorksGround>();
+            if (spec.Ground != null)
+            {
+                for (int g = 0; g < spec.Ground.Count; g++)
+                {
+                    Ground field = spec.Ground[g];
+                    ground.Add(new GridWorksGround
+                    {
+                        At = field.At,
+                        Size = field.Size,
+                        Cells = field.Cells,
+                        Heights = field.Heights,
+                        Base = field.Base,
+                        Box = new GridWorksGroundBox
+                        {
+                            X = new[] { field.At[0] - field.Size[0] / 2, field.At[0] + field.Size[0] / 2 },
+                            Z = new[] { field.At[1] - field.Size[1] / 2, field.At[1] + field.Size[1] / 2 },
+                        },
+                    });
+                }
+            }
+            // `{ surface: 'mud', viscosity: 2, footing: 0.7, firm: 0.5, water: 0, ...area }`: every census soft place has all its keys, so the spread's own.
+            var soft = new List<GridWorksSoft>();
+            if (spec.Soft != null)
+            {
+                for (int s = 0; s < spec.Soft.Count; s++)
+                {
+                    Soft area = spec.Soft[s];
+                    soft.Add(new GridWorksSoft
+                    {
+                        Surface = area.Surface,
+                        Viscosity = area.Viscosity,
+                        Footing = area.Footing,
+                        Firm = area.Firm,
+                        Water = area.Water,
+                        X = area.X,
+                        Z = area.Z,
+                        Depth = area.Depth,
+                        Edge = area.Edge,
+                    });
+                }
+            }
+            // A box round everything, to pass over a man far from all of it at once.
+            var xs = new List<double>();
+            var zs = new List<double>();
+            for (int s = 0; s < stakes.Count; s++)
+            {
+                xs.Add(stakes[s].Foot[0]);
+                xs.Add(stakes[s].Tip[0]);
+                zs.Add(stakes[s].Foot[1]);
+            }
+            for (int w = 0; w < walls.Count; w++)
+            {
+                xs.Add(walls[w].A[0]);
+                xs.Add(walls[w].B[0]);
+                zs.Add(walls[w].A[1]);
+                zs.Add(walls[w].B[1]);
+            }
+            Near near = xs.Count > 0 ? new Near { X = new[] { MinOf(xs) - 1.5, MaxOf(xs) + 1.5 }, Z = new[] { MinOf(zs) - 1.5, MaxOf(zs) + 1.5 } } : null;
+            var covered = new List<JsValue>();
+            for (int w = 0; w < walls.Count; w++) if (FieldJs.Truthy(walls[w].Cover)) covered.Add(JsValue.OfObject(walls[w]));
+            screens.InsertRange(0, covered);
+            // (`relief`: whether anything here lifts the ground off y = 0.)
+            return new GridWorks { Stakes = stakes, Walls = walls, Screens = screens, Ditches = ditches, Ground = ground, Relief = ditches.Count > 0 || ground.Count > 0, Soft = soft, Near = near, Spec = spec };
+        }
+
+        // A wall spec's keys the field census never saw (story/ground/walls.js:69-72 sets them; WorksWall lacks them, so no world holding
+        // them loads yet: E4). Read as the source reads an absent key.
+        /// <summary>`wall.screen` (undefined: falsy).</summary>
+        private static bool ScreenOf(WorksWall wall) => false;
+        /// <summary>`wall.cover ?? null`.</summary>
+        private static JsValue CoverOf(WorksWall wall) => JsValue.Null;
+        /// <summary>`wall.solid` (undefined: `undefined > 0` is false).</summary>
+        private static double? SolidOf(WorksWall wall) => null;
+        /// <summary>`wall.screenHeight` (undefined).</summary>
+        private static double? ScreenHeightOf(WorksWall wall) => null;
+
+        private static double MinOf(List<double> values)
+        {
+            double least = double.PositiveInfinity;
+            for (int i = 0; i < values.Count; i++) least = Js.Min(least, values[i]);
+            return least;
+        }
+
+        private static double MaxOf(List<double> values)
+        {
+            double most = double.NegativeInfinity;
+            for (int i = 0; i < values.Count; i++) most = Js.Max(most, values[i]);
+            return most;
+        }
+
+        private static double MaxOf(double[] values)
+        {
+            double most = double.NegativeInfinity;
+            for (int i = 0; i < values.Length; i++) most = Js.Max(most, values[i]);
+            return most;
+        }
+
+        /// <summary>
+        /// wallsOf (:302): the walls a man meets in this world: the works' own, and the stretches the battle has closed (a ladder pushed off its
+        /// gap). Without a world, the works' own.
+        /// </summary>
+        public static List<Wall> WallsOf(GridWorks works, World world = null)
+        {
+            List<JsValue> closed = world?.WorksState?.Closed;
+            if (closed == null || closed.Count == 0) return works.Walls;
+            WorksState state = world.WorksState;
+            if (!(state.ClosedFor.Kind == JsKind.Object && ReferenceEquals(state.ClosedFor.Object, closed)) || state.ClosedVersion != state.Version)
+            {
+                var all = new List<Wall>(works.Walls);
+                for (int i = 0; i < closed.Count; i++) all.Add(closed[i].Object as Wall ?? throw FieldJs.Census("world.worksState.closed[]"));
+                state.ClosedWalls = JsValue.OfObject(all);
+                state.ClosedFor = JsValue.OfObject(closed);
+                state.ClosedVersion = state.Version;
+            }
+            return state.ClosedWalls.Object as List<Wall> ?? throw FieldJs.Census("world.worksState.closedWalls");
+        }
+
+        /// <summary>compileDitch (:319).</summary>
+        private static GridWorksDitch CompileDitch(Ditch ditch)
+        {
+            List<double[]> points = ditch.Points ?? new List<double[]> { new[] { ditch.From[0], ditch.From[1], 1, 1 }, new[] { ditch.To[0], ditch.To[1], 1, 1 } };
+            var pieces = new List<GridWorksDitchPiece>();
+            double start = 0;
+            for (int k = 0; k + 1 < points.Count; k += 1)
+            {
+                double[] a = points[k];
+                double[] b = points[k + 1];
+                double length = Js.Or(JsMath.Hypot(b[0] - a[0], b[1] - a[1]), 1);
+                double[] u = { (b[0] - a[0]) / length, (b[1] - a[1]) / length };
+                pieces.Add(new GridWorksDitchPiece { A = new[] { a[0], a[1] }, U = u, Left = new[] { u[1], -u[0] }, Length = length, Start = start });
+                start += length;
+            }
+            var deep = new double[points.Count];
+            var wide = new double[points.Count];
+            var xs = new List<double>(points.Count);
+            var zs = new List<double>(points.Count);
+            for (int k = 0; k < points.Count; k++)
+            {
+                deep[k] = points[k].Length > 2 ? points[k][2] : 1;
+                wide[k] = points[k].Length > 3 ? points[k][3] : 1;
+            }
+            double apron = ditch.Apron ?? 0;
+            double widest = MaxOf(wide);
+            double low = ditch.Profile[0][0] * widest - apron;
+            double high = ditch.Profile[ditch.Profile.Count - 1][0] * widest + apron;
+            double reach = Js.Max(-low, high);
+            for (int k = 0; k < points.Count; k++)
+            {
+                xs.Add(points[k][0]);
+                zs.Add(points[k][1]);
+            }
+            // (A straight ditch along z, as Cerignola's: its box is its strip exactly, the profile's own ends.)
+            bool alongZ = pieces.Count == 1 && Math.Abs(pieces[0].U[0]) < 1e-9;
+            Box box;
+            if (alongZ)
+            {
+                double x0 = MinOf(xs) + low * pieces[0].Left[0];
+                double x1 = MaxOf(xs) + high * pieces[0].Left[0];
+                // (`.sort((p, q) => p - q)` of the two.)
+                box = new Box { X = x1 - x0 < 0 ? new[] { x1, x0 } : new[] { x0, x1 }, Z = new[] { MinOf(zs), MaxOf(zs) } };
+            }
+            else box = new Box { X = new[] { MinOf(xs) - reach, MaxOf(xs) + reach }, Z = new[] { MinOf(zs) - reach, MaxOf(zs) + reach } };
+            return new GridWorksDitch { From = pieces[0].A, U = pieces[0].U, Left = pieces[0].Left, Length = start, Profile = ditch.Profile, Pieces = pieces, Deep = deep, Wide = wide, Apron = apron, Box = box, Bends = ditch.Points != null };
+        }
+
+        /// <summary>
+        /// onDitch (:352): where (x, z) is against a ditch's line: `across` (m, to its left, signed) and the profile's scales there (`deep`,
+        /// `wide`); false beyond the line's ends. (The source returns `{ across, deep, wide }` or null.)
+        /// </summary>
+        private static bool OnDitch(GridWorksDitch ditch, double x, double z, out double across, out double deep, out double wide)
+        {
+            double bestOff = double.PositiveInfinity;
+            double bestSide = 0;
+            int bestK = -1;
+            double bestAlong = 0;
+            double bestClamped = 0;
+            for (int k = 0; k < ditch.Pieces.Count; k += 1)
+            {
+                GridWorksDitchPiece piece = ditch.Pieces[k];
+                double rx = x - piece.A[0];
+                double rz = z - piece.A[1];
+                double along = rx * piece.U[0] + rz * piece.U[1];
+                double clamped = Js.Max(0, Js.Min(piece.Length, along));
+                double side = rx * piece.Left[0] + rz * piece.Left[1];
+                double off = JsMath.Hypot(rx - piece.U[0] * clamped, rz - piece.U[1] * clamped);
+                if (bestK >= 0 && off >= bestOff) continue;
+                bestOff = off;
+                bestSide = side;
+                bestK = k;
+                bestAlong = along;
+                bestClamped = clamped;
+            }
+            bool first = bestK == 0 && bestAlong < 0;
+            bool last = bestK == ditch.Pieces.Count - 1 && bestAlong > ditch.Pieces[bestK].Length;
+            if (first || last)
+            {
+                across = deep = wide = 0;
+                return false;
+            }
+            double share = bestClamped / ditch.Pieces[bestK].Length;
+            across = bestSide < 0 ? -bestOff : bestOff;
+            deep = ditch.Deep[bestK] + (ditch.Deep[bestK + 1] - ditch.Deep[bestK]) * share;
+            wide = ditch.Wide[bestK] + (ditch.Wide[bestK + 1] - ditch.Wide[bestK]) * share;
+            return true;
+        }
+
+        /// <summary>worksStateOf (:384): the world's own state of its works.</summary>
+        public static WorksState WorksStateOf(World world)
+        {
+            if (world.WorksState == null)
+                world.WorksState = new WorksState { Broken = new OrderedSet<JsValue>(), Smother = 0, Closed = new List<JsValue>(), Version = 0, ClosedWalls = JsValue.Null, ClosedFor = JsValue.Null, ClosedVersion = -1 };
+            return world.WorksState;
+        }
+
+        /// <summary>stakeStanding (:390): whether a stake still stands in this world.</summary>
+        public static bool StakeStanding(World world, GridWorksStake stake) => !WorksStateOf(world).Broken.Contains(JsValue.Of(stake.Id));
+
+        // ---- The ground: relief and soft places --------------------------------------------------
+
+        /// <summary>reliefAt (:395): the height of the ground at (x, z) the lie of the land, the ditches and the banks make (0 where there are none).</summary>
+        public static double ReliefAt(GridWorks works, double x, double z)
+        {
+            if (works == null || !works.Relief) return 0;
+            double height = 0;
+            for (int g = 0; g < works.Ground.Count; g++)
+            {
+                GridWorksGround field = works.Ground[g];
+                if (x < field.Box.X[0] || x > field.Box.X[1] || z < field.Box.Z[0] || z > field.Box.Z[1]) continue;
+                height += Terrain.FieldHeight(field.Heights, field.Cells[0], field.Cells[1], (x - field.Box.X[0]) / field.Size[0], (z - field.Box.Z[0]) / field.Size[1]);
+            }
+            for (int d = 0; d < works.Ditches.Count; d++)
+            {
+                GridWorksDitch ditch = works.Ditches[d];
+                if (x < ditch.Box.X[0] || x > ditch.Box.X[1] || z < ditch.Box.Z[0] || z > ditch.Box.Z[1]) continue;
+                if (!OnDitch(ditch, x, z, out double atAcross, out double atDeep, out double atWide)) continue;
+                // Read against the profile as dug here: its offsets × `wide`, its heights × `deep`.
+                double across = atAcross / atWide;
+                List<double[]> profile = ditch.Profile;
+                if (across <= profile[0][0] || across >= profile[profile.Count - 1][0]) continue;
+                for (int k = 1; k < profile.Count; k += 1)
+                {
+                    if (across > profile[k][0]) continue;
+                    double o0 = profile[k - 1][0];
+                    double h0 = profile[k - 1][1];
+                    double o1 = profile[k][0];
+                    double h1 = profile[k][1];
+                    height += (h0 + ((h1 - h0) * (across - o0)) / (o1 - o0)) * atDeep;
+                    break;
+                }
+            }
+            return height;
+        }
+
+        /// <summary>faceBetween (:426): +1 up a face, -1 down one, 0 neither, moving from `from` to `to` ([x, z]).</summary>
+        public static double FaceBetween(GridWorks works, double[] from, double[] to) => FaceBetween(works, from[0], from[1], to[0], to[1]);
+
+        private static double FaceBetween(GridWorks works, double fromX, double fromZ, double toX, double toZ)
+        {
+            if (works == null || !works.Relief) return 0;
+            double rise = ReliefAt(works, toX, toZ) - ReliefAt(works, fromX, fromZ);
+            if (Math.Abs(rise) < 1e-4) return 0;
+            double run = JsMath.Hypot(toX - fromX, toZ - fromZ);
+            return Math.Abs(rise) > FieldWorksSpec.Face.Steepest * run ? Js.Sign(rise) : 0;
+        }
+
+        /// <summary>faceOutside (:440): a point inside a face, `height` m up: the nearest place out of its side, and the face's way up; or null.</summary>
+        public static FaceExit FaceOutside(GridWorks works, double x, double z, double height)
+        {
+            const double e = 0.02;
+            double gx = (ReliefAt(works, x + e, z) - ReliefAt(works, x - e, z)) / (2 * e);
+            double gz = (ReliefAt(works, x, z + e) - ReliefAt(works, x, z - e)) / (2 * e);
+            double grade = JsMath.Hypot(gx, gz);
+            if (grade <= FieldWorksSpec.Face.Steepest) return null;
+            double[] up = { gx / grade, gz / grade };
+            for (double d = FieldWorksSpec.Face.Tread; d <= FieldWorksSpec.Face.Reach; d += FieldWorksSpec.Face.Tread)
+            {
+                double[] at = { x - up[0] * d, z - up[1] * d };
+                if (ReliefAt(works, at[0], at[1]) <= height + FieldWorksSpec.Face.Tread) return new FaceExit { At = at, Up = up };
+            }
+            return null;
+        }
+
+        /// <summary>softEllipseInside (:456): how far (m) a point is inside a soft place drawn as the ellipse in its box (negative: outside).</summary>
+        private static double SoftEllipseInside(GridWorksSoft area, double x, double z)
+        {
+            double hx = (area.X[1] - area.X[0]) / 2;
+            double hz = (area.Z[1] - area.Z[0]) / 2;
+            double reach = JsMath.Hypot((x - (area.X[0] + hx)) / hx, (z - (area.Z[0] + hz)) / hz);
+            return (1 - reach) * Js.Min(hx, hz);
+        }
+
+        /// <summary>`area.shape` (a puddle's 'ellipse'): no census soft place has one (GridWorksSoft lacks the key), so undefined.</summary>
+        private static string ShapeOf(GridWorksSoft area) => null;
+
+        /// <summary>softAt (:464): the soft place at (x, z) and how far into it (1 well inside, less within its `edge`); Area null if none.</summary>
+        public static SoftSpot SoftAt(GridWorks works, double x, double z)
+        {
+            if (works == null || works.Soft.Count == 0) return default;
+            for (int s = 0; s < works.Soft.Count; s++)
+            {
+                GridWorksSoft area = works.Soft[s];
+                // (A puddle, `shape` 'ellipse': the ellipse in its box, `inside` how far in from its rim along the shorter half-axis.)
+                double inside = ShapeOf(area) == "ellipse" ? SoftEllipseInside(area, x, z) : Js.Min(Js.Min(x - area.X[0], area.X[1] - x), Js.Min(z - area.Z[0], area.Z[1] - z));
+                if (inside <= 0) continue;
+                return new SoftSpot(area, Js.Min(1, inside / area.Edge));
+            }
+            return default;
+        }
+
+        /// <summary>standingWater (:476): the water standing over a soft place's surface where `soft` is (m; 0 for dry-surfaced mud).</summary>
+        public static double StandingWater(SoftSpot soft) => soft.Area != null ? soft.Area.Water * soft.Share : 0;
+
+        /// <summary>sinkage (:481): how deep (m) a load `kg` pressing on `contact` m² sinks into a soft place, to its firm layer.</summary>
+        public static double Sinkage(Config config, GridWorksSoft area, double kg, double contact = FieldWorksSpec.Mud.FootArea)
+        {
+            double pressure = (kg * config.World.Gravity) / contact;
+            return Js.Min(area.Firm, area.Depth * JsMath.Pow(pressure / FieldWorksSpec.Mud.Pressure, FieldWorksSpec.Mud.Exponent));
+        }
+
+        /// <summary>All a man presses on the ground with: `fighter.body.massKg + (fighter.weapon?.spec.mass ?? 0)`.</summary>
+        private static double LadenKg(Fighter fighter) => FieldJs.Num(fighter.Body.MassKg) + (fighter.Weapon == null ? 0 : fighter.Weapon.Spec.Mass ?? 0);
+
+        /// <summary>footSink (:488): how deep a man's feet go into the soft ground under (x, z), all he carries on one foot (0 off it).</summary>
+        public static double FootSink(Config config, GridWorks works, Fighter fighter, double x, double z)
+        {
+            SoftSpot soft = SoftAt(works, x, z);
+            if (soft.Area == null) return 0;
+            return Sinkage(config, soft.Area, LadenKg(fighter)) * soft.Share;
+        }
+
+        /// <summary>WORKS_BEARING (:495) with its share: his feet 1, his knees `knee`, his hands `hand`, the rest of him `lying`.</summary>
+        private static double BearingShare(int index)
+        {
+            if (index == P.LFoot || index == P.RFoot) return 1;
+            if (index == P.LKnee || index == P.RKnee) return FieldWorksSpec.Mud.Knee;
+            if (index == P.LHand || index == P.RHand) return FieldWorksSpec.Mud.Hand;
+            return FieldWorksSpec.Mud.Lying;
+        }
+
+        /// <summary>floorFor (:501): the floor under a man's part `index` at (x, z): the relief, less how far that part sinks into soft ground there.</summary>
+        public static double FloorFor(Config config, GridWorks works, Fighter fighter, int index, double x, double z)
+        {
+            double floor = ReliefAt(works, x, z);
+            if (works.Soft.Count == 0) return floor;
+            SoftSpot soft = SoftAt(works, x, z);
+            if (soft.Area == null) return floor;
+            double share = BearingShare(index);
+            floor -= Sinkage(config, soft.Area, LadenKg(fighter)) * soft.Share * share;
+            return floor;
+        }
+
+        /// <summary>looseFloor (:513): the floor for something lying loose: the relief, and the mud's lying sink.</summary>
+        public static double LooseFloor(GridWorks works, double x, double z)
+        {
+            SoftSpot soft = SoftAt(works, x, z);
+            return ReliefAt(works, x, z) - (soft.Area != null ? soft.Area.Depth * soft.Share * FieldWorksSpec.Mud.Lying : 0);
+        }
+
+        /// <summary>worksSurface (:519): the ear's name for the ground at (x, z), or null where the works say nothing.</summary>
+        public static string WorksSurface(GridWorks works, double x, double z) => SoftAt(works, x, z).Area?.Surface;
+
+        // ---- A man on the works: his stance, his steps, his parts ----------------------------
+
+        /// <summary>
+        /// mireStep (:532), the step's Mire phase: for each man on his feet in a world with works, how deep his stance stands (`fighter.lift`),
+        /// what the soft ground does to his legs (`fighter.wading`, `fighter.mired`), and who is smothering.
+        /// </summary>
+        public static void MireStep(World world, double dt)
+        {
+            GridWorks works = WorksOf(world.Memo, world.Arena);
+            if (works == null) return;
+            Config config = world.Tables.Config;
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                Fighter fighter = world.Fighters[i];
+                if (fighter.Dormant == true || fighter.Mount != null)
+                {
+                    fighter.Mired = null;
+                    continue;
+                }
+                double x = fighter.Root[0];
+                double z = fighter.Root[1];
+                SoftSpot soft = works.Soft.Count > 0 ? SoftAt(works, x, z) : default;
+                double sink = soft.Area != null ? Sinkage(config, soft.Area, LadenKg(fighter)) * soft.Share : 0;
+                Mired mired = fighter.Mired ?? (fighter.Mired = new Mired { Sunk = 0, Footing = 1 });
+                double rate = FieldWorksSpec.Mud.SinkRate * dt;
+                mired.Sunk += Js.Max(-rate, Js.Min(rate, sink - mired.Sunk));
+                mired.Footing = soft.Area != null ? 1 - (1 - soft.Area.Footing) * soft.Share : 1;
+                // (A jump holds the stance itself; a rider's is the saddle's; a man on a ladder stands on its rungs: physics/ladders.js.)
+                if (!FieldJs.Truthy(fighter.Jump) && !FieldJs.Truthy(fighter.Climbing))
+                {
+                    fighter.Lift = ReliefAt(works, x, z) - mired.Sunk;
+                    PlantOnWorks(config, works, fighter, mired.Sunk);
+                }
+                MireHoldLegs(config, fighter, soft, mired.Sunk, dt);
+            }
+            SmotherStep(world, works, dt);
+        }
+
+        /// <summary>plantOnWorks (:563): each foot's floor (`foot.floor`, a step's `floorFrom` and `floorTo`): the relief less how far it is sunk.</summary>
+        private static void PlantOnWorks(Config config, GridWorks works, Fighter fighter, double sunk)
+        {
+            Sided<Foot> feet = fighter.Feet;
+            if (fighter.State != FighterStates.Up || fighter.Crawling == true)
+            {
+                feet.L.Floor = feet.R.Floor = fighter.Lift;
+                return;
+            }
+            PlantFoot(config, works, fighter, sunk, feet.L);
+            PlantFoot(config, works, fighter, sunk, feet.R);
+        }
+
+        /// <summary>The body of plantOnWorks' `for (const foot of [feet.l, feet.r])`.</summary>
+        private static void PlantFoot(Config config, GridWorks works, Fighter fighter, double sunk, Foot foot)
+        {
+            if (foot.Lifted == true) return;
+            if (foot.Step != null)
+            {
+                if (foot.Step.FloorFrom == null) foot.Step.FloorFrom = foot.Floor ?? WorksFloorAt(config, works, fighter, sunk, foot.Step.From);
+                foot.Step.FloorTo = WorksFloorAt(config, works, fighter, sunk, foot.Step.To);
+            }
+            else foot.Floor = WorksFloorAt(config, works, fighter, sunk, foot.Planted);
+        }
+
+        /// <summary>
+        /// plantOnWorks' `floorAt` (:571): a foot is not set down across a face from where he stands (there, his stance's own floor); else the
+        /// relief at `at` ([x, y, z]) less its sink, no deeper than the stance has gone and a little.
+        /// </summary>
+        private static double? WorksFloorAt(Config config, GridWorks works, Fighter fighter, double sunk, double[] at)
+        {
+            if (FieldJs.Truthy(FaceBetween(works, fighter.Root[0], fighter.Root[1], at[0], at[2]))) return fighter.Lift;
+            return ReliefAt(works, at[0], at[2]) - Js.Min(FootSink(config, works, fighter, at[0], at[2]), sunk + FieldWorksSpec.Mud.Stride);
+        }
+
+        /// <summary>mireHoldLegs (:585): the soft ground's hold on his legs, as standing water's (levelmode wadeGear's record, `mud: true`).</summary>
+        private static void MireHoldLegs(Config config, Fighter fighter, SoftSpot soft, double sunk, double dt)
+        {
+            GearTraits gear = fighter.Body.Gear;
+            if (fighter.Wading != null && !ReferenceEquals(fighter.Wading.Gear, gear)) fighter.Wading = null;
+            // (What stands on the mud, `water` m, is over his feet as much as the mud he is sunk in.)
+            Drag drag = soft.Area != null && sunk > 0 ? WadeDrag(soft.Area, sunk + StandingWater(soft), fighter.Body.HeightM) : null;
+            Drag held = drag != null && drag.Foot < 1 ? drag : null;
+            Wading wading = fighter.Wading;
+            if (held != null)
+            {
+                if (wading == null) wading = fighter.Wading = new Wading { Gear = gear, Base = new Base { Foot = gear.Foot, Accel = gear.Accel }, Set = null, Drag = held, Act = 1, Mud = true };
+                else if (wading.Set != null && (gear.Foot != wading.Set.Foot || gear.Accel != wading.Set.Accel)) wading.Base = new Base { Foot = gear.Foot, Accel = gear.Accel };
+                gear.Foot = wading.Base.Foot * held.Foot;
+                gear.Accel = wading.Base.Accel * held.Accel;
+                wading.Set = new Set { Foot = gear.Foot, Accel = gear.Accel };
+                wading.Drag = held;
+                wading.Act = held.Act;
+                if (dt > 0 && fighter.State == FighterStates.Up) Overdraft.DrawStamina(config, new StaminaOf(fighter), SlogCost(config, fighter, sunk) * dt);
+            }
+            else if (wading != null && wading.Mud)
+            {
+                if (gear.Foot == wading.Set.Foot && gear.Accel == wading.Set.Accel)
+                {
+                    gear.Foot = wading.Base.Foot;
+                    gear.Accel = wading.Base.Accel;
+                }
+                fighter.Wading = null;
+            }
+        }
+
+        /// <summary>
+        /// overdraft.js drawStamina's fighter (the fields it reads and writes), over the engine's Fighter. Overdraft.cs (C3) reads them through
+        /// IOverdraftFighter; nothing on Fighter implements it yet (C7 integration may make this one shared).
+        /// </summary>
+        private sealed class StaminaOf : IOverdraftFighter
+        {
+            private readonly Fighter _fighter;
+
+            public StaminaOf(Fighter fighter) { _fighter = fighter; }
+
+            public bool Player => FieldJs.Truthy(_fighter.Player);
+            public bool Overdraw => _fighter.Overdraw == true;
+            public double Stamina { get => _fighter.Stamina; set => _fighter.Stamina = value; }
+            /// <summary>`faintGrace` is only compared (`> 0`): a number as it is, a boolean as 1 or 0, anything else undefined.</summary>
+            public double? FaintGrace => _fighter.FaintGrace.Kind == JsKind.Number ? _fighter.FaintGrace.Number : _fighter.FaintGrace.Kind == JsKind.Bool ? (_fighter.FaintGrace.Bool ? 1 : 0) : (double?)null;
+            public bool FaintDue { get => FieldJs.Truthy(_fighter.FaintDue); set => _fighter.FaintDue = JsValue.Of(value); }
+            public double? WindDebt { get => _fighter.WindDebt; set => _fighter.WindDebt = FieldJs.Num(value); }
+            public double? Blackout => _fighter.Blackout.Kind == JsKind.Number ? _fighter.Blackout.Number : (double?)null;
+        }
+
+        /// <summary>
+        /// levelmode/water.js waterViscosity (:211): `water.viscosity ?? WATER.viscosity[water.murk] ?? 1`. A compiled soft place always has its
+        /// `viscosity` (compileWorks' default, 2), so its own.
+        /// </summary>
+        private static double WaterViscosity(GridWorksSoft water) => water.Viscosity;
+
+        // LEVEL_CONFIG.wade (levelmode/config.js:92), the part wadeDrag reads.
+        private const double WadeHeight = 1.75;
+        private const double WadeAccel = 1.2;
+        private const double WadeAct = 0.35;
+        private const double WadeThickExp = 0.75;
+        private const double WadeThickFrom = 0.15;
+        private const double WadeThickFull = 0.35;
+        private const int WadeRows = 6;
+
+        /// <summary>LEVEL_CONFIG.wade.table's row `k`: [depth, share] ([[0.15, 1], [0.3, 0.9], [0.5, 0.75], [0.8, 0.55], [1.0, 0.4], [1.3, 0.3]]).</summary>
+        private static double WadeDepth(int k)
+        {
+            switch (k)
+            {
+                case 0: return 0.15;
+                case 1: return 0.3;
+                case 2: return 0.5;
+                case 3: return 0.8;
+                case 4: return 1.0;
+                default: return 1.3;
+            }
+        }
+
+        private static double WadeShare(int k)
+        {
+            switch (k)
+            {
+                case 0: return 1;
+                case 1: return 0.9;
+                case 2: return 0.75;
+                case 3: return 0.55;
+                case 4: return 0.4;
+                default: return 0.3;
+            }
+        }
+
+        /// <summary>
+        /// levelmode/water.js wadeDrag (:221), with LEVEL_CONFIG.wade: what `depth` m over a man's feet does to him, as a man `heightM` tall:
+        /// `{ depth, foot, accel, act, viscosity }` (the engine's Drag, the key order the same).
+        /// </summary>
+        internal static Drag WadeDrag(GridWorksSoft water, double depth, double? heightM)
+        {
+            double viscosity = WaterViscosity(water);
+            double reference = depth * (WadeHeight / Js.Or(heightM, WadeHeight));
+            double share = 1;
+            if (reference > WadeDepth(0))
+            {
+                share = WadeShare(WadeRows - 1);
+                for (int k = 1; k < WadeRows; k += 1)
+                {
+                    if (reference <= WadeDepth(k))
+                    {
+                        double d0 = WadeDepth(k - 1);
+                        double s0 = WadeShare(k - 1);
+                        double d1 = WadeDepth(k);
+                        double s1 = WadeShare(k);
+                        share = s0 + ((s1 - s0) * (reference - d0)) / (d1 - d0);
+                        break;
+                    }
+                }
+            }
+            double engaged = Js.Max(0, Js.Min(1, (reference - WadeThickFrom) / (WadeThickFull - WadeThickFrom)));
+            double stuck = viscosity > 1 ? JsMath.Pow(viscosity, -WadeThickExp * engaged) : 1;
+            double foot = share * stuck;
+            return new Drag { Depth = reference, Foot = foot, Accel = JsMath.Pow(foot, WadeAccel), Act = JsMath.Pow(stuck, WadeAct), Viscosity = viscosity };
+        }
+
+        /// <summary>slogCost (:617), at his own pace (the source's default `speed`: his root velocity's).</summary>
+        public static double SlogCost(Config config, Fighter fighter, double sunk)
+        {
+            double[] velocity = fighter.RootVelocity;
+            return SlogCost(config, fighter, sunk, JsMath.Hypot(velocity != null ? velocity[0] : 0, velocity != null ? velocity[1] : 0));
+        }
+
+        /// <summary>slogCost (:617): what slogging through mud `sunk` m deep at `speed` m/s costs a man a second, in stamina.</summary>
+        public static double SlogCost(Config config, Fighter fighter, double sunk, double speed)
+        {
+            if (speed < 0.05 || sunk <= 0) return 0;
+            CfgWorld w = config.World;
+            double aerobic = Js.Or(fighter.Body.Aerobic, 1);
+            double steps = speed / FieldWorksSpec.Mud.Step;
+            double work = steps * FieldJs.Num(fighter.Body.MassKg) * w.Gravity * sunk * (w.Jump.Cost / w.Jump.WorkRef) / aerobic;
+            double labour = Js.Min(1, speed / FieldWorksSpec.Mud.Labour);
+            double forgone = (1 - w.RunMode.Recovery) * w.StaminaRecovery * aerobic * labour;
+            return work + forgone;
+        }
+
+        /// <summary>spentPace (:632): the fastest a spent man can go through mud `sunk` m deep, his breathing paying for it (bisected).</summary>
+        public static double SpentPace(Config config, Fighter fighter, double sunk, double recovery)
+        {
+            if (sunk <= 0) return double.PositiveInfinity;
+            double low = 0;
+            double high = 3;
+            if (SlogCost(config, fighter, sunk, high) <= recovery) return high;
+            for (int k = 0; k < 20; k += 1)
+            {
+                double mid = (low + high) / 2;
+                if (SlogCost(config, fighter, sunk, mid) <= recovery) low = mid;
+                else high = mid;
+            }
+            return low;
+        }
+
+        /// <summary>
+        /// stepOnWorks (:650): the share of a man's step along `wanted` ([vx, vz]) the slope lets him make, turned along a wall he would walk into.
+        /// Returns the step to take (`wanted` itself when it is no step).
+        /// </summary>
+        public static double[] StepOnWorks(GridWorks works, Fighter fighter, double[] wanted, World world = null)
+        {
+            double vx = wanted[0];
+            double vz = wanted[1];
+            double speed = JsMath.Hypot(vx, vz);
+            if (speed < 1e-6) return wanted;
+            double x = fighter.Root[0];
+            double z = fighter.Root[1];
+            if (works.Relief)
+            {
+                const double span = FieldWorksSpec.Climb.Span;
+                double ux = vx / speed;
+                double uz = vz / speed;
+                double grade = (ReliefAt(works, x + ux * span, z + uz * span) - ReliefAt(works, x - ux * span, z - uz * span)) / (2 * span);
+                double share = 1 / (1 + (grade > 0 ? FieldWorksSpec.Climb.Up * grade : -FieldWorksSpec.Climb.Down * grade));
+                vx *= share;
+                vz *= share;
+            }
+            List<Wall> walls = WallsOf(works, world);
+            for (int w = 0; w < walls.Count; w++)
+            {
+                Wall wall = walls[w];
+                double distance = NearestOnWall(wall, x, z, out double atX, out double atZ, out double t);
+                if (distance > FieldWorksSpec.Walls.Near) continue;
+                // Into it (toward its line): that much of the step is turned along it, all of it at `touch`.
+                double nx = (x - atX) / Js.Or(distance, 1);
+                double nz = (z - atZ) / Js.Or(distance, 1);
+                double into = -(vx * nx + vz * nz);
+                if (into <= 0) continue;
+                double share = Js.Min(1, Js.Max(0, (FieldWorksSpec.Walls.Near - distance) / (FieldWorksSpec.Walls.Near - FieldWorksSpec.Walls.Touch)));
+                vx += nx * into * share;
+                vz += nz * into * share;
+                // What he wanted into it goes along it instead, toward the nearer end of this stretch, the way he chose kept while he is at this wall.
+                double? kept = fighter.AlongWall != null && ReferenceEquals(fighter.AlongWall.Wall, wall) ? fighter.AlongWall.Way : (double?)null;
+                double way = kept ?? (t < wall.Length / 2 ? -1 : 1);
+                fighter.AlongWall = new AlongWall { Wall = wall, Way = way };
+                // (Nor back the other way along it: what his step had that way is given up as he nears it.)
+                double back = vx * wall.U[0] + vz * wall.U[1];
+                if (back * way < 0)
+                {
+                    vx -= wall.U[0] * back * share;
+                    vz -= wall.U[1] * back * share;
+                }
+                vx += wall.U[0] * way * into * share;
+                vz += wall.U[1] * way * into * share;
+            }
+            return new[] { vx, vz };
+        }
+
+        /// <summary>walkingDistance (:699): how far a man at `from` ([x, z]) has to go on his feet to reach `to`: over the relief, round a wall.</summary>
+        public static double WalkingDistance(World world, double[] from, double[] to)
+        {
+            GridWorks works = WorksOf(world.Memo, world.Arena);
+            double straight = JsMath.Hypot(to[0] - from[0], to[1] - from[1]);
+            if (works == null) return straight;
+            // Over a ditch and its bank, each stretch as long as its slope makes it to walk (FIELDWORKS.climb, as stepOnWorks slows him).
+            double longest = works.Relief ? ClimbedDistance(works, from, to) : straight;
+            List<Wall> walls = WallsOf(works, world);
+            for (int w = 0; w < walls.Count; w++)
+            {
+                Wall wall = walls[w];
+                if (!WallCrosses(from, to, wall.A, wall.B)) continue;
+                longest = Js.Max(longest, Js.Min(RoundBy(from, to, wall.A), RoundBy(from, to, wall.B)));
+            }
+            return longest;
+        }
+
+        /// <summary>walkingDistance's `round(end)`: from `from` to `end`, and on to `to`.</summary>
+        private static double RoundBy(double[] from, double[] to, double[] end) => JsMath.Hypot(end[0] - from[0], end[1] - from[1]) + JsMath.Hypot(to[0] - end[0], to[1] - end[1]);
+
+        /// <summary>
+        /// climbedDistance (:718): the way from `from` to `to` straight over the relief: its length, each ditch's stretch and each ground field's
+        /// lengthened as its slope slows a man (FIELDWORKS.climb).
+        /// </summary>
+        public static double ClimbedDistance(GridWorks works, double[] from, double[] to)
+        {
+            double length = JsMath.Hypot(to[0] - from[0], to[1] - from[1]);
+            double total = length;
+            for (int d = 0; d < works.Ditches.Count; d++)
+            {
+                GridWorksDitch ditch = works.Ditches[d];
+                // The shares of the way where it enters and leaves the box round the ditch (its relief is all inside it).
+                if (!ClipToBox(from, to, ditch.Box.X, ditch.Box.Z, out double t0, out double t1)) continue;
+                double stretch = length * Math.Abs(t1 - t0);
+                double steps = Js.Max(1, Math.Ceiling(stretch / FieldWorksSpec.Climb.Span));
+                double start = Js.Min(t0, t1);
+                double before = ReliefAt(works, from[0] + (to[0] - from[0]) * start, from[1] + (to[1] - from[1]) * start);
+                for (int k = 1; k <= steps; k += 1)
+                {
+                    double t = start + (Math.Abs(t1 - t0) * k) / steps;
+                    double here = ReliefAt(works, from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t);
+                    double grade = (here - before) / (stretch / steps);
+                    total += (stretch / steps) * (grade > 0 ? FieldWorksSpec.Climb.Up * grade : -FieldWorksSpec.Climb.Down * grade);
+                    before = here;
+                }
+            }
+            // The lie of the land (`ground`), read at its own cells (its triangles are flat inside one; finer reads add nothing).
+            for (int g = 0; g < works.Ground.Count; g++)
+            {
+                GridWorksGround field = works.Ground[g];
+                if (!ClipToBox(from, to, field.Box.X, field.Box.Z, out double c0, out double c1)) continue;
+                double t0 = Js.Min(c0, c1);
+                double t1 = Js.Max(c0, c1);
+                double stretch = length * (t1 - t0);
+                double cell = Js.Min(field.Size[0] / field.Cells[0], field.Size[1] / field.Cells[1]);
+                double steps = Js.Max(1, Math.Ceiling(stretch / cell));
+                double before = GroundHeightAlong(field, from, to, t0);
+                for (int k = 1; k <= steps; k += 1)
+                {
+                    double here = GroundHeightAlong(field, from, to, t0 + ((t1 - t0) * k) / steps);
+                    double grade = (here - before) / (stretch / steps);
+                    total += (stretch / steps) * (grade > 0 ? FieldWorksSpec.Climb.Up * grade : -FieldWorksSpec.Climb.Down * grade);
+                    before = here;
+                }
+            }
+            return total;
+        }
+
+        /// <summary>climbedDistance's `heightAt(t)` over a ground field.</summary>
+        private static double GroundHeightAlong(GridWorksGround field, double[] from, double[] to, double t) =>
+            Terrain.FieldHeight(field.Heights, field.Cells[0], field.Cells[1], (from[0] + (to[0] - from[0]) * t - field.Box.X[0]) / field.Size[0], (from[1] + (to[1] - from[1]) * t - field.Box.Z[0]) / field.Size[1]);
+
+        /// <summary>clipToBox (:759): the shares [t0, t1] of the way from `from` to `to` inside the box (Liang–Barsky); false for the source's null.</summary>
+        private static bool ClipToBox(double[] from, double[] to, double[] boxX, double[] boxZ, out double t0, out double t1)
+        {
+            t0 = 0;
+            t1 = 1;
+            for (int axis = 0; axis < 2; axis++)
+            {
+                double low = axis == 0 ? boxX[0] : boxZ[0];
+                double high = axis == 0 ? boxX[1] : boxZ[1];
+                double d = to[axis] - from[axis];
+                if (Math.Abs(d) < 1e-12)
+                {
+                    if (from[axis] < low || from[axis] > high) return false;
+                    continue;
+                }
+                double a = (low - from[axis]) / d;
+                double b = (high - from[axis]) / d;
+                t0 = Js.Max(t0, Js.Min(a, b));
+                t1 = Js.Min(t1, Js.Max(a, b));
+                if (t0 >= t1) return false;
+            }
+            return true;
+        }
+
+        /// <summary>wallCrosses (:778): whether the segments p-q and a-b cross (on the floor).</summary>
+        internal static bool WallCrosses(double[] p, double[] q, double[] a, double[] b) =>
+            Side(p, q, a) * Side(p, q, b) < 0 && Side(a, b, p) * Side(a, b, q) < 0;
+
+        private static double Side(double[] u, double[] v, double[] w) => (v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0]);
+
+        /// <summary>keepRootOff (:784): a man's root (where his stance stands) kept off the walls.</summary>
+        public static void KeepRootOff(GridWorks works, Fighter fighter, World world = null)
+        {
+            List<Wall> walls = WallsOf(works, world);
+            if (walls.Count == 0) return;
+            for (int w = 0; w < walls.Count; w++)
+            {
+                Wall wall = walls[w];
+                double distance = NearestOnWall(wall, fighter.Root[0], fighter.Root[1], out double atX, out double atZ, out _);
+                if (distance >= FieldWorksSpec.Walls.Root) continue;
+                double scale = distance > 1e-6 ? FieldWorksSpec.Walls.Root / distance : 0;
+                double sideX = distance > 1e-6 ? fighter.Root[0] - atX : -wall.U[1] * FieldWorksSpec.Walls.Root;
+                double sideZ = distance > 1e-6 ? fighter.Root[1] - atZ : wall.U[0] * FieldWorksSpec.Walls.Root;
+                fighter.Root = new[] { atX + sideX * Js.Or(scale, 1), atZ + sideZ * Js.Or(scale, 1) };
+            }
+        }
+
+        /// <summary>nearestOnWall (:798): the nearest point of a wall to (x, z) (`at`), how far along it (`t`); returns how far.</summary>
+        private static double NearestOnWall(Wall wall, double x, double z, out double atX, out double atZ, out double t)
+        {
+            t = Js.Max(0, Js.Min(wall.Length, (x - wall.A[0]) * wall.U[0] + (z - wall.A[1]) * wall.U[1]));
+            atX = wall.A[0] + wall.U[0] * t;
+            atZ = wall.A[1] + wall.U[1] * t;
+            return JsMath.Hypot(x - atX, z - atZ);
+        }
+
+        /// <summary>nearestOnStake (:805): the nearest point of a stake's shaft (foot to tip) to a point (`at`); returns how far.</summary>
+        private static double NearestOnStake(GridWorksStake stake, double px, double py, double pz, out double atX, out double atY, out double atZ)
+        {
+            double ax = stake.Foot[0];
+            double az = stake.Foot[1];
+            double dx = stake.Tip[0] - ax;
+            double dy = stake.Tip[1];
+            double dz = stake.Tip[2] - az;
+            double t = Js.Max(0, Js.Min(1, ((px - ax) * dx + py * dy + (pz - az) * dz) / (dx * dx + dy * dy + dz * dz)));
+            atX = ax + dx * t;
+            atY = dy * t;
+            atZ = az + dz * t;
+            return JsMath.Hypot(px - atX, py - atY, pz - atZ);
+        }
+
+        /// <summary>collideWorks (:820): each substep, a man's parts against the stakes and the walls: put back out, the motion into them gone.</summary>
+        public static void CollideWorks(World world, Fighter fighter)
+        {
+            GridWorks works = WorksOf(world.Memo, world.Arena);
+            if (works?.Near == null || fighter.Mount != null) return;
+            const int pelvis = P.Pelvis * 3;
+            double hx = fighter.X[pelvis];
+            double hz = fighter.X[pelvis + 2];
+            if (hx < works.Near.X[0] || hx > works.Near.X[1] || hz < works.Near.Z[0] || hz > works.Near.Z[1]) return;
+            List<Wall> walls = WallsOf(works, world);
+            for (int index = 0; index < P.Count; index += 1)
+            {
+                int b = index * 3;
+                double radius = fighter.Radius[index];
+                for (int w = 0; w < walls.Count; w++)
+                {
+                    Wall wall = walls[w];
+                    if (fighter.X[b + 1] - radius > wall.Height) continue;
+                    double distance = NearestOnWall(wall, fighter.X[b], fighter.X[b + 2], out double atX, out double atZ, out _);
+                    double keep = radius + FieldWorksSpec.Walls.Thick;
+                    if (distance >= keep) continue;
+                    // Which side he is on: where the part was before this substep.
+                    NearestOnWall(wall, fighter.Prev[b], fighter.Prev[b + 2], out double beforeX, out double beforeZ, out _);
+                    double nx = fighter.Prev[b] - beforeX;
+                    double nz = fighter.Prev[b + 2] - beforeZ;
+                    double size = Js.Or(JsMath.Hypot(nx, nz), 1);
+                    nx /= size;
+                    nz /= size;
+                    PushWorksPart(fighter, b, atX + nx * keep, atZ + nz * keep, nx, nz);
+                }
+                for (int s = 0; s < works.Stakes.Count; s++)
+                {
+                    GridWorksStake stake = works.Stakes[s];
+                    if (Math.Abs(fighter.X[b] - stake.Foot[0]) > 1.6 || Math.Abs(fighter.X[b + 2] - stake.Foot[1]) > 1.6) continue;
+                    if (!StakeStanding(world, stake)) continue;
+                    double distance = NearestOnStake(stake, fighter.X[b], fighter.X[b + 1], fighter.X[b + 2], out double atX, out _, out double atZ);
+                    double keep = radius + FieldWorksSpec.Stakes.Radius;
+                    if (distance >= keep) continue;
+                    double nx = fighter.X[b] - atX;
+                    double nz = fighter.X[b + 2] - atZ;
+                    double flat = JsMath.Hypot(nx, nz);
+                    if (flat < 1e-6) continue;
+                    PushWorksPart(fighter, b, atX + (nx / flat) * keep, atZ + (nz / flat) * keep, nx / flat, nz / flat);
+                }
+            }
+        }
+
+        /// <summary>pushWorksPart (:863): a part put at (x, z), its motion along -n (into what it met) taken away.</summary>
+        private static void PushWorksPart(Fighter fighter, int b, double x, double z, double nx, double nz)
+        {
+            double vx = fighter.X[b] - fighter.Prev[b];
+            double vz = fighter.X[b + 2] - fighter.Prev[b + 2];
+            double into = vx * nx + vz * nz;
+            if (into < 0)
+            {
+                vx -= into * nx;
+                vz -= into * nz;
+            }
+            fighter.X[b] = x;
+            fighter.X[b + 2] = z;
+            fighter.Prev[b] = x - vx;
+            fighter.Prev[b + 2] = z - vz;
+        }
+
+        // ---- Smothering ----------------------------------------------------------------------
+
+        /// <summary>`fighter.breathless` (:893): the census never saw the key (no Fighter field: E4), so it reads undefined.</summary>
+        private static double? BreathlessOf(Fighter fighter) => null;
+
+        /// <summary>A write of `fighter.breathless`: no field holds it yet.</summary>
+        private static void SetBreathless(Fighter fighter, double value) => throw FieldJs.Census("world.fighters[].breathless");
+
+        /// <summary>smotherStep (:884): a man down who cannot breathe: his breathless seconds mount; past `seconds` he is out.</summary>
+        private static void SmotherStep(World world, GridWorks works, double dt)
+        {
+            WorksState state = WorksStateOf(world);
+            state.Smother += dt;
+            if (state.Smother < FieldWorksSpec.Smother.Every) return;
+            double span = state.Smother;
+            state.Smother = 0;
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                Fighter fighter = world.Fighters[i];
+                if (fighter.State == FighterStates.Up || fighter.State == FighterStates.Out || fighter.Mount != null || fighter.Dormant == true)
+                {
+                    double? was = BreathlessOf(fighter);
+                    if (was != null && was != 0 && !double.IsNaN(was.Value)) SetBreathless(fighter, Js.Max(0, was.Value - span * FieldWorksSpec.Smother.Recover));
+                    continue;
+                }
+                string why = Smothering(world, works, fighter);
+                if (why == null)
+                {
+                    double? was = BreathlessOf(fighter);
+                    if (was != null && was != 0 && !double.IsNaN(was.Value)) SetBreathless(fighter, Js.Max(0, was.Value - span * FieldWorksSpec.Smother.Recover));
+                    continue;
+                }
+                double breathless = (BreathlessOf(fighter) ?? 0) + span;
+                SetBreathless(fighter, breathless);
+                if (breathless >= FieldWorksSpec.Smother.Seconds)
+                {
+                    const int pelvis = P.Pelvis * 3;
+                    var ev = new SimEvent
+                    {
+                        Time = world.Time,
+                        Kind = "smothered",
+                        Fighter = fighter.Id,
+                        Attacker = fighter.LastHitBy ?? fighter.LastWoundedBy ?? fighter.Id,
+                        Point = new[] { fighter.X[pelvis], fighter.X[pelvis + 1], fighter.X[pelvis + 2] },
+                        Effects = new List<string> { why },
+                    };
+                    world.Events.Add(ev);
+                    // Out of the fight where he lies: no one comes round under the heap or face down in the mud.
+                    KnockOut(world, fighter, ev, why, "killed");
+                }
+            }
+        }
+
+        /// <summary>physics.js:11885 knockOut (C7.4b's).</summary>
+        private static void KnockOut(World world, Fighter fighter, SimEvent ev, string why, string how) => throw new NotPortedException("physics.js:11885 knockOut (C7.4b)");
+
+        /// <summary>smothering (:912): why a man down cannot breathe ('face down in the mud', 'crushed under the press'), or null.</summary>
+        public static string Smothering(World world, GridWorks works, Fighter fighter)
+        {
+            double[] x = fighter.X;
+            const int head = P.Head * 3;
+            SoftSpot soft = works != null && works.Soft.Count > 0 ? SoftAt(works, x[head], x[head + 2]) : default;
+            if (soft.Area != null && x[head + 1] - ReliefAt(works, x[head], x[head + 2]) < FieldWorksSpec.Smother.Mouth)
+            {
+                // His chest's way: across the shoulders × up the spine; face down if it points at the ground.
+                double s0 = x[P.Neck * 3] - x[P.Pelvis * 3];
+                double s1 = x[P.Neck * 3 + 1] - x[P.Pelvis * 3 + 1];
+                double s2 = x[P.Neck * 3 + 2] - x[P.Pelvis * 3 + 2];
+                double a0 = x[P.LShoulder * 3] - x[P.RShoulder * 3];
+                double a1 = x[P.LShoulder * 3 + 1] - x[P.RShoulder * 3 + 1];
+                double a2 = x[P.LShoulder * 3 + 2] - x[P.RShoulder * 3 + 2];
+                // (Left × spine is his back's way in this body's frame: forward is its negative.)
+                double b0 = a1 * s2 - a2 * s1;
+                double b1 = a2 * s0 - a0 * s2;
+                double b2 = a0 * s1 - a1 * s0;
+                double size = Js.Or(JsMath.Hypot(b0, b1, b2), 1);
+                if (b1 / size > FieldWorksSpec.Smother.Prone) return "face down in the mud";
+            }
+            double mid0 = (x[P.Pelvis * 3] + x[P.Neck * 3]) / 2;
+            double mid1 = (x[P.Pelvis * 3 + 1] + x[P.Neck * 3 + 1]) / 2;
+            double mid2 = (x[P.Pelvis * 3 + 2] + x[P.Neck * 3 + 2]) / 2;
+            double kg = 0;
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                Fighter other = world.Fighters[i];
+                if (ReferenceEquals(other, fighter) || other.Mount != null || other.Dormant == true) continue;
+                if (Math.Abs(other.X[P.Pelvis * 3] - mid0) > 1.2 || Math.Abs(other.X[P.Pelvis * 3 + 2] - mid2) > 1.2) continue;
+                for (int index = 0; index < P.Count; index += 1)
+                {
+                    int b = index * 3;
+                    if (other.X[b + 1] <= mid1) continue;
+                    if (JsMath.Hypot(other.X[b] - mid0, other.X[b + 2] - mid2) > FieldWorksSpec.Smother.On) continue;
+                    // A standing man's weight is on his feet: only a part low over the trunk (within a forearm of it) bears on it.
+                    if (other.X[b + 1] - mid1 > 0.35) continue;
+                    kg += other.Body.Masses[index];
+                }
+            }
+            return kg > FieldWorksSpec.Smother.Pile ? "crushed under the press" : null;
+        }
+
+        // ---- Horses on the works -----------------------------------------------------------------
+
+        /// <summary>worksHorseKg (:946): a horse's laden weight on its hooves (kg): the horse and its armour, and its rider with all he carries.</summary>
+        private static double WorksHorseKg(World world, Horse horse)
+        {
+            Fighter rider = horse.Rider == null ? null : world.Fighters[(int)horse.Rider.Value];
+            return horse.Mass + (rider != null && ReferenceEquals(rider.Mount, horse) ? LadenKg(rider) : 0);
+        }
+
+        /// <summary>horseMire (:955): how deep a horse stands in soft ground (m) and the share of its pace its legs have left there.</summary>
+        public static HorseMired HorseMire(World world, Horse horse)
+        {
+            GridWorks works = WorksOf(world.Memo, world.Arena);
+            SoftSpot soft = works != null && works.Soft.Count > 0 ? SoftAt(works, horse.At[0], horse.At[1]) : default;
+            if (soft.Area == null) return new HorseMired(0, 1);
+            double sunk = Sinkage(world.Tables.Config, soft.Area, WorksHorseKg(world, horse) / FieldWorksSpec.Mud.Hoofs, FieldWorksSpec.Mud.HoofArea) * soft.Share;
+            Drag drag = WadeDrag(soft.Area, sunk + StandingWater(soft), horse.Withers * FieldWorksSpec.Mud.HorseHeight);
+            return new HorseMired(sunk, drag.Foot);
+        }
+
+        /// <summary>horseFounders (:970): how often a horse sunk `sunk` m goes down at its pace (falls a second).</summary>
+        public static double HorseFounders(Horse horse, double sunk)
+        {
+            if (!(sunk > 0) || horse.State != FighterStates.Up) return 0;
+            double held = Js.Max(0, Js.Min(1, (sunk / (FieldWorksSpec.Horses.Knee * horse.Withers) - FieldWorksSpec.Horses.Fetlock) / (1 - FieldWorksSpec.Horses.Fetlock)));
+            double pace = Js.Max(0, Js.Min(1, (Math.Abs(horse.Speed) - horse.Paces.Walk) / (horse.Paces.Gallop - horse.Paces.Walk)));
+            return FieldWorksSpec.Horses.Founder * held * pace * pace;
+        }
+
+        // A horse's keys the census never saw (mounted.js sets them on robots: physics/mounted.js mountJump); absent, read as undefined.
+        /// <summary>`horse.air` (falsy: no census horse is in the air).</summary>
+        private static bool HorseAir(Horse horse) => false;
+        /// <summary>`horse.air?.phase === 'flight'`.</summary>
+        private static bool HorseFlying(Horse horse) => false;
+        /// <summary>`horse.clearance` (undefined).</summary>
+        private static double? HorseClearance(Horse horse) => null;
+        /// <summary>`horse.lift` (undefined).</summary>
+        private static double? HorseLift(Horse horse) => null;
+
+        /// <summary>`horse.hurdle`, of the kind horseBalks writes.</summary>
+        public static Hurdle HurdleOf(Horse horse) => horse.Hurdle.IsNullish ? null : horse.Hurdle.Object as Hurdle ?? throw FieldJs.Census("world.horses[].hurdle");
+
+        /// <summary>horseBalks' `hurdle(distance, height)`: the nearest jumpable thing ahead.</summary>
+        private static void OfferHurdle(Horse horse, double distance, double height)
+        {
+            Hurdle hurdle = HurdleOf(horse);
+            if (hurdle == null || distance < hurdle.Distance) horse.Hurdle = JsValue.OfObject(new Hurdle { Distance = distance, Height = height });
+        }
+
+        /// <summary>horseBalks (:984): how fast a horse is willing to go on toward what stands before it (m/s; Infinity when nothing does).</summary>
+        public static double HorseBalks(World world, Horse horse)
+        {
+            GridWorks works = WorksOf(world.Memo, world.Arena);
+            horse.Hurdle = JsValue.Null;
+            if (works == null || horse.State != FighterStates.Up) return double.PositiveInfinity;
+            // (In the air, it is over whatever it jumped.)
+            if (HorseAir(horse)) return double.PositiveInfinity;
+            double f0 = JsMath.Cos(horse.Yaw);
+            double f1 = -JsMath.Sin(horse.Yaw);
+            double front = FieldWorksSpec.Horses.Front * horse.Withers;
+            // What a robot can jump (`clearance`) it does not pull up for: the nearest such is its `hurdle`, for it to jump.
+            double clearance = HorseClearance(horse) ?? 0;
+            double nearest = double.PositiveInfinity;
+            for (int s = 0; s < works.Stakes.Count; s++)
+            {
+                GridWorksStake stake = works.Stakes[s];
+                if (StakeStanding(world, stake)) nearest = BalkAhead(horse, f0, f1, front, clearance, nearest, stake.Tip[0], stake.Tip[2], stake.Tip[1]);
+            }
+            // A wall or a ditch's lip: felt along its line ahead, a step at a time.
+            for (double along = 0; along <= FieldWorksSpec.Horses.Look; along += 0.5)
+            {
+                double x = horse.At[0] + f0 * (front + along);
+                double z = horse.At[1] + f1 * (front + along);
+                Wall wall = null;
+                for (int w = 0; w < works.Walls.Count && wall == null; w++) if (NearestOnWall(works.Walls[w], x, z, out _, out _, out _) < 0.3) wall = works.Walls[w];
+                if (wall != null && wall.Height < clearance)
+                {
+                    OfferHurdle(horse, along, wall.Height);
+                    continue;
+                }
+                if (wall != null || (works.Relief && Math.Abs(ReliefAt(works, x, z) - ReliefAt(works, horse.At[0], horse.At[1])) > FieldWorksSpec.Horses.Step))
+                {
+                    nearest = Js.Min(nearest, along);
+                    break;
+                }
+            }
+            if (nearest == double.PositiveInfinity) return double.PositiveInfinity;
+            double room = Js.Max(0, nearest - FieldWorksSpec.Horses.Short);
+            return JsMath.Sqrt(2 * horse.Accel * FieldWorksSpec.Horses.Brake * room);
+        }
+
+        /// <summary>horseBalks' `ahead(x, z, height)`: a thing within its lane ahead, a hurdle if it can jump it; returns `nearest` as it now is.</summary>
+        private static double BalkAhead(Horse horse, double f0, double f1, double front, double clearance, double nearest, double x, double z, double height)
+        {
+            double dx = x - horse.At[0];
+            double dz = z - horse.At[1];
+            double along = dx * f0 + dz * f1 - front;
+            if (along < -0.2 || along > FieldWorksSpec.Horses.Look) return nearest;
+            if (Math.Abs(dx * f1 - dz * f0) > FieldWorksSpec.Horses.Lane + 0.3 * horse.Withers) return nearest;
+            if (height < clearance) OfferHurdle(horse, Js.Max(0, along), height);
+            else nearest = Js.Min(nearest, Js.Max(0, along));
+            return nearest;
+        }
+
+        /// <summary>
+        /// horseOnWorks (:1033): each substep, a horse against the works after it moved (`before`: where it stood): stopped by a wall or a
+        /// ditch's lip, run onto stakes. `hurt` is mounted.js's jolt and harmHorse.
+        /// </summary>
+        public static void HorseOnWorks(World world, Horse horse, double[] before, IWorksHurt hurt)
+        {
+            GridWorks works = WorksOf(world.Memo, world.Arena);
+            if (works == null || horse.State == FighterStates.Down) return;
+            double f0 = JsMath.Cos(horse.Yaw);
+            double f1 = -JsMath.Sin(horse.Yaw);
+            double[] front = { horse.At[0] + f0 * FieldWorksSpec.Horses.Front * horse.Withers, horse.At[1] + f1 * FieldWorksSpec.Horses.Front * horse.Withers };
+            double[] velocity = horse.Velocity ?? new[] { f0 * horse.Speed, 0, f1 * horse.Speed };
+            // (A robot in the air goes over a ditch's lip, and a wall lower than its feet: physics/mounted.js mountJump.)
+            bool flying = HorseFlying(horse);
+            double feet = flying ? HorseLift(horse) ?? 0 : 0;
+            // A ditch's lip or a bank's face before its chest: it does not go on.
+            if (works.Relief && !flying)
+            {
+                double here = ReliefAt(works, horse.At[0], horse.At[1]);
+                double ahead = ReliefAt(works, front[0], front[1]);
+                if (Math.Abs(ahead - here) > FieldWorksSpec.Horses.Step)
+                {
+                    double along = velocity[0] * f0 + velocity[2] * f1;
+                    if (along > 0) StopHorseAtWorks(world, horse, before, -f0, -f1, along, hurt, ahead < here ? "goes down into the ditch" : "falls at the bank");
+                }
+            }
+            for (int w = 0; w < works.Walls.Count; w++)
+            {
+                Wall wall = works.Walls[w];
+                if (wall.Height < feet) continue;
+                double distance = NearestOnWall(wall, front[0], front[1], out double atX, out double atZ, out _);
+                double reach = 0.25 * horse.Withers;
+                if (distance >= reach) continue;
+                double nx = horse.At[0] - atX;
+                double nz = horse.At[1] - atZ;
+                double size = Js.Or(JsMath.Hypot(nx, nz), 1);
+                nx /= size;
+                nz /= size;
+                double into = -(velocity[0] * nx + velocity[2] * nz);
+                if (into > 0) StopHorseAtWorks(world, horse, before, nx, nz, into, hurt, wall.Kind == "wood" ? "brought down in the trees" : "brought down against the palisade");
+            }
+            HorseBodyOffWalls(world, horse, works, f0, f1, feet, hurt);
+            if (works.Stakes.Count > 0) HorseOnStakes(world, horse, works, velocity, hurt);
+        }
+
+        /// <summary>horseBodyOffWalls (:1075): the rest of a horse's body (GROUND_PLAN.horseBody's rounds) kept off the works' walls.</summary>
+        private static void HorseBodyOffWalls(World world, Horse horse, GridWorks works, double f0, double f1, double feet, IWorksHurt hurt)
+        {
+            double withers = horse.Withers;
+            List<Wall> walls = WallsOf(works, world);
+            for (int w = 0; w < walls.Count; w++)
+            {
+                Wall wall = walls[w];
+                if (wall.Height < feet) continue;
+                // (The wall's line and the side of it the horse's middle is on: its normal toward the middle.)
+                double n0 = -wall.U[1];
+                double n1 = wall.U[0];
+                double side = (horse.At[0] - wall.A[0]) * n0 + (horse.At[1] - wall.A[1]) * n1 >= 0 ? 1 : -1;
+                for (int k = 1; k < GroundPlanSpec.HorseBodyCount; k += 1)
+                {
+                    double ahead = GroundPlanSpec.HorseBodyAhead(k);
+                    double share = GroundPlanSpec.HorseBodyRadius(k);
+                    double px = horse.At[0] + f0 * ahead * withers;
+                    double pz = horse.At[1] + f1 * ahead * withers;
+                    double t = (px - wall.A[0]) * wall.U[0] + (pz - wall.A[1]) * wall.U[1];
+                    if (t < 0 || t > wall.Length) continue;
+                    double off = side * ((px - wall.A[0]) * n0 + (pz - wall.A[1]) * n1);
+                    double keep = share * withers + FieldWorksSpec.Walls.Thick;
+                    if (off >= keep) continue;
+                    // (Only a round that reached the wall from the middle's side: the far side of a wall's end is not its to cross.)
+                    double middle = side * ((horse.At[0] - wall.A[0]) * n0 + (horse.At[1] - wall.A[1]) * n1);
+                    if (middle < 0) continue;
+                    double push = keep - off;
+                    horse.At[0] += n0 * side * push;
+                    horse.At[1] += n1 * side * push;
+                    double[] velocity = horse.Velocity ?? new[] { f0 * horse.Speed, 0, f1 * horse.Speed };
+                    double into = -(velocity[0] * n0 * side + velocity[2] * n1 * side);
+                    if (into > 0) hurt.Jolt(world, horse, new[] { n0 * side * into, 0, n1 * side * into }, wall.Kind == "wood" ? "brought down in the trees" : "brought down against the wall");
+                }
+            }
+        }
+
+        /// <summary>stopHorseAtWorks (:1104): a horse stopped: back where it was, its speed into it (along -n) taken away as a jolt.</summary>
+        private static void StopHorseAtWorks(World world, Horse horse, double[] before, double n0, double n1, double into, IWorksHurt hurt, string reason)
+        {
+            horse.At[0] = before[0];
+            horse.At[1] = before[1];
+            hurt.Jolt(world, horse, new[] { n0 * into, 0, n1 * into }, reason);
+            // (Told once for a horse run into it, not for each substep it leans on it at a walk.)
+            if (into > FieldWorksSpec.Horses.Told) world.Events.Add(new SimEvent { Time = world.Time, Kind = "horseStopped", Horse = horse.Id, Rider = horse.Rider, Speed = into, Effects = new List<string> { reason } });
+        }
+
+        /// <summary>
+        /// horseOnStakes (:1118): a horse running onto the stakes: each standing stake its chest or neck meets, closing on it, takes up to `holds`
+        /// N·s out of its momentum and drives the work into it as a point; past what it holds it breaks.
+        /// </summary>
+        private static void HorseOnStakes(World world, Horse horse, GridWorks works, double[] velocity, IWorksHurt hurt)
+        {
+            for (int c = 0; c < horse.Capsules.Count; c++)
+            {
+                Capsule capsule = horse.Capsules[c];
+                if (capsule.Part != "chest" && capsule.Part != "neck") continue;
+                for (int s = 0; s < works.Stakes.Count; s++)
+                {
+                    GridWorksStake stake = works.Stakes[s];
+                    if (Math.Abs(stake.Foot[0] - horse.At[0]) > 2.5 || Math.Abs(stake.Foot[1] - horse.At[1]) > 2.5) continue;
+                    if (!StakeStanding(world, stake)) continue;
+                    double[] tip = stake.Tip;
+                    // The point against the capsule: how far from its surface.
+                    double ab0 = capsule.B[0] - capsule.A[0];
+                    double ab1 = capsule.B[1] - capsule.A[1];
+                    double ab2 = capsule.B[2] - capsule.A[2];
+                    double length = Js.Or(ab0 * ab0 + ab1 * ab1 + ab2 * ab2, 1);
+                    double t = Js.Max(0, Js.Min(1, ((tip[0] - capsule.A[0]) * ab0 + (tip[1] - capsule.A[1]) * ab1 + (tip[2] - capsule.A[2]) * ab2) / length));
+                    double on0 = capsule.A[0] + ab0 * t;
+                    double on1 = capsule.A[1] + ab1 * t;
+                    double on2 = capsule.A[2] + ab2 * t;
+                    double gap = JsMath.Hypot(tip[0] - on0, tip[1] - on1, tip[2] - on2) - capsule.Radius - FieldWorksSpec.Stakes.Radius;
+                    if (gap > 0) continue;
+                    // The stake's line, foot to point; the horse closing on the point along it.
+                    double axis0 = tip[0] - stake.Foot[0];
+                    double axis1 = tip[1];
+                    double axis2 = tip[2] - stake.Foot[1];
+                    double axisLength = JsMath.Hypot(axis0, axis1, axis2);
+                    double[] unit = { axis0 / axisLength, axis1 / axisLength, axis2 / axisLength };
+                    double closing = -(velocity[0] * unit[0] + velocity[1] * unit[1] + velocity[2] * unit[2]);
+                    if (closing <= 0.3) continue;
+                    double kg = WorksHorseKg(world, horse);
+                    double wanted = kg * closing;
+                    double square = Math.Abs(closing) / Js.Or(JsMath.Hypot(velocity[0], velocity[2]), closing);
+                    double holds = FieldWorksSpec.Stakes.Holds * (FieldWorksSpec.Stakes.Across + (1 - FieldWorksSpec.Stakes.Across) * square);
+                    double impulse = Js.Min(wanted, holds);
+                    double after = closing - impulse / kg;
+                    // The work the stake did on the horse, as it slowed from `closing` to `after` against it.
+                    double energy = 0.5 * kg * (closing * closing - after * after);
+                    BardingPart barding = HorsesFns.BardingAt(world.Tables, horse.Barding, capsule.Part, tip[1] + (horse.Sunk ?? 0), horse.Withers, new BardingFacing(new[] { -unit[0], -unit[1], -unit[2] }, horse.Yaw));
+                    var ev = new SimEvent
+                    {
+                        Time = world.Time,
+                        Kind = "horseHit",
+                        Attacker = -1,
+                        Horse = horse.Id,
+                        Rider = horse.Rider,
+                        Weapon = "stake",
+                        Target = JsValue.Of(capsule.Key),
+                        Speed = closing,
+                        Impulse = impulse,
+                        Energy = energy,
+                        Point = new[] { tip[0], tip[1], tip[2] },
+                        Normal = unit,
+                        Effects = new List<string> { "runs onto a stake" },
+                    };
+                    double blunt = energy * FieldWorksSpec.Stakes.Blunt * (1 - barding.Blunt);
+                    double pierce = energy * FieldWorksSpec.Stakes.Pierce * Weapons.PointThrough(world.Tables, energy, barding.Pierce, world.Rng.Next());
+                    hurt.Harm(world, horse, capsule, new WorksHarm { Blunt = blunt, Cut = 0, Pierce = pierce }, ev);
+                    hurt.Jolt(world, horse, new[] { unit[0] * (impulse / kg), 0, unit[2] * (impulse / kg) }, "brought down on the stakes");
+                    if (impulse >= holds - 1e-6)
+                    {
+                        WorksStateOf(world).Broken.Add(JsValue.Of(stake.Id));
+                        ev.Effects.Add("the stake breaks");
+                    }
+                    world.Events.Add(ev);
+                    return;
+                }
+            }
+        }
+    }
+}

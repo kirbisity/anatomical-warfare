@@ -1,0 +1,24 @@
+{
+ "fight": "2v2",
+ "steps": [
+  310
+ ],
+ "records": [
+  {
+   "step": 310,
+   "substep": -1,
+   "boundary": "before:step:debris",
+   "events": 45,
+   "file": "step310/230-before-debris.json",
+   "from": "Step"
+  },
+  {
+   "step": 310,
+   "substep": -1,
+   "boundary": "after:step:debris",
+   "events": 45,
+   "file": "step310/231-after-debris.json",
+   "from": "Step"
+  }
+ ]
+}

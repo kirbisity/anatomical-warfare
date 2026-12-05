@@ -1,7 +1,8 @@
 // src/physics/gait.js (slice C7.3a), whole: running and walking as a body does (WORLD.gait). No module state; the caches the source keeps
 // on the fighter are the engine's (fighter.gaitBody, gaitHead, gaitAlong, gaitAccel, gaitRun, gaitRunShare, gaitSway, gaitList).
-// physics.js limbShares (C7.2) and pose.js restArmAngle (C6b.3) are reached through placeholders (RootsFeetPlaceholders) until the lead
-// joins the slices.
+// physics.js limbShares (C7.2: Motors.LimbShares) reads the step's stamp, module state that is world.Engine's (ENGINE-DESIGN 1.3): what
+// reaches it (runLegs, limpOf and their callers) takes the world, the rest the Config. pose.js restArmAngle (C6b.3) is reached through a
+// placeholder (RootsFeetPlaceholders) until the lead joins that slice.
 using System;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -121,25 +122,27 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>runLegs(fighter): how sound and fresh his legs are for a run (0..1): the weaker leg's share.</summary>
-        public static double RunLegs(Fighter fighter)
+        public static double RunLegs(World world, Fighter fighter)
         {
-            Shares shares = RootsFeetPlaceholders.LimbShares(fighter);
+            Shares shares = Motors.LimbShares(world, fighter);
             return Js.Min(shares.Leg.L, shares.Leg.R);
         }
 
         /// <summary>runSpeed(fighter, sprint): the speed (m/s) of his run at full pace, flat out or a run.</summary>
-        public static double RunSpeed(Config config, Fighter fighter, bool sprint)
+        public static double RunSpeed(World world, Fighter fighter, bool sprint)
         {
+            Config config = world.Tables.Config;
             GaitBody gait = GaitOf(config, fighter);
-            double legs = RunLegs(fighter);
+            double legs = RunLegs(world, fighter);
             return gait.Top * (sprint ? 1 : gait.RunShare) * (config.World.Gait.LegFloor + (1 - config.World.Gait.LegFloor) * legs);
         }
 
         /// <summary>jogSpeed(fighter): the speed (m/s) a man goes from a walk into a run, no faster than his own run.</summary>
-        public static double JogSpeed(Config config, Fighter fighter)
+        public static double JogSpeed(World world, Fighter fighter)
         {
+            Config config = world.Tables.Config;
             GaitBody gait = GaitOf(config, fighter);
-            return Js.Min(JsMath.Sqrt(config.World.Gait.WalkRun * config.World.Gravity * gait.LegLength), RunSpeed(config, fighter, false));
+            return Js.Min(JsMath.Sqrt(config.World.Gait.WalkRun * config.World.Gravity * gait.LegLength), RunSpeed(world, fighter, false));
         }
 
         /// <summary>hipHeightOf(fighter): his hip's height standing (m).</summary>
@@ -161,19 +164,21 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>walkAbility(fighter): his walking ability (0..1).</summary>
-        private static double WalkAbility(Config config, Fighter fighter)
+        private static double WalkAbility(World world, Fighter fighter)
         {
-            double legs = config.World.Gait.LegFloor + (1 - config.World.Gait.LegFloor) * RunLegs(fighter);
+            Config config = world.Tables.Config;
+            double legs = config.World.Gait.LegFloor + (1 - config.World.Gait.LegFloor) * RunLegs(world, fighter);
             return Js.Max(config.World.Gait.LeastPower, Js.Min(1, GaitOf(config, fighter).Power * legs));
         }
 
         /// <summary>preferredWalk(fighter): his own easy walk (m/s), never faster than his fastest walk.</summary>
-        public static double PreferredWalk(Config config, Fighter fighter)
+        public static double PreferredWalk(World world, Fighter fighter)
         {
+            Config config = world.Tables.Config;
             CfgWorldGaitWalk spec = config.World.Gait.Walk;
             GearTraits gear = fighter.Body.Gear;
-            double easy = JsMath.Sqrt(spec.Preferred * config.World.Gravity * HipHeightOf(config, fighter)) * JsMath.Pow(WalkAbility(config, fighter), spec.Ability) * Js.Min(1, gear != null ? gear.Foot : 1);
-            return Js.Min(easy, JogSpeed(config, fighter));
+            double easy = JsMath.Sqrt(spec.Preferred * config.World.Gravity * HipHeightOf(config, fighter)) * JsMath.Pow(WalkAbility(world, fighter), spec.Ability) * Js.Min(1, gear != null ? gear.Foot : 1);
+            return Js.Min(easy, JogSpeed(world, fighter));
         }
 
         /// <summary>brakeAhead(fighter): how far (m) a braking man's foot lands further ahead of his hips.</summary>
@@ -184,14 +189,15 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>walkStride(fighter, speed): the footwork of his walk at `speed` m/s, with `rest` (the double support).</summary>
-        public static Stride WalkStride(Config config, Fighter fighter, double speed)
+        public static Stride WalkStride(World world, Fighter fighter, double speed)
         {
+            Config config = world.Tables.Config;
             CfgWorldGaitWalk spec = config.World.Gait.Walk;
             double L = GaitOf(config, fighter).LegLength;
             double h = HipHeightOf(config, fighter);
             double v = Js.Max(spec.Slowest, speed);
             double froude = (v * v) / (config.World.Gravity * h);
-            double ability = WalkAbility(config, fighter);
+            double ability = WalkAbility(world, fighter);
             double step = Js.Min(spec.StepMost * L, spec.Step * h * JsMath.Pow(froude, spec.StepExp) * JsMath.Pow(ability, spec.StepPower));
             double period = step / v;
             double duty = Js.Max(0.52, Js.Min(0.8, spec.Duty - spec.DutyPerFroude * froude + spec.Careful * (1 - ability)));
@@ -211,23 +217,25 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>walkChange(fighter, speed, wanted, dt): the most a chosen walk's speed changes this step (m/s).</summary>
-        public static double WalkChange(Config config, Fighter fighter, double speed, double wanted, double dt) =>
-            Js.Min(RunChange(config, fighter, speed, wanted, dt), config.World.Gait.Walk.Accel * config.World.Gravity * dt);
+        public static double WalkChange(World world, Fighter fighter, double speed, double wanted, double dt) =>
+            Js.Min(RunChange(world, fighter, speed, wanted, dt), world.Tables.Config.World.Gait.Walk.Accel * world.Tables.Config.World.Gravity * dt);
 
         /// <summary>runChange(fighter, speed, wanted, dt): the most the stance's speed may change this step (m/s), running.</summary>
-        public static double RunChange(Config config, Fighter fighter, double speed, double wanted, double dt)
+        public static double RunChange(World world, Fighter fighter, double speed, double wanted, double dt)
         {
+            Config config = world.Tables.Config;
             GaitBody gait = GaitOf(config, fighter);
-            double legs = config.World.Gait.LegFloor + (1 - config.World.Gait.LegFloor) * RunLegs(fighter);
+            double legs = config.World.Gait.LegFloor + (1 - config.World.Gait.LegFloor) * RunLegs(world, fighter);
             if (wanted <= speed) return gait.Brake * legs * dt;
             double top = Js.Max(1e-3, gait.Top * legs);
             return gait.Accel * legs * Js.Max(config.World.Gait.Least, 1 - speed / top) * dt;
         }
 
         /// <summary>strideOf(fighter, speed): the footwork of his run at `speed` m/s (a walk's under the walk-run switch).</summary>
-        public static Stride StrideOf(Config config, Fighter fighter, double speed)
+        public static Stride StrideOf(World world, Fighter fighter, double speed)
         {
-            if (!GaitKind(config, fighter, speed)) return WalkStride(config, fighter, speed);
+            Config config = world.Tables.Config;
+            if (!GaitKind(config, fighter, speed)) return WalkStride(world, fighter, speed);
             CfgWorldGait spec = config.World.Gait;
             GaitBody gait = GaitOf(config, fighter);
             double L = gait.LegLength;
@@ -277,10 +285,11 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>cornering(fighter): what he can give a turn at a run: `tan` and `accel`.</summary>
-        public static Cornering CorneringOf(Config config, Fighter fighter)
+        public static Cornering CorneringOf(World world, Fighter fighter)
         {
+            Config config = world.Tables.Config;
             CfgWorldGaitCorner spec = config.World.Gait.Corner;
-            double legs = config.World.Gait.LegFloor + (1 - config.World.Gait.LegFloor) * RunLegs(fighter);
+            double legs = config.World.Gait.LegFloor + (1 - config.World.Gait.LegFloor) * RunLegs(world, fighter);
             GearTraits gear = fighter.Body.Gear;
             double floor = spec.Grip * Js.Min(1, gear != null ? gear.Balance : 1);
             double tan = Js.Max(0, Js.Min(floor, spec.Legs * GaitOf(config, fighter).Power * legs));
@@ -288,35 +297,37 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>turnRateMost(fighter, speed): the fastest his heading may turn (rad/s) at `speed` m/s.</summary>
-        public static double TurnRateMost(Config config, Fighter fighter, double speed) => CorneringOf(config, fighter).Accel / Js.Max(1, speed);
+        public static double TurnRateMost(World world, Fighter fighter, double speed) => CorneringOf(world, fighter).Accel / Js.Max(1, speed);
 
         /// <summary>bankOf(fighter, speed, turn, track = 0): the lean (rad, positive to his left) that carries a turn.</summary>
-        public static double BankOf(Config config, Fighter fighter, double speed, double turn, double track = 0)
+        public static double BankOf(World world, Fighter fighter, double speed, double turn, double track = 0)
         {
+            Config config = world.Tables.Config;
             double height = HipHeightOf(config, fighter);
             double wanted = Js.Max(0, (speed * Math.Abs(turn)) / config.World.Gravity - track / height);
-            return -Js.Sign(turn) * JsMath.Atan(Js.Min(wanted, CorneringOf(config, fighter).Tan));
+            return -Js.Sign(turn) * JsMath.Atan(Js.Min(wanted, CorneringOf(world, fighter).Tan));
         }
 
         /// <summary>cornerPace(fighter, angle, room = WORLD.gait.corner.room): the pace (m/s) at which a runner can take `angle` rad in `room` m.</summary>
-        public static double CornerPace(Config config, Fighter fighter, double angle, double? room = null)
+        public static double CornerPace(World world, Fighter fighter, double angle, double? room = null)
         {
-            double r = room ?? config.World.Gait.Corner.Room;
+            double r = room ?? world.Tables.Config.World.Gait.Corner.Room;
             if (angle < 1e-3) return double.PositiveInfinity;
-            return JsMath.Sqrt((CorneringOf(config, fighter).Accel * r) / angle);
+            return JsMath.Sqrt((CorneringOf(world, fighter).Accel * r) / angle);
         }
 
         /// <summary>cornerShare(fighter, lateral): the share (0..1) of the grip a sideways acceleration has left the forward push.</summary>
-        public static double CornerShare(Config config, Fighter fighter, double lateral)
+        public static double CornerShare(World world, Fighter fighter, double lateral)
         {
-            double used = Js.Min(1, Math.Abs(lateral) / Js.Max(1e-6, CorneringOf(config, fighter).Accel));
+            double used = Js.Min(1, Math.Abs(lateral) / Js.Max(1e-6, CorneringOf(world, fighter).Accel));
             return JsMath.Sqrt(1 - used * used);
         }
 
         /// <summary>limpOf(fighter, swinging): a hurt leg in the run: shares of the step's seconds and of its length.</summary>
-        public static Limp LimpOf(Config config, Fighter fighter, string swinging)
+        public static Limp LimpOf(World world, Fighter fighter, string swinging)
         {
-            Shares shares = RootsFeetPlaceholders.LimbShares(fighter);
+            Config config = world.Tables.Config;
+            Shares shares = Motors.LimbShares(world, fighter);
             double stance = swinging == "l" ? shares.Leg.R : shares.Leg.L;
             double other = swinging == "l" ? shares.Leg.L : shares.Leg.R;
             double shortBy = Js.Max(0, Js.Min(1, other - stance));

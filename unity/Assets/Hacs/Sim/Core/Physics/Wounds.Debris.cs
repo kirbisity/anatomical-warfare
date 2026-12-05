@@ -1,0 +1,102 @@
+// physics.js:11342-11405 (slice C7.4b): loose things (dropped weapons, severed parts, a fallen piece of armour) fall, tumble, bounce and come to
+// rest lying flat: moveDebris, the step's Debris phase (physics.js:5226), and flatOf. A part of the Wounding type (Wounds.*.cs): the
+// physics.js wounds range, ENGINE-DESIGN 2.4's `Debris` and `Wounds` sections (a static type named Debris or Wounds would shadow the
+// census's Engine.Debris and Engine.Wounds in every Physics file).
+using System.Collections.Generic;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+
+namespace Hacs.Sim.Physics
+{
+    public static partial class Wounding
+    {
+        /// <summary>physics.js:11344 CLATTER_FROM: a dropped weapon meeting the floor slower than this (m/s) makes no clatter.</summary>
+        private const double ClatterFrom = 1.2;
+
+        /// <summary>physics.js:11345 moveDebris(world, dt): loose things fall, tumble, bounce and come to rest lying flat.</summary>
+        public static void MoveDebris(World world, double dt)
+        {
+            Tables t = world.Tables;
+            var spec = t.Config.World.Props;
+            List<Debris> all = world.Debris;
+            for (int i = 0; i < all.Count; i++)
+            {
+                Debris piece = all[i];
+                // (One left in a body rides it: physics/lodge.js carryStuck.)
+                if (piece.Resting || piece.Taken == true || piece.Stuck != null) continue;
+                piece.V[1] -= t.Config.World.Gravity * dt;
+                piece.X = V3.Add(piece.X, V3.Scale(piece.V, dt));
+                double rate = V3.Length(piece.Spin);
+                if (rate > 1e-6)
+                {
+                    double half = (rate * dt) / 2;
+                    double[] k = V3.Scale(piece.Spin, JsMath.Sin(half) / rate);
+                    piece.Q = WeaponPose.QuatMultiply(new[] { k[0], k[1], k[2], JsMath.Cos(half) }, piece.Q);
+                    double length = JsMath.Hypot(piece.Q[0], piece.Q[1], piece.Q[2], piece.Q[3]);
+                    piece.Q = new[] { piece.Q[0] / length, piece.Q[1] / length, piece.Q[2] / length, piece.Q[3] / length };
+                }
+                double[] axis = WeaponPose.QuatRotate(piece.Q, piece.Axis);
+                // A rod's lowest point is an end; a plate's (a shield) the rim, as far down as its face allows.
+                bool plate = piece.Plate == true;
+                double lowest = plate
+                    ? piece.X[1] - piece.Radius * JsMath.Sqrt(Js.Max(0, 1 - axis[1] * axis[1])) - piece.Half * System.Math.Abs(axis[1])
+                    : Js.Min(piece.X[1] + axis[1] * piece.Half, piece.X[1] - axis[1] * piece.Half) - piece.Radius;
+                double ground = GroundContact.FloorUnder(t.Config, world.Arena, piece.X[2], piece.X[0], piece.X[1], world.Memo);
+                if (lowest < ground && plate)
+                {
+                    piece.X[1] += ground - lowest;
+                    piece.V = new[] { piece.V[0] * spec.Slide, System.Math.Abs(piece.V[1]) * spec.Restitution * 0.5, piece.V[2] * spec.Slide };
+                    piece.Spin = V3.Scale(piece.Spin, spec.Slide);
+                    // On its rim it falls over onto its face or its back, whichever it leans to.
+                    double[] down = axis[1] >= 0 ? new double[] { 0, 1, 0 } : new double[] { 0, -1, 0 };
+                    piece.Q = WeaponPose.QuatMultiply(WeaponPose.QuatFromTo(axis, V3.Normalize(V3.Lerp(axis, down, 0.3))), piece.Q);
+                    if (System.Math.Abs(piece.V[1]) < 0.35 && JsMath.Hypot(piece.V[0], piece.V[2]) < 0.15)
+                    {
+                        piece.Q = WeaponPose.QuatMultiply(WeaponPose.QuatFromTo(WeaponPose.QuatRotate(piece.Q, piece.Axis), down), piece.Q);
+                        piece.X[1] = ground + piece.Half;
+                        piece.Resting = true;
+                    }
+                }
+                else if (lowest < ground)
+                {
+                    // A weapon coming down hard on the floor clatters (each bounce while it still falls fast). (world.ear: never on a
+                    // world the census saw, RootsFeetPlaceholders.Ear: so no sound event is made.)
+                    if (RootsFeetPlaceholders.Ear(world) && piece.Kind == "weapon" && piece.V[1] < -ClatterFrom)
+                        throw new NotPortedException("physics.js:11380 soundEvent 'clatter' (audio)");
+                    piece.X[1] += ground - lowest;
+                    piece.V = new[] { piece.V[0] * spec.Slide, System.Math.Abs(piece.V[1]) * spec.Restitution, piece.V[2] * spec.Slide };
+                    piece.Spin = V3.Scale(piece.Spin, spec.Slide);
+                    // On the floor it topples flat.
+                    piece.Q = WeaponPose.QuatMultiply(WeaponPose.QuatFromTo(axis, V3.Normalize(V3.Lerp(axis, FlatOf(axis), 0.35))), piece.Q);
+                    if (System.Math.Abs(piece.V[1]) < 0.35 && JsMath.Hypot(piece.V[0], piece.V[2]) < 0.15)
+                    {
+                        piece.Q = WeaponPose.QuatMultiply(WeaponPose.QuatFromTo(axis, FlatOf(axis)), piece.Q);
+                        piece.X[1] = ground + piece.Radius;
+                        piece.Resting = true;
+                    }
+                }
+                Arena arena = world.Arena;
+                double halfX = arena.HalfX, halfZ = arena.HalfZ;
+                Bounds(piece, 0, halfX + 0.3, halfX + 0.3, spec.Restitution);
+                Bounds(piece, 2, halfZ + 0.3, arena.Drop != null ? arena.Drop.To : halfZ + 0.3, spec.Restitution);
+            }
+        }
+
+        // `for (const [index, limit, far] of [[0, ...], [2, ...]])`: the arena's walls along x and z.
+        private static void Bounds(Debris piece, int index, double limit, double far, double restitution)
+        {
+            if (piece.X[index] > far || piece.X[index] < -limit)
+            {
+                piece.X[index] = piece.X[index] > 0 ? far : -limit;
+                piece.V[index] *= -restitution;
+            }
+        }
+
+        /// <summary>physics.js:11402 flatOf(axis): the axis laid flat on the floor (a new array).</summary>
+        public static double[] FlatOf(double[] axis)
+        {
+            double[] flat = { axis[0], 0, axis[2] };
+            return V3.Length(flat) > 1e-4 ? V3.Normalize(flat) : new double[] { 1, 0, 0 };
+        }
+    }
+}

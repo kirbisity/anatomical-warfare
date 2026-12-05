@@ -1,0 +1,24 @@
+{
+ "fight": "animals",
+ "steps": [
+  450
+ ],
+ "records": [
+  {
+   "step": 450,
+   "substep": 0,
+   "boundary": "before:substep:pins",
+   "events": 26,
+   "file": "step450/025-sub0-before-pins.json",
+   "from": "Substep"
+  },
+  {
+   "step": 450,
+   "substep": 0,
+   "boundary": "after:substep:pins",
+   "events": 26,
+   "file": "step450/026-sub0-after-pins.json",
+   "from": "Substep"
+  }
+ ]
+}

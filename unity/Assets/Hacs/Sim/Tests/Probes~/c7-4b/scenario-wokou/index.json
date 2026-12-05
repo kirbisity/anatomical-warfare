@@ -1,0 +1,24 @@
+{
+ "fight": "scenario-wokou",
+ "steps": [
+  820
+ ],
+ "records": [
+  {
+   "step": 820,
+   "substep": -1,
+   "boundary": "before:step:lodged",
+   "events": 656,
+   "file": "step820/246-before-lodged.json",
+   "from": "Step"
+  },
+  {
+   "step": 820,
+   "substep": -1,
+   "boundary": "after:step:lodged",
+   "events": 656,
+   "file": "step820/247-after-lodged.json",
+   "from": "Step"
+  }
+ ]
+}
