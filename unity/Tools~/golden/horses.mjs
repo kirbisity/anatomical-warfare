@@ -404,7 +404,7 @@ function posed(base, bones) {
   return { positions, normals, matrices };
 }
 
-// ---- A recorded fight (HRPL v3, as the C# reader has it) ----------------------------------------------------------------------------------
+// ---- A recorded fight (HRPL v4, as the C# reader has it) ----------------------------------------------------------------------------------
 
 function readReplay(name) {
   const raw = gunzipSync(readFileSync(join(REPLAYS, `${name}.bytes`)));
@@ -419,7 +419,7 @@ function readReplay(name) {
   if (raw.toString('latin1', 0, 4) !== 'HRPL') throw new Error(`${name}: not HRPL`);
   at = 4;
   const version = u16();
-  if (version !== 3) throw new Error(`${name}: HRPL v${version}, this reads v3`);
+  if (version !== 4) throw new Error(`${name}: HRPL v${version}, this reads v4`);
   u16();
   f32r();
   u16();
@@ -448,6 +448,7 @@ function readReplay(name) {
       f.channels += f.horse.points + 16;
     }
     at += 1 + 2 + (2 + 2 + 10 + 36) * 8;
+    if (u8()) at += (28 + 1950) * 8; // BASE (v3)
     if (f.horse) {
       f.horse.id = u16();
       f.horse.breed = str();

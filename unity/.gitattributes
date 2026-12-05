@@ -1,0 +1,5 @@
+# Test fixtures and goldens are written by the port's Node tools and compared byte for byte (--check): keep them as written,
+# never converted to CRLF on a Windows checkout.
+Assets/Hacs/Sim/Tests/Probes~/** -text
+Assets/Hacs/Sim/Tests/Golden/** -text
+Assets/Hacs/Viewer/Tests/Golden/** -text

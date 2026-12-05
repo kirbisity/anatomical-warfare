@@ -214,7 +214,9 @@ namespace Hacs.Viewer.Tests
                 bodies.Draw(duel, frame, camera);
                 BodyRecord knight = duel.Fighter(0).Body;
                 var rig = new Rig(knight);
-                double[] inverses = Skinning.Inverses(LoftBody.Build(knight, false).BindFrames);
+                // (the renderer draws a man in full on the base body when his replay has its record, as the duel's does)
+                Assert.NotNull(knight.Base);
+                double[] inverses = Skinning.Inverses(BaseBody.Build(knight, BaseRig.Shared()[knight.Has(BodyRecord.Female) ? 1 : 0]).BindFrames);
                 BoneFrame[] now = new BoneFrame[Rig.BoneCount], previous = new BoneFrame[Rig.BoneCount];
                 var points = new D3[P.Count];
                 int from = 150 - BodyRenderer.WarmFrames;

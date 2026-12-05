@@ -13,7 +13,8 @@ namespace Hacs.Sim
     /// What loadout.js reads of a man's inputs (body.js normaliseInputs' object): `style`, `outfit?.kind`, `rideWith`, `mounted`, `arms?.second`,
     /// `arms?.third`, `sidearm`. A string the inputs lack (undefined) is null. <see cref="Riding"/> is ridingInputs' `{ ...inputs, style, footStyle }`.
     /// </summary>
-    // SEAM (C6b.3): body.js's inputs (BodyInputs, which lacks rideWith, arms and footStyle so far) implement this.
+    // SEAM (C6b.3): body.js's inputs implement this (Core/Body/BodyInputs.Seams.cs). BodyInputs has no `rideWith` key yet: RideWith reads null
+    // (undefined) until the census has it (census need, C6b.3).
     public interface ILoadoutInputs
     {
         string Style { get; }
