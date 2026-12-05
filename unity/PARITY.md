@@ -29,10 +29,11 @@ run under both `dotnet test unity/dotnet-sim` and Unity EditMode; old-vs-new ben
 | C3a | Leaf maths with no import into the body cycle: terrain, ballistics, overdraft, press | src/physics/... | Sim/Core/Physics | C0, C1 | 1 | Normal | dev | planned | |
 | C4a | Leaf body-free modules: aging, physiology, maiming, coverage, armourkinds, rest of L0 | src/... | Sim/Core | C0, C1 | 1 | Normal | dev | planned | |
 | C6a | The 6-module cycle, part 1: its tables and `vec`/joint maths (data and leaf functions) | pose.js, joints.js, body.js, outfits.js, weapons.js, loadout.js | Sim/Core/Body | C1, C4a | 1 | High | dev | planned | |
-| C6b | The 6-module cycle, part 2: functions, createFighter | same | Sim/Core/Body | C6a | 1 | High | dev | planned | |
+| C6b | The 6-module cycle, part 2: functions (weapons+loadout, outfits, buildBody+pose; see ENGINE-DESIGN.md) | same | Sim/Core/Body | C6a | 1 | High | dev (Opus) | planned | |
+| E0 | Engine frame: field census, shape-generated declarations, snapshot codec (load/save + probe root {world, engine, memo}), per-module JS phase probes with file-hash asserts, step-order golden | src/simsnapshot.js, physics.js, crowdgrid.js, ai.js, polegrip.js | Sim/Core/Engine, Tools~/stepdump.mjs, Tools~/gen-shape.mjs | C0 | round trip | High | dev (Opus) | planned | |
 | C3b/C4b | Modules importing the cycle: effort, hilt, polegrip, handling, stancefit, jump, crowdgrid, horses | src/... | Sim/Core | C6b | 1 | Normal | dev | planned | |
 | O1 | Oracle runner in C# + snapshot loader (simsnapshot.js format) + effect-text contract | tools/oracle.js, src/simsnapshot.js | Sim/Oracle, unity/oracle-runner | C6b | 2 | High | dev | planned | |
-| C7.1 | createWorld/createFighter wiring, constraint list | physics.js | Sim/Core/Physics | C6b, O1 | 1 + step | High | dev | planned | |
+| C7.1 | createWorld/createFighter (moved here from C6b), constraint list; world-0 parity | physics.js | Sim/Core/Physics | C6b, E0 | 1 + phase | High | dev (Opus) | planned | |
 | C7.2 | integrate, solveConstraints, solveJointLimits, collideGround | physics.js | same | C7.1 | step | High | dev | planned | |
 | C7.3 | Motors | physics.js + satellites | same | C7.2 | step | High | dev | planned | |
 | C7.4 | collideFighters, strikes, wounds | physics.js + satellites | same | C7.3 | step + 2 (staff smash) | High | dev | planned | |
@@ -69,6 +70,27 @@ is invisible to it, so exact phase parity (CORE-SEAMS) carries the fine-grained 
 | D4 | No live language toggle on home, as the source (Settings holds it) | Port, don't improve | — |
 | D5 | The overlay-id to poster-group map (menubackdrop.js `SCREEN_POSTERS`) is not exported; each Unity screen passes its own group name | Not needed for the pilot's screens | lead |
 | D6 | Module-level mutable state becomes World fields (polegrip.js:30, ai.js:906-975, physics.js state, pose.js:131-133); config tables live on World | Same behaviour as the oracle's fresh process per fight; lets tests and `--perturb` change a table per world | lead, for user review |
+| D7 | Memo caches live per world, not per process | The oracle runs one fight per process, so its results are the same; the JS game reuses caches across fights in one page | lead, for user review |
+
+## Lead decisions in the unattended run (2026-12-05), for the user's review
+
+| Decision | Basis |
+|---|---|
+| Core plan, interfaces (CORE-SEAMS, ENGINE-DESIGN) and slice order decided by the lead | User's blanket go-ahead; strategist reviewed both; all on a local branch |
+| Level-2 gauge = 32 seeds, tolerances unchanged | Gauge checks above: the 8-seed design cannot see PUNCTURE x0.3 |
+| Phase parity (per phase, from JS load-hook probes, no src change) replaces one-step parity; whole-step and N-step runs kept as the C7.4 gate | Engine design + strategist: whole-step parity would port ~11k lines untested |
+| Sim/Data encoded from the live source tables by the port's own script (keeps 28 `-0`; byte-equal to the source encoder elsewhere) | `JSON.stringify(-0)` writes 0; data/ is stale (below) |
+| Bit-exact maths: a spike only, branch spike/bitexact-math; adoption needs the user (third-party code, licence, pinned Node) | Strategist: a more faithful port, but third-party code is the user's call |
+| Core engine slices by Opus developers, design by Fable, data/assets by Sonnet | User's direction during the run |
+
+## Source findings (not fixed: the source is frozen; for the user)
+
+| Finding | Where |
+|---|---|
+| Committed `data/*.json` is behind `src/` at the frozen commit in 10-11 files (e.g. spear length 1.75 in data/weapons.json, 2 in the source) | tools/exportdata.js output not regenerated |
+| `node tools/exportdata.js --check` crashes on Windows (ESM import of a `c:` path) | tools/exportdata.js:95 |
+| `oracle/baseline.json` predates the frozen commit by 289 src commits | oracle/baseline.json header |
+| The oracle's "depends on who held a staff first" note is stale: poleGripSpec builds from its key | tools/oracle.js:346-348 vs src/physics/polegrip.js:53-54 |
 
 ## Source quirks carried over (port, don't improve)
 
