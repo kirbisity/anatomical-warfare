@@ -6,7 +6,7 @@
 //
 // Undefined and null: a BodyInputs knows its keys (TableRecord), so `x === undefined` and `x ?? d` read as the source's; where the source
 // does arithmetic on a number that may be absent, an undefined one is NaN and a null one 0 (Num), as JS's arithmetic reads them.
-// The class is `Bodies` (namespace Hacs.Sim.Body is the body leaves' namespace, so no type can be named Body in Hacs.Sim).
+// Named `Bodies`: Hacs.Sim.Body is the body leaves' namespace, so no type can be named Body in Hacs.Sim.
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
