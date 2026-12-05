@@ -10,7 +10,7 @@ namespace Hacs.Menu
 
         /// <summary>The gap between the head and the body (`.screen` gap: clamp(14px, 3vh, 28px); 12px on a phone; `.home` gap 6px on a phone on its side, boxer.css L2515).</summary>
         public static float ScreenGap(float width, float height) =>
-            Breakpoints.VeryShort(width, height) ? 6f : Breakpoints.Narrow(width, height) ? 12f : Clamp(14f, 0.03f * height, 28f);
+            Breakpoints.VeryShort(width, height) ? 6f : ScreenLayout.Gap(width, height);
 
         /// <summary>The title's font size (`.home .screen-head h1`): by width on a phone and in the usual window, by height in a short one (clamp(28px, 7vh, 36px) on its side, boxer.css L2518).</summary>
         public static float TitleSize(float width, float height)

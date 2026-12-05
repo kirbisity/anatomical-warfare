@@ -1,0 +1,80 @@
+/* The head of every screen but the home (boxer.css L280-283, the cascade's final values L1825-1830 and L2116-2122). The tokens are Theme.uss's.
+   Set in ScreenHead.cs instead, because they are clamp() of the viewport or have no USS form: the title's size, the half rules' width and
+   gap, the lede's width and break (text-wrap: balance), the Back text's uppercase and tracking.
+   Not in USS at all: line-height, the title's glow (its text-shadow keeps only the hard line), the fill of h1's text. */
+
+/* .screen-head: the Back button at the left corner, the title block centred; 40px of room above on a phone (set in ScreenHead.cs) */
+/* (a screen's <ui:Instance> of ScreenHead.uxml is given the same width and max-width in its own UXML: the instance is the head's box) */
+.screen-head {
+    width: 100%;
+    max-width: 980px;
+    align-items: center;
+}
+
+/* .screen-head .back: the plate button at the left of the head */
+.back {
+    position: absolute;
+    left: 0;
+    top: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 8px 16px;
+    justify-content: center;
+    border-width: 1px;
+    border-color: var(--line);
+    border-radius: var(--r);
+    background-color: rgba(12, 11, 9, 0.55);            /* rgba(var(--pit), 0.55) */
+    color: var(--fg);
+}
+
+.back:hover, .back:focus {
+    background-color: rgba(236, 229, 211, 0.12);        /* button:hover, rgba(var(--ink), 0.12) */
+}
+
+.back-label {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--display-semibold);
+    font-size: 13px;
+    color: var(--fg);
+}
+
+.titles {
+    max-width: 100%;
+    align-items: center;
+}
+
+/* h1 between its half rules: they are its ::before and ::after, 3px below its middle */
+.title-row {
+    flex-direction: row;
+    align-items: center;
+    max-width: 100%;
+}
+
+.flank {
+    height: 9px;
+    margin-top: 3px;
+    flex-shrink: 0;
+    color: var(--gold);
+}
+
+.title {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--title);
+    color: #ffffff;
+    text-shadow: 0 2px 0 rgba(12, 11, 9, 0.9);
+    -unity-text-align: upper-center;
+    white-space: normal;
+}
+
+/* .lede: 16px, the page's ink, 52ch wide (set in ScreenHead.cs from the font) */
+.lede {
+    margin: 8px 0 0 0;
+    padding: 0;
+    -unity-font-definition: var(--body);
+    font-size: 16px;
+    color: var(--fg);
+    -unity-text-align: upper-center;
+    white-space: normal;
+}

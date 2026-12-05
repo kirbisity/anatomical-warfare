@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:hacs="Hacs.Menu.UI" editor-extension-mode="False">
+    <ui:Style src="ScreenHead.uss" />
+    <!-- src/menu.js screen(): the head of every screen but the home: a Back button at the left, the title between its half rules, a line under it. Bound by ScreenHead.cs. -->
+    <ui:VisualElement name="head" class="screen-head">
+        <ui:Button name="back" class="back"><ui:Label name="back-label" class="back-label" /></ui:Button>
+        <ui:VisualElement class="titles">
+            <ui:VisualElement class="title-row">
+                <hacs:FlankRule name="flank-left" class="flank" />
+                <ui:Label name="title" class="title" />
+                <hacs:FlankRule name="flank-right" class="flank" right="true" />
+            </ui:VisualElement>
+            <ui:Label name="lede" class="lede" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -18,6 +18,9 @@ const { NAMES_ZH } = await load('src/i18n/names.js');
 const { BATTLE_BRANCHES, OTHER_BRANCH } = await load('src/battlebranches.js');
 const { SCENARIOS } = await load('src/scenarios.js');
 const { LAST_GATE } = await load('src/lastgate.js');
+const { CUSTOM_BATTLE } = await load('src/custombattle.js');
+const { EMBLEM_INDEX } = await load('src/emblems-data.js');
+const { emblemSpec } = await load('src/emblems.js');
 const { UI_ICON_NAMES, uiIconMarkup } = await load('src/uiicons.js');
 
 const write = (name, data) => {
@@ -56,9 +59,25 @@ const war = (branch) => {
 };
 write('catalog.json', {
   lastGateTitle: LAST_GATE.title,
+  custom: { key: CUSTOM_BATTLE.key, title: text(CUSTOM_BATTLE.title, 'custom title') },
   battles,
   wars: BATTLE_BRANCHES.map(war),
   other: war(OTHER_BRANCH),
+});
+
+// ---- emblems.json: the emblem sheet's layout (emblems-data.js; the picture is Emblems/emblems.png, from convert-posters.ps1) and,
+// for each emblem key a war names, its cell in the sheet (null: the source draws a plain shield there, which the menu does not port).
+const emblems = {};
+for (const branch of [...BATTLE_BRANCHES, OTHER_BRANCH]) {
+  for (const key of branch.emblems) {
+    const spec = emblemSpec(key);
+    if (!spec) throw new Error(`war ${branch.key}: emblem ${key} has no spec`);
+    emblems[key] = { cell: spec.cell !== null && EMBLEM_INDEX.keys.includes(spec.cell) ? spec.cell : null, colour: spec.colour };
+  }
+}
+write('emblems.json', {
+  sheet: { file: EMBLEM_INDEX.file.replace(/\.webp$/, '.png'), cell: EMBLEM_INDEX.cell, columns: EMBLEM_INDEX.columns, width: EMBLEM_INDEX.width, height: EMBLEM_INDEX.height, keys: EMBLEM_INDEX.keys },
+  emblems,
 });
 
 // ---- icons.json: icon name -> SVG path d (shapes other than paths become paths), plus the book's emblem

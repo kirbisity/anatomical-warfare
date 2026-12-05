@@ -1,0 +1,125 @@
+{
+  "sheet": {
+    "file": "emblems.png",
+    "cell": 96,
+    "columns": 8,
+    "width": 768,
+    "height": 480,
+    "keys": [
+      "region-europe",
+      "england",
+      "france",
+      "empire",
+      "swiss",
+      "genoa",
+      "spain",
+      "orders",
+      "dutch",
+      "romans",
+      "gladiators",
+      "goths",
+      "britain",
+      "frenchEmpire",
+      "region-eastAsia",
+      "japanese",
+      "ming",
+      "han",
+      "jurchen",
+      "wokou",
+      "region-steppe",
+      "xiongnu",
+      "huns",
+      "mongols",
+      "cumans",
+      "region-westAsia",
+      "parthians",
+      "ayyubids",
+      "ottomans",
+      "region-southAsia",
+      "eic",
+      "region-americas",
+      "mexica",
+      "inca",
+      "region-nonHistorical",
+      "street",
+      "ring",
+      "law",
+      "machines",
+      "primates"
+    ]
+  },
+  "emblems": {
+    "romans": {
+      "cell": "romans",
+      "colour": "#6D2E46"
+    },
+    "parthians": {
+      "cell": "parthians",
+      "colour": "#2D7F7A"
+    },
+    "han": {
+      "cell": "han",
+      "colour": "#5A1A12"
+    },
+    "xiongnu": {
+      "cell": "xiongnu",
+      "colour": "#7B5B3A"
+    },
+    "orders": {
+      "cell": "orders",
+      "colour": "#DCD3BC"
+    },
+    "ayyubids": {
+      "cell": "ayyubids",
+      "colour": "#D4AF37"
+    },
+    "mongols": {
+      "cell": "mongols",
+      "colour": "#3A75C4"
+    },
+    "ming": {
+      "cell": "ming",
+      "colour": "#F2C230"
+    },
+    "england": {
+      "cell": "england",
+      "colour": "#C8102E"
+    },
+    "france": {
+      "cell": "france",
+      "colour": "#2B4FA8"
+    },
+    "spain": {
+      "cell": "spain",
+      "colour": "#8B1E3F"
+    },
+    "inca": {
+      "cell": "inca",
+      "colour": "#F2A900"
+    },
+    "japanese": {
+      "cell": "japanese",
+      "colour": "#BC002D"
+    },
+    "jurchen": {
+      "cell": "jurchen",
+      "colour": "#3C6EB4"
+    },
+    "britain": {
+      "cell": "britain",
+      "colour": "#012169"
+    },
+    "law": {
+      "cell": "law",
+      "colour": "#556B2F"
+    },
+    "ring": {
+      "cell": "ring",
+      "colour": "#D7263D"
+    },
+    "region:nonHistorical": {
+      "cell": "region-nonHistorical",
+      "colour": "#5B4F8C"
+    }
+  }
+}

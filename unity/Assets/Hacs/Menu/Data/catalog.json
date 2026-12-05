@@ -1,5 +1,9 @@
 {
   "lastGateTitle": "Last Stand Squad",
+  "custom": {
+    "key": "custom",
+    "title": "Custom Battle"
+  },
   "battles": {
     "legion": {
       "title": "Rome against Han",
