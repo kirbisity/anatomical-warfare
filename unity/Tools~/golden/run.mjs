@@ -1,12 +1,12 @@
 // The golden harness's shared runner (Node 22). A module's golden script imports this, runs the JS source on fixed inputs
 // and calls `writeGolden(name, data)`: the result is unity/Assets/Hacs/Sim/Tests/Golden/<name>.json, which the C# tests compare against.
-// Stable output (2-space indent, LF, trailing newline): a re-run on the same source is byte-identical.
+// The file has the data files' shape ({ version, source, tables }) so the C# tests read it with the Sim data loader. Stable output (2-space indent, LF, trailing newline): a re-run on the same source is byte-identical.
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+export const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const outDir = join(root, 'unity', 'Assets', 'Hacs', 'Sim', 'Tests', 'Golden');
 
 /** Imports a source module by its repo path: `await load('src/physics.js')`. */
@@ -31,7 +31,13 @@ export function bits(x) {
   return view.getBigUint64(0).toString(16).padStart(16, '0');
 }
 
+/**
+ * A double for a golden file: one string "<JS text> <bits>" (the text is String(x), "-0" for negative zero; the bits are the
+ * truth). The C# test compares the bits, and the text too, which proves the runtime parses the text to the same double.
+ */
+export const f64 = (x) => `${Object.is(x, -0) ? '-0' : String(x)} ${bits(x)}`;
+
 export function writeGolden(name, data) {
   mkdirSync(outDir, { recursive: true });
-  writeFileSync(join(outDir, `${name}.json`), `${JSON.stringify(data, null, 2)}\n`, { encoding: 'utf8' });
+  writeFileSync(join(outDir, `${name}.json`), `${JSON.stringify({ version: 1, source: `unity/Tools~/golden/${name}.mjs`, tables: data }, null, 2)}\n`, { encoding: 'utf8' });
 }

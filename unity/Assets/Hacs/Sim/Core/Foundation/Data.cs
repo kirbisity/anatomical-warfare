@@ -83,10 +83,10 @@ namespace Hacs.Sim.Foundation
             _kind == kind ? _value : throw new FormatException(Path + " is " + _kind.ToString().ToLowerInvariant() + ", expected " + kind.ToString().ToLowerInvariant());
     }
 
-    /// <summary>Reads a data file (<c>{"version": 1, "source": ..., "tables": {...}}</c>) into DataNodes.</summary>
+    /// <summary>Reads a data file (<c>{"version": 1, "source": ..., "tables": {...}}</c>, or manifest.json) into DataNodes.</summary>
     public static class Data
     {
-        /// <summary>The file's `tables` node; paths in errors start with <paramref name="file"/>. Malformed JSON, a duplicate key or an unknown version throws FormatException.</summary>
+        /// <summary>The file's root node (<c>version</c>, <c>source</c>, <c>tables</c>); paths in errors start with <paramref name="file"/>. Malformed JSON, a duplicate key or an unknown version throws FormatException.</summary>
         public static DataNode Parse(string text, string file)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
@@ -96,7 +96,7 @@ namespace Hacs.Sim.Foundation
             reader.SkipSpace();
             if (!reader.End) throw reader.Fail("trailing text");
             if (root["version"].Int() != 1) throw new FormatException(file + " has data format version " + root["version"].Int() + ", expected 1");
-            return root["tables"];
+            return root;
         }
 
         private sealed class Reader
@@ -243,9 +243,8 @@ namespace Hacs.Sim.Foundation
                 int start = _i;
                 if (Peek('-')) _i++;
                 while (_i < _s.Length && "0123456789.eE+-".IndexOf(_s[_i]) >= 0) _i++;
-                if (!double.TryParse(_s.Substring(start, _i - start), NumberStyles.Float, CultureInfo.InvariantCulture, out double number))
-                    throw Fail("bad number");
-                return number;
+                try { return Js.ParseNumber(_s.Substring(start, _i - start)); }
+                catch (FormatException) { throw Fail("bad number"); }
             }
         }
     }

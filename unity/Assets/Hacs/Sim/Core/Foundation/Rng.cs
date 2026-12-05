@@ -11,6 +11,12 @@ namespace Hacs.Sim.Foundation
 
         public Rng(uint seed) { State = seed; }
 
+        /// <summary>
+        /// seededRandom(seed) (physics.js:121): a new stream from a JS number seed, as the cast's (simcases.js:55). The fight's
+        /// stream (<c>world.rng</c>, createWorld) is a second Rng from the same seed; the two are never one object.
+        /// </summary>
+        public static Rng Seeded(double seed) => new Rng(Js.ToUint32(seed));
+
         /// <summary>The same double the JS stepper returns: in [0, 1), a multiple of 2^-32.</summary>
         public double Next()
         {
