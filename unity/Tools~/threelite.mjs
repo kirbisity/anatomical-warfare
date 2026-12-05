@@ -9,6 +9,65 @@
 const TAU = Math.PI * 2;
 export const state = { building: false, missing: new Set() };
 
+// ---- sin and cos, rounded as Chrome's are ------------------------------------------------------------------------------------
+// Chrome's V8 takes Math.sin and Math.cos from glibc's, which round correctly in all but a rare argument. Node's V8 (22) uses fdlibm's, which is
+// one ulp off in a few of every hundred (cos(-0.6853981633974483) is ...465 there, ...464 in Chrome). A position is rounded to float32 and hides
+// it, but a matrix is a double and shows it: the quaternion of a turn about y by a quarter and about z by 1.9 differed in its last bit from the
+// page's. `installPageMath()` replaces Math.sin and Math.cos with versions that round correctly (a Taylor series in 192-bit fixed point), so a
+// build in Node gives the page's own bits. (Math.tan, atan2, ... agree on the arguments the builders use; the digest against the page checks.)
+const FIX = 192n;
+const FIX_ONE = 1n << FIX;
+function machinArctanInverse(n) { // arctan(1/n) in fixed point
+  const nn = BigInt(n * n); let term = FIX_ONE / BigInt(n); let sum = term; let k = 1n; let sign = -1n;
+  while (term !== 0n) { term /= nn; k += 2n; sum += (sign * term) / k; sign = -sign; }
+  return sum;
+}
+const FIX_PI = 4n * (4n * machinArctanInverse(5) - machinArctanInverse(239));
+function exactFixed(x) { // a double as fixed point, exactly
+  const view = new DataView(new ArrayBuffer(8));
+  view.setFloat64(0, x);
+  const bits = view.getBigUint64(0);
+  const exponent = Number((bits >> 52n) & 0x7ffn);
+  const mantissa = (bits & ((1n << 52n) - 1n)) | (exponent ? 1n << 52n : 0n);
+  const shift = BigInt(exponent - 1075) + FIX;
+  const magnitude = shift >= 0n ? mantissa << shift : mantissa >> -shift;
+  return bits >> 63n ? -magnitude : magnitude;
+}
+function fixedToDouble(f) { // round to nearest, ties to even
+  if (f === 0n) return 0;
+  const negative = f < 0n;
+  if (negative) f = -f;
+  const length = f.toString(2).length;
+  const drop = length - 53;
+  let m = drop > 0 ? f >> BigInt(drop) : f << BigInt(-drop);
+  if (drop > 0) {
+    const half = 1n << BigInt(drop - 1);
+    const rest = f & ((1n << BigInt(drop)) - 1n);
+    if (rest > half || (rest === half && (m & 1n))) m += 1n;
+  }
+  const value = Number(m) * 2 ** (drop - Number(FIX));
+  return negative ? -value : value;
+}
+function sinCosFixed(x) { // [sin x, cos x] as fixed point; x reduced to [-pi, pi] first
+  let f = exactFixed(x);
+  const turn = 2n * FIX_PI;
+  f %= turn;
+  if (f > FIX_PI) f -= turn; else if (f < -FIX_PI) f += turn;
+  let sin = 0n, cos = 0n, term = FIX_ONE;
+  for (let k = 0; term !== 0n; k += 1) {
+    const phase = k % 4;
+    if (phase === 0) cos += term; else if (phase === 1) sin += term; else if (phase === 2) cos -= term; else sin -= term;
+    term = ((term * f) >> FIX) / BigInt(k + 1);
+  }
+  return [sin, cos];
+}
+const nodeSin = Math.sin, nodeCos = Math.cos;
+function pageSin(x) { return !Number.isFinite(x) || Math.abs(x) < 1e-9 ? nodeSin(x) : fixedToDouble(sinCosFixed(x)[0]); }
+function pageCos(x) { return !Number.isFinite(x) || Math.abs(x) < 1e-9 ? nodeCos(x) : fixedToDouble(sinCosFixed(x)[1]); }
+export function installPageMath() { Math.sin = pageSin; Math.cos = pageCos; }
+/** Put Node's own back (a tool that steps the simulation must not run it on the page's sine: the sim's parity is with Node's). */
+export function restoreNodeMath() { Math.sin = nodeSin; Math.cos = nodeCos; }
+
 // ---- Vectors ----------------------------------------------------------------------------------------------------------------
 
 export class Vector2 {
@@ -16,6 +75,8 @@ export class Vector2 {
   set(x, y) { this.x = x; this.y = y; return this; }
   clone() { return new Vector2(this.x, this.y); }
   equals(v) { return v.x === this.x && v.y === this.y; }
+  multiplyScalar(s) { this.x *= s; this.y *= s; return this; }
+  add(v) { this.x += v.x; this.y += v.y; return this; }
 }
 
 export class Vector3 {
@@ -26,6 +87,7 @@ export class Vector3 {
   add(v) { this.x += v.x; this.y += v.y; this.z += v.z; return this; }
   sub(v) { this.x -= v.x; this.y -= v.y; this.z -= v.z; return this; }
   subVectors(a, b) { this.x = a.x - b.x; this.y = a.y - b.y; this.z = a.z - b.z; return this; }
+  addVectors(a, b) { this.x = a.x + b.x; this.y = a.y + b.y; this.z = a.z + b.z; return this; }
   multiplyScalar(s) { this.x *= s; this.y *= s; this.z *= s; return this; }
   addScaledVector(v, s) { this.x += v.x * s; this.y += v.y * s; this.z += v.z * s; return this; }
   dot(v) { return this.x * v.x + this.y * v.y + this.z * v.z; }
@@ -564,44 +626,42 @@ export class LatheGeometry extends BufferGeometry {
     super();
     segments = Math.floor(segments);
     phiLength = Math.min(Math.max(phiLength, 0), TAU);
-    const indices = [], vertices = [], uvs = [], initNormals = [], normals = [];
-    const inverseSegments = 1 / segments;
-    const prevNormal = new Vector3(), curNormal = new Vector3(), normal = new Vector3();
-    for (let j = 0; j < points.length; j += 1) {
-      if (j === 0) {
-        const dx = points[1].x - points[0].x, dy = points[1].y - points[0].y;
-        normal.x = dy * 1.0; normal.y = -dx; normal.z = dy * 0.0;
-        prevNormal.copy(normal);
-        normal.normalize();
-        initNormals.push(normal.x, normal.y, normal.z);
-      } else if (j === points.length - 1) initNormals.push(prevNormal.x, prevNormal.y, prevNormal.z);
-      else {
-        const dx = points[j + 1].x - points[j].x, dy = points[j + 1].y - points[j].y;
-        normal.x = dy * 1.0; normal.y = -dx; normal.z = dy * 0.0;
-        curNormal.copy(normal);
-        normal.x += prevNormal.x; normal.y += prevNormal.y; normal.z += prevNormal.z;
-        normal.normalize();
-        initNormals.push(normal.x, normal.y, normal.z);
-        prevNormal.copy(curNormal);
-      }
-    }
+    // r128: the vertices, then indices (a, b, d) and (b, c, d), normals by computeVertexNormals, and the seam's pair of normals averaged
+    const indices = [], vertices = [], uvs = [];
+    const inverseSegments = 1.0 / segments;
     for (let i = 0; i <= segments; i += 1) {
       const phi = phiStart + i * inverseSegments * phiLength;
       const sin = Math.sin(phi), cos = Math.cos(phi);
       for (let j = 0; j <= points.length - 1; j += 1) {
         vertices.push(points[j].x * sin, points[j].y, points[j].x * cos);
         uvs.push(i / segments, j / (points.length - 1));
-        normals.push(initNormals[3 * j] * sin, initNormals[3 * j + 1], initNormals[3 * j] * cos);
       }
     }
     for (let i = 0; i < segments; i += 1) {
       for (let j = 0; j < points.length - 1; j += 1) {
         const base = j + i * points.length;
         const a = base, b = base + points.length, c = base + points.length + 1, d = base + 1;
-        indices.push(a, b, d, c, d, b);
+        indices.push(a, b, d);
+        indices.push(b, c, d);
       }
     }
-    Object.assign(this, indexed(vertices, normals, uvs, indices));
+    this.setIndex(indices);
+    this.setAttribute('position', new Float32BufferAttribute(vertices, 3));
+    this.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
+    this.computeVertexNormals();
+    if (phiLength === TAU) {
+      const normals = this.attributes.normal.array;
+      const n1 = new Vector3(), n2 = new Vector3(), n = new Vector3();
+      const base = segments * points.length * 3;
+      for (let i = 0, j = 0; i < points.length; i += 1, j += 3) {
+        n1.x = normals[j]; n1.y = normals[j + 1]; n1.z = normals[j + 2];
+        n2.x = normals[base + j]; n2.y = normals[base + j + 1]; n2.z = normals[base + j + 2];
+        n.addVectors(n1, n2).normalize();
+        normals[j] = normals[base + j] = n.x;
+        normals[j + 1] = normals[base + j + 1] = n.y;
+        normals[j + 2] = normals[base + j + 2] = n.z;
+      }
+    }
   }
 }
 
@@ -706,7 +766,7 @@ class Curve {
     const segmentFraction = (targetArcLength - lengthBefore) / segmentLength;
     return (i + segmentFraction) / (il - 1);
   }
-  computeFrenetFrames(segments) {
+  computeFrenetFrames(segments, closed) {
     const normal = new Vector3();
     const tangents = [], normals = [], binormals = [];
     const vec = new Vector3(), mat = new Matrix4();
@@ -732,23 +792,34 @@ class Curve {
       }
       binormals[i].crossVectors(tangents[i], normals[i]);
     }
+    // a closed curve: twist the normals a little so the first and last are the same
+    if (closed === true) {
+      let theta = Math.acos(Math.min(Math.max(normals[0].dot(normals[segments]), -1), 1));
+      theta /= segments;
+      if (tangents[0].dot(vec.crossVectors(normals[0], normals[segments])) > 0) theta = -theta;
+      for (let i = 1; i <= segments; i += 1) {
+        normals[i].applyMatrix4(mat.makeRotationAxis(tangents[i], theta * i));
+        binormals[i].crossVectors(tangents[i], normals[i]);
+      }
+    }
     return { tangents, normals, binormals };
   }
 }
 
 export class CatmullRomCurve3 extends Curve {
-  constructor(points = []) { super(); this.points = points; }
+  constructor(points = [], closed = false) { super(); this.points = points; this.closed = closed; }
   getPoint(t) {
     const points = this.points, l = points.length;
-    const p = (l - 1) * t;
+    const p = (l - (this.closed ? 0 : 1)) * t;
     let intPoint = Math.floor(p), weight = p - intPoint;
-    if (weight === 0 && intPoint === l - 1) { intPoint = l - 2; weight = 1; }
+    if (this.closed) intPoint += intPoint > 0 ? 0 : (Math.floor(Math.abs(intPoint) / l) + 1) * l;
+    else if (weight === 0 && intPoint === l - 1) { intPoint = l - 2; weight = 1; }
     const tmp = new Vector3();
     let p0;
-    if (intPoint > 0) p0 = points[(intPoint - 1) % l]; else { tmp.subVectors(points[0], points[1]).add(points[0]); p0 = tmp.clone(); }
+    if (this.closed || intPoint > 0) p0 = points[(intPoint - 1) % l]; else { tmp.subVectors(points[0], points[1]).add(points[0]); p0 = tmp.clone(); }
     const p1 = points[intPoint % l], p2 = points[(intPoint + 1) % l];
     let p3;
-    if (intPoint + 2 < l) p3 = points[(intPoint + 2) % l]; else { tmp.subVectors(points[l - 1], points[l - 2]).add(points[l - 1]); p3 = tmp.clone(); }
+    if (this.closed || intPoint + 2 < l) p3 = points[(intPoint + 2) % l]; else { tmp.subVectors(points[l - 1], points[l - 2]).add(points[l - 1]); p3 = tmp.clone(); }
     // centripetal (the default curveType)
     const pow = 0.25;
     let dt0 = Math.pow(p0.distanceToSquared(p1), pow), dt1 = Math.pow(p1.distanceToSquared(p2), pow), dt2 = Math.pow(p2.distanceToSquared(p3), pow);
@@ -779,7 +850,7 @@ export class QuadraticBezierCurve3 extends Curve {
 export class TubeGeometry extends BufferGeometry {
   constructor(path, tubularSegments = 64, radius = 1, radialSegments = 8, closed = false) {
     super();
-    const frames = path.computeFrenetFrames(tubularSegments);
+    const frames = path.computeFrenetFrames(tubularSegments, closed);
     const vertices = [], normals = [], uvs = [], indices = [];
     const generateSegment = (i) => {
       const P = path.getPointAt(i / tubularSegments);
@@ -1026,10 +1097,17 @@ const equals = (p1, p2) => p1.x === p2.x && p1.y === p2.y;
 export class ExtrudeGeometry extends BufferGeometry {
   constructor(shape, options = {}) {
     super();
-    const depth = options.depth ?? 100;
-    const steps = options.steps ?? 1;
-    const curveSegments = options.curveSegments ?? 12;
-    // (A bevel is NOT built: the sica's and the scissors' blades ask for 1.5 to 2 mm of it round their edges. A deviation from r128, listed in the report.)
+    if (options.extrudePath) throw new Error('threelite: extrusion along a path is not written out');
+    const curveSegments = options.curveSegments !== undefined ? options.curveSegments : 12;
+    const steps = options.steps !== undefined ? options.steps : 1;
+    const depth = options.depth !== undefined ? options.depth : 100;
+    let bevelEnabled = options.bevelEnabled !== undefined ? options.bevelEnabled : true;
+    let bevelThickness = options.bevelThickness !== undefined ? options.bevelThickness : 6;
+    let bevelSize = options.bevelSize !== undefined ? options.bevelSize : bevelThickness - 2;
+    let bevelOffset = options.bevelOffset !== undefined ? options.bevelOffset : 0;
+    let bevelSegments = options.bevelSegments !== undefined ? options.bevelSegments : 3;
+    if (!bevelEnabled) { bevelSegments = 0; bevelThickness = 0; bevelSize = 0; bevelOffset = 0; }
+    const placeholder = [];
     const verticesArray = [];
     const shapePoints = shape.extractPoints(curveSegments);
     let vertices = shapePoints.shape;
@@ -1038,30 +1116,88 @@ export class ExtrudeGeometry extends BufferGeometry {
     const faces = ShapeUtils.triangulateShape(vertices, []);
     const contour = vertices;
     const vlen = vertices.length, flen = faces.length;
-    const v = (x, y, z) => verticesArray.push(x, y, z);
-    for (let i = 0; i < vlen; i += 1) v(vertices[i].x, vertices[i].y, 0);
-    for (let s = 1; s <= steps; s += 1) for (let i = 0; i < vlen; i += 1) v(vertices[i].x, vertices[i].y, (depth / steps) * s);
-    const out = [];
-    const addVertex = (index) => out.push(verticesArray[index * 3], verticesArray[index * 3 + 1], verticesArray[index * 3 + 2]);
+    const scalePt2 = (pt, vec, size) => vec.clone().multiplyScalar(size).add(pt);
+    // r128 getBevelVec: the corner's shift for one unit of bevel
+    const getBevelVec = (inPt, inPrev, inNext) => {
+      let vTransX, vTransY, shrinkBy;
+      const vPrevX = inPt.x - inPrev.x, vPrevY = inPt.y - inPrev.y;
+      const vNextX = inNext.x - inPt.x, vNextY = inNext.y - inPt.y;
+      const vPrevLenSq = vPrevX * vPrevX + vPrevY * vPrevY;
+      const collinear0 = vPrevX * vNextY - vPrevY * vNextX;
+      if (Math.abs(collinear0) > Number.EPSILON) {
+        const vPrevLen = Math.sqrt(vPrevLenSq);
+        const vNextLen = Math.sqrt(vNextX * vNextX + vNextY * vNextY);
+        const ptPrevShiftX = inPrev.x - vPrevY / vPrevLen, ptPrevShiftY = inPrev.y + vPrevX / vPrevLen;
+        const ptNextShiftX = inNext.x - vNextY / vNextLen, ptNextShiftY = inNext.y + vNextX / vNextLen;
+        const sf = ((ptNextShiftX - ptPrevShiftX) * vNextY - (ptNextShiftY - ptPrevShiftY) * vNextX) / (vPrevX * vNextY - vPrevY * vNextX);
+        vTransX = ptPrevShiftX + vPrevX * sf - inPt.x;
+        vTransY = ptPrevShiftY + vPrevY * sf - inPt.y;
+        const vTransLenSq = vTransX * vTransX + vTransY * vTransY;
+        if (vTransLenSq <= 2) return new Vector2(vTransX, vTransY);
+        shrinkBy = Math.sqrt(vTransLenSq / 2);
+      } else {
+        let directionEq = false;
+        if (vPrevX > Number.EPSILON) { if (vNextX > Number.EPSILON) directionEq = true; }
+        else if (vPrevX < -Number.EPSILON) { if (vNextX < -Number.EPSILON) directionEq = true; }
+        else if (Math.sign(vPrevY) === Math.sign(vNextY)) directionEq = true;
+        if (directionEq) { vTransX = -vPrevY; vTransY = vPrevX; shrinkBy = Math.sqrt(vPrevLenSq); }
+        else { vTransX = vPrevX; vTransY = vPrevY; shrinkBy = Math.sqrt(vPrevLenSq / 2); }
+      }
+      return new Vector2(vTransX / shrinkBy, vTransY / shrinkBy);
+    };
+    const contourMovements = [];
+    for (let i = 0, il = contour.length, j = il - 1, k = i + 1; i < il; i += 1, j += 1, k += 1) {
+      if (j === il) j = 0;
+      if (k === il) k = 0;
+      contourMovements[i] = getBevelVec(contour[i], contour[j], contour[k]);
+    }
+    const verticesMovements = contourMovements.concat();
+    const v = (x, y, z) => { placeholder.push(x); placeholder.push(y); placeholder.push(z); };
+    for (let b = 0; b < bevelSegments; b += 1) {
+      const t = b / bevelSegments;
+      const z = bevelThickness * Math.cos((t * Math.PI) / 2);
+      const bs = bevelSize * Math.sin((t * Math.PI) / 2) + bevelOffset;
+      for (let i = 0, il = contour.length; i < il; i += 1) { const vert = scalePt2(contour[i], contourMovements[i], bs); v(vert.x, vert.y, -z); }
+    }
+    const bsAll = bevelSize + bevelOffset;
+    for (let i = 0; i < vlen; i += 1) { const vert = bevelEnabled ? scalePt2(vertices[i], verticesMovements[i], bsAll) : vertices[i]; v(vert.x, vert.y, 0); }
+    for (let s = 1; s <= steps; s += 1) {
+      for (let i = 0; i < vlen; i += 1) { const vert = bevelEnabled ? scalePt2(vertices[i], verticesMovements[i], bsAll) : vertices[i]; v(vert.x, vert.y, (depth / steps) * s); }
+    }
+    for (let b = bevelSegments - 1; b >= 0; b -= 1) {
+      const t = b / bevelSegments;
+      const z = bevelThickness * Math.cos((t * Math.PI) / 2);
+      const bs = bevelSize * Math.sin((t * Math.PI) / 2) + bevelOffset;
+      for (let i = 0, il = contour.length; i < il; i += 1) { const vert = scalePt2(contour[i], contourMovements[i], bs); v(vert.x, vert.y, depth + z); }
+    }
+    const addVertex = (index) => { verticesArray.push(placeholder[index * 3], placeholder[index * 3 + 1], placeholder[index * 3 + 2]); };
     const f3 = (a, b, c) => { addVertex(a); addVertex(b); addVertex(c); };
     const f4 = (a, b, c, d) => { addVertex(a); addVertex(b); addVertex(d); addVertex(b); addVertex(c); addVertex(d); };
-    let start = out.length / 3;
-    for (let i = 0; i < flen; i += 1) { const face = faces[i]; f3(face[2], face[1], face[0]); }
-    for (let i = 0; i < flen; i += 1) { const face = faces[i]; f3(face[0] + vlen * steps, face[1] + vlen * steps, face[2] + vlen * steps); }
-    this.addGroup(start, out.length / 3 - start, 0);
-    start = out.length / 3;
+    let start = verticesArray.length / 3;
+    if (bevelEnabled) {
+      let layer = 0, offset = vlen * layer;
+      for (let i = 0; i < flen; i += 1) { const face = faces[i]; f3(face[2] + offset, face[1] + offset, face[0] + offset); }
+      layer = steps + bevelSegments * 2;
+      offset = vlen * layer;
+      for (let i = 0; i < flen; i += 1) { const face = faces[i]; f3(face[0] + offset, face[1] + offset, face[2] + offset); }
+    } else {
+      for (let i = 0; i < flen; i += 1) { const face = faces[i]; f3(face[2], face[1], face[0]); }
+      for (let i = 0; i < flen; i += 1) { const face = faces[i]; f3(face[0] + vlen * steps, face[1] + vlen * steps, face[2] + vlen * steps); }
+    }
+    this.addGroup(start, verticesArray.length / 3 - start, 0);
+    start = verticesArray.length / 3;
     let i = contour.length;
     while (--i >= 0) {
       const j = i;
       let k = i - 1;
       if (k < 0) k = contour.length - 1;
-      for (let s = 0; s < steps; s += 1) {
+      for (let s = 0, sl = steps + bevelSegments * 2; s < sl; s += 1) {
         const slen1 = vlen * s, slen2 = vlen * (s + 1);
         f4(j + slen1, k + slen1, k + slen2, j + slen2);
       }
     }
-    this.addGroup(start, out.length / 3 - start, 1);
-    this.setAttribute('position', new Float32BufferAttribute(out, 3));
+    this.addGroup(start, verticesArray.length / 3 - start, 1);
+    this.setAttribute('position', new Float32BufferAttribute(verticesArray, 3));
     this.computeVertexNormals();
   }
 }
@@ -1227,6 +1363,7 @@ export function makeDocument() {
 
 /** The THREE global for the builders: the classes above, anything else a Proxy that throws if built with while `state.building`. */
 export function makeThree() {
+  installPageMath();
   const known = {
     Vector2, Vector3, Vector4, Color, Quaternion, Euler, Matrix4, Float32BufferAttribute, BufferGeometry, BoxGeometry, CylinderGeometry, ConeGeometry,
     SphereGeometry, TorusGeometry, LatheGeometry, PlaneGeometry, RingGeometry, CatmullRomCurve3, QuadraticBezierCurve3, TubeGeometry, Shape, ExtrudeGeometry,

@@ -92,7 +92,17 @@ committed script, and the viewer draws what they build (this is the "data file c
   Sphere, Torus, Lathe, Tube, Plane, Ring), CatmullRomCurve3 and QuadraticBezierCurve3 with their arc-length mapping and Frenet frames, Shape, ShapeGeometry
   and ExtrudeGeometry with earcut 2.2 as r128 embeds it, `computeVertexNormals`, Matrix4, Quaternion, Euler and Object3D. `src/weaponview.js` is imported as
   it is, with `THREE` and `document` set to these; a name three has that the builders never call is a Proxy that throws if it is built with.
-  Not written out: a bevel (the sica's and the scissors' blades ask for 1.5 to 2 mm of it: `ExtrudeGeometry` ignores it), a canvas texture's painting.
+  Not written out: extrusion along a path or with holes, a canvas texture's painting. (The bevel, closed curves and tubes, and r128's own Lathe seam
+  averaging are: a first version left them out or took them from a later three, and the check below caught it.)
+- **The page is the reference.** `threelite.mjs` is checked against the real three r128: the page's `buildWeaponMesh` and `buildShieldMesh` for every
+  kind were digested (every mesh's position, normal and index arrays, matrixWorld, counts) in Chrome and in Node on threelite, and all 105 kinds are
+  bit-identical. The digest script and the page's numbers are the coordinator's (`scratchpad/g6x/digest.mjs`, `browser.json`); rerun it against any
+  change to threelite. One thing is not three but the engine: Chrome's `Math.sin` and `Math.cos` are glibc's (correctly rounded), Node 22's are
+  fdlibm's (an ulp off now and then, e.g. `cos(-0.6853981633974483)`), which shows in a matrix (a double) though not in a position (float32).
+  `makeThree()` therefore installs correctly rounded `Math.sin` and `Math.cos` (`installPageMath`). Tools that transcribe three's arithmetic
+  (G7's horses golden, any other) should do the same or expect ulp differences against the page.
+- **Three subset note:** anything another slice writes out of three (a geometry class, Quaternion, Euler, Matrix4) should be taken from r128's source
+  (`build/three.js` at tag r128), not from memory or a later release: this slice's first Lathe was r129's and its curves ignored `closed`.
 - `unity/Tools~/weaponbake.mjs` flattens each built tree (the position, turn and scale of every piece, an `InstancedMesh`'s instances, a double-sided
   material as two single-sided sets of triangles) to one mesh a kind: positions, normals, albedo, smoothness, metalness. A material that is the side's
   colour (a standard's cloth, a painted shield's field) is built white and marked, and the viewer tints it with the colour the replay gives.

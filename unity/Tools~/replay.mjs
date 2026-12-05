@@ -290,6 +290,9 @@ async function loadSource() {
 
 const lite = await import('./threelite.mjs');
 const pageGlobals = { THREE: lite.makeThree(), document: lite.makeDocument() };
+// (makeThree installs the page's correctly rounded sin and cos, which a mesh build wants and this recorder does not: the simulation steps on
+// Node's own, and updateArms' matrices are stored to a quantum far above an ulp. Slow, too.)
+lite.restoreNodeMath();
 
 /** Run `run` with THREE and `document` the page's globals (threelite.mjs), and take them away again. */
 async function withPage(run) {
