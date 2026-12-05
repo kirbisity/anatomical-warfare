@@ -11,20 +11,24 @@ namespace Hacs.Sim.Tests
     /// <summary>
     /// body.js's buildBody, normaliseInputs and boneStrength and pose.js (C6b.3) against the JS (Tools~/golden/body.mjs -> Tests/Golden/body.json):
     /// every PRESETS body (the table's own inputs), every WARRIORS entry's inputs (roster.js) and edge inputs, each body with its rest pose,
-    /// desiredPose under eight intents that take every branch, unleaned, lockedHead, restArmAngle and armClearance; normaliseInputs and
-    /// boneStrength on edges; twoBoneIK, tiltToward, clampReach, elbowClearOfTrunk and unleaned on their own.
+    /// desiredPose under nine intents that take every branch, unleaned, lockedHead, restArmAngle and armClearance; normaliseInputs and
+    /// boneStrength on edges; twoBoneIK, tiltToward, clampReach, elbowClearOfTrunk (on several builds) and unleaned on their own; every key
+    /// the source's tables' raw inputs carry, against BodyInputs.
     /// A body is compared key by key in Object.keys order; its inputs keep the raw inputs' outfit, build, accessories and arms by reference
     /// (the C# the same objects); its gear (outfits.js gearTraits) by OutfitsFixture's rules, the outfits tables' and memos' objects by
     /// reference. Every other object and array is the result's own (BodyFixture). A pose's point that is the intent's own array in the JS is
     /// that array in the C#, and no other point is.
-    /// EXACT (float64 bits): normaliseInputs (its calories through Math.round); boneStrength (`**` inside: bit-equal today, kept exact; PARITY
-    /// risk); twoBoneIK and clampReach (sqrt only); tiltToward (sin, cos: bit-equal today, kept exact; PARITY risk); every identity (`same`,
-    /// the aliased points, the raw inputs' objects, the outfits tables' and memos').
-    /// TOLERANT (1e-9 relative, floor 1e-12; each writes how many values came out bit-identical): buildBody's numbers (its own `**`, asin,
-    /// sin, cos, and physiology.js's `**` and Math.log through settleComposition and the bone T-score); its gear (gearTraits, tolerant as in
-    /// OutfitsFnsGoldenTests: sin, cos, `**`); and all pose.js makes of a built body (restArmAngle, armClearance, lockedHead, restPose,
-    /// desiredPose, unleaned: the body's last-ulp differences carried, and sin, cos, asin, `**` of their own); elbowClearOfTrunk on the
-    /// heavyweight's rest pose.
+    /// Field by field: a number whose chain in the source has a transcendental (Math.sin, cos, asin, log, `**`: V8's last ulp and .NET's may
+    /// differ, and do: BodyFixture) within 1e-9 (relative, floor 1e-12; each group writes how many came out bit-identical); every other by
+    /// its float64 bits.
+    /// EXACT: normaliseInputs (its calories through Math.round); boneStrength's mineral; twoBoneIK and clampReach (sqrt only); of a built
+    /// body heightM, statureM, the lengths but the ankle's, a segment's kind and length, the gear's numbers but heelLift, technique, skill,
+    /// reach, reachScale and the inputs but bodyFat (BodyFixture.TolerantInBody); the pelvis and the feet of an unleaned pose of a body not
+    /// in heels (BodyFixture.PoseCompare); every identity (`same`, the aliased points, the raw inputs' objects, the outfits tables' and memos').
+    /// TOLERANT: the settled composition and the masses it gives, the T-score and the bone, boneKg, ageing, the allometric forces, the
+    /// pennation's top speeds, a segment's tissue, mass, radii and firmness, the ankle and heelLift (the heels' sin and cos: BodyFixture);
+    /// boneStrength's section and what it gives (`**`); tiltToward (sin, cos); restArmAngle, armClearance and elbowClearOfTrunk (the skin
+    /// radii; asin, `**`); lockedHead and every other pose point (the blade's yaw, the trunk's lean, a bank's roll: sin, cos; the radii).
     /// </summary>
     public class BodyGoldenTests
     {
@@ -38,10 +42,11 @@ namespace Hacs.Sim.Tests
                 return;
             }
             BodyModel body = Build(raw);
-            var compare = new Compare { Raw = raw, Tolerant = tallies.Body, Gear = tallies.Gear, Dropped = dropped ?? Array.Empty<string>() };
+            var compare = new Compare { Raw = raw, Tolerant = tallies.Body, Dropped = dropped ?? Array.Empty<string>() };
             MatchBody(body, row["body"], name + " body", compare);
             Seal(compare, name);
 
+            // The trunk's and the arm's skin radii (the settled tissue); restArmAngle through asin.
             MatchNumber(Pose.RestArmAngle(T, body), row["restArmAngle"], name + " restArmAngle", tallies.Pose);
             TrunkClearance clear = Pose.ArmClearance(T, body);
             DataNode clearance = row["armClearance"]["o"];
@@ -49,15 +54,16 @@ namespace Hacs.Sim.Tests
             MatchNumber(clear.Across, clearance["across"], name + " armClearance.across", tallies.Pose);
             MatchNumber(clear.Fore, clearance["fore"], name + " armClearance.fore", tallies.Pose);
 
-            var points = new Compare { TrackFresh = false, Tolerant = tallies.Pose };
+            // lockedHead: the body's lengths and height, and the sin and cos of the lean.
             double[] head = Pose.LockedHead(body, new[] { 0.01, 1.4, -0.02 }, new[] { 0.1, 0.99, 0 }, new[] { 0.99, -0.1, 0 }, 0.14);
-            Match(head, row["lockedHead"], name + " lockedHead", points);
+            Match(head, row["lockedHead"], name + " lockedHead", new Compare { TrackFresh = false, Tolerant = tallies.Pose });
             List<double[]> rest = Pose.RestPose(T, body);
-            Match(rest, row["rest"], name + " rest", points);
+            Match(rest, row["rest"], name + " rest", PoseCompare(body, null, name + " rest", tallies.Pose));
 
             DataNode poses = row["poses"];
             List<PoseIntent> intents = Intents;
             Assert.That(poses.Count, Is.EqualTo(intents.Count), name + " poses");
+            bool headLocked = body.Gear?.HeadLocked == true;
             for (int i = 0; i < poses.Count; i++)
             {
                 DataNode pose = poses[i];
@@ -65,14 +71,15 @@ namespace Hacs.Sim.Tests
                 string where = name + " desiredPose " + intent.Name;
                 Assert.That(pose["intent"].Text(), Is.EqualTo(intent.Name), where);
                 List<double[]> out_ = Pose.DesiredPose(T, body, intent);
-                Match(out_, pose["out"], where, points);
+                Match(out_, pose["out"], where, PoseCompare(body, intent, where, tallies.Pose));
                 CheckAlias(out_, intent, pose["alias"], where);
                 if (pose.Has("unleaned"))
                 {
                     Func<double[], double[]> level = Pose.Unleaned(body, intent.Bank, out_);
                     var unleaned = new List<double[]>();
                     for (int p = 0; p < out_.Count; p++) unleaned.Add(level(out_[p]));
-                    Match(unleaned, pose["unleaned"], where + " unleaned", points);
+                    Match(unleaned, pose["unleaned"], where + " unleaned", PoseCompare(body, intent, where + " unleaned", tallies.Pose));
+                    if (headLocked) tallies.HeadLockedLeaning++;
                 }
                 else Assert.That(intent.Bank.HasValue && intent.Bank.Value != 0, Is.False, where + ": the golden has no unleaned pose for a leaning intent");
             }
@@ -99,14 +106,15 @@ namespace Hacs.Sim.Tests
         private sealed class Tallies
         {
             public readonly OutfitsFixture.KitTally Body = new OutfitsFixture.KitTally();
-            public readonly OutfitsFixture.KitTally Gear = new OutfitsFixture.KitTally();
             public readonly OutfitsFixture.KitTally Pose = new OutfitsFixture.KitTally();
+            /// <summary>Poses of a head-locked body (gear.headLocked) under a leaning intent: pose.js:315 and :328's locked branch.</summary>
+            public int HeadLockedLeaning;
 
             public void Report(string group)
             {
-                OutfitsFixture.Report(group + " buildBody", Body);
-                OutfitsFixture.Report(group + " gear (gearTraits)", Gear);
-                OutfitsFixture.Report(group + " pose", Pose);
+                OutfitsFixture.Report(group + " buildBody (its transcendentals' chains)", Body);
+                OutfitsFixture.Report(group + " pose (its transcendentals' chains: every point but an unleaned pelvis and feet; restArmAngle, armClearance, lockedHead)", Pose);
+                TestContext.Out.WriteLine(group + ": " + HeadLockedLeaning + " leaning poses of a head-locked body");
             }
         }
 
@@ -123,6 +131,7 @@ namespace Hacs.Sim.Tests
                 CheckBody(rows[i], T.Body.Presets[key], tallies);
             }
             tallies.Report("presets");
+            Assert.That(tallies.HeadLockedLeaning, Is.GreaterThan(0), "a head-locked preset (maximilian's tournament harness) posed leaning");
         }
 
         [Test]
@@ -150,6 +159,7 @@ namespace Hacs.Sim.Tests
             DataNode rows = Golden["edges"];
             for (int i = 0; i < rows.Count; i++) CheckBody(rows[i], InputsOf(rows[i]["raw"]), tallies);
             tallies.Report("edges");
+            Assert.That(tallies.HeadLockedLeaning, Is.GreaterThan(0), "a head-locked edge (the jousting woman) posed leaning");
         }
 
         [Test]
@@ -173,6 +183,8 @@ namespace Hacs.Sim.Tests
         [Test]
         public void BoneStrengthIsTheSources()
         {
+            // (A man's section and what it gives, through `**`, within the tolerance; his mineral, of the T-score given, exact.)
+            var tally = new OutfitsFixture.KitTally();
             DataNode rows = Golden["boneStrength"];
             for (int i = 0; i < rows.Count; i++)
             {
@@ -183,14 +195,17 @@ namespace Hacs.Sim.Tests
                 BodyBuild build = row["build"].IsNull ? null : T.Body.Presets[row["build"].Text()].Build;
                 Assert.That(row["build"].IsNull || build != null, Is.True, name + ": a preset with a build");
                 double tScore = SimFiles.Double(row["tScore"]);
-                MatchResult(Bodies.BoneStrength(T, inputs, tScore, frame, build), row["r"], name, new Compare());
+                var compare = new Compare { Tolerant = tally, Root = name + ".", Tolerates = path => path != "mineral" };
+                MatchResult(Bodies.BoneStrength(T, inputs, tScore, frame, build), row["r"], name, compare);
             }
+            OutfitsFixture.Report("boneStrength (section, strength, toughness, impact: `**`)", tally);
         }
 
         [Test]
         public void TwoBoneIKClampReachAndTiltTowardAreTheSources()
         {
             var exact = new Compare { TrackFresh = false };
+            var tally = new OutfitsFixture.KitTally();
             DataNode ik = Golden["twoBoneIK"];
             for (int i = 0; i < ik.Count; i++)
             {
@@ -205,8 +220,9 @@ namespace Hacs.Sim.Tests
                 double[] v = Vec(row["v"]);
                 double[] r = Pose.TiltToward(v, Vec(row["toward"]), SimFiles.Double(row["angle"]));
                 Assert.That(ReferenceEquals(r, v), Is.EqualTo(row["same"].Bool()), "tiltToward " + i + ": v itself");
-                Match(r, row["r"], "tiltToward " + i, exact);
+                Match(r, row["r"], "tiltToward " + i, new Compare { TrackFresh = false, Tolerant = tally });
             }
+            OutfitsFixture.Report("tiltToward (sin, cos)", tally);
             DataNode clamp = Golden["clampReach"];
             for (int i = 0; i < clamp.Count; i++)
             {
@@ -218,29 +234,111 @@ namespace Hacs.Sim.Tests
             }
         }
 
+        /// <summary>elbowClearOfTrunk on six builds' rest poses (the golden's `body`: a PRESETS key), the elbow in and out of each one's trunk.</summary>
         [Test]
-        public void ElbowClearOfTrunkAndUnleanedOnTheHeavyweight()
+        public void ElbowClearOfTrunkOnSeveralBuilds()
         {
             var tally = new OutfitsFixture.KitTally();
-            BodyModel heavy = Build(T.Body.Presets["heavy"]);
-            List<double[]> rest = Pose.RestPose(T, heavy);
-            TrunkAxes axes = Joints.TrunkAxes(rest[P.Pelvis], rest[P.Neck], rest[P.LShoulder], rest[P.RShoulder]);
+            var built = new Dictionary<string, RestBody>(StringComparer.Ordinal);
+            var moved = new Dictionary<string, int>(StringComparer.Ordinal);
             DataNode rows = Golden["elbowClear"];
             for (int i = 0; i < rows.Count; i++)
             {
                 DataNode row = rows[i];
+                string key = row["body"].Text();
+                if (!built.TryGetValue(key, out RestBody each))
+                {
+                    built[key] = each = new RestBody(Build(T.Body.Presets[key]));
+                    moved[key] = 0;
+                }
+                string where = "elbowClearOfTrunk " + key + " " + i;
                 double[] elbow = Vec(row["elbow"]);
-                double[] r = Pose.ElbowClearOfTrunk(T, heavy, row["axes"].Bool() ? axes : null, rest[P.Pelvis], rest[P.LShoulder], elbow, Vec(row["hand"]));
-                Assert.That(ReferenceEquals(r, elbow), Is.EqualTo(row["same"].Bool()), "elbowClearOfTrunk " + i + ": the elbow itself");
-                Match(r, row["r"], "elbowClearOfTrunk " + i, new Compare { TrackFresh = false, Tolerant = tally });
+                double[] r = Pose.ElbowClearOfTrunk(T, each.Body, row["axes"].Bool() ? each.Axes : null, each.Rest[P.Pelvis], each.Rest[P.LShoulder], elbow, Vec(row["hand"]));
+                Assert.That(ReferenceEquals(r, elbow), Is.EqualTo(row["same"].Bool()), where + ": the elbow itself");
+                if (!row["same"].Bool()) moved[key]++;
+                Match(r, row["r"], where, new Compare { TrackFresh = false, Tolerant = tally });
             }
-            OutfitsFixture.Report("elbowClearOfTrunk", tally);
+            Assert.That(built.Count, Is.GreaterThan(1), "elbowClearOfTrunk on more than one build");
+            foreach (KeyValuePair<string, int> each in moved) Assert.That(each.Value, Is.GreaterThan(0), each.Key + ": an elbow moved clear of the trunk"); // js-for-of
+            OutfitsFixture.Report("elbowClearOfTrunk (" + string.Join(", ", built.Keys) + ")", tally);
+        }
+
+        /// <summary>A built body, its rest pose and that pose's shoulders' axes.</summary>
+        private sealed class RestBody
+        {
+            public readonly BodyModel Body;
+            public readonly List<double[]> Rest;
+            public readonly TrunkAxes Axes;
+
+            public RestBody(BodyModel body)
+            {
+                Body = body;
+                Rest = Pose.RestPose(T, body);
+                Axes = Joints.TrunkAxes(Rest[P.Pelvis], Rest[P.Neck], Rest[P.LShoulder], Rest[P.RShoulder]);
+            }
+        }
+
+        [Test]
+        public void UnleanedWithNoLeanIsThePointItself()
+        {
+            BodyModel heavy = Build(T.Body.Presets["heavy"]);
+            List<double[]> rest = Pose.RestPose(T, heavy);
             DataNode none = Golden["unleanedNone"];
             for (int i = 0; i < none.Count; i++)
             {
                 double? bank = Number(none[i]["bank"]);
                 Assert.That(ReferenceEquals(Pose.Unleaned(heavy, bank, rest)(rest[P.Head]), rest[P.Head]), Is.EqualTo(none[i]["same"].Bool()), "unleaned, bank " + none[i]["bank"]);
             }
+        }
+
+        // ---- the raw inputs' keys ----------------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// The keys a raw input in the source's tables (the golden's `inputKeys`), or a caller's, carries that BodyInputs has no field for
+        /// (gen-body's census lacks them), each with what reads it: where to wire it when the census adds the key. body.js keeps each
+        /// through normaliseInputs's and buildBody's spread of the raw inputs; the C# cannot carry it.
+        /// </summary>
+        private static readonly Dictionary<string, string> LackedKeys = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["aerobic"] = "body.js:1292 reads `build?.aerobic ?? inputs.aerobic ?? ...`: a boss's own wind (levelmode/presets.js:184 noname 2, :200 vaelen 1.8). "
+                + "Body.cs:381 reads the build's alone, so their aerobic is wrong until it does: read inputs.aerobic between the build's and the trained wind",
+            ["clothing"] = "body.js:1106-1110 normaliseInputs: an old fighter file's `clothing` ({ top, topColor, bottomColor }) made the casual outfit "
+                + "(design 2 for a hoodie, else 1, in its colours) where it has no outfit, then deleted. Body.cs:151-152 cannot be given it: port the branch",
+            ["faction"] = "outfits.js:3746 factionOf (gearTraits) through IOutfitInputs.Faction: BodyInputs.Seams.cs reads null (by what he wears)",
+            ["rideWith"] = "loadout.js:205 through ILoadoutInputs.RideWith: BodyInputs.Seams.cs reads null (Loadout.cs:16)",
+            ["throwable"] = "outfits.js:4516 (`!== undefined`) through IOutfitInputs.Throwable: BodyInputs.Seams.cs reads undefined (the kit's)",
+            ["pistol"] = "outfits.js:4519 (`!== undefined`) through IOutfitInputs.Pistol: BodyInputs.Seams.cs reads undefined (the kit's)",
+            ["endlessAmmo"] = "outfits.js:4531 through IOutfitInputs.EndlessAmmo: BodyInputs.Seams.cs reads false",
+            ["gloves"] = "outfits.js:4544 (`!== undefined`) through IOutfitInputs.Gloves: BodyInputs.Seams.cs reads undefined (the kit's)",
+            ["pod"] = "kept by the spread (roster.js's order warriors); no reader in body.js or pose.js: take it off the warriors' `dropped` (body.mjs HELD)",
+            ["facialHair"] = "kept by the spread (roster.js kirbis, beside look.facialHair); no reader in body.js or pose.js: take it off the warriors' `dropped`",
+            ["helmetOffOnDeath"] = "kept by the spread (a level boss's, levelmode/presets.js); no reader in body.js or pose.js",
+            ["relentless"] = "kept by the spread (a level boss's, ai.js AI.relentless); no reader in body.js or pose.js",
+            ["temperament"] = "kept by the spread (a level boss's, levelmode/presets.js); no reader in body.js or pose.js",
+        };
+
+        /// <summary>A key the source's tables' raw inputs carry is one BodyInputs has, or a known gap (LackedKeys): a new one fails here.</summary>
+        [Test]
+        public void EveryKeyOfTheSourcesRawInputsIsBodyInputsOrAKnownGap()
+        {
+            DataNode keys = Golden["inputKeys"];
+            Assert.That(keys.Count, Is.GreaterThan(0), "the golden's raw input keys");
+            foreach (KeyValuePair<string, DataNode> member in keys.Members) // js-for-of
+            {
+                var tables = new List<string>();
+                for (int i = 0; i < member.Value.Count; i++) tables.Add(member.Value[i].Text());
+                Assert.That(Holds(member.Key) || LackedKeys.ContainsKey(member.Key), Is.True,
+                    "a raw input (" + string.Join(", ", tables) + ") carries `" + member.Key + "`, which BodyInputs lacks: a census need. body.js keeps it by its "
+                    + "spread; list it in LackedKeys with what reads it");
+            }
+        }
+
+        /// <summary>Each known gap is still one: when the census gives BodyInputs the key, this fails until its reader is wired (and the key unlisted).</summary>
+        [Test]
+        public void TheKnownGapsInBodyInputsAreStillGaps()
+        {
+            foreach (KeyValuePair<string, string> gap in LackedKeys) // js-for-of
+                Assert.That(Holds(gap.Key), Is.False, "BodyInputs now has `" + gap.Key + "`: wire it (" + gap.Value + "), then take it off LackedKeys");
         }
     }
 }

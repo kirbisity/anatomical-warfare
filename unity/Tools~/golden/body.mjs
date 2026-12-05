@@ -6,9 +6,9 @@
 // buildBody over every PRESETS body (the table object itself as the raw inputs) and every WARRIORS entry's inputs (roster.js), and over
 // edge inputs; on each body restPose, desiredPose for a fixed set of intents that between them take every branch of the pose (the stance's
 // spread and guard, stagger, even and weight; a lean into a turn carrying hands, elbows and blades; a checked kick; knees and elbows given;
-// a polearm's hands cleared of the trunk and carried forward, drawn back; a rider's reach; a shield arm; a runner's arms; two blades),
-// unleaned, lockedHead, restArmAngle and armClearance; normaliseInputs and boneStrength on edges; twoBoneIK, tiltToward, clampReach and
-// elbowClearOfTrunk directly.
+// a polearm's hands cleared of the trunk and carried forward, drawn back, across a deeply bladed trunk; a rider's reach; a shield arm; a
+// runner's arms; two blades), unleaned, lockedHead, restArmAngle and armClearance; normaliseInputs and boneStrength on edges; twoBoneIK,
+// tiltToward, clampReach and elbowClearOfTrunk (on several builds) directly; every key the source's tables' raw inputs carry.
 //
 // The PRESETS bodies are built before roster.js is loaded: roster.js:172 (unitNamed) writes a unit's name into the PRESETS entry it was made
 // from (`base.name = unit`), so in a process that has loaded the roster 89 presets carry other names than body.js's (data/body.json's, the
@@ -134,6 +134,9 @@ const INTENTS = [
     runArms: 0.6, lFoot: [0.2, 0.05, 0.12], lKnee: [0.25, 0.5, 0.1], headOffset: [0, 0.02, -0.02],
   }],
   ['run', { stance: { stagger: 0, even: 1 }, runArms: 1, kneeOut: 0, bank: -0.2, lean: 0.1, rFoot: [-0.3, 0.2, -0.1] }],
+  // A polearm held across a trunk bladed past ~1 rad: the trunk's front points out over the rear side (axes.forward[0] under 0.5), so
+  // polearmForward's floor (`Math.max(0.5, axes.forward[0])`) sets how far the hands go forward.
+  ['polearmBladed', { stance: { blade: 1.3 }, weaponArms: ['l', 'r'], lHand: [0.45, 1.1, 0.1], rHand: [0, 1, 0.2], polearmRear: 'r', bladeDir: [1, 0, 0] }],
 ];
 const ALIAS_KEYS = ['lHand', 'rHand', 'lElbow', 'rElbow', 'lFoot', 'rFoot', 'lKnee', 'rKnee'];
 const aliasOf = (out, intent) => {
@@ -190,6 +193,9 @@ const EDGES = [
   ['samuraiWoman', { sex: 'female', outfit: { kind: 'samurai', design: 0 } }],
   ['ownBuild', { heightCm: 150, build: { massKg: 60, bodyFat: 0.1, strength: 1.3, bulk: 2, bones: 1.2, lengths: { upperArm: 0.2, forearmToFist: 0.22, neckToHead: 0.1 }, muscle: { upperArm: 1.5, forearm: 1.2, thigh: 0.9 }, rigid: true, aerobic: 0.8, brain: 1.5, fast: 1.1 } }],
   ['buildNoFat', { build: { massKg: 40, strength: 1, lengths: { upperArm: 0.18, forearmToFist: 0.2 }, muscle: { upperArm: 1, forearm: 1 } } }],
+  // A head bolted to the breast (the tournament harness's stechhelm: gear.headLocked) on a woman's lengths, posed under the leaning
+  // intents too (pose.js:315, :328), beside PRESETS.maximilian's.
+  ['jousting', { sex: 'female', heightCm: 165, outfit: { kind: 'tournament', design: 2 } }],
 ];
 out.edges = EDGES.map(([name, raw]) => bodyRow(`e:${name}`, raw, enc(raw)));
 
@@ -228,20 +234,44 @@ out.clampReach = [];
 for (const shoulder of V.slice(0, 3)) for (const target of V) for (const reach of [0.1, 0.6, 2, NaN]) {
   out.clampReach.push({ shoulder: enc(shoulder), target: enc(target), reach: f64(reach), same: POSE.clampReach(shoulder, target, reach) === target, ...run(() => POSE.clampReach(shoulder, target, reach)) });
 }
-// elbowClearOfTrunk on one body (PRESETS.heavy's) and its rest pose's shoulders' axes, the elbow in and out of the trunk; no axes.
+// elbowClearOfTrunk on bodies of several builds (PRESETS: a heavyweight, a lightweight, a fat man, a woman, an old man, a robot dog's
+// fixed build) and each one's rest pose's shoulders' axes, the elbow in and out of his trunk (his rest elbow; fixed points; his own
+// pelvis-to-shoulder middle and beside it); no axes.
 const { trunkAxes } = await load('src/joints.js');
-const heavy = B.buildBody(B.PRESETS.heavy);
-const heavyRest = POSE.restPose(heavy);
-const axes = trunkAxes(heavyRest[P.pelvis], heavyRest[P.neck], heavyRest[P.lShoulder], heavyRest[P.rShoulder]);
-const ELBOWS = [heavyRest[P.lElbow], [0.02, 1.1, 0.05], [0.1, 1.15, 0.15], [-0.05, 1.05, -0.02], [0.0, 1.0, 0.3]];
-const HANDS = [heavyRest[P.lHand], [0.1, 0.9, 0.1], heavyRest[P.lShoulder]];
+const ELBOW_BODIES = ['heavy', 'light', 'sumo', 'saber', 'veteran', 'dogGo2'];
 out.elbowClear = [];
-for (const elbow of ELBOWS) for (const hand of HANDS) for (const withAxes of [true, false]) {
-  const r = POSE.elbowClearOfTrunk(heavy, withAxes ? axes : null, heavyRest[P.pelvis], heavyRest[P.lShoulder], elbow, hand);
-  out.elbowClear.push({ elbow: enc(elbow), hand: enc(hand), axes: withAxes, same: r === elbow, r: enc(r) });
+for (const key of ELBOW_BODIES) {
+  const body = B.buildBody(B.PRESETS[key]);
+  const rest = POSE.restPose(body);
+  const axes = trunkAxes(rest[P.pelvis], rest[P.neck], rest[P.lShoulder], rest[P.rShoulder]);
+  const mid = rest[P.pelvis].map((x, i) => (x + rest[P.lShoulder][i]) / 2);
+  const ELBOWS = [rest[P.lElbow], [0.02, 1.1, 0.05], [0.1, 1.15, 0.15], [-0.05, 1.05, -0.02], [0.0, 1.0, 0.3], mid, [mid[0] + 0.05, mid[1], mid[2] + 0.1]];
+  const HANDS = [rest[P.lHand], [0.1, 0.9, 0.1], rest[P.lShoulder]];
+  for (const elbow of ELBOWS) for (const hand of HANDS) for (const withAxes of [true, false]) {
+    const r = POSE.elbowClearOfTrunk(body, withAxes ? axes : null, rest[P.pelvis], rest[P.lShoulder], elbow, hand);
+    out.elbowClear.push({ body: key, elbow: enc(elbow), hand: enc(hand), axes: withAxes, same: r === elbow, r: enc(r) });
+  }
 }
 // unleaned with no lean: the point itself.
+const heavy = B.buildBody(B.PRESETS.heavy);
+const heavyRest = POSE.restPose(heavy);
 out.unleanedNone = [0, undefined, null, NaN].map((bank) => ({ bank: enc(bank), same: POSE.unleaned(heavy, bank, heavyRest)(heavyRest[P.head]) === heavyRest[P.head] }));
+
+// Every key a raw input in the source's tables carries (PRESETS, WARRIORS' inputs, levelmode/presets.js LEVEL_PRESETS), with the tables
+// that carry it: BodyInputs has a field for each, or the C# lists it as a known gap (BodyGoldenTests). (Last: the level presets load
+// body.js only; PRESETS' keys are the same before and after the roster renames them.)
+const { LEVEL_PRESETS } = await load('src/levelmode/presets.js');
+const keysIn = new Map();
+const noteKeys = (table, raw) => {
+  for (const key of Object.keys(raw)) {
+    if (!keysIn.has(key)) keysIn.set(key, new Set());
+    keysIn.get(key).add(table);
+  }
+};
+for (const raw of Object.values(B.PRESETS)) noteKeys('PRESETS', raw);
+for (const w of WARRIORS) noteKeys('WARRIORS', w.inputs);
+for (const raw of Object.values(LEVEL_PRESETS)) noteKeys('LEVEL_PRESETS', raw);
+out.inputKeys = Object.fromEntries([...keysIn.keys()].sort().map((key) => [key, [...keysIn.get(key)]]));
 
 // ---- write, or check (genfile.mjs: the file's own line endings kept; --check compares line endings aside) ---------------------------------
 const file = join(root, 'unity', 'Assets', 'Hacs', 'Sim', 'Tests', 'Golden', 'body.json');

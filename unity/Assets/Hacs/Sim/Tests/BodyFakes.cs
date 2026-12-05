@@ -13,7 +13,8 @@ namespace Hacs.Sim.Tests
     /// What the body.js and pose.js tests share (slice C6b.3): the tables and moves (WeaponsFixture's), one world's memos (OutfitsFixture's, so
     /// the outfits golden names resolve to the objects buildBody's gear hands out), the golden (Tools~/golden/body.mjs -> Tests/Golden/body.json),
     /// a man's inputs and a pose's intent read from it, and its comparison: OutfitsFixture's encoding, with the raw inputs' own objects named
-    /// "raw/&lt;key&gt;" (buildBody keeps them by reference) and the body's gear compared by OutfitsFixture itself.
+    /// "raw/&lt;key&gt;" (buildBody keeps them by reference) and the body's gear compared by OutfitsFixture itself; numbers by their bits, or
+    /// within 1e-9 where their chain in the source has a transcendental (TolerantInBody, PoseCompare).
     /// A fresh object or array ({"o"}, [..]) must be one the C# made for this result: not one an earlier result had (by reference).
     /// </summary>
     internal static class BodyFixture
@@ -127,17 +128,113 @@ namespace Hacs.Sim.Tests
 
         // ---- comparing ---------------------------------------------------------------------------------------------------------------------
 
-        /// <summary>One result's comparison: the raw inputs its "raw/" names stand for, the tallies (null: exact), its fresh objects.</summary>
+        /// <summary>
+        /// One result's comparison: the raw inputs its "raw/" names stand for; which of its numbers are within the tolerance, with their tally
+        /// (`Tolerant` null: none; else those whose path below `Root` `Tolerates`, or every one where `Tolerates` is null); its fresh objects.
+        /// </summary>
         public sealed class Compare
         {
             public TableRecord Raw;
             public OutfitsFixture.KitTally Tolerant;
-            public OutfitsFixture.KitTally Gear;
+            /// <summary>Whether a number at this path (below `Root`: "segments.trunk.mass", "masses[3]", "[6][0]") is within the tolerance.</summary>
+            public Func<string, bool> Tolerates;
+            public string Root = "";
             /// <summary>Keys of the raw inputs BodyInputs has no field for: left out of `body.inputs`'s expected keys.</summary>
             public ICollection<string> Dropped = Array.Empty<string>();
             /// <summary>Whether the objects and arrays met are this result's own (a pose's points are not: an intent's arrays are placed as they are).</summary>
             public bool TrackFresh = true;
             public readonly HashSet<object> Fresh = new HashSet<object>(new ReferenceComparer());
+
+            /// <summary>The tally a number at `where` is compared with: null (its bits) unless the policy tolerates its path.</summary>
+            public OutfitsFixture.KitTally TallyAt(string where)
+            {
+                if (Tolerant == null || Tolerates == null) return Tolerant;
+                string path = where.StartsWith(Root, StringComparison.Ordinal) ? where.Substring(Root.Length) : where;
+                return Tolerates(path) ? Tolerant : null;
+            }
+        }
+
+        // ---- which numbers come through a transcendental ------------------------------------------------------------------------------------
+        // V8's Math.sin, cos, asin, log and `**` (fdlibm's) and .NET's (the C runtime's) may differ in the last ulp (.NET's Math.Sin(0.78) is
+        // 0x3fe68143d72d4ce5, V8's 0x3fe68143d72d4ce4: the bladed polearm's hips). A number whose chain in the source has one is compared
+        // within 1e-9 with a tally; a number whose chain has none, by its bits.
+
+        /// <summary>
+        /// buildBody's keys (body.js:1294-1342) whose numbers come through a transcendental: the settled composition (physiology.js
+        /// settleComposition: `**`, Math.log) and all of the mass it gives (lean, fat, muscle, the gear's kilos on the body's, the particles'
+        /// masses, the limbs', the strike masses); the bone T-score (Math.log) and all it gives (bone density, boneStrength's `**`, the
+        /// fracture loads); boneKg's `(statureM / ref) ** 3`; ageing (aging.js, of the settled body fat and the starvation it gives) and the
+        /// qualities of its `aged.muscle ** allometryExponent`; the allometric forces (`**`); the pennation (asin, sin, cos) in the top speeds;
+        /// the neck (ffmi) and what reads it (chin, the head's effective mass). Besides: a segment's tissue (SettledSegmentKeys), the inputs'
+        /// bodyFat (the composition's), the ankle's height and the gear's heelLift (outfits.js heelLift: sin, cos). Every other number is
+        /// exact: heightM, statureM, every other length, a segment's kind and length, every other gear number, technique, skill, reach,
+        /// reachScale, every other input.
+        /// </summary>
+        private static readonly HashSet<string> SettledKeys = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "massKg", "bodyMassKg", "gearKg", "leanKg", "muscleKg", "boneKg", "fatKg", "ffmi", "boneDensity", "bone", "muscleQuality", "ageQuality",
+            "neckIndex", "composition", "tScore", "aged", "joints", "stoop", "masses", "motorForce", "muscleForce", "strikeForce", "topSpeed",
+            "aerobic", "limbKg", "headMass", "headEffectiveMass", "strikeMass", "chin", "fracture",
+        };
+
+        /// <summary>A segment's keys of its tissue (muscle, bone, fat, other: the settled masses and boneKg's): every one but kind and length.</summary>
+        private static readonly HashSet<string> SettledSegmentKeys = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "tissue", "mass", "boneRadius", "muscleRadius", "skinRadius", "fleshFirmness",
+        };
+
+        /// <summary>Whether a number at this path of a built body ("segments.trunk.mass", "gear.heelLift") is within the tolerance (SettledKeys).</summary>
+        public static bool TolerantInBody(string path)
+        {
+            string[] parts = path.Split('.');
+            string head = KeyOf(parts[0]);
+            switch (head)
+            {
+                case "inputs": return path == "inputs.bodyFat";
+                case "segments": return parts.Length > 2 && SettledSegmentKeys.Contains(KeyOf(parts[2]));
+                case "lengths": return path == "lengths.ankle";
+                case "gear": return path == "gear.heelLift";
+                default: return SettledKeys.Contains(head);
+            }
+        }
+
+        private static string KeyOf(string part)
+        {
+            int index = part.IndexOf('[');
+            return index < 0 ? part : part.Substring(0, index);
+        }
+
+        /// <summary>
+        /// A pose's comparison (its points not its own: an intent's arrays are placed as they are). The pelvis and the feet of a pose that
+        /// does not lean, of a body not in heels, are exact: their chain (the hips' height, the stance's spread, the weight's shift) has no
+        /// transcendental. Every other point reads one, whatever the intent: the blade's yaw (yawRotate: sin, cos) under the shoulders and
+        /// the hips, and what hangs from them (knees, elbows, hands); the trunk's lean (sin, cos of stance.lean, POSE.forwardLean by default)
+        /// under the neck and head; a lean into a turn (sin, cos of the bank) under every point; the heels' lift (sin, cos) under every
+        /// point; the trunk's and the arm's radii (the settled tissue) under a weapon arm (clearOfTrunk) and a free elbow
+        /// (elbowClearOfTrunk). Those are within the tolerance, with the tally.
+        /// </summary>
+        public static Compare PoseCompare(BodyModel body, PoseIntent intent, string where, OutfitsFixture.KitTally tally)
+        {
+            bool exactBase = !(intent?.Bank is double bank && bank != 0) && body.Gear?.HeelLift == 0;
+            return new Compare
+            {
+                TrackFresh = false,
+                Tolerant = tally,
+                Root = where,
+                Tolerates = path =>
+                {
+                    int point = PointIndex(path);
+                    return !(exactBase && (point == P.Pelvis || point == P.LFoot || point == P.RFoot));
+                },
+            };
+        }
+
+        /// <summary>The point a path below a pose is in ("[6][0]": 6).</summary>
+        private static int PointIndex(string path)
+        {
+            int close = path.IndexOf(']');
+            Assert.That(path.StartsWith("[", StringComparison.Ordinal) && close > 1, Is.True, "a pose's path: " + path);
+            return int.Parse(path.Substring(1, close - 1), System.Globalization.CultureInfo.InvariantCulture);
         }
 
         /// <summary>The fresh objects of the results compared so far (each made for its own result: two never share one).</summary>
@@ -161,10 +258,16 @@ namespace Hacs.Sim.Tests
             }
         }
 
-        /// <summary>buildBody's result: its keys in order, `inputs` less the dropped keys, `gear` by OutfitsFixture (gearTraits's own names and rules).</summary>
+        /// <summary>
+        /// buildBody's result: its keys in order, `inputs` less the dropped keys, `gear` by OutfitsFixture (gearTraits's own names, shape and
+        /// fresh objects) and its numbers here; the numbers TolerantInBody names within the tolerance (`compare.Tolerant`'s tally), every
+        /// other exact.
+        /// </summary>
         public static void MatchBody(BodyModel body, DataNode expected, string where, Compare compare)
         {
             Assert.That(body, Is.Not.Null, where + ": no body");
+            compare.Root = where + ".";
+            compare.Tolerates = TolerantInBody;
             DataNode fresh = expected["o"];
             List<string> keys = KeysOf(body);
             Assert.That(string.Join(",", keys), Is.EqualTo(string.Join(",", MemberKeys(fresh, null))), where + ": keys in order");
@@ -173,10 +276,38 @@ namespace Hacs.Sim.Tests
             {
                 string key = keys[i];
                 object value = ValueAt(body, key);
-                if (key == "gear") OutfitsFixture.Match(value, fresh[key], where + ".gear", compare.Gear);
+                if (key == "gear")
+                {
+                    // (OutfitsFixture's numbers all within the tolerance, a tally of its own; the policy's below.)
+                    OutfitsFixture.Match(value, fresh[key], where + ".gear", new OutfitsFixture.KitTally());
+                    MatchNumbersIn(value, fresh[key], where + ".gear", compare);
+                }
                 else if (key == "inputs") MatchObject(value, fresh[key], where + ".inputs", compare, compare.Dropped);
                 else Match(value, fresh[key], where + "." + key, compare);
             }
+        }
+
+        /// <summary>
+        /// The numbers of a result OutfitsFixture has compared (its shape, names and fresh objects), again by this comparison's policy: an
+        /// object as OutfitsFixture reads it (a record's, a state class's, a data node's: ARMOR_KINDS's, by its members); a name's (an
+        /// outfits table's or memo's own) left to it.
+        /// </summary>
+        private static void MatchNumbersIn(object actual, DataNode expected, string where, Compare compare)
+        {
+            if (actual is JsValue value) actual = value.Kind == JsKind.Undefined || value.Kind == JsKind.Null ? null : TableRead.Unwrap(value);
+            if (OutfitsFixture.IsNumber(expected))
+            {
+                MatchNumber(actual is DataNode scalar ? scalar.Number() : (double)actual, expected, where, compare.TallyAt(where));
+                return;
+            }
+            if (expected.IsArray)
+            {
+                for (int i = 0; i < expected.Count; i++) MatchNumbersIn(actual is DataNode node ? node[i] : ((IList)actual)[i], expected[i], where + "[" + i + "]", compare);
+                return;
+            }
+            if (!expected.IsObject || !expected.Has("o")) return;
+            foreach (KeyValuePair<string, DataNode> member in expected["o"].Members) // js-for-of
+                MatchNumbersIn(actual is DataNode data ? data[member.Key] : ValueAt(actual, member.Key), member.Value, where + "." + member.Key, compare);
         }
 
         private static List<string> MemberKeys(DataNode fresh, ICollection<string> skip)
@@ -211,7 +342,7 @@ namespace Hacs.Sim.Tests
             if (OutfitsFixture.IsNumber(expected))
             {
                 Assert.That(actual, Is.InstanceOf<double>(), where + ": expected the number " + expected.Text());
-                MatchNumber((double)actual, expected, where, compare.Tolerant);
+                MatchNumber((double)actual, expected, where, compare.TallyAt(where));
                 return;
             }
             if (expected.IsString)
