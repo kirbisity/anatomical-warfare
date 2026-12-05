@@ -53,15 +53,20 @@ namespace Hacs.Viewer
         public static double JsRound(double x) => Js.Round(x);
 
         private static Dictionary<double, string> _bands;
+        private static readonly object BandsLock = new object();
         private static Dictionary<double, string> Bands
         {
             get
             {
-                if (_bands != null) return _bands;
-                var bands = new Dictionary<double, string>();
-                DressValue table = Armour;
-                for (int i = 0; i < table.Count; i++) bands[table.Items[i].Get("band").AsNumber()] = table.Keys[i];
-                return _bands = bands;
+                // (slice T1: made under a lock and published whole; read only after)
+                lock (BandsLock)
+                {
+                    if (_bands != null) return _bands;
+                    var bands = new Dictionary<double, string>();
+                    DressValue table = Armour;
+                    for (int i = 0; i < table.Count; i++) bands[table.Items[i].Get("band").AsNumber()] = table.Keys[i];
+                    return _bands = bands;
+                }
             }
         }
 

@@ -43,7 +43,8 @@ namespace Hacs.Viewer
         }
 
         private static Spec _page;
-        public static Spec PageSpec => _page ??= Spec.Page();
+        private static readonly object PageLock = new object();
+        public static Spec PageSpec { get { lock (PageLock) return _page ??= Spec.Page(); } }
 
         /// <summary>An outfit's wear amount (0 to 1): its station's (clothWearOf). <paramref name="outfit"/>: the man's `inputs.outfit` (kind, design), or Null.</summary>
         public static double AmountOf(DressValue outfit)
