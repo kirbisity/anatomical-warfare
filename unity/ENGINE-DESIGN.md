@@ -105,11 +105,8 @@ The JS keeps these caches for the life of the process; the game fights many figh
 shares spec and arena objects with an earlier one; in the port it does not. It changes results only where a shared
 object is written to (unverified sites above). To be recorded in PARITY.md as a deviation (proposed D7), not hidden.
 
-### 1.6 Events
-
-`world.events` is an append-only array (`push` at 144 sites: physics.js 46, ai.js 17, ranged.js 11, grappling.js 10 ...)
-read by cursors (`aiEventCursor`, `artEventCursor`: physics.js:210; `world.ambush.cursor` :2484) and by the oracle
-(tools/oracle.js:77-101, :167-173). It becomes `List<SimEvent>`; the type is in 5.2.
+Events: `world.events` is an append-only array (`push` at 144 sites) read by cursors (`aiEventCursor`: physics.js:210;
+`world.ambush.cursor` :2484) and by the oracle (tools/oracle.js:77-101, :167-173): `List<SimEvent>`, typed in 5.2.
 
 ## 2. The step
 
@@ -146,10 +143,6 @@ one member of `StepPhase` or `SubstepPhase` and one static method (`Stepping.cs`
 | 11-21 | `Props`, `Debris`, `Arrows`, `Nets`, `Thrown`, `Artillery`, `Ladders`, `Flame`, `Brushes`, `Lodged`, `Blocks` | :5225-5236 | `moveProps` :7862; `moveDebris` :11345; `flyArrows` ranged.js:680; `flyNets` net.js:31; `flyThrown` throwable.js:151; `stepArtillery` artillery.js:284; `stepLadders` ladders.js:532; `stepFlame` flame.js:173; `holdBrushes` brush.js:137; `carryStuck` lodge.js:218; `payForBlocks` :3231 | each under the source's own guard (`world.arrows.length`, `world.nets?.length` ...) |
 | 22 | `End` | :5237-5238 | `world.time += dt`; `world.lastDt = dt` | |
 
-One step, in a line: Begin, Press, Mire, Prelude (per man), ChooseDetail, PhysicalMen, 8 x [Horses, Select, Integrate,
-Constraints, Clinches, Shoots, Pins, Contacts, HorseContacts, Whips, Finish, Impulses, CrashQueue], Proxies, HorseTimers,
-Aftermath (per man), Props, Debris, Arrows, Nets, Thrown, Artillery, Ladders, Flame, Brushes, Lodged, Blocks, End.
-
 The think is the same pattern, C8's to list in full: `thinkAll` (ai.js:896) = `seeingField` (:911) around `thinkEach`
 (:963), whose world-level order is `keepGenerals`, `keepLeaders`, `keepSides`, `springAmbush`, `keepShock`, `keepBraces`,
 `moveFormations`, `moveWings`, `keepOrders`, `keepDoctrine` (ai.js:989-1000), then the men (:1008). `advance`
@@ -157,22 +150,9 @@ The think is the same pattern, C8's to list in full: `thinkAll` (ai.js:896) = `s
 
 ### 2.2 `Stepping.cs`: the table
 
-```csharp
-public static void StepWorld(World world, double dt, IPhaseProbe probe = null) {
-    for (int at = 0; at < StepPhaseCount; at += 1) {            // the enum's order is the step's order
-        probe?.Before(world, (StepPhase)at); Run(world, (StepPhase)at, dt, probe); probe?.After(world, (StepPhase)at);
-    }
-}
-public static void Run(World world, StepPhase phase, double dt, IPhaseProbe probe = null) {
-    switch (phase) {
-        case StepPhase.Begin: Begin(world); return;             // :5079-5081
-        case StepPhase.Press: Press(world, dt); return;         // :5083
-        ...                                                     // one line per row of 2.1
-    }
-}
-```
-
-No list object, no per-world pipeline, no insertion API, no static data (the mutable-static ban holds). `Run` is
+`StepWorld` loops the `StepPhase` enum in order, calling the probe before and after each and `Run(world, phase, dt)`;
+`Run` is a switch with one line per row of 2.1 (`case StepPhase.Press: Press(world, dt); return;`), written out in the
+stub. `RunSubstep` and its `Run` are the same for `SubstepPhase`. No list object, no per-world pipeline, no insertion API, no static data (the mutable-static ban holds). `Run` is
 also how a parity run executes one phase alone. `Stepping.Step` fills the step's crowd grid and holds it live in a
 `try/finally` (crowdgrid.js:84-91) around `StepWorld`; a phase run alone never refills it: it has the grid as the
 probe dumped it at the step's start (`Engine.CrowdGrid`, lifetime `Step`), since the men have moved since the fill.
