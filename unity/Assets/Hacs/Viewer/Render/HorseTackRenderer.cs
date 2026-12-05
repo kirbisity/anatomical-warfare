@@ -1,0 +1,482 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Hacs.Viewer
+{
+    /// <summary>
+    /// Draws the horses' tack, bard and hair as the page does (slice G7b; horsemesh.js buildHorseModel's saddle, cloth, girth, collar, crupper, bridle, bit, forelock,
+    /// ridge and bard, horseview.js's mane, tail, stirrups and reins): the baked pieces of <see cref="TackFile"/> by the horse's model key, each on the bone it lies on,
+    /// skinned by <c>Hacs/Armour</c> from the horse renderer's bone buffer. Seven bones follow a horse's fifteen (<see cref="ExtraBones"/>): the two irons, the two
+    /// stirrup leathers, the neck's and the head's own world matrices (the tack's pieces are in those frames), and the world (the reins). The mane, the tail and the
+    /// reins are meshes of a horse's own, their points moved each frame by <see cref="HorseHang"/>; the rest is one instanced draw a model and a material.
+    /// Where L1 (the official look) hooks in: <see cref="Materials"/> makes the materials; the pieces are a look's own and need no change.
+    /// Left out (see PARITY): a cloth trapper, the bard's swing, the outline, a far horse's settled hair; the tack of a horse whose model was not baked.
+    /// </summary>
+    public sealed class HorseTackRenderer : IDisposable
+    {
+        public const int ExtraBones = 7;
+        public const int IronBone = HorseModel.BoneCount, LeatherBone = HorseModel.BoneCount + 2, NeckBone = HorseModel.BoneCount + 4, HeadBone = HorseModel.BoneCount + 5, WorldBone = HorseModel.BoneCount + 6;
+        public const int BonesPerHorse = HorseModel.BoneCount + ExtraBones;
+        private static readonly int BonesId = Shader.PropertyToID("_Bones"), BoneBaseId = Shader.PropertyToID("_BoneBase"), ColourId = Shader.PropertyToID("_Color");
+
+        /// <summary>A baked model drawn: its Unity mesh, a submesh and a material for each of its looks, and who wears it.</summary>
+        private sealed class Look
+        {
+            public TackModel Model;
+            public Mesh Mesh;
+            public Material[] Materials;
+            public string[] Tiles;
+            public int[] Kinds;
+            public int[] Riders;
+            public string Lace;
+        }
+
+        /// <summary>One horse's own parts: its hair and reins as meshes, its hang, and the frame it was last stepped at.</summary>
+        private sealed class Horse
+        {
+            public Look Look;
+            public HorseHang Hang;
+            public Mesh Mane, Tail, Reins;
+            public Vector3[] ManeV, TailV, ReinV;
+            public int LastFrame = int.MinValue;
+            public Color Steel = Color.white, Cloth = Color.white;
+            public bool HasSteel, HasCloth;
+        }
+
+        private readonly TackFile _file;
+        private readonly Shader _shader;
+        private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
+        private readonly Matrix4x4[] _identity = new Matrix4x4[InstanceBatch.MaxPerCall];
+        private readonly float[] _bases = new float[InstanceBatch.MaxPerCall];
+        private readonly Vector4[] _colours = new Vector4[InstanceBatch.MaxPerCall];
+        private readonly double[] _frame = new double[16], _neck = new double[16], _head = new double[16], _local = new double[16], _world = new double[16], _q = new double[4], _rider = new double[45];
+        private Look[] _looks = Array.Empty<Look>();
+        private Horse[] _horses = Array.Empty<Horse>();
+        private Material _soft;
+        private float[] _rows;
+        private ComputeBuffer _bones;
+
+        public int Instances { get; private set; }
+        public int Calls { get; private set; }
+        public int Vertices { get; private set; }
+        public int LookCount => _looks.Length;
+
+        public HorseTackRenderer(TackFile file, Shader shader)
+        {
+            _file = file;
+            _shader = shader;
+            for (int i = 0; i < _identity.Length; i++) _identity[i] = Matrix4x4.identity;
+        }
+
+        /// <summary>horseview.js horseModelFor's key for a horse (with HORSE_LOOK.base), and the baked model it names, or null.</summary>
+        public TackModel ModelOf(HorseInfo horse)
+        {
+            string coat = horse.CoatText ?? "";
+            int seed = HorseCoats.Seed(horse.Id, horse.Breed, coat);
+            bool caparison = HorseCoats.Caparison(horse.Caparison, horse.Breed, horse.Barding, seed);
+            string style = horse.Barding == "plate" ? (string.IsNullOrEmpty(horse.FinishStyle) ? "plain" : horse.FinishStyle) : null;
+            return _file.Find(TackFile.KeyOf(horse.Breed, horse.Barding, style, coat, seed, caparison, horse.Corner));
+        }
+
+        /// <summary>Whether fighter i's horse wears baked tack.</summary>
+        public bool Has(int i) => i < _horses.Length && _horses[i] != null;
+
+        public void Build(IFrameSource source, bool[] drawn, float[] rows, ComputeBuffer bones)
+        {
+            Release();
+            _rows = rows;
+            _bones = bones;
+            int n = source.FighterCount;
+            _horses = new Horse[n];
+            var looks = new List<Look>();
+            var riders = new List<List<int>>();
+            var byModel = new Dictionary<TackModel, int>();
+            for (int i = 0; i < n; i++)
+            {
+                if (!drawn[i]) continue;
+                HorseInfo info = source.Fighter(i).Horse;
+                TackModel model = ModelOf(info);
+                if (model == null) continue;
+                if (!byModel.TryGetValue(model, out int at))
+                {
+                    at = looks.Count;
+                    byModel.Add(model, at);
+                    looks.Add(MakeLook(model));
+                    looks[at].Lace = info.Finish != null ? info.Finish[1] : null;
+                    riders.Add(new List<int>());
+                }
+                riders[at].Add(i);
+                var horse = new Horse { Look = looks[at], Hang = new HorseHang(model) };
+                Tint(info, horse);
+                if (_bones != null)
+                {
+                    horse.ManeV = new Vector3[horse.Hang.ManePositions.Length / 3];
+                    horse.TailV = new Vector3[horse.Hang.TailPositions.Length / 3];
+                    horse.ReinV = new Vector3[horse.Hang.ReinPositions.Length / 3];
+                    horse.Mane = model.ManeHidden ? null : HairMesh("mane " + i, horse.ManeV, horse.Hang.ManeIndices, horse.Hang.ManeColours, NeckBone);
+                    horse.Tail = HairMesh("tail " + i, horse.TailV, horse.Hang.TailIndices, horse.Hang.TailColours, 0);
+                    horse.Reins = ReinMesh("reins " + i, horse.ReinV);
+                }
+                _horses[i] = horse;
+            }
+            _looks = looks.ToArray();
+            for (int l = 0; l < _looks.Length; l++) _looks[l].Riders = riders[l].ToArray();
+            if (_looks.Length == 0 || _bones == null) return;
+            _soft = Materials(null, 0, null);
+            _block.Clear();
+            _block.SetBuffer(BonesId, _bones);
+        }
+
+        // ---- the finish's colours (horseview.js bardMaterial, makeBardMaterial)
+
+        private static bool Parse(string text, out Color colour)
+        {
+            colour = Color.white;
+            if (string.IsNullOrEmpty(text) || text[0] != '#' || text.Length != 7) return false;
+            try
+            {
+                int v = Convert.ToInt32(text.Substring(1), 16);
+                colour = new Color(((v >> 16) & 255) / 255f, ((v >> 8) & 255) / 255f, (v & 255) / 255f);
+                return true;
+            }
+            catch (FormatException) { return false; }
+        }
+
+        private static void Tint(HorseInfo info, Horse horse)
+        {
+            if (info.Finish == null) return;
+            // finish.steel (the steel's tint, lerped a third of the way to white) and finish.cloth (a brigandine's facing)
+            if (Parse(info.Finish[0], out Color steel)) { horse.Steel = Color.Lerp(steel, Color.white, 0.35f); horse.HasSteel = true; }
+            if (Parse(info.Finish[2], out Color cloth)) { horse.Cloth = cloth; horse.HasCloth = true; }
+        }
+
+        /// <summary>The material of a look's submesh (null tile: the soft toon, kind 1 steel, kind 2 the tile's maps); <paramref name="cord"/> a laced bard's lacing.</summary>
+        public Material Materials(string tile, int kind, string lace)
+        {
+            var palette = new RolePalette();
+            double cord = double.NaN;
+            if (Parse(lace ?? "#6a1a14", out Color c)) cord = ((int)Math.Round(c.r * 255) << 16) | ((int)Math.Round(c.g * 255) << 8) | (int)Math.Round(c.b * 255);
+            SplitRole role = kind == TackFile.Detail ? SplitRole.Tile : kind == TackFile.Metal ? SplitRole.Steel : SplitRole.Body;
+            Material material = SplitMaterials.Make(_shader, role, tile, palette, false, false, cord);
+            material.enableInstancing = true;
+            return material;
+        }
+
+        private static readonly Color Rein = new Color(0x2a / 255f, 0x1a / 255f, 0x10 / 255f, 1f);
+
+        private Look MakeLook(TackModel model)
+        {
+            // one submesh a (kind, tile): the soft, the steel, each tile
+            var keys = new List<string>();
+            var kinds = new List<int>();
+            var tiles = new List<string>();
+            foreach (TackPiece p in model.Pieces)
+            {
+                string key = p.Kind + ":" + p.Tile;
+                if (!keys.Contains(key)) { keys.Add(key); kinds.Add(p.Kind); tiles.Add(p.Tile); }
+            }
+            var points = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var colours = new List<Color>();
+            var uvs = new List<Vector2>();
+            var bones = new List<Vector4>();
+            var weights = new List<Vector4>();
+            var lists = new List<List<int>>();
+            for (int s = 0; s < keys.Count; s++) lists.Add(new List<int>());
+            foreach (TackPiece p in model.Pieces)
+            {
+                int submesh = keys.IndexOf(p.Kind + ":" + p.Tile);
+                // the stirrups' irons and leathers are one geometry a side
+                int copies = p.Part >= TackFile.StirrupRing ? 2 : 1;
+                for (int c = 0; c < copies; c++)
+                {
+                    int bone = BoneOf(p.Part, c);
+                    int first = points.Count;
+                    for (int v = 0; v < p.Vertices; v++)
+                    {
+                        points.Add(new Vector3(p.Positions[v * 3], p.Positions[v * 3 + 1], -p.Positions[v * 3 + 2]));
+                        normals.Add(new Vector3(p.Normals[v * 3], p.Normals[v * 3 + 1], -p.Normals[v * 3 + 2]));
+                        colours.Add(new Color(p.Colours[v * 3], p.Colours[v * 3 + 1], p.Colours[v * 3 + 2], 1f));
+                        uvs.Add(p.Uvs != null ? new Vector2(p.Uvs[v * 2], p.Uvs[v * 2 + 1]) : Vector2.zero);
+                        bones.Add(new Vector4(bone, 0, 0, 0));
+                        weights.Add(new Vector4(1, 0, 0, 0));
+                    }
+                    foreach (int index in p.Indices) lists[submesh].Add(first + index);
+                }
+            }
+            var mesh = new Mesh { name = "tack " + model.Key, indexFormat = points.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+            mesh.SetVertices(points);
+            mesh.SetNormals(normals);
+            mesh.SetColors(colours);
+            mesh.SetUVs(0, uvs);
+            mesh.SetUVs(2, bones);
+            mesh.SetUVs(3, weights);
+            var asArrays = new List<int[]>();
+            foreach (List<int> list in lists) asArrays.Add(list.ToArray());
+            mesh.SetTangents(SplitMeshes.Tangents(points.ToArray(), normals.ToArray(), uvs.ToArray(), asArrays));
+            mesh.subMeshCount = keys.Count;
+            for (int s = 0; s < keys.Count; s++)
+            {
+                int[] indices = asArrays[s];
+                var triangles = new int[indices.Length];
+                for (int t = 0; t < indices.Length; t += 3) { triangles[t] = indices[t]; triangles[t + 1] = indices[t + 2]; triangles[t + 2] = indices[t + 1]; }
+                mesh.SetTriangles(triangles, s, false);
+            }
+            mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);
+            Vertices += points.Count;
+            var look = new Look { Model = model, Mesh = mesh, Kinds = kinds.ToArray(), Tiles = tiles.ToArray() };
+            look.Materials = new Material[keys.Count];
+            return look;
+        }
+
+        /// <summary>The bone a part rides: the frame (body, ear), the neck's and the head's own, an iron or a leather of side <paramref name="copy"/>.</summary>
+        public static int BoneOf(int part, int copy)
+        {
+            switch (part)
+            {
+                case TackFile.Neck: return NeckBone;
+                case TackFile.Head: return HeadBone;
+                case TackFile.StirrupRing:
+                case TackFile.StirrupTread: return IronBone + copy;
+                case TackFile.StirrupLeather: return LeatherBone + copy;
+                default: return 0;
+            }
+        }
+
+        private static Mesh HairMesh(string name, Vector3[] points, int[] indices, float[] colours, int bone)
+        {
+            var mesh = new Mesh { name = name, indexFormat = IndexFormat.UInt16 };
+            mesh.vertices = points;
+            var normals = new Vector3[points.Length];
+            var colour = new Color[points.Length];
+            var bones = new List<Vector4>(points.Length);
+            var weights = new List<Vector4>(points.Length);
+            for (int v = 0; v < points.Length; v++)
+            {
+                // (hair strips face sideways: one normal, the material two-sided; horseview.js horseSideNormals, z mirrored)
+                normals[v] = new Vector3(0, 0, -1);
+                colour[v] = new Color(colours[v * 3], colours[v * 3 + 1], colours[v * 3 + 2], 1f);
+                bones.Add(new Vector4(bone, 0, 0, 0));
+                weights.Add(new Vector4(1, 0, 0, 0));
+            }
+            mesh.normals = normals;
+            mesh.colors = colour;
+            mesh.SetUVs(2, bones);
+            mesh.SetUVs(3, weights);
+            var triangles = new int[indices.Length];
+            for (int t = 0; t < indices.Length; t += 3) { triangles[t] = indices[t]; triangles[t + 1] = indices[t + 2]; triangles[t + 2] = indices[t + 1]; }
+            mesh.triangles = triangles;
+            mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);
+            return mesh;
+        }
+
+        private static Mesh ReinMesh(string name, Vector3[] points)
+        {
+            var mesh = new Mesh { name = name, indexFormat = IndexFormat.UInt16 };
+            mesh.vertices = points;
+            var normals = new Vector3[points.Length];
+            var colour = new Color[points.Length];
+            var bones = new List<Vector4>(points.Length);
+            var weights = new List<Vector4>(points.Length);
+            var indices = new int[points.Length];
+            for (int v = 0; v < points.Length; v++)
+            {
+                normals[v] = Vector3.up;
+                colour[v] = Rein;
+                bones.Add(new Vector4(WorldBone, 0, 0, 0));
+                weights.Add(new Vector4(1, 0, 0, 0));
+                indices[v] = v;
+            }
+            mesh.normals = normals;
+            mesh.colors = colour;
+            mesh.SetUVs(2, bones);
+            mesh.SetUVs(3, weights);
+            mesh.SetIndices(indices, MeshTopology.Lines, 0, false);
+            mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);
+            return mesh;
+        }
+
+        // ---- each frame
+
+        private static void PutBone(float[] rows, int horseBase, int bone, double[] m)
+        {
+            int to = (horseBase + bone) * 12;
+            for (int r = 0; r < 3; r++)
+            {
+                // row r of S M S: element (r, c) times s_r s_c, s = (1, 1, -1, 1)
+                float sr = r == 2 ? -1f : 1f;
+                rows[to++] = (float)(m[r] * sr);
+                rows[to++] = (float)(m[4 + r] * sr);
+                rows[to++] = (float)(-m[8 + r] * sr);
+                rows[to++] = (float)(m[12 + r] * sr);
+            }
+        }
+
+        /// <summary>
+        /// Step fighter i's horse's hair to <paramref name="frameNumber"/> (the frames are at 60 a second; a seek or a pause steps by nothing) and write the tack's bones
+        /// into its rows after <paramref name="pose"/>'s: the frame's, neck's and head's matrices are <see cref="HorsePose.Bones"/> 0, 1 and 2, the rider's
+        /// particles those of <paramref name="frame"/> (the buffer holds z mirrored) while he is on the horse.
+        /// </summary>
+        public void Pose(int i, HorsePose pose, in HorseState state, FrameBuffer frame, int frameNumber)
+        {
+            Horse horse = i < _horses.Length ? _horses[i] : null;
+            if (horse == null) return;
+            double[] bones = pose.Bones;
+            Array.Copy(bones, 0, _frame, 0, 16);
+            Array.Copy(bones, 16, _neck, 0, 16);
+            Array.Copy(bones, 32, _head, 0, 16);
+            int delta = frameNumber - horse.LastFrame;
+            horse.LastFrame = frameNumber;
+            double dt = delta > 0 && delta <= 3 ? delta / 60.0 : 0;
+            HorseHang hang = horse.Hang;
+            if (delta < 0 || delta > 3) hang.Reset();
+            double[] rider = null;
+            if (FrameFlags.Mounted(frame.Flags[i]))
+            {
+                for (int k = 0; k < 15; k++)
+                {
+                    _rider[k * 3] = frame.Particles[i * 45 + k * 3];
+                    _rider[k * 3 + 1] = frame.Particles[i * 45 + k * 3 + 1];
+                    _rider[k * 3 + 2] = -frame.Particles[i * 45 + k * 3 + 2];
+                }
+                rider = _rider;
+            }
+            HairMotion motion = HorseHang.MotionOf(state);
+            if (!hang.Model.ManeHidden) hang.UpdateMane(motion);
+            hang.UpdateTail(_frame, motion, dt);
+            hang.UpdateStirrups(_frame, rider, dt);
+            hang.UpdateReins(_head, _frame, rider);
+            if (_rows == null) return;
+            int horseBase = i * BonesPerHorse;
+            double[] so = hang.StirrupOut;
+            for (int s = 0; s < 2; s++)
+            {
+                int o = s * 13;
+                // the iron: the holder at its place in the frame (no turn)
+                Three.Translation(_local, so[o], so[o + 1], so[o + 2]);
+                Skinning.Multiply(_frame, 0, _local, 0, _world, 0);
+                PutBone(_rows, horseBase, IronBone + s, _world);
+                // the leather: laid from the bar towards the iron, its length the scale of y
+                _q[0] = so[o + 9]; _q[1] = so[o + 10]; _q[2] = so[o + 11]; _q[3] = so[o + 12];
+                Three.Compose(_local, 0, so[o + 3], so[o + 4], so[o + 5], _q);
+                _local[4] *= so[o + 7]; _local[5] *= so[o + 7]; _local[6] *= so[o + 7];
+                Skinning.Multiply(_frame, 0, _local, 0, _world, 0);
+                PutBone(_rows, horseBase, LeatherBone + s, _world);
+            }
+            PutBone(_rows, horseBase, NeckBone, _neck);
+            PutBone(_rows, horseBase, HeadBone, _head);
+            Three.Identity(_world, 0);
+            PutBone(_rows, horseBase, WorldBone, _world);
+            if (horse.Mane != null) { Mirror(hang.ManePositions, horse.ManeV); horse.Mane.SetVertices(horse.ManeV); }
+            if (horse.Tail == null) return;
+            Mirror(hang.TailPositions, horse.TailV);
+            horse.Tail.SetVertices(horse.TailV);
+            Mirror(hang.ReinPositions, horse.ReinV);
+            horse.Reins.SetVertices(horse.ReinV);
+        }
+
+        private static void Mirror(float[] from, Vector3[] to)
+        {
+            for (int v = 0; v < to.Length; v++) to[v] = new Vector3(from[v * 3], from[v * 3 + 1], -from[v * 3 + 2]);
+        }
+
+        /// <summary>Draw the tack of the horses <paramref name="active"/> (the bone rows written by <see cref="Pose"/> are in the buffer the caller has uploaded).</summary>
+        public void Draw(IFrameSource source, bool[] active)
+        {
+            Instances = 0;
+            Calls = 0;
+            if (_looks.Length == 0 || _bones == null) return;
+            foreach (Look look in _looks)
+            {
+                for (int s = 0; s < look.Kinds.Length; s++)
+                {
+                    int count = 0;
+                    Material material = look.Materials[s] ??= Materials(look.Tiles[s].Length == 0 ? null : look.Tiles[s], look.Kinds[s], look.Lace);
+                    foreach (int i in look.Riders)
+                    {
+                        if (!active[i]) continue;
+                        if (count == InstanceBatch.MaxPerCall) { Flush(look, s, material, count); count = 0; }
+                        _bases[count] = i * BonesPerHorse;
+                        _colours[count] = TintOf(_horses[i], look.Kinds[s], look.Tiles[s]);
+                        count++;
+                    }
+                    Flush(look, s, material, count);
+                }
+            }
+            foreach (Look look in _looks)
+                foreach (int i in look.Riders)
+                {
+                    if (!active[i]) continue;
+                    Horse horse = _horses[i];
+                    Hair(horse.Mane, i);
+                    Hair(horse.Tail, i);
+                    Hair(horse.Reins, i);
+                }
+        }
+
+        private static Vector4 TintOf(Horse horse, int kind, string tile)
+        {
+            if (kind != TackFile.Detail) return Vector4.one;
+            // horseview.js makeBardMaterial: a brigandine's facing is the rider's cloth; any other tile's steel is the rider's, a third of the way to white
+            if (tile == "brigandine" && horse.HasCloth) return horse.Cloth;
+            if (tile != "brigandine" && horse.HasSteel) return horse.Steel;
+            return Vector4.one;
+        }
+
+        private void Flush(Look look, int submesh, Material material, int count)
+        {
+            if (count == 0) return;
+            _block.SetFloatArray(BoneBaseId, _bases);
+            _block.SetVectorArray(ColourId, _colours);
+            Graphics.DrawMeshInstanced(look.Mesh, submesh, material, _identity, count, _block, ShadowCastingMode.On, true);
+            Instances += count;
+            Calls++;
+        }
+
+        private readonly MaterialPropertyBlock _single = new MaterialPropertyBlock();
+
+        private void Hair(Mesh mesh, int i)
+        {
+            if (mesh == null) return;
+            _single.Clear();
+            _single.SetBuffer(BonesId, _bones);
+            _single.SetFloat(BoneBaseId, i * BonesPerHorse);
+            _single.SetVector(ColourId, Vector4.one);
+            Graphics.DrawMesh(mesh, Matrix4x4.identity, _soft, 0, null, 0, _single, ShadowCastingMode.On, true);
+            Instances++;
+            Calls++;
+        }
+
+        private void Release()
+        {
+            foreach (Look look in _looks)
+            {
+                Destroy(look.Mesh);
+                foreach (Material m in look.Materials) Destroy(m);
+            }
+            foreach (Horse horse in _horses)
+            {
+                if (horse == null) continue;
+                Destroy(horse.Mane);
+                Destroy(horse.Tail);
+                Destroy(horse.Reins);
+            }
+            Destroy(_soft);
+            _looks = Array.Empty<Look>();
+            _horses = Array.Empty<Horse>();
+            _soft = null;
+            Vertices = 0;
+        }
+
+        private static void Destroy(UnityEngine.Object thing)
+        {
+            if (thing == null) return;
+            if (Application.isPlaying) UnityEngine.Object.Destroy(thing);
+            else UnityEngine.Object.DestroyImmediate(thing);
+        }
+
+        public void Dispose() => Release();
+    }
+}

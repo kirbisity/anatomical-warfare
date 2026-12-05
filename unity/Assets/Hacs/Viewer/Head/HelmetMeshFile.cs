@@ -14,7 +14,7 @@ namespace Hacs.Viewer
     /// </summary>
     public sealed class HelmetMeshFile
     {
-        public const int Version = 1;
+        public const int Version = 2;
         public const int AnchorHead = 0, AnchorHips = 1;
         /// <summary>How a piece is lit: plain (vertex albedo), a helmet's sheet, a lacquered war mask, a steel war mask.</summary>
         public const int ModePlain = 0, ModeSheet = 1, ModeLacquer = 2, ModeSteelMask = 3;
@@ -60,6 +60,12 @@ namespace Hacs.Viewer
                 piece.Flags = raw[at++];
                 piece.MaskTint = BitConverter.ToUInt32(raw, at); at += 4;
                 int vertices = (int)BitConverter.ToUInt32(raw, at); at += 4;
+                piece.FitKind = Str(raw, ref at);
+                piece.Origin = Doubles(raw, ref at, 3);
+                piece.Span = Doubles(raw, ref at, 3);
+                piece.MaskPoint = Floats(raw, ref at, 3);
+                piece.MaskAxis = Floats(raw, ref at, 3);
+                piece.Breadth = BitConverter.ToDouble(raw, at); at += 8;
                 int indices = (int)BitConverter.ToUInt32(raw, at); at += 4;
                 piece.Vertices = vertices;
                 piece.BodyAt = at;
@@ -77,6 +83,7 @@ namespace Hacs.Viewer
                     else { piece.Indices[i] = BitConverter.ToUInt16(raw, at); at += 2; }
                 }
                 piece.BodyLength = at - piece.BodyAt;
+                if (piece.FitKind.Length > 0) { piece.Exact = new double[vertices * 3]; Buffer.BlockCopy(raw, at, piece.Exact, 0, vertices * 24); at += vertices * 24; }
                 Pieces[m] = piece;
                 _at[piece.Key] = m;
             }
@@ -88,6 +95,14 @@ namespace Hacs.Viewer
             string text = Encoding.UTF8.GetString(raw, at, n);
             at += n;
             return text;
+        }
+
+        private static double[] Doubles(byte[] raw, ref int at, int count)
+        {
+            var values = new double[count];
+            Buffer.BlockCopy(raw, at, values, 0, count * 8);
+            at += count * 8;
+            return values;
         }
 
         private static float[] Floats(byte[] raw, ref int at, int count)
@@ -119,6 +134,21 @@ namespace Hacs.Viewer
         public int Anchor, Mode, Relief, Flags;
         /// <summary>Whether the normal map's alpha below 0.5 is cut away (flag bit 0; a war mask always cuts).</summary>
         public bool Cut => (Flags & 1) != 0;
+        /// <summary>Flag bit 1: a war mask (menpo.js: moved by itself to stand clear of the face); bit 2: a piece set on one (a hook, the moustache); bit 3: it hangs (`userData.hangs`: a coif, an aventail, a plume); bit 4: the helmet is `fitted` to the game's head (render.js:2800).</summary>
+        public bool WarMask => (Flags & 2) != 0;
+        public bool MaskPiece => (Flags & 4) != 0;
+        public bool Hangs => (Flags & 8) != 0;
+        public bool Fitted => (Flags & 16) != 0;
+        /// <summary>Flag bit 5: made from an InstancedMesh (the fit measures such a mesh's base geometry once, at its own matrix, never its instances: it leaves the piece out).</summary>
+        public bool Instanced => (Flags & 32) != 0;
+        /// <summary>The fit block (slice G4-W2b): the group's kind for headfit.js (<c>HEAD_FIT.kinds</c>), its position and scale in the head's frame (the helmet's is HELM_SPAN), the mask object's point and x axis in the group's frame, and HELM_HEAD_BREADTH.</summary>
+        public string FitKind;
+        public double[] Origin, Span;
+        public float[] MaskPoint, MaskAxis;
+        public double Breadth;
+        /// <summary>The points as the page reads them (double, the head's frame) of a piece the fit moves; else the float32 ones.</summary>
+        public double[] Exact { get { if (_exact == null) { _exact = new double[Positions.Length]; for (int i = 0; i < _exact.Length; i++) _exact[i] = Positions[i]; } return _exact; } set { _exact = value; } }
+        private double[] _exact;
         /// <summary>The lacquer's 0xRRGGBB (mode 2).</summary>
         public uint MaskTint;
         public int Vertices;

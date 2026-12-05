@@ -12,7 +12,13 @@
 //   node unity/Tools~/replay.mjs --fight duel --hash recorded|plain   that hash alone, of a recorded or an unrecorded run
 //   node unity/Tools~/replay.mjs --list               the fights
 //
-// ---- HRPL format, version 9 (v8 to v1 below it) ------------------------------------------------------------------------------
+// ---- HRPL format, version 10 (v9 to v1 below it) ----------------------------------------------------------------------------
+// Version 10 (slice G7b, the horse's tack) is version 9 with, for a fighter who rides, a TACK block after his FACE block, the last of his header
+// (OUTFIT v7, FACE v9, TACK v10; horsetackrecord.mjs says what: horse.corner, which colours the saddle cloth, and horse.finish, the bard's finish).
+// Files of versions 1 to 9 are still read; they have no TACK block, and their horses are drawn without tack by a reader that finds no baked model
+// for them (the C# builds none: hacs-horsetack.bytes holds them).
+//
+// ---- version 9 ---------------------------------------------------------------------------------------------------------------
 // Version 9 (slice G5a, heads and photo faces) is version 8 with each fighter's FACE block after his OUTFIT block (the last of his
 // header): facerecord.mjs says what each field is. str helm kind ('' none), u8 helm flags (1 closed, 2 hides the
 // hair, 4 shows the beard, 8 open face), f64 morph[6] (facemorph.js faceMorphWeights' inputs: bmi, smi, bodyFat, exercise, frame, age),
@@ -50,7 +56,7 @@
 // The file is ONE gzip stream (Unity reads it with System.IO.Compression.GZipStream, no tool needed). Inside it, little-endian,
 // no padding:
 //
-//   "HRPL" u16 version(=8; 7: no EXPR blocks; 6: no OUTFIT blocks; 5: no SHIELDS table, no ARMS channels; 4: no place string; 3: no HORSE blocks, 2: no BASE blocks; 1: no BODY blocks) u16 0
+//   "HRPL" u16 version(=10; 9: no TACK blocks; 8: no FACE blocks; 7: no EXPR blocks; 6: no OUTFIT blocks; 5: no SHIELDS table, no ARMS channels; 4: no place string; 3: no HORSE blocks, 2: no BASE blocks; 1: no BODY blocks) u16 0
 //   f32 stepHz            the source's step rate (60: tools run think + step at 1/60 s)
 //   u16 stride            source steps per recorded frame (1: every step); one frame lasts stride / stepHz seconds
 //   u32 frames            frame 0 is the world as made (after any set piece), frame k the world after k * stride steps
@@ -75,6 +81,7 @@
 //           headRadius), f64 segments[9][4] (bodyrecord.mjs SEGMENTS: trunk lUpperArm rUpperArm lForearm rForearm lThigh rThigh
 //           lShank rShank; each skinRadius muscleRadius tissue.muscle tissue.fat). Doubles: the loft is built from them exactly.
 //           OUTFIT (v7, written after the HORSE block below): str faction, str second, then his inputs as a value tree (dressrecord.mjs)
+//           TACK (v10, after FACE, a fighter who rides): str corner, u8 finished, then (finished) str style and four tagged values (horsetackrecord.mjs)
 //           BASE (v3): u8 present (1: a man drawn in full, so on the base body; 0: a crowd man, drawn on the loft's crowd skin, and
 //           nothing follows), then f64 scalars[28] (apart across wristToFist starve waste neckGirth shoulderKeep, family[7], relief[10],
 //           armForms[4]: bodyrecord.mjs baseScalars; bodyrecord.mjs baseRecord says what each is and where the source reads it) and
@@ -112,6 +119,7 @@ import { gzipSync } from 'node:zlib';
 import { baseRecord, baseRecordSource, baseScalars, bodyRecord, bodyRecordSource, CROWD_DRAWING, crowdTemplates, drawnInFull } from './bodyrecord.mjs';
 import { DRESS_EVENTS, dressEventText, dressRecord, dressRecordSource, encodeDress } from './dressrecord.mjs';
 import { horsePose, horseRecord } from './horserecord.mjs';
+import { tackRecord, writeTack } from './horsetackrecord.mjs';
 import { faceRecordSource, faceRecords, writeFace } from './facerecord.mjs';
 import { exprBytes, exprFrame, exprRecordSource, newExpression, writeExpr } from './exprrecord.mjs';
 
@@ -124,7 +132,7 @@ const argument = (name) => {
   return at >= 0 ? process.argv[at + 1] : undefined;
 };
 
-const VERSION = 9;
+const VERSION = 10;
 /** The channels a fighter has past his particles, weapons, shield centre and horse (v6): main weapon 9, off-hand weapon 9, shield 4. */
 const ARMS_CHANNELS = 22;
 // G8: the places the viewer draws as the page does (unity/Assets/Hacs/Viewer/Place; placegeom.mjs says where each comes from in render.js).
@@ -202,9 +210,9 @@ export function fights(S) {
     mounted: {
       title: 'A mounted pair: a sipahi against a kheshig, each on his horse',
       steps: 900,
-      // The world has no place (an arena of 40 by 24 m); the page puts horsemen on the open field (main.js:616: a place too small for them gives way to 'field').
+      // The page puts horsemen on the open field (main.js:616) and gives the world its place, so the physics stands the men and the horses on the field's lie (env/lie.js envLieOf; physics.js createWorld) as the land is drawn; the arena stays 40 by 24 m.
       place: 'field',
-      make: plain(() => S.createWorld([{ inputs: ride('sipahi'), corner: 'red' }, { inputs: ride('kheshig'), corner: 'blue' }], { seed: 3, arena: { halfX: 40, halfZ: 24 } })),
+      make: plain(() => S.createWorld([{ inputs: ride('sipahi'), corner: 'red' }, { inputs: ride('kheshig'), corner: 'blue' }], { seed: 3, arena: { halfX: 40, halfZ: 24 }, place: 'field' })),
     },
     sarhu60: { title: 'The battle of Sarhu, sixty men (tools/oracle.js BATTLES)', steps: 1200, make: plain(() => S.cases.scaledBattle('sarhu', 60, 1)) },
   };
@@ -290,7 +298,7 @@ function fighterInfo(S, fighter, horse, template, full) {
     armour: argb(look.armor?.color),
     helm: argb(look.head?.color),
     radii,
-    horse: horse ? { coat: argb(horse.coat), withers: horse.withers, capsules: horse.shape.parts.length, legs: horse.shape.legs.length, radii: horse.shape.parts.map((part) => part.radius * horse.withers), record: horseRecord(horse) } : null,
+    horse: horse ? { coat: argb(horse.coat), withers: horse.withers, capsules: horse.shape.parts.length, legs: horse.shape.legs.length, radii: horse.shape.parts.map((part) => part.radius * horse.withers), record: horseRecord(horse), tack: tackRecord(horse) } : null,
     body: bodyRecord(S.bodyRecord, body),
     // (encoded now, as the fight is made: the block is what the man wore at the start, whatever the fight does to his inputs)
     dress: encodeDress(dressRecord(S.dressSource, body)),
@@ -674,6 +682,8 @@ function record(S, key, { steps, men }) {
     out.bytes(info.dress);
     // FACE (v9, facerecord.mjs)
     writeFace(out, info.face);
+    // TACK (v10, horsetackrecord.mjs): after FACE
+    if (info.horse) writeTack(out, info.horse.tack);
   }
   const frameBytes = body.done();
   out.room(frameBytes.length);

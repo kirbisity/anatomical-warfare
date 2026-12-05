@@ -62,6 +62,12 @@ namespace Hacs.Viewer
         /// </summary>
         bool HasArms => false;
 
+        /// <summary>Whether <paramref name="fighter"/> has a face's expression record (slice G5c, HRPL v8's EXPR block: a man drawn in full).</summary>
+        bool HasExprFor(int fighter) => false;
+
+        /// <summary>His face at <paramref name="frame"/> into <paramref name="into"/>: false, and nothing written, for a man with none.</summary>
+        bool ReadExpr(int frame, int fighter, FaceExprFrame into) => false;
+
         /// <summary>The shields held in the fight (a frame's <see cref="FrameBuffer.ShieldKind"/> is an index here + 1).</summary>
         IReadOnlyList<ShieldInfo> Shields => System.Array.Empty<ShieldInfo>();
 
@@ -141,6 +147,14 @@ namespace Hacs.Viewer
         public int Caparison = 255;
         public bool Robot;
         public float Gallop = 10f;
+
+        // ---- slice G7b (HRPL v9, unity/Tools~/horsetackrecord.mjs): what the tack and the bard are made from
+        /// <summary>horse.corner ('red', 'blue' or ''): the saddle cloth's colour.</summary>
+        public string Corner = "";
+        /// <summary>horse.finish is an object (mountOf): its style ('fluted', 'etched', 'plain' or ''), and its steel, lace, cloth and gold as colour text (null: none).</summary>
+        public bool Finished;
+        public string FinishStyle = "";
+        public string[] Finish;
         /// <summary>Where the pose floats start in the fighter's horse floats of a frame.</summary>
         public int PoseAt => Capsules * 6 + Legs * 9;
     }

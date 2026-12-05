@@ -8,8 +8,7 @@ namespace Hacs.Viewer.Env.Plants
     /// <summary>
     /// The grass, trees and rocks of a place on the GPU (slice L3): uploads the arrays <see cref="PlantBuild"/> made as ComputeBuffers and draws them each
     /// frame with <c>Graphics.DrawMeshInstancedProcedural</c> through the Hacs/Grass, Hacs/Crowns, Hacs/Trunks and Hacs/Rocks shaders. All data stays in the JS's
-    /// axes; the shaders mirror z on output. The air's uniforms (uEnvTime, uEnvSunDir, ...) are set with <see cref="SetSun"/> and <see cref="SetWind"/>, and
-    /// by L1's environment globals once merged (phase 2).
+    /// axes; the shaders mirror z on output. The air's uniforms (uEnvTime, uEnvSunDir, ...) are EnvGlobals's.
     /// </summary>
     public sealed class PlantField : IDisposable
     {
@@ -35,6 +34,24 @@ namespace Hacs.Viewer.Env.Plants
         }
 
         private static readonly Bounds Everywhere = new Bounds(Vector3.zero, new Vector3(1e5f, 1e5f, 1e5f));
+
+        /// <summary>The GameAssets key of the page's leaf atlas (trees.js envLeafTexture, taken from the page: unity/Tools~/assets/leafatlas.mjs).</summary>
+        public const string LeafAtlasKey = "env/leaf-atlas";
+        private const string PlaceholderName = "PlantLeafPlaceholder";
+
+        /// <summary>The page's leaf atlas (1536 x 1536, linear, mipmapped), or the placeholder where the asset is missing.</summary>
+        public static Texture2D LeafAtlas(out bool placeholder)
+        {
+            placeholder = !Hacs.Assets.GameAssets.Has(LeafAtlasKey);
+            if (!placeholder)
+            {
+                try { return Hacs.Assets.GameAssets.Texture(LeafAtlasKey); }
+                catch (Exception) { placeholder = true; }
+            }
+            Texture2D stand = PlaceholderAtlas();
+            stand.name = PlaceholderName;
+            return stand;
+        }
 
         /// <summary>A leaf atlas stand-in: three by three tiles of soft round leaves, white with an alpha that is 1 in the middle of each leaf (the real one is painted by the page: see the L3 report).</summary>
         public static Texture2D PlaceholderAtlas()
@@ -146,8 +163,9 @@ namespace Hacs.Viewer.Env.Plants
         /// <summary>Build the draws of a place from the planting's output. <paramref name="atlas"/> null takes the placeholder.</summary>
         public void Load(PlantPlace place, List<TreeBand> bands, RockMesh rocks, GrassRing[] grass, Texture2D atlas)
         {
-            leaves = atlas != null ? atlas : PlaceholderAtlas();
-            owned.Add(leaves);
+            // (The page's atlas from GameAssets is the project's own asset, not ours to destroy; a placeholder or a texture handed in is.)
+            leaves = atlas != null ? atlas : LeafAtlas(out bool placeholder);
+            if (atlas != null || leaves.name == PlaceholderName) owned.Add(leaves);
             Mesh card = CardMesh();
             owned.Add(card);
             foreach (TreeBand band in bands)
@@ -196,33 +214,10 @@ namespace Hacs.Viewer.Env.Plants
                 material.SetColor("uFlowerB", Hex(b));
                 draws.Add(new Batch { Mesh = blade, Material = material, Count = layer.Count, Full = layer.Count, Bounds = Everywhere, Buffers = new[] { roots }, Ring = ring, Width = (float)layer.Width });
             }
-            // The rocks draw their own vertices (not instanced): remembered by Count 0.
-            neutralDefaults();
+            // (The rocks are one mesh drawn as it stands, with Full 0 and no buffers.)
         }
 
         private static Color Hex(int hex) => new Color(((hex >> 16) & 255) / 255f, ((hex >> 8) & 255) / 255f, (hex & 255) / 255f, 1f);
-
-        private void neutralDefaults()
-        {
-            SetSun(new Vector3(0.5f, 0.7f, 0.3f), Color.white, new Color(0.5f, 0.5f, 0.5f), new Color(0.35f, 0.4f, 0.5f));
-            SetWind(0f, new Vector2(0, 0), 0f);
-        }
-
-        /// <summary>The sun and sky of the frame, in the JS's axes (sunDir toward the sun).</summary>
-        public void SetSun(Vector3 sunDir, Color sun, Color bounce, Color sky)
-        {
-            Shader.SetGlobalVector("uEnvSunDir", sunDir);
-            Shader.SetGlobalVector("uEnvSunColour", sun);
-            Shader.SetGlobalVector("uEnvBounce", bounce);
-            Shader.SetGlobalVector("uEnvSkyLight", sky);
-        }
-
-        public void SetWind(float time, Vector2 wind, float gale)
-        {
-            Shader.SetGlobalFloat("uEnvTime", time);
-            Shader.SetGlobalVector("uEnvWind", wind);
-            Shader.SetGlobalFloat("uEnvGale", gale);
-        }
 
         /// <summary>Draw `share` (0..1) of the two nearest rings' blades and `far` of the others', each widened to cover the same ground (grass.js envGrassQuality).</summary>
         public void GrassQuality(float share, float far)
@@ -241,9 +236,9 @@ namespace Hacs.Viewer.Env.Plants
         {
             foreach (Batch d in draws)
             {
-                d.Material.SetFloat("uEnvPressClockW", 0f);
-                if (d.Full == 0 && d.Buffers.Length == 0) Graphics.DrawMesh(d.Mesh, Matrix4x4.identity, d.Material, 0);
-                else Graphics.DrawMeshInstancedProcedural(d.Mesh, 0, d.Material, d.Bounds, d.Count);
+                // (No shadow cast: the page's trees, rocks and grass cast none, the near map carries theirs; the shaders' depth pass still writes the frame's depth.)
+                if (d.Full == 0 && d.Buffers.Length == 0) Graphics.DrawMesh(d.Mesh, Matrix4x4.identity, d.Material, 0, null, 0, null, ShadowCastingMode.Off, true);
+                else Graphics.DrawMeshInstancedProcedural(d.Mesh, 0, d.Material, d.Bounds, d.Count, null, ShadowCastingMode.Off, true);
             }
         }
 

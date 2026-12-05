@@ -241,6 +241,21 @@ The sallet with its bevor, the kabuto with its menpo mask, the plumes and crest,
 - Drawn at rest: the shikoro, the haguma plume and the hanging mail swing on the page (`pagodaSwing`, `maneSwing`, `hangingSwing`). Not carried: the ink outlines, the toon bands,
   the steel's reflection, the armour decoration (brass) over the steel, `fitHeadgear` and `fitMasksToFace` (they measure the drawn head: G5).
 
+## The horse's mane, tail, tack and bard (G7b)
+
+- The page lays the tack and the bard over surfaces measured off the user's horse model (`horsebase.js horseBaseFit`); `horsemesh.js buildHorseModel` builds each model once per key
+  `[breed, barding, style, coat, seed, 'c', 'full', corner, 'model']` (the withers are not in it). `unity/Tools~/horsetackbake.mjs` runs those builders in Node on threelite and bakes
+  every piece (body, neck, head, ear, stirrup ring, tread, leather; soft, metal, detail tiles) into `Resources/hacs-horsetack.bytes` (format `HHTK`, documented in the tool's header).
+  `golden/horsetack.mjs --check` writes both that file and `Tests/Golden/horsetack.json`. The C# does not rebuild a model: a horse whose model is not baked has no tack
+  (the pilots' four horses and five showcase horses are).
+- The dynamic parts are ported, not baked: `HorseHang` (`HorseHair.Advance` is `horsehair.js stepHair`; the mane, tail, stirrups and reins are `horseview.js updateMane`,
+  `updateTail`, `updateStirrups`, `updateReins`). The hang runs on the frame number: a step of 1 to 3 frames is dt delta/60, any other (a seek) resets the chains.
+- Bones: the horse's 15 plus 7 (`HorseTackRenderer.BonesPerHorse` = 22): 15/16 the irons, 17/18 the leathers, 19 the neck's world matrix, 20 the head's, 21 the world (reins).
+  Static pieces carry `uv2` = bone and `uv3` = (1,0,0,0); mane = 19, tail = 0, reins = 21 (lines). Drawn with `Hacs/Armour` (modes body, steel, tile), instanced per submesh.
+- HRPL v10 adds a TACK block after the FACE block (order OUTFIT v7, FACE v9, TACK v10) of a fighter with a horse: corner colour, and `horse.finish` (style, steel, lace, cloth, gold). `horsetackrecord.mjs`.
+- The look hooks: L1 (the official look) takes over `HorseTackRenderer.Materials(tile, kind, lace)` (and `TintOf` for the finish colours).
+- Captures: `ViewerCapture.CaptureHorse -captureOut DIR [-captureFight mounted -captureFrames 0,150,300 -captureRider N]`: three-quarter, side and head close.
+
 ## Heads and photo faces (G5a)
 
 The head of a man drawn in full is the page's: the 72 x 117 lattice of `head.js` (five base heads mixed by `faceMorph`'s shares, the per-face PCA residual, the skirt, the neck join into the
@@ -254,5 +269,25 @@ lofted body) with the photographed face's maps. Ported to C# in `Viewer/Face` an
 - Crowd rule: more than 8 men means the leads in full and the rest painted coarse heads (37 x 59, Lambert vertex colour, `_PAINTED`) on their template's head. A closed helm (great helm, stechhelm, bascinet,
   proximity hood) means no head drawn. `HeadRenderer` draws one instanced batch a head shape; `HacsFace.shader` is a surface shader with `LightingHacsSkin` (wrap 0.5, fill 1).
 - Geometry is built in the JS's axes and mirrored at the mesh (negate z, flip winding, tangent w negated).
-- Left out: expression (G5c's EXPR is recorded and not yet read by the head), the eye and mouth rig motion, the hair cards' lighting, the ink outline, `fitHeadgear`/`fitMasksToFace`.
+- Left out: the hair cards' lighting, the ink outline, `fitHeadgear`/`fitMasksToFace` (the expression and the rig are G5c's, below).
 - `FaceCapture` (Hacs / Viewer: `-executeMethod Hacs.Viewer.Editor.FaceCapture.Capture -captureOut DIR [-faces duel:1:150,...]`) takes the head close-ups.
+
+## The face's life (G5c)
+
+A man drawn in full moves his face as the page's `face.js` does, from the EXPR block (HRPL v8: ten weights, the rig's lid, mouth, brow and flush targets, the damage; the recorder runs `stepExpression`, the viewer never does).
+- `Viewer/FaceLife`: `FaceSolver`/`HeadExpressions` (src/facecustom/solver.js `headExpressions`: the compiled shapes on the head's lattice, `set`, `mouth`), `FaceRig` (face.js `update`'s easing: lid 14 or 45 blinking, mouth 12,
+  brow 10, flush 2; the rig's jaw and brows on the skin, 0.6 and 0.8), `HeadFace` (one man: rig, mix, solver, the drawn points), `HeadRendererFace.cs` (a partial of `HeadRenderer`: `Drive` per frame).
+- Per frame `BattleViewer.DrawFrame` calls `HeadRenderer.Drive(source, bodies, frame)`: it steps each face by the frames since the last call (dt = frames x FrameSeconds), writes the skull's points (rest + offsets, z turned) into the
+  man's own mesh when the solver wrote, and sets `_Lid`, `_Mouth`, `_MouthBare`, `_MouthBand`, `_Gaze` and the bruise-lerped `_Color` on his property block. A seek of over 30 frames settles the faces over the 60 frames before it.
+- `Tests/Golden/facedrive.json` (`golden/facedrive.mjs`): the duel's two men and one of sarhu60's, every frame from 0 against the JS's own headExpressions run: the frames the points were written at, the rig, and at the frames
+  where the face moves the mouth's numbers and the offsets (bit for bit).
+- Not as the page has it: a blink and the gaze's wander are `Math.random`'s (the viewer draws its own, seeded by the man's id); a dazed man's gaze (`stun` is not recorded); the hair's kick on a blow; the normals are not
+  recomputed and the ears do not move (the page's neither); a crowd man's painted head has no face; a man in a closed helm has no head drawn.
+- Bench (1600x900, 290 frames, draw ms including the heads' drive): duel 0.30, sarhu60 1.18, sarhu600 5.37 (G2: 1.8, 3.6, 8.4).
+
+## Every pilot helmet, fitted to the face (G4-W2b)
+
+The five pilots' (duel, staff, 2v2, mounted, sarhu60) helmets and head props are all baked: `helmetbake.mjs` runs `buildHeadgear` / `buildHeadProp` / `buildSwinging` for every man whose crowd template is himself (70 men; `crowdTemplates`), and a crowd man wears his template's pieces on his own head bone, scaled by his head radius over his template's (`HelmetDresser.KeyOf`). `hacs-helmets.bytes` is HHMB v2 (about 13.5 MB): each piece also carries its group's fit block (kind, position, scale, breadth, the war mask's point and axis, flags: war mask, mask piece, hangs, fitted, instanced) and, for a piece the fit moves, its points in double (the page transforms float32 geometry in double: points rounded to float32 in the head's frame measured 1e-8 off and failed the 1e-9 golden).
+- The fit is the page's own: `Head/HeadTuck.cs` (headtuck.js grid and rays), `Head/HelmetFit.cs` (headfit.js `fitHeadgear`: the seat's lift, the size's widening, cloth laid over the head; render.js `fitMasksToFace`), as a matrix a piece (lift, widen, mask drawn out) and a laid mesh where the cloth was laid. The head it measures is G5a's (`HeadRenderer.GeometryOf`: the skull and its photo atlas). Golden: `golden/helmetfit.mjs` runs the real `headfit.js` and `fitMasksToFace` on the lattice heads of 8 in-full men; `HelmetFitTests` holds seat, measures, widening, laid and seen counts and mask scale to 1e-9 and the points to float32.
+- A man drawn in full is fitted (`HelmetDresser.FitOf`); crowd men and closed helms are not, as on the page. G1's helm ellipsoid and crowd bobble are not drawn for a man with a baked helmet (`FigureRenderer._helmDrawn`).
+- Not ported: `tuckHead` (drawing the head in under a helmet), the swinging of hanging pieces, the page's hair/eye/brow measures of the mask fit (the skull alone is measured), instanced meshes in the fit's grid (the page's headtuck skips them too), the Chinese helms' painted canvas sheets (a flat finish colour), `ExtrudeGeometry` uv (no map uses it).

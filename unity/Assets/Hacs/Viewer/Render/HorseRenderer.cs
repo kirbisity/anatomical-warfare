@@ -11,11 +11,11 @@ namespace Hacs.Viewer
     /// The horses of one look (the same withers, coat and seed: one mesh) are one instanced call. A horse is posed as its rider is (the rider's pose in
     /// <see cref="BodyRenderer.Posed"/>: a crowd man's horse as seldom as he), and left out where he is (a crowd man off screen).
     /// A source without horse poses (HRPL v1 and v2) and a robot dog keep G1's capsules (<see cref="FigureRenderer"/>). Nothing is allocated per frame.
-    /// Left out (see PARITY): the tack, mane, tail, stirrups, reins and trapper, the bard, the belly's soft swing, the outline, a far horse's batch.
+    /// Left out (see PARITY): the cloth trapper, the bard's sway, the belly's soft swing, the outline, a far horse's batch, and the tack of a horse whose model is not in hacs-horsetack.bytes (slice G7b draws the rest: <see cref="HorseTackRenderer"/>).
     /// </summary>
     public sealed class HorseRenderer : IDisposable
     {
-        private const int RowsPerHorse = HorseModel.BoneCount * 3;
+        private const int RowsPerHorse = HorseTackRenderer.BonesPerHorse * 3;
         private static readonly int BonesId = Shader.PropertyToID("_Bones");
         private static readonly int BoneBaseId = Shader.PropertyToID("_BoneBase");
 
@@ -52,9 +52,15 @@ namespace Hacs.Viewer
         public int LookCount => _looks.Length;
         public int Vertices { get; private set; }
 
-        public HorseRenderer(Material material)
+        private HorseTackRenderer _tack;
+
+        /// <summary>The tack, bard, mane, tail, stirrups and reins (slice G7b), or null where no baked tack was given.</summary>
+        public HorseTackRenderer Tack => _tack;
+
+        public HorseRenderer(Material material, HorseTackRenderer tack = null)
         {
             _material = material;
+            _tack = tack;
             for (int i = 0; i < _identity.Length; i++) _identity[i] = Matrix4x4.identity;
         }
 
@@ -117,7 +123,7 @@ namespace Hacs.Viewer
             }
             if (_looks.Length == 0) return;
             _rows = new float[n * RowsPerHorse * 4];
-            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) { _tack?.Build(source, _drawn, _rows, null); return; }
             _coat = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = "horse coat", wrapMode = TextureWrapMode.Repeat };
             _coat.LoadImage(Convert.FromBase64String(HorseBaseData.Image));
             _material.mainTexture = _coat;
@@ -126,6 +132,7 @@ namespace Hacs.Viewer
             _bones.SetData(_rows);
             _block.Clear();
             _block.SetBuffer(BonesId, _bones);
+            _tack?.Build(source, _drawn, _rows, _bones);
         }
 
         /// <summary>
@@ -154,7 +161,10 @@ namespace Hacs.Viewer
         }
 
         /// <summary>Fighter <paramref name="i"/>'s horse's bone rows (15 bones × 3 rows × 4, Unity axes), as last posed: for tests.</summary>
-        public void BoneRows(int i, float[] into) => Array.Copy(_rows, i * RowsPerHorse * 4, into, 0, RowsPerHorse * 4);
+        public void BoneRows(int i, float[] into) => Array.Copy(_rows, i * RowsPerHorse * 4, into, 0, HorseModel.BoneCount * 12);
+
+        /// <summary>Fighter <paramref name="i"/>'s horse's extra bones' rows (the tack's: <see cref="HorseTackRenderer.ExtraBones"/> × 12), as last posed: for tests.</summary>
+        public void ExtraRows(int i, float[] into) => Array.Copy(_rows, (i * RowsPerHorse + HorseModel.BoneCount * 3) * 4, into, 0, HorseTackRenderer.ExtraBones * 12);
 
         /// <summary>Fighter <paramref name="i"/>'s horse's pose, as last posed.</summary>
         public HorsePose PoseOf(int i) => _horses[i].Pose;
@@ -175,10 +185,11 @@ namespace Hacs.Viewer
                 {
                     int i = riders[k];
                     _active[i] = !(bodies != null && bodies.Culled(i));
-                    if (_active[i]) Pose(source.Fighter(i).Horse, frame, i, time);
+                    if (_active[i]) Pose(source.Fighter(i).Horse, frame, i, time, frameNumber);
                 }
             }
             if (_bones != null) _bones.SetData(_rows);
+            _tack?.Draw(source, _active);
             for (int l = 0; l < _looks.Length; l++)
             {
                 int[] riders = _looks[l].Riders;
@@ -188,18 +199,19 @@ namespace Hacs.Viewer
                     int i = riders[k];
                     if (!_active[i]) continue;
                     if (count == InstanceBatch.MaxPerCall) { Flush(_looks[l], count); count = 0; }
-                    _bases[count++] = i * HorseModel.BoneCount;
+                    _bases[count++] = i * HorseTackRenderer.BonesPerHorse;
                 }
                 Flush(_looks[l], count);
             }
         }
 
-        private void Pose(HorseInfo info, FrameBuffer frame, int i, double time)
+        private void Pose(HorseInfo info, FrameBuffer frame, int i, double time, int frameNumber)
         {
             StateOf(info, frame, i, time, out HorseState state, _legs);
             HorsePose pose = _horses[i].Pose;
             pose.Pose(state, _legs, 0);
             pose.Matrices(_matrices, 0);
+            _tack?.Pose(i, pose, state, frame, frameNumber);
             float[] rows = _rows;
             int to = i * RowsPerHorse * 4;
             for (int bone = 0; bone < HorseModel.BoneCount; bone++)
@@ -249,7 +261,7 @@ namespace Hacs.Viewer
             else UnityEngine.Object.DestroyImmediate(thing);
         }
 
-        public void Dispose() => Release();
+        public void Dispose() { _tack?.Dispose(); Release(); }
     }
 
     /// <summary>A horse model as a Unity mesh for <c>Hacs/SkinnedHorse</c>: the JS points in Unity's axes (z mirrored, each triangle wound the other way), its bones in uv2 and their weights in uv3.</summary>

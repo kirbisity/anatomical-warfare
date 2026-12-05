@@ -19,13 +19,15 @@ namespace Hacs.Viewer
     public sealed class RecordedJsFrames : IFrameSource
     {
         /// <summary>The version written now; <see cref="OldestVersion"/> is read too.</summary>
-        public const int Version = 9, OldestVersion = 1;
+        public const int Version = 10, OldestVersion = 1;
         /// <summary>The version that added each fighter's OUTFIT block and the 'accessory' and 'severed' events (slice G4-W0).</summary>
         public const int DressVersion = 7;
         /// <summary>The version that added the EXPR block (slice G5c): each frame ends with <see cref="FaceExprFrame.Bytes"/> for each man drawn in full. v8 has OUTFIT as v7 does.</summary>
         public const int ExprVersion = 8;
         /// <summary>The version that added the FACE block, after the OUTFIT block (slice G5a). v9 has the EXPR block as v8 does.</summary>
         public const int FaceVersion = 9;
+        /// <summary>The version that added the TACK block of a fighter who rides (slice G7b), after FACE: horse.corner and horse.finish (unity/Tools~/horsetackrecord.mjs).</summary>
+        public const int TackVersion = 10;
         /// <summary>HRPL v4's pose channels, in metres, radians or cycles (unity/Tools~/horserecord.mjs POSE_QUANTUM): a float32 constant, as the reader multiplies.</summary>
         public const float PoseQuantum = 0.001f;
         public const int KeyEvery = 32;
@@ -258,6 +260,7 @@ namespace Hacs.Viewer
                     }
                     info.Body.Face = face;
                 }
+                if (version >= TackVersion && info.Horse != null) ReadTack(r, info.Horse);
                 _fighters[i] = info;
                 _channelStart[i + 1] = _channelStart[i] + ParticleChannels + 6 + 6 + 3 + (info.Horse?.FloatCount ?? 0) + (version >= ArmsVersion ? ArmsChannels : 0);
             }
@@ -420,6 +423,22 @@ namespace Hacs.Viewer
             }
             for (int k = start + 1; k <= frame; k++) AddDeltas(k, decoder.State);
             decoder.Frame = frame;
+        }
+
+        /// <summary>HRPL v9's TACK block (unity/Tools~/horsetackrecord.mjs): the horse's corner, and its finish if it has one (a number is kept as its #rrggbb text).</summary>
+        private static void ReadTack(Cursor r, HorseInfo horse)
+        {
+            horse.Corner = r.Str();
+            horse.Finished = r.U8() != 0;
+            if (!horse.Finished) return;
+            horse.FinishStyle = r.Str();
+            horse.Finish = new string[4];
+            for (int k = 0; k < 4; k++)
+            {
+                int tag = r.U8();
+                if (tag == 1) horse.Finish[k] = "#" + ((int)r.F64()).ToString("x6");
+                else if (tag == 2) horse.Finish[k] = r.Str();
+            }
         }
 
         /// <summary>A little-endian reader over the inflated file.</summary>

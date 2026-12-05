@@ -83,6 +83,20 @@ namespace Hacs.Viewer
             Bruise = target.Damage * FaceTables.BruiseShare;
         }
 
+        /// <summary>The eased values taken to the targets at once (a seek: the face is where it settles, not where it was).</summary>
+        public void Snap(FaceExprFrame target)
+        {
+            _blinking = 0;
+            Lid = Math.Max(FaceTables.LidWidest, Math.Min(1, target.Lid));
+            Mouth = target.Mouth;
+            Brow = target.Brow;
+            Flush = target.Flush;
+            JawOpen = FaceTables.RigOnSkinMouth * Mouth;
+            BrowDown = FaceTables.RigOnSkinBrow * Math.Max(0, Brow);
+            BrowUp = FaceTables.RigOnSkinBrow * Math.Max(0, -Brow);
+            Bruise = target.Damage * FaceTables.BruiseShare;
+        }
+
         /// <summary>
         /// The weights face.js setExpression gives the head while he is live (<see cref="HeadExpressions.Set"/>'s): the ten channels with the rig's three added
         /// (<c>mixed[name] = min(1, (mixed[name] ?? 0) + rigged[name])</c>), into <paramref name="into"/> (14 slots).

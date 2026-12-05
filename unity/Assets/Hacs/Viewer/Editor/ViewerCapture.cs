@@ -41,7 +41,7 @@ namespace Hacs.Viewer.Editor
             // one shot per editor tick: Graphics.DrawMeshInstanced queues until the end of the tick, and a second DrawFrame in the same tick would show both
             // (slice L1: each shot in both looks, -look official|classic for one; and a close shot of the mounted fight and of Sarhu, the camera's zoom 0.35)
             string only = Argument("-look");
-            var shots = new System.Collections.Generic.Queue<(string Fight, int Frame, bool Official, float Zoom)>();
+            var shots = new System.Collections.Generic.Queue<(string Fight, int Frame, bool Official, float Zoom, bool Low)>();
             foreach (var (fight, frames) in Shots)
             {
                 if (Array.IndexOf(catalogue, fight) < 0) { Debug.LogWarning("[capture] no replay " + fight); continue; }
@@ -49,9 +49,10 @@ namespace Hacs.Viewer.Editor
                 foreach (bool official in new[] { true, false })
                 {
                     if (only != null && (only == "official") != official) continue;
-                    foreach (int frame in frames) shots.Enqueue((fight, frame, official, 1f));
-                    if (fight == "mounted") shots.Enqueue((fight, frames[frames.Length - 1], official, 0.35f));
-                    if (fight == "sarhu60") shots.Enqueue((fight, 420, official, 0.35f));
+                    foreach (int frame in frames) shots.Enqueue((fight, frame, official, 1f, false));
+                    if (fight == "mounted") { shots.Enqueue((fight, frames[frames.Length - 1], official, 0.35f, false)); shots.Enqueue((fight, frames[frames.Length - 1], official, 1f, true)); }
+                    if (fight == "sarhu60") { shots.Enqueue((fight, 420, official, 0.35f, false)); shots.Enqueue((fight, 420, official, 1f, true)); }
+                    if (Argument("-low") != null && (fight == "mounted" || fight == "sarhu60")) shots.Enqueue((fight, fight == "mounted" ? 300 : 420, official, -1f, false));
                 }
             }
             string open = null;
@@ -59,18 +60,82 @@ namespace Hacs.Viewer.Editor
             RunPerTick(() =>
             {
                 if (shots.Count == 0) { viewer.ViewCamera.targetTexture = null; target.Release(); return false; }
-                var (fight, frame, official, zoom) = shots.Dequeue();
+                var (fight, frame, official, zoom, low) = shots.Dequeue();
                 if (open != fight) { viewer.Open(Array.IndexOf(catalogue, fight)); viewer.Playback.Playing = false; open = fight; looked = viewer.Official; }
                 if (looked != official) { viewer.Official = official; looked = official; }
                 // as if played to it: the camera has eased along; here, put on the fight at once (a scrub's)
                 viewer.Playback.SeekFrame(frame);
                 viewer.Rig.Reset();
-                if (zoom != 1f) viewer.Rig.ZoomBy(zoom);
+                if (zoom < 0) { viewer.Rig.Pitch = 0.03f; viewer.Rig.ZoomBy(0.5f); }
+                else if (zoom != 1f) viewer.Rig.ZoomBy(zoom);
                 viewer.SnapCamera();
+                // (slice L3: a grass-level shot: the same camera, dropped to 0.4 m and level, the ground the grass stands on)
+                viewer.AfterCameraPlaced = low ? v => { Transform t = v.ViewCamera.transform; Vector3 f = t.forward; f.y = 0.04f; t.position = new Vector3(t.position.x, 0.4f, t.position.z); t.rotation = Quaternion.LookRotation(f.normalized); } : (System.Action<BattleViewer>)null;
                 Texture2D shot = Render(viewer, target);
-                string path = Path.Combine(outDir, fight + "-f" + frame + (zoom != 1f ? "-close" : "") + "-" + (official ? "official" : "classic") + "-" + Width + "x" + Height + ".png");
+                string path = Path.Combine(outDir, fight + "-f" + frame + (zoom < 0 ? "-low" : zoom != 1f ? "-close" : "") + (low ? "-grass" : "") + "-" + (official ? "official" : "classic") + "-" + Width + "x" + Height + ".png");
                 File.WriteAllBytes(path, shot.EncodeToPNG());
                 Debug.Log("[capture] exposure " + Hacs.Viewer.Env.EnvRig.LastExposure + " " + path + " (" + viewer.Bodies.Instances + " bodies in " + viewer.Bodies.Calls + " calls, " + viewer.Figures.Instances + " pieces in " + viewer.Figures.Calls + " calls)");
+                UnityEngine.Object.DestroyImmediate(shot);
+                return true;
+            });
+        }
+
+        /// <summary>
+        /// Slice G7b: the first horse of -captureFight (mounted), at each of -captureFrames (0,150,300), from three cameras laid on it:
+        /// three-quarter, side, and close on the head and saddle. Written as fight-horse-f{frame}-{view}-1600x900.png.
+        /// </summary>
+        public static void CaptureHorse()
+        {
+            string outDir = Argument("-captureOut") ?? throw new ArgumentException("-captureOut <dir> is required");
+            string fight = Argument("-captureFight") ?? "mounted";
+            int rider = int.Parse(Argument("-captureRider") ?? "-1");
+            int[] frames = Array.ConvertAll((Argument("-captureFrames") ?? "0,150,300").Split(','), int.Parse);
+            Directory.CreateDirectory(outDir);
+            BattleViewer viewer = OpenScene();
+            var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
+            viewer.ViewCamera.targetTexture = target;
+            viewer.ViewCamera.aspect = Width / (float)Height;
+            viewer.Open(Array.IndexOf(FightKeys(viewer), fight));
+            viewer.Playback.Playing = false;
+            if (rider < 0)
+                for (int i = 0; i < viewer.Source.FighterCount && rider < 0; i++)
+                    if (HorseRenderer.CanDraw(viewer.Source.Fighter(i))) rider = i;
+            string[] views = { "threequarter", "side", "head" };
+            var shots = new System.Collections.Generic.Queue<(int Frame, int View)>();
+            foreach (int frame in frames) for (int v = 0; v < views.Length; v++) shots.Enqueue((frame, v));
+            (int Frame, int View) now = default;
+            viewer.AfterCameraPlaced = v =>
+            {
+                FrameBuffer buffer = v.Drawn;
+                HorseInfo horse = v.Source.Fighter(rider).Horse;
+                int p = buffer.HorseOffset[rider] + horse.PoseAt;
+                float x = buffer.Horse[p], z = -buffer.Horse[p + 1];
+                float yaw = Mathf.Atan2(buffer.Horse[p + 3], buffer.Horse[p + 2]);
+                var forward = new Vector3(Mathf.Cos(yaw), 0, Mathf.Sin(yaw));
+                var side = new Vector3(forward.z, 0, -forward.x);
+                float w = horse.Withers;
+                Vector3 centre = new Vector3(x, w * 0.7f, z);
+                Vector3 at, from;
+                switch (now.View)
+                {
+                    case 0: from = centre + (forward * 0.9f + side * 1.1f) * (w * 1.9f) + Vector3.up * w * 0.35f; at = centre; break;
+                    case 1: from = centre + side * (w * 3.2f); at = centre; break;
+                    default: at = centre + forward * (w * 0.55f) + Vector3.up * (w * 0.25f); from = at + (forward * 0.7f + side * 0.7f) * (w * 1.5f) + Vector3.up * w * 0.15f; break;
+                }
+                Transform t = v.ViewCamera.transform;
+                t.position = from;
+                t.LookAt(at);
+            };
+            RunPerTick(() =>
+            {
+                if (shots.Count == 0) { viewer.AfterCameraPlaced = null; viewer.ViewCamera.targetTexture = null; target.Release(); return false; }
+                now = shots.Dequeue();
+                viewer.Playback.SeekFrame(now.Frame);
+                viewer.SnapCamera();
+                Texture2D shot = Render(viewer, target);
+                string path = Path.Combine(outDir, fight + "-horse-f" + now.Frame + "-" + views[now.View] + "-" + Width + "x" + Height + ".png");
+                File.WriteAllBytes(path, shot.EncodeToPNG());
+                Debug.Log("[capture] " + path);
                 UnityEngine.Object.DestroyImmediate(shot);
                 return true;
             });
@@ -109,6 +174,7 @@ namespace Hacs.Viewer.Editor
             var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
             viewer.ViewCamera.targetTexture = target;
             viewer.ViewCamera.aspect = Width / (float)Height;
+            ArenaView.NoPlants = Argument("-noplants") != null;
             var timer = Stopwatch.StartNew();
             var source = RecordedJsFrames.FromFile(file);
             double loadMs = timer.Elapsed.TotalMilliseconds;
@@ -162,7 +228,7 @@ namespace Hacs.Viewer.Editor
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.OpenScene(ViewerSceneBuilder.ScenePath);
             var viewer = UnityEngine.Object.FindAnyObjectByType<BattleViewer>() ?? throw new InvalidOperationException("no BattleViewer in " + ViewerSceneBuilder.ScenePath);
-            foreach (string name in new[] { BattleViewer.InstancedShader, BattleViewer.SkinnedShader, "Hacs/SkyEnv", "Hacs/EnvPost", "Hacs/SteelCube" })
+            foreach (string name in new[] { BattleViewer.InstancedShader, BattleViewer.SkinnedShader, "Hacs/SkyEnv", "Hacs/EnvPost", "Hacs/SteelCube", "Hacs/Grass", "Hacs/Crowns", "Hacs/Trunks", "Hacs/Rocks", "Hacs/Land" })
             {
                 Shader shader = Shader.Find(name) ?? throw new InvalidOperationException("shader " + name + " is missing");
                 if (!ShaderUtil.ShaderHasError(shader)) continue;

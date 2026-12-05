@@ -14,7 +14,7 @@ namespace Hacs.Viewer
     /// A closed helm (render.js CLOSED_HELMS) shows no head; a man without a cast (a v1 to v7 file, or a made face) keeps G1's ball.
     /// The JS's axes are mirrored for Unity (z negated, each triangle wound the other way, the tangent's sign turned), the head's matrix is S M S.
     /// </summary>
-    public sealed class HeadRenderer : IDisposable
+    public sealed partial class HeadRenderer : IDisposable
     {
         /// <summary>render.js: the head is seated this far down its bone (of his head's radius) and drawn this much larger than the body's head.</summary>
         public const double HeadSeat = 0.18 - 0.13, HeadSize = 1.12, HeadSmaller = 0.045;
@@ -29,6 +29,7 @@ namespace Hacs.Viewer
             public HeadMesh Head;
             public double Radius, Ratio = 1;
             public bool Far;
+            public HeadFace Face;
         }
 
         private sealed class HeadMesh
@@ -37,6 +38,9 @@ namespace Hacs.Viewer
             public bool Painted, HasFar;
             public MaterialPropertyBlock Block;
             public double Radius;
+            public Vector3[] Points;
+            public Color BaseSkin;
+            public HeadGeometry Geometry;
         }
 
         private readonly Material _full, _painted;
@@ -60,6 +64,12 @@ namespace Hacs.Viewer
 
         /// <summary>Whether fighter <paramref name="i"/>'s head is drawn here (so G1's ball is not).</summary>
         public bool Draws(int i) => i < _men.Length && _men[i] != null && _men[i].Draws;
+
+        /// <summary>The lattice head of fighter <paramref name="i"/> as built for him (HelmetFit measures it), or null: a crowd man's shared coarse head, a closed helm's, none.</summary>
+        public HeadGeometry GeometryOf(int i) => i < _men.Length && _men[i] != null && !_men[i].Crowd ? _men[i].Head?.Geometry : null;
+
+        /// <summary>A crowd man's head radius over his template's (1 for the rest): the scale his helmet takes with his head.</summary>
+        public double RatioOf(int i) => i < _men.Length && _men[i] != null ? _men[i].Ratio : 1;
 
         public void Build(IFrameSource source, BodyRenderer bodies)
         {
@@ -98,9 +108,11 @@ namespace Hacs.Viewer
                 }
                 else
                 {
-                    HeadMesh mine = Make(HeadGeometries.Build(_data, face, female, man.Radius, painted: false), face, female, info.Name);
+                    HeadGeometry geometry = HeadGeometries.Build(_data, face, female, man.Radius, painted: false);
+                    HeadMesh mine = Make(geometry, face, female, info.Name);
                     _owned.Add(mine);
                     man.Head = mine;
+                    if (source.HasExprFor(i)) AttachFace(man, mine, geometry, i);
                 }
             }
         }
@@ -135,7 +147,7 @@ namespace Hacs.Viewer
             if (far) mesh.SetTriangles(Wound(g.Far, g.Ears), 1, false);
             mesh.RecalculateBounds();
             Vertices += n;
-            var head = new HeadMesh { Mesh = mesh, Painted = g.Painted, HasFar = far, Radius = g.Radius };
+            var head = new HeadMesh { Mesh = mesh, Painted = g.Painted, HasFar = far, Radius = g.Radius, Geometry = g.Painted ? null : g };
             if (!g.Painted) head.Block = Block(record, female, g.Scalp);
             return head;
         }
@@ -263,6 +275,7 @@ namespace Hacs.Viewer
             _templates.Clear();
             _crowd = new Dictionary<HeadMesh, List<Matrix4x4>>();
             _men = Array.Empty<Man>();
+            _drivenTo = -1;
             Vertices = 0;
         }
 

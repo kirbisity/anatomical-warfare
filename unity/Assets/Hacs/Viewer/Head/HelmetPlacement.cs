@@ -14,15 +14,16 @@ namespace Hacs.Viewer
 
         /// <summary>
         /// The head group's matrix (render.js:4820-4822): the head bone's frame as rig.js frameMatrix has it, its origin moved down the bone's y by
-        /// headRadius * HEAD_SEAT, its x, y and z columns times HEAD_SCALE (Matrix4.scale). Column-major, three.js's order, into <paramref name="m"/> at <paramref name="at"/>.
+        /// headRadius * HEAD_SEAT, its x, y and z columns times HEAD_SCALE (Matrix4.scale), times <paramref name="ratio"/> for a crowd man drawn on his template's head (HeadRenderer.Ratio). Column-major, three.js's order, into <paramref name="m"/> at <paramref name="at"/>.
         /// </summary>
-        public static void Head(in BoneFrame head, double headRadius, double[] m, int at = 0)
+        public static void Head(in BoneFrame head, double headRadius, double[] m, int at = 0, double ratio = 1)
         {
             double seat = headRadius * HeadSeat;
             var frame = head;
             frame.Origin = new D3(head.Origin.X - head.Y.X * seat, head.Origin.Y - head.Y.Y * seat, head.Origin.Z - head.Y.Z * seat);
             Rig.FrameMatrix(frame, m, at);
-            for (int k = 0; k < 12; k++) m[at + k] *= HeadScale;
+            double scale = HeadScale * ratio;
+            for (int k = 0; k < 12; k++) m[at + k] *= scale;
         }
 
         /// <summary>The hips group's matrix (render.js:4826): the pelvis bone's frame with its origin at the pelvis particle.</summary>

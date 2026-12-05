@@ -26,6 +26,7 @@ namespace Hacs.Viewer.Tests
         private class ManRow
         {
             public string key, headRadius, heightM, headKind, design;
+            public bool full;
             public GRecord record;
             public PieceRow[] pieces;
             public PlacementRow[] placements;
@@ -35,7 +36,8 @@ namespace Hacs.Viewer.Tests
         private class PieceRow
         {
             public string key, group, sheet, sha256, positions, normals, uv, rgba, rough, metal, indices;
-            public int anchor, mode, relief, vertices, triangles;
+            public int anchor, mode, relief, vertices, triangles, flags;
+            public string fitKind;
             public bool cut;
             public uint tint;
             public double[] box;
@@ -91,7 +93,8 @@ namespace Hacs.Viewer.Tests
         {
             PieceRow[] want = AllPieces();
             Assert.AreEqual(want.Length, Meshes.Pieces.Length, "pieces");
-            Assert.AreEqual(10, want.Length, "the duel's two men have ten pieces between them");
+            Assert.AreEqual(70, Gold.men.Length, "every pilot man whose crowd template is himself");
+            Assert.AreEqual(12, Array.FindAll(want, w => w.key.StartsWith("duel/")).Length, "the duel's two men: the sallet man's five pieces, the samurai's seven");
             using SHA256 sha = SHA256.Create();
             for (int m = 0; m < want.Length; m++)
             {
@@ -114,6 +117,10 @@ namespace Hacs.Viewer.Tests
                     for (int k = 0; k < 3; k++) { box[k] = Mathf.Min(box[k], got.Positions[i + k]); box[3 + k] = Mathf.Max(box[3 + k], got.Positions[i + k]); }
                 for (int k = 0; k < 6; k++) Assert.AreEqual(w.box[k], box[k], 1e-6, at + " box " + k);
                 Assert.GreaterOrEqual(w.agree, 0.99, at + ": the winding agrees with the normals");
+                Assert.AreEqual(w.flags, got.Flags, at + " flags: war mask, mask piece, hangs, fitted, instanced");
+                Assert.AreEqual(w.fitKind, got.FitKind, at + " fit kind");
+                // (only the duel's two men are written whole: the others are held to their counts, box and the bytes' sha256)
+                if (w.positions.Length == 0) continue;
                 Assert.AreEqual(F32s(w.positions), got.Positions, at + " positions");
                 Assert.AreEqual(F32s(w.normals), got.Normals, at + " normals");
                 Assert.AreEqual(F32s(w.uv), got.Uv, at + " uv");
@@ -130,6 +137,7 @@ namespace Hacs.Viewer.Tests
         {
             foreach (ManRow man in Gold.men)
             {
+                if (!man.full) continue;
                 var groups = new System.Collections.Generic.HashSet<string>();
                 foreach (HelmetPiece p in Meshes.Pieces) if (p.Man == man.key) groups.Add(p.Group);
                 Assert.IsTrue(groups.Contains("headgear"), man.key + " headgear");
@@ -141,6 +149,10 @@ namespace Hacs.Viewer.Tests
             Assert.GreaterOrEqual(Meshes.IndexOf("duel/1:hilt:wakizashi:0"), 0, "the wakizashi's hilt, apart");
             Assert.AreEqual("knightSallet", Meshes.Pieces[Meshes.IndexOf("duel/0:headgear:0")].Sheet, "the sallet wears its sheet: the page's helmet, not the fallback");
             Assert.AreEqual(HelmetMeshFile.ModeLacquer, Meshes.Pieces[Meshes.IndexOf("duel/1:headgear:1")].Mode, "the menpo is lacquer on its sheet");
+            HelmetPiece[] samurai = Array.FindAll(Meshes.Pieces, p => p.Key.StartsWith("duel/1:headgear:"));
+            Assert.IsTrue(samurai[1].WarMask && !samurai[0].WarMask, "the menpo is the war mask, which the fit draws out clear of the face");
+            Assert.IsTrue(samurai[2].MaskPiece && samurai[3].MaskPiece, "the two hooks are set on the mask and move with it");
+            Assert.IsTrue(samurai[0].Fitted && samurai[0].FitKind == "kabuto", "the bowl is the fitted helmet");
         }
 
         [Test]
@@ -201,6 +213,7 @@ namespace Hacs.Viewer.Tests
             double most = 0;
             foreach (ManRow man in Gold.men)
             {
+                if (man.placements == null || man.placements.Length == 0) continue;
                 BodyRecord body = RecordOf(man.record);
                 var rig = new Rig(body);
                 var frames = new BoneFrame[Rig.BoneCount];
@@ -345,14 +358,14 @@ namespace Hacs.Viewer.Tests
             Assert.IsTrue(renderer.Has("duel/0"));
             Assert.IsFalse(renderer.Has("duel/7"));
             Assert.AreEqual(5, renderer.PiecesOf("duel/0").Length);
-            Assert.AreEqual(5, renderer.PiecesOf("duel/1").Length);
+            Assert.AreEqual(7, renderer.PiecesOf("duel/1").Length, "the samurai: bowl, menpo, two hooks, crest, scabbard, hilt");
             Matrix4x4 head = Matrix4x4.identity, hips = Matrix4x4.identity;
             renderer.Begin();
             renderer.Add("duel/0", head, hips);
             renderer.Add("duel/1", head, hips);
             renderer.Add("duel/9", head, hips);
             renderer.End();
-            Assert.AreEqual(10, renderer.Instances, "every piece of both men once");
+            Assert.AreEqual(12, renderer.Instances, "every piece of both men once");
             ulong plume = 1UL << meshes.GroupOf(Meshes.IndexOf("duel/0:prop:plume:0"));
             renderer.Begin();
             renderer.Add("duel/0", head, hips, plume);

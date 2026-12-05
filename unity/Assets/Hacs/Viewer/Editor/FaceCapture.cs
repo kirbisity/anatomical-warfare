@@ -77,7 +77,7 @@ namespace Hacs.Viewer.Editor
                     string path = Path.Combine(outDir, "face-" + now.Fight + "-m" + now.Man + "-f" + now.Frame + ".png");
                     File.WriteAllBytes(path, image.EncodeToPNG());
                     FaceRecord face = info.Body?.Face;
-                    Debug.Log("[faces] " + path + ": " + info.Name + ", helm '" + face?.HelmKind + "' flags " + face?.HelmFlags + ", face " + (face?.Cast != null ? viewer.Source.Fighter(now.Man).Body.Face.Cast.Face + "" : "none") + ", crowd " + viewer.Bodies.CrowdMan(now.Man) + ", heads drawn " + viewer.Heads?.Instances + " in " + viewer.Heads?.Calls + " calls");
+                    Debug.Log("[faces] " + path + ": " + info.Name + ", helm '" + face?.HelmKind + "' flags " + face?.HelmFlags + ", face " + (face?.Cast != null ? viewer.Source.Fighter(now.Man).Body.Face.Cast.Face + "" : "none") + ", crowd " + viewer.Bodies.CrowdMan(now.Man) + ", heads drawn " + viewer.Heads?.Instances + " in " + viewer.Heads?.Calls + " calls, helmet pieces " + viewer.Helmets?.Instances + " in " + viewer.Helmets?.Calls + " calls, man draws " + viewer.Helmets?.Draws(viewer.Source, now.Man, viewer.Bodies));
                     UnityEngine.Object.DestroyImmediate(image);
                 }
                 catch (Exception e)

@@ -188,18 +188,21 @@ export function faceRecords(F, fighters, { crowd, leads }) {
   return records;
 }
 
-/** Write one record (`out`: the recorder's Writer). */
-// Steps over one fighter's FACE block (writeFace's layout below) in a raw HRPL buffer, for readers that don't draw faces (the goldens).
+/**
+ * Where a v9 FACE block ends: `at` is its start in `raw` (a Buffer), the result the byte after it. For the golden tools whose own readers walk a
+ * replay's fighter blocks (they want the fighter after, not the face).
+ */
 export function skipFace(raw, at) {
   const str = () => { at += 1 + raw[at]; };
   str();
   at += 1 + 6 * 8;
-  if (raw[at++] === 0) return at;
-  at += 2 + 4 + 4 + 4 + 3 * 8 + 6 * 8 + 8;
+  if (!raw[at++]) return at;
+  at += 2 + 3 * 4 + (3 + 6 + 1) * 8;
   str(); str(); str(); str();
   return at + 8;
 }
 
+/** Write one record (`out`: the recorder's Writer). */
 export function writeFace(out, record) {
   out.str(record.helm.kind);
   out.u8(record.helm.flags);
