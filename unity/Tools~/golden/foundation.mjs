@@ -38,6 +38,18 @@ const fixedInputs = [[1.005, 2], [2.5, 0], [-2.5, 0], [0.5, 0], [1.5, 0], [-0.5,
   [0, 2], [-0, 2], [0, 0], [-0.0001, 2], [-0.0001, 0], [0.0001, 2], [123.456, 0], [123.456, 1], [123.456, 5], [1 / 3, 10], [2 / 3, 3], [0.1, 20], [0.3, 17], [1.1, 100],
   [5e-324, 100], [1e-7, 2], [1e-7, 10], [0.000001, 7], [1e20, 2], [123456789012345680000, 2], [999999999999999900000, 0], [1e21, 2], [-1e21, 2], [1.5e300, 0], [1.2345e25, 3],
   [2 ** 52 + 1, 1], [2 ** 53 + 2, 0], [NaN, 2], [Infinity, 2], [-Infinity, 2], [0.5, 1], [1e21 - 1e5, 0], [35.855, 2], [-1.005, 2]];
+// the exponent form of toFixed at 1e21 and above (shortest round-trip digits: 16 and 17 digit cases, powers of two) and 400 random doubles over the range
+fixedInputs.push([1.2345678901234567e21, 2], [2 ** 70, 2], [2 ** 100, 0], [2 ** 1023, 2], [1.7976931348623157e308, 2], [1.0000000000000001e22, 0], [9.999999999999999e22, 2], [1e23, 2], [123456789012345680000000, 2], [-(2 ** 80), 1]);
+{
+  const view = new DataView(new ArrayBuffer(8));
+  let state = 99;
+  const word = () => (state = (Math.imul(state, 1103515245) + 12345) >>> 0);
+  for (let i = 0; i < 400; i += 1) {
+    view.setUint32(0, (0x444 + (word() >>> 16) % 0x3ba) * 0x100000 + (word() & 0xfffff)); // exponent 0x444..0x7fd: 2^69 .. 2^1022
+    view.setUint32(4, word());
+    fixedInputs.push([view.getFloat64(0), 2]);
+  }
+}
 const toFixed = fixedInputs.map(([x, digits]) => ({ x: f64(x), digits, expect: x.toFixed(digits) }));
 
 // ---- Js.StableSort: arrays of keys with many ties; `order` is the indices as the JS sort puts them
@@ -105,4 +117,64 @@ for (const file of readdirSync(join(root, 'data')).filter((name) => name.endsWit
 numberTexts.push(...[...dataTokens].sort());
 const numbers = numberTexts.map((text) => ({ text, expect: f64(Number(text)) }));
 
-writeGolden('foundation', { rng, fnv, round, toFixed, sort, orderedMap, or, orStrings, toUint32, numbers });
+// ---- Js.StableSort with a numeric comparator (a - b): fractional differences, Infinity sentinels (Infinity - Infinity is NaN: a tie)
+const sortNumbers = (keys) => ({ keys: keys.map(f64), order: keys.map((_, index) => index).sort((a, b) => keys[a] - keys[b]) });
+const fraction = () => ((lcg = (Math.imul(lcg, 1103515245) + 12345) >>> 0) >>> 8) / 2 ** 24;
+const sortDouble = [sortNumbers([0.5, 0.25, 0.75, 0.25, 0.5]), sortNumbers([1e-9, 2e-9, 1e-9, 0, -0, -1e-9]), sortNumbers([Infinity, 1, Infinity, -Infinity, 3, -Infinity, Infinity, 0]),
+  sortNumbers([Infinity, Infinity, Infinity]), sortNumbers(Array.from({ length: 300 }, () => Math.round(fraction() * 8) / 8)), sortNumbers(Array.from({ length: 300 }, () => (fraction() < 0.1 ? Infinity : Math.round(fraction() * 5) / 4)))];
+
+// ---- Js.Max / Js.Min / Js.Sign over the edge values
+const edges = [0, -0, 1, -1, 0.5, -0.5, NaN, Infinity, -Infinity, 5e-324, -5e-324, 2 ** 53];
+const maxMin = edges.flatMap((a) => edges.map((b) => ({ a: f64(a), b: f64(b), max: f64(Math.max(a, b)), min: f64(Math.min(a, b)) })));
+const sign = edges.map((x) => ({ x: f64(x), expect: f64(Math.sign(x)) }));
+
+// ---- JsMath.Hypot (V8's algorithm, so bit-exact): edges (infinity beside NaN, zeros, overflow and underflow ranges), then 1500 spread pairs and 1500 triples
+const hypotEdges = [0, -0, 1, -3, 4, NaN, Infinity, -Infinity, 1e200, -1e200, 1e-200, 5e-324, 1.7976931348623157e308, 0.1, 1e154, 3e-170];
+const hypot = [];
+for (const a of hypotEdges) for (const b of hypotEdges) hypot.push({ args: [f64(a), f64(b)], expect: f64(Math.hypot(a, b)) });
+for (const a of [1, 0, NaN, Infinity, 1e200, 3]) for (const b of [2, -0, NaN, -Infinity, 1e200]) for (const c of [3, 0, NaN, 1e200, 4]) hypot.push({ args: [f64(a), f64(b), f64(c)], expect: f64(Math.hypot(a, b, c)) });
+const spread = () => (fraction() - 0.5) * 10 ** (Math.floor(fraction() * 40) - 20);
+for (let i = 0; i < 1500; i += 1) { const a = spread(), b = spread(); hypot.push({ args: [f64(a), f64(b)], expect: f64(Math.hypot(a, b)) }); }
+for (let i = 0; i < 1500; i += 1) { const a = spread(), b = spread(), c = spread(); hypot.push({ args: [f64(a), f64(b), f64(c)], expect: f64(Math.hypot(a, b, c)) }); }
+
+// ---- Live enumeration while the collection changes (for...of on a Map and a Set, for...in on an Object): what is visited, in what order,
+// with what value. `actions[key]` run once, the first time the loop is at that key.
+const applyOp = (target, op) => {
+  const set = target instanceof Set;
+  if (op[0] === 'set') (set ? target.add(op[1]) : target instanceof Map ? target.set(op[1], op[2]) : (target[op[1]] = op[2]));
+  else if (op[0] === 'delete') (target instanceof Map || set ? target.delete(op[1]) : delete target[op[1]]);
+  else if (op[0] === 'clear') (target instanceof Map || set ? target.clear() : Object.keys(target).forEach((key) => delete target[key]));
+};
+const manyKeys = Array.from({ length: 40 }, (_, i) => [`k${i}`, i]);
+const scenarios = [
+  ['set a later value', [['a', 1], ['b', 2], ['c', 3]], { a: [['set', 'b', 20]] }],
+  ['add a key', [['a', 1], ['b', 2]], { a: [['set', 'd', 4]] }],
+  ['delete a later key', [['a', 1], ['b', 2], ['c', 3]], { a: [['delete', 'b']] }],
+  ['delete and re-add the current key', [['a', 1], ['b', 2]], { a: [['delete', 'a'], ['set', 'a', 9]] }],
+  ['delete and re-add an earlier key', [['a', 1], ['b', 2], ['c', 3]], { b: [['delete', 'a'], ['set', 'a', 7]] }],
+  ['re-add a deleted later key goes last', [['a', 1], ['b', 2], ['c', 3]], { a: [['delete', 'b'], ['set', 'b', 8]] }],
+  ['set the current key', [['a', 1], ['b', 2]], { a: [['set', 'a', 5]] }],
+  ['clear then add', [['a', 1], ['b', 2], ['c', 3]], { a: [['clear'], ['set', 'x', 4]] }],
+  ['clear', [['a', 1], ['b', 2], ['c', 3]], { b: [['clear']] }],
+  ['delete many and add many', manyKeys, { k0: [...manyKeys.slice(1, 36).map(([key]) => ['delete', key]), ...Array.from({ length: 40 }, (_, i) => ['set', `n${i}`, 100 + i])] }],
+  ['integer-like keys', [['b', 1], ['2', 2], ['1', 3], ['a', 4], ['10', 5]], { b: [['set', '0', 9], ['delete', '1'], ['set', 'c', 6]] }],
+];
+const visit = (kind, init, actions) => {
+  const seen = [];
+  const done = new Set();
+  const after = (key, target) => { if (actions[key] && !done.has(key)) { done.add(key); for (const op of actions[key]) applyOp(target, op); } };
+  if (kind === 'map') {
+    const map = new Map(init);
+    for (const [key, value] of map) { seen.push(`${key}=${value}`); after(key, map); }
+  } else if (kind === 'set') {
+    const set = new Set(init.map(([key]) => key));
+    for (const key of set) { seen.push(key); after(key, set); }
+  } else {
+    const object = Object.fromEntries(init);
+    for (const key in object) { seen.push(`${key}=${object[key]}`); after(key, object); }
+  }
+  return seen;
+};
+const iteration = ['map', 'set', 'object'].flatMap((kind) => scenarios.map(([name, init, actions]) => ({ kind, name, init, actions, expect: visit(kind, init, actions) })));
+
+writeGolden('foundation', { rng, fnv, round, toFixed, sort, sortDouble, maxMin, sign, hypot, iteration, orderedMap, or, orStrings, toUint32, numbers });

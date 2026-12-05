@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The .NET side of the old-vs-new benchmark: `dotnet run` in unity/bench, Release (Tools~/bench/run.ps1 runs it with the Node side).
-       Hacs.Sim's sources are linked by glob, so it times the code Unity compiles. One workload per module, as Tools~/bench/bench.mjs. -->
+       It references the Hacs.Sim library project (netstandard2.1, the code Unity compiles). One workload per module, as Tools~/bench/bench.mjs. -->
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -16,8 +16,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="..\Assets\Hacs\Sim\Core\**\*.cs" Link="Core\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="Program.cs" />
+    <ProjectReference Include="..\dotnet-sim\core\Hacs.Sim.csproj" />
   </ItemGroup>
 
 </Project>

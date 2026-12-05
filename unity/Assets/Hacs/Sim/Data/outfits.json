@@ -16,7 +16,13 @@
       "label": "Pro trunks",
       "bottom": {
        "kind": "trunks",
-       "color": "corner"
+       "color": "corner",
+       "trim": "#efece4",
+       "stripe": "#efece4",
+       "rise": 0.34,
+       "band": 0.15,
+       "reach": 0.5,
+       "loose": 1.16
       },
       "top": {
        "kind": "sportsBra",
@@ -25,7 +31,51 @@
       },
       "feet": {
        "kind": "boxingBoot",
-       "color": "#17171c"
+       "color": "#17171c",
+       "high": true
+      }
+     },
+     {
+      "label": "Muay Thai shorts",
+      "bottom": {
+       "kind": "trunks",
+       "color": "corner",
+       "trim": "#f1d36a",
+       "rise": 0.27,
+       "band": 0.07,
+       "reach": 0.3,
+       "loose": 1.42
+      },
+      "top": {
+       "kind": "sportsBra",
+       "color": "corner",
+       "female": true
+      },
+      "feet": {
+       "kind": "bare",
+       "ankles": "#17171c"
+      },
+      "prajioud": true,
+      "rope": "#b8302c"
+     },
+     {
+      "label": "Kickboxing trunks",
+      "bottom": {
+       "kind": "trunks",
+       "color": "corner",
+       "trim": "#16161a",
+       "rise": 0.26,
+       "band": 0.08,
+       "reach": 0.34,
+       "loose": 1.16
+      },
+      "top": {
+       "kind": "sportsBra",
+       "color": "corner",
+       "female": true
+      },
+      "feet": {
+       "kind": "bare"
       }
      }
     ]
@@ -62,7 +112,13 @@
       "label": "Fight trunks",
       "bottom": {
        "kind": "trunks",
-       "color": "#16161a"
+       "color": "#16161a",
+       "trim": "#5a5d66",
+       "stripe": "#5a5d66",
+       "rise": 0.22,
+       "band": 0.06,
+       "reach": 0.74,
+       "loose": 1.2
       },
       "top": {
        "kind": "sportsBra",
@@ -71,7 +127,9 @@
       },
       "feet": {
        "kind": "bare"
-      }
+      },
+      "drawnGloves": "mma",
+      "gloves": "#141416"
      }
     ]
    },
@@ -165,7 +223,9 @@
       "extras": [
        {
         "kind": "sagari",
-        "color": "#1a1a1d"
+        "color": "#1a1a1d",
+        "count": 17,
+        "sag": 0.3
        }
       ],
       "feet": {
@@ -365,11 +425,13 @@
        "kind": "jacket",
        "color": "#16171b",
        "zip": true,
-       "trim": "#e9e9ec"
+       "trim": "#e9e9ec",
+       "stripe": "#e9e9ec"
       },
       "bottom": {
        "kind": "joggers",
-       "color": "#1c1c20"
+       "color": "#1c1c20",
+       "stripe": "#e9e9ec"
       },
       "head": {
        "kind": "beanie",
@@ -386,11 +448,13 @@
        "kind": "jacket",
        "color": "#7a1a20",
        "zip": true,
-       "trim": "#e9e9ec"
+       "trim": "#e9e9ec",
+       "stripe": "#e9e9ec"
       },
       "bottom": {
        "kind": "joggers",
-       "color": "#26262b"
+       "color": "#26262b",
+       "stripe": "#7a1a20"
       },
       "head": {
        "kind": "beanie",
@@ -1345,6 +1409,145 @@
        "kind": "sabaton",
        "color": "#7a5a42"
       }
+     },
+     {
+      "label": "Kirbisity proof harness, blued black",
+      "top": {
+       "kind": "longsleeve",
+       "color": "#141416"
+      },
+      "bottom": {
+       "kind": "tights",
+       "color": "#141416"
+      },
+      "armor": {
+       "kind": "plate",
+       "color": "#262a32",
+       "fluted": "sprays",
+       "decor": {
+        "kind": "brass",
+        "gold": "#d4a640"
+       },
+       "gold": "#d4a640"
+      },
+      "head": {
+       "kind": "bascinet",
+       "color": "#262a32",
+       "pointed": false,
+       "design": "burgonet",
+       "decor": {
+        "kind": "brass",
+        "gold": "#d4a640"
+       },
+       "gold": "#d4a640",
+       "comb": "peaked",
+       "wings": "great",
+       "wingColor": "#4a505c",
+       "wingTrim": "#d4a640"
+      },
+      "feet": {
+       "kind": "sabaton",
+       "color": "#262a32",
+       "decor": {
+        "kind": "brass",
+        "gold": "#d4a640"
+       },
+       "gold": "#d4a640"
+      },
+      "fit": "tight",
+      "chosen": true
+     },
+     {
+      "label": "Kirbisity proof harness, gilt arabesque",
+      "top": {
+       "kind": "longsleeve",
+       "color": "#141416"
+      },
+      "bottom": {
+       "kind": "tights",
+       "color": "#141416"
+      },
+      "armor": {
+       "kind": "plate",
+       "color": "#5c6068",
+       "fluted": false,
+       "decor": {
+        "kind": "etched",
+        "gold": "#d4a640"
+       },
+       "gold": "#d4a640"
+      },
+      "head": {
+       "kind": "bascinet",
+       "color": "#5c6068",
+       "pointed": false,
+       "design": "burgonet",
+       "decor": {
+        "kind": "etched",
+        "gold": "#d4a640"
+       },
+       "gold": "#d4a640",
+       "comb": "crescent",
+       "wings": "small",
+       "wingColor": "#d4a640"
+      },
+      "feet": {
+       "kind": "sabaton",
+       "color": "#5c6068",
+       "decor": {
+        "kind": "etched",
+        "gold": "#d4a640"
+       },
+       "gold": "#d4a640"
+      },
+      "fit": "tight",
+      "chosen": true
+     },
+     {
+      "label": "Kirbisity lord's harness, black and gold",
+      "top": {
+       "kind": "longsleeve",
+       "color": "#141416"
+      },
+      "bottom": {
+       "kind": "tights",
+       "color": "#141416"
+      },
+      "armor": {
+       "kind": "plate",
+       "color": "#1c1e24",
+       "fluted": "sprays",
+       "decor": {
+        "kind": "etched",
+        "gold": "#d8ac48"
+       },
+       "gold": "#d8ac48"
+      },
+      "head": {
+       "kind": "bascinet",
+       "color": "#1c1e24",
+       "pointed": false,
+       "design": "burgonet",
+       "decor": {
+        "kind": "embossed",
+        "gold": "#d8ac48"
+       },
+       "gold": "#d8ac48",
+       "comb": "peaked",
+       "wings": "great",
+       "wingColor": "#d8ac48"
+      },
+      "feet": {
+       "kind": "sabaton",
+       "color": "#1c1e24",
+       "decor": {
+        "kind": "etched",
+        "gold": "#d8ac48"
+       },
+       "gold": "#d8ac48"
+      },
+      "fit": "tight",
+      "chosen": true
      }
     ]
    },
@@ -2123,6 +2326,36 @@
        "kind": "turnshoe",
        "color": "#3a2a1c"
       }
+     },
+     {
+      "label": "Kirbisity brigandine, black",
+      "top": {
+       "kind": "longsleeve",
+       "color": "#141416"
+      },
+      "bottom": {
+       "kind": "tights",
+       "color": "#101012",
+       "stuff": "leather"
+      },
+      "armor": {
+       "kind": "brigandine",
+       "color": "#454a53",
+       "cloth": "#16161a",
+       "gold": "#d4a640",
+       "mail": "#8d9097"
+      },
+      "head": {
+       "kind": "morion",
+       "color": "#3a3f48",
+       "plume": "#121214"
+      },
+      "feet": {
+       "kind": "compactBoot",
+       "color": "#101012"
+      },
+      "chosen": true,
+      "fit": "tight"
      }
     ]
    },
@@ -3102,6 +3335,37 @@
        "color": "#1a1b22"
       },
       "chosen": true
+     },
+     {
+      "label": "Black lacquer, buffalo horns",
+      "levelOnly": true,
+      "top": {
+       "kind": "longsleeve",
+       "color": "#141416"
+      },
+      "bottom": {
+       "kind": "pants",
+       "color": "#141416"
+      },
+      "armor": {
+       "kind": "toseiDo",
+       "color": "#0c0c0e",
+       "lace": "#131316",
+       "gold": "#1b1c21"
+      },
+      "head": {
+       "kind": "kabuto",
+       "color": "#0c0c0e",
+       "crest": "buffalo",
+       "mask": "red",
+       "lace": "#131316",
+       "gold": "#1b1c21",
+       "eyeGlow": "#ff2a14"
+      },
+      "feet": {
+       "kind": "kogake",
+       "color": "#141416"
+      }
      }
     ]
    },
@@ -9581,6 +9845,34 @@
        "kind": "ottomanBoot",
        "color": "#3a2416"
       }
+     },
+     {
+      "label": "Order light horse, black coat",
+      "chosen": true,
+      "top": {
+       "kind": "longsleeve",
+       "color": "#1c1c20"
+      },
+      "bottom": {
+       "kind": "pants",
+       "color": "#2a2622"
+      },
+      "armor": {
+       "kind": "mailMirror",
+       "color": "#8d9097",
+       "mail": "#6a6d73",
+       "gold": "#d8d2c4"
+      },
+      "head": {
+       "kind": "chichak",
+       "color": "#8d9097",
+       "gold": "#d8d2c4",
+       "mail": "#6a6d73"
+      },
+      "feet": {
+       "kind": "compactBoot",
+       "color": "#1c1c20"
+      }
      }
     ]
    },
@@ -9824,16 +10116,26 @@
      {
       "label": "Dobok",
       "top": {
-       "kind": "jacket",
-       "color": "#f2f2f0"
+       "kind": "dobok",
+       "color": "#f2f2f0",
+       "trim": "#141416"
       },
       "bottom": {
        "kind": "pants",
-       "color": "#f2f2f0"
+       "color": "#f2f2f0",
+       "trim": "#141416"
       },
       "feet": {
        "kind": "bare"
-      }
+      },
+      "belt": "#141416",
+      "extras": [
+       {
+        "kind": "sashEnds",
+        "color": "#141416",
+        "middle": true
+       }
+      ]
      }
     ]
    },
@@ -9846,30 +10148,50 @@
      {
       "label": "White",
       "top": {
-       "kind": "jacket",
-       "color": "#f0efe8"
+       "kind": "gi",
+       "color": "#f0efe8",
+       "trim": "#e2e0d6"
       },
       "bottom": {
        "kind": "pants",
-       "color": "#f0efe8"
+       "color": "#f0efe8",
+       "trim": "#141416"
       },
       "feet": {
        "kind": "bare"
-      }
+      },
+      "belt": "#141416",
+      "extras": [
+       {
+        "kind": "sashEnds",
+        "color": "#141416",
+        "middle": true
+       }
+      ]
      },
      {
       "label": "Blue",
       "top": {
-       "kind": "jacket",
-       "color": "#1f3f8a"
+       "kind": "gi",
+       "color": "#1f3f8a",
+       "trim": "#1a3576"
       },
       "bottom": {
        "kind": "pants",
-       "color": "#1f3f8a"
+       "color": "#1f3f8a",
+       "trim": "#141416"
       },
       "feet": {
        "kind": "bare"
-      }
+      },
+      "belt": "#141416",
+      "extras": [
+       {
+        "kind": "sashEnds",
+        "color": "#141416",
+        "middle": true
+       }
+      ]
      }
     ]
    },
@@ -10070,6 +10392,103 @@
       "feet": {
        "kind": "compactBoot",
        "color": "#2a1d14"
+      }
+     },
+     {
+      "label": "Kirbisity pikeman, black",
+      "top": {
+       "kind": "longsleeve",
+       "color": "#16161a"
+      },
+      "bottom": {
+       "kind": "tights",
+       "color": "#101012",
+       "stuff": "leather"
+      },
+      "armor": {
+       "kind": "conquistador",
+       "color": "#454a53",
+       "mail": "#8d9097",
+       "cloth": "#16161a",
+       "cloth2": "#16161a",
+       "gold": "#d4a640"
+      },
+      "head": {
+       "kind": "morion",
+       "color": "#3a3f48",
+       "plume": "#121214"
+      },
+      "feet": {
+       "kind": "compactBoot",
+       "color": "#101012"
+      },
+      "chosen": true,
+      "fit": "tight"
+     },
+     {
+      "label": "Kirbisity light horse, mail, brigandine and breast",
+      "chosen": true,
+      "fit": "tight",
+      "top": {
+       "kind": "longsleeve",
+       "color": "#16161a"
+      },
+      "bottom": {
+       "kind": "tights",
+       "color": "#101012",
+       "stuff": "leather"
+      },
+      "armor": {
+       "kind": "orderLight",
+       "color": "#454a53",
+       "mail": "#8d9097",
+       "cloth": "#16161a",
+       "cloth2": "#16161a",
+       "steel": "#454a53",
+       "leather": "#141416",
+       "gold": "#d4a640"
+      },
+      "head": {
+       "kind": "kettleHat",
+       "design": "c",
+       "color": "#3a3f48",
+       "brim": 1.8,
+       "coif": true
+      },
+      "feet": {
+       "kind": "compactBoot",
+       "color": "#101012"
+      }
+     },
+     {
+      "label": "Kirbisity lay brother, small breast and morion",
+      "chosen": true,
+      "fit": "tight",
+      "top": {
+       "kind": "longsleeve",
+       "color": "#e6dfcf"
+      },
+      "bottom": {
+       "kind": "tights",
+       "color": "#101012",
+       "stuff": "leather"
+      },
+      "armor": {
+       "kind": "orderVest",
+       "color": "#454a53",
+       "cloth": "#16161a",
+       "cloth2": "#16161a",
+       "leather": "#141416",
+       "gold": "#d4a640"
+      },
+      "head": {
+       "kind": "morion",
+       "color": "#3a3f48",
+       "plume": "#121214"
+      },
+      "feet": {
+       "kind": "compactBoot",
+       "color": "#101012"
       }
      }
     ]
@@ -10345,6 +10764,34 @@
        "color": "#9aa0a8",
        "brim": 1.55,
        "tall": true
+      },
+      "feet": {
+       "kind": "turnshoe",
+       "color": "#2a1d14"
+      }
+     },
+     {
+      "label": "Order jack, iron cap",
+      "chosen": true,
+      "top": {
+       "kind": "longsleeve",
+       "color": "#1c1c20"
+      },
+      "bottom": {
+       "kind": "tights",
+       "color": "#2a2622"
+      },
+      "armor": {
+       "kind": "escaupil",
+       "color": "#d2ccbc",
+       "cloth": "#d2ccbc",
+       "cloth2": "#1c1c20"
+      },
+      "head": {
+       "kind": "kettleHat",
+       "design": "a",
+       "color": "#7d8087",
+       "brim": 1.6
       },
       "feet": {
        "kind": "turnshoe",
@@ -12159,6 +12606,55 @@
         "kind": "tatters"
        }
       ]
+     }
+    ]
+   },
+   "joseonCivilian": {
+    "skill": 0.1,
+    "levelOnly": true,
+    "faction": "street",
+    "label": "Joseon civilian — hanbok",
+    "movement": "good",
+    "fists": "bare",
+    "designs": [
+     {
+      "label": "Dopo, soot-grey",
+      "sex": "male",
+      "top": {
+       "kind": "dopo",
+       "color": "#5d5a53",
+       "trim": "#7f7b72",
+       "shirt": "#67645d"
+      },
+      "bottom": {
+       "kind": "pants",
+       "color": "#57534c"
+      },
+      "feet": {
+       "kind": "jipsin",
+       "color": "#77736a"
+      }
+     },
+     {
+      "label": "Jeogori and chima, soot-grey",
+      "sex": "female",
+      "top": {
+       "kind": "jeogori",
+       "color": "#6c665c",
+       "trim": "#7f7b72",
+       "shirt": "#77736a"
+      },
+      "bottom": {
+       "kind": "gown",
+       "shape": "chima",
+       "color": "#47433d",
+       "trim": "#3d3b37",
+       "stuff": "cotton"
+      },
+      "feet": {
+       "kind": "jipsin",
+       "color": "#77736a"
+      }
      }
     ]
    },

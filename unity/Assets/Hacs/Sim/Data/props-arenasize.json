@@ -59,6 +59,10 @@
     "halfX": 12,
     "halfZ": 8
    },
+   "hospitallerFort": {
+    "halfX": 15,
+    "halfZ": 10
+   },
    "jiangnan": {
     "halfX": 14,
     "halfZ": 9
@@ -82,12 +86,20 @@
     "halfX": 16,
     "halfZ": 11
    },
+   "edoMansion": {
+    "halfX": 18,
+    "halfZ": 10
+   },
    "agincourt": {
     "halfX": 50,
     "halfZ": 11.5
    },
    "cerignola": {
     "halfX": 32,
+    "halfZ": 11
+   },
+   "pearlRiver": {
+    "halfX": 22,
     "halfZ": 11
    },
    "lastgate": {

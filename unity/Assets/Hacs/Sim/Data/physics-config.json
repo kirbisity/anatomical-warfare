@@ -305,6 +305,14 @@
    },
    "rotationLead": 0.45,
    "staminaRecovery": 0.06,
+   "worn": {
+    "stamina": 0.6,
+    "recovery": 0.5,
+    "reaction": 0.06
+   },
+   "surprise": {
+    "near": 4
+   },
    "heat": {
     "core": 37,
     "heatCapacity": 3470,
@@ -403,6 +411,10 @@
       "air": -4,
       "humidity": 0.67
      },
+     "pyongyangNight": {
+      "air": -9,
+      "humidity": 0.75
+     },
      "byeokjegwan": {
       "air": 1,
       "humidity": 0.6
@@ -410,6 +422,10 @@
      "coastFort": {
       "air": 27,
       "humidity": 0.8
+     },
+     "hospitallerFort": {
+      "air": 23,
+      "humidity": 0.6
      },
      "nanjing1659": {
       "air": 25,
@@ -1270,7 +1286,25 @@
     "down": 0.6,
     "hipShare": 0.6
    },
+   "grappling": {
+    "untaught": 0.3,
+    "leverage": 1,
+    "least": 0.35,
+    "most": 2
+   },
+   "takedown": {
+    "from": 1.3,
+    "contact": 0.62,
+    "drop": 0.2,
+    "sprawl": 0.9,
+    "underStrike": 0.35,
+    "setup": 0.15,
+    "stuffed": 0.8,
+    "base": 0.1,
+    "push": 1.4
+   },
    "shoulderThrow": {
+    "kuzushi": 0.6,
     "bear": 0.7,
     "lift": 0.8,
     "pullShare": 0.5,
@@ -1677,6 +1711,10 @@
      "near": 10,
      "cannon": 3,
      "seconds": 1.2
+    },
+    "struck": {
+     "seconds": 2,
+     "joules": 100
     },
     "turn": {
      "into": 0.3,

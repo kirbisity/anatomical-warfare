@@ -318,13 +318,13 @@
     "pointFrom": 0,
     "label": "Spear",
     "hands": "two",
-    "length": 1.75,
-    "strikeFrom": 1.45,
-    "handle": 0.5,
+    "length": 2,
+    "strikeFrom": 1.7,
+    "handle": 0.6,
     "spacing": 0.45,
     "leadAhead": true,
-    "mass": 2.3,
-    "balance": 0.6,
+    "mass": 2.5,
+    "balance": 0.65,
     "radius": 0.018,
     "pointWidth": 0.04,
     "harm": {
@@ -347,6 +347,117 @@
     "threat": 3.8,
     "art": "artSpear",
     "grip": 0.5,
+    "setsForHorse": true
+   },
+   "qiang": {
+    "pointFrom": 0,
+    "label": "Qiang",
+    "hands": "two",
+    "length": 2.2,
+    "strikeFrom": 1.9,
+    "handle": 0.7,
+    "spacing": 0.5,
+    "leadAhead": true,
+    "mass": 2.6,
+    "balance": 0.7,
+    "radius": 0.017,
+    "pointWidth": 0.035,
+    "harm": {
+     "thrust": {
+      "pierce": 1.5,
+      "blunt": 0.3,
+      "cut": 0.15
+     },
+     "swing": {
+      "blunt": 0.65,
+      "cut": 0.2
+     }
+    },
+    "contactSeconds": 0.005,
+    "rotation": 0.48,
+    "wrist": {
+     "omega": 11.5,
+     "zeta": 0.86
+    },
+    "threat": 3.9,
+    "art": "artSpear",
+    "grip": 0.5,
+    "build": {
+     "shaft": "waxwood"
+    },
+    "setsForHorse": true
+   },
+   "qiLongSpear": {
+    "art": "artSpear",
+    "pointFrom": 0,
+    "label": "Long spear",
+    "hands": "two",
+    "length": 3.3,
+    "strikeFrom": 3,
+    "handle": 1.5,
+    "spacing": 0.6,
+    "leadAhead": true,
+    "mass": 3,
+    "balance": 0.6,
+    "radius": 0.016,
+    "pointWidth": 0.025,
+    "harm": {
+     "thrust": {
+      "pierce": 1.5,
+      "blunt": 0.25,
+      "cut": 0.12
+     },
+     "swing": {
+      "blunt": 0.55,
+      "cut": 0.12
+     }
+    },
+    "contactSeconds": 0.005,
+    "rotation": 0.42,
+    "wrist": {
+     "omega": 8.5,
+     "zeta": 0.9
+    },
+    "threat": 4,
+    "grip": 0.45,
+    "build": {
+     "shaft": "waxwood"
+    },
+    "setsForHorse": true
+   },
+   "nagaeYari": {
+    "art": "artSpear",
+    "pointFrom": 0,
+    "label": "Nagae-yari",
+    "hands": "two",
+    "length": 3.7,
+    "strikeFrom": 3.42,
+    "handle": 1.7,
+    "spacing": 0.6,
+    "leadAhead": true,
+    "mass": 3.6,
+    "balance": 0.75,
+    "radius": 0.017,
+    "pointWidth": 0.022,
+    "harm": {
+     "thrust": {
+      "pierce": 1.5,
+      "blunt": 0.25,
+      "cut": 0.15
+     },
+     "swing": {
+      "blunt": 0.65,
+      "cut": 0.15
+     }
+    },
+    "contactSeconds": 0.005,
+    "rotation": 0.4,
+    "wrist": {
+     "omega": 7.5,
+     "zeta": 0.9
+    },
+    "threat": 4,
+    "grip": 0.45,
     "setsForHorse": true
    },
    "lance": {
@@ -391,6 +502,44 @@
     "pointFrom": 0,
     "label": "Heavy spear",
     "hands": "two",
+    "length": 2.65,
+    "strikeFrom": 2.2,
+    "handle": 0.95,
+    "spacing": 0.45,
+    "mass": 3.8,
+    "balance": 0.6,
+    "radius": 0.021,
+    "pointWidth": 0.03,
+    "harm": {
+     "thrust": {
+      "pierce": 1.6,
+      "blunt": 0.3,
+      "cut": 0.15
+     },
+     "swing": {
+      "blunt": 0.75,
+      "cut": 0.25
+     }
+    },
+    "contactSeconds": 0.005,
+    "rotation": 0.45,
+    "wrist": {
+     "omega": 10,
+     "zeta": 0.88
+    },
+    "threat": 4,
+    "art": "artSpear",
+    "grip": 0.7,
+    "head": 0.45,
+    "build": {
+     "shaft": "waxwood"
+    },
+    "heldFast": true
+   },
+   "hanMao": {
+    "pointFrom": 0,
+    "label": "Mao",
+    "hands": "two",
     "length": 2.05,
     "strikeFrom": 1.6,
     "handle": 0.85,
@@ -420,22 +569,19 @@
     "art": "artSpear",
     "grip": 0.7,
     "head": 0.45,
-    "build": {
-     "shaft": "waxwood"
-    },
     "heldFast": true
    },
    "yari": {
     "pointFrom": 0,
     "label": "Yari",
     "hands": "two",
-    "length": 1.75,
-    "strikeFrom": 1.45,
-    "handle": 0.5,
+    "length": 2.1,
+    "strikeFrom": 1.8,
+    "handle": 0.6,
     "spacing": 0.45,
     "leadAhead": true,
-    "mass": 2.3,
-    "balance": 0.6,
+    "mass": 2.4,
+    "balance": 0.65,
     "radius": 0.018,
     "pointWidth": 0.022,
     "harm": {
@@ -660,6 +806,68 @@
      "cylinder": true
     }
    },
+   "wheellockPistol": {
+    "label": "Wheellock pistol",
+    "hands": "one",
+    "length": 0.46,
+    "strikeFrom": 0.3,
+    "handle": 0.12,
+    "mass": 1.4,
+    "balance": 0.12,
+    "radius": 0.016,
+    "harm": {
+     "swing": {
+      "blunt": 0.8
+     },
+     "thrust": {
+      "blunt": 0.5
+     }
+    },
+    "contactSeconds": 0.004,
+    "rotation": 0.6,
+    "wrist": {
+     "omega": 20,
+     "zeta": 0.9
+    },
+    "threat": 5,
+    "grip": 0.15,
+    "ranged": true,
+    "edgeUp": true,
+    "muzzle": [
+     0.46,
+     0.03
+    ],
+    "shot": {
+     "projectile": {
+      "kg": 0.015,
+      "velocity": 323.26216073888725,
+      "curve": "sphere"
+     },
+     "energy": 783.7381842418063,
+     "lethal": {
+      "head": 1,
+      "torso": 1.25,
+      "limb": 0.42
+     },
+     "bleed": {
+      "head": 0.0024,
+      "torso": 0.003,
+      "limb": 0.0015
+     },
+     "limbBreak": 0.7,
+     "impulse": 4.8,
+     "recoil": 7,
+     "spread": 0.025,
+     "movingSpread": 0.035,
+     "misfire": 0.08,
+     "rainMisfire": 0.2,
+     "reloadSeconds": 0,
+     "rounds": 1,
+     "ammo": 1
+    },
+    "firesOnce": true,
+    "belt": true
+   },
    "whip": {
     "art": "artCrushOne",
     "label": "Whip",
@@ -832,11 +1040,41 @@
        "limbBreak": 0.75,
        "impulse": 5.2,
        "recoil": 9,
-       "spread": 0.022,
+       "spread": 0.03,
        "movingSpread": 0.035,
        "misfire": 0.15,
        "rainMisfire": 0.85,
        "reloadSeconds": 22,
+       "ammo": 24
+      }
+     },
+     "plumbLine": {
+      "label": "Plumb Line arquebus",
+      "shot": {
+       "projectile": {
+        "kg": 0.013,
+        "velocity": 392,
+        "curve": "sphere"
+       },
+       "energy": 998.816,
+       "lethal": {
+        "head": 1,
+        "torso": 1.35,
+        "limb": 0.45
+       },
+       "bleed": {
+        "head": 0.0024,
+        "torso": 0.0032,
+        "limb": 0.0016
+       },
+       "limbBreak": 0.75,
+       "impulse": 5.2,
+       "recoil": 9,
+       "spread": 0.009,
+       "movingSpread": 0.035,
+       "misfire": 0.04,
+       "rainMisfire": 0.85,
+       "reloadSeconds": 15,
        "ammo": 24
       }
      }
@@ -939,6 +1177,72 @@
       }
      }
     }
+   },
+   "spearGun": {
+    "label": "Spear-gun",
+    "hands": "two",
+    "length": 1.6,
+    "strikeFrom": 1.21,
+    "handle": 0.32,
+    "spacing": 0.42,
+    "supportAhead": true,
+    "longGun": true,
+    "mass": 4.5,
+    "balance": 0.4,
+    "radius": 0.02,
+    "pointWidth": 0.02,
+    "harm": {
+     "swing": {
+      "blunt": 1
+     },
+     "thrust": {
+      "pierce": 1.15,
+      "blunt": 0.4
+     }
+    },
+    "contactSeconds": 0.005,
+    "rotation": 0.5,
+    "wrist": {
+     "omega": 10,
+     "zeta": 0.9
+    },
+    "threat": 5.2,
+    "grip": 0.7,
+    "ranged": true,
+    "edgeUp": true,
+    "muzzle": [
+     1,
+     0.02
+    ],
+    "shot": {
+     "projectile": {
+      "kg": 0.013,
+      "velocity": 392,
+      "curve": "sphere"
+     },
+     "energy": 998.816,
+     "lethal": {
+      "head": 1,
+      "torso": 1.35,
+      "limb": 0.45
+     },
+     "bleed": {
+      "head": 0.0024,
+      "torso": 0.0032,
+      "limb": 0.0016
+     },
+     "limbBreak": 0.75,
+     "impulse": 5.2,
+     "recoil": 9,
+     "spread": 0.009,
+     "movingSpread": 0.035,
+     "misfire": 0.04,
+     "rainMisfire": 0.85,
+     "reloadSeconds": 15,
+     "ammo": 24
+    },
+    "keepsLoading": true,
+    "setsForHorse": true
    },
    "pilum": {
     "label": "Pilum",
@@ -2933,6 +3237,35 @@
     "threat": 3.6,
     "crush": 0.35
    },
+   "torch": {
+    "art": "artCrushOne",
+    "label": "Torch",
+    "hands": "one",
+    "length": 0.55,
+    "strikeFrom": 0.35,
+    "handle": 0.1,
+    "mass": 0.78,
+    "balance": 0.38,
+    "radius": 0.035,
+    "harm": {
+     "swing": {
+      "blunt": 0.7
+     },
+     "thrust": {
+      "blunt": 0.5
+     }
+    },
+    "contactSeconds": 0.008,
+    "rotation": 1,
+    "wrist": {
+     "omega": 28,
+     "zeta": 0.75
+    },
+    "threat": 1.5,
+    "torch": {
+     "head": 0.2
+    }
+   },
    "gladius": {
     "art": "artFleche",
     "label": "Gladius",
@@ -3972,6 +4305,7 @@
    },
    "bite": 0.82,
    "stopped": 0.5,
+   "stoppedMost": 1,
    "tissueCut": {
     "fleshJ": 2800,
     "soft": 0.6,
@@ -4042,6 +4376,7 @@
     "waistHigh": 0.38,
     "waistTo": 0.48,
     "cortical": 0.65,
+    "cracks": 0.11,
     "spine": 0.45,
     "ribs": 0.35,
     "ribsPer": 0.3,
@@ -4053,6 +4388,7 @@
     "girdleFrom": 0.82,
     "pelvis": 0.7,
     "pelvisTo": 0.22,
+    "pelvisFull": 0.08,
     "steepest": 0.45,
     "from": 0.1,
     "to": 0.92,

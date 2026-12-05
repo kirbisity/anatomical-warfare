@@ -14,8 +14,8 @@
     "THROWABLES",
     "NET"
    ],
-   "bytes": 74544,
-   "sha256": "0bb35a6f23a68a39",
+   "bytes": 80664,
+   "sha256": "669a4a958c7ea9c4",
    "nonFinite": 7,
    "omitted": 0,
    "omittedExamples": []
@@ -25,8 +25,8 @@
    "tables": [
     "ARMOR_KINDS"
    ],
-   "bytes": 69906,
-   "sha256": "4a01c0c24998bf56",
+   "bytes": 72977,
+   "sha256": "a4c5a97693f9b6bd",
    "nonFinite": 0,
    "omitted": 0,
    "omittedExamples": []
@@ -38,8 +38,8 @@
     "FACTIONS",
     "HEADGEAR"
    ],
-   "bytes": 255734,
-   "sha256": "db345b4898730219",
+   "bytes": 266205,
+   "sha256": "18cc28739cba14a9",
    "nonFinite": 0,
    "omitted": 0,
    "omittedExamples": []
@@ -52,8 +52,8 @@
     "DEFENCES",
     "STRATEGIES"
    ],
-   "bytes": 275005,
-   "sha256": "e74ea745daf7729a",
+   "bytes": 283094,
+   "sha256": "1c3f442a3f71ecd6",
    "nonFinite": 4,
    "omitted": 0,
    "omittedExamples": []
@@ -78,8 +78,8 @@
    "tables": [
     "WORLD"
    ],
-   "bytes": 31050,
-   "sha256": "cd3c0dc0815611e2",
+   "bytes": 31686,
+   "sha256": "7b64f33f706cfb62",
    "nonFinite": 1,
    "omitted": 0,
    "omittedExamples": []
@@ -89,8 +89,8 @@
    "tables": [
     "AI"
    ],
-   "bytes": 10299,
-   "sha256": "0e85207358c7aa14",
+   "bytes": 11179,
+   "sha256": "b583573ab80c2011",
    "nonFinite": 0,
    "omitted": 0,
    "omittedExamples": []
@@ -216,8 +216,8 @@
    "tables": [
     "WARRIORS"
    ],
-   "bytes": 86439,
-   "sha256": "f456547145c9c597",
+   "bytes": 91299,
+   "sha256": "004558663b39906c",
    "nonFinite": 0,
    "omitted": 0,
    "omittedExamples": []
@@ -240,8 +240,8 @@
     "SUBWAY_ARENA",
     "COLOSSEUM"
    ],
-   "bytes": 1995,
-   "sha256": "dedd8df0d662e948",
+   "bytes": 2174,
+   "sha256": "9f116291813201c0",
    "nonFinite": 0,
    "omitted": 0,
    "omittedExamples": []
@@ -251,8 +251,8 @@
    "tables": [
     "CUSTOM_BATTLE"
    ],
-   "bytes": 5236,
-   "sha256": "ed9f97834f040d05",
+   "bytes": 6012,
+   "sha256": "9e541f716095367f",
    "nonFinite": 0,
    "omitted": 2,
    "omittedExamples": [
@@ -265,8 +265,8 @@
    "tables": [
     "SCENARIOS"
    ],
-   "bytes": 88813,
-   "sha256": "9699b846fc249919",
+   "bytes": 90394,
+   "sha256": "9b280dfaf7bafe25",
    "nonFinite": 0,
    "omitted": 39,
    "omittedExamples": [

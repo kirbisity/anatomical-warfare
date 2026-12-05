@@ -32,11 +32,10 @@ namespace Hacs.Sim.Tests
         {
             var cast = Rng.Seeded(7);
             var world = new Rng(7);
-            double first = new Rng(7).Next();
-            Assert.That(cast.Next(), Is.EqualTo(first));
-            cast.Next();
-            cast.Next();
-            Assert.That(world.Next(), Is.EqualTo(first), "the world's stream starts where the cast's did, and is not moved by it");
+            world.Next();
+            world.Next();
+            Assert.That(cast.State, Is.EqualTo(7u), "a draw from the world's stream does not move the cast's");
+            Assert.That(world.State, Is.Not.EqualTo(7u));
         }
 
         [Test]
@@ -123,12 +122,98 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
-        public void OrderedMapRefusesChangeWhileEnumerating()
+        public void OrderedMapMissingKeyThrowsAndObjectKeysNeedStrings()
         {
             var map = new OrderedMap<string, int> { ["a"] = 1, ["b"] = 2 };
-            Assert.Throws<System.InvalidOperationException>(() => { foreach (var pair in map) map[pair.Key + "x"] = 0; });
             Assert.Throws<System.Collections.Generic.KeyNotFoundException>(() => { int _ = map["missing"]; });
             Assert.Throws<System.ArgumentException>(() => new OrderedMap<int, int>(true));
+        }
+
+        private static void Apply(OrderedMap<string, int> map, IReadOnlyList<DataNode> op)
+        {
+            if (op[0].Text() == "set") map[op[1].Text()] = op.Count > 2 ? op[2].Int() : 0;
+            else if (op[0].Text() == "delete") map.Remove(op[1].Text());
+            else map.Clear();
+        }
+
+        [Test]
+        public void EnumerationIsLiveAsForOfAndForInAre_SetAddDeleteClearWhileLooping()
+        {
+            foreach (DataNode entry in Golden["iteration"].Items)
+            {
+                string kind = entry["kind"].Text();
+                DataNode actions = entry["actions"];
+                var done = new HashSet<string>();
+                var seen = new List<string>();
+                var map = new OrderedMap<string, int>(kind == "object");
+                foreach (DataNode pair in entry["init"].Items) map[pair[0].Text()] = pair[1].Int();
+                if (kind == "set")
+                {
+                    var set = new OrderedSet<string>();
+                    foreach (var pair in map) set.Add(pair.Key);
+                    foreach (string value in set)
+                    {
+                        seen.Add(value);
+                        if (actions.Has(value) && done.Add(value))
+                            foreach (DataNode op in actions[value].Items)
+                            {
+                                if (op[0].Text() == "set") set.Add(op[1].Text());
+                                else if (op[0].Text() == "delete") set.Remove(op[1].Text());
+                                else set.Clear();
+                            }
+                    }
+                }
+                else
+                {
+                    foreach (var pair in map)
+                    {
+                        seen.Add(pair.Key + "=" + pair.Value);
+                        if (actions.Has(pair.Key) && done.Add(pair.Key)) foreach (DataNode op in actions[pair.Key].Items) Apply(map, op.Items);
+                    }
+                }
+                var expect = new List<string>();
+                foreach (DataNode value in entry["expect"].Items) expect.Add(value.Text());
+                Assert.That(seen, Is.EqualTo(expect), kind + ": " + entry["name"].Text());
+            }
+        }
+
+        [Test]
+        public void StableSortWithANumericComparatorTreatsNaNAndZeroAsTies()
+        {
+            foreach (DataNode entry in Golden["sortDouble"].Items)
+            {
+                var items = new List<KeyValuePair<double, int>>();
+                foreach (DataNode key in entry["keys"].Items) items.Add(new KeyValuePair<double, int>(SimFiles.Double(key), items.Count));
+                Js.StableSort(items, (a, b) => a.Key - b.Key);
+                var order = new List<int>();
+                foreach (var item in items) order.Add(item.Value);
+                var expect = new List<int>();
+                foreach (DataNode index in entry["order"].Items) expect.Add(index.Int());
+                Assert.That(order, Is.EqualTo(expect), entry.Path);
+            }
+        }
+
+        [Test]
+        public void MaxMinAndSignAreMathMaxMinSign()
+        {
+            foreach (DataNode entry in Golden["maxMin"].Items)
+            {
+                double a = SimFiles.Double(entry["a"]), b = SimFiles.Double(entry["b"]);
+                Assert.That(Bits(Js.Max(a, b)), Is.EqualTo(SimFiles.Bits(entry["max"])), "max " + entry.Path);
+                Assert.That(Bits(Js.Min(a, b)), Is.EqualTo(SimFiles.Bits(entry["min"])), "min " + entry.Path);
+            }
+            foreach (DataNode entry in Golden["sign"].Items) Assert.That(Bits(Js.Sign(SimFiles.Double(entry["x"]))), Is.EqualTo(SimFiles.Bits(entry["expect"])), entry.Path);
+        }
+
+        [Test]
+        public void HypotIsV8sHypotBitForBit()
+        {
+            foreach (DataNode entry in Golden["hypot"].Items)
+            {
+                IReadOnlyList<DataNode> args = entry["args"].Items;
+                double actual = args.Count == 2 ? JsMath.Hypot(SimFiles.Double(args[0]), SimFiles.Double(args[1])) : JsMath.Hypot(SimFiles.Double(args[0]), SimFiles.Double(args[1]), SimFiles.Double(args[2]));
+                Assert.That(Bits(actual), Is.EqualTo(SimFiles.Bits(entry["expect"])), entry.Path);
+            }
         }
 
         [Test]

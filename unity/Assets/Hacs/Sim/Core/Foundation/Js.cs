@@ -103,6 +103,30 @@ namespace Hacs.Sim.Foundation
             return negative ? -result : result;
         }
 
+        /// <summary>
+        /// Number::toString for a finite double of 1e21 or more, always in exponent form ("1.2345e+25"): the shortest digit string that
+        /// reads back as the same double (ParseNumber), taken as the exact integer value rounded to 1, 2, ... 17 digits.
+        /// </summary>
+        private static string LargeToString(double abs)
+        {
+            long bits = BitConverter.DoubleToInt64Bits(abs);
+            BigInteger exact = (new BigInteger(bits & 0xfffffffffffffL) | (1L << 52)) << (int)((bits >> 52) - 1075);
+            string all = exact.ToString(CultureInfo.InvariantCulture);
+            for (int p = 1; p <= 17; p++)
+            {
+                string digits = all.Substring(0, p);
+                int exponent = all.Length - 1;
+                if (all.Length > p && all[p] >= '5')
+                {
+                    digits = (BigInteger.Parse(digits, CultureInfo.InvariantCulture) + 1).ToString(CultureInfo.InvariantCulture);
+                    if (digits.Length > p) { digits = digits.Substring(0, p); exponent++; }
+                }
+                string text = digits.Substring(0, 1) + (p > 1 ? "." + digits.Substring(1) : "") + "e+" + exponent;
+                if (ParseNumber(text) == abs) return text; // (the shortest has no trailing zero: one digit fewer would have read back)
+            }
+            throw new InvalidOperationException("no shortest form for " + abs);
+        }
+
         private static int BitLength(BigInteger n)
         {
             byte[] bytes = n.ToByteArray();
@@ -112,6 +136,25 @@ namespace Hacs.Sim.Foundation
             for (int top = bytes[length - 1]; top > 0; top >>= 1) bits++;
             return bits;
         }
+
+        /// <summary>Math.max(a, b): NaN if either is NaN; max(-0, 0) is 0.</summary>
+        public static double Max(double a, double b)
+        {
+            if (double.IsNaN(a) || double.IsNaN(b)) return double.NaN;
+            if (a == b) return double.IsNegative(a) ? b : a;
+            return a > b ? a : b;
+        }
+
+        /// <summary>Math.min(a, b): NaN if either is NaN; min(-0, 0) is -0.</summary>
+        public static double Min(double a, double b)
+        {
+            if (double.IsNaN(a) || double.IsNaN(b)) return double.NaN;
+            if (a == b) return double.IsNegative(a) ? a : b;
+            return a < b ? a : b;
+        }
+
+        /// <summary>Math.sign: NaN for NaN, the zero itself (-0 stays -0) for zero, else -1 or 1 (System.Math.Sign throws on NaN and returns an int).</summary>
+        public static double Sign(double x) => double.IsNaN(x) || x == 0 ? x : x > 0 ? 1 : -1;
 
         /// <summary><c>x >>> 0</c> on a number: truncate, wrap modulo 2^32 (negatives too); NaN and the infinities are 0.</summary>
         public static uint ToUint32(double x)
@@ -134,7 +177,14 @@ namespace Hacs.Sim.Foundation
         public static T Coalesce<T>(T x, T fallback) where T : class => x ?? fallback;
 
         /// <summary>Array.prototype.sort with a comparator (stable since ES2019), in place: ties keep their order. List.Sort is not stable.</summary>
-        public static void StableSort<T>(List<T> list, Comparison<T> compare)
+        public static void StableSort<T>(List<T> list, Comparison<T> compare) => StableSort(list, (a, b) => (double)compare(a, b));
+
+        /// <summary>
+        /// The same with a comparator that returns a number as JS comparators do (a - b): only a negative result puts b before a, so
+        /// NaN (Infinity - Infinity) and 0 are ties, as V8 reads them. Merge sort: a comparator that is not a consistent order
+        /// (not transitive, or not antisymmetric) may order differently from V8's TimSort.
+        /// </summary>
+        public static void StableSort<T>(List<T> list, Func<T, T, double> compare)
         {
             var from = list.ToArray();
             var to = new T[from.Length];
@@ -166,7 +216,7 @@ namespace Hacs.Sim.Foundation
             if (double.IsNaN(x)) return "NaN";
             if (double.IsInfinity(x)) return x > 0 ? "Infinity" : "-Infinity";
             double abs = Math.Abs(x);
-            if (abs >= 1e21) return (x < 0 ? "-" : "") + abs.ToString("R", CultureInfo.InvariantCulture).Replace("E", "e");
+            if (abs >= 1e21) return (x < 0 ? "-" : "") + LargeToString(abs);
             long bits = BitConverter.DoubleToInt64Bits(abs);
             int exponent = (int)((bits >> 52) & 0x7ff);
             BigInteger mantissa = bits & 0xfffffffffffffL;

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Runs the simulation core's tests outside Unity: `dotnet test unity/dotnet-sim`.
-       The Core and Tests sources are linked (not copied) from Assets/Hacs/Sim, so Unity and dotnet run the same files. -->
+       The Tests sources are linked (not copied) from Assets/Hacs/Sim/Tests; the core under test is the Hacs.Sim project (netstandard2.1), as Unity builds it. -->
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -16,8 +16,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="..\Assets\Hacs\Sim\Core\**\*.cs" Link="Core\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\Assets\Hacs\Sim\Tests\**\*.cs" Link="Tests\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="core/Hacs.Sim.csproj" />
   </ItemGroup>
 
   <ItemGroup>

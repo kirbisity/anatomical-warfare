@@ -83,6 +83,17 @@
    "reactionSeconds": 0.15,
    "reactionTrained": 0.08,
    "reactionJitter": 0.04,
+   "reading": {
+    "base": 0.25,
+    "skill": 0.75,
+    "tired": 0.04
+   },
+   "grapple": {
+    "under": 0.45,
+    "whileStriking": 3,
+    "counter": 0.8,
+    "upward": 4
+   },
    "breakOff": {
     "chance": 0.9,
     "power": 2,
@@ -174,9 +185,35 @@
     "pace": 1.4,
     "room": 0.15,
     "patience": 2,
+    "deep": 0.7,
+    "deepPatience": 0.5,
     "forget": 0.25,
     "lungeFrom": 0.5,
     "rankGive": 0.5
+   },
+   "stopThrust": {
+    "closing": 0.6,
+    "wind": 0.15,
+    "read": 1.1,
+    "memory": 0.6
+   },
+   "pointInLine": {
+    "wait": 1,
+    "draw": 0.15,
+    "most": 6
+   },
+   "chokeUp": {
+    "keep": 0.35,
+    "longest": 3.65,
+    "inside": 0.1,
+    "room": 0.05,
+    "thrusts": 0.5
+   },
+   "giveGround": {
+    "offLine": 0.8,
+    "wallProbe": 1.2,
+    "sideProbe": 1.4,
+    "alongBack": 0.2
    },
    "pickup": {
     "enabled": true,
@@ -243,6 +280,7 @@
     "losses": 0.35,
     "lossesFrom": 0.3,
     "lossesFull": 0.75,
+    "beaten": 0.3,
     "contagion": 0.1,
     "contagionMost": 0.3,
     "within": 5,
@@ -271,6 +309,7 @@
     },
     "rally": {
      "chance": 0.65,
+     "beaten": 0.25,
      "hurt": 1,
      "again": 0.5,
      "most": 2,
@@ -485,7 +524,21 @@
    "crowdPenalty": 0.7,
    "pursuit": {
     "within": 14,
-    "chasers": 3
+    "chasers": 3,
+    "spent": 0.2,
+    "mounted": 3,
+    "outpaced": 0.25
+   },
+   "yield": {
+    "cornered": 2.2,
+    "rate": 1.2,
+    "least": 0.35,
+    "spent": 0.3,
+    "hurt": 1,
+    "crowd": 2
+   },
+   "quarter": {
+    "spare": 0.8
    },
    "mateSpacing": 1,
    "elbowRoom": {

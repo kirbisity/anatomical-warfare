@@ -80,6 +80,23 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
+        public void NegativeZeroInTheTablesKeepsItsSign()
+        {
+            double zero = Data.Parse(SimFiles.Read("Data", "moves.json"), "moves.json")["tables"]["MOVES"]["maceOverheadLeft"]["mid"][2].Number();
+            Assert.That(zero == 0 && double.IsNegative(zero), Is.True, "MOVES.maceOverheadLeft.mid[2] is -0 in the source");
+            Assert.That(double.IsNegative(Table("{\"z\":{\"$number\":\"-0\"}}")["z"].Number()));
+            Assert.That(Table("{\"z\":0}")["z"].Number(), Is.EqualTo(0.0));
+            Assert.That(double.IsNegative(Table("{\"z\":0}")["z"].Number()), Is.False);
+            Assert.That(Table("{\"z\":-0}")["z"].Number() == 0 && double.IsNegative(Table("{\"z\":-0}")["z"].Number()));
+        }
+
+        [Test]
+        public void ABoolIsABool()
+        {
+            Assert.That(Table("{\"t\":true,\"n\":1}")["t"].IsBool && !Table("{\"t\":true,\"n\":1}")["n"].IsBool);
+        }
+
+        [Test]
         public void AMissingFieldThrowsWithItsPath()
         {
             DataNode weapons = Data.Parse(SimFiles.Read("Data", "weapons.json"), "weapons.json")["tables"]["WEAPONS"];
@@ -115,6 +132,14 @@ namespace Hacs.Sim.Tests
         [TestCase("{\"version\":1,\"tables\":{\"a\":{\"$set\":[],\"b\":1}}}")]
         [TestCase("{\"version\":1,\"tables\":{}} x")]
         [TestCase("{\"version\":1,\"tables\":{\"a\":}}")]
+        [TestCase("{\"version\":1,\"tables\":{\"a\":01}}")]
+        [TestCase("{\"version\":1,\"tables\":{\"a\":5.}}")]
+        [TestCase("{\"version\":1,\"tables\":{\"a\":.5}}")]
+        [TestCase("{\"version\":1,\"tables\":{\"a\":-}}")]
+        [TestCase("{\"version\":1,\"tables\":{\"a\":1e}}")]
+        [TestCase("{\"version\":1,\"tables\":{\"a\":\"x\ty\"}}")]
+        [TestCase("{\"version\":1,\"tables\":{\"a\":\"\\u12g4\"}}")]
+        [TestCase("{\"version\":1,\"tables\":{\"a\":\"\\u12\"}}")]
         [TestCase("")]
         public void MalformedOrUnknownDocumentsThrow(string text)
         {

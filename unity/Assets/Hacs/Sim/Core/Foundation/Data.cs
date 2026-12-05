@@ -9,7 +9,7 @@ namespace Hacs.Sim.Foundation
     /// One value of an exported data table (data/*.json, tools/exportdata.js, format in data/SCHEMA.md), read as asked: the
     /// caller names the type (Number, Int, Text, Bool, a child by key or index) and anything else throws a FormatException that
     /// names the value's path. There are no defaults: a missing field is an error (Has asks first when it may be absent).
-    /// <c>{"$number": "Infinity" | "-Infinity" | "NaN"}</c> is a number node; <c>{"$set": [...]}</c> is a set node (Items, in insertion order).
+    /// <c>{"$number": "Infinity" | "-Infinity" | "NaN" | "-0"}</c> is a number node; <c>{"$set": [...]}</c> is a set node (Items, in insertion order).
     /// </summary>
     public sealed class DataNode
     {
@@ -49,6 +49,7 @@ namespace Hacs.Sim.Foundation
         public bool IsSet => _kind == Kind.Set;
         public bool IsNumber => _kind == Kind.Number;
         public bool IsString => _kind == Kind.String;
+        public bool IsBool => _kind == Kind.Bool;
 
         /// <summary>Members of an object, in file order (the source's key order).</summary>
         public IEnumerable<KeyValuePair<string, DataNode>> Members => (OrderedMap<string, DataNode>)Expect(Kind.Object);
@@ -171,6 +172,7 @@ namespace Hacs.Sim.Foundation
                         case "Infinity": return new DataNode(path, double.PositiveInfinity);
                         case "-Infinity": return new DataNode(path, double.NegativeInfinity);
                         case "NaN": return new DataNode(path, double.NaN);
+                        case "-0": return new DataNode(path, -0.0);
                         default: throw Fail("bad $number " + map["$number"].Text() + " in " + path);
                     }
                 }
@@ -215,6 +217,7 @@ namespace Hacs.Sim.Foundation
                     if (End) throw Fail("unterminated string");
                     char c = _s[_i++];
                     if (c == '"') return sb.ToString();
+                    if (c < ' ') throw Fail("raw control character in a string");
                     if (c != '\\') { sb.Append(c); continue; }
                     if (End) throw Fail("unterminated escape");
                     char e = _s[_i++];
@@ -230,8 +233,14 @@ namespace Hacs.Sim.Foundation
                         case 't': sb.Append('\t'); break;
                         case 'u':
                             if (_i + 4 > _s.Length) throw Fail("short \\u escape");
-                            sb.Append((char)int.Parse(_s.Substring(_i, 4), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture));
-                            _i += 4;
+                            int code = 0;
+                            for (int k = 0; k < 4; k++, _i++)
+                            {
+                                int digit = "0123456789abcdef".IndexOf(char.ToLowerInvariant(_s[_i]));
+                                if (digit < 0) throw Fail("bad \\u escape");
+                                code = code * 16 + digit;
+                            }
+                            sb.Append((char)code);
                             break;
                         default: throw Fail("bad escape \\" + e);
                     }
@@ -242,9 +251,23 @@ namespace Hacs.Sim.Foundation
             {
                 int start = _i;
                 if (Peek('-')) _i++;
-                while (_i < _s.Length && "0123456789.eE+-".IndexOf(_s[_i]) >= 0) _i++;
-                try { return Js.ParseNumber(_s.Substring(start, _i - start)); }
-                catch (FormatException) { throw Fail("bad number"); }
+                // JSON's grammar: -?(0|[1-9][0-9]*)(.[0-9]+)?([eE][+-]?[0-9]+)?
+                if (Peek('0')) _i++; else Digits();
+                if (Peek('.')) { _i++; Digits(); }
+                if (Peek('e') || Peek('E'))
+                {
+                    _i++;
+                    if (Peek('+') || Peek('-')) _i++;
+                    Digits();
+                }
+                return Js.ParseNumber(_s.Substring(start, _i - start));
+            }
+
+            private void Digits()
+            {
+                int start = _i;
+                while (_i < _s.Length && _s[_i] >= '0' && _s[_i] <= '9') _i++;
+                if (_i == start) throw Fail("bad number");
             }
         }
     }

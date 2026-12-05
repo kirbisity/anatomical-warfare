@@ -273,6 +273,48 @@
       "distance": 12,
       "maxDistance": 15
      }
+    },
+    "hospitallerFort": {
+     "label": "Breach in the walls",
+     "icon": "castle",
+     "arena": {
+      "halfX": 15,
+      "halfZ": 10
+     },
+     "camera": {
+      "yaw": -0.5,
+      "pitch": 0.42,
+      "distance": 16,
+      "maxDistance": 20
+     }
+    },
+    "edoMansion": {
+     "label": "Edo mansion",
+     "icon": "moon",
+     "arena": {
+      "halfX": 18,
+      "halfZ": 10
+     },
+     "camera": {
+      "yaw": -0.5,
+      "pitch": 0.5,
+      "distance": 17,
+      "maxDistance": 22
+     }
+    },
+    "pearlRiver": {
+     "label": "Pearl River",
+     "icon": "pagoda",
+     "arena": {
+      "halfX": 22,
+      "halfZ": 11
+     },
+     "camera": {
+      "yaw": -0.5,
+      "pitch": 0.42,
+      "distance": 20,
+      "maxDistance": 27
+     }
     }
    },
    "order": {
@@ -296,7 +338,8 @@
    "budget": [
     0.25,
     4
-   ]
+   ],
+   "allies": 3
   }
  }
 }

@@ -5254,6 +5254,11 @@
     "duration": 3,
     "cost": 0.02
    },
+   "takedown": {
+    "kind": "shoot",
+    "duration": 0.7,
+    "cost": 0.035
+   },
    "collarTie": {
     "kind": "clinch",
     "hands": [
@@ -5402,7 +5407,9 @@
     "mid": [
      0.85,
      0.45,
-     0
+     {
+      "$number": "-0"
+     }
     ],
     "to": {
      "hand": [
@@ -5456,7 +5463,9 @@
     "mid": [
      1,
      0.15,
-     0
+     {
+      "$number": "-0"
+     }
     ],
     "to": {
      "hand": [
@@ -5556,7 +5565,9 @@
      "dir": [
       1,
       0.2,
-      0
+      {
+       "$number": "-0"
+      }
      ]
     },
     "windup": 0.05,
@@ -5578,6 +5589,45 @@
      "legs"
     ],
     "reach": "weapon"
+   },
+   "torchThrust": {
+    "kind": "strike",
+    "limb": "lHand",
+    "path": "blade",
+    "mode": "thrust",
+    "grip": "one",
+    "from": {
+     "hand": [
+      0.14,
+      0.62,
+      0.1
+     ],
+     "dir": [
+      1,
+      0.2,
+      {
+       "$number": "-0"
+      }
+     ]
+    },
+    "windup": 0.06,
+    "extendUntil": 0.28,
+    "duration": 0.95,
+    "twist": 0.45,
+    "lean": 0.14,
+    "shift": 0.09,
+    "depth": 0.15,
+    "step": 0.5,
+    "cost": 0.02,
+    "mass": {
+     "arm": 0.6
+    },
+    "rotation": 0.6,
+    "zones": [
+     "body"
+    ],
+    "reach": "weapon",
+    "holds": true
    },
    "kesaTsuki": {
     "kind": "strike",
@@ -6296,7 +6346,9 @@
     "mid": [
      1,
      0.05,
-     0
+     {
+      "$number": "-0"
+     }
     ],
     "to": {
      "hand": [
@@ -6461,7 +6513,9 @@
     "mid": [
      1,
      0.05,
-     0
+     {
+      "$number": "-0"
+     }
     ],
     "to": {
      "hand": [
@@ -6515,7 +6569,9 @@
     "mid": [
      0.9,
      0.1,
-     0
+     {
+      "$number": "-0"
+     }
     ],
     "to": {
      "hand": [
@@ -6569,7 +6625,9 @@
     "mid": [
      1,
      0.05,
-     0
+     {
+      "$number": "-0"
+     }
     ],
     "to": {
      "hand": [
@@ -6623,7 +6681,9 @@
     "mid": [
      0.9,
      0.1,
-     0
+     {
+      "$number": "-0"
+     }
     ],
     "to": {
      "hand": [
@@ -6677,7 +6737,9 @@
     "mid": [
      1,
      0.05,
-     0
+     {
+      "$number": "-0"
+     }
     ],
     "to": {
      "hand": [
@@ -6731,7 +6793,9 @@
     "mid": [
      0.85,
      0.5,
-     0
+     {
+      "$number": "-0"
+     }
     ],
     "to": {
      "hand": [
@@ -6787,7 +6851,9 @@
     "mid": [
      1,
      0.15,
-     0
+     {
+      "$number": "-0"
+     }
     ],
     "to": {
      "hand": [
@@ -6844,7 +6910,9 @@
     "mid": [
      1,
      0.05,
-     0
+     {
+      "$number": "-0"
+     }
     ],
     "to": {
      "hand": [
@@ -6956,7 +7024,9 @@
     "mid": [
      0.9,
      0.1,
-     0
+     {
+      "$number": "-0"
+     }
     ],
     "to": {
      "hand": [
@@ -7010,7 +7080,9 @@
     "mid": [
      1,
      0,
-     0
+     {
+      "$number": "-0"
+     }
     ],
     "to": {
      "hand": [
@@ -7614,7 +7686,9 @@
     "mid": [
      0.9,
      0.1,
-     0
+     {
+      "$number": "-0"
+     }
     ],
     "to": {
      "hand": [
@@ -7677,7 +7751,9 @@
     "mid": [
      1,
      -0.4,
-     0
+     {
+      "$number": "-0"
+     }
     ],
     "to": {
      "hand": [
@@ -7782,7 +7858,9 @@
     "mid": [
      0.85,
      0.45,
-     0
+     {
+      "$number": "-0"
+     }
     ],
     "to": {
      "hand": [
@@ -7837,7 +7915,9 @@
     "mid": [
      1,
      0.15,
-     0
+     {
+      "$number": "-0"
+     }
     ],
     "to": {
      "hand": [
@@ -8045,7 +8125,9 @@
     "mid": [
      1,
      0.15,
-     0
+     {
+      "$number": "-0"
+     }
     ],
     "to": {
      "hand": [
@@ -8101,7 +8183,9 @@
     "mid": [
      0.85,
      0.5,
-     0
+     {
+      "$number": "-0"
+     }
     ],
     "to": {
      "hand": [
@@ -8156,7 +8240,9 @@
     "mid": [
      -0.9,
      0.35,
-     0
+     {
+      "$number": "-0"
+     }
     ],
     "to": {
      "hand": [
@@ -8472,7 +8558,9 @@
     "mid": [
      1,
      0.05,
-     0
+     {
+      "$number": "-0"
+     }
     ],
     "to": {
      "hand": [
@@ -8529,7 +8617,9 @@
     "mid": [
      1,
      0.05,
-     0
+     {
+      "$number": "-0"
+     }
     ],
     "to": {
      "hand": [
@@ -8585,7 +8675,9 @@
     "mid": [
      0.9,
      0.1,
-     0
+     {
+      "$number": "-0"
+     }
     ],
     "to": {
      "hand": [
@@ -8674,7 +8766,8 @@
      "outboxer": 0.5,
      "counter": 0.6
     },
-    "pressure": 0.3
+    "pressure": 0.3,
+    "grappling": 0.15
    },
    "kickboxing": {
     "art": "artRoundhouse",
@@ -8716,7 +8809,8 @@
     },
     "defendChance": 0.38,
     "headMovement": 0.4,
-    "pressure": 0.05
+    "pressure": 0.05,
+    "grappling": 0.25
    },
    "street": {
     "art": "artOverhand",
@@ -8766,7 +8860,8 @@
      "outboxer": 0.3,
      "counter": 0.2
     },
-    "pressure": 0.25
+    "pressure": 0.25,
+    "grappling": 0.1
    },
    "muayThai": {
     "art": "artRoundhouse",
@@ -8809,7 +8904,8 @@
     },
     "defendChance": 0.4,
     "headMovement": 0.15,
-    "pressure": 0.35
+    "pressure": 0.35,
+    "grappling": 0.5
    },
    "unskilled": {
     "art": "artOverhand",
@@ -8857,7 +8953,8 @@
      "outboxer": 0.3,
      "counter": 0.1
     },
-    "pressure": 0.2
+    "pressure": 0.2,
+    "grappling": 0
    },
    "sumo": {
     "art": "artOverhand",
@@ -8912,7 +9009,8 @@
     "throws": {
      "after": 0.12,
      "rate": 3
-    }
+    },
+    "grappling": 0.85
    },
    "ringen": {
     "label": "Wrestling",
@@ -8966,7 +9064,8 @@
     "throws": {
      "after": 0.4,
      "rate": 1.5
-    }
+    },
+    "grappling": 0.8
    },
    "clinchBrawl": {
     "art": "artOverhand",
@@ -8995,6 +9094,7 @@
      "rHook": 0.22,
      "uppercut": 0.08,
      "collarTie": 0.5,
+     "takedown": 0.3,
      "rush": 0.02
     },
     "clinchStrikes": {
@@ -9022,7 +9122,8 @@
      "outboxer": 0.1,
      "counter": 0.1
     },
-    "pressure": 0.6
+    "pressure": 0.6,
+    "grappling": 0.85
    },
    "passive": {
     "label": "Passive",
@@ -9055,7 +9156,8 @@
     "plans": {
      "outboxer": 1
     },
-    "pressure": 0
+    "pressure": 0,
+    "grappling": 0
    },
    "mix": {
     "art": "artOverhand",
@@ -9100,7 +9202,8 @@
     },
     "defendChance": 0.6,
     "headMovement": 0.5,
-    "pressure": 0.2
+    "pressure": 0.2,
+    "grappling": 0.4
    },
    "gorilla": {
     "art": "artSlam",
@@ -9719,6 +9822,84 @@
     },
     "pressure": 0.55
    },
+   "torchSword": {
+    "label": "Katana and torch",
+    "hidden": true,
+    "weapon": "katana",
+    "grip": "one",
+    "offWeapon": "torch",
+    "single": "ronin",
+    "cadence": {
+     "work": 1.6,
+     "move": 0.95,
+     "burst": 0.9,
+     "mobility": 0.75
+    },
+    "stance": {
+     "blade": 0.12,
+     "crouch": 0.08,
+     "width": 1.2,
+     "lean": 0.06,
+     "guardHeight": 0
+    },
+    "weaponGuard": {
+     "hand": [
+      0.2,
+      0.62,
+      -0.12
+     ],
+     "dir": [
+      0.7,
+      0.65,
+      0.12
+     ]
+    },
+    "offGuard": {
+     "hand": [
+      0.16,
+      0.66,
+      0.17
+     ],
+     "dir": [
+      0.45,
+      0.88,
+      0.12
+     ]
+    },
+    "idle": {
+     "bounce": 0.15,
+     "sway": 0.4,
+     "rock": 0.25
+    },
+    "attacks": {
+     "torchThrust": 0.5,
+     "kataKesa": 0.2,
+     "kataGyaku": 0.1,
+     "kataTsuki": 0.1,
+     "kataYoko": 0.1
+    },
+    "combos": {
+     "torchThrust kataKesa": 0.4,
+     "torchThrust torchThrust": 0.3,
+     "kataKesa torchThrust": 0.3
+    },
+    "comboChance": 0.5,
+    "tempo": 0.7,
+    "defences": {
+     "weaponBlock": 0.65,
+     "stepBack": 0.25,
+     "guard": 0.1
+    },
+    "defendChance": 0.6,
+    "headMovement": 0.1,
+    "plans": {
+     "pressure": 1.8,
+     "brawler": 0.8,
+     "counter": 0.6,
+     "outboxer": 0.4
+    },
+    "pressure": 0.55
+   },
    "warhammer": {
     "label": "War hammer",
     "weapon": "warhammer",
@@ -9898,7 +10079,15 @@
     },
     "pressure": 0.02,
     "rangeInside": 0.06,
-    "keepPoint": 1.1
+    "keepPoint": 1.1,
+    "own": {
+     "mingGarrison": "qiang",
+     "mingBrigandine": "qiang",
+     "mingEliteInfantry": "qiLongSpear",
+     "bannerArmour": "qiang",
+     "bayara": "qiang",
+     "ashigaru": "nagaeYari"
+    }
    },
    "pike": {
     "label": "Pike",
@@ -11934,7 +12123,8 @@
     "shoulderThrow": {
      "after": 0.35,
      "rate": 2
-    }
+    },
+    "grappling": 1
    },
    "staff": {
     "label": "Staff",
@@ -15048,7 +15238,197 @@
     },
     "pressure": 0.02,
     "rangeInside": 0.06,
-    "keepPoint": 1.1
+    "keepPoint": 1.1,
+    "own": {
+     "ashigaru": "nagaeYari"
+    }
+   },
+   "qiang": {
+    "label": "Qiang",
+    "weapon": "qiang",
+    "cadence": {
+     "work": 1.5,
+     "move": 0.6,
+     "burst": 0.8,
+     "mobility": 0.5
+    },
+    "stance": {
+     "blade": 0.6,
+     "crouch": 0.06,
+     "width": 1.3,
+     "lean": 0.06,
+     "guardHeight": 0
+    },
+    "weaponGuard": {
+     "hand": [
+      0.04,
+      0.62,
+      -0.08
+     ],
+     "dir": [
+      1,
+      0.12,
+      0
+     ]
+    },
+    "idle": {
+     "bounce": 0.2,
+     "sway": 0.4,
+     "rock": 0.3
+    },
+    "attacks": {
+     "spearThrust": 0.55,
+     "spearJab": 0.35,
+     "spearSweep": 0.1
+    },
+    "combos": {
+     "spearJab spearThrust": 0.5,
+     "spearJab spearJab spearThrust": 0.3,
+     "spearThrust spearJab": 0.2
+    },
+    "comboChance": 0.65,
+    "tempo": 0.8,
+    "defences": {
+     "weaponBlock": 0.45,
+     "stepBack": 0.55
+    },
+    "defendChance": 0.75,
+    "headMovement": 0.05,
+    "plans": {
+     "outboxer": 1.8,
+     "counter": 1.2,
+     "pressure": 0.5,
+     "brawler": 0.2
+    },
+    "pressure": 0.02,
+    "rangeInside": 0.06,
+    "keepPoint": 1.1,
+    "hidden": true,
+    "custom": true
+   },
+   "qiLongSpear": {
+    "label": "Long spear",
+    "weapon": "qiLongSpear",
+    "fallback": "mix",
+    "cadence": {
+     "work": 1.4,
+     "move": 0.55,
+     "burst": 0.6,
+     "mobility": 0.35
+    },
+    "stance": {
+     "blade": 0.65,
+     "crouch": 0.08,
+     "width": 1.35,
+     "lean": 0.1,
+     "guardHeight": 0
+    },
+    "weaponGuard": {
+     "hand": [
+      -0.12,
+      0.6,
+      -0.1
+     ],
+     "dir": [
+      1,
+      0.08,
+      0
+     ]
+    },
+    "idle": {
+     "bounce": 0.1,
+     "sway": 0.25,
+     "rock": 0.2
+    },
+    "attacks": {
+     "spearThrust": 0.7,
+     "spearJab": 0.3
+    },
+    "combos": {
+     "spearJab spearThrust": 0.6,
+     "spearThrust spearThrust": 0.4
+    },
+    "comboChance": 0.5,
+    "tempo": 0.75,
+    "defences": {
+     "weaponBlock": 0.35,
+     "stepBack": 0.65
+    },
+    "defendChance": 0.6,
+    "headMovement": 0,
+    "plans": {
+     "outboxer": 2,
+     "counter": 1.2,
+     "pressure": 0.4,
+     "brawler": 0.1
+    },
+    "pressure": 0.02,
+    "rangeInside": 0.06,
+    "keepPoint": 1.1,
+    "hidden": true,
+    "custom": true
+   },
+   "nagaeYari": {
+    "label": "Nagae-yari",
+    "weapon": "nagaeYari",
+    "fallback": "mix",
+    "cadence": {
+     "work": 1.4,
+     "move": 0.55,
+     "burst": 0.6,
+     "mobility": 0.35
+    },
+    "stance": {
+     "blade": 0.65,
+     "crouch": 0.08,
+     "width": 1.35,
+     "lean": 0.1,
+     "guardHeight": 0
+    },
+    "weaponGuard": {
+     "hand": [
+      -0.12,
+      0.6,
+      -0.1
+     ],
+     "dir": [
+      1,
+      0.08,
+      0
+     ]
+    },
+    "idle": {
+     "bounce": 0.1,
+     "sway": 0.25,
+     "rock": 0.2
+    },
+    "attacks": {
+     "spearThrust": 0.7,
+     "spearJab": 0.3
+    },
+    "combos": {
+     "spearJab spearThrust": 0.6,
+     "spearThrust spearThrust": 0.4
+    },
+    "comboChance": 0.5,
+    "tempo": 0.75,
+    "defences": {
+     "weaponBlock": 0.35,
+     "stepBack": 0.65
+    },
+    "defendChance": 0.6,
+    "headMovement": 0,
+    "plans": {
+     "outboxer": 2,
+     "counter": 1.2,
+     "pressure": 0.4,
+     "brawler": 0.1
+    },
+    "pressure": 0.02,
+    "rangeInside": 0.06,
+    "keepPoint": 1.1,
+    "hidden": true,
+    "custom": true
    },
    "flintlock": {
     "label": "Flintlock musket",
@@ -15123,6 +15503,139 @@
    "bayonet": {
     "label": "Bayonet",
     "weapon": "flintlock",
+    "cadence": {
+     "work": 1.5,
+     "move": 0.6,
+     "burst": 0.8,
+     "mobility": 0.5
+    },
+    "stance": {
+     "blade": 0.6,
+     "crouch": 0.06,
+     "width": 1.3,
+     "lean": 0.06,
+     "guardHeight": 0
+    },
+    "weaponGuard": {
+     "hand": [
+      0.04,
+      0.62,
+      -0.08
+     ],
+     "dir": [
+      1,
+      0.12,
+      0
+     ]
+    },
+    "idle": {
+     "bounce": 0.2,
+     "sway": 0.4,
+     "rock": 0.3
+    },
+    "attacks": {
+     "spearThrust": 0.55,
+     "spearJab": 0.3,
+     "spearSweep": 0.15
+    },
+    "combos": {
+     "spearJab spearThrust": 0.5,
+     "spearJab spearJab spearThrust": 0.3,
+     "spearThrust spearJab": 0.2
+    },
+    "comboChance": 0.65,
+    "tempo": 0.8,
+    "defences": {
+     "weaponBlock": 0.45,
+     "stepBack": 0.55
+    },
+    "defendChance": 0.75,
+    "headMovement": 0.05,
+    "plans": {
+     "outboxer": 1.8,
+     "counter": 1.2,
+     "pressure": 0.5,
+     "brawler": 0.2
+    },
+    "pressure": 0.02,
+    "rangeInside": 0.06,
+    "keepPoint": 1.1,
+    "hidden": true,
+    "fallback": "mix"
+   },
+   "spearGun": {
+    "label": "Spear-gun",
+    "weapon": "spearGun",
+    "fallback": "mix",
+    "ranged": {
+     "flee": 3,
+     "rest": 1,
+     "runFor": 1.5,
+     "standFor": 1.8,
+     "close": 1.6,
+     "shotSeconds": 0.8,
+     "headShare": 0.15,
+     "between": [
+      0.4,
+      0.4
+     ],
+     "move": "fireLong",
+     "reloadSafe": 5,
+     "holdFire": true
+    },
+    "cadence": {
+     "work": 1.2,
+     "move": 0.7,
+     "burst": 0.4,
+     "mobility": 0.45
+    },
+    "stance": {
+     "blade": 0.6,
+     "crouch": 0.07,
+     "width": 1.2,
+     "lean": 0.06,
+     "guardHeight": -0.02
+    },
+    "weaponGuard": {
+     "hand": [
+      0.14,
+      0.6,
+      -0.1
+     ],
+     "dir": [
+      0.8,
+      0.6,
+      0.12
+     ]
+    },
+    "idle": {
+     "bounce": 0.15,
+     "sway": 0.4,
+     "rock": 0.2
+    },
+    "attacks": {
+     "fireLong": 1
+    },
+    "tempo": 1,
+    "defences": {
+     "stepBack": 0.7,
+     "guard": 0.3
+    },
+    "defendChance": 0.4,
+    "headMovement": 0.1,
+    "plans": {
+     "outboxer": 2,
+     "counter": 1,
+     "pressure": 0.2,
+     "brawler": 0.1
+    },
+    "pressure": 0,
+    "emptyStyle": "spearGunPoint",
+    "ratedAs": "matchlock"
+   },
+   "spearGunPoint": {
+    "label": "Spear-gun point",
+    "weapon": "spearGun",
     "cadence": {
      "work": 1.5,
      "move": 0.6,
@@ -16289,7 +16802,7 @@
    },
    "hanLance": {
     "label": "Han cavalry spear",
-    "weapon": "manchuLance",
+    "weapon": "hanMao",
     "cadence": {
      "work": 1.5,
      "move": 0.6,

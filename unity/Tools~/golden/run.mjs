@@ -21,7 +21,7 @@ export function privateFunction(path, name) {
   const start = text.indexOf(`function ${name}(`);
   const end = text.indexOf('\n}\n', start);
   if (start < 0 || end < 0) throw new Error(`${path}: no top-level function ${name}`);
-  return new Function(`${text.slice(start, end + 2)}\nreturn ${name};`)();
+  return new Function(`"use strict";\n${text.slice(start, end + 2)}\nreturn ${name};`)();
 }
 
 /** A double as its 16 hex digits of IEEE 754 bits: exact for -0, NaN and the infinities, which JSON cannot hold. */

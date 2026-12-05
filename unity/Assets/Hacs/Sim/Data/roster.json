@@ -74,6 +74,41 @@
     }
    },
    {
+    "key": "kirbis",
+    "title": "The Shadow King",
+    "inputs": {
+     "name": "The Shadow King",
+     "sex": "male",
+     "heightCm": 180,
+     "frame": "large",
+     "age": 44,
+     "exercise": 0.85,
+     "calories": 4875,
+     "style": "longsword",
+     "skill": 0.85,
+     "look": {
+      "skinTone": "light",
+      "hairStyle": "long",
+      "hairColor": "#8a3a1c",
+      "facialHair": "beard",
+      "eyeColor": "grey"
+     },
+     "outfit": {
+      "kind": "knight",
+      "design": 7,
+      "under": "mail"
+     },
+     "accessories": [],
+     "facialHair": "beard",
+     "arms": {
+      "second": "dagger",
+      "third": "flangedMace"
+     }
+    },
+    "faction": "optimal",
+    "line": "Long sword · full plate"
+   },
+   {
     "key": "ironPagoda",
     "title": "Iron Pagoda",
     "inputs": {
@@ -115,6 +150,37 @@
     }
    },
    {
+    "key": "orderBeta",
+    "title": "Brother-at-Arms",
+    "inputs": {
+     "name": "Brother-at-Arms",
+     "sex": "male",
+     "heightCm": 175,
+     "frame": "large",
+     "age": 36,
+     "exercise": 0.92,
+     "calories": 4875,
+     "style": "warhammer",
+     "skill": 0.75,
+     "look": {
+      "skinTone": "light",
+      "hairStyle": "long",
+      "hairColor": "#8a3a1c",
+      "facialHair": "beard",
+      "eyeColor": "grey"
+     },
+     "outfit": {
+      "kind": "knight",
+      "design": 6,
+      "under": "mail"
+     },
+     "accessories": [],
+     "pod": "beta"
+    },
+    "faction": "optimal",
+    "line": "War hammer · full plate"
+   },
+   {
     "key": "combatBot",
     "title": "Combat bot",
     "inputs": {
@@ -152,6 +218,41 @@
     "faction": "machines",
     "line": "Combat bot · Arm rifle and blade",
     "flagship": true
+   },
+   {
+    "key": "orderAlpha",
+    "title": "Brother-Knight",
+    "inputs": {
+     "name": "Brother-Knight",
+     "sex": "male",
+     "heightCm": 175,
+     "frame": "large",
+     "age": 36,
+     "exercise": 0.92,
+     "calories": 4875,
+     "style": "lance",
+     "skill": 0.8,
+     "look": {
+      "skinTone": "light",
+      "hairStyle": "long",
+      "hairColor": "#8a3a1c",
+      "facialHair": "beard",
+      "eyeColor": "grey"
+     },
+     "outfit": {
+      "kind": "knight",
+      "design": 5,
+      "under": "mail"
+     },
+     "accessories": [],
+     "arms": {
+      "second": "flangedMace",
+      "third": "longsword"
+     },
+     "pod": "alpha"
+    },
+    "faction": "optimal",
+    "line": "Lance · full plate"
    },
    {
     "key": "ironManBlade",
@@ -451,6 +552,37 @@
     },
     "faction": "ming",
     "line": "Matchlock · elite brigandine"
+   },
+   {
+    "key": "orderGamma",
+    "title": "Order Light Horse",
+    "inputs": {
+     "name": "Order Light Horse",
+     "sex": "male",
+     "heightCm": 170,
+     "frame": "large",
+     "age": 36,
+     "exercise": 0.88,
+     "calories": 5250,
+     "style": "espadaRodela",
+     "skill": 0.7,
+     "look": {
+      "skinTone": "tan",
+      "hairStyle": "buzz",
+      "hairColor": "#120d0a",
+      "facialHair": "beard",
+      "eyeColor": "brown"
+     },
+     "outfit": {
+      "kind": "conquistadorPlate",
+      "design": 6,
+      "horse": "arabian"
+     },
+     "accessories": [],
+     "pod": "gamma"
+    },
+    "faction": "optimal",
+    "line": "Espada y rodela · Espada · breastplate"
    },
    {
     "key": "infantry",
@@ -1065,6 +1197,36 @@
     "line": "Staff · proximity suit"
    },
    {
+    "key": "orderPike",
+    "title": "Order Pikeman",
+    "inputs": {
+     "name": "Order Pikeman",
+     "sex": "male",
+     "heightCm": 172,
+     "frame": "medium",
+     "age": 26,
+     "exercise": 0.86,
+     "calories": 3900,
+     "style": "pike",
+     "skill": 0.6,
+     "look": {
+      "skinTone": "medium",
+      "hairStyle": "bun",
+      "hairColor": "#2a1a10",
+      "facialHair": "none",
+      "eyeColor": "hazel"
+     },
+     "outfit": {
+      "kind": "conquistadorPlate",
+      "design": 5
+     },
+     "accessories": [],
+     "pod": "delta"
+    },
+    "faction": "optimal",
+    "line": "Pike · breastplate"
+   },
+   {
     "key": "bayara",
     "title": "Bayara Guard",
     "inputs": {
@@ -1569,6 +1731,36 @@
     "line": "Heavy cavalry sword · Cuirassier"
    },
    {
+    "key": "orderShot",
+    "title": "Order Arquebusier",
+    "inputs": {
+     "name": "Order Arquebusier",
+     "sex": "male",
+     "heightCm": 170,
+     "frame": "medium",
+     "age": 26,
+     "exercise": 0.8,
+     "calories": 3700,
+     "style": "matchlock",
+     "skill": 0.55,
+     "look": {
+      "skinTone": "medium",
+      "hairStyle": "bun",
+      "hairColor": "#2a1a10",
+      "facialHair": "none",
+      "eyeColor": "hazel"
+     },
+     "outfit": {
+      "kind": "footman",
+      "design": 5
+     },
+     "accessories": [],
+     "pod": "deltaShot"
+    },
+    "faction": "optimal",
+    "line": "Matchlock · Foot soldier"
+   },
+   {
     "key": "mingGun",
     "title": "Ming Musketeer",
     "inputs": {
@@ -2028,7 +2220,7 @@
      "accessories": []
     },
     "faction": "han",
-    "line": "Han cavalry spear · Heavy spear · iron lamellar"
+    "line": "Han cavalry spear · Mao · iron lamellar"
    },
    {
     "key": "hanCrossbow",
@@ -2116,6 +2308,36 @@
     },
     "faction": "empire",
     "line": "Zweihander · breastplate"
+   },
+   {
+    "key": "orderEpsilon",
+    "title": "Lay Brother",
+    "inputs": {
+     "name": "Lay Brother",
+     "sex": "male",
+     "heightCm": 168,
+     "frame": "medium",
+     "age": 26,
+     "exercise": 0.8,
+     "calories": 2800,
+     "style": "spearGun",
+     "skill": 0.45,
+     "look": {
+      "skinTone": "medium",
+      "hairStyle": "bun",
+      "hairColor": "#2a1a10",
+      "facialHair": "none",
+      "eyeColor": "hazel"
+     },
+     "outfit": {
+      "kind": "conquistadorPlate",
+      "design": 7
+     },
+     "accessories": [],
+     "pod": "epsilon"
+    },
+    "faction": "optimal",
+    "line": "Spear-gun · breastplate"
    },
    {
     "key": "arquebusier",
@@ -3398,10 +3620,14 @@
       "hairColor": "#6b4a2a",
       "facialHair": "none",
       "eyeColor": "blue"
+     },
+     "outfit": {
+      "kind": "boxing",
+      "design": 2
      }
     },
     "faction": "ring",
-    "line": "Kickboxing"
+    "line": "Kickboxing · Boxing"
    },
    {
     "key": "shaolin",
@@ -3561,10 +3787,14 @@
       "hairColor": "#2a1a10",
       "facialHair": "none",
       "eyeColor": "hazel"
+     },
+     "outfit": {
+      "kind": "boxing",
+      "design": 1
      }
     },
     "faction": "ring",
-    "line": "Muay Thai"
+    "line": "Muay Thai · Boxing"
    },
    {
     "key": "chimp",

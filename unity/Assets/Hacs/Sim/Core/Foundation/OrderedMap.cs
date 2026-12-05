@@ -6,11 +6,13 @@ using System.Globalization;
 namespace Hacs.Sim.Foundation
 {
     /// <summary>
-    /// A JS Map, or with <c>jsObjectKeys</c> a JS plain Object (string keys): enumerates in insertion order; setting an
-    /// existing key keeps its place; removing a key and adding it again puts it last. As an Object it lists the integer-like keys
-    /// ("0", "7", ... up to 4294967294, canonical form) first in ascending numeric order, then the rest in insertion order
-    /// (Object.keys). Changing the map while enumerating it throws (JS would carry on; the port must not rely on that, so it is
-    /// refused rather than guessed). A missing key is a KeyNotFoundException, not undefined: use TryGetValue.
+    /// A JS Map, or with <c>jsObjectKeys</c> a JS plain Object (string keys). Enumerates in insertion order; setting an
+    /// existing key keeps its place; removing a key and adding it again puts it last. Enumeration is live as a JS Map's is:
+    /// a value set during the loop is seen when its turn comes, a key added during the loop is visited, a removed key not yet
+    /// visited is skipped, Clear ends it (until something is added). As an Object it is a for-in: the integer-like keys ("0", "7",
+    /// ... up to 4294967294, canonical form) first in ascending numeric order, then the rest in insertion order, the keys taken
+    /// when the loop starts (a key added during it is not visited), a key removed since is skipped, values read live. A missing key is a KeyNotFoundException,
+    /// not undefined: use TryGetValue.
     /// </summary>
     public sealed class OrderedMap<K, V> : IEnumerable<KeyValuePair<K, V>>
     {
@@ -19,7 +21,7 @@ namespace Hacs.Sim.Foundation
         private readonly List<bool> _live = new List<bool>();
         private readonly bool _objectKeys;
         private int _indexKeys;
-        private int _version;
+        private int _enumerating;
 
         public OrderedMap(bool jsObjectKeys = false)
         {
@@ -35,12 +37,11 @@ namespace Hacs.Sim.Foundation
             set
             {
                 if (_at.TryGetValue(key, out int i)) { _entries[i] = new KeyValuePair<K, V>(key, value); return; }
-                if (_entries.Count > 16 && _entries.Count > 2 * _at.Count) Compact();
+                if (_enumerating == 0 && _entries.Count > 16 && _entries.Count > 2 * _at.Count) Compact();
                 _at[key] = _entries.Count;
                 _entries.Add(new KeyValuePair<K, V>(key, value));
                 _live.Add(true);
                 if (_objectKeys && IndexKey(key) >= 0) _indexKeys++;
-                _version++;
             }
         }
 
@@ -60,39 +61,56 @@ namespace Hacs.Sim.Foundation
             _live[i] = false;
             _entries[i] = default;
             if (_objectKeys && IndexKey(key) >= 0) _indexKeys--;
-            _version++;
             return true;
         }
 
         public void Clear()
         {
             _at.Clear();
-            _entries.Clear();
-            _live.Clear();
             _indexKeys = 0;
-            _version++;
+            if (_enumerating == 0)
+            {
+                _entries.Clear();
+                _live.Clear();
+                return;
+            }
+            for (int i = 0; i < _entries.Count; i++) { _live[i] = false; _entries[i] = default; }
         }
 
         public IEnumerator<KeyValuePair<K, V>> GetEnumerator()
         {
-            int version = _version;
-            var order = new List<KeyValuePair<K, V>>(_at.Count);
-            for (int i = 0; i < _entries.Count; i++) if (_live[i]) order.Add(_entries[i]);
-            if (_indexKeys > 0)
+            _enumerating++;
+            try
             {
-                var indexed = order.FindAll(e => IndexKey(e.Key) >= 0);
-                Js.StableSort(indexed, (a, b) => IndexKey(a.Key).CompareTo(IndexKey(b.Key)));
-                indexed.AddRange(order.FindAll(e => IndexKey(e.Key) < 0));
-                order = indexed;
+                if (_objectKeys)
+                {
+                    foreach (K key in ObjectKeys())
+                        if (_at.TryGetValue(key, out int at)) yield return _entries[at];
+                    yield break;
+                }
+                for (int i = 0; i < _entries.Count; i++)
+                    if (_live[i]) yield return _entries[i];
             }
-            foreach (var entry in order)
-            {
-                if (version != _version) throw new InvalidOperationException("OrderedMap changed while enumerating");
-                yield return entry;
-            }
+            finally { _enumerating--; }
         }
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+        // Object.keys: the array indices ascending, then the others in insertion order, as at this moment.
+        private List<K> ObjectKeys()
+        {
+            var indexed = new List<K>();
+            var rest = new List<K>();
+            for (int i = 0; i < _entries.Count; i++)
+            {
+                if (!_live[i]) continue;
+                K key = _entries[i].Key;
+                if (IndexKey(key) >= 0) indexed.Add(key); else rest.Add(key);
+            }
+            Js.StableSort(indexed, (a, b) => IndexKey(a).CompareTo(IndexKey(b)));
+            indexed.AddRange(rest);
+            return indexed;
+        }
 
         /// <summary>The key as an array index (canonical decimal, 0..4294967294), or -1.</summary>
         private static long IndexKey(K key)
