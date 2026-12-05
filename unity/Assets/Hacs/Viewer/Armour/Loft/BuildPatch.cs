@@ -138,7 +138,7 @@ namespace Hacs.Viewer
             DressValue spec = LoftTable.Get("board");
             DressValue own = paint.Get("board");
             double Spec(string key) => own.IsObject && own.Has(key) ? own.Get(key).Number : spec.Get(key).Number;
-            bool laced = tile != null && ArmourDetail.IsLacedTile(tile);
+            bool laced = tile != null && DetailMaps.IsLacedTile(tile);
             DressValue lacedSpec = laced ? ArmourDetail.DetailArmour(tile) : DressValue.Null;
             int last = rings.Count - 1;
             double lameHeight = laced ? lacedSpec.Get("row").Number : Spec("row");
@@ -172,7 +172,9 @@ namespace Hacs.Viewer
             if (field)
             {
                 fieldBand = ArmourDetail.DetailArmour(tile).Get("band").Number;
-                ArmourDetail.TileSize(tile, out fieldRound, out fieldUp);
+                double[] size = DetailMaps.TileSize(tile);
+                fieldRound = size[0];
+                fieldUp = size[1];
             }
             // [role (null: the rows'), bound, lift] of each pass
             var passes = flap
@@ -306,7 +308,7 @@ namespace Hacs.Viewer
                 int start = mesh.Count;
                 mesh.HasRingOf = false;
                 var run = edgePlace == 0 ? new ArmourRings { edge, inner } : new ArmourRings { inner, edge };
-                Loft(mesh, run, sides, color: "steel", inflate: inflate + spec.Get("lift").Number, capStart: false, capEnd: false, bones: bones, uv: ArmourDetail.StripUv(edge, inner, inflate));
+                Loft(mesh, run, sides, color: "steel", inflate: inflate + spec.Get("lift").Number, capStart: false, capEnd: false, bones: bones, uv: ArmourDetail.StripUv(run, edgePlace == 0 ? 0 : 1, inflate));
                 mesh.HasRingOf = fitted;
                 if (!fitted) continue;
                 int stride = (mesh.Count - start) / 2;

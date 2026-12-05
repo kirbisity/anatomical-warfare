@@ -49,8 +49,8 @@ namespace Hacs.Viewer
             }
         }
 
-        /// <summary>Math.round: halves go up.</summary>
-        public static double JsRound(double x) => Math.Floor(x + 0.5);
+        /// <summary>Math.round (Js.Round: halves go up, as the JS has it to the last bit).</summary>
+        public static double JsRound(double x) => Js.Round(x);
 
         private static Dictionary<double, string> _bands;
         private static Dictionary<double, string> Bands
@@ -78,13 +78,13 @@ namespace Hacs.Viewer
         public static double[] TileSize(string kind)
         {
             DressValue spec = Armour.Get(kind);
-            if (!spec.Get("columns").IsNull) return new[] { spec.Get("columns").AsNumber() * spec.Get("pitch").AsNumber(), spec.Get("rows").AsNumber() * spec.Get("row").AsNumber() };
+            if (Js2.Truthy(spec.Get("columns"))) return new[] { spec.Get("columns").AsNumber() * spec.Get("pitch").AsNumber(), spec.Get("rows").AsNumber() * spec.Get("row").AsNumber() };
             DressValue tile = spec.Get("tile");
             return tile.IsArray ? new[] { tile[0].AsNumber(), tile[1].AsNumber() } : new[] { tile.AsNumber(), tile.AsNumber() };
         }
 
         /// <summary>Whether a tile counts laced plates (isLacedTile).</summary>
-        public static bool IsLacedTile(string kind) => !Armour.Get(kind).Get("columns").IsNull;
+        public static bool IsLacedTile(string kind) => kind != null && Js2.Truthy(Armour.Get(kind).Get("columns"));
 
         /// <summary>The tile an armour kind's piece of a material wears (in <paramref name="slot"/> if given), or null (armourTileOf).</summary>
         public static string ArmourTileOf(string kind, string material, string slot = null)

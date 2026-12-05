@@ -48,144 +48,54 @@ namespace Hacs.Viewer
     }
 
     /// <summary>
-    /// The functions of src/detailmaps.js the armour's build calls (the tiles and their texture coordinates, the cloth atlas's materials and
-    /// cells), over the tables of Resources/hacs-loftdata.bytes.
+    /// The functions of src/detailmaps.js the armour's build calls, over a run of its rings (the tiles' texture coordinates, a patch's place in
+    /// the plate tile, the cloth atlas's): each is <see cref="DetailMaps"/>'s, the one port of them (W1c's, checked against the page's own by
+    /// Tests/Golden/loftpaint.json), handed the run's rings; a loft asks a tile's coordinates of its ring by its index in the run.
     /// </summary>
     internal static class ArmourDetail
     {
-        private static DressValue Table(string name) => LoftData.Shared.Tables.Get(name);
-        public static DressValue DetailArmour(string kind) => Table("DETAIL_ARMOUR").Get(kind);
-        public static double ClothGrid => Table("CLOTH_GRID").Number;
-        public static double ClothBand => Table("CLOTH_BAND").Number;
-        public static double ClothFlatCell => Table("CLOTH_FLAT_CELL").Number;
+        public static DressValue DetailArmour(string kind) => PaintTables.Table("DETAIL_ARMOUR").Get(kind);
 
-        /// <summary>tileSize: a tile's [round, up] (m).</summary>
-        public static void TileSize(string kind, out double round, out double up)
+        /// <summary>The run's rings as the detail maps read them (centre, depth, width).</summary>
+        private static UvRing[] UvRings(IList<ArmourRing> rings)
         {
-            DressValue spec = DetailArmour(kind);
-            DressValue columns = spec.Get("columns");
-            if (Js2.Truthy(columns))
-            {
-                round = columns.Number * spec.Get("pitch").Number;
-                up = spec.Get("rows").Number * spec.Get("row").Number;
-                return;
-            }
-            DressValue tile = spec.Get("tile");
-            if (tile.IsArray) { round = tile[0].Number; up = tile[1].Number; }
-            else { round = tile.Number; up = tile.Number; }
+            var uv = new UvRing[rings.Count];
+            for (int i = 0; i < uv.Length; i++) uv[i] = new UvRing(rings[i].Center, rings[i].Depth, rings[i].Width);
+            return uv;
         }
 
-        public static bool IsLacedTile(string kind) => kind != null && Js2.Truthy(DetailArmour(kind).Get("columns"));
+        /// <summary>measureRings.</summary>
+        public static RingMeasure MeasureRings(IList<ArmourRing> rings, double inflate) => DetailMaps.MeasureRings(UvRings(rings), inflate);
 
-        /// <summary>The perimeter of an ellipse of semi-axes a and b (Ramanujan's).</summary>
-        private static double EllipsePerimeter(double a, double b)
+        private static UvMaker Maker(DetailMaps.RunUv run) => new UvMaker((ring, share, index, step) =>
         {
-            double h = JsMath.Pow((a - b) / (a + b), 2);
-            return Math.PI * (a + b) * (1 + (3 * h) / (10 + Math.Sqrt(4 - 3 * h)));
-        }
-
-        /// <summary>measureRings: a run of rings measured: its mean girth (m, at `inflate`), and each ring's slant distance from the first.</summary>
-        public static RingMeasure MeasureRings(IList<ArmourRing> rings, double inflate)
-        {
-            double sum = 0;
-            for (int i = 0; i < rings.Count; i++) sum += EllipsePerimeter(rings[i].Depth * inflate, rings[i].Width * inflate);
-            var along = new double[rings.Count];
-            along[0] = 0;
-            for (int index = 1; index < rings.Count; index++)
-            {
-                ArmourRing ring = rings[index], last = rings[index - 1];
-                double step = JsMath.Hypot(ring.Center.X - last.Center.X, ring.Center.Y - last.Center.Y, ring.Center.Z - last.Center.Z);
-                double swell = (ring.Depth + ring.Width - last.Depth - last.Width) * inflate * 0.5;
-                along[index] = along[index - 1] + JsMath.Hypot(step, swell);
-            }
-            return new RingMeasure { Girth = sum / rings.Count, Along = along, Length = along[along.Length - 1], Rising = rings[rings.Count - 1].Center.Y >= rings[0].Center.Y };
-        }
-
-        private static Dictionary<ArmourRing, double> AlongOf(IList<ArmourRing> rings, RingMeasure m)
-        {
-            var at = new Dictionary<ArmourRing, double>();
-            for (int i = 0; i < rings.Count; i++) at[rings[i]] = m.Along[i];
-            return at;
-        }
+            run.At(index, share, out double u, out double v);
+            return new[] { u, v };
+        });
 
         /// <summary>tileUv: a square tile's texture coordinates over a run of rings.</summary>
-        public static UvMaker TileUv(IList<ArmourRing> rings, double inflate, string kind = "mail")
-        {
-            double band = DetailArmour(kind).Get("band").Number;
-            TileSize(kind, out double round, out double up);
-            RingMeasure m = MeasureRings(rings, inflate);
-            double across = Math.Max(1, Js.Round(m.Girth / round));
-            var at = AlongOf(rings, m);
-            return new UvMaker((ring, share, index, step) =>
-            {
-                double a = at.TryGetValue(ring, out double v) ? v : 0;
-                return new[] { band + share * across, (m.Rising ? a : m.Length - a) / up };
-            });
-        }
+        public static UvMaker TileUv(IList<ArmourRing> rings, double inflate, string kind = "mail") => Maker(DetailMaps.TileUv(UvRings(rings), inflate, kind));
 
         /// <summary>wholeUv: a whole-piece tile's coordinates (the picture is the piece unrolled).</summary>
-        public static UvMaker WholeUv(IList<ArmourRing> rings, double inflate, string kind)
-        {
-            double band = DetailArmour(kind).Get("band").Number;
-            RingMeasure m = MeasureRings(rings, inflate);
-            var at = AlongOf(rings, m);
-            return new UvMaker((ring, share, index, step) =>
-            {
-                double a = at.TryGetValue(ring, out double v) ? v : 0;
-                double length = m.Length == 0 ? 1 : m.Length;
-                return new[] { band + share, (m.Rising ? a : m.Length - a) / length };
-            });
-        }
+        public static UvMaker WholeUv(IList<ArmourRing> rings, double inflate, string kind) => Maker(DetailMaps.WholeUv(UvRings(rings), inflate, kind));
 
-        /// <summary>stripUv: a strip tile's coordinates over a band of two rings at a piece's edge.</summary>
-        public static UvMaker StripUv(ArmourRing edge, ArmourRing inner, double inflate, string kind = "harnessEdge")
-        {
-            double band = DetailArmour(kind).Get("band").Number;
-            TileSize(kind, out double round, out _);
-            double across = Math.Max(1, Js.Round(MeasureRings(new[] { edge, inner }, inflate).Girth / round));
-            return new UvMaker((ring, share, index, step) => new[] { band + share * across, ReferenceEquals(ring, edge) ? 0 : 1 });
-        }
+        /// <summary>stripUv: a strip tile's coordinates over the band of two rings a loft runs over, <paramref name="edge"/> the edge ring's index in it (0 or 1).</summary>
+        public static UvMaker StripUv(IList<ArmourRing> run, int edge, double inflate, string kind = "harnessEdge") => Maker(DetailMaps.StripUv(UvRings(run), edge, 1 - edge, inflate, kind));
 
         public static UvMaker MailUv(IList<ArmourRing> rings, double inflate) => TileUv(rings, inflate, "mail");
 
         /// <summary>plateUvAt: where on a run of rings a flat patch's corner falls in the plate tile.</summary>
         public static double[] PlateUvAt(RingMeasure m, double place, double angle, string kind = "plate")
         {
-            double band = DetailArmour(kind).Get("band").Number;
-            TileSize(kind, out double tile, out _);
-            double across = Math.Max(1, Js.Round(m.Girth / tile));
-            int index = (int)Math.Max(0, Math.Min(m.Along.Length - 2, Math.Floor(place)));
-            double share = place - index;
-            double run = m.Along[index] + (m.Along[index + 1] - m.Along[index]) * share;
-            return new[] { band + 0.5 * across + (angle / (Math.PI * 2)) * across, (m.Rising ? run : m.Length - run) / tile };
-        }
-
-        // ---- cloth: the atlas's materials
-
-        /// <summary>clothFamilyOf's cell, metres and scale of a material, or false where it has no tile.</summary>
-        public static bool ClothFamilyOf(string material, out double cell, out double metres, out double scale)
-        {
-            cell = metres = scale = 0;
-            if (material == null) return false;
-            DressValue spec = Table("CLOTH_MATERIALS").Get(material);
-            if (spec.IsNull) return false;
-            DressValue family = Table("CLOTH_FAMILIES").Get(spec.Get("family").Text);
-            cell = family.Get("cell").Number;
-            metres = family.Get("metres").Number;
-            scale = spec.Get("scale").Number;
-            return true;
+            DetailMaps.PlateUvAt(m, place, angle, kind, out double u, out double v);
+            return new[] { u, v };
         }
 
         /// <summary>clothUvAt: cloth's texture coordinates for a vertex of a material.</summary>
         public static double[] ClothUvAt(RingMeasure m, string material, double share, double along)
         {
-            bool has = ClothFamilyOf(material, out double fcell, out double metres, out double scale);
-            double cell = has ? fcell : ClothFlatCell;
-            double tile = has ? metres * scale : 0.05;
-            double across = Math.Max(1, Js.Round(m.Girth / tile));
-            double up = m.Rising ? along : m.Length - along;
-            double grid = ClothGrid, band = ClothBand;
-            return new[] { -band * (1 + (cell % grid)) + share * across, band * Math.Floor(cell / grid) + up / tile };
+            DetailMaps.ClothUvAt(m, material, share, along, out double u, out double v);
+            return new[] { u, v };
         }
     }
 }

@@ -109,11 +109,12 @@ namespace Hacs.Viewer
         }
     }
 
-    /// <summary>The page's paint tables (unity/Tools~/gen-painttables.mjs: detailmaps.js and clothwear.js), parsed once.</summary>
-    internal static partial class PaintTables
+    /// <summary>
+    /// The page's paint tables (detailmaps.js's and clothwear.js's): the lofted armour's one copy of the tables, Resources/hacs-loftdata.bytes
+    /// (unity/Tools~/gen-loftdata.mjs; <see cref="LoftData"/>), which the build reads too.
+    /// </summary>
+    internal static class PaintTables
     {
-        private static DressValue _all;
-        internal static DressValue All => _all ??= PaintJson.Parse(Json);
-        internal static DressValue Table(string name) => All.Get(name);
+        internal static DressValue Table(string name) => LoftData.Shared.Tables.Get(name);
     }
 }

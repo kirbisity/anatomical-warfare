@@ -286,7 +286,7 @@ namespace Hacs.Viewer
                 {
                     HolesFunc lamellaGaps = Js2.Truthy(paint.Get("gaps")) ? (t, angle) => InLamellaGap(paint, angle) : (HolesFunc)null;
                     Loft(mesh, rings, sides, paint: (ring, angle, index, step) => InLamellaGap(paint, angle) ? "cloth" : "lace", inflate: inflate, capStart: false, capEnd: false, bones: bones);
-                    if (tile != null && ArmourDetail.IsLacedTile(tile))
+                    if (tile != null && DetailMaps.IsLacedTile(tile))
                     {
                         string lamellaEdge = Js2.Truthy(paint.Get("edge")) ? paint.Get("edge").Text : null;
                         double shade = Js2.Num(paint.Get("shade"), 0);
@@ -296,7 +296,7 @@ namespace Hacs.Viewer
                     else throw Unported("lamellae drawn plate by plate (lamellaeOn)");
                     return;
                 }
-                if (Js2.Truthy(paint.Get("scales")) && tile != null && ArmourDetail.IsLacedTile(tile)) throw Unported("scales in a laced tile");
+                if (Js2.Truthy(paint.Get("scales")) && tile != null && DetailMaps.IsLacedTile(tile)) throw Unported("scales in a laced tile");
                 if (Js2.Truthy(paint.Get("kozane")) && tile != null)
                 {
                     string first = paint.Get("rows")[0].Text;

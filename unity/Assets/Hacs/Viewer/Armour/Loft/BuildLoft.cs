@@ -307,7 +307,7 @@ namespace Hacs.Viewer
             var materials = new Dictionary<string, string>();
             string MaterialOf(string role)
             {
-                if (!materials.TryGetValue(role, out string m)) materials[role] = m = mesh.ClothOf(role);
+                if (!materials.TryGetValue(role, out string m)) materials[role] = m = mesh.ClothOf(role) ?? "none";
                 return m;
             }
             bool any = false;
