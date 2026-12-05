@@ -172,7 +172,7 @@ namespace Hacs.Viewer.Tests
             foreach (string name in new[] { "mounted", "sarhu60" })
             {
                 var source = RecordedJsFrames.FromFile(Path.Combine(Viewer, "Replays", name + ".bytes"));
-                Assert.AreEqual(9, source.FileVersion, name);
+                Assert.AreEqual(RecordedJsFrames.TackVersion, source.FileVersion, name);
                 int horses = 0;
                 for (int i = 0; i < source.FighterCount; i++)
                 {

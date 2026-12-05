@@ -107,7 +107,7 @@ namespace Hacs.Viewer.Editor
                 int p = buffer.HorseOffset[rider] + horse.PoseAt;
                 float x = buffer.Horse[p], z = -buffer.Horse[p + 1];
                 float yaw = Mathf.Atan2(buffer.Horse[p + 3], buffer.Horse[p + 2]);
-                var forward = new Vector3(Mathf.Cos(yaw), 0, -Mathf.Sin(yaw));
+                var forward = new Vector3(Mathf.Cos(yaw), 0, Mathf.Sin(yaw));
                 var side = new Vector3(forward.z, 0, -forward.x);
                 float w = horse.Withers;
                 Vector3 centre = new Vector3(x, w * 0.7f, z);
