@@ -245,7 +245,32 @@ namespace Hacs.Viewer.Tests
             Assert.Throws<InvalidDataException>(() => RecordedJsFrames.FromBytes(zipped), "a gzip cut short");
         }
 
-        /// <summary>A two-man, two-frame HRPL file, uncompressed (the reader takes either), of version 1 or 2, as replay.mjs lays it out.</summary>
+        [Test]
+        public void AVersion3ReplayCarriesTheBaseBlock_AVersion2OneHasNone()
+        {
+            RecordedJsFrames v2 = RecordedJsFrames.FromBytes(Stream(2));
+            Assert.IsNull(v2.Fighter(0).Body.Base, "v2 has no BASE blocks");
+            RecordedJsFrames v3 = RecordedJsFrames.FromBytes(Stream(3));
+            Assert.AreEqual(3, v3.FileVersion);
+            BaseRecord b = v3.Fighter(0).Body.Base;
+            Assert.NotNull(b);
+            Assert.IsNull(v3.Fighter(1).Body.Base, "a crowd man has none");
+            Assert.AreEqual(0.5, b.Apart);
+            Assert.AreEqual(6.5, b.ShoulderKeep);
+            Assert.AreEqual(7.5, b.Family[0]);
+            Assert.AreEqual(7 + BaseRig.Builds + 0.5, b.Relief[0]);
+            Assert.AreEqual(BaseRecord.ScalarCount - 1 + 0.5, b.ArmForms[3]);
+            Assert.AreEqual(0.0, b.Rings[0]);
+            Assert.AreEqual(-(b.Rings.Length - 1) * 0.25, b.Rings[b.Rings.Length - 1]);
+            Assert.AreEqual(1.75, v3.Fighter(0).Body.HeightM, "the BODY block before it reads as ever");
+            // the frames after it read the same
+            FrameBuffer a = v2.CreateBuffer(), c = v3.CreateBuffer();
+            v2.ReadFrame(1, a);
+            v3.ReadFrame(1, c);
+            CollectionAssert.AreEqual(a.Particles, c.Particles);
+        }
+
+        /// <summary>A two-man, two-frame HRPL file, uncompressed (the reader takes either), of version 1, 2 or 3, as replay.mjs lays it out.</summary>
         private static byte[] Stream(int version)
         {
             const float quantum = 0.5f;
@@ -272,6 +297,12 @@ namespace Hacs.Viewer.Tests
                 w.Write(0.1); w.Write(0.2); w.Write(1.75); w.Write(0.85);
                 for (int k = 0; k < BodyRecord.LengthCount; k++) w.Write(k == BodyRecord.HeadRadius ? 0.0123 : 0.3);
                 for (int k = 0; k < BodyRecord.SegmentCount * 4; k++) w.Write(k * 0.001);
+                if (version < 3) continue;
+                // BASE (v3): the first man drawn in full, the second a crowd man (no block)
+                w.Write((byte)(i == 0 ? 1 : 0));
+                if (i != 0) continue;
+                for (int k = 0; k < BaseRecord.ScalarCount; k++) w.Write(k + 0.5);
+                for (int k = 0; k < BaseRig.PartCount * (BaseRig.Stops + 1) * 3; k++) w.Write(-k * 0.25);
             }
             const int channels = 45 + 6 + 6 + 3;
             // frame 0: flags and absolute channels; frame 1: flags and 16-bit deltas

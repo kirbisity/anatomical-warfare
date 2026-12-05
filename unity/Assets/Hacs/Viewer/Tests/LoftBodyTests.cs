@@ -82,6 +82,9 @@ namespace Hacs.Viewer.Tests
             for (int i = 0; i < want.Length; i++) if (want[i] != got[i]) Assert.Fail(what + " differ at " + i + ": " + want[i] + " vs " + got[i]);
         }
 
+        /// <summary>The largest bone-frame difference from the JS seen so far (printed by each pose test, so the docs can quote it).</summary>
+        private static double MostBoneDiff;
+
         private static void FramesWithin(double[] want, BoneFrame[] frames, double within, string what)
         {
             for (int bone = 0; bone < Rig.BoneCount; bone++)
@@ -89,7 +92,11 @@ namespace Hacs.Viewer.Tests
                 BoneFrame f = frames[bone];
                 double[] got = { f.Origin.X, f.Origin.Y, f.Origin.Z, f.X.X, f.X.Y, f.X.Z, f.Y.X, f.Y.Y, f.Y.Z, f.Z.X, f.Z.Y, f.Z.Z, f.End.X, f.End.Y, f.End.Z };
                 for (int k = 0; k < 15; k++)
+                {
+                    double d = Math.Abs(want[bone * 15 + k] - got[k]);
+                    if (d > MostBoneDiff) MostBoneDiff = d;
                     Assert.AreEqual(want[bone * 15 + k], got[k], within, what + " bone " + Rig.Names[bone] + " value " + k);
+                }
             }
         }
 
@@ -247,7 +254,7 @@ namespace Hacs.Viewer.Tests
                 Assert.LessOrEqual(MaxDiff(F32s(want.matrices), matrices), Tolerance, what + " frame " + frame + " skinning matrices");
                 Skinning.Pose(skin.Positions, skin.Normals, skin.SkinIndex, skin.SkinWeight, skin.Vertices, matrices, 0, positions, normals);
                 double dp = MaxDiff(F32s(want.positions), positions), dn = MaxDiff(F32s(want.normals), normals);
-                TestContext.WriteLine(what + " frame " + frame + ": max diff positions " + dp + ", normals " + dn);
+                TestContext.WriteLine(what + " frame " + frame + ": max diff positions " + dp + ", normals " + dn + "; largest bone-frame diff so far " + MostBoneDiff);
                 Assert.LessOrEqual(dp, Tolerance, what + " frame " + frame + " positions");
                 Assert.LessOrEqual(dn, Tolerance, what + " frame " + frame + " normals");
             }
@@ -266,7 +273,7 @@ namespace Hacs.Viewer.Tests
                 RecordedJsFrames replay = Replay(body.key.Substring(0, slash));
                 FighterInfo info = replay.Fighter(int.Parse(body.key.Substring(slash + 1)));
                 BodyRecord want = Records[body.key], got = info.Body;
-                Assert.NotNull(got, body.key + ": a v2 replay records his body");
+                Assert.NotNull(got, body.key + ": a v2 or later replay records his body");
                 Assert.AreEqual(want.Flags, got.Flags, body.key + " flags");
                 Assert.AreEqual(body.record.template, info.Template, body.key + " template");
                 Assert.AreEqual(want.HeightM, got.HeightM, 0, body.key);
@@ -330,33 +337,48 @@ namespace Hacs.Viewer.Tests
 
         // ---- per frame: nothing allocated
 
+        /// <summary>
+        /// The real <see cref="BodyRenderer.Draw"/> on a built renderer: each man's particles read, his bones framed and coherent, his skinning rows
+        /// written, his draw chosen and the instanced calls counted, for 200 frames, allocate nothing. Under -nographics (the null device) the renderer
+        /// has no ComputeBuffer, and Flush does not call Graphics.DrawMeshInstanced: that tail (the buffer upload, the property block, the draw call)
+        /// cannot run here and is covered only by the captures and the bench.
+        /// </summary>
         [Test]
         public void PosingAManAllocatesNothing()
         {
-            Load();
-            BodyRecord body = Records["duel/1"];
-            LoftMesh skin = FullOf("duel/1");
-            double[] inverses = Skinning.Inverses(skin.BindFrames);
-            var rig = new Rig(body);
+            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null) Assert.Inconclusive("needs the null graphics device (-nographics): with a device Draw would draw");
             RecordedJsFrames source = Replay("duel");
-            FrameBuffer buffer = source.CreateBuffer();
-            BoneFrame[] now = new BoneFrame[Rig.BoneCount], previous = new BoneFrame[Rig.BoneCount];
-            var points = new D3[P.Count];
-            var matrices = new float[Rig.BoneCount * Skinning.Floats];
-            var scratch = new double[32];
-            void Step(int frame)
+            var bodies = new BodyRenderer(null);
+            var cameraObject = new GameObject("test camera");
+            try
             {
-                source.ReadFrame(frame, buffer);
-                for (int p = 0; p < P.Count; p++) points[p] = new D3(buffer.Particles[45 + p * 3], buffer.Particles[45 + p * 3 + 1], -buffer.Particles[45 + p * 3 + 2]);
-                rig.BoneFrames(points, now);
-                Rig.CoherentFrames(now, previous);
-                Array.Copy(now, previous, Rig.BoneCount);
-                Skinning.BoneMatrices(now, inverses, matrices, 0, scratch);
+                Camera camera = cameraObject.AddComponent<Camera>();
+                camera.fieldOfView = OrbitRig.FieldOfView;
+                camera.aspect = 16f / 9f;
+                bodies.Build(source);
+                FrameBuffer frame = source.CreateBuffer();
+                source.ReadFrame(0, frame);
+                camera.transform.position = frame.Particle(0, P.Pelvis) + new Vector3(0, 2, -6);
+                camera.transform.LookAt(frame.Particle(0, P.Pelvis));
+                bodies.Draw(source, frame, camera);
+                Assert.Greater(bodies.Calls, 0, "the null path still counts its calls");
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                int posed = 0;
+                for (int f = 1; f < 200; f++)
+                {
+                    source.ReadFrame(f, frame);
+                    bodies.Draw(source, frame, camera);
+                    posed += bodies.PosedMen;
+                }
+                long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+                Assert.Greater(posed, 0, "men were posed");
+                Assert.AreEqual(0, allocated, "two hundred frames of Draw allocate nothing");
             }
-            Step(0);
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int frame = 1; frame < 200; frame++) Step(frame);
-            Assert.AreEqual(0, GC.GetAllocatedBytesForCurrentThread() - before, "two hundred poses allocate nothing");
+            finally
+            {
+                bodies.Dispose();
+                UnityEngine.Object.DestroyImmediate(cameraObject);
+            }
         }
     }
 }
