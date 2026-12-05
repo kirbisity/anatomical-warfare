@@ -19,7 +19,7 @@ namespace Hacs.Viewer
     public sealed class RecordedJsFrames : IFrameSource
     {
         /// <summary>The version written now; <see cref="OldestVersion"/> is read too.</summary>
-        public const int Version = 4, OldestVersion = 1;
+        public const int Version = 5, OldestVersion = 1;
         /// <summary>HRPL v4's pose channels, in metres, radians or cycles (unity/Tools~/horserecord.mjs POSE_QUANTUM): a float32 constant, as the reader multiplies.</summary>
         public const float PoseQuantum = 0.001f;
         public const int KeyEvery = 32;
@@ -141,6 +141,7 @@ namespace Hacs.Viewer
                 if (feature.Kind == FeatureKind.Box || feature.Kind == FeatureKind.Dome) feature.P1.z = -feature.P1.z;
                 arena.Features[i] = feature;
             }
+            if (version >= 5) arena.Place = r.Str();
             Arena = arena;
 
             _weapons = new WeaponInfo[r.U8()];

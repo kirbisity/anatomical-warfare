@@ -157,11 +157,14 @@ namespace Hacs.Viewer.Tests
             var duel = Load("duel");
             Assert.IsTrue(duel.Arena.Ring);
             Assert.AreEqual(2.85f, duel.Arena.HalfX, 1e-4f);
-            Assert.AreEqual(2 + 4 * 2 + 12, duel.Arena.Features.Length, "two slabs, four posts and four pads, twelve ropes");
+            // (HRPL v3, slice G8: the places of the pilots are named, not recorded as features; they are drawn from render.js's tables, PlaceTests)
+            Assert.AreEqual("ring", duel.Arena.Place);
+            Assert.AreEqual(0, duel.Arena.Features.Length);
             var battle = Load("sarhu60");
             Assert.IsFalse(battle.Arena.Ring);
             Assert.Greater(battle.Arena.HalfX, 30f);
-            Assert.AreEqual(10, battle.Arena.Features.Length, "ten far hills");
+            Assert.AreEqual("sarhu", battle.Arena.Place);
+            Assert.AreEqual(0, battle.Arena.Features.Length);
             Assert.AreEqual(60, battle.FighterCount);
             Assert.AreEqual(30, Count(battle, 0));
             Assert.AreEqual(30, Count(battle, 1));
@@ -245,6 +248,18 @@ namespace Hacs.Viewer.Tests
             Assert.Throws<InvalidDataException>(() => RecordedJsFrames.FromBytes(zipped), "a gzip cut short");
         }
 
+        public void AVersion5ReplayNamesItsPlace_OlderOnesHaveNone()
+        {
+            Assert.AreEqual("", RecordedJsFrames.FromBytes(Stream(1)).Arena.Place);
+            Assert.AreEqual("", RecordedJsFrames.FromBytes(Stream(4)).Arena.Place);
+            RecordedJsFrames now = RecordedJsFrames.FromBytes(Stream(5));
+            Assert.AreEqual(5, now.FileVersion);
+            Assert.AreEqual("field", now.Arena.Place);
+            Assert.AreEqual(2, now.FighterCount, "the fighters read on past the place");
+            Assert.NotNull(now.Fighter(1).Body);
+            Assert.AreEqual("hit", now.Events[0].Kind);
+        }
+
         [Test]
         public void AVersion3ReplayCarriesTheBaseBlock_AVersion2OneHasNone()
         {
@@ -283,6 +298,7 @@ namespace Hacs.Viewer.Tests
             Str("a test"); Str("test");
             // the arena: half sizes, not a ring, ground y, ground and sky, no features; no weapons
             w.Write(10f); w.Write(10f); w.Write((byte)0); w.Write(0f); w.Write(0xff808080u); w.Write(0xff8090a0u); w.Write((ushort)0);
+            if (version >= 5) Str("field");
             w.Write((byte)0);
             w.Write((ushort)2);
             for (int i = 0; i < 2; i++)
@@ -292,6 +308,7 @@ namespace Hacs.Viewer.Tests
                 for (int k = 0; k < 9; k++) w.Write(0.05f);
                 w.Write((byte)0);
                 if (version < 2) continue;
+                // (v3 adds no per-fighter data: its one string is the arena's)
                 w.Write((byte)(BodyRecord.Gloved | BodyRecord.Ribs));
                 w.Write((ushort)0);
                 w.Write(0.1); w.Write(0.2); w.Write(1.75); w.Write(0.85);

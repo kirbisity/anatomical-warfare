@@ -419,7 +419,7 @@ function readReplay(name) {
   if (raw.toString('latin1', 0, 4) !== 'HRPL') throw new Error(`${name}: not HRPL`);
   at = 4;
   const version = u16();
-  if (version !== 4) throw new Error(`${name}: HRPL v${version}, this reads v4`);
+  if (version !== 5) throw new Error(`${name}: HRPL v${version}, this reads v5`);
   u16();
   f32r();
   u16();
@@ -430,6 +430,7 @@ function readReplay(name) {
   at += 4 + 4 + 1 + 4 + 4 + 4;
   const features = u16();
   at += features * (1 + 12 + 12 + 4 + 4);
+  if (version >= 5) str();
   const weapons = u8();
   for (let i = 0; i < weapons; i += 1) { str(); at += 12; }
   const count = u16();

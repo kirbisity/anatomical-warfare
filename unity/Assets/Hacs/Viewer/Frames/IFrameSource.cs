@@ -71,6 +71,8 @@ namespace Hacs.Viewer
         public float GroundY;
         public Color32 Ground, Sky;
         public ArenaFeature[] Features;
+        /// <summary>The place the page draws the fight in ("ring", "field", "sarhu": drawn from the page's own tables, <see cref="PlaceSpec"/>); "" for any other, drawn from the features (HRPL v3; older files have none).</summary>
+        public string Place = "";
     }
 
     public enum FeatureKind : byte
