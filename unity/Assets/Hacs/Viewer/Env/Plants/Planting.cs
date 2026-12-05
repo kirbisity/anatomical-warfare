@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Foundation;
+using Hacs.Viewer.Land;
 
 namespace Hacs.Viewer.Env.Plants
 {
@@ -53,7 +54,7 @@ namespace Hacs.Viewer.Env.Plants
     /// <summary>
     /// Where a place's trees and rocks stand (src/env/trees.js: envPlantTrees, envPlantWoodEdges, envPlantRocks, envTreeCrown, envTreeShadows,
     /// envRockShadows, envBuildSkyline's data). Ported in the JS's order of operations and order of draws from each seeded stream, so the same place
-    /// gives the same list. <c>height</c> is the land's height function (PlantLand.HeightField, or L2's), <c>sun</c> the unit vector toward the sun.
+    /// gives the same list. <c>height</c> is the land's height function (L2's HeightField), <c>sun</c> the unit vector toward the sun.
     /// </summary>
     public static class Planting
     {
@@ -103,9 +104,9 @@ namespace Hacs.Viewer.Env.Plants
         }
 
         /// <summary>Where a place's trees stand (envPlantTrees): stands, standards left in the rides, and what grows among the rocks of an outcrop.</summary>
-        public static List<PlantedTree> PlantTrees(PlantPlace place, Func<double, double, double> height, double[] sun, double keepOutX, double keepOutZ, List<Footprint> footprints)
+        public static List<PlantedTree> PlantTrees(PlantPlace place, HeightField height, double[] sun, double keepOutX, double keepOutZ, List<Footprint> footprints)
         {
-            var random = new EnvRandom(place.Seed * 977 + 3);
+            var random = new EnvNoise.Generator(place.Seed * 977 + 3);
             var trees = new List<PlantedTree>();
             Ride[] rides = place.Rides;
             var rideCos = new double[rides.Length];
@@ -136,16 +137,16 @@ namespace Hacs.Viewer.Env.Plants
                         inRide = along > 0 && along < rides[r].Length && Math.Abs(z * rideCos[r] - x * rideSin[r]) < rides[r].Width * (0.5 + 0.33 * (size - 0.5));
                     }
                     if (inRide) continue;
-                    if (chance > 1 - stand.Clump + stand.Clump * PlantLand.WoodsAt(x, z, place.Seed)) continue;
+                    if (chance > 1 - stand.Clump + stand.Clump * EnvTerrain.WoodsAt(x, z, place.Seed)) continue;
                     if (OnFootprint(footprints, x, z, 2.5)) continue;
-                    double y = height(x, z);
+                    double y = height.At(x, z);
                     double tall = kind.HeightLo + (kind.HeightHi - kind.HeightLo) * size;
-                    trees.Add(new PlantedTree { Kind = stand.Kind, X = x, Y = y, Z = z, Height = tall, Lit = PlantLand.SunPast(height, sun, x, y + tall * kind.CrownAt, z) });
+                    trees.Add(new PlantedTree { Kind = stand.Kind, X = x, Y = y, Z = z, Height = tall, Lit = EnvTerrain.SunPast(height, sun, x, y + tall * kind.CrownAt, z) });
                     planted++;
                 }
             }
             // Standards: the trees left standing where a ride was cut, from a stream of their own.
-            var left = new EnvRandom(place.Seed * 977 + 47);
+            var left = new EnvNoise.Generator(place.Seed * 977 + 47);
             for (int r = 0; r < rides.Length; r++)
             {
                 Ride ride = rides[r];
@@ -159,12 +160,12 @@ namespace Hacs.Viewer.Env.Plants
                     double z = along * rideSin[r] + across * rideCos[r];
                     if (Math.Abs(x) < keepOutX + 4 && Math.Abs(z) < keepOutZ + 4) continue;
                     if (OnFootprint(footprints, x, z, 2.5)) continue;
-                    double y = height(x, z);
-                    trees.Add(new PlantedTree { Kind = ride.Kind, X = x, Y = y, Z = z, Height = tall, Lit = PlantLand.SunPast(height, sun, x, y + tall * kind.CrownAt, z) });
+                    double y = height.At(x, z);
+                    trees.Add(new PlantedTree { Kind = ride.Kind, X = x, Y = y, Z = z, Height = tall, Lit = EnvTerrain.SunPast(height, sun, x, y + tall * kind.CrownAt, z) });
                 }
             }
             // What grows among the rocks of an outcrop (a stream of its own).
-            var among = new EnvRandom(place.Seed * 977 + 31);
+            var among = new EnvNoise.Generator(place.Seed * 977 + 31);
             foreach (Outcrop outcrop in place.Outcrops)
             {
                 int[] kinds = outcrop.Kinds;
@@ -178,19 +179,19 @@ namespace Hacs.Viewer.Env.Plants
                     double z = outcrop.AtZ + RoundedSin.Sin(angle) * radius;
                     double tall = kind.HeightLo + (kind.HeightHi - kind.HeightLo) * among.Next();
                     if (Math.Abs(x) < keepOutX + 1 && Math.Abs(z) < keepOutZ + 1) continue;
-                    double y = height(x, z);
-                    trees.Add(new PlantedTree { Kind = kindIndex, X = x, Y = y, Z = z, Height = tall, Lit = PlantLand.SunPast(height, sun, x, y + tall, z) });
+                    double y = height.At(x, z);
+                    trees.Add(new PlantedTree { Kind = kindIndex, X = x, Y = y, Z = z, Height = tall, Lit = EnvTerrain.SunPast(height, sun, x, y + tall, z) });
                 }
             }
             return trees;
         }
 
         /// <summary>The trees of a battle's wood edges, in the place's own trees (envPlantWoodEdges).</summary>
-        public static List<PlantedTree> PlantWoodEdges(PlantPlace place, List<WoodWall> walls, Func<double, double, double> height, double[] sun)
+        public static List<PlantedTree> PlantWoodEdges(PlantPlace place, List<WoodWall> walls, HeightField height, double[] sun)
         {
             var trees = new List<PlantedTree>();
             if (walls.Count == 0) return trees;
-            var random = new EnvRandom(place.Seed * 977 + 61);
+            var random = new EnvNoise.Generator(place.Seed * 977 + 61);
             var near = new List<TreeStand>();
             foreach (TreeStand stand in place.Trees) if (stand.From < PlantTables.WoodEdgeNear) near.Add(stand);
 
@@ -213,9 +214,9 @@ namespace Hacs.Viewer.Env.Plants
             {
                 if (kind < 0) return;
                 TreeKind own = PlantTables.Kinds[kind];
-                double y = height(x, z);
+                double y = height.At(x, z);
                 double tall = own.HeightLo + (own.HeightHi - own.HeightLo) * size;
-                trees.Add(new PlantedTree { Kind = kind, X = x, Y = y, Z = z, Height = tall, Lit = PlantLand.SunPast(height, sun, x, y + tall * own.CrownAt, z) });
+                trees.Add(new PlantedTree { Kind = kind, X = x, Y = y, Z = z, Height = tall, Lit = EnvTerrain.SunPast(height, sun, x, y + tall * own.CrownAt, z) });
             };
             foreach (WoodWall wall in walls)
             {
@@ -253,26 +254,26 @@ namespace Hacs.Viewer.Env.Plants
         // ---- rocks
 
         /// <summary>Where a place's rocks lie (envPlantRocks): its stands, and the knots of its outcrops.</summary>
-        public static List<PlantedRock> PlantRocks(PlantPlace place, Func<double, double, double> height, double[] sun, double keepOutX, double keepOutZ, List<Footprint> footprints)
+        public static List<PlantedRock> PlantRocks(PlantPlace place, HeightField height, double[] sun, double keepOutX, double keepOutZ, List<Footprint> footprints)
         {
-            var random = new EnvRandom(place.Seed * 1553 + 11);
-            var small = new EnvRandom(place.Seed * 1553 + 57);
+            var random = new EnvNoise.Generator(place.Seed * 1553 + 11);
+            var small = new EnvNoise.Generator(place.Seed * 1553 + 57);
             var rocks = new List<PlantedRock>();
             int forms = PlantTables.RockForms.Length;
             Func<double, double, double, bool> lay = (x, z, size) =>
             {
                 if (size > PlantTables.RocksUnderfoot && Math.Abs(x) < keepOutX + 1 + size && Math.Abs(z) < keepOutZ + 1 + size) return false;
                 if (OnFootprint(footprints, x, z, 1, size)) return false;
-                double y = height(x, z);
+                double y = height.At(x, z);
                 int form = (int)Math.Floor(random.Next() * forms);
                 double turn = random.Next() * Math.PI * 2;
-                rocks.Add(new PlantedRock { X = x, Y = y, Z = z, Size = size, Form = form, Turn = turn, Lit = PlantLand.SunPast(height, sun, x, y + size, z) });
+                rocks.Add(new PlantedRock { X = x, Y = y, Z = z, Size = size, Form = form, Turn = turn, Lit = EnvTerrain.SunPast(height, sun, x, y + size, z) });
                 return true;
             };
             foreach (RockStand stand in place.Rocks)
             {
                 int laid = 0;
-                EnvRandom next = stand.SizeHi <= PlantTables.RocksUnderfoot ? small : random;
+                EnvNoise.Generator next = stand.SizeHi <= PlantTables.RocksUnderfoot ? small : random;
                 for (int tries = 0; laid < stand.Count && tries < stand.Count * 30; tries++)
                 {
                     double angle = next.Next() * Math.PI * 2;
@@ -281,7 +282,7 @@ namespace Hacs.Viewer.Env.Plants
                     double z = RoundedSin.Sin(angle) * radius;
                     double chance = next.Next();
                     double size = stand.SizeLo + (stand.SizeHi - stand.SizeLo) * JsMath.Pow(next.Next(), 2.2);
-                    if (chance > 1 - stand.Clump + stand.Clump * PlantLand.WoodsAt(x + 311, z - 173, place.Seed)) continue;
+                    if (chance > 1 - stand.Clump + stand.Clump * EnvTerrain.WoodsAt(x + 311, z - 173, place.Seed)) continue;
                     if (lay(x, z, size)) laid++;
                 }
             }

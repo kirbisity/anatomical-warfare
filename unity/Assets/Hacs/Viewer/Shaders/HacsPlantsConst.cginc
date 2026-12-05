@@ -23,6 +23,15 @@
 #define PL_RANK_SCALE_B 17.0
 #define PL_SHADE_OWN_0 10.0
 #define PL_SHADE_OWN_1 30.0
+#define PL_DAPPLE_SWAY 0.06
+#define PL_DAPPLE_A 8.8
+#define PL_DAPPLE_B 2.92
+#define PL_BOUGH_SHARE 0.5
+#define PL_BODY_COUNT 20.0
+#define PL_TREAD 0.3
+#define PL_CONTACT 1.6
+#define PL_MAP_HALF 192.0
+#define PL_PRESS_TEXEL15 0.105
 #define PL_ROCK_LICHEN float3(0.604, 0.596, 0.502)
 #define PL_ROCK_MOSS float3(0.204, 0.282, 0.122)
 #endif

@@ -44,6 +44,9 @@ const IMPORT = {
   // skyball.js skyballPhotoTexture: new THREE.Texture, encoding left Linear (the shader writes the sample as it is), generateMipmaps false,
   // minFilter LinearFilter, wrapS Repeat, wrapT ClampToEdge; flipY at its default (true), which is Unity's own v-up.
   skyPhoto: { srgb: false, wrapU: 'Repeat', wrapV: 'Clamp', filter: 'Bilinear', mipmaps: false, aniso: 1, maxSize: 8192, compression: 'None', readable: false, alphaIsTransparency: false },
+  // env/trees.js envLeafTexture: a DataTexture (RGBAFormat, LinearEncoding: no sRGB decode), generateMipmaps, magFilter Linear, minFilter LinearMipmapLinear, wrap at three's default (ClampToEdge),
+  // no anisotropy. The alpha is data (the leaf's edge, cut at uCut), so it stays readable for the test that holds it to the page's bytes.
+  leaf: { srgb: false, wrapU: 'Clamp', wrapV: 'Clamp', filter: 'Trilinear', mipmaps: true, aniso: 1, maxSize: 2048, compression: 'None', readable: true, alphaIsTransparency: false },
   // levelmode/stagesky.js: drawn on a canvas and read back pixel by pixel (getImageData), so the picture must be readable.
   stormPhoto: { srgb: true, wrapU: 'Repeat', wrapV: 'Clamp', filter: 'Bilinear', mipmaps: false, aniso: 1, maxSize: 8192, compression: 'None', readable: true, alphaIsTransparency: false },
   // Music: decoded as the whole piece and looped (audio/music.js); streamed.
@@ -242,6 +245,11 @@ async function plan() {
     add({ key: `stormsky/${id}`, group: 'stormsky', kind: 'texture', format: 'jpeg', sourceFormat: 'base64-jpeg', source: { module: 'src/levelmode/stormsky-data.js', export: `STORM_SKY_DATA.${id}.jpeg` }, target: `stormsky/${id}.jpg`, importKey: 'stormPhoto', bytes: Buffer.from(jpeg, 'base64') });
   }
   json('stormsky/meta', 'stormsky', 'stormsky/meta.json', { module: 'src/levelmode/stormsky-data.js', export: 'STORM_SKY_DATA (without the jpegs)' }, stormMeta);
+  // The leaf atlas of env/trees.js, taken from the page (Tools~/assets/leafatlas.mjs makes and checks the PNG; its rows are the page's reversed, so that Unity's row 0 is the page's).
+  {
+    const { PNG_PATH, RAW_SHA256, BROWSER } = await import(pathToFileURL(join(HERE, 'leafatlas.mjs')).href);
+    add({ key: 'env/leaf-atlas', group: 'env', kind: 'texture', format: 'png', sourceFormat: 'png', source: { path: posix(relative(REPO, PNG_PATH)), module: 'src/env/trees.js', export: 'envLeafTexture() DataTexture image.data', browser: BROWSER, rawRgbaSha256: RAW_SHA256 }, target: 'env/leaf-atlas.png', importKey: 'leaf', bytes: readFileSync(PNG_PATH) });
+  }
   // assets/armour.html: the armour explainer the menu links to.
   add({ key: 'docs/armour', group: 'docs', kind: 'text', format: 'html', sourceFormat: 'html', source: { path: 'assets/armour.html' }, target: 'docs/armour.html', importKey: null, text: lf(readFileSync(join(REPO, 'assets/armour.html'), 'utf8')), textFromFile: true });
   return jobs;

@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using NUnit.Framework;
 using UnityEngine;
 using Hacs.Viewer.Env.Plants;
+using Hacs.Viewer.Land;
 
 namespace Hacs.Viewer.Tests
 {
@@ -193,7 +194,7 @@ namespace Hacs.Viewer.Tests
         {
             foreach (RandomG want in G.randoms)
             {
-                var random = new EnvRandom(want.seed);
+                var random = new EnvNoise.Generator(want.seed);
                 double[] draws = F64(want.draws);
                 var got = new double[draws.Length];
                 for (int i = 0; i < got.Length; i++) got[i] = random.Next();
@@ -222,9 +223,9 @@ namespace Hacs.Viewer.Tests
             var ridge = new double[n];
             for (int i = 0; i < n; i++)
             {
-                value[i] = PlantNoise.ValueNoise(xz[i * 2], xz[i * 2 + 1], 923);
-                fbm[i] = PlantNoise.Fbm(xz[i * 2] / 7, xz[i * 2 + 1] / 7, 913, 3, false);
-                ridge[i] = PlantNoise.Fbm(xz[i * 2] / 9, xz[i * 2 + 1] / 9, 37, 5, true);
+                value[i] = EnvNoise.Value(xz[i * 2], xz[i * 2 + 1], 923);
+                fbm[i] = EnvNoise.Fbm(xz[i * 2] / 7, xz[i * 2 + 1] / 7, 913, 3, false);
+                ridge[i] = EnvNoise.Fbm(xz[i * 2] / 9, xz[i * 2 + 1] / 9, 37, 5, true);
             }
             Same(F64(G.noises.value), value, 0, "envValueNoise");
             Same(F64(G.noises.fbm), fbm, 0, "envFbm");
@@ -238,7 +239,7 @@ namespace Hacs.Viewer.Tests
             public Case C;
             public PlantPlace Place;
             public double[] Sun;
-            public Func<double, double, double> Height;
+            public HeightField Height;
             public List<Footprint> Prints = new List<Footprint>();
             public List<PlantedTree> Trees;
             public List<PlantedRock> Rocks;
@@ -250,8 +251,9 @@ namespace Hacs.Viewer.Tests
             var p = new Planted { C = c, Place = PlantTables.Place(c.place), Sun = F64(c.sun) };
             double[] prints = F64(c.footprints);
             for (int i = 0; i < prints.Length; i += 5) p.Prints.Add(new Footprint { X = prints[i], Z = prints[i + 1], HalfX = prints[i + 2], HalfZ = prints[i + 3], Top = prints[i + 4] });
-            LieField field = PlantLand.MakeLieField(p.Place, c.halfX, c.halfZ);
-            p.Height = PlantLand.HeightField(p.Place, c.keepOut[0], c.keepOut[1], field);
+            LandPlace landPlace = LandPlaces.Find(c.place);
+            LieField field = EnvLie.Field(landPlace, c.halfX, c.halfZ);
+            p.Height = new HeightField(landPlace, c.keepOut[0], c.keepOut[1], field);
             p.Trees = Planting.PlantTrees(p.Place, p.Height, p.Sun, c.keepOut[0], c.keepOut[1], p.Prints);
             p.Rocks = Planting.PlantRocks(p.Place, p.Height, p.Sun, c.keepOut[0], c.keepOut[1], p.Prints);
             return p;
@@ -262,16 +264,17 @@ namespace Hacs.Viewer.Tests
         {
             Case c = Of(name);
             PlantPlace place = PlantTables.Place(c.place);
-            double[] sun = PlantLand.SunWay(c.sunAzimuth, c.sunElevation);
+            double[] sun = LandView.SunWay(LandPlaces.Find(c.place));
             Same(F64(c.sun), sun, Tight, name + " sun");
-            LieField field = PlantLand.MakeLieField(place, c.halfX, c.halfZ);
+            LandPlace landPlace = LandPlaces.Find(c.place);
+            LieField field = EnvLie.Field(landPlace, c.halfX, c.halfZ);
             Assert.AreEqual(c.lieCells.Length == 2 && c.lieCells[0] > 0, field != null, name + " has a fought ground");
             if (field != null)
             {
-                Assert.AreEqual(c.lieCells[0], field.Nu);
-                Assert.AreEqual(c.lieCells[1], field.Nv);
+                Assert.AreEqual(c.lieCells[0], field.Cells[0]);
+                Assert.AreEqual(c.lieCells[1], field.Cells[1]);
             }
-            Func<double, double, double> height = PlantLand.HeightField(place, c.keepOut[0], c.keepOut[1], field);
+            var height = new HeightField(landPlace, c.keepOut[0], c.keepOut[1], field);
             double[] xz = F64(c.probes);
             int n = xz.Length / 2;
             var heights = new double[n];
@@ -279,9 +282,9 @@ namespace Hacs.Viewer.Tests
             var sunPast = new double[n];
             for (int i = 0; i < n; i++)
             {
-                heights[i] = height(xz[i * 2], xz[i * 2 + 1]);
-                woods[i] = PlantLand.WoodsAt(xz[i * 2], xz[i * 2 + 1], place.Seed);
-                sunPast[i] = PlantLand.SunPast(height, F64(c.sun), xz[i * 2], heights[i] + 6, xz[i * 2 + 1]);
+                heights[i] = height.At(xz[i * 2], xz[i * 2 + 1]);
+                woods[i] = EnvTerrain.WoodsAt(xz[i * 2], xz[i * 2 + 1], place.Seed);
+                sunPast[i] = EnvTerrain.SunPast(height, F64(c.sun), xz[i * 2], heights[i] + 6, xz[i * 2 + 1]);
             }
             Same(F64(c.heights), heights, Tight, name + " height field");
             Same(F64(c.woods), woods, Tight, name + " woods");

@@ -13,6 +13,7 @@ import { load, root } from './golden/run.mjs';
 
 const { ENV, ENV_TREES, PLACE_ENV } = await load('src/env/config.js');
 const { ENV_LIE } = await load('src/env/lie.js');
+const { ENV_PRESS } = await load('src/env/press.js');
 
 const OUT_CS = join(root, 'unity', 'Assets', 'Hacs', 'Viewer', 'Env', 'Plants', 'PlantTables.g.cs');
 const OUT_CGINC = join(root, 'unity', 'Assets', 'Hacs', 'Viewer', 'Shaders', 'HacsPlantsConst.cginc');
@@ -255,6 +256,15 @@ cf('PL_RANK_SCALE_A', Number((G.rank.size * 16).toFixed(1)));
 cf('PL_RANK_SCALE_B', Number((G.rank.size * 5).toFixed(1)));
 cf('PL_SHADE_OWN_0', Number(G.shadeOwn[0].toFixed(1)));
 cf('PL_SHADE_OWN_1', Number(G.shadeOwn[1].toFixed(1)));
+cf('PL_DAPPLE_SWAY', Number(ENV.shadow.dappleSway.toFixed(3)));
+cf('PL_DAPPLE_A', Number((ENV.shadow.dapple * 16).toFixed(2)));
+cf('PL_DAPPLE_B', Number((ENV.shadow.dapple * 5.3).toFixed(2)));
+cf('PL_BOUGH_SHARE', Number(ENV.shadow.boughShare.toFixed(2)));
+cf('PL_BODY_COUNT', ENV.shadow.bodyCount);
+cf('PL_TREAD', Number(ENV.shadow.tread.toFixed(2)));
+cf('PL_CONTACT', Number(ENV.shadow.contact.toFixed(2)));
+cf('PL_MAP_HALF', Number(ENV.terrain.mapHalf.toFixed(1)));
+cf('PL_PRESS_TEXEL15', Number((ENV_PRESS.texel * 1.5).toFixed(3)));
 const rockHue = (hexValue) => [(hexValue >> 16) & 255, (hexValue >> 8) & 255, hexValue & 255].map((v) => (v / 255).toFixed(3)).join(', ');
 cg.push(`#define PL_ROCK_LICHEN float3(${rockHue(R.lichen)})`);
 cg.push(`#define PL_ROCK_MOSS float3(${rockHue(R.moss)})`);
