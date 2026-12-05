@@ -164,8 +164,8 @@ namespace Hacs.Sim.Physics
             // a big fight's step when made every substep); the exact range each substep.
             if (world.ContactCache == null || world.ContactCache.Time != world.Time || world.ContactCache.Count != count)
             {
-                if (state.ContactGrid == null) state.ContactGrid = FloorGrid();
-                FloorGrid grid = FillGrid(state.ContactGrid, fighters, cfg.ContactRange + cfg.ContactMargin);
+                if (state.ContactGrid == null) state.ContactGrid = Timers.NewFloorGrid();
+                FloorGrid grid = Timers.FillGrid(state.ContactGrid, fighters, cfg.ContactRange + cfg.ContactMargin);
                 // (Its lists kept and refilled: footDown reads them, the step after, as they were left.)
                 if (world.ContactCache == null) world.ContactCache = new ContactCache { Time = world.Time, Count = count, Near = new List<List<double>>() };
                 ContactCache cache = world.ContactCache;
@@ -179,7 +179,7 @@ namespace Hacs.Sim.Physics
                     if (cache.Near[index] == null) cache.Near[index] = new List<double>();
                     List<double> list = cache.Near[index];
                     if (fighters[index].Detail == "proxy") list.Clear();
-                    else GridNear(grid, index, list);
+                    else Timers.GridNear(grid, index, list);
                 }
             }
             List<List<double>> candidates = world.ContactCache.Near;
@@ -298,7 +298,7 @@ namespace Hacs.Sim.Physics
             // A shield bash: the left hand's blow lands with the shield's face, a broad capsule up its middle.
             if (fighter.Punch != null && fighter.Punch.Spec.Bash == true && fighter.Shield != null)
             {
-                ShieldDisc shield = ShieldDisc(fighter);
+                ShieldDisc shield = WeaponPose.ShieldDisc(world.Tables, fighter);
                 ShieldSpec spec = fighter.Shield.Spec;
                 double reach = (spec.Shape != null ? N(spec.Height) / 2 : N(spec.Radius)) * 0.75;
                 double[] face = V3.Add(shield.Centre, V3.Scale(shield.Normal, 0.02));
@@ -511,12 +511,12 @@ namespace Hacs.Sim.Physics
                 furthest = Js.Max(furthest, dx * dx + dy * dy + dz * dz);
             }
             double fattest = 0;
-            List<CapsuleCacheList> all = Capsules(fighter);
+            List<CapsuleCacheList> all = Capsules.Of(world.Tables, fighter);
             for (int k = 0; k < all.Count; k += 1) fattest = Js.Max(fattest, all[k].Radius); // js-for-of
             double bound = Js.Min(cfg.BodyReach, JsMath.Sqrt(furthest) + fattest);
             if (fighter.Shield != null && fighter.State != "out")
             {
-                ShieldDisc disc = ShieldDisc(fighter);
+                ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, fighter);
                 bound = Js.Max(bound, From(disc.Centre, hips) + N(disc.Radius) + 0.012);
             }
             if (fighter.State == "up")
@@ -564,7 +564,7 @@ namespace Hacs.Sim.Physics
                 int aAt = striker.A * 3;
                 int bAt = striker.B * 3;
                 int hipsAt = P.Pelvis * 3;
-                double gap = GapToSegment(
+                double gap = Capsules.GapToSegment(
                     defender.X[hipsAt], defender.X[hipsAt + 1], defender.X[hipsAt + 2],
                     from != null ? from[0] : ends[aAt], from != null ? from[1] : ends[aAt + 1], from != null ? from[2] : ends[aAt + 2],
                     to != null ? to[0] : ends[bAt], to != null ? to[1] : ends[bAt + 1], to != null ? to[2] : ends[bAt + 2]);
@@ -614,7 +614,7 @@ namespace Hacs.Sim.Physics
             ShieldDisc shadow = null;
             if (defender.Shield != null && defender.State != "out")
             {
-                ShieldDisc disc = ShieldDisc(defender);
+                ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, defender);
                 ShieldContactResult hit = Weapons.ShieldContact(sa, sb, disc, striker.Radius + 0.012);
                 string shieldKey = prefix + "shield";
                 if (hit != null)
@@ -674,7 +674,7 @@ namespace Hacs.Sim.Physics
             // Nowhere near him: no part of his body can be touched (a crowd is mostly
             // this). Forget any contact with him, so the next real one counts.
             double[] hips = Point(defender.X, P.Pelvis);
-            if (GapToSegment(hips[0], hips[1], hips[2], sa[0], sa[1], sa[2], sb[0], sb[1], sb[2]) > cfg.BodyReach + striker.Radius)
+            if (Capsules.GapToSegment(hips[0], hips[1], hips[2], sa[0], sa[1], sa[2], sb[0], sb[1], sb[2]) > cfg.BodyReach + striker.Radius)
             {
                 if (touching) ForgetBodyContacts(attacker, prefix);
                 return;
@@ -688,7 +688,7 @@ namespace Hacs.Sim.Physics
             double middleY = (sa[1] + sb[1]) / 2;
             double middleZ = (sa[2] + sb[2]) / 2;
             double strikerHalf = V3.Length(V3.Sub(sb, sa)) / 2;
-            List<CapsuleCacheList> parts = striker.Weapon != null ? BladeCapsules(defender) : Capsules(defender);
+            List<CapsuleCacheList> parts = striker.Weapon != null ? Capsules.BladeCapsules(world.Tables, defender) : Capsules.Of(world.Tables, defender);
             for (int p = 0; p < parts.Count; p += 1) // js-for-of
             {
                 CapsuleCacheList capsule = parts[p];
@@ -722,7 +722,7 @@ namespace Hacs.Sim.Physics
                     }
                     continue;
                 }
-                double[][] ends = CapsuleEnds(defender, capsule);
+                double[][] ends = Capsules.CapsuleEnds(defender, capsule);
                 Closest closest = ClosestBetween(sa, sb, ends[0], ends[1]);
                 closest.T *= capsule.BLength ?? 1;
                 double[] offset = V3.Sub(closest.OnFirst, closest.OnSecond);

@@ -41,7 +41,7 @@ namespace Hacs.Sim.Physics
                 double lowest = plate
                     ? piece.X[1] - piece.Radius * JsMath.Sqrt(Js.Max(0, 1 - axis[1] * axis[1])) - piece.Half * System.Math.Abs(axis[1])
                     : Js.Min(piece.X[1] + axis[1] * piece.Half, piece.X[1] - axis[1] * piece.Half) - piece.Radius;
-                double ground = GroundContact.FloorUnder(t, world.Arena, piece.X[2], piece.X[0], piece.X[1]);
+                double ground = GroundContact.FloorUnder(t.Config, world.Arena, piece.X[2], piece.X[0], piece.X[1], world.Memo);
                 if (lowest < ground && plate)
                 {
                     piece.X[1] += ground - lowest;

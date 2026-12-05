@@ -56,6 +56,12 @@ namespace Hacs.Sim.Engine
         [Js("audiolog")] public AudioLogState AudioLog = new AudioLogState();
 
         /// <summary>
+        /// physics.js:5083 `solvePress(world, dt, balanceFooting)`'s balanceFooting (Roots, C7.3a) bound to this world's tables once, not a
+        /// closure per step (I1a). Not the source's state: a get-only property, not a field, so the probe list and the codec never see it.
+        /// </summary>
+        public Physics.PressFooting PressFooting { get; } = new Physics.PressFooting();
+
+        /// <summary>
         /// physics/walkfield.js:194-221 the open set of a walk field being made (walkHeapKeys, walkHeapNodes, walkHeapSize, walkHeapTop): Scratch,
         /// emptied before every use (spreadWalkField). Get-only, not a field: not module state a probe dumps (C7.5d).
         /// </summary>

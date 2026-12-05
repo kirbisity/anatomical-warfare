@@ -90,9 +90,9 @@ namespace Hacs.Sim.Physics
             // (In a jump's flight the feet go with the hips, under them.)
             if (info.Foot)
             {
-                Copy3(target, SolverPending.FootTarget(fighter, Side(fighter.Feet, info.Side)));
+                Copy3(target, Feet.FootTarget(t.Config, fighter, Side(fighter.Feet, info.Side)));
                 if (SolverPending.InJumpFlight(fighter)) SolverPending.PointInto(velocity, fighter.V, P.Pelvis);
-                else Copy3(velocity, SolverPending.SwingVelocity(fighter, Side(fighter.Feet, info.Side)));
+                else Copy3(velocity, Feet.SwingVelocity(t.Config, fighter, Side(fighter.Feet, info.Side)));
                 return;
             }
             if (info.Knee)
@@ -105,12 +105,12 @@ namespace Hacs.Sim.Physics
                     return;
                 }
                 double[] hip = SolverPending.Point(fighter.X, info.Hip.Value);
-                double[] foot = SolverPending.FootTarget(fighter, Side(fighter.Feet, side));
+                double[] foot = Feet.FootTarget(t.Config, fighter, Side(fighter.Feet, side));
                 double kneeOut = t.Pose.Pose.KneeOut;
                 double @out = fighter.RunPose > 0 ? kneeOut + (t.Config.World.RunMode.KneeOut - kneeOut) * fighter.RunPose.Value : kneeOut;
                 double[] pole = Yaw.Rotate(new double[] { 1, 0, side == "l" ? @out : -@out }, fighter.Yaw);
                 Lengths L = fighter.Body.Lengths;
-                double[] knee = SolverPending.TwoBoneIK(hip, foot, L.Thigh, L.Shank, pole);
+                double[] knee = Pose.TwoBoneIK(hip, foot, L.Thigh, L.Shank, pole);
                 // Where the hips have turned the knee further than they can, it comes round.
                 TrunkAxes axes = Joints.TrunkAxes(SolverPending.Point(fighter.X, P.Pelvis), SolverPending.Point(fighter.X, P.Neck), SolverPending.Point(fighter.X, P.LHip), SolverPending.Point(fighter.X, P.RHip));
                 Copy3(target, Joints.SwivelIntoRange(t, axes, "leg", side, hip, knee, foot, margin: t.Config.World.LimbTwist.SoftBand));
@@ -149,7 +149,7 @@ namespace Hacs.Sim.Physics
             double[] want = scratch.Want;
             double[] accelerations = scratch.Accelerations;
             // (Past WORLD.heat.weakFrom the heat weakens him too: heatStrength.)
-            double fatigue = Overdraft.FatigueScale(t.Config, fighter.Stamina) * SolverPending.HeatStrength(fighter);
+            double fatigue = Overdraft.FatigueScale(t.Config, fighter.Stamina) * HeatFns.HeatStrength(t.Config, fighter);
             bool alive = fighter.State == FighterStates.Up || fighter.State == FighterStates.Rising;
             // (In a forward roll his muscles carry him as they do on his feet. Getting up off the floor, only what touches it lifts him.)
             bool rising = fighter.State == FighterStates.Rising && !SolverPending.HasDiveRoll(fighter);
@@ -161,7 +161,7 @@ namespace Hacs.Sim.Physics
             double holding = fighter.Air == true ? 0 : W.Gravity;
             bool ballistic = SolverPending.InJumpFlight(fighter);
             // In the saddle through a turn: what his lean into it carries of its push across (physics/mounted.js turnCarried).
-            double[] carried = fighter.Mount != null ? SolverPending.TurnCarried(fighter) : null;
+            double[] carried = fighter.Mount != null ? Mounted.TurnCarried(world, fighter) : null;
             for (int index = 0; index < P.Count; index += 1)
             {
                 ParticleInfo info = t.ParticleInfo[index];
@@ -175,7 +175,7 @@ namespace Hacs.Sim.Physics
                 double ax = 0;
                 double ay = -W.Gravity;
                 double az = 0;
-                double scale = fighter.MotorScale * (info.Arm ? (info.Side == "l" ? leftHand : rightHand) : 1) * SolverPending.ReflexShare(fighter, time - fighter.HitAt[index]);
+                double scale = fighter.MotorScale * (info.Arm ? (info.Side == "l" ? leftHand : rightHand) : 1) * Timers.ReflexShare(t.Config, fighter, time - fighter.HitAt[index]);
                 if (scale > 0.01)
                 {
                     ConfigObject motor = W.Motor.Obj(info.MotorGroup);
@@ -297,7 +297,7 @@ namespace Hacs.Sim.Physics
             int stepStamp = world.Engine.Physics.StepStamp;
             LimbCache cache = fighter.LimbCache;
             if (cache != null && cache.Stamp == stepStamp && cache.Stamina == fighter.Stamina && cache.Left == fighter.LegDamage.L && cache.Right == fighter.LegDamage.R && cache.Limp == fighter.Limp.Count) return cache.Shares;
-            double fatigue = Overdraft.FatigueScale(t.Config, fighter.Stamina) * SolverPending.HeatStrength(fighter);
+            double fatigue = Overdraft.FatigueScale(t.Config, fighter.Stamina) * HeatFns.HeatStrength(t.Config, fighter);
             double legFatigue = 1 - t.Config.World.Rise.LegFatigue * (1 - fatigue);
             double capacity = SolverPending.LegCapacity(t);
             var shares = new Shares

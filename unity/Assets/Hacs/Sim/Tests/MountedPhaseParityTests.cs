@@ -28,7 +28,6 @@ namespace Hacs.Sim.Tests
         /// </summary>
         private static readonly string[] Blocked =
         {
-            "riders/150/horses", "physics/fieldworks.js:955 horseFounders (C7.5d)",
             "riders/206/horseContacts", "crowdgrid.js:133 crowdNear (C7.1: the World as ICrowdWorld)",
             "riderfoot/227/horseContacts", "physics.js:444 heldBlades (C7.1)",
         };

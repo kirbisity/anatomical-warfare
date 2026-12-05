@@ -54,7 +54,7 @@ namespace Hacs.Sim.Physics
             if (trunkShare > 0)
             {
                 // In the saddle, the seat couples a share of the horse to him (physics/mounted.js seatMass).
-                double resisting = fighter.Mount != null ? SolverPending.SeatMass(fighter) : Js.Coalesce(fighter.Body.MassKg, double.NaN);
+                double resisting = fighter.Mount != null ? Mounted.SeatMass(t.Config, fighter) : Js.Coalesce(fighter.Body.MassKg, double.NaN);
                 double bodyDeltaV = Js.Max(0, (impulse * (trunkShare / weightedMass)) / (resisting * massShare) - braced);
                 for (int axis = 0; axis < 3; axis += 1) fighter.Knock[axis] += direction[axis] * bodyDeltaV;
             }

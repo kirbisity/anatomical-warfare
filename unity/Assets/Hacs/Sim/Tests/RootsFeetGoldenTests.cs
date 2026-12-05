@@ -88,7 +88,7 @@ namespace Hacs.Sim.Tests
                 Same(g["pushOff"], GaitFns.PushOff(Cfg, fighter), at + ".pushOff");
                 for (int i = 0; i < g["halfTrack"].Count; i++)
                     Same(g["halfTrack"][i]["half"], GaitFns.HalfTrack(Cfg, fighter, SimFiles.Double(g["halfTrack"][i]["share"])), at + ".halfTrack[" + i + "]");
-                Same(g["cornerPaceStraight"], GaitFns.CornerPace(Cfg, fighter, 0), at + ".cornerPace(0)");
+                Same(g["cornerPaceStraight"], GaitFns.CornerPace(world, fighter, 0), at + ".cornerPace(0)");
             }
         }
 

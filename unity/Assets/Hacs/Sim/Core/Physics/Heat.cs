@@ -74,7 +74,7 @@ namespace Hacs.Sim.Physics
             double carriedKg = gear.Assist != null ? 0 : Js.Max(0, gear.CarriedShare * N(body.BodyMassKg));
             double armourKg = gear.Assist != null ? 0 : Js.Max(0, (body.GearKg ?? 0) - packKg - carriedKg);
             double conductance = area / (spec.AirInsulation + clo * spec.Clo);
-            double tissue = RootsFeetPlaceholders.TissueInsulation(body, area);
+            double tissue = Afflictions.TissueInsulation(body, area);
             fighter.Heat.Kit = new Kit { Key = key, Cover = cover, Area = area, Conductance = conductance, Breath = breath, ArmourKg = armourKg, CarriedKg = carriedKg, Tissue = tissue };
             return fighter.Heat.Kit;
         }
@@ -193,7 +193,7 @@ namespace Hacs.Sim.Physics
         {
             CfgWorldHeat spec = config.World.Heat;
             double core = fighter.Heat != null ? fighter.Heat.Core : spec.Core;
-            double cold = RootsFeetPlaceholders.ColdStrength(fighter);
+            double cold = Afflictions.ColdStrength(fighter);
             if (core <= spec.WeakFrom) return cold;
             return cold * (1 - (1 - spec.StrengthAtLimit) * Js.Min(1, (core - spec.WeakFrom) / (spec.Limit - spec.WeakFrom)));
         }

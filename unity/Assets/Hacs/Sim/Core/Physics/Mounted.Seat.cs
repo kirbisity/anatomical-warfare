@@ -260,7 +260,7 @@ namespace Hacs.Sim.Physics
             }
             double[] pelvis = fighter.Desired[P.Pelvis];
             double[] shoulder = V3.Sub(UprightShoulder(fighter, reach), pelvis);
-            reach.Shift = V3.Sub(TiltToward(shoulder, reach.Toward, reach.Tilt), shoulder);
+            reach.Shift = V3.Sub(Pose.TiltToward(shoulder, reach.Toward, reach.Tilt), shoulder);
             return reach;
         }
 
@@ -271,7 +271,7 @@ namespace Hacs.Sim.Physics
             double[] flat = { mark[0] - pelvis[0], 0, mark[2] - pelvis[2] };
             double out_ = JsMath.Hypot(flat[0], flat[2]);
             if (out_ < 1e-3) return shoulder;
-            return V3.Add(pelvis, TiltToward(V3.Sub(shoulder, pelvis), new[] { flat[0] / out_, 0, flat[2] / out_ }, Cfg(world).Mount.Reach.Most));
+            return V3.Add(pelvis, Pose.TiltToward(V3.Sub(shoulder, pelvis), new[] { flat[0] / out_, 0, flat[2] / out_ }, Cfg(world).Mount.Reach.Most));
         }
 
         /// <summary>:985 uprightShoulder: his weapon shoulder as it would be sitting up (his frame): where his pose has it, the lean taken back out.</summary>
@@ -280,7 +280,7 @@ namespace Hacs.Sim.Physics
             double[] pelvis = fighter.Desired[P.Pelvis];
             double[] leaned = V3.Sub(fighter.Desired[ShoulderOf(reach.Side)], pelvis);
             ReachOut posed = fighter.Intent?.ReachOut;
-            return posed != null ? V3.Add(pelvis, TiltToward(leaned, posed.Toward, -posed.Tilt)) : V3.Add(pelvis, leaned);
+            return posed != null ? V3.Add(pelvis, Pose.TiltToward(leaned, posed.Toward, -posed.Tilt)) : V3.Add(pelvis, leaned);
         }
 
         /// <summary>:996 strokeDistance: the distance (m) from his shoulder at which a blow with a blade is made, as on foot.</summary>
@@ -313,7 +313,7 @@ namespace Hacs.Sim.Physics
             for (double k = 0; k <= lean.Steps; k += 1)
             {
                 double tilt = (lean.Most * k) / lean.Steps;
-                if (V3.Length(V3.Sub(punch.Aim, V3.Add(pelvis, TiltToward(shoulder, reach.Toward, tilt)))) <= easy) return tilt;
+                if (V3.Length(V3.Sub(punch.Aim, V3.Add(pelvis, Pose.TiltToward(shoulder, reach.Toward, tilt)))) <= easy) return tilt;
             }
             return lean.Most;
         }
@@ -523,8 +523,8 @@ namespace Hacs.Sim.Physics
             return share * ((fighter.Body.MassKg ?? double.NaN) + coupling.Horse * fighter.Mount.Mass);
         }
 
-        /// <summary>:1198 seatMass: the share of the horse's mass a blow on its rider must move with him (the seat).</summary>
-        public static double SeatMass(Tables t, Fighter fighter) => (fighter.Body.MassKg ?? double.NaN) + t.Config.World.Mount.Seat.HorseShare * fighter.Mount.Mass;
+        /// <summary>:1198 seatMass: the share of the horse's mass a blow on its rider must move with him (the seat). It reads WORLD only: the Config (the contacts ask it where they have no more; I1a).</summary>
+        public static double SeatMass(Config config, Fighter fighter) => (fighter.Body.MassKg ?? double.NaN) + config.World.Mount.Seat.HorseShare * fighter.Mount.Mass;
 
         // ---- off and on (:1202-1342) --------------------------------------------------------------------------------------------------------
 
@@ -682,7 +682,7 @@ namespace Hacs.Sim.Physics
         public static double SteerInside(World world, Horse horse, double heading, double? edge = null, double[] aimAt = null, string aimCorner = null)
         {
             double edgeAt = edge ?? Cfg(world).Mount.Edge;
-            if (world.Arena.Terrain != null) heading = SteerOnGround(world, horse, heading, aimAt, aimCorner);
+            if (world.Arena.Terrain != null) heading = GroundPlanFns.SteerOnGround(world, horse, heading, aimAt, aimCorner);
             double[] ahead = ForwardOf(heading);
             double look = Js.Max(4, Math.Abs(horse.Speed) * 1.2);
             double x = horse.At[0] + ahead[0] * look;
