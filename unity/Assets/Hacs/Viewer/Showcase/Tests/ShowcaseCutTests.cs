@@ -74,7 +74,7 @@ namespace Hacs.Viewer.Showcase.Tests
         {
             // (F2: D28 retired: the helmets golden bakes every replay the recorder keeps, so duel-field's men wear their own fight's pieces, no longer the duel's under its key)
             HelmetMeshFile meshes = HelmetMeshFile.FromBytes(System.IO.File.ReadAllBytes("Assets/Hacs/Viewer/Resources/hacs-helmets.bytes"));
-            foreach (string man in new[] { "duel-field/0", "duel-field/1" })
+            foreach (string man in new[] { "duel-field/0", "duel-field/1", "duel-sengoku/0", "duel-sengoku/1" })
                 Assert.IsTrue(System.Array.Exists(meshes.Pieces, p => p.Key.StartsWith(man + ":headgear:")), man + " has his own headgear in the bake");
         }
 

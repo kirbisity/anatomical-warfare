@@ -1,10 +1,12 @@
 using System;
+using System.Globalization;
 
 namespace Hacs.Viewer.Showcase
 {
     /// <summary>
-    /// What URP adds over the parity look, each a switch (slice S1 round 2). All on by default; the captures and the bench take <c>-off name,name</c> to turn some off and so
-    /// measure what each costs. The switches are the director's to apply (<see cref="ShowcaseDirector.ApplyProfile"/>).
+    /// What URP adds over the parity look, each a switch (slice S1 round 2), and the lighting's values (slice F2). All switches on by default; the captures and the
+    /// bench take <c>-off name,name</c> to turn some off and so measure what each costs, and <c>-set name=value,name=value</c> to try a value. The director applies
+    /// them (<see cref="ShowcaseDirector.ApplyProfile"/>).
     /// </summary>
     [Serializable]
     public sealed class ShowcaseProfile
@@ -31,8 +33,29 @@ namespace Hacs.Viewer.Showcase
         public bool Flare = true;
         /// <summary>The night look's torches: point lights with shadows.</summary>
         public bool Torches = true;
+        /// <summary>F2: volumetric light: the air ray-marched through the sun's shadow cascades (<see cref="ShowcaseVolumetric"/>), shafts in three dimensions.</summary>
+        public bool Volumetric = true;
+        /// <summary>F2: leaves falling and blowing, lit and backlit, and motes in the sun (<see cref="ShowcaseLeaves"/>), from the place's drift.</summary>
+        public bool Leaves = true;
 
-        public static readonly string[] Names = { "subsurface", "sweat", "clearcoat", "softshadows", "ssao", "bloom", "dof", "motionblur", "dust", "flare", "torches" };
+        public static readonly string[] Names = { "subsurface", "sweat", "clearcoat", "softshadows", "ssao", "bloom", "dof", "motionblur", "dust", "flare", "torches", "volumetric", "leaves" };
+
+        // ---- the lighting (F2: set from the A/B against the page, where the showcase crushed its blacks and darkened its men; each can be tried with -set)
+
+        /// <summary>Exposure added to the look's own (EV).</summary>
+        public float Exposure = 0.2f;
+        /// <summary>The sky's light on everything (the look's trilight ambient) times this.</summary>
+        public float AmbientFill = 1.4f;
+        /// <summary>The sun's shadows' strength times this (1: the look's own; less: the sky fills them more).</summary>
+        public float ShadowDensity = 0.9f;
+        /// <summary>SSAO's intensity (the renderer feature's).</summary>
+        public float Ao = 0.6f;
+        /// <summary>Added to the look's saturation and contrast (the grade's).</summary>
+        public float Saturation = 6f, Contrast = 6f;
+        /// <summary>The tone curve: URP's Neutral (true; the page has none, and ACES in the project's gamma space crushed the shade) or ACES.</summary>
+        public bool NeutralTone = true;
+        /// <summary>The volumetric light's strength (x the look's air).</summary>
+        public float VolumetricStrength = 1f;
 
         /// <summary>The profile with the named switches off ("all" turns them all off, "none" or null none).</summary>
         public static ShowcaseProfile Off(string list)
@@ -44,7 +67,7 @@ namespace Hacs.Viewer.Showcase
                 string name = raw.Trim().ToLowerInvariant();
                 switch (name)
                 {
-                    case "all": p.Subsurface = p.Sweat = p.ClearCoat = p.SoftShadows = p.Ssao = p.Bloom = p.Dof = p.MotionBlur = p.Dust = p.Flare = p.Torches = false; break;
+                    case "all": p.Subsurface = p.Sweat = p.ClearCoat = p.SoftShadows = p.Ssao = p.Bloom = p.Dof = p.MotionBlur = p.Dust = p.Flare = p.Torches = p.Volumetric = p.Leaves = false; break;
                     case "none": break;
                     case "subsurface": p.Subsurface = false; break;
                     case "sweat": p.Sweat = false; break;
@@ -57,10 +80,37 @@ namespace Hacs.Viewer.Showcase
                     case "dust": p.Dust = false; break;
                     case "flare": p.Flare = false; break;
                     case "torches": p.Torches = false; break;
+                    case "volumetric": p.Volumetric = false; break;
+                    case "leaves": p.Leaves = false; break;
                     default: throw new ArgumentException("no showcase switch " + name + " (one of " + string.Join(", ", Names) + ", all)");
                 }
             }
             return p;
+        }
+
+        /// <summary>This profile with values set from "name=value,name=value" (the lighting's numbers, and "neutraltone=0|1"); null or empty: as it is.</summary>
+        public ShowcaseProfile With(string list)
+        {
+            if (string.IsNullOrEmpty(list)) return this;
+            foreach (string raw in list.Split(','))
+            {
+                string[] kv = raw.Split('=');
+                if (kv.Length != 2) throw new ArgumentException("-set wants name=value, not " + raw);
+                float v = float.Parse(kv[1], CultureInfo.InvariantCulture);
+                switch (kv[0].Trim().ToLowerInvariant())
+                {
+                    case "exposure": Exposure = v; break;
+                    case "ambientfill": AmbientFill = v; break;
+                    case "shadowdensity": ShadowDensity = v; break;
+                    case "ao": Ao = v; break;
+                    case "saturation": Saturation = v; break;
+                    case "contrast": Contrast = v; break;
+                    case "neutraltone": NeutralTone = v > 0.5f; break;
+                    case "volumetricstrength": VolumetricStrength = v; break;
+                    default: throw new ArgumentException("no showcase value " + kv[0] + " (exposure, ambientfill, shadowdensity, ao, saturation, contrast, neutraltone, volumetricstrength)");
+                }
+            }
+            return this;
         }
     }
 }

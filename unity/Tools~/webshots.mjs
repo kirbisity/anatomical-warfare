@@ -2,7 +2,7 @@
 // flagship's fight, duel-field, and photographed from the flagship clip's own cameras.
 //
 // Usage: (a local server on the repository's root, e.g. on 8934)
-//   node unity/Tools~/webshots.mjs --shots <shots.json> --out <dir> [--port 8934] [--debug 9334] [--look probe-lite]
+//   node unity/Tools~/webshots.mjs --shots <shots.json> --out <dir> [--fight duel-field|duel-sengoku] [--port 8934] [--debug 9334] [--look probe-lite]
 //        [--size 1920x1080] [--edge <msedge.exe>] [--prefix web-] [--settle 150]
 // <shots.json>: what ShowcaseClip.Record writes beside its stills (shots.json): [{ name, fight, eye: [x, y, z], aim: [x, y, z], fov }],
 // Unity axes (the viewer mirrors three's z), `fight` the fight's seconds, `fov` vertical degrees. Writes <out>/<prefix><name>.png and
@@ -29,6 +29,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+// (Node's own fetch, kept before the game's source is loaded: what it stands in for the page's may replace it)
+const nodeFetch = globalThis.fetch;
+
 const args = process.argv.slice(2);
 const option = (name, fallback) => {
   const at = args.indexOf(`--${name}`);
@@ -46,6 +49,17 @@ const prefix = option('prefix', 'web-');
 const settle = Number(option('settle', '150'));
 const shots = JSON.parse(readFileSync(shotsPath, 'utf8'));
 mkdirSync(out, { recursive: true });
+// The fight: one of the recorder's duels of the plate knight and the Tosei samurai (replay.mjs fights(): 'duel-field', 'duel-sengoku'), its place and
+// floor read from the recorder's own entry (its world made once here).
+const fight = option('fight', 'duel-field');
+const { fights, loadSource } = await import('./replay.mjs');
+const made = fights(await loadSource())[fight];
+if (!made) throw new Error(`webshots: no fight ${fight} in replay.mjs`);
+const { world: recorded } = made.make();
+const fightPlace = made.place ?? recorded.place;
+const fightArena = [recorded.arena.halfX, recorded.arena.halfZ];
+const roster = recorded.fighters.map((fighter) => fighter.body.inputs.name);
+console.log(`fight ${fight}: place ${fightPlace}, floor ${fightArena.join(' x ')} (half), men ${roster.join(', ')}`);
 
 const profile = mkdtempSync(join(tmpdir(), 'webshots-'));
 const edge = spawn(edgePath, ['--headless=new', '--enable-automation', `--remote-debugging-port=${debugPort}`, `--user-data-dir=${profile}`, '--no-first-run', '--mute-audio',
@@ -57,9 +71,12 @@ const stop = () => {
 process.on('exit', stop);
 
 async function connect() {
-  for (let tries = 0; tries < 80; tries += 1) {
+  for (let tries = 0; tries < 240; tries += 1) {
     try {
-      return await (await fetch(`http://127.0.0.1:${debugPort}/json/new?about:blank`, { method: 'PUT' })).json();
+      // (an Edge still starting answers with no target: asked again)
+      const target = await (await nodeFetch(`http://127.0.0.1:${debugPort}/json/new?about:blank`, { method: 'PUT' })).json();
+      if (target?.webSocketDebuggerUrl) return target;
+      await new Promise((resolve) => setTimeout(resolve, 250));
     } catch {
       await new Promise((resolve) => setTimeout(resolve, 250));
     }
@@ -99,6 +116,9 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 await send('Runtime.enable');
 await send('Page.enable');
 await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+// The page's quality held at its high tier (levelmode/quality.js: 'auto' walks down the ladder on slow frames, and a headless page's frames are slow):
+// the A/B is against the page at its best.
+await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('gladiator.quality', 'high'); } catch (e) {}" });
 await send('Page.navigate', { url: `http://localhost:${port}/index.html?shoot&look=${look}` });
 for (let waited = 0; ; waited += 250) {
   await pause(250);
@@ -114,26 +134,26 @@ const about = await evaluate(`(async () => {
   await __looks.set(${JSON.stringify(look)});
   const gl = boxer.scene.renderer.getContext();
   const info = gl.getExtension('WEBGL_debug_renderer_info');
-  return { look: __looks.current(), renderer: info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER), faces: window.__photoFaces?.stats?.() ?? null, url: location.href };
+  return { look: __looks.current(), renderer: info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER), quality: localStorage.getItem('gladiator.quality'), pixelRatio: boxer.scene.renderer.getPixelRatio(), faces: window.__photoFaces?.stats?.() ?? null, url: location.href };
 })()`);
 console.log('page:', JSON.stringify(about));
 
-// The fight's scene in the harness's table, and the recorder's floor for the field.
+// The fight's scene in the harness's table, on the recorder's floor for its place (the page's table set to it for this page only).
 await evaluate(`(async () => {
   const { PLACE_ARENAS } = await import('/src/props/arenasize.js');
-  PLACE_ARENAS.field = { halfX: 40, halfZ: 24 };
+  PLACE_ARENAS[${JSON.stringify(fightPlace)}] = { ...PLACE_ARENAS[${JSON.stringify(fightPlace)}], halfX: ${fightArena[0]}, halfZ: ${fightArena[1]} };
   const { COMPARE_SCENES } = await import('/src/looksbench.js');
   const { WARRIORS } = await import('/src/roster.js');
   const inputs = (key) => structuredClone(WARRIORS.find((warrior) => warrior.key === key).inputs);
   window.__duelField = (frames, fov) => {
-    COMPARE_SCENES['duel-field'] = {
-      about: 'The flagship fight (replay.mjs duel-field): the plate knight against the Tosei samurai, seed 7, on the field (40 by 24 m).',
-      place: 'field', seed: 7, frames,
+    COMPARE_SCENES[${JSON.stringify(fight)}] = {
+      about: 'The flagship fight (replay.mjs ${fight}): the plate knight against the Tosei samurai, seed 7, place ${fightPlace} (${fightArena[0] * 2} by ${fightArena[1] * 2} m).',
+      place: ${JSON.stringify(fightPlace)}, seed: 7, frames,
       red: [{ preset: '(none: the roster inputs)', ...inputs('plate') }],
       blue: [{ preset: '(none: the roster inputs)', ...inputs('tosei') }],
       camera: { focus: { at: [0, 0], height: 1 }, yaw: 0, pitch: 0, distance: 6, fov },
     };
-    return 'duel-field';
+    return ${JSON.stringify(fight)};
   };
   return true;
 })()`);
@@ -154,6 +174,7 @@ for (const shot of shots) {
     const pelvis = world.fighters.map((fighter) => [0, 1, 2].map((axis) => +fighter.x[P.pelvis * 3 + axis].toFixed(4)));
     return { ...scene, steps: Math.round(world.time * 60), hash: worldHash(world), pelvis, names: world.fighters.map((fighter) => fighter.body.inputs.name), arena: [world.arena.halfX, world.arena.halfZ] };
   })()`);
+  if (staged.names.join() !== roster.join() || staged.arena.join() !== fightArena.join()) throw new Error(`webshots: the page's fight (${staged.names}, ${staged.arena}) is not the recorder's (${roster}, ${fightArena})`);
   // The page's own loop draws the held camera a while (the steel's mirror of the place, the skins swapped in).
   await evaluate('boxer.state.paused = true; true');
   for (let frame = 0; frame < settle; frame += 30) await pause(500);

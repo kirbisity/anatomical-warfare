@@ -6,7 +6,7 @@ using Hacs.Sim;
 namespace Hacs.Viewer.Showcase
 {
     /// <summary>The flagship's shots (slice F1), each a camera of its own over a stretch of the fight.</summary>
-    public enum CutKind { Crane, LowTrack, ShoulderA, ShoulderB, Faces, SlowBlow, WideEnd }
+    public enum CutKind { Crane, LowTrack, ShoulderA, ShoulderB, Faces, SlowBlow, WideEnd, IntoSun }
 
     /// <summary>Where a shot's camera is at a moment of the clip: its eye, aim, lens and focus, whether a fill light stands by it, and whether this frame is the shot's first.</summary>
     public struct CutCamera
@@ -68,6 +68,7 @@ namespace Hacs.Viewer.Showcase
 
         private float _frameSeconds;
         private Vector3[] _pelvisA, _pelvisB, _headA, _headB, _mid, _axis;
+        private bool _intoSun;
 
         private static readonly string[] SteelKinds = { "clash", "bladeBlock", "parry", "blocked", "deflect", "glance" };
         private static readonly string[] BlowKinds = { "killed", "landed", "staggered", "disarmed", "weaponBroke", "shieldBroke" };
@@ -90,9 +91,10 @@ namespace Hacs.Viewer.Showcase
         }
 
         /// <summary>Plan the cut of <paramref name="source"/>, its cameras on the side of <paramref name="toSun"/> (Unity axes; its level part is used).</summary>
-        public static ShowcaseCut Plan(IFrameSource source, Vector3 toSun, float clipSeconds = 21f)
+        /// <param name="intoSun">The opening is the wood's (F2: low, behind a man, into the sun past the trunks, as the video opens), not the crane.</param>
+        public static ShowcaseCut Plan(IFrameSource source, Vector3 toSun, float clipSeconds = 21f, bool intoSun = false)
         {
-            var cut = new ShowcaseCut();
+            var cut = new ShowcaseCut { _intoSun = intoSun };
             cut.Make(source, toSun, clipSeconds);
             return cut;
         }
@@ -203,7 +205,7 @@ namespace Hacs.Viewer.Showcase
                 Shots.Add(new Shot { Kind = kind, ClipFrom = clip, ClipTo = clip + seconds, FightFrom = from, Speed = speed, Moment = moment, Why = why });
                 clip += seconds;
             }
-            Add(CutKind.Crane, 0, crane, 1f, -1, "the opening");
+            Add(_intoSun ? CutKind.IntoSun : CutKind.Crane, 0, crane, 1f, -1, "the opening");
             for (int k = 0; k < picked.Count; k++)
             {
                 Moment m = All[picked[k]];
@@ -268,6 +270,18 @@ namespace Hacs.Viewer.Showcase
                     c.Fov = 40f; c.Aperture = Mathf.Lerp(2.0f, 5.6f, e); c.Focal = 50f;
                     break;
                 }
+                case CutKind.IntoSun:
+                {
+                    // the wood's opening (F2, as the video opens): low behind the man farther from the sun, looking past him and the other into the sun, the
+                    // trunks black against the mist burning white; creeping in at a walk
+                    Vector3 pa = At(_pelvisA, t), pb = At(_pelvisB, t);
+                    Vector3 back = Vector3.Dot(pa, SunSide) <= Vector3.Dot(pb, SunSide) ? pa : pb;
+                    Vector3 beside = new Vector3(SunSide.z, 0, -SunSide.x);
+                    c.Eye = Lift(Inside(back - SunSide * Mathf.Lerp(3.4f, 2.6f, e) + beside * 0.8f, 0.6f), Mathf.Lerp(0.7f, 0.85f, e));
+                    c.Aim = mid + SunSide * 6f + Vector3.up * 1.3f;
+                    c.Fov = 44f; c.Aperture = 2.8f; c.Focal = 35f;
+                    break;
+                }
                 case CutKind.LowTrack:
                 {
                     // low beside the men and drifting along with them, a long lens
@@ -325,7 +339,7 @@ namespace Hacs.Viewer.Showcase
             float least = s.Kind == CutKind.Crane ? 0.3f : 0.45f;
             if (c.Eye.y < ground + least) c.Eye.y = ground + least;
             c.Focus = Mathf.Max(0.5f, Vector3.Distance(c.Eye, c.Aim));
-            if (s.Kind == CutKind.Crane || s.Kind == CutKind.WideEnd) c.Focus = Vector3.Distance(c.Eye, mid + Vector3.up * 0.4f);
+            if (s.Kind == CutKind.Crane || s.Kind == CutKind.WideEnd || s.Kind == CutKind.IntoSun) c.Focus = Vector3.Distance(c.Eye, mid + Vector3.up * 0.4f);
             return c;
         }
 

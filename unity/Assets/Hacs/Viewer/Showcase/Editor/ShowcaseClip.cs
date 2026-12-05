@@ -16,7 +16,7 @@ namespace Hacs.Viewer.Showcase.Editor
     /// (PNG, the clip's own frames) and the same six in the parity official look (the Battle scene, the same fight time and the same camera) for comparison. A graphics device is
     /// needed (no -nographics); it exits the editor itself.
     ///   Unity.exe -batchmode -projectPath unity -executeMethod Hacs.Viewer.Showcase.Editor.ShowcaseClip.Record -clipOut DIR
-    ///       [-fight duel-field] [-size 1920x1080] [-fps 30] [-mbps 24] [-name flagship] [-seconds 21] [-off name,name] [-noParity 1] [-noStills 1] [-stillsOnly 1]
+    ///       [-fight duel-field] [-size 1920x1080] [-fps 30] [-mbps 24] [-name flagship] [-seconds 21] [-off name,name] [-set name=value,name=value] [-noParity 1] [-noStills 1] [-stillsOnly 1]
     /// A phone's copy (under 25 MB): -size 1280x720 -mbps 8 -name flagship-phone -noStills 1.
     /// The bench of the same scene, live (no recording): ShowcaseClip.Bench [-benchFrames N] (draw and render ms a frame, the cut's cameras, at -size).
     /// </summary>
@@ -49,7 +49,7 @@ namespace Hacs.Viewer.Showcase.Editor
             UnityEngine.Random.InitState(1234);
             viewer.Open(Source());
             viewer.Playback.Playing = false;
-            director.SetLook(ShowcaseLooks.GoldenHour);
+            director.SetLook(ShowcaseLooks.ForPlace(viewer.Source?.Arena?.Place));
             ShowcaseCut cut = director.BeginCut(seconds);
             Debug.Log("[clip] " + cut.Describe());
             List<Still> stills = withStills ? StillsOf(cut) : new List<Still>();
@@ -81,13 +81,13 @@ namespace Hacs.Viewer.Showcase.Editor
                         Draw(viewer, director, cut, 0f);
                         director.Tick();
                         k++;
-                        if (k == 0) { director.Dust?.Clear(); director.Sparks?.Clear(); }
+                        if (k == 0) { director.Dust?.Clear(); director.Sparks?.Clear(); director.Leaves?.Clear(); }
                         return true;
                     }
                     if (k >= total || (stillsOnly && still >= stills.Count))
                     {
                         encoder?.Dispose();
-                        Debug.Log("[clip] " + (stillsOnly ? "stills only" : clipPath + ": " + total + " frames at " + fps + " fps, " + (total / (float)fps).ToString("0.00") + " s, " + width + "x" + height) + " in " + watch.Elapsed.TotalSeconds.ToString("0") + " s; sparks struck " + (director.Sparks?.Struck ?? 0) + ", dust " + (director.Dust?.Emitted ?? 0));
+                        Debug.Log("[clip] " + (stillsOnly ? "stills only" : clipPath + ": " + total + " frames at " + fps + " fps, " + (total / (float)fps).ToString("0.00") + " s, " + width + "x" + height) + " in " + watch.Elapsed.TotalSeconds.ToString("0") + " s; sparks struck " + (director.Sparks?.Struck ?? 0) + ", dust " + (director.Dust?.Emitted ?? 0) + ", leaves and motes " + (director.Leaves?.Emitted ?? 0));
                         viewer.ViewCamera.targetTexture = null;
                         director.SetCut(null);
                         director.End();

@@ -64,6 +64,12 @@ namespace Hacs.Viewer.Showcase
         private Volume _switchVolume;
         private Bloom _switchBloom;
         private MotionBlur _motionBlur;
+        // (F2: the profile's tone curve and its exposure, saturation and contrast over the look's own)
+        private Tonemapping _switchTone;
+        private ColorAdjustments _switchAdjust;
+        private ShowcaseVolumetric _volumetric;
+        private ShowcaseLeaves _leaves;
+        public ShowcaseLeaves Leaves => _leaves;
         private readonly System.Collections.Generic.List<Light> _torches = new System.Collections.Generic.List<Light>();
         private bool _ssaoBefore = true;
         private GameObject _flare;
@@ -73,6 +79,9 @@ namespace Hacs.Viewer.Showcase
         // The URP twins of the shaders the viewer's renderers find by name (ShaderLookup): held here so that a player build has them.
         [SerializeField] private Shader helmShader, armourShader, landShader, hiddenShader;
         [SerializeField] private Shader grassShader, crownsShader, trunksShader, rocksShader;
+        [SerializeField] private Shader volumetricShader, leafShader;
+        /// <summary>The volumetric light's and the leaves' shaders (F2), held so that a player build has them.</summary>
+        public void ConfigureAir(Shader volumetric, Shader leaf) { volumetricShader = volumetric; leafShader = leaf; }
         public void ConfigureShaders(Shader helm, Shader armour, Shader land, Shader hidden) { helmShader = helm; armourShader = armour; landShader = land; hiddenShader = hidden; }
         /// <summary>The open air's twins (slice F1: Hacs/Showcase/Land, Grass, Crowns, Trunks, Rocks, written out of the parity shaders by showcase-shaders.mjs).</summary>
         public void ConfigureOpenAir(Shader land, Shader grass, Shader crowns, Shader trunks, Shader rocks)
@@ -157,8 +166,13 @@ namespace Hacs.Viewer.Showcase
             // (a film camera's half-turn shutter: half the frame's motion; the camera's own, so a pan or a crane blurs and a cut's first frame does not)
             _motionBlur.intensity.Override(0.5f);
             _motionBlur.clamp.Override(0.06f);
+            _switchTone = switches.Add<Tonemapping>(true);
+            _switchAdjust = switches.Add<ColorAdjustments>(true);
             _switchVolume.sharedProfile = switches;
             _dust = new ShowcaseDust(transform);
+            _leaves = new ShowcaseLeaves(transform, leafShader != null ? leafShader : Shader.Find("Hacs/Showcase/Leaf"));
+            _volumetric = new ShowcaseVolumetric(volumetricShader != null ? volumetricShader : Shader.Find("Hacs/Showcase/Volumetric"));
+            RenderPipelineManager.beginCameraRendering += OnBeginCamera;
             ApplyLook();
         }
 
@@ -172,6 +186,9 @@ namespace Hacs.Viewer.Showcase
             ShaderLookup.Override = null;
             Hacs.Viewer.Env.Plants.PlantField.TreesCast = false;
             RenderPipelineManager.beginContextRendering -= OnBeginRendering;
+            RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
+            _volumetric?.Destroy(); _volumetric = null;
+            _leaves?.Destroy(); _leaves = null;
             if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion) feature.SetActive(true);
             _dust?.Destroy(); _dust = null;
             _sparks?.Destroy(); _sparks = null;
@@ -241,7 +258,7 @@ namespace Hacs.Viewer.Showcase
             sun.color = l.SunColour;
             sun.intensity = l.SunIntensity;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = l.ShadowStrength;
+            sun.shadowStrength = Mathf.Clamp01(l.ShadowStrength * Profile.ShadowDensity);
             sun.shadowBias = 0.02f;
             sun.shadowNormalBias = 0.5f;
             sun.transform.rotation = Quaternion.Euler(l.SunElevation, l.SunAzimuth, 0f);
@@ -256,9 +273,10 @@ namespace Hacs.Viewer.Showcase
             RenderSettings.sun = sun;
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = l.AmbientSky;
-            RenderSettings.ambientEquatorColor = l.AmbientEquator;
-            RenderSettings.ambientGroundColor = l.AmbientGround;
+            // (F2: the sky's fill on the shade, the profile's: the A/B found the showcase's shade near black where the page's reads)
+            RenderSettings.ambientSkyColor = l.AmbientSky * Profile.AmbientFill;
+            RenderSettings.ambientEquatorColor = l.AmbientEquator * Profile.AmbientFill;
+            RenderSettings.ambientGroundColor = l.AmbientGround * Profile.AmbientFill;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = l.FogColour;
@@ -303,7 +321,9 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalFloat("_HacsSweat", p.Sweat ? 1f : 0f);
             Shader.SetGlobalFloat("_HacsClearCoat", p.ClearCoat ? 1f : 0f);
             if (sun != null) sun.shadows = p.SoftShadows ? LightShadows.Soft : LightShadows.Hard;
-            if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion) feature.SetActive(p.Ssao);
+            if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion ssao) { feature.SetActive(p.Ssao); SetAo(ssao, p.Ao); }
+            ApplyGrade();
+            if (_leaves != null) _leaves.On = p.Leaves;
             if (_switchBloom != null) _switchBloom.active = !p.Bloom;     // (this volume's bloom only exists to turn the look's down to nothing)
             if (_motionBlur != null) _motionBlur.active = p.MotionBlur;
             if (_dust != null) _dust.On = p.Dust;
@@ -330,12 +350,62 @@ namespace Hacs.Viewer.Showcase
             if (_flare != null) _flare.SetActive(p.Flare && l.SunElevation < 40f && l.Torches == 0);
         }
 
+        // SSAO's intensity (URP keeps its settings internal: set by reflection, as the builder sets the asset's)
+        private static System.Reflection.FieldInfo _aoSettings, _aoIntensity;
+        private static void SetAo(ScreenSpaceAmbientOcclusion ssao, float intensity)
+        {
+            const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+            _aoSettings ??= typeof(ScreenSpaceAmbientOcclusion).GetField("m_Settings", any);
+            object settings = _aoSettings?.GetValue(ssao);
+            if (settings == null) return;
+            _aoIntensity ??= settings.GetType().GetField("Intensity", any);
+            _aoIntensity?.SetValue(settings, intensity);
+        }
+
+        /// <summary>The profile's tone curve, and its exposure, saturation and contrast added to the look's grade (F2).</summary>
+        private void ApplyGrade()
+        {
+            if (_switchTone == null || _switchAdjust == null) return;
+            _switchTone.mode.Override(Profile.NeutralTone ? TonemappingMode.Neutral : TonemappingMode.ACES);
+            float exposure = 0, saturation = 0, contrast = 0;
+            Color filter = Color.white;
+            if (_look < lookProfiles.Length && lookProfiles[_look] != null && lookProfiles[_look].TryGet(out ColorAdjustments own))
+            {
+                exposure = own.postExposure.value; saturation = own.saturation.value; contrast = own.contrast.value; filter = own.colorFilter.value;
+            }
+            _switchAdjust.postExposure.Override(exposure + Profile.Exposure);
+            _switchAdjust.saturation.Override(Mathf.Clamp(saturation + Profile.Saturation, -100f, 100f));
+            _switchAdjust.contrast.Override(Mathf.Clamp(contrast + Profile.Contrast, -100f, 100f));
+            _switchAdjust.colorFilter.Override(filter);
+        }
+
+        // (F2: the volumetric light put in the view camera's frame, its air the look's, lit by this frame's sun)
+        private void OnBeginCamera(ScriptableRenderContext context, Camera camera)
+        {
+            if (!_begun || viewer == null || camera != viewer.ViewCamera || _volumetric == null || !_volumetric.Ready || !Profile.Volumetric) return;
+            ShowcaseLook l = ShowcaseLooks.Spec(_look);
+            ShowcaseAir air = l.Air;
+            if (air.Extinction <= 0) return;
+            if (OpenAir)
+            {
+                // the place's own haze (the env's uEnvHaze: its green light's extinction at the ground, w one over its height), times the look's share of it
+                Vector4 haze = Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.Haze);
+                air.Extinction *= haze.y;
+                if (haze.w > 1e-5f) air.Height = 1f / haze.w;
+            }
+            // (air too thin to see a shaft in over the march: not drawn)
+            if (air.Extinction * air.Reach < 0.02f) return;
+            Color sky = RenderSettings.ambientSkyColor * 0.6f + RenderSettings.ambientEquatorColor * 0.4f;
+            _volumetric.Set(air, sun, sky, GroundAt(camera.transform.position), Profile.VolumetricStrength);
+            _volumetric.Enqueue(camera);
+        }
+
         private void EnsureFlare()
         {
             if (_flare != null || sun == null) return;
             var data = ScriptableObject.CreateInstance<LensFlareDataSRP>();
             data.hideFlags = HideFlags.DontSave;
-            // a glint, not a disc (slice F1): a small hot core with six thin rays falling off fast, and two faint small ghosts across the frame
+            // a glint, not a disc (slice F1): a small hot core with six thin rays falling off fast, (F1 had two faint ghosts across the frame; F2 dropped them)
             const int size = 128;
             var star = new Texture2D(size, size, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp };
             var ghostDot = new Texture2D(32, 32, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp };
@@ -360,8 +430,8 @@ namespace Hacs.Viewer.Showcase
                 }
             ghostDot.Apply();
             var glint = new LensFlareDataElementSRP { lensFlareTexture = star, localIntensity = 1.1f, uniformScale = 0.42f, blendMode = SRPLensFlareBlendMode.Additive, tint = new Color(1f, 0.88f, 0.7f), allowMultipleElement = false, position = 0f, rotation = 12f };
-            var ghosts = new LensFlareDataElementSRP { lensFlareTexture = ghostDot, localIntensity = 0.06f, uniformScale = 0.07f, blendMode = SRPLensFlareBlendMode.Additive, tint = new Color(1f, 0.72f, 0.5f), allowMultipleElement = true, count = 2, position = 0.7f, lengthSpread = 0.9f, distribution = SRPLensFlareDistribution.Uniform };
-            data.elements = new[] { glint, ghosts };
+            // (F2: the glint alone: the ghosts read as a pale disc lying on the ground in the wood's shots)
+            data.elements = new[] { glint };
             _flare = new GameObject("Showcase lens flare") { hideFlags = HideFlags.DontSave };
             _flare.transform.SetParent(sun.transform, false);
             var flare = _flare.AddComponent<LensFlareComponentSRP>();
@@ -395,8 +465,11 @@ namespace Hacs.Viewer.Showcase
                 bool open = OpenAir;
                 _dust.Seeds = open;
                 _dust.Colour = open ? new Color(0.50f, 0.42f, 0.30f, 0.42f) : new Color(0.66f, 0.58f, 0.44f, 0.5f);
+                // (F2: wet ground raises no dust: the env's wetness, uEnvWet.x, the mist's 0.35 in Sekigahara's wood)
+                _dust.On = Profile.Dust && !(open && Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.Wet).x > 0.2f);
             }
             _dust?.Update(v);
+            _leaves?.Update(v, v.ViewCamera, GroundAt);
             _sparks?.Update(v.Playback.Time, v.Drawn);
             if (_torches.Count > 0 && v.Drawn != null)
             {
@@ -531,7 +604,8 @@ namespace Hacs.Viewer.Showcase
         public ShowcaseCut BeginCut(float clipSeconds = 21f)
         {
             if (viewer == null || viewer.Source == null) return null;
-            ShowcaseCut cut = ShowcaseCut.Plan(viewer.Source, -sun.transform.forward, clipSeconds);
+            // (F2: in the wood in mist the cut opens into the sun, as the video does)
+            ShowcaseCut cut = ShowcaseCut.Plan(viewer.Source, -sun.transform.forward, clipSeconds, _look == ShowcaseLooks.Mist);
             cut.Ground = GroundAt;
             cut.HalfX = viewer.Source.Arena.HalfX;
             cut.HalfZ = viewer.Source.Arena.HalfZ;

@@ -211,7 +211,7 @@ namespace Hacs.Viewer.Showcase.Editor
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.OpenScene(ShowcaseBuilder.ScenePath);
             var director = UnityEngine.Object.FindAnyObjectByType<ShowcaseDirector>() ?? throw new InvalidOperationException("no ShowcaseDirector in " + ShowcaseBuilder.ScenePath);
-            director.Profile = ShowcaseProfile.Off(Argument("-off"));
+            director.Profile = ShowcaseProfile.Off(Argument("-off")).With(Argument("-set"));
             director.Begin();
             foreach (string name in new[] { "Hacs/Showcase/Skinned", "Hacs/Showcase/Horse", "Hacs/Showcase/Instanced", "Hacs/Showcase/Props", "Hacs/Showcase/Ground", "Hacs/Showcase/Overlay", "Hacs/Showcase/Face", "Hacs/Showcase/Helm", "Hacs/Showcase/Armour",
                 "Hacs/Showcase/Land", "Hacs/Showcase/Grass", "Hacs/Showcase/Crowns", "Hacs/Showcase/Trunks", "Hacs/Showcase/Rocks" })
