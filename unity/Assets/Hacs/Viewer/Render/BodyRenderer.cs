@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Hacs.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -157,6 +158,8 @@ namespace Hacs.Viewer
             var templates = new Dictionary<int, int>();
             var templateMeshes = new Dictionary<int, LoftMesh>();
             var ownFrames = new BoneFrame[Rig.BoneCount];
+            // (slice G4-W1d: the lofted armour's build and fit, nearly all of an armoured lead's cost at open, is made for every lead at once on worker threads while this thread lofts the skins)
+            Task<FitFinal>[] ahead = BuildArmourAhead(source, crowded, redLead, blueLead);
             for (int i = 0; i < n; i++)
             {
                 FighterInfo info = source.Fighter(i);
@@ -183,7 +186,7 @@ namespace Hacs.Viewer
                     man.Sway = new ClothSwing(Rig.BoneCount);
                     skin = skins.Count;
                     // (slice G4-W1: the page's lofted armour over the base body, bound to the same bind frames; a man it does not draw yet keeps his bare skin)
-                    man.Armour = baseRig != null && _armourShader != null ? ArmourFor(info, baseRig, out man.ArmourNote) : null;
+                    man.Armour = baseRig != null && _armourShader != null ? ArmourFor(info, baseRig, out man.ArmourNote, ahead?[i]) : null;
                     if (baseRig != null && _armourShader == null) man.ArmourNote = "no Hacs/Armour shader";
                     if (man.Armour != null)
                     {
@@ -237,12 +240,19 @@ namespace Hacs.Viewer
         }
 
         /// <summary>A lead's lofted armour from his records (<see cref="ArmourSkins"/>), or null and why: the pipeline does not draw him yet (NotSupported), or no tables.</summary>
-        private ArmourSkin ArmourFor(FighterInfo info, BaseRig rig, out string note)
+        private ArmourSkin ArmourFor(FighterInfo info, BaseRig rig, out string note, Task<FitFinal> ahead = null)
         {
             note = null;
             try
             {
-                ArmourPaint paint = ArmourSkins.Paint(info.Body, info.Dress, rig, HexOf(info.Skin), HexOf(info.CornerColour));
+                // (a build that threw NotSupported on its thread is that exception here, as if it had been made here)
+                FitFinal built = null;
+                if (ahead != null)
+                {
+                    try { built = ahead.Result; }
+                    catch (AggregateException e) when (e.InnerException is NotSupportedException) { throw e.InnerException; }
+                }
+                ArmourPaint paint = ArmourSkins.Paint(info.Body, info.Dress, rig, HexOf(info.Skin), HexOf(info.CornerColour), built);
                 if (paint == null)
                 {
                     note = "the Sim's tables are not loaded: " + DressTables.Error;
@@ -255,6 +265,42 @@ namespace Hacs.Viewer
                 note = e.Message;
                 return null;
             }
+        }
+
+        /// <summary>Whether <see cref="Build"/> makes the men's armour on worker threads (the same arrays, a test compares; false: on this thread, as before).</summary>
+        public static bool ParallelArmour = true;
+
+        /// <summary>
+        /// Starts <see cref="ArmourPipeline.Build"/> for each lead the armour is drawn on (the men <see cref="Build"/> asks it of), on the thread pool. The build reads only the man's
+        /// record, his dress (made here: that reads and fills the Sim's memo tables, which are not for two threads) and the shared base rig and tables, and writes only its own arrays;
+        /// the pipeline's lazily made statics are made first, here. Null: nothing started (no shader, the switch off, or one core).
+        /// </summary>
+        private Task<FitFinal>[] BuildArmourAhead(IFrameSource source, bool crowded, int redLead, int blueLead)
+        {
+            if (_armourShader == null || !ParallelArmour || SystemInfo.processorCount < 2) return null;
+            BaseRig[] rigs = BaseRig.Shared();
+            if (rigs == null) return null;
+            int n = source.FighterCount;
+            Task<FitFinal>[] tasks = null;
+            for (int i = 0; i < n; i++)
+            {
+                FighterInfo info = source.Fighter(i);
+                BodyRecord body = info.Body;
+                if (body?.Base == null || info.Dress == null || (crowded && i != redLead && i != blueLead)) continue;
+                ArmourDress dress;
+                try { dress = ArmourPipeline.DressOf(info.Dress); }
+                catch (NotSupportedException) { continue; }
+                if (dress == null) continue;
+                if (tasks == null)
+                {
+                    tasks = new Task<FitFinal>[n];
+                    _ = ArmourPipeline.Spec;
+                    _ = LoftData.Shared;
+                }
+                BaseRig rig = rigs[body.Has(BodyRecord.Female) ? 1 : 0];
+                tasks[i] = Task.Run(() => ArmourPipeline.Build(body, dress, rig));
+            }
+            return tasks;
         }
 
         private static int HexOf(Color32 c) => (c.r << 16) | (c.g << 8) | c.b;

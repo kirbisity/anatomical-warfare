@@ -63,6 +63,7 @@ namespace Hacs.Viewer.Env
             EnvGlobals.Initialise();
             EnvGlobals.SetLook(EnvGlobals.LookClassic);
             _open = false;
+            _hall = false;
             if (_domeObject != null) _domeObject.SetActive(false);
             _steel?.Release();
             if (camera != null)
@@ -185,6 +186,47 @@ namespace Hacs.Viewer.Env
             camera.allowHDR = false;
             _steel?.BakeHall(hall);
             HallKeyGain = (float)hall.KeyGain;
+            // the place is lit again: the pictures of the last one are done with (probe-lite.js apply), the next is taken in a few frames
+            _mirrorFrames = 0;
+            _mirrorAt = null;
+            _hall = true;
+        }
+
+        private bool _hall;
+        private int _mirrorFrames, _mirrorShotAt;
+        private Vector2? _mirrorAt;
+
+        /// <summary>probe-lite.js PROBE_LITE_TUNE.mirror: a face's side in texels, the least height it is taken from (m), the frames after a place is lit at which it is taken (the page's 3 and 90; Unity has no programs to compile first, so its first is the first), how far the fight must have moved for another (m), the frames between two at the least.</summary>
+        public const int MirrorSide = 96, MirrorFirstA = 1, MirrorFirstB = 90, MirrorRest = 90;
+        public const float MirrorEye = 1.3f, MirrorMoved = 8f;
+        /// <summary>render.js PLACE_LIGHT.ring.background (0x0b0d14): the colour of what the hall shows past its ring.</summary>
+        private static readonly Color HallBackground = new Color32(0x0b, 0x0d, 0x14, 255);
+
+        /// <summary>
+        /// Whether the <paramref name="frames"/>th frame after the place was lit takes a picture: the first and the ninetieth, and a later one when the fight (x, z) has moved over
+        /// <see cref="MirrorMoved"/> m from where the last was taken (<paramref name="at"/>, null before any) and more than <see cref="MirrorRest"/> frames have passed since it (<paramref name="shotAt"/>).
+        /// </summary>
+        public static bool MirrorDue(int frames, int shotAt, Vector2? at, Vector2 fight)
+        {
+            if (frames == MirrorFirstA || frames == MirrorFirstB) return true;
+            return at.HasValue && frames > MirrorFirstB && frames - shotAt > MirrorRest && Mathf.Sqrt((fight.x - at.Value.x) * (fight.x - at.Value.x) + (fight.y - at.Value.y) * (fight.y - at.Value.y)) > MirrorMoved;
+        }
+
+        /// <summary>
+        /// A hall's steel mirrors the place as it stands under its lamps, pictured from where the fight is (probe-lite.js beforeFrame, kit.js shootSurroundings): at the
+        /// 1st and 90th frames after it is lit (the page's 3rd and 90th) and again when the fight has moved 8 m on and 90 frames have passed. Call once a frame, before anything is
+        /// drawn (the men are not in the picture). <paramref name="target"/> the camera's target in JS axes (the orbit's). Returns whether a picture was taken.
+        /// </summary>
+        public bool Mirror(Vector3 target)
+        {
+            if (!_hall || _open || _steel == null) return false;
+            _mirrorFrames++;
+            if (!MirrorDue(_mirrorFrames, _mirrorShotAt, _mirrorAt, new Vector2(target.x, target.z))) return false;
+            // (the shot is taken from the target's height or 1.3 m, whichever is higher; Unity's z is the JS's mirrored)
+            _steel.BakeSurroundings(new Vector3(target.x, Mathf.Max(target.y, MirrorEye), -target.z), HallBackground, MirrorSide);
+            _mirrorAt = new Vector2(target.x, target.z);
+            _mirrorShotAt = _mirrorFrames;
+            return true;
         }
 
         /// <summary>A hall's gain on the overhead key (probe-lite.js keyGain): the caller multiplies its key by it.</summary>

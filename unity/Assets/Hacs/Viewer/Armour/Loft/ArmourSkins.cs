@@ -38,17 +38,36 @@ namespace Hacs.Viewer
     /// </summary>
     public static class ArmourSkins
     {
+        private static readonly int Cull = Shader.PropertyToID("_Cull"), Mode = Shader.PropertyToID("_Mode"), OfficialRoughness = Shader.PropertyToID("_OfficialRoughness");
+
+        /// <summary>
+        /// probe-lite.js steel(): `roughness = clamp(options.roughness ?? 0.24, 0.1, 1)` where render.js :2713 hands it the lacquer's {metalness 0.45, roughness 0.3} or nothing,
+        /// and metalness 0.9 (the classic look's wardrobe.js steelMaterial: WARDROBE.steel, roughness 0.26, the number <see cref="SplitMaterials.SteelRoughness"/> holds).
+        /// </summary>
+        public static double OfficialSteelRoughness(bool lacquer) => Math.Min(1, Math.Max(0.1, lacquer ? SplitMaterials.LacquerRoughness : 0.24));
+
+        /// <summary>What a part's material takes of the page's drawing beyond <see cref="SplitMaterials"/>' numbers: its sides, and a steel part's roughness in the official look.</summary>
+        public static void DrawState(Material material, SplitRole role, bool lacquer)
+        {
+            // render.js skinParts: everything but the body's skin part is doubleSided (toon.js); the skin's is three's default FrontSide
+            material.SetFloat(Cull, role == SplitRole.Body ? (float)UnityEngine.Rendering.CullMode.Back : (float)UnityEngine.Rendering.CullMode.Off);
+            // steel (mode 1): the official look's (probe-lite.js steel) roughness, where the material carries the classic look's WARDROBE.steel
+            // (the official look's steel env, the probe-lite look's 1.15 against the toon look's 1.1, is HACS_STEEL_ENV's, in the cginc)
+            if (material.GetFloat(Mode) == 1f) material.SetFloat(OfficialRoughness, (float)OfficialSteelRoughness(lacquer));
+        }
+
         /// <summary>
         /// Paint and split the man's armour. <paramref name="skinHex"/> his skin (lookSkinHex), <paramref name="cornerHex"/> his side's colour.
-        /// Null where the Sim's tables are not loaded.
+        /// Null where the Sim's tables are not loaded. <paramref name="built"/>: the man's <see cref="ArmourPipeline.Build"/>, when it was made ahead.
         /// </summary>
-        public static ArmourPaint Paint(BodyRecord body, DressInputs record, BaseRig rig, int skinHex, int cornerHex)
+        public static ArmourPaint Paint(BodyRecord body, DressInputs record, BaseRig rig, int skinHex, int cornerHex, FitFinal built = null)
         {
             if (body?.Base == null) throw new NotSupportedException("the lofted armour is built on the base body: the man has no BASE record");
             if (record == null) throw new NotSupportedException("the man has no dress record");
             ArmourDress dress = ArmourPipeline.DressOf(record);
             if (dress == null || !DressTables.Get(out Tables t, out MemoTables memo)) return null;
-            FitFinal final = ArmourPipeline.Build(body, dress, rig);
+            // (<paramref name="built"/>: the same build made ahead on a worker thread, BodyRenderer.Build; the arrays are the pipeline's either way)
+            FitFinal final = built ?? ArmourPipeline.Build(body, dress, rig);
             var paint = new ArmourPaint { Final = final };
             // render.js paintBody: dressFor(inputs, corner), roleColors(dress, skin), each vertex its role's colour (else the skin's)
             paint.Dress = HandsFeetDress.DressFor(record, dress.Look);
@@ -90,6 +109,7 @@ namespace Hacs.Viewer
                 SplitPart part = split.Parts[p];
                 materials[p] = SplitMaterials.Make(shader, part.Role, part.Kind, paint.Palette, paint.Matte, paint.Lacquer, paint.Cord);
                 materials[p].enableInstancing = true;
+                DrawState(materials[p], part.Role, paint.Lacquer);
             }
             return new ArmourSkin { Paint = paint, Split = split, Materials = materials };
         }
