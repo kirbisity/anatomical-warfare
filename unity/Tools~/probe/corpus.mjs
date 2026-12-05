@@ -1,5 +1,6 @@
 // The fights the census and the step dumps run: the oracle corpus' setups (tools/oracle.js MATRIX, PAIRS, STAFF_SMASH, BATTLES and
-// runJob :124-195, one seed each), and the source's own snapshot cases (tools/snapshot.js: the 2v2, custom100). Every setup is the
+// runJob :124-195, one seed each), the source's own snapshot cases (tools/snapshot.js: the 2v2, custom100), every level of
+// scenarios.js as scenarioWorld builds it, and an animal against a robot (E1). Every setup is the
 // source's own (tools/simcases.js); the drivers are runJob's, copied so the world stays in hand. The source is imported only
 // after the probe hooks are registered (dynamic imports), so the modules are the hooked ones.
 
@@ -11,7 +12,11 @@ export async function loadSource() {
   const snapshot = await import('../../../src/simsnapshot.js');
   const sim = await import('../../../src/sim.js');
   const oracle = await import('../../../tools/oracle.js');
-  return { ...physics, thinkAll: ai.thinkAll, cases, TABLE_DUEL: tableduel.TABLE_DUEL, snapshotWorld: snapshot.snapshotWorld, restoreWorld: snapshot.restoreWorld, worldHash: sim.worldHash, oracle };
+  const scenarios = await import('../../../src/scenarios.js');
+  return {
+    ...physics, thinkAll: ai.thinkAll, cases, TABLE_DUEL: tableduel.TABLE_DUEL, snapshotWorld: snapshot.snapshotWorld, restoreWorld: snapshot.restoreWorld, worldHash: sim.worldHash, oracle,
+    SCENARIOS: scenarios.SCENARIOS, scenarioWorld: scenarios.scenarioWorld,
+  };
 }
 
 const DT = 1 / 60;
@@ -72,6 +77,11 @@ export function corpus(S) {
       drive: (world) => stepOut(S, world, Math.round(spec.seconds * 60)),
     });
   }
+  // E1: every level as the source builds it (scenarios.js scenarioWorld, seed 1: a battle's cast at full size, a duel level's two
+  // fighters), 300 steps (5 s: the armies set up, the first shots and the first contacts); and fixed builds (body.inputs.build:
+  // an animal and a robot, roster.js), fought as a pair.
+  for (const key of Object.keys(S.SCENARIOS)) fights.push({ key: `scenario:${key}`, make: () => S.scenarioWorld(key, seed), drive: (world) => stepOut(S, world, 300) });
+  fights.push({ key: 'pair:gorilla:humanoid', make: () => S.cases.duel('gorilla', 'humanoid', seed), drive: (world) => fightOut(S, world, 30) });
   return fights;
 }
 

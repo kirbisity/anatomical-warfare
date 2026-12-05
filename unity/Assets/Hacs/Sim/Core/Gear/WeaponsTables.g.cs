@@ -335,6 +335,127 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponShot JsSpread(WeaponShot a, WeaponShot b) => new WeaponShot(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponShot JsWith(WeaponShot a, params (string Key, object Value)[] changes) => new WeaponShot(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponShot JsLiteral(params (string Key, object Value)[] entries) => new WeaponShot(new WeaponShot(), entries);
+
+        private WeaponShot(WeaponShot a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Bolt = a.Bolt;
+            Speed = a.Speed;
+            Energy = a.Energy;
+            Length = a.Length;
+            Bounce = a.Bounce;
+            Spread = a.Spread;
+            Rounds = a.Rounds;
+            Misfire = a.Misfire;
+            ReloadSeconds = a.ReloadSeconds;
+            Ammo = a.Ammo;
+            Span = a.Span;
+            Thrown = a.Thrown;
+            Dart = a.Dart;
+            Projectile = a.Projectile;
+            Lethal = a.Lethal;
+            Bleed = a.Bleed;
+            LimbBreak = a.LimbBreak;
+            Impulse = a.Impulse;
+            Recoil = a.Recoil;
+            MovingSpread = a.MovingSpread;
+            Cylinder = a.Cylinder;
+            RainMisfire = a.RainMisfire;
+            Barrels = a.Barrels;
+            Between = a.Between;
+            RecoilSeconds = a.RecoilSeconds;
+            Reload = a.Reload;
+            Automatic = a.Automatic;
+            Pellets = a.Pellets;
+            Pellet = a.Pellet;
+            Flame = a.Flame;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "bolt": Bolt = u ? default : (bool?)v; break;
+                    case "speed": Speed = u ? default : (double?)v; break;
+                    case "energy": Energy = u ? default : (double?)v; break;
+                    case "length": Length = u ? default : (double?)v; break;
+                    case "bounce": Bounce = u ? default : (double?)v; break;
+                    case "spread": Spread = u ? double.NaN : (double)v; break;
+                    case "rounds": Rounds = u ? default : (double?)v; break;
+                    case "misfire": Misfire = u ? double.NaN : (double)v; break;
+                    case "reloadSeconds": ReloadSeconds = u ? double.NaN : (double)v; break;
+                    case "ammo": Ammo = u ? double.NaN : (double)v; break;
+                    case "span": Span = u ? default : (WeaponShotSpan)v; break;
+                    case "thrown": Thrown = u ? default : (bool?)v; break;
+                    case "dart": Dart = u ? default : (bool?)v; break;
+                    case "projectile": Projectile = u ? default : (WeaponShotProjectile)v; break;
+                    case "lethal": Lethal = u ? default : (WeaponShotLethal)v; break;
+                    case "bleed": Bleed = u ? default : (WeaponShotBleed)v; break;
+                    case "limbBreak": LimbBreak = u ? default : (double?)v; break;
+                    case "impulse": Impulse = u ? default : (double?)v; break;
+                    case "recoil": Recoil = u ? default : (double?)v; break;
+                    case "movingSpread": MovingSpread = u ? default : (double?)v; break;
+                    case "cylinder": Cylinder = u ? default : (bool?)v; break;
+                    case "rainMisfire": RainMisfire = u ? default : (double?)v; break;
+                    case "barrels": Barrels = u ? default : (double?)v; break;
+                    case "between": Between = u ? default : (double?)v; break;
+                    case "recoilSeconds": RecoilSeconds = u ? default : (double?)v; break;
+                    case "reload": Reload = u ? default : (string)v; break;
+                    case "automatic": Automatic = u ? default : (WeaponShotAutomatic)v; break;
+                    case "pellets": Pellets = u ? default : (double?)v; break;
+                    case "pellet": Pellet = u ? default : (double?)v; break;
+                    case "flame": Flame = u ? default : (bool?)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "bolt":
+                case "speed":
+                case "energy":
+                case "length":
+                case "bounce":
+                case "spread":
+                case "rounds":
+                case "misfire":
+                case "reloadSeconds":
+                case "ammo":
+                case "span":
+                case "thrown":
+                case "dart":
+                case "projectile":
+                case "lethal":
+                case "bleed":
+                case "limbBreak":
+                case "impulse":
+                case "recoil":
+                case "movingSpread":
+                case "cylinder":
+                case "rainMisfire":
+                case "barrels":
+                case "between":
+                case "recoilSeconds":
+                case "reload":
+                case "automatic":
+                case "pellets":
+                case "pellet":
+                case "flame":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -429,6 +550,52 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponShotSpan JsSpread(WeaponShotSpan a, WeaponShotSpan b) => new WeaponShotSpan(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponShotSpan JsWith(WeaponShotSpan a, params (string Key, object Value)[] changes) => new WeaponShotSpan(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponShotSpan JsLiteral(params (string Key, object Value)[] entries) => new WeaponShotSpan(new WeaponShotSpan(), entries);
+
+        private WeaponShotSpan(WeaponShotSpan a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            By = a.By;
+            DrawN = a.DrawN;
+            Advantage = a.Advantage;
+            Lift = a.Lift;
+            Share = a.Share;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "by": By = u ? default : (string)v; break;
+                    case "drawN": DrawN = u ? double.NaN : (double)v; break;
+                    case "advantage": Advantage = u ? double.NaN : (double)v; break;
+                    case "lift": Lift = u ? double.NaN : (double)v; break;
+                    case "share": Share = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "by":
+                case "drawN":
+                case "advantage":
+                case "lift":
+                case "share":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -498,6 +665,52 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponShotProjectile JsSpread(WeaponShotProjectile a, WeaponShotProjectile b) => new WeaponShotProjectile(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponShotProjectile JsWith(WeaponShotProjectile a, params (string Key, object Value)[] changes) => new WeaponShotProjectile(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponShotProjectile JsLiteral(params (string Key, object Value)[] entries) => new WeaponShotProjectile(new WeaponShotProjectile(), entries);
+
+        private WeaponShotProjectile(WeaponShotProjectile a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Kg = a.Kg;
+            Velocity = a.Velocity;
+            Curve = a.Curve;
+            Bc = a.Bc;
+            Calibre = a.Calibre;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "kg": Kg = u ? double.NaN : (double)v; break;
+                    case "velocity": Velocity = u ? double.NaN : (double)v; break;
+                    case "curve": Curve = u ? default : (string)v; break;
+                    case "bc": Bc = u ? default : (double?)v; break;
+                    case "calibre": Calibre = u ? default : (double?)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "kg":
+                case "velocity":
+                case "curve":
+                case "bc":
+                case "calibre":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -561,6 +774,46 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponShotLethal JsSpread(WeaponShotLethal a, WeaponShotLethal b) => new WeaponShotLethal(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponShotLethal JsWith(WeaponShotLethal a, params (string Key, object Value)[] changes) => new WeaponShotLethal(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponShotLethal JsLiteral(params (string Key, object Value)[] entries) => new WeaponShotLethal(new WeaponShotLethal(), entries);
+
+        private WeaponShotLethal(WeaponShotLethal a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Head = a.Head;
+            Torso = a.Torso;
+            Limb = a.Limb;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "head": Head = u ? double.NaN : (double)v; break;
+                    case "torso": Torso = u ? double.NaN : (double)v; break;
+                    case "limb": Limb = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "head":
+                case "torso":
+                case "limb":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -621,6 +874,46 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponShotBleed JsSpread(WeaponShotBleed a, WeaponShotBleed b) => new WeaponShotBleed(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponShotBleed JsWith(WeaponShotBleed a, params (string Key, object Value)[] changes) => new WeaponShotBleed(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponShotBleed JsLiteral(params (string Key, object Value)[] entries) => new WeaponShotBleed(new WeaponShotBleed(), entries);
+
+        private WeaponShotBleed(WeaponShotBleed a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Head = a.Head;
+            Torso = a.Torso;
+            Limb = a.Limb;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "head": Head = u ? double.NaN : (double)v; break;
+                    case "torso": Torso = u ? double.NaN : (double)v; break;
+                    case "limb": Limb = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "head":
+                case "torso":
+                case "limb":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -731,6 +1024,94 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponRope JsSpread(WeaponRope a, WeaponRope b) => new WeaponRope(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponRope JsWith(WeaponRope a, params (string Key, object Value)[] changes) => new WeaponRope(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponRope JsLiteral(params (string Key, object Value)[] entries) => new WeaponRope(new WeaponRope(), entries);
+
+        private WeaponRope(WeaponRope a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Length = a.Length;
+            Links = a.Links;
+            MassKg = a.MassKg;
+            Taper = a.Taper;
+            Drag = a.Drag;
+            Passes = a.Passes;
+            TipLinks = a.TipLinks;
+            LashFrom = a.LashFrom;
+            CutShare = a.CutShare;
+            PainFrom = a.PainFrom;
+            PainSure = a.PainSure;
+            KneelSeconds = a.KneelSeconds;
+            RiseSeconds = a.RiseSeconds;
+            Impact = a.Impact;
+            Braced = a.Braced;
+            StaggerFrom = a.StaggerFrom;
+            StaggerSeverity = a.StaggerSeverity;
+            StaggerPerPain = a.StaggerPerPain;
+            Home = a.Home;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "length": Length = u ? double.NaN : (double)v; break;
+                    case "links": Links = u ? double.NaN : (double)v; break;
+                    case "massKg": MassKg = u ? double.NaN : (double)v; break;
+                    case "taper": Taper = u ? double.NaN : (double)v; break;
+                    case "drag": Drag = u ? double.NaN : (double)v; break;
+                    case "passes": Passes = u ? double.NaN : (double)v; break;
+                    case "tipLinks": TipLinks = u ? double.NaN : (double)v; break;
+                    case "lashFrom": LashFrom = u ? double.NaN : (double)v; break;
+                    case "cutShare": CutShare = u ? double.NaN : (double)v; break;
+                    case "painFrom": PainFrom = u ? double.NaN : (double)v; break;
+                    case "painSure": PainSure = u ? double.NaN : (double)v; break;
+                    case "kneelSeconds": KneelSeconds = u ? double.NaN : (double)v; break;
+                    case "riseSeconds": RiseSeconds = u ? double.NaN : (double)v; break;
+                    case "impact": Impact = u ? double.NaN : (double)v; break;
+                    case "braced": Braced = u ? double.NaN : (double)v; break;
+                    case "staggerFrom": StaggerFrom = u ? double.NaN : (double)v; break;
+                    case "staggerSeverity": StaggerSeverity = u ? double.NaN : (double)v; break;
+                    case "staggerPerPain": StaggerPerPain = u ? double.NaN : (double)v; break;
+                    case "home": Home = u ? default : (WeaponRopeHome)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "length":
+                case "links":
+                case "massKg":
+                case "taper":
+                case "drag":
+                case "passes":
+                case "tipLinks":
+                case "lashFrom":
+                case "cutShare":
+                case "painFrom":
+                case "painSure":
+                case "kneelSeconds":
+                case "riseSeconds":
+                case "impact":
+                case "braced":
+                case "staggerFrom":
+                case "staggerSeverity":
+                case "staggerPerPain":
+                case "home":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -814,6 +1195,52 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponRopeHome JsSpread(WeaponRopeHome a, WeaponRopeHome b) => new WeaponRopeHome(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponRopeHome JsWith(WeaponRopeHome a, params (string Key, object Value)[] changes) => new WeaponRopeHome(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponRopeHome JsLiteral(params (string Key, object Value)[] entries) => new WeaponRopeHome(new WeaponRopeHome(), entries);
+
+        private WeaponRopeHome(WeaponRopeHome a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            From = a.From;
+            Crack = a.Crack;
+            Through = a.Through;
+            Taut = a.Taut;
+            Step = a.Step;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "from": From = u ? double.NaN : (double)v; break;
+                    case "crack": Crack = u ? double.NaN : (double)v; break;
+                    case "through": Through = u ? double.NaN : (double)v; break;
+                    case "taut": Taut = u ? double.NaN : (double)v; break;
+                    case "step": Step = u ? default : (WeaponRopeHomeStep)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "from":
+                case "crack":
+                case "through":
+                case "taut":
+                case "step":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -879,6 +1306,49 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponRopeHomeStep JsSpread(WeaponRopeHomeStep a, WeaponRopeHomeStep b) => new WeaponRopeHomeStep(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponRopeHomeStep JsWith(WeaponRopeHomeStep a, params (string Key, object Value)[] changes) => new WeaponRopeHomeStep(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponRopeHomeStep JsLiteral(params (string Key, object Value)[] entries) => new WeaponRopeHomeStep(new WeaponRopeHomeStep(), entries);
+
+        private WeaponRopeHomeStep(WeaponRopeHomeStep a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Gain = a.Gain;
+            Most = a.Most;
+            Margin = a.Margin;
+            Ahead = a.Ahead;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "gain": Gain = u ? double.NaN : (double)v; break;
+                    case "most": Most = u ? double.NaN : (double)v; break;
+                    case "margin": Margin = u ? double.NaN : (double)v; break;
+                    case "ahead": Ahead = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "gain":
+                case "most":
+                case "margin":
+                case "ahead":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -963,6 +1433,67 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BeltPistolTable JsSpread(BeltPistolTable a, BeltPistolTable b) => new BeltPistolTable(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BeltPistolTable JsWith(BeltPistolTable a, params (string Key, object Value)[] changes) => new BeltPistolTable(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BeltPistolTable JsLiteral(params (string Key, object Value)[] entries) => new BeltPistolTable(new BeltPistolTable(), entries);
+
+        private BeltPistolTable(BeltPistolTable a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Draw = a.Draw;
+            FreeHaft = a.FreeHaft;
+            Regrip = a.Regrip;
+            FireAt = a.FireAt;
+            From = a.From;
+            LookFrom = a.LookFrom;
+            Hold = a.Hold;
+            Rest = a.Rest;
+            LetFall = a.LetFall;
+            Trunk = a.Trunk;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "draw": Draw = u ? double.NaN : (double)v; break;
+                    case "freeHaft": FreeHaft = u ? double.NaN : (double)v; break;
+                    case "regrip": Regrip = u ? double.NaN : (double)v; break;
+                    case "fireAt": FireAt = u ? double.NaN : (double)v; break;
+                    case "from": From = u ? double.NaN : (double)v; break;
+                    case "lookFrom": LookFrom = u ? double.NaN : (double)v; break;
+                    case "hold": Hold = u ? double.NaN : (double)v; break;
+                    case "rest": Rest = u ? double.NaN : (double)v; break;
+                    case "letFall": LetFall = u ? double.NaN : (double)v; break;
+                    case "trunk": Trunk = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "draw":
+                case "freeHaft":
+                case "regrip":
+                case "fireAt":
+                case "from":
+                case "lookFrom":
+                case "hold":
+                case "rest":
+                case "letFall":
+                case "trunk":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -1027,6 +1558,43 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponShotAutomatic JsSpread(WeaponShotAutomatic a, WeaponShotAutomatic b) => new WeaponShotAutomatic(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponShotAutomatic JsWith(WeaponShotAutomatic a, params (string Key, object Value)[] changes) => new WeaponShotAutomatic(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponShotAutomatic JsLiteral(params (string Key, object Value)[] entries) => new WeaponShotAutomatic(new WeaponShotAutomatic(), entries);
+
+        private WeaponShotAutomatic(WeaponShotAutomatic a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Rate = a.Rate;
+            Burst = a.Burst;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "rate": Rate = u ? double.NaN : (double)v; break;
+                    case "burst": Burst = u ? default : (double[])v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "rate":
+                case "burst":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -1107,6 +1675,7 @@ namespace Hacs.Sim
         [Js("curved", Optional = true)] public readonly bool? Curved;
         [Js("flag", Optional = true)] public readonly string Flag;
         [Js("etched", Optional = true)] public readonly bool? Etched;
+        [Js("gripOf", Optional = true)] public readonly WeaponSpec GripOf;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private WeaponSpec() { }
@@ -1185,6 +1754,7 @@ namespace Hacs.Sim
                     case "curved": Curved = v.IsNull ? (bool?)null : v.Bool(); break;
                     case "flag": Flag = v.IsNull ? null : v.Text(); break;
                     case "etched": Etched = v.IsNull ? (bool?)null : v.Bool(); break;
+                    case "gripOf": GripOf = global::Hacs.Sim.WeaponSpec.Read(v, links); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-weapons.mjs)");
                 }
                 keys[i++] = m.Key;
@@ -1261,6 +1831,7 @@ namespace Hacs.Sim
             Curved = b.Has("curved") ? b.Curved : a.Curved;
             Flag = b.Has("flag") ? b.Flag : a.Flag;
             Etched = b.Has("etched") ? b.Etched : a.Etched;
+            GripOf = b.Has("gripOf") ? b.GripOf : a.GripOf;
         }
 
         /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
@@ -1273,6 +1844,235 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponSpec JsSpread(WeaponSpec a, WeaponSpec b) => new WeaponSpec(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponSpec JsWith(WeaponSpec a, params (string Key, object Value)[] changes) => new WeaponSpec(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponSpec JsLiteral(params (string Key, object Value)[] entries) => new WeaponSpec(new WeaponSpec(), entries);
+
+        private WeaponSpec(WeaponSpec a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Art = a.Art;
+            Label = a.Label;
+            Hands = a.Hands;
+            Length = a.Length;
+            StrikeFrom = a.StrikeFrom;
+            Handle = a.Handle;
+            Mass = a.Mass;
+            Balance = a.Balance;
+            Radius = a.Radius;
+            Harm = a.Harm;
+            ContactSeconds = a.ContactSeconds;
+            Rotation = a.Rotation;
+            Wrist = a.Wrist;
+            Threat = a.Threat;
+            Spacing = a.Spacing;
+            CrossGuard = a.CrossGuard;
+            HalfSword = a.HalfSword;
+            OneHand = a.OneHand;
+            Curve = a.Curve;
+            PointFrom = a.PointFrom;
+            PointWidth = a.PointWidth;
+            LeadAhead = a.LeadAhead;
+            Build = a.Build;
+            Crush = a.Crush;
+            Face = a.Face;
+            Beak = a.Beak;
+            EdgeLeads = a.EdgeLeads;
+            Grip = a.Grip;
+            SetsForHorse = a.SetsForHorse;
+            SaddleOnly = a.SaddleOnly;
+            Vamplate = a.Vamplate;
+            HeldFast = a.HeldFast;
+            Head = a.Head;
+            Tines = a.Tines;
+            Brush = a.Brush;
+            Ranged = a.Ranged;
+            EdgeUp = a.EdgeUp;
+            Muzzle = a.Muzzle;
+            Shot = a.Shot;
+            FiresOnce = a.FiresOnce;
+            Belt = a.Belt;
+            Rope = a.Rope;
+            Reach = a.Reach;
+            SupportAhead = a.SupportAhead;
+            LongGun = a.LongGun;
+            Makes = a.Makes;
+            KeepsLoading = a.KeepsLoading;
+            Tethered = a.Tethered;
+            Hand = a.Hand;
+            Mounted = a.Mounted;
+            Turret = a.Turret;
+            Slides = a.Slides;
+            Ends = a.Ends;
+            Brittle = a.Brittle;
+            Cleave = a.Cleave;
+            DrawnRadius = a.DrawnRadius;
+            Bow = a.Bow;
+            DrawN = a.DrawN;
+            Cast = a.Cast;
+            Ammo = a.Ammo;
+            Ricasso = a.Ricasso;
+            Torch = a.Torch;
+            Curved = a.Curved;
+            Flag = a.Flag;
+            Etched = a.Etched;
+            GripOf = a.GripOf;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "art": Art = u ? default : (string)v; break;
+                    case "label": Label = u ? default : (string)v; break;
+                    case "hands": Hands = u ? default : (string)v; break;
+                    case "length": Length = u ? default : (double?)v; break;
+                    case "strikeFrom": StrikeFrom = u ? default : (double?)v; break;
+                    case "handle": Handle = u ? default : (double?)v; break;
+                    case "mass": Mass = u ? default : (double?)v; break;
+                    case "balance": Balance = u ? default : (double?)v; break;
+                    case "radius": Radius = u ? default : (double?)v; break;
+                    case "harm": Harm = u ? default : (WeaponHarm)v; break;
+                    case "contactSeconds": ContactSeconds = u ? default : (double?)v; break;
+                    case "rotation": Rotation = u ? default : (double?)v; break;
+                    case "wrist": Wrist = u ? default : (WeaponWrist)v; break;
+                    case "threat": Threat = u ? default : (double?)v; break;
+                    case "spacing": Spacing = u ? default : (double?)v; break;
+                    case "crossGuard": CrossGuard = u ? default : (TableMap<WeaponGuardPart>)v; break;
+                    case "halfSword": HalfSword = u ? default : (WeaponHalfSword)v; break;
+                    case "oneHand": OneHand = u ? default : (bool?)v; break;
+                    case "curve": Curve = u ? default : (double?)v; break;
+                    case "pointFrom": PointFrom = u ? default : (double?)v; break;
+                    case "pointWidth": PointWidth = u ? default : (double?)v; break;
+                    case "leadAhead": LeadAhead = u ? default : (bool?)v; break;
+                    case "build": Build = u ? default : (WeaponBuild)v; break;
+                    case "crush": Crush = u ? default : (double?)v; break;
+                    case "face": Face = u ? default : (double?)v; break;
+                    case "beak": Beak = u ? default : (WeaponBeak)v; break;
+                    case "edgeLeads": EdgeLeads = u ? default : (bool?)v; break;
+                    case "grip": Grip = u ? default : (double?)v; break;
+                    case "setsForHorse": SetsForHorse = u ? default : (bool?)v; break;
+                    case "saddleOnly": SaddleOnly = u ? default : (bool?)v; break;
+                    case "vamplate": Vamplate = u ? default : (double?)v; break;
+                    case "heldFast": HeldFast = u ? default : (bool?)v; break;
+                    case "head": Head = u ? default : (double?)v; break;
+                    case "tines": Tines = u ? default : (double?)v; break;
+                    case "brush": Brush = u ? default : (WeaponBrush)v; break;
+                    case "ranged": Ranged = u ? default : (bool?)v; break;
+                    case "edgeUp": EdgeUp = u ? default : (bool?)v; break;
+                    case "muzzle": Muzzle = u ? default : (double[])v; break;
+                    case "shot": Shot = u ? default : (WeaponShot)v; break;
+                    case "firesOnce": FiresOnce = u ? default : (bool?)v; break;
+                    case "belt": Belt = u ? default : (bool?)v; break;
+                    case "rope": Rope = u ? default : (WeaponRope)v; break;
+                    case "reach": Reach = u ? default : (double?)v; break;
+                    case "supportAhead": SupportAhead = u ? default : (bool?)v; break;
+                    case "longGun": LongGun = u ? default : (bool?)v; break;
+                    case "makes": Makes = u ? default : (TableMap<WeaponSpec>)v; break;
+                    case "keepsLoading": KeepsLoading = u ? default : (bool?)v; break;
+                    case "tethered": Tethered = u ? default : (bool?)v; break;
+                    case "hand": Hand = u ? default : (string)v; break;
+                    case "mounted": Mounted = u ? default : (bool?)v; break;
+                    case "turret": Turret = u ? default : (WeaponTurret)v; break;
+                    case "slides": Slides = u ? default : (bool?)v; break;
+                    case "ends": Ends = u ? default : (double?)v; break;
+                    case "brittle": Brittle = u ? default : (double?)v; break;
+                    case "cleave": Cleave = u ? default : (double?)v; break;
+                    case "drawnRadius": DrawnRadius = u ? default : (double?)v; break;
+                    case "bow": Bow = u ? default : (bool?)v; break;
+                    case "drawN": DrawN = u ? default : (double?)v; break;
+                    case "cast": Cast = u ? default : (WeaponCast)v; break;
+                    case "ammo": Ammo = u ? default : (double?)v; break;
+                    case "ricasso": Ricasso = u ? default : (double?)v; break;
+                    case "torch": Torch = u ? default : (WeaponTorch)v; break;
+                    case "curved": Curved = u ? default : (bool?)v; break;
+                    case "flag": Flag = u ? default : (string)v; break;
+                    case "etched": Etched = u ? default : (bool?)v; break;
+                    case "gripOf": GripOf = u ? default : (WeaponSpec)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "art":
+                case "label":
+                case "hands":
+                case "length":
+                case "strikeFrom":
+                case "handle":
+                case "mass":
+                case "balance":
+                case "radius":
+                case "harm":
+                case "contactSeconds":
+                case "rotation":
+                case "wrist":
+                case "threat":
+                case "spacing":
+                case "crossGuard":
+                case "halfSword":
+                case "oneHand":
+                case "curve":
+                case "pointFrom":
+                case "pointWidth":
+                case "leadAhead":
+                case "build":
+                case "crush":
+                case "face":
+                case "beak":
+                case "edgeLeads":
+                case "grip":
+                case "setsForHorse":
+                case "saddleOnly":
+                case "vamplate":
+                case "heldFast":
+                case "head":
+                case "tines":
+                case "brush":
+                case "ranged":
+                case "edgeUp":
+                case "muzzle":
+                case "shot":
+                case "firesOnce":
+                case "belt":
+                case "rope":
+                case "reach":
+                case "supportAhead":
+                case "longGun":
+                case "makes":
+                case "keepsLoading":
+                case "tethered":
+                case "hand":
+                case "mounted":
+                case "turret":
+                case "slides":
+                case "ends":
+                case "brittle":
+                case "cleave":
+                case "drawnRadius":
+                case "bow":
+                case "drawN":
+                case "cast":
+                case "ammo":
+                case "ricasso":
+                case "torch":
+                case "curved":
+                case "flag":
+                case "etched":
+                case "gripOf":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -1343,6 +2143,7 @@ namespace Hacs.Sim
                 case "curved": return Curved;
                 case "flag": return Flag;
                 case "etched": return Etched;
+                case "gripOf": return GripOf;
                 default: return null;
             }
         }
@@ -1393,6 +2194,43 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponHarm JsSpread(WeaponHarm a, WeaponHarm b) => new WeaponHarm(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponHarm JsWith(WeaponHarm a, params (string Key, object Value)[] changes) => new WeaponHarm(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponHarm JsLiteral(params (string Key, object Value)[] entries) => new WeaponHarm(new WeaponHarm(), entries);
+
+        private WeaponHarm(WeaponHarm a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Swing = a.Swing;
+            Thrust = a.Thrust;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "swing": Swing = u ? default : (WeaponHarmSwing)v; break;
+                    case "thrust": Thrust = u ? default : (WeaponHarmThrust)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "swing":
+                case "thrust":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -1453,6 +2291,46 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponHarmSwing JsSpread(WeaponHarmSwing a, WeaponHarmSwing b) => new WeaponHarmSwing(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponHarmSwing JsWith(WeaponHarmSwing a, params (string Key, object Value)[] changes) => new WeaponHarmSwing(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponHarmSwing JsLiteral(params (string Key, object Value)[] entries) => new WeaponHarmSwing(new WeaponHarmSwing(), entries);
+
+        private WeaponHarmSwing(WeaponHarmSwing a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Blunt = a.Blunt;
+            Cut = a.Cut;
+            Pierce = a.Pierce;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "blunt": Blunt = u ? double.NaN : (double)v; break;
+                    case "cut": Cut = u ? default : (double?)v; break;
+                    case "pierce": Pierce = u ? default : (double?)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "blunt":
+                case "cut":
+                case "pierce":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -1515,6 +2393,46 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponHarmThrust JsSpread(WeaponHarmThrust a, WeaponHarmThrust b) => new WeaponHarmThrust(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponHarmThrust JsWith(WeaponHarmThrust a, params (string Key, object Value)[] changes) => new WeaponHarmThrust(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponHarmThrust JsLiteral(params (string Key, object Value)[] entries) => new WeaponHarmThrust(new WeaponHarmThrust(), entries);
+
+        private WeaponHarmThrust(WeaponHarmThrust a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Blunt = a.Blunt;
+            Pierce = a.Pierce;
+            Cut = a.Cut;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "blunt": Blunt = u ? double.NaN : (double)v; break;
+                    case "pierce": Pierce = u ? default : (double?)v; break;
+                    case "cut": Cut = u ? default : (double?)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "blunt":
+                case "pierce":
+                case "cut":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -1572,6 +2490,43 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponWrist JsSpread(WeaponWrist a, WeaponWrist b) => new WeaponWrist(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponWrist JsWith(WeaponWrist a, params (string Key, object Value)[] changes) => new WeaponWrist(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponWrist JsLiteral(params (string Key, object Value)[] entries) => new WeaponWrist(new WeaponWrist(), entries);
+
+        private WeaponWrist(WeaponWrist a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Omega = a.Omega;
+            Zeta = a.Zeta;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "omega": Omega = u ? double.NaN : (double)v; break;
+                    case "zeta": Zeta = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "omega":
+                case "zeta":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -1639,6 +2594,52 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponGuardPart JsSpread(WeaponGuardPart a, WeaponGuardPart b) => new WeaponGuardPart(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponGuardPart JsWith(WeaponGuardPart a, params (string Key, object Value)[] changes) => new WeaponGuardPart(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponGuardPart JsLiteral(params (string Key, object Value)[] entries) => new WeaponGuardPart(new WeaponGuardPart(), entries);
+
+        private WeaponGuardPart(WeaponGuardPart a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            At = a.At;
+            Half = a.Half;
+            Round = a.Round;
+            Radius = a.Radius;
+            Flat = a.Flat;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "at": At = u ? double.NaN : (double)v; break;
+                    case "half": Half = u ? default : (double?)v; break;
+                    case "round": Round = u ? default : (bool?)v; break;
+                    case "radius": Radius = u ? default : (double?)v; break;
+                    case "flat": Flat = u ? default : (double?)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "at":
+                case "half":
+                case "round":
+                case "radius":
+                case "flat":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -1705,6 +2706,49 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponHalfSword JsSpread(WeaponHalfSword a, WeaponHalfSword b) => new WeaponHalfSword(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponHalfSword JsWith(WeaponHalfSword a, params (string Key, object Value)[] changes) => new WeaponHalfSword(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponHalfSword JsLiteral(params (string Key, object Value)[] entries) => new WeaponHalfSword(new WeaponHalfSword(), entries);
+
+        private WeaponHalfSword(WeaponHalfSword a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Along = a.Along;
+            Guard = a.Guard;
+            Move = a.Move;
+            Low = a.Low;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "along": Along = u ? double.NaN : (double)v; break;
+                    case "guard": Guard = u ? default : (WeaponHalfSwordGuard)v; break;
+                    case "move": Move = u ? default : (string)v; break;
+                    case "low": Low = u ? default : (WeaponHalfSwordLow)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "along":
+                case "guard":
+                case "move":
+                case "low":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -1764,6 +2808,43 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponHalfSwordGuard JsSpread(WeaponHalfSwordGuard a, WeaponHalfSwordGuard b) => new WeaponHalfSwordGuard(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponHalfSwordGuard JsWith(WeaponHalfSwordGuard a, params (string Key, object Value)[] changes) => new WeaponHalfSwordGuard(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponHalfSwordGuard JsLiteral(params (string Key, object Value)[] entries) => new WeaponHalfSwordGuard(new WeaponHalfSwordGuard(), entries);
+
+        private WeaponHalfSwordGuard(WeaponHalfSwordGuard a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Hand = a.Hand;
+            Dir = a.Dir;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "hand": Hand = u ? default : (double[])v; break;
+                    case "dir": Dir = u ? default : (double[])v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "hand":
+                case "dir":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -1821,6 +2902,43 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponHalfSwordLow JsSpread(WeaponHalfSwordLow a, WeaponHalfSwordLow b) => new WeaponHalfSwordLow(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponHalfSwordLow JsWith(WeaponHalfSwordLow a, params (string Key, object Value)[] changes) => new WeaponHalfSwordLow(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponHalfSwordLow JsLiteral(params (string Key, object Value)[] entries) => new WeaponHalfSwordLow(new WeaponHalfSwordLow(), entries);
+
+        private WeaponHalfSwordLow(WeaponHalfSwordLow a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Guard = a.Guard;
+            Move = a.Move;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "guard": Guard = u ? default : (WeaponHalfSwordLowGuard)v; break;
+                    case "move": Move = u ? default : (string)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "guard":
+                case "move":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -1877,6 +2995,43 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponHalfSwordLowGuard JsSpread(WeaponHalfSwordLowGuard a, WeaponHalfSwordLowGuard b) => new WeaponHalfSwordLowGuard(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponHalfSwordLowGuard JsWith(WeaponHalfSwordLowGuard a, params (string Key, object Value)[] changes) => new WeaponHalfSwordLowGuard(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponHalfSwordLowGuard JsLiteral(params (string Key, object Value)[] entries) => new WeaponHalfSwordLowGuard(new WeaponHalfSwordLowGuard(), entries);
+
+        private WeaponHalfSwordLowGuard(WeaponHalfSwordLowGuard a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Hand = a.Hand;
+            Dir = a.Dir;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "hand": Hand = u ? default : (double[])v; break;
+                    case "dir": Dir = u ? default : (double[])v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "hand":
+                case "dir":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -1953,6 +3108,61 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponBuild JsSpread(WeaponBuild a, WeaponBuild b) => new WeaponBuild(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponBuild JsWith(WeaponBuild a, params (string Key, object Value)[] changes) => new WeaponBuild(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponBuild JsLiteral(params (string Key, object Value)[] entries) => new WeaponBuild(new WeaponBuild(), entries);
+
+        private WeaponBuild(WeaponBuild a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            ShaftRadius = a.ShaftRadius;
+            Langets = a.Langets;
+            Shaft = a.Shaft;
+            ShaftTop = a.ShaftTop;
+            Section = a.Section;
+            Wooden = a.Wooden;
+            Edge = a.Edge;
+            Blade = a.Blade;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "shaftRadius": ShaftRadius = u ? default : (double?)v; break;
+                    case "langets": Langets = u ? default : (double?)v; break;
+                    case "shaft": Shaft = u ? default : (string)v; break;
+                    case "shaftTop": ShaftTop = u ? default : (double?)v; break;
+                    case "section": Section = u ? default : (double[])v; break;
+                    case "wooden": Wooden = u ? default : (bool?)v; break;
+                    case "edge": Edge = u ? default : (string)v; break;
+                    case "blade": Blade = u ? default : (string)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "shaftRadius":
+                case "langets":
+                case "shaft":
+                case "shaftTop":
+                case "section":
+                case "wooden":
+                case "edge":
+                case "blade":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -2016,6 +3226,43 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponBeak JsSpread(WeaponBeak a, WeaponBeak b) => new WeaponBeak(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponBeak JsWith(WeaponBeak a, params (string Key, object Value)[] changes) => new WeaponBeak(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponBeak JsLiteral(params (string Key, object Value)[] entries) => new WeaponBeak(new WeaponBeak(), entries);
+
+        private WeaponBeak(WeaponBeak a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Pierce = a.Pierce;
+            Blunt = a.Blunt;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "pierce": Pierce = u ? double.NaN : (double)v; break;
+                    case "blunt": Blunt = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "pierce":
+                case "blunt":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -2072,6 +3319,43 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponBrush JsSpread(WeaponBrush a, WeaponBrush b) => new WeaponBrush(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponBrush JsWith(WeaponBrush a, params (string Key, object Value)[] changes) => new WeaponBrush(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponBrush JsLiteral(params (string Key, object Value)[] entries) => new WeaponBrush(new WeaponBrush(), entries);
+
+        private WeaponBrush(WeaponBrush a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            From = a.From;
+            To = a.To;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "from": From = u ? double.NaN : (double)v; break;
+                    case "to": To = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "from":
+                case "to":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -2166,6 +3450,79 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponTurret JsSpread(WeaponTurret a, WeaponTurret b) => new WeaponTurret(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponTurret JsWith(WeaponTurret a, params (string Key, object Value)[] changes) => new WeaponTurret(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponTurret JsLiteral(params (string Key, object Value)[] entries) => new WeaponTurret(new WeaponTurret(), entries);
+
+        private WeaponTurret(WeaponTurret a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Height = a.Height;
+            Grip = a.Grip;
+            Rest = a.Rest;
+            Pan = a.Pan;
+            Tilt = a.Tilt;
+            Slew = a.Slew;
+            Accel = a.Accel;
+            Servo = a.Servo;
+            Lead = a.Lead;
+            Mount = a.Mount;
+            Bore = a.Bore;
+            Inertia = a.Inertia;
+            Lay = a.Lay;
+            Ready = a.Ready;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "height": Height = u ? double.NaN : (double)v; break;
+                    case "grip": Grip = u ? double.NaN : (double)v; break;
+                    case "rest": Rest = u ? double.NaN : (double)v; break;
+                    case "pan": Pan = u ? double.NaN : (double)v; break;
+                    case "tilt": Tilt = u ? default : (double[])v; break;
+                    case "slew": Slew = u ? double.NaN : (double)v; break;
+                    case "accel": Accel = u ? double.NaN : (double)v; break;
+                    case "servo": Servo = u ? double.NaN : (double)v; break;
+                    case "lead": Lead = u ? double.NaN : (double)v; break;
+                    case "mount": Mount = u ? default : (WeaponTurretMount)v; break;
+                    case "bore": Bore = u ? double.NaN : (double)v; break;
+                    case "inertia": Inertia = u ? double.NaN : (double)v; break;
+                    case "lay": Lay = u ? double.NaN : (double)v; break;
+                    case "ready": Ready = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "height":
+                case "grip":
+                case "rest":
+                case "pan":
+                case "tilt":
+                case "slew":
+                case "accel":
+                case "servo":
+                case "lead":
+                case "mount":
+                case "bore":
+                case "inertia":
+                case "lay":
+                case "ready":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -2234,6 +3591,43 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponTurretMount JsSpread(WeaponTurretMount a, WeaponTurretMount b) => new WeaponTurretMount(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponTurretMount JsWith(WeaponTurretMount a, params (string Key, object Value)[] changes) => new WeaponTurretMount(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponTurretMount JsLiteral(params (string Key, object Value)[] entries) => new WeaponTurretMount(new WeaponTurretMount(), entries);
+
+        private WeaponTurretMount(WeaponTurretMount a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Hz = a.Hz;
+            Zeta = a.Zeta;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "hz": Hz = u ? double.NaN : (double)v; break;
+                    case "zeta": Zeta = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "hz":
+                case "zeta":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -2304,6 +3698,55 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponCast JsSpread(WeaponCast a, WeaponCast b) => new WeaponCast(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponCast JsWith(WeaponCast a, params (string Key, object Value)[] changes) => new WeaponCast(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponCast JsLiteral(params (string Key, object Value)[] entries) => new WeaponCast(new WeaponCast(), entries);
+
+        private WeaponCast(WeaponCast a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            DrawLength = a.DrawLength;
+            Brace = a.Brace;
+            Fullness = a.Fullness;
+            Kept = a.Kept;
+            VirtualKg = a.VirtualKg;
+            ArrowKg = a.ArrowKg;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "drawLength": DrawLength = u ? double.NaN : (double)v; break;
+                    case "brace": Brace = u ? double.NaN : (double)v; break;
+                    case "fullness": Fullness = u ? double.NaN : (double)v; break;
+                    case "kept": Kept = u ? double.NaN : (double)v; break;
+                    case "virtualKg": VirtualKg = u ? double.NaN : (double)v; break;
+                    case "arrowKg": ArrowKg = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "drawLength":
+                case "brace":
+                case "fullness":
+                case "kept":
+                case "virtualKg":
+                case "arrowKg":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -2361,6 +3804,40 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static WeaponTorch JsSpread(WeaponTorch a, WeaponTorch b) => new WeaponTorch(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static WeaponTorch JsWith(WeaponTorch a, params (string Key, object Value)[] changes) => new WeaponTorch(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static WeaponTorch JsLiteral(params (string Key, object Value)[] entries) => new WeaponTorch(new WeaponTorch(), entries);
+
+        private WeaponTorch(WeaponTorch a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Head = a.Head;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "head": Head = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "head":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -2426,6 +3903,52 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static MaterialSpec JsSpread(MaterialSpec a, MaterialSpec b) => new MaterialSpec(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static MaterialSpec JsWith(MaterialSpec a, params (string Key, object Value)[] changes) => new MaterialSpec(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static MaterialSpec JsLiteral(params (string Key, object Value)[] entries) => new MaterialSpec(new MaterialSpec(), entries);
+
+        private MaterialSpec(MaterialSpec a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Hardness = a.Hardness;
+            Dulls = a.Dulls;
+            Blade = a.Blade;
+            Shaft = a.Shaft;
+            Board = a.Board;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "hardness": Hardness = u ? double.NaN : (double)v; break;
+                    case "dulls": Dulls = u ? default : (double?)v; break;
+                    case "blade": Blade = u ? default : (MaterialBlade)v; break;
+                    case "shaft": Shaft = u ? default : (MaterialShaft)v; break;
+                    case "board": Board = u ? default : (MaterialBoard)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "hardness":
+                case "dulls":
+                case "blade":
+                case "shaft":
+                case "board":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -2498,6 +4021,55 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static MaterialBlade JsSpread(MaterialBlade a, MaterialBlade b) => new MaterialBlade(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static MaterialBlade JsWith(MaterialBlade a, params (string Key, object Value)[] changes) => new MaterialBlade(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static MaterialBlade JsLiteral(params (string Key, object Value)[] entries) => new MaterialBlade(new MaterialBlade(), entries);
+
+        private MaterialBlade(MaterialBlade a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Strength = a.Strength;
+            Scatter = a.Scatter;
+            Capacity = a.Capacity;
+            Fails = a.Fails;
+            Modulus = a.Modulus;
+            Yields = a.Yields;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "strength": Strength = u ? double.NaN : (double)v; break;
+                    case "scatter": Scatter = u ? double.NaN : (double)v; break;
+                    case "capacity": Capacity = u ? double.NaN : (double)v; break;
+                    case "fails": Fails = u ? default : (string)v; break;
+                    case "modulus": Modulus = u ? double.NaN : (double)v; break;
+                    case "yields": Yields = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "strength":
+                case "scatter":
+                case "capacity":
+                case "fails":
+                case "modulus":
+                case "yields":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -2575,6 +4147,58 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static MaterialShaft JsSpread(MaterialShaft a, MaterialShaft b) => new MaterialShaft(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static MaterialShaft JsWith(MaterialShaft a, params (string Key, object Value)[] changes) => new MaterialShaft(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static MaterialShaft JsLiteral(params (string Key, object Value)[] entries) => new MaterialShaft(new MaterialShaft(), entries);
+
+        private MaterialShaft(MaterialShaft a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Strength = a.Strength;
+            Scatter = a.Scatter;
+            Chop = a.Chop;
+            Modulus = a.Modulus;
+            Density = a.Density;
+            Bore = a.Bore;
+            Rupture = a.Rupture;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "strength": Strength = u ? double.NaN : (double)v; break;
+                    case "scatter": Scatter = u ? double.NaN : (double)v; break;
+                    case "chop": Chop = u ? double.NaN : (double)v; break;
+                    case "modulus": Modulus = u ? double.NaN : (double)v; break;
+                    case "density": Density = u ? double.NaN : (double)v; break;
+                    case "bore": Bore = u ? double.NaN : (double)v; break;
+                    case "rupture": Rupture = u ? default : (double?)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "strength":
+                case "scatter":
+                case "chop":
+                case "modulus":
+                case "density":
+                case "bore":
+                case "rupture":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -2636,6 +4260,43 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static MaterialBoard JsSpread(MaterialBoard a, MaterialBoard b) => new MaterialBoard(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static MaterialBoard JsWith(MaterialBoard a, params (string Key, object Value)[] changes) => new MaterialBoard(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static MaterialBoard JsLiteral(params (string Key, object Value)[] entries) => new MaterialBoard(new MaterialBoard(), entries);
+
+        private MaterialBoard(MaterialBoard a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            PerKg = a.PerKg;
+            Scatter = a.Scatter;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "perKg": PerKg = u ? double.NaN : (double)v; break;
+                    case "scatter": Scatter = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "perKg":
+                case "scatter":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -2727,6 +4388,76 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static ShieldSpec JsSpread(ShieldSpec a, ShieldSpec b) => new ShieldSpec(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static ShieldSpec JsWith(ShieldSpec a, params (string Key, object Value)[] changes) => new ShieldSpec(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static ShieldSpec JsLiteral(params (string Key, object Value)[] entries) => new ShieldSpec(new ShieldSpec(), entries);
+
+        private ShieldSpec(ShieldSpec a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Label = a.Label;
+            Radius = a.Radius;
+            Mass = a.Mass;
+            Offset = a.Offset;
+            ArmHarm = a.ArmHarm;
+            Hold = a.Hold;
+            Material = a.Material;
+            Look = a.Look;
+            Makes = a.Makes;
+            Shape = a.Shape;
+            Width = a.Width;
+            Height = a.Height;
+            Curve = a.Curve;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "label": Label = u ? default : (string)v; break;
+                    case "radius": Radius = u ? default : (double?)v; break;
+                    case "mass": Mass = u ? double.NaN : (double)v; break;
+                    case "offset": Offset = u ? double.NaN : (double)v; break;
+                    case "armHarm": ArmHarm = u ? double.NaN : (double)v; break;
+                    case "hold": Hold = u ? double.NaN : (double)v; break;
+                    case "material": Material = u ? default : (string)v; break;
+                    case "look": Look = u ? default : (string)v; break;
+                    case "makes": Makes = u ? default : (TableMap<string>)v; break;
+                    case "shape": Shape = u ? default : (string)v; break;
+                    case "width": Width = u ? default : (double?)v; break;
+                    case "height": Height = u ? default : (double?)v; break;
+                    case "curve": Curve = u ? default : (double?)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "label":
+                case "radius":
+                case "mass":
+                case "offset":
+                case "armHarm":
+                case "hold":
+                case "material":
+                case "look":
+                case "makes":
+                case "shape":
+                case "width":
+                case "height":
+                case "curve":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -2815,6 +4546,64 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static NetTable JsSpread(NetTable a, NetTable b) => new NetTable(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static NetTable JsWith(NetTable a, params (string Key, object Value)[] changes) => new NetTable(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static NetTable JsLiteral(params (string Key, object Value)[] entries) => new NetTable(new NetTable(), entries);
+
+        private NetTable(NetTable a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Speed = a.Speed;
+            Radius = a.Radius;
+            Open = a.Open;
+            FlightMax = a.FlightMax;
+            Step = a.Step;
+            Footing = a.Footing;
+            FreeRate = a.FreeRate;
+            BladeFree = a.BladeFree;
+            Lies = a.Lies;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "speed": Speed = u ? double.NaN : (double)v; break;
+                    case "radius": Radius = u ? double.NaN : (double)v; break;
+                    case "open": Open = u ? double.NaN : (double)v; break;
+                    case "flightMax": FlightMax = u ? double.NaN : (double)v; break;
+                    case "step": Step = u ? double.NaN : (double)v; break;
+                    case "footing": Footing = u ? double.NaN : (double)v; break;
+                    case "freeRate": FreeRate = u ? double.NaN : (double)v; break;
+                    case "bladeFree": BladeFree = u ? double.NaN : (double)v; break;
+                    case "lies": Lies = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "speed":
+                case "radius":
+                case "open":
+                case "flightMax":
+                case "step":
+                case "footing":
+                case "freeRate":
+                case "bladeFree":
+                case "lies":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -2922,6 +4711,85 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static ThrowableSpec JsSpread(ThrowableSpec a, ThrowableSpec b) => new ThrowableSpec(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static ThrowableSpec JsWith(ThrowableSpec a, params (string Key, object Value)[] changes) => new ThrowableSpec(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static ThrowableSpec JsLiteral(params (string Key, object Value)[] entries) => new ThrowableSpec(new ThrowableSpec(), entries);
+
+        private ThrowableSpec(ThrowableSpec a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Label = a.Label;
+            Name = a.Name;
+            MassKg = a.MassKg;
+            Radius = a.Radius;
+            Fuse = a.Fuse;
+            Fragments = a.Fragments;
+            RaysMost = a.RaysMost;
+            Joules = a.Joules;
+            Fade = a.Fade;
+            Reach = a.Reach;
+            Lethal = a.Lethal;
+            Bleed = a.Bleed;
+            Impulse = a.Impulse;
+            Blast = a.Blast;
+            Flash = a.Flash;
+            Ai = a.Ai;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "label": Label = u ? default : (string)v; break;
+                    case "name": Name = u ? default : (string)v; break;
+                    case "massKg": MassKg = u ? double.NaN : (double)v; break;
+                    case "radius": Radius = u ? double.NaN : (double)v; break;
+                    case "fuse": Fuse = u ? double.NaN : (double)v; break;
+                    case "fragments": Fragments = u ? double.NaN : (double)v; break;
+                    case "raysMost": RaysMost = u ? default : (double?)v; break;
+                    case "joules": Joules = u ? default : (double?)v; break;
+                    case "fade": Fade = u ? default : (double?)v; break;
+                    case "reach": Reach = u ? default : (double?)v; break;
+                    case "lethal": Lethal = u ? default : (ThrowableLethal)v; break;
+                    case "bleed": Bleed = u ? default : (ThrowableBleed)v; break;
+                    case "impulse": Impulse = u ? default : (double?)v; break;
+                    case "blast": Blast = u ? default : (ThrowableBlast)v; break;
+                    case "flash": Flash = u ? default : (ThrowableFlash)v; break;
+                    case "ai": Ai = u ? default : (ThrowableAi)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "label":
+                case "name":
+                case "massKg":
+                case "radius":
+                case "fuse":
+                case "fragments":
+                case "raysMost":
+                case "joules":
+                case "fade":
+                case "reach":
+                case "lethal":
+                case "bleed":
+                case "impulse":
+                case "blast":
+                case "flash":
+                case "ai":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -2996,6 +4864,46 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static ThrowableLethal JsSpread(ThrowableLethal a, ThrowableLethal b) => new ThrowableLethal(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static ThrowableLethal JsWith(ThrowableLethal a, params (string Key, object Value)[] changes) => new ThrowableLethal(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static ThrowableLethal JsLiteral(params (string Key, object Value)[] entries) => new ThrowableLethal(new ThrowableLethal(), entries);
+
+        private ThrowableLethal(ThrowableLethal a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Head = a.Head;
+            Torso = a.Torso;
+            Limb = a.Limb;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "head": Head = u ? double.NaN : (double)v; break;
+                    case "torso": Torso = u ? double.NaN : (double)v; break;
+                    case "limb": Limb = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "head":
+                case "torso":
+                case "limb":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -3057,6 +4965,46 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static ThrowableBleed JsSpread(ThrowableBleed a, ThrowableBleed b) => new ThrowableBleed(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static ThrowableBleed JsWith(ThrowableBleed a, params (string Key, object Value)[] changes) => new ThrowableBleed(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static ThrowableBleed JsLiteral(params (string Key, object Value)[] entries) => new ThrowableBleed(new ThrowableBleed(), entries);
+
+        private ThrowableBleed(ThrowableBleed a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Head = a.Head;
+            Torso = a.Torso;
+            Limb = a.Limb;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "head": Head = u ? double.NaN : (double)v; break;
+                    case "torso": Torso = u ? double.NaN : (double)v; break;
+                    case "limb": Limb = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "head":
+                case "torso":
+                case "limb":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -3117,6 +5065,46 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static ThrowableBlast JsSpread(ThrowableBlast a, ThrowableBlast b) => new ThrowableBlast(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static ThrowableBlast JsWith(ThrowableBlast a, params (string Key, object Value)[] changes) => new ThrowableBlast(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static ThrowableBlast JsLiteral(params (string Key, object Value)[] entries) => new ThrowableBlast(new ThrowableBlast(), entries);
+
+        private ThrowableBlast(ThrowableBlast a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Impulse = a.Impulse;
+            Near = a.Near;
+            Reach = a.Reach;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "impulse": Impulse = u ? double.NaN : (double)v; break;
+                    case "near": Near = u ? double.NaN : (double)v; break;
+                    case "reach": Reach = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "impulse":
+                case "near":
+                case "reach":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -3184,6 +5172,52 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static ThrowableAi JsSpread(ThrowableAi a, ThrowableAi b) => new ThrowableAi(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static ThrowableAi JsWith(ThrowableAi a, params (string Key, object Value)[] changes) => new ThrowableAi(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static ThrowableAi JsLiteral(params (string Key, object Value)[] entries) => new ThrowableAi(new ThrowableAi(), entries);
+
+        private ThrowableAi(ThrowableAi a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Least = a.Least;
+            Within = a.Within;
+            Clear = a.Clear;
+            From = a.From;
+            To = a.To;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "least": Least = u ? double.NaN : (double)v; break;
+                    case "within": Within = u ? double.NaN : (double)v; break;
+                    case "clear": Clear = u ? double.NaN : (double)v; break;
+                    case "from": From = u ? double.NaN : (double)v; break;
+                    case "to": To = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "least":
+                case "within":
+                case "clear":
+                case "from":
+                case "to":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -3256,6 +5290,55 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static ThrowableFlash JsSpread(ThrowableFlash a, ThrowableFlash b) => new ThrowableFlash(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static ThrowableFlash JsWith(ThrowableFlash a, params (string Key, object Value)[] changes) => new ThrowableFlash(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static ThrowableFlash JsLiteral(params (string Key, object Value)[] entries) => new ThrowableFlash(new ThrowableFlash(), entries);
+
+        private ThrowableFlash(ThrowableFlash a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Stun = a.Stun;
+            Away = a.Away;
+            Hidden = a.Hidden;
+            StaggerWithin = a.StaggerWithin;
+            Stagger = a.Stagger;
+            StunShare = a.StunShare;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "stun": Stun = u ? default : (double[][])v; break;
+                    case "away": Away = u ? double.NaN : (double)v; break;
+                    case "hidden": Hidden = u ? double.NaN : (double)v; break;
+                    case "staggerWithin": StaggerWithin = u ? double.NaN : (double)v; break;
+                    case "stagger": Stagger = u ? double.NaN : (double)v; break;
+                    case "stunShare": StunShare = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "stun":
+                case "away":
+                case "hidden":
+                case "staggerWithin":
+                case "stagger":
+                case "stunShare":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -3344,6 +5427,70 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static ThrowTable JsSpread(ThrowTable a, ThrowTable b) => new ThrowTable(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static ThrowTable JsWith(ThrowTable a, params (string Key, object Value)[] changes) => new ThrowTable(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static ThrowTable JsLiteral(params (string Key, object Value)[] entries) => new ThrowTable(new ThrowTable(), entries);
+
+        private ThrowTable(ThrowTable a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Pin = a.Pin;
+            Release = a.Release;
+            Seconds = a.Seconds;
+            Angle = a.Angle;
+            SpeedMost = a.SpeedMost;
+            Spread = a.Spread;
+            Bounce = a.Bounce;
+            Keep = a.Keep;
+            Roll = a.Roll;
+            Ahead = a.Ahead;
+            Reach = a.Reach;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "pin": Pin = u ? double.NaN : (double)v; break;
+                    case "release": Release = u ? double.NaN : (double)v; break;
+                    case "seconds": Seconds = u ? double.NaN : (double)v; break;
+                    case "angle": Angle = u ? double.NaN : (double)v; break;
+                    case "speedMost": SpeedMost = u ? double.NaN : (double)v; break;
+                    case "spread": Spread = u ? double.NaN : (double)v; break;
+                    case "bounce": Bounce = u ? double.NaN : (double)v; break;
+                    case "keep": Keep = u ? double.NaN : (double)v; break;
+                    case "roll": Roll = u ? double.NaN : (double)v; break;
+                    case "ahead": Ahead = u ? double.NaN : (double)v; break;
+                    case "reach": Reach = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "pin":
+                case "release":
+                case "seconds":
+                case "angle":
+                case "speedMost":
+                case "spread":
+                case "bounce":
+                case "keep":
+                case "roll":
+                case "ahead":
+                case "reach":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -3507,6 +5654,139 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesTable JsSpread(BladesTable a, BladesTable b) => new BladesTable(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesTable JsWith(BladesTable a, params (string Key, object Value)[] changes) => new BladesTable(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesTable JsLiteral(params (string Key, object Value)[] entries) => new BladesTable(new BladesTable(), entries);
+
+        private BladesTable(BladesTable a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            ChipsOn = a.ChipsOn;
+            Gaps = a.Gaps;
+            Bite = a.Bite;
+            Stopped = a.Stopped;
+            StoppedMost = a.StoppedMost;
+            TissueCut = a.TissueCut;
+            Limbs = a.Limbs;
+            NeckCut = a.NeckCut;
+            Sever = a.Sever;
+            LimbCut = a.LimbCut;
+            TrunkCut = a.TrunkCut;
+            Bone = a.Bone;
+            Zone = a.Zone;
+            LethalPierce = a.LethalPierce;
+            Vital = a.Vital;
+            PierceTrauma = a.PierceTrauma;
+            CrushTrauma = a.CrushTrauma;
+            CrushFace = a.CrushFace;
+            CutAlignmentPower = a.CutAlignmentPower;
+            Slice = a.Slice;
+            PointShare = a.PointShare;
+            Bleed = a.Bleed;
+            ClotSeconds = a.ClotSeconds;
+            CollapseAt = a.CollapseAt;
+            ShockStrength = a.ShockStrength;
+            GripImpulsePerNewton = a.GripImpulsePerNewton;
+            GripHold = a.GripHold;
+            GripLever = a.GripLever;
+            GripLeak = a.GripLeak;
+            ArmHitShare = a.ArmHitShare;
+            ClashRestitution = a.ClashRestitution;
+            ClashSpeed = a.ClashSpeed;
+            BeatThrough = a.BeatThrough;
+            GlanceShare = a.GlanceShare;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "chipsOn": ChipsOn = u ? double.NaN : (double)v; break;
+                    case "gaps": Gaps = u ? default : (BladesGaps)v; break;
+                    case "bite": Bite = u ? double.NaN : (double)v; break;
+                    case "stopped": Stopped = u ? double.NaN : (double)v; break;
+                    case "stoppedMost": StoppedMost = u ? double.NaN : (double)v; break;
+                    case "tissueCut": TissueCut = u ? default : (BladesTissueCut)v; break;
+                    case "limbs": Limbs = u ? default : (TableMap<JsValue[]>)v; break;
+                    case "neckCut": NeckCut = u ? default : (BladesNeckCut)v; break;
+                    case "sever": Sever = u ? default : (BladesSever)v; break;
+                    case "limbCut": LimbCut = u ? default : (BladesLimbCut)v; break;
+                    case "trunkCut": TrunkCut = u ? default : (BladesTrunkCut)v; break;
+                    case "bone": Bone = u ? default : (BladesBone)v; break;
+                    case "zone": Zone = u ? double.NaN : (double)v; break;
+                    case "lethalPierce": LethalPierce = u ? double.NaN : (double)v; break;
+                    case "vital": Vital = u ? default : (BladesVital)v; break;
+                    case "pierceTrauma": PierceTrauma = u ? double.NaN : (double)v; break;
+                    case "crushTrauma": CrushTrauma = u ? double.NaN : (double)v; break;
+                    case "crushFace": CrushFace = u ? double.NaN : (double)v; break;
+                    case "cutAlignmentPower": CutAlignmentPower = u ? double.NaN : (double)v; break;
+                    case "slice": Slice = u ? default : (BladesSlice)v; break;
+                    case "pointShare": PointShare = u ? double.NaN : (double)v; break;
+                    case "bleed": Bleed = u ? default : (BladesBleed)v; break;
+                    case "clotSeconds": ClotSeconds = u ? double.NaN : (double)v; break;
+                    case "collapseAt": CollapseAt = u ? double.NaN : (double)v; break;
+                    case "shockStrength": ShockStrength = u ? double.NaN : (double)v; break;
+                    case "gripImpulsePerNewton": GripImpulsePerNewton = u ? double.NaN : (double)v; break;
+                    case "gripHold": GripHold = u ? double.NaN : (double)v; break;
+                    case "gripLever": GripLever = u ? default : (BladesGripLever)v; break;
+                    case "gripLeak": GripLeak = u ? double.NaN : (double)v; break;
+                    case "armHitShare": ArmHitShare = u ? double.NaN : (double)v; break;
+                    case "clashRestitution": ClashRestitution = u ? double.NaN : (double)v; break;
+                    case "clashSpeed": ClashSpeed = u ? double.NaN : (double)v; break;
+                    case "beatThrough": BeatThrough = u ? default : (BladesBeatThrough)v; break;
+                    case "glanceShare": GlanceShare = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "chipsOn":
+                case "gaps":
+                case "bite":
+                case "stopped":
+                case "stoppedMost":
+                case "tissueCut":
+                case "limbs":
+                case "neckCut":
+                case "sever":
+                case "limbCut":
+                case "trunkCut":
+                case "bone":
+                case "zone":
+                case "lethalPierce":
+                case "vital":
+                case "pierceTrauma":
+                case "crushTrauma":
+                case "crushFace":
+                case "cutAlignmentPower":
+                case "slice":
+                case "pointShare":
+                case "bleed":
+                case "clotSeconds":
+                case "collapseAt":
+                case "shockStrength":
+                case "gripImpulsePerNewton":
+                case "gripHold":
+                case "gripLever":
+                case "gripLeak":
+                case "armHitShare":
+                case "clashRestitution":
+                case "clashSpeed":
+                case "beatThrough":
+                case "glanceShare":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -3635,6 +5915,82 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesGaps JsSpread(BladesGaps a, BladesGaps b) => new BladesGaps(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesGaps JsWith(BladesGaps a, params (string Key, object Value)[] changes) => new BladesGaps(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesGaps JsLiteral(params (string Key, object Value)[] entries) => new BladesGaps(new BladesGaps(), entries);
+
+        private BladesGaps(BladesGaps a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            RigidFrom = a.RigidFrom;
+            Thrust = a.Thrust;
+            Swing = a.Swing;
+            Size = a.Size;
+            Lacing = a.Lacing;
+            Under = a.Under;
+            Layers = a.Layers;
+            Facing = a.Facing;
+            Exposure = a.Exposure;
+            Opens = a.Opens;
+            Zones = a.Zones;
+            Aimed = a.Aimed;
+            AimFor = a.AimFor;
+            Marks = a.Marks;
+            Solid = a.Solid;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "rigidFrom": RigidFrom = u ? double.NaN : (double)v; break;
+                    case "thrust": Thrust = u ? double.NaN : (double)v; break;
+                    case "swing": Swing = u ? double.NaN : (double)v; break;
+                    case "size": Size = u ? double.NaN : (double)v; break;
+                    case "lacing": Lacing = u ? double.NaN : (double)v; break;
+                    case "under": Under = u ? default : (BladesGapsUnder)v; break;
+                    case "layers": Layers = u ? default : (TableMap<BladesGapLayer>)v; break;
+                    case "facing": Facing = u ? double.NaN : (double)v; break;
+                    case "exposure": Exposure = u ? default : (BladesGapsExposure)v; break;
+                    case "opens": Opens = u ? default : (bool)v; break;
+                    case "zones": Zones = u ? default : (TableMap<BladesGapZone>)v; break;
+                    case "aimed": Aimed = u ? default : (BladesGapsAimed)v; break;
+                    case "aimFor": AimFor = u ? default : (BladesGapsAimFor)v; break;
+                    case "marks": Marks = u ? default : (BladesGapsMarks)v; break;
+                    case "solid": Solid = u ? default : (BladesGapsSolid)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "rigidFrom":
+                case "thrust":
+                case "swing":
+                case "size":
+                case "lacing":
+                case "under":
+                case "layers":
+                case "facing":
+                case "exposure":
+                case "opens":
+                case "zones":
+                case "aimed":
+                case "aimFor":
+                case "marks":
+                case "solid":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -3708,6 +6064,46 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesGapsUnder JsSpread(BladesGapsUnder a, BladesGapsUnder b) => new BladesGapsUnder(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesGapsUnder JsWith(BladesGapsUnder a, params (string Key, object Value)[] changes) => new BladesGapsUnder(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesGapsUnder JsLiteral(params (string Key, object Value)[] entries) => new BladesGapsUnder(new BladesGapsUnder(), entries);
+
+        private BladesGapsUnder(BladesGapsUnder a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Blunt = a.Blunt;
+            Cut = a.Cut;
+            Pierce = a.Pierce;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "blunt": Blunt = u ? double.NaN : (double)v; break;
+                    case "cut": Cut = u ? double.NaN : (double)v; break;
+                    case "pierce": Pierce = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "blunt":
+                case "cut":
+                case "pierce":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -3768,6 +6164,46 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesGapLayer JsSpread(BladesGapLayer a, BladesGapLayer b) => new BladesGapLayer(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesGapLayer JsWith(BladesGapLayer a, params (string Key, object Value)[] changes) => new BladesGapLayer(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesGapLayer JsLiteral(params (string Key, object Value)[] entries) => new BladesGapLayer(new BladesGapLayer(), entries);
+
+        private BladesGapLayer(BladesGapLayer a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Blunt = a.Blunt;
+            Cut = a.Cut;
+            Pierce = a.Pierce;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "blunt": Blunt = u ? double.NaN : (double)v; break;
+                    case "cut": Cut = u ? double.NaN : (double)v; break;
+                    case "pierce": Pierce = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "blunt":
+                case "cut":
+                case "pierce":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -3830,6 +6266,46 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesGapsExposure JsSpread(BladesGapsExposure a, BladesGapsExposure b) => new BladesGapsExposure(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesGapsExposure JsWith(BladesGapsExposure a, params (string Key, object Value)[] changes) => new BladesGapsExposure(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesGapsExposure JsLiteral(params (string Key, object Value)[] entries) => new BladesGapsExposure(new BladesGapsExposure(), entries);
+
+        private BladesGapsExposure(BladesGapsExposure a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            From = a.From;
+            To = a.To;
+            Zones = a.Zones;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "from": From = u ? double.NaN : (double)v; break;
+                    case "to": To = u ? double.NaN : (double)v; break;
+                    case "zones": Zones = u ? default : (BladesGapsExposureZones)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "from":
+                case "to":
+                case "zones":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -3888,6 +6364,43 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesGapsExposureZones JsSpread(BladesGapsExposureZones a, BladesGapsExposureZones b) => new BladesGapsExposureZones(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesGapsExposureZones JsWith(BladesGapsExposureZones a, params (string Key, object Value)[] changes) => new BladesGapsExposureZones(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesGapsExposureZones JsLiteral(params (string Key, object Value)[] entries) => new BladesGapsExposureZones(new BladesGapsExposureZones(), entries);
+
+        private BladesGapsExposureZones(BladesGapsExposureZones a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Armpit = a.Armpit;
+            Elbow = a.Elbow;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "armpit": Armpit = u ? double.NaN : (double)v; break;
+                    case "elbow": Elbow = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "armpit":
+                case "elbow":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -3902,11 +6415,11 @@ namespace Hacs.Sim
     /// <summary>BladesGaps.zones.* (weapons.js).</summary>
     public sealed partial class BladesGapZone : TableRecord
     {
-        [Js("trunk", Optional = true)] [JsAny(typeof(BladesGapZoneTrunk))] public readonly JsValue Trunk;
+        [Js("trunk", Optional = true)] [JsAny(typeof(BladesGapZoneTrunk), typeof(BladesGapZoneTrunkItem[]))] public readonly JsValue Trunk;
         [Js("UpperArm", Optional = true)] public readonly BladesGapZoneUpperArm UpperArm;
         [Js("edge", Optional = true)] public readonly bool? Edge;
         [Js("Thigh", Optional = true)] public readonly BladesGapZoneThigh Thigh;
-        [Js("head", Optional = true)] [JsAny(typeof(BladesGapZoneHead))] public readonly JsValue Head;
+        [Js("head", Optional = true)] [JsAny(typeof(BladesGapZoneHead), typeof(BladesGapZoneHeadItem[]))] public readonly JsValue Head;
         [Js("Forearm", Optional = true)] public readonly BladesGapZoneForearm Forearm;
         [Js("Shank", Optional = true)] public readonly BladesGapZoneShank Shank;
         [Js("helm", Optional = true)] public readonly string Helm;
@@ -3968,6 +6481,67 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesGapZone JsSpread(BladesGapZone a, BladesGapZone b) => new BladesGapZone(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesGapZone JsWith(BladesGapZone a, params (string Key, object Value)[] changes) => new BladesGapZone(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesGapZone JsLiteral(params (string Key, object Value)[] entries) => new BladesGapZone(new BladesGapZone(), entries);
+
+        private BladesGapZone(BladesGapZone a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Trunk = a.Trunk;
+            UpperArm = a.UpperArm;
+            Edge = a.Edge;
+            Thigh = a.Thigh;
+            Head = a.Head;
+            Forearm = a.Forearm;
+            Shank = a.Shank;
+            Helm = a.Helm;
+            Under = a.Under;
+            Open = a.Open;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "trunk": Trunk = u ? JsValue.Undefined : (JsValue)v; break;
+                    case "UpperArm": UpperArm = u ? default : (BladesGapZoneUpperArm)v; break;
+                    case "edge": Edge = u ? default : (bool?)v; break;
+                    case "Thigh": Thigh = u ? default : (BladesGapZoneThigh)v; break;
+                    case "head": Head = u ? JsValue.Undefined : (JsValue)v; break;
+                    case "Forearm": Forearm = u ? default : (BladesGapZoneForearm)v; break;
+                    case "Shank": Shank = u ? default : (BladesGapZoneShank)v; break;
+                    case "helm": Helm = u ? default : (string)v; break;
+                    case "under": Under = u ? default : (string)v; break;
+                    case "open": Open = u ? default : (double?)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "trunk":
+                case "UpperArm":
+                case "edge":
+                case "Thigh":
+                case "head":
+                case "Forearm":
+                case "Shank":
+                case "helm":
+                case "under":
+                case "open":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -4034,6 +6608,43 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesGapZoneTrunkItem JsSpread(BladesGapZoneTrunkItem a, BladesGapZoneTrunkItem b) => new BladesGapZoneTrunkItem(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesGapZoneTrunkItem JsWith(BladesGapZoneTrunkItem a, params (string Key, object Value)[] changes) => new BladesGapZoneTrunkItem(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesGapZoneTrunkItem JsLiteral(params (string Key, object Value)[] entries) => new BladesGapZoneTrunkItem(new BladesGapZoneTrunkItem(), entries);
+
+        private BladesGapZoneTrunkItem(BladesGapZoneTrunkItem a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Height = a.Height;
+            Round = a.Round;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "height": Height = u ? default : (double[])v; break;
+                    case "round": Round = u ? default : (double[])v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "height":
+                case "round":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -4090,6 +6701,43 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesGapZoneUpperArm JsSpread(BladesGapZoneUpperArm a, BladesGapZoneUpperArm b) => new BladesGapZoneUpperArm(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesGapZoneUpperArm JsWith(BladesGapZoneUpperArm a, params (string Key, object Value)[] changes) => new BladesGapZoneUpperArm(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesGapZoneUpperArm JsLiteral(params (string Key, object Value)[] entries) => new BladesGapZoneUpperArm(new BladesGapZoneUpperArm(), entries);
+
+        private BladesGapZoneUpperArm(BladesGapZoneUpperArm a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Along = a.Along;
+            Faces = a.Faces;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "along": Along = u ? default : (double[])v; break;
+                    case "faces": Faces = u ? default : (string)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "along":
+                case "faces":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -4151,6 +6799,46 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesGapZoneTrunk JsSpread(BladesGapZoneTrunk a, BladesGapZoneTrunk b) => new BladesGapZoneTrunk(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesGapZoneTrunk JsWith(BladesGapZoneTrunk a, params (string Key, object Value)[] changes) => new BladesGapZoneTrunk(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesGapZoneTrunk JsLiteral(params (string Key, object Value)[] entries) => new BladesGapZoneTrunk(new BladesGapZoneTrunk(), entries);
+
+        private BladesGapZoneTrunk(BladesGapZoneTrunk a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Height = a.Height;
+            Round = a.Round;
+            Cap = a.Cap;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "height": Height = u ? default : (double[])v; break;
+                    case "round": Round = u ? default : (double[])v; break;
+                    case "cap": Cap = u ? default : (double?)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "height":
+                case "round":
+                case "cap":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -4209,6 +6897,43 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesGapZoneThigh JsSpread(BladesGapZoneThigh a, BladesGapZoneThigh b) => new BladesGapZoneThigh(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesGapZoneThigh JsWith(BladesGapZoneThigh a, params (string Key, object Value)[] changes) => new BladesGapZoneThigh(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesGapZoneThigh JsLiteral(params (string Key, object Value)[] entries) => new BladesGapZoneThigh(new BladesGapZoneThigh(), entries);
+
+        private BladesGapZoneThigh(BladesGapZoneThigh a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Along = a.Along;
+            Faces = a.Faces;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "along": Along = u ? default : (double[])v; break;
+                    case "faces": Faces = u ? default : (string)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "along":
+                case "faces":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -4265,6 +6990,43 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesGapZoneHeadItem JsSpread(BladesGapZoneHeadItem a, BladesGapZoneHeadItem b) => new BladesGapZoneHeadItem(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesGapZoneHeadItem JsWith(BladesGapZoneHeadItem a, params (string Key, object Value)[] changes) => new BladesGapZoneHeadItem(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesGapZoneHeadItem JsLiteral(params (string Key, object Value)[] entries) => new BladesGapZoneHeadItem(new BladesGapZoneHeadItem(), entries);
+
+        private BladesGapZoneHeadItem(BladesGapZoneHeadItem a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Rise = a.Rise;
+            Round = a.Round;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "rise": Rise = u ? default : (double[])v; break;
+                    case "round": Round = u ? default : (double[])v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "rise":
+                case "round":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -4323,6 +7085,43 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesGapZoneForearm JsSpread(BladesGapZoneForearm a, BladesGapZoneForearm b) => new BladesGapZoneForearm(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesGapZoneForearm JsWith(BladesGapZoneForearm a, params (string Key, object Value)[] changes) => new BladesGapZoneForearm(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesGapZoneForearm JsLiteral(params (string Key, object Value)[] entries) => new BladesGapZoneForearm(new BladesGapZoneForearm(), entries);
+
+        private BladesGapZoneForearm(BladesGapZoneForearm a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Along = a.Along;
+            Faces = a.Faces;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "along": Along = u ? default : (double[])v; break;
+                    case "faces": Faces = u ? default : (string)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "along":
+                case "faces":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -4380,6 +7179,43 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesGapZoneShank JsSpread(BladesGapZoneShank a, BladesGapZoneShank b) => new BladesGapZoneShank(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesGapZoneShank JsWith(BladesGapZoneShank a, params (string Key, object Value)[] changes) => new BladesGapZoneShank(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesGapZoneShank JsLiteral(params (string Key, object Value)[] entries) => new BladesGapZoneShank(new BladesGapZoneShank(), entries);
+
+        private BladesGapZoneShank(BladesGapZoneShank a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Along = a.Along;
+            Faces = a.Faces;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "along": Along = u ? default : (double[])v; break;
+                    case "faces": Faces = u ? default : (string)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "along":
+                case "faces":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -4436,6 +7272,43 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesGapZoneHead JsSpread(BladesGapZoneHead a, BladesGapZoneHead b) => new BladesGapZoneHead(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesGapZoneHead JsWith(BladesGapZoneHead a, params (string Key, object Value)[] changes) => new BladesGapZoneHead(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesGapZoneHead JsLiteral(params (string Key, object Value)[] entries) => new BladesGapZoneHead(new BladesGapZoneHead(), entries);
+
+        private BladesGapZoneHead(BladesGapZoneHead a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Rise = a.Rise;
+            Round = a.Round;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "rise": Rise = u ? default : (double[])v; break;
+                    case "round": Round = u ? default : (double[])v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "rise":
+                case "round":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -4496,6 +7369,46 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesGapsAimed JsSpread(BladesGapsAimed a, BladesGapsAimed b) => new BladesGapsAimed(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesGapsAimed JsWith(BladesGapsAimed a, params (string Key, object Value)[] changes) => new BladesGapsAimed(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesGapsAimed JsLiteral(params (string Key, object Value)[] entries) => new BladesGapsAimed(new BladesGapsAimed(), entries);
+
+        private BladesGapsAimed(BladesGapsAimed a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Trunk = a.Trunk;
+            Limb = a.Limb;
+            Head = a.Head;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "trunk": Trunk = u ? double.NaN : (double)v; break;
+                    case "limb": Limb = u ? double.NaN : (double)v; break;
+                    case "head": Head = u ? default : (BladesGapsAimedHead)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "trunk":
+                case "limb":
+                case "head":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -4561,6 +7474,49 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesGapsAimedHead JsSpread(BladesGapsAimedHead a, BladesGapsAimedHead b) => new BladesGapsAimedHead(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesGapsAimedHead JsWith(BladesGapsAimedHead a, params (string Key, object Value)[] changes) => new BladesGapsAimedHead(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesGapsAimedHead JsLiteral(params (string Key, object Value)[] entries) => new BladesGapsAimedHead(new BladesGapsAimedHead(), entries);
+
+        private BladesGapsAimedHead(BladesGapsAimedHead a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Closed = a.Closed;
+            Open = a.Open;
+            Sealed = a.Sealed;
+            Bare = a.Bare;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "closed": Closed = u ? double.NaN : (double)v; break;
+                    case "open": Open = u ? double.NaN : (double)v; break;
+                    case "sealed": Sealed = u ? double.NaN : (double)v; break;
+                    case "bare": Bare = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "closed":
+                case "open":
+                case "sealed":
+                case "bare":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -4619,6 +7575,43 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesGapsAimFor JsSpread(BladesGapsAimFor a, BladesGapsAimFor b) => new BladesGapsAimFor(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesGapsAimFor JsWith(BladesGapsAimFor a, params (string Key, object Value)[] changes) => new BladesGapsAimFor(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesGapsAimFor JsLiteral(params (string Key, object Value)[] entries) => new BladesGapsAimFor(new BladesGapsAimFor(), entries);
+
+        private BladesGapsAimFor(BladesGapsAimFor a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Body = a.Body;
+            Head = a.Head;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "body": Body = u ? default : (string)v; break;
+                    case "head": Head = u ? default : (string)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "body":
+                case "head":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -4686,6 +7679,52 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesGapsMarks JsSpread(BladesGapsMarks a, BladesGapsMarks b) => new BladesGapsMarks(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesGapsMarks JsWith(BladesGapsMarks a, params (string Key, object Value)[] changes) => new BladesGapsMarks(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesGapsMarks JsLiteral(params (string Key, object Value)[] entries) => new BladesGapsMarks(new BladesGapsMarks(), entries);
+
+        private BladesGapsMarks(BladesGapsMarks a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Armpit = a.Armpit;
+            Throat = a.Throat;
+            Sights = a.Sights;
+            Groin = a.Groin;
+            Thigh = a.Thigh;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "armpit": Armpit = u ? default : (string)v; break;
+                    case "throat": Throat = u ? default : (string)v; break;
+                    case "sights": Sights = u ? default : (BladesGapsMarksSights)v; break;
+                    case "groin": Groin = u ? default : (string)v; break;
+                    case "thigh": Thigh = u ? default : (string)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "armpit":
+                case "throat":
+                case "sights":
+                case "groin":
+                case "thigh":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -4746,6 +7785,43 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesGapsMarksSights JsSpread(BladesGapsMarksSights a, BladesGapsMarksSights b) => new BladesGapsMarksSights(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesGapsMarksSights JsWith(BladesGapsMarksSights a, params (string Key, object Value)[] changes) => new BladesGapsMarksSights(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesGapsMarksSights JsLiteral(params (string Key, object Value)[] entries) => new BladesGapsMarksSights(new BladesGapsMarksSights(), entries);
+
+        private BladesGapsMarksSights(BladesGapsMarksSights a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Closed = a.Closed;
+            Open = a.Open;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "closed": Closed = u ? default : (string)v; break;
+                    case "open": Open = u ? default : (string)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "closed":
+                case "open":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -4802,6 +7878,43 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesGapsSolid JsSpread(BladesGapsSolid a, BladesGapsSolid b) => new BladesGapsSolid(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesGapsSolid JsWith(BladesGapsSolid a, params (string Key, object Value)[] changes) => new BladesGapsSolid(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesGapsSolid JsLiteral(params (string Key, object Value)[] entries) => new BladesGapsSolid(new BladesGapsSolid(), entries);
+
+        private BladesGapsSolid(BladesGapsSolid a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Trunk = a.Trunk;
+            Head = a.Head;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "trunk": Trunk = u ? default : (BladesGapsSolidTrunkItem[])v; break;
+                    case "head": Head = u ? default : (BladesGapsSolidHeadItem[])v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "trunk":
+                case "head":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -4860,6 +7973,43 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesGapsSolidTrunkItem JsSpread(BladesGapsSolidTrunkItem a, BladesGapsSolidTrunkItem b) => new BladesGapsSolidTrunkItem(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesGapsSolidTrunkItem JsWith(BladesGapsSolidTrunkItem a, params (string Key, object Value)[] changes) => new BladesGapsSolidTrunkItem(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesGapsSolidTrunkItem JsLiteral(params (string Key, object Value)[] entries) => new BladesGapsSolidTrunkItem(new BladesGapsSolidTrunkItem(), entries);
+
+        private BladesGapsSolidTrunkItem(BladesGapsSolidTrunkItem a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Height = a.Height;
+            Round = a.Round;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "height": Height = u ? default : (double[])v; break;
+                    case "round": Round = u ? default : (double[])v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "height":
+                case "round":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -4916,6 +8066,43 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesGapsSolidHeadItem JsSpread(BladesGapsSolidHeadItem a, BladesGapsSolidHeadItem b) => new BladesGapsSolidHeadItem(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesGapsSolidHeadItem JsWith(BladesGapsSolidHeadItem a, params (string Key, object Value)[] changes) => new BladesGapsSolidHeadItem(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesGapsSolidHeadItem JsLiteral(params (string Key, object Value)[] entries) => new BladesGapsSolidHeadItem(new BladesGapsSolidHeadItem(), entries);
+
+        private BladesGapsSolidHeadItem(BladesGapsSolidHeadItem a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Rise = a.Rise;
+            Round = a.Round;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "rise": Rise = u ? default : (double[])v; break;
+                    case "round": Round = u ? default : (double[])v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "rise":
+                case "round":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -4979,6 +8166,49 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesTissueCut JsSpread(BladesTissueCut a, BladesTissueCut b) => new BladesTissueCut(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesTissueCut JsWith(BladesTissueCut a, params (string Key, object Value)[] changes) => new BladesTissueCut(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesTissueCut JsLiteral(params (string Key, object Value)[] entries) => new BladesTissueCut(new BladesTissueCut(), entries);
+
+        private BladesTissueCut(BladesTissueCut a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            FleshJ = a.FleshJ;
+            Soft = a.Soft;
+            BoneJ = a.BoneJ;
+            MaterialFloor = a.MaterialFloor;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "fleshJ": FleshJ = u ? double.NaN : (double)v; break;
+                    case "soft": Soft = u ? double.NaN : (double)v; break;
+                    case "boneJ": BoneJ = u ? double.NaN : (double)v; break;
+                    case "materialFloor": MaterialFloor = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "fleshJ":
+                case "soft":
+                case "boneJ":
+                case "materialFloor":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -5048,6 +8278,52 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesNeckCut JsSpread(BladesNeckCut a, BladesNeckCut b) => new BladesNeckCut(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesNeckCut JsWith(BladesNeckCut a, params (string Key, object Value)[] changes) => new BladesNeckCut(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesNeckCut JsLiteral(params (string Key, object Value)[] entries) => new BladesNeckCut(new BladesNeckCut(), entries);
+
+        private BladesNeckCut(BladesNeckCut a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Length = a.Length;
+            Muscle = a.Muscle;
+            Fat = a.Fat;
+            Viscera = a.Viscera;
+            Bone = a.Bone;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "length": Length = u ? double.NaN : (double)v; break;
+                    case "muscle": Muscle = u ? double.NaN : (double)v; break;
+                    case "fat": Fat = u ? double.NaN : (double)v; break;
+                    case "viscera": Viscera = u ? double.NaN : (double)v; break;
+                    case "bone": Bone = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "length":
+                case "muscle":
+                case "fat":
+                case "viscera":
+                case "bone":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -5104,6 +8380,40 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesSever JsSpread(BladesSever a, BladesSever b) => new BladesSever(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesSever JsWith(BladesSever a, params (string Key, object Value)[] changes) => new BladesSever(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesSever JsLiteral(params (string Key, object Value)[] entries) => new BladesSever(new BladesSever(), entries);
+
+        private BladesSever(BladesSever a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Neck = a.Neck;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "neck": Neck = u ? default : (double?[])v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "neck":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -5166,6 +8476,49 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesLimbCut JsSpread(BladesLimbCut a, BladesLimbCut b) => new BladesLimbCut(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesLimbCut JsWith(BladesLimbCut a, params (string Key, object Value)[] changes) => new BladesLimbCut(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesLimbCut JsLiteral(params (string Key, object Value)[] entries) => new BladesLimbCut(new BladesLimbCut(), entries);
+
+        private BladesLimbCut(BladesLimbCut a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Bone = a.Bone;
+            Splits = a.Splits;
+            Fractured = a.Fractured;
+            Reopen = a.Reopen;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "bone": Bone = u ? double.NaN : (double)v; break;
+                    case "splits": Splits = u ? double.NaN : (double)v; break;
+                    case "fractured": Fractured = u ? double.NaN : (double)v; break;
+                    case "reopen": Reopen = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "bone":
+                case "splits":
+                case "fractured":
+                case "reopen":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -5286,6 +8639,103 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesTrunkCut JsSpread(BladesTrunkCut a, BladesTrunkCut b) => new BladesTrunkCut(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesTrunkCut JsWith(BladesTrunkCut a, params (string Key, object Value)[] changes) => new BladesTrunkCut(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesTrunkCut JsLiteral(params (string Key, object Value)[] entries) => new BladesTrunkCut(new BladesTrunkCut(), entries);
+
+        private BladesTrunkCut(BladesTrunkCut a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Waist = a.Waist;
+            WaistFrom = a.WaistFrom;
+            WaistLow = a.WaistLow;
+            WaistHigh = a.WaistHigh;
+            WaistTo = a.WaistTo;
+            Cortical = a.Cortical;
+            Cracks = a.Cracks;
+            Spine = a.Spine;
+            Ribs = a.Ribs;
+            RibsPer = a.RibsPer;
+            Cage = a.Cage;
+            Girdle = a.Girdle;
+            GirdleFrom = a.GirdleFrom;
+            Pelvis = a.Pelvis;
+            PelvisTo = a.PelvisTo;
+            PelvisFull = a.PelvisFull;
+            Steepest = a.Steepest;
+            From = a.From;
+            To = a.To;
+            Edge = a.Edge;
+            Carry = a.Carry;
+            BleedSeconds = a.BleedSeconds;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "waist": Waist = u ? double.NaN : (double)v; break;
+                    case "waistFrom": WaistFrom = u ? double.NaN : (double)v; break;
+                    case "waistLow": WaistLow = u ? double.NaN : (double)v; break;
+                    case "waistHigh": WaistHigh = u ? double.NaN : (double)v; break;
+                    case "waistTo": WaistTo = u ? double.NaN : (double)v; break;
+                    case "cortical": Cortical = u ? double.NaN : (double)v; break;
+                    case "cracks": Cracks = u ? double.NaN : (double)v; break;
+                    case "spine": Spine = u ? double.NaN : (double)v; break;
+                    case "ribs": Ribs = u ? double.NaN : (double)v; break;
+                    case "ribsPer": RibsPer = u ? double.NaN : (double)v; break;
+                    case "cage": Cage = u ? default : (double[])v; break;
+                    case "girdle": Girdle = u ? double.NaN : (double)v; break;
+                    case "girdleFrom": GirdleFrom = u ? double.NaN : (double)v; break;
+                    case "pelvis": Pelvis = u ? double.NaN : (double)v; break;
+                    case "pelvisTo": PelvisTo = u ? double.NaN : (double)v; break;
+                    case "pelvisFull": PelvisFull = u ? double.NaN : (double)v; break;
+                    case "steepest": Steepest = u ? double.NaN : (double)v; break;
+                    case "from": From = u ? double.NaN : (double)v; break;
+                    case "to": To = u ? double.NaN : (double)v; break;
+                    case "edge": Edge = u ? double.NaN : (double)v; break;
+                    case "carry": Carry = u ? double.NaN : (double)v; break;
+                    case "bleedSeconds": BleedSeconds = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "waist":
+                case "waistFrom":
+                case "waistLow":
+                case "waistHigh":
+                case "waistTo":
+                case "cortical":
+                case "cracks":
+                case "spine":
+                case "ribs":
+                case "ribsPer":
+                case "cage":
+                case "girdle":
+                case "girdleFrom":
+                case "pelvis":
+                case "pelvisTo":
+                case "pelvisFull":
+                case "steepest":
+                case "from":
+                case "to":
+                case "edge":
+                case "carry":
+                case "bleedSeconds":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -5369,6 +8819,49 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesBone JsSpread(BladesBone a, BladesBone b) => new BladesBone(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesBone JsWith(BladesBone a, params (string Key, object Value)[] changes) => new BladesBone(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesBone JsLiteral(params (string Key, object Value)[] entries) => new BladesBone(new BladesBone(), entries);
+
+        private BladesBone(BladesBone a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            FleshJ = a.FleshJ;
+            FullJ = a.FullJ;
+            GrazeShare = a.GrazeShare;
+            Flesh = a.Flesh;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "fleshJ": FleshJ = u ? double.NaN : (double)v; break;
+                    case "fullJ": FullJ = u ? double.NaN : (double)v; break;
+                    case "grazeShare": GrazeShare = u ? double.NaN : (double)v; break;
+                    case "flesh": Flesh = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "fleshJ":
+                case "fullJ":
+                case "grazeShare":
+                case "flesh":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -5428,6 +8921,43 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesVital JsSpread(BladesVital a, BladesVital b) => new BladesVital(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesVital JsWith(BladesVital a, params (string Key, object Value)[] changes) => new BladesVital(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesVital JsLiteral(params (string Key, object Value)[] entries) => new BladesVital(new BladesVital(), entries);
+
+        private BladesVital(BladesVital a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Organ = a.Organ;
+            Seconds = a.Seconds;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "organ": Organ = u ? double.NaN : (double)v; break;
+                    case "seconds": Seconds = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "organ":
+                case "seconds":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -5484,6 +9014,43 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesSlice JsSpread(BladesSlice a, BladesSlice b) => new BladesSlice(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesSlice JsWith(BladesSlice a, params (string Key, object Value)[] changes) => new BladesSlice(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesSlice JsLiteral(params (string Key, object Value)[] entries) => new BladesSlice(new BladesSlice(), entries);
+
+        private BladesSlice(BladesSlice a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Most = a.Most;
+            HardFrom = a.HardFrom;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "most": Most = u ? double.NaN : (double)v; break;
+                    case "hardFrom": HardFrom = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "most":
+                case "hardFrom":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -5551,6 +9118,52 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesBleed JsSpread(BladesBleed a, BladesBleed b) => new BladesBleed(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesBleed JsWith(BladesBleed a, params (string Key, object Value)[] changes) => new BladesBleed(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesBleed JsLiteral(params (string Key, object Value)[] entries) => new BladesBleed(new BladesBleed(), entries);
+
+        private BladesBleed(BladesBleed a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            From = a.From;
+            PerJoule = a.PerJoule;
+            Zone = a.Zone;
+            Through = a.Through;
+            Artery = a.Artery;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "from": From = u ? default : (BladesBleedFrom)v; break;
+                    case "perJoule": PerJoule = u ? default : (BladesBleedPerJoule)v; break;
+                    case "zone": Zone = u ? default : (BladesBleedZone)v; break;
+                    case "through": Through = u ? default : (BladesBleedThrough)v; break;
+                    case "artery": Artery = u ? default : (BladesBleedArtery)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "from":
+                case "perJoule":
+                case "zone":
+                case "through":
+                case "artery":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -5611,6 +9224,43 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesBleedFrom JsSpread(BladesBleedFrom a, BladesBleedFrom b) => new BladesBleedFrom(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesBleedFrom JsWith(BladesBleedFrom a, params (string Key, object Value)[] changes) => new BladesBleedFrom(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesBleedFrom JsLiteral(params (string Key, object Value)[] entries) => new BladesBleedFrom(new BladesBleedFrom(), entries);
+
+        private BladesBleedFrom(BladesBleedFrom a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Cut = a.Cut;
+            Pierce = a.Pierce;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "cut": Cut = u ? double.NaN : (double)v; break;
+                    case "pierce": Pierce = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "cut":
+                case "pierce":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -5667,6 +9317,43 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesBleedPerJoule JsSpread(BladesBleedPerJoule a, BladesBleedPerJoule b) => new BladesBleedPerJoule(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesBleedPerJoule JsWith(BladesBleedPerJoule a, params (string Key, object Value)[] changes) => new BladesBleedPerJoule(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesBleedPerJoule JsLiteral(params (string Key, object Value)[] entries) => new BladesBleedPerJoule(new BladesBleedPerJoule(), entries);
+
+        private BladesBleedPerJoule(BladesBleedPerJoule a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Cut = a.Cut;
+            Pierce = a.Pierce;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "cut": Cut = u ? double.NaN : (double)v; break;
+                    case "pierce": Pierce = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "cut":
+                case "pierce":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -5727,6 +9414,46 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesBleedZone JsSpread(BladesBleedZone a, BladesBleedZone b) => new BladesBleedZone(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesBleedZone JsWith(BladesBleedZone a, params (string Key, object Value)[] changes) => new BladesBleedZone(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesBleedZone JsLiteral(params (string Key, object Value)[] entries) => new BladesBleedZone(new BladesBleedZone(), entries);
+
+        private BladesBleedZone(BladesBleedZone a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Head = a.Head;
+            Trunk = a.Trunk;
+            Limb = a.Limb;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "head": Head = u ? double.NaN : (double)v; break;
+                    case "trunk": Trunk = u ? double.NaN : (double)v; break;
+                    case "limb": Limb = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "head":
+                case "trunk":
+                case "limb":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -5789,6 +9516,46 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesBleedThrough JsSpread(BladesBleedThrough a, BladesBleedThrough b) => new BladesBleedThrough(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesBleedThrough JsWith(BladesBleedThrough a, params (string Key, object Value)[] changes) => new BladesBleedThrough(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesBleedThrough JsLiteral(params (string Key, object Value)[] entries) => new BladesBleedThrough(new BladesBleedThrough(), entries);
+
+        private BladesBleedThrough(BladesBleedThrough a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Head = a.Head;
+            Trunk = a.Trunk;
+            Limb = a.Limb;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "head": Head = u ? double.NaN : (double)v; break;
+                    case "trunk": Trunk = u ? double.NaN : (double)v; break;
+                    case "limb": Limb = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "head":
+                case "trunk":
+                case "limb":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -5850,6 +9617,46 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesBleedArtery JsSpread(BladesBleedArtery a, BladesBleedArtery b) => new BladesBleedArtery(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesBleedArtery JsWith(BladesBleedArtery a, params (string Key, object Value)[] changes) => new BladesBleedArtery(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesBleedArtery JsLiteral(params (string Key, object Value)[] entries) => new BladesBleedArtery(new BladesBleedArtery(), entries);
+
+        private BladesBleedArtery(BladesBleedArtery a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Vessel = a.Vessel;
+            Channel = a.Channel;
+            Seconds = a.Seconds;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "vessel": Vessel = u ? double.NaN : (double)v; break;
+                    case "channel": Channel = u ? double.NaN : (double)v; break;
+                    case "seconds": Seconds = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "vessel":
+                case "channel":
+                case "seconds":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -5908,6 +9715,43 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesGripLever JsSpread(BladesGripLever a, BladesGripLever b) => new BladesGripLever(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesGripLever JsWith(BladesGripLever a, params (string Key, object Value)[] changes) => new BladesGripLever(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesGripLever JsLiteral(params (string Key, object Value)[] entries) => new BladesGripLever(new BladesGripLever(), entries);
+
+        private BladesGripLever(BladesGripLever a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Palm = a.Palm;
+            Reference = a.Reference;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "palm": Palm = u ? double.NaN : (double)v; break;
+                    case "reference": Reference = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "palm":
+                case "reference":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -5964,6 +9808,43 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static BladesBeatThrough JsSpread(BladesBeatThrough a, BladesBeatThrough b) => new BladesBeatThrough(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BladesBeatThrough JsWith(BladesBeatThrough a, params (string Key, object Value)[] changes) => new BladesBeatThrough(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BladesBeatThrough JsLiteral(params (string Key, object Value)[] entries) => new BladesBeatThrough(new BladesBeatThrough(), entries);
+
+        private BladesBeatThrough(BladesBeatThrough a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Braced = a.Braced;
+            From = a.From;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "braced": Braced = u ? double.NaN : (double)v; break;
+                    case "from": From = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "braced":
+                case "from":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -6073,6 +9954,94 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static GunTable JsSpread(GunTable a, GunTable b) => new GunTable(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static GunTable JsWith(GunTable a, params (string Key, object Value)[] changes) => new GunTable(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static GunTable JsLiteral(params (string Key, object Value)[] entries) => new GunTable(new GunTable(), entries);
+
+        private GunTable(GunTable a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            ReferenceKg = a.ReferenceKg;
+            Lethal = a.Lethal;
+            HurtShare = a.HurtShare;
+            Bleed = a.Bleed;
+            Muzzle = a.Muzzle;
+            Projectile = a.Projectile;
+            Spread = a.Spread;
+            BarrelShare = a.BarrelShare;
+            Settled = a.Settled;
+            SteadyBelow = a.SteadyBelow;
+            MovingSpread = a.MovingSpread;
+            ReelingSpread = a.ReelingSpread;
+            WoundAt = a.WoundAt;
+            Recoil = a.Recoil;
+            Unsettled = a.Unsettled;
+            Impulse = a.Impulse;
+            Energy = a.Energy;
+            PlatedHolds = a.PlatedHolds;
+            PlateKnock = a.PlateKnock;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "referenceKg": ReferenceKg = u ? double.NaN : (double)v; break;
+                    case "lethal": Lethal = u ? default : (GunLethal)v; break;
+                    case "hurtShare": HurtShare = u ? double.NaN : (double)v; break;
+                    case "bleed": Bleed = u ? default : (GunBleed)v; break;
+                    case "muzzle": Muzzle = u ? default : (double[])v; break;
+                    case "projectile": Projectile = u ? default : (GunProjectile)v; break;
+                    case "spread": Spread = u ? double.NaN : (double)v; break;
+                    case "barrelShare": BarrelShare = u ? double.NaN : (double)v; break;
+                    case "settled": Settled = u ? double.NaN : (double)v; break;
+                    case "steadyBelow": SteadyBelow = u ? double.NaN : (double)v; break;
+                    case "movingSpread": MovingSpread = u ? double.NaN : (double)v; break;
+                    case "reelingSpread": ReelingSpread = u ? double.NaN : (double)v; break;
+                    case "woundAt": WoundAt = u ? double.NaN : (double)v; break;
+                    case "recoil": Recoil = u ? double.NaN : (double)v; break;
+                    case "unsettled": Unsettled = u ? double.NaN : (double)v; break;
+                    case "impulse": Impulse = u ? double.NaN : (double)v; break;
+                    case "energy": Energy = u ? double.NaN : (double)v; break;
+                    case "platedHolds": PlatedHolds = u ? double.NaN : (double)v; break;
+                    case "plateKnock": PlateKnock = u ? default : (GunPlateKnock)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "referenceKg":
+                case "lethal":
+                case "hurtShare":
+                case "bleed":
+                case "muzzle":
+                case "projectile":
+                case "spread":
+                case "barrelShare":
+                case "settled":
+                case "steadyBelow":
+                case "movingSpread":
+                case "reelingSpread":
+                case "woundAt":
+                case "recoil":
+                case "unsettled":
+                case "impulse":
+                case "energy":
+                case "platedHolds":
+                case "plateKnock":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -6150,6 +10119,46 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static GunLethal JsSpread(GunLethal a, GunLethal b) => new GunLethal(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static GunLethal JsWith(GunLethal a, params (string Key, object Value)[] changes) => new GunLethal(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static GunLethal JsLiteral(params (string Key, object Value)[] entries) => new GunLethal(new GunLethal(), entries);
+
+        private GunLethal(GunLethal a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Head = a.Head;
+            Torso = a.Torso;
+            Limb = a.Limb;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "head": Head = u ? double.NaN : (double)v; break;
+                    case "torso": Torso = u ? double.NaN : (double)v; break;
+                    case "limb": Limb = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "head":
+                case "torso":
+                case "limb":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -6210,6 +10219,46 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static GunBleed JsSpread(GunBleed a, GunBleed b) => new GunBleed(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static GunBleed JsWith(GunBleed a, params (string Key, object Value)[] changes) => new GunBleed(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static GunBleed JsLiteral(params (string Key, object Value)[] entries) => new GunBleed(new GunBleed(), entries);
+
+        private GunBleed(GunBleed a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Head = a.Head;
+            Torso = a.Torso;
+            Limb = a.Limb;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "head": Head = u ? double.NaN : (double)v; break;
+                    case "torso": Torso = u ? double.NaN : (double)v; break;
+                    case "limb": Limb = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "head":
+                case "torso":
+                case "limb":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -6278,6 +10327,52 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static GunProjectile JsSpread(GunProjectile a, GunProjectile b) => new GunProjectile(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static GunProjectile JsWith(GunProjectile a, params (string Key, object Value)[] changes) => new GunProjectile(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static GunProjectile JsLiteral(params (string Key, object Value)[] entries) => new GunProjectile(new GunProjectile(), entries);
+
+        private GunProjectile(GunProjectile a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Kg = a.Kg;
+            Velocity = a.Velocity;
+            Curve = a.Curve;
+            Bc = a.Bc;
+            Calibre = a.Calibre;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "kg": Kg = u ? double.NaN : (double)v; break;
+                    case "velocity": Velocity = u ? double.NaN : (double)v; break;
+                    case "curve": Curve = u ? default : (string)v; break;
+                    case "bc": Bc = u ? double.NaN : (double)v; break;
+                    case "calibre": Calibre = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "kg":
+                case "velocity":
+                case "curve":
+                case "bc":
+                case "calibre":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -6337,6 +10432,43 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static GunPlateKnock JsSpread(GunPlateKnock a, GunPlateKnock b) => new GunPlateKnock(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static GunPlateKnock JsWith(GunPlateKnock a, params (string Key, object Value)[] changes) => new GunPlateKnock(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static GunPlateKnock JsLiteral(params (string Key, object Value)[] entries) => new GunPlateKnock(new GunPlateKnock(), entries);
+
+        private GunPlateKnock(GunPlateKnock a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Stun = a.Stun;
+            Stagger = a.Stagger;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "stun": Stun = u ? double.NaN : (double)v; break;
+                    case "stagger": Stagger = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "stun":
+                case "stagger":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -6428,6 +10560,76 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static ArrowTable JsSpread(ArrowTable a, ArrowTable b) => new ArrowTable(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static ArrowTable JsWith(ArrowTable a, params (string Key, object Value)[] changes) => new ArrowTable(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static ArrowTable JsLiteral(params (string Key, object Value)[] entries) => new ArrowTable(new ArrowTable(), entries);
+
+        private ArrowTable(ArrowTable a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Speed = a.Speed;
+            Gravity = a.Gravity;
+            Spread = a.Spread;
+            Length = a.Length;
+            Lethal = a.Lethal;
+            Wound = a.Wound;
+            Impulse = a.Impulse;
+            Bounce = a.Bounce;
+            Stays = a.Stays;
+            Flight = a.Flight;
+            Joules = a.Joules;
+            Over = a.Over;
+            HorseShare = a.HorseShare;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "speed": Speed = u ? double.NaN : (double)v; break;
+                    case "gravity": Gravity = u ? double.NaN : (double)v; break;
+                    case "spread": Spread = u ? double.NaN : (double)v; break;
+                    case "length": Length = u ? double.NaN : (double)v; break;
+                    case "lethal": Lethal = u ? default : (ArrowLethal)v; break;
+                    case "wound": Wound = u ? default : (ArrowWound)v; break;
+                    case "impulse": Impulse = u ? double.NaN : (double)v; break;
+                    case "bounce": Bounce = u ? double.NaN : (double)v; break;
+                    case "stays": Stays = u ? double.NaN : (double)v; break;
+                    case "flight": Flight = u ? default : (ArrowFlight)v; break;
+                    case "joules": Joules = u ? double.NaN : (double)v; break;
+                    case "over": Over = u ? default : (ArrowOver)v; break;
+                    case "horseShare": HorseShare = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "speed":
+                case "gravity":
+                case "spread":
+                case "length":
+                case "lethal":
+                case "wound":
+                case "impulse":
+                case "bounce":
+                case "stays":
+                case "flight":
+                case "joules":
+                case "over":
+                case "horseShare":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -6499,6 +10701,46 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static ArrowLethal JsSpread(ArrowLethal a, ArrowLethal b) => new ArrowLethal(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static ArrowLethal JsWith(ArrowLethal a, params (string Key, object Value)[] changes) => new ArrowLethal(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static ArrowLethal JsLiteral(params (string Key, object Value)[] entries) => new ArrowLethal(new ArrowLethal(), entries);
+
+        private ArrowLethal(ArrowLethal a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Head = a.Head;
+            Torso = a.Torso;
+            Limb = a.Limb;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "head": Head = u ? double.NaN : (double)v; break;
+                    case "torso": Torso = u ? double.NaN : (double)v; break;
+                    case "limb": Limb = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "head":
+                case "torso":
+                case "limb":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -6566,6 +10808,52 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static ArrowWound JsSpread(ArrowWound a, ArrowWound b) => new ArrowWound(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static ArrowWound JsWith(ArrowWound a, params (string Key, object Value)[] changes) => new ArrowWound(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static ArrowWound JsLiteral(params (string Key, object Value)[] entries) => new ArrowWound(new ArrowWound(), entries);
+
+        private ArrowWound(ArrowWound a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Rate = a.Rate;
+            Seconds = a.Seconds;
+            Deep = a.Deep;
+            ChestFrom = a.ChestFrom;
+            DeepFrom = a.DeepFrom;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "rate": Rate = u ? default : (ArrowWoundRate)v; break;
+                    case "seconds": Seconds = u ? default : (ArrowWoundSeconds)v; break;
+                    case "deep": Deep = u ? double.NaN : (double)v; break;
+                    case "chestFrom": ChestFrom = u ? double.NaN : (double)v; break;
+                    case "deepFrom": DeepFrom = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "rate":
+                case "seconds":
+                case "deep":
+                case "chestFrom":
+                case "deepFrom":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -6629,6 +10917,46 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static ArrowWoundRate JsSpread(ArrowWoundRate a, ArrowWoundRate b) => new ArrowWoundRate(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static ArrowWoundRate JsWith(ArrowWoundRate a, params (string Key, object Value)[] changes) => new ArrowWoundRate(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static ArrowWoundRate JsLiteral(params (string Key, object Value)[] entries) => new ArrowWoundRate(new ArrowWoundRate(), entries);
+
+        private ArrowWoundRate(ArrowWoundRate a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Muscle = a.Muscle;
+            Torso = a.Torso;
+            Head = a.Head;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "muscle": Muscle = u ? double.NaN : (double)v; break;
+                    case "torso": Torso = u ? double.NaN : (double)v; break;
+                    case "head": Head = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "muscle":
+                case "torso":
+                case "head":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -6689,6 +11017,46 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static ArrowWoundSeconds JsSpread(ArrowWoundSeconds a, ArrowWoundSeconds b) => new ArrowWoundSeconds(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static ArrowWoundSeconds JsWith(ArrowWoundSeconds a, params (string Key, object Value)[] changes) => new ArrowWoundSeconds(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static ArrowWoundSeconds JsLiteral(params (string Key, object Value)[] entries) => new ArrowWoundSeconds(new ArrowWoundSeconds(), entries);
+
+        private ArrowWoundSeconds(ArrowWoundSeconds a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Artery = a.Artery;
+            Abdomen = a.Abdomen;
+            Chest = a.Chest;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "artery": Artery = u ? double.NaN : (double)v; break;
+                    case "abdomen": Abdomen = u ? double.NaN : (double)v; break;
+                    case "chest": Chest = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "artery":
+                case "abdomen":
+                case "chest":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -6751,6 +11119,46 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static ArrowFlight JsSpread(ArrowFlight a, ArrowFlight b) => new ArrowFlight(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static ArrowFlight JsWith(ArrowFlight a, params (string Key, object Value)[] changes) => new ArrowFlight(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static ArrowFlight JsLiteral(params (string Key, object Value)[] entries) => new ArrowFlight(new ArrowFlight(), entries);
+
+        private ArrowFlight(ArrowFlight a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Cd = a.Cd;
+            Shaft = a.Shaft;
+            BoltShaft = a.BoltShaft;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "cd": Cd = u ? double.NaN : (double)v; break;
+                    case "shaft": Shaft = u ? double.NaN : (double)v; break;
+                    case "boltShaft": BoltShaft = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "cd":
+                case "shaft":
+                case "boltShaft":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -6809,6 +11217,43 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static ArrowOver JsSpread(ArrowOver a, ArrowOver b) => new ArrowOver(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static ArrowOver JsWith(ArrowOver a, params (string Key, object Value)[] changes) => new ArrowOver(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static ArrowOver JsLiteral(params (string Key, object Value)[] entries) => new ArrowOver(new ArrowOver(), entries);
+
+        private ArrowOver(ArrowOver a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Step = a.Step;
+            Most = a.Most;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "step": Step = u ? double.NaN : (double)v; break;
+                    case "most": Most = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "step":
+                case "most":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -6866,6 +11311,43 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static SupplyTable JsSpread(SupplyTable a, SupplyTable b) => new SupplyTable(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static SupplyTable JsWith(SupplyTable a, params (string Key, object Value)[] changes) => new SupplyTable(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static SupplyTable JsLiteral(params (string Key, object Value)[] entries) => new SupplyTable(new SupplyTable(), entries);
+
+        private SupplyTable(SupplyTable a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Seconds = a.Seconds;
+            Loads = a.Loads;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "seconds": Seconds = u ? double.NaN : (double)v; break;
+                    case "loads": Loads = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "seconds":
+                case "loads":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -6919,6 +11401,40 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static LeadGripTable JsSpread(LeadGripTable a, LeadGripTable b) => new LeadGripTable(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static LeadGripTable JsWith(LeadGripTable a, params (string Key, object Value)[] changes) => new LeadGripTable(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static LeadGripTable JsLiteral(params (string Key, object Value)[] entries) => new LeadGripTable(new LeadGripTable(), entries);
+
+        private LeadGripTable(LeadGripTable a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            RearShare = a.RearShare;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "rearShare": RearShare = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "rearShare":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
@@ -6991,6 +11507,58 @@ namespace Hacs.Sim
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static PunctureTable JsSpread(PunctureTable a, PunctureTable b) => new PunctureTable(a, b);
 
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static PunctureTable JsWith(PunctureTable a, params (string Key, object Value)[] changes) => new PunctureTable(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static PunctureTable JsLiteral(params (string Key, object Value)[] entries) => new PunctureTable(new PunctureTable(), entries);
+
+        private PunctureTable(PunctureTable a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Joules = a.Joules;
+            At = a.At;
+            Power = a.Power;
+            Width = a.Width;
+            After = a.After;
+            Spread = a.Spread;
+            Most = a.Most;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "joules": Joules = u ? double.NaN : (double)v; break;
+                    case "at": At = u ? double.NaN : (double)v; break;
+                    case "power": Power = u ? double.NaN : (double)v; break;
+                    case "width": Width = u ? double.NaN : (double)v; break;
+                    case "after": After = u ? double.NaN : (double)v; break;
+                    case "spread": Spread = u ? double.NaN : (double)v; break;
+                    case "most": Most = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "joules":
+                case "at":
+                case "power":
+                case "width":
+                case "after":
+                case "spread":
+                case "most":
+                    return true;
+                default: return false;
+            }
+        }
+
         protected override object Field(string key)
         {
             switch (key)
@@ -7061,6 +11629,52 @@ namespace Hacs.Sim
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
         public static EdgeProofTable JsSpread(EdgeProofTable a, EdgeProofTable b) => new EdgeProofTable(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static EdgeProofTable JsWith(EdgeProofTable a, params (string Key, object Value)[] changes) => new EdgeProofTable(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static EdgeProofTable JsLiteral(params (string Key, object Value)[] entries) => new EdgeProofTable(new EdgeProofTable(), entries);
+
+        private EdgeProofTable(EdgeProofTable a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Joules = a.Joules;
+            At = a.At;
+            Power = a.Power;
+            Spread = a.Spread;
+            Most = a.Most;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "joules": Joules = u ? double.NaN : (double)v; break;
+                    case "at": At = u ? double.NaN : (double)v; break;
+                    case "power": Power = u ? double.NaN : (double)v; break;
+                    case "spread": Spread = u ? double.NaN : (double)v; break;
+                    case "most": Most = u ? double.NaN : (double)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "joules":
+                case "at":
+                case "power":
+                case "spread":
+                case "most":
+                    return true;
+                default: return false;
+            }
+        }
 
         protected override object Field(string key)
         {
