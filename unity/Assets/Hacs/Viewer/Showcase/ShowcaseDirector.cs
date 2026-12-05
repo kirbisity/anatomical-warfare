@@ -54,6 +54,22 @@ namespace Hacs.Viewer.Showcase
 
         public void ConfigurePipeline(RenderPipelineAsset asset) => pipeline = asset;
 
+        // ---- what URP adds (the profile's switches: ShowcaseProfile)
+        [SerializeField] private UniversalRendererData rendererData;
+        public void ConfigureRenderer(UniversalRendererData data) => rendererData = data;
+        /// <summary>The switches, all on unless a capture or the bench turns some off (-off name,name).</summary>
+        public ShowcaseProfile Profile = new ShowcaseProfile();
+        public ShowcaseDust Dust => _dust;
+        private ShowcaseDust _dust;
+        private Volume _switchVolume;
+        private Bloom _switchBloom;
+        private MotionBlur _motionBlur;
+        private readonly System.Collections.Generic.List<Light> _torches = new System.Collections.Generic.List<Light>();
+        private bool _ssaoBefore = true;
+        private GameObject _flare;
+        /// <summary>The camera's pan speed the motion blur is told (m/s, along the shot's axis): the captures set it, a playing viewer's camera moves by itself.</summary>
+        public bool MotionBlurWanted => Profile.MotionBlur && (_shot == ShotKind.Tracking || _shot == ShotKind.Wide);
+
         // The URP twins of the shaders the viewer's renderers find by name (ShaderLookup): held here so that a player build has them.
         [SerializeField] private Shader helmShader, armourShader, landShader, hiddenShader;
         public void ConfigureShaders(Shader helm, Shader armour, Shader land, Shader hidden) { helmShader = helm; armourShader = armour; landShader = land; hiddenShader = hidden; }
@@ -113,6 +129,24 @@ namespace Hacs.Viewer.Showcase
             _dof.bladeCount.Override(7);
             _dof.bladeCurvature.Override(0.65f);
             _dofVolume.sharedProfile = profile;
+            // a second runtime volume for the switches that are volume effects: bloom (off: its intensity 0) and motion blur
+            var switchObject = new GameObject("Showcase switches") { hideFlags = HideFlags.DontSave };
+            switchObject.transform.SetParent(transform, false);
+            _switchVolume = switchObject.AddComponent<Volume>();
+            _switchVolume.isGlobal = true;
+            _switchVolume.priority = 20;
+            _switchVolume.weight = 1;
+            var switches = ScriptableObject.CreateInstance<VolumeProfile>();
+            switches.hideFlags = HideFlags.DontSave;
+            _switchBloom = switches.Add<Bloom>(false);
+            _switchBloom.intensity.Override(0f);
+            _motionBlur = switches.Add<MotionBlur>(true);
+            _motionBlur.mode.Override(MotionBlurMode.CameraOnly);
+            _motionBlur.quality.Override(MotionBlurQuality.High);
+            _motionBlur.intensity.Override(1f);
+            _motionBlur.clamp.Override(0.12f);
+            _switchVolume.sharedProfile = switches;
+            _dust = new ShowcaseDust(transform);
             ApplyLook();
         }
 
@@ -124,6 +158,12 @@ namespace Hacs.Viewer.Showcase
             if (!_begun) return;
             _begun = false;
             ShaderLookup.Override = null;
+            if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion) feature.SetActive(true);
+            _dust?.Destroy(); _dust = null;
+            foreach (Light torch in _torches) if (torch != null) { if (Application.isPlaying) Destroy(torch.gameObject); else DestroyImmediate(torch.gameObject); }
+            _torches.Clear();
+            if (_flare != null) { if (Application.isPlaying) Destroy(_flare); else DestroyImmediate(_flare); _flare = null; }
+            if (_switchVolume != null) { if (Application.isPlaying) Destroy(_switchVolume.gameObject); else DestroyImmediate(_switchVolume.gameObject); }
             if (viewer != null)
             {
                 viewer.Opened -= OnOpened;
@@ -206,6 +246,7 @@ namespace Hacs.Viewer.Showcase
             viewer.ViewCamera.backgroundColor = l.FogColour;
 
             if (lookVolume != null && _look < lookProfiles.Length) lookVolume.sharedProfile = lookProfiles[_look];
+            ApplyProfile();
             if (probe != null)
             {
                 probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Realtime;
@@ -216,11 +257,95 @@ namespace Hacs.Viewer.Showcase
             }
         }
 
+        // ---- what URP adds
+
+        /// <summary>Put the profile's switches on: the surface globals the showcase shaders read, SSAO, bloom, motion blur, the sun's shadow filter and flare, the torches, the dust.</summary>
+        public void ApplyProfile()
+        {
+            ShowcaseProfile p = Profile;
+            Shader.SetGlobalFloat("_HacsSss", p.Subsurface ? 1f : 0f);
+            Shader.SetGlobalFloat("_HacsSweat", p.Sweat ? 1f : 0f);
+            Shader.SetGlobalFloat("_HacsClearCoat", p.ClearCoat ? 1f : 0f);
+            if (sun != null) sun.shadows = p.SoftShadows ? LightShadows.Soft : LightShadows.Hard;
+            if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion) feature.SetActive(p.Ssao);
+            if (_switchBloom != null) _switchBloom.active = !p.Bloom;     // (this volume's bloom only exists to turn the look's down to nothing)
+            if (_motionBlur != null) _motionBlur.active = p.MotionBlur;
+            if (_dust != null) _dust.On = p.Dust;
+            if (_dofVolume != null && !p.Dof) _dofVolume.weight = 0;
+            ShowcaseLook l = ShowcaseLooks.Spec(_look);
+            while (_torches.Count < l.Torches)
+            {
+                var o = new GameObject("Showcase torch " + _torches.Count) { hideFlags = HideFlags.DontSave };
+                o.transform.SetParent(transform, false);
+                var light = o.AddComponent<Light>();
+                light.type = LightType.Point;
+                light.color = new Color(1f, 0.58f, 0.24f);
+                light.intensity = 9f;
+                light.range = 16f;
+                light.shadows = LightShadows.Soft;
+                light.shadowStrength = 0.95f;
+                light.shadowBias = 0.03f;
+                light.shadowNormalBias = 0.3f;
+                _torches.Add(light);
+            }
+            for (int i = 0; i < _torches.Count; i++) _torches[i].enabled = p.Torches && i < l.Torches;
+            // the sun's lens flare: a bright core and a few ghosts, only while the sun is up in the look and the profile has it
+            EnsureFlare();
+            if (_flare != null) _flare.SetActive(p.Flare && l.SunElevation < 40f && l.Torches == 0);
+        }
+
+        private void EnsureFlare()
+        {
+            if (_flare != null || sun == null) return;
+            var data = ScriptableObject.CreateInstance<LensFlareDataSRP>();
+            data.hideFlags = HideFlags.DontSave;
+            var dot = new Texture2D(64, 64, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < 64; y++)
+                for (int x = 0; x < 64; x++)
+                {
+                    float d = Mathf.Sqrt((x - 31.5f) * (x - 31.5f) + (y - 31.5f) * (y - 31.5f)) / 32f;
+                    float a = Mathf.Clamp01(1f - d);
+                    dot.SetPixel(x, y, new Color(1, 1, 1, a * a));
+                }
+            dot.Apply();
+            var core = new LensFlareDataElementSRP { lensFlareTexture = dot, localIntensity = 0.9f, uniformScale = 3f, blendMode = SRPLensFlareBlendMode.Additive, tint = new Color(1f, 0.85f, 0.65f), allowMultipleElement = false, position = 0f };
+            var ghosts = new LensFlareDataElementSRP { lensFlareTexture = dot, localIntensity = 0.16f, uniformScale = 0.55f, blendMode = SRPLensFlareBlendMode.Additive, tint = new Color(1f, 0.7f, 0.5f), allowMultipleElement = true, count = 4, position = 0.6f, lengthSpread = 1.4f, distribution = SRPLensFlareDistribution.Uniform };
+            data.elements = new[] { core, ghosts };
+            _flare = new GameObject("Showcase lens flare") { hideFlags = HideFlags.DontSave };
+            _flare.transform.SetParent(sun.transform, false);
+            var flare = _flare.AddComponent<LensFlareComponentSRP>();
+            flare.lensFlareData = data;
+            flare.intensity = 1f;
+            flare.attenuationByLightShape = false;
+            flare.useOcclusion = true;
+            flare.occlusionRadius = 0.25f;
+        }
+
+        /// <summary>Stand the torches round the fight: on a ring about the middle of the men who are up, a man's height and a half up, their flames shaking a little.</summary>
+        private void PlaceTorches(Vector3 centre, float radius)
+        {
+            for (int i = 0; i < _torches.Count; i++)
+            {
+                if (!_torches[i].enabled) continue;
+                float angle = (i + 0.5f) * Mathf.PI * 2f / Mathf.Max(1, ShowcaseLooks.Spec(_look).Torches) + 0.6f;
+                _torches[i].transform.position = centre + new Vector3(Mathf.Cos(angle) * radius, 2.3f, Mathf.Sin(angle) * radius);
+                _torches[i].intensity = 9f * (0.93f + 0.07f * Mathf.Sin(Time.realtimeSinceStartup * 11f + i * 2.1f) + 0.04f * Mathf.Sin(Time.realtimeSinceStartup * 23f + i));
+            }
+        }
+
         // ---- the shots
 
         /// <summary>After the viewer has placed its orbit camera: put a cinematic shot's camera in its place and set its depth of field.</summary>
         private void Place(BattleViewer v)
         {
+            _dust?.Update(v);
+            if (_torches.Count > 0 && v.Drawn != null)
+            {
+                Vector3 c = Vector3.zero; int n = 0;
+                FrameBuffer f = v.Drawn;
+                for (int i = 0; i < f.FighterCount; i++) if (FrameFlags.State(f.Flags[i]) != FrameFlags.Out) { c += f.Particle(i, P.Pelvis); n++; }
+                if (n > 0) { c /= n; float reach = 0; for (int i = 0; i < f.FighterCount; i++) if (FrameFlags.State(f.Flags[i]) != FrameFlags.Out) reach = Mathf.Max(reach, Flat(f.Particle(i, P.Pelvis) - c).magnitude); PlaceTorches(new Vector3(c.x, 0, c.z), Mathf.Clamp(reach + 3.2f, 4f, 9f)); }
+            }
             if (_shot == ShotKind.Orbit) return;
             FrameBuffer frame = v.Drawn;
             IFrameSource source = v.Source;
@@ -326,7 +451,7 @@ namespace Hacs.Viewer.Showcase
                 _dof.focusDistance.Override(Mathf.Max(0.5f, Vector3.Distance(_eye, _aim)));
                 _dof.aperture.Override(aperture);
                 _dof.focalLength.Override(focal);
-                _dofVolume.weight = weight;
+                _dofVolume.weight = Profile.Dof ? weight : 0f;
             }
         }
 

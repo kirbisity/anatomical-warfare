@@ -10,7 +10,7 @@ namespace Hacs.Viewer.Showcase
     /// </summary>
     public static class ShowcaseLooks
     {
-        public const int Count = 3;
+        public const int Count = 4;
 
         public static ShowcaseLook Spec(int look)
         {
@@ -34,7 +34,7 @@ namespace Hacs.Viewer.Showcase
                         FogColour = new Color(0.70f, 0.75f, 0.80f), FogDensity = 0.0125f,
                         SkyTint = new Color(0.62f, 0.64f, 0.68f), SkyGround = new Color(0.70f, 0.75f, 0.80f), Atmosphere = 0.62f, SunSize = 0.015f, Exposure = 1.0f,
                     };
-                default:
+                case 2:
                     return new ShowcaseLook
                     {
                         Name = "Dusk",
@@ -42,6 +42,17 @@ namespace Hacs.Viewer.Showcase
                         AmbientSky = new Color(0.34f, 0.38f, 0.66f) * 0.95f, AmbientEquator = new Color(0.55f, 0.38f, 0.40f) * 0.75f, AmbientGround = new Color(0.26f, 0.20f, 0.22f) * 0.7f,
                         FogColour = new Color(0.60f, 0.42f, 0.42f), FogDensity = 0.0072f,
                         SkyTint = new Color(0.55f, 0.46f, 0.62f), SkyGround = new Color(0.60f, 0.42f, 0.42f), Atmosphere = 1.0f, SunSize = 0.05f, Exposure = 0.9f,
+                    };
+                default:
+                    // night: a pale moon low in a deep blue sky, the ground dark, and torches (point lights with shadows) round the fight
+                    return new ShowcaseLook
+                    {
+                        Name = "Night",
+                        SunColour = new Color(0.55f, 0.65f, 1.00f), SunIntensity = 0.28f, SunElevation = 32f, SunAzimuth = 210f, ShadowStrength = 0.85f,
+                        AmbientSky = new Color(0.10f, 0.14f, 0.28f), AmbientEquator = new Color(0.07f, 0.09f, 0.16f), AmbientGround = new Color(0.04f, 0.04f, 0.07f),
+                        FogColour = new Color(0.05f, 0.07f, 0.13f), FogDensity = 0.012f,
+                        SkyTint = new Color(0.18f, 0.24f, 0.45f), SkyGround = new Color(0.05f, 0.06f, 0.10f), Atmosphere = 0.35f, SunSize = 0.012f, Exposure = 0.34f,
+                        Torches = 4,
                     };
             }
         }
@@ -84,6 +95,14 @@ namespace Hacs.Viewer.Showcase
                     grain.intensity.Override(0.12f);
                     smh.shadows.Override(new Vector4(0.95f, 0.98f, 1.05f, 0f)); smh.midtones.Override(new Vector4(1f, 1f, 1f, 0f)); smh.highlights.Override(new Vector4(1f, 1f, 1f, 0f));
                     break;
+                case 3: // night: cold and dark, the torches' light bloomed, a heavy vignette
+                    bloom.threshold.Override(0.7f); bloom.intensity.Override(0.7f); bloom.scatter.Override(0.82f); bloom.tint.Override(new Color(1f, 0.78f, 0.55f));
+                    adjust.postExposure.Override(0.9f); adjust.contrast.Override(14f); adjust.saturation.Override(-6f);
+                    balance.temperature.Override(-12f); balance.tint.Override(4f);
+                    vignette.intensity.Override(0.5f); vignette.color.Override(new Color(0.01f, 0.01f, 0.03f));
+                    grain.intensity.Override(0.28f);
+                    smh.shadows.Override(new Vector4(0.85f, 0.92f, 1.2f, 0f)); smh.midtones.Override(new Vector4(1f, 1f, 1f, 0f)); smh.highlights.Override(new Vector4(1.2f, 1.0f, 0.82f, 0f));
+                    break;
                 default: // dusk: a red sun on the horizon, the sky violet, the shadows deep, strong bloom round the lit edges
                     bloom.threshold.Override(0.78f); bloom.intensity.Override(0.6f); bloom.scatter.Override(0.78f); bloom.tint.Override(new Color(1f, 0.7f, 0.6f));
                     adjust.postExposure.Override(0.8f); adjust.contrast.Override(10f); adjust.saturation.Override(14f); adjust.colorFilter.Override(new Color(1f, 0.93f, 0.95f));
@@ -105,5 +124,7 @@ namespace Hacs.Viewer.Showcase
         public Color FogColour; public float FogDensity;
         // Skybox/Procedural
         public Color SkyTint, SkyGround; public float Atmosphere, SunSize, Exposure;
+        /// <summary>How many torches (point lights with shadows) stand round the fight; 0 for none.</summary>
+        public int Torches;
     }
 }

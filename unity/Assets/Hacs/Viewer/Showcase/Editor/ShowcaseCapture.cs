@@ -17,13 +17,13 @@ namespace Hacs.Viewer.Showcase.Editor
     /// </summary>
     public static class ShowcaseCapture
     {
-        private const int Width = 1600, Height = 900;
+        private static int Width = 1600, Height = 900;
         // a job's frames of waiting after it is set up: the reflection probe's capture of the new sky, the camera's smoothing
         private const int Settle = 3;
 
         private struct Job
         {
-            public string Fight; public int Frame, Look; public ShotKind Shot; public string Name;
+            public string Fight; public int Frame, Look; public ShotKind Shot; public string Name; public int Preroll; public float Pan;
         }
 
         public static void Capture()
@@ -55,6 +55,18 @@ namespace Hacs.Viewer.Showcase.Editor
             Add("mounted", 300, 0, ShotKind.Tracking); Add("mounted", 300, 0, ShotKind.LowClose); Add("mounted", 300, 2, ShotKind.Tracking);
             Add("sarhu60", 420, 0, ShotKind.Wide); Add("sarhu60", 900, 0, ShotKind.Wide); Add("sarhu60", 420, 2, ShotKind.Wide); Add("sarhu60", 420, 0, ShotKind.Tracking);
 
+            if (Argument("-hero") != null)
+            {
+                // the hero shots (slice S1 round 2): the armoured duel close, the duel wide at night, the mounted fight at golden hour with dust and the camera's pan blurred, sarhu at dusk
+                jobs.Clear();
+                void Hero(string name, string fight, int frame, int look, ShotKind shot, int preroll = 0, float pan = 0)
+                    => jobs.Enqueue(new Job { Fight = fight, Frame = frame, Look = look, Shot = shot, Name = name, Preroll = preroll, Pan = pan });
+                Hero("hero1-duel-close", "duel", 150, 0, ShotKind.OverShoulder);
+                Hero("hero1b-duel-close", "duel", 150, 0, ShotKind.LowClose);
+                Hero("hero2-duel-night-wide", "duel", 150, 3, ShotKind.Wide);
+                Hero("hero3-mounted-golden", "mounted", 300, 0, ShotKind.Tracking, 45, 1.6f);
+                Hero("hero4-sarhu-dusk", "sarhu60", 420, 2, ShotKind.Wide, 45);
+            }
             string only = Argument("-only");
             if (only != null) { var kept = new Queue<Job>(); foreach (Job j in jobs) if (j.Name.Contains(only)) kept.Enqueue(j); jobs = kept; }
             if (Argument("-noPost") != null) director.SetPost(false);
@@ -63,7 +75,7 @@ namespace Hacs.Viewer.Showcase.Editor
             string open = null;
             bool have = false;
             Job job = default;
-            int stage = 0;
+            int stage = 0, rolled = 0;
             RunPerTick(() =>
             {
                 if (!have)
@@ -82,12 +94,35 @@ namespace Hacs.Viewer.Showcase.Editor
                     }
                     director.SetLook(job.Look);
                     director.SetShot(job.Shot);
-                    viewer.Playback.SeekFrame(job.Frame);
+                    director.Dust?.Clear();
+                    rolled = job.Frame - job.Preroll;
+                    viewer.Playback.SeekFrame(rolled);
                     viewer.SnapCamera();
                     stage++;
                     return true;
                 }
-                if (stage <= Settle) { viewer.SnapCamera(); viewer.DrawFrame(); director.Tick(); stage++; return true; }
+                if (rolled < job.Frame)
+                {
+                    // a run of frames before the one shot: the dust the feet and hooves raise in it is still in the air at the end
+                    rolled = Math.Min(job.Frame, rolled + 1);
+                    viewer.Playback.SeekFrame(rolled);
+                    viewer.DrawFrame();
+                    return true;
+                }
+                if (stage <= Settle)
+                {
+                    viewer.SnapCamera(); viewer.DrawFrame(); director.Tick(); stage++;
+                    if (stage > Settle && job.Pan != 0)
+                    {
+                        // one frame with the camera panned back (the way a tracking camera moves), so that the final frame's motion blur has a motion to blur
+                        Transform t = viewer.ViewCamera.transform;
+                        Vector3 at = t.position;
+                        t.position = at - t.right * job.Pan;
+                        viewer.ViewCamera.Render();
+                        t.position = at;
+                    }
+                    return true;
+                }
                 viewer.SnapCamera();
                 viewer.DrawFrame();
                 viewer.ViewCamera.Render();
@@ -157,11 +192,14 @@ namespace Hacs.Viewer.Showcase.Editor
 
         private static ShowcaseDirector OpenScene()
         {
+            string size = Argument("-size");
+            if (size != null) { string[] wh = size.Split('x'); Width = int.Parse(wh[0]); Height = int.Parse(wh[1]); }
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.OpenScene(ShowcaseBuilder.ScenePath);
             var director = UnityEngine.Object.FindAnyObjectByType<ShowcaseDirector>() ?? throw new InvalidOperationException("no ShowcaseDirector in " + ShowcaseBuilder.ScenePath);
+            director.Profile = ShowcaseProfile.Off(Argument("-off"));
             director.Begin();
-            foreach (string name in new[] { "Hacs/Showcase/Skinned", "Hacs/Showcase/Horse", "Hacs/Showcase/Instanced", "Hacs/Showcase/Props", "Hacs/Showcase/Ground", "Hacs/Showcase/Overlay" })
+            foreach (string name in new[] { "Hacs/Showcase/Skinned", "Hacs/Showcase/Horse", "Hacs/Showcase/Instanced", "Hacs/Showcase/Props", "Hacs/Showcase/Ground", "Hacs/Showcase/Overlay", "Hacs/Showcase/Face", "Hacs/Showcase/Helm", "Hacs/Showcase/Armour" })
             {
                 Shader shader = Shader.Find(name) ?? throw new InvalidOperationException("shader " + name + " is missing");
                 if (!ShaderUtil.ShaderHasError(shader)) continue;

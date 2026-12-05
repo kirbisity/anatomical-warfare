@@ -106,6 +106,7 @@ namespace Hacs.Viewer.Showcase.Editor
             var director = directorObject.AddComponent<ShowcaseDirector>();
             director.Configure(viewer, sun, probe, volume, profiles, skies);
             director.ConfigurePipeline(pipeline);
+            director.ConfigureRenderer(AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath));
             director.ConfigureShaders(S("Hacs/Showcase/Helm"), S("Hacs/Showcase/Armour"), null, S("Hacs/Showcase/SkyHidden"));
             EditorUtility.SetDirty(director);
 
@@ -155,6 +156,10 @@ namespace Hacs.Viewer.Showcase.Editor
             Set(po, "m_ShadowNormalBias", 2.0f);
             Set(po, "m_ReflectionProbeBlending", true);
             Set(po, "m_RequireDepthTexture", true);
+            Set(po, "m_AdditionalLightsRenderingMode", 1);           // per pixel (the night look's torches)
+            Set(po, "m_AdditionalLightsPerObjectLimit", 8);
+            Set(po, "m_AdditionalLightShadowsSupported", true);
+            Set(po, "m_AdditionalLightsShadowmapResolution", 4096);
             po.ApplyModifiedPropertiesWithoutUndo();
 
             // screen space ambient occlusion
