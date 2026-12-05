@@ -19,7 +19,9 @@ namespace Hacs.Viewer
     public sealed class RecordedJsFrames : IFrameSource
     {
         /// <summary>The version written now; <see cref="OldestVersion"/> is read too.</summary>
-        public const int Version = 6, OldestVersion = 1;
+        public const int Version = 8, OldestVersion = 1;
+        /// <summary>The version that added the EXPR block (slice G5c): each frame ends with <see cref="FaceExprFrame.Bytes"/> for each man drawn in full. (7 is another slice's, not read here.)</summary>
+        public const int ExprVersion = 8;
         /// <summary>HRPL v4's pose channels, in metres, radians or cycles (unity/Tools~/horserecord.mjs POSE_QUANTUM): a float32 constant, as the reader multiplies.</summary>
         public const float PoseQuantum = 0.001f;
         public const int KeyEvery = 32;
@@ -42,6 +44,9 @@ namespace Hacs.Viewer
         private readonly int[] _frameAt;
         private readonly int[] _fighterAt;
         private readonly int _frame0At;
+        // (v8, G5c: the EXPR block. _exprSlot[f] is fighter f's place in a frame's EXPR block, -1 for a man with none; _exprAt0 where frame 0's block starts.)
+        private readonly int[] _exprSlot;
+        private readonly int _exprCount, _exprAt0;
         private readonly List<int[]> _keys = new List<int[]>();
         // each buffer's working state (its absolute channels and the frame they are of), the source's own: a buffer is the caller's
         private readonly ConditionalWeakTable<FrameBuffer, Decoder> _decoders = new ConditionalWeakTable<FrameBuffer, Decoder>();
@@ -80,6 +85,23 @@ namespace Hacs.Viewer
         }
 
         public int ChannelStart(int fighter) => _channelStart[fighter];
+
+        /// <summary>Whether a frame has the faces' expression and rig targets (slice G5c, HRPL v8's EXPR block): only for the men drawn in full.</summary>
+        public bool HasExpr => _exprCount > 0;
+
+        /// <summary>Whether <paramref name="fighter"/> has an EXPR record (a man drawn in full, in a v8 file).</summary>
+        public bool HasExprFor(int fighter) => _exprSlot[fighter] >= 0;
+
+        /// <summary>The man's face at <paramref name="frame"/> (clamped to the frames there are) into <paramref name="into"/>; false (and nothing written) for a man with none. Allocation free.</summary>
+        public bool ReadExpr(int frame, int fighter, FaceExprFrame into)
+        {
+            int slot = _exprSlot[fighter];
+            if (slot < 0) return false;
+            frame = Math.Clamp(frame, 0, FrameCount - 1);
+            int block = frame > 0 ? _frameAt[frame] + _fighters.Length * MetaBytes + 2 * _channelsPerFrame : _exprAt0;
+            into.Read(_raw, block + slot * FaceExprFrame.Bytes);
+            return true;
+        }
 
         public byte FlagsAt(int frame, int fighter) => _raw[MetaAt(frame, fighter)];
 
@@ -124,7 +146,7 @@ namespace Hacs.Viewer
             if (raw.Length < 8 || raw[0] != 'H' || raw[1] != 'R' || raw[2] != 'P' || raw[3] != 'L') throw new InvalidDataException("not an HRPL replay");
             r.At = 4;
             int version = r.U16();
-            if (version < OldestVersion || version > Version) throw new InvalidDataException("HRPL version " + version + ", this reader reads " + OldestVersion + " to " + Version);
+            if (version < OldestVersion || version > Version || version == 7) throw new InvalidDataException("HRPL version " + version + ", this reader reads " + OldestVersion + " to " + Version);
             FileVersion = version;
             r.U16();
             StepHz = r.F32();
@@ -215,7 +237,11 @@ namespace Hacs.Viewer
             _channelsPerFrame = _channelStart[_fighters.Length];
             _fighterAt = new int[_fighters.Length];
             for (int f = 1; f < _fighters.Length; f++) _fighterAt[f] = _fighterAt[f - 1] + MetaBytes + 2 * (_channelStart[f] - _channelStart[f - 1]);
-            int frameBytes = _fighters.Length * MetaBytes + 2 * _channelsPerFrame;
+            _exprSlot = new int[_fighters.Length];
+            for (int f = 0; f < _fighters.Length; f++) _exprSlot[f] = version >= ExprVersion && _fighters[f].Body?.Base != null ? _exprCount++ : -1;
+            int exprBytes = _exprCount * FaceExprFrame.Bytes;
+            int fightersBytes = _fighters.Length * MetaBytes + 2 * _channelsPerFrame;
+            int frameBytes = fightersBytes + exprBytes;
 
             // the frames: where each lies, and the keyframes
             _frame0At = r.At;
@@ -226,6 +252,8 @@ namespace Hacs.Viewer
                 r.At += MetaBytes;
                 for (int c = _channelStart[f]; c < _channelStart[f + 1]; c++) state[c] = r.I32();
             }
+            _exprAt0 = r.At;
+            r.At += exprBytes;
             _keys.Add((int[])state.Clone());
             if (r.At + (long)(FrameCount - 1) * frameBytes > raw.Length) throw new InvalidDataException("the replay ends early");
             for (int frame = 1; frame < FrameCount; frame++)
