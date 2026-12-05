@@ -120,6 +120,14 @@ namespace Hacs.Sim.Engine
         [Lives(Lifetime.Scratch)] public double WatchFar = double.PositiveInfinity;
         [Lives(Lifetime.Scratch)] public List<string> DetailBefore = new List<string>();   // :5902
         [Lives(Lifetime.Scratch)] public OrderedSet<int> TargetedIds = new OrderedSet<int>();    // :5904
+        /// <summary>
+        /// :6238 `foeGrid = floorGrid()`: refilled by fillGrid at :6218 before measureNearestFoes reads it (a big fight's only). Internal: a
+        /// census type held only as scratch is no part of any record (the walks over a record's public fields do not meet it).
+        /// </summary>
+        [Lives(Lifetime.Scratch)] internal FloorGrid FoeGrid = new FloorGrid
+        {
+            Cell = 1, Count = 0, X = new double[0], Z = new double[0], Cells = new OrderedMap<double, List<double>>(), Found = new List<double>(),
+        };
 
         // ---- scratch ----
         [Lives(Lifetime.Scratch)] public double[] MotorAim = new double[3];           // :6592

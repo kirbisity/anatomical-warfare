@@ -1,0 +1,207 @@
+// src/physics/heat.js (slice C7.3a), whole: body heat and the cost of carrying armour (WORLD.heat). No module state in the source; the
+// fighter's heat is `fighter.heat` (the engine's Heat, its kit the engine's Kit). afflictions.js (C7.5a) is reached through placeholders
+// (RootsFeetPlaceholders) until the lead joins the slices. A number the source may read as undefined reads as NaN here (`N`).
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+
+namespace Hacs.Sim.Physics
+{
+    public static class HeatFns
+    {
+        private static double N(double? x) => x ?? double.NaN;
+
+        /// <summary>freshHeat(): a fighter's heat state, fresh: at the resting core, nothing drawn yet.</summary>
+        public static Heat FreshHeat(Config config) => new Heat { Core = config.World.Heat.Core, Last = 1, Debt = 0, Kit = null, ToSweat = 0 };
+
+        /// <summary>Saturation vapour pressure of water (kPa) at `celsius` (Magnus formula).</summary>
+        private static double Saturation(double celsius) => 0.6108 * JsMath.Exp((17.27 * celsius) / (celsius + 237.3));
+
+        /// <summary>climateOf(place): the air of a place (WORLD.heat.climates, the table's own object), temperate where the place is not named.</summary>
+        public static ConfigObject ClimateOf(Config config, string place)
+        {
+            CfgWorldHeatClimates climates = config.World.Heat.Climates;
+            return climates.Obj(place) ?? climates.Temperate;
+        }
+
+        /// <summary>evaporationShare(climate): how readily sweat evaporates in this air, as a share of temperate air's.</summary>
+        public static double EvaporationShare(Config config, ConfigObject climate) => EvaporationShare(config, N(climate.Num("air")), N(climate.Num("humidity")));
+
+        /// <summary>evaporationShare for an air given by its two numbers (the world's `climate`, or a table's).</summary>
+        public static double EvaporationShare(Config config, double air, double humidity)
+        {
+            CfgWorldHeat spec = config.World.Heat;
+            double skin = Saturation(spec.Skin);
+            return Gap(skin, air, humidity) / Gap(skin, spec.Reference.Air, spec.Reference.Humidity);
+        }
+
+        private static double Gap(double skin, double air, double humidity) => Js.Max(0, skin - humidity * Saturation(air));
+
+        /// <summary>coverAt(protection, region): a region's cover by his kit, 0..1: its armour's blunt or cut there.</summary>
+        private static double CoverAt(OutfitProtection protection, string region)
+        {
+            if (protection.Regions != null && protection.Regions.TryGetValue(region, out OutfitGuard own))
+                return Js.Max(0, Js.Min(1, Js.Max(own.Blunt ?? 0, own.Cut ?? 0)));
+            return Js.Max(0, Js.Min(1, Js.Max(protection.Has("blunt") ? protection.Blunt : 0, protection.Has("cut") ? protection.Cut : 0)));
+        }
+
+        /// <summary>
+        /// kitHeat(fighter): what his kit does to his heat and his breath, worked out once per kit (and again when his helmet is knocked off):
+        /// `cover`, `conductance` (W/K), `breath`, `armourKg` and `carriedKg`, `tissue` (afflictions.js tissueInsulation).
+        /// </summary>
+        public static Kit KitHeat(Config config, Fighter fighter)
+        {
+            BodyModel body = fighter.Body;
+            GearTraits gear = body.Gear;
+            CfgWorldHeat spec = config.World.Heat;
+            bool bare = fighter.HelmetOff != null;
+            string key = bare ? "bare" : "worn";
+            if (fighter.Heat.Kit != null && fighter.Heat.Kit.Key == key) return fighter.Heat.Kit;
+            OutfitProtection protection = gear.Protection;
+            CfgWorldHeatSkinShare share = spec.SkinShare;
+            // (`gear.protection ?? {}`: no protection reads every cover as 0.)
+            double cover = protection == null ? 0 : (bare ? 0 : share.Head * CoverAt(protection, "head")) + share.Trunk * CoverAt(protection, "torso") + share.Limb * CoverAt(protection, "limb");
+            // A layer worn under the kit (outfits.js UNDER_ARMOUR: double armour) is another garment: its cover adds to the coat's.
+            UnderArmourSpec under = gear.Under;
+            double layer = under != null ? (share.Trunk * under.Skin.Trunk + share.Limb * under.Skin.Limb) * Js.Max(N(under.Guard.Blunt), N(under.Guard.Cut)) : 0;
+            double clo = spec.Clothes + spec.Armour * (cover + layer);
+            double heightCm = (body.HeightM ?? 1.75) * 100;
+            double area = 0.007184 * JsMath.Pow(N(body.BodyMassKg), 0.425) * JsMath.Pow(heightCm, 0.725);
+            bool closed = !bare && (gear.HelmFace == "closed" || gear.HelmFace == "sealed");
+            double breath = (gear.Breastplate > 0 ? spec.Breath.Breastplate : 1) * (closed ? spec.Breath.ClosedHelm : 1);
+            // A load on the back is carried at the plain rate; a pack already lowers his aerobic (body.js `packed`) and is left out;
+            // a powered frame carries its own weight; the rest of the kit's mass is armour on his limbs and trunk.
+            double packKg = PackKg(body);
+            double carriedKg = gear.Assist != null ? 0 : Js.Max(0, gear.CarriedShare * N(body.BodyMassKg));
+            double armourKg = gear.Assist != null ? 0 : Js.Max(0, (body.GearKg ?? 0) - packKg - carriedKg);
+            double conductance = area / (spec.AirInsulation + clo * spec.Clo);
+            double tissue = RootsFeetPlaceholders.TissueInsulation(body, area);
+            fighter.Heat.Kit = new Kit { Key = key, Cover = cover, Area = area, Conductance = conductance, Breath = breath, ArmourKg = armourKg, CarriedKg = carriedKg, Tissue = tissue };
+            return fighter.Heat.Kit;
+        }
+
+        /// <summary>
+        /// `body.inputs?.outfit?.packKg ?? 0`. BodyOutfit has no `packKg` field yet (E3 adds it: flame.js:133 withTanks): a record holding one
+        /// does not load (the codec throws on a key no field binds), so every body the port can hold has none, and reads 0 as the source does.
+        /// </summary>
+        private static double PackKg(BodyModel body) => 0;
+
+        /// <summary>Metabolic power (W) of moving at `speed` m/s, per kg moved: walking or running (WORLD.heat walk, run).</summary>
+        private static double MovingWattsPerKg(CfgWorldHeat spec, double speed)
+        {
+            if (speed < spec.Still) return 0;
+            return (speed >= spec.RunFrom ? spec.Run : spec.Walk) * speed;
+        }
+
+        /// <summary>His horizontal speed over the ground (m/s); nothing in the saddle (the horse carries him).</summary>
+        private static double GroundSpeed(Fighter fighter)
+        {
+            if (fighter.Mount != null || fighter.State != FighterStates.Up) return 0;
+            double[] v = fighter.RootVelocity ?? new double[] { 0, 0 };
+            return JsMath.Hypot(v[0], v[1]);
+        }
+
+        /// <summary>loadWatts(fighter): the extra metabolic power (W) his armour and load cost him to move at his speed now.</summary>
+        public static double LoadWatts(Config config, Fighter fighter)
+        {
+            Kit kit = KitHeat(config, fighter);
+            CfgWorldHeat spec = config.World.Heat;
+            return MovingWattsPerKg(spec, GroundSpeed(fighter)) * (kit.ArmourKg * spec.ArmourPerKg + kit.CarriedKg * spec.CarriedPerKg);
+        }
+
+        /// <summary>
+        /// stepHeat(world, fighter, dt): before his recovery this step, the stamina his load costs him to move (drawn, never past empty) and the
+        /// heat of everything he has drawn since the last step. A machine neither tires nor warms.
+        /// </summary>
+        public static void StepHeat(World world, Fighter fighter, double dt)
+        {
+            Config config = world.Tables.Config;
+            Heat heat = fighter.Heat;
+            if (fighter.Body.Gear.Machine || fighter.State == FighterStates.Out)
+            {
+                heat.Last = fighter.Stamina;
+                heat.Debt = fighter.WindDebt;
+                return;
+            }
+            CfgWorldHeat spec = config.World.Heat;
+            Kit kit = KitHeat(config, fighter);
+            double aerobic = Js.Max(1e-6, N(fighter.Body.Aerobic));
+            double bodyKg = N(fighter.Body.BodyMassKg);
+            double speed = GroundSpeed(fighter);
+            // What he drew since the last step, less the wind knocked out of him (owed back, not spent). While he sprints (the player's
+            // run mode) what he draws is the run's, and its heat is reckoned below from his speed.
+            double knocked = Js.Max(0, fighter.WindDebt - heat.Debt);
+            bool runMode = JsValueRead.Truthy(fighter.RunMode);
+            double drawn = runMode ? 0 : Js.Max(0, heat.Last - fighter.Stamina - knocked);
+            // The armour's cost to move, on the game's scale for moving a body (WORLD.heat.loadDraw). Not in the player's sprint.
+            double loadKg = kit.ArmourKg * spec.ArmourPerKg + kit.CarriedKg * spec.CarriedPerKg;
+            if (loadKg > 0 && speed >= spec.Still && !runMode)
+            {
+                double draw = (spec.LoadDraw * (loadKg / bodyKg) * Js.Min(1, speed / spec.Sprint) * dt) / aerobic;
+                fighter.Stamina = Js.Max(Js.Min(0, fighter.Stamina), fighter.Stamina - draw);
+            }
+            // Moving his body and his load, in watts (the load's heat whatever its stamina).
+            double metabolic = (drawn * aerobic * spec.StaminaJoules) / dt + MovingWattsPerKg(spec, speed) * bodyKg + LoadWatts(config, fighter);
+            double made = spec.RestWatts * bodyKg + metabolic * (1 - spec.Efficiency);
+            // (`world.climate ?? climateOf(null)`: temperate air where the world names none.)
+            double air, humidity;
+            if (world.Climate != null)
+            {
+                air = world.Climate.Air;
+                humidity = world.Climate.Humidity;
+            }
+            else
+            {
+                air = spec.Climates.Temperate.Air;
+                humidity = spec.Climates.Temperate.Humidity;
+            }
+            double dry = kit.Conductance * (spec.Skin - air);
+            // (A record, read by no physics: the heat his dry skin could not lose, J since the fight began.)
+            heat.ToSweat = heat.ToSweat + Js.Max(0, made - dry) * dt;
+            double sweat = SweatWatts(config, heat.Core);
+            double evaporated = sweat * (1 - spec.EvapBlocked * kit.Cover) * EvaporationShare(config, air, humidity);
+            heat.Core = Js.Max(spec.Core, heat.Core + ((made - dry - evaporated) * dt) / (spec.HeatCapacity * bodyKg));
+            // His hands and feet in the cold (physics/afflictions.js): the blood his spare heat sends them, the air, his kit's cover.
+            RootsFeetPlaceholders.StepCold(world, fighter, kit, made, dry, dt);
+        }
+
+        /// <summary>sweatWatts(core): the sweat his core's heat calls for now, as W of evaporation.</summary>
+        public static double SweatWatts(Config config, double core)
+        {
+            CfgWorldHeat spec = config.World.Heat;
+            return Js.Min(spec.SweatMost, Js.Max(0, spec.SweatPerDegree * (core - spec.SweatFrom)));
+        }
+
+        /// <summary>heatMark(fighter): the bar as it leaves this step, for the next step's reading of what was drawn.</summary>
+        public static void HeatMark(Fighter fighter)
+        {
+            fighter.Heat.Last = fighter.Stamina;
+            fighter.Heat.Debt = fighter.WindDebt;
+        }
+
+        /// <summary>heatStrain(fighter): how far into heat strain he is, 0 (at or under strainFrom) to 1 (at the limit or past it).</summary>
+        public static double HeatStrain(Config config, Fighter fighter)
+        {
+            CfgWorldHeat spec = config.World.Heat;
+            double core = fighter.Heat != null ? fighter.Heat.Core : spec.Core;
+            return Js.Max(0, Js.Min(1, (core - spec.StrainFrom) / (spec.Limit - spec.StrainFrom)));
+        }
+
+        /// <summary>heatRecovery(fighter): his recovery's share for his heat and his breathing in his kit, his nausea, and his side's coming in worn.</summary>
+        public static double HeatRecovery(Config config, Fighter fighter)
+        {
+            CfgWorldHeat spec = config.World.Heat;
+            double breath = fighter.Heat?.Kit != null ? fighter.Heat.Kit.Breath : 1;
+            return breath * (1 - (1 - spec.RecoveryAtLimit) * HeatStrain(config, fighter)) * RootsFeetPlaceholders.NauseaRecovery(fighter) * (1 - config.World.Worn.Recovery * (fighter.Worn ?? 0));
+        }
+
+        /// <summary>heatStrength(fighter): his muscles' drive for his heat (1 to `weakFrom`, falling to `strengthAtLimit` at the limit), and for the cold in his hands.</summary>
+        public static double HeatStrength(Config config, Fighter fighter)
+        {
+            CfgWorldHeat spec = config.World.Heat;
+            double core = fighter.Heat != null ? fighter.Heat.Core : spec.Core;
+            double cold = RootsFeetPlaceholders.ColdStrength(fighter);
+            if (core <= spec.WeakFrom) return cold;
+            return cold * (1 - (1 - spec.StrengthAtLimit) * Js.Min(1, (core - spec.WeakFrom) / (spec.Limit - spec.WeakFrom)));
+        }
+    }
+}

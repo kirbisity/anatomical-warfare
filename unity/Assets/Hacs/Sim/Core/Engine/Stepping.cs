@@ -168,18 +168,18 @@ namespace Hacs.Sim.Engine
         }
 
         // ---- the phases: each is the source's lines, whole, ported by the slice named in design section 6 ----
-        static void Begin(World world) => throw new System.NotImplementedException();                  // :5079-5081
+        static void Begin(World world) => Physics.Timers.Begin(world);                                 // :5079-5081
         static void Press(World world, double dt) => throw new System.NotImplementedException();       // :5083
         static void Mire(World world, double dt) => throw new System.NotImplementedException();        // :5085
-        static void Prelude(World world, double dt) => throw new System.NotImplementedException();     // :5086-5118
+        static void Prelude(World world, double dt) => Physics.Roots.Prelude(world, dt);               // :5086-5118
         static void ChooseDetail(World world) => throw new System.NotImplementedException();           // :5119
         static void PhysicalMen(World world, double dt) => throw new System.NotImplementedException(); // :5120-5123
         /// <summary>:5124 `for (substep = 0; substep &lt; WORLD.substeps; ...)`: RunSubstep with h and time from Engine.Physics.H and world.Time.</summary>
         static void Substeps(World world, IPhaseProbe probe) => throw new System.NotImplementedException();
         static void Proxies(World world, double dt) => throw new System.NotImplementedException();     // :5195-5207
         static void HorseTimers(World world, double dt) => throw new System.NotImplementedException(); // :5208-5211
-        static void Aftermath(World world) => throw new System.NotImplementedException();              // :5212-5224
-        static void Props(World world, double dt) => throw new System.NotImplementedException();       // :5225
+        static void Aftermath(World world) => Physics.Balance.Aftermath(world);                         // :5212-5224
+        static void Props(World world, double dt) => Physics.Props.MoveProps(world, dt);               // :5225
         static void Debris(World world, double dt) => throw new System.NotImplementedException();      // :5226
         static void Arrows(World world, double dt) => throw new System.NotImplementedException();      // :5227
         static void Nets(World world, double dt) => throw new System.NotImplementedException();        // :5228
