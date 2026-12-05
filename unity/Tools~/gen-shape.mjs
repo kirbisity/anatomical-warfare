@@ -153,11 +153,23 @@ for (const name of OVERRIDES.RESERVED) nameOwner.set(name, null);
 const PARTIAL_FILLED = new Set(Object.values(OVERRIDES.NAMES));
 const CORE = join(ENGINE, '..');
 const clashes = [];
+// The spec types' census view is provisional until E1 (Specs.Fields.g.cs, in Hacs.Sim.Engine); C6a declares the owners (Hacs.Sim.Gear):
+// those two of one name are listed (review.provisionalClashes), not refused, until E1 binds the owners.
+const SPEC_ROOTS = ['world.fighters[].weapon.spec', 'world.fighters[].shield.spec', 'world.fighters[].body.gear', 'memo.setSpecs<>'];
+const underSpec = (path) => SPEC_ROOTS.some((root) => path === root || path.startsWith(`${root}.`) || path.startsWith(`${root}<`) || path.startsWith(`${root}[`));
+const specNames = new Set(Object.entries(OVERRIDES.NAMES).filter(([label]) => underSpec(label)).map(([, name]) => name));
+const provisionalClashes = [];
+// The owner's namespace of each such name: there (and in a file of it) the name is the owner's type, not the provisional one.
+const ownerNamespace = {};
 for (const file of readdirSync(CORE, { recursive: true }).filter((name) => name.endsWith('.cs') && !name.endsWith('.Fields.g.cs'))) {
   const text = readFileSync(join(CORE, file), 'utf8');
   const engine = file.startsWith(`Engine${sep}`);
   for (const match of text.matchAll(/\b(?:class|struct|enum|interface|delegate\s+\w+)\s+(\w+)/g)) {
-    if (PARTIAL_FILLED.has(match[1]) && !engine) clashes.push(`${match[1]} (Core/${file.replace(/\\/g, '/')})`);
+    const bodyModel = match[1] === 'BodyModel' && file.startsWith(`Body${sep}BodyModel`);
+    if (PARTIAL_FILLED.has(match[1]) && !engine && !bodyModel && specNames.has(match[1])) {
+      provisionalClashes.push(`${match[1]} (Core/${file.replace(/\\/g, '/')})`);
+      ownerNamespace[match[1]] = /\bnamespace\s+([\w.]+)/.exec(text)[1];
+    } else if (PARTIAL_FILLED.has(match[1]) && !engine && !bodyModel) clashes.push(`${match[1]} (Core/${file.replace(/\\/g, '/')})`);
     if (!PARTIAL_FILLED.has(match[1])) nameOwner.set(match[1], null);
   }
 }
@@ -300,6 +312,7 @@ function undecidedValue(path) {
   return 'JsValue';
 }
 
+const addedKeys = [];
 const camel = (name) => name[0].toLowerCase() + name.slice(1);
 const classes = [];
 for (const cls of order) {
@@ -336,6 +349,12 @@ for (const cls of order) {
     if (flags.any.size) attrs.push(`JsAny(${[...flags.any].sort().map((t) => `typeof(${t})`).join(', ')})`);
     fields.push({ key, name: fieldName, type, attrs, init: flags.startsNull && !absent ? ' = JsValue.Null' : '', seen: seenOf(slot) + (absent ? '|absent' : ''), integer: slot.prims.has('number') && slot.integer });
   }
+  // Keys the corpus never showed there but the source puts there (reviewed, shape-overrides ADDED): optional, of the owner's type.
+  for (const [key, added] of Object.entries(OVERRIDES.ADDED[path] ?? {})) {
+    if (cls.keys.has(key)) throw new Error(`overrides ADDED: ${path}.${key} is in the census now: drop it from ADDED`);
+    fields.push({ key, name: pascal(key), type: added.type, attrs: ['Js(Optional = true)'], seen: `never (ADDED: ${added.why})`, integer: false, init: '' });
+    addedKeys.push({ path: `${path}.${key}`, type: added.type, why: added.why });
+  }
   classes.push({ name, path, labels: cls.labels, instances: cls.visits, fields });
 }
 
@@ -358,8 +377,6 @@ for (const [label, name] of Object.entries(OVERRIDES.NAMES)) {
 const BODY = join(ROOT, 'unity', 'Assets', 'Hacs', 'Sim', 'Core', 'Body');
 // The spec types are C6a's (lead decision): their census fields go in a file of their own, provisional, to be deleted (and
 // SPEC_ROOTS emptied) when C6a's declarations land; until then the snapshot round trip needs them.
-const SPEC_ROOTS = ['world.fighters[].weapon.spec', 'world.fighters[].shield.spec', 'world.fighters[].body.gear', 'memo.setSpecs<>'];
-const underSpec = (path) => SPEC_ROOTS.some((root) => path === root || path.startsWith(`${root}.`) || path.startsWith(`${root}<`) || path.startsWith(`${root}[`));
 const GROUPS = [
   { file: 'Specs.Fields.g.cs', match: underSpec },
   { file: 'BodyModel.Fields.g.cs', dir: BODY, match: (path) => path === 'world.fighters[].body' },
@@ -412,7 +429,7 @@ for (const cls of classes) for (const field of cls.fields) typeCounts[field.type
 const provisional = classes.filter((cls) => OVERRIDES.PROVISIONAL[cls.name] || fileOf(cls) === 'Specs.Fields.g.cs').map((cls) => cls.name);
 const shape = {
   version: 1,
-  provisional: { until: 'E1', types: provisional },
+  provisional: { until: 'E1', types: provisional, owners: Object.fromEntries(Object.entries(ownerNamespace).sort(([a], [b]) => (a < b ? -1 : 1))) },
   source: 'unity/Tools~/gen-shape.mjs (census of the probe root over the corpus; decisions in unity/Tools~/shape-overrides.mjs)',
   frozen: '37c54d48',
   corpus: ran,
@@ -427,6 +444,7 @@ const shape = {
     mixed: mixed.length,
     nullAndUndefined: bothNulls.length,
     unseen: unseen.length,
+    added: addedKeys.length,
     sharedPlaces: sharedList.length,
     fieldTypes: Object.fromEntries(Object.entries(typeCounts).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))),
   },
@@ -438,6 +456,8 @@ const shape = {
     dictionaries: order.filter((cls) => cls.kind === 'o' && classInfo(cls).as === 'dict').map((cls) => ({ path: spaths.get(cls), why: classInfo(cls).why, keysSeen: cls.keys.size })),
     emptyRecords: classes.filter((cls) => cls.fields.length === 0 && !cls.unseen).map((cls) => cls.path),
     unseen,
+    added: addedKeys,
+    provisionalClashes,
   },
   shared: sharedList,
   classes: classes.map((cls) => ({ name: cls.name, path: cls.path, labels: cls.labels.slice(0, 8), instances: cls.instances, fields: cls.fields.map((field) => ({ key: field.key, name: field.name, type: field.type, seen: field.seen })) })),

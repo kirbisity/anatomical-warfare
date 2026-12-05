@@ -10,8 +10,8 @@
    "WeaponSpec",
    "Protection",
    "Under",
-   "HandCover",
-   "FootCover",
+   "GearTraitsHandCover",
+   "GearTraitsFootCover",
    "Cover",
    "Gaps",
    "Helmet",
@@ -67,7 +67,12 @@
    "Heels",
    "Extra",
    "Makeup"
-  ]
+  ],
+  "owners": {
+   "OutfitSpec": "Hacs.Sim",
+   "ShieldSpec": "Hacs.Sim",
+   "WeaponSpec": "Hacs.Sim"
+  }
  },
  "source": "unity/Tools~/gen-shape.mjs (census of the probe root over the corpus; decisions in unity/Tools~/shape-overrides.mjs)",
  "frozen": "37c54d48",
@@ -237,13 +242,14 @@
   "walks": 30812,
   "objectsInTheLargestWalk": 132242,
   "generatedClasses": 234,
-  "fields": 2063,
+  "fields": 2064,
   "dictionaries": 27,
   "sided": 8,
   "undecided": 98,
   "mixed": 13,
   "nullAndUndefined": 26,
   "unseen": 2,
+  "added": 1,
   "sharedPlaces": 527,
   "fieldTypes": {
    "Aged": 1,
@@ -322,7 +328,6 @@
    "Fireproof": 1,
    "Fits": 1,
    "Flank": 1,
-   "FootCover": 1,
    "Formations": 1,
    "Fracture": 1,
    "From": 1,
@@ -331,11 +336,13 @@
    "Gaps": 2,
    "GapsUnder": 1,
    "GearTraits": 1,
+   "GearTraitsFootCover": 1,
+   "GearTraitsHandCover": 1,
    "Goal": 1,
    "Grip": 1,
    "Guard": 1,
+   "Hacs.Sim.Body.BodyBuild": 1,
    "HalfSword": 1,
-   "HandCover": 1,
    "Handling": 1,
    "Harm": 1,
    "Head": 1,
@@ -1147,6 +1154,18 @@
     "path": "engine.ai.headcount",
     "why": "ai.js:932-942, set and cleared inside thinkEach: null at every step boundary"
    }
+  ],
+  "added": [
+   {
+    "path": "world.fighters[].body.inputs.build",
+    "type": "Hacs.Sim.Body.BodyBuild",
+    "why": "body.js:921-997 a fixed build (robots, animals); C6a's BodyBuild"
+   }
+  ],
+  "provisionalClashes": [
+   "OutfitSpec (Core/Gear/OutfitsTables.g.cs)",
+   "WeaponSpec (Core/Gear/WeaponsTables.g.cs)",
+   "ShieldSpec (Core/Gear/WeaponsTables.g.cs)"
   ]
  },
  "shared": [
@@ -11485,6 +11504,12 @@
      "name": "Leads",
      "type": "bool?",
      "seen": "boolean|absent"
+    },
+    {
+     "key": "build",
+     "name": "Build",
+     "type": "Hacs.Sim.Body.BodyBuild",
+     "seen": "never (ADDED: body.js:921-997 a fixed build (robots, animals); C6a's BodyBuild)"
     }
    ]
   },
@@ -11571,14 +11596,14 @@
     {
      "key": "handCover",
      "name": "HandCover",
-     "type": "HandCover",
-     "seen": "null|object:HandCover"
+     "type": "GearTraitsHandCover",
+     "seen": "null|object:GearTraitsHandCover"
     },
     {
      "key": "footCover",
      "name": "FootCover",
-     "type": "FootCover",
-     "seen": "null|object:FootCover"
+     "type": "GearTraitsFootCover",
+     "seen": "null|object:GearTraitsFootCover"
     },
     {
      "key": "cover",
@@ -14213,7 +14238,7 @@
    ]
   },
   {
-   "name": "HandCover",
+   "name": "GearTraitsHandCover",
    "path": "world.fighters[].body.gear.handCover",
    "labels": [
     "world.fighters[].body.gear.handCover"
@@ -14241,7 +14266,7 @@
    ]
   },
   {
-   "name": "FootCover",
+   "name": "GearTraitsFootCover",
    "path": "world.fighters[].body.gear.footCover",
    "labels": [
     "world.fighters[].body.gear.footCover"

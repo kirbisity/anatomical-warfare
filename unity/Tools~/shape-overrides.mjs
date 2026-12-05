@@ -53,6 +53,15 @@ export const PROVISIONAL = {
 };
 
 /**
+ * Keys the corpus never shows at a place but the source puts there, with the type their owner declares (listed in shape.json
+ * review.added; the generator fails once the census sees one, so it is then typed from the census).
+ */
+export const ADDED = {
+  // body.js:921-997 the robots' and animals' fixed `build` (no corpus fight has one); C6a's type; joints.js:173 shoulderRangeOf reads it.
+  'world.fighters[].body.inputs': { build: { type: 'Hacs.Sim.Body.BodyBuild', why: 'body.js:921-997 a fixed build (robots, animals); C6a\'s BodyBuild' } },
+};
+
+/**
  * Named classes the corpus never shows one object of, and why. Declared without fields (the hand-written Engine types name them);
  * the codec throws on any key it meets in one. Their fields wait for a corpus that holds them.
  */

@@ -150,9 +150,14 @@ namespace Hacs.Menu
                 int start = _i;
                 if (Peek('-')) _i++;
                 while (_i < _s.Length && "0123456789.eE+-".IndexOf(_s[_i]) >= 0) _i++;
-                if (!double.TryParse(_s.Substring(start, _i - start), NumberStyles.Float, CultureInfo.InvariantCulture, out double number))
+                try
+                {
+                    return JsNumber.Parse(_s.Substring(start, _i - start));   // not double.Parse: see JsNumber
+                }
+                catch (FormatException)
+                {
                     throw Fail("bad number");
-                return number;
+                }
             }
         }
     }

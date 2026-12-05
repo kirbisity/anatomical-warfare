@@ -1041,9 +1041,9 @@ namespace Hacs.Sim.Engine
         public double Value;
     }
 
-    /// <summary>world.fighters[].body.inputs: 24 keys.</summary>
+    /// <summary>world.fighters[].body.inputs: 25 keys.</summary>
     // PROVISIONAL until slice E1: the body's inputs; C4a's Body.BodyInputs owns it. Only Core/Engine and the tests may name it (ArchitectureTests).
-    [JsKeys("name,sex,heightCm,frame,age,exercise,calories,style,skill,look,outfit,accessories,training,bodyFat,aptitude,rankUnit,polity,simple,mounted,rosterKey,undealt,charging,hero,leads")]
+    [JsKeys("name,sex,heightCm,frame,age,exercise,calories,style,skill,look,outfit,accessories,training,bodyFat,aptitude,rankUnit,polity,simple,mounted,rosterKey,undealt,charging,hero,leads,build")]
     public sealed partial class BodyInputsRecord
     {
         public string Name;
@@ -1070,6 +1070,7 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public double? Charging;
         [Js(Optional = true)] public bool? Hero;
         [Js(Optional = true)] public bool? Leads;
+        [Js(Optional = true)] public Hacs.Sim.Body.BodyBuild Build;
     }
 
     /// <summary>world.fighters[].body.bone: 5 keys.</summary>

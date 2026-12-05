@@ -242,8 +242,7 @@ namespace Hacs.Sim.Tests
                     if (ForEach.IsMatch(lines[i]) && !raw[i].Contains("// js-for-of")) yield return file + ":" + (i + 1) + ": foreach (JS iterators re-read the length each turn: use an index loop, or mark // js-for-of)";
             }
             bool engine = relative.StartsWith("Engine/", StringComparison.Ordinal);
-            // (Engine/Fighter.cs declares the BodyModel stub until C6a moves it to Body/BodyModel*.cs: delete that exemption then.)
-            bool bodyModel = (relative.StartsWith("Body/BodyModel", StringComparison.Ordinal) && relative.EndsWith(".cs", StringComparison.Ordinal)) || relative == "Engine/Fighter.cs";
+            bool bodyModel = relative.StartsWith("Body/BodyModel", StringComparison.Ordinal) && relative.EndsWith(".cs", StringComparison.Ordinal);
             string[] codeLines = code.Split('\n');
             for (int i = 0; i < codeLines.Length; i++)
             {
@@ -257,7 +256,7 @@ namespace Hacs.Sim.Tests
         /// named only under Core/Engine/ and in gen-shape's own Body/BodyModel.Fields.g.cs (and the tests): slice E1 replaces them by the
         /// table kinds their owners declare, so no module may come to depend on them.
         /// </summary>
-        private static IEnumerable<string> ProvisionalViolations(string file, string source, IReadOnlyList<string> provisional)
+        private static IEnumerable<string> ProvisionalViolations(string file, string source, IReadOnlyList<string> provisional, OrderedMap<string, string> owners = null)
         {
             string path = file.Replace('\\', '/');
             int core = path.IndexOf(CoreFolder, StringComparison.Ordinal);
@@ -267,9 +266,16 @@ namespace Hacs.Sim.Tests
             // They are Hacs.Sim.Engine types: a file reaches them only through that namespace (a using, a qualified name, or being in it).
             if (!EngineNamespace.IsMatch(code)) yield break;
             string[] lines = code.Split('\n');
-            for (int i = 0; i < lines.Length; i++)
-                for (int t = 0; t < provisional.Count; t++)
+            for (int t = 0; t < provisional.Count; t++)
+            {
+                // A name another slice's type also has (shape.json provisional.owners): in that type's namespace or one inside it (an
+                // enclosing namespace's type is found before a using's), or in a file using it (both usings and the bare name would not
+                // compile: CS0104), the name is that type.
+                if (owners != null && owners.TryGetValue(provisional[t], out string owner)
+                    && Regex.IsMatch(code, @"\bnamespace\s+" + Regex.Escape(owner) + @"(?:\.[\w.]+)?\s*[;{]|\busing\s+" + Regex.Escape(owner) + @"\s*;")) continue;
+                for (int i = 0; i < lines.Length; i++)
                     if (Regex.IsMatch(lines[i], TypeUse(provisional[t]))) yield return file + ":" + (i + 1) + ": " + provisional[t] + " is provisional until E1 (only Core/Engine may name it)";
+            }
         }
 
         /// <summary>
@@ -288,23 +294,37 @@ namespace Hacs.Sim.Tests
 
         private static readonly Regex EngineNamespace = new Regex(@"\b(?:Hacs\.Sim\.)?Engine\b(?!/)|\busing\s+static\s+Hacs\.Sim\.Engine\b");
 
-        private static List<string> ProvisionalTypes()
-        {
-            DataNode shape = Data.Parse(File.ReadAllText(Path.Combine(SimFiles.Root, "Core", "Engine", "shape.json")), "shape.json");
-            var names = new List<string>();
-            IReadOnlyList<DataNode> types = shape["provisional"]["types"].Items;
-            for (int i = 0; i < types.Count; i++) names.Add(types[i].Text());
-            return names;
-        }
+        private static DataNode Provisional() =>
+            Data.Parse(File.ReadAllText(Path.Combine(SimFiles.Root, "Core", "Engine", "shape.json")), "shape.json")["provisional"];
 
         [Test]
         public void ProvisionalEngineTypesAreNamedOnlyUnderCoreEngine()
         {
-            List<string> provisional = ProvisionalTypes();
+            DataNode node = Provisional();
+            var provisional = new List<string>();
+            IReadOnlyList<DataNode> types = node["types"].Items;
+            for (int i = 0; i < types.Count; i++) provisional.Add(types[i].Text());
+            var owners = new OrderedMap<string, string>();
+            foreach (var owner in node["owners"].Members) owners[owner.Key] = owner.Value.Text(); // js-for-of
             Assert.That(provisional, Does.Contain("PunchSpec").And.Contain("BodyInputsRecord").And.Contain("WeaponSpec").And.Contain("GearTraits").And.Contain("OutfitSpec"));
             string[] files = Directory.GetFiles(Path.Combine(SimFiles.Root, "Core"), "*.cs", SearchOption.AllDirectories);
-            var violations = files.SelectMany(f => ProvisionalViolations(f, File.ReadAllText(f), provisional)).ToList();
+            var violations = files.SelectMany(f => ProvisionalViolations(f, File.ReadAllText(f), provisional, owners)).ToList();
             Assert.That(violations, Is.Empty);
+        }
+
+        [Test]
+        public void ProvisionalEngineTypes_AnOwnersNamespaceNamesItsOwn()
+        {
+            const string core = "C:\\x\\unity\\Assets\\Hacs\\Sim\\Core\\";
+            var provisional = new List<string> { "WeaponSpec" };
+            var owners = new OrderedMap<string, string>();
+            owners["WeaponSpec"] = "Hacs.Sim.Gear";
+            const string inGear = "using Hacs.Sim.Engine;\nnamespace Hacs.Sim.Gear\n{\n    public WeaponSpec Spec;\n}";
+            Assert.That(ProvisionalViolations(core + "Gear\\WeaponsTables.g.cs", inGear, provisional, owners), Is.Empty);
+            Assert.That(ProvisionalViolations(core + "Physics\\Press.cs", "using Hacs.Sim.Engine;\nusing Hacs.Sim.Gear;\nWeaponSpec w = null;", provisional, owners), Is.Empty);
+            Assert.That(ProvisionalViolations(core + "Physics\\Press.cs", "using Hacs.Sim.Engine;\nnamespace Hacs.Sim.Physics {\nWeaponSpec w = null; }", provisional, owners), Is.Not.Empty, "only the Engine's is reachable here");
+            owners["WeaponSpec"] = "Hacs.Sim";
+            Assert.That(ProvisionalViolations(core + "Physics\\Press.cs", "using Hacs.Sim.Engine;\nnamespace Hacs.Sim.Physics {\nWeaponSpec w = null; }", provisional, owners), Is.Empty, "Hacs.Sim.WeaponSpec is found before the using's");
         }
 
         [TestCase("Moves.cs", "public double Reach(PunchSpec spec) => 0; using Hacs.Sim.Engine;")]
@@ -358,7 +378,8 @@ namespace Hacs.Sim.Tests
             Assert.That(SourceViolations(core + "Body\\BodyModel.cs", "public sealed partial class BodyModel { }"), Is.Empty);
             Assert.That(SourceViolations(core + "Body\\BodyModelTables.cs", "partial class BodyModel { }"), Is.Empty);
             Assert.That(SourceViolations(core + "Moves.cs", "interface IMovesFighter { } class WorldView { } // class Fighter"), Is.Empty, "other names and comments are fine");
-            Assert.That(SourceViolations(core + "Engine\\Sim.cs", "partial class BodyModel { }"), Is.Not.Empty, "BodyModel is not an Engine type (only the Fighter.cs stub, until C6a)");
+            Assert.That(SourceViolations(core + "Engine\\Sim.cs", "partial class BodyModel { }"), Is.Not.Empty, "BodyModel is declared only in Core/Body/BodyModel*.cs");
+            Assert.That(SourceViolations(core + "Engine\\Fighter.cs", "partial class BodyModel { }"), Is.Not.Empty, "the Fighter.cs stub's exemption is gone (C6a moved it)");
         }
 
         [TestCase("var x = Math.Round(y);", 1)]

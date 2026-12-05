@@ -87,8 +87,11 @@ As built (S1):
 | `IconElement` | `VisualElement` | Draws an icon from `icons.json` with `Painter2D`, stroke = resolved `color` |
 | `CornerBrackets`, `DiamondRule` | `VisualElement` | The gold L-corners and the diamond rule |
 | `MenuBackdrop` | `VisualElement` | Poster crossfade, drift and veil, paced by `posters.json` (timeline in Core `BackdropTimeline`); `Seek(seconds)` is deterministic; `SetGroup` picks the screen's posters; no embers |
-| `HomeScreen` | UXML + USS + controller | The home screen; raises `Chosen(HomeAction)`; sizes from Core `HomeLayout`, letter-spacing from Core `Tracking` (`<cspace>`). In S4 only Battle navigates (to a placeholder); the other cards log `[menu] <action>: no screen yet` until their screens exist |
-| `LevelsScreen` | UXML + USS + controller | Battle Mode: custom card, tutorial card, war cards |
+| `HomeScreen` | UXML + USS + controller | The home screen; raises `Chosen(HomeAction)`; sizes from Core `HomeLayout`, letter-spacing from Core `Tracking` (`<cspace>`). Only Battle navigates (to `LevelsScreen`); the other cards log `[menu] <action>: no screen yet` until their screens exist |
+| `ScreenHead` | UXML + USS + helper | The head of every screen but the home (Back, title between `FlankRule`s, line); a screen includes `ScreenHead.uxml` as an `<ui:Instance>` (with `style="width: 100%; max-width: 980px;"`), wraps it, and calls `Bind` and `Layout`; sizes from Core `ScreenLayout` |
+| `FlankRule` | `VisualElement` | The half rule beside a title (fading line, lozenge) |
+| `LevelsScreen` | UXML + USS + controller | Battle Mode (menu.js `levels()`): custom card, tutorial card (yard/battle switch, Start), war cards with picture, emblems, count; grid from Core `LevelsLayout`, emblems from Core `Emblems`. Raises `Back`, `CustomChosen`, `TutorialStarted(part)`, `WarChosen(key)`; the router logs the last three until their screens exist. A war's own screen (`branchScreen`) is not built yet |
+| `Gradients.ScreenGround()` | texture | The ground every screen but the home has over the backdrop (`boxer.css` L2624); the router gives it to a pushed screen unless `ownGround` |
 | `MenuRouter` | `MonoBehaviour` | Owns the `UIDocument`, loads data from serialized TextAssets, swaps screens, Back, sets the breakpoint classes (Core `Breakpoints`) |
 | `Hacs.Menu.Editor` | Editor asmdef | `MenuSceneBuilder` (builds `Scenes/Menu.unity` and the PanelSettings), `MenuCapture` (`-executeMethod` PNG render) |
 

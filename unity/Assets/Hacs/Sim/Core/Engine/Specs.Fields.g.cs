@@ -24,8 +24,8 @@ namespace Hacs.Sim.Engine
         public string Metal;
         public Under Under;
         public bool Deflects;
-        public HandCover HandCover;
-        public FootCover FootCover;
+        public GearTraitsHandCover HandCover;
+        public GearTraitsFootCover FootCover;
         public Cover Cover;
         public bool HeadLocked;
         public double SkillFactor;
@@ -154,7 +154,7 @@ namespace Hacs.Sim.Engine
 
     /// <summary>world.fighters[].body.gear.handCover: 3 keys.</summary>
     [JsKeys("blunt,cut,pierce")]
-    public sealed partial class HandCover
+    public sealed partial class GearTraitsHandCover
     {
         public double Blunt;
         public double Cut;
@@ -163,7 +163,7 @@ namespace Hacs.Sim.Engine
 
     /// <summary>world.fighters[].body.gear.footCover: 3 keys.</summary>
     [JsKeys("blunt,cut,pierce")]
-    public sealed partial class FootCover
+    public sealed partial class GearTraitsFootCover
     {
         public double Blunt;
         public double Cut;

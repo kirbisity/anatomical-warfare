@@ -341,7 +341,17 @@
     display: none;
 }
 
-.very-short .row.second {
+/* .titles gap 8 -> 4 (L2516): the spacing between its items (the title's, the line's and the rule's margins are that gap, plus their own).
+   The title is first with the initials gone, so only its own 4px (L1979) is above it. .row.second keeps its 10px (L1855); L2519 is plates to links only. */
+.very-short .title {
+    margin-top: 4px;
+}
+
+.very-short .lede {
+    margin-top: 4px;
+}
+
+.very-short .rule {
     margin-top: 6px;
 }
 

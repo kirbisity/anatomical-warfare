@@ -12,6 +12,9 @@ namespace Hacs.Menu.Tests
 
         public static string Read(string file) => File.ReadAllText(Path.Combine(Directory, file));
 
+        /// <summary>A golden file the source's own code computed (Tests/Golden, written by unity/Tools~/export-menu-golden.mjs).</summary>
+        public static string ReadGolden(string file) => File.ReadAllText(Path.Combine(Directory, "..", "Tests", "Golden", file));
+
         public static Strings LoadStrings(Lang lang) => Strings.FromJson(Read("ui-strings.json"), Read("names.json"), lang);
 
         public static MenuCatalog Catalog() => MenuCatalog.FromJson(Read("catalog.json"));

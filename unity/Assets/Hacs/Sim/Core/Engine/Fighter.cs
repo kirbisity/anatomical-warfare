@@ -23,11 +23,6 @@ namespace Hacs.Sim.Engine
     {
     }
 
-    /// <summary>buildBody's result (body.js:1117). Fields: Fighter.Fields.g.cs; C6 builds it.</summary>
-    public sealed partial class BodyModel
-    {
-    }
-
     /// <summary>`fighter.state` (physics.js:173, :5369, :6461-6572, :11887). Strings, as the source and the snapshot have them.</summary>
     public static class FighterStates
     {
