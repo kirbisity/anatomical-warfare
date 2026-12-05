@@ -112,6 +112,35 @@ namespace Hacs.Sim.Tests
             Assert.That(again.SaveProbe(back, Lifetime.Step).ToJson(), Is.EqualTo(saved), "save, load, save: the same text");
         }
 
+        /// <summary>
+        /// E2: a class the source writes in more than one key order ([JsKeyOrders] without a key): a new object takes an order the source
+        /// wrote for the keys it holds. handling.js:87, a bow: `{ canHold, holdLoad, speed, draw, drawEnergy, drawTime }`; :96, any other
+        /// weapon: `{ canHold, holdLoad, speed, draw: 1, drawTime: 1 }` (the census met :96 first, so [JsKeys] puts drawTime before drawEnergy).
+        /// </summary>
+        [Test]
+        public void ANewObjectOfAClassWithSeveralKeyOrdersWritesTheSourcesOrder()
+        {
+            var codec = new SnapshotCodec(T);
+            World world = codec.LoadProbe(Duel("000-before-begin.json"));
+            world.Fighters[0].Weapon.Handling = new Handling { CanHold = true, HoldLoad = 0.5, Speed = 0.8, Draw = 0.9, DrawEnergy = 0.7, DrawTime = 1.25 };
+            world.Fighters[1].Weapon.Handling = new Handling { CanHold = true, HoldLoad = 0.5, Speed = 1, Draw = 1, DrawTime = 1 };
+            SnapshotDoc saved = codec.SaveProbe(world, Lifetime.Step);
+            Assert.That(HandlingKeys(saved, 0), Is.EqualTo(new[] { "canHold", "holdLoad", "speed", "draw", "drawEnergy", "drawTime" }), "a bow's (handling.js:87)");
+            Assert.That(HandlingKeys(saved, 1), Is.EqualTo(new[] { "canHold", "holdLoad", "speed", "draw", "drawTime" }), "any other weapon's (handling.js:96)");
+        }
+
+        private static List<string> HandlingKeys(SnapshotDoc doc, int man)
+        {
+            SnapshotRow row = doc.Rows[doc.Root];
+            string[] steps = { "world", "fighters", null, "weapon", "handling" };
+            for (int s = 0; s < steps.Length; s++)
+            {
+                SnapshotValue next = steps[s] == null ? row.Values[man] : row.Values[row.Keys.IndexOf(steps[s])];
+                row = doc.Rows[next.Row];
+            }
+            return row.Keys;
+        }
+
         /// <summary>The OUTFITS entry whose protection.bullet is <paramref name="bullet"/> itself, or null.</summary>
         private static string TableBullet(OutfitProtectionBullet bullet)
         {

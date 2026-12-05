@@ -185,7 +185,8 @@ namespace Hacs.Sim.Engine
             var orders = (JsKeyOrdersAttribute)type.GetCustomAttribute(typeof(JsKeyOrdersAttribute), false);
             if (orders != null)
             {
-                if (!binding.ByKey.TryGetValue(orders.Discriminator, out binding.Discriminator)) throw new InvalidOperationException(type.Name + ": [JsKeyOrders] by " + orders.Discriminator + ", which no field binds");
+                // By a key's value (an event's kind), or by none ("": the orders of every object of the class, under the kind "").
+                if (orders.Discriminator.Length > 0 && !binding.ByKey.TryGetValue(orders.Discriminator, out binding.Discriminator)) throw new InvalidOperationException(type.Name + ": [JsKeyOrders] by " + orders.Discriminator + ", which no field binds");
                 binding.Orders = new OrderedMap<string, List<KeyOrder>>();
                 for (int i = 0; i + 1 < orders.KindsAndOrders.Length; i += 2)
                 {
@@ -210,7 +211,7 @@ namespace Hacs.Sim.Engine
         private static bool Encodable(Type type)
         {
             Type plain = Nullable.GetUnderlyingType(type) ?? type;
-            if (IsNumeric(plain) || plain == typeof(bool) || plain == typeof(string) || plain == typeof(JsValue) || plain == typeof(JsFunction)) return true;
+            if (IsNumeric(plain) || plain == typeof(bool) || plain == typeof(string) || plain == typeof(JsValue) || plain == typeof(JsFunction) || plain.IsEnum) return true;
             if (plain.IsArray) return Encodable(plain.GetElementType());
             if (IsGeneric(plain, typeof(List<>)) || IsGeneric(plain, typeof(OrderedSet<>)) || IsGeneric(plain, typeof(TableMap<>))) return Encodable(plain.GetGenericArguments()[0]);
             if (IsGeneric(plain, typeof(OrderedMap<,>))) return Encodable(plain.GetGenericArguments()[0]) && Encodable(plain.GetGenericArguments()[1]);
@@ -233,6 +234,23 @@ namespace Hacs.Sim.Engine
         // ---- shapes of C# types ----------------------------------------------------------------------------------------------
 
         private static bool IsGeneric(Type type, Type definition) => type.IsGenericType && type.GetGenericTypeDefinition() == definition;
+
+        /// <summary>An enum member's JS string (E2): its name, first letter small (SolidShape.Slab is `slab`, terrain.js's `shape`).</summary>
+        private static string EnumText(Type type, object value)
+        {
+            string name = Enum.GetName(type, value);
+            if (name == null) throw new InvalidOperationException("snapshot: " + type.Name + " has no member for this value");
+            return char.ToLowerInvariant(name[0]) + name.Substring(1);
+        }
+
+        /// <summary>The member of <paramref name="type"/> whose JS string is <paramref name="text"/>, or null.</summary>
+        private static object EnumOf(Type type, string text)
+        {
+            string[] names = Enum.GetNames(type);
+            for (int i = 0; i < names.Length; i++)
+                if (char.ToLowerInvariant(names[i][0]) + names[i].Substring(1) == text) return Enum.Parse(type, names[i]);
+            return null;
+        }
 
         private static Type TypedElement(string name)
         {
@@ -690,6 +708,7 @@ namespace Hacs.Sim.Engine
                     case string s: return value.Kind == SnapshotValueKind.String && value.Text == s;
                     case bool b: return value.Kind == SnapshotValueKind.Bool && (value.Row != 0) == b;
                     case JsFunction _: return value.Kind == SnapshotValueKind.Function;
+                    case Enum member: return value.Kind == SnapshotValueKind.String && value.Text == EnumText(member.GetType(), member);
                 }
                 if (held.GetType().IsValueType)
                 {
@@ -724,6 +743,12 @@ namespace Hacs.Sim.Engine
                         if (plain != typeof(bool)) throw Fail("a boolean where a " + type.Name + " is declared");
                         return value.Row != 0;
                     case SnapshotValueKind.String:
+                        if (plain.IsEnum)
+                        {
+                            object member = EnumOf(plain, value.Text);
+                            if (member == null) throw Fail("\"" + value.Text + "\" is no member of " + plain.Name);
+                            return member;
+                        }
                         if (type != typeof(string)) throw Fail("a string where a " + type.Name + " is declared");
                         return value.Text;
                     case SnapshotValueKind.Function:
@@ -825,6 +850,7 @@ namespace Hacs.Sim.Engine
                     case JsValue any: return EncodeAny(any, context);
                 }
                 Type type = value.GetType();
+                if (type.IsEnum) return SnapshotValue.Of(EnumText(type, value));
                 if (type.IsValueType)
                 {
                     if (!IsNumeric(type)) throw new InvalidOperationException("snapshot: cannot write a " + type.Name);
@@ -1053,7 +1079,8 @@ namespace Hacs.Sim.Engine
             /// </summary>
             private bool KindOrderRow(SnapshotRow row, object value, TypeBinding binding)
             {
-                if (!(binding.Discriminator.Field.GetValue(value) is string kind) || !binding.Orders.TryGetValue(kind, out List<KeyOrder> orders)) return false;
+                string kind = binding.Discriminator == null ? "" : binding.Discriminator.Field.GetValue(value) as string;
+                if (kind == null || !binding.Orders.TryGetValue(kind, out List<KeyOrder> orders)) return false;
                 KeyOrder best = null;
                 for (int o = 0; o < orders.Count; o++)
                 {

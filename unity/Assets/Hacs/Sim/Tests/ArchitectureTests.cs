@@ -309,9 +309,27 @@ namespace Hacs.Sim.Tests
             // E1 retired every provisional type (the census places are typed as their owners' classes, gen-shape OWNED_ELSEWHERE); the scan
             // stays for any a later census names. (E0 asserted PunchSpec, BodyInputsRecord, WeaponSpec, GearTraits and OutfitSpec listed.)
             Assert.That(provisional, Is.Empty);
+            Assert.That(ProvisionalViolationsInCore(provisional, owners), Is.Empty);
+        }
+
+        /// <summary>The scan of the test above over every file of Core, for the given provisional list.</summary>
+        private static List<string> ProvisionalViolationsInCore(IReadOnlyList<string> provisional, OrderedMap<string, string> owners)
+        {
             string[] files = Directory.GetFiles(Path.Combine(SimFiles.Root, "Core"), "*.cs", SearchOption.AllDirectories);
-            var violations = files.SelectMany(f => ProvisionalViolations(f, File.ReadAllText(f), provisional, owners)).ToList();
-            Assert.That(violations, Is.Empty);
+            return files.SelectMany(f => ProvisionalViolations(f, File.ReadAllText(f), provisional, owners)).ToList();
+        }
+
+        /// <summary>
+        /// E2: the scan above, over the real tree, with a list that names a type modules do use: it finds them (with the list empty it could
+        /// never fail). Engine's generated Weapon (a fighter's weapon, Fighter.Fields.g.cs) is what Gear/Weapons.cs CreateWeapon returns.
+        /// </summary>
+        [Test]
+        public void ProvisionalEngineTypesScan_FindsASyntheticProvisionalTypeInTheTree()
+        {
+            List<string> found = ProvisionalViolationsInCore(new List<string> { "Weapon" }, new OrderedMap<string, string>());
+            Assert.That(found, Is.Not.Empty);
+            Assert.That(found.Exists(v => v.Replace('\\', '/').Contains("/Core/Gear/Weapons.cs:")), Is.True, string.Join("; ", found));
+            Assert.That(found.TrueForAll(v => !v.Replace('\\', '/').Contains("/Core/Engine/")), Is.True, "Core/Engine may name it");
         }
 
         [Test]

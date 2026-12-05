@@ -198,12 +198,14 @@ export class Census {
     const prototype = Object.getPrototypeOf(value);
     if (prototype !== Object.prototype && prototype !== null) throw new Error(`census: an object of class ${prototype?.constructor?.name} at ${label}`);
     // E1: an object with a string `kind` (an event, a move ...): the key orders seen per kind, and per kind which keys were present
-    // holding null or undefined (gen-shape KEY_ORDERS: how the source writes a kind's keys).
-    if (typeof value.kind === 'string') {
+    // holding null or undefined (gen-shape KEY_ORDERS: how the source writes a kind's keys). E2: every other object too, under the
+    // kind '' (gen-shape sourceOrder: a declaration order that holds every order the class was seen in, where one does).
+    {
       const root = this.find(cls);
       root.orders ??= new Map();
-      let byKind = root.orders.get(value.kind);
-      if (!byKind) root.orders.set(value.kind, (byKind = { orders: new Map(), nullish: {} }));
+      const by = typeof value.kind === 'string' ? value.kind : '';
+      let byKind = root.orders.get(by);
+      if (!byKind) root.orders.set(by, (byKind = { orders: new Map(), nullish: {} }));
       const order = Object.keys(value).join(',');
       byKind.orders.set(order, (byKind.orders.get(order) ?? 0) + 1);
       for (const key of Object.keys(value)) {

@@ -67,6 +67,8 @@ export const OWNER_FILES = {
   'gen-body.mjs': ['Body/BodyTables.g.cs', 'Body/BodyInputs.cs'],
   'gen-pose.mjs': ['Body/PoseTables.g.cs'],
   'gen-moves.mjs': ['MovesTypes.g.cs'],
+  // Not a generator: C3a's hand-written terrain (TerrainData, Solid, the SolidShape enum held as its JS string).
+  'Physics/Terrain.cs (C3a)': ['Physics/Terrain.cs'],
 };
 
 /**
@@ -95,6 +97,8 @@ export const OWNED_ELSEWHERE = {
   'world.fighters[].body.gear.mounted': { like: 'OutfitSpec.mounted', generator: 'gen-outfits.mjs', why: 'outfits.js:4521 `spec.mounted ?? null`' },
   'world.fighters[].body.gear.quiver': { like: 'OutfitSpec.quiver', generator: 'gen-outfits.mjs', why: 'outfits.js:4528 `spec.quiver ?? null`' },
   'world.fighters[].body.gear.assist': { like: 'OutfitSpec.assist', generator: 'gen-outfits.mjs', why: 'outfits.js:4535 `spec.assist ?? null`' },
+  // E2: one type for the terrain kind, C3a's, which memo.groundPlans is keyed by (EngineState.cs); world.groundFields<>.plan.terrain is the same object.
+  'world.arena.terrain': { type: 'TerrainData', generator: 'Physics/Terrain.cs (C3a)', why: 'physics/terrain.js:184 createTerrain; groundplan.js:73 keys its plans by it' },
 };
 
 /** Generated stand-ins for types other slices own, and their owner (E0 had PunchSpec, BodyInputsRecord; E1 bound them to their owners). */
@@ -113,7 +117,6 @@ export const ADDED = {};
  * the codec throws on any key it meets in one. Their fields wait for a corpus that holds them.
  */
 export const UNSEEN = {
-  // (world.arena.terrain, never seen either, a stage's: C3a's Hacs.Sim.Physics.TerrainData, which memo.groundPlans is keyed by.)
   'world.groundFields<>.plan': 'groundplan.js makeGroundPlan, only on a stage\'s terrain; no corpus fight is on a stage',
   'engine.ai.headcount': 'ai.js:932-942, set and cleared inside thinkEach: null at every step boundary',
 };

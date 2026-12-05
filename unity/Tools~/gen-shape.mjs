@@ -242,6 +242,10 @@ function checkSlot(slot, type, path, generator, seen) {
     else if (kind === 'o' && (as.kind === 'tablemap' || as.kind === 'map')) for (const [key, s] of cls.keys) checkSlot(s, as.of, `${path}.${key}`, generator, seen);
     else if ((kind === 'a' && (as.kind === 'array' || as.kind === 'list')) || (kind === 't' && as.kind === 'array')) {
       if (cls.elem && kind === 'a') checkSlot(cls.elem, as.of, `${path}[]`, generator, seen);
+    } else if (kind === 'm' && as.kind === 'map' && as.key) {
+      // A JS Map (E2: a terrain's grid, cell key -> solids): its keys and values against the owner's OrderedMap<K, V>.
+      if (cls.mkey) checkSlot(cls.mkey, as.key, `${path}<key>`, generator, seen);
+      if (cls.mval) checkSlot(cls.mval, as.of, `${path}<>`, generator, seen);
     } else ownedFailures.push(`${path}: the census saw a${kind === 'o' ? 'n object' : ` ${{ a: 'n array', t: ' typed array', s: ' Set', m: ' Map' }[kind]}`}; the owner's type (${generator}) is ${JSON.stringify(as)}`);
   }
 }
@@ -263,7 +267,7 @@ function checkClass(cls, owner, path, generator, seen) {
       ownedFailures.push(`${path}.${key}: the census saw this key; ${owner} (${generator}) has no such key`);
       continue;
     }
-    checkSlot(slot, parseType(field.type, field.any), `${path}.${key}`, generator, seen);
+    checkSlot(slot, parseType(field.type, field.any, ownerClasses.enums), `${path}.${key}`, generator, seen);
   }
 }
 for (const [path, owned] of Object.entries(OVERRIDES.OWNED_ELSEWHERE)) {
@@ -278,7 +282,7 @@ for (const [path, owned] of Object.entries(OVERRIDES.OWNED_ELSEWHERE)) {
     const field = ownerClasses.get(owner)?.keys.get(key);
     if (!field) throw new Error(`OWNED_ELSEWHERE ${path}: no ${owned.like} in ${owned.generator}'s output`);
     ownedLike.set(path, field);
-    checkSlot(slot, parseType(field.type, field.any), path, owned.generator, seen);
+    checkSlot(slot, parseType(field.type, field.any, ownerClasses.enums), path, owned.generator, seen);
     continue;
   }
   checkSlot(slot, { kind: 'class', name: owned.type }, path, owned.generator, seen);
@@ -427,6 +431,8 @@ function undecidedValue(path) {
 }
 
 const addedKeys = [];
+// E2: the classes seen in more than one key order that their first-seen order does not hold (sourceOrder).
+const keyOrderReview = [];
 const camel = (name) => name[0].toLowerCase() + name.slice(1);
 const classes = [];
 for (const cls of order) {
@@ -478,27 +484,93 @@ for (const cls of order) {
     fields.push({ key, name: pascal(key), type: added.type, attrs: ['Js(Optional = true)'], seen: `never (ADDED: ${added.why})`, integer: false, init: '', note: 'COMPILE-ONLY (ADDED): never in the census; E1 adds an animal or robot fight to the corpus' });
     addedKeys.push({ path: `${path}.${key}`, type: added.type, why: added.why, compileOnly: 'until the census sees it: E1 adds an animal or robot fight to the corpus' });
   }
-  classes.push({ name, path, labels: cls.labels, instances: cls.visits, fields, orders: keyOrdersOf(cls, path, fields) });
+  // The declaration order, and [JsKeyOrders]: per kind for KEY_ORDERS classes (events), per shape where the shape gives the order.
+  const sourced = OVERRIDES.KEY_ORDERS[path] ? { fields } : sourceOrder(cls, name, path, fields);
+  classes.push({ name, path, labels: cls.labels, instances: cls.visits, fields: sourced.fields, orders: keyOrdersOf(cls, path, fields, sourced.byShape) });
+}
+
+/**
+ * E2: the declaration order ([JsKeys]: the order a new object writes its keys in) for a class whose objects the census saw in more than
+ * one key order. Every order seen says each of its keys comes before the ones after it; where no two orders disagree on a pair, one
+ * order holds every order seen as a subsequence (the pairs' topological order, ties by first seen): a new object of any shape then writes
+ * the source's order (handling.js:87 a bow's `draw, drawEnergy, drawTime`, where :96, met first, has no drawEnergy). Where two orders
+ * disagree but each key set (shape) was seen in one order only, the shape gives the order: [JsKeyOrders("")] lists them (`byShape`).
+ * Where one key set was seen in two orders, the order is the object's history (the keys set during the fight, in the order they were
+ * set), which no declaration can give: the first-seen order stays, and the class is listed for the slice that makes such objects
+ * (insertion order kept at run time, as TableRecord.SetKey does). Every class handled here is in review.keyOrders. KEY_ORDERS classes
+ * (events) are ordered per kind instead. Returns { fields, byShape }.
+ */
+function sourceOrder(cls, name, path, fields) {
+  const orders = new Map();
+  for (const byKind of cls.orders?.values() ?? []) for (const [order, count] of byKind.orders) if (order !== '') orders.set(order, (orders.get(order) ?? 0) + count);
+  if (orders.size < 2) return { fields };
+  const rank = new Map(fields.map((field, at) => [field.key, at]));
+  const held = (order) => order.split(',').every((key, at, keys) => at === 0 || rank.get(keys[at - 1]) < rank.get(key));
+  if ([...orders.keys()].every(held)) return { fields };
+  // Each key's successors over every order seen; a pair seen both ways is a conflict.
+  const after = new Map(fields.map((field) => [field.key, new Set()]));
+  for (const order of orders.keys()) {
+    const keys = order.split(',');
+    for (let i = 0; i < keys.length; i += 1) for (let j = i + 1; j < keys.length; j += 1) after.get(keys[i]).add(keys[j]);
+  }
+  let conflicts = 0;
+  for (const [key, later] of after) for (const other of later) if (after.get(other).has(key)) conflicts += 1;
+  const sets = new Map();
+  for (const order of orders.keys()) {
+    const set = order.split(',').sort().join(',');
+    sets.set(set, (sets.get(set) ?? 0) + 1);
+  }
+  const entry = { name, path, orders: orders.size, keySets: sets.size, keySetsInTwoOrders: [...sets.values()].filter((n) => n > 1).length };
+  if (conflicts && entry.keySetsInTwoOrders === 0) {
+    keyOrderReview.push({ ...entry, conflictingPairs: conflicts / 2, declared: 'first seen; a new object writes the order of its shape ([JsKeyOrders(""), ...])' });
+    return { fields, byShape: true };
+  }
+  if (conflicts) {
+    keyOrderReview.push({ ...entry, conflictingPairs: conflicts / 2, declared: 'first seen (the order is the object\'s history: kept at run time by the slice that makes one)' });
+    return { fields };
+  }
+  const before = new Map(fields.map((field) => [field.key, 0]));
+  for (const later of after.values()) for (const key of later) before.set(key, before.get(key) + 1);
+  const out = [];
+  const left = [...fields];
+  while (left.length) {
+    const at = left.findIndex((field) => before.get(field.key) === 0);
+    const [next] = left.splice(at, 1);
+    out.push(next);
+    for (const key of after.get(next.key)) before.set(key, before.get(key) - 1);
+  }
+  keyOrderReview.push({ ...entry, conflictingPairs: 0, declared: 'every order seen, as one (no two disagree)' });
+  return { fields: out };
 }
 
 /**
  * A class whose key order the source picks by a key's value (shape-overrides KEY_ORDERS: an event's `kind`): per value, every order
  * the census saw, most seen first, each key marked as the source wrote it nullish there (`:u` undefined, `:n` null, `:b` either);
- * [JsKeyOrders] (SnapshotCodec: a new object writes its kind's order). Null for any other class.
+ * [JsKeyOrders] (SnapshotCodec: a new object writes its kind's order). `byShape` (sourceOrder): every order of the class under the kind
+ * '' (by no key). Null for any other class.
  */
-function keyOrdersOf(cls, path, fields) {
+function keyOrdersOf(cls, path, fields, byShape) {
   const by = OVERRIDES.KEY_ORDERS[path];
-  if (!by) return null;
-  if (!cls.orders) throw new Error(`gen-shape: KEY_ORDERS ${path}: the census has no key orders there (rerun the census)`);
+  if (!by && !byShape) return null;
+  if (!cls.orders) throw new Error(`gen-shape: ${path}: the census has no key orders there (rerun the census)`);
+  const marked = (order, nullish) => order.split(',').map((key) => (nullish[key] ? `${key}:${nullish[key][0]}` : key)).join(',');
+  const mostSeenFirst = (orders) => [...orders].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  if (!by) {
+    const orders = new Map();
+    const nullish = {};
+    for (const byKind of cls.orders.values()) {
+      for (const [order, count] of byKind.orders) if (order !== '') orders.set(order, (orders.get(order) ?? 0) + count);
+      for (const [key, seenAs] of Object.entries(byKind.nullish)) nullish[key] = nullish[key] && nullish[key] !== seenAs ? 'both' : seenAs;
+    }
+    const out = [];
+    for (const [order] of mostSeenFirst(orders)) out.push('', marked(order, nullish));
+    return { by: '', pairs: out };
+  }
   if (!fields.some((field) => field.key === by)) throw new Error(`gen-shape: KEY_ORDERS ${path} by ${by}: no such key`);
   const out = [];
   for (const kind of [...cls.orders.keys()].sort()) {
     const { orders, nullish } = cls.orders.get(kind);
-    const sorted = [...orders].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
-    for (const [order] of sorted) {
-      const marked = order.split(',').map((key) => (nullish[key] ? `${key}:${nullish[key][0]}` : key)).join(',');
-      out.push(kind, marked);
-    }
+    for (const [order] of mostSeenFirst(orders)) out.push(kind, marked(order, nullish));
   }
   return { by, pairs: out };
 }
@@ -608,6 +680,12 @@ const shape = {
     added: addedKeys,
     // The places typed by the kinds' owners (the subset check passed: every key the census saw there is the owner's).
     ownedElsewhere: Object.entries(OVERRIDES.OWNED_ELSEWHERE).map(([path, owned]) => ({ path, owner: owned.type ?? owned.like, generator: owned.generator, why: owned.why })),
+    // E2: the classes seen in key orders their first-seen order does not hold: declared in one order holding them all, or (pairs seen both
+    // ways) left first-seen, the order being the object's history (sourceOrder).
+    keyOrders: keyOrderReview,
+    // The walks the census skipped: a man cut through the trunk is two halves, each Object.create(him) (physics.js:9996), which no
+    // snapshot holds (simsnapshot.js:60 throws; PARITY source findings). What the halves hold is not in the census.
+    halved: ran.filter((fight) => fight.skippedWalks).map((fight) => ({ fight: fight.fight, skippedWalks: fight.skippedWalks, why: 'a man cut in halves (physics.js:9996 trunkHalf, Object.create)' })),
   },
   shared: sharedList,
   classes: classes.map((cls) => ({ name: cls.name, path: cls.path, labels: cls.labels.slice(0, 8), instances: cls.instances, fields: cls.fields.map((field) => ({ key: field.key, name: field.name, type: field.type, seen: field.seen })) })),

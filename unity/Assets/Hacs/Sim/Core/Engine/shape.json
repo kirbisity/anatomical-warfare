@@ -309,11 +309,11 @@
  "totals": {
   "walks": 35753,
   "objectsInTheLargestWalk": 132242,
-  "generatedClasses": 203,
-  "fields": 1791,
+  "generatedClasses": 201,
+  "fields": 1762,
   "dictionaries": 27,
   "sided": 8,
-  "undecided": 76,
+  "undecided": 75,
   "mixed": 4,
   "nullAndUndefined": 29,
   "unseen": 1,
@@ -334,7 +334,6 @@
    "AlongWall": 1,
    "Ambush": 1,
    "Arena": 2,
-   "ArenaTerrain": 2,
    "ArmourWear": 1,
    "ArrowProjectile": 1,
    "Avoid": 1,
@@ -390,6 +389,7 @@
    "GroundPlan": 1,
    "GroundWay": 1,
    "Hacs.Sim.Body.BodyInputs": 1,
+   "Hacs.Sim.Physics.TerrainData": 2,
    "HalfSword": 1,
    "HandCover": 1,
    "HandStep": 1,
@@ -404,7 +404,7 @@
    "Inner": 1,
    "Intent": 1,
    "JsFunction": 2,
-   "JsValue": 73,
+   "JsValue": 72,
    "JumpBody": 1,
    "Keep": 1,
    "Kit": 1,
@@ -415,7 +415,6 @@
    "Life": 1,
    "LimbCache": 1,
    "LimbKg": 1,
-   "List<ArenaTerrainSolid>": 1,
    "List<Arrow>": 1,
    "List<Capsule>": 1,
    "List<CapsuleCacheList>": 2,
@@ -459,7 +458,6 @@
    "Near": 1,
    "NearMisses": 1,
    "OrderedMap<JsValue, JsValue>": 1,
-   "OrderedMap<double, List<ArenaTerrainSolid>>": 1,
    "OrderedMap<double, List<double>>": 1,
    "OrderedMap<double, Pair>": 1,
    "OrderedMap<double, double[]>": 2,
@@ -565,17 +563,17 @@
    "WornStandard": 1,
    "Wounds": 1,
    "Yielded": 1,
-   "bool": 64,
+   "bool": 61,
    "bool?": 101,
    "byte[]": 3,
-   "double": 568,
+   "double": 548,
    "double?": 302,
-   "double[]": 175,
+   "double[]": 173,
    "float[]": 8,
    "int": 1,
    "int?": 1,
    "int[]": 5,
-   "string": 158
+   "string": 157
   }
  },
  "review": {
@@ -866,10 +864,6 @@
    },
    {
     "path": "world.fighters[].alongWall.wall.cover",
-    "seen": "null"
-   },
-   {
-    "path": "world.arena.terrain.solids[].id",
     "seen": "null"
    },
    {
@@ -1189,6 +1183,206 @@
     "owner": "OutfitSpec.assist",
     "generator": "gen-outfits.mjs",
     "why": "outfits.js:4535 `spec.assist ?? null`"
+   },
+   {
+    "path": "world.arena.terrain",
+    "owner": "TerrainData",
+    "generator": "Physics/Terrain.cs (C3a)",
+    "why": "physics/terrain.js:184 createTerrain; groundplan.js:73 keys its plans by it"
+   }
+  ],
+  "keyOrders": [
+   {
+    "name": "World",
+    "path": "world",
+    "orders": 142,
+    "keySets": 137,
+    "keySetsInTwoOrders": 5,
+    "conflictingPairs": 14,
+    "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
+   },
+   {
+    "name": "Arena",
+    "path": "world.arena",
+    "orders": 10,
+    "keySets": 9,
+    "keySetsInTwoOrders": 1,
+    "conflictingPairs": 1,
+    "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
+   },
+   {
+    "name": "Fighter",
+    "path": "world.fighters[]",
+    "orders": 1025,
+    "keySets": 702,
+    "keySetsInTwoOrders": 181,
+    "conflictingPairs": 352,
+    "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
+   },
+   {
+    "name": "Works",
+    "path": "world.arena.works",
+    "orders": 7,
+    "keySets": 7,
+    "keySetsInTwoOrders": 0,
+    "conflictingPairs": 1,
+    "declared": "first seen; a new object writes the order of its shape ([JsKeyOrders(\"\"), ...])"
+   },
+   {
+    "name": "Prop",
+    "path": "world.props[]",
+    "orders": 2,
+    "keySets": 2,
+    "keySetsInTwoOrders": 0,
+    "conflictingPairs": 0,
+    "declared": "every order seen, as one (no two disagree)"
+   },
+   {
+    "name": "Debris",
+    "path": "world.debris[]",
+    "orders": 6,
+    "keySets": 6,
+    "keySetsInTwoOrders": 0,
+    "conflictingPairs": 0,
+    "declared": "every order seen, as one (no two disagree)"
+   },
+   {
+    "name": "Horse",
+    "path": "world.horses[]",
+    "orders": 33,
+    "keySets": 27,
+    "keySetsInTwoOrders": 5,
+    "conflictingPairs": 14,
+    "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
+   },
+   {
+    "name": "Formation",
+    "path": "world.formations<>",
+    "orders": 5,
+    "keySets": 5,
+    "keySetsInTwoOrders": 0,
+    "conflictingPairs": 0,
+    "declared": "every order seen, as one (no two disagree)"
+   },
+   {
+    "name": "Intent",
+    "path": "world.fighters[].intent",
+    "orders": 71,
+    "keySets": 50,
+    "keySetsInTwoOrders": 10,
+    "conflictingPairs": 38,
+    "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
+   },
+   {
+    "name": "Weapon",
+    "path": "world.fighters[].weapon",
+    "orders": 37,
+    "keySets": 19,
+    "keySetsInTwoOrders": 9,
+    "conflictingPairs": 11,
+    "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
+   },
+   {
+    "name": "Finisher",
+    "path": "world.fighters[].finisher",
+    "orders": 4,
+    "keySets": 4,
+    "keySetsInTwoOrders": 0,
+    "conflictingPairs": 0,
+    "declared": "every order seen, as one (no two disagree)"
+   },
+   {
+    "name": "Wounds",
+    "path": "world.horses[].wounds",
+    "orders": 30,
+    "keySets": 20,
+    "keySetsInTwoOrders": 7,
+    "conflictingPairs": 6,
+    "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
+   },
+   {
+    "name": "Drill",
+    "path": "world.formations<>.drill",
+    "orders": 7,
+    "keySets": 7,
+    "keySetsInTwoOrders": 0,
+    "conflictingPairs": 0,
+    "declared": "every order seen, as one (no two disagree)"
+   },
+   {
+    "name": "Injury",
+    "path": "world.fighters[].injuries[]",
+    "orders": 2,
+    "keySets": 2,
+    "keySetsInTwoOrders": 0,
+    "conflictingPairs": 0,
+    "declared": "every order seen, as one (no two disagree)"
+   },
+   {
+    "name": "Handling",
+    "path": "world.fighters[].weapon.handling",
+    "orders": 3,
+    "keySets": 3,
+    "keySetsInTwoOrders": 0,
+    "conflictingPairs": 0,
+    "declared": "every order seen, as one (no two disagree)"
+   },
+   {
+    "name": "Soft",
+    "path": "world.arena.works.soft[]",
+    "orders": 2,
+    "keySets": 1,
+    "keySetsInTwoOrders": 1,
+    "conflictingPairs": 7,
+    "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
+   },
+   {
+    "name": "Ditch",
+    "path": "world.arena.works.ditches[]",
+    "orders": 2,
+    "keySets": 2,
+    "keySetsInTwoOrders": 0,
+    "conflictingPairs": 0,
+    "declared": "every order seen, as one (no two disagree)"
+   },
+   {
+    "name": "CapsuleCacheList",
+    "path": "world.fighters[].capsuleCache.list[]",
+    "orders": 4,
+    "keySets": 4,
+    "keySetsInTwoOrders": 0,
+    "conflictingPairs": 0,
+    "declared": "every order seen, as one (no two disagree)"
+   },
+   {
+    "name": "Phase",
+    "path": "world.horses[].gaits[].phase",
+    "orders": 4,
+    "keySets": 1,
+    "keySetsInTwoOrders": 1,
+    "conflictingPairs": 5,
+    "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
+   },
+   {
+    "name": "GridWorksSoft",
+    "path": "world.walkFields<>.grid.works.soft[]",
+    "orders": 2,
+    "keySets": 1,
+    "keySetsInTwoOrders": 1,
+    "conflictingPairs": 2,
+    "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
+   }
+  ],
+  "halved": [
+   {
+    "fight": "scenario:ronin47",
+    "skippedWalks": 85,
+    "why": "a man cut in halves (physics.js:9996 trunkHalf, Object.create)"
+   },
+   {
+    "fight": "scenario:shiroyama",
+    "skippedWalks": 11,
+    "why": "a man cut in halves (physics.js:9996 trunkHalf, Object.create)"
    }
   ]
  },
@@ -4306,8 +4500,8 @@
     {
      "key": "terrain",
      "name": "Terrain",
-     "type": "ArenaTerrain",
-     "seen": "object:ArenaTerrain|absent"
+     "type": "Hacs.Sim.Physics.TerrainData",
+     "seen": "object:Hacs.Sim.Physics.TerrainData|absent"
     },
     {
      "key": "drop",
@@ -7408,58 +7602,6 @@
    ]
   },
   {
-   "name": "ArenaTerrain",
-   "path": "world.arena.terrain",
-   "labels": [
-    "world.fighters[].arena.terrain"
-   ],
-   "instances": 3861,
-   "fields": [
-    {
-     "key": "solids",
-     "name": "Solids",
-     "type": "List<ArenaTerrainSolid>",
-     "seen": "array"
-    },
-    {
-     "key": "sea",
-     "name": "Sea",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "cell",
-     "name": "Cell",
-     "type": "double",
-     "seen": "number(int)"
-    },
-    {
-     "key": "grid",
-     "name": "Grid",
-     "type": "OrderedMap<double, List<ArenaTerrainSolid>>",
-     "seen": "Map"
-    },
-    {
-     "key": "stamp",
-     "name": "Stamp",
-     "type": "double",
-     "seen": "number(int)"
-    },
-    {
-     "key": "normal",
-     "name": "Normal",
-     "type": "double[]",
-     "seen": "array"
-    },
-    {
-     "key": "ceilings",
-     "name": "Ceilings",
-     "type": "bool",
-     "seen": "boolean"
-    }
-   ]
-  },
-  {
    "name": "Drop",
    "path": "world.arena.drop",
    "labels": [
@@ -7520,6 +7662,18 @@
      "seen": "boolean"
     },
     {
+     "key": "head",
+     "name": "Head",
+     "type": "Head",
+     "seen": "object:Head|absent"
+    },
+    {
+     "key": "radius",
+     "name": "Radius",
+     "type": "double?",
+     "seen": "number|absent"
+    },
+    {
      "key": "x",
      "name": "X",
      "type": "double[]",
@@ -7548,18 +7702,6 @@
      "name": "Resting",
      "type": "bool",
      "seen": "boolean"
-    },
-    {
-     "key": "head",
-     "name": "Head",
-     "type": "Head",
-     "seen": "object:Head|absent"
-    },
-    {
-     "key": "radius",
-     "name": "Radius",
-     "type": "double?",
-     "seen": "number|absent"
     }
    ]
   },
@@ -7590,10 +7732,34 @@
      "seen": "string|absent"
     },
     {
+     "key": "wood",
+     "name": "Wood",
+     "type": "bool?",
+     "seen": "boolean|absent"
+    },
+    {
+     "key": "shield",
+     "name": "Shield",
+     "type": "string",
+     "seen": "string|absent"
+    },
+    {
      "key": "owner",
      "name": "Owner",
      "type": "double",
      "seen": "number(int)"
+    },
+    {
+     "key": "joint",
+     "name": "Joint",
+     "type": "string",
+     "seen": "string|absent"
+    },
+    {
+     "key": "side",
+     "name": "Side",
+     "type": "string",
+     "seen": "string|absent"
     },
     {
      "key": "x",
@@ -7624,6 +7790,12 @@
      "name": "Colour",
      "type": "string",
      "seen": "string|undefined|absent"
+    },
+    {
+     "key": "plate",
+     "name": "Plate",
+     "type": "bool?",
+     "seen": "boolean|absent"
     },
     {
      "key": "wear",
@@ -7668,24 +7840,6 @@
      "seen": "number"
     },
     {
-     "key": "resting",
-     "name": "Resting",
-     "type": "bool",
-     "seen": "boolean"
-    },
-    {
-     "key": "joint",
-     "name": "Joint",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "side",
-     "name": "Side",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
      "key": "cut",
      "name": "Cut",
      "type": "double[]",
@@ -7698,28 +7852,16 @@
      "seen": "array|absent"
     },
     {
-     "key": "wood",
-     "name": "Wood",
-     "type": "bool?",
-     "seen": "boolean|absent"
+     "key": "resting",
+     "name": "Resting",
+     "type": "bool",
+     "seen": "boolean"
     },
     {
      "key": "stuck",
      "name": "Stuck",
      "type": "Stuck",
      "seen": "object:Stuck|absent"
-    },
-    {
-     "key": "shield",
-     "name": "Shield",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "plate",
-     "name": "Plate",
-     "type": "bool?",
-     "seen": "boolean|absent"
     },
     {
      "key": "taken",
@@ -8292,6 +8434,12 @@
      "seen": "null|number"
     },
     {
+     "key": "middle",
+     "name": "Middle",
+     "type": "Middle",
+     "seen": "object:Middle|absent"
+    },
+    {
      "key": "reachGap",
      "name": "ReachGap",
      "type": "double?",
@@ -8332,12 +8480,6 @@
      "name": "Volley",
      "type": "Volley",
      "seen": "object:Volley|absent"
-    },
-    {
-     "key": "middle",
-     "name": "Middle",
-     "type": "Middle",
-     "seen": "object:Middle|absent"
     },
     {
      "key": "volleyAt",
@@ -10230,16 +10372,16 @@
      "seen": "array"
     },
     {
-     "key": "punch",
-     "name": "Punch",
-     "type": "Punch",
-     "seen": "object:Punch|absent"
-    },
-    {
      "key": "shifted",
      "name": "Shifted",
      "type": "bool?",
      "seen": "boolean|absent"
+    },
+    {
+     "key": "punch",
+     "name": "Punch",
+     "type": "Punch",
+     "seen": "object:Punch|absent"
     }
    ]
   },
@@ -12866,12 +13008,6 @@
      "seen": "boolean|absent"
     },
     {
-     "key": "holdFire",
-     "name": "HoldFire",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
      "key": "atWill",
      "name": "AtWill",
      "type": "bool?",
@@ -12880,6 +13016,12 @@
     {
      "key": "squad",
      "name": "Squad",
+     "type": "bool?",
+     "seen": "boolean|absent"
+    },
+    {
+     "key": "holdFire",
+     "name": "HoldFire",
      "type": "bool?",
      "seen": "boolean|absent"
     }
@@ -13069,8 +13211,8 @@
     {
      "key": "terrain",
      "name": "Terrain",
-     "type": "ArenaTerrain",
-     "seen": "object:ArenaTerrain"
+     "type": "Hacs.Sim.Physics.TerrainData",
+     "seen": "object:Hacs.Sim.Physics.TerrainData"
     },
     {
      "key": "cell",
@@ -13948,16 +14090,16 @@
      "seen": "string"
     },
     {
-     "key": "time",
-     "name": "Time",
-     "type": "double",
-     "seen": "number"
-    },
-    {
      "key": "side",
      "name": "Side",
      "type": "string",
      "seen": "string|absent"
+    },
+    {
+     "key": "time",
+     "name": "Time",
+     "type": "double",
+     "seen": "number"
     }
    ]
   },
@@ -14075,16 +14217,16 @@
      "seen": "number(int)"
     },
     {
-     "key": "drawTime",
-     "name": "DrawTime",
-     "type": "double",
-     "seen": "number"
-    },
-    {
      "key": "drawEnergy",
      "name": "DrawEnergy",
      "type": "double?",
      "seen": "number(int)|absent"
+    },
+    {
+     "key": "drawTime",
+     "name": "DrawTime",
+     "type": "double",
+     "seen": "number"
     },
     {
      "key": "canSpan",
@@ -15075,164 +15217,22 @@
      "seen": "array|absent"
     },
     {
-     "key": "profile",
-     "name": "Profile",
-     "type": "List<double[]>",
-     "seen": "array"
-    },
-    {
      "key": "points",
      "name": "Points",
      "type": "List<double[]>",
      "seen": "array|absent"
     },
     {
+     "key": "profile",
+     "name": "Profile",
+     "type": "List<double[]>",
+     "seen": "array"
+    },
+    {
      "key": "apron",
      "name": "Apron",
      "type": "double?",
      "seen": "number|absent"
-    }
-   ]
-  },
-  {
-   "name": "ArenaTerrainSolid",
-   "path": "world.arena.terrain.solids[]",
-   "labels": [
-    "world.fighters[].arena.terrain.solids[]"
-   ],
-   "instances": 3594591,
-   "fields": [
-    {
-     "key": "id",
-     "name": "Id",
-     "type": "JsValue",
-     "seen": "null"
-    },
-    {
-     "key": "shape",
-     "name": "Shape",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "cx",
-     "name": "Cx",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "cz",
-     "name": "Cz",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "hu",
-     "name": "Hu",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "hv",
-     "name": "Hv",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "cos",
-     "name": "Cos",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "sin",
-     "name": "Sin",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "bottom",
-     "name": "Bottom",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "top",
-     "name": "Top",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "lo",
-     "name": "Lo",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "hi",
-     "name": "Hi",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "steps",
-     "name": "Steps",
-     "type": "double",
-     "seen": "number(int)"
-    },
-    {
-     "key": "rise",
-     "name": "Rise",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "ex",
-     "name": "Ex",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "ez",
-     "name": "Ez",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "stamp",
-     "name": "Stamp",
-     "type": "double",
-     "seen": "number(int)"
-    },
-    {
-     "key": "low",
-     "name": "Low",
-     "type": "bool",
-     "seen": "boolean"
-    },
-    {
-     "key": "rail",
-     "name": "Rail",
-     "type": "bool",
-     "seen": "boolean"
-    },
-    {
-     "key": "nu",
-     "name": "Nu",
-     "type": "double",
-     "seen": "number(int)"
-    },
-    {
-     "key": "nv",
-     "name": "Nv",
-     "type": "double",
-     "seen": "number(int)"
-    },
-    {
-     "key": "heights",
-     "name": "Heights",
-     "type": "double[]",
-     "seen": "null|array"
     }
    ]
   },
@@ -15838,6 +15838,18 @@
      "seen": "string"
     },
     {
+     "key": "contact",
+     "name": "Contact",
+     "type": "string",
+     "seen": "string|absent"
+    },
+    {
+     "key": "neck",
+     "name": "Neck",
+     "type": "bool?",
+     "seen": "boolean|absent"
+    },
+    {
      "key": "a",
      "name": "A",
      "type": "double",
@@ -15864,18 +15876,6 @@
     {
      "key": "leg",
      "name": "Leg",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "contact",
-     "name": "Contact",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "neck",
-     "name": "Neck",
      "type": "bool?",
      "seen": "boolean|absent"
     }

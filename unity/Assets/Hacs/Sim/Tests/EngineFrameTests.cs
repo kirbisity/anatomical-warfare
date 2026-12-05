@@ -272,12 +272,17 @@ namespace Hacs.Sim.Tests
                 if (name == "index.json" || name == "step-order.json") continue;
                 string text = File.ReadAllText(files[i]);
                 SnapshotDoc doc = SnapshotDoc.Parse(text);
-                var codec = new SnapshotCodec(tables);
                 var clock = System.Diagnostics.Stopwatch.StartNew();
+                if (IsWorldFormat(files[i])) new SnapshotCodec().Load(doc);
+                else new SnapshotCodec().LoadProbe(doc);
+                long bareMs = clock.ElapsedMilliseconds;
+                var codec = new SnapshotCodec(tables);
+                clock.Restart();
                 World world = IsWorldFormat(files[i]) ? codec.Load(doc) : codec.LoadProbe(doc);
                 long loadMs = clock.ElapsedMilliseconds;
                 string back = IsWorldFormat(files[i]) ? codec.Save(world).ToJson() : codec.SaveProbe(world, FromOf(files[i])).ToJson();
-                TestContext.Progress.WriteLine(files[i].Substring(dir.Length) + ": " + doc.Rows.Count + " rows, load with the Tables " + loadMs + " ms");
+                TestContext.Progress.WriteLine(files[i].Substring(dir.Length) + ": " + doc.Rows.Count + " rows, load without the Tables " + bareMs + " ms, with them "
+                    + loadMs + " ms (" + (IsWorldFormat(files[i]) ? "deep-equality fallback" : "recorded list") + ")");
                 for (int u = 0; u < codec.UnfitTableRows.Count; u++) unfit.Add(SnapshotDiff.Label(codec.UnfitTableRows[u]));
                 if (back != text)
                 {
