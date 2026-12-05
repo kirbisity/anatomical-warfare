@@ -5,8 +5,8 @@
 // memo. It goes through a seam the engine implements (ICrowdGridState: ENGINE-DESIGN 1.3, `Engine.CrowdGrid`, lifetime Step, which E0 already
 // declares and probes) and is reached from the world (ICrowdWorld.CrowdGridState): per world (D6), never a static. CROWD_GRID ({ enabled, slack, cell })
 // is a table a test or the oracle assigns (ENGINE-DESIGN 1.2): CrowdGridTable, reached through ICrowdWorld.CrowdGridTable (the engine hangs it on Tables).
-// The men are ICrowdFighter (`fighter.x`). A grid's own fields are ICrowdGridCells; CrowdGridCells and CrowdGridHost are the plain implementations
-// (tests, and what the engine's generated CrowdGrid/CrowdGridState may use or implement).
+// The men are ICrowdFighter (`fighter.x`). A grid's fields are ICrowdGridCells, which the generated Engine.CrowdGrid implements in place (CrowdGridEngine.cs); CrowdGridCells and CrowdGridHost are the plain implementations
+// and EngineCrowdGridState wraps Engine.CrowdGridState. The engine's World must implement ICrowdWorld (its explicit members, not mine to declare).
 //
 // JS `undefined` ("no grid live": the caller walks everyone) is `false` of the `out` forms, or null for crowdNear / crowdAnyAlong.
 using System;
@@ -56,43 +56,67 @@ namespace Hacs.Sim.Physics
     // SEAM (E0): engine.crowdgrid.crowdGrids.think / .step.
     public interface ICrowdGridCells
     {
-        ICrowdWorld World { get; set; }
-        int Count { get; set; }
+        /// <summary>The world the grid was filled for (identity only: compared by reference; null once the look is over). An ICrowdWorld.</summary>
+        object World { get; set; }
+        // (Numbers as JS holds them, doubles, as the generated Engine.CrowdGrid declares them.)
+        double Count { get; set; }
         double Cell { get; set; }
         double MinX { get; set; }
         double MinZ { get; set; }
-        int Nx { get; set; }
-        int Nz { get; set; }
+        double Nx { get; set; }
+        double Nz { get; set; }
         /// <summary>The men's hips (x, z) at the fill; a Float64Array, grown to twice the count when too short.</summary>
         double[] X { get; set; }
         double[] Z { get; set; }
         /// <summary>Cell k's men are Order[Start[k] .. Start[k + 1]).</summary>
         int[] Start { get; set; }
         int[] Order { get; set; }
-        /// <summary>The men whose hips are not a number (always taken in).</summary>
-        List<int> Loose { get; }
-        /// <summary>A look's result so far.</summary>
-        List<int> Found { get; }
         byte[] Seen { get; set; }
+        // The two index lists as operations, so the engine's own element types (List&lt;JsValue&gt; loose, List&lt;double&gt; found) are used in place, never copied.
+        /// <summary>`loose`: the men whose hips are not a number (always taken in).</summary>
+        int LooseCount { get; }
+        int LooseAt(int i);
+        void LooseClear();
+        void LooseAdd(int index);
+        /// <summary>`found`: a look's result so far.</summary>
+        int FoundCount { get; }
+        int FoundAt(int i);
+        void FoundClear();
+        void FoundAdd(int index);
+        /// <summary>`found.sort((a, b) => a - b)`, in place.</summary>
+        void FoundSort();
     }
 
     /// <summary>newCrowdGrid(): an empty grid.</summary>
     public sealed class CrowdGridCells : ICrowdGridCells
     {
-        public ICrowdWorld World { get; set; }
-        public int Count { get; set; }
+        public object World { get; set; }
+        public double Count { get; set; }
         public double Cell { get; set; } = 1;
         public double MinX { get; set; }
         public double MinZ { get; set; }
-        public int Nx { get; set; }
-        public int Nz { get; set; }
+        public double Nx { get; set; }
+        public double Nz { get; set; }
         public double[] X { get; set; } = new double[0];
         public double[] Z { get; set; } = new double[0];
         public int[] Start { get; set; } = new int[1];
         public int[] Order { get; set; } = new int[0];
-        public List<int> Loose { get; } = new List<int>();
-        public List<int> Found { get; } = new List<int>();
         public byte[] Seen { get; set; } = new byte[0];
+        private readonly List<int> _loose = new List<int>();
+        private readonly List<int> _found = new List<int>();
+        public int LooseCount => _loose.Count;
+        public int LooseAt(int i) => _loose[i];
+        public void LooseClear() => _loose.Clear();
+        public void LooseAdd(int index) => _loose.Add(index);
+        public int FoundCount => _found.Count;
+        public int FoundAt(int i) => _found[i];
+        public void FoundClear() => _found.Clear();
+        public void FoundAdd(int index) => _found.Add(index);
+        public void FoundSort()
+        {
+            Comparison<int> byIndex = (a, b) => a - b;
+            Js.StableSort(_found, byIndex);
+        }
     }
 
     /// <summary>A fresh module state: `crowdGrids = { think: newCrowdGrid(), step: newCrowdGrid() }`, `liveCrowdGrid = null`.</summary>
@@ -103,7 +127,7 @@ namespace Hacs.Sim.Physics
         public ICrowdGridCells Live { get; set; }
     }
 
-    public static class CrowdGrid
+    public static class CrowdGridFns
     {
         // Math.SQRT1_2
         private const double Sqrt1Over2 = 0.7071067811865476;
@@ -137,7 +161,7 @@ namespace Hacs.Sim.Physics
                 grid.Order = new int[count * 2];
                 grid.Seen = new byte[count * 2];
             }
-            grid.Loose.Clear();
+            grid.LooseClear();
             double minX = double.PositiveInfinity;
             double minZ = double.PositiveInfinity;
             double maxX = double.NegativeInfinity;
@@ -173,7 +197,7 @@ namespace Hacs.Sim.Physics
             double[] gz = grid.Z;
             for (int index = 0; index < count; index += 1)
             {
-                if (!IsFinite(gx[index]) || !IsFinite(gz[index])) grid.Loose.Add(index);
+                if (!IsFinite(gx[index]) || !IsFinite(gz[index])) grid.LooseAdd(index);
                 else start[CellOf(gx[index], gz[index], minX, minZ, cell, nz) + 1] += 1;
             }
             for (int k = 0; k < n; k += 1) start[k + 1] += start[k];
@@ -238,7 +262,6 @@ namespace Hacs.Sim.Physics
 
         private static void AddCrowdCells(ICrowdGridCells grid, double fromX, double toX, double fromZ, double toZ, Func<double, double, bool> keep)
         {
-            List<int> found = grid.Found;
             double fx = Js.Max(0, fromX);
             double tx = Js.Min(grid.Nx - 1, toX);
             double fz = Js.Max(0, fromZ);
@@ -255,7 +278,7 @@ namespace Hacs.Sim.Physics
                         if (grid.Seen[index] == 0)
                         {
                             grid.Seen[index] = 1;
-                            found.Add(index);
+                            grid.FoundAdd(index);
                         }
                     }
                 }
@@ -264,18 +287,16 @@ namespace Hacs.Sim.Physics
 
         private static List<ICrowdFighter> FinishCrowdLook(ICrowdGridCells grid, ICrowdWorld world)
         {
-            List<int> found = grid.Found;
-            for (int i = 0; i < grid.Loose.Count; i += 1)
+            for (int i = 0; i < grid.LooseCount; i += 1)
             {
-                int index = grid.Loose[i];
-                if (grid.Seen[index] == 0) found.Add(index);
+                int index = grid.LooseAt(i);
+                if (grid.Seen[index] == 0) grid.FoundAdd(index);
             }
-            for (int index = grid.Count; index < world.Fighters.Count; index += 1) found.Add(index);
-            for (int k = 0; k < found.Count; k += 1) if (found[k] < grid.Count) grid.Seen[found[k]] = 0;
-            Comparison<int> byIndex = (a, b) => a - b;
-            Js.StableSort(found, byIndex);
-            var men = new List<ICrowdFighter>(found.Count);
-            for (int k = 0; k < found.Count; k += 1) men.Add(world.Fighters[found[k]]);
+            for (int index = (int)grid.Count; index < world.Fighters.Count; index += 1) grid.FoundAdd(index);
+            for (int k = 0; k < grid.FoundCount; k += 1) if (grid.FoundAt(k) < grid.Count) grid.Seen[grid.FoundAt(k)] = 0;
+            grid.FoundSort();
+            var men = new List<ICrowdFighter>(grid.FoundCount);
+            for (int k = 0; k < grid.FoundCount; k += 1) men.Add(world.Fighters[grid.FoundAt(k)]);
             return men;
         }
 
@@ -290,7 +311,7 @@ namespace Hacs.Sim.Physics
             if (grid == null) return null;
             if (points == null) points = new double[0][];
             if (segments == null) segments = new double[0][];
-            grid.Found.Clear();
+            grid.FoundClear();
             double cell = grid.Cell;
             double minX = grid.MinX;
             double minZ = grid.MinZ;
@@ -333,7 +354,7 @@ namespace Hacs.Sim.Physics
             double cell = grid.Cell;
             double minX = grid.MinX;
             double minZ = grid.MinZ;
-            int nz = grid.Nz;
+            double nz = grid.Nz;
             double reach = radius + world.CrowdGridTable.Slack;
             double fx = Js.Max(0, Math.Floor((x - reach - minX) / cell));
             double tx = Js.Min(grid.Nx - 1, Math.Floor((x + reach - minX) / cell));
@@ -348,8 +369,8 @@ namespace Hacs.Sim.Physics
                     for (int at = grid.Start[k]; at < grid.Start[k + 1]; at += 1) visit(fighters[grid.Order[at]]);
                 }
             }
-            for (int i = 0; i < grid.Loose.Count; i += 1) visit(fighters[grid.Loose[i]]);
-            for (int index = grid.Count; index < fighters.Count; index += 1) visit(fighters[index]);
+            for (int i = 0; i < grid.LooseCount; i += 1) visit(fighters[grid.LooseAt(i)]);
+            for (int index = (int)grid.Count; index < fighters.Count; index += 1) visit(fighters[index]);
             return true;
         }
 
@@ -364,10 +385,10 @@ namespace Hacs.Sim.Physics
             double cell = grid.Cell;
             double minX = grid.MinX;
             double minZ = grid.MinZ;
-            int nx = grid.Nx;
-            int nz = grid.Nz;
-            for (int i = 0; i < grid.Loose.Count; i += 1) if (test(world.Fighters[grid.Loose[i]])) return true;
-            for (int index = grid.Count; index < world.Fighters.Count; index += 1) if (test(world.Fighters[index])) return true;
+            double nx = grid.Nx;
+            double nz = grid.Nz;
+            for (int i = 0; i < grid.LooseCount; i += 1) if (test(world.Fighters[grid.LooseAt(i)])) return true;
+            for (int index = (int)grid.Count; index < world.Fighters.Count; index += 1) if (test(world.Fighters[index])) return true;
             double reach = width + world.CrowdGridTable.Slack;
             // (A point within reach of the segment is within reach + a quarter cell of a sample, the samples half a cell apart.)
             double around = Math.Ceiling((reach + cell * 0.25) / cell);
@@ -419,8 +440,8 @@ namespace Hacs.Sim.Physics
             double cell = grid.Cell;
             double minX = grid.MinX;
             double minZ = grid.MinZ;
-            int nx = grid.Nx;
-            int nz = grid.Nz;
+            double nx = grid.Nx;
+            double nz = grid.Nz;
             double slack = world.CrowdGridTable.Slack;
             var pending = new List<Pending>();
             Action<int> add = index =>
@@ -430,8 +451,8 @@ namespace Hacs.Sim.Physics
                 double apart = JsMath.Hypot(At(candidate.X, P.Pelvis * 3) - x, At(candidate.X, P.Pelvis * 3 + 2) - z);
                 if (apart < within) pending.Add(new Pending { Apart = apart, Index = index, Man = candidate });
             };
-            for (int i = 0; i < grid.Loose.Count; i += 1) add(grid.Loose[i]);
-            for (int index = grid.Count; index < world.Fighters.Count; index += 1) add(index);
+            for (int i = 0; i < grid.LooseCount; i += 1) add(grid.LooseAt(i));
+            for (int index = (int)grid.Count; index < world.Fighters.Count; index += 1) add(index);
             double cx = Math.Floor((x - minX) / cell);
             double cz = Math.Floor((z - minZ) / cell);
             Action<double, double> visit = (gx, gz) =>
@@ -491,8 +512,8 @@ namespace Hacs.Sim.Physics
             double cell = grid.Cell;
             double minX = grid.MinX;
             double minZ = grid.MinZ;
-            int nx = grid.Nx;
-            int nz = grid.Nz;
+            double nx = grid.Nx;
+            double nz = grid.Nz;
             double slack = world.CrowdGridTable.Slack;
             ICrowdFighter found = null;
             double bestIndex = double.PositiveInfinity;
@@ -507,8 +528,8 @@ namespace Hacs.Sim.Physics
                     bestDistance = distance;
                 }
             };
-            for (int i = 0; i < grid.Loose.Count; i += 1) consider(grid.Loose[i]);
-            for (int index = grid.Count; index < world.Fighters.Count; index += 1) consider(index);
+            for (int i = 0; i < grid.LooseCount; i += 1) consider(grid.LooseAt(i));
+            for (int index = (int)grid.Count; index < world.Fighters.Count; index += 1) consider(index);
             double cx = Math.Floor((x - minX) / cell);
             double cz = Math.Floor((z - minZ) / cell);
             Action<double, double> visit = (gx, gz) =>

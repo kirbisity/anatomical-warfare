@@ -2,6 +2,7 @@
 // --perturb and a test change a table per world, so the functions take it as their first argument (as Config is passed). No module state in the source.
 // The body fields it reads are the IHandlingBody seam, the weapon's the IHandlingSpec seam (the source's tests pass plain `{ drawN, cast: { fullness } }`
 // objects as specs); HandlingSpec.Of wraps the table's WeaponSpec (a spec as weapon.spec holds it, made or gripped too) for the engine's callers.
+using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
@@ -114,30 +115,6 @@ namespace Hacs.Sim.Physics
         }
     }
 
-    /// <summary>
-    /// handling's result. JS key order: bow `canHold, holdLoad, speed, draw, drawEnergy, drawTime`; otherwise `canHold, holdLoad, speed, draw, drawTime`,
-    /// and with a crossbow's span `..., canSpan, reloadSeconds` (canHold stays in its place). DrawEnergy, CanSpan and ReloadSeconds are null where the key is absent.
-    /// </summary>
-    public sealed class HandlingResult
-    {
-        public bool CanHold;
-        public double HoldLoad;
-        public double Speed;
-        public double Draw;
-        public double? DrawEnergy;
-        public double DrawTime;
-        public bool? CanSpan;
-        public double? ReloadSeconds;
-
-        /// <summary>The keys the JS object has, in its order.</summary>
-        public string[] Keys()
-        {
-            if (DrawEnergy.HasValue) return new[] { "canHold", "holdLoad", "speed", "draw", "drawEnergy", "drawTime" };
-            if (CanSpan.HasValue) return new[] { "canHold", "holdLoad", "speed", "draw", "drawTime", "canSpan", "reloadSeconds" };
-            return new[] { "canHold", "holdLoad", "speed", "draw", "drawTime" };
-        }
-    }
-
     /// <summary>drawShares' result `{ draw, drawEnergy }`.</summary>
     public sealed class DrawSharesResult
     {
@@ -152,9 +129,21 @@ namespace Hacs.Sim.Physics
         public double ReloadSeconds;
     }
 
-    public static class Handling
+    public static class HandlingFns
     {
         private const double StandardGravity = 9.81;
+
+        /// <summary>
+        /// The keys the JS result object has, in the JS order, read from which optional members are set: a bow `canHold, holdLoad, speed, draw, drawEnergy, drawTime`;
+        /// otherwise `canHold, holdLoad, speed, draw, drawTime`, with a crossbow's span `..., canSpan, reloadSeconds`. (The generated Handling's [JsKeys] puts drawTime
+        /// before drawEnergy: the census saw it first on a non-bow; a bow writes drawEnergy first. This is the order handling() makes.)
+        /// </summary>
+        public static string[] KeysOf(Handling result)
+        {
+            if (result.DrawEnergy.HasValue) return new[] { "canHold", "holdLoad", "speed", "draw", "drawEnergy", "drawTime" };
+            if (result.CanSpan.HasValue) return new[] { "canHold", "holdLoad", "speed", "draw", "drawTime", "canSpan", "reloadSeconds" };
+            return new[] { "canHold", "holdLoad", "speed", "draw", "drawTime" };
+        }
 
         // A spec number the table lacks is JS undefined, which is NaN in arithmetic.
         private static double N(double? x) => x ?? double.NaN;
@@ -182,16 +171,16 @@ namespace Hacs.Sim.Physics
         /// A man's handling of a weapon: whether he can wield it (`canHold`), how hard holding it is (`holdLoad`), its pace in his hands (`speed`),
         /// and for a bow, how far he draws it (`draw`) and how long that takes (`drawTime`). JS `handling`.
         /// </summary>
-        public static HandlingResult HandlingOf(HandlingTable h, IHandlingBody body, IHandlingSpec spec)
+        public static Handling HandlingOf(HandlingTable h, IHandlingBody body, IHandlingSpec spec)
         {
-            if (spec == null || spec.Flag) return new HandlingResult { CanHold = true, HoldLoad = 0, Speed = 1, Draw = 1, DrawTime = 1 };
+            if (spec == null || spec.Flag) return new Handling { CanHold = true, HoldLoad = 0, Speed = 1, Draw = 1, DrawTime = 1 };
             double force = ArmForce(body);
             if (Truthy(spec.DrawN))
             {
                 double pull = force * h.DrawPerArmN;
                 DrawSharesResult shares = DrawShares(spec, pull);
                 double drawTime = Js.Max(h.DrawQuickest, Js.Min(h.DrawSlowest, spec.DrawN.Value / (pull * h.DrawEase)));
-                return new HandlingResult { CanHold = shares.Draw >= h.MinDraw, HoldLoad = spec.DrawN.Value / pull, Speed = 1 / drawTime, Draw = shares.Draw, DrawEnergy = shares.DrawEnergy, DrawTime = drawTime };
+                return new Handling { CanHold = shares.Draw >= h.MinDraw, HoldLoad = spec.DrawN.Value / pull, Speed = 1 / drawTime, Draw = shares.Draw, DrawEnergy = shares.DrawEnergy, DrawTime = drawTime };
             }
             double grip = Hands(h, spec);
             double holding = N(spec.Mass) * StandardGravity * (h.HoldLever + N(spec.Balance));
@@ -201,7 +190,7 @@ namespace Hacs.Sim.Physics
             double demandReference = Inertia(spec, reach) / (h.ReferenceArmN * grip * reach);
             double demandHis = Inertia(spec, reach) / (force * grip * reach);
             double speed = (1 + h.InertiaWeight * demandReference) / (1 + h.InertiaWeight * demandHis);
-            var handled = new HandlingResult { CanHold = holdLoad < 1, HoldLoad = holdLoad, Speed = Js.Max(h.MinSpeed, Js.Min(h.MaxSpeed, speed)), Draw = 1, DrawTime = 1 };
+            var handled = new Handling { CanHold = holdLoad < 1, HoldLoad = holdLoad, Speed = Js.Max(h.MinSpeed, Js.Min(h.MaxSpeed, speed)), Draw = 1, DrawTime = 1 };
             IHandlingSpan span = spec.Shot?.Span;
             if (span == null) return handled;
             CrossbowSpanResult spanned = CrossbowSpan(h, spec.Shot, force * h.DrawPerArmN);

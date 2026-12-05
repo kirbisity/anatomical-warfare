@@ -1,7 +1,15 @@
 // src/stancefit.js (slice C4b): how this body stands the stance its style asks for. STANCE_FIT is an instance (StanceFitTable), passed as the first
-// argument. The source's WeakMap of fits by body is a transparent memo kept on the body itself through the seam (IStanceBody.StanceFitMemo): the
-// same key identity as the WeakMap (per body object), as D11 does for ballistics' projectiles. Nothing writes a body field the fit reads (checked
-// in src: body.inputs is replaced when a helmet is knocked off, with training unchanged), so the memo changes cost only.
+// argument. The source's WeakMap of fits by body is a memo kept on the body itself through the seam (IStanceBody.StanceFitMemo): the same key identity as
+// the WeakMap (per body object), as D11 does for ballistics' projectiles.
+// IS THE MEMO TRANSPARENT? Only if no body field the fit reads changes after the first stanceAbility on that body. One writer exists: battlegeneral.js:137
+// bump() multiplies body.muscleForce (and strikeForce, motorForce) in place by BATTLE_GENERAL.strength, and body.skill. Traced: bump runs only from
+// armGenerals, called once from sim.js:86 straight after createWorld and before any step; every stanceAbility/armHold/fitStance/kickCeiling caller is a step
+// path (updateIntent physics.js:3350 from the step :5110, heldOut :1703/:1715 from it, life.js idleMotion :61 from :3353), and createWorld/createFighter/
+// armFighter call none of them (createFighter only makes lifePhases, :172). Guards added by addGuards are not bumped. So bump precedes the first reading on
+// every path in src. The memo is transparent for those paths; a caller that stepped a world and then called armGenerals would see the stale first reading,
+// as the JS does. (physics.js:7830 also replaces body.inputs on a helmet knock-off; training is unchanged by it.)
+// The seams are implemented by explicit interface implementation on the engine's BodyModel (its generated MassKg, Reach, Joints ... are double? and Inputs/
+// Segments/Lengths are objects, so the members of IStanceBody and IHandlingBody cannot share their names): `double IStanceBody.MassKg => MassKg ?? NaN`, etc.
 using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
@@ -88,7 +96,7 @@ namespace Hacs.Sim.Physics
         StanceFitValue StanceFitMemo { get; set; }
     }
 
-    public static class StanceFit
+    public static class StanceFitFns
     {
         private const double G = 9.81;
 

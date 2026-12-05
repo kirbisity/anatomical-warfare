@@ -29,12 +29,12 @@ namespace Hacs.Sim.Tests
             StanceBodyFake young = Man("test:young");
             StanceBodyFake old = Man("test:old");
             StanceBodyFake heavy = Man("test:heavy");
-            Assert.That(StanceFit.StanceAbility(Fit, young).Legs, Is.EqualTo(1));
-            Assert.That(StanceFit.StanceAbility(Fit, old).Legs < StanceFit.StanceAbility(Fit, heavy).Legs && StanceFit.StanceAbility(Fit, heavy).Legs < 1, Is.True);
-            Func<StanceBodyFake, double> share = body => StanceFit.KickCeiling(Fit, body) / body.HeightM;
+            Assert.That(StanceFitFns.StanceAbility(Fit, young).Legs, Is.EqualTo(1));
+            Assert.That(StanceFitFns.StanceAbility(Fit, old).Legs < StanceFitFns.StanceAbility(Fit, heavy).Legs && StanceFitFns.StanceAbility(Fit, heavy).Legs < 1, Is.True);
+            Func<StanceBodyFake, double> share = body => StanceFitFns.KickCeiling(Fit, body) / body.HeightM;
             Assert.That(share(young), Is.GreaterThan(0.95), "young kicks to " + Js.ToFixed(share(young), 2) + " of his height");
             Assert.That(share(old), Is.LessThan(0.7), "the old man's kick no higher than his belt: " + Js.ToFixed(share(old), 2));
-            Assert.That(StanceFit.ArmHold(Fit, old, 0.9) < StanceFit.ArmHold(Fit, heavy, 0.9) && StanceFit.ArmHold(Fit, heavy, 0.9) < StanceFit.ArmHold(Fit, young, 0.9), Is.True);
+            Assert.That(StanceFitFns.ArmHold(Fit, old, 0.9) < StanceFitFns.ArmHold(Fit, heavy, 0.9) && StanceFitFns.ArmHold(Fit, heavy, 0.9) < StanceFitFns.ArmHold(Fit, young, 0.9), Is.True);
             // const lunge = { ...STYLES.wuxia.stance, ...STYLES.wuxia.stance.lunge };
             StyleStance wuxia = WeaponsFixture.M.Styles["wuxia"].Stance;
             StyleStance lunge = wuxia.Copy();
@@ -42,9 +42,9 @@ namespace Hacs.Sim.Tests
             if (wuxia.Lunge.Crouch.HasValue) lunge.Crouch = wuxia.Lunge.Crouch;
             if (wuxia.Lunge.Lean.HasValue) lunge.Lean = wuxia.Lunge.Lean;
             // assert.deepEqual(fitStance(lunge, young), lunge): the source hands back the stance itself where he holds it all.
-            Assert.That(StanceFit.FitStance(Fit, lunge, young), Is.SameAs(lunge));
-            Assert.That(StanceFit.FitStance(Fit, lunge, old).Crouch < lunge.Crouch && StanceFit.FitStance(Fit, lunge, old).Weight < lunge.Weight, Is.True);
-            Assert.That(StanceFit.FitStance(Fit, lunge, old, 0).Crouch < StanceFit.FitStance(Fit, lunge, old, 1).Crouch, Is.True, "tired, shallower");
+            Assert.That(StanceFitFns.FitStance(Fit, lunge, young), Is.SameAs(lunge));
+            Assert.That(StanceFitFns.FitStance(Fit, lunge, old).Crouch < lunge.Crouch && StanceFitFns.FitStance(Fit, lunge, old).Weight < lunge.Weight, Is.True);
+            Assert.That(StanceFitFns.FitStance(Fit, lunge, old, 0).Crouch < StanceFitFns.FitStance(Fit, lunge, old, 1).Crouch, Is.True, "tired, shallower");
         }
 
         // test 3: a chambered kick folds the knee up first; a kick goes no higher than his hips let it
@@ -56,11 +56,11 @@ namespace Hacs.Sim.Tests
             double[] head = { 0.7, 1.7, 0 };
             MoveSpec roundhouse = WeaponsFixture.M.All["roundhouse"];
             OrderedMap<string, double[]> open = Moves.StrikeTargets(roundhouse, 0.05, head, young, 0.2);
-            OrderedMap<string, double[]> chambered = Moves.StrikeTargets(roundhouse, 0.05, head, young, 0.2, new KickForm { Chamber = 1, KneeCeiling = StanceFit.KickCeiling(Fit, young, young.Thigh) });
+            OrderedMap<string, double[]> chambered = Moves.StrikeTargets(roundhouse, 0.05, head, young, 0.2, new KickForm { Chamber = 1, KneeCeiling = StanceFitFns.KickCeiling(Fit, young, young.Thigh) });
             Assert.That(open.ContainsKey("rKnee"), Is.False);
             Assert.That(chambered.ContainsKey("rKnee") && chambered["rFoot"][1] < chambered["rKnee"][1], Is.True, "the foot folded under the raised knee");
-            OrderedMap<string, double[]> kicked = Moves.StrikeTargets(roundhouse, 0.3, head, old, 0.2, new KickForm { Ceiling = StanceFit.KickCeiling(Fit, old) });
-            Assert.That(kicked["rFoot"][1], Is.LessThanOrEqualTo(StanceFit.KickCeiling(Fit, old) + 1e-9));
+            OrderedMap<string, double[]> kicked = Moves.StrikeTargets(roundhouse, 0.3, head, old, 0.2, new KickForm { Ceiling = StanceFitFns.KickCeiling(Fit, old) });
+            Assert.That(kicked["rFoot"][1], Is.LessThanOrEqualTo(StanceFitFns.KickCeiling(Fit, old) + 1e-9));
         }
 
         // ---- test/crowdgrid.test.js ----
@@ -105,8 +105,8 @@ namespace Hacs.Sim.Tests
         public void NoGridOutsideWithCrowdGridTheCallersWalkEveryone()
         {
             Scattered s = Scatter(20, Rng.Seeded(1).Next, 30);
-            Assert.That(CrowdGrid.CrowdNear(s.World, new List<double[]> { new double[] { 0, 0, 3 } }), Is.Null);
-            Assert.That(CrowdGrid.CrowdNearest(s.World, 0, 0, man => 1, out ICrowdFighter none), Is.False, "undefined");
+            Assert.That(CrowdGridFns.CrowdNear(s.World, new List<double[]> { new double[] { 0, 0, 3 } }), Is.Null);
+            Assert.That(CrowdGridFns.CrowdNearest(s.World, 0, 0, man => 1, out ICrowdFighter none), Is.False, "undefined");
             Assert.That(none, Is.Null);
         }
 
@@ -118,7 +118,7 @@ namespace Hacs.Sim.Tests
             Func<double> random = rng.Next;
             Scattered s = Scatter(300, random, 80);
             CrowdWorld world = s.World;
-            CrowdGrid.WithCrowdGrid("think", world, () =>
+            CrowdGridFns.WithCrowdGrid("think", world, () =>
             {
                 CrowdMan late = CrowdWorld.Man(300, 500, 500);
                 for (int i = 0; i < late.X.Length; i++) late.X[i] = 500;
@@ -127,7 +127,7 @@ namespace Hacs.Sim.Tests
                 {
                     var point = new[] { (random() - 0.5) * 80, (random() - 0.5) * 80, 0.5 + random() * 12 };
                     var segment = new[] { (random() - 0.5) * 80, (random() - 0.5) * 80, (random() - 0.5) * 80, (random() - 0.5) * 80, random() * 2 };
-                    List<ICrowdFighter> found = CrowdGrid.CrowdNear(world, new List<double[]> { point }, new List<double[]> { segment });
+                    List<ICrowdFighter> found = CrowdGridFns.CrowdNear(world, new List<double[]> { point }, new List<double[]> { segment });
                     List<int> ids = IdsOf(found);
                     var sorted = new List<int>(new SortedSet<int>(ids));
                     Assert.That(ids, Is.EqualTo(sorted));
@@ -159,7 +159,7 @@ namespace Hacs.Sim.Tests
             CrowdWorld world = s.World;
             // Equal distances: two men on the same spot, the lower index must win.
             Array.Copy(((CrowdMan)world.Men[40]).X, ((CrowdMan)world.Men[20]).X, ((CrowdMan)world.Men[40]).X.Length);
-            CrowdGrid.WithCrowdGrid("step", world, () =>
+            CrowdGridFns.WithCrowdGrid("step", world, () =>
             {
                 for (int probe = 0; probe < 80; probe++)
                 {
@@ -169,7 +169,7 @@ namespace Hacs.Sim.Tests
                     Func<ICrowdFighter, double> measure = man => counts(man) ? Apart(man, x, z) : double.PositiveInfinity;
                     ICrowdFighter walked = null;
                     for (int i = 0; i < world.Men.Count; i++) if (measure(world.Men[i]) < (walked != null ? measure(walked) : double.PositiveInfinity)) walked = world.Men[i];
-                    Assert.That(CrowdGrid.CrowdNearest(world, x, z, measure, out ICrowdFighter nearest), Is.True);
+                    Assert.That(CrowdGridFns.CrowdNearest(world, x, z, measure, out ICrowdFighter nearest), Is.True);
                     Assert.That(nearest, Is.SameAs(walked));
                     double within = 5 + random() * 40;
                     Func<ICrowdFighter, bool> accept = man => s.Tag[((CrowdMan)man).Id] > 0.8;
@@ -182,7 +182,7 @@ namespace Hacs.Sim.Tests
                         first = man;
                         nearestApart = Apart(man, x, z);
                     }
-                    Assert.That(CrowdGrid.CrowdFirst(world, x, z, within, counts, accept, out ICrowdFighter gridded), Is.True);
+                    Assert.That(CrowdGridFns.CrowdFirst(world, x, z, within, counts, accept, out ICrowdFighter gridded), Is.True);
                     Assert.That(gridded, Is.SameAs(first));
                 }
                 return 0;
@@ -197,7 +197,7 @@ namespace Hacs.Sim.Tests
             Func<double> random = rng.Next;
             Scattered s = Scatter(200, random, 50);
             CrowdWorld world = s.World;
-            CrowdGrid.WithCrowdGrid("think", world, () =>
+            CrowdGridFns.WithCrowdGrid("think", world, () =>
             {
                 for (int probe = 0; probe < 80; probe++)
                 {
@@ -206,7 +206,7 @@ namespace Hacs.Sim.Tests
                     Func<ICrowdFighter, bool> test = man => s.Tag[((CrowdMan)man).Id] > 0.9 && ToSegment(man, new[] { segment[0], segment[1], segment[2], segment[3] }) < width;
                     bool some = false;
                     for (int i = 0; i < world.Men.Count; i++) if (test(world.Men[i])) { some = true; break; }
-                    Assert.That(CrowdGrid.CrowdAnyAlong(world, segment[0], segment[1], segment[2], segment[3], width, test), Is.EqualTo(some));
+                    Assert.That(CrowdGridFns.CrowdAnyAlong(world, segment[0], segment[1], segment[2], segment[3], width, test), Is.EqualTo(some));
                 }
                 return 0;
             });

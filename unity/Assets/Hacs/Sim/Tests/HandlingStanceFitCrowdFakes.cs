@@ -75,7 +75,7 @@ namespace Hacs.Sim.Tests
     {
         public readonly List<ICrowdFighter> Men;
         public IReadOnlyList<ICrowdFighter> Fighters => Men;
-        public ICrowdGridState CrowdGridState { get; } = new CrowdGridHost();
+        public ICrowdGridState CrowdGridState { get; set; } = new CrowdGridHost();
         public CrowdGridTable CrowdGridTable { get; } = new CrowdGridTable();
 
         public CrowdWorld() { Men = new List<ICrowdFighter>(); }

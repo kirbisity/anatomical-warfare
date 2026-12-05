@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 using Hacs.Sim.Physics;
 using NUnit.Framework;
-using HandlingFns = Hacs.Sim.Physics.Handling;
 
 namespace Hacs.Sim.Tests
 {
@@ -179,10 +179,10 @@ namespace Hacs.Sim.Tests
 
         private static string KeysOf(string code) => code == "plain" ? "canHold,holdLoad,speed,draw,drawTime" : code == "bow" ? "canHold,holdLoad,speed,draw,drawEnergy,drawTime" : "canHold,holdLoad,speed,draw,drawTime,canSpan,reloadSeconds";
 
-        private static void CheckHandling(HandlingResult r, string packed, string where, Tally tally)
+        private static void CheckHandling(Handling r, string packed, string where, Tally tally)
         {
             string[] t = Tok(packed);
-            Assert.That(string.Join(",", r.Keys()), Is.EqualTo(KeysOf(t[0])), where + ": keys");
+            Assert.That(string.Join(",", HandlingFns.KeysOf(r)), Is.EqualTo(KeysOf(t[0])), where + ": keys");
             Assert.That(Flag(r.CanHold), Is.EqualTo(t[1]), where + ": canHold");
             Exact(r.HoldLoad, t[2], where + ".holdLoad");
             if (t[0] == "bow") Exact(r.Speed, t[3], where + ".speed"); else Close(r.Speed, t[3], where + ".speed", tally); // (a bow's is 1 / drawTime; the rest go through inertia's pow)
@@ -314,7 +314,7 @@ namespace Hacs.Sim.Tests
             var tally = new Tally();
             for (int i = 0; i < staminas.Count; i++)
             {
-                double got = staminas[i].IsString && staminas[i].Text() == "u" ? StanceFit.FreshShare(t) : StanceFit.FreshShare(t, SimFiles.Double(staminas[i]));
+                double got = staminas[i].IsString && staminas[i].Text() == "u" ? StanceFitFns.FreshShare(t) : StanceFitFns.FreshShare(t, SimFiles.Double(staminas[i]));
                 Exact(got, expected[i].Text(), "freshShare(" + (staminas[i].IsString ? "undefined" : staminas[i].Text()) + ")");
             }
             Report("freshShare", tally);
@@ -335,17 +335,17 @@ namespace Hacs.Sim.Tests
                 DataNode c = m.Value;
                 StanceBodyFake body = Body(name);
                 string ability = c["ability"].Text();
-                if (ability.StartsWith("threw:", StringComparison.Ordinal)) Assert.That(() => StanceFit.StanceAbility(t, body), Throws.Exception, name);
+                if (ability.StartsWith("threw:", StringComparison.Ordinal)) Assert.That(() => StanceFitFns.StanceAbility(t, body), Throws.Exception, name);
                 else
                 {
                     string[] a = Tok(ability);
-                    StanceFitValue fit = StanceFit.StanceAbility(t, body);
+                    StanceFitValue fit = StanceFitFns.StanceAbility(t, body);
                     Close(fit.Legs, a[0], name + " ability.legs", tally);
                     Exact(fit.ArmForce, a[1], name + " ability.armForce");
                     Exact(fit.ArmKg, a[2], name + " ability.armKg");
                     Close(fit.Kick, a[3], name + " ability.kick", tally);
                     Assert.That(a[4], Is.EqualTo("legs,armForce,armKg,kick"), name);
-                    Assert.That(ReferenceEquals(StanceFit.StanceAbility(t, body), fit), Is.EqualTo(c["again"].Bool()), name + ": the second call hands out the one object");
+                    Assert.That(ReferenceEquals(StanceFitFns.StanceAbility(t, body), fit), Is.EqualTo(c["again"].Bool()), name + ": the second call hands out the one object");
                 }
                 for (int hi = 0; hi < held.Count; hi++)
                 {
@@ -357,8 +357,8 @@ namespace Hacs.Sim.Tests
                         bool stU = staminas[si].IsString && staminas[si].Text() == "u";
                         double heldKg = heldU ? 0 : SimFiles.Double(held[hi]);
                         double stamina = stU ? 1 : SimFiles.Double(staminas[si]);
-                        if (row[si].StartsWith("threw:", StringComparison.Ordinal)) { Assert.That(() => StanceFit.ArmHold(t, body, heldKg, stamina), Throws.Exception, where); continue; }
-                        Exact(StanceFit.ArmHold(t, body, heldKg, stamina), row[si], where);
+                        if (row[si].StartsWith("threw:", StringComparison.Ordinal)) { Assert.That(() => StanceFitFns.ArmHold(t, body, heldKg, stamina), Throws.Exception, where); continue; }
+                        Exact(StanceFitFns.ArmHold(t, body, heldKg, stamina), row[si], where);
                     }
                 }
                 string[] kicks = Tok(c["kick"].Text());
@@ -367,8 +367,8 @@ namespace Hacs.Sim.Tests
                 {
                     string where = name + " kickCeiling(length " + ki + ")";
                     double? length = lengths[ki];
-                    if (kicks[ki].StartsWith("threw:", StringComparison.Ordinal)) { Assert.That(() => StanceFit.KickCeiling(t, body, length), Throws.Exception, where); continue; }
-                    Close(StanceFit.KickCeiling(t, body, length), kicks[ki], where, tally);
+                    if (kicks[ki].StartsWith("threw:", StringComparison.Ordinal)) { Assert.That(() => StanceFitFns.KickCeiling(t, body, length), Throws.Exception, where); continue; }
+                    Close(StanceFitFns.KickCeiling(t, body, length), kicks[ki], where, tally);
                 }
                 if (!c.Has("fit")) continue;
                 foreach (var f in c["fit"].Members) // js-for-of
@@ -380,9 +380,9 @@ namespace Hacs.Sim.Tests
                         bool stU = staminas[si].IsString && staminas[si].Text() == "u";
                         double stamina = stU ? 1 : SimFiles.Double(staminas[si]);
                         string expected = f.Value[si].Text();
-                        if (expected.StartsWith("threw:", StringComparison.Ordinal)) { Assert.That(() => StanceFit.FitStance(t, stance, body, stamina), Throws.Exception, where); continue; }
+                        if (expected.StartsWith("threw:", StringComparison.Ordinal)) { Assert.That(() => StanceFitFns.FitStance(t, stance, body, stamina), Throws.Exception, where); continue; }
                         string[] e = Tok(expected);
-                        StyleStance r = StanceFit.FitStance(t, stance, body, stamina);
+                        StyleStance r = StanceFitFns.FitStance(t, stance, body, stamina);
                         Assert.That(Flag(ReferenceEquals(r, stance)), Is.EqualTo(e[0]), where + ": returns the stance itself");
                         Close(r.Crouch, e[1], where + ".crouch", tally);
                         Close(r.Weight, e[2], where + ".weight", tally);
@@ -404,7 +404,7 @@ namespace Hacs.Sim.Tests
             DataNode none = Golden["stancefit"]["noStance"];
             Assert.That(none[0].Text(), Is.EqualTo("u"));
             Assert.That(none[1].Text(), Is.EqualTo("null"));
-            Assert.That(StanceFit.FitStance(new StanceFitTable(), null, Body("test:young")), Is.Null);
+            Assert.That(StanceFitFns.FitStance(new StanceFitTable(), null, Body("test:young")), Is.Null);
         }
 
         [Test]
@@ -413,10 +413,10 @@ namespace Hacs.Sim.Tests
             var t = new StanceFitTable();
             DataNode memo = Golden["stancefit"]["memo"];
             StanceBodyFake body = Body("fake:full");
-            StanceFitValue first = StanceFit.StanceAbility(t, body);
+            StanceFitValue first = StanceFitFns.StanceAbility(t, body);
             body.MassKg = 200;
             body.MuscleForce = new double[15];
-            StanceFitValue second = StanceFit.StanceAbility(t, body);
+            StanceFitValue second = StanceFitFns.StanceAbility(t, body);
             Assert.That(ReferenceEquals(first, second), Is.EqualTo(memo["same"].Bool()));
             DataNode v = memo["values"];
             Exact(second.Legs, v[0].Text(), "memo legs");
@@ -424,8 +424,8 @@ namespace Hacs.Sim.Tests
             Exact(second.ArmKg, v[2].Text(), "memo armKg");
             Exact(second.Kick, v[3].Text(), "memo kick");
             var tally = new Tally();
-            Exact(StanceFit.ArmHold(t, body, 0.9, 1), memo["laterArmHold"].Text(), "memo armHold");
-            Close(StanceFit.KickCeiling(t, body), memo["laterKick"].Text(), "memo kickCeiling", tally);
+            Exact(StanceFitFns.ArmHold(t, body, 0.9, 1), memo["laterArmHold"].Text(), "memo armHold");
+            Close(StanceFitFns.KickCeiling(t, body), memo["laterKick"].Text(), "memo kickCeiling", tally);
         }
 
         // ---- crowdgrid.js ----
@@ -482,7 +482,7 @@ namespace Hacs.Sim.Tests
                     case "near":
                     {
                         CrowdWorld w = op["world"].Text() == "other" ? Other : World;
-                        List<ICrowdFighter> found = CrowdGrid.CrowdNear(w, Rows(op["points"]), Rows(op["segments"]));
+                        List<ICrowdFighter> found = CrowdGridFns.CrowdNear(w, Rows(op["points"]), Rows(op["segments"]));
                         if (expected["ids"].IsNull) Assert.That(found, Is.Null, where);
                         else
                         {
@@ -498,7 +498,7 @@ namespace Hacs.Sim.Tests
                         int grown = 0;
                         int grow = (int)op["grow"].Number();
                         double x = Dbl(op["x"]), z = Dbl(op["z"]);
-                        bool ret = CrowdGrid.CrowdEach(World, x, z, Dbl(op["radius"]), man =>
+                        bool ret = CrowdGridFns.CrowdEach(World, x, z, Dbl(op["radius"]), man =>
                         {
                             visited.Add(((CrowdMan)man).Id);
                             if (grow > 0 && grown < grow)
@@ -515,7 +515,7 @@ namespace Hacs.Sim.Tests
                     {
                         var tested = new List<int>();
                         var hit = new HashSet<int>(Ints(op["hits"]));
-                        bool? ret = CrowdGrid.CrowdAnyAlong(World, Dbl(op["ax"]), Dbl(op["az"]), Dbl(op["bx"]), Dbl(op["bz"]), Dbl(op["width"]), man =>
+                        bool? ret = CrowdGridFns.CrowdAnyAlong(World, Dbl(op["ax"]), Dbl(op["az"]), Dbl(op["bx"]), Dbl(op["bz"]), Dbl(op["width"]), man =>
                         {
                             tested.Add(((CrowdMan)man).Id);
                             return hit.Contains(((CrowdMan)man).Id);
@@ -530,7 +530,7 @@ namespace Hacs.Sim.Tests
                         var accepted = new List<int>();
                         var counts = new HashSet<int>(Ints(op["counts"]));
                         var accept = new HashSet<int>(Ints(op["accept"]));
-                        bool live = CrowdGrid.CrowdFirst(World, Dbl(op["x"]), Dbl(op["z"]), Dbl(op["within"]),
+                        bool live = CrowdGridFns.CrowdFirst(World, Dbl(op["x"]), Dbl(op["z"]), Dbl(op["within"]),
                             man => { counted.Add(((CrowdMan)man).Id); return counts.Contains(((CrowdMan)man).Id); },
                             man => { accepted.Add(((CrowdMan)man).Id); return accept.Contains(((CrowdMan)man).Id); },
                             out ICrowdFighter found);
@@ -545,7 +545,7 @@ namespace Hacs.Sim.Tests
                         var ok = new HashSet<int>(Ints(op["ok"]));
                         double x = Dbl(op["x"]), z = Dbl(op["z"]);
                         double[] extra = Dbls(op["extra"]);
-                        bool live = CrowdGrid.CrowdNearest(World, x, z, man =>
+                        bool live = CrowdGridFns.CrowdNearest(World, x, z, man =>
                         {
                             int id = ((CrowdMan)man).Id;
                             measured.Add(id);
@@ -568,7 +568,7 @@ namespace Hacs.Sim.Tests
                     case "nest":
                     {
                         DataNode returns = op["returns"];
-                        DataNode result = CrowdGrid.WithCrowdGrid(op["kind"].Text(), World, () =>
+                        DataNode result = CrowdGridFns.WithCrowdGrid(op["kind"].Text(), World, () =>
                         {
                             for (int i = 0; i < op["ops"].Count; i++) Exec(op["ops"][i], expected["inner"][i], where + ".inner[" + i + "]");
                             return returns;
@@ -582,7 +582,7 @@ namespace Hacs.Sim.Tests
                         bool thrown = false;
                         try
                         {
-                            CrowdGrid.WithCrowdGrid(op["kind"].Text(), World, () =>
+                            CrowdGridFns.WithCrowdGrid(op["kind"].Text(), World, () =>
                             {
                                 for (int i = 0; i < op["ops"].Count; i++) Exec(op["ops"][i], expected["inner"][i], where + ".inner[" + i + "]");
                                 throw new StopException();
@@ -606,9 +606,10 @@ namespace Hacs.Sim.Tests
         // `man.x[P.pelvis * 3 + axis]`: a row too short has none (undefined, NaN).
         private static double Hip(ICrowdFighter man, int axis) => P.Pelvis * 3 + axis < man.X.Length ? man.X[P.Pelvis * 3 + axis] : double.NaN;
 
-        private static void RunScenario(string name, DataNode s)
+        private static void RunScenario(string name, DataNode s, bool engineState)
         {
             var world = new CrowdWorld();
+            if (engineState) world.CrowdGridState = new Hacs.Sim.Engine.EngineCrowdGridState(new Hacs.Sim.Engine.CrowdGridState());
             DataNode hips = s["hips"];
             for (int i = 0; i < hips.Count; i++)
             {
@@ -631,7 +632,7 @@ namespace Hacs.Sim.Tests
             }
             else
             {
-                string body = CrowdGrid.WithCrowdGrid(s["kind"].Text(), world, () =>
+                string body = CrowdGridFns.WithCrowdGrid(s["kind"].Text(), world, () =>
                 {
                     for (int i = 0; i < s["ops"].Count; i++) interp.Exec(s["ops"][i], result["log"][i], name + ".ops[" + i + "] " + s["ops"][i]["op"].Text());
                     return "body";
@@ -649,7 +650,8 @@ namespace Hacs.Sim.Tests
             int scenarios = 0;
             foreach (var m in Golden["crowd"]["scenarios"].Members) // js-for-of
             {
-                RunScenario(m.Key, m.Value);
+                RunScenario(m.Key, m.Value, false);
+                RunScenario(m.Key + " (the engine's CrowdGrid)", m.Value, true);
                 scenarios++;
                 ops += m.Value["ops"].Count;
             }
@@ -663,7 +665,7 @@ namespace Hacs.Sim.Tests
         {
             Assert.That(Golden["crowd"]["badKind"].Text(), Is.EqualTo("TypeError"));
             var world = new CrowdWorld();
-            Assert.That(() => CrowdGrid.WithCrowdGrid("thunk", world, () => 1), Throws.ArgumentException);
+            Assert.That(() => CrowdGridFns.WithCrowdGrid("thunk", world, () => 1), Throws.ArgumentException);
             Assert.That(world.CrowdGridState.Live, Is.Null);
         }
     }
