@@ -8908,6 +8908,12 @@
         "path": "WORLD.mount.motion.walk.bob.0",
         "factor": "2.5 4004000000000000",
         "value": "0.0125 3f8999999999999a"
+      },
+      {
+        "spec": "physics/config.js:WORLD.mount.balance.lead.0*-1",
+        "path": "WORLD.mount.balance.lead.0",
+        "factor": "-1 bff0000000000000",
+        "value": "-0 8000000000000000"
       }
     ],
     "refused": [
@@ -8920,6 +8926,316 @@
       "WORLD.skill.edgeTilt.01",
       "SPACING",
       "WORLD.gravity.x"
+    ],
+    "factors": [
+      {
+        "text": ".5",
+        "number": "0.5 3fe0000000000000"
+      },
+      {
+        "text": "-.5",
+        "number": "-0.5 bfe0000000000000"
+      },
+      {
+        "text": "5.",
+        "number": "5 4014000000000000"
+      },
+      {
+        "text": "-",
+        "number": "NaN 7ff8000000000000"
+      },
+      {
+        "text": "1-2",
+        "number": "NaN 7ff8000000000000"
+      },
+      {
+        "text": "e",
+        "number": "NaN 7ff8000000000000"
+      },
+      {
+        "text": "1e3",
+        "number": "1000 408f400000000000"
+      },
+      {
+        "text": "-0",
+        "number": "-0 8000000000000000"
+      },
+      {
+        "text": "2e-1",
+        "number": "0.2 3fc999999999999a"
+      },
+      {
+        "text": "1.e2",
+        "number": "100 4059000000000000"
+      },
+      {
+        "text": "0.1",
+        "number": "0.1 3fb999999999999a"
+      },
+      {
+        "text": "1e-7",
+        "number": "1e-7 3e7ad7f29abcaf48"
+      },
+      {
+        "text": "--1",
+        "number": "NaN 7ff8000000000000"
+      },
+      {
+        "text": ".",
+        "number": "NaN 7ff8000000000000"
+      },
+      {
+        "text": "-.",
+        "number": "NaN 7ff8000000000000"
+      },
+      {
+        "text": "1e",
+        "number": "NaN 7ff8000000000000"
+      },
+      {
+        "text": ".e2",
+        "number": "NaN 7ff8000000000000"
+      },
+      {
+        "text": "1..2",
+        "number": "NaN 7ff8000000000000"
+      },
+      {
+        "text": "00.5",
+        "number": "0.5 3fe0000000000000"
+      },
+      {
+        "text": "1e+3",
+        "number": "1000 408f400000000000"
+      },
+      {
+        "text": "2e0",
+        "number": "2 4000000000000000"
+      },
+      {
+        "text": "1.5e1e1",
+        "number": "NaN 7ff8000000000000"
+      },
+      {
+        "text": "123456789.123456789",
+        "number": "123456789.12345679 419d6f34547e6b75"
+      },
+      {
+        "text": "1e400",
+        "number": "Infinity 7ff0000000000000"
+      },
+      {
+        "text": "-1e400",
+        "number": "-Infinity fff0000000000000"
+      }
+    ],
+    "specCases": [
+      {
+        "spec": "physics/config.js:WORLD.gravity*.5",
+        "runs": true,
+        "value": "4.905 40139eb851eb851f",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*-.5",
+        "runs": true,
+        "value": "-4.905 c0139eb851eb851f",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*5.",
+        "runs": true,
+        "value": "49.050000000000004 4048866666666667",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*-",
+        "runs": true,
+        "value": "NaN 7ff8000000000000",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*1-2",
+        "runs": true,
+        "value": "NaN 7ff8000000000000",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*e",
+        "runs": true,
+        "value": "NaN 7ff8000000000000",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*1e3",
+        "runs": true,
+        "value": "9810 40c3290000000000",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*-0",
+        "runs": true,
+        "value": "-0 8000000000000000",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*2e-1",
+        "runs": true,
+        "value": "1.9620000000000002 3fff645a1cac0832",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*1.e2",
+        "runs": true,
+        "value": "981 408ea80000000000",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*0.1",
+        "runs": true,
+        "value": "0.9810000000000001 3fef645a1cac0832",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*1e-7",
+        "runs": true,
+        "value": "9.81e-7 3eb0755ce8273512",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*--1",
+        "runs": true,
+        "value": "NaN 7ff8000000000000",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*.",
+        "runs": true,
+        "value": "NaN 7ff8000000000000",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*-.",
+        "runs": true,
+        "value": "NaN 7ff8000000000000",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*1e",
+        "runs": true,
+        "value": "NaN 7ff8000000000000",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*.e2",
+        "runs": true,
+        "value": "NaN 7ff8000000000000",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*1..2",
+        "runs": true,
+        "value": "NaN 7ff8000000000000",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*00.5",
+        "runs": true,
+        "value": "4.905 40139eb851eb851f",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*1e+3",
+        "runs": false
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*2e0",
+        "runs": true,
+        "value": "19.62 40339eb851eb851f",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*1.5e1e1",
+        "runs": true,
+        "value": "NaN 7ff8000000000000",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*123456789.123456789",
+        "runs": true,
+        "value": "1211111101.3011112 41d20c05af534568",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*1e400",
+        "runs": true,
+        "value": "Infinity 7ff0000000000000",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*-1e400",
+        "runs": true,
+        "value": "-Infinity fff0000000000000",
+        "path": "WORLD.gravity"
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*+1",
+        "runs": false
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*Infinity",
+        "runs": false
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*NaN",
+        "runs": false
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*1E3",
+        "runs": false
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*1\n",
+        "runs": false
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*",
+        "runs": false
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity",
+        "runs": false
+      },
+      {
+        "spec": "physics/config.js:WORLD.gra vity*2",
+        "runs": false
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*2*3",
+        "runs": false
+      },
+      {
+        "spec": "physics/config:WORLD.gravity*2",
+        "runs": false
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*١",
+        "runs": false
+      },
+      {
+        "spec": " physics/config.js:WORLD.gravity*2",
+        "runs": false
+      },
+      {
+        "spec": "physics/config.js:WORLD.gravity*2 ",
+        "runs": false
+      },
+      {
+        "spec": "physics/config.js:WORLD.fists.bare.radius*0.5",
+        "runs": true,
+        "value": "0.021 3f95810624dd2f1b",
+        "path": "WORLD.fists.bare.radius"
+      }
     ]
   }
 }

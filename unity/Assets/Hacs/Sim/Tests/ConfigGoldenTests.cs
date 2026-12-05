@@ -156,6 +156,18 @@ namespace Hacs.Sim.Tests
                     if (path != leafPath && !path.StartsWith(leafPath + ".", StringComparison.Ordinal)) ExpectLeaf(changed.Config, leaf, spec + " (the others) ");
                 }
                 // the scaled number: JS's `holder[last] *= Number(factor)`
+                for (int l = 0; l < Golden["leaves"].Count; l++)
+                {
+                    // the siblings of a scaled array element are as they were
+                    DataNode leaf = Golden["leaves"][l];
+                    string leafPath = leaf["path"].Text();
+                    if (leaf["kind"].Text() != "arr" || !path.StartsWith(leafPath + ".", StringComparison.Ordinal)) continue;
+                    int scaled = int.Parse(Last(path));
+                    double[] elements = At(changed.Config, leafPath, true).Arr(Last(leafPath));
+                    Assert.That(elements.Length, Is.GreaterThan(1), spec);
+                    for (int e = 0; e < elements.Length; e++)
+                        if (e != scaled) Assert.That(Bits(elements[e]), Is.EqualTo(SimFiles.Bits(leaf["value"][e])), spec + " sibling " + e);
+                }
                 double got = Number(changed.Config, path);
                 Assert.That(Bits(got), Is.EqualTo(SimFiles.Bits(entry["value"])), spec);
                 if (!double.IsInfinity(got)) Assert.That(Bits(Number(Loaded.Config, path)), Is.Not.EqualTo(Bits(got)), spec + ": the original is untouched"); // Infinity * k is Infinity
@@ -174,6 +186,51 @@ namespace Hacs.Sim.Tests
                 node = next;
             }
             return node.Num(keys[keys.Length - 1]).Value;
+        }
+
+        [Test]
+        public void ToNumberIsJsNumberOfTheText()
+        {
+            for (int i = 0; i < Golden["factors"].Count; i++)
+            {
+                DataNode entry = Golden["factors"][i];
+                Assert.That(Bits(Js.ToNumber(entry["text"].Text())), Is.EqualTo(SimFiles.Bits(entry["number"])), "Number(\"" + entry["text"].Text() + "\")");
+            }
+        }
+
+        [Test]
+        public void ASpecRunsOrIsRefusedForTheOraclesReason()
+        {
+            int ran = 0;
+            for (int i = 0; i < Golden["specCases"].Count; i++)
+            {
+                DataNode entry = Golden["specCases"][i];
+                string spec = entry["spec"].Text();
+                if (!entry["runs"].Bool())
+                {
+                    Assert.Throws<ArgumentException>(() => Loaded.Perturbed(spec), spec);
+                    continue;
+                }
+                ran++;
+                Assert.That(Bits(Number(Loaded.Perturbed(spec).Config, entry["path"].Text())), Is.EqualTo(SimFiles.Bits(entry["value"])), spec);
+            }
+            Assert.That(ran, Is.GreaterThan(20));
+        }
+
+        [Test]
+        public void TablesHasNoSetterAndHandsOutItsOwnConfigUnlessAPerturbationIsAsked()
+        {
+            var type = typeof(Tables);
+            foreach (var field in type.GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic))
+                Assert.That(field.IsInitOnly, Is.True, field.Name + " is readonly");
+            foreach (var property in type.GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic))
+                Assert.That(property.SetMethod, Is.Null, property.Name + " has no setter");
+            Assert.That(Loaded.Config, Is.SameAs(Loaded.Config));
+            Assert.That(Loaded.With(Loaded.Config).Config, Is.SameAs(Loaded.Config));
+            Tables same = Loaded.Perturbed("physics/config.js:WORLD.gravity*1");
+            Assert.That(same.Config, Is.Not.SameAs(Loaded.Config), "a perturbation, even by 1, is a new Config");
+            Assert.That(same.Config.World, Is.Not.SameAs(Loaded.Config.World));
+            Assert.That(same.Config.World.Fists, Is.Not.SameAs(Loaded.Config.World.Fists), "and shares no table with the original");
         }
 
         [Test]
