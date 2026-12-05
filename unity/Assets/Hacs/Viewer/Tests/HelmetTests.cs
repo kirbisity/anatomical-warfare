@@ -317,6 +317,26 @@ namespace Hacs.Viewer.Tests
         }
 
         [Test]
+        public void ThePlumeAndTheCrestGoWhenTheDressEventsSayAndTheDuelsMenAreDressed()
+        {
+            RecordedJsFrames duel = RecordedJsFrames.FromFile(Path.Combine(Viewer, "Replays", "duel.bytes"));
+            Assert.IsNotNull(duel.Fighter(0).Dress, "HRPL v7 records the dress");
+            var dresser = new HelmetDresser(new HelmetMeshes(Meshes, Sheets, Shader.Find(HelmetMeshes.ShaderName)));
+            Assert.IsTrue(dresser.Draws(duel, 0) && dresser.Draws(duel, 1));
+            FrameBuffer frame = duel.CreateBuffer();
+            duel.ReadFrame(0, frame);
+            HelmetMeshes meshes = dresser.Renderer.Meshes;
+            ulong plume = 1UL << meshes.GroupOf(Meshes.IndexOf("duel/0:prop:plume:0"));
+            ulong crest = 1UL << meshes.GroupOf(Meshes.IndexOf("duel/1:prop:crest:0"));
+            Assert.AreEqual(0UL, dresser.HiddenOf(duel, frame, 0, 95), "the plume is on before frame 96");
+            Assert.AreEqual(plume, dresser.HiddenOf(duel, frame, 0, 96), "the knight's plume is knocked off at frame 96");
+            Assert.AreEqual(plume, dresser.HiddenOf(duel, frame, 0, 800));
+            Assert.AreEqual(0UL, dresser.HiddenOf(duel, frame, 1, 569), "the crest is on before frame 570");
+            Assert.AreEqual(crest, dresser.HiddenOf(duel, frame, 1, 570), "the samurai's crest is cut away at frame 570");
+            Assert.AreEqual(0UL, dresser.HiddenOf(duel, frame, 1, 96), "his plume is not the knight's");
+        }
+
+        [Test]
         public void TheRendererDrawsAMansPiecesAndLeavesOutAHiddenGroup()
         {
             Shader shader = Shader.Find(HelmetMeshes.ShaderName);

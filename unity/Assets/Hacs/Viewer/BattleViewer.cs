@@ -41,6 +41,7 @@ namespace Hacs.Viewer
         private IFrameSource _source;
         private FrameBuffer _a, _b, _mix;
         private FigureRenderer _figures;
+        private HelmetDresser _helmets;
         private BodyRenderer _bodies;
         private HorseRenderer _horses;
         private ArenaView _arena;
@@ -64,6 +65,7 @@ namespace Hacs.Viewer
         public Playback Playback => _playback;
         public OrbitRig Rig => _rig;
         public FigureRenderer Figures => _figures;
+        public HelmetDresser Helmets => _helmets;
         public BodyRenderer Bodies => _bodies;
         public HorseRenderer Horses => _horses;
         public int ReplayCount => replays.Length;
@@ -121,6 +123,9 @@ namespace Hacs.Viewer
                 arms = new WeaponRenderer(new WeaponMeshes(WeaponMeshFile.FromBytes(weaponMeshes.bytes)), propMaterial);
             }
             _figures = new FigureRenderer(material, true, arms);
+            // (G4-W2: the page's helmets, plumes, crests and scabbards, where the duel's men have them baked; the others keep G1's ellipsoid)
+            HelmetMeshes helmets = HelmetMeshes.FromResources();
+            if (helmets != null) _figures.Helmets = _helmets = new HelmetDresser(helmets);
             _bodies = new BodyRenderer(skinMaterial);
             _arena = new ArenaView(transform, material, groundMaterial, overlayMaterial, skyMaterial);
             if (horseMaterial == null) horseMaterial = new Material(FindShader(HorseShader));
@@ -237,6 +242,7 @@ namespace Hacs.Viewer
             _rig.Place(viewCamera.transform);
             _arena.Follow(viewCamera.transform.position);
             _bodies.Draw(_source, _mix, viewCamera);
+            _helmets?.Draw(_source, _bodies, _a.Frame);
             _horses.Draw(_source, _bodies.Posed, _bodies, _a.Frame);
             _figures.Draw(_source, _bodies.Posed, _bodies, _horses);
         }

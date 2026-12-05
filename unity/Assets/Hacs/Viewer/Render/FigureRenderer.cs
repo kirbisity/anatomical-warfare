@@ -25,6 +25,10 @@ namespace Hacs.Viewer
         public int Instances => _limbs.Drawn + _balls.Drawn + _discs.Drawn + _boxes.Drawn + (_arms?.Instances ?? 0);
         public int Calls => _limbs.Calls + _balls.Calls + _discs.Calls + _boxes.Calls + (_arms?.Calls ?? 0);
 
+        /// <summary>The page's helmets (slice G4-W2): a lofted man it draws a helmet for gets no G1 helm ellipsoid.</summary>
+        public HelmetDresser Helmets;
+        private bool _helmDrawn;
+
         public FigureRenderer(Material material, bool castShadows = true, WeaponRenderer arms = null)
         {
             _arms = arms;
@@ -49,6 +53,7 @@ namespace Hacs.Viewer
                 if (bodies != null && bodies.Culled(i)) continue;
                 FighterInfo info = source.Fighter(i);
                 if (info.Horse != null && !(horses != null && horses.Draws(i))) DrawHorse(info, frame, i);
+                _helmDrawn = Helmets != null && bodies != null && bodies.Lofted(i) && Helmets.Draws(source, i);
                 DrawMan(info, frame, i, crowd, bodies != null && bodies.Lofted(i));
                 DrawWeapons(source, frame, i, arms);
                 DrawShield(info, frame, i, arms);
@@ -85,7 +90,7 @@ namespace Hacs.Viewer
             {
                 // the skin is the lofted body's: the head (and helmet), the hands and the feet are still G1's
                 Ball(headP, head, skin);
-                if (info.Helm.a > 0) _balls.Add(Matrix4x4.TRS(headP + Vector3.up * (head * 0.38f), Quaternion.identity, new Vector3(head * 1.14f, head * 0.78f, head * 1.14f)), info.Helm);
+                if (info.Helm.a > 0 && !_helmDrawn) _balls.Add(Matrix4x4.TRS(headP + Vector3.up * (head * 0.38f), Quaternion.identity, new Vector3(head * 1.14f, head * 0.78f, head * 1.14f)), info.Helm);
                 if (crowd) Ball(headP + Vector3.up * (head * 1.9f), head * 0.5f, corner);
                 Ball(lHa, hand, skin); Ball(rHa, hand, skin);
                 Feet(lHip, rHip, lFo, rFo, foot, boot);
