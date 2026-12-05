@@ -25,7 +25,8 @@ namespace Hacs.Sim.Engine
     /// hold, or a function anywhere but a JsFunction field. Save reads every value from the typed fields as they are now; of a loaded
     /// object the codec remembers only its row's key order and which of its null values were `undefined` (and of a loaded array its
     /// row kind: a `double[]` is a Float64Array or a plain array). An object made since writes its fields in declaration order.
-    /// Keep one codec for a load and the saves of what it loaded.
+    /// A value no row can hold (a data file's DataNode; a class with no constructor the codec can call, at load) throws, naming the path,
+    /// when saved and when loaded, never written as a lossy {}. Keep one codec for a load and the saves of what it loaded.
     /// </summary>
     public sealed class SnapshotCodec
     {
@@ -67,7 +68,7 @@ namespace Hacs.Sim.Engine
         }
 
         /// <summary>The world as the source's snapshot (`snapshotWorld(world)`).</summary>
-        public SnapshotDoc Save(World world) => new Writer(this, Lifetime.Carried).Document(world);
+        public SnapshotDoc Save(World world) => new Writer(this, Lifetime.Carried).Document(world, "world");
 
         /// <summary>
         /// A probe record: `{ world, engine, memo, tables }`. Returns the world with its Engine and Memo set from the record; module values a
@@ -91,7 +92,7 @@ namespace Hacs.Sim.Engine
         /// record, with `tables` listing the table objects it holds (each at the path it was loaded at, or where these Tables hold it).
         /// </summary>
         public SnapshotDoc SaveProbe(World world, Lifetime from) =>
-            new Writer(this, from).Document(new ProbeRecord { World = world, Engine = world.Engine, Memo = world.Memo });
+            new Writer(this, from).Document(new ProbeRecord { World = world, Engine = world.Engine, Memo = world.Memo }, "");
 
         // ---- bindings ------------------------------------------------------------------------------------------------------
 
@@ -134,6 +135,9 @@ namespace Hacs.Sim.Engine
         private TypeBinding Bind(Type type)
         {
             if (_bindings.TryGetValue(type, out TypeBinding found)) return found;
+            // A data file's node (Foundation's DataNode, held in a JsValue) has no field to write and no constructor to make back: its row
+            // would be {} and its value lost (E3 review), so it is refused like a field of it below.
+            if (type == typeof(DataNode)) throw new InvalidOperationException(DataNodeRefused("a value", type));
             var binding = new TypeBinding { Type = type };
             var fields = new List<FieldInfo>(type.GetFields(BindingFlags.Public | BindingFlags.Instance));
             Js.StableSort(fields, (a, b) => a.MetadataToken - b.MetadataToken);
@@ -143,6 +147,7 @@ namespace Hacs.Sim.Engine
                 // Every public instance field binds, readonly ones too (C6a's table records: SetValue sets them on load); only
                 // [NotInSnapshot] is left out. A field of a type no row or value can hold fails here, never silently later.
                 if (field.IsDefined(typeof(NotInSnapshotAttribute), false)) continue;
+                if (Mentions(field.FieldType, typeof(DataNode))) throw new InvalidOperationException(DataNodeRefused(type.Name + "." + field.Name, field.FieldType));
                 if (!Encodable(field.FieldType)) throw new InvalidOperationException(type.Name + "." + field.Name + ": a " + field.FieldType.Name + " no snapshot row or value holds (mark it [NotInSnapshot] if it is not the source's)");
                 var js = (JsAttribute)field.GetCustomAttribute(typeof(JsAttribute), false);
                 var any = (JsAnyAttribute)field.GetCustomAttribute(typeof(JsAnyAttribute), false);
@@ -216,8 +221,38 @@ namespace Hacs.Sim.Engine
             if (IsGeneric(plain, typeof(List<>)) || IsGeneric(plain, typeof(OrderedSet<>)) || IsGeneric(plain, typeof(TableMap<>))) return Encodable(plain.GetGenericArguments()[0]);
             if (IsGeneric(plain, typeof(OrderedMap<,>))) return Encodable(plain.GetGenericArguments()[0]) && Encodable(plain.GetGenericArguments()[1]);
             if (plain.IsValueType || plain.IsInterface || plain.IsAbstract || typeof(Delegate).IsAssignableFrom(plain) || typeof(IEnumerable).IsAssignableFrom(plain)) return false;
-            return plain.IsClass;
+            return plain.IsClass && plain != typeof(DataNode);
         }
+
+        /// <summary>Whether <paramref name="type"/> is <paramref name="part"/> or holds it (an array's element, a generic's argument).</summary>
+        private static bool Mentions(Type type, Type part)
+        {
+            if (type == part) return true;
+            if (type.IsArray) return Mentions(type.GetElementType(), part);
+            if (!type.IsGenericType) return false;
+            Type[] args = type.GetGenericArguments();
+            for (int i = 0; i < args.Length; i++) if (Mentions(args[i], part)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Why a DataNode is refused (E3 review): it has no public field, so the writer would put {} where the source has the piece, and no
+        /// parameterless constructor, so nothing could be made back. ArmSides.L/R hold them (outfits.js armPieceOf's table, as ARMOR_KINDS
+        /// writes it); writing those pieces is later work.
+        /// </summary>
+        private static string DataNodeRefused(string holder, Type type) =>
+            holder + " holds " + type.Name + ", not snapshot-bindable (a data file's node: it has no field to write and cannot be made back from a row)";
+
+        /// <summary>
+        /// Whether the reader can make an object of a class from its row: Rng and World it makes itself; any other by its parameterless
+        /// constructor, a table record's (C6a's generated kinds) private. A hand-written KitRecord made in code has none (ArmTable, armPieceOf's
+        /// table): the writer refuses it as the reader would, so no save is one that cannot load.
+        /// </summary>
+        private static bool Makeable(Type type) =>
+            type == typeof(Rng) || type == typeof(World)
+            || type.GetConstructor(BindingFlags.Public | BindingFlags.Instance | (typeof(TableRecord).IsAssignableFrom(type) ? BindingFlags.NonPublic : BindingFlags.Default), null, Type.EmptyTypes, null) != null;
+
+        private static string Unmakeable(Type type) => type.Name + " has no parameterless constructor: the codec cannot make one from a row (not snapshot-loadable)";
 
         // ---- what is remembered of a loaded object --------------------------------------------------------------------------
 
@@ -315,6 +350,13 @@ namespace Hacs.Sim.Engine
             }
 
             private FormatException Fail(string why) => new FormatException("snapshot: " + Path() + ": " + why);
+
+            /// <summary>The type's binding; one Bind refuses (it names only the class and field) fails naming the place being read.</summary>
+            private TypeBinding BindHere(Type type)
+            {
+                try { return _codec.Bind(type); }
+                catch (InvalidOperationException e) { throw Fail(e.Message); }
+            }
 
             public object Root(Type type, string name)
             {
@@ -556,17 +598,19 @@ namespace Hacs.Sim.Engine
                 // list, that was decided in Make. Without it (a world.json), the fallback: by deep equality, never a mutable record's (body
                 // inputs): the source copies those before it changes them (normaliseInputs), so none in a world is the table's own, and
                 // binding one would let the world's changes reach the tables.
-                if (record && _listed == null && _codec._tables != null && !_codec.Bind(type).Mutable)
+                if (record && _listed == null && _codec._tables != null && !BindHere(type).Mutable)
                 {
                     object table = BindTable(index, type);
                     if (table != null) return table;
                 }
                 if (IsGeneric(type, typeof(TableMap<>))) return MakeTableMap(index, row, type, context, memory);
+                TypeBinding binding = BindHere(type);
                 // Foundation's Rng has no parameterless constructor; its state is the row's `state`, set below. A table record (C6a's
                 // generated kinds) has a private one for the codec, and its key list is the row's (SetKeysFromRow), then what its reader
-                // sets besides the fields (AfterRow).
+                // sets besides the fields (AfterRow). A class with none (a hand-written KitRecord, made in code: ArmTable, armPieceOf's
+                // table) cannot be made from a row: it fails here, naming the place.
+                if (!Makeable(type)) throw Fail(Unmakeable(type));
                 object obj = type == typeof(Rng) ? new Rng(0u) : type == typeof(World) ? new World(_codec._tables) : record ? Activator.CreateInstance(type, true) : Activator.CreateInstance(type);
-                TypeBinding binding = _codec.Bind(type);
                 _made[index] = obj;
                 _codec._memory[obj] = memory;
                 List<string> undefinedKeys = null;
@@ -675,7 +719,7 @@ namespace Hacs.Sim.Engine
                     }
                     return true;
                 }
-                TypeBinding binding = _codec.Bind(type);
+                TypeBinding binding = BindHere(type);
                 for (int i = 0; i < row.Keys.Count; i++)
                 {
                     string key = row.Keys[i];
@@ -830,10 +874,65 @@ namespace Hacs.Sim.Engine
                 _from = from;
             }
 
-            public SnapshotDoc Document(object root)
+            public SnapshotDoc Document(object root, string name)
             {
+                if (name.Length > 0) Enter(name);
                 _doc.Root = Encode(root, _codec._noContext, false).Row;
                 return _doc;
+            }
+
+            // ---- the place being written, named as the Reader names one (`world.fighters[0].body`), for a failure ----
+
+            /// <summary>
+            /// One part of the place: a key, or (Key null) an index; a Map's entry as `&lt;i&gt;`. (Not named Step: gen-shape names its census
+            /// classes apart from every C# type under Core, and the state has a Step.)
+            /// </summary>
+            private readonly struct PathPart
+            {
+                public readonly string Key;
+                public readonly int Index;
+                public readonly bool Entry;
+
+                public PathPart(string key, int index, bool entry)
+                {
+                    Key = key;
+                    Index = index;
+                    Entry = entry;
+                }
+            }
+
+            private readonly List<PathPart> _path = new List<PathPart>();
+
+            private void Enter(string key) => _path.Add(new PathPart(key, 0, false));
+
+            private void EnterAt(int index, bool entry) => _path.Add(new PathPart(null, index, entry));
+
+            private void Leave() => _path.RemoveAt(_path.Count - 1);
+
+            private string Path()
+            {
+                var sink = new TextSink(64);
+                for (int i = 0; i < _path.Count; i++)
+                {
+                    PathPart part = _path[i];
+                    if (part.Key == null)
+                    {
+                        sink.Append(part.Entry ? "<" + part.Index + ">" : "[" + part.Index + "]");
+                        continue;
+                    }
+                    if (i > 0) sink.Append('.');
+                    sink.Append(part.Key);
+                }
+                return sink.Text();
+            }
+
+            private InvalidOperationException Fail(string why) => new InvalidOperationException("snapshot: " + Path() + ": " + why);
+
+            /// <summary>The type's binding; one Bind refuses (it names only the class and field) fails naming the place being written.</summary>
+            private TypeBinding BindHere(Type type)
+            {
+                try { return _codec.Bind(type); }
+                catch (InvalidOperationException e) { throw Fail(e.Message); }
             }
 
             private SnapshotValue Null(bool undefined) => undefined ? SnapshotValue.Undefined : SnapshotValue.Null;
@@ -853,7 +952,7 @@ namespace Hacs.Sim.Engine
                 if (type.IsEnum) return SnapshotValue.Of(EnumText(type, value));
                 if (type.IsValueType)
                 {
-                    if (!IsNumeric(type)) throw new InvalidOperationException("snapshot: cannot write a " + type.Name);
+                    if (!IsNumeric(type)) throw Fail("cannot write a " + type.Name);
                     return SnapshotValue.Of(Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture));
                 }
                 if (_rowOf.TryGetValue(value, out int row)) return SnapshotValue.Ref(row);
@@ -924,20 +1023,35 @@ namespace Hacs.Sim.Engine
                         return row;
                     }
                     var plain = new SnapshotRow { Kind = SnapshotRowKind.Array };
-                    for (int i = 0; i < array.Length; i++) plain.Values.Add(Encode(array.GetValue(i), context, ElementUndefined(memory, i, context)));
+                    for (int i = 0; i < array.Length; i++)
+                    {
+                        EnterAt(i, false);
+                        plain.Values.Add(Encode(array.GetValue(i), context, ElementUndefined(memory, i, context)));
+                        Leave();
+                    }
                     return plain;
                 }
                 if (value is IList list)
                 {
                     var row = new SnapshotRow { Kind = SnapshotRowKind.Array };
-                    for (int i = 0; i < list.Count; i++) row.Values.Add(Encode(list[i], context, ElementUndefined(memory, i, context)));
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        EnterAt(i, false);
+                        row.Values.Add(Encode(list[i], context, ElementUndefined(memory, i, context)));
+                        Leave();
+                    }
                     return row;
                 }
                 if (IsGeneric(type, typeof(OrderedSet<>)))
                 {
                     var row = new SnapshotRow { Kind = SnapshotRowKind.Set };
                     int at = 0;
-                    foreach (object entry in (IEnumerable)value) row.Values.Add(Encode(entry, context, ElementUndefined(memory, at++, context))); // js-for-of
+                    foreach (object entry in (IEnumerable)value) // js-for-of
+                    {
+                        EnterAt(at, false);
+                        row.Values.Add(Encode(entry, context, ElementUndefined(memory, at++, context)));
+                        Leave();
+                    }
                     return row;
                 }
                 if (IsGeneric(type, typeof(OrderedMap<,>)))
@@ -952,6 +1066,8 @@ namespace Hacs.Sim.Engine
                     foreach (object entry in (IEnumerable)value) // js-for-of
                     {
                         object key = keyOf.GetValue(entry);
+                        if (objectRow) Enter((string)key);
+                        else EnterAt(at, true);
                         bool undefined = ElementUndefined(memory, at++, context);
                         if (objectRow)
                         {
@@ -963,6 +1079,7 @@ namespace Hacs.Sim.Engine
                             row.Values.Add(Encode(key, context, false));
                             row.Values.Add(Encode(valueOf.GetValue(entry), context, undefined));
                         }
+                        Leave();
                     }
                     return row;
                 }
@@ -977,23 +1094,27 @@ namespace Hacs.Sim.Engine
                     {
                         args[0] = i;
                         row.Keys.Add(map.Keys[i]);
+                        Enter(map.Keys[i]);
                         row.Values.Add(Encode(valueAt.Invoke(value, args), context, false));
+                        Leave();
                     }
                     return row;
                 }
-                if (value is TableRecord record) return RecordRow(record, type);
-                return ObjectRow(value, type, memory);
+                SnapshotRow written = value is TableRecord record ? RecordRow(record, type) : ObjectRow(value, type, memory);
+                // (After its fields: a refused field below, a DataNode, names its own place first.)
+                if (!Makeable(type)) throw Fail(Unmakeable(type));
+                return written;
             }
 
             /// <summary>A table record (C6a's kinds): its own key list (Object.keys, as read or spread), each key's field, undefined where it holds undefined.</summary>
             private SnapshotRow RecordRow(TableRecord record, Type type)
             {
-                TypeBinding binding = _codec.Bind(type);
+                TypeBinding binding = BindHere(type);
                 var row = new SnapshotRow { Kind = SnapshotRowKind.Object, Keys = new List<string>() };
                 for (int i = 0; i < record.Keys.Count; i++)
                 {
                     string key = record.Keys[i];
-                    if (!binding.ByKey.TryGetValue(key, out FieldBinding field)) throw new InvalidOperationException("snapshot: " + type.Name + " has the key " + key + ", which no field binds");
+                    if (!binding.ByKey.TryGetValue(key, out FieldBinding field)) throw Fail(type.Name + " has the key " + key + ", which no field binds");
                     Put(row, field, field.Field.GetValue(record), record.IsUndefined(key));
                 }
                 // A mutable record (body inputs): a field C# assigned without SetKey is JS's `o.k = v` on a key the object lacks, so it is
@@ -1014,7 +1135,7 @@ namespace Hacs.Sim.Engine
 
             private SnapshotRow ObjectRow(object value, Type type, Memory memory)
             {
-                TypeBinding binding = _codec.Bind(type);
+                TypeBinding binding = BindHere(type);
                 var row = new SnapshotRow { Kind = SnapshotRowKind.Object, Keys = new List<string>() };
                 List<FieldBinding> fields = binding.Fields;
                 if (binding.ByLifetime)
@@ -1105,7 +1226,9 @@ namespace Hacs.Sim.Engine
             private void Put(SnapshotRow row, FieldBinding field, object held, bool undefined)
             {
                 row.Keys.Add(field.Key);
+                Enter(field.Key);
                 row.Values.Add(Encode(held, field, undefined));
+                Leave();
             }
         }
     }

@@ -121,6 +121,83 @@ namespace Hacs.Sim
         /// <summary>Builds the module's tables: <paramref name="readData"/> returns the text of a file of Sim/Data by its name.</summary>
         public static OutfitsTables Load(Func<string, string> readData) =>
             new OutfitsTables(Data.Parse(readData("outfits.json"), "outfits.json"), Data.Parse(Json, "OutfitsTables"));
+
+        /// <summary>
+        /// JS <c>{ ...record, key: value, ... }</c> for a record of any class of this module, by its runtime class (its generated JsWith: no
+        /// reflection). A value for a key the class holds as a JsValue may be given as the plain value (a string, a number, a bool, an object).
+        /// </summary>
+        public static TableRecord RecordWith(TableRecord record, params (string Key, object Value)[] changes)
+        {
+            switch (record)
+            {
+                case MovementSpec r: return MovementSpec.JsWith(r, changes);
+                case ArmourMetal r: return ArmourMetal.JsWith(r, changes);
+                case HandCover r: return HandCover.JsWith(r, changes);
+                case FootCover r: return FootCover.JsWith(r, changes);
+                case SteelFinish r: return SteelFinish.JsWith(r, changes);
+                case ArmourDecorSpec r: return ArmourDecorSpec.JsWith(r, changes);
+                case OutfitSpec r: return OutfitSpec.JsWith(r, AsJsValues(changes, "coverAlso"));
+                case OutfitDamageDealt r: return OutfitDamageDealt.JsWith(r, changes);
+                case OutfitDesign r: return OutfitDesign.JsWith(r, changes);
+                case OutfitDesignBottom r: return OutfitDesignBottom.JsWith(r, changes);
+                case OutfitDesignTop r: return OutfitDesignTop.JsWith(r, AsJsValues(changes, "square", "vest"));
+                case OutfitDesignFeet r: return OutfitDesignFeet.JsWith(r, changes);
+                case OutfitDesignExtrasItem r: return OutfitDesignExtrasItem.JsWith(r, changes);
+                case OutfitDesignHead r: return OutfitDesignHead.JsWith(r, AsJsValues(changes, "plume", "coif", "mask"));
+                case OutfitFemale r: return OutfitFemale.JsWith(r, changes);
+                case OutfitDesignFeetHeels r: return OutfitDesignFeetHeels.JsWith(r, changes);
+                case OutfitDesignTopStuffs r: return OutfitDesignTopStuffs.JsWith(r, changes);
+                case OutfitProtection r: return OutfitProtection.JsWith(r, changes);
+                case OutfitProtectionBullet r: return OutfitProtectionBullet.JsWith(r, changes);
+                case OutfitGuard r: return OutfitGuard.JsWith(r, changes);
+                case OutfitDesignArmor r: return OutfitDesignArmor.JsWith(r, AsJsValues(changes, "fluted"));
+                case OutfitFireproof r: return OutfitFireproof.JsWith(r, changes);
+                case OutfitDesignAirPack r: return OutfitDesignAirPack.JsWith(r, changes);
+                case OutfitFinishes r: return OutfitFinishes.JsWith(r, changes);
+                case OutfitGaps r: return OutfitGaps.JsWith(r, AsJsValues(changes, "mail"));
+                case OutfitDecor r: return OutfitDecor.JsWith(r, changes);
+                case OutfitGapsUnder r: return OutfitGapsUnder.JsWith(r, changes);
+                case OutfitDesignArmorCharge r: return OutfitDesignArmorCharge.JsWith(r, changes);
+                case HelmetSpec r: return HelmetSpec.JsWith(r, changes);
+                case OutfitDrill r: return OutfitDrill.JsWith(r, changes);
+                case OutfitDesignFace r: return OutfitDesignFace.JsWith(r, changes);
+                case OutfitDesignFaceMakeup r: return OutfitDesignFaceMakeup.JsWith(r, changes);
+                case OutfitDesignArmorRobot r: return OutfitDesignArmorRobot.JsWith(r, changes);
+                case OutfitMounted r: return OutfitMounted.JsWith(r, changes);
+                case OutfitAssist r: return OutfitAssist.JsWith(r, changes);
+                case OutfitDesignExo r: return OutfitDesignExo.JsWith(r, changes);
+                case HeadgearSpec r: return HeadgearSpec.JsWith(r, changes);
+                case FactionSpec r: return FactionSpec.JsWith(r, changes);
+                case FactionStandard r: return FactionStandard.JsWith(r, changes);
+                case FactionBlurb r: return FactionBlurb.JsWith(r, changes);
+                case ArmSlotTable r: return ArmSlotTable.JsWith(r, changes);
+                case UnderArmourSpec r: return UnderArmourSpec.JsWith(r, changes);
+                case UnderArmourSkin r: return UnderArmourSkin.JsWith(r, changes);
+                case RagsTable r: return RagsTable.JsWith(r, changes);
+                case RagsFront r: return RagsFront.JsWith(r, changes);
+                case RagsSide r: return RagsSide.JsWith(r, changes);
+                case RagsBack r: return RagsBack.JsWith(r, changes);
+                case RagsSleeve r: return RagsSleeve.JsWith(r, changes);
+                case RagsTrousers r: return RagsTrousers.JsWith(r, changes);
+                case RagsStrips r: return RagsStrips.JsWith(r, changes);
+                case RagsPlain r: return RagsPlain.JsWith(r, changes);
+                default: throw new ArgumentException("OutfitsTables.RecordWith: a " + (record?.GetType().Name ?? "null") + " is no class of src/outfits.js");
+            }
+        }
+
+        /// <summary>The changes with each value for one of <paramref name="keys"/> (a JsValue field) as a JsValue.</summary>
+        private static (string Key, object Value)[] AsJsValues((string Key, object Value)[] changes, params string[] keys)
+        {
+            var made = new (string Key, object Value)[changes.Length];
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                if (!(v is JsValue) && Array.IndexOf(keys, changes[i].Key) >= 0)
+                    v = v is string s ? JsValue.Of(s) : v is double d ? JsValue.Of(d) : v is bool b ? JsValue.Of(b) : JsValue.OfObject(v);
+                made[i] = (changes[i].Key, v);
+            }
+            return made;
+        }
     }
 
     /// <summary>MOVEMENT.* (outfits.js).</summary>
@@ -3282,6 +3359,7 @@ namespace Hacs.Sim
         [Js("pierce", Optional = true)] public readonly double? Pierce;
         [Js("deflects", Optional = true)] public readonly bool? Deflects;
         [Js("worn", Optional = true)] public readonly bool? Worn;
+        [Js("bites", Optional = true)] public readonly double? Bites;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitGuard() { }
@@ -3300,6 +3378,7 @@ namespace Hacs.Sim
                     case "pierce": Pierce = v.IsNull ? (double?)null : v.Number(); break;
                     case "deflects": Deflects = v.IsNull ? (bool?)null : v.Bool(); break;
                     case "worn": Worn = v.IsNull ? (bool?)null : v.Bool(); break;
+                    case "bites": Bites = v.IsNull ? (double?)null : v.Number(); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-outfits.mjs)");
                 }
                 keys[i++] = m.Key;
@@ -3316,6 +3395,7 @@ namespace Hacs.Sim
             Pierce = b.Has("pierce") ? b.Pierce : a.Pierce;
             Deflects = b.Has("deflects") ? b.Deflects : a.Deflects;
             Worn = b.Has("worn") ? b.Worn : a.Worn;
+            Bites = b.Has("bites") ? b.Bites : a.Bites;
         }
 
         /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
@@ -3346,6 +3426,7 @@ namespace Hacs.Sim
             Pierce = a.Pierce;
             Deflects = a.Deflects;
             Worn = a.Worn;
+            Bites = a.Bites;
             for (int i = 0; i < changes.Length; i++)
             {
                 object v = changes[i].Value;
@@ -3357,6 +3438,7 @@ namespace Hacs.Sim
                     case "pierce": Pierce = u ? default : (double?)v; break;
                     case "deflects": Deflects = u ? default : (bool?)v; break;
                     case "worn": Worn = u ? default : (bool?)v; break;
+                    case "bites": Bites = u ? default : (double?)v; break;
                 }
             }
         }
@@ -3370,6 +3452,7 @@ namespace Hacs.Sim
                 case "pierce":
                 case "deflects":
                 case "worn":
+                case "bites":
                     return true;
                 default: return false;
             }
@@ -3384,6 +3467,7 @@ namespace Hacs.Sim
                 case "pierce": return Pierce;
                 case "deflects": return Deflects;
                 case "worn": return Worn;
+                case "bites": return Bites;
                 default: return null;
             }
         }
@@ -3417,6 +3501,7 @@ namespace Hacs.Sim
         [Js("steel", Optional = true)] public readonly string Steel;
         [Js("robot", Optional = true)] public readonly OutfitDesignArmorRobot Robot;
         [Js("backBox", Optional = true)] public readonly bool? BackBox;
+        [Js("arms", Optional = true)] public readonly ArmTable Arms;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private OutfitDesignArmor() { }
@@ -3455,6 +3540,7 @@ namespace Hacs.Sim
                     case "steel": Steel = v.IsNull ? null : v.Text(); break;
                     case "robot": Robot = global::Hacs.Sim.OutfitDesignArmorRobot.Read(v, links); break;
                     case "backBox": BackBox = v.IsNull ? (bool?)null : v.Bool(); break;
+                    case "arms": Arms = v.IsNull ? (ArmTable)null : throw new FormatException(v.Path + ": arms is made in code only (outfits.js:3840 outfitOf, the arm slot piece table): rerun unity/Tools~/gen-outfits.mjs"); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-outfits.mjs)");
                 }
                 keys[i++] = m.Key;
@@ -3491,6 +3577,7 @@ namespace Hacs.Sim
             Steel = b.Has("steel") ? b.Steel : a.Steel;
             Robot = b.Has("robot") ? b.Robot : a.Robot;
             BackBox = b.Has("backBox") ? b.BackBox : a.BackBox;
+            Arms = b.Has("arms") ? b.Arms : a.Arms;
         }
 
         /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
@@ -3541,6 +3628,7 @@ namespace Hacs.Sim
             Steel = a.Steel;
             Robot = a.Robot;
             BackBox = a.BackBox;
+            Arms = a.Arms;
             for (int i = 0; i < changes.Length; i++)
             {
                 object v = changes[i].Value;
@@ -3572,6 +3660,7 @@ namespace Hacs.Sim
                     case "steel": Steel = u ? default : (string)v; break;
                     case "robot": Robot = u ? default : (OutfitDesignArmorRobot)v; break;
                     case "backBox": BackBox = u ? default : (bool?)v; break;
+                    case "arms": Arms = u ? default : (ArmTable)v; break;
                 }
             }
         }
@@ -3605,6 +3694,7 @@ namespace Hacs.Sim
                 case "steel":
                 case "robot":
                 case "backBox":
+                case "arms":
                     return true;
                 default: return false;
             }
@@ -3639,6 +3729,7 @@ namespace Hacs.Sim
                 case "steel": return Steel;
                 case "robot": return Robot;
                 case "backBox": return BackBox;
+                case "arms": return Arms;
                 default: return null;
             }
         }

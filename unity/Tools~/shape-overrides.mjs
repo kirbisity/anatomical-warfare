@@ -108,9 +108,18 @@ export const PROVISIONAL = {};
  * Keys the corpus never shows at a place but the source puts there, with the type their owner declares (listed in shape.json
  * review.added; the generator fails once the census sees one, so it is then typed from the census). COMPILE-ONLY: declared so
  * ported code that reads them compiles; no recorded state holds one, so no round trip has checked them. (E0's one, body.inputs.build,
- * is gone: body.inputs is gen-body's BodyInputs, OWNED_ELSEWHERE, which declares `build` from the tables.)
+ * is gone: body.inputs is gen-body's BodyInputs, OWNED_ELSEWHERE, which declares `build` from the tables.) `after`: the key the source
+ * writes it after (its place in Object.keys; else last).
  */
-export const ADDED = {};
+export const ADDED = {
+  'world.fighters[].body.gear.cover': {
+    arms: {
+      type: 'ArmTable',
+      after: 'also',
+      why: 'outfits.js:4472 gearTraits `...(arms ? { arms: arms.table } : {})`: the arm slot\'s piece, armPieceOf\'s table (OutfitsTypes.cs ArmTable, the type of the same object at look.armor.arms); no corpus man wears another kit\'s arm guard or none (outfit.arms, outfit.bareArms)',
+    },
+  },
+};
 
 /**
  * Named classes the corpus never shows one object of, and why. Declared without fields (the hand-written Engine types name them);
