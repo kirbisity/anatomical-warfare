@@ -142,7 +142,7 @@ namespace Hacs.Sim.Physics
                 && punch.T >= N(punch.Spec.Windup) - (punch.Spec.StepLead ?? 0) && punch.T <= N(punch.Spec.ExtendUntil))
                 drive = Js.Max(drive, punch.Spec.Step.Value);
             // A weapon art that steps back first (arts.js retreatDrive); a whip stroke at a man drawing out of reach (whip.js).
-            drive = RootsFeetPlaceholders.RetreatDrive(punch) ?? RootsFeetPlaceholders.RangeDrive(punch) ?? RootsFeetPlaceholders.WhipDrive(world, fighter) ?? drive;
+            drive = RootsFeetPlaceholders.RetreatDrive(punch) ?? RootsFeetPlaceholders.RangeDrive(punch) ?? Whip.WhipDrive(world, fighter) ?? drive;
             // Running: as fast as his body runs (physics/gait.js): flat out in the player's run mode, a run's pace else, at the share asked.
             double? runPace = null;
             double walkSpeed = JsValueRead.Number(fighter.WalkSpeed) ?? double.NaN;
@@ -180,7 +180,7 @@ namespace Hacs.Sim.Physics
             // Flinching from a near miss (physics/suppression.js): he does not go forward at its start, then by less as it passes.
             if (fighter.Flinch > 0 && !JsValueRead.Truthy(fighter.Player))
             {
-                double held = 1 - RootsFeetPlaceholders.NearMissHalt() * RootsFeetPlaceholders.FlinchShare(fighter);
+                double held = 1 - world.Tables.Shot.NearMiss.Halt * Suppression.FlinchShare(fighter);
                 if (drive > 0) drive *= held;
                 if (runPace != null) runPace *= held;
             }

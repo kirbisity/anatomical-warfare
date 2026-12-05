@@ -180,7 +180,7 @@ namespace Hacs.Sim.Physics
                         double off = pz * way.Dx - px * way.Dz;
                         double outside = Js.Max(0, System.Math.Abs(off) - StepOverSpec.Track);
                         if (outside >= radius) continue;
-                        double top = py + radius - GroundContact.FloorUnder(world.Tables.Config, lying.Arena, pz + way.Z, px + way.X, py);
+                        double top = py + radius - GroundContact.FloorUnder(world.Tables.Config, lying.Arena, pz + way.Z, px + way.X, py, world.Memo);
                         if (top < w.BodyFooting.Least) continue;
                         double half = JsMath.Sqrt(radius * radius - outside * outside);
                         if (s + half < -back || s - half > reach) continue;

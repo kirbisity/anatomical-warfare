@@ -159,7 +159,7 @@ namespace Hacs.Sim.Physics
         {
             Tables t = world.Tables;
             HorseLoad horseLoad = t.Horses.HorseLoad;
-            MountKit kit = HorsesFns.MountOf(t, world.Memo, InputsOf(fighter));
+            MountKit kit = HorsesFns.MountOf(t, world.Memo, fighter.Body.Inputs);
             IBreed breed = HorsesFns.BreedOf(t, kit.Breed);
             BardingKit barding = JsObj.At(t.Horses.Barding, kit.Barding);
             string coat = breed.Coats[(int)Math.Floor(random.Next() * breed.Coats.Length)];
@@ -412,7 +412,7 @@ namespace Hacs.Sim.Physics
                 // (A hoof on the ground stays there as the body rises over it, pitches, and crouches or lands from a jump: the leg is longer or shorter.)
                 if (horse.State == "up" && !flying) hoof[1] -= horse.Bob + horse.Pitch * hoof[0] + (HorseLift(horse) ?? 0);
                 // The knee bends forward on a foreleg, the hock back on a hind leg.
-                double[] knee = TwoBoneIK(root, hoof, shape.UpperLeg * W, shape.LowerLeg * W, new[] { LegBend(leg) ?? (leg.Fore ? 1 : -1), 0, 0 });
+                double[] knee = Pose.TwoBoneIK(root, hoof, shape.UpperLeg * W, shape.LowerLeg * W, new[] { LegBend(leg) ?? (leg.Fore ? 1 : -1), 0, 0 });
                 double[] atRoot = HorsePoint(horse, root);
                 double[] atKnee = HorsePoint(horse, knee);
                 double[] atHoof = HorsePoint(horse, hoof);
@@ -524,13 +524,13 @@ namespace Hacs.Sim.Physics
                 if (AirPhase(horse) != null) StepMountJump(world, horse, h);
                 Goal goal = horse.Goal;
                 // In soft ground it sinks by its weight on its hooves, and its legs are held there (fieldworks.js horseMire).
-                HorseMireResult mire = world.Arena.Works != null ? HorseMire(world, horse) : null;
+                HorseMired? mire = world.Arena.Works != null ? FieldWorks.HorseMire(world, horse) : (HorseMired?)null;
                 horse.Sunk = mire?.Sunk ?? 0;
                 double top = (mire?.Pace ?? 1) * horse.Paces.Gallop * (horse.Lame == true ? 0.3 : 1) * (1 - 0.5 * Js.Min(1, horse.BloodLost / CollapseShare(t)))
                     * (1 - spec.Stamina.Slows * horse.Tire);
                 // It will not run onto stakes, a fence or a ditch before it (fieldworks.js horseBalks). (What a robot could jump it does not pull up for.)
                 if (mire != null && SpecHasLegs(horse)) throw Census("mounted.js:401 stepHorse: horse.clearance (a robot's: Engine.Horse has no `clearance`)");
-                double balk = mire != null ? HorseBalks(world, horse) : double.PositiveInfinity;
+                double balk = mire != null ? FieldWorks.HorseBalks(world, horse) : double.PositiveInfinity;
                 // A horse of its own side about to be run into: swerved from, and followed no faster than it (WORLD.mount.avoid); not under the player.
                 Fighter ridden = horse.Rider == null ? null : FighterAt(world, horse.Rider.Value);
                 bool player = ridden != null && Truthy(ridden.Player) && ridden.Mount == horse;
@@ -574,7 +574,7 @@ namespace Hacs.Sim.Physics
                 horse.BankRate = (horse.BankRate ?? 0) + (omega * omega * (leanWanted - (horse.Bank ?? 0)) - 2 * bank.Damping * omega * (horse.BankRate ?? 0)) * h;
                 horse.Bank = (horse.Bank ?? 0) + horse.BankRate.Value * h;
                 // Driven faster than a walk through mud that holds its legs, it founders now and then (fieldworks.js horseFounders).
-                double founders = HorseFounders(horse, horse.Sunk);
+                double founders = FieldWorks.HorseFounders(horse, horse.Sunk ?? double.NaN);
                 if (founders > 0 && world.Rng.Next() < 1 - JsMath.Exp(-founders * h)) BringDown(world, horse, "founders in the mud");
             }
             double[] f = ForwardOf(horse.Yaw);
@@ -582,7 +582,7 @@ namespace Hacs.Sim.Physics
             horse.At[0] += (f[0] * horse.Speed + horse.Shove[0]) * h;
             horse.At[1] += (f[2] * horse.Speed + horse.Shove[1]) * h;
             // Fieldworks: a wall or a ditch's lip stops it, a stake's point goes into it (fieldworks.js).
-            if (world.Arena.Works != null) HorseOnWorks(world, horse, beforeAt);
+            if (world.Arena.Works != null) FieldWorks.HorseOnWorks(world, horse, beforeAt, HorseHurtOne);
             // What a crash shoved it sideways by dies away as its legs find the ground (in the air, it keeps it).
             double settle = AirPhase(horse) != null && AirPhase(horse) != "land" ? 1 : JsMath.Exp(-h * spec.Crash.ShoveDecay);
             horse.Shove[0] *= settle;
@@ -605,7 +605,7 @@ namespace Hacs.Sim.Physics
             horse.Stride = (horse.Stride + MountStrideRate(horse, gait) * h) % 1;
             horse.Velocity = new[] { f[0] * horse.Speed + horse.Shove[0], 0, f[2] * horse.Speed + horse.Shove[1] };
             // Among buildings (the arena's terrain): its chest, barrel and quarters kept out of them (physics/groundplan.js horseOnSolids).
-            if (arena.Terrain != null) HorseOnSolids(world, horse);
+            if (arena.Terrain != null) GroundPlanFns.HorseOnSolids(world, horse, HorseHurtOne);
             PoseHorse(world, horse);
             // The hooves that came down this substep: a leg's stance begins as its phase in the stride passes 0 (trodOn).
             List<string> landed = horse.Landed ?? (horse.Landed = new List<string>());

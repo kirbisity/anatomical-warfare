@@ -91,7 +91,6 @@ namespace Hacs.Sim.Physics
         public static double StepoverLeapCrouch() => No<double>("physics/stepover.js STEPOVER.leap.crouch (C7.5d)");
         public static double StepoverLeapTuck() => No<double>("physics/stepover.js STEPOVER.leap.tuck (C7.5d)");
         public static double StepoverLeapSplit() => No<double>("physics/stepover.js STEPOVER.leap.split (C7.5d)");
-        public static double NearMissHalt() => No<double>("physics/suppression.js:82 NEAR_MISS.halt (C7.5c)");
         public static double LaddersClimbHold() => No<double>("physics/ladders.js:43 LADDERS.climb.hold (C7.5d)");
         public static double FieldworksFaceReach() => No<double>("physics/fieldworks.js:61 FIELDWORKS.face.reach (C7.5d)");
         public static double FieldworksFaceDrop() => No<double>("physics/fieldworks.js:61 FIELDWORKS.face.drop (C7.5d)");
@@ -177,8 +176,6 @@ namespace Hacs.Sim.Physics
         public static double NauseaRecovery(Fighter fighter) => No<double>("physics/afflictions.js:165 nauseaRecovery (C7.5a)");
         public static double RecoverUnder(Fighter fighter, double amount) => No<double>("physics/afflictions.js:168 recoverUnder (C7.5a)");
         public static void StepNausea(World world, Fighter fighter, double dt) => No("physics/afflictions.js:174 stepNausea (C7.5a)");
-        public static double ColdStrength(Fighter fighter) => No<double>("physics/afflictions.js:230 coldStrength (C7.5a)");
-        public static double TissueInsulation(BodyModel body, double area) => No<double>("physics/afflictions.js:261 tissueInsulation (C7.5a)");
         public static void StepCold(World world, Fighter fighter, Kit kit, double made, double dry, double dt) => No("physics/afflictions.js:289 stepCold (C7.5a)");
         public static bool FrozenToDeath(Fighter fighter) => No<bool>("physics/afflictions.js:327 frozenToDeath (C7.5a)");
 
@@ -191,13 +188,8 @@ namespace Hacs.Sim.Physics
         /// </summary>
         public static JumpTry MountJumpNow(World world, Fighter fighter) => No<JumpTry>("physics.js:4657 jumpNow's robot answer: mountJumpOf's { stroke, reach } have no place in JumpTry (C7.3a type; robot keys: E4)");
 
-        // ---- C7.5c shot ----
-
-        public static void Reload(World world, Fighter fighter, double dt) => No("physics/ranged.js:938 reload (C7.5c)");
-        public static void StepThrow(World world, Fighter fighter, double dt) => No("physics/throwable.js:94 stepThrow (C7.5c)");
-        public static void StepPistol(World world, Fighter fighter, double dt) => No("physics/beltpistol.js:110 stepPistol (C7.5c)");
-        public static double FlinchShare(Fighter fighter) => No<double>("physics/suppression.js:200 flinchShare (C7.5c)");
-        public static double? WhipDrive(World world, Fighter fighter) => No<double?>("physics/whip.js:136 whipDrive (C7.5c)");
+        // (C7.5c's reload, stepThrow, stepPistol, flinchShare, whipDrive and NEAR_MISS.halt, and C7.5a's coldStrength and tissueInsulation,
+        // are called directly since I1a pass b.)
 
         // ---- C7.5d field ----
 

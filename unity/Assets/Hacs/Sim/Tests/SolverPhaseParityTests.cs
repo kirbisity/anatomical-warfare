@@ -20,8 +20,8 @@ namespace Hacs.Sim.Tests
         // `<case> <phase>` -> the placeholder its probe reaches first (the source site in the NotPortedException), until that slice lands.
         private static readonly string[][] Blocked =
         {
-            // (I1a: heat.js heatStrength runs now; it reaches afflictions.js coldStrength.)
-            new[] { "duel-97 integrate", "physics/afflictions.js:230 coldStrength (C7.5a)" },
+            // (I1a: heat.js heatStrength and afflictions.js coldStrength run now; integrate reaches onKnees.)
+            new[] { "duel-97 integrate", "physics.js:3861 onKnees (C7.3b; census: fighter.kneel)" },
         };
 
         private Tables _tables;

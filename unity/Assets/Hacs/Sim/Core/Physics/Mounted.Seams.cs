@@ -163,19 +163,6 @@ namespace Hacs.Sim.Physics
             }
         }
 
-        /// <summary>physics/fieldworks.js horseMire's result `{ sunk, pace }`.</summary>
-        private sealed class HorseMireResult
-        {
-            public readonly double? Sunk;
-            public readonly double? Pace;
-
-            public HorseMireResult(double? sunk, double? pace)
-            {
-                Sunk = sunk;
-                Pace = pace;
-            }
-        }
-
         /// <summary>physics/stepover.js STEPOVER.horse: `{ shock, shove, shift }`.</summary>
         private sealed class StepOverHorse
         {
@@ -214,9 +201,6 @@ namespace Hacs.Sim.Physics
         /// <summary>crowdgrid.js:133 crowdNear (ported, C4b: CrowdGridFns.CrowdNear), over the world as ICrowdWorld, which the engine's World is not yet.</summary>
         private static List<Fighter> CrowdNear(World world, double x, double z, double radius) => throw new NotPortedException("crowdgrid.js:133 crowdNear (C7.1: the World as ICrowdWorld)");
 
-        /// <summary>body.js inputs (BodyInputs) as horses.js reads them (IOutfitInputs): the seam C6b.3 makes.</summary>
-        private static IOutfitInputs InputsOf(Fighter fighter) => throw new NotPortedException("body.js inputs as IOutfitInputs (C6b.3)");
-
         // (physics.js's solver (C7.2: handVelocityOf, shieldDisc, stagger), roots and feet (C7.3a: fall; footing.js partUnder, treadOn, footingOn)
         // and contacts (C7.4a: closestBetween, wholeVelocity, crashOf, fighterParty, crashBetween, crashHarm, crashHardness, groundBrace, shieldParty,
         // shieldHarm, poiseOf) are called directly since I1a, with their own result types.)
@@ -244,28 +228,22 @@ namespace Hacs.Sim.Physics
         /// <summary>physics/setpoint.js SET_POINT_MOVE: the move of a point set for horse.</summary>
         private static MoveSpec SetPointMove() => throw new NotPortedException("physics/setpoint.js SET_POINT_MOVE (C7.3b)");
 
-        // ---- placeholders: fieldworks.js, groundplan.js, stepover.js (C7.5d) ----------------------------------------------------------------
-        // (HORSE_HURT, :1663: fieldworks.js and groundplan.js take jolt and harmHorse from here, `{ jolt, harm }`: passed at integration.)
+        // ---- fieldworks.js, groundplan.js, stepover.js (C7.5d) ------------------------------------------------------------------------------
+        // (horseMire, horseBalks, horseFounders, horseOnWorks (FieldWorks) and steerOnGround, horseOnSolids (GroundPlanFns) are called directly
+        // since I1a pass b; pose.js twoBoneIK and tiltToward (C6b.3: Pose) too, and body.js's inputs are fighter.Body.Inputs.)
 
-        private static HorseMireResult HorseMire(World world, Horse horse) => throw new NotPortedException("physics/fieldworks.js horseMire (C7.5d)");
+        /// <summary>:1663 HORSE_HURT `{ jolt, harm }`: what fieldworks.js and groundplan.js hurt a horse with (jolt :77, harmHorse :298). No state.</summary>
+        private sealed class HorseHurt : IWorksHurt
+        {
+            public void Jolt(World world, Horse horse, double[] dv, string reason) => Mounted.Jolt(world, horse, dv, reason);
 
-        private static double HorseBalks(World world, Horse horse) => throw new NotPortedException("physics/fieldworks.js horseBalks (C7.5d)");
+            public void Harm(World world, Horse horse, Capsule capsule, WorksHarm harm, SimEvent ev) => HarmHorse(world, horse, capsule, harm.Blunt, harm.Cut, harm.Pierce, ev);
+        }
 
-        private static double HorseFounders(Horse horse, double? sunk) => throw new NotPortedException("physics/fieldworks.js:955 horseFounders (C7.5d)");
-
-        private static void HorseOnWorks(World world, Horse horse, double[] before) => throw new NotPortedException("physics/fieldworks.js horseOnWorks (C7.5d)");
-
-        private static void HorseOnSolids(World world, Horse horse) => throw new NotPortedException("physics/groundplan.js horseOnSolids (C7.5d)");
-
-        private static double SteerOnGround(World world, Horse horse, double heading, double[] at, string corner) => throw new NotPortedException("physics/groundplan.js steerOnGround (C7.5d)");
+        /// <summary>HORSE_HURT's one object (it holds nothing).</summary>
+        private static readonly HorseHurt HorseHurtOne = new HorseHurt();
 
         private static StepOverHorse StepOverHorseSpec() => throw new NotPortedException("physics/stepover.js STEPOVER.horse (C7.5d)");
-
-        // ---- placeholders: pose.js (C6b.3) --------------------------------------------------------------------------------------------------
-
-        private static double[] TwoBoneIK(double[] root, double[] end, double upper, double lower, double[] pole) => throw new NotPortedException("pose.js twoBoneIK (C6b.3)");
-
-        private static double[] TiltToward(double[] v, double[] toward, double tilt) => throw new NotPortedException("pose.js tiltToward (C6b.3)");
 
         // ---- placeholders: audio (only under `world.ear`, which no census world has) --------------------------------------------------------
 

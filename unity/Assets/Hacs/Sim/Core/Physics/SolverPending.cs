@@ -147,26 +147,21 @@ namespace Hacs.Sim.Physics
         internal static (Sided<double> Arm, Sided<double> Leg) RiseForces(Fighter fighter, double strength) => throw new NotPortedException("physics/rising.js:61 riseForces (C7.5a)");
         internal static PartTarget DiveRollTarget(Fighter fighter, int index) => throw new NotPortedException("physics/diveroll.js:589 diveRollTarget (C7.5a)");
 
-        // physics/fieldworks.js (C7.5d). worksOf is null for an arena without works (fieldworks.js:219), the corpus duels' case.
-        internal static object WorksOf(Arena arena)
-        {
-            if (arena?.Works == null) return null;
-            throw new NotPortedException("physics/fieldworks.js:218 worksOf (C7.5d)");
-        }
-        internal static double FloorFor(object works, Fighter fighter, int index, double x, double z) => throw new NotPortedException("physics/fieldworks.js:501 floorFor (C7.5d)");
-        /// <summary>fieldworks.js:440 faceOutside: `{ at: [x, z], up: [x, z] }` or null (null At here); its type is C7.5d's to declare.</summary>
-        internal static (double[] At, double[] Up) FaceOutside(object works, double x, double z, double height) => throw new NotPortedException("physics/fieldworks.js:440 faceOutside (C7.5d)");
-        internal static double LooseFloor(object works, double x, double z) => throw new NotPortedException("physics/fieldworks.js:513 looseFloor (C7.5d)");
-        internal static void CollideWorks(World world, Fighter fighter) => throw new NotPortedException("physics/fieldworks.js:820 collideWorks (C7.5d)");
+        // physics/fieldworks.js (C7.5d): worksOf, floorFor, faceOutside and collideWorks are called directly since I1a pass b (GroundContact.CollideFloor).
+        /// <summary>
+        /// physics.js:7615 floorUnder on fieldworks, `looseFloor(worksOf(arena), x, z)`: FieldWorks.WorksOf keeps its compiled works in the world's
+        /// memo (MemoTables.CompiledWorks), and of floorUnder's callers the contacts, footing and feet hold only the Config (the others pass the
+        /// memo). Unreached by every probe (no probed arena has works); joined once the memo is threaded to those.
+        /// </summary>
+        internal static double LooseFloorUnder(Arena arena, double x, double z) =>
+            throw new NotPortedException("physics.js:7615 floorUnder on fieldworks: looseFloor(worksOf(arena)) needs the world's memo, which floorUnder's Config-only callers lack (I1)");
 
         // physics/polegrip.js (ported: PoleGrip; its IPoleFighter/IPoleWeapon seams are C7.1's) and moves.js STYLES (not on Tables: E4)
         internal static void StepPoleGrip(Fighter fighter, Weapon weapon, Punch stroke, double h) => throw new NotPortedException("physics/polegrip.js:103 stepPoleGrip (C7.1 seams; STYLES: E4)");
         internal static double SlidingHandAlong(Weapon weapon, double reached, double shortest, double clear) => throw new NotPortedException("physics/polegrip.js:129 slidingHandAlong (C7.1 seam)");
         internal static double? StyleStanceLean(Fighter fighter) => throw new NotPortedException("moves.js STYLES[fighter.style].stance.lean (E4: STYLES not on Tables)");
 
-        // pose.js (C6b.3)
-        internal static double[] TwoBoneIK(double[] root, double[] target, double upperLength, double lowerLength, double[] pole) => throw new NotPortedException("pose.js:162 twoBoneIK (C6b.3)");
-        internal static double[] LockedHead(BodyModel body, double[] neck, double[] up, double[] forward, double restLean) => throw new NotPortedException("pose.js:204 lockedHead (C6b.3)");
+        // (pose.js twoBoneIK and lockedHead (C6b.3: Pose) are called directly since I1a pass b.)
 
         // maiming.js (ported: Maiming; its IMaimFighter seam is C7.1's)
         internal static void OpenArtery(World world, Fighter fighter, string level) => throw new NotPortedException("maiming.js:117 openArtery (C7.1 seam)");

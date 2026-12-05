@@ -247,11 +247,11 @@ namespace Hacs.Sim.Physics
             if (fighter.Shield != null && JsValueRead.Truthy(fighter.Shield.Strain)) fighter.Shield.Strain = Js.Max(0, fighter.Shield.Strain.Value - w.Shield.StrainLeak * dt);
             // On his knees with the pain (physics/whip.js): until he is up again. (fighter.pain: never seen by the census.)
             if (JsValueRead.Truthy(fighter.Pain)) RootsFeetPlaceholders.CensusGap<bool>("Fighter.pain", "physics.js:6375 updateTimers' pain");
-            RootsFeetPlaceholders.Reload(world, fighter, dt);
+            Ranged.Reload(world, fighter, dt);
             // A grenade on its way out of his hand (physics/throwable.js).
-            if (fighter.Throwing != null) RootsFeetPlaceholders.StepThrow(world, fighter, dt);
+            if (fighter.Throwing != null) ThrowableFns.StepThrow(world, fighter, dt);
             // A belt pistol drawn (physics/beltpistol.js).
-            if (JsValueRead.Truthy(fighter.Pistolling)) RootsFeetPlaceholders.StepPistol(world, fighter, dt);
+            if (JsValueRead.Truthy(fighter.Pistolling)) BeltPistolFns.StepPistol(world, fighter, dt);
             BleedOn(world, fighter, dt);
             RootsFeetPlaceholders.DrainInjury(fighter, dt);
             if (fighter.Trauma != null && fighter.State != FighterStates.Out) RootsFeetPlaceholders.SufferInjuries(world, fighter);

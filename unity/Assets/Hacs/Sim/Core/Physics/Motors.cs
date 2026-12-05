@@ -110,7 +110,7 @@ namespace Hacs.Sim.Physics
                 double @out = fighter.RunPose > 0 ? kneeOut + (t.Config.World.RunMode.KneeOut - kneeOut) * fighter.RunPose.Value : kneeOut;
                 double[] pole = Yaw.Rotate(new double[] { 1, 0, side == "l" ? @out : -@out }, fighter.Yaw);
                 Lengths L = fighter.Body.Lengths;
-                double[] knee = SolverPending.TwoBoneIK(hip, foot, L.Thigh, L.Shank, pole);
+                double[] knee = Pose.TwoBoneIK(hip, foot, L.Thigh, L.Shank, pole);
                 // Where the hips have turned the knee further than they can, it comes round.
                 TrunkAxes axes = Joints.TrunkAxes(SolverPending.Point(fighter.X, P.Pelvis), SolverPending.Point(fighter.X, P.Neck), SolverPending.Point(fighter.X, P.LHip), SolverPending.Point(fighter.X, P.RHip));
                 Copy3(target, Joints.SwivelIntoRange(t, axes, "leg", side, hip, knee, foot, margin: t.Config.World.LimbTwist.SoftBand));
