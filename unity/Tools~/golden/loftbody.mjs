@@ -115,7 +115,7 @@ function readReplay(name) {
   if (raw.toString('latin1', 0, 4) !== 'HRPL') throw new Error(`${name}: not HRPL`);
   at = 4;
   const version = u16();
-  if (version !== 2) throw new Error(`${name}: HRPL v${version}, this reads v2`);
+  if (version !== 2 && version !== 3) throw new Error(`${name}: HRPL v${version}, this reads v2 and v3`);
   u16();
   f32r();
   u16();
@@ -139,9 +139,10 @@ function readReplay(name) {
       const capsules = u8();
       const legs = u8();
       at += capsules * 4;
-      horse = capsules * 6 + legs * 9;
+      horse = capsules * 6 + legs * 9 + (version >= 3 ? 16 : 0);
     }
     at += 1 + 2 + (2 + 2 + 10 + 36) * 8;
+    if (version >= 3 && horse) { at += 2; str(); str(); str(); at += 1 + 1 + 4; }
     channels.push(45 + 6 + 6 + 3 + horse);
   }
   // Each frame's particles of each fighter, as the reader's floats: the absolute integer times the float32 quantum, in float32.

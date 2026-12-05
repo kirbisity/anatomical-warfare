@@ -19,7 +19,9 @@ namespace Hacs.Viewer
     public sealed class RecordedJsFrames : IFrameSource
     {
         /// <summary>The version written now; <see cref="OldestVersion"/> is read too.</summary>
-        public const int Version = 2, OldestVersion = 1;
+        public const int Version = 3, OldestVersion = 1;
+        /// <summary>HRPL v3's pose channels, in metres, radians or cycles (unity/Tools~/horserecord.mjs POSE_QUANTUM): a float32 constant, as the reader multiplies.</summary>
+        public const float PoseQuantum = 0.001f;
         public const int KeyEvery = 32;
         private const int ParticleChannels = 45;
         private const int MetaBytes = 11;
@@ -176,6 +178,18 @@ namespace Hacs.Viewer
                     for (int k = 0; k < BodyRecord.SegmentCount * 4; k++) body.Segments[k] = r.F64();
                     info.Body = body;
                 }
+                if (version >= 3 && info.Horse != null)
+                {
+                    HorseInfo horse = info.Horse;
+                    horse.HasPose = true;
+                    horse.Id = r.U16();
+                    horse.Breed = r.Str();
+                    horse.Barding = r.Str();
+                    horse.CoatText = r.Str();
+                    horse.Caparison = r.U8();
+                    horse.Robot = r.U8() != 0;
+                    horse.Gallop = r.F32();
+                }
                 _fighters[i] = info;
                 _channelStart[i + 1] = _channelStart[i] + ParticleChannels + 6 + 6 + 3 + (info.Horse?.FloatCount ?? 0);
             }
@@ -285,7 +299,18 @@ namespace Hacs.Viewer
                 CopyPoints(s, c + ParticleChannels + 6, into.Off, f * 6, 6, q);
                 CopyPoints(s, c + ParticleChannels + 12, into.ShieldCentre, f * 3, 3, q);
                 int horse = into.HorseOffset[f + 1] - into.HorseOffset[f];
-                if (horse > 0) CopyPoints(s, c + ParticleChannels + 15, into.Horse, into.HorseOffset[f], horse, q);
+                if (horse > 0)
+                {
+                    HorseInfo info = _fighters[f].Horse;
+                    int points = info.HasPose ? info.PoseAt : horse;
+                    CopyPoints(s, c + ParticleChannels + 15, into.Horse, into.HorseOffset[f], points, q);
+                    // (v3's pose: not points, so not mirrored; the last three are flags as they are)
+                    for (int k = 0; k < HorseInfo.PoseFloats && info.HasPose; k++)
+                    {
+                        int value = s[c + ParticleChannels + 15 + points + k];
+                        into.Horse[into.HorseOffset[f] + points + k] = k < 13 ? value * PoseQuantum : value;
+                    }
+                }
             }
         }
 
