@@ -50,6 +50,8 @@ for (const [name, display, channel, value] of [['Metallic', 'Metallic', 4, 0], [
   const slot = add(Object.assign(clone(byId.get(template.m_Slots[0].m_Id)), { m_ObjectId: id(), m_DisplayName: display, m_ShaderOutputName: name, m_Value: value, m_DefaultValue: value }));
   const block = add(Object.assign(clone(template), { m_ObjectId: id(), m_Name: `SurfaceDescription.${name}`, m_SerializedDescriptor: `SurfaceDescription.${name}`, m_Slots: [{ m_Id: slot.m_ObjectId }] }));
   graph.m_FragmentContext.m_Blocks.push({ m_Id: block.m_ObjectId });
+  // (a block is a node of the graph as well as of its context)
+  graph.m_Nodes.push({ m_Id: block.m_ObjectId });
   edge(sampler.m_ObjectId, channel, block.m_ObjectId, 0);
 }
 const sub = objects.find((o) => o.m_Type.endsWith('UniversalDecalSubTarget'));

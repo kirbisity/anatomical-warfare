@@ -1,0 +1,402 @@
+using System;
+using System.IO;
+using System.Reflection;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace Hacs.Viewer.Showcase.Blood
+{
+    /// <summary>
+    /// Slice FX-B's one component: the blood and the marks of harm of a recorded fight, drawn in the showcase. The numbers are the page's
+    /// (<see cref="BloodPlayer"/>: bloodview.js, weaponview.js, markview.js on the record and its wounds file, Fx/Blood/Wounds); the look is
+    /// Unity's: drops are glossy beads drawn out along their way (instanced, lit), stains, pools and the marks on the men are URP decal
+    /// projectors (BloodDecal.shadergraph, screen space: they lie on the ground's relief and on whatever the men wear), wet and glossy when
+    /// fresh, matt and browner as the page's seconds dry them.
+    ///
+    /// The one call: <c>blood.Update(source, seconds, camera)</c> each frame (seconds: the playback's time). Nothing is drawn for a fight
+    /// with no wounds file. <see cref="On"/> off hides it all (the bench's "without").
+    /// </summary>
+    public sealed class ShowcaseBlood
+    {
+        public const uint Seed = 20261205;
+        /// <summary>Marks are drawn on men within this (m) of the camera (markview.js MARKS.far.high).</summary>
+        public const float MarksFar = 28f;
+        private const int PoolMap = 128, MostMarkDecals = 48;
+
+        public bool On = true;
+        private readonly bool _log;
+        private int _logged = -1;
+        public BloodPlayer Player { get; private set; }
+
+        private readonly Transform _root;
+        private IFrameSource _source;
+        private Shader _decal;
+        private Material _dropMaterial;
+        private Mesh _bead;
+        private readonly Matrix4x4[] _beads = new Matrix4x4[BloodSim.MostDrops];
+        private Material[] _stainMaterials;
+        private DecalProjector[] _stains = Array.Empty<DecalProjector>();
+        private int _stainsVersion = -1;
+        private readonly DecalProjector[] _pools = new DecalProjector[BloodSim.MostPools];
+        private readonly Texture2D[] _poolBase = new Texture2D[BloodSim.MostPools], _poolMask = new Texture2D[BloodSim.MostPools];
+        private readonly int[] _poolVersion = new int[BloodSim.MostPools];
+        private readonly double[] _poolPainted = new double[BloodSim.MostPools];
+        private Color32[] _poolColour, _poolMaskPixels;
+        private Material _markMaterial;
+        private readonly DecalProjector[] _marks = new DecalProjector[MostMarkDecals];
+        private DecalRendererFeature _feature;
+        private ScriptableRendererData _featureOn;
+
+        public ShowcaseBlood(Transform parent)
+        {
+            var o = new GameObject("FX-B blood") { hideFlags = HideFlags.DontSave };
+            o.transform.SetParent(parent, false);
+            _root = o.transform;
+            // (the bench's "without": -noBlood on the command line)
+            On = Array.IndexOf(Environment.GetCommandLineArgs(), "-noBlood") < 0;
+            _log = Array.IndexOf(Environment.GetCommandLineArgs(), "-bloodLog") >= 0;
+        }
+
+        private static string WoundsFolder => Path.Combine(Application.dataPath, "Hacs", "Viewer", "Showcase", "Fx", "Blood", "Wounds");
+
+        /// <summary>The one call: the blood of <paramref name="source"/> at <paramref name="seconds"/>, seen from <paramref name="camera"/>.</summary>
+        public void Update(IFrameSource source, float seconds, Camera camera)
+        {
+            if (source != _source) Attach(source);
+            bool on = On && Player != null;
+            _root.gameObject.SetActive(on);
+            if (!on) return;
+            EnsureFeature();
+            Player.Blood.Relief = ShowcaseDirector.OpenAir;
+            Vector3 eye = camera != null ? camera.transform.position : Vector3.zero;
+            Player.Blood.CameraX = eye.x;
+            Player.Blood.CameraZ = -eye.z;
+            int frame = Mathf.Max(0, Mathf.FloorToInt(seconds / (float)BloodPlayer.Dt + 1e-4f));
+            Player.RunTo(frame);
+            float ahead = Mathf.Clamp(seconds - (float)Player.Time, 0f, (float)BloodPlayer.Dt);
+            DrawDrops(ahead);
+            DrawStains();
+            DrawPools();
+            DrawMarks(eye);
+            if (_log && frame != _logged)
+            {
+                _logged = frame;
+                int pools = 0, shown = 0; double ml = 0, widest = 0;
+                foreach (BloodSim.Pool pool in Player.Blood.Pools) if (pool.Active) { pools++; ml += pool.Ml; widest = Math.Max(widest, pool.Radius); if (_pools[pool.Slot] != null && _pools[pool.Slot].gameObject.activeSelf) shown++; }
+                Debug.Log($"[blood] frame {frame}: {Player.Blood.DropCount} drops, {Player.Blood.StainCount} stains, {pools} pools ({shown} drawn) of {ml:0} ml, widest r {widest:0.00} m");
+            }
+        }
+
+        private void Attach(IFrameSource source)
+        {
+            _source = source;
+            Player = null;
+            HideAll();
+            if (source == null) return;
+            WoundRecord wounds = WoundRecord.Load(WoundsFolder, source.Key);
+            if (wounds == null || wounds.BloodMl.Length != source.FighterCount) return;
+            Player = new BloodPlayer(source, wounds, Seed);
+            // (the ground: the open air's relief, earth and leaf litter that blood sinks into; else a floor of boards or stone it lies on)
+            Player.Blood.Ground = (x, z, y) => ShowcaseDirector.GroundAt(new Vector3((float)x, (float)y, (float)-z));
+            Player.Blood.Hard = (x, y, z) => !ShowcaseDirector.OpenAir;
+            Make();
+        }
+
+        // ---- made once
+
+        private void Make()
+        {
+            if (_decal != null) return;
+            _decal = Shader.Find("Shader Graphs/BloodDecal");
+            if (_decal == null) Debug.LogWarning("FX-B: the BloodDecal shader graph is not found; stains, pools and marks are not drawn");
+            _bead = Bead();
+            _dropMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "FX-B drops", enableInstancing = true, hideFlags = HideFlags.DontSave };
+            // (weaponview.js's drop: 0x5c060b, roughness 0.18)
+            _dropMaterial.SetColor("_BaseColor", new Color32(0x5c, 0x06, 0x0b, 255));
+            _dropMaterial.SetFloat("_Smoothness", 0.82f);
+            _dropMaterial.SetFloat("_Metallic", 0f);
+            _dropMaterial.SetFloat("_Cull", 0f);
+            if (_decal == null) return;
+            float[] splat = BloodLook.SplatAlpha();
+            _stainMaterials = new Material[2];
+            for (int soak = 0; soak < 2; soak++)
+            {
+                Texture2D b = BloodLook.NewMap(BloodLook.Cell * 4, BloodLook.Cell * 4 * BloodLook.DryLevels, false, $"FX-B stains {soak}");
+                Texture2D m = BloodLook.NewMap(b.width, b.height, true, $"FX-B stains mask {soak}");
+                BloodLook.StainAtlas(splat, soak, b, m);
+                _stainMaterials[soak] = DecalMaterial($"FX-B stains {soak}", b, m);
+            }
+            Texture2D mb = BloodLook.NewMap(BloodLook.Cell * 4, BloodLook.Cell * BloodLook.DryLevels, false, "FX-B marks");
+            Texture2D mm = BloodLook.NewMap(mb.width, mb.height, true, "FX-B marks mask");
+            BloodLook.MarkAtlas(mb, mm);
+            _markMaterial = DecalMaterial("FX-B marks", mb, mm);
+            _poolColour = new Color32[PoolMap * PoolMap];
+            _poolMaskPixels = new Color32[PoolMap * PoolMap];
+        }
+
+        private Material DecalMaterial(string name, Texture2D b, Texture2D m)
+        {
+            var material = new Material(_decal) { name = name, enableInstancing = true, hideFlags = HideFlags.DontSave };
+            material.SetTexture("Base_Map", b);
+            material.SetTexture("Mask_Map", m);
+            material.SetFloat("Normal_Blend", 0.5f);
+            return material;
+        }
+
+        private DecalProjector Projector(string name, Material material)
+        {
+            var o = new GameObject(name) { hideFlags = HideFlags.DontSave };
+            o.transform.SetParent(_root, false);
+            var p = o.AddComponent<DecalProjector>();
+            p.material = material;
+            p.drawDistance = 120f;
+            p.fadeScale = 0.9f;
+            p.startAngleFade = 55f;
+            p.endAngleFade = 80f;
+            p.pivot = Vector3.zero;
+            return p;
+        }
+
+        /// <summary>The decals draw only with URP's decal feature on the renderer: added (screen space, on whatever is drawn) while the blood is on.</summary>
+        private void EnsureFeature()
+        {
+            var asset = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            if (asset == null || asset.rendererDataList.Length == 0) return;
+            ScriptableRendererData data = asset.rendererDataList[0];
+            if (data == null) return;
+            if (data.TryGetRendererFeature(out DecalRendererFeature _)) return;
+            _feature = ScriptableObject.CreateInstance<DecalRendererFeature>();
+            _feature.name = "FX-B decals";
+            _feature.hideFlags = HideFlags.DontSave;
+            // (DecalSettings is internal: the technique set to screen space, so the decals take on every shader the showcase draws with)
+            FieldInfo field = typeof(DecalRendererFeature).GetField("m_Settings", BindingFlags.NonPublic | BindingFlags.Instance);
+            object settings = field?.GetValue(_feature);
+            if (settings != null)
+            {
+                SetEnum(settings, "technique", "ScreenSpace");
+                // (made by CreateInstance, not loaded: its nested settings are null until made here)
+                foreach (string part in new[] { "dBufferSettings", "screenSpaceSettings" })
+                {
+                    FieldInfo f = settings.GetType().GetField(part);
+                    if (f != null && f.GetValue(settings) == null) f.SetValue(settings, Activator.CreateInstance(f.FieldType, true));
+                }
+                object screen = settings.GetType().GetField("screenSpaceSettings")?.GetValue(settings);
+                if (screen != null) SetEnum(screen, "normalBlend", "Medium");
+            }
+            _feature.Create();
+            data.rendererFeatures.Add(_feature);
+            data.SetDirty();
+            _featureOn = data;
+        }
+
+        private static void SetEnum(object on, string name, string value)
+        {
+            FieldInfo f = on.GetType().GetField(name);
+            if (f != null && f.FieldType.IsEnum) f.SetValue(on, Enum.Parse(f.FieldType, value));
+        }
+
+        // ---- each frame
+
+        private void DrawDrops(float ahead)
+        {
+            BloodSim b = Player.Blood;
+            int count = b.DropCount;
+            if (count == 0) return;
+            float[] d = b.Drops;
+            for (int i = 0; i < count; i++)
+            {
+                int at = i * BloodSim.Drop;
+                float vx = d[at + 3], vy = d[at + 4], vz = d[at + 5];
+                // (between frames it flies on: slow motion stays smooth)
+                Vector3 p = new Vector3(d[at] + vx * ahead, d[at + 1] + (vy - 4.905f * ahead) * ahead, -(d[at + 2] + vz * ahead));
+                Vector3 way = new Vector3(vx, vy, -vz);
+                float speed = way.magnitude;
+                // bloodUpdate's bead: its size from its blood, drawn out along its way
+                float size = Mathf.Min(0.011f, 0.0035f * Mathf.Pow(d[at + 6], 1f / 3f) + 0.002f);
+                float length = size * (1 + Mathf.Min(3.5f, speed * 0.3f));
+                Quaternion turn = speed > 1e-4f ? Quaternion.FromToRotation(Vector3.up, way / speed) : Quaternion.identity;
+                _beads[i] = Matrix4x4.TRS(p, turn, new Vector3(size, length, size));
+            }
+            var rp = new RenderParams(_dropMaterial) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true, worldBounds = new Bounds(Vector3.zero, Vector3.one * 400f) };
+            Graphics.RenderMeshInstanced(rp, _bead, 0, _beads, count);
+        }
+
+        private void DrawStains()
+        {
+            if (_stainMaterials == null) return;
+            BloodSim b = Player.Blood;
+            int count = b.StainCount;
+            if (_stains.Length < count)
+            {
+                int grown = Math.Min(BloodSim.MostStains, Math.Max(count, _stains.Length * 2 + 16));
+                int old = _stains.Length;
+                Array.Resize(ref _stains, grown);
+                for (int i = old; i < grown; i++) { _stains[i] = Projector($"stain {i}", _stainMaterials[1]); _stains[i].gameObject.SetActive(false); }
+            }
+            float[] m = b.StainMatrix, info = b.StainInfo;
+            for (int i = 0; i < _stains.Length; i++)
+            {
+                DecalProjector p = _stains[i];
+                if (i >= count) { if (p.gameObject.activeSelf) p.gameObject.SetActive(false); continue; }
+                int soak = info[i * 4 + 2] > 0.5f ? 1 : 0;
+                double wet = 1 - BloodLook.Smooth(6, 40, b.Clock - info[i * 4 + 3]);
+                int level = BloodLook.LevelOf(wet);
+                p.uvScale = new Vector2(0.25f, 1f / (4 * BloodLook.DryLevels));
+                p.uvBias = new Vector2(info[i * 4] * 0.25f, (level * 4 + info[i * 4 + 1]) / (4f * BloodLook.DryLevels));
+                if (b.StainsVersion == _stainsVersion && p.gameObject.activeSelf) continue;
+                if (p.material != _stainMaterials[soak]) p.material = _stainMaterials[soak];
+                int at = i * 16;
+                Vector3 along = new Vector3(m[at], m[at + 1], -m[at + 2]);
+                Vector3 normal = new Vector3(m[at + 4], m[at + 5], -m[at + 6]);
+                float wide = new Vector3(m[at + 8], m[at + 9], m[at + 10]).magnitude;
+                float @long = along.magnitude;
+                Vector3 centre = new Vector3(m[at + 12], m[at + 13], -m[at + 14]);
+                Vector3 forward = -normal;
+                p.transform.SetPositionAndRotation(centre, Quaternion.LookRotation(forward, Vector3.Cross(forward, along / Mathf.Max(1e-6f, @long))));
+                p.size = new Vector3(2 * @long, 2 * wide, 0.2f);
+                if (!p.gameObject.activeSelf) p.gameObject.SetActive(true);
+            }
+            _stainsVersion = b.StainsVersion;
+        }
+
+        private void DrawPools()
+        {
+            if (_decal == null) return;
+            BloodSim b = Player.Blood;
+            for (int slot = 0; slot < BloodSim.MostPools; slot++)
+            {
+                BloodSim.Pool pool = b.Pools[slot];
+                DecalProjector p = _pools[slot];
+                bool shown = pool.Active && pool.Radius > 0;
+                if (!shown) { if (p != null && p.gameObject.activeSelf) p.gameObject.SetActive(false); continue; }
+                if (p == null)
+                {
+                    _poolBase[slot] = BloodLook.NewMap(PoolMap, PoolMap, false, $"FX-B pool {slot}");
+                    _poolMask[slot] = BloodLook.NewMap(PoolMap, PoolMap, true, $"FX-B pool mask {slot}");
+                    p = _pools[slot] = Projector($"pool {slot}", DecalMaterial($"FX-B pool {slot}", _poolBase[slot], _poolMask[slot]));
+                    _poolVersion[slot] = -1;
+                }
+                // (redrawn when it grew, and while it dries: a few times a second)
+                bool drying = b.Clock - pool.FedAt < 31;
+                if (_poolVersion[slot] == pool.Version && (!drying || b.Clock - _poolPainted[slot] < 0.25) && b.Clock >= _poolPainted[slot]) { if (!p.gameObject.activeSelf) p.gameObject.SetActive(true); continue; }
+                double slopeX = 0, slopeZ = 0;
+                if (Player.Blood.Relief)
+                {
+                    const double d = 0.08;
+                    double sx = b.Ground(pool.X + d, pool.Z, pool.Y) - b.Ground(pool.X - d, pool.Z, pool.Y);
+                    double sz = b.Ground(pool.X, pool.Z + d, pool.Y) - b.Ground(pool.X, pool.Z - d, pool.Y);
+                    if (Math.Abs(sx) <= d * 1.6 && Math.Abs(sz) <= d * 1.6)
+                    {
+                        double len = Math.Sqrt(sx * sx + 4 * d * d + sz * sz);
+                        slopeX = -sx / len; slopeZ = -sz / len;
+                    }
+                }
+                double most = 0;
+                foreach (float w in pool.Weights) most = Math.Max(most, w);
+                double half = pool.Radius * most * (1 + 2.5 * Math.Sqrt(slopeX * slopeX + slopeZ * slopeZ)) * 1.04 + 0.01;
+                BloodLook.PoolMaps(pool, b.Clock, half, slopeX, slopeZ, _poolColour, _poolMaskPixels, PoolMap);
+                _poolBase[slot].SetPixels32(_poolColour); _poolBase[slot].Apply(false, false);
+                _poolMask[slot].SetPixels32(_poolMaskPixels); _poolMask[slot].Apply(false, false);
+                _poolVersion[slot] = pool.Version;
+                _poolPainted[slot] = b.Clock;
+                // (straight down onto the ground; its local x is the JS's x, its local y the Unity z)
+                p.transform.SetPositionAndRotation(new Vector3((float)pool.X, (float)pool.Y + 0.25f, (float)-pool.Z), Quaternion.LookRotation(Vector3.down, Vector3.forward));
+                p.size = new Vector3((float)(2 * half), (float)(2 * half), 0.6f);
+                p.pivot = new Vector3(0, 0, 0.3f);
+                if (!p.gameObject.activeSelf) p.gameObject.SetActive(true);
+            }
+        }
+
+        private void DrawMarks(Vector3 eye)
+        {
+            if (_markMaterial == null) return;
+            int used = 0;
+            for (int man = 0; man < Player.Marks.Length && used < MostMarkDecals; man++)
+            {
+                BloodMarks marks = Player.Marks[man];
+                if (marks.Count == 0) continue;
+                BoneFrame[] frames = Player.Frames[man];
+                D3 pelvis = frames[Rig.Pelvis].Origin;
+                if ((new Vector3((float)pelvis.X, (float)pelvis.Y, (float)-pelvis.Z) - eye).sqrMagnitude > MarksFar * MarksFar) continue;
+                marks.Pose(frames, Player.Time);
+                for (int k = 0; k < marks.Posed && used < MostMarkDecals; k++)
+                {
+                    int kind = (int)marks.B[k * 4 + 3];
+                    if (kind < BloodMarks.Wound || kind > BloodMarks.Spatter) continue;
+                    DecalProjector p = _marks[used] ??= Projector($"mark {used}", _markMaterial);
+                    used++;
+                    int to = k * 4;
+                    Vector3 at = new Vector3(marks.A[to], marks.A[to + 1], -marks.A[to + 2]);
+                    Vector3 line = new Vector3(marks.B[to], marks.B[to + 1], -marks.B[to + 2]);
+                    Vector3 @out = new Vector3(marks.D[to], marks.D[to + 1], -marks.D[to + 2]);
+                    float half = marks.A[to + 3], width = marks.C[to], reach = marks.C[to + 1], strength = marks.C[to + 2], dry = marks.C[to + 3];
+                    // (a stump's mark has no way out: it is laid from the camera's side)
+                    Vector3 forward = @out.sqrMagnitude > 0.25f ? -@out.normalized : (at - eye).normalized;
+                    Vector3 across = line.sqrMagnitude > 0.25f ? line.normalized : Vector3.Cross(forward, Vector3.up);
+                    if (across.sqrMagnitude < 1e-6f) across = Vector3.right;
+                    float along, wide;
+                    if (kind == BloodMarks.Wound) { along = 2 * (half / 0.55f + 0.004f) + 2 * reach * 0.6f; wide = 2 * (width * 2.6f + reach * 1.2f) + 0.01f; }
+                    else if (kind == BloodMarks.Score) { along = 2 * half / 0.9f + 0.004f; wide = 2 * width * 12f; }
+                    else { along = wide = 2 * reach * 1.1f + 0.01f; }
+                    p.transform.SetPositionAndRotation(at, Quaternion.LookRotation(forward, Vector3.Cross(forward, across)));
+                    p.size = new Vector3(along, wide, (float)(2 * BloodMarks.Depth));
+                    p.pivot = Vector3.zero;
+                    int column = kind - 1;
+                    p.uvScale = new Vector2(0.25f, 1f / BloodLook.DryLevels);
+                    p.uvBias = new Vector2(column * 0.25f, BloodLook.LevelOf(1 - dry) / (float)BloodLook.DryLevels);
+                    p.fadeFactor = Mathf.Clamp01(kind == BloodMarks.Wound ? Mathf.Max(0.6f, strength) : strength);
+                    if (!p.gameObject.activeSelf) p.gameObject.SetActive(true);
+                }
+            }
+            for (int i = used; i < MostMarkDecals; i++) if (_marks[i] != null && _marks[i].gameObject.activeSelf) _marks[i].gameObject.SetActive(false);
+        }
+
+        private void HideAll()
+        {
+            foreach (DecalProjector p in _stains) if (p != null) p.gameObject.SetActive(false);
+            foreach (DecalProjector p in _pools) if (p != null) p.gameObject.SetActive(false);
+            foreach (DecalProjector p in _marks) if (p != null) p.gameObject.SetActive(false);
+            _stainsVersion = -1;
+            Array.Fill(_poolVersion, -1);
+            Array.Clear(_poolPainted, 0, _poolPainted.Length);
+        }
+
+        public void Destroy()
+        {
+            if (_featureOn != null && _feature != null)
+            {
+                _featureOn.rendererFeatures.Remove(_feature);
+                _featureOn.SetDirty();
+                UnityEngine.Object.DestroyImmediate(_feature);
+            }
+            if (_root != null) UnityEngine.Object.DestroyImmediate(_root.gameObject);
+        }
+
+        /// <summary>A bead: a low sphere of radius 1 (the page's SphereGeometry(1, 6, 4) a little rounder).</summary>
+        private static Mesh Bead()
+        {
+            const int around = 8, up = 6;
+            var vertices = new Vector3[(around + 1) * (up + 1)];
+            var triangles = new int[around * up * 6];
+            for (int j = 0; j <= up; j++)
+                for (int i = 0; i <= around; i++)
+                {
+                    float theta = Mathf.PI * j / up, phi = 2 * Mathf.PI * i / around;
+                    vertices[j * (around + 1) + i] = new Vector3(Mathf.Sin(theta) * Mathf.Cos(phi), Mathf.Cos(theta), Mathf.Sin(theta) * Mathf.Sin(phi));
+                }
+            int t = 0;
+            for (int j = 0; j < up; j++)
+                for (int i = 0; i < around; i++)
+                {
+                    int a = j * (around + 1) + i, b2 = a + around + 1;
+                    triangles[t++] = a; triangles[t++] = a + 1; triangles[t++] = b2;
+                    triangles[t++] = a + 1; triangles[t++] = b2 + 1; triangles[t++] = b2;
+                }
+            var mesh = new Mesh { name = "FX-B bead", vertices = vertices, triangles = triangles, hideFlags = HideFlags.DontSave };
+            mesh.normals = vertices;
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+    }
+}

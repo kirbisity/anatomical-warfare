@@ -192,6 +192,7 @@ namespace Hacs.Viewer.Showcase
             if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion) feature.SetActive(true);
             _dust?.Destroy(); _dust = null;
             _sparks?.Destroy(); _sparks = null;
+            BloodFx?.Destroy(); BloodFx = null;
             Cut = null;
             if (_fill != null) { if (Application.isPlaying) Destroy(_fill.gameObject); else DestroyImmediate(_fill.gameObject); _fill = null; }
             foreach (Light torch in _torches) if (torch != null) { if (Application.isPlaying) Destroy(torch.gameObject); else DestroyImmediate(torch.gameObject); }
@@ -471,6 +472,8 @@ namespace Hacs.Viewer.Showcase
             _dust?.Update(v);
             _leaves?.Update(v, v.ViewCamera, GroundAt);
             _sparks?.Update(v.Playback.Time, v.Drawn);
+            // (FX-B: the blood and the marks of harm, from the record and its wounds file)
+            (BloodFx ??= new global::Hacs.Viewer.Showcase.Blood.ShowcaseBlood(transform)).Update(v.Source, v.Playback.Time, v.ViewCamera);
             if (_torches.Count > 0 && v.Drawn != null)
             {
                 Vector3 c = Vector3.zero; int n = 0;
@@ -598,6 +601,8 @@ namespace Hacs.Viewer.Showcase
         public float CutTime;
         public ShowcaseSparks Sparks => _sparks;
         private ShowcaseSparks _sparks;
+        /// <summary>FX-B: the blood (Fx/Blood/ShowcaseBlood.cs); its On off draws none.</summary>
+        public global::Hacs.Viewer.Showcase.Blood.ShowcaseBlood BloodFx { get; private set; }
         private Light _fill;
 
         /// <summary>Plan the cut of the fight open (its cameras on the sun's side, kept off the ground and inside the floor's rail) and show it; null takes it off.</summary>
