@@ -1,0 +1,218 @@
+// Interface stub (unity/ENGINE-DESIGN.md section 2). The step, in the source's order, as one table that reads top to bottom.
+// Source: src/physics.js step :5073, stepWorld :5078-5239. The order is code here, not data and not world state.
+// The two `Run` switches and the two loops are the design itself and are written out; every phase's body throws until ported.
+
+namespace Hacs.Sim.Engine
+{
+    /// <summary>
+    /// stepWorld's world-level calls and loops, in the source's order: the enum's order is the step's order.
+    /// A name (first letter small) is the phase's key in the JS probes. The line is where stepWorld makes the call.
+    /// </summary>
+    public enum StepPhase
+    {
+        Begin,          // :5079-5081 stepStamp, measureNearestFoes, world.steps
+        Press,          // :5083 solvePress
+        Mire,           // :5085 mireStep, if arena.works
+        Prelude,        // :5086-5118 per man: timers, intent, feet, stance
+        ChooseDetail,   // :5119
+        PhysicalMen,    // :5120-5123 h, coarseStride, physicalMen
+        Substeps,       // :5124-5194 the SubstepPhases, WORLD.substeps times
+        Proxies,        // :5195-5207
+        HorseTimers,    // :5208-5211
+        Aftermath,      // :5212-5224 per man: hand speed, seat or balance, knockOff, lostToSea
+        Props,          // :5225 moveProps
+        Debris,         // :5226 moveDebris
+        Arrows,         // :5227 flyArrows
+        Nets,           // :5228 flyNets
+        Thrown,         // :5229 flyThrown
+        Artillery,      // :5230 stepArtillery
+        Ladders,        // :5231 stepLadders
+        Flame,          // :5232 stepFlame
+        Brushes,        // :5233 holdBrushes
+        Lodged,         // :5235 carryStuck
+        Blocks,         // :5236 payForBlocks
+        End,            // :5237-5238 world.time, world.lastDt
+    }
+
+    /// <summary>The substep loop's calls and loops, in the source's order (physics.js:5124-5194).</summary>
+    public enum SubstepPhase
+    {
+        Horses,         // :5127-5130 stepHorse
+        Select,         // :5131-5140 moving, movingSpan
+        Integrate,      // :5141-5147 relaxedTone, integrate, seatRider
+        Constraints,    // :5148-5155 solveConstraints, solveJointLimits, updateWeapon x2
+        Clinches,       // :5156 holdClinch
+        Shoots,         // :5157 shootStep
+        Pins,           // :5158 holdPin
+        Contacts,       // :5159 collideFighters
+        HorseContacts,  // :5160-5163 strikeHorses, collideHorses
+        Whips,          // :5164 stepWhips
+        Finish,         // :5165-5187 halves, sleep, collideGround, velocities, limits, settle, seat
+        Impulses,       // :5188-5189 deliverImpulse; then a new empty list
+        CrashQueue,     // :5190-5193 crashDv = null; the queue cleared
+    }
+
+    /// <summary>The substep loop's locals (physics.js:5124-5125).</summary>
+    public readonly struct Substep
+    {
+        /// <summary>`substep`, 0 .. WORLD.substeps - 1.</summary>
+        public readonly int Index;
+        /// <summary>`h` = dt / WORLD.substeps (:5120).</summary>
+        public readonly double H;
+        /// <summary>`time` = world.time + substep * h (:5125).</summary>
+        public readonly double Time;
+
+        public Substep(int index, double h, double time)
+        {
+            Index = index;
+            H = h;
+            Time = time;
+        }
+    }
+
+    /// <summary>Called between phases by a parity run (design 4.4); null in a fight.</summary>
+    public interface IPhaseProbe
+    {
+        void Before(World world, StepPhase phase);
+        void After(World world, StepPhase phase);
+        void Before(World world, SubstepPhase phase, in Substep substep);
+        void After(World world, SubstepPhase phase, in Substep substep);
+    }
+
+    public static class Stepping
+    {
+        public const int StepPhaseCount = (int)StepPhase.End + 1;
+        public const int SubstepPhaseCount = (int)SubstepPhase.CrashQueue + 1;
+
+        /// <summary>
+        /// physics.js:5073 `step`: the step's crowd grid filled and live around the phases, and let go in a `finally`
+        /// (crowdgrid.js:80-92). Only here is the grid filled: a phase run alone has it as the probe dumped it.
+        /// </summary>
+        public static void Step(World world, double dt, IPhaseProbe probe = null) => throw new System.NotImplementedException();
+
+        /// <summary>physics.js:5078 `stepWorld`: every phase once, in the enum's order.</summary>
+        public static void StepWorld(World world, double dt, IPhaseProbe probe = null)
+        {
+            for (int at = 0; at < StepPhaseCount; at += 1)
+            {
+                StepPhase phase = (StepPhase)at;
+                if (probe != null) probe.Before(world, phase);
+                Run(world, phase, dt, probe);
+                if (probe != null) probe.After(world, phase);
+            }
+        }
+
+        /// <summary>One phase, alone (a parity run) or in its turn. The table: read it top to bottom beside stepWorld.</summary>
+        public static void Run(World world, StepPhase phase, double dt, IPhaseProbe probe = null)
+        {
+            switch (phase)
+            {
+                case StepPhase.Begin: Begin(world); return;
+                case StepPhase.Press: Press(world, dt); return;
+                case StepPhase.Mire: Mire(world, dt); return;
+                case StepPhase.Prelude: Prelude(world, dt); return;
+                case StepPhase.ChooseDetail: ChooseDetail(world); return;
+                case StepPhase.PhysicalMen: PhysicalMen(world, dt); return;
+                case StepPhase.Substeps: Substeps(world, probe); return;
+                case StepPhase.Proxies: Proxies(world, dt); return;
+                case StepPhase.HorseTimers: HorseTimers(world, dt); return;
+                case StepPhase.Aftermath: Aftermath(world); return;
+                case StepPhase.Props: Props(world, dt); return;
+                case StepPhase.Debris: Debris(world, dt); return;
+                case StepPhase.Arrows: Arrows(world, dt); return;
+                case StepPhase.Nets: Nets(world, dt); return;
+                case StepPhase.Thrown: Thrown(world, dt); return;
+                case StepPhase.Artillery: Artillery(world, dt); return;
+                case StepPhase.Ladders: Ladders(world, dt); return;
+                case StepPhase.Flame: Flame(world, dt); return;
+                case StepPhase.Brushes: Brushes(world, dt); return;
+                case StepPhase.Lodged: Lodged(world); return;
+                case StepPhase.Blocks: Blocks(world); return;
+                case StepPhase.End: End(world, dt); return;
+                default: throw new System.ArgumentOutOfRangeException(nameof(phase));
+            }
+        }
+
+        /// <summary>One substep (physics.js:5125-5193): every substep phase once, in the enum's order.</summary>
+        public static void RunSubstep(World world, in Substep substep, IPhaseProbe probe = null)
+        {
+            for (int at = 0; at < SubstepPhaseCount; at += 1)
+            {
+                SubstepPhase phase = (SubstepPhase)at;
+                if (probe != null) probe.Before(world, phase, substep);
+                Run(world, phase, substep);
+                if (probe != null) probe.After(world, phase, substep);
+            }
+        }
+
+        /// <summary>One substep phase, alone or in its turn.</summary>
+        public static void Run(World world, SubstepPhase phase, in Substep substep)
+        {
+            switch (phase)
+            {
+                case SubstepPhase.Horses: Horses(world, substep); return;
+                case SubstepPhase.Select: Select(world, substep); return;
+                case SubstepPhase.Integrate: Integrate(world, substep); return;
+                case SubstepPhase.Constraints: Constraints(world, substep); return;
+                case SubstepPhase.Clinches: Clinches(world); return;
+                case SubstepPhase.Shoots: Shoots(world); return;
+                case SubstepPhase.Pins: Pins(world, substep); return;
+                case SubstepPhase.Contacts: Contacts(world, substep); return;
+                case SubstepPhase.HorseContacts: HorseContacts(world, substep); return;
+                case SubstepPhase.Whips: Whips(world, substep); return;
+                case SubstepPhase.Finish: Finish(world, substep); return;
+                case SubstepPhase.Impulses: Impulses(world); return;
+                case SubstepPhase.CrashQueue: CrashQueue(world); return;
+                default: throw new System.ArgumentOutOfRangeException(nameof(phase));
+            }
+        }
+
+        // ---- the phases: each is the source's lines, whole, ported by the slice named in design section 6 ----
+        static void Begin(World world) => throw new System.NotImplementedException();                  // :5079-5081
+        static void Press(World world, double dt) => throw new System.NotImplementedException();       // :5083
+        static void Mire(World world, double dt) => throw new System.NotImplementedException();        // :5085
+        static void Prelude(World world, double dt) => throw new System.NotImplementedException();     // :5086-5118
+        static void ChooseDetail(World world) => throw new System.NotImplementedException();           // :5119
+        static void PhysicalMen(World world, double dt) => throw new System.NotImplementedException(); // :5120-5123
+        /// <summary>:5124 `for (substep = 0; substep &lt; WORLD.substeps; ...)`: RunSubstep with h and time from Engine.Physics.H and world.Time.</summary>
+        static void Substeps(World world, IPhaseProbe probe) => throw new System.NotImplementedException();
+        static void Proxies(World world, double dt) => throw new System.NotImplementedException();     // :5195-5207
+        static void HorseTimers(World world, double dt) => throw new System.NotImplementedException(); // :5208-5211
+        static void Aftermath(World world) => throw new System.NotImplementedException();              // :5212-5224
+        static void Props(World world, double dt) => throw new System.NotImplementedException();       // :5225
+        static void Debris(World world, double dt) => throw new System.NotImplementedException();      // :5226
+        static void Arrows(World world, double dt) => throw new System.NotImplementedException();      // :5227
+        static void Nets(World world, double dt) => throw new System.NotImplementedException();        // :5228
+        static void Thrown(World world, double dt) => throw new System.NotImplementedException();      // :5229
+        static void Artillery(World world, double dt) => throw new System.NotImplementedException();   // :5230
+        static void Ladders(World world, double dt) => throw new System.NotImplementedException();     // :5231
+        static void Flame(World world, double dt) => throw new System.NotImplementedException();       // :5232
+        static void Brushes(World world, double dt) => throw new System.NotImplementedException();     // :5233
+        static void Lodged(World world) => throw new System.NotImplementedException();                 // :5235
+        static void Blocks(World world) => throw new System.NotImplementedException();                 // :5236
+        static void End(World world, double dt) => throw new System.NotImplementedException();         // :5237-5238
+
+        static void Horses(World world, in Substep s) => throw new System.NotImplementedException();        // :5127-5130
+        static void Select(World world, in Substep s) => throw new System.NotImplementedException();        // :5131-5140
+        static void Integrate(World world, in Substep s) => throw new System.NotImplementedException();     // :5141-5147
+        static void Constraints(World world, in Substep s) => throw new System.NotImplementedException();   // :5148-5155
+        static void Clinches(World world) => throw new System.NotImplementedException();                    // :5156
+        static void Shoots(World world) => throw new System.NotImplementedException();                      // :5157
+        static void Pins(World world, in Substep s) => throw new System.NotImplementedException();          // :5158
+        static void Contacts(World world, in Substep s) => throw new System.NotImplementedException();      // :5159
+        static void HorseContacts(World world, in Substep s) => throw new System.NotImplementedException(); // :5160-5163
+        static void Whips(World world, in Substep s) => throw new System.NotImplementedException();         // :5164
+        static void Finish(World world, in Substep s) => throw new System.NotImplementedException();        // :5165-5187
+        /// <summary>:5188-5189. An index loop re-reading Count; then `world.PendingImpulses = new List` (a new list, not a Clear).</summary>
+        static void Impulses(World world) => throw new System.NotImplementedException();
+        /// <summary>:5190-5193. `crashQueued.length = 0` is a Clear of the same list.</summary>
+        static void CrashQueue(World world) => throw new System.NotImplementedException();
+    }
+
+    /// <summary>A call into a module no slice has ported yet. Thrown, never skipped (CORE-SEAMS, C7.5).</summary>
+    public sealed class NotPortedException : System.Exception
+    {
+        /// <param name="source">The source site, as `physics/flame.js stepFlame`.</param>
+        public NotPortedException(string source) : base("not ported: " + source) { }
+    }
+}
