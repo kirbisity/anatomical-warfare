@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Hacs.Viewer.Env;
 using UnityEngine.Rendering;
+using Hacs.Viewer.Env.Plants;
 using Hacs.Viewer.Land;
 
 namespace Hacs.Viewer
@@ -38,6 +39,11 @@ namespace Hacs.Viewer
 
         /// <summary>The land standing (slice L2): the official look's ground for the field and Sarhu, null in a hall, the classic look or before a light is applied. Lands are kept for the next time the same place is built (making one takes seconds).</summary>
         public LandView Land { get; private set; }
+        /// <summary>The plants of the open place standing in the official look (slice L3), or null; planted with the land, drawn once a frame.</summary>
+        public PlantScene Plants { get; private set; }
+        private readonly Dictionary<string, PlantScene> _planted = new Dictionary<string, PlantScene>();
+        /// <summary>Leave the plants out (the bench's "before": the official look as the land alone has it).</summary>
+        public static bool NoPlants;
         private readonly Dictionary<string, LandView> _lands = new Dictionary<string, LandView>();
 
         /// <summary>The scene's sun light, once a place has been lit (null before).</summary>
@@ -93,6 +99,7 @@ namespace Hacs.Viewer
             _owned.Clear();
             _skyBall = null;
             _spec = null;
+            Plants = null;
             if (Land != null) { Land.Deactivate(); Land = null; LandBodies.Clear(); }
         }
 
@@ -296,15 +303,23 @@ namespace Hacs.Viewer
         {
             if (LandPlaces.Find(_spec.Place) == null) return;
             double[] sun = rig.Air.Sun;
-            string key = _spec.Place + "|" + _spec.HalfX + "|" + _spec.HalfZ + "|" + sun[0] + "|" + sun[1] + "|" + sun[2];
+            string key = _spec.Place + "|" + _spec.HalfX + "|" + _spec.HalfZ + "|" + sun[0] + "|" + sun[1] + "|" + sun[2] + (NoPlants ? "|bare" : "");
+            // (index.js envFillSteps: the footprints, the planting for the day's sun, then the near map with the planted shadows, once: the place's one land)
+            PlantScene plants = null;
+            if (!NoPlants && PlantScene.Has(_spec.Place) && !_planted.TryGetValue(key, out plants))
+            {
+                plants = PlantScene.Build(_spec, sun);
+                _planted[key] = plants;
+            }
             if (!_lands.TryGetValue(key, out LandView land))
             {
                 Shader shader = Shader.Find("Hacs/Land");
                 if (shader == null) return;
-                land = new LandView(_spec.Place, LieArena.Of(_spec.HalfX, _spec.HalfZ), shader, _root.parent, sun);
+                land = new LandView(_spec.Place, LieArena.Of(_spec.HalfX, _spec.HalfZ), shader, _root.parent, sun, plants?.Shadows, plants?.Footprints);
                 _lands[key] = land;
             }
             Land = land;
+            Plants = plants;
             land.Activate();
         }
 

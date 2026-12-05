@@ -3,7 +3,8 @@
   "rootNamespace": "Hacs.Viewer.Tests",
   "references": [
     "Hacs.Viewer",
-    "Hacs.Sim"
+    "Hacs.Sim",
+    "Hacs.GameAssets"
   ],
   "includePlatforms": [
     "Editor"

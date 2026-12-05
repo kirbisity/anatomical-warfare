@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Foundation;
+using Hacs.Viewer.Land;
 
 namespace Hacs.Viewer.Env.Plants
 {
@@ -57,7 +58,7 @@ namespace Hacs.Viewer.Env.Plants
         // ---- the crown
 
         /// <summary>The masses of foliage one tree carries (envCrownMasses).</summary>
-        public static Mass[] CrownMasses(TreeKind kind, EnvRandom random, Crown crown)
+        public static Mass[] CrownMasses(TreeKind kind, EnvNoise.Generator random, Crown crown)
         {
             var masses = new List<Mass>();
             if (kind.Boughs)
@@ -94,7 +95,7 @@ namespace Hacs.Viewer.Env.Plants
         }
 
         /// <summary>A leaf card's place on one of a tree's masses (envCrownPoint): into <c>o</c> [x, y, z from the foot (shares of the height), nx, ny, nz, depth].</summary>
-        public static void CrownPoint(TreeKind kind, EnvRandom random, Mass[] masses, double[] o)
+        public static void CrownPoint(TreeKind kind, EnvNoise.Generator random, Mass[] masses, double[] o)
         {
             Mass mass = masses[(int)Math.Floor(random.Next() * masses.Length)];
             if (kind.Boughs)
@@ -162,7 +163,7 @@ namespace Hacs.Viewer.Env.Plants
         public static List<TreeBand> BuildTrees(PlantPlace place, List<PlantedTree> trees)
         {
             var result = new List<TreeBand>();
-            var random = new EnvRandom(place.Seed * 313 + 1);
+            var random = new EnvNoise.Generator(place.Seed * 313 + 1);
             Band[] bandSpec = PlantTables.Bands;
             var bands = new List<PlantedTree>[bandSpec.Length];
             for (int i = 0; i < bands.Length; i++) bands[i] = new List<PlantedTree>();
@@ -397,7 +398,7 @@ namespace Hacs.Viewer.Env.Plants
         private static void Push(List<double> buffer, double[] vertex) { buffer.Add(vertex[0]); buffer.Add(vertex[1]); buffer.Add(vertex[2]); }
 
         /// <summary>One rock form as positions round its middle (envRockForm): the ball pushed by three waves and cut flat by planes, at each of two detail levels from the same waves and cuts.</summary>
-        private static float[][] MakeRockForm(RockForm form, EnvRandom random)
+        private static float[][] MakeRockForm(RockForm form, EnvNoise.Generator random)
         {
             var waves = new double[3][];
             for (int w = 0; w < 3; w++)
@@ -446,9 +447,9 @@ namespace Hacs.Viewer.Env.Plants
         }
 
         /// <summary>A place's rocks as one mesh, each face flat (envBuildRocks), in the JS's axes. The normals are three's computeVertexNormals on a mesh with no index.</summary>
-        public static RockMesh BuildRocks(PlantPlace place, List<PlantedRock> rocks, Func<double, double, double> height)
+        public static RockMesh BuildRocks(PlantPlace place, List<PlantedRock> rocks, HeightField height)
         {
-            var random = new EnvRandom(place.Seed * 811 + 5);
+            var random = new EnvNoise.Generator(place.Seed * 811 + 5);
             RockForm[] forms = PlantTables.RockForms;
             // made[form][0]: detail, made[form][1]: the stones' coarser ball
             var made = new float[forms.Length][][];
@@ -478,7 +479,7 @@ namespace Hacs.Viewer.Env.Plants
                     mesh.ARock[vertex * 4 + 1] = (float)(colour.G * tone);
                     mesh.ARock[vertex * 4 + 2] = (float)(colour.B * tone);
                     mesh.ARock[vertex * 4 + 3] = (float)Math.Min(1, Math.Max(0, rock.Lit));
-                    mesh.AUp[vertex] = (float)Math.Min(1, Math.Max(0, (y - height(x, z)) / Math.Max(0.1, tall * 2 * (1 - PlantTables.RockSink))));
+                    mesh.AUp[vertex] = (float)Math.Min(1, Math.Max(0, (y - height.At(x, z)) / Math.Max(0.1, tall * 2 * (1 - PlantTables.RockSink))));
                     written += 3;
                 }
             }
@@ -545,7 +546,7 @@ namespace Hacs.Viewer.Env.Plants
         /// <summary>The grass rings of a place (envBuildGrass's roots): one stream from the place's seed through the rings, each ring then laid down cell by cell (envGrassCells).</summary>
         public static GrassRing[] BuildGrass(PlantPlace place)
         {
-            var random = new EnvRandom(place.Seed * 131 + 7);
+            var random = new EnvNoise.Generator(place.Seed * 131 + 7);
             GrassLayer[] layers = PlantTables.GrassLayers;
             var rings = new GrassRing[layers.Length];
             for (int order = 0; order < layers.Length; order++)

@@ -17,13 +17,9 @@ Shader "Hacs/Grass"
     {
         Tags { "Queue" = "Geometry" "RenderType" = "Opaque" }
         Cull Off
-        Pass
-        {
-            CGPROGRAM
-            #pragma target 4.5
-            #pragma vertex vert
-            #pragma fragment frag
-            #include "HacsPlantsEnv.cginc"
+        CGINCLUDE
+        #include "HacsPlantsEnv.cginc"
+        #include "AutoLight.cginc"
 
             float4 uLayer;
             float4 uBlades;
@@ -31,17 +27,18 @@ Shader "Hacs/Grass"
             float4 uGrass, uDry, uFlowerA, uFlowerB;
             StructuredBuffer<float4> bRoot;
 
-            struct appdata { float4 vertex : POSITION; uint id : SV_InstanceID; };
+            struct appdata { float4 vertex : POSITION; float4 texcoord1 : TEXCOORD1; uint id : SV_InstanceID; };
             struct v2f
             {
                 float4 pos : SV_POSITION;
                 float3 lit : TEXCOORD0;
                 float3 base : TEXCOORD1;
+                SHADOW_COORDS(2)
             };
 
             v2f vert(appdata v)
             {
-                v2f o;
+                v2f o = (v2f)0;
                 float2 aBlade = v.vertex.xy;
                 float4 aRoot = bRoot[v.id];
                 float3 cam = cameraPosition;
@@ -84,9 +81,9 @@ Shader "Hacs/Grass"
                 float turn = r2 * 6.2831853;
                 float2 rest = float2(cos(turn), sin(turn)) * PL_GRASS_LEAN * (0.4 + r3);
                 float3 bodies = envBodies(float3(xz.x, map.r, xz.y));
-                float2 lean = rest + uEnvWind.xy * (bend * (0.75 + 0.5 * r3) + shiver) + bodies.xy * 1.2 * (1.0 - uEnvPressClockW);
+                float2 lean = rest + uEnvWind.xy * (bend * (0.75 + 0.5 * r3) + shiver) + bodies.xy * 1.2 * (1.0 - envPressClock());
                 float over = min(length(lean), 0.96);
-                float4 pressed = envPress(xz + lean * tall * 0.5 + (float2(r2, r3) - 0.5) * 0.0);
+                float4 pressed = envPress(xz + lean * tall * 0.5 + (float2(r2, r3) - 0.5) * PL_PRESS_TEXEL15);
                 float laid = pressed.x < tall ? sqrt(max(1.0 - (pressed.x * pressed.x) / max(tall * tall, 1e-6), 0.0)) : 0.0;
                 float trod = max(laid - over, 0.0);
                 if (laid > over)
@@ -127,20 +124,47 @@ Shader "Hacs/Grass"
                 float3 sunLight = uEnvSunColour * (facing + through) * sunShare;
                 float3 skyLight = (lerp(uEnvBounce, uEnvSkyLight, 0.55 + 0.45 * t) + uEnvSkyLight * PL_GRASS_SHEEN * over * t) * cover.x * bodies.z;
 
+                // The haze, worked here once a vertex: the lit part and the rest, so the fragment only applies the shadow. The shade on the air before a blade is
+                // read at one point of its sight line, a different one for each blade (the grain is the blade's own); far off, all read the middle of the line.
+                float distance_ = length(world - cam);
+                float grain = lerp(frac(sin(dot(xz, float2(12.9898, 78.233))) * 43758.5453), 0.5, smoothstep(PL_SHADE_OWN_0, PL_SHADE_OWN_1, distance_));
                 float3 through_, air_;
-                envHazeSplit(world, through_, air_);
+                envHazeSplitSteps(world, grain, (int)PL_SHADE_STEPS_GRASS, through_, air_);
                 o.lit = colour * sunLight * through_;
                 o.base = colour * skyLight * through_ + air_;
                 o.pos = HacsPlantsClip(world);
                 // A blade with no height is not drawn.
                 if (tall < 0.012) o.pos = float4(2.0, 2.0, 2.0, 1.0);
+                TRANSFER_SHADOW(o)
                 return o;
             }
-
+        ENDCG
+        Pass
+        {
+            Tags { "LightMode" = "ForwardBase" }
+            CGPROGRAM
+            #pragma target 4.5
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_fwdbase
             float4 frag(v2f i) : SV_Target
             {
-                return float4(i.lit + i.base, 1.0);
+                // The sun's shadow on the lit part only (the sky's light is not shadowed): grass.js gl_FragColor = vLit * getShadowMask() + vBase.
+                return float4(i.lit * SHADOW_ATTENUATION(i) + i.base, 1.0);
             }
+            ENDCG
+        }
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+            ZWrite On
+            ColorMask 0
+            CGPROGRAM
+            #pragma target 4.5
+            #pragma vertex vert
+            #pragma fragment fragDepth
+            float4 fragDepth(v2f i) : SV_Target { return 0; }
             ENDCG
         }
     }
