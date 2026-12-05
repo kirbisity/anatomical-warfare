@@ -21,6 +21,7 @@ import { gunzipSync } from 'node:zlib';
 import { f64, load, root } from './run.mjs';
 import { skipDress } from '../dressrecord.mjs';
 import { skipFace } from '../facerecord.mjs';
+import { skipCrowd } from '../bodyrecord.mjs';
 import { horseOf, readTack } from '../horsetackrecord.mjs';
 import * as T from '../threelite.mjs';
 import { FrameNode, buildModel, encode, pageFunctions, PARTS, KINDS, sha } from '../horsetackbake.mjs';
@@ -168,6 +169,7 @@ function readReplay(name) {
       f.horse.tack = read.tack;
       at = read.at;
     }
+    if (version >= 11) at = skipCrowd(raw, at); // CROWD (v11, G9a: bodyrecord.mjs)
     fighters.push(f);
   }
   const state = fighters.map((f) => new Int32Array(f.channels));

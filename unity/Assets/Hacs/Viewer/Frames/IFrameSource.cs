@@ -126,6 +126,8 @@ namespace Hacs.Viewer
         public DressInputs Dress;
         /// <summary>In a crowd, the fighter whose body he is drawn with (his own index where he is not a crowd man).</summary>
         public int Template;
+        /// <summary>In a crowd, the fighter whose crowd BASE block his colouring is cut from: the first with his crowdKey (HRPL v11; his own index before v11, or where he is no crowd man).</summary>
+        public int Colouring;
     }
 
     public sealed class HorseInfo

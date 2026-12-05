@@ -26,7 +26,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { f64, load, root } from './run.mjs';
-import { bodyRecord, bodyRecordSource, crowdTemplates } from '../bodyrecord.mjs';
+import { bodyRecord, bodyRecordSource, crowdTemplates, skipCrowd } from '../bodyrecord.mjs';
 import { skipDress } from '../dressrecord.mjs';
 import { skipTack } from '../horsetackrecord.mjs';
 import { skipFace } from '../facerecord.mjs';
@@ -120,7 +120,7 @@ function readReplay(name) {
   const version = u16();
   // (v6, slice G6: a SHIELDS table after the weapons, 22 ARMS channels a man; the particles and the body blocks are as before)
   // (v8, slice G5c: an EXPR block of 15 bytes a man drawn in full at the end of each frame; skipped below)
-  if (version < 2 || version > 10) throw new Error(`${name}: HRPL v${version}, this reads v2 to v10`);
+  if (version < 2 || version > 11) throw new Error(`${name}: HRPL v${version}, this reads v2 to v11`);
   u16();
   f32r();
   u16();
@@ -159,6 +159,7 @@ function readReplay(name) {
     if (version >= 9) at = skipFace(raw, at); // FACE (v9, G5a: facerecord.mjs)
     // (v10, slice G7b: the TACK block of a man who rides, horsetackrecord.mjs)
     if (version >= 10 && horse) at = skipTack(raw, at);
+    if (version >= 11) at = skipCrowd(raw, at); // CROWD (v11, G9a: bodyrecord.mjs)
     // (v6, slice G6: 22 ARMS channels a man)
     channels.push(45 + 6 + 6 + 3 + horse + (version >= 6 ? 22 : 0));
   }
