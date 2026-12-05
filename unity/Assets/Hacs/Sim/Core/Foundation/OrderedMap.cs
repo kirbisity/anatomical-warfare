@@ -131,6 +131,25 @@ namespace Hacs.Sim.Foundation
             return false;
         }
 
+        /// <summary>
+        /// The keys an enumeration would visit, taken now (an Object's in Object.keys order), into <paramref name="into"/> (cleared
+        /// first): an index loop over them, reading values live, is a for-in with no enumerator. Allocates only the list's growth, unless
+        /// an Object has integer-like keys.
+        /// </summary>
+        public void KeysInto(List<K> into)
+        {
+            into.Clear();
+            if (_objectKeys && _indexKeys > 0)
+            {
+                into.AddRange(ObjectKeys());
+                return;
+            }
+            for (int i = 0; i < _entries.Count; i++)
+            {
+                if (_live[i]) into.Add(_entries[i].Key);
+            }
+        }
+
         // Object.keys: the array indices ascending, then the others in insertion order, as at this moment.
         private List<K> ObjectKeys()
         {
