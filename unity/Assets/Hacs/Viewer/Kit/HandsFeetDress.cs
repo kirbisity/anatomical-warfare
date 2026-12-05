@@ -23,26 +23,32 @@ namespace Hacs.Viewer
         private static bool _tried;
         public static string Error;
 
+        private static readonly object LoadLock = new object();
+
+        /// <summary>The tables and their memo, loaded once under a lock (slice T1). The memo is filled by what reads it and is for ONE thread: the main thread's (BodyRenderer.BuildArmourAhead makes every dress there, before its worker tasks start, and the tasks read no Sim table).</summary>
         public static bool Get(out Tables tables, out MemoTables memo)
         {
-            if (!_tried)
+            lock (LoadLock)
             {
-                _tried = true;
-                try
+                if (!_tried)
                 {
-                    string dir = Path.Combine(Application.dataPath, "Hacs", "Sim", "Data");
-                    _tables = Tables.Load(name => File.ReadAllText(Path.Combine(dir, name)));
-                    _memo = new MemoTables();
+                    try
+                    {
+                        string dir = Path.Combine(Application.dataPath, "Hacs", "Sim", "Data");
+                        _tables = Tables.Load(name => File.ReadAllText(Path.Combine(dir, name)));
+                        _memo = new MemoTables();
+                    }
+                    catch (Exception e)
+                    {
+                        Error = e.Message;
+                        _tables = null;
+                    }
+                    _tried = true;
                 }
-                catch (Exception e)
-                {
-                    Error = e.Message;
-                    _tables = null;
-                }
+                tables = _tables;
+                memo = _memo;
+                return _tables != null;
             }
-            tables = _tables;
-            memo = _memo;
-            return _tables != null;
         }
     }
 

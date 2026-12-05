@@ -25,16 +25,21 @@ namespace Hacs.Viewer
         private LoftData(DressValue tables) { Tables = tables; }
 
         private static LoftData _shared;
+        private static readonly object SharedLock = new object();
 
         /// <summary>The tables of the baked Resources asset, read once.</summary>
         public static LoftData Shared
         {
             get
             {
-                if (_shared != null) return _shared;
-                var asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>("hacs-loftdata");
-                if (asset == null) throw new InvalidDataException("Resources/hacs-loftdata.bytes is missing (node unity/Tools~/gen-loftdata.mjs writes it)");
-                return _shared = Read(asset.bytes);
+                // (slice T1: under a lock, the first call on the main thread, which Resources.Load needs; the worker threads of the armour's build find it made)
+                lock (SharedLock)
+                {
+                    if (_shared != null) return _shared;
+                    var asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>("hacs-loftdata");
+                    if (asset == null) throw new InvalidDataException("Resources/hacs-loftdata.bytes is missing (node unity/Tools~/gen-loftdata.mjs writes it)");
+                    return _shared = Read(asset.bytes);
+                }
             }
         }
 
