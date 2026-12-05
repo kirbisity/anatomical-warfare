@@ -1,0 +1,304 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Hacs.Menu.UI
+{
+    /// <summary>The two parts of the tutorial the card switches between (menu.js tutorialCard).</summary>
+    public enum TutorialPart { Yard, Battle }
+
+    /// <summary>
+    /// Battle Mode (src/menu.js levels()): the head, the custom battle and the tutorial across the top, and the wars below, each a card
+    /// with its picture, its sides' emblems and its number of battles. Built like HomeScreen: from its UXML, text bound from Strings,
+    /// a `Root` and a `PosterGroup`, events for what the router should do. The war cards are built here, from the catalog.
+    /// A war's own screen (menu.js branchScreen) is not in this slice: pressing a war raises `WarChosen`.
+    /// </summary>
+    public sealed class LevelsScreen : IDisposable
+    {
+        /// <summary>The backdrop's group of posters for this screen (menubackdrop.js SCREEN_POSTERS: levels-screen).</summary>
+        public const string PosterGroup = "battles";
+
+        private const float HoverCornerLength = 24f;   // .choice:hover { --corner-len: 24px }
+
+        private readonly Strings _strings;
+        private readonly MenuCatalog _catalog;
+        private readonly Emblems _emblems;
+        private readonly Texture2D _emblemSheet;
+        private readonly IReadOnlyDictionary<string, Texture2D> _images;
+        private readonly ScreenHead _head;
+        private readonly VisualElement _top, _wars, _customCard, _tutorialCard;
+        private readonly Button _yard, _battle;
+        private readonly Label _tutorialKicker, _tutorialName, _tutorialNote;
+        private readonly List<Label> _kickers = new List<Label>();
+        private readonly List<Label> _counts = new List<Label>();
+        private readonly List<VisualElement> _topCards = new List<VisualElement>();
+        private readonly List<(VisualElement Card, Image Thumb)> _warCards = new List<(VisualElement, Image)>();
+        private TutorialPart _part;
+        private float _width, _height;
+
+        /// <param name="images">The posters by file name without extension (a battle's key, `custom`); a card whose key has none shows no picture.</param>
+        /// <param name="tutorialDone">Whether the visitor has been through the yard (tutorial.js tutorialDone): the card opens on the battle part then.</param>
+        public LevelsScreen(VisualTreeAsset layout, Strings strings, MenuCatalog catalog, Emblems emblems, Texture2D emblemSheet,
+            IReadOnlyDictionary<string, Texture2D> images, bool tutorialDone)
+        {
+            _strings = strings;
+            _catalog = catalog;
+            _emblems = emblems;
+            _emblemSheet = emblemSheet;
+            _images = images;
+            _part = tutorialDone ? TutorialPart.Battle : TutorialPart.Yard;
+
+            Root = layout.CloneTree();
+            Root.StretchToParentSize();
+            _head = new ScreenHead(Root.Q("head"), strings);
+            _head.Back += () => Back?.Invoke();
+            _top = Root.Q("top");
+            _wars = Root.Q("wars");
+            _customCard = Root.Q("custom");
+            _tutorialCard = Root.Q("tutorial");
+            _yard = Root.Q<Button>("part-yard");
+            _battle = Root.Q<Button>("part-battle");
+            _tutorialKicker = _tutorialCard.Q<Label>(className: "kicker");
+            _tutorialName = _tutorialCard.Q<Label>(className: "name");
+            _tutorialNote = _tutorialCard.Q<Label>(className: "note");
+
+            // The theme's own button look is not wanted: the cards and buttons are styled by LevelsScreen.uss alone.
+            foreach (Button button in Root.Query<Button>().ToList()) button.RemoveFromClassList(Button.ussClassName);
+
+            _customCard.Q<CornerBrackets>().GrowOn(_customCard, HoverCornerLength);
+            _tutorialCard.Q<CornerBrackets>().GrowOn(_tutorialCard, HoverCornerLength);
+            ((Button)_customCard).clicked += () => CustomChosen?.Invoke();
+            _yard.clicked += () => SelectPart(TutorialPart.Yard);
+            _battle.clicked += () => SelectPart(TutorialPart.Battle);
+            Root.Q<Button>("start").clicked += () => TutorialStarted?.Invoke(_part);
+
+            Root.RegisterCallback<GeometryChangedEvent>(e =>
+            {
+                _width = e.newRect.width;
+                _height = e.newRect.height;
+                Arrange();
+            });
+            _strings.LangChanged += Bind;
+            Bind();
+        }
+
+        /// <summary>The element the router shows; it fills the panel.</summary>
+        public VisualElement Root { get; }
+
+        /// <summary>Back was pressed.</summary>
+        public event Action Back;
+
+        /// <summary>The custom battle's card was pressed.</summary>
+        public event Action CustomChosen;
+
+        /// <summary>The tutorial's Start was pressed, for the part shown.</summary>
+        public event Action<TutorialPart> TutorialStarted;
+
+        /// <summary>A war's card was pressed (its key in the catalog).</summary>
+        public event Action<string> WarChosen;
+
+        /// <summary>Stops following the language; the screen is not used after.</summary>
+        public void Dispose() => _strings.LangChanged -= Bind;
+
+        // The text, from Strings; the war cards are built again (their words and their count are the language's).
+        private void Bind()
+        {
+            _head.Bind(_strings.T("menu.home.battle.title"), _strings.T("menu.levels.lede"));
+            _kickers.Clear();
+            _counts.Clear();
+
+            _topCards.Clear();
+            CustomBattle custom = _catalog.Custom;
+            if (custom == null)
+            {
+                Debug.LogWarning("[menu] catalog has no custom battle: its card is left out");
+                _customCard.style.display = DisplayStyle.None;
+            }
+            else
+            {
+                string note = _strings.T("menu.levels.custom.text");
+                Label kicker = _customCard.Q<Label>(className: "kicker");
+                kicker.userData = _strings.T("menu.levels.custom.kicker").ToUpperInvariant();
+                _kickers.Add(kicker);
+                _customCard.Q<Label>(className: "name").text = _strings.Name(custom.Title);
+                _customCard.tooltip = note;
+                bool picture = _images.TryGetValue(custom.Key, out Texture2D image);
+                Image thumb = _customCard.Q<Image>("custom-thumb");
+                thumb.image = image;
+                thumb.scaleMode = ScaleMode.ScaleAndCrop;
+                thumb.style.display = picture ? DisplayStyle.Flex : DisplayStyle.None;
+                _customCard.Q("custom-glyph").style.display = picture ? DisplayStyle.None : DisplayStyle.Flex;   // .has-thumb .glyph { display: none }
+                _topCards.Add(_customCard);
+            }
+
+            _kickers.Add(_tutorialKicker);
+            _tutorialName.text = _strings.T("menu.levels.yard.title");
+            _yard.Q<Label>().text = _strings.T("menu.levels.tutorial.yard");
+            _battle.Q<Label>().text = _strings.T("menu.levels.tutorial.battle");
+            Root.Q<Button>("start").Q<Label>().text = _strings.T("menu.levels.tutorial.start");
+            ShowPart();
+            _topCards.Add(_tutorialCard);
+
+            BuildWars();
+            Arrange();
+        }
+
+        // The tutorial card on its part: the glyph, the kicker and the note (PARTS in tutorialCard()), and which tab is on.
+        private void ShowPart()
+        {
+            bool yard = _part == TutorialPart.Yard;
+            _tutorialCard.Q<IconElement>("tutorial-glyph").icon = yard ? "target" : "banner";
+            _tutorialKicker.userData = _strings.T(yard ? "menu.levels.yard.kicker" : "menu.levels.battleTutorial.title").ToUpperInvariant();
+            _tutorialNote.text =_strings.T(yard ? "menu.levels.yard.text" : "menu.levels.battleTutorial.text");
+            _yard.EnableInClassList("on", yard);
+            _battle.EnableInClassList("on", !yard);
+            Track();
+        }
+
+        private void SelectPart(TutorialPart part)
+        {
+            _part = part;
+            ShowPart();
+        }
+
+        // A war's card (branchCard): its picture (its first battle's with one, else its own poster), its sides' emblems, its years or its
+        // number of battles, its title; the card's tooltip is the war's blurb.
+        private void BuildWars()
+        {
+            _wars.Clear();
+            _warCards.Clear();
+            foreach (War war in _catalog.Wars())
+            {
+                var card = new Button { name = "war-" + war.Key };
+                card.RemoveFromClassList(Button.ussClassName);
+                card.AddToClassList("card");
+                card.tooltip = war.Blurb.Pick(_strings.Lang);
+                var corners = new CornerBrackets();
+                corners.AddToClassList("corners");
+                card.Add(corners);
+                corners.GrowOn(card, HoverCornerLength);
+                card.clicked += () => WarChosen?.Invoke(war.Key);
+
+                string count = _strings.T(war.BattleKeys.Count == 1 ? "menu.levels.count.one" : "menu.levels.count",
+                    new Dictionary<string, string> { { "n", war.BattleKeys.Count.ToString() } });
+                string years = war.Years.Pick(_strings.Lang);
+
+                Texture2D picture = war.BattleKeys.Concat(new[] { war.Poster }).Where(key => key != null && _images.ContainsKey(key)).Select(key => _images[key]).FirstOrDefault();
+                Image thumb = null;
+                if (picture != null)
+                {
+                    thumb = new Image { image = picture, scaleMode = ScaleMode.ScaleAndCrop };
+                    thumb.AddToClassList("thumb");
+                    card.Add(thumb);
+                }
+                else Debug.LogWarning("[menu] war " + war.Key + " has no picture among its battles or its poster");
+
+                VisualElement emblems = EmblemRow(war);
+                emblems.EnableInClassList("plain", picture == null);   // .branch-card:not(.has-thumb) .branch-emblems { position: static }
+                card.Add(emblems);
+
+                var words = new VisualElement();
+                words.AddToClassList("words");
+                var kicker = new Label();
+                kicker.AddToClassList("kicker");
+                kicker.userData = (years.Length > 0 ? years : count).ToUpperInvariant();
+                _kickers.Add(kicker);
+                words.Add(kicker);
+                var name = new Label(war.Title.Pick(_strings.Lang));
+                name.AddToClassList("name");
+                words.Add(name);
+                card.Add(words);
+
+                var pill = new Label();
+                pill.AddToClassList("count");
+                pill.userData = count.ToUpperInvariant();
+                _counts.Add(pill);
+                card.Add(pill);
+
+                _wars.Add(card);
+                _warCards.Add((card, thumb));
+            }
+        }
+
+        // The war's emblems in a row, each its cell of the sheet; a faction with none (the source draws a plain shield) is left out.
+        private VisualElement EmblemRow(War war)
+        {
+            var row = new VisualElement { pickingMode = PickingMode.Ignore };
+            row.AddToClassList("emblems");
+            foreach (string key in war.Emblems)
+            {
+                if (_emblemSheet == null || !_emblems.TryCell(key, out int x, out int y))
+                {
+                    Debug.LogWarning("[menu] war " + war.Key + ": emblem " + key + " has no cell in the sheet: left out");
+                    continue;
+                }
+                var emblem = new Image
+                {
+                    image = _emblemSheet,
+                    // uv is the texture's fraction from its bottom left; the sheet's cells count from its top
+                    uv = new Rect((float)x / _emblems.SheetWidth, 1f - (float)(y + _emblems.CellSize) / _emblems.SheetHeight,
+                        (float)_emblems.CellSize / _emblems.SheetWidth, (float)_emblems.CellSize / _emblems.SheetHeight),
+                    scaleMode = ScaleMode.StretchToFill,
+                    pickingMode = PickingMode.Ignore,
+                };
+                emblem.AddToClassList("emblem");
+                row.Add(emblem);
+            }
+            return row;
+        }
+
+        // The sizes that follow the panel: the grid's columns (L290), each card's width, the pictures' height, the gap under the head.
+        private void Arrange()
+        {
+            if (_width <= 0f || _height <= 0f) return;
+            _head.Layout(_width, _height);
+            VisualElement body = Root.Q("body");
+            body.style.marginTop = ScreenLayout.Gap(_width, _height);
+
+            float gap = LevelsLayout.Gap(_width, _height);
+            float card = LevelsLayout.CardWidth(_width, _height);
+            int columns = LevelsLayout.Columns(_width, _height);
+            Flow(_topCards.Select(c => (c, c == _tutorialCard ? LevelsLayout.TutorialSpan(_width, _height) : 1)).ToList(), columns, card, gap);
+            Flow(_warCards.Select(c => (c.Card, 1)).ToList(), columns, card, gap);
+            foreach (var war in _warCards)
+                if (war.Thumb != null) war.Thumb.style.height = LevelsLayout.ThumbHeight(card);
+            Image custom = _customCard.Q<Image>("custom-thumb");
+            custom.style.height = LevelsLayout.ThumbHeight(card);
+            Track();
+        }
+
+        // Cards in rows of `columns` equal tracks: each `span` tracks wide, `gap` apart; no gap after the last row or at a row's end.
+        private static void Flow(IReadOnlyList<(VisualElement Card, int Span)> cards, int columns, float track, float gap)
+        {
+            int column = 0, row = 0;
+            var rowOf = new int[cards.Count];
+            var atEnd = new bool[cards.Count];
+            for (int i = 0; i < cards.Count; i++)
+            {
+                int span = Math.Min(cards[i].Span, columns);
+                if (column + span > columns) { column = 0; row++; }
+                rowOf[i] = row;
+                cards[i].Card.style.width = span * track + (span - 1) * gap;
+                column += span;
+                atEnd[i] = column >= columns;
+                if (atEnd[i]) { column = 0; row++; }
+            }
+            int last = cards.Count == 0 ? 0 : rowOf[cards.Count - 1];
+            for (int i = 0; i < cards.Count; i++)
+            {
+                cards[i].Card.style.marginRight = atEnd[i] || i == cards.Count - 1 ? 0f : gap;
+                cards[i].Card.style.marginBottom = rowOf[i] == last ? 0f : gap;
+            }
+        }
+
+        // The tracked labels' text with its letter-spacing, at the font size they have now.
+        private void Track()
+        {
+            float kicker = LevelsLayout.KickerTracking(_width, _height), count = LevelsLayout.CountTracking(_width, _height);
+            foreach (Label label in _kickers) label.text = Tracking.Apply((string)label.userData, kicker, label.resolvedStyle.fontSize);
+            foreach (Label label in _counts) label.text = Tracking.Apply((string)label.userData, count, label.resolvedStyle.fontSize);
+        }
+    }
+}

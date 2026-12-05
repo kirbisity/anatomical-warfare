@@ -70,15 +70,7 @@ namespace Hacs.Menu.UI
 
             foreach (var plate in Plates) Wire(plate.Name, plate.Action);
             foreach (var link in Links) Wire(link.Name, link.Action);
-            foreach (VisualElement plate in Root.Query(className: "choice").ToList())
-            {
-                CornerBrackets corners = plate.Q<CornerBrackets>();
-                float rest = corners.length;
-                plate.RegisterCallback<PointerEnterEvent>(_ => Corners(corners, HoverCornerLength));
-                plate.RegisterCallback<FocusInEvent>(_ => Corners(corners, HoverCornerLength));
-                plate.RegisterCallback<PointerLeaveEvent>(_ => Corners(corners, rest));
-                plate.RegisterCallback<FocusOutEvent>(_ => Corners(corners, rest));
-            }
+            foreach (VisualElement plate in Root.Query(className: "choice").ToList()) plate.Q<CornerBrackets>().GrowOn(plate, HoverCornerLength);
 
             Root.RegisterCallback<GeometryChangedEvent>(e => Layout(e.newRect.width, e.newRect.height));
             _strings.LangChanged += Bind;

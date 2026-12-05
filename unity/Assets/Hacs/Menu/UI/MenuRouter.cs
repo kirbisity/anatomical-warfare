@@ -15,19 +15,27 @@ namespace Hacs.Menu.UI
     /// </summary>
     public sealed class MenuRouter : MonoBehaviour
     {
+        // where a visitor's having been through the tutorial's yard is kept (tutorial.js TUTORIAL.storageKey, '1' when done)
+        private const string TutorialDoneKey = "gladiator.tutorialDone";
+
         [SerializeField] private UIDocument document;
         [SerializeField] private StyleSheet theme;
         [SerializeField] private VisualTreeAsset homeLayout;
+        [SerializeField] private VisualTreeAsset levelsLayout;
         [SerializeField] private TextAsset uiStrings;
         [SerializeField] private TextAsset names;
         [SerializeField] private TextAsset catalog;
         [SerializeField] private TextAsset icons;
         [SerializeField] private TextAsset posters;
+        [SerializeField] private TextAsset emblems;
+        [SerializeField] private Texture2D emblemSheet;
         [SerializeField] private Texture2D[] posterImages;
 
-        private readonly Stack<(VisualElement Root, string Group)> _stack = new Stack<(VisualElement, string)>();
+        private readonly Stack<(VisualElement Root, string Group, IDisposable Owner)> _stack = new Stack<(VisualElement, string, IDisposable)>();
         private Strings _strings;
         private MenuCatalog _catalog;
+        private Emblems _emblems;
+        private Dictionary<string, Texture2D> _images;
         private VisualElement _stage;
         private HomeScreen _home;
         private Texture2D _ground;   // the ground of the screens that have none of their own (Gradients.ScreenGround)
@@ -48,14 +56,15 @@ namespace Hacs.Menu.UI
             Release();
             _strings = Strings.FromJson(uiStrings.text, names.text, Lang.En);
             _catalog = MenuCatalog.FromJson(catalog.text);
+            _emblems = Emblems.FromJson(emblems.text);
             IconElement.Icons = IconSet.FromJson(icons.text);
-            var images = posterImages.ToDictionary(image => image.name);
+            _images = posterImages.ToDictionary(image => image.name);
 
             VisualElement root = document.rootVisualElement;
             root.Clear();
             root.styleSheets.Add(theme);
             root.RegisterCallback<GeometryChangedEvent>(e => SetBreakpoints(root, e.newRect.width, e.newRect.height));
-            Backdrop = new MenuBackdrop(Posters.FromJson(posters.text), images, backdropSeed);
+            Backdrop = new MenuBackdrop(Posters.FromJson(posters.text), _images, backdropSeed);
             root.Add(Backdrop);
             _stage = new VisualElement();
             _stage.StretchToParentSize();
@@ -66,12 +75,13 @@ namespace Hacs.Menu.UI
             _home = new HomeScreen(homeLayout, _strings, _catalog);
             _home.Chosen += OnHomeChosen;
             _stack.Clear();
-            Push(_home.Root, HomeScreen.PosterGroup);
+            Push(_home.Root, HomeScreen.PosterGroup, null, ownGround: true);
         }
 
-        // Frees what the router baked: the screens' textures, the backdrop's, and the home's subscription to the language.
+        // Frees what the router baked: the screens' textures, the backdrop's, and the screens' subscriptions to the language.
         private void Release()
         {
+            while (_stack.Count > 0) _stack.Pop().Owner?.Dispose();
             _home?.Dispose();
             Backdrop?.Dispose();
             Gradients.Release(_ground);
@@ -80,10 +90,14 @@ namespace Hacs.Menu.UI
             _ground = null;
         }
 
-        /// <summary>Shows a screen over the one before, drawing its group of posters behind it.</summary>
-        public void Push(VisualElement screen, string posterGroup)
+        /// <summary>
+        /// Shows a screen over the one before, drawing its group of posters behind it. A screen without a ground of its own gets the
+        /// shared one (boxer.css L2624); `owner` is disposed when the screen is left by Back.
+        /// </summary>
+        public void Push(VisualElement screen, string posterGroup, IDisposable owner = null, bool ownGround = false)
         {
-            _stack.Push((screen, posterGroup));
+            if (!ownGround) screen.style.backgroundImage = _ground;
+            _stack.Push((screen, posterGroup, owner));
             Show(screen, posterGroup);
         }
 
@@ -91,8 +105,8 @@ namespace Hacs.Menu.UI
         public void Back()
         {
             if (_stack.Count < 2) return;
-            _stack.Pop();
-            var (screen, group) = _stack.Peek();
+            _stack.Pop().Owner?.Dispose();
+            var (screen, group, _) = _stack.Peek();
             Show(screen, group);
         }
 
@@ -103,25 +117,21 @@ namespace Hacs.Menu.UI
             Backdrop.SetGroup(posterGroup);
         }
 
-        // Battle Mode is the one target of the pilot, and its screen is the next slice's; the rest are logged.
-        private void OnHomeChosen(HomeAction action)
+        /// <summary>What a press on the home screen does: Battle Mode opens its screen; the others are the next slices', logged until they exist.</summary>
+        public void OnHomeChosen(HomeAction action)
         {
-            if (action == HomeAction.Battle) Push(Placeholder("menu.home.battle.title"), "battles");
+            if (action == HomeAction.Battle) OpenLevels();
             else Debug.Log("[menu] " + action + ": no screen yet");
         }
 
-        // A stand-in for a screen not built yet: its name and a Back button.
-        private VisualElement Placeholder(string titleKey)
+        private void OpenLevels()
         {
-            var screen = new VisualElement();
-            screen.StretchToParentSize();
-            screen.style.backgroundImage = _ground;   // body[data-game="home"] .screen (boxer.css L2624)
-            screen.style.alignItems = Align.Center;
-            screen.style.justifyContent = Justify.Center;
-            screen.Add(new Label(_strings.T(titleKey)) { style = { fontSize = 40, color = Color.white } });
-            var back = new Button(Back) { text = _strings.T("common.back") };
-            screen.Add(back);
-            return screen;
+            var levels = new LevelsScreen(levelsLayout, _strings, _catalog, _emblems, emblemSheet, _images, PlayerPrefs.GetInt(TutorialDoneKey, 0) == 1);
+            levels.Back += Back;
+            levels.CustomChosen += () => Debug.Log("[menu] custom battle: no screen yet");
+            levels.TutorialStarted += part => Debug.Log("[menu] tutorial " + part + ": not in the menu yet");
+            levels.WarChosen += war => Debug.Log("[menu] war " + war + ": no screen yet");
+            Push(levels.Root, LevelsScreen.PosterGroup, levels);
         }
 
         private static void SetBreakpoints(VisualElement root, float width, float height)

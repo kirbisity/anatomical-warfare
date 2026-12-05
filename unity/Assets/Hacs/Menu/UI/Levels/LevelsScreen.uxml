@@ -1,0 +1,31 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:hacs="Hacs.Menu.UI" editor-extension-mode="False">
+    <ui:Style src="LevelsScreen.uss" />
+    <ui:Template name="ScreenHead" src="../ScreenHead.uxml" />
+    <!-- src/menu.js levels(): the head, the custom battle and the tutorial across the top, the wars below. The war cards are built by LevelsScreen.cs. -->
+    <ui:ScrollView name="levels" class="screen" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden">
+        <ui:Instance template="ScreenHead" name="head-instance" style="width: 100%; max-width: 980px;" />
+        <ui:VisualElement name="body" class="screen-body">
+            <ui:VisualElement name="top" class="grid top">
+                <ui:Button name="custom" class="card gold">
+                    <hacs:CornerBrackets class="corners" />
+                    <ui:Image name="custom-thumb" class="thumb" />
+                    <hacs:IconElement name="custom-glyph" class="glyph" icon="swords" />
+                    <ui:VisualElement class="words"><ui:Label class="kicker" /><ui:Label class="name" /></ui:VisualElement>
+                </ui:Button>
+                <ui:VisualElement name="tutorial" class="card gold tutorial">
+                    <hacs:CornerBrackets class="corners" />
+                    <hacs:IconElement name="tutorial-glyph" class="glyph" />
+                    <ui:VisualElement class="words"><ui:Label class="kicker" /><ui:Label class="name" /><ui:Label class="note" /></ui:VisualElement>
+                    <ui:VisualElement class="foot">
+                        <ui:VisualElement class="switch">
+                            <ui:Button name="part-yard" class="part"><ui:Label class="part-label" /></ui:Button>
+                            <ui:Button name="part-battle" class="part"><ui:Label class="part-label" /></ui:Button>
+                        </ui:VisualElement>
+                        <ui:Button name="start" class="start"><ui:Label class="start-label" /></ui:Button>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="wars" class="grid wars" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

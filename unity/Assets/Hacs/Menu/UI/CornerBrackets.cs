@@ -26,6 +26,22 @@ namespace Hacs.Menu.UI
         [UxmlAttribute] public float length { get; set; } = DefaultLength;
         [UxmlAttribute] public float inset { get; set; } = DefaultInset;
 
+        /// <summary>The marks grow to `hoverLength` while the pointer is on `plate` or it has focus (`.choice:hover { --corner-len: 24px }`).</summary>
+        public void GrowOn(VisualElement plate, float hoverLength)
+        {
+            float rest = length;
+            plate.RegisterCallback<PointerEnterEvent>(_ => Grow(hoverLength));
+            plate.RegisterCallback<FocusInEvent>(_ => Grow(hoverLength));
+            plate.RegisterCallback<PointerLeaveEvent>(_ => Grow(rest));
+            plate.RegisterCallback<FocusOutEvent>(_ => Grow(rest));
+        }
+
+        private void Grow(float to)
+        {
+            length = to;
+            MarkDirtyRepaint();
+        }
+
         private void Draw(MeshGenerationContext mgc)
         {
             Rect r = contentRect;

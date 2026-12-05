@@ -102,6 +102,16 @@ namespace Hacs.Menu.Tests
         }
 
         [Test]
+        public void TheCustomBattleCardIsExported()
+        {
+            // src/custombattle.js CUSTOM_BATTLE: key 'custom' (L32), title 'Custom Battle' (L33)
+            CustomBattle custom = TestData.Catalog().Custom;
+            Assert.That(custom.Key, Is.EqualTo("custom"));
+            Assert.That(custom.Title, Is.EqualTo("Custom Battle"));
+            Assert.That(MenuCatalog.FromJson(@"{ ""battles"": {}, ""wars"": [], ""other"": { ""key"": ""o"", ""title"": { ""en"": """", ""zh"": """" }, ""years"": null, ""blurb"": { ""en"": """", ""zh"": """" }, ""battles"": [], ""emblems"": [] } }").Custom, Is.Null);
+        }
+
+        [Test]
         public void MissingFieldsFailLoudly()
         {
             Assert.Throws<FormatException>(() => MenuCatalog.FromJson("{}"));

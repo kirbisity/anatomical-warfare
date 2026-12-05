@@ -9,7 +9,7 @@ using UnityEngine.UIElements;
 namespace Hacs.Menu.Editor
 {
     /// <summary>
-    /// Renders the Menu scene's home screen to PNGs, for review without a Game view:
+    /// Renders the Menu scene's home screen and then Battle Mode to PNGs (home-WxH.png, levels-WxH.png), for review without a Game view:
     /// Unity.exe -batchmode -projectPath unity -executeMethod Hacs.Menu.Editor.MenuCapture.Capture -captureOut DIR -quit
     /// Camera-free: the panel draws into PanelSettings.targetTexture. The backdrop is seeked to a fixed time with a fixed seed, so
     /// the same build gives the same pixels. Needs a graphics device (do not pass -nographics).
@@ -52,27 +52,34 @@ namespace Hacs.Menu.Editor
 
                 IPanel panel = document.rootVisualElement.panel;
                 MethodInfo repaint = Method(panel.GetType(), "Repaint", Type.EmptyTypes);
-                for (int i = 0; i < Rounds; i++)
+                void Shoot(string screen)
                 {
-                    updatePanels.Invoke(null, null);
-                    repaintPanels.Invoke(null, new object[] { false });
-                    repaintPanels.Invoke(null, new object[] { true });
-                    renderPanel.Invoke(null, new object[] { panel, true });
-                    renderPanel.Invoke(null, new object[] { panel, false });
-                    repaint.Invoke(panel, null);
+                    for (int i = 0; i < Rounds; i++)
+                    {
+                        updatePanels.Invoke(null, null);
+                        repaintPanels.Invoke(null, new object[] { false });
+                        repaintPanels.Invoke(null, new object[] { true });
+                        renderPanel.Invoke(null, new object[] { panel, true });
+                        renderPanel.Invoke(null, new object[] { panel, false });
+                        repaint.Invoke(panel, null);
+                    }
+                    var shot = new Texture2D(width, height, TextureFormat.RGBA32, false);
+                    RenderTexture.active = target;
+                    shot.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                    RenderTexture.active = null;
+                    if (IsOneColour(shot)) throw new InvalidOperationException("the " + screen + " " + width + "x" + height + " capture is one colour: the panel was not drawn");
+                    string path = Path.Combine(outDir, screen + "-" + width + "x" + height + ".png");
+                    File.WriteAllBytes(path, shot.EncodeToPNG());
+                    Debug.Log("[capture] " + path);
+                    UnityEngine.Object.DestroyImmediate(shot);
                 }
 
-                var shot = new Texture2D(width, height, TextureFormat.RGBA32, false);
-                RenderTexture.active = target;
-                shot.ReadPixels(new Rect(0, 0, width, height), 0, 0);
-                RenderTexture.active = null;
-                if (IsOneColour(shot)) throw new InvalidOperationException("the " + width + "x" + height + " capture is one colour: the panel was not drawn");
-                string path = Path.Combine(outDir, "home-" + width + "x" + height + ".png");
-                File.WriteAllBytes(path, shot.EncodeToPNG());
-                Debug.Log("[capture] " + path);
+                Shoot("home");
+                router.OnHomeChosen(UI.HomeAction.Battle);
+                router.Backdrop.Seek(BackdropSeconds);
+                Shoot("levels");
 
                 settings.targetTexture = null;
-                UnityEngine.Object.DestroyImmediate(shot);
                 target.Release();
                 UnityEngine.Object.DestroyImmediate(target);
             }

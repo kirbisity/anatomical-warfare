@@ -46,7 +46,9 @@ namespace Hacs.Menu.Editor
             so.FindProperty("document").objectReferenceValue = document;
             so.FindProperty("theme").objectReferenceValue = Load<StyleSheet>("UI/Theme.uss");
             so.FindProperty("homeLayout").objectReferenceValue = Load<VisualTreeAsset>("UI/Home/HomeScreen.uxml");
-            foreach (string field in new[] { "uiStrings:ui-strings", "names:names", "catalog:catalog", "icons:icons", "posters:posters" })
+            so.FindProperty("levelsLayout").objectReferenceValue = Load<VisualTreeAsset>("UI/Levels/LevelsScreen.uxml");
+            so.FindProperty("emblemSheet").objectReferenceValue = Load<Texture2D>("Emblems/emblems.png");
+            foreach (string field in new[] { "uiStrings:ui-strings", "names:names", "catalog:catalog", "icons:icons", "posters:posters", "emblems:emblems" })
                 so.FindProperty(field.Split(':')[0]).objectReferenceValue = Load<TextAsset>("Data/" + field.Split(':')[1] + ".json");
             // every poster image; the backdrop picks the ones its groups name
             Object[] images = AssetDatabase.FindAssets("t:Texture2D", new[] { Menu + "Posters" })
