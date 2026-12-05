@@ -19,7 +19,7 @@ namespace Hacs.Sim.Tests
         public string State { get; set; } = "up";
         public FakeBody Body { get; set; }
         IPressBody IPressFighter.Body => Body;
-        public bool HasMount { get; set; }
+        public bool Mount { get; set; }
         public bool Crawling { get; set; }
         public bool Air { get; set; }
         public bool Dormant { get; set; }

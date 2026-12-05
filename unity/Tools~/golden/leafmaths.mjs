@@ -194,7 +194,7 @@ for (const [sceneIndex, scene] of scenes.entries()) {
       const radius = random() < 0.5 ? undefined : pick([0.1, 0.3, 0.8]);
       record('clearOfSolids', [x, y3, z, radius], () => clearOfSolids(terrain, [x, y3, z], radius), turned);
       record('twPivot', [x, y3, z, radius], () => terrainWorld(terrain).pivot([x, y3, z], radius), turned);
-      record('twFree', [x, y3, z, radius ?? 0.3], () => terrainWorld(terrain).free([x, y3, z], radius ?? 0.3), turned);
+      record('twFree', [x, y3, z, radius], () => terrainWorld(terrain).free([x, y3, z], radius), turned);
     }
   }
   const parts = terrain.solids.map((p) => ({ id: p.id, shape: p.shape, cx: p.cx, cz: p.cz, hu: p.hu, hv: p.hv, cos: p.cos, sin: p.sin, bottom: p.bottom, top: p.top, lo: p.lo, hi: p.hi, steps: p.steps, rise: p.rise, ex: p.ex, ez: p.ez, low: p.low, rail: p.rail, nu: p.nu, nv: p.nv }));

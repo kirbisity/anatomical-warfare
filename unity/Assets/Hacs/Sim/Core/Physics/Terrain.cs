@@ -103,7 +103,8 @@ namespace Hacs.Sim.Physics
 
         public double[] Pivot(double[] point, double radius = 0.3) => Terrain.ClearOfSolids(_config, _terrain, point, radius);
 
-        public bool Free(double[] point, double radius) => Terrain.SolidAt(_terrain, point[0], point[1], point[2], radius) == null;
+        /// <summary>`free(point, radius)`: radius undefined reaches solidAt's `grow = 0` default.</summary>
+        public bool Free(double[] point, double radius = 0) => Terrain.SolidAt(_terrain, point[0], point[1], point[2], radius) == null;
     }
 
     public static class Terrain
