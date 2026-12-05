@@ -28,7 +28,7 @@ namespace Hacs.Menu.UI
         private readonly Texture2D _emblemSheet;
         private readonly IReadOnlyDictionary<string, Texture2D> _images;
         private readonly ScreenHead _head;
-        private readonly VisualElement _top, _wars, _customCard, _tutorialCard;
+        private readonly VisualElement _wars, _customCard, _tutorialCard;
         private readonly Button _yard, _battle;
         private readonly Label _tutorialKicker, _tutorialName, _tutorialNote;
         private readonly List<Label> _kickers = new List<Label>();
@@ -39,22 +39,21 @@ namespace Hacs.Menu.UI
         private float _width, _height;
 
         /// <param name="images">The posters by file name without extension (a battle's key, `custom`); a card whose key has none shows no picture.</param>
-        /// <param name="tutorialDone">Whether the visitor has been through the yard (tutorial.js tutorialDone): the card opens on the battle part then.</param>
+        /// <param name="part">The tutorial's part the card opens on: the session's (menu.js `tutorialPart`), which the owner keeps through `TutorialPartChanged`.</param>
         public LevelsScreen(VisualTreeAsset layout, Strings strings, MenuCatalog catalog, Emblems emblems, Texture2D emblemSheet,
-            IReadOnlyDictionary<string, Texture2D> images, bool tutorialDone)
+            IReadOnlyDictionary<string, Texture2D> images, TutorialPart part)
         {
             _strings = strings;
             _catalog = catalog;
             _emblems = emblems;
             _emblemSheet = emblemSheet;
             _images = images;
-            _part = tutorialDone ? TutorialPart.Battle : TutorialPart.Yard;
+            _part = part;
 
             Root = layout.CloneTree();
             Root.StretchToParentSize();
             _head = new ScreenHead(Root.Q("head"), strings);
             _head.Back += () => Back?.Invoke();
-            _top = Root.Q("top");
             _wars = Root.Q("wars");
             _customCard = Root.Q("custom");
             _tutorialCard = Root.Q("tutorial");
@@ -95,6 +94,9 @@ namespace Hacs.Menu.UI
 
         /// <summary>The tutorial's Start was pressed, for the part shown.</summary>
         public event Action<TutorialPart> TutorialStarted;
+
+        /// <summary>The tutorial card was switched to a part (menu.js: `tutorialPart = key`); the owner keeps it for the session.</summary>
+        public event Action<TutorialPart> TutorialPartChanged;
 
         /// <summary>A war's card was pressed (its key in the catalog).</summary>
         public event Action<string> WarChosen;
@@ -161,6 +163,7 @@ namespace Hacs.Menu.UI
         {
             _part = part;
             ShowPart();
+            TutorialPartChanged?.Invoke(part);
         }
 
         // A war's card (branchCard): its picture (its first battle's with one, else its own poster), its sides' emblems, its years or its
