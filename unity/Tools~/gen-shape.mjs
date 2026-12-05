@@ -352,8 +352,9 @@ for (const cls of order) {
   // Keys the corpus never showed there but the source puts there (reviewed, shape-overrides ADDED): optional, of the owner's type.
   for (const [key, added] of Object.entries(OVERRIDES.ADDED[path] ?? {})) {
     if (cls.keys.has(key)) throw new Error(`overrides ADDED: ${path}.${key} is in the census now: drop it from ADDED`);
-    fields.push({ key, name: pascal(key), type: added.type, attrs: ['Js(Optional = true)'], seen: `never (ADDED: ${added.why})`, integer: false, init: '' });
-    addedKeys.push({ path: `${path}.${key}`, type: added.type, why: added.why });
+    // Compile-only: declared so the ported code that reads it compiles; no corpus record holds it, so no round trip has checked it.
+    fields.push({ key, name: pascal(key), type: added.type, attrs: ['Js(Optional = true)'], seen: `never (ADDED: ${added.why})`, integer: false, init: '', note: 'COMPILE-ONLY (ADDED): never in the census; E1 adds an animal or robot fight to the corpus' });
+    addedKeys.push({ path: `${path}.${key}`, type: added.type, why: added.why, compileOnly: 'until the census sees it: E1 adds an animal or robot fight to the corpus' });
   }
   classes.push({ name, path, labels: cls.labels, instances: cls.visits, fields });
 }
@@ -413,7 +414,10 @@ for (const group of GROUPS) {
     if (cls.fields.length) lines.push(`    [JsKeys("${cls.fields.map((field) => field.key).join(',')}")]`);
     lines.push(`    public sealed partial class ${cls.name}`);
     lines.push('    {');
-    for (const field of cls.fields) lines.push(`        ${field.attrs.length ? `[${field.attrs.join(', ')}] ` : ''}public ${field.type} ${field.name}${field.init};`);
+    for (const field of cls.fields) {
+      if (field.note) lines.push(`        // ${field.note}`);
+      lines.push(`        ${field.attrs.length ? `[${field.attrs.join(', ')}] ` : ''}public ${field.type} ${field.name}${field.init};`);
+    }
     lines.push('    }');
   });
   lines.push('}', '');

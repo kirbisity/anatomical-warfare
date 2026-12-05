@@ -54,7 +54,9 @@ export const PROVISIONAL = {
 
 /**
  * Keys the corpus never shows at a place but the source puts there, with the type their owner declares (listed in shape.json
- * review.added; the generator fails once the census sees one, so it is then typed from the census).
+ * review.added; the generator fails once the census sees one, so it is then typed from the census). COMPILE-ONLY: declared so
+ * ported code that reads them compiles; no recorded state holds one, so no round trip has checked them (E1 adds an animal or
+ * robot fight to the corpus).
  */
 export const ADDED = {
   // body.js:921-997 the robots' and animals' fixed `build` (no corpus fight has one); C6a's type; joints.js:173 shoulderRangeOf reads it.

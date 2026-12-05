@@ -1070,6 +1070,7 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public double? Charging;
         [Js(Optional = true)] public bool? Hero;
         [Js(Optional = true)] public bool? Leads;
+        // COMPILE-ONLY (ADDED): never in the census; E1 adds an animal or robot fight to the corpus
         [Js(Optional = true)] public Hacs.Sim.Body.BodyBuild Build;
     }
 

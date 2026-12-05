@@ -84,6 +84,82 @@ namespace Hacs.Sim.Tests
         [TestCase("world.sets{4}", "world.sets{}")]
         public void ADiffPathsLabelIsTheCensus(string path, string label) => Assert.That(SnapshotDiff.Label(path), Is.EqualTo(label));
 
+        /// <summary>
+        /// A table record (C6a's readonly fields) is saved whole, its keys in its own (the source's) order, and loads back equal: the
+        /// reviewer's repro, a gorilla's build on the duel's first man (before, the codec skipped readonly fields and wrote `{}`).
+        /// </summary>
+        [Test]
+        public void ATableRecordOnTheWorldSavesEveryKeyInItsOrderAndLoadsBack()
+        {
+            Tables tables = Tables.Load(name => SimFiles.Read("Data", name));
+            string file = Path.Combine(ProbeDir, "duel", "step2", "world.json");
+            var codec = new SnapshotCodec(tables);
+            World world = codec.Load(SnapshotDoc.Parse(File.ReadAllText(file)));
+            Hacs.Sim.Body.BodyBuild build = tables.Body.Presets["gorilla"].Build;
+            // body.json PRESETS.gorilla.build (body.js): massKg, bodyFat, strength, fast, bulk, bones, bite, lengths ... in that order.
+            Assert.That(new List<string>(build.Keys).GetRange(0, 7), Is.EqualTo(new[] { "massKg", "bodyFat", "strength", "fast", "bulk", "bones", "bite" }));
+            world.Fighters[0].Body.Inputs.Build = build;
+            SnapshotDoc saved = codec.Save(world);
+
+            SnapshotRow buildRow = RowAt(saved, saved.Root, "fighters", 0, "body", "inputs", "build");
+            Assert.That(buildRow.Kind, Is.EqualTo(SnapshotRowKind.Object));
+            Assert.That(buildRow.Keys, Is.EqualTo(build.Keys), "every key, in the record's (the source's) order");
+            Assert.That(buildRow.Keys.Count, Is.GreaterThan(3));
+            Assert.That(buildRow.Values[buildRow.Keys.IndexOf("massKg")].Number, Is.EqualTo(build.MassKg));
+            SnapshotRow bite = RowAt(saved, saved.Root, "fighters", 0, "body", "inputs", "build", "bite");
+            Assert.That(bite.Keys, Is.EqualTo(new[] { "forceN", "depth" }));
+
+            var again = new SnapshotCodec(tables);
+            World back = again.Load(saved);
+            Hacs.Sim.Body.BodyBuild loaded = back.Fighters[0].Body.Inputs.Build;
+            Assert.That(loaded, Is.Not.SameAs(build));
+            Assert.That(loaded.Keys, Is.EqualTo(build.Keys));
+            Assert.That(loaded.MassKg, Is.EqualTo(build.MassKg));
+            Assert.That(loaded.Bite.ForceN, Is.EqualTo(build.Bite.ForceN));
+            Assert.That(again.Save(back).ToJson(), Is.EqualTo(saved.ToJson()), "loads back equal: saved again, the same text");
+        }
+
+        public sealed class WithAnUnbindableField
+        {
+            public double Kept;
+            public Action Callback;
+        }
+
+        public sealed class WithAReadonlyField
+        {
+            public readonly double Fixed = 3;
+        }
+
+        /// <summary>No public field is skipped: one no row can hold throws (unless [NotInSnapshot]); a readonly one is written.</summary>
+        [Test]
+        public void EveryPublicFieldBindsOrTheCodecSaysSo()
+        {
+            string file = Path.Combine(ProbeDir, "duel", "step2", "world.json");
+            var codec = new SnapshotCodec();
+            World world = codec.Load(SnapshotDoc.Parse(File.ReadAllText(file)));
+            world.Artillery = JsValue.OfObject(new WithAnUnbindableField());
+            var thrown = Assert.Throws<InvalidOperationException>(() => codec.Save(world));
+            Assert.That(thrown.Message, Does.Contain("WithAnUnbindableField.Callback"));
+            world.Artillery = JsValue.OfObject(new WithAReadonlyField());
+            SnapshotDoc saved = codec.Save(world);
+            SnapshotRow row = RowAt(saved, saved.Root, "artillery");
+            Assert.That(row.Keys, Is.EqualTo(new[] { "fixed" }));
+            Assert.That(row.Values[0].Number, Is.EqualTo(3));
+        }
+
+        /// <summary>The object row reached from `row` by keys (string) and indices (int).</summary>
+        private static SnapshotRow RowAt(SnapshotDoc doc, int row, params object[] steps)
+        {
+            for (int s = 0; s < steps.Length; s++)
+            {
+                SnapshotRow at = doc.Rows[row];
+                SnapshotValue next = steps[s] is string key ? at.Values[at.Keys.IndexOf(key)] : at.Values[(int)steps[s]];
+                Assert.That(next.Kind, Is.EqualTo(SnapshotValueKind.Ref), string.Join(".", steps));
+                row = next.Row;
+            }
+            return doc.Rows[row];
+        }
+
         /// <summary>A key loaded as undefined, given a value and then null by C#, saves as null: the remembered undefined is dropped once it holds a value.</summary>
         [Test]
         public void AKeyLoadedUndefinedThatCSharpWritesSavesWhatItHolds()

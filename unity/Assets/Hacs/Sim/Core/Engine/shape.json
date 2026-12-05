@@ -1159,7 +1159,8 @@
    {
     "path": "world.fighters[].body.inputs.build",
     "type": "Hacs.Sim.Body.BodyBuild",
-    "why": "body.js:921-997 a fixed build (robots, animals); C6a's BodyBuild"
+    "why": "body.js:921-997 a fixed build (robots, animals); C6a's BodyBuild",
+    "compileOnly": "until the census sees it: E1 adds an animal or robot fight to the corpus"
    }
   ],
   "provisionalClashes": [

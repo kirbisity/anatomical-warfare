@@ -99,7 +99,10 @@ namespace Hacs.Sim.Engine
             for (int i = 0; i < fields.Count; i++)
             {
                 FieldInfo field = fields[i];
-                if (field.IsDefined(typeof(NotInSnapshotAttribute), false) || field.IsInitOnly) continue;
+                // Every public instance field binds, readonly ones too (C6a's table records: SetValue sets them on load); only
+                // [NotInSnapshot] is left out. A field of a type no row or value can hold fails here, never silently later.
+                if (field.IsDefined(typeof(NotInSnapshotAttribute), false)) continue;
+                if (!Encodable(field.FieldType)) throw new InvalidOperationException(type.Name + "." + field.Name + ": a " + field.FieldType.Name + " no snapshot row or value holds (mark it [NotInSnapshot] if it is not the source's)");
                 var js = (JsAttribute)field.GetCustomAttribute(typeof(JsAttribute), false);
                 var any = (JsAnyAttribute)field.GetCustomAttribute(typeof(JsAnyAttribute), false);
                 var fb = new FieldBinding
@@ -139,6 +142,18 @@ namespace Hacs.Sim.Engine
             }
             _bindings[type] = binding;
             return binding;
+        }
+
+        /// <summary>What a bound field may be: a number, bool, string, JsValue, JsFunction, an array or a collection of those, a class.</summary>
+        private static bool Encodable(Type type)
+        {
+            Type plain = Nullable.GetUnderlyingType(type) ?? type;
+            if (IsNumeric(plain) || plain == typeof(bool) || plain == typeof(string) || plain == typeof(JsValue) || plain == typeof(JsFunction)) return true;
+            if (plain.IsArray) return Encodable(plain.GetElementType());
+            if (IsGeneric(plain, typeof(List<>)) || IsGeneric(plain, typeof(OrderedSet<>)) || IsGeneric(plain, typeof(TableMap<>))) return Encodable(plain.GetGenericArguments()[0]);
+            if (IsGeneric(plain, typeof(OrderedMap<,>))) return Encodable(plain.GetGenericArguments()[0]) && Encodable(plain.GetGenericArguments()[1]);
+            if (plain.IsValueType || plain.IsInterface || plain.IsAbstract || typeof(Delegate).IsAssignableFrom(plain) || typeof(IEnumerable).IsAssignableFrom(plain)) return false;
+            return plain.IsClass;
         }
 
         // ---- what is remembered of a loaded object --------------------------------------------------------------------------
@@ -394,20 +409,27 @@ namespace Hacs.Sim.Engine
                     return dict;
                 }
                 if (type.IsValueType || type.IsArray || typeof(IEnumerable).IsAssignableFrom(type) || type == typeof(string)) throw Fail("an object where a " + type.Name + " is declared");
-                // Foundation's Rng has no parameterless constructor; its state is the row's `state`, set below.
-                object obj = type == typeof(Rng) ? new Rng(0u) : type == typeof(World) ? new World(_codec._tables) : Activator.CreateInstance(type);
+                if (IsGeneric(type, typeof(TableMap<>))) throw Fail("a TableMap row (a table dictionary, D13): loading one is E1's (TableMap has no row constructor)");
+                // Foundation's Rng has no parameterless constructor; its state is the row's `state`, set below. A table record (C6a's
+                // generated kinds) has a private one for the codec, and its key list is the row's (SetKeysFromRow).
+                bool record = typeof(TableRecord).IsAssignableFrom(type);
+                object obj = type == typeof(Rng) ? new Rng(0u) : type == typeof(World) ? new World(_codec._tables) : record ? Activator.CreateInstance(type, true) : Activator.CreateInstance(type);
                 TypeBinding binding = _codec.Bind(type);
                 _made[index] = obj;
                 _codec._memory[obj] = memory;
+                List<string> undefinedKeys = null;
                 for (int i = 0; i < row.Keys.Count; i++)
                 {
                     string key = row.Keys[i];
                     _path.Add(key);
                     if (!binding.ByKey.TryGetValue(key, out FieldBinding field)) throw Fail("no field of " + type.Name + " binds this key");
+                    // (A readonly field too: FieldInfo.SetValue sets an instance readonly field.)
                     field.Field.SetValue(obj, Value(row.Values[i], field.Field.FieldType, field));
                     _path.RemoveAt(_path.Count - 1);
                     Remember(memory, i, row.Values[i]);
+                    if (row.Values[i].Kind == SnapshotValueKind.Undefined) (undefinedKeys ??= new List<string>()).Add(key);
                 }
+                if (record) ((TableRecord)obj).SetKeysFromRow(row.Keys.ToArray(), undefinedKeys?.ToArray());
                 if (obj is IRemadeAfterLoad remade) _afterLoad.Add(remade);
                 return obj;
             }
@@ -610,7 +632,37 @@ namespace Hacs.Sim.Engine
                     }
                     return row;
                 }
+                if (IsGeneric(type, typeof(TableMap<>)))
+                {
+                    // A table dictionary (D13): an object row, its keys in the source's order, its values as they are.
+                    var map = (TableRecord)value;
+                    MethodInfo valueAt = type.GetMethod("ValueAt");
+                    var row = new SnapshotRow { Kind = SnapshotRowKind.Object, Keys = new List<string>() };
+                    var args = new object[1];
+                    for (int i = 0; i < map.Keys.Count; i++)
+                    {
+                        args[0] = i;
+                        row.Keys.Add(map.Keys[i]);
+                        row.Values.Add(Encode(valueAt.Invoke(value, args), context, false));
+                    }
+                    return row;
+                }
+                if (value is TableRecord record) return RecordRow(record, type);
                 return ObjectRow(value, type, memory);
+            }
+
+            /// <summary>A table record (C6a's kinds): its own key list (Object.keys, as read or spread), each key's field, undefined where it holds undefined.</summary>
+            private SnapshotRow RecordRow(TableRecord record, Type type)
+            {
+                TypeBinding binding = _codec.Bind(type);
+                var row = new SnapshotRow { Kind = SnapshotRowKind.Object, Keys = new List<string>() };
+                for (int i = 0; i < record.Keys.Count; i++)
+                {
+                    string key = record.Keys[i];
+                    if (!binding.ByKey.TryGetValue(key, out FieldBinding field)) throw new InvalidOperationException("snapshot: " + type.Name + " has the key " + key + ", which no field binds");
+                    Put(row, field, field.Field.GetValue(record), record.IsUndefined(key));
+                }
+                return row;
             }
 
             private static bool ElementUndefined(Memory memory, int at, FieldBinding context) =>
@@ -643,6 +695,9 @@ namespace Hacs.Sim.Engine
                         object held = field.Field.GetValue(value);
                         bool undefined = memory.Undefined != null && i < memory.Undefined.Count ? memory.Undefined[i] : field.Undefined;
                         // A key loaded as undefined that now holds a value has been written: from now on its null is the null C# set.
+                        // KNOWN GAP: a key loaded undefined, set to a value and back to null between two saves (no save saw the value)
+                        // is still written undefined where the JS has null: a C# null cannot say it was assigned. A strict SnapshotDiff
+                        // (the default) shows it loudly; E1 decides whether such fields become JsValue.
                         if (undefined && held != null && !(held is JsValue now && now.IsNullish) && memory.Undefined != null && i < memory.Undefined.Count)
                         {
                             memory.Undefined[i] = false;
