@@ -242,8 +242,7 @@ namespace Hacs.Sim.Tests
                     if (ForEach.IsMatch(lines[i]) && !raw[i].Contains("// js-for-of")) yield return file + ":" + (i + 1) + ": foreach (JS iterators re-read the length each turn: use an index loop, or mark // js-for-of)";
             }
             bool engine = relative.StartsWith("Engine/", StringComparison.Ordinal);
-            // (Engine/Fighter.cs declares the BodyModel stub until C6a moves it to Body/BodyModel*.cs: delete that exemption then.)
-            bool bodyModel = (relative.StartsWith("Body/BodyModel", StringComparison.Ordinal) && relative.EndsWith(".cs", StringComparison.Ordinal)) || relative == "Engine/Fighter.cs";
+            bool bodyModel = relative.StartsWith("Body/BodyModel", StringComparison.Ordinal) && relative.EndsWith(".cs", StringComparison.Ordinal);
             string[] codeLines = code.Split('\n');
             for (int i = 0; i < codeLines.Length; i++)
             {
@@ -276,7 +275,8 @@ namespace Hacs.Sim.Tests
             Assert.That(SourceViolations(core + "Body\\BodyModel.cs", "public sealed partial class BodyModel { }"), Is.Empty);
             Assert.That(SourceViolations(core + "Body\\BodyModelTables.cs", "partial class BodyModel { }"), Is.Empty);
             Assert.That(SourceViolations(core + "Moves.cs", "interface IMovesFighter { } class WorldView { } // class Fighter"), Is.Empty, "other names and comments are fine");
-            Assert.That(SourceViolations(core + "Engine\\Sim.cs", "partial class BodyModel { }"), Is.Not.Empty, "BodyModel is not an Engine type (only the Fighter.cs stub, until C6a)");
+            Assert.That(SourceViolations(core + "Engine\\Sim.cs", "partial class BodyModel { }"), Is.Not.Empty, "BodyModel is declared only in Core/Body/BodyModel*.cs");
+            Assert.That(SourceViolations(core + "Engine\\Fighter.cs", "partial class BodyModel { }"), Is.Not.Empty, "the Fighter.cs stub's exemption is gone (C6a moved it)");
         }
 
         [TestCase("var x = Math.Round(y);", 1)]

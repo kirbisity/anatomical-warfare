@@ -77,15 +77,6 @@ namespace Hacs.Sim.Engine
         public double[] Normal;
     }
 
-    /// <summary>buildBody's result (body.js:1117). Fields come with C6a (types) and C6b (the function).</summary>
-    public sealed partial class BodyModel
-    {
-        public double[] Masses;
-        public double[] MotorForce;
-        public double[] StrikeForce;
-        public double[] TopSpeed;
-    }
-
     /// <summary>`fighter.state` (physics.js:173, :5369, :6461-6572, :11887). Strings, as the source and the snapshot have them.</summary>
     public static class FighterStates
     {
