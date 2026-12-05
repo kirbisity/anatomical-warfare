@@ -104,6 +104,8 @@ namespace Hacs.Sim.Bench
                 }),
             };
 
+            LeafMathsBench.Add(workloads, loaded);
+
             var json = new StringBuilder("{\"runtime\":\"dotnet\",\"results\":[");
             foreach (var workload in workloads)
             {

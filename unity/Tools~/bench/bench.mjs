@@ -81,6 +81,110 @@ const workloads = {
   },
 };
 
+// ---- Leaf maths (slice C3a): terrain.js, ballistics.js, overdraft.js, press.js; the same as unity/bench/LeafMathsBench.cs (inputs from the same LCG; no transcendental on the paths, so the checksums are bit-equal)
+const TERRAIN_QUERIES = 400_000;
+const FLIGHTS = 60;
+const OVERDRAFT_DRAWS = 3_000_000;
+const PRESS_MEN = 40;
+const PRESS_STEPS = 400;
+const lcg = (seedStart) => {
+  let seed = seedStart;
+  return () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+};
+const leaf = {
+  terrain: await load('src/physics/terrain.js'),
+  ballistics: await load('src/physics/ballistics.js'),
+  overdraft: await load('src/physics/overdraft.js'),
+  press: await load('src/physics/press.js'),
+};
+
+Object.assign(workloads, {
+  'terrain.query': () => {
+    const { createTerrain, slabOf, stairsOf, rampOf, wallOf, ceilingOf, floorAt, pushOut, rayBlocked, sweepReach } = leaf.terrain;
+    const terrain = createTerrain([
+      slabOf([0, 0], [60, 60], 0),
+      stairsOf([4, 4], [6, 3], 12, 0, 0.2),
+      rampOf([-10, 6], [8, 4], 0, 1.5),
+      slabOf([-9, -10], [6, 4], 2.4, { bottom: 1 }),
+      wallOf([12, 0], [0.4, 14], 0, 2.2),
+      wallOf([-4, -4], [8, 0.3], 0, 1.0),
+      ceilingOf([14, -14], [6, 6], 3),
+    ]);
+    const random = lcg(777);
+    let sum = 0;
+    let moved = 0;
+    let blocked = 0;
+    for (let i = 0; i < TERRAIN_QUERIES; i += 1) {
+      const x = (random() - 0.5) * 50;
+      const z = (random() - 0.5) * 50;
+      const y = random() * 4;
+      const floor = floorAt(terrain, x, z, y);
+      if (floor > -Infinity) sum += floor;
+      if (i % 4 === 0) {
+        const at = [x, z];
+        if (pushOut(terrain, at, 0.3, y - 0.5, y + 1.2)) {
+          moved += 1;
+          sum += at[0] + at[1];
+        }
+      }
+      if (i % 8 === 0 && rayBlocked(terrain, [x, z], [z, x], 1.5)) blocked += 1;
+      if (i % 16 === 0) sum += sweepReach(terrain, [x, 1.5, z], [0.6, 0, 0.8], 12);
+    }
+    return `${sum}:${moved}:${blocked}`;
+  },
+  'ballistics.flight': () => {
+    const { rangeTable, atRange, traceFlight } = leaf.ballistics;
+    let sum = 0;
+    for (let f = 0; f < FLIGHTS; f += 1) {
+      const projectile = { kg: 0.0125, velocity: 700 + f * 4, curve: 'g7', bc: 0.55, calibre: 0.00762 };
+      const table = rangeTable(projectile);
+      sum += table.speed.at(-1) + table.drop.at(-1);
+      for (let d = 0; d < 400; d += 7) sum += atRange(projectile, d + 0.5).joules;
+      const chords = traceFlight(projectile, [0, 1.4, 0], [projectile.velocity, f, 0.5], { floor: 0 });
+      sum += chords.length + chords.at(-1).to[0];
+    }
+    return String(sum);
+  },
+  'overdraft.draw': () => {
+    const { drawStamina, fatigueScale, overdraftDepth, recoveryShare, staminaBar } = leaf.overdraft;
+    const random = lcg(31);
+    const man = { player: true, stamina: 1 };
+    let sum = 0;
+    for (let i = 0; i < OVERDRAFT_DRAWS; i += 1) {
+      man.player = (i & 3) !== 0;
+      drawStamina(man, random() * 0.02 - 0.004);
+      sum += fatigueScale(man.stamina) + overdraftDepth(man.stamina) + recoveryShare(man.stamina) + staminaBar(man.stamina).fill;
+      if (man.stamina > 1) man.stamina = 1;
+    }
+    return `${sum}:${man.stamina}`;
+  },
+  'press.solve': () => {
+    const { recordContact, setDrive, solvePress } = leaf.press;
+    const men = [];
+    for (let i = 0; i < PRESS_MEN; i += 1) men.push({ id: i, state: 'up', body: { massKg: 70 + (i % 5) * 6 }, knock: [0, 0, 0], press: undefined, rootVelocity: [0, 0], groundSlope: i % 7 === 3 ? [-0.1, 0.02] : undefined });
+    const world = { fighters: men };
+    const random = lcg(5);
+    let sum = 0;
+    for (let step = 0; step < PRESS_STEPS; step += 1) {
+      for (let i = 0; i + 1 < PRESS_MEN; i += 1) {
+        if (random() < 0.9) recordContact(world, men[i + 1], men[i], [1, 0, 0.1 * (random() - 0.5)], 0.02);
+        if (i + 2 < PRESS_MEN && random() < 0.3) recordContact(world, men[i + 2], men[i], [0.9, 0, 0.3], 0.01);
+      }
+      for (let i = 0; i < PRESS_MEN; i += 1) setDrive(men[i], i < PRESS_MEN / 2 ? [1, 0] : [0, 0], 1);
+      solvePress(world, 1 / 60, () => 0.8);
+      for (let i = 0; i < PRESS_MEN; i += 1) {
+        sum += men[i].press.load + men[i].knock[0] + men[i].knock[2];
+        men[i].knock[0] *= 0.9;
+        men[i].knock[2] *= 0.9;
+      }
+    }
+    return String(sum);
+  },
+});
+
 const results = [];
 for (const [workload, run] of Object.entries(workloads)) {
   for (let i = 0; i < WARMUPS; i += 1) run();
