@@ -278,15 +278,77 @@ Object.assign(workloads, {
   });
 }
 
+// ---- body types (slice C6a): the tables of weapons.js, loadout.js, outfits.js, body.js and pose.js, vec, joints.js; the same workloads in unity/bench/BodyTypesBench.cs ----
+{
+  const { pathToFileURL } = await import('node:url');
+  const { vec } = await load('src/pose.js');
+  const joints = await load('src/joints.js');
+  const LOADS = 10;
+  const VEC_ROUNDS = 2_000_000;
+  const LIMBS = 40_000;
+  const wave = (i, k) => ((i * 7919 + k * 104729) % 1000) / 1000 - 0.5;
+  let loadRun = 0; // each load evaluates the modules afresh (a new specifier); their own imports stay cached, as the C# reads only its five
+  const fresh = (path) => import(`${pathToFileURL(join(root, path)).href}?bench=${loadRun}`);
+  Object.assign(workloads, {
+    'bodytypes.load': async () => {
+      let sum = 0;
+      for (let i = 0; i < LOADS; i += 1) {
+        loadRun += 1;
+        const weapons = await fresh('src/weapons.js');
+        const loadout = await fresh('src/loadout.js');
+        const outfits = await fresh('src/outfits.js');
+        const body = await fresh('src/body.js');
+        const pose = await fresh('src/pose.js');
+        sum += Object.keys(weapons.WEAPONS).length + Object.keys(outfits.OUTFITS).length + Object.keys(body.PRESETS).length + Object.keys(loadout.KIT_ARMS).length + weapons.BLADES.bite + Object.keys(pose.POSE).length;
+      }
+      return String(sum);
+    },
+    'bodytypes.vec': () => {
+      let sum = 0;
+      const a = [0.3, -1.2, 0.7];
+      const b = [-0.4, 0.9, 1.1];
+      for (let i = 0; i < VEC_ROUNDS; i += 1) {
+        a[0] = wave(i, 0); a[1] = wave(i, 1); b[2] = wave(i, 2);
+        const c = vec.cross(a, b);
+        const n = vec.normalize(vec.add(c, vec.scale(vec.sub(a, b), 0.5)));
+        sum += vec.dot(n, a) + vec.length(c) + vec.lerp(a, n, 0.25)[1];
+      }
+      return String(sum);
+    },
+    'bodytypes.joints': () => {
+      let sum = 0;
+      const shoulder = joints.shoulderRangeOf(null);
+      const blade = [0.2, 0.1, 1];
+      for (let i = 0; i < LIMBS; i += 1) {
+        const pelvis = [wave(i, 3), 0.95, wave(i, 4)];
+        const neck = [pelvis[0] + wave(i, 5) * 0.3, 1.45, pelvis[2] + wave(i, 6) * 0.2];
+        const left = [neck[0] + 0.05, 1.4, neck[2] + 0.2];
+        const right = [neck[0] - 0.05, 1.4, neck[2] - 0.2];
+        const axes = joints.trunkAxes(pelvis, neck, left, right);
+        const elbow = [left[0] + wave(i, 7) * 0.6, left[1] - 0.25 + wave(i, 8) * 0.3, left[2] + wave(i, 9) * 0.4];
+        const hand = [elbow[0] + wave(i, 10) * 0.6, elbow[1] + wave(i, 11) * 0.5, elbow[2] + wave(i, 12) * 0.5];
+        const turn = joints.limbTwist(axes, 'arm', 'l', left, elbow, hand);
+        sum += joints.twistExcess('arm', turn, 0.05) + joints.shoulderExcess(axes, shoulder, left, elbow) + joints.wristAngle(elbow, hand, blade);
+        if (turn) sum += turn.twist + turn.elevation + turn.bend;
+        if (i % 8 === 0) {
+          const middle = joints.swivelIntoRange(axes, 'arm', 'l', left, elbow, hand, { bladeDir: blade, margin: 0, samples: 24, shoulder });
+          sum += middle[0] + middle[1] + middle[2];
+        }
+      }
+      return sum.toFixed(6);
+    },
+  });
+}
+
 const results = [];
 for (const [workload, run] of Object.entries(workloads)) {
-  for (let i = 0; i < WARMUPS; i += 1) run();
+  for (let i = 0; i < WARMUPS; i += 1) await run(); // (await: a workload may be async, as bodytypes.load is)
   const times = [];
   let checksum;
   for (let i = 0; i < RUNS; i += 1) {
     globalThis.gc();
     const start = process.hrtime.bigint();
-    checksum = run();
+    checksum = await run();
     times.push(Number(process.hrtime.bigint() - start) / 1e6);
   }
   times.sort((a, b) => a - b);

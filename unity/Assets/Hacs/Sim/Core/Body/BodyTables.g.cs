@@ -1564,9 +1564,9 @@ namespace Hacs.Sim.Body
     /// <summary> (body.js).</summary>
     public sealed partial class BuildShoulder : TableRecord
     {
-        [Js("hanging")] public readonly double Hanging = double.NaN;
-        [Js("level")] public readonly double Level = double.NaN;
-        [Js("overhead")] public readonly double Overhead = double.NaN;
+        [Js("hanging")] public readonly double? Hanging;
+        [Js("level")] public readonly double? Level;
+        [Js("overhead")] public readonly double? Overhead;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private BuildShoulder() { }
@@ -1580,9 +1580,9 @@ namespace Hacs.Sim.Body
                 DataNode v = m.Value;
                 switch (m.Key)
                 {
-                    case "hanging": Hanging = v.Number(); break;
-                    case "level": Level = v.Number(); break;
-                    case "overhead": Overhead = v.Number(); break;
+                    case "hanging": Hanging = v.IsNull ? (double?)null : v.Number(); break;
+                    case "level": Level = v.IsNull ? (double?)null : v.Number(); break;
+                    case "overhead": Overhead = v.IsNull ? (double?)null : v.Number(); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
                 }
                 keys[i++] = m.Key;

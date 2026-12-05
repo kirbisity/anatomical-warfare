@@ -132,11 +132,13 @@ export async function generateModule(spec) {
     const name = classOf(slotId);
     if (!classes.has(name)) classes.set(name, { name, instances: 0, keys: new Map(), paths: [] });
     const cls = classes.get(name);
-    cls.instances++;
+    // A sample (path null) is not an object of the tables: its keys are known, never counted (so they are optional).
+    const counted = path === null ? 0 : 1;
+    cls.instances += counted;
     if (path !== null && cls.paths.length < 3 && !cls.paths.includes(slotId)) cls.paths.push(slotId);
     Object.keys(value).forEach((key, index) => {
       if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) || isIndexKey(key)) throw new Error(`${path}.${key}: not an identifier (a dictionary? add the slot to maps)`);
-      cls.keys.set(key, (cls.keys.get(key) ?? 0) + 1);
+      cls.keys.set(key, (cls.keys.get(key) ?? 0) + counted);
       if (value[key] === undefined) {
         if (path === null) return;
         undefinedKeys.push([path, key, index]);
@@ -227,7 +229,8 @@ export async function generateModule(spec) {
     const fields = [];
     const memberNames = new Set([cls.name]);
     for (const [key, count] of cls.keys) {
-      const f = fieldOf(cls.name, key, count === cls.instances);
+      // (A key only a sample gives, count 0, is optional, even on a class no table holds.)
+      const f = fieldOf(cls.name, key, count > 0 && count === cls.instances);
       if (RESERVED.has(f.field) || memberNames.has(f.field)) throw new Error(`${cls.name}.${key}: member name ${f.field} is taken (renames)`);
       memberNames.add(f.field);
       fields.push(f);
