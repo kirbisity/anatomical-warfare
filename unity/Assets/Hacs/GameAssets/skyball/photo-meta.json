@@ -1,0 +1,56 @@
+{
+ "meadow": {
+  "horizon": [
+   0.404,
+   0.443,
+   0.306
+  ],
+  "sunU": 0.6006,
+  "band": {
+   "low": -12,
+   "high": 24,
+   "asset": "skyball/meadow/band"
+  },
+  "sky": {
+   "low": 20,
+   "high": 90,
+   "asset": "skyball/meadow/sky"
+  }
+ },
+ "plain": {
+  "horizon": [
+   0.753,
+   0.808,
+   0.847
+  ],
+  "sunU": 0.6006,
+  "band": {
+   "low": -12,
+   "high": 24,
+   "asset": "skyball/plain/band"
+  },
+  "sky": {
+   "low": 20,
+   "high": 90,
+   "asset": "skyball/plain/sky"
+  }
+ },
+ "valley": {
+  "horizon": [
+   0.478,
+   0.486,
+   0.31
+  ],
+  "sunU": 0.6006,
+  "band": {
+   "low": -12,
+   "high": 24,
+   "asset": "skyball/valley/band"
+  },
+  "sky": {
+   "low": 20,
+   "high": 90,
+   "asset": "skyball/valley/sky"
+  }
+ }
+}

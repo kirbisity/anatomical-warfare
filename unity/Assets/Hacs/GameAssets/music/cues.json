@@ -1,0 +1,247 @@
+{
+ "cues": {
+  "roman": {
+   "asset": "music/iron-legion",
+   "title": "March of the Iron Legion",
+   "mime": "audio/mpeg",
+   "loop": true,
+   "loopStart": 0,
+   "loopEnd": 208.01,
+   "gain": 0.832
+  },
+  "medieval": {
+   "asset": "music/european-battle",
+   "title": "European Battle",
+   "mime": "audio/mpeg",
+   "loop": true,
+   "loopStart": 0.23,
+   "loopEnd": 219.65,
+   "gain": 0.75
+  },
+  "boss": {
+   "asset": "music/gothic-boss",
+   "title": "Gothic boss fight",
+   "mime": "audio/mpeg",
+   "loop": true,
+   "loopStart": 0,
+   "loopEnd": 198.01,
+   "gain": 0.676
+  },
+  "japan": {
+   "asset": "music/samurais-come",
+   "title": "Samurais Come",
+   "mime": "audio/mpeg",
+   "loop": true,
+   "loopStart": 0.65,
+   "loopEnd": 212.65,
+   "gain": 0.776
+  },
+  "shinobi": {
+   "asset": "music/shinobi",
+   "title": "Shinobi Infiltration",
+   "mime": "audio/mpeg",
+   "loop": true,
+   "loopStart": 0,
+   "loopEnd": 194.24,
+   "gain": 0.767
+  },
+  "china": {
+   "asset": "music/forbidden-coast",
+   "title": "Tides of the Forbidden Coast",
+   "mime": "audio/mpeg",
+   "loop": true,
+   "loopStart": 0.69,
+   "loopEnd": 207.21,
+   "gain": 0.741
+  },
+  "korea": {
+   "asset": "music/frost-palace",
+   "title": "Frost on the Palace",
+   "mime": "audio/mpeg",
+   "loop": true,
+   "loopStart": 0,
+   "loopEnd": 187.81,
+   "gain": 0.759
+  },
+  "aztec": {
+   "asset": "music/fifth-sun",
+   "title": "Altar of the Fifth Sun",
+   "mime": "audio/mpeg",
+   "loop": true,
+   "loopStart": 0,
+   "loopEnd": 189.21,
+   "gain": 0.822
+  },
+  "ottoman": {
+   "asset": "music/crescent-gate",
+   "title": "Crescent at the Gate",
+   "mime": "audio/mpeg",
+   "loop": true,
+   "loopStart": 0,
+   "loopEnd": 217.61,
+   "gain": 0.741
+  },
+  "huns": {
+   "asset": "music/huns-come",
+   "title": "The Huns Come",
+   "mime": "audio/mpeg",
+   "loop": true,
+   "loopStart": 0.36,
+   "loopEnd": 213.61,
+   "gain": 0.582
+  },
+  "mongol": {
+   "asset": "music/mongol-comes",
+   "title": "The Mongol Comes",
+   "mime": "audio/mpeg",
+   "loop": true,
+   "loopStart": 0.2,
+   "loopEnd": 243.61,
+   "gain": 0.624
+  },
+  "modern": {
+   "asset": "music/neon-cathedral",
+   "title": "Neon Cathedral of Rain",
+   "mime": "audio/mpeg",
+   "loop": true,
+   "loopStart": 0.67,
+   "loopEnd": 218.01,
+   "gain": 0.596
+  },
+  "vespers": {
+   "asset": "music/streetlight-vespers",
+   "title": "Streetlight Vespers",
+   "mime": "audio/mpeg",
+   "loop": true,
+   "loopStart": 0.53,
+   "loopEnd": 198.81,
+   "gain": 0.624
+  },
+  "scottish": {
+   "asset": "music/scottish-cliffs",
+   "title": "Lament of the Scottish Cliffs",
+   "mime": "audio/mpeg",
+   "loop": true,
+   "loopStart": 0.73,
+   "loopEnd": 224.93,
+   "gain": 0.716
+  },
+  "ghastlyEnemy": {
+   "asset": "music/ghastly-enemy",
+   "title": "The unknown ghastly enemy",
+   "mime": "audio/mpeg",
+   "loop": true,
+   "loopStart": 0.62,
+   "loopEnd": 204.41,
+   "gain": 0.794
+  },
+  "unknownJourney": {
+   "asset": "music/unknown-journey",
+   "title": "The unknown journey",
+   "mime": "audio/mpeg",
+   "loop": true,
+   "loopStart": 1.29,
+   "loopEnd": 210.01,
+   "gain": 0.977
+  },
+  "deathDestiny": {
+   "asset": "music/death-destiny",
+   "title": "The death destiny",
+   "mime": "audio/mpeg",
+   "loop": true,
+   "loopStart": 0.48,
+   "loopEnd": 109.61,
+   "gain": 0.851
+  },
+  "menu": {
+   "asset": "music/requiem-soldier",
+   "title": "Requiem for the Soldier",
+   "mime": "audio/mpeg",
+   "loop": true,
+   "loopStart": 0.15,
+   "loopEnd": 194.01,
+   "gain": 0.822
+  },
+  "victory": {
+   "asset": "music/victory",
+   "title": "Victory Fanfare",
+   "mime": "audio/mpeg",
+   "loop": false,
+   "loopStart": 0,
+   "loopEnd": 12.8,
+   "gain": 0.861
+  },
+  "defeat": {
+   "asset": "music/defeat",
+   "title": "Defeat Lament",
+   "mime": "audio/mpeg",
+   "loop": false,
+   "loopStart": 0,
+   "loopEnd": 13.08,
+   "gain": 0.603
+  },
+  "bossChoir": {
+   "asset": "music/bossChoir",
+   "mime": "audio/mpeg",
+   "loop": true,
+   "loopStart": 0.24,
+   "loopEnd": 178.2,
+   "gain": 1.462
+  }
+ },
+ "scenes": {
+  "legion": "roman",
+  "rebellion": "medieval",
+  "agincourt": "medieval",
+  "cerignola": "medieval",
+  "pavia": "medieval",
+  "otumba": "aztec",
+  "sekigahara": "japan",
+  "pyongyang": "korea",
+  "nagashino": "japan",
+  "byeokjegwan": "korea",
+  "ronin47": "japan",
+  "shiroyama": "japan",
+  "cajamarca": "aztec",
+  "zeelandia": "china",
+  "nanjing": "china",
+  "wokou": "shinobi",
+  "qiJiguang": "shinobi",
+  "rhodes": "ottoman",
+  "malta": "ottoman",
+  "hattin": "mongol",
+  "thirty": "medieval",
+  "port": "modern",
+  "pride": "modern",
+  "subway": "vespers",
+  "dunnottar": "unknownJourney",
+  "pyongyangNight": "deathDestiny",
+  "lastgate": "ghastlyEnemy",
+  "colosseum": "roman",
+  "stadium": "modern",
+  "town": "medieval",
+  "sengoku": "japan",
+  "coastFort": "china",
+  "coastVillage": "china",
+  "hospitallerFort": "ottoman",
+  "jiangnan": "china",
+  "canaltown": "china",
+  "mobei": "mongol",
+  "catalaunian": "huns",
+  "carrhae": "mongol",
+  "sarhu": "china",
+  "mohi": "mongol",
+  "ainJalut": "mongol",
+  "tumu": "china",
+  "canton": "china",
+  "sanyuanli": "china"
+ },
+ "places": {
+  "dunnottar": {
+   "sewer": "deathDestiny"
+  }
+ },
+ "boss": {
+  "dunnottar": "bossChoir"
+ }
+}
