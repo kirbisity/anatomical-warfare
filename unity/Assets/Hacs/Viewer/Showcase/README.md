@@ -79,6 +79,6 @@ When the faces (G5a) and armour (W1 to W3) merge, their URP materials belong her
   all stepped by the fight's own time (a slowed shot slows them).
 - **The clip**: `...ShowcaseClip.Record -clipOut DIR` writes `flagship.mp4` (H.264, 1920x1080, 30 fps, `UnityEditor.Media.MediaEncoder`), six stills of its frames and the
   same six in the parity official look (`parity-*.png`); a phone's copy under 25 MB: `-size 1280x720 -mbps 8 -name flagship-phone -noStills 1`.
-  `...ShowcaseClip.Bench` times the scene live. The flagship replay is `duel-field` (G9a), shown under the key
-  `duel` (`ShowcaseAliasSource`): the helmets are baked per fight and man, and duel-field, the duel's same two men, has no bake of its own yet.
+  `...ShowcaseClip.Bench` times the scene live. The flagship replay is `duel-field` (G9a), drawn under its own key: the helmets golden
+  (`Tools~/golden/helmets.mjs`) bakes the men of every replay the recorder keeps (F2; the alias of F1, D28, is gone).
 - **The flare** is a small glint (a hot core with thin rays, two faint ghosts), not a disc. **Motion blur** is the camera's, a half-turn shutter, off on a cut's first frame.

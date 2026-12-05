@@ -15,7 +15,7 @@ namespace Hacs.Viewer.Showcase.Tests
         {
             var asset = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Hacs/Viewer/Replays/duel-field.bytes");
             Assert.NotNull(asset, "the flagship's replay, duel-field");
-            return new ShowcaseAliasSource(RecordedJsFrames.FromBytes(asset.bytes), "duel");
+            return RecordedJsFrames.FromBytes(asset.bytes);
         }
 
         [Test]
@@ -23,7 +23,7 @@ namespace Hacs.Viewer.Showcase.Tests
         {
             IFrameSource source = Field();
             ShowcaseCut cut = ShowcaseCut.Plan(source, new Vector3(1, 0.12f, 0.3f));
-            Assert.AreEqual("duel", source.Key);
+            Assert.AreEqual("duel-field", source.Key);
             Assert.That(cut.All.Count, Is.GreaterThan(0), "the record's events give moments");
             Assert.That(cut.Moments.Count, Is.InRange(2, 5));
             Assert.That(cut.Shots.Count, Is.InRange(4, 7));
@@ -66,6 +66,16 @@ namespace Hacs.Viewer.Showcase.Tests
                 for (int m = 0; m < source.FighterCount; m++)
                     Assert.That((frame.Particle(m, P.Head) - x.Eye).magnitude, Is.GreaterThan(0.3f), x.Kind + " at clip " + t + " in man " + m + "'s head");
             }
+        }
+
+
+        [Test]
+        public void TheFlagshipsMenWearTheirOwnBake()
+        {
+            // (F2: D28 retired: the helmets golden bakes every replay the recorder keeps, so duel-field's men wear their own fight's pieces, no longer the duel's under its key)
+            HelmetMeshFile meshes = HelmetMeshFile.FromBytes(System.IO.File.ReadAllBytes("Assets/Hacs/Viewer/Resources/hacs-helmets.bytes"));
+            foreach (string man in new[] { "duel-field/0", "duel-field/1" })
+                Assert.IsTrue(System.Array.Exists(meshes.Pieces, p => p.Key.StartsWith(man + ":headgear:")), man + " has his own headgear in the bake");
         }
 
         [Test]
