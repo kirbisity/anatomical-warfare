@@ -4,8 +4,7 @@
 //
 // Module state: polegrip.js:30 `poleSpecs` (a WeakMap: base spec -> Map of grip key -> grip spec) is an identity memo (ENGINE-DESIGN 1.4:
 // `weapon.spec !== weapon.gripSpec` at :34 compares its objects), so it is per world and dumped by the probe: E0's [Memo("polegrip")] field
-// world.Memo.PoleSpecs, which the caller passes in (E1 retypes it to this table WeaponSpec). The new specs are made through IGripSpecMaker:
-// the table WeaponSpec can neither take changed values nor hold `gripOf` until E1 gives derived specs their type.
+// world.Memo.PoleSpecs, which the caller passes in. The new specs are table WeaponSpecs made by WeaponSpec.JsWith in the spread's key order.
 // Fields the source reads as undefined are null; arithmetic on them is NaN (`N`), as Weapons.cs reads them.
 using Hacs.Sim.Foundation;
 
@@ -19,7 +18,7 @@ namespace Hacs.Sim.Physics
     }
 
     /// <summary>The weapon fields polegrip.js reads and writes (JS names in PascalCase; null is undefined).</summary>
-    // SEAM (C7.1): the engine's Weapon implements this once E1 types Spec, GripBase, GripSpec as the table WeaponSpec and GripStroke as IStroke.
+    // SEAM (C7.1): the engine's Weapon implements this: every member is its own field but GripStroke (a Punch there: explicit implementation).
     public interface IPoleWeapon
     {
         WeaponSpec Spec { get; set; }
@@ -41,19 +40,7 @@ namespace Hacs.Sim.Physics
         IStroke GripStroke { get; set; }
     }
 
-    /// <summary>
-    /// Makes poleGripSpec's new spec (polegrip.js:62-63), a new object each call: for a sliding staff (<paramref name="hasPointFrom"/> false)
-    /// <c>{ ...base, length, handle, strikeFrom, balance, gripOf: base }</c>; for a headed weapon <c>{ ...base, length, handle, strikeFrom,
-    /// balance, pointFrom, gripOf: base }</c>, its `pointFrom` key present even where it holds undefined (<paramref name="pointFrom"/> null).
-    /// Keys in the spread's order: base's, then those it lacks in the order listed.
-    /// </summary>
-    // SEAM (E1): the table WeaponSpec gets a derived-spec constructor and a `gripOf` key (typed hints for derived specs).
-    public interface IGripSpecMaker
-    {
-        WeaponSpec GripSpec(WeaponSpec baseSpec, double length, double handle, double strikeFrom, double balance, bool hasPointFrom, double? pointFrom);
-    }
-
-    /// <summary>gripDrawing's result (polegrip.js:153): `{ flipped, shift }`, a fresh object.</summary>
+    /// <summary>gripDrawing's result (polegrip.js:153): `{ flipped, shift }`, a fresh object (weaponview.js reads it; never stored in state).</summary>
     public sealed class GripDrawingResult
     {
         public readonly bool Flipped;
@@ -94,7 +81,7 @@ namespace Hacs.Sim.Physics
         /// poleGripSpec(base, lead, flipped) (:46): the staff held `lead` m out ahead of the main hand, end A or (flipped) end B leading. Made once
         /// for each grip (by end and centimetres, built from the key) and kept in <paramref name="poleSpecs"/> (world.Memo.PoleSpecs).
         /// </summary>
-        public static WeaponSpec PoleGripSpec(OrderedMap<WeaponSpec, OrderedMap<string, WeaponSpec>> poleSpecs, IGripSpecMaker maker, WeaponSpec baseSpec, double lead, bool flipped)
+        public static WeaponSpec PoleGripSpec(OrderedMap<WeaponSpec, OrderedMap<string, WeaponSpec>> poleSpecs, WeaponSpec baseSpec, double lead, bool flipped)
         {
             if (!poleSpecs.TryGetValue(baseSpec, out OrderedMap<string, WeaponSpec> byGrip))
             {
@@ -115,10 +102,18 @@ namespace Hacs.Sim.Physics
                 // (A headed weapon, a spear or pike run back through the hands to be set for horse: its head is where it was, `shift` m
                 // further out from the hand, and only it strikes.)
                 double shift = lead - N(baseSpec.Length);
-                spec = baseSpec.Slides == true
-                    ? maker.GripSpec(baseSpec, lead, whole - lead, -(whole - lead), lead - fromLeading, false, null)
-                    : maker.GripSpec(baseSpec, lead, whole - lead, N(baseSpec.StrikeFrom) + shift, N(baseSpec.Balance) + shift, true,
-                        Truthy(baseSpec.PointFrom) ? (baseSpec.PointFrom.Value * N(baseSpec.Length) + shift) / lead : baseSpec.PointFrom);
+                if (baseSpec.Slides == true)
+                {
+                    spec = WeaponSpec.JsWith(baseSpec, ("length", lead), ("handle", whole - lead), ("strikeFrom", -(whole - lead)), ("balance", lead - fromLeading), ("gripOf", baseSpec));
+                }
+                else
+                {
+                    // `pointFrom: base.pointFrom ? ... : base.pointFrom`: the key is set even where it holds undefined.
+                    object pointFrom = Truthy(baseSpec.PointFrom) ? (baseSpec.PointFrom.Value * N(baseSpec.Length) + shift) / lead
+                        : baseSpec.PointFrom.HasValue ? (object)baseSpec.PointFrom.Value : Engine.JsValue.Undefined;
+                    spec = WeaponSpec.JsWith(baseSpec, ("length", lead), ("handle", whole - lead), ("strikeFrom", N(baseSpec.StrikeFrom) + shift), ("balance", N(baseSpec.Balance) + shift),
+                        ("pointFrom", pointFrom), ("gripOf", baseSpec));
+                }
                 byGrip[key] = spec;
             }
             return spec;
@@ -155,7 +150,7 @@ namespace Hacs.Sim.Physics
         /// stepPoleGrip(fighter, weapon, stroke, style, h) (:103): each substep, a sliding grip's weapon turned end for end at a stroke's start,
         /// the hands slid towards the grip wanted at POLE_GRIP.slide, and the weapon's spec set to the staff as now held. Nothing for any other weapon.
         /// </summary>
-        public static void StepPoleGrip(OrderedMap<WeaponSpec, OrderedMap<string, WeaponSpec>> poleSpecs, IGripSpecMaker maker, IPoleFighter fighter, IPoleWeapon weapon, IStroke stroke, StyleSpec style, double h)
+        public static void StepPoleGrip(OrderedMap<WeaponSpec, OrderedMap<string, WeaponSpec>> poleSpecs, IPoleFighter fighter, IPoleWeapon weapon, IStroke stroke, StyleSpec style, double h)
         {
             if (!(weapon?.Spec?.Slides == true) && weapon?.GripBase == null && weapon?.BraceLead == null && weapon?.ChokeLead == null) return;
             WeaponSpec baseSpec = PoleBaseOf(weapon);
@@ -174,7 +169,7 @@ namespace Hacs.Sim.Physics
                 weapon.OffSide = null;
                 return;
             }
-            weapon.Spec = PoleGripSpec(poleSpecs, maker, baseSpec, lead, weapon.Grip.Flipped);
+            weapon.Spec = PoleGripSpec(poleSpecs, baseSpec, lead, weapon.Grip.Flipped);
             weapon.GripSpec = weapon.Spec;
         }
 

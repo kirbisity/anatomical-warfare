@@ -10,14 +10,14 @@ namespace Hacs.Sim.Physics
     /// A stroke as hilt.js and polegrip.js read it (physics.js strokeOf: the punch, or its `with`): `stroke.t` and `stroke.spec`. Compared by
     /// reference (polegrip.js:86 `weapon.gripStroke === stroke`).
     /// </summary>
-    // SEAM (C7.1): the engine's Punch implements this once E1 types Punch.Spec as the MoveSpec it holds.
+    // SEAM (C7.1): the engine's Punch implements this as it is (its own T and Spec, a MoveSpec).
     public interface IStroke
     {
         double T { get; }
         MoveSpec Spec { get; }
     }
 
-    /// <summary>A guard part as guardBars gives it (hilt.js:39): `{ at, reach }`, a fresh object. Reach null where guardPartReach is undefined.</summary>
+    /// <summary>A guard part as guardBars gives it (hilt.js:39): `{ at, reach }`, a fresh object (never stored in state). Reach null where guardPartReach is undefined.</summary>
     public sealed class GuardBar
     {
         public readonly double At;
@@ -30,7 +30,7 @@ namespace Hacs.Sim.Physics
         }
     }
 
-    /// <summary>guardCatch's result (hilt.js:58): `{ along, onFirst, onSecond, t, distance, reach }`, a fresh object.</summary>
+    /// <summary>guardCatch's result (hilt.js:58): `{ along, onFirst, onSecond, t, distance, reach }`, a fresh object (never stored: physics.js hiltMeeting repacks it).</summary>
     public sealed class GuardCatchResult
     {
         public readonly double Along;

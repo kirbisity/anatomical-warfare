@@ -283,7 +283,7 @@ namespace Hacs.Sim.Tests
                 DataNode e = list[i];
                 string where = "poleGripSpec[" + i + "] " + e[0].Text() + " " + e[1].Text() + (e[2].Bool() ? " flipped" : "");
                 WeaponSpec baseSpec = specs.Spec(e[0].Text());
-                WeaponSpec spec = PoleGrip.PoleGripSpec(specs.PoleSpecs, specs.Maker, baseSpec, D(e[1]), e[2].Bool());
+                WeaponSpec spec = PoleGrip.PoleGripSpec(specs.PoleSpecs, baseSpec, D(e[1]), e[2].Bool());
                 made.Add(spec);
                 int same = (int)e[3].Number();
                 if (same >= 0)
@@ -304,11 +304,11 @@ namespace Hacs.Sim.Tests
                     Exact(spec.PointFrom, r["pointFrom"], where + ".pointFrom");
                 }
                 Assert.That(r["gripOf"].Bool(), Is.True);
-                Assert.That(ReferenceEquals(specs.Maker.GripOf[spec], baseSpec), Is.True, where + ".gripOf");
-                // The key list the maker was asked for (the spread's order), against the JS object's.
-                string[] keys = specs.Maker.KeysOf[spec];
-                Assert.That(keys.Length, Is.EqualTo(r["keys"].Count), where + ": keys");
-                for (int k = 0; k < keys.Length; k++) Assert.That(keys[k], Is.EqualTo(r["keys"][k].Text()), where + ": key " + k);
+                Assert.That(ReferenceEquals(spec.GripOf, baseSpec), Is.True, where + ".gripOf");
+                // The key list (the spread's order, gripOf last), against the JS object's.
+                System.Collections.Generic.IReadOnlyList<string> keys = spec.Keys;
+                Assert.That(keys.Count, Is.EqualTo(r["keys"].Count), where + ": keys");
+                for (int k = 0; k < keys.Count; k++) Assert.That(keys[k], Is.EqualTo(r["keys"][k].Text()), where + ": key " + k);
             }
         }
 
@@ -379,7 +379,7 @@ namespace Hacs.Sim.Tests
                     fighter.Yaw = D(step["yaw"]);
                     // The weapon as the step found it: what the last step left, then what was set from outside (checked against the record).
                     Load(weapon, step["weapon"], specs, new List<FakeStroke>(strokes), stroke);
-                    PoleGrip.StepPoleGrip(specs.PoleSpecs, specs.Maker, fighter, weapon, stroke, style, D(step["h"]));
+                    PoleGrip.StepPoleGrip(specs.PoleSpecs, fighter, weapon, stroke, style, D(step["h"]));
                     WeaponIs(weapon, step["after"], specs, where, g => g == null ? "u" : Js.NumberToString(strokes.IndexOf((FakeStroke)g)));
                 }
             }
@@ -405,7 +405,7 @@ namespace Hacs.Sim.Tests
                 StyleSpec style = IsU(before["style"]) ? null : new StyleSpec { WeaponGuard = new StyleWeaponGuard { Lead = Opt(before["guardLead"]) } };
                 var weapon = new FakePoleWeapon();
                 Load(weapon, before["weapon"], specs, new List<FakeStroke>(), stroke);
-                PoleGrip.StepPoleGrip(specs.PoleSpecs, specs.Maker, fighter, weapon, stroke, style, D(e[1]));
+                PoleGrip.StepPoleGrip(specs.PoleSpecs, fighter, weapon, stroke, style, D(e[1]));
                 WeaponIs(weapon, e[2], specs, where, g => g == null ? "u" : g == stroke ? "same" : "other");
             }
         }
@@ -416,9 +416,9 @@ namespace Hacs.Sim.Tests
             var specs = new HelperSpecs();
             DataNode nothing = Golden["stepPoleGripNothing"];
             for (int i = 0; i < nothing.Count; i++) Assert.That(nothing[i].Bool(), Is.True);
-            PoleGrip.StepPoleGrip(specs.PoleSpecs, specs.Maker, new FakePoleFighter(), null, null, null, 1);
+            PoleGrip.StepPoleGrip(specs.PoleSpecs, new FakePoleFighter(), null, null, null, 1);
             var katana = new FakePoleWeapon { Spec = specs.Spec("w:katana") };
-            PoleGrip.StepPoleGrip(specs.PoleSpecs, specs.Maker, new FakePoleFighter(), katana, null, null, 1);
+            PoleGrip.StepPoleGrip(specs.PoleSpecs, new FakePoleFighter(), katana, null, null, 1);
             Assert.That(ReferenceEquals(katana.Spec, specs.Spec("w:katana")) && katana.GripBase == null && katana.Grip == null && specs.PoleSpecs.Count == 0, Is.True);
         }
 
@@ -484,7 +484,7 @@ namespace Hacs.Sim.Tests
 
         private sealed class JumpWorld
         {
-            private readonly List<FakeJumpBody> _bodies = new List<FakeJumpBody>();
+            private readonly List<BodyModel> _bodies = new List<BodyModel>();
 
             public JumpWorld()
             {
@@ -492,15 +492,15 @@ namespace Hacs.Sim.Tests
                 for (int i = 0; i < bodies.Count; i++)
                 {
                     DataNode b = bodies[i];
-                    _bodies.Add(new FakeJumpBody
+                    _bodies.Add(new BodyModel
                     {
                         MuscleForce = Vec(b["muscleForce"]), MotorForce = Vec(b["motorForce"]), Masses = Vec(b["masses"]), TopSpeed = Vec(b["topSpeed"]),
-                        Thigh = D(b["thigh"]), Shank = D(b["shank"]), Joints = Opt(b["joints"]), GearFoot = Opt(b["gearFoot"]), Aerobic = Opt(b["aerobic"]), BoneDensity = Opt(b["boneDensity"]),
+                        Lengths = new Lengths { Thigh = D(b["thigh"]), Shank = D(b["shank"]) }, Joints = Opt(b["joints"]), Gear = IsU(b["gearFoot"]) ? null : new GearTraits { Foot = D(b["gearFoot"]) }, Aerobic = Opt(b["aerobic"]), BoneDensity = Opt(b["boneDensity"]),
                     });
                 }
             }
 
-            public FakeJumpBody Body(DataNode index) => _bodies[(int)index.Number()];
+            public BodyModel Body(DataNode index) => _bodies[(int)index.Number()];
 
             /// <summary>A fighter as the golden's `{ body, cache, wading }` (cache: his jumpBody where it is of this body, values as they were).</summary>
             public FakeJumpFighter Fighter(DataNode n)
@@ -509,14 +509,14 @@ namespace Hacs.Sim.Tests
                 if (!IsU(n["cache"]))
                 {
                     DataNode c = n["cache"];
-                    fighter.JumpBody = new JumpBodyCache { Body = fighter.Body, LegForce = D(c["legForce"]), Shortening = D(c["shortening"]), LegLength = D(c["legLength"]), MassKg = D(c["massKg"]), Joints = D(c["joints"]), Foot = D(c["foot"]) };
+                    fighter.JumpBody = new JumpBody { Body = fighter.Body, LegForce = D(c["legForce"]), Shortening = D(c["shortening"]), LegLength = D(c["legLength"]), MassKg = D(c["massKg"]), Joints = D(c["joints"]), Foot = D(c["foot"]) };
                 }
                 if (!IsU(n["wading"])) fighter.Wading = new FakeWading { Jump = Opt(n["wading"]["jump"]) };
                 return fighter;
             }
         }
 
-        private static void CacheIs(JumpBodyCache actual, DataNode expected, string where)
+        private static void CacheIs(JumpBody actual, DataNode expected, string where)
         {
             Exact(actual.LegForce, expected["legForce"], where + ".legForce");
             Exact(actual.Shortening, expected["shortening"], where + ".shortening");
@@ -564,7 +564,7 @@ namespace Hacs.Sim.Tests
             DataNode list = Golden["jumpBody"];
             for (int i = 0; i < list.Count; i++)
             {
-                JumpBodyCache cache = Jump.JumpBody(C, world.Body(list[i][0]));
+                JumpBody cache = Jump.JumpBody(C, world.Body(list[i][0]));
                 Assert.That(cache.Body, Is.Null);
                 CacheIs(cache, list[i][1], "jumpBody[" + i + "]");
             }
@@ -581,7 +581,7 @@ namespace Hacs.Sim.Tests
                     DataNode e = list[i];
                     string where = list.Path + "[" + i + "]";
                     FakeJumpFighter fighter = world.Fighter(e[0]);
-                    JumpBodyCache had = fighter.JumpBody;
+                    JumpBody had = fighter.JumpBody;
                     ModelIs(Jump.JumpOf(C, fighter, Legs(e[1]), Opt(e[2]), Opt(e[3])), e[4], where);
                     Assert.That(fighter.JumpBody, Is.Not.Null, where + ": cached");
                     Assert.That(ReferenceEquals(fighter.JumpBody.Body, fighter.Body), Is.True, where + ": cached for his body");
@@ -607,19 +607,19 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
-        public void JumpBodyCacheIsKeptForTheSameBodyAndMadeAgainForAnother()
+        public void JumpBodyIsKeptForTheSameBodyAndMadeAgainForAnother()
         {
             var world = new JumpWorld();
             DataNode e = Golden["jumpCache"][0];
             var fighter = new FakeJumpFighter { Body = world.Body(e["body"]) };
             ModelIs(Jump.JumpOf(C, fighter), e["first"], "first");
-            JumpBodyCache cache = fighter.JumpBody;
+            JumpBody cache = fighter.JumpBody;
             CacheIs(cache, e["cache"], "cache");
-            fighter.JumpBody = new JumpBodyCache { Body = cache.Body, LegForce = cache.LegForce * 0.5, Shortening = cache.Shortening, LegLength = cache.LegLength, MassKg = cache.MassKg, Joints = cache.Joints, Foot = cache.Foot };
-            JumpBodyCache halved = fighter.JumpBody;
+            fighter.JumpBody = new JumpBody { Body = cache.Body, LegForce = cache.LegForce * 0.5, Shortening = cache.Shortening, LegLength = cache.LegLength, MassKg = cache.MassKg, Joints = cache.Joints, Foot = cache.Foot };
+            JumpBody halved = fighter.JumpBody;
             ModelIs(Jump.JumpOf(C, fighter), e["kept"], "kept");
             Assert.That(ReferenceEquals(fighter.JumpBody, halved) == e["keptSame"].Bool(), Is.True);
-            fighter.JumpBody = new JumpBodyCache { Body = new FakeJumpBody(), LegForce = cache.LegForce, Shortening = cache.Shortening, LegLength = cache.LegLength, MassKg = cache.MassKg, Joints = cache.Joints, Foot = cache.Foot };
+            fighter.JumpBody = new JumpBody { Body = new BodyModel(), LegForce = cache.LegForce, Shortening = cache.Shortening, LegLength = cache.LegLength, MassKg = cache.MassKg, Joints = cache.Joints, Foot = cache.Foot };
             ModelIs(Jump.JumpOf(C, fighter), e["remade"], "remade");
             Assert.That(ReferenceEquals(fighter.JumpBody.Body, fighter.Body), Is.EqualTo(e["remadeOfBody"].Bool()));
         }

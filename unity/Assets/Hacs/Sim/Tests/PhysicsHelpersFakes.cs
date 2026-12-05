@@ -1,5 +1,4 @@
 using System;
-using System.Reflection;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 using Hacs.Sim.Physics;
@@ -14,7 +13,6 @@ namespace Hacs.Sim.Tests
     internal sealed class HelperSpecs
     {
         public readonly OrderedMap<WeaponSpec, OrderedMap<string, WeaponSpec>> PoleSpecs = new OrderedMap<WeaponSpec, OrderedMap<string, WeaponSpec>>();
-        public readonly GripSpecMaker Maker = new GripSpecMaker();
         private readonly OrderedMap<string, WeaponSpec> _byName = new OrderedMap<string, WeaponSpec>();
         private readonly OrderedMap<WeaponSpec, string> _names = new OrderedMap<WeaponSpec, string>();
 
@@ -33,15 +31,16 @@ namespace Hacs.Sim.Tests
             if (name.StartsWith("w:", StringComparison.Ordinal) || name.StartsWith("m:", StringComparison.Ordinal)) spec = WeaponsFixture.Spec(name);
             else if (name.StartsWith("h:", StringComparison.Ordinal))
             {
+                // physics.js gripSpec's `{ ...spec, hands: grip }`.
                 int at = name.IndexOf(':', 2);
-                spec = GripSpecMaker.WithHands(Spec(name.Substring(at + 1)), name.Substring(2, at - 2));
+                spec = WeaponSpec.JsWith(Spec(name.Substring(at + 1)), ("hands", name.Substring(2, at - 2)));
             }
             else if (name.StartsWith("g:", StringComparison.Ordinal))
             {
                 int at = name.IndexOf(':', 2);
                 string key = name.Substring(2, at - 2);
                 double steps = Js.ToNumber(key.Substring(1));
-                spec = PoleGrip.PoleGripSpec(PoleSpecs, Maker, Spec(name.Substring(at + 1)), steps * PoleGrip.Quantum, key[0] == 'b');
+                spec = PoleGrip.PoleGripSpec(PoleSpecs, Spec(name.Substring(at + 1)), steps * PoleGrip.Quantum, key[0] == 'b');
             }
             else throw new ArgumentException("no spec named " + name);
             _byName[name] = spec;
@@ -54,64 +53,10 @@ namespace Hacs.Sim.Tests
         {
             if (spec == null) return "u";
             if (_names.TryGetValue(spec, out string name)) return name;
-            if (Maker.GripOf.TryGetValue(spec, out WeaponSpec baseSpec) && PoleSpecs.TryGetValue(baseSpec, out OrderedMap<string, WeaponSpec> byGrip))
+            if (spec.GripOf != null && PoleSpecs.TryGetValue(spec.GripOf, out OrderedMap<string, WeaponSpec> byGrip))
                 foreach (var entry in byGrip) // js-for-of
-                    if (entry.Value == spec) return "g:" + entry.Key + ":" + Name(baseSpec);
+                    if (entry.Value == spec) return "g:" + entry.Key + ":" + Name(spec.GripOf);
             return "x";
-        }
-    }
-
-    /// <summary>
-    /// IGripSpecMaker for the tests: the spread made by reflection over the table type (its readonly fields set on a copy, its key list through
-    /// TableRecord's own setter), `gripOf` kept beside it (the table type has no such field until E1).
-    /// </summary>
-    internal sealed class GripSpecMaker : IGripSpecMaker
-    {
-        public readonly OrderedMap<WeaponSpec, WeaponSpec> GripOf = new OrderedMap<WeaponSpec, WeaponSpec>();
-        /// <summary>Each spec made, with the key list it was given (the spread's order).</summary>
-        public readonly OrderedMap<WeaponSpec, string[]> KeysOf = new OrderedMap<WeaponSpec, string[]>();
-
-        private static readonly MethodInfo SetKeys = typeof(TableRecord).GetMethod("SetKeys", BindingFlags.NonPublic | BindingFlags.Instance);
-
-        private static void Set(WeaponSpec spec, string field, object value) => typeof(WeaponSpec).GetField(field).SetValue(spec, value);
-
-        private static WeaponSpec Respread(WeaponSpec baseSpec, string[] added, string[] undefinedAdded, string[] defined)
-        {
-            WeaponSpec spec = WeaponSpec.JsSpread(baseSpec, baseSpec);
-            var keys = new System.Collections.Generic.List<string>(baseSpec.Keys);
-            for (int i = 0; i < added.Length; i++) if (!keys.Contains(added[i])) keys.Add(added[i]);
-            var undefinedKeys = new System.Collections.Generic.List<string>();
-            for (int i = 0; i < keys.Count; i++)
-            {
-                bool now = Array.IndexOf(undefinedAdded, keys[i]) >= 0 || (Array.IndexOf(defined, keys[i]) < 0 && baseSpec.Has(keys[i]) && baseSpec.IsUndefined(keys[i]));
-                if (now) undefinedKeys.Add(keys[i]);
-            }
-            SetKeys.Invoke(spec, new object[] { keys.ToArray(), undefinedKeys.Count > 0 ? undefinedKeys.ToArray() : null });
-            return spec;
-        }
-
-        /// <summary>physics.js gripSpec's `{ ...spec, hands }`.</summary>
-        public static WeaponSpec WithHands(WeaponSpec baseSpec, string hands)
-        {
-            WeaponSpec spec = Respread(baseSpec, new[] { "hands" }, new string[0], new[] { "hands" });
-            Set(spec, "Hands", hands);
-            return spec;
-        }
-
-        public WeaponSpec GripSpec(WeaponSpec baseSpec, double length, double handle, double strikeFrom, double balance, bool hasPointFrom, double? pointFrom)
-        {
-            string[] added = hasPointFrom ? new[] { "length", "handle", "strikeFrom", "balance", "pointFrom", "gripOf" } : new[] { "length", "handle", "strikeFrom", "balance", "gripOf" };
-            WeaponSpec spec = Respread(baseSpec, added, hasPointFrom && pointFrom == null ? new[] { "pointFrom" } : new string[0], added);
-            Set(spec, "Length", (double?)length);
-            Set(spec, "Handle", (double?)handle);
-            Set(spec, "StrikeFrom", (double?)strikeFrom);
-            Set(spec, "Balance", (double?)balance);
-            if (hasPointFrom) Set(spec, "PointFrom", pointFrom);
-            GripOf[spec] = baseSpec;
-            var keys = new string[spec.Keys.Count];
-            for (int i = 0; i < keys.Length; i++) keys[i] = spec.Keys[i];
-            KeysOf[spec] = keys;
-            return spec;
         }
     }
 
@@ -146,20 +91,6 @@ namespace Hacs.Sim.Tests
         public IStroke GripStroke { get; set; }
     }
 
-    internal sealed class FakeJumpBody : IJumpBody
-    {
-        public double[] MuscleForce { get; set; }
-        public double[] MotorForce { get; set; }
-        public double[] Masses { get; set; }
-        public double[] TopSpeed { get; set; }
-        public double Thigh { get; set; }
-        public double Shank { get; set; }
-        public double? Joints { get; set; }
-        public double? GearFoot { get; set; }
-        public double? Aerobic { get; set; }
-        public double? BoneDensity { get; set; }
-    }
-
     internal sealed class FakeWading : IJumpWading
     {
         public double? Jump { get; set; }
@@ -167,8 +98,8 @@ namespace Hacs.Sim.Tests
 
     internal sealed class FakeJumpFighter : IJumpFighter
     {
-        public IJumpBody Body { get; set; }
-        public JumpBodyCache JumpBody { get; set; }
+        public BodyModel Body { get; set; }
+        public JumpBody JumpBody { get; set; }
         public IJumpWading Wading { get; set; }
         public string State { get; set; }
         public bool Jump { get; set; }
