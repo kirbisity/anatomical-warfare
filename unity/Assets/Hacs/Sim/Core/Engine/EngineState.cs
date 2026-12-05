@@ -1,6 +1,11 @@
-// Interface stub (unity/ENGINE-DESIGN.md section 1.3). What the source keeps in module-level variables, per world.
-// A fresh World has these as a fresh JS process has them. src/simsnapshot.js does not write them (it writes `world`);
-// a parity probe does, beside the world, in the one row table (design 4.4).
+// What the source keeps in module-level variables, per world (unity/ENGINE-DESIGN.md section 1.3), and its identity memos (1.4).
+// A fresh World has these as a fresh JS process has them. src/simsnapshot.js does not write them (it writes `world`); a parity
+// probe does, beside the world, in the one row table `{ world, engine, memo }` (design 4.4).
+//
+// Hand-written, not generated: a lifetime is a reading of the source, not something a census can see. The types of the objects
+// they hold (CrowdGrid, FloorGrid, Headcount, FearMap ...) are generated from the census (*.g.cs). The probes' dump list,
+// unity/Tools~/probe-fields.json, is written from the [Lives] and [Memo] attributes below by Tools~/gen-shape.mjs, and
+// EngineFrameTests fails when it is stale.
 using System.Collections.Generic;
 using Hacs.Sim.Foundation;
 
@@ -19,24 +24,37 @@ namespace Hacs.Sim.Engine
         Carried,
     }
 
-    /// <summary>A module-level value's lifetime and the module it was in (the JS hook that can see it: one per module).</summary>
+    /// <summary>A module-level value's lifetime (the JS hook of the module whose state it is can see it: one hook per module).</summary>
     [System.AttributeUsage(System.AttributeTargets.Field)]
     public sealed class LivesAttribute : System.Attribute
     {
         public readonly Lifetime Lifetime;
+        /// <summary>Not module state but a local of this source function that its phases share (stepWorld's `h`, `stride`): the probe passes it.</summary>
+        public string Local;
         public LivesAttribute(Lifetime lifetime) { Lifetime = lifetime; }
     }
 
+    /// <summary>An identity memo (design 1.4): its objects are held and compared by reference, so a probe dumps it and LoadProbe sets it.</summary>
+    [System.AttributeUsage(System.AttributeTargets.Field)]
+    public sealed class MemoAttribute : System.Attribute
+    {
+        /// <summary>The source module whose variable it is, as the probe hooks name it (`polegrip`, `physics` ...).</summary>
+        public readonly string Module;
+        public MemoAttribute(string module) { Module = module; }
+    }
+
     /// <summary>
-    /// Former module state, one member per source module (`Physics` for physics.js; `CrowdGrid`, `Ai`, `WalkField` ... are
-    /// added as partials by the slices that port them). A probe's `engine` object has the same shape: `{ physics: {...}, crowdgrid: {...} }`.
+    /// Former module state, one member per source module (the key is the hook's module name). A probe's `engine` object has the
+    /// same shape: `{ physics: {...}, crowdgrid: {...}, ai: {...} }`, each with the fields whose lifetime the boundary dumps.
     /// </summary>
     public sealed partial class EngineState
     {
         public PhysicsState Physics = new PhysicsState();
+        [Js("crowdgrid")] public CrowdGridState CrowdGrid = new CrowdGridState();
+        public AiState Ai = new AiState();
     }
 
-    /// <summary>physics.js's module-level variables. Every field carries its lifetime; keys are the source's names.</summary>
+    /// <summary>physics.js's module-level variables (and stepWorld's shared locals). Every field carries its lifetime; keys are the source's names.</summary>
     public sealed class PhysicsState
     {
         /// <summary>
@@ -53,9 +71,12 @@ namespace Hacs.Sim.Engine
         [Lives(Lifetime.Step)] public List<int> BodyIndex = new List<int>();
         /// <summary>:8013 `crowdNeighbours`: emptied per man by physicalMen :5296, filled and read by collideCrowd :8073-8112.</summary>
         [Lives(Lifetime.Step)] public List<List<int>> CrowdNeighbours = new List<List<int>>();
-        /// <summary>stepWorld's locals that its phases share (:5120-5121 `h`, `stride`): not module state in the source; the probe dumps them all the same.</summary>
-        [Lives(Lifetime.Step)] public double H;
-        [Lives(Lifetime.Step)] public int Stride;
+        /// <summary>
+        /// stepWorld's locals that its phases share (:5120-5121 `h`, `stride`): not module state in the source, passed by the probe.
+        /// Null before :5120 declares them (a probe before PhysicalMen has no such key).
+        /// </summary>
+        [Lives(Lifetime.Step, Local = "stepWorld")] public double? H;
+        [Lives(Lifetime.Step, Local = "stepWorld")] public int? Stride;
 
         // ---- one substep's ----
         [Lives(Lifetime.Substep)] public List<Fighter> Moving = new List<Fighter>();  // :5068, filled :5131-5140, read :5141-5155
@@ -85,12 +106,41 @@ namespace Hacs.Sim.Engine
         [Lives(Lifetime.Scratch)] public double[] CrowdBeyond = new double[0];        // :8012
     }
 
+    /// <summary>crowdgrid.js's module-level variables (:25-26).</summary>
+    public sealed class CrowdGridState
+    {
+        /// <summary>:25 `crowdGrids`: one grid for a think, one for a step, filled by withCrowdGrid :84 and kept between (only `world` is let go, :90).</summary>
+        [Lives(Lifetime.Step)] public CrowdGrids CrowdGrids;
+        /// <summary>:26 `liveCrowdGrid`: the grid live inside a step or a think (set :85, restored in the `finally` :89): one of CrowdGrids'.</summary>
+        [Lives(Lifetime.Step)] public CrowdGrid LiveCrowdGrid;
+    }
+
+    /// <summary>ai.js's module-level variables of a think (:904-975): live only inside thinkAll (`try/finally` :911-922, :963-972).</summary>
+    public sealed class AiState
+    {
+        [Lives(Lifetime.Step)] public FloorGrid NearGrid;          // :904
+        [Lives(Lifetime.Step)] public FloorGrid SightGrid;         // :905
+        /// <summary>:906 the world the grids are of, inside a think; null outside.</summary>
+        [Lives(Lifetime.Step)] public World FieldSeen;
+        [Lives(Lifetime.Step)] public List<string> FieldCorners;   // :908
+        [Lives(Lifetime.Step)] public Headcount Headcount;         // :932
+        /// <summary>:975 this think's map of the sides (fearmap.js), the world's own `fearMap.map`, or null.</summary>
+        [Lives(Lifetime.Step)] public FearMap FieldMap;
+    }
+
     /// <summary>
-    /// The source's module-level memo caches, one member per source site, added by the slice that ports the site, each
-    /// with its verdict (design 1.4). An identity memo (the same key must give the same object: polegrip.js:30, :34) is
-    /// state: a probe dumps it and Load sets it. A transparent memo is not dumped and refills itself.
+    /// The source's module-level identity memos (design 1.4), one member per source site, each a [Memo]: a probe dumps it and
+    /// LoadProbe sets it. Transparent memos are added by the slices that port them, with their verdict, and are not dumped.
     /// </summary>
     public sealed partial class MemoTables
     {
+        /// <summary>physics/polegrip.js:30 `poleSpecs` (a WeakMap, a Map under the probe): grip specs by the base spec, then by end and centimetres.</summary>
+        [Memo("polegrip")] public OrderedMap<WeaponSpec, OrderedMap<string, WeaponSpec>> PoleSpecs = new OrderedMap<WeaponSpec, OrderedMap<string, WeaponSpec>>();
+        /// <summary>physics.js:403 `madeSpecs`: a weapon as a people made it, by `kind/make`.</summary>
+        [Memo("physics")] public OrderedMap<string, WeaponSpec> MadeSpecs = new OrderedMap<string, WeaponSpec>();
+        /// <summary>outfits.js:3778 `setSpecs`: an outfit as worn in a set, by `kind/key`.</summary>
+        [Memo("outfits")] public OrderedMap<string, OutfitSpec> SetSpecs = new OrderedMap<string, OutfitSpec>();
+        /// <summary>physics/groundplan.js:73 `groundPlans` (a WeakMap, a Map under the probe): plans by terrain, then by `halfX,halfZ`.</summary>
+        [Memo("groundplan")] public OrderedMap<Terrain, OrderedMap<string, GroundPlan>> GroundPlans = new OrderedMap<Terrain, OrderedMap<string, GroundPlan>>();
     }
 }

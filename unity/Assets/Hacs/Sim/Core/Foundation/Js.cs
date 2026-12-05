@@ -127,6 +127,89 @@ namespace Hacs.Sim.Foundation
             throw new InvalidOperationException("no shortest form for " + abs);
         }
 
+        /// <summary>
+        /// Number::toString(x) / String(x), as JSON.stringify writes a number: the shortest digit string that reads back as the same
+        /// double (ParseNumber), the closer of the two such strings of that length when both read back (ties to an even last digit,
+        /// as V8), laid out as ECMA-262 Number::toString does ("1e+21", "1.5e-7", "0.000001", "123"). "NaN", "Infinity",
+        /// "-Infinity"; -0 is "0". Found from the double's exact decimal value, so it is the same on every runtime.
+        /// </summary>
+        public static string NumberToString(double x)
+        {
+            if (double.IsNaN(x)) return "NaN";
+            if (double.IsInfinity(x)) return x > 0 ? "Infinity" : "-Infinity";
+            if (x == 0) return "0";
+            string sign = x < 0 ? "-" : "";
+            double abs = Math.Abs(x);
+            if (abs < 9007199254740992.0 && Math.Floor(abs) == abs) return sign + ((long)abs).ToString(CultureInfo.InvariantCulture);
+            ShortestDigits(abs, out string digits, out int point);
+            int k = digits.Length;
+            int n = point;
+            string text;
+            if (k <= n && n <= 21) text = digits + new string('0', n - k);
+            else if (0 < n && n <= 21) text = digits.Substring(0, n) + "." + digits.Substring(n);
+            else if (-6 < n && n <= 0) text = "0." + new string('0', -n) + digits;
+            else
+            {
+                int e = n - 1;
+                text = digits.Substring(0, 1) + (k > 1 ? "." + digits.Substring(1) : "") + "e" + (e < 0 ? "-" : "+") + Math.Abs(e).ToString(CultureInfo.InvariantCulture);
+            }
+            return sign + text;
+        }
+
+        /// <summary>The shortest round-trip digits of a positive finite double (no trailing zero), and the place of the decimal point: value = 0.digits x 10^point.</summary>
+        private static void ShortestDigits(double abs, out string digits, out int point)
+        {
+            long bits = BitConverter.DoubleToInt64Bits(abs);
+            int exponent2 = (int)((bits >> 52) & 0x7ff);
+            BigInteger mantissa = bits & 0xfffffffffffffL;
+            if (exponent2 == 0) exponent2 = 1; else mantissa |= 1L << 52;
+            exponent2 -= 1075;
+            // The exact value as all its decimal digits S x 10^e10.
+            string all;
+            int exponent10;
+            if (exponent2 >= 0) { all = (mantissa << exponent2).ToString(CultureInfo.InvariantCulture); exponent10 = 0; }
+            else { all = (mantissa * BigInteger.Pow(5, -exponent2)).ToString(CultureInfo.InvariantCulture); exponent10 = exponent2; }
+            int exactPoint = all.Length + exponent10;
+            point = exactPoint;
+            // Reading back is monotonic in the length (a p-digit string that reads back makes a (p+1)-digit one), so search it.
+            int low = 1, high = 17;
+            string best = null;
+            while (low <= high)
+            {
+                int p = (low + high) / 2;
+                string found = RoundTripCandidate(all, p, exactPoint, abs, out int foundPoint);
+                if (found != null) { best = found; point = foundPoint; high = p - 1; }
+                else low = p + 1;
+            }
+            if (best == null) throw new InvalidOperationException("no shortest form for a double");
+            digits = best.TrimEnd('0');
+        }
+
+        /// <summary>Of the two p-digit decimals around the exact value (`all` its digits, 0.all x 10^point), the one that reads back as `abs` (the closer if both, ties even), or null.</summary>
+        private static string RoundTripCandidate(string all, int p, int point, double abs, out int candidatePoint)
+        {
+            candidatePoint = point;
+            if (all.Length <= p) return all;
+            string down = all.Substring(0, p);
+            string rest = all.Substring(p);
+            bool exactDown = rest.TrimEnd('0').Length == 0;
+            string up = (BigInteger.Parse(down, CultureInfo.InvariantCulture) + 1).ToString(CultureInfo.InvariantCulture);
+            int upPoint = point;
+            if (up.Length > p) { up = up.Substring(0, p); upPoint = point + 1; }
+            bool downOk = ParseNumber(down + "e" + (point - p).ToString(CultureInfo.InvariantCulture)) == abs;
+            if (exactDown) return downOk ? down : null;
+            bool upOk = ParseNumber(up + "e" + (upPoint - p).ToString(CultureInfo.InvariantCulture)) == abs;
+            if (downOk && upOk)
+            {
+                int compare = string.CompareOrdinal(rest, "5".PadRight(rest.Length, '0'));
+                bool takeUp = compare > 0 || (compare == 0 && (down[p - 1] - '0') % 2 == 1);
+                if (takeUp) { candidatePoint = upPoint; return up; }
+                return down;
+            }
+            if (upOk) { candidatePoint = upPoint; return up; }
+            return downOk ? down : null;
+        }
+
         private static int BitLength(BigInteger n)
         {
             byte[] bytes = n.ToByteArray();

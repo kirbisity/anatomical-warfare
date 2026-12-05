@@ -31,6 +31,9 @@ namespace Hacs.Sim.Foundation
 
         public int Count => _at.Count;
 
+        /// <summary>True for a JS plain Object used as a dictionary (made with <c>jsObjectKeys</c>), false for a JS Map: the snapshot writes the one as an object row, the other as a Map row.</summary>
+        public bool JsObjectKeys => _objectKeys;
+
         public V this[K key]
         {
             get => _entries[_at[key]].Value;
