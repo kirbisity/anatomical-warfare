@@ -1,0 +1,23 @@
+{
+  "name": "Hacs.GameAssets.Tests",
+  "rootNamespace": "Hacs.Assets.Tests",
+  "references": [
+    "Hacs.GameAssets",
+    "Hacs.GameAssets.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

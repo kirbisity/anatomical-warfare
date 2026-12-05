@@ -116,6 +116,8 @@ namespace Hacs.Viewer
         public HorseInfo Horse;
         /// <summary>What his lofted skin is built from (null: a source without bodies, HRPL v1; he is drawn as G1's figure).</summary>
         public BodyRecord Body;
+        /// <summary>What the JS dress code reads of him (HRPL v7's OUTFIT block; null in a file before v7).</summary>
+        public DressInputs Dress;
         /// <summary>In a crowd, the fighter whose body he is drawn with (his own index where he is not a crowd man).</summary>
         public int Template;
     }

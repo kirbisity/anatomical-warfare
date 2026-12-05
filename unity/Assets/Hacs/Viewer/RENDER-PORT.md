@@ -223,3 +223,20 @@ These need a graphics device, so don't pass `-nographics`. Both run a step each 
   - render ms;
   - the bodies, calls and men posed.
 - The stress case is `node unity/Tools~/replay.mjs --fight sarhu60 --men 600 --steps 600 --out <scratch>`. Don't commit it.
+
+## Helmets and rigid worn pieces (G4-W2, phase 1)
+
+The sallet with its bevor, the kabuto with its menpo mask, the plumes and crest, and the scabbards are not ported to C#: the page's own builders (`wardrobe.js` `buildHeadgear`,
+`buildHeadProp`, `buildSwinging`) are run unchanged on `threelite.mjs`, and the viewer draws what they build (the G6 method).
+- `unity/Tools~/helmetbake.mjs` bakes a man's pieces (one mesh a piece: a group of his, one sheet, one way of lighting it) in the frame of what carries them: the head group
+  (`render.js:4822`: the head bone's frame, its origin down its y by `headRadius * HEAD_SEAT`, scaled by `HEAD_SCALE`) or the hips group (the pelvis bone's frame at the pelvis particle).
+  Format `HHMB` in its header; the data is `Resources/hacs-helmets.bytes`. `helmMapsReady()` is false in Node, which would build the fallback helmet: a stub `Image` "loads" the sheets
+  (no geometry reads a pixel) so the page's own helmet is built. `HelmetMeshFile` reads it, `HelmetMeshes` mirrors it in z into Unity meshes and makes the materials
+  (`Hacs/Helm`: modes plain, sheet, lacquer mask, steel mask), `HelmetPlacement` makes the matrices, `HelmetRenderer` draws one instanced batch a piece.
+- `unity/Tools~/convert-helmsheets.mjs` (with `decode-webp.ps1`) decodes the sheets' WebP (`helmmaps-data.js`, `knighthelms-data.js`) with Windows' codec (WIC) into
+  `Resources/hacs-helmsheets.bytes` (raw RGBA). `--check` decodes again. WIC is not libwebp: a pixel may differ from Chrome's in its last bit.
+- `unity/Tools~/golden/helmets.mjs` writes both files and `Tests/Golden/helmets.json` (every piece whole, the pure grids `knightGrid`, `formGrid`, `maskPoints` and where they lie
+  in the baked vertices, the head and hips matrices of fixed particle sets, the sheets' sha256). `golden/threelite-w2.mjs` holds test vectors for what the slice added to threelite
+  (the r128 `Color`, `Vector3.setScalar`, `Box3`, `computeBoundingBox`); `golden/helmetdigest.mjs` digests the builders' meshes for a check against real three in the page.
+- Drawn at rest: the shikoro, the haguma plume and the hanging mail swing on the page (`pagodaSwing`, `maneSwing`, `hangingSwing`). Not carried: the ink outlines, the toon bands,
+  the steel's reflection, the armour decoration (brass) over the steel, `fitHeadgear` and `fitMasksToFace` (they measure the drawn head: G5).

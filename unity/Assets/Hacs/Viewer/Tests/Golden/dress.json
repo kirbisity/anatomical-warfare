@@ -1,0 +1,9888 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/golden/dress.mjs",
+ "men": [
+  {
+   "fight": "duel",
+   "index": 0,
+   "name": "Noble Knight",
+   "faction": "knights",
+   "second": "dagger",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "14"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Noble Knight"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "178 4066400000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "large"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "30 403e000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.68 3fe5c28f5c28f5c3"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4425 40b1490000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "longsword"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.75 3fe8000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "5"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "light"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "midLong"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#c9a25e"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "beard"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "blue"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "2"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "knight"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "0 0000000000000000"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "1"
+    },
+    {
+     "path": "accessories[0]",
+     "kind": "string",
+     "text": "plume"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.68 3fe5c28f5c28f5c3"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.10197718245009241 3fba1b2d378fb614"
+    }
+   ]
+  },
+  {
+   "fight": "duel",
+   "index": 1,
+   "name": "One-Eyed Dragon",
+   "faction": "japanese",
+   "second": "wakizashi",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "14"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "One-Eyed Dragon"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "166 4064c00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "34 4041000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.74 3fe7ae147ae147ae"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "3795 40ada60000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "katana"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.7 3fe6666666666666"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "5"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "lightTan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "sakayaki"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#120d0a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "mustache"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "brown"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "2"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "samuraiTosei"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "2 4000000000000000"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "1"
+    },
+    {
+     "path": "accessories[0]",
+     "kind": "string",
+     "text": "crest"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.74 3fe7ae147ae147ae"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.10236500218862198 3fba3497c0a7b49f"
+    }
+   ]
+  },
+  {
+   "fight": "staff",
+   "index": 0,
+   "name": "Shaolin Staff Monk",
+   "faction": "chinese",
+   "second": "",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "14"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Shaolin Staff Monk"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "172 4065800000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "30 403e000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.74 3fe7ae147ae147ae"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4125 40b01d0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "staff"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "5"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "lightTan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "bald"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#120d0a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "brown"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "2"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "monk"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "0 0000000000000000"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.74 3fe7ae147ae147ae"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.10652898877677537 3fbb457bdadf4895"
+    }
+   ]
+  },
+  {
+   "fight": "staff",
+   "index": 1,
+   "name": "Noble Knight",
+   "faction": "knights",
+   "second": "dagger",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "14"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Noble Knight"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "178 4066400000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "large"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "30 403e000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.68 3fe5c28f5c28f5c3"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4425 40b1490000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "longsword"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.75 3fe8000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "5"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "light"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "midLong"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#c9a25e"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "beard"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "blue"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "2"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "knight"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "0 0000000000000000"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "1"
+    },
+    {
+     "path": "accessories[0]",
+     "kind": "string",
+     "text": "plume"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.68 3fe5c28f5c28f5c3"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.10197718245009241 3fba1b2d378fb614"
+    }
+   ]
+  },
+  {
+   "fight": "2v2",
+   "index": 0,
+   "name": "Noble Knight",
+   "faction": "knights",
+   "second": "dagger",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "14"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Noble Knight"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "178 4066400000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "large"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "30 403e000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.68 3fe5c28f5c28f5c3"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4425 40b1490000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "longsword"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.75 3fe8000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "5"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "light"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "midLong"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#c9a25e"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "beard"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "blue"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "2"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "knight"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "0 0000000000000000"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "1"
+    },
+    {
+     "path": "accessories[0]",
+     "kind": "string",
+     "text": "plume"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.68 3fe5c28f5c28f5c3"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.10197718245009241 3fba1b2d378fb614"
+    }
+   ]
+  },
+  {
+   "fight": "2v2",
+   "index": 1,
+   "name": "Spear Footman",
+   "faction": "knights",
+   "second": "shortSword",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "14"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Spear Footman"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "172 4065800000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "26 403a000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.86 3feb851eb851eb85"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4100 40b0040000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "spear"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.4 3fd999999999999a"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "5"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "bun"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#2a1a10"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "hazel"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "2"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "footman"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "0 0000000000000000"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.86 3feb851eb851eb85"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "2v2",
+   "index": 2,
+   "name": "One-Eyed Dragon",
+   "faction": "japanese",
+   "second": "wakizashi",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "14"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "One-Eyed Dragon"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "166 4064c00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "34 4041000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.74 3fe7ae147ae147ae"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "3795 40ada60000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "katana"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.7 3fe6666666666666"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "5"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "lightTan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "sakayaki"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#120d0a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "mustache"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "brown"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "2"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "samuraiTosei"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "2 4000000000000000"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "1"
+    },
+    {
+     "path": "accessories[0]",
+     "kind": "string",
+     "text": "crest"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.74 3fe7ae147ae147ae"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.10236500218862198 3fba3497c0a7b49f"
+    }
+   ]
+  },
+  {
+   "fight": "2v2",
+   "index": 3,
+   "name": "Garrison Swordsman",
+   "faction": "chinese",
+   "second": "",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "14"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Garrison Swordsman"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "171 4065600000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "29 403d000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.55 3fe199999999999a"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "3250 40a9640000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "dao"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.3 3fd3333333333333"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "5"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "lightTan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "topknot"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#120d0a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "mustache"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "brown"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "2"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingGarrison"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.55 3fe199999999999a"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.10993893252519948 3fbc24f537c0bce8"
+    }
+   ]
+  },
+  {
+   "fight": "mounted",
+   "index": 0,
+   "name": "Mace Sipahi",
+   "faction": "ottomans",
+   "second": "kilij",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "16"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Mace Sipahi"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "181 4066a00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "large"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "34 4041000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.95 3fee666666666666"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "5350 40b4e60000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "lance"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.6 3fe3333333333333"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "5"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "tan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "buzz"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#120d0a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "beard"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "brown"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "2"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "ottomanHeavy"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "0 0000000000000000"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "mounted",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "footStyle",
+     "kind": "string",
+     "text": "maceShield"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.95 3fee666666666666"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "mounted",
+   "index": 1,
+   "name": "Old Orlok",
+   "faction": "steppe",
+   "second": "saber",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "17"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Old Orlok"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "168 4065000000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "large"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "44 4046000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.65 3fe4cccccccccccd"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4070 40afcc0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "kheshigBow"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "5"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "lightTan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "kegul"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#120d0a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "mustache"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "brown"
+    },
+    {
+     "path": "hero",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "2"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "steppeMedium"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "0 0000000000000000"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "sidearm",
+     "kind": "string",
+     "text": "saber"
+    },
+    {
+     "path": "mounted",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.65 3fe4cccccccccccd"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.15291890353836762 3fc392d8bcd1988a"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 0,
+   "name": "Du Song",
+   "faction": "chinese",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Du Song"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "174 4065c00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "39 4043800000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.891350854486227 3fec85f23a28f5c2"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4478 40b17e0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "guandao"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.55 3fe199999999999a"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "light"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "cleanShort"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#6b4a2a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "stubble"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "hazel"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "2"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingElite"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "leads",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.891350854486227 3fec85f23a28f5c2"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 1,
+   "name": "Qi San",
+   "faction": "chinese",
+   "second": "dagger",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Qi San"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "173 4065a00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "37 4042800000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.9194141260161995 3fed6bd72c570a3d"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4903 40b3270000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "swordShield"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.55 3fe199999999999a"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "tan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "fade"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#6b4a2a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "brown"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "2"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingElite"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "4 4010000000000000"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0630699609095853 3ff10255a5b77778"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.9194141260161995 3fed6bd72c570a3d"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 2,
+   "name": "Zhao Wu",
+   "faction": "chinese",
+   "second": "dagger",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Zhao Wu"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "168 4065000000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "32 4040000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.822731743529439 3fea53d1857ae148"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "3842 40ae040000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "swordShield"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.4 3fd999999999999a"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "light"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "spiky"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#8a3a1c"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "beard"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "grey"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingBrigandine"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "0 0000000000000000"
+    },
+    {
+     "path": "outfit.paint",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.paint.armor.cloth",
+     "kind": "string",
+     "text": "#a42929"
+    },
+    {
+     "path": "outfit.paint.armor.cloth2",
+     "kind": "string",
+     "text": "#611d1d"
+    },
+    {
+     "path": "outfit.paint.head.tassel",
+     "kind": "string",
+     "text": "#b82429"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "mingRed"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0362760494152705 3ff0949631ddddde"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.822731743529439 3fea53d1857ae148"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 3,
+   "name": "Yang San",
+   "faction": "chinese",
+   "second": "dagger",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Yang San"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "172 4065800000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "34 4041000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.7019986145943403 3fe676c5cc70a3d7"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "3731 40ad260000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "swordShield"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.4 3fd999999999999a"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "lightTan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "midLong"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#8a3a1c"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "stubble"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "grey"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingBrigandine"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "0 0000000000000000"
+    },
+    {
+     "path": "outfit.paint",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.paint.armor.cloth",
+     "kind": "string",
+     "text": "#951919"
+    },
+    {
+     "path": "outfit.paint.armor.cloth2",
+     "kind": "string",
+     "text": "#520e0e"
+    },
+    {
+     "path": "outfit.paint.head.tassel",
+     "kind": "string",
+     "text": "#a81519"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "mingRed"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.992048477816085 3fefbedc73088888"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.7019986145943403 3fe676c5cc70a3d7"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.0872292511356064 3fb654a7fce1cac6"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 4,
+   "name": "Wu Fu",
+   "faction": "chinese",
+   "second": "dagger",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Wu Fu"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "173 4065a00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "26 403a000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.7687729874998331 3fe899c9ceeb851f"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "3957 40aeea0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "swordShield"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.4 3fd999999999999a"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "deep"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "buzz"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#6b4a2a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "mustache"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "blue"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingBrigandine"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "outfit.paint",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.paint.armor.cloth",
+     "kind": "string",
+     "text": "#a42929"
+    },
+    {
+     "path": "outfit.paint.armor.cloth2",
+     "kind": "string",
+     "text": "#611d1d"
+    },
+    {
+     "path": "outfit.paint.head.tassel",
+     "kind": "string",
+     "text": "#b82429"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "mingRed"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0402076469889532 3ff0a4b0c60dddde"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.7687729874998331 3fe899c9ceeb851f"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.07999999999999997 3fb47ae147ae1479"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 5,
+   "name": "Zhou Er",
+   "faction": "chinese",
+   "second": "dagger",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Zhou Er"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "174 4065c00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "33 4040800000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.797205827049911 3fe982b5cb6b851f"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4072 40afd00000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "swordShield"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.4 3fd999999999999a"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "lightTan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "bald"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#120d0a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "hazel"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingBrigandine"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "outfit.paint",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.paint.armor.cloth",
+     "kind": "string",
+     "text": "#951919"
+    },
+    {
+     "path": "outfit.paint.armor.cloth2",
+     "kind": "string",
+     "text": "#520e0e"
+    },
+    {
+     "path": "outfit.paint.head.tassel",
+     "kind": "string",
+     "text": "#a81519"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "mingRed"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0580319059857477 3ff0edb2dd255555"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.797205827049911 3fe982b5cb6b851f"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 6,
+   "name": "Zhang Hu",
+   "faction": "chinese",
+   "second": "dagger",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Zhang Hu"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "175 4065e00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "24 4038000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.7059984355792404 3fe6978a07fae148"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "3748 40ad480000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "swordShield"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.4 3fd999999999999a"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "dreads"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#c9a25e"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "beard"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "hazel"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingBrigandine"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "outfit.paint",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.paint.armor.cloth",
+     "kind": "string",
+     "text": "#951919"
+    },
+    {
+     "path": "outfit.paint.armor.cloth2",
+     "kind": "string",
+     "text": "#520e0e"
+    },
+    {
+     "path": "outfit.paint.head.tassel",
+     "kind": "string",
+     "text": "#a81519"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "mingRed"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9764705614497264 3fef3f3f30ddddde"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.7059984355792404 3fe6978a07fae148"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 7,
+   "name": "Li Wu",
+   "faction": "chinese",
+   "second": "dagger",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Li Wu"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "175 4065e00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "25 4039000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.7800723167136312 3fe8f65a3819999a"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4004 40af480000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "swordShield"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.4 3fd999999999999a"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "light"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "cleanShort"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#c9a25e"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "stubble"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "blue"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingBrigandine"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "outfit.paint",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.paint.armor.cloth",
+     "kind": "string",
+     "text": "#951919"
+    },
+    {
+     "path": "outfit.paint.armor.cloth2",
+     "kind": "string",
+     "text": "#520e0e"
+    },
+    {
+     "path": "outfit.paint.head.tassel",
+     "kind": "string",
+     "text": "#a81519"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "mingRed"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9882552967562029 3fef9fc992755555"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.7800723167136312 3fe8f65a3819999a"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 8,
+   "name": "Wu Bao",
+   "faction": "chinese",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Wu Bao"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "166 4064c00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "27 403b000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.8309144297242165 3fea96d9dbae147b"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "3913 40ae920000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "spear"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.4 3fd999999999999a"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "light"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "dreads"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#2a1a10"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "grey"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingBrigandine"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "0 0000000000000000"
+    },
+    {
+     "path": "outfit.paint",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.paint.armor.cloth",
+     "kind": "string",
+     "text": "#a42929"
+    },
+    {
+     "path": "outfit.paint.armor.cloth2",
+     "kind": "string",
+     "text": "#611d1d"
+    },
+    {
+     "path": "outfit.paint.head.tassel",
+     "kind": "string",
+     "text": "#b82429"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "mingRed"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0156042907697458 3ff03fea48e88888"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.8309144297242165 3fea96d9dbae147b"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 9,
+   "name": "Zhou Wu",
+   "faction": "chinese",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Zhou Wu"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "171 4065600000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "34 4041000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.7621910770609975 3fe863de8aa8f5c3"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "3978 40af140000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "spear"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.4 3fd999999999999a"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "deep"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "cleanShort"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#6b4a2a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "green"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingBrigandine"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "outfit.paint",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.paint.armor.cloth",
+     "kind": "string",
+     "text": "#9e1b1b"
+    },
+    {
+     "path": "outfit.paint.armor.cloth2",
+     "kind": "string",
+     "text": "#570f0f"
+    },
+    {
+     "path": "outfit.paint.head.tassel",
+     "kind": "string",
+     "text": "#b3161b"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "mingRed"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9910499566234648 3fefb6ae660ccccd"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.7621910770609975 3fe863de8aa8f5c3"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08507934016820133 3fb5c7c277967273"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 10,
+   "name": "Zhang Da",
+   "faction": "chinese",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Zhang Da"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "178 4066400000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "26 403a000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.7579473279789091 3fe8411ac13851ec"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4075 40afd60000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "spear"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.4 3fd999999999999a"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "light"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "buzz"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#120d0a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "hazel"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingBrigandine"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "outfit.paint",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.paint.armor.cloth",
+     "kind": "string",
+     "text": "#a42929"
+    },
+    {
+     "path": "outfit.paint.armor.cloth2",
+     "kind": "string",
+     "text": "#611d1d"
+    },
+    {
+     "path": "outfit.paint.head.tassel",
+     "kind": "string",
+     "text": "#b82429"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "mingRed"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9902194466131429 3fefafe0b1622222"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.7579473279789091 3fe8411ac13851ec"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.07999999999999999 3fb47ae147ae147a"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 11,
+   "name": "Wu Da",
+   "faction": "chinese",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Wu Da"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "166 4064c00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "29 403d000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.7070166293531657 3fe69fe15699999a"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "3439 40aade0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "spear"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.4 3fd999999999999a"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "deep"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "cleanShort"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#c9a25e"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "beard"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "brown"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingBrigandine"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "outfit.paint",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.paint.armor.cloth",
+     "kind": "string",
+     "text": "#951919"
+    },
+    {
+     "path": "outfit.paint.armor.cloth2",
+     "kind": "string",
+     "text": "#520e0e"
+    },
+    {
+     "path": "outfit.paint.head.tassel",
+     "kind": "string",
+     "text": "#a81519"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "mingRed"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9982092727907002 3feff15492a66666"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.7070166293531657 3fe69fe15699999a"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08230447940889839 3fb511e807602257"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 12,
+   "name": "Li Gui",
+   "faction": "chinese",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Li Gui"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "168 4065000000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "34 4041000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.7526372413337231 3fe8159ab228f5c3"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "3551 40abbe0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "spear"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.4 3fd999999999999a"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "tan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "buzz"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#8a3a1c"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "beard"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "hazel"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingBrigandine"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "0 0000000000000000"
+    },
+    {
+     "path": "outfit.paint",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.paint.armor.cloth",
+     "kind": "string",
+     "text": "#9e1b1b"
+    },
+    {
+     "path": "outfit.paint.armor.cloth2",
+     "kind": "string",
+     "text": "#570f0f"
+    },
+    {
+     "path": "outfit.paint.head.tassel",
+     "kind": "string",
+     "text": "#b3161b"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "mingRed"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.009289226665472 3ff0260c75cbbbbc"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.7526372413337231 3fe8159ab228f5c3"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 13,
+   "name": "Huang Si",
+   "faction": "chinese",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Huang Si"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "170 4065400000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "31 403f000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.7672415398433805 3fe88d3e213851ec"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4006 40af4c0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "spear"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.4 3fd999999999999a"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "deep"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "spiky"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#120d0a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "brown"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingBrigandine"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "outfit.paint",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.paint.armor.cloth",
+     "kind": "string",
+     "text": "#951919"
+    },
+    {
+     "path": "outfit.paint.armor.cloth2",
+     "kind": "string",
+     "text": "#520e0e"
+    },
+    {
+     "path": "outfit.paint.head.tassel",
+     "kind": "string",
+     "text": "#a81519"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "mingRed"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9810118826727072 3fef647308222222"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.7672415398433805 3fe88d3e213851ec"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08944246966281078 3fb6e5b3a2134338"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 14,
+   "name": "Yang Si",
+   "faction": "chinese",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Yang Si"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "163 4064600000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "30 403e000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.711480212211609 3fe6c47226666667"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "3625 40ac520000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "spear"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.4 3fd999999999999a"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "tan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "spiky"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#120d0a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "green"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingBrigandine"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "outfit.paint",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.paint.armor.cloth",
+     "kind": "string",
+     "text": "#951919"
+    },
+    {
+     "path": "outfit.paint.armor.cloth2",
+     "kind": "string",
+     "text": "#520e0e"
+    },
+    {
+     "path": "outfit.paint.head.tassel",
+     "kind": "string",
+     "text": "#a81519"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "mingRed"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0484330153558403 3ff0c661b2900000"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.711480212211609 3fe6c47226666667"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.1152506717416772 3fbd811169f8f80d"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 15,
+   "name": "Li Si",
+   "faction": "chinese",
+   "second": "",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Li Si"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "160 4064000000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "24 4038000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.5568602635711432 3fe1d1cc9d8f5c29"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "2801 40a5e20000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "spear"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.3 3fd3333333333333"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "cornrows"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#2a1a10"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "stubble"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "hazel"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "2"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingGarrison"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "2 4000000000000000"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9711218898184597 3fef136e36a66666"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.5568602635711432 3fe1d1cc9d8f5c29"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.10832403417052061 3fbbbb1fb8221798"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 16,
+   "name": "Yang Si",
+   "faction": "chinese",
+   "second": "",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Yang Si"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "170 4065400000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "23 4037000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.48169588431715965 3fded41af970a3d7"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "3018 40a7940000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "spear"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.3 3fd3333333333333"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "lightTan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "spiky"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#2a1a10"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "green"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "2"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingGarrison"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "3 4008000000000000"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9932877633720636 3fefc9036b666666"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.48169588431715965 3fded41af970a3d7"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.12806418420773324 3fc064683d7b0670"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 17,
+   "name": "Wang Wu",
+   "faction": "chinese",
+   "second": "",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Wang Wu"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "172 4065800000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "23 4037000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.46657313641160725 3fdddc5592851eb8"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "3077 40a80a0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "spear"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.3 3fd3333333333333"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "light"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "spiky"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#120d0a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "mustache"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "blue"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "2"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingGarrison"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0353388827294112 3ff090bf8119999a"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.46657313641160725 3fdddc5592851eb8"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.13337604096322983 3fc112775300e64f"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 18,
+   "name": "Chen Er",
+   "faction": "chinese",
+   "second": "",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Chen Er"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "167 4064e00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "28 403c000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.48407837476581334 3fdefb23dd147ae1"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "2951 40a70e0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "spear"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.3 3fd3333333333333"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "deep"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "midLong"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#c9a25e"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "beard"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "brown"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "2"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingGarrison"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "3 4008000000000000"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9445615628889451 3fee39d92bb55555"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.48407837476581334 3fdefb23dd147ae1"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.12135067879387103 3fbf10d68cc45f25"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 19,
+   "name": "Zhang Bao",
+   "faction": "chinese",
+   "second": "",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Zhang Bao"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "170 4065400000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "28 403c000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.5647204417362809 3fe212309a947ae1"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "3341 40aa1a0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "spear"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.3 3fd3333333333333"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "lightTan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "buzz"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#2a1a10"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "beard"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "brown"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "2"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingGarrison"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "3 4008000000000000"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0461326457870503 3ff0bcf595ceeeef"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.5647204417362809 3fe212309a947ae1"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.11967387799194007 3fbea2f280292f38"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 20,
+   "name": "Huang Er",
+   "faction": "chinese",
+   "second": "",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Huang Er"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "169 4065200000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "20 4034000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.5219605681300163 3fe0b3e6a63d70a4"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "3054 40a7dc0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "dao"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.3 3fd3333333333333"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "tan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "fade"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#8a3a1c"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "beard"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "blue"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "2"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingGarrison"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "3 4008000000000000"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9916214249096811 3fefbb5cdac00000"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.5219605681300163 3fe0b3e6a63d70a4"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.13722891710917098 3fc190b797865239"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 21,
+   "name": "Yang Liu",
+   "faction": "chinese",
+   "second": "",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Yang Liu"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "171 4065600000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "22 4036000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.5182878948748112 3fe095d07ecccccd"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "2949 40a70a0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "dao"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.3 3fd3333333333333"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "lightTan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "bald"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#2a1a10"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "green"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "2"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingGarrison"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "4 4010000000000000"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9869713482291749 3fef9544efd77778"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.5182878948748112 3fe095d07ecccccd"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.1027590613819018 3fba4e6af800bfae"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 22,
+   "name": "Qi Wu",
+   "faction": "chinese",
+   "second": "",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Qi Wu"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "161 4064200000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "32 4040000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.5546911465004086 3fe1c007a5b33333"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "2959 40a71e0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "dao"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.3 3fd3333333333333"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "tan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "cornrows"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#120d0a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "brown"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "2"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingGarrison"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "4 4010000000000000"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9940366931570073 3fefcf260a044444"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.5546911465004086 3fe1c007a5b33333"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.12127759809707093 3fbf0c0c75907957"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 23,
+   "name": "Huang Hu",
+   "faction": "chinese",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Huang Hu"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "176 4066000000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "45 4046800000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.8747322507947684 3febfdce7d3d70a4"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4236 40b08c0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "threeEyed"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.55 3fe199999999999a"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "deep"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "spiky"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#120d0a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "stubble"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "hazel"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "2"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingElite"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "2 4000000000000000"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9885095139344533 3fefa1deb4444444"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.8747322507947684 3febfdce7d3d70a4"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 24,
+   "name": "Zhang Da",
+   "faction": "chinese",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Zhang Da"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "174 4065c00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "30 403e000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.715402081348002 3fe6e492e7dc28f6"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "3806 40adbc0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "matchlock"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.4 3fd999999999999a"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "tan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "bald"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#2a1a10"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "beard"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "grey"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingBrigandine"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "2 4000000000000000"
+    },
+    {
+     "path": "outfit.paint",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.paint.armor.cloth",
+     "kind": "string",
+     "text": "#951919"
+    },
+    {
+     "path": "outfit.paint.armor.cloth2",
+     "kind": "string",
+     "text": "#520e0e"
+    },
+    {
+     "path": "outfit.paint.head.tassel",
+     "kind": "string",
+     "text": "#a81519"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "mingRed"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.020522786428531 3ff0540fb3888888"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.715402081348002 3fe6e492e7dc28f6"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 25,
+   "name": "Liu Da",
+   "faction": "chinese",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Liu Da"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "170 4065400000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "27 403b000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.8098199969902635 3fe9ea0ba0570a3e"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "3938 40aec40000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "matchlock"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.4 3fd999999999999a"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "lightTan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "bald"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#2a1a10"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "beard"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "hazel"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingBrigandine"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "0 0000000000000000"
+    },
+    {
+     "path": "outfit.paint",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.paint.armor.cloth",
+     "kind": "string",
+     "text": "#a42929"
+    },
+    {
+     "path": "outfit.paint.armor.cloth2",
+     "kind": "string",
+     "text": "#611d1d"
+    },
+    {
+     "path": "outfit.paint.head.tassel",
+     "kind": "string",
+     "text": "#b82429"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "mingRed"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0230767934117466 3ff05e85c5900000"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.8098199969902635 3fe9ea0ba0570a3e"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 26,
+   "name": "Luo Hu",
+   "faction": "chinese",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Luo Hu"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "166 4064c00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "28 403c000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.7872950027510524 3fe931854a23d70a"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "3862 40ae2c0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "matchlock"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.4 3fd999999999999a"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "deep"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "fade"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#c9a25e"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "mustache"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "hazel"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingBrigandine"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "outfit.paint",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.paint.armor.cloth",
+     "kind": "string",
+     "text": "#a42929"
+    },
+    {
+     "path": "outfit.paint.armor.cloth2",
+     "kind": "string",
+     "text": "#611d1d"
+    },
+    {
+     "path": "outfit.paint.head.tassel",
+     "kind": "string",
+     "text": "#b82429"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "mingRed"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9807692074682564 3fef62761ae00000"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.7872950027510524 3fe931854a23d70a"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08356047725672959 3fb564382d0e4943"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 27,
+   "name": "Zhao Wu",
+   "faction": "chinese",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Zhao Wu"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "170 4065400000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "25 4039000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.7248819572106004 3fe7323ba575c290"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "3701 40acea0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "matchlock"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.4 3fd999999999999a"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "deep"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "spiky"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#120d0a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "grey"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingBrigandine"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "2 4000000000000000"
+    },
+    {
+     "path": "outfit.paint",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.paint.armor.cloth",
+     "kind": "string",
+     "text": "#9e1b1b"
+    },
+    {
+     "path": "outfit.paint.armor.cloth2",
+     "kind": "string",
+     "text": "#570f0f"
+    },
+    {
+     "path": "outfit.paint.head.tassel",
+     "kind": "string",
+     "text": "#b3161b"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "mingRed"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9683296576452752 3feefc8e7a6aaaab"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.7248819572106004 3fe7323ba575c290"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08224538518351422 3fb50e08979c3099"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 28,
+   "name": "Liu Fu",
+   "faction": "chinese",
+   "second": "",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Liu Fu"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "169 4065200000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "24 4038000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.44250473655760286 3fdc51ff62f5c28f"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "2938 40a6f40000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "matchlock"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.3 3fd3333333333333"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "tan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "bald"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#8a3a1c"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "mustache"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "green"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "2"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingGarrison"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "3 4008000000000000"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0148610809197027 3ff03cdef9088888"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.44250473655760286 3fdc51ff62f5c28f"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.13490330271866652 3fc14482eca6479e"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 29,
+   "name": "Zhou Liu",
+   "faction": "chinese",
+   "second": "",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Zhou Liu"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "167 4064e00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "20 4034000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.4363468629494309 3fdbed1b64851eb8"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "2752 40a5800000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "matchlock"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.3 3fd3333333333333"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "deep"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "bald"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#c9a25e"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "mustache"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "grey"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "2"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "mingGarrison"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "4 4010000000000000"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9562685888105382 3fee99c095644444"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.4363468629494309 3fdbed1b64851eb8"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.14540897315919551 3fc29cc2e021c07b"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 30,
+   "name": "Nurhaci",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Nurhaci"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "172 4065800000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "60 404e000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.9460962130874395 3fee466b90c28f5c"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "5043 40b3b30000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "spear"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "light"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "cleanShort"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#6b4a2a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "grey"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "0 0000000000000000"
+    },
+    {
+     "path": "outfit.under",
+     "kind": "string",
+     "text": "mail"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "leads",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.9460962130874395 3fee466b90c28f5c"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08971914531952685 3fb6f7d57af8f1c8"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 31,
+   "name": "Ilan",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Ilan"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "178 4066400000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "29 403d000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.9407534213364125 3fee1aa6eb47ae15"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "5192 40b4480000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "spear"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "lightTan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "bald"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#2a1a10"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "blue"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "0 0000000000000000"
+    },
+    {
+     "path": "outfit.under",
+     "kind": "string",
+     "text": "mail"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0380958890231948 3ff09c0a6f577778"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.9407534213364125 3fee1aa6eb47ae15"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.07999999999999999 3fb47ae147ae147a"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 32,
+   "name": "Gaha",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Gaha"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "175 4065e00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "25 4039000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.893028818666935 3fec93b12c51eb85"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4933 40b3450000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "spear"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "deep"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "dreads"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#120d0a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "green"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "0 0000000000000000"
+    },
+    {
+     "path": "outfit.under",
+     "kind": "string",
+     "text": "mail"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9946192861068994 3fefd3ebd339999a"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.893028818666935 3fec93b12c51eb85"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 33,
+   "name": "Mergen",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Mergen"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "177 4066200000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "23 4037000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.9578240650519729 3feea67ea7570a3e"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "5656 40b6180000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "spear"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "light"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "bald"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#c9a25e"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "mustache"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "blue"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "5 4014000000000000"
+    },
+    {
+     "path": "outfit.under",
+     "kind": "string",
+     "text": "mail"
+    },
+    {
+     "path": "outfit.paint",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.paint.armor.cloth",
+     "kind": "string",
+     "text": "#385588"
+    },
+    {
+     "path": "outfit.paint.armor.cloth2",
+     "kind": "string",
+     "text": "#b82429"
+    },
+    {
+     "path": "outfit.paint.head.coif",
+     "kind": "string",
+     "text": "#385588"
+    },
+    {
+     "path": "outfit.paint.head.trim",
+     "kind": "string",
+     "text": "#b82429"
+    },
+    {
+     "path": "outfit.colors",
+     "kind": "object",
+     "text": "1"
+    },
+    {
+     "path": "outfit.colors.top",
+     "kind": "string",
+     "text": "#2f4573"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.011896248239403 3ff030ba1ed22222"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.9578240650519729 3feea67ea7570a3e"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08162693924727753 3fb4e580ca8a2593"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 34,
+   "name": "Gaha",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Gaha"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "167 4064e00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "26 403a000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.9430048699304462 3fee2d188c8a3d71"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4773 40b2a50000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "spear"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "deep"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "cleanShort"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#c9a25e"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "hazel"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "2 4000000000000000"
+    },
+    {
+     "path": "outfit.under",
+     "kind": "string",
+     "text": "mail"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0420579295915862 3ff0ac44ef822222"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.9430048699304462 3fee2d188c8a3d71"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 35,
+   "name": "Gaha",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Gaha"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "164 4064800000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "34 4041000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.8876283238455653 3fec677383bd70a4"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4827 40b2db0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "spear"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "tan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "dreads"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#c9a25e"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "mustache"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "grey"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "7 401c000000000000"
+    },
+    {
+     "path": "outfit.under",
+     "kind": "string",
+     "text": "mail"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0154702971378962 3ff03f5dc8444444"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.8876283238455653 3fec677383bd70a4"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.12534229838547753 3fc00b37682f8031"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 36,
+   "name": "Mergen",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Mergen"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "171 4065600000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "31 403f000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.860479032099247 3feb890b52b851ec"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4801 40b2c10000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "spear"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "light"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "dreads"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#8a3a1c"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "hazel"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "outfit.under",
+     "kind": "string",
+     "text": "mail"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9806041674222797 3fef611bfdaccccd"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.860479032099247 3feb890b52b851ec"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.10178941244981467 3fba0edef58d0ef1"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 37,
+   "name": "Baturu",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Baturu"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "168 4065000000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "27 403b000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.9692370164394379 3fef03fd58f5c290"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4720 40b2700000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "spear"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "deep"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "midLong"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#2a1a10"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "green"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "2 4000000000000000"
+    },
+    {
+     "path": "outfit.under",
+     "kind": "string",
+     "text": "mail"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0473516467958688 3ff0c1f3cce66666"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.9692370164394379 3fef03fd58f5c290"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 38,
+   "name": "Erdemu",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Erdemu"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "173 4065a00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "23 4037000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.9156097545847297 3fed4cacd3fae148"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "5108 40b3f40000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "spear"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "lightTan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "buzz"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#120d0a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "green"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "2 4000000000000000"
+    },
+    {
+     "path": "outfit.under",
+     "kind": "string",
+     "text": "mail"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9740519377713402 3fef2b6ef82aaaab"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.9156097545847297 3fed4cacd3fae148"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08938650024164052 3fb6e2089f3de2d0"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 39,
+   "name": "Akdun",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Akdun"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "171 4065600000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "30 403e000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.9627580258250237 3feecee9eb5c28f6"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "5155 40b4230000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "spear"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "light"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "dreads"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#c9a25e"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "brown"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "0 0000000000000000"
+    },
+    {
+     "path": "outfit.under",
+     "kind": "string",
+     "text": "mail"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9852799222028503 3fef8769c2688888"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.9627580258250237 3feecee9eb5c28f6"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 40,
+   "name": "Mergen",
+   "faction": "manchu",
+   "second": "dagger",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Mergen"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "174 4065c00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "27 403b000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.8687072635069489 3febcc732cd1eb85"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4689 40b2510000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "dao"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "spiky"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#8a3a1c"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "hazel"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "outfit.under",
+     "kind": "string",
+     "text": "mail"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0316128951963037 3ff0817c85f00000"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.8687072635069489 3febcc732cd1eb85"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 41,
+   "name": "Gaha",
+   "faction": "manchu",
+   "second": "dagger",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Gaha"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "173 4065a00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "34 4041000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.8389899731054902 3fead90180051eb8"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4749 40b28d0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "dao"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "buzz"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#120d0a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "grey"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "2 4000000000000000"
+    },
+    {
+     "path": "outfit.under",
+     "kind": "string",
+     "text": "mail"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.024210069514811 3ff0632a190ccccd"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.8389899731054902 3fead90180051eb8"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.10104283552298254 3fb9ddf17a10fa28"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 42,
+   "name": "Kicebe",
+   "faction": "manchu",
+   "second": "dagger",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Kicebe"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "177 4066200000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "24 4038000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.8736198599636555 3febf4b1a2f5c290"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "5087 40b3df0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "dao"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "light"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "fade"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#c9a25e"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "stubble"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "hazel"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "3 4008000000000000"
+    },
+    {
+     "path": "outfit.under",
+     "kind": "string",
+     "text": "mail"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0239805065405865 3ff0623962355555"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.8736198599636555 3febf4b1a2f5c290"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.09226213688831182 3fb79e7dcc9828ed"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 43,
+   "name": "Mergen",
+   "faction": "manchu",
+   "second": "dagger",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Mergen"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "175 4065e00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "34 4041000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.8621287338808179 3feb968eff9eb852"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "5024 40b3a00000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "dao"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "lightTan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "midLong"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#6b4a2a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "beard"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "blue"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "3 4008000000000000"
+    },
+    {
+     "path": "outfit.under",
+     "kind": "string",
+     "text": "mail"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0238620975830903 3ff061bd390bbbbc"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.8621287338808179 3feb968eff9eb852"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.09971822720327281 3fb987223ca7351e"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 44,
+   "name": "Ilan",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Ilan"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "166 4064c00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "23 4037000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.9104187432304025 3fed22267cfae148"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4680 40b2480000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "guandao"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "light"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "fade"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#120d0a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "stubble"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "brown"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "7 401c000000000000"
+    },
+    {
+     "path": "outfit.under",
+     "kind": "string",
+     "text": "mail"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9806645864310364 3fef619ab2e22222"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.9104187432304025 3fed22267cfae148"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.09195869962923059 3fb78a9af77d7fe4"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 45,
+   "name": "Erdemu",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Erdemu"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "173 4065a00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "31 403f000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.9472549852356315 3fee4fe9afd1eb85"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "5348 40b4e40000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "guandao"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "deep"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "buzz"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#120d0a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "brown"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "2 4000000000000000"
+    },
+    {
+     "path": "outfit.under",
+     "kind": "string",
+     "text": "mail"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0109696502331644 3ff02cee83100000"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.9472549852356315 3fee4fe9afd1eb85"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 46,
+   "name": "Kicebe",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Kicebe"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "173 4065a00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "22 4036000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.8406794938072563 3feae6d8ae8a3d71"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4715 40b26b0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "guandao"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "deep"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "dreads"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#8a3a1c"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "beard"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "grey"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "4 4010000000000000"
+    },
+    {
+     "path": "outfit.under",
+     "kind": "string",
+     "text": "mail"
+    },
+    {
+     "path": "outfit.paint",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.paint.armor.cloth",
+     "kind": "string",
+     "text": "#d8d4c7"
+    },
+    {
+     "path": "outfit.paint.armor.cloth2",
+     "kind": "string",
+     "text": "#c9c4b6"
+    },
+    {
+     "path": "outfit.paint.head.coif",
+     "kind": "string",
+     "text": "#d8d4c7"
+    },
+    {
+     "path": "outfit.colors",
+     "kind": "object",
+     "text": "1"
+    },
+    {
+     "path": "outfit.colors.top",
+     "kind": "string",
+     "text": "#b8b4ab"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0491245829189817 3ff0c936dbd11111"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.8406794938072563 3feae6d8ae8a3d71"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.11223554071022085 3fbcbb77e8cc9d4c"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 47,
+   "name": "Baturu",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Baturu"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "168 4065000000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "23 4037000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.9735784849524498 3fef278e111eb852"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4771 40b2a30000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "guandao"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "light"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "cornrows"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#8a3a1c"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "hazel"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "4 4010000000000000"
+    },
+    {
+     "path": "outfit.under",
+     "kind": "string",
+     "text": "mail"
+    },
+    {
+     "path": "outfit.paint",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.paint.armor.cloth",
+     "kind": "string",
+     "text": "#d8d4c7"
+    },
+    {
+     "path": "outfit.paint.armor.cloth2",
+     "kind": "string",
+     "text": "#c9c4b6"
+    },
+    {
+     "path": "outfit.paint.head.coif",
+     "kind": "string",
+     "text": "#d8d4c7"
+    },
+    {
+     "path": "outfit.colors",
+     "kind": "object",
+     "text": "1"
+    },
+    {
+     "path": "outfit.colors.top",
+     "kind": "string",
+     "text": "#b8b4ab"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9888693922664971 3fefa4d16c79999a"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.9735784849524498 3fef278e111eb852"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 48,
+   "name": "Ilan",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Ilan"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "172 4065800000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "32 4040000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.9643664801120758 3feedc1717ae147b"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "5140 40b4140000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "manchuBow"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "lightTan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "buzz"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#c9a25e"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "beard"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "hazel"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "5"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "5 4014000000000000"
+    },
+    {
+     "path": "outfit.paint",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.paint.armor.cloth",
+     "kind": "string",
+     "text": "#385588"
+    },
+    {
+     "path": "outfit.paint.armor.cloth2",
+     "kind": "string",
+     "text": "#b82429"
+    },
+    {
+     "path": "outfit.paint.head.coif",
+     "kind": "string",
+     "text": "#385588"
+    },
+    {
+     "path": "outfit.paint.head.trim",
+     "kind": "string",
+     "text": "#b82429"
+    },
+    {
+     "path": "outfit.colors",
+     "kind": "object",
+     "text": "1"
+    },
+    {
+     "path": "outfit.colors.top",
+     "kind": "string",
+     "text": "#2f4573"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9796292216982693 3fef591f61accccd"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.9643664801120758 3feedc1717ae147b"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 49,
+   "name": "Fulu",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Fulu"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "170 4065400000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "23 4037000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.9323776565492153 3fedd609aacccccd"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4778 40b2aa0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "manchuBow"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "light"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "cleanShort"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#6b4a2a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "hazel"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0083594200666994 3ff0223d7cbccccd"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.9323776565492153 3fedd609aacccccd"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 50,
+   "name": "Ilan",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Ilan"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "175 4065e00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "30 403e000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.9174083478003741 3fed5b68c05c28f6"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "5370 40b4fa0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "manchuBow"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "light"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "fade"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#8a3a1c"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "mustache"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "green"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "7 401c000000000000"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0042372091828535 3ff0115b092dddde"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.9174083478003741 3fed5b68c05c28f6"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08968581400690004 3fb6f5a64613246a"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 51,
+   "name": "Mergen",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Mergen"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "174 4065c00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "24 4038000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.8350598609447479 3feab8cf751eb852"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "5016 40b3980000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "manchuBow"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "lightTan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "bald"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#6b4a2a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "hazel"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "5"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "4 4010000000000000"
+    },
+    {
+     "path": "outfit.paint",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.paint.armor.cloth",
+     "kind": "string",
+     "text": "#e8e3d7"
+    },
+    {
+     "path": "outfit.paint.armor.cloth2",
+     "kind": "string",
+     "text": "#d8d3c6"
+    },
+    {
+     "path": "outfit.paint.head.coif",
+     "kind": "string",
+     "text": "#e8e3d7"
+    },
+    {
+     "path": "outfit.colors",
+     "kind": "object",
+     "text": "1"
+    },
+    {
+     "path": "outfit.colors.top",
+     "kind": "string",
+     "text": "#c8c4ba"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9680189036453763 3feefa02c7a22222"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.8350598609447479 3feab8cf751eb852"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.12966541085089353 3fc098e04d837473"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 52,
+   "name": "Hūsun",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Hūsun"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "172 4065800000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "30 403e000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.8228961833566427 3fea552a6070a3d7"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4777 40b2a90000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "manchuBow"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "lightTan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "spiky"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#6b4a2a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "hazel"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0402907598608484 3ff0a507ec7eeeef"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.8228961833566427 3fea552a6070a3d7"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.12042944221863812 3fbed476c3cdf875"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 53,
+   "name": "Mergen",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Mergen"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "165 4064a00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "28 403c000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.8201086942479014 3fea3e54969eb852"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4300 40b0cc0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "manchuBow"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "tan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "fade"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#8a3a1c"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "brown"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "3 4008000000000000"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.033485708758235 3ff089284f800000"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.8201086942479014 3fea3e54969eb852"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.11299217867155553 3fbced0e30191e60"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 54,
+   "name": "Hūsun",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Hūsun"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "172 4065800000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "33 4040800000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.9549053486436606 3fee8e95a9666667"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "5139 40b4130000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "manchuBow"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "tan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "bald"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#8a3a1c"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "brown"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9663752239973595 3feeec8bbbd77778"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.9549053486436606 3fee8e95a9666667"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 55,
+   "name": "Gaha",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Gaha"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "173 4065a00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "32 4040000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.968292590379715 3feefc40be147ae2"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4991 40b37f0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "manchuBow"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "lightTan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "buzz"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#2a1a10"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "beard"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "brown"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "0 0000000000000000"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0378839349684617 3ff09b2c2f5bbbbc"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.968292590379715 3feefc40be147ae2"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.07999999999999999 3fb47ae147ae147a"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 56,
+   "name": "Sure",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Sure"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "168 4065000000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "26 403a000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.8377396078780294 3feacec34b4ccccd"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4404 40b1340000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "manchuBow"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "midLong"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#2a1a10"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "mustache"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "hazel"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "3 4008000000000000"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0082359432708472 3ff021bc03300000"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.8377396078780294 3feacec34b4ccccd"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.09549199363492712 3fb87229cdb11d39"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 57,
+   "name": "Gaha",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Gaha"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "174 4065c00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "30 403e000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "0.8490937022119761 3feb2bc68e47ae15"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "4802 40b2c20000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "manchuBow"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.5 3fe0000000000000"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "lightTan"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "buzz"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#2a1a10"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "none"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "brown"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "5"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bannerArmour"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "5 4014000000000000"
+    },
+    {
+     "path": "outfit.paint",
+     "kind": "object",
+     "text": "4"
+    },
+    {
+     "path": "outfit.paint.armor.cloth",
+     "kind": "string",
+     "text": "#385588"
+    },
+    {
+     "path": "outfit.paint.armor.cloth2",
+     "kind": "string",
+     "text": "#b82429"
+    },
+    {
+     "path": "outfit.paint.head.coif",
+     "kind": "string",
+     "text": "#385588"
+    },
+    {
+     "path": "outfit.paint.head.trim",
+     "kind": "string",
+     "text": "#b82429"
+    },
+    {
+     "path": "outfit.colors",
+     "kind": "object",
+     "text": "1"
+    },
+    {
+     "path": "outfit.colors.top",
+     "kind": "string",
+     "text": "#2f4573"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "1.0375025302326928 3ff0999c40cdddde"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "0.8490937022119761 3feb2bc68e47ae15"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.09415478685040511 3fb81a873248ca8f"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 58,
+   "name": "Yangguri",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "15"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Yangguri"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "176 4066000000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "large"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "36 4042000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "5562 40b5ba0000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "bayaraLance"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.53 3fe0f5c28f5c28f6"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "medium"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "cornrows"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#2a1a10"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "stubble"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "green"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bayara"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "mounted",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.08 3fb47ae147ae147b"
+    }
+   ]
+  },
+  {
+   "fight": "sarhu60",
+   "index": 59,
+   "name": "Mergen",
+   "faction": "manchu",
+   "second": "dao",
+   "leaves": [
+    {
+     "path": "",
+     "kind": "object",
+     "text": "16"
+    },
+    {
+     "path": "name",
+     "kind": "string",
+     "text": "Mergen"
+    },
+    {
+     "path": "sex",
+     "kind": "string",
+     "text": "male"
+    },
+    {
+     "path": "heightCm",
+     "kind": "number",
+     "text": "181 4066a00000000000"
+    },
+    {
+     "path": "frame",
+     "kind": "string",
+     "text": "large"
+    },
+    {
+     "path": "age",
+     "kind": "number",
+     "text": "44 4046000000000000"
+    },
+    {
+     "path": "exercise",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "calories",
+     "kind": "number",
+     "text": "5766 40b6860000000000"
+    },
+    {
+     "path": "style",
+     "kind": "string",
+     "text": "bayaraLance"
+    },
+    {
+     "path": "skill",
+     "kind": "number",
+     "text": "0.53 3fe0f5c28f5c28f6"
+    },
+    {
+     "path": "look",
+     "kind": "object",
+     "text": "6"
+    },
+    {
+     "path": "look.skinTone",
+     "kind": "string",
+     "text": "deep"
+    },
+    {
+     "path": "look.hairStyle",
+     "kind": "string",
+     "text": "bald"
+    },
+    {
+     "path": "look.hairColor",
+     "kind": "string",
+     "text": "#6b4a2a"
+    },
+    {
+     "path": "look.facialHair",
+     "kind": "string",
+     "text": "mustache"
+    },
+    {
+     "path": "look.eyeColor",
+     "kind": "string",
+     "text": "blue"
+    },
+    {
+     "path": "look.hairDealt",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "outfit",
+     "kind": "object",
+     "text": "3"
+    },
+    {
+     "path": "outfit.kind",
+     "kind": "string",
+     "text": "bayara"
+    },
+    {
+     "path": "outfit.design",
+     "kind": "number",
+     "text": "0 0000000000000000"
+    },
+    {
+     "path": "outfit.theme",
+     "kind": "string",
+     "text": "banners"
+    },
+    {
+     "path": "accessories",
+     "kind": "array",
+     "text": "0"
+    },
+    {
+     "path": "aptitude",
+     "kind": "number",
+     "text": "0.9747312956023961 3fef30ffafa00000"
+    },
+    {
+     "path": "mounted",
+     "kind": "bool",
+     "text": "true"
+    },
+    {
+     "path": "training",
+     "kind": "number",
+     "text": "1 3ff0000000000000"
+    },
+    {
+     "path": "bodyFat",
+     "kind": "number",
+     "text": "0.07999999999999999 3fb47ae147ae147a"
+    }
+   ]
+  }
+ ],
+ "events": [
+  {
+   "fight": "duel",
+   "frame": 96,
+   "kind": "accessory",
+   "fighter": 0,
+   "piece": "plume"
+  },
+  {
+   "fight": "duel",
+   "frame": 570,
+   "kind": "accessory",
+   "fighter": 1,
+   "piece": "crest"
+  },
+  {
+   "fight": "duel",
+   "frame": 745,
+   "kind": "severed",
+   "fighter": 1,
+   "piece": "elbow:l"
+  },
+  {
+   "fight": "2v2",
+   "frame": 256,
+   "kind": "accessory",
+   "fighter": 2,
+   "piece": "crest"
+  },
+  {
+   "fight": "2v2",
+   "frame": 1095,
+   "kind": "accessory",
+   "fighter": 0,
+   "piece": "plume"
+  }
+ ]
+}

@@ -12,7 +12,14 @@
 //   node unity/Tools~/replay.mjs --fight duel --hash recorded|plain   that hash alone, of a recorded or an unrecorded run
 //   node unity/Tools~/replay.mjs --list               the fights
 //
-// ---- HRPL format, version 6 (v5 to v1 below it) ------------------------------------------------------------------------------
+// ---- HRPL format, version 8 (v7 to v1 below it) ----------------------------------------------------------------------------
+// Version 8 (slice G5c, the face's life) is version 7 with an EXPR block at the end of each frame, after the last fighter's channels: for each
+// fighter drawn in full (BASE present), in order, exprrecord.mjs EXPR_BYTES (15) bytes: the ten expression weights of faceexpr.js, the face rig's
+// lid, mouth, brow and flush targets and the head's damage (exprrecord.mjs says what each is, and what is not recorded). v8 carries OUTFIT as v7 does.
+// Version 7 (slice G4-W0, the dress) is version 6 with each fighter's OUTFIT block after his HORSE block (dressrecord.mjs says what and
+// why: his faction, his second weapon, and his inputs as a typed value tree in the JS's key order: what the dress code reads) and the
+// events 'accessory' and 'severed' kept (a prop or helmet knocked off, a limb cut: a is the man it happened to, b is -1, text the piece,
+// dressrecord.mjs dressEventText). Files of versions 1 to 6 are still read; they have no OUTFIT block and none of those events.
 // Version 6 (slice G6, weapons and shields) is version 5 with a SHIELDS table after WEAPONS and, in each frame after the horse, the ARMS
 // channels (below): where src/weaponview.js updateArms puts each weapon and the shield. Files of versions 1 to 5 are still read; their
 // weapons and shields are drawn as G1 drew them. A fighter's channel count is 45 + 6 + 6 + 3 + horse (horse: 16 more in v4+) (+ 22 in v6).
@@ -32,7 +39,7 @@
 // The file is ONE gzip stream (Unity reads it with System.IO.Compression.GZipStream, no tool needed). Inside it, little-endian,
 // no padding:
 //
-//   "HRPL" u16 version(=6; 5: no SHIELDS table, no ARMS channels; 4: no place string; 3: no HORSE blocks, 2: no BASE blocks; 1: no BODY blocks) u16 0
+//   "HRPL" u16 version(=8; 7: no EXPR blocks; 6: no OUTFIT blocks; 5: no SHIELDS table, no ARMS channels; 4: no place string; 3: no HORSE blocks, 2: no BASE blocks; 1: no BODY blocks) u16 0
 //   f32 stepHz            the source's step rate (60: tools run think + step at 1/60 s)
 //   u16 stride            source steps per recorded frame (1: every step); one frame lasts stride / stepHz seconds
 //   u32 frames            frame 0 is the world as made (after any set piece), frame k the world after k * stride steps
@@ -56,6 +63,7 @@
 //           f64 lengths[10] (bodyrecord.mjs LENGTHS: ankle shank thigh trunk neckToHead hipSpan shoulderSpan upperArm forearmToFist
 //           headRadius), f64 segments[9][4] (bodyrecord.mjs SEGMENTS: trunk lUpperArm rUpperArm lForearm rForearm lThigh rThigh
 //           lShank rShank; each skinRadius muscleRadius tissue.muscle tissue.fat). Doubles: the loft is built from them exactly.
+//           OUTFIT (v7, written after the HORSE block below): str faction, str second, then his inputs as a value tree (dressrecord.mjs)
 //           BASE (v3): u8 present (1: a man drawn in full, so on the base body; 0: a crowd man, drawn on the loft's crowd skin, and
 //           nothing follows), then f64 scalars[28] (apart across wristToFist starve waste neckGirth shoulderKeep, family[7], relief[10],
 //           armForms[4]: bodyrecord.mjs baseScalars; bodyrecord.mjs baseRecord says what each is and where the source reads it) and
@@ -77,12 +85,13 @@
 //                            edge's way), in quantum units (zeros while none is held); its +x is y cross z. Then shield[4]: the shield's
 //                            +z xyz (the way it faces: its x and y are made from it and the up, as updateArms makes them), in quantum
 //                            units, and its index in SHIELDS + 1 (a plain integer; 0: none)
+//           then (v8) the EXPR block of the frame, above: EXPR_BYTES for each fighter drawn in full
 //   EVENTS  u32 count, each: u32 frame (the frame that first shows it), u8 kind (index in the kind table), i16 a, i16 b (fighter ids;
 //           -1: none), u16 text (index in the string table), i32 point[3] (quantum units; all 0 with no point)
 //           u8 kinds, each str; u16 strings, each str (u8 length)
 //
 // Only these events are kept (the ticker's: the blows and what they did): landed blocked parry deflect glance clash bladeBlock killed
-// disarmed unhorsed horseDown crash trod staggered shieldBroke weaponBroke legSevered.
+// disarmed unhorsed horseDown crash trod staggered shieldBroke weaponBroke legSevered, and (v7, the dress) accessory severed.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -90,7 +99,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { baseRecord, baseRecordSource, baseScalars, bodyRecord, bodyRecordSource, crowdTemplates, drawnInFull } from './bodyrecord.mjs';
+import { DRESS_EVENTS, dressEventText, dressRecord, dressRecordSource, encodeDress } from './dressrecord.mjs';
 import { horsePose, horseRecord } from './horserecord.mjs';
+import { exprBytes, exprFrame, exprRecordSource, newExpression, writeExpr } from './exprrecord.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
@@ -101,7 +112,7 @@ const argument = (name) => {
   return at >= 0 ? process.argv[at + 1] : undefined;
 };
 
-const VERSION = 6;
+const VERSION = 8;
 /** The channels a fighter has past his particles, weapons, shield centre and horse (v6): main weapon 9, off-hand weapon 9, shield 4. */
 const ARMS_CHANNELS = 22;
 // G8: the places the viewer draws as the page does (unity/Assets/Hacs/Viewer/Place; placegeom.mjs says where each comes from in render.js).
@@ -109,7 +120,7 @@ const PLACES_DRAWN = new Set(['ring', 'field', 'sarhu']);
 const STEP_HZ = 60;
 const QUANTUM = 0.001;
 const CORNER_COLOURS = { red: 0xc8262c, blue: 0x2457c5 };
-const KEPT = new Set(['landed', 'blocked', 'parry', 'deflect', 'glance', 'clash', 'bladeBlock', 'killed', 'disarmed', 'unhorsed', 'horseDown', 'crash', 'trod', 'staggered', 'shieldBroke', 'weaponBroke', 'legSevered']);
+const KEPT = new Set(['landed', 'blocked', 'parry', 'deflect', 'glance', 'clash', 'bladeBlock', 'killed', 'disarmed', 'unhorsed', 'horseDown', 'crash', 'trod', 'staggered', 'shieldBroke', 'weaponBroke', 'legSevered', ...DRESS_EVENTS]);
 const STATES = { up: 0, rising: 0, down: 1, out: 2 };
 
 // ---- A little-endian writer ---------------------------------------------------------------------------------------------------
@@ -129,6 +140,7 @@ class Writer {
   i8(v) { this.room(1); this.buffer.writeInt8(v, this.at); this.at += 1; }
   u16(v) { this.room(2); this.buffer.writeUInt16LE(v, this.at); this.at += 2; }
   i16(v) { this.room(2); this.buffer.writeInt16LE(v, this.at); this.at += 2; }
+  bytes(b) { this.room(b.length); b.copy(this.buffer, this.at); this.at += b.length; }
   u32(v) { this.room(4); this.buffer.writeUInt32LE(v >>> 0, this.at); this.at += 4; }
   i32(v) { this.room(4); this.buffer.writeInt32LE(v, this.at); this.at += 4; }
   f32(v) { this.room(4); this.buffer.writeFloatLE(v, this.at); this.at += 4; }
@@ -146,7 +158,7 @@ class Writer {
 // ---- The fights -----------------------------------------------------------------------------------------------------------------
 
 /** The pilot set; `steps` is the default length. Each make() returns { world, think, step? }: a world and how it thinks. */
-function fights(S) {
+export function fights(S) {
   const plain = (make) => () => {
     const world = make();
     return { world, think: (current, dt) => S.thinkAll(current, dt) };
@@ -186,7 +198,7 @@ function fights(S) {
   };
 }
 
-const PILOTS = ['duel', 'staff', '2v2', 'mounted', 'sarhu60'];
+export const PILOTS = ['duel', 'staff', '2v2', 'mounted', 'sarhu60'];
 
 // ---- What is drawn --------------------------------------------------------------------------------------------------------------
 
@@ -268,6 +280,8 @@ function fighterInfo(S, fighter, horse, template, full) {
     radii,
     horse: horse ? { coat: argb(horse.coat), withers: horse.withers, capsules: horse.shape.parts.length, legs: horse.shape.legs.length, radii: horse.shape.parts.map((part) => part.radius * horse.withers), record: horseRecord(horse) } : null,
     body: bodyRecord(S.bodyRecord, body),
+    // (encoded now, as the fight is made: the block is what the man wore at the start, whatever the fight does to his inputs)
+    dress: encodeDress(dressRecord(S.dressSource, body)),
     base: full ? baseRecord(S.baseSource, body) : null,
     template,
   };
@@ -289,13 +303,14 @@ const unit8 = (v) => Math.max(-127, Math.min(127, Math.round(v * 127)));
 
 // ---- Recording --------------------------------------------------------------------------------------------------------------------
 
-async function loadSource() {
+export async function loadSource() {
   const { loadSource: load } = await import('./probe/corpus.mjs');
   const S = await load();
   const outfits = await import('../../src/outfits.js');
   const skin = await import('../../src/skintones.js');
   const body = await import('../../src/body.js');
   const record = await bodyRecordSource((path) => import(new URL(`../../${path}`, import.meta.url).href));
+  const dressSource = await dressRecordSource((path) => import(new URL(`../../${path}`, import.meta.url).href));
   const baseSource = await baseRecordSource((path) => import(new URL(`../../${path}`, import.meta.url).href));
   // (G6: weaponview.js updateArms, run for the weapon's and the shield's matrices. It is view code and wants three.js and a page: the part of
   // three it calls is threelite.mjs, and the globals are in place only while it is imported and called, never while the fight steps.)
@@ -305,7 +320,8 @@ async function loadSource() {
     return { updateArms: weaponview.updateArms, boneFrames: rig.boneFrames, coherentFrames: rig.coherentFrames, PARTICLES: body.PARTICLES };
   });
   S_outfitOf = outfits.outfitOf;
-  return { ...S, outfitOf: outfits.outfitOf, lookSkinHex: skin.lookSkinHex, P: body.P, bodyRecord: record, baseSource, arms };
+  const expr = await exprRecordSource((path) => import(new URL(`../../${path}`, import.meta.url).href));
+  return { ...S, outfitOf: outfits.outfitOf, lookSkinHex: skin.lookSkinHex, P: body.P, bodyRecord: record, baseSource, dressSource, arms, expr };
 }
 
 const lite = await import('./threelite.mjs');
@@ -417,6 +433,12 @@ function record(S, key, { steps, men }) {
   // the shields held (a kind and the paint it takes: weaponview.js drawMounted), in the order first seen
   const shields = { keys: [], entries: [] };
   const armViews = world.fighters.map((fighter) => armsView(fighter));
+  // (v8, G5c: each man drawn in full has his face's state, created as main.js does, from his id: the viewer derives `fearParts` from the id, which is his index.)
+  const exprMen = world.fighters.map((_, index) => index).filter((index) => full[index]);
+  for (const index of exprMen) if (world.fighters[index].id !== index) throw new Error(`replay: fighter ${index} has id ${world.fighters[index].id}; the EXPR block's seeds are the indices`);
+  const exprStates = exprMen.map((index) => newExpression(S.expr, world.fighters[index]));
+  const exprBytesLog = [];
+  const exprExact = [];
 
   /** The ARMS channels of a fighter now (the format's): updateArms run on him, its matrices read. */
   const armsChannels = (fighter, view, time) => {
@@ -518,15 +540,26 @@ function record(S, key, { steps, men }) {
         previous[index][i] = value;
       });
     });
+    // (v8: the EXPR block, after the last fighter. Frame 0 is the state as created; each later frame steps the face by the frame's own time.)
+    const exact = [];
+    exprMen.forEach((index, at) => {
+      const frameValues = exprFrame(S.expr, exprStates[at], world.fighters[index], world, frame === 0 ? 0 : stride / STEP_HZ);
+      writeExpr(body, frameValues);
+      exprBytesLog.push(...exprBytes(frameValues));
+      exact.push({ weights: frameValues.weights.slice(), rig: { ...frameValues.rig } });
+    });
+    if (frame % 10 === 0 || frame === frames - 1) exprExact.push({ frame, men: exact });
   };
 
   const collect = (frame) => {
     for (; seen < world.events.length; seen += 1) {
       const event = world.events[seen];
       if (!KEPT.has(event.kind)) continue;
-      const a = event.attacker ?? event.fighter ?? -1;
-      const b = event.defender ?? event.other ?? -1;
-      const effect = event.effects?.[0] ?? event.target ?? '';
+      // (v7: a dress event is about the man it happened to, `fighter`; his attacker, if any, is not recorded)
+      const dress = DRESS_EVENTS.has(event.kind);
+      const a = dress ? event.fighter ?? -1 : event.attacker ?? event.fighter ?? -1;
+      const b = dress ? -1 : event.defender ?? event.other ?? -1;
+      const effect = dress ? dressEventText(event) : event.effects?.[0] ?? event.target ?? '';
       const point = event.point ?? [0, 0, 0];
       events.push({ frame, kind: kindOf(event.kind), a, b, text: textOf(String(effect)), point: point.map(quantise) });
     }
@@ -619,6 +652,8 @@ function record(S, key, { steps, men }) {
       out.u8(h.robot);
       out.f32(h.gallop);
     }
+    // OUTFIT (v7, dressrecord.mjs)
+    out.bytes(info.dress);
   }
   const frameBytes = body.done();
   out.room(frameBytes.length);
@@ -645,7 +680,9 @@ function record(S, key, { steps, men }) {
     events: events.map((event) => ({ frame: event.frame, kind: kinds[event.kind], a: event.a, b: event.b, text: texts[event.text], point: event.point })),
     samples: [...sampleFrames].map(([frame, list]) => ({ frame, fighters: list })),
   };
-  return { bytes: gz, raw: out.at, frames, fighters: infos.length, events: events.length, golden, hash: S.worldHash(world) };
+  // (what the JS had for the EXPR blocks, for golden/faceexpr.mjs: every frame's bytes, and the exact numbers every tenth frame)
+  const expr = { men: exprMen, frames, bytes: Buffer.from(exprBytesLog.map((v) => v & 255)).toString('base64'), exact: exprExact };
+  return { bytes: gz, raw: out.at, frames, fighters: infos.length, events: events.length, golden, expr, hash: S.worldHash(world) };
 }
 
 // ---- Main -------------------------------------------------------------------------------------------------------------------------
@@ -682,6 +719,12 @@ async function main() {
     console.log(hashOf === 'plain' ? plainHash(S, wanted, options) : record(S, wanted, options).hash);
     return;
   }
+  if (process.argv.includes('--expr')) {
+    // (G5c: the exact numbers of the fight's EXPR blocks as JSON on stdout, for golden/faceexpr.mjs: it does not write the replay.)
+    if (!wanted) throw new Error('replay: --expr needs --fight');
+    process.stdout.write(JSON.stringify(record(S, wanted, { steps, men: men && wanted.startsWith('sarhu') ? men : 0 }).expr));
+    return;
+  }
   const keys = wanted ? [wanted] : PILOTS;
   if (!process.argv.includes('--stdout')) mkdirSync(outDir, { recursive: true });
   for (const key of keys) {
@@ -701,4 +744,5 @@ async function main() {
   }
 }
 
-await main();
+// (Run as a script, not when a golden tool imports `fights`, `PILOTS` and `loadSource` to build the pilots' worlds as the recorder does.)
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

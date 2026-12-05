@@ -1,0 +1,277 @@
+// What the Unity viewer draws a man's helmet, plume, crest and scabbard with (slice G4-W2): the JS page's own meshes, built once here for the men of the pilot
+// fights and written as one data file. src/wardrobe.js buildHeadgear (the sallet and bevor, the kabuto with its menpo mask and haguma plume), buildHeadProp (the
+// knight's plume, the samurai's crest) and buildSwinging (the dagger's and the wakizashi's scabbard, buildSheath) run unchanged, with THREE the part of three.js r128
+// written out in threelite.mjs and with the helmets' sheets "loaded" by a stub Image, so helmMapsReady() is true and the page's own helmet is built, not the
+// fallback Node would draw (helmmaps.js helmMapsReady wants an Image and a document). The sheets' pixels are not read by any geometry: the stub only records which
+// sheet (and which of its maps) a material wears; the pixels are unity/Tools~/convert-helmsheets.mjs's.
+//
+// A man's pieces are baked in the frame of what carries them, as render.js builds them:
+//   anchor 0, the head's group: headView.group, which updateFighterView sets from the head bone's frame, its origin moved down the bone's y by headRadius * HEAD_SEAT,
+//           and scaled by HEAD_SCALE (render.js:4822). The helmet is a child of it with HELM_SPAN's scale (render.js:2801; `widen` is 1: it needs the drawn head's breadth, G5's),
+//           and so are the worn props. NOT carried: headfit.js fitHeadgear (it measures the drawn head's mesh: G5's; the page skips it too for a closed helm).
+//   anchor 1, the hips' group: the pelvis bone's frame with its origin at the pelvis particle (render.js:4826), which the scabbards hang from.
+// What each builder returns is a tree of meshes; it is flattened to one mesh a piece (a piece: a group of the man, one sheet, one way of lighting it): every mesh's
+// vertices carried to the anchor's frame by its world matrix (positions, and normals by the inverse transpose), an InstancedMesh expanded, a double-sided material drawn
+// as two single-sided sets of triangles (the back one reversed, its normals turned, its colour's alpha 255), per-vertex albedo (a geometry's `color` attribute times the
+// material's colour), roughness (x100) and metalness (x255).
+//
+// Not carried: the ink outlines (`userData.outline`), the toon material's bands (the Unity shader lights it as a plain material), the steel's reflection (`envMap`), the
+// swing of the shikoro, the haguma plume and the hanging mail (they are drawn at rest: the page moves them with the head, pagodaSwing, maneSwing, hangingSwing),
+// `armourDecorMaterial`'s brass decoration over the steel (a shader on the page; the knight's brass bands), the cloth atlas of `clothPropMaterial` on a hat's cloth.
+//
+// File format (little endian, one gzip stream, mtime 0): "HHMB" u16 version(1) u16 pieces; each piece:
+//   str key (u8 length, UTF-8: "<man>:<group>:<n>"), u8 anchor (0 head, 1 hips), str group ("headgear", "prop:plume", "prop:crest", "sheath", "hilt:<weapon>"),
+//   str sheet ("" none), u8 mode (0 plain; 1 helm sheet: albedo x colour, normal, orm, the normal's alpha < 0.5 cut away; 2 lacquer war mask: helmmaps.js maskMaterial;
+//   3 steel war mask: maskSteelMaterial), u8 relief (normal scale x100), u8 flags (bit 0: the normal's alpha < 0.5 is cut away; the war masks always cut), u32 maskTint (0xRRGGBB, mode 2), u32 vertices, u32 indices,
+//   then f32 positions[3n], f32 normals[3n], f32 uv[2n], u8 rgba[4n] (albedo sRGB bytes; alpha 255: a back face, modes 2 and 3), u8 rough[n] (x100), u8 metal[n] (x255),
+//   u16 or u32 indices (u16 while n <= 65535). All in the JS world's axes, z not mirrored (the viewer mirrors it, as it does every JS mesh).
+
+import { gzipSync } from 'node:zlib';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { makeDocument, makeThree, Matrix4, state, Vector3 } from './threelite.mjs';
+
+const ROOT = join(import.meta.dirname, '..', '..');
+export const MESH_VERSION = 1;
+export const CORNER_COLORS = { red: 0xc8262c, blue: 0x2457c5 };
+const f32 = Math.fround;
+const byte = (v) => Math.max(0, Math.min(255, Math.round(v)));
+
+let source = null;
+/** The page's modules, loaded once with THREE, `document` and a stub `Image` in place (they stay: the builders read them when they run). */
+export async function loadHelmetSource() {
+  if (source) return source;
+  globalThis.THREE = makeThree();
+  globalThis.document = makeDocument();
+  const sheets = new Map();
+  // A stub Image: setting src "loads" at once, and remembers which sheet and map the data URL is (helmmaps.js helmMapSheet: image.onload sets texture.image).
+  globalThis.Image = class StubImage {
+    set src(value) {
+      this._src = value;
+      this.width = 512;
+      this.height = 512;
+      this.sheet = sheets.get(value) ?? null;
+      if (typeof this.onload === 'function') this.onload();
+    }
+    get src() { return this._src; }
+  };
+  const W = await import(pathToFileURL(join(ROOT, 'src', 'wardrobe.js')).href);
+  await import(pathToFileURL(join(ROOT, 'src', 'knighthelms.js')).href);
+  const { HELM_MAP_DATA } = await import(pathToFileURL(join(ROOT, 'src', 'helmmaps-data.js')).href);
+  for (const [name, data] of Object.entries(HELM_MAP_DATA)) {
+    for (const kind of ['albedo', 'normal', 'orm']) sheets.set(`data:image/webp;base64,${data[kind]}`, { name, kind });
+  }
+  const forms = await import(pathToFileURL(join(ROOT, 'src', 'helmforms.js')).href);
+  const base = await import(pathToFileURL(join(ROOT, 'src', 'basebody.js')).href);
+  source = { W, HELM_SPAN: forms.HELM_SPAN, BASE_BODY: base.BASE_BODY };
+  return source;
+}
+
+/** render.js:105-109. */
+export function headSeat(BASE_BODY) {
+  const { size, smaller, seat, lift } = BASE_BODY.head;
+  return { scale: size * (1 - smaller), seat: seat - lift };
+}
+
+/** A material as the viewer needs it: its colour, roughness, metalness, sheet, mode, cut, relief, side. */
+function materialOf(material) {
+  const image = material.map?.image;
+  const sheet = image?.sheet ?? null;
+  let mode = 0;
+  let tint = 0;
+  let cut = false;
+  const key = typeof material.customProgramCacheKey === 'function' ? material.customProgramCacheKey() : '';
+  if (sheet) {
+    if (key === 'war-mask') { mode = 2; tint = material.userData.crowdColor ?? 0; } else if (key === 'war-mask-steel') mode = 3; else mode = 1;
+    cut = key === 'helm-cut';
+  }
+  const toon = Boolean(material.isMeshToonMaterial);
+  const roughness = toon ? material.userData.wetRough ?? 0.6 : material.roughness;
+  return {
+    hex: material.color.getHex(),
+    rough: byte(roughness * 100),
+    metal: byte((toon ? 0 : material.metalness ?? 0) * 255),
+    sheet: sheet?.name ?? '',
+    mode,
+    tint,
+    relief: mode === 3 ? 80 : 100,
+    cut,
+    double: material.side === 2,
+    opaque: !(material.transparent && material.opacity < 1),
+  };
+}
+
+const runsOf = (geometry, total) => (geometry.groups?.length ? geometry.groups.map((g) => [g.start, Math.min(g.count, total - g.start), g.materialIndex ?? 0]) : [[0, total, 0]]);
+
+/** Flatten a built object (updateMatrixWorld done) into pieces, one per (sheet, mode, tint, relief) class of its meshes' materials. */
+function flatten(root, accept = null) {
+  root.updateMatrixWorld();
+  const classes = new Map();
+  const classOf = (m) => {
+    const id = `${m.sheet}|${m.mode}|${m.tint}|${m.relief}|${m.cut}`;
+    if (!classes.has(id)) classes.set(id, { sheet: m.sheet, mode: m.mode, tint: m.tint, relief: m.relief, cut: m.cut, positions: [], normals: [], uvs: [], colours: [], rough: [], metal: [], indices: [] });
+    return classes.get(id);
+  };
+  const emit = (geometry, matrixWorld, materials, instance) => {
+    const matrix = instance ? new Matrix4().multiplyMatrices(matrixWorld, instance) : matrixWorld;
+    const e = matrix.elements;
+    const a = e[0], b = e[4], c = e[8], d = e[1], f = e[5], g = e[9], h = e[2], i = e[6], j = e[10];
+    const det = a * (f * j - g * i) - b * (d * j - g * h) + c * (d * i - f * h);
+    const inv = det === 0 ? 0 : 1 / det;
+    const n = [(f * j - g * i) * inv, (g * h - d * j) * inv, (d * i - f * h) * inv, (c * i - b * j) * inv, (a * j - c * h) * inv, (b * h - a * i) * inv, (b * g - c * f) * inv, (c * d - a * g) * inv, (a * f - b * d) * inv];
+    const position = geometry.attributes.position, normal = geometry.attributes.normal, uv = geometry.attributes.uv, colour = geometry.attributes.color;
+    const count = position.count;
+    const v = new Vector3();
+    const mats = materials.map(materialOf);
+    const copies = new Map();
+    const copy = (materialIndex, back) => {
+      const key = materialIndex * 2 + (back ? 1 : 0);
+      if (copies.has(key)) return copies.get(key);
+      const m = mats[Math.min(materialIndex, mats.length - 1)];
+      const piece = classOf(m);
+      const at = piece.positions.length / 3;
+      const mat = materials[Math.min(materialIndex, materials.length - 1)];
+      for (let k = 0; k < count; k += 1) {
+        v.set(position.getX(k), position.getY(k), position.getZ(k)).applyMatrix4(matrix);
+        piece.positions.push(f32(v.x), f32(v.y), f32(v.z));
+        const nx = normal.getX(k), ny = normal.getY(k), nz = normal.getZ(k);
+        let x = n[0] * nx + n[1] * ny + n[2] * nz, y = n[3] * nx + n[4] * ny + n[5] * nz, z = n[6] * nx + n[7] * ny + n[8] * nz;
+        const l = Math.sqrt(x * x + y * y + z * z) || 1;
+        x /= l; y /= l; z /= l;
+        if (back) { x = -x; y = -y; z = -z; }
+        piece.normals.push(f32(x), f32(y), f32(z));
+        piece.uvs.push(uv ? f32(uv.getX(k)) : 0, uv ? f32(uv.getY(k)) : 0);
+        let r = (m.hex >> 16) & 255, gC = (m.hex >> 8) & 255, bC = m.hex & 255;
+        if (mat.vertexColors && colour) { r = byte(r * colour.getX(k)); gC = byte(gC * colour.getY(k)); bC = byte(bC * colour.getZ(k)); }
+        piece.colours.push(r, gC, bC, back ? 255 : 0);
+        piece.rough.push(m.rough);
+        piece.metal.push(m.metal);
+      }
+      copies.set(key, at);
+      return at;
+    };
+    const index = geometry.index ? geometry.index.array : null;
+    const total = index ? index.length : count;
+    const mirrored = det < 0;
+    for (const [start, runCount, groupMaterial] of runsOf(geometry, total)) {
+      const materialIndex = Math.min(groupMaterial, mats.length - 1);
+      const m = mats[materialIndex];
+      if (!m.opaque) throw new Error('helmetbake: a translucent material (not carried)');
+      const piece = classOf(m);
+      for (const back of m.double ? [false, true] : [false]) {
+        const at = copy(materialIndex, back);
+        for (let t = start; t + 2 < start + runCount; t += 3) {
+          const tri = index ? [index[t], index[t + 1], index[t + 2]] : [t, t + 1, t + 2];
+          const flip = back !== mirrored;
+          piece.indices.push(at + tri[0], at + (flip ? tri[2] : tri[1]), at + (flip ? tri[1] : tri[2]));
+        }
+      }
+    }
+  };
+  root.traverse((object) => {
+    if (!object.isMesh || object.userData.outline) return;
+    for (let p = object; p; p = p.parent) if (p.visible === false) return;
+    if (accept && !accept(object)) return;
+    const materials = [].concat(object.material ?? []);
+    if (object.isInstancedMesh) {
+      for (let k = 0; k < object.count; k += 1) emit(object.geometry, object.matrixWorld, materials, new Matrix4().fromArray(object.instanceMatrix.array, k * 16));
+    } else emit(object.geometry, object.matrixWorld, materials, null);
+  });
+  return [...classes.values()].filter((piece) => piece.indices.length > 0);
+}
+
+/**
+ * One man's pieces. `fighter` is a world's fighter (body, corner); returns { key, headRadius, heightM, pieces: [{ key, anchor, group, sheet, mode, ... arrays }] } in the
+ * order head gear, head props (the body's accessories, in order), then the hips' scabbards and their hilts.
+ */
+export async function bakeMan(key, fighter) {
+  const { W, HELM_SPAN, BASE_BODY } = await loadHelmetSource();
+  const { scale: headScale, seat } = headSeat(BASE_BODY);
+  const body = fighter.body;
+  const corner = CORNER_COLORS[fighter.corner];
+  const THREE = globalThis.THREE;
+  state.building = true;
+  try {
+    const dress = W.dressFor(body.inputs, corner);
+    // render.js:2756-2757, 2748: the colours of the dress and the plain steel of the man's armour (its role colour)
+    const skin = new THREE.Color(0xc8a080);
+    const colors = W.roleColors(dress, skin);
+    const garmentColors = { ...colors, accent: dress.feet.accent };
+    const plainSteel = W.steelMaterial(null, { vertexColors: false, color: colors.steel });
+    const pieceDecor = dress.armor?.decor ?? dress.head?.decor;
+    if (pieceDecor) plainSteel.userData.decor = pieceDecor;
+    const pieces = [];
+    const add = (anchor, group, root, accept = null) => {
+      flatten(root, accept).forEach((piece, n) => pieces.push({ key: `${key}:${group}:${n}`, anchor, group, ...piece }));
+    };
+    const head = new THREE.Group();
+    const headgear = W.buildHeadgear(body, dress.head, garmentColors, plainSteel, corner, { lowDetail: false });
+    if (headgear) {
+      const [spanX, spanY, spanZ] = HELM_SPAN[dress.head?.kind] ?? [1, 1, 1];
+      headgear.group.scale.set(spanX, spanY, spanZ);
+      head.add(headgear.group);
+      add(0, 'headgear', head);
+      head.remove(headgear.group);
+    }
+    for (const kind of body.inputs.accessories ?? []) {
+      const worn = W.buildHeadProp(kind, body, dress, garmentColors, plainSteel, corner);
+      if (!worn) continue;
+      head.add(worn);
+      add(0, `prop:${kind}`, head);
+      head.remove(worn);
+    }
+    const hips = new THREE.Group();
+    const collar = new THREE.Group();
+    W.buildSwinging(body, dress, collar, hips, corner);
+    // the scabbards, then each hilt apart (render.js:4767 hides a hilt while its weapon is in the man's hand)
+    const hilts = hips.userData.hilts ?? [];
+    add(1, 'sheath', hips, (object) => !hilts.some((hilt) => isInside(object, hilt)));
+    for (const hilt of hilts) add(1, `hilt:${hilt.userData.sheathHilt}`, hips, (object) => isInside(object, hilt));
+    return { key, headRadius: body.lengths.headRadius, heightM: body.heightM, headScale, headSeat: seat, kinds: { head: dress.head?.kind ?? '', design: dress.head?.design ?? '' }, pieces };
+  } finally {
+    state.building = false;
+  }
+}
+
+function isInside(object, ancestor) {
+  for (let p = object; p; p = p.parent) if (p === ancestor) return true;
+  return false;
+}
+
+/** The data file's bytes (gzip) for these men's pieces. */
+export function encode(men) {
+  const parts = [];
+  const all = men.flatMap((man) => man.pieces);
+  const header = Buffer.alloc(8);
+  header.write('HHMB', 0, 'latin1');
+  header.writeUInt16LE(MESH_VERSION, 4);
+  header.writeUInt16LE(all.length, 6);
+  parts.push(header);
+  const str = (text) => {
+    const bytes = Buffer.from(text, 'utf8');
+    return Buffer.concat([Buffer.from([bytes.length]), bytes]);
+  };
+  for (const piece of all) {
+    const n = piece.positions.length / 3;
+    const wide = n > 65535;
+    const fixed = Buffer.alloc(4 + 4 + 4);
+    fixed.writeUInt8(piece.anchor, 0);
+    fixed.writeUInt8(piece.mode, 1);
+    fixed.writeUInt8(piece.relief, 2);
+    fixed.writeUInt8(piece.cut ? 1 : 0, 3);
+    fixed.writeUInt32LE(piece.tint >>> 0, 4);
+    fixed.writeUInt32LE(n, 8);
+    parts.push(str(piece.key), str(piece.group), str(piece.sheet), fixed);
+    const count = Buffer.alloc(4);
+    count.writeUInt32LE(piece.indices.length);
+    parts.push(count);
+    parts.push(Buffer.from(Float32Array.from(piece.positions).buffer));
+    parts.push(Buffer.from(Float32Array.from(piece.normals).buffer));
+    parts.push(Buffer.from(Float32Array.from(piece.uvs).buffer));
+    parts.push(Buffer.from(Uint8Array.from(piece.colours).buffer));
+    parts.push(Buffer.from(Uint8Array.from(piece.rough).buffer));
+    parts.push(Buffer.from(Uint8Array.from(piece.metal).buffer));
+    parts.push(Buffer.from((wide ? Uint32Array : Uint16Array).from(piece.indices).buffer));
+  }
+  return gzipSync(Buffer.concat(parts), { level: 9 });
+}

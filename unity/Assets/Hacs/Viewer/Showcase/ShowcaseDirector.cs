@@ -1,0 +1,345 @@
+using System;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using Hacs.Sim;
+
+namespace Hacs.Viewer.Showcase
+{
+    /// <summary>The fixed cinematic shots of the showcase (the first is the viewer's own orbit camera).</summary>
+    public enum ShotKind { Orbit, LowClose, OverShoulder, Tracking, Wide }
+
+    /// <summary>
+    /// The showcase look (slice S1): the same battle viewer drawn through the Universal Render Pipeline, lit by a sun with cascaded soft shadows, a procedural sky,
+    /// an ambient light, fog and a reflection probe, graded by a Volume (ACES, bloom, white balance, vignette, grain) with depth of field on the close shots,
+    /// and shown through a few cinematic cameras. It stands beside the viewer and changes none of its drawing: the viewer is given the URP materials by the
+    /// scene (Configure), and calls back when a fight is opened (the light a place sets is put back as the showcase's) and after it has placed its camera (a
+    /// shot moves it). Keys: L next look, C next shot, P post effects on and off; buttons at the top left do the same.
+    /// </summary>
+    [DisallowMultipleComponent]
+    [DefaultExecutionOrder(-50)]
+    public sealed class ShowcaseDirector : MonoBehaviour
+    {
+        [SerializeField] private BattleViewer viewer;
+        [SerializeField] private Light sun;
+        [SerializeField] private ReflectionProbe probe;
+        [SerializeField] private Volume lookVolume;
+        [SerializeField] private VolumeProfile[] lookProfiles = Array.Empty<VolumeProfile>();
+        [SerializeField] private Material[] skyboxes = Array.Empty<Material>();
+
+        private Volume _dofVolume;
+        private DepthOfField _dof;
+        private int _look;
+        private ShotKind _shot = ShotKind.Orbit;
+        private bool _post = true;
+        private bool _snapShot = true;
+        private int _lastFrame = -1;
+        private Vector3 _eye, _eyeVelocity, _aim;
+        private int _probeDue;
+        private GUIStyle _button;
+
+        public int Look => _look;
+        public ShotKind Shot => _shot;
+        public BattleViewer Viewer => viewer;
+        public static readonly string[] ShotNames = { "Orbit", "Low close", "Over the shoulder", "Tracking", "Wide" };
+
+        public void Configure(BattleViewer v, Light sunLight, ReflectionProbe reflection, Volume volume, VolumeProfile[] profiles, Material[] skies)
+        {
+            viewer = v; sun = sunLight; probe = reflection; lookVolume = volume; lookProfiles = profiles; skyboxes = skies;
+        }
+
+        [SerializeField] private RenderPipelineAsset pipeline;
+        private int _qualityBefore = -1;
+        private bool _begun;
+
+        public void ConfigurePipeline(RenderPipelineAsset asset) => pipeline = asset;
+
+        /// <summary>
+        /// The showcase draws with its own quality level ("Showcase", whose render pipeline is the URP asset); the project's other levels, the parity look's, have none.
+        /// The scene puts it on as it opens, and puts the level back when it closes.
+        /// </summary>
+        private void Awake() => Begin();
+
+        /// <summary>Put the showcase on (idempotent; a scene that is playing does it as it opens, the editor captures call it).</summary>
+        public void Begin()
+        {
+            if (_begun || viewer == null) return;
+            _begun = true;
+            string[] names = QualitySettings.names;
+            int at = Array.IndexOf(names, "Showcase");
+            _qualityBefore = QualitySettings.GetQualityLevel();
+            if (at >= 0) QualitySettings.SetQualityLevel(at, true);
+            if (pipeline != null) QualitySettings.renderPipeline = pipeline;
+            viewer.Opened += OnOpened;
+            viewer.AfterCameraPlaced = Place;
+            var camera = viewer.ViewCamera;
+            if (camera != null)
+            {
+                var data = camera.GetUniversalAdditionalCameraData();
+                data.renderPostProcessing = true;
+                data.renderShadows = true;
+                data.antialiasing = AntialiasingMode.None; // (the URP asset's MSAA does it)
+                data.volumeLayerMask = ~0;
+                data.requiresDepthTexture = true;
+            }
+            var dofObject = new GameObject("Showcase depth of field") { hideFlags = HideFlags.DontSave };
+            dofObject.transform.SetParent(transform, false);
+            _dofVolume = dofObject.AddComponent<Volume>();
+            _dofVolume.isGlobal = true;
+            _dofVolume.priority = 10;
+            _dofVolume.weight = 0;
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            profile.hideFlags = HideFlags.DontSave;
+            _dof = profile.Add<DepthOfField>(true);
+            _dof.mode.Override(DepthOfFieldMode.Bokeh);
+            _dof.bladeCount.Override(7);
+            _dof.bladeCurvature.Override(0.65f);
+            _dofVolume.sharedProfile = profile;
+            ApplyLook();
+        }
+
+        private void OnDestroy() => End();
+
+        /// <summary>Take the showcase off: the viewer's hooks, the depth of field volume, the quality level as it was.</summary>
+        public void End()
+        {
+            if (!_begun) return;
+            _begun = false;
+            if (viewer != null)
+            {
+                viewer.Opened -= OnOpened;
+                viewer.AfterCameraPlaced = null;
+            }
+            if (_dofVolume != null) { if (Application.isPlaying) Destroy(_dofVolume.gameObject); else DestroyImmediate(_dofVolume.gameObject); }
+            if (_qualityBefore >= 0) QualitySettings.SetQualityLevel(_qualityBefore, true);
+            QualitySettings.renderPipeline = null;
+        }
+
+        // ---- looks
+
+        public void SetLook(int look)
+        {
+            _look = ((look % ShowcaseLooks.Count) + ShowcaseLooks.Count) % ShowcaseLooks.Count;
+            ApplyLook();
+        }
+
+        public void NextLook() => SetLook(_look + 1);
+
+        public void SetShot(ShotKind shot)
+        {
+            _shot = shot;
+            _snapShot = true;
+            if (shot == ShotKind.Orbit) { viewer.ViewCamera.fieldOfView = OrbitRig.FieldOfView; if (_dofVolume != null) _dofVolume.weight = 0; }
+        }
+
+        public void NextShot() => SetShot((ShotKind)(((int)_shot + 1) % Enum.GetValues(typeof(ShotKind)).Length));
+
+        public void SetPost(bool on)
+        {
+            _post = on;
+            viewer.ViewCamera.GetUniversalAdditionalCameraData().renderPostProcessing = on;
+        }
+
+        /// <summary>Frames still to be drawn before the reflection probe's capture of the new sky is in (editor captures wait for it).</summary>
+        public bool ProbeSettled => _probeDue <= 0;
+
+        public void Tick() { if (_probeDue > 0) _probeDue--; }
+
+        private void OnOpened(BattleViewer v)
+        {
+            ApplyLook();
+            _snapShot = true;
+        }
+
+        /// <summary>
+        /// Put the look's sun, sky, ambient light, fog and post effects on: the viewer's own lighting for a place (the key spot, the rim, the page's sun and fog)
+        /// is turned off, since the showcase lights the place as itself.
+        /// </summary>
+        public void ApplyLook()
+        {
+            if (viewer == null) return;
+            ShowcaseLook l = ShowcaseLooks.Spec(_look);
+            foreach (Light other in FindObjectsByType<Light>()) if (other != sun) other.enabled = false;
+            sun.enabled = true;
+            sun.type = LightType.Directional;
+            sun.color = l.SunColour;
+            sun.intensity = l.SunIntensity;
+            sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = l.ShadowStrength;
+            sun.shadowBias = 0.02f;
+            sun.shadowNormalBias = 0.5f;
+            sun.transform.rotation = Quaternion.Euler(l.SunElevation, l.SunAzimuth, 0f);
+            RenderSettings.sun = sun;
+
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = l.AmbientSky;
+            RenderSettings.ambientEquatorColor = l.AmbientEquator;
+            RenderSettings.ambientGroundColor = l.AmbientGround;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = l.FogColour;
+            RenderSettings.fogDensity = l.FogDensity;
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+            RenderSettings.reflectionIntensity = 1f;
+
+            if (_look < skyboxes.Length && skyboxes[_look] != null) RenderSettings.skybox = skyboxes[_look];
+            viewer.ViewCamera.clearFlags = CameraClearFlags.Skybox;
+            viewer.ViewCamera.backgroundColor = l.FogColour;
+
+            if (lookVolume != null && _look < lookProfiles.Length) lookVolume.sharedProfile = lookProfiles[_look];
+            if (probe != null)
+            {
+                probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Realtime;
+                probe.refreshMode = UnityEngine.Rendering.ReflectionProbeRefreshMode.ViaScripting;
+                probe.timeSlicingMode = UnityEngine.Rendering.ReflectionProbeTimeSlicingMode.NoTimeSlicing;
+                probe.RenderProbe();
+                _probeDue = 2;
+            }
+        }
+
+        // ---- the shots
+
+        /// <summary>After the viewer has placed its orbit camera: put a cinematic shot's camera in its place and set its depth of field.</summary>
+        private void Place(BattleViewer v)
+        {
+            if (_shot == ShotKind.Orbit) return;
+            FrameBuffer frame = v.Drawn;
+            IFrameSource source = v.Source;
+            if (frame == null || source == null) return;
+            if (_lastFrame >= 0 && Mathf.Abs(frame.Frame - _lastFrame) > 90) _snapShot = true;
+            _lastFrame = frame.Frame;
+
+            // who is in the shot: the first man up of each corner, and the opposite man nearest him; the fight's centre and the two armies'
+            Vector3 centre = Vector3.zero, red = Vector3.zero, blue = Vector3.zero;
+            int up = 0, redUp = 0, blueUp = 0, a = -1;
+            float spread = 0;
+            for (int i = 0; i < frame.FighterCount; i++)
+            {
+                if (FrameFlags.State(frame.Flags[i]) == FrameFlags.Out) continue;
+                Vector3 p = frame.Particle(i, P.Pelvis);
+                centre += p; up++;
+                if (source.Fighter(i).Corner == 0) { red += p; redUp++; if (a < 0) a = i; }
+                else { blue += p; blueUp++; }
+            }
+            if (up == 0) return;
+            centre /= up;
+            for (int i = 0; i < frame.FighterCount; i++)
+                if (FrameFlags.State(frame.Flags[i]) != FrameFlags.Out) spread = Mathf.Max(spread, Flat(frame.Particle(i, P.Pelvis) - centre).magnitude);
+            if (redUp > 0) red /= redUp; else red = centre;
+            if (blueUp > 0) blue /= blueUp; else blue = centre;
+            int b = -1;
+            if (a >= 0)
+            {
+                float best = float.MaxValue;
+                Vector3 pa = frame.Particle(a, P.Pelvis);
+                for (int i = 0; i < frame.FighterCount; i++)
+                {
+                    if (FrameFlags.State(frame.Flags[i]) == FrameFlags.Out || source.Fighter(i).Corner == source.Fighter(a).Corner) continue;
+                    float d = Flat(frame.Particle(i, P.Pelvis) - pa).sqrMagnitude;
+                    if (d < best) { best = d; b = i; }
+                }
+            }
+            Vector3 pa2 = a >= 0 ? frame.Particle(a, P.Pelvis) : centre, pb2 = b >= 0 ? frame.Particle(b, P.Pelvis) : centre + Vector3.right;
+            Vector3 axis = Flat(pb2 - pa2);
+            if (axis.sqrMagnitude < 1e-4f) axis = Vector3.right;
+            axis.Normalize();
+            Vector3 side = new Vector3(axis.z, 0, -axis.x);   // to the right of a man looking down the axis
+            Vector3 mid = (pa2 + pb2) * 0.5f;
+            Camera camera = v.ViewCamera;
+
+            Vector3 eye, aim;
+            float fov, aperture, focal, weight;
+            switch (_shot)
+            {
+                case ShotKind.LowClose:
+                {
+                    float sep = Flat(pb2 - pa2).magnitude;
+                    float d = Mathf.Clamp(sep * 0.75f + 1.7f, 2.4f, 5f);
+                    aim = mid + Vector3.up * 0.5f;
+                    eye = new Vector3(mid.x, Mathf.Min(pa2.y, pb2.y) - 0.5f, mid.z) + side * d + axis * (-0.35f * d);
+                    fov = 34f; aperture = 1.2f; focal = 85f; weight = 1f;
+                    break;
+                }
+                case ShotKind.OverShoulder:
+                {
+                    aim = pb2 + Vector3.up * 0.45f;
+                    eye = pa2 - axis * 1.55f + side * 0.45f + Vector3.up * 0.72f;
+                    fov = 36f; aperture = 2.0f; focal = 85f; weight = 1f;
+                    break;
+                }
+                case ShotKind.Tracking:
+                {
+                    // alongside the fight, as it moves: the camera follows with a lag, looking a little ahead of the pair
+                    float d = Mathf.Max(6.5f, spread * 1.6f + 5f);
+                    aim = mid + Vector3.up * 0.1f;
+                    eye = mid + side * d + Vector3.up * 0.2f;
+                    fov = 38f; aperture = 2.8f; focal = 55f; weight = 0.9f;
+                    break;
+                }
+                default:
+                {
+                    // wide: the two armies side on, from above and well back, the middle in focus and the near and far men soft
+                    Vector3 across = Flat(blue - red);
+                    if (across.sqrMagnitude < 1f) across = axis; across.Normalize();
+                    Vector3 view = new Vector3(across.z, 0, -across.x);
+                    float d = Mathf.Max(22f, spread * 1.9f + 8f);
+                    aim = centre;
+                    eye = centre + view * d + Vector3.up * Mathf.Max(4f, d * 0.13f);
+                    fov = 30f; aperture = 2.2f; focal = 85f; weight = 1f;
+                    break;
+                }
+            }
+
+            if (_snapShot) { _eye = eye; _aim = aim; _eyeVelocity = Vector3.zero; _snapShot = false; }
+            else
+            {
+                float smooth = _shot == ShotKind.Tracking || _shot == ShotKind.Wide ? 0.45f : 0.12f;
+                _eye = Vector3.SmoothDamp(_eye, eye, ref _eyeVelocity, smooth, float.MaxValue, Time.unscaledDeltaTime);
+                _aim = Vector3.Lerp(_aim, aim, 1f - Mathf.Pow(0.001f, Time.unscaledDeltaTime));
+            }
+            Transform t = camera.transform;
+            t.position = _eye;
+            t.rotation = Quaternion.LookRotation(_aim - _eye, Vector3.up);
+            camera.fieldOfView = fov;
+
+            if (_dof != null)
+            {
+                _dof.focusDistance.Override(Mathf.Max(0.5f, Vector3.Distance(_eye, _aim)));
+                _dof.aperture.Override(aperture);
+                _dof.focalLength.Override(focal);
+                _dofVolume.weight = weight;
+            }
+        }
+
+        private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0, v.z);
+
+        // ---- the controls (the viewer draws its own; these sit below them)
+
+        private void OnGUI()
+        {
+            if (viewer == null || viewer.Source == null) return;
+            float scale = Mathf.Max(1f, Screen.height / 720f);
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+            _button ??= new GUIStyle(GUI.skin.button) { fontSize = 12 };
+            GUILayout.BeginArea(new Rect(8, 36, 760, 28));
+            GUILayout.BeginHorizontal();
+            for (int i = 0; i < ShowcaseLooks.Count; i++)
+                if (GUILayout.Toggle(_look == i, ShowcaseLooks.Spec(i).Name, _button, GUILayout.Width(120))) { if (_look != i) SetLook(i); }
+            GUILayout.Space(12);
+            for (int i = 0; i < ShotNames.Length; i++)
+                if (GUILayout.Toggle((int)_shot == i, ShotNames[i], _button, GUILayout.Width(i == 2 ? 120 : 84))) { if ((int)_shot != i) SetShot((ShotKind)i); }
+            GUILayout.Space(12);
+            bool post = GUILayout.Toggle(_post, "Post", _button, GUILayout.Width(48));
+            if (post != _post) SetPost(post);
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
+            Event e = Event.current;
+            if (e.type == EventType.KeyDown)
+            {
+                if (e.keyCode == KeyCode.L) { NextLook(); e.Use(); }
+                else if (e.keyCode == KeyCode.C) { NextShot(); e.Use(); }
+                else if (e.keyCode == KeyCode.P) { SetPost(!_post); e.Use(); }
+            }
+        }
+    }
+}

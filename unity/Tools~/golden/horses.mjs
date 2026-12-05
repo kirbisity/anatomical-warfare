@@ -25,6 +25,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { f64, load, root } from './run.mjs';
 import { POSE_QUANTUM } from '../horserecord.mjs';
+import { skipDress } from '../dressrecord.mjs';
 
 const OUT = join(root, 'unity', 'Assets', 'Hacs', 'Viewer', 'Tests', 'Golden', 'horses.json');
 const REPLAYS = join(root, 'unity', 'Assets', 'Hacs', 'Viewer', 'Replays');
@@ -419,7 +420,7 @@ function readReplay(name) {
   if (raw.toString('latin1', 0, 4) !== 'HRPL') throw new Error(`${name}: not HRPL`);
   at = 4;
   const version = u16();
-  if (version !== 5 && version !== 6) throw new Error(`${name}: HRPL v${version}, this reads v5 and v6`);
+  if (version < 5 || version > 8) throw new Error(`${name}: HRPL v${version}, this reads v5 to v8`);
   u16();
   f32r();
   u16();
@@ -436,6 +437,7 @@ function readReplay(name) {
   if (version >= 6) { const shields = u8(); for (let i = 0; i < shields; i += 1) { str(); at += 4; } } // (v6, G6: the SHIELDS table)
   const count = u16();
   const fighters = [];
+  let exprMen = 0;
   for (let i = 0; i < count; i += 1) {
     str(); str(); u8();
     at += 6 * 4 + 9 * 4;
@@ -450,7 +452,7 @@ function readReplay(name) {
       f.channels += f.horse.points + 16;
     }
     at += 1 + 2 + (2 + 2 + 10 + 36) * 8;
-    if (u8()) at += (28 + 1950) * 8; // BASE (v3)
+    if (u8()) { at += (28 + 1950) * 8; exprMen += 1; } // BASE (v3); (v8, G5c: a man with one has an EXPR record of 15 bytes in each frame, skipped below)
     if (f.horse) {
       f.horse.id = u16();
       f.horse.breed = str();
@@ -460,6 +462,7 @@ function readReplay(name) {
       f.horse.robot = u8();
       f.horse.gallop = f32r();
     }
+    if (version >= 7) at = skipDress(raw, at); // OUTFIT (v7, G4-W0: dressrecord.mjs)
     fighters.push(f);
   }
   const state = fighters.map((f) => new Int32Array(f.channels));
@@ -476,6 +479,7 @@ function readReplay(name) {
       row.push(h ? { points: Array.from(state[f].subarray(60, 60 + h.points)), pose: Array.from(state[f].subarray(60 + h.points, 60 + h.points + 16)) } : null);
     }
     flags.push(rowFlags);
+    if (version >= 8) at += exprMen * 15;
     horses.push(row);
   }
   return { frames, fighters, quantum, flags, horses };

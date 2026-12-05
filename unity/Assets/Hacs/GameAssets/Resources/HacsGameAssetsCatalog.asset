@@ -1,0 +1,897 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3f25768a9bc8494d80b7447ef85effe, type: 3}
+  m_Name: HacsGameAssetsCatalog
+  m_EditorClassIdentifier: Hacs.GameAssets::Hacs.Assets.GameAssetsCatalog
+  items:
+  - key: battles/agincourt
+    asset: {fileID: 2800000, guid: e4fd96301f05d924c84ceb81c473172a, type: 3}
+  - key: battles/ainJalut
+    asset: {fileID: 2800000, guid: 9b5c33b87a8af35408ba0b2f6e8b7a5f, type: 3}
+  - key: battles/byeokjegwan
+    asset: {fileID: 2800000, guid: 091d34d34bbd3e94a9d8dd74ca1fa26e, type: 3}
+  - key: battles/cajamarca
+    asset: {fileID: 2800000, guid: edb5b8495795fe248b77e1f9f41c97bc, type: 3}
+  - key: battles/canton
+    asset: {fileID: 2800000, guid: c8d37a1783c88344bbe2f50773ada489, type: 3}
+  - key: battles/carrhae
+    asset: {fileID: 2800000, guid: f1cadc4e731a2a5439b7581cb826c893, type: 3}
+  - key: battles/catalaunian
+    asset: {fileID: 2800000, guid: a4bc87ceafb4e334ba00ded245285b3a, type: 3}
+  - key: battles/cerignola
+    asset: {fileID: 2800000, guid: 8c6f0843b483e4b4b8f87f8720526237, type: 3}
+  - key: battles/custom
+    asset: {fileID: 2800000, guid: be6cec6e8cf841e4c8b4387ed6783462, type: 3}
+  - key: battles/dunnottar
+    asset: {fileID: 2800000, guid: 8ea8afeed4634ca428cf0f7032dd8406, type: 3}
+  - key: battles/hattin
+    asset: {fileID: 2800000, guid: a8d9b99851ba50649abd6ccc4292d0da, type: 3}
+  - key: battles/legion
+    asset: {fileID: 2800000, guid: 726e16b2180f9f749a859c1493f71098, type: 3}
+  - key: battles/malta
+    asset: {fileID: 2800000, guid: 1030da8c3be2c73499e261f3ce7058a6, type: 3}
+  - key: battles/map-agincourt
+    asset: {fileID: 2800000, guid: eeb9f40674e8e5d4087b85989e71cd08, type: 3}
+  - key: battles/map-cajamarca
+    asset: {fileID: 2800000, guid: 1a922b839bc2bec42999207975b0164b, type: 3}
+  - key: battles/map-canaltown
+    asset: {fileID: 2800000, guid: 2b8ac8f34f7293e43a93cfd58e2823a6, type: 3}
+  - key: battles/map-carrhae
+    asset: {fileID: 2800000, guid: 7383c493df0e90e4287cb5de9dc0bab9, type: 3}
+  - key: battles/map-catalaunian
+    asset: {fileID: 2800000, guid: 34517a4266050b243a92eb215cb8c4a6, type: 3}
+  - key: battles/map-cerignola
+    asset: {fileID: 2800000, guid: 1e2dec664d777fb42b9f47394674c92a, type: 3}
+  - key: battles/map-coastFort
+    asset: {fileID: 2800000, guid: 5a44541e2657d1541a65e447918e0729, type: 3}
+  - key: battles/map-coastVillage
+    asset: {fileID: 2800000, guid: 009d627d5e5005a4eae35df5dbbecb42, type: 3}
+  - key: battles/map-edoMansion
+    asset: {fileID: 2800000, guid: 97a9d8a7ed94a6549a00f109d442f21b, type: 3}
+  - key: battles/map-field
+    asset: {fileID: 2800000, guid: 18a8407aaf14ee547b8c102502431987, type: 3}
+  - key: battles/map-hospitallerFort
+    asset: {fileID: 2800000, guid: 538183b4baaa81f48911542fa064bfd8, type: 3}
+  - key: battles/map-jiangnan
+    asset: {fileID: 2800000, guid: 0a2be63763c54494b978937fca5d6824, type: 3}
+  - key: battles/map-meadow
+    asset: {fileID: 2800000, guid: 1fc20ed339aad8e4d985c6c5974481ad, type: 3}
+  - key: battles/map-mobei
+    asset: {fileID: 2800000, guid: ad3b957b32168a94f966098fe5d36211, type: 3}
+  - key: battles/map-pearlRiver
+    asset: {fileID: 2800000, guid: 59400bb6a26335f4085160cf589f2021, type: 3}
+  - key: battles/map-plain
+    asset: {fileID: 2800000, guid: 9cdad568490105442b459b41aceb9a1d, type: 3}
+  - key: battles/map-port
+    asset: {fileID: 2800000, guid: ef2c621fb11e4de4eb95e52acd4b53aa, type: 3}
+  - key: battles/map-pyongyang
+    asset: {fileID: 2800000, guid: c90aeafe50518bd4da3808f740d95806, type: 3}
+  - key: battles/map-sarhu
+    asset: {fileID: 2800000, guid: 3f6040169cccabd49aa85e2da997c911, type: 3}
+  - key: battles/map-sengoku
+    asset: {fileID: 2800000, guid: d2e9b1bb139a5be49b5b8fdb80c66b10, type: 3}
+  - key: battles/map-stadium
+    asset: {fileID: 2800000, guid: c9b2c644df818d540bd504c8d0b60f28, type: 3}
+  - key: battles/map-subway
+    asset: {fileID: 2800000, guid: 3319c1460160c8645ad93382e6a1885b, type: 3}
+  - key: battles/map-town
+    asset: {fileID: 2800000, guid: 9a5b21bcaefeaa2469b3c32fe3780af7, type: 3}
+  - key: battles/mobei
+    asset: {fileID: 2800000, guid: a276bdd454f2ffc4285044589d6a4383, type: 3}
+  - key: battles/mohi
+    asset: {fileID: 2800000, guid: 81dc292c594b38242b83592bd86caa2e, type: 3}
+  - key: battles/nagashino
+    asset: {fileID: 2800000, guid: 1f19725f727c5dd4ba35a11876c16f1f, type: 3}
+  - key: battles/nanjing
+    asset: {fileID: 2800000, guid: 7f5745c400e51d24195650c94f5b05ed, type: 3}
+  - key: battles/otumba
+    asset: {fileID: 2800000, guid: 0205704c65b2fa544a7bce303cc6bf9d, type: 3}
+  - key: battles/pavia
+    asset: {fileID: 2800000, guid: 8a5fd32c039fa8a4bb4e0c07d2e73c41, type: 3}
+  - key: battles/port
+    asset: {fileID: 2800000, guid: a1e0a11e6d75d0345915c9799c6c49e5, type: 3}
+  - key: battles/pride
+    asset: {fileID: 2800000, guid: e7851bda87bf9ed4fb711c67bd9142f8, type: 3}
+  - key: battles/pyongyang
+    asset: {fileID: 2800000, guid: af608cb725a02b4439d57ae8dfdf524f, type: 3}
+  - key: battles/qiJiguang
+    asset: {fileID: 2800000, guid: 253fbe2942a04de479941eb11e142ae5, type: 3}
+  - key: battles/rebellion
+    asset: {fileID: 2800000, guid: 33fc23db110e31d418ea4d0ab7376a0b, type: 3}
+  - key: battles/rhodes
+    asset: {fileID: 2800000, guid: c16d7e0303706bb48929e14f4ffcfbe5, type: 3}
+  - key: battles/ronin47
+    asset: {fileID: 2800000, guid: 7f0c04bb56a9f414ca7eec98feba4c5f, type: 3}
+  - key: battles/sanyuanli
+    asset: {fileID: 2800000, guid: ff954f34f9cbe5048b7d222921d4a21c, type: 3}
+  - key: battles/sarhu
+    asset: {fileID: 2800000, guid: de13c93fa1bc31a4dbefe8f82d051fe0, type: 3}
+  - key: battles/sekigahara
+    asset: {fileID: 2800000, guid: 792d3f73f2f60a845b6821e2165a6678, type: 3}
+  - key: battles/shiroyama
+    asset: {fileID: 2800000, guid: c7aea44f402f3d446afcc8376796ba48, type: 3}
+  - key: battles/subway
+    asset: {fileID: 2800000, guid: eb8173637eec61e4fbae9a8416cb8237, type: 3}
+  - key: battles/thirty
+    asset: {fileID: 2800000, guid: b934841f93b5ce4409752c2ed7514014, type: 3}
+  - key: battles/tumu
+    asset: {fileID: 2800000, guid: 721635f79f4bcb34db0396d40c50e1ce, type: 3}
+  - key: battles/wokou
+    asset: {fileID: 2800000, guid: 69721a75450ab584c8b496b6e05c5adc, type: 3}
+  - key: battles/zeelandia
+    asset: {fileID: 2800000, guid: a8870d043973ba04a85531c782fa6fd0, type: 3}
+  - key: docs/armour
+    asset: {fileID: 4900000, guid: bf707996765e8ed4c877e068e8706c9a, type: 3}
+  - key: factions/emblems
+    asset: {fileID: 2800000, guid: 216dad3a302c4f443a14e04230b8e4c9, type: 3}
+  - key: factions/emblems-index
+    asset: {fileID: 4900000, guid: f8070079b4c063d408c957dfeaf9d0e0, type: 3}
+  - key: factions/source/ayyubids
+    asset: {fileID: 2800000, guid: 2e7ed4d153e9618499348214cdae5f98, type: 3}
+  - key: factions/source/britain
+    asset: {fileID: 2800000, guid: 4c5a83f340bf3d7458c340ecb464ff77, type: 3}
+  - key: factions/source/cumans
+    asset: {fileID: 2800000, guid: a64b1358601b14946bd545329f3ef439, type: 3}
+  - key: factions/source/dutch
+    asset: {fileID: 2800000, guid: 0a499dda4960fea48ace7dbc3e8bcd2b, type: 3}
+  - key: factions/source/eic
+    asset: {fileID: 2800000, guid: 8b1deb310fe8cc64ea4e911041d7264c, type: 3}
+  - key: factions/source/empire
+    asset: {fileID: 2800000, guid: d19df704cbbb3f54da92c63dbd888c77, type: 3}
+  - key: factions/source/england
+    asset: {fileID: 2800000, guid: f86dca207a504ff41a01ca94eba500cd, type: 3}
+  - key: factions/source/france
+    asset: {fileID: 2800000, guid: 643cce280e868d547bfdfe288d646954, type: 3}
+  - key: factions/source/frenchEmpire
+    asset: {fileID: 2800000, guid: 22334974b58325c428723f739d049a51, type: 3}
+  - key: factions/source/genoa
+    asset: {fileID: 2800000, guid: f01ad751633443f409d334a0f155dd46, type: 3}
+  - key: factions/source/gladiators
+    asset: {fileID: 2800000, guid: b6280de7f2a531a4aae3f3d3bf3ae085, type: 3}
+  - key: factions/source/goths
+    asset: {fileID: 2800000, guid: 129d4b6f9b3ab2d48bf7097a8b329fb5, type: 3}
+  - key: factions/source/han
+    asset: {fileID: 2800000, guid: 16273ae8626befb46843a0466809f61d, type: 3}
+  - key: factions/source/huns
+    asset: {fileID: 2800000, guid: a73c639216ac26a4a8d205607240248c, type: 3}
+  - key: factions/source/inca
+    asset: {fileID: 2800000, guid: 8d122f13dfb937541975ea88e65606ff, type: 3}
+  - key: factions/source/japanese
+    asset: {fileID: 2800000, guid: 94244f54cf1704e4ead658f80ece7d72, type: 3}
+  - key: factions/source/jurchen
+    asset: {fileID: 2800000, guid: c06ad27218c6da448a518b6bb5fa90a6, type: 3}
+  - key: factions/source/law
+    asset: {fileID: 2800000, guid: 5d65f289eb62f4244adb51275c8d6d36, type: 3}
+  - key: factions/source/machines
+    asset: {fileID: 2800000, guid: 0230f0bfc5f31d9468af70ace2232966, type: 3}
+  - key: factions/source/mexica
+    asset: {fileID: 2800000, guid: d0d5d97a37733f049b2dff730ea52c2b, type: 3}
+  - key: factions/source/ming
+    asset: {fileID: 2800000, guid: 26acbb929a8878a45a4ce02db4dc67b2, type: 3}
+  - key: factions/source/mongols
+    asset: {fileID: 2800000, guid: 25591e8220b51a4439beb1cd1ee4f2b3, type: 3}
+  - key: factions/source/orders
+    asset: {fileID: 2800000, guid: ca7308d8f3661c847bdf90655c031557, type: 3}
+  - key: factions/source/ottomans
+    asset: {fileID: 2800000, guid: fd507da920db3c14fa0fec411ad010d7, type: 3}
+  - key: factions/source/parthians
+    asset: {fileID: 2800000, guid: bc53775dae9946f488b33024cc804fed, type: 3}
+  - key: factions/source/primates
+    asset: {fileID: 2800000, guid: 31c9e14ba8cdf3e429223198b34a3488, type: 3}
+  - key: factions/source/region-americas
+    asset: {fileID: 2800000, guid: a2dbb5b139bae8a47a0e8d1e62c41dc5, type: 3}
+  - key: factions/source/region-eastAsia
+    asset: {fileID: 2800000, guid: 01be52849f6a2b647ba90d7b780f8744, type: 3}
+  - key: factions/source/region-europe
+    asset: {fileID: 2800000, guid: ecd96260a7a72174ca2f9fb331f29fff, type: 3}
+  - key: factions/source/region-nonHistorical
+    asset: {fileID: 2800000, guid: a02702f21eefd9741a4b77767740300b, type: 3}
+  - key: factions/source/region-southAsia
+    asset: {fileID: 2800000, guid: edc7c36930508d040b3de9c4285a213f, type: 3}
+  - key: factions/source/region-steppe
+    asset: {fileID: 2800000, guid: b2f246c02d60a6948bae3fdbea32dc55, type: 3}
+  - key: factions/source/region-westAsia
+    asset: {fileID: 2800000, guid: 73dd1b30fe059ac4bb23f1e2792ab008, type: 3}
+  - key: factions/source/ring
+    asset: {fileID: 2800000, guid: b648ac449b350f44e8d434c3a4983f07, type: 3}
+  - key: factions/source/romans
+    asset: {fileID: 2800000, guid: ac52d57e211d5a4478d94f3dcac20662, type: 3}
+  - key: factions/source/spain
+    asset: {fileID: 2800000, guid: 5cbc283f0bad2f34c9e78fe2d1840bc1, type: 3}
+  - key: factions/source/street
+    asset: {fileID: 2800000, guid: b310985ac8d3b51449fbfcd19dd27f76, type: 3}
+  - key: factions/source/swiss
+    asset: {fileID: 2800000, guid: 88d92c2648786794e9c6e28dae2a8225, type: 3}
+  - key: factions/source/wokou
+    asset: {fileID: 2800000, guid: 842a4809ee7d677479664d115e5a6153, type: 3}
+  - key: factions/source/xiongnu
+    asset: {fileID: 2800000, guid: 8c304de8e9df7ec40b1eacdc2734803f, type: 3}
+  - key: music/bossChoir
+    asset: {fileID: 8300000, guid: 4507b75af9719044696092ed3cc4e64c, type: 3}
+  - key: music/crescent-gate
+    asset: {fileID: 8300000, guid: 7fcab5b989d0c364e8ddcf33577d6d89, type: 3}
+  - key: music/cues
+    asset: {fileID: 4900000, guid: 9bbf8cd551b2c4143a13b429fe097403, type: 3}
+  - key: music/death-destiny
+    asset: {fileID: 8300000, guid: 28b38ab2d444fae4e9f63a265df02b91, type: 3}
+  - key: music/defeat
+    asset: {fileID: 8300000, guid: c32712229c4dc6143833a14efb100e59, type: 3}
+  - key: music/european-battle
+    asset: {fileID: 8300000, guid: 43040e1958739804497ca084d7a8b181, type: 3}
+  - key: music/fifth-sun
+    asset: {fileID: 8300000, guid: 522d81cc3b8e9ca4f95ec712d0f8bb46, type: 3}
+  - key: music/forbidden-coast
+    asset: {fileID: 8300000, guid: 9fae85254b202b94f9ac91a73e97cb01, type: 3}
+  - key: music/frost-palace
+    asset: {fileID: 8300000, guid: 6f0121b8dabf5e445922afba48cfe476, type: 3}
+  - key: music/ghastly-enemy
+    asset: {fileID: 8300000, guid: 0bb1648546eb95147be82e3809a8f6c5, type: 3}
+  - key: music/gothic-boss
+    asset: {fileID: 8300000, guid: 69e34d69e8cb766449bf1a1eb5ef1b19, type: 3}
+  - key: music/huns-come
+    asset: {fileID: 8300000, guid: 2a2b29cf0a48bd347a2449d613a28704, type: 3}
+  - key: music/iron-legion
+    asset: {fileID: 8300000, guid: 52538b1d48fa8244aa06bb54ad921080, type: 3}
+  - key: music/mongol-comes
+    asset: {fileID: 8300000, guid: 0c02880ebaabfab4aa2b956549e81d40, type: 3}
+  - key: music/neon-cathedral
+    asset: {fileID: 8300000, guid: a38c2fbad15e58649a88d18610218752, type: 3}
+  - key: music/requiem-soldier
+    asset: {fileID: 8300000, guid: 58fad0930cddef74ab40cfa051b1c2a7, type: 3}
+  - key: music/samurais-come
+    asset: {fileID: 8300000, guid: d86343172d48fa448a00119b7f4fa1c2, type: 3}
+  - key: music/scottish-cliffs
+    asset: {fileID: 8300000, guid: 8d4c6e9772dfeaf478eb745817279626, type: 3}
+  - key: music/shinobi
+    asset: {fileID: 8300000, guid: 2bd470d85f6727348b2ad4009efa658e, type: 3}
+  - key: music/streetlight-vespers
+    asset: {fileID: 8300000, guid: 0c9761e071e8a7749806f1c8d47b01a7, type: 3}
+  - key: music/unknown-journey
+    asset: {fileID: 8300000, guid: 3518f4ae771237741a167202b015e12b, type: 3}
+  - key: music/victory
+    asset: {fileID: 8300000, guid: bf14b31c51559d04da534db0ae7cb97e, type: 3}
+  - key: portraits/card
+    asset: {fileID: 2800000, guid: e14b3d6b92e781244aff414360bbfa4e, type: 3}
+  - key: portraits/index
+    asset: {fileID: 4900000, guid: 1f19cc1223625e942b0c4db40fc86489, type: 3}
+  - key: portraits/small
+    asset: {fileID: 2800000, guid: 156b57b422f899a42a24f56d97684a5d, type: 3}
+  - key: samples/armourstep-1
+    asset: {fileID: 8300000, guid: e954c553a8648f34ba43f380457481e1, type: 3}
+  - key: samples/armourstep-10
+    asset: {fileID: 8300000, guid: 8dcc031e3e5749a45b51780d7c2d2e29, type: 3}
+  - key: samples/armourstep-11
+    asset: {fileID: 8300000, guid: 62702703aac4eed41acbc918f5cdf534, type: 3}
+  - key: samples/armourstep-12
+    asset: {fileID: 8300000, guid: 878b6a9213e977c4eb7f5240e6401779, type: 3}
+  - key: samples/armourstep-13
+    asset: {fileID: 8300000, guid: 1854ce6e493b7354190295d7d5cc6fd0, type: 3}
+  - key: samples/armourstep-14
+    asset: {fileID: 8300000, guid: 500f1e8ebf6f89b46a7d90f1bf099afb, type: 3}
+  - key: samples/armourstep-2
+    asset: {fileID: 8300000, guid: f71817e4b9e20e749b37680c4aa3d341, type: 3}
+  - key: samples/armourstep-3
+    asset: {fileID: 8300000, guid: 7ad796d4636de544bb7d51520d6a6172, type: 3}
+  - key: samples/armourstep-4
+    asset: {fileID: 8300000, guid: 66d31413dd55d4647a1bd9558b07798a, type: 3}
+  - key: samples/armourstep-5
+    asset: {fileID: 8300000, guid: 0b8cfe59966b72642b120e386c30e6a2, type: 3}
+  - key: samples/armourstep-6
+    asset: {fileID: 8300000, guid: 8b88a96a143f46f449fe61ae7557f8a0, type: 3}
+  - key: samples/armourstep-7
+    asset: {fileID: 8300000, guid: a8662f3fd9d6e7f41922dd68e8651d11, type: 3}
+  - key: samples/armourstep-8
+    asset: {fileID: 8300000, guid: 4d82bd81b8edae447be0c16acb7994a6, type: 3}
+  - key: samples/armourstep-9
+    asset: {fileID: 8300000, guid: 40983a0636f11994ba3be99a9ac3b2dc, type: 3}
+  - key: samples/banzai-group-1
+    asset: {fileID: 8300000, guid: 49547b143f84eeb40974c21717c537e5, type: 3}
+  - key: samples/banzai-solo-1
+    asset: {fileID: 8300000, guid: 0183a51d2c456ae44ad2b85d14c17020, type: 3}
+  - key: samples/bigdeflect-1
+    asset: {fileID: 8300000, guid: 893ec643540ae7c448717241459ba4ff, type: 3}
+  - key: samples/bird-1
+    asset: {fileID: 8300000, guid: 0c86e0e5d4d88bf48b76e1933977de07, type: 3}
+  - key: samples/bird-2
+    asset: {fileID: 8300000, guid: 5936382e9c01c1042998ea113274aacc, type: 3}
+  - key: samples/bird-3
+    asset: {fileID: 8300000, guid: 8b00fac6cc4586647931c632718a3937, type: 3}
+  - key: samples/bird-4
+    asset: {fileID: 8300000, guid: a3ff2dc04238f2f418affbf523115cd2, type: 3}
+  - key: samples/bird-5
+    asset: {fileID: 8300000, guid: bf7b5a1382745b8418c7ce6a1fd31a93, type: 3}
+  - key: samples/bladeswing-1
+    asset: {fileID: 8300000, guid: 80b867248f4714a40bda156b5dd07ecc, type: 3}
+  - key: samples/bladeswing-2
+    asset: {fileID: 8300000, guid: 20f0594238162224aa77a09327ab7a93, type: 3}
+  - key: samples/bladeswing-3
+    asset: {fileID: 8300000, guid: 7a0dfaf3df415844db098a9869331720, type: 3}
+  - key: samples/bladeswing-4
+    asset: {fileID: 8300000, guid: e6f7801d9e560dc42ac853d6f775bce9, type: 3}
+  - key: samples/bodyfall-1
+    asset: {fileID: 8300000, guid: 21bcfbb359127c6449f552fa7f292ee9, type: 3}
+  - key: samples/bodyfall-2
+    asset: {fileID: 8300000, guid: ab9ab80197ae75f4ab0a97c1921f747d, type: 3}
+  - key: samples/bodyfall-3
+    asset: {fileID: 8300000, guid: 68e9525ea17a7a94f9185c133fb1b12b, type: 3}
+  - key: samples/bodyfall-4
+    asset: {fileID: 8300000, guid: 79b2ea19bb2cd2c4bb810270ec097383, type: 3}
+  - key: samples/bodyfall-5
+    asset: {fileID: 8300000, guid: f883b6552ed879f4e9d4106797ebad04, type: 3}
+  - key: samples/bonehit-1
+    asset: {fileID: 8300000, guid: 7a1837405d1eb7f4598268c570cf5724, type: 3}
+  - key: samples/bonehit-2
+    asset: {fileID: 8300000, guid: f2038000e631e8546b2cab90beec3ce9, type: 3}
+  - key: samples/bonehit-3
+    asset: {fileID: 8300000, guid: d1606c0e198fbac40ba8bd587871dd5d, type: 3}
+  - key: samples/bonehit-4
+    asset: {fileID: 8300000, guid: 5b13c563698d40b4fa41e73f67f6cb15, type: 3}
+  - key: samples/bones-1
+    asset: {fileID: 8300000, guid: 5181a7c1101591548811a9811b9ea454, type: 3}
+  - key: samples/bones-2
+    asset: {fileID: 8300000, guid: cde48792f67714642bdb21b82f3cb4be, type: 3}
+  - key: samples/bones-3
+    asset: {fileID: 8300000, guid: a28013eaea439e44d8e1f1ed80f1fd5c, type: 3}
+  - key: samples/bones-4
+    asset: {fileID: 8300000, guid: f1086cb484ff49d4cb5cba7fe5012246, type: 3}
+  - key: samples/bones-5
+    asset: {fileID: 8300000, guid: 2e6ea530565ab064a8e8e1706b0b156a, type: 3}
+  - key: samples/bones-6
+    asset: {fileID: 8300000, guid: 1cfe1ec97558e4f47afd41e420036fc4, type: 3}
+  - key: samples/bow-1
+    asset: {fileID: 8300000, guid: e29338409cb4f2440a84f32d0f8d1545, type: 3}
+  - key: samples/bowdraw-1
+    asset: {fileID: 8300000, guid: a60c2da7157257a4bacdaf5e0cb63b5a, type: 3}
+  - key: samples/bowdraw-2
+    asset: {fileID: 8300000, guid: 644b52a018b218c42a808832f8d1ee7d, type: 3}
+  - key: samples/bowdraw-3
+    asset: {fileID: 8300000, guid: 969de16e3dbb107478d72b5b39b7f79b, type: 3}
+  - key: samples/break-1
+    asset: {fileID: 8300000, guid: cd1e6057c4bdabe41b6445b46ef4a58d, type: 3}
+  - key: samples/break-2
+    asset: {fileID: 8300000, guid: 0efa7477cde66ce458fdff27981a487b, type: 3}
+  - key: samples/break-3
+    asset: {fileID: 8300000, guid: cfc956ac0eb17a8468149de872c50dbd, type: 3}
+  - key: samples/breath-female-in-1
+    asset: {fileID: 8300000, guid: 04f59fd4864629c4aac91c22256247d4, type: 3}
+  - key: samples/breath-female-in-2
+    asset: {fileID: 8300000, guid: 88030d6ea42628f4fba3753d4043ee79, type: 3}
+  - key: samples/breath-female-in-3
+    asset: {fileID: 8300000, guid: 7eabb0401df494c4e828cdca0b0f895d, type: 3}
+  - key: samples/breath-female-out-1
+    asset: {fileID: 8300000, guid: 95e00878bc35a9f45a65ae4e703c510a, type: 3}
+  - key: samples/breath-female-out-2
+    asset: {fileID: 8300000, guid: 22827d248b6de764e8888e175e7b014a, type: 3}
+  - key: samples/breath-female-out-3
+    asset: {fileID: 8300000, guid: e2be468923759ea40be51eb87734d690, type: 3}
+  - key: samples/breath-male-in-1
+    asset: {fileID: 8300000, guid: 2b4397ce006c07741bcc65de2345d06b, type: 3}
+  - key: samples/breath-male-in-2
+    asset: {fileID: 8300000, guid: 4b90ea511dbe6c440afca34e5a285412, type: 3}
+  - key: samples/breath-male-in-3
+    asset: {fileID: 8300000, guid: bebc78183858e9d4c97e65c4e114c81e, type: 3}
+  - key: samples/breath-male-out-1
+    asset: {fileID: 8300000, guid: 47ed1cac7fafe2649af90e136e9e3cb7, type: 3}
+  - key: samples/breath-male-out-2
+    asset: {fileID: 8300000, guid: fe8b1682b238c1f4d97893ebdb486d95, type: 3}
+  - key: samples/breath-male-out-3
+    asset: {fileID: 8300000, guid: 83f6676cc09864743b418b8ce7a36957, type: 3}
+  - key: samples/chain-1
+    asset: {fileID: 8300000, guid: a6ac44997b76ef9469d7d2c7a0500115, type: 3}
+  - key: samples/chain-2
+    asset: {fileID: 8300000, guid: a06db8eba717b8b4e9a3445e6deb626f, type: 3}
+  - key: samples/chain-3
+    asset: {fileID: 8300000, guid: 56fa0e3713958324cb81585eba8a346c, type: 3}
+  - key: samples/charge-1
+    asset: {fileID: 8300000, guid: ff76f91c16aa2fc4a9b0934e46ecd645, type: 3}
+  - key: samples/clash-1
+    asset: {fileID: 8300000, guid: fe8b4b79389227d488a446066857403f, type: 3}
+  - key: samples/clash-2
+    asset: {fileID: 8300000, guid: 6f0309053e71ea7469ad0d0abafba4d2, type: 3}
+  - key: samples/clash-3
+    asset: {fileID: 8300000, guid: 35746730aaa747641979a7ed638ddd20, type: 3}
+  - key: samples/clash-4
+    asset: {fileID: 8300000, guid: 5ff72f30afa93e146a8c3d1c92bbb7d2, type: 3}
+  - key: samples/clash-5
+    asset: {fileID: 8300000, guid: f81be424d3d04bb468bab27b2c6693c3, type: 3}
+  - key: samples/clash-6
+    asset: {fileID: 8300000, guid: ab82838ece6cee84ea37eb30d5b2e137, type: 3}
+  - key: samples/clash-7
+    asset: {fileID: 8300000, guid: 7bf5c9efa0ac55b4b80245866d9b9087, type: 3}
+  - key: samples/clash-8
+    asset: {fileID: 8300000, guid: 62649b158598e6544ac84b04152e21b0, type: 3}
+  - key: samples/clatter-1
+    asset: {fileID: 8300000, guid: 51147020d0c507144908b953565a9647, type: 3}
+  - key: samples/crossbow-1
+    asset: {fileID: 8300000, guid: 98734b0054e229b4c861b48734dcf6db, type: 3}
+  - key: samples/crossbow-crank-1
+    asset: {fileID: 8300000, guid: e4cf1715446037b438267610db81f341, type: 3}
+  - key: samples/crossbow-latch-1
+    asset: {fileID: 8300000, guid: 65e262044f9f1dd498dcd34d6831efff, type: 3}
+  - key: samples/deflect-1
+    asset: {fileID: 8300000, guid: 6696ac129338ec241b2da2d563c861e8, type: 3}
+  - key: samples/door-creak-1
+    asset: {fileID: 8300000, guid: c310ce33cc137154391731b430e05b22, type: 3}
+  - key: samples/door-creak-2
+    asset: {fileID: 8300000, guid: f40464fdd95374141b0e459363151242, type: 3}
+  - key: samples/door-slam-1
+    asset: {fileID: 8300000, guid: 5973f8f8974cc63479874c42f8407000, type: 3}
+  - key: samples/drip-1
+    asset: {fileID: 8300000, guid: 08bc287a9aee3d546acfed0f1e4137aa, type: 3}
+  - key: samples/explosion-big-1
+    asset: {fileID: 8300000, guid: 7c0c55d0b8bbb0c49a99a6d198d61729, type: 3}
+  - key: samples/explosion-rumble-1
+    asset: {fileID: 8300000, guid: e9beba45d77a9c64084be23aa743a46b, type: 3}
+  - key: samples/firecall-en-1
+    asset: {fileID: 8300000, guid: 07b81a7671c3ad14d96c34757de6a7a7, type: 3}
+  - key: samples/firecall-en-2
+    asset: {fileID: 8300000, guid: 70905183153fd5e44904999941451d34, type: 3}
+  - key: samples/firecall-en-3
+    asset: {fileID: 8300000, guid: c8a72dadba2c04e4da81ebd50ad9910e, type: 3}
+  - key: samples/firecall-en-f-1
+    asset: {fileID: 8300000, guid: e4e8524f65534384484ee42fa7ee013c, type: 3}
+  - key: samples/firecall-ja-1
+    asset: {fileID: 8300000, guid: 544aef601093d2d4f90aeee322f64346, type: 3}
+  - key: samples/firecall-ja-2
+    asset: {fileID: 8300000, guid: 17c16e1352207284f88b5c17d34e4439, type: 3}
+  - key: samples/firecall-ja-3
+    asset: {fileID: 8300000, guid: 194ee5422f9005c42a34aae43f0d75a9, type: 3}
+  - key: samples/firecall-ja-f-1
+    asset: {fileID: 8300000, guid: e7cc49c184226df4091d937c92cbad6d, type: 3}
+  - key: samples/firecall-zh-1
+    asset: {fileID: 8300000, guid: 35fafdf73a87d2f4bac8a76098ab4c75, type: 3}
+  - key: samples/firecall-zh-2
+    asset: {fileID: 8300000, guid: 6cea98c5d9e4c794f8bcb4a4b33487ae, type: 3}
+  - key: samples/firecall-zh-3
+    asset: {fileID: 8300000, guid: 918503008ffb52b40bbedf1edb453fe1, type: 3}
+  - key: samples/firecall-zh-f-1
+    asset: {fileID: 8300000, guid: 15ac47776d8ade64485a1e473f50558b, type: 3}
+  - key: samples/fistswing-1
+    asset: {fileID: 8300000, guid: 0c7a859dd3e9eae4a8a48eb31276105d, type: 3}
+  - key: samples/fistswing-2
+    asset: {fileID: 8300000, guid: eb7c061eb35437949af93a2ae8c5727c, type: 3}
+  - key: samples/fistswing-3
+    asset: {fileID: 8300000, guid: 236a212505709c741b600994719f825b, type: 3}
+  - key: samples/fistswing-4
+    asset: {fileID: 8300000, guid: dd91ff24b9aee7547b28f36b19af7731, type: 3}
+  - key: samples/fistswing-5
+    asset: {fileID: 8300000, guid: 51ae7540fcac24e42ab4db492d0b2cf1, type: 3}
+  - key: samples/flame-burn-1
+    asset: {fileID: 8300000, guid: b5211378a07604544b615e06a505d821, type: 3}
+  - key: samples/flame-roar-1
+    asset: {fileID: 8300000, guid: 1a7c907847db00842b7895176f239b19, type: 3}
+  - key: samples/flame-start-1
+    asset: {fileID: 8300000, guid: cf0fb937e2ec721478ca318a5f013421, type: 3}
+  - key: samples/flashbang-1
+    asset: {fileID: 8300000, guid: 6945cfc8d2eb1a540ba79fc454c3d666, type: 3}
+  - key: samples/flashbang-2
+    asset: {fileID: 8300000, guid: e6cde97d7b50f404dadc45e705241eb4, type: 3}
+  - key: samples/flashbang-3
+    asset: {fileID: 8300000, guid: 16b4c71fd33af9649a509966e4ce6fa8, type: 3}
+  - key: samples/gore-1
+    asset: {fileID: 8300000, guid: 581b850c5cdd93d46a9028cfa4463952, type: 3}
+  - key: samples/gore-2
+    asset: {fileID: 8300000, guid: 71032602f37789047b405f75856a6b96, type: 3}
+  - key: samples/gore-3
+    asset: {fileID: 8300000, guid: 1810c955ae21c134fbb474c4430e3d53, type: 3}
+  - key: samples/gore-4
+    asset: {fileID: 8300000, guid: 1bd45957bd5fa4f4e9b092a7dfce2d22, type: 3}
+  - key: samples/grenade-1
+    asset: {fileID: 8300000, guid: aba7812b2ec760c4fb293be15de0453f, type: 3}
+  - key: samples/grenade-2
+    asset: {fileID: 8300000, guid: 8539d5956668b214b82237c9f707c0be, type: 3}
+  - key: samples/grenade-3
+    asset: {fileID: 8300000, guid: c63491004774bf34bb8f086b2f5b6924, type: 3}
+  - key: samples/gunshot-1
+    asset: {fileID: 8300000, guid: 403d9b32ec95bc6438e25bccfa6bac4e, type: 3}
+  - key: samples/gunshot-2
+    asset: {fileID: 8300000, guid: 5306c43369dfcc14d83aaf8eb6812f91, type: 3}
+  - key: samples/hafthit-1
+    asset: {fileID: 8300000, guid: f66cd52342beac24582944e18b45ded4, type: 3}
+  - key: samples/hafthit-2
+    asset: {fileID: 8300000, guid: ec6fe62bcd02fd448bb37b61537477d8, type: 3}
+  - key: samples/hafthit-3
+    asset: {fileID: 8300000, guid: 72f7c428627bd734bb5210106660e880, type: 3}
+  - key: samples/hafthit-4
+    asset: {fileID: 8300000, guid: d420dc9aba4be8449b91dffc5bc9aae2, type: 3}
+  - key: samples/haftslide-1
+    asset: {fileID: 8300000, guid: cd9d33518a30852408d8ae583887e02e, type: 3}
+  - key: samples/haftslide-2
+    asset: {fileID: 8300000, guid: 553cf0ca92b453d42ab5d602cbdee893, type: 3}
+  - key: samples/haftslide-3
+    asset: {fileID: 8300000, guid: dd4747cbea9eae446b74caa360d4c354, type: 3}
+  - key: samples/helmet-1
+    asset: {fileID: 8300000, guid: 0fd251db04ff95b48b3fb8a9c79aa1c7, type: 3}
+  - key: samples/hoof-soft-1
+    asset: {fileID: 8300000, guid: 4f97c46005ded214fa03ff381ef666ec, type: 3}
+  - key: samples/hoof-soft-2
+    asset: {fileID: 8300000, guid: e4ccbbe8d66506c43a42c9ab5532c15f, type: 3}
+  - key: samples/hoof-soft-3
+    asset: {fileID: 8300000, guid: 90d14df5fc561164dbb24efa6bb5a1fa, type: 3}
+  - key: samples/hoof-soft-4
+    asset: {fileID: 8300000, guid: 4bc2bb7c424bca947b628a1259dd2d42, type: 3}
+  - key: samples/hoof-soft-5
+    asset: {fileID: 8300000, guid: 2d9517cbfd930f346bc7f9d9ebd49141, type: 3}
+  - key: samples/hoof-soft-6
+    asset: {fileID: 8300000, guid: 5d7346884b419c64da0a5f49bd023498, type: 3}
+  - key: samples/hoof-soft-7
+    asset: {fileID: 8300000, guid: 52a6a05426c555f4ea05b084e420742b, type: 3}
+  - key: samples/hoof-soft-8
+    asset: {fileID: 8300000, guid: 0931d92bb07aede4ab53b583acafd293, type: 3}
+  - key: samples/hoof-soft-9
+    asset: {fileID: 8300000, guid: 5dbc18a07d367554faf59e728fef8bfa, type: 3}
+  - key: samples/hoof-stone-1
+    asset: {fileID: 8300000, guid: fe89193ecf83bd24082ba56420571ef9, type: 3}
+  - key: samples/hoof-stone-2
+    asset: {fileID: 8300000, guid: c814e723af46f6f4d8c8cfedf5ada93d, type: 3}
+  - key: samples/hoof-stone-3
+    asset: {fileID: 8300000, guid: d9b9d6e61c088f94ca576e045d3a5900, type: 3}
+  - key: samples/hoof-stone-4
+    asset: {fileID: 8300000, guid: 947be9e874db6e8428710dc5a5982dd1, type: 3}
+  - key: samples/index
+    asset: {fileID: 4900000, guid: e2f55b07b2391044a95aab48ca937cba, type: 3}
+  - key: samples/lamellar-1
+    asset: {fileID: 8300000, guid: b467c1fbaf56d9746b21c2ea3651842b, type: 3}
+  - key: samples/lamellar-2
+    asset: {fileID: 8300000, guid: fb71b3eb654888f4185941fbc83b45e4, type: 3}
+  - key: samples/lamellar-3
+    asset: {fileID: 8300000, guid: eb973600bb3268141b1403f1dcc6fa42, type: 3}
+  - key: samples/lamellarstep-1
+    asset: {fileID: 8300000, guid: ab3f296c4c50c844aaa97fc67df075e4, type: 3}
+  - key: samples/lamellarstep-2
+    asset: {fileID: 8300000, guid: 2972b4be892a6e94e96ece1c38040cff, type: 3}
+  - key: samples/lamellarstep-3
+    asset: {fileID: 8300000, guid: c336c391d2e47c24f8b6416b649dd29d, type: 3}
+  - key: samples/lamellarstep-4
+    asset: {fileID: 8300000, guid: c4f3212a6abd1aa46ab3cfdc400cedf8, type: 3}
+  - key: samples/lamellarstep-5
+    asset: {fileID: 8300000, guid: d6424c77e7bd92d44ba96deaf9120322, type: 3}
+  - key: samples/loop-crowd
+    asset: {fileID: 8300000, guid: f3b005aaad7c8b8438079f020ee8d6c3, type: 3}
+  - key: samples/loop-din
+    asset: {fileID: 8300000, guid: e7ed56e0ca5cd0544b465fbe7da150fa, type: 3}
+  - key: samples/loop-fire
+    asset: {fileID: 8300000, guid: efe99ca289e31594fae2fbd6fe6b994a, type: 3}
+  - key: samples/loop-hum
+    asset: {fileID: 8300000, guid: 06d9aad074420dc4f8d770846e58d261, type: 3}
+  - key: samples/loop-market
+    asset: {fileID: 8300000, guid: a972a72c6b9615148b51f304be167d82, type: 3}
+  - key: samples/loop-rain
+    asset: {fileID: 8300000, guid: 1337898b8f5106348bdb50fcdacc9925, type: 3}
+  - key: samples/loop-ring
+    asset: {fileID: 8300000, guid: 52f43547e0148b542adce31367df3094, type: 3}
+  - key: samples/loop-roof
+    asset: {fileID: 8300000, guid: 589999d7d07c6244c844ce93b296003c, type: 3}
+  - key: samples/loop-sewer
+    asset: {fileID: 8300000, guid: 8463009be8ec50f46b999c3cb6d53f02, type: 3}
+  - key: samples/loop-stream
+    asset: {fileID: 8300000, guid: b5c8afe43f6f7834492061ec28592c6f, type: 3}
+  - key: samples/loop-surf
+    asset: {fileID: 8300000, guid: b3684f0e2138acc4ab7e85cdd335b062, type: 3}
+  - key: samples/loop-wind
+    asset: {fileID: 8300000, guid: e50ea2a4f9e9c76409b8d56418ec0f7e, type: 3}
+  - key: samples/maceswing-1
+    asset: {fileID: 8300000, guid: 22ede6d99146343419ed311603a53374, type: 3}
+  - key: samples/mail-1
+    asset: {fileID: 8300000, guid: 69d2b54a2a7566140b67f9e9772870b3, type: 3}
+  - key: samples/mail-2
+    asset: {fileID: 8300000, guid: 4950f8eea9957ce43bf13571787d1743, type: 3}
+  - key: samples/mail-3
+    asset: {fileID: 8300000, guid: 4dfea91372894d6448b090aaae866b4d, type: 3}
+  - key: samples/mailstep-1
+    asset: {fileID: 8300000, guid: 036503abc025eaa47ae2ef789b8a0b47, type: 3}
+  - key: samples/mailstep-2
+    asset: {fileID: 8300000, guid: c73658b3bad952e4c820d50e5f276332, type: 3}
+  - key: samples/mailstep-3
+    asset: {fileID: 8300000, guid: fbf6fd65b217ac3478aabbe4ccd61c1d, type: 3}
+  - key: samples/mailstep-4
+    asset: {fileID: 8300000, guid: 52c421531b815804d814ac05c6f8beb8, type: 3}
+  - key: samples/mailstep-5
+    asset: {fileID: 8300000, guid: cb596b7ca6cc7a44e846dc94d8e496b9, type: 3}
+  - key: samples/mailstep-6
+    asset: {fileID: 8300000, guid: 119c5fdec4fc9d841bf83220224ea18c, type: 3}
+  - key: samples/mailstep-7
+    asset: {fileID: 8300000, guid: 76d15aaa9646ae245bf1275db6054878, type: 3}
+  - key: samples/mailstep-8
+    asset: {fileID: 8300000, guid: dbe2be42750606d4ba39831f071e6a02, type: 3}
+  - key: samples/mortal-1
+    asset: {fileID: 8300000, guid: 73cd3b204210d124c84bbb05c192408e, type: 3}
+  - key: samples/neigh-1
+    asset: {fileID: 8300000, guid: 1570b37b1ff50bb499a606e4665ee663, type: 3}
+  - key: samples/platepunch-1
+    asset: {fileID: 8300000, guid: 1a78e5b1b8ec43a4da515be719c100c0, type: 3}
+  - key: samples/platepunch-2
+    asset: {fileID: 8300000, guid: 77ea35070a174864a92477301f71507b, type: 3}
+  - key: samples/platepunch-3
+    asset: {fileID: 8300000, guid: 205c261c9e3adc340bff43ea66f1dc48, type: 3}
+  - key: samples/platepunch-4
+    asset: {fileID: 8300000, guid: c5d4691391ee1f740b3b991c9a492052, type: 3}
+  - key: samples/portcullis-chain-1
+    asset: {fileID: 8300000, guid: 938796c20fc65dd4aa655c7bd46967c2, type: 3}
+  - key: samples/portcullis-slam-1
+    asset: {fileID: 8300000, guid: f965c1174eafdf744b4486fe968b0c57, type: 3}
+  - key: samples/punch-1
+    asset: {fileID: 8300000, guid: a6762a59b7cc61f4c818f6bf3b259069, type: 3}
+  - key: samples/punch-2
+    asset: {fileID: 8300000, guid: c412ec9d055859f43a2e1fecbaa3ee1c, type: 3}
+  - key: samples/punch-3
+    asset: {fileID: 8300000, guid: 4061f76b01281384d958de46bf7a0972, type: 3}
+  - key: samples/punch-4
+    asset: {fileID: 8300000, guid: 370a1c7ff4224be4eb62e775b043a4f2, type: 3}
+  - key: samples/punch-5
+    asset: {fileID: 8300000, guid: 0d79073b359ea18408d7e4746336420d, type: 3}
+  - key: samples/punch-6
+    asset: {fileID: 8300000, guid: 2dd7d5cd3fdf59c4f99bfbe2b921602c, type: 3}
+  - key: samples/punch-7
+    asset: {fileID: 8300000, guid: b0e60325566d023489f1fda266dde3eb, type: 3}
+  - key: samples/shackle-1
+    asset: {fileID: 8300000, guid: 026c4824a4dd2bf4e8aa87251f7c6f36, type: 3}
+  - key: samples/shackle-2
+    asset: {fileID: 8300000, guid: 52fa81385ad186547bd1fdf68d208bdc, type: 3}
+  - key: samples/shackle-3
+    asset: {fileID: 8300000, guid: 51e738633019a434c96f1a714e62db52, type: 3}
+  - key: samples/shock-1
+    asset: {fileID: 8300000, guid: 7f98e2d8d7ea2a943b60a0c15d01bc6c, type: 3}
+  - key: samples/shock-2
+    asset: {fileID: 8300000, guid: c76355efd1f319543b6ef069d3b28668, type: 3}
+  - key: samples/shock-3
+    asset: {fileID: 8300000, guid: 84594fc01a24f7f43be84b8f9c2503ce, type: 3}
+  - key: samples/slice-1
+    asset: {fileID: 8300000, guid: 71558aaa7bdba244f8c207da23b8370b, type: 3}
+  - key: samples/slice-2
+    asset: {fileID: 8300000, guid: afa24fef3f5b6f649a07063be1d52851, type: 3}
+  - key: samples/stab-1
+    asset: {fileID: 8300000, guid: cac84565f3843fc4cacc06ef9b9a1448, type: 3}
+  - key: samples/stab-2
+    asset: {fileID: 8300000, guid: 419de58df6d884f4b92b556905e78f89, type: 3}
+  - key: samples/stab-3
+    asset: {fileID: 8300000, guid: 74a8a5a747f485043989756ef3f1f4d9, type: 3}
+  - key: samples/step-grass-run-1
+    asset: {fileID: 8300000, guid: ae6faa8dbd4393a4ab8e3c6c0f82e51b, type: 3}
+  - key: samples/step-grass-run-2
+    asset: {fileID: 8300000, guid: 91e88077e22ab0541bf863462c0d6171, type: 3}
+  - key: samples/step-grass-walk-1
+    asset: {fileID: 8300000, guid: f5cbaa422fdf17a42a3cfb7b913f93f6, type: 3}
+  - key: samples/step-grass-walk-2
+    asset: {fileID: 8300000, guid: 223ceeac25b974242b38e9d77d0b6783, type: 3}
+  - key: samples/step-grass-walk-3
+    asset: {fileID: 8300000, guid: 32098796ac44595408c1b5a842cea4b3, type: 3}
+  - key: samples/step-heel-1
+    asset: {fileID: 8300000, guid: c9b69c0d2a0f7d545b00db2086eea7e6, type: 3}
+  - key: samples/step-heel-2
+    asset: {fileID: 8300000, guid: dbf4844b8bba956408a0438a3d563876, type: 3}
+  - key: samples/step-heel-3
+    asset: {fileID: 8300000, guid: 9f4dfbcc29022a14bb8efa2888c8307f, type: 3}
+  - key: samples/step-heel-4
+    asset: {fileID: 8300000, guid: e09c1e3705ef7be43b16d8a30a1c9df2, type: 3}
+  - key: samples/step-heel-5
+    asset: {fileID: 8300000, guid: d61987be46a5a164abea8aa57eb6d1ab, type: 3}
+  - key: samples/step-heel-6
+    asset: {fileID: 8300000, guid: 398af582414de98439c36641b711a2fa, type: 3}
+  - key: samples/step-mud-1
+    asset: {fileID: 8300000, guid: d1be5ab37d0b0cc42841ef12c7c53151, type: 3}
+  - key: samples/step-mud-2
+    asset: {fileID: 8300000, guid: 6c9406d0eaebd96449acb07c7d4d1913, type: 3}
+  - key: samples/step-mud-3
+    asset: {fileID: 8300000, guid: c07a490a72b93924abc496fb0ee55c76, type: 3}
+  - key: samples/step-stone-run-1
+    asset: {fileID: 8300000, guid: b7d6d4439f7e72444836e13bc0aaf792, type: 3}
+  - key: samples/step-stone-run-2
+    asset: {fileID: 8300000, guid: 036e838802b02e143857d25320ff9df2, type: 3}
+  - key: samples/step-stone-run-3
+    asset: {fileID: 8300000, guid: f32ec7971e377c84ebc8903f214460e9, type: 3}
+  - key: samples/step-stone-run-4
+    asset: {fileID: 8300000, guid: 5d85103303154a54fa0e3d27fa22057a, type: 3}
+  - key: samples/step-stone-walk-1
+    asset: {fileID: 8300000, guid: 36462466ccb90d54f9f57229ff2b778d, type: 3}
+  - key: samples/step-stone-walk-2
+    asset: {fileID: 8300000, guid: 96ed698c32d9f0944b641f0bed611704, type: 3}
+  - key: samples/step-stone-walk-3
+    asset: {fileID: 8300000, guid: 46e8bfaea8d406e4b9c5b4f5cd6f79c6, type: 3}
+  - key: samples/step-stone-walk-4
+    asset: {fileID: 8300000, guid: e23831596d018364cb3c2dd1968b4846, type: 3}
+  - key: samples/step-stone-walk-5
+    asset: {fileID: 8300000, guid: 31ff6ce78a63dd64985f22995064d7f5, type: 3}
+  - key: samples/step-water-1
+    asset: {fileID: 8300000, guid: 82bbbc03208fae94d994da689b3614cd, type: 3}
+  - key: samples/step-water-2
+    asset: {fileID: 8300000, guid: 78afde15ea263ea4fafeac70f8a2f620, type: 3}
+  - key: samples/step-water-3
+    asset: {fileID: 8300000, guid: 69e969abc20a3cf46b3c9b429ecb74cf, type: 3}
+  - key: samples/step-water-4
+    asset: {fileID: 8300000, guid: c25f4a56b84fb664792d41b5bae7f18a, type: 3}
+  - key: samples/step-water-5
+    asset: {fileID: 8300000, guid: cdbd6afbdb1ff9143854166416948eca, type: 3}
+  - key: samples/step-water-6
+    asset: {fileID: 8300000, guid: f72b2f143a842e145b543a0134bb8c37, type: 3}
+  - key: samples/thunder-1
+    asset: {fileID: 8300000, guid: 8db40224d3a16684c82cfacf95f7929f, type: 3}
+  - key: samples/thunder-2
+    asset: {fileID: 8300000, guid: 53e016ac42a4e1d449a38b977f35ee03, type: 3}
+  - key: samples/thunder-3
+    asset: {fileID: 8300000, guid: e2f67f5198815f44fad4e45278353d3a, type: 3}
+  - key: samples/thunder-4
+    asset: {fileID: 8300000, guid: cfbf0ec0dfaf9b94db2858eb70804f34, type: 3}
+  - key: samples/thunder-far-1
+    asset: {fileID: 8300000, guid: 2b556c58ee4e3d84fab2b17ff506855e, type: 3}
+  - key: samples/thunder-far-2
+    asset: {fileID: 8300000, guid: e6b47fb2cb82750438657a49bdefec47, type: 3}
+  - key: samples/ui-chime-1
+    asset: {fileID: 8300000, guid: 3dbbaea1ae273554186d4164fb9f3d4a, type: 3}
+  - key: samples/ui-tap-1
+    asset: {fileID: 8300000, guid: 41e55275416341943b1a0c0b26edac1f, type: 3}
+  - key: samples/ui-tap-2
+    asset: {fileID: 8300000, guid: de57bc4da35d00e4ba6e64061662144a, type: 3}
+  - key: samples/voice-female-dying-1
+    asset: {fileID: 8300000, guid: 26ea33b3582aa7948a76208c704d6c3d, type: 3}
+  - key: samples/voice-female-dying-2
+    asset: {fileID: 8300000, guid: 8558b01346a14cb4db7e640a1a5dd603, type: 3}
+  - key: samples/voice-female-dying-3
+    asset: {fileID: 8300000, guid: b99294bdf7a5edb4b98cc68da747a65a, type: 3}
+  - key: samples/voice-female-fear-1
+    asset: {fileID: 8300000, guid: 663cea8bbb9fa044884bd6dfbc189ea2, type: 3}
+  - key: samples/voice-female-fear-2
+    asset: {fileID: 8300000, guid: 8d2b2f0db9f9c9d4bb5ca6f37c95692b, type: 3}
+  - key: samples/voice-female-fear-3
+    asset: {fileID: 8300000, guid: 541bf868644bab544a0a97ce83bd3c9b, type: 3}
+  - key: samples/voice-female-fear-4
+    asset: {fileID: 8300000, guid: e8f3dd5fc7559d94bb98d4fafc906f5d, type: 3}
+  - key: samples/voice-female-flee-1
+    asset: {fileID: 8300000, guid: 6ec67d0120476b844b1a8ca83ff9f01f, type: 3}
+  - key: samples/voice-female-flee-2
+    asset: {fileID: 8300000, guid: 2575f9ffa2b7f554786cf83578a956f8, type: 3}
+  - key: samples/voice-female-gag-1
+    asset: {fileID: 8300000, guid: 2025476efb7eee247b26b0e72095da52, type: 3}
+  - key: samples/voice-female-gag-2
+    asset: {fileID: 8300000, guid: bb6378029f8e80841bc0f026d78a6b5c, type: 3}
+  - key: samples/voice-female-hurt-1
+    asset: {fileID: 8300000, guid: 63c6adb9676ab0a49a1a1fd56e0c0c5c, type: 3}
+  - key: samples/voice-female-hurt-2
+    asset: {fileID: 8300000, guid: ddcfaeb1c155faa44abdb9f4c097f9b0, type: 3}
+  - key: samples/voice-female-hurt-3
+    asset: {fileID: 8300000, guid: 4e4668cafd218234da72b404bb05c266, type: 3}
+  - key: samples/voice-female-hurt-4
+    asset: {fileID: 8300000, guid: 8bb86c40d4a47c646b29b58add5b8c82, type: 3}
+  - key: samples/voice-female-hurt-5
+    asset: {fileID: 8300000, guid: 6575909aa65141c4abe09cd1e2c9bae8, type: 3}
+  - key: samples/voice-female-hurt-6
+    asset: {fileID: 8300000, guid: f70fffc367623904e8c4eb59178ea95a, type: 3}
+  - key: samples/voice-female-hurt-7
+    asset: {fileID: 8300000, guid: 3c38411f4fe88c2429c64fdbf06317ea, type: 3}
+  - key: samples/voice-female-hurt-8
+    asset: {fileID: 8300000, guid: 6b628d383a6bb5447a4f96a1821c5f10, type: 3}
+  - key: samples/voice-female-moan-1
+    asset: {fileID: 8300000, guid: 0ff762e3dd24b984f93066735177ca6b, type: 3}
+  - key: samples/voice-female-moan-2
+    asset: {fileID: 8300000, guid: 74c715fd8556ca84da540357ebc6627b, type: 3}
+  - key: samples/voice-female-moan-3
+    asset: {fileID: 8300000, guid: da7bacd63fe64eb47b40fcfec3813552, type: 3}
+  - key: samples/voice-female-moan-4
+    asset: {fileID: 8300000, guid: 504c9e03472a74f4997e7c2c131326fb, type: 3}
+  - key: samples/voice-female-moan-5
+    asset: {fileID: 8300000, guid: 7f1e405323c6265418545f4dd36d56b8, type: 3}
+  - key: samples/voice-female-moan-6
+    asset: {fileID: 8300000, guid: 180777925a91aea45b50acf3a995e75c, type: 3}
+  - key: samples/voice-female-scream-1
+    asset: {fileID: 8300000, guid: 215a3fe9341d5ae468e2c88fb897c3cf, type: 3}
+  - key: samples/voice-female-scream-2
+    asset: {fileID: 8300000, guid: 15133037bbf16f141abde2ed898e5a8d, type: 3}
+  - key: samples/voice-female-scream-3
+    asset: {fileID: 8300000, guid: 5167c541203fd184bac82faf6e749f26, type: 3}
+  - key: samples/voice-female-scream-4
+    asset: {fileID: 8300000, guid: fb820096e17485b4e902c8b120f9ad70, type: 3}
+  - key: samples/voice-female-scream-5
+    asset: {fileID: 8300000, guid: 41ca98e1df135f84ab027991847432f9, type: 3}
+  - key: samples/voice-female-scream-6
+    asset: {fileID: 8300000, guid: 9c54653c7aff2064a90b79dd543d2b25, type: 3}
+  - key: samples/voice-male-dying-1
+    asset: {fileID: 8300000, guid: 60345b4d0ad5f11428b537f8cc4fd3d9, type: 3}
+  - key: samples/voice-male-dying-2
+    asset: {fileID: 8300000, guid: 2ecd4bbd2351a9c4c87f3ef33facea6a, type: 3}
+  - key: samples/voice-male-dying-3
+    asset: {fileID: 8300000, guid: fb564cd4cf9ac684891f184fcbda1cd7, type: 3}
+  - key: samples/voice-male-dying-4
+    asset: {fileID: 8300000, guid: 2bcff3963be443d4d86f1cf70f5b14bf, type: 3}
+  - key: samples/voice-male-fear-1
+    asset: {fileID: 8300000, guid: d76fd9ab8fa5add40824309e85939f81, type: 3}
+  - key: samples/voice-male-fear-2
+    asset: {fileID: 8300000, guid: f11d73c5d0579ab438f3a0258fe7ccb8, type: 3}
+  - key: samples/voice-male-fear-3
+    asset: {fileID: 8300000, guid: 0704606b70e4da443831b2a12eeecefa, type: 3}
+  - key: samples/voice-male-fear-4
+    asset: {fileID: 8300000, guid: ca95f8e99e4dd4240afb78379dc56e48, type: 3}
+  - key: samples/voice-male-fear-5
+    asset: {fileID: 8300000, guid: d6f9ebb56b44dba49a0b1ab3b6b79549, type: 3}
+  - key: samples/voice-male-flee-1
+    asset: {fileID: 8300000, guid: e7f99f8ed2be40e4fafec01d9008f1d1, type: 3}
+  - key: samples/voice-male-flee-2
+    asset: {fileID: 8300000, guid: b6bd84e8ae7d4d24d8d754db775ac829, type: 3}
+  - key: samples/voice-male-gag-1
+    asset: {fileID: 8300000, guid: 0122b788f7bc38c4cb7ac8afbec9ca08, type: 3}
+  - key: samples/voice-male-gag-2
+    asset: {fileID: 8300000, guid: 9db409f6ab935da449ecb8088af83d62, type: 3}
+  - key: samples/voice-male-hurt-1
+    asset: {fileID: 8300000, guid: cc877e8dd49260e449d655a4c646224a, type: 3}
+  - key: samples/voice-male-hurt-10
+    asset: {fileID: 8300000, guid: 7a4631def6a96054f85482f5e0d3eea2, type: 3}
+  - key: samples/voice-male-hurt-11
+    asset: {fileID: 8300000, guid: 87b6ba228d3526d4e988fb18e9cf28aa, type: 3}
+  - key: samples/voice-male-hurt-2
+    asset: {fileID: 8300000, guid: 246cf1e11a25d004e910b8c8955c1ff0, type: 3}
+  - key: samples/voice-male-hurt-3
+    asset: {fileID: 8300000, guid: e4afd44e7b7be914b8e2a0ee3afdd27f, type: 3}
+  - key: samples/voice-male-hurt-4
+    asset: {fileID: 8300000, guid: 9f871dcff90b99742a55677c770b84cd, type: 3}
+  - key: samples/voice-male-hurt-5
+    asset: {fileID: 8300000, guid: 08ac19923beefbf47ab299750109fce0, type: 3}
+  - key: samples/voice-male-hurt-6
+    asset: {fileID: 8300000, guid: 9c7f097af5ae5e64faae25afe5fb0b45, type: 3}
+  - key: samples/voice-male-hurt-7
+    asset: {fileID: 8300000, guid: 7de6375e1a0a57749b9063c5c72fd838, type: 3}
+  - key: samples/voice-male-hurt-8
+    asset: {fileID: 8300000, guid: 791cb2a856ede7f4c9a5cc3f2576fc51, type: 3}
+  - key: samples/voice-male-hurt-9
+    asset: {fileID: 8300000, guid: 7307aa26fdcd17547b9f82a165445951, type: 3}
+  - key: samples/voice-male-moan-1
+    asset: {fileID: 8300000, guid: df410275dece8d54cac0e8eba92517ce, type: 3}
+  - key: samples/voice-male-moan-2
+    asset: {fileID: 8300000, guid: c87a74d16e5c27544b7d576916858e6d, type: 3}
+  - key: samples/voice-male-moan-3
+    asset: {fileID: 8300000, guid: db65ea95d5101cb4e91122e30769b6cb, type: 3}
+  - key: samples/voice-male-moan-4
+    asset: {fileID: 8300000, guid: 5cb94c1a24801584bb106e8db2dc09ae, type: 3}
+  - key: samples/voice-male-moan-5
+    asset: {fileID: 8300000, guid: 272f35cebcb000a46b61653774a42e0b, type: 3}
+  - key: samples/voice-male-scream-1
+    asset: {fileID: 8300000, guid: 4921f41856d2e1c4fa2a45b2b59778ac, type: 3}
+  - key: samples/voice-male-scream-2
+    asset: {fileID: 8300000, guid: 619862c55c3048141b7c78c9d1caf966, type: 3}
+  - key: samples/voice-male-scream-3
+    asset: {fileID: 8300000, guid: b830e7ca8b43f904d90f9a791599311e, type: 3}
+  - key: samples/voice-male-scream-4
+    asset: {fileID: 8300000, guid: e00f7b2f5ae668d40a1e963805feafc1, type: 3}
+  - key: samples/voice-male-scream-5
+    asset: {fileID: 8300000, guid: 519a79aa862a2444e83a8d986e24f2f2, type: 3}
+  - key: samples/voice-male-scream-6
+    asset: {fileID: 8300000, guid: 2a9f512748cda414ca8887dddafa48d6, type: 3}
+  - key: samples/whip-1
+    asset: {fileID: 8300000, guid: ec81b8cbf6b46524ca60d4bf3a6f8307, type: 3}
+  - key: samples/woodshield-1
+    asset: {fileID: 8300000, guid: 365242cbc3030a34d88fe3ec8903e3f4, type: 3}
+  - key: skyball/meadow/band
+    asset: {fileID: 2800000, guid: 2a063960ea2379a49be9ba3a192f6b4f, type: 3}
+  - key: skyball/meadow/sky
+    asset: {fileID: 2800000, guid: 0febae882e5ac2b4ab185e4dabbd9b06, type: 3}
+  - key: skyball/photo-meta
+    asset: {fileID: 4900000, guid: d6fe6bfb21fdaaf4c9d259e17e01bfa2, type: 3}
+  - key: skyball/plain/band
+    asset: {fileID: 2800000, guid: 13b270261d8a660449df278d085891bb, type: 3}
+  - key: skyball/plain/sky
+    asset: {fileID: 2800000, guid: 3901fadf40c1b0e468ca8ade344b14d1, type: 3}
+  - key: skyball/valley/band
+    asset: {fileID: 2800000, guid: 5871a8f96addf2f46af17cc5b7041a5f, type: 3}
+  - key: skyball/valley/sky
+    asset: {fileID: 2800000, guid: ef816570aeacc0b4880acaa653a06c65, type: 3}
+  - key: stormsky/dayClear
+    asset: {fileID: 2800000, guid: e15eb861382aef244ac60278dfb1c4e6, type: 3}
+  - key: stormsky/dayCloud
+    asset: {fileID: 2800000, guid: e80e720d84424074f9c58bbf9e2ace46, type: 3}
+  - key: stormsky/dayHaze
+    asset: {fileID: 2800000, guid: e211beacc3190044c9e76d389358d218, type: 3}
+  - key: stormsky/dayNoon
+    asset: {fileID: 2800000, guid: 3da69c72830a2b34c90046093815f27c, type: 3}
+  - key: stormsky/meta
+    asset: {fileID: 4900000, guid: 4250adb672e4e0243be43d964f7721a8, type: 3}
+  - key: stormsky/stormA
+    asset: {fileID: 2800000, guid: ec0e9ed4268f6d54198305ac4c4b5dd1, type: 3}
+  - key: stormsky/stormB
+    asset: {fileID: 2800000, guid: ec22b5f4c2acaa94c865919b2f85b071, type: 3}

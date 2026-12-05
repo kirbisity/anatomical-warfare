@@ -308,8 +308,23 @@ namespace Hacs.Viewer.Tests
             CollectionAssert.AreEqual(a.Particles, c.Particles);
         }
 
-        /// <summary>A two-man, two-frame HRPL file, uncompressed (the reader takes either), of version 1 to 6, as replay.mjs lays it out.</summary>
-        private static byte[] Stream(int version)
+        /// <summary>The synthetic v7 OUTFIT block of man <paramref name="man"/>: { outfit: { kind: 'knight', design: 2 }, accessories: ['plume', null], big: true, off: false, name: 'ä' } (man 1: {}).</summary>
+        private static void WriteDress(BinaryWriter w, int man)
+        {
+            void Short(string s) { byte[] b = System.Text.Encoding.UTF8.GetBytes(s); w.Write((byte)b.Length); w.Write(b); }
+            void Long(string s) { byte[] b = System.Text.Encoding.UTF8.GetBytes(s); w.Write((byte)4); w.Write((ushort)b.Length); w.Write(b); }
+            Short(man == 0 ? "knights" : "ring"); Short(man == 0 ? "dagger" : "");
+            if (man != 0) { w.Write((byte)6); w.Write((ushort)0); return; }
+            w.Write((byte)6); w.Write((ushort)5);
+            Short("outfit"); w.Write((byte)6); w.Write((ushort)2); Short("kind"); Long("knight"); Short("design"); w.Write((byte)3); w.Write(2.0);
+            Short("accessories"); w.Write((byte)5); w.Write((ushort)2); Long("plume"); w.Write((byte)0);
+            Short("big"); w.Write((byte)2);
+            Short("off"); w.Write((byte)1);
+            Short("name"); Long("ä");
+        }
+
+        /// <summary>A two-man, two-frame HRPL file, uncompressed (the reader takes either), of version 1 to 8, as replay.mjs lays it out.</summary>
+        internal static byte[] Stream(int version)
         {
             const float quantum = 0.5f;
             var m = new MemoryStream();
@@ -341,9 +356,13 @@ namespace Hacs.Viewer.Tests
                 if (version < 3) continue;
                 // BASE (v3): the first man drawn in full, the second a crowd man (no block)
                 w.Write((byte)(i == 0 ? 1 : 0));
-                if (i != 0) continue;
-                for (int k = 0; k < BaseRecord.ScalarCount; k++) w.Write(k + 0.5);
-                for (int k = 0; k < BaseRig.PartCount * (BaseRig.Stops + 1) * 3; k++) w.Write(-k * 0.25);
+                if (i == 0)
+                {
+                    for (int k = 0; k < BaseRecord.ScalarCount; k++) w.Write(k + 0.5);
+                    for (int k = 0; k < BaseRig.PartCount * (BaseRig.Stops + 1) * 3; k++) w.Write(-k * 0.25);
+                }
+                // OUTFIT (v7, G4-W0): the faction, the second weapon, the inputs as a value tree
+                if (version >= 7) WriteDress(w, i);
             }
             int channels = 45 + 6 + 6 + 3 + (version >= 6 ? RecordedJsFrames.ArmsChannels : 0);
             // frame 0: flags and absolute channels; frame 1: flags and 16-bit deltas
@@ -352,11 +371,14 @@ namespace Hacs.Viewer.Tests
                 w.Write(new byte[11]);
                 for (int c = 0; c < channels; c++) w.Write(i * 2 + (c == 0 ? 0 : c));
             }
+            // (v8, G5c: the EXPR block of each frame, for the one man drawn in full: 15 bytes, frame 0's 0 to 14 and frame 1's 100 to 114)
+            if (version >= 8) for (int k = 0; k < FaceExprFrame.Bytes; k++) w.Write((byte)k);
             for (int i = 0; i < 2; i++)
             {
                 w.Write(new byte[11]);
                 for (int c = 0; c < channels; c++) w.Write((short)(c == 0 ? 1 : 0));
             }
+            if (version >= 8) for (int k = 0; k < FaceExprFrame.Bytes; k++) w.Write((byte)(100 + k));
             // one event (in frame 1), its kind and its text
             w.Write((uint)1); w.Write((uint)1); w.Write((byte)0); w.Write((short)0); w.Write((short)1); w.Write((ushort)0); w.Write(0); w.Write(0); w.Write(0);
             w.Write((byte)1); Str("hit");

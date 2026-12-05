@@ -1,0 +1,860 @@
+{
+ "sets": {
+  "clash": [
+   "clash-1",
+   "clash-2",
+   "clash-3",
+   "clash-4",
+   "clash-5",
+   "clash-6",
+   "clash-7",
+   "clash-8"
+  ],
+  "slice": [
+   "slice-1",
+   "slice-2"
+  ],
+  "gore": [
+   "gore-1",
+   "gore-2",
+   "gore-3",
+   "gore-4"
+  ],
+  "bonehit": [
+   "bonehit-1",
+   "bonehit-2",
+   "bonehit-3",
+   "bonehit-4"
+  ],
+  "bones": [
+   "bones-1",
+   "bones-2",
+   "bones-3",
+   "bones-4",
+   "bones-5",
+   "bones-6"
+  ],
+  "break": [
+   "break-1",
+   "break-2",
+   "break-3"
+  ],
+  "armourstep": [
+   "armourstep-1",
+   "armourstep-2",
+   "armourstep-3",
+   "armourstep-4",
+   "armourstep-5",
+   "armourstep-6",
+   "armourstep-7",
+   "armourstep-8",
+   "armourstep-9",
+   "armourstep-10",
+   "armourstep-11",
+   "armourstep-12",
+   "armourstep-13",
+   "armourstep-14"
+  ],
+  "lamellarstep": [
+   "lamellarstep-1",
+   "lamellarstep-2",
+   "lamellarstep-3",
+   "lamellarstep-4",
+   "lamellarstep-5"
+  ],
+  "mailstep": [
+   "mailstep-1",
+   "mailstep-2",
+   "mailstep-3",
+   "mailstep-4",
+   "mailstep-5",
+   "mailstep-6",
+   "mailstep-7",
+   "mailstep-8"
+  ],
+  "deflect": [
+   "deflect-1"
+  ],
+  "bigdeflect": [
+   "bigdeflect-1"
+  ],
+  "mortal": [
+   "mortal-1"
+  ],
+  "clatter": [
+   "clatter-1"
+  ],
+  "maceswing": [
+   "maceswing-1"
+  ],
+  "gunshot": [
+   "gunshot-1",
+   "gunshot-2"
+  ],
+  "step-stone-walk": [
+   "step-stone-walk-1",
+   "step-stone-walk-2",
+   "step-stone-walk-3",
+   "step-stone-walk-4",
+   "step-stone-walk-5"
+  ],
+  "step-stone-run": [
+   "step-stone-run-1",
+   "step-stone-run-2",
+   "step-stone-run-3",
+   "step-stone-run-4"
+  ],
+  "step-grass-walk": [
+   "step-grass-walk-1",
+   "step-grass-walk-2",
+   "step-grass-walk-3"
+  ],
+  "step-grass-run": [
+   "step-grass-run-1",
+   "step-grass-run-2"
+  ],
+  "step-mud": [
+   "step-mud-1",
+   "step-mud-2",
+   "step-mud-3"
+  ],
+  "step-water": [
+   "step-water-1",
+   "step-water-2",
+   "step-water-3",
+   "step-water-4",
+   "step-water-5",
+   "step-water-6"
+  ],
+  "hoof-soft": [
+   "hoof-soft-1",
+   "hoof-soft-2",
+   "hoof-soft-3",
+   "hoof-soft-4",
+   "hoof-soft-5",
+   "hoof-soft-6",
+   "hoof-soft-7",
+   "hoof-soft-8",
+   "hoof-soft-9"
+  ],
+  "hoof-stone": [
+   "hoof-stone-1",
+   "hoof-stone-2",
+   "hoof-stone-3",
+   "hoof-stone-4"
+  ],
+  "neigh": [
+   "neigh-1"
+  ],
+  "step-heel": [
+   "step-heel-1",
+   "step-heel-2",
+   "step-heel-3",
+   "step-heel-4",
+   "step-heel-5",
+   "step-heel-6"
+  ],
+  "helmet": [
+   "helmet-1"
+  ],
+  "woodshield": [
+   "woodshield-1"
+  ],
+  "hafthit": [
+   "hafthit-1",
+   "hafthit-2",
+   "hafthit-3",
+   "hafthit-4"
+  ],
+  "haftslide": [
+   "haftslide-1",
+   "haftslide-2",
+   "haftslide-3"
+  ],
+  "punch": [
+   "punch-1",
+   "punch-2",
+   "punch-3",
+   "punch-4",
+   "punch-5",
+   "punch-6",
+   "punch-7"
+  ],
+  "fistswing": [
+   "fistswing-1",
+   "fistswing-2",
+   "fistswing-3",
+   "fistswing-4",
+   "fistswing-5"
+  ],
+  "thunder": [
+   "thunder-1",
+   "thunder-2",
+   "thunder-3",
+   "thunder-4"
+  ],
+  "thunder-far": [
+   "thunder-far-1",
+   "thunder-far-2"
+  ],
+  "bird": [
+   "bird-1",
+   "bird-2",
+   "bird-3",
+   "bird-4",
+   "bird-5"
+  ],
+  "drip": [
+   "drip-1"
+  ],
+  "bodyfall": [
+   "bodyfall-1",
+   "bodyfall-2",
+   "bodyfall-3",
+   "bodyfall-4",
+   "bodyfall-5"
+  ],
+  "whip": [
+   "whip-1"
+  ],
+  "door-creak": [
+   "door-creak-1",
+   "door-creak-2"
+  ],
+  "door-slam": [
+   "door-slam-1"
+  ],
+  "bow": [
+   "bow-1"
+  ],
+  "crossbow": [
+   "crossbow-1"
+  ],
+  "crossbow-latch": [
+   "crossbow-latch-1"
+  ],
+  "crossbow-crank": [
+   "crossbow-crank-1"
+  ],
+  "portcullis-chain": [
+   "portcullis-chain-1"
+  ],
+  "portcullis-slam": [
+   "portcullis-slam-1"
+  ],
+  "mail": [
+   "mail-1",
+   "mail-2",
+   "mail-3"
+  ],
+  "stab": [
+   "stab-1",
+   "stab-2",
+   "stab-3"
+  ],
+  "platepunch": [
+   "platepunch-1",
+   "platepunch-2",
+   "platepunch-3",
+   "platepunch-4"
+  ],
+  "lamellar": [
+   "lamellar-1",
+   "lamellar-2",
+   "lamellar-3"
+  ],
+  "bladeswing": [
+   "bladeswing-1",
+   "bladeswing-2",
+   "bladeswing-3",
+   "bladeswing-4"
+  ],
+  "shieldclang": [
+   "helmet-1",
+   "break-1",
+   "break-3"
+  ],
+  "shock": [
+   "shock-1",
+   "shock-2",
+   "shock-3"
+  ],
+  "chain": [
+   "chain-1",
+   "chain-2",
+   "chain-3"
+  ],
+  "shackle": [
+   "shackle-1",
+   "shackle-2",
+   "shackle-3"
+  ],
+  "breath-male-in": [
+   "breath-male-in-1",
+   "breath-male-in-2",
+   "breath-male-in-3"
+  ],
+  "breath-male-out": [
+   "breath-male-out-1",
+   "breath-male-out-2",
+   "breath-male-out-3"
+  ],
+  "breath-female-in": [
+   "breath-female-in-1",
+   "breath-female-in-2",
+   "breath-female-in-3"
+  ],
+  "breath-female-out": [
+   "breath-female-out-1",
+   "breath-female-out-2",
+   "breath-female-out-3"
+  ],
+  "ui-tap": [
+   "ui-tap-1",
+   "ui-tap-2"
+  ],
+  "ui-chime": [
+   "ui-chime-1"
+  ],
+  "bowdraw": [
+   "bowdraw-1",
+   "bowdraw-2",
+   "bowdraw-3"
+  ],
+  "voice-male-hurt": [
+   "voice-male-hurt-1",
+   "voice-male-hurt-2",
+   "voice-male-hurt-3",
+   "voice-male-hurt-4",
+   "voice-male-hurt-5",
+   "voice-male-hurt-6",
+   "voice-male-hurt-7",
+   "voice-male-hurt-8",
+   "voice-male-hurt-9",
+   "voice-male-hurt-10",
+   "voice-male-hurt-11"
+  ],
+  "voice-male-scream": [
+   "voice-male-scream-1",
+   "voice-male-scream-2",
+   "voice-male-scream-3",
+   "voice-male-scream-4",
+   "voice-male-scream-5",
+   "voice-male-scream-6"
+  ],
+  "voice-male-moan": [
+   "voice-male-moan-1",
+   "voice-male-moan-2",
+   "voice-male-moan-3",
+   "voice-male-moan-4",
+   "voice-male-moan-5"
+  ],
+  "voice-male-fear": [
+   "voice-male-fear-1",
+   "voice-male-fear-2",
+   "voice-male-fear-3",
+   "voice-male-fear-4",
+   "voice-male-fear-5"
+  ],
+  "voice-male-dying": [
+   "voice-male-dying-1",
+   "voice-male-dying-2",
+   "voice-male-dying-3",
+   "voice-male-dying-4"
+  ],
+  "voice-male-gag": [
+   "voice-male-gag-1",
+   "voice-male-gag-2"
+  ],
+  "voice-female-hurt": [
+   "voice-female-hurt-1",
+   "voice-female-hurt-2",
+   "voice-female-hurt-3",
+   "voice-female-hurt-4",
+   "voice-female-hurt-5",
+   "voice-female-hurt-6",
+   "voice-female-hurt-7",
+   "voice-female-hurt-8"
+  ],
+  "voice-female-scream": [
+   "voice-female-scream-1",
+   "voice-female-scream-2",
+   "voice-female-scream-3",
+   "voice-female-scream-4",
+   "voice-female-scream-5",
+   "voice-female-scream-6"
+  ],
+  "voice-female-moan": [
+   "voice-female-moan-1",
+   "voice-female-moan-2",
+   "voice-female-moan-3",
+   "voice-female-moan-4",
+   "voice-female-moan-5",
+   "voice-female-moan-6"
+  ],
+  "voice-female-fear": [
+   "voice-female-fear-1",
+   "voice-female-fear-2",
+   "voice-female-fear-3",
+   "voice-female-fear-4"
+  ],
+  "voice-female-dying": [
+   "voice-female-dying-1",
+   "voice-female-dying-2",
+   "voice-female-dying-3"
+  ],
+  "voice-female-gag": [
+   "voice-female-gag-1",
+   "voice-female-gag-2"
+  ],
+  "voice-male-flee": [
+   "voice-male-flee-1",
+   "voice-male-flee-2"
+  ],
+  "voice-female-flee": [
+   "voice-female-flee-1",
+   "voice-female-flee-2"
+  ],
+  "firecall-zh": [
+   "firecall-zh-1",
+   "firecall-zh-2",
+   "firecall-zh-3"
+  ],
+  "firecall-ja": [
+   "firecall-ja-1",
+   "firecall-ja-2",
+   "firecall-ja-3"
+  ],
+  "firecall-en": [
+   "firecall-en-1",
+   "firecall-en-2",
+   "firecall-en-3"
+  ],
+  "firecall-zh-f": [
+   "firecall-zh-f-1"
+  ],
+  "firecall-ja-f": [
+   "firecall-ja-f-1"
+  ],
+  "firecall-en-f": [
+   "firecall-en-f-1"
+  ],
+  "banzai-solo": [
+   "banzai-solo-1"
+  ],
+  "banzai-group": [
+   "banzai-group-1"
+  ],
+  "charge": [
+   "charge-1"
+  ],
+  "grenade": [
+   "grenade-1",
+   "grenade-2",
+   "grenade-3"
+  ],
+  "flashbang": [
+   "flashbang-1",
+   "flashbang-2",
+   "flashbang-3"
+  ],
+  "explosion-big": [
+   "explosion-big-1"
+  ],
+  "explosion-rumble": [
+   "explosion-rumble-1"
+  ],
+  "flame-start": [
+   "flame-start-1"
+  ],
+  "flame-roar": [
+   "flame-roar-1"
+  ],
+  "flame-burn": [
+   "flame-burn-1"
+  ]
+ },
+ "weights": {
+  "voice-female-hurt-5": 0.5,
+  "voice-female-hurt-6": 0.5,
+  "voice-female-scream-4": 0.5,
+  "voice-female-scream-5": 0.5,
+  "voice-female-scream-6": 0.5,
+  "voice-female-fear-3": 0.5,
+  "voice-female-dying-3": 0.5,
+  "voice-male-hurt-8": 0.5,
+  "voice-male-hurt-9": 0.5,
+  "voice-male-hurt-10": 0.5,
+  "voice-male-scream-4": 0.5,
+  "voice-male-scream-5": 0.5,
+  "voice-male-scream-6": 0.5,
+  "voice-male-dying-3": 0.5,
+  "voice-male-dying-4": 0.5
+ },
+ "loops": {
+  "rain": {
+   "file": "loop-rain",
+   "seconds": 9.24,
+   "lead": 0.25
+  },
+  "wind": {
+   "file": "loop-wind",
+   "seconds": 12.5,
+   "lead": 0.25
+  },
+  "market": {
+   "file": "loop-market",
+   "seconds": 17,
+   "lead": 0.25
+  },
+  "surf": {
+   "file": "loop-surf",
+   "seconds": 9,
+   "lead": 0.25
+  },
+  "crowd": {
+   "file": "loop-crowd",
+   "seconds": 16,
+   "lead": 0.25
+  },
+  "roof": {
+   "file": "loop-roof",
+   "seconds": 7,
+   "lead": 0.25
+  },
+  "flow": {
+   "file": "loop-stream",
+   "seconds": 4.5,
+   "lead": 0.25
+  },
+  "sewer": {
+   "file": "loop-sewer",
+   "seconds": 12,
+   "lead": 0.25
+  },
+  "hum": {
+   "file": "loop-hum",
+   "seconds": 4.5,
+   "lead": 0.25
+  },
+  "fire": {
+   "file": "loop-fire",
+   "seconds": 6.24,
+   "lead": 0.25
+  },
+  "din": {
+   "file": "loop-din",
+   "seconds": 10,
+   "lead": 0.25
+  },
+  "ring": {
+   "file": "loop-ring",
+   "seconds": 1.8,
+   "lead": 0.25
+  }
+ },
+ "files": [
+  "clash-1",
+  "clash-2",
+  "clash-3",
+  "clash-4",
+  "clash-5",
+  "clash-6",
+  "clash-7",
+  "clash-8",
+  "slice-1",
+  "slice-2",
+  "gore-1",
+  "gore-2",
+  "gore-3",
+  "gore-4",
+  "bonehit-1",
+  "bonehit-2",
+  "bonehit-3",
+  "bonehit-4",
+  "bones-1",
+  "bones-2",
+  "bones-3",
+  "bones-4",
+  "bones-5",
+  "bones-6",
+  "break-1",
+  "break-2",
+  "break-3",
+  "armourstep-1",
+  "armourstep-2",
+  "armourstep-3",
+  "armourstep-4",
+  "armourstep-5",
+  "armourstep-6",
+  "armourstep-7",
+  "armourstep-8",
+  "armourstep-9",
+  "armourstep-10",
+  "armourstep-11",
+  "armourstep-12",
+  "armourstep-13",
+  "armourstep-14",
+  "lamellarstep-1",
+  "lamellarstep-2",
+  "lamellarstep-3",
+  "lamellarstep-4",
+  "lamellarstep-5",
+  "mailstep-1",
+  "mailstep-2",
+  "mailstep-3",
+  "mailstep-4",
+  "mailstep-5",
+  "mailstep-6",
+  "mailstep-7",
+  "mailstep-8",
+  "deflect-1",
+  "bigdeflect-1",
+  "mortal-1",
+  "clatter-1",
+  "maceswing-1",
+  "gunshot-1",
+  "gunshot-2",
+  "step-stone-walk-1",
+  "step-stone-walk-2",
+  "step-stone-walk-3",
+  "step-stone-walk-4",
+  "step-stone-walk-5",
+  "step-stone-run-1",
+  "step-stone-run-2",
+  "step-stone-run-3",
+  "step-stone-run-4",
+  "step-grass-walk-1",
+  "step-grass-walk-2",
+  "step-grass-walk-3",
+  "step-grass-run-1",
+  "step-grass-run-2",
+  "step-mud-1",
+  "step-mud-2",
+  "step-mud-3",
+  "step-water-1",
+  "step-water-2",
+  "step-water-3",
+  "step-water-4",
+  "step-water-5",
+  "step-water-6",
+  "hoof-soft-1",
+  "hoof-soft-2",
+  "hoof-soft-3",
+  "hoof-soft-4",
+  "hoof-soft-5",
+  "hoof-soft-6",
+  "hoof-soft-7",
+  "hoof-soft-8",
+  "hoof-soft-9",
+  "hoof-stone-1",
+  "hoof-stone-2",
+  "hoof-stone-3",
+  "hoof-stone-4",
+  "neigh-1",
+  "step-heel-1",
+  "step-heel-2",
+  "step-heel-3",
+  "step-heel-4",
+  "step-heel-5",
+  "step-heel-6",
+  "helmet-1",
+  "woodshield-1",
+  "hafthit-1",
+  "hafthit-2",
+  "hafthit-3",
+  "hafthit-4",
+  "haftslide-1",
+  "haftslide-2",
+  "haftslide-3",
+  "punch-1",
+  "punch-2",
+  "punch-3",
+  "punch-4",
+  "punch-5",
+  "punch-6",
+  "punch-7",
+  "fistswing-1",
+  "fistswing-2",
+  "fistswing-3",
+  "fistswing-4",
+  "fistswing-5",
+  "thunder-1",
+  "thunder-2",
+  "thunder-3",
+  "thunder-4",
+  "thunder-far-1",
+  "thunder-far-2",
+  "bird-1",
+  "bird-2",
+  "bird-3",
+  "bird-4",
+  "bird-5",
+  "drip-1",
+  "bodyfall-1",
+  "bodyfall-2",
+  "bodyfall-3",
+  "bodyfall-4",
+  "bodyfall-5",
+  "whip-1",
+  "door-creak-1",
+  "door-creak-2",
+  "door-slam-1",
+  "bow-1",
+  "crossbow-1",
+  "crossbow-latch-1",
+  "crossbow-crank-1",
+  "portcullis-chain-1",
+  "portcullis-slam-1",
+  "mail-1",
+  "mail-2",
+  "mail-3",
+  "stab-1",
+  "stab-2",
+  "stab-3",
+  "platepunch-1",
+  "platepunch-2",
+  "platepunch-3",
+  "platepunch-4",
+  "lamellar-1",
+  "lamellar-2",
+  "lamellar-3",
+  "bladeswing-1",
+  "bladeswing-2",
+  "bladeswing-3",
+  "bladeswing-4",
+  "shock-1",
+  "shock-2",
+  "shock-3",
+  "chain-1",
+  "chain-2",
+  "chain-3",
+  "shackle-1",
+  "shackle-2",
+  "shackle-3",
+  "breath-male-in-1",
+  "breath-male-in-2",
+  "breath-male-in-3",
+  "breath-male-out-1",
+  "breath-male-out-2",
+  "breath-male-out-3",
+  "breath-female-in-1",
+  "breath-female-in-2",
+  "breath-female-in-3",
+  "breath-female-out-1",
+  "breath-female-out-2",
+  "breath-female-out-3",
+  "ui-tap-1",
+  "ui-tap-2",
+  "ui-chime-1",
+  "bowdraw-1",
+  "bowdraw-2",
+  "bowdraw-3",
+  "voice-male-hurt-1",
+  "voice-male-hurt-2",
+  "voice-male-hurt-3",
+  "voice-male-hurt-4",
+  "voice-male-hurt-5",
+  "voice-male-hurt-6",
+  "voice-male-hurt-7",
+  "voice-male-hurt-8",
+  "voice-male-hurt-9",
+  "voice-male-hurt-10",
+  "voice-male-hurt-11",
+  "voice-male-scream-1",
+  "voice-male-scream-2",
+  "voice-male-scream-3",
+  "voice-male-scream-4",
+  "voice-male-scream-5",
+  "voice-male-scream-6",
+  "voice-male-moan-1",
+  "voice-male-moan-2",
+  "voice-male-moan-3",
+  "voice-male-moan-4",
+  "voice-male-moan-5",
+  "voice-male-fear-1",
+  "voice-male-fear-2",
+  "voice-male-fear-3",
+  "voice-male-fear-4",
+  "voice-male-fear-5",
+  "voice-male-dying-1",
+  "voice-male-dying-2",
+  "voice-male-dying-3",
+  "voice-male-dying-4",
+  "voice-male-gag-1",
+  "voice-male-gag-2",
+  "voice-female-hurt-1",
+  "voice-female-hurt-2",
+  "voice-female-hurt-3",
+  "voice-female-hurt-4",
+  "voice-female-hurt-5",
+  "voice-female-hurt-6",
+  "voice-female-hurt-7",
+  "voice-female-hurt-8",
+  "voice-female-scream-1",
+  "voice-female-scream-2",
+  "voice-female-scream-3",
+  "voice-female-scream-4",
+  "voice-female-scream-5",
+  "voice-female-scream-6",
+  "voice-female-moan-1",
+  "voice-female-moan-2",
+  "voice-female-moan-3",
+  "voice-female-moan-4",
+  "voice-female-moan-5",
+  "voice-female-moan-6",
+  "voice-female-fear-1",
+  "voice-female-fear-2",
+  "voice-female-fear-3",
+  "voice-female-fear-4",
+  "voice-female-dying-1",
+  "voice-female-dying-2",
+  "voice-female-dying-3",
+  "voice-female-gag-1",
+  "voice-female-gag-2",
+  "voice-male-flee-1",
+  "voice-male-flee-2",
+  "voice-female-flee-1",
+  "voice-female-flee-2",
+  "firecall-zh-1",
+  "firecall-zh-2",
+  "firecall-zh-3",
+  "firecall-ja-1",
+  "firecall-ja-2",
+  "firecall-ja-3",
+  "firecall-en-1",
+  "firecall-en-2",
+  "firecall-en-3",
+  "firecall-zh-f-1",
+  "firecall-ja-f-1",
+  "firecall-en-f-1",
+  "banzai-solo-1",
+  "banzai-group-1",
+  "charge-1",
+  "grenade-1",
+  "grenade-2",
+  "grenade-3",
+  "flashbang-1",
+  "flashbang-2",
+  "flashbang-3",
+  "explosion-big-1",
+  "explosion-rumble-1",
+  "flame-start-1",
+  "flame-roar-1",
+  "flame-burn-1"
+ ],
+ "loopFiles": [
+  "loop-rain",
+  "loop-wind",
+  "loop-market",
+  "loop-surf",
+  "loop-crowd",
+  "loop-roof",
+  "loop-stream",
+  "loop-sewer",
+  "loop-hum",
+  "loop-fire",
+  "loop-din",
+  "loop-ring"
+ ]
+}
