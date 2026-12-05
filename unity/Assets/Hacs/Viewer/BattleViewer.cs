@@ -155,7 +155,8 @@ namespace Hacs.Viewer
             // (the hands and feet the page draws on the men drawn in full, slice G4-W3: lit as the props are)
             if (propMaterial == null) propMaterial = new Material(FindShader(PropShader));
             propMaterial.enableInstancing = true;
-            _figures.HandsFeet = new HandsFeetRenderer(propMaterial, material);
+            // (a new posture is made on a worker while the hand keeps its mesh a few frames; the captures and tests make it at once)
+            _figures.HandsFeet = new HandsFeetRenderer(propMaterial, material) { Background = true };
             _bodies = new BodyRenderer(skinMaterial);
             _arena = new ArenaView(transform, material, groundMaterial, overlayMaterial, skyMaterial) { Official = official };
             if (horseMaterial == null) horseMaterial = new Material(FindShader(HorseShader));

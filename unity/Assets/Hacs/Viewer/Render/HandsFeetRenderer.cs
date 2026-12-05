@@ -28,6 +28,57 @@ namespace Hacs.Viewer
             public Mesh Mesh;
             public int Version = -1, Step = -1, TurnStep = -1;
             public string Cover;
+            /// <summary>Which dress and fit this hand is made in (equal for hands made alike, so they share meshes).</summary>
+            public int Dress;
+        }
+
+        /// <summary>A hand mesh's cache key as numbers and the posture names (what wardrobe.js's string key holds, with no string made to look one up).</summary>
+        private readonly struct MeshKey : IEquatable<MeshKey>
+        {
+            public readonly int Dress, Step, Turn;
+            public readonly string NameA, NameB;
+            public readonly long RadA, SlantA, RadB, SlantB;
+
+            public MeshKey(int dress, bool blended, in HandForm.Hold from, in HandForm.Hold to, int step, int turn)
+            {
+                Dress = dress; Turn = turn;
+                NameA = from.Name; RadA = Q(from.Radius, 500); SlantA = Q(from.Slant, 10);
+                if (blended) { Step = step; NameB = to.Name; RadB = Q(to.Radius, 500); SlantB = Q(to.Slant, 10); }
+                else { Step = -1; NameB = null; RadB = 0; SlantB = 0; }
+            }
+
+            private static long Q(double x, double per) => (long)HandForm.Round((double.IsNaN(x) ? 0 : x) * per);
+            public bool Equals(MeshKey o) => Dress == o.Dress && Step == o.Step && Turn == o.Turn && RadA == o.RadA && SlantA == o.SlantA && RadB == o.RadB && SlantB == o.SlantB
+                && string.Equals(NameA, o.NameA) && string.Equals(NameB, o.NameB);
+            public override bool Equals(object o) => o is MeshKey k && Equals(k);
+            public override int GetHashCode()
+            {
+                unchecked
+                {
+                    int h = Dress * 31 + Step;
+                    h = h * 31 + Turn;
+                    h = h * 31 + (NameA?.GetHashCode() ?? 0);
+                    h = h * 31 + (NameB?.GetHashCode() ?? 0);
+                    h = h * 31 + (int)(RadA ^ (RadA >> 32)) + 17 * (int)SlantA;
+                    return h * 31 + (int)(RadB ^ (RadB >> 32)) + 17 * (int)SlantB;
+                }
+            }
+        }
+
+        /// <summary>A hand mesh being made on a worker thread: the parts of the posture, gathered as the mesh's arrays; the main thread makes the Mesh of them.</summary>
+        private sealed class Job
+        {
+            public HandsFeetRenderer Owner;
+            public MeshKey Key;
+            public int Generation;
+            public HandForm.Pose Pose;
+            public char Side;
+            public HandForm.WristFitResult Fit;
+            public HandsFeetDress Dress;
+            public int Turn;
+            public string Name;
+            public Accumulator Made;
+            public Exception Error;
         }
 
         private sealed class Man
@@ -45,8 +96,16 @@ namespace Hacs.Viewer
         private readonly Material _material, _lambert;
         private readonly bool _shadows;
         private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
-        private readonly Dictionary<string, Mesh> _meshes = new Dictionary<string, Mesh>();
-        private readonly Queue<string> _order = new Queue<string>();
+        private readonly Dictionary<MeshKey, Mesh> _meshes = new Dictionary<MeshKey, Mesh>();
+        private readonly Queue<MeshKey> _order = new Queue<MeshKey>();
+        // the shoes (a few a fight, never let go while the fight is on)
+        private readonly Dictionary<string, Mesh> _shoes = new Dictionary<string, Mesh>();
+        private readonly Dictionary<string, int> _dresses = new Dictionary<string, int>();
+        // hand meshes being made on worker threads, and those made, waiting for their Mesh
+        private readonly HashSet<MeshKey> _pending = new HashSet<MeshKey>();
+        private readonly System.Collections.Concurrent.ConcurrentQueue<Job> _made = new System.Collections.Concurrent.ConcurrentQueue<Job>();
+        private int _generation;
+        private const int MostPending = 8;
         private readonly Dictionary<string, HandForm.Pose> _poses = new Dictionary<string, HandForm.Pose>();
         private Man[] _men = Array.Empty<Man>();
         private bool _draws;
@@ -54,9 +113,18 @@ namespace Hacs.Viewer
         /// <summary>Meshes drawn in the last frame, and the meshes (postures, turns, blends and shoes) built and kept.</summary>
         public int Instances { get; private set; }
         public int Calls => Instances;
-        public int Cached => _meshes.Count;
+        public int Cached => _meshes.Count + _shoes.Count;
         /// <summary>Meshes built since the renderer was made (a hold seen for the first time builds one).</summary>
         public int Built { get; private set; }
+        /// <summary>
+        /// Make a hand's new posture, turn or blend on a worker thread (a hand mesh takes about 3 ms of HandForm) while the hand keeps the mesh it has for the
+        /// frames that takes, rather than on the frame that asks for it. Off (the default, and what the captures and the tests use): each is made at once,
+        /// so a frame shows exactly what the page's does. A hand with no mesh yet is always made at once.
+        /// </summary>
+        public bool Background;
+        /// <summary>Hand meshes being made now, and frames a hand asked for a mesh that was not yet made and drew its last.</summary>
+        public int Pending => _pending.Count;
+        public int Late { get; private set; }
 
         public HandsFeetRenderer(Material propMaterial, Material lambertMaterial, bool castShadows = true)
         {
@@ -71,9 +139,11 @@ namespace Hacs.Viewer
         public bool DrawsFeet(int i) => i < _men.Length && _men[i] != null && _men[i].Feet;
         public HandsFeetDress DressOf(int i) => i < _men.Length ? _men[i]?.Dress : null;
         /// <summary>The meshes kept (for tests).</summary>
-        public IEnumerable<Mesh> Meshes() => _meshes.Values;
+        public IEnumerable<Mesh> Meshes() { foreach (Mesh m in _meshes.Values) yield return m; foreach (Mesh m in _shoes.Values) yield return m; }
         /// <summary>The hand's shown posture (for tests): fighter <paramref name="i"/>, left (0) or right (1).</summary>
         public HandView.HandState HandStateOf(int i, int side) => _men[i].Hands2[side].State;
+        /// <summary>The mesh the hand shows now (for tests).</summary>
+        public Mesh HandMeshOf(int i, int side) => _men[i].Hands2[side].Mesh;
 
         /// <summary>Resolve the dress of the men <paramref name="bodies"/> draws in full and fit their wrists and ankles to their skins (once a fight).</summary>
         public void Build(IFrameSource source, BodyRenderer bodies)
@@ -110,6 +180,10 @@ namespace Hacs.Viewer
                         HandForm.WristFitResult wrist = HandForm.WristFit(skin.Positions, in armFrame, handAt, body.Base.WristToFist, body.HeightM / 1.8, onArm, v => true);
                         hand.Fit = wrist?.Coarse(dress.Heel);
                     }
+                    string dressKey = dress.Cover + "|" + side + "|" + dress.Heel.ToString("R") + "|" + dress.Face.ToString("R") + "|" + dress.Girth.ToString("R") + "|" + dress.GloveHex + "|" + dress.SteelHex + "|" + dress.SkinHex
+                        + "|" + (hand.Fit == null ? "nofit" : hand.Fit.FarA + "," + hand.Fit.FarB + "," + hand.Fit.FarX + "," + hand.Fit.FarZ + "," + hand.Fit.NearA + "," + hand.Fit.NearB + "," + hand.Fit.NearX + "," + hand.Fit.NearZ + "," + hand.Fit.Sleeved + "," + hand.Fit.OuterA + "," + hand.Fit.OuterB);
+                    if (!_dresses.TryGetValue(dressKey, out int dressId)) _dresses[dressKey] = dressId = _dresses.Count;
+                    hand.Dress = dressId;
                     man.Hands2[s] = hand;
                     // the foot meets the shank's end as the loft was built (footwear.js ankleFit), each figure to 2 mm (wardrobe.js :501)
                     BoneFrame footFrame = skin.BindFrames[footBone];
@@ -171,7 +245,11 @@ namespace Hacs.Viewer
             Graphics.DrawMesh(mesh, m, _material, 0, null, 1, _block, shadows, true);
         }
 
-        public void Begin() => Instances = 0;
+        public void Begin()
+        {
+            Instances = 0;
+            if (!_made.IsEmpty) Collect();
+        }
 
         // ---- what the hand holds (handview.js heldIn, from what the replay records of the man)
 
@@ -230,14 +308,25 @@ namespace Hacs.Viewer
             HandsFeetDress d = man.Dress;
             bool blended = st.HasFrom && st.Blending && step < BlendSteps && step > 0;
             HandForm.Hold shown = st.HasFrom && st.Blending && step == 0 ? st.From : st.Spec;
-            string key = d.Cover + "|" + hand.Side + "|" + d.Heel.ToString("R") + "|" + d.Face.ToString("R") + "|" + d.Girth.ToString("R") + "|" + d.GloveHex + "|" + d.SteelHex + "|" + d.SkinHex
-                + "|" + (hand.Fit == null ? "nofit" : hand.Fit.FarA + "," + hand.Fit.FarB + "," + hand.Fit.FarX + "," + hand.Fit.FarZ + "," + hand.Fit.NearA + "," + hand.Fit.NearB + "," + hand.Fit.NearX + "," + hand.Fit.NearZ + "," + hand.Fit.Sleeved + "," + hand.Fit.OuterA + "," + hand.Fit.OuterB)
-                + "#" + (blended ? HandView.HoldKey(st.From) + ">" + HandView.HoldKey(st.Spec) + "@" + step : HandView.HoldKey(shown)) + "#" + turnStep;
-            if (!_meshes.TryGetValue(key, out Mesh mesh))
+            MeshKey key = blended ? new MeshKey(hand.Dress, true, in st.From, in st.Spec, step, turnStep) : new MeshKey(hand.Dress, false, in shown, in shown, 0, turnStep);
+            if (!_meshes.TryGetValue(key, out Mesh mesh) || mesh == null)
             {
+                if (Background && hand.Mesh != null)
+                {
+                    // the hand keeps the mesh it has while a worker makes this one; asked again each frame until it is here
+                    Late++;
+                    if (!_pending.Contains(key) && _pending.Count < MostPending)
+                    {
+                        HandForm.Pose made = blended ? HandForm.HandBlend(PoseOf(d, st.From), PoseOf(d, st.Spec), (double)step / BlendSteps) : PoseOf(d, shown);
+                        var job = new Job { Owner = this, Key = key, Generation = _generation, Pose = made, Side = hand.Side, Fit = hand.Fit, Dress = d, Turn = turnStep, Name = hand.Side + " hand " + d.Cover };
+                        _pending.Add(key);
+                        System.Threading.ThreadPool.QueueUserWorkItem(Run, job);
+                    }
+                    return hand.Mesh;
+                }
                 HandForm.Pose pose = blended ? HandForm.HandBlend(PoseOf(d, st.From), PoseOf(d, st.Spec), (double)step / BlendSteps) : PoseOf(d, shown);
                 HandForm.Parts parts = HandForm.HandParts(pose, hand.Side, hand.Fit, false, d.Girth, d.Cover, (double)turnStep / TurnSteps * 2 * Math.PI);
-                mesh = MakeHand(parts, d, hand.Side + " hand " + d.Cover);
+                mesh = AccumulateHand(parts, d).Make(hand.Side + " hand " + d.Cover);
                 Keep(key, mesh);
             }
             hand.Mesh = mesh;
@@ -267,14 +356,15 @@ namespace Hacs.Viewer
                 + "|" + (d.Heels == null ? "-" : d.Heels.Point + "," + d.Heels.Platform + "," + d.Heels.Pitch + "," + d.Heels.Straps + "," + d.Heels.Round + "," + d.Heels.Block)
                 + "|" + (rounded.HasValue ? rounded.Value.V + "," + rounded.Value.Front + "," + rounded.Value.Back + "," + rounded.Value.Inner + "," + rounded.Value.Outer : "nofit")
                 + "|" + d.Palette.Upper + "," + d.Palette.Accent + "," + d.Palette.Skin + "," + d.Palette.Gold + "," + d.Palette.Trim + "|" + d.Stuff + "|" + d.SteelHex;
-            if (_meshes.TryGetValue(key, out Mesh mesh)) return mesh;
+            if (_shoes.TryGetValue(key, out Mesh mesh) && mesh != null) return mesh;
             Footwear.Parts parts = Footwear.FootwearParts(d.FeetKind, d.Design, d.Heels, side, d.Ground, rounded, false, d.Palette, string.IsNullOrEmpty(d.Stuff) ? null : d.Stuff);
             mesh = MakeFoot(parts, d, d.FeetKind + " " + side);
-            Keep(key, mesh);
+            Built++;
+            _shoes[key] = mesh;
             return mesh;
         }
 
-        private void Keep(string key, Mesh mesh)
+        private void Keep(MeshKey key, Mesh mesh)
         {
             Built++;
             _meshes[key] = mesh;
@@ -282,8 +372,35 @@ namespace Hacs.Viewer
             // (wardrobe.js HAND_CACHE.most: the oldest goes; a hand still showing it has it made again when it is next drawn)
             while (_meshes.Count > CacheMost + 8 * _men.Length)
             {
-                string oldest = _order.Dequeue();
+                MeshKey oldest = _order.Dequeue();
                 if (_meshes.TryGetValue(oldest, out Mesh old)) { _meshes.Remove(oldest); DestroyMesh(old); }
+            }
+        }
+
+        /// <summary>The worker's part: the parts of a posture (HandForm.HandParts) as the mesh's arrays. Reads only what the job carries and HandForm's constant tables.</summary>
+        private static void Run(object state)
+        {
+            var job = (Job)state;
+            try
+            {
+                HandsFeetDress d = job.Dress;
+                HandForm.Parts parts = HandForm.HandParts(job.Pose, job.Side, job.Fit, false, d.Girth, d.Cover, (double)job.Turn / TurnSteps * 2 * Math.PI);
+                job.Made = AccumulateHand(parts, d);
+            }
+            catch (Exception e) { job.Error = e; }
+            job.Owner._made.Enqueue(job);
+        }
+
+        /// <summary>The meshes the workers finished become Meshes here, on the main thread (once a frame, as it begins).</summary>
+        private void Collect()
+        {
+            while (_made.TryDequeue(out Job job))
+            {
+                if (job.Generation != _generation) continue;
+                // (a failed one stays pending, so it is not tried again)
+                if (job.Error != null) { UnityEngine.Debug.LogError("[handsfeet] a hand mesh failed: " + job.Error); continue; }
+                _pending.Remove(job.Key);
+                Keep(job.Key, job.Made.Make(job.Name));
             }
         }
 
@@ -336,7 +453,7 @@ namespace Hacs.Viewer
             }
         }
 
-        private Mesh MakeHand(HandForm.Parts parts, HandsFeetDress d, string name)
+        private static Accumulator AccumulateHand(HandForm.Parts parts, HandsFeetDress d)
         {
             var acc = new Accumulator();
             foreach (HandForm.Part part in parts.List)
@@ -344,7 +461,7 @@ namespace Hacs.Viewer
                 Surface s = HandSurface(part.Role, d, parts.Worn?.Finish);
                 acc.Add(part.Positions, part.Normals, null, part.Indices, s);
             }
-            return acc.Make(name);
+            return acc;
         }
 
         private Mesh MakeFoot(Footwear.Parts parts, HandsFeetDress d, string name)
@@ -416,8 +533,13 @@ namespace Hacs.Viewer
 
         private void Release()
         {
+            _generation++;
             foreach (Mesh mesh in _meshes.Values) DestroyMesh(mesh);
+            foreach (Mesh mesh in _shoes.Values) DestroyMesh(mesh);
             _meshes.Clear();
+            _shoes.Clear();
+            _pending.Clear();
+            _dresses.Clear();
             _order.Clear();
             _poses.Clear();
             _men = Array.Empty<Man>();

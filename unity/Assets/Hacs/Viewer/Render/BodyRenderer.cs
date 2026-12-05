@@ -115,7 +115,6 @@ namespace Hacs.Viewer
 
         /// <summary>Fighter <paramref name="i"/>'s lofted skin when he is drawn in full (else null), his bone frames as last posed (JS axes), and his cloth swing: the per-bone offsets the body shader reads (Kit/SWAY-HOOK.md).</summary>
         public LoftMesh LoftOf(int i) => Lofted(i) ? _men[i].Full : null;
-        public BoneFrame[] FramesOf(int i) => Lofted(i) ? _men[i].Frames : null;
         public ClothSwing SwayOf(int i) => Lofted(i) ? _men[i].Sway : null;
 
         /// <summary>Build the skins of a fight's men (once a fight: lofting, relaxing and weighting a skin is a millisecond or two).</summary>
