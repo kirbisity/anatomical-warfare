@@ -79,7 +79,13 @@ namespace Hacs.Viewer
         }
 
         /// <summary>The man's base skin. <paramref name="rig"/>: his sex's baked mesh.</summary>
-        public static LoftMesh Build(BodyRecord body, BaseRig rig)
+        public static LoftMesh Build(BodyRecord body, BaseRig rig) => Build(body, rig, body.Face != null ? FaceData.Shared() : null, true);
+
+        /// <summary>
+        /// The man's base skin; <paramref name="face"/> the head model's data (the jaw line's rings): with it, and a man whose record has a FACE block, the
+        /// neck is run up under the photo head's jaw line (NECK_JOIN.photoHead, the page's default: <paramref name="photoHead"/> false is the drawn head's).
+        /// </summary>
+        public static LoftMesh Build(BodyRecord body, BaseRig rig, FaceData face, bool photoHead)
         {
             BaseRecord rec = body.Base ?? throw new InvalidOperationException("no base record");
             var rigBody = new Rig(body);
@@ -91,7 +97,11 @@ namespace Hacs.Viewer
             var bindFrames = new BoneFrame[Rig.BoneCount];
             rigBody.BoneFrames(joints.Bind, bindFrames);
 
-            float[] drawn = Place(rig, rec, body, joints, frames);
+            // loftbody.js :4996: the head as it is drawn at rest, for the neck's top to run up into (basebody.js neckUnderHead)
+            NeckJoin join = photoHead && face != null && body.Face != null
+                ? new NeckJoin { Data = face, Frame = bindFrames[Rig.Head], Morph = FaceMorph.Weights(body.Has(BodyRecord.Female), body.Face.Morph) }
+                : null;
+            float[] drawn = Place(rig, rec, body, joints, frames, join);
             int count = rig.Render;
             // addBaseSkin :3397-3426: the drawn points, then the triangles
             var positions = new float[count * 3];
@@ -99,6 +109,23 @@ namespace Hacs.Viewer
             // loftbody.js :6213-6214 computeNormals, weldBaseNormals
             float[] normals = LoftBody.ComputeNormals(positions, rig.Triangles);
             WeldNormals(normals, rig);
+            // loftbody.js :6221: the neck's top lit as the head's wall it meets, blended in by its share
+            if (join?.Walls != null && join.Walls.Count > 0)
+            {
+                for (int index = 0; index < count; index++)
+                {
+                    if (!join.Walls.TryGetValue(rig.RenderSource[index], out NeckWall wall)) continue;
+                    int at = index * 3;
+                    double m0 = normals[at] * (1 - wall.Share) + wall.Normal.X * wall.Share;
+                    double m1 = normals[at + 1] * (1 - wall.Share) + wall.Normal.Y * wall.Share;
+                    double m2 = normals[at + 2] * (1 - wall.Share) + wall.Normal.Z * wall.Share;
+                    double length = JsMath.Hypot(m0, m1, m2);
+                    if (length == 0 || double.IsNaN(length)) length = 1;
+                    normals[at] = (float)(m0 / length);
+                    normals[at + 1] = (float)(m1 / length);
+                    normals[at + 2] = (float)(m2 / length);
+                }
+            }
             var skinIndex = new int[count * 4];
             var skinWeight = new float[count * 4];
             HeatWeights(rig, body, positions, frames, skinIndex, skinWeight);
@@ -195,7 +222,7 @@ namespace Hacs.Viewer
         private static D3 At(float[] a, int v) => new D3(a[v * 3], a[v * 3 + 1], a[v * 3 + 2]);
 
         /// <summary>The placed points of <paramref name="rig"/>'s sources (basebody.js placeBaseBody's `placed`, float32 as the JS's Float32Array).</summary>
-        private static float[] Place(BaseRig rig, BaseRecord rec, BodyRecord body, BindJoints bind, BoneFrame[] boneFrames)
+        private static float[] Place(BaseRig rig, BaseRecord rec, BodyRecord body, BindJoints bind, BoneFrame[] boneFrames, NeckJoin join)
         {
             double height = body.HeightM;
             D3[] joints = bind.Skin;
@@ -424,6 +451,7 @@ namespace Hacs.Viewer
             ShoulderPlus(rig, rec, joints, bind, frames, placed, neighbours, height, rec.Waste * (1 - herShare), rec.NeckGirth);
             Family(rig, rec, frames, placed, height, AlongOf, bind.GameHead, rec.Across);
             NeckToHead(rig, placed, bind.BoundHead, bind.BoundNeck, frames[BaseRig.Neck], height, bind.GameHead);
+            if (join != null) join.Walls = NeckUnderHead(rig, placed, join, height);
             return placed;
         }
 
@@ -568,6 +596,128 @@ namespace Hacs.Viewer
                 placed[vertex * 3 + 1] = (float)(placed[vertex * 3 + 1] + raise.Y * up);
                 placed[vertex * 3 + 2] = (float)(placed[vertex * 3 + 2] + raise.Z * up);
             }
+        }
+
+        // ================================================================================================================ neckUnderHead (G5a)
+
+        /// <summary>What neckUnderHead is given (loftbody.js :4996 `drawnHead`): the head bone's frame at rest and the body's morph, and the head model's data; and what it returns: the walls.</summary>
+        private sealed class NeckJoin
+        {
+            public FaceData Data;
+            public BoneFrame Frame;
+            public MorphWeights Morph;
+            public Dictionary<int, NeckWall> Walls;
+        }
+
+        /// <summary>A neck point's normal near the jaw line, the head's wall's there, and its share (basebody.js neckUnderHead's `normals`).</summary>
+        private struct NeckWall
+        {
+            public D3 Normal;
+            public double Share;
+        }
+
+        /// <summary>
+        /// basebody.js neckUnderHead (:1469-1568): the neck's top (and the trunk's points that climb it) run up into the head over its jaw line
+        /// (BASE_BODY.neckUnder), on the placed points (changed in place), round the head's upright axis. Returns each changed point's wall normal.
+        /// </summary>
+        private static Dictionary<int, NeckWall> NeckUnderHead(BaseRig rig, float[] placed, NeckJoin join, double height)
+        {
+            const double Seat = 0.18;
+            BoneFrame frame = join.Frame;
+            var normals = new Dictionary<int, NeckWall>();
+            double radius = 0.055 * height;
+            double unit = radius * HeadSize * (1 - HeadSmaller);
+            D3 origin = Sub(frame.Origin, Scale(frame.Y, (Seat - HeadLift) * radius));
+            HeadJaw jaw = HeadJaw.Of(join.Data, rig.Female, join.Morph);
+            double lowest = double.PositiveInfinity;
+            for (int k = 0; k < 13; k++) lowest = Math.Min(lowest, jaw.At(((double)k / 12) * Math.PI).Y);
+            double from = lowest - HeadJaw.From;
+            var local = new List<NeckPoint>();
+            for (int vertex = 0; vertex < rig.Sources; vertex++)
+            {
+                int part = rig.Part[vertex];
+                if (part != BaseRig.Neck && part != BaseRig.Trunk) continue;
+                D3 d = Sub(At(placed, vertex), origin);
+                double x = D3.Dot(d, frame.X) / unit, y = D3.Dot(d, frame.Y) / unit, z = D3.Dot(d, frame.Z) / unit;
+                if (y > from) local.Add(new NeckPoint { Vertex = vertex, X = x, Y = y, Z = z, Angle = JsMath.Atan2(z, x) });
+            }
+            // the neck's own top round the head, as placed: its highest point in each of `bins` round, each bin's the most of its own and its neighbours'
+            const int bins = 24;
+            var highest = new double[bins];
+            for (int b = 0; b < bins; b++) highest[b] = double.NegativeInfinity;
+            int BinOf(double angle) => Math.Min(bins - 1, (int)Math.Floor((Math.Abs(angle) / Math.PI) * bins));
+            foreach (NeckPoint point in local) highest[BinOf(point.Angle)] = Math.Max(highest[BinOf(point.Angle)], point.Y);
+            var filled = new double[bins];
+            for (int b = 0; b < bins; b++) filled[b] = Math.Max(Math.Max(highest[b], highest[Math.Max(0, b - 1)]), highest[Math.Min(bins - 1, b + 1)]);
+            bool Finite(double v) => !double.IsInfinity(v) && !double.IsNaN(v);
+            for (int pass = 0; pass < bins; pass++)
+            {
+                bool any = false;
+                foreach (double v in filled) if (!Finite(v)) { any = true; break; }
+                if (!any) break;
+                for (int b = 0; b < bins; b++) if (!Finite(filled[b])) filled[b] = Math.Max(filled[Math.Max(0, b - 1)], filled[Math.Min(bins - 1, b + 1)]);
+            }
+            double OwnTop(double angle)
+            {
+                double at = Math.Min(bins - 1, Math.Max(0, (Math.Abs(angle) / Math.PI) * bins - 0.5));
+                int low = (int)Math.Floor(at);
+                int high = Math.Min(bins - 1, low + 1);
+                return filled[low] + (filled[high] - filled[low]) * (at - low);
+            }
+            // the neck's open top, the base mesh's edge under the head: points on an edge only one triangle uses
+            var edges = new Dictionary<long, int>();
+            int[] tri = rig.Triangles;
+            for (int corner = 0; corner < tri.Length; corner += 3)
+            {
+                for (int k = 0; k < 3; k++)
+                {
+                    int a = rig.RenderSource[tri[corner + k]], b = rig.RenderSource[tri[corner + (k + 1) % 3]];
+                    if (a == b) continue;
+                    long key = a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a;
+                    edges.TryGetValue(key, out int uses);
+                    edges[key] = uses + 1;
+                }
+            }
+            var rim = new HashSet<int>();
+            foreach (var edge in edges) if (edge.Value == 1) { rim.Add((int)(edge.Key >> 32)); rim.Add((int)(edge.Key & 0xffffffff)); }
+            foreach (NeckPoint p in local)
+            {
+                JawPoint line = jaw.At(p.Angle);
+                double own = OwnTop(p.Angle);
+                double top = line.Y + HeadJaw.Rise;
+                double baseY = line.Y - HeadJaw.Band;
+                double span = own - baseY;
+                double up = p.Y;
+                if (p.Y > baseY && span > 1e-3)
+                {
+                    double curve = (top - own) / (span * span);
+                    up = 2 * top - own - baseY > 0 ? p.Y + curve * JsMath.Pow(p.Y - baseY, 2) : baseY + ((p.Y - baseY) * (top - baseY)) / span;
+                }
+                double rho = JsMath.Hypot(p.X, p.Z);
+                double weight = 1 - Smooth(HeadJaw.ReachFrom, HeadJaw.ReachTo, rho / line.R);
+                double lifted = rim.Contains(p.Vertex) && weight >= 1 ? top : Math.Min(top, p.Y + (up - p.Y) * weight);
+                double over = lifted - line.Y;
+                double edge = line.Fill + line.Slope * over - HeadJaw.MarginAt(line) * Smooth(-HeadJaw.Clear, 0, over) - (HeadJaw.Inward * JsMath.Pow(Math.Max(0, over), 2)) / HeadJaw.Rise;
+                double toward = Smooth(baseY, line.Y, lifted) * (edge / Math.Max(1e-6, rho) - 1);
+                double drawnIn = Math.Max(weight, Smooth(line.Y - HeadJaw.Band / 2, line.Y, lifted)) * toward;
+                double kept = Smooth(0, HeadJaw.Tuck * HeadJaw.Rise, over) * (edge / Math.Max(1e-6, rho) - 1);
+                double scale = 1 + (rho > edge ? drawnIn + (kept - drawnIn) * (HeadJaw.Tuck != 0 ? line.Wall * weight : 0) : weight * toward);
+                D3 moved = Add(origin, Add(Scale(frame.Y, lifted * unit), Add(Scale(frame.X, p.X * scale * unit), Scale(frame.Z, p.Z * scale * unit))));
+                placed[p.Vertex * 3] = (float)moved.X; placed[p.Vertex * 3 + 1] = (float)moved.Y; placed[p.Vertex * 3 + 2] = (float)moved.Z;
+                double share = Smooth(line.Y - HeadJaw.Shade, line.Y, lifted) * weight;
+                if (share > 0 && rho > 1e-6)
+                {
+                    D3 wall = D3.Normalize(Sub(Add(Scale(frame.X, p.X / rho), Scale(frame.Z, p.Z / rho)), Scale(frame.Y, line.Slope)));
+                    normals[p.Vertex] = new NeckWall { Normal = wall, Share = share };
+                }
+            }
+            return normals;
+        }
+
+        private struct NeckPoint
+        {
+            public int Vertex;
+            public double X, Y, Z, Angle;
         }
 
         // ================================================================================================================ shoulderPlus

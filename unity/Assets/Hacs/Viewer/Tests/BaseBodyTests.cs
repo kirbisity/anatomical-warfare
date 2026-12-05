@@ -18,7 +18,8 @@ namespace Hacs.Viewer.Tests
     {
         private const float Tolerance = 1e-5f;
 
-        [Serializable] private class Golden { public int version; public GTopology topology; public GBody[] bodies; }
+        [Serializable] private class Golden { public int version; public GTopology topology; public GBody[] bodies; public GNeck[] neckJoin; }
+        [Serializable] private class GNeck { public string key; public bool female; public string morph, changed, positions, normals; }
         [Serializable] private class GTopology { public GSex male, female; }
         [Serializable] private class GSex { public string indices, uvs; }
         [Serializable] private class GBody
@@ -236,6 +237,63 @@ namespace Hacs.Viewer.Tests
                 compared++;
             }
             Assert.AreEqual(9, compared);
+        }
+
+        [Test]
+        public void TheNeckRunsUpUnderThePhotoHeadAsInTheJs()
+        {
+            // (G5a, basebody.js neckUnderHead: the jaw lines are kept by key, so the men are joined from none and in the golden's order.)
+            Golden golden = Load();
+            HeadJaw.Forget();
+            Assert.AreEqual(golden.bodies.Length, golden.neckJoin.Length);
+            double worstP = 0, worstN = 0;
+            long exact = 0, total = 0;
+            foreach (GNeck n in golden.neckJoin)
+            {
+                GBody g = Body(n.key);
+                BodyRecord record = Records[n.key];
+                double[] inputs = F64s(n.morph);
+                var face = new FaceRecord();
+                Array.Copy(inputs, face.Morph, 6);
+                record.Face = face;
+                LoftMesh joined;
+                try { joined = BaseBody.Build(record, RigOf(g)); }
+                finally { record.Face = null; }
+                LoftMesh plain = MeshOf(n.key);
+                float[] plainP = F32s(g.positions), plainN = F32s(g.normals);
+                int[] changed = U16s(n.changed);
+                float[] wantP = F32s(n.positions), wantN = F32s(n.normals);
+                Assert.AreEqual(g.vertices, joined.Vertices, n.key);
+                var isChanged = new bool[joined.Vertices];
+                for (int k = 0; k < changed.Length; k++)
+                {
+                    int v = changed[k];
+                    isChanged[v] = true;
+                    for (int a = 0; a < 3; a++)
+                    {
+                        worstP = Math.Max(worstP, Math.Abs(wantP[k * 3 + a] - joined.Positions[v * 3 + a]));
+                        worstN = Math.Max(worstN, Math.Abs(wantN[k * 3 + a] - joined.Normals[v * 3 + a]));
+                        total++;
+                        if (wantP[k * 3 + a] == joined.Positions[v * 3 + a]) exact++;
+                    }
+                }
+                // every point the JS leaves alone stays where the plain base body has it
+                for (int v = 0; v < joined.Vertices; v++)
+                {
+                    if (isChanged[v]) continue;
+                    for (int a = 0; a < 3; a++)
+                    {
+                        worstP = Math.Max(worstP, Math.Abs(plainP[v * 3 + a] - joined.Positions[v * 3 + a]));
+                        worstN = Math.Max(worstN, Math.Abs(plainN[v * 3 + a] - joined.Normals[v * 3 + a]));
+                    }
+                }
+                TestContext.WriteLine(n.key + ": " + changed.Length + " neck points changed, worst so far " + worstP + " / " + worstN);
+                Assert.Greater(changed.Length, 20, n.key + ": the neck is joined");
+                Assert.IsNotNull(plain);
+            }
+            TestContext.WriteLine("neck join: max diff positions " + worstP + ", normals " + worstN + "; changed positions bit for bit " + exact + "/" + total);
+            Assert.LessOrEqual(worstP, Tolerance, "positions");
+            Assert.LessOrEqual(worstN, Tolerance, "normals");
         }
 
         [Test]
