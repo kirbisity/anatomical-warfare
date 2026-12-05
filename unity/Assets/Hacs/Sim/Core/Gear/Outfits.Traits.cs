@@ -1,6 +1,7 @@
 // src/outfits.js:4192-4555 (slice C6b.2): the helm a kit has and the gaps it leaves, how a helmet is held and keeps the face, the layer worn under a
 // kit, and gearTraits, the outfit's effect on the fighter. See Outfits.cs.
 using System.Collections.Generic;
+using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
@@ -143,9 +144,8 @@ namespace Hacs.Sim
         /// <summary>
         /// gearTraits(inputs) (outfits.js:4426): the outfit's effect on the fighter, resolved for his sex and his helmet and arm slots: movement, balance,
         /// heels, kick, gear weight, protection by kind of harm, covers, gaps, helmet, his weapons by slot, and the kit's other traits (a fresh
-        /// object, the state's GearTraits: body.gear, which the step writes in place). Its `?? null`s are the class's nulls.
-        /// KNOWN GAP (C6b.2 report, gen-shape): the arm slot's `cover.arms` (its table) has no key in Cover: with another arm guard on, coverage.js
-        /// cannot be told his arms' pieces through it.
+        /// object, the state's GearTraits: body.gear, which the step writes in place). Its `?? null`s are the class's nulls. With the arm slot
+        /// changed, `cover.arms` is the piece's table (Cover.arms, ADDED in gen-shape: the arm piece's ArmTable itself); else the key is absent.
         /// </summary>
         public static GearTraits GearTraits(Tables t, Moves moves, MemoTables memo, IOutfitInputs inputs)
         {
@@ -154,7 +154,7 @@ namespace Hacs.Sim
             double design = worn.Design;
             OutfitSpec spec = worn.Spec;
             OutfitDesign look = worn.Look;
-            OutfitChoice outfit = inputs.Outfit;
+            BodyOutfit outfit = inputs.Outfit;
             // The helmet slot: another kit's helm (wornHelm) or none (`bareHead`) in place of the kit's own; its weight, its gaps.
             HelmPiece helm = WornHelm(t, memo, inputs);
             bool bare = outfit?.BareHead == true;
@@ -209,6 +209,8 @@ namespace Hacs.Sim
                 Hands = arms != null ? arms.Hands : spec.Hands,
                 Feet = feet?.Kind,
                 Also = spec.CoverAlso.Kind == JsKind.Undefined ? JsValue.Null : spec.CoverAlso,
+                // (The arm slot's piece: its upperArm and forearm pieces in place of the kit's, coverage.js; `...(arms ? { arms } : {})`.)
+                Arms = arms?.Table,
                 // (And the helmet he wears and its aventail: its neck guard wears as laced, mail or cloth, physics/armourwear.js.)
                 Head = headPiece?.Kind,
                 Aventail = headPiece?.Aventail,

@@ -166,6 +166,12 @@ for (const kind of ['knight', 'samurai', 'boxing', 'mingBrigandine', 'gothicKnig
   add(`paint:${kind}`, { outfit: { kind, design: 0, paint: PAINT } });
   add(`paintHelm:${kind}`, { outfit: { kind, design: 0, paint: PAINT, helm: { kind: HELMS[0].kind, design: HELMS[0].design } } });
 }
+// (E3) The army themes' own targets (armythemes.js `paint`: a kit's cloth, its second cloth, cord and lace, a helmet's tassel, coif and trim),
+// over every design of the kits the themes paint so.
+const PAINT_ARMY = { 'armor.cloth': '#203040', 'armor.cloth2': '#304050', 'armor.cord': '#405060', 'armor.lace': '#506070', 'head.tassel': '#607080', 'head.coif': '#708090', 'head.trim': '#8090a0' };
+for (const kind of ['mingBrigandine', 'mingIronLamellar', 'incaUncu', 'bayara', 'bannerArmour', 'janissary', 'conquistadorQuilted']) if (O.OUTFITS[kind]) {
+  for (const design of designsOf(kind)) add(`paintArmy:${kind}:${design}`, { outfit: { kind, design, paint: PAINT_ARMY } });
+}
 add('own:figures', { outfit: { kind: 'knight', design: 0, balance: 1.4, extraMass: 0.05, carriedShare: 0.2, poise: 0.3, courage: 0.9, frenzy: true }, faction: 'japanese', sidearm: 'dagger', throwable: 'frag', pistol: 'wheellockPistol', gloves: false, endlessAmmo: true, heightCm: 200 });
 add('own:nulls', { outfit: { kind: 'knight', design: 0, frenzy: false, extraMass: null }, faction: 'nope', throwable: null, pistol: null, gloves: true, sidearm: null });
 add('own:gloves', { outfit: { kind: 'boxing', design: 0 }, gloves: 'yes' });

@@ -48,7 +48,14 @@ await generateModule({
   // Keys the state's objects of these kinds hold that no table does (E1, the subset check of gen-shape.mjs): a set's patch over a kit
   // (outfits.js:3786 setSpec, `{ ...spec, ...patch }`) brings its `metalTo` (OUTFIT_SETS' patches; gearTraits reads `spec.metalTo ?? null`,
   // :4456); gearTraits' `damageDealt` is `{ hand: 1, foot: 1, ...spec.damageDealt }` (:4532).
-  samples: { OutfitSpec: { metalTo: ['steel'] }, OutfitDamageDealt: { foot: 1 } },
+  // E3: a helm's guard over a kit with no head region carries the kit's `bites` (outfits.js:3865 helmPiece, `{ ...guard, bites }`), the
+  // figure brigandineFigures puts on a kit's whole (:808).
+  samples: { OutfitSpec: { metalTo: ['steel'] }, OutfitDamageDealt: { foot: 1 }, OutfitGuard: { bites: 0.71 } },
+  // E3: the arm slot's piece drawn in place of the kit's sleeves (outfits.js:3840 outfitOf, `armor: { ...drawn.armor, arms: arms.table }`):
+  // armPieceOf's table (:4010), the one object gearTraits' `cover.arms` holds too (gen-shape's Cover.arms): OutfitsTypes.cs's ArmTable.
+  codeOnly: { 'OutfitDesignArmor.arms': { type: 'ArmTable', why: 'outfits.js:3840 outfitOf, the arm slot piece table' } },
+  // E3: paintedLook copies the look's pieces a paint path names, of whatever class (outfits.js:3676): JsWith by the runtime class.
+  dispatch: true,
   derived: {
     OUTFIT_KEYS: { type: 'string[]', expr: 'TableRead.KeysOf(Outfits)', doc: 'Object.keys(OUTFITS), computed at load as the module does.' },
     PICKABLE_OUTFIT_KEYS: { type: 'string[]', expr: 'PickableKeys(Outfits, OutfitKeys)', doc: 'the outfits the builders offer, computed at load as the module does (OutfitsTables.cs).' },

@@ -1,0 +1,19 @@
+{
+  "name": "Hacs.Viewer.Editor",
+  "rootNamespace": "Hacs.Viewer.Editor",
+  "references": [
+    "Hacs.Viewer",
+    "Hacs.Sim"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

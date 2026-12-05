@@ -126,16 +126,30 @@ namespace Hacs.Sim.Engine
         [Lives(Lifetime.Scratch)] public double WatchFar = double.PositiveInfinity;
         [Lives(Lifetime.Scratch)] public List<string> DetailBefore = new List<string>();   // :5902
         [Lives(Lifetime.Scratch)] public OrderedSet<int> TargetedIds = new OrderedSet<int>();    // :5904
+        /// <summary>
+        /// :6238 `foeGrid = floorGrid()`: refilled by fillGrid at :6218 before measureNearestFoes reads it (a big fight's only). Internal: a
+        /// census type held only as scratch is no part of any record (the walks over a record's public fields do not meet it).
+        /// </summary>
+        [Lives(Lifetime.Scratch)] internal FloorGrid FoeGrid = new FloorGrid
+        {
+            Cell = 1, Count = 0, X = new double[0], Z = new double[0], Cells = new OrderedMap<double, List<double>>(), Found = new List<double>(),
+        };
 
         // ---- scratch ----
         [Lives(Lifetime.Scratch)] public double[] MotorAim = new double[3];           // :6592
         [Lives(Lifetime.Scratch)] public double[] MotorVelocity = new double[3];      // :6593
         [Lives(Lifetime.Scratch)] public double[] Want = new double[3];               // :6695
         [Lives(Lifetime.Scratch)] public double[] Accelerations = new double[P.Count * 3]; // :6696
+        [Lives(Lifetime.Scratch)] public List<string> StrainJoints = new List<string>();   // :6936's for-in keys (C#'s: no enumerator per substep)
         [Lives(Lifetime.Scratch)] public double[] SegmentPair = new double[12];       // :8201
         [Lives(Lifetime.Scratch)] public double[] CrowdHipX = new double[0];          // :8010, refilled each substep :8038-8048
         [Lives(Lifetime.Scratch)] public double[] CrowdHipZ = new double[0];          // :8011
         [Lives(Lifetime.Scratch)] public double[] CrowdBeyond = new double[0];        // :8012
+        /// <summary>
+        /// :8014 `contactGrid = floorGrid()`: filled by collideCrowd :8052 and read only there, by gridNear into the contact cache's
+        /// own lists (C7.4a). Made on first use (floorGrid is C7.3a's): null until a big fight's first contacts.
+        /// </summary>
+        [Lives(Lifetime.Scratch)] public FloorGrid ContactGrid;
     }
 
     /// <summary>crowdgrid.js's module-level variables (:25-26).</summary>
@@ -185,6 +199,9 @@ namespace Hacs.Sim.Engine
         /// NO_HELMET, NO_ARMS's one objects (C6b.2, D16). Get-only, as Weapons above. setSpecs (:3778, the identity memo) is SetSpecs above.
         /// </summary>
         public OutfitsMemo Outfits { get; } = new OutfitsMemo();
+
+        /// <summary>physics.js:8147 handStrikerCache, the two hand strikers by fist radius: transparent (C7.4a: strikers are only read). Get-only, as Weapons above.</summary>
+        public Physics.ContactsMemo Contacts { get; } = new Physics.ContactsMemo();
 
         /// <summary>
         /// physics/fieldworks.js:192 `compiledWorks` (a WeakMap): the compiled works by the level's works spec (FieldWorks.WorksOf). Transparent

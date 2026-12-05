@@ -1,0 +1,78 @@
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace Hacs.Viewer.Editor
+{
+    /// <summary>
+    /// Builds Scenes: Assets/Hacs/Viewer/Battle.unity (a camera, a sun, the viewer with every replay in Replays/) and the material it draws with, and lists the
+    /// scene in the build settings. Menu Hacs / Viewer / Build Scene, or Unity.exe -batchmode -projectPath unity -executeMethod Hacs.Viewer.Editor.ViewerSceneBuilder.Build -quit
+    /// </summary>
+    public static class ViewerSceneBuilder
+    {
+        public const string ScenePath = "Assets/Hacs/Viewer/Battle.unity";
+        public const string MaterialPath = "Assets/Hacs/Viewer/Materials/HacsInstanced.mat";
+        public const string ReplayDirectory = "Assets/Hacs/Viewer/Replays";
+        private const string ShaderName = "Hacs/Instanced";
+
+        [MenuItem("Hacs/Viewer/Build Scene")]
+        public static void Build()
+        {
+            AssetDatabase.Refresh();
+            Shader shader = Shader.Find(ShaderName) ?? throw new FileNotFoundException("shader " + ShaderName + " is not imported");
+            Directory.CreateDirectory(Path.GetDirectoryName(MaterialPath));
+            var material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
+            if (material == null)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, MaterialPath);
+            }
+            material.shader = shader;
+            material.enableInstancing = true;
+            EditorUtility.SetDirty(material);
+
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var cameraObject = new GameObject("Main Camera") { tag = "MainCamera" };
+            var camera = cameraObject.AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.fieldOfView = OrbitRig.FieldOfView;
+            camera.nearClipPlane = 0.1f;
+            camera.farClipPlane = 4000f;
+            cameraObject.AddComponent<AudioListener>();
+
+            var sunObject = new GameObject("Sun");
+            sunObject.transform.rotation = Quaternion.Euler(52f, -32f, 0f);
+            var sun = sunObject.AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.color = new Color(1f, 0.96f, 0.9f);
+            sun.intensity = 1.15f;
+            sun.shadows = LightShadows.Soft;
+            RenderSettings.sun = sun;
+
+            var viewerObject = new GameObject("Battle Viewer");
+            var viewer = viewerObject.AddComponent<BattleViewer>();
+            TextAsset[] replays = Directory.GetFiles(ReplayDirectory, "*.bytes")
+                .Select(path => path.Replace('\\', '/'))
+                .OrderBy(path => Order(Path.GetFileNameWithoutExtension(path)))
+                .Select(AssetDatabase.LoadAssetAtPath<TextAsset>).ToArray();
+            viewer.Configure(replays, material, camera);
+            EditorUtility.SetDirty(viewer);
+
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            var scenes = EditorBuildSettings.scenes.ToList();
+            if (scenes.All(s => s.path != ScenePath)) scenes.Add(new EditorBuildSettingsScene(ScenePath, true));
+            EditorBuildSettings.scenes = scenes.ToArray();
+            AssetDatabase.SaveAssets();
+            Debug.Log("[viewer] built " + ScenePath + " with " + replays.Length + " replays");
+        }
+
+        /// <summary>The picker's order: the small fights first, the battle last.</summary>
+        private static int Order(string key)
+        {
+            int at = System.Array.IndexOf(new[] { "duel", "staff", "2v2", "mounted", "sarhu60" }, key);
+            return at < 0 ? 99 : at;
+        }
+    }
+}

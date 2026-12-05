@@ -208,6 +208,8 @@ namespace Hacs.Sim.Tests
             @"\.\s*Sort\s*\(",
         };
         private static readonly Regex Float = new Regex(@"\bfloat\b(?!\s*(?:\[\s*\])?\s*\w*F32\b)");
+        // The one sanctioned narrowing (JsMath.Fround, Math.fround: how a Float32Array's store rounds): the Float rule's only exemption.
+        private static readonly Regex Fround = new Regex(@"public\s+static\s+float\s+Fround\s*\(\s*double\s+x\s*\)\s*=>\s*\(\s*float\s*\)\s*x\s*;");
         private static readonly Regex NumericsUsing = new Regex(@"using\s+System\.Numerics\s*;");
         private static readonly Regex NumericsTypes = new Regex(@"\b(?:Vector2|Vector3|Vector4|Quaternion|Matrix3x2|Matrix4x4|Plane|Complex|Vector)\b");
         private static readonly Regex Unordered = new Regex(@"\b(?:Dictionary|HashSet|SortedDictionary|SortedSet|ConcurrentDictionary)\s*<");
@@ -231,7 +233,7 @@ namespace Hacs.Sim.Tests
             if (!foundation)
                 foreach (string pattern in BannedOutsideFoundation)
                     if (Regex.IsMatch(code, pattern)) yield return file + ": " + pattern;
-            if (Float.IsMatch(code)) yield return file + ": float outside a name ending F32";
+            if (Float.IsMatch(relative == "Foundation/JsMath.cs" ? Fround.Replace(code, "") : code)) yield return file + ": float outside a name ending F32";
             if (NumericsUsing.IsMatch(code) && NumericsTypes.IsMatch(code)) yield return file + ": System.Numerics other than BigInteger";
             if (relative != "Foundation/OrderedMap.cs" && relative != "Foundation/OrderedSet.cs" && Unordered.IsMatch(code)) yield return file + ": Dictionary/HashSet (iteration order)";
             if (!foundation)
@@ -484,6 +486,9 @@ namespace Hacs.Sim.Tests
             Assert.That(SourceViolations(core + "Foundation\\JsMath.cs", "var x = Math.Sin(y) + Math.Sqrt(z) + Math.Asinh(z);"), Is.Empty);
             Assert.That(SourceViolations(core + "Foundation\\Other.cs", "var x = Math.Sin(y);").Count(), Is.EqualTo(1));
             Assert.That(SourceViolations(core + "Physics\\JsMath.cs", "var x = Math.Sin(y);").Count(), Is.EqualTo(1), "only Foundation/JsMath.cs, not any file of that name");
+            Assert.That(SourceViolations(core + "Foundation\\JsMath.cs", "public static float Fround(double x) => (float)x;"), Is.Empty, "the one narrowing");
+            Assert.That(SourceViolations(core + "Foundation\\JsMath.cs", "public static float Fround(double x) => (float)x; float y = 1;").Count(), Is.EqualTo(1), "no other float in JsMath.cs");
+            Assert.That(SourceViolations(core + "Physics\\Knocks.cs", "public static float Fround(double x) => (float)x;").Count(), Is.EqualTo(1), "only in Foundation/JsMath.cs");
             Assert.That(SourceViolations(core + "Foundation\\OrderedMap.cs", "var d = new Dictionary<int, int>(); foreach (var x in d) { }"), Is.Empty);
             Assert.That(SourceViolations(core + "Physics\\OrderedMap.cs", "var d = new Dictionary<int, int>();").Count(), Is.EqualTo(1), "only Foundation/OrderedMap.cs");
             Assert.That(SourceViolations(core + "Foundation\\Js.cs", "list.Sort(c);").Count(), Is.EqualTo(1), "Js.cs has no .Sort( exemption");

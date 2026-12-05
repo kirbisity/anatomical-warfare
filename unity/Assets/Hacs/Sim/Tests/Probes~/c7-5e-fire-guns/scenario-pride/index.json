@@ -1,0 +1,40 @@
+{
+ "fight": "scenario-pride",
+ "steps": [
+  1
+ ],
+ "records": [
+  {
+   "step": 1,
+   "substep": -1,
+   "boundary": "before:step:artillery",
+   "events": 4,
+   "file": "step1/238-before-artillery.json",
+   "from": "Step"
+  },
+  {
+   "step": 1,
+   "substep": -1,
+   "boundary": "after:step:artillery",
+   "events": 4,
+   "file": "step1/239-after-artillery.json",
+   "from": "Step"
+  },
+  {
+   "step": 1,
+   "substep": -1,
+   "boundary": "before:step:flame",
+   "events": 4,
+   "file": "step1/242-before-flame.json",
+   "from": "Step"
+  },
+  {
+   "step": 1,
+   "substep": -1,
+   "boundary": "after:step:flame",
+   "events": 4,
+   "file": "step1/243-after-flame.json",
+   "from": "Step"
+  }
+ ]
+}

@@ -1,0 +1,197 @@
+// src/physics.js:7760-7892 (slice C7.3a): what comes off a man's head (a headset, a crest, a helmet knocked off) and the props that fly,
+// tumble and settle; moveProps is the step's Props phase (:5225). knockOff runs in the Aftermath (Balance.cs); knockHelmetOff and
+// cutOffHeadgear are called by the contacts (C7.4). Calls into other slices' code go through RootsFeetPlaceholders until the lead joins them.
+using System.Collections.Generic;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+
+namespace Hacs.Sim.Physics
+{
+    /// <summary>helmetSlip's result (physics.js:7808): the helmet's energy in its slip (J), what its hold takes up (J), the hold, where it was struck, how far it slips.</summary>
+    public sealed class HelmetSlipFound
+    {
+        public double Energy;
+        public double Joules;
+        public string Hold;
+        public double H;
+        public double Caught;
+    }
+
+    public static class Props
+    {
+        /// <summary>physics.js:7839 HELMET_ICON.</summary>
+        private const string HelmetIcon = "helmet";
+        /// <summary>physics.js:7841 HELMET_PROP_RADIUS: how high a helmet's middle stands off the floor it lies on (m).</summary>
+        private const double HelmetPropRadius = 0.05;
+
+        /// <summary>launchProp's `told` (physics.js:7836): the event's item and icon in place of the headgear's, the helmet's flag and hold.</summary>
+        private sealed class Told
+        {
+            public string Item;
+            public string Icon;
+            public string Hold;
+        }
+
+        /// <summary>
+        /// knockOff(world, fighter, event) (:7766): whatever he wears that comes off, comes off: thrown along the blow with the head's new
+        /// speed, or simply dropped when he goes down (`hit` null).
+        /// </summary>
+        public static void KnockOff(World world, Fighter fighter, SimEvent hit)
+        {
+            List<Prop> props = world.Props;
+            if (props == null) return;
+            TableMap<HeadgearSpec> headgear = world.Tables.Outfits.Headgear;
+            for (int i = 0; i < props.Count; i += 1)
+            {
+                Prop prop = props[i];
+                if (prop.Owner != fighter.Id || !prop.Attached) continue;
+                // A blow moves the head hard enough to send it flying, or a fall shakes it off.
+                HeadgearSpec gear = headgear[prop.Kind] ?? headgear["headset"];
+                if (hit != null ? (hit.HeadDeltaV ?? 0) < gear.Knock : !gear.Falls) continue;
+                LaunchProp(world, fighter, prop, hit, hit != null ? hit.HeadDeltaV : 0, gear.Label.ToLowerInvariant() + " knocked off");
+            }
+        }
+
+        /// <summary>
+        /// cutOffHeadgear(world, fighter, event, edgeJoules, contact) (:7781): a blade across the top of the helmet: what is fixed there and can
+        /// be cut (`HEADGEAR[kind].cutFrom`, J of edge) comes away with the stroke. Only a cut landing high on the head reaches it.
+        /// </summary>
+        public static void CutOffHeadgear(World world, Fighter fighter, SimEvent hit, double edgeJoules, double[] contact)
+        {
+            double crown = fighter.X[P.Head * 3 + 1];
+            if (contact[1] < crown) return;
+            List<Prop> props = world.Props;
+            if (props == null) return;
+            TableMap<HeadgearSpec> headgear = world.Tables.Outfits.Headgear;
+            for (int i = 0; i < props.Count; i += 1)
+            {
+                Prop prop = props[i];
+                if (prop.Owner != fighter.Id || !prop.Attached) continue;
+                HeadgearSpec gear = headgear[prop.Kind];
+                if (gear == null || !JsValueRead.Truthy(gear.CutFrom) || edgeJoules < gear.CutFrom.Value) continue;
+                LaunchProp(world, fighter, prop, hit, world.Tables.Config.World.Props.CutHeadDeltaV, gear.Label.ToLowerInvariant() + " cut away");
+            }
+        }
+
+        /// <summary>
+        /// helmetSlip(fighter, event) (:7798): what a blow to the head does to the helmet on it (WORLD.helmetOff): its kinetic energy in the slip
+        /// and what its hold takes up before it lets go. Null when nothing on his head can come off.
+        /// </summary>
+        public static HelmetSlipFound HelmetSlip(Config config, Fighter fighter, SimEvent hit)
+        {
+            GearTraits gear = fighter.Body.Gear;
+            if (string.IsNullOrEmpty(gear.HelmetHold) || fighter.HelmetOff != null || hit.Point == null || !(hit.HeadDeltaV > 0)) return null;
+            CfgWorldHelmetOff spec = config.World.HelmetOff;
+            double[] off = V3.Sub(hit.Point, RootsFeetPlaceholders.Point(fighter.X, P.Head));
+            double length = V3.Length(off);
+            double h = Js.Max(-1, Js.Min(1, off[1] / (length != 0 && !double.IsNaN(length) ? length : 1)));
+            CfgWorldHelmetOffCatch grip = spec.Catch;
+            double caught = grip.Base + grip.Rim * JsMath.Exp(-JsMath.Pow((h - grip.RimAt) / grip.RimWidth, 2)) - grip.Seat * Js.Max(0, h - grip.RimAt) + grip.Lift * Js.Max(0, -h);
+            double energy = 0.5 * gear.Helmet.Mass * JsMath.Pow(hit.HeadDeltaV.Value * Js.Max(0, caught), 2);
+            double joules = ((spec.Holds.Num(gear.HelmetHold) ?? double.NaN) * JsMath.Pow(gear.Helmet.Mass / spec.RefKg, spec.Fit)) / spec.Ease;
+            return new HelmetSlipFound { Energy = energy, Joules = spec.Ease > 0 ? joules : double.PositiveInfinity, Hold = gear.HelmetHold, H = h, Caught = caught };
+        }
+
+        /// <summary>
+        /// knockHelmetOff(world, fighter, event) (:7817): a blow that slips the helmet past what holds it on knocks it off: it flies from his head
+        /// as a prop, and for the rest of the fight he is bare-headed.
+        /// </summary>
+        public static void KnockHelmetOff(World world, Fighter fighter, SimEvent hit)
+        {
+            HelmetSlipFound slip = HelmetSlip(world.Tables.Config, fighter, hit);
+            if (slip == null) return;
+            hit.HelmetSlip = slip.Energy / slip.Joules;
+            if (slip.Energy < slip.Joules) return;
+            BodyModel body = fighter.Body;
+            // (The worn look's head, a copy of it, and the helmet's name: outfits.js on the body's inputs.)
+            Head head = RootsFeetPlaceholders.OutfitHead(world, body);
+            string name = (RootsFeetPlaceholders.HelmetNameOf(world, body) ?? "helmet").ToLowerInvariant();
+            body.HeadEffectiveMass -= body.Gear.Helmet.Mass;
+            // (The inputs made `outfit.bareHead` and the gear's head traits taken from them: outfits.js gearTraits.)
+            RootsFeetPlaceholders.BareHead(world, body);
+            fighter.HelmetOff = new HelmetOff { Time = world.Time, Hold = slip.Hold, Name = name };
+            fighter.DamageVersion += 1;
+            var prop = new Prop
+            {
+                Kind = "helmet", Owner = fighter.Id, Attached = true, Head = head, Radius = HelmetPropRadius, X = RootsFeetPlaceholders.Point(fighter.X, P.Head),
+                V = new double[] { 0, 0, 0 }, Spin = new double[] { 0, 0, 0 }, Turn = new double[] { 0, 0, 0 }, Resting = false,
+            };
+            (world.Props ?? (world.Props = new List<Prop>())).Add(prop);
+            hit.Effects.Add(name + " knocked off");
+            LaunchProp(world, fighter, prop, hit, hit.HeadDeltaV, name + " knocked off", new Told { Item = name, Icon = HelmetIcon, Hold = slip.Hold });
+        }
+
+        /// <summary>launchProp(world, fighter, prop, event, headDeltaV, effect, told = null) (:7844): a prop leaves the head, along the blow (or simply dropped), spinning.</summary>
+        private static void LaunchProp(World world, Fighter fighter, Prop prop, SimEvent hit, double? headDeltaV, string effect, Told told = null)
+        {
+            HeadgearSpec gear = world.Tables.Outfits.Headgear[prop.Kind] ?? world.Tables.Outfits.Headgear["headset"];
+            CfgWorldProps spec = world.Tables.Config.World.Props;
+            double[] head = RootsFeetPlaceholders.Point(fighter.X, P.Head);
+            prop.Attached = false;
+            prop.X = V3.Add(head, new double[] { 0, fighter.Body.Lengths.HeadRadius * 0.6, 0 });
+            double[] headVelocity = RootsFeetPlaceholders.Point(fighter.V, P.Head);
+            if (hit != null)
+            {
+                double[] along = V3.Scale(hit.Normal, -1);
+                double speed = spec.FlyBase + spec.FlySpeedPerHeadDeltaV * (headDeltaV ?? double.NaN);
+                prop.V = V3.Add(V3.Add(headVelocity, V3.Scale(along, speed)), new double[] { 0, spec.FlyUp, 0 });
+            }
+            else prop.V = V3.Add(headVelocity, new double[] { 0, 0.4, 0 });
+            Rng random = world.Rng;
+            var spin = new double[3];
+            for (int axis = 0; axis < 3; axis += 1) spin[axis] = (random.Next() < 0.5 ? -1 : 1) * (spec.SpinMin + random.Next() * spec.SpinRange);
+            prop.Spin = spin;
+            world.Events.Add(told == null
+                ? new SimEvent { Time = world.Time, Kind = "accessory", Fighter = fighter.Id, Item = prop.Kind, Icon = gear.Icon, Effects = new List<string> { effect } }
+                : new SimEvent { Time = world.Time, Kind = "accessory", Fighter = fighter.Id, Item = told.Item, Icon = told.Icon, Helmet = true, Hold = JsValue.Of(told.Hold), Effects = new List<string> { effect } });
+        }
+
+        /// <summary>moveProps(world, dt) (:7862), the Props phase: worn props ride on the head; free ones fly, tumble, bounce and settle.</summary>
+        public static void MoveProps(World world, double dt)
+        {
+            CfgWorld w = world.Tables.Config.World;
+            CfgWorldProps spec = w.Props;
+            List<Prop> props = world.Props;
+            if (props == null) return;
+            for (int i = 0; i < props.Count; i += 1)
+            {
+                Prop prop = props[i];
+                if (prop.Attached)
+                {
+                    prop.X = RootsFeetPlaceholders.Point(world.Fighters[(int)prop.Owner].X, P.Head);
+                    continue;
+                }
+                if (prop.Resting) continue;
+                prop.V[1] -= w.Gravity * dt;
+                prop.X = V3.Add(prop.X, V3.Scale(prop.V, dt));
+                prop.Turn = V3.Add(prop.Turn, V3.Scale(prop.Spin, dt));
+                double propFloor = (prop.Radius ?? spec.Radius) + RootsFeetPlaceholders.FloorUnder(world.Arena, prop.X[2], prop.X[0], prop.X[1]);
+                if (prop.X[1] < propFloor)
+                {
+                    prop.X[1] = propFloor;
+                    prop.V = new double[] { prop.V[0] * spec.Slide, -prop.V[1] * spec.Restitution, prop.V[2] * spec.Slide };
+                    prop.Spin = V3.Scale(prop.Spin, spec.Slide);
+                    if (System.Math.Abs(prop.V[1]) < 0.4 && JsMath.Hypot(prop.V[0], prop.V[2]) < 0.15)
+                    {
+                        prop.Resting = true;
+                        // Flat on the floor, the way it fell.
+                        prop.Turn = new double[] { 0, prop.Turn[1], 0 };
+                    }
+                }
+                Arena arena = world.Arena;
+                Bounce(prop, spec, 0, arena.HalfX + 0.3, arena.HalfX + 0.3);
+                Bounce(prop, spec, 2, arena.HalfZ + 0.3, arena.Drop != null ? arena.Drop.To : arena.HalfZ + 0.3);
+            }
+        }
+
+        /// <summary>moveProps' walls (:7885-7890): off the arena's side `axis` (beyond `far`, or `half` the other way), back in, bounced.</summary>
+        private static void Bounce(Prop prop, CfgWorldProps spec, int axis, double half, double far)
+        {
+            if (prop.X[axis] > far || prop.X[axis] < -half)
+            {
+                prop.X[axis] = prop.X[axis] > 0 ? far : -half;
+                prop.V[axis] *= -spec.Restitution;
+            }
+        }
+    }
+}

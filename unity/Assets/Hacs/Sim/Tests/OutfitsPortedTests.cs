@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 using NUnit.Framework;
@@ -24,8 +25,7 @@ namespace Hacs.Sim.Tests
     {
         private static OutfitInputs Wearing(string kind, double? design = null, string sex = null)
         {
-            OutfitChoice outfit = new OutfitChoice().Put("kind", kind);
-            if (design.HasValue) outfit.Put("design", design.Value);
+            BodyOutfit outfit = design.HasValue ? BodyOutfit.JsLiteral(("kind", kind), ("design", design.Value)) : BodyOutfit.JsLiteral(("kind", kind));
             return new OutfitInputs { Outfit = outfit, Sex = sex };
         }
 
@@ -176,7 +176,7 @@ namespace Hacs.Sim.Tests
             string[] kinds = T.Outfits.PickableOutfitKeys;
             for (int k = 0; k < kinds.Length; k++)
             {
-                IReadOnlyList<KitSet> sets = Outfits.OutfitSets(T, Memo, kinds[k]);
+                IReadOnlyList<OutfitSet> sets = Outfits.OutfitSets(T, Memo, kinds[k]);
                 for (int s = 0; s < sets.Count; s++)
                 {
                     JsValue blurb = sets[s].Blurb;
@@ -194,7 +194,7 @@ namespace Hacs.Sim.Tests
             for (int k = 0; k < listed.Count; k++)
             {
                 string kind = listed.KeyAt(k);
-                IReadOnlyList<KitSet> sets = Outfits.OutfitSets(T, Memo, kind);
+                IReadOnlyList<OutfitSet> sets = Outfits.OutfitSets(T, Memo, kind);
                 var stats = new HashSet<string>();
                 var names = new HashSet<string>();
                 for (int s = 0; s < sets.Count; s++)
