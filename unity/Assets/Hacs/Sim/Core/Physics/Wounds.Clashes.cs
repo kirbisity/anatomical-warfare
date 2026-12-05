@@ -1,0 +1,362 @@
+// physics.js:11129-11340 (slice C7.4b): blades meeting blades. Every blade of one man against every blade of the other (clashBlades), a
+// blade come onto a forearm sheltered by the guard of the sword in that hand (hiltShelters), a blade caught on a guard (hiltMeeting), and the
+// meeting itself (clashWeapons): banged apart, each stroke stopped, a parry, a deflect or a blow beaten through, both blades worn. And
+// physics.js:11932 boutWinner. Called from C7.4a's contact code (Contacts.Pending.cs's placeholders: I1 swaps them for these).
+using System;
+using System.Collections.Generic;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+
+namespace Hacs.Sim.Physics
+{
+    public static partial class Wounding
+    {
+        /// <summary>A stroke as hilt.js reads it (T, Spec): the Punch itself once C7.1 makes Punch an IStroke (the seam hilt.js names).</summary>
+        private sealed class PunchStroke : IStroke
+        {
+            private readonly Punch _punch;
+
+            internal PunchStroke(Punch punch) => _punch = punch;
+
+            public double T => _punch.T;
+
+            public MoveSpec Spec => _punch.Spec;
+        }
+
+        private static IStroke StrokeView(Punch punch) => punch == null ? null : new PunchStroke(punch);
+
+        /// <summary>hiltMeeting's `{ closest, offset, distance, reach, of }`.</summary>
+        private sealed class HiltMet
+        {
+            public Closest Closest;
+            public double[] Offset;
+            public double Distance;
+            public double Reach;
+            public double Of;
+        }
+
+        /// <summary>clashWeapons' `parried`: `[parrier, blade, striker, stroke]`.</summary>
+        private sealed class ParriedBlow
+        {
+            public Fighter Parrier;
+            public Weapon Blade;
+            public Fighter Striker;
+            public Punch Stroke;
+        }
+
+        /// <summary>clashWeapons' `at(fighter, weapon, s)`: how far along the blade it met, m from the hand, and its speed there.</summary>
+        private sealed class StrikePoint
+        {
+            public double Along;
+            public double[] Velocity;
+        }
+
+        /// <summary>A weapon broken at the clash: `[owner, blade, part, reason]`.</summary>
+        private sealed class BrokenWeapon
+        {
+            public Fighter Owner;
+            public Weapon Blade;
+            public string Part;
+            public string Reason;
+        }
+
+        /// <summary>physics.js:11130 clashBlades(world, first, second): every blade of one man against every blade of the other.</summary>
+        public static void ClashBlades(World world, Fighter first, Fighter second)
+        {
+            // (An execution: the blade of the man broken open is knocked wide and meets nothing of the man putting the point in: finisher.js.)
+            if ((RootsFeetPlaceholders.BrokenOpen(first) > 0 && second.Finisher != null && second.Finisher.Execution)
+                || (RootsFeetPlaceholders.BrokenOpen(second) > 0 && first.Finisher != null && first.Finisher.Execution)) return;
+            if (first.Weapon?.Held != true && first.OffWeapon?.Held != true) return;
+            if (second.Weapon?.Held != true && second.OffWeapon?.Held != true) return;
+            List<Weapon> mine = WoundsPending.HeldBlades(first);
+            for (int i = 0; i < mine.Count; i++)
+            {
+                List<Weapon> theirs = WoundsPending.HeldBlades(second);
+                for (int j = 0; j < theirs.Count; j++)
+                {
+                    // A blade lost in an earlier clash this substep meets nothing more.
+                    if (mine[i].Held && theirs[j].Held) ClashWeapons(world, first, second, mine[i], theirs[j]);
+                }
+            }
+        }
+
+        /// <summary>
+        /// physics.js:11148 hiltShelters(fighter, capsule, along, from, to, radius): whether a blade come onto a man's forearm at `along` meets the
+        /// guard of the sword in that hand first (physics/hilt.js guardShelters).
+        /// </summary>
+        public static bool HiltShelters(Tables t, Fighter fighter, CapsuleCacheList capsule, double along, double[] from, double[] to, double radius)
+        {
+            if (along < t.LeafBody.ArmourCover.HandFrom || !capsule.Key.EndsWith("Forearm", StringComparison.Ordinal)) return false;
+            List<Weapon> held = WoundsPending.HeldBlades(fighter);
+            for (int i = 0; i < held.Count; i++)
+            {
+                Weapon weapon = held[i];
+                if (weapon.Spec.CrossGuard == null || !capsule.Key.StartsWith(weapon.Main, StringComparison.Ordinal)) continue;
+                if (Hilt.GuardShelters(weapon.Spec, RootsFeetPlaceholders.Point(fighter.X, Part(t, weapon.Main + "Hand")), weapon.Dir, from, to, radius)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// physics.js:11163 hiltMeeting(fighter, weapon, from, to, radius, second): a blade caught on a weapon's guard (physics/hilt.js guardCatch),
+        /// as the meeting clashWeapons would have found along the lines; `second`: the guarded weapon is the clash's second blade.
+        /// </summary>
+        private static HiltMet HiltMeeting(Tables t, Fighter fighter, Weapon weapon, double[] from, double[] to, double radius, bool second)
+        {
+            if (weapon.Spec.CrossGuard == null) return null;
+            GuardCatchResult caught = Hilt.GuardCatch(weapon.Spec, RootsFeetPlaceholders.Point(fighter.X, Part(t, weapon.Main + "Hand")), weapon.Dir, from, to, radius);
+            if (caught == null) return null;
+            double start = N(weapon.Spec.StrikeFrom) * 0.5;
+            double s = (caught.Along - start) / Js.Max(1e-6, N(weapon.Spec.Length) - start);
+            Closest closest = second
+                ? new Closest { OnFirst = caught.OnSecond, OnSecond = caught.OnFirst, S = caught.T, T = s }
+                : new Closest { OnFirst = caught.OnFirst, OnSecond = caught.OnSecond, S = s, T = caught.T };
+            return new HiltMet { Closest = closest, Offset = V3.Sub(closest.OnFirst, closest.OnSecond), Distance = caught.Distance, Reach = caught.Reach, Of = fighter.Id };
+        }
+
+        /// <summary>clashWeapons' `ends(fighter, weapon)`: from half the blade's striking start to its tip.</summary>
+        private static double[] BladeFrom(Tables t, Fighter fighter, Weapon weapon) =>
+            V3.Add(RootsFeetPlaceholders.Point(fighter.X, Part(t, weapon.Main + "Hand")), V3.Scale(weapon.Dir, N(weapon.Spec.StrikeFrom) * 0.5));
+
+        private static StrikePoint At(Tables t, Fighter fighter, Weapon weapon, double s)
+        {
+            double along = N(weapon.Spec.StrikeFrom) * 0.5 + s * (N(weapon.Spec.Length) - N(weapon.Spec.StrikeFrom) * 0.5);
+            return new StrikePoint { Along = along, Velocity = V3.Lerp(WeaponPose.HandVelocityOf(fighter, Part(t, weapon.Main + "Hand")), weapon.TipVelocity, along / N(weapon.Spec.Length)) };
+        }
+
+        /// <summary>clashWeapons' `cutting(stroke)`: a stroke live in its blow.</summary>
+        private static bool Cutting(Punch stroke) => stroke != null && !stroke.Landed && stroke.T >= N(stroke.Spec.Windup) && stroke.T <= StrikeLiveUntil(stroke.Spec);
+
+        /// <summary>clashWeapons' `warding(fighter, stroke, other)`: a thrust met by a blade brought across to meet it (weaponBlock).</summary>
+        private static bool Warding(Punch stroke, Fighter other, Weapon otherBlade) =>
+            Cutting(stroke) && stroke.Spec.Mode == "thrust" && SolverPending.StrokeOf(other, otherBlade) == null && other.Defence?.Name == "weaponBlock";
+
+        /// <summary>
+        /// physics.js:11179 clashWeapons(world, first, second, a = first.weapon, b = second.weapon): two weapons meet; met hard enough they bang
+        /// apart, each strike stopped, each grip jarred; a blade not striking stopping one that was has parried it.
+        /// </summary>
+        public static void ClashWeapons(World world, Fighter first, Fighter second, Weapon a = null, Weapon b = null)
+        {
+            Tables t = world.Tables;
+            var blades = t.Weapons.Blades;
+            if (a == null) a = first.Weapon;
+            if (b == null) b = second.Weapon;
+            double[] a1 = BladeFrom(t, first, a), a2 = a.Tip;
+            double[] b1 = BladeFrom(t, second, b), b2 = b.Tip;
+            Closest closest = Contacts.ClosestBetween(a1, a2, b1, b2);
+            double[] offset = V3.Sub(closest.OnFirst, closest.OnSecond);
+            double distance = V3.Length(offset);
+            double reach = N(a.Spec.Radius) + N(b.Spec.Radius);
+            HiltMet caught = null;
+            // Missed along their lines, one may still be caught on the other's cross or hooks near the hands (physics/hilt.js).
+            if (distance >= reach)
+            {
+                // (A sword being gathered for its blow or brought back after it is steered round the other man's: physics/hilt.js gatheredPast.)
+                bool steered = Hilt.GatheredPast(StrokeView(SolverPending.StrokeOf(first, a)), StrikeLiveUntil) || Hilt.GatheredPast(StrokeView(SolverPending.StrokeOf(second, b)), StrikeLiveUntil);
+                if (!steered) caught = HiltMeeting(t, first, a, b1, b2, N(b.Spec.Radius), false) ?? HiltMeeting(t, second, b, a1, a2, N(a.Spec.Radius), true);
+                if (caught != null)
+                {
+                    closest = caught.Closest;
+                    offset = caught.Offset;
+                    distance = caught.Distance;
+                    reach = caught.Reach;
+                }
+            }
+            string key = Js.NumberToString(first.Id) + (a == first.OffWeapon ? "o" : "") + ":" + Js.NumberToString(second.Id) + (b == second.OffWeapon ? "o" : "");
+            // (A wolf-brush's branches against a blade: apart, a touch to come is a new one; physics/brush.js.)
+            bool brush = a.Spec.Brush != null || b.Spec.Brush != null;
+            if (distance >= reach || distance < 1e-9)
+            {
+                world.Clashing.Remove(key);
+                if (brush) WoundsPending.BrushTouch(world, first, second, a, b, 0, 0, false);
+                return;
+            }
+            double[] normal = V3.Scale(offset, 1 / distance);
+            StrikePoint one = At(t, first, a, closest.S);
+            StrikePoint two = At(t, second, b, closest.T);
+            // A blade in among a wolf-brush's branches may be caught there; caught, the two are tangled and move together (physics/brush.js).
+            if (brush)
+            {
+                WoundsPending.BrushTouch(world, first, second, a, b, one.Along, two.Along, true, one.Velocity, two.Velocity);
+                if (WoundsPending.Tangled(first, second, a, b)) return;
+            }
+            // Apart, shared by the hands' inverse masses.
+            int mainA = Part(t, a.Main + "Hand");
+            int mainB = Part(t, b.Main + "Hand");
+            double wA = first.InvMass[mainA];
+            double wB = second.InvMass[mainB];
+            double penetration = Js.Min(reach - distance, t.Config.World.ContactStep);
+            for (int axis = 0; axis < 3; axis += 1)
+            {
+                first.X[mainA * 3 + axis] += normal[axis] * penetration * (wA / (wA + wB));
+                second.X[mainB * 3 + axis] -= normal[axis] * penetration * (wB / (wA + wB));
+            }
+            double closing = -V3.Dot(V3.Sub(one.Velocity, two.Velocity), normal);
+            // Each blade's own stroke is stopped where it met the other.
+            Punch strokeA = SolverPending.StrokeOf(first, a);
+            Punch strokeB = SolverPending.StrokeOf(second, b);
+            // A thrust runs along its own shaft: a blade brought across to meet it (weaponBlock) wards it off, turned aside along the blade (a bind).
+            bool bind = Warding(strokeA, second, b) || Warding(strokeB, first, a);
+            if (world.Clashing.Contains(key) || (closing < blades.ClashSpeed && !bind)) return;
+            world.Clashing.Add(key);
+            double massA = Weapons.EffectiveMassAt(t, world.Memo.Weapons, a.Spec, LimbKg(first.Body, a.Main + "Arm") * 0.6, one.Along, first.Body.Lengths.UpperArm + first.Body.Lengths.ForearmToFist);
+            double massB = Weapons.EffectiveMassAt(t, world.Memo.Weapons, b.Spec, LimbKg(second.Body, b.Main + "Arm") * 0.6, two.Along, second.Body.Lengths.UpperArm + second.Body.Lengths.ForearmToFist);
+            double impulse = ((massA * massB) / (massA + massB)) * Js.Max(0, closing) * (1 + blades.ClashRestitution);
+            world.PendingImpulses.Add(new Impulse { Fighter = first, Shares = new List<double[]> { new double[] { mainA, 1 }, Share(t, a.Main + "Elbow", 0.5) }, Direction = normal, ImpulseValue = impulse });
+            world.PendingImpulses.Add(new Impulse { Fighter = second, Shares = new List<double[]> { new double[] { mainB, 1 }, Share(t, b.Main + "Elbow", 0.5) }, Direction = V3.Scale(normal, -1), ImpulseValue = impulse });
+            ParriedBlow parried = Cutting(strokeA) && strokeB == null ? new ParriedBlow { Parrier = second, Blade = b, Striker = first, Stroke = strokeA }
+                : Cutting(strokeB) && strokeA == null ? new ParriedBlow { Parrier = first, Blade = a, Striker = second, Stroke = strokeB } : null;
+            // (Both blades met in their strokes, one of them live and the other's under way too: a clash of two blows, not a parry.)
+            bool struck = strokeA != null && strokeB != null && (Cutting(strokeA) || Cutting(strokeB));
+            // A blow met by a much lighter blade is not stopped by it: what speed the meeting leaves it, it goes on with (BLADES.beatThrough).
+            double beaten = parried != null ? WoundsPending.BeatenThrough(parried.Striker == first ? massA : massB, parried.Striker == first ? massB : massA) : 0;
+            // Or met by a blade heavy enough whose owner's arms cannot hold it there (parryGives). Not a deflect: met on time the blow is turned.
+            if (parried != null && !(beaten != 0 && !double.IsNaN(beaten)) && !WoundsPending.Deflecting(parried.Parrier, world.Time))
+            {
+                double theirs = parried.Striker == first ? massA : massB;
+                double mine = parried.Striker == first ? massB : massA;
+                double kept = (Contacts.ParryGives(world, parried.Parrier, parried.Blade, impulse, V3.Lerp(closest.OnFirst, closest.OnSecond, 0.5), mine) * theirs) / (theirs + mine);
+                if (kept >= t.Blunt.GuardBeaten) beaten = kept;
+            }
+            bool beats = parried != null && beaten != 0 && !double.IsNaN(beaten);
+            StrokeMet(strokeA, beats ? parried : null, beaten);
+            StrokeMet(strokeB, beats ? parried : null, beaten);
+            double[] met = V3.Lerp(closest.OnFirst, closest.OnSecond, 0.5);
+            // Met on time by a blade put up fresh (WORLD.deflect): a deflect. (Not a stroke too heavy to deflect: undeflectable.)
+            bool deflected = parried != null && !beats && WoundsPending.Deflecting(parried.Parrier, world.Time) && !WoundsPending.TooHeavyToDeflect(parried.Striker, parried.Stroke, parried.Parrier);
+            // (For the picture, main.js: what of each met (`parts`), and how the faster was moving across the other (`slide`, m/s).)
+            var parts = new List<string> { WoundsPending.WeaponPart(a, one.Along), WoundsPending.WeaponPart(b, two.Along) };
+            double[] slide = V3.Length(one.Velocity) >= V3.Length(two.Velocity) ? V3.Sub(one.Velocity, two.Velocity) : V3.Sub(two.Velocity, one.Velocity);
+            double energy = 0.5 * ((massA * massB) / (massA + massB)) * JsMath.Pow(Js.Max(0, closing), 2);
+            world.Events.Add(new SimEvent
+            {
+                Time = world.Time, Kind = "clash", Fighter = first.Id, Other = second.Id, Point = met, Normal = normal, Impulse = impulse, Parts = parts, Slide = slide, Deflect = deflected ? true : (bool?)null,
+                Hilt = caught != null ? true : (bool?)null, HiltOf = caught?.Of, Struck = struck ? true : (bool?)null, Along = JsValue.OfObject(new List<JsValue> { JsValue.Of(one.Along), JsValue.Of(two.Along) }), Energy = energy,
+                Effects = new List<string> { "blades meet" },
+            });
+            // Heard: how fast they met, what of each, and whether a point was turned along the blade (a scrape). (The man played's deflect.)
+            Fighter deflectedBy = deflected ? parried.Parrier : null;
+            bool big = deflectedBy != null && WoundsPending.BigDeflect(deflectedBy, world.Time);
+            if (RootsFeetPlaceholders.Ear(world)) throw new NotPortedException("physics.js:11292 soundEvent (audio)");
+            if (beats)
+            {
+                if (parried.Parrier.Defence != null && (Blocks(parried.Parrier.Defence.Name) || parried.Parrier.Defence.Name == "parry")) parried.Parrier.Defence = null;
+                world.Events.Add(new SimEvent
+                {
+                    Time = world.Time, Kind = "beatenThrough", Fighter = parried.Parrier.Id, Attacker = parried.Striker.Id, Punch = parried.Stroke.TypeValue, Weapon = parried.Blade.Kind, Point = met, Impulse = impulse,
+                    Energy = energy, Kept = beaten, Effects = new List<string> { "beats through the " + parried.Blade.Spec.Label.ToLowerInvariant() },
+                });
+            }
+            else if (deflected)
+            {
+                // (As a parry's: which of his blades, and whether his other was cutting as it did.)
+                var deflect = new SimEvent
+                {
+                    Time = world.Time, Kind = "deflect", Fighter = parried.Parrier.Id, ByPlayer = Truthy(parried.Parrier.Player), Attacker = parried.Striker.Id, Punch = parried.Stroke.TypeValue,
+                    Weapon = parried.Blade.Kind, Off = parried.Blade == parried.Parrier.OffWeapon ? true : (bool?)null, Answering = Answering(parried.Parrier, parried.Blade), Point = met, Normal = normal,
+                    Impulse = impulse, Energy = energy, Parts = parts, Slide = slide, Effects = new List<string> { "deflected with the " + parried.Blade.Spec.Label.ToLowerInvariant() },
+                };
+                Reel(world, parried.Striker, energy, deflect);
+                if (big) ThrowDownOpen(world, parried.Striker, deflect);
+                world.Events.Add(deflect);
+            }
+            else if (parried != null)
+            {
+                // Parried while his other blade is on its way in: the parry and the cut together. (`energy`: what the parrier's arms soaked.)
+                world.Events.Add(new SimEvent
+                {
+                    Time = world.Time, Kind = "parry", Fighter = parried.Parrier.Id, Attacker = parried.Striker.Id, Punch = parried.Stroke.TypeValue, Weapon = parried.Blade.Kind,
+                    Off = parried.Blade == parried.Parrier.OffWeapon ? true : (bool?)null, Answering = Answering(parried.Parrier, parried.Blade), Point = met, Impulse = impulse, Energy = energy,
+                    Effects = new List<string> { "parried with the " + parried.Blade.Spec.Label.ToLowerInvariant() },
+                });
+            }
+            // Glass against steel: the brittle one chips at each clash.
+            if (Brittle(a.Spec) && !Brittle(b.Spec)) WoundsPending.Chip(world, first);
+            if (Brittle(b.Spec) && !Brittle(a.Spec)) WoundsPending.Chip(world, second);
+            // Each weapon is worn by the other (physics/wear.js): an edge dulls on what it met; a metal blade takes the blow across it; a shaft
+            // is bent by it and, met on the wood by an edge, hacked.
+            double taken = energy;
+            var broken = new List<BrokenWeapon>();
+            if (taken > 0)
+            {
+                WornBy(world, first, a, one.Along, strokeA, second, b, two.Along, strokeB, taken, broken);
+                WornBy(world, second, b, two.Along, strokeB, first, a, one.Along, strokeA, taken, broken);
+            }
+            // (Each grip jarred by the meeting where it came on that blade: at its cross, beside the hands, it hardly twists them.)
+            if (!BrokeOf(broken, first)) WoundsPending.StrainGrip(world, first, impulse, normal, a, one.Along);
+            if (!BrokeOf(broken, second)) WoundsPending.StrainGrip(world, second, impulse, V3.Scale(normal, -1), b, two.Along);
+            for (int i = 0; i < broken.Count; i++) WoundsPending.BreakWeapon(world, broken[i].Owner, broken[i].Blade, broken[i].Part, broken[i].Reason, met);
+        }
+
+        /// <summary>clashWeapons' `for (const stroke of [strokeA, strokeB])`: beaten through (`stroke.beaten`), or stopped where it met.</summary>
+        private static void StrokeMet(Punch stroke, ParriedBlow beatenBy, double beaten)
+        {
+            if (stroke == null) return;
+            if (beatenBy != null && stroke == beatenBy.Stroke)
+            {
+                stroke.Beaten = Js.Min(stroke.Beaten ?? 1, beaten);
+                return;
+            }
+            stroke.Landed = true;
+            stroke.Stopped = true;
+        }
+
+        /// <summary>`parrier.punch && strokeOf(parrier, blade) === null && parrier.punch.t &lt;= parrier.punch.spec.extendUntil`, then `|| undefined`.</summary>
+        private static JsValue Answering(Fighter parrier, Weapon blade) =>
+            parrier.Punch != null && SolverPending.StrokeOf(parrier, blade) == null && parrier.Punch.T <= N(parrier.Punch.Spec.ExtendUntil) ? JsValue.Of(true) : JsValue.Undefined;
+
+        private static bool BrokeOf(List<BrokenWeapon> broken, Fighter owner)
+        {
+            for (int i = 0; i < broken.Count; i++) if (broken[i].Owner == owner) return true;
+            return false;
+        }
+
+        /// <summary>One side of clashWeapons' wear: `owner`'s `blade`, met at `along`, by `other`'s `against` at `otherAlong`.</summary>
+        private static void WornBy(World world, Fighter owner, Weapon blade, double along, Punch stroke, Fighter other, Weapon against, double otherAlong, Punch otherStroke, double taken, List<BrokenWeapon> broken)
+        {
+            string part = WoundsPending.WeaponPart(blade, along);
+            string otherPart = WoundsPending.WeaponPart(against, otherAlong);
+            if (part == "blade") WearFns.DullEdge(world, blade, owner, world.Time, taken, WearFns.PartHardness(world, against, otherPart, other, world.Time));
+            string bent = part == "haft" ? null : WearFns.StrainBlade(world, blade, owner, world.Time, taken);
+            // An edge's share of the other's blow (its stroke's harm, or its swing's held still) hacks into the wood.
+            HarmFigures table = HarmOf(against.Spec, otherStroke?.Spec.Mode ?? "swing");
+            bool onWood = part == "haft" || blade.Spec.StrikeFrom < 0;
+            double edgeOn = otherPart == "blade" && onWood ? (table.Cut ?? 0) / Js.Max(1e-6, (table.Cut ?? 0) + (table.Blunt ?? 0) + (table.Pierce ?? 0)) : 0;
+            string snapped = WearFns.StrikeShaft(world, blade, owner, world.Time, taken, taken * edgeOn);
+            if (bent != null) broken.Add(new BrokenWeapon { Owner = owner, Blade = blade, Part = "blade", Reason = bent });
+            else if (snapped != null) broken.Add(new BrokenWeapon { Owner = owner, Blade = blade, Part = "shaft", Reason = snapped });
+        }
+
+        /// <summary>A harm table's figures (`{}`: all undefined).</summary>
+        private struct HarmFigures
+        {
+            public double? Blunt;
+            public double? Cut;
+            public double? Pierce;
+        }
+
+        /// <summary>`spec.harm?.[mode] ?? spec.harm?.swing ?? {}`.</summary>
+        private static HarmFigures HarmOf(WeaponSpec spec, string mode)
+        {
+            WeaponHarm harm = spec.Harm;
+            if (harm == null) return default(HarmFigures);
+            if (mode == "thrust" && harm.Thrust != null) return new HarmFigures { Blunt = harm.Thrust.IsUndefined("blunt") ? (double?)null : harm.Thrust.Blunt, Cut = harm.Thrust.Cut, Pierce = harm.Thrust.Pierce };
+            if (harm.Swing != null) return new HarmFigures { Blunt = harm.Swing.IsUndefined("blunt") ? (double?)null : harm.Swing.Blunt, Cut = harm.Swing.Cut, Pierce = harm.Swing.Pierce };
+            return default(HarmFigures);
+        }
+
+        /// <summary>physics.js:11932 boutWinner(world): the winning corner once the other has no fighter able to continue; else null.</summary>
+        public static string BoutWinner(World world)
+        {
+            if (!Alive(world, "red")) return "blue";
+            if (!Alive(world, "blue")) return "red";
+            return null;
+        }
+
+        private static bool Alive(World world, string corner)
+        {
+            for (int i = 0; i < world.Fighters.Count; i++) if (world.Fighters[i].Corner == corner && WoundsPending.InFight(world.Fighters[i])) return true;
+            return false;
+        }
+    }
+}

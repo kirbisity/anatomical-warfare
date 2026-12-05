@@ -12,6 +12,12 @@ namespace Hacs.Sim.Foundation
 
         public bool Contains(T value) => _map.ContainsKey(value);
 
+        /// <summary>The set's slots walked in insertion order without an enumerator, as <see cref="OrderedMap{K,V}.Slots"/>.</summary>
+        public int Slots => _map.Slots;
+
+        /// <summary>The value in <paramref name="slot"/>, false for a removed value's hole. See <see cref="OrderedMap{K,V}.TryAt"/>.</summary>
+        public bool TryAt(int slot, out T value) => _map.TryAt(slot, out value, out bool _);
+
         /// <summary>Set.prototype.add; true if it was not there.</summary>
         public bool Add(T value)
         {

@@ -22,19 +22,6 @@ namespace Hacs.Sim.Physics
         public bool? Deflects;
     }
 
-    /// <summary>gaps.js:213 hungOff's `{ under, share }`. Provisional (C7.4b).</summary>
-    public sealed class HungOffResult
-    {
-        public PartGuard Under;
-        public double Share;
-    }
-
-    /// <summary>gaps.js:29 gapsOf's object, as far as these modules read it (`closed`). Provisional (C7.4b).</summary>
-    public sealed class GapsView
-    {
-        public string[] Closed;
-    }
-
     /// <summary>fieldworks.js:218 worksOf's compiled works, as far as cover.js reads them (`screens`). Provisional (C7.5d).</summary>
     public sealed class WorksScreens
     {
@@ -93,12 +80,20 @@ namespace Hacs.Sim.Physics
 
         // ---- physics/gaps.js (C7.4b) ----
         public static bool RigidAt(PartGuard covered, GearTraits gear) => throw Not("physics/gaps.js:25 rigidAt (C7.4b)");
-        public static GapsView GapsOf(GearTraits gear) => throw Not("physics/gaps.js:29 gapsOf (C7.4b)");
+        public static GapsView GapsOf(Tables t, GearTraits gear) => Gaps.GapsOf(t, gear);
         public static string GapZoneAt(Fighter fighter, string key, double[] point, double[] normal) => throw Not("physics/gaps.js:103 gapZoneAt (C7.4b)");
         public static double GapChance(GearTraits gear, string zone, string mode) => throw Not("physics/gaps.js:123 gapChance (C7.4b)");
-        public static PartGuard GapUnder(GearTraits gear, string zone, PartGuard covered) => throw Not("physics/gaps.js:139 gapUnder (C7.4b)");
+        /// <summary>gaps.js:139 gapUnder: C7.4b's Gaps.GapUnder, its guard (WoundGuard) to and from this module's PartGuard.</summary>
+        public static PartGuard GapUnder(Tables t, GearTraits gear, string zone, PartGuard covered)
+        {
+            WoundGuard under = Gaps.GapUnder(t, gear, zone, new WoundGuard { Blunt = covered.Blunt, Cut = covered.Cut, Pierce = covered.Pierce, Deflects = covered.Deflects });
+            return new PartGuard { Blunt = under.Blunt, Cut = under.Cut, Pierce = under.Pierce };
+        }
         public static double GapExposure(Fighter fighter, string key, string zone, double[] point) => throw Not("physics/gaps.js:203 gapExposure (C7.4b)");
-        public static HungOffResult HungOff(Fighter fighter, string key) => throw Not("physics/gaps.js:213 hungOff (C7.4b)");
+        public static HungOffResult HungOff(Tables t, Fighter fighter, string key) => Gaps.HungOff(t, fighter, key);
+
+        /// <summary>hungOff's `under` (an outfit's figures), as the guard the shot meets there.</summary>
+        public static PartGuard GuardOf(OutfitGuard guard) => new PartGuard { Blunt = guard.Blunt, Cut = guard.Cut, Pierce = guard.Pierce, Deflects = guard.Deflects };
 
         // ---- physics/fieldworks.js (C7.5d) ----
         public static WorksScreens WorksOf(Arena arena) => throw Not("physics/fieldworks.js:218 worksOf (C7.5d)");

@@ -817,15 +817,15 @@ namespace Hacs.Sim.Physics
             // the opening found as often as a thrust's, and then what is under it. The throat is the neck's gap.
             string region = hit.Throat ? "head" : Weapons.BulletRegion(key);
             // (Armour hung beside a raised arm, the sode, has swung off it: physics/gaps.js hungOff.)
-            HungOffResult hung = hit.Throat ? null : ShotPending.HungOff(victim, key);
-            PartGuard covered = hung != null && world.Rng.Next() < hung.Share ? hung.Under : (hit.Throat ? ShotPending.ProtectionAt(gear, "trunk") : ShotPending.ProtectionAt(gear, key, ShotPending.AlongPart(victim, key, hit.Point)));
-            GapsView gaps = ShotPending.GapsOf(gear);
+            HungOffResult hung = hit.Throat ? null : ShotPending.HungOff(t, victim, key);
+            PartGuard covered = hung != null && world.Rng.Next() < hung.Share ? ShotPending.GuardOf(hung.Under) : (hit.Throat ? ShotPending.ProtectionAt(gear, "trunk") : ShotPending.ProtectionAt(gear, key, ShotPending.AlongPart(victim, key, hit.Point)));
+            GapsView gaps = ShotPending.GapsOf(t, gear);
             bool rigid = ShotPending.RigidAt(covered, gear);
             string zone = !rigid ? null : hit.Throat ? (gaps.Closed != null && Array.IndexOf(gaps.Closed, "neck") >= 0 ? null : "neck") : ShotPending.GapZoneAt(victim, key, hit.Point, normal);
             // (A gap opened by his own raised arm is met, not found: physics/gaps.js gapExposure.)
             double opened = !string.IsNullOrEmpty(zone) && !hit.Throat ? ShotPending.GapExposure(victim, key, zone, hit.Point) : 0;
             bool intoGap = !string.IsNullOrEmpty(zone) && (hit.Throat || world.Rng.Next() < opened + (1 - opened) * ShotPending.GapChance(gear, zone, "thrust"));
-            PartGuard meets = intoGap ? ShotPending.GapUnder(gear, zone, covered) : hit.Throat && !rigid ? new PartGuard { Pierce = 0 } : covered;
+            PartGuard meets = intoGap ? ShotPending.GapUnder(t, gear, zone, covered) : hit.Throat && !rigid ? new PartGuard { Pierce = 0 } : covered;
             // Plate turns most arrows off its hard face (`bounce`). What does not glance goes in only past the armour's puncture for a war
             // arrow's bodkin (weapons.js pointThrough); short of it the arrow is stopped there, and he takes only the knock.
             bool plate = meets.Deflects == true && !intoGap;
@@ -1370,7 +1370,7 @@ namespace Hacs.Sim.Physics
             void Felt() => Suppression.FeelHit(world, victim, shot != null ? shot.Energy : gun.Energy * share, shot?.Impulse ?? gun.Impulse * JsMath.Sqrt(Js.Min(1, share)), false, ShotPending.Blocking(key) ? key.Substring(0, 1) : null, @event);
             // Armour stops its share of a pistol round; of a heavier ball, only as much as it is proof against. The throat only under a gorget.
             OutfitProtectionBullet bullet = victim.Body.Gear.Protection.Bullet;
-            GapsView gaps = hit.Throat ? ShotPending.GapsOf(victim.Body.Gear) : null;
+            GapsView gaps = hit.Throat ? ShotPending.GapsOf(t, victim.Body.Gear) : null;
             double covered = hit.Throat ? (gaps.Closed != null && Array.IndexOf(gaps.Closed, "neck") >= 0 ? (bullet != null ? bullet.Torso : 0) : 0) : (bullet != null ? ByRegion(region, bullet.Head, bullet.Torso, bullet.Limb) : 0);
             // (The throat under a gorget as the trunk: proved with the breast.)
             double? rating = Weapons.BulletRatingAt(t, worn, hit.Throat ? "torso" : region);
