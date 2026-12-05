@@ -167,6 +167,44 @@ namespace Hacs.Viewer.Tests
             }
         }
 
+        /// <summary>
+        /// The census for the next slices: every man of every pilot replay drawn in full (with a BASE record and a dress record), built through the
+        /// pipeline, and what stops the ones it cannot build (a branch not ported). Logged, not asserted, but the duel's two men must build.
+        /// </summary>
+        [Test]
+        public void TheCensusOfThePilotsMen()
+        {
+            Load();
+            var report = new System.Text.StringBuilder();
+            int built = 0, stopped = 0;
+            foreach (string file in Directory.GetFiles(Path.Combine(Viewer, "Replays"), "*.bytes"))
+            {
+                RecordedJsFrames replay = RecordedJsFrames.FromFile(file);
+                string name = Path.GetFileNameWithoutExtension(file);
+                for (int i = 0; i < replay.FighterCount; i++)
+                {
+                    FighterInfo man = replay.Fighter(i);
+                    if (man.Body?.Base == null || man.Dress == null) continue;
+                    string outcome;
+                    try
+                    {
+                        ArmourDress dress = ArmourPipeline.DressOf(man.Dress);
+                        if (dress == null) outcome = "no dress: " + DressTables.Error;
+                        else
+                        {
+                            FitFinal final = ArmourPipeline.Build(man.Body, dress, _rigs[man.Body.Has(BodyRecord.Female) ? 1 : 0]);
+                            outcome = "built (" + dress.Outfit + ", " + final.Vertices + " vertices)";
+                            built++;
+                        }
+                    }
+                    catch (Exception e) { outcome = e.GetType().Name + ": " + e.Message; stopped++; }
+                    if (name == "duel") Assert.That(outcome, Does.StartWith("built"), "duel/" + i);
+                    report.Append(name).Append('/').Append(i).Append(' ').Append(man.Name).Append(": ").Append(outcome).Append('\n');
+                }
+            }
+            Debug.Log($"LoftPipeline census: {built} built, {stopped} stopped\n{report}");
+        }
+
         [Test]
         public void TheArmourFromTheReplayIsTheJs()
         {
