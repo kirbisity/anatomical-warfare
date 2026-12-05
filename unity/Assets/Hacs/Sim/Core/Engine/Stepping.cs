@@ -184,9 +184,9 @@ namespace Hacs.Sim.Engine
         static void Arrows(World world, double dt) => throw new System.NotImplementedException();      // :5227
         static void Nets(World world, double dt) => throw new System.NotImplementedException();        // :5228
         static void Thrown(World world, double dt) => throw new System.NotImplementedException();      // :5229
-        static void Artillery(World world, double dt) => throw new System.NotImplementedException();   // :5230
+        static void Artillery(World world, double dt) => Hacs.Sim.Physics.Artillery.Phase(world, dt);   // :5230
         static void Ladders(World world, double dt) => throw new System.NotImplementedException();     // :5231
-        static void Flame(World world, double dt) => throw new System.NotImplementedException();       // :5232
+        static void Flame(World world, double dt) => Hacs.Sim.Physics.Flame.Phase(world, dt);           // :5232
         static void Brushes(World world, double dt) => throw new System.NotImplementedException();     // :5233
         static void Lodged(World world) => throw new System.NotImplementedException();                 // :5235
         static void Blocks(World world) => throw new System.NotImplementedException();                 // :5236

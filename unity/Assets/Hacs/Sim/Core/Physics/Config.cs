@@ -72,7 +72,7 @@ namespace Hacs.Sim.Physics
         public static Config Read(DataNode file) => new Config(CfgWorld.Read(file["tables"]["WORLD"]), CfgSpacing.Source());
 
         /// <summary>A deep copy: nothing is shared with this one, so the copy can be changed.</summary>
-        public Config Clone() => new Config(World.Clone(), Spacing.Clone());
+        public Config Clone() => new Config(World.Clone(), Spacing.Clone()).CloneSwitches(this);
 
         /// <summary>
         /// Multiplies one number: <c>WORLD.fists.bare.radius</c>, <c>SPACING.foot</c>, an array element as <c>WORLD.skill.edgeTilt.0</c>
