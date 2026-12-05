@@ -8,7 +8,10 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Engine
 {
-    /// <summary>The probe root (design 4.1): `{ world, engine, memo }` in one row table, so what they share stays shared.</summary>
+    /// <summary>
+    /// The probe root (design 4.1): `{ world, engine, memo }` in one row table, so what they share stays shared; and `tables`, last, the rows
+    /// that are table objects with their paths (E2, SnapshotTables.cs): read and written by the codec itself, not a field.
+    /// </summary>
     public sealed class ProbeRecord
     {
         public World World;
@@ -35,8 +38,24 @@ namespace Hacs.Sim.Engine
 
         private TableObjects _tableObjects;
 
-        /// <summary>The Tables' objects by type (SnapshotTables.cs), walked at the first load that meets a table-typed row.</summary>
+        /// <summary>The Tables' objects by path and by type (SnapshotTables.cs), walked when first needed.</summary>
         private TableObjects TableObjectsOf() => _tableObjects ??= new TableObjects(_tables);
+
+        /// <summary>
+        /// Listed rows that loaded as new objects because the Tables hold that JS object as another C# class than its place declares (one JS
+        /// kind, two generated classes): where, the path, the two classes. A known gap, for the report; empty where every listed row bound.
+        /// </summary>
+        public readonly List<string> UnfitTableRows = new List<string>();
+
+        /// <summary>The path each object loaded from a listed row was listed at (a probe record's `tables`), so a save lists it again.</summary>
+        private readonly OrderedMap<object, string> _tablePath = new OrderedMap<object, string>(new ReferenceComparer());
+
+        /// <summary>The path a probe record's `tables` lists <paramref name="value"/> at: as loaded, else (with Tables) where the Tables hold it; null if not a table object.</summary>
+        private string TablePathOf(object value)
+        {
+            if (_tablePath.TryGetValue(value, out string path)) return path;
+            return _tables != null ? TableObjectsOf().PathOf(value) : null;
+        }
 
         /// <summary>The World of a snapshot in the source's own format (the root row is `world`). Engine and Memo are fresh, as in a fresh process.</summary>
         public World Load(SnapshotDoc doc)
@@ -51,12 +70,14 @@ namespace Hacs.Sim.Engine
         public SnapshotDoc Save(World world) => new Writer(this, Lifetime.Carried).Document(world);
 
         /// <summary>
-        /// A probe record: `{ world, engine, memo }`. Returns the world with its Engine and Memo set from the record; module values a
-        /// record does not carry (a lifetime it does not dump) keep their fresh defaults.
+        /// A probe record: `{ world, engine, memo, tables }`. Returns the world with its Engine and Memo set from the record; module values a
+        /// record does not carry (a lifetime it does not dump) keep their fresh defaults. The rows `tables` lists are the Tables' objects
+        /// (bound by path); a record without the list binds by deep equality (SnapshotTables.cs, the fallback).
         /// </summary>
         public World LoadProbe(SnapshotDoc doc)
         {
             var reader = new Reader(this, doc);
+            reader.ReadTableList();
             var record = (ProbeRecord)reader.Root(typeof(ProbeRecord), "");
             if (record.World == null) throw new FormatException("probe record: no world");
             if (record.Engine != null) record.World.Engine = record.Engine;
@@ -65,7 +86,10 @@ namespace Hacs.Sim.Engine
             return record.World;
         }
 
-        /// <summary>The world with its Engine (the fields whose lifetime is at least `from`; a stepWorld local only once set) and identity memos, as a probe record.</summary>
+        /// <summary>
+        /// The world with its Engine (the fields whose lifetime is at least `from`; a stepWorld local only once set) and identity memos, as a probe
+        /// record, with `tables` listing the table objects it holds (each at the path it was loaded at, or where these Tables hold it).
+        /// </summary>
         public SnapshotDoc SaveProbe(World world, Lifetime from) =>
             new Writer(this, from).Document(new ProbeRecord { World = world, Engine = world.Engine, Memo = world.Memo });
 
@@ -161,7 +185,8 @@ namespace Hacs.Sim.Engine
             var orders = (JsKeyOrdersAttribute)type.GetCustomAttribute(typeof(JsKeyOrdersAttribute), false);
             if (orders != null)
             {
-                if (!binding.ByKey.TryGetValue(orders.Discriminator, out binding.Discriminator)) throw new InvalidOperationException(type.Name + ": [JsKeyOrders] by " + orders.Discriminator + ", which no field binds");
+                // By a key's value (an event's kind), or by none ("": the orders of every object of the class, under the kind "").
+                if (orders.Discriminator.Length > 0 && !binding.ByKey.TryGetValue(orders.Discriminator, out binding.Discriminator)) throw new InvalidOperationException(type.Name + ": [JsKeyOrders] by " + orders.Discriminator + ", which no field binds");
                 binding.Orders = new OrderedMap<string, List<KeyOrder>>();
                 for (int i = 0; i + 1 < orders.KindsAndOrders.Length; i += 2)
                 {
@@ -186,7 +211,7 @@ namespace Hacs.Sim.Engine
         private static bool Encodable(Type type)
         {
             Type plain = Nullable.GetUnderlyingType(type) ?? type;
-            if (IsNumeric(plain) || plain == typeof(bool) || plain == typeof(string) || plain == typeof(JsValue) || plain == typeof(JsFunction)) return true;
+            if (IsNumeric(plain) || plain == typeof(bool) || plain == typeof(string) || plain == typeof(JsValue) || plain == typeof(JsFunction) || plain.IsEnum) return true;
             if (plain.IsArray) return Encodable(plain.GetElementType());
             if (IsGeneric(plain, typeof(List<>)) || IsGeneric(plain, typeof(OrderedSet<>)) || IsGeneric(plain, typeof(TableMap<>))) return Encodable(plain.GetGenericArguments()[0]);
             if (IsGeneric(plain, typeof(OrderedMap<,>))) return Encodable(plain.GetGenericArguments()[0]) && Encodable(plain.GetGenericArguments()[1]);
@@ -209,6 +234,23 @@ namespace Hacs.Sim.Engine
         // ---- shapes of C# types ----------------------------------------------------------------------------------------------
 
         private static bool IsGeneric(Type type, Type definition) => type.IsGenericType && type.GetGenericTypeDefinition() == definition;
+
+        /// <summary>An enum member's JS string (E2): its name, first letter small (SolidShape.Slab is `slab`, terrain.js's `shape`).</summary>
+        private static string EnumText(Type type, object value)
+        {
+            string name = Enum.GetName(type, value);
+            if (name == null) throw new InvalidOperationException("snapshot: " + type.Name + " has no member for this value");
+            return char.ToLowerInvariant(name[0]) + name.Substring(1);
+        }
+
+        /// <summary>The member of <paramref name="type"/> whose JS string is <paramref name="text"/>, or null.</summary>
+        private static object EnumOf(Type type, string text)
+        {
+            string[] names = Enum.GetNames(type);
+            for (int i = 0; i < names.Length; i++)
+                if (char.ToLowerInvariant(names[i][0]) + names[i].Substring(1) == text) return Enum.Parse(type, names[i]);
+            return null;
+        }
 
         private static Type TypedElement(string name)
         {
@@ -290,14 +332,76 @@ namespace Hacs.Sim.Engine
                     if (type != typeof(object) && !type.IsInstanceOfType(made)) throw Fail("row " + index + " is a " + made.GetType().Name + " here and a " + type.Name + " where it was first met");
                     return made;
                 }
+                string tablePath = null;
+                if (_listed != null && _listed.TryGetValue(index, out tablePath) && _codec._tables != null)
+                {
+                    object table = _codec.TableObjectsOf().Resolve(tablePath);
+                    if (table == null) throw Fail("row " + index + " is listed as the table object " + tablePath + ", which these Tables do not hold");
+                    if (type == typeof(object) || type.IsInstanceOfType(table)) return BindListed(index, table, tablePath);
+                    // KNOWN GAP (E2): the Tables hold this JS object as another C# class than the place declares (two generators' classes
+                    // for one JS kind). It loads as a new object, as without Tables; listed, so a save lists it again.
+                    _codec.UnfitTableRows.Add(Path() + " = " + tablePath + ": the Tables' " + table.GetType().Name + " where a " + type.Name + " is declared");
+                }
                 switch (row.Kind)
                 {
-                    case SnapshotRowKind.Typed: return MakeTyped(index, row, type);
-                    case SnapshotRowKind.Array: return MakeArray(index, row, type, context);
-                    case SnapshotRowKind.Set: return MakeSet(index, row, type, context);
-                    case SnapshotRowKind.Map: return MakeMap(index, row, type, context);
-                    default: return MakeObject(index, row, type, context);
+                    case SnapshotRowKind.Typed: made = MakeTyped(index, row, type); break;
+                    case SnapshotRowKind.Array: made = MakeArray(index, row, type, context); break;
+                    case SnapshotRowKind.Set: made = MakeSet(index, row, type, context); break;
+                    case SnapshotRowKind.Map: made = MakeMap(index, row, type, context); break;
+                    default: made = MakeObject(index, row, type, context); break;
                 }
+                // Without Tables a listed row is a new object, still listed (at its path) when saved.
+                if (tablePath != null) _codec._tablePath[made] = tablePath;
+                return made;
+            }
+
+            // ---- the recorded table rows (a probe record's `tables`, SnapshotTables.cs) ----
+
+            /// <summary>Row -> table path, from the record's `tables`; null for a record without one (the fallback binds).</summary>
+            private OrderedMap<int, string> _listed;
+
+            /// <summary>Reads the root's `tables` list, if it has one, before any row is made.</summary>
+            public void ReadTableList()
+            {
+                SnapshotRow root = _doc.Rows[_doc.Root];
+                if (root.Kind != SnapshotRowKind.Object) return;
+                int at = root.Keys.IndexOf("tables");
+                if (at < 0) return;
+                SnapshotValue list = root.Values[at];
+                _path.Add("tables");
+                if (list.Kind != SnapshotValueKind.Ref || list.Row < 0 || list.Row >= _made.Length || _doc.Rows[list.Row].Kind != SnapshotRowKind.Array) throw Fail("not a list");
+                List<SnapshotValue> values = _doc.Rows[list.Row].Values;
+                if (values.Count % 2 != 0) throw Fail("an odd length (it is [row, path, row, path ...])");
+                _listed = new OrderedMap<int, string>();
+                for (int i = 0; i < values.Count; i += 2)
+                {
+                    if (values[i].Kind != SnapshotValueKind.Ref || values[i + 1].Kind != SnapshotValueKind.String) throw Fail("[" + i + "] is not a row and its path");
+                    if (_listed.ContainsKey(values[i].Row)) throw Fail("row " + values[i].Row + " listed twice");
+                    _listed[values[i].Row] = values[i + 1].Text;
+                }
+                _path.RemoveAt(_path.Count - 1);
+            }
+
+            /// <summary>
+            /// A listed row: the table object at its path, which must fit the place and equal the row through every row below it, each of those
+            /// listed as the object at its own path. Throws, naming the row's place, where any of that fails.
+            /// </summary>
+            private object BindListed(int index, object table, string path)
+            {
+                TableObjects tables = _codec.TableObjectsOf();
+                var pairing = new TablePairing();
+                if (!Match(index, table, pairing)) throw Fail("row " + index + " is listed as the table object " + path + " but differs from it (or from its sharing)");
+                for (int r = 0; r < pairing.Rows.Count; r++)
+                {
+                    int at = pairing.Rows[r];
+                    object paired = pairing.ObjectOf[at];
+                    if (!_listed.TryGetValue(at, out string own) || !ReferenceEquals(tables.Resolve(own), paired))
+                        throw Fail("row " + at + ", below the table object " + path + ", is " + (own == null ? "not listed" : "listed as " + own + ", another object"));
+                    _made[at] = paired;
+                    _tableRow[paired] = at;
+                    _codec._tablePath[paired] = own;
+                }
+                return table;
             }
 
             private object MakeTyped(int index, SnapshotRow row, Type type)
@@ -448,10 +552,11 @@ namespace Hacs.Sim.Engine
                 }
                 if (type.IsValueType || type.IsArray || typeof(IEnumerable).IsAssignableFrom(type) || type == typeof(string)) throw Fail("an object where a " + type.Name + " is declared");
                 bool record = typeof(TableRecord).IsAssignableFrom(type);
-                // A row that is a table object loads as that object (SnapshotTables.cs); any other loads as a new one. Not a mutable
-                // record's (body inputs): the source copies those before it changes them (normaliseInputs), so none in a world is the
-                // table's own, and binding one would let the world's changes reach the tables.
-                if (record && _codec._tables != null && !_codec.Bind(type).Mutable)
+                // A row that is a table object loads as that object (SnapshotTables.cs); any other loads as a new one. With the record's
+                // list, that was decided in Make. Without it (a world.json), the fallback: by deep equality, never a mutable record's (body
+                // inputs): the source copies those before it changes them (normaliseInputs), so none in a world is the table's own, and
+                // binding one would let the world's changes reach the tables.
+                if (record && _listed == null && _codec._tables != null && !_codec.Bind(type).Mutable)
                 {
                     object table = BindTable(index, type);
                     if (table != null) return table;
@@ -468,6 +573,8 @@ namespace Hacs.Sim.Engine
                 for (int i = 0; i < row.Keys.Count; i++)
                 {
                     string key = row.Keys[i];
+                    // The probe root's `tables`: read by ReadTableList; the codec writes it again (Writer.ProbeRow).
+                    if (type == typeof(ProbeRecord) && key == "tables" && _listed != null) continue;
                     _path.Add(key);
                     if (!binding.ByKey.TryGetValue(key, out FieldBinding field)) throw Fail("no field of " + type.Name + " binds this key");
                     // (A readonly field too: FieldInfo.SetValue sets an instance readonly field.)
@@ -601,6 +708,7 @@ namespace Hacs.Sim.Engine
                     case string s: return value.Kind == SnapshotValueKind.String && value.Text == s;
                     case bool b: return value.Kind == SnapshotValueKind.Bool && (value.Row != 0) == b;
                     case JsFunction _: return value.Kind == SnapshotValueKind.Function;
+                    case Enum member: return value.Kind == SnapshotValueKind.String && value.Text == EnumText(member.GetType(), member);
                 }
                 if (held.GetType().IsValueType)
                 {
@@ -635,6 +743,12 @@ namespace Hacs.Sim.Engine
                         if (plain != typeof(bool)) throw Fail("a boolean where a " + type.Name + " is declared");
                         return value.Row != 0;
                     case SnapshotValueKind.String:
+                        if (plain.IsEnum)
+                        {
+                            object member = EnumOf(plain, value.Text);
+                            if (member == null) throw Fail("\"" + value.Text + "\" is no member of " + plain.Name);
+                            return member;
+                        }
                         if (type != typeof(string)) throw Fail("a string where a " + type.Name + " is declared");
                         return value.Text;
                     case SnapshotValueKind.Function:
@@ -695,6 +809,8 @@ namespace Hacs.Sim.Engine
                             break;
                         }
                     }
+                // A listed table object is the Tables' own, of whatever class they hold it as.
+                if (_listed != null && _codec._tables != null && _listed.ContainsKey(value.Row)) type = typeof(object);
                 return JsValue.OfObject(Make(value.Row, type, _codec._noContext));
             }
         }
@@ -734,6 +850,7 @@ namespace Hacs.Sim.Engine
                     case JsValue any: return EncodeAny(any, context);
                 }
                 Type type = value.GetType();
+                if (type.IsEnum) return SnapshotValue.Of(EnumText(type, value));
                 if (type.IsValueType)
                 {
                     if (!IsNumeric(type)) throw new InvalidOperationException("snapshot: cannot write a " + type.Name);
@@ -743,8 +860,36 @@ namespace Hacs.Sim.Engine
                 int index = _doc.Rows.Count;
                 _rowOf[value] = index;
                 _doc.Rows.Add(null);
-                _doc.Rows[index] = Row(value, type, context);
+                _objects.Add(value);
+                _doc.Rows[index] = value is ProbeRecord probe ? ProbeRow(probe) : Row(value, type, context);
                 return SnapshotValue.Ref(index);
+            }
+
+            /// <summary>Each row's object, by row (null for a row the codec writes itself: the `tables` list).</summary>
+            private readonly List<object> _objects = new List<object>();
+
+            /// <summary>
+            /// The probe root: world, engine, memo, then `tables` (SnapshotTables.cs), the table objects those rows hold, `[row, path ...]`
+            /// in row order, as probe/identity.mjs lists them.
+            /// </summary>
+            private SnapshotRow ProbeRow(ProbeRecord probe)
+            {
+                SnapshotRow row = ObjectRow(probe, typeof(ProbeRecord), null);
+                var list = new SnapshotRow { Kind = SnapshotRowKind.Array };
+                int written = _doc.Rows.Count;
+                for (int i = 0; i < written; i++)
+                {
+                    object held = _objects[i];
+                    string path = held == null || held is ProbeRecord ? null : _codec.TablePathOf(held);
+                    if (path == null) continue;
+                    list.Values.Add(SnapshotValue.Ref(i));
+                    list.Values.Add(SnapshotValue.Of(path));
+                }
+                _doc.Rows.Add(list);
+                _objects.Add(null);
+                row.Keys.Add("tables");
+                row.Values.Add(SnapshotValue.Ref(written));
+                return row;
             }
 
             private SnapshotValue EncodeAny(JsValue any, FieldBinding context)
@@ -934,7 +1079,8 @@ namespace Hacs.Sim.Engine
             /// </summary>
             private bool KindOrderRow(SnapshotRow row, object value, TypeBinding binding)
             {
-                if (!(binding.Discriminator.Field.GetValue(value) is string kind) || !binding.Orders.TryGetValue(kind, out List<KeyOrder> orders)) return false;
+                string kind = binding.Discriminator == null ? "" : binding.Discriminator.Field.GetValue(value) as string;
+                if (kind == null || !binding.Orders.TryGetValue(kind, out List<KeyOrder> orders)) return false;
                 KeyOrder best = null;
                 for (int o = 0; o < orders.Count; o++)
                 {

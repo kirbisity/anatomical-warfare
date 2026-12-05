@@ -504,7 +504,9 @@ namespace Hacs.Sim.Engine
     /// `kind`): pairs of (value, order), most seen first; gen-shape.mjs writes them from the census (E1). A key in an order is
     /// `key`, or `key:u` / `key:n` / `key:b` where the source wrote it holding undefined / null / either. A new object takes the
     /// first order of its kind with the fewest keys that holds every key it has a value for; its nullish keys in that order are
-    /// written as the source writes them. A loaded object writes its row's own order (as for [JsKeys]).
+    /// written as the source writes them. A loaded object writes its row's own order (as for [JsKeys]). A discriminator "" (E2): no key
+    /// picks them; every order of the class is listed under the kind "", for a class whose orders no one declaration order holds but
+    /// whose key set (its shape) gives the order (gen-shape sourceOrder).
     /// </summary>
     [AttributeUsage(AttributeTargets.Class)]
     public sealed class JsKeyOrdersAttribute : Attribute

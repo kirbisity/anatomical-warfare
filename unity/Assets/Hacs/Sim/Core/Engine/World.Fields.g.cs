@@ -83,7 +83,7 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public bool? Forts;
         [Js(Optional = true)] public bool? Paddies;
         [Js(Optional = true)] public bool? Storm;
-        [Js(Optional = true)] public ArenaTerrain Terrain;
+        [Js(Optional = true)] public Hacs.Sim.Physics.TerrainData Terrain;
         [Js(Optional = true)] public Drop Drop;
     }
 
@@ -205,6 +205,14 @@ namespace Hacs.Sim.Engine
 
     /// <summary>world.arena.works (also world.fighters[].arena.works): 7 keys.</summary>
     [JsKeys("ground,soft,walls,stakes,ditches,placeDraws,breach")]
+    [JsKeyOrders("",
+        "", "ground",
+        "", "walls,placeDraws,breach",
+        "", "ditches",
+        "", "soft",
+        "", "soft,walls,stakes",
+        "", "walls,soft,ground",
+        "", "walls,ground")]
     public sealed partial class Works
     {
         [Js(Optional = true)] public List<Ground> Ground;
@@ -214,19 +222,6 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public List<Ditch> Ditches;
         [Js(Optional = true)] public bool? PlaceDraws;
         [Js(Optional = true)] public Breach Breach;
-    }
-
-    /// <summary>world.arena.terrain (also world.fighters[].arena.terrain): 7 keys.</summary>
-    [JsKeys("solids,sea,cell,grid,stamp,normal,ceilings")]
-    public sealed partial class ArenaTerrain
-    {
-        public List<ArenaTerrainSolid> Solids;
-        public double Sea;
-        public double Cell;
-        public OrderedMap<double, List<ArenaTerrainSolid>> Grid;
-        public double Stamp;
-        public double[] Normal;
-        public bool Ceilings;
     }
 
     /// <summary>world.arena.drop (also world.fighters[].arena.drop): 4 keys.</summary>
@@ -240,34 +235,39 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.props[]: 10 keys.</summary>
-    [JsKeys("kind,owner,attached,x,v,spin,turn,resting,head,radius")]
+    [JsKeys("kind,owner,attached,head,radius,x,v,spin,turn,resting")]
     public sealed partial class Prop
     {
         public string Kind;
         public double Owner;
         public bool Attached;
+        [Js(Optional = true)] public Head Head;
+        [Js(Optional = true)] public double? Radius;
         public double[] X;
         public double[] V;
         public double[] Spin;
         public double[] Turn;
         public bool Resting;
-        [Js(Optional = true)] public Head Head;
-        [Js(Optional = true)] public double? Radius;
     }
 
     /// <summary>world.debris[]: 26 keys.</summary>
-    [JsKeys("id,kind,weapon,owner,x,loaded,charges,make,colour,wear,v,q,spin,radius,axis,half,resting,joint,side,cut,origin,wood,stuck,shield,plate,taken")]
+    [JsKeys("id,kind,weapon,wood,shield,owner,joint,side,x,loaded,charges,make,colour,plate,wear,v,q,spin,radius,axis,half,cut,origin,resting,stuck,taken")]
     public sealed partial class Debris
     {
         public double Id;
         public string Kind;
         [Js(Optional = true)] public string Weapon;
+        [Js(Optional = true)] public bool? Wood;
+        [Js(Optional = true)] public string Shield;
         public double Owner;
+        [Js(Optional = true)] public string Joint;
+        [Js(Optional = true)] public string Side;
         public double[] X;
         [Js(Optional = true)] public bool? Loaded;
         [Js(Optional = true, Undefined = true)] public double? Charges;
         [Js(Optional = true)] public string Make;
         [Js(Optional = true, Undefined = true)] public string Colour;
+        [Js(Optional = true)] public bool? Plate;
         [Js(Optional = true, Undefined = true)] public Wear Wear;
         public double[] V;
         public double[] Q;
@@ -275,15 +275,10 @@ namespace Hacs.Sim.Engine
         public double Radius;
         public double[] Axis;
         public double Half;
-        public bool Resting;
-        [Js(Optional = true)] public string Joint;
-        [Js(Optional = true)] public string Side;
         [Js(Optional = true)] public double[] Cut;
         [Js(Optional = true)] public double[] Origin;
-        [Js(Optional = true)] public bool? Wood;
+        public bool Resting;
         [Js(Optional = true)] public Stuck Stuck;
-        [Js(Optional = true)] public string Shield;
-        [Js(Optional = true)] public bool? Plate;
         [Js(Optional = true)] public bool? Taken;
     }
 
@@ -385,7 +380,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.formations&lt;&gt; (also world.formations.red, world.formations.blue): 17 keys.</summary>
-    [JsKeys("anchor,forward,left,leader,drill,members,review,handFront,reachGap,screened,lag,testudo,close,gap,volley,middle,volleyAt")]
+    [JsKeys("anchor,forward,left,leader,drill,members,review,handFront,middle,reachGap,screened,lag,testudo,close,gap,volley,volleyAt")]
     public sealed partial class Formation
     {
         public double[] Anchor;
@@ -396,6 +391,7 @@ namespace Hacs.Sim.Engine
         public double[] Members;
         public double Review;
         public double? HandFront;
+        [Js(Optional = true)] public Middle Middle;
         [Js(Optional = true)] public double? ReachGap;
         [Js(Optional = true)] public bool? Screened;
         [Js(Optional = true)] public double? Lag;
@@ -403,7 +399,6 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public double? Close;
         [Js(Optional = true)] public double? Gap;
         [Js(Optional = true)] public Volley Volley;
-        [Js(Optional = true)] public Middle Middle;
         [Js(Optional = true)] public double? VolleyAt;
     }
 
@@ -691,16 +686,16 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.formations&lt;&gt;.drill (also world.formations.red.drill, world.formations.blue.drill): 7 keys.</summary>
-    [JsKeys("advance,charge,testudo,square,holdFire,atWill,squad")]
+    [JsKeys("advance,charge,testudo,square,atWill,squad,holdFire")]
     public sealed partial class Drill
     {
         public bool Advance;
         [Js(Optional = true)] public double? Charge;
         [Js(Optional = true)] public bool? Testudo;
         [Js(Optional = true)] public bool? Square;
-        [Js(Optional = true)] public bool? HoldFire;
         [Js(Optional = true)] public bool? AtWill;
         [Js(Optional = true)] public bool? Squad;
+        [Js(Optional = true)] public bool? HoldFire;
     }
 
     /// <summary>world.formations&lt;&gt;.volley (also world.formations.blue.volley, world.formations.red.volley): 3 keys.</summary>
@@ -753,7 +748,7 @@ namespace Hacs.Sim.Engine
     [JsKeys("terrain,cell,nx,nz,x0,z0,floor,open,goalFields,heapKeys,heapCells")]
     public sealed partial class GroundPlan
     {
-        public ArenaTerrain Terrain;
+        public Hacs.Sim.Physics.TerrainData Terrain;
         public double Cell;
         public double Nx;
         public double Nz;
@@ -818,42 +813,14 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.arena.works.ditches[] (also world.fighters[].arena.works.ditches[]): 5 keys.</summary>
-    [JsKeys("from,to,profile,points,apron")]
+    [JsKeys("from,to,points,profile,apron")]
     public sealed partial class Ditch
     {
         [Js(Optional = true)] public double[] From;
         [Js(Optional = true)] public double[] To;
-        public List<double[]> Profile;
         [Js(Optional = true)] public List<double[]> Points;
+        public List<double[]> Profile;
         [Js(Optional = true)] public double? Apron;
-    }
-
-    /// <summary>world.arena.terrain.solids[] (also world.fighters[].arena.terrain.solids[]): 22 keys.</summary>
-    [JsKeys("id,shape,cx,cz,hu,hv,cos,sin,bottom,top,lo,hi,steps,rise,ex,ez,stamp,low,rail,nu,nv,heights")]
-    public sealed partial class ArenaTerrainSolid
-    {
-        public JsValue Id = JsValue.Null;
-        public string Shape;
-        public double Cx;
-        public double Cz;
-        public double Hu;
-        public double Hv;
-        public double Cos;
-        public double Sin;
-        public double Bottom;
-        public double Top;
-        public double Lo;
-        public double Hi;
-        public double Steps;
-        public double Rise;
-        public double Ex;
-        public double Ez;
-        public double Stamp;
-        public bool Low;
-        public bool Rail;
-        public double Nu;
-        public double Nv;
-        public double[] Heights;
     }
 
     /// <summary>world.debris[].wear.build (also world.fighters[].weapon.wear.build): 6 keys.</summary>

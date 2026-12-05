@@ -7,7 +7,9 @@
 //       `world.json`: snapshotWorld(world) at the step's start (the source's own format). A boundary between two phases of one
 //       level is one state: written once, both edges listed. Fights: duel, 2v2 (tools/snapshot.js's), staff (tools/oracle.js's
 //       smash, parried), sarhu60 (tools/oracle.js BATTLES), scenario-<key> (every level of scenarios.js, scenarioWorld), animals
-//       (gorilla against humanoid: fixed builds).
+//       (gorilla against humanoid: fixed builds), battle-<key> (tools/oracle.js BATTLES at full size, TABLE_DUEL as the oracle sets it).
+//       A probe record's root is `{ world, engine, memo, tables }`: `tables` lists the rows that ARE table objects, with their paths
+//       (probe/identity.mjs, slice E2), so the C# codec binds exactly those to its Tables. world.json has no such list (the source's format).
 //   node unity/Tools~/stepdump.mjs --fixtures
 //       the committed set: a few boundaries of the duel's steps 2 and 300 into unity/Assets/Hacs/Sim/Tests/Probes~/duel, and
 //       Tests/Golden/step-order.json (the phases one real step fired, in order). Byte-identical on a rerun.
@@ -44,8 +46,24 @@ function fights(S) {
   // E1: every level as scenarios.js scenarioWorld builds it (`--fight scenario-carrhae`: the name is a directory), and an animal
   // against a robot.
   const levels = Object.fromEntries(Object.keys(S.SCENARIOS).map((key) => [`scenario-${key}`,{ make: () => S.scenarioWorld(key, 1), drive: loop }]));
+  // E2: the oracle's battles as tools/oracle.js:178-186 runs them (TABLE_DUEL on for a table battle, while it is made and fought).
+  const battle = (spec) => ({
+    make: () => {
+      S.TABLE_DUEL.enabled = spec.table;
+      return S.cases.scaledBattle(spec.battle, spec.men, 1);
+    },
+    drive: (world, steps) => {
+      try {
+        loop(world, steps);
+      } finally {
+        S.TABLE_DUEL.enabled = false;
+      }
+    },
+  });
+  const battles = Object.fromEntries(S.oracle.BATTLES.map((spec) => [`battle-${spec.key}`, battle(spec)]));
   return {
     ...levels,
+    ...battles,
     animals: { make: () => S.cases.duel('gorilla', 'humanoid', 1), drive: loop },
     duel: { make: () => S.cases.duel('plate', 'tosei', 7), drive: loop },
     '2v2': { make: () => S.cases.team(['plate', 'footSpear'], ['tosei', 'mingDao'], 7), drive: loop },
@@ -79,8 +97,10 @@ async function source() {
 async function dump({ fight, steps, dir, only }) {
   await import('./probe/register.mjs');
   const { probeRoot, readProbeFields } = await import('./probe/root.mjs');
+  const { tablePaths, withTables } = await import('./probe/identity.mjs');
   const S = await source();
   const FIELDS = readProbeFields();
+  const PATHS = await tablePaths();
   const setup = fights(S)[fight];
   if (!setup) throw new Error(`stepdump: no fight ${fight}`);
   const world = setup.make();
@@ -119,7 +139,7 @@ async function dump({ fight, steps, dir, only }) {
     if (previous?.file && edge === 'before' && previous.edge === 'after' && previous.level === level) entry.file = previous.file;
     else if (keep(name, substep)) {
       const file = `step${step}/${String(seq).padStart(3, '0')}-${substep >= 0 ? `sub${substep}-` : ''}${edge}-${phase}.json`;
-      writeFileSync(join(dir, fight, file), JSON.stringify(S.snapshotWorld(probeRoot(world, level, locals?.(), FIELDS))));
+      writeFileSync(join(dir, fight, file), JSON.stringify(S.snapshotWorld(withTables(probeRoot(world, level, locals?.(), FIELDS), PATHS))));
       entry.file = file;
       entry.from = level === 'substep' ? 'Substep' : 'Step';
     }
@@ -168,10 +188,12 @@ async function inertRun(fight, steps, mode) {
   let boundaries = 0;
   if (mode === 'probed') {
     const { probeRoot, readProbeFields } = await import('./probe/root.mjs');
+    const { tablePaths, withTables } = await import('./probe/identity.mjs');
     const FIELDS = readProbeFields();
+    const PATHS = await tablePaths();
     globalThis.__hacsProbe = (edge, level, phase, probed, locals) => {
       boundaries += 1;
-      JSON.stringify(S.snapshotWorld(probeRoot(probed, level, locals?.(), FIELDS)));
+      JSON.stringify(S.snapshotWorld(withTables(probeRoot(probed, level, locals?.(), FIELDS), PATHS)));
     };
   }
   fights(S)[fight].drive(world, steps);

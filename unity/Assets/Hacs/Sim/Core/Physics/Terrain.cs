@@ -31,21 +31,44 @@ namespace Hacs.Sim.Physics
         public string Style;
     }
 
-    /// <summary>A solid compiled for the queries: every one has this one shape (terrain.js compile).</summary>
-    public sealed class Solid
+    /// <summary>
+    /// A solid compiled for the queries: every one has this one shape (terrain.js compile). The state's `world.arena.terrain.solids[]` too
+    /// (slice E2, OWNED_ELSEWHERE): each field is its key in camelCase, in the literal's order ([JsKeys]); the shape is its JS string
+    /// (`slab` ... `ceiling`, the snapshot codec's enum rule: the member's name, first letter small).
+    /// </summary>
+    [Engine.JsKeys("id,shape,cx,cz,hu,hv,cos,sin,bottom,top,lo,hi,steps,rise,ex,ez,stamp,low,rail,nu,nv,heights")]
+    public sealed partial class Solid
     {
         public string Id;
         public SolidShape Shape;
-        public double Cx, Cz, Hu, Hv, Cos, Sin;
-        public double Bottom, Top, Lo, Hi, Steps, Rise, Ex, Ez;
+        public double Cx;
+        public double Cz;
+        public double Hu;
+        public double Hv;
+        public double Cos;
+        public double Sin;
+        public double Bottom;
+        public double Top;
+        public double Lo;
+        public double Hi;
+        public double Steps;
+        public double Rise;
+        public double Ex;
+        public double Ez;
         public double Stamp;
-        public bool Low, Rail;
-        public double Nu, Nv;
+        public bool Low;
+        public bool Rail;
+        public double Nu;
+        public double Nv;
         public double[] Heights;
     }
 
-    /// <summary>A terrain: `{ solids, sea, cell, grid, stamp, normal, ceilings }`. The grid is read-only after createTerrain; `Stamp` and `Normal` are written by the queries.</summary>
-    public sealed class TerrainData
+    /// <summary>
+    /// A terrain: `{ solids, sea, cell, grid, stamp, normal, ceilings }`. The grid is read-only after createTerrain; `Stamp` and `Normal` are written
+    /// by the queries. The state's `world.arena.terrain` and the ground plans' key (slice E2, OWNED_ELSEWHERE): its public fields are the keys.
+    /// </summary>
+    [Engine.JsKeys("solids,sea,cell,grid,stamp,normal,ceilings")]
+    public sealed partial class TerrainData
     {
         public List<Solid> Solids;
         public double Sea;
@@ -54,8 +77,11 @@ namespace Hacs.Sim.Physics
         public double Stamp;
         public double[] Normal = new double[2];
         public bool Ceilings;
-        /// <summary>The empty list a cell without solids gives (the JS NO_SOLIDS): never written.</summary>
-        public readonly List<Solid> None = new List<Solid>();
+
+        private readonly List<Solid> _none = new List<Solid>();
+
+        /// <summary>The empty list a cell without solids gives (the JS NO_SOLIDS): never written. Not a key (a property, not a field).</summary>
+        public List<Solid> None => _none;
     }
 
     /// <summary>One angle's result of feelers.</summary>
