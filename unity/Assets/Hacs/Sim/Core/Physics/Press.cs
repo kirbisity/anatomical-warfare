@@ -21,9 +21,10 @@ namespace Hacs.Sim.Physics
         int Id { get; }
         string State { get; }
         IPressBody Body { get; }
-        /// <summary>`fighter.mount` is set (press.js only tests it for presence).</summary>
-        bool HasMount { get; }
+        /// <summary>`fighter.mount` is truthy (press.js line 59 only tests it, never reads the mount): a presence test.</summary>
+        bool Mount { get; }
         bool Crawling { get; }
+        /// <summary>`fighter.air` is truthy (press.js line 59 only tests it as a flag).</summary>
         bool Air { get; }
         bool Dormant { get; }
         /// <summary>`fighter.groundSlope` [sx, sz]; null off terrain (undefined).</summary>
@@ -109,7 +110,7 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>Whether a man takes part in a press: on his feet, on the ground (not a rider, not crawling, not in the air).</summary>
-        private static bool Standing(IPressFighter fighter) => fighter.State == "up" && !fighter.HasMount && !fighter.Crawling && !fighter.Air && !fighter.Dormant;
+        private static bool Standing(IPressFighter fighter) => fighter.State == "up" && !fighter.Mount && !fighter.Crawling && !fighter.Air && !fighter.Dormant;
 
         // JS `!x` on a number: 0, -0 and NaN are falsy.
         private static bool Falsy(double x) => x == 0 || double.IsNaN(x);

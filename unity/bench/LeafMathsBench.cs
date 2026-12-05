@@ -22,7 +22,7 @@ namespace Hacs.Sim.Bench
         public string State { get; set; } = "up";
         public PressBenchBody Body { get; set; }
         IPressBody IPressFighter.Body => Body;
-        public bool HasMount { get; set; }
+        public bool Mount { get; set; }
         public bool Crawling { get; set; }
         public bool Air { get; set; }
         public bool Dormant { get; set; }
