@@ -64,6 +64,9 @@ namespace Hacs.Viewer
         /// <summary>The air's own frame state, once a frame (the fight's clock in s): the wind and clouds' travel, the sun's share, the meter.</summary>
         public void UpdateAir(Camera camera, double seconds) => _env?.Update(camera, seconds);
 
+        /// <summary>The land's bodies (L2): the spheres of the fighters nearest the camera, for the shade at their feet; only while a land stands.</summary>
+        public void UpdateBodies(FrameBuffer drawn, Vector3 eye) { if (_place.Land != null) Hacs.Viewer.Land.LandBodies.Update(drawn, eye); }
+
         /// <summary>The official look's rig (null before a light is applied).</summary>
         public EnvRig Env => _env;
 

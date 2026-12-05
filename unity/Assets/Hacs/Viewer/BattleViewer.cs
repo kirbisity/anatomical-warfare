@@ -290,6 +290,7 @@ namespace Hacs.Viewer
             AfterCameraPlaced?.Invoke(this);
             _arena.Follow(viewCamera.transform.position);
             _arena.UpdateAir(viewCamera, frame * (double)_source.FrameSeconds);
+            _arena.UpdateBodies(_mix, viewCamera.transform.position);
             _bodies.Draw(_source, _mix, viewCamera);
             _helmets?.Draw(_source, _bodies, _a.Frame);
             _horses.Draw(_source, _bodies.Posed, _bodies, _a.Frame);
