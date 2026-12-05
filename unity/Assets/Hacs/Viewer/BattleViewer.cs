@@ -292,7 +292,7 @@ namespace Hacs.Viewer
             _arena.UpdateAir(viewCamera, frame * (double)_source.FrameSeconds);
             _arena.UpdateBodies(_mix, viewCamera.transform.position);
             _bodies.Draw(_source, _mix, viewCamera);
-            _helmets?.Draw(_source, _bodies, _a.Frame);
+            _helmets?.Draw(_source, _bodies, _a.Frame, _heads);
             _horses.Draw(_source, _bodies.Posed, _bodies, _a.Frame);
             _heads?.Drive(_source, _bodies, frame);
             _heads?.Draw(_source, _bodies, viewCamera);

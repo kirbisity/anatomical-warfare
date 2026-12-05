@@ -22,21 +22,40 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { f64, load, root } from './run.mjs';
 import { bakeMan, encode, headSeat, loadHelmetSource } from '../helmetbake.mjs';
-import { decodeSheets, encodeSheets, SHEETS } from '../convert-helmsheets.mjs';
-import { bodyRecord, bodyRecordSource } from '../bodyrecord.mjs';
 
 const VIEWER = join(root, 'unity', 'Assets', 'Hacs', 'Viewer');
 const MESHES = join(VIEWER, 'Resources', 'hacs-helmets.bytes');
 const SHEET_FILE = join(VIEWER, 'Resources', 'hacs-helmsheets.bytes');
 const OUT = join(VIEWER, 'Tests', 'Golden', 'helmets.json');
 
+// (the helmets' sheets are "loaded" by a stub Image that must be in place before the page's modules are first imported: the replay's loader imports wardrobe.js)
+await loadHelmetSource();
+// (the loaders below take THREE and document away again when they are done: helmmaps.js helmMapsReady wants them when a helmet is built)
+const PAGE = { THREE: globalThis.THREE, document: globalThis.document };
+const { decodeSheets, encodeSheets, SHEETS } = await import('../convert-helmsheets.mjs');
+const { bodyRecord, bodyRecordSource } = await import('../bodyrecord.mjs');
 const { loadSource } = await import('../probe/corpus.mjs');
 const S = await loadSource();
 const rig = await load('src/rig.js');
 const R = await bodyRecordSource(load);
 const { P } = await load('src/body.js');
-const world = S.cases.duel('plate', 'tosei', 7);
-const MEN = [{ key: 'duel/0', fighter: 0 }, { key: 'duel/1', fighter: 1 }];
+// G4-W2b: every man the pilots draw with a helmet of his own: each of the five pilot fights' men whose crowd template is himself (a fight of 8 or fewer: every man; a crowd:
+// each side's lead and the first man of each look: bodyrecord.mjs crowdTemplates). The others of a crowd are drawn with their template's pieces, scaled.
+const replay = await import('../replay.mjs');
+const { crowdTemplates } = await import('../bodyrecord.mjs');
+const pilotWorlds = new Map();
+const MEN = [];
+{
+  const source = await replay.loadSource();
+  const made = replay.fights(source);
+  for (const fight of replay.PILOTS) {
+    const { world: pilot } = made[fight].make();
+    pilotWorlds.set(fight, pilot);
+    const templates = crowdTemplates(source.bodyRecord, pilot.fighters);
+    pilot.fighters.forEach((fighter, index) => { if (templates[index] === index) MEN.push({ key: `${fight}/${index}`, fight, fighter: index, full: fight === 'duel' }); });
+  }
+}
+const fighterOf = (spec) => pilotWorlds.get(spec.fight).fighters[spec.fighter];
 
 const b64 = (typed) => Buffer.from(typed.buffer, typed.byteOffset, typed.byteLength).toString('base64');
 const f64s = (values) => b64(Float64Array.from(values));
@@ -64,7 +83,7 @@ function agreement(piece) {
   return total ? agree / total : 1;
 }
 
-function pieceJson(piece) {
+function pieceJson(piece, whole = true) {
   const wide = piece.positions.length / 3 > 65535;
   const body = Buffer.concat([
     Buffer.from(Float32Array.from(piece.positions).buffer), Buffer.from(Float32Array.from(piece.normals).buffer), Buffer.from(Float32Array.from(piece.uvs).buffer),
@@ -85,13 +104,17 @@ function pieceJson(piece) {
     box: boxOf(piece.positions),
     agree: Math.round(agreement(piece) * 10000) / 10000,
     sha256: createHash('sha256').update(body).digest('hex'),
-    positions: b64(Float32Array.from(piece.positions)),
-    normals: b64(Float32Array.from(piece.normals)),
-    uv: b64(Float32Array.from(piece.uvs)),
-    rgba: b64(Uint8Array.from(piece.colours)),
-    rough: b64(Uint8Array.from(piece.rough)),
-    metal: b64(Uint8Array.from(piece.metal)),
-    indices: b64(wide ? Uint32Array.from(piece.indices) : Uint16Array.from(piece.indices)),
+    flags: (piece.cut ? 1 : 0) | ((piece.flags ?? 0) & 0xfe),
+    fitKind: piece.fit?.kind ?? '',
+    fit: b64(Float32Array.from([...(piece.fit?.origin ?? [0, 0, 0]), ...(piece.fit?.span ?? [1, 1, 1]), ...(piece.point ?? [0, 0, 0]), ...(piece.axis ?? [1, 0, 0]), piece.fit?.breadth ?? 0])),
+    // (only the duel's two men are written whole: the others' pieces are held to their counts, box and the sha256 of their bytes in the data file)
+    positions: whole ? b64(Float32Array.from(piece.positions)) : '',
+    normals: whole ? b64(Float32Array.from(piece.normals)) : '',
+    uv: whole ? b64(Float32Array.from(piece.uvs)) : '',
+    rgba: whole ? b64(Uint8Array.from(piece.colours)) : '',
+    rough: whole ? b64(Uint8Array.from(piece.rough)) : '',
+    metal: whole ? b64(Uint8Array.from(piece.metal)) : '',
+    indices: whole ? b64(wide ? Uint32Array.from(piece.indices) : Uint16Array.from(piece.indices)) : '',
   };
 }
 
@@ -103,7 +126,7 @@ async function salletGrids(man) {
   const { HELM_STYLE } = await import('../../../src/helmstyle.js');
 
 
-  const dress = (await import('../../../src/wardrobe.js')).dressFor(world.fighters[man.fighter].body.inputs, 0xc8262c);
+  const dress = (await import('../../../src/wardrobe.js')).dressFor(fighterOf(man).body.inputs, 0xc8262c);
   const form = knightFormOf(dress.head.kind, HELM_STYLE.knight, dress.head.design);
   const dressOver = knightDressOf(dress.head.kind, HELM_STYLE.knight, dress.head.design);
   if (dressOver) throw new Error('helmets golden: the sallet is dressed over a base (not the duel knight)');
@@ -186,22 +209,25 @@ async function make() {
   const men = [];
   const baked = [];
   for (const spec of MEN) {
-    const fighter = world.fighters[spec.fighter];
+    const fighter = fighterOf(spec);
+    Object.assign(globalThis, PAGE);
     const man = await bakeMan(spec.key, fighter);
     baked.push(man);
     men.push({
       key: spec.key,
-      replay: 'duel',
+      replay: spec.fight,
       fighter: spec.fighter,
+      full: spec.full,
+      fitted: man.fitted,
       name: fighter.body.inputs.name ?? '',
       headRadius: f64(man.headRadius),
       heightM: f64(man.heightM),
       // the man's body record, as golden/loftbody.mjs writes it (the C# rig is built from it; `segments` flat, four a segment)
-      record: (({ flags, breastplate, heightM, neckIndex, lengths, segments }) => ({ flags, template: 0, breastplate: breastplate.map(f64), heightM: f64(heightM), neckIndex: f64(neckIndex), lengths: lengths.map(f64), segments: segments.flat().map(f64) }))(bodyRecord(R, fighter.body)),
+      record: spec.full ? (({ flags, breastplate, heightM, neckIndex, lengths, segments }) => ({ flags, template: 0, breastplate: breastplate.map(f64), heightM: f64(heightM), neckIndex: f64(neckIndex), lengths: lengths.map(f64), segments: segments.flat().map(f64) }))(bodyRecord(R, fighter.body)) : null,
       headKind: man.kinds.head,
       design: man.kinds.design,
-      pieces: man.pieces.map(pieceJson),
-      placements: placements(fighter.body, seatInfo),
+      pieces: man.pieces.map((piece) => pieceJson(piece, spec.full)),
+      placements: spec.full ? placements(fighter.body, seatInfo) : [],
     });
   }
   const file = encode(baked);
