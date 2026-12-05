@@ -11,13 +11,23 @@ const RUNS = 7;
 const DRAWS = 10_000_000;
 const HASHES = 1_000_000;
 const NUMBERS = 200_000;
+const CONFIG_LOADS = 50;
+const CONFIG_READS = 20_000_000;
+const CONFIG_PERTURBS = 2000;
 
 const { seededRandom } = await load('src/physics.js');
 const hashOf = privateFunction('src/armythemes.js', 'hashOf');
+const { WORLD, SPACING } = await load('src/physics/config.js');
 const keys = Array.from({ length: 1000 }, (_, i) => `piece|${i}|steel|中`);
 const texts = Array.from({ length: NUMBERS }, (_, i) => (i % 2 === 0 ? `${i % 1000}.${(i * 7919) % 1000003}` : `0.${(i * 104729) % 1000003}${(i * 7919) % 1000003}${(i * 31) % 1000003}`));
 const dataDir = join(root, 'unity', 'Assets', 'Hacs', 'Sim', 'Data');
 const dataFiles = readdirSync(dataDir).filter((name) => name.endsWith('.json'));
+
+// Config probe: seven leaves of WORLD and SPACING (same expression in unity/bench/Program.cs).
+const probe = (w, s, i) => w.gravity + w.substeps * (i & 3) + w.fists.bare.radius + w.fists.gloved.contactSeconds * (i & 7) + w.blindsideAngle + w.skill.edgeTilt[1] + s.foot;
+const configFile = join(dataDir, 'physics-config.json');
+const lowGravity = structuredClone(WORLD);
+lowGravity.gravity *= 0.5;
 
 const workloads = {
   'foundation.rng': () => {
@@ -49,6 +59,25 @@ const workloads = {
       chars += text.length;
     }
     return String(chars);
+  },
+  'config.load': () => {
+    let sum = 0;
+    for (let i = 0; i < CONFIG_LOADS; i += 1) sum += probe(JSON.parse(readFileSync(configFile, 'utf8')).tables.WORLD, SPACING, i);
+    return String(sum);
+  },
+  'config.read': () => {
+    let sum = 0;
+    for (let i = 0; i < CONFIG_READS; i += 1) sum += probe((i & 1) === 0 ? WORLD : lowGravity, SPACING, i);
+    return String(sum);
+  },
+  'config.perturb': () => {
+    let sum = 0;
+    for (let i = 0; i < CONFIG_PERTURBS; i += 1) {
+      const copy = structuredClone(WORLD);
+      copy.fists.bare.radius *= 1 + (i & 3) / 8;
+      sum += probe(copy, SPACING, i);
+    }
+    return String(sum);
   },
 };
 
