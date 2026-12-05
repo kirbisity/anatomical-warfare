@@ -1024,15 +1024,18 @@ namespace Hacs.Viewer
 
         // ================================================================================================================ normals and weights
 
-        /// <summary>loftbody.js weldBaseNormals (:4886): the points drawn more than once given one normal (the mean of theirs), then smoothed over the surface.</summary>
-        private static void WeldNormals(float[] normals, BaseRig rig)
+        /// <summary>
+        /// loftbody.js weldBaseNormals (:4886): the points drawn more than once given one normal (the mean of theirs), then smoothed over the surface.
+        /// <paramref name="start"/>: where the skin begins in <paramref name="normals"/> (the lofted armour adds it after its pieces: FitFinish).
+        /// </summary>
+        internal static void WeldNormals(float[] normals, BaseRig rig, int start = 0)
         {
             int n = rig.Sources;
             var current = new double[n * 3];
             for (int index = 0; index < rig.Render; index++)
             {
                 int to = rig.RenderSource[index] * 3;
-                for (int axis = 0; axis < 3; axis++) current[to + axis] += normals[index * 3 + axis];
+                for (int axis = 0; axis < 3; axis++) current[to + axis] += normals[(start + index) * 3 + axis];
             }
             List<int>[] neighbours = Neighbours(rig);
             for (int pass = 0; pass < NormalPasses; pass++)
@@ -1060,7 +1063,7 @@ namespace Hacs.Viewer
                 int from = rig.RenderSource[index] * 3;
                 double length = JsMath.Hypot(current[from], current[from + 1], current[from + 2]);
                 if (length == 0 || double.IsNaN(length)) length = 1;
-                for (int axis = 0; axis < 3; axis++) normals[index * 3 + axis] = (float)(current[from + axis] / length);
+                for (int axis = 0; axis < 3; axis++) normals[(start + index) * 3 + axis] = (float)(current[from + axis] / length);
             }
         }
 
@@ -1163,7 +1166,7 @@ namespace Hacs.Viewer
         private static bool IsArm(int bone) => bone == Rig.LUpperArm || bone == Rig.LForearm || bone == Rig.RUpperArm || bone == Rig.RForearm;
 
         /// <summary>loftbody.js armpitSharpness (:3714): how much of LOFT.armpit's narrowing a point gets, 0 to 1: the nearer upper arm's armpit zone.</summary>
-        private static double ArmpitSharpness(in D3 point, BoneFrame[] frames)
+        internal static double ArmpitSharpness(in D3 point, BoneFrame[] frames)
         {
             double most = 0;
             for (int side = 0; side < 2; side++)

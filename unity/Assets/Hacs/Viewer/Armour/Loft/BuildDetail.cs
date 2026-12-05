@@ -59,22 +59,6 @@ namespace Hacs.Viewer
         public static double ClothBand => Table("CLOTH_BAND").Number;
         public static double ClothFlatCell => Table("CLOTH_FLAT_CELL").Number;
 
-        private static Dictionary<long, string> _bands;
-
-        /// <summary>detailKindOf: the kind of detail map a vertex's u says it carries, or null.</summary>
-        public static string DetailKindOf(double u)
-        {
-            if (!(u >= 50)) return null;
-            if (_bands == null)
-            {
-                _bands = new Dictionary<long, string>();
-                DressValue all = Table("DETAIL_ARMOUR");
-                for (int i = 0; i < all.Keys.Length; i++) _bands[(long)all.Items[i].Get("band").Number] = all.Keys[i];
-            }
-            double key = Js.Round(u / 100) * 100;
-            return _bands.TryGetValue((long)key, out string kind) ? kind : null;
-        }
-
         /// <summary>tileSize: a tile's [round, up] (m).</summary>
         public static void TileSize(string kind, out double round, out double up)
         {
@@ -92,24 +76,6 @@ namespace Hacs.Viewer
         }
 
         public static bool IsLacedTile(string kind) => kind != null && Js2.Truthy(DetailArmour(kind).Get("columns"));
-
-        // detailmaps.js DEFAULT_TILES (:138; not exported, so not in the data file).
-        private static readonly string[] DefaultMaterials = { "steel", "mail", "lamellae", "kozane", "scales", "studded", "boned" };
-        private static readonly string[] DefaultTiles = { "plate", "mail", "lamellae", "kozane", "scale", "brigandine", "corsetSatin" };
-
-        /// <summary>armourTileOf: the tile an armour kind's piece of a material wears (in `slot`, if given), or null.</summary>
-        public static string ArmourTileOf(string kind, string material, string slot = null)
-        {
-            if (material == null) return null;
-            DressValue own = kind == null ? DressValue.Null : Table("ARMOUR_TILES").Get(kind);
-            // (`${slot}.${material}`: a slot not given reads 'null.steel'.)
-            DressValue hit = own.Get((slot ?? "null") + "." + material);
-            if (!hit.IsNull) return hit.Text;
-            hit = own.Get(material);
-            if (!hit.IsNull) return hit.Text;
-            int at = Array.IndexOf(DefaultMaterials, material);
-            return at >= 0 ? DefaultTiles[at] : null;
-        }
 
         /// <summary>The perimeter of an ellipse of semi-axes a and b (Ramanujan's).</summary>
         private static double EllipsePerimeter(double a, double b)
@@ -195,46 +161,6 @@ namespace Hacs.Viewer
         }
 
         // ---- cloth: the atlas's materials
-
-        /// <summary>clothMaterialOf: the material (a CLOTH_MATERIALS key) a role is drawn in on a fighter, 'none' where it has no tile, null where no table says.</summary>
-        public static string ClothMaterialOf(DressValue look, string role, string faction, string outfit)
-        {
-            DressValue source = Table("CLOTH_ROLES").Get(role);
-            if (!source.IsString) return null;
-            string src = source.Text;
-            DressValue armourKind = look.Get("armor").Get("kind");
-            DressValue byKind = armourKind.IsString ? Table("CLOTH_GARMENTS").Get("armor").Get(armourKind.Text) : DressValue.Null;
-            DressValue got = byKind.Get(role);
-            if (Js2.Truthy(got)) return got.Text;
-            DressValue byOutfit = outfit == null ? DressValue.Null : Table("CLOTH_BY_OUTFIT").Get(outfit);
-            DressValue byFaction = faction == null ? DressValue.Null : Table("CLOTH_BY_FACTION").Get(faction);
-            if (src == "armor")
-            {
-                if (!armourKind.IsString) return "none";
-                string whole = "armor." + armourKind.Text;
-                DressValue a = byOutfit.Get(whole);
-                if (!a.IsNull) return a.Text;
-                a = byFaction.Get(whole);
-                if (!a.IsNull) return a.Text;
-                a = byKind.Get("*");
-                return a.IsNull ? null : a.Text;
-            }
-            DressValue own = look.Get("top").Get("stuffs").Get(role);
-            if (own.IsNull) own = look.Get("bottom").Get("stuffs").Get(role);
-            if (Js2.Truthy(own)) return own.Text;
-            if (Table("CLOTH_MATERIALS").Has(src)) return src;
-            DressValue kind = look.Get(src).Get("kind");
-            if (!Js2.Truthy(kind)) return src == "feet" ? "leather" : "cotton";
-            DressValue stuff = look.Get(src).Get("stuff");
-            if (Js2.Truthy(stuff)) return stuff.Text;
-            string key = src + "." + kind.Text;
-            DressValue r = byOutfit.Get(key);
-            if (!r.IsNull) return r.Text;
-            r = byFaction.Get(key);
-            if (!r.IsNull) return r.Text;
-            r = Table("CLOTH_GARMENTS").Get(src).Get(kind.Text);
-            return r.IsNull ? null : r.Text;
-        }
 
         /// <summary>clothFamilyOf's cell, metres and scale of a material, or false where it has no tile.</summary>
         public static bool ClothFamilyOf(string material, out double cell, out double metres, out double scale)

@@ -274,7 +274,7 @@ namespace Hacs.Viewer
             foreach (int vertex in ctx.ShareVertices) if (mesh.Colors[vertex] == "top") clothesRank = Math.Max(clothesRank, pieceRank[ctx.Shares[vertex].Ring.Piece]);
             double gap = spec.LayRankGapD;
             foreach (int vertex in ctx.ShareVertices)
-                if (FitCloth.HardRoles.Contains(mesh.Colors[vertex]) && clothesRank > 0)
+                if (LoftRoles.Hard.Contains(mesh.Colors[vertex]) && clothesRank > 0)
                 {
                     int piece = ctx.Shares[vertex].Ring.Piece;
                     pieceRank[piece] = Math.Max(pieceRank[piece], clothesRank + 2 * gap);
@@ -358,7 +358,7 @@ namespace Hacs.Viewer
                         if (!cells.TryGetValue(KeyOf(name, row + dr, column + dc), out List<Layer> list)) continue;
                         foreach (Layer outer in list)
                         {
-                            if ((outer.Rank <= layer.Rank + gap && !(FitCloth.BandRoles.Contains(mesh.Colors[outer.Vertex]) && LegOf(layer))) || (layer.Dome && outer.Under)) continue;
+                            if ((outer.Rank <= layer.Rank + gap && !(LoftRoles.Band.Contains(mesh.Colors[outer.Vertex]) && LegOf(layer))) || (layer.Dome && outer.Under)) continue;
                             Dictionary<int, Layer> side = outer.T <= placeT ? below : above;
                             if (!side.TryGetValue(outer.Piece, out Layer held) || Math.Abs(outer.T - placeT) < Math.Abs(held.T - placeT) || (Math.Abs(outer.T - held.T) < 1e-6 && outer.R < held.R)) side[outer.Piece] = outer;
                         }
@@ -421,7 +421,7 @@ namespace Hacs.Viewer
             }
             // (A belt of armour, `band` on its rings, is one whatever its colour.)
             var bands = new List<Layer>();
-            foreach (Layer one in layers) if (!one.Skin && !one.Over && one.Placed && one.R > 1e-6 && (FitCloth.BandRoles.Contains(mesh.Colors[one.Vertex]) || one.Band)) bands.Add(one);
+            foreach (Layer one in layers) if (!one.Skin && !one.Over && one.Placed && one.R > 1e-6 && (LoftRoles.Band.Contains(mesh.Colors[one.Vertex]) || one.Band)) bands.Add(one);
             // .sort((a, b) => a.rank - b.rank): stable
             for (int i = 1; i < bands.Count; i++)
             {

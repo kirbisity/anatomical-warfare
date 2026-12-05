@@ -51,13 +51,6 @@ namespace Hacs.Viewer
     /// </summary>
     public static class FitCloth
     {
-        // roles (loftbody.js :4843-4851)
-        private static readonly HashSet<string> WaistRoles = new HashSet<string> { "kit", "under", "band", "trim2", "belt", "mawashi", "rope" };
-        private static readonly HashSet<string> CinchedRoles = new HashSet<string> { "band", "belt", "mawashi", "rope" };
-        internal static readonly HashSet<string> BandRoles = new HashSet<string> { "band", "trim2", "belt", "rope" };
-        internal static readonly HashSet<string> HardRoles = new HashSet<string> { "steel", "steel2", "gold", "armor", "pad", "mail", "charge" };
-        private static readonly HashSet<string> PlatePaints = new HashSet<string> { "steel", "steel2", "gold", "armor" };
-
         internal static double Sign(double x) => double.IsNaN(x) ? double.NaN : x > 0 ? 1 : x < 0 ? -1 : 0;
         private static bool IsArmName(string name) => name.Contains("Upper") || name.Contains("Fore");
         private static bool IsLeg(string name) => name.Length > 1 && (name[0] == 'l' || name[0] == 'r') && (name.Substring(1) == "Thigh" || name.Substring(1) == "Shin" || name.Substring(1) == "Foot");
@@ -185,13 +178,13 @@ namespace Hacs.Viewer
             bool UnderBelly(FitRing ring) => trunk.HasBulged && Math.Abs(ring.Depth - parts.Depth(trunk, ring.T)) <= Math.Abs(ring.Depth - parts.Bulged(trunk, ring.T)) && parts.Bulged(trunk, ring.T) > parts.Depth(trunk, ring.T) + 1e-4;
             var shares = new FitShare[mesh.Count];
             ctx.Shares = shares;
-            bool Hard(int vertex) => armoured || HardRoles.Contains(mesh.Colors[vertex]);
+            bool Hard(int vertex) => armoured || LoftRoles.Hard.Contains(mesh.Colors[vertex]);
             string KindOf(int vertex)
             {
                 FitRing r = mesh.RingOfVertex(vertex);
                 if (r != null && r.Kind != null) return r.Kind;
                 if (mesh.Kinds.TryGetValue(mesh.Stiff[vertex], out string k)) return k;
-                return PlatePaints.Contains(mesh.Colors[vertex]) ? "plate" : "soft";
+                return LoftRoles.PlatePaints.Contains(mesh.Colors[vertex]) ? "plate" : "soft";
             }
             var worn = new Dictionary<string, string>();
             if (armoured)
@@ -302,7 +295,7 @@ namespace Hacs.Viewer
                 string name = PartOf(ring);
                 if (name == null) continue;
                 // (Only what is worn at the waist goes under the belly.)
-                bool under = name == "trunk" && WaistRoles.Contains(mesh.Colors[vertex]) && UnderBelly(ring);
+                bool under = name == "trunk" && LoftRoles.Waist.Contains(mesh.Colors[vertex]) && UnderBelly(ring);
                 bool onArm = IsArmName(name);
                 D3 p = mesh.P(vertex);
                 D3 outv = D3.Sub(p, ring.Center);
@@ -316,7 +309,7 @@ namespace Hacs.Viewer
                 bool capped = false, legs = false;
                 var visited = new HashSet<(int, int, int)>();
                 bool soft = (worn.TryGetValue(name, out string wk) ? wk : KindOf(vertex)) == "soft";
-                double inward = CinchedRoles.Contains(mesh.Colors[vertex]) || soft ? radius * (1 - spec.Tightest) : 0;
+                double inward = LoftRoles.Cinched.Contains(mesh.Colors[vertex]) || soft ? radius * (1 - spec.Tightest) : 0;
                 double capShare = name == "trunk" && !RibCut(vertex, name) && ctx.PieceTop[ring.Piece] >= capTop ? Math.Max(0, Math.Min(1, (ring.T - capTop + spec.CapRamp) / spec.CapRamp)) : 0;
                 bool overCap = capShare >= 1;
                 double armCap = 0;
@@ -471,7 +464,7 @@ namespace Hacs.Viewer
                         for (int step = 0; step < vertices.Count; step++)
                         {
                             int vertex = vertices[step];
-                            if (CinchedRoles.Contains(mesh.Colors[vertex])) continue;
+                            if (LoftRoles.Cinched.Contains(mesh.Colors[vertex])) continue;
                             double sum = 2 * before[vertex];
                             double weight = 2;
                             if (below != null && below.Count == vertices.Count) { sum += before[below[step]]; weight += 1; }

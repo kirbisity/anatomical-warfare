@@ -18,7 +18,7 @@ namespace Hacs.Viewer
         /// <summary>patchUv: a flat patch's corners in the plate tile, where the mesh carries the plate's maps and the patch is steel.</summary>
         private static void PatchUv(ArmourMesh mesh, IList<ArmourRing> rings, string role, int index, double place, double angle)
         {
-            if (!mesh.SteelUv || !SteelRoles.Contains(role)) return;
+            if (!mesh.SteelUv || !LoftRoles.Steel.Contains(role)) return;
             if (!RingMeasures.TryGetValue(rings, out RingMeasure m))
             {
                 m = ArmourDetail.MeasureRings(rings, 1);

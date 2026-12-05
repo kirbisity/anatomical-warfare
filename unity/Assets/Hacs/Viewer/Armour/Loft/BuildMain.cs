@@ -225,10 +225,10 @@ namespace Hacs.Viewer
             mesh.SteelUv = detailMaps && !lowDetail && !Js2.Truthy(armor.Get("matte"));
             if (armor.Get("fluted").Kind == DressKind.True) throw Unported("a fluted harness's tiles");
             string tileKind = armorKind;
-            mesh.SteelTile = mesh.SteelUv ? ArmourDetail.ArmourTileOf(tileKind, "steel") : null;
-            mesh.ShellTile = mesh.SteelUv ? ArmourDetail.ArmourTileOf(tileKind, "armor") : null;
+            mesh.SteelTile = mesh.SteelUv ? DetailMaps.ArmourTileOf(tileKind, "steel") : null;
+            mesh.ShellTile = mesh.SteelUv ? DetailMaps.ArmourTileOf(tileKind, "armor") : null;
             string faction = dress.Faction, outfit = dress.Outfit;
-            mesh.ClothOf = detailMaps && !lowDetail ? (Func<string, string>)(role => ArmourDetail.ClothMaterialOf(look, role, faction, outfit)) : null;
+            mesh.ClothOf = detailMaps && !lowDetail ? (Func<string, string>)(role => DetailMaps.ClothMaterialOf(look, role, faction, outfit)) : null;
             bool lamellar = armorKind == "lamellar";
             bool hoplomachus = armorKind == "hoplomachus";
             if (lamellar || hoplomachus) throw Unported("the " + armorKind + " kit");
@@ -239,13 +239,13 @@ namespace Hacs.Viewer
             void TablePiece(ArmourRings rings, double inflate, DressValue paint, BonesFunc bones, ShapeFunc shape, string slot, string material)
             {
                 if (slot == "skirt" && Js2.Truthy(paint.Get("gaps")) && Js2.Num(paint.Get("gapWidth"), 0) > skirtSeam) paint = Js2.With(paint, "gapWidth", Js2.Number(skirtSeam));
-                string tile = detailMaps && !lowDetail ? ArmourDetail.ArmourTileOf(tileKind, material, slot) : null;
+                string tile = detailMaps && !lowDetail ? DetailMaps.ArmourTileOf(tileKind, material, slot) : null;
                 BonesFunc boned = bones ?? NoBones;
                 if (slot == "belt" || Js2.Truthy(paint.Get("buckle"))) foreach (ArmourRing ring in rings) ring.Band = true;
                 string stiffness = StiffnessOf(paint);
                 DressValue gaps = paint.Get("gaps");
                 bool hung = slot == "skirt" && stiffness == "coat" && gaps.IsArray && gaps.Count > 1;
-                bool lamesSkirt = slot == "skirt" && stiffness == "rows" && PieceMaterial(paint) == "steel" && !Js2.Truthy(gaps);
+                bool lamesSkirt = slot == "skirt" && stiffness == "rows" && PaintPieces.PieceMaterial(paint) == "steel" && !Js2.Truthy(gaps);
                 if (lamesSkirt) foreach (ArmourRing ring in rings) ring.Kind = "rows";
                 else
                 {
@@ -400,7 +400,7 @@ namespace Hacs.Viewer
                 if (Js2.Truthy(paint.Get("boning"))) throw Unported("a boned piece");
                 if (Js2.Truthy(paint.Get("heraldry"))) throw Unported("heraldry");
                 ArmourRings rings = TrunkRings(from, to, Count(Math.Max(4, Js.Round(14 * 1 * (to - from)))));
-                TablePiece(rings, inflate, paint, Abdomen, null, "trunk", PieceMaterial(paint));
+                TablePiece(rings, inflate, paint, Abdomen, null, "trunk", PaintPieces.PieceMaterial(paint));
             }
             foreach (DressValue piece in ArmorPieces(kit, "skirt", "l"))
             {
@@ -408,7 +408,7 @@ namespace Hacs.Viewer
                 DressValue paint = piece[3];
                 if (Js2.Truthy(paint.Get("heraldry"))) throw Unported("heraldry");
                 ArmourRings rings = SkirtRings(SkirtTo(hemAt), Count(6), flare);
-                TablePiece(rings, inflate, paint, (ring, front) => hanging3, null, "skirt", PieceMaterial(paint));
+                TablePiece(rings, inflate, paint, (ring, front) => hanging3, null, "skirt", PaintPieces.PieceMaterial(paint));
             }
             foreach (string key in new[] { "belt", "straps", "studs", "mirrors", "plates", "discs", "tassels" })
                 if (kit != null && Js2.Truthy(kit.Get(key))) throw Unported("a kit's " + key);
@@ -504,13 +504,13 @@ namespace Hacs.Viewer
                         DressValue paint = piece[3];
                         double from = !Js2.Truthy(paint.Get("board")) && StiffnessOf(paint) == null ? Math.Max(top, LOFT.Get("sleeveHead").Number) : top;
                         ArmourRings rings = UpperArmRings(from, to, Count(Math.Max(3, Js.Round(7 * (to - from)))));
-                        if (Js2.Truthy(paint.Get("board"))) BoardOn(mesh, rings, left ? 1 : -1, inflate, paint, detailMaps && !lowDetail ? ArmourDetail.ArmourTileOf(tileKind, PieceMaterial(paint), "upperArm") : null);
-                        else TablePiece(rings, inflate, paint, null, null, "upperArm", PieceMaterial(paint));
+                        if (Js2.Truthy(paint.Get("board"))) BoardOn(mesh, rings, left ? 1 : -1, inflate, paint, detailMaps && !lowDetail ? DetailMaps.ArmourTileOf(tileKind, PaintPieces.PieceMaterial(paint), "upperArm") : null);
+                        else TablePiece(rings, inflate, paint, null, null, "upperArm", PaintPieces.PieceMaterial(paint));
                     }
                     foreach (DressValue piece in ArmorPieces(table, "forearm", side))
                     {
                         double from = piece[0].Number, to = piece[1].Number, inflate = piece[2].Number;
-                        TablePiece(ForearmRings(from, to <= 0 ? wrist + to : to, Count(5)), inflate, piece[3], null, null, "forearm", PieceMaterial(piece[3]));
+                        TablePiece(ForearmRings(from, to <= 0 ? wrist + to : to, Count(5)), inflate, piece[3], null, null, "forearm", PaintPieces.PieceMaterial(piece[3]));
                     }
                 }
                 if (Js2.Truthy(armKit)) TableArms(armKit);
@@ -611,7 +611,7 @@ namespace Hacs.Viewer
                     foreach (DressValue piece in ArmorPieces(kit, "thigh", side))
                     {
                         double from = piece[0].Number, to = piece[1].Number;
-                        TablePiece(ThighRings(from, to, Count(Math.Max(2, Js.Round(8 * (to - from))))), piece[2].Number, piece[3], null, null, "thigh", PieceMaterial(piece[3]));
+                        TablePiece(ThighRings(from, to, Count(Math.Max(2, Js.Round(8 * (to - from))))), piece[2].Number, piece[3], null, null, "thigh", PaintPieces.PieceMaterial(piece[3]));
                     }
                     if (ArmorPieces(kit, "knee", side).Count > 0) throw Unported("a kit's knee pieces");
                 }
@@ -647,7 +647,7 @@ namespace Hacs.Viewer
                     foreach (DressValue piece in ArmorPieces(kit, "shin", side))
                     {
                         double from = piece[0].Number, to = piece[1].Number;
-                        TablePiece(ShinRings(from, to, Count(Math.Max(2, Js.Round(7 * (to - from))))), piece[2].Number, piece[3], null, null, "shin", PieceMaterial(piece[3]));
+                        TablePiece(ShinRings(from, to, Count(Math.Max(2, Js.Round(7 * (to - from))))), piece[2].Number, piece[3], null, null, "shin", PaintPieces.PieceMaterial(piece[3]));
                     }
                 }
                 else

@@ -12,10 +12,6 @@ namespace Hacs.Viewer
     /// </summary>
     internal static partial class ArmourLoft
     {
-        private static readonly HashSet<string> SteelRoles = new HashSet<string> { "steel", "steel2", "gold" };
-        private static readonly HashSet<string> ShellRoles = new HashSet<string> { "armor", "pad" };
-        private static readonly HashSet<string> PlatePaints = new HashSet<string> { "steel", "steel2", "gold", "armor" };
-
         /// <summary>loftbody.js LOFT.</summary>
         private static DressValue LoftTable => LoftData.Shared.Loft;
         /// <summary>LOFT's value at a dotted path (a number).</summary>
@@ -29,55 +25,18 @@ namespace Hacs.Viewer
 
         // ==================================================================================================================== stiff bodies
 
-        /// <summary>pieceMaterial (armourkinds.js): what an armour piece's paint says it is made of, or null.</summary>
-        internal static string PieceMaterial(DressValue paint)
-        {
-            if (!Js2.Truthy(paint)) return null;
-            if (paint.IsString)
-            {
-                string name = paint.Text;
-                return name == "steel" || name == "steel2" || name == "gold" ? "steel" : name == "mail" || name == "armor" || name == "pad" ? name : null;
-            }
-            if (!paint.IsObject) return null;
-            if (Js2.Truthy(paint.Get("mail"))) return "mail";
-            if (Js2.Truthy(paint.Get("lamellae"))) return Js2.Truthy(paint.Get("pointDown")) ? "scales" : "lamellae";
-            if (Js2.Truthy(paint.Get("scales"))) return "scales";
-            if (Js2.Truthy(paint.Get("kozane"))) return "kozane";
-            DressValue baseRole = paint.Get("base");
-            if (Js2.Truthy(paint.Get("studded")) || (Js2.Truthy(paint.Get("rivets")) && baseRole.IsString && baseRole.Text == "cloth")) return "studded";
-            if (Js2.Truthy(paint.Get("lames"))) return "steel";
-            if (Js2.Truthy(paint.Get("boning"))) return "boned";
-            var roles = new List<string>();
-            DressValue rows = paint.Get("rows");
-            if (rows.IsArray) for (int i = 0; i < rows.Count; i++) roles.Add(rows[i].Text);
-            if (Js2.Truthy(baseRole)) roles.Add(baseRole.Text);
-            DressValue mon = paint.Get("mon");
-            if (Js2.Truthy(mon)) roles.Add(mon[2].Text);
-            if (roles.Count == 0) return null;
-            bool allSteel = true, anyNotMail = false, allArmour = true;
-            foreach (string role in roles)
-            {
-                if (!(role == "steel" || role == "steel2" || role == "gold" || role == "mail")) allSteel = false;
-                if (role != "mail") anyNotMail = true;
-                if (!(role == "armor" || role == "gold")) allArmour = false;
-            }
-            if (allSteel && anyNotMail) return "steel";
-            if (allArmour) return "armor";
-            return null;
-        }
-
         /// <summary>stiffnessOf: how a piece moves on the body, by what it is made of ('plate', 'rows', 'coat', 'boned', or null: it follows the body).</summary>
         internal static string StiffnessOf(DressValue paint)
         {
-            if (paint != null && paint.IsString) return PlatePaints.Contains(paint.Text) ? "plate" : null;
+            if (paint != null && paint.IsString) return LoftRoles.PlatePaints.Contains(paint.Text) ? "plate" : null;
             if (!Js2.Truthy(paint) || !paint.IsObject || Js2.Truthy(paint.Get("mail"))) return null;
-            string material = PieceMaterial(paint);
+            string material = PaintPieces.PieceMaterial(paint);
             if (material == "studded") return "coat";
             if (material == "lamellae" || material == "scales" || material == "kozane") return "rows";
             if (material == "boned") return "boned";
             if (Js2.Truthy(paint.Get("lames"))) return "rows";
             DressValue rows = paint.Get("rows");
-            if (rows.IsArray) for (int i = 0; i < rows.Count; i++) if (rows[i].IsString && PlatePaints.Contains(rows[i].Text)) return "rows";
+            if (rows.IsArray) for (int i = 0; i < rows.Count; i++) if (rows[i].IsString && LoftRoles.PlatePaints.Contains(rows[i].Text)) return "rows";
             return material == "steel" || material == "armor" ? "plate" : null;
         }
 
@@ -224,9 +183,9 @@ namespace Hacs.Viewer
             BonesFunc bonesOf = bones ?? ((ring, front) => null);
             if (uv == null && mesh.SteelUv && holes == null)
             {
-                bool steel = AllRoles(paintOf, rings, sides, SteelRoles);
+                bool steel = AllRoles(paintOf, rings, sides, LoftRoles.Steel);
                 if (steel) uv = ArmourDetail.TileUv(rings, inflate, mesh.SteelTile ?? "plate");
-                else if (mesh.ShellTile != null && AllRoles(paintOf, rings, sides, ShellRoles)) uv = ArmourDetail.TileUv(rings, inflate, mesh.ShellTile);
+                else if (mesh.ShellTile != null && AllRoles(paintOf, rings, sides, LoftRoles.Shell)) uv = ArmourDetail.TileUv(rings, inflate, mesh.ShellTile);
             }
             if (uv == null && mesh.ClothOf != null) uv = ClothLoftUv(mesh, rings, sides, inflate, paintOf);
             int stride = uv != null || arc != null ? sides + 1 : sides;

@@ -54,7 +54,7 @@ namespace Hacs.Viewer
             {
                 Frames = frames, Points = points, Look = dress.Look, Faction = dress.Faction, Outfit = dress.Outfit,
                 // (loftbody.js :5101: the painted ribs are the plain loft's, never the sculpted base's)
-                Tight = dress.Look.Get("fit").AsString() == "tight", RibBand = false, HideCovered = true, HeatBoneNames = FitFinishInputs.HeatNamesOf(rig),
+                Tight = dress.Look.Get("fit").AsString() == "tight", RibBand = false, HideCovered = true, HeatBoneNames = FitFinishInputs.HeatNamesOf(rig), SkinRig = rig,
             };
             return FitFinish.Run(mesh, parts, Spec, inputs);
         }
