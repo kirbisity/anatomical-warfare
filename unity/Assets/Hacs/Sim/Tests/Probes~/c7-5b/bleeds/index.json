@@ -1,0 +1,14 @@
+{
+ "fight": "bleeds",
+ "source": "unity/Tools~/probes-c7-5b.mjs",
+ "records": [
+  {
+   "step": 132,
+   "substep": -1,
+   "phase": "horseTimers",
+   "before": "step132/224-before-horseTimers.json",
+   "events": 0,
+   "after": "step132/225-after-horseTimers.json"
+  }
+ ]
+}

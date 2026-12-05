@@ -1,0 +1,627 @@
+// src/physics/mounted.js (slice C7.5b): on horseback. A horse is a rigid body moved as a whole (no particles): it gets away, pulls up and turns
+// no harder than its legs allow, its legs cycle with its gait, and its parts are capsules a weapon can strike, that bleed, break and bring it down.
+// Its rider is the fighter as on foot from the waist up, his hips, knees and feet where the saddle and stirrups put them.
+//
+// One static class in five files, along the source's own sections: this one (:31-498, the horse's shape, gaits, motion and stepHorse),
+// Mounted.Robot.cs (:500-778, a robot's jump and turret), Mounted.Seat.cs (:780-1342, the rider in the saddle), Mounted.Blows.cs
+// (:1344-1675, blows on the horse) and Mounted.Crash.cs (:1678-2302, its body against men and horses). Mounted.Seams.cs holds what the
+// source imports from modules other slices port (placeholders that throw) and the keys the census does not have (E4: a robot dog's).
+//
+// State: the census' own kinds (Engine.Horse, its Spec, Shape, Gait, Legs, Capsule ...); HORSE_SHAPE and GAITS are Tables members
+// (Tables.Mounted.cs). Undefined is null; `x ?? 0` is written out where the source has it (adding a 0 is not a no-op for -0).
+using System;
+using System.Collections.Generic;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+
+namespace Hacs.Sim.Physics
+{
+    /// <summary>mounted.js:242 horseMotion's result `{ bob, pitch, rock }`: a fresh object.</summary>
+    public sealed class HorseMotion
+    {
+        public double Bob;
+        public double Pitch;
+        public double Rock;
+    }
+
+    /// <summary>mounted.js:98 mountFootprint's result `{ length, width }` (m).</summary>
+    public sealed class MountFootprint
+    {
+        public readonly double Length;
+        public readonly double Width;
+
+        public MountFootprint(double length, double width)
+        {
+            Length = length;
+            Width = width;
+        }
+    }
+
+    public static partial class Mounted
+    {
+        private static CfgWorld Cfg(World world) => world.Tables.Config.World;
+
+        // ---- the step's phases (physics.js stepWorld; Stepping.cs) --------------------------------------------------------------------------
+
+        /// <summary>
+        /// physics.js:5127-5130 (phase Horses, each substep): horses move on their own (rigid bodies) and carry their riders; a coarse horse
+        /// (chooseHorseDetail) steps with the coarse men, on the last substep of each `stride`, by `stride * h`.
+        /// </summary>
+        public static void HorsesPhase(World world, int substep, double h, int stride)
+        {
+            List<Horse> horses = world.Horses;
+            for (int i = 0; i < horses.Count; i++)
+            {
+                Horse horse = horses[i];
+                horse.Stepped = horse.Detail != "coarse" || substep % stride == stride - 1;
+                if (horse.Stepped) StepHorse(world, horse, horse.Detail == "coarse" ? stride * h : h);
+            }
+        }
+
+        /// <summary>physics.js:5160-5163 (phase HorseContacts, each substep): blows on the horses, and the horses against men and each other.</summary>
+        public static void HorseContactsPhase(World world, double time, double h)
+        {
+            if (world.Horses.Count > 0)
+            {
+                StrikeHorses(world, time);
+                CollideHorses(world, h);
+            }
+        }
+
+        /// <summary>physics.js:5208-5211 (phase HorseTimers, each step): each horse bleeds; a riderless one bolts, then stands.</summary>
+        public static void HorseTimersPhase(World world, double dt)
+        {
+            List<Horse> horses = world.Horses;
+            for (int i = 0; i < horses.Count; i++)
+            {
+                Horse horse = horses[i];
+                HorseTimers(world, horse, dt);
+                if (horse.Rider == null) LoseHorse(world, horse);
+            }
+        }
+
+        // ---- gaits (:65-92) ----------------------------------------------------------------------------------------------------------------
+
+        /// <summary>:76 gaitAt: the gait at a speed (GAITS' first whose `upTo` it is within; null where none is: NaN).</summary>
+        public static Gait GaitAt(Tables t, double speed)
+        {
+            double pace = Math.Abs(speed);
+            List<Gait> gaits = t.Gaits;
+            for (int i = 0; i < gaits.Count; i++)
+                if (pace <= gaits[i].UpTo) return gaits[i];
+            return null;
+        }
+
+        /// <summary>:86 mountGait: a mount's own gait at its speed (`horse.gaits ?? GAITS`).</summary>
+        private static Gait MountGait(Tables t, Horse horse)
+        {
+            double pace = Math.Abs(horse.Speed);
+            List<Gait> gaits = horse.Gaits ?? t.Gaits;
+            for (int i = 0; i < gaits.Count; i++)
+                if (pace <= gaits[i].UpTo) return gaits[i];
+            return null;
+        }
+
+        /// <summary>:90 mountStrideRate: strides a second (a robot's legs step faster past their longest sweep).</summary>
+        private static double MountStrideRate(Horse horse, Gait gait) =>
+            SpecRobot(horse) && gait.Hz > 0
+                ? Js.Max(gait.Hz, Math.Abs(horse.Speed) * gait.Duty / ((ShapeStrideMost(horse.Shape) ?? double.NaN) * horse.Withers))
+                : gait.Hz;
+
+        /// <summary>A gait's `phase[key]` (undefined, NaN, for a key it lacks).</summary>
+        private static double PhaseOf(Phase phase, string key)
+        {
+            switch (key)
+            {
+                case "lFore": return phase.LFore;
+                case "rFore": return phase.RFore;
+                case "lHind": return phase.LHind;
+                case "rHind": return phase.RHind;
+                default: return double.NaN;
+            }
+        }
+
+        // ---- the horse made and placed (:94-152) --------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// :98 mountFootprint: the ground a rider's mount covers (m), from its shape at its breed's withers: `length` nose to tail, `width` across
+        /// its barrel and legs (formation.js placeWings). `breed.shape ?? HORSE_SHAPE`: a robot dog's own (DogShape), else the horse's.
+        /// </summary>
+        public static MountFootprint MountFootprintOf(Tables t, MemoTables memo, IOutfitInputs inputs)
+        {
+            IBreed breed = HorsesFns.BreedOf(t, HorsesFns.MountOf(t, memo, inputs).Breed);
+            double W = breed.Withers;
+            double fore = double.NegativeInfinity, aft = double.PositiveInfinity, side = double.NegativeInfinity;
+            if (breed is RobotDog dog)
+            {
+                DogShape shape = dog.Shape;
+                for (int i = 0; i < shape.Parts.Length; i++) fore = Js.Max(fore, Js.Max(shape.Parts[i].A[0], shape.Parts[i].B[0]) + shape.Parts[i].Radius);
+                for (int i = 0; i < shape.Parts.Length; i++) aft = Js.Min(aft, Js.Min(shape.Parts[i].A[0], shape.Parts[i].B[0]) - shape.Parts[i].Radius);
+                for (int i = 0; i < shape.Parts.Length; i++) side = Js.Max(side, Js.Max(Math.Abs(shape.Parts[i].A[2]), Math.Abs(shape.Parts[i].B[2])) + shape.Parts[i].Radius);
+                for (int i = 0; i < shape.Legs.Length; i++) side = Js.Max(side, Math.Abs(shape.Legs[i].Root[2]) + shape.LegRadius);
+            }
+            else
+            {
+                Shape shape = t.HorseShape;
+                for (int i = 0; i < shape.Parts.Count; i++) fore = Js.Max(fore, Js.Max(shape.Parts[i].A[0], shape.Parts[i].B[0]) + shape.Parts[i].Radius);
+                for (int i = 0; i < shape.Parts.Count; i++) aft = Js.Min(aft, Js.Min(shape.Parts[i].A[0], shape.Parts[i].B[0]) - shape.Parts[i].Radius);
+                for (int i = 0; i < shape.Parts.Count; i++) side = Js.Max(side, Js.Max(Math.Abs(shape.Parts[i].A[2]), Math.Abs(shape.Parts[i].B[2])) + shape.Parts[i].Radius);
+                for (int i = 0; i < shape.Legs.Count; i++) side = Js.Max(side, Math.Abs(shape.Legs[i].Root[2]) + shape.LegRadius);
+            }
+            return new MountFootprint((fore - aft) * W, 2 * side * W);
+        }
+
+        /// <summary>
+        /// :109 createHorse: a rider's horse, for createWorld: under him, facing his way. `random` is the world's draw (createWorld passes
+        /// `world.random`). The breed is copied into the census' Spec (its eleven keys: E4, a robot dog's own keys have no place there).
+        /// </summary>
+        public static Horse CreateHorse(World world, Fighter fighter, double id, Rng random)
+        {
+            Tables t = world.Tables;
+            HorseLoad horseLoad = t.Horses.HorseLoad;
+            MountKit kit = HorsesFns.MountOf(t, world.Memo, InputsOf(fighter));
+            IBreed breed = HorsesFns.BreedOf(t, kit.Breed);
+            BardingKit barding = JsObj.At(t.Horses.Barding, kit.Barding);
+            string coat = breed.Coats[(int)Math.Floor(random.Next() * breed.Coats.Length)];
+            // His load: the man, what he wears and carries, and the horse's armour.
+            double riderKg = 0;
+            double[] masses = fighter.Body.Masses;
+            for (int i = 0; i < masses.Length; i++) riderKg = riderKg + masses[i];
+            riderKg = riderKg + (fighter.Weapon?.Spec.Mass ?? 0);
+            double load = riderKg + barding.Mass;
+            double over = Js.Max(0, load / breed.Mass - horseLoad.Easy);
+            double pace = Js.Max(horseLoad.Least, 1 - horseLoad.Slows * over);
+            var horse = new Horse
+            {
+                Id = id, Corner = fighter.Corner, Rider = fighter.Id, Breed = kit.Breed, Barding = kit.Barding, Finish = kit.Finish, Coat = coat,
+                Spec = SpecOf(breed), Withers = breed.Withers, Mass = breed.Mass + barding.Mass, Load = load,
+                Burden = load / breed.Mass, Tire = 0,
+                Paces = new Paces { Gallop = breed.Gallop * pace, Canter = breed.Canter * pace, Trot = breed.Trot, Walk = breed.Walk },
+                Accel = breed.Accel * breed.Mass / (breed.Mass + load) * (1 + horseLoad.Easy),
+                At = new[] { fighter.Root[0], fighter.Root[1] }, Yaw = fighter.Yaw, Speed = 0, YawRate = 0, Shove = new double[] { 0, 0 }, Shock = 0,
+                Goal = new Goal { Heading = fighter.Yaw, Speed = 0 }, GoalAt = double.NegativeInfinity,
+                Avoid = null,
+                Detail = "full", Stepped = true,
+                Stride = 0, State = "up", Fall = 0, Roll = 0, Bleed = 0, BloodLost = 0, Trauma = 0, Wounds = new Wounds(),
+                Capsules = new List<Capsule>(), Legs = new Legs(),
+                Shape = ShapeOf(t, breed), Gaits = GaitsOf(t, breed),
+            };
+            fighter.Mount = horse;
+            PoseHorse(world, horse);
+            SeatRider(world, fighter, 1.0 / 60, true);
+            return horse;
+        }
+
+        /// <summary>:145 placeMounted: a rider and his horse set down together at (x, z) facing `yaw`, the horse standing, he in the saddle.</summary>
+        public static void PlaceMounted(World world, Fighter fighter, double x, double z, double yaw)
+        {
+            Horse horse = fighter.Mount;
+            if (horse == null) return;
+            horse.At = new[] { x, z };
+            horse.Yaw = yaw;
+            horse.Speed = 0;
+            horse.YawRate = 0;
+            horse.YawWant = 0;
+            horse.Bank = 0;
+            horse.BankRate = 0;
+            horse.Shove = new double[] { 0, 0 };
+            horse.Goal = new Goal { Heading = yaw, Speed = 0 };
+            fighter.Yaw = yaw;
+            PoseHorse(world, horse);
+            SeatRider(world, fighter, 1.0 / 60, true);
+        }
+
+        /// <summary>:155 pacesOf: the horse's paces as speeds it can hold (m/s).</summary>
+        public static Paces PacesOf(Horse horse) => horse.Paces;
+
+        // ---- turning (:159-184) -------------------------------------------------------------------------------------------------------------
+
+        /// <summary>:160 turnRadius: the tightest turn (m radius) it can make at a speed.</summary>
+        public static double TurnRadius(Horse horse, double speed)
+        {
+            double rate = TurnRateAt(horse, speed);
+            return Math.Abs(speed) / Js.Max(rate, 1e-6);
+        }
+
+        private static double TurnRateAt(Horse horse, double speed) => Js.Min(horse.Spec.Spin, horse.Spec.Lateral / Js.Max(Math.Abs(speed), 0.1));
+
+        /// <summary>:173 yawAccelOf: how fast its turn rate can change (rad/s²).</summary>
+        public static double YawAccelOf(Tables t, Horse horse) => SpecYawAccel(horse) ?? TurnRateAt(horse, horse.Speed) / t.Config.World.Mount.Turn.Into;
+
+        /// <summary>:178 turnAhead: its turn rate `seconds` from now (rad/s), if still asked for the turn it is now.</summary>
+        public static double TurnAhead(Tables t, Horse horse, double seconds)
+        {
+            double most = YawAccelOf(t, horse) * seconds;
+            return horse.YawRate + Js.Max(-most, Js.Min(most, (horse.YawWant ?? horse.YawRate) - horse.YawRate));
+        }
+
+        private static double[] ForwardOf(double yaw) => Yaw.Rotate(new double[] { 1, 0, 0 }, yaw);
+
+        private static double[] LeftOf(double yaw) => Yaw.Rotate(new double[] { 0, 0, 1 }, yaw);
+
+        // ---- the body's frame and motion (:186-273) -----------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// :192 horsePoint: a point given in the horse's own frame (m), in the world, as it stands (or lies): rocked about its barrel, pitched about
+        /// the middle of its barrel, leaned into a turn, and raised by the stride's bob.
+        /// </summary>
+        public static double[] HorsePoint(Horse horse, double[] local)
+        {
+            double x = local[0], y = local[1], z = local[2];
+            double roll = horse.Roll + horse.Rock;
+            if (Truthy(roll))
+            {
+                // Falling over onto its side about the barrel's line.
+                double pivot = 0.76 * horse.Withers;
+                double cos = JsMath.Cos(roll);
+                double sin = JsMath.Sin(roll);
+                double dy = y - pivot;
+                y = pivot + dy * cos - z * sin - horse.Fall * (pivot - 0.21 * horse.Withers);
+                z = dy * sin + z * cos;
+            }
+            if (Truthy(horse.Pitch))
+            {
+                double cos = JsMath.Cos(horse.Pitch);
+                double sin = JsMath.Sin(horse.Pitch);
+                double dy = y - 0.76 * horse.Withers;
+                double nx = x * cos - dy * sin;
+                double ny = 0.76 * horse.Withers + x * sin + dy * cos;
+                x = nx;
+                y = ny;
+            }
+            if (Truthy(horse.Bank))
+            {
+                // Leaning into a turn: all of it, hooves on the ground, about its forward line there (positive to its left).
+                double bank = horse.Bank.Value;
+                double cos = JsMath.Cos(bank);
+                double sin = JsMath.Sin(bank);
+                double ny = y * cos - z * sin;
+                double nz = y * sin + z * cos;
+                y = ny;
+                z = nz;
+            }
+            double[] f = ForwardOf(horse.Yaw);
+            double[] l = LeftOf(horse.Yaw);
+            // (Sunk into soft ground: its hooves on the firm layer under the mud. In a jump, `lift`: a robot's, mountJump.)
+            return new[] { horse.At[0] + f[0] * x + l[0] * z, y + horse.Bob + (HorseLift(horse) ?? 0) - (horse.Sunk ?? 0), horse.At[1] + f[2] * x + l[2] * z };
+        }
+
+        /// <summary>:224 gaitWeights: how much of each gait (GAITS' order) a speed is in (they blend over `motion.blend` m/s at the changes).</summary>
+        private static double[] GaitWeights(Tables t, double speed)
+        {
+            double blend = t.Config.World.Mount.Motion.Blend;
+            List<Gait> gaits = t.Gaits;
+            double lower = double.NegativeInfinity;
+            var weights = new double[gaits.Count];
+            for (int i = 0; i < gaits.Count; i++)
+            {
+                Gait gait = gaits[i];
+                double rise = lower == double.NegativeInfinity ? 1 : Js.Max(0, Js.Min(1, (speed - (lower - blend)) / (2 * blend)));
+                double fall = gait.UpTo == double.PositiveInfinity ? 1 : Js.Max(0, Js.Min(1, (gait.UpTo + blend - speed) / (2 * blend)));
+                weights[i] = Js.Min(rise, fall);
+                lower = gait.UpTo;
+            }
+            return weights;
+        }
+
+        /// <summary>:242 horseMotion: how the body moves with its stride (WORLD.mount.motion): rise and fall, pitch and rock, summed over its gaits.</summary>
+        public static HorseMotion HorseMotionOf(Tables t, Horse horse)
+        {
+            var motion = new HorseMotion { Bob = 0, Pitch = 0, Rock = 0 };
+            // (A robot's controller holds its body level: robotdogs.js `level`.)
+            if (horse.State != "up" || SpecLevel(horse)) return motion;
+            double speed = Math.Abs(horse.Speed);
+            double gate = Js.Min(1, speed / 0.8);
+            if (gate <= 0) return motion;
+            CfgWorldMountMotion table = t.Config.World.Mount.Motion;
+            double cycle = horse.Stride;
+            double[] weights = GaitWeights(t, speed);
+            for (int i = 0; i < weights.Length; i++)
+            {
+                double weight = weights[i];
+                if (weight <= 0) continue;
+                ConfigObject spec = table.Obj(t.Gaits[i].Name);
+                double[] bob = spec.Arr("bob");
+                double[] pitch = spec.Arr("pitch");
+                double[] rock = spec.Arr("rock");
+                motion.Bob += weight * bob[0] * JsMath.Cos(Math.PI * 2 * bob[1] * (cycle - bob[2]));
+                motion.Pitch += weight * pitch[0] * JsMath.Cos(Math.PI * 2 * (cycle - pitch[1]));
+                motion.Rock += weight * rock[0] * JsMath.Cos(Math.PI * 2 * rock[1] * (cycle - rock[2]));
+            }
+            motion.Bob *= gate * horse.Withers;
+            motion.Pitch *= gate;
+            motion.Rock *= gate;
+            return motion;
+        }
+
+        /// <summary>:265 horseVelocityAt: the horse's velocity at a point of it (its run, its turning, and its leaning into the turn).</summary>
+        public static double[] HorseVelocityAt(Horse horse, double[] at)
+        {
+            double[] f = ForwardOf(horse.Yaw);
+            double[] r = { at[0] - horse.At[0], 0, at[2] - horse.At[1] };
+            // Leaning over about its hooves' line: a point `at[1]` m up swings across at that times the lean's rate (to its left).
+            double swing = (horse.BankRate ?? 0) * at[1];
+            double[] l = LeftOf(horse.Yaw);
+            // ω about the vertical: v = ω × r.
+            return new[] { f[0] * horse.Speed + horse.YawRate * r[2] + l[0] * swing + horse.Shove[0], 0, f[2] * horse.Speed - horse.YawRate * r[0] + l[2] * swing + horse.Shove[1] };
+        }
+
+        // ---- the legs (:275-349) ------------------------------------------------------------------------------------------------------------
+
+        /// <summary>:279 poseHorse: where its parts are now: the capsules a blow can meet, and each leg's root, knee and hoof by its gait.</summary>
+        public static void PoseHorse(World world, Horse horse)
+        {
+            Tables t = world.Tables;
+            double W = horse.Withers;
+            Shape shape = horse.Shape ?? t.HorseShape;
+            Gait gait = MountGait(t, horse);
+            double rate = MountStrideRate(horse, gait);
+            // (A robot's foot is down `duty` of the stride, sweeping back at the ground's speed: robotdogs.js.)
+            double sweep = SpecRobot(horse) ? Math.Abs(horse.Speed) * gait.Duty : Math.Abs(horse.Speed);
+            double stride = rate > 0 ? Js.Min((ShapeStrideMost(shape) ?? 0.7) * W, sweep / rate) : 0;
+            // The body rises and falls, pitches and rocks with the stride; and rocks on its legs from a push (a robot's recoil: `kick`).
+            HorseMotion motion = HorseMotionOf(t, horse);
+            horse.Bob = motion.Bob;
+            horse.Pitch = motion.Pitch + (KickPitch(horse) ?? 0);
+            horse.Rock = motion.Rock + (KickRoll(horse) ?? 0);
+            List<Capsule> capsules = horse.Capsules;
+            capsules.Clear();
+            for (int i = 0; i < shape.Parts.Count; i++)
+            {
+                Part part = shape.Parts[i];
+                capsules.Add(new Capsule { Key = part.Key, Part = part.PartValue, A = HorsePoint(horse, Scale(part.A, W)), B = HorsePoint(horse, Scale(part.B, W)), Radius = part.Radius * W, Mass = part.Mass });
+            }
+            // (Its brain where the head is now: harmHorse.)
+            horse.Brain = shape.Brain != null ? new Brain { At = HorsePoint(horse, Scale(shape.Brain.At, W)), Radius = shape.Brain.Radius * W } : null;
+            bool flying = AirPhase(horse) == "flight";
+            for (int i = 0; i < shape.Legs.Count; i++)
+            {
+                Leg leg = shape.Legs[i];
+                double[] root = Scale(leg.Root, W);
+                double[] hoof;
+                if (Severed(horse, leg.Key))
+                {
+                    // Cut off at the hip: nothing below it (the piece lies where it fell: its debris).
+                    throw Census("mounted.js:305 poseHorse: a severed leg `{ root, knee, hoof, severed: true }` (Engine legs have no `severed`)");
+                }
+                if (flying)
+                {
+                    // In the air: the feet tucked up under it.
+                    hoof = new[] { root[0] + (leg.Fore ? 0.04 : -0.04) * W, 0.03 * W + t.RobotDogs.DogJump.Tuck * (shape.UpperLeg + shape.LowerLeg) * W, root[2] };
+                }
+                else if (horse.State != "up")
+                {
+                    // Down: the legs stiff, out from the body.
+                    hoof = new[] { root[0] + (leg.Fore ? 0.15 : -0.15) * W, 0.05 * W, root[2] };
+                }
+                else
+                {
+                    double u = (((horse.Stride + PhaseOf(gait.Phase, leg.Key)) % 1) + 1) % 1;
+                    double reach = Js.Sign(Js.Or(horse.Speed, 1)) * stride / 2;
+                    double along;
+                    double lift = 0;
+                    if (u < gait.Duty) along = reach * (1 - 2 * (u / gait.Duty));
+                    else
+                    {
+                        double s = (u - gait.Duty) / (1 - gait.Duty);
+                        along = -reach + 2 * reach * s;
+                        lift = JsMath.Sin(Math.PI * s) * SwingLift(horse);
+                    }
+                    hoof = new[] { root[0] + along, 0.03 * W + lift, root[2] };
+                }
+                // (A hoof on the ground stays there as the body rises over it, pitches, and crouches or lands from a jump: the leg is longer or shorter.)
+                if (horse.State == "up" && !flying) hoof[1] -= horse.Bob + horse.Pitch * hoof[0] + (HorseLift(horse) ?? 0);
+                // The knee bends forward on a foreleg, the hock back on a hind leg.
+                double[] knee = TwoBoneIK(root, hoof, shape.UpperLeg * W, shape.LowerLeg * W, new[] { LegBend(leg) ?? (leg.Fore ? 1 : -1), 0, 0 });
+                double[] atRoot = HorsePoint(horse, root);
+                double[] atKnee = HorsePoint(horse, knee);
+                double[] atHoof = HorsePoint(horse, hoof);
+                SetLeg(horse.Legs, leg.Key, atRoot, atKnee, atHoof);
+                capsules.Add(new Capsule { Key = leg.Key, Part = "legs", A = atRoot, B = atHoof, Radius = shape.LegRadius * W * 1.4, Mass = leg.Mass });
+            }
+        }
+
+        private static double[] Scale(double[] p, double W) => new[] { p[0] * W, p[1] * W, p[2] * W };
+
+        /// <summary>`horse.legs[key] = { root, knee, hoof }` (a new object; the census holds the four legs by name).</summary>
+        private static void SetLeg(Legs legs, string key, double[] root, double[] knee, double[] hoof)
+        {
+            switch (key)
+            {
+                case "lFore": legs.LFore = new LFore { Root = root, Knee = knee, Hoof = hoof }; return;
+                case "rFore": legs.RFore = new RFore { Root = root, Knee = knee, Hoof = hoof }; return;
+                case "lHind": legs.LHind = new LHind { Root = root, Knee = knee, Hoof = hoof }; return;
+                case "rHind": legs.RHind = new RHind { Root = root, Knee = knee, Hoof = hoof }; return;
+                default: throw Census("mounted.js:332 poseHorse: horse.legs." + key + " (Engine.Legs holds lFore, rFore, lHind, rHind)");
+            }
+        }
+
+        /// <summary>`horse.legs[key].hoof`.</summary>
+        private static double[] LegHoof(Legs legs, string key)
+        {
+            switch (key)
+            {
+                case "lFore": return legs.LFore.Hoof;
+                case "rFore": return legs.RFore.Hoof;
+                case "lHind": return legs.LHind.Hoof;
+                case "rHind": return legs.RHind.Hoof;
+                default: throw Census("horse.legs." + key + " (Engine.Legs holds lFore, rFore, lHind, rHind)");
+            }
+        }
+
+        /// <summary>`horse.legs[key].root`.</summary>
+        private static double[] LegRoot(Legs legs, string key)
+        {
+            switch (key)
+            {
+                case "lFore": return legs.LFore.Root;
+                case "rFore": return legs.RFore.Root;
+                case "lHind": return legs.LHind.Root;
+                case "rHind": return legs.RHind.Root;
+                default: throw Census("horse.legs." + key + " (Engine.Legs holds lFore, rFore, lHind, rHind)");
+            }
+        }
+
+        /// <summary>:338 swingLift: how high (m) a hoof is lifted at the top of its swing, at the horse's pace.</summary>
+        private static double SwingLift(Horse horse) => Js.Min(0.22, 0.05 + 0.02 * Math.Abs(horse.Speed)) * horse.Withers;
+
+        /// <summary>:346 hoofSpeed: how fast (m/s) a hoof comes down as its swing ends. `gait` null: mountGait's.</summary>
+        public static double HoofSpeed(Tables t, Horse horse, Gait gait = null)
+        {
+            if (gait == null) gait = MountGait(t, horse);
+            double rate = MountStrideRate(horse, gait);
+            return gait.Duty < 1 && rate > 0 ? (Math.PI * SwingLift(horse) * rate) / (1 - gait.Duty) : 0;
+        }
+
+        // ---- its wind (:351-368) ------------------------------------------------------------------------------------------------------------
+
+        /// <summary>:359 horseTiring: the horse's own wind (`tire`, 0 fresh to 1 blown) after `h` s at its pace (× `pace`, what soft ground leaves).</summary>
+        public static double HorseTiring(Tables t, Horse horse, double pace, double h)
+        {
+            CfgWorldMountStamina stamina = t.Config.World.Mount.Stamina;
+            double gallop = horse.Paces.Gallop * pace;
+            double effort = gallop > 0 ? Js.Max(0, Js.Min(1, (Math.Abs(horse.Speed) / gallop - stamina.Easy) / (1 - stamina.Easy))) : 1;
+            double laden = HorseLoadTiring(t, horse.Burden);
+            return Js.Max(0, Js.Min(1, horse.Tire + h * ((effort * laden) / stamina.GallopSeconds - (1 - effort) / (stamina.RestSeconds * JsMath.Sqrt(laden)))));
+        }
+
+        /// <summary>:368 horseLoadTiring: how much sooner a load blows a horse (× its tiring at a gallop).</summary>
+        public static double HorseLoadTiring(Tables t, double burden) => 1 + t.Horses.HorseLoad.Tires * Js.Max(0, burden - t.Horses.HorseLoad.Easy);
+
+        // ---- a substep of the horse (:370-498) ----------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// :376 stepHorse: one substep of the horse: towards its goal (a heading and a speed) no faster than it can get away, pull up or turn at
+        /// its speed; within the arena; its legs on through their stride. A horse falling slides to a stop and rolls onto its side.
+        /// </summary>
+        public static void StepHorse(World world, Horse horse, double h)
+        {
+            Tables t = world.Tables;
+            CfgWorld cfg = t.Config.World;
+            CfgWorldMount spec = cfg.Mount;
+            if (horse.State == "falling" || horse.State == "down")
+            {
+                // (Brought down in the air: it falls the rest of the way.)
+                if (AirPhase(horse) != null) StepMountJump(world, horse, h);
+                horse.Speed *= JsMath.Exp(-h * 2.5);
+                horse.YawRate = 0;
+                horse.Bank = 0;
+                horse.BankRate = 0;
+                if (horse.State == "falling")
+                {
+                    horse.Fall = Js.Min(1, horse.Fall + h / 0.9);
+                    horse.Roll = (horse.Side ?? double.NaN) * (Math.PI / 2) * horse.Fall * horse.Fall;
+                    if (horse.Fall >= 1) horse.State = "down";
+                }
+            }
+            else if (AirPhase(horse) != null && AirPhase(horse) != "land")
+            {
+                // Gathering for a jump, pushing off, or in the air: no steering (mountJump).
+                StepMountJump(world, horse, h);
+            }
+            else
+            {
+                if (AirPhase(horse) != null) StepMountJump(world, horse, h);
+                Goal goal = horse.Goal;
+                // In soft ground it sinks by its weight on its hooves, and its legs are held there (fieldworks.js horseMire).
+                HorseMireResult mire = world.Arena.Works != null ? HorseMire(world, horse) : null;
+                horse.Sunk = mire?.Sunk ?? 0;
+                double top = (mire?.Pace ?? 1) * horse.Paces.Gallop * (horse.Lame == true ? 0.3 : 1) * (1 - 0.5 * Js.Min(1, horse.BloodLost / CollapseShare(t)))
+                    * (1 - spec.Stamina.Slows * horse.Tire);
+                // It will not run onto stakes, a fence or a ditch before it (fieldworks.js horseBalks). (What a robot could jump it does not pull up for.)
+                if (mire != null && SpecHasLegs(horse)) throw Census("mounted.js:401 stepHorse: horse.clearance (a robot's: Engine.Horse has no `clearance`)");
+                double balk = mire != null ? HorseBalks(world, horse) : double.PositiveInfinity;
+                // A horse of its own side about to be run into: swerved from, and followed no faster than it (WORLD.mount.avoid); not under the player.
+                Fighter ridden = horse.Rider == null ? null : FighterAt(world, horse.Rider.Value);
+                bool player = ridden != null && Truthy(ridden.Player) && ridden.Mount == horse;
+                double avoidTurn = 0, avoidSpeed = double.PositiveInfinity; // HORSE_UNSWERVED (:2150)
+                if (!player)
+                {
+                    Avoid avoid = FriendlyAvoid(world, horse);
+                    avoidTurn = avoid.Turn;
+                    avoidSpeed = avoid.Speed;
+                }
+                // A hedge of the enemy's levelled points before it: no faster than a canter, however it is urged (WORLD.mount.hedge).
+                double hedge = HedgeBalk(world, horse);
+                // Gunfire going off near it: checked to a canter a moment (startleHorses, WORLD.mount.gunfire).
+                double startled = world.Time < (horse.StartledUntil ?? double.NegativeInfinity) ? horse.Paces.Canter : double.PositiveInfinity;
+                double wanted = Js.Max(-1, Js.Min(Js.Min(Js.Min(Js.Min(Js.Min(top, balk), avoidSpeed), hedge), startled), goal.Speed));
+                double change = wanted - horse.Speed;
+                // Pulling up is harder than getting away (a horse sits back on its hocks).
+                double most = horse.Accel * (change < 0 ? 1.4 : 1) * h;
+                double before = horse.Speed;
+                horse.Speed += Js.Max(-most, Js.Min(most, change));
+                // (Its pace changing, as the rider's trunk feels it: smoothed over a tenth of a second.)
+                horse.Acceleration = (horse.Acceleration ?? 0) + ((horse.Speed - before) / h - (horse.Acceleration ?? 0)) * Js.Min(1, h * 10);
+                // A gallop tires it, a canter or slower rests it. (A robot runs on its battery.)
+                if (!SpecRobot(horse)) horse.Tire = HorseTiring(t, horse, mire?.Pace ?? 1, h);
+                double turn = goal.Heading + avoidTurn - horse.Yaw;
+                turn = JsMath.Atan2(JsMath.Sin(turn), JsMath.Cos(turn));
+                double rate = TurnRateAt(horse, horse.Speed);
+                // Its yaw rate changes only as fast as it can be; it brakes a turn in time to stop on its heading, and near it eases on.
+                double twist = YawAccelOf(t, horse);
+                double ease = Truthy(SpecYawAccel(horse)) ? 2 * JsMath.Sqrt(twist) : spec.Turn.Settle;
+                double want = Js.Sign(turn) * Js.Min(Js.Min(rate, JsMath.Sqrt(2 * twist * Math.Abs(turn))), ease * Math.Abs(turn));
+                horse.YawWant = want;
+                horse.YawRate += Js.Max(-twist * h, Js.Min(twist * h, want - horse.YawRate));
+                horse.Yaw += horse.YawRate * h;
+                // Turning sheds its speed: a share for each radian it turns (WORLD.mount.turn `bleed`).
+                horse.Speed *= JsMath.Exp(-spec.Turn.Bleed * Math.Abs(horse.YawRate) * h);
+                // It leans into the turn (a critically damped spring, WORLD.mount.turn `bank`).
+                CfgWorldMountTurnBank bank = spec.Turn.Bank;
+                double omega = 2 * Math.PI * bank.Hz;
+                double leanWanted = -Js.Sign(horse.YawRate) * JsMath.Atan(Math.Abs(horse.Speed * horse.YawRate) / cfg.Gravity);
+                horse.BankRate = (horse.BankRate ?? 0) + (omega * omega * (leanWanted - (horse.Bank ?? 0)) - 2 * bank.Damping * omega * (horse.BankRate ?? 0)) * h;
+                horse.Bank = (horse.Bank ?? 0) + horse.BankRate.Value * h;
+                // Driven faster than a walk through mud that holds its legs, it founders now and then (fieldworks.js horseFounders).
+                double founders = HorseFounders(horse, horse.Sunk);
+                if (founders > 0 && world.Rng.Next() < 1 - JsMath.Exp(-founders * h)) BringDown(world, horse, "founders in the mud");
+            }
+            double[] f = ForwardOf(horse.Yaw);
+            double[] beforeAt = { horse.At[0], horse.At[1] };
+            horse.At[0] += (f[0] * horse.Speed + horse.Shove[0]) * h;
+            horse.At[1] += (f[2] * horse.Speed + horse.Shove[1]) * h;
+            // Fieldworks: a wall or a ditch's lip stops it, a stake's point goes into it (fieldworks.js).
+            if (world.Arena.Works != null) HorseOnWorks(world, horse, beforeAt);
+            // What a crash shoved it sideways by dies away as its legs find the ground (in the air, it keeps it).
+            double settle = AirPhase(horse) != null && AirPhase(horse) != "land" ? 1 : JsMath.Exp(-h * spec.Crash.ShoveDecay);
+            horse.Shove[0] *= settle;
+            horse.Shove[1] *= settle;
+            // A robot rocked on its legs (a recoil's `kick`): its controller springs it back level (robotdogs.js `stance`).
+            if (KickPitch(horse) != null) throw Census("mounted.js:460 stepHorse: horse.kick (a robot's recoil: Engine.Horse has no `kick`)");
+            horse.Shock *= JsMath.Exp(-h / spec.Crash.ShockSeconds);
+            Arena arena = world.Arena;
+            double margin = 0.9 * horse.Withers;
+            double clampedX = Js.Max(-(arena.HalfX - margin), Js.Min(arena.HalfX - margin, horse.At[0]));
+            double clampedZ = Js.Max(-(arena.HalfZ - margin), Js.Min(arena.HalfZ - margin, horse.At[1]));
+            if (clampedX != horse.At[0] || clampedZ != horse.At[1])
+            {
+                // Into the barrier: it pulls up there.
+                horse.At = new[] { clampedX, clampedZ };
+                horse.Speed *= JsMath.Exp(-h * 6);
+            }
+            Gait gait = MountGait(t, horse);
+            double stride = horse.Stride;
+            horse.Stride = (horse.Stride + MountStrideRate(horse, gait) * h) % 1;
+            horse.Velocity = new[] { f[0] * horse.Speed + horse.Shove[0], 0, f[2] * horse.Speed + horse.Shove[1] };
+            // Among buildings (the arena's terrain): its chest, barrel and quarters kept out of them (physics/groundplan.js horseOnSolids).
+            if (arena.Terrain != null) HorseOnSolids(world, horse);
+            PoseHorse(world, horse);
+            // The hooves that came down this substep: a leg's stance begins as its phase in the stride passes 0 (trodOn).
+            List<string> landed = horse.Landed ?? (horse.Landed = new List<string>());
+            landed.Clear();
+            if (horse.State == "up" && AirPhase(horse) == null && gait.Hz > 0)
+            {
+                List<Leg> legs = (horse.Shape ?? t.HorseShape).Legs;
+                for (int i = 0; i < legs.Count; i++)
+                {
+                    double phase = PhaseOf(gait.Phase, legs[i].Key);
+                    if (!Severed(horse, legs[i].Key) && (horse.Stride + phase) % 1 < (stride + phase) % 1) landed.Add(legs[i].Key);
+                }
+            }
+            if (Ear(world) && horse.State == "up" && gait.Hz > 0 && !SpecRobot(horse)) HoofBeats(world, horse, gait, stride);
+            Fighter rider = horse.Rider == null ? null : FighterAt(world, horse.Rider.Value);
+            if (rider?.Mount == horse) AbsorbMotion(world, rider, horse, h);
+        }
+    }
+}
