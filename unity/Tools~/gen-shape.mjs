@@ -481,8 +481,11 @@ for (const cls of order) {
   for (const [key, added] of Object.entries(OVERRIDES.ADDED[path] ?? {})) {
     if (cls.keys.has(key)) throw new Error(`overrides ADDED: ${path}.${key} is in the census now: drop it from ADDED`);
     // Compile-only: declared so the ported code that reads it compiles; no corpus record holds it, so no round trip has checked it.
-    fields.push({ key, name: pascal(key), type: added.type, attrs: ['Js(Optional = true)'], seen: `never (ADDED: ${added.why})`, integer: false, init: '', note: 'COMPILE-ONLY (ADDED): never in the census; E1 adds an animal or robot fight to the corpus' });
-    addedKeys.push({ path: `${path}.${key}`, type: added.type, why: added.why, compileOnly: 'until the census sees it: E1 adds an animal or robot fight to the corpus' });
+    const field = { key, name: pascal(key), type: added.type, attrs: ['Js(Optional = true)'], seen: `never (ADDED: ${added.why})`, integer: false, init: '', note: 'COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it' };
+    const at = added.after ? fields.findIndex((f) => f.key === added.after) : fields.length - 1;
+    if (at < 0) throw new Error(`overrides ADDED: ${path}.${key} after ${added.after}: no such key`);
+    fields.splice(at + 1, 0, field);
+    addedKeys.push({ path: `${path}.${key}`, type: added.type, why: added.why, compileOnly: 'until the census sees it' });
   }
   // The declaration order, and [JsKeyOrders]: per kind for KEY_ORDERS classes (events), per shape where the shape gives the order.
   const sourced = OVERRIDES.KEY_ORDERS[path] ? { fields } : sourceOrder(cls, name, path, fields);

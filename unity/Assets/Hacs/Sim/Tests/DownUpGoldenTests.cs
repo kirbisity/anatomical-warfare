@@ -150,7 +150,7 @@ namespace Hacs.Sim.Tests
             "hipHeight", q.HipHeight, "shoulderHeight", q.ShoulderHeight, "lean", q.Lean, "power", q.Power, "legPush", q.LegPush, "armPush", q.ArmPush,
             "hand", Arr(q.Hand), "feetOut", q.FeetOut, "top", q.Top, "accel", q.Accel, "gallopFrom", q.GallopFrom, "rearSeconds", q.RearSeconds, "dropSeconds", q.DropSeconds);
 
-        private static object Tree(GroundContact g) => g == null ? null : new Obj("share", g.Share, "tau", g.Tau, "at", g.At, "frozen", g.Frozen);
+        private static object Tree(ColdGround g) => g == null ? null : new Obj("share", g.Share, "tau", g.Tau, "at", g.At, "frozen", g.Frozen);
 
         private static object Fighters(List<Fighter> fighters)
         {
@@ -169,8 +169,8 @@ namespace Hacs.Sim.Tests
             Fighter o = e.Has("other") ? world.Fighters[e["other"].Int()] : null;
             switch (e["fn"].Text())
             {
-                case "riseForces": return Tree(Rising.RiseForces(T, f, D(e, "strength")));
-                case "riseMargins": return Tree(e.Has("lead") ? Rising.RiseMargins(T, f, D(e, "strength"), e["lead"].Text()) : Rising.RiseMargins(T, f));
+                case "riseForces": return Tree(Rising.RiseForces(world, f, D(e, "strength")));
+                case "riseMargins": return Tree(e.Has("lead") ? Rising.RiseMargins(world, f, D(e, "strength"), e["lead"].Text()) : Rising.RiseMargins(world, f));
                 case "stagePace": return Rising.StagePace(T, D(e, "margin"));
                 case "riseTarget": return Tree(Rising.RiseTarget(T, f, e["index"].Int()));
                 case "liftMargin":
@@ -186,18 +186,18 @@ namespace Hacs.Sim.Tests
                 case "tuckFold": return DiveRoll.TuckFold(T, f.Body);
                 case "diveRollBody":
                     return Tree(e.Has("legs")
-                        ? DiveRoll.DiveRollBody(T, f, new Sided<double> { L = D(e["legs"], "l"), R = D(e["legs"], "r") }, D(e, "strength"))
-                        : DiveRoll.DiveRollBody(T, f));
-                case "diveRollModel": return Tree(Model(f, e));
+                        ? DiveRoll.DiveRollBody(world, f, new Sided<double> { L = D(e["legs"], "l"), R = D(e["legs"], "r") }, D(e, "strength"))
+                        : DiveRoll.DiveRollBody(world, f));
+                case "diveRollModel": return Tree(Model(world, f, e));
                 case "stepDiveRollModel":
                 {
-                    DiveRollModel model = Model(f, e);
+                    DiveRollModel model = Model(world, f, e);
                     string outcome = null;
                     int steps = 0;
                     for (int n = 0; n < 600 && outcome == null; n++, steps++) outcome = DiveRoll.StepDiveRollModel(T, model, f, D(e, "dt"));
                     return new Obj("steps", steps, "outcome", outcome, "model", Tree(model));
                 }
-                case "diveRollOutlook": return Tree(DiveRoll.DiveRollOutlook(T, f, D(e, "speed"), D(e, "side")));
+                case "diveRollOutlook": return Tree(DiveRoll.DiveRollOutlook(world, f, D(e, "speed"), D(e, "side")));
                 case "wantsDiveRoll": return DiveRoll.WantsDiveRoll(world, f, e.Has("striker") ? world.Fighters[e["striker"].Int()] : null);
                 case "grapplingOf": return Grappling.GrapplingOf(T, f);
                 case "grappleOver": return Grappling.GrappleOver(T, f, o);
@@ -209,7 +209,7 @@ namespace Hacs.Sim.Tests
                 }
                 case "shoulderThrowOf":
                 {
-                    ShoulderThrowOutcome thrown = Grappling.ShoulderThrowOf(T, f, o);
+                    ShoulderThrowOutcome thrown = Grappling.ShoulderThrowOf(world, f, o);
                     return new Obj("lifts", thrown.Lifts, "spare", thrown.Spare, "energy", thrown.Energy, "speed", thrown.Speed);
                 }
                 case "shootable": return Grappling.Shootable(T, f, o);
@@ -217,19 +217,19 @@ namespace Hacs.Sim.Tests
                 case "pinPoints": return Arr(Grappling.PinPoints(f));
                 case "pinnedBy": return Fighters(Grappling.PinnedBy(world, f));
                 case "neckLow": return Grappling.NeckLow(T, f);
-                case "quadBody": return Tree(Quadruped.QuadBody(T, f.Body));
-                case "goesOnFours": return Quadruped.GoesOnFours(T, f.Body);
-                case "quadWanted": return Quadruped.QuadWanted(T, f);
+                case "quadBody": return Tree(Quadruped.QuadBody(world, f.Body));
+                case "goesOnFours": return Quadruped.GoesOnFours(world, f.Body);
+                case "quadWanted": return Quadruped.QuadWanted(world, f);
                 case "onFours": return Quadruped.OnFours(f);
                 case "quadBearing": return Quadruped.QuadBearing(f);
                 case "quadRunSpeed":
                 {
-                    double? speed = Quadruped.QuadRunSpeed(T, f, e["sprint"].Bool());
+                    double? speed = Quadruped.QuadRunSpeed(world, f, e["sprint"].Bool());
                     return speed.HasValue ? (object)speed.Value : null;
                 }
                 case "quadRush":
                 {
-                    QuadCharge charge = Quadruped.QuadRush(T, f);
+                    QuadCharge charge = Quadruped.QuadRush(world, f);
                     return charge == null ? null : new Obj("speed", charge.Speed, "accel", charge.Accel);
                 }
                 case "handsBase": return Arr(Quadruped.HandsBase(f));
@@ -247,8 +247,8 @@ namespace Hacs.Sim.Tests
             }
         }
 
-        private static DiveRollModel Model(Fighter f, DataNode e) =>
-            DiveRoll.DiveRollModel(T, f, D(e, "speed"), new[] { SimFiles.Double(e["dir"][0]), SimFiles.Double(e["dir"][1]) },
+        private static DiveRollModel Model(World world, Fighter f, DataNode e) =>
+            DiveRoll.DiveRollModel(world, f, D(e, "speed"), new[] { SimFiles.Double(e["dir"][0]), SimFiles.Double(e["dir"][1]) },
                 new[] { SimFiles.Double(e["centre"][0]), SimFiles.Double(e["centre"][1]), SimFiles.Double(e["centre"][2]) }, D(e, "side"));
 
         private static object Op(World world, DataNode e)
@@ -259,9 +259,9 @@ namespace Hacs.Sim.Tests
             {
                 case "restedToRise": return new object[] { Rising.RestedToRise(T, f, D(e, "dt")), Rising.RestedToRise(T, f, D(e, "dt")) };
                 case "beginRise":
-                    Rising.BeginRise(T, f, e["fromKnees"].Bool());
+                    Rising.BeginRise(world, f, e["fromKnees"].Bool());
                     return null;
-                case "updateRise": return Rising.UpdateRise(T, f, D(e, "dt"));
+                case "updateRise": return Rising.UpdateRise(world, f, D(e, "dt"));
                 case "riseTarget":
                 {
                     var targets = new object[P.Count];

@@ -1,8 +1,9 @@
 // The values src/outfits.js's functions take and return that are neither a table's kind nor the state's (slice C6b.2): its own results (the
-// cards, the choices, the sets as offered, an arm guard as a piece), the seam through which it reads a man's inputs (D10), and the module's
-// per-process objects, held per world (D16). Every object here is typed, one class per JS kind, in the generated classes' manner: readonly
-// fields, Object.keys order kept (TableRecord), compared by reference. The objects outfits.js makes of the tables' kinds (a set's spec, a
-// protection, a guard, gaps, a helmet, a look) are the tables' classes, made with their JsWith/JsLiteral; gearTraits' is the state's GearTraits.
+// cards, the choices, an arm guard as a piece), the seam through which it reads a man's inputs (D10), and the module's per-process objects,
+// held per world (D16). Every object here is typed, one class per JS kind, in the generated classes' manner: readonly fields, Object.keys order
+// kept (TableRecord), compared by reference. The objects outfits.js makes of the tables' kinds (a set as offered, a set's spec, a protection, a
+// guard, gaps, a helmet, a look, a tear) are the tables' classes, made with their JsWith/JsLiteral; a man's outfit is body.js's BodyOutfit
+// (gen-body, written in place by the slots); gearTraits' is the state's GearTraits.
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -134,176 +135,6 @@ namespace Hacs.Sim
         }
 
         protected override bool IsKey(string key) => Array.IndexOf(_all, key) >= 0;
-
-        /// <summary>`delete o[key]`, for the one mutable class here (OutfitChoice).</summary>
-        protected void DropKey(string key)
-        {
-            if (!Has(key)) return;
-            var keys = new List<string>();
-            var undefinedKeys = new List<string>();
-            for (int i = 0; i < Keys.Count; i++)
-            {
-                if (Keys[i] == key) continue;
-                keys.Add(Keys[i]);
-                if (IsUndefined(Keys[i])) undefinedKeys.Add(Keys[i]);
-            }
-            SetKeys(keys.ToArray(), undefinedKeys.ToArray());
-        }
-    }
-
-    /// <summary>`{ kind, design }`: a kit by name, as `outfit.helm` and `outfit.arms` name the kit whose helm or arm guard he wears.</summary>
-    public sealed class KitRef : KitRecord
-    {
-        private static string[] All() => new[] { "kind", "design" };
-
-        public readonly string Kind;
-
-        /// <summary>`design`: null where the object has none (`?? 0` reads it so).</summary>
-        public readonly double? Design;
-
-        public KitRef(string kind, double? design) : base(All(), design.HasValue ? null : new[] { "kind" })
-        {
-            Kind = kind;
-            Design = design;
-        }
-
-        protected override object Field(string key) => key == "kind" ? Kind : key == "design" ? (object)Design : null;
-    }
-
-    /// <summary>
-    /// `inputs.outfit` as outfits.js reads and writes it: what a man wears (`kind`, `design`) and what he chose over it: the helmet slot (`helm`,
-    /// `bareHead`), the arm slot (`arms`, `bareArms`), a layer under it (`under`), the finish (`steel`, `decor`), an army's paint (`paint`), the
-    /// rags' tear (`tear`), and his own figures over the kit's (`balance`, `extraMass`, `carriedShare`, `poise`, `courage`, `frenzy`).
-    /// INTERIM (C6b.2 report): the JS kind is body.js's inputs.outfit, gen-body's BodyOutfit, which lacks helm, arms, bareArms, steel, decor,
-    /// balance, extraMass, carriedShare and poise and is read-only where setHelmSlot and setArmSlot write it in place; once gen-body declares
-    /// them this class goes and the seam takes BodyOutfit. Mutable as the source's object is: setHelmSlot and setArmSlot write it in place.
-    /// </summary>
-    public sealed class OutfitChoice : KitRecord
-    {
-        private static string[] All() => new[]
-        {
-            "kind", "design", "helm", "arms", "bareHead", "bareArms", "under", "steel", "decor", "paint", "tear",
-            "balance", "extraMass", "carriedShare", "poise", "courage", "frenzy",
-            "badge", "theme", "colors", "tint", "banner", "crest", "sash", "horse",
-        };
-
-        public string Kind;
-        public double? Design;
-        public KitRef Helm;
-        public KitRef Arms;
-        public bool? BareHead;
-        public bool? BareArms;
-        public string Under;
-        public string Steel;
-        public string Decor;
-        public TableMap<string> Paint;
-        public BodyOutfitTear Tear;
-        public double? Balance;
-        public double? ExtraMass;
-        public double? CarriedShare;
-        public double? Poise;
-        public double? Courage;
-        public bool? Frenzy;
-
-        // (What outfits.js does not read, body.js's and the drawing's: kept as the source's object keeps them.)
-        public BodyOutfitBadge Badge;
-        public string Theme;
-        public BodyOutfitColors Colors;
-        public BodyOutfitTint Tint;
-        public string Banner;
-        public BodyOutfitCrest Crest;
-        public string Sash;
-        public string Horse;
-
-        /// <summary>An outfit of no keys (`{}`); <see cref="Put"/> adds them in order.</summary>
-        public OutfitChoice() : base(All(), new string[0]) { }
-
-        /// <summary>`o[key] = value` (a new key last; `value` the field's type, JsValue.Undefined for undefined).</summary>
-        public OutfitChoice Put(string key, object value)
-        {
-            bool undefinedValue = value is JsValue v && v.Kind == JsKind.Undefined;
-            object x = undefinedValue ? null : value;
-            switch (key)
-            {
-                case "kind": Kind = (string)x; break;
-                case "design": Design = (double?)x; break;
-                case "helm": Helm = (KitRef)x; break;
-                case "arms": Arms = (KitRef)x; break;
-                case "bareHead": BareHead = (bool?)x; break;
-                case "bareArms": BareArms = (bool?)x; break;
-                case "under": Under = (string)x; break;
-                case "steel": Steel = (string)x; break;
-                case "decor": Decor = (string)x; break;
-                case "paint": Paint = (TableMap<string>)x; break;
-                case "tear": Tear = (BodyOutfitTear)x; break;
-                case "balance": Balance = (double?)x; break;
-                case "extraMass": ExtraMass = (double?)x; break;
-                case "carriedShare": CarriedShare = (double?)x; break;
-                case "poise": Poise = (double?)x; break;
-                case "courage": Courage = (double?)x; break;
-                case "frenzy": Frenzy = (bool?)x; break;
-                case "badge": Badge = (BodyOutfitBadge)x; break;
-                case "theme": Theme = (string)x; break;
-                case "colors": Colors = (BodyOutfitColors)x; break;
-                case "tint": Tint = (BodyOutfitTint)x; break;
-                case "banner": Banner = (string)x; break;
-                case "crest": Crest = (BodyOutfitCrest)x; break;
-                case "sash": Sash = (string)x; break;
-                case "horse": Horse = (string)x; break;
-            }
-            SetKey(key, undefinedValue);
-            return this;
-        }
-
-        /// <summary>`delete o[key]`.</summary>
-        public void Delete(string key)
-        {
-            if (!Has(key)) return;
-            Put(key, null);
-            DropKey(key);
-        }
-
-        /// <summary>`{ ...this }` without `field`, as withFinish's rest.</summary>
-        public OutfitChoice Without(string field)
-        {
-            var rest = new OutfitChoice();
-            for (int i = 0; i < Keys.Count; i++)
-                if (Keys[i] != field) rest.Put(Keys[i], IsUndefined(Keys[i]) ? (object)JsValue.Undefined : Field(Keys[i]));
-            return rest;
-        }
-
-        protected override object Field(string key)
-        {
-            switch (key)
-            {
-                case "kind": return Kind;
-                case "design": return Design;
-                case "helm": return Helm;
-                case "arms": return Arms;
-                case "bareHead": return BareHead;
-                case "bareArms": return BareArms;
-                case "under": return Under;
-                case "steel": return Steel;
-                case "decor": return Decor;
-                case "paint": return Paint;
-                case "tear": return Tear;
-                case "balance": return Balance;
-                case "extraMass": return ExtraMass;
-                case "carriedShare": return CarriedShare;
-                case "poise": return Poise;
-                case "courage": return Courage;
-                case "frenzy": return Frenzy;
-                case "badge": return Badge;
-                case "theme": return Theme;
-                case "colors": return Colors;
-                case "tint": return Tint;
-                case "banner": return Banner;
-                case "crest": return Crest;
-                case "sash": return Sash;
-                case "horse": return Horse;
-                default: return null;
-            }
-        }
     }
 
     /// <summary>
@@ -314,8 +145,11 @@ namespace Hacs.Sim
     // SEAM (C6b.3): body.js's inputs (BodyInputs) implement this, with ILoadoutInputs.
     public interface IOutfitInputs
     {
-        /// <summary>`inputs.outfit`, null where undefined or null; set by setHelmSlot and setArmSlot's `inputs.outfit ??= { kind: 'boxing', design: 0 }`.</summary>
-        OutfitChoice Outfit { get; set; }
+        /// <summary>
+        /// `inputs.outfit` (body.js's, gen-body's BodyOutfit), null where undefined or null; set by setHelmSlot and setArmSlot's
+        /// `inputs.outfit ??= { kind: 'boxing', design: 0 }`, which then write it in place.
+        /// </summary>
+        BodyOutfit Outfit { get; set; }
 
         string Faction { get; }
         string Sex { get; }
@@ -334,47 +168,6 @@ namespace Hacs.Sim
 
         /// <summary>`{ ...inputs, outfit: { ...inputs.outfit, kind } }` as loadout.js reads it (gearTraits :4438): these inputs with the outfit's kind set.</summary>
         ILoadoutInputs WithOutfitKind(string kind);
-    }
-
-    /// <summary>
-    /// One of an outfit's sets as outfitSets offers it: a listed set `{ ...set, blurb }` (OUTFIT_SETS' keys, its blurb the outfit's where its own
-    /// is null, else ''), or its own `{ key: 'own', name, blurb, designs, patch: {} }`. INTERIM (C6b.2 report): the JS kind is OUTFIT_SETS'
-    /// entries, gen-outfitsets' OutfitSet, whose `blurb` cannot hold the '' of a kit with no blurb.
-    /// </summary>
-    public sealed class KitSet : KitRecord
-    {
-        private static string[] All() => new[] { "key", "designs", "name", "blurb", "patch" };
-
-        public readonly string Key;
-        public readonly double[] Designs;
-        public readonly string Name;
-
-        /// <summary>An OutfitBlurb, or the string ''.</summary>
-        public readonly JsValue Blurb;
-
-        public readonly OutfitSetPatch Patch;
-
-        public KitSet(string[] keys, string key, double[] designs, string name, JsValue blurb, OutfitSetPatch patch) : base(All(), keys)
-        {
-            Key = key;
-            Designs = designs;
-            Name = name;
-            Blurb = blurb;
-            Patch = patch;
-        }
-
-        protected override object Field(string key)
-        {
-            switch (key)
-            {
-                case "key": return Key;
-                case "designs": return Designs;
-                case "name": return Name;
-                case "blurb": return Blurb;
-                case "patch": return Patch;
-                default: return null;
-            }
-        }
     }
 
     /// <summary>outfitOf's result: `{ kind, design, set, spec, look }`; `Look` the design as drawn (the table's own where unchanged; undefined for none).</summary>
@@ -637,7 +430,10 @@ namespace Hacs.Sim
 
     /// <summary>
     /// An arm piece's `table`: `{ upperArm: { l, r }, forearm: { l, r } }`. <see cref="Sleeves"/> is the same for coverage.js (its slot values as
-    /// ARMOR_KINDS writes them: coverageOf reads them side by side exactly as it reads this object); not a JS key.
+    /// ARMOR_KINDS writes them: coverageOf reads them side by side exactly as it reads this object); not a JS key. The one type of this JS kind
+    /// wherever it is held (E3): the piece's `table`, the look's `armor.arms` (gen-outfits' OutfitDesignArmor.arms, codeOnly) and gearTraits'
+    /// `cover.arms` (gen-shape's Cover.arms, ADDED: no corpus state holds one yet). KNOWN GAP: no snapshot holds one yet: its pieces are
+    /// data nodes and it has no constructor for a row, so the codec refuses it, saving and loading, naming the place (E3 review).
     /// </summary>
     public sealed class ArmTable : KitRecord
     {
@@ -645,7 +441,7 @@ namespace Hacs.Sim
 
         public readonly ArmSides UpperArm;
         public readonly ArmSides Forearm;
-        public readonly ArmSleeves Sleeves;
+        [NotInSnapshot] public readonly ArmSleeves Sleeves;
 
         public ArmTable(ArmSides upperArm, ArmSides forearm, ArmSleeves sleeves) : base(All(), null)
         {
@@ -798,16 +594,10 @@ namespace Hacs.Sim
     /// </summary>
     public sealed class OutfitsMemo
     {
-        internal readonly OrderedMap<string, ReadOnlyCollection<KitSet>> SetsByKind = new OrderedMap<string, ReadOnlyCollection<KitSet>>();
+        internal readonly OrderedMap<string, ReadOnlyCollection<OutfitSet>> SetsByKind = new OrderedMap<string, ReadOnlyCollection<OutfitSet>>();
         internal readonly OrderedMap<string, ArmPiece> ArmPieces = new OrderedMap<string, ArmPiece>();
         internal ReadOnlyCollection<SlotChoice> HelmChoiceList;
         internal ReadOnlyCollection<SlotChoice> ArmChoiceList;
-
-        /// <summary>
-        /// INTERIM (C6b.2 report): an OUTFIT_SETS patch's helmet and gaps as the spec's kinds (HelmetSpec, OutfitGaps), one each per patch
-        /// object, so `{ ...spec, ...patch }` hands out the same object every time. Goes when gen-outfitsets types the patches with those classes.
-        /// </summary>
-        internal readonly OrderedMap<object, TableRecord> PatchKinds = new OrderedMap<object, TableRecord>(new ReferenceComparer());
 
         /// <summary>outfits.js:38 NO_PROTECTION: `{ blunt: 0, cut: 0, pierce: 0, bullet: { head: 0, torso: 0, limb: 0 } }`.</summary>
         public readonly OutfitProtection NoProtection = OutfitProtection.JsLiteral(("blunt", 0.0), ("cut", 0.0), ("pierce", 0.0),

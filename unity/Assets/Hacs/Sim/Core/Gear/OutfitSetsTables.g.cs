@@ -51,7 +51,7 @@ namespace Hacs.Sim
         [Js("key")] public readonly string Key;
         [Js("designs")] public readonly double[] Designs;
         [Js("name")] public readonly string Name;
-        [Js("blurb")] public readonly OutfitBlurb Blurb;
+        [Js("blurb")] [JsAny(typeof(OutfitBlurb))] public readonly JsValue Blurb;
         [Js("patch")] public readonly OutfitSetPatch Patch;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
@@ -69,7 +69,7 @@ namespace Hacs.Sim
                     case "key": Key = v.IsNull ? null : v.Text(); break;
                     case "designs": Designs = TableRead.Array(v, links, (e0, l0) => e0.Number()); break;
                     case "name": Name = v.IsNull ? null : v.Text(); break;
-                    case "blurb": Blurb = global::Hacs.Sim.OutfitBlurb.Read(v, links); break;
+                    case "blurb": Blurb = TableRead.Value(v, links, (e0, l0) => global::Hacs.Sim.OutfitBlurb.Read(e0, l0), null); break;
                     case "patch": Patch = global::Hacs.Sim.OutfitSetPatch.Read(v, links); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-outfitsets.mjs)");
                 }
@@ -126,7 +126,7 @@ namespace Hacs.Sim
                     case "key": Key = u ? default : (string)v; break;
                     case "designs": Designs = u ? default : (double[])v; break;
                     case "name": Name = u ? default : (string)v; break;
-                    case "blurb": Blurb = u ? default : (OutfitBlurb)v; break;
+                    case "blurb": Blurb = u ? JsValue.Undefined : (JsValue)v; break;
                     case "patch": Patch = u ? default : (OutfitSetPatch)v; break;
                 }
             }
@@ -153,7 +153,7 @@ namespace Hacs.Sim
                 case "key": return Key;
                 case "designs": return Designs;
                 case "name": return Name;
-                case "blurb": return Blurb;
+                case "blurb": return TableRead.Unwrap(Blurb);
                 case "patch": return Patch;
                 default: return null;
             }
@@ -165,9 +165,9 @@ namespace Hacs.Sim
     {
         [Js("courage", Optional = true)] public readonly double? Courage;
         [Js("extraMass", Optional = true)] public readonly double? ExtraMass;
-        [Js("helmet", Optional = true)] public readonly OutfitSetPatchHelmet Helmet;
-        [Js("protection", Optional = true)] public readonly OutfitSetPatchProtection Protection;
-        [Js("gaps", Optional = true)] public readonly OutfitSetPatchGaps Gaps;
+        [Js("helmet", Optional = true)] public readonly HelmetSpec Helmet;
+        [Js("protection", Optional = true)] public readonly OutfitProtection Protection;
+        [Js("gaps", Optional = true)] public readonly OutfitGaps Gaps;
         [Js("bulletRating", Optional = true)] public readonly double? BulletRating;
         [Js("breastplate", Optional = true)] public readonly double? Breastplate;
         [Js("under", Optional = true)] public readonly string Under;
@@ -188,9 +188,9 @@ namespace Hacs.Sim
                 {
                     case "courage": Courage = v.IsNull ? (double?)null : v.Number(); break;
                     case "extraMass": ExtraMass = v.IsNull ? (double?)null : v.Number(); break;
-                    case "helmet": Helmet = global::Hacs.Sim.OutfitSetPatchHelmet.Read(v, links); break;
-                    case "protection": Protection = global::Hacs.Sim.OutfitSetPatchProtection.Read(v, links); break;
-                    case "gaps": Gaps = global::Hacs.Sim.OutfitSetPatchGaps.Read(v, links); break;
+                    case "helmet": Helmet = global::Hacs.Sim.HelmetSpec.Read(v, links); break;
+                    case "protection": Protection = global::Hacs.Sim.OutfitProtection.Read(v, links); break;
+                    case "gaps": Gaps = global::Hacs.Sim.OutfitGaps.Read(v, links); break;
                     case "bulletRating": BulletRating = v.IsNull ? (double?)null : v.Number(); break;
                     case "breastplate": Breastplate = v.IsNull ? (double?)null : v.Number(); break;
                     case "under": Under = v.IsNull ? null : v.Text(); break;
@@ -260,9 +260,9 @@ namespace Hacs.Sim
                 {
                     case "courage": Courage = u ? default : (double?)v; break;
                     case "extraMass": ExtraMass = u ? default : (double?)v; break;
-                    case "helmet": Helmet = u ? default : (OutfitSetPatchHelmet)v; break;
-                    case "protection": Protection = u ? default : (OutfitSetPatchProtection)v; break;
-                    case "gaps": Gaps = u ? default : (OutfitSetPatchGaps)v; break;
+                    case "helmet": Helmet = u ? default : (HelmetSpec)v; break;
+                    case "protection": Protection = u ? default : (OutfitProtection)v; break;
+                    case "gaps": Gaps = u ? default : (OutfitGaps)v; break;
                     case "bulletRating": BulletRating = u ? default : (double?)v; break;
                     case "breastplate": Breastplate = u ? default : (double?)v; break;
                     case "under": Under = u ? default : (string)v; break;
@@ -399,574 +399,6 @@ namespace Hacs.Sim
             {
                 case "en": return En;
                 case "zh": return Zh;
-                default: return null;
-            }
-        }
-    }
-
-    /// <summary>OutfitSetPatch.helmet (outfitsets.js).</summary>
-    public sealed partial class OutfitSetPatchHelmet : TableRecord
-    {
-        [Js("mass")] public readonly double Mass = double.NaN;
-        [Js("padding")] public readonly double Padding = double.NaN;
-        [Js("curve")] public readonly double Curve = double.NaN;
-        [Js("face", Optional = true)] public readonly string Face;
-        [Js("hold", Optional = true)] public readonly string Hold;
-
-        /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
-        private OutfitSetPatchHelmet() { }
-
-        private OutfitSetPatchHelmet(DataNode n, TableLinks links)
-        {
-            var keys = new string[n.Count];
-            int i = 0;
-            foreach (var m in n.Members) // js-for-of
-            {
-                DataNode v = m.Value;
-                switch (m.Key)
-                {
-                    case "mass": Mass = v.Number(); break;
-                    case "padding": Padding = v.Number(); break;
-                    case "curve": Curve = v.Number(); break;
-                    case "face": Face = v.IsNull ? null : v.Text(); break;
-                    case "hold": Hold = v.IsNull ? null : v.Text(); break;
-                    default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-outfitsets.mjs)");
-                }
-                keys[i++] = m.Key;
-            }
-            SetKeys(links.KeysOf(n, keys, out string[] undefinedKeys), undefinedKeys);
-        }
-
-        /// <summary>JS <c>{ ...a, ...b }</c>: every key of b (an undefined one too) over a's, in the spread's key order. A new object.</summary>
-        private OutfitSetPatchHelmet(OutfitSetPatchHelmet a, OutfitSetPatchHelmet b)
-        {
-            SetSpreadKeys(a, b);
-            Mass = b.Has("mass") ? b.Mass : a.Mass;
-            Padding = b.Has("padding") ? b.Padding : a.Padding;
-            Curve = b.Has("curve") ? b.Curve : a.Curve;
-            Face = b.Has("face") ? b.Face : a.Face;
-            Hold = b.Has("hold") ? b.Hold : a.Hold;
-        }
-
-        /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
-        public static OutfitSetPatchHelmet Read(DataNode n, TableLinks links)
-        {
-            if (n.IsNull) return null;
-            if (links.TryShared(n, out OutfitSetPatchHelmet shared)) return shared;
-            return links.Made(n, new OutfitSetPatchHelmet(n, links));
-        }
-
-        /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
-        public static OutfitSetPatchHelmet JsSpread(OutfitSetPatchHelmet a, OutfitSetPatchHelmet b) => new OutfitSetPatchHelmet(a, b);
-
-        /// <summary>
-        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
-        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
-        /// </summary>
-        public static OutfitSetPatchHelmet JsWith(OutfitSetPatchHelmet a, params (string Key, object Value)[] changes) => new OutfitSetPatchHelmet(a, changes);
-
-        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
-        public static OutfitSetPatchHelmet JsLiteral(params (string Key, object Value)[] entries) => new OutfitSetPatchHelmet(new OutfitSetPatchHelmet(), entries);
-
-        private OutfitSetPatchHelmet(OutfitSetPatchHelmet a, (string Key, object Value)[] changes)
-        {
-            SetWithKeys(a, changes);
-            Mass = a.Mass;
-            Padding = a.Padding;
-            Curve = a.Curve;
-            Face = a.Face;
-            Hold = a.Hold;
-            for (int i = 0; i < changes.Length; i++)
-            {
-                object v = changes[i].Value;
-                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
-                switch (changes[i].Key)
-                {
-                    case "mass": Mass = u ? double.NaN : (double)v; break;
-                    case "padding": Padding = u ? double.NaN : (double)v; break;
-                    case "curve": Curve = u ? double.NaN : (double)v; break;
-                    case "face": Face = u ? default : (string)v; break;
-                    case "hold": Hold = u ? default : (string)v; break;
-                }
-            }
-        }
-
-        protected override bool IsKey(string key)
-        {
-            switch (key)
-            {
-                case "mass":
-                case "padding":
-                case "curve":
-                case "face":
-                case "hold":
-                    return true;
-                default: return false;
-            }
-        }
-
-        protected override object Field(string key)
-        {
-            switch (key)
-            {
-                case "mass": return Mass;
-                case "padding": return Padding;
-                case "curve": return Curve;
-                case "face": return Face;
-                case "hold": return Hold;
-                default: return null;
-            }
-        }
-    }
-
-    /// <summary>OutfitSetPatch.protection (outfitsets.js).</summary>
-    public sealed partial class OutfitSetPatchProtection : TableRecord
-    {
-        [Js("regions", Optional = true)] public readonly TableMap<OutfitSetGuard> Regions;
-        [Js("blunt", Optional = true)] public readonly double? Blunt;
-        [Js("cut", Optional = true)] public readonly double? Cut;
-        [Js("pierce", Optional = true)] public readonly double? Pierce;
-        [Js("bullet", Optional = true)] public readonly OutfitSetPatchProtectionBullet Bullet;
-
-        /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
-        private OutfitSetPatchProtection() { }
-
-        private OutfitSetPatchProtection(DataNode n, TableLinks links)
-        {
-            var keys = new string[n.Count];
-            int i = 0;
-            foreach (var m in n.Members) // js-for-of
-            {
-                DataNode v = m.Value;
-                switch (m.Key)
-                {
-                    case "regions": Regions = TableMap<OutfitSetGuard>.Read(v, links, (e0, l0) => global::Hacs.Sim.OutfitSetGuard.Read(e0, l0)); break;
-                    case "blunt": Blunt = v.IsNull ? (double?)null : v.Number(); break;
-                    case "cut": Cut = v.IsNull ? (double?)null : v.Number(); break;
-                    case "pierce": Pierce = v.IsNull ? (double?)null : v.Number(); break;
-                    case "bullet": Bullet = global::Hacs.Sim.OutfitSetPatchProtectionBullet.Read(v, links); break;
-                    default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-outfitsets.mjs)");
-                }
-                keys[i++] = m.Key;
-            }
-            SetKeys(links.KeysOf(n, keys, out string[] undefinedKeys), undefinedKeys);
-        }
-
-        /// <summary>JS <c>{ ...a, ...b }</c>: every key of b (an undefined one too) over a's, in the spread's key order. A new object.</summary>
-        private OutfitSetPatchProtection(OutfitSetPatchProtection a, OutfitSetPatchProtection b)
-        {
-            SetSpreadKeys(a, b);
-            Regions = b.Has("regions") ? b.Regions : a.Regions;
-            Blunt = b.Has("blunt") ? b.Blunt : a.Blunt;
-            Cut = b.Has("cut") ? b.Cut : a.Cut;
-            Pierce = b.Has("pierce") ? b.Pierce : a.Pierce;
-            Bullet = b.Has("bullet") ? b.Bullet : a.Bullet;
-        }
-
-        /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
-        public static OutfitSetPatchProtection Read(DataNode n, TableLinks links)
-        {
-            if (n.IsNull) return null;
-            if (links.TryShared(n, out OutfitSetPatchProtection shared)) return shared;
-            return links.Made(n, new OutfitSetPatchProtection(n, links));
-        }
-
-        /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
-        public static OutfitSetPatchProtection JsSpread(OutfitSetPatchProtection a, OutfitSetPatchProtection b) => new OutfitSetPatchProtection(a, b);
-
-        /// <summary>
-        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
-        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
-        /// </summary>
-        public static OutfitSetPatchProtection JsWith(OutfitSetPatchProtection a, params (string Key, object Value)[] changes) => new OutfitSetPatchProtection(a, changes);
-
-        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
-        public static OutfitSetPatchProtection JsLiteral(params (string Key, object Value)[] entries) => new OutfitSetPatchProtection(new OutfitSetPatchProtection(), entries);
-
-        private OutfitSetPatchProtection(OutfitSetPatchProtection a, (string Key, object Value)[] changes)
-        {
-            SetWithKeys(a, changes);
-            Regions = a.Regions;
-            Blunt = a.Blunt;
-            Cut = a.Cut;
-            Pierce = a.Pierce;
-            Bullet = a.Bullet;
-            for (int i = 0; i < changes.Length; i++)
-            {
-                object v = changes[i].Value;
-                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
-                switch (changes[i].Key)
-                {
-                    case "regions": Regions = u ? default : (TableMap<OutfitSetGuard>)v; break;
-                    case "blunt": Blunt = u ? default : (double?)v; break;
-                    case "cut": Cut = u ? default : (double?)v; break;
-                    case "pierce": Pierce = u ? default : (double?)v; break;
-                    case "bullet": Bullet = u ? default : (OutfitSetPatchProtectionBullet)v; break;
-                }
-            }
-        }
-
-        protected override bool IsKey(string key)
-        {
-            switch (key)
-            {
-                case "regions":
-                case "blunt":
-                case "cut":
-                case "pierce":
-                case "bullet":
-                    return true;
-                default: return false;
-            }
-        }
-
-        protected override object Field(string key)
-        {
-            switch (key)
-            {
-                case "regions": return Regions;
-                case "blunt": return Blunt;
-                case "cut": return Cut;
-                case "pierce": return Pierce;
-                case "bullet": return Bullet;
-                default: return null;
-            }
-        }
-    }
-
-    /// <summary>OutfitSetPatchProtection.regions.* (outfitsets.js).</summary>
-    public sealed partial class OutfitSetGuard : TableRecord
-    {
-        [Js("blunt")] public readonly double Blunt = double.NaN;
-        [Js("cut")] public readonly double Cut = double.NaN;
-        [Js("pierce")] public readonly double Pierce = double.NaN;
-        [Js("deflects", Optional = true)] public readonly bool? Deflects;
-        [Js("worn", Optional = true)] public readonly bool? Worn;
-
-        /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
-        private OutfitSetGuard() { }
-
-        private OutfitSetGuard(DataNode n, TableLinks links)
-        {
-            var keys = new string[n.Count];
-            int i = 0;
-            foreach (var m in n.Members) // js-for-of
-            {
-                DataNode v = m.Value;
-                switch (m.Key)
-                {
-                    case "blunt": Blunt = v.Number(); break;
-                    case "cut": Cut = v.Number(); break;
-                    case "pierce": Pierce = v.Number(); break;
-                    case "deflects": Deflects = v.IsNull ? (bool?)null : v.Bool(); break;
-                    case "worn": Worn = v.IsNull ? (bool?)null : v.Bool(); break;
-                    default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-outfitsets.mjs)");
-                }
-                keys[i++] = m.Key;
-            }
-            SetKeys(links.KeysOf(n, keys, out string[] undefinedKeys), undefinedKeys);
-        }
-
-        /// <summary>JS <c>{ ...a, ...b }</c>: every key of b (an undefined one too) over a's, in the spread's key order. A new object.</summary>
-        private OutfitSetGuard(OutfitSetGuard a, OutfitSetGuard b)
-        {
-            SetSpreadKeys(a, b);
-            Blunt = b.Has("blunt") ? b.Blunt : a.Blunt;
-            Cut = b.Has("cut") ? b.Cut : a.Cut;
-            Pierce = b.Has("pierce") ? b.Pierce : a.Pierce;
-            Deflects = b.Has("deflects") ? b.Deflects : a.Deflects;
-            Worn = b.Has("worn") ? b.Worn : a.Worn;
-        }
-
-        /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
-        public static OutfitSetGuard Read(DataNode n, TableLinks links)
-        {
-            if (n.IsNull) return null;
-            if (links.TryShared(n, out OutfitSetGuard shared)) return shared;
-            return links.Made(n, new OutfitSetGuard(n, links));
-        }
-
-        /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
-        public static OutfitSetGuard JsSpread(OutfitSetGuard a, OutfitSetGuard b) => new OutfitSetGuard(a, b);
-
-        /// <summary>
-        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
-        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
-        /// </summary>
-        public static OutfitSetGuard JsWith(OutfitSetGuard a, params (string Key, object Value)[] changes) => new OutfitSetGuard(a, changes);
-
-        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
-        public static OutfitSetGuard JsLiteral(params (string Key, object Value)[] entries) => new OutfitSetGuard(new OutfitSetGuard(), entries);
-
-        private OutfitSetGuard(OutfitSetGuard a, (string Key, object Value)[] changes)
-        {
-            SetWithKeys(a, changes);
-            Blunt = a.Blunt;
-            Cut = a.Cut;
-            Pierce = a.Pierce;
-            Deflects = a.Deflects;
-            Worn = a.Worn;
-            for (int i = 0; i < changes.Length; i++)
-            {
-                object v = changes[i].Value;
-                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
-                switch (changes[i].Key)
-                {
-                    case "blunt": Blunt = u ? double.NaN : (double)v; break;
-                    case "cut": Cut = u ? double.NaN : (double)v; break;
-                    case "pierce": Pierce = u ? double.NaN : (double)v; break;
-                    case "deflects": Deflects = u ? default : (bool?)v; break;
-                    case "worn": Worn = u ? default : (bool?)v; break;
-                }
-            }
-        }
-
-        protected override bool IsKey(string key)
-        {
-            switch (key)
-            {
-                case "blunt":
-                case "cut":
-                case "pierce":
-                case "deflects":
-                case "worn":
-                    return true;
-                default: return false;
-            }
-        }
-
-        protected override object Field(string key)
-        {
-            switch (key)
-            {
-                case "blunt": return Blunt;
-                case "cut": return Cut;
-                case "pierce": return Pierce;
-                case "deflects": return Deflects;
-                case "worn": return Worn;
-                default: return null;
-            }
-        }
-    }
-
-    /// <summary>OutfitSetPatch.gaps (outfitsets.js).</summary>
-    public sealed partial class OutfitSetPatchGaps : TableRecord
-    {
-        [Js("mail", Optional = true)] public readonly string[] Mail;
-        [Js("closed", Optional = true)] public readonly string[] Closed;
-        [Js("opens", Optional = true)] public readonly bool? Opens;
-        [Js("thrust", Optional = true)] public readonly double? Thrust;
-        [Js("swing", Optional = true)] public readonly double? Swing;
-        [Js("lacing", Optional = true)] public readonly double? Lacing;
-
-        /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
-        private OutfitSetPatchGaps() { }
-
-        private OutfitSetPatchGaps(DataNode n, TableLinks links)
-        {
-            var keys = new string[n.Count];
-            int i = 0;
-            foreach (var m in n.Members) // js-for-of
-            {
-                DataNode v = m.Value;
-                switch (m.Key)
-                {
-                    case "mail": Mail = TableRead.Array(v, links, (e0, l0) => e0.IsNull ? null : e0.Text()); break;
-                    case "closed": Closed = TableRead.Array(v, links, (e0, l0) => e0.IsNull ? null : e0.Text()); break;
-                    case "opens": Opens = v.IsNull ? (bool?)null : v.Bool(); break;
-                    case "thrust": Thrust = v.IsNull ? (double?)null : v.Number(); break;
-                    case "swing": Swing = v.IsNull ? (double?)null : v.Number(); break;
-                    case "lacing": Lacing = v.IsNull ? (double?)null : v.Number(); break;
-                    default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-outfitsets.mjs)");
-                }
-                keys[i++] = m.Key;
-            }
-            SetKeys(links.KeysOf(n, keys, out string[] undefinedKeys), undefinedKeys);
-        }
-
-        /// <summary>JS <c>{ ...a, ...b }</c>: every key of b (an undefined one too) over a's, in the spread's key order. A new object.</summary>
-        private OutfitSetPatchGaps(OutfitSetPatchGaps a, OutfitSetPatchGaps b)
-        {
-            SetSpreadKeys(a, b);
-            Mail = b.Has("mail") ? b.Mail : a.Mail;
-            Closed = b.Has("closed") ? b.Closed : a.Closed;
-            Opens = b.Has("opens") ? b.Opens : a.Opens;
-            Thrust = b.Has("thrust") ? b.Thrust : a.Thrust;
-            Swing = b.Has("swing") ? b.Swing : a.Swing;
-            Lacing = b.Has("lacing") ? b.Lacing : a.Lacing;
-        }
-
-        /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
-        public static OutfitSetPatchGaps Read(DataNode n, TableLinks links)
-        {
-            if (n.IsNull) return null;
-            if (links.TryShared(n, out OutfitSetPatchGaps shared)) return shared;
-            return links.Made(n, new OutfitSetPatchGaps(n, links));
-        }
-
-        /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
-        public static OutfitSetPatchGaps JsSpread(OutfitSetPatchGaps a, OutfitSetPatchGaps b) => new OutfitSetPatchGaps(a, b);
-
-        /// <summary>
-        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
-        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
-        /// </summary>
-        public static OutfitSetPatchGaps JsWith(OutfitSetPatchGaps a, params (string Key, object Value)[] changes) => new OutfitSetPatchGaps(a, changes);
-
-        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
-        public static OutfitSetPatchGaps JsLiteral(params (string Key, object Value)[] entries) => new OutfitSetPatchGaps(new OutfitSetPatchGaps(), entries);
-
-        private OutfitSetPatchGaps(OutfitSetPatchGaps a, (string Key, object Value)[] changes)
-        {
-            SetWithKeys(a, changes);
-            Mail = a.Mail;
-            Closed = a.Closed;
-            Opens = a.Opens;
-            Thrust = a.Thrust;
-            Swing = a.Swing;
-            Lacing = a.Lacing;
-            for (int i = 0; i < changes.Length; i++)
-            {
-                object v = changes[i].Value;
-                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
-                switch (changes[i].Key)
-                {
-                    case "mail": Mail = u ? default : (string[])v; break;
-                    case "closed": Closed = u ? default : (string[])v; break;
-                    case "opens": Opens = u ? default : (bool?)v; break;
-                    case "thrust": Thrust = u ? default : (double?)v; break;
-                    case "swing": Swing = u ? default : (double?)v; break;
-                    case "lacing": Lacing = u ? default : (double?)v; break;
-                }
-            }
-        }
-
-        protected override bool IsKey(string key)
-        {
-            switch (key)
-            {
-                case "mail":
-                case "closed":
-                case "opens":
-                case "thrust":
-                case "swing":
-                case "lacing":
-                    return true;
-                default: return false;
-            }
-        }
-
-        protected override object Field(string key)
-        {
-            switch (key)
-            {
-                case "mail": return Mail;
-                case "closed": return Closed;
-                case "opens": return Opens;
-                case "thrust": return Thrust;
-                case "swing": return Swing;
-                case "lacing": return Lacing;
-                default: return null;
-            }
-        }
-    }
-
-    /// <summary>OutfitSetPatchProtection.bullet (outfitsets.js).</summary>
-    public sealed partial class OutfitSetPatchProtectionBullet : TableRecord
-    {
-        [Js("head")] public readonly double Head = double.NaN;
-        [Js("torso", Optional = true)] public readonly double? Torso;
-        [Js("limb", Optional = true)] public readonly double? Limb;
-
-        /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
-        private OutfitSetPatchProtectionBullet() { }
-
-        private OutfitSetPatchProtectionBullet(DataNode n, TableLinks links)
-        {
-            var keys = new string[n.Count];
-            int i = 0;
-            foreach (var m in n.Members) // js-for-of
-            {
-                DataNode v = m.Value;
-                switch (m.Key)
-                {
-                    case "head": Head = v.Number(); break;
-                    case "torso": Torso = v.IsNull ? (double?)null : v.Number(); break;
-                    case "limb": Limb = v.IsNull ? (double?)null : v.Number(); break;
-                    default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-outfitsets.mjs)");
-                }
-                keys[i++] = m.Key;
-            }
-            SetKeys(links.KeysOf(n, keys, out string[] undefinedKeys), undefinedKeys);
-        }
-
-        /// <summary>JS <c>{ ...a, ...b }</c>: every key of b (an undefined one too) over a's, in the spread's key order. A new object.</summary>
-        private OutfitSetPatchProtectionBullet(OutfitSetPatchProtectionBullet a, OutfitSetPatchProtectionBullet b)
-        {
-            SetSpreadKeys(a, b);
-            Head = b.Has("head") ? b.Head : a.Head;
-            Torso = b.Has("torso") ? b.Torso : a.Torso;
-            Limb = b.Has("limb") ? b.Limb : a.Limb;
-        }
-
-        /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
-        public static OutfitSetPatchProtectionBullet Read(DataNode n, TableLinks links)
-        {
-            if (n.IsNull) return null;
-            if (links.TryShared(n, out OutfitSetPatchProtectionBullet shared)) return shared;
-            return links.Made(n, new OutfitSetPatchProtectionBullet(n, links));
-        }
-
-        /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
-        public static OutfitSetPatchProtectionBullet JsSpread(OutfitSetPatchProtectionBullet a, OutfitSetPatchProtectionBullet b) => new OutfitSetPatchProtectionBullet(a, b);
-
-        /// <summary>
-        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
-        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
-        /// </summary>
-        public static OutfitSetPatchProtectionBullet JsWith(OutfitSetPatchProtectionBullet a, params (string Key, object Value)[] changes) => new OutfitSetPatchProtectionBullet(a, changes);
-
-        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
-        public static OutfitSetPatchProtectionBullet JsLiteral(params (string Key, object Value)[] entries) => new OutfitSetPatchProtectionBullet(new OutfitSetPatchProtectionBullet(), entries);
-
-        private OutfitSetPatchProtectionBullet(OutfitSetPatchProtectionBullet a, (string Key, object Value)[] changes)
-        {
-            SetWithKeys(a, changes);
-            Head = a.Head;
-            Torso = a.Torso;
-            Limb = a.Limb;
-            for (int i = 0; i < changes.Length; i++)
-            {
-                object v = changes[i].Value;
-                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
-                switch (changes[i].Key)
-                {
-                    case "head": Head = u ? double.NaN : (double)v; break;
-                    case "torso": Torso = u ? default : (double?)v; break;
-                    case "limb": Limb = u ? default : (double?)v; break;
-                }
-            }
-        }
-
-        protected override bool IsKey(string key)
-        {
-            switch (key)
-            {
-                case "head":
-                case "torso":
-                case "limb":
-                    return true;
-                default: return false;
-            }
-        }
-
-        protected override object Field(string key)
-        {
-            switch (key)
-            {
-                case "head": return Head;
-                case "torso": return Torso;
-                case "limb": return Limb;
                 default: return null;
             }
         }

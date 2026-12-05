@@ -23,7 +23,7 @@ namespace Hacs.Sim.Physics
     }
 
     /// <summary>groundContact's result (afflictions.js:254): `{ share, tau, at, frozen }`.</summary>
-    public sealed class GroundContact
+    public sealed class ColdGround
     {
         public double Share;
         public double Tau;
@@ -244,7 +244,7 @@ namespace Hacs.Sim.Physics
         /// afflictions.js:240 groundContact: the ground he is against, crawling or lying, in air at `air` C: or null standing, on nothing
         /// it knows, or in a world whose ground does not chill. What he is on is looked at every `look` s.
         /// </summary>
-        public static GroundContact GroundContactOf(World world, Fighter fighter, double air)
+        public static ColdGround GroundContactOf(World world, Fighter fighter, double air)
         {
             string pose = JsTruth.Of(fighter.Crawling) ? "crawl" : fighter.State == "down" ? "lying" : null;
             if (pose == null || !GroundChills(world)) return null;
@@ -259,7 +259,7 @@ namespace Hacs.Sim.Physics
             GroundKind kind = AfflictCold.GroundKindOf(AfflictCold.GroundSurface(ground) ?? ground);
             if (kind == null) return null;
             if (kind.Freezes != null && air <= AfflictCold.GroundFreezeAt) kind = AfflictCold.GroundKindOf(kind.Freezes);
-            return new GroundContact
+            return new ColdGround
             {
                 Share = pose == "crawl" ? AfflictCold.GroundPoseCrawl : AfflictCold.GroundPoseLying, Tau = kind.Tau,
                 At = Js.Max(kind.Least ?? double.NegativeInfinity, Js.Min(kind.Most ?? double.PositiveInfinity, air)),
@@ -314,7 +314,7 @@ namespace Hacs.Sim.Physics
             if (fresh) cold.Hands = Js.Min(AfflictCold.Blood - 2, AfflictCold.StartBlood * AfflictCold.Blood + (1 - AfflictCold.StartBlood) * held);
             double target = blood * warm + (1 - blood) * held;
             double tau = AfflictCold.Tau * (1 + (AfflictCold.KeepTau - 1) * Js.Min(1, wrapped));
-            GroundContact ground = fighter.Wading != null ? null : GroundContactOf(world, fighter, air);
+            ColdGround ground = fighter.Wading != null ? null : GroundContactOf(world, fighter, air);
             if (fighter.Wading != null)
             {
                 target = blood * warm + (1 - blood) * Js.Max(AfflictCold.WaterFloor, air);

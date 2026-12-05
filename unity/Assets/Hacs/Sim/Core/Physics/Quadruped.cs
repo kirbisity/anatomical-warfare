@@ -4,9 +4,10 @@
 // Functions that take no world in the source take the Tables first (ENGINE-DESIGN 1.2). Calls into other slices' code:
 // DownUpPlaceholders.
 //
-// QUAD_BODIES (:64), the source's memo of quadBody by body, is not kept: quadBody is computed on each call (no world reaches it to
-// hold a per-world memo, and no mutable statics). The memo is not transparent where `body.masses` change after its first call for
-// that body (physics.js:300-303 addParticleMass: a weapon or shield taken up or let go); proposed deviation, see the slice report.
+// QUAD_BODIES (:64), the source's memo of quadBody by body, is kept as the source keeps it (world.Memo.Quadruped, QuadrupedMemo): an
+// entry stands until the body's gear.foot or gear.accel changes (:77-78), so it is NOT transparent: `body.masses` change after it is
+// filled (physics.js:300-303 addParticleMass, a weapon or shield taken up or let go) and the entry keeps the first figures. Functions
+// that reach it, or limbShares (C7.2 Motors.LimbShares, which reads the world's step stamp), take the world.
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 using static Hacs.Sim.Physics.DownUpPlaceholders;
@@ -43,6 +44,15 @@ namespace Hacs.Sim.Physics
         public double Accel;
     }
 
+/// <summary>
+    /// quadruped.js:64 `QUAD_BODIES` (a WeakMap): quadBody's figures by body (by reference), each kept until the body's gear.foot or
+    /// gear.accel is not what it was made with (:77-78). world.Memo.Quadruped (MemoTables.Quadruped.cs).
+    /// </summary>
+    public sealed class QuadrupedMemo
+    {
+        public readonly OrderedMap<BodyModel, QuadBody> QuadBodies = new OrderedMap<BodyModel, QuadBody>(new ReferenceComparer());
+    }
+
     public static class Quadruped
     {
         // ---- quadruped.js:35 QUADRUPED ----
@@ -75,11 +85,15 @@ namespace Hacs.Sim.Physics
         /// <summary>
         /// quadruped.js:76 quadBody: what a body's build makes of going on all fours: whether it does (`fit`), its hips' and shoulders'
         /// heights and the trunk's pitch there, where its hands stand, its power and top speed, its start, the speed it gallops from,
-        /// and how long it takes to rear up off its hands and to drop back onto them. (Not memoized: see the head of this file.)
+        /// and how long it takes to rear up off its hands and to drop back onto them. Kept by body in world.Memo.Quadruped (QUAD_BODIES)
+        /// until its gear's foot or accel changes, as the source keeps it.
         /// </summary>
-        public static QuadBody QuadBody(Tables t, BodyModel body)
+        public static QuadBody QuadBody(World world, BodyModel body)
         {
-            CfgWorld world = t.Config.World;
+            OrderedMap<BodyModel, QuadBody> quadBodies = world.Memo.Quadruped.QuadBodies;
+            if (quadBodies.TryGetValue(body, out QuadBody known) && known.GearFoot == body.Gear?.Foot && known.AccelKey == body.Gear?.Accel) return known;
+            Tables t = world.Tables;
+            CfgWorld spec = t.Config.World;
             Lengths L = body.Lengths;
             double H = body.HeightM.Value;
             double arm = L.UpperArm + L.ForearmToFist;
@@ -93,12 +107,12 @@ namespace Hacs.Sim.Physics
             double[] masses = body.Masses;
             double sum = 0;
             for (int i = 0; i < masses.Length; i++) sum = sum + masses[i];
-            double weight = sum * world.Gravity;
+            double weight = sum * spec.Gravity;
             double legPush = LimbPush(force, P.Pelvis, P.LKnee, P.LFoot, weight);
             double armPush = LimbPush(force, P.LShoulder, P.LElbow, P.LHand, weight);
             bool fit = lean <= Steepest && armPush >= ArmBears;
             // How fast the limbs' muscle shortens, each against a fit man's for a limb of its kind.
-            CfgWorldGait gait = world.Gait;
+            CfgWorldGait gait = spec.Gait;
             double feet = Js.Min(body.TopSpeed[P.LFoot], body.TopSpeed[P.RFoot]) / gait.SpeedRef;
             double hands = Js.Min(body.TopSpeed[P.LHand], body.TopSpeed[P.RHand]) / (gait.SpeedRef * t.Body.Body.TopSpeedPerMetre.Arm / t.Body.Body.TopSpeedPerMetre.Leg);
             double power = ((legPush + armPush) / 2 / gait.ForceRef) * ((feet + hands) / 2);
@@ -108,31 +122,33 @@ namespace Hacs.Sim.Physics
             // Rearing: the shoulders climb from their height on all fours to their height standing in a crouch.
             double standing = L.Ankle + leg * LegFlex + L.Trunk * 0.95;
             double climb = Js.Max(0.05, standing - shoulderHeight);
-            double lift = Js.Max(LeastLift, 2 * legPush + armPush - 1) * world.Gravity;
-            return new QuadBody
+            double lift = Js.Max(LeastLift, 2 * legPush + armPush - 1) * spec.Gravity;
+            var output = new QuadBody
             {
                 GearFoot = body.Gear?.Foot, AccelKey = body.Gear?.Accel,
                 Fit = fit, Arm = arm, Leg = leg, HipHeight = hipHeight, ShoulderHeight = shoulderHeight, Lean = lean, Power = power, LegPush = legPush, ArmPush = armPush,
                 Hand = new[] { L.Trunk * JsMath.Sin(lean) + arm * HandAhead, L.WristToFist * Knuckle, L.ShoulderSpan / 2 + body.Segments["lUpperArm"].SkinRadius + arm * HandOut },
                 FeetOut = L.HipSpan / 2 + body.Segments["lThigh"].SkinRadius * 0.6,
                 Top = gait.Top * power * JsMath.Sqrt(limb / 0.87) * gearFoot,
-                Accel = gait.Accel * world.Gravity * power * gearAccel,
-                GallopFrom = JsMath.Sqrt(GallopFroude * world.Gravity * hipHeight),
+                Accel = gait.Accel * spec.Gravity * power * gearAccel,
+                GallopFrom = JsMath.Sqrt(GallopFroude * spec.Gravity * hipHeight),
                 RearSeconds = JsMath.Sqrt((2 * climb) / lift),
-                DropSeconds = JsMath.Sqrt((2 * climb) / world.Gravity),
+                DropSeconds = JsMath.Sqrt((2 * climb) / spec.Gravity),
             };
+            quadBodies[body] = output;
+            return output;
         }
 
         /// <summary>quadruped.js:123 goesOnFours: whether a body's build takes it onto all fours (quadBody `fit`).</summary>
-        public static bool GoesOnFours(Tables t, BodyModel body) => QuadBody(t, body).Fit;
+        public static bool GoesOnFours(World world, BodyModel body) => QuadBody(world, body).Fit;
 
         /// <summary>`fighter.kneel` (quadruped.js:130): no field (census gap), undefined in every state.</summary>
         private static bool Kneel(Fighter fighter) => false;
 
         /// <summary>quadruped.js:128 quadWanted: whether, now, nothing keeps him off his hands.</summary>
-        public static bool QuadWanted(Tables t, Fighter fighter)
+        public static bool QuadWanted(World world, Fighter fighter)
         {
-            if (!GoesOnFours(t, fighter.Body)) return false;
+            if (!GoesOnFours(world, fighter.Body)) return false;
             if (fighter.State != "up" || fighter.Mount != null || JsTruth.Of(fighter.Climbing) || JsTruth.Of(fighter.Crawling) || fighter.Pin != null || Kneel(fighter)
                 || JsTruth.Of(fighter.Jump) || JsTruth.Of(fighter.Air)) return false;
             if (JsTruth.Of(fighter.Netted) || fighter.Pickup != null || fighter.Throwing != null || fighter.Finisher != null || JsTruth.Of(fighter.Caught)
@@ -150,29 +166,29 @@ namespace Hacs.Sim.Physics
         public static bool QuadBearing(Fighter fighter) => OnFours(fighter) > 0.5;
 
         /// <summary>quadruped.js:149 quadTop: his top speed on all fours now (m/s): his body's, as sound and fresh as his weakest limb is.</summary>
-        private static double QuadTop(Tables t, Fighter fighter)
+        private static double QuadTop(World world, Fighter fighter)
         {
-            QuadBody body = QuadBody(t, fighter.Body);
-            Shares shares = LimbShares(fighter);
+            QuadBody body = QuadBody(world, fighter.Body);
+            Shares shares = Motors.LimbShares(world, fighter);
             double sound = Js.Min(Js.Min(Js.Min(shares.Leg.L, shares.Leg.R), shares.Arm.L), shares.Arm.R);
-            CfgWorldGait gait = t.Config.World.Gait;
+            CfgWorldGait gait = world.Tables.Config.World.Gait;
             return body.Top * (gait.LegFloor + (1 - gait.LegFloor) * sound);
         }
 
         /// <summary>quadruped.js:157 quadRunSpeed: a run's pace on all fours (m/s), or null when he is not on them.</summary>
-        public static double? QuadRunSpeed(Tables t, Fighter fighter, bool sprint)
+        public static double? QuadRunSpeed(World world, Fighter fighter, bool sprint)
         {
             if (!QuadBearing(fighter)) return null;
-            CfgWorldGaitRunShare share = t.Config.World.Gait.RunShare;
+            CfgWorldGaitRunShare share = world.Tables.Config.World.Gait.RunShare;
             double run = Js.Max(share.Least, Js.Min(share.Most, share.Base + share.Aerobic * fighter.Body.Aerobic.Value));
-            return QuadTop(t, fighter) * (sprint ? 1 : run);
+            return QuadTop(world, fighter) * (sprint ? 1 : run);
         }
 
         /// <summary>quadruped.js:165 quadRush: a charge on all fours, or null when he is not on them.</summary>
-        public static QuadCharge QuadRush(Tables t, Fighter fighter)
+        public static QuadCharge QuadRush(World world, Fighter fighter)
         {
             if (!QuadBearing(fighter)) return null;
-            return new QuadCharge { Speed = QuadTop(t, fighter) * RushShare, Accel = QuadBody(t, fighter.Body).Accel };
+            return new QuadCharge { Speed = QuadTop(world, fighter) * RushShare, Accel = QuadBody(world, fighter.Body).Accel };
         }
 
         /// <summary>quadruped.js:171 quadGaitAt: the gait his speed puts him in on all fours.</summary>
@@ -299,10 +315,10 @@ namespace Hacs.Sim.Physics
         public static void QuadPose(World world, Fighter fighter, Intent intent, double dt)
         {
             Tables t = world.Tables;
-            if (!GoesOnFours(t, fighter.Body)) return;
-            QuadBody body = QuadBody(t, fighter.Body);
+            if (!GoesOnFours(world, fighter.Body)) return;
+            QuadBody body = QuadBody(world, fighter.Body);
             Quad quad = QuadState(fighter);
-            bool wanted = QuadWanted(t, fighter);
+            bool wanted = QuadWanted(world, fighter);
             // Up as fast as his legs lift him; down onto his hands as fast as he falls that far.
             quad.Up = wanted ? Js.Max(0, quad.Up - dt / body.DropSeconds) : Js.Min(1, quad.Up + dt / body.RearSeconds);
             if (fighter.State != "up") quad.Up = 1;

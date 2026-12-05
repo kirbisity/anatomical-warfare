@@ -32,7 +32,7 @@ namespace Hacs.Sim
         /// <summary>wornHelm(inputs) (outfits.js:3845): the helm of another kit worn over this one (`outfit.helm`), or null.</summary>
         private static HelmPiece WornHelm(Tables t, MemoTables memo, IOutfitInputs inputs)
         {
-            KitRef from = inputs.Outfit?.Helm;
+            BodyOutfitKit from = inputs.Outfit?.Helm;
             if (from == null) return null;
             return OutfitOf(t, from.Kind) != null ? HelmPieceOf(t, memo, from.Kind, from.Design ?? 0) : null;
         }
@@ -56,7 +56,7 @@ namespace Hacs.Sim
             OutfitGuard guard = GuardOf(Figure(protection, "blunt", protection.Blunt), Figure(protection, "cut", protection.Cut), Figure(protection, "pierce", protection.Pierce),
                 spec.Deflects == true);
             if (region != null) guard = OutfitGuard.JsSpread(guard, region);
-            // (KNOWN GAP, C6b.2 report: OutfitGuard has no `bites`; no kit with `bites` lacks a head region, so this throws on no table.)
+            // (`...(protection.bites === undefined ? {} : { bites })`: no kit with `bites` lacks a head region today.)
             else if (protection.Bites.HasValue) guard = OutfitGuard.JsWith(guard, ("bites", protection.Bites.Value));
             OutfitProtectionBullet bullet = protection.Bullet;
             return new HelmPiece
@@ -122,24 +122,32 @@ namespace Hacs.Sim
         }
 
         /// <summary>`inputs.outfit ??= { kind: 'boxing', design: 0 }`.</summary>
-        private static OutfitChoice EnsureOutfit(IOutfitInputs inputs)
+        private static BodyOutfit EnsureOutfit(IOutfitInputs inputs)
         {
-            if (inputs.Outfit == null) inputs.Outfit = new OutfitChoice().Put("kind", "boxing").Put("design", 0.0);
+            if (inputs.Outfit == null) inputs.Outfit = BodyOutfit.JsLiteral(("kind", "boxing"), ("design", 0.0));
             return inputs.Outfit;
         }
+
+        /// <summary>A slot's `{ kind: choice.kind, design: choice.design }`.</summary>
+        private static BodyOutfitKit KitOf(SlotChoice choice) => BodyOutfitKit.JsLiteral(("kind", choice.Kind), ("design", choice.Design));
 
         /// <summary>setHelmSlot(inputs, key) (outfits.js:3913): the helmet slot set to 'own', 'none' or a helmChoices key; writes `outfit.helm`, `outfit.bareHead`.</summary>
         public static void SetHelmSlot(Tables t, MemoTables memo, IOutfitInputs inputs, string key)
         {
-            OutfitChoice outfit = EnsureOutfit(inputs);
-            outfit.Delete("helm");
-            outfit.Delete("bareHead");
-            if (key == "none") outfit.Put("bareHead", true);
+            BodyOutfit outfit = EnsureOutfit(inputs);
+            outfit.JsDelete("helm");
+            outfit.JsDelete("bareHead");
+            if (key == "none")
+            {
+                outfit.BareHead = true;
+                outfit.SetKey("bareHead");
+            }
             IReadOnlyList<SlotChoice> choices = HelmChoices(t, memo);
             for (int i = 0; i < choices.Count; i++)
             {
                 if (choices[i].Key != key) continue;
-                outfit.Put("helm", new KitRef(choices[i].Kind, choices[i].Design));
+                outfit.Helm = KitOf(choices[i]);
+                outfit.SetKey("helm");
                 return;
             }
         }
@@ -175,8 +183,8 @@ namespace Hacs.Sim
             if (ReferenceEquals(arms, NoArms(t, memo))) name = "No arm guard";
             else
             {
-                KitSet found = null;
-                IReadOnlyList<KitSet> sets = OutfitSets(t, memo, arms.Kind);
+                OutfitSet found = null;
+                IReadOnlyList<OutfitSet> sets = OutfitSets(t, memo, arms.Kind);
                 for (int i = 0; i < sets.Count && found == null; i++) if (JsObj.Includes(sets[i].Designs, arms.Design)) found = sets[i];
                 name = found?.Name ?? arms.Spec.Label;
             }
@@ -354,7 +362,7 @@ namespace Hacs.Sim
         /// <summary>wornArms(inputs) (outfits.js:4063): the arm piece in a man's arm slot (`outfit.arms`), or null for his kit's own.</summary>
         private static ArmPiece WornArms(Tables t, MemoTables memo, IOutfitInputs inputs)
         {
-            KitRef from = inputs.Outfit?.Arms;
+            BodyOutfitKit from = inputs.Outfit?.Arms;
             if (from == null) return null;
             return OutfitOf(t, from.Kind) != null ? ArmPieceOf(t, memo, from.Kind, from.Design ?? 0) : null;
         }
@@ -384,7 +392,7 @@ namespace Hacs.Sim
         /// <summary>armsChanged(inputs, kind, design) (outfits.js:4082): the piece in his arm slot as it bears on him: the piece, NO_ARMS, or null.</summary>
         private static ArmPiece ArmsChanged(Tables t, MemoTables memo, IOutfitInputs inputs, string kind, double design)
         {
-            OutfitChoice outfit = inputs.Outfit;
+            BodyOutfit outfit = inputs.Outfit;
             if (outfit?.BareArms != true && outfit?.Arms == null) return null;
             if (!ArmSlotOpen(t, memo, kind, design)) return null;
             return outfit.BareArms == true ? NoArms(t, memo) : WornArms(t, memo, inputs);
@@ -538,22 +546,27 @@ namespace Hacs.Sim
         public static string ArmSlotOf(Tables t, IOutfitInputs inputs)
         {
             if (inputs.Outfit?.BareArms == true) return "none";
-            KitRef from = inputs.Outfit?.Arms;
+            BodyOutfitKit from = inputs.Outfit?.Arms;
             return from != null && OutfitOf(t, from.Kind) != null ? ArmKey(t, from.Kind, from.Design ?? 0) : "own";
         }
 
         /// <summary>setArmSlot(inputs, key) (outfits.js:4162): the arm slot set to 'own', 'none' or an armChoices key; writes `outfit.arms`, `outfit.bareArms`.</summary>
         public static void SetArmSlot(Tables t, MemoTables memo, IOutfitInputs inputs, string key)
         {
-            OutfitChoice outfit = EnsureOutfit(inputs);
-            outfit.Delete("arms");
-            outfit.Delete("bareArms");
-            if (key == "none") outfit.Put("bareArms", true);
+            BodyOutfit outfit = EnsureOutfit(inputs);
+            outfit.JsDelete("arms");
+            outfit.JsDelete("bareArms");
+            if (key == "none")
+            {
+                outfit.BareArms = true;
+                outfit.SetKey("bareArms");
+            }
             IReadOnlyList<SlotChoice> choices = ArmChoices(t, memo);
             for (int i = 0; i < choices.Count; i++)
             {
                 if (choices[i].Key != key) continue;
-                outfit.Put("arms", new KitRef(choices[i].Kind, choices[i].Design));
+                outfit.Arms = KitOf(choices[i]);
+                outfit.SetKey("arms");
                 return;
             }
         }

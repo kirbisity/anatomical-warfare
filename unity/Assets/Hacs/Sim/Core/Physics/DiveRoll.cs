@@ -5,7 +5,7 @@
 // 1.2). Calls into other slices' code: DownUpPlaceholders.
 //
 // The roll's state lives on the fighter in the source (`fighter.diveRoll`, :563), a key the field census never saw (needs/c7-5a.md):
-// a loaded state cannot hold it, so DiveRollOf reads undefined and SetDiveRoll throws until E4 adds the field. diveRollTarget and
+// a loaded state cannot hold it, so DiveRollOf reads undefined and SetDiveRoll throws on a roll until E4 adds the field. diveRollTarget and
 // updateDiveRoll therefore also take the state as an argument (DiveRollTarget(fighter, roll, index), UpdateDiveRoll(world, fighter,
 // roll, dt)), which is what the source reads from the fighter; the one-argument forms read the fighter as the source does.
 // The shapes' cache (`fighter.diveRollShapes`, :192) is on the fighter as the census merged it: its sides' shapes are BodyModels
@@ -114,8 +114,14 @@ namespace Hacs.Sim.Physics
         /// <summary>`fighter.diveRoll`: no field (census gap), so undefined in every state.</summary>
         private static DiveRollState DiveRollOf(Fighter fighter) => null;
 
-        /// <summary>`fighter.diveRoll = value`: no field to hold it (census gap).</summary>
-        private static void SetDiveRoll(Fighter fighter, DiveRollState value) => throw CensusGap("fighter.diveRoll", "diveroll.js");
+        /// <summary>
+        /// `fighter.diveRoll = value`: no field to hold a roll (census gap), so setting one throws. Its clearing (`= null`, :680, :692)
+        /// leaves him as DiveRollOf reads every fighter, with no roll: nothing to write.
+        /// </summary>
+        private static void SetDiveRoll(Fighter fighter, DiveRollState value)
+        {
+            if (value != null) throw CensusGap("fighter.diveRoll", "diveroll.js:563 startDiveRoll");
+        }
 
         /// <summary>diveroll.js:43 rollMass: his total mass with all he wears (kg).</summary>
         private static double RollMass(Fighter fighter)
@@ -401,16 +407,17 @@ namespace Hacs.Sim.Physics
         /// diveroll.js:259 diveRollBody: what his body brings to a roll now: his mass, his legs' takeoff (jumpOf), what his arms can take,
         /// his bones, his tuck, and the roll's losses. `legs` null is the source's default (limbShares' legs), `strength` null his motorScale.
         /// </summary>
-        public static DiveRollCapacity DiveRollBody(Tables t, Fighter fighter, Sided<double> legs = null, double? strengthOr = null)
+        public static DiveRollCapacity DiveRollBody(World world, Fighter fighter, Sided<double> legs = null, double? strengthOr = null)
         {
-            legs ??= LimbShares(fighter).Leg;
+            Tables t = world.Tables;
+            legs ??= Motors.LimbShares(world, fighter).Leg;
             double strength = strengthOr ?? fighter.MotorScale;
             CfgWorldDiveRoll spec = t.Config.World.DiveRoll;
             BodyModel body = fighter.Body;
             Lengths L = body.Lengths;
             double kg = RollMass(fighter);
             JumpModel jump = JumpOf(fighter, legs, strength);
-            RiseForces forces = Rising.RiseForces(t, fighter, strength);
+            RiseForces forces = Rising.RiseForces(world, fighter, strength);
             double joints = body.Joints ?? 1;
             double fold = TuckFold(t, body);
             // Rolling resistance: a round back rolls, a flat or plated one bumps over its edges.
@@ -435,12 +442,13 @@ namespace Hacs.Sim.Physics
         /// diveroll.js:290 diveRollModel: the model at the start of a roll: going `speed` m/s along `dir` ([x, z], unit), his centre `centre`
         /// (world), the shoulder he rolls over `side`.
         /// </summary>
-        public static DiveRollModel DiveRollModel(Tables t, Fighter fighter, double speed, double[] dir, double[] centre, double side,
+        public static DiveRollModel DiveRollModel(World world, Fighter fighter, double speed, double[] dir, double[] centre, double side,
             List<double[]> from = null, double lift = 0, bool gathered = false)
         {
+            Tables t = world.Tables;
             CfgWorldDiveRoll spec = t.Config.World.DiveRoll;
             CfgWorldJump jump = t.Config.World.Jump;
-            DiveRollCapacity capacity = DiveRollBody(t, fighter);
+            DiveRollCapacity capacity = DiveRollBody(world, fighter);
             double fast = RollClamp((speed - spec.Diagonal.From) / (spec.Diagonal.Run - spec.Diagonal.From));
             double diagonal = spec.Diagonal.Walk + (spec.Diagonal.Most - spec.Diagonal.Walk) * fast;
             // The gather: the jump's own crouch, shallower and quicker at speed; from a landing, none.
@@ -618,10 +626,11 @@ namespace Hacs.Sim.Physics
         /// diveroll.js:462 diveRollOutlook: what a roll would come to from here, run on the model alone: the dive's length, the whole
         /// distance, the time to his feet, the arms' ratio, the slam, the outcome, and whether it is clean.
         /// </summary>
-        public static DiveRollOutlook DiveRollOutlook(Tables t, Fighter fighter, double speed, double side = 1)
+        public static DiveRollOutlook DiveRollOutlook(World world, Fighter fighter, double speed, double side = 1)
         {
+            Tables t = world.Tables;
             double[] centre = { 0, RollCentreHeight(fighter), 0 };
-            DiveRollModel model = DiveRollModel(t, fighter, speed, new double[] { 1, 0 }, centre, side);
+            DiveRollModel model = DiveRollModel(world, fighter, speed, new double[] { 1, 0 }, centre, side);
             string outcome = null;
             for (int step = 0; step < 600 && outcome == null; step++) outcome = StepDiveRollModel(t, model, fighter, 1.0 / 120);
             CfgWorldDiveRoll spec = t.Config.World.DiveRoll;
@@ -692,7 +701,7 @@ namespace Hacs.Sim.Physics
             double capture = ahead * JsMath.Sqrt(Js.Max(0.2, RollCentreHeight(fighter)) / RollG);
             double reach = spec.Catch * legLength * (striker?.Punch != null && !striker.Punch.Landed ? spec.Under : 1);
             if (capture < reach) return false;
-            JumpModel model = JumpOf(fighter, LimbShares(fighter).Leg, fighter.MotorScale);
+            JumpModel model = JumpOf(fighter, Motors.LimbShares(world, fighter).Leg, fighter.MotorScale);
             // (Anyone but the man played stops at empty: he cannot pay for it.)
             if (!JsTruth.Of(fighter.Player) && fighter.Stamina < spec.CostJumps * model.Cost) return false;
             return model.Can;
@@ -717,7 +726,7 @@ namespace Hacs.Sim.Physics
             // The shape he starts from: his body as it stands now, in the roll's frame.
             var from = new List<double[]>(P.Count);
             for (int index = 0; index < P.Count; index++) from.Add(RollToFrame(V3.Sub(Point(fighter.X, index), centre), yaw));
-            DiveRollModel model = DiveRollModel(t, fighter, Js.Max(0, ahead), dir, centre, side, from, fighter.Lift ?? 0, gathered);
+            DiveRollModel model = DiveRollModel(world, fighter, Js.Max(0, ahead), dir, centre, side, from, fighter.Lift ?? 0, gathered);
             if (gathered)
             {
                 double[] velocity = RollCentreVelocity(fighter);
@@ -788,7 +797,7 @@ namespace Hacs.Sim.Physics
                     }
                 }
             }
-            return new PartTarget(roll.Targets[index], roll.Velocities[index]);
+            return new PartTarget { Target = roll.Targets[index], Velocity = roll.Velocities[index] };
         }
 
         /// <summary>
@@ -865,7 +874,7 @@ namespace Hacs.Sim.Physics
         private static string RollLost(World world, Fighter fighter, string reason)
         {
             SetDiveRoll(fighter, null);
-            Fall(world, fighter, reason);
+            Balance.Fall(world, fighter, reason);
             return "fell";
         }
 
@@ -883,15 +892,28 @@ namespace Hacs.Sim.Physics
             // He stands up over his feet.
             double[] feet = V3.Lerp(Point(fighter.X, P.LFoot), Point(fighter.X, P.RFoot), 0.5);
             fighter.Root = new[] { feet[0], feet[2] };
-            PlantFeet(fighter);
+            Feet.PlantFeet(fighter);
             string lead = model.Side > 0 ? "l" : "r";
-            RiseMargins margins = Rising.RiseMargins(t, fighter, 1, lead);
+            RiseMargins margins = Rising.RiseMargins(world, fighter, 1, lead);
             double seconds = (rise.Seconds.Stand * Rising.StagePace(t, margins.Stand) * (margins.Braced ? rise.BraceSlow : 1)) / fighter.Body.Gear.Foot;
             var from = new List<double[]>(P.Count);
             for (int index = 0; index < P.Count; index++) from.Add(Point(fighter.X, index));
             double carry = Js.Min(spec.CarryMost, spec.Carry * (model.Carried ?? model.V[0]));
-            // The source's rise here has `fromRoll: true` (:703), a key the census never saw.
-            throw CensusGap("fighter.rise.fromRoll", "diveroll.js:703 rollComeUp");
+            var risen = new Rise
+            {
+                Stage = "stand", T = carry * seconds, Elapsed = 0, Seconds = seconds, From = from, To = null, Roll = null, Lead = lead,
+                Braced = margins.Braced, Tries = 0, Margin = margins.Stand, Pushed = true,
+            };
+            SetFromRoll(risen, true);
+            fighter.Rise = risen;
+            // The event's `travelled: model.travelled` and `slam: model.slam` (:704) are keys SimEvent does not have (needs/c7-5a.md).
+            world.Events.Add(new SimEvent
+            {
+                Time = world.Time, Kind = "diveRollUp", Fighter = fighter.Id, Seconds = model.Elapsed, Effects = new List<string> { "rolls up onto his feet" },
+            });
         }
+
+        /// <summary>The rise's `fromRoll: true` (:703), the last key of its literal: Rise has no field for it (census gap).</summary>
+        private static void SetFromRoll(Rise rise, bool value) => throw CensusGap("fighter.rise.fromRoll", "diveroll.js:703 rollComeUp");
     }
 }

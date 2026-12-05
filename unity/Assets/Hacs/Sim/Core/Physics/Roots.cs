@@ -1,0 +1,547 @@
+// src/physics.js:5429-5876 (slice C7.3a): the stance's root, moved each step (moveRoot: the turn to face, the footwork's inertia, a run,
+// a walk, a charge, a sidestep, the slope, the pen, the press, the shove that carries the stance), and its helpers. Also the step's
+// Prelude phase (:5086-5118), whose per-man stages are moveRoot, updateTimers (Timers.cs), updateIntent (C7.3b's) and updateFeet
+// (Feet.cs). Calls into other slices' code go through RootsFeetPlaceholders until the lead joins them.
+using System;
+using System.Collections.Generic;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+
+namespace Hacs.Sim.Physics
+{
+    public static class Roots
+    {
+        /// <summary>physics.js:5691 PEN_LOOK, :5692 PEN_BACK.</summary>
+        private const double PenLook = 0.25;
+        private const double PenBack = 0.7;
+
+        private static double N(double? x) => x ?? double.NaN;
+
+        /// <summary>
+        /// The Prelude phase (physics.js:5086-5118): per man, the time out, the bleeding of a man gone, the horse's goal, the brace, his root,
+        /// his timers (on the pose's beat with the table on), then his intent, his feet, a jump's stance and the stance on terrain.
+        /// </summary>
+        public static void Prelude(World world, double dt)
+        {
+            List<Fighter> fighters = world.Fighters;
+            for (int i = 0; i < fighters.Count; i += 1)
+            {
+                Fighter fighter = fighters[i];
+                if (fighter.State == FighterStates.Out) fighter.OutFor = (fighter.OutFor ?? 0) + dt;
+                if (RootsFeetPlaceholders.Gone(fighter))
+                {
+                    // (Left lying, he bleeds on.)
+                    if (fighter.Dormant != true) Timers.BleedOn(world, fighter, dt);
+                    continue;
+                }
+                if (fighter.Mount != null) RootsFeetPlaceholders.GoalFromFootwork(world, fighter, dt);
+                // Set for horse, or getting into it or out of it (physics/setpoint.js).
+                if (fighter.Brace != null) RootsFeetPlaceholders.StepBrace(fighter, dt);
+                MoveRoot(world, fighter, dt);
+                // With the table on, a pose on foot has his timers run on his own beat, for the time since (TABLE_DUEL poseBeat).
+                double owed = (fighter.PoseOwed ?? 0) + dt;
+                if (RootsFeetPlaceholders.TableOn(world) && RootsFeetPlaceholders.TableDuelPoseBeat() && fighter.Detail == FighterDetails.Proxy && fighter.Mount == null)
+                {
+                    fighter.PoseOwed = owed;
+                    if (!RootsFeetPlaceholders.ProxyBeat(world, fighter)) continue;
+                }
+                fighter.PoseOwed = 0;
+                Timers.UpdateTimers(world, fighter, owed);
+                // A pose (a proxy) is worked out on its own beat, every WORLD.tiers.proxyEvery steps, for that long.
+                if (fighter.Detail == FighterDetails.Proxy && !RootsFeetPlaceholders.ProxyBeat(world, fighter)) continue;
+                double span = fighter.Detail == FighterDetails.Proxy ? dt * RootsFeetPlaceholders.ProxyEveryOf(fighter) : dt;
+                RootsFeetPlaceholders.UpdateIntent(world, fighter, span);
+                Feet.UpdateFeet(world, fighter, span);
+                // A jump under way holds the stance itself (crouch, flight, landing); otherwise, on terrain, the floor does.
+                if (JsValueRead.Truthy(fighter.Jump)) Feet.JumpStance(world, fighter, span);
+                if (fighter.Arena.Terrain != null)
+                {
+                    if (!JsValueRead.Truthy(fighter.Jump) && !JsValueRead.Truthy(fighter.Climbing)) Feet.GroundStance(world.Tables.Config, fighter, span);
+                    Feet.TrackAir(fighter, world.Time);
+                }
+            }
+        }
+
+        /// <summary>The legs' share of the footwork (:5491-5492, :5794-5795): leg strength for his weight, his joints.</summary>
+        private static double LegsOf(CfgWorld w, Fighter fighter)
+        {
+            double legRatio = fighter.Body.MotorForce[P.Pelvis] / (N(fighter.Body.MassKg) * w.Gravity);
+            return Js.Max(0.5, Js.Min(1.3, legRatio / w.LegStrengthTypical)) * (w.JointFootwork + (1 - w.JointFootwork) * (fighter.Body.Joints ?? 1));
+        }
+
+        /// <summary>moveRoot(world, fighter, dt) (:5429): the stance turned to face, driven and carried, and kept on the floor.</summary>
+        public static void MoveRoot(World world, Fighter fighter, double dt)
+        {
+            Config config = world.Tables.Config;
+            CfgWorld w = config.World;
+            Fighter opponent = RootsFeetPlaceholders.OpponentFor(world, fighter);
+            if (fighter.Mount != null)
+            {
+                // In the saddle: the horse carries him (seatRider); he turns his shoulders to his man or his mark.
+                double[] faced = fighter.FaceAt != null && world.Time < fighter.FaceAt.Until ? fighter.FaceAt.At : null;
+                RootsFeetPlaceholders.RiderFacing(fighter, fighter.Punch?.At ?? faced ?? (opponent != null ? RootsFeetPlaceholders.AimPoint(opponent, "body") : null), dt);
+                return;
+            }
+            if (fighter.State != FighterStates.Up)
+            {
+                fighter.RootVelocity = new double[] { 0, 0 };
+                return;
+            }
+            // On a scaling ladder: it carries his stance, up its rungs at a climb's pace (physics/ladders.js).
+            if (JsValueRead.Truthy(fighter.Climbing) && RootsFeetPlaceholders.ClimbLadder(world, fighter, dt)) return;
+            // A place he means to strike (faceAt, for a moment) first; then where he is going; then his man.
+            double[] facing = fighter.FaceAt != null && world.Time < fighter.FaceAt.Until ? fighter.FaceAt.At : null;
+            double[] facePoint = facing ?? fighter.GoTo ?? (opponent != null && fighter.FaceFoe != false ? RootsFeetPlaceholders.Point(opponent.X, P.Pelvis) : null);
+            // Among buildings, a man going for his man or a place he cannot walk to straight makes for the corner or the gate on the way round.
+            if (facing == null && facePoint != null && !JsValueRead.Truthy(fighter.Player) && (fighter.Move > 0 || fighter.Running == true) && world.Arena.Terrain != null && !RootsFeetPlaceholders.Stage(world))
+                facePoint = RootsFeetPlaceholders.WayOnFoot(world, fighter, facePoint, fighter.GoTo != null ? null : opponent) ?? facePoint;
+            // (How far round he has yet to turn to face it, rad: a runner slows for a turn he has begun, below.)
+            double toTurn = 0;
+            if (facePoint != null)
+            {
+                double[] from = RootsFeetPlaceholders.Point(fighter.X, P.Pelvis);
+                double[] to = facePoint;
+                // (A weapon art that turns the whole body away and back through the blow, `turn`: physics/arts.js artTurn.)
+                double desiredYaw = JsMath.Atan2(-(to[2] - from[2]), to[0] - from[0]) + RootsFeetPlaceholders.ArtTurn(fighter.Punch);
+                double turn = desiredYaw - fighter.Yaw;
+                turn = JsMath.Atan2(JsMath.Sin(turn), JsMath.Cos(turn));
+                toTurn = Math.Abs(turn);
+                // A man who cannot turn his head turns his whole body to follow, slowly.
+                double change = turn * Js.Min(1, dt * w.Footing.TurnRate * (fighter.Body.Gear.HeadLocked ? w.HeadLock.Turn : 1) * (fighter.Wading != null ? fighter.Wading.Act : 1));
+                if (fighter.Crawling == true)
+                {
+                    // On his knees he turns only as fast as his steps carry him round.
+                    CfgWorldCrawl spec = w.Crawl;
+                    double pace = Js.Min(1, JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]) / (spec.Speed * w.FootSpeed));
+                    double most = spec.TurnSpeed * Js.Max(spec.TurnOnSpot, pace) * dt;
+                    change = Js.Max(-most, Js.Min(most, change));
+                    fighter.CrawlTurn = change / Js.Max(dt, 1e-6) / spec.TurnSpeed;
+                }
+                Punch blow = fighter.Punch;
+                // A blow aimed by the line he runs (a couched lance: `holdHeading`) is not turned once it is going.
+                if (blow != null && blow.Spec.HoldHeading == true && blow.T >= N(blow.Spec.Windup)) change = 0;
+                // A blow launched (past its wind-up, till it is out) keeps its line: it turns after a man stepping off it only `strikeTurn` as fast.
+                else if (blow != null && blow.Spec.Kind == "strike" && blow.Spec.Path != "aim" && blow.T >= N(blow.Spec.Windup) && blow.T <= N(blow.Spec.ExtendUntil) && !JsValueRead.Truthy(RootsFeetPlaceholders.ArtTurn(blow))) change *= w.Evade.StrikeTurn;
+                // Running, his heading turns no faster than the floor can carry his path round (gait.js turnRateMost).
+                if ((fighter.Running == true && fighter.Rush == null && fighter.Crawling != true && fighter.Air != true) || fighter.GaitCarry == true)
+                {
+                    double most = GaitFns.TurnRateMost(config, fighter, JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1])) * dt;
+                    change = Js.Max(-most, Js.Min(most, change));
+                }
+                // Set for horse, the butt in the ground: he turns it by shifting his feet round it, slowly (physics/setpoint.js).
+                if (fighter.Brace != null) change = RootsFeetPlaceholders.BraceTurn(fighter, change);
+                fighter.Yaw += change;
+            }
+            // Footwork has inertia: the stance accelerates and brakes at what the legs can push (in the fight's footwork as quick as his leg muscle is).
+            double legs = LegsOf(w, fighter) * (RootsFeetPlaceholders.Walking(fighter) ? 1 : GaitFns.FootworkQuickness(config, fighter));
+            double[] forward = Yaw.Rotate(new double[] { 1, 0, 0 }, fighter.Yaw);
+            double drive = fighter.Move;
+            // A lunge: the legs drive the body in behind the point while it travels.
+            Punch punch = fighter.Punch;
+            if (punch != null && JsValueRead.Truthy(punch.Spec.Step) && !(punch.Load > 0) && !RootsFeetPlaceholders.OnKnees(fighter) && !JsValueRead.Truthy(punch.Low) && !punch.Planted
+                && punch.T >= N(punch.Spec.Windup) - (punch.Spec.StepLead ?? 0) && punch.T <= N(punch.Spec.ExtendUntil))
+                drive = Js.Max(drive, punch.Spec.Step.Value);
+            // A weapon art that steps back first (arts.js retreatDrive); a whip stroke at a man drawing out of reach (whip.js).
+            drive = RootsFeetPlaceholders.RetreatDrive(punch) ?? RootsFeetPlaceholders.RangeDrive(punch) ?? RootsFeetPlaceholders.WhipDrive(world, fighter) ?? drive;
+            // Running: as fast as his body runs (physics/gait.js): flat out in the player's run mode, a run's pace else, at the share asked.
+            double? runPace = null;
+            double walkSpeed = JsValueRead.Number(fighter.WalkSpeed) ?? double.NaN;
+            if (fighter.Running == true && fighter.Rush == null && fighter.Crawling != true)
+            {
+                bool sprint = JsValueRead.Truthy(fighter.RunMode);
+                runPace = Js.Max(0, fighter.Move) * (RootsFeetPlaceholders.QuadRunSpeed(fighter, sprint) ?? GaitFns.RunSpeed(config, fighter, sprint));
+                // A turn still to make slows him to the pace at which his grip carries him round it in `room` m (gait.js cornerPace).
+                double room = fighter.GoTo != null
+                    ? Js.Max(w.Gait.Corner.RoomLeast, Js.Min(w.Gait.Corner.Room, JsMath.Hypot(fighter.GoTo[0] - fighter.Root[0], fighter.GoTo[2] - fighter.Root[1])))
+                    : w.Gait.Corner.Room;
+                runPace = Js.Min(runPace.Value, GaitFns.CornerPace(config, fighter, toTurn, room));
+                // Running to a place (an AI man's goTo): no faster than he can stop there.
+                if (fighter.GoTo != null && !JsValueRead.Truthy(fighter.RunMode)) runPace = Js.Min(runPace.Value, ArrivalSpeed(config, fighter, JsMath.Hypot(fighter.GoTo[0] - fighter.Root[0], fighter.GoTo[2] - fighter.Root[1])));
+            }
+            else if (walkSpeed > 0 && fighter.Rush == null && fighter.Crawling != true && fighter.Punch == null && fighter.Defence == null)
+            {
+                // A walk at the pace the player chose (control.js walkPace), round a turn no faster than the floor carries him.
+                runPace = Js.Min(walkSpeed, GaitFns.CornerPace(config, fighter, toTurn));
+            }
+            // (The pace his legs are set for, a run's or a walk's: gait.js gaitKind.)
+            fighter.GaitWanted = runPace ?? 0;
+            // On his knees: slow, and no faster for trying.
+            if (fighter.Crawling == true) drive = Js.Max(-0.3, Js.Min(1, fighter.Move)) * w.Crawl.Speed;
+            // In the net: short steps, stumbling.
+            bool netted = JsValueRead.Truthy(fighter.Netted);
+            if (netted) drive *= world.Tables.Weapons.Net.Step;
+            if (netted && runPace != null) runPace *= world.Tables.Weapons.Net.Step;
+            // Set for horse (or getting into it or out of it): his feet are set, he takes no step (physics/setpoint.js).
+            if (fighter.Brace != null)
+            {
+                drive = 0;
+                runPace = null;
+            }
+            // Flinching from a near miss (physics/suppression.js): he does not go forward at its start, then by less as it passes.
+            if (fighter.Flinch > 0 && !JsValueRead.Truthy(fighter.Player))
+            {
+                double held = 1 - RootsFeetPlaceholders.NearMissHalt() * RootsFeetPlaceholders.FlinchShare(fighter);
+                if (drive > 0) drive *= held;
+                if (runPace != null) runPace *= held;
+            }
+            if (fighter.Rush != null)
+            {
+                // A charge (the bull rush of a bout, from a step or two away): at what the legs can reach in it.
+                fighter.Rush.T += dt;
+                drive = w.Rush.SpeedFactor;
+                // (On all fours, a gallop at the body's own pace: physics/quadruped.js quadRush.)
+                QuadRushFound galloping = RootsFeetPlaceholders.QuadRush(fighter);
+                if (galloping != null) drive = galloping.Speed / (w.FootSpeed * legs * fighter.Body.Gear.Foot);
+                if (fighter.Rush.T >= fighter.Rush.Duration) fighter.Rush = null;
+            }
+            // A sidestep (+ to the left), slower than stepping in or out.
+            double[] left = Yaw.Rotate(new double[] { 0, 0, 1 }, fighter.Yaw);
+            double side = fighter.Rush != null ? 0 : (fighter.Strafe ?? 0) * w.SidestepShare * (fighter.Crawling == true ? w.Crawl.Speed : 1) * (netted ? world.Tables.Weapons.Net.Step : 1);
+            // Off the line (a sidestep defence): one quick step to the side, as fast as his legs and gear let him.
+            if (fighter.Defence?.Name == "sidestep" && fighter.Rush == null && fighter.Crawling != true) side = fighter.Defence.Side * RootsFeetPlaceholders.SidestepStep() * (netted ? world.Tables.Weapons.Net.Step : 1);
+            // Step out (startEvade): a burst of the legs, hardest at its start, aside or back (a duck takes half a step back under it).
+            if (fighter.Defence?.Name == "evade" && fighter.Rush == null)
+            {
+                Defence evading = fighter.Defence;
+                double share = evading.T / evading.Seconds;
+                double burst = share < 0.6 ? 1 : Js.Max(0, (1 - share) / 0.4);
+                CfgWorldEvade rule = w.Evade;
+                // (evading.kind: the census's defence has no `kind`.)
+                string kind = RootsFeetPlaceholders.CensusGap<string>("Defence.kind", "physics.js:5560 moveRoot's step out");
+                if (kind == "aside")
+                {
+                    side = evading.Side * rule.Aside.Step * burst;
+                    drive = -rule.Aside.Back * burst;
+                }
+                else if (kind == "back")
+                {
+                    drive = -rule.Back.Step * burst;
+                    side = evading.Side * rule.Back.Aside * burst;
+                }
+                else if (kind == "duck") drive = -rule.Duck.Back * burst;
+            }
+            // Footwork in this outfit: free in trunks, stiff in a suit or in plate.
+            GearTraits gear = fighter.Body.Gear;
+            double footwork = w.FootSpeed * legs * gear.Foot;
+            double[] wanted = runPace == null
+                ? new[] { (forward[0] * drive + left[0] * side) * w.FootSpeed * legs * gear.Foot, (forward[2] * drive + left[2] * side) * w.FootSpeed * legs * gear.Foot }
+                : new[] { forward[0] * runPace.Value + left[0] * side * footwork, forward[2] * runPace.Value + left[2] * side * footwork };
+            // Spent in mud (or sludge), he goes no faster than his breathing pays for (fieldworks.js spentPace).
+            if (fighter.Stamina <= 0 && !RootsFeetPlaceholders.Overdraws(fighter)
+                && ((fighter.Mired != null && fighter.Mired.Sunk > 0) || (fighter.Wading != null && fighter.Wading.Mud) || RootsFeetPlaceholders.MiredByWater(fighter)) && fighter.Rush == null)
+            {
+                double sunk = fighter.Mired != null && fighter.Mired.Sunk > 0 ? fighter.Mired.Sunk : fighter.Wading?.Drag != null ? w.Spent.WadeSunk : 0;
+                double most = RootsFeetPlaceholders.SpentPace(fighter, sunk, w.StaminaRecovery * N(fighter.Body.Aerobic) * HeatFns.HeatRecovery(config, fighter));
+                double asked = JsMath.Hypot(wanted[0], wanted[1]);
+                if (asked > most)
+                {
+                    wanted[0] *= most / asked;
+                    wanted[1] *= most / asked;
+                }
+            }
+            // Flat out (a charge, a run), the slope's pull adds to his legs' drive down it and takes from it up it (downhillPull).
+            double downhill = 0;
+            double uphill = 1;
+            if (world.Arena.Terrain != null)
+            {
+                fighter.GroundSlope = SlopeUnder(config, fighter, fighter.GroundSlope);
+                if (fighter.Rush != null || runPace != null)
+                {
+                    double accel = fighter.Rush != null ? w.FootAcceleration * legs * gear.Accel * 1.6 : GaitFns.RunChange(config, fighter, 0, 1, 1);
+                    downhill = DownhillPull(config, fighter, wanted);
+                    double share = Js.Max(w.Gait.Least, 1 + downhill / accel);
+                    if (share >= 1)
+                    {
+                        wanted[0] *= share;
+                        wanted[1] *= share;
+                    }
+                    else uphill = share;
+                }
+            }
+            // On a stair or a steep slope he goes only as fast as his feet can climb (up or down) it.
+            if (world.Arena.Terrain != null)
+            {
+                double slowed = Js.Min(Js.Min(ClimbShare(config, fighter, wanted), uphill), LeashShare(world.Tables, fighter));
+                wanted[0] *= slowed;
+                wanted[1] *= slowed;
+            }
+            // Held to a pen (level mode: his spawn's `pen`): his steps stop at its edge. (fighter.spawn: never seen by the census.)
+            if (!fighter.Spawn.IsNullish) RootsFeetPlaceholders.CensusGap<bool>("Fighter.spawn", "physics.js:5606 moveRoot's pen");
+            // On fieldworks: a ditch's slope slows him as it is steep, and a step into a palisade or a wood's edge goes along it.
+            object works = RootsFeetPlaceholders.WorksOf(world.Arena);
+            if (works != null)
+            {
+                double[] kept = RootsFeetPlaceholders.StepOnWorks(works, fighter, wanted, world);
+                wanted[0] = kept[0];
+                wanted[1] = kept[1];
+            }
+            // His blade caught in a wolf-brush: its branches in his face, he does not get in on its bearer (physics/brush.js).
+            if (JsValueRead.Truthy(fighter.Caught))
+            {
+                double[] kept = RootsFeetPlaceholders.BrushKeepsOff(world, fighter, wanted);
+                wanted[0] = kept[0];
+                wanted[1] = kept[1];
+            }
+            // In a press (physics/press.js): his drive into the bodies before him, and no step back into one bearing on him.
+            RootsFeetPlaceholders.SetDrive(config, fighter, wanted, footwork);
+            RootsFeetPlaceholders.BlockStep(fighter, wanted, forward);
+            double change0 = wanted[0] - fighter.RootVelocity[0], change1 = wanted[1] - fighter.RootVelocity[1];
+            double size = JsMath.Hypot(change0, change1);
+            double speedNow = JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]);
+            // (A run let go carries on at a run's pace until he has braked to his footwork's.) `runPace !== null || (gaitCarry && ...)`:
+            // a falsy gaitCarry is the value, so one never set stays undefined (null here) and a false stays false.
+            fighter.GaitCarry = runPace != null ? true : fighter.GaitCarry == true ? speedNow > footwork * 1.05 : fighter.GaitCarry;
+            if (fighter.GaitCarry == true && fighter.Rush == null && fighter.Crawling != true && fighter.Air != true)
+            {
+                // Running, or carried on from a run: he gathers speed and brakes as his body can, and turns no sharper than his brake allows.
+                RunTowards(config, fighter, wanted, speedNow, dt);
+                if (downhill != 0 && !double.IsNaN(downhill) && speedNow > 0.1 && fighter.Air != true)
+                {
+                    fighter.RootVelocity[0] += (fighter.RootVelocity[0] / speedNow) * downhill * dt;
+                    fighter.RootVelocity[1] += (fighter.RootVelocity[1] / speedNow) * downhill * dt;
+                    double now = JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]);
+                    double most = JsMath.Hypot(wanted[0], wanted[1]);
+                    if (now > most && now > 1e-6)
+                    {
+                        fighter.RootVelocity[0] *= most / now;
+                        fighter.RootVelocity[1] *= most / now;
+                    }
+                }
+            }
+            else
+            {
+                // (A step out, startEvade, is the legs thrown into it as a charge is, harder still: WORLD.evade `accel`.)
+                QuadRushFound galloping = fighter.Rush != null ? RootsFeetPlaceholders.QuadRush(fighter) : null;
+                double limit = galloping != null
+                    ? galloping.Accel * dt
+                    : w.FootAcceleration * legs * gear.Accel * (fighter.Rush != null ? 1.6 : fighter.Crawling == true ? w.Crawl.Accel : fighter.Defence?.Name == "evade" ? w.Evade.Accel : 1) * dt;
+                // (Off the ground, the legs push on nothing.)
+                double scale = fighter.Air == true ? 0 : size > limit ? limit / size : 1;
+                fighter.RootVelocity[0] += change0 * scale;
+                fighter.RootVelocity[1] += change1 * scale;
+            }
+            Arena arena = world.Arena;
+            double margin = w.Footing.EdgeMargin;
+            double walkedFrom = fighter.Root[1];
+            double[] stoodAt = { fighter.Root[0], fighter.Root[1] };
+            fighter.Root[0] += fighter.RootVelocity[0] * dt;
+            fighter.Root[1] += fighter.RootVelocity[1] * dt;
+            // Toward a drop edge his own steps never take him past the floor's edge (he keeps off it, as at any edge).
+            if (arena.Drop != null) fighter.Root[1] = Js.Min(fighter.Root[1], Js.Max(arena.HalfZ - margin, walkedFrom));
+            // His own steps do not take him up or down a face of the works: he goes along it as far as it lets him.
+            if (works != null && RootsFeetPlaceholders.FaceBetween(works, stoodAt, fighter.Root) != 0)
+            {
+                double[] alongX = { fighter.Root[0], stoodAt[1] };
+                double[] alongZ = { stoodAt[0], fighter.Root[1] };
+                double[] kept = RootsFeetPlaceholders.FaceBetween(works, stoodAt, alongX) == 0 ? alongX : RootsFeetPlaceholders.FaceBetween(works, stoodAt, alongZ) == 0 ? alongZ : stoodAt;
+                fighter.RootVelocity = new[] { (kept[0] - stoodAt[0]) / Js.Max(dt, 1e-9), (kept[1] - stoodAt[1]) / Js.Max(dt, 1e-9) };
+                fighter.Root = new[] { kept[0], kept[1] };
+            }
+            double[] walked = { fighter.Root[0], fighter.Root[1] };
+            // A shove moves the stance too: the root drifts to where the pelvis was pushed.
+            double[] pelvis = RootsFeetPlaceholders.Point(fighter.X, P.Pelvis);
+            double[] rootPelvis = RootsFeetPlaceholders.ToWorld(fighter, fighter.Desired[P.Pelvis]);
+            double follow = Js.Min(1, dt * w.Footing.FollowPushed);
+            fighter.Root[0] += (pelvis[0] - rootPelvis[0]) * follow;
+            fighter.Root[1] += (pelvis[2] - rootPelvis[2]) * follow;
+            // ... a shove neither up a face nor down one, unless the ground beyond is a fall below him.
+            double shoved = works != null ? RootsFeetPlaceholders.FaceBetween(works, walked, fighter.Root) : 0;
+            if (shoved != 0 && !double.IsNaN(shoved))
+            {
+                double way0 = fighter.Root[0] - walked[0], way1 = fighter.Root[1] - walked[1];
+                double wayLength = JsMath.Hypot(way0, way1);
+                if (wayLength == 0 || double.IsNaN(wayLength)) wayLength = 1;
+                double reach = RootsFeetPlaceholders.FieldworksFaceReach() / wayLength;
+                double beyond = RootsFeetPlaceholders.ReliefAt(works, fighter.Root[0] + way0 * reach, fighter.Root[1] + way1 * reach);
+                if (shoved < 0 && N(fighter.Lift) - beyond > RootsFeetPlaceholders.FieldworksFaceDrop())
+                {
+                    Balance.Fall(world, fighter, "pushed off the edge");
+                    return;
+                }
+                fighter.Root = walked;
+            }
+            fighter.Root[0] = Js.Max(-(arena.HalfX - margin), Js.Min(arena.HalfX - margin, fighter.Root[0]));
+            // ... but a shove can: out across the strip to the edge and over it.
+            fighter.Root[1] = Js.Max(-(arena.HalfZ - margin), Js.Min(arena.Drop != null ? arena.Drop.At + w.Drop.Footing : arena.HalfZ - margin, fighter.Root[1]));
+            if (arena.Terrain != null) KeepClearOfSolids(config, arena.Terrain, fighter, OperativeOf(world, fighter));
+            if (works != null) RootsFeetPlaceholders.KeepRootOff(works, fighter, world);
+        }
+
+        /// <summary>keepToPen(pen, fighter, wanted, pace) (:5693): a man's wanted stance velocity kept to his pen, axis by axis.</summary>
+        public static void KeepToPen(double[] penAt, double[] penSize, Fighter fighter, double[] wanted, double pace)
+        {
+            for (int axis = 0; axis < 2; axis += 1)
+            {
+                double low = penAt[axis] - penSize[axis] / 2;
+                double high = penAt[axis] + penSize[axis] / 2;
+                double at = fighter.Root[axis];
+                if (at < low) wanted[axis] = Js.Max(wanted[axis], pace * PenBack);
+                else if (at > high) wanted[axis] = Js.Min(wanted[axis], -pace * PenBack);
+                else wanted[axis] = Js.Max((low - at) / PenLook, Js.Min((high - at) / PenLook, wanted[axis]));
+            }
+        }
+
+        /// <summary>arrivalSpeed(fighter, distance) (:5705): the speed (m/s) from which a runner stops in `distance` m, never under a walk.</summary>
+        private static double ArrivalSpeed(Config config, Fighter fighter, double distance) =>
+            Js.Max(config.World.FootSpeed, JsMath.Sqrt(2 * config.World.Gait.Arrive * GaitFns.RunChange(config, fighter, 1, 0, 1) * Js.Max(0, distance)));
+
+        /// <summary>The walk's or the run's change (:5719, :5736): walkChange for a chosen walk, runChange else.</summary>
+        private static double ChangeOf(Config config, Fighter fighter, double speed, double wanted, double dt) =>
+            JsValueRead.Number(fighter.WalkSpeed) > 0 ? GaitFns.WalkChange(config, fighter, speed, wanted, dt) : GaitFns.RunChange(config, fighter, speed, wanted, dt);
+
+        /// <summary>runTowards(fighter, wanted, speed, dt) (:5713): the stance's velocity changed towards `wanted` as a runner's can.</summary>
+        private static void RunTowards(Config config, Fighter fighter, double[] wanted, double speed, double dt)
+        {
+            double[] velocity = fighter.RootVelocity;
+            double wantedSpeed = JsMath.Hypot(wanted[0], wanted[1]);
+            if (speed < 0.1)
+            {
+                double c0 = wanted[0] - velocity[0], c1 = wanted[1] - velocity[1];
+                double size = JsMath.Hypot(c0, c1);
+                double limit = ChangeOf(config, fighter, speed, wantedSpeed, dt);
+                double scale = size > limit ? limit / size : 1;
+                velocity[0] += c0 * scale;
+                velocity[1] += c1 * scale;
+                return;
+            }
+            double ux = velocity[0] / speed;
+            double uz = velocity[1] / speed;
+            double change0 = wanted[0] - velocity[0], change1 = wanted[1] - velocity[1];
+            double along = change0 * ux + change1 * uz;
+            double across0 = change0 - along * ux, across1 = change1 - along * uz;
+            // Across his way (a turn) the floor gives what the foot and the leg hold; along it he gathers speed at his start and brakes at his brake.
+            double acrossMost = GaitFns.CorneringOf(config, fighter).Accel * dt;
+            double acrossSize = JsMath.Hypot(across0, across1);
+            double acrossScale = acrossSize > acrossMost ? acrossMost / acrossSize : 1;
+            double alongMost = ChangeOf(config, fighter, speed, speed + along, dt) * (along > 0 ? GaitFns.CornerShare(config, fighter, speed * (fighter.Turn ?? 0)) : 1);
+            double alongDone = Js.Max(-alongMost, Js.Min(alongMost, along));
+            velocity[0] += alongDone * ux + across0 * acrossScale;
+            velocity[1] += alongDone * uz + across1 * acrossScale;
+        }
+
+        /// <summary>leashShare(fighter) (:5748): on terrain, the share of the speed he wants that his feet can follow.</summary>
+        private static double LeashShare(Tables tables, Fighter fighter)
+        {
+            if (fighter.Air == true || fighter.RunPose > 0.5 || fighter.Feet == null || fighter.Feet.L.Lifted == true || fighter.Feet.R.Lifted == true) return 1;
+            double outside = Balance.OutsideBase(RootsFeetPlaceholders.Point(fighter.X, P.Pelvis), RootsFeetPlaceholders.Point(fighter.X, P.LFoot), RootsFeetPlaceholders.Point(fighter.X, P.RFoot));
+            Config config = tables.Config;
+            double reach = config.World.Balance.Reach * (fighter.Body.Lengths.Thigh + fighter.Body.Lengths.Shank) * BalanceFooting(tables, fighter);
+            CfgWorldTerrainLeash leash = config.World.Terrain.Leash;
+            double used = outside / reach;
+            return used <= leash.From ? 1 : Js.Max(0, 1 - (used - leash.From) / (leash.To - leash.From));
+        }
+
+        /// <summary>slopeUnder(fighter, into = [0, 0]) (:5761): the floor's slope under his stance (rise per metre along x and z), written into `into`.</summary>
+        private static double[] SlopeUnder(Config config, Fighter fighter, double[] into)
+        {
+            if (into == null) into = new double[] { 0, 0 };
+            TerrainData terrain = fighter.Arena.Terrain;
+            CfgWorldTerrain spec = config.World.Terrain;
+            double y = (fighter.Lift ?? 0) + spec.StepUp + spec.SlopeHeadroom;
+            double x = fighter.Root[0], z = fighter.Root[1];
+            double span = spec.SlopeSpan;
+            into[0] = Grade(terrain, spec, y, span, x + span, z, x - span, z);
+            into[1] = Grade(terrain, spec, y, span, x, z + span, x, z - span);
+            return into;
+        }
+
+        private static double Grade(TerrainData terrain, CfgWorldTerrain spec, double y, double span, double ax, double az, double bx, double bz)
+        {
+            double a = Terrain.FloorAt(terrain, ax, az, y);
+            double b = Terrain.FloorAt(terrain, bx, bz, y);
+            return Math.Abs(a - b) <= spec.SlopeMost ? (a - b) / (2 * span) : 0;
+        }
+
+        /// <summary>downhillPull(fighter, wanted) (:5783): the slope's pull along the way he wants to go: g sin θ of the grade that way (m/s², + down it).</summary>
+        private static double DownhillPull(Config config, Fighter fighter, double[] wanted)
+        {
+            double speed = JsMath.Hypot(wanted[0], wanted[1]);
+            double[] slope = fighter.GroundSlope;
+            if (speed < 1e-6 || slope == null) return 0;
+            // (Up a grade a run is stepped at, no more of it than that grade's: the climb past it is climbShare's.)
+            double grade = Js.Max(-config.World.RunMode.Stairs.Slope, -(slope[0] * wanted[0] + slope[1] * wanted[1]) / speed);
+            return (config.World.Gravity * grade) / JsMath.Sqrt(1 + grade * grade);
+        }
+
+        /// <summary>balanceFooting(fighter) (:5793): how well his legs hold him: strong legs, sound joints and legs, gear made for it, no net.</summary>
+        public static double BalanceFooting(Tables tables, Fighter fighter)
+        {
+            CfgWorld w = tables.Config.World;
+            double legs = LegsOf(w, fighter) * (1 - w.Balance.LegDamageCost * Js.Min(1, (fighter.LegDamage.L + fighter.LegDamage.R) / (2 * RootsFeetPlaceholders.LegCapacity())));
+            return legs * fighter.Body.Gear.Balance * (JsValueRead.Truthy(fighter.Netted) ? tables.Weapons.Net.Footing : 1) * (fighter.Mired != null ? fighter.Mired.Footing : 1);
+        }
+
+        /// <summary>SLOPE_FAN[k] (:5800): the turns (rad) from his way at which the floor's slope is looked at: 0, 0.6, -0.6.</summary>
+        private static double SlopeFan(int k) => k == 0 ? 0 : k == 1 ? 0.6 : -0.6;
+
+        /// <summary>climbShare(fighter, wanted) (:5808): on terrain, the share of the speed he wants that his feet can climb; keeps `runSlope`.</summary>
+        private static double ClimbShare(Config config, Fighter fighter, double[] wanted)
+        {
+            double speed = JsMath.Hypot(wanted[0], wanted[1]);
+            if (speed < 1e-6 || fighter.Air == true) return 1;
+            TerrainData terrain = fighter.Arena.Terrain;
+            CfgWorldTerrain spec = config.World.Terrain;
+            double y = (fighter.Lift ?? 0) + spec.StepUp + spec.SlopeHeadroom;
+            double here = Terrain.FloorAt(terrain, fighter.Root[0], fighter.Root[1], y);
+            // (Along his way, and a little to each side of it: a winding stair turns under him.)
+            double steepest = 0;
+            for (int k = 0; k < 3; k += 1)
+            {
+                double turn = SlopeFan(k);
+                double cos = JsMath.Cos(turn);
+                double sin = JsMath.Sin(turn);
+                double ux = (wanted[0] * cos - wanted[1] * sin) / speed;
+                double uz = (wanted[0] * sin + wanted[1] * cos) / speed;
+                double ahead = Terrain.FloorAt(terrain, fighter.Root[0] + ux * spec.SlopeSpan, fighter.Root[1] + uz * spec.SlopeSpan, y);
+                double behind = Terrain.FloorAt(terrain, fighter.Root[0] - ux * spec.SlopeSpan, fighter.Root[1] - uz * spec.SlopeSpan, y);
+                // (No floor one side, or a face of a ledge's height: not a slope. He walks to the edge, and off it.)
+                if (!(Math.Abs(ahead - here) <= spec.SlopeMost) || !(Math.Abs(here - behind) <= spec.SlopeMost)) continue;
+                steepest = Js.Max(steepest, Math.Abs(ahead - behind) / (2 * spec.SlopeSpan));
+            }
+            // (The run's step reads the slope: a stair is stepped, a flat is leapt along: updateFeet.)
+            fighter.RunSlope = steepest;
+            double rate = steepest * speed;
+            return rate > spec.Climb ? spec.Climb / rate : 1;
+        }
+
+        /// <summary>standingOn(fighter) (:5840): the height of the highest floor a man's feet are planted on or stepping to (never below his `lift`).</summary>
+        private static double StandingOn(Fighter fighter)
+        {
+            double height = fighter.Lift ?? 0;
+            if (fighter.Air == true || fighter.Feet == null) return height;
+            for (int s = 0; s < 2; s += 1)
+            {
+                Foot foot = s == 0 ? fighter.Feet.L : fighter.Feet.R;
+                double? floor = foot.Step != null ? foot.Step.FloorTo : foot.Floor;
+                if (floor != null && floor.Value > height) height = floor.Value;
+            }
+            return height;
+        }
+
+        /// <summary>operativeOf(world, fighter) (:5852): the man played: marked by the screen (`player`), or in a stage its first fighter.</summary>
+        private static bool OperativeOf(World world, Fighter fighter) => JsValueRead.Truthy(fighter.Player) || (RootsFeetPlaceholders.Stage(world) && fighter == world.Fighters[0]);
+
+        /// <summary>keepClearOfSolids(terrain, fighter, played = false) (:5858): on terrain, the stance's root kept out of the walls and ledge faces.</summary>
+        private static void KeepClearOfSolids(Config config, TerrainData terrain, Fighter fighter, bool played = false)
+        {
+            CfgWorldTerrain spec = config.World.Terrain;
+            // (The man played stands off the stone by more than the others: WORLD.terrain.playerClearance.)
+            double clearance = played ? spec.PlayerClearance : 0;
+            double radius = spec.BodyRadius;
+            double lift = fighter.Lift ?? 0;
+            double[] at = { fighter.Root[0], fighter.Root[1] };
+            // A face a foot can be put on (stepUp) is not a wall to him; in a jump's flight, only one his feet are nearly over (WORLD.jump.clear).
+            JumpState jump = JsValueRead.Truthy(fighter.Jump) ? Feet.JumpOf(fighter) : null;
+            double stepUp = jump != null && jump.Phase == "air" ? config.World.Jump.Clear : spec.StepUp;
+            if (!Terrain.PushOut(config, terrain, at, radius, lift + spec.Sag, lift + spec.Sag + spec.BodyHeight, stepUp, StandingOn(fighter) + spec.Sag, clearance)) return;
+            fighter.Root[0] = at[0];
+            fighter.Root[1] = at[1];
+            double into = fighter.RootVelocity[0] * terrain.Normal[0] + fighter.RootVelocity[1] * terrain.Normal[1];
+            if (into < 0)
+            {
+                fighter.RootVelocity[0] -= into * terrain.Normal[0];
+                fighter.RootVelocity[1] -= into * terrain.Normal[1];
+            }
+        }
+    }
+}

@@ -1,33 +1,15 @@
 using System.Collections.Generic;
+using Hacs.Sim.Engine;
 using Hacs.Sim.Physics;
 
 namespace Hacs.Sim.Tests
 {
-    /// <summary>Test double of body.js's BodyModel for press.js (IPressBody).</summary>
-    internal sealed class FakeBody : IPressBody
-    {
-        public double MassKg { get; set; }
-    }
-
     /// <summary>
-    /// A bare man for the leaf maths tests, as the JS tests' `{ id, state, body: { massKg }, knock, ... }` literals: implements the seams of overdraft.js and press.js
-    /// (IOverdraftFighter, IPressFighter) the engine's Fighter will implement.
+    /// A bare man for the overdraft tests, as the JS tests' `{ player, overdraw, stamina, ... }` literals: implements overdraft.js's seam
+    /// (IOverdraftFighter). press.js reads the engine's own Fighter since C7.4a (BareMan below).
     /// </summary>
-    internal sealed class FakeMan : IOverdraftFighter, IPressFighter
+    internal sealed class FakeMan : IOverdraftFighter
     {
-        public int Id { get; set; }
-        public string State { get; set; } = "up";
-        public FakeBody Body { get; set; }
-        IPressBody IPressFighter.Body => Body;
-        public bool Mount { get; set; }
-        public bool Crawling { get; set; }
-        public bool Air { get; set; }
-        public bool Dormant { get; set; }
-        public double[] GroundSlope { get; set; }
-        public PressRecord Press { get; set; }
-        public double[] Knock { get; set; }
-        public double[] RootVelocity { get; set; }
-
         public bool Player { get; set; }
         public bool Overdraw { get; set; }
         public double Stamina { get; set; } = 1;
@@ -37,10 +19,14 @@ namespace Hacs.Sim.Tests
         public double? Blackout { get; set; }
     }
 
-    /// <summary>Test double of the world for press.js (IPressWorld): `{ fighters }` and `press`.</summary>
-    internal sealed class FakeWorld : IPressWorld
+    /// <summary>The JS press tests' bare men and worlds, as the engine's own types (press.js reads them directly since C7.4a).</summary>
+    internal static class PressFakes
     {
-        public IReadOnlyList<IPressFighter> Fighters { get; set; }
-        public PressContacts Press { get; set; }
+        /// <summary>`{ id, state: 'up', body: { massKg }, knock: [0, 0, 0], rootVelocity: [0, 0], groundSlope }` (test/crowdpress.test.js man()).</summary>
+        public static Fighter BareMan(int id, double massKg, double[] slope = null) =>
+            new Fighter { Id = id, State = "up", Body = new BodyModel { MassKg = massKg }, Knock = new double[] { 0, 0, 0 }, RootVelocity = new double[] { 0, 0 }, GroundSlope = slope };
+
+        /// <summary>`{ fighters }`.</summary>
+        public static World WorldOf(List<Fighter> men) => new World { Fighters = men };
     }
 }

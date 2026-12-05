@@ -118,6 +118,14 @@ namespace Hacs.Sim.Tests
                             foreach (DataNode entry in step["expect"].Items) expect.Add(entry.Text());
                             Assert.That(actual, Is.EqualTo(expect), step.Path);
                             Assert.That(map.Count, Is.EqualTo(expect.Count));
+                            if (!map.JsObjectKeys)
+                            {
+                                // The slots walked without an enumerator: the same entries in the same order, a removed key's slot skipped.
+                                var slots = new List<string>();
+                                for (int slot = 0; slot < map.Slots; slot++)
+                                    if (map.TryAt(slot, out string key, out int value)) slots.Add(key + "=" + value);
+                                Assert.That(slots, Is.EqualTo(expect), step.Path + " (slots)");
+                            }
                             break;
                     }
                 }

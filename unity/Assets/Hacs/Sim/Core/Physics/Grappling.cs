@@ -491,11 +491,12 @@ namespace Hacs.Sim.Physics
         /// grappling.js:333 shoulderThrowOf: what a shoulder throw (judo's seoi nage) would do now: `lifts` false when his legs cannot take
         /// the load; else `speed` (m/s) the man leaves his back at, from `energy` (J) over the man's mass.
         /// </summary>
-        public static ShoulderThrowOutcome ShoulderThrowOf(Tables t, Fighter fighter, Fighter target)
+        public static ShoulderThrowOutcome ShoulderThrowOf(World world, Fighter fighter, Fighter target)
         {
+            Tables t = world.Tables;
             CfgWorldShoulderThrow spec = t.Config.World.ShoulderThrow;
             double strength = Js.Max(0.3, fighter.MotorScale);
-            RiseForces forces = Rising.RiseForces(t, fighter, strength);
+            RiseForces forces = Rising.RiseForces(world, fighter, strength);
             Sided<double> arm = forces.Arm, leg = forces.Leg;
             double weight = forces.Weight;
             double[] masses = target.Body.Masses;
@@ -518,7 +519,7 @@ namespace Hacs.Sim.Physics
         {
             Tables t = world.Tables;
             CfgWorldShoulderThrow spec = t.Config.World.ShoulderThrow;
-            ShoulderThrowOutcome throwOf = ShoulderThrowOf(t, fighter, target);
+            ShoulderThrowOutcome throwOf = ShoulderThrowOf(world, fighter, target);
             fighter.Clinch = null;
             if (!throwOf.Lifts)
             {
@@ -533,7 +534,7 @@ namespace Hacs.Sim.Physics
             // Turning about the thrower's facing, the top going the way he is thrown and down, the feet up and over.
             double[] axis = { up[1] * across[2] - up[2] * across[1], up[2] * across[0] - up[0] * across[2], up[0] * across[1] - up[1] * across[0] };
             double spin = throwOf.Speed / spec.Spin;
-            Fall(world, target, "thrown over the shoulder");
+            Balance.Fall(world, target, "thrown over the shoulder");
             double[] centre = Point(target.X, P.Pelvis);
             for (int index = 0; index < target.X.Length / 3; index++)
             {
@@ -621,7 +622,7 @@ namespace Hacs.Sim.Physics
             }
             // His legs gathered in towards the shooter, his trunk driven back over them.
             double[] away = V3.Normalize(new[] { at[0] - from[0], 0, at[2] - from[2] });
-            Fall(world, target, "taken down");
+            Balance.Fall(world, target, "taken down");
             for (int index = 0; index < target.X.Length / 3; index++)
             {
                 bool leg = index == P.LKnee || index == P.RKnee || index == P.LFoot || index == P.RFoot;

@@ -14,19 +14,6 @@ using Hacs.Sim.Engine;
 
 namespace Hacs.Sim.Physics
 {
-    /// <summary>`{ target, velocity }`: where the muscles drive a part (physics.js motorTarget's sources: standingTarget, riseTarget, diveRollTarget).</summary>
-    public sealed class PartTarget
-    {
-        public double[] Target;
-        public double[] Velocity;
-
-        public PartTarget(double[] target, double[] velocity)
-        {
-            Target = target;
-            Velocity = velocity;
-        }
-    }
-
     internal static class DownUpPlaceholders
     {
         // ---- stand-ins: the source's own code (physics.js, C7.1 Worlds) ----
@@ -54,10 +41,6 @@ namespace Hacs.Sim.Physics
 
         // ---- placeholders: other slices' functions ----
 
-        internal static Shares LimbShares(Fighter fighter) => throw new NotPortedException("physics.js:6816 limbShares (C7.2 Motors)");
-
-        internal static PartTarget StandingTarget(Fighter fighter, int index) => throw new NotPortedException("physics.js:6633 standingTarget (C7.2 Motors)");
-
         internal static double BodyHarm(Fighter fighter) => throw new NotPortedException("physics.js:11873 bodyHarm (C7.4b Debris)");
 
         internal static void AddDamage(Fighter fighter, string key, double deltaV, bool blocked, double toBone = 1) =>
@@ -67,10 +50,6 @@ namespace Hacs.Sim.Physics
 
         internal static void Wound(Fighter defender, string kind, double joules, string key, Fighter attacker) =>
             throw new NotPortedException("physics.js:10154 wound (C7.4b Wounds)");
-
-        internal static void Fall(World world, Fighter fighter, string reason) => throw new NotPortedException("physics.js:5368 fall (C7.3a Balance)");
-
-        internal static void PlantFeet(Fighter fighter) => throw new NotPortedException("physics.js:4130 plantFeet (C7.3b Intent)");
 
         internal static bool ArmGone(Fighter fighter, string side) => throw new NotPortedException("physics.js:4001 armGone (C7.3b Intent)");
 
@@ -99,9 +78,15 @@ namespace Hacs.Sim.Physics
         internal static void DrawStamina(Fighter fighter, double amount) =>
             throw new NotPortedException("overdraft.js:35 drawStamina: Fighter as IOverdraftFighter (C7.1 seam)");
 
-        /// <summary>audio/log.js:214 soundVoice; its callers here call it under `if (world.ear)` (HasEar), which no state holds.</summary>
-        internal static void SoundVoice(World world, Fighter fighter, string kind, double strength) =>
+        /// <summary>
+        /// audio/log.js:214 soundVoice: its first line, `if (!world.ear) return` (:215), is kept (as C7.5e's), so a world with no ear goes on
+        /// as the JS does; with an ear, the rest throws until audio is ported.
+        /// </summary>
+        internal static void SoundVoice(World world, Fighter fighter, string kind, double strength)
+        {
+            if (!HasEar(world)) return;
             throw new NotPortedException("audio/log.js:214 soundVoice (no slice yet)");
+        }
 
         internal static string SurfaceAt(World world, double x, double y, double z) => throw new NotPortedException("audio/surface.js:130 surfaceAt (no slice yet)");
 

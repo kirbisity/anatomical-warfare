@@ -1583,8 +1583,8 @@ namespace Hacs.Sim.Engine
         public double ScreenHeight;
     }
 
-    /// <summary>world.fighters[].body.gear.cover: 7 keys.</summary>
-    [JsKeys("armor,fists,hands,feet,also,head,aventail")]
+    /// <summary>world.fighters[].body.gear.cover: 8 keys.</summary>
+    [JsKeys("armor,fists,hands,feet,also,arms,head,aventail")]
     public sealed partial class Cover
     {
         public string Armor;
@@ -1592,6 +1592,8 @@ namespace Hacs.Sim.Engine
         public string Hands;
         public string Feet;
         [JsAny(typeof(TableMap<JsValue[][]>))] public JsValue Also;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        [Js(Optional = true)] public ArmTable Arms;
         public string Head;
         public string Aventail;
     }

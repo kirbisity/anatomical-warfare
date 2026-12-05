@@ -113,11 +113,12 @@ namespace Hacs.Sim.Physics
         /// rising.js:61 riseForces: what each limb can push with now (N), an arm through its hand, a leg through its foot, each as sound
         /// as it is (limbShares), at `strength` of the whole; and his weight with all he wears.
         /// </summary>
-        public static RiseForces RiseForces(Tables t, Fighter fighter, double strength = 1)
+        public static RiseForces RiseForces(World world, Fighter fighter, double strength = 1)
         {
+            Tables t = world.Tables;
             BodyModel body = fighter.Body;
             double[] force = body.MuscleForce ?? body.MotorForce;
-            Shares shares = LimbShares(fighter);
+            Shares shares = Motors.LimbShares(world, fighter);
             double pushShare = t.Config.World.Rise.PushShare;
             double Arm(string side) => (force[Hand(side)] + force[Elbow(side)]) * pushShare * Of(shares.Arm, side) * strength;
             double Leg(string side) => (force[P.Pelvis] * 0.5 + force[Knee(side)] + force[Foot(side)] * 0.5) * Of(shares.Leg, side) * strength;
@@ -133,12 +134,13 @@ namespace Hacs.Sim.Physics
         /// rising.js:76 riseMargins: what his limbs can do in each lifting stage over what it asks (WORLD.rise.asks). `lead` null is the
         /// source's default, the stronger leg.
         /// </summary>
-        public static RiseMargins RiseMargins(Tables t, Fighter fighter, double strength = 1, string lead = null)
+        public static RiseMargins RiseMargins(World world, Fighter fighter, double strength = 1, string lead = null)
         {
-            lead ??= StrongerLeg(fighter);
+            Tables t = world.Tables;
+            lead ??= StrongerLeg(world, fighter);
             CfgWorldRise spec = t.Config.World.Rise;
             // On ground that grips less (`fighter.mired.footing`), only that share of the push lifts him.
-            RiseForces forces = RiseForces(t, fighter, strength * (fighter.Mired?.Footing ?? 1));
+            RiseForces forces = RiseForces(world, fighter, strength * (fighter.Mired?.Footing ?? 1));
             Sided<double> arm = forces.Arm, leg = forces.Leg;
             double weight = forces.Weight;
             double arms = arm.L + arm.R;
@@ -159,9 +161,9 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>rising.js:97 strongerLeg: the leg he comes up on (a hurt one is the one he kneels on); the left if they are alike.</summary>
-        private static string StrongerLeg(Fighter fighter)
+        private static string StrongerLeg(World world, Fighter fighter)
         {
-            Shares shares = LimbShares(fighter);
+            Shares shares = Motors.LimbShares(world, fighter);
             return shares.Leg.R > shares.Leg.L + 0.05 ? "r" : "l";
         }
 
@@ -179,8 +181,9 @@ namespace Hacs.Sim.Physics
         /// rising.js:119 beginRise: the stages laid out from how he lies; he will rise facing the way his head lies from his hips.
         /// `fromKnees`: on his hands and knees already (crawling), he starts by bringing a foot through.
         /// </summary>
-        public static void BeginRise(Tables t, Fighter fighter, bool fromKnees = false)
+        public static void BeginRise(World world, Fighter fighter, bool fromKnees = false)
         {
+            Tables t = world.Tables;
             CfgWorldRise spec = t.Config.World.Rise;
             double[] pelvis = Point(fighter.X, P.Pelvis);
             double[] neck = Point(fighter.X, P.Neck);
@@ -201,7 +204,7 @@ namespace Hacs.Sim.Physics
             fighter.Root = new[] { pelvis[0] + heading[0] * ahead, pelvis[2] + heading[2] * ahead };
             List<double[]> from = NewPose();
             for (int index = 0; index < P.Count; index++) from[index] = Point(fighter.X, index);
-            string lead = StrongerLeg(fighter);
+            string lead = StrongerLeg(world, fighter);
             fighter.Rise = new Rise
             {
                 Stage = "gather", T = 0, Elapsed = 0, Seconds = spec.Seconds.Gather, From = from, To = TidyPose(fighter, from), Roll = null,
@@ -212,7 +215,7 @@ namespace Hacs.Sim.Physics
             if (fromKnees)
             {
                 fighter.Rise.Stage = "step";
-                fighter.Rise.To = Local(fighter, FootThrough(t, fighter, lead));
+                fighter.Rise.To = Local(fighter, FootThrough(world, fighter, lead));
                 fighter.Rise.Seconds = spec.Seconds.Step;
                 fighter.MotorScale = Js.Max(fighter.MotorScale, 0.8);
             }
@@ -268,8 +271,9 @@ namespace Hacs.Sim.Physics
         /// rising.js:189 rollAngle: the roll onto his front, the angle about the trunk that turns his chest to the floor; of the two ways
         /// round the shorter, unless he lies near enough flat on his back (WORLD.rise.roll).
         /// </summary>
-        private static double RollAngle(Tables t, Fighter fighter, List<double[]> at)
+        private static double RollAngle(World world, Fighter fighter, List<double[]> at)
         {
+            Tables t = world.Tables;
             TrunkFrame(at, out double[] axis, out double[] left, out double[] front);
             double[] floorward = V3.Sub(new double[] { 0, -1, 0 }, V3.Scale(axis, -axis[1]));
             if (V3.Length(floorward) < 1e-6) return 0;
@@ -292,7 +296,7 @@ namespace Hacs.Sim.Physics
             }
             // How far (m) his limbs lie to his left of his trunk.
             double lean = limbs / kg;
-            Shares shares = LimbShares(fighter);
+            Shares shares = Motors.LimbShares(world, fighter);
             double Cost(double turn)
             {
                 string side = SideDown(turn);
@@ -303,8 +307,9 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>rising.js:220 handsAndKnees: on hands and knees, in his own frame. A broken arm hangs; the other hand goes in under his chest.</summary>
-        private static List<double[]> HandsAndKnees(Tables t, Fighter fighter)
+        private static List<double[]> HandsAndKnees(World world, Fighter fighter)
         {
+            Tables t = world.Tables;
             CfgWorldRise spec = t.Config.World.Rise;
             Lengths L = fighter.Body.Lengths;
             double H = fighter.Body.HeightM.Value;
@@ -320,7 +325,7 @@ namespace Hacs.Sim.Physics
             output[P.Pelvis] = pelvis;
             output[P.Neck] = neck;
             output[P.Head] = V3.Add(neck, V3.Scale(V3.Normalize(V3.Add(along, new[] { 0, 0.25, 0 })), L.NeckToHead));
-            Shares shares = LimbShares(fighter);
+            Shares shares = Motors.LimbShares(world, fighter);
             bool oneArm = shares.Arm.L < 0.05 || shares.Arm.R < 0.05;
             for (int s = 0; s < 2; s++)
             {
@@ -341,9 +346,10 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>rising.js:253 footThrough: still on his hands and the rear knee, the lead foot brought through and planted under him.</summary>
-        private static List<double[]> FootThrough(Tables t, Fighter fighter, string lead)
+        private static List<double[]> FootThrough(World world, Fighter fighter, string lead)
         {
-            List<double[]> output = HandsAndKnees(t, fighter);
+            Tables t = world.Tables;
+            List<double[]> output = HandsAndKnees(world, fighter);
             Lengths L = fighter.Body.Lengths;
             double H = fighter.Body.HeightM.Value;
             double sign = lead == "l" ? 1 : -1;
@@ -417,16 +423,16 @@ namespace Hacs.Sim.Physics
             {
                 string rear = Other(rise.Lead);
                 if (index == Foot(rear)) DrawFootIn(t, fighter, rear == "l" ? fighter.Feet.L : fighter.Feet.R);
-                PartTarget standing = StandingTarget(fighter, index);
+                PartTarget standing = Motors.StandingTarget(t, fighter, index);
                 // His hands stay pressing on his knee until his legs are nearly straight.
                 double v = IsArm(index) && rise.Braced ? HandsOff(t, fighter) : Js.Min(1, rise.T / rise.Seconds);
-                return new PartTarget(V3.Lerp(rise.From[index], standing.Target, Ease(v)), V3.Scale(standing.Velocity, Ease(v)));
+                return new PartTarget { Target = V3.Lerp(rise.From[index], standing.Target, Ease(v)), Velocity = V3.Scale(standing.Velocity, Ease(v)) };
             }
             double seconds = rise.Seconds;
             double u = Js.Min(1, rise.T / seconds);
             double[] from = rise.From[index];
             double[] to = rise.Roll == null ? rise.To[index] : null;
-            if (to != null) return new PartTarget(V3.Lerp(from, to, Ease(u)), V3.Scale(V3.Sub(to, from), u < 1 ? EaseRate(u) / seconds : 0));
+            if (to != null) return new PartTarget { Target = V3.Lerp(from, to, Ease(u)), Velocity = V3.Scale(V3.Sub(to, from), u < 1 ? EaseRate(u) / seconds : 0) };
             // Rolling: the tidy pose turned about the trunk, a share of the way.
             double roll = rise.Roll.Value;
             double[] centre = V3.Lerp(rise.From[P.Pelvis], rise.From[P.Neck], 0.5);
@@ -435,9 +441,11 @@ namespace Hacs.Sim.Physics
             double[] offset = V3.Sub(from, centre);
             double[] target = V3.Add(centre, Joints.TurnAbout(offset, axis, angle));
             double rate = u < 1 ? (roll * EaseRate(u)) / seconds : 0;
-            return new PartTarget(
-                new[] { target[0], Js.Max(target[1], fighter.Radius[index] + (fighter.Lift ?? 0)), target[2] },
-                V3.Scale(V3.Cross(axis, Joints.TurnAbout(offset, axis, angle)), rate));
+            return new PartTarget
+            {
+                Target = new[] { target[0], Js.Max(target[1], fighter.Radius[index] + (fighter.Lift ?? 0)), target[2] },
+                Velocity = V3.Scale(V3.Cross(axis, Joints.TurnAbout(offset, axis, angle)), rate),
+            };
         }
 
         /// <summary>
@@ -484,8 +492,9 @@ namespace Hacs.Sim.Physics
         /// (or he has strained at it `patience` s more). Returns "stood" on his feet (on his knees, crawling), "beaten" when he could not
         /// get up, else null.
         /// </summary>
-        public static string UpdateRise(Tables t, Fighter fighter, double dt)
+        public static string UpdateRise(World world, Fighter fighter, double dt)
         {
+            Tables t = world.Tables;
             Rise rise = fighter.Rise;
             CfgWorldRise spec = t.Config.World.Rise;
             rise.T += dt;
@@ -534,38 +543,39 @@ namespace Hacs.Sim.Physics
             }
             if (rise.Stage == "gather")
             {
-                double angle = RollAngle(t, fighter, current);
-                if (System.Math.Abs(angle) > spec.RollFrom) Next(t, fighter, current, "roll", null, angle);
-                else Next(t, fighter, current, "push", Local(fighter, HandsAndKnees(t, fighter)));
+                double angle = RollAngle(world, fighter, current);
+                if (System.Math.Abs(angle) > spec.RollFrom) Next(world, fighter, current, "roll", null, angle);
+                else Next(world, fighter, current, "push", Local(fighter, HandsAndKnees(world, fighter)));
             }
             else if (rise.Stage == "roll")
             {
-                Next(t, fighter, current, "push", Local(fighter, HandsAndKnees(t, fighter)));
+                Next(world, fighter, current, "push", Local(fighter, HandsAndKnees(world, fighter)));
             }
             else if (rise.Stage == "push")
             {
                 if (JsTruth.Of(fighter.Crawling)) return "stood";
                 rise.Pushed = true;
-                Next(t, fighter, current, "step", Local(fighter, FootThrough(t, fighter, rise.Lead)));
+                Next(world, fighter, current, "step", Local(fighter, FootThrough(world, fighter, rise.Lead)));
             }
             else if (rise.Stage == "step")
             {
                 rise.Pushed = true;
                 // Whether his legs alone will stand him up, or his hands must press on his knee: as strong as he is now.
-                rise.Braced = RiseMargins(t, fighter, rise.Strength.Value, rise.Lead).Braced;
-                Next(t, fighter, current, "kneel", Local(fighter, Kneeling(t, fighter, rise.Lead, rise.Braced)));
+                rise.Braced = RiseMargins(world, fighter, rise.Strength.Value, rise.Lead).Braced;
+                Next(world, fighter, current, "kneel", Local(fighter, Kneeling(t, fighter, rise.Lead, rise.Braced)));
             }
             else if (rise.Stage == "kneel")
             {
-                Next(t, fighter, current, "stand", null);
+                Next(world, fighter, current, "stand", null);
             }
             else return "stood";
             return null;
         }
 
         /// <summary>updateRise's `next` (rising.js:419): on to `stage`, its time by the margin his limbs have in it.</summary>
-        private static void Next(Tables t, Fighter fighter, List<double[]> current, string stage, List<double[]> to, double? roll = null)
+        private static void Next(World world, Fighter fighter, List<double[]> current, string stage, List<double[]> to, double? roll = null)
         {
+            Tables t = world.Tables;
             CfgWorldRise spec = t.Config.World.Rise;
             Rise rise = fighter.Rise;
             double time = Seconds(spec.Seconds, stage);
@@ -575,7 +585,7 @@ namespace Hacs.Sim.Physics
             {
                 // Slower the nearer his limbs are to their limit in it, as strong as he is now (and slower again with his hands on his
                 // knee), and as his armour lets his limbs move (its footwork share).
-                RiseMargins margins = RiseMargins(t, fighter, rise.Strength.Value, rise.Lead);
+                RiseMargins margins = RiseMargins(world, fighter, rise.Strength.Value, rise.Lead);
                 margin = margins.Of(stage);
                 time *= (StagePace(t, margin.Value) * (rise.Braced && (stage == "kneel" || stage == "stand") ? spec.BraceSlow : 1)) / fighter.Body.Gear.Foot;
             }

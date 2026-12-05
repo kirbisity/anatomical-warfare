@@ -21,6 +21,7 @@ import { CHECK, writeGeneratedFile } from './genfile.mjs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { MIXED, anyAttribute, arrayType, boolType, dictType, nullishFlags, numberType, oneKind, stringType } from './jskinds.mjs';
+import { holds, parseType, readOwnedClasses } from './owned.mjs';
 
 export const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const coreDir = join(root, 'unity', 'Assets', 'Hacs', 'Sim', 'Core');
@@ -33,7 +34,7 @@ const isPlain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v) 
 const isIndexKey = (k) => /^(0|[1-9]\d*)$/.test(k) && Number(k) < 2 ** 32 - 1;
 const pascal = (key) => key[0].toUpperCase() + key.slice(1);
 const RESERVED = new Set(['Keys', 'Has', 'IsUndefined', 'Get', 'Field', 'Read', 'JsSpread', 'JsFields', 'SetKeys', 'SetSpreadKeys', 'Equals', 'GetType', 'ToString', 'GetHashCode', 'MemberwiseClone', 'Finalize', 'Json', 'Load',
-  'IsKey', 'SetKey', 'SetWithKeys', 'MarkUndefined', 'JsWith', 'JsLiteral', 'AfterRow']);
+  'IsKey', 'SetKey', 'SetWithKeys', 'MarkUndefined', 'JsWith', 'JsLiteral', 'AfterRow', 'JsDelete']);
 // PascalCase names the source scan bans (RULES.md: \bSingle\b, \bRandom\b) or that are C# keywords once capitalised: a Js prefix.
 const BANNED_NAMES = new Set(['Single', 'Random']);
 
@@ -60,7 +61,18 @@ function kindOf(v, path) {
 /**
  * spec: { module: 'src/weapons.js', moduleClass: 'WeaponsTables', namespace, out: 'Gear/WeaponsTables.g.cs', dataFile: 'weapons.json' | null,
  *   skip: [export names], names: { slot: ClassName }, maps: [slots], samples: { ClassName: { key: value } }, renames: { 'Class.key': Field },
- *   derived: { EXPORT: { type, expr } }, usings: [...], summary: 'doc line', partialClasses: { ClassName: 'base or modifiers' } }
+ *   derived: { EXPORT: { type, expr } }, usings: [...], summary: 'doc line', partialClasses: { ClassName: 'base or modifiers' },
+ *   (E3, one C# type per JS kind across generators:)
+ *   external: [{ generator, file, namespace, classes: [ClassName] }]: classes another generator writes (its C# output `file` under Core/):
+ *     an object this module's tables hold at a slot `names` gives one of these is read by that class's own reader, never declared here, and
+ *     every key and kind seen in such objects (at any depth) must be one the owner's class holds (the subset check, as gen-shape's; a
+ *     number at an integer field must be whole and in its range), or this throws, naming the key and the owner;
+ *   codeOnly: { 'Class.key': { type, why } }: a key no table holds that code puts on objects of the class, of a hand-written C# type (an
+ *     object the module makes: outfits.js's arm table); optional, and a table holding it throws at load;
+ *   widen: { 'Class.key': [values] }: values code puts at a key the tables also hold (a set's `blurb` of '' where its table's is an
+ *     object): typed with the tables' values, never in the data;
+ *   dispatch: true: the module class gets `RecordWith(record, changes)`, JsWith by a record's runtime class over every class here (no
+ *     reflection: the sim's code paths run under IL2CPP's stripping). }
  */
 export async function generateModule(spec) {
   const live = await import(pathToFileURL(join(root, spec.module)).href);
@@ -108,6 +120,14 @@ export async function generateModule(spec) {
     const kind = kindOf(value, path);
     slot.kinds.set(kind, (slot.kinds.get(kind) ?? 0) + 1);
     slot.count++;
+    // (For the external check: whether an owner's integer field holds every number here, the first one not a whole number and the range.)
+    if (kind === 'number') {
+      if (!Number.isInteger(value) || Object.is(value, -0)) slot.notWhole ??= value;
+      else {
+        slot.least = Math.min(slot.least ?? value, value);
+        slot.most = Math.max(slot.most ?? value, value);
+      }
+    }
     if (kind !== 'object' && kind !== 'array') return;
     if (path !== null && seen.has(value)) {
       const first = seen.get(value);
@@ -163,6 +183,89 @@ export async function generateModule(spec) {
       walk(value, `${className}.${key}`, null);
     }
   }
+  // Values code puts at a key the tables hold (`widen`): their kinds join the slot's, never the data.
+  for (const [slotId, values] of Object.entries(spec.widen ?? {})) {
+    const [className, key] = slotId.split('.');
+    if (!classes.get(className)?.keys.get(key)) throw new Error(`widen: ${slotId} is not a key the tables hold (samples)`);
+    for (const value of values) walk(value, slotId, null);
+  }
+  // Keys code puts on objects of a class, of a hand-written C# type (`codeOnly`): optional, never in the data.
+  const codeOnly = spec.codeOnly ?? {};
+  for (const slotId of Object.keys(codeOnly)) {
+    const [className, key] = slotId.split('.');
+    const cls = classes.get(className);
+    if (!cls) throw new Error(`codeOnly: no class ${className}`);
+    if (cls.keys.has(key)) throw new Error(`codeOnly: ${slotId} is a key the tables or samples hold already`);
+    cls.keys.set(key, 0);
+  }
+
+  // ---- classes another generator owns (`external`): read by the owner's class; every key and kind seen there is the owner's (subset check)
+  const externalOf = new Map(); // class name -> { generator, namespace, owner: { keys } }
+  for (const ext of spec.external ?? []) {
+    const owners = readOwnedClasses(coreDir, [ext.file]);
+    for (const name of ext.classes) {
+      const owner = owners.get(name);
+      if (!owner) throw new Error(`external: no class ${name} in ${ext.file} (${ext.generator})`);
+      externalOf.set(name, { generator: ext.generator, namespace: ext.namespace ?? owner.ns, owner, enums: owners.enums });
+    }
+  }
+  const subsetFailures = [];
+  /** The C# integer types a number can be (owned.mjs's scalars), by their ranges. */
+  const INTEGER_RANGES = { int: [-2147483648, 2147483647], uint: [0, 4294967295], short: [-32768, 32767], ushort: [0, 65535], byte: [0, 255], sbyte: [-128, 127] };
+  /** Whether a slot's values fit the owner's field type (`type`, owned.mjs parseType); failures listed at `where`. */
+  function checkSlotFits(slotId, type, where, generator) {
+    const slot = slots.get(slotId);
+    if (!slot) return;
+    for (const kind of slot.kinds.keys()) {
+      if (kind === 'undefined') continue;
+      if (kind === 'null') {
+        if (type.kind === 'scalar' && !type.nullable && type.name !== 'string') subsetFailures.push(`${where}: null; the owner's ${type.name} (${generator}) cannot hold it`);
+        continue;
+      }
+      if (kind === 'number' || kind === 'string' || kind === 'boolean') {
+        if (!holds(type, kind)) subsetFailures.push(`${where}: a ${kind}; the owner's type (${generator}) is ${JSON.stringify(type)}`);
+        else if (kind === 'number' && type.kind === 'scalar' && INTEGER_RANGES[type.name]) {
+          // An integer field holds whole numbers in its range only (the snapshot codec refuses the rest at load, as C# would truncate them).
+          const [lo, hi] = INTEGER_RANGES[type.name];
+          if (slot.notWhole !== undefined) subsetFailures.push(`${where}: ${Object.is(slot.notWhole, -0) ? '-0' : slot.notWhole}, not a whole number; the owner's ${type.name} (${generator}) cannot hold it`);
+          else if (slot.least < lo || slot.most > hi) subsetFailures.push(`${where}: ${slot.least < lo ? slot.least : slot.most}, outside the owner's ${type.name} (${generator})`);
+        }
+        continue;
+      }
+      let as = type;
+      if (as.kind === 'jsvalue') {
+        as = as.any.find((t) => (kind === 'object' ? ['class', 'tablemap'] : ['array']).includes(t.kind));
+        if (!as) {
+          subsetFailures.push(`${where}: a${kind === 'object' ? 'n object' : 'n array'}; the owner's JsValue (${generator}) names no such type ([JsAny])`);
+          continue;
+        }
+      }
+      if (kind === 'array') {
+        if (as.kind !== 'array') subsetFailures.push(`${where}: an array; the owner's type (${generator}) is ${JSON.stringify(as)}`);
+        else checkSlotFits(`${slotId}[]`, as.of, `${where}[]`, generator);
+      } else if (maps.has(slotId)) {
+        if (as.kind !== 'tablemap') subsetFailures.push(`${where}: a dictionary; the owner's type (${generator}) is ${JSON.stringify(as)}`);
+        else checkSlotFits(`${slotId}.*`, as.of, `${where}.*`, generator);
+      } else if (as.kind !== 'class' || as.name !== classOf(slotId)) {
+        subsetFailures.push(`${where}: an object of ${classOf(slotId)}; the owner's type (${generator}) is ${JSON.stringify(as)}`);
+      } else if (!externalOf.has(as.name)) {
+        subsetFailures.push(`${where}: an object of the owner's ${as.name} (${generator}): list it in external too (else it is declared twice)`);
+      }
+    }
+  }
+  for (const [name, ext] of externalOf) {
+    const cls = classes.get(name);
+    if (!cls) continue;
+    for (const key of cls.keys.keys()) {
+      const field = ext.owner.keys.get(key);
+      if (!field) {
+        subsetFailures.push(`${name}.${key}: the tables hold this key; ${name} (${ext.generator}) has no such key`);
+        continue;
+      }
+      checkSlotFits(`${name}.${key}`, parseType(field.type, field.any, ext.enums), `${name}.${key}`, ext.generator);
+    }
+  }
+  if (subsetFailures.length) throw new Error(`${spec.generator}: external classes: ${subsetFailures.length} keys or values the owners' classes do not hold:\n  ${subsetFailures.join('\n  ')}`);
 
   // ---- types: THE RULES are jskinds.mjs's (one module with gen-shape.mjs and gen-moves.mjs, slice E1), owner 'table'. Here: a number
   //   always there is double (starting NaN: absent reads NaN, as undefined does in arithmetic), else double?; Infinity, -Infinity, NaN and
@@ -204,6 +307,12 @@ export async function generateModule(spec) {
       return { cs: dictType(value.cs, { owner: 'table' }), read: (n, l, d) => `TableMap<${value.cs}>.Read(${n}, ${l}, ${reader(value.read, d)})` };
     }
     const cls = classOf(slotId);
+    // A class another generator owns (`external`): its own reader; named plainly where its namespace encloses this one's.
+    const ext = externalOf.get(cls);
+    if (ext) {
+      const plain = spec.namespace === ext.namespace || spec.namespace.startsWith(`${ext.namespace}.`);
+      return { cs: plain ? cls : `global::${ext.namespace}.${cls}`, read: (n, l) => `global::${ext.namespace}.${cls}.Read(${n}, ${l})` };
+    }
     // Qualified: a field can bear its class's name (loadout's KIT_ARMS is a TableMap<KitArms> named KitArms).
     return { cs: cls, read: (n, l) => `global::${spec.namespace}.${cls}.Read(${n}, ${l})` };
   }
@@ -213,6 +322,11 @@ export async function generateModule(spec) {
     const slot = slots.get(slotId);
     let name = spec.renames?.[slotId] ?? pascal(key);
     if (BANNED_NAMES.has(name)) name = `Js${name}`;
+    if (codeOnly[slotId]) {
+      // (Made in code only: a table holding it is a table this generator never saw.)
+      const attribute = `[Js("${key}"${E0_ATTRIBUTES ? ', Optional = true' : ''})]`;
+      return { key, field: name, attribute, cs: codeOnly[slotId].type, init: '', read: `v.IsNull ? (${codeOnly[slotId].type})null : throw new FormatException(v.Path + ": ${key} is made in code only (${codeOnly[slotId].why}): rerun unity/Tools~/${spec.generator}")` };
+    }
     const type = csTypeOf(slotId, everyObject && !slot.kinds.has('null') && !slot.kinds.has('undefined'));
     // E0's codec attributes (Snapshot.cs): [Js("key")] always; Optional and Undefined, and [JsAny] (the class an object in a JsValue field
     // is made as), where the tree's JsAttribute has them (E0's does; the one before E0's merge takes the key only: rerun after the merge).
@@ -228,6 +342,7 @@ export async function generateModule(spec) {
   const emit = (line = '') => out.push(line);
   const typeDescriptions = [];
   for (const cls of classes.values()) {
+    if (externalOf.has(cls.name)) continue;
     const fields = [];
     const memberNames = new Set([cls.name]);
     for (const [key, count] of cls.keys) {
@@ -286,6 +401,39 @@ export async function generateModule(spec) {
   emit(`        /// <summary>Builds the module's tables: <paramref name="readData"/> returns the text of a file of Sim/Data by its name.</summary>`);
   emit(`        public static ${spec.moduleClass} Load(Func<string, string> readData) =>`);
   emit(`            new ${spec.moduleClass}(${spec.dataFile ? `Data.Parse(readData("${spec.dataFile}"), "${spec.dataFile}")` : 'null'}, Data.Parse(Json, "${own}"));`);
+  if (spec.dispatch) {
+    // E3: JsWith by a record's runtime class (outfits.js paintedLook copies the pieces a path names, of whatever class), with no reflection.
+    emit();
+    emit('        /// <summary>');
+    emit('        /// JS <c>{ ...record, key: value, ... }</c> for a record of any class of this module, by its runtime class (its generated JsWith: no');
+    emit('        /// reflection). A value for a key the class holds as a JsValue may be given as the plain value (a string, a number, a bool, an object).');
+    emit('        /// </summary>');
+    emit('        public static TableRecord RecordWith(TableRecord record, params (string Key, object Value)[] changes)');
+    emit('        {');
+    emit('            switch (record)');
+    emit('            {');
+    for (const { cls, fields } of typeDescriptions) {
+      const any = fields.filter((f) => f.cs === MIXED).map((f) => `"${f.key}"`);
+      emit(`                case ${cls.name} r: return ${cls.name}.JsWith(r, ${any.length ? `AsJsValues(changes, ${any.join(', ')})` : 'changes'});`);
+    }
+    emit(`                default: throw new ArgumentException("${spec.moduleClass}.RecordWith: a " + (record?.GetType().Name ?? "null") + " is no class of ${spec.module}");`);
+    emit('            }');
+    emit('        }');
+    emit();
+    emit('        /// <summary>The changes with each value for one of <paramref name="keys"/> (a JsValue field) as a JsValue.</summary>');
+    emit('        private static (string Key, object Value)[] AsJsValues((string Key, object Value)[] changes, params string[] keys)');
+    emit('        {');
+    emit('            var made = new (string Key, object Value)[changes.Length];');
+    emit('            for (int i = 0; i < changes.Length; i++)');
+    emit('            {');
+    emit('                object v = changes[i].Value;');
+    emit('                if (!(v is JsValue) && Array.IndexOf(keys, changes[i].Key) >= 0)');
+    emit('                    v = v is string s ? JsValue.Of(s) : v is double d ? JsValue.Of(d) : v is bool b ? JsValue.Of(b) : JsValue.OfObject(v);');
+    emit('                made[i] = (changes[i].Key, v);');
+    emit('            }');
+    emit('            return made;');
+    emit('        }');
+  }
   emit('    }');
 
   for (const { cls, fields } of typeDescriptions) {
@@ -403,6 +551,33 @@ export async function generateModule(spec) {
     emit('                default: return null;');
     emit('            }');
     emit('        }');
+    if (mutable) {
+      // E3: `delete o.key` on an object the source changes in place (setHelmSlot's `delete outfit.helm`).
+      emit();
+      emit('        /// <summary>JS <c>delete o.key</c>: the key leaves Object.keys (the others keep their order) and its field takes its absent value.</summary>');
+      emit('        public void JsDelete(string key)');
+      emit('        {');
+      emit('            if (!Has(key)) return;');
+      emit('            var keys = new string[Keys.Count - 1];');
+      emit('            int undefinedCount = 0;');
+      emit('            for (int i = 0, k = 0; i < Keys.Count; i++)');
+      emit('            {');
+      emit('                if (Keys[i] == key) continue;');
+      emit('                keys[k++] = Keys[i];');
+      emit('                if (IsUndefined(Keys[i])) undefinedCount++;');
+      emit('            }');
+      emit('            var undefinedKeys = new string[undefinedCount];');
+      emit('            for (int i = 0, k = 0; i < keys.Length; i++) if (IsUndefined(keys[i])) undefinedKeys[k++] = keys[i];');
+      if (fields.length) {
+        emit('            switch (key)');
+        emit('            {');
+        for (const f of fields) emit(`                case "${f.key}": ${f.field} = ${undefinedOf(f)}; break;`);
+        emit('            }');
+      }
+      for (const statement of after) emit(`            ${statement}`);
+      emit('            SetKeys(keys, undefinedKeys);');
+      emit('        }');
+    }
     emit('    }');
   }
 
@@ -415,7 +590,7 @@ export async function generateModule(spec) {
   emit(`        private const string Json = @"${JSON.stringify(embedded).replace(/"/g, '""')}";`);
   emit('    }');
   emit('}');
-  writeGenerated(spec.generator, spec.out, `${out.join('\n')}\n`, `${order.length} tables, ${classes.size} classes, ${shared.length} shared, ${undefinedKeys.length} undefined`);
+  writeGenerated(spec.generator, spec.out, `${out.join('\n')}\n`, `${order.length} tables, ${typeDescriptions.length} classes${externalOf.size ? ` (and ${[...externalOf.keys()].filter((name) => classes.has(name)).length} of another generator's)` : ''}, ${shared.length} shared, ${undefinedKeys.length} undefined`);
 }
 
 /** Writes a generated file under Core/ in its own line endings (or with --check, exits 1 if the committed one differs, line endings aside). */
