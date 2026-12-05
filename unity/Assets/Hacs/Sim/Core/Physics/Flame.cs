@@ -269,12 +269,13 @@ namespace Hacs.Sim.Physics
         /// <summary>
         /// A man to carry the flamethrower (:129): his kit's weight cut to what he keeps on under the tanks (FLAME.keptKg) and the full tanks added,
         /// carried on his back (`packKg`: body.js, a load that costs him wind), a pistol for his sidearm. New inputs (`{ ...inputs, sidearm, outfit }`).
+        /// `memo`: the memos buildBody reads (the source's are the process's; here the world's, as Outfits' take them).
         /// </summary>
-        public static Body.BodyInputs WithTanks(Tables t, Body.BodyInputs inputs)
+        public static Body.BodyInputs WithTanks(Tables t, MemoTables memo, Body.BodyInputs inputs)
         {
             FlameTable spec = t.Flame;
             Body.BodyOutfit outfit = inputs.Outfit;
-            double own = BodyMassKgOf(t, Body.BodyInputs.JsWith(inputs, ("outfit", OutfitWith(outfit, ("extraMass", 0.0)))));
+            double own = BodyMassKgOf(t, memo, Body.BodyInputs.JsWith(inputs, ("outfit", OutfitWith(outfit, ("extraMass", 0.0)))));
             // `inputs.outfit?.extraMass ?? (OUTFITS[inputs.outfit?.kind] ? outfitOf(inputs).spec.extraMass : 0) ?? 0`.
             double? extra = outfit?.ExtraMass;
             if (extra == null) extra = outfit?.Kind != null && t.Outfits.Outfits.ContainsKey(outfit.Kind) ? OutfitSpecExtraMass(t, inputs) : 0;
@@ -1177,8 +1178,8 @@ namespace Hacs.Sim.Physics
         private static string SurfaceAt(World world, double x, double y, double z) =>
             throw new NotPortedException("audio/surface.js:130 surfaceAt (sim logic, read by flame.js:328 and :526; owner to be decided, after C7.5d)");
 
-        /// <summary>`buildBody(inputs).bodyMassKg` (body.js buildBody, withTanks :130).</summary>
-        private static double BodyMassKgOf(Tables t, Body.BodyInputs inputs) => throw new NotPortedException("body.js buildBody (C6b.3)");
+        /// <summary>`buildBody(inputs).bodyMassKg` (body.js buildBody, withTanks :130): Bodies.BuildBody with the memo the caller hands in (I1a pass b).</summary>
+        private static double BodyMassKgOf(Tables t, MemoTables memo, Body.BodyInputs inputs) => Bodies.BuildBody(t, t.Moves, memo, inputs).BodyMassKg ?? double.NaN;
 
         /// <summary>`outfitOf(inputs).spec.extraMass` (withTanks :131): Outfits.OutfitOf takes an IOutfitInputs, which BodyInputs is not yet (the D10 seam).</summary>
         private static double? OutfitSpecExtraMass(Tables t, Body.BodyInputs inputs) =>
