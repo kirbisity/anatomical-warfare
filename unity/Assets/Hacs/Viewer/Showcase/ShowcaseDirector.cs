@@ -54,6 +54,23 @@ namespace Hacs.Viewer.Showcase
 
         public void ConfigurePipeline(RenderPipelineAsset asset) => pipeline = asset;
 
+        // The URP twins of the shaders the viewer's renderers find by name (ShaderLookup): held here so that a player build has them.
+        [SerializeField] private Shader helmShader, armourShader, landShader, hiddenShader;
+        public void ConfigureShaders(Shader helm, Shader armour, Shader land, Shader hidden) { helmShader = helm; armourShader = armour; landShader = land; hiddenShader = hidden; }
+
+        // (a name the parity look finds, the showcase's twin of it; the plants not yet ported draw nothing)
+        private Shader Resolve(string name)
+        {
+            switch (name)
+            {
+                case "Hacs/Helm": return helmShader;
+                case "Hacs/Armour": return armourShader;
+                case "Hacs/Land": return landShader;
+                case "Hacs/Crowns": case "Hacs/Trunks": case "Hacs/Rocks": case "Hacs/Grass": return hiddenShader;
+                default: return Shader.Find(name);
+            }
+        }
+
         /// <summary>
         /// The showcase draws with its own quality level ("Showcase", whose render pipeline is the URP asset); the project's other levels, the parity look's, have none.
         /// The scene puts it on as it opens, and puts the level back when it closes.
@@ -70,6 +87,7 @@ namespace Hacs.Viewer.Showcase
             _qualityBefore = QualitySettings.GetQualityLevel();
             if (at >= 0) QualitySettings.SetQualityLevel(at, true);
             if (pipeline != null) QualitySettings.renderPipeline = pipeline;
+            ShaderLookup.Override = Resolve;
             viewer.Opened += OnOpened;
             viewer.AfterCameraPlaced = Place;
             var camera = viewer.ViewCamera;
@@ -105,6 +123,7 @@ namespace Hacs.Viewer.Showcase
         {
             if (!_begun) return;
             _begun = false;
+            ShaderLookup.Override = null;
             if (viewer != null)
             {
                 viewer.Opened -= OnOpened;

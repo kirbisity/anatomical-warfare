@@ -1,0 +1,116 @@
+// Hacs/Showcase/Armour: the parity armour shader's uniforms, cloth atlas and surface function (slice G4-W1c).
+// Written by Tools~/showcase-shaders.mjs out of the parity shader's own text: do not edit.
+TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
+
+        TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
+
+        TEXTURE2D(_OrmTex); SAMPLER(sampler_OrmTex);
+
+        TEXTURE2D(_Atlas); SAMPLER(sampler_Atlas);
+        float _Mode, _Metallic, _Roughness;
+        fixed4 _CordA, _CordB;
+        float4 _Plates, _AtlasInfo;
+
+        
+        // the official look's haze (HacsEnvLit.cginc; the classic look: unchanged)
+
+        // (The surface shader's analysis pass parses no structured buffers: it sees the bind pose, as Hacs/Skinned does.)
+
+        // The loose cloth's and the giving armour's sway (slice G4-W1 wire; Kit/SWAY-HOOK.md): src/clothsway.js SWAY_MOVE run after the skinning, by the
+        // man's ClothSwing (per bone, its swing and its hem, z mirrored by the upload), its clock, soft swing and wet, and the shared wind (way z mirrored).
+        // The mesh's uv4 is (clothSway, clothAir), uv5 clothFallOff and uv6 clothFallWay (z mirrored). Written in Unity's mirrored space, where a turn
+        // about an axis goes the other way round: the angle packed in clothFallWay.w is negated, the wind's cross-way is (way.y, 0, -way.x), and
+        // atan(z, x) of the rest point is read of its JS z. CLOTH_SWAY's and CLOTH_WIND's figures as the JS writes them in (toFixed(4)); the test
+        // ArmourDrawTests holds each to ClothSwing.Spec and ClothWind.
+
+
+        
+        
+        // a bone's turn from the bind pose (mat3 of bindMatrixInverse * getBoneMatrix(i) * bindMatrix: the loft's bind matrix is the identity)
+
+        
+        // detailtex.js clothDetailMaterial: the cell a vertex's uv names (detailmaps.js clothCellOf: u below zero, the column in negative thousands, the row in
+        // thousands) and the place in its tile, read with the unwrapped coordinates' gradients so the wrap at a tile's edge is seamless.
+        void clothAtlas(float2 uv, out float3 normal, out float shade, out float roughness)
+        {
+            float grid = _AtlasInfo.x, cell = _AtlasInfo.y, pad = _AtlasInfo.z, size = _AtlasInfo.w;
+            float col = -floor(uv.x / 1000.0) - 1.0;
+            float row = floor(uv.y / 1000.0);
+            float2 tile = float2(uv.x - 1000.0 * floor(uv.x / 1000.0), uv.y - 1000.0 * row);
+            float2 px = (float2(col, row) * cell + pad + frac(tile) * (cell - 2.0 * pad)) / size;
+            float2 scale = (cell - 2.0 * pad) / size;
+            float4 t = tex2Dgrad(_Atlas, px, ddx(tile) * scale, ddy(tile) * scale);
+            float2 xy = t.xy * 2.0 - 1.0;
+            normal = normalize(float3(xy, sqrt(max(0.0, 1.0 - dot(xy, xy)))));
+            shade = t.z;
+            roughness = t.w;
+        }
+
+        void surf(HacsInput IN, inout SurfaceOutputStandard o)
+        {
+            float3 paint = IN.color.rgb * UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb;
+            float3 normal = float3(0, 0, 1);
+            float metal = _Metallic, rough = _Roughness, occlusion = 1;
+            float3 albedo = paint;
+            if (_Mode > 1.5 && _Mode < 2.5)
+            {
+                float4 a = tex2D(_MainTex, IN.uv_MainTex);
+                float4 n = tex2D(_BumpMap, IN.uv_MainTex);
+                float4 orm = tex2D(_OrmTex, IN.uv_MainTex);
+                normal = normalize(n.xyz * 2.0 - 1.0);
+                float3 tile = a.rgb;
+                if (_Plates.x > 0.0)
+                {
+                    // a laced tile's plates each a little lighter or darker than the next, and their lacing likewise (detailtex.js ARMOUR_PLATE_TONES)
+                    float2 plate = floor(IN.uv_MainTex * _Plates.xy);
+                    float tone = frac(sin(dot(plate, float2(12.9898, 78.233))) * 43758.5453) * 2.0 - 1.0;
+                    float laceTone = frac(sin(dot(plate, float2(39.3468, 11.135))) * 24634.6345) * 2.0 - 1.0;
+                    albedo = tile * paint * (1.0 + tone * 0.12);
+                    float3 cordA = _CordA.rgb * (1.0 + laceTone * 0.16), cordB = _CordB.rgb * (1.0 + laceTone * 0.16);
+                    albedo = lerp(albedo, cordA * tile, a.a);
+                    albedo = lerp(albedo, cordB * tile, n.a);
+                }
+                else albedo = tile * paint;
+                occlusion = orm.r;
+                rough = _Roughness * orm.g;
+                metal = _Metallic * orm.b;
+            }
+            else if (_Mode > 2.5)
+            {
+                float shade, r;
+                clothAtlas(IN.uv_MainTex, normal, shade, r);
+                albedo = paint * shade;
+                rough = _Roughness * r;
+            }
+            o.Albedo = albedo;
+            o.Normal = float3(normal.xy, normal.z * (IN.facing > 0 ? 1.0 : -1.0));
+            o.Metallic = metal;
+            o.Smoothness = 1.0 - saturate(rough);
+            o.Occlusion = occlusion;
+            o.Alpha = 1;
+        }
+
+void HacsSurface(Varyings i, inout HacsSurf s)
+{
+    HacsInput IN = (HacsInput)0;
+    IN.uv_MainTex = i.uv.xy;
+    IN.uv_Albedo = i.uv.xy;
+    IN.color = i.color;
+    IN.vcolor = i.color;
+    IN.pbr = i.uv1.xy;
+    IN.worldPos = i.positionWS;
+    IN.facing = s.facing;
+    SurfaceOutputStandard o = (SurfaceOutputStandard)0;
+    o.Occlusion = 1;
+    o.Normal = float3(0, 0, 1);
+    surf(IN, o);
+    s.albedo = o.Albedo;
+    s.metallic = o.Metallic;
+    s.smoothness = o.Smoothness;
+    s.occlusion = o.Occlusion;
+    s.emission = o.Emission;
+    s.normalTS = o.Normal;
+    s.useTS = 1;
+    // (polished plate and the tiles' metal: a clear coat over them where the look has one)
+    s.coat = (_Mode > 0.5 && _Mode < 2.5 && o.Metallic > 0.4) ? 0.6 : 0;
+}

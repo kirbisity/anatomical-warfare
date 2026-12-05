@@ -153,7 +153,7 @@ namespace Hacs.Viewer.Env.Plants
 
         private Material Make(string shader)
         {
-            Shader found = Shader.Find(shader);
+            Shader found = ShaderLookup.Find(shader);
             if (found == null) throw new InvalidOperationException("Shader " + shader + " is not in the project");
             var material = new Material(found) { hideFlags = HideFlags.HideAndDontSave };
             owned.Add(material);

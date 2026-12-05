@@ -1,21 +1,39 @@
-// Writes the showcase look's URP shaders (Assets/Hacs/Viewer/Showcase/Shaders/*.shader): the four passes URP wants of an opaque shader (ForwardLit,
+// Writes the showcase look's URP shaders (Assets/Hacs/Viewer/Showcase/Shaders/*.shader and *.g.hlsl): the four passes URP wants of an opaque shader (ForwardLit,
 // ShadowCaster, DepthOnly, DepthNormals) are the same in each, and ShaderLab has no way to share a pass, so they are written from here. Each shader's own
 // part is its HacsSurface function (what the surface is: albedo, metal, smoothness, wrap, sheen); the lighting is HacsUrpForward.hlsl's.
+//
+// Two kinds of shader. The round-1 ones (Skinned, Horse, Instanced, Props, Ground, Overlay) are written by hand below. The ones of the faces, helmets and armour
+// (Face, Helm, Armour) are READ OUT OF THE PARITY SHADERS: their Properties block, their uniforms, helper functions, surface function and (the armour's) sway
+// vertex function are cut from Viewer/Shaders/Hacs{Face,Helm,Armour}.shader as they stand, and only the lighting (a Unity surface shader's lighting function, hacsFinal,
+// the Input struct, the instancing block) is left to URP. A parity shader that changes its surface changes its showcase twin by running this; a parity shader that
+// gains a property, or a vertex stream, the showcase twin does not take makes --check fail (see checkInputs).
 //   node unity/Tools~/showcase-shaders.mjs          write
-//   node unity/Tools~/showcase-shaders.mjs --check  fail unless the files on disk are what this writes (line endings ignored)
+//   node unity/Tools~/showcase-shaders.mjs --check  fail unless the files on disk are what this writes (line endings ignored), and every parity shader's inputs are taken
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'Assets', 'Hacs', 'Viewer', 'Showcase', 'Shaders');
+const viewer = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'Assets', 'Hacs', 'Viewer');
+const dir = path.join(viewer, 'Showcase', 'Shaders');
 const I = '            ';
 
 function gen(name, defs, props, surf, o = {}) {
+  const cull = o.cull ? '            Cull Off\n' : '';
+  const body = o.include
+    ? `            #include "${o.include}"`
+    : `            TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
+            float4 _MainTex_TexelSize;
+            float _Gain;
+${props}
+            void HacsSurface(Varyings i, inout HacsSurf s)
+            {
+${surf}
+            }`;
   const forward = `        Pass
         {
             Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
-${o.blend ? `            Blend SrcAlpha OneMinusSrcAlpha
+${cull}${o.blend ? `            Blend SrcAlpha OneMinusSrcAlpha
             ZWrite Off
             Offset -2, -2
 ` : ''}            HLSLPROGRAM
@@ -28,18 +46,11 @@ ${o.blend ? `            Blend SrcAlpha OneMinusSrcAlpha
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
-            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
+${o.pragmas ?? ''}            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
 ${defs}
             #define HACS_PASS_FORWARD
             #include "HacsUrp.hlsl"
-            TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
-            float4 _MainTex_TexelSize;
-            float _Gain;
-${props}
-            void HacsSurface(Varyings i, inout HacsSurf s)
-            {
-${surf}
-            }
+${body}
             #include "HacsUrpForward.hlsl"
             ENDHLSL
         }
@@ -48,7 +59,7 @@ ${surf}
         {
             Name "ShadowCaster"
             Tags { "LightMode" = "ShadowCaster" }
-            ZWrite On
+${cull}            ZWrite On
             ZTest LEqual
             ColorMask 0
             HLSLPROGRAM
@@ -66,7 +77,7 @@ ${defs}
         {
             Name "DepthOnly"
             Tags { "LightMode" = "DepthOnly" }
-            ZWrite On
+${cull}            ZWrite On
             ColorMask R
             HLSLPROGRAM
             #pragma target 4.5
@@ -82,7 +93,7 @@ ${defs}
         {
             Name "DepthNormals"
             Tags { "LightMode" = "DepthNormals" }
-            ZWrite On
+${cull}            ZWrite On
             HLSLPROGRAM
             #pragma target 4.5
             #pragma vertex DepthVertex
@@ -94,14 +105,15 @@ ${defs}
             ENDHLSL
         }
 `;
+  const properties = o.properties ?? `        _MainTex ("Image", 2D) = "white" {}
+        _Color ("Colour", Color) = (1, 1, 1, 1)
+        _Gain ("Gain", Float) = 1`;
   return `// ${name}: the showcase look's shader (slice S1, Universal Render Pipeline), written by Tools~/showcase-shaders.mjs; see HacsUrp.hlsl. Not part of the parity look.
 Shader "${name}"
 {
     Properties
     {
-        _MainTex ("Image", 2D) = "white" {}
-        _Color ("Colour", Color) = (1, 1, 1, 1)
-        _Gain ("Gain", Float) = 1
+${properties}
     }
     SubShader
     {
@@ -112,15 +124,184 @@ ${forward}${o.blend ? '' : others}    }
 `;
 }
 
+// ---------------------------------------------------------------- reading the parity shaders
+
+const lines = (s) => s.replace(/\r\n/g, '\n');
+const parityText = (name) => lines(fs.readFileSync(path.join(viewer, 'Shaders', `Hacs${name}.shader`), 'utf8'));
+const cgOf = (text) => {
+  const a = text.indexOf('CGPROGRAM'), b = text.indexOf('ENDCG');
+  if (a < 0 || b < a) throw new Error('no CGPROGRAM block');
+  return text.slice(a + 'CGPROGRAM'.length, b);
+};
+const propertiesOf = (text) => {
+  const a = text.indexOf('Properties'), b = text.indexOf('SubShader');
+  const open = text.indexOf('{', a), close = text.lastIndexOf('}', b);
+  return text.slice(open + 1, close).replace(/^\n/, '').replace(/\n\s*$/, '');
+};
+const propertyNames = (text) => [...propertiesOf(text).matchAll(/^\s*(\w+)\s*\(/gm)].map((m) => m[1]);
+
+function blockAt(text, start) {
+  // the text of a block from `start` to its closing brace (and a `;` after a struct), by brace matching
+  let at = text.indexOf(start);
+  if (at < 0) throw new Error('the parity shader no longer has: ' + start);
+  let open = text.indexOf('{', at), depth = 0, i = open;
+  for (; i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}' && --depth === 0) break;
+  }
+  let end = i + 1;
+  if (text[end] === ';') end++;
+  return { from: at, to: end, text: text.slice(at, end) };
+}
+function cut(text, start) {
+  const b = blockAt(text, start);
+  return text.slice(0, b.from) + text.slice(b.to).replace(/^\n/, '');
+}
+const dropLines = (text, re) => text.split('\n').filter((l) => !re.test(l)).join('\n');
+function samplers(text) {
+  // sampler2D a, b, c;  ->  TEXTURE2D(a); SAMPLER(sampler_a); ...
+  return text.replace(/^(\s*)sampler2D\s+([^;]+);/gm, (m, ind, names) =>
+    names.split(',').map((n) => n.trim()).map((n) => `${ind}TEXTURE2D(${n}); SAMPLER(sampler${n});`).join('\n'));
+}
+
+// The surface part of a parity surface shader: its helpers and its surf, ready for the HLSL of URP.
+function surfaceOf(text, remove) {
+  let cg = cgOf(text);
+  cg = dropLines(cg, /^\s*#(pragma|include)/);
+  for (const start of ['struct Input', ...remove]) cg = cut(cg, start);
+  cg = cg.replace(/\bInput\b/g, 'HacsInput');
+  // the instancing block of a surface shader: the URP shader has its own (Props, in HacsUrp.hlsl)
+  cg = cg.replace(/^\s*UNITY_INSTANCING_BUFFER_START\(Props\)[\s\S]*?UNITY_INSTANCING_BUFFER_END\(Props\)\n/m, '');
+  cg = samplers(cg);
+  return cg.replace(/\n{3,}/g, '\n\n').trim();
+}
+
+const SHIM = `
+void HacsSurface(Varyings i, inout HacsSurf s)
+{
+    HacsInput IN = (HacsInput)0;
+    IN.uv_MainTex = i.uv.xy;
+    IN.uv_Albedo = i.uv.xy;
+    IN.color = i.color;
+    IN.vcolor = i.color;
+    IN.pbr = i.uv1.xy;
+    IN.worldPos = i.positionWS;
+    IN.facing = s.facing;
+    SurfaceOutputStandard o = (SurfaceOutputStandard)0;
+    o.Occlusion = 1;
+    o.Normal = float3(0, 0, 1);
+    surf(IN, o);
+    s.albedo = o.Albedo;
+    s.metallic = o.Metallic;
+    s.smoothness = o.Smoothness;
+    s.occlusion = o.Occlusion;
+    s.emission = o.Emission;
+    s.normalTS = o.Normal;
+    s.useTS = 1;
+`;
+
+const header = (what) => `// ${what}\n// Written by Tools~/showcase-shaders.mjs out of the parity shader's own text: do not edit.\n`;
+
+const generated = {}; // the files this writes: name -> text
+
+// ---- Hacs/Face (HacsFace.shader): the photo head's skin
+{
+  const p = parityText('Face');
+  let surf = surfaceOf(p, ['void hacsFinal', 'void vert(inout appdata_full v)', 'half4 LightingHacsSkin(', 'void LightingHacsSkin_GI(']);
+  generated['HacsFaceSurf.g.hlsl'] = header('Hacs/Showcase/Face: the parity face shader\'s uniforms, helpers and surface function (slice G5a, G5c).') + surf + '\n' + SHIM + `    s.skin = 1;
+#ifndef _PAINTED
+    // (the sun let a way through the skin: LightingHacsSkin's wrap, the look's own wrap in HacsUrpForward.hlsl)
+    s.wrap = _Scatter;
+    s.wrapTint = half3(1, 1, 1);
+#endif
+}
+`;
+  generated['Face.shader'] = gen('Hacs/Showcase/Face', '', '', '', { include: 'HacsFaceSurf.g.hlsl', properties: propertiesOf(p), pragmas: `${I}#pragma multi_compile _ _PAINTED\n` });
+}
+
+// ---- Hacs/Helm (HacsHelm.shader): the helmets, plumes, crests and scabbards
+{
+  const p = parityText('Helm');
+  const surf = surfaceOf(p, ['void hacsFinal', 'void vert(inout appdata_full v, out Input o)']);
+  generated['HacsHelmSurf.g.hlsl'] = header('Hacs/Showcase/Helm: the parity helmet shader\'s uniforms and surface function (slice G4-W2).') + surf + '\n' + SHIM +
+    `    // (the lacquer of a war mask, the polished steel: a clear coat over them where the look has one)
+    s.coat = (_Mode > 1.5 && _Mode < 2.5) ? 1 : (o.Metallic > 0.2 ? 0.5 : 0);
+}
+`;
+  generated['Helm.shader'] = gen('Hacs/Showcase/Helm', `${I}#define HACS_INST_COLOR`, '', '', { include: 'HacsHelmSurf.g.hlsl', properties: propertiesOf(p) });
+}
+
+// ---- Hacs/Armour (HacsArmour.shader): the lofted armour's parts, with the cloth's sway
+{
+  const p = parityText('Armour');
+  const cg = cgOf(p);
+  const defines = cg.split('\n').filter((l) => /^\s*#define (SWAY_|WIND_|BONE_CHEST)/.test(l)).map((l) => l.trim());
+  const uniforms = cg.split('\n').filter((l) => /^\s*float4? _Cloth/.test(l)).map((l) => l.trim());
+  if (defines.length < 10 || uniforms.length < 4) throw new Error('the armour shader no longer has its sway constants or uniforms');
+  const struct = blockAt(cg, 'struct appdata_armour').text.replace(/^\s*UNITY_VERTEX_INPUT_INSTANCE_ID\n/m, '');
+  const turned = blockAt(cg, 'float3 clothTurned(').text;
+  const boneTurn = blockAt(cg, 'float3x3 boneTurn(').text;
+  let vert = blockAt(cg, 'void vert(inout appdata_armour v)').text;
+  vert = vert.replace('void vert(', 'void HacsArmourVert(').replace(/^\s*UNITY_SETUP_INSTANCE_ID\(v\);\n/m, '').replace(/^\s*#(ifndef SHADER_TARGET_SURFACE_ANALYSIS|endif)\n/gm, '');
+  generated['HacsArmourSway.g.hlsl'] = header('Hacs/Showcase/Armour: the parity armour shader\'s sway of loose cloth and giving armour (src/clothsway.js SWAY_MOVE), run after the GPU skinning.') + `
+${defines.join('\n')}
+
+${uniforms.join('\n')}
+
+${struct}
+
+${turned}
+
+${boneTurn}
+
+${vert}
+
+void HacsArmourSkin(Attributes a, inout float3 p, inout float3 n, inout float4 tan)
+{
+    appdata_armour v;
+    v.vertex = float4(p, 1);
+    v.tangent = tan;
+    v.normal = n;
+    v.texcoord = a.uv;
+    v.texcoord1 = a.uv1;
+    v.texcoord2 = a.bones;
+    v.texcoord3 = a.weights;
+    v.texcoord4 = a.uv4;
+    v.texcoord5 = a.uv5;
+    v.texcoord6 = a.uv6;
+    v.color = a.color;
+    HacsArmourVert(v);
+    p = v.vertex.xyz;
+    n = v.normal;
+    tan = v.tangent;
+}
+`;
+  // what the parity vertex function reads must be what the URP Attributes carry (uv0 to uv6, the tangent, the bones in uv2 and uv3)
+  const reads = new Set([...vert.matchAll(/\bv\.(\w+)/g)].map((m) => m[1]));
+  for (const r of reads) if (!['vertex', 'tangent', 'normal', 'texcoord2', 'texcoord3', 'texcoord4', 'texcoord5', 'texcoord6'].includes(r))
+    throw new Error('the armour shader\'s vertex function reads v.' + r + ', which the showcase twin does not carry');
+  const surf = surfaceOf(p, ['struct appdata_armour', 'void hacsFinal', 'float3 clothTurned(', 'float3x3 boneTurn(', 'void vert(inout appdata_armour v)'])
+    .split('\n').filter((l) => !/^\s*#define (SWAY_|WIND_|BONE_CHEST)/.test(l) && !/^\s*float4? _Cloth/.test(l) && !/^\s*#(ifndef|endif)/.test(l) && !/StructuredBuffer<float4> _Bones/.test(l)).join('\n');
+  generated['HacsArmourSurf.g.hlsl'] = header('Hacs/Showcase/Armour: the parity armour shader\'s uniforms, cloth atlas and surface function (slice G4-W1c).') + surf + '\n' + SHIM +
+    `    // (polished plate and the tiles' metal: a clear coat over them where the look has one)
+    s.coat = (_Mode > 0.5 && _Mode < 2.5 && o.Metallic > 0.4) ? 0.6 : 0;
+}
+`;
+  generated['Armour.shader'] = gen('Hacs/Showcase/Armour', `${I}#define HACS_SKINNED\n${I}#define HACS_INST_COLOR\n${I}#define HACS_ARMOUR`, '', '', { include: 'HacsArmourSurf.g.hlsl', properties: propertiesOf(p), cull: true });
+}
+
+// ---------------------------------------------------------------- the round-1 shaders, by hand
+
 const files = {
   // bodies: skin with a soft wrap that scatters red, a faint sheen of the skin's oil
   'Skinned.shader': gen('Hacs/Showcase/Skinned', `${I}#define HACS_SKINNED\n${I}#define HACS_INST_COLOR`, '',
-`${I}    s.albedo = UNITY_ACCESS_INSTANCED_PROP(HacsInst, _Color).rgb;
+`${I}    s.albedo = UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb;
 ${I}    s.metallic = 0;
 ${I}    s.smoothness = 0.38;
 ${I}    s.wrap = 0.5;
 ${I}    s.wrapTint = half3(1.0, 0.62, 0.5);
-${I}    s.sheen = 0.15;`),
+${I}    s.sheen = 0.15;
+${I}    s.skin = 1;`),
   // horses: the coat image x the painted colour x the gain, a satin coat with a grazing sheen
   'Horse.shader': gen('Hacs/Showcase/Horse', `${I}#define HACS_SKINNED`, '',
 `${I}    float3 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv.xy).rgb * i.color.rgb * _Gain;
@@ -132,15 +313,16 @@ ${I}    s.wrapTint = half3(0.9, 0.55, 0.4);
 ${I}    s.sheen = 0.9;`),
   // flat pieces (arena features, the figures' rods, hills): a satin paint
   'Instanced.shader': gen('Hacs/Showcase/Instanced', `${I}#define HACS_INST_COLOR`, '',
-`${I}    s.albedo = UNITY_ACCESS_INSTANCED_PROP(HacsInst, _Color).rgb;
+`${I}    s.albedo = UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb;
 ${I}    s.metallic = 0;
 ${I}    s.smoothness = 0.3;`),
   // weapons and shields: albedo in the vertex colour (alpha: how much of it the side's colour takes), smoothness in uv.x, metalness in uv.y
   'Props.shader': gen('Hacs/Showcase/Props', `${I}#define HACS_INST_COLOR`, '',
-`${I}    float3 side = UNITY_ACCESS_INSTANCED_PROP(HacsInst, _Color).rgb;
+`${I}    float3 side = UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb;
 ${I}    s.albedo = i.color.rgb * lerp(float3(1, 1, 1), side, i.color.a);
 ${I}    s.metallic = saturate(i.uv.y);
-${I}    s.smoothness = saturate(i.uv.x) * 0.93;`),
+${I}    s.smoothness = saturate(i.uv.x) * 0.93;
+${I}    s.coat = s.metallic > 0.5 ? 0.5 : 0;`),
   // the ground: the painted speckle with a broad patchiness, and a detail normal made of the speckle's own light and dark (a height), so that it catches the sun
   'Ground.shader': gen('Hacs/Showcase/Ground', `${I}#define HACS_INST_COLOR`, '',
 `${I}    float2 uv = i.uv.xy;
@@ -150,22 +332,52 @@ ${I}    float h = dot(t, 0.3333);
 ${I}    float hx = dot(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv + float2(e.x, 0)).rgb, 0.3333);
 ${I}    float hz = dot(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv + float2(0, e.y)).rgb, 0.3333);
 ${I}    float patch = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv * 0.043 + 0.37).g;
-${I}    float4 tint = UNITY_ACCESS_INSTANCED_PROP(HacsInst, _Color);
+${I}    float4 tint = UNITY_ACCESS_INSTANCED_PROP(Props, _Color);
 ${I}    s.albedo = t * tint.rgb * lerp(0.8, 1.14, patch);
 ${I}    s.normalWS = normalize(s.normalWS + half3(h - hx, 0, h - hz) * 7.0);
 ${I}    s.metallic = 0;
 ${I}    s.smoothness = 0.08 + 0.12 * h;`),
   // the track laid over the field: the same, blended
   'Overlay.shader': gen('Hacs/Showcase/Overlay', `${I}#define HACS_INST_COLOR`, '',
-`${I}    float4 c = UNITY_ACCESS_INSTANCED_PROP(HacsInst, _Color);
+`${I}    float4 c = UNITY_ACCESS_INSTANCED_PROP(Props, _Color);
 ${I}    s.albedo = c.rgb;
 ${I}    s.alpha = c.a;
 ${I}    s.metallic = 0;
 ${I}    s.smoothness = 0.1;`, { blend: true }),
 };
+Object.assign(generated, files);
 
-let bad = 0;
-for (const [name, text] of Object.entries(files)) {
+// ---------------------------------------------------------------- what each showcase twin must take of its parity shader
+
+// Every property a parity shader declares must be taken by its showcase twin (named in its text), but those listed here, each with the reason it is not.
+const parityOf = {
+  'Skinned.shader': { parity: 'Skinned', ignore: {} },
+  'Horse.shader': { parity: 'Horse', ignore: {} },
+  'Instanced.shader': { parity: 'Instanced', ignore: {} },
+  'Props.shader': { parity: 'Props', ignore: { _Sheen: 'URP has real reflections: the metals are metal, not held part way (the parity look holds them for want of a sky)' } },
+  'Ground.shader': { parity: 'Ground', ignore: {} },
+  'Overlay.shader': { parity: 'Overlay', ignore: {} },
+  'Face.shader': { parity: 'Face', ignore: {} },
+  'Helm.shader': { parity: 'Helm', ignore: { _Sheen: 'the same: the metals are metal' } },
+  'Armour.shader': { parity: 'Armour', ignore: {} },
+};
+function checkInputs() {
+  let bad = 0;
+  for (const [file, { parity, ignore }] of Object.entries(parityOf)) {
+    const twin = (generated[file] + (file === 'Face.shader' ? generated['HacsFaceSurf.g.hlsl'] : '') + (file === 'Helm.shader' ? generated['HacsHelmSurf.g.hlsl'] : '') +
+      (file === 'Armour.shader' ? generated['HacsArmourSurf.g.hlsl'] + generated['HacsArmourSway.g.hlsl'] : '')).replace(/^\s*\/\/.*$/gm, '');
+    for (const name of propertyNames(parityText(parity))) {
+      if (name in ignore) continue;
+      // the twin takes a property if its HLSL names it (instanced or a uniform): a property of the Properties block alone is not taken
+      const hlsl = twin.slice(twin.indexOf('HLSLPROGRAM'));
+      if (!new RegExp(`\\b${name}\\b`).test(hlsl)) { console.error(`Hacs/Showcase/${path.basename(file, '.shader')} does not take ${parity}'s property ${name}`); bad++; }
+    }
+  }
+  return bad;
+}
+
+let bad = checkInputs();
+for (const [name, text] of Object.entries(generated)) {
   const file = path.join(dir, name);
   if (process.argv.includes('--check')) {
     const disk = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') : null;

@@ -16,6 +16,7 @@ namespace Hacs.Viewer.Showcase.Tests
         private static readonly string[] Shaders =
         {
             "Hacs/Showcase/Skinned", "Hacs/Showcase/Horse", "Hacs/Showcase/Instanced", "Hacs/Showcase/Props", "Hacs/Showcase/Ground", "Hacs/Showcase/Overlay", "Hacs/Showcase/SkyHidden",
+            "Hacs/Showcase/Face", "Hacs/Showcase/Helm", "Hacs/Showcase/Armour",
         };
 
         [Test]
@@ -25,9 +26,7 @@ namespace Hacs.Viewer.Showcase.Tests
             {
                 Shader shader = Shader.Find(name);
                 Assert.NotNull(shader, name);
-                var errors = new StringBuilder();
-                foreach (ShaderMessage message in ShaderUtil.GetShaderMessages(shader))
-                    if (message.severity == UnityEditor.Rendering.ShaderCompilerMessageSeverity.Error) errors.Append(message.platform).Append(" line ").Append(message.line).Append(": ").Append(message.message).Append('\n');
+                string errors = Editor.ShaderCompile.Errors(shader);   // (compiles every variant now: Unity 6 compiles on first use)
                 Assert.IsFalse(ShaderUtil.ShaderHasError(shader), name + ":\n" + errors);
             }
         }

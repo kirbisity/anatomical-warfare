@@ -302,6 +302,9 @@ namespace Hacs.Viewer
         private void StandLand(EnvRig rig)
         {
             if (LandPlaces.Find(_spec.Place) == null) return;
+            // (the land's shader first: a look with none, the showcase's before its land is ported, draws neither land nor plants)
+            Shader landShader = ShaderLookup.Find("Hacs/Land");
+            if (landShader == null) return;
             double[] sun = rig.Air.Sun;
             string key = _spec.Place + "|" + _spec.HalfX + "|" + _spec.HalfZ + "|" + sun[0] + "|" + sun[1] + "|" + sun[2] + (NoPlants ? "|bare" : "");
             // (index.js envFillSteps: the footprints, the planting for the day's sun, then the near map with the planted shadows, once: the place's one land)
@@ -313,9 +316,7 @@ namespace Hacs.Viewer
             }
             if (!_lands.TryGetValue(key, out LandView land))
             {
-                Shader shader = Shader.Find("Hacs/Land");
-                if (shader == null) return;
-                land = new LandView(_spec.Place, LieArena.Of(_spec.HalfX, _spec.HalfZ), shader, _root.parent, sun, plants?.Shadows, plants?.Footprints);
+                land = new LandView(_spec.Place, LieArena.Of(_spec.HalfX, _spec.HalfZ), landShader, _root.parent, sun, plants?.Shadows, plants?.Footprints);
                 _lands[key] = land;
             }
             Land = land;

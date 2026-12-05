@@ -41,7 +41,7 @@ Shader "Hacs/Showcase/Ground"
                 float hx = dot(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv + float2(e.x, 0)).rgb, 0.3333);
                 float hz = dot(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv + float2(0, e.y)).rgb, 0.3333);
                 float patch = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv * 0.043 + 0.37).g;
-                float4 tint = UNITY_ACCESS_INSTANCED_PROP(HacsInst, _Color);
+                float4 tint = UNITY_ACCESS_INSTANCED_PROP(Props, _Color);
                 s.albedo = t * tint.rgb * lerp(0.8, 1.14, patch);
                 s.normalWS = normalize(s.normalWS + half3(h - hx, 0, h - hz) * 7.0);
                 s.metallic = 0;

@@ -35,12 +35,13 @@ Shader "Hacs/Showcase/Skinned"
 
             void HacsSurface(Varyings i, inout HacsSurf s)
             {
-                s.albedo = UNITY_ACCESS_INSTANCED_PROP(HacsInst, _Color).rgb;
+                s.albedo = UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb;
                 s.metallic = 0;
                 s.smoothness = 0.38;
                 s.wrap = 0.5;
                 s.wrapTint = half3(1.0, 0.62, 0.5);
                 s.sheen = 0.15;
+                s.skin = 1;
             }
             #include "HacsUrpForward.hlsl"
             ENDHLSL

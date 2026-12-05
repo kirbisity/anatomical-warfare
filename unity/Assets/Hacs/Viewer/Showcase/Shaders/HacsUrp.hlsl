@@ -21,14 +21,14 @@
 StructuredBuffer<float4> _Bones;
 #endif
 
-UNITY_INSTANCING_BUFFER_START(HacsInst)
+UNITY_INSTANCING_BUFFER_START(Props)
 #ifdef HACS_INST_COLOR
     UNITY_DEFINE_INSTANCED_PROP(float4, _Color)
 #endif
 #ifdef HACS_SKINNED
     UNITY_DEFINE_INSTANCED_PROP(float, _BoneBase)
 #endif
-UNITY_INSTANCING_BUFFER_END(HacsInst)
+UNITY_INSTANCING_BUFFER_END(Props)
 
 struct Attributes
 {
@@ -36,6 +36,13 @@ struct Attributes
     float3 normalOS   : NORMAL;
     float4 uv         : TEXCOORD0;
     float4 color      : COLOR;
+    float4 tangent    : TANGENT;
+    float4 uv1        : TEXCOORD1;
+#ifdef HACS_ARMOUR
+    float4 uv4        : TEXCOORD4;
+    float4 uv5        : TEXCOORD5;
+    float4 uv6        : TEXCOORD6;
+#endif
 #ifdef HACS_SKINNED
     float4 bones      : TEXCOORD2;
     float4 weights    : TEXCOORD3;
@@ -51,6 +58,8 @@ struct Varyings
     float4 uv         : TEXCOORD2;
     float4 color      : TEXCOORD3;
     float  fogFactor  : TEXCOORD4;
+    float4 uv1        : TEXCOORD5;
+    float4 tangentWS  : TEXCOORD6;
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 
@@ -67,12 +76,39 @@ struct HacsSurf
     half  wrap;
     half  sheen;        // a grazing sky sheen (a horse's coat)
     half  alpha;        // 1, but for the track laid over the field
+    half3 normalTS;     // a tangent space normal (the mesh's tangents), used where useTS is 1
+    half  useTS;
+    half  facing;       // 1 on a front face, -1 on a back face
+    half  skin;         // 1 on skin: the look profile's subsurface wrap and sweat apply
+    half  coat;         // 0 to 1: a clear coat over the paint (lacquer, polished plate): the look profile's switch applies
 };
 
-void HacsSkin(Attributes a, inout float3 p, inout float3 n)
+// The shaders written out of a parity shader's own surface function (Face, Helm, Armour) keep its text: these give it the names it had under Unity's surface shaders.
+half3 GammaToLinearSpace(half3 sRGB) { return sRGB * (sRGB * (sRGB * 0.305306011 + 0.682171111) + 0.012522878); }  // UnityCG.cginc's
+#define fixed half
+#define fixed2 half2
+#define fixed3 half3
+#define fixed4 half4
+#define tex2D(tex, uv) SAMPLE_TEXTURE2D(tex, sampler##tex, uv)
+#define tex2Dgrad(tex, uv, dx, dy) SAMPLE_TEXTURE2D_GRAD(tex, sampler##tex, uv, dx, dy)
+struct HacsInput { float2 uv_MainTex; float2 uv_Albedo; float4 color; float4 vcolor; float2 pbr; float3 worldPos; half facing; };
+struct SurfaceOutputStandard { half3 Albedo; half3 Normal; half3 Emission; half Metallic; half Smoothness; half Occlusion; half Alpha; };
+
+// Globals the look profile sets (ShowcaseDirector): what URP adds over the parity look's surfaces, each a switch.
+float _HacsSss;         // skin: the sun let through the terminator, tinted red
+float _HacsSweat;       // skin: a sharp specular lobe (sweat)
+float _HacsClearCoat;   // lacquer and plate: a clear coat over the paint
+
+#ifdef HACS_ARMOUR
+#include "HacsArmourSway.g.hlsl"
+#endif
+
+void HacsSkin(Attributes a, inout float3 p, inout float3 n, inout float4 tan)
 {
-#ifdef HACS_SKINNED
-    int bs = (int)UNITY_ACCESS_INSTANCED_PROP(HacsInst, _BoneBase);
+#ifdef HACS_ARMOUR
+    HacsArmourSkin(a, p, n, tan);
+#elif defined(HACS_SKINNED)
+    int bs = (int)UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase);
     int4 bone = (int4)(a.bones + 0.5);
     float4 w = a.weights;
     int4 at = (bs + bone) * 3;
@@ -94,12 +130,15 @@ Varyings ForwardVertex(Attributes a)
     UNITY_SETUP_INSTANCE_ID(a);
     UNITY_TRANSFER_INSTANCE_ID(a, o);
     float3 p = a.positionOS.xyz, n = a.normalOS;
-    HacsSkin(a, p, n);
+    float4 tan = a.tangent;
+    HacsSkin(a, p, n, tan);
     o.positionWS = TransformObjectToWorld(p);
     o.normalWS = normalize(TransformObjectToWorldNormal(n, false));
     o.positionCS = TransformWorldToHClip(o.positionWS);
     o.uv = a.uv;
+    o.uv1 = a.uv1;
     o.color = a.color;
+    o.tangentWS = float4(TransformObjectToWorldDir(tan.xyz, false), tan.w * GetOddNegativeScale());
     o.fogFactor = ComputeFogFactor(o.positionCS.z);
     return o;
 }
@@ -119,7 +158,8 @@ Varyings ShadowVertex(Attributes a)
     UNITY_SETUP_INSTANCE_ID(a);
     UNITY_TRANSFER_INSTANCE_ID(a, o);
     float3 p = a.positionOS.xyz, n = a.normalOS;
-    HacsSkin(a, p, n);
+    float4 tan = a.tangent;
+    HacsSkin(a, p, n, tan);
     float3 positionWS = TransformObjectToWorld(p);
     float3 normalWS = TransformObjectToWorldNormal(n);
 #if _CASTING_PUNCTUAL_LIGHT_SHADOW
@@ -147,7 +187,8 @@ Varyings DepthVertex(Attributes a)
     UNITY_SETUP_INSTANCE_ID(a);
     UNITY_TRANSFER_INSTANCE_ID(a, o);
     float3 p = a.positionOS.xyz, n = a.normalOS;
-    HacsSkin(a, p, n);
+    float4 tan = a.tangent;
+    HacsSkin(a, p, n, tan);
     float3 positionWS = TransformObjectToWorld(p);
     o.positionCS = TransformWorldToHClip(positionWS);
     o.normalWS = normalize(TransformObjectToWorldNormal(n, false));

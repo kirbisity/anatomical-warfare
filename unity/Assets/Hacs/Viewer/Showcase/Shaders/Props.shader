@@ -34,10 +34,11 @@ Shader "Hacs/Showcase/Props"
 
             void HacsSurface(Varyings i, inout HacsSurf s)
             {
-                float3 side = UNITY_ACCESS_INSTANCED_PROP(HacsInst, _Color).rgb;
+                float3 side = UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb;
                 s.albedo = i.color.rgb * lerp(float3(1, 1, 1), side, i.color.a);
                 s.metallic = saturate(i.uv.y);
                 s.smoothness = saturate(i.uv.x) * 0.93;
+                s.coat = s.metallic > 0.5 ? 0.5 : 0;
             }
             #include "HacsUrpForward.hlsl"
             ENDHLSL

@@ -1,0 +1,45 @@
+using System;
+using System.Reflection;
+using System.Text;
+using UnityEditor;
+using UnityEngine;
+
+namespace Hacs.Viewer.Showcase.Editor
+{
+    /// <summary>
+    /// Compiles a shader's every variant now (Unity 6 compiles on first use, so a shader with an error in it imports without a word) and reports what the compiler said.
+    /// Used by the shader test, and from the command line: <c>-executeMethod Hacs.Viewer.Showcase.Editor.ShaderCompile.All</c>.
+    /// </summary>
+    public static class ShaderCompile
+    {
+        /// <summary>The compiler's errors for a shader (empty when it compiles), over all its variants for the editor's platform.</summary>
+        public static string Errors(Shader shader)
+        {
+            MethodInfo open = typeof(ShaderUtil).GetMethod("OpenCompiledShader", BindingFlags.NonPublic | BindingFlags.Static);
+            if (open != null)
+            {
+                // (the editor's platform, every variant; the compiled text goes to a temp file the editor would open)
+                try { open.Invoke(null, new object[] { shader, 1, 1 << (int)UnityEditor.Rendering.ShaderCompilerPlatform.D3D11, true, false, true }); }
+                catch (Exception e) { Debug.LogWarning("[showcase] OpenCompiledShader: " + e.Message); }
+            }
+            var errors = new StringBuilder();
+            foreach (ShaderMessage message in ShaderUtil.GetShaderMessages(shader))
+                if (message.severity == UnityEditor.Rendering.ShaderCompilerMessageSeverity.Error)
+                    errors.Append(message.file).Append(" (").Append(message.line).Append("): ").Append(message.message).Append('\n');
+            return errors.ToString();
+        }
+
+        public static void All()
+        {
+            int bad = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:Shader", new[] { "Assets/Hacs/Viewer/Showcase/Shaders" }))
+            {
+                var shader = AssetDatabase.LoadAssetAtPath<Shader>(AssetDatabase.GUIDToAssetPath(guid));
+                string errors = Errors(shader);
+                Debug.Log("[showcase] " + shader.name + (errors.Length == 0 ? " compiles" : " ERRORS:\n" + errors));
+                if (errors.Length > 0) bad++;
+            }
+            EditorApplication.Exit(bad == 0 ? 0 : 1);
+        }
+    }
+}

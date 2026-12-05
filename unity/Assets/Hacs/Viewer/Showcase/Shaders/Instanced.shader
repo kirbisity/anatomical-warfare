@@ -34,7 +34,7 @@ Shader "Hacs/Showcase/Instanced"
 
             void HacsSurface(Varyings i, inout HacsSurf s)
             {
-                s.albedo = UNITY_ACCESS_INSTANCED_PROP(HacsInst, _Color).rgb;
+                s.albedo = UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb;
                 s.metallic = 0;
                 s.smoothness = 0.3;
             }

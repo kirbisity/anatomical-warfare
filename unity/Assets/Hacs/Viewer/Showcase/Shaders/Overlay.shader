@@ -37,7 +37,7 @@ Shader "Hacs/Showcase/Overlay"
 
             void HacsSurface(Varyings i, inout HacsSurf s)
             {
-                float4 c = UNITY_ACCESS_INSTANCED_PROP(HacsInst, _Color);
+                float4 c = UNITY_ACCESS_INSTANCED_PROP(Props, _Color);
                 s.albedo = c.rgb;
                 s.alpha = c.a;
                 s.metallic = 0;
