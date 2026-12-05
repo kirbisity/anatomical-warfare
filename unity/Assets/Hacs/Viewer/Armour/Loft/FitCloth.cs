@@ -129,7 +129,7 @@ namespace Hacs.Viewer
                     D3 rel = D3.Sub(point, neck.Part.A);
                     double t = D3.Dot(rel, neck.Axis) / neck.Length;
                     D3 outward = D3.Sub(rel, D3.Scale(neck.Axis, t * neck.Length));
-                    bool front = Math.Abs(V8Math.Atan2(D3.Dot(outward, neck.WidthAxis), D3.Dot(outward, neck.DepthAxis))) < spec.CollarFrom;
+                    bool front = Math.Abs(PageMath.Atan2(D3.Dot(outward, neck.WidthAxis), D3.Dot(outward, neck.DepthAxis))) < spec.CollarFrom;
                     if (!front && D3.Length(outward) > spec.ArmReach * Math.Max(parts.Depth(neck.Part, t), parts.Width(neck.Part, t))) mesh.Base.ArmFlesh[vertex - start] = "trunk";
                 }
                 AddSample(point, name, mesh.Base.Swell[vertex - start], mesh.Base.ArmSkin[vertex - start] != 0);
@@ -309,7 +309,7 @@ namespace Hacs.Viewer
                 double radius = D3.Length(outv);
                 if (radius < 1e-6) continue;
                 D3 dir = D3.Scale(outv, 1 / radius);
-                double flat = JsMath.Hypot(V8Math.Cos(mesh.RingA[vertex]) * ring.Depth, V8Math.Sin(mesh.RingA[vertex]) * ring.Width);
+                double flat = JsMath.Hypot(PageMath.Cos(mesh.RingA[vertex]) * ring.Depth, PageMath.Sin(mesh.RingA[vertex]) * ring.Width);
                 if (flat == 0 || double.IsNaN(flat)) flat = radius;
                 double standoff = Math.Max(1, radius / flat);
                 double need = 0;
@@ -431,7 +431,7 @@ namespace Hacs.Viewer
                     foreach (int other in vertices)
                     {
                         double d = mesh.RingA[other] - mesh.RingA[vertex];
-                        double gap = Math.Abs(V8Math.Atan2(V8Math.Sin(d), V8Math.Cos(d)));
+                        double gap = Math.Abs(PageMath.Atan2(PageMath.Sin(d), PageMath.Cos(d)));
                         if (gap > spec.HardSpan) continue;
                         sum += shares[other].Share;
                         weight += 1;

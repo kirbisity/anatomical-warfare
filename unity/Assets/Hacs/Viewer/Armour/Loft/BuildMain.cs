@@ -69,14 +69,14 @@ namespace Hacs.Viewer
             {
                 double centre = mon[0].Number, size = mon[1].Number;
                 string role = mon[2].Text;
-                return (ring, angle, index, step) => JsMath.Cos(angle) > 0 && JsMath.Hypot((ring.T - centre) / size, JsMath.Sin(angle) / (size * 2.6)) < 1 ? role : baseRole;
+                return (ring, angle, index, step) => PageMath.Cos(angle) > 0 && JsMath.Hypot((ring.T - centre) / size, PageMath.Sin(angle) / (size * 2.6)) < 1 ? role : baseRole;
             }
             DressValue panel = paint.Get("panel");
             if (Js2.Truthy(panel))
             {
                 double from = panel[0].Number, to = panel[1].Number, ahead = panel[2].Number;
                 string role = panel[3].Text;
-                return (ring, angle, index, step) => ring.T > from && ring.T < to && JsMath.Cos(angle) > ahead ? role : baseRole;
+                return (ring, angle, index, step) => ring.T > from && ring.T < to && PageMath.Cos(angle) > ahead ? role : baseRole;
             }
             foreach (string key in new[] { "back", "mirror", "checks", "tocapu", "spots", "lacework", "boning", "scales", "studded", "lamellae", "buckle", "braid" })
                 if (Js2.Truthy(paint.Get(key))) throw Unported("a piece painted with `" + key + "` (paintFor)");
@@ -181,7 +181,7 @@ namespace Hacs.Viewer
                 double height = breastplate[1] - breastplate[0];
                 double along = (ring.T - breastplate[0]) / height;
                 double fade = Math.Min(1, Math.Min(along / Spec("fade"), (1 - along) / Spec("fade")));
-                double off = Math.Abs(JsMath.Atan2(JsMath.Sin(angle), JsMath.Cos(angle)));
+                double off = Math.Abs(PageMath.Atan2(PageMath.Sin(angle), PageMath.Cos(angle)));
                 double keel = Spec("ridge") * Math.Max(0, 1 - off / Spec("width")) * Math.Max(0, fade);
                 double flare = Spec("flare") * Math.Max(0, 1 - (ring.T - breastplate[0]) / Spec("flareOver"));
                 return 1 + keel + flare - (gothicPlate ? Spec("waist") * Math.Max(0, 1 - along / Spec("waistOver")) : 0);
@@ -205,6 +205,13 @@ namespace Hacs.Viewer
             // :5137-5142
             Func<double, double> Unbulged(Func<double, double> shape, double bellyPart) => u => shape(u) - belly * bellyScale * bellyPart * bulge(u);
             Func<double, double> unbulgedDepth = Unbulged(BodyDepth, 1), unbulgedLean = Unbulged(BodyLean, 0.8);
+            // :5131 the trunk as the fit asks it (baseParts.trunk; its `swell` is the hanging belly's: not ported, above)
+            mesh.ChestOnly = chestOnly;
+            mesh.BaseParts.Add(new SkinPartShape
+            {
+                Name = "trunk", A = At(P.Pelvis), B = At(P.Neck), Forward = forward, Depth = u => unbulgedDepth(u), Bulged = u => BodyDepth(u), Width = BodyWidth,
+                Offset = u => unbulgedLean(u), Bones = (t, front) => Abdomen(new ArmourRing { T = t }, front),
+            });
             ArmourRings ShortsRings(double from, double to, int rings) => Tagged("trunk", Along(At(P.Pelvis), At(P.Neck), forward, rings, from, to, unbulgedDepth, BodyWidth, unbulgedLean));
 
             // :5146-5180 the outfit
@@ -263,7 +270,7 @@ namespace Hacs.Viewer
                 if (Js2.Truthy(paint.Get("front")))
                 {
                     double front = paint.Get("front").Number;
-                    frontOnly = (t, angle) => Math.Abs(JsMath.Atan2(JsMath.Sin(angle), JsMath.Cos(angle))) > front;
+                    frontOnly = (t, angle) => Math.Abs(PageMath.Atan2(PageMath.Sin(angle), PageMath.Cos(angle))) > front;
                 }
                 if (tile != null && tile != "plate" && (material == "steel" || material == "armor"))
                 {
@@ -354,7 +361,7 @@ namespace Hacs.Viewer
                 foreach (DressValue piece in ArmorPieces(kit, "trunk", "l")) coatTop = Math.Max(coatTop, piece[1].Number);
                 double topNeck = topShape.Get("neck").Number;
                 HolesFunc behind = null;
-                if (coatTop >= LOFT.Get("closedJoint").Get("top").Get("trunk").Number && coatTop < topNeck && !lowDetail) behind = (t, angle) => t > coatTop && JsMath.Cos(angle) < 0;
+                if (coatTop >= LOFT.Get("closedJoint").Get("top").Get("trunk").Number && coatTop < topNeck && !lowDetail) behind = (t, angle) => t > coatTop && PageMath.Cos(angle) < 0;
                 double topHem = topShape.Get("hem").Number;
                 ArmourRings topRings = TrunkRings(topHem, topNeck, Count(Math.Max(4, Js.Round(14 * (topNeck - topHem)))));
                 double topLoose = topShape.Get("loose").Number;
@@ -406,6 +413,9 @@ namespace Hacs.Viewer
             foreach (string key in new[] { "belt", "straps", "studs", "mirrors", "plates", "discs", "tassels" })
                 if (kit != null && Js2.Truthy(kit.Get(key))) throw Unported("a kit's " + key);
             if (Js2.Truthy(armor.Get("over"))) throw Unported("a coat worn over the armour");
+            // :5764-5765 the neck as the fit asks it (baseParts.neck; sculpted: its girth by the trunk's fat)
+            double neckGirth = 1 + 3.4 * Math.Max(0, traits.Trunk.Fat - 0.03);
+            mesh.BaseParts.Add(new SkinPartShape { Name = "neck", A = At(P.Neck), B = At(P.Head), Forward = forward, Depth = _ => neckR * neckGirth, Width = _ => neckR * 1.05 * neckGirth, Offset = _ => 0 });
             // :5773-5786 the collar up the neck: plate's gorget, a kit's collar
             DressValue kitCollar = kit != null ? kit.Get("collar") : DressValue.Null;
             bool hasCollar = Js2.Truthy(kitCollar);
@@ -466,6 +476,9 @@ namespace Hacs.Viewer
                 mesh.Covers[side + "Fore"] = foreCover;
                 ArmourRings UpperArmRings(double from, double to, int rings) =>
                     Tagged(side + "Upper", Along(shoulder, elbow, armForward, rings, from, to, t => Math.Max(upperDepth(t), upperR * 0.9), t => Math.Max(upperWidth(t), upperR * 0.9)));
+                // :5851-5852 the arm as the fit asks it (baseParts)
+                mesh.BaseParts.Add(new SkinPartShape { Name = side + "Upper", A = shoulder, B = elbow, Forward = armForward, Depth = upperDepth, Width = upperWidth, Offset = _ => 0 });
+                mesh.BaseParts.Add(RingProfiles(side + "Fore", t => Along(elbow, hand, armForward, 0, t, t, foreDepth, foreWidth, null, new[] { t })[0], elbow, hand, armForward));
                 // :5867-5937 the top's sleeve
                 if (Js2.Truthy(topShape.Get("sleeve")))
                 {
@@ -535,6 +548,8 @@ namespace Hacs.Viewer
                 Func<double, double> thighWidth = ArmourSculpt.RulesProfile(-0.14, thighR * 1.0, 0.1, thighR * 1.1, 0.5, thighR * 0.95, 1, shankR * 0.9);
                 Func<double, double> thighOffset = ArmourSculpt.RulesProfile(0, 0, 0.5, thighR * 0.08, 1, 0);
                 ArmourRings ThighRings(double from, double to, int rings) => Tagged(side + "Thigh", Along(hip, knee, legForward, rings, from, to, thighDepth, thighWidth, thighOffset));
+                // :6050 the thigh as the fit asks it (baseParts)
+                mesh.BaseParts.Add(RingProfiles(side + "Thigh", t => Along(hip, knee, legForward, 0, t, t, thighDepth, thighWidth, thighOffset, new[] { t })[0], hip, knee, legForward));
                 string bottomKind = bottom.Get("kind").AsString();
                 double[] legReach;
                 switch (bottomKind)
@@ -580,8 +595,8 @@ namespace Hacs.Viewer
                 PaintFunc legPattern = (ring, angle, index, step) =>
                 {
                     // (pleatAt: no ring here is pleated)
-                    if (stripe && Math.Abs(JsMath.Sin(angle)) > 0.9) return "trim2";
-                    if (bottomKind == "cargo" && ring.T > 0.35 && ring.T < 0.62 && JsMath.Sin(angle) * outer > 0.55) return "trim2";
+                    if (stripe && Math.Abs(PageMath.Sin(angle)) > 0.9) return "trim2";
+                    if (bottomKind == "cargo" && ring.T > 0.35 && ring.T < 0.62 && PageMath.Sin(angle) * outer > 0.55) return "trim2";
                     return "kit";
                 };
                 if (Js2.Truthy(bottom.Get("crease")) || Js2.Truthy(bottom.Get("under")) || Js2.Truthy(bottom.Get("vents"))) throw Unported("trousers' crease, under-layer or vents");
@@ -615,6 +630,8 @@ namespace Hacs.Viewer
                 Func<double, double> shinWidth = ArmourSculpt.RulesProfile(-0.12, shankR * 0.6, 0, shankR * 0.9, 0.28, shankR * 0.98, 0.97, shankR * 0.52);
                 Func<double, double> shinOffset = ArmourSculpt.RulesProfile(0, 0, 0.28, -shankR * 0.18, 0.7, -shankR * 0.05, 1, 0);
                 ArmourRings ShinRings(double from, double to, int rings) => Tagged(side + "Shin", Along(knee, foot, shinForward, rings, from, to, shinDepth, shinWidth, shinOffset));
+                // :6118 the shin as the fit asks it (baseParts)
+                mesh.BaseParts.Add(RingProfiles(side + "Shin", t => Along(knee, foot, shinForward, 0, t, t, shinDepth, shinWidth, shinOffset, new[] { t })[0], knee, foot, shinForward));
                 mesh.Covers[side + "Shin"] = legReach[1] > 0 ? new List<double[]> { new[] { -0.3, legReach[1] } } : new List<double[]>();
                 if (legReach[1] > 0 && !skirted && !plate)
                 {

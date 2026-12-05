@@ -731,10 +731,10 @@ namespace Hacs.Viewer
                 if (D3.Length(outward) < 1e-5) continue;
                 D3 back = D3.Scale(ring.DepthAxis, -1);
                 off[vertex * 4] = (float)toMiddle.X; off[vertex * 4 + 1] = (float)toMiddle.Y; off[vertex * 4 + 2] = (float)toMiddle.Z;
-                off[vertex * 4 + 3] = (float)(ring.Hang * JsMath.Pow(Math.Max(0, -V8Math.Cos(angle)), spec.SleeveBag));
+                off[vertex * 4 + 3] = (float)(ring.Hang * JsMath.Pow(Math.Max(0, -PageMath.Cos(angle)), spec.SleeveBag));
                 D3 line = D3.Scale(axis, ring.Hang);
                 way[vertex * 4] = (float)line.X; way[vertex * 4 + 1] = (float)line.Y; way[vertex * 4 + 2] = (float)line.Z;
-                way[vertex * 4 + 3] = (float)(V8Math.Atan2(D3.Dot(D3.Cross(back, outward), axis), D3.Dot(back, outward)) + 7 * (points + 64 * ring.Fall));
+                way[vertex * 4 + 3] = (float)(PageMath.Atan2(D3.Dot(D3.Cross(back, outward), axis), D3.Dot(back, outward)) + 7 * (points + 64 * ring.Fall));
             }
         }
 
@@ -787,7 +787,7 @@ namespace Hacs.Viewer
                     foreach (double[] s in trunkCover) if (s[1] >= spec.ClosedTopTrunk) closedFrom = JsMin(closedFrom, s[0]);
                     for (int vertex = Math.Max(from, b.Start); vertex < to; vertex++)
                     {
-                        double angle = V8Math.Atan2(V8Math.Sin(mesh.RingA[vertex]), V8Math.Cos(mesh.RingA[vertex]));
+                        double angle = PageMath.Atan2(PageMath.Sin(mesh.RingA[vertex]), PageMath.Cos(mesh.RingA[vertex]));
                         if (mesh.RingT[vertex] >= spec.ClosedTopTrunk && Math.Abs(angle) > spec.CollarFrom && (mesh.CollarBare == null || !mesh.CollarBare.Contains(vertex))) inside[vertex] = 1;
                         // (And in front, down from the coat's own neckline to the stretch a closed piece reaching the top covers: collarUnder.)
                         if (mesh.CollarUnder != null && mesh.CollarUnder.Contains(vertex) && closedFrom <= mesh.RingT[vertex]) inside[vertex] = 1;

@@ -18,8 +18,11 @@ namespace Hacs.Viewer
         public static void Add(FitMesh mesh, BodyRecord body, BaseRig rig, IFitParts parts, FitPart[] partList, FitSpec spec, float[] placedPositions = null, bool textured = true)
         {
             BaseRecord rec = body.Base ?? throw new InvalidOperationException("no base record");
-            // (placeBaseBody's points: slice G3's port; the neck's top run up under the head, neckUnderHead, is slice G5a's: a caller that has the points passes them.)
-            float[] placed = placedPositions ?? BaseBody.Build(body, rig).Positions;
+            // (placeBaseBody's points, slice G3's port, with the neck's top run up under the photo head, neckUnderHead, slice G5a's; a caller that has the
+            // points passes them, and puts in the neck's walls itself.)
+            int[] neckSources = new int[0];
+            double[] neckShares = new double[0], neckNormals = new double[0];
+            float[] placed = placedPositions ?? BaseBody.DrawnForLoft(body, rig, out neckSources, out neckShares, out neckNormals);
             float[] uvs = textured ? BaseBodyUvs(rig) : null;
             int start = mesh.Count;
             int render = rig.Render;
@@ -40,7 +43,7 @@ namespace Hacs.Viewer
                 mesh.Colors[v] = "skin";
                 // `parts[name].bones ? parts[name].bones(t, cos(angle)) : null`: only the trunk has them
                 if (partOfName.TryGetValue(name, out FitPart part) && part.HasBones)
-                    parts.Bones(part, rig.RenderT[index], V8Math.Cos(rig.RenderAngle[index]), out mesh.BoneMask[v], out mesh.BoneChest[v]);
+                    parts.Bones(part, rig.RenderT[index], PageMath.Cos(rig.RenderAngle[index]), out mesh.BoneMask[v], out mesh.BoneChest[v]);
                 else { mesh.BoneMask[v] = -1; mesh.BoneChest[v] = false; }
                 mesh.Stiff[v] = 0;
                 mesh.RingT[v] = rig.RenderT[index];
@@ -116,7 +119,7 @@ namespace Hacs.Viewer
             {
                 Start = start, Count = render, Sources = rig.Sources, Source = rig.RenderSource, Own = own, Swell = swell, ArmSkin = armSkin,
                 Family = true, HerShare = Math.Min(1, Math.Max(0, rec.Family[0])), TrianglesFrom = firstIndex, TrianglesTo = mesh.Indices.Count,
-                NeckSources = new int[0], NeckShares = new double[0], NeckNormals = new double[0],
+                NeckSources = neckSources, NeckShares = neckShares, NeckNormals = neckNormals,
             };
         }
 

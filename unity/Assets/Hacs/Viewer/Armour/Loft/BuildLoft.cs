@@ -153,6 +153,19 @@ namespace Hacs.Viewer
             return rings;
         }
 
+        /// <summary>ringProfiles (:3212): a skin part's depth, width and offset at a t, from the ring its builder makes there (`ringAt(t)`).</summary>
+        internal static SkinPartShape RingProfiles(string name, Func<double, ArmourRing> ringAt, D3 a, D3 b, D3 forward)
+        {
+            D3 axis = D3.Normalize(Sub(b, a));
+            double length = D3.Length(Sub(b, a));
+            D3 depthAxis = D3.Normalize(Sub(forward, Scale(axis, D3.Dot(forward, axis))));
+            return new SkinPartShape
+            {
+                Name = name, A = a, B = b, Forward = forward, Depth = t => ringAt(t).Depth, Width = t => ringAt(t).Width,
+                Offset = t => D3.Dot(Sub(ringAt(t).Center, Add(a, Scale(axis, t * length))), depthAxis),
+            };
+        }
+
         /// <summary>ringAt: a ring at a fractional place along a run of rings: its centre, axes and size between its neighbours.</summary>
         internal static ArmourRing RingAt(IList<ArmourRing> rings, double place)
         {
@@ -166,7 +179,7 @@ namespace Hacs.Viewer
 
         /// <summary>onRing: a point on a ring's surface at `angle` (0 at the front), `out` times its radius.</summary>
         internal static D3 OnRing(ArmourRing ring, double angle, double outward) =>
-            Add(ring.Center, Add(Scale(ring.DepthAxis, JsMath.Cos(angle) * ring.Depth * outward), Scale(ring.WidthAxis, JsMath.Sin(angle) * ring.Width * outward)));
+            Add(ring.Center, Add(Scale(ring.DepthAxis, PageMath.Cos(angle) * ring.Depth * outward), Scale(ring.WidthAxis, PageMath.Sin(angle) * ring.Width * outward)));
 
         /// <summary>placeAt (:3095): the fractional ring index at which t falls along a run.</summary>
         internal static double PlaceAt(IList<ArmourRing> rings, double t)
@@ -232,12 +245,12 @@ namespace Hacs.Viewer
                 {
                     double angle = AngleOf(ring, step);
                     double outward = inflate * (shape != null ? shape(ring, angle) : 1) * 1;
-                    D3 p = Add(ring.Center, Add(Scale(ring.DepthAxis, JsMath.Cos(angle) * ring.Depth * outward), Scale(ring.WidthAxis, JsMath.Sin(angle) * ring.Width * outward)));
+                    D3 p = Add(ring.Center, Add(Scale(ring.DepthAxis, PageMath.Cos(angle) * ring.Depth * outward), Scale(ring.WidthAxis, PageMath.Sin(angle) * ring.Width * outward)));
                     mesh.Push(p);
                     double weighed = weighAt ?? angle;
-                    mesh.PushWeight(Add(ring.Center, Add(Scale(ring.DepthAxis, JsMath.Cos(weighed) * ring.Depth), Scale(ring.WidthAxis, JsMath.Sin(weighed) * ring.Width))));
+                    mesh.PushWeight(Add(ring.Center, Add(Scale(ring.DepthAxis, PageMath.Cos(weighed) * ring.Depth), Scale(ring.WidthAxis, PageMath.Sin(weighed) * ring.Width))));
                     mesh.Colors.Add(paintOf(ring, angle, ringIndex, step % sides));
-                    mesh.Bones.Add(bonesOf(ring, JsMath.Cos(angle)));
+                    mesh.Bones.Add(bonesOf(ring, PageMath.Cos(angle)));
                     mesh.Stiff.Add(BodyAt(mesh, ring, angle));
                     int vertex = mesh.Count - 1;
                     mesh.RingT[vertex] = ring.T;

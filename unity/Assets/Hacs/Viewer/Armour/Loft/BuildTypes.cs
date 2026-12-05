@@ -157,6 +157,9 @@ namespace Hacs.Viewer
         internal Func<string, string> ClothOf;
         /// <summary>`mesh.topPiece`: the trunk's top as noted (notedPiece).</summary>
         internal NotedPiece TopPiece;
+        /// <summary>`baseParts` (the skin parts, in the JS's key order), and the build's chest-only bone list (a rigid breastplate's: compared by identity).</summary>
+        internal readonly List<SkinPartShape> BaseParts = new List<SkinPartShape>();
+        internal int[] ChestOnly;
 
         public int Count => Positions.Count / 3;
 
@@ -172,6 +175,18 @@ namespace Hacs.Viewer
             Kinds[Bodies] = kind;
             return Bodies;
         }
+    }
+
+    /// <summary>
+    /// A skin part as the loft hands it to the fit (loftbody.js `baseParts[name]`): its ends, its forward axis, and what the fit asks of it at a t
+    /// along it (the sculpt profiles the pieces were lofted on): depth, width, offset, the trunk's `bulged` and `bones` (null where it has none).
+    /// </summary>
+    internal sealed class SkinPartShape
+    {
+        public string Name;
+        public D3 A, B, Forward;
+        public Func<double, double> Depth, Width, Offset, Bulged;
+        public Func<double, double, int[]> Bones;
     }
 
     /// <summary>notedPiece's result: a lofted piece noted for laying faces on afterwards.</summary>
