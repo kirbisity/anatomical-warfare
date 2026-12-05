@@ -12,7 +12,10 @@
 //   node unity/Tools~/replay.mjs --fight duel --hash recorded|plain   that hash alone, of a recorded or an unrecorded run
 //   node unity/Tools~/replay.mjs --list               the fights
 //
-// ---- HRPL format, version 2 -------------------------------------------------------------------------------------------------
+// ---- HRPL format, version 3 -------------------------------------------------------------------------------------------------
+// Version 3 is version 2 with one string after the ARENA's features: `str place`, the place the page draws the fight in ('ring', 'field',
+// 'sarhu': the places the viewer draws as render.js does, from its own tables; '' for any other, drawn from the features as before). For a
+// drawn place the features are not recorded (0). A v1 or v2 file has no such string (drawn from the features).
 // Version 2 is version 1 with each fighter's BODY block (below, after his horse): what the Unity port's lofted body builds his skin
 // from (slice G2: unity/Tools~/bodyrecord.mjs says what each number is and where the source reads it). Version 1 files carry
 // none; a reader of both draws a v1 fighter as G1 did. Set-piece events (those before frame 0, the staff's throw) are kept, at
@@ -20,7 +23,7 @@
 // The file is ONE gzip stream (Unity reads it with System.IO.Compression.GZipStream, no tool needed). Inside it, little-endian,
 // no padding:
 //
-//   "HRPL" u16 version(=2; 1: no BODY blocks) u16 0
+//   "HRPL" u16 version(=3; 2: no place string; 1: no BODY blocks either) u16 0
 //   f32 stepHz            the source's step rate (60: tools run think + step at 1/60 s)
 //   u16 stride            source steps per recorded frame (1: every step); one frame lasts stride / stepHz seconds
 //   u32 frames            frame 0 is the world as made (after any set piece), frame k the world after k * stride steps
@@ -30,7 +33,7 @@
 //           1.5 m under its canvas), u32 ground ARGB, u32 sky ARGB, u16 features, then each: u8 kind
 //           (0 dome: centre p0, p1.y its height, radius; 1 bar: a cylinder from p0 to p1; 2 box: centre p0, half sizes p1),
 //           f32 p0[3], f32 p1[3], f32 radius, u32 ARGB. Coordinates are the JS world's: x forward, y up, z to the left of a man facing +x
-//           (three.js, right handed); the viewer mirrors z.
+//           (three.js, right handed); the viewer mirrors z. Then (v3) str place.
 //   WEAPONS u8 count, each: str kind, f32 radius (m), f32 length (m), u32 ARGB colour (alpha 0: the steel's own)
 //   FIGHTERS u16 count, each: str name, str style, u8 corner (0 red, 1 blue), u32 ARGB corner colour (render.js CORNER_COLORS),
 //           u32 skin, u32 cloth (the outfit's top), u32 legs (its bottom), u32 armour, u32 helm (each ARGB, alpha 0: none),
@@ -77,7 +80,9 @@ const argument = (name) => {
   return at >= 0 ? process.argv[at + 1] : undefined;
 };
 
-const VERSION = 2;
+const VERSION = 3;
+// G8: the places the viewer draws as the page does (unity/Assets/Hacs/Viewer/Place; placegeom.mjs says where each comes from in render.js).
+const PLACES_DRAWN = new Set(['ring', 'field', 'sarhu']);
 const STEP_HZ = 60;
 const QUANTUM = 0.001;
 const CORNER_COLOURS = { red: 0xc8262c, blue: 0x2457c5 };
@@ -150,6 +155,8 @@ function fights(S) {
     mounted: {
       title: 'A mounted pair: a sipahi against a kheshig, each on his horse',
       steps: 900,
+      // The world has no place (an arena of 40 by 24 m); the page puts horsemen on the open field (main.js:616: a place too small for them gives way to 'field').
+      place: 'field',
       make: plain(() => S.createWorld([{ inputs: ride('sipahi'), corner: 'red' }, { inputs: ride('kheshig'), corner: 'blue' }], { seed: 3, arena: { halfX: 40, halfZ: 24 } })),
     },
     sarhu60: { title: 'The battle of Sarhu, sixty men (tools/oracle.js BATTLES)', steps: 1200, make: plain(() => S.cases.scaledBattle('sarhu', 60, 1)) },
@@ -304,6 +311,10 @@ function record(S, key, { steps, men }) {
   const stride = 1;
   const frames = Math.floor(total / stride) + 1;
   const arena = arenaOf(world, OPEN_PLAINS, 1);
+  // (G8, v3: the place the page draws, for the places the viewer draws as the page does; their features are not recorded then.)
+  arena.place = spec.place ?? world.place ?? (world.arena.ring ? 'ring' : '');
+  if (!PLACES_DRAWN.has(arena.place)) arena.place = '';
+  else arena.features = [];
   // Who rides (and his horse) is fixed at the start: a rider thrown still has a horse, drawn riderless.
   const horses = world.fighters.map((fighter) => world.horses.find((horse) => horse.rider === fighter.id) ?? null);
   const templates = crowdTemplates(S.bodyRecord, world.fighters);
@@ -431,6 +442,7 @@ function record(S, key, { steps, men }) {
     out.f32(feature.radius);
     out.u32(feature.colour);
   }
+  out.str(arena.place);
   out.u8(table.entries.length);
   for (const entry of table.entries) {
     out.str(entry.kind);

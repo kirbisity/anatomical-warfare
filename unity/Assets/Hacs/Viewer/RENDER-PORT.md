@@ -101,6 +101,25 @@ The stress file, 601 frames, inflates to 49.6 MB.
   - The proxy rule isn't recorded.
   - `CROWD_BATCH` (merging crowd men into one draw) isn't needed: instancing does that job.
 
+## The places (G8)
+
+The pilot fights are fought in three places (HRPL v3 records the place's key, `ARENA`'s `str place`; the file holds no features for them):
+the ring (duel, staff, 2v2), the open field (mounted: the world has no place, and the page gives horsemen the field, `main.js:616`), and Sarhu
+(sarhu60). Every other place is left out; an arena with no place named is drawn from its recorded features as before (G1).
+
+- **Which look.** `render.js`'s own builders (`buildRing`, `buildField`, `buildOpenPlain('sarhu')`, `props/plains.js plainsRidge`, `daySky`): the
+  classic look's places (`scenery.js` `current`). The realistic look (`probe-lite`, the game's official one) draws the field and Sarhu from `env/`
+  (its own land, sky, grass, trees and weather) instead; that is not ported. The ring is the same in both.
+- **Code.** `Place/PlaceSpec.cs` (the light table, the places' numbers), `Place/PlaceGeometry.cs` (ring, rail, litter, hills, three's sphere),
+  `Render/PlaceView.cs` (the objects and the light), `PlaceMeshes.cs`, `PlaceTextures.cs`, shaders `Hacs/Ground`, `Hacs/Overlay`, `Hacs/Sky`.
+- **Golden.** `unity/Tools~/golden/arena.mjs` reads `PLACE_LIGHT`, `PLACE_WEATHER`, `OPEN_PLAINS`, `CORNER_COLORS`, `scatterRandom`, `fieldSpots`
+  (render.js) and `ruralRandom` (props/rural.js) out of the source's text and runs them (`placegeom.mjs`), and writes three's arithmetic out by hand
+  (Euler for the ropes, `SphereGeometry`, the field rail's layout). The painted canvas textures (the ground's speckle, the sky's cloud) use
+  `Math.random` and a 2D canvas: the recipe is ported, the draws are seeded, the look is matched by eye. The far hills' radii and heights use
+  `Math.random` too (seeded here, `PlaceSpec.HillSeed`).
+- **Lighting.** `lightPlace` and `applyWeather`'s numbers are set as the scene's parameters (linear fog, the hemisphere as trilight ambient, the key
+  spot, the rim, the sun); the shading is Unity's.
+
 ## Captures and the bench
 
 These need a graphics device, so don't pass `-nographics`. Both run a step each editor tick and exit by themselves, so don't pass `-quit` either.

@@ -19,7 +19,7 @@ namespace Hacs.Viewer
     public sealed class RecordedJsFrames : IFrameSource
     {
         /// <summary>The version written now; <see cref="OldestVersion"/> is read too.</summary>
-        public const int Version = 2, OldestVersion = 1;
+        public const int Version = 3, OldestVersion = 1;
         public const int KeyEvery = 32;
         private const int ParticleChannels = 45;
         private const int MetaBytes = 11;
@@ -139,6 +139,7 @@ namespace Hacs.Viewer
                 if (feature.Kind == FeatureKind.Box || feature.Kind == FeatureKind.Dome) feature.P1.z = -feature.P1.z;
                 arena.Features[i] = feature;
             }
+            if (version >= 3) arena.Place = r.Str();
             Arena = arena;
 
             _weapons = new WeaponInfo[r.U8()];

@@ -14,20 +14,46 @@ namespace Hacs.Viewer
         private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
         private readonly Mesh _box = ViewerMeshes.Box(), _ball = ViewerMeshes.Ball(), _limb = ViewerMeshes.Limb();
 
-        /// <summary>The features' renderers now standing (for tests).</summary>
-        public int Features => _root.childCount;
+        private readonly PlaceView _place;
 
-        public ArenaView(Transform parent, Material material)
+        /// <summary>The features' renderers now standing (for tests).</summary>
+        public int Features => _place.Spec != null ? _place.Features : _root.childCount;
+
+        /// <summary>The place of the pilot fights standing as the page draws it (slice G8), or null: the arena is drawn from its features.</summary>
+        public PlaceSpec Place => _place.Spec;
+
+        /// <summary>
+        /// The ground, overlay and sky materials are the scene's own (a player build has their shaders because the scene uses them); made here from the
+        /// shaders only where the viewer was put together without them (the editor's tests).
+        /// </summary>
+        public ArenaView(Transform parent, Material material, Material ground = null, Material overlay = null, Material sky = null)
         {
             var go = new GameObject("Arena");
             go.transform.SetParent(parent, false);
             _root = go.transform;
             _material = material;
+            _place = new PlaceView(parent, material, ground ?? new Material(Shader.Find("Hacs/Ground")), overlay ?? new Material(Shader.Find("Hacs/Overlay")), sky ?? new Material(Shader.Find("Hacs/Sky")));
         }
+
+        /// <summary>
+        /// Light the scene as the place standing is lit (the page's hemisphere, key, rim, sun and fog; the camera's background): true. For an arena
+        /// drawn from its features: the light as G1 had it, false.
+        /// </summary>
+        public bool ApplyLight(Camera camera)
+        {
+            if (_place.ApplyLight(camera)) return true;
+            _place.ResetLight();
+            return false;
+        }
+
+        /// <summary>The sky goes with the camera.</summary>
+        public void Follow(Vector3 camera) => _place.Follow(camera);
 
         public void Build(ArenaInfo arena)
         {
             for (int i = _root.childCount - 1; i >= 0; i--) { if (Application.isPlaying) Object.Destroy(_root.GetChild(i).gameObject); else Object.DestroyImmediate(_root.GetChild(i).gameObject); }
+            // a place of the pilot fights is drawn as the page draws it; any other from the features the replay records
+            if (_place.Build(arena)) return;
             // the floor: a slab far wider than any camera sees (the JS plain is a painted floor with far hills; the ring's is the dark floor 1.5 m under its canvas)
             Add(_box, new Vector3(0, arena.GroundY - 0.05f, 0), Quaternion.identity, new Vector3(6000f, 0.1f, 6000f), arena.Ground, false);
             if (!arena.Ring)

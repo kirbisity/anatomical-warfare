@@ -27,6 +27,8 @@ namespace Hacs.Viewer
         [SerializeField] private Material material;
         [SerializeField] private Material skinMaterial;
         [SerializeField] private Camera viewCamera;
+        // the places' ground, overlay and sky (slice G8: Hacs/Ground, Hacs/Overlay, Hacs/Sky)
+        [SerializeField] private Material groundMaterial, overlayMaterial, skyMaterial;
 
         private readonly Playback _playback = new Playback();
         private readonly OrbitRig _rig = new OrbitRig();
@@ -74,6 +76,14 @@ namespace Hacs.Viewer
             viewCamera = cam;
         }
 
+        /// <summary>The places' materials (the scene's own, so that a player build has their shaders).</summary>
+        public void ConfigurePlaces(Material ground, Material overlay, Material sky)
+        {
+            groundMaterial = ground;
+            overlayMaterial = overlay;
+            skyMaterial = sky;
+        }
+
         private void Awake() => Prepare();
 
         private void OnDestroy() => _bodies?.Dispose();
@@ -90,7 +100,7 @@ namespace Hacs.Viewer
             if (viewCamera == null) viewCamera = Camera.main;
             _figures = new FigureRenderer(material);
             _bodies = new BodyRenderer(skinMaterial);
-            _arena = new ArenaView(transform, material);
+            _arena = new ArenaView(transform, material, groundMaterial, overlayMaterial, skyMaterial);
             _loaded = new IFrameSource[replays.Length];
             _pickerLabels = new string[replays.Length];
             for (int i = 0; i < replays.Length; i++) _pickerLabels[i] = replays[i].name;
@@ -151,9 +161,13 @@ namespace Hacs.Viewer
             _tickerEnd = -1;
             _tickerCount = -1;
             _statsValid = false;
-            viewCamera.backgroundColor = source.Arena.Sky;
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = source.Arena.Ring ? new Color(0.30f, 0.32f, 0.38f) : new Color(0.46f, 0.47f, 0.50f);
+            // (a place of the pilot fights is lit as the page lights it, PlaceView; any other as G1 had it)
+            if (!_arena.ApplyLight(viewCamera))
+            {
+                viewCamera.backgroundColor = source.Arena.Sky;
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+                RenderSettings.ambientLight = source.Arena.Ring ? new Color(0.30f, 0.32f, 0.38f) : new Color(0.46f, 0.47f, 0.50f);
+            }
             _rig.Reset();
             _snap = true;
             _lastFrame = -1;
@@ -194,6 +208,7 @@ namespace Hacs.Viewer
             _rig.Update(Time.unscaledDeltaTime, centre, spread, _snap);
             _snap = false;
             _rig.Place(viewCamera.transform);
+            _arena.Follow(viewCamera.transform.position);
             _bodies.Draw(_source, _mix, viewCamera);
             _figures.Draw(_source, _bodies.Posed, _bodies);
         }
