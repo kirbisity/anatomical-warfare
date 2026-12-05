@@ -346,8 +346,11 @@ namespace Hacs.Sim.Physics
         {
             if (fighter.SeveredCapsules != null && fighter.SeveredCapsules.Contains(key)) return 0;
             if (fighter.Broken != null)
-                foreach (string joint in fighter.Broken) // js-for-of
+                for (int slot = 0; slot < fighter.Broken.Slots; slot++)
+                {
+                    if (!fighter.Broken.TryAt(slot, out string joint)) continue;
                     if (joint != "neck" && t.JointSegments.TryGetValue(joint, out string[] segments) && System.Array.IndexOf(segments, key) >= 0) return 0;
+                }
             // (`due`: with the injury still to be felt counted: where his health is falling to.)
             double coming = due ? Of(fighter.TraumaDue, key) : 0;
             return Js.Max(0, 1 - (Of(fighter.Trauma, key) + coming) / InjuryMark(t, key));
