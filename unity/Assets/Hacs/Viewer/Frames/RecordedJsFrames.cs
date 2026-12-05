@@ -19,9 +19,11 @@ namespace Hacs.Viewer
     public sealed class RecordedJsFrames : IFrameSource
     {
         /// <summary>The version written now; <see cref="OldestVersion"/> is read too.</summary>
-        public const int Version = 7, OldestVersion = 1;
-        /// <summary>The version that added the FACE block (slice G5a).</summary>
-        public const int FaceVersion = 7;
+        public const int Version = 8, OldestVersion = 1;
+        /// <summary>The version that added each fighter's OUTFIT block and the 'accessory' and 'severed' events (slice G4-W0).</summary>
+        public const int DressVersion = 7;
+        /// <summary>The version that added the FACE block, after the OUTFIT block (slice G5a).</summary>
+        public const int FaceVersion = 8;
         /// <summary>HRPL v4's pose channels, in metres, radians or cycles (unity/Tools~/horserecord.mjs POSE_QUANTUM): a float32 constant, as the reader multiplies.</summary>
         public const float PoseQuantum = 0.001f;
         public const int KeyEvery = 32;
@@ -211,6 +213,7 @@ namespace Hacs.Viewer
                     horse.Robot = r.U8() != 0;
                     horse.Gallop = r.F32();
                 }
+                if (version >= DressVersion) info.Dress = DressInputs.Read(raw, ref r.At);
                 if (version >= FaceVersion && info.Body != null)
                 {
                     // FACE (v7): his headgear's flags, the morph's inputs, and his cast

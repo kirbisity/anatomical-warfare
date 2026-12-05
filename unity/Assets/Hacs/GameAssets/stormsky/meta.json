@@ -1,0 +1,74 @@
+{
+ "stormA": {
+  "width": 2048,
+  "rows": 512,
+  "horizon": [
+   0.634,
+   0.649,
+   0.666
+  ],
+  "breakU": 0.5999,
+  "breakEl": 7.3,
+  "asset": "stormsky/stormA"
+ },
+ "stormB": {
+  "width": 2048,
+  "rows": 512,
+  "horizon": [
+   0.524,
+   0.541,
+   0.595
+  ],
+  "breakU": 0.5837,
+  "breakEl": 25.9,
+  "asset": "stormsky/stormB"
+ },
+ "dayClear": {
+  "width": 2048,
+  "rows": 512,
+  "horizon": [
+   0.724,
+   0.801,
+   0.869
+  ],
+  "breakU": 0.5974,
+  "breakEl": 28.2,
+  "asset": "stormsky/dayClear"
+ },
+ "dayNoon": {
+  "width": 2048,
+  "rows": 512,
+  "horizon": [
+   0.661,
+   0.716,
+   0.783
+  ],
+  "breakU": 0.6003,
+  "breakEl": 43,
+  "asset": "stormsky/dayNoon"
+ },
+ "dayHaze": {
+  "width": 2048,
+  "rows": 512,
+  "horizon": [
+   0.595,
+   0.606,
+   0.631
+  ],
+  "breakU": 0.47,
+  "breakEl": 28.6,
+  "asset": "stormsky/dayHaze"
+ },
+ "dayCloud": {
+  "width": 2048,
+  "rows": 512,
+  "horizon": [
+   0.659,
+   0.667,
+   0.714
+  ],
+  "breakU": 0.595,
+  "breakEl": 47.9,
+  "asset": "stormsky/dayCloud"
+ }
+}
