@@ -73,6 +73,106 @@ namespace Hacs.Sim.Tests
             Assert.That(found, Is.GreaterThan(0), "the fixture holds a protection with regions");
         }
 
+        /// <summary>
+        /// E2: the record says which rows are table objects (`tables`, stepdump.mjs / probe/identity.mjs), and the codec binds exactly those.
+        /// In the duel the knight's gear.protection.bullet is made (outfits.js:4455 layeredProtection over a spread), yet equal key for key
+        /// to a table's bullet: the record does not list it, so it loads as a new object (the deep-equality fallback, with the list taken
+        /// out, binds it to that table object: E1's known limit). The samurai's bullet is OUTFITS.samuraiTosei.protection.bullet itself:
+        /// listed, it loads as that object. Saved, loaded and saved again: the same text, the record's.
+        /// </summary>
+        [Test]
+        public void TheRecordedTableRowsBindAndADerivedTwinLoadsNew()
+        {
+            SnapshotDoc doc = Duel("000-before-begin.json");
+            var codec = new SnapshotCodec(T);
+            World world = codec.LoadProbe(doc);
+            OutfitProtectionBullet derived = world.Fighters[0].Body.Gear.Protection.Bullet;
+            OutfitProtectionBullet real = world.Fighters[1].Body.Gear.Protection.Bullet;
+            Assert.That(real, Is.SameAs(T.Outfits.Outfits["samuraiTosei"].Protection.Bullet), "listed: OUTFITS.samuraiTosei.protection.bullet itself");
+            Assert.That(TableBullet(derived), Is.Null, "not listed: a new object, though a table holds one equal to it");
+            Assert.That(world.Fighters[0].Weapon.Spec, Is.SameAs(T.Weapons.Weapons[world.Fighters[0].Weapon.Kind]), "weapon.spec === WEAPONS[kind]");
+            Assert.That(codec.UnfitTableRows, Is.Not.Empty, "the knight's helmet is OUTFIT_SETS' own, a class of its own in C# (a known gap)");
+
+            // The same record without its list: the fallback guesses, and binds the knight's made bullet to a table's.
+            int at = doc.Rows[doc.Root].Keys.IndexOf("tables");
+            Assert.That(at, Is.EqualTo(3), "the list is the root's last key");
+            SnapshotDoc bare = Duel("000-before-begin.json");
+            bare.Rows[bare.Root].Keys.RemoveAt(at);
+            bare.Rows[bare.Root].Values.RemoveAt(at);
+            OutfitProtectionBullet guessed = new SnapshotCodec(T).LoadProbe(bare).Fighters[0].Body.Gear.Protection.Bullet;
+            Assert.That(TableBullet(guessed), Is.Not.Null, "deep equality takes the made bullet for a table's");
+            Assert.That(guessed.Keys, Is.EqualTo(derived.Keys));
+
+            string saved = codec.SaveProbe(world, Lifetime.Step).ToJson();
+            Assert.That(saved, Is.EqualTo(doc.ToJson()), "saved: the record, its list too");
+            var again = new SnapshotCodec(T);
+            World back = again.LoadProbe(SnapshotDoc.Parse(saved));
+            Assert.That(back.Fighters[1].Body.Gear.Protection.Bullet, Is.SameAs(real));
+            Assert.That(TableBullet(back.Fighters[0].Body.Gear.Protection.Bullet), Is.Null);
+            Assert.That(again.SaveProbe(back, Lifetime.Step).ToJson(), Is.EqualTo(saved), "save, load, save: the same text");
+        }
+
+        /// <summary>
+        /// E2: a class the source writes in more than one key order ([JsKeyOrders] without a key): a new object takes an order the source
+        /// wrote for the keys it holds. handling.js:87, a bow: `{ canHold, holdLoad, speed, draw, drawEnergy, drawTime }`; :96, any other
+        /// weapon: `{ canHold, holdLoad, speed, draw: 1, drawTime: 1 }` (the census met :96 first, so [JsKeys] puts drawTime before drawEnergy).
+        /// </summary>
+        [Test]
+        public void ANewObjectOfAClassWithSeveralKeyOrdersWritesTheSourcesOrder()
+        {
+            var codec = new SnapshotCodec(T);
+            World world = codec.LoadProbe(Duel("000-before-begin.json"));
+            world.Fighters[0].Weapon.Handling = new Handling { CanHold = true, HoldLoad = 0.5, Speed = 0.8, Draw = 0.9, DrawEnergy = 0.7, DrawTime = 1.25 };
+            world.Fighters[1].Weapon.Handling = new Handling { CanHold = true, HoldLoad = 0.5, Speed = 1, Draw = 1, DrawTime = 1 };
+            SnapshotDoc saved = codec.SaveProbe(world, Lifetime.Step);
+            Assert.That(HandlingKeys(saved, 0), Is.EqualTo(new[] { "canHold", "holdLoad", "speed", "draw", "drawEnergy", "drawTime" }), "a bow's (handling.js:87)");
+            Assert.That(HandlingKeys(saved, 1), Is.EqualTo(new[] { "canHold", "holdLoad", "speed", "draw", "drawTime" }), "any other weapon's (handling.js:96)");
+        }
+
+        private static List<string> HandlingKeys(SnapshotDoc doc, int man)
+        {
+            SnapshotRow row = doc.Rows[doc.Root];
+            string[] steps = { "world", "fighters", null, "weapon", "handling" };
+            for (int s = 0; s < steps.Length; s++)
+            {
+                SnapshotValue next = steps[s] == null ? row.Values[man] : row.Values[row.Keys.IndexOf(steps[s])];
+                row = doc.Rows[next.Row];
+            }
+            return row.Keys;
+        }
+
+        /// <summary>The OUTFITS entry whose protection.bullet is <paramref name="bullet"/> itself, or null.</summary>
+        private static string TableBullet(OutfitProtectionBullet bullet)
+        {
+            for (int i = 0; i < T.Outfits.Outfits.Count; i++)
+                if (ReferenceEquals(T.Outfits.Outfits.ValueAt(i).Protection?.Bullet, bullet)) return T.Outfits.Outfits.KeyAt(i);
+            return null;
+        }
+
+        /// <summary>A table path names the object the tables hold there, and a walk of the tables gives each object a path that names it back.</summary>
+        [Test]
+        public void ATablePathResolvesBothWays()
+        {
+            var codec = new SnapshotCodec(T);
+            World world = codec.LoadProbe(Duel("000-before-begin.json"));
+            SnapshotDoc saved = codec.SaveProbe(world, Lifetime.Step);
+            // Every listed row of the record, its path resolved: the object the world holds there (with the paths the record gave).
+            SnapshotRow root = saved.Rows[saved.Root];
+            List<SnapshotValue> list = saved.Rows[root.Values[root.Keys.IndexOf("tables")].Row].Values;
+            Assert.That(list.Count, Is.GreaterThan(100));
+            Assert.That(list[1].Text, Does.StartWith("outfits.js:OUTFITS."));
+            // C#-put table objects get a path from the C# walk: a weapon spec put in by C#, then saved, is listed at WEAPONS.<kind>.
+            world.Fighters[0].Weapon.Spec = T.Weapons.Weapons["staff"];
+            SnapshotDoc changed = codec.SaveProbe(world, Lifetime.Step);
+            SnapshotRow changedRoot = changed.Rows[changed.Root];
+            List<SnapshotValue> changedList = changed.Rows[changedRoot.Values[changedRoot.Keys.IndexOf("tables")].Row].Values;
+            var paths = new List<string>();
+            for (int i = 1; i < changedList.Count; i += 2) paths.Add(changedList[i].Text);
+            Assert.That(paths, Does.Contain("weapons.js:WEAPONS.staff"));
+            World back = new SnapshotCodec(T).LoadProbe(changed);
+            Assert.That(back.Fighters[0].Weapon.Spec, Is.SameAs(T.Weapons.Weapons["staff"]));
+        }
+
         private static bool Held<V>(TableMap<V> map, V value) where V : class
         {
             for (int i = 0; i < map.Count; i++) if (ReferenceEquals(map.ValueAt(i), value)) return true;

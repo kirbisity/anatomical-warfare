@@ -585,7 +585,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].finisher: 18 keys.</summary>
-    [JsKeys("asked,execution,standing,target,spare,entry,keep,phase,t,started,kneeling,thrustAt,shoulder,plan,place,lastAim,punch,shifted")]
+    [JsKeys("asked,execution,standing,target,spare,entry,keep,phase,t,started,kneeling,thrustAt,shoulder,plan,place,lastAim,shifted,punch")]
     public sealed partial class Finisher
     {
         public bool Asked;
@@ -604,8 +604,8 @@ namespace Hacs.Sim.Engine
         public Plan Plan;
         public Place Place;
         public double[] LastAim;
-        [Js(Optional = true)] public Punch Punch;
         [Js(Optional = true)] public bool? Shifted;
+        [Js(Optional = true)] public Punch Punch;
     }
 
     /// <summary>world.fighters[].rise: 15 keys.</summary>
@@ -1320,12 +1320,12 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].injuries[]: 3 keys.</summary>
-    [JsKeys("kind,time,side")]
+    [JsKeys("kind,side,time")]
     public sealed partial class Injury
     {
         public string Kind;
-        public double Time;
         [Js(Optional = true)] public string Side;
+        public double Time;
     }
 
     /// <summary>world.fighters[].punch.finisher: 6 keys.</summary>
@@ -1351,15 +1351,15 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].weapon.handling (also world.fighters[].offWeapon.handling): 8 keys.</summary>
-    [JsKeys("canHold,holdLoad,speed,draw,drawTime,drawEnergy,canSpan,reloadSeconds")]
+    [JsKeys("canHold,holdLoad,speed,draw,drawEnergy,drawTime,canSpan,reloadSeconds")]
     public sealed partial class Handling
     {
         public bool CanHold;
         public double HoldLoad;
         public double Speed;
         public double Draw;
-        public double DrawTime;
         [Js(Optional = true)] public double? DrawEnergy;
+        public double DrawTime;
         [Js(Optional = true)] public bool? CanSpan;
         [Js(Optional = true)] public double? ReloadSeconds;
     }
@@ -1628,17 +1628,17 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.fighters[].capsuleCache.list[]: 8 keys.</summary>
-    [JsKeys("key,a,b,radius,bLength,leg,contact,neck")]
+    [JsKeys("key,contact,neck,a,b,radius,bLength,leg")]
     public sealed partial class CapsuleCacheList
     {
         public string Key;
+        [Js(Optional = true)] public string Contact;
+        [Js(Optional = true)] public bool? Neck;
         public double A;
         public double B;
         public double Radius;
         [Js(Optional = true)] public double? BLength;
         [Js(Optional = true)] public bool? Leg;
-        [Js(Optional = true)] public string Contact;
-        [Js(Optional = true)] public bool? Neck;
     }
 
     /// <summary>world.fighters[].quad.hands&lt;&gt; (also world.fighters[].quad.hands.l, world.fighters[].quad.hands.r): 2 keys.</summary>
