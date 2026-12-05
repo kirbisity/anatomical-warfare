@@ -1,0 +1,640 @@
+// src/physics/rising.js (slice C7.5a): getting up off the floor, as a body does it, stage by stage (gather, roll, push, step, kneel,
+// stand), each a pose the muscles chase, its pace the margin of what his limbs can push now over what the stage asks (WORLD.rise).
+// All of the module but supportLimit and the three things only it uses (bracedOn, PUSHES, FEET), which slice C7.2 ports
+// (Physics/SupportLimit.cs). No module state in the source (its constants are recomputed here as small functions). Functions that
+// take no world in the source take the Tables first (ENGINE-DESIGN 1.2). Calls into other slices' code: DownUpPlaceholders.
+using System.Collections.Generic;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+using static Hacs.Sim.Physics.DownUpPlaceholders;
+
+namespace Hacs.Sim.Physics
+{
+    /// <summary>riseForces' result: what each limb can push with now (N), and his weight with all he wears (N).</summary>
+    public sealed class RiseForces
+    {
+        public Sided<double> Arm;
+        public Sided<double> Leg;
+        public double Weight;
+    }
+
+    /// <summary>riseMargins' result: `{ braced, lead, push, step, kneel, stand }`.</summary>
+    public sealed class RiseMargins
+    {
+        public bool Braced;
+        public string Lead;
+        public double Push;
+        public double Step;
+        public double Kneel;
+        public double Stand;
+
+        /// <summary>`margins[stage]` for a lifting stage.</summary>
+        public double Of(string stage)
+        {
+            switch (stage)
+            {
+                case "push": return Push;
+                case "step": return Step;
+                case "kneel": return Kneel;
+                case "stand": return Stand;
+                default: throw new System.ArgumentException("not a lifting stage: " + stage);
+            }
+        }
+    }
+
+    /// <summary>liftMargin's result: `{ legs, arms, kg }`.</summary>
+    public sealed class LiftMargin
+    {
+        public double Legs;
+        public double Arms;
+        public double Kg;
+    }
+
+    public static class Rising
+    {
+        // ---- the module's constants (rising.js:31-35, :336-337, :454) ----
+
+        /// <summary>OTHER (:33): the other side.</summary>
+        private static string Other(string side) => side == "l" ? "r" : side == "r" ? "l" : throw new System.ArgumentException(side);
+
+        private static double Ease(double u) => u * u * (3 - 2 * u);
+
+        private static double EaseRate(double u) => 6 * u * (1 - u);
+
+        /// <summary>ARMS (:337): the hands and elbows.</summary>
+        private static bool IsArm(int index) => index == P.LHand || index == P.LElbow || index == P.RHand || index == P.RElbow;
+
+        /// <summary>LIFTING (:454): the stages that lift him.</summary>
+        private static bool Lifting(string stage) => stage == "push" || stage == "step" || stage == "kneel" || stage == "stand";
+
+        internal static int Hand(string side) => side == "l" ? P.LHand : P.RHand;
+        internal static int Elbow(string side) => side == "l" ? P.LElbow : P.RElbow;
+        internal static int Shoulder(string side) => side == "l" ? P.LShoulder : P.RShoulder;
+        internal static int Hip(string side) => side == "l" ? P.LHip : P.RHip;
+        internal static int Knee(string side) => side == "l" ? P.LKnee : P.RKnee;
+        internal static int Foot(string side) => side == "l" ? P.LFoot : P.RFoot;
+
+        /// <summary>`sided[side]`.</summary>
+        internal static double Of(Sided<double> sided, string side) => side == "l" ? sided.L : sided.R;
+
+        private static double Sum(double[] values)
+        {
+            double sum = 0;
+            for (int i = 0; i < values.Length; i++) sum = sum + values[i];
+            return sum;
+        }
+
+        private static List<double[]> NewPose() => new List<double[]>(new double[P.Count][]);
+
+        // ---- exports ----
+
+        /// <summary>
+        /// rising.js:42 restedToRise: has he come to rest on the floor (or waited as long as he will)? Called each step while down;
+        /// measured by how far the parts really moved since the last step.
+        /// </summary>
+        public static bool RestedToRise(Tables t, Fighter fighter, double dt)
+        {
+            CfgWorldRise spec = t.Config.World.Rise;
+            double[] last = fighter.RestAt;
+            double[] x = fighter.X;
+            double fastest = double.PositiveInfinity;
+            if (last != null)
+            {
+                fastest = 0;
+                for (int index = 0; index < P.Count * 3; index += 3)
+                    fastest = Js.Max(fastest, JsMath.Hypot(x[index] - last[index], x[index + 1] - last[index + 1], x[index + 2] - last[index + 2]) / dt);
+            }
+            fighter.RestAt = (double[])x.Clone();
+            fighter.RestFor = fastest < spec.RestSpeed ? (fighter.RestFor ?? 0) + dt : 0;
+            return fighter.RestFor >= spec.RestSeconds || -fighter.DownTimer >= spec.WaitMost;
+        }
+
+        /// <summary>
+        /// rising.js:61 riseForces: what each limb can push with now (N), an arm through its hand, a leg through its foot, each as sound
+        /// as it is (limbShares), at `strength` of the whole; and his weight with all he wears.
+        /// </summary>
+        public static RiseForces RiseForces(Tables t, Fighter fighter, double strength = 1)
+        {
+            BodyModel body = fighter.Body;
+            double[] force = body.MuscleForce ?? body.MotorForce;
+            Shares shares = LimbShares(fighter);
+            double pushShare = t.Config.World.Rise.PushShare;
+            double Arm(string side) => (force[Hand(side)] + force[Elbow(side)]) * pushShare * Of(shares.Arm, side) * strength;
+            double Leg(string side) => (force[P.Pelvis] * 0.5 + force[Knee(side)] + force[Foot(side)] * 0.5) * Of(shares.Leg, side) * strength;
+            return new RiseForces
+            {
+                Arm = new Sided<double> { L = Arm("l"), R = Arm("r") },
+                Leg = new Sided<double> { L = Leg("l"), R = Leg("r") },
+                Weight = Sum(body.Masses) * t.Config.World.Gravity,
+            };
+        }
+
+        /// <summary>
+        /// rising.js:76 riseMargins: what his limbs can do in each lifting stage over what it asks (WORLD.rise.asks). `lead` null is the
+        /// source's default, the stronger leg.
+        /// </summary>
+        public static RiseMargins RiseMargins(Tables t, Fighter fighter, double strength = 1, string lead = null)
+        {
+            lead ??= StrongerLeg(fighter);
+            CfgWorldRise spec = t.Config.World.Rise;
+            // On ground that grips less (`fighter.mired.footing`), only that share of the push lifts him.
+            RiseForces forces = RiseForces(t, fighter, strength * (fighter.Mired?.Footing ?? 1));
+            Sided<double> arm = forces.Arm, leg = forces.Leg;
+            double weight = forces.Weight;
+            double arms = arm.L + arm.R;
+            double legs = leg.L + leg.R;
+            string rear = Other(lead);
+            double stand = (Of(leg, lead) + spec.RearShare * Of(leg, rear)) / (spec.Asks.Stand * weight);
+            bool braced = stand < spec.BraceBelow;
+            double brace = braced ? spec.BraceShare * arms : 0;
+            return new RiseMargins
+            {
+                Braced = braced,
+                Lead = lead,
+                Push = (arms + spec.LegsInPush * legs) / (spec.Asks.Push * weight),
+                Step = (arms + spec.RearShare * Of(leg, lead)) / (spec.Asks.Step * weight),
+                Kneel = (Of(leg, lead) + spec.RearShare * Of(leg, rear) + brace) / (spec.Asks.Kneel * weight),
+                Stand = (Of(leg, lead) + spec.RearShare * Of(leg, rear) + brace) / (spec.Asks.Stand * weight),
+            };
+        }
+
+        /// <summary>rising.js:97 strongerLeg: the leg he comes up on (a hurt one is the one he kneels on); the left if they are alike.</summary>
+        private static string StrongerLeg(Fighter fighter)
+        {
+            Shares shares = LimbShares(fighter);
+            return shares.Leg.R > shares.Leg.L + 0.05 ? "r" : "l";
+        }
+
+        /// <summary>rising.js:106 stagePace: how much longer than its own time a stage takes at this margin (WORLD.rise.pace).</summary>
+        public static double StagePace(Tables t, double margin)
+        {
+            CfgWorldRise rise = t.Config.World.Rise;
+            CfgWorldRisePace pace = rise.Pace;
+            if (margin >= pace.Easy) return 1;
+            if (margin <= pace.Low) return rise.Slowest;
+            return Js.Min(rise.Slowest, 1 + (pace.K * (pace.Easy - margin)) / (margin - pace.Low));
+        }
+
+        /// <summary>
+        /// rising.js:119 beginRise: the stages laid out from how he lies; he will rise facing the way his head lies from his hips.
+        /// `fromKnees`: on his hands and knees already (crawling), he starts by bringing a foot through.
+        /// </summary>
+        public static void BeginRise(Tables t, Fighter fighter, bool fromKnees = false)
+        {
+            CfgWorldRise spec = t.Config.World.Rise;
+            double[] pelvis = Point(fighter.X, P.Pelvis);
+            double[] neck = Point(fighter.X, P.Neck);
+            double[] trunk = V3.Sub(neck, pelvis);
+            double[] heading = { trunk[0], 0, trunk[2] };
+            if (JsMath.Hypot(heading[0], heading[2]) < 0.3 * V3.Length(trunk))
+            {
+                // Sitting up: forward is where his belly faces.
+                double[] left = V3.Sub(Point(fighter.X, P.LHip), Point(fighter.X, P.RHip));
+                heading = V3.Cross(V3.Normalize(trunk), left);
+                heading[1] = 0;
+            }
+            if (JsMath.Hypot(heading[0], heading[2]) < 1e-6) heading = new[] { JsMath.Cos(fighter.Yaw), 0, -JsMath.Sin(fighter.Yaw) };
+            heading = V3.Normalize(heading);
+            fighter.Yaw = JsMath.Atan2(-heading[2], heading[0]);
+            // On hands and knees his hips are over his knees, a little behind where he will stand.
+            double ahead = spec.KneesBack * fighter.Body.HeightM.Value;
+            fighter.Root = new[] { pelvis[0] + heading[0] * ahead, pelvis[2] + heading[2] * ahead };
+            List<double[]> from = NewPose();
+            for (int index = 0; index < P.Count; index++) from[index] = Point(fighter.X, index);
+            string lead = StrongerLeg(fighter);
+            fighter.Rise = new Rise
+            {
+                Stage = "gather", T = 0, Elapsed = 0, Seconds = spec.Seconds.Gather, From = from, To = TidyPose(fighter, from), Roll = null,
+                Lead = lead, Braced = false, Tries = fighter.RiseTries ?? 0,
+            };
+            fighter.MotorScale = spec.StrengthFrom;
+            fighter.RestAt = null;
+            if (fromKnees)
+            {
+                fighter.Rise.Stage = "step";
+                fighter.Rise.To = Local(fighter, FootThrough(t, fighter, lead));
+                fighter.Rise.Seconds = spec.Seconds.Step;
+                fighter.MotorScale = Js.Max(fighter.MotorScale, 0.8);
+            }
+        }
+
+        /// <summary>rising.js:149 tidyPose: lying straight, the trunk where it lies, arms along its sides, legs straight down from the hips.</summary>
+        private static List<double[]> TidyPose(Fighter fighter, List<double[]> at)
+        {
+            Lengths L = fighter.Body.Lengths;
+            List<double[]> output = NewPose();
+            for (int i = 0; i < at.Count; i++) output[i] = (double[])at[i].Clone();
+            double[] pelvis = at[P.Pelvis];
+            double[] neck = at[P.Neck];
+            double[] down = V3.Normalize(V3.Sub(pelvis, neck));
+            for (int s = 0; s < 2; s++)
+            {
+                string side = s == 0 ? "l" : "r";
+                double[] shoulder = at[Shoulder(side)];
+                double[] outward = V3.Normalize(V3.Sub(shoulder, neck));
+                double[] arm = V3.Normalize(V3.Add(down, V3.Scale(outward, 0.25)));
+                output[Elbow(side)] = V3.Add(shoulder, V3.Scale(arm, L.UpperArm));
+                output[Hand(side)] = V3.Add(output[Elbow(side)], V3.Scale(arm, L.ForearmToFist));
+                double[] hip = at[Hip(side)];
+                double[] leg = V3.Normalize(V3.Add(down, V3.Scale(V3.Normalize(V3.Sub(hip, pelvis)), 0.1)));
+                output[Knee(side)] = V3.Add(hip, V3.Scale(leg, L.Thigh));
+                output[Foot(side)] = V3.Add(output[Knee(side)], V3.Scale(leg, L.Shank));
+            }
+            return OnFloor(fighter, output);
+        }
+
+        /// <summary>rising.js:169 onFloor: no part below its own radius over his floor.</summary>
+        private static List<double[]> OnFloor(Fighter fighter, List<double[]> positions)
+        {
+            var output = new List<double[]>(positions.Count);
+            for (int index = 0; index < positions.Count; index++)
+            {
+                double[] position = positions[index];
+                output.Add(new[] { position[0], Js.Max(position[1], fighter.Radius[index] + (fighter.Lift ?? 0)), position[2] });
+            }
+            return output;
+        }
+
+        /// <summary>rising.js:174 trunkFrame: the trunk's axis (hips to neck), its left (across the hips) and front (the belly's way).</summary>
+        private static void TrunkFrame(List<double[]> at, out double[] axis, out double[] left, out double[] front)
+        {
+            axis = V3.Normalize(V3.Sub(at[P.Neck], at[P.Pelvis]));
+            double[] across = V3.Sub(at[P.LHip], at[P.RHip]);
+            left = V3.Normalize(V3.Sub(across, V3.Scale(axis, V3.Dot(across, axis))));
+            front = V3.Cross(axis, left);
+        }
+
+        /// <summary>
+        /// rising.js:189 rollAngle: the roll onto his front, the angle about the trunk that turns his chest to the floor; of the two ways
+        /// round the shorter, unless he lies near enough flat on his back (WORLD.rise.roll).
+        /// </summary>
+        private static double RollAngle(Tables t, Fighter fighter, List<double[]> at)
+        {
+            TrunkFrame(at, out double[] axis, out double[] left, out double[] front);
+            double[] floorward = V3.Sub(new double[] { 0, -1, 0 }, V3.Scale(axis, -axis[1]));
+            if (V3.Length(floorward) < 1e-6) return 0;
+            double[] down = V3.Normalize(floorward);
+            double angle = JsMath.Atan2(V3.Dot(V3.Cross(front, down), axis), V3.Dot(front, down));
+            CfgWorldRiseRoll spec = t.Config.World.Rise.Roll;
+            if (System.Math.Abs(angle) < spec.ChoiceFrom) return angle;
+            double other = angle - Js.Sign(angle) * 2 * System.Math.PI;
+            // The side that goes down first turning by `turn`: the left if the left hip sinks.
+            string SideDown(double turn) => Joints.TurnAbout(left, axis, Js.Sign(turn) * 0.1)[1] < left[1] ? "l" : "r";
+            double[] centre = V3.Lerp(at[P.Pelvis], at[P.Neck], 0.5);
+            double[] masses = fighter.Body.Masses;
+            double limbs = 0;
+            double kg = 0;
+            int[] names = { P.LHand, P.RHand, P.LElbow, P.RElbow, P.LKnee, P.RKnee, P.LFoot, P.RFoot };
+            for (int n = 0; n < names.Length; n++)
+            {
+                limbs += V3.Dot(V3.Sub(at[names[n]], centre), left) * masses[names[n]];
+                kg += masses[names[n]];
+            }
+            // How far (m) his limbs lie to his left of his trunk.
+            double lean = limbs / kg;
+            Shares shares = LimbShares(fighter);
+            double Cost(double turn)
+            {
+                string side = SideDown(turn);
+                double held = fighter.Weapon != null && fighter.Weapon.Held && fighter.Weapon.Main == side ? spec.Weapon : 0;
+                return System.Math.Abs(turn) / System.Math.PI + spec.BadArm * (1 - Of(shares.Arm, side)) + held - spec.Limbs * (side == "l" ? lean : -lean) / fighter.Body.HeightM.Value;
+            }
+            return Cost(other) < Cost(angle) ? other : angle;
+        }
+
+        /// <summary>rising.js:220 handsAndKnees: on hands and knees, in his own frame. A broken arm hangs; the other hand goes in under his chest.</summary>
+        private static List<double[]> HandsAndKnees(Tables t, Fighter fighter)
+        {
+            CfgWorldRise spec = t.Config.World.Rise;
+            Lengths L = fighter.Body.Lengths;
+            double H = fighter.Body.HeightM.Value;
+            double[] r = fighter.Radius;
+            List<double[]> output = NewPose();
+            double knees = -spec.KneesBack * H;
+            double hipHeight = r[P.LKnee] + L.Thigh * 0.97;
+            double shoulderHeight = r[P.LHand] + (L.UpperArm + L.ForearmToFist) * 0.95;
+            double rise = Js.Min(L.Trunk * 0.9, shoulderHeight - hipHeight);
+            double[] along = V3.Normalize(new[] { JsMath.Sqrt(Js.Max(0, L.Trunk * L.Trunk - rise * rise)), rise, 0 });
+            double[] pelvis = { knees, hipHeight, 0 };
+            double[] neck = V3.Add(pelvis, V3.Scale(along, L.Trunk));
+            output[P.Pelvis] = pelvis;
+            output[P.Neck] = neck;
+            output[P.Head] = V3.Add(neck, V3.Scale(V3.Normalize(V3.Add(along, new[] { 0, 0.25, 0 })), L.NeckToHead));
+            Shares shares = LimbShares(fighter);
+            bool oneArm = shares.Arm.L < 0.05 || shares.Arm.R < 0.05;
+            for (int s = 0; s < 2; s++)
+            {
+                string side = s == 0 ? "l" : "r";
+                double sign = s == 0 ? 1 : -1;
+                double z = (sign * L.HipSpan) / 2;
+                output[Hip(side)] = new[] { knees, hipHeight, z };
+                output[Knee(side)] = new[] { knees, r[Knee(side)], z };
+                output[Foot(side)] = new[] { knees - L.Shank * 0.95, r[Foot(side)], z * 1.1 };
+                double[] shoulder = V3.Add(V3.Sub(neck, V3.Scale(along, 0.025 * H)), new[] { 0, 0, (sign * L.ShoulderSpan) / 2 });
+                output[Shoulder(side)] = shoulder;
+                // One arm to push on: its hand in under the middle of his chest, a tripod with the knees.
+                double[] hand = { shoulder[0] + 0.02 * H, r[Hand(side)], oneArm ? shoulder[2] * spec.OneArmIn : shoulder[2] };
+                output[Hand(side)] = hand;
+                output[Elbow(side)] = TwoBoneIK(shoulder, hand, L.UpperArm, L.ForearmToFist, new[] { -0.3, 0, sign });
+            }
+            return output;
+        }
+
+        /// <summary>rising.js:253 footThrough: still on his hands and the rear knee, the lead foot brought through and planted under him.</summary>
+        private static List<double[]> FootThrough(Tables t, Fighter fighter, string lead)
+        {
+            List<double[]> output = HandsAndKnees(t, fighter);
+            Lengths L = fighter.Body.Lengths;
+            double H = fighter.Body.HeightM.Value;
+            double sign = lead == "l" ? 1 : -1;
+            double knees = -t.Config.World.Rise.KneesBack * H;
+            double[] foot = { knees + 0.03 * H + L.Thigh * 0.85, L.Ankle, sign * (L.HipSpan / 2) * 1.3 };
+            output[Foot(lead)] = foot;
+            output[Knee(lead)] = TwoBoneIK(output[Hip(lead)], foot, L.Thigh, L.Shank, new[] { 1, 1, sign * 0.3 });
+            return output;
+        }
+
+        /// <summary>
+        /// rising.js:271 kneeling: on one knee, the lead foot planted, the rear knee still down, the trunk up over the hips; `braced`, both
+        /// hands pressing on the lead knee, else off the floor, forward of his hips, ready.
+        /// </summary>
+        private static List<double[]> Kneeling(Tables t, Fighter fighter, string lead, bool braced)
+        {
+            CfgWorldRise spec = t.Config.World.Rise;
+            Lengths L = fighter.Body.Lengths;
+            double H = fighter.Body.HeightM.Value;
+            double[] r = fighter.Radius;
+            List<double[]> output = NewPose();
+            string rear = Other(lead);
+            double sign = lead == "l" ? 1 : -1;
+            double knees = -spec.KneesBack * H;
+            double half = L.HipSpan / 2;
+            double hipHeight = r[Knee(rear)] + L.Thigh * 0.95;
+            double[] pelvis = { knees + 0.03 * H, hipHeight, 0 };
+            output[P.Pelvis] = pelvis;
+            output[Hip(rear)] = new[] { pelvis[0], hipHeight, -sign * half };
+            output[Hip(lead)] = new[] { pelvis[0], hipHeight, sign * half };
+            output[Knee(rear)] = new[] { knees, r[Knee(rear)], -sign * half };
+            output[Foot(rear)] = new[] { knees - L.Shank * 0.95, r[Foot(rear)], -sign * half };
+            double[] leadFoot = { pelvis[0] + L.Thigh * 0.85, L.Ankle, sign * half * 1.3 };
+            output[Foot(lead)] = leadFoot;
+            output[Knee(lead)] = TwoBoneIK(output[Hip(lead)], leadFoot, L.Thigh, L.Shank, new[] { 1, 1, sign * 0.3 });
+            double lean = braced ? spec.KneelLean : spec.KneelLeanFree;
+            double[] along = { JsMath.Sin(lean), JsMath.Cos(lean), 0 };
+            double[] neck = V3.Add(pelvis, V3.Scale(along, L.Trunk));
+            output[P.Neck] = neck;
+            output[P.Head] = V3.Add(neck, V3.Scale(V3.Normalize(V3.Add(along, new[] { 0.1, 0, 0 })), L.NeckToHead));
+            double[] knee = output[Knee(lead)];
+            for (int i = 0; i < 2; i++)
+            {
+                string side = i == 0 ? "l" : "r";
+                double s = i == 0 ? 1 : -1;
+                double[] shoulder = V3.Add(V3.Sub(neck, V3.Scale(along, 0.025 * H)), new[] { 0, 0, (s * L.ShoulderSpan) / 2 });
+                output[Shoulder(side)] = shoulder;
+                double[] wanted = braced
+                    ? side == lead ? V3.Add(knee, new[] { 0, r[Hand(side)], 0 }) : V3.Add(V3.Lerp(output[Hip(lead)], knee, 0.6), new[] { 0, r[Hand(side)], 0 })
+                    : V3.Add(shoulder, new[] { 0.16 * H, -0.24 * H, -s * 0.03 * H });
+                double[] hand = ClampReach(shoulder, wanted, (L.UpperArm + L.ForearmToFist) * 0.98);
+                output[Hand(side)] = hand;
+                output[Elbow(side)] = TwoBoneIK(shoulder, hand, L.UpperArm, L.ForearmToFist, new[] { -0.3, -0.5, s });
+            }
+            return output;
+        }
+
+        /// <summary>rising.js:309 local: a pose in his own frame to the world's, on his floor.</summary>
+        private static List<double[]> Local(Fighter fighter, List<double[]> positions)
+        {
+            var world = new List<double[]>(positions.Count);
+            for (int i = 0; i < positions.Count; i++) world.Add(ToWorld(fighter, positions[i]));
+            return OnFloor(fighter, world);
+        }
+
+        /// <summary>rising.js:312 riseTarget: where his muscles drive a part while he gets up.</summary>
+        public static PartTarget RiseTarget(Tables t, Fighter fighter, int index)
+        {
+            Rise rise = fighter.Rise;
+            if (rise.Stage == "stand")
+            {
+                string rear = Other(rise.Lead);
+                if (index == Foot(rear)) DrawFootIn(t, fighter, rear == "l" ? fighter.Feet.L : fighter.Feet.R);
+                PartTarget standing = StandingTarget(fighter, index);
+                // His hands stay pressing on his knee until his legs are nearly straight.
+                double v = IsArm(index) && rise.Braced ? HandsOff(t, fighter) : Js.Min(1, rise.T / rise.Seconds);
+                return new PartTarget(V3.Lerp(rise.From[index], standing.Target, Ease(v)), V3.Scale(standing.Velocity, Ease(v)));
+            }
+            double seconds = rise.Seconds;
+            double u = Js.Min(1, rise.T / seconds);
+            double[] from = rise.From[index];
+            double[] to = rise.Roll == null ? rise.To[index] : null;
+            if (to != null) return new PartTarget(V3.Lerp(from, to, Ease(u)), V3.Scale(V3.Sub(to, from), u < 1 ? EaseRate(u) / seconds : 0));
+            // Rolling: the tidy pose turned about the trunk, a share of the way.
+            double roll = rise.Roll.Value;
+            double[] centre = V3.Lerp(rise.From[P.Pelvis], rise.From[P.Neck], 0.5);
+            double[] axis = V3.Normalize(V3.Sub(rise.From[P.Neck], rise.From[P.Pelvis]));
+            double angle = roll * Ease(u);
+            double[] offset = V3.Sub(from, centre);
+            double[] target = V3.Add(centre, Joints.TurnAbout(offset, axis, angle));
+            double rate = u < 1 ? (roll * EaseRate(u)) / seconds : 0;
+            return new PartTarget(
+                new[] { target[0], Js.Max(target[1], fighter.Radius[index] + (fighter.Lift ?? 0)), target[2] },
+                V3.Scale(V3.Cross(axis, Joints.TurnAbout(offset, axis, angle)), rate));
+        }
+
+        /// <summary>
+        /// rising.js:345 handsOff: how far his hands have come off his knee standing up: none until the hips are `braceFrom` of the way up,
+        /// all by `braceTo`; or, past the stand's time, once the hips have stopped coming up for `braceStall` s, over the stand's time again.
+        /// </summary>
+        private static double HandsOff(Tables t, Fighter fighter)
+        {
+            CfgWorldRise spec = t.Config.World.Rise;
+            Rise rise = fighter.Rise;
+            double from = rise.From[P.Pelvis][1];
+            double to = ToWorld(fighter, fighter.Desired[P.Pelvis])[1];
+            double up = (PelvisHeight(fighter) - from) / Js.Max(1e-6, to - from);
+            double stalled = (rise.T - Js.Max(rise.Seconds, (rise.GainedAt ?? 0) + spec.BraceStall)) / rise.Seconds;
+            return Js.Max(0, Js.Min(1, Js.Max((up - spec.BraceFrom) / (spec.BraceTo - spec.BraceFrom), stalled)));
+        }
+
+        /// <summary>
+        /// rising.js:360 drawFootIn: standing up off one knee, the rear foot slides in as far as it must for the leg to reach it from the
+        /// rising hip, staying on the floor.
+        /// </summary>
+        private static void DrawFootIn(Tables t, Fighter fighter, Foot foot)
+        {
+            Lengths L = fighter.Body.Lengths;
+            int footIndex = (int)foot.Index;
+            string side = footIndex == P.LFoot ? "l" : "r";
+            double[] hip = Point(fighter.X, Hip(side));
+            double reach = (L.Thigh + L.Shank) * t.Config.World.Rise.LegReach;
+            double[] at = foot.Planted;
+            double height = hip[1] - (fighter.Lift ?? 0) - fighter.Desired[footIndex][1];
+            double across = JsMath.Hypot(at[0] - hip[0], at[2] - hip[2]);
+            // (Out of the leg's reach either way, it is left where it is.)
+            if (System.Math.Abs(height) >= reach || across < 1e-6) return;
+            double most = JsMath.Sqrt(reach * reach - height * height);
+            if (across <= most) return;
+            double share = most / across;
+            foot.Planted = new[] { hip[0] + (at[0] - hip[0]) * share, at[1], hip[2] + (at[2] - hip[2]) * share };
+        }
+
+        private static double PelvisHeight(Fighter fighter) => fighter.X[P.Pelvis * 3 + 1];
+
+        /// <summary>
+        /// rising.js:385 updateRise: a stage's time; on to the next once its time is up and the hips have come up to where it puts them
+        /// (or he has strained at it `patience` s more). Returns "stood" on his feet (on his knees, crawling), "beaten" when he could not
+        /// get up, else null.
+        /// </summary>
+        public static string UpdateRise(Tables t, Fighter fighter, double dt)
+        {
+            Rise rise = fighter.Rise;
+            CfgWorldRise spec = t.Config.World.Rise;
+            rise.T += dt;
+            rise.Elapsed += dt;
+            // Hurt from the fall as he will be once up, the muscles coming back as he goes.
+            double hurt = fighter.Hurt > 0 && JsTruth.Of(fighter.HurtFor) ? 1 - (1 - t.Config.World.Hurt.HurtStrength) * (fighter.Hurt.Value / fighter.HurtFor.Value) : 1;
+            // The less hurt, the more of his strength he rises with.
+            double fresh = 1 - BodyHarm(fighter);
+            fighter.MotorScale = Js.Min(1, spec.StrengthFrom + spec.FreshStrength * fresh + rise.Elapsed / t.Config.World.GetUpSeconds) * hurt;
+            // The strength he has to lift himself with, once his muscles have gathered.
+            rise.Strength = hurt;
+            // Straining near his limit tires him: the nearer, the more (WORLD.rise.effort).
+            if (Lifting(rise.Stage) && JsTruth.Of(rise.Margin))
+            {
+                double margin = rise.Margin.Value;
+                fighter.Stamina = Js.Max(Js.Min(fighter.Stamina, 0), fighter.Stamina - (spec.Effort * dt) / (JsMath.Sqrt(Js.Max(0.1, fighter.Body.Aerobic.Value)) * margin * margin));
+            }
+            double pace = 1 - spec.FreshPace * fresh;
+            double seconds = rise.Seconds * pace;
+            // Still coming up (the hips `gain` higher than they have been this stage), he keeps at it.
+            double hips = PelvisHeight(fighter);
+            if (rise.Best == null || hips > rise.Best + spec.Gain)
+            {
+                rise.Best = Js.Max(hips, rise.Best ?? hips);
+                rise.GainedAt = rise.T;
+            }
+            if (rise.T < seconds) return null;
+            double wanted = rise.Stage == "stand" ? ToWorld(fighter, fighter.Desired[P.Pelvis])[1] : rise.To?[P.Pelvis]?[1] ?? 0;
+            // (On a floor below y 0 the shares are of the height above that floor.)
+            double floorBase = Js.Min(0, fighter.Lift ?? 0);
+            bool there = PelvisHeight(fighter) - floorBase >= (wanted - floorBase) * (rise.Stage == "stand" ? spec.Stood : spec.Reached)
+                || rise.Stage == "gather" || rise.Stage == "roll" || rise.Stage == "step";
+            // Short of it, he strains `patience` s past his stage's time and past the last time he gained height, `strainMost` s at most;
+            // on his feet if not quite straight, `patience` s.
+            bool nearlyUp = rise.Stage == "stand" && hips - floorBase >= (wanted - floorBase) * spec.Reached;
+            double strained = nearlyUp ? seconds + spec.Patience : Js.Min(seconds + spec.StrainMost, Js.Max(seconds, rise.GainedAt ?? double.NaN) + spec.Patience);
+            if (!there && rise.T < strained) return null;
+            // Long at it and up on his feet, if not quite straight, he is up.
+            if (!there) return nearlyUp ? "stood" : "beaten";
+            List<double[]> current;
+            if (rise.Roll == null && rise.To != null) current = rise.To;
+            else
+            {
+                current = NewPose();
+                for (int index = 0; index < P.Count; index++) current[index] = RiseTarget(t, fighter, index).Target;
+            }
+            if (rise.Stage == "gather")
+            {
+                double angle = RollAngle(t, fighter, current);
+                if (System.Math.Abs(angle) > spec.RollFrom) Next(t, fighter, current, "roll", null, angle);
+                else Next(t, fighter, current, "push", Local(fighter, HandsAndKnees(t, fighter)));
+            }
+            else if (rise.Stage == "roll")
+            {
+                Next(t, fighter, current, "push", Local(fighter, HandsAndKnees(t, fighter)));
+            }
+            else if (rise.Stage == "push")
+            {
+                if (JsTruth.Of(fighter.Crawling)) return "stood";
+                rise.Pushed = true;
+                Next(t, fighter, current, "step", Local(fighter, FootThrough(t, fighter, rise.Lead)));
+            }
+            else if (rise.Stage == "step")
+            {
+                rise.Pushed = true;
+                // Whether his legs alone will stand him up, or his hands must press on his knee: as strong as he is now.
+                rise.Braced = RiseMargins(t, fighter, rise.Strength.Value, rise.Lead).Braced;
+                Next(t, fighter, current, "kneel", Local(fighter, Kneeling(t, fighter, rise.Lead, rise.Braced)));
+            }
+            else if (rise.Stage == "kneel")
+            {
+                Next(t, fighter, current, "stand", null);
+            }
+            else return "stood";
+            return null;
+        }
+
+        /// <summary>updateRise's `next` (rising.js:419): on to `stage`, its time by the margin his limbs have in it.</summary>
+        private static void Next(Tables t, Fighter fighter, List<double[]> current, string stage, List<double[]> to, double? roll = null)
+        {
+            CfgWorldRise spec = t.Config.World.Rise;
+            Rise rise = fighter.Rise;
+            double time = Seconds(spec.Seconds, stage);
+            double? margin = null;
+            if (stage == "roll") time = spec.Seconds.Roll * Js.Max(0.4, System.Math.Abs(roll.Value) / System.Math.PI);
+            else if (Lifting(stage))
+            {
+                // Slower the nearer his limbs are to their limit in it, as strong as he is now (and slower again with his hands on his
+                // knee), and as his armour lets his limbs move (its footwork share).
+                RiseMargins margins = RiseMargins(t, fighter, rise.Strength.Value, rise.Lead);
+                margin = margins.Of(stage);
+                time *= (StagePace(t, margin.Value) * (rise.Braced && (stage == "kneel" || stage == "stand") ? spec.BraceSlow : 1)) / fighter.Body.Gear.Foot;
+            }
+            rise.Stage = stage;
+            rise.T = 0;
+            rise.Best = null;
+            rise.GainedAt = 0;
+            rise.From = current;
+            rise.To = to;
+            rise.Roll = roll;
+            rise.Seconds = time;
+            rise.Margin = margin;
+        }
+
+        /// <summary>`WORLD.rise.seconds[stage]`.</summary>
+        private static double Seconds(CfgWorldRiseSeconds seconds, string stage)
+        {
+            switch (stage)
+            {
+                case "gather": return seconds.Gather;
+                case "roll": return seconds.Roll;
+                case "push": return seconds.Push;
+                case "step": return seconds.Step;
+                case "kneel": return seconds.Kneel;
+                case "stand": return seconds.Stand;
+                default: throw new System.ArgumentException("no such stage: " + stage);
+            }
+        }
+
+        /// <summary>
+        /// rising.js:461 liftMargin: what his limbs can lift over what there is to lift, both legs through the feet and both arms through
+        /// the hands (sound and rested), with the strength he has (`scale`), over his weight with all he wears.
+        /// </summary>
+        public static LiftMargin LiftMargin(Tables t, BodyModel body, double scale = 1)
+        {
+            double[] force = body.MuscleForce ?? body.MotorForce;
+            double gravity = t.Config.World.Gravity;
+            double weight = Sum(body.Masses) * gravity;
+            double pushShare = t.Config.World.Rise.PushShare;
+            double Leg(string side) => force[P.Pelvis] * 0.5 + force[Knee(side)] + force[Foot(side)] * 0.5;
+            double Arm(string side) => (force[Hand(side)] + force[Elbow(side)]) * pushShare;
+            return new LiftMargin { Legs = (scale * (Leg("l") + Leg("r"))) / weight, Arms = (scale * (Arm("l") + Arm("r"))) / weight, Kg = weight / gravity };
+        }
+
+        /// <summary>
+        /// rising.js:475 standWobble: after the stand, how unsteady his first moments on his feet are, more the nearer his legs were to
+        /// their limit, the more tired, dazed or hurt, the fatter and the older (WORLD.rise.wobble). A new `{ t, seconds, size }`.
+        /// </summary>
+        public static Wobble StandWobble(Tables t, Fighter fighter)
+        {
+            CfgWorldRiseWobble spec = t.Config.World.Rise.Wobble;
+            double margin = fighter.Rise?.Margin ?? spec.EasyMargin;
+            double strain = Js.Max(0, Js.Min(1, (spec.EasyMargin - margin) / (spec.EasyMargin - 1)));
+            double tired = 1 - Js.Max(0, Js.Min(1, fighter.Stamina));
+            double dazed = Js.Max(BodyHarm(fighter), Js.Min(1, fighter.Dazed / 2));
+            double fat = Js.Max(0, (fighter.Body.Inputs.BodyFat ?? 0.15) - 0.18) * 3;
+            double old = 1 - (fighter.Body.Joints ?? 1);
+            double shaky = spec.Strain * strain + spec.Tired * tired + spec.Dazed * dazed + spec.Fat * fat + spec.Old * old;
+            return new Wobble { T = 0, Seconds = spec.Seconds * (spec.Least + shaky), Size = spec.Size * (spec.Least + shaky) };
+        }
+    }
+}

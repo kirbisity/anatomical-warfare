@@ -196,9 +196,21 @@ namespace Hacs.Sim.Engine
         static void Select(World world, in Substep s) => throw new System.NotImplementedException();        // :5131-5140
         static void Integrate(World world, in Substep s) => throw new System.NotImplementedException();     // :5141-5147
         static void Constraints(World world, in Substep s) => throw new System.NotImplementedException();   // :5148-5155
-        static void Clinches(World world) => throw new System.NotImplementedException();                    // :5156
-        static void Shoots(World world) => throw new System.NotImplementedException();                      // :5157
-        static void Pins(World world, in Substep s) => throw new System.NotImplementedException();          // :5158
+        static void Clinches(World world)                                                                    // :5156
+        {
+            System.Collections.Generic.List<Fighter> bodies = world.Engine.Physics.Bodies;
+            for (int at = 0; at < bodies.Count; at += 1) if (bodies[at].Clinch != null) Hacs.Sim.Physics.Grappling.HoldClinch(world, bodies[at]);
+        }
+        static void Shoots(World world)                                                                      // :5157
+        {
+            System.Collections.Generic.List<Fighter> bodies = world.Engine.Physics.Bodies;
+            for (int at = 0; at < bodies.Count; at += 1) if (bodies[at].Rush != null && Hacs.Sim.Physics.Grappling.RushShoot(bodies[at].Rush) != null) Hacs.Sim.Physics.Grappling.ShootStep(world, bodies[at]);
+        }
+        static void Pins(World world, in Substep s)                                                          // :5158
+        {
+            System.Collections.Generic.List<Fighter> bodies = world.Engine.Physics.Bodies;
+            for (int at = 0; at < bodies.Count; at += 1) if (bodies[at].Pin != null) Hacs.Sim.Physics.Grappling.HoldPin(world, bodies[at], s.H);
+        }
         static void Contacts(World world, in Substep s) => throw new System.NotImplementedException();      // :5159
         static void HorseContacts(World world, in Substep s) => throw new System.NotImplementedException(); // :5160-5163
         static void Whips(World world, in Substep s) => throw new System.NotImplementedException();         // :5164

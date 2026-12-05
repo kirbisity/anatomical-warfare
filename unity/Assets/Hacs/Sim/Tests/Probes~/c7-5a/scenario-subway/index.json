@@ -1,0 +1,58 @@
+{
+ "fight": "scenario-subway",
+ "steps": [
+  600,
+  700,
+  760
+ ],
+ "records": [
+  {
+   "step": 600,
+   "substep": 0,
+   "boundary": "before:substep:pins",
+   "events": 17,
+   "file": "step600/025-sub0-before-pins.json",
+   "from": "Substep"
+  },
+  {
+   "step": 600,
+   "substep": 0,
+   "boundary": "after:substep:pins",
+   "events": 17,
+   "file": "step600/026-sub0-after-pins.json",
+   "from": "Substep"
+  },
+  {
+   "step": 700,
+   "substep": 0,
+   "boundary": "before:substep:pins",
+   "events": 18,
+   "file": "step700/025-sub0-before-pins.json",
+   "from": "Substep"
+  },
+  {
+   "step": 700,
+   "substep": 0,
+   "boundary": "after:substep:pins",
+   "events": 18,
+   "file": "step700/026-sub0-after-pins.json",
+   "from": "Substep"
+  },
+  {
+   "step": 760,
+   "substep": 0,
+   "boundary": "before:substep:pins",
+   "events": 18,
+   "file": "step760/025-sub0-before-pins.json",
+   "from": "Substep"
+  },
+  {
+   "step": 760,
+   "substep": 0,
+   "boundary": "after:substep:pins",
+   "events": 18,
+   "file": "step760/026-sub0-after-pins.json",
+   "from": "Substep"
+  }
+ ]
+}
