@@ -1,0 +1,30 @@
+{
+ "fight": "riders",
+ "source": "unity/Tools~/probes-c7-5b.mjs",
+ "records": [
+  {
+   "step": 150,
+   "substep": 0,
+   "phase": "horses",
+   "before": "step150/013-sub0-before-horses.json",
+   "events": 2,
+   "after": "step150/014-sub0-after-horses.json"
+  },
+  {
+   "step": 206,
+   "substep": 0,
+   "phase": "horseContacts",
+   "before": "step206/029-sub0-before-horseContacts.json",
+   "events": 7,
+   "after": "step206/030-sub0-after-horseContacts.json"
+  },
+  {
+   "step": 215,
+   "substep": -1,
+   "phase": "horseTimers",
+   "before": "step215/224-before-horseTimers.json",
+   "events": 13,
+   "after": "step215/225-after-horseTimers.json"
+  }
+ ]
+}
