@@ -2,6 +2,7 @@
 // C7.5a's own files (read as undefined, or a CensusGap throw where the source writes it), and its interim shapes (NauseaState,
 // DiveRollState, DiveRollModel) stand for types the census does not have. When the census gains any of these keys, a generated field
 // binds it (the codec's rule: [Js] key, else the field's name in lower camel case) and this fails, naming the stand-in to swap for it.
+// Likewise SimEvent's key order for throwFailed, which DownUpGoldenTests pins as the one difference of two ops.
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -50,6 +51,24 @@ namespace Hacs.Sim.Tests
                         gained.Add(kind.path + "." + kind.standIns[s] + " is now " + kind.type.Name + "'s: swap the stand-in for it (" + kind.swap + ") and drop the key here");
             }
             Assert.That(gained, Is.Empty, string.Join("\n", gained));
+        }
+
+        /// <summary>
+        /// DownUpGoldenTests pins two shoulderThrow ops to their one difference, a throwFailed event written in declaration order because
+        /// SimEvent's [JsKeyOrders] has no order for that kind. When the census gains it, this fails: swap the pin for the strict check.
+        /// </summary>
+        [Test]
+        public void SimEventHasNoKeyOrderForThrowFailed()
+        {
+            var orders = (JsKeyOrdersAttribute)typeof(SimEvent).GetCustomAttribute(typeof(JsKeyOrdersAttribute), false);
+            Assert.That(orders, Is.Not.Null, "SimEvent has no [JsKeyOrders]: point this test at what orders events now");
+            Assert.That(orders.Discriminator, Is.EqualTo("kind"));
+            var kinds = new List<string>();
+            for (int i = 0; i + 1 < orders.KindsAndOrders.Length; i += 2) kinds.Add(orders.KindsAndOrders[i]);
+            Assert.That(kinds, Does.Contain("pinning"), "SimEvent's [JsKeyOrders] lost a kind it had: point this test at what orders events now");
+            Assert.That(kinds, Does.Not.Contain("throwFailed"),
+                "SimEvent's [JsKeyOrders] now orders throwFailed: drop DownUpGoldenTests' throwFailed pin (PinnedToThrowFailedOrder, "
+                + "ShoulderThrowLeavesTheSourcesWorldButThrowFailedsKeyOrder) for the strict check, and this test");
         }
     }
 }
