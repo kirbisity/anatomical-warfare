@@ -1,0 +1,428 @@
+using System;
+using System.Collections.Generic;
+using Hacs.Sim;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Hacs.Viewer
+{
+    /// <summary>
+    /// Draws the hands and feet of the men drawn in full as the page does (slice G4-W3): the hand form in what it wears (the gauntlet, the tekko, a glove)
+    /// in the posture its holding gives it (<see cref="HandView"/>), and the foot in its boot, sabaton or kogake, each a mesh built by
+    /// <see cref="HandForm"/> and <see cref="Footwear"/> from the man's dress (<see cref="HandsFeetDress"/>) and fitted to his own loft (the wrist's and the
+    /// ankle's ends). A mesh is one piece with a colour and a finish a vertex (the weapons' <c>Hacs/Props</c>), placed on the forearm's or the foot's
+    /// bone frame with its origin at the hand or foot point (render.js :2784, :2790), as the page's attachments are, and mirrored in z as the bodies are.
+    /// A man it has no dress for (no outfit in the record, a boxer's gloved fists) keeps G1's ball or foot.
+    /// </summary>
+    public sealed class HandsFeetRenderer : IDisposable
+    {
+        /// <summary>wardrobe.js HAND_CACHE: the postures (and turns, and blends) kept before the oldest goes, the steps of a blend, the steps of a turn.</summary>
+        public const int CacheMost = 240, BlendSteps = 3, TurnSteps = 16;
+        private static readonly int ColourId = Shader.PropertyToID("_Color");
+
+        private sealed class Hand
+        {
+            public char Side;
+            public HandForm.WristFitResult Fit;
+            public readonly HandView.HandState State = new HandView.HandState();
+            public Mesh Mesh;
+            public int Version = -1, Step = -1, TurnStep = -1;
+            public string Cover;
+        }
+
+        private sealed class Man
+        {
+            public HandsFeetDress Dress;
+            public bool Hands, Feet;
+            public readonly Hand[] Hands2 = new Hand[2];
+            public readonly Mesh[] Shoes = new Mesh[2];
+            public readonly Footwear.Fit?[] AnkleFits = new Footwear.Fit?[2];
+            /// <summary>The skin parts' colour (a per-man block for the Lambert material).</summary>
+            public readonly MaterialPropertyBlock SkinBlock = new MaterialPropertyBlock();
+            public float HandScale, FootScale;
+        }
+
+        private readonly Material _material, _lambert;
+        private readonly bool _shadows;
+        private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
+        private readonly Dictionary<string, Mesh> _meshes = new Dictionary<string, Mesh>();
+        private readonly Queue<string> _order = new Queue<string>();
+        private readonly Dictionary<string, HandForm.Pose> _poses = new Dictionary<string, HandForm.Pose>();
+        private Man[] _men = Array.Empty<Man>();
+        private bool _draws;
+
+        /// <summary>Meshes drawn in the last frame, and the meshes (postures, turns, blends and shoes) built and kept.</summary>
+        public int Instances { get; private set; }
+        public int Calls => Instances;
+        public int Cached => _meshes.Count;
+        /// <summary>Meshes built since the renderer was made (a hold seen for the first time builds one).</summary>
+        public int Built { get; private set; }
+
+        public HandsFeetRenderer(Material propMaterial, Material lambertMaterial, bool castShadows = true)
+        {
+            _material = propMaterial;
+            _lambert = lambertMaterial;
+            _shadows = castShadows;
+            _block.SetVector(ColourId, new Vector4(1, 1, 1, 1));
+        }
+
+        /// <summary>Whether this renderer draws fighter <paramref name="i"/>'s hands (and feet): G1's ball and foot are left out then.</summary>
+        public bool DrawsHands(int i) => i < _men.Length && _men[i] != null && _men[i].Hands;
+        public bool DrawsFeet(int i) => i < _men.Length && _men[i] != null && _men[i].Feet;
+        public HandsFeetDress DressOf(int i) => i < _men.Length ? _men[i]?.Dress : null;
+        /// <summary>The meshes kept (for tests).</summary>
+        public IEnumerable<Mesh> Meshes() => _meshes.Values;
+        /// <summary>The hand's shown posture (for tests): fighter <paramref name="i"/>, left (0) or right (1).</summary>
+        public HandView.HandState HandStateOf(int i, int side) => _men[i].Hands2[side].State;
+
+        /// <summary>Resolve the dress of the men <paramref name="bodies"/> draws in full and fit their wrists and ankles to their skins (once a fight).</summary>
+        public void Build(IFrameSource source, BodyRenderer bodies)
+        {
+            Release();
+            _men = new Man[source.FighterCount];
+            _draws = false;
+            BaseRig[] rigs = BaseRig.Shared();
+            for (int i = 0; i < _men.Length; i++)
+            {
+                FighterInfo info = source.Fighter(i);
+                LoftMesh skin = bodies.LoftOf(i);
+                if (info.Dress == null || info.Body == null || info.Body.Base == null || skin == null || rigs == null) continue;
+                HandsFeetDress dress = HandsFeetDress.Resolve(info.Dress, info.Body, HexOf(info.Skin), HexOf(info.CornerColour));
+                if (dress == null) continue;
+                var man = new Man { Dress = dress, Hands = dress.DrawsHands, Feet = true, HandScale = (float)dress.HandScale, FootScale = (float)dress.FootScale };
+                BodyRecord body = info.Body;
+                man.SkinBlock.SetVector(ColourId, new Vector4(((dress.SkinHex >> 16) & 255) / 255f, ((dress.SkinHex >> 8) & 255) / 255f, (dress.SkinHex & 255) / 255f, 1f));
+                D3[] bind = BaseBody.BindJointsOf(rigs[body.Has(BodyRecord.Female) ? 1 : 0], Rig.BindPoints(body), body.HeightM, body.Base.Apart, body.Base.WristToFist).Bind;
+                for (int s = 0; s < 2; s++)
+                {
+                    char side = s == 0 ? 'l' : 'r';
+                    int armBone = s == 0 ? Rig.LForearm : Rig.RForearm;
+                    int footBone = s == 0 ? Rig.LFoot : Rig.RFoot;
+                    var hand = new Hand { Side = side, Cover = dress.Cover };
+                    if (man.Hands)
+                    {
+                        BoneFrame armFrame = skin.BindFrames[armBone];
+                        D3 handAt = bind[s == 0 ? P.LHand : P.RHand];
+                        int[] skinIndex = skin.SkinIndex;
+                        float[] skinWeight = skin.SkinWeight;
+                        Func<int, bool> onArm = v => ((skinIndex[v * 4] == armBone ? skinWeight[v * 4] : 0) + (skinIndex[v * 4 + 1] == armBone ? skinWeight[v * 4 + 1] : 0)
+                            + (skinIndex[v * 4 + 2] == armBone ? skinWeight[v * 4 + 2] : 0) + (skinIndex[v * 4 + 3] == armBone ? skinWeight[v * 4 + 3] : 0)) >= 0.5;
+                        HandForm.WristFitResult wrist = HandForm.WristFit(skin.Positions, in armFrame, handAt, body.Base.WristToFist, body.HeightM / 1.8, onArm, v => true);
+                        hand.Fit = wrist?.Coarse(dress.Heel);
+                    }
+                    man.Hands2[s] = hand;
+                    // the foot meets the shank's end as the loft was built (footwear.js ankleFit), each figure to 2 mm (wardrobe.js :501)
+                    BoneFrame footFrame = skin.BindFrames[footBone];
+                    Func<string, Footwear.Fit?> measure = which => Footwear.AnkleFit(skin.Positions, v => false, in footFrame, side, which, body.HeightM / 1.8);
+                    Footwear.Fit? fit = Footwear.FootFit(dress.FeetKind, measure);
+                    man.AnkleFits[s] = fit;
+                }
+                _men[i] = man;
+                _draws = true;
+            }
+        }
+
+        private static int HexOf(Color32 c) => (c.r << 16) | (c.g << 8) | c.b;
+
+        // ---- a frame
+
+        /// <summary>Draw fighter <paramref name="i"/>'s hands and feet as last posed (<paramref name="frame"/> is the posed buffer, <paramref name="bodies"/> holds his bone frames).</summary>
+        public void Add(IFrameSource source, FrameBuffer frame, BodyRenderer bodies, int i)
+        {
+            if (!_draws || i >= _men.Length || _men[i] == null) return;
+            Man man = _men[i];
+            BoneFrame[] frames = bodies.FramesOf(i);
+            if (frames == null) return;
+            if (man.Hands)
+                for (int s = 0; s < 2; s++)
+                {
+                    Hand hand = man.Hands2[s];
+                    char side = hand.Side;
+                    int armBone = s == 0 ? Rig.LForearm : Rig.RForearm;
+                    HandView.Facts facts = FactsOf(source, frame, i, s, frames);
+                    HandView.Now now = HandView.HandHold(in facts, side, in frames[armBone], true);
+                    hand.State.Update(in now);
+                    Mesh mesh = HandMesh(man, hand);
+                    if (mesh != null) Place(mesh, in frames[armBone], frame.Particle(i, s == 0 ? P.LHand : P.RHand), man.HandScale, man.SkinBlock);
+                }
+            if (man.Feet)
+                for (int s = 0; s < 2; s++)
+                {
+                    int footBone = s == 0 ? Rig.LFoot : Rig.RFoot;
+                    Mesh mesh = man.Shoes[s];
+                    if (mesh == null) mesh = man.Shoes[s] = ShoeMesh(man, s);
+                    if (mesh != null) Place(mesh, in frames[footBone], frame.Particle(i, s == 0 ? P.LFoot : P.RFoot), man.FootScale, man.SkinBlock);
+                }
+        }
+
+        private void Place(Mesh mesh, in BoneFrame frame, Vector3 at, float scale, MaterialPropertyBlock skin)
+        {
+            // The JS matrix (x, y, z, origin: render.js frameMatrix, and the group's uniform scale) in Unity's axes: S M S, the z mirror S.
+            var m = new Matrix4x4();
+            m.SetColumn(0, new Vector4((float)frame.X.X * scale, (float)frame.X.Y * scale, -(float)frame.X.Z * scale, 0));
+            m.SetColumn(1, new Vector4((float)frame.Y.X * scale, (float)frame.Y.Y * scale, -(float)frame.Y.Z * scale, 0));
+            m.SetColumn(2, new Vector4(-(float)frame.Z.X * scale, -(float)frame.Z.Y * scale, (float)frame.Z.Z * scale, 0));
+            m.SetColumn(3, new Vector4(at.x, at.y, at.z, 1));
+            Instances++;
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
+            ShadowCastingMode shadows = _shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            // (submesh 0 is the skin, lit as the body is (Lambert, the man's colour); submesh 1 the rest, as the props are)
+            if (_lambert != null) Graphics.DrawMesh(mesh, m, _lambert, 0, null, 0, skin, shadows, true);
+            Graphics.DrawMesh(mesh, m, _material, 0, null, 1, _block, shadows, true);
+        }
+
+        public void Begin() => Instances = 0;
+
+        // ---- what the hand holds (handview.js heldIn, from what the replay records of the man)
+
+        /// <summary>
+        /// The facts handHold reads, from the recorded frame: a weapon is held where the frame has one (its line from the tail to the tip, in the JS's axes),
+        /// by the hand nearest its grip; a second hand on its line (within 6 cm of it, over 4 cm along it) holds it too; a shield on the left arm, the
+        /// reins in the left of a rider. The clinch, the blow being thrown, a broken arm, a swoon, a bow's string and a hand's own size on the weapon
+        /// are not in the replay.
+        /// </summary>
+        private HandView.Facts FactsOf(IFrameSource source, FrameBuffer f, int i, int side, BoneFrame[] frames)
+        {
+            byte flags = f.Flags[i];
+            int state = FrameFlags.State(flags);
+            var facts = new HandView.Facts
+            {
+                Limp = state == FrameFlags.Out,
+                Fighting = state == FrameFlags.Up,
+                Armed = FrameFlags.HasMain(flags) || FrameFlags.HasOff(flags),
+            };
+            Vector3 l = f.Particle(i, P.LHand), r = f.Particle(i, P.RHand);
+            var left = new D3(l.x, l.y, -l.z);
+            var right = new D3(r.x, r.y, -r.z);
+            HandView.Weapon main = WeaponOf(f.Main, i, FrameFlags.HasMain(flags), left, right);
+            HandView.Weapon off = WeaponOf(f.Off, i, FrameFlags.HasOff(flags), left, right);
+            facts.Held = HandView.HeldInOf(side == 0 ? 'l' : 'r', in left, in right, in main, in off, FrameFlags.HasShield(flags), FrameFlags.Mounted(flags));
+            return facts;
+        }
+
+        /// <summary>
+        /// A weapon carried, as heldIn reads it: its line (tail to tip, the JS's axes), carried by the hand nearest its tail; held with two hands where the
+        /// other is on its line; the handle as thick as a hand's own default (the page measures it off the weapon's drawing).
+        /// </summary>
+        private static HandView.Weapon WeaponOf(float[] segment, int i, bool held, in D3 left, in D3 right)
+        {
+            var w = new HandView.Weapon { Held = held, TwoHanded = true, Radius = HandView.Handle, Main = 'r' };
+            if (!held) return w;
+            var tail = new D3(segment[i * 6], segment[i * 6 + 1], -segment[i * 6 + 2]);
+            var tip = new D3(segment[i * 6 + 3], segment[i * 6 + 4], -segment[i * 6 + 5]);
+            D3 along = D3.Sub(tip, tail);
+            if (D3.Dot(along, along) < 1e-8) { w.Held = false; return w; }
+            w.Dir = D3.Normalize(along);
+            D3 toLeft = D3.Sub(left, tail), toRight = D3.Sub(right, tail);
+            w.Main = D3.Dot(toLeft, toLeft) < D3.Dot(toRight, toRight) ? 'l' : 'r';
+            return w;
+        }
+
+        // ---- the meshes
+
+        private Mesh HandMesh(Man man, Hand hand)
+        {
+            HandView.HandState st = hand.State;
+            int turnStep = (int)(((long)HandForm.Round(st.Turn / (2 * Math.PI) * TurnSteps) % TurnSteps + TurnSteps) % TurnSteps);
+            double share = st.Blending && st.HasFrom ? st.Share : 1;
+            int step = st.HasFrom && st.Blending ? (int)HandForm.Round(Math.Min(1, Math.Max(0, share)) * BlendSteps) : BlendSteps;
+            if (hand.Mesh != null && hand.Version == st.Version && hand.Step == step && hand.TurnStep == turnStep) return hand.Mesh;
+            HandsFeetDress d = man.Dress;
+            bool blended = st.HasFrom && st.Blending && step < BlendSteps && step > 0;
+            HandForm.Hold shown = st.HasFrom && st.Blending && step == 0 ? st.From : st.Spec;
+            string key = d.Cover + "|" + hand.Side + "|" + d.Heel.ToString("R") + "|" + d.Face.ToString("R") + "|" + d.Girth.ToString("R") + "|" + d.GloveHex + "|" + d.SteelHex + "|" + d.SkinHex
+                + "|" + (hand.Fit == null ? "nofit" : hand.Fit.FarA + "," + hand.Fit.FarB + "," + hand.Fit.FarX + "," + hand.Fit.FarZ + "," + hand.Fit.NearA + "," + hand.Fit.NearB + "," + hand.Fit.NearX + "," + hand.Fit.NearZ + "," + hand.Fit.Sleeved + "," + hand.Fit.OuterA + "," + hand.Fit.OuterB)
+                + "#" + (blended ? HandView.HoldKey(st.From) + ">" + HandView.HoldKey(st.Spec) + "@" + step : HandView.HoldKey(shown)) + "#" + turnStep;
+            if (!_meshes.TryGetValue(key, out Mesh mesh))
+            {
+                HandForm.Pose pose = blended ? HandForm.HandBlend(PoseOf(d, st.From), PoseOf(d, st.Spec), (double)step / BlendSteps) : PoseOf(d, shown);
+                HandForm.Parts parts = HandForm.HandParts(pose, hand.Side, hand.Fit, false, d.Girth, d.Cover, (double)turnStep / TurnSteps * 2 * Math.PI);
+                mesh = MakeHand(parts, d, hand.Side + " hand " + d.Cover);
+                Keep(key, mesh);
+            }
+            hand.Mesh = mesh;
+            hand.Version = st.Version;
+            hand.Step = step;
+            hand.TurnStep = turnStep;
+            return mesh;
+        }
+
+        private HandForm.Pose PoseOf(HandsFeetDress d, in HandForm.Hold spec)
+        {
+            string key = d.Heel.ToString("R") + "|" + d.Face.ToString("R") + "|" + d.Girth.ToString("R") + "|" + HandView.HoldKey(spec);
+            if (!_poses.TryGetValue(key, out HandForm.Pose pose)) _poses[key] = pose = HandForm.HandPose(spec, d.Heel, d.Face, d.Girth);
+            return pose;
+        }
+
+        private Mesh ShoeMesh(Man man, int s)
+        {
+            HandsFeetDress d = man.Dress;
+            char side = s == 0 ? 'l' : 'r';
+            Footwear.Fit? fit = man.AnkleFits[s];
+            //
+            Footwear.Fit? rounded = fit.HasValue
+                ? new Footwear.Fit { V = HandForm.Round(fit.Value.V * 500) / 500, Front = HandForm.Round(fit.Value.Front * 500) / 500, Back = HandForm.Round(fit.Value.Back * 500) / 500, Inner = HandForm.Round(fit.Value.Inner * 500) / 500, Outer = HandForm.Round(fit.Value.Outer * 500) / 500 }
+                : (Footwear.Fit?)null;
+            string key = "foot|" + d.FeetKind + "|" + side + "|" + d.Ground.ToString("R") + "|" + d.Design.Point + "," + d.Design.Lames + "," + d.Design.Rivets + "," + d.Design.Laced + "," + d.Design.Socks
+                + "|" + (d.Heels == null ? "-" : d.Heels.Point + "," + d.Heels.Platform + "," + d.Heels.Pitch + "," + d.Heels.Straps + "," + d.Heels.Round + "," + d.Heels.Block)
+                + "|" + (rounded.HasValue ? rounded.Value.V + "," + rounded.Value.Front + "," + rounded.Value.Back + "," + rounded.Value.Inner + "," + rounded.Value.Outer : "nofit")
+                + "|" + d.Palette.Upper + "," + d.Palette.Accent + "," + d.Palette.Skin + "," + d.Palette.Gold + "," + d.Palette.Trim + "|" + d.Stuff + "|" + d.SteelHex;
+            if (_meshes.TryGetValue(key, out Mesh mesh)) return mesh;
+            Footwear.Parts parts = Footwear.FootwearParts(d.FeetKind, d.Design, d.Heels, side, d.Ground, rounded, false, d.Palette, string.IsNullOrEmpty(d.Stuff) ? null : d.Stuff);
+            mesh = MakeFoot(parts, d, d.FeetKind + " " + side);
+            Keep(key, mesh);
+            return mesh;
+        }
+
+        private void Keep(string key, Mesh mesh)
+        {
+            Built++;
+            _meshes[key] = mesh;
+            _order.Enqueue(key);
+            // (wardrobe.js HAND_CACHE.most: the oldest goes; a hand still showing it has it made again when it is next drawn)
+            while (_meshes.Count > CacheMost + 8 * _men.Length)
+            {
+                string oldest = _order.Dequeue();
+                if (_meshes.TryGetValue(oldest, out Mesh old)) { _meshes.Remove(oldest); DestroyMesh(old); }
+            }
+        }
+
+        // ---- roles to colours and finishes (wardrobe.js handMaterials, buildFootwear's materials; the maps are not ported)
+
+        private struct Surface { public Color32 Colour; public float Smooth, Metal; public bool Skin; }
+
+        private static Color32 Hex(int hex, byte alpha = 0) => new Color32((byte)((hex >> 16) & 255), (byte)((hex >> 8) & 255), (byte)(hex & 255), alpha);
+        private static int Dim(int hex, double k) => (((int)(((hex >> 16) & 255) * k)) << 16) | (((int)(((hex >> 8) & 255) * k)) << 8) | (int)((hex & 255) * k);
+
+        private static double Finish(KeyValuePair<string, double>[] finish, string role, double fallback)
+        {
+            if (finish != null) for (int i = 0; i < finish.Length; i++) if (finish[i].Key == role) return finish[i].Value;
+            return fallback;
+        }
+
+        // wardrobe.js HAND_STUFF, WARDROBE.steel
+        private const int Leather = 0x6b4a30, Cloth = 0x1b2233, Tactical = 0x18191d, Guard = 0x242528, Lacquer = 0x1d1512;
+        private const float SteelMetal = 0.9f, SteelSmooth = 0.74f;
+
+        private static Surface HandSurface(string role, HandsFeetDress d, KeyValuePair<string, double>[] finish)
+        {
+            float Gloss(string r, double matt = 0) => (float)(1 - (0.95 - 0.85 * Finish(finish, r, matt)));
+            switch (role)
+            {
+                case "glove": return new Surface { Colour = Hex(d.HandKind == "tactical" ? Tactical : d.GloveHex >= 0 ? d.GloveHex : Leather), Smooth = Gloss("glove") };
+                case "guard": return new Surface { Colour = Hex(Guard), Smooth = Gloss("guard") };
+                case "leather": return new Surface { Colour = Hex(Leather), Smooth = Gloss("leather") };
+                case "cloth": return new Surface { Colour = Hex(Cloth), Smooth = Gloss("cloth") };
+                case "foil": return new Surface { Colour = Hex(0xc9ccd1), Smooth = 0.7f, Metal = 0.85f };
+                case "metal": return new Surface { Colour = Hex(d.SteelHex), Smooth = SteelSmooth, Metal = SteelMetal };
+                case "mail": return new Surface { Colour = Hex(Dim(d.SteelHex, 0.8)), Smooth = 0.45f, Metal = SteelMetal };
+                case "lacquer": return new Surface { Colour = Hex(Lacquer), Smooth = Gloss("lacquer", 0.85), Metal = 0.35f };
+                default: return new Surface { Colour = Hex(d.SkinHex), Smooth = 0.38f, Skin = true };
+            }
+        }
+
+        private static Surface FootSurface(string role, HandsFeetDress d, KeyValuePair<string, double>[] finish)
+        {
+            float Gloss(string r, double matt = 0) => (float)(1 - (0.95 - 0.85 * Finish(finish, r, matt)));
+            switch (role)
+            {
+                case "skin": return new Surface { Colour = Hex(d.SkinHex), Smooth = 0.38f, Skin = true };
+                case "foil": return new Surface { Colour = Hex(d.Palette.Upper), Smooth = 0.7f, Metal = 0.85f };
+                case "metal": return new Surface { Colour = Hex(d.SteelHex), Smooth = SteelSmooth, Metal = SteelMetal };
+                case "brass": return new Surface { Colour = Hex(d.Palette.Gold), Smooth = SteelSmooth, Metal = SteelMetal };
+                case "lacquer": return new Surface { Colour = Hex(0x121214), Smooth = Gloss("lacquer", 0.9), Metal = 0.35f };
+                case "overlay": return new Surface { Colour = Hex(0xffffff), Smooth = Gloss("overlay", 0.5), Metal = 0.25f };
+                default: return new Surface { Colour = Hex(0xffffff), Smooth = Gloss(role) };
+            }
+        }
+
+        private Mesh MakeHand(HandForm.Parts parts, HandsFeetDress d, string name)
+        {
+            var acc = new Accumulator();
+            foreach (HandForm.Part part in parts.List)
+            {
+                Surface s = HandSurface(part.Role, d, parts.Worn?.Finish);
+                acc.Add(part.Positions, part.Normals, null, part.Indices, s);
+            }
+            return acc.Make(name);
+        }
+
+        private Mesh MakeFoot(Footwear.Parts parts, HandsFeetDress d, string name)
+        {
+            var acc = new Accumulator();
+            foreach (Footwear.Part part in parts.List)
+            {
+                Surface s = FootSurface(part.Role, d, parts.Finish);
+                // (a part drawn in its own vertex colours: the upper, the sole, the laces; the others in the role's colour)
+                bool vertexColours = s.Colour.r == 255 && s.Colour.g == 255 && s.Colour.b == 255;
+                acc.Add(part.Positions, Footwear.ComputeVertexNormals(part.Positions, part.Indices), vertexColours ? part.Colors : null, part.Indices, s);
+            }
+            return acc.Make(name);
+        }
+
+        /// <summary>Parts as one Unity mesh: the JS's points mirrored in z, each triangle wound the other way (BodyMeshes), a colour and a finish a vertex.</summary>
+        private sealed class Accumulator
+        {
+            private readonly List<Vector3> _points = new List<Vector3>(), _normals = new List<Vector3>();
+            private readonly List<Color32> _colours = new List<Color32>();
+            private readonly List<Vector2> _finish = new List<Vector2>();
+            private readonly List<int> _triangles = new List<int>(), _skinTriangles = new List<int>();
+
+            public void Add(float[] positions, float[] normals, float[] colours, int[] indices, Surface s)
+            {
+                int first = _points.Count;
+                int n = positions.Length / 3;
+                for (int v = 0; v < n; v++)
+                {
+                    _points.Add(new Vector3(positions[v * 3], positions[v * 3 + 1], -positions[v * 3 + 2]));
+                    _normals.Add(new Vector3(normals[v * 3], normals[v * 3 + 1], -normals[v * 3 + 2]));
+                    _colours.Add(colours != null
+                        ? new Color32((byte)Mathf.Clamp(Mathf.RoundToInt(colours[v * 3] * 255f), 0, 255), (byte)Mathf.Clamp(Mathf.RoundToInt(colours[v * 3 + 1] * 255f), 0, 255), (byte)Mathf.Clamp(Mathf.RoundToInt(colours[v * 3 + 2] * 255f), 0, 255), 0)
+                        : s.Colour);
+                    _finish.Add(new Vector2(s.Smooth, s.Metal));
+                }
+                for (int t = 0; t < indices.Length; t += 3)
+                {
+                    List<int> into = s.Skin ? _skinTriangles : _triangles;
+                    into.Add(first + indices[t]);
+                    into.Add(first + indices[t + 2]);
+                    into.Add(first + indices[t + 1]);
+                }
+            }
+
+            public Mesh Make(string name)
+            {
+                var mesh = new Mesh { name = name, indexFormat = _points.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+                mesh.SetVertices(_points);
+                mesh.SetNormals(_normals);
+                mesh.SetColors(_colours);
+                mesh.SetUVs(0, _finish);
+                mesh.subMeshCount = 2;
+                mesh.SetTriangles(_skinTriangles, 0);
+                mesh.SetTriangles(_triangles, 1);
+                mesh.RecalculateBounds();
+                return mesh;
+            }
+        }
+
+        // ---- the end
+
+        private static void DestroyMesh(UnityEngine.Object thing)
+        {
+            if (thing == null) return;
+            if (Application.isPlaying) UnityEngine.Object.Destroy(thing);
+            else UnityEngine.Object.DestroyImmediate(thing);
+        }
+
+        private void Release()
+        {
+            foreach (Mesh mesh in _meshes.Values) DestroyMesh(mesh);
+            _meshes.Clear();
+            _order.Clear();
+            _poses.Clear();
+            _men = Array.Empty<Man>();
+        }
+
+        public void Dispose() => Release();
+    }
+}

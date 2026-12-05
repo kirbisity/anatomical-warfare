@@ -107,6 +107,7 @@ namespace Hacs.Viewer
         private void OnDestroy()
         {
             _bodies?.Dispose();
+            _figures?.HandsFeet?.Dispose();
             _horses?.Dispose();
         }
 
@@ -128,6 +129,10 @@ namespace Hacs.Viewer
                 arms = new WeaponRenderer(new WeaponMeshes(WeaponMeshFile.FromBytes(weaponMeshes.bytes)), propMaterial);
             }
             _figures = new FigureRenderer(material, true, arms);
+            // (the hands and feet the page draws on the men drawn in full, slice G4-W3: lit as the props are)
+            if (propMaterial == null) propMaterial = new Material(FindShader(PropShader));
+            propMaterial.enableInstancing = true;
+            _figures.HandsFeet = new HandsFeetRenderer(propMaterial, material);
             _bodies = new BodyRenderer(skinMaterial);
             _arena = new ArenaView(transform, material, groundMaterial, overlayMaterial, skyMaterial);
             if (horseMaterial == null) horseMaterial = new Material(FindShader(HorseShader));
@@ -185,6 +190,7 @@ namespace Hacs.Viewer
             _playback.Open(source.FrameCount, source.FrameSeconds);
             _arena.Build(source.Arena);
             _bodies.Build(source);
+            _figures.HandsFeet.Build(source, _bodies);
             _horses.Build(source);
             _names = new string[source.FighterCount];
             for (int i = 0; i < _names.Length; i++)

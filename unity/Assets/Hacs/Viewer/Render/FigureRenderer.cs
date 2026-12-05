@@ -22,8 +22,11 @@ namespace Hacs.Viewer
         private readonly WeaponRenderer _arms;
 
         /// <summary>Instances drawn in the last <see cref="Draw"/>, and the draw calls they took.</summary>
-        public int Instances => _limbs.Drawn + _balls.Drawn + _discs.Drawn + _boxes.Drawn + (_arms?.Instances ?? 0);
-        public int Calls => _limbs.Calls + _balls.Calls + _discs.Calls + _boxes.Calls + (_arms?.Calls ?? 0);
+        public int Instances => _limbs.Drawn + _balls.Drawn + _discs.Drawn + _boxes.Drawn + (_arms?.Instances ?? 0) + (HandsFeet?.Instances ?? 0);
+        public int Calls => _limbs.Calls + _balls.Calls + _discs.Calls + _boxes.Calls + (_arms?.Calls ?? 0) + (HandsFeet?.Calls ?? 0);
+
+        /// <summary>The hands and feet of the men drawn in full, as the page draws them (slice G4-W3); where it draws a man's, G1's ball and foot are left out.</summary>
+        public HandsFeetRenderer HandsFeet;
 
         public FigureRenderer(Material material, bool castShadows = true, WeaponRenderer arms = null)
         {
@@ -44,12 +47,14 @@ namespace Hacs.Viewer
             bool crowd = source.FighterCount > 6;
             bool arms = _arms != null && source.HasArms;
             if (arms) { _arms.Bind(source); _arms.Begin(); }
+            HandsFeet?.Begin();
             for (int i = 0; i < frame.FighterCount; i++)
             {
                 if (bodies != null && bodies.Culled(i)) continue;
                 FighterInfo info = source.Fighter(i);
                 if (info.Horse != null && !(horses != null && horses.Draws(i))) DrawHorse(info, frame, i);
                 DrawMan(info, frame, i, crowd, bodies != null && bodies.Lofted(i));
+                if (bodies != null && bodies.Lofted(i)) HandsFeet?.Add(source, frame, bodies, i);
                 DrawWeapons(source, frame, i, arms);
                 DrawShield(info, frame, i, arms);
                 if (arms) _arms.Add(frame, i);
@@ -87,8 +92,8 @@ namespace Hacs.Viewer
                 Ball(headP, head, skin);
                 if (info.Helm.a > 0) _balls.Add(Matrix4x4.TRS(headP + Vector3.up * (head * 0.38f), Quaternion.identity, new Vector3(head * 1.14f, head * 0.78f, head * 1.14f)), info.Helm);
                 if (crowd) Ball(headP + Vector3.up * (head * 1.9f), head * 0.5f, corner);
-                Ball(lHa, hand, skin); Ball(rHa, hand, skin);
-                Feet(lHip, rHip, lFo, rFo, foot, boot);
+                if (!(HandsFeet != null && HandsFeet.DrawsHands(i))) { Ball(lHa, hand, skin); Ball(rHa, hand, skin); }
+                if (!(HandsFeet != null && HandsFeet.DrawsFeet(i))) Feet(lHip, rHip, lFo, rFo, foot, boot);
                 return;
             }
 
