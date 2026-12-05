@@ -112,8 +112,11 @@ namespace Hacs.Sim.Tests
             var again = new SnapshotCodec(tables);
             World back = again.Load(saved);
             Hacs.Sim.Body.BodyBuild loaded = back.Fighters[0].Body.Inputs.Build;
-            // E1: a row that is a table object loads as that object (E0, which had no table binding, asserted Is.Not.SameAs).
-            Assert.That(loaded, Is.SameAs(build), "the gorilla's build row is PRESETS.gorilla.build");
+            // E1: a row that is a table object loads as that object (E0, which had no table binding, asserted Is.Not.SameAs). Here C# put
+            // PRESETS.gorilla.build itself on the man, and a world.json has no list of table rows (E2), so the fallback binds it by deep
+            // equality. (In the JS an animal's body.inputs.build is a copy of the preset's, not the preset's object: a probe record does
+            // not list it, and it loads as a new object.)
+            Assert.That(loaded, Is.SameAs(build), "C# put PRESETS.gorilla.build there, and a world.json's row equal to it binds to it (the fallback)");
             Assert.That(loaded.Keys, Is.EqualTo(build.Keys));
             Assert.That(loaded.MassKg, Is.EqualTo(build.MassKg));
             Assert.That(loaded.Bite.ForceN, Is.EqualTo(build.Bite.ForceN));
@@ -244,6 +247,46 @@ namespace Hacs.Sim.Tests
                 RoundTrip(files[i]);
                 done++;
             }
+            Assert.That(done, Is.GreaterThan(0));
+        }
+
+        /// <summary>
+        /// E2, the same with the Tables, when HACS_PROBE_DIR names a stepdump output: every row a probe record lists as a table object
+        /// loads as it (by path, checked equal through its rows), the rest as new objects, and the save is the record byte for byte; a
+        /// world.json (no list) binds by the fallback and saves back the same. Prints the load times and the listed rows that the Tables
+        /// hold as another class than the place declares (SnapshotCodec.UnfitTableRows, a known gap).
+        /// </summary>
+        [Test]
+        public void RoundTripOverAStepdumpOutputWithTheTables()
+        {
+            string dir = Environment.GetEnvironmentVariable("HACS_PROBE_DIR");
+            if (string.IsNullOrEmpty(dir)) Assert.Ignore("HACS_PROBE_DIR not set");
+            Tables tables = Tables.Load(name => SimFiles.Read("Data", name));
+            string[] files = Directory.GetFiles(dir, "*.json", SearchOption.AllDirectories);
+            System.Array.Sort(files, string.CompareOrdinal);
+            var unfit = new OrderedSet<string>();
+            int done = 0;
+            for (int i = 0; i < files.Length; i++)
+            {
+                string name = Path.GetFileName(files[i]);
+                if (name == "index.json" || name == "step-order.json") continue;
+                string text = File.ReadAllText(files[i]);
+                SnapshotDoc doc = SnapshotDoc.Parse(text);
+                var codec = new SnapshotCodec(tables);
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                World world = IsWorldFormat(files[i]) ? codec.Load(doc) : codec.LoadProbe(doc);
+                long loadMs = clock.ElapsedMilliseconds;
+                string back = IsWorldFormat(files[i]) ? codec.Save(world).ToJson() : codec.SaveProbe(world, FromOf(files[i])).ToJson();
+                TestContext.Progress.WriteLine(files[i].Substring(dir.Length) + ": " + doc.Rows.Count + " rows, load with the Tables " + loadMs + " ms");
+                for (int u = 0; u < codec.UnfitTableRows.Count; u++) unfit.Add(SnapshotDiff.Label(codec.UnfitTableRows[u]));
+                if (back != text)
+                {
+                    var differences = new SnapshotDiff { Relative = 0 }.Compare(doc, SnapshotDoc.Parse(back));
+                    Assert.Fail(files[i] + ": the text differs; " + (differences.Count == 0 ? "no difference by value (row order or number text)" : string.Join("; ", differences)));
+                }
+                done++;
+            }
+            foreach (string row in unfit) TestContext.Progress.WriteLine("unfit: " + row); // js-for-of
             Assert.That(done, Is.GreaterThan(0));
         }
 

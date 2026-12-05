@@ -48,7 +48,21 @@ namespace Hacs.Sim.Engine
         {
             var walk = new Walk(this, expected, actual, limit);
             walk.Value(SnapshotValue.Ref(expected.Root), SnapshotValue.Ref(actual.Root), "");
+            walk.TableLists();
             return walk.Found;
+        }
+
+        /// <summary>A probe record's `tables` (SnapshotTables.cs): row -> table path; empty for a record without one.</summary>
+        private static OrderedMap<int, string> TableList(SnapshotDoc doc)
+        {
+            var list = new OrderedMap<int, string>();
+            SnapshotRow root = doc.Rows[doc.Root];
+            int at = root.Kind == SnapshotRowKind.Object ? root.Keys.IndexOf("tables") : -1;
+            if (at < 0 || root.Values[at].Kind != SnapshotValueKind.Ref) return list;
+            List<SnapshotValue> values = doc.Rows[root.Values[at].Row].Values;
+            for (int i = 0; i + 1 < values.Count; i += 2)
+                if (values[i].Kind == SnapshotValueKind.Ref) list[values[i].Row] = values[i + 1].Text;
+            return list;
         }
 
         private sealed class Walk
@@ -69,6 +83,34 @@ namespace Hacs.Sim.Engine
                 _limit = limit;
                 _pairOfExpected = Filled(expected.Rows.Count);
                 _pairOfActual = Filled(actual.Rows.Count);
+                _pathOfExpected = new string[expected.Rows.Count];
+            }
+
+            /// <summary>The path each expected row was first paired at.</summary>
+            private readonly string[] _pathOfExpected;
+
+            /// <summary>
+            /// The probe records' `tables` lists, by the rows the walk paired (row numbers differ where the records do): a row is the same
+            /// table object in both, or a table object in neither. A row the walk never reached is reported where the walk left it.
+            /// </summary>
+            public void TableLists()
+            {
+                OrderedMap<int, string> expected = TableList(_expected);
+                OrderedMap<int, string> actual = TableList(_actual);
+                foreach (KeyValuePair<int, string> entry in expected) // js-for-of
+                {
+                    if (Full) return;
+                    int a = _pairOfExpected[entry.Key];
+                    if (a < 0) continue;
+                    string theirs = actual.TryGetValue(a, out string path) ? path : null;
+                    if (theirs != entry.Value) Add("tables(" + _pathOfExpected[entry.Key] + ")", entry.Value, theirs ?? "not listed");
+                }
+                foreach (KeyValuePair<int, string> entry in actual) // js-for-of
+                {
+                    if (Full) return;
+                    int e = _pairOfActual[entry.Key];
+                    if (e >= 0 && !expected.ContainsKey(e)) Add("tables(" + _pathOfExpected[e] + ")", "not listed", entry.Value);
+                }
             }
 
             private static int[] Filled(int count)
@@ -154,6 +196,7 @@ namespace Hacs.Sim.Engine
                 }
                 _pairOfExpected[e] = a;
                 _pairOfActual[a] = e;
+                _pathOfExpected[e] = path;
                 SnapshotRow x = _expected.Rows[e];
                 SnapshotRow y = _actual.Rows[a];
                 if (x.Kind != y.Kind || x.TypedName != y.TypedName)
@@ -186,6 +229,8 @@ namespace Hacs.Sim.Engine
                 {
                     string key = x.Keys[i];
                     expectedKeys.Add(key);
+                    // The probe root's `tables` is compared by the rows paired (TableLists), not by position.
+                    if (path.Length == 0 && key == "tables" && actualAt.ContainsKey(key)) continue;
                     if (actualAt.TryGetValue(key, out int j))
                     {
                         if (j < lastCommon) ordered = false;
