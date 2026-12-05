@@ -210,6 +210,17 @@ function make() {
         splitKinds: kindNames,
         split: u8(split),
       },
+      // What the build reads of the man that neither the body record nor its BASE block holds (slice W1a's inputs): sculpt.js
+      // sculptTraits' muscleKg and statureM (body.js buildBody's) and inputs.exercise; the cloth atlas's faction and outfit kind
+      // (outfits.js factionOf, outfitOf(inputs).kind); where the set's gaps are closed with mail (outfitOf(inputs).spec.gaps.mail, [] for none).
+      build: {
+        muscleKg: f64(body.muscleKg),
+        statureM: f64(body.statureM),
+        exercise: f64(body.inputs.exercise),
+        faction: outfits.factionOf(body.inputs),
+        outfit: outfits.outfitOf(body.inputs).kind,
+        mailGaps: outfits.outfitOf(body.inputs).spec?.gaps?.mail ?? [],
+      },
     });
   }
   const json = { version: 1, source: 'unity/Tools~/golden/loftarmour.mjs', roles, bodies };
