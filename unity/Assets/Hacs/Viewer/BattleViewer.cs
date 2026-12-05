@@ -19,6 +19,7 @@ namespace Hacs.Viewer
         public const string InstancedShader = "Hacs/Instanced", SkinnedShader = "Hacs/Skinned", PropShader = "Hacs/Props";
         public const string HorseShader = "Hacs/SkinnedHorse";
         public const string FaceShader = "Hacs/Face";
+        public const string ArmourShader = "Hacs/Armour";
         private static readonly float[] Speeds = Playback.Speeds;
         private static readonly string[] SpeedLabels = SpeedLabelsOf(Speeds);
         // (the controls' widths, made once: GUILayout.Width makes an option, and a params call an array, each time)
@@ -40,6 +41,8 @@ namespace Hacs.Viewer
         [SerializeField] private Shader[] envShaders = Array.Empty<Shader>();
         // the photo heads' (slice G5a: Hacs/Face, and its _PAINTED variant for a crowd's)
         [SerializeField] private Material faceMaterial, paintedFaceMaterial;
+        // (slice G4-W1: the leads' lofted armour, Hacs/Armour; held so that a player build has it)
+        [SerializeField] private Shader armourShader;
         private HeadRenderer _heads;
 
         private readonly Playback _playback = new Playback();
@@ -113,6 +116,8 @@ namespace Hacs.Viewer
 
         /// <summary>The horses' material (slice G7: Hacs/SkinnedHorse), kept apart from <see cref="Configure"/>.</summary>
         public void ConfigureHorses(Material mat) => horseMaterial = mat;
+        /// <summary>The lofted armour's shader (slice G4-W1: Hacs/Armour), kept apart from <see cref="Configure"/>.</summary>
+        public void ConfigureArmour(Shader shader) => armourShader = shader;
         /// <summary>The photo heads' materials (slice G5a: Hacs/Face, and the same with _PAINTED for a crowd's).</summary>
         public void ConfigureFaces(Material face, Material painted)
         {
@@ -157,7 +162,9 @@ namespace Hacs.Viewer
             propMaterial.enableInstancing = true;
             // (a new posture is made on a worker while the hand keeps its mesh a few frames; the captures and tests make it at once)
             _figures.HandsFeet = new HandsFeetRenderer(propMaterial, material) { Background = true };
-            _bodies = new BodyRenderer(skinMaterial);
+            // (slice G4-W1: the leads in their lofted armour; a scene put together before it finds the shader by name, in the editor)
+            if (armourShader == null) armourShader = Shader.Find(ArmourShader);
+            _bodies = new BodyRenderer(skinMaterial, armourShader);
             _arena = new ArenaView(transform, material, groundMaterial, overlayMaterial, skyMaterial) { Official = official };
             if (horseMaterial == null) horseMaterial = new Material(FindShader(HorseShader));
             horseMaterial.enableInstancing = true;

@@ -238,21 +238,8 @@ namespace Hacs.Viewer
             OutfitDesign lookT = worn.Look;
             DressValue look = lookT == null ? DressValue.Null : DressJson.Of(lookT);
             bool female = dress.Female;
-
-            // wardrobe.js dressFor :66-93 (what roleColors and the hands and feet read of it)
-            DressValue chosen = dress.Colors;
-            DressValue tint = dress.Tint;
-            DressValue lookTop = look.Get("top"), lookBottom = look.Get("bottom"), lookArmor = look.Get("armor");
-            DressValue top = Truthy(lookTop) && (!Truthy(lookTop.Get("female")) || female)
-                ? DressJson.With(lookTop, "color", Nullish(chosen.Get("top"), lookTop.Get("color"))) : DressValue.Null;
-            DressValue bottom = Truthy(lookBottom)
-                ? DressJson.With(lookBottom, "color", Nullish(chosen.Get("bottom"), lookBottom.Get("color"))) : DressValue.Null;
-            DressValue feet = female && Truthy(look.Get("femaleFeet")) ? look.Get("femaleFeet")
-                : Truthy(look.Get("feet")) ? look.Get("feet") : DressJson.Object(("kind", new DressValue(DressKind.String) { Text = "bare" }));
-            DressValue armor = Truthy(lookArmor) && Truthy(tint)
-                ? DressJson.With(DressJson.With(lookArmor, "color", Nullish(tint.Get("armor"), lookArmor.Get("color"))), "lace", Nullish(tint.Get("lace"), lookArmor.Get("lace")))
-                : lookArmor;
-            DressValue dressV = DressJson.Object(("look", look), ("top", top), ("bottom", bottom), ("armor", armor), ("feet", feet));
+            DressValue dressV = DressFor(dress, look);
+            DressValue feet = dressV.Get("feet"), armor = dressV.Get("armor");
 
             var r = new HandsFeetDress { SkinHex = skinHex };
             RolePalette colours = PaintRoles.RoleColors(dressV, cornerHex, new R128Color(skinHex));
@@ -319,6 +306,28 @@ namespace Hacs.Viewer
             };
             r.Stuff = DetailMaps.ClothMaterialOf(DressJson.Object(("feet", DressJson.Object(("kind", new DressValue(DressKind.String) { Text = r.FeetKind })))), "boot", dress.Faction, worn.Kind) ?? "";
             return r;
+        }
+
+        /// <summary>
+        /// wardrobe.js dressFor :66-93 (what roleColors, the hands and feet and the lofted armour's paint read of it): the outfit's look with the man's
+        /// own colours on his top and bottom, his side's tint on the armour and its lace, his feet. <paramref name="look"/>: outfitOf(inputs).look.
+        /// </summary>
+        internal static DressValue DressFor(DressInputs dress, DressValue look)
+        {
+            bool female = dress.Female;
+            DressValue chosen = dress.Colors;
+            DressValue tint = dress.Tint;
+            DressValue lookTop = look.Get("top"), lookBottom = look.Get("bottom"), lookArmor = look.Get("armor");
+            DressValue top = Truthy(lookTop) && (!Truthy(lookTop.Get("female")) || female)
+                ? DressJson.With(lookTop, "color", Nullish(chosen.Get("top"), lookTop.Get("color"))) : DressValue.Null;
+            DressValue bottom = Truthy(lookBottom)
+                ? DressJson.With(lookBottom, "color", Nullish(chosen.Get("bottom"), lookBottom.Get("color"))) : DressValue.Null;
+            DressValue feet = female && Truthy(look.Get("femaleFeet")) ? look.Get("femaleFeet")
+                : Truthy(look.Get("feet")) ? look.Get("feet") : DressJson.Object(("kind", new DressValue(DressKind.String) { Text = "bare" }));
+            DressValue armor = Truthy(lookArmor) && Truthy(tint)
+                ? DressJson.With(DressJson.With(lookArmor, "color", Nullish(tint.Get("armor"), lookArmor.Get("color"))), "lace", Nullish(tint.Get("lace"), lookArmor.Get("lace")))
+                : lookArmor;
+            return DressJson.Object(("look", look), ("top", top), ("bottom", bottom), ("armor", armor), ("feet", feet));
         }
 
         private static DressValue Nullish(DressValue a, DressValue b) => a.IsNull ? b : a;
