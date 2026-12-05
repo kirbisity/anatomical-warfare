@@ -13,11 +13,15 @@ namespace Hacs.Sim.Armour
 
         private ArmourKindTable() { }
 
+        /// <summary>`ARMOR_KINDS` itself, the node every kind's sits under (the snapshot codec's table paths, E4a: SnapshotTables.cs).</summary>
+        public DataNode Node { get; private set; }
+
         /// <summary>Reads the `ARMOR_KINDS` table of the parsed armourkinds.json.</summary>
         public static ArmourKindTable Read(DataNode file)
         {
             var table = new ArmourKindTable();
             DataNode kinds = file["tables"]["ARMOR_KINDS"];
+            table.Node = kinds;
             foreach (var pair in kinds.Members) table._kinds[pair.Key] = pair.Value; // js-for-of
             return table;
         }

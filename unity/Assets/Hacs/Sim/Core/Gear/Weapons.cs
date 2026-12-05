@@ -90,7 +90,7 @@ namespace Hacs.Sim
             return new Build
             {
                 Edge = edge, Blade = blade, Shaft = shaft, ShaftRadius = own?.ShaftRadius ?? spec.Radius, Langets = own?.Langets ?? 0,
-                Section = JsValue.OfObject(own?.Section),
+                Section = own?.Section,
             };
         }
 

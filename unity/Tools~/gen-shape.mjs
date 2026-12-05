@@ -4,25 +4,27 @@
 //     unity/Tools~/probe-fields.json                       the probes' dump list, from EngineState.cs's [Lives] and [Memo]
 //     unity/Assets/Hacs/Sim/Core/Engine/shape.json         the census: every class, its fields, what each held; the lists to review
 //     unity/Assets/Hacs/Sim/Core/Engine/*.Fields.g.cs      the declarations (World, Fighter, SimEvent, Engine, Memo groups)
-//   --only <prefix>  only the corpus fights whose key starts so (a quick look; writes to --out, never over the committed files)
+//   --only <prefix>[,<prefix>...]  only the corpus fights whose key starts so (a quick look; writes to --out, never over the committed files)
+//   --jobs <n>       how many fights run at once (default: the cores less two, at most 8)
 //   --out <dir>      where to write (default: the paths above)
 //   --save-census <file>, --census <file>   keep the census and generate from a kept one (development: needs --out)
 //
-// The census (probe/census.mjs) walks the probe root `{ world, engine, memo }` (probe/root.mjs) as the corpus fights run under the
-// probe hooks: after every 10th step of a duel (60th of sarhu60, 300th of the big battles), at every phase boundary of steps 1 and
-// 301 of the duels, wherever a transient list holds something (pendingImpulses before Impulses, crashQueued before CrashQueue), and
-// at each fight's start and end. Decisions it cannot make are in shape-overrides.mjs (reviewed). What it cannot type is never
+// The census (probe/census.mjs) walks the probe root `{ world, engine, memo }` (probe/root.mjs) as the corpus fights (probe/corpus.mjs)
+// run under the probe hooks, each in a process of its own (probe/censusrun.mjs: at the start and end, every so many steps by the
+// fight's size, at phase boundaries, wherever a transient list holds something, and where the world first holds something new).
+// Decisions it cannot make are in shape-overrides.mjs (reviewed). What it cannot type is never
 // defaulted: a field never seen holding a value, or holding values of more than one kind, is a JsValue (any JS value, lossless) and
 // is listed in shape.json (`undecided`, `mixed`) and on stderr. A rerun is byte-identical (the fights are seeded; no dates).
 
 import './probe/register.mjs';
+import { fork } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Census } from './probe/census.mjs';
-import { corpus, loadSource, runFight } from './probe/corpus.mjs';
+import { corpus, loadSource } from './probe/corpus.mjs';
 import { probeFields } from './probe/probefields.mjs';
-import { probeRoot } from './probe/root.mjs';
 import { CHECK, writeGeneratedFile } from './genfile.mjs';
 import { FUNCTION, MIXED, TYPED, anyAttribute, arrayType, assertFixedLength, boolType, dictType, mapType, nullishFlags, numberType, oneKind, setType, sidedType, stringType } from './jskinds.mjs';
 import { holds, parseType, readOwnedClasses } from './owned.mjs';
@@ -56,45 +58,46 @@ write(out(HERE, 'probe-fields.json'), `${JSON.stringify(FIELDS, null, 2)}\n`);
 
 // ---- 2. the census --------------------------------------------------------------------------------------------------------------
 
-const S = fromCensus ? null : await loadSource();
+// E4a: each corpus fight runs in a process of its own (probe/censusrun.mjs: what it walks and when), as the oracle forks one per fight,
+// `--jobs` at a time (default: the cores less two, at most 8), the armies first (the longest); the censuses are merged in corpus order
+// (Census.merge), so a rerun is byte-identical whatever order the processes end in.
 const census = fromCensus ? Census.fromJSON(JSON.parse(readFileSync(fromCensus, 'utf8'))) : new Census();
 const ran = [];
-let current = null;
-// A man cut through the trunk is two `halves`, each Object.create(him) (physics.js:9996 trunkHalf): no snapshot holds that
-// (simsnapshot.js:60 throws; E1 source finding), so a root that holds one (the world's men, or the engine's bodies, which keep the
-// last fight's men until the next step) is not walked; the fight records how many walks it skipped.
-const halved = (root) => [...root.world.fighters, ...(root.engine?.physics?.bodies ?? [])].some((body) => body?.halves?.length);
-function walk(root) {
-  if (halved(root)) {
-    if (current) current.skipped += 1;
-    return;
-  }
-  census.walk(root);
-}
-globalThis.__hacsProbe = (edge, level, phase, world, locals) => {
-  const fight = current;
-  if (!fight || world !== fight.world) return;
-  if (edge === 'after' && level === 'step' && phase === 'end') {
-    fight.steps += 1;
-    if (fight.steps % fight.every === 0) walk(probeRoot(world, 'step', locals(), FIELDS));
-    return;
-  }
-  const boundary = fight.phaseSteps.includes(fight.steps + 1) && (level === 'step' || fight.substeps);
-  const transient = edge === 'before' && ((phase === 'impulses' && world.pendingImpulses.length) || (phase === 'crashQueue' && world.crashQueued?.length));
-  if (boundary || transient) walk(probeRoot(world, level, locals?.(), FIELDS));
-};
-for (const fight of fromCensus ? [] : corpus(S)) {
-  if (only && !fight.key.startsWith(only)) continue;
-  const big = /^battle:(sarhu600|wokou400)|^custom/.test(fight.key);
-  const battle = /^(battle|scenario):/.test(fight.key);
-  const world = runFight(S, fight, (made) => {
-    current = { world: made, steps: 0, every: big ? 300 : battle ? 60 : 10, phaseSteps: big ? [] : [1, 301], substeps: !battle, skipped: 0 };
-    walk(probeRoot(made, 'between', undefined, FIELDS));
+if (!fromCensus) {
+  const S = await loadSource();
+  const fights = corpus(S).filter((fight) => !only || only.split(',').some((prefix) => fight.key.startsWith(prefix)));
+  const jobs = Number(argument('--jobs') ?? Math.max(1, Math.min(8, availableParallelism() - 2)));
+  const army = (fight) => (/^(story|battle|scenario|level|custom):/.test(fight.key) ? 0 : 1);
+  const order = fights.map((fight, at) => at).sort((a, b) => army(fights[a]) - army(fights[b]) || a - b);
+  const results = new Array(fights.length);
+  let next = 0;
+  let merged = 0;
+  const started = Date.now();
+  const runOne = (at) => new Promise((resolve, reject) => {
+    const child = fork(join(HERE, 'probe', 'censusrun.mjs'), [], { execArgv: ['--max-old-space-size=4096'], stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
+    let answer = null;
+    child.on('message', (message) => { answer = message; });
+    child.on('error', reject);
+    child.on('exit', (code) => (answer ? resolve(answer) : reject(new Error(`census: ${fights[at].key} ended (exit ${code}) without a census`))));
+    child.send({ fight: fights[at].key, fields: FIELDS });
   });
-  walk(probeRoot(world, 'between', undefined, FIELDS));
-  ran.push({ fight: fight.key, steps: current.steps, ...(current.skipped ? { skippedWalks: current.skipped } : {}) });
-  process.stderr.write(`census: ${fight.key} ${current.steps} steps${current.skipped ? ` (${current.skipped} walks skipped: a man cut in halves)` : ''}\n`);
-  current = null;
+  const mergeReady = () => {
+    for (; merged < fights.length && results[merged]; merged += 1) {
+      const { census: text, ran: one, ms } = results[merged];
+      results[merged] = true;
+      census.merge(Census.fromJSON(JSON.parse(text)));
+      ran.push(one);
+      process.stderr.write(`census: ${one.fight} ${one.steps} steps, ${one.walks} walks${one.skippedWalks ? ` (${one.skippedWalks} skipped: a man cut in halves)` : ''}, ${(ms / 1000).toFixed(1)} s [${merged + 1}/${fights.length}, ${Math.round((Date.now() - started) / 1000)} s]\n`);
+    }
+  };
+  const worker = async () => {
+    while (next < fights.length) {
+      const at = order[next++];
+      results[at] = await runOne(at);
+      mergeReady();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(jobs, fights.length) }, worker));
 }
 
 if (fromCensus) ran.push(...JSON.parse(readFileSync(fromCensus, 'utf8')).ran);
@@ -219,7 +222,9 @@ function slotAt(path) {
   }
   return slot;
 }
-const csName = (owner) => (ownerClasses.get(owner).ns === 'Hacs.Sim' || ownerClasses.get(owner).ns === 'Hacs.Sim.Engine' ? owner : `${ownerClasses.get(owner).ns}.${owner}`);
+// (A face of several classes, ownedUnions, is in the namespace of its classes.)
+const nsOf = (owner) => ownerClasses.get(ownedUnions.get(owner)?.[0] ?? owner).ns;
+const csName = (owner) => (nsOf(owner) === 'Hacs.Sim' || nsOf(owner) === 'Hacs.Sim.Engine' ? owner : `${nsOf(owner)}.${owner}`);
 function checkSlot(slot, type, path, generator, seen) {
   slot = census.slot(slot);
   for (const prim of slot.prims) {
@@ -249,6 +254,8 @@ function checkSlot(slot, type, path, generator, seen) {
     } else ownedFailures.push(`${path}: the census saw a${kind === 'o' ? 'n object' : ` ${{ a: 'n array', t: ' typed array', s: ' Set', m: ' Map' }[kind]}`}; the owner's type (${generator}) is ${JSON.stringify(as)}`);
   }
 }
+/** E4a: OWNED_ELSEWHERE `{ type, of }` places: the owners' face (an interface) -> its classes, each a table generator's, in [JsAny] order. */
+const ownedUnions = new Map();
 function checkClass(cls, owner, path, generator, seen) {
   cls = census.find(cls);
   const known = ownedType.get(cls);
@@ -256,13 +263,14 @@ function checkClass(cls, owner, path, generator, seen) {
   ownedType.set(cls, owner);
   if (seen.has(`${cls.id}:${owner}`)) return;
   seen.add(`${cls.id}:${owner}`);
-  const theirs = ownerClasses.get(owner);
-  if (!theirs) {
+  // A face of several owner classes (IBreed: HorseBreed or RobotDog): each key is the first class's that has it.
+  const theirs = ownedUnions.has(owner) ? ownedUnions.get(owner).map((name) => ownerClasses.get(name)) : [ownerClasses.get(owner)];
+  if (theirs.some((c) => !c)) {
     ownedFailures.push(`${path}: no class ${owner} in ${generator}'s output`);
     return;
   }
   for (const [key, slot] of cls.keys) {
-    const field = theirs.keys.get(key);
+    const field = theirs.map((c) => c.keys.get(key)).find(Boolean);
     if (!field) {
       ownedFailures.push(`${path}.${key}: the census saw this key; ${owner} (${generator}) has no such key`);
       continue;
@@ -285,9 +293,20 @@ for (const [path, owned] of Object.entries(OVERRIDES.OWNED_ELSEWHERE)) {
     checkSlot(slot, parseType(field.type, field.any, ownerClasses.enums), path, owned.generator, seen);
     continue;
   }
+  if (owned.of) ownedUnions.set(owned.type, owned.of);
   checkSlot(slot, { kind: 'class', name: owned.type }, path, owned.generator, seen);
 }
+// E4a: a failure OWNER_GAPS lists (reviewed: the owner's generator does not declare it yet) is kept for the review, not thrown; a listed gap
+// the census no longer shows (the owner declared it) must be taken out of the list.
+const ownerGaps = [];
+const gapOf = (failure) => failure.slice(0, failure.indexOf(':'));
+for (const failure of ownedFailures.splice(0)) {
+  if (gapOf(failure) in OVERRIDES.OWNER_GAPS) ownerGaps.push({ path: gapOf(failure), failure: failure.slice(gapOf(failure).length + 2), why: OVERRIDES.OWNER_GAPS[gapOf(failure)] });
+  else ownedFailures.push(failure);
+}
+if (!only) for (const path of Object.keys(OVERRIDES.OWNER_GAPS)) if (!ownerGaps.some((gap) => gap.path === path)) ownedFailures.push(`${path}: listed in OWNER_GAPS, but the owner's type holds what the census saw (take it out of the list)`);
 if (ownedFailures.length) throw new Error(`gen-shape: OWNED_ELSEWHERE subset check: ${ownedFailures.length} census keys or values the owners' types do not hold:\n  ${ownedFailures.join('\n  ')}`);
+for (const gap of ownerGaps) process.stderr.write(`gen-shape: owner gap (OWNER_GAPS): ${gap.path}: ${gap.failure}\n`);
 for (const [cls, owner] of ownedType) names.set(cls, csName(owner));
 
 // Breadth first within each of the root's subtrees, world's first, then engine's, then memo's: a type the world holds is named
@@ -431,6 +450,9 @@ function undecidedValue(path) {
 }
 
 const addedKeys = [];
+const addedOrders = [];
+/** The LATER and PLACE_TYPES paths the classes below met (one met by none is stale: the run fails). */
+const placesMet = new Set();
 // E2: the classes seen in more than one key order that their first-seen order does not hold (sourceOrder).
 const keyOrderReview = [];
 const camel = (name) => name[0].toLowerCase() + name.slice(1);
@@ -446,12 +468,21 @@ for (const cls of order) {
   for (const [key, rawSlot] of cls.keys) {
     const slot = census.slot(rawSlot);
     const fieldPath = path ? `${path}.${key}` : key;
-    const absent = slot.present < cls.visits;
+    // (shape-overrides LATER: a key the source adds after making the object, though every object seen had it.)
+    const later = fieldPath in OVERRIDES.LATER;
+    if (later && slot.present < cls.visits && !only) throw new Error(`overrides LATER: ${fieldPath} is absent in the census now: drop it`);
+    const absent = slot.present < cls.visits || later;
+    if (later || fieldPath in OVERRIDES.PLACE_TYPES) placesMet.add(fieldPath);
     const flags = { f64: false, f32: false, any: new Set(), startsNull: false };
     // A place OWNED_ELSEWHERE types `like` an owner's field: that field's type and hints; else the census' type by the rules.
     const like = ownedLike.get(fieldPath);
-    let type = like ? like.type : typeOf(slot, fieldPath, absent, flags);
+    // (shape-overrides PLACE_TYPES: a place no owner gives one class: its reviewed type.)
+    const placed = OVERRIDES.PLACE_TYPES[fieldPath];
+    let type = placed ? placed.type : like ? like.type : typeOf(slot, fieldPath, absent, flags);
     if (like) for (const t of like.any) flags.any.add(t);
+    // A face of several owner classes (IBreed): [JsAny] lists them, so the codec makes the one that binds a row's every key.
+    const face = type.replace(/^List<(.*)>$/, '$1');
+    if (ownedUnions.has(face)) for (const t of ownedUnions.get(face)) flags.any.add(t);
     // A value the source can leave undefined where the census saw one always (shape-overrides UNDEFINED): nullable, written {u:1}.
     const undefinedToo = OVERRIDES.UNDEFINED[fieldPath];
     if (undefinedToo && !type.endsWith('?') && ['double', 'bool', 'int'].includes(type)) type = `${type}?`;
@@ -491,6 +522,7 @@ for (const cls of order) {
   const sourced = OVERRIDES.KEY_ORDERS[path] ? { fields } : sourceOrder(cls, name, path, fields);
   classes.push({ name, path, labels: cls.labels, instances: cls.visits, fields: sourced.fields, orders: keyOrdersOf(cls, path, fields, sourced.byShape) });
 }
+if (!only) for (const path of [...Object.keys(OVERRIDES.LATER), ...Object.keys(OVERRIDES.PLACE_TYPES)]) if (!placesMet.has(path)) throw new Error(`overrides LATER/PLACE_TYPES: ${path} is no field the census saw (a class's path and key)`);
 
 /**
  * E2: the declaration order ([JsKeys]: the order a new object writes its keys in) for a class whose objects the census saw in more than
@@ -570,10 +602,22 @@ function keyOrdersOf(cls, path, fields, byShape) {
     return { by: '', pairs: out };
   }
   if (!fields.some((field) => field.key === by)) throw new Error(`gen-shape: KEY_ORDERS ${path} by ${by}: no such key`);
+  // E4a: the orders of kinds the corpus never made, from the source's literal (shape-overrides ADDED_KEY_ORDERS), after the census' own.
+  const added = OVERRIDES.ADDED_KEY_ORDERS[path] ?? {};
   const out = [];
-  for (const kind of [...cls.orders.keys()].sort()) {
-    const { orders, nullish } = cls.orders.get(kind);
-    for (const [order] of mostSeenFirst(orders)) out.push(kind, marked(order, nullish));
+  for (const kind of [...new Set([...cls.orders.keys(), ...Object.keys(added)])].sort()) {
+    const seen = [];
+    if (cls.orders.has(kind)) {
+      const { orders, nullish } = cls.orders.get(kind);
+      for (const [order] of mostSeenFirst(orders)) seen.push(marked(order, nullish));
+    }
+    for (const [order, why] of added[kind] ?? []) {
+      const bare = order.replace(/:[unb]/g, '');
+      if (seen.some((one) => one.replace(/:[unb]/g, '') === bare)) throw new Error(`overrides ADDED_KEY_ORDERS: ${path} ${kind} ${bare} is in the census now: drop it`);
+      seen.push(order);
+      addedOrders.push({ path, kind, order, why, compileOnly: 'until the census sees it' });
+    }
+    for (const order of seen) out.push(kind, order);
   }
   return { by, pairs: out };
 }
@@ -681,8 +725,12 @@ const shape = {
     emptyRecords: classes.filter((cls) => cls.fields.length === 0 && !cls.unseen).map((cls) => cls.path),
     unseen,
     added: addedKeys,
+    addedKeyOrders: addedOrders,
+    later: Object.entries(OVERRIDES.LATER).map(([path, why]) => ({ path, why })),
+    placeTypes: Object.entries(OVERRIDES.PLACE_TYPES).map(([path, placed]) => ({ path, type: placed.type, why: placed.why })),
     // The places typed by the kinds' owners (the subset check passed: every key the census saw there is the owner's).
     ownedElsewhere: Object.entries(OVERRIDES.OWNED_ELSEWHERE).map(([path, owned]) => ({ path, owner: owned.type ?? owned.like, generator: owned.generator, why: owned.why })),
+    ownerGaps,
     // E2: the classes seen in key orders their first-seen order does not hold: declared in one order holding them all, or (pairs seen both
     // ways) left first-seen, the order being the object's history (sourceOrder).
     keyOrders: keyOrderReview,

@@ -126,7 +126,7 @@ namespace Hacs.Sim.Tests
             Assert.That(none.Shaft, Is.EqualTo(Str(c["noBuild"]["shaft"])));
             Exact(none.ShaftRadius, c["noBuild"]["shaftRadius"], "NO_BUILD.shaftRadius");
             Exact(none.Langets, c["noBuild"]["langets"], "NO_BUILD.langets");
-            Assert.That(none.Section.Kind, Is.EqualTo(JsKind.Null), "NO_BUILD.section");
+            Assert.That(none.Section, Is.Null, "NO_BUILD.section");
             Assert.That(c["noBuild"]["section"].IsNull, Is.True);
             DataNode drawn = c["drawnStyle"];
             string[] keys = Loadout.DrawnStyleKeys();
@@ -197,12 +197,13 @@ namespace Hacs.Sim.Tests
                 Exact(build.ShaftRadius, o["shaftRadius"], where + ".shaftRadius");
                 Exact(build.Langets, o["langets"], where + ".langets");
                 DataNode section = o["section"];
-                if (section.IsNull) Assert.That(build.Section.Kind, Is.EqualTo(JsKind.Null), where + ".section");
+                // (E4a: Build.section typed double[] once the census saw one.)
+                if (section.IsNull) Assert.That(build.Section, Is.Null, where + ".section");
                 else
                 {
-                    Assert.That(build.Section.Kind, Is.EqualTo(JsKind.Object), where + ".section");
-                    if (section.IsString) Assert.That(build.Section.Object != null && ReferenceEquals(build.Section.Object, spec.Build.Section), Is.True, where + ".section is the spec's own");
-                    else Exact((double[])build.Section.Object, section, where + ".section");
+                    Assert.That(build.Section, Is.Not.Null, where + ".section");
+                    if (section.IsString) Assert.That(ReferenceEquals(build.Section, spec.Build.Section), Is.True, where + ".section is the spec's own");
+                    else Exact(build.Section, section, where + ".section");
                 }
             }
             g = Group("freeShaft");
@@ -401,11 +402,12 @@ namespace Hacs.Sim.Tests
                 case "colour": return w.Colour == null;
                 // (edge and saddled: typed once E1's widened census saw their values, a number and an object.)
                 case "edge": return w.Edge == null;
-                case "dulled": return w.Dulled.Kind == JsKind.Undefined;
+                // (dulled and rope: typed once E4a's widened census saw their values, a bool and a whip's rope.)
+                case "dulled": return w.Dulled == null;
                 case "spent": return w.Spent == null;
                 case "draw": return w.Draw == null;
                 case "facing": return w.Facing == null;
-                case "rope": return w.Rope.Kind == JsKind.Undefined;
+                case "rope": return w.Rope == null;
                 case "wear": return w.Wear == null;
                 case "saddled": return w.Saddled == null;
                 default: return false;

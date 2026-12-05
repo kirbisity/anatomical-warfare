@@ -58,6 +58,9 @@ namespace Hacs.Sim.Engine
             return _tables != null ? TableObjectsOf().PathOf(value) : null;
         }
 
+        /// <summary>The node a snapshot writes and binds for <paramref name="node"/> (one per JS object: TableObjects.Canonical); itself without Tables.</summary>
+        private DataNode CanonicalNode(DataNode node) => _tables != null ? TableObjectsOf().Canonical(node) : node;
+
         /// <summary>The World of a snapshot in the source's own format (the root row is `world`). Engine and Memo are fresh, as in a fresh process.</summary>
         public World Load(SnapshotDoc doc)
         {
@@ -120,6 +123,8 @@ namespace Hacs.Sim.Engine
             public OrderedMap<string, List<KeyOrder>> Orders;
             /// <summary>A bound field is not readonly (a table record made and changed in code: BodyInputs).</summary>
             public bool Mutable;
+            /// <summary>The reader can make one from a row (<see cref="Makeable(Type)"/>, asked once per type).</summary>
+            public bool Makeable;
         }
 
         /// <summary>One order of [JsKeyOrders]: its keys, and per key how the source wrote it nullish ('u' undefined, 'n' null, 'b' either, ' ' never).</summary>
@@ -135,22 +140,24 @@ namespace Hacs.Sim.Engine
         private TypeBinding Bind(Type type)
         {
             if (_bindings.TryGetValue(type, out TypeBinding found)) return found;
-            // A data file's node (Foundation's DataNode, held in a JsValue) has no field to write and no constructor to make back: its row
-            // would be {} and its value lost (E3 review), so it is refused like a field of it below.
-            if (type == typeof(DataNode)) throw new InvalidOperationException(DataNodeRefused("a value", type));
-            var binding = new TypeBinding { Type = type };
+            // A data file's node (Foundation's DataNode) is written and made as the JSON value it is (Writer.EncodeNode, Reader.MakeNode),
+            // never bound as a class of fields (E4a; E3 refused it: its row was {}).
+            if (type == typeof(DataNode)) throw new InvalidOperationException("DataNode: a data file's node is written as its value, not bound by its fields");
+            var binding = new TypeBinding { Type = type, Makeable = Makeable(type) };
             var fields = new List<FieldInfo>(type.GetFields(BindingFlags.Public | BindingFlags.Instance));
             Js.StableSort(fields, (a, b) => a.MetadataToken - b.MetadataToken);
             for (int i = 0; i < fields.Count; i++)
             {
                 FieldInfo field = fields[i];
                 // Every public instance field binds, readonly ones too (C6a's table records: SetValue sets them on load); only
-                // [NotInSnapshot] is left out. A field of a type no row or value can hold fails here, never silently later.
+                // [NotInSnapshot] is left out, and (E4a) module state that lives [Lives(Lifetime.Scratch)]: written before it is read within
+                // one call, never dumped (design 1.3), so never written and never read (a record holding its key fails as any unbound key).
+                // A field of a type no row or value can hold fails here, never silently later.
                 if (field.IsDefined(typeof(NotInSnapshotAttribute), false)) continue;
-                if (Mentions(field.FieldType, typeof(DataNode))) throw new InvalidOperationException(DataNodeRefused(type.Name + "." + field.Name, field.FieldType));
-                if (!Encodable(field.FieldType)) throw new InvalidOperationException(type.Name + "." + field.Name + ": a " + field.FieldType.Name + " no snapshot row or value holds (mark it [NotInSnapshot] if it is not the source's)");
+                if (field.GetCustomAttribute(typeof(LivesAttribute), false) is LivesAttribute scratch && scratch.Lifetime == Lifetime.Scratch) continue;
                 var js = (JsAttribute)field.GetCustomAttribute(typeof(JsAttribute), false);
                 var any = (JsAnyAttribute)field.GetCustomAttribute(typeof(JsAnyAttribute), false);
+                if (!Encodable(field.FieldType) && !IsFace(field.FieldType, any)) throw new InvalidOperationException(type.Name + "." + field.Name + ": a " + field.FieldType.Name + " no snapshot row or value holds (mark it [NotInSnapshot] if it is not the source's)");
                 var fb = new FieldBinding
                 {
                     Field = field,
@@ -216,32 +223,25 @@ namespace Hacs.Sim.Engine
         private static bool Encodable(Type type)
         {
             Type plain = Nullable.GetUnderlyingType(type) ?? type;
-            if (IsNumeric(plain) || plain == typeof(bool) || plain == typeof(string) || plain == typeof(JsValue) || plain == typeof(JsFunction) || plain.IsEnum) return true;
+            if (IsNumeric(plain) || plain == typeof(bool) || plain == typeof(string) || plain == typeof(JsValue) || plain == typeof(JsFunction) || plain == typeof(DataNode) || plain.IsEnum) return true;
             if (plain.IsArray) return Encodable(plain.GetElementType());
             if (IsGeneric(plain, typeof(List<>)) || IsGeneric(plain, typeof(OrderedSet<>)) || IsGeneric(plain, typeof(TableMap<>))) return Encodable(plain.GetGenericArguments()[0]);
             if (IsGeneric(plain, typeof(OrderedMap<,>))) return Encodable(plain.GetGenericArguments()[0]) && Encodable(plain.GetGenericArguments()[1]);
             if (plain.IsValueType || plain.IsInterface || plain.IsAbstract || typeof(Delegate).IsAssignableFrom(plain) || typeof(IEnumerable).IsAssignableFrom(plain)) return false;
-            return plain.IsClass && plain != typeof(DataNode);
-        }
-
-        /// <summary>Whether <paramref name="type"/> is <paramref name="part"/> or holds it (an array's element, a generic's argument).</summary>
-        private static bool Mentions(Type type, Type part)
-        {
-            if (type == part) return true;
-            if (type.IsArray) return Mentions(type.GetElementType(), part);
-            if (!type.IsGenericType) return false;
-            Type[] args = type.GetGenericArguments();
-            for (int i = 0; i < args.Length; i++) if (Mentions(args[i], part)) return true;
-            return false;
+            return plain.IsClass;
         }
 
         /// <summary>
-        /// Why a DataNode is refused (E3 review): it has no public field, so the writer would put {} where the source has the piece, and no
-        /// parameterless constructor, so nothing could be made back. ArmSides.L/R hold them (outfits.js armPieceOf's table, as ARMOR_KINDS
-        /// writes it); writing those pieces is later work.
+        /// E4a: a field typed as a face of several classes (an interface: IBreed, a HORSES or a ROBOT_DOGS row, two JS tables of one kind of
+        /// object) whose [JsAny] lists them: the reader makes the first of them that binds every key of the row (Reader.Implementation).
         /// </summary>
-        private static string DataNodeRefused(string holder, Type type) =>
-            holder + " holds " + type.Name + ", not snapshot-bindable (a data file's node: it has no field to write and cannot be made back from a row)";
+        private static bool IsFace(Type type, JsAnyAttribute any)
+        {
+            if (!type.IsInterface || any == null || any.Types.Length == 0) return false;
+            for (int i = 0; i < any.Types.Length; i++)
+                if (!type.IsAssignableFrom(any.Types[i]) || !any.Types[i].IsClass || any.Types[i].IsAbstract) return false;
+            return true;
+        }
 
         /// <summary>
         /// Whether the reader can make an object of a class from its row: Rng and World it makes itself; any other by its parameterless
@@ -358,6 +358,25 @@ namespace Hacs.Sim.Engine
                 catch (InvalidOperationException e) { throw Fail(e.Message); }
             }
 
+            /// <summary>
+            /// The class an object row of a face field (IsFace: an interface and its [JsAny] classes) is made as: the first of the classes
+            /// that binds every key of the row (a HORSES row's keys are all a RobotDog's too, so HorseBreed is listed first).
+            /// </summary>
+            private Type Implementation(Type face, SnapshotRow row, FieldBinding context)
+            {
+                Type[] classes = context.Any;
+                if (classes == null) throw Fail("an object where the interface " + face.Name + " is declared, with no [JsAny] classes to make it as");
+                for (int i = 0; i < classes.Length; i++)
+                {
+                    if (!face.IsAssignableFrom(classes[i])) continue;
+                    TypeBinding binding = BindHere(classes[i]);
+                    bool bindsAll = true;
+                    for (int k = 0; k < row.Keys.Count && bindsAll; k++) if (!binding.ByKey.ContainsKey(row.Keys[k])) bindsAll = false;
+                    if (bindsAll) return classes[i];
+                }
+                throw Fail("no class of " + face.Name + "'s [JsAny] binds every key of this object");
+            }
+
             public object Root(Type type, string name)
             {
                 if (name.Length > 0) _path.Add(name);
@@ -384,7 +403,8 @@ namespace Hacs.Sim.Engine
                     // for one JS kind). It loads as a new object, as without Tables; listed, so a save lists it again.
                     _codec.UnfitTableRows.Add(Path() + " = " + tablePath + ": the Tables' " + table.GetType().Name + " where a " + type.Name + " is declared");
                 }
-                switch (row.Kind)
+                if (type == typeof(DataNode)) made = MakeNode(index, row);
+                else switch (row.Kind)
                 {
                     case SnapshotRowKind.Typed: made = MakeTyped(index, row, type); break;
                     case SnapshotRowKind.Array: made = MakeArray(index, row, type, context); break;
@@ -444,6 +464,56 @@ namespace Hacs.Sim.Engine
                     _codec._tablePath[paired] = own;
                 }
                 return table;
+            }
+
+            /// <summary>
+            /// A data node made from a row no table holds (E4a: armPieceOf's `[piece]`, a lone piece wrapped in a new array): a node of no file
+            /// (its Path null), its members as the row's, each a node in turn (a listed one the Tables' own).
+            /// </summary>
+            private DataNode MakeNode(int index, SnapshotRow row)
+            {
+                DataNode node;
+                if (row.Kind == SnapshotRowKind.Object)
+                {
+                    var members = new OrderedMap<string, DataNode>();
+                    _made[index] = node = new DataNode(null, members);
+                    for (int i = 0; i < row.Keys.Count; i++)
+                    {
+                        _path.Add(row.Keys[i]);
+                        members[row.Keys[i]] = Member(row.Values[i]);
+                        _path.RemoveAt(_path.Count - 1);
+                    }
+                    return node;
+                }
+                if (row.Kind != SnapshotRowKind.Array && row.Kind != SnapshotRowKind.Set) throw Fail("a " + row.Kind + " row where a data node is declared");
+                var items = new List<DataNode>(row.Values.Count);
+                _made[index] = node = new DataNode(null, items, row.Kind == SnapshotRowKind.Set);
+                for (int i = 0; i < row.Values.Count; i++)
+                {
+                    _path.Add("[" + i + "]");
+                    items.Add(Member(row.Values[i]));
+                    _path.RemoveAt(_path.Count - 1);
+                }
+                return node;
+            }
+
+            /// <summary>A member of a data node: a node for every value, null's too (JSON has no undefined).</summary>
+            private DataNode Member(SnapshotValue value)
+            {
+                if (value.Kind == SnapshotValueKind.Undefined) throw Fail("undefined in a data node");
+                if (value.Kind == SnapshotValueKind.Null) return new DataNode(null, (object)null);
+                return (DataNode)Value(value, typeof(DataNode), _codec._noContext);
+            }
+
+            private DataNode NodeValue(SnapshotValue value)
+            {
+                switch (value.Kind)
+                {
+                    case SnapshotValueKind.Number: return new DataNode(null, value.Number);
+                    case SnapshotValueKind.String: return new DataNode(null, value.Text);
+                    case SnapshotValueKind.Bool: return new DataNode(null, value.Row != 0);
+                    default: throw Fail("a " + value.Kind + " where a data node is declared");
+                }
             }
 
             private object MakeTyped(int index, SnapshotRow row, Type type)
@@ -592,6 +662,7 @@ namespace Hacs.Sim.Engine
                     }
                     return dict;
                 }
+                if (type.IsInterface) type = Implementation(type, row, context);
                 if (type.IsValueType || type.IsArray || typeof(IEnumerable).IsAssignableFrom(type) || type == typeof(string)) throw Fail("an object where a " + type.Name + " is declared");
                 bool record = typeof(TableRecord).IsAssignableFrom(type);
                 // A row that is a table object loads as that object (SnapshotTables.cs); any other loads as a new one. With the record's
@@ -609,7 +680,7 @@ namespace Hacs.Sim.Engine
                 // generated kinds) has a private one for the codec, and its key list is the row's (SetKeysFromRow), then what its reader
                 // sets besides the fields (AfterRow). A class with none (a hand-written KitRecord, made in code: ArmTable, armPieceOf's
                 // table) cannot be made from a row: it fails here, naming the place.
-                if (!Makeable(type)) throw Fail(Unmakeable(type));
+                if (!binding.Makeable) throw Fail(Unmakeable(type));
                 object obj = type == typeof(Rng) ? new Rng(0u) : type == typeof(World) ? new World(_codec._tables) : record ? Activator.CreateInstance(type, true) : Activator.CreateInstance(type);
                 _made[index] = obj;
                 _codec._memory[obj] = memory;
@@ -693,12 +764,31 @@ namespace Hacs.Sim.Engine
             private bool Match(int index, object obj, TablePairing pairing)
             {
                 if (index < 0 || index >= _made.Length) return false;
+                // (A data node: the one a snapshot takes for its JS object, which the record lists at its own path.)
+                if (obj is DataNode table) obj = _codec.CanonicalNode(table);
                 if (pairing.ObjectOf.TryGetValue(index, out object paired)) return ReferenceEquals(paired, obj);
                 if (pairing.RowOf.ContainsKey(obj)) return false;
                 if (_made[index] != null) return ReferenceEquals(_made[index], obj);
                 if (_tableRow.ContainsKey(obj)) return false;
                 SnapshotRow row = _doc.Rows[index];
                 pairing.Add(index, obj);
+                if (obj is DataNode node)
+                {
+                    if (node.IsObject)
+                    {
+                        if (row.Kind != SnapshotRowKind.Object || row.Keys.Count != node.Count) return false;
+                        int at = 0;
+                        foreach (KeyValuePair<string, DataNode> member in node.Members) // js-for-of
+                        {
+                            if (row.Keys[at] != member.Key || !MatchValue(row.Values[at], member.Value, pairing)) return false;
+                            at++;
+                        }
+                        return true;
+                    }
+                    if (!node.IsArray || row.Kind != SnapshotRowKind.Array || row.Values.Count != node.Count) return false;
+                    for (int i = 0; i < node.Count; i++) if (!MatchValue(row.Values[i], node.Items[i], pairing)) return false;
+                    return true;
+                }
                 if (obj is Array array)
                 {
                     if (row.Kind != SnapshotRowKind.Array || row.Values.Count != array.Length) return false;
@@ -733,6 +823,11 @@ namespace Hacs.Sim.Engine
 
             private bool MatchValue(SnapshotValue value, object held, TablePairing pairing)
             {
+                if (held is DataNode node && !node.IsObject && !node.IsArray && !node.IsSet)
+                {
+                    if (node.IsNull) return value.Kind == SnapshotValueKind.Null;
+                    held = node.IsNumber ? (object)node.Number() : node.IsString ? (object)node.Text() : node.Bool();
+                }
                 if (held is JsValue any)
                 {
                     switch (any.Kind)
@@ -775,6 +870,7 @@ namespace Hacs.Sim.Engine
             private object Value(SnapshotValue value, Type type, FieldBinding context)
             {
                 if (type == typeof(JsValue)) return Any(value, context);
+                if (type == typeof(DataNode) && value.Kind != SnapshotValueKind.Ref && !value.IsNullish) return NodeValue(value);
                 Type nullable = Nullable.GetUnderlyingType(type);
                 Type plain = nullable ?? type;
                 switch (value.Kind)
@@ -947,6 +1043,7 @@ namespace Hacs.Sim.Engine
                     case bool b: return SnapshotValue.Of(b);
                     case JsFunction _: return SnapshotValue.Function;
                     case JsValue any: return EncodeAny(any, context);
+                    case DataNode node: return EncodeNode(node);
                 }
                 Type type = value.GetType();
                 if (type.IsEnum) return SnapshotValue.Of(EnumText(type, value));
@@ -989,6 +1086,48 @@ namespace Hacs.Sim.Engine
                 row.Keys.Add("tables");
                 row.Values.Add(SnapshotValue.Ref(written));
                 return row;
+            }
+
+            /// <summary>
+            /// A data file's node as the JSON value it is (E4a: ARMOR_KINDS' pieces in cover.arms): a primitive as a value, an object, array
+            /// or Set as a row of its members, written once per JS object (TableObjects.Canonical: the source's one object at two paths of
+            /// the table is one row), listed in `tables` where the Tables hold it.
+            /// </summary>
+            private SnapshotValue EncodeNode(DataNode node)
+            {
+                if (node.IsNull) return SnapshotValue.Null;
+                if (node.IsNumber) return SnapshotValue.Of(node.Number());
+                if (node.IsString) return SnapshotValue.Of(node.Text());
+                if (node.IsBool) return SnapshotValue.Of(node.Bool());
+                node = _codec.CanonicalNode(node);
+                if (_rowOf.TryGetValue(node, out int known)) return SnapshotValue.Ref(known);
+                int index = _doc.Rows.Count;
+                _rowOf[node] = index;
+                _doc.Rows.Add(null);
+                _objects.Add(node);
+                var row = new SnapshotRow { Kind = node.IsObject ? SnapshotRowKind.Object : node.IsSet ? SnapshotRowKind.Set : SnapshotRowKind.Array };
+                if (node.IsObject)
+                {
+                    row.Keys = new List<string>();
+                    foreach (KeyValuePair<string, DataNode> member in node.Members) // js-for-of
+                    {
+                        row.Keys.Add(member.Key);
+                        Enter(member.Key);
+                        row.Values.Add(EncodeNode(member.Value));
+                        Leave();
+                    }
+                }
+                else
+                {
+                    for (int i = 0; i < node.Count; i++)
+                    {
+                        EnterAt(i, false);
+                        row.Values.Add(EncodeNode(node.Items[i]));
+                        Leave();
+                    }
+                }
+                _doc.Rows[index] = row;
+                return SnapshotValue.Ref(index);
             }
 
             private SnapshotValue EncodeAny(JsValue any, FieldBinding context)
@@ -1102,7 +1241,7 @@ namespace Hacs.Sim.Engine
                 }
                 SnapshotRow written = value is TableRecord record ? RecordRow(record, type) : ObjectRow(value, type, memory);
                 // (After its fields: a refused field below, a DataNode, names its own place first.)
-                if (!Makeable(type)) throw Fail(Unmakeable(type));
+                if (!BindHere(type).Makeable) throw Fail(Unmakeable(type));
                 return written;
             }
 
