@@ -193,18 +193,18 @@ namespace Hacs.Sim.Engine
         static void End(World world, double dt) => throw new System.NotImplementedException();         // :5237-5238
 
         static void Horses(World world, in Substep s) => throw new System.NotImplementedException();        // :5127-5130
-        static void Select(World world, in Substep s) => throw new System.NotImplementedException();        // :5131-5140
-        static void Integrate(World world, in Substep s) => throw new System.NotImplementedException();     // :5141-5147
-        static void Constraints(World world, in Substep s) => throw new System.NotImplementedException();   // :5148-5155
+        static void Select(World world, in Substep s) => Hacs.Sim.Physics.SolverPhases.Select(world, s);              // :5131-5140
+        static void Integrate(World world, in Substep s) => Hacs.Sim.Physics.SolverPhases.Integrate(world, s);        // :5141-5147
+        static void Constraints(World world, in Substep s) => Hacs.Sim.Physics.SolverPhases.Constraints(world, s);    // :5148-5155
         static void Clinches(World world) => throw new System.NotImplementedException();                    // :5156
         static void Shoots(World world) => throw new System.NotImplementedException();                      // :5157
         static void Pins(World world, in Substep s) => throw new System.NotImplementedException();          // :5158
         static void Contacts(World world, in Substep s) => throw new System.NotImplementedException();      // :5159
         static void HorseContacts(World world, in Substep s) => throw new System.NotImplementedException(); // :5160-5163
         static void Whips(World world, in Substep s) => throw new System.NotImplementedException();         // :5164
-        static void Finish(World world, in Substep s) => throw new System.NotImplementedException();        // :5165-5187
+        static void Finish(World world, in Substep s) => Hacs.Sim.Physics.SolverPhases.Finish(world, s);              // :5165-5187
         /// <summary>:5188-5189. An index loop re-reading Count; then `world.PendingImpulses = new List` (a new list, not a Clear).</summary>
-        static void Impulses(World world) => throw new System.NotImplementedException();
+        static void Impulses(World world) => Hacs.Sim.Physics.SolverPhases.Impulses(world);
         /// <summary>:5190-5193. `crashQueued.length = 0` is a Clear of the same list.</summary>
         static void CrashQueue(World world) => throw new System.NotImplementedException();
     }

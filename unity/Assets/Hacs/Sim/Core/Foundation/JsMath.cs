@@ -45,26 +45,30 @@ namespace Hacs.Sim.Foundation
         public static double Cbrt(double x) => Math.Cbrt(x);
 
         /// <summary>Math.hypot(a, b) as V8 computes it (builtins/math.tq MathHypot), not Sqrt(a*a + b*b).</summary>
-        public static double Hypot(double a, double b) => Hypot(a, b, 0, 2);
+        public static double Hypot(double a, double b) => Hypot(a, b, 0, 0, 2);
 
         /// <summary>Math.hypot(a, b, c).</summary>
-        public static double Hypot(double a, double b, double c) => Hypot(a, b, c, 3);
+        public static double Hypot(double a, double b, double c) => Hypot(a, b, c, 0, 3);
+
+        /// <summary>Math.hypot(a, b, c, d) (physics.js:2061 quatFromTo's `Math.hypot(...q)`).</summary>
+        public static double Hypot(double a, double b, double c, double d) => Hypot(a, b, c, d, 4);
 
         // V8's algorithm: any infinity gives +Infinity (even beside a NaN), else any NaN gives NaN, else all zeros give +0; otherwise
         // the absolute values are divided by the largest (no overflow or underflow), squared and summed with Kahan compensation,
-        // and the root is scaled back: Sqrt(sum) * max.
-        private static double Hypot(double a, double b, double c, int count)
+        // and the root is scaled back: Sqrt(sum) * max. The first `count` of a, b, c, d are the arguments.
+        private static double Hypot(double a, double b, double c, double d, int count)
         {
-            double x0 = Math.Abs(a), x1 = Math.Abs(b), x2 = count == 3 ? Math.Abs(c) : 0;
-            if (double.IsInfinity(x0) || double.IsInfinity(x1) || double.IsInfinity(x2)) return double.PositiveInfinity;
-            if (double.IsNaN(x0) || double.IsNaN(x1) || double.IsNaN(x2)) return double.NaN;
+            double x0 = Math.Abs(a), x1 = Math.Abs(b), x2 = count >= 3 ? Math.Abs(c) : 0, x3 = count == 4 ? Math.Abs(d) : 0;
+            if (double.IsInfinity(x0) || double.IsInfinity(x1) || double.IsInfinity(x2) || double.IsInfinity(x3)) return double.PositiveInfinity;
+            if (double.IsNaN(x0) || double.IsNaN(x1) || double.IsNaN(x2) || double.IsNaN(x3)) return double.NaN;
             double max = x0 > x1 ? x0 : x1;
             if (x2 > max) max = x2;
+            if (x3 > max) max = x3;
             if (max == 0) return 0;
             double sum = 0, compensation = 0;
             for (int i = 0; i < count; i++)
             {
-                double n = (i == 0 ? x0 : i == 1 ? x1 : x2) / max;
+                double n = (i == 0 ? x0 : i == 1 ? x1 : i == 2 ? x2 : x3) / max;
                 double summand = n * n - compensation;
                 double preliminary = sum + summand;
                 compensation = (preliminary - sum) - summand;

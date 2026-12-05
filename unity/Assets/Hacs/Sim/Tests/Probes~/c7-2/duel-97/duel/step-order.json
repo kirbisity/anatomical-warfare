@@ -1,0 +1,43 @@
+{
+ "step": [
+  "begin",
+  "press",
+  "mire",
+  "prelude",
+  "chooseDetail",
+  "physicalMen",
+  "substeps",
+  "proxies",
+  "horseTimers",
+  "aftermath",
+  "props",
+  "debris",
+  "arrows",
+  "nets",
+  "thrown",
+  "artillery",
+  "ladders",
+  "flame",
+  "brushes",
+  "lodged",
+  "blocks",
+  "end"
+ ],
+ "substep": [
+  "horses",
+  "select",
+  "integrate",
+  "constraints",
+  "clinches",
+  "shoots",
+  "pins",
+  "contacts",
+  "horseContacts",
+  "whips",
+  "finish",
+  "impulses",
+  "crashQueue"
+ ],
+ "substeps": 8,
+ "fired": 252
+}
