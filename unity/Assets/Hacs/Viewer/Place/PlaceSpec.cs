@@ -51,7 +51,7 @@ namespace Hacs.Viewer
     /// </summary>
     public sealed class PlaceSpec
     {
-        public const string Ring = "ring", Field = "field", Sarhu = "sarhu";
+        public const string Ring = "ring", Field = "field", Sarhu = "sarhu", Sengoku = "sengoku";
         /// <summary>WORLD.ringHalf (physics/config.js): the ring's floor; the page's ring is built 0.2 m wider.</summary>
         public const double RingHalf = 2.85;
         /// <summary>The seed the far hills' radii and heights are drawn from (the JS draws them with Math.random: unseeded).</summary>
@@ -81,7 +81,9 @@ namespace Hacs.Viewer
         public double LitterHalfX, LitterHalfZ;
 
         // props/plains.js plainsRidge (Sarhu), and the field's rail
-        public bool HasRidge, HasRail;
+        public bool HasRidge, HasRail, HasCamps;
+        /// <summary>Draw what falls and drifts in the place's air (env/particles.js, Env/Drift). Only where the parity captures of the places drawn before it do not hold it (sengoku): the field's and Sarhu's drift is the same code and one flag away.</summary>
+        public bool HasDrift;
         public double RidgeSx, RidgeSy, RidgeSz, RidgePx, RidgePy, RidgePz;
         public int RidgeColour;
 
@@ -126,13 +128,26 @@ namespace Hacs.Viewer
                     s.Hills = PlainHills(10, 16, 26, 0.18, 0.36, 62, 58, outX, outZ, new ScatterRandom(HillSeed));
                     return s;
                 }
+                case Sengoku:
+                {
+                    // render.js buildSengoku: on a floor wider than its own 11 by 7 m everything stands that much further out. In the official look the land and its wood
+                    // stand for the painted ground, the cone mountains and the pines (the page's scenery tags stand down for the open air); the camps (props/rural.js) stay.
+                    double outX = Math.Max(0, halfX - 11), outZ = Math.Max(0, halfZ - 7);
+                    return new PlaceSpec
+                    {
+                        Place = place, HalfX = halfX, HalfZ = halfZ, Light = LightOf(Sengoku),
+                        GroundBase = 0x7d8a4a, Speckle = new[] { 110, 180, 120, 180, 50, 80 }, Strokes = 20000, Repeat = 5,
+                        PlaneX = 110 + 2 * outX, PlaneZ = 110 + 2 * outZ,
+                        HasCamps = true, HasDrift = true,
+                    };
+                }
                 default:
                     return null;
             }
         }
 
         /// <summary>Whether this port draws the place as the page does (the others are drawn from the replay's features).</summary>
-        public static bool Drawn(string place) => place == Ring || place == Field || place == Sarhu;
+        public static bool Drawn(string place) => place == Ring || place == Field || place == Sarhu || place == Sengoku;
 
         // ---- the light (render.js PLACE_LIGHT :546-601, PLACE_WEATHER :448)
 
@@ -150,6 +165,9 @@ namespace Hacs.Viewer
                 }
                 case Sarhu:
                     return new PlaceLight { Background = 0xa8b0b4, FogNear = 30, FogFar = 120, Key = 0xe4ecf2, KeyIntensity = 0.18, Rim = 0xbcc8d4, Sun = 0.65, Hemi = 0.72, KeyCasts = false, Far = 60, SkyOpacity = 1 };
+                case Sengoku:
+                    // PLACE_LIGHT.sengoku (render.js :555): the autumn morning's own, the hemisphere at the rig's default 0.62
+                    return new PlaceLight { Background = 0xc8dcee, FogNear = 35, FogFar = 120, Key = 0xfff4e0, KeyIntensity = 0.1, Rim = 0xd6e6ff, Sun = 1.1, Hemi = 0.62, KeyCasts = false, Far = 60, SkyOpacity = 1 };
                 default:
                     return null;
             }

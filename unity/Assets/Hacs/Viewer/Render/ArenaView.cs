@@ -75,6 +75,7 @@ namespace Hacs.Viewer
             // a hall's steel mirrors the place pictured from where the fight is (probe-lite.js beforeFrame), before anything is drawn
             if (target.HasValue) _env?.Mirror(target.Value);
             _place.Plants?.Draw();
+            if (camera != null) _place.Drift?.Draw(camera);
         }
 
         /// <summary>The land's bodies (L2): the spheres of the fighters nearest the camera, for the shade at their feet; only while a land stands.</summary>

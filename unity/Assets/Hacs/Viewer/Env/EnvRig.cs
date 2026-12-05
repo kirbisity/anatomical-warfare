@@ -34,6 +34,9 @@ namespace Hacs.Viewer.Env
         public EnvAirState Air => _open ? _air : null;
         public EnvTone Tone => _open ? _tone : null;
         public bool OpenAir => _open;
+        /// <summary>The weather the open place stands under (its own: what falls from it and what blows are the drift's), and the place's key.</summary>
+        public EnvWeather Weather => _open ? _weather : null;
+        public string PlaceKey => _place;
         /// <summary>The shafts' strength (index.js envUpdate state.shafts), set each frame.</summary>
         public double Shafts { get; private set; }
         /// <summary>The meter's last exposure (for the captures' log).</summary>

@@ -3,6 +3,7 @@ using UnityEngine;
 using Hacs.Viewer.Env;
 using UnityEngine.Rendering;
 using Hacs.Viewer.Env.Plants;
+using Hacs.Viewer.Env.Drift;
 using Hacs.Viewer.Land;
 
 namespace Hacs.Viewer
@@ -41,6 +42,9 @@ namespace Hacs.Viewer
         public LandView Land { get; private set; }
         /// <summary>The plants of the open place standing in the official look (slice L3), or null; planted with the land, drawn once a frame.</summary>
         public PlantScene Plants { get; private set; }
+        /// <summary>What falls and drifts in the open place's air (slice P1), or null.</summary>
+        public EnvDrift Drift { get; private set; }
+        private readonly Dictionary<string, EnvDrift> _drifts = new Dictionary<string, EnvDrift>();
         private readonly Dictionary<string, PlantScene> _planted = new Dictionary<string, PlantScene>();
         /// <summary>Leave the plants out (the bench's "before": the official look as the land alone has it).</summary>
         public static bool NoPlants;
@@ -100,6 +104,7 @@ namespace Hacs.Viewer
             _skyBall = null;
             _spec = null;
             Plants = null;
+            Drift = null;
             if (Land != null) { Land.Deactivate(); Land = null; LandBodies.Clear(); }
         }
 
@@ -322,6 +327,15 @@ namespace Hacs.Viewer
             Land = land;
             Plants = plants;
             land.Activate();
+            // (what falls and drifts in the place's air, P1: made with the place, its seeds the page's own)
+            string dkey = _spec.Place + "|" + rig.Weather.Name;
+            if (!_drifts.TryGetValue(dkey, out EnvDrift drift))
+            {
+                Shader driftShader = ShaderLookup.Find("Hacs/Drift");
+                DriftPlace own = DriftSet.PlaceOf(_spec.Place);
+                _drifts[dkey] = drift = _spec.HasDrift && driftShader != null && own != null && !NoPlants ? new EnvDrift(driftShader, own.Entries, rig.Weather) : null;
+            }
+            Drift = drift;
         }
 
         /// <summary>Hand the light back as the scene had it (the fights drawn from their features, as G1 lit them).</summary>
