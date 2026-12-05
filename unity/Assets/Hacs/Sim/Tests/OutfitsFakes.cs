@@ -113,33 +113,35 @@ namespace Hacs.Sim.Tests
         /// <summary>A golden object read by a table class's own reader (TableLinks of none).</summary>
         public static DataNode Plain(DataNode n) => Data.Parse("{\"version\":1,\"value\":" + PlainJson(n) + "}", n.Path)["value"];
 
-        /// <summary>`inputs.outfit` from the golden (null for undefined or null).</summary>
-        public static OutfitChoice OutfitOf(DataNode n)
+        /// <summary>`inputs.outfit` from the golden (null for undefined or null): body.js's BodyOutfit, its keys in the golden's order.</summary>
+        public static BodyOutfit OutfitOf(DataNode n)
         {
             if (n.IsNull || IsUndefined(n)) return null;
-            var outfit = new OutfitChoice();
+            var entries = new List<(string Key, object Value)>();
             foreach (KeyValuePair<string, DataNode> member in n["o"].Members) // js-for-of
             {
                 DataNode v = member.Value;
                 bool nullish = v.IsNull || IsUndefined(v);
+                object value;
                 switch (member.Key)
                 {
                     case "helm":
                     case "arms":
-                        outfit.Put(member.Key, nullish ? Scalar(v) : new KitRef(v["o"].Has("kind") ? Str(v["o"]["kind"]) : null, v["o"].Has("design") ? SimFiles.Double(v["o"]["design"]) : (double?)null));
+                        value = nullish ? Scalar(v) : BodyOutfitKit.JsLiteral(Entries(v));
                         break;
                     case "paint":
-                        outfit.Put("paint", nullish ? Scalar(v) : TableMap<string>.Read(Plain(v), new TableLinks(), (e, l) => e.IsNull ? null : e.Text()));
+                        value = nullish ? Scalar(v) : TableMap<string>.Read(Plain(v), new TableLinks(), (e, l) => e.IsNull ? null : e.Text());
                         break;
-                    case "tear": outfit.Put("tear", nullish ? Scalar(v) : BodyOutfitTear.JsLiteral(Entries(v))); break;
-                    case "colors": outfit.Put("colors", nullish ? Scalar(v) : BodyOutfitColors.JsLiteral(Entries(v))); break;
-                    case "badge": outfit.Put("badge", nullish ? Scalar(v) : BodyOutfitBadge.Read(Plain(v), new TableLinks())); break;
-                    case "tint": outfit.Put("tint", nullish ? Scalar(v) : BodyOutfitTint.Read(Plain(v), new TableLinks())); break;
-                    case "crest": outfit.Put("crest", nullish ? Scalar(v) : BodyOutfitCrest.Read(Plain(v), new TableLinks())); break;
-                    default: outfit.Put(member.Key, Scalar(v)); break;
+                    case "tear": value = nullish ? Scalar(v) : RagsPlain.JsLiteral(Entries(v)); break;
+                    case "colors": value = nullish ? Scalar(v) : BodyOutfitColors.JsLiteral(Entries(v)); break;
+                    case "badge": value = nullish ? Scalar(v) : BodyOutfitBadge.Read(Plain(v), new TableLinks()); break;
+                    case "tint": value = nullish ? Scalar(v) : BodyOutfitTint.Read(Plain(v), new TableLinks()); break;
+                    case "crest": value = nullish ? Scalar(v) : BodyOutfitCrest.Read(Plain(v), new TableLinks()); break;
+                    default: value = Scalar(v); break;
                 }
+                entries.Add((member.Key, value));
             }
-            return outfit;
+            return BodyOutfit.JsLiteral(entries.ToArray());
         }
 
         // ---- names --------------------------------------------------------------------------------------------------------------------------
@@ -188,8 +190,7 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// The object a golden name stands for: a table's own (its path from the exported table) or a memo's. An OUTFIT_SETS patch's helmet or gaps
-        /// is the spec's own kind made of it once per world (Outfits.HelmetOfPatch, GapsOfPatch: INTERIM, the patch types are gen-outfitsets').
+        /// The object a golden name stands for: a table's own (its path from the exported table) or a memo's.
         /// </summary>
         public static object Resolve(string name)
         {
@@ -200,8 +201,6 @@ namespace Hacs.Sim.Tests
                 int first = parts[0].StartsWith("spec:") || parts[0].StartsWith("arm:") ? 2 : 1;
                 object at = Root(string.Join("/", parts, 0, first));
                 for (int i = first; i < parts.Length; i++) at = Step(at, parts[i], name);
-                if (at is OutfitSetPatchHelmet helmet) at = Outfits.HelmetOfPatch(Memo, helmet);
-                else if (at is OutfitSetPatchGaps gaps) at = Outfits.GapsOfPatch(Memo, gaps);
                 Named[name] = at;
                 return at;
             }
@@ -262,9 +261,6 @@ namespace Hacs.Sim.Tests
 
         /// <summary>The fresh objects of the results compared so far (each made for its own result: two results never share one).</summary>
         private static readonly HashSet<object> FreshSeen = new HashSet<object>(new ReferenceComparer());
-
-        /// <summary>The expected keys the C# classes cannot hold (C6b.2 report): `cover.arms` (gen-shape's Cover), `look.armor.arms` (gen-outfits' OutfitDesignArmor).</summary>
-        public static int KnownGaps;
 
         // ---- comparing ---------------------------------------------------------------------------------------------------------------------
 
@@ -392,36 +388,48 @@ namespace Hacs.Sim.Tests
             var keys = new List<string>();
             foreach (KeyValuePair<string, DataNode> member in fresh.Members) keys.Add(member.Key); // js-for-of
             List<string> own = KeysOf(actual);
-            // (Known gaps: a key the class cannot hold.)
-            if ((actual is OutfitDesignArmor || actual is Cover) && keys.Contains("arms") && !own.Contains("arms"))
-            {
-                keys.Remove("arms");
-                KnownGaps++;
-            }
             Assert.That(string.Join(",", own), Is.EqualTo(string.Join(",", keys)), where + ": keys in order (" + actual.GetType().Name + ")");
             for (int i = 0; i < keys.Count; i++) Match(ValueAt(actual, keys[i]), fresh[keys[i]], where + "." + keys[i], compare);
         }
 
-        /// <summary>Object.keys of a C# object: a record's own; a state class's [JsKeys] (all of them: its fields are always set).</summary>
+        /// <summary>
+        /// Object.keys of a C# object: a record's own; a state class's [JsKeys], but an optional key ([Js(Optional = true)]) holding nothing, as
+        /// the snapshot codec writes a new object (Cover's `arms`, there only with the arm slot changed).
+        /// </summary>
         private static List<string> KeysOf(object actual)
         {
             if (actual is TableRecord record) return new List<string>(record.Keys);
             var order = (JsKeysAttribute)Attribute.GetCustomAttribute(actual.GetType(), typeof(JsKeysAttribute));
             Assert.That(order, Is.Not.Null, actual.GetType().Name + ": neither a record nor a state class");
-            return new List<string>(order.Keys.Split(','));
+            var keys = new List<string>();
+            string[] all = order.Keys.Split(',');
+            for (int i = 0; i < all.Length; i++)
+            {
+                FieldInfo field = FieldOf(actual, all[i]);
+                var js = (JsAttribute)Attribute.GetCustomAttribute(field, typeof(JsAttribute));
+                object held = field.GetValue(actual);
+                if (js != null && js.Optional && (held == null || held is JsValue v && v.Kind == JsKind.Undefined)) continue;
+                keys.Add(all[i]);
+            }
+            return keys;
         }
 
-        private static object ValueAt(object actual, string key)
+        private static FieldInfo FieldOf(object actual, string key)
         {
-            if (actual is TableRecord record) return record.IsUndefined(key) ? Undefined : record.Get(key);
             FieldInfo[] fields = actual.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance);
             for (int i = 0; i < fields.Length; i++)
             {
                 var js = (JsAttribute)Attribute.GetCustomAttribute(fields[i], typeof(JsAttribute));
                 string name = js?.Key ?? char.ToLowerInvariant(fields[i].Name[0]) + fields[i].Name.Substring(1);
-                if (name == key) return fields[i].GetValue(actual);
+                if (name == key) return fields[i];
             }
             throw new ArgumentException(actual.GetType().Name + " has no field for " + key);
+        }
+
+        private static object ValueAt(object actual, string key)
+        {
+            if (actual is TableRecord record) return record.IsUndefined(key) ? Undefined : record.Get(key);
+            return FieldOf(actual, key).GetValue(actual);
         }
 
         private static string Show(object x) => x == null ? "null" : x is TableRecord r ? x.GetType().Name + "{" + string.Join(",", r.Keys) + "}" : x.GetType().Name;
@@ -444,7 +452,7 @@ namespace Hacs.Sim.Tests
     /// <summary>A man's inputs as outfits.js and loadout.js read them, from a golden's plain object (outfits-fns.mjs inputs).</summary>
     internal sealed class OutfitInputs : IOutfitInputs
     {
-        public OutfitChoice Outfit { get; set; }
+        public BodyOutfit Outfit { get; set; }
         public string Faction { get; set; }
         public string Sex { get; set; }
         public double? HeightCm { get; set; }

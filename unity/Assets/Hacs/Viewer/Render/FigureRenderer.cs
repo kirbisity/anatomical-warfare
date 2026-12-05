@@ -1,0 +1,196 @@
+using Hacs.Sim;
+using UnityEngine;
+
+namespace Hacs.Viewer
+{
+    /// <summary>
+    /// Draws every fighter of a frame as limbs, balls and slabs, instanced: no GameObject per limb, one draw call per 1023 of each kind.
+    /// The JS renderer skins a signed-distance body to these particles (bodymesh.js); this draws, in the same places and the body's own skin
+    /// radii (FighterInfo.Radii), a tapered limb between each pair of joints, a ball at each joint, the head with its helmet, the outfit's colours
+    /// (cloth, legs, armour) and the corner's on the shoulders, the weapon as a rod, the shield as a slab, the horse as capsules and legs.
+    /// </summary>
+    public sealed class FigureRenderer
+    {
+        private static readonly Color32 Steel = new Color32(190, 196, 204, 255);
+        private static readonly Color32 Wood = new Color32(122, 90, 58, 255);
+        private static readonly Color32 Boot = new Color32(52, 42, 36, 255);
+
+        private readonly InstanceBatch _limbs, _balls, _discs, _boxes;
+
+        /// <summary>Instances drawn in the last <see cref="Draw"/>, and the draw calls they took.</summary>
+        public int Instances => _limbs.Drawn + _balls.Drawn + _discs.Drawn + _boxes.Drawn;
+        public int Calls => _limbs.Calls + _balls.Calls + _discs.Calls + _boxes.Calls;
+
+        public FigureRenderer(Material material, bool castShadows = true)
+        {
+            _limbs = new InstanceBatch(ViewerMeshes.Limb(), material, castShadows);
+            _balls = new InstanceBatch(ViewerMeshes.Ball(), material, castShadows);
+            _discs = new InstanceBatch(ViewerMeshes.Disc(), material, castShadows);
+            _boxes = new InstanceBatch(ViewerMeshes.Box(), material, castShadows);
+        }
+
+        public void Draw(IFrameSource source, FrameBuffer frame)
+        {
+            _limbs.ResetStats(); _balls.ResetStats(); _discs.ResetStats(); _boxes.ResetStats();
+            bool crowd = source.FighterCount > 6;
+            for (int i = 0; i < frame.FighterCount; i++)
+            {
+                FighterInfo info = source.Fighter(i);
+                if (info.Horse != null) DrawHorse(info, frame, i);
+                DrawMan(info, frame, i, crowd);
+                DrawWeapons(source, frame, i);
+                DrawShield(info, frame, i);
+            }
+            _limbs.Flush(); _balls.Flush(); _discs.Flush(); _boxes.Flush();
+        }
+
+        // ---- the man
+
+        private void DrawMan(FighterInfo info, FrameBuffer f, int i, bool crowd)
+        {
+            float[] r = info.Radii;
+            float head = r[0], trunk = r[1], upperArm = r[2], forearm = r[3], thigh = r[4], shank = r[5], hand = r[6], foot = r[7], neckR = r[8];
+            bool armoured = info.Armour.a > 0;
+            Color32 shirt = info.Cloth.a > 0 ? info.Cloth : armoured ? info.Armour : info.CornerColour;
+            Color32 torso = armoured ? info.Armour : shirt;
+            Color32 sleeve = info.Cloth.a > 0 ? info.Cloth : armoured ? info.Armour : info.CornerColour;
+            Color32 pants = info.Legs.a > 0 ? info.Legs : armoured ? Scale(info.Armour, 0.8f) : Scale(info.CornerColour, 0.7f);
+            Color32 skin = info.Skin, corner = info.CornerColour, boot = Boot;
+            if (FrameFlags.State(f.Flags[i]) == FrameFlags.Out)
+            {
+                torso = Scale(torso, 0.55f); sleeve = Scale(sleeve, 0.55f); pants = Scale(pants, 0.55f); skin = Scale(skin, 0.6f); corner = Scale(corner, 0.5f); boot = Scale(boot, 0.7f);
+            }
+            Vector3 headP = f.Particle(i, P.Head), neck = f.Particle(i, P.Neck), pelvis = f.Particle(i, P.Pelvis);
+            Vector3 lSh = f.Particle(i, P.LShoulder), rSh = f.Particle(i, P.RShoulder);
+            Vector3 lEl = f.Particle(i, P.LElbow), rEl = f.Particle(i, P.RElbow), lHa = f.Particle(i, P.LHand), rHa = f.Particle(i, P.RHand);
+            Vector3 lHip = f.Particle(i, P.LHip), rHip = f.Particle(i, P.RHip), lKn = f.Particle(i, P.LKnee), rKn = f.Particle(i, P.RKnee);
+            Vector3 lFo = f.Particle(i, P.LFoot), rFo = f.Particle(i, P.RFoot);
+
+            // trunk: wide at the chest, narrower at the waist (a limb drawn neck to pelvis); the neck; the head
+            Limb(neck, pelvis, trunk * 1.08f, torso);
+            Ball(pelvis, trunk * 0.92f, pants);
+            Limb(neck, headP, neckR, skin);
+            Ball(headP, head, skin);
+            if (info.Helm.a > 0)
+            {
+                Vector3 up = Vector3.up;
+                _balls.Add(Matrix4x4.TRS(headP + up * (head * 0.38f), Quaternion.identity, new Vector3(head * 1.14f, head * 0.78f, head * 1.14f)), info.Helm);
+            }
+            // the corner's colour: on the shoulders, and (in a crowd, where a man is a few pixels) a bobble over the head
+            Limb(neck, lSh, upperArm * 1.0f, corner);
+            Limb(neck, rSh, upperArm * 1.0f, corner);
+            if (crowd) Ball(headP + Vector3.up * (head * 1.9f), head * 0.5f, corner);
+
+            Ball(lSh, upperArm * 1.12f, sleeve); Ball(rSh, upperArm * 1.12f, sleeve);
+            Limb(lSh, lEl, upperArm, sleeve); Limb(rSh, rEl, upperArm, sleeve);
+            Ball(lEl, forearm * 1.02f, sleeve); Ball(rEl, forearm * 1.02f, sleeve);
+            Limb(lEl, lHa, forearm * 1.05f, sleeve); Limb(rEl, rHa, forearm * 1.05f, sleeve);
+            Ball(lHa, hand, skin); Ball(rHa, hand, skin);
+
+            Limb(pelvis, lHip, thigh * 1.0f, pants); Limb(pelvis, rHip, thigh * 1.0f, pants);
+            Limb(lHip, lKn, thigh, pants); Limb(rHip, rKn, thigh, pants);
+            Ball(lKn, shank * 1.05f, pants); Ball(rKn, shank * 1.05f, pants);
+            Limb(lKn, lFo, shank * 1.05f, pants); Limb(rKn, rFo, shank * 1.05f, pants);
+            // feet point where he faces: up x (left hip - right hip), the JS body's own frame (x forward, z left): in Unity axes, forward = (lHip - rHip) x up
+            Vector3 face = Vector3.Cross(lHip - rHip, Vector3.up);
+            face.y = 0;
+            face = face.sqrMagnitude > 1e-6f ? face.normalized : Vector3.forward;
+            Limb(lFo, lFo + face * 0.16f, foot * 1.1f, boot); Limb(rFo, rFo + face * 0.16f, foot * 1.1f, boot);
+        }
+
+        // ---- weapons and shields
+
+        private void DrawWeapons(IFrameSource source, FrameBuffer f, int i)
+        {
+            byte flags = f.Flags[i];
+            if (FrameFlags.HasMain(flags)) Weapon(source, f.MainKind[i], f.Main, i);
+            if (FrameFlags.HasOff(flags)) Weapon(source, f.OffKind[i], f.Off, i);
+        }
+
+        private void Weapon(IFrameSource source, int kind, float[] segment, int i)
+        {
+            if (kind >= source.Weapons.Count) return;
+            WeaponInfo info = source.Weapons[kind];
+            Vector3 tail = new Vector3(segment[i * 6], segment[i * 6 + 1], segment[i * 6 + 2]);
+            Vector3 tip = new Vector3(segment[i * 6 + 3], segment[i * 6 + 4], segment[i * 6 + 5]);
+            Vector3 along = tip - tail;
+            float length = along.magnitude;
+            if (length < 1e-4f) return;
+            float radius = Mathf.Max(info.Radius, 0.012f);
+            Color32 metal = info.Colour.a > 0 ? info.Colour : Steel;
+            // a handle (wood) then the steel; a polearm's is its shaft, the steel its last 30 cm
+            float grip = length > 1.6f ? length - 0.3f : Mathf.Min(0.22f, length * 0.3f);
+            Vector3 split = tail + along * (grip / length);
+            Limb(tail, split, radius, info.Colour.a > 0 ? info.Colour : Wood);
+            Limb(split, tip, length > 1.6f ? radius * 1.6f : radius * 1.3f, metal);
+        }
+
+        private void DrawShield(FighterInfo info, FrameBuffer f, int i)
+        {
+            byte flags = f.Flags[i];
+            if (!FrameFlags.HasShield(flags)) return;
+            var centre = new Vector3(f.ShieldCentre[i * 3], f.ShieldCentre[i * 3 + 1], f.ShieldCentre[i * 3 + 2]);
+            var normal = new Vector3(f.ShieldNormal[i * 3], f.ShieldNormal[i * 3 + 1], f.ShieldNormal[i * 3 + 2]);
+            var up = new Vector3(f.ShieldUp[i * 3], f.ShieldUp[i * 3 + 1], f.ShieldUp[i * 3 + 2]);
+            if (normal.sqrMagnitude < 1e-4f) return;
+            Quaternion rotation = Quaternion.LookRotation(normal.normalized, up.sqrMagnitude > 1e-4f ? up.normalized : Vector3.up);
+            float hw = f.ShieldHalf[i * 2], hh = f.ShieldHalf[i * 2 + 1];
+            Color32 paint = FrameFlags.State(flags) == FrameFlags.Out ? Scale(info.CornerColour, 0.5f) : info.CornerColour;
+            if (FrameFlags.ShieldIsRect(flags)) _boxes.Add(Matrix4x4.TRS(centre, rotation, new Vector3(hw * 2f, hh * 2f, 0.035f)), paint);
+            else _discs.Add(Matrix4x4.TRS(centre, rotation, new Vector3(hw, hh, 0.035f)), paint);
+            Ball(centre + normal.normalized * 0.03f, Mathf.Min(hw, hh) * 0.22f, Steel);
+        }
+
+        // ---- the horse
+
+        private void DrawHorse(FighterInfo info, FrameBuffer f, int i)
+        {
+            HorseInfo horse = info.Horse;
+            int at = f.HorseOffset[i];
+            Color32 coat = FrameFlags.HorseNotUp(f.Flags[i]) ? Scale(horse.Coat, 0.7f) : horse.Coat;
+            for (int c = 0; c < horse.Capsules; c++)
+            {
+                Vector3 a = At(f.Horse, at + c * 6), b = At(f.Horse, at + c * 6 + 3);
+                float r = horse.CapsuleRadii[c];
+                Limb(a, b, r, coat);
+                Ball(a, r, coat);
+                Ball(b, r * 0.8f, coat);
+                // the corner's cloth over the barrel (the second capsule)
+                if (c == 1 && !FrameFlags.HorseNotUp(f.Flags[i]))
+                {
+                    Vector3 axis = b - a;
+                    Vector3 flat = new Vector3(axis.x, 0, axis.z);
+                    if (flat.sqrMagnitude > 1e-6f)
+                        _boxes.Add(Matrix4x4.TRS((a + b) * 0.5f + Vector3.up * (r * 0.92f), Quaternion.LookRotation(flat.normalized, Vector3.up), new Vector3(r * 1.7f, 0.05f, axis.magnitude + 0.4f)), info.CornerColour);
+                }
+            }
+            int legs = at + horse.Capsules * 6;
+            float legR = 0.05f * horse.Withers;
+            for (int l = 0; l < horse.Legs; l++)
+            {
+                Vector3 root = At(f.Horse, legs + l * 9), knee = At(f.Horse, legs + l * 9 + 3), hoof = At(f.Horse, legs + l * 9 + 6);
+                Limb(root, knee, legR * 1.15f, coat);
+                Limb(knee, hoof, legR * 0.85f, coat);
+                Ball(knee, legR * 0.9f, coat);
+                Ball(hoof, legR * 0.9f, Boot);
+            }
+        }
+
+        // ---- pieces
+
+        private static Vector3 At(float[] a, int i) => new Vector3(a[i], a[i + 1], a[i + 2]);
+
+        private void Limb(Vector3 a, Vector3 b, float radius, Color32 colour)
+        {
+            Vector3 d = b - a;
+            float length = d.magnitude;
+            if (length < 1e-5f) return;
+            _limbs.Add(Matrix4x4.TRS(a, Quaternion.FromToRotation(Vector3.up, d / length), new Vector3(radius, length, radius)), colour);
+        }
+
+        private void Ball(Vector3 centre, float radius, Color32 colour) =>
+            _balls.Add(Matrix4x4.TRS(centre, Quaternion.identity, new Vector3(radius, radius, radius)), colour);
+
+        private static Color32 Scale(Color32 c, float k) => new Color32((byte)(c.r * k), (byte)(c.g * k), (byte)(c.b * k), c.a);
+    }
+}

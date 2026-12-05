@@ -9,7 +9,7 @@ namespace Hacs.Sim.Tests
     /// <summary>A man's inputs as horses.js reads them (outfit, faction, mounted), from a golden's plain object (horses-robotdogs.mjs inputs).</summary>
     internal sealed class HorseInputs : IHorseInputs
     {
-        public OutfitChoice Outfit { get; set; }
+        public Hacs.Sim.Body.BodyOutfit Outfit { get; set; }
         public string Faction { get; set; }
         public string Sex { get; set; }
         public double? HeightCm { get; set; }
