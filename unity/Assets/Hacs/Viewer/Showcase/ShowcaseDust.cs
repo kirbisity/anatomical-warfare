@@ -87,33 +87,42 @@ namespace Hacs.Viewer.Showcase
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+            MakeSeeds();
         }
 
         public void Clear()
         {
             _system.Clear(true);
+            _seeds?.Clear(true);
             _last.Clear();
             _lastFrame = int.MinValue;
+            _lastTime = -1;
         }
 
         public void Destroy()
         {
+            if (_seeds != null) Object.DestroyImmediate(_seeds.gameObject);
+            if (_seedMaterial != null) Object.DestroyImmediate(_seedMaterial);
             if (_object != null) Object.DestroyImmediate(_object);
             if (_material != null) Object.DestroyImmediate(_material);
             if (_puff != null) Object.DestroyImmediate(_puff);
         }
 
-        /// <summary>A frame has been drawn: puff dust where a foot or hoof that is down has moved, then step the system by the frame's time.</summary>
+        /// <summary>A frame has been drawn: puff dust where a foot or hoof that is down has moved, then step the system by the fight's time since the last (a slowed playhead steps it slowly).</summary>
         public void Update(BattleViewer v)
         {
             _object.SetActive(On);
+            if (_seeds != null) _seeds.gameObject.SetActive(On && Seeds);
             if (!On) return;
             FrameBuffer frame = v.Drawn;
             IFrameSource source = v.Source;
             if (frame == null || source == null) return;
             int advance = frame.Frame - _lastFrame;
-            float dt = (source as RecordedJsFrames)?.FrameSeconds ?? (1f / 30f);
-            if (advance < 0 || advance > 4) { _last.Clear(); advance = 0; }
+            float now = v.Playback.Time;
+            float dt = _lastTime < 0 ? 0 : now - _lastTime;
+            if (advance < 0 || advance > 4) { _last.Clear(); advance = 0; dt = 0; }
+            if (dt < 0 || dt > 0.5f) dt = 0;
+            _lastTime = now;
             _lastFrame = frame.Frame;
             for (int i = 0; i < frame.FighterCount; i++)
             {
@@ -135,7 +144,11 @@ namespace Hacs.Viewer.Showcase
                     Puff(i * 8 + 1, frame.Particle(i, P.RFoot), advance, 0.1f, 1, 1f);
                 }
             }
-            if (advance > 0) _system.Simulate(advance * dt, true, false, false);
+            if (dt > 0)
+            {
+                _system.Simulate(dt, true, false, false);
+                if (_seeds != null && Seeds) _seeds.Simulate(dt, true, false, false);
+            }
         }
 
         private void Puff(int key, Vector3 at, int advance, float ground, int count, float size)
@@ -149,8 +162,72 @@ namespace Hacs.Viewer.Showcase
                     _system.Emit(p, 1);
                     Emitted++;
                 }
+                if (Seeds && _seeds != null)
+                {
+                    // grass seeds and chaff kicked up off the stems where the foot struck: small, pale, slow to fall, fluttering in the air
+                    var s = new ParticleSystem.EmitParams { position = new Vector3(at.x, 0.12f, at.z) };
+                    for (int k = 0; k < 3 * count; k++)
+                    {
+                        s.velocity = new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(0.5f, 1.4f), Random.Range(-0.5f, 0.5f));
+                        s.startSize = Random.Range(0.014f, 0.03f);
+                        s.startColor = Color.Lerp(SeedColour, SeedColour2, Random.value);
+                        s.startLifetime = Random.Range(1.2f, 2.6f);
+                        _seeds.Emit(s, 1);
+                    }
+                }
             }
             _last[key] = at;
+        }
+
+        // ---- grass seeds (slice F1): in the open air, where a foot or hoof strikes the grass
+        /// <summary>Seeds and chaff go up with the dust (the open air's grass; the director sets it by the place).</summary>
+        public bool Seeds;
+        public Color SeedColour = new Color(0.86f, 0.80f, 0.52f, 1f), SeedColour2 = new Color(0.62f, 0.66f, 0.34f, 1f);
+        private ParticleSystem _seeds;
+        private Material _seedMaterial;
+        private float _lastTime = -1;
+
+        private void MakeSeeds()
+        {
+            var o = new GameObject("Showcase seeds") { hideFlags = HideFlags.DontSave };
+            o.transform.SetParent(_object.transform.parent, false);
+            _seeds = o.AddComponent<ParticleSystem>();
+            _seeds.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = _seeds.main;
+            main.playOnAwake = false;
+            main.loop = false;
+            main.duration = 1f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startSpeed = 0f;
+            main.maxParticles = 4000;
+            main.gravityModifier = 0.12f;
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.28f);
+            var emission = _seeds.emission;
+            emission.enabled = false;
+            var shape = _seeds.shape;
+            shape.enabled = false;
+            var drag = _seeds.limitVelocityOverLifetime;
+            drag.enabled = true;
+            drag.drag = 1.6f;
+            var noise = _seeds.noise;
+            noise.enabled = true;
+            noise.strength = 0.6f;
+            noise.frequency = 1.4f;
+            var rot = _seeds.rotationOverLifetime;
+            rot.enabled = true;
+            rot.z = new ParticleSystem.MinMaxCurve(-6f, 6f);
+            var colour = _seeds.colorOverLifetime;
+            colour.enabled = true;
+            var fade = new Gradient();
+            fade.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(1, 0.75f), new GradientAlphaKey(0, 1) });
+            colour.color = fade;
+            _seedMaterial = new Material(_material) { hideFlags = HideFlags.DontSave };
+            _seedMaterial.SetTexture("_BaseMap", Texture2D.whiteTexture);
+            var renderer = o.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = _seedMaterial;
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
         }
     }
 }

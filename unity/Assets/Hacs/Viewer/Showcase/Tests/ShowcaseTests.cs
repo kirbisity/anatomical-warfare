@@ -17,10 +17,11 @@ namespace Hacs.Viewer.Showcase.Tests
         {
             "Hacs/Showcase/Skinned", "Hacs/Showcase/Horse", "Hacs/Showcase/Instanced", "Hacs/Showcase/Props", "Hacs/Showcase/Ground", "Hacs/Showcase/Overlay", "Hacs/Showcase/SkyHidden",
             "Hacs/Showcase/Face", "Hacs/Showcase/Helm", "Hacs/Showcase/Armour",
+            "Hacs/Showcase/Land", "Hacs/Showcase/Grass", "Hacs/Showcase/Crowns", "Hacs/Showcase/Trunks", "Hacs/Showcase/Rocks",
         };
 
         [Test]
-        [Timeout(1800000)]   // (every variant of ten shaders is compiled now: minutes)
+        [Timeout(1800000)]   // (every variant of fifteen shaders is compiled now: minutes)
         public void TheShowcaseShadersCompile()
         {
             foreach (string name in Shaders)

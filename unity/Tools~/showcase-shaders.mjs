@@ -7,6 +7,8 @@
 // vertex function are cut from Viewer/Shaders/Hacs{Face,Helm,Armour}.shader as they stand, and only the lighting (a Unity surface shader's lighting function, hacsFinal,
 // the Input struct, the instancing block) is left to URP. A parity shader that changes its surface changes its showcase twin by running this; a parity shader that
 // gains a property, or a vertex stream, the showcase twin does not take makes --check fail (see checkInputs).
+// Round 3 (slice F1) adds the open air's (Land, Grass, Crowns, Trunks, Rocks): their whole vertex and fragment text is kept, over the parity air library's own text with
+// URP's light, fog and shadows put in (see "the open air" below).
 //   node unity/Tools~/showcase-shaders.mjs          write
 //   node unity/Tools~/showcase-shaders.mjs --check  fail unless the files on disk are what this writes (line endings ignored), and every parity shader's inputs are taken
 import fs from 'node:fs';
@@ -140,7 +142,8 @@ const propertiesOf = (text) => {
   const open = text.indexOf('{', a), close = text.lastIndexOf('}', b);
   return text.slice(open + 1, close).replace(/^\n/, '').replace(/\n\s*$/, '');
 };
-const propertyNames = (text) => [...propertiesOf(text).matchAll(/^\s*(\w+)\s*\(/gm)].map((m) => m[1]);
+const hasProperties = (text) => text.includes('Properties') && text.indexOf('Properties') < text.indexOf('SubShader');
+const propertyNames = (text) => hasProperties(text) ? [...propertiesOf(text).matchAll(/^\s*(\w+)\s*\(/gm)].map((m) => m[1]) : [];
 
 function blockAt(text, start) {
   // the text of a block from `start` to its closing brace (and a `;` after a struct), by brace matching
@@ -292,6 +295,201 @@ void HacsArmourSkin(Attributes a, inout float3 p, inout float3 n, inout float4 t
   generated['Armour.shader'] = gen('Hacs/Showcase/Armour', `${I}#define HACS_SKINNED\n${I}#define HACS_INST_COLOR\n${I}#define HACS_ARMOUR`, '', '', { include: 'HacsArmourSurf.g.hlsl', properties: propertiesOf(p), cull: true });
 }
 
+// ---------------------------------------------------------------- the open air: the land and the plants (slice F1)
+//
+// Hacs/Land (L2) and Hacs/Grass, Crowns, Trunks, Rocks (L3) are not surface shaders: each is a vertex and a fragment function over L1's air library (HacsEnv.cginc,
+// HacsPlantsEnv.cginc), which reads the near map (uEnvMap, uEnvCover), the noise picture, the wind and the clouds by the JS's names. Their twins keep ALL of that text as it
+// stands (the placing of the blades, the cards and the tubes, the sway, the colour, the near map's reads, the instanced buffers) and give it URP's air instead of the
+// page's, in two generated libraries made of the parity ones' own text:
+//   HacsUrpAir.g.hlsl     HacsEnv.cginc with the four lights the shaders read (uEnvSunDir, uEnvSunColour, uEnvSkyLight, uEnvBounce) made the showcase's (its main light,
+//                         its ambient's sky and ground), the haze made URP's fog, and the sun's shadow (UNITY_LIGHT_ATTENUATION, SHADOW_ATTENUATION) URP's cascades.
+//   HacsUrpPlants.g.hlsl  HacsPlantsEnv.cginc with its clip and camera made URP's (in the shadow caster pass the clip is the light's, biased, and the cards face the sun).
+// Each twin has URP's four passes: ForwardLit (the parity fragment), ShadowCaster (the plants: the director lets the trees and rocks cast), DepthOnly, DepthNormals.
+
+const cgincText = (name) => lines(fs.readFileSync(path.join(viewer, 'Shaders', name), 'utf8'));
+function mustReplace(text, from, to, what) {
+  if (typeof from === 'string' ? !text.includes(from) : !from.test(text)) throw new Error('the parity air library no longer has ' + what);
+  return text.replace(from, to);
+}
+const LIGHTS = ['uEnvSunDir', 'uEnvSunColour', 'uEnvSkyLight', 'uEnvBounce'];
+
+{
+  let t = cgincText('HacsEnv.cginc');
+  t = mustReplace(t, /^#include "UnityCG.cginc"\n/m, '', 'its UnityCG include');
+  t = mustReplace(t, '#include "HacsEnvConfig.g.cginc"', '#include "Assets/Hacs/Viewer/Shaders/HacsEnvConfig.g.cginc"', 'its config include');
+  for (const u of LIGHTS) t = mustReplace(t, new RegExp(`^float3 ${u};`, 'm'), `static float3 ${u};  // (the showcase's: HacsUrpAirBegin)`, u);
+  for (const f of ['float3 envHazeWalk(', 'float3 envHazeGrain(', 'float3 envHaze(', 'float3 envHazeThrough(']) t = cut(t, f);
+  t = samplers(t);
+  t = mustReplace(t, /\n#endif\s*$/, `
+// ---- the showcase's side (written by showcase-shaders.mjs) -------------------------------------------------------------------------------------
+// The light the parity text reads is the showcase's: its sun (URP's main light, the JS's axes) and its ambient's sky above and ground below.
+void HacsUrpAirBegin()
+{
+    Light sun = GetMainLight();
+    uEnvSunDir = HacsDirJs(sun.direction);
+    uEnvSunColour = sun.color;
+    uEnvSkyLight = max(SampleSH(float3(0, 1, 0)), 0);
+    uEnvBounce = max(SampleSH(float3(0, -1, 0)), 0);
+}
+
+// The haze is URP's fog (the look's colour and density, as every other showcase surface takes it): the share of a surface's light the fog keeps, and what it adds.
+float HacsUrpFogFactor(float distance_) { return ComputeFogFactorZ0ToFar(distance_); }
+float3 HacsUrpFogKeep(float distance_) { return MixFogColor(float3(1, 1, 1), float3(0, 0, 0), HacsUrpFogFactor(distance_)); }
+float3 envHazeGrain(float3 colour, float3 from, float3 to, float grain) { return MixFogColor(colour, (float3)unity_FogColor.rgb, HacsUrpFogFactor(length(to - from))); }
+float3 envHaze(float3 colour, float3 from, float3 to) { return envHazeGrain(colour, from, to, 0.5); }
+float3 envHazeThrough(float3 from, float3 to) { return HacsUrpFogKeep(length(to - from)); }
+
+// The sun's shadow is URP's (its cascades and soft filter), read where the fragment is: SHADOW_COORDS keeps the vertex's world position (Unity's axes), from its clip.
+float3 HacsUrpWorldFromClip(float4 clip) { float4 w = mul(UNITY_MATRIX_I_VP, clip); return w.xyz / w.w; }
+half HacsUrpShadow(float3 positionWS)
+{
+#if defined(_MAIN_LIGHT_SHADOWS) || defined(_MAIN_LIGHT_SHADOWS_CASCADE)
+    return MainLightShadow(TransformWorldToShadowCoord(positionWS), positionWS, half4(1, 1, 1, 1), _MainLightOcclusionProbes);
+#else
+    return 1;
+#endif
+}
+#define SHADOW_COORDS(n) float3 hacsShadowWS : TEXCOORD##n;
+#define TRANSFER_SHADOW(o) o.hacsShadowWS = HacsUrpWorldFromClip(o.pos);
+#define SHADOW_ATTENUATION(i) HacsUrpShadow(i.hacsShadowWS)
+#define UNITY_LIGHT_ATTENUATION(name, i, world) float name = HacsUrpShadow(i.hacsShadowWS)
+
+#endif
+`, 'its closing #endif');
+  generated['HacsUrpAir.g.hlsl'] = header('Hacs/Showcase open air: the parity air library (HacsEnv.cginc, slice L1) with the showcase\'s light, fog and shadows (slice F1).') +
+    '// (The comments above the cut haze functions are the parity\'s: here the haze is URP\'s fog, defined at the end.)\n' + t;
+}
+
+{
+  let t = cgincText('HacsPlantsEnv.cginc');
+  t = mustReplace(t, /^#include "HacsEnv.cginc"\n/m, '', 'its HacsEnv include');
+  t = mustReplace(t, '#include "HacsPlantsConst.cginc"', `#include "Assets/Hacs/Viewer/Shaders/HacsPlantsConst.cginc"
+
+// ---- the showcase's side (written by showcase-shaders.mjs): the camera and the clip are URP's; in the shadow caster pass the clip is the light's, biased as URP's
+// own, and the "camera" is far up the sun's way, so that the leaf cards face the sun in its map ----
+#ifdef HACS_PASS_SHADOW
+float3 _LightDirection;
+#endif
+float3 HacsPlantsCamera()
+{
+#ifdef HACS_PASS_SHADOW
+    float3 eye = _LightDirection * 1e5;
+#else
+    float3 eye = _WorldSpaceCameraPos;
+#endif
+    return float3(eye.x, eye.y, -eye.z);
+}
+
+float4 HacsPlantsClip(float3 world)
+{
+    float3 positionWS = float3(world.x, world.y, -world.z);
+#ifdef HACS_PASS_SHADOW
+    return ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(positionWS, _LightDirection, _LightDirection)));
+#else
+    return TransformWorldToHClip(positionWS);
+#endif
+}`, 'its config include');
+  for (const f of ['float3 HacsPlantsCamera()', 'float4 HacsPlantsClip(', 'void envHazeSplitSteps(', 'void envHazeSplit(']) t = cut(t, f);
+  t = mustReplace(t, /\n#endif\s*$/, `
+// ---- the haze once a vertex, as URP's fog: what is left of a surface's own light, and the fog's light added (world: the JS's axes) ----
+void envHazeSplitSteps(float3 world, float grain, int steps, out float3 through_, out float3 air_)
+{
+    float f = HacsUrpFogFactor(length(world - cameraPosition));
+    through_ = MixFogColor(float3(1, 1, 1), float3(0, 0, 0), f);
+    air_ = MixFogColor(float3(0, 0, 0), (float3)unity_FogColor.rgb, f);
+}
+
+void envHazeSplit(float3 world, out float3 through_, out float3 air_)
+{
+    envHazeSplitSteps(world, 0.5, (int)PL_SHADE_STEPS_TREE, through_, air_);
+}
+
+#endif
+`, 'its closing #endif');
+  generated['HacsUrpPlants.g.hlsl'] = header('Hacs/Showcase open air: the parity plants\' library (HacsPlantsEnv.cginc, slice L3) on URP\'s camera, clip and fog (slice F1).') + t;
+}
+
+// Text taken out of a shader, its common indent taken off (a block cut from its first line: the lines after it)
+function dedent(text, cutFirst = false) {
+  const ls = text.split('\n');
+  const rest = cutFirst ? ls.slice(1) : ls;
+  const least = Math.min(...rest.filter((l) => l.trim()).map((l) => l.match(/^ */)[0].length));
+  return ls.map((l, k) => (cutFirst && k === 0) || !l.trim() ? l.trimEnd() : l.slice(least)).join('\n');
+}
+
+// One twin: the parity shader's CG text (the land's pass, or the plants' CGINCLUDE) kept whole, its forward and depth fragments, and URP's passes round them.
+function openAirTwin(parity, o) {
+  const p = parityText(parity);
+  const shared = o.include
+    ? (() => { const a = p.indexOf('CGINCLUDE'), b = p.indexOf('ENDCG', a); if (a < 0 || b < a) throw new Error(parity + ': no CGINCLUDE'); return p.slice(a + 'CGINCLUDE'.length, b); })()
+    : cgOf(p);
+  // the parity's own fragments: the forward one (the first pass's `frag`) and, the plants', the shadow pass's `fragDepth` (the crowns' clips by the leaf)
+  let body = dedent(samplers(dropLines(shared, /^\s*#(pragma|include)/)).replace(/\n{3,}/g, '\n\n').replace(/^\n+|\s+$/g, ''));
+  let frag = '', depth = '';
+  if (o.include) {
+    const passes = p.slice(p.indexOf('ENDCG', p.indexOf('CGINCLUDE')));
+    frag = dedent(blockAt(passes, 'float4 frag(v2f i)').text, true);
+    depth = dedent(blockAt(passes, 'float4 fragDepth(v2f i)').text, true);
+  } else {
+    // (the land: its frag is in the shared text; it casts nothing, so its depth fragment clips nothing)
+    depth = 'float4 fragDepth(v2f i) : SV_Target { return 0; }';
+  }
+  const props = hasProperties(p) ? propertiesOf(p) : '';
+  const lib = `#include "HacsUrpEnv.hlsl"
+#include "HacsUrpAir.g.hlsl"
+${o.include ? '#include "HacsUrpPlants.g.hlsl"\n' : ''}`;
+  const code = `${body}
+${frag ? '\n' + frag + '\n' : ''}
+${depth}
+
+// (the showcase's light is set before the parity's functions run, in each stage)
+v2f vertUrp(appdata v) { HacsUrpAirBegin(); return vert(v); }
+float4 fragUrp(v2f i) : SV_Target { HacsUrpAirBegin(); return frag(i); }
+float4 fragDepthUrp(v2f i) : SV_Target { fragDepth(i); return i.pos.z; }
+float4 fragNormalsUrp(v2f i) : SV_Target { fragDepth(i); return float4(NormalizeNormalPerPixel(${o.normal}), 0.0); }`;
+  const indent = (s) => s.split('\n').map((l) => (l.trim() ? '            ' + l : '')).join('\n');
+  const pass = (name, mode, vertex, fragment, define, state, pragmas = '') => `        Pass
+        {
+            Name "${name}"
+            Tags { "LightMode" = "${mode}" }
+${state}            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex ${vertex}
+            #pragma fragment ${fragment}
+${pragmas}            #define ${define}
+${indent(lib + code)}
+            ENDHLSL
+        }
+`;
+  const forwardPragmas = `            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
+`;
+  const cull = `            Cull ${o.cull}\n`;
+  return `// Hacs/Showcase/${parity}: the showcase look's twin of Hacs/${parity} (slice F1, Universal Render Pipeline), written by Tools~/showcase-shaders.mjs out of the parity shader's own
+// text (its placing, sway, colour and near map reads, kept whole) over HacsUrpAir.g.hlsl (the showcase's light, fog and shadows): do not edit. Not part of the parity look.
+Shader "Hacs/Showcase/${parity}"
+{
+    Properties
+    {
+${props}
+    }
+    SubShader
+    {
+        Tags { ${o.tags} "RenderPipeline" = "UniversalPipeline" }
+${pass('ForwardLit', 'UniversalForward', 'vertUrp', 'fragUrp', 'HACS_PASS_FORWARD', cull + (o.forwardState ?? ''), forwardPragmas)}${o.casts ? pass('ShadowCaster', 'ShadowCaster', 'vertUrp', 'fragDepth', 'HACS_PASS_SHADOW', cull + '            ZWrite On\n            ZTest LEqual\n            ColorMask 0\n') : ''}${pass('DepthOnly', 'DepthOnly', 'vertUrp', 'fragDepthUrp', 'HACS_PASS_DEPTH', cull + '            ZWrite On\n            ColorMask R\n')}${pass('DepthNormals', 'DepthNormals', 'vertUrp', 'fragNormalsUrp', 'HACS_PASS_NORMALS', cull + '            ZWrite On\n')}    }
+    Fallback Off
+}
+`;
+}
+
+generated['Land.shader'] = openAirTwin('Land', { tags: '"RenderType" = "Opaque" "Queue" = "Geometry"', cull: 'Back', normal: 'i.normal' });
+generated['Grass.shader'] = openAirTwin('Grass', { include: true, tags: '"RenderType" = "Opaque" "Queue" = "Geometry"', cull: 'Off', casts: true, normal: 'float3(0, 1, 0)' });
+generated['Crowns.shader'] = openAirTwin('Crowns', { include: true, tags: '"RenderType" = "TransparentCutout" "Queue" = "AlphaTest" "IgnoreProjector" = "True"', cull: 'Off', casts: true,
+  normal: 'float3(0, 1, 0)', forwardState: '            AlphaToMask On\n' });
+generated['Trunks.shader'] = openAirTwin('Trunks', { include: true, tags: '"RenderType" = "Opaque" "Queue" = "Geometry"', cull: 'Off', casts: true, normal: 'float3(0, 1, 0)' });
+generated['Rocks.shader'] = openAirTwin('Rocks', { include: true, tags: '"RenderType" = "Opaque" "Queue" = "Geometry"', cull: 'Off', casts: true, normal: 'HacsDirUnity(i.face)' });
+
 // ---------------------------------------------------------------- the round-1 shaders, by hand
 
 const files = {
@@ -362,6 +560,11 @@ const parityOf = {
   'Face.shader': { parity: 'Face', ignore: {} },
   'Helm.shader': { parity: 'Helm', ignore: { _Sheen: 'the same: the metals are metal' } },
   'Armour.shader': { parity: 'Armour', ignore: {} },
+  'Land.shader': { parity: 'Land', ignore: {} },
+  'Grass.shader': { parity: 'Grass', ignore: {} },
+  'Crowns.shader': { parity: 'Crowns', ignore: {} },
+  'Trunks.shader': { parity: 'Trunks', ignore: {} },
+  'Rocks.shader': { parity: 'Rocks', ignore: {} },
 };
 function checkInputs() {
   let bad = 0;

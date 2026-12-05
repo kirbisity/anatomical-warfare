@@ -67,6 +67,19 @@ namespace Hacs.Viewer.Showcase.Editor
                 Hero("hero3-mounted-golden", "mounted", 300, 0, ShotKind.Tracking, 45, 1.6f);
                 Hero("hero4-sarhu-dusk", "sarhu60", 420, 2, ShotKind.Wide, 45);
             }
+            string list = Argument("-jobs");
+            if (list != null)
+            {
+                // any shots: fight:frame:look:shot[:preroll],... (shot by its name, e.g. Tracking)
+                jobs.Clear();
+                foreach (string one in list.Split(','))
+                {
+                    string[] f = one.Split(':');
+                    var shot = (ShotKind)Enum.Parse(typeof(ShotKind), f[3], true);
+                    int frame = int.Parse(f[1]), look = int.Parse(f[2]);
+                    jobs.Enqueue(new Job { Fight = f[0], Frame = frame, Look = look, Shot = shot, Name = f[0] + "-f" + frame + "-look" + look + "-" + shot.ToString().ToLowerInvariant(), Preroll = f.Length > 4 ? int.Parse(f[4]) : 0 });
+                }
+            }
             string only = Argument("-only");
             if (only != null) { var kept = new Queue<Job>(); foreach (Job j in jobs) if (j.Name.Contains(only)) kept.Enqueue(j); jobs = kept; }
             if (Argument("-noPost") != null) director.SetPost(false);
@@ -191,7 +204,7 @@ namespace Hacs.Viewer.Showcase.Editor
             });
         }
 
-        private static ShowcaseDirector OpenScene()
+        internal static ShowcaseDirector OpenScene()
         {
             string size = Argument("-size");
             if (size != null) { string[] wh = size.Split('x'); Width = int.Parse(wh[0]); Height = int.Parse(wh[1]); }
@@ -200,7 +213,8 @@ namespace Hacs.Viewer.Showcase.Editor
             var director = UnityEngine.Object.FindAnyObjectByType<ShowcaseDirector>() ?? throw new InvalidOperationException("no ShowcaseDirector in " + ShowcaseBuilder.ScenePath);
             director.Profile = ShowcaseProfile.Off(Argument("-off"));
             director.Begin();
-            foreach (string name in new[] { "Hacs/Showcase/Skinned", "Hacs/Showcase/Horse", "Hacs/Showcase/Instanced", "Hacs/Showcase/Props", "Hacs/Showcase/Ground", "Hacs/Showcase/Overlay", "Hacs/Showcase/Face", "Hacs/Showcase/Helm", "Hacs/Showcase/Armour" })
+            foreach (string name in new[] { "Hacs/Showcase/Skinned", "Hacs/Showcase/Horse", "Hacs/Showcase/Instanced", "Hacs/Showcase/Props", "Hacs/Showcase/Ground", "Hacs/Showcase/Overlay", "Hacs/Showcase/Face", "Hacs/Showcase/Helm", "Hacs/Showcase/Armour",
+                "Hacs/Showcase/Land", "Hacs/Showcase/Grass", "Hacs/Showcase/Crowns", "Hacs/Showcase/Trunks", "Hacs/Showcase/Rocks" })
             {
                 Shader shader = Shader.Find(name) ?? throw new InvalidOperationException("shader " + name + " is missing");
                 if (!ShaderUtil.ShaderHasError(shader)) continue;
@@ -211,7 +225,7 @@ namespace Hacs.Viewer.Showcase.Editor
             return director;
         }
 
-        private static void RunPerTick(Func<bool> step)
+        internal static void RunPerTick(Func<bool> step)
         {
             void Tick()
             {
@@ -231,7 +245,7 @@ namespace Hacs.Viewer.Showcase.Editor
             EditorApplication.update += Tick;
         }
 
-        private static string Argument(string name)
+        internal static string Argument(string name)
         {
             string[] args = Environment.GetCommandLineArgs();
             int at = Array.IndexOf(args, name);

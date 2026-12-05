@@ -108,6 +108,7 @@ namespace Hacs.Viewer.Showcase.Editor
             director.ConfigurePipeline(pipeline);
             director.ConfigureRenderer(AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath));
             director.ConfigureShaders(S("Hacs/Showcase/Helm"), S("Hacs/Showcase/Armour"), null, S("Hacs/Showcase/SkyHidden"));
+            director.ConfigureOpenAir(S("Hacs/Showcase/Land"), S("Hacs/Showcase/Grass"), S("Hacs/Showcase/Crowns"), S("Hacs/Showcase/Trunks"), S("Hacs/Showcase/Rocks"));
             EditorUtility.SetDirty(director);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
