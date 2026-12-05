@@ -1,0 +1,275 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Numerics;
+
+namespace Hacs.Sim.Foundation
+{
+    /// <summary>
+    /// The JavaScript behaviours the simulation's results depend on, where .NET differs. Infinity and NaN need no helper:
+    /// double.PositiveInfinity / NaN compare, add and multiply as JS numbers do (but NaN.Equals(NaN) is true here: use ==).
+    /// </summary>
+    public static class Js
+    {
+        /// <summary>Math.round: half toward +Infinity (not .NET's banker's rounding), -0 kept for -0.5 &lt;= x &lt; 0 and for -0.</summary>
+        public static double Round(double x)
+        {
+            if (double.IsNaN(x) || double.IsInfinity(x)) return x;
+            double floor = Math.Floor(x);
+            double r = x - floor >= 0.5 ? floor + 1 : floor;
+            return r == 0 && (x < 0 || (x == 0 && double.IsNegative(x))) ? -0.0 : r;
+        }
+
+        /// <summary>
+        /// Number("...") for a decimal literal (<c>-?digits[.digits][e[+-]digits]</c>, or Infinity, -Infinity, NaN): the nearest
+        /// double, ties to even, -0 kept. double.Parse is not used because Unity's Mono rounds some literals one ulp off and
+        /// reads "-0" as 0 (found by the golden tests). Up to 15 digits and a power of ten up to 22 is one exact multiply or divide;
+        /// anything else is exact big-integer division.
+        /// </summary>
+        public static double ParseNumber(string text)
+        {
+            bool negative = text.StartsWith("-", StringComparison.Ordinal);
+            string body = negative ? text.Substring(1) : text;
+            if (body == "Infinity") return negative ? double.NegativeInfinity : double.PositiveInfinity;
+            if (body == "NaN") return double.NaN;
+            int i = 0;
+            var digits = new System.Text.StringBuilder();
+            int exponent = 0;
+            while (i < body.Length && body[i] >= '0' && body[i] <= '9') digits.Append(body[i++]);
+            int whole = digits.Length;
+            if (i < body.Length && body[i] == '.')
+            {
+                i++;
+                while (i < body.Length && body[i] >= '0' && body[i] <= '9') digits.Append(body[i++]);
+                exponent = whole - digits.Length;
+            }
+            if (whole == 0) throw new FormatException("not a number: " + text);
+            if (i < body.Length && (body[i] == 'e' || body[i] == 'E'))
+            {
+                i++;
+                bool negativeExponent = i < body.Length && body[i] == '-';
+                if (i < body.Length && (body[i] == '-' || body[i] == '+')) i++;
+                int start = i;
+                int written = 0;
+                while (i < body.Length && body[i] >= '0' && body[i] <= '9') written = Math.Min(written * 10 + (body[i++] - '0'), 100000);
+                if (i == start) throw new FormatException("not a number: " + text);
+                exponent += negativeExponent ? -written : written;
+            }
+            if (i != body.Length) throw new FormatException("not a number: " + text);
+
+            string significant = digits.ToString().TrimStart('0');
+            double sign = negative ? -1.0 : 1.0;
+            if (significant.Length == 0) return negative ? -0.0 : 0.0;
+            int trimmed = significant.Length;
+            significant = significant.TrimEnd('0');
+            exponent += trimmed - significant.Length;
+            if (significant.Length + exponent > 310) return negative ? double.NegativeInfinity : double.PositiveInfinity;
+            if (significant.Length + exponent < -330) return negative ? -0.0 : 0.0;
+
+            if (significant.Length <= 15 && exponent >= -22 && exponent <= 22)
+            {
+                double value = long.Parse(significant, CultureInfo.InvariantCulture);
+                double power = 1;
+                for (int k = 0; k < Math.Abs(exponent); k++) power *= 10;
+                return sign * (exponent < 0 ? value / power : value * power);
+            }
+
+            BigInteger mantissa = BigInteger.Parse(significant, CultureInfo.InvariantCulture);
+            BigInteger quotient;
+            bool sticky = false;
+            int exponent2 = 0;
+            if (exponent >= 0) quotient = mantissa * BigInteger.Pow(10, exponent);
+            else
+            {
+                BigInteger divisor = BigInteger.Pow(10, -exponent);
+                int shift = 64 - (BitLength(mantissa) - BitLength(divisor));
+                if (shift >= 0) mantissa <<= shift; else divisor <<= -shift;
+                quotient = BigInteger.DivRem(mantissa, divisor, out BigInteger remainder);
+                sticky = !remainder.IsZero;
+                exponent2 = -shift;
+            }
+            int bitLength = BitLength(quotient);
+            if (bitLength < 64) { quotient <<= 64 - bitLength; exponent2 -= 64 - bitLength; bitLength = 64; }
+            int top = bitLength - 1 + exponent2;
+            int keep = top >= -1022 ? 53 : 53 - (-1022 - top);
+            int drop = bitLength - keep;
+            BigInteger kept = quotient >> drop;
+            BigInteger rest = quotient - (kept << drop);
+            BigInteger half = BigInteger.One << (drop - 1);
+            if (rest > half || (rest == half && (sticky || !kept.IsEven))) kept += 1;
+            long bits = top >= -1022 ? ((long)(top + 1023) << 52) + (long)kept - (1L << 52) : (long)kept;
+            if (bits >= 0x7ff0000000000000L) return negative ? double.NegativeInfinity : double.PositiveInfinity;
+            double result = BitConverter.Int64BitsToDouble(bits);
+            return negative ? -result : result;
+        }
+
+        /// <summary>
+        /// Number::toString for a finite double of 1e21 or more, always in exponent form ("1.2345e+25"): the shortest digit string that
+        /// reads back as the same double (ParseNumber), taken as the exact integer value rounded to 1, 2, ... 17 digits.
+        /// </summary>
+        private static string LargeToString(double abs)
+        {
+            long bits = BitConverter.DoubleToInt64Bits(abs);
+            BigInteger exact = (new BigInteger(bits & 0xfffffffffffffL) | (1L << 52)) << (int)((bits >> 52) - 1075);
+            string all = exact.ToString(CultureInfo.InvariantCulture);
+            for (int p = 1; p <= 17; p++)
+            {
+                string digits = all.Substring(0, p);
+                int exponent = all.Length - 1;
+                if (all.Length > p && all[p] >= '5')
+                {
+                    digits = (BigInteger.Parse(digits, CultureInfo.InvariantCulture) + 1).ToString(CultureInfo.InvariantCulture);
+                    if (digits.Length > p) { digits = digits.Substring(0, p); exponent++; }
+                }
+                string text = digits.Substring(0, 1) + (p > 1 ? "." + digits.Substring(1) : "") + "e+" + exponent;
+                if (ParseNumber(text) == abs) return text; // (the shortest has no trailing zero: one digit fewer would have read back)
+            }
+            throw new InvalidOperationException("no shortest form for " + abs);
+        }
+
+        private static int BitLength(BigInteger n)
+        {
+            byte[] bytes = n.ToByteArray();
+            int length = bytes.Length;
+            while (length > 1 && bytes[length - 1] == 0) length--;
+            int bits = (length - 1) * 8;
+            for (int top = bytes[length - 1]; top > 0; top >>= 1) bits++;
+            return bits;
+        }
+
+        /// <summary>
+        /// JS `Number(text)` for a StrDecimalLiteral only: an optional sign, then digits with an optional `.` and digits, or `.` and digits, then an optional
+        /// exponent (`e` or `E`, optional sign, digits); anything else is NaN. NOT the whole of `Number()`: whitespace, "", hex, "Infinity" are NaN here
+        /// (the source's callers pass strings of [-\d.e] only). ".5" and "5." are read (ParseNumber refuses them: they are normalised first); "-0" is -0.
+        /// </summary>
+        public static double ToNumber(string text)
+        {
+            int i = 0;
+            string sign = "";
+            if (i < text.Length && (text[i] == '-' || text[i] == '+')) sign = text[i++] == '-' ? "-" : "";
+            int wholeStart = i;
+            while (i < text.Length && text[i] >= '0' && text[i] <= '9') i++;
+            string whole = text.Substring(wholeStart, i - wholeStart);
+            string fraction = "";
+            bool point = i < text.Length && text[i] == '.';
+            if (point)
+            {
+                int fractionStart = ++i;
+                while (i < text.Length && text[i] >= '0' && text[i] <= '9') i++;
+                fraction = text.Substring(fractionStart, i - fractionStart);
+            }
+            if (whole.Length == 0 && fraction.Length == 0) return double.NaN;
+            string exponent = "";
+            if (i < text.Length && (text[i] == 'e' || text[i] == 'E'))
+            {
+                int exponentStart = ++i;
+                if (i < text.Length && (text[i] == '-' || text[i] == '+')) i++;
+                int digitsStart = i;
+                while (i < text.Length && text[i] >= '0' && text[i] <= '9') i++;
+                if (i == digitsStart) return double.NaN;
+                exponent = "e" + text.Substring(exponentStart, i - exponentStart);
+            }
+            if (i != text.Length) return double.NaN;
+            return ParseNumber(sign + (whole.Length == 0 ? "0" : whole) + (fraction.Length == 0 ? "" : "." + fraction) + exponent);
+        }
+
+        /// <summary>Math.max(a, b): NaN if either is NaN; max(-0, 0) is 0.</summary>
+        public static double Max(double a, double b)
+        {
+            if (double.IsNaN(a) || double.IsNaN(b)) return double.NaN;
+            if (a == b) return double.IsNegative(a) ? b : a;
+            return a > b ? a : b;
+        }
+
+        /// <summary>Math.min(a, b): NaN if either is NaN; min(-0, 0) is -0.</summary>
+        public static double Min(double a, double b)
+        {
+            if (double.IsNaN(a) || double.IsNaN(b)) return double.NaN;
+            if (a == b) return double.IsNegative(a) ? a : b;
+            return a < b ? a : b;
+        }
+
+        /// <summary>Math.sign: NaN for NaN, the zero itself (-0 stays -0) for zero, else -1 or 1 (System.Math.Sign throws on NaN and returns an int).</summary>
+        public static double Sign(double x) => double.IsNaN(x) || x == 0 ? x : x > 0 ? 1 : -1;
+
+        /// <summary><c>x >>> 0</c> on a number: truncate, wrap modulo 2^32 (negatives too); NaN and the infinities are 0.</summary>
+        public static uint ToUint32(double x)
+        {
+            if (double.IsNaN(x) || double.IsInfinity(x)) return 0;
+            double m = Math.Truncate(x) % 4294967296.0;
+            return (uint)(m < 0 ? m + 4294967296.0 : m);
+        }
+
+        /// <summary><c>x | 0</c> on a number: truncate, wrap modulo 2^32 into the signed range; NaN and the infinities are 0.</summary>
+        public static int ToInt32(double x) => unchecked((int)ToUint32(x));
+
+        /// <summary><c>x || fallback</c> on a number: 0, -0, NaN and absent (null) all fall through.</summary>
+        public static double Or(double? x, double fallback) => x.HasValue && x.Value != 0 && !double.IsNaN(x.Value) ? x.Value : fallback;
+
+        /// <summary><c>x || fallback</c> on a string: "" and absent (null) fall through.</summary>
+        public static string Or(string x, string fallback) => string.IsNullOrEmpty(x) ? fallback : x;
+
+        /// <summary><c>x ?? fallback</c> on a number: only absent (null) falls through; 0 and NaN stay.</summary>
+        public static double Coalesce(double? x, double fallback) => x ?? fallback;
+
+        /// <summary><c>x ?? fallback</c> on a reference: only absent (null) falls through; "" stays.</summary>
+        public static T Coalesce<T>(T x, T fallback) where T : class => x ?? fallback;
+
+        /// <summary>Array.prototype.sort with a comparator (stable since ES2019), in place: ties keep their order. List.Sort is not stable.</summary>
+        public static void StableSort<T>(List<T> list, Comparison<T> compare) => StableSort(list, (a, b) => (double)compare(a, b));
+
+        /// <summary>
+        /// The same with a comparator that returns a number as JS comparators do (a - b): only a negative result puts b before a, so
+        /// NaN (Infinity - Infinity) and 0 are ties, as V8 reads them. Merge sort: a comparator that is not a consistent order
+        /// (not transitive, or not antisymmetric) may order differently from V8's TimSort.
+        /// </summary>
+        public static void StableSort<T>(List<T> list, Func<T, T, double> compare)
+        {
+            var from = list.ToArray();
+            var to = new T[from.Length];
+            for (int width = 1; width < from.Length; width *= 2)
+            {
+                for (int start = 0; start < from.Length; start += 2 * width)
+                {
+                    int mid = Math.Min(start + width, from.Length), end = Math.Min(start + 2 * width, from.Length);
+                    int a = start, b = mid, k = start;
+                    while (a < mid && b < end) to[k++] = compare(from[b], from[a]) < 0 ? from[b++] : from[a++];
+                    while (a < mid) to[k++] = from[a++];
+                    while (b < end) to[k++] = from[b++];
+                }
+                var swap = from;
+                from = to;
+                to = swap;
+            }
+            for (int i = 0; i < from.Length; i++) list[i] = from[i];
+        }
+
+        /// <summary>
+        /// Number.prototype.toFixed: the exact decimal value of the double rounded half up (so (1.005).toFixed(2) is "1.00",
+        /// (2.5).toFixed(0) is "3", (-2.5).toFixed(0) is "-3"), "-0.00" for a small negative, "0" for -0; |x| &gt;= 1e21 is the
+        /// number's own string, NaN and the infinities by name. digits is 0..100 as in JS.
+        /// </summary>
+        public static string ToFixed(double x, int digits)
+        {
+            if (digits < 0 || digits > 100) throw new ArgumentOutOfRangeException(nameof(digits));
+            if (double.IsNaN(x)) return "NaN";
+            if (double.IsInfinity(x)) return x > 0 ? "Infinity" : "-Infinity";
+            double abs = Math.Abs(x);
+            if (abs >= 1e21) return (x < 0 ? "-" : "") + LargeToString(abs);
+            long bits = BitConverter.DoubleToInt64Bits(abs);
+            int exponent = (int)((bits >> 52) & 0x7ff);
+            BigInteger mantissa = bits & 0xfffffffffffffL;
+            if (exponent == 0) exponent = 1; else mantissa |= 1L << 52;
+            exponent -= 1075;
+            BigInteger scaled = mantissa * BigInteger.Pow(10, digits);
+            BigInteger n = exponent >= 0 ? scaled << exponent : (scaled + (BigInteger.One << (-exponent - 1))) >> -exponent;
+            string text = n.ToString(CultureInfo.InvariantCulture);
+            if (digits > 0)
+            {
+                text = text.PadLeft(digits + 1, '0');
+                text = text.Substring(0, text.Length - digits) + "." + text.Substring(text.Length - digits);
+            }
+            return x < 0 ? "-" + text : text;
+        }
+    }
+}

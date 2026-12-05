@@ -1,0 +1,36 @@
+{
+ "version": 1,
+ "source": "src/detailload.js",
+ "tables": {
+  "SIM_COST": {
+   "base": 0,
+   "full": 0.49,
+   "unseen": 0.29,
+   "coarse": 0.09,
+   "pose": 0.032,
+   "horseFull": 0.8,
+   "horseCoarse": 0.24
+  },
+  "SIM_BUDGET": {
+   "high": {
+    "ms": 8,
+    "floor": 0.6
+   },
+   "medium": {
+    "ms": 4,
+    "floor": 0.45
+   },
+   "low": {
+    "ms": 1.5,
+    "floor": 0.3
+   }
+  },
+  "DETAIL_LOAD": {
+   "easyShare": 0.6,
+   "smoothing": 0.1,
+   "slowSeconds": 0.5,
+   "easySeconds": 4,
+   "by": 0.1
+  }
+ }
+}

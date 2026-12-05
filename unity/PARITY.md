@@ -1,24 +1,101 @@
-# Parity ledger: menu pilot
+# Parity ledger
 
-Source: HACS `37c54d48`. Target: Unity 6, UI Toolkit. Branch `unity-port/pilot-menu`. Interfaces: [SEAMS.md](SEAMS.md).
+Source: HACS `37c54d48` (src tree `34df2a87`). Target: Unity 6 (6000.6.12f1), UI Toolkit, pure C# core. Integration branch
+`unity-port/pilot-menu` (local only). Interfaces: [SEAMS.md](SEAMS.md) (menu), [CORE-SEAMS.md](CORE-SEAMS.md) (simulation).
+Module map: [CORE-MAP.md](CORE-MAP.md).
 
-## Slices
+## Menu slices
 
 | # | Slice | Source | Target | Depends | Level | Risk | Owner | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|---|
-| S1 | Menu core: strings, catalog, wars, data export | src/i18n.js, src/i18n/ui-menu.js, ui-common.js, ui-cards.js, names*.js, src/battlebranches.js, src/scenarios.js (title, place, cast), src/lastgate.js (title); test/levelmode-menu.test.js L69-100 | Core/, Data/, Tools~/export-menu-data.mjs, Tests/ | — | 1 | Normal | dev | merged 81d89833 (+S1b review fixes pending) | dotnet test 60/60; node --test levelmode-menu 4/4; export byte-identical |
-| S2 | Vector icons: SVG path parser and renderer, emblem, corners, diamond rule | src/uiicons.js, boxer.css --device L2028, --corners L2035-2043, .titles::after L1827/1981 | Core/SvgPath.cs, UI/IconElement.cs, UI/CornerBrackets.cs, UI/DiamondRule.cs, Tests/ | S1 (icons.json) | 1 + 3 | Normal | dev | merged (UI uncompiled until the editor is installed) | dotnet test 71/71 |
-| S3 | Assets: fonts, posters and thumbnails | index.html:8 (Google Fonts), assets/battles/*.webp | Fonts/, Posters/, Tools~/convert-posters.* | — | 3 | Low | dev | merged 5233ab3c | 58 PNG, sizes match, byte-identical rerun; fonts OFL with README |
-| S4 | Home screen | src/menu.js L95-178, boxer.css home rules (L1827-2226 final values) | UI/Home/ | S1, S2, S3 | 3 | Normal | dev | planned | |
-| S5 | Battle Mode screen | src/menu.js L445-506, boxer.css L290, L1301-1311, L2674-2680 | UI/Levels/ | S1, S2, S3 | 3 | Normal | dev | planned | |
-| S6 | Backdrop and router | src/menubackdrop.js, boxer.css L2615-2625 | UI/MenuBackdrop.cs, UI/MenuRouter.cs, Scenes/Menu.unity | S1, S3 | 3 | Normal | dev | planned | |
+| S1 | Menu core: strings, catalog, wars, data export | src/i18n.js, src/i18n/*.js, names*.js, battlebranches.js, scenarios.js (title, place, cast), lastgate.js; test/levelmode-menu.test.js L69-100 | Menu/Core, Menu/Data, Tools~/export-menu-data.mjs, Menu/Tests | — | 1 | Normal | dev | merged (81d89833, review fixes e2665c55) | dotnet 64/64 then; export byte-identical; fresh review: no blocker |
+| S2 | Vector icons: SVG path parser, arcs to cubics, renderer, emblem, corners, diamond rule | src/uiicons.js, boxer.css --device L2028, --corners L2035-2043, .titles::after | Menu/Core/SvgPath, PathGeometry, IconSet; Menu/UI/IconElement, CornerBrackets, DiamondRule | S1 | 1 + 3 | Normal | dev | merged (4c922b4f) | dotnet 71/71; compiles in Unity |
+| S3 | Assets: posters, thumbnails, fonts | assets/battles/*.webp, index.html:8 | Menu/Posters, Menu/Fonts, Tools~/convert-posters.ps1, export-posters.mjs | — | 3 | Low | dev | merged (5233ab3c) | 58 PNG, sizes match, byte-identical rerun; 5 OFL families with README |
+| — | Unity project skeleton | — | unity/ProjectSettings, Packages, .meta | S1-S3 | — | Low | lead | merged (3c6712c8) | Unity EditMode 75/75; dotnet 75/75 |
+| S4+S6 | Home screen, backdrop, router, capture script | src/menu.js L95-178, menubackdrop.js, boxer.css home + backdrop rules | Menu/UI/Home, MenuBackdrop, MenuRouter, Theme.uss, Scenes/Menu.unity, Editor/MenuCapture | S1-S3 | 3 | Normal | dev | in progress | |
+| S5 | Battle Mode screen | src/menu.js L445-506, boxer.css L290, L1301-1311, L2674-2680 | Menu/UI/Levels | S4+S6 | 3 | Normal | dev | planned | |
+
+## Core slices (lead-decided 2026-12-05 in the unattended run, revised after the strategist's review; for the user's review)
+
+Evidence per slice: ported unit tests (identical cases) + golden checks of the slice's pure functions against JS outputs,
+run under both `dotnet test unity/dotnet-sim` and Unity EditMode; old-vs-new bench. From C7 on, also one-step parity
+(CORE-SEAMS.md). Any function reached by neither a ported test, a golden nor the oracle corpus is listed "ported, unverified".
+
+| # | Slice | Source | Target | Depends | Level | Risk | Owner | Status | Evidence |
+|---|---|---|---|---|---|---|---|---|---|
+| C0 | Foundation: Rng (mulberry32, streams as in the source), FNV hashes, Js semantics helpers, OrderedMap, data loader, data export, golden + bench harness, architecture tests | physics.js:121-137, physics/wear.js:15-21, armythemes.js:333-337, data/*.json, tools/exportdata.js | Sim/Core/Foundation, Sim/Data, Tools~/export-sim-data.mjs, Tools~/golden, Tools~/bench, dotnet-sim | — | 1 | Normal | dev | done, review fixes applied | dotnet test dotnet-sim 89/89 (Hacs.Sim as a netstandard2.1 library), dotnet 75/75; Unity EditMode (Mono) 164/164; golden foundation.json rerun byte-identical; export rerun identical, output = tools/exportdata.js's plus 28 -0 spots (data/ itself is behind src in 10 files); bench Node/.NET median of 7 after 3 warm-ups, checksums equal: rng 87.5/15.3 ms, fnv 57/15.0, parse 22.7/64.6, toFixed 43.9/42.1, data (25 files) 21/49.2 |
+| C1 | physics/config.js, on World (world.Config), not static | src/physics/config.js | Sim/Core/Physics/Config | C0 | 1 | Normal | dev | done | dotnet test dotnet-sim 98/98, dotnet 75/75; Unity EditMode (Mono) 173/173, 0 error CS; typed classes generated by Tools~/gen-config.mjs (252 classes, 1251 numbers), WORLD loaded from Sim/Data/physics-config.json, SPACING (not in the data export; tools/exportdata.js left alone) generated as literals by the script and checked by the golden, the two `Math.PI / n` leaves computed; golden config.json (every leaf by float64 bits, keys in Object.keys order, 12 perturbations as the oracle makes them, 9 refused paths) rerun byte-identical; config.js exports no function and no repo test exercises it alone (29 test files import WORLD, all deferred to the modules they test); bench Node/.NET median of 7: load 8.6/37.0 ms (50 parses; .NET parser + typed build), read 296.8/36.1 (20M probes), perturb 350.6/11.0 (2000 clones), checksums equal |
+| C2 | moves.js | src/moves.js | Sim/Core/Moves | C0 | 1 | Normal | dev | merged | Tables from Sim/Data/moves.json into generated record types (Tools~/gen-moves.mjs; 201 moves, 141 styles); TAP_MOVES, STYLE_KEYS, CUSTOM_STYLE_KEYS by the module's own algorithm; golden moves.json (every table as leaves with float64 bits, -0 kept; every function incl. private mirrored/tapMirror/tapAngled/tapFellows, 1.2k strikeTargets and 1.4k moveRange rows) passes in dotnet-sim 131/131; golden rerun byte-identical; bench moves.targets Node 4.4 ms / .NET 6.1 ms, checksums equal. Tests needing other modules: none deferred (the 47 test files that import moves.js exercise it through unported modules) |
+| C3a | Leaf maths with no import into the body cycle: terrain, ballistics, overdraft, press | src/physics/... | Sim/Core/Physics | C0, C1 | 1 | Normal | dev | planned | |
+| C4a | Leaf body-free modules: aging, physiology, maiming, coverage, armourkinds, rest of L0 | src/... | Sim/Core | C0, C1 | 1 | Normal | dev | planned | |
+| C6a | The 6-module cycle, part 1: its tables and `vec`/joint maths (data and leaf functions) | pose.js, joints.js, body.js, outfits.js, weapons.js, loadout.js | Sim/Core/Body | C1, C4a | 1 | High | dev | planned | |
+| C6b | The 6-module cycle, part 2: functions (weapons+loadout, outfits, buildBody+pose; see ENGINE-DESIGN.md) | same | Sim/Core/Body | C6a | 1 | High | dev (Opus) | planned | |
+| E0 | Engine frame: field census, shape-generated declarations, snapshot codec (load/save + probe root {world, engine, memo}), per-module JS phase probes with file-hash asserts, step-order golden | src/simsnapshot.js, physics.js, crowdgrid.js, ai.js, polegrip.js | Sim/Core/Engine, Tools~/stepdump.mjs, Tools~/gen-shape.mjs | C0 | round trip | High | dev (Opus) | planned | |
+| C3b/C4b | Modules importing the cycle: effort, hilt, polegrip, handling, stancefit, jump, crowdgrid, horses | src/... | Sim/Core | C6b | 1 | Normal | dev | planned | |
+| O1 | Oracle runner in C# + snapshot loader (simsnapshot.js format) + effect-text contract | tools/oracle.js, src/simsnapshot.js | Sim/Oracle, unity/oracle-runner | C6b | 2 | High | dev | planned | |
+| C7.1 | createWorld/createFighter (moved here from C6b), constraint list; world-0 parity | physics.js | Sim/Core/Physics | C6b, E0 | 1 + phase | High | dev (Opus) | planned | |
+| C7.2 | integrate, solveConstraints, solveJointLimits, collideGround | physics.js | same | C7.1 | step | High | dev | planned | |
+| C7.3 | Motors | physics.js + satellites | same | C7.2 | step | High | dev | planned | |
+| C7.4 | collideFighters, strikes, wounds | physics.js + satellites | same | C7.3 | step + 2 (staff smash) | High | dev | planned | |
+| C7.5 | Satellites the corpus reaches, then the rest (unported ones throw, never no-op) | physics/* | same | C7.4 | step + 2 | High | dev | planned | |
+| C8 | AI, command, doctrine, tableduel | ai.js ... | Sim/Core/AI | C7.5 | 2 | High | dev | planned | |
+| C9 | Scenarios, roster, cast, custombattle, muster, the sim.js boundary | scenarios.js ... | Sim/Core/Scenarios | C8 | 2 | High | dev | planned | |
+
+## Oracle baseline
+
+`oracle/baseline.json` was made at `d6a3ad61` (src tree `afc32f7e`), not at the frozen `37c54d48` (src tree `34df2a87`):
+289 commits touched src between them. The port is judged against new baselines made at the frozen commit, kept apart
+from the source's own: `unity/oracle/baseline-37c54d48.json` (8 seeds, the checker's default design) and
+`unity/oracle/baseline-37c54d48-s32.json` (32 seeds, battles 8; a tighter gauge). Tolerances are unchanged.
+
+Gauge checks (2026-12-05, Node v22.23.5, 16 workers; `node tools/oraclecheck.js <run> --baseline <file>`):
+
+| Run | vs 8-seed baseline | vs 32-seed baseline |
+|---|---|---|
+| Independent seeds (noise) | PASS, 4 failed of 898 (8 allowed) | PASS, 1 failed of 899 |
+| PUNCTURE ×0.3 (a gross error) | **PASS** (3 failed): the 8-seed gauge cannot see it at the frozen commit | **FAIL**, 30 failed, groups samurai 9.6 and footman 3.8 over 3.5 |
+| PUNCTURE ×0.7 | — | PASS (1 failed): below what the oracle resolves |
+| Old baseline (d6a3ad61) | FAIL, 14 failed, 2 groups: the 289 source commits moved behaviour | — |
+
+Decision (lead): level 2 for the port is the 32-seed design (32 seeds, battles 8), tolerances unchanged. A ×0.7 change
+is invisible to it, so exact phase parity (CORE-SEAMS) carries the fine-grained proof; the oracle catches gross gaps.
 
 ## Deviations
 
 | # | Difference | Why | Approved by |
 |---|---|---|---|
 | D1 | Presentation ported before the core simulation | The user chose the menu as the pilot | user, 2026-12-05 |
-| D2 | Developers merge the pilot branch into their worktree first, because worktrees branch from `main` | The port lives on a branch until the user merges it | lead (process) |
-| D3 | CSS media queries become router-set classes (`.narrow`, `.short`, `.very-short`) | UI Toolkit has no media queries | lead, pending strategist |
-| D4 | No live language toggle on home, as the source (Settings holds it); the pilot adds none | Port, don't improve | — |
-| D5 | The source's overlay-id to poster-group map (menubackdrop.js `SCREEN_POSTERS`) is not exported; each Unity screen passes its own group name ("home", "battles") to `MenuBackdrop` | Not needed for the pilot's screens | lead |
+| D2 | Developers branch from the pilot branch in their worktree first, because worktrees branch from `main` | The port lives on a branch until the user merges it | lead (process) |
+| D3 | CSS media queries become router-set classes (`.narrow`, `.short`, `.very-short`) | UI Toolkit has no media queries | lead |
+| D4 | No live language toggle on home, as the source (Settings holds it) | Port, don't improve | — |
+| D5 | The overlay-id to poster-group map (menubackdrop.js `SCREEN_POSTERS`) is not exported; each Unity screen passes its own group name | Not needed for the pilot's screens | lead |
+| D6 | Module-level mutable state becomes World fields (polegrip.js:30, ai.js:906-975, physics.js state, pose.js:131-133); config tables live on World | Same behaviour as the oracle's fresh process per fight; lets tests and `--perturb` change a table per world | lead, for user review |
+| D7 | Memo caches live per world, not per process | The oracle runs one fight per process, so its results are the same; the JS game reuses caches across fights in one page | lead, for user review |
+
+## Lead decisions in the unattended run (2026-12-05), for the user's review
+
+| Decision | Basis |
+|---|---|
+| Core plan, interfaces (CORE-SEAMS, ENGINE-DESIGN) and slice order decided by the lead | User's blanket go-ahead; strategist reviewed both; all on a local branch |
+| Level-2 gauge = 32 seeds, tolerances unchanged | Gauge checks above: the 8-seed design cannot see PUNCTURE x0.3 |
+| Phase parity (per phase, from JS load-hook probes, no src change) replaces one-step parity; whole-step and N-step runs kept as the C7.4 gate | Engine design + strategist: whole-step parity would port ~11k lines untested |
+| Sim/Data encoded from the live source tables by the port's own script (keeps 28 `-0`; byte-equal to the source encoder elsewhere) | `JSON.stringify(-0)` writes 0; data/ is stale (below) |
+| Bit-exact maths: a spike only, branch spike/bitexact-math; adoption needs the user (third-party code, licence, pinned Node) | Strategist: a more faithful port, but third-party code is the user's call |
+| Spike result (spike/bitexact-math b5da1009, REPORT.md there): **GO, awaiting the user.** A C# port of V8's fdlibm (sin…pow, log2, cbrt, tanh) and its hypot matches Node 22.23.5 bit for bit: 0 of 16 M on .NET 10 and Unity Mono x64 (dev), 0 of 3.2 M on the lead's rerun; System.Math differs on 0.2–38% of everyday calls. Licences: Sun fdlibm notice + V8 BSD-3 (permissive, notices must ship); glibc (LGPL) not needed. Open: IL2CPP on ARM64 may fuse a*b+c (not testable here, no IL2CPP module). Until the user decides, Core keeps System.Math behind the JsMath facade (Hypot already V8's) | Adopting means: third-party code, pinning Node 22.23.5, and later tightening the phase-parity gauge to exact — all the user's |
+| Core engine slices by Opus developers, design by Fable, data/assets by Sonnet | User's direction during the run |
+
+## Source findings (not fixed: the source is frozen; for the user)
+
+| Finding | Where |
+|---|---|
+| Committed `data/*.json` is behind `src/` at the frozen commit in 10-11 files (e.g. spear length 1.75 in data/weapons.json, 2 in the source) | tools/exportdata.js output not regenerated |
+| `node tools/exportdata.js --check` crashes on Windows (ESM import of a `c:` path) | tools/exportdata.js:95 |
+| `oracle/baseline.json` predates the frozen commit by 289 src commits | oracle/baseline.json header |
+| The oracle's "depends on who held a staff first" note is stale: poleGripSpec builds from its key | tools/oracle.js:346-348 vs src/physics/polegrip.js:53-54 |
+
+## Source quirks carried over (port, don't improve)
+
+| Where | Quirk |
+|---|---|
+| i18n.js t() | `t('constructor')` and other Object.prototype names return a function's text in JS; the port returns the key |
+| cross-fight state | polegrip.js:30 cache, float32 `poseVelocity` (physics.js:5976), the cast and fight RNG streams sharing one seed: ported as they are |

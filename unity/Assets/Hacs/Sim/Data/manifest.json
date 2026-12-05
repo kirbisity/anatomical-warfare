@@ -1,0 +1,313 @@
+{
+ "version": 1,
+ "files": {
+  "weapons.json": {
+   "source": "src/weapons.js",
+   "tables": [
+    "WEAPONS",
+    "SHIELDS",
+    "MATERIALS",
+    "BLADES",
+    "PUNCTURE",
+    "GUN",
+    "ARROW",
+    "THROWABLES",
+    "NET"
+   ],
+   "bytes": 80664,
+   "sha256": "669a4a958c7ea9c4",
+   "nonFinite": 7,
+   "omitted": 0,
+   "omittedExamples": []
+  },
+  "armourkinds.json": {
+   "source": "src/armourkinds.js",
+   "tables": [
+    "ARMOR_KINDS"
+   ],
+   "bytes": 72977,
+   "sha256": "a4c5a97693f9b6bd",
+   "nonFinite": 0,
+   "omitted": 0,
+   "omittedExamples": []
+  },
+  "outfits.json": {
+   "source": "src/outfits.js",
+   "tables": [
+    "OUTFITS",
+    "FACTIONS",
+    "HEADGEAR"
+   ],
+   "bytes": 266205,
+   "sha256": "18cc28739cba14a9",
+   "nonFinite": 0,
+   "omitted": 0,
+   "omittedExamples": []
+  },
+  "moves.json": {
+   "source": "src/moves.js",
+   "tables": [
+    "MOVES",
+    "STYLES",
+    "DEFENCES",
+    "STRATEGIES"
+   ],
+   "bytes": 283094,
+   "sha256": "1c3f442a3f71ecd6",
+   "nonFinite": 4,
+   "omitted": 0,
+   "omittedExamples": []
+  },
+  "body.json": {
+   "source": "src/body.js",
+   "tables": [
+    "PRESETS",
+    "FRAMES",
+    "BODY",
+    "PARTICLES",
+    "SEGMENTS"
+   ],
+   "bytes": 56230,
+   "sha256": "c47b7231e5069ea9",
+   "nonFinite": 0,
+   "omitted": 0,
+   "omittedExamples": []
+  },
+  "physics-config.json": {
+   "source": "src/physics/config.js",
+   "tables": [
+    "WORLD"
+   ],
+   "bytes": 31686,
+   "sha256": "7b64f33f706cfb62",
+   "nonFinite": 1,
+   "omitted": 0,
+   "omittedExamples": []
+  },
+  "ai.json": {
+   "source": "src/ai.js",
+   "tables": [
+    "AI"
+   ],
+   "bytes": 11179,
+   "sha256": "b583573ab80c2011",
+   "nonFinite": 0,
+   "omitted": 0,
+   "omittedExamples": []
+  },
+  "horses.json": {
+   "source": "src/horses.js",
+   "tables": [
+    "HORSES",
+    "BARDING",
+    "HORSE_LOAD"
+   ],
+   "bytes": 6438,
+   "sha256": "76764e7d9c46204f",
+   "nonFinite": 0,
+   "omitted": 0,
+   "omittedExamples": []
+  },
+  "maiming.json": {
+   "source": "src/maiming.js",
+   "tables": [
+    "MAIMING"
+   ],
+   "bytes": 1127,
+   "sha256": "3cce556409722717",
+   "nonFinite": 0,
+   "omitted": 0,
+   "omittedExamples": []
+  },
+  "riding.json": {
+   "source": "src/riding.js",
+   "tables": [
+    "RIDING"
+   ],
+   "bytes": 1741,
+   "sha256": "2eae589e9cc0a9b3",
+   "nonFinite": 0,
+   "omitted": 0,
+   "omittedExamples": []
+  },
+  "command.json": {
+   "source": "src/command.js",
+   "tables": [
+    "COMMAND"
+   ],
+   "bytes": 886,
+   "sha256": "c3af6ddc04963022",
+   "nonFinite": 0,
+   "omitted": 0,
+   "omittedExamples": []
+  },
+  "formation.json": {
+   "source": "src/formation.js",
+   "tables": [
+    "DRILL",
+    "WINGS"
+   ],
+   "bytes": 987,
+   "sha256": "9af8e7a55b8da10a",
+   "nonFinite": 0,
+   "omitted": 0,
+   "omittedExamples": []
+  },
+  "tableduel.json": {
+   "source": "src/tableduel.js",
+   "tables": [
+    "TABLE_DUEL"
+   ],
+   "bytes": 549,
+   "sha256": "9c04a5fbcad29fc8",
+   "nonFinite": 0,
+   "omitted": 0,
+   "omittedExamples": []
+  },
+  "detailload.json": {
+   "source": "src/detailload.js",
+   "tables": [
+    "SIM_COST",
+    "SIM_BUDGET",
+    "DETAIL_LOAD"
+   ],
+   "bytes": 514,
+   "sha256": "d4d227b68133357a",
+   "nonFinite": 0,
+   "omitted": 0,
+   "omittedExamples": []
+  },
+  "control.json": {
+   "source": "src/control.js",
+   "tables": [
+    "CONTROL"
+   ],
+   "bytes": 1790,
+   "sha256": "80641348d2db24db",
+   "nonFinite": 0,
+   "omitted": 0,
+   "omittedExamples": []
+  },
+  "pose.json": {
+   "source": "src/pose.js",
+   "tables": [
+    "POSE"
+   ],
+   "bytes": 821,
+   "sha256": "17c2f37ea993e6ce",
+   "nonFinite": 0,
+   "omitted": 0,
+   "omittedExamples": []
+  },
+  "cast.json": {
+   "source": "src/cast.js",
+   "tables": [
+    "CAST",
+    "PERIOD_BUILD"
+   ],
+   "bytes": 7858,
+   "sha256": "bc95bf047d42122b",
+   "nonFinite": 0,
+   "omitted": 0,
+   "omittedExamples": []
+  },
+  "roster.json": {
+   "source": "src/roster.js",
+   "tables": [
+    "WARRIORS"
+   ],
+   "bytes": 91299,
+   "sha256": "004558663b39906c",
+   "nonFinite": 0,
+   "omitted": 0,
+   "omittedExamples": []
+  },
+  "ratings.json": {
+   "source": "src/ratings.js",
+   "tables": [
+    "RATINGS"
+   ],
+   "bytes": 227074,
+   "sha256": "40a8e1c5cc1fafb3",
+   "nonFinite": 0,
+   "omitted": 0,
+   "omittedExamples": []
+  },
+  "props-arenasize.json": {
+   "source": "src/props/arenasize.js",
+   "tables": [
+    "PLACE_ARENAS",
+    "SUBWAY_ARENA",
+    "COLOSSEUM"
+   ],
+   "bytes": 2174,
+   "sha256": "9f116291813201c0",
+   "nonFinite": 0,
+   "omitted": 0,
+   "omittedExamples": []
+  },
+  "custombattle.json": {
+   "source": "src/custombattle.js",
+   "tables": [
+    "CUSTOM_BATTLE"
+   ],
+   "bytes": 6012,
+   "sha256": "9e541f716095367f",
+   "nonFinite": 0,
+   "omitted": 2,
+   "omittedExamples": [
+    "CUSTOM_BATTLE.maps.pyongyang (getter)",
+    "CUSTOM_BATTLE.maps.canaltown (getter)"
+   ]
+  },
+  "scenarios.json": {
+   "source": "src/scenarios.js",
+   "tables": [
+    "SCENARIOS"
+   ],
+   "bytes": 90394,
+   "sha256": "9b280dfaf7bafe25",
+   "nonFinite": 0,
+   "omitted": 39,
+   "omittedExamples": [
+    "SCENARIOS.legion.cast (function)",
+    "SCENARIOS.legion.wings.cast (function)",
+    "SCENARIOS.mobei.cast (function)",
+    "SCENARIOS.carrhae.cast (function)",
+    "SCENARIOS.catalaunian.cast (function)",
+    "SCENARIOS.rebellion.cast (function)",
+    "SCENARIOS.rebellion.wings.cast (function)",
+    "SCENARIOS.hattin.cast (function)",
+    "SCENARIOS.thirty.cast (function)",
+    "SCENARIOS.agincourt.cast (function)",
+    "SCENARIOS.cerignola.cast (function)",
+    "SCENARIOS.pavia.cast (function)"
+   ]
+  },
+  "drawnrecord.json": {
+   "source": "src/drawnrecord.js",
+   "tables": [
+    "DRAWN_RECORD",
+    "MAN_FLAGS",
+    "DETAIL_TIERS",
+    "TIER_FLAGS"
+   ],
+   "bytes": 8037,
+   "sha256": "d9cdef94b151d087",
+   "nonFinite": 0,
+   "omitted": 0,
+   "omittedExamples": []
+  },
+  "simworker.json": {
+   "source": "src/simworker.js",
+   "tables": [
+    "SIM_WORKER"
+   ],
+   "bytes": 125,
+   "sha256": "b71e1a7b324b98c8",
+   "nonFinite": 0,
+   "omitted": 0,
+   "omittedExamples": []
+  }
+ }
+}

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Hacs.Sim as its own library, as Unity compiles it: netstandard2.1 (Unity 6's API surface), C# 9, only Assets/Hacs/Sim/Core linked in.
+       The tests (Hacs.Sim.Tests.csproj) and the benchmark (unity/bench) reference this project, so an API newer than netstandard2.1, or a
+       test reaching into an internal, fails here as it would in Unity. -->
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>Hacs.Sim</AssemblyName>
+    <RootNamespace>Hacs.Sim</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\Assets\Hacs\Sim\Core\**\*.cs" Link="Core\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>
