@@ -74,7 +74,10 @@ namespace Hacs.Sim.Tests
         public void ToUint32IsShiftRightZero()
         {
             foreach (DataNode entry in Golden["toUint32"].Items)
+            {
                 Assert.That(Js.ToUint32(SimFiles.Double(entry["x"])), Is.EqualTo((uint)entry["expect"].Number()), entry["x"].Text());
+                Assert.That(Js.ToInt32(SimFiles.Double(entry["x"])), Is.EqualTo(entry["int32"].Int()), "x | 0 of " + entry["x"].Text());
+            }
         }
 
         [Test]
@@ -127,6 +130,45 @@ namespace Hacs.Sim.Tests
             var map = new OrderedMap<string, int> { ["a"] = 1, ["b"] = 2 };
             Assert.Throws<System.Collections.Generic.KeyNotFoundException>(() => { int _ = map["missing"]; });
             Assert.Throws<System.ArgumentException>(() => new OrderedMap<int, int>(true));
+        }
+
+        [Test]
+        public void CompactionWaitsForTheOpenEnumeratorAndRunsAfterItIsDisposed()
+        {
+            // The contract: no compaction while an enumerator is open (it indexes the entries; JS keeps iterating whatever changes). Only a manual
+            // GetEnumerator() can stay open without a loop ending, and Core outside Foundation may not call it (source scan), so this is a Foundation-only case.
+            var map = new OrderedMap<int, int> { [-1] = 0 };
+            var open = map.GetEnumerator();
+            open.MoveNext();
+            for (int i = 0; i < 100000; i++) { map[i] = i; map.Remove(i); }
+            Assert.That(Entries(map), Is.GreaterThan(100000), "growth continues while the enumerator is open");
+            open.Dispose();
+            map[0] = 0;
+            Assert.That(Entries(map), Is.LessThan(10), "the next mutation after Dispose compacts");
+            Assert.That(map.Count, Is.EqualTo(2));
+        }
+
+        private static int Entries(OrderedMap<int, int> map) =>
+            ((System.Collections.IList)typeof(OrderedMap<int, int>).GetField("_entries", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(map)).Count;
+
+        [Test]
+        public void DeletingEachVisitedKeyAndAddingAnotherKeepsIteratingAsJsDoes()
+        {
+            DataNode churn = Golden["churn"];
+            var map = new OrderedMap<string, int>();
+            for (int i = 0; i < churn["start"].Int(); i++) map["a" + i] = i;
+            var visited = new List<string>();
+            int added = 0;
+            foreach (var pair in map)
+            {
+                visited.Add(pair.Key);
+                map.Remove(pair.Key);
+                if (added < churn["additions"].Int()) { map["b" + added] = added; added++; }
+            }
+            var expect = new List<string>();
+            foreach (DataNode key in churn["visited"].Items) expect.Add(key.Text());
+            Assert.That(visited, Is.EqualTo(expect));
+            Assert.That(map.Count, Is.EqualTo(churn["left"].Int()));
         }
 
         private static void Apply(OrderedMap<string, int> map, IReadOnlyList<DataNode> op)

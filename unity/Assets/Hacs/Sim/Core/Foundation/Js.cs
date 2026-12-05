@@ -164,6 +164,9 @@ namespace Hacs.Sim.Foundation
             return (uint)(m < 0 ? m + 4294967296.0 : m);
         }
 
+        /// <summary><c>x | 0</c> on a number: truncate, wrap modulo 2^32 into the signed range; NaN and the infinities are 0.</summary>
+        public static int ToInt32(double x) => unchecked((int)ToUint32(x));
+
         /// <summary><c>x || fallback</c> on a number: 0, -0, NaN and absent (null) all fall through.</summary>
         public static double Or(double? x, double fallback) => x.HasValue && x.Value != 0 && !double.IsNaN(x.Value) ? x.Value : fallback;
 

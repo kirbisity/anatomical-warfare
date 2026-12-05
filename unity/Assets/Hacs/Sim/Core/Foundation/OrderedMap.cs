@@ -37,7 +37,7 @@ namespace Hacs.Sim.Foundation
             set
             {
                 if (_at.TryGetValue(key, out int i)) { _entries[i] = new KeyValuePair<K, V>(key, value); return; }
-                if (_enumerating == 0 && _entries.Count > 16 && _entries.Count > 2 * _at.Count) Compact();
+                if (_entries.Count > 16 && _entries.Count > 2 * _at.Count && _enumerating == 0) Compact();
                 _at[key] = _entries.Count;
                 _entries.Add(new KeyValuePair<K, V>(key, value));
                 _live.Add(true);
@@ -89,7 +89,9 @@ namespace Hacs.Sim.Foundation
                     yield break;
                 }
                 for (int i = 0; i < _entries.Count; i++)
+                {
                     if (_live[i]) yield return _entries[i];
+                }
             }
             finally { _enumerating--; }
         }
@@ -122,6 +124,7 @@ namespace Hacs.Sim.Foundation
             return n <= 4294967294L ? n : -1;
         }
 
+        // Drops the dead entries; never while an enumerator is open (it indexes the entries, and JS keeps iterating whatever is deleted or added).
         private void Compact()
         {
             int to = 0;
