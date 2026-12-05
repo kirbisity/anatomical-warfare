@@ -1,5 +1,5 @@
-// Golden data for slice C7.3a's pure helpers (src/physics/gait.js, heat.js, footing.js; physics.js capsules, capsuleEnds, helmetSlip,
-// outsideBase): node unity/Tools~/golden/roots-feet.mjs -> unity/Assets/Hacs/Sim/Tests/Golden/roots-feet.json
+// Golden data for slice C7.3a's pure helpers (src/physics/gait.js, heat.js with kitHeat under a pack, footing.js; physics.js capsules,
+// capsuleEnds, helmetSlip, outsideBase): node unity/Tools~/golden/roots-feet.mjs -> unity/Assets/Hacs/Sim/Tests/Golden/roots-feet.json
 // On the two men of the duel the step probes record (stepdump.mjs `duel`: cases.duel('plate', 'tosei', 7)) as they stand at step 300's
 // start: the world is fought here as the probe fought it (think then step, 1/60 s; the 300th think), checked against the probe's own
 // world.json, and the C# test loads that probe (Probes~/duel/step300/000-before-begin.json). Only what the slice's C# runs without a
@@ -16,6 +16,7 @@ if (process.version !== 'v22.23.5') throw new Error(`roots-feet golden must be g
 const { loadSource } = await load('unity/Tools~/probe/corpus.mjs');
 const S = await loadSource();
 const { WORLD } = await load('src/physics/config.js');
+const { FLAME } = await load('src/physics/flame.js');
 const gait = await load('src/physics/gait.js');
 const heat = await load('src/physics/heat.js');
 const footing = await load('src/physics/footing.js');
@@ -124,4 +125,20 @@ for (const at of [[0, 1, 0], [0.3, 1, 0.1], [-0.4, 1, 0.5], [2, 0, -1]]) {
   }
 }
 
-writeGolden('roots-feet', { gait: gaits, heat: heats, footingOn: footings, partUnder: parts, capsules, helmetSlip: slips, outsideBase: bases });
+// ---- heat.js kitHeat without a pack, with a light one, and with flame.js withTanks's (`outfit.packKg = FLAME.tanksKg`, more than the
+// duel's armour: armourKg 0): last, as it changes the men ----
+const kits = [];
+for (const [index, fighter] of world.fighters.entries()) {
+  for (const packKg of [undefined, 10, FLAME.tanksKg]) {
+    if (packKg === undefined) delete fighter.body.inputs.outfit.packKg;
+    else fighter.body.inputs.outfit.packKg = packKg;
+    fighter.heat.kit = null;
+    const kit = heat.kitHeat(fighter);
+    kits.push({
+      man: index, packKg: packKg === undefined ? null : num(packKg),
+      kit: { key: kit.key, cover: num(kit.cover), area: num(kit.area), conductance: num(kit.conductance), breath: num(kit.breath), armourKg: num(kit.armourKg), carriedKg: num(kit.carriedKg), tissue: num(kit.tissue) },
+    });
+  }
+}
+
+writeGolden('roots-feet', { gait: gaits, heat: heats, footingOn: footings, partUnder: parts, capsules, helmetSlip: slips, outsideBase: bases, kitHeat: kits });

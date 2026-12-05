@@ -135,7 +135,10 @@ namespace Hacs.Sim.Physics
             }
             grid.Cell = cell;
             grid.Count = count;
-            foreach (KeyValuePair<double, List<double>> entry in grid.Cells) entry.Value.Clear(); // js-for-of over grid.cells.values()
+            // `for (const list of grid.cells.values()) list.length = 0`: the map's slots in its order, no enumerator (every step).
+            OrderedMap<double, List<double>> cells = grid.Cells;
+            for (int slot = 0; slot < cells.Slots; slot++)
+                if (cells.TryAt(slot, out double _, out List<double> held)) held.Clear();
             for (int index = 0; index < count; index += 1)
             {
                 double x = fighters[index].X[P.Pelvis * 3];

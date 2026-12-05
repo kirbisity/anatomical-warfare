@@ -10,12 +10,12 @@ namespace Hacs.Sim.Tests
 {
     /// <summary>
     /// The source tests of slice C7.3a's code that call it alone, with the same assertions: test/heat.test.js "the air", test/footing.test.js
-    /// "the footing on a body", test/perfpaths.test.js's two grid tests (their men are bare fighters holding only `x`).
+    /// "the footing on a body", test/perfpaths.test.js's two grid tests (their men are bare fighters holding only `x`); footing.test.js:117
+    /// "a heavy man walking over a lighter crawler", ignored: stale at the frozen commit.
     /// Deferred (each builds its men with createWorld, C7.1, and most step them with advance, or use ai.js thinkAll, control.js, formation.js,
     /// physics/mounted.js): heat.test.js "every man starts at 37 C", "work warms him", "his kit", "armour costs breath", "hot past 38.5 C",
     /// "two blown men stand off", "in the ranks"; gaitwalk.test.js all four; footing.test.js "a hoof on a crawling man's back", "armour takes a
-    /// hoof", "a horse galloping through men", "a heavy man walking over a lighter crawler" (also stale: it fails at the frozen commit,
-    /// light 1 vs heavy 1 stumbles), "what a crawler holds"; perfpaths.test.js "within a think" (ai.js).
+    /// hoof", "a horse galloping through men", "what a crawler holds"; perfpaths.test.js "within a think" (ai.js).
     /// </summary>
     public class RootsFeetPortedTests
     {
@@ -59,6 +59,75 @@ namespace Hacs.Sim.Tests
             Assert.That(light.Size > heavy.Size, Is.True);
             FootingFound pressed = Footing.FootingOn(Cfg, Under(0, new double[] { 0.6, 0, 0 }), down, new double[] { 1.3, 0, 0 }, 0.9, 130, true);
             Assert.That(pressed.Size < walk.Size, Is.True, "pressed flat, the body is low and still under him");
+        }
+
+        /// <summary>
+        /// `createWorld([{ inputs: man(red), corner: 'red' }, { inputs: man(blue), corner: 'blue' }], { seed, arena: FIELD })` with
+        /// `man = (key) => normaliseInputs(structuredClone(PRESETS[key]))` and FIELD `{ halfX: 40, halfZ: 20 }` (footing.test.js:12-13):
+        /// createWorld's entries are C7.1's, normaliseInputs C6b.3's.
+        /// </summary>
+        private static World TwoMen(string red, string blue, uint seed) => throw new NotPortedException("physics.js:2321 createWorld (C7.1); body.js normaliseInputs (C6b.3)");
+
+        /// <summary>physics.js:3959 startCrawl(world, fighter, effect): C7.3b's.</summary>
+        private static void StartCrawl(World world, Fighter fighter, string effect) => throw new NotPortedException("physics.js:3959 startCrawl (C7.3b)");
+
+        private sealed class WalkTally
+        {
+            // (`{ landed: 0, flattened: 0, slipped: 0, over: 0 }`: slipped is never counted, as in the source.)
+            public int Landed = 0, Flattened = 0, Slipped = 0, Over = 0;
+        }
+
+        /// <summary>`walkOver(walker, crawler)` (footing.test.js:93): a man of `walker` walking over a man of `crawler` crawling across his way, over a few placings.</summary>
+        private static WalkTally WalkOver(string walker, string crawler)
+        {
+            var tally = new WalkTally();
+            double[][] placings = { new[] { -0.15, 0 }, new[] { 0, Math.PI / 2 }, new[] { 0.15, 1 }, new[] { 0, 2.2 }, new[] { 0.3, Math.PI / 2 }, new[] { -0.3, 1 } };
+            for (int p = 0; p < placings.Length; p++)
+            {
+                double z = placings[p][0], yaw = placings[p][1];
+                World w = TwoMen(walker, crawler, 3);
+                Fighter a = w.Fighters[0], b = w.Fighters[1];
+                Engine.Sim.PlaceFighter(a, -4, 0);
+                Engine.Sim.PlaceFighter(b, 0, z);
+                b.Yaw = yaw;
+                StartCrawl(w, b, "test");
+                Engine.Sim.Advance(w, 0.6);
+                for (double t = 0; t < 5 && a.X[P.Pelvis * 3] < 3; t += 1.0 / 60)
+                {
+                    a.Move = 1;
+                    a.Yaw = 0;
+                    a.Cooldown = 99;
+                    b.Move = 0.3;
+                    b.Cooldown = 99;
+                    Engine.Sim.Advance(w, 1.0 / 60);
+                }
+                var steps = new List<SimEvent>();
+                for (int i = 0; i < w.Events.Count; i++)
+                    if (w.Events[i].Kind == "trodden" && w.Events[i].Attacker == a.Id) steps.Add(w.Events[i]);
+                if (steps.Count == 0) continue;
+                tally.Landed += 1;
+                bool flattened = false, over = false;
+                for (int i = 0; i < steps.Count; i++)
+                {
+                    if (steps[i].Flattened == true) flattened = true;
+                    if (steps[i].Fell == true || steps[i].Effects.Contains("stumbles")) over = true;
+                }
+                if (flattened) tally.Flattened += 1;
+                if (over) tally.Over += 1;
+            }
+            return tally;
+        }
+
+        [Test]
+        [Ignore("source test stale: test/footing.test.js:117 fails at the frozen commit (stumbles or falls: light 1, heavy 1; it asserts light > heavy); it also needs createWorld (C7.1), normaliseInputs (C6b.3), startCrawl (C7.3b)")]
+        public void AHeavyManWalkingOverALighterCrawlerPressesHimFlatAndKeepsHisFeetALightManOnAHeavyOneIsThrownAbout()
+        {
+            WalkTally heavy = WalkOver("heavy", "street");
+            WalkTally light = WalkOver("street", "heavy");
+            Assert.That(heavy.Landed >= 4 && light.Landed >= 4, Is.True, "stepped on him: " + heavy.Landed + ", " + light.Landed);
+            Assert.That(heavy.Flattened >= heavy.Landed - 1, Is.True, "heavy flattens " + heavy.Flattened + " of " + heavy.Landed);
+            Assert.That(light.Flattened, Is.EqualTo(0), "the heavy crawler holds a light man up");
+            Assert.That(light.Over > heavy.Over, Is.True, "stumbles or falls: light " + light.Over + ", heavy " + heavy.Over);
         }
 
         // ---- test/perfpaths.test.js ----

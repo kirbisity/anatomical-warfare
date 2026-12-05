@@ -120,6 +120,37 @@ namespace Hacs.Sim.Tests
             }
         }
 
+        /// <summary>
+        /// kitHeat without a pack, with 10 kg and with flame.js withTanks's (`outfit.packKg`, which the kit's armour leaves out). Its last term,
+        /// afflictions.js tissueInsulation, is C7.5a's: ignored until joined. Area, conductance and tissue go through Math.pow: relative 1e-12.
+        /// </summary>
+        [Test]
+        public void TheKitsHeatUnderAPackIsTheJs() => UnlessPlaceholder(KitHeatCases);
+
+        private static void KitHeatCases()
+        {
+            World world = Duel();
+            DataNode cases = Golden["kitHeat"];
+            for (int i = 0; i < cases.Count; i++)
+            {
+                DataNode c = cases[i];
+                Fighter fighter = world.Fighters[(int)c["man"].Number()];
+                fighter.Body.Inputs.Outfit.PackKg = c["packKg"].IsNull ? (double?)null : SimFiles.Double(c["packKg"]);
+                fighter.Heat.Kit = null;
+                Kit kit = HeatFns.KitHeat(Cfg, fighter);
+                string at = "kitHeat[" + i + "]";
+                DataNode e = c["kit"];
+                Assert.That(kit.Key, Is.EqualTo(e["key"].Text()), at + ".key");
+                Same(e["cover"], kit.Cover, at + ".cover");
+                Close(e["area"], kit.Area, at + ".area");
+                Close(e["conductance"], kit.Conductance, at + ".conductance");
+                Same(e["breath"], kit.Breath, at + ".breath");
+                Same(e["armourKg"], kit.ArmourKg, at + ".armourKg");
+                Same(e["carriedKg"], kit.CarriedKg, at + ".carriedKg");
+                Close(e["tissue"], kit.Tissue, at + ".tissue");
+            }
+        }
+
         [Test]
         public void FootingOnABodyIsTheJs()
         {

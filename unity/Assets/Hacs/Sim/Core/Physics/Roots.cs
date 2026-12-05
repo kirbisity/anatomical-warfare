@@ -288,8 +288,9 @@ namespace Hacs.Sim.Physics
             double change0 = wanted[0] - fighter.RootVelocity[0], change1 = wanted[1] - fighter.RootVelocity[1];
             double size = JsMath.Hypot(change0, change1);
             double speedNow = JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]);
-            // (A run let go carries on at a run's pace until he has braked to his footwork's.)
-            fighter.GaitCarry = runPace != null || (fighter.GaitCarry == true && speedNow > footwork * 1.05);
+            // (A run let go carries on at a run's pace until he has braked to his footwork's.) `runPace !== null || (gaitCarry && ...)`:
+            // a falsy gaitCarry is the value, so one never set stays undefined (null here) and a false stays false.
+            fighter.GaitCarry = runPace != null ? true : fighter.GaitCarry == true ? speedNow > footwork * 1.05 : fighter.GaitCarry;
             if (fighter.GaitCarry == true && fighter.Rush == null && fighter.Crawling != true && fighter.Air != true)
             {
                 // Running, or carried on from a run: he gathers speed and brakes as his body can, and turns no sharper than his brake allows.

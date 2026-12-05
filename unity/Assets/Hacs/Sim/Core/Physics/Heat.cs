@@ -70,7 +70,7 @@ namespace Hacs.Sim.Physics
             double breath = (gear.Breastplate > 0 ? spec.Breath.Breastplate : 1) * (closed ? spec.Breath.ClosedHelm : 1);
             // A load on the back is carried at the plain rate; a pack already lowers his aerobic (body.js `packed`) and is left out;
             // a powered frame carries its own weight; the rest of the kit's mass is armour on his limbs and trunk.
-            double packKg = PackKg(body);
+            double packKg = body.Inputs?.Outfit?.PackKg ?? 0;
             double carriedKg = gear.Assist != null ? 0 : Js.Max(0, gear.CarriedShare * N(body.BodyMassKg));
             double armourKg = gear.Assist != null ? 0 : Js.Max(0, (body.GearKg ?? 0) - packKg - carriedKg);
             double conductance = area / (spec.AirInsulation + clo * spec.Clo);
@@ -78,12 +78,6 @@ namespace Hacs.Sim.Physics
             fighter.Heat.Kit = new Kit { Key = key, Cover = cover, Area = area, Conductance = conductance, Breath = breath, ArmourKg = armourKg, CarriedKg = carriedKg, Tissue = tissue };
             return fighter.Heat.Kit;
         }
-
-        /// <summary>
-        /// `body.inputs?.outfit?.packKg ?? 0`. BodyOutfit has no `packKg` field yet (E3 adds it: flame.js:133 withTanks): a record holding one
-        /// does not load (the codec throws on a key no field binds), so every body the port can hold has none, and reads 0 as the source does.
-        /// </summary>
-        private static double PackKg(BodyModel body) => 0;
 
         /// <summary>Metabolic power (W) of moving at `speed` m/s, per kg moved: walking or running (WORLD.heat walk, run).</summary>
         private static double MovingWattsPerKg(CfgWorldHeat spec, double speed)
