@@ -1,6 +1,5 @@
-// Hacs/Showcase open air: the parity air library (HacsEnv.cginc, slice L1) with the showcase's light, fog and shadows (slice F1).
+// Hacs/Showcase open air: the parity air library (HacsEnv.cginc, slice L1) with the showcase's light and shadows (slice F1).
 // Written by Tools~/showcase-shaders.mjs out of the parity shader's own text: do not edit.
-// (The comments above the cut haze functions are the parity's: here the haze is URP's fog, defined at the end.)
 // The open air's shader library (slice L1; the contract the other look slices build on): src/env/air.js ENV_GLSL, post.js ENV_GLSL_FILM, written as HLSL
 // over the same uniforms by the same names, set by Hacs.Viewer.Env.EnvGlobals. Built-in render pipeline, but nothing here is a surface shader's:
 // the functions are pure math over the uniforms, so a URP port includes this file as it is (only UnityCG.cginc's _WorldSpaceCameraPos is the pipeline's).
@@ -247,9 +246,30 @@ float envGrain(float2 pixel)
 
 // ---- the haze every material takes ----------------------------------------------------------------------------------------------------------------
 // from, to: UNITY world positions (the eye and the point).
+float3 envHazeWalk(float3 colour, float3 fromU, float3 toU, float grain, int steps)
+{
+    float3 from = HacsJs(fromU);
+    float3 to = HacsJs(toU);
+    float3 ray = to - from;
+    float distance_ = length(ray);
+    float3 depth = (uEnvRayleigh.rgb + uEnvHaze.rgb * envHazeColumn(max(from.y, 0.0), max(to.y, 0.0))) * distance_;
+    float3 through = exp(-depth);
+    float share = envAirShare(from, ray, depth.g, grain, steps);
+    return colour * through + envAirlightRising(ray / max(distance_, 1e-3), share, envAirRise(distance_, depth)) * (1.0 - through);
+}
 
+float3 envHazeGrain(float3 colour, float3 from, float3 to, float grain) { return envHazeWalk(colour, from, to, grain, (int)HACS_SHADE_STEPS); }
+float3 envHaze(float3 colour, float3 from, float3 to) { return envHazeWalk(colour, from, to, 0.5, (int)HACS_SHADE_STEPS_HALF); }
 
 // What an additive pass (a second light) keeps of its light through the haze: the share the haze does not take.
+float3 envHazeThrough(float3 fromU, float3 toU)
+{
+    float3 from = HacsJs(fromU);
+    float3 to = HacsJs(toU);
+    float distance_ = length(to - from);
+    float3 depth = (uEnvRayleigh.rgb + uEnvHaze.rgb * envHazeColumn(max(from.y, 0.0), max(to.y, 0.0))) * distance_;
+    return exp(-depth);
+}
 
 // The wind's local speed at a point on the ground (xz in JS space).
 float envGust(float2 xz)
@@ -307,13 +327,6 @@ void HacsUrpAirBegin()
     uEnvSkyLight = max(SampleSH(float3(0, 1, 0)), 0);
     uEnvBounce = max(SampleSH(float3(0, -1, 0)), 0);
 }
-
-// The haze is URP's fog (the look's colour and density, as every other showcase surface takes it): the share of a surface's light the fog keeps, and what it adds.
-float HacsUrpFogFactor(float distance_) { return ComputeFogFactorZ0ToFar(distance_); }
-float3 HacsUrpFogKeep(float distance_) { return MixFogColor(float3(1, 1, 1), float3(0, 0, 0), HacsUrpFogFactor(distance_)); }
-float3 envHazeGrain(float3 colour, float3 from, float3 to, float grain) { return MixFogColor(colour, (float3)unity_FogColor.rgb, HacsUrpFogFactor(length(to - from))); }
-float3 envHaze(float3 colour, float3 from, float3 to) { return envHazeGrain(colour, from, to, 0.5); }
-float3 envHazeThrough(float3 from, float3 to) { return HacsUrpFogKeep(length(to - from)); }
 
 // The sun's shadow is URP's (its cascades and soft filter), read where the fragment is: SHADOW_COORDS keeps the vertex's world position (Unity's axes), from its clip.
 float3 HacsUrpWorldFromClip(float4 clip) { float4 w = mul(UNITY_MATRIX_I_VP, clip); return w.xyz / w.w; }

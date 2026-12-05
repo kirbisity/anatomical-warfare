@@ -16,7 +16,8 @@ namespace Hacs.Viewer.Showcase.Editor
     /// (PNG, the clip's own frames) and the same six in the parity official look (the Battle scene, the same fight time and the same camera) for comparison. A graphics device is
     /// needed (no -nographics); it exits the editor itself.
     ///   Unity.exe -batchmode -projectPath unity -executeMethod Hacs.Viewer.Showcase.Editor.ShowcaseClip.Record -clipOut DIR
-    ///       [-fight duel-field] [-alias duel] [-size 1920x1080] [-fps 30] [-seconds 21] [-off name,name] [-noParity 1] [-stillsOnly 1]
+    ///       [-fight duel-field] [-alias duel] [-size 1920x1080] [-fps 30] [-mbps 24] [-name flagship] [-seconds 21] [-off name,name] [-noParity 1] [-noStills 1] [-stillsOnly 1]
+    /// A phone's copy (under 25 MB): -size 1280x720 -mbps 8 -name flagship-phone -noStills 1.
     /// The bench of the same scene, live (no recording): ShowcaseClip.Bench [-benchFrames N] (draw and render ms a frame, the cut's cameras, at -size).
     /// </summary>
     public static class ShowcaseClip
@@ -35,6 +36,10 @@ namespace Hacs.Viewer.Showcase.Editor
             float seconds = float.Parse(ShowcaseCapture.Argument("-seconds") ?? "21", System.Globalization.CultureInfo.InvariantCulture);
             bool stillsOnly = ShowcaseCapture.Argument("-stillsOnly") != null;
             bool parity = ShowcaseCapture.Argument("-noParity") == null;
+            bool withStills = ShowcaseCapture.Argument("-noStills") == null;
+            string name = ShowcaseCapture.Argument("-name") ?? "flagship";
+            // the H.264 target rate (megabits a second): 24 for the 1080p master; a phone's copy (1280x720 at 8) comes to under 20 MB for the 18 s cut
+            float mbps = float.Parse(ShowcaseCapture.Argument("-mbps") ?? "24", System.Globalization.CultureInfo.InvariantCulture);
 
             ShowcaseDirector director = ShowcaseCapture.OpenScene();
             BattleViewer viewer = director.Viewer;
@@ -47,16 +52,17 @@ namespace Hacs.Viewer.Showcase.Editor
             director.SetLook(ShowcaseLooks.GoldenHour);
             ShowcaseCut cut = director.BeginCut(seconds);
             Debug.Log("[clip] " + cut.Describe());
-            List<Still> stills = StillsOf(cut);
+            List<Still> stills = withStills ? StillsOf(cut) : new List<Still>();
+            if (stills.Count == 0) parity = false;
 
             int total = Mathf.RoundToInt(cut.ClipSeconds * fps);
             var frame = new Texture2D(width, height, TextureFormat.RGBA32, false);
             MediaEncoder encoder = null;
-            string clipPath = Path.Combine(outDir, "flagship.mp4");
+            string clipPath = Path.Combine(outDir, name + ".mp4");
             if (!stillsOnly)
             {
                 var h264 = new H264EncoderAttributes { gopSize = (uint)fps, numConsecutiveBFrames = 2, profile = VideoEncodingProfile.H264High };
-                var video = new VideoTrackEncoderAttributes(h264) { frameRate = new MediaRational(fps), width = (uint)width, height = (uint)height, includeAlpha = false, bitRateMode = VideoBitrateMode.High, targetBitRate = 24000000 };
+                var video = new VideoTrackEncoderAttributes(h264) { frameRate = new MediaRational(fps), width = (uint)width, height = (uint)height, includeAlpha = false, bitRateMode = VideoBitrateMode.High, targetBitRate = (uint)(mbps * 1e6f) };
                 if (File.Exists(clipPath)) File.Delete(clipPath);
                 encoder = new MediaEncoder(clipPath, video);
             }

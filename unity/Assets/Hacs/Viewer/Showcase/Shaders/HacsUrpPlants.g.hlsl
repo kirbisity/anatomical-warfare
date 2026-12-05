@@ -1,4 +1,4 @@
-// Hacs/Showcase open air: the parity plants' library (HacsPlantsEnv.cginc, slice L3) on URP's camera, clip and fog (slice F1).
+// Hacs/Showcase open air: the parity plants' library (HacsPlantsEnv.cginc, slice L3) on URP's camera and clip (slice F1).
 // Written by Tools~/showcase-shaders.mjs out of the parity shader's own text: do not edit.
 // What the plants' shaders ask of the air and the land (slice L3 phase 2): the air is HacsEnv.cginc's (L1: haze, cloud shade, gust, the sun past crowns, the air walk, the uniforms
 // by their JS names, set by EnvGlobals); this file adds what terrain.js's ENV_GLSL_MAP (the near map's readers) and trees.js (ENV_GLSL_SWAY, ENV_GLSL_HAZE_SPLIT) write around them.
@@ -83,7 +83,20 @@ float envPressClock() { return 0.0; }
 float4 envNoise(float2 p) { return HacsNoise(p); }
 
 // ---- trees.js ENV_GLSL_HAZE_SPLIT: the haze once a vertex: what is left of a surface's own light, and the air's light added (world: JS axes) ----
+void envHazeSplitSteps(float3 world, float grain, int steps, out float3 through_, out float3 air_)
+{
+    float3 cam = cameraPosition;
+    float3 ray = world - cam;
+    float distance_ = length(ray);
+    float3 depth_ = (uEnvRayleigh.rgb + uEnvHaze.rgb * envHazeColumn(max(cam.y, 0.0), max(world.y, 0.0))) * distance_;
+    through_ = exp(-depth_);
+    air_ = envAirlightRising(ray / max(distance_, 1e-3), envAirShare(cam, ray, depth_.g, grain, steps), envAirRise(distance_, depth_)) * (1.0 - through_);
+}
 
+void envHazeSplit(float3 world, out float3 through_, out float3 air_)
+{
+    envHazeSplitSteps(world, 0.5, (int)PL_SHADE_STEPS_TREE, through_, air_);
+}
 
 // trees.js ENV_GLSL_SWAY: how a tree moves in the wind: the offset (m) of a point `up` m above its foot `base`, on a tree `tall` m high.
 float3 envSway(float3 base, float tall, float up)
@@ -95,19 +108,6 @@ float3 envSway(float3 base, float tall, float up)
     float share = up / max(tall, 0.1);
     float2 across = float2(-uEnvWind.y, uEnvWind.x) * sin(uEnvTime * (6.2831853 * 0.23) + phase * 1.7) * 0.3;
     return float3((uEnvWind.xy + across) * reach * share * share, 0.0).xzy;
-}
-
-// ---- the haze once a vertex, as URP's fog: what is left of a surface's own light, and the fog's light added (world: the JS's axes) ----
-void envHazeSplitSteps(float3 world, float grain, int steps, out float3 through_, out float3 air_)
-{
-    float f = HacsUrpFogFactor(length(world - cameraPosition));
-    through_ = MixFogColor(float3(1, 1, 1), float3(0, 0, 0), f);
-    air_ = MixFogColor(float3(0, 0, 0), (float3)unity_FogColor.rgb, f);
-}
-
-void envHazeSplit(float3 world, out float3 through_, out float3 air_)
-{
-    envHazeSplitSteps(world, 0.5, (int)PL_SHADE_STEPS_TREE, through_, air_);
 }
 
 #endif

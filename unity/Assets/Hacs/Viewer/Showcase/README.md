@@ -62,12 +62,13 @@ When the faces (G5a) and armour (W1 to W3) merge, their URP materials belong her
 - **The land and the plants in URP** (`Shaders/Land`, `Grass`, `Crowns`, `Trunks`, `Rocks`): written by `Tools~/showcase-shaders.mjs` with ALL of the parity shaders' text kept (the blades' placing and
   sway, the cards and tubes, the colour, the near map's and cover's reads, the instanced buffers), over two libraries made of the parity air's own text: `HacsUrpAir.g.hlsl`
   (`HacsEnv.cginc` with its four lights, `uEnvSunDir`, `uEnvSunColour`, `uEnvSkyLight`, `uEnvBounce`, made the showcase's: URP's main light and its ambient's sky and ground;
-  the haze made URP's fog; the shadow macros URP's cascades) and `HacsUrpPlants.g.hlsl` (`HacsPlantsEnv.cginc` on URP's clip; in the shadow pass the clip is the light's,
+  the shadow macros URP's cascades; the haze the parity air's own, its airlight lit by the showcase's sun: URP's exponential fog, the men's, took the far hills whole
+  and flat, the air's keeps their green under it, and near the fight the two agree) and `HacsUrpPlants.g.hlsl` (`HacsPlantsEnv.cginc` on URP's clip; in the shadow pass the clip is the light's,
   biased, and the leaf cards face the sun). Each twin has ForwardLit, ShadowCaster (the plants), DepthOnly and DepthNormals. The land and the grass take the sun's cascaded
   soft shadow (the men's, the horses', the trees'); the trees and rocks cast (`PlantField.TreesCast`, an additive hook, off in the parity looks). `--check` fails if the
   parity air library loses what the twins replace.
 - **Golden hour** (look 4, `ShowcaseLooks.GoldenHour`): in the open air its sun is the place's own (7 degrees on the field: the sun the near map baked its shade and the
-  trees' shadows for, so the cascades and the map agree), warm and strong, a warm haze over the hills. The open air's rig sets the scene's sun to the air's power each
+  trees' shadows for, so the cascades and the map agree), warm and strong, the air's haze over the hills lit by it. The open air's rig sets the scene's sun to the air's power each
   frame; the director puts the look's back before each frame renders.
 - **The flagship cut** (`ShowcaseCut`): planned from the record's own events (where blades meet: clash, blade block, parry, block, deflection, glance; where a blow lands,
   and the kill), the best four spread over the fight and the decisive one; else the peaks of the hands' speed. Seven shots: a crane up out of the grass, a low tracking
@@ -77,6 +78,7 @@ When the faces (G5a) and armour (W1 to W3) merge, their URP materials belong her
 - **Sparks** (`ShowcaseSparks`) at each steel event's point (or where the blades come nearest), **dust and grass seeds** (`ShowcaseDust`) where a foot or hoof strikes,
   all stepped by the fight's own time (a slowed shot slows them).
 - **The clip**: `...ShowcaseClip.Record -clipOut DIR` writes `flagship.mp4` (H.264, 1920x1080, 30 fps, `UnityEditor.Media.MediaEncoder`), six stills of its frames and the
-  same six in the parity official look (`parity-*.png`). `...ShowcaseClip.Bench` times the scene live. The flagship replay is `duel-field` (G9a), shown under the key
+  same six in the parity official look (`parity-*.png`); a phone's copy under 25 MB: `-size 1280x720 -mbps 8 -name flagship-phone -noStills 1`.
+  `...ShowcaseClip.Bench` times the scene live. The flagship replay is `duel-field` (G9a), shown under the key
   `duel` (`ShowcaseAliasSource`): the helmets are baked per fight and man, and duel-field, the duel's same two men, has no bake of its own yet.
 - **The flare** is a small glint (a hot core with thin rays, two faint ghosts), not a disc. **Motion blur** is the camera's, a half-turn shutter, off on a cut's first frame.

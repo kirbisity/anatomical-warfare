@@ -302,7 +302,9 @@ void HacsArmourSkin(Attributes a, inout float3 p, inout float3 n, inout float4 t
 // stands (the placing of the blades, the cards and the tubes, the sway, the colour, the near map's reads, the instanced buffers) and give it URP's air instead of the
 // page's, in two generated libraries made of the parity ones' own text:
 //   HacsUrpAir.g.hlsl     HacsEnv.cginc with the four lights the shaders read (uEnvSunDir, uEnvSunColour, uEnvSkyLight, uEnvBounce) made the showcase's (its main light,
-//                         its ambient's sky and ground), the haze made URP's fog, and the sun's shadow (UNITY_LIGHT_ATTENUATION, SHADOW_ATTENUATION) URP's cascades.
+//                         its ambient's sky and ground) and the sun's shadow (UNITY_LIGHT_ATTENUATION, SHADOW_ATTENUATION) URP's cascades. The haze is the parity
+//                         air's own (its Rayleigh and haze column, the airlight lit by the showcase's sun): URP's exponential fog, the men's, takes far land whole
+//                         (the hills went flat), the air's keeps their colour under it; within the fight's few tens of metres the two agree.
 //   HacsUrpPlants.g.hlsl  HacsPlantsEnv.cginc with its clip and camera made URP's (in the shadow caster pass the clip is the light's, biased, and the cards face the sun).
 // Each twin has URP's four passes: ForwardLit (the parity fragment), ShadowCaster (the plants: the director lets the trees and rocks cast), DepthOnly, DepthNormals.
 
@@ -318,7 +320,6 @@ const LIGHTS = ['uEnvSunDir', 'uEnvSunColour', 'uEnvSkyLight', 'uEnvBounce'];
   t = mustReplace(t, /^#include "UnityCG.cginc"\n/m, '', 'its UnityCG include');
   t = mustReplace(t, '#include "HacsEnvConfig.g.cginc"', '#include "Assets/Hacs/Viewer/Shaders/HacsEnvConfig.g.cginc"', 'its config include');
   for (const u of LIGHTS) t = mustReplace(t, new RegExp(`^float3 ${u};`, 'm'), `static float3 ${u};  // (the showcase's: HacsUrpAirBegin)`, u);
-  for (const f of ['float3 envHazeWalk(', 'float3 envHazeGrain(', 'float3 envHaze(', 'float3 envHazeThrough(']) t = cut(t, f);
   t = samplers(t);
   t = mustReplace(t, /\n#endif\s*$/, `
 // ---- the showcase's side (written by showcase-shaders.mjs) -------------------------------------------------------------------------------------
@@ -331,13 +332,6 @@ void HacsUrpAirBegin()
     uEnvSkyLight = max(SampleSH(float3(0, 1, 0)), 0);
     uEnvBounce = max(SampleSH(float3(0, -1, 0)), 0);
 }
-
-// The haze is URP's fog (the look's colour and density, as every other showcase surface takes it): the share of a surface's light the fog keeps, and what it adds.
-float HacsUrpFogFactor(float distance_) { return ComputeFogFactorZ0ToFar(distance_); }
-float3 HacsUrpFogKeep(float distance_) { return MixFogColor(float3(1, 1, 1), float3(0, 0, 0), HacsUrpFogFactor(distance_)); }
-float3 envHazeGrain(float3 colour, float3 from, float3 to, float grain) { return MixFogColor(colour, (float3)unity_FogColor.rgb, HacsUrpFogFactor(length(to - from))); }
-float3 envHaze(float3 colour, float3 from, float3 to) { return envHazeGrain(colour, from, to, 0.5); }
-float3 envHazeThrough(float3 from, float3 to) { return HacsUrpFogKeep(length(to - from)); }
 
 // The sun's shadow is URP's (its cascades and soft filter), read where the fragment is: SHADOW_COORDS keeps the vertex's world position (Unity's axes), from its clip.
 float3 HacsUrpWorldFromClip(float4 clip) { float4 w = mul(UNITY_MATRIX_I_VP, clip); return w.xyz / w.w; }
@@ -356,8 +350,7 @@ half HacsUrpShadow(float3 positionWS)
 
 #endif
 `, 'its closing #endif');
-  generated['HacsUrpAir.g.hlsl'] = header('Hacs/Showcase open air: the parity air library (HacsEnv.cginc, slice L1) with the showcase\'s light, fog and shadows (slice F1).') +
-    '// (The comments above the cut haze functions are the parity\'s: here the haze is URP\'s fog, defined at the end.)\n' + t;
+  generated['HacsUrpAir.g.hlsl'] = header('Hacs/Showcase open air: the parity air library (HacsEnv.cginc, slice L1) with the showcase\'s light and shadows (slice F1).') + t;
 }
 
 {
@@ -389,24 +382,8 @@ float4 HacsPlantsClip(float3 world)
     return TransformWorldToHClip(positionWS);
 #endif
 }`, 'its config include');
-  for (const f of ['float3 HacsPlantsCamera()', 'float4 HacsPlantsClip(', 'void envHazeSplitSteps(', 'void envHazeSplit(']) t = cut(t, f);
-  t = mustReplace(t, /\n#endif\s*$/, `
-// ---- the haze once a vertex, as URP's fog: what is left of a surface's own light, and the fog's light added (world: the JS's axes) ----
-void envHazeSplitSteps(float3 world, float grain, int steps, out float3 through_, out float3 air_)
-{
-    float f = HacsUrpFogFactor(length(world - cameraPosition));
-    through_ = MixFogColor(float3(1, 1, 1), float3(0, 0, 0), f);
-    air_ = MixFogColor(float3(0, 0, 0), (float3)unity_FogColor.rgb, f);
-}
-
-void envHazeSplit(float3 world, out float3 through_, out float3 air_)
-{
-    envHazeSplitSteps(world, 0.5, (int)PL_SHADE_STEPS_TREE, through_, air_);
-}
-
-#endif
-`, 'its closing #endif');
-  generated['HacsUrpPlants.g.hlsl'] = header('Hacs/Showcase open air: the parity plants\' library (HacsPlantsEnv.cginc, slice L3) on URP\'s camera, clip and fog (slice F1).') + t;
+  for (const f of ['float3 HacsPlantsCamera()', 'float4 HacsPlantsClip(']) t = cut(t, f);
+  generated['HacsUrpPlants.g.hlsl'] = header('Hacs/Showcase open air: the parity plants\' library (HacsPlantsEnv.cginc, slice L3) on URP\'s camera and clip (slice F1).') + t;
 }
 
 // Text taken out of a shader, its common indent taken off (a block cut from its first line: the lines after it)
@@ -463,7 +440,6 @@ ${indent(lib + code)}
 `;
   const forwardPragmas = `            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
-            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
 `;
   const cull = `            Cull ${o.cull}\n`;
   return `// Hacs/Showcase/${parity}: the showcase look's twin of Hacs/${parity} (slice F1, Universal Render Pipeline), written by Tools~/showcase-shaders.mjs out of the parity shader's own

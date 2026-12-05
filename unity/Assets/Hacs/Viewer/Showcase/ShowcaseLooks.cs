@@ -47,7 +47,7 @@ namespace Hacs.Viewer.Showcase
                     };
                 case GoldenHour:
                     // golden hour on the open field (the flagship, slice F1): the place's own low sun (7 degrees on the field), warm and strong, long soft shadows, a
-                    // warm haze thick enough to lay the far hills back, the sky's light cool in the shadows
+                    // light warm fog on the men and their kit (the land and plants take the air's own haze, lit by this sun), the sky's light cool in the shadows
                     return new ShowcaseLook
                     {
                         Name = "Golden hour",
