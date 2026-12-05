@@ -4,7 +4,11 @@
 
 namespace Hacs.Sim.Body
 {
-    /// <summary>One object of a generated table. Immutable: its members are readonly (the arrays are the table's own: do not write into them).</summary>
+    /// <summary>
+    /// One object of a generated table. Immutable: its members are readonly. The arrays it hands out, and LeafBodyTables.ArmCuts / LegCuts (OrderedSets: Foundation has no
+    /// read-only view of one), are the table's own: never write into them. A caller that needs a changed table writes only on a copy of its own (the rule of Config.Clone,
+    /// Tables.With: the shared tables of a run are never written; an edit is made on a Clone and the run given the new Tables).
+    /// </summary>
     public abstract class TableObject
     {
         /// <summary>Object.keys order of this node (the source's key order).</summary>

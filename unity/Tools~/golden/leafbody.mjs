@@ -7,6 +7,9 @@
 
 import { f64, load, privateFunction, writeGolden } from './run.mjs';
 
+// The golden is the JS engine's own numbers (Math.pow, log, exp), so it is made on the pinned baseline Node only.
+if (process.version !== 'v22.23.5') throw new Error(`leafbody golden must be generated on Node v22.23.5 (the pinned baseline), not ${process.version}`);
+
 const aging = await load('src/aging.js');
 const physiology = await load('src/physiology.js');
 const maiming = await load('src/maiming.js');
