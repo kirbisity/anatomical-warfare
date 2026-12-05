@@ -1,6 +1,7 @@
 // The immutable tables of a run (ENGINE-DESIGN 1.2): one instance shared by every world of it, reached as `world.Tables`.
 // Partial: each slice that ports a module with tables adds its members in its own file and its load step to Load, in the module chain's order (design 3.3).
 using System;
+using System.Text.RegularExpressions;
 using Hacs.Sim.Foundation;
 using Hacs.Sim.Physics;
 
@@ -10,6 +11,9 @@ namespace Hacs.Sim.Engine
     {
         /// <summary>physics/config.js: WORLD, SPACING and the per-fight switches.</summary>
         public readonly Config Config;
+
+        // tools/oracle.js:112 `/^([\w/.-]+\.js):([\w.$]+)\*([-\d.e]+)$/`, with \w and \d as JS reads them (ASCII) and the end as JS's $ (\z: no newline allowed after it).
+        private const string SpecPattern = @"^([A-Za-z0-9_/.\-]+\.js):([A-Za-z0-9_.$]+)\*([\-0-9.e]+)\z";
 
         private Tables(Config config)
         {
@@ -28,14 +32,13 @@ namespace Hacs.Sim.Engine
         /// </summary>
         public Tables Perturbed(string spec)
         {
-            int colon = spec.IndexOf(':');
-            int star = spec.LastIndexOf('*');
-            if (colon < 1 || star < colon + 2 || star == spec.Length - 1) throw new ArgumentException("--perturb " + spec + ": expected module.js:TABLE.key.key*factor");
-            string module = spec.Substring(0, colon);
+            Match match = Regex.Match(spec, SpecPattern); // cold path (once per run): no cached Regex, which would be mutable static state
+            if (!match.Success) throw new ArgumentException("--perturb " + spec + ": expected module.js:TABLE.key.key*factor");
+            string module = match.Groups[1].Value;
             if (module != "physics/config.js") throw new ArgumentException("--perturb " + spec + ": " + module + " is not ported yet");
-            double factor = Js.ParseNumber(spec.Substring(star + 1));
+            double factor = Js.ToNumber(match.Groups[3].Value); // as the oracle: Number(factor), which may be NaN ("-", "1-2", "e"), and the product then NaN
             Config scaled = Config.Clone();
-            scaled.Scale(spec.Substring(colon + 1, star - colon - 1), factor);
+            scaled.Scale(match.Groups[2].Value, factor);
             return With(scaled);
         }
     }

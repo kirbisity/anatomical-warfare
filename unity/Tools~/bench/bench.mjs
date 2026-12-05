@@ -28,8 +28,29 @@ const probe = (w, s, i) => w.gravity + w.substeps * (i & 3) + w.fists.bare.radiu
 const configFile = join(dataDir, 'physics-config.json');
 const lowGravity = structuredClone(WORLD);
 lowGravity.gravity *= 0.5;
+const { MOVES, strikeTargets, moveRange } = await load('src/moves.js');
+const moveList = Object.values(MOVES).filter((move) => move.limb);
+const moveBody = { heightM: 1.8, reach: 0.75, lengths: { ankle: 0.08, shank: 0.43, thigh: 0.46, headRadius: 0.1 } };
+const moveForm = { ceiling: 1.4, kneeCeiling: 0.8, chamber: 0.6 };
 
 const workloads = {
+  // Every move with a limb, at three times (before, at and after its wind-up), for 100 aims; and its range.
+  'moves.targets': () => {
+    let sum = 0;
+    for (let round = 0; round < 100; round += 1) {
+      const aim = [0.6 + round * 0.005, 0.3 + round * 0.015, -0.2 + round * 0.004];
+      for (let i = 0; i < moveList.length; i += 1) {
+        const move = moveList[i];
+        const w = move.windup ?? 0;
+        for (const t of [0, w, w + 0.1]) {
+          const targets = strikeTargets(move, t, aim, moveBody, 0.2, moveForm);
+          for (const key of Object.keys(targets)) sum += targets[key][0] + targets[key][1] + targets[key][2];
+        }
+        sum += moveRange(move, moveBody, null);
+      }
+    }
+    return String(sum);
+  },
   'foundation.rng': () => {
     const next = seededRandom(1);
     let sum = 0;
