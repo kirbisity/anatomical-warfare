@@ -145,7 +145,7 @@ const VERSION = 11;
 /** The channels a fighter has past his particles, weapons, shield centre and horse (v6): main weapon 9, off-hand weapon 9, shield 4. */
 const ARMS_CHANNELS = 22;
 // G8: the places the viewer draws as the page does (unity/Assets/Hacs/Viewer/Place; placegeom.mjs says where each comes from in render.js).
-const PLACES_DRAWN = new Set(['ring', 'field', 'sarhu']);
+const PLACES_DRAWN = new Set(['ring', 'field', 'sarhu', 'sengoku']);
 const STEP_HZ = 60;
 const QUANTUM = 0.001;
 const CORNER_COLOURS = { red: 0xc8262c, blue: 0x2457c5 };
@@ -232,12 +232,21 @@ export function fights(S) {
       place: 'field',
       make: plain(() => S.createWorld([{ inputs: structuredClone(S.cases.WARRIOR.get('plate')), corner: 'red' }, { inputs: structuredClone(S.cases.WARRIOR.get('tosei')), corner: 'blue' }], { seed: 7, arena: { halfX: 40, halfZ: 24 }, place: 'field' })),
     },
+    // The duel again (same two men, seed 7) in Sekigahara's wood in mist, the place 'sengoku': the page stands a duel on PLACE_ARENAS.sengoku, the clearing's 11 by 7 m
+    // (props/arenasize.js; main.js:5880 createWorld({ arena: PLACE_ARENAS[place], place })), and the world's place stands the men on the clearing's lie (env/lie.js).
+    // Not in PILOTS (no golden reads it): in REPLAYS.
+    'duel-sengoku': {
+      title: "Duel in Sekigahara's wood in mist: plate knight against a Tosei samurai (the same duel, seed 7, in the sengoku clearing)",
+      steps: 900,
+      place: 'sengoku',
+      make: plain(() => S.createWorld([{ inputs: structuredClone(S.cases.WARRIOR.get('plate')), corner: 'red' }, { inputs: structuredClone(S.cases.WARRIOR.get('tosei')), corner: 'blue' }], { seed: 7, arena: { halfX: 11, halfZ: 7 }, place: 'sengoku' })),
+    },
   };
 }
 
 export const PILOTS = ['duel', 'staff', '2v2', 'mounted', 'sarhu60'];
 /** Every replay the recorder keeps: the pilots (the goldens' set) and the duel on the field. */
-export const REPLAYS = [...PILOTS, 'duel-field'];
+export const REPLAYS = [...PILOTS, 'duel-field', 'duel-sengoku'];
 
 // ---- What is drawn --------------------------------------------------------------------------------------------------------------
 
