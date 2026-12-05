@@ -19,7 +19,9 @@ namespace Hacs.Viewer
     public sealed class RecordedJsFrames : IFrameSource
     {
         /// <summary>The version written now; <see cref="OldestVersion"/> is read too.</summary>
-        public const int Version = 6, OldestVersion = 1;
+        public const int Version = 7, OldestVersion = 1;
+        /// <summary>The version that added the FACE block (slice G5a).</summary>
+        public const int FaceVersion = 7;
         /// <summary>HRPL v4's pose channels, in metres, radians or cycles (unity/Tools~/horserecord.mjs POSE_QUANTUM): a float32 constant, as the reader multiplies.</summary>
         public const float PoseQuantum = 0.001f;
         public const int KeyEvery = 32;
@@ -208,6 +210,28 @@ namespace Hacs.Viewer
                     horse.Caparison = r.U8();
                     horse.Robot = r.U8() != 0;
                     horse.Gallop = r.F32();
+                }
+                if (version >= FaceVersion && info.Body != null)
+                {
+                    // FACE (v7): his headgear's flags, the morph's inputs, and his cast
+                    var face = new FaceRecord { HelmKind = r.Str(), HelmFlags = r.U8() };
+                    for (int k = 0; k < 6; k++) face.Morph[k] = r.F64();
+                    if (r.U8() != 0)
+                    {
+                        var cast = new FaceCast { Face = r.U16(), Skin = r.Argb(), Hair = r.Argb(), Paint = r.Argb() };
+                        for (int k = 0; k < 3; k++) cast.Jitter[k] = r.F64();
+                        for (int k = 0; k < 6; k++) cast.Detail[k] = r.F64();
+                        cast.Age = r.F64();
+                        cast.HairStyle = r.Str();
+                        cast.FacialHair = r.Str();
+                        cast.HairLength = r.Str();
+                        cast.HairScalp = r.Str();
+                        cast.HairStubble = r.F64();
+                        face.Cast = cast;
+                        // the body, hands and neck are drawn in the cast's skin
+                        info.Skin = cast.Skin;
+                    }
+                    info.Body.Face = face;
                 }
                 _fighters[i] = info;
                 _channelStart[i + 1] = _channelStart[i] + ParticleChannels + 6 + 6 + 3 + (info.Horse?.FloatCount ?? 0) + (version >= ArmsVersion ? ArmsChannels : 0);

@@ -12,7 +12,17 @@
 //   node unity/Tools~/replay.mjs --fight duel --hash recorded|plain   that hash alone, of a recorded or an unrecorded run
 //   node unity/Tools~/replay.mjs --list               the fights
 //
-// ---- HRPL format, version 6 (v5 to v1 below it) ------------------------------------------------------------------------------
+// ---- HRPL format, version 7 (v6 to v1 below it) ------------------------------------------------------------------------------
+// Version 7 (slice G5a, heads and photo faces; the lead renumbers at merge) is version 6 with each fighter's FACE block after his HORSE
+// block (the last of his header): facerecord.mjs says what each field is. str helm kind ('' none), u8 helm flags (1 closed, 2 hides the
+// hair, 4 shows the beard, 8 open face), f64 morph[6] (facemorph.js faceMorphWeights' inputs: bmi, smi, bodyFat, exercise, frame, age),
+// u8 cast (0: no photo face, nothing follows; else) u16 face (the index in assets/faces/manifest.json's faces), u32 skin, u32 hair, u32
+// paint (the scalp's colour: the look's hairColor else the hair) ARGB, f64 jitter[3] (width, eyeRow, mouthRow), f64 detail[6] (seed,
+// stubble, freckles, moles, redness, wrinkles), f64 age, str hairStyle, str facialHair, str hairLength, str hairScalp, f64 hairStubble
+// (-1 none). The cast is photoFaceFor's, dealt in the page's own order (main.js rebuildViews: the leads first), never recomputed.
+// A v6 or older file has none: its men are drawn as G1 drew them, with the look's skin.
+//
+// ---- version 6 ---------------------------------------------------------------------------------------------------------------
 // Version 6 (slice G6, weapons and shields) is version 5 with a SHIELDS table after WEAPONS and, in each frame after the horse, the ARMS
 // channels (below): where src/weaponview.js updateArms puts each weapon and the shield. Files of versions 1 to 5 are still read; their
 // weapons and shields are drawn as G1 drew them. A fighter's channel count is 45 + 6 + 6 + 3 + horse (horse: 16 more in v4+) (+ 22 in v6).
@@ -89,8 +99,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { baseRecord, baseRecordSource, baseScalars, bodyRecord, bodyRecordSource, crowdTemplates, drawnInFull } from './bodyrecord.mjs';
+import { baseRecord, baseRecordSource, baseScalars, bodyRecord, bodyRecordSource, CROWD_DRAWING, crowdTemplates, drawnInFull } from './bodyrecord.mjs';
 import { horsePose, horseRecord } from './horserecord.mjs';
+import { faceRecordSource, faceRecords, writeFace } from './facerecord.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
@@ -101,7 +112,7 @@ const argument = (name) => {
   return at >= 0 ? process.argv[at + 1] : undefined;
 };
 
-const VERSION = 6;
+const VERSION = 7;
 /** The channels a fighter has past his particles, weapons, shield centre and horse (v6): main weapon 9, off-hand weapon 9, shield 4. */
 const ARMS_CHANNELS = 22;
 // G8: the places the viewer draws as the page does (unity/Assets/Hacs/Viewer/Place; placegeom.mjs says where each comes from in render.js).
@@ -304,8 +315,10 @@ async function loadSource() {
     const rig = await import('../../src/rig.js');
     return { updateArms: weaponview.updateArms, boneFrames: rig.boneFrames, coherentFrames: rig.coherentFrames, PARTICLES: body.PARTICLES };
   });
+  // (G5a: the photo faces' cast and what the heads need: facerecord.mjs. It wants the page's globals while it imports and while it runs.)
+  const faceSource = await withPage(() => faceRecordSource((path) => import(new URL(`../../${path}`, import.meta.url).href)));
   S_outfitOf = outfits.outfitOf;
-  return { ...S, outfitOf: outfits.outfitOf, lookSkinHex: skin.lookSkinHex, P: body.P, bodyRecord: record, baseSource, arms };
+  return { ...S, outfitOf: outfits.outfitOf, lookSkinHex: skin.lookSkinHex, P: body.P, bodyRecord: record, baseSource, arms, faceSource };
 }
 
 const lite = await import('./threelite.mjs');
@@ -413,6 +426,10 @@ function record(S, key, { steps, men }) {
   const templates = crowdTemplates(S.bodyRecord, world.fighters);
   const full = drawnInFull(S.bodyRecord, world.fighters);
   const infos = world.fighters.map((fighter, index) => fighterInfo(S, fighter, horses[index], templates[index], full[index]));
+  // (G5a, v7: each man's FACE record, cast in the page's order: main.js rebuildViews. facerecord.mjs.)
+  const leads = new Set(['red', 'blue'].map((corner) => S.bodyRecord.leadOf(world.fighters, corner, 0)?.id));
+  const faces = withPageSync(() => faceRecords(S.faceSource, world.fighters, { crowd: world.fighters.length > CROWD_DRAWING, leads }));
+  faces.forEach((face, index) => { infos[index].face = face; });
   const table = { keys: [], entries: [] };
   // the shields held (a kind and the paint it takes: weaponview.js drawMounted), in the order first seen
   const shields = { keys: [], entries: [] };
@@ -619,6 +636,8 @@ function record(S, key, { steps, men }) {
       out.u8(h.robot);
       out.f32(h.gallop);
     }
+    // FACE (v7, facerecord.mjs)
+    writeFace(out, info.face);
   }
   const frameBytes = body.done();
   out.room(frameBytes.length);
