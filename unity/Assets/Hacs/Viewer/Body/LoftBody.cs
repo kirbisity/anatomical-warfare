@@ -386,7 +386,7 @@ namespace Hacs.Viewer
         /// bodymesh.js skinWeightsSteps: up to four bones a vertex, by inverse distance (to the sixth) to each bone's segment, a limb bone only
         /// on its own side (past 2 cm of the middle), only the bones the vertex is allowed (<paramref name="allowed"/>: one of the lists above).
         /// </summary>
-        private static void SkinWeights(float[] positions, BoneFrame[] frames, List<int> allowed, int[] skinIndex, float[] skinWeight)
+        internal static void SkinWeights(float[] positions, BoneFrame[] frames, List<int> allowed, int[] skinIndex, float[] skinWeight)
         {
             int count = positions.Length / 3;
             var scores = new double[Rig.BoneCount];

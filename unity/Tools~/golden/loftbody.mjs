@@ -376,7 +376,8 @@ function make() {
 const skinTones = await load('src/skintones.js');
 const text = make();
 if (process.argv.includes('--check')) {
-  const same = existsSync(OUT) && readFileSync(OUT, 'utf8') === text;
+  // (Ignoring line endings: the repo checks out CRLF on Windows, as genfile.mjs does.)
+  const same = existsSync(OUT) && readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') === text.replace(/\r\n/g, '\n');
   console.log(`loftbody.json: ${text.length} bytes, ${same ? 'the same as the file on disk' : 'DIFFERENT or missing'}`);
   process.exit(same ? 0 : 1);
 }

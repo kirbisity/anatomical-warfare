@@ -78,3 +78,104 @@ export function crowdTemplates(R, fighters) {
     return first.get(key);
   });
 }
+
+// ---- The base body's record (slice G3: unity/Assets/Hacs/Viewer/Body/BaseBody.cs, HRPL v3's BASE block) ---------------------------------------
+//
+// What the C# base body needs of a man that the loft's ring makers hold (sculpt.js, skinrules.js: not ported), each the source's own
+// expression (src/loftbody.js :6175 addBaseSkin's arguments, :3384-3395, :3450-3495; src/basebody.js):
+//   rings        loftbody.js :5131-6118 baseParts: each skin part's [depth, width, offset] at the 65 stops of its span (basebody.js
+//                placeBaseBody's ringRows; the span is the baked rig's: gen-basebody.mjs), part by part in the baked order
+//   relief       addBaseSkin :3385-3389: how much of the modelled muscle relief each part shows (1 all, 0 none), by part
+//   armForms     baseArmForms :3463-3465: muscle and bony heights (m) of the upper arm and the forearm: [upper m, upper j, fore m, fore j]
+//   shoulderKeep addBaseSkin :3392
+//   starve       basebody.js baseStarvation; waste baseWasting; neckGirth baseNeckGirth; family baseFamilyWeights (7, BASE_BODY.family.builds'
+//                order); across, apart baseFrame (:3291); wristToFist body.lengths.wristToFist
+// A man drawn in full only (a crowd man is drawn on the loft's crowd skin in this slice).
+
+/**
+ * src/loftbody.js with one condition changed, loaded from a temporary copy (src/ is not touched): a build asked `base: { measure: true,
+ * parts: true }` stops where `measure` stops (loftbody.js :6173, the rings known) but with the base mesh's joints (baseBindJoints) in place,
+ * as a real base build has them. `measure` alone (baseRigOf's, for the reference body) leaves them out and builds the rings on the rig's own
+ * straight A-pose; a fighter's real rings are on the model's joints (:4988-4994), which no exported function returns. Only :4944 differs.
+ */
+async function loftWithParts(load) {
+  const { readFileSync, writeFileSync, mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { pathToFileURL } = await import('node:url');
+  const here = (await import('node:url')).fileURLToPath(import.meta.url);
+  const src = join(here, '..', '..', '..', 'src');
+  let text = readFileSync(join(src, 'loftbody.js'), 'utf8');
+  const from = 'const baseRig = base && !base.measure ? baseRigOf(';
+  if (!text.includes(from)) throw new Error('src/loftbody.js :4944 has changed');
+  text = text.replace(from, 'const baseRig = base && (!base.measure || base.parts) ? baseRigOf(');
+  // `base.skipFit`: the base skin as it is placed (loftbody.js :6175), before the clothes are fitted over it (:6176 fitClothToBase moves
+  // the skin's points where cloth lies on them: the wardrobe slice's).
+  const fit = '    fitClothToBase(mesh, baseParts, armoured);';
+  if (!text.includes(fit)) throw new Error('src/loftbody.js :6176 has changed');
+  text = text.replace(fit, '    if (!base.skipFit) fitClothToBase(mesh, baseParts, armoured);');
+  text = text.replaceAll(/from '\.\//g, `from '${pathToFileURL(src).href}/`);
+  const file = join(mkdtempSync(join(tmpdir(), 'hacs-loft-')), 'loftbody-parts.mjs');
+  writeFileSync(file, text, 'utf8');
+  return import(pathToFileURL(file).href);
+}
+
+/** The modules the base record reads. */
+export async function baseRecordSource(load) {
+  const loft = await load('src/loftbody.js');
+  const parts = await loftWithParts(load);
+  const base = await load('src/basebody.js');
+  const sculpt = await load('src/sculpt.js');
+  const rules = await load('src/skinrules.js');
+  return { ...loft, buildLoftBodyWithParts: parts.buildLoftBody, BASE_BODY: base.BASE_BODY, baseStarvation: base.baseStarvation, sculptTraits: sculpt.sculptTraits, SCULPT: sculpt.SCULPT, rulesTraits: rules.rulesTraits };
+}
+
+/** The rings' stops along a part (basebody.js BASE_BODY.stops). */
+const STOPS = 64;
+const TRAIT_OF = { trunk: 'trunk', neck: 'trunk', Upper: 'arm', Fore: 'fore', Thigh: 'thigh', Shin: 'shank' };
+
+/** A man's base record: { apart, across, wristToFist, starve, waste, neckGirth, shoulderKeep, family[7], relief[10], armForms[4], rings[10 * 65 * 3] }. */
+export function baseRecord(B, body) {
+  const sex = body.inputs.sex === 'female' ? 'female' : 'male';
+  const rig = B.baseRigOf(sex, false);
+  const options = B.baseLoftOptions(false);
+  const { baseParts } = B.buildLoftBodyWithParts(body, { ...options, base: { measure: true, parts: true } });
+  const breadth = B.BASE_BODY.family.use ? B.baseFrame(body, rig.height) : { apart: 1, across: 1 };
+  const traits = B.sculptTraits(body);
+  const smooth = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+  const definedBy = (fat) => smooth(B.SCULPT.definedFrom, B.SCULPT.definedTo, fat);
+  const relief = rig.names.map((name) => {
+    const key = TRAIT_OF[name] ?? TRAIT_OF[name.slice(1)];
+    const modelled = definedBy(rig.refTraits[key].fat);
+    return modelled <= 0 ? 1 : Math.min(1, definedBy(traits[key].fat) / modelled);
+  });
+  const rules = B.rulesTraits(body);
+  const shoulderKeep = Math.min(1, rules.dev * rules.traits.arm.lean * Math.min(1, Math.max(0, (0.016 - rules.traits.arm.fat) / 0.011)));
+  const spec = B.LOFT.armForms;
+  const carried = spec.carried[sex];
+  const shows = (R, key) => ({ muscle: R.dev * R.traits[key].lean * smooth(0.016, 0.005, R.traits[key].fat), bony: R.traits[key].bony });
+  const own = { upper: shows(rules, 'arm'), fore: shows(rules, 'fore') };
+  const ref = { upper: shows(rig.refRules, 'arm'), fore: shows(rig.refRules, 'fore') };
+  const armForms = ['upper', 'fore'].flatMap((kind) => [spec.muscle * (own[kind].muscle - carried.muscle * ref[kind].muscle), spec.joint * (own[kind].bony - carried.joint * ref[kind].bony)]);
+  const rings = rig.names.flatMap((name) => {
+    const part = baseParts[name];
+    const [from, to] = rig.spans[name];
+    return Array.from({ length: STOPS + 1 }, (_, index) => {
+      const t = from + ((to - from) * index) / STOPS;
+      return [part.depth(t), part.width(t), part.offset(t)];
+    }).flat();
+  });
+  return {
+    apart: breadth.apart,
+    across: breadth.across,
+    wristToFist: body.lengths.wristToFist,
+    starve: B.baseStarvation(body),
+    waste: B.baseWasting(body),
+    neckGirth: B.baseNeckGirth(body),
+    shoulderKeep,
+    family: B.baseFamilyWeights(body, rig.height),
+    relief,
+    armForms,
+    rings,
+  };
+}
