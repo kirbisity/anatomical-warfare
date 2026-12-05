@@ -132,6 +132,19 @@ namespace Hacs.Menu.Tests
         }
 
         [Test]
+        public void StyleIsTheIconsSharedSvgAttributes()
+        {
+            var style = IconSet.FromJson(TestData.Read("icons.json")).Style;
+            Assert.That(style.ViewBox, Is.EqualTo(24f));
+            Assert.That(style.Fill, Is.EqualTo("none"));
+            Assert.That(style.Stroke, Is.EqualTo("currentColor"));
+            Assert.That(style.StrokeWidth, Is.EqualTo(1.5f));
+            Assert.That(style.LineCap, Is.EqualTo("round"));
+            Assert.That(style.LineJoin, Is.EqualTo("round"));
+            Assert.That(IconSet.FromJson(TestData.Read("icons.json")).Emblem.LineCap, Is.EqualTo("round"));
+        }
+
+        [Test]
         public void EmblemLoads()
         {
             var e = IconSet.FromJson(TestData.Read("icons.json")).Emblem;
