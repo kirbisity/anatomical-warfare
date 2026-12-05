@@ -13,14 +13,18 @@ Shader "Hacs/Skinned"
     {
         Tags { "RenderType" = "Opaque" }
         CGPROGRAM
-        #pragma surface surf Lambert vertex:vert addshadow fullforwardshadows
+        #pragma surface surf HacsLambert vertex:vert addshadow fullforwardshadows finalcolor:hacsFinal exclude_path:deferred exclude_path:prepass
         #pragma multi_compile_instancing
         #pragma target 4.5
+        #include "HacsEnvLit.cginc"
 
         struct Input
         {
             float3 worldPos;
         };
+
+        // the official look's haze (HacsEnvLit.cginc; the classic look: unchanged)
+        void hacsFinal(Input IN, SurfaceOutput o, inout fixed4 color) { HACS_FINAL(color, IN.worldPos); }
 
         UNITY_INSTANCING_BUFFER_START(Props)
             UNITY_DEFINE_INSTANCED_PROP(fixed4, _Color)

@@ -39,23 +39,36 @@ namespace Hacs.Viewer.Editor
             viewer.ViewCamera.aspect = Width / (float)Height;
             string[] catalogue = FightKeys(viewer);
             // one shot per editor tick: Graphics.DrawMeshInstanced queues until the end of the tick, and a second DrawFrame in the same tick would show both
-            var shots = new System.Collections.Generic.Queue<(string Fight, int Frame)>();
+            // (slice L1: each shot in both looks, -look official|classic for one; and a close shot of the mounted fight and of Sarhu, the camera's zoom 0.35)
+            string only = Argument("-look");
+            var shots = new System.Collections.Generic.Queue<(string Fight, int Frame, bool Official, float Zoom)>();
             foreach (var (fight, frames) in Shots)
             {
                 if (Array.IndexOf(catalogue, fight) < 0) { Debug.LogWarning("[capture] no replay " + fight); continue; }
-                foreach (int frame in frames) shots.Enqueue((fight, frame));
+                if (Argument("-fight") != null && Argument("-fight") != fight) continue;
+                foreach (bool official in new[] { true, false })
+                {
+                    if (only != null && (only == "official") != official) continue;
+                    foreach (int frame in frames) shots.Enqueue((fight, frame, official, 1f));
+                    if (fight == "mounted") shots.Enqueue((fight, frames[frames.Length - 1], official, 0.35f));
+                    if (fight == "sarhu60") shots.Enqueue((fight, 420, official, 0.35f));
+                }
             }
             string open = null;
+            bool? looked = null;
             RunPerTick(() =>
             {
                 if (shots.Count == 0) { viewer.ViewCamera.targetTexture = null; target.Release(); return false; }
-                var (fight, frame) = shots.Dequeue();
-                if (open != fight) { viewer.Open(Array.IndexOf(catalogue, fight)); viewer.Playback.Playing = false; open = fight; }
+                var (fight, frame, official, zoom) = shots.Dequeue();
+                if (open != fight) { viewer.Open(Array.IndexOf(catalogue, fight)); viewer.Playback.Playing = false; open = fight; looked = viewer.Official; }
+                if (looked != official) { viewer.Official = official; looked = official; }
                 // as if played to it: the camera has eased along; here, put on the fight at once (a scrub's)
                 viewer.Playback.SeekFrame(frame);
+                viewer.Rig.Reset();
+                if (zoom != 1f) viewer.Rig.ZoomBy(zoom);
                 viewer.SnapCamera();
                 Texture2D shot = Render(viewer, target);
-                string path = Path.Combine(outDir, fight + "-f" + frame + "-" + Width + "x" + Height + ".png");
+                string path = Path.Combine(outDir, fight + "-f" + frame + (zoom != 1f ? "-close" : "") + "-" + (official ? "official" : "classic") + "-" + Width + "x" + Height + ".png");
                 File.WriteAllBytes(path, shot.EncodeToPNG());
                 Debug.Log("[capture] " + path + " (" + viewer.Bodies.Instances + " bodies in " + viewer.Bodies.Calls + " calls, " + viewer.Figures.Instances + " pieces in " + viewer.Figures.Calls + " calls)");
                 UnityEngine.Object.DestroyImmediate(shot);
@@ -100,6 +113,7 @@ namespace Hacs.Viewer.Editor
             var source = RecordedJsFrames.FromFile(file);
             double loadMs = timer.Elapsed.TotalMilliseconds;
             timer.Restart();
+            if (Argument("-look") != null) viewer.Official = Argument("-look") == "official";
             viewer.Open(source);
             double buildMs = timer.Elapsed.TotalMilliseconds;
             viewer.Playback.Playing = false;
@@ -148,7 +162,7 @@ namespace Hacs.Viewer.Editor
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.OpenScene(ViewerSceneBuilder.ScenePath);
             var viewer = UnityEngine.Object.FindAnyObjectByType<BattleViewer>() ?? throw new InvalidOperationException("no BattleViewer in " + ViewerSceneBuilder.ScenePath);
-            foreach (string name in new[] { BattleViewer.InstancedShader, BattleViewer.SkinnedShader })
+            foreach (string name in new[] { BattleViewer.InstancedShader, BattleViewer.SkinnedShader, "Hacs/SkyEnv", "Hacs/EnvPost", "Hacs/SteelCube" })
             {
                 Shader shader = Shader.Find(name) ?? throw new InvalidOperationException("shader " + name + " is missing");
                 if (!ShaderUtil.ShaderHasError(shader)) continue;

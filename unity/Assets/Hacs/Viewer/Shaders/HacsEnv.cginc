@@ -171,16 +171,16 @@ float envBoughs(float2 xz)
 }
 
 // point: JS space.
-float3 envSunwardOver(float3 point, float spread)
+float3 envSunwardOver(float3 pt, float spread)
 {
-    float2 at = point.xz / HACS_MAP_SPAN + 0.5;
+    float2 at = pt.xz / HACS_MAP_SPAN + 0.5;
     float2 out_ = abs(at - 0.5);
     if (max(out_.x, out_.y) > 0.49) return float3(1.0, 1.0, 1.0);
     float4 land = tex2Dlod(uEnvMap, float4(at, 0, 0));
-    float above = max(point.y - land.r, 0.0);
+    float above = max(pt.y - land.r, 0.0);
     float level = length(uEnvSunDir.xz);
     float2 lean = uEnvSunDir.xz / max(level, 1e-4) * min(HACS_SLANT_MOST, level / max(uEnvSunDir.y, 1e-3));
-    float2 foot = point.xz - lean * above + uEnvShadeSway;
+    float2 foot = pt.xz - lean * above + uEnvShadeSway;
     float4 over = envCoverRead(foot / HACS_MAP_SPAN + 0.5, spread);
     float open = HacsSmooth(uEnvShade.y, uEnvShade.z, above);
     float deep = over.g * (1.0 - open);
@@ -195,17 +195,17 @@ float3 envSunwardOver(float3 point, float spread)
     return float3(crowns, lerp(over.b, 1.0, max(open, clear)), land.b);
 }
 
-float3 envSunward(float3 point) { return envSunwardOver(point, 0.0); }
+float3 envSunward(float3 pt) { return envSunwardOver(pt, 0.0); }
 
-// The share of the sun on a point in the air seen from eye (JS space): the cloud over it and what stands sunward of it. (A place's own sun map is left out.)
-float envAirSunOver(float3 point, float3 eye, float spread)
+// The share of the sun on a pt in the air seen from eye (JS space): the cloud over it and what stands sunward of it. (A place's own sun map is left out.)
+float envAirSunOver(float3 pt, float3 eye, float spread)
 {
-    if (point.y >= uEnvCloud.w) return 1.0;
-    float3 past = envSunwardOver(point, spread);
-    return envSunShare(lerp(point, eye, uEnvCloudForm.w)) * past.x * past.y * past.z;
+    if (pt.y >= uEnvCloud.w) return 1.0;
+    float3 past = envSunwardOver(pt, spread);
+    return envSunShare(lerp(pt, eye, uEnvCloudForm.w)) * past.x * past.y * past.z;
 }
 
-float envAirSun(float3 point) { return envAirSunOver(point, point, 0.0); }
+float envAirSun(float3 pt) { return envAirSunOver(pt, pt, 0.0); }
 
 // The mean share of the sun on the air along a sight line (JS space: from, ray), depth what the haze takes over it.
 float envAirWalk(float3 from, float3 ray, float depth, float grain, int steps)

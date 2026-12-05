@@ -34,6 +34,9 @@ namespace Hacs.Viewer
         // the places' ground, overlay and sky (slice G8: Hacs/Ground, Hacs/Overlay, Hacs/Sky)
         [SerializeField] private Material groundMaterial, overlayMaterial, skyMaterial;
         [SerializeField] private Material horseMaterial;
+        // (slice L1: the official look, the open air's sky, haze and film and the probe-lite light rig, is the default; L switches to the classic one)
+        [SerializeField] private bool official = true;
+        [SerializeField] private Shader[] envShaders = Array.Empty<Shader>();
 
         private readonly Playback _playback = new Playback();
         private readonly OrbitRig _rig = new OrbitRig();
@@ -92,6 +95,9 @@ namespace Hacs.Viewer
             overlayMaterial = overlay;
             skyMaterial = sky;
         }
+        /// <summary>The official look's shaders (slice L1: Hacs/SkyEnv, Hacs/EnvPost, Hacs/SteelCube), held so that a player build has them (the rig finds them by name).</summary>
+        public void ConfigureEnv(Shader[] shaders) => envShaders = shaders;
+
         /// <summary>The horses' material (slice G7: Hacs/SkinnedHorse), kept apart from <see cref="Configure"/>.</summary>
         public void ConfigureHorses(Material mat) => horseMaterial = mat;
 
@@ -122,7 +128,7 @@ namespace Hacs.Viewer
             }
             _figures = new FigureRenderer(material, true, arms);
             _bodies = new BodyRenderer(skinMaterial);
-            _arena = new ArenaView(transform, material, groundMaterial, overlayMaterial, skyMaterial);
+            _arena = new ArenaView(transform, material, groundMaterial, overlayMaterial, skyMaterial) { Official = official };
             if (horseMaterial == null) horseMaterial = new Material(FindShader(HorseShader));
             horseMaterial.enableInstancing = true;
             _horses = new HorseRenderer(horseMaterial);
@@ -236,9 +242,26 @@ namespace Hacs.Viewer
             _snap = false;
             _rig.Place(viewCamera.transform);
             _arena.Follow(viewCamera.transform.position);
+            _arena.UpdateAir(viewCamera, frame * (double)_source.FrameSeconds);
             _bodies.Draw(_source, _mix, viewCamera);
             _horses.Draw(_source, _bodies.Posed, _bodies, _a.Frame);
             _figures.Draw(_source, _bodies.Posed, _bodies, _horses);
+        }
+
+        /// <summary>The official look (true) or the classic one: the place is built and lit again at once.</summary>
+        public bool Official
+        {
+            get => _arena != null ? _arena.Official : official;
+            set
+            {
+                official = value;
+                if (_arena == null) return;
+                _arena.Official = value;
+                if (_source == null) return;
+                _arena.Build(_source.Arena);
+                if (!_arena.ApplyLight(viewCamera)) return;
+                _arena.Follow(viewCamera.transform.position);
+            }
         }
 
         /// <summary>The camera put on the fight at once, as a new fight's (the captures use it after a seek).</summary>
@@ -319,6 +342,7 @@ namespace Hacs.Viewer
                 case KeyCode.F: _rig.Follow = !_rig.Follow; e.Use(); break;
                 case KeyCode.Home: _rig.Reset(); _snap = true; e.Use(); break;
                 case KeyCode.T: _showTicker = !_showTicker; e.Use(); break;
+                case KeyCode.L: Official = !Official; e.Use(); break;
                 case KeyCode.Tab: if (replays.Length > 0) Open((_current + 1) % replays.Length); e.Use(); break;
             }
         }

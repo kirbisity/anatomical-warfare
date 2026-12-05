@@ -60,6 +60,13 @@ namespace Hacs.Viewer.Env
         public Dictionary<string, EnvPlace> Days, Variants;
     }
 
+    /// <summary>wind.js PLACE_WIND, as placeWind gives it: the unit way (x, z) the wind blows, its speed (m/s) and gustiness (0..1).</summary>
+    public sealed class EnvWind
+    {
+        public string Key;
+        public double X, Z, Speed, Gust;
+    }
+
     /// <summary>probe-lite.js PROBE_LITE_SKIES: one kind of sky (display colours).</summary>
     public sealed class ProbeSky
     {

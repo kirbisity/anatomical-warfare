@@ -265,6 +265,40 @@ namespace Hacs.Viewer.Env
             new EnvPlace { Key = "pearlRiver", Own = false, Weather = "clear", OwnWeather = new EnvWeather { Name = "clear", Grade = new EnvGrade { Ev = null, Contrast = 1.32, Saturation = 1.04, White = null, Warmth = 0.02, Split = 0.08, Bloom = 1.3, BloomFrom = null }, Fine = 1.3, Cover = null, Deck = null, Gloom = 0.0, Sun = 1.0, Visibility = null, HazeHeight = null, Wind = 1.0, Gust = 0.0, Wet = 0.0, Snow = 0.0, Tint = null, Glare = null, Beam = null, Shafts = null, FallKind = null, FallShare = null, FallUnder = null, FallLeast = null, FallThick = null }, SunAzimuth = -2.2, SunElevation = 58.0, AirVisibility = 9000.0, AirHazeHeight = 800.0, CloudCover = 0.38, CloudDeck = null, MeterSky = null, MeterAlbedo = null, MeterFrame = null, GroundAlbedo = null, GroundCast = new double[] { 1.06, 0.98, 0.92 }, Night = null, OtherThan = null, Other = null, Days = null, Variants = null },
         };
 
+        /// <summary>wind.js PLACE_WIND: each place's own wind (the unit way it blows as placeWind gives it, its speed m/s and its gustiness).</summary>
+        public static readonly EnvWind[] Winds =
+        {
+            new EnvWind { Key = "ring", X = 1.0, Z = 0.0, Speed = 0.0, Gust = 0.0 },
+            new EnvWind { Key = "stadium", X = 1.0, Z = 0.0, Speed = 0.0, Gust = 0.0 },
+            new EnvWind { Key = "subway", X = 1.0, Z = 0.0, Speed = 0.3, Gust = 0.6 },
+            new EnvWind { Key = "colosseum", X = 0.9403762257505053, Z = 0.3401360816544381, Speed = 2.0, Gust = 0.35 },
+            new EnvWind { Key = "meadow", X = 0.9403762257505053, Z = 0.3401360816544381, Speed = 2.5, Gust = 0.4 },
+            new EnvWind { Key = "town", X = 0.8, Z = 0.6, Speed = 1.5, Gust = 0.35 },
+            new EnvWind { Key = "port", X = 0.9230769230769231, Z = -0.3846153846153847, Speed = 4.0, Gust = 0.4 },
+            new EnvWind { Key = "sengoku", X = 0.9403762257505053, Z = 0.3401360816544381, Speed = 2.0, Gust = 0.35 },
+            new EnvWind { Key = "plain", X = 0.9403762257505053, Z = -0.3401360816544381, Speed = 3.0, Gust = 0.35 },
+            new EnvWind { Key = "field", X = 0.9403762257505053, Z = 0.3401360816544381, Speed = 7.0, Gust = 0.55 },
+            new EnvWind { Key = "coastFort", X = 0.3011313679370974, Z = -0.9535826651341417, Speed = 4.5, Gust = 0.3 },
+            new EnvWind { Key = "coastVillage", X = 0.3011313679370974, Z = -0.9535826651341417, Speed = 4.5, Gust = 0.3 },
+            new EnvWind { Key = "hospitallerFort", X = 0.39872611141445, Z = 0.917070056253235, Speed = 3.0, Gust = 0.25 },
+            new EnvWind { Key = "jiangnan", X = 0.9403762257505053, Z = 0.3401360816544381, Speed = 1.2, Gust = 0.3 },
+            new EnvWind { Key = "canaltown", X = 0.9887155042247666, Z = 0.14980537942799493, Speed = 1.4, Gust = 0.3 },
+            new EnvWind { Key = "pyongyang", X = 0.8, Z = 0.6, Speed = 4.0, Gust = 0.5 },
+            new EnvWind { Key = "pyongyangtown", X = 0.8, Z = 0.6, Speed = 4.0, Gust = 0.5 },
+            new EnvWind { Key = "cajamarca", X = -0.8, Z = 0.6, Speed = 2.5, Gust = 0.35 },
+            new EnvWind { Key = "edoMansion", X = 0.8, Z = 0.6, Speed = 0.8, Gust = 0.2 },
+            new EnvWind { Key = "mobei", X = 0.9403762257505053, Z = 0.3401360816544381, Speed = 6.0, Gust = 0.45 },
+            new EnvWind { Key = "catalaunian", X = 0.9403762257505053, Z = 0.3401360816544381, Speed = 2.0, Gust = 0.3 },
+            new EnvWind { Key = "sarhu", X = 0.9403762257505053, Z = 0.3401360816544381, Speed = 4.0, Gust = 0.4 },
+            new EnvWind { Key = "carrhae", X = 0.8, Z = -0.6, Speed = 3.0, Gust = 0.4 },
+            new EnvWind { Key = "agincourt", X = 0.9403762257505053, Z = 0.3401360816544381, Speed = 3.0, Gust = 0.35 },
+            new EnvWind { Key = "lastgate", X = 0.9403762257505053, Z = 0.3401360816544381, Speed = 1.0, Gust = 0.3 },
+            new EnvWind { Key = "cerignola", X = 0.9403762257505053, Z = 0.3401360816544381, Speed = 2.0, Gust = 0.3 },
+            new EnvWind { Key = "pearlRiver", X = 0.8, Z = 0.6, Speed = 1.6, Gust = 0.3 },
+            new EnvWind { Key = "stage", X = 0.9403762257505053, Z = 0.3401360816544381, Speed = 3.0, Gust = 0.3 },
+            new EnvWind { Key = "dunnottar", X = 0.9161573349021892, Z = -0.40081883401970775, Speed = 6.0, Gust = 0.4 },
+        };
+
         public static readonly ProbeSky[] Skies =
         {
             new ProbeSky { Name = "day", Zenith = new double[] { 0.2, 0.42, 0.82 }, Horizon = new double[] { 0.8, 0.88, 0.96 }, Haze = new double[] { 0.96, 0.93, 0.86 }, SunColour = new double[] { 1.0, 0.93, 0.78 }, Ground = new double[] { 0.3, 0.27, 0.2 }, GroundHaze = false },

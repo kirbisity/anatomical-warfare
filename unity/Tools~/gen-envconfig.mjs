@@ -11,6 +11,7 @@ import { CHECK, writeGeneratedFile } from './genfile.mjs';
 import { load, root } from './golden/run.mjs';
 
 const { ENV, ENV_WEATHER, PLACE_ENV, ENV_PLACE_PLAIN } = await load('src/env/config.js');
+const { PLACE_WIND } = await load('src/wind.js');
 
 const cs = join(root, 'unity', 'Assets', 'Hacs', 'Viewer', 'Env', 'Air', 'EnvConfig.g.cs');
 const cginc = join(root, 'unity', 'Assets', 'Hacs', 'Viewer', 'Shaders', 'HacsEnvConfig.g.cginc');
@@ -113,6 +114,12 @@ ${Object.entries(ENV_WEATHER).map(([name, w]) => `            ${weatherOf(name, 
         public static readonly EnvPlace[] Places =
         {
 ${Object.entries(PLACE_ENV).map(([key, p]) => `            ${placeOf(key, p)},`).join('\n')}
+        };
+
+        /// <summary>wind.js PLACE_WIND: each place's own wind (the unit way it blows as placeWind gives it, its speed m/s and its gustiness).</summary>
+        public static readonly EnvWind[] Winds =
+        {
+${Object.entries(PLACE_WIND).map(([key, w]) => { const length = Math.hypot(w.toward[0], w.toward[1]) || 1; return `            new EnvWind { Key = ${str(key)}, X = ${lit(w.toward[0] / length)}, Z = ${lit(w.toward[1] / length)}, Speed = ${lit(w.speed)}, Gust = ${lit(w.gust)} },`; }).join('\n')}
         };
 
         public static readonly ProbeSky[] Skies =
