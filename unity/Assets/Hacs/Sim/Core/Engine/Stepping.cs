@@ -180,7 +180,7 @@ namespace Hacs.Sim.Engine
         static void HorseTimers(World world, double dt) => Hacs.Sim.Physics.Mounted.HorseTimersPhase(world, dt); // :5208-5211
         static void Aftermath(World world) => Physics.Balance.Aftermath(world);                         // :5212-5224
         static void Props(World world, double dt) => Physics.Props.MoveProps(world, dt);               // :5225
-        static void Debris(World world, double dt) => throw new System.NotImplementedException();      // :5226
+        static void Debris(World world, double dt) => Physics.Wounding.MoveDebris(world, dt);          // :5226
         static void Arrows(World world, double dt) => throw new System.NotImplementedException();      // :5227
         static void Nets(World world, double dt) => throw new System.NotImplementedException();        // :5228
         static void Thrown(World world, double dt) => throw new System.NotImplementedException();      // :5229
@@ -188,7 +188,7 @@ namespace Hacs.Sim.Engine
         static void Ladders(World world, double dt) => throw new System.NotImplementedException();     // :5231
         static void Flame(World world, double dt) => Hacs.Sim.Physics.Flame.Phase(world, dt);           // :5232
         static void Brushes(World world, double dt) => throw new System.NotImplementedException();     // :5233
-        static void Lodged(World world) => throw new System.NotImplementedException();                 // :5235
+        static void Lodged(World world) { if (world.Lodging == true && world.Debris.Count > 0) Physics.Lodge.CarryStuck(world); } // :5235
         static void Blocks(World world) => throw new System.NotImplementedException();                 // :5236
         static void End(World world, double dt) => throw new System.NotImplementedException();         // :5237-5238
 
