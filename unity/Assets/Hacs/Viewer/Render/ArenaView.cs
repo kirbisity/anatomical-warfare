@@ -2,12 +2,20 @@ using UnityEngine;
 
 namespace Hacs.Viewer
 {
-    /// <summary>The ground and its features (a few GameObjects: the ring's posts and ropes, the far hills), rebuilt for each fight.</summary>
+    /// <summary>
+    /// The ground and its features (a few GameObjects: the ring's posts and ropes, the far hills), rebuilt for each fight. They share the one
+    /// material, each its colour in a property block (the shader's instanced _Color): nothing made per feature outlives the fight.
+    /// </summary>
     public sealed class ArenaView
     {
+        private static readonly int ColourId = Shader.PropertyToID("_Color");
         private readonly Transform _root;
         private readonly Material _material;
+        private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
         private readonly Mesh _box = ViewerMeshes.Box(), _ball = ViewerMeshes.Ball(), _limb = ViewerMeshes.Limb();
+
+        /// <summary>The features' renderers now standing (for tests).</summary>
+        public int Features => _root.childCount;
 
         public ArenaView(Transform parent, Material material)
         {
@@ -57,9 +65,9 @@ namespace Hacs.Viewer
             go.transform.localScale = scale;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();
-            var material = new Material(_material) { color = colour };
-            material.SetColor("_Color", colour);
-            renderer.sharedMaterial = material;
+            renderer.sharedMaterial = _material;
+            _block.SetColor(ColourId, colour);
+            renderer.SetPropertyBlock(_block);
             renderer.shadowCastingMode = casts ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = true;
         }

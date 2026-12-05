@@ -6,18 +6,26 @@ using UnityEngine;
 namespace Hacs.Viewer
 {
     /// <summary>
-    /// The battle viewer: plays a fight from an <see cref="IFrameSource"/> (the recorded JS fights in Replays/ now), drawn instanced
-    /// (<see cref="FigureRenderer"/>), with the JS camera's orbit (<see cref="OrbitRig"/>), play/pause, 0.25x to 4x, a scrub bar, single steps, a
-    /// fight picker and an event ticker. Controls are IMGUI (no UI assets): left drag orbits, wheel zooms, Space plays or pauses,
-    /// comma and period step a frame back and forward, [ and ] change the speed, R restarts, F toggles following the fight, Home resets the camera,
-    /// Tab picks the next fight, T hides the ticker.
+    /// The battle viewer: plays a fight from an <see cref="IFrameSource"/> (the recorded JS fights in Replays/ now): the men's lofted skins
+    /// (<see cref="BodyRenderer"/>, slice G2) and the rest of them instanced (<see cref="FigureRenderer"/>), with the JS camera's orbit
+    /// (<see cref="OrbitRig"/>), play/pause, 0.25x to 4x, a scrub bar, single steps, a fight picker and an event ticker. Controls are IMGUI (no UI
+    /// assets): left drag orbits, wheel zooms, Space plays or pauses, comma and period step a frame back and forward, [ and ] change the speed,
+    /// R restarts, F toggles following the fight, Home resets the camera, Tab picks the next fight, T hides the ticker.
     /// The scene is built by Hacs.Viewer.Editor.ViewerSceneBuilder (Assets/Hacs/Viewer/Battle.unity).
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class BattleViewer : MonoBehaviour
     {
+        public const string InstancedShader = "Hacs/Instanced", SkinnedShader = "Hacs/Skinned";
+        private static readonly float[] Speeds = Playback.Speeds;
+        private static readonly string[] SpeedLabels = SpeedLabelsOf(Speeds);
+        // (the controls' widths, made once: GUILayout.Width makes an option, and a params call an array, each time)
+        private static readonly GUILayoutOption[] Wide32 = { GUILayout.Width(32) }, Wide44 = { GUILayout.Width(44) }, Wide60 = { GUILayout.Width(60) },
+            Wide64 = { GUILayout.Width(64) }, Wide80 = { GUILayout.Width(80) }, Wide88 = { GUILayout.Width(88) };
+
         [SerializeField] private TextAsset[] replays = Array.Empty<TextAsset>();
         [SerializeField] private Material material;
+        [SerializeField] private Material skinMaterial;
         [SerializeField] private Camera viewCamera;
 
         private readonly Playback _playback = new Playback();
@@ -26,6 +34,7 @@ namespace Hacs.Viewer
         private IFrameSource _source;
         private FrameBuffer _a, _b, _mix;
         private FigureRenderer _figures;
+        private BodyRenderer _bodies;
         private ArenaView _arena;
         private int _current = -1;
         private int _lastFrame = -1;
@@ -35,12 +44,19 @@ namespace Hacs.Viewer
         private string _status = "";
         private readonly StringBuilder _text = new StringBuilder();
         private GUIStyle _label, _ticker;
-        private Vector2 _tickerScroll;
+        // the IMGUI's strings, made when what they say changes (not every OnGUI)
+        private string[] _pickerLabels = Array.Empty<string>();
+        private string[] _names = Array.Empty<string>();
+        private string _statusLabel = "", _statsLabel = "", _tickerLabel = "";
+        private readonly int[] _statsShown = new int[6];
+        private bool _statsValid;
+        private int _tickerEnd = -1, _tickerCount = -1;
 
         public IFrameSource Source => _source;
         public Playback Playback => _playback;
         public OrbitRig Rig => _rig;
         public FigureRenderer Figures => _figures;
+        public BodyRenderer Bodies => _bodies;
         public int ReplayCount => replays.Length;
         public string ReplayName(int index) => replays[index].name;
         public Camera ViewCamera => viewCamera;
@@ -50,28 +66,48 @@ namespace Hacs.Viewer
 
         // ---- setup
 
-        public void Configure(TextAsset[] fights, Material mat, Camera cam)
+        public void Configure(TextAsset[] fights, Material mat, Material skinMat, Camera cam)
         {
             replays = fights;
             material = mat;
+            skinMaterial = skinMat;
             viewCamera = cam;
         }
 
         private void Awake() => Prepare();
 
+        private void OnDestroy() => _bodies?.Dispose();
+
         private void Prepare()
         {
             if (_figures != null) return;
-            if (material == null) material = new Material(Shader.Find("Hacs/Instanced"));
+            // (The scene's own materials: a player has their shaders because the scene uses them. Made here only where the viewer was
+            // put together without them, in the editor; a shader not in the build fails here, not as a blank screen.)
+            if (material == null) material = new Material(FindShader(InstancedShader));
+            if (skinMaterial == null) skinMaterial = new Material(FindShader(SkinnedShader));
             material.enableInstancing = true;
+            skinMaterial.enableInstancing = true;
             if (viewCamera == null) viewCamera = Camera.main;
             _figures = new FigureRenderer(material);
+            _bodies = new BodyRenderer(skinMaterial);
             _arena = new ArenaView(transform, material);
             _loaded = new IFrameSource[replays.Length];
+            _pickerLabels = new string[replays.Length];
+            for (int i = 0; i < replays.Length; i++) _pickerLabels[i] = replays[i].name;
             viewCamera.fieldOfView = OrbitRig.FieldOfView;
             viewCamera.nearClipPlane = 0.1f;
             viewCamera.farClipPlane = 4000f;
             viewCamera.clearFlags = CameraClearFlags.SolidColor;
+        }
+
+        private static Shader FindShader(string name) =>
+            Shader.Find(name) ?? throw new InvalidOperationException("shader " + name + " is not in this build: the Battle scene's materials (ViewerSceneBuilder) bring it in");
+
+        private static string[] SpeedLabelsOf(float[] speeds)
+        {
+            var labels = new string[speeds.Length];
+            for (int i = 0; i < speeds.Length; i++) labels[i] = speeds[i] + "x";
+            return labels;
         }
 
         private void Start()
@@ -89,6 +125,7 @@ namespace Hacs.Viewer
             Prepare();
             if (index < 0 || index >= replays.Length) return;
             _loaded[index] ??= RecordedJsFrames.FromBytes(replays[index].bytes);
+            _pickerLabels[index] = _loaded[index].Key;
             _current = index;
             Open(_loaded[index], keepIndex: true);
         }
@@ -104,6 +141,16 @@ namespace Hacs.Viewer
             _mix = source.CreateBuffer();
             _playback.Open(source.FrameCount, source.FrameSeconds);
             _arena.Build(source.Arena);
+            _bodies.Build(source);
+            _names = new string[source.FighterCount];
+            for (int i = 0; i < _names.Length; i++)
+            {
+                FighterInfo info = source.Fighter(i);
+                _names[i] = "<color=" + (info.Corner == 0 ? "#ff6b6f" : "#6f9bff") + ">" + info.Name + "</color>";
+            }
+            _tickerEnd = -1;
+            _tickerCount = -1;
+            _statsValid = false;
             viewCamera.backgroundColor = source.Arena.Sky;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = source.Arena.Ring ? new Color(0.30f, 0.32f, 0.38f) : new Color(0.46f, 0.47f, 0.50f);
@@ -111,6 +158,7 @@ namespace Hacs.Viewer
             _snap = true;
             _lastFrame = -1;
             _status = source.Title;
+            _statusLabel = "<color=#cccccc>" + _status + "</color>";
         }
 
         // ---- a frame
@@ -132,7 +180,7 @@ namespace Hacs.Viewer
             _playback.Advance(dt);
         }
 
-        /// <summary>Read the frames at the playhead, blend, place the camera, draw the figures (instanced).</summary>
+        /// <summary>Read the frames at the playhead, blend, place the camera, draw the men's skins (skinned, instanced) and the rest of them (instanced).</summary>
         public void DrawFrame()
         {
             if (_source == null) return;
@@ -146,7 +194,8 @@ namespace Hacs.Viewer
             _rig.Update(Time.unscaledDeltaTime, centre, spread, _snap);
             _snap = false;
             _rig.Place(viewCamera.transform);
-            _figures.Draw(_source, _mix);
+            _bodies.Draw(_source, _mix, viewCamera);
+            _figures.Draw(_source, _bodies.Posed, _bodies);
         }
 
         /// <summary>The camera put on the fight at once, as a new fight's (the captures use it after a seek).</summary>
@@ -169,29 +218,28 @@ namespace Hacs.Viewer
             GUILayout.BeginHorizontal();
             for (int i = 0; i < replays.Length; i++)
             {
-                string name = _loaded[i]?.Key ?? replays[i].name;
-                if (GUILayout.Toggle(_current == i, name, "Button", GUILayout.Width(88))) { if (_current != i) Open(i); }
+                if (GUILayout.Toggle(_current == i, _pickerLabels[i], "Button", Wide88)) { if (_current != i) Open(i); }
             }
             GUILayout.FlexibleSpace();
-            GUILayout.Label("<color=#cccccc>" + _status + "</color>", _label);
+            GUILayout.Label(_statusLabel, _label);
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
 
             // bottom: the transport
             GUILayout.BeginArea(new Rect(8, h - 64, w - 16, 58), GUI.skin.box);
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button(_playback.Playing ? "Pause" : "Play", GUILayout.Width(64))) TogglePlay();
-            if (GUILayout.Button("|<", GUILayout.Width(32))) _playback.Restart();
-            if (GUILayout.Button("<", GUILayout.Width(32))) _playback.Step(-1);
-            if (GUILayout.Button(">", GUILayout.Width(32))) _playback.Step(1);
-            foreach (float s in Playback.Speeds)
-                if (GUILayout.Toggle(Mathf.Abs(_playback.Speed - s) < 1e-4f, s + "x", "Button", GUILayout.Width(44))) _playback.SetSpeed(s);
+            if (GUILayout.Button(_playback.Playing ? "Pause" : "Play", Wide64)) TogglePlay();
+            if (GUILayout.Button("|<", Wide32)) _playback.Restart();
+            if (GUILayout.Button("<", Wide32)) _playback.Step(-1);
+            if (GUILayout.Button(">", Wide32)) _playback.Step(1);
+            for (int s = 0; s < Speeds.Length; s++)
+                if (GUILayout.Toggle(Mathf.Abs(_playback.Speed - Speeds[s]) < 1e-4f, SpeedLabels[s], "Button", Wide44)) _playback.SetSpeed(Speeds[s]);
             GUILayout.Space(10);
-            _rig.Follow = GUILayout.Toggle(_rig.Follow, "Follow", GUILayout.Width(60));
-            if (GUILayout.Button("Reset view", GUILayout.Width(80))) { _rig.Reset(); _snap = true; }
-            _showTicker = GUILayout.Toggle(_showTicker, "Ticker", GUILayout.Width(60));
+            _rig.Follow = GUILayout.Toggle(_rig.Follow, "Follow", Wide60);
+            if (GUILayout.Button("Reset view", Wide80)) { _rig.Reset(); _snap = true; }
+            _showTicker = GUILayout.Toggle(_showTicker, "Ticker", Wide60);
             GUILayout.FlexibleSpace();
-            GUILayout.Label(string.Format("{0:0.0} / {1:0.0} s   frame {2}/{3}   {4:0} fps   {5} instances, {6} calls", _playback.Time, _playback.Duration, _playback.Frame, _source.FrameCount - 1, _fps, _figures.Instances, _figures.Calls), _label);
+            GUILayout.Label(StatsLabel(), _label);
             GUILayout.EndHorizontal();
             if (!_source.Live)
             {
@@ -204,7 +252,7 @@ namespace Hacs.Viewer
             if (_showTicker)
             {
                 GUILayout.BeginArea(new Rect(w - 520, 40, 512, h - 120));
-                GUILayout.Label(TickerText(10), _ticker);
+                GUILayout.Label(TickerLabel(10), _ticker);
                 GUILayout.EndArea();
             }
 
@@ -244,6 +292,36 @@ namespace Hacs.Viewer
             _playback.SetSpeed(Playback.Speeds[Mathf.Clamp(at + by, 0, Playback.Speeds.Length - 1)]);
         }
 
+        /// <summary>The transport's line (time, frame, fps, what was drawn), made again only when one of its numbers as shown changes.</summary>
+        private string StatsLabel()
+        {
+            int frame = _playback.Frame, fps = Mathf.RoundToInt(_fps);
+            int[] shown = _statsShown;
+            if (_statsValid && shown[0] == frame && shown[1] == fps && shown[2] == _bodies.Instances && shown[3] == _bodies.Calls && shown[4] == _figures.Instances && shown[5] == _figures.Calls) return _statsLabel;
+            _statsValid = true;
+            shown[0] = frame; shown[1] = fps; shown[2] = _bodies.Instances; shown[3] = _bodies.Calls; shown[4] = _figures.Instances; shown[5] = _figures.Calls;
+            _text.Clear();
+            _text.Append(_playback.Time.ToString("0.0")).Append(" / ").Append(_playback.Duration.ToString("0.0")).Append(" s   frame ").Append(frame).Append('/').Append(_source.FrameCount - 1)
+                .Append("   ").Append(fps).Append(" fps   ").Append(_bodies.Instances).Append(" bodies in ").Append(_bodies.Calls).Append(" calls, ")
+                .Append(_figures.Instances).Append(" pieces in ").Append(_figures.Calls).Append(" calls");
+            _statsLabel = _text.ToString();
+            return _statsLabel;
+        }
+
+        /// <summary>The ticker's text (<see cref="TickerText"/>), made again only when the events it shows change.</summary>
+        private string TickerLabel(int count)
+        {
+            var events = _source.Events;
+            int frame = _playback.Frame;
+            int end = 0;
+            while (end < events.Count && events[end].Frame <= frame) end++;
+            if (end == _tickerEnd && count == _tickerCount) return _tickerLabel;
+            _tickerEnd = end;
+            _tickerCount = count;
+            _tickerLabel = TickerText(count);
+            return _tickerLabel;
+        }
+
         /// <summary>The last <paramref name="count"/> events up to the playhead, newest last, as rich text.</summary>
         public string TickerText(int count)
         {
@@ -255,7 +333,7 @@ namespace Hacs.Viewer
             for (int i = Math.Max(0, end - count); i < end; i++)
             {
                 FightEvent e = events[i];
-                _text.Append(string.Format("<color=#9aa0a6>{0,5:0.0}s</color>  ", e.Frame * _source.FrameSeconds));
+                _text.Append("<color=#9aa0a6>").Append((e.Frame * _source.FrameSeconds).ToString("0.0").PadLeft(5)).Append("s</color>  ");
                 _text.Append(Name(e.A)).Append(' ');
                 _text.Append("<b>").Append(e.Kind).Append("</b> ");
                 if (e.B >= 0) _text.Append(Name(e.B)).Append(' ');
@@ -265,11 +343,6 @@ namespace Hacs.Viewer
             return _text.ToString();
         }
 
-        private string Name(int fighter)
-        {
-            if (fighter < 0 || fighter >= _source.FighterCount) return "";
-            FighterInfo info = _source.Fighter(fighter);
-            return string.Format("<color={0}>{1}</color>", info.Corner == 0 ? "#ff6b6f" : "#6f9bff", info.Name);
-        }
+        private string Name(int fighter) => fighter < 0 || fighter >= _names.Length ? "" : _names[fighter];
     }
 }

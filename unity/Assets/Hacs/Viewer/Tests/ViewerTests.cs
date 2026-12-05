@@ -54,6 +54,38 @@ namespace Hacs.Viewer.Tests
             return "no-guid-found";
         }
 
+        // ---- the arena
+
+        [Test]
+        public void TheArenaMakesNoMaterialPerFeature()
+        {
+            var root = new GameObject("test viewer");
+            var material = new Material(Shader.Find(BattleViewer.InstancedShader));
+            try
+            {
+                var arena = new ArenaView(root.transform, material);
+                string replays = Path.Combine(Application.dataPath, "Hacs", "Viewer", "Replays");
+                ArenaInfo ring = RecordedJsFrames.FromFile(Path.Combine(replays, "duel.bytes")).Arena;
+                ArenaInfo plain = RecordedJsFrames.FromFile(Path.Combine(replays, "sarhu60.bytes")).Arena;
+                arena.Build(ring);
+                int before = Resources.FindObjectsOfTypeAll<Material>().Length;
+                for (int k = 0; k < 3; k++)
+                {
+                    arena.Build(plain);
+                    Assert.AreEqual(2 + plain.Features.Length, arena.Features, "the floor, the field and the hills; the last fight's gone");
+                    arena.Build(ring);
+                    Assert.AreEqual(1 + ring.Features.Length, arena.Features);
+                }
+                Assert.AreEqual(before, Resources.FindObjectsOfTypeAll<Material>().Length, "fights opened and closed leave no materials behind");
+                foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>()) Assert.AreSame(material, renderer.sharedMaterial);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+                UnityEngine.Object.DestroyImmediate(material);
+            }
+        }
+
         // ---- the playhead
 
         [Test]

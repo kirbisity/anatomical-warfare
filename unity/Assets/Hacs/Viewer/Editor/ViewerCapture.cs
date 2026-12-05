@@ -57,7 +57,7 @@ namespace Hacs.Viewer.Editor
                 Texture2D shot = Render(viewer, target);
                 string path = Path.Combine(outDir, fight + "-f" + frame + "-" + Width + "x" + Height + ".png");
                 File.WriteAllBytes(path, shot.EncodeToPNG());
-                Debug.Log("[capture] " + path + " (" + viewer.Figures.Instances + " instances in " + viewer.Figures.Calls + " calls)");
+                Debug.Log("[capture] " + path + " (" + viewer.Bodies.Instances + " bodies in " + viewer.Bodies.Calls + " calls, " + viewer.Figures.Instances + " pieces in " + viewer.Figures.Calls + " calls)");
                 UnityEngine.Object.DestroyImmediate(shot);
                 return true;
             });
@@ -99,17 +99,21 @@ namespace Hacs.Viewer.Editor
             var timer = Stopwatch.StartNew();
             var source = RecordedJsFrames.FromFile(file);
             double loadMs = timer.Elapsed.TotalMilliseconds;
+            timer.Restart();
             viewer.Open(source);
+            double buildMs = timer.Elapsed.TotalMilliseconds;
             viewer.Playback.Playing = false;
             var read = new Texture2D(1, 1, TextureFormat.RGBA32, false);
             double drawMs = 0, renderMs = 0;
             int i = 0, counted = 0;
+            long bodies = 0, bodyCalls = 0, posed = 0, pieces = 0, pieceCalls = 0;
             RunPerTick(() =>
             {
                 if (i >= frames)
                 {
-                    Debug.Log(string.Format("[bench] {0}: {1} fighters, {2} frames, loaded in {3:0} ms; per frame over {4}: figures {5:0.00} ms (CPU: poses, matrices, submit), camera render {6:0.00} ms more, {7:0.0} ms in all = {8:0} fps at {9}x{10} ({11} instances in {12} calls)",
-                        Path.GetFileName(file), source.FighterCount, source.FrameCount, loadMs, counted, drawMs / counted, renderMs / counted, (drawMs + renderMs) / counted, 1000.0 / ((drawMs + renderMs) / counted), Width, Height, viewer.Figures.Instances, viewer.Figures.Calls));
+                    Debug.Log(string.Format("[bench] {0}: {1} fighters, {2} frames, loaded in {3:0} ms, {4} skins ({5} vertices) built in {6:0} ms; per frame over {7}: draw {8:0.00} ms (CPU: poses, bones, submit), camera render {9:0.00} ms more, {10:0.0} ms in all = {11:0} fps at {12}x{13}; a frame's mean: {14:0} bodies in {15:0} calls ({16:0} men posed), {17:0} pieces in {18:0} calls",
+                        Path.GetFileName(file), source.FighterCount, source.FrameCount, loadMs, viewer.Bodies.SkinCount, viewer.Bodies.Vertices, buildMs, counted, drawMs / counted, renderMs / counted, (drawMs + renderMs) / counted, 1000.0 / ((drawMs + renderMs) / counted), Width, Height,
+                        bodies / (double)counted, bodyCalls / (double)counted, posed / (double)counted, pieces / (double)counted, pieceCalls / (double)counted));
                     viewer.ViewCamera.targetTexture = null;
                     target.Release();
                     return false;
@@ -124,7 +128,12 @@ namespace Hacs.Viewer.Editor
                 read.ReadPixels(new Rect(Width / 2, Height / 2, 1, 1), 0, 0);
                 RenderTexture.active = null;
                 double total = one.Elapsed.TotalMilliseconds;
-                if (i >= 10) { drawMs += draw; renderMs += total - draw; counted++; }
+                if (i >= 10)
+                {
+                    drawMs += draw; renderMs += total - draw; counted++;
+                    bodies += viewer.Bodies.Instances; bodyCalls += viewer.Bodies.Calls; posed += viewer.Bodies.PosedMen;
+                    pieces += viewer.Figures.Instances; pieceCalls += viewer.Figures.Calls;
+                }
                 i++;
                 return true;
             });
@@ -132,8 +141,19 @@ namespace Hacs.Viewer.Editor
 
         private static BattleViewer OpenScene()
         {
+            // a shader variant not yet compiled is drawn as nothing (or a placeholder) while the editor compiles it in the background: here,
+            // compile it before the draw, so every capture and every timed frame is drawn with the real shader
+            ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.OpenScene(ViewerSceneBuilder.ScenePath);
             var viewer = UnityEngine.Object.FindAnyObjectByType<BattleViewer>() ?? throw new InvalidOperationException("no BattleViewer in " + ViewerSceneBuilder.ScenePath);
+            foreach (string name in new[] { BattleViewer.InstancedShader, BattleViewer.SkinnedShader })
+            {
+                Shader shader = Shader.Find(name) ?? throw new InvalidOperationException("shader " + name + " is missing");
+                if (!ShaderUtil.ShaderHasError(shader)) continue;
+                var errors = new System.Text.StringBuilder("shader " + name + " does not compile:");
+                foreach (ShaderMessage message in ShaderUtil.GetShaderMessages(shader)) errors.Append("\n  ").Append(message.platform).Append(" line ").Append(message.line).Append(": ").Append(message.message).Append(' ').Append(message.messageDetails);
+                throw new InvalidOperationException(errors.ToString());
+            }
             return viewer;
         }
 

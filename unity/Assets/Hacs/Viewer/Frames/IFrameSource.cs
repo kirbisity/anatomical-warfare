@@ -6,7 +6,7 @@ namespace Hacs.Viewer
     /// <summary>
     /// What the viewer draws from: a fight as a sequence of frames. The viewer knows nothing of where they come from.
     /// <list type="bullet">
-    /// <item><see cref="RecordedJsFrames"/>: a replay file recorded from the JS game (unity/Tools~/replay.mjs, format HRPL v1).</item>
+    /// <item><see cref="RecordedJsFrames"/>: a replay file recorded from the JS game (unity/Tools~/replay.mjs, format HRPL v2; v1 read too).</item>
     /// <item>SimFrames (later; not written): reads a C# <c>Hacs.Sim</c> <c>World</c> as the C# sim steps it. THE SEAM: see below.</item>
     /// </list>
     /// All positions are Unity world coordinates (metres, y up). The JS world is right handed (x forward, y up, z to a man's left) and
@@ -21,7 +21,8 @@ namespace Hacs.Viewer
     /// 3. the shield's disc (<c>Gear/ShieldDisc</c>: centre, normal, up, its spec's radius or width and height);
     /// 4. for a rider, his horse's capsules and legs (<c>Horse.Capsules</c>, <c>Horse.Legs</c>, <c>Horse.Shape</c>, coat, withers) and whether he is seated;
     /// 5. once, each fighter's look: his body's skin radii (<c>Body.Segments</c>, <c>Body.Lengths</c>), skin tone, the outfit's cloth, armour and helm colours (the
-    ///    outfit's look table), corner; and the arena (<c>World.Arena</c>, <c>Place</c>);
+    ///    outfit's look table), corner; and the arena (<c>World.Arena</c>, <c>Place</c>); for the lofted body, his <see cref="BodyRecord"/> (the body's lengths,
+    ///    segments, height and neck, and what his outfit changes in the skin: unity/Tools~/bodyrecord.mjs) and his crowd template (bodyrecord.mjs crowdTemplates);
     /// 6. the events the sim logs (<c>World.Events</c>: landed, blocked, killed, ...), each with the frame (the step count) it happened in.
     /// A live source is <see cref="Live"/>: its <see cref="FrameCount"/> grows as the sim steps, <see cref="ReadFrame"/> serves the newest frame
     /// (and a ring of the last few for interpolation), and the viewer's scrub bar is hidden. The viewer's sampling at 60 Hz of a sim that steps at 60 Hz
@@ -102,6 +103,10 @@ namespace Hacs.Viewer
         /// <summary>Head, trunk, upper arm, forearm, thigh, shank, hand, foot, neck: radii in metres.</summary>
         public float[] Radii;
         public HorseInfo Horse;
+        /// <summary>What his lofted skin is built from (null: a source without bodies, HRPL v1; he is drawn as G1's figure).</summary>
+        public BodyRecord Body;
+        /// <summary>In a crowd, the fighter whose body he is drawn with (his own index where he is not a crowd man).</summary>
+        public int Template;
     }
 
     public sealed class HorseInfo
@@ -164,10 +169,8 @@ namespace Hacs.Viewer
         public readonly int[] HorseOffset;
         public readonly float[] Horse;
 
-        /// <summary>For the source's own use: the frame the arrays hold, and its working state.</summary>
+        /// <summary>The frame the arrays hold (the earlier of a blend's two). A source keeps its own working state per buffer, not here.</summary>
         public int Frame = -1;
-        internal int[] State;
-        internal int StateFrame = -1;
 
         public FrameBuffer(int fighterCount, int[] horseFloats)
         {
@@ -206,6 +209,23 @@ namespace Hacs.Viewer
             Lerp(a.ShieldCentre, b.ShieldCentre, ShieldCentre, t);
             Lerp(a.Horse, b.Horse, Horse, t);
             Frame = a.Frame;
+        }
+
+        /// <summary>Fighter <paramref name="i"/>'s pose of <paramref name="from"/> (a buffer of the same source) copied into this one: a man held as he was last posed.</summary>
+        public void CopyFighter(FrameBuffer from, int i)
+        {
+            Flags[i] = from.Flags[i];
+            MainKind[i] = from.MainKind[i];
+            OffKind[i] = from.OffKind[i];
+            System.Array.Copy(from.Particles, i * ParticleFloats, Particles, i * ParticleFloats, ParticleFloats);
+            System.Array.Copy(from.Main, i * 6, Main, i * 6, 6);
+            System.Array.Copy(from.Off, i * 6, Off, i * 6, 6);
+            System.Array.Copy(from.ShieldCentre, i * 3, ShieldCentre, i * 3, 3);
+            System.Array.Copy(from.ShieldNormal, i * 3, ShieldNormal, i * 3, 3);
+            System.Array.Copy(from.ShieldUp, i * 3, ShieldUp, i * 3, 3);
+            System.Array.Copy(from.ShieldHalf, i * 2, ShieldHalf, i * 2, 2);
+            System.Array.Copy(from.Horse, from.HorseOffset[i], Horse, HorseOffset[i], HorseOffset[i + 1] - HorseOffset[i]);
+            Frame = from.Frame;
         }
 
         private static void Lerp(float[] a, float[] b, float[] into, float t)
