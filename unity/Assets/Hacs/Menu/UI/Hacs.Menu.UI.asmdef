@@ -1,0 +1,16 @@
+{
+  "name": "Hacs.Menu.UI",
+  "rootNamespace": "Hacs.Menu.UI",
+  "references": [
+    "Hacs.Menu"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
