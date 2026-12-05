@@ -210,6 +210,35 @@ namespace Hacs.Viewer.Tests
         }
 
         [Test]
+        public void TheReplaysRecordTheGoldenBaseBodies()
+        {
+            int compared = 0;
+            foreach (GBody body in Load().bodies)
+            {
+                int slash = body.key.IndexOf('/');
+                if (slash < 0) continue;
+                string fight = body.key.Substring(0, slash);
+                RecordedJsFrames replay = RecordedJsFrames.FromFile(Path.Combine(Viewer, "Replays", fight + ".bytes"));
+                BaseRecord got = replay.Fighter(int.Parse(body.key.Substring(slash + 1))).Body.Base;
+                Assert.NotNull(got, body.key + ": a v3 replay records his base body");
+                BaseRecord want = Records[body.key].Base;
+                Assert.AreEqual(want.Apart, got.Apart, 0, body.key);
+                Assert.AreEqual(want.Across, got.Across, 0, body.key);
+                Assert.AreEqual(want.WristToFist, got.WristToFist, 0, body.key);
+                Assert.AreEqual(want.Starve, got.Starve, 0, body.key);
+                Assert.AreEqual(want.Waste, got.Waste, 0, body.key);
+                Assert.AreEqual(want.NeckGirth, got.NeckGirth, 0, body.key);
+                Assert.AreEqual(want.ShoulderKeep, got.ShoulderKeep, 0, body.key);
+                CollectionAssert.AreEqual(want.Family, got.Family, body.key + " family");
+                CollectionAssert.AreEqual(want.Relief, got.Relief, body.key + " relief");
+                CollectionAssert.AreEqual(want.ArmForms, got.ArmForms, body.key + " armForms");
+                CollectionAssert.AreEqual(want.Rings, got.Rings, body.key + " rings");
+                compared++;
+            }
+            Assert.AreEqual(9, compared);
+        }
+
+        [Test]
         public void TheBuildsOfMenDiffer()
         {
             Load();

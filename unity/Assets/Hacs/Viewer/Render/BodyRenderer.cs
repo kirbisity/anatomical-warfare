@@ -125,7 +125,11 @@ namespace Hacs.Viewer
                 int skin;
                 if (!man.Crowd)
                 {
-                    LoftMesh full = LoftBody.Build(body, lowDetail: false);
+                    // The page's default body is the base body (basebody.js) wherever the replay carries its record and the rig is baked.
+                    BaseRig[] baseRigs = body.Base != null ? BaseRig.Shared() : null;
+                    LoftMesh full = baseRigs != null
+                        ? BaseBody.Build(body, baseRigs[body.Has(BodyRecord.Female) ? 1 : 0])
+                        : LoftBody.Build(body, lowDetail: false);
                     man.Inverses = Skinning.Inverses(full.BindFrames);
                     skin = skins.Count;
                     skins.Add(new Skin { Near = BodyMeshes.Of(full, info.Name) });

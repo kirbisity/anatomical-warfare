@@ -130,6 +130,16 @@ export async function baseRecordSource(load) {
   return { ...loft, buildLoftBodyWithParts: parts.buildLoftBody, BASE_BODY: base.BASE_BODY, baseStarvation: base.baseStarvation, sculptTraits: sculpt.sculptTraits, SCULPT: sculpt.SCULPT, rulesTraits: rules.rulesTraits };
 }
 
+/** The base record's scalars, in the order the replay's BASE block and the golden write them (BaseRecord.SetScalars reads them). */
+export const baseScalars = (record) => [record.apart, record.across, record.wristToFist, record.starve, record.waste, record.neckGirth, record.shoulderKeep, ...record.family, ...record.relief, ...record.armForms];
+
+/** Which fighters are drawn in full (main.js rebuildViews: all of a fight of 8 or fewer, else each side's lead): the rest are a crowd's. */
+export function drawnInFull(R, fighters) {
+  if (fighters.length <= CROWD_DRAWING) return fighters.map(() => true);
+  const leads = new Set(['red', 'blue'].map((corner) => R.leadOf(fighters, corner, 0)?.id));
+  return fighters.map((fighter) => leads.has(fighter.id));
+}
+
 /** The rings' stops along a part (basebody.js BASE_BODY.stops). */
 const STOPS = 64;
 const TRAIT_OF = { trunk: 'trunk', neck: 'trunk', Upper: 'arm', Fore: 'fore', Thigh: 'thigh', Shin: 'shank' };

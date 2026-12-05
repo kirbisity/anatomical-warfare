@@ -50,6 +50,20 @@ namespace Hacs.Viewer
         /// <summary>The model's bones (basebody-data.js heatBones) as rig.js bone indices, -1 for its one trunk bone.</summary>
         public sbyte[] HeatBones;
 
+        private static BaseRig[] _shared;
+
+        /// <summary>
+        /// The two sexes' rigs from the baked Resources asset, read once; null when the asset is missing (the viewer then lofts the plain body).
+        /// </summary>
+        public static BaseRig[] Shared()
+        {
+            if (_shared != null) return _shared;
+            var asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>("hacs-basebody");
+            if (asset == null) return null;
+            _shared = Load(asset.bytes);
+            return _shared;
+        }
+
         /// <summary>The two sexes' rigs (male, female) of a baked file.</summary>
         public static BaseRig[] Load(byte[] file)
         {

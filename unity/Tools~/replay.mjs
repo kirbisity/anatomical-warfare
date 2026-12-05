@@ -12,15 +12,16 @@
 //   node unity/Tools~/replay.mjs --fight duel --hash recorded|plain   that hash alone, of a recorded or an unrecorded run
 //   node unity/Tools~/replay.mjs --list               the fights
 //
-// ---- HRPL format, version 2 -------------------------------------------------------------------------------------------------
+// ---- HRPL format, version 3 -------------------------------------------------------------------------------------------------
 // Version 2 is version 1 with each fighter's BODY block (below, after his horse): what the Unity port's lofted body builds his skin
 // from (slice G2: unity/Tools~/bodyrecord.mjs says what each number is and where the source reads it). Version 1 files carry
 // none; a reader of both draws a v1 fighter as G1 did. Set-piece events (those before frame 0, the staff's throw) are kept, at
-// frame 0 (v1 dropped them).
+// frame 0 (v1 dropped them). Version 3 adds the BASE block after BODY (slice G3: the base body, bodyrecord.mjs baseRecord); a v2
+// file has none and its men are drawn on the lofted skin.
 // The file is ONE gzip stream (Unity reads it with System.IO.Compression.GZipStream, no tool needed). Inside it, little-endian,
 // no padding:
 //
-//   "HRPL" u16 version(=2; 1: no BODY blocks) u16 0
+//   "HRPL" u16 version(=3; 2: no BASE blocks; 1: no BODY blocks) u16 0
 //   f32 stepHz            the source's step rate (60: tools run think + step at 1/60 s)
 //   u16 stride            source steps per recorded frame (1: every step); one frame lasts stride / stepHz seconds
 //   u32 frames            frame 0 is the world as made (after any set piece), frame k the world after k * stride steps
@@ -42,6 +43,10 @@
 //           f64 lengths[10] (bodyrecord.mjs LENGTHS: ankle shank thigh trunk neckToHead hipSpan shoulderSpan upperArm forearmToFist
 //           headRadius), f64 segments[9][4] (bodyrecord.mjs SEGMENTS: trunk lUpperArm rUpperArm lForearm rForearm lThigh rThigh
 //           lShank rShank; each skinRadius muscleRadius tissue.muscle tissue.fat). Doubles: the loft is built from them exactly.
+//           BASE (v3): u8 present (1: a man drawn in full, so on the base body; 0: a crowd man, drawn on the loft's crowd skin, and
+//           nothing follows), then f64 scalars[28] (apart across wristToFist starve waste neckGirth shoulderKeep, family[7], relief[10],
+//           armForms[4]: bodyrecord.mjs baseScalars; bodyrecord.mjs baseRecord says what each is and where the source reads it) and
+//           f64 rings[1950] (the 10 skin parts in basebody.js' order, each [depth, width, offset] at the 65 stops of its span).
 //   FRAMES  for each frame, for each fighter, in this order:
 //           u8 flags      bits 0-1 state (0 up, 1 down, 2 out: dead or out of the fight), bit 2 main weapon held, bit 3 off-hand weapon
 //                         held, bit 4 shield on the arm, bit 5 shield is a rectangle (else a disc), bit 6 on his horse, bit 7 his horse is
@@ -66,7 +71,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { bodyRecord, bodyRecordSource, crowdTemplates } from './bodyrecord.mjs';
+import { baseRecord, baseRecordSource, baseScalars, bodyRecord, bodyRecordSource, crowdTemplates, drawnInFull } from './bodyrecord.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
@@ -77,7 +82,7 @@ const argument = (name) => {
   return at >= 0 ? process.argv[at + 1] : undefined;
 };
 
-const VERSION = 2;
+const VERSION = 3;
 const STEP_HZ = 60;
 const QUANTUM = 0.001;
 const CORNER_COLOURS = { red: 0xc8262c, blue: 0x2457c5 };
@@ -219,7 +224,7 @@ function arenaOf(world, OPEN_PLAINS, seed) {
 }
 
 /** The static record of a fighter and (if he rides) his horse; `template` his crowd template (bodyrecord.mjs). */
-function fighterInfo(S, fighter, horse, template) {
+function fighterInfo(S, fighter, horse, template, full) {
   const { body } = fighter;
   const inputs = body.inputs;
   const look = S.outfitOf(inputs).look ?? {};
@@ -238,6 +243,7 @@ function fighterInfo(S, fighter, horse, template) {
     radii,
     horse: horse ? { coat: argb(horse.coat), withers: horse.withers, capsules: horse.shape.parts.length, legs: horse.shape.legs.length, radii: horse.shape.parts.map((part) => part.radius * horse.withers) } : null,
     body: bodyRecord(S.bodyRecord, body),
+    base: full ? baseRecord(S.baseSource, body) : null,
     template,
   };
 }
@@ -265,7 +271,8 @@ async function loadSource() {
   const skin = await import('../../src/skintones.js');
   const body = await import('../../src/body.js');
   const record = await bodyRecordSource((path) => import(new URL(`../../${path}`, import.meta.url).href));
-  return { ...S, outfitOf: outfits.outfitOf, lookSkinHex: skin.lookSkinHex, P: body.P, bodyRecord: record };
+  const baseSource = await baseRecordSource((path) => import(new URL(`../../${path}`, import.meta.url).href));
+  return { ...S, outfitOf: outfits.outfitOf, lookSkinHex: skin.lookSkinHex, P: body.P, bodyRecord: record, baseSource };
 }
 
 /** OPEN_PLAINS lives in render.js, which needs three.js in a page: its four ground colours and hills are copied here from render.js:1121-1146. */
@@ -307,7 +314,8 @@ function record(S, key, { steps, men }) {
   // Who rides (and his horse) is fixed at the start: a rider thrown still has a horse, drawn riderless.
   const horses = world.fighters.map((fighter) => world.horses.find((horse) => horse.rider === fighter.id) ?? null);
   const templates = crowdTemplates(S.bodyRecord, world.fighters);
-  const infos = world.fighters.map((fighter, index) => fighterInfo(S, fighter, horses[index], templates[index]));
+  const full = drawnInFull(S.bodyRecord, world.fighters);
+  const infos = world.fighters.map((fighter, index) => fighterInfo(S, fighter, horses[index], templates[index], full[index]));
   const table = { keys: [], entries: [] };
 
   // Everything per frame goes into one growing buffer, as the deltas the format says.
@@ -458,6 +466,11 @@ function record(S, key, { steps, men }) {
     out.u8(b.flags);
     out.u16(info.template);
     for (const v of [...b.breastplate, b.heightM, b.neckIndex, ...b.lengths, ...b.segments.flat()]) out.f64(v);
+    // BASE (v3)
+    if (info.base) {
+      out.u8(1);
+      for (const v of [...baseScalars(info.base), ...info.base.rings]) out.f64(v);
+    } else out.u8(0);
   }
   const frameBytes = body.done();
   out.room(frameBytes.length);

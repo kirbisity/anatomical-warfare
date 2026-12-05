@@ -19,7 +19,7 @@ namespace Hacs.Viewer
     public sealed class RecordedJsFrames : IFrameSource
     {
         /// <summary>The version written now; <see cref="OldestVersion"/> is read too.</summary>
-        public const int Version = 2, OldestVersion = 1;
+        public const int Version = 3, OldestVersion = 1;
         public const int KeyEvery = 32;
         private const int ParticleChannels = 45;
         private const int MetaBytes = 11;
@@ -174,6 +174,15 @@ namespace Hacs.Viewer
                     body.NeckIndex = r.F64();
                     for (int k = 0; k < BodyRecord.LengthCount; k++) body.Lengths[k] = r.F64();
                     for (int k = 0; k < BodyRecord.SegmentCount * 4; k++) body.Segments[k] = r.F64();
+                    if (version >= 3 && r.U8() != 0)
+                    {
+                        // BASE (v3): the base body's scalars, then his rings
+                        var scalars = new double[BaseRecord.ScalarCount];
+                        for (int k = 0; k < scalars.Length; k++) scalars[k] = r.F64();
+                        body.Base = new BaseRecord();
+                        body.Base.SetScalars(scalars);
+                        for (int k = 0; k < body.Base.Rings.Length; k++) body.Base.Rings[k] = r.F64();
+                    }
                     info.Body = body;
                 }
                 _fighters[i] = info;

@@ -19,7 +19,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { f64, load, root } from './run.mjs';
-import { bodyRecord, bodyRecordSource, baseRecord, baseRecordSource } from '../bodyrecord.mjs';
+import { bodyRecord, bodyRecordSource, baseRecord, baseRecordSource, baseScalars } from '../bodyrecord.mjs';
 
 const OUT = join(root, 'unity', 'Assets', 'Hacs', 'Viewer', 'Tests', 'Golden', 'basebody.json');
 
@@ -109,7 +109,7 @@ function make() {
     const points = rig.bindPoints(body);
     const named = Object.fromEntries(Object.entries(P).map(([name, index]) => [name, points[index]]));
     const joints = base.baseBindJoints(baked, named, body.heightM, record.apart, body.lengths.wristToFist);
-    const scalars = [record.apart, record.across, record.wristToFist, record.starve, record.waste, record.neckGirth, record.shoulderKeep, ...record.family, ...record.relief, ...record.armForms];
+    const scalars = baseScalars(record);
     const record0 = bodyRecord(R, body);
     bodies.push({
       key: spec.key,
