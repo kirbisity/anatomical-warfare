@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Hacs.Viewer.Env;
 using UnityEngine.Rendering;
+using Hacs.Viewer.Land;
 
 namespace Hacs.Viewer
 {
@@ -34,6 +35,10 @@ namespace Hacs.Viewer
 
         /// <summary>The official look (slice L1): the open air's far hills, litter, track and painted sky are not drawn (the dome and the haze are the air's; the land is L2's), the ground reaches the horizon. Set before <see cref="Build"/>.</summary>
         public bool Official;
+
+        /// <summary>The land standing (slice L2): the official look's ground for the field and Sarhu, null in a hall, the classic look or before a light is applied. Lands are kept for the next time the same place is built (making one takes seconds).</summary>
+        public LandView Land { get; private set; }
+        private readonly Dictionary<string, LandView> _lands = new Dictionary<string, LandView>();
 
         /// <summary>The scene's sun light, once a place has been lit (null before).</summary>
         public Light Sun => _sun;
@@ -88,6 +93,7 @@ namespace Hacs.Viewer
             _owned.Clear();
             _skyBall = null;
             _spec = null;
+            if (Land != null) { Land.Deactivate(); Land = null; LandBodies.Clear(); }
         }
 
         private static void Destroy(Object o)
@@ -148,14 +154,13 @@ namespace Hacs.Viewer
                 _skyBall = ball.transform;
             }
 
+            // (the official look's ground is the land, L2's: made when the light is applied, from the air's sun; only the rail is built here)
+            if (Official) { BuildRail(s); return; }
+
             // the ground: a plane lying in x and z, the painted speckle tiled `repeat` times across it
             Texture2D speckle = Own(PlaceTextures.Ground(s.GroundBase, s.Speckle, s.Strokes, s.Repeat, 11));
             var groundMaterial = Own(new Material(_ground) { mainTexture = speckle });
-            // (the official look's ground runs out to the land's reach, the speckle at the same size)
-            float reach = Official ? (float)(EnvConfig.Terrain.Reach * 2) : (float)s.PlaneX;
-            float reachZ = Official ? reach : (float)s.PlaneZ;
-            Add(Own(PlaceMeshes.Plane(reach, reachZ, s.Repeat * reach / (float)s.PlaneX)), Vector3.zero, Quaternion.identity, Vector3.one, new Color32(255, 255, 255, 255), false, groundMaterial);
-            if (Official) { BuildRail(s); return; }
+            Add(Own(PlaceMeshes.Plane((float)s.PlaneX, (float)s.PlaneZ, s.Repeat)), Vector3.zero, Quaternion.identity, Vector3.one, new Color32(255, 255, 255, 255), false, groundMaterial);
             if (s.TrackX > 0)
             {
                 // the hoof-churned track: 0.35 opaque, 4 mm over the ground
@@ -278,11 +283,29 @@ namespace Hacs.Viewer
             if (rig != null)
             {
                 rig.Apply(_spec.Place, camera, _sun);
+                if (rig.OpenAir) StandLand(rig);
                 _rim.enabled = false;
                 if (rig.OpenAir) _key.enabled = false;
                 else _key.intensity *= rig.HallKeyGain;
             }
             return true;
+        }
+
+        /// <summary>The land of the place standing, made once for the floor and the air's sun (L2): hands its near map to the shared globals.</summary>
+        private void StandLand(EnvRig rig)
+        {
+            if (LandPlaces.Find(_spec.Place) == null) return;
+            double[] sun = rig.Air.Sun;
+            string key = _spec.Place + "|" + _spec.HalfX + "|" + _spec.HalfZ + "|" + sun[0] + "|" + sun[1] + "|" + sun[2];
+            if (!_lands.TryGetValue(key, out LandView land))
+            {
+                Shader shader = Shader.Find("Hacs/Land");
+                if (shader == null) return;
+                land = new LandView(_spec.Place, LieArena.Of(_spec.HalfX, _spec.HalfZ), shader, _root.parent, sun);
+                _lands[key] = land;
+            }
+            Land = land;
+            land.Activate();
         }
 
         /// <summary>Hand the light back as the scene had it (the fights drawn from their features, as G1 lit them).</summary>

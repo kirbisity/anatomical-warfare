@@ -52,6 +52,7 @@ namespace Hacs.Viewer.Editor
                     foreach (int frame in frames) shots.Enqueue((fight, frame, official, 1f));
                     if (fight == "mounted") shots.Enqueue((fight, frames[frames.Length - 1], official, 0.35f));
                     if (fight == "sarhu60") shots.Enqueue((fight, 420, official, 0.35f));
+                    if (Argument("-low") != null && (fight == "mounted" || fight == "sarhu60")) shots.Enqueue((fight, fight == "mounted" ? 300 : 420, official, -1f));
                 }
             }
             string open = null;
@@ -65,10 +66,11 @@ namespace Hacs.Viewer.Editor
                 // as if played to it: the camera has eased along; here, put on the fight at once (a scrub's)
                 viewer.Playback.SeekFrame(frame);
                 viewer.Rig.Reset();
-                if (zoom != 1f) viewer.Rig.ZoomBy(zoom);
+                if (zoom < 0) { viewer.Rig.Pitch = -0.1f; viewer.Rig.ZoomBy(0.5f); }
+                else if (zoom != 1f) viewer.Rig.ZoomBy(zoom);
                 viewer.SnapCamera();
                 Texture2D shot = Render(viewer, target);
-                string path = Path.Combine(outDir, fight + "-f" + frame + (zoom != 1f ? "-close" : "") + "-" + (official ? "official" : "classic") + "-" + Width + "x" + Height + ".png");
+                string path = Path.Combine(outDir, fight + "-f" + frame + (zoom < 0 ? "-low" : zoom != 1f ? "-close" : "") + "-" + (official ? "official" : "classic") + "-" + Width + "x" + Height + ".png");
                 File.WriteAllBytes(path, shot.EncodeToPNG());
                 Debug.Log("[capture] exposure " + Hacs.Viewer.Env.EnvRig.LastExposure + " " + path + " (" + viewer.Bodies.Instances + " bodies in " + viewer.Bodies.Calls + " calls, " + viewer.Figures.Instances + " pieces in " + viewer.Figures.Calls + " calls)");
                 UnityEngine.Object.DestroyImmediate(shot);

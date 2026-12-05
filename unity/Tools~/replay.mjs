@@ -202,9 +202,9 @@ export function fights(S) {
     mounted: {
       title: 'A mounted pair: a sipahi against a kheshig, each on his horse',
       steps: 900,
-      // The world has no place (an arena of 40 by 24 m); the page puts horsemen on the open field (main.js:616: a place too small for them gives way to 'field').
+      // The page puts horsemen on the open field (main.js:616) and gives the world its place, so the physics stands the men and the horses on the field's lie (env/lie.js envLieOf; physics.js createWorld) as the land is drawn; the arena stays 40 by 24 m.
       place: 'field',
-      make: plain(() => S.createWorld([{ inputs: ride('sipahi'), corner: 'red' }, { inputs: ride('kheshig'), corner: 'blue' }], { seed: 3, arena: { halfX: 40, halfZ: 24 } })),
+      make: plain(() => S.createWorld([{ inputs: ride('sipahi'), corner: 'red' }, { inputs: ride('kheshig'), corner: 'blue' }], { seed: 3, arena: { halfX: 40, halfZ: 24 }, place: 'field' })),
     },
     sarhu60: { title: 'The battle of Sarhu, sixty men (tools/oracle.js BATTLES)', steps: 1200, make: plain(() => S.cases.scaledBattle('sarhu', 60, 1)) },
   };
