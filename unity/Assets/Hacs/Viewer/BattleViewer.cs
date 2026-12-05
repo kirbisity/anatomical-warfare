@@ -17,6 +17,7 @@ namespace Hacs.Viewer
     public sealed class BattleViewer : MonoBehaviour
     {
         public const string InstancedShader = "Hacs/Instanced", SkinnedShader = "Hacs/Skinned";
+        public const string HorseShader = "Hacs/SkinnedHorse";
         private static readonly float[] Speeds = Playback.Speeds;
         private static readonly string[] SpeedLabels = SpeedLabelsOf(Speeds);
         // (the controls' widths, made once: GUILayout.Width makes an option, and a params call an array, each time)
@@ -29,6 +30,7 @@ namespace Hacs.Viewer
         [SerializeField] private Camera viewCamera;
         // the places' ground, overlay and sky (slice G8: Hacs/Ground, Hacs/Overlay, Hacs/Sky)
         [SerializeField] private Material groundMaterial, overlayMaterial, skyMaterial;
+        [SerializeField] private Material horseMaterial;
 
         private readonly Playback _playback = new Playback();
         private readonly OrbitRig _rig = new OrbitRig();
@@ -37,6 +39,7 @@ namespace Hacs.Viewer
         private FrameBuffer _a, _b, _mix;
         private FigureRenderer _figures;
         private BodyRenderer _bodies;
+        private HorseRenderer _horses;
         private ArenaView _arena;
         private int _current = -1;
         private int _lastFrame = -1;
@@ -59,6 +62,7 @@ namespace Hacs.Viewer
         public OrbitRig Rig => _rig;
         public FigureRenderer Figures => _figures;
         public BodyRenderer Bodies => _bodies;
+        public HorseRenderer Horses => _horses;
         public int ReplayCount => replays.Length;
         public string ReplayName(int index) => replays[index].name;
         public Camera ViewCamera => viewCamera;
@@ -83,10 +87,16 @@ namespace Hacs.Viewer
             overlayMaterial = overlay;
             skyMaterial = sky;
         }
+        /// <summary>The horses' material (slice G7: Hacs/SkinnedHorse), kept apart from <see cref="Configure"/>.</summary>
+        public void ConfigureHorses(Material mat) => horseMaterial = mat;
 
         private void Awake() => Prepare();
 
-        private void OnDestroy() => _bodies?.Dispose();
+        private void OnDestroy()
+        {
+            _bodies?.Dispose();
+            _horses?.Dispose();
+        }
 
         private void Prepare()
         {
@@ -101,6 +111,10 @@ namespace Hacs.Viewer
             _figures = new FigureRenderer(material);
             _bodies = new BodyRenderer(skinMaterial);
             _arena = new ArenaView(transform, material, groundMaterial, overlayMaterial, skyMaterial);
+            if (horseMaterial == null) horseMaterial = new Material(FindShader(HorseShader));
+            horseMaterial.enableInstancing = true;
+            _horses = new HorseRenderer(horseMaterial);
+            
             _loaded = new IFrameSource[replays.Length];
             _pickerLabels = new string[replays.Length];
             for (int i = 0; i < replays.Length; i++) _pickerLabels[i] = replays[i].name;
@@ -152,6 +166,7 @@ namespace Hacs.Viewer
             _playback.Open(source.FrameCount, source.FrameSeconds);
             _arena.Build(source.Arena);
             _bodies.Build(source);
+            _horses.Build(source);
             _names = new string[source.FighterCount];
             for (int i = 0; i < _names.Length; i++)
             {
@@ -210,7 +225,8 @@ namespace Hacs.Viewer
             _rig.Place(viewCamera.transform);
             _arena.Follow(viewCamera.transform.position);
             _bodies.Draw(_source, _mix, viewCamera);
-            _figures.Draw(_source, _bodies.Posed, _bodies);
+            _horses.Draw(_source, _bodies.Posed, _bodies, _a.Frame);
+            _figures.Draw(_source, _bodies.Posed, _bodies, _horses);
         }
 
         /// <summary>The camera put on the fight at once, as a new fight's (the captures use it after a seek).</summary>

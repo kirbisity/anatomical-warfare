@@ -117,8 +117,21 @@ namespace Hacs.Viewer
         public float Withers;
         public int Capsules, Legs;
         public float[] CapsuleRadii;
-        /// <summary>Floats of a frame's horse data: 6 per capsule, 9 per leg.</summary>
-        public int FloatCount => Capsules * 6 + Legs * 9;
+        /// <summary>Floats of a frame's horse data: 6 per capsule, 9 per leg, then (<see cref="HasPose"/>) the <see cref="PoseFloats"/> of its pose.</summary>
+        public int FloatCount => Capsules * 6 + Legs * 9 + (HasPose ? PoseFloats : 0);
+
+        // ---- slice G7 (HRPL v3, unity/Tools~/horserecord.mjs): what the horse view poses and draws a horse from
+        /// <summary>The 16 pose channels of a frame's horse, after its legs: at x, at z, cos yaw, sin yaw, speed, stride, roll, fall, bank, bob, pitch, rock, sunk (metres, radians, cycles), then lame leg + 1, dead, up (as they are).</summary>
+        public const int PoseFloats = 16;
+        public bool HasPose;
+        public int Id;
+        public string Breed, Barding, CoatText;
+        /// <summary>0 no, 1 yes, 255: unset (horseview.js horseCaparison decides).</summary>
+        public int Caparison = 255;
+        public bool Robot;
+        public float Gallop = 10f;
+        /// <summary>Where the pose floats start in the fighter's horse floats of a frame.</summary>
+        public int PoseAt => Capsules * 6 + Legs * 9;
     }
 
     public sealed class WeaponInfo

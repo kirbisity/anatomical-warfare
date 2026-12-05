@@ -19,6 +19,7 @@ namespace Hacs.Viewer.Editor
         public const string GroundMaterialPath = "Assets/Hacs/Viewer/Materials/HacsGround.mat";
         public const string OverlayMaterialPath = "Assets/Hacs/Viewer/Materials/HacsOverlay.mat";
         public const string SkyMaterialPath = "Assets/Hacs/Viewer/Materials/HacsSky.mat";
+        public const string HorseMaterialPath = "Assets/Hacs/Viewer/Materials/HacsHorse.mat";
         public const string ReplayDirectory = "Assets/Hacs/Viewer/Replays";
 
         [MenuItem("Hacs/Viewer/Build Scene")]
@@ -54,6 +55,7 @@ namespace Hacs.Viewer.Editor
                 .Select(AssetDatabase.LoadAssetAtPath<TextAsset>).ToArray();
             viewer.Configure(replays, material, skinMaterial, camera);
             viewer.ConfigurePlaces(MaterialAt(GroundMaterialPath, "Hacs/Ground"), MaterialAt(OverlayMaterialPath, "Hacs/Overlay"), MaterialAt(SkyMaterialPath, "Hacs/Sky"));
+            viewer.ConfigureHorses(MaterialAt(HorseMaterialPath, BattleViewer.HorseShader));
             EditorUtility.SetDirty(viewer);
 
             EditorSceneManager.SaveScene(scene, ScenePath);

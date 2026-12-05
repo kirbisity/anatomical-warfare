@@ -34,7 +34,7 @@ pipeline), so they are matched by eye in the captures and listed as differences.
    - bind frames and bone inverses within 1e-12.
 
    G2 meets these with room to spare. Every skin, far body, posed position, normal and skinning matrix is bit-exact (max diff 0). Bone
-   frames are within 2.3e-16, because .NET and V8 round some `sqrt` and `hypot` results differently in the last bit.
+   frames are within 2.2e-16 (measured: the largest difference over every golden frame is 2.22e-16, printed by the pose tests), because .NET and V8 round some `sqrt` and `hypot` results differently in the last bit.
 5. **A scratch harness** speeds up the loop. Link the slice's pure files and `Hacs.Sim` into a small `dotnet run` console, and print each
    array's max diff and how many values are exact. Unity runs the same comparisons as the tests.
 
@@ -69,8 +69,10 @@ pipeline), so they are matched by eye in the captures and listed as differences.
 A slice that needs more of a man than the particles adds a block to the replay format (HRPL, documented at the top of `replay.mjs`).
 1. Bump the version and append the block where it belongs. G2 put the `BODY` block after each fighter's horse.
 2. Write the block from a module that the golden tool shares (`bodyrecord.mjs`), so the replay and the golden can't disagree.
-3. Keep the old versions readable. `RecordedJsFrames` reads `OldestVersion` to `Version` (1 to 2). A v1 file has no bodies: its men are
-   drawn as G1's figures, and each man is his own template.
+3. Keep the old versions readable. `RecordedJsFrames` reads `OldestVersion` to `Version` (1 to 3). A v1 file has no bodies: its men are
+   drawn as G1's figures, and each man is his own template. A v2 file has no BASE blocks: its men are drawn on the plain loft.
+   (G3 added the BASE block as v3, after BODY: a present byte, 28 scalars and 1950 ring values, all doubles, and only for men drawn in full.
+   The lead renumbers versions at merge.)
 4. Regenerate the pilots with `node unity/Tools~/replay.mjs` and run `--check`. It reruns each fight in a fresh process, compares the
    bytes, and checks that recording doesn't change the fight (the world hash of a recorded run against an unrecorded one).
 5. Record only what the JS knows when the fight starts and the C# can't derive (the body's numbers, outfit flags, crowd template).
@@ -98,7 +100,12 @@ The stress file, 601 frames, inflates to 49.6 MB.
   - A man back on screen is posed at once. Between poses he is held as last posed, with his head, hands, weapons and horse (`BodyRenderer.Posed`).
 - **What the viewer doesn't have.**
   - The JS's `safe` set (men picked or followed) is empty, and its shadow camera's box is taken as everything.
-  - The proxy rule isn't recorded.
+  - `poseNowFor`'s other rules aren't ported (`BodyRenderer` calls `CrowdLod.PoseNow` with `safe: false`):
+    - `proxy`: a baked proxy man is posed no more often than every 2 frames (`max(every, 2)`). The proxy rule isn't recorded.
+    - `faced`: a man whose face is drawn is always posed.
+    - `layer`: a man not on the `skin` layer is always posed.
+    - `trunkSplit`: a man with a split trunk is always posed.
+    - `safe` is always false (the picked and followed men, and the player, are always posed in the JS).
   - `CROWD_BATCH` (merging crowd men into one draw) isn't needed: instancing does that job.
 
 ## The places (G8)
@@ -119,6 +126,31 @@ the ring (duel, staff, 2v2), the open field (mounted: the world has no place, an
   `Math.random` too (seeded here, `PlaceSpec.HillSeed`).
 - **Lighting.** `lightPlace` and `applyWeather`'s numbers are set as the scene's parameters (linear fog, the hemisphere as trilight ambient, the key
   spot, the rim, the sun); the shading is Unity's.
+## The base body (G3)
+
+The page's default body is `src/basebody.js`: a modelled human skin, with no head, hands or feet, placed on each man by his build
+(`loftbody.js` `buildLoftBody` with `base`). `BaseBody.Build(BodyRecord, BaseRig)` ports it and returns a `LoftMesh`, so G2's
+`BodyMeshes`, `Skinning` and the `Hacs/Skinned` shader draw it unchanged (there is no second skinning path).
+- **The baked rig** (`Resources/hacs-basebody.bytes`, written by `unity/Tools~/gen-basebody.mjs` from `baseRigOf(sex, false)`, with
+  `--check`). It holds both sexes' `basebody-data.js` points, parts, blends, coordinates on each build of the family, triangles, joints
+  and bone-heat weights. `BaseRig.Shared()` loads it from `Resources`. With no asset, or a replay with no BASE block (v2), the viewer draws
+  the plain loft.
+- **The BASE block** (HRPL v3, per man drawn in full): 28 scalars (`apart`, `across`, `wristToFist`, `starve`, `waste`, `neckGirth`,
+  `shoulderKeep`, the family's 7 weights, `relief` x10, `armForms` x4) and 1950 ring doubles (the man's 10 parts' rings at 65 stops over the
+  baked spans). `bodyrecord.mjs` `baseRecord` writes them for both the recorder and the golden. The rings need the build of the skin as
+  `baseParts` sees it, which the page doesn't export: `loftWithParts` loads a patched temporary copy of `loftbody.js` (two string
+  patches, and it throws if they stop matching) with `base.parts` and `base.skipFit`.
+- **The golden** (`golden/basebody.mjs`, `Tests/Golden/basebody.json`, 4.8 MB): 14 men, the pilots' (9) and sumo, ladyAshford, boxer,
+  muayThai and starved. Skin points, normals, bones, weights, bind frames and joints. The skin is taken before `fitClothToBase`, which moves
+  skin points under the clothes (1 to 12 cm): that is G4's.
+- **Skinning.** The model's bone-heat weights are carried on the rig's bones, the trunk's share parted over pelvis, spine and chest by
+  distance, the armpit sharpened, a breastplate's chest rigid. The page may skin with dual quaternions; this is linear blend skinning, as G2's.
+- **Crowd men** keep G2's crowd loft and far body (`crowdview.js` does not use the base body for them), so the BASE block is recorded
+  only for men drawn in full.
+- **Left out.** `neckUnderHead` (it needs the drawn head: G5, with `NECK_JOIN.photoHead` and `HEAD_SKULL` = [0.94, 1.06, 0.86], which the
+  golden pins to `photoHead = false`), uvs and skin textures, the slosh, and clothes fitting.
+- **Source quirks, carried.** A trunk point blended into an arm is thinned about the trunk's axis, not the arm's; `shoulderPlus` reads
+  `frames[partName] ?? side.frame`.
 
 ## Captures and the bench
 
@@ -127,6 +159,10 @@ These need a graphics device, so don't pass `-nographics`. Both run a step each 
     Unity.exe -batchmode -projectPath unity -executeMethod Hacs.Viewer.Editor.ViewerCapture.Capture -captureOut DIR
     Unity.exe -batchmode -projectPath unity -executeMethod Hacs.Viewer.Editor.ViewerCapture.Bench -replay FILE [-benchFrames N]
 
+- The null-graphics path (`-nographics`, what the EditMode tests run under) builds no `ComputeBuffer`, and `Flush` then skips
+  `SetFloatArray`, `SetVectorArray` and `Graphics.DrawMeshInstanced`. So the tests run the posing, the choosing and the call counting of
+  `BodyRenderer.Draw` (and measure that it allocates nothing: `PosingAManAllocatesNothing`), but the buffer upload and the instanced draws
+  are covered only by the captures and the bench.
 - Rebuild the scene and its materials first after a change to them: `-executeMethod Hacs.Viewer.Editor.ViewerSceneBuilder.Build -quit`.
 - The capture turns off asynchronous shader compilation. Otherwise a variant still compiling draws nothing, and the shot silently lacks it.
 - The bench plays the first N frames (300 by default) at 1600×900 and reports, per frame:

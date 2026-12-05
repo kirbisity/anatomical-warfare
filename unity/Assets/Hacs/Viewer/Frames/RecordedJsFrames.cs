@@ -19,7 +19,9 @@ namespace Hacs.Viewer
     public sealed class RecordedJsFrames : IFrameSource
     {
         /// <summary>The version written now; <see cref="OldestVersion"/> is read too.</summary>
-        public const int Version = 3, OldestVersion = 1;
+        public const int Version = 5, OldestVersion = 1;
+        /// <summary>HRPL v4's pose channels, in metres, radians or cycles (unity/Tools~/horserecord.mjs POSE_QUANTUM): a float32 constant, as the reader multiplies.</summary>
+        public const float PoseQuantum = 0.001f;
         public const int KeyEvery = 32;
         private const int ParticleChannels = 45;
         private const int MetaBytes = 11;
@@ -139,7 +141,7 @@ namespace Hacs.Viewer
                 if (feature.Kind == FeatureKind.Box || feature.Kind == FeatureKind.Dome) feature.P1.z = -feature.P1.z;
                 arena.Features[i] = feature;
             }
-            if (version >= 3) arena.Place = r.Str();
+            if (version >= 5) arena.Place = r.Str();
             Arena = arena;
 
             _weapons = new WeaponInfo[r.U8()];
@@ -175,7 +177,28 @@ namespace Hacs.Viewer
                     body.NeckIndex = r.F64();
                     for (int k = 0; k < BodyRecord.LengthCount; k++) body.Lengths[k] = r.F64();
                     for (int k = 0; k < BodyRecord.SegmentCount * 4; k++) body.Segments[k] = r.F64();
+                    if (version >= 3 && r.U8() != 0)
+                    {
+                        // BASE (v3): the base body's scalars, then his rings
+                        var scalars = new double[BaseRecord.ScalarCount];
+                        for (int k = 0; k < scalars.Length; k++) scalars[k] = r.F64();
+                        body.Base = new BaseRecord();
+                        body.Base.SetScalars(scalars);
+                        for (int k = 0; k < body.Base.Rings.Length; k++) body.Base.Rings[k] = r.F64();
+                    }
                     info.Body = body;
+                }
+                if (version >= 4 && info.Horse != null)
+                {
+                    HorseInfo horse = info.Horse;
+                    horse.HasPose = true;
+                    horse.Id = r.U16();
+                    horse.Breed = r.Str();
+                    horse.Barding = r.Str();
+                    horse.CoatText = r.Str();
+                    horse.Caparison = r.U8();
+                    horse.Robot = r.U8() != 0;
+                    horse.Gallop = r.F32();
                 }
                 _fighters[i] = info;
                 _channelStart[i + 1] = _channelStart[i] + ParticleChannels + 6 + 6 + 3 + (info.Horse?.FloatCount ?? 0);
@@ -286,7 +309,18 @@ namespace Hacs.Viewer
                 CopyPoints(s, c + ParticleChannels + 6, into.Off, f * 6, 6, q);
                 CopyPoints(s, c + ParticleChannels + 12, into.ShieldCentre, f * 3, 3, q);
                 int horse = into.HorseOffset[f + 1] - into.HorseOffset[f];
-                if (horse > 0) CopyPoints(s, c + ParticleChannels + 15, into.Horse, into.HorseOffset[f], horse, q);
+                if (horse > 0)
+                {
+                    HorseInfo info = _fighters[f].Horse;
+                    int points = info.HasPose ? info.PoseAt : horse;
+                    CopyPoints(s, c + ParticleChannels + 15, into.Horse, into.HorseOffset[f], points, q);
+                    // (v3's pose: not points, so not mirrored; the last three are flags as they are)
+                    for (int k = 0; k < HorseInfo.PoseFloats && info.HasPose; k++)
+                    {
+                        int value = s[c + ParticleChannels + 15 + points + k];
+                        into.Horse[into.HorseOffset[f] + points + k] = k < 13 ? value * PoseQuantum : value;
+                    }
+                }
             }
         }
 
