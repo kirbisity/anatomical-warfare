@@ -21,3 +21,4 @@ Source: HACS `37c54d48`. Target: Unity 6, UI Toolkit. Branch `unity-port/pilot-m
 | D2 | Developers merge the pilot branch into their worktree first, because worktrees branch from `main` | The port lives on a branch until the user merges it | lead (process) |
 | D3 | CSS media queries become router-set classes (`.narrow`, `.short`, `.very-short`) | UI Toolkit has no media queries | lead, pending strategist |
 | D4 | No live language toggle on home, as the source (Settings holds it); the pilot adds none | Port, don't improve | — |
+| D5 | The source's overlay-id to poster-group map (menubackdrop.js `SCREEN_POSTERS`) is not exported; each Unity screen passes its own group name ("home", "battles") to `MenuBackdrop` | Not needed for the pilot's screens | lead |
