@@ -250,8 +250,7 @@ namespace Hacs.Viewer
             DressValue topShape = topLook.IsNull ? DressValue.Null : TOPS.Get(topLook.Get("kind").Text);
             if (topLook.Get("cut").IsString && LOFT.Get("tailoring").Has(topLook.Get("cut").Text)) throw Unported("a tailored cut");
             DressValue bottom = look.Get("bottom");
-            if (!armor.IsObject) throw Unported("an outfit without armour");
-            mesh.SteelUv = detailMaps && !lowDetail && !Js2.Truthy(armor.Get("matte"));
+            mesh.SteelUv = detailMaps && !lowDetail && Js2.Truthy(armor) && !Js2.Truthy(armor.Get("matte"));
             if (armor.Get("fluted").Kind == DressKind.True) throw Unported("a fluted harness's tiles");
             string tileKind = armorKind;
             mesh.SteelTile = mesh.SteelUv ? DetailMaps.ArmourTileOf(tileKind, "steel") : null;
@@ -282,7 +281,21 @@ namespace Hacs.Viewer
                     if (slot == "skirt") HangingRows(tile, out give, out bend);
                     Stiffen(mesh, rings, stiffness, hung ? gaps.Count : slot == "skirt" ? (int)LOFT.Get("stiff").Get("panels").Number : 0, hung, give, bend);
                 }
-                if (Js2.Truthy(paint.Get("lamellae")) && !lowDetail) throw Unported("lamellae");
+                // (lamellae over a backing of their dark lacing, the robe showing in the splits: with a laced tile, one shell in rows wearing it)
+                if (Js2.Truthy(paint.Get("lamellae")) && !lowDetail)
+                {
+                    HolesFunc lamellaGaps = Js2.Truthy(paint.Get("gaps")) ? (t, angle) => InLamellaGap(paint, angle) : (HolesFunc)null;
+                    Loft(mesh, rings, sides, paint: (ring, angle, index, step) => InLamellaGap(paint, angle) ? "cloth" : "lace", inflate: inflate, capStart: false, capEnd: false, bones: bones);
+                    if (tile != null && ArmourDetail.IsLacedTile(tile))
+                    {
+                        string lamellaEdge = Js2.Truthy(paint.Get("edge")) ? paint.Get("edge").Text : null;
+                        double shade = Js2.Num(paint.Get("shade"), 0);
+                        LacedShell(mesh, rings, inflate, (row, count) => row == 0 && lamellaEdge != null ? lamellaEdge : (row + shade) % 4 == 3 ? "steel2" : "steel", boned, sides + 6, tile, lamellaGaps);
+                    }
+                    else if (tile != null) throw Unported("lamellae in a field tile of their kind's own");
+                    else throw Unported("lamellae drawn plate by plate (lamellaeOn)");
+                    return;
+                }
                 if (Js2.Truthy(paint.Get("scales")) && tile != null && ArmourDetail.IsLacedTile(tile)) throw Unported("scales in a laced tile");
                 if (Js2.Truthy(paint.Get("kozane")) && tile != null)
                 {
@@ -408,6 +421,14 @@ namespace Hacs.Viewer
                 u => u >= -0.12 ? unbulgedDepth(u) : BodyDepth(-0.12) * (1 + flare * 0.7 * Math.Sqrt((-0.12 - u) / (-0.12 - hemAt))),
                 u => u >= -0.12 ? BodyWidth(u) : BodyWidth(-0.12) * (1 + flare * Math.Sqrt((-0.12 - u) / (-0.12 - hemAt))),
                 u => u >= -0.12 ? unbulgedLean(u) : unbulgedLean(-0.12));
+            // :5421-5425 a skirt's rings marked with how far down below the hips each lies, of its whole fall (looseness, LOFT.sway.hung)
+            ArmourRings HungSkirt(ArmourRings rings)
+            {
+                double hemAt = double.PositiveInfinity;
+                foreach (ArmourRing ring in rings) hemAt = Math.Min(hemAt, ring.T);
+                foreach (ArmourRing ring in rings) ring.Hung = Math.Max(0, Math.Min(1, (-0.05 - ring.T) / (-0.05 - hemAt)));
+                return rings;
+            }
             bool skirted = Js2.Truthy(bottom.Get("skirt")) && female;
             if (skirted) throw Unported("a skirt");
             if (bottom.Get("kind").AsString() == "hakama") throw Unported("hakama");
@@ -423,7 +444,15 @@ namespace Hacs.Viewer
             if (bottom.Get("kind").AsString() == "gown" || Js2.Truthy(bottom.Get("gown"))) throw Unported("a gown");
             if (bottom.Get("kind").AsString() == "loincloth") throw Unported("a loincloth");
             if (Js2.Truthy(topShape.Get("inner"))) throw Unported("a top's inner layer");
-            if (Js2.Truthy(topShape.Get("skirt"))) throw Unported("a top's skirt");
+            // :5557-5560 a top's skirt (a tunic's, to mid-thigh), hung from the hips, and its belt unless it has none or wears it over
+            if (Js2.Truthy(topShape.Get("skirt")))
+            {
+                DressValue skirtFlare = topShape.Get("skirtFlare");
+                ArmourRings topSkirt = HungSkirt(SkirtRings(SkirtTo(topShape.Get("skirt").Number), Count(5), skirtFlare.IsNull ? 0.45 : skirtFlare.Number));
+                Loft(mesh, topSkirt, sides, color: "top", inflate: 1.2, capStart: false, capEnd: false, bones: (ring, front) => hanging3);
+                if (!Js2.Truthy(topShape.Get("unbelted")) && !Js2.Truthy(topShape.Get("beltOver")))
+                    Loft(mesh, ShortsRings(0.1, 0.16, 1), sides, color: "belt", inflate: 1.16, capStart: false, capEnd: false, bones: Abdomen);
+            }
             if (Js2.Truthy(topShape.Get("torn"))) throw Unported("rags");
             if (Js2.Truthy(topShape))
             {
@@ -649,7 +678,7 @@ namespace Hacs.Viewer
                 }
                 if (Js2.Truthy(armKit)) TableArms(armKit);
                 else if (kit != null) TableArms(kit);
-                else if (armorKind != "carrier")
+                else if (Js2.Truthy(armor) && armorKind != "carrier")
                 {
                     if (Js2.Truthy(armor.Get("joust"))) throw Unported("a jousting harness");
                     if (!plate) throw Unported("a modern kit's arms");
@@ -785,8 +814,9 @@ namespace Hacs.Viewer
                         TablePiece(ShinRings(from, to, Count(Math.Max(2, Js.Round(7 * (to - from))))), piece[2].Number, piece[3], null, null, "shin", PaintPieces.PieceMaterial(piece[3]));
                     }
                 }
-                else
+                else if (Js2.Truthy(armor))
                 {
+                    if (!plate) throw Unported("a modern kit's shins");
                     HarnessPiece(ShinRings(-0.12, 0.12, Count(2)), harness.Get("cop").Number);
                     HarnessPiece(ShinRings(0.1, 0.95, Count(4)), harness.Get("limb").Number);
                 }

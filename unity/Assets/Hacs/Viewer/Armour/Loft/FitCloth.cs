@@ -67,7 +67,6 @@ namespace Hacs.Viewer
         /// <summary>Fit the pieces of <paramref name="mesh"/> to its base skin (the pieces lofted, the skin added). Returns what the later stages (clearBoards aside) need.</summary>
         public static FitContext Run(FitMesh mesh, FitPart[] partList, IFitParts parts, FitSpec spec, bool armoured)
         {
-            if (mesh.Base.Family && !armoured) throw new NotSupportedException("skinInTheOpen (a family body's trunk skin no piece lies over, out of armour) is not ported: the duel men are armoured");
             var ctx = new FitContext { Mesh = mesh, Spec = spec, Parts = parts, Armoured = armoured, Start = mesh.Base.Start, Count = mesh.Base.Count };
             int start = ctx.Start, count = ctx.Count;
             foreach (FitPart part in partList)
@@ -490,6 +489,9 @@ namespace Hacs.Viewer
             FitLayers.RaiseCollars(ctx);
             FitLayers.KeepLayersInside(ctx);
             FitLayers.TuckCollars(ctx);
+            // (A family body's belly is the model's own: the trunk's skin no piece lies over is found on the pieces themselves, `open`; under
+            // armour the skin is left out by the armour's own table, coverage.)
+            if (mesh.Base.Family && !armoured) mesh.Base.Open = SkinInTheOpen(ctx, "trunk");
             return ctx;
         }
 
@@ -563,6 +565,38 @@ namespace Hacs.Viewer
         {
             D3 normal = D3.Normalize(D3.Cross(ring.DepthAxis, ring.WidthAxis));
             return D3.Dot(D3.Sub(point, ring.Center), normal) * Sign(D3.Dot(normal, axis));
+        }
+
+        /// <summary>
+        /// loftbody.js skinInTheOpen (:4361): the base skin of part `name` no piece worn on it lies over (1 a point, else 0): the points not between
+        /// the planes of some piece's lowest and highest rings on the part, `tuck` (LOFT.fit) in from each.
+        /// </summary>
+        private static byte[] SkinInTheOpen(FitContext ctx, string name)
+        {
+            FitMesh mesh = ctx.Mesh;
+            var ends = new Dictionary<int, FitRing[]>();
+            foreach (int vertex in ctx.ShareVertices)
+            {
+                FitShare share = ctx.Shares[vertex];
+                if (share.Name != name) continue;
+                FitRing ring = share.Ring;
+                if (!ends.TryGetValue(ring.Piece, out FitRing[] held)) ends[ring.Piece] = held = new[] { ring, ring };
+                if (ring.T < held[0].T) held[0] = ring;
+                if (ring.T > held[1].T) held[1] = ring;
+            }
+            D3 axis = ctx.Frames[name].Axis;
+            double tuck = ctx.Spec.Tuck;
+            var open = new byte[ctx.Count];
+            for (int vertex = ctx.Start; vertex < ctx.Start + ctx.Count; vertex++)
+            {
+                if (ctx.NameOf[vertex] != name) continue;
+                D3 point = mesh.P(vertex);
+                bool under = false;
+                foreach (FitRing[] held in ends.Values)
+                    if (held[0] != held[1] && HeightOverRing(point, held[0], axis) >= tuck && HeightOverRing(point, held[1], axis) <= -tuck) { under = true; break; }
+                if (!under) open[vertex - ctx.Start] = 1;
+            }
+            return open;
         }
 
         /// <summary>The legs of a garment reach no higher than its waist (loftbody.js holdLegsUnderWaist :4335).</summary>

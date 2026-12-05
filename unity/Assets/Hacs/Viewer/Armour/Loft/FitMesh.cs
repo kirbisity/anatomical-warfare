@@ -88,6 +88,8 @@ namespace Hacs.Viewer
         public int TrianglesFrom, TrianglesTo;
         /// <summary>mesh.base.armFlesh: per base point the arm it is the root of ("lUpper", "rUpper", "trunk"), or null.</summary>
         public string[] ArmFlesh;
+        /// <summary>mesh.base.open: per base point 1 where it is trunk skin no piece lies over (a family body out of armour: skinInTheOpen), else null.</summary>
+        public byte[] Open;
     }
 
     /// <summary>

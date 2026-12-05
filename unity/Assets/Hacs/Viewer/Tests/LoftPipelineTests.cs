@@ -169,7 +169,7 @@ namespace Hacs.Viewer.Tests
 
         /// <summary>
         /// The census for the next slices: every man of every pilot replay drawn in full (with a BASE record and a dress record), built through the
-        /// pipeline, and what stops the ones it cannot build (a branch not ported). Logged, not asserted, but the duel's two men must build.
+        /// pipeline, and what stops the ones it cannot build (a branch not ported): since G4-W1e, none.
         /// </summary>
         [Test]
         public void TheCensusOfThePilotsMen()
@@ -203,6 +203,8 @@ namespace Hacs.Viewer.Tests
                 }
             }
             Debug.Log($"LoftPipeline census: {built} built, {stopped} stopped\n{report}");
+            // (G4-W1e: every man of the pilots' replays drawn in full is built.)
+            Assert.AreEqual(0, stopped, "men the pipeline stops");
         }
 
         [Test]
@@ -222,8 +224,10 @@ namespace Hacs.Viewer.Tests
         [TestCase("2v2/1")]
         [TestCase("2v2/3")]
         [TestCase("mounted/0")]
+        [TestCase("mounted/1")]
         [TestCase("sarhu60/0")]
         [TestCase("sarhu60/30")]
+        [TestCase("staff/0")]
         public void TheCensusManFromTheReplayIsTheJs(string key)
         {
             Load();
