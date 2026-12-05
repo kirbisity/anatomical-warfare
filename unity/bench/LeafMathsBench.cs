@@ -11,7 +11,7 @@ namespace Hacs.Sim.Bench
     /// (same names, same inputs from the same LCG, same checksums). Only paths with no transcendental on them (no sin/cos/exp/pow/cbrt: yaw 0 solids, projectiles
     /// with a calibre) so the checksums are bit-equal across V8 and .NET.
     /// </summary>
-    internal sealed class BenchBody : IPressBody
+    internal sealed class PressBenchBody : IPressBody
     {
         public double MassKg { get; set; }
     }
@@ -20,7 +20,7 @@ namespace Hacs.Sim.Bench
     {
         public int Id { get; set; }
         public string State { get; set; } = "up";
-        public BenchBody Body { get; set; }
+        public PressBenchBody Body { get; set; }
         IPressBody IPressFighter.Body => Body;
         public bool HasMount { get; set; }
         public bool Crawling { get; set; }
@@ -142,7 +142,7 @@ namespace Hacs.Sim.Bench
                 var men = new List<BenchMan>();
                 for (int i = 0; i < PressMen; i++)
                 {
-                    var man = new BenchMan { Id = i, State = "up", Body = new BenchBody { MassKg = 70 + (i % 5) * 6 }, Knock = new double[] { 0, 0, 0 }, RootVelocity = new double[] { 0, 0 } };
+                    var man = new BenchMan { Id = i, State = "up", Body = new PressBenchBody { MassKg = 70 + (i % 5) * 6 }, Knock = new double[] { 0, 0, 0 }, RootVelocity = new double[] { 0, 0 } };
                     if (i % 7 == 3) man.GroundSlope = new double[] { -0.1, 0.02 };
                     men.Add(man);
                 }

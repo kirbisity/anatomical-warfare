@@ -18,6 +18,7 @@
   <ItemGroup>
     <Compile Include="Program.cs" />
     <Compile Include="LeafMathsBench.cs" />
+    <Compile Include="LeafBodyBench.cs" />
     <ProjectReference Include="..\dotnet-sim\core\Hacs.Sim.csproj" />
   </ItemGroup>
 
