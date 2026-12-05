@@ -15,6 +15,7 @@ namespace Hacs.Sim.Engine
         "alight", "time,kind,fighter,attacker,effects",
         "ambush", "time,kind,corner,effects",
         "ammoEmpty", "time,kind,fighter,weapon,effects",
+        "armourFell", "time,kind,fighter,piece,construction,debris,point:u,effects",
         "armourWear", "time,kind,fighter,spot,piece:u,construction,stage,blows,point,effects",
         "arrow", "time,kind,attacker,defender,point,normal,target,harm,effects,region,pierce",
         "arrow", "time,kind,attacker,defender,point,normal,target,harm,effects",

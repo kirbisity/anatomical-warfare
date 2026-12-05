@@ -331,8 +331,8 @@ namespace Hacs.Sim.Engine
         public bool Resting;
     }
 
-    /// <summary>world.debris[]: 29 keys.</summary>
-    [JsKeys("id,kind,weapon,owner,x,loaded,charges,make,colour,wear,v,q,spin,radius,axis,half,resting,joint,side,cut,origin,wood,stuck,shield,plate,taken,horse,breed,leg")]
+    /// <summary>world.debris[]: 32 keys.</summary>
+    [JsKeys("id,kind,piece,construction,weapon,owner,x,loaded,charges,make,colour,wear,v,q,spin,radius,axis,half,width,resting,joint,side,cut,origin,wood,stuck,shield,plate,taken,horse,breed,leg")]
     [JsKeyOrders("",
         "", "id,kind,weapon,owner,x,loaded,charges:u,make:n,colour:u,wear:u,v,q,spin,radius,axis,half,resting",
         "", "id,kind,wood,owner,x,v,q,spin,radius,axis,half,resting",
@@ -350,6 +350,10 @@ namespace Hacs.Sim.Engine
     {
         public double Id;
         public string Kind;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        [Js(Optional = true)] public string Piece;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        [Js(Optional = true)] public string Construction;
         [Js(Optional = true)] public string Weapon;
         public double Owner;
         public double[] X;
@@ -364,6 +368,8 @@ namespace Hacs.Sim.Engine
         public double Radius;
         public double[] Axis;
         public double Half;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        [Js(Optional = true)] public double? Width;
         public bool Resting;
         [Js(Optional = true)] public string Joint;
         [Js(Optional = true)] public string Side;

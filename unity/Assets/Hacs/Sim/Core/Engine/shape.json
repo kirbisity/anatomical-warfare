@@ -1878,14 +1878,14 @@
   "walks": 220443,
   "objectsInTheLargestWalk": 131684,
   "generatedClasses": 366,
-  "fields": 3024,
+  "fields": 3035,
   "dictionaries": 39,
   "sided": 7,
   "undecided": 61,
   "mixed": 16,
   "nullAndUndefined": 41,
   "unseen": 1,
-  "added": 14,
+  "added": 25,
   "sharedPlaces": 962,
   "fieldTypes": {
    "Aged": 1,
@@ -2295,16 +2295,16 @@
    "WornStandard": 1,
    "Yielded": 1,
    "bool": 99,
-   "bool?": 179,
+   "bool?": 181,
    "byte[]": 3,
    "double": 955,
-   "double?": 470,
+   "double?": 475,
    "double[]": 317,
    "float[]": 8,
    "int": 1,
    "int?": 1,
    "int[]": 5,
-   "string": 356
+   "string": 360
   }
  },
  "review": {
@@ -2907,6 +2907,30 @@
     "compileOnly": "until the census sees it"
    },
    {
+    "path": "world.fighters[].executableUntil",
+    "type": "double?",
+    "why": "physics.js:11547 throwDownOpen `fighter.executableUntil = world.time + WORLD.deflect.big.open` (C7.4b)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.debris[].piece",
+    "type": "string",
+    "why": "physics/armourwear.js:309 dropArmourPiece `{ id, kind: 'armour', piece, construction, owner, ... }`",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.debris[].construction",
+    "type": "string",
+    "why": "physics/armourwear.js:309 (the fallen piece's construction)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.debris[].width",
+    "type": "double?",
+    "why": "physics/armourwear.js:311 `half: length / 2, width, plate: true, resting: false` (Debris declares plate later: a C#-made armour debris writes plate out of the literal's place)",
+    "compileOnly": "until the census sees it"
+   },
+   {
     "path": "world.horses[].heatC",
     "type": "double?",
     "why": "physics/flame.js:603 a burning machine mount's heat",
@@ -2931,6 +2955,18 @@
     "compileOnly": "until the census sees it"
    },
    {
+    "path": "world.fighters[].finisher.mode",
+    "type": "string",
+    "why": "finisher.js:464 startExecution `{ ..., entry, mode: blow.mode, keep, ... }` (lodge.js:94 reads it)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.fighters[].finisher.tries",
+    "type": "double?",
+    "why": "finisher.js:464 startExecution `thrustAt: null, tries: 0, shoulder: null`",
+    "compileOnly": "until the census sees it"
+   },
+   {
     "path": "world.fighters[].cold.groundUntil",
     "type": "double?",
     "why": "physics/afflictions.js:246 `cold.groundUntil = time + spec.look` (a man down on chilling ground: groundChills)",
@@ -2943,15 +2979,45 @@
     "compileOnly": "until the census sees it"
    },
    {
+    "path": "world.fighters[].armourWear.fallenRow",
+    "type": "double?",
+    "why": "physics/armourwear.js:289 `wear.fallenRow = Math.min(wear.fallenRow ?? Infinity, at.row)`",
+    "compileOnly": "until the census sees it"
+   },
+   {
     "path": "world.fighters[].mired.byWater",
     "type": "bool?",
     "why": "levelmode/level.js:270 `fighter.mired = { sunk: 0, footing, byWater: true }` (a level's water: C7.3a)",
     "compileOnly": "until the census sees it"
    },
    {
+    "path": "world.fighters[].punch.finisher.zone",
+    "type": "string",
+    "why": "finisher.js:631 executionProfile `{ ...FINISHER.profile, zone }` (physics.js:10525 reads it); :632 writes `gap, zone, blunt, lean, depth`, which this declaration order does not give",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.fighters[].severed[].trunk",
+    "type": "bool?",
+    "why": "physics.js:10067 severTrunk `{ joint, side: '', trunk: true }`",
+    "compileOnly": "until the census sees it"
+   },
+   {
     "path": "world.fighters[].body.gear.cover.arms",
     "type": "ArmTable",
     "why": "outfits.js:4472 gearTraits `...(arms ? { arms: arms.table } : {})`: the arm slot's piece, armPieceOf's table (OutfitsTypes.cs ArmTable, the type of the same object at look.armor.arms); no corpus man wears another kit's arm guard or none (outfit.arms, outfit.bareArms)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.fighters[].armourWear.pieces<>.gone",
+    "type": "bool?",
+    "why": "physics/armourwear.js:284 `piece.gone = true` (a hung piece whose cords are cut)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.fighters[].armourWear.pieces<>.debris",
+    "type": "double?",
+    "why": "physics/armourwear.js:307 dropArmourPiece `piece.debris = world.debris.length`",
     "compileOnly": "until the census sees it"
    }
   ],
@@ -2961,6 +3027,13 @@
     "kind": "alight",
     "order": "time,kind,fighter,attacker,effects",
     "why": "physics/flame.js:460",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.events[]",
+    "kind": "armourFell",
+    "order": "time,kind,fighter,piece,construction,debris,point:u,effects",
+    "why": "physics/armourwear.js:314 dropArmourPiece (`point: place?.point`)",
     "compileOnly": "until the census sees it"
    },
    {
@@ -10780,6 +10853,12 @@
      "name": "SuitSpent",
      "type": "double?",
      "seen": "never (ADDED: physics/flame.js:519 a fire suit's budget spent (test/firesuit.test.js))"
+    },
+    {
+     "key": "executableUntil",
+     "name": "ExecutableUntil",
+     "type": "double?",
+     "seen": "never (ADDED: physics.js:11547 throwDownOpen `fighter.executableUntil = world.time + WORLD.deflect.big.open` (C7.4b))"
     }
    ]
   },
@@ -11790,6 +11869,18 @@
      "seen": "string"
     },
     {
+     "key": "piece",
+     "name": "Piece",
+     "type": "string",
+     "seen": "never (ADDED: physics/armourwear.js:309 dropArmourPiece `{ id, kind: 'armour', piece, construction, owner, ... }`)"
+    },
+    {
+     "key": "construction",
+     "name": "Construction",
+     "type": "string",
+     "seen": "never (ADDED: physics/armourwear.js:309 (the fallen piece's construction))"
+    },
+    {
      "key": "weapon",
      "name": "Weapon",
      "type": "string",
@@ -11872,6 +11963,12 @@
      "name": "Half",
      "type": "double",
      "seen": "number"
+    },
+    {
+     "key": "width",
+     "name": "Width",
+     "type": "double?",
+     "seen": "never (ADDED: physics/armourwear.js:311 `half: length / 2, width, plate: true, resting: false` (Debris declares plate later: a C#-made armour debris writes plate out of the literal's place))"
     },
     {
      "key": "resting",
@@ -15571,6 +15668,12 @@
      "seen": "object:Entry"
     },
     {
+     "key": "mode",
+     "name": "Mode",
+     "type": "string",
+     "seen": "never (ADDED: finisher.js:464 startExecution `{ ..., entry, mode: blow.mode, keep, ... }` (lodge.js:94 reads it))"
+    },
+    {
      "key": "keep",
      "name": "Keep",
      "type": "Keep",
@@ -15605,6 +15708,12 @@
      "name": "ThrustAt",
      "type": "double?",
      "seen": "null|number"
+    },
+    {
+     "key": "tries",
+     "name": "Tries",
+     "type": "double?",
+     "seen": "never (ADDED: finisher.js:464 startExecution `thrustAt: null, tries: 0, shoulder: null`)"
     },
     {
      "key": "shoulder",
@@ -17527,6 +17636,12 @@
      "name": "Version",
      "type": "double",
      "seen": "number(int)"
+    },
+    {
+     "key": "fallenRow",
+     "name": "FallenRow",
+     "type": "double?",
+     "seen": "never (ADDED: physics/armourwear.js:289 `wear.fallenRow = Math.min(wear.fallenRow ?? Infinity, at.row)`)"
     }
    ]
   },
@@ -21575,6 +21690,12 @@
      "name": "Drive",
      "type": "double",
      "seen": "number(int)"
+    },
+    {
+     "key": "zone",
+     "name": "Zone",
+     "type": "string",
+     "seen": "never (ADDED: finisher.js:631 executionProfile `{ ...FINISHER.profile, zone }` (physics.js:10525 reads it); :632 writes `gap, zone, blunt, lean, depth`, which this declaration order does not give)"
     }
    ]
   },
@@ -22276,6 +22397,12 @@
      "name": "Side",
      "type": "string",
      "seen": "string"
+    },
+    {
+     "key": "trunk",
+     "name": "Trunk",
+     "type": "bool?",
+     "seen": "never (ADDED: physics.js:10067 severTrunk `{ joint, side: '', trunk: true }`)"
     }
    ]
   },
@@ -25665,6 +25792,18 @@
      "name": "Loose",
      "type": "bool",
      "seen": "boolean"
+    },
+    {
+     "key": "gone",
+     "name": "Gone",
+     "type": "bool?",
+     "seen": "never (ADDED: physics/armourwear.js:284 `piece.gone = true` (a hung piece whose cords are cut))"
+    },
+    {
+     "key": "debris",
+     "name": "Debris",
+     "type": "double?",
+     "seen": "never (ADDED: physics/armourwear.js:307 dropArmourPiece `piece.debris = world.debris.length`)"
     }
    ]
   },

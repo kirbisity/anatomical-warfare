@@ -112,6 +112,7 @@ export const ADDED_KEY_ORDERS = {
     cannonHit: [['time,kind,piece,target,point,effects', 'physics/artillery.js:411']],
     alight: [['time,kind,fighter,attacker,effects', 'physics/flame.js:460']],
     blocked: [['time,kind,attacker,defender,weapon,target,speed,impulse,transferred,force,headDeltaV,point,normal,effects', 'physics/whip.js:183 (the lash on a shield)']],
+    armourFell: [['time,kind,fighter,piece,construction,debris,point:u,effects', 'physics/armourwear.js:314 dropArmourPiece (`point: place?.point`)']],
   },
 };
 
@@ -234,6 +235,7 @@ export const ADDED = {
     supplied: { type: 'double?', why: 'physics/ranged.js:496 `fighter.supplied = (fighter.supplied ?? 0) + 1` (resupplyInLine, a formation\'s archer out of arrows)' },
     heatC: { type: 'double?', why: 'physics/flame.js:583 a machine\'s heat (a robot burning: test/flame.test.js:145-160)' },
     suitSpent: { type: 'double?', why: 'physics/flame.js:519 a fire suit\'s budget spent (test/firesuit.test.js)' },
+    executableUntil: { type: 'double?', why: 'physics.js:11547 throwDownOpen `fighter.executableUntil = world.time + WORLD.deflect.big.open` (C7.4b)' },
   },
   'world.horses[]': {
     heatC: { type: 'double?', why: 'physics/flame.js:603 a burning machine mount\'s heat' },
@@ -255,6 +257,29 @@ export const ADDED = {
   },
   world: {
     detailShare: { type: 'double?', why: 'sim.js:204 thinkStep `world.detailShare = ...` (a big battle\'s detail share, or the command\'s: C7.5e tableduel.js:85)' },
+  },
+  // C7.4b (wounds): a standing execution, a man cut in two, a hung piece of armour falling, no corpus fight reaches.
+  'world.fighters[].finisher': {
+    mode: { type: 'string', after: 'entry', why: 'finisher.js:464 startExecution `{ ..., entry, mode: blow.mode, keep, ... }` (lodge.js:94 reads it)' },
+    tries: { type: 'double?', after: 'thrustAt', why: 'finisher.js:464 startExecution `thrustAt: null, tries: 0, shoulder: null`' },
+  },
+  'world.fighters[].punch.finisher': {
+    zone: { type: 'string', why: 'finisher.js:631 executionProfile `{ ...FINISHER.profile, zone }` (physics.js:10525 reads it); :632 writes `gap, zone, blunt, lean, depth`, which this declaration order does not give' },
+  },
+  'world.fighters[].severed[]': {
+    trunk: { type: 'bool?', why: 'physics.js:10067 severTrunk `{ joint, side: \'\', trunk: true }`' },
+  },
+  'world.fighters[].armourWear': {
+    fallenRow: { type: 'double?', why: 'physics/armourwear.js:289 `wear.fallenRow = Math.min(wear.fallenRow ?? Infinity, at.row)`' },
+  },
+  'world.fighters[].armourWear.pieces<>': {
+    gone: { type: 'bool?', why: 'physics/armourwear.js:284 `piece.gone = true` (a hung piece whose cords are cut)' },
+    debris: { type: 'double?', why: 'physics/armourwear.js:307 dropArmourPiece `piece.debris = world.debris.length`' },
+  },
+  'world.debris[]': {
+    piece: { type: 'string', after: 'kind', why: 'physics/armourwear.js:309 dropArmourPiece `{ id, kind: \'armour\', piece, construction, owner, ... }`' },
+    construction: { type: 'string', after: 'piece', why: 'physics/armourwear.js:309 (the fallen piece\'s construction)' },
+    width: { type: 'double?', after: 'half', why: 'physics/armourwear.js:311 `half: length / 2, width, plate: true, resting: false` (Debris declares plate later: a C#-made armour debris writes plate out of the literal\'s place)' },
   },
 };
 
