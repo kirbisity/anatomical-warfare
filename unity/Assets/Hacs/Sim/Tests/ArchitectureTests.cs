@@ -183,12 +183,25 @@ namespace Hacs.Sim.Tests
             return sb.ToString();
         }
 
+        private const string CoreFolder = "Assets/Hacs/Sim/Core/";
+        private const string Transcendentals = @"(?<!\w)Math\s*\.\s*(?:Sin|Cos|Tan|Atan|Atan2|Asin|Acos|Exp|Log|Log2|Log10|Pow|Sqrt|Cbrt|Hypot|Sinh|Cosh|Tanh|Asinh|Acosh|Atanh)\s*\(";
+
+        // Banned outside the Foundation folder (which implements the replacements): .NET calls whose result differs from JS in NaN, -0 or rounding,
+        // and that hide an iteration order.
+        private static readonly string[] BannedOutsideFoundation =
+        {
+            @"(?<!\w)Math\s*\.\s*(?:Max|Min|Sign)\s*\(", @"Convert\s*\.\s*ToInt(?:16|32|64)\s*\(", @"\b(?:double|float|Double|Single)\s*\.\s*(?:Try)?Parse\s*\(",
+            @"\.\s*ToDictionary\s*\(", @"\.\s*ToHashSet\s*\(", @"\bHashtable\b", @"\bIDictionary\s*<", @"\bRandom\b",
+            @"(?<!\bJs)\.\s*(?:Max|Min)\s*\(", @"\.\s*(?:OrderBy|OrderByDescending|ThenBy|ThenByDescending)\s*\(",
+            @"\.\s*ToString\s*\(",
+        };
+
         private static readonly string[] Banned =
         {
-            @"Math\s*\.\s*Round\s*\(", @"using\s+static\s+System\.Math\s*;", @"using\s+\w+\s*=\s*(?:System\.)?Math\s*;",
+            @"(?<!\w)Math\s*\.\s*Round\s*\(", @"using\s+static\s+System\.Math\s*;", @"using\s+\w+\s*=\s*(?:System\.)?Math\s*;",
             @"\bMathF\b", @"\bSystem\.Single\b", @"\bSingle\b", @"(?<![\w.])\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?[fF]\b",
             @"System\.Numerics\.(?!BigInteger\b)\w+",
-            @"Math\s*\.\s*(?:Sin|Cos|Tan|Atan|Atan2|Asin|Acos|Exp|Log|Log2|Log10|Pow|Sqrt|Cbrt|Hypot|Sinh|Cosh|Tanh)\s*\(",
+            Transcendentals,
             @"System\.Random\b", @"\bnew\s+Random\s*\(", @"\bRandom\s+\w+\s*=\s*new\s*\(\s*\)", @"Guid\s*\.\s*NewGuid", @"Environment\s*\.\s*TickCount",
             @"DateTimeOffset\s*\.\s*(?:Utc)?Now", @"DateTime\s*\.\s*(?:Utc)?(?:Now|Today)\b", @"\bStopwatch\b", @"\.\s*GetHashCode\s*\(", @"UnityEngine",
             @"\.\s*Sort\s*\(",
@@ -208,13 +221,19 @@ namespace Hacs.Sim.Tests
         private static IEnumerable<string> SourceViolations(string file, string source)
         {
             string code = Code(source);
-            string name = Path.GetFileName(file);
+            string path = file.Replace('\\', '/');
+            int core = path.IndexOf(CoreFolder, StringComparison.Ordinal);
+            string relative = core >= 0 ? path.Substring(core + CoreFolder.Length) : path; // under Core/, or as given
+            bool foundation = relative.StartsWith("Foundation/", StringComparison.Ordinal);
             foreach (string pattern in Banned)
-                if (name != "JsMath.cs" || !pattern.Contains("Sin|Cos")) if (Regex.IsMatch(code, pattern)) yield return file + ": " + pattern;
+                if (relative != "Foundation/JsMath.cs" || pattern != Transcendentals) if (Regex.IsMatch(code, pattern)) yield return file + ": " + pattern;
+            if (!foundation)
+                foreach (string pattern in BannedOutsideFoundation)
+                    if (Regex.IsMatch(code, pattern)) yield return file + ": " + pattern;
             if (Float.IsMatch(code)) yield return file + ": float outside a name ending F32";
             if (NumericsUsing.IsMatch(code) && NumericsTypes.IsMatch(code)) yield return file + ": System.Numerics other than BigInteger";
-            if (name != "OrderedMap.cs" && name != "OrderedSet.cs" && Unordered.IsMatch(code)) yield return file + ": Dictionary/HashSet (iteration order)";
-            if (!file.Replace('\\', '/').Contains("/Foundation/") && !file.StartsWith("Foundation/", StringComparison.Ordinal))
+            if (relative != "Foundation/OrderedMap.cs" && relative != "Foundation/OrderedSet.cs" && Unordered.IsMatch(code)) yield return file + ": Dictionary/HashSet (iteration order)";
+            if (!foundation)
             {
                 string[] raw = source.Split('\n');
                 string[] lines = code.Split('\n');
@@ -265,20 +284,51 @@ namespace Hacs.Sim.Tests
         [TestCase("var x = Math.Floor(y) + Math.Abs(z) + 0xFF + 1e3 + 3.0;", 0)]
         [TestCase("foreach (var x in list) { } // js-for-of", 0)]
         [TestCase("// Math.Round( float UnityEngine\n/* list.Sort( */ var s = \"Math.Round( float \"; var t = $\"no hole {{Math.Round(}}\";", 0)]
+        [TestCase("var x = Math.Max(a, b);", 1)]
+        [TestCase("var x = Math.Min(a, b);", 1)]
+        [TestCase("var x = Math.Sign(a);", 1)]
+        [TestCase("var x = Convert.ToInt32(a);", 1)]
+        [TestCase("var x = Convert.ToInt64 (a);", 1)]
+        [TestCase("var x = double.Parse(s);", 1)]
+        [TestCase("double.TryParse(s, out var d);", 1)]
+        [TestCase("var x = float.Parse(s);", 1)]
+        [TestCase("var d = list.ToDictionary(e => e.Key);", 1)]
+        [TestCase("var d = list.ToHashSet();", 1)]
+        [TestCase("var h = new Hashtable();", 1)]
+        [TestCase("IDictionary<string, int> d;", 1)]
+        [TestCase("var r = new Random(7);", 1)]
+        [TestCase("Random _random;", 1)]
+        [TestCase("var m = list.Max(e => e.X);", 1)]
+        [TestCase("var m = list.Min();", 1)]
+        [TestCase("var m = list.OrderBy(e => e.X);", 1)]
+        [TestCase("var m = list.OrderByDescending(e => e.X);", 1)]
+        [TestCase("var m = list.OrderBy(e => e.X).ThenBy(e => e.Y);", 1)]
+        [TestCase("var x = Math.Asinh(a);", 1)]
+        [TestCase("var x = Math.Acosh(a) + Math.Atanh(b);", 1)]
+        [TestCase("var s = value.ToString();", 1)]
+        [TestCase("var s = value.ToString(\"R\");", 1)]
+        [TestCase("var x = Js.Max(a, b) + Js.Min(a, b) + Js.Sign(a) + JsMath.Sqrt(a) + Js.ToFixed(a, 2) + Js.ToInt32(a);", 0)]
+        [TestCase("var s = $\"{Js.ToFixed(a, 2)} {n}\";", 0)]
         public void SourceScanCatchesWhatItBans(string source, int count)
         {
-            Assert.That(SourceViolations("Foo.cs", source).Count(), Is.EqualTo(count));
+            Assert.That(SourceViolations("Foo.cs", source), count == 0 ? (NUnit.Framework.Constraints.IResolveConstraint)Is.Empty : Is.Not.Empty);
         }
 
         [Test]
         public void SourceScanExemptionsAreTheNamedFilesOnly()
         {
-            Assert.That(SourceViolations("Core/Foundation/JsMath.cs", "var x = Math.Sin(y) + Math.Sqrt(z);"), Is.Empty);
-            Assert.That(SourceViolations("Core/Foundation/Other.cs", "var x = Math.Sin(y);").Count(), Is.EqualTo(1));
-            Assert.That(SourceViolations("Core/Foundation/OrderedMap.cs", "var d = new Dictionary<int, int>(); foreach (var x in d) { }"), Is.Empty);
-            Assert.That(SourceViolations("Core/Foundation/Js.cs", "list.Sort(c);").Count(), Is.EqualTo(1), "Js.cs has no .Sort( exemption");
-            Assert.That(SourceViolations("Core/Physics/Terrain.cs", "foreach (var x in list) { }").Count(), Is.EqualTo(1));
-            Assert.That(SourceViolations("Core/Physics/Terrain.cs", "foreach (var x in list) { } // js-for-of"), Is.Empty);
+            const string core = "C:\\x\\unity\\Assets\\Hacs\\Sim\\Core\\";
+            Assert.That(SourceViolations(core + "Foundation\\JsMath.cs", "var x = Math.Sin(y) + Math.Sqrt(z) + Math.Asinh(z);"), Is.Empty);
+            Assert.That(SourceViolations(core + "Foundation\\Other.cs", "var x = Math.Sin(y);").Count(), Is.EqualTo(1));
+            Assert.That(SourceViolations(core + "Physics\\JsMath.cs", "var x = Math.Sin(y);").Count(), Is.EqualTo(1), "only Foundation/JsMath.cs, not any file of that name");
+            Assert.That(SourceViolations(core + "Foundation\\OrderedMap.cs", "var d = new Dictionary<int, int>(); foreach (var x in d) { }"), Is.Empty);
+            Assert.That(SourceViolations(core + "Physics\\OrderedMap.cs", "var d = new Dictionary<int, int>();").Count(), Is.EqualTo(1), "only Foundation/OrderedMap.cs");
+            Assert.That(SourceViolations(core + "Foundation\\Js.cs", "list.Sort(c);").Count(), Is.EqualTo(1), "Js.cs has no .Sort( exemption");
+            Assert.That(SourceViolations(core + "Foundation\\Js.cs", "var x = Math.Min(a, b) + Convert.ToInt32(c) + double.Parse(s) + n.ToString();"), Is.Empty, "Foundation implements the replacements");
+            Assert.That(SourceViolations(core + "Physics\\Terrain.cs", "var x = Math.Min(a, b);"), Is.Not.Empty);
+            Assert.That(SourceViolations(core + "Physics\\Foundation\\X.cs", "foreach (var x in list) { }").Count(), Is.EqualTo(1), "a Foundation folder elsewhere is not exempt");
+            Assert.That(SourceViolations(core + "Physics\\Terrain.cs", "foreach (var x in list) { }").Count(), Is.EqualTo(1));
+            Assert.That(SourceViolations(core + "Physics\\Terrain.cs", "foreach (var x in list) { } // js-for-of"), Is.Empty);
         }
 
         [Test]

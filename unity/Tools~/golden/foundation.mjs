@@ -92,7 +92,7 @@ const orStrings = [null, '', '0', 'a', ' '].map((text) => ({ text, or: text || '
 
 // ---- Js.ToUint32: `x >>> 0`
 const uintInputs = [0, -0, 1, -1, 1.9, -1.9, 2 ** 32, 2 ** 32 + 5, -(2 ** 32) - 5, 2 ** 31, 2 ** 53, -(2 ** 53), 1e21, 1e300, NaN, Infinity, -Infinity, 4294967295.5];
-const toUint32 = uintInputs.map((x) => ({ x: f64(x), expect: x >>> 0 }));
+const toUint32 = uintInputs.map((x) => ({ x: f64(x), expect: x >>> 0, int32: x | 0 }));
 
 // ---- Number text as the data files write it, read back: the bits JS parses
 const numberTexts = ['0', '-0', '0.1', '0.30000000000000004', '1e21', '1e-7', '5e-324', '1.7976931348623157e+308', '2.2250738585072014e-308', '123456789.123456789', '4.35', '9007199254740993',

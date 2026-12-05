@@ -74,7 +74,10 @@ namespace Hacs.Sim.Tests
         public void ToUint32IsShiftRightZero()
         {
             foreach (DataNode entry in Golden["toUint32"].Items)
+            {
                 Assert.That(Js.ToUint32(SimFiles.Double(entry["x"])), Is.EqualTo((uint)entry["expect"].Number()), entry["x"].Text());
+                Assert.That(Js.ToInt32(SimFiles.Double(entry["x"])), Is.EqualTo(entry["int32"].Int()), "x | 0 of " + entry["x"].Text());
+            }
         }
 
         [Test]
@@ -127,6 +130,19 @@ namespace Hacs.Sim.Tests
             var map = new OrderedMap<string, int> { ["a"] = 1, ["b"] = 2 };
             Assert.Throws<System.Collections.Generic.KeyNotFoundException>(() => { int _ = map["missing"]; });
             Assert.Throws<System.ArgumentException>(() => new OrderedMap<int, int>(true));
+        }
+
+        [Test]
+        public void AnAbandonedEnumeratorDoesNotStopCompactionAndGoesStale()
+        {
+            var map = new OrderedMap<int, int> { [-1] = 0 };
+            var abandoned = map.GetEnumerator();
+            abandoned.MoveNext();
+            for (int i = 0; i < 100000; i++) { map[i] = i; map.Remove(i); }
+            var entries = (System.Collections.IList)typeof(OrderedMap<int, int>).GetField("_entries", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(map);
+            Assert.That(entries.Count, Is.LessThan(5000), "dead entries are dropped although an enumerator was never disposed");
+            Assert.That(map.Count, Is.EqualTo(1));
+            Assert.Throws<System.InvalidOperationException>(() => abandoned.MoveNext(), "the stale enumerator is refused, not wrong");
         }
 
         private static void Apply(OrderedMap<string, int> map, IReadOnlyList<DataNode> op)
