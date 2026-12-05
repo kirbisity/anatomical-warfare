@@ -1,0 +1,70 @@
+/* The design system (boxer.css :root, L5-41): an armoury catalogue read by lamp. Every screen takes its colours, type, space and
+   motion from here, never its own. The router adds this sheet to the panel's root, so every screen sees these variables.
+
+   What USS cannot say, and how it is said here:
+   - rgba(var(--ink), 0.06) (a triplet with an alpha): not USS. --pit, --ink and --gilt are whole colours; a wash of one is
+     written as an rgba() literal where it is used, with the CSS it stands for beside it.
+   - cubic-bezier(0.2, 0.7, 0.2, 1) (--ease): USS has keywords only; --ease is ease-out, the nearest.
+   - A weight of a variable font: Unity loads a variable font's default instance and offers no axis, so the weights below that
+     are a variable font's are its default instance, not what boxer.css asks for (see Fonts/README.md):
+       title, title-italic (CSS 500, 600 and 700; the file's default is wght 300, Light)
+       body (CSS 400 and 600; the default instance, wght 400 wdth 100: the 400 is right, the 600 is not offered)
+       cjk-serif (CSS 700; the default is wght 200)
+     The static families (display, mono) have a file per weight and are exact. */
+:root {
+    /* Ground and ink */
+    --pit: rgb(12, 11, 9);
+    --ink: rgb(236, 229, 211);
+    --gilt: rgb(216, 178, 94);
+    --bg: #0c0b09;
+    --panel: rgba(19, 17, 13, 0.86);
+    --panel-solid: #181510;
+    --plate: rgba(24, 21, 16, 0.92);
+    --line: rgba(236, 229, 211, 0.14);
+    --line-strong: rgba(236, 229, 211, 0.34);
+    --fg: #ece5d3;
+    --soft: #cfc7b3;
+    --muted: #b8b09b;
+    --red: #d6442f;
+    --blue: #4c82d8;
+    --gold: #d8b25e;
+    --on-gold: #1b1508;
+    --lock: #ff5c7a;
+    --green: #6cc08e;
+
+    /* Corners: plates are square, a control barely eased */
+    --r: 2px;
+    --r-plate: 3px;
+    --r-pill: 2px;
+
+    /* Space, in steps of four */
+    --s1: 4px;
+    --s2: 8px;
+    --s3: 12px;
+    --s4: 16px;
+    --s5: 24px;
+    --s6: 32px;
+    --s7: 48px;
+
+    /* Motion: short, eased out; nothing bounces */
+    --ease: ease-out;
+    --quick: 0.12s;
+    --slow: 0.32s;
+
+    /* Type (index.html:8 loads these weights; Fonts/README.md). The Latin faces' CJK fallbacks (--cjk) are the system's in the
+       browser; Unity has no system fallback here, so Chinese is shown only where a font file below has the glyphs. */
+    --title: url("../Fonts/cormorantgaramond/CormorantGaramond[wght].ttf");
+    --title-italic: url("../Fonts/cormorantgaramond/CormorantGaramond-Italic[wght].ttf");
+    --display: url("../Fonts/ibmplexsanscondensed/IBMPlexSansCondensed-Medium.ttf");
+    --display-semibold: url("../Fonts/ibmplexsanscondensed/IBMPlexSansCondensed-SemiBold.ttf");
+    --display-bold: url("../Fonts/ibmplexsanscondensed/IBMPlexSansCondensed-Bold.ttf");
+    --body: url("../Fonts/ibmplexsans/IBMPlexSans[wdth,wght].ttf");
+    --mono: url("../Fonts/ibmplexmono/IBMPlexMono-Medium.ttf");
+    --cjk-serif: url("../Fonts/notoserifsc/NotoSerifSC[wght].ttf");
+
+    /* html, body: the page's ground, ink and body type (14px) */
+    background-color: var(--bg);
+    color: var(--fg);
+    -unity-font-definition: var(--body);
+    font-size: 14px;
+}

@@ -1,0 +1,19 @@
+{
+  "name": "Hacs.Menu.Editor",
+  "rootNamespace": "Hacs.Menu.Editor",
+  "references": [
+    "Hacs.Menu",
+    "Hacs.Menu.UI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
