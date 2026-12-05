@@ -3,44 +3,32 @@ using System;
 namespace Hacs.Sim.Foundation
 {
     /// <summary>
-    /// The transcendentals the source uses (every Math.* in src/ outside the presentation), behind one door so the runtime's maths
-    /// can be replaced in one place (V8 and .NET differ in the last ulp of sin, cos, exp, log, pow, atan2...). Hacs.Sim code calls
-    /// these, never System.Math's (a source-scan test enforces it). For now each is System.Math's, except Hypot.
+    /// The transcendentals the source uses (every Math.* in src/ outside the presentation), behind one door: Hacs.Sim code calls these, never
+    /// System.Math's (a source-scan test enforces it). Each is V8's, bit for bit (PARITY D26, slice M1): sin to pow are V8Ieee754's (V8 12.4's
+    /// fdlibm, as Node 22 computes them), Hypot is V8's builtin's algorithm, Sqrt is IEEE's (correctly rounded on every runtime), Fround a float
+    /// store. Proved against Node by Tests/Golden/v8ieee.json (unity/Tools~/golden/v8ieee.mjs).
     /// </summary>
     public static class JsMath
     {
-        public static double Sin(double x) => Math.Sin(x);
-        public static double Cos(double x) => Math.Cos(x);
-        public static double Tan(double x) => Math.Tan(x);
-        public static double Atan(double x) => Math.Atan(x);
-        public static double Atan2(double y, double x) => Math.Atan2(y, x);
-        public static double Asin(double x) => Math.Asin(x);
-        public static double Acos(double x) => Math.Acos(x);
-        public static double Tanh(double x) => Math.Tanh(x);
-        public static double Exp(double x) => Math.Exp(x);
-        public static double Log(double x) => Math.Log(x);
+        public static double Sin(double x) => V8Ieee754.Sin(x);
+        public static double Cos(double x) => V8Ieee754.Cos(x);
+        public static double Tan(double x) => V8Ieee754.Tan(x);
+        public static double Atan(double x) => V8Ieee754.Atan(x);
+        public static double Atan2(double y, double x) => V8Ieee754.Atan2(y, x);
+        public static double Asin(double x) => V8Ieee754.Asin(x);
+        public static double Acos(double x) => V8Ieee754.Acos(x);
+        public static double Tanh(double x) => V8Ieee754.Tanh(x);
+        public static double Exp(double x) => V8Ieee754.Exp(x);
+        public static double Log(double x) => V8Ieee754.Log(x);
+        public static double Log2(double x) => V8Ieee754.Log2(x);
+        public static double Log10(double x) => V8Ieee754.Log10(x);
 
-        /// <summary>Math.log2: exact for the powers of two (as V8's), else Log(x) / Log(2) (netstandard2.1 has no Math.Log2; may differ from V8 in the last ulp).</summary>
-        public static double Log2(double x)
-        {
-            long bits = BitConverter.DoubleToInt64Bits(x);
-            if (x > 0 && !double.IsInfinity(x) && (bits & 0xfffffffffffffL) == 0 && (bits >> 52) > 0) return (int)(bits >> 52) - 1023;
-            return Math.Log(x) / Math.Log(2);
-        }
-
-        public static double Log10(double x) => Math.Log10(x);
         /// <summary>
-        /// Math.pow / `**` (ECMA-262 Number::exponentiate). System.Math.Pow is C99's, which differs in two special cases: a NaN exponent gives NaN (C99: 1 ** NaN is 1)
-        /// and a base of +-1 with an infinite exponent gives NaN (C99: 1). A zero exponent gives 1 even for a NaN base. The rest (zero and infinite bases, odd, even
-        /// and fractional exponents) agree and are System.Math's; so is the finite path (the last ulp of fdlibm's pow is the transcendentals' known gap).
+        /// Math.pow / `**` (ECMA-262 Number::exponentiate): fdlibm's e_pow.c, which V8 12.4 computes for both (TurboFan's `x ** 2` as x * x and its
+        /// constant folding give the same bits). Its special cases are ECMAScript's, not C99's: a NaN exponent gives NaN, (+-1) ** +-Infinity is NaN,
+        /// and a zero exponent gives 1 even for a NaN base.
         /// </summary>
-        public static double Pow(double x, double y)
-        {
-            if (double.IsNaN(y)) return double.NaN;
-            if (y == 0) return 1;
-            if ((x == 1 || x == -1) && double.IsInfinity(y)) return double.NaN;
-            return Math.Pow(x, y);
-        }
+        public static double Pow(double x, double y) => V8Ieee754.Pow(x, y);
         public static double Sqrt(double x) => Math.Sqrt(x);
 
         /// <summary>
@@ -48,7 +36,7 @@ namespace Hacs.Sim.Foundation
         /// one narrowing in Hacs.Sim: a float[] ([F32] field) is written only through this (the source scan exempts this line alone).
         /// </summary>
         public static float Fround(double x) => (float)x;
-        public static double Cbrt(double x) => Math.Cbrt(x);
+        public static double Cbrt(double x) => V8Ieee754.Cbrt(x);
 
         /// <summary>Math.hypot(a, b) as V8 computes it (builtins/math.tq MathHypot), not Sqrt(a*a + b*b).</summary>
         public static double Hypot(double a, double b) => Hypot(a, b, 0, 0, 2);

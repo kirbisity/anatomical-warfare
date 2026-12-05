@@ -25,20 +25,20 @@ namespace Hacs.Sim.Tests
         {
             switch (name)
             {
-                case "sin": return a => V8Ieee754.Sin(a[0]);
-                case "cos": return a => V8Ieee754.Cos(a[0]);
-                case "tan": return a => V8Ieee754.Tan(a[0]);
-                case "asin": return a => V8Ieee754.Asin(a[0]);
-                case "acos": return a => V8Ieee754.Acos(a[0]);
-                case "atan": return a => V8Ieee754.Atan(a[0]);
-                case "atan2": return a => V8Ieee754.Atan2(a[0], a[1]);
-                case "exp": return a => V8Ieee754.Exp(a[0]);
-                case "log": return a => V8Ieee754.Log(a[0]);
-                case "log2": return a => V8Ieee754.Log2(a[0]);
-                case "log10": return a => V8Ieee754.Log10(a[0]);
-                case "cbrt": return a => V8Ieee754.Cbrt(a[0]);
-                case "tanh": return a => V8Ieee754.Tanh(a[0]);
-                case "pow": return a => V8Ieee754.Pow(a[0], a[1]);
+                case "sin": return a => JsMath.Sin(a[0]);
+                case "cos": return a => JsMath.Cos(a[0]);
+                case "tan": return a => JsMath.Tan(a[0]);
+                case "asin": return a => JsMath.Asin(a[0]);
+                case "acos": return a => JsMath.Acos(a[0]);
+                case "atan": return a => JsMath.Atan(a[0]);
+                case "atan2": return a => JsMath.Atan2(a[0], a[1]);
+                case "exp": return a => JsMath.Exp(a[0]);
+                case "log": return a => JsMath.Log(a[0]);
+                case "log2": return a => JsMath.Log2(a[0]);
+                case "log10": return a => JsMath.Log10(a[0]);
+                case "cbrt": return a => JsMath.Cbrt(a[0]);
+                case "tanh": return a => JsMath.Tanh(a[0]);
+                case "pow": return a => JsMath.Pow(a[0], a[1]);
                 case "sqrt": return a => JsMath.Sqrt(a[0]);
                 case "fround": return a => JsMath.Fround(a[0]);
                 case "hypot2": return a => JsMath.Hypot(a[0], a[1]);
