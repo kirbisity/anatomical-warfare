@@ -169,7 +169,7 @@ namespace Hacs.Sim.Engine
 
         // ---- the phases: each is the source's lines, whole, ported by the slice named in design section 6 ----
         static void Begin(World world) => throw new System.NotImplementedException();                  // :5079-5081
-        static void Press(World world, double dt) => throw new System.NotImplementedException();       // :5083
+        static void Press(World world, double dt) => Physics.Press.Step(world, dt);                    // :5083
         static void Mire(World world, double dt) => throw new System.NotImplementedException();        // :5085
         static void Prelude(World world, double dt) => throw new System.NotImplementedException();     // :5086-5118
         static void ChooseDetail(World world) => throw new System.NotImplementedException();           // :5119
@@ -199,7 +199,7 @@ namespace Hacs.Sim.Engine
         static void Clinches(World world) => throw new System.NotImplementedException();                    // :5156
         static void Shoots(World world) => throw new System.NotImplementedException();                      // :5157
         static void Pins(World world, in Substep s) => throw new System.NotImplementedException();          // :5158
-        static void Contacts(World world, in Substep s) => throw new System.NotImplementedException();      // :5159
+        static void Contacts(World world, in Substep s) => Physics.Contacts.CollideFighters(world, s.H, s.Time, s.Index); // :5159
         static void HorseContacts(World world, in Substep s) => throw new System.NotImplementedException(); // :5160-5163
         static void Whips(World world, in Substep s) => throw new System.NotImplementedException();         // :5164
         static void Finish(World world, in Substep s) => throw new System.NotImplementedException();        // :5165-5187
