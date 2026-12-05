@@ -170,7 +170,7 @@ namespace Hacs.Sim.Engine
         // ---- the phases: each is the source's lines, whole, ported by the slice named in design section 6 ----
         static void Begin(World world) => throw new System.NotImplementedException();                  // :5079-5081
         static void Press(World world, double dt) => throw new System.NotImplementedException();       // :5083
-        static void Mire(World world, double dt) => throw new System.NotImplementedException();        // :5085
+        static void Mire(World world, double dt) { if (world.Arena.Works != null) Physics.FieldWorks.MireStep(world, dt); } // :5085
         static void Prelude(World world, double dt) => throw new System.NotImplementedException();     // :5086-5118
         static void ChooseDetail(World world) => throw new System.NotImplementedException();           // :5119
         static void PhysicalMen(World world, double dt) => throw new System.NotImplementedException(); // :5120-5123
@@ -185,9 +185,9 @@ namespace Hacs.Sim.Engine
         static void Nets(World world, double dt) => throw new System.NotImplementedException();        // :5228
         static void Thrown(World world, double dt) => throw new System.NotImplementedException();      // :5229
         static void Artillery(World world, double dt) => throw new System.NotImplementedException();   // :5230
-        static void Ladders(World world, double dt) => throw new System.NotImplementedException();     // :5231
+        static void Ladders(World world, double dt) { if (Physics.FieldJs.Truthy(world.SiegeLadders)) Physics.Ladders.StepLadders(world, dt); } // :5231
         static void Flame(World world, double dt) => throw new System.NotImplementedException();       // :5232
-        static void Brushes(World world, double dt) => throw new System.NotImplementedException();     // :5233
+        static void Brushes(World world, double dt) { if (Physics.Brush.BrushTouchesOf(world) != null) Physics.Brush.HoldBrushes(world, dt); } // :5233
         static void Lodged(World world) => throw new System.NotImplementedException();                 // :5235
         static void Blocks(World world) => throw new System.NotImplementedException();                 // :5236
         static void End(World world, double dt) => throw new System.NotImplementedException();         // :5237-5238

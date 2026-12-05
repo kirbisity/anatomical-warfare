@@ -53,6 +53,12 @@ namespace Hacs.Sim.Engine
         [Js("crowdgrid")] public CrowdGridState CrowdGrid = new CrowdGridState();
         public AiState Ai = new AiState();
         [Js("audiolog")] public AudioLogState AudioLog = new AudioLogState();
+
+        /// <summary>
+        /// physics/walkfield.js:194-221 the open set of a walk field being made (walkHeapKeys, walkHeapNodes, walkHeapSize, walkHeapTop): Scratch,
+        /// emptied before every use (spreadWalkField). Get-only, not a field: not module state a probe dumps (C7.5d).
+        /// </summary>
+        public Physics.WalkHeap WalkHeap { get; } = new Physics.WalkHeap();
     }
 
     /// <summary>
@@ -179,5 +185,17 @@ namespace Hacs.Sim.Engine
         /// NO_HELMET, NO_ARMS's one objects (C6b.2, D16). Get-only, as Weapons above. setSpecs (:3778, the identity memo) is SetSpecs above.
         /// </summary>
         public OutfitsMemo Outfits { get; } = new OutfitsMemo();
+
+        /// <summary>
+        /// physics/fieldworks.js:192 `compiledWorks` (a WeakMap): the compiled works by the level's works spec (FieldWorks.WorksOf). Transparent
+        /// (C7.5d: read, nothing writes into compiled works; the mutable part is `world.worksState`). Get-only, as Weapons above.
+        /// </summary>
+        public OrderedMap<Works, GridWorks> CompiledWorks { get; } = new OrderedMap<Works, GridWorks>(new ReferenceComparer());
+
+        /// <summary>
+        /// physics/walkfield.js:53 `walkGrids` (a WeakMap): the walk grid by the walls array it was made for, the works' own or one wallsOf built
+        /// (null for works with no walls or ditches). Transparent (C7.5d: a grid's step costs fill as asked, the same whoever asks). Get-only.
+        /// </summary>
+        public OrderedMap<List<Wall>, Grid> WalkGrids { get; } = new OrderedMap<List<Wall>, Grid>(new ReferenceComparer());
     }
 }
