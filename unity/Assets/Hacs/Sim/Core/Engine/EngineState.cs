@@ -130,6 +130,11 @@ namespace Hacs.Sim.Engine
         [Lives(Lifetime.Scratch)] public double[] CrowdHipX = new double[0];          // :8010, refilled each substep :8038-8048
         [Lives(Lifetime.Scratch)] public double[] CrowdHipZ = new double[0];          // :8011
         [Lives(Lifetime.Scratch)] public double[] CrowdBeyond = new double[0];        // :8012
+        /// <summary>
+        /// :8014 `contactGrid = floorGrid()`: filled by collideCrowd :8052 and read only there, by gridNear into the contact cache's
+        /// own lists (C7.4a). Made on first use (floorGrid is C7.3a's): null until a big fight's first contacts.
+        /// </summary>
+        [Lives(Lifetime.Scratch)] public FloorGrid ContactGrid;
     }
 
     /// <summary>crowdgrid.js's module-level variables (:25-26).</summary>
@@ -179,5 +184,8 @@ namespace Hacs.Sim.Engine
         /// NO_HELMET, NO_ARMS's one objects (C6b.2, D16). Get-only, as Weapons above. setSpecs (:3778, the identity memo) is SetSpecs above.
         /// </summary>
         public OutfitsMemo Outfits { get; } = new OutfitsMemo();
+
+        /// <summary>physics.js:8147 handStrikerCache, the two hand strikers by fist radius: transparent (C7.4a: strikers are only read). Get-only, as Weapons above.</summary>
+        public Physics.ContactsMemo Contacts { get; } = new Physics.ContactsMemo();
     }
 }

@@ -1,0 +1,107 @@
+using System.Collections.Generic;
+using System.IO;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+using NUnit.Framework;
+
+namespace Hacs.Sim.Tests
+{
+    /// <summary>
+    /// Slice C7.4a's phase parity (unity/ENGINE-DESIGN.md 4.4): the probe before the step phase `press` (press.js solvePress) or the
+    /// substep phase `contacts` (physics.js:7973 collideFighters), loaded with the Tables, run alone, saved and compared with the JS's
+    /// probe after it: numbers to 1e-9 relative, everything discrete exact, rng.state exact. The probes are Tests/Probes~/c7-4a, written
+    /// by Tools~/probes-c7-4a.mjs (its header says why each step). A run that reaches a call into a slice not yet ported
+    /// (NotPortedException) is inconclusive, naming the call: the parity waits for that slice, not for this one.
+    /// </summary>
+    public class ContactsPhaseTests
+    {
+        private static readonly Tables Loaded = Tables.Load(name => SimFiles.Read("Data", name));
+        private static string Dir => Path.Combine(SimFiles.Root, "Tests", "Probes~", "c7-4a");
+
+        /// <summary>stepdump's dt: every fight it drives steps 1/60 s.</summary>
+        private const double Dt = 1.0 / 60;
+
+        /// <summary>
+        /// duel 244 and 2v2 581: the press list empty, the step before's records reset (solvePress :102-113), all of solvePress that
+        /// such a step runs. duel 243: two standing men in the list, so solvePress asks for their footing (physics.js:5793
+        /// balanceFooting, C7.3a): inconclusive until then.
+        /// </summary>
+        [TestCase("duel", 244)]
+        [TestCase("2v2", 581)]
+        [TestCase("duel", 243)]
+        public void PressIsTheJsPhase(string fight, int step)
+        {
+            string dir = Path.Combine(Dir, "press", fight, "step" + step);
+            Check(One(dir, "-before-press.json"), One(dir, "-after-press.json"), Lifetime.Step,
+                world => Stepping.Run(world, StepPhase.Press, Dt));
+        }
+
+        /// <summary>
+        /// duel 242 substep 1: the bodies meet (pushApart, a bump, a press pair recorded). staff 45 substep 5: the staffSmash meets
+        /// the knight's guard. collideFighters' first line takes each man's hips through physics.js:2801 point (C7.1): every probe
+        /// of the phase is inconclusive until then (its pure functions are bound by ContactsGoldenTests).
+        /// </summary>
+        [TestCase("duel", 242, 1)]
+        [TestCase("staff", 45, 5)]
+        public void ContactsAreTheJsPhase(string fight, int step, int substep)
+        {
+            string dir = Path.Combine(Dir, "contacts", fight, "step" + step);
+            Check(One(dir, "-sub" + substep + "-before-contacts.json"), One(dir, "-sub" + substep + "-after-contacts.json"), Lifetime.Substep,
+                world =>
+                {
+                    double h = world.Engine.Physics.H.Value;
+                    Stepping.Run(world, SubstepPhase.Contacts, new Substep(substep, h, world.Time + substep * h));
+                });
+        }
+
+        /// <summary>The one file in `dir` whose name ends so (stepdump numbers them by their place in the step).</summary>
+        private static string One(string dir, string suffix)
+        {
+            string[] files = Directory.GetFiles(dir, "*" + suffix);
+            Assert.That(files.Length, Is.EqualTo(1), dir + " *" + suffix);
+            return files[0];
+        }
+
+        private static void Check(string beforeFile, string afterFile, Lifetime from, System.Action<World> phase)
+        {
+            var codec = new SnapshotCodec(Loaded);
+            SnapshotDoc before = SnapshotDoc.Parse(File.ReadAllText(beforeFile));
+            World world = codec.LoadProbe(before);
+            SnapshotDoc expected = SnapshotDoc.Parse(File.ReadAllText(afterFile));
+            // The probes are of steps where the phase does work: the JS's after is not its before.
+            int changed = new SnapshotDiff { Relative = 0 }.Compare(before, expected, int.MaxValue).Count;
+            Assert.That(changed, Is.GreaterThan(0), "the JS phase changed nothing");
+            try
+            {
+                phase(world);
+            }
+            catch (NotPortedException missing)
+            {
+                Assert.Inconclusive(Path.GetFileName(beforeFile) + ": " + missing.Message);
+            }
+            SnapshotDoc actual = codec.SaveProbe(world, from);
+            List<SnapshotDifference> found = new SnapshotDiff().Compare(expected, actual, 50);
+            Assert.That(found, Is.Empty, afterFile + ":\n" + string.Join("\n", found));
+            uint rng = new SnapshotCodec(Loaded).LoadProbe(expected).Rng.State;
+            Assert.That(world.Rng.State, Is.EqualTo(rng), "rng.state");
+            TestContext.Progress.WriteLine(Path.GetFileName(afterFile) + ": " + changed + " values the phase changed; max relative difference " + MaxRelative(expected, actual)
+                + ", rng.state " + rng + " exact");
+        }
+
+        /// <summary>The largest relative difference of any number, compared exactly (0 when the save is the record by value).</summary>
+        private static double MaxRelative(SnapshotDoc expected, SnapshotDoc actual)
+        {
+            List<SnapshotDifference> all = new SnapshotDiff { Relative = 0 }.Compare(expected, actual, int.MaxValue);
+            double max = 0;
+            for (int i = 0; i < all.Count; i++)
+            {
+                double e = Js.ToNumber(all[i].Expected);
+                double a = Js.ToNumber(all[i].Actual);
+                double scale = System.Math.Max(System.Math.Abs(e), System.Math.Abs(a));
+                double relative = double.IsNaN(e) || double.IsNaN(a) ? double.PositiveInfinity : System.Math.Abs(e - a) / scale;
+                if (relative > max) max = relative;
+            }
+            return max;
+        }
+    }
+}
