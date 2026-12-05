@@ -1,0 +1,4542 @@
+{
+  "game.title": {
+    "en": "Historically Accurate Combat Simulator",
+    "zh": "历史考据战斗模拟器"
+  },
+  "common.langSwitch": {
+    "en": "Language: English / 中文",
+    "zh": "语言：中文 / English"
+  },
+  "common.language": {
+    "en": "Language",
+    "zh": "语言"
+  },
+  "common.back": {
+    "en": "← Back",
+    "zh": "← 返回"
+  },
+  "common.cancel": {
+    "en": "Cancel",
+    "zh": "取消"
+  },
+  "common.yes": {
+    "en": "Yes",
+    "zh": "确定"
+  },
+  "common.next": {
+    "en": "Next →",
+    "zh": "下一步 →"
+  },
+  "unit.mounted": {
+    "en": " (mounted)",
+    "zh": "（骑乘）"
+  },
+  "menu.home.lede": {
+    "en": "Fighters of bone, muscle and steel — every blow simulated.",
+    "zh": "骨肉为躯，钢铁为刃——每一击都是真算出来的。"
+  },
+  "menu.home.career.kicker": {
+    "en": "Coming soon",
+    "zh": "即将推出"
+  },
+  "menu.home.career.title": {
+    "en": "Career",
+    "zh": "生涯"
+  },
+  "menu.home.career.text": {
+    "en": "One fighter, bout after bout, as he rises. Being built now.",
+    "zh": "一个人，一场接一场，往上爬。正在打造中。"
+  },
+  "menu.home.battle.kicker": {
+    "en": "Set fights",
+    "zh": "史实战役"
+  },
+  "menu.home.battle.title": {
+    "en": "Battle Mode",
+    "zh": "战役模式"
+  },
+  "menu.home.battle.text": {
+    "en": "Historical battles in set places. Start with the tutorial.",
+    "zh": "真实的战役，真实的战场。先从教学开始。"
+  },
+  "menu.home.story.kicker": {
+    "en": "New · Two stories",
+    "zh": "新 · 两个故事"
+  },
+  "menu.home.story.title": {
+    "en": "Story",
+    "zh": "故事"
+  },
+  "menu.home.story.text": {
+    "en": "A Ming soldier's life, and the climb up storm-swept Dunnottar.",
+    "zh": "一个明朝兵的一生，和风暴中邓诺特城堡的攀杀。"
+  },
+  "menu.home.gate.kicker": {
+    "en": "New · Score",
+    "zh": "新 · 计分"
+  },
+  "menu.home.gate.text": {
+    "en": "Pick your squad, set its formation, and stand as they keep coming out of the mist. How many can you kill, how long can you last?",
+    "zh": "挑人，排阵，迎着雾里源源不断涌出的敌人死守。能杀多少？能撑多久？"
+  },
+  "menu.home.versus.kicker": {
+    "en": "Who would win?",
+    "zh": "谁更能打？"
+  },
+  "menu.home.versus.title": {
+    "en": "Deadliest Warrior",
+    "zh": "史上最强战士"
+  },
+  "menu.home.versus.text": {
+    "en": "Pick any two warriors and watch them, or fight as one.",
+    "zh": "任选两名战士，看他们打，或者亲自上。"
+  },
+  "menu.home.sandbox.title": {
+    "en": "Sandbox",
+    "zh": "沙盒"
+  },
+  "menu.home.sandbox.text": {
+    "en": "Every setting: teams, bodies grown from diet and training, every layer.",
+    "zh": "什么都能调：阵营、靠饮食和训练长出来的身体、每一层透视。"
+  },
+  "menu.home.tutorial": {
+    "en": "Tutorial",
+    "zh": "教学"
+  },
+  "menu.home.battleTutorial": {
+    "en": "Battle tutorial",
+    "zh": "战阵教学"
+  },
+  "menu.home.intro": {
+    "en": "▶ Watch the intro",
+    "zh": "▶ 观看开场"
+  },
+  "menu.home.settings": {
+    "en": "Settings",
+    "zh": "设置"
+  },
+  "settings.title": {
+    "en": "Settings",
+    "zh": "设置"
+  },
+  "settings.lede": {
+    "en": "The picture, sound and the feel of a blow, kept in this browser.",
+    "zh": "画质、声音和打击手感，保存在本浏览器里。"
+  },
+  "settings.quality": {
+    "en": "Graphics",
+    "zh": "画质"
+  },
+  "settings.quality.auto": {
+    "en": "Auto",
+    "zh": "自动"
+  },
+  "settings.quality.high": {
+    "en": "Ultra",
+    "zh": "极致"
+  },
+  "settings.quality.low": {
+    "en": "Low",
+    "zh": "低"
+  },
+  "settings.quality.auto.text": {
+    "en": "The frame rate picks the pixels and the detail. A phone starts a step down.",
+    "zh": "按帧率决定分辨率和细节。手机会从低一档开始。"
+  },
+  "settings.quality.high.text": {
+    "en": "Everything on at full pixels, on any device: sun shafts, shaded air, all the grass and snow. A phone may run slow and warm.",
+    "zh": "任何设备上都全开、满分辨率：光柱、空气明暗、全部草和雪。手机可能变慢、发热。"
+  },
+  "settings.quality.low.text": {
+    "en": "The cheapest picture and the fewest pixels.",
+    "zh": "最省的画面，最少的像素。"
+  },
+  "settings.dynres": {
+    "en": "Dynamic resolution",
+    "zh": "动态分辨率"
+  },
+  "settings.dynres.on": {
+    "en": "On",
+    "zh": "开"
+  },
+  "settings.dynres.off": {
+    "en": "Off",
+    "zh": "关"
+  },
+  "settings.dynres.on.text": {
+    "en": "When the graphics card falls behind, the picture is drawn with fewer pixels (down to half across) and sharpens again once there is room. The menus and the fight panel stay sharp.",
+    "zh": "显卡跟不上时，画面以更少的像素绘制（最低到一半），有余力时再恢复清晰。菜单和战斗面板保持清晰。"
+  },
+  "settings.motionblur": {
+    "en": "Motion blur",
+    "zh": "动态模糊"
+  },
+  "settings.motionblur.off": {
+    "en": "Off",
+    "zh": "关"
+  },
+  "settings.motionblur.subtle": {
+    "en": "Subtle",
+    "zh": "轻微"
+  },
+  "settings.motionblur.cinematic": {
+    "en": "Cinematic",
+    "zh": "电影感"
+  },
+  "settings.motionblur.off.text": {
+    "en": "Every frame sharp, as a still.",
+    "zh": "每一帧都清晰，如同静止画面。"
+  },
+  "settings.motionblur.subtle.text": {
+    "en": "What sweeps across the picture is drawn out a little, as a fast shutter (1/120 s) sees it: a turn of the camera, a shake, a fall. Phones and tablets start with it off.",
+    "zh": "画面中快速掠过的东西略有拖影，如同快门 1/120 秒所见：镜头转动、震动、倒地。手机和平板默认关闭。"
+  },
+  "settings.motionblur.cinematic.text": {
+    "en": "A film camera's shutter (1/48 s): longer streaks behind every fast move. Costs a little more of the graphics card.",
+    "zh": "电影摄影机的快门（1/48 秒）：快速动作留下更长的拖影。显卡开销略高。"
+  },
+  "settings.view": {
+    "en": "Camera view",
+    "zh": "视角"
+  },
+  "settings.view.left": {
+    "en": "Left",
+    "zh": "左侧"
+  },
+  "settings.view.behind": {
+    "en": "Behind",
+    "zh": "正后方"
+  },
+  "settings.view.right": {
+    "en": "Right",
+    "zh": "右侧"
+  },
+  "settings.view.left.text": {
+    "en": "The camera looks over your fighter's shoulder with him on the left of the picture.",
+    "zh": "镜头越过你的战士肩头，他在画面左侧。"
+  },
+  "settings.view.behind.text": {
+    "en": "The camera follows straight behind your fighter, a little higher so that he does not hide his opponent.",
+    "zh": "镜头紧跟在你的战士正后方，略微抬高，免得他挡住对手。"
+  },
+  "settings.view.right.text": {
+    "en": "The camera looks over your fighter's other shoulder with him on the right of the picture.",
+    "zh": "镜头越过你的战士另一侧肩头，他在画面右侧。"
+  },
+  "settings.breath": {
+    "en": "Camera breathing",
+    "zh": "镜头呼吸"
+  },
+  "settings.breath.on": {
+    "en": "On",
+    "zh": "开"
+  },
+  "settings.breath.off": {
+    "en": "Off",
+    "zh": "关"
+  },
+  "settings.breath.on.text": {
+    "en": "The camera drifts very slightly, as if held by hand; it holds still while it moves fast. Never moves the aim or the controls.",
+    "zh": "镜头像手持一样轻微漂移；快速移动时保持稳定。不影响瞄准和操作。"
+  },
+  "settings.breath.off.text": {
+    "en": "The camera holds perfectly still.",
+    "zh": "镜头完全稳定。"
+  },
+  "settings.dynres.off.text": {
+    "en": "Always the full pixels, even when the frame rate drops.",
+    "zh": "始终满分辨率，即使帧率下降。"
+  },
+  "settings.controls": {
+    "en": "Controls",
+    "zh": "操作"
+  },
+  "settings.more": {
+    "en": "More",
+    "zh": "更多"
+  },
+  "settings.more.level": {
+    "en": "Level Mode",
+    "zh": "关卡模式"
+  },
+  "settings.more.levelText": {
+    "en": "The stage levels (Dunnottar), listed with the stories.",
+    "zh": "关卡（邓诺特城堡），和故事列在一起。"
+  },
+  "settings.language": {
+    "en": "Language",
+    "zh": "语言"
+  },
+  "settings.bench": {
+    "en": "Open the sound bench",
+    "zh": "打开声音调试台"
+  },
+  "settings.audio": {
+    "en": "Audio",
+    "zh": "音频"
+  },
+  "settings.audio.master": {
+    "en": "Master",
+    "zh": "总音量"
+  },
+  "settings.audio.effects": {
+    "en": "Effects",
+    "zh": "音效"
+  },
+  "settings.audio.voices": {
+    "en": "Voices",
+    "zh": "人声"
+  },
+  "settings.audio.ambience": {
+    "en": "Ambience",
+    "zh": "环境音"
+  },
+  "settings.audio.music": {
+    "en": "Music",
+    "zh": "音乐"
+  },
+  "settings.audio.speakers": {
+    "en": "Speakers",
+    "zh": "扬声器"
+  },
+  "settings.audio.speakersOn": {
+    "en": "Stereo panning; behind sounds duller",
+    "zh": "立体声定位；身后的声音发闷"
+  },
+  "settings.audio.speakersOff": {
+    "en": "3-D for headphones: front, back and height",
+    "zh": "耳机3D声场：前后高低都听得出"
+  },
+  "settings.audio.mute": {
+    "en": "Mute",
+    "zh": "静音"
+  },
+  "settings.audio.offLabel": {
+    "en": "Sound off: turn it on",
+    "zh": "声音已关：点击打开"
+  },
+  "settings.audio.onLabel": {
+    "en": "Sound on: mute it",
+    "zh": "声音已开：点击静音"
+  },
+  "settings.audio.offTitle": {
+    "en": "Sound off (tap to turn on)",
+    "zh": "声音已关（点击打开）"
+  },
+  "settings.audio.onTitle": {
+    "en": "Sound on (tap to mute)",
+    "zh": "声音已开（点击静音）"
+  },
+  "settings.hitfeel": {
+    "en": "Hit feel",
+    "zh": "打击手感"
+  },
+  "settings.hitfeel.intensity": {
+    "en": "{label} intensity",
+    "zh": "{label}强度"
+  },
+  "settings.hitfeel.note": {
+    "en": "How your blows land, each scaled by the blow itself. To try some alone: #hitfeel=kick,thump at the end of the address (or all, none).",
+    "zh": "你的每一击落下去是什么感觉，力道越大反馈越重。想单独试几项：在网址末尾加 #hitfeel=kick,thump（或 all、none）。"
+  },
+  "menu.controls.body": {
+    "en": "Body",
+    "zh": "点身体"
+  },
+  "menu.controls.buttons": {
+    "en": "Buttons",
+    "zh": "按键"
+  },
+  "menu.controls.legend": {
+    "en": "Colours of the blows",
+    "zh": "招式颜色"
+  },
+  "menu.controls.title": {
+    "en": "How you attack in a fight: tap where to hit on a figure of your man (Body), or a coloured button for each kind of blow (Buttons)",
+    "zh": "战斗中怎么出招：在对手身上点要打的位置（点身体），或者每种招式一个彩色按键（按键）"
+  },
+  "menu.gate.lede": {
+    "en": "Pick a level, then your squad and its formation. Score: your kills and how long you last.",
+    "zh": "先选关卡，再挑人排阵。计分看两样：杀敌数、坚持多久。"
+  },
+  "menu.gate.level": {
+    "en": "Level {level} · {region}",
+    "zh": "第{level}关 · {region}"
+  },
+  "menu.gate.best": {
+    "en": "Best: {kills} kills · {clock}",
+    "zh": "最佳：杀敌{kills} · 坚持{clock}"
+  },
+  "menu.gate.board": {
+    "en": "Best runs",
+    "zh": "最佳战绩"
+  },
+  "menu.gate.boardButton": {
+    "en": "Best runs",
+    "zh": "最佳战绩"
+  },
+  "menu.gate.levels": {
+    "en": "← Levels",
+    "zh": "← 关卡"
+  },
+  "menu.gate.back": {
+    "en": "← Squad",
+    "zh": "← 小队"
+  },
+  "menu.gate.reset": {
+    "en": "↺ At the gate",
+    "zh": "↺ 回到城门"
+  },
+  "menu.gate.start": {
+    "en": "▶ Stand",
+    "zh": "▶ 死守"
+  },
+  "menu.gate.muster": {
+    "en": "Place your squad before the gate. They hold these places; the Formation order (−) sends them back.",
+    "zh": "把小队摆在城门前。他们会守住各自的位置；下“列阵”令（−）就退回原位。"
+  },
+  "menu.stories.lede": {
+    "en": "Pick a story. Each plays its own way.",
+    "zh": "选一个故事。各有各的玩法。"
+  },
+  "menu.stories.life.kicker": {
+    "en": "1587-1621 · Ming",
+    "zh": "1587-1621 · 明"
+  },
+  "menu.stories.life.title": {
+    "en": "A Soldier's Life",
+    "zh": "一个兵的一生"
+  },
+  "menu.stories.life.text": {
+    "en": "One Ming soldier's life, from the register to the Hun River.",
+    "zh": "一个明朝兵的一生，从入军籍到浑河。"
+  },
+  "menu.levels.lede": {
+    "en": "Pick a war, then a battle in it. Set up lets you arrange the armies yourself.",
+    "zh": "先选一场战争，再选其中的战役。「布阵」可以自己布置两军。"
+  },
+  "menu.levels.count": {
+    "en": "{n} battles",
+    "zh": "{n}场战役"
+  },
+  "menu.levels.count.one": {
+    "en": "1 battle",
+    "zh": "1场战役"
+  },
+  "menu.levels.tutorial.yard": {
+    "en": "The yard",
+    "zh": "校场"
+  },
+  "menu.levels.tutorial.battle": {
+    "en": "The battle",
+    "zh": "战阵"
+  },
+  "menu.levels.tutorial.start": {
+    "en": "Start",
+    "zh": "开始"
+  },
+  "menu.levels.custom.kicker": {
+    "en": "Your own",
+    "zh": "自定义"
+  },
+  "menu.levels.custom.text": {
+    "en": "Any ground, any two factions, any fighters, placed where you want them.",
+    "zh": "任选战场、任选两个阵营、任选战士，想摆哪就摆哪。"
+  },
+  "menu.levels.yard.kicker": {
+    "en": "Start here · two minutes",
+    "zh": "从这里开始 · 两分钟"
+  },
+  "menu.levels.yard.title": {
+    "en": "Tutorial",
+    "zh": "教学"
+  },
+  "menu.levels.yard.text": {
+    "en": "Every control, one at a time, against a knight who stands to be struck.",
+    "zh": "所有操作，一样一样来；陪练是个站着挨打的骑士。"
+  },
+  "menu.levels.battleTutorial.title": {
+    "en": "Lead a company",
+    "zh": "带兵"
+  },
+  "menu.levels.battleTutorial.text": {
+    "en": "Matchlocks to form, march and hold their fire; then ride round with your retainers and charge the spearmen from behind.",
+    "zh": "铁炮队列阵、行进、压住火力；然后带着旗本骑马绕过去，从背后冲击枪兵。"
+  },
+  "menu.levels.setup": {
+    "en": "Set up",
+    "zh": "布阵"
+  },
+  "menu.levels.setupTitle": {
+    "en": "Set up the armies of {title}",
+    "zh": "布置{title}的两军"
+  },
+  "menu.story": {
+    "en": "{title}: the story",
+    "zh": "{title}：来龙去脉"
+  },
+  "menu.versus.prev": {
+    "en": "Previous",
+    "zh": "上一个"
+  },
+  "menu.versus.next": {
+    "en": "Next",
+    "zh": "下一个"
+  },
+  "menu.versus.random": {
+    "en": "Random fight",
+    "zh": "随机对战"
+  },
+  "menu.versus.randomTitle": {
+    "en": "Two fighters of about the same cost and period, drawn by weight, and straight into the bout",
+    "zh": "抽两个花费相近、年代相同的战士，直接开打"
+  },
+  "menu.versus.own": {
+    "en": "Make your own",
+    "zh": "自己捏一个"
+  },
+  "menu.versus.use": {
+    "en": "Use this fighter",
+    "zh": "就用他"
+  },
+  "menu.versus.copy": {
+    "en": "Copy",
+    "zh": "复制"
+  },
+  "menu.versus.mine": {
+    "en": "My fighters",
+    "zh": "我的战士"
+  },
+  "menu.versus.mineTitle": {
+    "en": "Make a fighter, keep either side's, and put the ones you kept on a side",
+    "zh": "捏新战士、存下任一方的战士，再把存下的派上场"
+  },
+  "menu.versus.make": {
+    "en": "Make a fighter",
+    "zh": "捏一个新战士"
+  },
+  "menu.versus.keepRed": {
+    "en": "Save red's fighter",
+    "zh": "存下红方战士"
+  },
+  "menu.versus.keepBlue": {
+    "en": "Save blue's fighter",
+    "zh": "存下蓝方战士"
+  },
+  "menu.versus.kept": {
+    "en": "Saved as “{name}”.",
+    "zh": "已存为“{name}”。"
+  },
+  "menu.versus.putOn": {
+    "en": "Put {name} on the {side} side",
+    "zh": "让{name}上{side}"
+  },
+  "menu.versus.mineNone": {
+    "en": "No fighters saved yet. Every fighter you make or copy is kept here.",
+    "zh": "还没有存下的战士。你捏的、复制的战士都会存在这里。"
+  },
+  "menu.versus.copyTitle": {
+    "en": "Make your own fighter starting from this one (his body, style, kit and look, to change), kept in My fighters",
+    "zh": "以他为底子捏一个自己的：身板、路数、装备、长相都照搬，再随你改，存进我的战士"
+  },
+  "menu.versus.red": {
+    "en": "RED",
+    "zh": "红方"
+  },
+  "menu.versus.blue": {
+    "en": "BLUE",
+    "zh": "蓝方"
+  },
+  "menu.versus.rating": {
+    "en": "Fighting rating {rating} (Maximus 100)",
+    "zh": "战力评分 {rating}（马克西姆斯为100）"
+  },
+  "menu.versus.robot": {
+    "en": "A robot on four legs",
+    "zh": "四条腿的机器"
+  },
+  "menu.versus.rideTitle": {
+    "en": "Ride or fight on foot",
+    "zh": "骑马还是步战"
+  },
+  "menu.versus.noRide": {
+    "en": "His people did not fight on horseback",
+    "zh": "他那一族不骑马打仗"
+  },
+  "menu.versus.mounted": {
+    "en": "Mounted · {breed}",
+    "zh": "骑乘 · {breed}"
+  },
+  "menu.versus.barding": {
+    "en": ", {barding} barding",
+    "zh": "，{barding}马铠"
+  },
+  "menu.versus.onFoot": {
+    "en": "On foot (tap to ride)",
+    "zh": "步战（点击上马）"
+  },
+  "menu.versus.footOnly": {
+    "en": "Fights on foot",
+    "zh": "只能步战"
+  },
+  "menu.versus.armour": {
+    "en": "Armour",
+    "zh": "甲胄"
+  },
+  "menu.versus.armourTitle": {
+    "en": "What he wears: its story and its stats",
+    "zh": "他身上穿的：来历和数据"
+  },
+  "menu.versus.armourLabel": {
+    "en": "{name}: armour",
+    "zh": "{name}：甲胄"
+  },
+  "menu.versus.yours": {
+    "en": "Your fighter",
+    "zh": "你的战士"
+  },
+  "menu.versus.edit": {
+    "en": "Adjust",
+    "zh": "调整"
+  },
+  "menu.versus.editTitle": {
+    "en": "His food, armour and sex, his cost, and his code to copy",
+    "zh": "伙食、甲胄、男女，身价，还有可复制的代码"
+  },
+  "menu.versus.edited": {
+    "en": "Adjusted",
+    "zh": "已调整"
+  },
+  "menu.versus.editSub": {
+    "en": "{arm} · {faction}",
+    "zh": "{arm} · {faction}"
+  },
+  "menu.versus.editNote": {
+    "en": "Copies the fighter as set here, applied or not; or paste a fighter's code onto this side.",
+    "zh": "复制的是这里设好的战士（应用与否都一样）；或把别的战士代码贴到这一方。"
+  },
+  "menu.versus.badCode": {
+    "en": "That code is not a fighter.",
+    "zh": "这串代码不是战士。"
+  },
+  "menu.versus.fight": {
+    "en": "Fight",
+    "zh": "开战"
+  },
+  "menu.versus.vs": {
+    "en": "VS",
+    "zh": "VS"
+  },
+  "menu.versus.rematch": {
+    "en": "Rematch",
+    "zh": "再战一场"
+  },
+  "wizard.label": {
+    "en": "Make your fighter",
+    "zh": "捏你的战士"
+  },
+  "wizard.steps": {
+    "en": "Steps",
+    "zh": "步骤"
+  },
+  "wizard.step": {
+    "en": "Step {at} of {of}",
+    "zh": "第{at}步 / 共{of}步"
+  },
+  "wizard.cancel": {
+    "en": "← Cancel",
+    "zh": "← 取消"
+  },
+  "wizard.fight": {
+    "en": "Fight!",
+    "zh": "开打！"
+  },
+  "wizard.who": {
+    "en": "Who are they?",
+    "zh": "这人是谁？"
+  },
+  "wizard.body": {
+    "en": "Their build",
+    "zh": "身板"
+  },
+  "wizard.training": {
+    "en": "How they live",
+    "zh": "怎么过日子"
+  },
+  "wizard.style": {
+    "en": "How they fight",
+    "zh": "怎么打"
+  },
+  "wizard.gear": {
+    "en": "What they wear",
+    "zh": "穿什么"
+  },
+  "wizard.look": {
+    "en": "Their face",
+    "zh": "长相"
+  },
+  "wizard.ready": {
+    "en": "Ready",
+    "zh": "准备"
+  },
+  "wizard.trainingStep": {
+    "en": "How hard they train",
+    "zh": "练得多狠"
+  },
+  "wizard.weaponsStep": {
+    "en": "What they carry",
+    "zh": "带什么兵器"
+  },
+  "wizard.weaponsNone": {
+    "en": "Nothing else to choose: their weapon comes with how they fight.",
+    "zh": "没有别的可选：兵器随打法而定。"
+  },
+  "wizard.hairStep": {
+    "en": "Their hair",
+    "zh": "头发"
+  },
+  "wizard.cost": {
+    "en": "{n} oz",
+    "zh": "{n} 盎司"
+  },
+  "wizard.copy": {
+    "en": "Copy",
+    "zh": "复制"
+  },
+  "wizard.copyTitle": {
+    "en": "Copy this fighter as a code (paste it into Deadliest Warrior or My fighters)",
+    "zh": "把这名斗士复制成代码（可粘贴到“史上最强战士”或“我的战士”）"
+  },
+  "wizard.copyBy": {
+    "en": "The clipboard would not take it: select the code below and copy it.",
+    "zh": "剪贴板没能写入：请选中下面的代码再复制。"
+  },
+  "wizard.name": {
+    "en": "Name",
+    "zh": "名字"
+  },
+  "wizard.fighter": {
+    "en": "Fighter",
+    "zh": "战士"
+  },
+  "wizard.sex": {
+    "en": "Man or woman",
+    "zh": "男还是女"
+  },
+  "wizard.man": {
+    "en": "Man",
+    "zh": "男"
+  },
+  "wizard.woman": {
+    "en": "Woman",
+    "zh": "女"
+  },
+  "wizard.age": {
+    "en": "Age",
+    "zh": "年龄"
+  },
+  "wizard.years": {
+    "en": "{n} years",
+    "zh": "{n}岁"
+  },
+  "wizard.height": {
+    "en": "Height",
+    "zh": "身高"
+  },
+  "wizard.frame": {
+    "en": "Frame",
+    "zh": "骨架"
+  },
+  "wizard.frame.small": {
+    "en": "Slight",
+    "zh": "瘦小"
+  },
+  "wizard.frame.medium": {
+    "en": "Medium",
+    "zh": "中等"
+  },
+  "wizard.frame.large": {
+    "en": "Broad",
+    "zh": "宽厚"
+  },
+  "wizard.weight": {
+    "en": "Weight",
+    "zh": "体重"
+  },
+  "wizard.bodyFat": {
+    "en": "Body fat",
+    "zh": "体脂"
+  },
+  "wizard.bench": {
+    "en": "Bench",
+    "zh": "卧推"
+  },
+  "wizard.sprint": {
+    "en": "30 m sprint",
+    "zh": "30米冲刺"
+  },
+  "wizard.fatHint": {
+    "en": "Body fat is not chosen: it settles from what they eat and how they train.",
+    "zh": "体脂不能直接选：吃多少、练多少，自然就长成多少。"
+  },
+  "wizard.training.label": {
+    "en": "Training",
+    "zh": "训练"
+  },
+  "wizard.hours": {
+    "en": "{n} hours a week",
+    "zh": "每周{n}小时"
+  },
+  "wizard.eating": {
+    "en": "Eating",
+    "zh": "饮食"
+  },
+  "wizard.kcal": {
+    "en": "{n} kcal a day",
+    "zh": "每天{n}千卡"
+  },
+  "wizard.curve.title": {
+    "en": "Strength by training, at this diet",
+    "zh": "这样吃，练多少最有力"
+  },
+  "wizard.curve.bench": {
+    "en": "Bench (kg)",
+    "zh": "卧推（公斤）"
+  },
+  "wizard.curve.fat": {
+    "en": "Body fat",
+    "zh": "体脂"
+  },
+  "wizard.curve.hours": {
+    "en": "hours a week",
+    "zh": "每周小时"
+  },
+  "wizard.curve.past": {
+    "en": "burning more than eaten",
+    "zh": "消耗超过吃进"
+  },
+  "wizard.curve.under": {
+    "en": "More training builds muscle up to the peak. Past it, training burns more than this diet gives: the fat goes, then the muscle, and strength falls.",
+    "zh": "峰值以前，多练长肌肉；过了峰值，练的消耗超过吃进的：先掉脂肪，再掉肌肉，力气反而下降。"
+  },
+  "wizard.curve.over": {
+    "en": "Past the peak: this much training on this diet burns muscle. They would be strongest at about {hours} hours a week, or eating more.",
+    "zh": "过了峰值：这样吃却练这么多，在烧肌肉。每周练约{hours}小时最有力，或者多吃一些。"
+  },
+  "wizard.curve.aria": {
+    "en": "Strength against training hours at this diet; strongest at about {hours} hours a week",
+    "zh": "这样吃时力气随训练时长的变化；每周约{hours}小时最有力"
+  },
+  "wizard.styleInfo": {
+    "en": "{name}: what it is",
+    "zh": "{name}：是什么路数"
+  },
+  "wizard.wornInfo": {
+    "en": "What they wear: its story and its stats",
+    "zh": "身上穿的：来历和数据"
+  },
+  "wizard.setInfo": {
+    "en": "{name}: its story and its stats",
+    "zh": "{name}：来历和数据"
+  },
+  "wizard.helmet": {
+    "en": "Helmet",
+    "zh": "头盔"
+  },
+  "wizard.first": {
+    "en": "Main weapon",
+    "zh": "主武器"
+  },
+  "wizard.armourHow": {
+    "en": "How armour protects ↗",
+    "zh": "护甲如何防护 ↗"
+  },
+  "wizard.gearMore": {
+    "en": "Finish, colours and headgear",
+    "zh": "涂装、衣色与头饰"
+  },
+  "wizard.second": {
+    "en": "Second weapon (belt)",
+    "zh": "副武器（腰间）"
+  },
+  "wizard.third": {
+    "en": "Saddle weapon (mounted)",
+    "zh": "鞍上武器（骑乘）"
+  },
+  "wizard.helmet.own": {
+    "en": "The set's own",
+    "zh": "套装原配"
+  },
+  "wizard.helmet.none": {
+    "en": "No helmet",
+    "zh": "不戴头盔"
+  },
+  "wizard.arms": {
+    "en": "Arm guard",
+    "zh": "护臂"
+  },
+  "wizard.arms.own": {
+    "en": "The set's own",
+    "zh": "套装原配"
+  },
+  "wizard.arms.none": {
+    "en": "No arm guard",
+    "zh": "不戴护臂"
+  },
+  "wizard.finish": {
+    "en": "Finish",
+    "zh": "样式"
+  },
+  "wizard.steel": {
+    "en": "Steel",
+    "zh": "钢色"
+  },
+  "wizard.decoration": {
+    "en": "Decoration",
+    "zh": "装饰"
+  },
+  "wizard.top": {
+    "en": "Top colour",
+    "zh": "上衣颜色"
+  },
+  "wizard.legs": {
+    "en": "Legs colour",
+    "zh": "下装颜色"
+  },
+  "wizard.head": {
+    "en": "On the head",
+    "zh": "头上戴的"
+  },
+  "wizard.nothing": {
+    "en": "Nothing",
+    "zh": "什么都不戴"
+  },
+  "wizard.origin": {
+    "en": "Origin",
+    "zh": "出身"
+  },
+  "wizard.skin": {
+    "en": "Skin",
+    "zh": "肤色"
+  },
+  "wizard.hair": {
+    "en": "Hair",
+    "zh": "发型"
+  },
+  "wizard.hairColour": {
+    "en": "Hair colour",
+    "zh": "发色"
+  },
+  "wizard.facialHair": {
+    "en": "Facial hair",
+    "zh": "胡须"
+  },
+  "wizard.eyes": {
+    "en": "Eyes",
+    "zh": "眼睛"
+  },
+  "wizard.style.label": {
+    "en": "Style",
+    "zh": "流派"
+  },
+  "wizard.body.label": {
+    "en": "Body",
+    "zh": "身体"
+  },
+  "wizard.wearing": {
+    "en": "Wearing",
+    "zh": "穿着"
+  },
+  "wizard.bodyLine": {
+    "en": "{sex}, {age}, {height} cm, {weight} kg, {fat}% fat",
+    "zh": "{sex}，{age}岁，{height}厘米，{weight}公斤，体脂{fat}%"
+  },
+  "intro.label": {
+    "en": "Intro: the legends",
+    "zh": "开场：传奇战士"
+  },
+  "intro.legendsOf": {
+    "en": "The legends of",
+    "zh": "传奇战士"
+  },
+  "intro.legends": {
+    "en": "The legends",
+    "zh": "传奇战士"
+  },
+  "intro.skip": {
+    "en": "Skip ›",
+    "zh": "跳过 ›"
+  },
+  "intro.skipLabel": {
+    "en": "Skip the intro",
+    "zh": "跳过开场"
+  },
+  "tutorial.yard": {
+    "en": "Training yard",
+    "zh": "校场"
+  },
+  "tutorial.count": {
+    "en": "Training yard · {at} of {of}",
+    "zh": "校场 · {at}/{of}"
+  },
+  "tutorial.welldone": {
+    "en": "Well done",
+    "zh": "干得好"
+  },
+  "tutorial.finished": {
+    "en": "That is every control. Lock on, cut where you tap him, guard when he swings, and the special button does the rest. Next, the battle: a company of your own to lead.",
+    "zh": "所有操作都学完了。锁定，点哪砍哪，他挥过来就格挡，剩下的交给特殊键。下一步是战阵：带一队自己的兵。"
+  },
+  "tutorial.again": {
+    "en": "Again",
+    "zh": "再来一遍"
+  },
+  "tutorial.skipStep": {
+    "en": "Skip step",
+    "zh": "跳过这步"
+  },
+  "tutorial.menu": {
+    "en": "Menu",
+    "zh": "菜单"
+  },
+  "tutorial.skipAll": {
+    "en": "Skip tutorial <b>›</b>",
+    "zh": "跳过教学 <b>›</b>"
+  },
+  "tutorial.skipAllLabel": {
+    "en": "Skip the tutorial: go to the menu",
+    "zh": "跳过教学，回到菜单"
+  },
+  "tutorial.nextBattle": {
+    "en": "Next: the battle ›",
+    "zh": "下一步：战阵 ›"
+  },
+  "tutorial.battle": {
+    "en": "The battle",
+    "zh": "战阵"
+  },
+  "tutorial.battleCount": {
+    "en": "The battle · {at} of {of}",
+    "zh": "战阵 · {at}/{of}"
+  },
+  "tutorial.battleFinished": {
+    "en": "You have led a company: drawn it up, marched it, held its fire and loosed it at the right moment, and ridden round to take the enemy in the back. Every battle is that, only bigger. Back to the menu in a moment.",
+    "zh": "你已经带过一队兵了：列阵、行进、压住火力再在对的时候开火，然后绕到敌人背后冲进去。每一场仗都是这样，只是更大。马上回到主菜单。"
+  },
+  "tutorial.tryAgain": {
+    "en": "Try again",
+    "zh": "再试一次"
+  },
+  "tutorial.pickYard": {
+    "en": "Tutorial: the yard",
+    "zh": "教学：校场"
+  },
+  "tutorial.pickBattle": {
+    "en": "Tutorial: the battle",
+    "zh": "教学：战阵"
+  },
+  "page.stage": {
+    "en": "Boxing ring",
+    "zh": "竞技场"
+  },
+  "page.health": {
+    "en": "Health",
+    "zh": "伤势"
+  },
+  "page.stamina": {
+    "en": "Stamina",
+    "zh": "体力"
+  },
+  "page.brain": {
+    "en": "Brain strain: accumulated head impacts",
+    "zh": "脑震荡：头部挨打的累计"
+  },
+  "page.blood": {
+    "en": "Blood lost: at the end of this bar he collapses",
+    "zh": "失血：这条走到头，人就倒了"
+  },
+  "page.nausea": {
+    "en": "Nausea: filth smelt and stood in. It caps his stamina; past halfway he retches",
+    "zh": "恶心：闻了、踩了污秽。体力上不去，过半就要干呕"
+  },
+  "page.chill": {
+    "en": "Cold: hands and feet going numb. Weaker and slower; numb long enough, frostbite. Moving warms him",
+    "zh": "寒冷：手脚冻得发麻。力气小、动作慢，冻久了会冻伤。动起来就暖和"
+  },
+  "page.hand": {
+    "en": "hand",
+    "zh": "手速"
+  },
+  "page.cameraHelp": {
+    "en": "Scroll or pinch to zoom in on a fighter, tap one to follow him, double-tap to frame everyone again",
+    "zh": "滚轮或双指缩放可拉近某个斗士，点一下跟随他，双击回到全景"
+  },
+  "page.frameAll": {
+    "en": "Frame all",
+    "zh": "全景"
+  },
+  "page.ghostBar": {
+    "en": "Sandbox level",
+    "zh": "沙盒关卡"
+  },
+  "page.mode": {
+    "en": "Mode",
+    "zh": "模式"
+  },
+  "page.ghost": {
+    "en": "Ghost",
+    "zh": "幽灵"
+  },
+  "page.ghostTitle": {
+    "en": "Unseen by the garrison, every door open",
+    "zh": "守军看不见你，门全开着"
+  },
+  "page.real": {
+    "en": "Real",
+    "zh": "实战"
+  },
+  "page.realTitle": {
+    "en": "The real run: the garrison fights you, doors by the real rules",
+    "zh": "真刀真枪：守军会打你，门按正式规则开"
+  },
+  "page.character": {
+    "en": "Character",
+    "zh": "角色"
+  },
+  "page.characterTitle": {
+    "en": "Build the character you play the level as",
+    "zh": "捏一个你在关卡里扮演的角色"
+  },
+  "page.as": {
+    "en": "As",
+    "zh": "扮演"
+  },
+  "page.look": {
+    "en": "Look",
+    "zh": "画风"
+  },
+  "page.lookTitle": {
+    "en": "How the game is drawn: the toon look as it has always been, or another approach to compare (also ?look=<id>)",
+    "zh": "游戏的画法：一贯的卡通风格，或换一种来比较（也可用 ?look=<id>）"
+  },
+  "page.quality": {
+    "en": "Quality",
+    "zh": "画质"
+  },
+  "page.qualityTitle": {
+    "en": "auto: the frame rate picks the pixels and detail; high: everything; low: the cheapest picture",
+    "zh": "自动：按帧率定分辨率和细节；高：全开；低：最省的画面"
+  },
+  "page.goTo": {
+    "en": "Go to",
+    "zh": "前往"
+  },
+  "page.goToPick": {
+    "en": "Go to…",
+    "zh": "前往…"
+  },
+  "page.menu": {
+    "en": "Menu",
+    "zh": "菜单"
+  },
+  "page.bodyStyle": {
+    "en": "Body",
+    "zh": "身体模型"
+  },
+  "page.bodyGame": {
+    "en": "Game",
+    "zh": "游戏"
+  },
+  "page.bodyV7": {
+    "en": "Before (V7)",
+    "zh": "旧版（V7）"
+  },
+  "page.cameraFeel": {
+    "en": "Camera feel",
+    "zh": "镜头手感"
+  },
+  "page.deflectFeel": {
+    "en": "Deflect feel",
+    "zh": "弹反手感"
+  },
+  "page.retry": {
+    "en": "↻ Retry",
+    "zh": "↻ 重试"
+  },
+  "page.chooseSide": {
+    "en": "Choose your side",
+    "zh": "选边站"
+  },
+  "page.justWatch": {
+    "en": "Just watch",
+    "zh": "只看不打"
+  },
+  "page.sandbox": {
+    "en": "Sandbox",
+    "zh": "沙盒"
+  },
+  "page.sandboxTitle": {
+    "en": "Layers, scene, teams, who stands still, watch or play, and the fighter builder",
+    "zh": "图层、场景、队伍、谁站桩、观战或上手，还有斗士编辑器"
+  },
+  "page.sandboxTools": {
+    "en": "Sandbox tools",
+    "zh": "沙盒工具"
+  },
+  "page.layer": {
+    "en": "Layer",
+    "zh": "图层"
+  },
+  "page.layerSkin": {
+    "en": "Skin",
+    "zh": "皮肤"
+  },
+  "page.layerMuscle": {
+    "en": "Muscle",
+    "zh": "肌肉"
+  },
+  "page.layerBone": {
+    "en": "Bone",
+    "zh": "骨骼"
+  },
+  "page.layerPhysics": {
+    "en": "Physics",
+    "zh": "物理"
+  },
+  "page.speed": {
+    "en": "Speed",
+    "zh": "速度"
+  },
+  "page.perSide": {
+    "en": "Fighters a side",
+    "zh": "每方人数"
+  },
+  "page.red": {
+    "en": "Red",
+    "zh": "红方"
+  },
+  "page.blue": {
+    "en": "Blue",
+    "zh": "蓝方"
+  },
+  "page.diceRed": {
+    "en": "Re-roll Red's other fighters as anyone at random",
+    "zh": "把红方其余斗士随机重抽"
+  },
+  "page.diceBlue": {
+    "en": "Re-roll Blue's other fighters as anyone at random",
+    "zh": "把蓝方其余斗士随机重抽"
+  },
+  "page.scene": {
+    "en": "Scene",
+    "zh": "场景"
+  },
+  "page.place.ring": {
+    "en": "Ring",
+    "zh": "拳台"
+  },
+  "page.place.colosseum": {
+    "en": "Colosseum",
+    "zh": "斗兽场"
+  },
+  "page.place.subway": {
+    "en": "Subway",
+    "zh": "地铁站"
+  },
+  "page.place.meadow": {
+    "en": "Village green",
+    "zh": "村口草地"
+  },
+  "page.place.stadium": {
+    "en": "Stadium",
+    "zh": "体育场"
+  },
+  "page.place.town": {
+    "en": "Town square",
+    "zh": "城镇广场"
+  },
+  "page.place.port": {
+    "en": "Port at night",
+    "zh": "夜港"
+  },
+  "page.place.sengoku": {
+    "en": "Sengoku battlefield",
+    "zh": "战国战场"
+  },
+  "page.place.plain": {
+    "en": "Valley of Mexico",
+    "zh": "墨西哥谷地"
+  },
+  "page.place.coastFort": {
+    "en": "Shore and fort",
+    "zh": "海岸要塞"
+  },
+  "page.place.coastVillage": {
+    "en": "Coastal village",
+    "zh": "海边渔村"
+  },
+  "page.place.hospitallerFort": {
+    "en": "The breach in the walls",
+    "zh": "城墙缺口"
+  },
+  "page.place.field": {
+    "en": "Open field",
+    "zh": "旷野"
+  },
+  "page.standStill": {
+    "en": "Stand still",
+    "zh": "站桩"
+  },
+  "page.standStillAria": {
+    "en": "Stand still or crawl",
+    "zh": "站桩或爬行"
+  },
+  "page.standStillTitle": {
+    "en": "That side stands still, no guard, no blows (a target for testing armour), or goes down on its knees and crawls (still in the fight)",
+    "zh": "那一方站着不动、不防不打（当靶子试甲），或者跪下来爬（仍算在战斗中）"
+  },
+  "page.nobody": {
+    "en": "Nobody",
+    "zh": "无"
+  },
+  "page.redCrawls": {
+    "en": "Red crawls",
+    "zh": "红方爬行"
+  },
+  "page.blueCrawls": {
+    "en": "Blue crawls",
+    "zh": "蓝方爬行"
+  },
+  "page.watch": {
+    "en": "Watch",
+    "zh": "观战"
+  },
+  "page.playRed": {
+    "en": "Play red",
+    "zh": "操作红方"
+  },
+  "page.playBlue": {
+    "en": "Play blue",
+    "zh": "操作蓝方"
+  },
+  "page.levelCharacter": {
+    "en": "My level character…",
+    "zh": "我的关卡角色…"
+  },
+  "page.levelCharacterTitle": {
+    "en": "Build the character you play the Dunnottar level as (saved in this browser)",
+    "zh": "捏一个你在邓诺特城堡关卡里扮演的角色（存在这个浏览器里）"
+  },
+  "page.ghostWalk": {
+    "en": "Ghost walk · Dunnottar",
+    "zh": "幽灵漫游 · 邓诺特城堡"
+  },
+  "page.ghostWalkTitle": {
+    "en": "Walk the Dunnottar stage unseen: the garrison never notices you (for looking the castle over)",
+    "zh": "隐身走一遍邓诺特城堡：守军永远发现不了你（用来看地形）"
+  },
+  "page.realWalk": {
+    "en": "Play for real with my character",
+    "zh": "用我的角色真打一遍"
+  },
+  "page.realWalkTitle": {
+    "en": "Play the real Dunnottar level with your own character: the garrison fights you, doors by the real rules, the whole story to the end",
+    "zh": "用你自己的角色打正式的邓诺特城堡关卡：守军会打你，门按正式规则开，剧情一路到底"
+  },
+  "page.buildFighters": {
+    "en": "Build fighters",
+    "zh": "编辑斗士"
+  },
+  "page.controls": {
+    "en": "Controls",
+    "zh": "操控"
+  },
+  "page.controlsBody": {
+    "en": "Body",
+    "zh": "点人"
+  },
+  "page.controlsButtons": {
+    "en": "Buttons",
+    "zh": "按键"
+  },
+  "page.blowColours": {
+    "en": "Colours of the blows",
+    "zh": "招式配色"
+  },
+  "fight.pause": {
+    "en": "Pause",
+    "zh": "暂停"
+  },
+  "fight.rings.show": {
+    "en": "Show side rings",
+    "zh": "显示阵营圈"
+  },
+  "fight.rings.hide": {
+    "en": "Hide side rings",
+    "zh": "隐藏阵营圈"
+  },
+  "fight.play": {
+    "en": "Play",
+    "zh": "继续"
+  },
+  "fight.restart": {
+    "en": "Restart",
+    "zh": "重来"
+  },
+  "fight.conclude": {
+    "en": "Conclude battle",
+    "zh": "结束战斗"
+  },
+  "fight.concludeTitle": {
+    "en": "A side is beaten: end the battle now. Left alone, it runs on a while in case they rally",
+    "zh": "一方已败：现在结束战斗。不结束的话，战斗还会继续一会儿，看败方能否重整"
+  },
+  "fight.lastRest": {
+    "en": "Last rest",
+    "zh": "回歇脚处"
+  },
+  "fight.lastRestTitle": {
+    "en": "Begin again from the last rest you reached",
+    "zh": "从你到过的最后一个歇脚处重来"
+  },
+  "fight.nextBout": {
+    "en": "Next bout",
+    "zh": "下一场"
+  },
+  "fight.playAgain": {
+    "en": "Play again",
+    "zh": "再来一局"
+  },
+  "fight.retry": {
+    "en": "Retry",
+    "zh": "重试"
+  },
+  "fight.again": {
+    "en": "Again",
+    "zh": "再练一遍"
+  },
+  "fight.redTeam": {
+    "en": "Red team",
+    "zh": "红队"
+  },
+  "fight.blueTeam": {
+    "en": "Blue team",
+    "zh": "蓝队"
+  },
+  "fight.wins": {
+    "en": "{how} — {name} wins",
+    "zh": "{how}——{name} 胜"
+  },
+  "fight.end.severed": {
+    "en": "Cut down",
+    "zh": "斩杀"
+  },
+  "fight.end.killed": {
+    "en": "Killed",
+    "zh": "击杀"
+  },
+  "fight.end.bledOut": {
+    "en": "Bled out",
+    "zh": "流血而亡"
+  },
+  "fight.end.drowned": {
+    "en": "Lost to the sea",
+    "zh": "葬身大海"
+  },
+  "fight.end.knockout": {
+    "en": "KO",
+    "zh": "KO"
+  },
+  "fight.end.stopped": {
+    "en": "Stopped",
+    "zh": "无力再战"
+  },
+  "fight.end.pinned": {
+    "en": "Held down",
+    "zh": "被死死压住"
+  },
+  "fight.holdField": {
+    "en": " hold the field",
+    "zh": " 守住了战场"
+  },
+  "fight.brief.killed": {
+    "en": "killed",
+    "zh": "阵亡"
+  },
+  "fight.brief.wounded": {
+    "en": "wounded",
+    "zh": "负伤"
+  },
+  "fight.brief.taken": {
+    "en": "taken",
+    "zh": "被俘"
+  },
+  "fight.brief.lost": {
+    "en": "lost",
+    "zh": "折损"
+  },
+  "fight.brief.fled": {
+    "en": "fled",
+    "zh": "逃散"
+  },
+  "fight.brief.unbroken": {
+    "en": "unbroken",
+    "zh": "阵脚未乱"
+  },
+  "fight.drawnField": {
+    "en": "A drawn field",
+    "zh": "两军不分胜负"
+  },
+  "fight.timeUp": {
+    "en": "time",
+    "zh": "时间到"
+  },
+  "fight.neitherBroke": {
+    "en": "Neither side broke: at the end of the day both drew off",
+    "zh": "谁也没垮：天一黑，两边各自收兵"
+  },
+  "fight.aNote": {
+    "en": "A note",
+    "zh": "一张字条"
+  },
+  "fight.generalFallen": {
+    "en": "Your general has fallen",
+    "zh": "主将阵亡"
+  },
+  "fight.onlyGeneral": {
+    "en": "Only the general commands",
+    "zh": "只有主将能下令"
+  },
+  "fight.byDoctrine": {
+    "en": "Your army fights by doctrine — no orders",
+    "zh": "我军依条令作战，不受号令"
+  },
+  "bar.you": {
+    "en": "You",
+    "zh": "我方"
+  },
+  "bar.enemy": {
+    "en": "Enemy",
+    "zh": "敌方"
+  },
+  "bar.fit": {
+    "en": "fit",
+    "zh": "能战"
+  },
+  "bar.lost": {
+    "en": "lost",
+    "zh": "折损"
+  },
+  "bar.byHand": {
+    "en": "{n} by your hand",
+    "zh": "亲手斩 {n}"
+  },
+  "bar.general": {
+    "en": "General",
+    "zh": "主将"
+  },
+  "fight.overdrawn": {
+    "en": "Stamina overdrawn: {share}% of the way to a faint",
+    "zh": "体力透支：昏厥的路已走了 {share}%"
+  },
+  "fight.helmOff": {
+    "en": "The helm comes off",
+    "zh": "头盔被打掉了"
+  },
+  "fight.mustering": {
+    "en": "Mustering the armies… {done} / {total}",
+    "zh": "大军集结中… {done} / {total}"
+  },
+  "load.loading": {
+    "en": "Loading",
+    "zh": "载入中"
+  },
+  "load.world": {
+    "en": "Drawing up the men",
+    "zh": "排兵布阵"
+  },
+  "load.place": {
+    "en": "Laying out the ground",
+    "zh": "铺设场地"
+  },
+  "load.men": {
+    "en": "Raising the men",
+    "zh": "召集人马"
+  },
+  "load.menCount": {
+    "en": "Raising the men {done} / {total}",
+    "zh": "召集人马 {done} / {total}"
+  },
+  "load.shaders": {
+    "en": "Preparing the shaders",
+    "zh": "准备着色器"
+  },
+  "load.shadersCount": {
+    "en": "Preparing the shaders {done} / {total}",
+    "zh": "准备着色器 {done} / {total}"
+  },
+  "load.frame": {
+    "en": "Ready in a moment",
+    "zh": "马上就好"
+  },
+  "load.versus": {
+    "en": "{red} against {blue}",
+    "zh": "{red} 对 {blue}"
+  },
+  "load.story": {
+    "en": "Story",
+    "zh": "故事"
+  },
+  "fight.following": {
+    "en": "Following {name}",
+    "zh": "跟随 {name}"
+  },
+  "fight.zoomed": {
+    "en": "Zoomed in",
+    "zh": "已拉近"
+  },
+  "fight.autoCamera": {
+    "en": "Auto camera",
+    "zh": "自动镜头"
+  },
+  "fight.kd.killed": {
+    "en": "KILLED",
+    "zh": "阵亡"
+  },
+  "fight.kd.out": {
+    "en": "OUT",
+    "zh": "出局"
+  },
+  "fight.kd.down": {
+    "en": "DOWN",
+    "zh": "倒地"
+  },
+  "fight.kd.panic": {
+    "en": "PANIC",
+    "zh": "溃逃"
+  },
+  "fight.kd.dazed": {
+    "en": "DAZED",
+    "zh": "眩晕"
+  },
+  "fight.kd.reeling": {
+    "en": "REELING",
+    "zh": "踉跄"
+  },
+  "fight.kd.count": {
+    "en": "KD {n}",
+    "zh": "倒地 {n}"
+  },
+  "fight.confident": {
+    "en": " · confident",
+    "zh": " · 自信"
+  },
+  "fight.wary": {
+    "en": " · wary",
+    "zh": " · 谨慎"
+  },
+  "fight.feeling": {
+    "en": " · fear {fear}% · adrenaline {adrenaline}%",
+    "zh": " · 恐惧 {fear}% · 肾上腺素 {adrenaline}%"
+  },
+  "fight.mountAll": {
+    "en": "Mount all",
+    "zh": "全员上马"
+  },
+  "fight.dismountAll": {
+    "en": "Dismount all",
+    "zh": "全员下马"
+  },
+  "fight.mountedCount": {
+    "en": "{riding} of the {riders} who can ride are mounted. Each fighter's own Mounted choice is in Build fighters. They ride in whatever scene is chosen (the battle maps keep their own ground, with their cavalry already mounted).",
+    "zh": "能骑马的 {riders} 人里有 {riding} 人在马上。每名斗士骑不骑，在“编辑斗士”里各自设定。选什么场景就在什么场景骑（战役地图有自己的地形，骑兵本来就在马上）。"
+  },
+  "fight.nobodyRides": {
+    "en": "Nobody here rides (knights, samurai, steppe, sultanates, Ming cavalry...)",
+    "zh": "这里没人会骑马（骑士、武士、草原、苏丹国、明军骑兵才会……）"
+  },
+  "fight.confirmReal": {
+    "en": "Play for real? The level starts again from the beginning, and the garrison will fight you.",
+    "zh": "要真打吗？关卡从头开始，守军会动手。"
+  },
+  "fight.confirmGhost": {
+    "en": "Switch to the ghost walk? The level starts again from the beginning.",
+    "zh": "换成幽灵漫游？关卡从头开始。"
+  },
+  "fight.startOver": {
+    "en": "Start over",
+    "zh": "从头开始"
+  },
+  "fight.notKept": {
+    "en": "Not kept: this browser would not store it",
+    "zh": "没存上：这个浏览器不让存"
+  },
+  "fight.fastTravel": {
+    "en": "Fast travel: the run is marked as a sandbox cheat",
+    "zh": "快速传送：这一局记为沙盒作弊"
+  },
+  "fight.dunnottar": {
+    "en": "Dunnottar",
+    "zh": "邓诺特城堡"
+  },
+  "fight.everyone": {
+    "en": "Everyone",
+    "zh": "所有人"
+  },
+  "fight.playAs": {
+    "en": "Play as",
+    "zh": "扮演"
+  },
+  "fight.fighters": {
+    "en": "{n} fighters",
+    "zh": "{n} 名斗士"
+  },
+  "touch.surface": {
+    "en": "Fight: drag the stick at the bottom left to move, anywhere else to look about; tap your man where to hit him, press and hold to shove or hold a man down",
+    "zh": "战斗：拖左下角的摇杆移动，拖别处看四周；在对手身上点哪儿就打哪儿，按住不放可以推搡或把人压住"
+  },
+  "touch.art": {
+    "en": "Art",
+    "zh": "绝技"
+  },
+  "touch.guard": {
+    "en": "Guard",
+    "zh": "防御"
+  },
+  "touch.deflect": {
+    "en": "Deflect",
+    "zh": "弹反"
+  },
+  "touch.sidearm": {
+    "en": "Sidearm",
+    "zh": "副武器"
+  },
+  "touch.bow": {
+    "en": "Bow",
+    "zh": "弓"
+  },
+  "touch.dismount": {
+    "en": "Dismount",
+    "zh": "下马"
+  },
+  "touch.lock": {
+    "en": "Lock",
+    "zh": "锁定"
+  },
+  "touch.locked": {
+    "en": "Locked",
+    "zh": "已锁定"
+  },
+  "touch.lockOn": {
+    "en": "Lock on",
+    "zh": "锁定目标"
+  },
+  "touch.lockedOn": {
+    "en": "Locked on {who}: press to let go",
+    "zh": "已锁定 {who}：再按一下松开"
+  },
+  "touch.jump": {
+    "en": "Jump",
+    "zh": "跳跃"
+  },
+  "touch.stepOut": {
+    "en": "Step out",
+    "zh": "闪身"
+  },
+  "touch.crawl": {
+    "en": "Crawl",
+    "zh": "爬行"
+  },
+  "touch.stand": {
+    "en": "Stand",
+    "zh": "起身"
+  },
+  "touch.action": {
+    "en": "Action",
+    "zh": "动作"
+  },
+  "touch.winded": {
+    "en": "winded",
+    "zh": "气喘"
+  },
+  "touch.artThrow": {
+    "en": "{label}: throw it",
+    "zh": "{label}：扔出去"
+  },
+  "touch.artWinded": {
+    "en": "{label}: weapon art, too winded",
+    "zh": "{label}：绝技，喘不上气了"
+  },
+  "touch.artReady": {
+    "en": "{label}: weapon art",
+    "zh": "{label}：绝技"
+  },
+  "touch.lookMouse": {
+    "en": "Drag or right-drag · look",
+    "zh": "拖动或右键拖动 · 看四周"
+  },
+  "touch.lookTouch": {
+    "en": "Drag anywhere · look",
+    "zh": "随处拖动 · 看四周"
+  },
+  "touch.moveTouch": {
+    "en": "Move",
+    "zh": "移动"
+  },
+  "touch.adrenaline": {
+    "en": "Adrenaline",
+    "zh": "肾上腺素"
+  },
+  "touch.horse": {
+    "en": "His horse",
+    "zh": "他的马"
+  },
+  "touch.horseDown": {
+    "en": "His horse is down",
+    "zh": "他的马倒了"
+  },
+  "touch.horseLame": {
+    "en": "His horse is lame",
+    "zh": "他的马瘸了"
+  },
+  "touch.horseBleeding": {
+    "en": "His horse is bleeding",
+    "zh": "他的马在流血"
+  },
+  "touch.horseWind": {
+    "en": "His horse's wind: a gallop spends it, the faster the heavier its load",
+    "zh": "马力：疾驰消耗马力，负重越重消耗越快"
+  },
+  "touch.tag.down": {
+    "en": "DOWN",
+    "zh": "倒地"
+  },
+  "touch.tag.holding": {
+    "en": "HOLDING",
+    "zh": "压制中"
+  },
+  "touch.tag.dazed": {
+    "en": "DAZED",
+    "zh": "眩晕"
+  },
+  "touch.tag.reeling": {
+    "en": "REELING",
+    "zh": "踉跄"
+  },
+  "touch.tag.loading": {
+    "en": "LOADING",
+    "zh": "装填中"
+  },
+  "touch.tag.bleeding": {
+    "en": "BLEEDING",
+    "zh": "流血"
+  },
+  "action.disengage": {
+    "en": "Disengage",
+    "zh": "脱身"
+  },
+  "action.throw": {
+    "en": "Throw",
+    "zh": "摔"
+  },
+  "action.reload": {
+    "en": "Reload",
+    "zh": "装填"
+  },
+  "action.fire": {
+    "en": "Fire",
+    "zh": "开火"
+  },
+  "action.drawSidearm": {
+    "en": "Draw sidearm",
+    "zh": "拔副武器"
+  },
+  "action.pickUp": {
+    "en": "Pick up",
+    "zh": "捡起"
+  },
+  "action.clinch": {
+    "en": "Clinch",
+    "zh": "缠抱"
+  },
+  "action.wrestle": {
+    "en": "Wrestle",
+    "zh": "弃械角力"
+  },
+  "action.putOn": {
+    "en": "Put on",
+    "zh": "穿上"
+  },
+  "action.finish": {
+    "en": "Finish him",
+    "zh": "补刀"
+  },
+  "action.brace": {
+    "en": "Set for horse",
+    "zh": "拄枪拒马"
+  },
+  "action.unbrace": {
+    "en": "Recover",
+    "zh": "收枪"
+  },
+  "action.brace.tip": {
+    "en": "Set the butt to the ground against a cavalry charge (F): horses balk and run onto the point; you cannot step, dodge or strike but a jab",
+    "zh": "枪尾拄地，迎击骑兵冲锋（F）：马匹畏缩，撞上枪尖；此时不能移步、闪避，只能短刺"
+  },
+  "action.unbrace.tip": {
+    "en": "Lift the point and stand up out of the set (F)",
+    "zh": "起枪，收回拒马架势（F）"
+  },
+  "action.art": {
+    "en": "Weapon art",
+    "zh": "绝技"
+  },
+  "action.swapWeapon": {
+    "en": "Sidearm",
+    "zh": "副武器"
+  },
+  "action.dismount": {
+    "en": "Dismount",
+    "zh": "下马"
+  },
+  "action.mount": {
+    "en": "Mount",
+    "zh": "上马"
+  },
+  "fightui.group.straight": {
+    "en": "Straight",
+    "zh": "直击"
+  },
+  "fightui.group.side": {
+    "en": "Swing",
+    "zh": "横扫"
+  },
+  "fightui.group.down": {
+    "en": "From above",
+    "zh": "劈砸"
+  },
+  "fightui.group.rising": {
+    "en": "Rising",
+    "zh": "上撩"
+  },
+  "fightui.group.low": {
+    "en": "Low",
+    "zh": "下盘"
+  },
+  "fightui.group.push": {
+    "en": "Push",
+    "zh": "推"
+  },
+  "fightui.outcome.hit": {
+    "en": "Hit",
+    "zh": "命中"
+  },
+  "fightui.outcome.glance": {
+    "en": "Glanced",
+    "zh": "擦过"
+  },
+  "fightui.outcome.blocked": {
+    "en": "Blocked",
+    "zh": "被挡"
+  },
+  "fightui.outcome.parried": {
+    "en": "Parried",
+    "zh": "被格开"
+  },
+  "fightui.outcome.miss": {
+    "en": "Missed",
+    "zh": "落空"
+  },
+  "fightui.orders": {
+    "en": "Orders to your men",
+    "zh": "向部下发令"
+  },
+  "order.rally": {
+    "en": "To me",
+    "zh": "向我靠拢"
+  },
+  "order.advance": {
+    "en": "Advance",
+    "zh": "前进"
+  },
+  "order.fallback": {
+    "en": "Fall back",
+    "zh": "后撤"
+  },
+  "order.charge": {
+    "en": "Charge",
+    "zh": "冲锋"
+  },
+  "order.hold": {
+    "en": "Hold",
+    "zh": "原地坚守"
+  },
+  "order.free": {
+    "en": "Free",
+    "zh": "自由行动"
+  },
+  "order.form": {
+    "en": "Formation",
+    "zh": "归队列阵"
+  },
+  "order.formation": {
+    "en": "Formation",
+    "zh": "阵形"
+  },
+  "order.places": {
+    "en": "Places",
+    "zh": "归位"
+  },
+  "order.line": {
+    "en": "Line",
+    "zh": "横阵"
+  },
+  "order.wedge": {
+    "en": "Wedge",
+    "zh": "锥形阵"
+  },
+  "order.square": {
+    "en": "Square",
+    "zh": "方阵"
+  },
+  "order.crescent": {
+    "en": "Crescent",
+    "zh": "偃月阵"
+  },
+  "order.original": {
+    "en": "Original",
+    "zh": "原阵"
+  },
+  "order.holdFire": {
+    "en": "Hold fire",
+    "zh": "停止射击"
+  },
+  "order.fireAtWill": {
+    "en": "Fire at will",
+    "zh": "自由射击"
+  },
+  "order.finalCharge": {
+    "en": "Final charge",
+    "zh": "决死冲锋"
+  },
+  "order.finalChargeTitle": {
+    "en": "Final charge: every man, archers and gunners too, at the enemy; no fear for a while. Once a battle (')",
+    "zh": "决死冲锋：全军出击，弓手铳手一并冲上，一时无惧。每战一次（'）"
+  },
+  "order.call.rally": {
+    "en": "To me!",
+    "zh": "向我靠拢！"
+  },
+  "order.call.advance": {
+    "en": "Advance!",
+    "zh": "全军前进！"
+  },
+  "order.call.fallback": {
+    "en": "Fall back!",
+    "zh": "稳步后撤！"
+  },
+  "order.call.charge": {
+    "en": "Charge!",
+    "zh": "冲啊！"
+  },
+  "order.call.hold": {
+    "en": "Hold!",
+    "zh": "顶住！"
+  },
+  "order.call.free": {
+    "en": "As you were",
+    "zh": "各自为战"
+  },
+  "order.call.form": {
+    "en": "Back to formation!",
+    "zh": "归队列阵！"
+  },
+  "order.call.line": {
+    "en": "Form line!",
+    "zh": "列横阵！"
+  },
+  "order.call.wedge": {
+    "en": "Form wedge!",
+    "zh": "列锥形阵！"
+  },
+  "order.call.square": {
+    "en": "Form square!",
+    "zh": "列方阵！"
+  },
+  "order.call.crescent": {
+    "en": "Form crescent!",
+    "zh": "列偃月阵！"
+  },
+  "order.call.original": {
+    "en": "Back to the first formation!",
+    "zh": "回原阵！"
+  },
+  "order.call.holdFire": {
+    "en": "Hold your fire!",
+    "zh": "停止射击！"
+  },
+  "order.call.fireAtWill": {
+    "en": "Fire at will!",
+    "zh": "自由射击！"
+  },
+  "order.group.all": {
+    "en": "All",
+    "zh": "全军"
+  },
+  "order.group.foot": {
+    "en": "Foot",
+    "zh": "步兵"
+  },
+  "order.group.shot": {
+    "en": "Shot",
+    "zh": "射手"
+  },
+  "order.group.horse": {
+    "en": "Horse",
+    "zh": "骑兵"
+  },
+  "drama.knockout": {
+    "en": "KO",
+    "zh": "KO"
+  },
+  "drama.knockdown": {
+    "en": "DOWN",
+    "zh": "倒地"
+  },
+  "drama.broken": {
+    "en": "BROKEN",
+    "zh": "骨折"
+  },
+  "drama.accessory": {
+    "en": "KNOCKED OFF",
+    "zh": "打飞"
+  },
+  "drama.severed": {
+    "en": "SEVERED",
+    "zh": "断肢"
+  },
+  "drama.killed": {
+    "en": "KILLED",
+    "zh": "阵亡"
+  },
+  "drama.bledOut": {
+    "en": "BLED OUT",
+    "zh": "失血而亡"
+  },
+  "drama.disarmed": {
+    "en": "DISARMED",
+    "zh": "缴械"
+  },
+  "drama.staggered": {
+    "en": "STAGGERED",
+    "zh": "踉跄"
+  },
+  "drama.panic": {
+    "en": "PANIC",
+    "zh": "溃逃"
+  },
+  "drama.rally": {
+    "en": "FIGHTS ON",
+    "zh": "死战不退"
+  },
+  "drama.rage": {
+    "en": "RAGE",
+    "zh": "暴怒"
+  },
+  "drama.held": {
+    "en": "HOLD",
+    "zh": "缠抱"
+  },
+  "drama.pinned": {
+    "en": "HELD DOWN",
+    "zh": "被压制"
+  },
+  "builder.title": {
+    "en": "Fighters",
+    "zh": "斗士"
+  },
+  "builder.titleOf": {
+    "en": "Fighters · {title}",
+    "zh": "斗士 · {title}"
+  },
+  "builder.lede": {
+    "en": "Body fat is not set but grown: daily calories and weekly exercise settle into weight, fat, muscle and bone over months. The fight then runs on that body.",
+    "zh": "体脂不是调出来的，是养出来的：每天吃多少、每周练多少，几个月下来沉淀成体重、脂肪、肌肉和骨头。上了场，打的就是这副身子。"
+  },
+  "builder.redCorner": {
+    "en": "Red corner",
+    "zh": "红角"
+  },
+  "builder.blueCorner": {
+    "en": "Blue corner",
+    "zh": "蓝角"
+  },
+  "builder.fighter": {
+    "en": "Fighter",
+    "zh": "斗士"
+  },
+  "builder.lead": {
+    "en": " (lead)",
+    "zh": "（领头）"
+  },
+  "builder.preset": {
+    "en": "Preset",
+    "zh": "预设"
+  },
+  "builder.faction": {
+    "en": "Faction",
+    "zh": "阵营"
+  },
+  "builder.weaponKind": {
+    "en": "Kind of weapon",
+    "zh": "兵器类别"
+  },
+  "builder.ownPick": {
+    "en": "(your own)",
+    "zh": "（自定义）"
+  },
+  "builder.kind.bare": {
+    "en": "Bare hands",
+    "zh": "徒手"
+  },
+  "builder.kind.beast": {
+    "en": "Beasts",
+    "zh": "野兽"
+  },
+  "builder.kind.sword": {
+    "en": "Swords and knives",
+    "zh": "刀剑"
+  },
+  "builder.kind.polearm": {
+    "en": "Spears and polearms",
+    "zh": "长枪长柄"
+  },
+  "builder.kind.blunt": {
+    "en": "Clubs, maces and hammers",
+    "zh": "棍棒锤"
+  },
+  "builder.kind.bow": {
+    "en": "Bows and crossbows",
+    "zh": "弓弩"
+  },
+  "builder.kind.firearm": {
+    "en": "Firearms",
+    "zh": "火器"
+  },
+  "builder.name": {
+    "en": "Name",
+    "zh": "名字"
+  },
+  "builder.mounted": {
+    "en": "Mounted",
+    "zh": "骑马"
+  },
+  "builder.mountedTitle": {
+    "en": "Whether this fighter rides his people's horse (only kits that ride)",
+    "zh": "这名斗士是否骑他族人的马（只有会骑马的装束才行）"
+  },
+  "builder.noRide": {
+    "en": "his people did not ride",
+    "zh": "他的族人不骑马"
+  },
+  "builder.onFoot": {
+    "en": "on foot",
+    "zh": "步战"
+  },
+  "builder.barding": {
+    "en": "{breed}, {barding} barding",
+    "zh": "{breed}，{barding}马铠"
+  },
+  "builder.code": {
+    "en": "Fighter code",
+    "zh": "斗士代码"
+  },
+  "builder.copyCode": {
+    "en": "Copy code",
+    "zh": "复制代码"
+  },
+  "builder.copied": {
+    "en": "Copied",
+    "zh": "已复制"
+  },
+  "builder.load": {
+    "en": "Load",
+    "zh": "载入"
+  },
+  "builder.badCode": {
+    "en": "That code is not a fighter file.",
+    "zh": "这串代码不是斗士档案。"
+  },
+  "builder.setupCode": {
+    "en": "Setup JSON: every fighter on both sides",
+    "zh": "配置 JSON：双方全部斗士"
+  },
+  "builder.shuffle": {
+    "en": "Shuffle all colours",
+    "zh": "全部配色随机"
+  },
+  "builder.copySetup": {
+    "en": "Copy setup",
+    "zh": "复制配置"
+  },
+  "builder.selectCopy": {
+    "en": "Select and copy",
+    "zh": "请全选后复制"
+  },
+  "builder.loadSetup": {
+    "en": "Load setup",
+    "zh": "载入配置"
+  },
+  "builder.loaded": {
+    "en": "Loaded",
+    "zh": "已载入"
+  },
+  "builder.badSetup": {
+    "en": "That is not a setup ({error}). Paste one copied with Copy setup.",
+    "zh": "这不是一份配置（{error}）。请粘贴用“复制配置”复制出来的内容。"
+  },
+  "builder.fight": {
+    "en": "Fight",
+    "zh": "开战"
+  },
+  "builder.heroTitle": {
+    "en": "Your character in the level",
+    "zh": "你在关卡里的角色"
+  },
+  "builder.heroLede": {
+    "en": "Built like any fighter; kept in this browser. He is the one who walks (ghost) or fights (real) through Dunnottar. There are no horses in a level.",
+    "zh": "和别的斗士一样捏，存在这个浏览器里。在邓诺特城堡里游荡（幽灵）或厮杀（实战）的就是他。关卡里没有马。"
+  },
+  "builder.heroAlt": {
+    "en": "Your character",
+    "zh": "你的角色"
+  },
+  "builder.heroCorner": {
+    "en": "Your character",
+    "zh": "你的角色"
+  },
+  "builder.turnLeft": {
+    "en": "Turn left",
+    "zh": "向左转"
+  },
+  "builder.turnRight": {
+    "en": "Turn right",
+    "zh": "向右转"
+  },
+  "builder.save": {
+    "en": "Save",
+    "zh": "保存"
+  },
+  "builder.applyHere": {
+    "en": "Apply here",
+    "zh": "就地换上"
+  },
+  "builder.applyRestart": {
+    "en": "Apply and restart the level",
+    "zh": "换上并重开关卡"
+  },
+  "builder.dunnottarCast": {
+    "en": "Dunnottar",
+    "zh": "邓诺特城堡"
+  },
+  "builder.f.sex": {
+    "en": "Sex",
+    "zh": "性别"
+  },
+  "builder.f.heightCm": {
+    "en": "Height",
+    "zh": "身高"
+  },
+  "builder.f.frame": {
+    "en": "Frame",
+    "zh": "骨架"
+  },
+  "builder.f.age": {
+    "en": "Age",
+    "zh": "年龄"
+  },
+  "builder.f.exercise": {
+    "en": "Exercise",
+    "zh": "训练"
+  },
+  "builder.f.calories": {
+    "en": "Calories",
+    "zh": "热量"
+  },
+  "builder.f.skill": {
+    "en": "Skill",
+    "zh": "技艺"
+  },
+  "builder.f.style": {
+    "en": "Style",
+    "zh": "流派"
+  },
+  "builder.f.hairStyle": {
+    "en": "Hair",
+    "zh": "发型"
+  },
+  "builder.f.hairColor": {
+    "en": "Colour",
+    "zh": "发色"
+  },
+  "builder.f.facialHair": {
+    "en": "Face",
+    "zh": "胡须"
+  },
+  "builder.f.eyeColor": {
+    "en": "Eyes",
+    "zh": "眼睛"
+  },
+  "builder.f.origin": {
+    "en": "Origin",
+    "zh": "出身"
+  },
+  "builder.f.skin": {
+    "en": "Skin",
+    "zh": "肤色"
+  },
+  "builder.f.faceCustom": {
+    "en": "Face shape",
+    "zh": "面容"
+  },
+  "builder.mine": {
+    "en": "My fighters",
+    "zh": "我的战士"
+  },
+  "builder.mineNone": {
+    "en": "(none saved yet)",
+    "zh": "（还没有存下的）"
+  },
+  "builder.saveFighter": {
+    "en": "Save to My fighters",
+    "zh": "存进我的战士"
+  },
+  "builder.savedFighter": {
+    "en": "Saved",
+    "zh": "已存下"
+  },
+  "builder.faceOff": {
+    "en": "Take off",
+    "zh": "取消"
+  },
+  "builder.f.set": {
+    "en": "Outfit",
+    "zh": "装束"
+  },
+  "builder.f.helm": {
+    "en": "Helmet",
+    "zh": "头盔"
+  },
+  "builder.f.arms": {
+    "en": "Arm guard",
+    "zh": "护臂"
+  },
+  "builder.f.design": {
+    "en": "Finish",
+    "zh": "款式"
+  },
+  "builder.f.steel": {
+    "en": "Steel",
+    "zh": "钢面"
+  },
+  "builder.f.decor": {
+    "en": "Decoration",
+    "zh": "纹饰"
+  },
+  "builder.f.top": {
+    "en": "Top",
+    "zh": "上衣"
+  },
+  "builder.f.bottom": {
+    "en": "Legs",
+    "zh": "下装"
+  },
+  "builder.f.headgear": {
+    "en": "Headgear",
+    "zh": "头饰"
+  },
+  "builder.f.fists": {
+    "en": "Fists",
+    "zh": "拳头"
+  },
+  "builder.unit.yr": {
+    "en": "{n} yr",
+    "zh": "{n} 岁"
+  },
+  "builder.unit.hoursWeek": {
+    "en": "{n} h/wk",
+    "zh": "每周 {n} 小时"
+  },
+  "builder.o.male": {
+    "en": "male",
+    "zh": "男"
+  },
+  "builder.o.female": {
+    "en": "female",
+    "zh": "女"
+  },
+  "builder.o.small": {
+    "en": "small",
+    "zh": "纤细"
+  },
+  "builder.o.medium": {
+    "en": "medium",
+    "zh": "中等"
+  },
+  "builder.o.large": {
+    "en": "large",
+    "zh": "粗壮"
+  },
+  "builder.o.outfit": {
+    "en": "outfit",
+    "zh": "随装束"
+  },
+  "builder.o.bare": {
+    "en": "bare",
+    "zh": "赤手"
+  },
+  "builder.o.gloved": {
+    "en": "gloved",
+    "zh": "戴手套"
+  },
+  "builder.c.design": {
+    "en": "design",
+    "zh": "原色"
+  },
+  "builder.o.none": {
+    "en": "None",
+    "zh": "无"
+  },
+  "builder.helmOwn": {
+    "en": "The set's own",
+    "zh": "套装自带"
+  },
+  "builder.noHelmet": {
+    "en": "No helmet",
+    "zh": "不戴头盔"
+  },
+  "builder.armsOwn": {
+    "en": "The set's own",
+    "zh": "套装自带"
+  },
+  "builder.noArms": {
+    "en": "No arm guard",
+    "zh": "不戴护臂"
+  },
+  "builder.tier.cloth": {
+    "en": "Cloth & padded",
+    "zh": "布与絮甲"
+  },
+  "builder.tier.light": {
+    "en": "Light",
+    "zh": "轻甲"
+  },
+  "builder.tier.mail": {
+    "en": "Mail",
+    "zh": "锁子甲"
+  },
+  "builder.tier.heavy": {
+    "en": "Heavy",
+    "zh": "重甲"
+  },
+  "builder.tier.plate": {
+    "en": "Plate",
+    "zh": "板甲"
+  },
+  "builder.fromKit": {
+    "en": "From the kit: {region}",
+    "zh": "随装束：{region}"
+  },
+  "builder.storyOf": {
+    "en": "{name}: its story and its stats",
+    "zh": "{name}：来历与数据"
+  },
+  "builder.d.weight": {
+    "en": "Weight",
+    "zh": "体重"
+  },
+  "builder.d.bodyFat": {
+    "en": "Body fat",
+    "zh": "体脂"
+  },
+  "builder.d.bmi": {
+    "en": "BMI",
+    "zh": "BMI指数"
+  },
+  "builder.d.lean": {
+    "en": "Lean",
+    "zh": "去脂体重"
+  },
+  "builder.d.resting": {
+    "en": "Resting",
+    "zh": "静息代谢"
+  },
+  "builder.d.arm": {
+    "en": "Arm",
+    "zh": "臂围"
+  },
+  "builder.d.bone": {
+    "en": "Bone T",
+    "zh": "骨密度T值"
+  },
+  "builder.d.squat": {
+    "en": "Squat",
+    "zh": "深蹲"
+  },
+  "builder.d.bench": {
+    "en": "Bench",
+    "zh": "卧推"
+  },
+  "builder.d.grip": {
+    "en": "Grip",
+    "zh": "握力"
+  },
+  "builder.d.sprint": {
+    "en": "30 m",
+    "zh": "30米跑"
+  },
+  "builder.d.impact": {
+    "en": "Impact",
+    "zh": "冲击力"
+  },
+  "builder.d.reach": {
+    "en": "Reach",
+    "zh": "臂展"
+  },
+  "builder.d.punch": {
+    "en": "Punch",
+    "zh": "出拳力"
+  },
+  "builder.d.chin": {
+    "en": "Chin",
+    "zh": "抗击打"
+  },
+  "builder.d.cannot": {
+    "en": "cannot",
+    "zh": "做不到"
+  },
+  "builder.c.navy": {
+    "en": "navy",
+    "zh": "藏青"
+  },
+  "builder.c.maroon": {
+    "en": "maroon",
+    "zh": "栗红"
+  },
+  "builder.c.black": {
+    "en": "black",
+    "zh": "黑"
+  },
+  "builder.c.charcoal": {
+    "en": "charcoal",
+    "zh": "炭灰"
+  },
+  "builder.c.grey": {
+    "en": "grey",
+    "zh": "灰"
+  },
+  "builder.c.white": {
+    "en": "white",
+    "zh": "白"
+  },
+  "builder.c.olive": {
+    "en": "olive",
+    "zh": "橄榄绿"
+  },
+  "builder.c.denim": {
+    "en": "denim",
+    "zh": "牛仔蓝"
+  },
+  "builder.c.sand": {
+    "en": "sand",
+    "zh": "沙色"
+  },
+  "builder.c.red": {
+    "en": "red",
+    "zh": "红"
+  },
+  "builder.c.blue": {
+    "en": "blue",
+    "zh": "蓝"
+  },
+  "builder.c.sky": {
+    "en": "sky",
+    "zh": "天蓝"
+  },
+  "builder.c.green": {
+    "en": "green",
+    "zh": "绿"
+  },
+  "builder.c.forest": {
+    "en": "forest",
+    "zh": "墨绿"
+  },
+  "builder.c.yellow": {
+    "en": "yellow",
+    "zh": "黄"
+  },
+  "builder.c.ochre": {
+    "en": "ochre",
+    "zh": "赭黄"
+  },
+  "builder.c.orange": {
+    "en": "orange",
+    "zh": "橙"
+  },
+  "builder.c.rust": {
+    "en": "rust",
+    "zh": "铁锈红"
+  },
+  "builder.c.brown": {
+    "en": "brown",
+    "zh": "棕"
+  },
+  "builder.c.wine": {
+    "en": "wine",
+    "zh": "酒红"
+  },
+  "builder.c.purple": {
+    "en": "purple",
+    "zh": "紫"
+  },
+  "builder.c.slate": {
+    "en": "slate",
+    "zh": "石板灰"
+  },
+  "builder.c.linen": {
+    "en": "linen",
+    "zh": "亚麻色"
+  },
+  "builder.c.undyed": {
+    "en": "undyed",
+    "zh": "本色"
+  },
+  "builder.c.cream": {
+    "en": "cream",
+    "zh": "奶油色"
+  },
+  "builder.c.dark brown": {
+    "en": "dark brown",
+    "zh": "深棕"
+  },
+  "builder.c.blond": {
+    "en": "blond",
+    "zh": "金"
+  },
+  "builder.c.hazel": {
+    "en": "hazel",
+    "zh": "榛色"
+  },
+  "builder.c.amber": {
+    "en": "amber",
+    "zh": "琥珀色"
+  },
+  "builder.hair.buzz": {
+    "en": "buzz cut",
+    "zh": "寸头"
+  },
+  "builder.hair.caesar": {
+    "en": "Caesar crop (Roman)",
+    "zh": "凯撒短发（罗马）"
+  },
+  "builder.hair.cleanShort": {
+    "en": "short back and sides",
+    "zh": "两侧推短"
+  },
+  "builder.hair.sidePart": {
+    "en": "Victorian side part",
+    "zh": "维多利亚侧分"
+  },
+  "builder.hair.spiky": {
+    "en": "spiky",
+    "zh": "刺猬头"
+  },
+  "builder.hair.fade": {
+    "en": "fade",
+    "zh": "渐变寸头"
+  },
+  "builder.hair.twoBlock": {
+    "en": "Korean two-block",
+    "zh": "韩式两块式"
+  },
+  "builder.hair.cornrows": {
+    "en": "cornrows",
+    "zh": "贴头辫"
+  },
+  "builder.hair.bald": {
+    "en": "bald",
+    "zh": "光头"
+  },
+  "builder.hair.pageboy": {
+    "en": "medieval pageboy",
+    "zh": "中世纪齐耳童花头"
+  },
+  "builder.hair.mopTop": {
+    "en": "1960s mop top",
+    "zh": "60年代蘑菇头"
+  },
+  "builder.hair.modBob": {
+    "en": "1960s mod bob",
+    "zh": "60年代摩登波波头"
+  },
+  "builder.hair.precisionBob": {
+    "en": "precision bob",
+    "zh": "精剪波波头"
+  },
+  "builder.hair.mullet": {
+    "en": "1980s mullet",
+    "zh": "80年代鲻鱼头"
+  },
+  "builder.hair.sweptBack": {
+    "en": "swept back, long",
+    "zh": "中长后梳"
+  },
+  "builder.hair.renaissanceCurls": {
+    "en": "Renaissance curls",
+    "zh": "文艺复兴卷发"
+  },
+  "builder.hair.fingerWave": {
+    "en": "1920s finger-wave bob",
+    "zh": "20年代手推波纹短发"
+  },
+  "builder.hair.long": {
+    "en": "long, straight",
+    "zh": "直长发"
+  },
+  "builder.hair.longWaves": {
+    "en": "long waves",
+    "zh": "长波浪"
+  },
+  "builder.hair.hime": {
+    "en": "hime cut (waist length)",
+    "zh": "姬发式（及腰）"
+  },
+  "builder.hair.afro": {
+    "en": "1970s afro",
+    "zh": "70年代爆炸头"
+  },
+  "builder.hair.bun": {
+    "en": "man bun",
+    "zh": "男士丸子头"
+  },
+  "builder.hair.topknot": {
+    "en": "Han topknot",
+    "zh": "汉式发髻"
+  },
+  "builder.hair.topKnotFade": {
+    "en": "topknot over a fade",
+    "zh": "渐变寸头加顶髻"
+  },
+  "builder.hair.ponytail": {
+    "en": "ponytail",
+    "zh": "马尾"
+  },
+  "builder.hair.sakayaki": {
+    "en": "Edo chonmage (sakayaki)",
+    "zh": "月代头（丁髷）"
+  },
+  "builder.hair.queue": {
+    "en": "Manchu queue",
+    "zh": "满族辫子（剃发留辫）"
+  },
+  "builder.hair.mongolBraid": {
+    "en": "braid over a shaved head (screen style)",
+    "zh": "剃侧单辫（影视造型）"
+  },
+  "builder.hair.kegul": {
+    "en": "Mongol kegül (shaved band, two braids)",
+    "zh": "蒙古婆焦（剃顶、双辫）"
+  },
+  "builder.hair.sangtuLoose": {
+    "en": "Joseon topknot, loosened",
+    "zh": "朝鲜发髻（松散）"
+  },
+  "builder.hair.daenggi": {
+    "en": "Joseon girl's braid",
+    "zh": "朝鲜少女长辫"
+  },
+  "builder.hair.vikingUndercut": {
+    "en": "Viking braided undercut (screen style)",
+    "zh": "维京编辫侧剃（影视造型）"
+  },
+  "builder.hair.nativeBraids": {
+    "en": "two braids before the shoulders",
+    "zh": "胸前双辫"
+  },
+  "builder.hair.shieldmaiden": {
+    "en": "shieldmaiden braids",
+    "zh": "盾女细辫"
+  },
+  "builder.hair.maasaiBraids": {
+    "en": "Maasai ochre braids",
+    "zh": "马赛赭红细辫"
+  },
+  "builder.hair.dreads": {
+    "en": "locs",
+    "zh": "脏辫"
+  },
+  "builder.hair.ringletPigtails": {
+    "en": "ringlet pigtails",
+    "zh": "卷发双马尾"
+  },
+  "builder.hair.ringlets": {
+    "en": "cavalier curls",
+    "zh": "骑士长卷发"
+  },
+  "builder.hair.powderedWig": {
+    "en": "powdered wig",
+    "zh": "扑粉假发"
+  },
+  "builder.hair.matronUpdo": {
+    "en": "Roman matron updo",
+    "zh": "罗马主妇盘发"
+  },
+  "builder.hair.braidedUpdo": {
+    "en": "Renaissance braided updo",
+    "zh": "文艺复兴编发盘头"
+  },
+  "builder.hair.victorianUpdo": {
+    "en": "Victorian updo",
+    "zh": "维多利亚盘发"
+  },
+  "builder.hair.gibson": {
+    "en": "Gibson girl updo",
+    "zh": "吉布森女郎盘发"
+  },
+  "builder.hair.edoPinned": {
+    "en": "Edo dressed hair with pins",
+    "zh": "江户日本发髻（簪）"
+  },
+  "builder.hair.midLong": {
+    "en": "medieval pageboy",
+    "zh": "中世纪齐耳童花头"
+  },
+  "builder.hair.ringletUpdo": {
+    "en": "Victorian updo",
+    "zh": "维多利亚盘发"
+  },
+  "builder.hair.cavalierCurls": {
+    "en": "cavalier curls",
+    "zh": "骑士长卷发"
+  },
+  "builder.beard.none": {
+    "en": "none",
+    "zh": "无"
+  },
+  "builder.beard.stubble": {
+    "en": "stubble",
+    "zh": "胡茬"
+  },
+  "builder.beard.mustache": {
+    "en": "mustache",
+    "zh": "八字胡"
+  },
+  "builder.beard.handlebar": {
+    "en": "handlebar",
+    "zh": "翘八字胡"
+  },
+  "builder.beard.beard": {
+    "en": "beard",
+    "zh": "络腮胡"
+  },
+  "builder.beard.longBeard": {
+    "en": "longBeard",
+    "zh": "长髯"
+  },
+  "level.bandage": {
+    "en": "Bandage",
+    "zh": "绷带"
+  },
+  "level.tonic": {
+    "en": "Tonic",
+    "zh": "药剂"
+  },
+  "level.yourKit": {
+    "en": "Your kit",
+    "zh": "你的装备"
+  },
+  "level.tapToClose": {
+    "en": "Tap to close",
+    "zh": "轻触关闭"
+  },
+  "level.felled": {
+    "en": "FELLED",
+    "zh": "伏诛"
+  },
+  "level.tapToSkip": {
+    "en": "Tap to skip",
+    "zh": "轻触跳过"
+  },
+  "level.theBoss": {
+    "en": "The boss",
+    "zh": "首领"
+  },
+  "level.actionInterrupted": {
+    "en": "{action} interrupted",
+    "zh": "{action}被打断"
+  },
+  "level.cannotUse.bandage": {
+    "en": "Cannot use bandage: {reason}",
+    "zh": "用不了绷带：{reason}"
+  },
+  "level.cannotUse.tonic": {
+    "en": "Cannot use tonic: {reason}",
+    "zh": "用不了药剂：{reason}"
+  },
+  "level.carryNoMore.bandage": {
+    "en": "You cannot carry more bandages",
+    "zh": "绷带带不下了"
+  },
+  "level.carryNoMore.tonic": {
+    "en": "You cannot carry more tonics",
+    "zh": "药剂带不下了"
+  },
+  "level.taken.bandage": {
+    "en": "Bandage taken ({count})",
+    "zh": "拿到绷带（{count}）"
+  },
+  "level.taken.tonic": {
+    "en": "Tonic taken ({count})",
+    "zh": "拿到药剂（{count}）"
+  },
+  "level.putOn": {
+    "en": "You put on the {outfit}",
+    "zh": "你换上了{outfit}"
+  },
+  "level.comradeFallen": {
+    "en": "{name} has fallen",
+    "zh": "{name}倒下了"
+  },
+  "level.comradeStruck": {
+    "en": "{name}: \"Watch it!\"",
+    "zh": "{name}：“看着点！”"
+  },
+  "level.sandboxRun": {
+    "en": "Sandbox run",
+    "zh": "沙盒试跑"
+  },
+  "level.fastTravelUsed": {
+    "en": "fast travel used",
+    "zh": "用过快速移动"
+  },
+  "squad.stat.foes": {
+    "en": "Foes",
+    "zh": "敌"
+  },
+  "squad.stat.foesTip": {
+    "en": "Foes on their feet now",
+    "zh": "场上还站着的敌人"
+  },
+  "squad.stat.time": {
+    "en": "Time",
+    "zh": "时间"
+  },
+  "squad.stat.timeTip": {
+    "en": "How long the squad has lasted",
+    "zh": "小队已经撑了多久"
+  },
+  "squad.stat.you": {
+    "en": "You",
+    "zh": "你"
+  },
+  "squad.stat.youTip": {
+    "en": "Your kills",
+    "zh": "你亲手斩杀"
+  },
+  "squad.stat.squad": {
+    "en": "Squad",
+    "zh": "小队"
+  },
+  "squad.stat.squadTip": {
+    "en": "Your men's kills",
+    "zh": "部下斩杀"
+  },
+  "squad.stat.men": {
+    "en": "Men",
+    "zh": "人数"
+  },
+  "squad.stat.menTip": {
+    "en": "Your men still on their feet",
+    "zh": "还站着的部下"
+  },
+  "squad.stat.best": {
+    "en": "Best",
+    "zh": "最佳"
+  },
+  "squad.stat.bestTip": {
+    "en": "This level's best: kills",
+    "zh": "本关最佳：斩敌数"
+  },
+  "squad.hold": {
+    "en": "Hold the line",
+    "zh": "守住阵线"
+  },
+  "squad.note.download": {
+    "en": "Poster saved; the line is copied.",
+    "zh": "海报已保存，战报已复制。"
+  },
+  "squad.note.copied": {
+    "en": "Copied: paste it anywhere.",
+    "zh": "已复制，随处粘贴。"
+  },
+  "squad.note.select": {
+    "en": "Copy the line below.",
+    "zh": "请复制下面这行战报。"
+  },
+  "squad.note.text": {
+    "en": "Shared.",
+    "zh": "已分享。"
+  },
+  "squad.rankBest": {
+    "en": "Your best run yet",
+    "zh": "你迄今最好的一局"
+  },
+  "squad.rank": {
+    "en": "Your #{n} run",
+    "zh": "你的第 {n} 好成绩"
+  },
+  "squad.board": {
+    "en": "Best runs",
+    "zh": "最佳战绩"
+  },
+  "squad.boardClose": {
+    "en": "✕ Close",
+    "zh": "✕ 关闭"
+  },
+  "squad.score.yours": {
+    "en": "yours",
+    "zh": "亲手"
+  },
+  "squad.score.squad": {
+    "en": "squad",
+    "zh": "小队"
+  },
+  "squad.score.lasted": {
+    "en": "lasted",
+    "zh": "坚持"
+  },
+  "squad.score.toughest": {
+    "en": "toughest foe",
+    "zh": "最强敌手"
+  },
+  "squad.newBest": {
+    "en": "★ New best",
+    "zh": "★ 新纪录"
+  },
+  "squad.menu": {
+    "en": "Menu",
+    "zh": "菜单"
+  },
+  "squad.squad": {
+    "en": "Squad",
+    "zh": "小队"
+  },
+  "squad.squadTip": {
+    "en": "Change the squad",
+    "zh": "重新挑选小队"
+  },
+  "squad.share": {
+    "en": "↗ Share",
+    "zh": "↗ 分享"
+  },
+  "squad.again": {
+    "en": "↻ Again",
+    "zh": "↻ 再来一局"
+  },
+  "squad.boardEmpty": {
+    "en": "No runs yet. How long can your squad last?",
+    "zh": "还没有战绩。你的小队能撑多久？"
+  },
+  "squad.kill": {
+    "en": "{n} kill",
+    "zh": "斩敌 {n}"
+  },
+  "squad.kills": {
+    "en": "{n} kills",
+    "zh": "斩敌 {n}"
+  },
+  "squad.shareLine": {
+    "en": "{title} as the {label}: {kills} {foes} {felled} ({mine} by my hand), {clock}. HACS",
+    "zh": "{title}，我是{label}：{felled}{foes}{kills}名（亲手{mine}名），坚持{clock}。HACS"
+  },
+  "squad.poster.over": {
+    "en": "THE SQUAD STOOD",
+    "zh": "小队死守到底"
+  },
+  "squad.poster.fell": {
+    "en": "{n} FELL",
+    "zh": "斩敌 {n}"
+  },
+  "squad.poster.by": {
+    "en": "{mine} BY HIS HAND",
+    "zh": "亲手 {mine}"
+  },
+  "squad.poster.title": {
+    "en": "THE {label} · {weapon}",
+    "zh": "{label}，手持{weapon}"
+  },
+  "squad.foe.unarmed": {
+    "en": "Starved, bare-handed",
+    "zh": "饥民（赤手）"
+  },
+  "squad.foe.staff": {
+    "en": "Starved, with a staff",
+    "zh": "饥民（持棍）"
+  },
+  "squad.foe.ragSpear": {
+    "en": "Starved, with a spear",
+    "zh": "饥民（持矛）"
+  },
+  "squad.foe.spear": {
+    "en": "Levy spearman",
+    "zh": "民兵矛手"
+  },
+  "squad.foe.ashigaru": {
+    "en": "Ashigaru",
+    "zh": "足轻"
+  },
+  "squad.foe.ronin": {
+    "en": "Rōnin",
+    "zh": "浪人"
+  },
+  "squad.foe.sohei": {
+    "en": "Sōhei",
+    "zh": "僧兵"
+  },
+  "squad.foe.samurai": {
+    "en": "Samurai",
+    "zh": "武士"
+  },
+  "squad.foe.peasant": {
+    "en": "Rebel peasant",
+    "zh": "造反农民"
+  },
+  "squad.foe.footman": {
+    "en": "Spear footman",
+    "zh": "长矛步兵"
+  },
+  "squad.foe.manAtArms": {
+    "en": "Man-at-arms",
+    "zh": "重甲兵"
+  },
+  "squad.foe.knight": {
+    "en": "Knight",
+    "zh": "骑士"
+  },
+  "squad.foe.hammerKnight": {
+    "en": "Knight with the war hammer",
+    "zh": "持战锤的骑士"
+  },
+  "squad.foe.mingGarrison": {
+    "en": "Garrison spearman",
+    "zh": "卫所枪兵"
+  },
+  "squad.foe.mingGarrisonDao": {
+    "en": "Garrison man with the dao",
+    "zh": "卫所刀手"
+  },
+  "squad.foe.mingBrigandine": {
+    "en": "Brigandine spearman",
+    "zh": "布面甲枪兵"
+  },
+  "squad.foe.mingShield": {
+    "en": "Brigandine sword and shield",
+    "zh": "布面甲刀盾手"
+  },
+  "squad.foe.mingElite": {
+    "en": "Elite with the guandao",
+    "zh": "精锐关刀手"
+  },
+  "squad.foe.android": {
+    "en": "Service android",
+    "zh": "服务型仿生人"
+  },
+  "squad.lede": {
+    "en": "Level {level} · {region}. Pick your squad: {budget} points, up to {most} men beside you.",
+    "zh": "第 {level} 关 · {region}。挑选你的小队：预算 {budget} 点，身边最多带 {most} 人。"
+  },
+  "squad.youFree": {
+    "en": "You · free",
+    "zh": "你 · 不花钱"
+  },
+  "squad.next": {
+    "en": "Place the squad →",
+    "zh": "布置小队 →"
+  },
+  "squad.pointsLeft": {
+    "en": " points left",
+    "zh": " 点剩余"
+  },
+  "squad.menMost": {
+    "en": " men · {most} at most",
+    "zh": " 人 · 最多 {most} 人"
+  },
+  "squad.clear": {
+    "en": "Clear",
+    "zh": "清空"
+  },
+  "squad.stars": {
+    "en": "{n} of 5 stars (its rating)",
+    "zh": "评级 {n} 星（满分 5 星）"
+  },
+  "squad.priceTip": {
+    "en": "Its price in points",
+    "zh": "所需点数"
+  },
+  "squad.pts": {
+    "en": " pts",
+    "zh": " 点"
+  },
+  "squad.fewer": {
+    "en": "One {unit} fewer",
+    "zh": "少一名{unit}"
+  },
+  "squad.more": {
+    "en": "One more {unit}",
+    "zh": "多一名{unit}"
+  },
+  "squad.mercsOpen": {
+    "en": "▾ Mercenaries: every other fighter",
+    "zh": "▾ 雇佣兵：其余所有战士"
+  },
+  "squad.mercsShut": {
+    "en": "▸ Mercenaries: every other fighter",
+    "zh": "▸ 雇佣兵：其余所有战士"
+  },
+  "squad.you": {
+    "en": "{label} (you)",
+    "zh": "{label}（你）"
+  },
+  "muster.back": {
+    "en": "← Back",
+    "zh": "← 返回"
+  },
+  "muster.reset": {
+    "en": "↺ As the level",
+    "zh": "↺ 恢复原样"
+  },
+  "muster.start": {
+    "en": "▶ Start battle",
+    "zh": "▶ 开战"
+  },
+  "muster.ledePlaces": {
+    "en": "{place} · place your armies, then fight.",
+    "zh": "{place} · 先布阵，再开战。"
+  },
+  "muster.lede": {
+    "en": "Set up the armies — or start as it was.",
+    "zh": "调兵遣将——或者照原样开打。"
+  },
+  "muster.capSide": {
+    "en": "At most {n} a side.",
+    "zh": "每方最多 {n} 人。"
+  },
+  "muster.capTotal": {
+    "en": "At most {n} in all.",
+    "zh": "全场最多 {n} 人。"
+  },
+  "muster.putHim": {
+    "en": "Put him on the shaded ground.",
+    "zh": "要放在阴影区域里。"
+  },
+  "muster.tapMan": {
+    "en": "Tap a man, then where he should stand — or drag him.",
+    "zh": "先点一个人，再点他该站的地方——或者直接拖过去。"
+  },
+  "muster.otherGround": {
+    "en": "That is {side}'s ground: switch to {side} to set it up.",
+    "zh": "那是{side}的地盘：切到{side}再布置。"
+  },
+  "muster.putMen": {
+    "en": "Put men down on the shaded ground.",
+    "zh": "只能在阴影区域里放人。"
+  },
+  "muster.red": {
+    "en": "red",
+    "zh": "红方"
+  },
+  "muster.blue": {
+    "en": "blue",
+    "zh": "蓝方"
+  },
+  "muster.zoomIn": {
+    "en": "Zoom in",
+    "zh": "放大"
+  },
+  "muster.zoomOut": {
+    "en": "Zoom out",
+    "zh": "缩小"
+  },
+  "muster.whole": {
+    "en": "The whole field",
+    "zh": "看全场"
+  },
+  "muster.wholeAria": {
+    "en": "Show the whole field",
+    "zh": "显示全场"
+  },
+  "muster.pan": {
+    "en": "Drag to move the map",
+    "zh": "拖动地图"
+  },
+  "muster.men": {
+    "en": "{n} men",
+    "zh": "{n} 人"
+  },
+  "muster.yours": {
+    "en": "yours",
+    "zh": "自定"
+  },
+  "muster.asLevel": {
+    "en": "as the level",
+    "zh": "原样"
+  },
+  "muster.tab.units": {
+    "en": "Units",
+    "zh": "兵种"
+  },
+  "muster.tab.formation": {
+    "en": "Formation",
+    "zh": "阵形"
+  },
+  "muster.tab.you": {
+    "en": "Play as",
+    "zh": "扮演"
+  },
+  "muster.showPanel": {
+    "en": "Show the panel",
+    "zh": "展开面板"
+  },
+  "muster.foldPanel": {
+    "en": "Fold the panel away: more map",
+    "zh": "收起面板，地图更大"
+  },
+  "muster.hidePanel": {
+    "en": "Hide the panel",
+    "zh": "收起面板"
+  },
+  "muster.placeUnit": {
+    "en": "Tap the map to place {unit}",
+    "zh": "点地图放置{unit}"
+  },
+  "muster.fiveMore": {
+    "en": "Five more {unit}",
+    "zh": "多五名{unit}"
+  },
+  "muster.fiftyMore": {
+    "en": "Fifty more {unit}",
+    "zh": "多五十名{unit}"
+  },
+  "muster.inAll": {
+    "en": " · {n} / {total} in all",
+    "zh": " · 全场 {n} / {total}"
+  },
+  "muster.unitsNote": {
+    "en": " men{total} · ★ kind: tap the map to place",
+    "zh": " 人{total} · ★ 兵种：点地图放置"
+  },
+  "muster.byHand": {
+    "en": "Placed by hand. Pick a formation to draw them all up again.",
+    "zh": "已手动布置。选一个阵形，可以让全队重新列阵。"
+  },
+  "muster.byHandLocked": {
+    "en": " In the fight, Formation (−) sends them back to these places.",
+    "zh": "开打后，“阵形”指令（−）会让他们回到这些位置。"
+  },
+  "muster.shapesNote": {
+    "en": "Bows and guns go in front of a line or a skirmish screen, behind a block or a wedge; riders wait on the flanks.",
+    "zh": "横阵、散阵里弓铳在前；方阵、楔阵里弓铳在后；骑兵在两翼候着。"
+  },
+  "muster.youPlay": {
+    "en": "You play {name}, {kind} ({side}).",
+    "zh": "你扮演{name}，{kind}（{side}）。"
+  },
+  "muster.tapAny": {
+    "en": "Tap any man on the map, then “Play as him”. Or choose nobody, and pick a side when the battle opens.",
+    "zh": "在地图上点任意一人，再点“扮演他”。也可以谁都不选，开战时再挑一边。"
+  },
+  "muster.nobody": {
+    "en": "Choose nobody",
+    "zh": "谁都不选"
+  },
+  "muster.moveHim": {
+    "en": "{kind} · tap the ground to move him",
+    "zh": "{kind} · 点地面挪动他"
+  },
+  "muster.playing": {
+    "en": "★ Playing",
+    "zh": "★ 扮演中"
+  },
+  "muster.playAs": {
+    "en": "▶ Play as him",
+    "zh": "▶ 扮演他"
+  },
+  "muster.remove": {
+    "en": "✕ Remove",
+    "zh": "✕ 撤下"
+  },
+  "muster.hintLocked": {
+    "en": "Drag a man to his place · or tap him, then the ground",
+    "zh": "把人拖到位 · 或先点人，再点地面"
+  },
+  "muster.hintPan": {
+    "en": "Drag to move the map · tap the hand again to place men",
+    "zh": "拖动地图 · 再点一下手形按钮继续布兵"
+  },
+  "muster.hint": {
+    "en": "Tap the shaded ground to place · drag a man to move him · drag open ground for a block",
+    "zh": "点阴影区放人 · 拖人挪位 · 在空地上一拖，放下一整队"
+  },
+  "muster.yourSide": {
+    "en": "Your side",
+    "zh": "我方"
+  },
+  "muster.enemy": {
+    "en": "Enemy",
+    "zh": "敌方"
+  },
+  "muster.oz": {
+    "en": "{n} oz (PPP)",
+    "zh": "{n} 盎司（PPP）"
+  },
+  "muster.ozUnit": {
+    "en": "oz PPP",
+    "zh": "盎司 PPP"
+  },
+  "muster.costOf": {
+    "en": "{side}: {n} oz of silver (PPP)",
+    "zh": "{side}：白银 {n} 盎司（购买力平价）"
+  },
+  "muster.ppp": {
+    "en": "Costs are in silver adjusted for buying power, like GDP (PPP).",
+    "zh": "军费按购买力折算成白银，就像按购买力平价（PPP）算的 GDP。"
+  },
+  "muster.fight": {
+    "en": "Fight",
+    "zh": "开战"
+  },
+  "muster.clearAll": {
+    "en": "Clear all",
+    "zh": "全部清空"
+  },
+  "muster.random": {
+    "en": "Random",
+    "zh": "随机"
+  },
+  "muster.randomTitle": {
+    "en": "A random army of the period at this tier",
+    "zh": "按这个档次随机组一支当时的军队"
+  },
+  "muster.levies": {
+    "en": "levies",
+    "zh": "杂兵"
+  },
+  "muster.tierNext": {
+    "en": "The tier is used at the next Random.",
+    "zh": "档次在下次“随机”时生效。"
+  },
+  "muster.budgetNext": {
+    "en": "The enemy is yours: the budget is used at its next Random.",
+    "zh": "敌方由你布置：军费在下次“随机”时生效。"
+  },
+  "muster.tier": {
+    "en": "tier",
+    "zh": "档次"
+  },
+  "muster.elite": {
+    "en": "elite",
+    "zh": "精锐"
+  },
+  "muster.budget": {
+    "en": "enemy budget",
+    "zh": "敌方军费"
+  },
+  "muster.ed.fedNote": {
+    "en": "Food is costed delivered to the field: {n} times its market price.",
+    "zh": "伙食按运到前线的价钱算：是市价的 {n} 倍。"
+  },
+  "muster.setups": {
+    "en": "Saved setups",
+    "zh": "布阵存档"
+  },
+  "muster.yourGround": {
+    "en": "Your ground",
+    "zh": "我方阵地"
+  },
+  "muster.enemyGround": {
+    "en": "Enemy ground",
+    "zh": "敌方阵地"
+  },
+  "muster.groundMen": {
+    "en": "{ground} · {n} men",
+    "zh": "{ground} · {n} 人"
+  },
+  "muster.hintPick": {
+    "en": "Tap a picture below, then the ground",
+    "zh": "先点下方的兵种头像，再点地面"
+  },
+  "muster.hintPlace": {
+    "en": "Tap the ground for one man · drag a box to fill it",
+    "zh": "点地面放一人 · 拖出方框放满一队"
+  },
+  "muster.pyramidNote": {
+    "en": "Kirbisity promotes by results, so its ranks stand in a fixed pyramid: choose its size, not its mix",
+    "zh": "柯比西蒂论功提拔，各等兵员成固定的金字塔：只定规模，不挑兵种"
+  },
+  "muster.pyramidFewer": {
+    "en": "Fewer men",
+    "zh": "减员"
+  },
+  "muster.pyramidMore": {
+    "en": "More men",
+    "zh": "增员"
+  },
+  "muster.pyramidMen": {
+    "en": "{n} men",
+    "zh": "{n}人"
+  },
+  "muster.hintSetBattle": {
+    "en": "Place the men · the armies are the battle's own",
+    "zh": "布置人马 · 兵力照史实"
+  },
+  "muster.boxCount": {
+    "en": "+{n} {unit}",
+    "zh": "+{n} 名{unit}"
+  },
+  "muster.pickFirst": {
+    "en": "Pick a unit below first.",
+    "zh": "先在下方选一个兵种。"
+  },
+  "muster.otherSide": {
+    "en": "That is the other side's ground: switch at the top to set it up.",
+    "zh": "那是另一方的阵地：在顶上切换后再布置。"
+  },
+  "muster.makeGeneral": {
+    "en": "Make him general",
+    "zh": "任命为主将"
+  },
+  "muster.isGeneral": {
+    "en": "General",
+    "zh": "主将"
+  },
+  "muster.editUnit": {
+    "en": "Edit {unit}",
+    "zh": "调整{unit}"
+  },
+  "muster.unitCard": {
+    "en": "{unit}: {n} on the field, {cost} oz of silver (PPP) a man",
+    "zh": "{unit}：场上 {n} 人，每人白银 {cost} 盎司（购买力平价）"
+  },
+  "muster.arm.bow": {
+    "en": "Bow",
+    "zh": "弓"
+  },
+  "muster.arm.crossbow": {
+    "en": "Crossbow",
+    "zh": "弩"
+  },
+  "muster.arm.gun": {
+    "en": "Firearm",
+    "zh": "火器"
+  },
+  "muster.arm.spear": {
+    "en": "Spear or polearm",
+    "zh": "长兵"
+  },
+  "muster.arm.blade": {
+    "en": "Hand weapon",
+    "zh": "短兵"
+  },
+  "muster.arm.glove": {
+    "en": "Bare hands",
+    "zh": "空手"
+  },
+  "muster.horse": {
+    "en": "Mounted",
+    "zh": "骑兵"
+  },
+  "muster.ed.fed": {
+    "en": "Fed",
+    "zh": "伙食"
+  },
+  "muster.ed.starved": {
+    "en": "starved",
+    "zh": "挨饿"
+  },
+  "muster.ed.wellFed": {
+    "en": "well fed",
+    "zh": "吃饱"
+  },
+  "muster.ed.starving": {
+    "en": "starving",
+    "zh": "饿殍"
+  },
+  "muster.ed.fat": {
+    "en": "fat",
+    "zh": "肥胖"
+  },
+  "muster.ed.kcal": {
+    "en": "{n} kcal a day",
+    "zh": "每天 {n} 千卡"
+  },
+  "muster.ed.armour": {
+    "en": "Armour",
+    "zh": "甲胄"
+  },
+  "muster.ed.women": {
+    "en": "Men to women",
+    "zh": "男女比例"
+  },
+  "muster.ed.allMen": {
+    "en": "all men",
+    "zh": "全是男子"
+  },
+  "muster.ed.allWomen": {
+    "en": "all women",
+    "zh": "全是女子"
+  },
+  "muster.ed.sex": {
+    "en": "Man or woman",
+    "zh": "男或女"
+  },
+  "muster.ed.man": {
+    "en": "a man",
+    "zh": "男子"
+  },
+  "muster.ed.woman": {
+    "en": "a woman",
+    "zh": "女子"
+  },
+  "muster.ed.was": {
+    "en": "was {n}",
+    "zh": "原 {n}"
+  },
+  "muster.ed.share": {
+    "en": "{n}% women",
+    "zh": "女子占 {n}%"
+  },
+  "muster.ed.perMan": {
+    "en": "a man · was {n}",
+    "zh": "每人 · 原 {n}"
+  },
+  "muster.ed.onField": {
+    "en": "{arm} · {n} on the field",
+    "zh": "{arm} · 场上 {n} 人"
+  },
+  "muster.ed.note": {
+    "en": "All {n} change · the side {cost} oz (PPP)",
+    "zh": "{n} 人一起改 · 全军 {cost} 盎司（PPP）"
+  },
+  "muster.ed.cancel": {
+    "en": "Cancel",
+    "zh": "取消"
+  },
+  "muster.ed.apply": {
+    "en": "Apply",
+    "zh": "确定"
+  },
+  "muster.set.title": {
+    "en": "Saved setups",
+    "zh": "布阵存档"
+  },
+  "muster.set.onto": {
+    "en": "Saves and loads {side}.",
+    "zh": "存档与载入都对{side}。"
+  },
+  "muster.set.name": {
+    "en": "Name this setup",
+    "zh": "给这套布阵起个名字"
+  },
+  "muster.set.save": {
+    "en": "Save",
+    "zh": "保存"
+  },
+  "muster.set.saved": {
+    "en": "Saved as “{name}”.",
+    "zh": "已存为“{name}”。"
+  },
+  "muster.set.cantSave": {
+    "en": "This browser will not keep it: copy the code instead.",
+    "zh": "这个浏览器存不下：改用复制代码。"
+  },
+  "muster.set.none": {
+    "en": "Nothing saved yet.",
+    "zh": "还没有存档。"
+  },
+  "muster.set.line": {
+    "en": "{n} men · {faction}",
+    "zh": "{n} 人 · {faction}"
+  },
+  "muster.set.load": {
+    "en": "Load",
+    "zh": "载入"
+  },
+  "muster.set.delete": {
+    "en": "Delete “{name}”",
+    "zh": "删除“{name}”"
+  },
+  "muster.set.code": {
+    "en": "Code",
+    "zh": "代码"
+  },
+  "muster.set.copy": {
+    "en": "Copy code",
+    "zh": "复制代码"
+  },
+  "muster.set.copied": {
+    "en": "Code copied.",
+    "zh": "代码已复制。"
+  },
+  "muster.set.copyBy": {
+    "en": "Select the code above and copy it.",
+    "zh": "请选中上面的代码再复制。"
+  },
+  "muster.set.paste": {
+    "en": "Paste a code here",
+    "zh": "在这里粘贴代码"
+  },
+  "muster.set.loadCode": {
+    "en": "Load code",
+    "zh": "载入代码"
+  },
+  "muster.set.bad": {
+    "en": "That code is not a setup.",
+    "zh": "这串代码不是布阵。"
+  },
+  "muster.set.close": {
+    "en": "Close",
+    "zh": "关闭"
+  },
+  "battle.customLede": {
+    "en": "Pick the ground and a faction a side (+ Ally for more); then count in the fighters and place them.",
+    "zh": "先选战场，两边各挑一个阵营（“+ 盟军”可再加）；再点兵、布阵。"
+  },
+  "battle.ground": {
+    "en": "The ground",
+    "zh": "战场"
+  },
+  "battle.weather": {
+    "en": "Weather",
+    "zh": "天气"
+  },
+  "battle.redSide": {
+    "en": "Red side",
+    "zh": "红方"
+  },
+  "battle.blueSide": {
+    "en": "Blue side",
+    "zh": "蓝方"
+  },
+  "battle.faction": {
+    "en": "{side} faction",
+    "zh": "{side}阵营"
+  },
+  "battle.region": {
+    "en": "Region",
+    "zh": "地区"
+  },
+  "battle.ally": {
+    "en": "+ Ally",
+    "zh": "+ 盟军"
+  },
+  "battle.allyHint": {
+    "en": "Tap factions to add them to this side, or take them off",
+    "zh": "点选阵营，加入此方或从此方移除"
+  },
+  "battle.fightAsIs": {
+    "en": "▶ Fight as it is",
+    "zh": "▶ 直接开打"
+  },
+  "battle.placing": {
+    "en": "Fighters & placing →",
+    "zh": "点兵布阵 →"
+  },
+  "battle.backGround": {
+    "en": "← Ground & sides",
+    "zh": "← 战场与阵营"
+  },
+  "battle.resetCustom": {
+    "en": "↺ As it was",
+    "zh": "↺ 复原"
+  },
+  "battle.sideLine": {
+    "en": "{n} men{named}",
+    "zh": "{n} 人{named}"
+  },
+  "tally.men": {
+    "en": "Men",
+    "zh": "兵力"
+  },
+  "tally.lost": {
+    "en": "Lost",
+    "zh": "折损"
+  },
+  "tally.killed": {
+    "en": "Killed",
+    "zh": "阵亡"
+  },
+  "tally.wounded": {
+    "en": "Wounded",
+    "zh": "负伤"
+  },
+  "tally.taken": {
+    "en": "Taken",
+    "zh": "被俘"
+  },
+  "tally.crawled": {
+    "en": "Crawled away",
+    "zh": "爬离战场"
+  },
+  "tally.fled": {
+    "en": "Fled the field",
+    "zh": "逃离战场"
+  },
+  "tally.rallied": {
+    "en": "Rallied",
+    "zh": "重返战斗"
+  },
+  "tally.standing": {
+    "en": "Still standing",
+    "zh": "仍然站着"
+  },
+  "tally.brokeFled": {
+    "en": "broke and fled the field",
+    "zh": "溃不成军，逃离战场"
+  },
+  "tally.brokeRan": {
+    "en": "broke and ran",
+    "zh": "一哄而散"
+  },
+  "tally.cutLast": {
+    "en": "were cut down to the last man",
+    "zh": "被杀得一个不剩"
+  },
+  "tally.cut": {
+    "en": "were cut down",
+    "zh": "被砍倒在地"
+  },
+  "tally.mostKills": {
+    "en": "Most kills",
+    "zh": "斩杀最多"
+  },
+  "tally.mostBlows": {
+    "en": "Most blows",
+    "zh": "命中最多"
+  },
+  "tally.generals": {
+    "en": "Generals fallen",
+    "zh": "将领阵亡"
+  },
+  "tally.general": {
+    "en": "A general fell",
+    "zh": "一员将领阵亡"
+  },
+  "tally.arrows": {
+    "en": "Arrows loosed",
+    "zh": "射出箭矢"
+  },
+  "tally.shots": {
+    "en": "Shots fired",
+    "zh": "开火次数"
+  },
+  "roster.all": {
+    "en": "All: {what}",
+    "zh": "全部{what}"
+  },
+  "roster.count": {
+    "en": "{n} shown",
+    "zh": "共 {n} 项"
+  },
+  "roster.none": {
+    "en": "Nothing matches these filters.",
+    "zh": "没有符合筛选条件的条目。"
+  },
+  "roster.armour.title": {
+    "en": "Armour",
+    "zh": "护甲"
+  },
+  "roster.armour.lede": {
+    "en": "Every set of armour in the game: what it is, what it stops, what it weighs and what it cost.",
+    "zh": "游戏里的每一套护甲：是什么，挡得住什么，多重，值多少钱。"
+  },
+  "roster.armour.pickLede": {
+    "en": "Tap a set to put it on. The i button shows its story and stats.",
+    "zh": "点一套即可换上。i 按钮查看来历与数据。"
+  },
+  "roster.armour.browse": {
+    "en": "Browse armour",
+    "zh": "浏览护甲"
+  },
+  "roster.armour.tier": {
+    "en": "Tier",
+    "zh": "档次"
+  },
+  "roster.armour.people": {
+    "en": "People",
+    "zh": "族群"
+  },
+  "roster.armour.tier.none": {
+    "en": "No armour",
+    "zh": "无甲"
+  },
+  "roster.armour.era.ancient": {
+    "en": "Antiquity",
+    "zh": "上古"
+  },
+  "roster.armour.era.medieval": {
+    "en": "c. 1400–1600",
+    "zh": "约1400–1600年"
+  },
+  "roster.armour.era.eastAsia": {
+    "en": "c. 1550–1650",
+    "zh": "约1550–1650年"
+  },
+  "roster.armour.era.qing": {
+    "en": "c. 1840",
+    "zh": "约1840年"
+  },
+  "roster.armour.era.industrial": {
+    "en": "19th century",
+    "zh": "十九世纪"
+  },
+  "roster.armour.era.modern": {
+    "en": "Modern",
+    "zh": "现代"
+  },
+  "roster.armour.price": {
+    "en": "{n} oz silver (PPP)",
+    "zh": "白银 {n} 盎司（PPP）"
+  },
+  "roster.armour.priceNote": {
+    "en": "Silver at the period's buying power (PPP), roughly what the kit cost then.",
+    "zh": "按当时购买力（PPP）折算的白银，约为这套甲当年的价钱。"
+  },
+  "roster.weapons.title": {
+    "en": "Weapons",
+    "zh": "兵器"
+  },
+  "roster.weapons.lede": {
+    "en": "Every weapon in the game: what it is, its length, weight and blows, and what it cost.",
+    "zh": "游戏里的每一件兵器：是什么，多长多重，怎么伤人，值多少钱。"
+  },
+  "roster.weapons.pickLede": {
+    "en": "Tap a weapon to take it up. The i button shows its figures.",
+    "zh": "点一件兵器即可换上。i 按钮查看数据。"
+  },
+  "roster.weapons.browse": {
+    "en": "Browse weapons",
+    "zh": "浏览兵器"
+  },
+  "roster.weapons.kind": {
+    "en": "Kind",
+    "zh": "种类"
+  },
+  "roster.weapons.kind.shield": {
+    "en": "Shields",
+    "zh": "盾牌"
+  },
+  "roster.weapons.length": {
+    "en": "Length {m} m",
+    "zh": "全长 {m} 米"
+  },
+  "roster.weapons.across": {
+    "en": "{m} m across",
+    "zh": "宽高 {m} 米"
+  },
+  "roster.weapons.reach": {
+    "en": "reach {m} m",
+    "zh": "手前 {m} 米"
+  },
+  "roster.weapons.kg": {
+    "en": "{kg} kg",
+    "zh": "{kg} 公斤"
+  },
+  "roster.weapons.hands.one": {
+    "en": "One hand",
+    "zh": "单手"
+  },
+  "roster.weapons.hands.two": {
+    "en": "Two hands",
+    "zh": "双手"
+  },
+  "roster.weapons.hands.hybrid": {
+    "en": "One or two hands",
+    "zh": "单双手皆可"
+  },
+  "roster.weapons.swing": {
+    "en": "Swing",
+    "zh": "挥砍"
+  },
+  "roster.weapons.thrust": {
+    "en": "Thrust",
+    "zh": "刺击"
+  },
+  "roster.weapons.rounds": {
+    "en": "{n} shots, {s} s to reload",
+    "zh": "{n} 发，装填 {s} 秒"
+  },
+  "roster.weapons.styles": {
+    "en": "Fought with in: {list}",
+    "zh": "用它的路数：{list}"
+  },
+  "roster.weapons.priceNote": {
+    "en": "Price: the weapon alone, by its kind at the prices of the period of the man who carries it, in silver adjusted for buying power (PPP), as Battle Mode costs a man's weapons.",
+    "zh": "价格：只算兵器本身，按种类以持用者所处时代的物价计，折成按购买力调整的白银（PPP），与战役模式给士兵兵器的定价一致。"
+  },
+  "roster.units.title": {
+    "en": "Units",
+    "zh": "兵种"
+  },
+  "roster.units.lede": {
+    "en": "Every fighter and Battle Mode unit: who they were, their kit, their rating and what one man cost for a season.",
+    "zh": "每一名斗士和战役模式兵种：来历、装备、评分，以及一人征战一季的花费。"
+  },
+  "roster.units.pickLede": {
+    "en": "Tap a unit to copy his build into this fighter. The i button shows his card.",
+    "zh": "点一个兵种，把他的配置复制到这名斗士身上。i 按钮查看详情。"
+  },
+  "roster.units.browse": {
+    "en": "Copy a unit",
+    "zh": "复制兵种"
+  },
+  "roster.units.faction": {
+    "en": "Faction",
+    "zh": "势力"
+  },
+  "roster.units.period": {
+    "en": "Period",
+    "zh": "时代"
+  },
+  "roster.units.type": {
+    "en": "Type",
+    "zh": "类型"
+  },
+  "roster.units.source": {
+    "en": "Roster",
+    "zh": "名册"
+  },
+  "roster.units.type.foot": {
+    "en": "Foot",
+    "zh": "步兵"
+  },
+  "roster.units.type.horse": {
+    "en": "Horse",
+    "zh": "骑兵"
+  },
+  "roster.units.type.missile": {
+    "en": "Missile",
+    "zh": "射手"
+  },
+  "roster.units.source.fighter": {
+    "en": "Fighters",
+    "zh": "斗士"
+  },
+  "roster.units.source.army": {
+    "en": "Battle units",
+    "zh": "战役兵种"
+  },
+  "roster.units.rating": {
+    "en": "Rating {n}",
+    "zh": "评分 {n}"
+  },
+  "roster.units.kit": {
+    "en": "Kit",
+    "zh": "装备"
+  },
+  "roster.units.weapons": {
+    "en": "Weapons",
+    "zh": "兵器"
+  },
+  "roster.units.price": {
+    "en": "{n} oz silver (PPP) a season",
+    "zh": "每季白银 {n} 盎司（PPP）"
+  },
+  "roster.units.priceNote": {
+    "en": "Cost: one man for a campaign season (his kit, food and wage), in silver adjusted for buying power (PPP), as the Battle Mode setup shows it.",
+    "zh": "花费：一人征战一季（装备、口粮、军饷），折成按购买力调整的白银（PPP），与战役模式布阵界面所示一致。"
+  },
+  "bench.armour": {
+    "en": "Test armour",
+    "zh": "试甲"
+  },
+  "bench.armourTitle": {
+    "en": "Wear it, and put it on a man who stands still; weapons lie behind you to take up",
+    "zh": "自己穿上，再给一个站着不动的人穿上；身后地上摆着兵器可以捡"
+  },
+  "bench.weapon": {
+    "en": "Test weapon",
+    "zh": "试兵器"
+  },
+  "bench.weaponTitle": {
+    "en": "Hold it against three men who stand still: unarmoured, in mail, in plate",
+    "zh": "拿着它，对三个站着不动的人：无甲、锁子甲、板甲"
+  },
+  "bench.unit": {
+    "en": "Test unit",
+    "zh": "试兵种"
+  },
+  "bench.unitTitle": {
+    "en": "Play him against a unit of like rating, a new one each time",
+    "zh": "扮演他，对一个评分相近的兵种，每次换人"
+  },
+  "bench.kicker": {
+    "en": "Test bench",
+    "zh": "试验场"
+  },
+  "bench.newOpponent": {
+    "en": "New opponent",
+    "zh": "换个对手"
+  },
+  "cards.blunt": {
+    "en": "Blunt",
+    "zh": "钝击"
+  },
+  "cards.cut": {
+    "en": "Cut",
+    "zh": "劈砍"
+  },
+  "cards.pierce": {
+    "en": "Pierce",
+    "zh": "穿刺"
+  },
+  "cards.head": {
+    "en": "Head",
+    "zh": "头部"
+  },
+  "cards.trunk": {
+    "en": "Trunk",
+    "zh": "躯干"
+  },
+  "cards.arms": {
+    "en": "Arms",
+    "zh": "手臂"
+  },
+  "cards.axisMove": {
+    "en": "Move",
+    "zh": "灵活"
+  },
+  "cards.axisLight": {
+    "en": "Light",
+    "zh": "轻便"
+  },
+  "cards.move.excellent": {
+    "en": "Free",
+    "zh": "行动自如"
+  },
+  "cards.move.good": {
+    "en": "Good",
+    "zh": "行动尚可"
+  },
+  "cards.move.limited": {
+    "en": "Limited",
+    "zh": "行动受限"
+  },
+  "cards.move.slow": {
+    "en": "Slow",
+    "zh": "行动迟缓"
+  },
+  "cards.movement": {
+    "en": "{move} movement",
+    "zh": "{move}"
+  },
+  "cards.face.closed": {
+    "en": "Face closed",
+    "zh": "护面全封"
+  },
+  "cards.face.sealed": {
+    "en": "Face sealed",
+    "zh": "面部密封"
+  },
+  "cards.face.open": {
+    "en": "Face open",
+    "zh": "露脸"
+  },
+  "cards.face.bare": {
+    "en": "No helmet",
+    "zh": "无头盔"
+  },
+  "cards.noWeight": {
+    "en": "No weight",
+    "zh": "几无负重"
+  },
+  "cards.helmetKg": {
+    "en": "helmet {kg} kg",
+    "zh": "头盔 {kg} kg"
+  },
+  "cards.trunkShort": {
+    "en": "trunk",
+    "zh": "躯干"
+  },
+  "cards.headShort": {
+    "en": "head",
+    "zh": "头部"
+  },
+  "cards.close": {
+    "en": "Close",
+    "zh": "关闭"
+  },
+  "cards.details": {
+    "en": "Details",
+    "zh": "详情"
+  },
+  "face.title": {
+    "en": "Face",
+    "zh": "面容"
+  },
+  "face.lede": {
+    "en": "Shape a face, bone by bone, and wear it in the fight.",
+    "zh": "一骨一肉捏出一张脸，带进战斗。"
+  },
+  "face.home": {
+    "en": "Face",
+    "zh": "捏脸"
+  },
+  "face.homeTitle": {
+    "en": "Shape the face your fighter wears",
+    "zh": "捏出你的战士所用的脸"
+  },
+  "face.preset": {
+    "en": "Ancestry",
+    "zh": "族裔基准"
+  },
+  "face.sex": {
+    "en": "Sex",
+    "zh": "性别"
+  },
+  "face.male": {
+    "en": "Man",
+    "zh": "男"
+  },
+  "face.female": {
+    "en": "Woman",
+    "zh": "女"
+  },
+  "face.randomize": {
+    "en": "Randomize",
+    "zh": "随机"
+  },
+  "face.similar": {
+    "en": "Similar faces",
+    "zh": "相似面孔"
+  },
+  "face.similarMore": {
+    "en": "New set",
+    "zh": "换一组"
+  },
+  "face.similarPick": {
+    "en": "Take variation {n}",
+    "zh": "采用第{n}个变体"
+  },
+  "face.photo": {
+    "en": "Photo face",
+    "zh": "照片面孔"
+  },
+  "face.photoSet": {
+    "en": "People",
+    "zh": "人群"
+  },
+  "face.photoPick": {
+    "en": "{set}, {sex} {n}",
+    "zh": "{set}，{sex}{n}"
+  },
+  "face.file": {
+    "en": "Preset file",
+    "zh": "预设文件"
+  },
+  "face.download": {
+    "en": "Download",
+    "zh": "下载"
+  },
+  "face.upload": {
+    "en": "Upload",
+    "zh": "上传"
+  },
+  "face.copy": {
+    "en": "Copy",
+    "zh": "复制"
+  },
+  "face.paste": {
+    "en": "Paste",
+    "zh": "粘贴"
+  },
+  "face.load": {
+    "en": "Load",
+    "zh": "载入"
+  },
+  "face.copied": {
+    "en": "Copied",
+    "zh": "已复制"
+  },
+  "face.loaded": {
+    "en": "Loaded",
+    "zh": "已载入"
+  },
+  "face.codeHolder": {
+    "en": "Face preset JSON",
+    "zh": "面容预设 JSON"
+  },
+  "face.error.empty": {
+    "en": "Nothing to load",
+    "zh": "没有可载入的内容"
+  },
+  "face.error.tooLarge": {
+    "en": "Too large to be a face preset",
+    "zh": "文件太大，不是面容预设"
+  },
+  "face.error.notJson": {
+    "en": "Not JSON",
+    "zh": "不是 JSON 格式"
+  },
+  "face.error.notFace": {
+    "en": "Not a face preset",
+    "zh": "不是面容预设"
+  },
+  "face.reset": {
+    "en": "Reset",
+    "zh": "重置"
+  },
+  "face.resetGroup": {
+    "en": "Reset group",
+    "zh": "重置本组"
+  },
+  "face.resetSlider": {
+    "en": "Reset {name}",
+    "zh": "重置{name}"
+  },
+  "face.value": {
+    "en": "{name}, 0 to 255",
+    "zh": "{name}，0 到 255"
+  },
+  "face.group.general": {
+    "en": "General",
+    "zh": "整体"
+  },
+  "face.group.browEyes": {
+    "en": "Brow and eyes",
+    "zh": "眉眼"
+  },
+  "face.group.nose": {
+    "en": "Nose",
+    "zh": "鼻"
+  },
+  "face.group.cheeksMouth": {
+    "en": "Cheeks and mouth",
+    "zh": "颊与嘴"
+  },
+  "face.group.jawChin": {
+    "en": "Jaw and chin",
+    "zh": "下颌与下巴"
+  },
+  "face.group.surface": {
+    "en": "Skin surface",
+    "zh": "皮肤表面"
+  },
+  "face.group.makeup": {
+    "en": "Makeup",
+    "zh": "妆容"
+  },
+  "face.makeup.look": {
+    "en": "Look",
+    "zh": "妆容风格"
+  },
+  "face.hair": {
+    "en": "Hair",
+    "zh": "发型"
+  },
+  "face.hairStyle": {
+    "en": "Style",
+    "zh": "发式"
+  },
+  "face.makeup.strength": {
+    "en": "Strength",
+    "zh": "浓淡"
+  },
+  "face.makeup.reset": {
+    "en": "Reset parts",
+    "zh": "还原细节"
+  },
+  "face.makeup.lip.colour": {
+    "en": "Lip colour",
+    "zh": "唇色"
+  },
+  "face.makeup.shadow.colour": {
+    "en": "Eye shadow colour",
+    "zh": "眼影色"
+  },
+  "face.makeup.blush.colour": {
+    "en": "Blush colour",
+    "zh": "腮红色"
+  },
+  "face.makeup.blush.amount": {
+    "en": "Blush",
+    "zh": "腮红"
+  },
+  "face.makeup.liner.amount": {
+    "en": "Eyeliner",
+    "zh": "眼线"
+  },
+  "face.makeup.liner.wing": {
+    "en": "Liner wing",
+    "zh": "眼线上扬"
+  },
+  "face.makeup.base.finish": {
+    "en": "Base finish: matte to dewy",
+    "zh": "底妆质地：哑光到水光"
+  },
+  "face.views": {
+    "en": "View",
+    "zh": "视角"
+  },
+  "face.view.front": {
+    "en": "Front",
+    "zh": "正面"
+  },
+  "face.view.threeQuarter": {
+    "en": "3/4",
+    "zh": "四分之三"
+  },
+  "face.view.side": {
+    "en": "Side",
+    "zh": "侧面"
+  },
+  "face.wear": {
+    "en": "Your fighter wears it",
+    "zh": "你的战士使用这张脸"
+  },
+  "face.copyFighter": {
+    "en": "Copy to a new fighter",
+    "zh": "复制成新战士"
+  },
+  "face.copyFighterTitle": {
+    "en": "Make a fighter wearing this face and hair, then fight him in Deadliest Warrior",
+    "zh": "捏一个顶着这张脸和发型的战士，再去致命勇士里开打"
+  },
+  "face.save": {
+    "en": "Save",
+    "zh": "保存"
+  },
+  "face.saved": {
+    "en": "Saved",
+    "zh": "已保存"
+  },
+  "face.useHere": {
+    "en": "Use this face",
+    "zh": "用这张脸"
+  },
+  "face.sheet": {
+    "en": "Sliders",
+    "zh": "滑块"
+  },
+  "face.custom": {
+    "en": "Shape the face",
+    "zh": "捏脸"
+  },
+  "face.customOn": {
+    "en": "Custom face on",
+    "zh": "已用自定义面容"
+  },
+  "face.customOff": {
+    "en": "Take the custom face off",
+    "zh": "取消自定义面容"
+  }
+}

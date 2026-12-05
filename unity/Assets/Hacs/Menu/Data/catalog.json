@@ -1,0 +1,454 @@
+{
+  "lastGateTitle": "Last Stand Squad",
+  "battles": {
+    "legion": {
+      "title": "Rome against Han",
+      "place": "A what-if · the 1st century",
+      "hasCast": true
+    },
+    "mobei": {
+      "title": "Mobei",
+      "place": "North of the Gobi · 119 BC",
+      "hasCast": true
+    },
+    "carrhae": {
+      "title": "Carrhae",
+      "place": "The plain by Harran, Mesopotamia · June 53 BC",
+      "hasCast": true
+    },
+    "catalaunian": {
+      "title": "The Catalaunian Plains",
+      "place": "Champagne, Gaul · 20 June 451",
+      "hasCast": true
+    },
+    "rebellion": {
+      "title": "Peasant Rebellion",
+      "place": "The market square, Maidstone, Kent · June 1381",
+      "hasCast": true
+    },
+    "hattin": {
+      "title": "Hattin",
+      "place": "The Horns of Hattin, Galilee · 4 July 1187",
+      "hasCast": true
+    },
+    "thirty": {
+      "title": "The Combat of the Thirty",
+      "place": "The oak of Mi-Voie, between Josselin and Ploërmel, Brittany · 26 March 1351",
+      "hasCast": true
+    },
+    "agincourt": {
+      "title": "Agincourt",
+      "place": "Agincourt, Artois · 25 October 1415",
+      "hasCast": true
+    },
+    "cerignola": {
+      "title": "Cerignola",
+      "place": "Cerignola, Apulia · 28 April 1503",
+      "hasCast": true
+    },
+    "pavia": {
+      "title": "Pavia",
+      "place": "The park of Mirabello, Pavia · 24 February 1525",
+      "hasCast": true
+    },
+    "otumba": {
+      "title": "Otumba",
+      "place": "The plain of Otumba, Valley of Mexico · 7 July 1520",
+      "hasCast": true
+    },
+    "canton": {
+      "title": "Canton",
+      "place": "The heights north of Canton · 25 May 1841",
+      "hasCast": true
+    },
+    "sanyuanli": {
+      "title": "Sanyuanli",
+      "place": "Sanyuanli, north of Canton · 30 May 1841",
+      "hasCast": true
+    },
+    "sekigahara": {
+      "title": "Sekigahara",
+      "place": "Sekigahara, Mino · 21 October 1600",
+      "hasCast": true
+    },
+    "nagashino": {
+      "title": "Nagashino",
+      "place": "Shitaragahara, Mikawa · 29 June 1575",
+      "hasCast": true
+    },
+    "pyongyang": {
+      "title": "Pyongyang",
+      "place": "Pyongyang, Joseon · 8 February 1593",
+      "hasCast": true
+    },
+    "byeokjegwan": {
+      "title": "Byeokjegwan",
+      "place": "Byeokjegwan, north of Hanseong · 27 February 1593",
+      "hasCast": true
+    },
+    "ronin47": {
+      "title": "The Forty-seven Rōnin",
+      "place": "Kira's mansion, Honjo, Edo · 30 January 1703",
+      "hasCast": true
+    },
+    "shiroyama": {
+      "title": "Shiroyama",
+      "place": "Shiroyama, Kagoshima · 24 September 1877",
+      "hasCast": true
+    },
+    "sarhu": {
+      "title": "Sarhu",
+      "place": "Sarhu and Jiefan, by the Hun River, Liaodong · 14 April 1619",
+      "hasCast": true
+    },
+    "cajamarca": {
+      "title": "Cajamarca",
+      "place": "The square of Cajamarca, Peru · 16 November 1532",
+      "hasCast": true
+    },
+    "zeelandia": {
+      "title": "Fort Zeelandia",
+      "place": "Baxemboy, Formosa · 1661",
+      "hasCast": true
+    },
+    "nanjing": {
+      "title": "Nanjing",
+      "place": "The hills outside Nanjing · 9 September 1659",
+      "hasCast": true
+    },
+    "mohi": {
+      "title": "Mohi",
+      "place": "The Sajó by Muhi, Hungary · 11 April 1241",
+      "hasCast": true
+    },
+    "ainJalut": {
+      "title": "Ain Jalut",
+      "place": "The Spring of Goliath, the valley of Jezreel · 3 September 1260",
+      "hasCast": true
+    },
+    "tumu": {
+      "title": "Tumu Fortress",
+      "place": "Tumu, by Huailai · 1 September 1449",
+      "hasCast": true
+    },
+    "rhodes": {
+      "title": "Siege of Rhodes",
+      "place": "Bastion of Aragon, Rhodes · 24 September 1522",
+      "hasCast": true
+    },
+    "malta": {
+      "title": "Siege of Malta",
+      "place": "The breach at Senglea, Malta · 7 August 1565",
+      "hasCast": true
+    },
+    "wokou": {
+      "title": "Wokou raid",
+      "place": "A water town, Zhejiang · 1554",
+      "hasCast": true
+    },
+    "qiJiguang": {
+      "title": "Qi Jiguang's army",
+      "place": "Taizhou, Zhejiang · 1561",
+      "hasCast": true
+    },
+    "port": {
+      "title": "Pier 9",
+      "place": "Container port, Yokohama · 2:15 a.m.",
+      "hasCast": true
+    },
+    "pride": {
+      "title": "Frye vs. Takayama",
+      "place": "Saitama Super Arena, Japan · 23 June 2002",
+      "hasCast": false
+    },
+    "subway": {
+      "title": "Last Train",
+      "place": "New York subway platform, 1:40 a.m.",
+      "hasCast": false
+    }
+  },
+  "wars": [
+    {
+      "key": "rome",
+      "title": {
+        "en": "Rome and its enemies",
+        "zh": "罗马与其敌"
+      },
+      "years": {
+        "en": "53 BC – 451",
+        "zh": "前53年 – 451年"
+      },
+      "blurb": {
+        "en": "The legions against the Parthian horse archers and the Huns, and against Han crossbowmen in a what-if.",
+        "zh": "罗马军团对帕提亚骑射手与匈人，还有一场假想战：对大汉弩手。"
+      },
+      "battles": [
+        "carrhae",
+        "catalaunian",
+        "legion"
+      ],
+      "emblems": [
+        "romans",
+        "parthians"
+      ]
+    },
+    {
+      "key": "xiongnu",
+      "title": {
+        "en": "Han and the Xiongnu",
+        "zh": "汉与匈奴"
+      },
+      "years": {
+        "en": "119 BC",
+        "zh": "前119年"
+      },
+      "blurb": {
+        "en": "Wei Qing and Huo Qubing carry the war north of the Gobi.",
+        "zh": "卫青、霍去病把战火烧到漠北。"
+      },
+      "battles": [
+        "mobei"
+      ],
+      "emblems": [
+        "han",
+        "xiongnu"
+      ]
+    },
+    {
+      "key": "crusades",
+      "title": {
+        "en": "The Crusades and the Order of St John",
+        "zh": "十字军与圣约翰骑士团"
+      },
+      "years": {
+        "en": "1187 – 1565",
+        "zh": "1187年 – 1565年"
+      },
+      "blurb": {
+        "en": "Saladin's horse round the thirsting Franks at Hattin, and the knights of the Order holding the breach at Malta.",
+        "zh": "哈丁，萨拉丁的骑兵围住干渴的法兰克人；马耳他，骑士团守住城墙缺口。"
+      },
+      "battles": [
+        "hattin",
+        "malta"
+      ],
+      "emblems": [
+        "orders",
+        "ayyubids"
+      ]
+    },
+    {
+      "key": "mongols",
+      "title": {
+        "en": "The Mongol wars",
+        "zh": "蒙古征战"
+      },
+      "years": {
+        "en": "1241 – 1449",
+        "zh": "1241年 – 1449年"
+      },
+      "blurb": {
+        "en": "The Mongols ride over Hungary's knights, are stopped by the Mamluks in Palestine, and two centuries on Esen's Oirats take a Ming emperor.",
+        "zh": "蒙古人踏平匈牙利的骑士，在巴勒斯坦被马穆鲁克挡住；两百年后，也先的瓦剌又俘虏了一位明朝皇帝。"
+      },
+      "battles": [
+        "mohi",
+        "ainJalut",
+        "tumu"
+      ],
+      "emblems": [
+        "mongols",
+        "ming"
+      ],
+      "poster": "map-field"
+    },
+    {
+      "key": "europe",
+      "title": {
+        "en": "Late medieval Europe",
+        "zh": "中世纪晚期的欧洲"
+      },
+      "years": {
+        "en": "1351 – 1525",
+        "zh": "1351年 – 1525年"
+      },
+      "blurb": {
+        "en": "Thirty knights a side, peasants, longbowmen, the first arquebus volleys, the knights of Rhodes and a king taken at Pavia.",
+        "zh": "三十对三十的骑士、农民起义、长弓手、最早的火绳枪齐射、罗得岛的骑士，还有在帕维亚被俘的国王。"
+      },
+      "battles": [
+        "thirty",
+        "rebellion",
+        "agincourt",
+        "cerignola",
+        "rhodes",
+        "pavia"
+      ],
+      "emblems": [
+        "england",
+        "france"
+      ]
+    },
+    {
+      "key": "americas",
+      "title": {
+        "en": "The conquest of the Americas",
+        "zh": "征服美洲"
+      },
+      "years": {
+        "en": "1520 – 1532",
+        "zh": "1520年 – 1532年"
+      },
+      "blurb": {
+        "en": "Cortés's survivors against the Mexica army at Otumba; Pizarro's few against the Inca's thousands in a town square.",
+        "zh": "科尔特斯的残部在奥通巴迎战墨西加大军；皮萨罗的一小队人，在广场上对印加的千军。"
+      },
+      "battles": [
+        "otumba",
+        "cajamarca"
+      ],
+      "emblems": [
+        "spain",
+        "inca"
+      ]
+    },
+    {
+      "key": "wokou",
+      "title": {
+        "en": "The wokou wars",
+        "zh": "抗倭"
+      },
+      "years": {
+        "en": "1554 – 1561",
+        "zh": "1554年 – 1561年"
+      },
+      "blurb": {
+        "en": "Pirate bands raid the coast of the Ming until Qi Jiguang drills an army to beat them.",
+        "zh": "倭寇劫掠明朝沿海，直到戚继光练出一支打得赢他们的兵。"
+      },
+      "battles": [
+        "wokou",
+        "qiJiguang"
+      ],
+      "emblems": [
+        "ming",
+        "japanese"
+      ]
+    },
+    {
+      "key": "japan",
+      "title": {
+        "en": "Japan's wars",
+        "zh": "日本的战争"
+      },
+      "years": {
+        "en": "1575 – 1877",
+        "zh": "1575年 – 1877年"
+      },
+      "blurb": {
+        "en": "The guns at Nagashino, Hideyoshi's armies in Korea, the battle that settled who would rule Japan, the rōnin's night raid, and the last samurai charge.",
+        "zh": "长篠的铁炮，秀吉的大军在朝鲜，决定谁统治日本的那一战，浪人的夜袭，还有武士最后的冲锋。"
+      },
+      "battles": [
+        "nagashino",
+        "pyongyang",
+        "byeokjegwan",
+        "sekigahara",
+        "ronin47",
+        "shiroyama"
+      ],
+      "emblems": [
+        "japanese",
+        "ming"
+      ]
+    },
+    {
+      "key": "ming",
+      "title": {
+        "en": "The fall of the Ming",
+        "zh": "明之亡"
+      },
+      "years": {
+        "en": "1619 – 1661",
+        "zh": "1619年 – 1661年"
+      },
+      "blurb": {
+        "en": "The Jurchen break the Ming in Liaodong; the Ming loyalists fight on to Nanjing and Formosa.",
+        "zh": "女真在辽东击溃明军；明朝遗臣一路打到南京与台湾。"
+      },
+      "battles": [
+        "sarhu",
+        "nanjing",
+        "zeelandia"
+      ],
+      "emblems": [
+        "jurchen",
+        "ming"
+      ]
+    },
+    {
+      "key": "opium",
+      "title": {
+        "en": "The Opium War",
+        "zh": "鸦片战争"
+      },
+      "years": {
+        "en": "1841",
+        "zh": "1841年"
+      },
+      "blurb": {
+        "en": "The Company's guns at Canton, and the villagers who turned out at Sanyuanli.",
+        "zh": "东印度公司的炮在广州，和在三元里聚起来的乡民。"
+      },
+      "battles": [
+        "canton",
+        "sanyuanli"
+      ],
+      "emblems": [
+        "britain",
+        "jurchen"
+      ],
+      "poster": "map-sengoku"
+    },
+    {
+      "key": "modern",
+      "title": {
+        "en": "Modern and sport",
+        "zh": "现代与竞技"
+      },
+      "years": {
+        "en": "Today",
+        "zh": "当代"
+      },
+      "blurb": {
+        "en": "A fight on the docks, a night on the subway and a night in the ring.",
+        "zh": "码头一架、地铁一夜、擂台一夜。"
+      },
+      "battles": [
+        "port",
+        "subway",
+        "pride"
+      ],
+      "emblems": [
+        "law",
+        "ring"
+      ]
+    }
+  ],
+  "other": {
+    "key": "other",
+    "title": {
+      "en": "Other battles",
+      "zh": "其他战役"
+    },
+    "years": null,
+    "blurb": {
+      "en": "Battles not yet filed under a war.",
+      "zh": "还没归到哪场战争下的战役。"
+    },
+    "battles": [],
+    "emblems": [
+      "region:nonHistorical"
+    ]
+  }
+}

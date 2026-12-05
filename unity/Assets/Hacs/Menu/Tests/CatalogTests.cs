@@ -1,0 +1,106 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+
+namespace Hacs.Menu.Tests
+{
+    /// <summary>
+    /// Ports test/levelmode-menu.test.js L69-100 ('Battle Mode opens on the custom battle and the tutorial, then the wars'):
+    /// the data assertions (the DOM ones belong to the Battle Mode screen, S5).
+    /// </summary>
+    public class CatalogTests
+    {
+        private static IReadOnlyList<War> Wars() => TestData.Catalog().Wars();
+
+        [Test]
+        public void EveryBattleIsInOneWarOnce()
+        {
+            var catalog = TestData.Catalog();
+            var inWars = catalog.Wars().SelectMany(war => war.BattleKeys).ToList();
+            inWars.Sort(string.CompareOrdinal);
+            var all = catalog.Battles.Keys.ToList();
+            all.Sort(string.CompareOrdinal);
+            Assert.That(inWars, Is.EqualTo(all));
+        }
+
+        [Test]
+        public void EveryBattleIsFiledUnderAWar()
+        {
+            Assert.That(Wars().Any(war => war.Key == "other"), Is.False, "every battle filed under a war");
+        }
+
+        [Test]
+        public void WokouWithQiJiguangAndSarhuWithNanjing()
+        {
+            var wars = Wars();
+            string WarOf(string key) => wars.First(war => war.BattleKeys.Contains(key)).Key;
+            Assert.That(WarOf("wokou"), Is.EqualTo(WarOf("qiJiguang")));
+            Assert.That(WarOf("sarhu"), Is.EqualTo(WarOf("nanjing")));
+        }
+
+        [Test]
+        public void ABattleInNoWarShowsUnderOtherBattles()
+        {
+            // battleBranches({ ...SCENARIOS, newBattle: {} }): the same catalog with one more battle.
+            string json = TestData.Read("catalog.json");
+            const string head = "\"battles\": {";
+            Assert.That(json.IndexOf(head, StringComparison.Ordinal), Is.GreaterThan(-1));
+            string withNew = json.Replace(head, head + "\"newBattle\": {\"title\": \"New\", \"place\": \"Here\", \"hasCast\": false},");
+            var wars = MenuCatalog.FromJson(withNew).Wars();
+            Assert.That(wars.Last().Key, Is.EqualTo("other"));
+            Assert.That(wars.Last().BattleKeys, Is.EqualTo(new[] { "newBattle" }));
+            Assert.That(wars.Last().Title.En, Is.EqualTo("Other battles"));
+            Assert.That(wars.Last().Years.Pick(Lang.Zh), Is.EqualTo(""));
+        }
+
+        [Test]
+        public void WarsKeepTheirOrderAndTexts()
+        {
+            var wars = Wars();
+            Assert.That(wars.Count, Is.EqualTo(11));
+            Assert.That(wars[0].Key, Is.EqualTo("rome"));
+            Assert.That(wars[0].Title.En, Is.EqualTo("Rome and its enemies"));
+            Assert.That(wars[0].Title.Pick(Lang.Zh), Is.EqualTo("罗马与其敌"));
+            Assert.That(wars[0].Years.En, Is.EqualTo("53 BC – 451"));
+            Assert.That(wars[0].BattleKeys, Is.EqualTo(new[] { "carrhae", "catalaunian", "legion" }));
+            Assert.That(wars[0].Emblems, Is.EqualTo(new[] { "romans", "parthians" }));
+            Assert.That(wars[0].Poster, Is.Null);
+            Assert.That(wars.Single(war => war.Key == "mongols").Poster, Is.EqualTo("map-field"));
+        }
+
+        [Test]
+        public void BattlesCarryTitlePlaceAndCast()
+        {
+            var battle = TestData.Catalog().Battles["wokou"];
+            Assert.That(battle.Key, Is.EqualTo("wokou"));
+            Assert.That(battle.Title, Is.EqualTo("Qi Jiguang's army"));
+            Assert.That(battle.Place, Is.EqualTo("Taizhou, Zhejiang · 1561"));
+            Assert.That(battle.HasCast, Is.True);
+        }
+
+        [Test]
+        public void WarsDropBattlesTheCatalogLacks()
+        {
+            // A war whose battles are all missing is left out; one with some keeps those it has (battleBranches filters by scenarios[key]).
+            const string json = @"{
+              ""battles"": { ""a"": { ""title"": ""A"", ""place"": ""P"", ""hasCast"": false } },
+              ""wars"": [
+                { ""key"": ""w1"", ""title"": { ""en"": ""One"", ""zh"": """" }, ""years"": { ""en"": ""1"", ""zh"": """" }, ""blurb"": { ""en"": ""b"", ""zh"": """" }, ""battles"": [""a"", ""gone""], ""emblems"": [] },
+                { ""key"": ""w2"", ""title"": { ""en"": ""Two"", ""zh"": """" }, ""years"": { ""en"": ""2"", ""zh"": """" }, ""blurb"": { ""en"": ""b"", ""zh"": """" }, ""battles"": [""gone""], ""emblems"": [] }
+              ],
+              ""other"": { ""key"": ""other"", ""title"": { ""en"": ""Other"", ""zh"": """" }, ""years"": null, ""blurb"": { ""en"": ""o"", ""zh"": """" }, ""battles"": [], ""emblems"": [""region:nonHistorical""] }
+            }";
+            var wars = MenuCatalog.FromJson(json).Wars();
+            Assert.That(wars.Select(war => war.Key), Is.EqualTo(new[] { "w1" }));
+            Assert.That(wars[0].BattleKeys, Is.EqualTo(new[] { "a" }));
+        }
+
+        [Test]
+        public void MissingFieldsFailLoudly()
+        {
+            Assert.Throws<FormatException>(() => MenuCatalog.FromJson("{}"));
+            Assert.Throws<FormatException>(() => MenuCatalog.FromJson("[]"));
+        }
+    }
+}
