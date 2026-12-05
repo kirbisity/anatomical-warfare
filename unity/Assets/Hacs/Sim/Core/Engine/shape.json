@@ -166,14 +166,14 @@
  "totals": {
   "walks": 30812,
   "objectsInTheLargestWalk": 132238,
-  "generatedClasses": 235,
+  "generatedClasses": 234,
   "fields": 2063,
   "dictionaries": 27,
   "sided": 8,
   "undecided": 98,
   "mixed": 13,
   "nullAndUndefined": 26,
-  "unseen": 3,
+  "unseen": 2,
   "sharedPlaces": 527,
   "fieldTypes": {
    "Aged": 1,
@@ -192,6 +192,7 @@
    "Arena": 2,
    "Armor": 1,
    "ArmourWear": 1,
+   "ArrowProjectile": 1,
    "Assist": 1,
    "Avoid": 1,
    "Badge": 1,
@@ -359,8 +360,6 @@
    "Pin": 1,
    "Place": 1,
    "Plan": 1,
-   "Press": 1,
-   "Projectile": 1,
    "Protection": 1,
    "Punch": 8,
    "PunchFinisher": 1,
@@ -430,6 +429,7 @@
    "WorksState": 1,
    "World": 1,
    "WorldFearMap": 1,
+   "WorldPress": 1,
    "WornStandard": 1,
    "Wounds": 1,
    "Wrist": 1,
@@ -1068,14 +1068,9 @@
   ],
   "unseen": [
    {
-    "name": "Terrain",
-    "path": "world.arena.terrain",
-    "why": "a stage's terrain (levelmode); no corpus fight is on a stage"
-   },
-   {
     "name": "GroundPlan",
     "path": "world.groundFields<>.plan",
-    "why": "groundplan.js makeGroundPlan, only on a terrain; memo.groundPlans is keyed by terrain"
+    "why": "groundplan.js makeGroundPlan, only on a stage's terrain; no corpus fight is on a stage"
    },
    {
     "name": "Headcount",
@@ -3404,8 +3399,8 @@
     {
      "key": "press",
      "name": "Press",
-     "type": "Press",
-     "seen": "object:Press|absent"
+     "type": "WorldPress",
+     "seen": "object:WorldPress|absent"
     },
     {
      "key": "stepLoad",
@@ -3604,7 +3599,7 @@
    "fields": []
   },
   {
-   "name": "Press",
+   "name": "WorldPress",
    "path": "world.press",
    "labels": [
     "world.press"
@@ -6802,8 +6797,8 @@
     {
      "key": "projectile",
      "name": "Projectile",
-     "type": "Projectile",
-     "seen": "object:Projectile"
+     "type": "ArrowProjectile",
+     "seen": "object:ArrowProjectile"
     },
     {
      "key": "bolt",
@@ -10826,7 +10821,7 @@
    ]
   },
   {
-   "name": "Projectile",
+   "name": "ArrowProjectile",
    "path": "world.arrows[].projectile",
    "labels": [
     "world.arrows[].projectile"
@@ -17956,15 +17951,6 @@
      "seen": "string"
     }
    ]
-  },
-  {
-   "name": "Terrain",
-   "path": "world.arena.terrain",
-   "labels": [
-    "world.arena.terrain"
-   ],
-   "instances": 0,
-   "fields": []
   },
   {
    "name": "GroundPlan",

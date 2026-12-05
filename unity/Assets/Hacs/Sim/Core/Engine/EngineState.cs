@@ -141,6 +141,6 @@ namespace Hacs.Sim.Engine
         /// <summary>outfits.js:3778 `setSpecs`: an outfit as worn in a set, by `kind/key`.</summary>
         [Memo("outfits")] public OrderedMap<string, OutfitSpec> SetSpecs = new OrderedMap<string, OutfitSpec>();
         /// <summary>physics/groundplan.js:73 `groundPlans` (a WeakMap, a Map under the probe): plans by terrain, then by `halfX,halfZ`.</summary>
-        [Memo("groundplan")] public OrderedMap<Terrain, OrderedMap<string, GroundPlan>> GroundPlans = new OrderedMap<Terrain, OrderedMap<string, GroundPlan>>();
+        [Memo("groundplan")] public OrderedMap<Physics.TerrainData, OrderedMap<string, GroundPlan>> GroundPlans = new OrderedMap<Physics.TerrainData, OrderedMap<string, GroundPlan>>();
     }
 }

@@ -36,7 +36,6 @@ export const NAMES = {
   'world.fighters[].arena': 'Arena',
   'world.pendingImpulses[]': 'Impulse',
   'memo.setSpecs<>': 'OutfitSpec',
-  'world.arena.terrain': 'Terrain',
   'world.groundFields<>.plan': 'GroundPlan',
   'engine.crowdgrid.crowdGrids': 'CrowdGrids',
   'engine.crowdgrid.crowdGrids.step': 'CrowdGrid',
@@ -51,8 +50,8 @@ export const NAMES = {
  * the codec throws on any key it meets in one. Their fields wait for a corpus that holds them.
  */
 export const UNSEEN = {
-  'world.arena.terrain': 'a stage\'s terrain (levelmode); no corpus fight is on a stage',
-  'world.groundFields<>.plan': 'groundplan.js makeGroundPlan, only on a terrain; memo.groundPlans is keyed by terrain',
+  // (world.arena.terrain, never seen either, a stage's: C3a's Hacs.Sim.Physics.TerrainData, which memo.groundPlans is keyed by.)
+  'world.groundFields<>.plan': 'groundplan.js makeGroundPlan, only on a stage\'s terrain; no corpus fight is on a stage',
   'engine.ai.headcount': 'ai.js:932-942, set and cleared inside thinkEach: null at every step boundary',
 };
 

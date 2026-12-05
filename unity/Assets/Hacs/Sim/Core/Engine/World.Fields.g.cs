@@ -42,7 +42,7 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public double? OpeningHoldUntil;
         [Js(Optional = true)] public OrderedMap<string, JsValue> SideDoctrines;
         [Js(Optional = true)] public int? Steps;
-        [Js(Optional = true)] public Press Press;
+        [Js(Optional = true)] public WorldPress Press;
         [Js(Optional = true)] public StepLoad StepLoad;
         [Js(Optional = true)] public double? BlockCursor;
         [Js(Optional = true)] public bool? BrushBorne;
@@ -92,7 +92,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.press: 2 keys.</summary>
-    public sealed partial class Press
+    public sealed partial class WorldPress
     {
         public OrderedMap<double, Pair> Pairs;
         [Js("list")] public List<Pair> ListValue;
@@ -234,7 +234,7 @@ namespace Hacs.Sim.Engine
         public double Speed;
         public double Energy;
         public double Kg;
-        public Projectile Projectile;
+        public ArrowProjectile Projectile;
         public bool Bolt;
         public bool Thrown;
         public bool Dart;
@@ -423,7 +423,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.arrows[].projectile: 4 keys.</summary>
-    public sealed partial class Projectile
+    public sealed partial class ArrowProjectile
     {
         public double Kg;
         public double Velocity;
@@ -656,12 +656,7 @@ namespace Hacs.Sim.Engine
         public double RHind;
     }
 
-    /// <summary>world.arena.terrain: never seen in the corpus (a stage's terrain (levelmode); no corpus fight is on a stage). No fields: the codec throws on any key.</summary>
-    public sealed partial class Terrain
-    {
-    }
-
-    /// <summary>world.groundFields&lt;&gt;.plan: never seen in the corpus (groundplan.js makeGroundPlan, only on a terrain; memo.groundPlans is keyed by terrain). No fields: the codec throws on any key.</summary>
+    /// <summary>world.groundFields&lt;&gt;.plan: never seen in the corpus (groundplan.js makeGroundPlan, only on a stage's terrain; no corpus fight is on a stage). No fields: the codec throws on any key.</summary>
     public sealed partial class GroundPlan
     {
     }
