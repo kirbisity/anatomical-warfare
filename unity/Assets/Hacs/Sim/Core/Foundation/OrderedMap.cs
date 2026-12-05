@@ -108,6 +108,29 @@ namespace Hacs.Sim.Foundation
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
+        /// <summary>
+        /// The slots of a JS Map walked in insertion order without an enumerator (a hot loop's `for (const v of map.values())`):
+        /// <c>for (int slot = 0; slot &lt; map.Slots; slot++) if (map.TryAt(slot, out K key, out V value)) ...</c>. A removed key's
+        /// slot is a hole (TryAt false). Not live as an enumerator is: an add during the walk may compact the slots, so the walk only
+        /// reads, sets existing keys or removes. Not for a jsObjectKeys map (a for-in's order is not the slots').
+        /// </summary>
+        public int Slots => _entries.Count;
+
+        /// <summary>The key and value in <paramref name="slot"/> (0 to Slots - 1), false for a removed key's hole. See <see cref="Slots"/>.</summary>
+        public bool TryAt(int slot, out K key, out V value)
+        {
+            if (_objectKeys) throw new InvalidOperationException("a jsObjectKeys map walks in for-in order: enumerate it");
+            if (_live[slot])
+            {
+                key = _entries[slot].Key;
+                value = _entries[slot].Value;
+                return true;
+            }
+            key = default;
+            value = default;
+            return false;
+        }
+
         // Object.keys: the array indices ascending, then the others in insertion order, as at this moment.
         private List<K> ObjectKeys()
         {
