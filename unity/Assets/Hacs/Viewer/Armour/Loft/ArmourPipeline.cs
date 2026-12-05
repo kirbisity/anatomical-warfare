@@ -16,9 +16,17 @@ namespace Hacs.Viewer
     public static class ArmourPipeline
     {
         private static FitSpec _spec;
+        private static readonly object SpecLock = new object();
 
         /// <summary>The numbers of LOFT the fit and the finish read, from the build's own table (Resources/hacs-loftdata.bytes).</summary>
-        public static FitSpec Spec => _spec ?? (_spec = new FitSpec(FitTables.FromLoft(LoftData.Shared.Loft)));
+        public static FitSpec Spec
+        {
+            get
+            {
+                // (slice T1: under a lock, so two threads never build two)
+                lock (SpecLock) return _spec ?? (_spec = new FitSpec(FitTables.FromLoft(LoftData.Shared.Loft)));
+            }
+        }
 
         /// <summary>
         /// What the build reads of a man beyond his body record, from his dress record (W0): outfitOf(inputs) (its look, kind and the set's mail gaps),

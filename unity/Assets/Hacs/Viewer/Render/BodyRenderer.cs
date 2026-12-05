@@ -294,8 +294,10 @@ namespace Hacs.Viewer
                 if (tasks == null)
                 {
                     tasks = new Task<FitFinal>[n];
-                    _ = ArmourPipeline.Spec;
+                    // (slice T1: every lazily read table is made here, on this thread, before a worker asks: Resources.Load is for the main thread, and the rest are locked)
                     _ = LoftData.Shared;
+                    _ = ArmourPipeline.Spec;
+                    _ = FaceData.Shared();
                 }
                 BaseRig rig = rigs[body.Has(BodyRecord.Female) ? 1 : 0];
                 tasks[i] = Task.Run(() => ArmourPipeline.Build(body, dress, rig));

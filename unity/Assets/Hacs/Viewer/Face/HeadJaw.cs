@@ -26,6 +26,8 @@ namespace Hacs.Viewer
 
         private readonly Func<double, double> _y, _r, _fill, _fillY, _aboveY, _aboveR;
         private static readonly Dictionary<string, HeadJaw> Lines = new Dictionary<string, HeadJaw>();
+        /// <summary>Guards <see cref="Lines"/>: the armour's build runs on worker threads while the main thread lofts the bodies, and both ask for a line (slice T1).</summary>
+        private static readonly object LinesLock = new object();
 
         private HeadJaw(Func<double, double>[] f) { _y = f[0]; _r = f[1]; _fill = f[2]; _fillY = f[3]; _aboveY = f[4]; _aboveR = f[5]; }
 
@@ -36,7 +38,8 @@ namespace Hacs.Viewer
         public static HeadJaw Of(FaceData data, bool female, MorphWeights? morph)
         {
             string key = (female ? "true" : "false") + "|" + (morph.HasValue ? string.Join(",", Fixed2(morph.Value.Gaunt), Fixed2(morph.Value.Full), Fixed2(morph.Value.Defined), Fixed2(morph.Value.Square), Fixed2(morph.Value.Sag)) : "");
-            if (Lines.TryGetValue(key, out HeadJaw had)) return had;
+            HeadJaw had;
+            lock (LinesLock) { if (Lines.TryGetValue(key, out had)) return had; }
             double[][] rings = data.Rings[female ? 1 : 0];
             // [which ring, what]: 1 is the point's own height, 0 its distance from the axis
             var spec = new[] { (0, false), (0, true), (1, true), (1, false), (2, false), (2, true) };
@@ -62,12 +65,17 @@ namespace Hacs.Viewer
                 funcs[k] = CosineSeries(pairs, 4);
             }
             var line = new HeadJaw(funcs);
-            Lines[key] = line;
+            // (made outside the lock: two threads may both make one, the same to the last bit, and the first kept is the one every caller gets)
+            lock (LinesLock)
+            {
+                if (Lines.TryGetValue(key, out had)) return had;
+                Lines[key] = line;
+            }
             return line;
         }
 
         /// <summary>The cache of lines, for a test that starts from none.</summary>
-        public static void Forget() => Lines.Clear();
+        public static void Forget() { lock (LinesLock) Lines.Clear(); }
 
         private static string Fixed2(double v) => v.ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
 

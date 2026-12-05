@@ -54,27 +54,35 @@ namespace Hacs.Viewer
         public bool Crowd;
 
         private static BaseRig[] _shared, _sharedCrowd;
+        private static readonly object SharedLock = new object();
 
         /// <summary>
         /// The two sexes' rigs from the baked Resources asset, read once; null when the asset is missing (the viewer then lofts the plain body).
         /// </summary>
         public static BaseRig[] Shared()
         {
-            if (_shared != null) return _shared;
-            var asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>("hacs-basebody");
-            if (asset == null) return null;
-            _shared = Load(asset.bytes);
-            return _shared;
+            // (slice T1: made under a lock, first on the main thread, which Resources.Load needs)
+            lock (SharedLock)
+            {
+                if (_shared != null) return _shared;
+                var asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>("hacs-basebody");
+                if (asset == null) return null;
+                _shared = Load(asset.bytes);
+                return _shared;
+            }
         }
 
         /// <summary>The crowd's two rigs (male, female) from the baked Resources asset, read once; null when the asset is missing or has none (version 1).</summary>
         public static BaseRig[] SharedCrowd()
         {
-            if (_sharedCrowd != null) return _sharedCrowd;
-            var asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>("hacs-basebody");
-            if (asset == null) return null;
-            _sharedCrowd = LoadCrowd(asset.bytes);
-            return _sharedCrowd;
+            lock (SharedLock)
+            {
+                if (_sharedCrowd != null) return _sharedCrowd;
+                var asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>("hacs-basebody");
+                if (asset == null) return null;
+                _sharedCrowd = LoadCrowd(asset.bytes);
+                return _sharedCrowd;
+            }
         }
 
         /// <summary>The fighter's two rigs (male, female) of a baked file.</summary>

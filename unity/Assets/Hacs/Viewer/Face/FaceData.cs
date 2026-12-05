@@ -47,15 +47,20 @@ namespace Hacs.Viewer
         public int IndexOf(string id) => _index.TryGetValue(id, out int at) ? at : -1;
 
         private static FaceData _shared;
+        private static readonly object SharedLock = new object();
 
         /// <summary>The data from the Resources asset, read once; null when the asset is missing (no photo heads then).</summary>
         public static FaceData Shared()
         {
-            if (_shared != null) return _shared;
-            var asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>("hacs-faces");
-            if (asset == null) return null;
-            _shared = Load(asset.bytes);
-            return _shared;
+            // (slice T1: Resources.Load is for the main thread, which the first call must be (BodyRenderer.BuildArmourAhead makes it first); later calls from any thread find it made)
+            lock (SharedLock)
+            {
+                if (_shared != null) return _shared;
+                var asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>("hacs-faces");
+                if (asset == null) return null;
+                _shared = Load(asset.bytes);
+                return _shared;
+            }
         }
 
         public static FaceData Load(byte[] file)
