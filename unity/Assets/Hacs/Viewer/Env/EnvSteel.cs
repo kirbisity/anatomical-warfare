@@ -1,0 +1,104 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Hacs.Viewer.Env
+{
+    /// <summary>
+    /// What steel mirrors in the official look (slice L1; index.js envSteelSky, probe-lite.js probeLiteBakeCube): the place's own sky and land, or the hall's lamps, drawn as light into a
+    /// small cube render texture that the scene's reflections then use (RenderSettings.customReflection). Drawn by a sphere round a camera (Hacs/SteelCube), so the cube's faces are Unity's
+    /// whatever its convention; the radiance is the same function of the JS-axes direction as the page's. (The cube's mips are the box filter's, not the page's PMREM prefilter.)
+    /// </summary>
+    public sealed class EnvSteel
+    {
+        private const int Layer = 31;
+        private readonly Material _material;
+        private RenderTexture _cube;
+        private Cubemap _map;
+        private Mesh _ball;
+
+        public EnvSteel(Shader shader) => _material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+
+        /// <summary>The open air: the sky over the horizon with the cloud's mean laid in by the share it covers, the land under it lit by what the cloud leaves of the sun (share).</summary>
+        public void BakeOpen(EnvAirState air, double open, double share, int size = 64)
+        {
+            double lit = EnvConfig.Steel.CloudLit;
+            var cloud = new Vector3();
+            for (int c = 0; c < 3; c++) cloud[c] = (float)(air.CloudDark[c] * (1 - lit) + air.CloudLit[c] * lit);
+            var land = new Vector3();
+            for (int c = 0; c < 3; c++)
+            {
+                double whole = air.SkyLight[c] + air.SunColour[c] * air.Sun[1];
+                land[c] = whole > 1e-6 ? (float)((air.SkyLight[c] + air.SunColour[c] * air.Sun[1] * share) / whole) : 1f;
+            }
+            _material.SetFloat("_SteelKind", 0);
+            _material.SetVector("_SteelCloud", cloud);
+            _material.SetFloat("_SteelCovered", (float)(air.Cover * (1 - air.Lid)));
+            _material.SetFloat("_SteelEdge", (float)System.Math.Sqrt(System.Math.Max(0, 1 - open)));
+            _material.SetVector("_SteelLandLit", land);
+            Bake(size);
+        }
+
+        /// <summary>A hall (probeLiteHall): its base, its warm panels and the bounce off the floor.</summary>
+        public void BakeHall(ProbeHall hall, int size = 64)
+        {
+            _material.SetFloat("_SteelKind", 1);
+            _material.SetVector("_HallBase", V(hall.HallBase));
+            _material.SetVector("_HallPanel", V(hall.Panel));
+            _material.SetVector("_HallBounce", V(hall.Bounce));
+            Bake(size);
+        }
+
+        private static Vector3 V(double[] a) => new Vector3((float)a[0], (float)a[1], (float)a[2]);
+
+        private void Bake(int size)
+        {
+            if (_cube == null || _cube.width != size)
+            {
+                if (_cube != null) Object.DestroyImmediate(_cube);
+                _cube = new RenderTexture(size, size, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear)
+                {
+                    dimension = TextureDimension.Cube, useMipMap = true, autoGenerateMips = true, filterMode = FilterMode.Trilinear,
+                    wrapMode = TextureWrapMode.Clamp, name = "HacsSteelCube", hideFlags = HideFlags.HideAndDontSave
+                };
+                _cube.Create();
+            }
+            if (_ball == null) _ball = PlaceMeshes.Sphere(10, 24, 12, System.Math.PI, "HacsSteelBall");
+            var go = new GameObject("SteelBake") { hideFlags = HideFlags.HideAndDontSave, layer = Layer };
+            go.transform.position = new Vector3(0, -2000, 0);
+            go.AddComponent<MeshFilter>().sharedMesh = _ball;
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = _material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            var camGo = new GameObject("SteelCam") { hideFlags = HideFlags.HideAndDontSave };
+            camGo.transform.position = go.transform.position;
+            var cam = camGo.AddComponent<Camera>();
+            cam.cullingMask = 1 << Layer;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.black;
+            cam.allowHDR = true;
+            cam.nearClipPlane = 0.05f;
+            cam.farClipPlane = 50f;
+            cam.enabled = false;
+            cam.RenderToCubemap(_cube);
+            Object.DestroyImmediate(camGo);
+            Object.DestroyImmediate(go);
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+            if (_map == null || _map.width != size)
+            {
+                if (_map != null) Object.DestroyImmediate(_map);
+                _map = new Cubemap(size, TextureFormat.RGBAHalf, true) { name = "HacsSteelMap", hideFlags = HideFlags.HideAndDontSave };
+            }
+            Graphics.CopyTexture(_cube, _map);
+            RenderSettings.customReflection = _map;
+            RenderSettings.reflectionIntensity = 1f;
+        }
+
+        /// <summary>Hand the scene's reflections back to the skybox's.</summary>
+        public void Release()
+        {
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+            RenderSettings.customReflection = null;
+        }
+    }
+}

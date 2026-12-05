@@ -30,9 +30,10 @@ Shader "Hacs/Armour"
         Tags { "RenderType" = "Opaque" }
         Cull Off
         CGPROGRAM
-        #pragma surface surf Standard vertex:vert addshadow fullforwardshadows
+        #pragma surface surf HacsStandard vertex:vert addshadow fullforwardshadows finalcolor:hacsFinal exclude_path:deferred exclude_path:prepass
         #pragma multi_compile_instancing
         #pragma target 4.5
+        #include "HacsEnvLit.cginc"
 
         sampler2D _MainTex, _BumpMap, _OrmTex, _Atlas;
         float _Mode, _Metallic, _Roughness;
@@ -44,7 +45,11 @@ Shader "Hacs/Armour"
             float2 uv_MainTex;
             float4 color : COLOR;
             fixed facing : VFACE;
+            float3 worldPos;
         };
+
+        // the official look's haze (HacsEnvLit.cginc; the classic look: unchanged)
+        void hacsFinal(Input IN, SurfaceOutputStandard o, inout fixed4 color) { HACS_FINAL(color, IN.worldPos); }
 
         UNITY_INSTANCING_BUFFER_START(Props)
             UNITY_DEFINE_INSTANCED_PROP(fixed4, _Color)

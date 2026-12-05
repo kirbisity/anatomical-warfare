@@ -15,9 +15,10 @@ Shader "Hacs/SkinnedHorse"
     {
         Tags { "RenderType" = "Opaque" }
         CGPROGRAM
-        #pragma surface surf Lambert vertex:vert addshadow fullforwardshadows
+        #pragma surface surf HacsLambert vertex:vert addshadow fullforwardshadows finalcolor:hacsFinal exclude_path:deferred exclude_path:prepass
         #pragma multi_compile_instancing
         #pragma target 4.5
+        #include "HacsEnvLit.cginc"
 
         sampler2D _MainTex;
         float _Gain;
@@ -26,7 +27,11 @@ Shader "Hacs/SkinnedHorse"
         {
             float2 uv_MainTex;
             float4 color : COLOR;
+            float3 worldPos;
         };
+
+        // the official look's haze (HacsEnvLit.cginc; the classic look: unchanged)
+        void hacsFinal(Input IN, SurfaceOutput o, inout fixed4 color) { HACS_FINAL(color, IN.worldPos); }
 
         UNITY_INSTANCING_BUFFER_START(Props)
             UNITY_DEFINE_INSTANCED_PROP(float, _BoneBase)

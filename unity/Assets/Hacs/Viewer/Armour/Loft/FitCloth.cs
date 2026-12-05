@@ -1,0 +1,600 @@
+using System;
+using System.Collections.Generic;
+using Hacs.Sim.Foundation;
+
+namespace Hacs.Viewer
+{
+    /// <summary>One skin part's frame on the fit (fitClothToBase's `frames[name]`).</summary>
+    public sealed class FitFrame
+    {
+        public FitPart Part;
+        public D3 Axis, DepthAxis, WidthAxis;
+        public double Length;
+    }
+
+    /// <summary>One worn point's fit (fitClothToBase's `shares` entry).</summary>
+    public sealed class FitShare
+    {
+        public FitRing Ring;
+        public D3 Dir;
+        public double Radius, Standoff, Thick, Need, Most, Share;
+        public string Name;
+        public double CutSqueeze, CutWaist;
+        public bool Under, Capped, Lies;
+    }
+
+    /// <summary>What the stages of the fit share (the locals of loftbody.js fitClothToBase that raiseCollars, keepLayersInside and tuckCollars take).</summary>
+    public sealed class FitContext
+    {
+        public FitMesh Mesh;
+        public FitSpec Spec;
+        public IFitParts Parts;
+        public bool Armoured;
+        public int Start, Count;
+        public readonly Dictionary<string, FitFrame> Frames = new Dictionary<string, FitFrame>();
+        public readonly List<string> FrameOrder = new List<string>();
+        /// <summary>The base skin's part by vertex (null: not a base point of a part).</summary>
+        public string[] NameOf;
+        /// <summary>`shares` in the Map's order (ascending vertex) and by vertex.</summary>
+        public readonly List<int> ShareVertices = new List<int>();
+        public FitShare[] Shares;
+        public readonly Dictionary<int, double> PieceTop = new Dictionary<int, double>();
+        public readonly HashSet<int> RibPieces = new HashSet<int>();
+
+        public FitFrame Trunk => Frames.TryGetValue("trunk", out FitFrame f) ? f : null;
+    }
+
+    /// <summary>
+    /// loftbody.js fitClothToBase (:3842-4226) and what it calls: the clothes and armour fitted to the base skin. They are lofted on rings, which the
+    /// modelled body stands out of where it departs from an ellipse; each point of a piece is moved out from its ring's middle until it clears
+    /// the skin near it by the share it stood off its ring.
+    /// </summary>
+    public static class FitCloth
+    {
+        // roles (loftbody.js :4843-4851)
+        private static readonly HashSet<string> WaistRoles = new HashSet<string> { "kit", "under", "band", "trim2", "belt", "mawashi", "rope" };
+        private static readonly HashSet<string> CinchedRoles = new HashSet<string> { "band", "belt", "mawashi", "rope" };
+        internal static readonly HashSet<string> BandRoles = new HashSet<string> { "band", "trim2", "belt", "rope" };
+        internal static readonly HashSet<string> HardRoles = new HashSet<string> { "steel", "steel2", "gold", "armor", "pad", "mail", "charge" };
+        private static readonly HashSet<string> PlatePaints = new HashSet<string> { "steel", "steel2", "gold", "armor" };
+
+        internal static double Sign(double x) => double.IsNaN(x) ? double.NaN : x > 0 ? 1 : x < 0 ? -1 : 0;
+        private static bool IsArmName(string name) => name.Contains("Upper") || name.Contains("Fore");
+        private static bool IsLeg(string name) => name.Length > 1 && (name[0] == 'l' || name[0] == 'r') && (name.Substring(1) == "Thigh" || name.Substring(1) == "Shin" || name.Substring(1) == "Foot");
+        private static bool OtherLeg(string name, string flesh) => IsLeg(name) && IsLeg(flesh) && name[0] != flesh[0];
+
+        private sealed class Sample
+        {
+            public D3 Point;
+            public string Name;
+            public double Swell;
+            public bool Arm;
+        }
+
+        /// <summary>Fit the pieces of <paramref name="mesh"/> to its base skin (the pieces lofted, the skin added). Returns what the later stages (clearBoards aside) need.</summary>
+        public static FitContext Run(FitMesh mesh, FitPart[] partList, IFitParts parts, FitSpec spec, bool armoured)
+        {
+            if (mesh.Base.Family && !armoured) throw new NotSupportedException("skinInTheOpen (a family body's trunk skin no piece lies over, out of armour) is not ported: the duel men are armoured");
+            var ctx = new FitContext { Mesh = mesh, Spec = spec, Parts = parts, Armoured = armoured, Start = mesh.Base.Start, Count = mesh.Base.Count };
+            int start = ctx.Start, count = ctx.Count;
+            foreach (FitPart part in partList)
+            {
+                D3 axis = D3.Normalize(D3.Sub(part.B, part.A));
+                D3 depthAxis = D3.Normalize(D3.Sub(part.Forward, D3.Scale(axis, D3.Dot(part.Forward, axis))));
+                ctx.Frames[part.Name] = new FitFrame { Part = part, Axis = axis, Length = D3.Length(D3.Sub(part.B, part.A)), DepthAxis = depthAxis, WidthAxis = D3.Cross(axis, depthAxis) };
+                ctx.FrameOrder.Add(part.Name);
+            }
+            var nameOf = new string[mesh.Count];
+            foreach (string name in mesh.PartOrder)
+            {
+                int[] range = mesh.Parts[name];
+                for (int vertex = Math.Max(range[0], start); vertex < range[1]; vertex++) nameOf[vertex] = name;
+            }
+            ctx.NameOf = nameOf;
+            FitFrame upperL = ctx.Frames.TryGetValue("lUpper", out FitFrame fl) ? fl : null;
+            // (Which arm's: `armOf` the side, or null.)
+            string ArmOf(in D3 point, string name)
+            {
+                for (int a = 0; a < 2; a++)
+                {
+                    string arm = a == 0 ? "lUpper" : "rUpper";
+                    if (!ctx.Frames.TryGetValue(arm, out FitFrame frame) || arm == name) continue;
+                    D3 rel = D3.Sub(point, frame.Part.A);
+                    double t = Math.Max(spec.ArmFrom, Math.Min(1, D3.Dot(rel, frame.Axis) / frame.Length));
+                    D3 off = D3.Sub(rel, D3.Scale(frame.Axis, t * frame.Length));
+                    double at = Math.Max(0, t);
+                    if (D3.Length(off) < spec.ArmReach * (1 + spec.HerReach * mesh.Base.HerShare) * Math.Max(parts.Depth(frame.Part, at), parts.Width(frame.Part, at))) return arm;
+                }
+                return null;
+            }
+            mesh.Base.ArmFlesh = new string[count];
+            var cells = new Dictionary<(int, int, int), List<Sample>>();
+            double size = spec.Across;
+            (int, int, int) KeyOf(double x, double y, double z) => ((int)Math.Floor(x / size), (int)Math.Floor(y / size), (int)Math.Floor(z / size));
+            void AddSample(in D3 point, string name, double swell, bool armSkin)
+            {
+                var key = KeyOf(point.X, point.Y, point.Z);
+                if (!cells.TryGetValue(key, out List<Sample> list)) cells[key] = list = new List<Sample>();
+                list.Add(new Sample { Point = point, Name = name, Swell = swell, Arm = IsArmName(name) || armSkin || ArmOf(point, name) != null });
+            }
+            for (int vertex = start; vertex < start + count; vertex++)
+            {
+                string name = nameOf[vertex];
+                if (name == null) continue;
+                D3 point = mesh.P(vertex);
+                if (!IsArmName(name)) mesh.Base.ArmFlesh[vertex - start] = ArmOf(point, name);
+                // (Neck flesh beyond the neck's own reach, the slope of the shoulders, is the trunk's: covered with the trunk's top.)
+                if (name == "neck" && ctx.Frames.TryGetValue("neck", out FitFrame neck) && mesh.Base.ArmFlesh[vertex - start] == null)
+                {
+                    D3 rel = D3.Sub(point, neck.Part.A);
+                    double t = D3.Dot(rel, neck.Axis) / neck.Length;
+                    D3 outward = D3.Sub(rel, D3.Scale(neck.Axis, t * neck.Length));
+                    bool front = Math.Abs(V8Math.Atan2(D3.Dot(outward, neck.WidthAxis), D3.Dot(outward, neck.DepthAxis))) < spec.CollarFrom;
+                    if (!front && D3.Length(outward) > spec.ArmReach * Math.Max(parts.Depth(neck.Part, t), parts.Width(neck.Part, t))) mesh.Base.ArmFlesh[vertex - start] = "trunk";
+                }
+                AddSample(point, name, mesh.Base.Swell[vertex - start], mesh.Base.ArmSkin[vertex - start] != 0);
+            }
+            // And points within each of the skin's faces wider than a piece's point looks about it (`across`), `sampling` of that apart.
+            for (int index = mesh.Base.TrianglesFrom; index < mesh.Base.TrianglesTo; index += 3)
+            {
+                int c0 = mesh.Indices[index], c1 = mesh.Indices[index + 1], c2 = mesh.Indices[index + 2];
+                string name = nameOf[c0];
+                if (name == null) continue;
+                D3 p0 = mesh.P(c0), p1 = mesh.P(c1), p2 = mesh.P(c2);
+                double longest = Math.Max(Math.Max(D3.Length(D3.Sub(p0, p1)), D3.Length(D3.Sub(p1, p2))), D3.Length(D3.Sub(p2, p0)));
+                double steps = Math.Min(Math.Ceiling(longest / (spec.Across * spec.Sampling)), Math.Ceiling(spec.Farthest / (spec.Across * spec.Sampling)));
+                if (steps < 2) continue;
+                double swell = Math.Min(Math.Min(mesh.Base.Swell[c0 - start], mesh.Base.Swell[c1 - start]), mesh.Base.Swell[c2 - start]);
+                bool armSkin = mesh.Base.ArmSkin[c0 - start] != 0 && mesh.Base.ArmSkin[c1 - start] != 0 && mesh.Base.ArmSkin[c2 - start] != 0;
+                int n = (int)steps;
+                for (int i = 0; i <= n; i++)
+                    for (int j = 0; j <= n - i; j++)
+                    {
+                        // (Not the corners themselves: they are in already.)
+                        if ((i == 0 || i == n) && (j == 0 || j == n - i) && (i + j == 0 || i + j == n)) continue;
+                        double u = (double)i / n, v = (double)j / n;
+                        var p = new D3(p0.X * (1 - u - v) + p1.X * u + p2.X * v, p0.Y * (1 - u - v) + p1.Y * u + p2.Y * v, p0.Z * (1 - u - v) + p1.Z * u + p2.Z * v);
+                        AddSample(p, name, swell, armSkin);
+                    }
+            }
+            // Which part a ring is on: the one whose axis it runs along and whose line its middle lies on (its lean aside).
+            var ringPart = new Dictionary<int, string>();
+            string PartOf(FitRing ring)
+            {
+                if (ringPart.TryGetValue(ring.Id, out string known)) return known;
+                D3 axis = ring.HasAlong ? ring.Along : D3.Cross(ring.DepthAxis, ring.WidthAxis);
+                string found = null;
+                double best = double.PositiveInfinity;
+                foreach (string name in ctx.FrameOrder)
+                {
+                    FitFrame frame = ctx.Frames[name];
+                    if (D3.Dot(axis, frame.Axis) < spec.Parallel) continue;
+                    D3 rel = D3.Sub(ring.Center, frame.Part.A);
+                    double along = D3.Dot(rel, frame.Axis) / frame.Length;
+                    D3 off = D3.Sub(rel, D3.Scale(frame.Axis, along * frame.Length));
+                    if (Math.Abs(D3.Dot(off, frame.WidthAxis)) >= spec.OnLine) continue;
+                    double outside = Math.Max(Math.Max(0, -along), along - 1);
+                    if (outside < best) { best = outside; found = name; }
+                }
+                ringPart[ring.Id] = found;
+                return found;
+            }
+            FitFrame trunkFrame = ctx.Trunk;
+            FitPart trunk = trunkFrame?.Part ?? throw new InvalidOperationException("no trunk");
+            // A piece lofted on the trunk's rings without the belly's bulge is worn under the belly, which hangs over it.
+            bool UnderBelly(FitRing ring) => trunk.HasBulged && Math.Abs(ring.Depth - parts.Depth(trunk, ring.T)) <= Math.Abs(ring.Depth - parts.Bulged(trunk, ring.T)) && parts.Bulged(trunk, ring.T) > parts.Depth(trunk, ring.T) + 1e-4;
+            var shares = new FitShare[mesh.Count];
+            ctx.Shares = shares;
+            bool Hard(int vertex) => armoured || HardRoles.Contains(mesh.Colors[vertex]);
+            string KindOf(int vertex)
+            {
+                FitRing r = mesh.RingOfVertex(vertex);
+                if (r != null && r.Kind != null) return r.Kind;
+                if (mesh.Kinds.TryGetValue(mesh.Stiff[vertex], out string k)) return k;
+                return PlatePaints.Contains(mesh.Colors[vertex]) ? "plate" : "soft";
+            }
+            var worn = new Dictionary<string, string>();
+            if (armoured)
+            {
+                var tally = new List<(string name, List<(string kind, int n)> counts)>();
+                for (int vertex = 0; vertex < mesh.Count; vertex++)
+                {
+                    FitRing ring = mesh.RingOfVertex(vertex);
+                    if (ring == null) continue;
+                    // (Not a boned piece: a corset is not armour the rest is cut to; it draws the waist in, `laced` below.)
+                    if (vertex >= start || mesh.Colors[vertex] == "skin" || KindOf(vertex) == "soft" || KindOf(vertex) == "boned" || PartOf(ring) == null) continue;
+                    string part = PartOf(ring);
+                    int at = tally.FindIndex(e => e.name == part);
+                    if (at < 0) { tally.Add((part, new List<(string, int)>())); at = tally.Count - 1; }
+                    List<(string kind, int n)> counts = tally[at].counts;
+                    string kind = KindOf(vertex);
+                    int k = counts.FindIndex(e => e.kind == kind);
+                    if (k < 0) counts.Add((kind, 1)); else counts[k] = (kind, counts[k].n + 1);
+                }
+                foreach (var (name, counts) in tally)
+                {
+                    // sort((a, b) => b[1] - a[1])[0]: stable, the most first
+                    int best = 0;
+                    for (int i = 1; i < counts.Count; i++) if (counts[i].n > counts[best].n) best = i;
+                    worn[name] = counts[best].kind;
+                }
+            }
+            // The parts a boned piece is laced round, and how tightly at `t` along one.
+            var lacedParts = new HashSet<string>();
+            for (int vertex = 0; vertex < mesh.Count; vertex++)
+            {
+                FitRing ring = mesh.RingOfVertex(vertex);
+                if (ring != null && ring.Kind == "boned" && PartOf(ring) != null) lacedParts.Add(PartOf(ring));
+            }
+            double Laced(string name, double t) => lacedParts.Contains(name) ? spec.BonedSqueeze * Math.Exp(-JsMath.Pow((t - spec.CorsetAt) / spec.BonedReach[t < spec.CorsetAt ? 0 : 1], 2)) : 0;
+            void CutOf(int vertex, string name, out double squeeze, out double waist)
+            {
+                string kind = worn.TryGetValue(name, out string w) ? w : KindOf(vertex);
+                spec.KindCut(kind, out squeeze, out waist);
+                FitRing r = mesh.RingOfVertex(vertex);
+                double tight = Laced(name, r != null ? r.T : 0);
+                if (tight > squeeze) squeeze = tight;
+            }
+            // A cuirass is cut to the rib cage (`ribCut`: a trunk's piece of plate or of rows).
+            bool RibCut(int vertex, string name) => name == "trunk" && (KindOf(vertex) == "plate" || KindOf(vertex) == "rows");
+            var ribFlesh = new Dictionary<int, List<D3>>();
+            foreach (List<Sample> list in cells.Values)
+                foreach (Sample s in list)
+                {
+                    if (s.Arm || (s.Name != "trunk" && s.Name != "neck")) continue;
+                    int row = (int)Math.Floor(D3.Dot(D3.Sub(s.Point, trunkFrame.Part.A), trunkFrame.Axis) / spec.AlongBand);
+                    if (!ribFlesh.TryGetValue(row, out List<D3> pts)) ribFlesh[row] = pts = new List<D3>();
+                    pts.Add(s.Point);
+                }
+            var ribs = new Dictionary<int, double[]>();
+            double[] RibsAt(FitRing ring)
+            {
+                if (ribs.TryGetValue(ring.Id, out double[] known)) return known;
+                int row = (int)Math.Floor(D3.Dot(D3.Sub(ring.Center, trunkFrame.Part.A), trunkFrame.Axis) / spec.AlongBand);
+                var reach = new double[2];
+                for (int near = row - 1; near <= row + 1; near++)
+                    if (ribFlesh.TryGetValue(near, out List<D3> pts))
+                        foreach (D3 point in pts)
+                        {
+                            double across = D3.Dot(D3.Sub(point, ring.Center), ring.WidthAxis);
+                            int k = across > 0 ? 0 : 1;
+                            reach[k] = Math.Max(reach[k], Math.Abs(across));
+                        }
+                ribs[ring.Id] = reach;
+                return reach;
+            }
+            double waistWidth = double.PositiveInfinity, chestWidth = 0, waistAt = 0;
+            for (double t = spec.WaistIn[0]; t <= spec.WaistIn[1]; t += 0.05)
+            {
+                double w = parts.Width(trunk, t);
+                if (w < waistWidth) { waistWidth = w; waistAt = t; }
+            }
+            for (double t = waistAt; t <= 1.0001; t += 0.05) chestWidth = Math.Max(chestWidth, parts.Width(trunk, t));
+            double Kept(double waistShare, string name, double t) => name != "trunk" || chestWidth - waistWidth < 1e-6 ? 1
+                : waistShare + (1 - waistShare) * Math.Min(1, Math.Max(0, (parts.Width(trunk, Math.Min(1, Math.Max(0, t))) - waistWidth) / (chestWidth - waistWidth)));
+            double LaidOver(double need, double thick, int vertex, double flat, double squeeze)
+            {
+                double within = need <= flat ? need : flat + (need - flat) * (1 - squeeze);
+                return within + thick * Math.Min(within, Hard(vertex) ? flat : spec.LeanRing);
+            }
+            double SkinUnder(double reach, double thick, int vertex, double flat, double squeeze)
+            {
+                double lean = Hard(vertex) ? flat : spec.LeanRing;
+                double within = reach <= lean * (1 + thick) ? reach / (1 + thick) : reach - thick * lean;
+                return within <= flat || squeeze >= 1 ? within : flat + (within - flat) / (1 - squeeze);
+            }
+            // How high each piece reaches up its part.
+            var ringsSeen = new HashSet<int>();
+            for (int vertex = 0; vertex < mesh.Count; vertex++)
+            {
+                FitRing ring = mesh.RingOfVertex(vertex);
+                if (ring == null || !ringsSeen.Add(ring.Id)) continue;
+                ctx.PieceTop[ring.Piece] = ctx.PieceTop.TryGetValue(ring.Piece, out double top) ? Math.Max(top, ring.T) : ring.T;
+            }
+            double capTop = spec.ClosedTopTrunk;
+            for (int vertex = 0; vertex < mesh.Count; vertex++)
+            {
+                FitRing ring = mesh.RingOfVertex(vertex);
+                if (ring == null) continue;
+                if (vertex >= start || mesh.Colors[vertex] == "skin") continue;
+                // (Cloth cut to hang clear of the limb whatever the limb is, `free` on its rings, is not fitted to the flesh.)
+                if (ring.Free) continue;
+                string name = PartOf(ring);
+                if (name == null) continue;
+                // (Only what is worn at the waist goes under the belly.)
+                bool under = name == "trunk" && WaistRoles.Contains(mesh.Colors[vertex]) && UnderBelly(ring);
+                bool onArm = IsArmName(name);
+                D3 p = mesh.P(vertex);
+                D3 outv = D3.Sub(p, ring.Center);
+                double radius = D3.Length(outv);
+                if (radius < 1e-6) continue;
+                D3 dir = D3.Scale(outv, 1 / radius);
+                double flat = JsMath.Hypot(V8Math.Cos(mesh.RingA[vertex]) * ring.Depth, V8Math.Sin(mesh.RingA[vertex]) * ring.Width);
+                if (flat == 0 || double.IsNaN(flat)) flat = radius;
+                double standoff = Math.Max(1, radius / flat);
+                double need = 0;
+                bool capped = false, legs = false;
+                var visited = new HashSet<(int, int, int)>();
+                bool soft = (worn.TryGetValue(name, out string wk) ? wk : KindOf(vertex)) == "soft";
+                double inward = CinchedRoles.Contains(mesh.Colors[vertex]) || soft ? radius * (1 - spec.Tightest) : 0;
+                double capShare = name == "trunk" && !RibCut(vertex, name) && ctx.PieceTop[ring.Piece] >= capTop ? Math.Max(0, Math.Min(1, (ring.T - capTop + spec.CapRamp) / spec.CapRamp)) : 0;
+                bool overCap = capShare >= 1;
+                double armCap = 0;
+                double side = IsLeg(name) ? Sign(D3.Dot(D3.Sub(ring.Center, trunkFrame.Part.A), trunkFrame.WidthAxis)) : 0;
+                double past = spec.Deeper;
+                double armOnLine = double.PositiveInfinity;
+                var besides = new List<double>();
+                FitFrame ownFrame = ctx.Frames[name];
+                for (double step = -inward; step <= Math.Min(past, spec.Farthest); step += size)
+                {
+                    int cx = (int)Math.Floor((p.X + dir.X * step) / size), cy = (int)Math.Floor((p.Y + dir.Y * step) / size), cz = (int)Math.Floor((p.Z + dir.Z * step) / size);
+                    for (int dx = -1; dx <= 1; dx++)
+                        for (int dy = -1; dy <= 1; dy++)
+                            for (int dz = -1; dz <= 1; dz++)
+                            {
+                                var key = (cx + dx, cy + dy, cz + dz);
+                                if (!visited.Add(key)) continue;
+                                if (!cells.TryGetValue(key, out List<Sample> list)) continue;
+                                foreach (Sample s in list)
+                                {
+                                    // (A leg's piece clears its own leg and the trunk over it, not the other leg across the gap between them.)
+                                    if (OtherLeg(name, s.Name)) continue;
+                                    if (side != 0 && Sign(D3.Dot(D3.Sub(s.Point, trunkFrame.Part.A), trunkFrame.WidthAxis)) == -side) continue;
+                                    // (The belly's dome not for a piece worn under it.)
+                                    if (under && s.Swell > spec.Overhang) continue;
+                                    D3 rel = D3.Sub(s.Point, ring.Center);
+                                    double along = D3.Dot(rel, dir);
+                                    if (along <= 0) continue;
+                                    D3 aside = D3.Sub(rel, D3.Scale(dir, along));
+                                    double up = D3.Dot(aside, ownFrame.Axis);
+                                    if (Math.Abs(up) > spec.AlongBand || D3.Length(D3.Sub(aside, D3.Scale(ownFrame.Axis, up))) > spec.Across) continue;
+                                    if (name == "trunk" && !overCap && s.Arm && !RibCut(vertex, name))
+                                    {
+                                        if (IsArmName(s.Name)) armOnLine = Math.Min(armOnLine, along);
+                                        else besides.Add(along);
+                                        if (capShare > 0)
+                                        {
+                                            armCap = Math.Max(armCap, along);
+                                            past = Math.Max(past, along - radius + spec.Deeper);
+                                        }
+                                        continue;
+                                    }
+                                    // (The arm's flesh fits a piece on the arm, the rest of the skin a piece on the rest.)
+                                    if (s.Arm != onArm && !(s.Arm && overCap)) continue;
+                                    past = Math.Max(past, along - radius + spec.Deeper);
+                                    if (along > need) { need = along; capped = s.Arm && !onArm; legs = name == "trunk" && IsLeg(s.Name); }
+                                }
+                            }
+                }
+                foreach (double along in besides) if (along < armOnLine && along > need) need = along;
+                if (armCap > need) need += capShare * (armCap - need);
+                CutOf(vertex, name, out double squeeze, out double waistShare);
+                if (legs) squeeze = 0;
+                // (A garment's cloth keeps of its stand-off the share its cut does, LOFT.ease.)
+                double eased = KindOf(vertex) == "soft" ? spec.EaseShare(parts.CutOf(mesh.Colors[vertex], name), name) : 1;
+                double thick = (standoff * spec.Clear - 1) * Kept(waistShare, name, ring.T) * eased;
+                double reach = need > 0 ? LaidOver(need, thick, vertex, radius / standoff, squeeze) / radius : 1;
+                bool found = need > 0;
+                double most = double.PositiveInfinity;
+                if (RibCut(vertex, name))
+                {
+                    double across = D3.Dot(dir, ring.WidthAxis);
+                    double rib = RibsAt(ring)[across > 0 ? 0 : 1];
+                    if (rib > 0 && Math.Abs(across) > 1e-3) most = rib * (1 + thick * spec.Ribs) / Math.Abs(across) / radius;
+                    if (most < reach) { reach = most; found = true; }
+                    ctx.RibPieces.Add(ring.Piece);
+                }
+                shares[vertex] = new FitShare
+                {
+                    Ring = ring, Dir = dir, Radius = radius, Name = name, Standoff = standoff, Thick = thick, CutSqueeze = squeeze, CutWaist = waistShare, Under = under, Need = need, Capped = capped, Most = most,
+                    Lies = need > 0 && reach >= spec.Tightest, Share = found ? Math.Max(spec.Tightest, reach) : 1,
+                };
+                ctx.ShareVertices.Add(vertex);
+            }
+            // (Each worn point's part, for its weights: clothHeat.)
+            mesh.WornPart = new Dictionary<int, string>();
+            foreach (int vertex in ctx.ShareVertices) mesh.WornPart[vertex] = shares[vertex].Name;
+            foreach (var (vertex, ringId) in mesh.GridRing)
+                if (!mesh.WornPart.ContainsKey(vertex) && PartOf(mesh.Rings[ringId]) != null) mesh.WornPart[vertex] = PartOf(mesh.Rings[ringId]);
+            // (The cloth that lies on the skin, found beneath it no further in than `tightest`: it turns as that skin does.)
+            mesh.OnSkin = new HashSet<int>();
+            foreach (int vertex in ctx.ShareVertices) if (shares[vertex].Lies && !Hard(vertex)) mesh.OnSkin.Add(vertex);
+            // byRing: ring -> the vertices on it, in order of insertion
+            var byRingOrder = new List<int>();
+            var byRing = new Dictionary<int, List<int>>();
+            foreach (int vertex in ctx.ShareVertices)
+            {
+                int id = shares[vertex].Ring.Id;
+                if (!byRing.TryGetValue(id, out List<int> list)) { byRing[id] = list = new List<int>(); byRingOrder.Add(id); }
+                list.Add(vertex);
+            }
+            var laidOf = new double[mesh.Count];
+            foreach (int id in byRingOrder)
+            {
+                List<int> vertices = byRing[id];
+                FitRing ring = mesh.Rings[id];
+                // (Cloth is drawn round the part: it lies on the skin where the part's section is convex and spans its hollows.)
+                var drawn = new List<int>();
+                foreach (int vertex in vertices) if (!Hard(vertex)) drawn.Add(vertex);
+                var pts = new double[drawn.Count][];
+                for (int i = 0; i < drawn.Count; i++)
+                {
+                    FitShare s = shares[drawn[i]];
+                    pts[i] = new[] { D3.Dot(s.Dir, ring.DepthAxis) * s.Radius * s.Share, D3.Dot(s.Dir, ring.WidthAxis) * s.Radius * s.Share };
+                }
+                double[] spans = SpanOverHollows(pts);
+                for (int i = 0; i < drawn.Count; i++) laidOf[drawn[i]] = shares[drawn[i]].Share * spans[i];
+                foreach (int vertex in vertices)
+                {
+                    if (!Hard(vertex)) continue;
+                    double sum = 0, weight = 0;
+                    foreach (int other in vertices)
+                    {
+                        double d = mesh.RingA[other] - mesh.RingA[vertex];
+                        double gap = Math.Abs(V8Math.Atan2(V8Math.Sin(d), V8Math.Cos(d)));
+                        if (gap > spec.HardSpan) continue;
+                        sum += shares[other].Share;
+                        weight += 1;
+                    }
+                    laidOf[vertex] = sum / weight;
+                }
+            }
+            // Then along the piece, ring to ring (LOFT.fit.alongPasses rounds of each point's and its neighbours' in the rings either side).
+            var byPieceOrder = new List<int>();
+            var byPiece = new Dictionary<int, List<int>>();
+            foreach (int id in byRingOrder)
+            {
+                int piece = mesh.Rings[id].Piece;
+                if (!byPiece.TryGetValue(piece, out List<int> list)) { byPiece[piece] = list = new List<int>(); byPieceOrder.Add(piece); }
+                list.Add(id);
+            }
+            var before = new double[mesh.Count];
+            foreach (int piece in byPieceOrder)
+            {
+                List<int> ids = byPiece[piece];
+                // list.sort((a, b) => a[0].t - b[0].t): stable
+                for (int i = 1; i < ids.Count; i++)
+                {
+                    int moving = ids[i];
+                    int at = i;
+                    while (at > 0 && mesh.Rings[ids[at - 1]].T - mesh.Rings[moving].T > 0) { ids[at] = ids[at - 1]; at--; }
+                    ids[at] = moving;
+                }
+                for (int pass = 0; pass < spec.AlongPasses; pass++)
+                {
+                    Array.Copy(laidOf, before, laidOf.Length);
+                    for (int index = 0; index < ids.Count; index++)
+                    {
+                        List<int> vertices = byRing[ids[index]];
+                        List<int> below = index > 0 ? byRing[ids[index - 1]] : null;
+                        List<int> above = index + 1 < ids.Count ? byRing[ids[index + 1]] : null;
+                        for (int step = 0; step < vertices.Count; step++)
+                        {
+                            int vertex = vertices[step];
+                            if (CinchedRoles.Contains(mesh.Colors[vertex])) continue;
+                            double sum = 2 * before[vertex];
+                            double weight = 2;
+                            if (below != null && below.Count == vertices.Count) { sum += before[below[step]]; weight += 1; }
+                            if (above != null && above.Count == vertices.Count) { sum += before[above[step]]; weight += 1; }
+                            double mean = sum / weight;
+                            laidOf[vertex] = Hard(vertex) ? mean : Math.Max(mean, shares[vertex].Share);
+                        }
+                    }
+                }
+            }
+            // (And the place each is weighted at, the body's surface beneath it, goes out with it.)
+            foreach (int vertex in ctx.ShareVertices)
+            {
+                FitShare s = shares[vertex];
+                double laid = Math.Min(s.Most, laidOf[vertex]);
+                if (laid == 1) continue;
+                D3 center = s.Ring.Center;
+                mesh.SetP(vertex, new D3(center.X + s.Dir.X * s.Radius * laid, center.Y + s.Dir.Y * s.Radius * laid, center.Z + s.Dir.Z * s.Radius * laid));
+                double under = SkinUnder(s.Radius * laid, s.Thick, vertex, s.Radius / s.Standoff, s.CutSqueeze);
+                mesh.SetW(vertex, new D3(center.X + s.Dir.X * under, center.Y + s.Dir.Y * under, center.Z + s.Dir.Z * under));
+            }
+            HoldLegsUnderWaist(ctx);
+            FitLayers.RaiseCollars(ctx);
+            FitLayers.KeepLayersInside(ctx);
+            FitLayers.TuckCollars(ctx);
+            return ctx;
+        }
+
+        /// <summary>loftbody.js spanOverHollows (:4295): how much further out each point of a ring must go to lie on the ring's convex hull.</summary>
+        internal static double[] SpanOverHollows(double[][] points)
+        {
+            int n = points.Length;
+            var result = new double[n];
+            var sorted = new double[n][];
+            Array.Copy(points, sorted, n);
+            // [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]) (stable)
+            for (int i = 1; i < n; i++)
+            {
+                double[] moving = sorted[i];
+                int at = i;
+                while (at > 0 && Compare(sorted[at - 1], moving) > 0) { sorted[at] = sorted[at - 1]; at--; }
+                sorted[at] = moving;
+            }
+            List<double[]> Half(double[][] list)
+            {
+                var chain = new List<double[]>();
+                foreach (double[] point in list)
+                {
+                    while (chain.Count >= 2 && Cross(chain[chain.Count - 2], chain[chain.Count - 1], point) <= 0) chain.RemoveAt(chain.Count - 1);
+                    chain.Add(point);
+                }
+                if (chain.Count > 0) chain.RemoveAt(chain.Count - 1);
+                return chain;
+            }
+            List<double[]> first = Half(sorted);
+            Array.Reverse(sorted);
+            List<double[]> second = Half(sorted);
+            var hull = new List<double[]>(first);
+            hull.AddRange(second);
+            if (hull.Count < 3)
+            {
+                for (int i = 0; i < n; i++) result[i] = 1;
+                return result;
+            }
+            for (int k = 0; k < n; k++)
+            {
+                double[] point = points[k];
+                double furthest = 1;
+                for (int index = 0; index < hull.Count; index++)
+                {
+                    double[] a = hull[index], b = hull[(index + 1) % hull.Count];
+                    double e0 = b[0] - a[0], e1 = b[1] - a[1];
+                    double facing = point[0] * e1 - point[1] * e0;
+                    if (Math.Abs(facing) < 1e-12) continue;
+                    double along = (a[0] * point[1] - a[1] * point[0]) / facing;
+                    if (along < -1e-9 || along > 1 + 1e-9) continue;
+                    furthest = Math.Max(furthest, (a[0] * e1 - a[1] * e0) / facing);
+                }
+                result[k] = furthest;
+            }
+            return result;
+        }
+
+        private static int Compare(double[] a, double[] b)
+        {
+            double d = a[0] - b[0];
+            if (d != 0) return d > 0 ? 1 : -1;
+            d = a[1] - b[1];
+            return d > 0 ? 1 : d < 0 ? -1 : 0;
+        }
+
+        private static double Cross(double[] o, double[] a, double[] b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+
+        /// <summary>How far a point lies above a ring's own plane (m), up being the way `axis` runs: loftbody.js heightOverRing.</summary>
+        internal static double HeightOverRing(in D3 point, FitRing ring, in D3 axis)
+        {
+            D3 normal = D3.Normalize(D3.Cross(ring.DepthAxis, ring.WidthAxis));
+            return D3.Dot(D3.Sub(point, ring.Center), normal) * Sign(D3.Dot(normal, axis));
+        }
+
+        /// <summary>The legs of a garment reach no higher than its waist (loftbody.js holdLegsUnderWaist :4335).</summary>
+        private static void HoldLegsUnderWaist(FitContext ctx)
+        {
+            FitMesh mesh = ctx.Mesh;
+            var waists = new Dictionary<string, FitRing>();
+            foreach (int vertex in ctx.ShareVertices)
+            {
+                FitShare s = ctx.Shares[vertex];
+                if (s.Name != "trunk") continue;
+                string cloth = mesh.Colors[vertex];
+                if (!waists.TryGetValue(cloth, out FitRing w) || s.Ring.T > w.T) waists[cloth] = s.Ring;
+            }
+            foreach (int vertex in ctx.ShareVertices)
+            {
+                FitShare s = ctx.Shares[vertex];
+                if (!s.Name.Contains("Thigh") || !waists.TryGetValue(mesh.Colors[vertex], out FitRing waist)) continue;
+                D3 normal = D3.Normalize(D3.Cross(waist.DepthAxis, waist.WidthAxis));
+                double over = HeightOverRing(mesh.P(vertex), waist, ctx.Trunk.Axis);
+                if (over <= 0) continue;
+                D3 down = D3.Scale(normal, -over * Sign(D3.Dot(normal, ctx.Trunk.Axis)));
+                mesh.SetP(vertex, D3.Add(mesh.P(vertex), down));
+                mesh.SetW(vertex, D3.Add(mesh.W(vertex), down));
+            }
+        }
+    }
+}

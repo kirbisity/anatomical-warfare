@@ -61,6 +61,7 @@ namespace Hacs.Viewer.Editor
                 .Select(AssetDatabase.LoadAssetAtPath<TextAsset>).ToArray();
             viewer.Configure(replays, material, skinMaterial, camera, propMaterial, weaponMeshes);
             viewer.ConfigurePlaces(MaterialAt(GroundMaterialPath, "Hacs/Ground"), MaterialAt(OverlayMaterialPath, "Hacs/Overlay"), MaterialAt(SkyMaterialPath, "Hacs/Sky"));
+            viewer.ConfigureEnv(new[] { Shader.Find("Hacs/SkyEnv"), Shader.Find("Hacs/EnvPost"), Shader.Find("Hacs/SteelCube") });
             viewer.ConfigureHorses(MaterialAt(HorseMaterialPath, BattleViewer.HorseShader));
             // (slice G5a: the photo heads' materials; the crowd's painted one is the same shader with _PAINTED)
             Material faceMaterial = MaterialAt(FaceMaterialPath, BattleViewer.FaceShader);

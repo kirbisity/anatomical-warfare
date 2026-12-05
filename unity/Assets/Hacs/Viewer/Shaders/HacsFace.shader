@@ -48,11 +48,11 @@ Shader "Hacs/Face"
     {
         Tags { "RenderType" = "Opaque" }
         CGPROGRAM
-        #pragma surface surf HacsSkin vertex:vert addshadow fullforwardshadows
+        #pragma surface surf HacsSkin vertex:vert addshadow fullforwardshadows finalcolor:hacsFinal exclude_path:deferred exclude_path:prepass
         #pragma multi_compile_instancing
         #pragma multi_compile _ _PAINTED
         #pragma target 3.5
-        #include "UnityPBSLighting.cginc"
+        #include "HacsEnvLit.cginc"
 
         sampler2D _MainTex, _Relief, _Rough, _Fine, _Detail, _Wrinkle, _Pores;
         float4 _Color;
@@ -66,7 +66,11 @@ Shader "Hacs/Face"
         {
             float2 uv_MainTex;
             float4 color : COLOR;
+            float3 worldPos;
         };
+
+        // the official look's haze (HacsEnvLit.cginc; the classic look: unchanged)
+        void hacsFinal(Input IN, SurfaceOutputStandard o, inout fixed4 color) { HACS_FINAL(color, IN.worldPos); }
 
         // PHOTO_ATLAS
         static const float EyeU = 0.0668, EyeRow = 0.44, MouthRow = 0.70;
@@ -126,6 +130,8 @@ Shader "Hacs/Face"
         void LightingHacsSkin_GI(SurfaceOutputStandard s, UnityGIInput data, inout UnityGI gi)
         {
             LightingStandard_GI(s, data, gi);
+            // the official look: the page's light probe (three r128: irradiance / pi times the albedo), as the other skins have it
+            if (uHacsLook > 0.5) gi.indirect.diffuse = HacsProbeIrradiance(s.Normal) / UNITY_PI * s.Occlusion;
         #ifndef _PAINTED
             gi.indirect.diffuse *= _Fill;
         #endif
