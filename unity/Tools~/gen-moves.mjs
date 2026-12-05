@@ -24,7 +24,9 @@ const CLASS_NAMES = { 'MOVES.*': 'MoveSpec', 'MOVES.*.from': 'MovePlace', 'MOVES
 // Keys of two types: key -> [text field, flag field] (a string, or a boolean).
 const MIXED = { 'MOVES.*.hilt': ['HiltText', 'HiltFlag'] };
 
-const pascal = (key) => key[0].toUpperCase() + key.slice(1);
+// Keys whose PascalCase is a name the source scan bans (`\bSingle\b`: System.Single): the field is JsSingle (STYLES.*.single, a style key).
+const FIELD_NAMES = { single: 'JsSingle' };
+const pascal = (key) => FIELD_NAMES[key] ?? key[0].toUpperCase() + key.slice(1);
 const isNum = (v) => typeof v === 'number' || (v !== null && typeof v === 'object' && !Array.isArray(v) && '$number' in v);
 const kindOf = (v) => (isNum(v) ? 'number' : v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
 

@@ -420,7 +420,7 @@ namespace Hacs.Sim
         public StyleWeaponGuard WeaponGuard;
         public string Grip;
         public string OffWeapon;
-        public string Single;
+        public string JsSingle;
         public StyleOffGuard OffGuard;
         public StyleRiposte Riposte;
         public double? RangeInside;
@@ -485,7 +485,7 @@ namespace Hacs.Sim
                     case "weaponGuard": r.WeaponGuard = StyleWeaponGuard.Read(v); break;
                     case "grip": r.Grip = v.Text(); break;
                     case "offWeapon": r.OffWeapon = v.Text(); break;
-                    case "single": r.Single = v.Text(); break;
+                    case "single": r.JsSingle = v.Text(); break;
                     case "offGuard": r.OffGuard = StyleOffGuard.Read(v); break;
                     case "riposte": r.Riposte = StyleRiposte.Read(v); break;
                     case "rangeInside": r.RangeInside = v.Number(); break;

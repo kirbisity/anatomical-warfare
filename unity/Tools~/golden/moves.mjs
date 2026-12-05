@@ -56,12 +56,9 @@ const follows = [0.1, 0.35, 0];
 const strikes = [];
 let n = 0;
 const strikeRow = (move, label, t) => {
-  const aim = aims[n % aims.length];
-  const body = n % bodies.length;
-  const form = n % forms.length;
-  const follow = n % follows.length;
+  const [aim, body, form, follow] = [n % aims.length, n % bodies.length, n % forms.length, n % follows.length];
   n += 1;
-  strikes.push(`${label}|${f64(t)}|${n % aims.length === 0 ? aims.length - 1 : (n - 1) % aims.length}|${body}|${form}|${follow}|${shown(strikeTargets(move, t, aim, bodies[body], follows[follow], forms[form]))}`);
+  strikes.push(`${label}|${f64(t)}|${aim}|${body}|${form}|${follow}|${shown(strikeTargets(move, t, aims[aim], bodies[body], follows[follow], forms[form]))}`);
 };
 for (const name of moveNames) {
   const move = MOVES[name];
@@ -150,15 +147,15 @@ writeGolden('moves', {
   pointRoom: f64(POINT_ROOM.deadFrom),
   movesFor: [...styleNames, 'nonesuch', ''].map((style) => ({ style, out: movesFor(style) })),
   tapAttacks: [...styleNames, 'nonesuch', ''].map((style) => ({ style, out: tapAttacks(style) })),
-  strikeInputs: { bodies: bodies.map((body) => leaves(body)), forms: forms.map((form) => (form === null ? [] : leaves(form))), aims: aims.map((aim) => aim.map(f64)), follows: follows.map(f64), synthetic },
+  strikeInputs: { bodies, forms, aims: aims.map((aim) => aim.map(f64)), follows: follows.map(f64), synthetic },
   strikeTargets: strikes,
-  rangeInputs: { weapons: weapons.map((weapon) => (weapon === null ? null : leaves(weapon))), moves: rangeMoves.map((move) => leaves(move)) },
+  rangeInputs: { weapons, moves: rangeMoves },
   moveRange: ranges,
-  blowSideInputs: sides.map((spec) => leaves(spec)),
+  blowSideInputs: sides,
   blowSide: blowSides,
-  pointRoomInputs: pointRooms.map(([fighter, man]) => ({ fighter: leaves(fighter), man: leaves(man) })),
+  pointRoomInputs: pointRooms.map(([fighter, man]) => ({ fighter, man })),
   pointRoomOf: pointRooms.map(([fighter, man]) => tell(pointRoomOf(fighter, man))),
-  mirrored: mirrorChanges.map(([base, change]) => ({ base, change: leaves(change), out: leaves(mirrored(MOVES[base], change)) })),
+  mirrored: mirrorChanges.map(([base, change]) => ({ base, change, out: leaves(mirrored(MOVES[base], change)) })),
   tapMirror: Object.fromEntries(mirrorNames.map((name) => [name, mirroredOf(name)])),
   tapAngled: Object.fromEntries(thrusts.flatMap((name) => [1, -1].map((side) => [`${name}/${side}`, leaves(tapAngled(name, MOVES[name], side))]))),
   fellowNames,
