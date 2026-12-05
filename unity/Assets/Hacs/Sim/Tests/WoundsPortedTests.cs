@@ -169,6 +169,8 @@ namespace Hacs.Sim.Tests
                 ("ArmourWearFns.WearArmour (armourwear.js: wear.fallenRow)", typeof(ArmourWear), "fallenRow"),
                 ("Wounding.RegisterWeaponImpact's CensusGap (physics.js:10479 the assisted deflect)", typeof(SimEvent), "assisted"),
                 ("Lodge.Barbed (lodge.js lodgeBlade: spec.barbed, no weapon has it)", typeof(WeaponSpec), "barbed"),
+                ("RootsFeetPlaceholders.Ear at the wounds' sound sites (physics.js:10212, :10484, :10833, :10910, :10997, :11292, :11800, :11902, "
+                    + "moveDebris's clatter)", typeof(World), "ear"),
             };
             // (The reflection finds a key the census does declare, read through the same rule: the tripwire can trip.)
             Assert.That(FieldOfKey(typeof(Fighter), "halves"), Is.EqualTo("Halves"));
@@ -180,6 +182,34 @@ namespace Hacs.Sim.Tests
                 if (field != null) declared.Add(standIn.On.Name + "." + standIn.Key + " is declared (" + field + "): replace " + standIn.StandIn + " with the field");
             }
             Assert.That(declared, Is.Empty);
+        }
+
+        /// <summary>
+        /// What the stand-ins read: the value JS gets from a key no world the census saw holds. fighter.coldHarm is undefined, which bodyHarm
+        /// reads as `(fighter.coldHarm || 0)`: 0. finisher.mode and punch.finisher.zone are undefined: null. world.ear and spec.barbed are
+        /// undefined: falsy. If one of these changes, the port reads a value JS never did. (The stand-ins are internal or private, so the test
+        /// reaches them by name.)
+        /// </summary>
+        [Test]
+        public void TheCensusStandInsReadAsAbsent()
+        {
+            System.Type pending = typeof(Wounding).Assembly.GetType("Hacs.Sim.Physics.WoundsPending", true);
+            Assert.That(StandIn(pending, "ColdHarm", new Fighter()), Is.EqualTo(0.0), "fighter.coldHarm");
+            Assert.That(StandIn(pending, "FinisherMode", new Finisher()), Is.Null, "fighter.finisher.mode");
+            Assert.That(StandIn(pending, "FinisherZone", new PunchFinisher()), Is.Null, "punch.finisher.zone");
+            Assert.That(StandIn(typeof(Lodge), "Barbed", T.Weapons.Weapons["torch"]), Is.EqualTo(false), "weapon.spec.barbed");
+            System.Type roots = typeof(Wounding).Assembly.GetType("Hacs.Sim.Physics.RootsFeetPlaceholders", true);
+            Assert.That(StandIn(roots, "Ear", new World()), Is.EqualTo(false), "world.ear");
+        }
+
+        /// <summary>The static stand-in `name` of `on` (public or not) called with `argument`.</summary>
+        private static object StandIn(System.Type on, string name, object argument)
+        {
+            System.Reflection.MethodInfo method = on.GetMethod(name,
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic,
+                null, new[] { argument.GetType() }, null);
+            Assert.That(method, Is.Not.Null, on.Name + "." + name + "(" + argument.GetType().Name + ")");
+            return method.Invoke(null, new[] { argument });
         }
 
         /// <summary>The public field of `type` the codec binds to JS key `key` ([Js] key, else the name camelCased), or null.</summary>
