@@ -399,14 +399,15 @@ namespace Hacs.Sim.Tests
                 case "handling": return w.Handling == null;
                 case "charges": return w.Charges == null;
                 case "colour": return w.Colour == null;
-                case "edge": return w.Edge.Kind == JsKind.Undefined;
+                // (edge and saddled: typed once E1's widened census saw their values, a number and an object.)
+                case "edge": return w.Edge == null;
                 case "dulled": return w.Dulled.Kind == JsKind.Undefined;
                 case "spent": return w.Spent == null;
                 case "draw": return w.Draw == null;
                 case "facing": return w.Facing == null;
                 case "rope": return w.Rope.Kind == JsKind.Undefined;
                 case "wear": return w.Wear == null;
-                case "saddled": return w.Saddled.Kind == JsKind.Undefined;
+                case "saddled": return w.Saddled == null;
                 default: return false;
             }
         }

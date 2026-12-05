@@ -60,29 +60,40 @@ const S = fromCensus ? null : await loadSource();
 const census = fromCensus ? Census.fromJSON(JSON.parse(readFileSync(fromCensus, 'utf8'))) : new Census();
 const ran = [];
 let current = null;
+// A man cut through the trunk is two `halves`, each Object.create(him) (physics.js:9996 trunkHalf): no snapshot holds that
+// (simsnapshot.js:60 throws; E1 source finding), so a root that holds one (the world's men, or the engine's bodies, which keep the
+// last fight's men until the next step) is not walked; the fight records how many walks it skipped.
+const halved = (root) => [...root.world.fighters, ...(root.engine?.physics?.bodies ?? [])].some((body) => body?.halves?.length);
+function walk(root) {
+  if (halved(root)) {
+    if (current) current.skipped += 1;
+    return;
+  }
+  census.walk(root);
+}
 globalThis.__hacsProbe = (edge, level, phase, world, locals) => {
   const fight = current;
   if (!fight || world !== fight.world) return;
   if (edge === 'after' && level === 'step' && phase === 'end') {
     fight.steps += 1;
-    if (fight.steps % fight.every === 0) census.walk(probeRoot(world, 'step', locals(), FIELDS));
+    if (fight.steps % fight.every === 0) walk(probeRoot(world, 'step', locals(), FIELDS));
     return;
   }
   const boundary = fight.phaseSteps.includes(fight.steps + 1) && (level === 'step' || fight.substeps);
   const transient = edge === 'before' && ((phase === 'impulses' && world.pendingImpulses.length) || (phase === 'crashQueue' && world.crashQueued?.length));
-  if (boundary || transient) census.walk(probeRoot(world, level, locals?.(), FIELDS));
+  if (boundary || transient) walk(probeRoot(world, level, locals?.(), FIELDS));
 };
 for (const fight of fromCensus ? [] : corpus(S)) {
   if (only && !fight.key.startsWith(only)) continue;
   const big = /^battle:(sarhu600|wokou400)|^custom/.test(fight.key);
   const battle = /^(battle|scenario):/.test(fight.key);
   const world = runFight(S, fight, (made) => {
-    current = { world: made, steps: 0, every: big ? 300 : battle ? 60 : 10, phaseSteps: big ? [] : [1, 301], substeps: !battle };
-    census.walk(probeRoot(made, 'between', undefined, FIELDS));
+    current = { world: made, steps: 0, every: big ? 300 : battle ? 60 : 10, phaseSteps: big ? [] : [1, 301], substeps: !battle, skipped: 0 };
+    walk(probeRoot(made, 'between', undefined, FIELDS));
   });
-  census.walk(probeRoot(world, 'between', undefined, FIELDS));
-  ran.push({ fight: fight.key, steps: current.steps });
-  process.stderr.write(`census: ${fight.key} ${current.steps} steps\n`);
+  walk(probeRoot(world, 'between', undefined, FIELDS));
+  ran.push({ fight: fight.key, steps: current.steps, ...(current.skipped ? { skippedWalks: current.skipped } : {}) });
+  process.stderr.write(`census: ${fight.key} ${current.steps} steps${current.skipped ? ` (${current.skipped} walks skipped: a man cut in halves)` : ''}\n`);
   current = null;
 }
 
@@ -467,7 +478,29 @@ for (const cls of order) {
     fields.push({ key, name: pascal(key), type: added.type, attrs: ['Js(Optional = true)'], seen: `never (ADDED: ${added.why})`, integer: false, init: '', note: 'COMPILE-ONLY (ADDED): never in the census; E1 adds an animal or robot fight to the corpus' });
     addedKeys.push({ path: `${path}.${key}`, type: added.type, why: added.why, compileOnly: 'until the census sees it: E1 adds an animal or robot fight to the corpus' });
   }
-  classes.push({ name, path, labels: cls.labels, instances: cls.visits, fields });
+  classes.push({ name, path, labels: cls.labels, instances: cls.visits, fields, orders: keyOrdersOf(cls, path, fields) });
+}
+
+/**
+ * A class whose key order the source picks by a key's value (shape-overrides KEY_ORDERS: an event's `kind`): per value, every order
+ * the census saw, most seen first, each key marked as the source wrote it nullish there (`:u` undefined, `:n` null, `:b` either);
+ * [JsKeyOrders] (SnapshotCodec: a new object writes its kind's order). Null for any other class.
+ */
+function keyOrdersOf(cls, path, fields) {
+  const by = OVERRIDES.KEY_ORDERS[path];
+  if (!by) return null;
+  if (!cls.orders) throw new Error(`gen-shape: KEY_ORDERS ${path}: the census has no key orders there (rerun the census)`);
+  if (!fields.some((field) => field.key === by)) throw new Error(`gen-shape: KEY_ORDERS ${path} by ${by}: no such key`);
+  const out = [];
+  for (const kind of [...cls.orders.keys()].sort()) {
+    const { orders, nullish } = cls.orders.get(kind);
+    const sorted = [...orders].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+    for (const [order] of sorted) {
+      const marked = order.split(',').map((key) => (nullish[key] ? `${key}:${nullish[key][0]}` : key)).join(',');
+      out.push(kind, marked);
+    }
+  }
+  return { by, pairs: out };
 }
 
 // A named class the corpus never showed one object of: declared without fields (the hand-written Engine types refer to it), listed
@@ -520,6 +553,10 @@ for (const group of GROUPS) {
     // The order a new object writes its keys in: the census' (SnapshotCodec; partials' declaration order is not defined).
     for (const field of cls.fields) if (!/^[\w$]+$/.test(field.key)) throw new Error(`gen-shape: ${cls.path}.${field.key}: a record key that [JsKeys] cannot list`);
     if (cls.fields.length) lines.push(`    [JsKeys("${cls.fields.map((field) => field.key).join(',')}")]`);
+    if (cls.orders) {
+      lines.push(`    [JsKeyOrders("${cls.orders.by}",`);
+      for (let i = 0; i < cls.orders.pairs.length; i += 2) lines.push(`        "${cls.orders.pairs[i]}", "${cls.orders.pairs[i + 1]}"${i + 2 < cls.orders.pairs.length ? ',' : ')]'}`);
+    }
     lines.push(`    public sealed partial class ${cls.name}`);
     lines.push('    {');
     for (const field of cls.fields) {

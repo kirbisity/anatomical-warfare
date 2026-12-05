@@ -5,7 +5,8 @@
 // alike), so a row is one where it is the table object key for key and value for value, through every row below it, with the sharing the
 // same (two rows never one object, one row never two). Among table objects equal to one another (none of the WEAPONS, but small leaves can
 // be), a row takes the first in the tables' order that no other row holds: which of two equal objects a row is cannot be told from the
-// record, and nothing compares those by reference that a load could change (a known limit, PARITY E1).
+// record, and nothing compares those by reference that a load could change (a known limit, PARITY E1). A mutable record's rows (body
+// inputs) are never bound: the source copies a table's inputs before it changes them, so the world holds none of the tables' own.
 using System;
 using System.Collections;
 using System.Collections.Generic;

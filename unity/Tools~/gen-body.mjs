@@ -36,11 +36,13 @@ await generateModule({
   // against the census of the state; cast.js and normaliseInputs make them).
   samples: {
     BodyBuild: { shoulder: { hanging: 1, level: 1, overhead: 1 } },
-    BodyInputs: { training: 1, bodyFat: 0.1, aptitude: 1, rankUnit: 'unit', polity: 'polity', simple: true, rosterKey: 'key' },
+    // (The levels' casts, E1's widened corpus: `footStyle` loadout.js:211 a rider's foot weapon; `arms` loadout.js:262 { second, third };
+    // an outfit's `sash`, `horse`, `courage`, `frenzy` and a badge's `border`, `tabard`: scenarios.js's sides.)
+    BodyInputs: { training: 1, bodyFat: 0.1, aptitude: 1, rankUnit: 'unit', polity: 'polity', simple: true, rosterKey: 'key', footStyle: 'style', arms: { second: 'w', third: 'w' } },
     BodyLook: { hairDealt: true },
     BodyOutfit: {
-      badge: { field: 'f', mark: 'm', color: 'c' }, theme: 't', paint: { part: 'colour' }, colors: { top: 't', bottom: 'b' }, tint: { armor: 'a', lace: 'l' },
-      banner: 'b', crest: { mark: 'm', color: 'c' }, under: 'u', bareHead: true,
+      badge: { field: 'f', mark: 'm', color: 'c', border: 'b', tabard: true }, theme: 't', paint: { part: 'colour' }, colors: { top: 't', bottom: 'b' }, tint: { armor: 'a', lace: 'l' },
+      banner: 'b', crest: { mark: 'm', color: 'c' }, under: 'u', bareHead: true, sash: 's', horse: 'h', courage: 1, frenzy: true,
     },
   },
   mutable: { BodyInputs: { declared: C4A_DECLARED } },

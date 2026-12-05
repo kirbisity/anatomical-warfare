@@ -6,8 +6,8 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Engine
 {
-    /// <summary>world.fighters[]: 324 keys.</summary>
-    [JsKeys("id,corner,body,x,v,prev,invMass,radius,constraints,root,rootVelocity,yaw,move,intent,desired,targets,feet,hitAt,life,state,motorScale,stun,stagger,staggerFor,dazed,dazedFor,downTimer,stamina,bank,concussion,knockdowns,injuries,mixed,footStyle,style,punch,cooldown,guardHigh,slip,defence,rush,clinch,legDamage,damage,damageVersion,broken,limp,knock,stats,contacts,shield,weapon,offWeapon,arena,slot,formation,inFront,wing,shieldPose,shieldOpen,strafe,running,aimAt,focus,goTo,nearestFoe,committed,holdFire,heldAnnounced,pinClock,hurt,hurtFor,weave,carry,detail,unposedAt,poseVelocity,poseOverlapAt,capsuleCache,limitStep,reachBound,crashDv,underStyle,runsUnder,stillFor,outFor,atLimits,strain,trauma,traumaDue,lastHitBy,lastWoundedBy,bleed,bloodLost,gunshot,swappedAt,relievedAt,lean,burning,flameFright,loosed,reloading,pickup,pin,finisher,lowStrike,focusAny,rise,triedRise,riseBudget,restAt,restFor,temperament,seenPunch,reactAt,reacted,stowed,sidearmDrawn,saddleDrawn,bladeMet,severed,severedCapsules,stumbleUntil,pendingArm,vessels,maimShock,maimShockAt,maimFeltAt,cutParts,limbCuts,trunkCut,halves,fractured,groundFight,diedAt,mixFor,slipSide,crawling,crawlPhase,crawlTurn,wornStandard,panicked,panics,goneAt,calmFor,shakyUntil,steadyUntil,paired,couched,net,netted,caught,holding,fellIn,aiOwed,aiEventCursor,aiPickupFor,aiConfidence,adrenaline,fear,artEventCursor,artCharged,throwable,throwing,beltPistol,pistolling,gunCrew,exposure,climbing,ladderPost,rally,aiRetargetAt,aiCombo,aiComboStep,aiComboZone,aiStrategy,aiStrategyFor,aiStrategySince,aiPressure,aiCadence,aiBreather,aiLastGap,aiLastHit,aiBurst,aiRoom,aiGuardSeen,aiPunished,aiFelt,aiDealt,aiCrawlAge,aiCrawlTo,aiEscapeAge,aiEscape,arrows,rounds,holdingShot,aiFleeing,aiFleeSince,aiCharge,mount,quad,display,displayAt,rideYaw,lift,carrier,faceAt,handsDown,pain,cuts,ease,dormant,air,landedAt,spawn,jump,jumpReadyAt,jumpBody,jumpLandedAt,landBruise,crossing,crossed,crossingOwed,tending,worn,unawareUntil,player,overdraw,underFireAt,faintDue,fainted,blackout,faintGrace,suppressed,suppressedAt,flinch,flinchFor,volleyShock,volleyShockAt,riseTries,floored,crawlWeak,crawlRetryAt,wobble,helmetOff,recoilUntil,press,groundSlope,hesitant,contactAt,rage,crawlChosen,runMode,runPose,runSlope,turn,yawWas,gaitBody,gaitAlong,gaitAccel,gaitCarry,walkSpeed,gaitWanted,gaitRun,gaitRunShare,gaitSway,gaitList,gaitHead,gaitLanded,guardHeld,guardUntil,guardLinger,blowRead,windDebt,heat,limbCache,aiStrength,aiWorth,unperceived,ghost,fieldFear,poseOwed,cold,poseFar,waitsFor,blowAt,armourWear,aiBeat,guardUp,guardSince,guardFresh,guardDownAt,aiBind,halfSword,roundedLast,aiStop,diveRollShapes,aiGive,mired,proxyFrom,proxyDirs,proxyAt,proxyEvery,clearMarkKept,waitingAt,focusKeptUntil,seated,joltLost,startle,ride,braceThreat,braceAim,braceCharged,brace,tableDuel,faceFoe,trampledAt,spared,yielded,tableStrength,tableStruck,leaning,fled,rallies")]
+    /// <summary>world.fighters[]: 332 keys.</summary>
+    [JsKeys("id,corner,body,x,v,prev,invMass,radius,constraints,root,rootVelocity,yaw,move,intent,desired,targets,feet,hitAt,life,state,motorScale,stun,stagger,staggerFor,dazed,dazedFor,downTimer,stamina,bank,concussion,knockdowns,injuries,mixed,footStyle,style,punch,cooldown,guardHigh,slip,defence,rush,clinch,legDamage,damage,damageVersion,broken,limp,knock,stats,contacts,shield,weapon,offWeapon,arena,slot,formation,inFront,wing,shieldPose,shieldOpen,strafe,running,aimAt,focus,goTo,nearestFoe,committed,holdFire,heldAnnounced,pinClock,hurt,hurtFor,weave,carry,detail,unposedAt,poseVelocity,poseOverlapAt,capsuleCache,limitStep,reachBound,crashDv,underStyle,runsUnder,stillFor,outFor,atLimits,strain,trauma,traumaDue,lastHitBy,lastWoundedBy,bleed,bloodLost,gunshot,swappedAt,relievedAt,lean,burning,flameFright,loosed,reloading,pickup,pin,finisher,lowStrike,focusAny,rise,triedRise,riseBudget,restAt,restFor,temperament,seenPunch,reactAt,reacted,stowed,sidearmDrawn,saddleDrawn,bladeMet,severed,severedCapsules,stumbleUntil,pendingArm,vessels,maimShock,maimShockAt,maimFeltAt,cutParts,limbCuts,trunkCut,halves,fractured,groundFight,diedAt,mixFor,slipSide,crawling,crawlPhase,crawlTurn,wornStandard,panicked,panics,goneAt,calmFor,shakyUntil,steadyUntil,paired,couched,net,netted,caught,holding,fellIn,aiOwed,aiEventCursor,aiPickupFor,aiConfidence,adrenaline,fear,artEventCursor,artCharged,throwable,throwing,beltPistol,pistolling,gunCrew,exposure,climbing,ladderPost,rally,aiRetargetAt,aiCombo,aiComboStep,aiComboZone,aiStrategy,aiStrategyFor,aiStrategySince,aiPressure,aiCadence,aiBreather,aiLastGap,aiLastHit,aiBurst,aiRoom,aiGuardSeen,aiPunished,aiFelt,aiDealt,aiCrawlAge,aiCrawlTo,aiEscapeAge,aiEscape,arrows,rounds,holdingShot,aiFleeing,aiFleeSince,aiCharge,mount,quad,display,displayAt,rideYaw,lift,carrier,faceAt,handsDown,pain,cuts,ease,dormant,air,landedAt,spawn,jump,jumpReadyAt,jumpBody,jumpLandedAt,landBruise,crossing,crossed,crossingOwed,tending,worn,unawareUntil,player,overdraw,underFireAt,faintDue,fainted,blackout,faintGrace,suppressed,suppressedAt,flinch,flinchFor,volleyShock,volleyShockAt,riseTries,floored,crawlWeak,crawlRetryAt,wobble,helmetOff,recoilUntil,press,groundSlope,hesitant,contactAt,rage,crawlChosen,runMode,runPose,runSlope,turn,yawWas,gaitBody,gaitAlong,gaitAccel,gaitCarry,walkSpeed,gaitWanted,gaitRun,gaitRunShare,gaitSway,gaitList,gaitHead,gaitLanded,guardHeld,guardUntil,guardLinger,blowRead,windDebt,heat,limbCache,aiStrength,aiWorth,unperceived,ghost,fieldFear,poseOwed,cold,poseFar,waitsFor,blowAt,armourWear,aiBeat,guardUp,guardSince,guardFresh,guardDownAt,aiBind,halfSword,roundedLast,aiStop,diveRollShapes,aiGive,mired,proxyFrom,proxyDirs,proxyAt,proxyEvery,clearMarkKept,waitingAt,focusKeptUntil,seated,joltLost,startle,ride,braceThreat,braceAim,braceCharged,brace,tableDuel,faceFoe,trampledAt,spared,yielded,tableStrength,tableStruck,leaning,fled,rallies,wading,alongWall,groundWay,airWas,airSince,airEnd,aiStandUntil,hidden")]
     public sealed partial class Fighter
     {
         public int Id;
@@ -43,7 +43,7 @@ namespace Hacs.Sim.Engine
         public double Knockdowns;
         public List<Injury> Injuries;
         public string Mixed;
-        public JsValue FootStyle = JsValue.Null;
+        public string FootStyle;
         public string Style;
         public Punch Punch;
         public double Cooldown;
@@ -64,11 +64,11 @@ namespace Hacs.Sim.Engine
         public Weapon Weapon;
         public Weapon OffWeapon;
         public Arena Arena;
-        [Js(Undefined = true)] public JsValue Slot;
-        [Js(Undefined = true)] public JsValue Formation;
-        [Js(Undefined = true)] public JsValue InFront;
+        [Js(Undefined = true)] public Slot Slot;
+        [Js(Undefined = true)] public string Formation;
+        [Js(Undefined = true)] public bool? InFront;
         [Js(Undefined = true)] public Wing Wing;
-        [Js(Undefined = true)] public JsValue ShieldPose;
+        public string ShieldPose;
         [Js(Undefined = true)] public double? ShieldOpen;
         [Js(Undefined = true)] public double? Strafe;
         [Js(Undefined = true)] public bool? Running;
@@ -105,9 +105,9 @@ namespace Hacs.Sim.Engine
         [Js(Undefined = true)] public double? Bleed;
         [Js(Undefined = true)] public double? BloodLost;
         [Js(Undefined = true)] public double? Gunshot;
-        [Js(Undefined = true)] public JsValue SwappedAt;
+        [Js(Undefined = true)] public double? SwappedAt;
         [Js(Undefined = true)] public JsValue RelievedAt;
-        [Js(Undefined = true)] public JsValue Lean;
+        [Js(Undefined = true)] public double? Lean;
         [Js(Undefined = true)] public JsValue Burning;
         [Js(Undefined = true)] public JsValue FlameFright;
         [Js(Undefined = true)] public double? Loosed;
@@ -172,8 +172,8 @@ namespace Hacs.Sim.Engine
         [Js(Undefined = true)] public double? Fear;
         [Js(Undefined = true)] public JsValue ArtEventCursor;
         [Js(Undefined = true)] public JsValue ArtCharged;
-        [Js(Undefined = true)] public JsValue Throwable;
-        [Js(Undefined = true)] public JsValue Throwing;
+        [Js(Undefined = true)] public Throwable Throwable;
+        public Throwing Throwing;
         [Js(Undefined = true)] public JsValue BeltPistol;
         [Js(Undefined = true)] public JsValue Pistolling;
         [Js(Undefined = true)] public JsValue GunCrew;
@@ -210,19 +210,19 @@ namespace Hacs.Sim.Engine
         [Js(Undefined = true)] public double? AiFleeSince;
         [Js(Undefined = true)] public JsValue AiCharge;
         public Horse Mount;
-        [Js(Undefined = true)] public JsValue Quad;
-        [Js(Undefined = true)] public JsValue Display;
-        [Js(Undefined = true)] public JsValue DisplayAt;
+        [Js(Undefined = true)] public Quad Quad;
+        public Display Display;
+        [Js(Undefined = true)] public double? DisplayAt;
         [Js(Undefined = true)] public RideYaw RideYaw;
         [Js(Undefined = true)] public double? Lift;
         public double[] Carrier;
         [Js(Undefined = true)] public FaceAt FaceAt;
         [Js(Undefined = true)] public JsValue HandsDown;
         [Js(Undefined = true)] public JsValue Pain;
-        [Js(Undefined = true)] public JsValue Cuts;
+        [Js(Undefined = true)] public double? Cuts;
         [Js(Undefined = true)] public JsValue Ease;
         [Js(Undefined = true)] public bool? Dormant;
-        [Js(Undefined = true)] public JsValue Air;
+        [Js(Undefined = true)] public bool? Air;
         [Js(Undefined = true)] public JsValue LandedAt;
         [Js(Undefined = true)] public JsValue Spawn;
         [Js(Undefined = true)] public JsValue Jump;
@@ -234,8 +234,8 @@ namespace Hacs.Sim.Engine
         public Crossed Crossed;
         [Js(Undefined = true)] public double? CrossingOwed;
         [Js(Undefined = true)] public JsValue Tending;
-        [Js(Undefined = true)] public JsValue Worn;
-        [Js(Undefined = true)] public JsValue UnawareUntil;
+        [Js(Undefined = true)] public double? Worn;
+        [Js(Undefined = true)] public double? UnawareUntil;
         [Js(Undefined = true)] public JsValue Player;
         [Js(Undefined = true)] public bool? Overdraw;
         [Js(Undefined = true)] public double? UnderFireAt;
@@ -257,14 +257,14 @@ namespace Hacs.Sim.Engine
         [Js(Undefined = true)] public HelmetOff HelmetOff;
         [Js(Undefined = true)] public double? RecoilUntil;
         [Js(Undefined = true)] public FighterPress Press;
-        [Js(Undefined = true)] public JsValue GroundSlope;
+        [Js(Undefined = true)] public double[] GroundSlope;
         public Hesitant Hesitant;
         [Js(Undefined = true)] public double? ContactAt;
         [Js(Undefined = true)] public JsValue Rage;
         [Js(Undefined = true)] public bool? CrawlChosen;
         [Js(Undefined = true)] public JsValue RunMode;
         [Js(Undefined = true)] public double? RunPose;
-        [Js(Undefined = true)] public JsValue RunSlope;
+        [Js(Undefined = true)] public double? RunSlope;
         [Js(Undefined = true)] public double? Turn;
         [Js(Undefined = true)] public double? YawWas;
         [Js(Undefined = true)] public GaitBody GaitBody;
@@ -334,6 +334,14 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public double? Leaning;
         [Js(Optional = true)] public bool? Fled;
         [Js(Optional = true)] public double? Rallies;
+        [Js(Optional = true)] public Wading Wading;
+        [Js(Optional = true)] public AlongWall AlongWall;
+        [Js(Optional = true)] public GroundWay GroundWay;
+        [Js(Optional = true)] public bool? AirWas;
+        [Js(Optional = true)] public double? AirSince;
+        [Js(Optional = true)] public double? AirEnd;
+        [Js(Optional = true)] public double? AiStandUntil;
+        [Js(Optional = true)] public bool? Hidden;
     }
 
     /// <summary>world.fighters[].intent: 34 keys.</summary>
@@ -351,9 +359,9 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public double[] BladeDir;
         [Js(Optional = true)] public List<string> WeaponArms;
         [Js(Optional = true)] public string OffArm;
-        [Js(Optional = true)] public double[] RHand;
+        [Js(Optional = true, Undefined = true)] public double[] RHand;
         [Js(Optional = true)] public bool? TwoHanded;
-        [Js(Optional = true)] public double[] LHand;
+        [Js(Optional = true, Undefined = true)] public double[] LHand;
         [Js(Optional = true)] public double? WeaponReach;
         [Js(Optional = true)] public string PolearmRear;
         [Js(Optional = true)] public bool? WindingUp;
@@ -510,14 +518,14 @@ namespace Hacs.Sim.Engine
         [Js(Undefined = true)] public Handling Handling;
         [Js(Undefined = true)] public double? Charges;
         [Js(Undefined = true)] public string Colour;
-        [Js(Undefined = true)] public JsValue Edge;
+        [Js(Undefined = true)] public double? Edge;
         [Js(Undefined = true)] public JsValue Dulled;
         [Js(Undefined = true)] public bool? Spent;
         [Js(Undefined = true)] public double? Draw;
         [Js(Undefined = true)] public double[] Facing;
         public JsValue Rope;
         [Js(Undefined = true)] public Wear Wear;
-        [Js(Undefined = true)] public JsValue Saddled;
+        [Js(Undefined = true)] public Saddled Saddled;
         public string Make;
         public bool Lit;
         [Js(Optional = true, Undefined = true)] public double? ChokeLead;
@@ -529,6 +537,14 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true, Undefined = true)] public WeaponSpec GripSpec;
         [Js(Optional = true, Undefined = true)] public double? OffSide;
         [Js(Optional = true, Undefined = true)] public double? BraceLead;
+    }
+
+    /// <summary>world.fighters[].slot: 2 keys.</summary>
+    [JsKeys("ahead,across")]
+    public sealed partial class Slot
+    {
+        public double Ahead;
+        public double Across;
     }
 
     /// <summary>world.fighters[].wing: 2 keys.</summary>
@@ -559,12 +575,13 @@ namespace Hacs.Sim.Engine
         public double T;
     }
 
-    /// <summary>world.fighters[].pin: 2 keys.</summary>
-    [JsKeys("target,locked")]
+    /// <summary>world.fighters[].pin: 3 keys.</summary>
+    [JsKeys("target,locked,biteAt")]
     public sealed partial class Pin
     {
         public double Target;
         public Sided<bool> Locked;
+        [Js(Optional = true)] public double? BiteAt;
     }
 
     /// <summary>world.fighters[].finisher: 18 keys.</summary>
@@ -639,6 +656,26 @@ namespace Hacs.Sim.Engine
         public string Colour;
     }
 
+    /// <summary>world.fighters[].throwable: 2 keys.</summary>
+    [JsKeys("kind,left")]
+    public sealed partial class Throwable
+    {
+        public string Kind;
+        public double Left;
+    }
+
+    /// <summary>world.fighters[].throwing: 6 keys.</summary>
+    [JsKeys("kind,hand,t,mark,lit,released")]
+    public sealed partial class Throwing
+    {
+        public string Kind;
+        public string Hand;
+        public double T;
+        public double[] Mark;
+        public double Lit;
+        public bool Released;
+    }
+
     /// <summary>world.fighters[].exposure: 2 keys.</summary>
     [JsKeys("at,value")]
     public sealed partial class Exposure
@@ -697,6 +734,27 @@ namespace Hacs.Sim.Engine
     {
         public double Sum;
         public double Count;
+    }
+
+    /// <summary>world.fighters[].quad: 3 keys.</summary>
+    [JsKeys("up,gait,hands")]
+    public sealed partial class Quad
+    {
+        public double Up;
+        public string Gait;
+        public Sided<Hand> Hands;
+    }
+
+    /// <summary>world.fighters[].display: 6 keys.</summary>
+    [JsKeys("kind,t,seconds,side,at,upright")]
+    public sealed partial class Display
+    {
+        public string Kind;
+        public double T;
+        public double Seconds;
+        public double Side;
+        public double At;
+        public bool Upright;
     }
 
     /// <summary>world.fighters[].rideYaw: 2 keys.</summary>
@@ -992,18 +1050,23 @@ namespace Hacs.Sim.Engine
         public SeatedReach Reach;
     }
 
-    /// <summary>world.fighters[].ride: 8 keys.</summary>
-    [JsKeys("phase,plan,holdUntil,made,since,passes,flank,pick")]
+    /// <summary>world.fighters[].ride: 13 keys.</summary>
+    [JsKeys("phase,plan,holdUntil,made,since,passes,flank,pick,shotAt,nearest,away,awayUntil,awayHeading")]
     public sealed partial class Ride
     {
         public string Phase;
         public RidePlan Plan;
         public double HoldUntil;
-        public double Made;
-        public double Since;
-        public double Passes;
-        public Flank Flank;
+        [Js(Optional = true)] public double? Made;
+        [Js(Optional = true)] public double? Since;
+        [Js(Optional = true)] public double? Passes;
+        [Js(Optional = true)] public Flank Flank;
         [Js(Optional = true)] public string Pick;
+        [Js(Optional = true)] public double? ShotAt;
+        [Js(Optional = true)] public double? Nearest;
+        [Js(Optional = true)] public bool? Away;
+        [Js(Optional = true)] public double? AwayUntil;
+        [Js(Optional = true)] public double? AwayHeading;
     }
 
     /// <summary>world.fighters[].brace: 4 keys.</summary>
@@ -1039,6 +1102,36 @@ namespace Hacs.Sim.Engine
     {
         public string Style;
         public double Value;
+    }
+
+    /// <summary>world.fighters[].wading: 6 keys.</summary>
+    [JsKeys("gear,base,set,drag,act,mud")]
+    public sealed partial class Wading
+    {
+        public GearTraits Gear;
+        public Base Base;
+        public Set Set;
+        public Drag Drag;
+        public double Act;
+        public bool Mud;
+    }
+
+    /// <summary>world.fighters[].alongWall: 2 keys.</summary>
+    [JsKeys("wall,way")]
+    public sealed partial class AlongWall
+    {
+        public Wall Wall;
+        public double Way;
+    }
+
+    /// <summary>world.fighters[].groundWay: 4 keys.</summary>
+    [JsKeys("goal,at,since,until")]
+    public sealed partial class GroundWay
+    {
+        public double[] Goal;
+        public JsValue At = JsValue.Null;
+        public double Since;
+        public double Until;
     }
 
     /// <summary>world.fighters[].body.gear: 45 keys.</summary>
@@ -1078,7 +1171,7 @@ namespace Hacs.Sim.Engine
         public string HelmFace;
         public string Sidearm;
         public string Saddle;
-        public JsValue Throwable = JsValue.Null;
+        public string Throwable;
         public JsValue Pistol = JsValue.Null;
         public OutfitMounted Mounted;
         public bool Unarmed;
@@ -1109,13 +1202,13 @@ namespace Hacs.Sim.Engine
     {
         public double Lean;
         public double Fat;
-        public double Weight;
+        [Js(Optional = true)] public double? Weight;
         public double BodyFat;
         public double Bmi;
         public double Rmr;
         public double Tdee;
-        public double Weeks;
-        public JsValue Capped = JsValue.Null;
+        [Js(Optional = true)] public double? Weeks;
+        [Js(Optional = true)] public JsValue Capped;
     }
 
     /// <summary>world.fighters[].body.aged: 7 keys.</summary>
@@ -1257,8 +1350,8 @@ namespace Hacs.Sim.Engine
         public bool Clear;
     }
 
-    /// <summary>world.fighters[].weapon.handling (also world.fighters[].offWeapon.handling): 6 keys.</summary>
-    [JsKeys("canHold,holdLoad,speed,draw,drawTime,drawEnergy")]
+    /// <summary>world.fighters[].weapon.handling (also world.fighters[].offWeapon.handling): 8 keys.</summary>
+    [JsKeys("canHold,holdLoad,speed,draw,drawTime,drawEnergy,canSpan,reloadSeconds")]
     public sealed partial class Handling
     {
         public bool CanHold;
@@ -1267,6 +1360,16 @@ namespace Hacs.Sim.Engine
         public double Draw;
         public double DrawTime;
         [Js(Optional = true)] public double? DrawEnergy;
+        [Js(Optional = true)] public bool? CanSpan;
+        [Js(Optional = true)] public double? ReloadSeconds;
+    }
+
+    /// <summary>world.fighters[].weapon.saddled: 2 keys.</summary>
+    [JsKeys("spec,handling")]
+    public sealed partial class Saddled
+    {
+        public WeaponSpec Spec;
+        public Handling Handling;
     }
 
     /// <summary>world.fighters[].weapon.grip: 2 keys.</summary>
@@ -1439,6 +1542,47 @@ namespace Hacs.Sim.Engine
         public double At;
     }
 
+    /// <summary>world.fighters[].wading.base: 2 keys.</summary>
+    [JsKeys("foot,accel")]
+    public sealed partial class Base
+    {
+        public double Foot;
+        public double Accel;
+    }
+
+    /// <summary>world.fighters[].wading.set: 2 keys.</summary>
+    [JsKeys("foot,accel")]
+    public sealed partial class Set
+    {
+        public double Foot;
+        public double Accel;
+    }
+
+    /// <summary>world.fighters[].wading.drag: 5 keys.</summary>
+    [JsKeys("depth,foot,accel,act,viscosity")]
+    public sealed partial class Drag
+    {
+        public double Depth;
+        public double Foot;
+        public double Accel;
+        public double Act;
+        public double Viscosity;
+    }
+
+    /// <summary>world.fighters[].alongWall.wall (also world.walkFields.blue.grid.works.walls[]): 8 keys.</summary>
+    [JsKeys("a,b,u,length,height,kind,cover,screenHeight")]
+    public sealed partial class Wall
+    {
+        public double[] A;
+        public double[] B;
+        public double[] U;
+        public double Length;
+        public double Height;
+        public string Kind;
+        public JsValue Cover = JsValue.Null;
+        public double ScreenHeight;
+    }
+
     /// <summary>world.fighters[].body.gear.cover: 7 keys.</summary>
     [JsKeys("armor,fists,hands,feet,also,head,aventail")]
     public sealed partial class Cover
@@ -1497,6 +1641,14 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public bool? Neck;
     }
 
+    /// <summary>world.fighters[].quad.hands&lt;&gt; (also world.fighters[].quad.hands.l, world.fighters[].quad.hands.r): 2 keys.</summary>
+    [JsKeys("planted,step")]
+    public sealed partial class Hand
+    {
+        public double[] Planted;
+        public HandStep Step;
+    }
+
     /// <summary>world.fighters[].armourWear.spots&lt;&gt; (also world.fighters[].armourWear.spots.trunk|trunk|2|0, world.fighters[].armourWear.spots.trunk|trunk|3|5, world.fighters[].armourWear.spots.trunk|trunk|2|5): 4 keys.</summary>
     [JsKeys("wear,blows,construction,piece")]
     public sealed partial class Spot
@@ -1536,6 +1688,16 @@ namespace Hacs.Sim.Engine
         public double Lift;
         public double From;
         public double Until;
+        public double Seconds;
+    }
+
+    /// <summary>world.fighters[].quad.hands&lt;&gt;.step (also world.fighters[].quad.hands.l.step, world.fighters[].quad.hands.r.step): 4 keys.</summary>
+    [JsKeys("from,to,t,seconds")]
+    public sealed partial class HandStep
+    {
+        public double[] From;
+        public double[] To;
+        public double T;
         public double Seconds;
     }
 }

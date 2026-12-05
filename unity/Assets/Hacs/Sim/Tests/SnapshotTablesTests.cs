@@ -116,6 +116,28 @@ namespace Hacs.Sim.Tests
             Assert.That(inputs.HeightCm, Is.EqualTo(d.HeightCm));
         }
 
+        /// <summary>
+        /// An event C# makes (no remembered row) writes its keys as the source's literal for its kind does, a key it writes holding
+        /// undefined or null so ([JsKeyOrders], item 4): every event of the duel at step 300, copied field for field into a new SimEvent,
+        /// saves as the record.
+        /// </summary>
+        [Test]
+        public void ANewEventWritesItsKindsKeyOrder()
+        {
+            SnapshotDoc doc = SnapshotDoc.Parse(File.ReadAllText(Path.Combine(ProbeDir, "duel", "step300", "world.json")));
+            var codec = new SnapshotCodec();
+            World world = codec.Load(doc);
+            Assert.That(world.Events.Count, Is.GreaterThan(5));
+            System.Reflection.FieldInfo[] fields = typeof(SimEvent).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+            for (int i = 0; i < world.Events.Count; i++)
+            {
+                var fresh = new SimEvent();
+                for (int f = 0; f < fields.Length; f++) fields[f].SetValue(fresh, fields[f].GetValue(world.Events[i]));
+                world.Events[i] = fresh;
+            }
+            Assert.That(codec.Save(world).ToJson(), Is.EqualTo(doc.ToJson()));
+        }
+
         [Test]
         public void JsWithSetsUndefinedAndRefusesAKeyTheClassLacks()
         {

@@ -484,5 +484,45 @@ namespace Hacs.Sim.Tests
             var violations = files.SelectMany(f => SourceViolations(f, File.ReadAllText(f))).ToList();
             Assert.That(violations, Is.Empty);
         }
+
+        // ---- the T[] vs List rule (Tools~/jskinds.mjs): a table record's arrays are T[], its dictionaries TableMap (tables never change)
+
+        private static IEnumerable<string> TableRecordCollectionViolations(IEnumerable<Type> types)
+        {
+            foreach (Type type in types)
+            {
+                if (!typeof(TableRecord).IsAssignableFrom(type) || type.IsAbstract) continue;
+                foreach (FieldInfo field in type.GetFields(BindingFlags.Public | BindingFlags.Instance)) // js-for-of
+                {
+                    Type t = field.FieldType;
+                    while (t.IsArray) t = t.GetElementType();
+                    if (t.IsGenericType && (t.GetGenericTypeDefinition() == typeof(List<>) || t.GetGenericTypeDefinition() == typeof(OrderedMap<,>) || t.GetGenericTypeDefinition() == typeof(OrderedSet<>)))
+                        yield return type.Name + "." + field.Name + ": a " + t.Name + " in a table record (T[] / TableMap)";
+                }
+            }
+        }
+
+        private sealed class ListRecord : TableRecord
+        {
+            public List<double> Xs;
+            protected override object Field(string key) => null;
+            protected override bool IsKey(string key) => false;
+        }
+
+        private sealed class ArrayRecord : TableRecord
+        {
+            public double[][] Xs;
+            public TableMap<string[]> Names;
+            protected override object Field(string key) => null;
+            protected override bool IsKey(string key) => false;
+        }
+
+        [Test]
+        public void TableRecordsHoldArraysNotLists()
+        {
+            Assert.That(TableRecordCollectionViolations(new[] { typeof(ListRecord) }), Is.Not.Empty);
+            Assert.That(TableRecordCollectionViolations(new[] { typeof(ArrayRecord), typeof(Counter1) }), Is.Empty);
+            Assert.That(TableRecordCollectionViolations(typeof(Rng).Assembly.GetTypes()), Is.Empty);
+        }
     }
 }

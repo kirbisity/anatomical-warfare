@@ -90,6 +90,18 @@ namespace Hacs.Sim.Engine
             public readonly OrderedMap<string, FieldBinding> ByKey = new OrderedMap<string, FieldBinding>();
             /// <summary>Engine module state: written by lifetime, in declaration order (the probe's own order).</summary>
             public bool ByLifetime;
+            /// <summary>[JsKeyOrders]: the key that picks the orders, and each of its values' orders (most seen first).</summary>
+            public FieldBinding Discriminator;
+            public OrderedMap<string, List<KeyOrder>> Orders;
+            /// <summary>A bound field is not readonly (a table record made and changed in code: BodyInputs).</summary>
+            public bool Mutable;
+        }
+
+        /// <summary>One order of [JsKeyOrders]: its keys, and per key how the source wrote it nullish ('u' undefined, 'n' null, 'b' either, ' ' never).</summary>
+        private sealed class KeyOrder
+        {
+            public string[] Keys;
+            public char[] Nullish;
         }
 
         /// <summary>The binding of a value no field holds (the root; a JsValue's object): no attributes.</summary>
@@ -124,6 +136,7 @@ namespace Hacs.Sim.Engine
                 if (field.IsDefined(typeof(F32Attribute), false) && !field.Name.EndsWith("F32", StringComparison.Ordinal)) throw new InvalidOperationException(type.Name + "." + field.Name + ": an [F32] field's name ends F32");
                 if (binding.ByKey.ContainsKey(fb.Key)) throw new InvalidOperationException(type.Name + ": two fields bind the key " + fb.Key);
                 if (fb.Lives != null) binding.ByLifetime = true;
+                if (!field.IsInitOnly) binding.Mutable = true;
                 binding.Fields.Add(fb);
                 binding.ByKey[fb.Key] = fb;
             }
@@ -144,6 +157,26 @@ namespace Hacs.Sim.Engine
                 for (int f = 0; f < binding.Fields.Count; f++) if (!listed.Contains(binding.Fields[f].Key)) ordered.Add(binding.Fields[f]);
                 binding.Fields.Clear();
                 binding.Fields.AddRange(ordered);
+            }
+            var orders = (JsKeyOrdersAttribute)type.GetCustomAttribute(typeof(JsKeyOrdersAttribute), false);
+            if (orders != null)
+            {
+                if (!binding.ByKey.TryGetValue(orders.Discriminator, out binding.Discriminator)) throw new InvalidOperationException(type.Name + ": [JsKeyOrders] by " + orders.Discriminator + ", which no field binds");
+                binding.Orders = new OrderedMap<string, List<KeyOrder>>();
+                for (int i = 0; i + 1 < orders.KindsAndOrders.Length; i += 2)
+                {
+                    string[] parts = orders.KindsAndOrders[i + 1].Split(',');
+                    var keyOrder = new KeyOrder { Keys = new string[parts.Length], Nullish = new char[parts.Length] };
+                    for (int k = 0; k < parts.Length; k++)
+                    {
+                        int colon = parts[k].IndexOf(':');
+                        keyOrder.Keys[k] = colon < 0 ? parts[k] : parts[k].Substring(0, colon);
+                        keyOrder.Nullish[k] = colon < 0 ? ' ' : parts[k][colon + 1];
+                        if (!binding.ByKey.ContainsKey(keyOrder.Keys[k])) throw new InvalidOperationException(type.Name + ": [JsKeyOrders] lists " + keyOrder.Keys[k] + ", which no field binds");
+                    }
+                    if (!binding.Orders.TryGetValue(orders.KindsAndOrders[i], out List<KeyOrder> list)) binding.Orders[orders.KindsAndOrders[i]] = list = new List<KeyOrder>();
+                    list.Add(keyOrder);
+                }
             }
             _bindings[type] = binding;
             return binding;
@@ -415,8 +448,10 @@ namespace Hacs.Sim.Engine
                 }
                 if (type.IsValueType || type.IsArray || typeof(IEnumerable).IsAssignableFrom(type) || type == typeof(string)) throw Fail("an object where a " + type.Name + " is declared");
                 bool record = typeof(TableRecord).IsAssignableFrom(type);
-                // A row that is a table object loads as that object (SnapshotTables.cs); any other loads as a new one.
-                if (record && _codec._tables != null)
+                // A row that is a table object loads as that object (SnapshotTables.cs); any other loads as a new one. Not a mutable
+                // record's (body inputs): the source copies those before it changes them (normaliseInputs), so none in a world is the
+                // table's own, and binding one would let the world's changes reach the tables.
+                if (record && _codec._tables != null && !_codec.Bind(type).Mutable)
                 {
                     object table = BindTable(index, type);
                     if (table != null) return table;
@@ -880,6 +915,7 @@ namespace Hacs.Sim.Engine
                     }
                     return row;
                 }
+                if (binding.Orders != null && KindOrderRow(row, value, binding)) return row;
                 for (int i = 0; i < fields.Count; i++)
                 {
                     FieldBinding field = fields[i];
@@ -888,6 +924,36 @@ namespace Hacs.Sim.Engine
                     Put(row, field, held, field.Undefined);
                 }
                 return row;
+            }
+
+            private static bool Nullish(object held) => held == null || held is JsValue any && any.IsNullish;
+
+            /// <summary>
+            /// A new object of a [JsKeyOrders] class: the fewest-keyed order of its kind (most seen first among equals) that holds every
+            /// key it has a value for, its nullish keys written as the source writes them there. False (declaration order) if none does.
+            /// </summary>
+            private bool KindOrderRow(SnapshotRow row, object value, TypeBinding binding)
+            {
+                if (!(binding.Discriminator.Field.GetValue(value) is string kind) || !binding.Orders.TryGetValue(kind, out List<KeyOrder> orders)) return false;
+                KeyOrder best = null;
+                for (int o = 0; o < orders.Count; o++)
+                {
+                    KeyOrder order = orders[o];
+                    if (best != null && order.Keys.Length >= best.Keys.Length) continue;
+                    bool holdsAll = true;
+                    for (int f = 0; f < binding.Fields.Count && holdsAll; f++)
+                        if (!Nullish(binding.Fields[f].Field.GetValue(value)) && Array.IndexOf(order.Keys, binding.Fields[f].Key) < 0) holdsAll = false;
+                    if (holdsAll) best = order;
+                }
+                if (best == null) return false;
+                for (int k = 0; k < best.Keys.Length; k++)
+                {
+                    FieldBinding field = binding.ByKey[best.Keys[k]];
+                    object held = field.Field.GetValue(value);
+                    char seen = best.Nullish[k];
+                    Put(row, field, held, seen == 'u' || seen == 'b' && field.Undefined);
+                }
+                return true;
             }
 
             private void Put(SnapshotRow row, FieldBinding field, object held, bool undefined)

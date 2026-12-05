@@ -1492,6 +1492,8 @@ namespace Hacs.Sim.Body
         [Js("polity", Optional = true)] public string Polity;
         [Js("simple", Optional = true)] public bool? Simple;
         [Js("rosterKey", Optional = true)] public string RosterKey;
+        [Js("footStyle", Optional = true)] public string FootStyle;
+        [Js("arms", Optional = true)] public BodyInputsArms Arms;
 
         /// <summary>An object made in code (its key list is empty: Has reads it as having none until the code that makes it says otherwise).</summary>
         public BodyInputs() { }
@@ -1533,6 +1535,8 @@ namespace Hacs.Sim.Body
                     case "polity": Polity = v.IsNull ? null : v.Text(); break;
                     case "simple": Simple = v.IsNull ? (bool?)null : v.Bool(); break;
                     case "rosterKey": RosterKey = v.IsNull ? null : v.Text(); break;
+                    case "footStyle": FootStyle = v.IsNull ? null : v.Text(); break;
+                    case "arms": Arms = global::Hacs.Sim.Body.BodyInputsArms.Read(v, links); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
                 }
                 keys[i++] = m.Key;
@@ -1573,6 +1577,8 @@ namespace Hacs.Sim.Body
             Polity = b.Has("polity") ? b.Polity : a.Polity;
             Simple = b.Has("simple") ? b.Simple : a.Simple;
             RosterKey = b.Has("rosterKey") ? b.RosterKey : a.RosterKey;
+            FootStyle = b.Has("footStyle") ? b.FootStyle : a.FootStyle;
+            Arms = b.Has("arms") ? b.Arms : a.Arms;
         }
 
         /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
@@ -1626,6 +1632,8 @@ namespace Hacs.Sim.Body
             Polity = a.Polity;
             Simple = a.Simple;
             RosterKey = a.RosterKey;
+            FootStyle = a.FootStyle;
+            Arms = a.Arms;
             for (int i = 0; i < changes.Length; i++)
             {
                 object v = changes[i].Value;
@@ -1660,6 +1668,8 @@ namespace Hacs.Sim.Body
                     case "polity": Polity = u ? default : (string)v; break;
                     case "simple": Simple = u ? default : (bool?)v; break;
                     case "rosterKey": RosterKey = u ? default : (string)v; break;
+                    case "footStyle": FootStyle = u ? default : (string)v; break;
+                    case "arms": Arms = u ? default : (BodyInputsArms)v; break;
                 }
             }
             HasBuild = Build != null;
@@ -1697,6 +1707,8 @@ namespace Hacs.Sim.Body
                 case "polity":
                 case "simple":
                 case "rosterKey":
+                case "footStyle":
+                case "arms":
                     return true;
                 default: return false;
             }
@@ -1737,6 +1749,8 @@ namespace Hacs.Sim.Body
                 case "polity": return Polity;
                 case "simple": return Simple;
                 case "rosterKey": return RosterKey;
+                case "footStyle": return FootStyle;
+                case "arms": return Arms;
                 default: return null;
             }
         }
@@ -1921,6 +1935,10 @@ namespace Hacs.Sim.Body
         [Js("crest", Optional = true)] public readonly BodyOutfitCrest Crest;
         [Js("under", Optional = true)] public readonly string Under;
         [Js("bareHead", Optional = true)] public readonly bool? BareHead;
+        [Js("sash", Optional = true)] public readonly string Sash;
+        [Js("horse", Optional = true)] public readonly string Horse;
+        [Js("courage", Optional = true)] public readonly double? Courage;
+        [Js("frenzy", Optional = true)] public readonly bool? Frenzy;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private BodyOutfit() { }
@@ -1946,6 +1964,10 @@ namespace Hacs.Sim.Body
                     case "crest": Crest = global::Hacs.Sim.Body.BodyOutfitCrest.Read(v, links); break;
                     case "under": Under = v.IsNull ? null : v.Text(); break;
                     case "bareHead": BareHead = v.IsNull ? (bool?)null : v.Bool(); break;
+                    case "sash": Sash = v.IsNull ? null : v.Text(); break;
+                    case "horse": Horse = v.IsNull ? null : v.Text(); break;
+                    case "courage": Courage = v.IsNull ? (double?)null : v.Number(); break;
+                    case "frenzy": Frenzy = v.IsNull ? (bool?)null : v.Bool(); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
                 }
                 keys[i++] = m.Key;
@@ -1969,6 +1991,10 @@ namespace Hacs.Sim.Body
             Crest = b.Has("crest") ? b.Crest : a.Crest;
             Under = b.Has("under") ? b.Under : a.Under;
             BareHead = b.Has("bareHead") ? b.BareHead : a.BareHead;
+            Sash = b.Has("sash") ? b.Sash : a.Sash;
+            Horse = b.Has("horse") ? b.Horse : a.Horse;
+            Courage = b.Has("courage") ? b.Courage : a.Courage;
+            Frenzy = b.Has("frenzy") ? b.Frenzy : a.Frenzy;
         }
 
         /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
@@ -2006,6 +2032,10 @@ namespace Hacs.Sim.Body
             Crest = a.Crest;
             Under = a.Under;
             BareHead = a.BareHead;
+            Sash = a.Sash;
+            Horse = a.Horse;
+            Courage = a.Courage;
+            Frenzy = a.Frenzy;
             for (int i = 0; i < changes.Length; i++)
             {
                 object v = changes[i].Value;
@@ -2024,6 +2054,10 @@ namespace Hacs.Sim.Body
                     case "crest": Crest = u ? default : (BodyOutfitCrest)v; break;
                     case "under": Under = u ? default : (string)v; break;
                     case "bareHead": BareHead = u ? default : (bool?)v; break;
+                    case "sash": Sash = u ? default : (string)v; break;
+                    case "horse": Horse = u ? default : (string)v; break;
+                    case "courage": Courage = u ? default : (double?)v; break;
+                    case "frenzy": Frenzy = u ? default : (bool?)v; break;
                 }
             }
         }
@@ -2044,6 +2078,10 @@ namespace Hacs.Sim.Body
                 case "crest":
                 case "under":
                 case "bareHead":
+                case "sash":
+                case "horse":
+                case "courage":
+                case "frenzy":
                     return true;
                 default: return false;
             }
@@ -2065,6 +2103,10 @@ namespace Hacs.Sim.Body
                 case "crest": return Crest;
                 case "under": return Under;
                 case "bareHead": return BareHead;
+                case "sash": return Sash;
+                case "horse": return Horse;
+                case "courage": return Courage;
+                case "frenzy": return Frenzy;
                 default: return null;
             }
         }
@@ -2796,11 +2838,107 @@ namespace Hacs.Sim.Body
     }
 
     /// <summary> (body.js).</summary>
+    public sealed partial class BodyInputsArms : TableRecord
+    {
+        [Js("second", Optional = true)] public readonly string Second;
+        [Js("third", Optional = true)] public readonly string Third;
+
+        /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
+        private BodyInputsArms() { }
+
+        private BodyInputsArms(DataNode n, TableLinks links)
+        {
+            var keys = new string[n.Count];
+            int i = 0;
+            foreach (var m in n.Members) // js-for-of
+            {
+                DataNode v = m.Value;
+                switch (m.Key)
+                {
+                    case "second": Second = v.IsNull ? null : v.Text(); break;
+                    case "third": Third = v.IsNull ? null : v.Text(); break;
+                    default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
+                }
+                keys[i++] = m.Key;
+            }
+            SetKeys(links.KeysOf(n, keys, out string[] undefinedKeys), undefinedKeys);
+        }
+
+        /// <summary>JS <c>{ ...a, ...b }</c>: every key of b (an undefined one too) over a's, in the spread's key order. A new object.</summary>
+        private BodyInputsArms(BodyInputsArms a, BodyInputsArms b)
+        {
+            SetSpreadKeys(a, b);
+            Second = b.Has("second") ? b.Second : a.Second;
+            Third = b.Has("third") ? b.Third : a.Third;
+        }
+
+        /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
+        public static BodyInputsArms Read(DataNode n, TableLinks links)
+        {
+            if (n.IsNull) return null;
+            if (links.TryShared(n, out BodyInputsArms shared)) return shared;
+            return links.Made(n, new BodyInputsArms(n, links));
+        }
+
+        /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
+        public static BodyInputsArms JsSpread(BodyInputsArms a, BodyInputsArms b) => new BodyInputsArms(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyInputsArms JsWith(BodyInputsArms a, params (string Key, object Value)[] changes) => new BodyInputsArms(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyInputsArms JsLiteral(params (string Key, object Value)[] entries) => new BodyInputsArms(new BodyInputsArms(), entries);
+
+        private BodyInputsArms(BodyInputsArms a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Second = a.Second;
+            Third = a.Third;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "second": Second = u ? default : (string)v; break;
+                    case "third": Third = u ? default : (string)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "second":
+                case "third":
+                    return true;
+                default: return false;
+            }
+        }
+
+        protected override object Field(string key)
+        {
+            switch (key)
+            {
+                case "second": return Second;
+                case "third": return Third;
+                default: return null;
+            }
+        }
+    }
+
+    /// <summary> (body.js).</summary>
     public sealed partial class BodyOutfitBadge : TableRecord
     {
         [Js("field", Optional = true)] public readonly string FieldColour;
         [Js("mark", Optional = true)] public readonly string Mark;
         [Js("color", Optional = true)] public readonly string Color;
+        [Js("border", Optional = true)] public readonly string Border;
+        [Js("tabard", Optional = true)] public readonly bool? Tabard;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private BodyOutfitBadge() { }
@@ -2817,6 +2955,8 @@ namespace Hacs.Sim.Body
                     case "field": FieldColour = v.IsNull ? null : v.Text(); break;
                     case "mark": Mark = v.IsNull ? null : v.Text(); break;
                     case "color": Color = v.IsNull ? null : v.Text(); break;
+                    case "border": Border = v.IsNull ? null : v.Text(); break;
+                    case "tabard": Tabard = v.IsNull ? (bool?)null : v.Bool(); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
                 }
                 keys[i++] = m.Key;
@@ -2831,6 +2971,8 @@ namespace Hacs.Sim.Body
             FieldColour = b.Has("field") ? b.FieldColour : a.FieldColour;
             Mark = b.Has("mark") ? b.Mark : a.Mark;
             Color = b.Has("color") ? b.Color : a.Color;
+            Border = b.Has("border") ? b.Border : a.Border;
+            Tabard = b.Has("tabard") ? b.Tabard : a.Tabard;
         }
 
         /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
@@ -2859,6 +3001,8 @@ namespace Hacs.Sim.Body
             FieldColour = a.FieldColour;
             Mark = a.Mark;
             Color = a.Color;
+            Border = a.Border;
+            Tabard = a.Tabard;
             for (int i = 0; i < changes.Length; i++)
             {
                 object v = changes[i].Value;
@@ -2868,6 +3012,8 @@ namespace Hacs.Sim.Body
                     case "field": FieldColour = u ? default : (string)v; break;
                     case "mark": Mark = u ? default : (string)v; break;
                     case "color": Color = u ? default : (string)v; break;
+                    case "border": Border = u ? default : (string)v; break;
+                    case "tabard": Tabard = u ? default : (bool?)v; break;
                 }
             }
         }
@@ -2879,6 +3025,8 @@ namespace Hacs.Sim.Body
                 case "field":
                 case "mark":
                 case "color":
+                case "border":
+                case "tabard":
                     return true;
                 default: return false;
             }
@@ -2891,6 +3039,8 @@ namespace Hacs.Sim.Body
                 case "field": return FieldColour;
                 case "mark": return Mark;
                 case "color": return Color;
+                case "border": return Border;
+                case "tabard": return Tabard;
                 default: return null;
             }
         }

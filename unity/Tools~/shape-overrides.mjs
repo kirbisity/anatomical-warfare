@@ -49,6 +49,15 @@ export const UNDEFINED = {
   'world.debris[].wear.build.shaftRadius': 'weapons.js:1744 buildOf: `own.shaftRadius ?? spec.radius`, undefined for a spec with neither',
 };
 
+/**
+ * Classes whose objects the source writes in an order picked by a key's value ([JsKeyOrders], E1): an event's keys follow its kind's
+ * object literal, of which a kind may have several (`shot`: ranged.js:1218 a miss, its `...fields` last; :1270 a man hit;
+ * physics/artillery.js:517 a gun's ball), and a key it writes holding undefined or null is written so.
+ */
+export const KEY_ORDERS = {
+  'world.events[]': 'kind',
+};
+
 /** The C# files each table generator writes (read back by owned.mjs for OWNED_ELSEWHERE's types and its subset check). */
 export const OWNER_FILES = {
   'gen-weapons.mjs': ['Gear/WeaponsTables.g.cs'],
