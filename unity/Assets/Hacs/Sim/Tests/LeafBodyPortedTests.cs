@@ -1,6 +1,7 @@
 using System;
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
+
 using Hacs.Sim.Foundation;
 using NUnit.Framework;
 
@@ -19,7 +20,7 @@ namespace Hacs.Sim.Tests
     /// </summary>
     public class LeafBodyPortedTests
     {
-        private static readonly Tables T = Tables.LoadWithLeafBody(name => SimFiles.Read("Data", name));
+        private static readonly Tables T = Tables.Load(name => SimFiles.Read("Data", name));
 
         // ---- test/hairage.test.js ------------------------------------------------------------------------------------------------------------------
 
@@ -78,12 +79,12 @@ namespace Hacs.Sim.Tests
 
         private static double DeathAt() => CollapseAt() * T.LeafBody.Maiming.DeathOver;
 
-        private static Fighter Man(double mass) => new Fighter { Body = new BodyModel { BodyMassKg = mass } };
+        private static MaimFighter Man(double mass) => new MaimFighter { Body = new MaimBody { BodyMassKg = mass } };
 
         /// <summary>Seconds for a man of this weight to bleed to `share` of his blood from one vessel opened at `level`.</summary>
         private static double SecondsTo(string level, double share, bool clamped = false, bool ruin = false)
         {
-            Fighter man = Man(75);
+            MaimFighter man = Man(75);
             Maiming.OpenArtery(T, man, level, () => clamped ? 0 : 0.999, ruin);
             double lost = 0;
             for (double t = 0; t < 1800; t += 0.5)
@@ -119,10 +120,10 @@ namespace Hacs.Sim.Tests
         [Test]
         public void TheShockGrowsWithHowMuchOfHimIsGoneAndIsLessForTheTrained()
         {
-            var man = new Fighter { Body = new BodyModel() };
+            var man = new MaimFighter { Body = new MaimBody() };
             Assert.That(Maiming.ShockOf(T, man, "hip") > Maiming.ShockOf(T, man, "shoulder") && Maiming.ShockOf(T, man, "shoulder") > Maiming.ShockOf(T, man, "wrist"));
-            var veteran = new Fighter { Body = new BodyModel { Skill = 0.85 } };
-            var levy = new Fighter { Body = new BodyModel { Skill = 0.1 } };
+            var veteran = new MaimFighter { Body = new MaimBody { Skill = 0.85 } };
+            var levy = new MaimFighter { Body = new MaimBody { Skill = 0.1 } };
             Assert.That(Maiming.ShockOf(T, veteran, "shoulder"), Is.LessThan(Maiming.ShockOf(T, levy, "shoulder")));
         }
 
@@ -130,8 +131,8 @@ namespace Hacs.Sim.Tests
         [Test]
         public void TheManPlayedIsStunnedTheLessWithAdrenalineInHim()
         {
-            Fighter calm = new Fighter { Body = new BodyModel { Gear = new BodyGear { Courage = 0.2 } }, Adrenaline = 0 };
-            Fighter surging = new Fighter { Body = new BodyModel { Gear = new BodyGear { Courage = 0.2 } }, Adrenaline = 0.8 };
+            MaimFighter calm = new MaimFighter { Body = new MaimBody { Courage = 0.2 }, Adrenaline = 0 };
+            MaimFighter surging = new MaimFighter { Body = new MaimBody { Courage = 0.2 }, Adrenaline = 0.8 };
             Assert.That(Maiming.PlayerStun(T, surging, 1), Is.LessThan(Maiming.PlayerStun(T, calm, 1)));
         }
 

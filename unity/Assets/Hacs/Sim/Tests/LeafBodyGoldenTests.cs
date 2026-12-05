@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Hacs.Sim.Armour;
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
+
 using Hacs.Sim.Foundation;
 using NUnit.Framework;
 
@@ -20,7 +21,7 @@ namespace Hacs.Sim.Tests
     public class LeafBodyGoldenTests
     {
         private static readonly DataNode Golden = SimFiles.Golden("leafbody");
-        private static readonly Tables T = Tables.LoadWithLeafBody(name => SimFiles.Read("Data", name));
+        private static readonly Tables T = Tables.Load(name => SimFiles.Read("Data", name));
 
         // ---- comparing --------------------------------------------------------------------------------------------------------------------------
 
@@ -443,7 +444,7 @@ namespace Hacs.Sim.Tests
             Report("calories", tally);
         }
 
-        private static StatsSegment SegmentOf(DataNode n) => new StatsSegment { Muscle = Num(n["muscle"]), Fat = Num(n["fat"]), SkinRadius = Num(n["skinRadius"]) };
+        private static StatsSeg SegmentOf(DataNode n) => new StatsSeg { Muscle = Num(n["muscle"]), Fat = Num(n["fat"]), SkinRadius = Num(n["skinRadius"]) };
 
         [Test]
         public void DeriveStatsIsTheJsWithinNineDigits()
@@ -457,7 +458,7 @@ namespace Hacs.Sim.Tests
                 BodyInputs inputs = InputsOf(b["inputs"]);
                 inputs.HasBuild = b["hasBuild"].Bool();
                 var comp = new SettledBody { Lean = Num(b["composition"]["lean"]), Fat = Num(b["composition"]["fat"]), Weight = Num(b["composition"]["weight"]), BodyFat = Num(b["composition"]["bodyFat"]), Bmi = Num(b["composition"]["bmi"]), Rmr = Num(b["composition"]["rmr"]), Tdee = Num(b["composition"]["tdee"]) };
-                var body = new StatsBody
+                var body = new StatsBodyDouble
                 {
                     Inputs = inputs, Composition = comp, FatKg = Num(b["fatKg"]), TScore = Num(b["tScore"]), MuscleKg = Num(b["muscleKg"]), StatureM = Num(b["statureM"]),
                     ThighLength = Num(b["thigh"]), ShankLength = Num(b["shank"]), BodyMassKg = NumOrNull(b, "bodyMassKg"), MassKg = NumOrNull(b, "massKg"), AgeQuality = NumOrNull(b, "ageQuality"),
@@ -512,11 +513,11 @@ namespace Hacs.Sim.Tests
 
         // ---- maiming ----------------------------------------------------------------------------------------------------------------------------
 
-        private static Fighter FighterOf(DataNode f)
+        private static MaimFighter FighterOf(DataNode f)
         {
-            var fighter = new Fighter
+            var fighter = new MaimFighter
             {
-                Body = new BodyModel { BodyMassKg = NumOrNull(f, "bodyMassKg"), MassKg = NumOrNull(f, "massKg"), Skill = NumOrNull(f, "skill"), Gear = new BodyGear { Courage = NumOrNull(f, "courage") } },
+                Body = new MaimBody { BodyMassKg = NumOrNull(f, "bodyMassKg"), MassKg = NumOrNull(f, "massKg"), Skill = NumOrNull(f, "skill"), Courage = NumOrNull(f, "courage") },
                 Bleed = NumOrNull(f, "bleed"),
                 Adrenaline = NumOrNull(f, "adrenaline"),
                 State = f.Has("state") ? f["state"].Text() : null,
@@ -543,14 +544,14 @@ namespace Hacs.Sim.Tests
             cases = Golden["bleeding"];
             for (int i = 0; i < cases.Count; i++)
             {
-                Fighter fighter = FighterOf(cases[i]["fighter"]);
+                MaimFighter fighter = FighterOf(cases[i]["fighter"]);
                 Exact(Maiming.BleedingNow(fighter), cases[i]["now"], "bleedingNow " + i);
                 Assert.That(Maiming.BleedingFast(T, fighter), Is.EqualTo(cases[i]["fast"].Bool()), "bleedingFast " + i);
             }
             cases = Golden["shockOf"];
             for (int i = 0; i < cases.Count; i++)
             {
-                Fighter fighter = FighterOf(cases[i]["fighter"]);
+                MaimFighter fighter = FighterOf(cases[i]["fighter"]);
                 string level = cases[i]["level"].Text();
                 Exact(cases[i]["broken"].IsNull ? Maiming.ShockOf(T, fighter, level) : Maiming.ShockOf(T, fighter, level, cases[i]["broken"].Bool()), cases[i]["value"], "shockOf " + i);
             }
@@ -566,7 +567,7 @@ namespace Hacs.Sim.Tests
             for (int i = 0; i < cases.Count; i++)
             {
                 DataNode c = cases[i];
-                Fighter fighter = FighterOf(c["fighter"]);
+                MaimFighter fighter = FighterOf(c["fighter"]);
                 double draw = Num(c["draw"]);
                 int calls = 0;
                 string where = "openArtery " + i;
@@ -595,7 +596,7 @@ namespace Hacs.Sim.Tests
             DataNode cases = Golden["stepVessels"];
             for (int i = 0; i < cases.Count; i++)
             {
-                Fighter fighter = FighterOf(cases[i]["fighter"]);
+                MaimFighter fighter = FighterOf(cases[i]["fighter"]);
                 DataNode steps = cases[i]["steps"];
                 for (int s = 0; s < steps.Count; s++)
                 {
@@ -612,7 +613,7 @@ namespace Hacs.Sim.Tests
             cases = Golden["feelShock"];
             for (int i = 0; i < cases.Count; i++)
             {
-                Fighter fighter = FighterOf(cases[i]["fighter"]);
+                MaimFighter fighter = FighterOf(cases[i]["fighter"]);
                 double time = Num(cases[i]["time"]);
                 string where = "feelShock " + i;
                 Close(Maiming.MaimFear(T, fighter, time), cases[i]["before"], where + " before", tally);

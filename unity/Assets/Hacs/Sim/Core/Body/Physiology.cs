@@ -70,31 +70,40 @@ namespace Hacs.Sim.Body
     }
 
     /// <summary>One segment of a built body as deriveStats reads it: `segments[key].tissue.muscle`, `.tissue.fat`, `.skinRadius`.</summary>
-    public sealed class StatsSegment
+    // SEAM (C6a): body.js's segment type implements this.
+    public interface IStatsSegment
     {
-        public double Muscle;
-        public double Fat;
-        public double SkinRadius;
+        double Muscle { get; }
+        double Fat { get; }
+        double SkinRadius { get; }
     }
 
-    /// <summary>
-    /// What deriveStats reads of `body` (buildBody's result, body.js, not yet ported): this narrow shape, so the function is ported and golden-checked now;
-    /// C6a builds one from its BodyModel (or has BodyModel carry these members and this type goes).
-    /// </summary>
-    public sealed class StatsBody
+    /// <summary>What deriveStats reads of `body` (buildBody's result), JS names in PascalCase. Null is JS undefined.</summary>
+    // SEAM (C6a): body.js's BodyModel implements this.
+    public interface IStatsBody
     {
-        public BodyInputs Inputs;
-        public StatsSegment LThigh, RThigh, LShank, RShank, LUpperArm, RUpperArm, LForearm, RForearm, Trunk;
-        public double FatKg;
-        public double TScore;
-        public SettledBody Composition;
-        public double? BodyMassKg;
-        public double? MassKg;
-        public double MuscleKg;
-        public double? AgeQuality;
-        public double ThighLength;
-        public double ShankLength;
-        public double StatureM;
+        BodyInputs Inputs { get; }
+        IStatsSegment LThigh { get; }
+        IStatsSegment RThigh { get; }
+        IStatsSegment LShank { get; }
+        IStatsSegment RShank { get; }
+        IStatsSegment LUpperArm { get; }
+        IStatsSegment RUpperArm { get; }
+        IStatsSegment LForearm { get; }
+        IStatsSegment RForearm { get; }
+        IStatsSegment Trunk { get; }
+        double FatKg { get; }
+        double TScore { get; }
+        SettledBody Composition { get; }
+        double? BodyMassKg { get; }
+        double? MassKg { get; }
+        double MuscleKg { get; }
+        double? AgeQuality { get; }
+        /// <summary>`lengths.thigh`.</summary>
+        double ThighLength { get; }
+        /// <summary>`lengths.shank`.</summary>
+        double ShankLength { get; }
+        double StatureM { get; }
     }
 
     /// <summary>This body's Forbes curve, fat to lean, with what depends only on the body worked out once (`leanCurve`'s closure).</summary>
@@ -358,7 +367,7 @@ namespace Hacs.Sim.Body
             Js.Max(0, (t.LeafBody.Physiology.Bone.LowFat.NumOrNaN(inputs.Sex) - bodyFat) / 0.06);
 
         /// <summary>The stat sheet for a built body: what a lab would measure.</summary>
-        public static DerivedStats DeriveStats(Tables t, StatsBody body)
+        public static DerivedStats DeriveStats(Tables t, IStatsBody body)
         {
             StatsTable stats = t.LeafBody.Stats;
             BodyInputs inputs = body.Inputs;
@@ -391,7 +400,7 @@ namespace Hacs.Sim.Body
             double sprint = SprintTime(stats.SprintForcePerMuscle * JsMath.Pow(legs, 2.0 / 3) * recruitment * weakness * (female ? stats.FemaleSprint : 1), topSpeed, massKg);
             double armour = trunk + 0.9 * fatKg * Js.Min(1, body.Trunk.Fat / Js.Max(1, fatKg) * 1.7) + 0.4 * arms;
             double impact = stats.ImpactPerArmour * JsMath.Pow(armour, stats.ImpactExponent) * Js.Max(0.1, 1 + stats.ImpactBone * tScore) * (1 + stats.ImpactBracing * exercise) * JsMath.Pow(weakness, 0.5);
-            StatsSegment upperArm = body.LUpperArm;
+            IStatsSegment upperArm = body.LUpperArm;
             return new DerivedStats
             {
                 Weight = massKg, BodyFat = composition.BodyFat, Lean = composition.Lean, Fat = fatKg, Bmi = composition.Bmi,

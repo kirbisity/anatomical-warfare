@@ -13,6 +13,26 @@ namespace Hacs.Sim.Bench
     /// The leaf body modules' workloads (slice C4a: aging.js, physiology.js, maiming.js, armourkinds.js, coverage.js), the same as the section "leaf body modules" of
     /// Tools~/bench/bench.mjs: same names, inputs and checksums. Registered by one line in Program.cs.
     /// </summary>
+    internal sealed class BenchBody : IMaimBody
+    {
+        public double? BodyMassKg { get; set; }
+        public double? MassKg { get; set; }
+        public double? Skill { get; set; }
+        public double? Courage { get; set; }
+    }
+
+    internal sealed class BenchFighter : IMaimFighter
+    {
+        public BenchBody Body { get; set; }
+        IMaimBody IMaimFighter.Body => Body;
+        public string State { get; set; }
+        public double? Bleed { get; set; }
+        public double? Adrenaline { get; set; }
+        public List<Vessel> Vessels { get; set; }
+        public double? MaimShock { get; set; }
+        public double? MaimShockAt { get; set; }
+    }
+
     internal static class LeafBodyBench
     {
         private const int Ageings = 300_000;
@@ -27,7 +47,7 @@ namespace Hacs.Sim.Bench
         public static void Register(List<KeyValuePair<string, Func<string>>> workloads, string dataDir)
         {
             Func<string, string> read = name => File.ReadAllText(Path.Combine(dataDir, name));
-            Tables t = Tables.LoadWithLeafBody(read);
+            Tables t = Tables.Load(read);
             var kinds = new List<string>(t.LeafBody.ArmorKinds.Names()) { "plate" };
             int settleRun = 0; // (the source memoises settleComposition: every call here is on inputs not asked for before, so the work is done)
 
@@ -100,7 +120,7 @@ namespace Hacs.Sim.Bench
                 for (int i = 0; i < Wounds; i++)
                 {
                     double draw = (i % 10) / 10.0;
-                    var fighter = new Fighter { Body = new BodyModel { BodyMassKg = 50 + (i % 60), Skill = (i % 10) / 10.0 } };
+                    var fighter = new BenchFighter { Body = new BenchBody { BodyMassKg = 50 + (i % 60), Skill = (i % 10) / 10.0 } };
                     Maiming.OpenArtery(t, fighter, Levels[i % 6], () => draw, i % 7 == 0);
                     double lost = 0;
                     for (int step = 0; step < 20; step++) lost += Maiming.StepVessels(t, fighter, 0.25);
