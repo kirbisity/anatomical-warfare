@@ -58,7 +58,7 @@ Every slice had a fresh review before merging, except G3 and G8. Those two are n
 | G8 arena | 1.8 | 4.3 | 9.9 |
 | **Final pilot (everything drawn)** | | | **6.3 ms total, 2.74 draw** (158 fps; 600 bodies in 63 calls, 4,867 pieces in 15) |
 
-The earlier rows were measured while other agents were building and testing on the same machine, so they vary between runs: the same pilot measured 8.9 ms in one run and less in a quieter one. Read them as rough.
+The earlier rows were measured while other agents were building and testing on the same machine, so they vary between runs: the pilot without horses measured 8.9 ms in one busy run, and the final pilot with everything drawn 6.3 ms in a quieter one. Read them as rough.
 600 men stay at or above about 100 fps. These aren't measured the same way as the JS page, so this isn't a JS-against-Unity comparison yet.
 
 ## Captures
