@@ -66,7 +66,7 @@ namespace Hacs.Viewer.Editor
                 // as if played to it: the camera has eased along; here, put on the fight at once (a scrub's)
                 viewer.Playback.SeekFrame(frame);
                 viewer.Rig.Reset();
-                if (zoom < 0) { viewer.Rig.Pitch = -0.1f; viewer.Rig.ZoomBy(0.5f); }
+                if (zoom < 0) { viewer.Rig.Pitch = 0.03f; viewer.Rig.ZoomBy(0.5f); }
                 else if (zoom != 1f) viewer.Rig.ZoomBy(zoom);
                 viewer.SnapCamera();
                 Texture2D shot = Render(viewer, target);
