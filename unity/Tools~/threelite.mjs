@@ -1380,3 +1380,86 @@ export function makeThree() {
     },
   });
 }
+
+// ============================================================================================================================================
+// G4-W1 (lofted armour): three.js r128's Color, written out from its source (three.js r128 `class Color`, build/three.js :6530-6927).
+// The page's dress code (wardrobe.js roleColors) builds Colors from hex numbers and CSS text and moves them with multiplyScalar, lerp and clone;
+// the Color above keeps its hex only, which G6's builders needed. This one holds r, g, b as doubles as three does, and is a separate class
+// (R128Color) so G6's digests are not touched; the lead merges it with G5a's Color additions (getHSL, setHSL, lerp, getHexString,
+// multiplyScalar), which are the same r128 code. Test vectors: unity/Tools~/golden/threelite-w1.mjs -> Tests/Golden/threelite-w1.json.
+// ============================================================================================================================================
+export class R128Color {
+  constructor(r, g, b) {
+    if (g === undefined && b === undefined) return this.set(r);
+    return this.setRGB(r, g, b);
+  }
+  set(value) {
+    if (value && value.isColor) this.copy(value);
+    else if (typeof value === 'number') this.setHex(value);
+    else if (typeof value === 'string') this.setStyle(value);
+    return this;
+  }
+  setScalar(scalar) { this.r = scalar; this.g = scalar; this.b = scalar; return this; }
+  setHex(hex) {
+    hex = Math.floor(hex);
+    this.r = (hex >> 16 & 255) / 255;
+    this.g = (hex >> 8 & 255) / 255;
+    this.b = (hex & 255) / 255;
+    return this;
+  }
+  setRGB(r, g, b) { this.r = r; this.g = g; this.b = b; return this; }
+  // (r128 setStyle: rgb() text, #rgb and #rrggbb; hsl() and a colour keyword are not written out: the dress code names none.)
+  setStyle(style) {
+    let m;
+    if ((m = /^((?:rgb|hsl)a?)\(([^\)]*)\)/.exec(style))) {
+      const components = m[2];
+      let color;
+      if (m[1] === 'rgb' || m[1] === 'rgba') {
+        if ((color = /^\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*(\d*\.?\d+)\s*)?$/.exec(components))) {
+          this.r = Math.min(255, parseInt(color[1], 10)) / 255;
+          this.g = Math.min(255, parseInt(color[2], 10)) / 255;
+          this.b = Math.min(255, parseInt(color[3], 10)) / 255;
+          return this;
+        }
+        if ((color = /^\s*(\d+)\%\s*,\s*(\d+)\%\s*,\s*(\d+)\%\s*(?:,\s*(\d*\.?\d+)\s*)?$/.exec(components))) {
+          this.r = Math.min(100, parseInt(color[1], 10)) / 100;
+          this.g = Math.min(100, parseInt(color[2], 10)) / 100;
+          this.b = Math.min(100, parseInt(color[3], 10)) / 100;
+          return this;
+        }
+      }
+    } else if ((m = /^\#([A-Fa-f\d]+)$/.exec(style))) {
+      const hex = m[1];
+      if (hex.length === 3) {
+        this.r = parseInt(hex.charAt(0) + hex.charAt(0), 16) / 255;
+        this.g = parseInt(hex.charAt(1) + hex.charAt(1), 16) / 255;
+        this.b = parseInt(hex.charAt(2) + hex.charAt(2), 16) / 255;
+        return this;
+      }
+      if (hex.length === 6) {
+        this.r = parseInt(hex.charAt(0) + hex.charAt(1), 16) / 255;
+        this.g = parseInt(hex.charAt(2) + hex.charAt(3), 16) / 255;
+        this.b = parseInt(hex.charAt(4) + hex.charAt(5), 16) / 255;
+        return this;
+      }
+    }
+    if (style && style.length > 0) throw new Error(`threelite R128Color: the colour ${style} is not written out`);
+    return this;
+  }
+  clone() { return new this.constructor(this.r, this.g, this.b); }
+  copy(color) { this.r = color.r; this.g = color.g; this.b = color.b; return this; }
+  getHex() { return this.r * 255 << 16 ^ this.g * 255 << 8 ^ this.b * 255 << 0; }
+  getHexString() { return (`000000${this.getHex().toString(16)}`).slice(-6); }
+  multiplyScalar(s) { this.r *= s; this.g *= s; this.b *= s; return this; }
+  lerp(color, alpha) {
+    this.r += (color.r - this.r) * alpha;
+    this.g += (color.g - this.g) * alpha;
+    this.b += (color.b - this.b) * alpha;
+    return this;
+  }
+  equals(c) { return c.r === this.r && c.g === this.g && c.b === this.b; }
+}
+R128Color.prototype.isColor = true;
+R128Color.prototype.r = 1;
+R128Color.prototype.g = 1;
+R128Color.prototype.b = 1;
