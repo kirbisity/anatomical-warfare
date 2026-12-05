@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 
 namespace Hacs.Menu.Tests
@@ -117,19 +118,22 @@ namespace Hacs.Menu.Tests
         [Test]
         public void EveryRealIconParses()
         {
-            var root = (Dictionary<string, object>)Json.Parse(TestData.Read("icons.json"));
-            var icons = (Dictionary<string, object>)root["icons"];
+            // The exported file's lines, read with no JSON reader: icons are `    "name": "d",` between "icons" and its close.
+            string text = TestData.Read("icons.json").Replace("\r\n", "\n");
+            int from = text.IndexOf("\"icons\": {", StringComparison.Ordinal);
+            int to = text.IndexOf("\n  }", from, StringComparison.Ordinal);
+            var icons = Regex.Matches(text.Substring(from, to - from), "^    \"([^\"]+)\": \"([^\"]*)\"", RegexOptions.Multiline);
             Assert.That(icons.Count, Is.EqualTo(97));
-            foreach (var pair in icons)
+            foreach (Match icon in icons)
             {
-                var commands = SvgPath.Parse((string)pair.Value);
-                Assert.That(commands.Count, Is.GreaterThan(0), pair.Key);
-                Assert.That(commands[0].Op, Is.EqualTo('M'), pair.Key);
+                var commands = SvgPath.Parse(icon.Groups[2].Value);
+                Assert.That(commands.Count, Is.GreaterThan(0), icon.Groups[1].Value);
+                Assert.That(commands[0].Op, Is.EqualTo('M'), icon.Groups[1].Value);
             }
 
-            var emblem = (Dictionary<string, object>)root["emblem"];
-            foreach (Dictionary<string, object> shape in (List<object>)emblem["shapes"])
-                Assert.That(SvgPath.Parse((string)shape["d"]).Count, Is.GreaterThan(0));
+            var emblem = Regex.Matches(text.Substring(text.IndexOf("\"emblem\"", StringComparison.Ordinal)), "\"d\": \"([^\"]*)\"");
+            Assert.That(emblem.Count, Is.GreaterThan(0));
+            foreach (Match shape in emblem) Assert.That(SvgPath.Parse(shape.Groups[1].Value).Count, Is.GreaterThan(0));
         }
 
         [Test]

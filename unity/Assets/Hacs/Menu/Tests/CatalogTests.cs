@@ -58,7 +58,12 @@ namespace Hacs.Menu.Tests
         public void WarsKeepTheirOrderAndTexts()
         {
             var wars = Wars();
-            Assert.That(wars.Count, Is.EqualTo(11));
+            Assert.That(wars.Select(war => war.Title.En), Is.EqualTo(new[]
+            {
+                "Rome and its enemies", "Han and the Xiongnu", "The Crusades and the Order of St John", "The Mongol wars",
+                "Late medieval Europe", "The conquest of the Americas", "The wokou wars", "Japan's wars", "The fall of the Ming",
+                "The Opium War", "Modern and sport",
+            }), "one card a war, in order (levelmode-menu.test.js L79's data half)");
             Assert.That(wars[0].Key, Is.EqualTo("rome"));
             Assert.That(wars[0].Title.En, Is.EqualTo("Rome and its enemies"));
             Assert.That(wars[0].Title.Pick(Lang.Zh), Is.EqualTo("罗马与其敌"));

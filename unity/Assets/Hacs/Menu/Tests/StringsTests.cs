@@ -89,6 +89,17 @@ namespace Hacs.Menu.Tests
         }
 
         [Test]
+        public void NameOfALocalizedPairIsPickedAsItIs()
+        {
+            var s = Make(Lang.En);
+            var hide = new Localized("Hide", "躲藏");
+            Assert.That(s.Name(hide), Is.EqualTo("Hide"));
+            s.SetLang(Lang.Zh);
+            Assert.That(s.Name(hide), Is.EqualTo("躲藏"));
+            Assert.That(s.Name(new Localized("Hattin", "")), Is.EqualTo("Hattin"), "empty zh: the English, not the names table");
+        }
+
+        [Test]
         public void NameFindsAKitsTailPastItsDash()
         {
             var s = Make(Lang.Zh);
