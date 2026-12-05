@@ -61,6 +61,13 @@ public static class SvgPath {
 `Assets/Hacs/Menu/Data/`: `ui-strings.json`, `names.json`, `catalog.json`, `icons.json` (icon name -> SVG path `d`,
 plus the emblem). Re-running it on the frozen source must reproduce the files byte for byte.
 
+As built (S1):
+- `SvgPath.Parse` returns ops `M L C Q A Z` only: H/V -> L, S -> C, T -> Q (reflected control point); arc args `rx ry rot large sweep x y`.
+- `icons.json`: `{ icons: {name: d}, strokeWidths: {name: w}, emblem: {viewBox, stroke, strokeWidth, shapes: [{d, strokeWidth?, opacity?}]} }`; circles, ellipses and rects are converted to `d`.
+- `catalog.json`: `{ lastGateTitle, battles: {key: {title, place, hasCast}}, wars: [...], other: {...} }`; `MenuCatalog.LastGateTitle` exposes the title.
+- `Battle` and `War` have internal constructors.
+- `Strings.Name()` covers exact lookup and the kit tail only; `personalName` and `tlist` are deferred.
+
 ## UI (`namespace Hacs.Menu.UI`)
 
 | Type | Kind | Owns |

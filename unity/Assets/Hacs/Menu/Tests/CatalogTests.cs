@@ -72,8 +72,8 @@ namespace Hacs.Menu.Tests
         [Test]
         public void BattlesCarryTitlePlaceAndCast()
         {
-            var battle = TestData.Catalog().Battles["wokou"];
-            Assert.That(battle.Key, Is.EqualTo("wokou"));
+            var battle = TestData.Catalog().Battles["qiJiguang"];
+            Assert.That(battle.Key, Is.EqualTo("qiJiguang"));
             Assert.That(battle.Title, Is.EqualTo("Qi Jiguang's army"));
             Assert.That(battle.Place, Is.EqualTo("Taizhou, Zhejiang · 1561"));
             Assert.That(battle.HasCast, Is.True);
