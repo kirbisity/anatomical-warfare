@@ -419,7 +419,7 @@ function readReplay(name) {
   if (raw.toString('latin1', 0, 4) !== 'HRPL') throw new Error(`${name}: not HRPL`);
   at = 4;
   const version = u16();
-  if (version !== 4) throw new Error(`${name}: HRPL v${version}, this reads v4`);
+  if (version !== 5 && version !== 6) throw new Error(`${name}: HRPL v${version}, this reads v5 and v6`);
   u16();
   f32r();
   u16();
@@ -430,14 +430,16 @@ function readReplay(name) {
   at += 4 + 4 + 1 + 4 + 4 + 4;
   const features = u16();
   at += features * (1 + 12 + 12 + 4 + 4);
+  if (version >= 5) str();
   const weapons = u8();
   for (let i = 0; i < weapons; i += 1) { str(); at += 12; }
+  if (version >= 6) { const shields = u8(); for (let i = 0; i < shields; i += 1) { str(); at += 4; } } // (v6, G6: the SHIELDS table)
   const count = u16();
   const fighters = [];
   for (let i = 0; i < count; i += 1) {
     str(); str(); u8();
     at += 6 * 4 + 9 * 4;
-    const f = { horse: null, channels: 45 + 6 + 6 + 3 };
+    const f = { horse: null, channels: 45 + 6 + 6 + 3 + (version >= 6 ? 22 : 0) }; // (v6: the 22 ARMS channels, after the horse's)
     if (u8()) {
       at += 4;
       const withers = f32r();

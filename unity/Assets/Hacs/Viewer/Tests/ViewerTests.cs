@@ -64,9 +64,15 @@ namespace Hacs.Viewer.Tests
             try
             {
                 var arena = new ArenaView(root.transform, material);
-                string replays = Path.Combine(Application.dataPath, "Hacs", "Viewer", "Replays");
-                ArenaInfo ring = RecordedJsFrames.FromFile(Path.Combine(replays, "duel.bytes")).Arena;
-                ArenaInfo plain = RecordedJsFrames.FromFile(Path.Combine(replays, "sarhu60.bytes")).Arena;
+                // (The pilots are in places drawn as the page draws them since HRPL v3, PlaceTests: what is drawn from features is a place with none named, as a v2 file's.)
+                var features = new[]
+                {
+                    new ArenaFeature { Kind = FeatureKind.Dome, P1 = new Vector3(0, 5, 0), Radius = 10, Colour = new Color32(90, 100, 70, 255) },
+                    new ArenaFeature { Kind = FeatureKind.Bar, P0 = Vector3.zero, P1 = Vector3.up, Radius = 0.1f, Colour = new Color32(200, 200, 200, 255) },
+                    new ArenaFeature { Kind = FeatureKind.Box, P1 = new Vector3(1, 1, 1), Colour = new Color32(20, 20, 20, 255) },
+                };
+                ArenaInfo ring = new ArenaInfo { HalfX = 2.85f, HalfZ = 2.85f, Ring = true, GroundY = -1.5f, Ground = new Color32(14, 16, 24, 255), Sky = new Color32(11, 13, 20, 255), Features = features };
+                ArenaInfo plain = new ArenaInfo { HalfX = 34f, HalfZ = 15f, Ground = new Color32(138, 126, 82, 255), Sky = new Color32(157, 184, 216, 255), Features = new[] { features[0], features[0], features[0], features[1] } };
                 arena.Build(ring);
                 int before = Resources.FindObjectsOfTypeAll<Material>().Length;
                 for (int k = 0; k < 3; k++)

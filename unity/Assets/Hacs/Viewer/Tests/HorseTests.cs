@@ -250,7 +250,7 @@ namespace Hacs.Viewer.Tests
             Golden g = Load();
             Assert.GreaterOrEqual(g.replayPoses.Length, 10);
             var source = RecordedJsFrames.FromFile(Path.Combine(Viewer, "Replays", "mounted.bytes"));
-            Assert.AreEqual(4, source.FileVersion);
+            Assert.AreEqual(RecordedJsFrames.Version, source.FileVersion, "the pilot is recorded at the format's current version (its horses' pose channels came in v4)");
             FrameBuffer buffer = source.CreateBuffer();
             var legs = new double[36];
             double bones = 0, matrices = 0, skin = 0;

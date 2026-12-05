@@ -115,7 +115,8 @@ function readReplay(name) {
   if (raw.toString('latin1', 0, 4) !== 'HRPL') throw new Error(`${name}: not HRPL`);
   at = 4;
   const version = u16();
-  if (version < 2 || version > 4) throw new Error(`${name}: HRPL v${version}, this reads v2 to v4`);
+  // (v6, slice G6: a SHIELDS table after the weapons, 22 ARMS channels a man; the particles and the body blocks are as before)
+  if (version < 2 || version > 6) throw new Error(`${name}: HRPL v${version}, this reads v2 to v6`);
   u16();
   f32r();
   u16();
@@ -126,8 +127,10 @@ function readReplay(name) {
   at += 4 + 4 + 1 + 4 + 4 + 4;
   const features = u16();
   at += features * (1 + 12 + 12 + 4 + 4);
+  if (version >= 5) str();
   const weapons = u8();
   for (let i = 0; i < weapons; i += 1) { str(); at += 12; }
+  if (version >= 6) { const shields = u8(); for (let i = 0; i < shields; i += 1) { str(); at += 4; } }
   const count = u16();
   const channels = [];
   for (let i = 0; i < count; i += 1) {
@@ -146,7 +149,8 @@ function readReplay(name) {
     if (version >= 3 && u8()) at += (28 + 1950) * 8;
     // (v4's HORSE block, slice G7)
     if (version >= 4 && horse) { at += 2; str(); str(); str(); at += 1 + 1 + 4; }
-    channels.push(45 + 6 + 6 + 3 + horse);
+    // (v6, slice G6: 22 ARMS channels a man)
+    channels.push(45 + 6 + 6 + 3 + horse + (version >= 6 ? 22 : 0));
   }
   // Each frame's particles of each fighter, as the reader's floats: the absolute integer times the float32 quantum, in float32.
   const q = Math.fround(quantum);

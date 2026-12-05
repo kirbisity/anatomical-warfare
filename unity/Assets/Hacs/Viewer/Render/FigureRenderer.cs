@@ -18,13 +18,16 @@ namespace Hacs.Viewer
         private static readonly Color32 Boot = new Color32(52, 42, 36, 255);
 
         private readonly InstanceBatch _limbs, _balls, _discs, _boxes;
+        /// <summary>The JS meshes of the weapons and shields (slice G6), where the source has the arms; null: G1's rods and slabs.</summary>
+        private readonly WeaponRenderer _arms;
 
         /// <summary>Instances drawn in the last <see cref="Draw"/>, and the draw calls they took.</summary>
-        public int Instances => _limbs.Drawn + _balls.Drawn + _discs.Drawn + _boxes.Drawn;
-        public int Calls => _limbs.Calls + _balls.Calls + _discs.Calls + _boxes.Calls;
+        public int Instances => _limbs.Drawn + _balls.Drawn + _discs.Drawn + _boxes.Drawn + (_arms?.Instances ?? 0);
+        public int Calls => _limbs.Calls + _balls.Calls + _discs.Calls + _boxes.Calls + (_arms?.Calls ?? 0);
 
-        public FigureRenderer(Material material, bool castShadows = true)
+        public FigureRenderer(Material material, bool castShadows = true, WeaponRenderer arms = null)
         {
+            _arms = arms;
             _limbs = new InstanceBatch(ViewerMeshes.Limb(), material, castShadows);
             _balls = new InstanceBatch(ViewerMeshes.Ball(), material, castShadows);
             _discs = new InstanceBatch(ViewerMeshes.Disc(), material, castShadows);
@@ -39,15 +42,19 @@ namespace Hacs.Viewer
         {
             _limbs.ResetStats(); _balls.ResetStats(); _discs.ResetStats(); _boxes.ResetStats();
             bool crowd = source.FighterCount > 6;
+            bool arms = _arms != null && source.HasArms;
+            if (arms) { _arms.Bind(source); _arms.Begin(); }
             for (int i = 0; i < frame.FighterCount; i++)
             {
                 if (bodies != null && bodies.Culled(i)) continue;
                 FighterInfo info = source.Fighter(i);
                 if (info.Horse != null && !(horses != null && horses.Draws(i))) DrawHorse(info, frame, i);
                 DrawMan(info, frame, i, crowd, bodies != null && bodies.Lofted(i));
-                DrawWeapons(source, frame, i);
-                DrawShield(info, frame, i);
+                DrawWeapons(source, frame, i, arms);
+                DrawShield(info, frame, i, arms);
+                if (arms) _arms.Add(frame, i);
             }
+            if (arms) _arms.End();
             _limbs.Flush(); _balls.Flush(); _discs.Flush(); _boxes.Flush();
         }
 
@@ -124,11 +131,12 @@ namespace Hacs.Viewer
 
         // ---- weapons and shields
 
-        private void DrawWeapons(IFrameSource source, FrameBuffer f, int i)
+        private void DrawWeapons(IFrameSource source, FrameBuffer f, int i, bool arms)
         {
             byte flags = f.Flags[i];
-            if (FrameFlags.HasMain(flags)) Weapon(source, f.MainKind[i], f.Main, i);
-            if (FrameFlags.HasOff(flags)) Weapon(source, f.OffKind[i], f.Off, i);
+            // (a weapon the JS meshes draw is left to WeaponRenderer; one it has no mesh for keeps G1's rod)
+            if (FrameFlags.HasMain(flags) && !(arms && _arms.Draws(f.MainKind[i]))) Weapon(source, f.MainKind[i], f.Main, i);
+            if (FrameFlags.HasOff(flags) && !(arms && _arms.Draws(f.OffKind[i]))) Weapon(source, f.OffKind[i], f.Off, i);
         }
 
         private void Weapon(IFrameSource source, int kind, float[] segment, int i)
@@ -149,10 +157,11 @@ namespace Hacs.Viewer
             Limb(split, tip, length > 1.6f ? radius * 1.6f : radius * 1.3f, metal);
         }
 
-        private void DrawShield(FighterInfo info, FrameBuffer f, int i)
+        private void DrawShield(FighterInfo info, FrameBuffer f, int i, bool arms)
         {
             byte flags = f.Flags[i];
             if (!FrameFlags.HasShield(flags)) return;
+            if (arms && _arms.DrawsShield(f.ShieldKind[i])) return;
             var centre = new Vector3(f.ShieldCentre[i * 3], f.ShieldCentre[i * 3 + 1], f.ShieldCentre[i * 3 + 2]);
             var normal = new Vector3(f.ShieldNormal[i * 3], f.ShieldNormal[i * 3 + 1], f.ShieldNormal[i * 3 + 2]);
             var up = new Vector3(f.ShieldUp[i * 3], f.ShieldUp[i * 3 + 1], f.ShieldUp[i * 3 + 2]);
