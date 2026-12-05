@@ -1,0 +1,10 @@
+{
+ "version": 1,
+ "source": "src/simworker.js",
+ "tables": {
+  "SIM_WORKER": {
+   "budgetMs": 45,
+   "mostSteps": 6
+  }
+ }
+}

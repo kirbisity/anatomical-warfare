@@ -9,4 +9,6 @@
 *.csproj
 *.sln
 !/dotnet/*.csproj
+!/dotnet-sim/*.csproj
+!/bench/*.csproj
 .vs/
