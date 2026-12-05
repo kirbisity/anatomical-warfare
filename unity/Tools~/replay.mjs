@@ -12,7 +12,11 @@
 //   node unity/Tools~/replay.mjs --fight duel --hash recorded|plain   that hash alone, of a recorded or an unrecorded run
 //   node unity/Tools~/replay.mjs --list               the fights
 //
-// ---- HRPL format, version 3 -------------------------------------------------------------------------------------------------
+// ---- HRPL format, version 4 (v3, v2 and v1 below it) -------------------------------------------------------------------------
+// Version 4 is version 3 with, for a fighter who rides, a HORSE block after his BASE block (u16 id, str breed, str barding, str coat,
+// u8 caparison, u8 robot, f32 gallop) and 16 more channels of his horse's pose at the end of his horse's channels (at, heading, speed,
+// stride, roll, fall, bank, bob, pitch, rock, sunk, lame leg, dead, up: what the horse view (slice G7) poses a horse from;
+// unity/Tools~/horserecord.mjs says what each is and in what unit). A v3 file's horses are drawn as G1's capsules.
 // Version 2 is version 1 with each fighter's BODY block (below, after his horse): what the Unity port's lofted body builds his skin
 // from (slice G2: unity/Tools~/bodyrecord.mjs says what each number is and where the source reads it). Version 1 files carry
 // none; a reader of both draws a v1 fighter as G1 did. Set-piece events (those before frame 0, the staff's throw) are kept, at
@@ -21,7 +25,7 @@
 // The file is ONE gzip stream (Unity reads it with System.IO.Compression.GZipStream, no tool needed). Inside it, little-endian,
 // no padding:
 //
-//   "HRPL" u16 version(=3; 2: no BASE blocks; 1: no BODY blocks) u16 0
+//   "HRPL" u16 version(=4; 3: no HORSE blocks, 2: no BASE blocks; 1: no BODY blocks) u16 0
 //   f32 stepHz            the source's step rate (60: tools run think + step at 1/60 s)
 //   u16 stride            source steps per recorded frame (1: every step); one frame lasts stride / stepHz seconds
 //   u32 frames            frame 0 is the world as made (after any set piece), frame k the world after k * stride steps
@@ -72,6 +76,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { baseRecord, baseRecordSource, baseScalars, bodyRecord, bodyRecordSource, crowdTemplates, drawnInFull } from './bodyrecord.mjs';
+import { horsePose, horseRecord } from './horserecord.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
@@ -82,7 +87,7 @@ const argument = (name) => {
   return at >= 0 ? process.argv[at + 1] : undefined;
 };
 
-const VERSION = 3;
+const VERSION = 4;
 const STEP_HZ = 60;
 const QUANTUM = 0.001;
 const CORNER_COLOURS = { red: 0xc8262c, blue: 0x2457c5 };
@@ -241,7 +246,7 @@ function fighterInfo(S, fighter, horse, template, full) {
     armour: argb(look.armor?.color),
     helm: argb(look.head?.color),
     radii,
-    horse: horse ? { coat: argb(horse.coat), withers: horse.withers, capsules: horse.shape.parts.length, legs: horse.shape.legs.length, radii: horse.shape.parts.map((part) => part.radius * horse.withers) } : null,
+    horse: horse ? { coat: argb(horse.coat), withers: horse.withers, capsules: horse.shape.parts.length, legs: horse.shape.legs.length, radii: horse.shape.parts.map((part) => part.radius * horse.withers), record: horseRecord(horse) } : null,
     body: bodyRecord(S.bodyRecord, body),
     base: full ? baseRecord(S.baseSource, body) : null,
     template,
@@ -320,7 +325,7 @@ function record(S, key, { steps, men }) {
 
   // Everything per frame goes into one growing buffer, as the deltas the format says.
   const body = new Writer();
-  const previous = world.fighters.map((_, index) => new Int32Array(45 + 6 + 6 + 3 + (horses[index] ? horses[index].shape.parts.length * 6 + horses[index].shape.legs.length * 9 : 0)));
+  const previous = world.fighters.map((_, index) => new Int32Array(45 + 6 + 6 + 3 + (horses[index] ? horses[index].shape.parts.length * 6 + horses[index].shape.legs.length * 9 + 16 : 0)));
   const events = [];
   const kinds = [];
   const texts = [''];
@@ -365,6 +370,8 @@ function record(S, key, { steps, men }) {
         if (horse.state !== 'up') flags |= 128;
         for (const capsule of horse.capsules.slice(0, horse.shape.parts.length)) for (const end of [capsule.a, capsule.b]) for (let axis = 0; axis < 3; axis += 1) channel.push(quantise(end[axis]));
         for (const leg of horse.shape.legs) for (const joint of ['root', 'knee', 'hoof']) for (let axis = 0; axis < 3; axis += 1) channel.push(quantise(horse.legs[leg.key][joint][axis]));
+        // (v3: the horse's pose, horserecord.mjs)
+        channel.push(...horsePose(horse));
       }
       sampleFrames.get(frame)?.push({ flags, main: kindsAt[0], off: kindsAt[1], channels: channel.slice() });
       body.u8(flags);
@@ -471,6 +478,17 @@ function record(S, key, { steps, men }) {
       out.u8(1);
       for (const v of [...baseScalars(info.base), ...info.base.rings]) out.f64(v);
     } else out.u8(0);
+    // HORSE (v4, horserecord.mjs)
+    if (info.horse) {
+      const h = info.horse.record;
+      out.u16(h.id);
+      out.str(h.breed);
+      out.str(h.barding);
+      out.str(h.coat);
+      out.u8(h.caparison);
+      out.u8(h.robot);
+      out.f32(h.gallop);
+    }
   }
   const frameBytes = body.done();
   out.room(frameBytes.length);

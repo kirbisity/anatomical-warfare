@@ -106,7 +106,7 @@ namespace Hacs.Viewer.Editor
             var read = new Texture2D(1, 1, TextureFormat.RGBA32, false);
             double drawMs = 0, renderMs = 0;
             int i = 0, counted = 0;
-            long bodies = 0, bodyCalls = 0, posed = 0, pieces = 0, pieceCalls = 0;
+            long bodies = 0, bodyCalls = 0, posed = 0, pieces = 0, pieceCalls = 0, horseDrawn = 0, horseCalls = 0;
             RunPerTick(() =>
             {
                 if (i >= frames)
@@ -114,6 +114,7 @@ namespace Hacs.Viewer.Editor
                     Debug.Log(string.Format("[bench] {0}: {1} fighters, {2} frames, loaded in {3:0} ms, {4} skins ({5} vertices) built in {6:0} ms; per frame over {7}: draw {8:0.00} ms (CPU: poses, bones, submit), camera render {9:0.00} ms more, {10:0.0} ms in all = {11:0} fps at {12}x{13}; a frame's mean: {14:0} bodies in {15:0} calls ({16:0} men posed), {17:0} pieces in {18:0} calls",
                         Path.GetFileName(file), source.FighterCount, source.FrameCount, loadMs, viewer.Bodies.SkinCount, viewer.Bodies.Vertices, buildMs, counted, drawMs / counted, renderMs / counted, (drawMs + renderMs) / counted, 1000.0 / ((drawMs + renderMs) / counted), Width, Height,
                         bodies / (double)counted, bodyCalls / (double)counted, posed / (double)counted, pieces / (double)counted, pieceCalls / (double)counted));
+                    Debug.Log(string.Format("[bench] horses: a frame's mean {0:0.0} drawn in {1:0.0} calls", horseDrawn / (double)counted, horseCalls / (double)counted));
                     viewer.ViewCamera.targetTexture = null;
                     target.Release();
                     return false;
@@ -133,6 +134,7 @@ namespace Hacs.Viewer.Editor
                     drawMs += draw; renderMs += total - draw; counted++;
                     bodies += viewer.Bodies.Instances; bodyCalls += viewer.Bodies.Calls; posed += viewer.Bodies.PosedMen;
                     pieces += viewer.Figures.Instances; pieceCalls += viewer.Figures.Calls;
+                    horseDrawn += viewer.Horses.Instances; horseCalls += viewer.Horses.Calls;
                 }
                 i++;
                 return true;
