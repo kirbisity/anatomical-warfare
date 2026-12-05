@@ -93,6 +93,7 @@ namespace Hacs.Viewer
 
         public static bool IsLacedTile(string kind) => kind != null && Js2.Truthy(DetailArmour(kind).Get("columns"));
 
+        // detailmaps.js DEFAULT_TILES (:138; not exported, so not in the data file).
         private static readonly string[] DefaultMaterials = { "steel", "mail", "lamellae", "kozane", "scales", "studded", "boned" };
         private static readonly string[] DefaultTiles = { "plate", "mail", "lamellae", "kozane", "scale", "brigandine", "corsetSatin" };
 
@@ -101,7 +102,8 @@ namespace Hacs.Viewer
         {
             if (material == null) return null;
             DressValue own = kind == null ? DressValue.Null : Table("ARMOUR_TILES").Get(kind);
-            DressValue hit = own.Get(slot + "." + material);
+            // (`${slot}.${material}`: a slot not given reads 'null.steel'.)
+            DressValue hit = own.Get((slot ?? "null") + "." + material);
             if (!hit.IsNull) return hit.Text;
             hit = own.Get(material);
             if (!hit.IsNull) return hit.Text;

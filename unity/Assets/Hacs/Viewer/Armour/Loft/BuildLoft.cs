@@ -16,9 +16,10 @@ namespace Hacs.Viewer
         private static readonly HashSet<string> ShellRoles = new HashSet<string> { "armor", "pad" };
         private static readonly HashSet<string> PlatePaints = new HashSet<string> { "steel", "steel2", "gold", "armor" };
 
-        private static DressValue Loft => LoftData.Shared.Loft;
+        /// <summary>loftbody.js LOFT.</summary>
+        private static DressValue LoftTable => LoftData.Shared.Loft;
         /// <summary>LOFT's value at a dotted path (a number).</summary>
-        private static double L(string path) => Loft.Find(path).Number;
+        private static double L(string path) => LoftTable.Find(path).Number;
 
         // ---- vec (pose.js)
         private static D3 Add(in D3 a, in D3 b) => D3.Add(a, b);
@@ -81,7 +82,7 @@ namespace Hacs.Viewer
         }
 
         /// <summary>stiffen: make a piece's rings stiff (`kind`: stiffnessOf); whatever is lofted on them afterwards belongs to the ring's body.</summary>
-        internal static ArmourRings Stiffen(ArmourMesh mesh, ArmourRings rings, string kind, int panels = 0, bool hung = false, DressValue hangs = null, double hangGive = 0, double hangBend = 0)
+        internal static ArmourRings Stiffen(ArmourMesh mesh, ArmourRings rings, string kind, int panels = 0, bool hung = false, double hangGive = 0, double hangBend = 0)
         {
             if (kind == null) return rings;
             if (hung) throw Unported("a skirt of coat panels hung from the waist (stiffen hung)");
@@ -115,8 +116,8 @@ namespace Hacs.Viewer
         /// <summary>hangingRows: a hanging piece of rows wearing `tile`: its give and bend (give 0: none).</summary>
         internal static void HangingRows(string tile, out double give, out double bend)
         {
-            give = tile != null ? Js2.Num(Loft.Get("armourGive").Get(tile), 0) : 0;
-            bend = give != 0 ? Js2.Num(Loft.Get("armourRows").Get("bend").Get(tile), 1) : 0;
+            give = tile != null ? Js2.Num(LoftTable.Get("armourGive").Get(tile), 0) : 0;
+            bend = give != 0 ? Js2.Num(LoftTable.Get("armourRows").Get("bend").Get(tile), 1) : 0;
         }
 
         /// <summary>fallShare: how far down a piece hanging from `top` to `hem` a place at `t` lies: 0 at the top, 1 at the hem.</summary>
@@ -175,7 +176,7 @@ namespace Hacs.Viewer
                 double a = rings[index].T, b = rings[index + 1].T;
                 if ((t - a) * (t - b) <= 0) return index + (a == b ? 0 : (t - a) / (b - a));
             }
-            return t < rings[0].T ? 0 : rings.Count - 1;
+            return Math.Abs(t - rings[0].T) < Math.Abs(t - rings[rings.Count - 1].T) ? 0 : rings.Count - 1;
         }
 
         // ==================================================================================================================== loft
@@ -192,7 +193,7 @@ namespace Hacs.Viewer
         private static PaintFunc Role(string role) => (ring, angle, index, step) => role;
 
         /// <summary>loft: add one loft to the mesh arrays. `color` a role, or `paint` a function of the ring, angle, ring index and step.</summary>
-        internal static void Loft_(ArmourMesh mesh, ArmourRings rings, int sides, string color = "skin", PaintFunc paint = null, bool capStart = true, bool capEnd = true,
+        internal static void Loft(ArmourMesh mesh, ArmourRings rings, int sides, string color = "skin", PaintFunc paint = null, bool capStart = true, bool capEnd = true,
             double inflate = 1, BonesFunc bones = null, ShapeFunc shape = null, UvMaker uv = null, string part = null, HolesFunc holes = null, double? weighAt = null, ArcFunc arc = null)
         {
             int start = mesh.Count;
@@ -200,6 +201,8 @@ namespace Hacs.Viewer
                 foreach (ArmourRing ring in rings)
                 {
                     if (ring.Piece < 0) ring.Piece = start;
+                    // (`mesh.ringPoints ??= new Map()`: made by the first loft of a fitted mesh, which ridePiece asks after.)
+                    mesh.RingPointsMade = true;
                     mesh.RingPoints[ring] = new List<int>();
                     if (rings.Over) ring.Over = true;
                     if (holes != null) ring.Torn = true;

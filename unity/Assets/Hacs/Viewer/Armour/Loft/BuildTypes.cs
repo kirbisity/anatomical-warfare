@@ -146,6 +146,8 @@ namespace Hacs.Viewer
 
         internal Dictionary<int, ArmourRing> RingOf = new Dictionary<int, ArmourRing>();
         internal bool HasRingOf = true;
+        /// <summary>`mesh.ringPoints` exists (the first loft of a fitted mesh makes it; ridePiece does nothing before).</summary>
+        internal bool RingPointsMade;
         internal readonly Dictionary<ArmourRing, List<int>> RingPoints = new Dictionary<ArmourRing, List<int>>();
         internal readonly Dictionary<int, ArmourRing> GridRing = new Dictionary<int, ArmourRing>();
         internal readonly List<Rider> Riders = new List<Rider>();

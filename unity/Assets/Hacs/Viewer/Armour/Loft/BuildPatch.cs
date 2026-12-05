@@ -135,7 +135,7 @@ namespace Hacs.Viewer
         /// <summary>boardOn: a board hung beside a limb (`paint.board`: the sode, a coat's shoulder flap): a nearly flat panel down its outside, its rows lames.</summary>
         internal static void BoardOn(ArmourMesh mesh, ArmourRings rings, double outer, double inflate, DressValue paint, string tile = null, double scale = 1)
         {
-            DressValue spec = Loft.Get("board");
+            DressValue spec = LoftTable.Get("board");
             DressValue own = paint.Get("board");
             double Spec(string key) => own.IsObject && own.Has(key) ? own.Get(key).Number : spec.Get(key).Number;
             bool laced = tile != null && ArmourDetail.IsLacedTile(tile);
@@ -201,7 +201,7 @@ namespace Hacs.Viewer
         /// <summary>lacedShell: laced lamellar as a shell carrying a laced tile's maps: one loft over the piece in rows of the tile's own height.</summary>
         internal static void LacedShell(ArmourMesh mesh, ArmourRings rings, double inflate, Func<int, int, string> roleOf, BonesFunc bones, int sides, string style, HolesFunc holes = null)
         {
-            DressValue spec = Loft.Get("lamellae");
+            DressValue spec = LoftTable.Get("lamellae");
             DressValue tile = ArmourDetail.DetailArmour(style);
             double tileBand = tile.Get("band").Number, tileRows = tile.Get("rows").Number;
             RingMeasure measure = ArmourDetail.MeasureRings(rings, inflate);
@@ -252,7 +252,7 @@ namespace Hacs.Viewer
                 Add(row + 1, hangsTile ? low : high, roleOf(row, rows), body, panelBodies);
             }
             if (!measure.Rising) shell.Reverse();
-            Loft_(mesh, shell, sides, paint: (ring, angle, index, step) => ring.Role, inflate: inflate, shape: (ring, angle) => ring.Out / inflate, capStart: false, capEnd: false, bones: bones,
+            Loft(mesh, shell, sides, paint: (ring, angle, index, step) => ring.Role, inflate: inflate, shape: (ring, angle) => ring.Out / inflate, capStart: false, capEnd: false, bones: bones,
                 uv: new UvMaker((ring, share, index, step) => new[] { tileBand + share * across, ring.V }), holes: holes);
         }
 
@@ -269,7 +269,7 @@ namespace Hacs.Viewer
         internal static void HarnessEdgesOn(ArmourMesh mesh, ArmourRings rings, double inflate, int sides, BonesFunc bones = null)
         {
             bones ??= NoBones;
-            DressValue spec = Loft.Get("harnessEdge");
+            DressValue spec = LoftTable.Get("harnessEdge");
             RingMeasure measure = ArmourDetail.MeasureRings(rings, inflate);
             double depth = Math.Min(spec.Get("depth").Number, measure.Length * spec.Get("most").Number);
             int last = rings.Count - 1;
@@ -285,7 +285,7 @@ namespace Hacs.Viewer
                 int start = mesh.Count;
                 mesh.HasRingOf = false;
                 var run = edgePlace == 0 ? new ArmourRings { edge, inner } : new ArmourRings { inner, edge };
-                Loft_(mesh, run, sides, color: "steel", inflate: inflate + spec.Get("lift").Number, capStart: false, capEnd: false, bones: bones, uv: ArmourDetail.StripUv(edge, inner, inflate));
+                Loft(mesh, run, sides, color: "steel", inflate: inflate + spec.Get("lift").Number, capStart: false, capEnd: false, bones: bones, uv: ArmourDetail.StripUv(edge, inner, inflate));
                 mesh.HasRingOf = fitted;
                 if (!fitted) continue;
                 int stride = (mesh.Count - start) / 2;
@@ -300,10 +300,13 @@ namespace Hacs.Viewer
 
         // ==================================================================================================================== laminated plate
 
-        /// <summary>lamesOn: laminated plate: `paint.lames` bands along the piece, each its own ring of faces standing out at one edge over the next band, a dark line, rivet heads.</summary>
-        internal static void LamesOn(ArmourMesh mesh, ArmourRings rings, double inflate, double lamesCount, string edgeRole, BonesFunc bones)
+        /// <summary>
+        /// lamesOn: laminated plate: `paint.lames` bands along the piece, each its own ring of faces standing out at one edge over the next band, a dark
+        /// line (always steel2, :2029: the paint's `base` is not read), rivet heads.
+        /// </summary>
+        internal static void LamesOn(ArmourMesh mesh, ArmourRings rings, double inflate, double lamesCount, BonesFunc bones)
         {
-            DressValue spec = Loft.Get("lames");
+            DressValue spec = LoftTable.Get("lames");
             double steps = spec.Get("steps").Number, overlap = spec.Get("overlap").Number, lift = spec.Get("lift").Number, tilt = spec.Get("tilt").Number;
             double edgeShare = spec.Get("edge").Number, rivets = spec.Get("rivets").Number, rivetSize = spec.Get("rivet").Number;
             double span = (rings.Count - 1) / lamesCount;
@@ -320,7 +323,7 @@ namespace Hacs.Viewer
                 {
                     double a = Turn(step), b = Turn(step + 1);
                     AddPatch(mesh, rings, new[] { Corner(from, a, Out(0)), Corner(from, b, Out(0)), Corner(to, b, Out(1)), Corner(to, a, Out(1)) }, "steel", bones);
-                    AddPatch(mesh, rings, new[] { Corner(from, a, Out(0) + 0.004), Corner(from, b, Out(0) + 0.004), Corner(edgeTo, b, Out(edgeShare) + 0.004), Corner(edgeTo, a, Out(edgeShare) + 0.004) }, edgeRole, bones);
+                    AddPatch(mesh, rings, new[] { Corner(from, a, Out(0) + 0.004), Corner(from, b, Out(0) + 0.004), Corner(edgeTo, b, Out(edgeShare) + 0.004), Corner(edgeTo, a, Out(edgeShare) + 0.004) }, "steel2", bones);
                 }
                 double at = from + span * 0.55;
                 for (int rivet = 0; rivet < rivets; rivet++)
@@ -340,7 +343,7 @@ namespace Hacs.Viewer
         /// <summary>tassetOn: `lames` plates over the front and outer side of a thigh (`outer` 1 for the left, -1 the right), each its own sheet and a little further out than the one above.</summary>
         internal static void TassetOn(ArmourMesh mesh, ArmourRings rings, double outer, double lames)
         {
-            DressValue spec = Loft.Get("tasset");
+            DressValue spec = LoftTable.Get("tasset");
             double outward = spec.Get("outward").Number, arc = spec.Get("arc").Number, inflate = spec.Get("inflate").Number, step = spec.Get("step").Number;
             int steps = (int)spec.Get("steps").Number;
             int last = rings.Count - 1;
@@ -369,7 +372,7 @@ namespace Hacs.Viewer
         /// <summary>breastplateOn: a ridged breastplate's front, drawn sharp over the plate beneath (the two halves, rivets, straps, the sprays of flutes, the lance rest).</summary>
         internal static void BreastplateOn(ArmourMesh mesh, ArmourRings rings, double inflate, ShapeFunc shape, double[] range, bool lanceRest, DressValue sprays, BonesFunc bones)
         {
-            DressValue spec = Loft.Get("ridgedFront");
+            DressValue spec = LoftTable.Get("ridgedFront");
             double lift0 = spec.Get("lift").Number;
             double width = L("ridged.width") * 1.6;
             double from = PlaceAt(rings, range[0]);
@@ -480,7 +483,7 @@ namespace Hacs.Viewer
         /// <summary>gorgetBorder: a harness's brass border round its gorget's foot.</summary>
         internal static void GorgetBorder(ArmourMesh mesh, ArmourRings rings)
         {
-            DressValue spec = Loft.Get("harnessEdge");
+            DressValue spec = LoftTable.Get("harnessEdge");
             int steps = (int)L("sides");
             double lift = 1 + spec.Get("lift").Number / rings[0].Depth;
             double[] places = { 0, PlaceAlong(ArmourDetail.MeasureRings(rings, 1), spec.Get("depth").Number) };
@@ -501,7 +504,7 @@ namespace Hacs.Viewer
         /// <summary>splintsOn: splints (`paint.splints`: shino) and the cords that tie the guard on (`paint.tie`).</summary>
         internal static void SplintsOn(ArmourMesh mesh, ArmourRings rings, double inflate, DressValue paint, BonesFunc bones)
         {
-            DressValue spec = Loft.Get("splints");
+            DressValue spec = LoftTable.Get("splints");
             int last = rings.Count - 1;
             double splints = paint.Get("splints").Number;
             double over = spec.Get("over").Number;
