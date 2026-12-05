@@ -220,6 +220,42 @@ namespace Hacs.Sim.Foundation
             return bits;
         }
 
+        /// <summary>
+        /// JS `Number(text)` for a StrDecimalLiteral only: an optional sign, then digits with an optional `.` and digits, or `.` and digits, then an optional
+        /// exponent (`e` or `E`, optional sign, digits); anything else is NaN. NOT the whole of `Number()`: whitespace, "", hex, "Infinity" are NaN here
+        /// (the source's callers pass strings of [-\d.e] only). ".5" and "5." are read (ParseNumber refuses them: they are normalised first); "-0" is -0.
+        /// </summary>
+        public static double ToNumber(string text)
+        {
+            int i = 0;
+            string sign = "";
+            if (i < text.Length && (text[i] == '-' || text[i] == '+')) sign = text[i++] == '-' ? "-" : "";
+            int wholeStart = i;
+            while (i < text.Length && text[i] >= '0' && text[i] <= '9') i++;
+            string whole = text.Substring(wholeStart, i - wholeStart);
+            string fraction = "";
+            bool point = i < text.Length && text[i] == '.';
+            if (point)
+            {
+                int fractionStart = ++i;
+                while (i < text.Length && text[i] >= '0' && text[i] <= '9') i++;
+                fraction = text.Substring(fractionStart, i - fractionStart);
+            }
+            if (whole.Length == 0 && fraction.Length == 0) return double.NaN;
+            string exponent = "";
+            if (i < text.Length && (text[i] == 'e' || text[i] == 'E'))
+            {
+                int exponentStart = ++i;
+                if (i < text.Length && (text[i] == '-' || text[i] == '+')) i++;
+                int digitsStart = i;
+                while (i < text.Length && text[i] >= '0' && text[i] <= '9') i++;
+                if (i == digitsStart) return double.NaN;
+                exponent = "e" + text.Substring(exponentStart, i - exponentStart);
+            }
+            if (i != text.Length) return double.NaN;
+            return ParseNumber(sign + (whole.Length == 0 ? "0" : whole) + (fraction.Length == 0 ? "" : "." + fraction) + exponent);
+        }
+
         /// <summary>Math.max(a, b): NaN if either is NaN; max(-0, 0) is 0.</summary>
         public static double Max(double a, double b)
         {

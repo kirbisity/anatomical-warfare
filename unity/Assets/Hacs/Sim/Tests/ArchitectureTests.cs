@@ -241,6 +241,42 @@ namespace Hacs.Sim.Tests
                 for (int i = 0; i < lines.Length; i++)
                     if (ForEach.IsMatch(lines[i]) && !raw[i].Contains("// js-for-of")) yield return file + ":" + (i + 1) + ": foreach (JS iterators re-read the length each turn: use an index loop, or mark // js-for-of)";
             }
+            bool engine = relative.StartsWith("Engine/", StringComparison.Ordinal);
+            // (Engine/Fighter.cs declares the BodyModel stub until C6a moves it to Body/BodyModel*.cs: delete that exemption then.)
+            bool bodyModel = (relative.StartsWith("Body/BodyModel", StringComparison.Ordinal) && relative.EndsWith(".cs", StringComparison.Ordinal)) || relative == "Engine/Fighter.cs";
+            string[] codeLines = code.Split('\n');
+            for (int i = 0; i < codeLines.Length; i++)
+            {
+                if (!engine && EngineTypes.IsMatch(codeLines[i])) yield return file + ":" + (i + 1) + ": Fighter/World/EngineState may be declared only under Core/Engine/ (a module reaches them through a seam interface)";
+                if (!bodyModel && BodyModelType.IsMatch(codeLines[i])) yield return file + ":" + (i + 1) + ": BodyModel may be declared only in Core/Body/BodyModel*.cs";
+            }
+        }
+
+        private static readonly Regex EngineTypes = new Regex(@"\b(?:class|struct|record|interface)\s+(?:Fighter|World|EngineState)\b");
+        private static readonly Regex BodyModelType = new Regex(@"\b(?:class|struct|record|interface)\s+BodyModel\b");
+
+        [TestCase("partial class Fighter { double X; }")]
+        [TestCase("public sealed partial class World { }")]
+        [TestCase("partial struct EngineState { }")]
+        [TestCase("internal partial class BodyModel { }")]
+        public void SourceScanKeepsEngineTypesInTheirFolders_Bad(string source)
+        {
+            const string core = "C:\\x\\unity\\Assets\\Hacs\\Sim\\Core\\";
+            Assert.That(SourceViolations(core + "Moves.cs", source), Is.Not.Empty);
+            Assert.That(SourceViolations(core + "Body\\Other.cs", source), Is.Not.Empty);
+            Assert.That(SourceViolations(core + "Body\\Other.cs", source).First(), Does.Contain("Other.cs:1"), "the file:line is reported");
+        }
+
+        [Test]
+        public void SourceScanKeepsEngineTypesInTheirFolders_Good()
+        {
+            const string core = "C:\\x\\unity\\Assets\\Hacs\\Sim\\Core\\";
+            Assert.That(SourceViolations(core + "Engine\\Fighter.cs", "public sealed partial class Fighter { }"), Is.Empty);
+            Assert.That(SourceViolations(core + "Engine\\Sim.cs", "public sealed class World { } struct EngineState { }"), Is.Empty);
+            Assert.That(SourceViolations(core + "Body\\BodyModel.cs", "public sealed partial class BodyModel { }"), Is.Empty);
+            Assert.That(SourceViolations(core + "Body\\BodyModelTables.cs", "partial class BodyModel { }"), Is.Empty);
+            Assert.That(SourceViolations(core + "Moves.cs", "interface IMovesFighter { } class WorldView { } // class Fighter"), Is.Empty, "other names and comments are fine");
+            Assert.That(SourceViolations(core + "Engine\\Sim.cs", "partial class BodyModel { }"), Is.Not.Empty, "BodyModel is not an Engine type (only the Fighter.cs stub, until C6a)");
         }
 
         [TestCase("var x = Math.Round(y);", 1)]

@@ -18,3 +18,5 @@
 - The exemptions are exact paths: `Foundation/JsMath.cs` may call System.Math's transcendentals, `Foundation/OrderedMap.cs` and `OrderedSet.cs` may use `Dictionary`,
   the `Foundation` folder directly under Core may use the banned .NET calls it replaces and `foreach`.
 - No manual `GetEnumerator()` or `IEnumerator<>` outside Foundation: an enumerator that is never disposed keeps an `OrderedMap` from compacting. `foreach` disposes. While any enumerator is open the map never compacts (JS keeps iterating whatever is deleted or added), so growth is bounded by the loop's own work.
+- Config tables (`Cfg*` classes, `world.Tables.Config`) are written only on a `Config.Clone()` made for the purpose (a test's change, a fight's switches, `Tables.Perturbed`), before it goes into a `Tables` (`With`): never on a `Tables`' own `Config`, never during a fight. `Tables` has no setter (checked).
+- Modules reach engine state through narrow seam interfaces named after the JS fields (see Core/Moves.cs), never by declaring members on Fighter/World/BodyModel (`Fighter`, `World`, `EngineState` are declared only under `Core/Engine/`, `BodyModel` only in `Core/Body/BodyModel*.cs`).
