@@ -22,6 +22,8 @@ Shader "Hacs/Showcase/Props"
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
@@ -34,10 +36,11 @@ Shader "Hacs/Showcase/Props"
 
             void HacsSurface(Varyings i, inout HacsSurf s)
             {
-                float3 side = UNITY_ACCESS_INSTANCED_PROP(HacsInst, _Color).rgb;
+                float3 side = UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb;
                 s.albedo = i.color.rgb * lerp(float3(1, 1, 1), side, i.color.a);
                 s.metallic = saturate(i.uv.y);
                 s.smoothness = saturate(i.uv.x) * 0.93;
+                s.coat = s.metallic > 0.5 ? 0.5 : 0;
             }
             #include "HacsUrpForward.hlsl"
             ENDHLSL

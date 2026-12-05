@@ -163,7 +163,7 @@ namespace Hacs.Viewer
             // (a new posture is made on a worker while the hand keeps its mesh a few frames; the captures and tests make it at once)
             _figures.HandsFeet = new HandsFeetRenderer(propMaterial, material) { Background = true };
             // (slice G4-W1: the leads in their lofted armour; a scene put together before it finds the shader by name, in the editor)
-            if (armourShader == null) armourShader = Shader.Find(ArmourShader);
+            if (armourShader == null) armourShader = ShaderLookup.Find(ArmourShader);
             _bodies = new BodyRenderer(skinMaterial, armourShader);
             _arena = new ArenaView(transform, material, groundMaterial, overlayMaterial, skyMaterial) { Official = official };
             if (horseMaterial == null) horseMaterial = new Material(FindShader(HorseShader));
@@ -171,7 +171,7 @@ namespace Hacs.Viewer
             // (G7b: the horses' tack, bard and hair, baked by unity/Tools~/golden/horsetack.mjs; none where the file or the armour shader is not there)
             HorseTackRenderer tack = null;
             TextAsset tackBytes = Resources.Load<TextAsset>("hacs-horsetack");
-            Shader armour = Shader.Find(ArmourShader);
+            Shader armour = armourShader ?? ShaderLookup.Find(ArmourShader);
             if (tackBytes != null && armour != null) tack = new HorseTackRenderer(TackFile.FromBytes(tackBytes.bytes), armour);
             _horses = new HorseRenderer(horseMaterial, tack);
             // (slice G5a: the photo heads; a viewer put together without the face materials draws G1's balls)

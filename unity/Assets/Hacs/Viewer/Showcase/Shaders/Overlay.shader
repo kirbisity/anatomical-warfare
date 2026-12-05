@@ -25,6 +25,8 @@ Shader "Hacs/Showcase/Overlay"
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
@@ -37,7 +39,7 @@ Shader "Hacs/Showcase/Overlay"
 
             void HacsSurface(Varyings i, inout HacsSurf s)
             {
-                float4 c = UNITY_ACCESS_INSTANCED_PROP(HacsInst, _Color);
+                float4 c = UNITY_ACCESS_INSTANCED_PROP(Props, _Color);
                 s.albedo = c.rgb;
                 s.alpha = c.a;
                 s.metallic = 0;

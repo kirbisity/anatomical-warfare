@@ -44,6 +44,12 @@ namespace Hacs.Viewer.Showcase.Editor
             Material instanced = M("ShowcaseInstanced", "Hacs/Showcase/Instanced"), skin = M("ShowcaseSkinned", "Hacs/Showcase/Skinned"), props = M("ShowcaseProps", "Hacs/Showcase/Props");
             Material ground = M("ShowcaseGround", "Hacs/Showcase/Ground"), overlay = M("ShowcaseOverlay", "Hacs/Showcase/Overlay"), sky = M("ShowcaseSkyHidden", "Hacs/Showcase/SkyHidden");
             Material horse = M("ShowcaseHorse", "Hacs/Showcase/Horse");
+            Material face = M("ShowcaseFace", "Hacs/Showcase/Face"), paintedFace = M("ShowcaseFacePainted", "Hacs/Showcase/Face");
+            face.DisableKeyword("_PAINTED");
+            paintedFace.EnableKeyword("_PAINTED");
+            EditorUtility.SetDirty(face);
+            EditorUtility.SetDirty(paintedFace);
+            Shader S(string name) => Shader.Find(name) ?? throw new FileNotFoundException("shader " + name + " is not imported");
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var cameraObject = new GameObject("Main Camera") { tag = "MainCamera" };
@@ -92,12 +98,17 @@ namespace Hacs.Viewer.Showcase.Editor
             viewer.Configure(replays, instanced, skin, camera, props, AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Hacs/Viewer/Weapons/weaponmeshes.bytes"));
             viewer.ConfigurePlaces(ground, overlay, sky);
             viewer.ConfigureHorses(horse);
+            viewer.ConfigureArmour(S("Hacs/Showcase/Armour"));
+            viewer.ConfigureFaces(face, paintedFace);
             EditorUtility.SetDirty(viewer);
 
             var directorObject = new GameObject("Showcase");
             var director = directorObject.AddComponent<ShowcaseDirector>();
             director.Configure(viewer, sun, probe, volume, profiles, skies);
             director.ConfigurePipeline(pipeline);
+            director.ConfigureRenderer(AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath));
+            director.ConfigureShaders(S("Hacs/Showcase/Helm"), S("Hacs/Showcase/Armour"), null, S("Hacs/Showcase/SkyHidden"));
+            director.ConfigureOpenAir(S("Hacs/Showcase/Land"), S("Hacs/Showcase/Grass"), S("Hacs/Showcase/Crowns"), S("Hacs/Showcase/Trunks"), S("Hacs/Showcase/Rocks"));
             EditorUtility.SetDirty(director);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -146,6 +157,10 @@ namespace Hacs.Viewer.Showcase.Editor
             Set(po, "m_ShadowNormalBias", 2.0f);
             Set(po, "m_ReflectionProbeBlending", true);
             Set(po, "m_RequireDepthTexture", true);
+            Set(po, "m_AdditionalLightsRenderingMode", 1);           // per pixel (the night look's torches)
+            Set(po, "m_AdditionalLightsPerObjectLimit", 8);
+            Set(po, "m_AdditionalLightShadowsSupported", true);
+            Set(po, "m_AdditionalLightsShadowmapResolution", 4096);
             po.ApplyModifiedPropertiesWithoutUndo();
 
             // screen space ambient occlusion

@@ -54,6 +54,48 @@ namespace Hacs.Viewer.Showcase
 
         public void ConfigurePipeline(RenderPipelineAsset asset) => pipeline = asset;
 
+        // ---- what URP adds (the profile's switches: ShowcaseProfile)
+        [SerializeField] private UniversalRendererData rendererData;
+        public void ConfigureRenderer(UniversalRendererData data) => rendererData = data;
+        /// <summary>The switches, all on unless a capture or the bench turns some off (-off name,name).</summary>
+        public ShowcaseProfile Profile = new ShowcaseProfile();
+        public ShowcaseDust Dust => _dust;
+        private ShowcaseDust _dust;
+        private Volume _switchVolume;
+        private Bloom _switchBloom;
+        private MotionBlur _motionBlur;
+        private readonly System.Collections.Generic.List<Light> _torches = new System.Collections.Generic.List<Light>();
+        private bool _ssaoBefore = true;
+        private GameObject _flare;
+        /// <summary>The camera's pan speed the motion blur is told (m/s, along the shot's axis): the captures set it, a playing viewer's camera moves by itself.</summary>
+        public bool MotionBlurWanted => Profile.MotionBlur && (_shot == ShotKind.Tracking || _shot == ShotKind.Wide);
+
+        // The URP twins of the shaders the viewer's renderers find by name (ShaderLookup): held here so that a player build has them.
+        [SerializeField] private Shader helmShader, armourShader, landShader, hiddenShader;
+        [SerializeField] private Shader grassShader, crownsShader, trunksShader, rocksShader;
+        public void ConfigureShaders(Shader helm, Shader armour, Shader land, Shader hidden) { helmShader = helm; armourShader = armour; landShader = land; hiddenShader = hidden; }
+        /// <summary>The open air's twins (slice F1: Hacs/Showcase/Land, Grass, Crowns, Trunks, Rocks, written out of the parity shaders by showcase-shaders.mjs).</summary>
+        public void ConfigureOpenAir(Shader land, Shader grass, Shader crowns, Shader trunks, Shader rocks)
+        {
+            landShader = land; grassShader = grass; crownsShader = crowns; trunksShader = trunks; rocksShader = rocks;
+        }
+
+        // (a name the parity look finds, the showcase's twin of it; a plant with no twin draws nothing)
+        private Shader Resolve(string name)
+        {
+            switch (name)
+            {
+                case "Hacs/Helm": return helmShader;
+                case "Hacs/Armour": return armourShader;
+                case "Hacs/Land": return landShader;
+                case "Hacs/Grass": return grassShader != null ? grassShader : hiddenShader;
+                case "Hacs/Crowns": return crownsShader != null ? crownsShader : hiddenShader;
+                case "Hacs/Trunks": return trunksShader != null ? trunksShader : hiddenShader;
+                case "Hacs/Rocks": return rocksShader != null ? rocksShader : hiddenShader;
+                default: return Shader.Find(name);
+            }
+        }
+
         /// <summary>
         /// The showcase draws with its own quality level ("Showcase", whose render pipeline is the URP asset); the project's other levels, the parity look's, have none.
         /// The scene puts it on as it opens, and puts the level back when it closes.
@@ -70,6 +112,9 @@ namespace Hacs.Viewer.Showcase
             _qualityBefore = QualitySettings.GetQualityLevel();
             if (at >= 0) QualitySettings.SetQualityLevel(at, true);
             if (pipeline != null) QualitySettings.renderPipeline = pipeline;
+            ShaderLookup.Override = Resolve;
+            Hacs.Viewer.Env.Plants.PlantField.TreesCast = true;
+            RenderPipelineManager.beginContextRendering += OnBeginRendering;
             viewer.Opened += OnOpened;
             viewer.AfterCameraPlaced = Place;
             var camera = viewer.ViewCamera;
@@ -95,6 +140,25 @@ namespace Hacs.Viewer.Showcase
             _dof.bladeCount.Override(7);
             _dof.bladeCurvature.Override(0.65f);
             _dofVolume.sharedProfile = profile;
+            // a second runtime volume for the switches that are volume effects: bloom (off: its intensity 0) and motion blur
+            var switchObject = new GameObject("Showcase switches") { hideFlags = HideFlags.DontSave };
+            switchObject.transform.SetParent(transform, false);
+            _switchVolume = switchObject.AddComponent<Volume>();
+            _switchVolume.isGlobal = true;
+            _switchVolume.priority = 20;
+            _switchVolume.weight = 1;
+            var switches = ScriptableObject.CreateInstance<VolumeProfile>();
+            switches.hideFlags = HideFlags.DontSave;
+            _switchBloom = switches.Add<Bloom>(false);
+            _switchBloom.intensity.Override(0f);
+            _motionBlur = switches.Add<MotionBlur>(true);
+            _motionBlur.mode.Override(MotionBlurMode.CameraOnly);
+            _motionBlur.quality.Override(MotionBlurQuality.High);
+            // (a film camera's half-turn shutter: half the frame's motion; the camera's own, so a pan or a crane blurs and a cut's first frame does not)
+            _motionBlur.intensity.Override(0.5f);
+            _motionBlur.clamp.Override(0.06f);
+            _switchVolume.sharedProfile = switches;
+            _dust = new ShowcaseDust(transform);
             ApplyLook();
         }
 
@@ -105,6 +169,18 @@ namespace Hacs.Viewer.Showcase
         {
             if (!_begun) return;
             _begun = false;
+            ShaderLookup.Override = null;
+            Hacs.Viewer.Env.Plants.PlantField.TreesCast = false;
+            RenderPipelineManager.beginContextRendering -= OnBeginRendering;
+            if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion) feature.SetActive(true);
+            _dust?.Destroy(); _dust = null;
+            _sparks?.Destroy(); _sparks = null;
+            Cut = null;
+            if (_fill != null) { if (Application.isPlaying) Destroy(_fill.gameObject); else DestroyImmediate(_fill.gameObject); _fill = null; }
+            foreach (Light torch in _torches) if (torch != null) { if (Application.isPlaying) Destroy(torch.gameObject); else DestroyImmediate(torch.gameObject); }
+            _torches.Clear();
+            if (_flare != null) { if (Application.isPlaying) Destroy(_flare); else DestroyImmediate(_flare); _flare = null; }
+            if (_switchVolume != null) { if (Application.isPlaying) Destroy(_switchVolume.gameObject); else DestroyImmediate(_switchVolume.gameObject); }
             if (viewer != null)
             {
                 viewer.Opened -= OnOpened;
@@ -169,6 +245,14 @@ namespace Hacs.Viewer.Showcase
             sun.shadowBias = 0.02f;
             sun.shadowNormalBias = 0.5f;
             sun.transform.rotation = Quaternion.Euler(l.SunElevation, l.SunAzimuth, 0f);
+            if (l.SunFromAir && OpenAir)
+            {
+                // the open air's own sun (the place's day, EnvRig: uEnvSunDir in the JS's axes), the one the land's near map baked its shade and the trees' shadows for,
+                // so that the cascades' shadows and the map's lie the same way
+                Vector4 way = Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.SunDir);
+                if (way.y > 0.01f) sun.transform.rotation = Quaternion.LookRotation(-new Vector3(way.x, way.y, -way.z));
+            }
+            _sunIntensity = l.SunIntensity;
             RenderSettings.sun = sun;
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
@@ -187,6 +271,7 @@ namespace Hacs.Viewer.Showcase
             viewer.ViewCamera.backgroundColor = l.FogColour;
 
             if (lookVolume != null && _look < lookProfiles.Length) lookVolume.sharedProfile = lookProfiles[_look];
+            ApplyProfile();
             if (probe != null)
             {
                 probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Realtime;
@@ -197,11 +282,130 @@ namespace Hacs.Viewer.Showcase
             }
         }
 
+        /// <summary>An open-air place is standing (the field, Sarhu: the official air's rig is on, uEnvOn).</summary>
+        public static bool OpenAir => Shader.GetGlobalFloat(Hacs.Viewer.Env.EnvGlobals.On) > 0.5f;
+
+        private float _sunIntensity = 1f;
+
+        // (the open air's rig sets the scene's sun to the air's power each frame, EnvRig.Update, after the camera is placed: the look's is put back before the frame renders)
+        private void OnBeginRendering(ScriptableRenderContext context, System.Collections.Generic.List<Camera> cameras)
+        {
+            if (sun != null && _begun) sun.intensity = _sunIntensity;
+        }
+
+        // ---- what URP adds
+
+        /// <summary>Put the profile's switches on: the surface globals the showcase shaders read, SSAO, bloom, motion blur, the sun's shadow filter and flare, the torches, the dust.</summary>
+        public void ApplyProfile()
+        {
+            ShowcaseProfile p = Profile;
+            Shader.SetGlobalFloat("_HacsSss", p.Subsurface ? 1f : 0f);
+            Shader.SetGlobalFloat("_HacsSweat", p.Sweat ? 1f : 0f);
+            Shader.SetGlobalFloat("_HacsClearCoat", p.ClearCoat ? 1f : 0f);
+            if (sun != null) sun.shadows = p.SoftShadows ? LightShadows.Soft : LightShadows.Hard;
+            if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion) feature.SetActive(p.Ssao);
+            if (_switchBloom != null) _switchBloom.active = !p.Bloom;     // (this volume's bloom only exists to turn the look's down to nothing)
+            if (_motionBlur != null) _motionBlur.active = p.MotionBlur;
+            if (_dust != null) _dust.On = p.Dust;
+            if (_dofVolume != null && !p.Dof) _dofVolume.weight = 0;
+            ShowcaseLook l = ShowcaseLooks.Spec(_look);
+            while (_torches.Count < l.Torches)
+            {
+                var o = new GameObject("Showcase torch " + _torches.Count) { hideFlags = HideFlags.DontSave };
+                o.transform.SetParent(transform, false);
+                var light = o.AddComponent<Light>();
+                light.type = LightType.Point;
+                light.color = new Color(1f, 0.58f, 0.24f);
+                light.intensity = 9f;
+                light.range = 16f;
+                light.shadows = LightShadows.Soft;
+                light.shadowStrength = 0.95f;
+                light.shadowBias = 0.03f;
+                light.shadowNormalBias = 0.3f;
+                _torches.Add(light);
+            }
+            for (int i = 0; i < _torches.Count; i++) _torches[i].enabled = p.Torches && i < l.Torches;
+            // the sun's lens flare: a bright core and a few ghosts, only while the sun is up in the look and the profile has it
+            EnsureFlare();
+            if (_flare != null) _flare.SetActive(p.Flare && l.SunElevation < 40f && l.Torches == 0);
+        }
+
+        private void EnsureFlare()
+        {
+            if (_flare != null || sun == null) return;
+            var data = ScriptableObject.CreateInstance<LensFlareDataSRP>();
+            data.hideFlags = HideFlags.DontSave;
+            // a glint, not a disc (slice F1): a small hot core with six thin rays falling off fast, and two faint small ghosts across the frame
+            const int size = 128;
+            var star = new Texture2D(size, size, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp };
+            var ghostDot = new Texture2D(32, 32, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x - (size - 1) * 0.5f) / (size * 0.5f), dy = (y - (size - 1) * 0.5f) / (size * 0.5f);
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float core = Mathf.Exp(-r * r * 260f) + 0.25f * Mathf.Exp(-r * 18f);
+                    float angle = Mathf.Atan2(dy, dx);
+                    float rays = Mathf.Pow(Mathf.Abs(Mathf.Cos(angle * 3f)), 60f) * Mathf.Exp(-r * 5.5f) * 0.55f;
+                    float a = Mathf.Clamp01((core + rays) * Mathf.Clamp01((1f - r) * 4f));
+                    star.SetPixel(x, y, new Color(1, 1, 1, a));
+                }
+            star.Apply();
+            for (int y = 0; y < 32; y++)
+                for (int x = 0; x < 32; x++)
+                {
+                    float d = Mathf.Sqrt((x - 15.5f) * (x - 15.5f) + (y - 15.5f) * (y - 15.5f)) / 16f;
+                    float a = Mathf.Clamp01(1f - d);
+                    ghostDot.SetPixel(x, y, new Color(1, 1, 1, a * a * 0.6f));
+                }
+            ghostDot.Apply();
+            var glint = new LensFlareDataElementSRP { lensFlareTexture = star, localIntensity = 1.1f, uniformScale = 0.42f, blendMode = SRPLensFlareBlendMode.Additive, tint = new Color(1f, 0.88f, 0.7f), allowMultipleElement = false, position = 0f, rotation = 12f };
+            var ghosts = new LensFlareDataElementSRP { lensFlareTexture = ghostDot, localIntensity = 0.06f, uniformScale = 0.07f, blendMode = SRPLensFlareBlendMode.Additive, tint = new Color(1f, 0.72f, 0.5f), allowMultipleElement = true, count = 2, position = 0.7f, lengthSpread = 0.9f, distribution = SRPLensFlareDistribution.Uniform };
+            data.elements = new[] { glint, ghosts };
+            _flare = new GameObject("Showcase lens flare") { hideFlags = HideFlags.DontSave };
+            _flare.transform.SetParent(sun.transform, false);
+            var flare = _flare.AddComponent<LensFlareComponentSRP>();
+            flare.lensFlareData = data;
+            flare.intensity = 1f;
+            flare.attenuationByLightShape = false;
+            flare.useOcclusion = true;
+            flare.occlusionRadius = 0.25f;
+        }
+
+        /// <summary>Stand the torches round the fight: on a ring about the middle of the men who are up, a man's height and a half up, their flames shaking a little.</summary>
+        private void PlaceTorches(Vector3 centre, float radius)
+        {
+            for (int i = 0; i < _torches.Count; i++)
+            {
+                if (!_torches[i].enabled) continue;
+                float angle = (i + 0.5f) * Mathf.PI * 2f / Mathf.Max(1, ShowcaseLooks.Spec(_look).Torches) + 0.6f;
+                _torches[i].transform.position = centre + new Vector3(Mathf.Cos(angle) * radius, 2.3f, Mathf.Sin(angle) * radius);
+                _torches[i].intensity = 9f * (0.93f + 0.07f * Mathf.Sin(Time.realtimeSinceStartup * 11f + i * 2.1f) + 0.04f * Mathf.Sin(Time.realtimeSinceStartup * 23f + i));
+            }
+        }
+
         // ---- the shots
 
         /// <summary>After the viewer has placed its orbit camera: put a cinematic shot's camera in its place and set its depth of field.</summary>
         private void Place(BattleViewer v)
         {
+            if (_dust != null)
+            {
+                // (in the open air the dust is the field's soil, and seeds and chaff go up with it off the grass)
+                bool open = OpenAir;
+                _dust.Seeds = open;
+                _dust.Colour = open ? new Color(0.50f, 0.42f, 0.30f, 0.42f) : new Color(0.66f, 0.58f, 0.44f, 0.5f);
+            }
+            _dust?.Update(v);
+            _sparks?.Update(v.Playback.Time, v.Drawn);
+            if (_torches.Count > 0 && v.Drawn != null)
+            {
+                Vector3 c = Vector3.zero; int n = 0;
+                FrameBuffer f = v.Drawn;
+                for (int i = 0; i < f.FighterCount; i++) if (FrameFlags.State(f.Flags[i]) != FrameFlags.Out) { c += f.Particle(i, P.Pelvis); n++; }
+                if (n > 0) { c /= n; float reach = 0; for (int i = 0; i < f.FighterCount; i++) if (FrameFlags.State(f.Flags[i]) != FrameFlags.Out) reach = Mathf.Max(reach, Flat(f.Particle(i, P.Pelvis) - c).magnitude); PlaceTorches(new Vector3(c.x, 0, c.z), Mathf.Clamp(reach + 3.2f, 4f, 9f)); }
+            }
+            if (Cut != null) { PlaceCut(v); return; }
             if (_shot == ShotKind.Orbit) return;
             FrameBuffer frame = v.Drawn;
             IFrameSource source = v.Source;
@@ -307,11 +511,91 @@ namespace Hacs.Viewer.Showcase
                 _dof.focusDistance.Override(Mathf.Max(0.5f, Vector3.Distance(_eye, _aim)));
                 _dof.aperture.Override(aperture);
                 _dof.focalLength.Override(focal);
-                _dofVolume.weight = weight;
+                _dofVolume.weight = Profile.Dof ? weight : 0f;
             }
         }
 
         private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0, v.z);
+
+        // ---- the flagship's cut (slice F1)
+
+        /// <summary>The cinematic cut being shown (null: the shots above). Its camera is placed for <see cref="CutTime"/>; the caller seeks the playhead to the cut's fight time.</summary>
+        public ShowcaseCut Cut { get; private set; }
+        /// <summary>Seconds of the clip the cut is at.</summary>
+        public float CutTime;
+        public ShowcaseSparks Sparks => _sparks;
+        private ShowcaseSparks _sparks;
+        private Light _fill;
+
+        /// <summary>Plan the cut of the fight open (its cameras on the sun's side, kept off the ground and inside the floor's rail) and show it; null takes it off.</summary>
+        public ShowcaseCut BeginCut(float clipSeconds = 21f)
+        {
+            if (viewer == null || viewer.Source == null) return null;
+            ShowcaseCut cut = ShowcaseCut.Plan(viewer.Source, -sun.transform.forward, clipSeconds);
+            cut.Ground = GroundAt;
+            cut.HalfX = viewer.Source.Arena.HalfX;
+            cut.HalfZ = viewer.Source.Arena.HalfZ;
+            SetCut(cut);
+            return cut;
+        }
+
+        public void SetCut(ShowcaseCut cut)
+        {
+            Cut = cut;
+            CutTime = 0;
+            _sparks ??= new ShowcaseSparks(transform);
+            _sparks.Load(cut != null ? cut.All : new System.Collections.Generic.List<ShowcaseCut.Moment>());
+            if (_fill == null)
+            {
+                var o = new GameObject("Showcase fill light") { hideFlags = HideFlags.DontSave };
+                o.transform.SetParent(transform, false);
+                _fill = o.AddComponent<Light>();
+                _fill.type = LightType.Point;
+                _fill.color = new Color(1f, 0.9f, 0.78f);
+                _fill.intensity = 1.6f;
+                _fill.range = 7f;
+                _fill.shadows = LightShadows.None;
+            }
+            _fill.enabled = false;
+            if (cut == null && _motionBlur != null) _motionBlur.active = Profile.MotionBlur;
+        }
+
+        private void PlaceCut(BattleViewer v)
+        {
+            CutCamera c = Cut.Camera(CutTime, 1f / 30f);
+            Camera camera = v.ViewCamera;
+            Transform t = camera.transform;
+            t.position = c.Eye;
+            t.rotation = Quaternion.LookRotation(c.Aim - c.Eye, Vector3.up);
+            camera.fieldOfView = c.Fov;
+            if (_dof != null)
+            {
+                _dof.focusDistance.Override(c.Focus);
+                _dof.aperture.Override(c.Aperture);
+                _dof.focalLength.Override(c.Focal);
+                _dofVolume.weight = Profile.Dof ? 1f : 0f;
+            }
+            // (the camera's motion blur reads the last frame's view: across a cut that is another shot, so the shot's first frame is not blurred)
+            if (_motionBlur != null) _motionBlur.active = Profile.MotionBlur && !c.First;
+            // a fill by the camera on the faces' shots: the far side of the faces, out of the low sun, readable
+            if (_fill != null)
+            {
+                _fill.enabled = c.Fill;
+                _fill.transform.position = c.Eye + t.up * 0.35f + t.right * 0.6f;
+            }
+        }
+
+        /// <summary>The ground's height (m) at a Unity position: the open air's near map (its r: height, the JS's x and z over its span), 0 elsewhere.</summary>
+        public static float GroundAt(Vector3 p)
+        {
+            if (!OpenAir) return 0f;
+            var map = Shader.GetGlobalTexture(Hacs.Viewer.Env.EnvGlobals.Map) as Texture2D;
+            if (map == null || map.width < 2 || !map.isReadable) return 0f;
+            float span = 2f * (float)Hacs.Viewer.Env.EnvConfig.Terrain.MapHalf;
+            float u = p.x / span + 0.5f, w = -p.z / span + 0.5f;
+            if (u < 0 || u > 1 || w < 0 || w > 1) return 0f;
+            return map.GetPixelBilinear(u, w).r;
+        }
 
         // ---- the controls (the viewer draws its own; these sit below them)
 

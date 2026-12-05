@@ -48,7 +48,7 @@ namespace Hacs.Viewer
         {
             TextAsset meshes = Resources.Load<TextAsset>("hacs-helmets");
             TextAsset sheets = Resources.Load<TextAsset>("hacs-helmsheets");
-            Shader shader = Shader.Find(ShaderName);
+            Shader shader = ShaderLookup.Find(ShaderName);
             if (meshes == null || shader == null) return null;
             return new HelmetMeshes(HelmetMeshFile.FromBytes(meshes.bytes), sheets == null ? null : HelmetSheetFile.FromBytes(sheets.bytes), shader);
         }

@@ -153,7 +153,7 @@ namespace Hacs.Viewer.Env.Plants
 
         private Material Make(string shader)
         {
-            Shader found = Shader.Find(shader);
+            Shader found = ShaderLookup.Find(shader);
             if (found == null) throw new InvalidOperationException("Shader " + shader + " is not in the project");
             var material = new Material(found) { hideFlags = HideFlags.HideAndDontSave };
             owned.Add(material);
@@ -231,14 +231,21 @@ namespace Hacs.Viewer.Env.Plants
             }
         }
 
+        /// <summary>
+        /// The trees and rocks cast the sun's shadow into the scene's shadow map (the grass never does). Off in the parity looks (the page's plants cast none: the near map
+        /// carries theirs); the showcase look (slice F1, URP) puts it on for its cascades.
+        /// </summary>
+        public static bool TreesCast;
+
         /// <summary>Queue every draw for this frame's cameras (call from Update).</summary>
         public void Draw()
         {
             foreach (Batch d in draws)
             {
                 // (No shadow cast: the page's trees, rocks and grass cast none, the near map carries theirs; the shaders' depth pass still writes the frame's depth.)
-                if (d.Full == 0 && d.Buffers.Length == 0) Graphics.DrawMesh(d.Mesh, Matrix4x4.identity, d.Material, 0, null, 0, null, ShadowCastingMode.Off, true);
-                else Graphics.DrawMeshInstancedProcedural(d.Mesh, 0, d.Material, d.Bounds, d.Count, null, ShadowCastingMode.Off, true);
+                ShadowCastingMode cast = TreesCast && d.Ring < 0 ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                if (d.Full == 0 && d.Buffers.Length == 0) Graphics.DrawMesh(d.Mesh, Matrix4x4.identity, d.Material, 0, null, 0, null, cast, true);
+                else Graphics.DrawMeshInstancedProcedural(d.Mesh, 0, d.Material, d.Bounds, d.Count, null, cast, true);
             }
         }
 
