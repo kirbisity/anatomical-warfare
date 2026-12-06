@@ -245,7 +245,7 @@ namespace Hacs.Viewer.Tests
         public void TheSarhuPilotRecordsTheCrowdBlocks()
         {
             RecordedJsFrames replay = RecordedJsFrames.FromFile(Path.Combine(Viewer, "Replays", "sarhu60.bytes"));
-            Assert.AreEqual(RecordedJsFrames.CrowdVersion, replay.FileVersion);
+            Assert.AreEqual(RecordedJsFrames.Version, replay.FileVersion);
             int blocks = 0, leads = 0;
             for (int i = 0; i < replay.FighterCount; i++)
             {
@@ -306,7 +306,7 @@ namespace Hacs.Viewer.Tests
             foreach (string name in new[] { "duel", "staff", "2v2", "mounted" })
             {
                 RecordedJsFrames replay = RecordedJsFrames.FromFile(Path.Combine(Viewer, "Replays", name + ".bytes"));
-                Assert.AreEqual(RecordedJsFrames.CrowdVersion, replay.FileVersion, name);
+                Assert.AreEqual(RecordedJsFrames.Version, replay.FileVersion, name);
                 for (int i = 0; i < replay.FighterCount; i++)
                 {
                     Assert.AreEqual(i, replay.Fighter(i).Colouring, name + " " + i);
