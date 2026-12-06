@@ -13,7 +13,7 @@ You port one slice of the HACS JS simulation engine to C# for Unity, against the
 - Gates (all must pass before your final commit):
   1. `dotnet test unity/dotnet-sim` (Sim tests incl. the scans) and `dotnet test unity/dotnet` (the menu suite).
   2. Generators unchanged, from bash in `unity/Tools~`:
-     `for g in gen-*.mjs; do [ "$g" = gen-tables-lib.mjs ] && continue; "$N" $g --check 2>&1 | tail -1 | grep -q "up to date" || echo "NOT UP TO DATE: $g"; done`
+     `for g in gen-*.mjs; do [ "$g" = gen-tables-lib.mjs ] && continue; "$N" $g --check > /dev/null 2>&1 || echo "NOT UP TO DATE: $g"; done` (the exit code decides: five generators end on another line when current, ORC's finding)
      (gen-shape's check reruns the census, 7-10 min; run it once at the end).
   3. Unity EditMode, all pass and 0 `error CS`:
      `"C:\Program Files\Unity\Hub\Editor\6000.6.12f1\Editor\Unity.exe" -batchmode -nographics -projectPath unity -runTests -testPlatform EditMode -testResults <abs xml> -logFile <abs log>`
