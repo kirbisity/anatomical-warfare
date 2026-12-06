@@ -402,8 +402,12 @@ namespace Hacs.Viewer
                 string kind = bottom.Get("kind").AsString();
                 switch (kind)
                 {
-                    case "trunks": case "longShorts": case "mawashi": case "loincloth": case "ragTrousers":
+                    case "trunks": case "longShorts": case "mawashi": case "ragTrousers":
                         throw Unported("a bottom of kind " + kind);
+                    case "loincloth":
+                        // :5382-5385 the subligaculum: wrapped linen (its fold hanging in front is lofted below, :5553)
+                        ShortsOn("kit", 1.05);
+                        break;
                     case "slacks": case "pants": case "jeans": case "cargo":
                         ShortsOn("kit", 1.06);
                         if (Js2.Truthy(bottom.Get("fallFront"))) throw Unported("a fall front");
@@ -440,9 +444,11 @@ namespace Hacs.Viewer
                 Loft(mesh, fauld, sides, paint: (ring, angle, index, step) => index % 2 != 0 ? "steel2" : "steel", inflate: 1.2, capStart: false, capEnd: false, bones: (ring, front) => hanging3);
                 if (!lowDetail && !Js2.Truthy(armor.Get("over"))) LamesOn(mesh, fauld, 1.2, fauldSpec.Get("lames").Number, (ring, front) => hanging3);
             }
-            // :5471-5604 (a gown, a loincloth, the balteus, a top's inner layer or skirt, a coat's skirt, rags: none here)
+            // :5471-5604 (a gown, the balteus, a top's inner layer or skirt, a coat's skirt, rags: none here)
             if (bottom.Get("kind").AsString() == "gown" || Js2.Truthy(bottom.Get("gown"))) throw Unported("a gown");
-            if (bottom.Get("kind").AsString() == "loincloth") throw Unported("a loincloth");
+            // :5553 the loincloth's fold hanging in front, from the pelvis and both thighs
+            if (bottom.Get("kind").AsString() == "loincloth")
+                Loft(mesh, SkirtRings(SkirtTo(0.22), Count(2), 0.5), sides, color: "kit", inflate: 1.16, capStart: false, capEnd: false, bones: (ring, front) => hanging3);
             if (Js2.Truthy(topShape.Get("inner"))) throw Unported("a top's inner layer");
             // :5557-5560 a top's skirt (a tunic's, to mid-thigh), hung from the hips, and its belt unless it has none or wears it over
             if (Js2.Truthy(topShape.Get("skirt")))

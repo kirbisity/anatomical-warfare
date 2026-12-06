@@ -51,7 +51,7 @@ namespace Hacs.Viewer
     /// </summary>
     public sealed class PlaceSpec
     {
-        public const string Ring = "ring", Field = "field", Sarhu = "sarhu", Sengoku = "sengoku";
+        public const string Ring = "ring", Field = "field", Sarhu = "sarhu", Sengoku = "sengoku", Colosseum = "colosseum";
         /// <summary>WORLD.ringHalf (physics/config.js): the ring's floor; the page's ring is built 0.2 m wider.</summary>
         public const double RingHalf = 2.85;
         /// <summary>The seed the far hills' radii and heights are drawn from (the JS draws them with Math.random: unseeded).</summary>
@@ -81,6 +81,10 @@ namespace Hacs.Viewer
         public double LitterHalfX, LitterHalfZ;
 
         // props/plains.js plainsRidge (Sarhu), and the field's rail
+        // the Colosseum (slice C1; render.js buildColosseum, props/arenasize.js COLOSSEUM): the sand is an oval inside the podium wall, the half-axes below (0: no oval), painted on
+        // a sheet repeated RepeatZ times the short way (0: Repeat both ways); the podium's height, the rows of the cavea, each `OvalStep` of the oval deep and `OvalRise` m high
+        public double OvalX, OvalZ, PodiumHeight, OvalStep, OvalRise;
+        public int RepeatZ, OvalTiers;
         public bool HasRidge, HasRail, HasCamps;        public double RidgeSx, RidgeSy, RidgeSz, RidgePx, RidgePy, RidgePz;
         public int RidgeColour;
 
@@ -138,6 +142,18 @@ namespace Hacs.Viewer
                         HasCamps = true,
                     };
                 }
+                case Colosseum:
+                    // render.js buildColosseum (:822): the sand '#c9a675' speckled 9000 times (150 + 80 r, 120 + 70 g, 80 + 50 b), raked lines over it, repeated 6 by 4 on an oval of
+                    // COLOSSEUM.rx by rz (22 by 13 m, whatever the fought floor); the ground beyond, under the stands, 120 m square of 0xb9a07a; the stone is props/arena.js
+                    // arenaColosseum (podium 3.2 m, 22 rows of 0.04 of the oval by 0.62 m). Not drawn by the parity look yet (Drawn): the showcase stands its own (Showcase/Colosseum).
+                    return new PlaceSpec
+                    {
+                        Place = place, HalfX = halfX, HalfZ = halfZ, Light = LightOf(Colosseum),
+                        GroundBase = 0xc9a675, Speckle = new[] { 150, 230, 120, 190, 80, 130 }, Strokes = 9000, Repeat = 6, RepeatZ = 4,
+                        PlaneX = 120, PlaneZ = 120,
+                        HillColour = 0xb9a07a,
+                        OvalX = 22, OvalZ = 13, PodiumHeight = 3.2, OvalTiers = 22, OvalStep = 0.04, OvalRise = 0.62,
+                    };
                 default:
                     return null;
             }
@@ -165,6 +181,9 @@ namespace Hacs.Viewer
                 case Sengoku:
                     // PLACE_LIGHT.sengoku (render.js :555): the autumn morning's own, the hemisphere at the rig's default 0.62
                     return new PlaceLight { Background = 0xc8dcee, FogNear = 35, FogFar = 120, Key = 0xfff4e0, KeyIntensity = 0.1, Rim = 0xd6e6ff, Sun = 1.1, Hemi = 0.62, KeyCasts = false, Far = 60, SkyOpacity = 1 };
+                case Colosseum:
+                    // PLACE_LIGHT.colosseum (render.js :550): the sun 0.85, no weather of the classic look's own (the dust is the open air's: env/config.js PLACE_ENV.colosseum)
+                    return new PlaceLight { Background = 0x9cc4e8, FogNear = 30, FogFar = 90, Key = 0xfff4e0, KeyIntensity = 0.2, Rim = 0xbcd4ff, Sun = 0.85, Hemi = 0.62, KeyCasts = false, Far = 60, SkyOpacity = 1 };
                 default:
                     return null;
             }

@@ -10,14 +10,27 @@ namespace Hacs.Viewer.Showcase
     /// </summary>
     public static class ShowcaseLooks
     {
-        public const int Count = 6;
+        public const int Count = 7;
         /// <summary>The flagship's look (slice F1): golden hour in the open air, its sun the place's own (the one the land's near map is baked for).</summary>
         public const int GoldenHour = 4;
         /// <summary>The flagship's look in Sekigahara's wood (slice F2): a low sun through the trees in mist, after the video the page's sengoku was tuned against.</summary>
         public const int Mist = 5;
 
-        /// <summary>The flagship's look for a place: the wood in mist for Sekigahara's (sengoku), golden hour elsewhere.</summary>
-        public static int ForPlace(string place) => place == "sengoku" ? Mist : GoldenHour;
+        /// <summary>The second flagship's look (slice C1): the Colosseum's sand at noon under the awning, the air full of dust (its Volume profile is made as it is put on: the scene holds the first six).</summary>
+        public const int Dust = 6;
+
+        /// <summary>The flagship's look for a place: the wood in mist for Sekigahara's (sengoku), the dust for the Colosseum's, golden hour elsewhere.</summary>
+        public static int ForPlace(string place) => place == "sengoku" ? Mist : place == "colosseum" ? Dust : GoldenHour;
+
+        /// <summary>The place a fight is shown in: the record's own where it names one; the Colosseum's duel by its key (the record names only the places the parity
+        /// look draws as the page does, and the Colosseum is the showcase's alone).</summary>
+        public static string PlaceOf(IFrameSource source)
+        {
+            if (source == null) return "";
+            string place = source.Arena?.Place;
+            if (!string.IsNullOrEmpty(place)) return place;
+            return source.Key != null && source.Key.Contains("colosseum") ? "colosseum" : "";
+        }
 
         /// <summary>F4: the live loop's and the kept look's values put over a look's own (ShowcaseDirector.Retune).</summary>
         public static System.Action<int, ShowcaseLook> Tune;
@@ -92,6 +105,18 @@ namespace Hacs.Viewer.Showcase
                         // (F3: the sun's light in the mist is all the march's: lit air white, strongly ahead of the sun, shadowed air the shade's grey-green, AirTone: so the shafts are cut)
                         Air = new ShowcaseAir { Extinction = 1f, Height = 16f, Forward = 0.45f, Sun = 0.22f, Sky = 0f, Dims = 0f, Reach = 70f, Steps = 56, SkyShare = 0.6f, Shade = 0f },
                     };
+                case Dust:
+                    // the Colosseum at noon (C1, after the user's two pictures): a high white-gold sun through the awning's gaps (the page's: 54 degrees, from the west of south),
+                    // the sand's own bounce the fill, the air a warm dust the shafts are cut in
+                    return new ShowcaseLook
+                    {
+                        Name = "Dust",
+                        SunColour = new Color(1.00f, 0.93f, 0.80f), SunIntensity = 8f, SunElevation = 54f, SunAzimuth = 121f, ShadowStrength = 0.95f,
+                        AmbientSky = new Color(0.62f, 0.60f, 0.56f) * 0.85f, AmbientEquator = new Color(0.66f, 0.56f, 0.42f) * 0.8f, AmbientGround = new Color(0.52f, 0.42f, 0.28f) * 0.7f,
+                        FogColour = new Color(0.74f, 0.64f, 0.50f), FogDensity = 0.004f,
+                        SkyTint = new Color(0.62f, 0.62f, 0.62f), SkyGround = new Color(0.80f, 0.72f, 0.60f), Atmosphere = 0.8f, SunSize = 0.04f, Exposure = 1.2f,
+                        Air = new ShowcaseAir { Extinction = 0.02f, Height = 14f, Forward = 0.6f, Sun = 0.3f, Sky = 0.3f, Dims = 1f, Reach = 80f, Steps = 56, SkyShare = 0.6f, Shade = 0f, Even = 0.7f, Wisp = 0.6f, WispScale = 0.1f },
+                    };
                 default:
                     // night: a pale moon low in a deep blue sky, the ground dark, and torches (point lights with shadows) round the fight
                     return new ShowcaseLook
@@ -160,6 +185,14 @@ namespace Hacs.Viewer.Showcase
                     vignette.intensity.Override(0.3f); vignette.color.Override(new Color(0.04f, 0.04f, 0.03f));
                     grain.intensity.Override(0.12f);
                     smh.shadows.Override(new Vector4(0.94f, 1.0f, 0.98f, 0f)); smh.midtones.Override(new Vector4(1f, 1f, 1f, 0f)); smh.highlights.Override(new Vector4(1.05f, 1.0f, 0.94f, 0f));
+                    break;
+                case Dust: // the Colosseum's dust: warm sepia, the shade brown and deep, the lit sand and linen run to near white, a tight glow on bronze and the awning's gaps
+                    bloom.threshold.Override(0.9f); bloom.intensity.Override(0.3f); bloom.scatter.Override(0.7f); bloom.tint.Override(new Color(1f, 0.9f, 0.72f));
+                    adjust.postExposure.Override(0f); adjust.contrast.Override(18f); adjust.saturation.Override(-12f); adjust.colorFilter.Override(new Color(1f, 0.97f, 0.9f));
+                    balance.temperature.Override(10f); balance.tint.Override(3f);
+                    vignette.intensity.Override(0.3f); vignette.color.Override(new Color(0.06f, 0.035f, 0.015f));
+                    grain.intensity.Override(0.16f);
+                    smh.shadows.Override(new Vector4(1.06f, 0.98f, 0.86f, 0f)); smh.midtones.Override(new Vector4(1.02f, 1f, 0.95f, 0f)); smh.highlights.Override(new Vector4(1.06f, 1.0f, 0.9f, 0f));
                     break;
                 case 3: // night: cold and dark, the torches' light bloomed, a heavy vignette
                     bloom.threshold.Override(0.7f); bloom.intensity.Override(0.7f); bloom.scatter.Override(0.82f); bloom.tint.Override(new Color(1f, 0.78f, 0.55f));

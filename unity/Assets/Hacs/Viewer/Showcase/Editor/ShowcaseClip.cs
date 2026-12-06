@@ -49,7 +49,7 @@ namespace Hacs.Viewer.Showcase.Editor
             UnityEngine.Random.InitState(1234);
             viewer.Open(Source());
             viewer.Playback.Playing = false;
-            director.SetLook(ShowcaseLooks.ForPlace(viewer.Source?.Arena?.Place));
+            director.SetLook(ShowcaseLooks.ForPlace(ShowcaseLooks.PlaceOf(viewer.Source)));
             director.ProbeSync = true;
             ShowcaseCut cut = director.BeginCut(seconds);
             Debug.Log("[clip] " + cut.Describe());

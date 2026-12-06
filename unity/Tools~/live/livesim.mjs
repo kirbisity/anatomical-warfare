@@ -59,6 +59,17 @@ const NAMED = {
     key: 'duel-sengoku',
     place: 'sengoku',
   }),
+  // (Slice C1: the Colosseum flagship's duel, replay.mjs fights 'duel-colosseum': a watch of it at seed 152 is that replay.)
+  'duel-colosseum': (seed) => ({
+    setup: {
+      mode: 'sandbox', scenario: null, muster: null,
+      entries: [{ inputs: structuredClone(S.cases.WARRIOR.get('murmillo')), corner: 'red' }, { inputs: structuredClone(S.cases.WARRIOR.get('retiarius')), corner: 'blue' }],
+      seed: seed ?? 152, place: 'colosseum', general: null, battleMode: false, simQuality: 'high',
+    },
+    title: fights(S)['duel-colosseum'].title,
+    key: 'duel-colosseum',
+    place: 'colosseum',
+  }),
 };
 
 // ---- Output: a tick's packets gathered and written at once -------------------------------------------------------------------------

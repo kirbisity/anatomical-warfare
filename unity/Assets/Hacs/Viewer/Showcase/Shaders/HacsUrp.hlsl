@@ -100,6 +100,7 @@ struct SurfaceOutputStandard { half3 Albedo; half3 Normal; half3 Emission; half 
 
 // Globals the look profile sets (ShowcaseDirector): what URP adds over the parity look's surfaces, each a switch.
 float _HacsSss;         // skin: the sun let through the terminator, tinted red
+float4 _HacsTan;        // skin: the place's sun on it (rgb the albedo is multiplied by, a how much; unset, nothing: every place but the arena)
 float _HacsSweat;       // skin: a sharp specular lobe (sweat)
 float _HacsClearCoat;   // lacquer and plate: a clear coat over the paint
 

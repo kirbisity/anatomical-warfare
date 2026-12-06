@@ -86,6 +86,8 @@ const WORLDS = {
   '2v2': () => S.cases.team(['plate', 'footSpear'], ['tosei', 'mingDao'], 7),
   mounted: () => S.createWorld([{ inputs: ride('sipahi'), corner: 'red' }, { inputs: ride('kheshig'), corner: 'blue' }], { seed: 3, arena: { halfX: 40, halfZ: 24 } }),
   sarhu60: () => S.cases.scaledBattle('sarhu', 60, 1),
+  // (Slice LC1: the Colosseum flagship's duel, as replay.mjs REPLAYS 'duel-colosseum' makes it: the murmillo and the retiarius, who wear a loincloth.)
+  'duel-colosseum': () => S.createWorld([{ inputs: structuredClone(S.cases.WARRIOR.get('murmillo')), corner: 'red' }, { inputs: structuredClone(S.cases.WARRIOR.get('retiarius')), corner: 'blue' }], { seed: 152, arena: { halfX: 13, halfZ: 8 }, place: 'colosseum' }),
 };
 const CENSUS = [
   { key: '2v2/1', fight: '2v2', fighter: 1 },
@@ -95,6 +97,8 @@ const CENSUS = [
   { key: 'sarhu60/0', fight: 'sarhu60', fighter: 0 },
   { key: 'sarhu60/30', fight: 'sarhu60', fighter: 30 },
   { key: 'staff/0', fight: 'staff', fighter: 0 },
+  { key: 'duel-colosseum/0', fight: 'duel-colosseum', fighter: 0 },
+  { key: 'duel-colosseum/1', fight: 'duel-colosseum', fighter: 1 },
 ];
 const CENSUS_OUT = join(root, 'unity', 'Assets', 'Hacs', 'Viewer', 'Tests', 'Golden', 'loftcensus.json');
 

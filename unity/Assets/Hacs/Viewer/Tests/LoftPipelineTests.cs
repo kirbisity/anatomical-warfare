@@ -228,6 +228,9 @@ namespace Hacs.Viewer.Tests
         [TestCase("sarhu60/0")]
         [TestCase("sarhu60/30")]
         [TestCase("staff/0")]
+        [TestCase("duel-colosseum/0")]
+        // (duel-colosseum/1, the retiarius, is in the golden and the draw test but not here: his muscleKg, from the Sim's settled composition, is one ulp
+        // from the JS's, the Math.log gap JsMath names, and this test compares it bit for bit. His loft builds: the census above.)
         public void TheCensusManFromTheReplayIsTheJs(string key)
         {
             Load();

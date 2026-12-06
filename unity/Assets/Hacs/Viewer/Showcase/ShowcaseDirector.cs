@@ -198,6 +198,10 @@ namespace Hacs.Viewer.Showcase
             if (_camps != null) { Hacs.Viewer.Showcase.Camps.SengokuCamps.Destroy(_camps); _camps = null; _campWind = null; }
             _sparks?.Destroy(); _sparks = null;
             _forest?.Destroy(); _forest = null; _forestMade = "";
+            _colosseum?.Destroy(); _colosseum = null; _colosseumMade = "";
+            _awning?.Destroy(); _awning = null;
+            foreach (VolumeProfile made in _lookMade.Values) if (made != null) DestroyImmediate(made);
+            _lookMade.Clear();
             _gobo?.Destroy(); _gobo = null; if (sun != null) sun.cookie = null;
             if (_urpOwn != null && QualitySettings.renderPipeline is UniversalRenderPipelineAsset own) { own.msaaSampleCount = _urpOwn.Value.Item1; own.shadowDistance = _urpOwn.Value.Item2; own.shadowCascadeCount = _urpOwn.Value.Item3; _urpOwn = null; }
             if (_tuneVolume != null) { if (_tuneVolume.sharedProfile != null) DestroyImmediate(_tuneVolume.sharedProfile); DestroyImmediate(_tuneVolume.gameObject); _tuneVolume = null; }
@@ -263,12 +267,58 @@ namespace Hacs.Viewer.Showcase
         private Volume _tuneVolume;
         /// <summary>The kept look's file (Looks/mist-look.json, beside the Volume profiles): the values the live loop arrived at.</summary>
         public static string TuningFile => System.IO.Path.Combine(Application.dataPath, "Hacs/Viewer/Showcase/Looks/mist-look.json");
+        /// <summary>The kept look's file for a place (C1): the Colosseum has its own (Looks/colosseum-look.json); every other place the wood's.</summary>
+        public static string TuningFileFor(string place) => place == "colosseum" ? System.IO.Path.Combine(Application.dataPath, "Hacs/Viewer/Showcase/Looks/colosseum-look.json") : TuningFile;
+
+        // ---- the Colosseum (C1)
+        /// <summary>The amphitheatre's values (the live loop's colosseum.*).</summary>
+        public Hacs.Viewer.Showcase.Colosseum.ColosseumLook ColosseumLook = new Hacs.Viewer.Showcase.Colosseum.ColosseumLook();
+        public Hacs.Viewer.Showcase.Colosseum.ShowcaseColosseum Colosseum => _colosseum;
+        private Hacs.Viewer.Showcase.Colosseum.ShowcaseColosseum _colosseum;
+        private Hacs.Viewer.Showcase.Colosseum.ColosseumGobo _awning;
+        private string _colosseumMade = "", _tunedFile = "", _over;
+        // (the looks past the scene's own six: their Volume profiles made here, ShowcaseLooks.Fill)
+        private readonly System.Collections.Generic.Dictionary<int, VolumeProfile> _lookMade = new System.Collections.Generic.Dictionary<int, VolumeProfile>();
+        /// <summary>The camera held where the caller wants it (the live loop's "eye", "aim", "fov"), over the cut's own.</summary>
+        public bool Holding;
+        public Vector3 HoldEye, HoldAim;
+        public float HoldFov = 40f, HoldAperture = 0f;
+        /// <summary>The held camera has just been put somewhere else (a cut): this frame is not blurred by the move.</summary>
+        public bool HoldFirst;
+
+        private VolumeProfile LookProfile(int look)
+        {
+            if (look < lookProfiles.Length && lookProfiles[look] != null) return lookProfiles[look];
+            if (look < lookProfiles.Length) return null;
+            if (_lookMade.TryGetValue(look, out VolumeProfile made) && made != null) return made;
+            made = ScriptableObject.CreateInstance<VolumeProfile>();
+            made.hideFlags = HideFlags.DontSave;
+            ShowcaseLooks.Fill(made, look);
+            _lookMade[look] = made;
+            return made;
+        }
+
+        /// <summary>The amphitheatre stood round the Colosseum's sand (the profile's forest switch, as the wood's): built when the place opens or a value of its build has changed.</summary>
+        private void StandColosseum(BattleViewer v)
+        {
+            var arena = v.Source?.Arena;
+            bool want = arena != null && ShowcaseLooks.PlaceOf(v.Source) == "colosseum" && Profile.Forest && Hacs.Viewer.Showcase.Colosseum.ShowcaseColosseum.Available;
+            string made = want ? JsonUtility.ToJson(ColosseumLook) + "|" + arena.HalfX + "|" + arena.HalfZ : "";
+            if (made == _colosseumMade && (_colosseum != null) == want) return;
+            _colosseum?.Destroy(); _colosseum = null;
+            _colosseumMade = made;
+            if (!want) return;
+            _colosseum = new Hacs.Viewer.Showcase.Colosseum.ShowcaseColosseum(transform, v, ColosseumLook);
+            Debug.Log("[showcase] the Colosseum: " + _colosseum.Triangles + " triangles, " + (_colosseum.Crowd != null ? _colosseum.Crowd.People : 0) + " spectators");
+        }
 
         /// <summary>Read the kept values and, over them, <paramref name="over"/> (the live loop's look.json), and put them on: the profile, the wood, the look.</summary>
         public void Retune(string over = null)
         {
             ShowcaseTuning.Clear();
-            if (System.IO.File.Exists(TuningFile)) ShowcaseTuning.Add(System.IO.File.ReadAllText(TuningFile));
+            _over = over;
+            _tunedFile = TuningFileFor(viewer != null ? ShowcaseLooks.PlaceOf(viewer.Source) : null);
+            if (System.IO.File.Exists(_tunedFile)) ShowcaseTuning.Add(System.IO.File.ReadAllText(_tunedFile));
             ShowcaseTuning.Add(over);
             // (each time from the profile as the caller gave it and the wood's own defaults: a value left out of the file is no longer in force)
             _profileGiven ??= JsonUtility.ToJson(Profile);
@@ -276,9 +326,11 @@ namespace Hacs.Viewer.Showcase
             ForestLook = new ForestLook();
             ShowcaseTuning.Apply("profile", Profile);
             ShowcaseTuning.Apply("forest", ForestLook);
-            ShowcaseLooks.Tune = (look, spec) => { if (look == ShowcaseLooks.Mist) ShowcaseTuning.Apply("look", spec); };
+            ColosseumLook = new Hacs.Viewer.Showcase.Colosseum.ColosseumLook();
+            ShowcaseTuning.Apply("colosseum", ColosseumLook);
+            ShowcaseLooks.Tune = (look, spec) => { if (look == ShowcaseLooks.Mist || look == ShowcaseLooks.Dust) ShowcaseTuning.Apply("look", spec); };
             if (!_begun) return;
-            if (viewer != null && viewer.Source != null) StandForest(viewer);
+            if (viewer != null && viewer.Source != null) { StandForest(viewer); StandColosseum(viewer); }
             ApplyLook();
         }
 
@@ -378,8 +430,11 @@ namespace Hacs.Viewer.Showcase
 
         private void OnOpened(BattleViewer v)
         {
+            // (C1: a place with its own kept look: its file read as it opens)
+            if (TuningFileFor(ShowcaseLooks.PlaceOf(v.Source)) != _tunedFile) { Retune(_over); _snapShot = true; return; }
             StandCamps(v);
             StandForest(v);
+            StandColosseum(v);
             ApplyLook();
             _snapShot = true;
         }
@@ -420,7 +475,12 @@ namespace Hacs.Viewer.Showcase
                 }
             }
             _gobo ??= new ShowcaseGobo();
-            _gobo.Apply(sun, _forest != null ? l.GoboSize : 0f, l.GoboLit, l.GoboShade, l.GoboSoft, l.GoboSeed, Vector2.zero, l.GoboHero);
+            if (_colosseum != null) { sun.cookie = null; (_awning ??= new Hacs.Viewer.Showcase.Colosseum.ColosseumGobo()).Apply(sun, ColosseumLook); }
+            else
+            {
+                _awning?.Destroy(); _awning = null;
+                _gobo.Apply(sun, _forest != null ? l.GoboSize : 0f, l.GoboLit, l.GoboShade, l.GoboSoft, l.GoboSeed, Vector2.zero, l.GoboHero);
+            }
             _sunIntensity = l.SunIntensity;
             RenderSettings.sun = sun;
 
@@ -437,6 +497,7 @@ namespace Hacs.Viewer.Showcase
 
             if (_look < skyboxes.Length && skyboxes[_look] != null) RenderSettings.skybox = skyboxes[_look];
             if (_forest != null && _forest.Sky != null) { _forest.Retune(ForestLook); RenderSettings.skybox = _forest.Sky; }
+            if (_colosseum != null) { _colosseum.Retune(ColosseumLook); if (_colosseum.Sky != null) RenderSettings.skybox = _colosseum.Sky; }
             // (F3: the mist's sky reads its light from these: the camera's sky and the probe's are one)
             Vector3 toSun = -sun.transform.forward;
             Shader.SetGlobalVector("_HacsSkyZenith", l.SkyZenith);
@@ -449,7 +510,7 @@ namespace Hacs.Viewer.Showcase
             viewer.ViewCamera.clearFlags = CameraClearFlags.Skybox;
             viewer.ViewCamera.backgroundColor = l.FogColour;
 
-            if (lookVolume != null && _look < lookProfiles.Length) lookVolume.sharedProfile = lookProfiles[_look];
+            if (lookVolume != null) lookVolume.sharedProfile = LookProfile(_look);
             ApplyProfile();
             if (probe != null)
             {
@@ -697,7 +758,7 @@ namespace Hacs.Viewer.Showcase
             _switchTone.mode.Override(Profile.NeutralTone ? TonemappingMode.Neutral : TonemappingMode.ACES);
             float exposure = 0, saturation = 0, contrast = 0;
             Color filter = Color.white;
-            if (_look < lookProfiles.Length && lookProfiles[_look] != null && lookProfiles[_look].TryGet(out ColorAdjustments own))
+            if (LookProfile(_look) is VolumeProfile lookOwn && lookOwn.TryGet(out ColorAdjustments own))
             {
                 exposure = own.postExposure.value; saturation = own.saturation.value; contrast = own.contrast.value; filter = own.colorFilter.value;
             }
@@ -796,12 +857,17 @@ namespace Hacs.Viewer.Showcase
                 bool open = OpenAir;
                 _dust.Seeds = open;
                 _dust.Colour = open ? new Color(0.50f, 0.42f, 0.30f, 0.42f) : new Color(0.66f, 0.58f, 0.44f, 0.5f);
+                if (_colosseum != null) _dust.Colour = ColosseumLook.DustColour;
+                global::Hacs.Viewer.Showcase.Fx.ImpactFx.DustGain = _colosseum != null ? ColosseumLook.DustGain : 1f;
+                global::Hacs.Viewer.Showcase.Fx.ImpactFx.DustWide = _colosseum != null ? ColosseumLook.DustWide : 1f;
+                global::Hacs.Viewer.Showcase.Fx.ImpactFx.DustLong = _colosseum != null ? ColosseumLook.DustLong : 1f;
                 // (F2: wet ground raises no dust: the env's wetness, uEnvWet.x, the mist's 0.35 in Sekigahara's wood)
                 _dust.On = Profile.Dust && !(open && Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.Wet).x > 0.2f);
             }
             _dust?.Update(v);
             _leaves?.Update(v, v.ViewCamera, GroundAt);
             _forest?.Draw(v.Playback.Time, ForestLook);
+            _colosseum?.Draw(v.Playback.Time, ColosseumLook);
             _sparks?.Update(v.Playback.Time, v.Drawn);
             if (_campWind != null) _campWind.Step(v.Playback.Time);
             if (v.Drawn != null)
@@ -953,7 +1019,7 @@ namespace Hacs.Viewer.Showcase
         {
             if (viewer == null || viewer.Source == null) return null;
             // (F2: in the wood in mist the cut opens into the sun, as the video does)
-            ShowcaseCut cut = ShowcaseCut.Plan(viewer.Source, -sun.transform.forward, clipSeconds, _look == ShowcaseLooks.Mist);
+            ShowcaseCut cut = ShowcaseCut.Plan(viewer.Source, -sun.transform.forward, clipSeconds, _look == ShowcaseLooks.Mist || _look == ShowcaseLooks.Dust);
             cut.Ground = GroundAt;
             cut.HalfX = viewer.Source.Arena.HalfX;
             cut.HalfZ = viewer.Source.Arena.HalfZ;
@@ -990,6 +1056,7 @@ namespace Hacs.Viewer.Showcase
         private void PlaceCut(BattleViewer v)
         {
             CutCamera c = Cut.Camera(CutTime, 1f / 30f);
+            if (Holding) { c.Eye = HoldEye; c.Aim = HoldAim; c.Fov = HoldFov; c.Focus = Vector3.Distance(HoldEye, HoldAim); if (HoldAperture > 0f) c.Aperture = HoldAperture; c.First = HoldFirst; }
             Camera camera = v.ViewCamera;
             Transform t = camera.transform;
             t.position = c.Eye;
@@ -1012,6 +1079,7 @@ namespace Hacs.Viewer.Showcase
                 _fill.transform.position = c.Eye + t.up * 0.35f + t.right * 0.6f;
             }
             if (ImpactFx != null) { ImpactFx.Update(v.Playback.Time, v.Drawn); ImpactFx.ApplyFeel(camera, c); }
+            _colosseum?.DrawAir(v.Playback.Time, camera, sun, ColosseumLook);
         }
 
         /// <summary>The ground's height (m) at a Unity position: the open air's near map (its r: height, the JS's x and z over its span), 0 elsewhere.</summary>

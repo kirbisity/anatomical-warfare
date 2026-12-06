@@ -1,0 +1,171 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Hacs.Viewer.Showcase.Colosseum
+{
+    /// <summary>
+    /// The spectators (slice C1; decorative only, D30: the page's stands are empty, the user's references are packed). Thousands of plain figures drawn instanced from one
+    /// buffer of their places on the graphics card (as the wood's grass is: Shaders/Forest's procedural instancing), a batch for each pose and tunic colour: seated,
+    /// standing, standing with an arm up. Seats are every <see cref="ColosseumLook.Seat"/> m along each row; people stand in the lower arcade's mouths too.
+    /// PHASE 2: Shaders/Crowd (skin and hair by vertex colour, the raised arm swung in the vertex shader on the fight's clock, a wave round the bowl); until then the
+    /// Forest shader draws them in their tunic's colour whole.
+    /// </summary>
+    public sealed class ColosseumCrowd
+    {
+        public const int Poses = 3, Tunics = 5, Kinds = 4;
+        // (Rome's crowd: sun-browned skins and dark heads, a grey one among them)
+        private static readonly Color32[] Skins = { new Color32(176, 122, 86, 0), new Color32(142, 96, 66, 0), new Color32(196, 146, 108, 0), new Color32(118, 78, 54, 0) };
+        private static readonly Color32[] Hairs = { new Color32(26, 20, 16, 0), new Color32(58, 40, 26, 0), new Color32(18, 15, 13, 0), new Color32(122, 118, 110, 0) };
+        private sealed class Batch { public Mesh Mesh; public Material Material; public int Count; public MaterialPropertyBlock Block; }
+        private readonly List<Batch> _batches = new List<Batch>();
+        private readonly List<Object> _owned = new List<Object>();
+        private GraphicsBuffer _places;
+        private Bounds _bounds;
+        public int People { get; private set; }
+        public long Triangles { get; private set; }
+
+        /// <summary>Where everyone is: a list of places for each pose and tunic (pose * Tunics + tunic), each a matrix (facing the sand's middle).</summary>
+        public static List<Matrix4x4>[] Seat(ColosseumLook look)
+        {
+            ColosseumPlan p = look.Plan;
+            var random = new System.Random(look.Seed + 17);
+            float Next() => (float)random.NextDouble();
+            var lists = new List<Matrix4x4>[Poses * Tunics];
+            for (int i = 0; i < lists.Length; i++) lists[i] = new List<Matrix4x4>();
+            void Person(float s, float t, float y, float outward, bool mayStand, bool senator)
+            {
+                Vector3 at = p.At(s, t, y) + p.Out(s, t) * outward;
+                at += p.Along(s, t) * ((Next() - 0.5f) * 0.12f);
+                float yaw = Mathf.Atan2(-at.x, -at.z) * Mathf.Rad2Deg + (Next() - 0.5f) * 30f;
+                float size = look.CrowdTall / 1.66f * (1f + (Next() - 0.5f) * 2f * look.CrowdVary);
+                int pose = mayStand && Next() < look.Standing ? (Next() < look.Cheering ? 2 : 1) : 0;
+                float pick = Next();
+                int tunic = senator && Next() < look.TogaShare ? 4 : pick < look.OchreShare ? 1 : pick < look.OchreShare + look.MadderShare ? 2 : pick < look.OchreShare + look.MadderShare + look.WoadShare ? 3 : 0;
+                lists[pose * Tunics + tunic].Add(Matrix4x4.TRS(at, Quaternion.Euler(0f, yaw, 0f), new Vector3(size, size, size)));
+            }
+            void Row(float s0, float y, bool senator)
+            {
+                // (a seat's middle is a little back from the tread's front edge)
+                float s = s0 + p.Step * 0.55f;
+                var path = new EllipsePath(s * p.Rx, s * p.Rz, 1024);
+                int seats = Mathf.FloorToInt(path.Length / look.Seat);
+                for (int k = 0; k < seats; k++)
+                {
+                    if (Next() > look.Crowd) continue;
+                    Person(s, path.AngleAt((k + 0.5f) * path.Length / seats), y, 0f, true, senator);
+                }
+            }
+            for (int row = 0; row < p.LowerRows; row++) Row(p.TreadIn(row), p.LowerY(row), row < 2);
+            for (int row = 0; row < p.UpperRows; row++) Row(p.UpperIn(row), p.UpperY(row), false);
+            // those standing in the lower arcade's mouths, two or three to an arch
+            var wall = new EllipsePath(p.LowWallS * p.Rx, p.LowWallS * p.Rz, 1024);
+            float bay = wall.Length / p.Bays;
+            for (int i = 0; i < p.Bays; i++)
+                for (int k = 0; k < 3; k++)
+                {
+                    if (Next() > look.Crowd * 0.8f) continue;
+                    float u = (i + 0.5f) * bay + (k - 1) * p.LowArch * 0.6f;
+                    Person(p.LowWallS, wall.AngleAt(u), p.LowWallY, 0.3f + Next() * 0.5f, false, false);
+                }
+            return lists;
+        }
+
+        /// <summary>A plain figure (m, feet at the origin, facing +z): pose 0 seated, 1 standing, 2 standing with the right arm up. About 110 triangles; <paramref name="plain"/>: its far self, a third of that.</summary>
+        public static Mesh Figure(int pose, bool plain, int kind = 0)
+        {
+            var b = new StoneBuilder { Tile = 1f };
+            Color32 tunic = new Color32(255, 255, 255, 255), skin = Skins[kind % Kinds], hair = Hairs[kind % Kinds];
+            int sides = plain ? 4 : 7;
+            void Limb(Vector3 from, Vector3 to, float r0, float r1, Color32 c)
+            {
+                int first = b.Colours.Count;
+                RingShapes.Pole(b, from, to, r0, r1, 1f, sides);
+                for (int i = first; i < b.Colours.Count; i++) b.Colours[i] = c;
+            }
+            bool seated = pose == 0;
+            float hip = seated ? 0.45f : 0.9f, shoulder = hip + 0.52f;
+            // the tunic: hips to shoulders; the legs (seated: thighs forward, shins down), the head, the arms
+            Limb(new Vector3(0, hip - 0.12f, 0), new Vector3(0, shoulder, 0), 0.19f, 0.2f, tunic);
+            Limb(new Vector3(0, shoulder, 0), new Vector3(0, shoulder + 0.07f, 0), 0.2f, 0.07f, tunic);
+            Limb(new Vector3(0, shoulder + 0.05f, 0), new Vector3(0, shoulder + 0.14f, 0), 0.055f, 0.055f, skin);
+            Limb(new Vector3(0, shoulder + 0.12f, 0), new Vector3(0, shoulder + 0.25f, 0), 0.1f, 0.105f, skin);
+            Limb(new Vector3(0, shoulder + 0.25f, 0), new Vector3(0, shoulder + 0.33f, 0), 0.105f, 0.05f, hair);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float x = side * 0.1f;
+                if (seated)
+                {
+                    Limb(new Vector3(x, hip, 0), new Vector3(x, hip, 0.42f), 0.085f, 0.07f, tunic);
+                    Limb(new Vector3(x, hip, 0.42f), new Vector3(x, 0.02f, 0.44f), 0.06f, 0.045f, skin);
+                }
+                else Limb(new Vector3(x, hip, 0), new Vector3(x, 0.02f, 0.02f), 0.085f, 0.05f, skin);
+                var top = new Vector3(side * 0.23f, shoulder - 0.03f, 0);
+                bool up = pose == 2 && side == 1;
+                Vector3 elbow = up ? top + new Vector3(0.1f, 0.26f, 0.06f) : top + new Vector3(side * 0.04f, -0.28f, seated ? 0.1f : 0.02f);
+                Vector3 hand = up ? elbow + new Vector3(0.02f, 0.27f, 0.04f) : elbow + new Vector3(-side * 0.03f, seated ? -0.12f : -0.25f, seated ? 0.22f : 0.06f);
+                Limb(top, elbow, 0.055f, 0.045f, plain ? skin : tunic);
+                if (!plain || up) Limb(elbow, hand, 0.042f, 0.035f, skin);
+            }
+            return b.Build(plain ? "Spectator far " + pose : "Spectator " + pose);
+        }
+
+        public ColosseumCrowd(ColosseumLook look, Shader shader)
+        {
+            if (shader == null) return;
+            List<Matrix4x4>[] lists = Seat(look);
+            var all = new List<Matrix4x4>();
+            Color[] tunics = { look.Undyed, look.Ochre, look.Madder, look.Woad, look.Toga };
+            ColosseumPlan p = look.Plan;
+            _bounds = new Bounds(new Vector3(0f, p.RimY * 0.5f, 0f), new Vector3(p.OuterS * p.Rx * 2f + 4f, p.RimY + 4f, p.OuterS * p.Rz * 2f + 4f));
+            for (int pose = 0; pose < Poses; pose++)
+            {
+                for (int tunic = 0; tunic < Tunics; tunic++)
+                for (int kind = 0; kind < Kinds; kind++)
+                {
+                    Mesh near = Figure(pose, false, kind), far = Figure(pose, true, kind);
+                    _owned.Add(near); _owned.Add(far);
+                    int of = kind;
+                    var material = new Material(shader) { hideFlags = HideFlags.DontSave, enableInstancing = true };
+                    _owned.Add(material);
+                    material.SetColor("_Tint", tunics[tunic]); material.SetColor("_Tint2", tunics[tunic] * 0.78f);
+                    material.SetFloat("_Rough", 1f); material.SetVector("_Wind", Vector4.zero);
+                    // (near and far by how far each sits from the sand's middle: the cameras stay on the sand)
+                    for (int level = 0; level < 2; level++)
+                    {
+                        List<Matrix4x4> seats = lists[pose * Tunics + tunic];
+                        var list = new List<Matrix4x4>();
+                        for (int s = 0; s < seats.Count; s++) if ((s * 7 + s / 5) % Kinds == of && (new Vector2(seats[s].m03, seats[s].m23).magnitude < look.CrowdNear) == (level == 0)) list.Add(seats[s]);
+                        if (list.Count == 0) continue;
+                        var block = new MaterialPropertyBlock();
+                        block.SetInt("_HacsTuftBase", all.Count);
+                        Mesh mesh = level == 0 ? near : far;
+                        _batches.Add(new Batch { Mesh = mesh, Material = material, Count = list.Count, Block = block });
+                        all.AddRange(list);
+                        Triangles += (long)list.Count * (mesh.triangles.Length / 3);
+                    }
+                }
+            }
+            People = all.Count;
+            if (all.Count == 0) return;
+            _places = new GraphicsBuffer(GraphicsBuffer.Target.Structured, all.Count, 64);
+            _places.SetData(all);
+            foreach (Batch b in _batches) b.Block.SetBuffer("_HacsTufts", _places);
+        }
+
+        /// <summary>Queue the crowd for this frame. They cast no shadow of their own (the stands' shade and the awning's cover them).</summary>
+        public void Draw()
+        {
+            foreach (Batch b in _batches)
+                Graphics.DrawMeshInstancedProcedural(b.Mesh, 0, b.Material, _bounds, b.Count, b.Block, ShadowCastingMode.Off, true, 0, null, LightProbeUsage.Off);
+        }
+
+        public void Destroy()
+        {
+            _batches.Clear();
+            _places?.Release(); _places = null;
+            foreach (Object o in _owned) if (o != null) { if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o); }
+            _owned.Clear();
+        }
+    }
+}

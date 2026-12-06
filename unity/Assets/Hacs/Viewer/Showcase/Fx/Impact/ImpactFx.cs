@@ -33,6 +33,9 @@ namespace Hacs.Viewer.Showcase.Fx
         private float _last = float.NaN, _now;
         private int _burstAt, _groundAt;
         public bool On = true;
+        /// <summary>C1: the ground's dust as a place's look wants it (the Colosseum's dry sand): its thickness, its puffs' size and their life, over the rule's own (1: the rule's).</summary>
+        public static float DustGain = 1f, DustWide = 1f, DustLong = 1f;
+
         /// <summary>What was struck (sparks bursts, chips, ground events), for the capture's log.</summary>
         public int Struck, Chipped, Grounded, Replays;
 
@@ -41,7 +44,7 @@ namespace Hacs.Viewer.Showcase.Fx
         {
             IFrameSource source = director.Viewer.Source;
             float wet = Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.Wet).x;
-            string place = source.Arena?.Place ?? "";
+            string place = ShowcaseLooks.PlaceOf(source);
             bool open = ShowcaseDirector.OpenAir;
             var options = new ImpactPlan.Options
             {
@@ -424,11 +427,11 @@ namespace Hacs.Viewer.Showcase.Fx
                     {
                         position = g.At + new Vector3((R() - 0.5f) * 0.12f, 0.04f, (R() - 0.5f) * 0.12f),
                         velocity = new Vector3(vx, ImpactRules.DustUp * (0.3f + 0.7f * s) * (0.6f + 0.4f * R()), vz),
-                        startSize = ImpactRules.Mix(ImpactRules.DustSize, s) * (0.75f + 0.5f * R()),
-                        startLifetime = ImpactRules.Mix(ImpactRules.DustLife, s) * (0.8f + 0.4f * R()),
+                        startSize = ImpactRules.Mix(ImpactRules.DustSize, s) * (0.75f + 0.5f * R()) * DustWide,
+                        startLifetime = ImpactRules.Mix(ImpactRules.DustLife, s) * (0.8f + 0.4f * R()) * DustLong,
                         rotation = R() * 6.28f,
                     };
-                    float alpha = Mathf.Min(0.85f, ImpactRules.Mix(ImpactRules.DustThick, s) * Plan.Loose * DustBoost);
+                    float alpha = Mathf.Min(0.85f, ImpactRules.Mix(ImpactRules.DustThick, s) * Plan.Loose * DustBoost * DustGain);
                     p.startColor = new Color(tone.r, tone.g, tone.b, alpha);
                     _dust.Emit(p, 1);
                 }
