@@ -1166,7 +1166,7 @@ namespace Hacs.Viewer.Showcase
 
         private void OnGUI()
         {
-            if (viewer == null || viewer.Source == null || (Live != null && Live.Played)) return;
+            if (viewer == null || viewer.Source == null || (Live != null && (Live.Played || Live.Game))) return;
             float scale = Mathf.Max(1f, Screen.height / 720f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             _button ??= new GUIStyle(GUI.skin.button) { fontSize = 12 };

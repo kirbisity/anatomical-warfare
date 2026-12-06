@@ -4,6 +4,7 @@
   "references": [
     "Hacs.Sim",
     "Hacs.Viewer",
+    "Hacs.Menu",
     "Unity.RenderPipelines.Core.Runtime",
     "Unity.RenderPipelines.Universal.Runtime",
     "Unity.InputSystem"

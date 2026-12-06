@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
 namespace Hacs.Menu.UI
@@ -22,6 +23,7 @@ namespace Hacs.Menu.UI
         [SerializeField] private StyleSheet theme;
         [SerializeField] private VisualTreeAsset homeLayout;
         [SerializeField] private VisualTreeAsset levelsLayout;
+        [SerializeField] private VisualTreeAsset duelLayout;
         [SerializeField] private TextAsset uiStrings;
         [SerializeField] private TextAsset names;
         [SerializeField] private TextAsset catalog;
@@ -135,7 +137,28 @@ namespace Hacs.Menu.UI
             levels.CustomChosen += () => Debug.Log("[menu] custom battle: no screen yet");
             levels.TutorialStarted += part => Debug.Log("[menu] tutorial " + part + ": not in the menu yet");
             levels.WarChosen += war => Debug.Log("[menu] war " + war + ": no screen yet");
+            levels.DuelChosen += OpenDuel;
             Push(levels.Root, LevelsScreen.PosterGroup, levels);
+        }
+
+        // A duel's start screen (slice LS5): who plays, then Start hands the duel to the live scene.
+        private void OpenDuel(string key)
+        {
+            Duel duel = Duels.Find(key);
+            if (duel == null || !duel.Live) return;
+            var screen = new DuelScreen(duelLayout, _strings, duel);
+            screen.Back += Back;
+            screen.Started += (chosen, playAs) => StartDuel(chosen, playAs);
+            Push(screen.Root, LevelsScreen.PosterGroup);
+        }
+
+        /// <summary>Starts a duel in the live game: the request is left for the live scene, which is loaded (slice LS5).</summary>
+        public static void StartDuel(string key, int playAs)
+        {
+            Duel duel = Duels.Find(key);
+            if (duel == null || !duel.Live) return;
+            LiveLaunch.Request(duel, playAs);
+            SceneManager.LoadScene(LiveLaunch.LiveScene);
         }
 
         private static void SetBreakpoints(VisualElement root, float width, float height)

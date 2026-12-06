@@ -19,12 +19,20 @@ namespace Hacs.Viewer.Showcase.Editor
         private static double _next;
         private static bool _running;
 
-        [Serializable] private class Ask { public string id = "", filter = ""; }
+        [Serializable] private class Ask { public string id = "", filter = "", mode = ""; }
+        private const string PlayRun = "hacs.live.playrun";
 
         static LiveTests()
         {
             if (Application.isBatchMode && Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsLive") < 0) return;
             EditorApplication.update += Tick;
+            // (a PlayMode run goes through a domain reload, which drops the callbacks: the run's id is kept, and the report registered again)
+            string playing = SessionState.GetString(PlayRun, "");
+            if (playing.Length > 0)
+            {
+                var api = ScriptableObject.CreateInstance<TestRunnerApi>();
+                api.RegisterCallbacks(new Report(playing, Path.Combine(Folder, "tests.txt"), () => SessionState.EraseString(PlayRun)));
+            }
         }
 
         private static void Tick()
@@ -41,8 +49,11 @@ namespace Hacs.Viewer.Showcase.Editor
             var api = ScriptableObject.CreateInstance<TestRunnerApi>();
             var report = new Report(ask.id, Path.Combine(Folder, "tests.txt"), () => _running = false);
             api.RegisterCallbacks(report);
-            var filter = new Filter { testMode = TestMode.EditMode };
+            bool play = ask.mode == "play";
+            var filter = new Filter { testMode = play ? TestMode.PlayMode : TestMode.EditMode };
+            if (play) SessionState.SetString(PlayRun, ask.id);
             if (!string.IsNullOrEmpty(ask.filter)) filter.groupNames = new[] { "^(" + ask.filter.Replace(".", "[.]") + ")" };
+            if (play) { _running = false; api.Execute(new ExecutionSettings(filter)); return; }
             api.Execute(new ExecutionSettings(filter) { runSynchronously = true });
         }
 

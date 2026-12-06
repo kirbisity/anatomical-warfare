@@ -28,12 +28,13 @@ namespace Hacs.Menu.UI
         private readonly Texture2D _emblemSheet;
         private readonly IReadOnlyDictionary<string, Texture2D> _images;
         private readonly ScreenHead _head;
-        private readonly VisualElement _wars, _customCard, _tutorialCard;
+        private readonly VisualElement _wars, _duels, _customCard, _tutorialCard;
         private readonly Button _yard, _battle;
         private readonly Label _tutorialKicker, _tutorialName, _tutorialNote;
         private readonly List<Label> _kickers = new List<Label>();
         private readonly List<Label> _counts = new List<Label>();
         private readonly List<VisualElement> _topCards = new List<VisualElement>();
+        private readonly List<VisualElement> _duelCards = new List<VisualElement>();
         private readonly List<(VisualElement Card, Image Thumb)> _warCards = new List<(VisualElement, Image)>();
         private TutorialPart _part;
         private float _width, _height;
@@ -55,6 +56,7 @@ namespace Hacs.Menu.UI
             _head = new ScreenHead(Root.Q("head"), strings);
             _head.Back += () => Back?.Invoke();
             _wars = Root.Q("wars");
+            _duels = Root.Q("duels");
             _customCard = Root.Q("custom");
             _tutorialCard = Root.Q("tutorial");
             _yard = Root.Q<Button>("part-yard");
@@ -97,6 +99,9 @@ namespace Hacs.Menu.UI
 
         /// <summary>The tutorial card was switched to a part (menu.js: `tutorialPart = key`); the owner keeps it for the session.</summary>
         public event Action<TutorialPart> TutorialPartChanged;
+
+        /// <summary>A duel's card was pressed (its key in Duels): the live game's bouts (slice LS5).</summary>
+        public event Action<string> DuelChosen;
 
         /// <summary>A war's card was pressed (its key in the catalog).</summary>
         public event Action<string> WarChosen;
@@ -143,8 +148,48 @@ namespace Hacs.Menu.UI
             ShowPart();
             _topCards.Add(_tutorialCard);
 
+            BuildDuels();
             BuildWars();
             Arrange();
+        }
+
+        // The live game's bouts (slice LS5), cards in the screen's own style between the tutorial and the wars: a duel opens its start screen; a
+        // setup the live path cannot run yet says so on its card and does nothing.
+        private void BuildDuels()
+        {
+            _duels.Clear();
+            _duelCards.Clear();
+            foreach (Duel duel in Duels.All)
+            {
+                var card = new Button { name = "duel-" + duel.Key };
+                card.RemoveFromClassList(Button.ussClassName);
+                card.AddToClassList("card");
+                card.AddToClassList(duel.Live ? "gold" : "off");
+                card.tooltip = duel.Live ? duel.Note : duel.Why;
+                var corners = new CornerBrackets();
+                corners.AddToClassList("corners");
+                card.Add(corners);
+                corners.GrowOn(card, HoverCornerLength);
+                var glyph = new IconElement { icon = duel.Live ? "swords" : "banner" };
+                glyph.AddToClassList("glyph");
+                card.Add(glyph);
+                var words = new VisualElement { pickingMode = PickingMode.Ignore };
+                words.AddToClassList("words");
+                var kicker = new Label { userData = duel.Live ? duel.Kicker : "NOT LIVE YET" };
+                kicker.AddToClassList("kicker");
+                _kickers.Add(kicker);
+                words.Add(kicker);
+                var name = new Label(duel.Title);
+                name.AddToClassList("name");
+                words.Add(name);
+                var note = new Label(duel.Live ? duel.Note : duel.Why);
+                note.AddToClassList("note");
+                words.Add(note);
+                card.Add(words);
+                if (duel.Live) { string key = duel.Key; card.clicked += () => DuelChosen?.Invoke(key); }
+                _duels.Add(card);
+                _duelCards.Add(card);
+            }
         }
 
         // The tutorial card on its part: the glyph, the kicker and the note (PARTS in tutorialCard()), and which tab is on.
@@ -264,6 +309,7 @@ namespace Hacs.Menu.UI
             float card = LevelsLayout.CardWidth(_width, _height);
             int columns = LevelsLayout.Columns(_width, _height);
             Flow(_topCards.Select(c => (c, c == _tutorialCard ? LevelsLayout.TutorialSpan(_width, _height) : 1)).ToList(), columns, card, gap);
+            Flow(_duelCards.Select(c => (c, 1)).ToList(), columns, card, gap);
             Flow(_warCards.Select(c => (c.Card, 1)).ToList(), columns, card, gap);
             foreach (var war in _warCards)
                 if (war.Thumb != null) war.Thumb.style.height = LevelsLayout.ThumbHeight(card);

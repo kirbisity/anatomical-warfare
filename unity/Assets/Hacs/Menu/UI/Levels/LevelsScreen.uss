@@ -83,6 +83,17 @@
     color: var(--gold);
 }
 
+/* a duel the live game cannot run yet (slice LS5): dimmed, no hover lift */
+.card.off {
+    opacity: 0.55;
+}
+
+.card.off:hover, .card.off:focus {
+    border-color: var(--line);
+    background-color: var(--plate);
+    translate: 0 0;
+}
+
 /* .choice .thumb: the picture across the card's top, over its padding (L1303); its height is 16:9 of its width (LevelsScreen.cs) */
 .thumb {
     margin: -14px -14px 0 -14px;

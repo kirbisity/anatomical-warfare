@@ -7,6 +7,7 @@ using System.Text;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UIElements;
 using Debug = UnityEngine.Debug;
 
 namespace Hacs.Viewer.Showcase.Editor
@@ -41,10 +42,97 @@ namespace Hacs.Viewer.Showcase.Editor
             public int[] size = { 1920, 1080 };
             public bool lockstep = true;
             public int[] stills = new int[0];
+            public string duel = "duel-sengoku";
+            public int playAs = -1;
+            public bool script;
         }
 
         private static Session _session;
         private static LiveSim _held;
+        private static MenuDriver _driver;
+
+        /// <summary>
+        /// The menu's screens pressed as a player would (a submit sent to the card, the mode and Start), with a still of the duel cards and of the start screen
+        /// drawn from the menu's panel into a texture. True when the live scene's bout is up.
+        /// </summary>
+        private sealed class MenuDriver
+        {
+            private readonly Ask _ask;
+            private Hacs.Menu.UI.MenuRouter _router;
+            private UnityEngine.UIElements.PanelSettings _panel;
+            private RenderTexture _target;
+            private int _stage, _wait;
+
+            public MenuDriver(Ask ask) { _ask = ask; }
+
+            private UnityEngine.UIElements.VisualElement Root => _router.GetComponent<UnityEngine.UIElements.UIDocument>().rootVisualElement;
+
+            private static void Submit(UnityEngine.UIElements.VisualElement e)
+            {
+                using var ev = UnityEngine.UIElements.NavigationSubmitEvent.GetPooled();
+                ev.target = e;
+                e.SendEvent(ev);
+            }
+
+            private void Still(string name)
+            {
+                RenderTexture.active = _target;
+                var tex = new Texture2D(_target.width, _target.height, TextureFormat.RGBA32, false);
+                tex.ReadPixels(new Rect(0, 0, _target.width, _target.height), 0, 0);
+                RenderTexture.active = null;
+                string folder = Path.Combine(LiveRefresh.Folder, "out");
+                Directory.CreateDirectory(folder);
+                File.WriteAllBytes(Path.Combine(folder, (_ask.record.Length > 0 ? _ask.record : "game") + "-" + name + ".png"), tex.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(tex);
+            }
+
+            public bool Step()
+            {
+                if (_wait > 0) { _wait--; return false; }
+                var inv = CultureInfo.InvariantCulture;
+                switch (_stage)
+                {
+                    case 0:
+                        _router = UnityEngine.Object.FindAnyObjectByType<Hacs.Menu.UI.MenuRouter>();
+                        if (_router == null || _router.Backdrop == null) return false;
+                        var doc = _router.GetComponent<UnityEngine.UIElements.UIDocument>();
+                        _panel = UnityEngine.Object.Instantiate(doc.panelSettings);
+                        _target = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32);
+                        _panel.targetTexture = _target;
+                        doc.panelSettings = _panel;
+                        _router.OnHomeChosen(Hacs.Menu.UI.HomeAction.Battle);
+                        _stage = 1; _wait = 12;
+                        return false;
+                    case 1:
+                        Still("1-battle-mode");
+                        var card = Root.Q("duel-" + _ask.duel) ?? throw new InvalidOperationException("no card for " + _ask.duel);
+                        Submit(card);
+                        _stage = 2; _wait = 12;
+                        return false;
+                    case 2:
+                        if (_ask.playAs >= 0) Submit(Root.Q(_ask.playAs == 0 ? "mode-red" : "mode-blue"));
+                        _stage = 3; _wait = 8;
+                        return false;
+                    case 3:
+                        Still("2-start");
+                        LiveGame.Configure = live =>
+                        {
+                            live.Lockstep = _ask.lockstep;
+                            live.FixedDt = _ask.lockstep ? 1f / Fps : 0f;
+                            if (_ask.script) live.Script = LiveKeyScript.KnightCloses();
+                        };
+                        Submit(Root.Q("start"));
+                        _stage = 4;
+                        return false;
+                    default:
+                        var director = UnityEngine.Object.FindAnyObjectByType<ShowcaseDirector>();
+                        if (director == null || director.Live == null || LiveGame.Started == null) return false;
+                        LiveGame.Configure = null;
+                        if (_target != null) _target.Release();
+                        return true;
+                }
+            }
+        }
 
         static LivePlay()
         {
@@ -61,10 +149,10 @@ namespace Hacs.Viewer.Showcase.Editor
         {
             var ask = JsonUtility.FromJson<Ask>(json);
             if (ask.play == "sidecar") { Hold(ask.id); return; }
-            if (ask.play != "live" && ask.play != "replay" && ask.play != "keys") throw new ArgumentException("play: 'live', 'keys' or 'replay', not '" + ask.play + "'");
+            if (ask.play != "live" && ask.play != "replay" && ask.play != "keys" && ask.play != "game") throw new ArgumentException("play: 'live', 'keys', 'game' or 'replay', not '" + ask.play + "'");
             SessionState.SetString(AskKey, JsonUtility.ToJson(ask));
             ShaderUtil.allowAsyncCompilation = false;
-            EditorSceneManager.OpenScene(ShowcaseBuilder.ScenePath);
+            EditorSceneManager.OpenScene(ask.play == "game" ? "Assets/Hacs/Menu/Scenes/Menu.unity" : ShowcaseBuilder.ScenePath);
             EditorApplication.EnterPlaymode();
         }
 
@@ -81,9 +169,26 @@ namespace Hacs.Viewer.Showcase.Editor
             if (!EditorApplication.isPlaying || _session != null) return;
             string kept = SessionState.GetString(AskKey, "");
             if (kept.Length == 0) return;
-            SessionState.EraseString(AskKey);
-            try { _session = new Session(JsonUtility.FromJson<Ask>(kept)); }
-            catch (Exception e) { Done(JsonUtility.FromJson<Ask>(kept).id, "error\n" + e); EditorApplication.ExitPlaymode(); }
+            try
+            {
+                var ask = JsonUtility.FromJson<Ask>(kept);
+                if (ask.play == "game")
+                {
+                    // (slice LS5: from the menu scene, through its screens, to the live scene; the run is made when the bout is up)
+                    _driver ??= new MenuDriver(ask);
+                    if (!_driver.Step()) return;
+                    _driver = null;
+                }
+                SessionState.EraseString(AskKey);
+                _session = new Session(ask);
+            }
+            catch (Exception e)
+            {
+                SessionState.EraseString(AskKey);
+                _driver = null;
+                Done(JsonUtility.FromJson<Ask>(kept).id, "error\n" + e);
+                EditorApplication.ExitPlaymode();
+            }
         }
 
         private static void Changed(PlayModeStateChange state)
@@ -136,10 +241,11 @@ namespace Hacs.Viewer.Showcase.Editor
                 if (ask.lockstep) Time.captureDeltaTime = 1f / Fps;
                 _total = Mathf.RoundToInt(ask.seconds * Fps);
                 UnityEngine.Random.InitState(1234);
-                if (ask.play == "live" || ask.play == "keys")
+                if (ask.play == "live" || ask.play == "keys" || ask.play == "game")
                 {
-                    _live = _director.WatchLive(true, "duel-sengoku", ask.seed, lockstep: ask.lockstep, fixedDt: ask.lockstep ? 1f / Fps : 0f);
+                    _live = ask.play == "game" ? _director.Live : _director.WatchLive(true, "duel-sengoku", ask.seed, lockstep: ask.lockstep, fixedDt: ask.lockstep ? 1f / Fps : 0f);
                     _live.Opened += w => w.Shown.StatusArrived += OnStatus;
+                    if (ask.play == "game") _director.Hud.RenderInto(_hud = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32));
                     if (ask.play == "keys")
                     {
                         // (the knight played from the bout's start, his keys the script's; the HUD drawn into its own texture and laid over each frame)

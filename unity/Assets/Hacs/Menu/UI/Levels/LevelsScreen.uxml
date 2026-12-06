@@ -25,6 +25,7 @@
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
+            <ui:VisualElement name="duels" class="grid top" />
             <ui:VisualElement name="wars" class="grid wars" />
         </ui:VisualElement>
     </ui:ScrollView>

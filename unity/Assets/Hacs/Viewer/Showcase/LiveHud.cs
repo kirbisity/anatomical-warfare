@@ -16,12 +16,21 @@ namespace Hacs.Viewer.Showcase
     public sealed class LiveHud : MonoBehaviour
     {
         public LiveWatch Watch;
+        /// <summary>The live game (slice LS5), started from the menu: both cards and the clock show watching too, who plays is picked at the start (no Watch / Play strip), the banner's buttons are Again and Menu, and Menu is among the controls.</summary>
+        public bool Game;
+        /// <summary>Menu was pressed (the controls' button, or the banner's): the way back to the menu.</summary>
+        public Action MenuRequested;
+        /// <summary>The key legend is open (slice LS5): folded by default, the Keys button and F1 open it.</summary>
+        public bool LegendOpen;
+        /// <summary>The HUD's tree (the tests press its buttons: hud-again, hud-menu, hud-keys).</summary>
+        public VisualElement Root => _root;
 
         private UIDocument _doc;
-        private VisualElement _root, _hud, _keys, _banner, _controls;
+        private VisualElement _root, _hud, _keys, _banner, _controls, _loading, _again, _bannerMenu;
         private readonly Card[] _cards = new Card[2];
         private Label _clock, _lock, _bannerText, _pausedMark;
-        private Button _pause;
+        private Button _pause, _keysButton, _menuButton;
+        private VisualElement[] _modeStrip;
         private readonly Button[] _speeds = new Button[3], _modes = new Button[3];
         private static readonly float[] SpeedValues = { 0.25f, 1f, 4f };
         private string _keysFor;
@@ -92,7 +101,21 @@ namespace Hacs.Viewer.Showcase
             _bannerText.AddToClassList("banner-text");
             _banner.Add(_bannerText);
             VisualElement actions = Add(_banner, "banner-actions");
-            actions.Add(MakeButton("Next bout", () => Watch?.NewBout(Watch.Seed + 1), "primary"));
+            // (main.js #banner-again: the same men, the next seed; #banner-menu: home)
+            Button again = MakeButton("Again", Again, "primary");
+            again.name = "hud-again";
+            actions.Add(again);
+            Button bannerMenu = MakeButton("Menu", RequestMenu);
+            bannerMenu.name = "hud-banner-menu";
+            actions.Add(bannerMenu);
+            _bannerMenu = bannerMenu;
+            _again = again;
+
+            _loading = Add(_root, "loading");
+            var loadingText = new Label("LOADING THE DUEL");
+            loadingText.AddToClassList("loading-text");
+            _loading.Add(loadingText);
+            Show(_loading, false);
 
             _controls = Add(_root, "controls");
             VisualElement speeds = Add(_controls, "seg");
@@ -104,8 +127,14 @@ namespace Hacs.Viewer.Showcase
             }
             VisualElement transport = Add(_controls, "seg");
             transport.Add(_pause = MakeButton("Pause", TogglePause));
-            transport.Add(MakeButton("Restart", () => Watch?.NewBout(Watch.Seed + 1)));
+            transport.Add(MakeButton("Restart", Again));
             VisualElement modes = Add(_controls, "seg");
+            VisualElement go = Add(_controls, "seg");
+            go.Add(_keysButton = MakeButton("Keys (F1)", () => LegendOpen = !LegendOpen));
+            _keysButton.name = "hud-keys";
+            go.Add(_menuButton = MakeButton("Menu", RequestMenu));
+            _menuButton.name = "hud-menu";
+            _modeStrip = new[] { modes, go };
             string[] modeLabels = { "Watch", "Play red", "Play blue" };
             for (int i = 0; i < 3; i++)
             {
@@ -124,7 +153,7 @@ namespace Hacs.Viewer.Showcase
 
         private static Button MakeButton(string text, Action click, string extra = null)
         {
-            var b = new Button(click) { text = text };
+            var b = new Button(click) { text = text, focusable = false };
             b.AddToClassList("hud-button");
             if (extra != null) b.AddToClassList(extra);
             return b;
@@ -151,6 +180,16 @@ namespace Hacs.Viewer.Showcase
             return c;
         }
 
+        /// <summary>Another bout of the same men at the next seed (main.js newBoutSteps; the man played stays).</summary>
+        public void Again() => Watch?.NewBout(Watch.Seed + 1);
+
+        /// <summary>Back to the menu: the sidecar is closed, then the menu scene is loaded.</summary>
+        public void RequestMenu()
+        {
+            if (MenuRequested != null) MenuRequested();
+            else Watch?.Stop();
+        }
+
         private void TogglePause()
         {
             if (Watch?.Viewer == null) return;
@@ -163,18 +202,29 @@ namespace Hacs.Viewer.Showcase
             LiveJsFrames bout = Watch.Shown;
             bool played = Watch.Played;
             bool open = bout != null && bout.Status != null;
-            Show(_hud, open && played);
-            Show(_keys, open && played);
+            // (slice LS5: in the game the cards, the speeds and Pause show watching too)
+            bool full = played || Game;
+#if ENABLE_INPUT_SYSTEM
+            if (played && UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.f1Key.wasPressedThisFrame) LegendOpen = !LegendOpen;
+#endif
+            Show(_hud, open && full);
+            Show(_keys, open && played && LegendOpen);
             Show(_controls, open);
-            _controls.EnableInClassList("watching", !played);
-            for (int i = 0; i < 3; i++) _speeds[i].parent.style.display = played ? DisplayStyle.Flex : DisplayStyle.None;
-            _pause.parent.style.display = played ? DisplayStyle.Flex : DisplayStyle.None;
+            Show(_loading, Game && !open);
+            _controls.EnableInClassList("watching", !full);
+            for (int i = 0; i < 3; i++) _speeds[i].parent.style.display = full ? DisplayStyle.Flex : DisplayStyle.None;
+            _pause.parent.style.display = full ? DisplayStyle.Flex : DisplayStyle.None;
+            _modeStrip[0].style.display = Game ? DisplayStyle.None : DisplayStyle.Flex;
+            _modeStrip[1].style.display = Game ? DisplayStyle.Flex : DisplayStyle.None;
+            _keysButton.style.display = played ? DisplayStyle.Flex : DisplayStyle.None;
+            _keysButton.EnableInClassList("on", LegendOpen);
+            _bannerMenu.style.display = Game ? DisplayStyle.Flex : DisplayStyle.None;
             for (int i = 0; i < 3; i++) _modes[i].EnableInClassList("on", Watch.Pad.Player == i - 1);
             if (!open) { Show(_banner, false); Show(_lock, false); Show(_pausedMark, false); return; }
             Playback playback = Watch.Viewer.Playback;
             for (int i = 0; i < 3; i++) _speeds[i].EnableInClassList("on", Mathf.Abs(playback.Speed - SpeedValues[i]) < 1e-4f);
             _pause.text = playback.Playing ? "Pause" : "Resume";
-            Show(_pausedMark, played && !playback.Playing);
+            Show(_pausedMark, full && !playback.Playing);
 
             LiveStatus status = bout.Status;
             _clock.text = Clock(status.Time);

@@ -1,0 +1,27 @@
+/* Slice LS5: the start screen of a live duel. The card, the switch and Start are LevelsScreen.uss's; these are its own. */
+.setup {
+    width: 100%;
+    max-width: 560px;
+    align-self: center;
+}
+
+.who {
+    margin: 14px 0 6px 0;
+    padding: 0;
+    -unity-font-definition: var(--mono);
+    font-size: 11.5px;
+    color: var(--gold);
+}
+
+.modes {
+    margin-right: 0;
+    align-self: flex-start;
+}
+
+.mode-note {
+    margin-top: 8px;
+}
+
+.setup .foot {
+    margin-top: 18px;
+}

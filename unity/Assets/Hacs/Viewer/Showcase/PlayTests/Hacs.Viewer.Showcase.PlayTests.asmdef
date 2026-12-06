@@ -1,0 +1,25 @@
+{
+  "name": "Hacs.Viewer.Showcase.PlayTests",
+  "rootNamespace": "Hacs.Viewer.Showcase.PlayTests",
+  "references": [
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "Hacs.Menu",
+    "Hacs.Menu.UI",
+    "Hacs.Viewer",
+    "Hacs.Viewer.Showcase"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
