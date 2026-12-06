@@ -10,6 +10,9 @@ namespace Hacs.Viewer.Env
     /// </summary>
     public sealed class EnvSteel
     {
+        /// <summary>Called with false before the surroundings' cubemap is shot and true after: a renderer feature that cannot draw into a cubemap face (the screen-space decals) steps out for it.</summary>
+        public static System.Action<bool> Baking;
+
         private const int Layer = 31;
         private readonly Material _material;
         private RenderTexture _cube;
@@ -81,9 +84,18 @@ namespace Hacs.Viewer.Env
             cam.nearClipPlane = 0.3f;
             cam.farClipPlane = 60f;
             cam.enabled = false;
-            cam.RenderToCubemap(_cube);
+            // (slice LS3, the URP Render Graph error every batch run logged: the screen-space decal feature (FX-B's blood) records a pass that reads the camera's colour target,
+            // which a cubemap face has none of: its SetScaleBiasRt threw a NullReferenceException on each face. The surroundings have no blood in them: the feature is off for the shot.)
+            Shoot(cam);
             Object.DestroyImmediate(camGo);
             Publish(size);
+        }
+
+        private void Shoot(Camera cam)
+        {
+            Baking?.Invoke(false);
+            try { cam.RenderToCubemap(_cube); }
+            finally { Baking?.Invoke(true); }
         }
 
         private void Bake(int size)
@@ -107,7 +119,7 @@ namespace Hacs.Viewer.Env
             cam.nearClipPlane = 0.05f;
             cam.farClipPlane = 50f;
             cam.enabled = false;
-            cam.RenderToCubemap(_cube);
+            Shoot(cam);
             Object.DestroyImmediate(camGo);
             Object.DestroyImmediate(go);
             Publish(size);

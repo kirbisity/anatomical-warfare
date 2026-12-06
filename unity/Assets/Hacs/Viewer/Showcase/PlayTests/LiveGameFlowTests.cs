@@ -20,17 +20,11 @@ namespace Hacs.Viewer.Showcase.PlayTests
     /// </summary>
     public class LiveGameFlowTests
     {
-        // (the batch-mode editor's URP logs a Render Graph error from the reflection bake's RenderToCubemap (a decal pass without its camera target) in every
-        // scene that bakes; it is the editor's, it is in the logs of every run since the showcase's, and the pictures are right. The flow is what is tested.)
-        [SetUp]
-        public void LogsAreNotFailures() => LogAssert.ignoreFailingMessages = true;
-
         private static IEnumerator Until(Func<bool> done, float seconds, string what)
         {
             double limit = Time.realtimeSinceStartupAsDouble + seconds;
             while (!done())
             {
-                LogAssert.ignoreFailingMessages = true;
                 if (Time.realtimeSinceStartupAsDouble > limit) Assert.Fail("timed out after " + seconds + " s: " + what);
                 yield return null;
             }
@@ -54,9 +48,7 @@ namespace Hacs.Viewer.Showcase.PlayTests
         // The menu scene, Battle Mode open; the router.
         private static IEnumerator ToBattleMode(Action<MenuRouter> got)
         {
-            LogAssert.ignoreFailingMessages = true;
             yield return SceneManager.LoadSceneAsync(LiveLaunch.MenuScene);
-            LogAssert.ignoreFailingMessages = true;
             MenuRouter router = null;
             yield return Until(() => (router = Object.FindAnyObjectByType<MenuRouter>()) != null && router.Backdrop != null, 20, "the menu's router");
             Assert.AreEqual(0, Hacs.Viewer.LiveSim.Running, "no sidecar at the menu");

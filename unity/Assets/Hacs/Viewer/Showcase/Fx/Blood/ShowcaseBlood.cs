@@ -191,6 +191,7 @@ namespace Hacs.Viewer.Showcase.Blood
             data.rendererFeatures.Add(_feature);
             data.SetDirty();
             _featureOn = data;
+            Hacs.Viewer.Env.EnvSteel.Baking = on => { if (_feature != null) _feature.SetActive(on); };
         }
 
         private static void SetEnum(object on, string name, string value)
@@ -380,6 +381,7 @@ namespace Hacs.Viewer.Showcase.Blood
         {
             if (_featureOn != null && _feature != null)
             {
+                Hacs.Viewer.Env.EnvSteel.Baking = null;
                 _featureOn.rendererFeatures.Remove(_feature);
                 _featureOn.SetDirty();
                 UnityEngine.Object.DestroyImmediate(_feature);

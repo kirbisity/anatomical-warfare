@@ -41,6 +41,13 @@ namespace Hacs.Viewer
         /// <summary>Input to picture (ms): a key's time to the frame that first draws the answer of the tick that carried it.</summary>
         public readonly System.Collections.Generic.List<double> KeyLatencyMs = new System.Collections.Generic.List<double>();
 
+        /// <summary>The page's pace (slice LS3): the moments' slow motion, with a man played the hit-stop and the weapon art's, as main.js fightPace; handed to the sidecar's tick as speed.</summary>
+        public LiveFeel Feel { get; } = new LiveFeel();
+        /// <summary>The pace the last tick went at (the share of real time: 1 at full).</summary>
+        public double Pace { get; private set; } = 1;
+        /// <summary>A moment (a knockout's slow motion) is still playing out: the page holds the verdict's banner until it has.</summary>
+        public bool MomentPlaying => Feel.MomentPlaying(Now);
+
         public LiveSim Sim { get; private set; }
         /// <summary>The bout the viewer shows.</summary>
         public LiveJsFrames Shown { get; private set; }
@@ -85,6 +92,11 @@ namespace Hacs.Viewer
                 float speed = Viewer.Playback.Playing ? Viewer.Playback.Speed : 0f;
                 _clock += dt;
                 double now = Now;
+                // (what the page's frame does: the events the last tick made are heard first, then fightPace is read; pacing only scales the seconds handed to the sim)
+                while (Shown.Feel.Count > 0) Feel.Hear(Shown.Feel.Dequeue(), Pad.Played ? Pad.Player : -1, Shown.FighterCount, now);
+                if (Pad.Played) Feel.Frame(now);
+                Pace = speed > 0 ? Feel.Pace(now) : 1;
+                speed *= (float)Pace;
                 if (Pad.Played)
                 {
                     if (Script != null) Script.Feed(Pad.Keys, _opened, now);
@@ -139,6 +151,7 @@ namespace Hacs.Viewer
         {
             if (Pad.Played) PlayAs = Pad.Player;
             Pad.Begin(PlayAs);
+            Feel.Reset();
             _keyAt = double.NaN;
             Sim.StartBout(PlayAs >= 0 ? "{\"fight\":\"" + Fight + "\",\"seed\":" + seed + ",\"command\":{\"player\":" + PlayAs + "}}" : "{\"fight\":\"" + Fight + "\",\"seed\":" + seed + "}");
         }

@@ -24,6 +24,7 @@ import { createEncoder, HRPL_VERSION, loadSource, STATES, Writer, woundLog, writ
 import { writeImpacts } from '../impactrecord.mjs';
 import { begin, end, FRAME_FLAG, IN, MAN_FLAG, OUT, packetReader, PLAYER_FLAG, PLAYER_MORE, PROTOCOL_VERSION, STATUS_FLAG, TABLE, textOf, textPacket, TICK_FLAG, WINNER, WOUNDS_FLAG, Cursor } from './protocol.mjs';
 import { loadPad } from './pad.mjs';
+import { feelRecord } from './feel.mjs';
 
 const loading = performance.now();
 const S = await loadSource();
@@ -37,6 +38,7 @@ const { hurtShare, hurtDueShare } = await import('../../../src/ai.js');
 const { collapseAt, concussionCapacity } = await import('../../../src/physics.js');
 const { fights } = await import('../replay.mjs');
 const { createPad, keyMap } = await loadPad();
+// (slice LS3: what the page's drama, hit feel and art drama read of each new event of the world: src/drama.js momentFor, hitfeel.js hitStrength)
 // (the banner's words: the page's own tables, src/i18n/words.js; in English, the Unity port's language)
 const words = await import('../../../src/i18n/words.js');
 words.setLangNow('en');
@@ -117,7 +119,7 @@ function start(request) {
   const encoder = createEncoder(S, world, { title, key, place, live: true });
   const wounds = woundLog(world, bloodMl, { keep: false });
   bouts += 1;
-  bout = { number: bouts, setup, world, orders, command, recorder, encoder, wounds, accumulator: 0, frames: 0, key: false, sent: { weapons: 0, shields: 0, kinds: 0, texts: 1 }, lost: world.fighters.map(() => NaN) };
+  bout = { number: bouts, setup, world, orders, command, recorder, encoder, wounds, accumulator: 0, frames: 0, feelSeen: 0, key: false, sent: { weapons: 0, shields: 0, kinds: 0, texts: 1 }, lost: world.fighters.map(() => NaN) };
   // (the page's keyboard on this bout: pad.mjs, its actions recorded as the tick's are)
   bout.pad = createPad({ world, orders, player: () => bout.command.player, act });
   // ready: the bout's number, the world's hash as made (sim.js worldHash), its men, the step
@@ -217,6 +219,7 @@ function tick(payload) {
   }
   // (A battle decided as the page decides it after a tick: battleend.js, the verdict then the world's.)
   if (!world.stage) judgeBattle(world);
+  feelPacket(world);
   if (world.verdict && !bout.bannered) bannerPacket(world);
   status(steps, cut, started, simMs, recMs);
 }
@@ -304,6 +307,16 @@ function bannerPacket(world) {
   const name = team.length > 1 ? words.t(winner === 'red' ? 'fight.redTeam' : 'fight.blueTeam') : team.length ? words.tname(team[0].body.inputs.name) : '';
   const text = battle || !team.length ? '' : words.t('fight.wins', { how: words.t(`fight.end.${kind}`), name });
   textPacket(out, OUT.banner, JSON.stringify({ winner, battle, kind, name, text }));
+}
+
+/** LS3: the world's new events as the page's pace and camera read them (a feel packet, JSON, before the status; feel.mjs says which and how). */
+function feelPacket(world) {
+  const list = [];
+  for (; bout.feelSeen < world.events.length; bout.feelSeen += 1) {
+    const record = feelRecord(world.events[bout.feelSeen]);
+    if (record) list.push(record);
+  }
+  if (list.length) textPacket(out, OUT.feel, JSON.stringify({ events: list }));
 }
 
 /** The man played, for the follow camera and the HUD (pad.mjs state: main.js followCamera's input, touch.js's buttons); nothing with nobody played. */

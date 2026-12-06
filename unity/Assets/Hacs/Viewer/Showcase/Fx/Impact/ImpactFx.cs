@@ -59,6 +59,32 @@ namespace Hacs.Viewer.Showcase.Fx
             return new ImpactFx(director, cut, source, ImpactPlan.Build(source, options));
         }
 
+        /// <summary>
+        /// The effects of a live fight (slice LS3): the plan starts empty and takes in each frame's events as they come (<see cref="ImpactPlan.Extend"/>), the clash's sparks and
+        /// the ground's dust struck as the picture reaches them, the camera's jolt and narrowing (<see cref="ApplyLiveFeel"/>) aged in real seconds. Both men are "the player" (a watch).
+        /// </summary>
+        public static ImpactFx AttachLive(ShowcaseDirector director, int a = 0, int b = 1)
+        {
+            IFrameSource source = director.Viewer.Source;
+            float wet = Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.Wet).x;
+            string place = ShowcaseLooks.PlaceOf(source);
+            bool open = ShowcaseDirector.OpenAir;
+            var options = new ImpactPlan.Options
+            {
+                A = a, B = b,
+                Loose = ImpactRules.LooseOf(place) * ImpactRules.DryShare(open ? wet : 0f, false),
+                Wet = open ? wet : 0f,
+                Ground = ShowcaseDirector.GroundAt,
+            };
+            ShowcaseSparks.Superseded = true;
+            ShowcaseDust.Superseded = true;
+            var fx = new ImpactFx(director, null, source, ImpactPlan.Begin(source, options)) { _liveOptions = options };
+            return fx;
+        }
+
+        private ImpactPlan.Options _liveOptions;
+        public bool IsLive => _liveOptions != null;
+
         public ImpactFx(ShowcaseDirector director, ShowcaseCut cut, IFrameSource source, ImpactPlan plan)
         {
             _director = director;
@@ -259,6 +285,7 @@ namespace Hacs.Viewer.Showcase.Fx
         {
             _root.SetActive(On);
             if (!On) return;
+            if (_liveOptions != null) Plan.Extend(_source, _liveOptions);
             float dt = float.IsNaN(_last) ? float.PositiveInfinity : fightSeconds - _last;
             if (dt < 0f || dt > 0.5f)
             {
@@ -502,6 +529,19 @@ namespace Hacs.Viewer.Showcase.Fx
             Plan.Feel(_now, _cut.Shots[c.Shot].Speed, out Vector3 jolt, out float narrow);
             camera.transform.position += jolt;
             camera.fieldOfView = Mathf.Max(5f, c.Fov - narrow);
+            Jolt = jolt;
+            Narrow = narrow;
+        }
+
+        /// <summary>The live fight's feel on the camera (hitfeel.js offset and fov, in real seconds): the jolt along the blow and the lens narrowed, after the camera is placed.</summary>
+        public void ApplyLiveFeel(Camera camera, double realNow)
+        {
+            Jolt = Vector3.zero;
+            Narrow = 0f;
+            if (!On) return;
+            Plan.FeelLive(_now, realNow, out Vector3 jolt, out float narrow);
+            camera.transform.position += jolt;
+            camera.fieldOfView = Mathf.Max(5f, camera.fieldOfView - narrow);
             Jolt = jolt;
             Narrow = narrow;
         }

@@ -19,6 +19,13 @@ namespace Hacs.Viewer
         public FollowCam Follow { get; } = new FollowCam();
         /// <summary>The ground's height at a Unity position (the place's: the director's GroundAt); null: flat at 0.</summary>
         public Func<Vector3, float> Ground;
+        /// <summary>The camera's spring arm (cameraarm.js, slice LS3) and what is in its way (JS axes: the scenery's posts and walls, the Colosseum's oval); null world: nothing, as the page before its place is taken.</summary>
+        public CameraArm Arm { get; } = new CameraArm();
+        public ICameraWorld World;
+        /// <summary>The share of the arm's length the scenery left it last frame (main.js armRoom): the follow camera comes in behind him when it is hemmed in.</summary>
+        public double Room { get; private set; } = 1;
+        /// <summary>How far the arm pulled the camera in last frame (m).</summary>
+        public double Pulled { get; private set; }
         /// <summary>The man played (−1: watching).</summary>
         public int Player { get; private set; } = -1;
         public bool Played => Player >= 0;
@@ -97,7 +104,7 @@ namespace Hacs.Viewer
                 Running = me.Is(LivePlayer.Running),
                 Speed = Math.Sqrt(me.VelocityX * me.VelocityX + me.VelocityZ * me.VelocityZ),
                 Velocity = new[] { me.VelocityX, 0, me.VelocityZ },
-                Room = 1,
+                Room = Room,
                 Moving = me.Is(LivePlayer.Moving),
                 Intent = me.HasIntent ? new[] { me.IntentX, me.IntentZ } : null,
                 Aspect = Aspect,
@@ -105,6 +112,11 @@ namespace Hacs.Viewer
             Orbit = Follow.Update(input, now, dt);
             AboveGround();
             double[] eye = FollowCam.OrbitCamera(Orbit.Target, Orbit.Yaw, Orbit.Pitch, Orbit.Distance);
+            // then clear of the scenery (camerarig.js update): pulled in along its line, round a corner or up and over, from the man's chest; the player's own turn only shortens
+            CameraArm.Result arm = Arm.Solve(new CameraArm.Input { Target = Orbit.Target, Subject = Orbit.Subject, Yaw = Orbit.Yaw, Pitch = Orbit.Pitch, Distance = Orbit.Distance }, World, dt, Follow.WasManual);
+            eye = arm.Position;
+            Pulled = arm.Pulled;
+            Room = arm.Distance / Math.Max(1e-6, arm.Distance + arm.Pulled);
             _eyeX = eye[0]; _eyeZ = eye[2];
             _atX = Orbit.Target[0]; _atZ = Orbit.Target[2];
             Eye = new Vector3((float)eye[0], (float)eye[1], (float)-eye[2]);

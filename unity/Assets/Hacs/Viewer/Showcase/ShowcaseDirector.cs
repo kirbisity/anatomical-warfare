@@ -886,9 +886,23 @@ namespace Hacs.Viewer.Showcase
                 if (n > 0) { c /= n; float reach = 0; for (int i = 0; i < f.FighterCount; i++) if (FrameFlags.State(f.Flags[i]) != FrameFlags.Out) reach = Mathf.Max(reach, Flat(f.Particle(i, P.Pelvis) - c).magnitude); PlaceTorches(new Vector3(c.x, 0, c.z), Mathf.Clamp(reach + 3.2f, 4f, 9f)); }
             }
             if (Cut != null) { PlaceCut(v); Meter(v.ViewCamera, Cut.Camera(CutTime, 1f / 30f).First); return; }
-            if (Live != null && Live.Played) { PlayCamera(v); return; }
+            if (Live != null && Live.Played) { PlayCamera(v); LiveFx(v); return; }
             LiveShot(v);
             Meter(v.ViewCamera, _snapShot);
+            PlaceShot(v);
+            LiveFx(v);
+        }
+
+        /// <summary>Slice LS3: the live fight's sparks, dust and camera feel, after the camera is placed (the plan grows with the fight's frames).</summary>
+        private void LiveFx(BattleViewer v)
+        {
+            if (Live == null || ImpactFx == null || !ImpactFx.IsLive || v.Source == null) return;
+            ImpactFx.Update(v.Playback.Time, v.Drawn);
+            ImpactFx.ApplyLiveFeel(v.ViewCamera, Live.Now);
+        }
+
+        private void PlaceShot(BattleViewer v)
+        {
             if (_shot == ShotKind.Orbit) return;
             FrameBuffer frame = v.Drawn;
             IFrameSource source = v.Source;
@@ -984,14 +998,24 @@ namespace Hacs.Viewer.Showcase
                 _eye = Vector3.SmoothDamp(_eye, eye, ref _eyeVelocity, smooth, float.MaxValue, Time.unscaledDeltaTime);
                 _aim = Vector3.Lerp(_aim, aim, 1f - Mathf.Pow(0.001f, Time.unscaledDeltaTime));
             }
+            Vector3 eyeAt = _eye;
+            if (Live != null)
+            {
+                // (slice LS3, the live watch's faults of LS2 mended: the lens never down among the ferns (a metre and a bit over the ground), kept clear of the trunks by the page's arm
+                // (cameraarm.js, from the middle of the two men), and a depth of field deep enough that neither man goes soft)
+                eyeAt.y = Mathf.Max(eyeAt.y, GroundAt(eyeAt) + 1.15f);
+                eyeAt = WatchArm(eyeAt, _aim, mid + Vector3.up * 1.0f);
+                aperture = Mathf.Max(aperture, 4f);
+            }
             Transform t = camera.transform;
-            t.position = _eye;
-            t.rotation = Quaternion.LookRotation(_aim - _eye, Vector3.up);
+            t.position = eyeAt;
+            t.rotation = Quaternion.LookRotation(_aim - eyeAt, Vector3.up);
             camera.fieldOfView = fov;
+            if (Live != null) LiveDrama(camera, _aim);
 
             if (_dof != null)
             {
-                _dof.focusDistance.Override(Mathf.Max(0.5f, Vector3.Distance(_eye, _aim)));
+                _dof.focusDistance.Override(Mathf.Max(0.5f, Vector3.Distance(camera.transform.position, _aim)));
                 _dof.aperture.Override(aperture);
                 _dof.focalLength.Override(focal);
                 _dofVolume.weight = Profile.Dof ? weight : 0f;
@@ -1099,7 +1123,7 @@ namespace Hacs.Viewer.Showcase
         /// <summary>The live watch (null: the recorded fights): the duel stepped by the game's own JS in the sidecar, drawn as it comes.</summary>
         public LiveWatch Live { get; private set; }
         /// <summary>The live watch's causal cameras: the shots below, changed every <see cref="LiveShotSeconds"/> of the fight (C picks one and stops the changes).</summary>
-        public static readonly ShotKind[] LiveShots = { ShotKind.Tracking, ShotKind.LowClose, ShotKind.OverShoulder };
+        public static readonly ShotKind[] LiveShots = { ShotKind.Tracking, ShotKind.LowClose, ShotKind.Wide };
         public const float LiveShotSeconds = 6f;
         private bool _liveShots;
 
@@ -1131,10 +1155,85 @@ namespace Hacs.Viewer.Showcase
             Hud.Watch = Live;
             _liveShots = true;
             // (the place's look, as the captures and the clip set it: the wood in mist for Sekigahara)
-            Live.Opened += w => SetLook(ShowcaseLooks.ForPlace(w.Shown?.Arena?.Place));
+            Live.Opened += w =>
+            {
+                SetLook(ShowcaseLooks.ForPlace(w.Shown?.Arena?.Place));
+                // (slice LS3: this bout's effects: an empty plan the fight's events and frames grow; the last bout's go)
+                ImpactFx?.Destroy();
+                ImpactFx = global::Hacs.Viewer.Showcase.Fx.ImpactFx.AttachLive(this);
+                Live.Pad.World = CameraWorld();
+                _watchArm.Reset();
+                _cutEvent = 0; _closeUntil = -1f; _shotSince = -10f;
+            };
             SetShot(LiveShots[0]);
             return Live;
         }
+
+        /// <summary>
+        /// What stands in the camera's way (slice LS3, camerarig.js): the wood's trees as posts (occluders.js), the Colosseum's oval (followcam.js cameraRoom: the podium wall,
+        /// the camera 0.4 m inside it). JS axes. Null where the place has neither.
+        /// </summary>
+        public ICameraWorld CameraWorld()
+        {
+            var worlds = new System.Collections.Generic.List<ICameraWorld>();
+            if (_forest != null && _forest.Posts.Count > 0)
+            {
+                var grid = new OccluderGrid();
+                foreach (double[] p in _forest.Posts) grid.AddPost(p[0], p[1], p[2], p[3], p[4]);
+                worlds.Add(grid);
+            }
+            if (_colosseum != null)
+            {
+                double rx = _colosseumRx - 0.4, rz = _colosseumRz - 0.4;
+                worlds.Add(new RoomWorld((x, z, y) => (x / rx) * (x / rx) + (z / rz) * (z / rz) < 1));
+            }
+            return worlds.Count == 0 ? null : new JoinedWorld(worlds.ToArray());
+        }
+
+        private readonly CameraArm _watchArm = new CameraArm();
+
+        /// <summary>The wanted camera of a watch kept clear of the scenery by the page's spring arm (camerarig.js update), in Unity axes; held where it is without a world.</summary>
+        private Vector3 WatchArm(Vector3 eye, Vector3 aim, Vector3 subject)
+        {
+            ICameraWorld world = Live?.Pad.World;
+            if (world == null) return eye;
+            // (JS axes: z negated; the arm is an orbit about the look point)
+            Vector3 d = eye - aim;
+            double dist = d.magnitude;
+            if (dist < 1e-4) return eye;
+            var input = new CameraArm.Input
+            {
+                Target = new double[] { aim.x, aim.y, -aim.z },
+                Subject = new double[] { subject.x, subject.y, -subject.z },
+                Yaw = Math.Atan2(-d.z, d.x),
+                Pitch = Math.Asin(Math.Max(-1, Math.Min(1, d.y / dist))),
+                Distance = dist,
+            };
+            CameraArm.Result r = _watchArm.Solve(input, world, Time.unscaledDeltaTime, false);
+            return new Vector3((float)r.Position[0], (float)r.Position[1], -(float)r.Position[2]);
+        }
+
+        /// <summary>The page's drama camera (drama.js dramaCamera) for the live watch and play: pushed in on the moment's body part and shaken, then looking a share of the way to it.</summary>
+        private void LiveDrama(Camera camera, Vector3 aim)
+        {
+            if (Live == null || Viewer.Drawn == null) return;
+            FrameBuffer drawn = Viewer.Drawn;
+            bool pushed = Live.Feel.Lens(Live.Now, (man, part) =>
+            {
+                if (man < 0 || man >= drawn.FighterCount) return null;
+                Vector3 p = drawn.Particle(man, part);
+                return new double[] { p.x, p.y, p.z };
+            }, out double amount, out double depth, out double[] focus, out double[] shake);
+            if (!pushed) return;
+            var f = new Vector3((float)focus[0], (float)focus[1], (float)focus[2]);
+            Transform t = camera.transform;
+            t.position = Vector3.Lerp(t.position, f, (float)(depth * amount));
+            t.position += new Vector3((float)shake[0], (float)shake[1], -(float)shake[2]);
+            t.LookAt(Vector3.Lerp(aim, f, (float)(LiveFeel.LookShare * amount)), Vector3.up);
+        }
+
+        // (arenasize.js COLOSSEUM rx, rz)
+        private const double _colosseumRx = 22.0, _colosseumRz = 13.0;
 
         // (slice LS4: a man played: the page's follow camera, as LiveWatch's pad placed it, the page's 40 degrees, no depth of field: it is a game's view)
         private void PlayCamera(BattleViewer v)
@@ -1144,6 +1243,7 @@ namespace Hacs.Viewer.Showcase
             {
                 camera.transform.position = Live.Pad.Eye;
                 camera.transform.LookAt(Live.Pad.Target, Vector3.up);
+                LiveDrama(camera, Live.Pad.Target);
             }
             camera.fieldOfView = LivePad.Fov;
             if (_dofVolume != null) _dofVolume.weight = 0f;
@@ -1154,12 +1254,28 @@ namespace Hacs.Viewer.Showcase
         /// <summary>The live duel's HUD (slice LS4), up while the duel is live.</summary>
         public LiveHud Hud { get; private set; }
 
-        // (the live watch's shot of the moment: by the fight's own clock, so a recording cuts where a watch does)
+        // (the live watch's causal cut, slice LS3: what the camera shows follows what has happened, never the fight's clock alone. The tracking shot alongside is the
+        // base; a blow of weight (the page's own strength, hitfeel.js hitStrength >= 0.45), a clash or a deflect cuts to the close two-shot for a moment; the verdict, once
+        // the moment playing out has finished, draws back to the wide. A shot is held at least ShotHold s of the fight so a flurry is not a flicker.)
+        private int _cutEvent;
+        private float _closeUntil = -1f, _shotSince = -10f;
+        public const float ShotHold = 2.5f, CloseHold = 2.2f, CloseFrom = 0.45f;
+
         private void LiveShot(BattleViewer v)
         {
             if (!_liveShots || Live == null || v.Source == null || !v.Source.Live) return;
-            ShotKind want = LiveShots[(int)(v.Playback.Time / LiveShotSeconds) % LiveShots.Length];
-            if (want != _shot) SetShot(want);
+            float now = v.Playback.Time;
+            if (now < _shotSince) { _cutEvent = 0; _closeUntil = -1f; _shotSince = -10f; }
+            var events = v.Source.Events;
+            for (; _cutEvent < events.Count && events[_cutEvent].Frame * v.Source.FrameSeconds <= now; _cutEvent++)
+            {
+                FightEvent e = events[_cutEvent];
+                bool meets = e.Kind == "landed" || e.Kind == "clash" || e.Kind == "deflect" || e.Kind == "blocked";
+                if (meets && (e.Kind != "landed" || Fx.ImpactRules.HitStrength(e.Impulse, e.Edge) >= CloseFrom)) _closeUntil = now + CloseHold;
+            }
+            bool ended = v.Source is LiveJsFrames bout && bout.Banner != null && !Live.MomentPlaying;
+            ShotKind want = ended ? ShotKind.Wide : now < _closeUntil ? ShotKind.LowClose : ShotKind.Tracking;
+            if (want != _shot && now - _shotSince >= ShotHold) { SetShot(want); _shotSince = now; }
         }
 
         // ---- the controls (the viewer draws its own; these sit below them)
