@@ -55,7 +55,7 @@ Answer: `ready`, `header`, then frame 0 (its `table` entries, `events`, `frame`,
 f64 dt        the frame's real seconds (summed since the last tick sent)
 f64 speed     the page's speed: 0.25, 1, 4 (0: paused; or send no tick). LS3 multiplies in the page's fightPace here.
 f64 realNow   the player's clock, s (LS4's keys are timed by it: tap or hold); unused in LS1
-u8  flags     1: write the next frame as a keyframe (absolute channels)
+u8  flags     1: write the next frame as a keyframe (absolute channels); 2: whole, the budget does not cut this tick (step 3)
 ...           JSON, or nothing: { command?, orders?, actions? }
 ```
 
@@ -91,7 +91,9 @@ What a tick does (simworker.js workerTick):
 1. It lays the command, the orders and the actions over the bout.
 2. It adds `min(SIM_HOST.mostOwed, dt × speed)` to the accumulator. SIM_HOST.mostOwed is 0.25 s.
 3. It steps fixed `SIM_STEP` (1/60 s) steps: `floor(accumulator / SIM_STEP)` of them, at most `SIM_WORKER.mostSteps` (6). Past
-   `SIM_WORKER.budgetMs` (45 ms, recording included) it stops and the time left is dropped.
+   `SIM_WORKER.budgetMs` (45 ms, recording included) it stops and the time left is dropped, unless the tick is flagged whole
+   (LiveSim.WholeTicks: outside play mode, where each tick is waited for; the budget reads the wall clock, so a scripted
+   session's step count hung on the machine's load).
 4. Each step is `stepSim(world, command, orders)`, recorded (`createRecorder`) and written as the next frame.
 5. Then `judgeBattle(world)`, as the page judges after each tick.
 

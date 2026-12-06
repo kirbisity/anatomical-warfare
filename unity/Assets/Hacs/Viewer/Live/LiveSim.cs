@@ -90,6 +90,14 @@ namespace Hacs.Viewer
         public LiveJsFrames Ended { get; private set; }
         /// <summary>A start or a tick is out, its status not yet back.</summary>
         public bool InFlight => _outstanding > 0;
+        /// <summary>
+        /// The tick flag 2 (PROTOCOL.md): the sidecar's budget does not cut the tick. The budget (simworker.js, 45 ms of the wall clock a tick) keeps a
+        /// played fight's frames coming; off the frame loop, where each tick is waited for (EditMode: a scripted session), it only made the step count
+        /// hang on the machine's load (V3c: the key session's first tick takes 32 ms alone and was cut under other work, 751 steps for 752).
+        /// So: on outside play mode, off in it.
+        /// </summary>
+        public bool WholeTicks { get; set; } = !Application.isPlaying;
+        public const int WholeFlag = 2;
         private int _outstanding;
         private readonly byte[] _head = new byte[5];
         /// <summary>Seconds owed: frames' time summed while a tick was in flight, sent with the next one.</summary>
@@ -271,6 +279,7 @@ namespace Hacs.Viewer
         {
             Owed += dt;
             if (InFlight || Exited || Frames == null) return false;
+            if (WholeTicks) flags |= WholeFlag;
             int at = 0;
             byte[] o = _out;
             byte[] text = json != null ? Encoding.UTF8.GetBytes(json) : null;

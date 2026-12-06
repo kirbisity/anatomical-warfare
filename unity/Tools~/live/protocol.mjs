@@ -15,7 +15,7 @@ export const OUT = { hello: 0x81, ready: 0x82, header: 0x83, table: 0x84, frame:
 /** A table packet's table. */
 export const TABLE = { weapon: 0, shield: 1, kind: 2, text: 3 };
 /** tick flags. */
-export const TICK_FLAG = { keyframe: 1 };
+export const TICK_FLAG = { keyframe: 1, whole: 2 };
 /** frame flags. */
 export const FRAME_FLAG = { keyframe: 1 };
 /** wounds flags. */

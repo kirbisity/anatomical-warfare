@@ -216,7 +216,9 @@ function tick(payload) {
     simMs += stepped - before;
     recMs += performance.now() - stepped;
     // (simworker.js: past the budget the time left is dropped, so a fight that cannot keep up runs slower than real time)
-    if (performance.now() - started > SIM_WORKER.budgetMs) {
+    // (V3c: a tick flagged whole has no budget. The budget reads the wall clock, so a session sent off the frame loop, each tick waited
+    // for, lost steps on a busy machine: its first tick takes 32 ms of the 45 alone.)
+    if (!(flags & TICK_FLAG.whole) && performance.now() - started > SIM_WORKER.budgetMs) {
       steps += 1;
       cut = true;
       bout.accumulator = Math.min(bout.accumulator, sim.SIM_STEP * 0.999);
