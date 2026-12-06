@@ -1997,19 +1997,19 @@
   },
   "fights": {
    "sin": {
-    "count": 32463,
-    "distinctInFights": 3213746,
-    "stride": 99,
+    "count": 32661,
+    "distinctInFights": 3560035,
+    "stride": 109,
     "hashes": [
-     "b18aca0f637cc4e1"
+     "b35fc16e293a44d1"
     ]
    },
    "cos": {
-    "count": 32700,
-    "distinctInFights": 2877538,
-    "stride": 88,
+    "count": 32548,
+    "distinctInFights": 3189651,
+    "stride": 98,
     "hashes": [
-     "7d476d283aa64d6b"
+     "4a949c4892466318"
     ]
    },
    "tan": {
@@ -2021,19 +2021,19 @@
     ]
    },
    "asin": {
-    "count": 32576,
-    "distinctInFights": 2117431,
-    "stride": 65,
+    "count": 32734,
+    "distinctInFights": 2422315,
+    "stride": 74,
     "hashes": [
-     "333a3d2546c8e50b"
+     "4a87cf564f13bb94"
     ]
    },
    "acos": {
-    "count": 32748,
-    "distinctInFights": 2259580,
-    "stride": 69,
+    "count": 32545,
+    "distinctInFights": 2603600,
+    "stride": 80,
     "hashes": [
-     "d3c82914b7eb57a6"
+     "5d4e30845bb83395"
     ]
    },
    "atan": {
@@ -2045,27 +2045,27 @@
     ]
    },
    "atan2": {
-    "count": 32524,
-    "distinctInFights": 3219782,
-    "stride": 99,
+    "count": 32594,
+    "distinctInFights": 3878591,
+    "stride": 119,
     "hashes": [
-     "0b10a7eb76efb264"
+     "90c4331ef7000682"
     ]
    },
    "exp": {
-    "count": 32064,
-    "distinctInFights": 769515,
+    "count": 32069,
+    "distinctInFights": 769639,
     "stride": 24,
     "hashes": [
-     "e8b8a89c414d6d1a"
+     "da839d584efd543c"
     ]
    },
    "log": {
-    "count": 31652,
-    "distinctInFights": 886255,
-    "stride": 28,
+    "count": 31896,
+    "distinctInFights": 924982,
+    "stride": 29,
     "hashes": [
-     "8ff0cc18b1b32d1a"
+     "7476c94ae0b0b44f"
     ]
    },
    "log2": {
@@ -2085,51 +2085,51 @@
     ]
    },
    "tanh": {
-    "count": 9847,
-    "distinctInFights": 9847,
+    "count": 9958,
+    "distinctInFights": 9958,
     "stride": 1,
     "hashes": [
-     "219b102d4898d2cd"
+     "b33eb2d61ee3574a"
     ]
    },
    "pow": {
-    "count": 32703,
-    "distinctInFights": 2779681,
+    "count": 32742,
+    "distinctInFights": 2783019,
     "stride": 85,
     "hashes": [
-     "a7f4d4d457c7ccf9"
+     "7e2b960a4cdfca9c"
     ]
    },
    "sqrt": {
-    "count": 32740,
-    "distinctInFights": 22623029,
-    "stride": 691,
+    "count": 32751,
+    "distinctInFights": 26003950,
+    "stride": 794,
     "hashes": [
-     "a5c83bace33d081f"
+     "71ca33bee4e9905f"
     ]
    },
    "hypot2": {
-    "count": 32535,
-    "distinctInFights": 1919549,
-    "stride": 59,
+    "count": 32508,
+    "distinctInFights": 1982965,
+    "stride": 61,
     "hashes": [
-     "f7c454a0685d8935"
+     "187b92983e2536d1"
     ]
    },
    "hypot3": {
-    "count": 28337,
-    "distinctInFights": 113345,
-    "stride": 4,
+    "count": 28496,
+    "distinctInFights": 142479,
+    "stride": 5,
     "hashes": [
-     "b1d1cbe2239ce3b4"
+     "6ea7558e718a8cd7"
     ]
    },
    "hypot4": {
-    "count": 2733,
-    "distinctInFights": 2733,
+    "count": 3020,
+    "distinctInFights": 3020,
     "stride": 1,
     "hashes": [
-     "30292c0261a2b5a2"
+     "e68b2bed0e83bdd5"
     ]
    }
   }
