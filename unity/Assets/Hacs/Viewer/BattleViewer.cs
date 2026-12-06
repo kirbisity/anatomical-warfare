@@ -90,6 +90,8 @@ namespace Hacs.Viewer
         /// </summary>
         public event Action<BattleViewer> Opened;
         public Action<BattleViewer> AfterCameraPlaced;
+        /// <summary>R on a live source (slice LS2): the live watch starts a new bout (a new seed), as the page's Restart does; a recording restarts its playhead.</summary>
+        public Action<BattleViewer> LiveRestart;
 
         /// <summary>The blended frame the last <see cref="DrawFrame"/> drew (for the editor's captures and tests).</summary>
         public FrameBuffer Drawn => _mix;
@@ -277,7 +279,13 @@ namespace Hacs.Viewer
         public void Tick(float dt)
         {
             if (_source == null) return;
-            if (_source.Live) _playback.Extend(_source.FrameCount);
+            if (_source.Live)
+            {
+                _playback.Extend(_source.FrameCount);
+                // (slice LS2: a live source pins the playhead where it says, newest − 1 + since; the speed and pause go to the sidecar's ticks)
+                double at = _source.DrawAt;
+                if (at >= 0) { _playback.Seek((float)(at * _source.FrameSeconds)); return; }
+            }
             _playback.Advance(dt);
         }
 
@@ -397,7 +405,7 @@ namespace Hacs.Viewer
                 case KeyCode.Period: _playback.Step(1); e.Use(); break;
                 case KeyCode.LeftBracket: StepSpeed(-1); e.Use(); break;
                 case KeyCode.RightBracket: StepSpeed(1); e.Use(); break;
-                case KeyCode.R: _playback.Restart(); _snap = true; e.Use(); break;
+                case KeyCode.R: if (_source.Live && LiveRestart != null) LiveRestart(this); else _playback.Restart(); _snap = true; e.Use(); break;
                 case KeyCode.F: _rig.Follow = !_rig.Follow; e.Use(); break;
                 case KeyCode.Home: _rig.Reset(); _snap = true; e.Use(); break;
                 case KeyCode.T: _showTicker = !_showTicker; e.Use(); break;

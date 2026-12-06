@@ -20,6 +20,7 @@ namespace Hacs.Viewer.Showcase.Editor
     ///   "shot": "intosun" | "faces" | "slowblow" | "wideend" | any part of a still's name | "all"; or "clip": seconds of the cut
     ///   "record": "name" (the whole cut to Live/out/name.mp4, "mbps": 24), "size": [960, 540], "out": "name", "ref": "path.jpg", "id": anything (echoed in Live/done.txt when the frames are written)
     /// It also renders again after a script or shader change came in (<see cref="LiveRefresh"/>).
+    /// A look.json with "play" is a run in Play instead (slice LS2: <see cref="LivePlay"/>, the live watch recorded), run once.
     /// </summary>
     [InitializeOnLoad]
     public static class LiveLook
@@ -85,7 +86,7 @@ namespace Hacs.Viewer.Showcase.Editor
 
         private static void Tick()
         {
-            if (EditorApplication.isCompiling || EditorApplication.isUpdating) return;
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode) return;
             if (_stage >= 0)
             {
                 try { Step(); }
@@ -99,7 +100,20 @@ namespace Hacs.Viewer.Showcase.Editor
             string stamp = File.GetLastWriteTimeUtc(file).Ticks.ToString();
             if (stamp == _stamp) return;
             _stamp = stamp;
-            try { Start(File.ReadAllText(file)); }
+            try
+            {
+                string json = File.ReadAllText(file);
+                if (LivePlay.Asks(json))
+                {
+                    // (a run in Play: once for this file, not again after the reload Play brings, nor after a refresh)
+                    if (SessionState.GetString("hacs.live.played", "") == stamp) return;
+                    SessionState.SetString("hacs.live.played", stamp);
+                    Close();
+                    LivePlay.Begin(json);
+                    return;
+                }
+                Start(json);
+            }
             catch (Exception e) { Fail(e); }
         }
 
