@@ -32,7 +32,7 @@ namespace Hacs.Sim.Physics
                 for (int k = 0; k < TrunkParticleCount; k += 1)
                 {
                     int index = TrunkParticle(k);
-                    double distance = V3.Length(V3.Sub(Point(defender.X, index), contactPoint));
+                    double distance = V3.Length(V3.Sub(Fighters.Point(defender.X, index), contactPoint));
                     shares.Add(new double[] { index, push ? 1 : JsMath.Exp(-JsMath.Pow(distance / 0.22, 2)) });
                 }
                 return shares;
@@ -52,7 +52,7 @@ namespace Hacs.Sim.Physics
         /// goes in (`share`); and smooth steel lets the sideways part slide, so it twists the head round less (`twist`). Off the
         /// head, or bare-headed, nothing changes.
         /// </summary>
-        private static (double Share, double Twist) HelmetGlance(World world, Fighter defender, CapsuleCacheList capsule, double[] relative, double closing)
+        internal static (double Share, double Twist) HelmetGlance(World world, Fighter defender, CapsuleCacheList capsule, double[] relative, double closing)
         {
             double curve = SurfaceCurve(defender, capsule.Key);
             if (!(curve > 0)) return (1, 1);
@@ -94,7 +94,7 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>physics.js:9220 struckMassOf: the mass a struck part brings to a collision: the part, and what is braced behind it.</summary>
-        private static double StruckMassOf(Fighter defender, CapsuleCacheList capsule, double t = 1) => StruckMassOf(defender, capsule.Key, capsule.Neck == true, t);
+        internal static double StruckMassOf(Fighter defender, CapsuleCacheList capsule, double t = 1) => StruckMassOf(defender, capsule.Key, capsule.Neck == true, t);
 
         // (fighterParty, and kickLying (physics.js:4268, Feet.cs), ask it of `{ key }`: no neck.)
         internal static double StruckMassOf(Fighter defender, string key, bool neck, double t = 1)
@@ -130,8 +130,8 @@ namespace Hacs.Sim.Physics
             // A weapon move lands with the weapon, not the fist that holds it.
             if (punch == null || punch.Spec.Path == "blade" || punch.Spec.Limb != striker.Key || punch.Landed || punch.T > N(punch.Spec.ExtendUntil) + 0.06) return;
             MoveSpec spec = punch.Spec;
-            double[] strikeVelocity = V3.Lerp(Point(attacker.V, striker.A), Point(attacker.V, striker.B), closest.S);
-            double[] struckVelocity = V3.Lerp(Point(defender.V, (int)capsule.A), Point(defender.V, (int)capsule.B), closest.T);
+            double[] strikeVelocity = V3.Lerp(Fighters.Point(attacker.V, striker.A), Fighters.Point(attacker.V, striker.B), closest.S);
+            double[] struckVelocity = V3.Lerp(Fighters.Point(defender.V, (int)capsule.A), Fighters.Point(defender.V, (int)capsule.B), closest.T);
             double closing = -V3.Dot(V3.Sub(strikeVelocity, struckVelocity), normal);
             if (closing < cfg.MinImpactSpeed) return;
             punch.Landed = true;
@@ -140,10 +140,10 @@ namespace Hacs.Sim.Physics
             BodyModel body = defender.Body;
             string side = striker.Side;
             bool onLeg = OnLeg(capsule.Key);
-            bool checkedKick = onLeg && IntentCheck(defender.Intent) && capsule.Key[0] == 'l';
+            bool checkedKick = onLeg && defender.Intent.Check == true && capsule.Key[0] == 'l';
             bool blocked = Blocking(capsule.Key) || checkedKick;
             // Untrained hands put less of the body behind a blow.
-            StyleSpec style = StyleOf(world, attacker.Style);
+            StyleSpec style = Arms.StyleOf(world.Tables, attacker.Style);
             double technique = N(attacker.Body.Technique) * (style != null && style.Technique.HasValue ? style.Technique.Value : 1);
             LimbKg limbs = attacker.Body.LimbKg;
             // Heavy boots put weight behind a kick or a knee.
@@ -201,7 +201,7 @@ namespace Hacs.Sim.Physics
             PushBack(world, attacker, defender, capsule, closest, contactPoint, normal, impulse, harm, blocked, spec, Recoil(spec.Limb.Substring(1), side), time, simEvent);
             world.Events.Add(simEvent);
             // Heard: the energy the collision took up (half the reduced mass times the closing speed squared, as a weapon's), on what it met.
-            if (Ear(world)) SoundHit(world, defender, attacker, capsule.Key, contactPoint, 0.5 * reducedMass * JsMath.Pow(closing * glanceShare, 2), impulse, striker.Bash ? "shield" : LimbStriker(spec.Limb), null, false, blocked ? 0 : impulse / partMass);
+            if ((world.Ear != null)) SoundHit(world, defender, attacker, capsule.Key, contactPoint, 0.5 * reducedMass * JsMath.Pow(closing * glanceShare, 2), impulse, striker.Bash ? "shield" : LimbStriker(spec.Limb), null, false, blocked ? 0 : impulse / partMass);
         }
 
         // `injuries.some((injury) => injury.kind === kind && injury.side === side)`.
@@ -258,7 +258,7 @@ namespace Hacs.Sim.Physics
             double hard = 1 + spec.Armour * (ProtectionAt(defender.Body.Gear, capsule.Key).Blunt ?? 0);
             double deltaV = excess * spec.Share * padded * hard;
             simEvent.StrikerDeltaV = deltaV;
-            AddDamage(attacker, key, deltaV, false);
+            Wounding.AddDamage(world.Tables, attacker, key, deltaV, false);
         }
 
         // physics.js:9332 `stopped`.
@@ -268,16 +268,16 @@ namespace Hacs.Sim.Physics
         /// physics.js:9349 bluntAt: what a blow meets where it lands on this man (physics/blunt.js guardMeets): on a forearm, by where
         /// along it and how it faces the blow; elsewhere the part's own flesh (bluntPart). `normal`: out of the part toward what struck it.
         /// </summary>
-        private static BluntMeets BluntAt(World world, Fighter defender, CapsuleCacheList capsule, double[] contactPoint, double[] normal)
+        internal static BluntMeets BluntAt(World world, Fighter defender, CapsuleCacheList capsule, double[] contactPoint, double[] normal)
         {
             BodyModel body = defender.Body;
-            if (!(body.Segments.TryGetValue(capsule.Key, out Segment segment) && segment != null && segment.Kind == "forearm")) return BluntPart(world, body, capsule.Key);
+            if (!(body.Segments.TryGetValue(capsule.Key, out Segment segment) && segment != null && segment.Kind == "forearm")) return Blunt.BluntPart(world, body, capsule.Key);
             bool left = capsule.Key[0] == 'l';
-            double[] elbow = Point(defender.X, left ? P.LElbow : P.RElbow);
-            double[] hand = Point(defender.X, left ? P.LHand : P.RHand);
-            double[] shoulder = Point(defender.X, left ? P.LShoulder : P.RShoulder);
+            double[] elbow = Fighters.Point(defender.X, left ? P.LElbow : P.RElbow);
+            double[] hand = Fighters.Point(defender.X, left ? P.LHand : P.RHand);
+            double[] shoulder = Fighters.Point(defender.X, left ? P.LShoulder : P.RShoulder);
             CfgWorld cfg = W(world);
-            return GuardMeets(world, body, capsule.Key, contactPoint, normal, elbow, hand, shoulder, GlovedFists(world, body), cfg.Fists.Gloved.ContactSeconds / cfg.Fists.Bare.ContactSeconds, world.Tables.LeafBody.ArmourCover.HandFrom);
+            return Blunt.GuardMeets(world, body, capsule.Key, contactPoint, normal, elbow, hand, shoulder, GlovedFists(world, body), cfg.Fists.Gloved.ContactSeconds / cfg.Fists.Bare.ContactSeconds, world.Tables.LeafBody.ArmourCover.HandFrom);
         }
 
         /// <summary>
@@ -298,12 +298,12 @@ namespace Hacs.Sim.Physics
             double shaken = (impulse / struckMass) * harm;
             // This body's part under the blow (physics/blunt.js bluntPart): the flesh over the bone there, and how much of a blow's
             // harm the part takes on him (`toll`). Where on a forearm it landed, what it met there (`meets`, guardMeets).
-            BluntMeets part = meets ?? BluntPart(world, body, key);
+            BluntMeets part = meets ?? Blunt.BluntPart(world, body, key);
             // The tissue's injury of it, by the stress of a striking face of radius `face` (m; WORLD.contactStress).
             double stressed = shaken * ContactStress(world.Tables.Config, face) * part.Toll;
             double crushed = (crushing * part.Toll) / part.Size;
             // The bone under it is loaded by the blow's peak force, pressed in as the striking face presses through the flesh over it.
-            double boneLoad = peakForce * harm * ContactStress(world.Tables.Config, FaceThrough(face, part.Depth));
+            double boneLoad = peakForce * harm * ContactStress(world.Tables.Config, Blunt.FaceThrough(face, part.Depth));
             // An arm in the blow's way is a guard (BLOCKING): held there by its owner, it gives to what it cannot hold (armGuard), and
             // of the blow's momentum `through` goes on, on his own arm, into what the arm covered.
             bool guarding = blocked && !checkedKick && Blocking(key);
@@ -317,7 +317,7 @@ namespace Hacs.Sim.Physics
             // (Across the bone it bends it, the less for a face broad against the bone's length: physics/blunt.js bendShare.)
             // (A blow on the fist or the glove loads the forearm through the wrist, which gives: it bends the hand's bones, BLUNT.meets.)
             bool onHand = part.Region == "hand";
-            double bending = joint != null && !onHand ? boneLoad * BendShare(world, body, key, face, part.Depth) : 0;
+            double bending = joint != null && !onHand ? boneLoad * Blunt.BendShare(world.Tables, body, key, face, part.Depth) : 0;
             bool breaks = !checkedKick && joint != null && Truthy(FractureOf(body.Fracture, bone)) && bending > FractureOf(body.Fracture, bone) && !defender.Broken.Contains(joint);
             string keySide = key.Substring(0, 1);
             if (onHand && boneLoad > body.Fracture.Hand && !HasInjury(defender, "hand", keySide))
@@ -330,7 +330,7 @@ namespace Hacs.Sim.Physics
             // The part's own hurt: a blow met on a guard that holds is taken on the muscle and rolled with (WORLD.blockedDamageShare of
             // it), and in full as far as the guard is beaten in.
             double met = !blocked ? 1 : cfg.BlockedDamageShare + (guard != null ? (1 - cfg.BlockedDamageShare) * through : 0);
-            AddDamage(defender, key, Js.Max(crushed, stressed * met), false);
+            Wounding.AddDamage(world.Tables, defender, key, Js.Max(crushed, stressed * met), false);
             if (breaks)
             {
                 Solver.BreakJoint(world, defender, joint, key);
@@ -384,7 +384,7 @@ namespace Hacs.Sim.Physics
                     defender.Injuries.Add(new Injury { Kind = "face", Time = world.Time });
                     simEvent.Effects.Add("facial fracture");
                     // (Its severity: the force over what breaks the face, half at the threshold.)
-                    if (Ear(world)) SoundWound(world, defender, "bone", Js.Min(1, (0.5 * peakForce * harm) / body.Fracture.Face), simEvent.Point);
+                    if ((world.Ear != null)) SoundWound(world, defender, "bone", Js.Min(1, (0.5 * peakForce * harm) / body.Fracture.Face), simEvent.Point);
                 }
             }
             else if (key == "trunk")
@@ -402,13 +402,13 @@ namespace Hacs.Sim.Physics
                     // chest drove it in (`joules` past the armour, against WORLD.injury.chestJoules; a crash's, its force alone).
                     double driven = Js.Min(1, (joules * part.Pad * part.Pad) / part.Size / (cfg.Injury.ChestJoules * world.Tables.Body.Body.Toughness));
                     // (And as this body's trunk takes any blow's harm, `toll`.)
-                    Injure(defender, "trunk", cfg.Injury.Fractured * (1 + JsMath.Log(ribLoad / body.Fracture.Rib)) * driven * part.Toll);
+                    Wounding.Injure(defender, "trunk", cfg.Injury.Fractured * (1 + JsMath.Log(ribLoad / body.Fracture.Rib)) * driven * part.Toll);
                 }
                 if (ribLoad > body.Fracture.Rib && !HasInjury(defender, "rib"))
                 {
                     defender.Injuries.Add(new Injury { Kind = "rib", Time = world.Time });
                     simEvent.Effects.Add("rib fracture");
-                    if (Ear(world)) SoundWound(world, defender, "bone", Js.Min(1, (0.5 * peakForce * harm) / body.Fracture.Rib), simEvent.Point);
+                    if ((world.Ear != null)) SoundWound(world, defender, "bone", Js.Min(1, (0.5 * peakForce * harm) / body.Fracture.Rib), simEvent.Point);
                 }
             }
             else if (onLeg)
@@ -423,14 +423,14 @@ namespace Hacs.Sim.Physics
                 simEvent.Effects.Add("leg struck");
                 if (Buckles(world, cfg, left ? defender.LegDamage.L : defender.LegDamage.R) > Buckles(world, cfg, before) && defender.State == "up")
                 {
-                    KnockDown(world, defender, simEvent, "knockdown (leg gave way)");
+                    Wounding.KnockDown(world, defender, simEvent, "knockdown (leg gave way)");
                 }
             }
         }
 
         // physics.js:9482 `buckles`: how many times the leg has given.
         private static double Buckles(World world, CfgWorld cfg, double damage) =>
-            damage < LegCapacity() ? 0 : 1 + System.Math.Floor((damage / LegCapacity() - 1) / cfg.LegGivesAgainEvery);
+            damage < Wounding.LegCapacity(world.Tables) ? 0 : 1 + System.Math.Floor((damage / Wounding.LegCapacity(world.Tables) - 1) / cfg.LegGivesAgainEvery);
 
         // `capsule.key.replace(/^[lr](?=[A-Z])/, '')`.
         private static string BoneOf(string key) =>
@@ -453,10 +453,10 @@ namespace Hacs.Sim.Physics
         {
             BodyModel body = defender.Body;
             bool left = key[0] == 'l';
-            double mass = body.Segments[left ? "lForearm" : "rForearm"].Mass + world.Tables.Body.Body.GloveKg + BluntGuard("upperArm") * body.Segments[left ? "lUpperArm" : "rUpperArm"].Mass;
-            (double gap, string behind) = GuardCovers(world, defender, at ?? Point(defender.X, left ? P.LHand : P.RHand), aimed);
-            double force = BluntGuard("hold") * body.StrikeForce[left ? P.LHand : P.RHand] * GuardSet(world, defender) * PartHealth(defender, key);
-            GuardGiven given = GuardGives(impulse, mass, force, gap);
+            double mass = body.Segments[left ? "lForearm" : "rForearm"].Mass + world.Tables.Body.Body.GloveKg + Blunt.Guard(world.Tables, "upperArm") * body.Segments[left ? "lUpperArm" : "rUpperArm"].Mass;
+            (double gap, string behind) = GuardCovers(world, defender, at ?? Fighters.Point(defender.X, left ? P.LHand : P.RHand), aimed);
+            double force = Blunt.Guard(world.Tables, "hold") * body.StrikeForce[left ? P.LHand : P.RHand] * GuardSet(world, defender) * Wounding.PartHealth(world.Tables, defender, key);
+            GuardGiven given = Blunt.GuardGives(world.Tables, impulse, mass, force, gap);
             return new ArmGuardResult { Through = given.Through, Holds = given.Holds, Taken = given.Taken, Behind = behind, Mass = mass };
         }
 
@@ -467,8 +467,8 @@ namespace Hacs.Sim.Physics
         /// </summary>
         private static (double Gap, string Behind) GuardCovers(World world, Fighter defender, double[] where, string aimed = null)
         {
-            double toHead = V3.Length(V3.Sub(where, Point(defender.X, P.Head))) - defender.Radius[P.Head];
-            double toTrunk = V3.Length(V3.Sub(where, ClosestBetween(where, where, Point(defender.X, P.Pelvis), Point(defender.X, P.Neck)).OnSecond)) - defender.Body.Segments["trunk"].SkinRadius;
+            double toHead = V3.Length(V3.Sub(where, Fighters.Point(defender.X, P.Head))) - defender.Radius[P.Head];
+            double toTrunk = V3.Length(V3.Sub(where, ClosestBetween(where, where, Fighters.Point(defender.X, P.Pelvis), Fighters.Point(defender.X, P.Neck)).OnSecond)) - defender.Body.Segments["trunk"].SkinRadius;
             string behind = aimed ?? (toHead < toTrunk ? "head" : "trunk");
             double gap = behind == "head" ? toHead : toTrunk;
             return gap > N(defender.Body.Reach) ? (gap, null) : (gap, behind);
@@ -478,7 +478,7 @@ namespace Hacs.Sim.Physics
         private static double GuardSet(World world, Fighter defender)
         {
             string name = defender.Defence?.Name;
-            double set = Blocks(name) || name == "parry" ? 1 : BluntGuard("unset");
+            double set = Blocks(name) || name == "parry" ? 1 : Blunt.Guard(world.Tables, "unset");
             return set * Js.Max(0.2, defender.MotorScale) * Overdraft.FatigueScale(world.Tables.Config, defender.Stamina);
         }
 
@@ -501,10 +501,10 @@ namespace Hacs.Sim.Physics
             for (int k = 0; k < hands; k += 1)
             {
                 string hand = k == 0 ? blade.Main : blade.Off;
-                strength = strength + body.StrikeForce[HandOf(hand)] * PartHealth(parrier, hand + "Forearm");
+                strength = strength + body.StrikeForce[HandOf(hand)] * Wounding.PartHealth(world.Tables, parrier, hand + "Forearm");
             }
-            double force = BluntGuard("hold") * strength * GuardSet(world, parrier);
-            return GuardGives(impulse, mass, force, GuardCovers(world, parrier, at).Gap).Through;
+            double force = Blunt.Guard(world.Tables, "hold") * strength * GuardSet(world, parrier);
+            return Blunt.GuardGives(world.Tables, impulse, mass, force, GuardCovers(world, parrier, at).Gap).Through;
         }
 
         // body.limbKg[`${hand}Arm`].
@@ -521,21 +521,21 @@ namespace Hacs.Sim.Physics
             BodyModel body = defender.Body;
             if (guard.Behind == "head")
             {
-                if (guard.Through >= BluntGuard("shown")) simEvent.Effects.Add("guard beaten in");
+                if (guard.Through >= Blunt.Guard(world.Tables, "shown")) simEvent.Effects.Add("guard beaten in");
                 PartProtection under = ProtectionAt(body.Gear, "head");
                 double deltaV = momentum / (N(body.HeadEffectiveMass) + guard.Mass);
                 simEvent.HeadDeltaV = deltaV;
                 // (A helmet's padding draws it out, as any blow: bluntConsequences.)
                 simEvent.HarmDeltaV = deltaV / JsMath.Sqrt(1 + cfg.Helmet.PaddingStretch * (body.Gear.Helmet != null ? body.Gear.Helmet.Padding : 0));
-                AddDamage(defender, "head", deltaV * (1 - (under.Blunt ?? 0)) * BluntPart(world, body, "head").Toll, false);
+                Wounding.AddDamage(world.Tables, defender, "head", deltaV * (1 - (under.Blunt ?? 0)) * Blunt.BluntPart(world, body, "head").Toll, false);
                 Knocks.ApplyHeadDamage(world, defender, simEvent);
                 return;
             }
-            BluntMeets trunk = BluntPart(world, body, "trunk");
+            BluntMeets trunk = Blunt.BluntPart(world, body, "trunk");
             double harm = 1 - (ProtectionAt(body.Gear, "trunk").Blunt ?? 0);
             // (An arm lying on his ribs is no guard beaten: it is the body blow it would have been, through an arm.)
-            if (guard.Through >= BluntGuard("shown")) simEvent.Effects.Add("driven through the arm");
-            AddDamage(defender, "trunk", (momentum / (N(body.MassKg) * 0.35 + guard.Mass)) * harm * trunk.Toll, false);
+            if (guard.Through >= Blunt.Guard(world.Tables, "shown")) simEvent.Effects.Add("driven through the arm");
+            Wounding.AddDamage(world.Tables, defender, "trunk", (momentum / (N(body.MassKg) * 0.35 + guard.Mass)) * harm * trunk.Toll, false);
             if (!braced) TakeWind(defender, ((momentum / (N(body.MassKg) * 0.6)) / N(body.Aerobic)) * harm * trunk.Pad, push);
         }
 
@@ -637,7 +637,7 @@ namespace Hacs.Sim.Physics
         /// sides' muscles there are caught off guard for a reflex delay, so the part flies before it is caught. A blow too big for the
         /// whole body's mass throws it, and out.
         /// </summary>
-        private static void PushBack(World world, Fighter attacker, Fighter defender, CapsuleCacheList capsule, Closest closest, double[] contactPoint, double[] normal, double impulse, double harm,
+        internal static void PushBack(World world, Fighter attacker, Fighter defender, CapsuleCacheList capsule, Closest closest, double[] contactPoint, double[] normal, double impulse, double harm,
             bool blocked, MoveSpec spec, List<double[]> recoil, double time, SimEvent simEvent, double share = 1)
         {
             CfgWorld cfg = W(world);
@@ -659,13 +659,13 @@ namespace Hacs.Sim.Physics
             if (Truthy(simEvent.Force)) Knocks.Stagger(world, defender, (simEvent.Force.Value * Js.Min(1, simEvent.BluntMix ?? 1) * share) / cfg.Stagger.Force / poise, simEvent);
             double bodyDeltaV = transferred / N(body.MassKg) / poise;
             // (Through a guard, what of it the guard let through: bluntConsequences `through`; into a trunk as padded as his: bluntPart.)
-            double reaches = (blocked ? simEvent.Through ?? 0 : 1) * BluntPart(world, body, "trunk").Pad;
+            double reaches = (blocked ? simEvent.Through ?? 0 : 1) * Blunt.BluntPart(world, body, "trunk").Pad;
             // (What of it only stops his own coming on into it, walking onto a foot put out, is braking, not a knock: as a charge's,
             // crashBodies. He is stopped, not thrown.)
             double thrown = Js.Max(0, bodyDeltaV - Js.Max(0, V3.Dot(WholeVelocity(defender), normal)));
             if (defender.State == "up" && thrown * harm * reaches > cfg.Knockout.BodyDeltaV * world.Tables.Body.Body.Toughness)
             {
-                KnockOut(world, defender, simEvent, "knocked out (the blow moved his whole body " + Js.ToFixed(bodyDeltaV, 1) + " m/s)");
+                Wounding.KnockOut(world, defender, simEvent, "knocked out (the blow moved his whole body " + Js.ToFixed(bodyDeltaV, 1) + " m/s)");
             }
             world.PendingImpulses.Add(new Impulse { Fighter = defender, Shares = struck, Direction = V3.Scale(normal, -1), ImpulseValue = transferred, MassShare = cfg.Balance.StrikeMassShare * poise });
             world.PendingImpulses.Add(new Impulse { Fighter = attacker, Shares = recoil, Direction = normal, ImpulseValue = transferred });

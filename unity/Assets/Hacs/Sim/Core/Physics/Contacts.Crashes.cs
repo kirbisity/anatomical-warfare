@@ -172,7 +172,7 @@ namespace Hacs.Sim.Physics
             CfgWorldCrash spec = cfg.Crash;
             bool isSoft = soft ?? key == "trunk";
             double own = isSoft ? spec.ContactSeconds : cfg.Fists.Bare.ContactSeconds * JsMath.Sqrt(Js.Max(1e-3, reduced) / spec.BoneMass);
-            return own * Sqrt1_2 * (body != null ? BluntPart(world, body, key).Stretch : 1);
+            return own * Sqrt1_2 * (body != null ? Blunt.BluntPart(world, body, key).Stretch : 1);
         }
 
         /// <summary>physics.js:8885 crashHardness: how much worse a crash is for what runs into hard armour (a blunt protection of `blunt`, 0..1): 1 plus `crash.hard` per unit of it.</summary>
@@ -181,14 +181,14 @@ namespace Hacs.Sim.Physics
         /// <summary>physics.js:8890 partVelocity: the velocity of a fighter's trunk or head.</summary>
         private static double[] PartVelocity(Fighter fighter, string key)
         {
-            if (key == "head") return Point(fighter.V, P.Head);
+            if (key == "head") return Fighters.Point(fighter.V, P.Head);
             double kg = 0;
             for (int k = 0; k < TrunkParticleCount; k += 1) kg = kg + fighter.Body.Masses[TrunkParticle(k)];
             double[] sum = { 0, 0, 0 };
             for (int k = 0; k < TrunkParticleCount; k += 1)
             {
                 int index = TrunkParticle(k);
-                sum = V3.Add(sum, V3.Scale(Point(fighter.V, index), fighter.Body.Masses[index]));
+                sum = V3.Add(sum, V3.Scale(Fighters.Point(fighter.V, index), fighter.Body.Masses[index]));
             }
             return V3.Scale(sum, 1 / kg);
         }
@@ -271,7 +271,7 @@ namespace Hacs.Sim.Physics
         {
             if (fighter.State != "up" || SpeedInto(fighter, part, direction) < 0.5 * closing) return false;
             double[] facing = Yaw.Rotate(new double[] { 1, 0, 0 }, fighter.Yaw);
-            double[] from = V3.Sub(Point(other.X, P.Pelvis), Point(fighter.X, P.Pelvis));
+            double[] from = V3.Sub(Fighters.Point(other.X, P.Pelvis), Fighters.Point(fighter.X, P.Pelvis));
             return facing[0] * from[0] + facing[2] * from[2] > 0;
         }
 
@@ -310,7 +310,7 @@ namespace Hacs.Sim.Physics
             }
             Crash crash = CrashBetween(world.Tables.Config, FighterParty(world.Tables.Config, first, firstKey), FighterParty(world.Tables.Config, second, secondKey), V3.Scale(normal, -1), closing, cfg.TransferRestitution);
             Fighter struck = charger == first ? second : first;
-            double[] at = Point(struck.X, P.Neck);
+            double[] at = Fighters.Point(struck.X, P.Neck);
             if (pushing)
             {
                 // The charger goes in braced by his own run; the man he hits by what his feet can hold against the ground, less the
@@ -332,7 +332,7 @@ namespace Hacs.Sim.Physics
                 }
             }
             // Heard: the bodies meeting, on the one run into (the charger's, or of two that ran together, the first).
-            if (Ear(world))
+            if ((world.Ear != null))
             {
                 Fighter other = struck == first ? second : first;
                 string struckKey = struck == first ? firstKey : secondKey;
@@ -385,7 +385,7 @@ namespace Hacs.Sim.Physics
             ShieldArmTakes(world, bearer, crash.Impulse, crash.MassSecond);
             SimEvent simEvent = CrashHarm(world, bearer, "trunk", crash.Impulse, crash.MassSecond, closing, crash.Energy, at, normal, source: source, hard: cfg.BlockedDamageShare) ?? new SimEvent { Effects = new List<string>() };
             simEvent.Effects.Add("taken on the shield");
-            ShieldArmGives(world, bearer, at, V3.Scale(normal, -1), crash.Impulse, simEvent);
+            Wounding.ShieldArmGives(world, bearer, at, V3.Scale(normal, -1), crash.Impulse, simEvent);
             double hold = cfg.Shield.Wrench * shield.Spec.Hold * (body.MotorForce[P.LHand] / cfg.Recoil.Reference);
             shield.Strain = (shield.Strain ?? 0) + (crash.Impulse * (1 + offCentre)) / hold;
             double armHarm = shield.Spec.ArmHarm;
@@ -394,19 +394,19 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>physics.js:9080 shieldArmTakes: the shield arm's bruise from a blow on the board (its `armHarm` share of the speed change), by the arm it is on this body.</summary>
-        private static void ShieldArmTakes(World world, Fighter bearer, double impulse, double braced) =>
-            AddDamage(bearer, "lForearm", (impulse / braced) * bearer.Shield.Spec.ArmHarm * BluntPart(world, bearer.Body, "lForearm").Toll, true);
+        internal static void ShieldArmTakes(World world, Fighter bearer, double impulse, double braced) =>
+            Wounding.AddDamage(world.Tables, bearer, "lForearm", (impulse / braced) * bearer.Shield.Spec.ArmHarm * Blunt.BluntPart(world, bearer.Body, "lForearm").Toll, true);
 
         /// <summary>
         /// physics.js:9089 shieldArmBreaks: the forearm behind a shield broken by a blow on the board: the arm bears `armHarm` of its
         /// peak force (the impulse over `seconds` of contact, through the arm's own flesh and what it wears); past what this body's
         /// forearm bears (body.fracture), it breaks, and the shield falls from it.
         /// </summary>
-        private static void ShieldArmBreaks(World world, Fighter bearer, double impulse, double armHarm, double seconds, SimEvent simEvent)
+        internal static void ShieldArmBreaks(World world, Fighter bearer, double impulse, double armHarm, double seconds, SimEvent simEvent)
         {
             BodyModel body = bearer.Body;
             if (bearer.Broken.Contains("lElbow") || !Truthy(body.Fracture.Forearm)) return;
-            double load = (((System.Math.PI / 2) * impulse) / (seconds * BluntPart(world, body, "lForearm").Stretch)) * armHarm * (1 - (ProtectionAt(body.Gear, "lForearm").Blunt ?? 0));
+            double load = (((System.Math.PI / 2) * impulse) / (seconds * Blunt.BluntPart(world, body, "lForearm").Stretch)) * armHarm * (1 - (ProtectionAt(body.Gear, "lForearm").Blunt ?? 0));
             if (load <= body.Fracture.Forearm) return;
             Solver.BreakJoint(world, bearer, "lElbow", "lForearm");
             simEvent.Effects.Add("shield arm broken");
@@ -423,11 +423,11 @@ namespace Hacs.Sim.Physics
             CfgWorld cfg = W(world);
             if (bearer.Shield == null || bearer.State == "out") return;
             // Level mode: a man left lying is no one charging a shield (stooping over a body to loot it must not knock the shield off).
-            if (Stage(world) && mover.State == "out") return;
+            if ((world.Stage != null) && mover.State == "out") return;
             ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, bearer);
-            ShieldContactResult hit = Weapons.ShieldContact(Point(mover.X, P.Pelvis), Point(mover.X, P.Neck), disc, mover.Body.Segments["trunk"].SkinRadius);
+            ShieldContactResult hit = Weapons.ShieldContact(Fighters.Point(mover.X, P.Pelvis), Fighters.Point(mover.X, P.Neck), disc, mover.Body.Segments["trunk"].SkinRadius);
             if (hit == null) return;
-            double[] away = FlatOf(hit.Away);
+            double[] away = Wounding.FlatOf(hit.Away);
             double closing = V3.Dot(V3.Sub(WholeVelocity(bearer), PartVelocity(mover, "trunk")), away);
             if (closing < cfg.Crash.From) return;
             // The board stops him: eased apart along the way out, the heavier giving less.
@@ -461,7 +461,7 @@ namespace Hacs.Sim.Physics
             double[] back = V3.Scale(away, -1);
             PushCrash(world, new Impulse { Fighter = bearer, Shares = arm, Direction = back, ImpulseValue = crash.Motion, Braced = GroundBrace(world, bearer, V3.Scale(away, -1), set) });
             // Heard: a body against the board.
-            if (Ear(world)) SoundHit(world, bearer, mover, "shield", hit.Point, crash.Energy, crash.Impulse, "body", ShieldCovering(bearer.Shield), bearer.Defence != null && bearer.Defence.Name == "shieldBlock", 0);
+            if ((world.Ear != null)) SoundHit(world, bearer, mover, "shield", hit.Point, crash.Energy, crash.Impulse, "body", ShieldCovering(bearer.Shield), bearer.Defence != null && bearer.Defence.Name == "shieldBlock", 0);
             CrashHarm(world, mover, "trunk", crash.Impulse, crash.MassFirst, met, crash.Energy, hit.Point, away, source: bearer, braced: CrashBraced(mover, "trunk", away, met, bearer));
             ShieldHarm(world, bearer, crash, met, hit.Point, away, V3.Length(V3.Sub(hit.Point, disc.Centre)) / N(disc.Radius), mover);
         }

@@ -381,8 +381,9 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>gaitArm(fighter, side, runShare): a free arm in the walk or the run.</summary>
-        public static GaitArm GaitArmOf(Config config, Fighter fighter, string side, double runShare)
+        public static GaitArm GaitArmOf(Tables t, Fighter fighter, string side, double runShare)
         {
+            Config config = t.Config;
             CfgWorldGaitPoseArms spec = config.World.Gait.Pose.Arms;
             CfgWorldRunModeArms run = config.World.RunMode.Arms;
             double forward0 = JsMath.Cos(fighter.Yaw), forward1 = -JsMath.Sin(fighter.Yaw);
@@ -401,7 +402,7 @@ namespace Hacs.Sim.Physics
             {
                 Flex = run.Centre * runShare + swing,
                 Elbow = walkElbow + (runElbow - walkElbow) * runShare,
-                Abduct = Js.Max(run.Abduct, RootsFeetPlaceholders.RestArmAngle(fighter.Body)),
+                Abduct = Js.Max(run.Abduct, RootsFeetPlaceholders.RestArmAngle(t, fighter.Body)),
                 Forward = forward,
             };
         }

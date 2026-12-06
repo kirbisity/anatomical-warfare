@@ -210,8 +210,12 @@ namespace Hacs.Sim.Physics
                 Stage = "gather", T = 0, Elapsed = 0, Seconds = spec.Seconds.Gather, From = from, To = TidyPose(fighter, from), Roll = null,
                 Lead = lead, Braced = false, Tries = fighter.RiseTries ?? 0,
             };
+            // (rising.js:139-141 add `rise`, `motorScale` and `restAt` in this order where he lacks them; `restAt` holds null: E4b key log.)
+            fighter.JsSet("rise");
             fighter.MotorScale = spec.StrengthFrom;
+            fighter.JsSet("motorScale");
             fighter.RestAt = null;
+            fighter.JsSet("restAt");
             if (fromKnees)
             {
                 fighter.Rise.Stage = "step";
@@ -502,7 +506,7 @@ namespace Hacs.Sim.Physics
             // Hurt from the fall as he will be once up, the muscles coming back as he goes.
             double hurt = fighter.Hurt > 0 && JsTruth.Of(fighter.HurtFor) ? 1 - (1 - t.Config.World.Hurt.HurtStrength) * (fighter.Hurt.Value / fighter.HurtFor.Value) : 1;
             // The less hurt, the more of his strength he rises with.
-            double fresh = 1 - BodyHarm(fighter);
+            double fresh = 1 - BodyHarm(t, fighter);
             fighter.MotorScale = Js.Min(1, spec.StrengthFrom + spec.FreshStrength * fresh + rise.Elapsed / t.Config.World.GetUpSeconds) * hurt;
             // The strength he has to lift himself with, once his muscles have gathered.
             rise.Strength = hurt;
@@ -640,7 +644,7 @@ namespace Hacs.Sim.Physics
             double margin = fighter.Rise?.Margin ?? spec.EasyMargin;
             double strain = Js.Max(0, Js.Min(1, (spec.EasyMargin - margin) / (spec.EasyMargin - 1)));
             double tired = 1 - Js.Max(0, Js.Min(1, fighter.Stamina));
-            double dazed = Js.Max(BodyHarm(fighter), Js.Min(1, fighter.Dazed / 2));
+            double dazed = Js.Max(BodyHarm(t, fighter), Js.Min(1, fighter.Dazed / 2));
             double fat = Js.Max(0, (fighter.Body.Inputs.BodyFat ?? 0.15) - 0.18) * 3;
             double old = 1 - (fighter.Body.Joints ?? 1);
             double shaky = spec.Strain * strain + spec.Tired * tired + spec.Dazed * dazed + spec.Fat * fat + spec.Old * old;

@@ -88,8 +88,16 @@ namespace Hacs.Sim.Tests
             caster.Punch = null;
             Assert.That(NetFns.CastNet(world, caster, world.Fighters[0]), Is.False, "no net in hand: none cast");
             caster.Net = new Net { Held = true };
-            var thrown = Assert.Throws<NotPortedException>(() => NetFns.CastNet(world, caster, world.Fighters[0]));
-            Assert.That(thrown.Message, Is.EqualTo("not ported: physics.js:2801 point (C7.1)"), "the census write (net.js:22 world.nets) lies behind it");
+            // (The tripwire that stood here, a throw at point's placeholder with the census write net.js:22 world.nets behind it, fired when
+            // C7.1's Fighters.Point was wired in I1a, and was flipped, D19: the cast now runs to its end, net.js:16-34.)
+            int events = world.Events.Count, nets = world.Nets?.Count ?? 0;
+            Assert.That(NetFns.CastNet(world, caster, world.Fighters[0]), Is.True, "a held net, a man up and no blow: cast");
+            Assert.That(caster.Net.Held, Is.False, "it has left his hand");
+            Assert.That(world.Nets.Count, Is.EqualTo(nets + 1), "net.js:22 world.nets: one more in flight");
+            Assert.That(world.Nets[nets].State, Is.EqualTo("flying"));
+            Assert.That(world.Nets[nets].Owner, Is.EqualTo(caster.Id));
+            Assert.That(world.Events.Count, Is.EqualTo(events + 1));
+            Assert.That(world.Events[events].Kind, Is.EqualTo("netCast"));
         }
 
         /// <summary>

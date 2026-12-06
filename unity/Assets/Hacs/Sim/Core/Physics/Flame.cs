@@ -769,7 +769,7 @@ namespace Hacs.Sim.Physics
                 string key = BurnedPart(k);
                 double rate = k == 0 ? spec.Trunk : k == 1 ? spec.Head : spec.Limbs;
                 double capacity = (config.DamageCapacity.Num(Unsided(key)) ?? 20) * toughness;
-                AddDamage(fighter, key, felt * rate * dt * capacity, false);
+                Wounding.AddDamage(world.Tables, fighter, key, felt * rate * dt * capacity, false);
             }
             burning.CryClock -= dt;
             if (burning.CryClock <= 0 && felt > 0.05)
@@ -812,7 +812,7 @@ namespace Hacs.Sim.Physics
             if (heatC < 0.05 && BurningOf(fighter) == null) SetHeatC(fighter, heatC = 0);
             if (heatC > spec.Limit && (fighter.State == FighterStates.Up || fighter.State == FighterStates.Rising || fighter.State == FighterStates.Down))
             {
-                KnockOut(world, fighter, new SimEvent { Attacker = burning?.By ?? -1, Effects = new List<string>() }, "overheats: its cut-outs stop it");
+                Wounding.KnockOut(world, fighter, new SimEvent { Attacker = burning?.By ?? -1, Effects = new List<string>() }, "overheats: its cut-outs stop it");
             }
         }
 
@@ -1066,17 +1066,15 @@ namespace Hacs.Sim.Physics
             }
         }
 
-        private static double[] Point(double[] x, int index) => throw new NotPortedException("physics.js:2801 point (C7.1)");
+        private static double[] Point(double[] x, int index) => Fighters.Point(x, index);
 
-        private static double[] ToWorld(Fighter fighter, double[] local) => throw new NotPortedException("physics.js:2815 toWorld (C7.1)");
+        private static double[] ToWorld(Fighter fighter, double[] local) => Fighters.ToWorld(fighter, local);
 
         private static ProtectionGuard ProtectionAt(GearTraits gear, string capsuleKey) => throw new NotPortedException("physics.js:969 protectionAt (C7.1)");
 
         private static void DropWeapon(World world, Fighter fighter, string reason) => throw new NotPortedException("physics.js:519 dropWeapon (C7.1)");
 
-        private static void AddDamage(Fighter fighter, string key, double deltaV, bool blocked) => throw new NotPortedException("physics.js:11694 addDamage (C7.4b)");
 
-        private static void KnockOut(World world, Fighter defender, SimEvent ev, string reason) => throw new NotPortedException("physics.js:11885 knockOut (C7.4b)");
 
         /// <summary>
         /// audio/log.js:214 soundVoice(world, fighter, kind, strength, { striker }): its first line, `if (!world.ear) return` (:215), is kept, so a

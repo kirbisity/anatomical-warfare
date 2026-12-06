@@ -61,11 +61,12 @@ namespace Hacs.Sim.Physics
         /// weight. What is asked beyond that is taken off every part alike (`acceleration`, each particle's, is changed), and the
         /// budget kept in fighter.riseBudget.
         /// </summary>
-        public static void SupportLimit(Tables t, Fighter fighter, double[] acceleration)
+        public static void SupportLimit(World world, Fighter fighter, double[] acceleration)
         {
+            Tables t = world.Tables;
             CfgWorldRise spec = t.Config.World.Rise;
             double gravity = t.Config.World.Gravity;
-            (Sided<double> Arm, Sided<double> Leg) forces = SolverPending.RiseForces(fighter, Js.Max(0, fighter.MotorScale));
+            (Sided<double> Arm, Sided<double> Leg) forces = SolverPending.RiseForces(world, fighter, Js.Max(0, fighter.MotorScale));
             // (A foot is on the floor while its toes are: the ankle up to `toes` m higher than it stands.)
             double ankle = fighter.Body.Lengths.Ankle + spec.Toes;
             double asked = 0;

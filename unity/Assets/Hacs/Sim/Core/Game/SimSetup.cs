@@ -1,5 +1,5 @@
 // src/sim.js:56-97 (slice C9a): a bout's level and world from its setup, line for line, as far as the ported modules reach. The world itself
-// is physics.js createWorld (C7.1: Engine/Sim.cs CreateWorld is a stub), so CreateSim takes it as an argument. What is not ported is thrown
+// is physics.js createWorld (C7.1 part 1: Physics/Worlds.cs, behind Engine/Sim.cs CreateWorld), which CreateSim still takes as an argument. What is not ported is thrown
 // where the source reaches it (NotPortedException): a level (simBattleNamed, musterLevel), Battle Mode (armGenerals), the posts (standPosts).
 // Where the source names content here (the game may: ENGINE-ARCHITECTURE.md section 2): :57-58 CUSTOM_BATTLE.key, customLevel and battleOf;
 // :78 PLACE_ARENAS; :87 randomarmy.js guardRetainer.
