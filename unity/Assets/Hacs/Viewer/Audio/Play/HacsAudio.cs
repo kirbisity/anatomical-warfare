@@ -73,6 +73,17 @@ namespace Hacs.Viewer.Audio
         private Acoustics.Cast _cast;
         private Func<double, double, double, bool> _blocked;
 
+        /// <summary>
+        /// (Slice V3) Where an arena's crowd sits (Unity axes), set by the scene that has stands, null elsewhere. The crowd's bed is the page's (ambience.js: its loop,
+        /// its level 84 dB and the 8 dB a heavy blow, a bad wound or a fall rouses it by; the director's gain, unchanged); in Unity's mix it is heard from these
+        /// points round the stands instead of from a stereo pair in the head, each point the loop read from another place in its period, their levels summing in
+        /// energy to the bed's. The page mix (F8) keeps the pair.
+        /// </summary>
+        public static Vector3[] Stands;
+        private HacsAudioVoice[] _stands;
+        /// <summary>How many points of the stands sound now (the proof's line).</summary>
+        public int StandsSounding { get; private set; }
+
         private sealed class Bed
         {
             public HacsAudioVoice Left, Right;
@@ -175,7 +186,7 @@ namespace Hacs.Viewer.Audio
                 AudioJson corners = packet["corners"];
                 if (corners?.Items != null) foreach (AudioJson corner in corners.Items) _corners.Add(corner.Kind == AudioJsonKind.String ? corner.Text : null);
                 string place = packet.Str("place");
-                if (place != null) Director.Place = place;
+                if (place != null) { Director.Place = place; Director.RoomPlan = Acoustics.PlaceRoom(place); } // (V3) the page's room of the place (main.js cameraWalls)
             }
             _winner = packet.Str("winner");
             AudioJson events = packet["events"];
@@ -469,9 +480,55 @@ namespace Hacs.Viewer.Audio
                 }
                 b.Gain += (target - b.Gain) * ease;
                 float volume = (float)b.Gain * level;
+                if (AmbiencePlan.Beds[bed] == "crowd" && InStands(b, volume)) volume = 0;
                 Muffle(b.Left, volume, cutoff);
                 Muffle(b.Right, volume, cutoff);
             }
+        }
+
+        /// <summary>The crowd's bed from the stands (Unity's mix, a place with stands): true when the points carry it, so the pair is silent.</summary>
+        private bool InStands(Bed b, float volume)
+        {
+            Vector3[] at = Stands;
+            bool on = at != null && at.Length > 0 && !_pageMix && b.Left != null && b.Left.Source.clip != null;
+            if (!on)
+            {
+                if (_stands != null) foreach (HacsAudioVoice v in _stands) if (v != null) v.Source.volume = 0;
+                StandsSounding = 0;
+                return false;
+            }
+            AudioClip clip = b.Left.Source.clip;
+            if (_stands == null || _stands.Length != at.Length)
+            {
+                if (_stands != null) foreach (HacsAudioVoice v in _stands) if (v != null) Destroy(v.gameObject);
+                _stands = new HacsAudioVoice[at.Length];
+                for (int k = 0; k < at.Length; k++)
+                {
+                    HacsAudioVoice v = HacsAudioVoice.Make(transform, "crowd in the stands " + k, _flat);
+                    v.Disarm();
+                    AudioSource s = v.Source;
+                    s.clip = clip;
+                    s.loop = true;
+                    s.bypassReverbZones = true;
+                    s.priority = 32;
+                    s.volume = 0;
+                    s.spatialBlend = 1;
+                    s.spatialize = _spatializer;
+                    if (v.Steam != null) v.Steam.enabled = true;
+                    if (v.Low.enabled) v.Low.enabled = false;
+                    s.timeSamples = Mathf.Clamp((int)((long)clip.samples * k / at.Length), 0, Math.Max(0, clip.samples - 1));
+                    s.Play();
+                    _stands[k] = v;
+                }
+            }
+            float each = volume / Mathf.Sqrt(at.Length);
+            for (int k = 0; k < at.Length; k++)
+            {
+                _stands[k].transform.position = at[k];
+                _stands[k].Source.volume = each;
+            }
+            StandsSounding = at.Length;
+            return true;
         }
 
         private static void Muffle(HacsAudioVoice side, float volume, float cutoff)

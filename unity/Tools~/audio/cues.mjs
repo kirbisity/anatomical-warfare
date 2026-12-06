@@ -35,17 +35,25 @@ const ROOT = join(HERE, '..', '..', '..');
 const SAMPLES = join(ROOT, 'src', 'audio', 'samples');
 // (the live game's bank reads the same table: Assets/Hacs/Viewer/Audio/Play/Resources, a TextAsset in the player)
 const TAKES = join(ROOT, 'unity', 'Assets', 'Hacs', 'Viewer', 'Audio', 'Play', 'Resources', 'HacsAudioTakes.json');
-const GOLDEN = join(ROOT, 'unity', 'Assets', 'Hacs', 'Viewer', 'Audio', 'Tests', 'Golden', 'duel-sengoku-audio.json');
+const goldenOf = (fight) => join(ROOT, 'unity', 'Assets', 'Hacs', 'Viewer', 'Audio', 'Tests', 'Golden', `${fight}-audio.json`);
 const src = (path) => pathToFileURL(join(ROOT, 'src', path)).href;
 
 export const BOUT = { fight: 'duel-sengoku', seed: 7, steps: 900, frameHz: 60, place: 'sengoku', orbit: { yaw: -0.5, pitch: 0.2, distance: 5.2 } };
+// (Slice V3: the Colosseum flagship's bout, livesim.mjs NAMED['duel-colosseum'] and replay.mjs's: the roster's murmillo against its retiarius, seed 152, 1140 steps.
+// `--fight duel-colosseum` makes its golden. The place keeps the camera inside its podium wall (followcam.js cameraRoom), which is also the room the page's sound
+// probes (main.js audioScene: `room: cameraWalls`), and its ambience has the arena's crowd (ambience.js PLACE_AMBIENCE.colosseum).)
+export const BOUTS = {
+  'duel-sengoku': BOUT,
+  'duel-colosseum': { fight: 'duel-colosseum', seed: 152, steps: 1140, frameHz: 60, place: 'colosseum', orbit: { yaw: -0.5, pitch: 0.2, distance: 5.2 }, entries: ['murmillo', 'retiarius'] },
+};
 
 /** The bout's setup, as livesim.mjs NAMED['duel-sengoku'] makes it (`cases`: tools/simcases.js). */
-export function boutSetup(cases) {
+export function boutSetup(cases, bout = BOUT) {
+  const [red, blue] = bout.entries ?? ['plate', 'tosei'];
   return {
     mode: 'sandbox', scenario: null, muster: null,
-    entries: [{ inputs: structuredClone(cases.WARRIOR.get('plate')), corner: 'red' }, { inputs: structuredClone(cases.WARRIOR.get('tosei')), corner: 'blue' }],
-    seed: BOUT.seed, place: BOUT.place, general: null, battleMode: false, simQuality: 'high',
+    entries: [{ inputs: structuredClone(cases.WARRIOR.get(red)), corner: 'red' }, { inputs: structuredClone(cases.WARRIOR.get(blue)), corner: 'blue' }],
+    seed: bout.seed, place: bout.place, general: null, battleMode: false, simQuality: 'high',
   };
 }
 const SAMPLE_RATE = 48000;
@@ -133,7 +141,7 @@ function orbitCamera(target, { yaw, pitch, distance }) {
 
 const r9 = (value) => (typeof value === 'number' && Number.isFinite(value) ? Number(value.toPrecision(12)) : value);
 
-export async function run() {
+export async function run(BOUT = BOUTS['duel-sengoku']) {
   const takes = JSON.parse(readFileSync(TAKES, 'utf8')).takes;
   const dice = mulberry32(BOUT.seed);
   const render = mulberry32(0x5eed);
@@ -173,11 +181,14 @@ export async function run() {
   const { OPEN_ROOM } = await import(src('audio/acoustics.js'));
 
   // The bout, as livesim.mjs NAMED['duel-sengoku'] makes it and steps it (watched: nobody played).
-  const setup = boutSetup(cases);
+  const setup = boutSetup(cases, BOUT);
+  // (main.js 687: cameraWalls = cameraRoom(place, arena); null in the wood, the podium wall's oval in the Colosseum.)
+  const { cameraRoom } = await import(src('followcam.js'));
   phase = 'sim';
   const world = sim.createSim(setup);
   const command = Object.assign(sim.newCommand(), { mode: setup.mode });
   const orders = newOrders();
+  const room = cameraRoom(BOUT.place, world.arena);
 
   // The page: its context, its samples fetched by name (fakeaudio decodes a name to its takes-table entry).
   let decoded = 0;
@@ -280,7 +291,7 @@ export async function run() {
     head[1] = Math.max((a.x[1] + b.x[1]) / 2, 1.6);
     head[2] = (a.x[2] + b.x[2]) / 2;
     const info = {
-      world, camera: orbitCamera(head, BOUT.orbit), head, watching: true, player: null, terrain: null, room: null, place: BOUT.place, strike: null,
+      world, camera: orbitCamera(head, BOUT.orbit), head, watching: true, player: null, terrain: null, room, place: BOUT.place, strike: null,
       ambience: { place: BOUT.place, rain: 0, night: false, sea: undefined, fires: null, drips: null, waters: null },
       music: { menu: false, game: 'sandbox', boss: false, outcome: null, outcomeAt: null, scene: BOUT.place, place: null },
     };
@@ -376,7 +387,7 @@ export async function run() {
   };
   return {
     golden: {
-      about: 'The page\'s own sound decisions for duel-sengoku seed 7 (unity/Tools~/audio/cues.mjs): the C# port (Hacs.Viewer.Audio) fed the same events, men, listener and dice decides the same.',
+      about: `The page's own sound decisions for ${BOUT.fight} seed ${BOUT.seed} (unity/Tools~/audio/cues.mjs): the C# port (Hacs.Viewer.Audio) fed the same events, men, listener and dice decides the same.`,
       bout: BOUT, hash, sampleRate: SAMPLE_RATE,
       voices: world.fighters.map(audioVoice),
       takes: Object.fromEntries([...takeTable].sort(([x], [y]) => (x < y ? -1 : 1)).map(([name, t]) => [name, { length: t.length, first: t.first }])),
@@ -438,13 +449,17 @@ async function main() {
   const args = process.argv.slice(2);
   if (args.includes('--takes')) return makeTakes();
   if (args.includes('--beds')) return bedLevels();
+  const fight = args.includes('--fight') ? args[args.indexOf('--fight') + 1] : 'duel-sengoku';
+  const bout = BOUTS[fight];
+  if (!bout) throw new Error(`cues.mjs: no bout ${fight}`);
+  const GOLDEN = goldenOf(fight);
   if (args.includes('--check')) {
-    const again = execFileSync(process.execPath, [fileURLToPath(import.meta.url), '--stdout'], { maxBuffer: 1 << 30 });
+    const again = execFileSync(process.execPath, [fileURLToPath(import.meta.url), '--stdout', '--fight', fight], { maxBuffer: 1 << 30 });
     const same = existsSync(GOLDEN) && readFileSync(GOLDEN).equals(again);
-    console.log(`duel-sengoku-audio.json: ${again.length} bytes, ${same ? 'the same as the file on disk' : 'DIFFERENT or missing'}`);
+    console.log(`${fight}-audio.json: ${again.length} bytes, ${same ? 'the same as the file on disk' : 'DIFFERENT or missing'}`);
     process.exit(same ? 0 : 1);
   }
-  const { golden, sites } = await run();
+  const { golden, sites } = await run(bout);
   // (One line and no line end: git's autocrlf has nothing to change, so a checkout is byte for byte what --check makes.)
   const text = JSON.stringify(golden);
   if (args.includes('--stdout')) return process.stdout.write(text);

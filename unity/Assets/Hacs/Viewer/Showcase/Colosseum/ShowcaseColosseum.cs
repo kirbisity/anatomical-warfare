@@ -21,6 +21,8 @@ namespace Hacs.Viewer.Showcase.Colosseum
         private readonly GladiatorKit _kit;
         private readonly ColosseumDust _dust;
         public ColosseumDust Dust => _dust;
+        /// <summary>The amphitheatre's own objects (one a surface: sand, travertine, podium, balustrade, galleries, timber, iron, awning), for the sound's geometry (slice V3).</summary>
+        public GameObject Stones => _root;
         private readonly BattleViewer _viewer;
         public GladiatorKit Kit => _kit;
         public Material Sky => _sky;

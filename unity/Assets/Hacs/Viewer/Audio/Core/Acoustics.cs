@@ -68,6 +68,40 @@ namespace Hacs.Viewer.Audio
             }
         }
 
+        /// <summary>A place's room as a plan (followcam.js cameraRoom: walls without a height): is (x, z) inside it? JS axes.</summary>
+        public delegate bool Plan(double x, double z);
+
+        /// <summary>The marching step against a place's plan (acoustics.js PROBE.roomStep, m).</summary>
+        public const double RoomStep = 0.5;
+
+        /// <summary>The Colosseum's podium wall, the camera 0.4 m inside it (followcam.js cameraRoom; props/arenasize.js COLOSSEUM rx 22, rz 13); other places: none.</summary>
+        public static Plan PlaceRoom(string place)
+        {
+            if (place == "colosseum") return (x, z) => (x / (22 - 0.4)) * (x / (22 - 0.4)) + (z / (13 - 0.4)) * (z / (13 - 0.4)) < 1;
+            return null;
+        }
+
+        /// <summary>
+        /// acoustics.js probeRays with a place's <paramref name="plan"/> (slice V3): only the rays round the head are marched against it, half a metre a step,
+        /// and stop where they leave it. <paramref name="cast"/> null is the page's place with no terrain.
+        /// </summary>
+        public static void Probe(Cast cast, Plan plan, double x, double y, double z, double[] hits)
+        {
+            for (int index = 0; index < RayCount; index++)
+            {
+                double[] dir = Rays[index];
+                double reach = cast != null ? cast(x, y, z, dir[0], dir[1], dir[2], Length) : Length;
+                if (plan != null && Kinds[index] == 0)
+                {
+                    for (double along = RoomStep; along < reach; along += RoomStep)
+                    {
+                        if (!plan(x + dir[0] * along, z + dir[2] * along)) { reach = along; break; }
+                    }
+                }
+                hits[index] = reach >= Length - 1e-6 ? (Kinds[index] == 0 && cast != null ? RoofedAlong(cast, x, y, z, dir) : double.PositiveInfinity) : reach;
+            }
+        }
+
         private static double RoofedAlong(Cast cast, double x, double y, double z, double[] dir)
         {
             for (int index = 0; index < RoofChecks.Length; index++)

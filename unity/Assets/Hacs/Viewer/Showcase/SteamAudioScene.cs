@@ -13,7 +13,7 @@ namespace Hacs.Viewer.Showcase
     {
         /// <summary>What was marked last, for the log and the proof.</summary>
         public static string State = "not marked";
-        public static int Triangles, Trunks, CampMeshes;
+        public static int Triangles, Trunks, CampMeshes, StoneMeshes, SandMeshes;
 
 #if STEAMAUDIO_ENABLED
         private static SteamAudio.StaticMesh _mesh;
@@ -23,11 +23,25 @@ namespace Hacs.Viewer.Showcase
         private static readonly SteamAudio.Material Wood = new SteamAudio.Material { absorptionLow = 0.11f, absorptionMid = 0.07f, absorptionHigh = 0.06f, scattering = 0.05f, transmissionLow = 0.070f, transmissionMid = 0.014f, transmissionHigh = 0.005f };
         private static readonly SteamAudio.Material Cloth = new SteamAudio.Material { absorptionLow = 0.24f, absorptionMid = 0.69f, absorptionHigh = 0.73f, scattering = 0.05f, transmissionLow = 0.020f, transmissionMid = 0.005f, transmissionHigh = 0.003f };
 
+        // (slice V3, the amphitheatre: Steam Audio's own presets rock, for the travertine and the podium's marble, and gravel, for the sand)
+        private static readonly SteamAudio.Material Stone = new SteamAudio.Material { absorptionLow = 0.13f, absorptionMid = 0.20f, absorptionHigh = 0.24f, scattering = 0.05f, transmissionLow = 0.015f, transmissionMid = 0.002f, transmissionHigh = 0.001f };
+        private static readonly SteamAudio.Material Sand = new SteamAudio.Material { absorptionLow = 0.60f, absorptionMid = 0.70f, absorptionHigh = 0.80f, scattering = 0.05f, transmissionLow = 0.031f, transmissionMid = 0.012f, transmissionHigh = 0.008f };
+
+        /// <summary>The material of a mesh by its object's name: cloth (curtains, banners, the awning), stone (the amphitheatre's travertine, podium, galleries), sand, else timber.</summary>
+        public static int MaterialOf(string name)
+        {
+            name = name.ToLowerInvariant();
+            if (name.Contains("curtain") || name.Contains("banner") || name.Contains("cloth") || name.Contains("flag") || name.Contains("jinmaku") || name.Contains("nobori") || name.Contains("awning")) return 1;
+            if (name.Contains("travertine") || name.Contains("podium") || name.Contains("balustrade") || name.Contains("galleries") || name.Contains("iron")) return 2;
+            if (name.Contains("sand")) return 3;
+            return 0;
+        }
+
         /// <summary>The trunks (ShowcaseForest.Posts: x, z in JS axes, radius, low, high) and every mesh under <paramref name="camps"/> as the scene's geometry; the last bout's is taken out first.</summary>
         public static bool Mark(IReadOnlyList<double[]> posts, GameObject camps)
         {
             Clear();
-            Triangles = 0; Trunks = 0; CampMeshes = 0;
+            Triangles = 0; Trunks = 0; CampMeshes = 0; StoneMeshes = 0; SandMeshes = 0;
             if (SteamAudio.SteamAudioManager.Singleton == null || SteamAudio.SteamAudioManager.CurrentScene == null || SteamAudio.SteamAudioManager.Simulator == null) { State = "Steam Audio has no scene or simulator (its manager did not start)"; Debug.LogWarning("[audio] " + State); return false; }
             var vertices = new List<SteamAudio.Vector3>();
             var triangles = new List<SteamAudio.Triangle>();
@@ -63,8 +77,8 @@ namespace Hacs.Viewer.Showcase
                     Mesh mesh = filter.sharedMesh;
                     if (mesh == null || !mesh.isReadable) continue;
                     // (cloth: the curtains and the banners, by what the camps name them; the rest is timber)
-                    string name = filter.name.ToLowerInvariant();
-                    int material = name.Contains("curtain") || name.Contains("banner") || name.Contains("cloth") || name.Contains("flag") || name.Contains("jinmaku") || name.Contains("nobori") ? 1 : 0;
+                    int material = MaterialOf(filter.name);
+                    if (material == 2) StoneMeshes++; else if (material == 3) SandMeshes++;
                     Matrix4x4 world = filter.transform.localToWorldMatrix;
                     int first = vertices.Count;
                     foreach (Vector3 v in mesh.vertices) Vertex(world.MultiplyPoint3x4(v));
@@ -76,7 +90,7 @@ namespace Hacs.Viewer.Showcase
             try
             {
                 _scene = SteamAudio.SteamAudioManager.CurrentScene;
-                _mesh = new SteamAudio.StaticMesh(SteamAudio.SteamAudioManager.Context, _scene, vertices.ToArray(), triangles.ToArray(), materials.ToArray(), new[] { Wood, Cloth });
+                _mesh = new SteamAudio.StaticMesh(SteamAudio.SteamAudioManager.Context, _scene, vertices.ToArray(), triangles.ToArray(), materials.ToArray(), new[] { Wood, Cloth, Stone, Sand });
                 _mesh.AddToScene(_scene);
                 SteamAudio.SteamAudioManager.ScheduleCommitScene();
             }
@@ -88,7 +102,7 @@ namespace Hacs.Viewer.Showcase
                 return false;
             }
             Triangles = triangles.Count;
-            State = "Steam Audio geometry: " + Trunks + " trunks and " + CampMeshes + " camp meshes (fence, curtains, banners), " + Triangles + " triangles";
+            State = "Steam Audio geometry: " + Trunks + " trunks and " + CampMeshes + " meshes (" + StoneMeshes + " of stone, " + SandMeshes + " of sand, the rest timber and cloth), " + Triangles + " triangles";
             Debug.Log("[audio] " + State);
             return true;
         }

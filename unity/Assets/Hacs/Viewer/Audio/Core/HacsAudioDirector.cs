@@ -76,6 +76,8 @@ namespace Hacs.Viewer.Audio
         public bool Speakers;
         /// <summary>The probe's rays (Unity's colliders), or null for the open air (the page's place with no terrain: OPEN_ROOM).</summary>
         public Acoustics.Cast Probe;
+        /// <summary>The place's room as a plan (the page's `room`, main.js cameraWalls: the Colosseum's podium wall), marched by the probe's level rays; null: none.</summary>
+        public Acoustics.Plan RoomPlan;
         /// <summary>Whether a solid stands between the ear and a point (engine.js blocked: the terrain's walls), or null for none.</summary>
         public Func<double, double, double, bool> Blocked;
         /// <summary>A victory or a defeat (main.js music.outcome, the man played's), or null; <see cref="Sting"/> is set the tick it is first heard.</summary>
@@ -183,9 +185,9 @@ namespace Hacs.Viewer.Audio
             if (_probeClock <= 0)
             {
                 _probeClock = ProbeSeconds;
-                if (Probe != null)
+                if (Probe != null || RoomPlan != null)
                 {
-                    Acoustics.Probe(Probe, Listener.CircleX, Listener.CircleY, Listener.CircleZ, _hits);
+                    Acoustics.Probe(Probe, RoomPlan, Listener.CircleX, Listener.CircleY, Listener.CircleZ, _hits);
                     Acoustics.RoomFromProbe(_hits, _roomTarget);
                 }
                 else _roomTarget.CopyFrom(OpenAir);

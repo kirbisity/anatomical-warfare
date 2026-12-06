@@ -209,6 +209,7 @@ namespace Hacs.Viewer.Showcase
             ImpactFx?.Destroy(); ImpactFx = null;
             Extras?.Destroy(); Extras = null;
             SteamAudioScene.Clear();
+            Hacs.Viewer.Audio.HacsAudio.Stands = null;
             Cut = null;
             if (_fill != null) { if (Application.isPlaying) Destroy(_fill.gameObject); else DestroyImmediate(_fill.gameObject); _fill = null; }
             foreach (Light torch in _torches) if (torch != null) { if (Application.isPlaying) Destroy(torch.gameObject); else DestroyImmediate(torch.gameObject); }
@@ -1280,6 +1281,33 @@ namespace Hacs.Viewer.Showcase
         {
             if (_soundSolids != null) Destroy(_soundSolids);
             _soundSolids = null;
+            Hacs.Viewer.Audio.HacsAudio.Stands = null;
+            if (_colosseum != null)
+            {
+                // (the crowd's sound from the stands: eight points round the cavea, halfway up its seats)
+                var stands = new Vector3[8];
+                for (int k = 0; k < stands.Length; k++)
+                {
+                    float angle = k * Mathf.PI * 2f / stands.Length + 0.3f;
+                    stands[k] = new Vector3(Mathf.Cos(angle) * ((float)_colosseumRx + 9f), 7f, Mathf.Sin(angle) * ((float)_colosseumRz + 9f));
+                }
+                Hacs.Viewer.Audio.HacsAudio.Stands = stands;
+                // (slice V3) the amphitheatre: its sand, podium wall, stands, galleries, gates and awning as Steam Audio's geometry (the crowd is not a solid), and the
+                // wall, the stands and the awning as the colliders the acoustics probe and the occlusion line meet (the page's room there is the podium wall's oval)
+                SteamAudioScene.Mark(null, _colosseum.Stones);
+                _soundSolids = new GameObject("HACS sound solids");
+                _soundSolids.transform.SetParent(transform, false);
+                foreach (MeshFilter filter in _colosseum.Stones.GetComponentsInChildren<MeshFilter>())
+                {
+                    int material = SteamAudioScene.MaterialOf(filter.name);
+                    if (filter.sharedMesh == null || (material != 2 && material != 1) || filter.name.Contains("iron")) continue;
+                    var solid = new GameObject("solid " + filter.name);
+                    solid.transform.SetParent(_soundSolids.transform, false);
+                    solid.transform.SetPositionAndRotation(filter.transform.position, filter.transform.rotation);
+                    solid.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
+                }
+                return;
+            }
             if (_forest == null || _forest.Posts.Count == 0) { SteamAudioScene.Clear(); return; }
             // (slice V2: the same trunks, and the camps' fence, curtains and banners, as Steam Audio's geometry)
             SteamAudioScene.Mark(_forest.Posts, _camps);

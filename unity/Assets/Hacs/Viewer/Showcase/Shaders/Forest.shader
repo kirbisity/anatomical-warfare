@@ -14,6 +14,7 @@ Shader "Hacs/Showcase/Forest"
         _NormalScale ("Normal scale", Float) = 1
         _Rough ("Roughness scale", Float) = 1
         _Foliage ("Foliage: both faces, the normal turned up by this share", Float) = 0
+        _Paint ("The vertex colour's share in the albedo (V3: the spectators' skin and hair; 0: none)", Float) = 0
         _Translucency ("Sun let through (rgb, a: how tight toward the sun)", Color) = (0, 0, 0, 4)
         _Wind ("Wind: sway m, flutter m, height m of full sway, 0", Vector) = (0, 0, 1, 0)
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
@@ -57,6 +58,7 @@ Shader "Hacs/Showcase/Forest"
         half _NormalScale;
         half _Rough;
         half _Foliage;
+        half _Paint;
         half _Cull;
         CBUFFER_END
         float4 _HacsWind;
@@ -97,7 +99,7 @@ Shader "Hacs/Showcase/Forest"
             #pragma multi_compile_fragment _ _LIGHT_COOKIES
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; float2 uv : TEXCOORD0; half4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
@@ -107,6 +109,7 @@ Shader "Hacs/Showcase/Forest"
                 half4 tangentWS : TEXCOORD3;
                 half fog : TEXCOORD4;
                 half vary : TEXCOORD5;
+                half3 paint : TEXCOORD6;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -124,6 +127,7 @@ Shader "Hacs/Showcase/Forest"
                 o.fog = ComputeFogFactor(o.positionCS.z);
                 float3 origin = TransformObjectToWorld(float3(0, 0, 0));
                 o.vary = frac(sin(dot(origin.xz, float2(12.9898, 78.233))) * 43758.5453);
+                o.paint = lerp(half3(1, 1, 1), input.color.rgb, _Paint);
                 return o;
             }
 
@@ -131,7 +135,7 @@ Shader "Hacs/Showcase/Forest"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 half4 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
-                half3 albedo = base.rgb * lerp(_Tint.rgb, _Tint2.rgb, input.vary);
+                half3 albedo = base.rgb * lerp(_Tint.rgb, _Tint2.rgb, input.vary) * input.paint;
                 half3 arm = SAMPLE_TEXTURE2D(_ArmMap, sampler_ArmMap, input.uv).rgb;
                 half3 normalTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, input.uv), _NormalScale);
                 half3 n = normalize(input.normalWS);

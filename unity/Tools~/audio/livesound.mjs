@@ -51,15 +51,18 @@ export function createLiveSound() {
 }
 
 async function check() {
-  const { BOUT, boutSetup } = await import('./cues.mjs');
+  // (slice V3: `--fight duel-colosseum` checks the Colosseum's bout against its golden; the default is the forest's)
+  const { BOUTS, boutSetup } = await import('./cues.mjs');
+  const fight = process.argv.includes('--fight') ? process.argv[process.argv.indexOf('--fight') + 1] : 'duel-sengoku';
+  const BOUT = BOUTS[fight];
   const src = (path) => pathToFileURL(join(ROOT, 'src', path)).href;
   const sim = await import(src('sim.js'));
   const cases = await import(pathToFileURL(join(ROOT, 'tools', 'simcases.js')).href);
   const { judgeBattle } = await import(src('battleend.js'));
   const { newOrders } = await import(src('control.js'));
-  const golden = JSON.parse(readFileSync(join(ROOT, 'unity', 'Assets', 'Hacs', 'Viewer', 'Audio', 'Tests', 'Golden', 'duel-sengoku-audio.json'), 'utf8'));
+  const golden = JSON.parse(readFileSync(join(ROOT, 'unity', 'Assets', 'Hacs', 'Viewer', 'Audio', 'Tests', 'Golden', `${fight}-audio.json`), 'utf8'));
 
-  const setup = boutSetup(cases);
+  const setup = boutSetup(cases, BOUT);
   const world = sim.createSim(setup);
   const command = Object.assign(sim.newCommand(), { mode: setup.mode });
   const orders = newOrders();
