@@ -16,18 +16,20 @@ namespace Hacs.Viewer.Showcase
 
         /// <summary>Put the cookie on the sun (or take it off: <paramref name="lit"/> 0 or 1). <paramref name="size"/> m a tile, <paramref name="lit"/> the share of the
         /// canopy open, <paramref name="shade"/> the light left under the closed part, <paramref name="soft"/> the gaps' edge, <paramref name="drift"/> m the crowns' sway now.</summary>
-        public void Apply(Light sun, float size, float lit, float shade, float soft, int seed, Vector2 drift)
+        public void Apply(Light sun, float size, float lit, float shade, float soft, int seed, Vector2 drift, float hero = 0f)
         {
             if (sun == null) return;
             bool on = lit > 0f && lit < 1f && size > 0f;
             Shader.SetGlobalFloat("_HacsGobo", on ? 1f : 0f);
             if (!on) { sun.cookie = null; return; }
-            string made = lit + "|" + shade + "|" + soft + "|" + seed;
-            if (_texture == null || made != _made) { Make(lit, shade, soft, seed); _made = made; }
+            string made = lit + "|" + shade + "|" + soft + "|" + seed + "|" + hero / size;
+            if (_texture == null || made != _made) { Make(lit, shade, soft, seed, hero / (2f * size)); _made = made; }
             sun.cookie = _texture;
             var data = sun.GetUniversalAdditionalLightData();
             data.lightCookieSize = new Vector2(size, size);
-            data.lightCookieOffset = drift;
+            // (the tile's middle, where the floor's own opening is, over the floor's middle: URP lays a tile over twice the size, its middle at the offset in the sun's own axes)
+            Vector3 middle = sun.transform.InverseTransformPoint(new Vector3(0f, 1f, 0f));
+            data.lightCookieOffset = new Vector2(middle.x, middle.y) + drift;
         }
 
         private static float Hash(int x, int y, int seed)
@@ -51,7 +53,7 @@ namespace Hacs.Viewer.Showcase
             return Mathf.Lerp(Mathf.Lerp(Hash(x0, y0, seed), Hash(x1, y0, seed), fx), Mathf.Lerp(Hash(x0, y1, seed), Hash(x1, y1, seed), fx), fy);
         }
 
-        private void Make(float lit, float shade, float soft, int seed)
+        private void Make(float lit, float shade, float soft, int seed, float hero)
         {
             const int n = 512;
             if (_texture == null)
@@ -70,7 +72,15 @@ namespace Hacs.Viewer.Showcase
             var pixels = new Color32[n * n];
             for (int i = 0; i < pixels.Length; i++)
             {
-                float open = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(edge - soft, edge + soft, values[i]));
+                // (the floor's own opening in the canopy: the wood was cleared for the camp; its edge broken by the same boughs)
+                float value = values[i];
+                if (hero > 0f)
+                {
+                    float u = (i % n + 0.5f) / n - 0.5f, v = (i / n + 0.5f) / n - 0.5f;
+                    float inside = 1f - Mathf.Sqrt(u * u + v * v) / hero;
+                    value = Mathf.Max(value, edge + soft * 2f * Mathf.Clamp(inside * 3f + (value - edge) * 12f, -1f, 1f) * (inside > -0.5f ? 1f : 0f));
+                }
+                float open = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(edge - soft, edge + soft, value));
                 byte b = (byte)Mathf.RoundToInt(Mathf.Clamp01(Mathf.Lerp(shade, 1f, open)) * 255f);
                 pixels[i] = new Color32(b, b, b, 255);
             }

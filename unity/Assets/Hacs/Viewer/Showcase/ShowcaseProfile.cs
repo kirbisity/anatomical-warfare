@@ -77,6 +77,10 @@ namespace Hacs.Viewer.Showcase
         public float Fill = 1.6f;
         /// <summary>F4: the camps' cloth and wood colours times this (their dyes were set by eye in gamma space: in linear the indigo reads black in the shade).</summary>
         public float CampGain = 1f;
+        /// <summary>F5: the camps' bamboo times this colour (weathered: grey-brown, not fresh yellow), its alpha the share of its sheen kept; and the share of the cloth's own
+        /// dye that shows from its shaded side (the light behind it coming through the weave).</summary>
+        public UnityEngine.Color Bamboo = UnityEngine.Color.white;
+        public float ClothThrough = 0f;
 
         /// <summary>The profile with the named switches off ("all" turns them all off, "none" or null none).</summary>
         public static ShowcaseProfile Off(string list)

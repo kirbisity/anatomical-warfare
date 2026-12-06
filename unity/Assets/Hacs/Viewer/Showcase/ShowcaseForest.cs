@@ -27,6 +27,9 @@ namespace Hacs.Viewer.Showcase
         public float Grass = 120000f, GrassReach = 44f, GrassTall = 3.4f, GrassWide = 2.2f, GrassBare = 0.3f;
         /// <summary>The trodden mud reaches this far (m) past the floor's edge before the litter and grass take over.</summary>
         public float MudMargin = 2.5f;
+        /// <summary>F5: the grass's levels of detail, by how far a tuft stands from the nearest camera of the cut (m): whole nearer than the first, then a half, a quarter and a
+        /// sixth of its blades (the kept ones widened to hold the tuft's mass); past the last only <see cref="GrassFarShare"/> of the tufts stand, each wider.</summary>
+        public float GrassNear = 7f, GrassMid = 16f, GrassFar = 28f, GrassFarShare = 0.5f;
         public Color BarkTint = new Color(0.62f, 0.58f, 0.54f), NeedleTint = new Color(0.75f, 0.9f, 0.6f), NeedleTint2 = new Color(0.6f, 0.8f, 0.5f);
         public Color GrassTint = new Color(0.8f, 1f, 0.55f), GrassTint2 = new Color(1f, 1f, 0.6f), FernTint = new Color(0.8f, 1f, 0.6f);
         public Color GroundTint = new Color(0.8f, 0.8f, 0.75f), MudTint = new Color(0.75f, 0.7f, 0.65f);
@@ -222,7 +225,22 @@ namespace Hacs.Viewer.Showcase
             if (tufts.Length > 0 && look.Grass > 0)
             {
                 const float cell = 12f;
+                const int rings = 4;
                 var cells = new Dictionary<long, List<Matrix4x4>[]>();
+                // (a tuft's lighter selves: a share of its blades kept, each widened)
+                var levels = new Mesh[tufts.Length, rings];
+                for (int k = 0; k < tufts.Length; k++)
+                {
+                    levels[k, 0] = tufts[k].Mesh;
+                    levels[k, 1] = Thin(tufts[k].Mesh, 2, 1.4f); levels[k, 2] = Thin(tufts[k].Mesh, 4, 1.9f); levels[k, 3] = Thin(tufts[k].Mesh, 6, 2.3f);
+                }
+                float Near(Vector3 p)
+                {
+                    if (cameras == null || cameras.Count == 0) return p.magnitude;
+                    float least = float.MaxValue;
+                    foreach (Vector3 eye in cameras) least = Mathf.Min(least, (eye.x - p.x) * (eye.x - p.x) + (eye.z - p.z) * (eye.z - p.z));
+                    return Mathf.Sqrt(least);
+                }
                 for (int i = 0; i < (int)look.Grass; i++)
                 {
                     // (denser near the floor, where the cameras are)
@@ -237,24 +255,30 @@ namespace Hacs.Viewer.Showcase
                     p.y = ground(p) - 0.02f;
                     int kind = random.Next(tufts.Length);
                     float tallness = look.GrassTall * (0.55f + 0.9f * patch) * (0.8f + 0.4f * Next()) * (1f - 0.5f * mud), wide = look.GrassWide * (0.8f + 0.5f * Next());
+                    float near = Near(p);
+                    int ring = near < look.GrassNear ? 0 : near < look.GrassMid ? 1 : near < look.GrassFar ? 2 : 3;
+                    if (ring == 3) { if (Next() > look.GrassFarShare) continue; wide *= 1.35f; }
+                    kind = kind * rings + ring;
                     long key = ((long)Mathf.FloorToInt(p.x / cell) << 32) ^ (uint)Mathf.FloorToInt(p.z / cell);
-                    if (!cells.TryGetValue(key, out var lists)) { lists = new List<Matrix4x4>[tufts.Length]; cells[key] = lists; }
+                    if (!cells.TryGetValue(key, out var lists)) { lists = new List<Matrix4x4>[tufts.Length * rings]; cells[key] = lists; }
                     (lists[kind] ??= new List<Matrix4x4>()).Add(Matrix4x4.TRS(p, Quaternion.Euler((Next() - 0.5f) * 14f, Next() * 360f, (Next() - 0.5f) * 14f), new Vector3(wide, tallness, wide)));
                     Tufts++;
                 }
                 foreach (var pair in cells)
-                    for (int k = 0; k < tufts.Length; k++)
+                    for (int j = 0; j < tufts.Length * rings; j++)
                     {
-                        List<Matrix4x4> list = pair.Value[k];
+                        List<Matrix4x4> list = pair.Value[j];
                         if (list == null) continue;
+                        int k = j / rings;
+                        Mesh level = levels[k, j % rings];
                         for (int from = 0; from < list.Count; from += 1023)
                         {
                             var matrices = list.GetRange(from, Mathf.Min(1023, list.Count - from)).ToArray();
                             var bounds = new Bounds(matrices[0].GetColumn(3), Vector3.zero);
                             foreach (Matrix4x4 m in matrices) bounds.Encapsulate(m.GetColumn(3));
                             bounds.Expand(new Vector3(2f, 4f, 2f));
-                            _grass.Add(new Batch { Mesh = tufts[k].Mesh, Material = tufts[k].Materials[0], Matrices = matrices, Bounds = bounds });
-                            Triangles += tufts[k].Mesh.GetIndexCount(0) / 3 * matrices.Length;
+                            _grass.Add(new Batch { Mesh = level, Material = tufts[k].Materials[0], Matrices = matrices, Bounds = bounds });
+                            Triangles += level.GetIndexCount(0) / 3 * matrices.Length;
                         }
                     }
             }
@@ -388,6 +412,46 @@ namespace Hacs.Viewer.Showcase
                 }
             }
             return models.ToArray();
+        }
+
+        // a tuft with one in so many of its blades kept (a blade: triangles that share vertices), each kept blade widened about its own middle; made once a mesh
+        private static readonly Dictionary<string, Mesh> Thinned = new Dictionary<string, Mesh>();
+        private static Mesh Thin(Mesh mesh, int oneIn, float widen)
+        {
+            string name = mesh.name + "/" + oneIn;
+            if (Thinned.TryGetValue(name, out Mesh kept) && kept != null) return kept;
+            Vector3[] positions = mesh.vertices, normals = mesh.normals; Vector2[] uvs = mesh.uv; Vector4[] tangents = mesh.tangents; int[] triangles = mesh.GetTriangles(0);
+            var parent = new int[positions.Length];
+            for (int i = 0; i < parent.Length; i++) parent[i] = i;
+            int Find(int a) { while (parent[a] != a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; }
+            for (int t = 0; t < triangles.Length; t += 3) { int a = Find(triangles[t]); parent[Find(triangles[t + 1])] = a; parent[Find(triangles[t + 2])] = a; }
+            var order = new Dictionary<int, int>(); var sum = new Dictionary<int, Vector3>(); var count = new Dictionary<int, int>();
+            for (int i = 0; i < positions.Length; i++)
+            {
+                int root = Find(i);
+                if (!order.ContainsKey(root)) { order[root] = order.Count; sum[root] = Vector3.zero; count[root] = 0; }
+                sum[root] += positions[i]; count[root]++;
+            }
+            var map = new int[positions.Length];
+            var outPositions = new List<Vector3>(); var outNormals = new List<Vector3>(); var outUvs = new List<Vector2>(); var outTangents = new List<Vector4>(); var outTriangles = new List<int>();
+            for (int i = 0; i < positions.Length; i++)
+            {
+                int root = Find(i);
+                map[i] = -1;
+                if (order[root] % oneIn != 0) continue;
+                Vector3 middle = sum[root] / count[root], p = positions[i];
+                map[i] = outPositions.Count;
+                outPositions.Add(new Vector3(middle.x + (p.x - middle.x) * widen, p.y, middle.z + (p.z - middle.z) * widen));
+                outNormals.Add(normals[i]); outUvs.Add(uvs[i]); if (tangents.Length == positions.Length) outTangents.Add(tangents[i]);
+            }
+            for (int t = 0; t < triangles.Length; t += 3) if (map[triangles[t]] >= 0) { outTriangles.Add(map[triangles[t]]); outTriangles.Add(map[triangles[t + 1]]); outTriangles.Add(map[triangles[t + 2]]); }
+            var thin = new Mesh { name = name, hideFlags = HideFlags.DontSave };
+            thin.SetVertices(outPositions); thin.SetNormals(outNormals); thin.SetUVs(0, outUvs); if (outTangents.Count == outPositions.Count) thin.SetTangents(outTangents);
+            thin.SetTriangles(outTriangles, 0, false);
+            thin.bounds = mesh.bounds;
+            thin.UploadMeshData(false);
+            Thinned[name] = thin;
+            return thin;
         }
 
         /// <summary>A mesh of Tools~/polyhaven-prep.mjs ("HFM1": parts of position, normal and uv with uint32 indices), read once and kept.</summary>

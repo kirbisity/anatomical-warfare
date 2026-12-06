@@ -208,6 +208,8 @@ namespace Hacs.Viewer.Showcase
         /// the light left under the closed part, the gaps' edge, the pattern's seed, and how far the crowns' sway moves it (m).</summary>
         public float GoboSize, GoboLit = 0.3f, GoboShade = 0.15f, GoboSoft = 0.04f, GoboSway = 0.25f;
         public int GoboSeed = 3;
+        /// <summary>F5: the floor's own opening in the canopy, over its middle: its radius across the sun's way (m; 0: none).</summary>
+        public float GoboHero;
         /// <summary>F5: with <see cref="SunFromAir"/>, the sun's height above the place's own (degrees added): steeper shafts through the canopy.</summary>
         public float SunLift;
     }

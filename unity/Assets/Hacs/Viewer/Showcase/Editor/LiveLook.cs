@@ -191,6 +191,11 @@ namespace Hacs.Viewer.Showcase.Editor
             _viewer.ViewCamera.Render();
             var frame = new Texture2D(_width, _height, TextureFormat.RGBA32, false);
             RenderTexture.active = _target;
+            // (F5: the frame's cost: rendered five times more, each waited for by reading a pixel back)
+            frame.ReadPixels(new Rect(0, 0, 1, 1), 0, 0);
+            var cost = Stopwatch.StartNew();
+            for (int i = 0; i < 5; i++) { _viewer.ViewCamera.Render(); RenderTexture.active = _target; frame.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); }
+            Report.Append("render ").Append((cost.Elapsed.TotalMilliseconds / 5).ToString("0.0", CultureInfo.InvariantCulture)).Append(" ms; ");
             frame.ReadPixels(new Rect(0, 0, _width, _height), 0, 0);
             frame.Apply(false);
             RenderTexture.active = null;

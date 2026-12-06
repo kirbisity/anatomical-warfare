@@ -329,16 +329,35 @@ namespace Hacs.Viewer.Showcase
         }
 
         private GameObject _camps;
-        private float _campGain = 1f;
+        private string _campTint = "";
+        private readonly System.Collections.Generic.Dictionary<Material, Color> _campOwn = new System.Collections.Generic.Dictionary<Material, Color>();
+        // the camps' colours as the wood's light wants them (F4: the dyes times CampGain; F5: the bamboo weathered, Profile.Bamboo, and the cloth letting the light
+        // behind it through, Profile.ClothThrough: a banner seen from its shaded side glows with its own dye, it does not go black)
         private void TintCamps()
         {
-            if (_camps == null || Mathf.Approximately(_campGain, Profile.CampGain)) return;
-            float by = Profile.CampGain / _campGain;
-            _campGain = Profile.CampGain;
-            var seen = new System.Collections.Generic.HashSet<Material>();
+            if (_camps == null) return;
+            string tint = Profile.CampGain + "|" + Profile.Bamboo + "|" + Profile.ClothThrough;
+            if (tint == _campTint) return;
+            _campTint = tint;
             foreach (Renderer r in _camps.GetComponentsInChildren<Renderer>())
                 foreach (Material m in r.sharedMaterials)
-                    if (m != null && seen.Add(m) && m.HasProperty("_BaseColor")) { Color c = m.GetColor("_BaseColor"); m.SetColor("_BaseColor", new Color(c.r * by, c.g * by, c.b * by, c.a)); }
+                {
+                    if (m == null || !m.HasProperty("_BaseColor")) continue;
+                    if (!_campOwn.TryGetValue(m, out Color own)) _campOwn[m] = own = m.GetColor("_BaseColor");
+                    bool cloth = m.name.Contains("curtain") || m.name.Contains("banner") || m.name.Contains("loops");
+                    bool cane = m.name.Contains("bamboo");
+                    Color by = cane ? Profile.Bamboo * Profile.CampGain : Color.white * Profile.CampGain;
+                    m.SetColor("_BaseColor", new Color(own.r * by.r, own.g * by.g, own.b * by.b, own.a));
+                    if (cane) m.SetFloat("_Smoothness", 0.38f * Mathf.Clamp01(Profile.Bamboo.a));
+                    if (cloth && m.HasProperty("_EmissionColor"))
+                    {
+                        float through = Profile.ClothThrough;
+                        m.SetTexture("_EmissionMap", m.GetTexture("_BaseMap"));
+                        m.SetColor("_EmissionColor", new Color(through, through, through, 1f));
+                        if (through > 0f) m.EnableKeyword("_EMISSION"); else m.DisableKeyword("_EMISSION");
+                        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+                    }
+                }
         }
         private Hacs.Viewer.Showcase.Camps.CampWind _campWind;
 
@@ -351,7 +370,7 @@ namespace Hacs.Viewer.Showcase
             _camps = Hacs.Viewer.Showcase.Camps.SengokuCamps.Stand(transform, arena.HalfX, arena.HalfZ, Resolve, 1f);
             _campWind = _camps != null ? _camps.GetComponent<Hacs.Viewer.Showcase.Camps.CampWind>() : null;
             if (_campWind != null) _campWind.Own = false;
-            _campGain = 1f;
+            _campTint = ""; _campOwn.Clear();
             TintCamps();
         }
 
@@ -399,7 +418,7 @@ namespace Hacs.Viewer.Showcase
                 }
             }
             _gobo ??= new ShowcaseGobo();
-            _gobo.Apply(sun, _forest != null ? l.GoboSize : 0f, l.GoboLit, l.GoboShade, l.GoboSoft, l.GoboSeed, Vector2.zero);
+            _gobo.Apply(sun, _forest != null ? l.GoboSize : 0f, l.GoboLit, l.GoboShade, l.GoboSoft, l.GoboSeed, Vector2.zero, l.GoboHero);
             _sunIntensity = l.SunIntensity;
             RenderSettings.sun = sun;
 

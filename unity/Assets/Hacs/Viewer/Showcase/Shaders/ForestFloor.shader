@@ -12,7 +12,7 @@ Shader "Hacs/Showcase/ForestFloor"
         _MudNormal ("Mud: normal", 2D) = "bump" {}
         _MudArm ("Mud: occlusion, roughness, metal", 2D) = "white" {}
         _LeafMap ("Leaves on the mud: colour", 2D) = "white" {}
-        _Vary ("Variation: leaves on the mud (noise from, to), the ground's light and dark, 0", Vector) = (0.5, 0.75, 0.35, 0)
+        _Vary ("Variation: leaves on the mud (noise from, to), the ground's light and dark, the mud's relief", Vector) = (0.5, 0.75, 0.35, 0)
         _GroundTint ("Forest ground tint", Color) = (1, 1, 1, 1)
         _MudTint ("Mud tint", Color) = (1, 1, 1, 1)
         _Tiling ("Tiles a metre: ground, mud; normal scale; wet darkening", Vector) = (0.3, 0.25, 1, 0.6)
@@ -44,6 +44,13 @@ Shader "Hacs/Showcase/ForestFloor"
             return lerp(lerp(Hash(i), Hash(i + float2(1, 0)), f.x), lerp(Hash(i + float2(0, 1)), Hash(i + float2(1, 1)), f.x), f.y);
         }
         float Fbm(float2 p) { return Noise(p) * 0.5 + Noise(p * 2.13 + 7.1) * 0.3 + Noise(p * 4.7 + 3.3) * 0.2; }
+        // (F5) the trodden mud's own relief, 0 low to 1 high: ruts along the floor's long way, the hollows feet leave, broad swells
+        float Relief(float2 at)
+        {
+            float ruts = Noise(float2(at.x * 0.3 + Noise(at * 0.4) * 2.5, at.y * 1.7 + Noise(at * 0.3 + 4.0) * 2.0) + 11.0);
+            float trodden = Noise(at * 3.1 + 5.0) * 0.6 + Noise(at * 6.3 + 2.0) * 0.4;
+            return ruts * 0.25 + trodden * 0.3 + Noise(at * 0.5 + 17.0) * 0.45;
+        }
         ENDHLSL
 
         Pass
@@ -91,8 +98,11 @@ Shader "Hacs/Showcase/ForestFloor"
 
                 // the mud's edge ragged: the mesh's mud share against a noise and the litter's own relief
                 half mud = smoothstep(0.42, 0.58, input.colour.r + (Fbm(at * 0.9) - 0.5) * 0.5 + (groundArm.r - 0.5) * 0.2);
+                // (F5) the mud's relief: its slope tilts the light, its lows hold the wet, its ridges dry paler
+                float high = Relief(at);
+                float2 slope = float2(Relief(at + float2(0.06, 0)) - high, Relief(at + float2(0, 0.06)) - high) / 0.06;
                 // standing water in the mud's lows
-                half water = smoothstep(_Wet.y, _Wet.z, Fbm(at * _Wet.w + 3.7) * 0.75 + (1.0 - mudArm.r) * 0.25) * mud;
+                half water = smoothstep(_Wet.y, _Wet.z, Fbm(at * _Wet.w + 3.7) * 0.6 + (1.0 - mudArm.r) * 0.2 + (1.0 - high) * 0.2 * saturate(_Vary.w * 4.0) + 0.1 * (1.0 - saturate(_Vary.w * 4.0))) * mud;
                 // fallen leaves trodden into the mud in drifts, never under water; the whole floor lighter and darker in slow patches
                 half leaves = smoothstep(_Vary.x, _Vary.y, Fbm(at * 0.31 + 21.0)) * (1.0 - water);
                 mudColour = lerp(mudColour, SAMPLE_TEXTURE2D(_LeafMap, sampler_GroundMap, at * _Tiling.y * 1.3 + 0.2).rgb * _MudTint.rgb * 1.25, leaves * 0.85);
@@ -101,6 +111,10 @@ Shader "Hacs/Showcase/ForestFloor"
                 half3 albedo = lerp(groundColour, mudColour * lerp(1.0, 1.0 - _Tiling.w, saturate(water * 1.5 + 0.35)), mud);
                 half roughness = lerp(groundArm.g, lerp(saturate(mudArm.g * _Wet.x), 0.03, water), mud);
                 half occlusion = lerp(groundArm.r, lerp(mudArm.r, 1.0, water), mud);
+                mudColour *= lerp(1.0, 0.72 + 0.5 * high, saturate(_Vary.w * 4.0));
+                albedo = lerp(groundColour, mudColour * lerp(1.0, 1.0 - _Tiling.w, saturate(water * 1.5 + 0.35)), mud);
+                mudNormal = normalize(half3(mudNormal.xy - slope * _Vary.w, mudNormal.z));
+                occlusion *= lerp(1.0, 0.7 + 0.3 * smoothstep(0.2, 0.6, high), mud * saturate(_Vary.w * 4.0) * (1.0 - water));
                 half3 normalTS = lerp(groundNormal, lerp(mudNormal, half3(0, 0, 1), water * 0.95), mud);
                 half3 n = normalize(input.normalWS);
                 half3 normalWS = normalize(n * normalTS.z + half3(normalTS.x, 0, normalTS.y));
