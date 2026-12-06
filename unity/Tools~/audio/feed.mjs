@@ -84,9 +84,17 @@ export function soundReader() {
   };
 }
 
-/** The sound packet's JSON: the new events, every man's state, and (the first time, `voices`) what never changes of each. */
+/**
+ * The sound packet's JSON: the new events, every man's state, the winning corner once there is one (world.verdict: the sting of the man
+ * played, main.js audioScene's outcome), and the first time for a world (`withVoices`) what never changes: each man's voice and corner,
+ * and the place (its ambience: ambience.js PLACE_AMBIENCE).
+ */
 export function soundPacket(world, events, withVoices) {
-  const packet = { time: world.time ?? 0, events, fighters: world.fighters.map(audioFighter) };
-  if (withVoices) packet.voices = world.fighters.map(audioVoice);
+  const packet = { time: world.time ?? 0, events, fighters: world.fighters.map(audioFighter), winner: world.verdict?.winner ?? null };
+  if (withVoices) {
+    packet.voices = world.fighters.map(audioVoice);
+    packet.corners = world.fighters.map((fighter) => fighter.corner ?? null);
+    packet.place = world.place ?? null;
+  }
   return packet;
 }

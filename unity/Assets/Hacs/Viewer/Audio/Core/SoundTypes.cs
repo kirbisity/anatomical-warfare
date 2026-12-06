@@ -93,8 +93,9 @@ namespace Hacs.Viewer.Audio
             AudioJson head = f["head"], pelvis = f["pelvis"];
             for (int k = 0; k < 3; k++)
             {
-                Head[k] = head[k].Number;
-                Pelvis[k] = pelvis[k].Number;
+                // (a man with no points has none: feed.mjs sends null; NaN, as JS reads undefined[k] past its guard)
+                Head[k] = head?.Items != null && k < head.Items.Count ? head.Items[k].Number : double.NaN;
+                Pelvis[k] = pelvis?.Items != null && k < pelvis.Items.Count ? pelvis.Items[k].Number : double.NaN;
             }
         }
     }

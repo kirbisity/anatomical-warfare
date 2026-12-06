@@ -2,7 +2,7 @@
 // unchanged: every node the engine builds is a plain record of its parameters and its connections, nothing is rendered. The engine's
 // decisions (which take, when, how loud, through which chain) are then read off the records (cues.mjs). Only the graph is stood in for:
 // the clock is the caller's (`advance`), a source's `onended` fires once the clock has passed its stop, as the browser's does, and a
-// decoded take is a buffer of the real file's length with its first loud sample where the real decode has it (takes.json).
+// decoded take is a buffer of the real file's length with its first loud sample where the real decode has it (HacsAudioTakes.json).
 
 /** An AudioParam: its value and the automation laid on it, in order. */
 class Param {
@@ -92,7 +92,7 @@ class Buffer {
   }
 }
 
-/** A context: `takes` is takes.json's table (name → { length, first, rms? }) at `sampleRate`. */
+/** A context: `takes` is HacsAudioTakes.json's table (name → { length, first, rms? }) at `sampleRate`. */
 export class FakeAudioContext {
   constructor({ sampleRate = 48000, takes = {}, loaded = () => {} } = {}) {
     this.sampleRate = sampleRate;
@@ -141,7 +141,7 @@ export class FakeAudioContext {
     // (A take fetched by name (cues.mjs fetch), else embedded bytes: a music sting, whose length is not wanted here.)
     const name = bytes?.take ?? null;
     const take = name ? this.takes[name] : null;
-    if (name && !take) return Promise.reject(new Error(`no take ${name} in takes.json`));
+    if (name && !take) return Promise.reject(new Error(`no take ${name} in HacsAudioTakes.json`));
     const buffer = take ? new Buffer(take.channels ?? 1, take.length, this.sampleRate, { name, first: take.first, rms: take.rms ?? null }) : new Buffer(1, Math.round(13 * this.sampleRate), this.sampleRate, { name: 'embedded', first: 0 });
     this.loaded(name);
     return Promise.resolve(buffer);

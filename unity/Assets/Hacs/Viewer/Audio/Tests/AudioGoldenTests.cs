@@ -89,10 +89,49 @@ namespace Hacs.Viewer.Audio.Tests
         public void TheForestDuelDecidesAsThePage()
         {
             AudioJson golden = Golden;
-            var dice = new ReplayDice();
-            var director = new HacsAudioDirector(dice, new GoldenTakes(golden)) { Place = golden["bout"].Str("place") };
+            var director = new HacsAudioDirector(_replayDice = new ReplayDice(), new GoldenTakes(golden)) { Place = golden["bout"].Str("place") };
             AudioJson match = golden["bedMatch"];
             for (int bed = 0; bed < AmbiencePlan.Beds.Length; bed++) director.BedMatch[bed] = match.Num(AmbiencePlan.BedFiles[bed], 1);
+            Replay(director, Relative);
+        }
+
+        /// <summary>
+        /// The live game's take source (Play/Resources/HacsAudioTakes.json, the table the golden was made from) decides the same: every take the bank
+        /// may pick is in it, and the beds' matches it gives (the synth bed's RMS ÷ the loop's) are the page's to its float32 rounding.
+        /// </summary>
+        [Test]
+        public void TheLiveTakeTableDecidesAsThePage()
+        {
+            TakeTable table = TakeTable.Parse(File.ReadAllText(TakesPath()));
+            foreach (string[] files in SampleBank.Sets.Values) foreach (string file in files) Assert.That(table.Has(file), Is.True, "the take table has no " + file);
+            foreach (string file in AmbiencePlan.BedFiles) Assert.That(double.IsNaN(table.LoopRms(file)), Is.False, "the take table has no level for " + file);
+            AudioJson golden = Golden;
+            var director = new HacsAudioDirector(_replayDice = new ReplayDice(), table) { Place = golden["bout"].Str("place") };
+            table.MatchBeds(director);
+            AudioJson match = golden["bedMatch"];
+            for (int bed = 0; bed < AmbiencePlan.Beds.Length; bed++)
+            {
+                double page = match.Num(AmbiencePlan.BedFiles[bed]);
+                if (!double.IsNaN(page)) Assert.That(Math.Abs(director.BedMatch[bed] - page) <= 1e-6 * page, Is.True, AmbiencePlan.Beds[bed] + " match: " + page.ToString("R") + " vs " + director.BedMatch[bed].ToString("R"));
+            }
+            Replay(director, 1e-6);
+        }
+
+        private static string TakesPath([CallerFilePath] string here = "")
+        {
+            string dir = Path.GetDirectoryName(here) ?? "";
+            if (!Path.IsPathRooted(dir)) dir = Path.Combine(Directory.GetCurrentDirectory(), dir);
+            string path = Path.Combine(dir, "..", "Play", "Resources", "HacsAudioTakes.json");
+            return File.Exists(path) ? path : Path.Combine("Assets", "Hacs", "Viewer", "Audio", "Play", "Resources", "HacsAudioTakes.json");
+        }
+
+        private ReplayDice _replayDice;
+
+        /// <summary>The golden's ticks fed to <paramref name="director"/>, every decision compared; the beds' gains within <paramref name="bedTolerance"/> (relative).</summary>
+        private void Replay(HacsAudioDirector director, double bedTolerance)
+        {
+            AudioJson golden = Golden;
+            ReplayDice dice = _replayDice;
 
             var voices = new Dictionary<int, AudioVoice>();
             foreach (AudioJson v in golden["voices"].Items) voices[v.Int("id", 0)] = AudioVoice.FromJson(v);
@@ -229,7 +268,12 @@ namespace Hacs.Viewer.Audio.Tests
                 }
                 AudioJson bedsNow = tick["beds"];
                 if (bedsNow != null) for (int bed = 0; bed < beds.Length; bed++) beds[bed] = bedsNow.Num(AmbiencePlan.BedFiles[bed]);
-                for (int bed = 0; bed < beds.Length; bed++) Near(beds[bed], director.BedGain[bed], at + " bed " + AmbiencePlan.Beds[bed]);
+                for (int bed = 0; bed < beds.Length; bed++)
+                {
+                    string what = at + " bed " + AmbiencePlan.Beds[bed];
+                    if (bedTolerance <= Relative) Near(beds[bed], director.BedGain[bed], what);
+                    else Assert.That(Math.Abs(director.BedGain[bed] - beds[bed]) <= bedTolerance * Math.Abs(beds[bed]) + Absolute, Is.True, what + ": expected " + beds[bed].ToString("R") + ", was " + director.BedGain[bed].ToString("R"));
+                }
             }
 
             AudioJson summary = golden["summary"];
@@ -258,6 +302,19 @@ namespace Hacs.Viewer.Audio.Tests
             AudioJson first = Golden["ticks"][0]["dice"];
             Assert.That(dice.Next(AudioDiceSite.Pick), Is.EqualTo(first[0][1].Number));
             Assert.That(dice.Next(AudioDiceSite.Pick), Is.EqualTo(first[1][1].Number));
+        }
+
+        [Test]
+        public void TheEarRidesInTheTickJson()
+        {
+            const string ear = "\"ear\":{\"x\":1,\"y\":1.6,\"z\":-2,\"radius\":20}";
+            Assert.That(AudioJson.WithField(null, ear), Is.EqualTo("{" + ear + "}"));
+            Assert.That(AudioJson.WithField("{}", ear), Is.EqualTo("{" + ear + "}"));
+            string keys = AudioJson.WithField("{\"keys\":[{\"code\":\"KeyW\"}],\"blur\":true}", ear);
+            Assert.That(keys, Is.EqualTo("{\"keys\":[{\"code\":\"KeyW\"}],\"blur\":true," + ear + "}"));
+            AudioJson parsed = AudioJson.Parse(keys);
+            Assert.That(parsed["ear"].Num("z"), Is.EqualTo(-2));
+            Assert.That(parsed.Truthy("blur"), Is.True);
         }
 
         [Test]

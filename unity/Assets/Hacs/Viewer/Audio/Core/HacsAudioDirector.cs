@@ -91,6 +91,7 @@ namespace Hacs.Viewer.Audio
         private readonly List<SoundCandidate> _scratch = new List<SoundCandidate>();
         private readonly List<SoundCandidate> _ranked = new List<SoundCandidate>();
         private readonly List<AudioChain> _playing = new List<AudioChain>();
+        private readonly List<SoundCandidate> _byLoudness = new List<SoundCandidate>();
         private readonly Dictionary<int, Breather> _breaths = new Dictionary<int, Breather>();
         private readonly List<(AudioFighter Fighter, double D)> _near = new List<(AudioFighter, double)>();
         private readonly List<AudioFighter> _wanted = new List<AudioFighter>();
@@ -137,7 +138,7 @@ namespace Hacs.Viewer.Audio
         {
             Cues.Clear();
             Sting = null;
-            Active.RemoveAll(chain => chain.Sources > 0 && chain.End <= now);
+            for (int i = Active.Count - 1; i >= 0; i--) if (Active[i].Sources > 0 && Active[i].End <= now) Active.RemoveAt(i);
 
             _cries.Tick(events, fighters, Listener.CircleX, Listener.CircleY, Listener.CircleZ, now, _voiced);
             SoundFamilies.Candidates(_voiced, Listener, _scratch, Candidates);
@@ -220,11 +221,14 @@ namespace Hacs.Viewer.Audio
 
         private static readonly Comparison<SoundCandidate> Louder = (a, b) => b.AtEar.CompareTo(a.AtEar);
         private static readonly Comparison<AudioChain> Quieter = (a, b) => a.AtEar.CompareTo(b.AtEar);
+        private static readonly Comparison<(AudioFighter Fighter, double D)> Nearer = (a, b) => a.D.CompareTo(b.D);
 
         /// <summary>ear.js allocateVoices: loudest first; past the budget a candidate takes the quietest playing voice if louder by the margin.</summary>
         private void Allocate()
         {
-            var ranked = new List<SoundCandidate>(Candidates);
+            List<SoundCandidate> ranked = _byLoudness;
+            ranked.Clear();
+            ranked.AddRange(Candidates);
             SoundMath.StableSort(ranked, Louder);
             _playing.Clear();
             _playing.AddRange(Active);
@@ -400,7 +404,7 @@ namespace Hacs.Viewer.Audio
                 double d = Ear.CircleDistance(Listener, f.Head[0], f.Head[1], f.Head[2]);
                 if (d < 7) _near.Add((f, d));
             }
-            SoundMath.StableSort(_near, (a, b) => a.D.CompareTo(b.D));
+            SoundMath.StableSort(_near, Nearer);
             for (int i = 0; i < _near.Count && i < 2; i++) _wanted.Add(_near[i].Fighter);
             foreach (AudioFighter f in _wanted)
             {

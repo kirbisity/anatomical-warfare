@@ -6,7 +6,7 @@
 //
 //   node unity/Tools~/audio/cues.mjs            write the golden (Assets/Hacs/Viewer/Audio/Tests/Golden/duel-sengoku-audio.json)
 //   node unity/Tools~/audio/cues.mjs --check    run it again in a fresh process and compare byte for byte with the file; exit 1 if it differs
-//   node unity/Tools~/audio/cues.mjs --takes    remake takes.json (needs ffmpeg): every sample's length, first loud sample and a loop's level
+//   node unity/Tools~/audio/cues.mjs --takes    remake the takes table (HacsAudioTakes.json; needs ffmpeg): every sample's length, first loud sample and a loop's level
 //   node unity/Tools~/audio/cues.mjs --stdout   the golden on stdout
 //
 // What is the page's and what is chosen here:
@@ -20,7 +20,7 @@
 //   test can replay them in order; and the rest (the synths' own noise and ringing, the reverb's noise), which only shapes how a sound
 //   is rendered.
 // - Every take has decoded before the bout (the page plays the synth for a sample still loading; that is not ported).
-// - The takes' lengths and transients are the real files' decoded at 48 kHz by ffmpeg (takes.json), as the browser's decodeAudioData
+// - The takes' lengths and transients are the real files' decoded at 48 kHz by ffmpeg (the takes table, Play/Resources/HacsAudioTakes.json), as the browser's decodeAudioData
 //   gives them to a 48 kHz context.
 
 import { execFileSync } from 'node:child_process';
@@ -33,14 +33,24 @@ import { audioFighter, audioVoice } from './feed.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..', '..');
 const SAMPLES = join(ROOT, 'src', 'audio', 'samples');
-const TAKES = join(HERE, 'takes.json');
+// (the live game's bank reads the same table: Assets/Hacs/Viewer/Audio/Play/Resources, a TextAsset in the player)
+const TAKES = join(ROOT, 'unity', 'Assets', 'Hacs', 'Viewer', 'Audio', 'Play', 'Resources', 'HacsAudioTakes.json');
 const GOLDEN = join(ROOT, 'unity', 'Assets', 'Hacs', 'Viewer', 'Audio', 'Tests', 'Golden', 'duel-sengoku-audio.json');
 const src = (path) => pathToFileURL(join(ROOT, 'src', path)).href;
 
 export const BOUT = { fight: 'duel-sengoku', seed: 7, steps: 900, frameHz: 60, place: 'sengoku', orbit: { yaw: -0.5, pitch: 0.2, distance: 5.2 } };
+
+/** The bout's setup, as livesim.mjs NAMED['duel-sengoku'] makes it (`cases`: tools/simcases.js). */
+export function boutSetup(cases) {
+  return {
+    mode: 'sandbox', scenario: null, muster: null,
+    entries: [{ inputs: structuredClone(cases.WARRIOR.get('plate')), corner: 'red' }, { inputs: structuredClone(cases.WARRIOR.get('tosei')), corner: 'blue' }],
+    seed: BOUT.seed, place: BOUT.place, general: null, battleMode: false, simQuality: 'high',
+  };
+}
 const SAMPLE_RATE = 48000;
 
-// ---- takes.json -------------------------------------------------------------------------------------------------------------------
+// ---- the takes table -------------------------------------------------------------------------------------------------------------------
 
 /** Every sample decoded by ffmpeg at 48 kHz, its first channel: { length, first (the first sample within 24 dB of the peak), rms (a loop's period) }. */
 async function makeTakes() {
@@ -71,7 +81,7 @@ async function makeTakes() {
     table[name] = entry;
   }
   writeFileSync(TAKES, `${JSON.stringify({ sampleRate: SAMPLE_RATE, decoder: 'ffmpeg -af pan=mono|c0=c0 -ar 48000 -f f32le', takes: table }, null, 1)}\n`);
-  console.log(`takes.json: ${Object.keys(table).length} files`);
+  console.log(`HacsAudioTakes.json: ${Object.keys(table).length} files`);
 }
 
 // ---- The dice ------------------------------------------------------------------------------------------------------------------------
@@ -163,17 +173,13 @@ export async function run() {
   const { OPEN_ROOM } = await import(src('audio/acoustics.js'));
 
   // The bout, as livesim.mjs NAMED['duel-sengoku'] makes it and steps it (watched: nobody played).
-  const setup = {
-    mode: 'sandbox', scenario: null, muster: null,
-    entries: [{ inputs: structuredClone(cases.WARRIOR.get('plate')), corner: 'red' }, { inputs: structuredClone(cases.WARRIOR.get('tosei')), corner: 'blue' }],
-    seed: BOUT.seed, place: BOUT.place, general: null, battleMode: false, simQuality: 'high',
-  };
+  const setup = boutSetup(cases);
   phase = 'sim';
   const world = sim.createSim(setup);
   const command = Object.assign(sim.newCommand(), { mode: setup.mode });
   const orders = newOrders();
 
-  // The page: its context, its samples fetched by name (fakeaudio decodes a name to its takes.json entry).
+  // The page: its context, its samples fetched by name (fakeaudio decodes a name to its takes-table entry).
   let decoded = 0;
   const contexts = [];
   class Context extends FakeAudioContext {

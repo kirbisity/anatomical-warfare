@@ -71,6 +71,17 @@ namespace Hacs.Viewer.Audio
             return double.IsNaN(value) ? absent : (int)value;
         }
 
+        /// <summary>An object's JSON with one more field (`"key":value`, written) before its closing brace; a field alone in braces for null or empty text.</summary>
+        public static string WithField(string json, string field)
+        {
+            if (string.IsNullOrEmpty(json)) return "{" + field + "}";
+            int open = json.IndexOf('{'), close = json.LastIndexOf('}');
+            if (open < 0 || close < open) return json;
+            bool empty = true;
+            for (int i = open + 1; i < close && empty; i++) if (!char.IsWhiteSpace(json[i])) empty = false;
+            return json.Substring(0, close) + (empty ? "" : ",") + field + json.Substring(close);
+        }
+
         public static AudioJson Parse(string text)
         {
             int at = 0;
