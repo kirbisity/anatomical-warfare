@@ -25,6 +25,20 @@ namespace Hacs.Viewer
         /// <summary>Seconds a frame (0: the frame's real time). With it the clock starts half a step in, so that each tick steps the same whole number of steps.</summary>
         public float FixedDt;
 
+        /// <summary>The man played (slice LS4: the page's keyboard, the follow camera) or, Player −1, the fight watched.</summary>
+        public LivePad Pad { get; } = new LivePad();
+        public bool Played => Pad.Played;
+        /// <summary>The man a bout started from now is played by (−1: watched); <see cref="Play"/> switches the bout going.</summary>
+        public int PlayAs = -1;
+        /// <summary>The keyboard read into the pad each frame (the Input System's, set by Hacs.Viewer.Showcase's LiveKeyboard); null: none.</summary>
+        public static Action<LiveKeys, double> KeyboardPoll;
+        /// <summary>Keys pressed by a script instead of the keyboard (the clip, the tests): their times from the bout's opening.</summary>
+        public LiveKeyScript Script;
+        /// <summary>The player's clock (s): real time, or with a fixed dt the frames' own time (the clip's, the same on any machine).</summary>
+        public double Now => FixedDt > 0 ? _clock : Time.realtimeSinceStartupAsDouble;
+        /// <summary>Input to picture (ms): a key's time to the frame that first draws the answer of the tick that carried it.</summary>
+        public readonly System.Collections.Generic.List<double> KeyLatencyMs = new System.Collections.Generic.List<double>();
+
         public LiveSim Sim { get; private set; }
         /// <summary>The bout the viewer shows.</summary>
         public LiveJsFrames Shown { get; private set; }
@@ -37,6 +51,8 @@ namespace Hacs.Viewer
         private readonly Stopwatch _watch = Stopwatch.StartNew();
         private bool _midStep;
         private string _startFailure;
+        private double _clock, _opened, _keyAt = double.NaN;
+        private int _awaitStatuses;
         private GUIStyle _style;
 
         private void Update()
@@ -50,15 +66,42 @@ namespace Hacs.Viewer
             {
                 Shown = bout;
                 Viewer.Open(bout);
+                _opened = Now;
+                Script?.Rewind();
                 Opened?.Invoke(this);
             }
+            if (Shown != null && !double.IsNaN(_keyAt) && Shown.Statuses >= _awaitStatuses)
+            {
+                KeyLatencyMs.Add((Now - _keyAt) * 1000);
+                _keyAt = double.NaN;
+            }
+            Viewer.Played = Pad.Played;
             if (Shown != null && Sim.Frames == Shown && !Sim.Exited)
             {
                 double dt = FixedDt > 0 ? FixedDt : Time.unscaledDeltaTime;
                 if (_midStep) { dt += 0.5 * Shown.FrameSeconds; _midStep = false; }
                 float speed = Viewer.Playback.Playing ? Viewer.Playback.Speed : 0f;
-                bool sent = Sim.Tick(dt, speed, Time.realtimeSinceStartupAsDouble);
+                _clock += dt;
+                double now = Now;
+                if (Pad.Played)
+                {
+                    if (Script != null) Script.Feed(Pad.Keys, _opened, now);
+                    else KeyboardPoll?.Invoke(Pad.Keys, now);
+                }
+                if (Pad.Played && !Pad.Placed && Viewer.ViewCamera != null)
+                {
+                    Transform eye = Viewer.ViewCamera.transform;
+                    Pad.Look(eye.position, eye.position + eye.forward * 4f);
+                }
+                double keyAt = Pad.Keys.OldestPending;
+                int statuses = Shown.Statuses;
+                bool sent = Pad.Tick(Sim, dt, speed, now);
+                if (sent && !double.IsNaN(keyAt) && double.IsNaN(_keyAt)) { _keyAt = keyAt; _awaitStatuses = statuses + 1; }
                 if (sent && Lockstep && !Sim.WaitStatus(5000) && Sim.Failure == null) UnityEngine.Debug.LogError("[live] a tick's answer took over 5 s");
+                if (sent && Lockstep) Sim.Pump();
+                // (the follow camera, from his newest state; held while paused, as the page's cameraDt is 0)
+                Pad.Aspect = Viewer.ViewCamera != null ? Viewer.ViewCamera.aspect : 16.0 / 9.0;
+                Pad.Step(Shown.Player, now, speed > 0 ? dt : 0);
             }
             LiveMs = _watch.Elapsed.TotalMilliseconds - begin;
         }
@@ -69,7 +112,7 @@ namespace Hacs.Viewer
             {
                 string log = Path.Combine(Path.GetTempPath(), "hacs-livesim-" + System.Diagnostics.Process.GetCurrentProcess().Id + ".log");
                 Sim = new LiveSim(log);
-                Sim.StartBout(Fight, Seed);
+                StartBout(Seed);
                 _midStep = FixedDt > 0;
                 if (Viewer != null) Viewer.LiveRestart = _ => NewBout(Seed + 1);
             }
@@ -85,8 +128,24 @@ namespace Hacs.Viewer
         {
             Seed = seed;
             if (Sim == null) return;
-            Sim.StartBout(Fight, seed);
+            StartBout(seed);
             _midStep = FixedDt > 0;
+        }
+
+        // (a bout played from its start: the command's player in its start, as the page's newBout sets state.command.player)
+        private void StartBout(int seed)
+        {
+            if (Pad.Played) PlayAs = Pad.Player;
+            Pad.Begin(PlayAs);
+            _keyAt = double.NaN;
+            Sim.StartBout(PlayAs >= 0 ? "{\"fight\":\"" + Fight + "\",\"seed\":" + seed + ",\"command\":{\"player\":" + PlayAs + "}}" : "{\"fight\":\"" + Fight + "\",\"seed\":" + seed + "}");
+        }
+
+        /// <summary>Play the man <paramref name="player"/> (−1: watch) in the bout going (main.js segmented('#modes')); later bouts start so.</summary>
+        public void Play(int player)
+        {
+            PlayAs = player;
+            Pad.Switch(player);
         }
 
         private void OnDisable() => Close();
@@ -94,7 +153,7 @@ namespace Hacs.Viewer
 
         private void Close()
         {
-            if (Viewer != null) Viewer.LiveRestart = null;
+            if (Viewer != null) { Viewer.LiveRestart = null; Viewer.Played = false; }
             Sim?.Dispose();
             Sim = null;
             Shown = null;
@@ -102,7 +161,7 @@ namespace Hacs.Viewer
 
         private void OnGUI()
         {
-            if (Viewer == null) return;
+            if (Viewer == null || Pad.Played) return;
             float scale = Mathf.Max(1f, Screen.height / 720f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             _style ??= new GUIStyle(GUI.skin.label) { richText = true, fontSize = 12 };

@@ -1,4 +1,4 @@
-# The live sidecar's protocol (slice LS1), version 1
+# The live sidecar's protocol (slices LS1 and LS4), version 1
 
 `livesim.mjs` is the game's own JS simulation, stepped live in a Node 22 child process for the Unity viewer (route B, the lead's call
 of 2026-12-05). Unity starts it, writes packets to its stdin and reads packets from its stdout. Every step comes back as an HRPL v12
@@ -14,6 +14,9 @@ node unity/Tools~/live/livesim.mjs          (cwd anywhere; the pinned Node 22.23
 - **One tick in flight** (simhost.js). Unity sends a tick, then waits for that tick's `status` before sending the next one, summing
   the frame times in between into it. A slow fight then runs slower than real time rather than queuing ticks.
 - **Load:** about 0.6 s before `hello`. Packets sent before then wait in the pipe.
+- **Play (LS4), additions a reader of LS1's ignores (the version stays 1):** the keys form of a tick (the player's raw keys and the camera's view, made into the command, the orders and the
+  actions by `pad.mjs` as the page's keyboard makes them), the `player` packet before each status while a man is played, and the page's key
+  map at the end of `hello`. The older forms of a tick are unchanged.
 
 ## Framing
 
@@ -64,8 +67,25 @@ u8  flags     1: write the next frame as a keyframe (absolute channels)
   `{ lock: null }`.
 - `actions`: sim.js SIM_ACTIONS, applied in order before the steps, e.g. `{ kind: 'swing', fighter: 0, move: 'jab', zone: 'head' }`,
   `{ kind: 'breakRun' }`, `{ kind: 'perform', fighter: 0, move: 'parry' }`, `{ kind: 'crawl', fighter: 0 }`. What an action returns
-  is not sent back yet (a side's charge arrow: LS4). An action that throws is answered with an `error` packet and the tick goes on,
+  is not sent back yet (a side's charge arrow: LS5). An action that throws is answered with an `error` packet and the tick goes on,
   as simworker.js does; a recording holding it would throw on replay.
+
+**The keys form (LS4, play).** The JSON may also hold, taken after the fields above and in this order:
+
+| Field | |
+|---|---|
+| `play` | Watch or Play switched mid-bout: `{ player: id }` or `{ player: null }` (main.js segmented('#modes'): walk mode left, the orders new, the movement keys let go, the side's orders taken back; the command's player set). A bout played from its start gives `command: { player }` in its `start` instead. |
+| `view` | The camera's view now, in JS axes: `{ eye: [x, z], at: [x, z], half }` (main.js cameraView: where the camera stands, what it looks at, half the picture's width, rad). Its `ahead` and the stick's floor axes are made from it as main.js floorAxes makes them. The first `view` engages the pad for the bout: from then on every tick's command has the view, the stick and the walk the keys make (main.js boutCommand), the last view kept if a tick gives none. |
+| `keys` | The keys pressed and let go since the last tick, in order: `[{ key, down, t }]`. `key` is the page's name, KeyboardEvent.key lower-cased (`'w'`, `'arrowup'`, `'shift'`, `'tab'`, `' '`, `','`, `'.'`); `down` true for a press; `t` the player's clock (`realNow`'s), on which a tap of the guard and the run's throttle are timed. Each is taken as main.js's keydown and keyup take it (pad.mjs). A key comes once on its press: no repeats. |
+| `blur` | `true`: the window lost the focus (main.js's blur: every held key let go, he stops). |
+
+What the keys do (pad.mjs; main.js keydown 3166-3239, keyup 3250-3264, in the page's order of precedence): W A S D and the arrows move him
+the way the camera looks, Shift held runs (its throttle grows as it is held); T held guards, and a tap under `TOUCH.guardTap` (0.18 s) is an
+evasion with no weapon in hand (with one, a deflect: the guard up and down); Tab locks on the man he is on, or lets go; E steps out; Space
+jumps; C crawls or stands; F the special action of the moment; P the weapon art, when charged; `.` the sidearm; `/` the horse; V walk mode;
+the attack keys J K U L O I N M `,` R Q Y are `swing` (a strike, at the head, or the legs for a low kick) or `perform` (a defence, which
+stops a run first). H is the fire order and Z X B side orders, taken before the attack keys as on the page (no hook, lean back, check or body
+aim from a key); they, 5-9, 0, `-`, `;`, `=`, `[` `]` and `'` give a battle's orders and do nothing where nobody commands.
 
 What a tick does (simworker.js workerTick):
 1. It lays the command, the orders and the actions over the bout.
@@ -87,6 +107,8 @@ No payload. Answer: `recording`. The sidecar keeps running, ready for another `s
 
 ```
 u16 protocol (1)   u16 hrpl (12)   f64 loadMs   str node   str v8
+...                JSON to the end (LS4; absent before it): the page's key map for the HUD (pad.mjs keyMap):
+                   { attacks: [{ key, move, label, kind }], others: [{ key, label, what }], guardTap }
 ```
 
 ### 0x82 ready: a bout made
@@ -195,6 +217,33 @@ u16 fighters, each, the page's HUD numbers (main.js updateHud, healthbar.js):
   f32 fear, f32 adrenaline, f32 confidence (aiConfidence), f32 handSpeed (stats.lastHandSpeed, m/s)
 ```
 
+### 0x8a player: the man played (LS4), before each status while one is played
+
+What the follow camera (main.js followCamera's input to followcam.js) and the HUD (touch.js's buttons) read of him, from pad.mjs `state`:
+
+```
+u16 fighter      command.player
+u8  flags        1 down (state not 'up'), 2 running (runMode), 4 moving (walking, or the stick or keys held with no lock), 8 locked on (foe
+                 given), 16 walk mode, 32 crawling, 64 the guard held (orders.guard), 128 aiming at the body
+u8  more         1 the art charged (weaponarts.js artPrimed), 2 the sidearm can be swapped, 4 he can jump (physics.js jumpNow), 8 he can step
+                 out, 16 a tap of the guard is a deflect (physics/deflect.js deflectsWith)
+f64 me[3]        his pelvis; in a jump's gather and flight its height is the jump's from (the hop seen, not followed)
+f64 facing       his yaw
+f64 velocity[2]  rootVelocity on the floor (x, z), m/s
+f64 intent[2]    the way the stick or the keys ask him to go ((orders.stick ?? orders.keyStick).dir), NaN NaN for none
+f64 foe[3]       the pelvis of the man locked on, NaN if none
+str action       the special action F would do now (control.js contextAction), '' none
+```
+
+All in JS axes, the JS's own doubles.
+
+### 0x8b banner: the fight's end as the page's banner says it (LS4), once, before the status that first has the verdict
+
+Payload: JSON `{ winner, battle, kind, name, text }` (main.js 1499-1516): `winner` the verdict's ('red', 'blue'); `kind` how it ended, the
+last ending event ('severed', 'killed', 'bledOut', 'drowned', 'knockout', 'stopped', 'pinned') of a man of the losing side ('knockout' if
+none); `name` the winner's (or his team's); `text` the banner, `t('fight.wins')` in English: "Killed — Sir Hugh wins". A battle (more
+than one man a side) has `battle: true` and no text (its summary is LS5's). The page shows it once its drama moment has played (LS3).
+
 ### 0x89 recording: the bout's own recording
 
 Payload: JSON, sim.js `createRecorder(...).finish(world)`:
@@ -210,8 +259,8 @@ it got. A tick with no bout is an error too.
 
 ```
 (load)   hello
-start -> [recording of the bout before]  ready  header  {table*  events?  frame  wounds}(frame 0)  status
-tick  -> {table*  events?  frame  wounds?}(each step)  status
+start -> [recording of the bout before]  ready  header  {table*  events?  frame  wounds}(frame 0)  player?  status
+tick  -> {table*  events?  frame  wounds?}(each step)  banner?  player?  status
 stop  -> recording
 ```
 
@@ -219,7 +268,6 @@ stop  -> recording
 
 - The page's pace (drama.js and hitfeel.js `fightPace`) and the drama moment: LS3 computes them here and multiplies them into the
   tick's seconds.
-- The keyboard's semantics (`pad.mjs`: raw keys with their times to orders and actions, as main.js and touch.js make them): LS4.
-  Until then Unity sends the command, the orders and the actions themselves.
-- Action results back (a side's charge arrow): LS4.
+- Action results back (a side's charge arrow): LS5.
+- A battle's hand-off of a fallen man (main.js keepHandOff) and the touch stick and attack pad (touch.js): later slices.
 - Sound, and level mode's UI messages, are not carried.

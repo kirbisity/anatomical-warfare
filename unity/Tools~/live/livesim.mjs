@@ -14,11 +14,16 @@
 //
 // One tick in flight: Unity sends the next tick when the last one's status has come back, the seconds between summed into it (simhost.js).
 // Logs go to stderr; stdout is the packets only.
+//
+// Play (slice LS4): a tick may carry the player's raw keys and the camera's view instead of a command made by hand ({ keys, view }: the keys
+// form); pad.mjs makes them into the command, the orders and the actions as the page's keyboard does, and a player packet goes back with each
+// status (what the follow camera and the HUD read of the man played).
 
 import { performance } from 'node:perf_hooks';
 import { createEncoder, HRPL_VERSION, loadSource, STATES, Writer, woundLog, writeEventRecord, writePieceStatic, writeShieldEntry, writeWeaponEntry, writeWoundEvent } from '../hrpl.mjs';
 import { writeImpacts } from '../impactrecord.mjs';
-import { begin, end, FRAME_FLAG, IN, MAN_FLAG, OUT, packetReader, PROTOCOL_VERSION, STATUS_FLAG, TABLE, textOf, textPacket, TICK_FLAG, WINNER, WOUNDS_FLAG, Cursor } from './protocol.mjs';
+import { begin, end, FRAME_FLAG, IN, MAN_FLAG, OUT, packetReader, PLAYER_FLAG, PLAYER_MORE, PROTOCOL_VERSION, STATUS_FLAG, TABLE, textOf, textPacket, TICK_FLAG, WINNER, WOUNDS_FLAG, Cursor } from './protocol.mjs';
+import { loadPad } from './pad.mjs';
 
 const loading = performance.now();
 const S = await loadSource();
@@ -31,6 +36,10 @@ const { bloodMl, bleedingFast } = await import('../../../src/maiming.js');
 const { hurtShare, hurtDueShare } = await import('../../../src/ai.js');
 const { collapseAt, concussionCapacity } = await import('../../../src/physics.js');
 const { fights } = await import('../replay.mjs');
+const { createPad, keyMap } = await loadPad();
+// (the banner's words: the page's own tables, src/i18n/words.js; in English, the Unity port's language)
+const words = await import('../../../src/i18n/words.js');
+words.setLangNow('en');
 const loadMs = performance.now() - loading;
 
 // ---- The fights a start may name (else it gives the setup itself) -----------------------------------------------------------------
@@ -109,6 +118,8 @@ function start(request) {
   const wounds = woundLog(world, bloodMl, { keep: false });
   bouts += 1;
   bout = { number: bouts, setup, world, orders, command, recorder, encoder, wounds, accumulator: 0, frames: 0, key: false, sent: { weapons: 0, shields: 0, kinds: 0, texts: 1 }, lost: world.fighters.map(() => NaN) };
+  // (the page's keyboard on this bout: pad.mjs, its actions recorded as the tick's are)
+  bout.pad = createPad({ world, orders, player: () => bout.command.player, act });
   // ready: the bout's number, the world's hash as made (sim.js worldHash), its men, the step
   let at = begin(out, OUT.ready);
   out.u32(bout.number);
@@ -138,6 +149,21 @@ function commandPatch(patch) {
   return fields;
 }
 
+/**
+ * One of the player's actions applied between steps and recorded (sim.js applyAction, as main.js act). One that throws is answered with its error and
+ * the tick goes on, as simworker.js does (its recording would throw there on replay).
+ */
+function act(action) {
+  const { world, orders, recorder } = bout;
+  recorder.action(action);
+  try {
+    sim.applyAction(world, action, orders);
+  } catch (error) {
+    textPacket(out, OUT.error, `livesim: action ${JSON.stringify(action)}: ${error?.stack ?? error}`);
+  }
+  recorder.actionDone();
+}
+
 /** The orders patched key by key, a whole value a key (simworker.js patchOrders). */
 function patchOrders(orders, patch) {
   if (!patch) return;
@@ -149,23 +175,21 @@ function tick(payload) {
   const c = new Cursor(payload);
   const dt = c.f64();
   const speed = c.f64();
-  c.f64(); // realNow: the player's clock (LS4's keys, held and tapped, are timed by it); unused here
+  const realNow = c.f64(); // the player's clock: the keys' times are on it (a tap of the guard, the run's throttle)
   const flags = c.u8();
   const json = c.left ? JSON.parse(textOf(c.rest())) : {};
   const started = performance.now();
-  const { world, orders, recorder } = bout;
+  const { world, orders, recorder, pad } = bout;
   if (json.command) Object.assign(bout.command, commandPatch(json.command));
   patchOrders(orders, json.orders);
-  for (const action of json.actions ?? []) {
-    recorder.action(action);
-    // (simworker.js: an action that throws is answered with its error and the tick goes on; its recording would throw there on replay)
-    try {
-      sim.applyAction(world, action, orders);
-    } catch (error) {
-      textPacket(out, OUT.error, `livesim: action ${JSON.stringify(action)}: ${error?.stack ?? error}`);
-    }
-    recorder.actionDone();
-  }
+  for (const action of json.actions ?? []) act(action);
+  // The keys form (LS4): Watch or Play switched, the camera's view, the keys in the order they came, the window's focus lost (pad.mjs).
+  if (json.play !== undefined) pad.mode((id) => { bout.command.player = id; }, json.play?.player ?? null);
+  if (json.view) pad.setView(json.view);
+  for (const key of json.keys ?? []) pad.key(key);
+  if (json.blur) pad.blur();
+  // (the command as main.js boutCommand makes it for this tick's steps: the view, the stick and the walk from the keys, with a man played)
+  if (pad.engaged) Object.assign(bout.command, pad.command(realNow) ?? { view: null, stick: null, walk: null });
   if (flags & TICK_FLAG.keyframe) bout.key = true;
   bout.accumulator += Math.min(SIM_HOST.mostOwed, Math.max(0, dt * speed));
   const due = Math.min(SIM_WORKER.mostSteps, Math.floor(bout.accumulator / sim.SIM_STEP));
@@ -193,6 +217,7 @@ function tick(payload) {
   }
   // (A battle decided as the page decides it after a tick: battleend.js, the verdict then the world's.)
   if (!world.stage) judgeBattle(world);
+  if (world.verdict && !bout.bannered) bannerPacket(world);
   status(steps, cut, started, simMs, recMs);
 }
 
@@ -264,9 +289,46 @@ function tableEntry(table, index, frame, write) {
 
 const f32 = (value) => (Number.isFinite(value) ? value : 0);
 
-/** The tick's status: the clock, the verdict, the HUD's numbers for every man. */
+/**
+ * The fight's end as the page's banner says it, once, when the verdict first comes (main.js 1499-1516): a duel's "<how> — <name> wins", how it
+ * ended being the last ending event of a man of the losing side; a battle (more than one man a side) has its summary instead (LS5).
+ */
+function bannerPacket(world) {
+  bout.bannered = true;
+  const winner = world.verdict.winner;
+  const battle = ['red', 'blue'].some((corner) => world.fighters.filter((fighter) => fighter.corner === corner).length > 1);
+  const team = world.fighters.filter((fighter) => fighter.corner === winner);
+  const ends = ['severed', 'killed', 'bledOut', 'drowned', 'knockout', 'stopped', 'pinned'];
+  const ending = [...world.events].reverse().find((event) => ends.includes(event.kind) && world.fighters[event.fighter]?.corner !== winner);
+  const kind = ending?.kind ?? 'knockout';
+  const name = team.length > 1 ? words.t(winner === 'red' ? 'fight.redTeam' : 'fight.blueTeam') : team.length ? words.tname(team[0].body.inputs.name) : '';
+  const text = battle || !team.length ? '' : words.t('fight.wins', { how: words.t(`fight.end.${kind}`), name });
+  textPacket(out, OUT.banner, JSON.stringify({ winner, battle, kind, name, text }));
+}
+
+/** The man played, for the follow camera and the HUD (pad.mjs state: main.js followCamera's input, touch.js's buttons); nothing with nobody played. */
+function playerPacket() {
+  const me = bout.pad.state();
+  if (!me) return;
+  const at = begin(out, OUT.player);
+  out.u16(me.id);
+  out.u8((me.down ? PLAYER_FLAG.down : 0) | (me.running ? PLAYER_FLAG.running : 0) | (me.moving ? PLAYER_FLAG.moving : 0) | (me.foe ? PLAYER_FLAG.locked : 0) | (me.walking ? PLAYER_FLAG.walking : 0) | (me.crawling ? PLAYER_FLAG.crawling : 0) | (me.guard ? PLAYER_FLAG.guard : 0) | (me.aimBody ? PLAYER_FLAG.aimBody : 0));
+  out.u8((me.artPrimed ? PLAYER_MORE.art : 0) | (me.swapReady ? PLAYER_MORE.swap : 0) | (me.canJump ? PLAYER_MORE.jump : 0) | (me.canStepOut ? PLAYER_MORE.stepOut : 0) | (me.deflects ? PLAYER_MORE.deflects : 0));
+  for (const value of me.me) out.f64(value);
+  out.f64(me.facing);
+  out.f64(me.velocity[0]);
+  out.f64(me.velocity[1]);
+  out.f64(me.intent ? me.intent[0] : NaN);
+  out.f64(me.intent ? me.intent[1] : NaN);
+  for (let axis = 0; axis < 3; axis += 1) out.f64(me.foe ? me.foe[axis] : NaN);
+  out.str(me.action);
+  end(out, at);
+}
+
+/** The tick's status: the clock, the verdict, the HUD's numbers for every man (with a man played, the player packet first). */
 function status(steps, cut, started, simMs, recMs) {
   const { world, orders } = bout;
+  playerPacket();
   const verdict = world.verdict ?? null;
   const at = begin(out, OUT.status);
   out.u32(bout.frames);
@@ -334,6 +396,8 @@ function onPacket(kind, payload) {
   out.f64(loadMs);
   out.str(process.versions.node);
   out.str(process.versions.v8);
+  // (LS4: the keys the page answers, for the HUD: pad.mjs keyMap, JSON to the packet's end)
+  out.bytes(new TextEncoder().encode(JSON.stringify(keyMap())));
   end(out, at);
   flush();
 }

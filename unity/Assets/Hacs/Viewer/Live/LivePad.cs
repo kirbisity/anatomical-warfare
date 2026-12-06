@@ -1,0 +1,139 @@
+using System;
+using UnityEngine;
+
+namespace Hacs.Viewer
+{
+    /// <summary>
+    /// The man played in the live duel (slice LS4), frame by frame as main.js plays him: the keys of the frame (<see cref="LiveKeys"/>) and the view
+    /// of the camera as it was last placed go out with the tick (main.js boutCommand reads cameraView before the frame's camera moves), then the
+    /// follow camera (<see cref="FollowCam"/>, followcam.js) is stepped from what the sidecar said of him (<see cref="LivePlayer"/>, main.js
+    /// followCamera's input) and kept above the ground (render.js placeCamera with watchcam.js orbitAboveGround: 0.3 m clear, never steeper than
+    /// 1.45 rad). No MonoBehaviour: <see cref="LiveWatch"/> runs it each frame, and the tests run it with no frame at all.
+    /// </summary>
+    public sealed class LivePad
+    {
+        /// <summary>watchcam.js WATCH_CAM clearance (m) and steepest (rad).</summary>
+        public const double Clearance = 0.3, Steepest = 1.45;
+
+        public LiveKeys Keys { get; } = new LiveKeys();
+        public FollowCam Follow { get; } = new FollowCam();
+        /// <summary>The ground's height at a Unity position (the place's: the director's GroundAt); null: flat at 0.</summary>
+        public Func<Vector3, float> Ground;
+        /// <summary>The man played (−1: watching).</summary>
+        public int Player { get; private set; } = -1;
+        public bool Played => Player >= 0;
+        /// <summary>The camera has been placed on him at least once (<see cref="Eye"/> and <see cref="Target"/> hold).</summary>
+        public bool Placed { get; private set; }
+        /// <summary>The follow camera's orbit this frame (JS axes) after the ground's raise.</summary>
+        public FollowCam.Orbit Orbit;
+        /// <summary>Where the camera stands and what it looks at, in Unity's axes (z negated).</summary>
+        public Vector3 Eye, Target;
+        /// <summary>The picture's aspect (width over height) and vertical field of view (degrees: FOLLOW_CAM.fov).</summary>
+        public double Aspect = 16.0 / 9.0;
+        public static float Fov => (float)FollowCam.Fov;
+
+        private double _eyeX, _eyeZ, _atX, _atZ;
+        private bool _hasView;
+
+        /// <summary>
+        /// The view of the camera drawn now, whatever it is, until the follow camera has been placed on him (a bout's first tick, a switch to Play
+        /// from watching): main.js's cameraView reads the scene camera always, and a played man's command must have one (sim.js reads its stick).
+        /// </summary>
+        public void Look(Vector3 eye, Vector3 at)
+        {
+            if (Placed) return;
+            _eyeX = eye.x; _eyeZ = -eye.z;
+            _atX = at.x; _atZ = -at.z;
+            _hasView = true;
+        }
+
+        /// <summary>A bout begun with <paramref name="player"/> played (−1: watched): the keys and the camera start again (main.js: a new bout resets the follow camera).</summary>
+        public void Begin(int player)
+        {
+            Player = player;
+            Keys.Clear();
+            Follow.Reset();
+            Placed = false;
+        }
+
+        /// <summary>Watch (−1) or Play (the man's id) switched mid-bout (main.js segmented('#modes')): sent with the next tick.</summary>
+        public void Switch(int player)
+        {
+            if (player == Player) return;
+            Player = player;
+            Keys.Forget();
+            Keys.Play(player >= 0 ? player : (int?)null);
+            Follow.Reset();
+            Placed = false;
+        }
+
+        /// <summary>
+        /// One frame's tick out: the keys and the last placed camera's view with it (null JSON while watching and nothing is owed). Returns
+        /// <see cref="LiveSim.Tick"/>'s answer; what it could not carry waits for the next.
+        /// </summary>
+        public bool Tick(LiveSim sim, double dt, double speed, double now)
+        {
+            if (Played && (Placed || _hasView))
+            {
+                double half = Math.Atan(Math.Tan(FollowCam.Fov / 2 * Math.PI / 180) * Aspect);
+                Keys.View(_eyeX, _eyeZ, _atX, _atZ, half);
+            }
+            string json = Keys.Json();
+            bool sent = sim.Tick(dt, speed, now, 0, json);
+            if (sent && json != null) Keys.Sent();
+            return sent;
+        }
+
+        /// <summary>The follow camera stepped on him (<paramref name="dt"/> 0 while paused: it holds), from the sidecar's last word of him.</summary>
+        public bool Step(LivePlayer me, double now, double dt)
+        {
+            if (!Played || me == null || me.Fighter != Player) return false;
+            var input = new FollowCam.Input
+            {
+                Me = new[] { me.MeX, me.MeY, me.MeZ },
+                Facing = me.Facing,
+                Down = me.Is(LivePlayer.Down),
+                Foe = me.HasFoe ? new[] { me.FoeX, me.FoeY, me.FoeZ } : null,
+                Running = me.Is(LivePlayer.Running),
+                Speed = Math.Sqrt(me.VelocityX * me.VelocityX + me.VelocityZ * me.VelocityZ),
+                Velocity = new[] { me.VelocityX, 0, me.VelocityZ },
+                Room = 1,
+                Moving = me.Is(LivePlayer.Moving),
+                Intent = me.HasIntent ? new[] { me.IntentX, me.IntentZ } : null,
+                Aspect = Aspect,
+            };
+            Orbit = Follow.Update(input, now, dt);
+            AboveGround();
+            double[] eye = FollowCam.OrbitCamera(Orbit.Target, Orbit.Yaw, Orbit.Pitch, Orbit.Distance);
+            _eyeX = eye[0]; _eyeZ = eye[2];
+            _atX = Orbit.Target[0]; _atZ = Orbit.Target[2];
+            Eye = new Vector3((float)eye[0], (float)eye[1], (float)-eye[2]);
+            Target = new Vector3((float)Orbit.Target[0], (float)Orbit.Target[1], (float)-Orbit.Target[2]);
+            Placed = true;
+            _hasView = true;
+            return true;
+        }
+
+        // watchcam.js orbitAboveGround: the pitch raised until the camera is `clearance` over the ground under it (a few passes for a slope)
+        private void AboveGround()
+        {
+            double distance = Orbit.Distance;
+            if (!(distance > 0)) return;
+            double[] t = Orbit.Target;
+            double pitch = Orbit.Pitch;
+            bool raised = false;
+            for (int pass = 0; pass < 4; pass++)
+            {
+                double outward = Math.Cos(pitch) * distance;
+                double x = t[0] + Math.Cos(Orbit.Yaw) * outward, z = t[2] + Math.Sin(Orbit.Yaw) * outward;
+                double camera = t[1] + Math.Sin(pitch) * distance;
+                double floor = Math.Max(0, Ground != null ? Ground(new Vector3((float)x, 0, (float)-z)) : 0) + Clearance;
+                if (camera >= floor - 1e-6) break;
+                double lowest = Math.Asin(Math.Max(-1, Math.Min(1, (floor - t[1]) / distance)));
+                pitch = Math.Min(Steepest, Math.Max(pitch, lowest) + 1e-4);
+                raised = true;
+            }
+            if (raised) Orbit.Pitch = Math.Max(Orbit.Pitch, pitch);
+        }
+    }
+}
