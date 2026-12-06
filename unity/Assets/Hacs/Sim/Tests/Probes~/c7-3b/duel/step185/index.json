@@ -1,0 +1,24 @@
+{
+ "fight": "duel",
+ "steps": [
+  185
+ ],
+ "records": [
+  {
+   "step": 185,
+   "substep": -1,
+   "boundary": "before:step:blocks",
+   "events": 15,
+   "file": "step185/248-before-blocks.json",
+   "from": "Step"
+  },
+  {
+   "step": 185,
+   "substep": -1,
+   "boundary": "after:step:blocks",
+   "events": 15,
+   "file": "step185/249-after-blocks.json",
+   "from": "Step"
+  }
+ ]
+}

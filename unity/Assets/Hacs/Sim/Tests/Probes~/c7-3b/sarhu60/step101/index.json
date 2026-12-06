@@ -1,0 +1,40 @@
+{
+ "fight": "sarhu60",
+ "steps": [
+  101
+ ],
+ "records": [
+  {
+   "step": 101,
+   "substep": -1,
+   "boundary": "before:step:chooseDetail",
+   "events": 141,
+   "file": "step101/008-before-chooseDetail.json",
+   "from": "Step"
+  },
+  {
+   "step": 101,
+   "substep": -1,
+   "boundary": "after:step:chooseDetail",
+   "events": 141,
+   "file": "step101/009-after-chooseDetail.json",
+   "from": "Step"
+  },
+  {
+   "step": 101,
+   "substep": -1,
+   "boundary": "before:step:proxies",
+   "events": 141,
+   "file": "step101/222-before-proxies.json",
+   "from": "Step"
+  },
+  {
+   "step": 101,
+   "substep": -1,
+   "boundary": "after:step:proxies",
+   "events": 141,
+   "file": "step101/223-after-proxies.json",
+   "from": "Step"
+  }
+ ]
+}

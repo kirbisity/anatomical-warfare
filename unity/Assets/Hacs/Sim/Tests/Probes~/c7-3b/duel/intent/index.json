@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "source": "unity/Tools~/probes-c7-3b.mjs: the duel, updateIntent",
+  "tables": {
+    "records": [
+      {
+        "step": 300,
+        "fighter": 0,
+        "dt": "0.016666666666666666 3f91111111111111",
+        "before": "step300-fighter0-before.json",
+        "after": "6d6f2473a47863f658dc118fa85c8419634e0f469989e3c2f8aaad4cbb566f3e"
+      },
+      {
+        "step": 300,
+        "fighter": 1,
+        "dt": "0.016666666666666666 3f91111111111111",
+        "before": "step300-fighter1-before.json",
+        "after": "0f664faff112c295672aa252d69b339c4e6206c30323631247353c7b39b2a55b"
+      }
+    ]
+  }
+}
