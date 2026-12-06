@@ -38,6 +38,17 @@ Shader "Hacs/Showcase/Volumetric"
             float4 _HacsVolLight;
             float4 _HacsVolSky;
             float4 _HacsVolMarch;
+            // x the share of the sun scattered evenly to all sides, y the mist's unevenness, z its scale (1/m), w the clock (s)
+            float4 _HacsVolWisp;
+
+            float Hash3(float3 p) { p = frac(p * 0.3183099 + 0.1); p *= 17.0; return frac(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+            float Noise3(float3 x)
+            {
+                float3 i = floor(x), f = frac(x);
+                f = f * f * (3.0 - 2.0 * f);
+                return lerp(lerp(lerp(Hash3(i), Hash3(i + float3(1, 0, 0)), f.x), lerp(Hash3(i + float3(0, 1, 0)), Hash3(i + float3(1, 1, 0)), f.x), f.y),
+                            lerp(lerp(Hash3(i + float3(0, 0, 1)), Hash3(i + float3(1, 0, 1)), f.x), lerp(Hash3(i + float3(0, 1, 1)), Hash3(i + float3(1, 1, 1)), f.x), f.y), f.z);
+            }
 
             // the share of the sun's light scattered toward the eye at the angle between the view ray and the sun (Henyey-Greenstein, normalised to 1 over the sphere x 4 pi)
             float Phase(float cosTheta, float g)
@@ -83,7 +94,8 @@ Shader "Hacs/Showcase/Volumetric"
                 float jitter = InterleavedGradientNoise(input.positionCS.xy, (uint)_HacsVolMarch.y);
 
                 Light sun = GetMainLight();
-                float phase = Phase(dot(dir, sun.direction), _HacsVolAir.w);
+                float phase = lerp(Phase(dot(dir, sun.direction), _HacsVolAir.w), 1.0, _HacsVolWisp.x);
+                float3 drift = float3(0.8, 0.05, 0.6) * (_HacsVolWisp.w * 0.35);
                 float sigma0 = _HacsVolAir.x, height = max(0.1, _HacsVolAir.y), ground = _HacsVolAir.z;
                 float3 sunLight = _HacsVolLight.rgb * phase, skyLight = _HacsVolSky.rgb;
                 float transmittance = 1.0;
@@ -94,6 +106,12 @@ Shader "Hacs/Showcase/Volumetric"
                     float t = (i + jitter) * step;
                     float3 p = eye + dir * t;
                     float sigma = sigma0 * exp(-max(0.0, p.y - ground) / height);
+                    if (_HacsVolWisp.y > 0.0)
+                    {
+                        float3 q = p * _HacsVolWisp.z + drift * _HacsVolWisp.z;
+                        float wisp = Noise3(q) * 0.65 + Noise3(q * 2.7 + 5.3) * 0.35;
+                        sigma *= max(0.0, 1.0 + _HacsVolWisp.y * (wisp * 2.0 - 1.0));
+                    }
                     float lit = SunAt(p);
                     float through = exp(-sigma * step);
                     // (the light scattered in this step, energy kept: what the step takes out of the beam, (1 - through), is what it scatters)

@@ -15,10 +15,14 @@ namespace Hacs.Viewer.Showcase
         public float TreeReach = 85f, TreeScale = 1f;
         /// <summary>Trees nearer the floor's middle than this (m) are stood whole; farther, as their thinned far selves (a sixth of the triangles).</summary>
         public float NearTrees = 30f;
+        /// <summary>More tall trees sown among the place's own (Sekigahara's cedars stand close: straight dark trunks in receding layers), no nearer the floor than the margin (m), their height times from..to, and every tall trunk's girth times this.</summary>
+        public float MoreTall = 260f, TallMargin = 4f, TallFrom2 = 1.15f, TallTo2 = 1.8f, Girth = 1.35f;
+        /// <summary>Toward the sun the wood is thinned, so its light reaches the floor in shafts between the trunks: within this angle of the sun's bearing (its cosine) only this share of the tall trees stands.</summary>
+        public float SunLane = 0.8f, SunKeep = 0.3f;
         /// <summary>Trees of the place lower than this (m) are stood as young ones.</summary>
         public float TallFrom = 11f;
         /// <summary>The understorey, counted over the ring out to <see cref="UnderReach"/> m: young firs and pines, small firs, ferns, shrubs, stumps and roots, rocks.</summary>
-        public float Young = 46f, Small = 160f, Ferns = 1400f, Shrubs = 260f, Stumps = 14f, Rocks = 22f, UnderReach = 60f;
+        public float Young = 150f, Small = 320f, Ferns = 1800f, Shrubs = 420f, Stumps = 14f, Rocks = 22f, UnderReach = 60f;
         /// <summary>Grass: tufts out to its reach (m), their height and width times these, and the share of ground with none (clearings in it).</summary>
         public float Grass = 90000f, GrassReach = 46f, GrassTall = 2.6f, GrassWide = 1.7f, GrassBare = 0.3f;
         /// <summary>The trodden mud reaches this far (m) past the floor's edge before the litter and grass take over.</summary>
@@ -69,7 +73,7 @@ namespace Hacs.Viewer.Showcase
 
         public static bool Available => Load != null && Load(Root + "pine_tree_01/pine_tree_01.txt", typeof(TextAsset)) != null;
 
-        public ShowcaseForest(Transform parent, BattleViewer viewer, ForestLook look, Func<Vector3, float> ground)
+        public ShowcaseForest(Transform parent, BattleViewer viewer, ForestLook look, Func<Vector3, float> ground, List<Vector3> cameras = null, Vector3 toSun = default)
         {
             _root = new GameObject("Showcase forest") { hideFlags = HideFlags.DontSave };
             _root.transform.SetParent(parent, false);
@@ -78,6 +82,21 @@ namespace Hacs.Viewer.Showcase
             var random = new System.Random(look.Seed);
             float Next() => (float)random.NextDouble();
 
+            // how far a point is from the cameras' places and from their lines of sight to the floor's middle (m, on the ground)
+            float Sight(Vector3 p)
+            {
+                float least = float.MaxValue;
+                if (cameras == null) return least;
+                foreach (Vector3 eye in cameras)
+                {
+                    var a = new Vector2(eye.x, eye.z); var q = new Vector2(p.x, p.z);
+                    float along = Mathf.Clamp01(Vector2.Dot(q, a) / Mathf.Max(1e-3f, a.sqrMagnitude));
+                    least = Mathf.Min(least, (q - a * along).magnitude);
+                }
+                return least;
+            }
+            var sunward = new Vector2(toSun.x, toSun.z).normalized;
+            bool Lane(Vector3 p) => sunward.sqrMagnitude > 0.5f && Vector2.Dot(new Vector2(p.x, p.z).normalized, sunward) > look.SunLane && Next() > look.SunKeep;
             Shader plant = Shader.Find("Hacs/Showcase/Forest");
             var needles = new Action<Material>(m =>
             {
@@ -110,10 +129,27 @@ namespace Hacs.Viewer.Showcase
                     int pick = random.Next(set.Length);
                     Model model = at.magnitude > look.NearTrees && far.Length == set.Length ? far[pick] : set[pick];
                     float scale = Mathf.Clamp(height / model.Height, 0.7f, 1.7f);
-                    Stand(model, at, Next() * 360f, scale, 0.04f, true);
+                    if (Sight(at) < (high ? 1.5f : model.Radius * scale + 1f) || Lane(at)) continue;
+                    Stand(model, at, Next() * 360f, scale, 0.04f, true, high ? look.Girth : 1f);
                     trunks.Add(new Vector3(at.x, scale, at.z));
                     Trees++;
                 }
+            for (int i = 0; i < (int)look.MoreTall && tall.Length > 0; i++)
+            {
+                float r = Mathf.Sqrt(Next()) * look.TreeReach, a = Next() * Mathf.PI * 2f;
+                var at = new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r);
+                int pick = random.Next(tall.Length);
+                float scale = Mathf.Lerp(look.TallFrom2, look.TallTo2, Next()), turn = Next() * 360f;
+                if (Mathf.Abs(at.x) < halfX + look.TallMargin && Mathf.Abs(at.z) < halfZ + look.TallMargin) continue;
+                if (Sight(at) < 1.6f || Lane(at)) continue;
+                bool close = false;
+                foreach (Vector3 t in trunks) if ((t.x - at.x) * (t.x - at.x) + (t.z - at.z) * (t.z - at.z) < 5f) { close = true; break; }
+                if (close) continue;
+                at.y = ground(at);
+                Stand(at.magnitude > look.NearTrees && tallFar.Length == tall.Length ? tallFar[pick] : tall[pick], at, turn, scale, 0.04f, true, look.Girth);
+                trunks.Add(new Vector3(at.x, scale, at.z));
+                Trees++;
+            }
 
             // ---- the understorey, sown round the floor (never on it), thicker away from the trodden ground
             bool Clear(Vector3 p, float margin) => Mathf.Abs(p.x) > halfX + margin || Mathf.Abs(p.z) > halfZ + margin;
@@ -137,7 +173,11 @@ namespace Hacs.Viewer.Showcase
                 {
                     Vector3 p = Spot(look.UnderReach, margin, clump);
                     if (p.x > look.UnderReach * 1.5f) continue;
-                    Stand(set[random.Next(set.Length)], p, Next() * 360f, Mathf.Lerp(scaleFrom, scaleTo, Next()), 0.02f, cast);
+                    int pick = random.Next(set.Length);
+                    Model model = set == young && p.magnitude > look.NearTrees && youngFar.Length == young.Length ? youngFar[pick] : set[pick];
+                    float scale = Mathf.Lerp(scaleFrom, scaleTo, Next());
+                    if (model.Height * scale > 0.7f && Sight(p) < model.Radius * scale + 1.2f) continue;
+                    Stand(model, p, Next() * 360f, scale, 0.02f, cast);
                     Plants++;
                 }
             }
@@ -284,12 +324,12 @@ namespace Hacs.Viewer.Showcase
             Triangles += indices.Length / 3;
         }
 
-        private void Stand(Model model, Vector3 at, float turn, float scale, float sink, bool cast)
+        private void Stand(Model model, Vector3 at, float turn, float scale, float sink, bool cast, float girth = 1f)
         {
             var o = new GameObject(model.Mesh.name) { hideFlags = HideFlags.DontSave };
             o.transform.SetParent(_root.transform, false);
             o.transform.SetPositionAndRotation(at - Vector3.up * sink * scale, Quaternion.Euler(0, turn, 0));
-            o.transform.localScale = Vector3.one * scale;
+            o.transform.localScale = new Vector3(scale * girth, scale, scale * girth);
             o.AddComponent<MeshFilter>().sharedMesh = model.Mesh;
             var renderer = o.AddComponent<MeshRenderer>();
             renderer.sharedMaterials = model.Materials;

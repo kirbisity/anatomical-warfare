@@ -252,6 +252,8 @@ namespace Hacs.Viewer.Showcase
         private ShowcaseForest _forest;
         private string _forestMade = "";
         private string _profileGiven;
+        // (where the cut's cameras stand: the wood keeps its plants off them and out of their sight of the men)
+        private readonly System.Collections.Generic.List<Vector3> _clear = new System.Collections.Generic.List<Vector3>();
         private Volume _tuneVolume;
         /// <summary>The kept look's file (Looks/mist-look.json, beside the Volume profiles): the values the live loop arrived at.</summary>
         public static string TuningFile => System.IO.Path.Combine(Application.dataPath, "Hacs/Viewer/Showcase/Looks/mist-look.json");
@@ -279,12 +281,13 @@ namespace Hacs.Viewer.Showcase
         {
             var arena = v.Source?.Arena;
             bool want = arena != null && arena.Place == "sengoku" && Profile.Forest && ShowcaseForest.Available;
-            string made = want ? JsonUtility.ToJson(ForestLook) + "|" + arena.HalfX + "|" + arena.HalfZ : "";
+            string made = want ? JsonUtility.ToJson(ForestLook) + "|" + arena.HalfX + "|" + arena.HalfZ + "|" + _clear.Count : "";
             if (made == _forestMade && (_forest != null) == want) return;
             _forest?.Destroy(); _forest = null;
             _forestMade = made;
             if (!want) return;
-            _forest = new ShowcaseForest(transform, v, ForestLook, GroundAt);
+            Vector4 way = Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.SunDir);
+            _forest = new ShowcaseForest(transform, v, ForestLook, GroundAt, _clear, new Vector3(way.x, way.y, -way.z));
             Debug.Log("[showcase] the wood: " + _forest.Trees + " trees, " + _forest.Plants + " plants under them, " + _forest.Tufts + " tufts of grass, " + _forest.Triangles + " triangles");
         }
 
@@ -660,7 +663,8 @@ namespace Hacs.Viewer.Showcase
             }
             // (air too thin to see a shaft in over the march: not drawn)
             if (air.Extinction * air.Reach < 0.02f) return;
-            Color sky = RenderSettings.ambientSkyColor * 0.6f + RenderSettings.ambientEquatorColor * 0.4f;
+            // (F4: the mist's own light in the shade is the look's fog colour, as the eye sees it: linear here)
+            Color sky = l.FogColour.linear;
             _volumetric.Set(air, sun, sky, GroundAt(camera.transform.position), Profile.VolumetricStrength);
             _volumetric.Enqueue(camera);
         }
@@ -884,6 +888,9 @@ namespace Hacs.Viewer.Showcase
             cut.HalfX = viewer.Source.Arena.HalfX;
             cut.HalfZ = viewer.Source.Arena.HalfZ;
             SetCut(cut);
+            _clear.Clear();
+            for (float t = 0; t < cut.ClipSeconds; t += 0.2f) _clear.Add(cut.Camera(t, 1f / 30f).Eye);
+            StandForest(viewer);
             return cut;
         }
 

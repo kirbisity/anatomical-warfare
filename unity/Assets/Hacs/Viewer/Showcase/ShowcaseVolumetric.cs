@@ -14,7 +14,7 @@ namespace Hacs.Viewer.Showcase
     /// </summary>
     public sealed class ShowcaseVolumetric
     {
-        private static readonly int AirId = Shader.PropertyToID("_HacsVolAir"), LightId = Shader.PropertyToID("_HacsVolLight"), SkyId = Shader.PropertyToID("_HacsVolSky"), MarchId = Shader.PropertyToID("_HacsVolMarch");
+        private static readonly int AirId = Shader.PropertyToID("_HacsVolAir"), LightId = Shader.PropertyToID("_HacsVolLight"), SkyId = Shader.PropertyToID("_HacsVolSky"), MarchId = Shader.PropertyToID("_HacsVolMarch"), WispId = Shader.PropertyToID("_HacsVolWisp");
 
         private readonly Material _material;
         private readonly LightPass _pass;
@@ -37,6 +37,7 @@ namespace Hacs.Viewer.Showcase
             _material.SetVector(AirId, new Vector4(air.Extinction, air.Height, ground, air.Forward));
             _material.SetVector(LightId, new Vector4(s.r * air.Sun * strength, s.g * air.Sun * strength, s.b * air.Sun * strength, air.Dims));
             _material.SetVector(SkyId, new Vector4(sky.r * air.Sky * strength, sky.g * air.Sky * strength, sky.b * air.Sky * strength, air.Steps));
+            _material.SetVector(WispId, new Vector4(air.Even, air.Wisp, Mathf.Max(0.001f, air.WispScale), Shader.GetGlobalVector("_HacsWind").y));
             _material.SetVector(MarchId, new Vector4(air.Reach, _frame++ % 64, air.SkyShare, air.Shade));
         }
 
@@ -112,5 +113,7 @@ namespace Hacs.Viewer.Showcase
         public float Dims;
         /// <summary>The farthest the march goes (m), its steps, the sky's share of it, and the share of the sun the scene's own haze already lights the air with (the march adds the difference).</summary>
         public float Reach, Steps, SkyShare, Shade;
+        /// <summary>F4: the share of the sun's light scattered evenly to every side (a shaft seen from its side still shows; the rest goes on ahead, <see cref="Forward"/>), and the mist's own unevenness: how much its thickness varies (0 none, 1 from nothing to double) and over what scale (1/m), drifting on the wind.</summary>
+        public float Even, Wisp, WispScale;
     }
 }

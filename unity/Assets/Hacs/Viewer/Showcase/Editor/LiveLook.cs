@@ -232,7 +232,7 @@ namespace Hacs.Viewer.Showcase.Editor
             return "{\"name\":\"" + name + "\",\"mean\":" + F(sum / 255.0 / pixels.Length) + ",\"p1\":" + F(Percentile(0.01f)) + ",\"p5\":" + F(Percentile(0.05f)) + ",\"p50\":" + F(Percentile(0.5f)) + ",\"p95\":" + F(Percentile(0.95f)) + ",\"p99\":" + F(Percentile(0.99f))
                 + ",\"clipped\":" + F(clipped / (double)pixels.Length) + ",\"crushed\":" + F(crushed / (double)pixels.Length)
                 + ",\"rgb\":[" + F(r / 255 / pixels.Length) + "," + F(g / 255 / pixels.Length) + "," + F(b / 255 / pixels.Length) + "]"
-                + ",\"men\":" + F(menLuma) + ",\"round\":" + F(roundLuma) + ",\"menContrast\":" + F(menLuma - roundLuma) + "}\n";
+                + ",\"eye\":[" + F(camera.transform.position.x) + "," + F(camera.transform.position.y) + "," + F(camera.transform.position.z) + "]" + ",\"men\":" + F(menLuma) + ",\"round\":" + F(roundLuma) + ",\"menContrast\":" + F(menLuma - roundLuma) + "}\n";
         }
 
         // the frame beside a reference picture (the reference cropped to the frame's shape)
