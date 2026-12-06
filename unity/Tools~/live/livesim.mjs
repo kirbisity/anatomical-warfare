@@ -27,6 +27,7 @@ import { loadPad } from './pad.mjs';
 import { feelRecord } from './feel.mjs';
 import { lookBlow, lookPlayer } from './look.mjs';
 import { createLiveSound } from '../audio/livesound.mjs';
+import { BATTLES, battleSetup } from './battles.mjs';
 
 // (slice V1: the sound's feed for Unity, V1-audio's: the ear in, packet 0x8d out; inert to the sim)
 const sound = createLiveSound();
@@ -78,6 +79,13 @@ const NAMED = {
     place: 'colosseum',
   }),
 };
+// (Slice P1: the set battles, battles.mjs: the page's Battle Mode setup of the battle, its cast drawn from the seed.)
+for (const [name, battle] of Object.entries(BATTLES)) {
+  NAMED[name] = (seed) => {
+    const made = battleSetup(battle.scenario, seed ?? battle.seed);
+    return { setup: made.setup, title: made.title, key: name, place: made.place };
+  };
+}
 
 // ---- Output: a tick's packets gathered and written at once -------------------------------------------------------------------------
 

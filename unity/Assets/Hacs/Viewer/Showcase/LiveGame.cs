@@ -43,6 +43,7 @@ namespace Hacs.Viewer.Showcase
             live.PlayAs = playAs;
             Hacs.Viewer.Audio.HacsAudio.Attach(live.Viewer, () => live.Pad.Played ? live.Pad.Player : -1, duel.Seed);
             director.Hud.Game = true;
+            director.Hud.Sides = new[] { duel.Red, duel.Blue };
             Configure?.Invoke(live);
             director.Hud.MenuRequested = Menu;
             Debug.Log("[game] " + duel.Key + ", seed " + duel.Seed + ", " + (playAs < 0 ? "watched" : "playing the " + (playAs == 0 ? "red" : "blue") + " corner"));

@@ -12,11 +12,15 @@ namespace Hacs.Menu
         public string Key, Fight, Title, Kicker, Note, Red, Blue, Why;
         public int Seed;
         public bool Live = true;
+        /// <summary>A battle (slice P1): more than one man a side; the HUD shows each side's strength, and the proof runs to <see cref="ProofStep"/>.</summary>
+        public bool Battle;
+        /// <summary>The step the player's proof lets the bout run past, so its recording holds the world's hash there (the duels' replays end by 1200).</summary>
+        public int ProofStep = 1200;
     }
 
     public static class Duels
     {
-        /// <summary>The duels in the order the screen shows them: the forest flagship, the Colosseum flagship, then Sekigahara, the battle, which the live path cannot run yet.</summary>
+        /// <summary>The bouts in the order the screen shows them: the forest flagship, the Colosseum flagship, Pyongyang (the third flagship, a battle), then Sekigahara, which is not offered yet.</summary>
         public static readonly IReadOnlyList<Duel> All = new[]
         {
             new Duel
@@ -32,6 +36,15 @@ namespace Hacs.Menu
                 Title = "Duel in the Colosseum", Kicker = "DUEL · 2 MEN",
                 Note = "A murmillo against a retiarius, on the sand under the awning.",
                 Red = "Murmillo", Blue = "Retiarius",
+            },
+            // (Slice P1, the third flagship: Pyongyang as Battle Mode sets it up, its cast drawn from seed 1593: Tools~/live/battles.mjs; the world's hash at step
+            // 3600 is 27d7e71f, battle-check.mjs.)
+            new Duel
+            {
+                Key = "battle-pyongyang", Fight = "battle-pyongyang", Seed = 1593, Battle = true, ProofStep = 3600,
+                Title = "Pyongyang, 1593", Kicker = "BATTLE · 74 MEN",
+                Note = "The Ming army storms the city held by Konishi: thirty-seven a side, horse on the flank, guns and bows behind.",
+                Red = "Ming", Blue = "Japanese",
             },
             new Duel
             {

@@ -9,6 +9,7 @@ unity/Tools~/horserecord.mjs
 unity/Tools~/horsetackrecord.mjs
 unity/Tools~/hrpl.mjs
 unity/Tools~/impactrecord.mjs
+unity/Tools~/live/battles.mjs
 unity/Tools~/live/feel.mjs
 unity/Tools~/live/look.mjs
 unity/Tools~/live/livesim.mjs

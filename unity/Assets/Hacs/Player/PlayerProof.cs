@@ -259,7 +259,7 @@ namespace Hacs.Player
             double nextMemory = began + 10, shotAt = began + 8, nextStill = began + 0.2;
             int stills = 0;
             bool shot = _stillEvery > 0;
-            while (live.Failure == null && !(live.Shown?.Banner != null && !string.IsNullOrEmpty(live.Shown.Banner.text)))
+            while (live.Failure == null && !(live.Shown?.Banner != null && (live.Shown.Banner.battle || !string.IsNullOrEmpty(live.Shown.Banner.text))))
             {
                 double now = Time.realtimeSinceStartupAsDouble;
                 if (now - began > 300) throw new TimeoutException("the bout did not reach its banner in 300 s");
@@ -270,6 +270,7 @@ namespace Hacs.Player
                 if (director.Hud != null)
                 {
                     if (director.Hud.Bleeding[0] || director.Hud.Bleeding[1]) _bleedingSeen++;
+                    if (duel.Battle && now >= nextMemory) Line("the sides standing: " + director.Hud.Sides[0] + " " + director.Hud.Standing[0] + "/" + director.Hud.Strength[0] + ", " + director.Hud.Sides[1] + " " + director.Hud.Standing[1] + "/" + director.Hud.Strength[1]);
                     Hacs.Viewer.Showcase.LiveScreenFx fx = director.Hud.Fx;
                     if (fx != null) { _liftedSeen += fx.IconsLifted; _perilSeen += fx.PerilsNow; _executeSeen += fx.ExecutesNow; _fadeMost = Mathf.Max(_fadeMost, fx.FadeNow); }
                 }
@@ -308,7 +309,7 @@ namespace Hacs.Player
 
             // the replay's length (replay.mjs: duel-colosseum 1140 steps, hash eef58a47; duel-sengoku 900, 7bb1a04c): the bout is let run past it, as the sidecar goes on stepping
             // after the verdict, so that its recording holds the world's hash at that step
-            yield return Until(() => live.Failure != null || live.Shown.Status.Frames > 1200, 90, "step 1200 of the bout");
+            yield return Until(() => live.Failure != null || live.Shown.Status.Frames > duel.ProofStep, 90 + duel.ProofStep / 20, "step " + duel.ProofStep + " of the bout");
             if (live.Failure != null) throw new InvalidOperationException(live.Failure);
             Line("the bout has run " + live.Shown.Status.Frames + " frames; stopping it");
 

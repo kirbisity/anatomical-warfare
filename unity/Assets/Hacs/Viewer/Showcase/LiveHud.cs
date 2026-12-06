@@ -242,7 +242,9 @@ namespace Hacs.Viewer.Showcase
 
             LiveStatus status = bout.Status;
             _clock.text = Clock(status.Time);
-            for (int i = 0; i < 2 && i < status.Men.Length && i < bout.FighterCount; i++) Paint(_cards[i], bout, status, i);
+            // (slice P1: a battle's two cards are its two sides: the side's name, its men standing of its men, the bar their share)
+            if (bout.FighterCount > 2) { for (int corner = 0; corner < 2; corner++) PaintSide(_cards[corner], bout, status, corner); }
+            else for (int i = 0; i < 2 && i < status.Men.Length && i < bout.FighterCount; i++) Paint(_cards[i], bout, status, i);
             if (played && _keysFor != Watch.Sim?.KeyMapJson) FillKeys(Watch.Sim?.KeyMapJson);
 
             // the lock-on's name over the man it is on
@@ -266,14 +268,46 @@ namespace Hacs.Viewer.Showcase
             Show(_lock, locked);
 
             LiveBanner banner = bout.Banner;
-            bool ended = banner != null && !string.IsNullOrEmpty(banner.text) && !Watch.MomentPlaying;   // (main.js: the result waits for the moment playing out)
-            if (ended) _bannerText.text = banner.text.ToUpperInvariant();
+            // (slice P1: a battle's banner has no line of its own, main.js 1503: the page shows its summary there, which is a later slice; until then the side that won)
+            string line = banner == null ? null : !string.IsNullOrEmpty(banner.text) ? banner.text : banner.battle ? SideName(banner.winner == "blue" ? 1 : 0) + " win the field" : null;
+            bool ended = !string.IsNullOrEmpty(line) && !Watch.MomentPlaying;   // (main.js: the result waits for the moment playing out)
+            if (ended) _bannerText.text = line.ToUpperInvariant();
             Show(_banner, ended);
         }
 
         /// <summary>Slice V2: whose health bar bleeds now, and the pulse of its edge (0..1): the tests and the proof read them.</summary>
         public readonly bool[] Bleeding = new bool[2];
         public float BleedPulse;
+
+        /// <summary>Slice P1: the sides' names for a battle's cards (the menu's; "Red" and "Blue" without).</summary>
+        public string[] Sides = { "Red", "Blue" };
+        /// <summary>Slice P1: each side's men standing and its men, as the cards last showed them (the tests and the proof read them).</summary>
+        public readonly int[] Standing = new int[2], Strength = new int[2];
+        private string SideName(int corner) => Sides != null && corner < Sides.Length && !string.IsNullOrEmpty(Sides[corner]) ? Sides[corner] : corner == 0 ? "Red" : "Blue";
+
+        // A battle's card: its side's men standing (the status's state 0) of all its men.
+        private void PaintSide(Card card, LiveJsFrames bout, LiveStatus status, int corner)
+        {
+            int all = 0, up = 0;
+            for (int i = 0; i < status.Men.Length && i < bout.FighterCount; i++)
+            {
+                if (bout.Fighter(i).Corner != corner) continue;
+                all++;
+                if (status.Men[i].State == 0) up++;
+            }
+            Standing[corner] = up; Strength[corner] = all;
+            float share = all > 0 ? (float)up / all : 0f;
+            card.Name.text = SideName(corner).ToUpperInvariant();
+            card.Kd.text = up + " / " + all;
+            card.Health.style.width = Length.Percent(Mathf.Round(share * 100));
+            card.Health.Share = share;
+            card.Due.style.display = DisplayStyle.None;
+            card.Stamina.style.width = Length.Percent(0);
+            card.StaminaBar.EnableInClassList("overdrawn", false);
+            card.Debt.style.display = DisplayStyle.None;
+            if (card.You != null) card.You.style.display = DisplayStyle.None;
+            Bleeding[corner] = false;
+        }
 
         private void Paint(Card card, LiveJsFrames bout, LiveStatus status, int i)
         {
