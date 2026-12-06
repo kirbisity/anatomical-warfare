@@ -938,6 +938,7 @@ namespace Hacs.Viewer.Showcase
             LiveShot(v);
             Meter(v.ViewCamera, _snapShot);
             PlaceShot(v);
+            PlaceStation(v);
             LiveFx(v);
             Breathe(v.ViewCamera);
             FrameCost.Lap("camera+fx");
@@ -956,6 +957,37 @@ namespace Hacs.Viewer.Showcase
             // (slice V2: the page's small effects the frames alone do not give: the sweat off a blow, the blood on the blade, the blades' glints, the mist and the art's gleam and burst)
             _artBlood ??= (at, way, count, speed) => BloodFx?.Player?.Blood.Spawn(at[0], at[1], at[2], way[0], way[1], way[2], count, speed);
             Extras?.Update(v, Live, sun, ImpactFx, _artBlood);
+        }
+
+        /// <summary>The proof's camera stations for a large battle (slice P1b, Menu/Core/Duels.cs ProofStation): set, the watch's camera stands at them and its view is theirs.</summary>
+        public global::Hacs.Menu.ProofStation[] Stations;
+
+        // (the station of the frame drawn, so the picture is what the sim was handed for that step)
+        private void PlaceStation(BattleViewer v)
+        {
+            if (Stations == null || Stations.Length == 0 || v.Drawn == null) return;
+            global::Hacs.Menu.ProofStation s = global::Hacs.Menu.ProofStation.For(Stations, v.Drawn.Frame);
+            if (s == null) return;
+            Camera camera = v.ViewCamera;
+            var eye = new Vector3((float)s.Eye[0], (float)s.Eye[1], (float)-s.Eye[2]);
+            _aim = new Vector3((float)s.At[0], (float)s.At[1], (float)-s.At[2]);
+            camera.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(_aim - eye, Vector3.up));
+            camera.fieldOfView = s.Fov;
+            if (_dof != null) _dof.focusDistance.Override(Vector3.Distance(eye, _aim));
+        }
+
+        /// <summary>
+        /// The watch's camera view for the sim (slice P1b; main.js cameraView): a tick's `watch` field. With stations, the station of <paramref name="step"/>; else where
+        /// the camera stands and what the shot aims at, the half-width from its lens and the screen's shape.
+        /// </summary>
+        public string WatchViewAt(int step)
+        {
+            if (Stations != null && Stations.Length > 0) return global::Hacs.Menu.ProofStation.For(Stations, step)?.WatchJson();
+            Camera camera = viewer != null ? viewer.ViewCamera : null;
+            if (camera == null) return null;
+            Vector3 eye = camera.transform.position;
+            double half = Math.Atan(Math.Tan(camera.fieldOfView / 2 * Math.PI / 180) * camera.aspect);
+            return global::Hacs.Menu.Duels.WatchJson(eye.x, -eye.z, _aim.x, -_aim.z, half);
         }
 
         private void PlaceShot(BattleViewer v)

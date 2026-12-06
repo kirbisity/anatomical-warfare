@@ -27,7 +27,7 @@ import { loadPad } from './pad.mjs';
 import { feelRecord } from './feel.mjs';
 import { lookBlow, lookPlayer } from './look.mjs';
 import { createLiveSound } from '../audio/livesound.mjs';
-import { BATTLES, battleSetup } from './battles.mjs';
+import { BATTLES, namedBattle } from './battles.mjs';
 
 // (slice V1: the sound's feed for Unity, V1-audio's: the ear in, packet 0x8d out; inert to the sim)
 const sound = createLiveSound();
@@ -39,6 +39,7 @@ const { newOrders } = await import('../../../src/control.js');
 const { judgeBattle } = await import('../../../src/battleend.js');
 const { SIM_WORKER } = await import('../../../src/simworker.js');
 const { SIM_HOST } = await import('../../../src/simhost.js');
+const { tableOn } = await import('../../../src/tableduel.js');
 const { bloodMl, bleedingFast } = await import('../../../src/maiming.js');
 const { hurtShare, hurtDueShare } = await import('../../../src/ai.js');
 const { collapseAt, concussionCapacity } = await import('../../../src/physics.js');
@@ -82,7 +83,7 @@ const NAMED = {
 // (Slice P1: the set battles, battles.mjs: the page's Battle Mode setup of the battle, its cast drawn from the seed.)
 for (const [name, battle] of Object.entries(BATTLES)) {
   NAMED[name] = (seed) => {
-    const made = battleSetup(battle.scenario, seed ?? battle.seed);
+    const made = namedBattle(name, seed);
     return { setup: made.setup, title: made.title, key: name, place: made.place };
   };
 }
@@ -129,10 +130,11 @@ function start(request) {
   const orders = Object.assign(newOrders(), request.orders ?? {});
   const command = Object.assign(sim.newCommand(), { mode: setup.mode ?? null }, commandPatch(request.command));
   const recorder = sim.createRecorder(setup, { orders: () => orders, world, hashEvery: request.hashEvery ?? 60 });
-  const encoder = createEncoder(S, world, { title, key, place, live: true });
+  // (slice P1b: a battle's crowd colourings carry a base record each, for their kit: hrpl.mjs `kit`; a duel's men are all drawn in full, so it changes nothing there)
+  const encoder = createEncoder(S, world, { title, key, place, live: true, kit: true });
   const wounds = woundLog(world, bloodMl, { keep: false });
   bouts += 1;
-  bout = { number: bouts, setup, world, orders, command, recorder, encoder, wounds, accumulator: 0, frames: 0, feelSeen: 0, key: false, sent: { weapons: 0, shields: 0, kinds: 0, texts: 1 }, lost: world.fighters.map(() => NaN) };
+  bout = { number: bouts, setup, world, orders, command, recorder, encoder, wounds, accumulator: 0, frames: 0, feelSeen: 0, key: false, sent: { weapons: 0, shields: 0, kinds: 0, texts: 1 }, lost: world.fighters.map(() => NaN), ticks: [] };
   // (the page's keyboard on this bout: pad.mjs, its actions recorded as the tick's are)
   bout.pad = createPad({ world, orders, player: () => bout.command.player, act });
   // ready: the bout's number, the world's hash as made (sim.js worldHash), its men, the step
@@ -154,6 +156,13 @@ function start(request) {
   const started = performance.now();
   emitFrame();
   status(0, false, started, 0, performance.now() - started);
+}
+
+/** The camera's view from where it stands and what it looks at (main.js cameraView and floorAxes). */
+function watchView(given) {
+  const look = [given.at[0] - given.eye[0], given.at[1] - given.eye[1]];
+  const length = Math.hypot(look[0], look[1]) || 1;
+  return { eye: [given.eye[0], given.eye[1]], ahead: [look[0] / length, look[1] / length], half: given.half, at: [given.at[0], given.at[1]] };
 }
 
 /** A tick's command patch: its fields over the command (`detailShare: null` is undefined, as replayRecording reads a recording's). */
@@ -206,9 +215,15 @@ function tick(payload) {
   if (json.blur) pad.blur();
   // (the command as main.js boutCommand makes it for this tick's steps: the view, the stick and the walk from the keys, with a man played)
   if (pad.engaged) Object.assign(bout.command, pad.command(realNow) ?? { view: null, stick: null, walk: null });
+  // (Slice P1b: a watched large battle is handed the camera's view too, as main.js boutCommand hands it (`me || tableOn(world) ? cameraView() : null`):
+  // its far tiers go by what is watched, tableduel.js watchPlace. `watch` is { eye: [x, z], at: [x, z], half }, the way it looks made as main.js floorAxes.)
+  if (json.watch && !pad.engaged && tableOn(world)) bout.command.view = watchView(json.watch);
   if (flags & TICK_FLAG.keyframe) bout.key = true;
-  bout.accumulator += Math.min(SIM_HOST.mostOwed, Math.max(0, dt * speed));
-  const due = Math.min(SIM_WORKER.mostSteps, Math.floor(bout.accumulator / sim.SIM_STEP));
+  // (Slice P1b: `steps` is a tick of exactly so many steps, whatever the seconds, the budget or the pace: the proof's lockstep (one step a tick is the
+  // page at a steady 60 frames a second, judged after each step) and a recording's own schedule fought again (battle-check.mjs --replay).)
+  const exact = Number.isInteger(json.steps) && json.steps >= 0;
+  if (!exact) bout.accumulator += Math.min(SIM_HOST.mostOwed, Math.max(0, dt * speed));
+  const due = exact ? json.steps : Math.min(SIM_WORKER.mostSteps, Math.floor(bout.accumulator / sim.SIM_STEP));
   let steps = 0;
   let cut = false;
   let simMs = 0;
@@ -218,13 +233,13 @@ function tick(payload) {
     recorder.step(bout.command);
     sim.stepSim(world, bout.command, orders);
     recorder.stepDone(world);
-    bout.accumulator -= sim.SIM_STEP;
+    if (!exact) bout.accumulator -= sim.SIM_STEP;
     const stepped = performance.now();
     emitFrame();
     simMs += stepped - before;
     recMs += performance.now() - stepped;
     // (simworker.js: past the budget the time left is dropped, so a fight that cannot keep up runs slower than real time)
-    if (performance.now() - started > SIM_WORKER.budgetMs) {
+    if (!exact && performance.now() - started > SIM_WORKER.budgetMs) {
       steps += 1;
       cut = true;
       bout.accumulator = Math.min(bout.accumulator, sim.SIM_STEP * 0.999);
@@ -233,6 +248,7 @@ function tick(payload) {
   }
   // (A battle decided as the page decides it after a tick: battleend.js, the verdict then the world's.)
   if (!world.stage) judgeBattle(world);
+  bout.ticks.push(steps);
   feelPacket(world);
   lookPacket(world);
   textPacket(out, sound.kind, sound.packet(world));
@@ -412,7 +428,9 @@ function status(steps, cut, started, simMs, recMs) {
 function finish() {
   const done = bout;
   bout = null;
-  textPacket(out, OUT.recording, JSON.stringify(done.recorder.finish(done.world)));
+  // (Slice P1b: `ticks` is the steps each tick made, in order: a battle is judged after a tick (battleend.js), so its fight is the steps and where the ticks fell;
+  // battle-check.mjs --replay fights the recording again on that schedule. sim.js replayRecording does not read it.)
+  textPacket(out, OUT.recording, JSON.stringify({ ...done.recorder.finish(done.world), ticks: done.ticks }));
 }
 
 // ---- The loop ---------------------------------------------------------------------------------------------------------------------

@@ -38,12 +38,16 @@ namespace Hacs.Viewer.Showcase
             Duel duel = LiveLaunch.Take(out int playAs);
             if (duel == null) return null;
             Started = duel;
+            // (slice P1b: a battle's men stand in their kit)
+            BodyRenderer.DressCrowd = duel.Battle;
             LiveWatch live = director.WatchLive(true, duel.Fight, duel.Seed);
             live.Game = true;
             live.PlayAs = playAs;
             Hacs.Viewer.Audio.HacsAudio.Attach(live.Viewer, () => live.Pad.Played ? live.Pad.Player : -1, duel.Seed);
             director.Hud.Game = true;
             director.Hud.Sides = new[] { duel.Red, duel.Blue };
+            // (slice P1b: a battle's watch hands the sim the camera's view, as the page's does)
+            if (duel.Battle) live.WatchView = director.WatchViewAt;
             Configure?.Invoke(live);
             director.Hud.MenuRequested = Menu;
             Debug.Log("[game] " + duel.Key + ", seed " + duel.Seed + ", " + (playAs < 0 ? "watched" : "playing the " + (playAs == 0 ? "red" : "blue") + " corner"));

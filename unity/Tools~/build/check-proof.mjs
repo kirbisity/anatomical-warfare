@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const PINS = { 'duel-colosseum': { step: 1140, hash: 'eef58a47' }, 'duel-sengoku': { step: 900, hash: '7bb1a04c' }, 'battle-pyongyang': { step: 3600, hash: '27d7e71f' } };
+const PINS = { 'duel-colosseum': { step: 1140, hash: 'eef58a47' }, 'duel-sengoku': { step: 900, hash: '7bb1a04c' }, 'battle-pyongyang': { step: 3600, hash: 'aa5fdf00' }, 'battle-pyongyang-walls': { step: 3600, hash: 'WALLS_HASH' } };
 const [dir, fight = 'duel-colosseum'] = process.argv.slice(2);
 if (!dir) { console.error('usage: node check-proof.mjs <proof dir> [duel-colosseum|duel-sengoku]'); process.exit(2); }
 const pin = PINS[fight];

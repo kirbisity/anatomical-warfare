@@ -24,6 +24,18 @@ namespace Hacs.Viewer
         public bool Lockstep;
         /// <summary>Seconds a frame (0: the frame's real time). With it the clock starts half a step in, so that each tick steps the same whole number of steps.</summary>
         public float FixedDt;
+        /// <summary>
+        /// The proof's stepping (slice P1b): every tick sent makes exactly one step, whatever the frame's seconds, the pace or the sidecar's budget (livesim.mjs `steps`).
+        /// A battle is judged after a tick, so this is the page at a steady 60 frames a second, the same fight on any machine. The picture does not wait for the tick.
+        /// </summary>
+        public bool ProofLock;
+        /// <summary>
+        /// A watched bout's camera view for the step about to be made, as a tick's `watch` field (Duels.WatchJson), or null: the page hands a large battle its camera's
+        /// view with nobody played (main.js boutCommand), and the sidecar reads it only there.
+        /// </summary>
+        public Func<int, string> WatchView;
+        /// <summary>The steps asked for by the proof's ticks so far (the step the next tick makes, from 0).</summary>
+        public int ProofSteps { get; private set; }
 
         /// <summary>The live game (slice LS5): started from the menu, so the viewer's and this watch's own panels stay away (the HUD has the controls) and the bout is picked (PlayAs) before it begins.</summary>
         public bool Game;
@@ -110,7 +122,11 @@ namespace Hacs.Viewer
                 }
                 double keyAt = Pad.Keys.OldestPending;
                 int statuses = Shown.Statuses;
-                bool sent = Pad.Tick(Sim, dt, speed, now);
+                string extra = !Pad.Played ? WatchView?.Invoke(ProofSteps) : null;
+                bool one = ProofLock && speed > 0;
+                if (one) extra = (extra != null ? extra + "," : "") + "\"steps\":1";
+                bool sent = Pad.Tick(Sim, dt, speed, now, extra);
+                if (sent && one) ProofSteps++;
                 if (sent && !double.IsNaN(keyAt) && double.IsNaN(_keyAt)) { _keyAt = keyAt; _awaitStatuses = statuses + 1; }
                 if (sent && Lockstep && !Sim.WaitStatus(5000) && Sim.Failure == null) UnityEngine.Debug.LogError("[live] a tick's answer took over 5 s");
                 if (sent && Lockstep) Sim.Pump();
@@ -154,6 +170,7 @@ namespace Hacs.Viewer
             if (Pad.Played) PlayAs = Pad.Player;
             Pad.Begin(PlayAs);
             Feel.Reset();
+            ProofSteps = 0;
             _keyAt = double.NaN;
             Sim.StartBout(PlayAs >= 0 ? "{\"fight\":\"" + Fight + "\",\"seed\":" + seed + ",\"command\":{\"player\":" + PlayAs + "}}" : "{\"fight\":\"" + Fight + "\",\"seed\":" + seed + "}");
         }

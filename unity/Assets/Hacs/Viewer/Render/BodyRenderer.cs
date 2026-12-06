@@ -151,6 +151,8 @@ namespace Hacs.Viewer
             _softSwing = n <= 2;
             _windPlace = null;
             Vertices = 0;
+            CrowdKits = 0;
+            CrowdKitNotes.Clear();
             bool crowded = CrowdLod.Crowded(n);
             int redLead = CrowdLod.LeadOf(source, 0), blueLead = CrowdLod.LeadOf(source, 1);
             var skins = new List<Skin>();
@@ -203,6 +205,9 @@ namespace Hacs.Viewer
                 else
                 {
                     int template = info.Template >= 0 && info.Template < n && source.Fighter(info.Template).Body != null ? info.Template : i;
+                    // (slice P1b: in its kit a crowd is grouped by its colouring, the men of one look: the first of them carries the base record his kit is built on)
+                    int look = KitOf(source, i);
+                    if (look >= 0) template = look;
                     if (!templates.TryGetValue(template, out skin))
                     {
                         FighterInfo of = source.Fighter(template);
@@ -211,10 +216,34 @@ namespace Hacs.Viewer
                         FarMesh far = FarBody.Build(crowdSkin, colour);
                         skin = skins.Count;
                         templates.Add(template, skin);
-                        templateMeshes.Add(template, crowdSkin);
-                        skins.Add(new Skin { Near = BodyMeshes.Of(crowdSkin, of.Name + " (crowd)"), Far = BodyMeshes.Of(far, of.Name + " (far)") });
+                        // (slice P1b, the men's kit: a battle's men are drawn near in their template's kit, the lofted armour over the base body made once a template as a
+                        // lead's is, and stretched to each man as the bare crowd skin is; the page bakes a crowd's kit into its templates the same way (crowdview.js))
+                        ArmourSkin kit = null;
+                        LoftMesh kitBody = null;
+                        if (DressCrowd && _armourShader != null && of.Body.Base != null)
+                        {
+                            BaseRig kitRig = BaseRig.Shared()?[of.Body.Has(BodyRecord.Female) ? 1 : 0];
+                            if (kitRig != null)
+                            {
+                                kit = ArmourFor(of, kitRig, out string kitNote, ahead?[template]);
+                                if (kit != null) kitBody = BaseBody.Build(of.Body, kitRig);
+                                else if (kitNote != null) CrowdKitNotes.Add(of.Name + ": " + kitNote);
+                            }
+                        }
+                        if (kit != null)
+                        {
+                            templateMeshes.Add(template, kitBody);
+                            skins.Add(new Skin { Near = kit.Split.Mesh, Materials = kit.Materials, Far = BodyMeshes.Of(far, of.Name + " (far)") });
+                            Vertices += kit.Vertices + far.Vertices;
+                            CrowdKits++;
+                        }
+                        else
+                        {
+                            templateMeshes.Add(template, crowdSkin);
+                            skins.Add(new Skin { Near = BodyMeshes.Of(crowdSkin, of.Name + " (crowd)"), Far = BodyMeshes.Of(far, of.Name + " (far)") });
+                            Vertices += crowdSkin.Vertices + far.Vertices;
+                        }
                         men.Add(new List<int>());
-                        Vertices += crowdSkin.Vertices + far.Vertices;
                     }
                     LoftMesh shared = templateMeshes[template];
                     man.Rig.BoneFrames(Rig.BindPoints(body), ownFrames);
@@ -267,6 +296,23 @@ namespace Hacs.Viewer
             }
         }
 
+        /// <summary>Slice P1b: a crowd's men drawn near in their template's kit (the lofted armour), not the bare crowd skin. Off: as before (the tests' crowds, the recorded fights).</summary>
+        public static bool DressCrowd;
+        /// <summary>The crowd templates drawn in their kit by the last <see cref="Build"/>, and those the armour pipeline would not make, with why.</summary>
+        public int CrowdKits { get; private set; }
+        public readonly List<string> CrowdKitNotes = new List<string>();
+        private static readonly Vector4[] NoSwing = new Vector4[Rig.BoneCount];
+
+        /// <summary>The man whose kit crowd man <paramref name="i"/> is drawn in: the first of his colouring, where the record gives that man a base record and a dress; else -1 (the bare crowd skin).</summary>
+        private static int KitOf(IFrameSource source, int i)
+        {
+            if (!DressCrowd) return -1;
+            int n = source.FighterCount, look = source.Fighter(i).Colouring;
+            if (look < 0 || look >= n) return -1;
+            FighterInfo of = source.Fighter(look);
+            return of.Body?.Base != null && of.Dress != null ? look : -1;
+        }
+
         /// <summary>Whether <see cref="Build"/> makes the men's armour on worker threads (the same arrays, a test compares; false: on this thread, as before).</summary>
         public static bool ParallelArmour = true;
 
@@ -282,11 +328,18 @@ namespace Hacs.Viewer
             if (rigs == null) return null;
             int n = source.FighterCount;
             Task<FitFinal>[] tasks = null;
+            // (slice P1b: with a crowd in its kit, the templates' armour is made ahead too)
+            bool[] isTemplate = null;
+            if (crowded && DressCrowd)
+            {
+                isTemplate = new bool[n];
+                for (int i = 0; i < n; i++) if (source.Fighter(i).Body != null && i != redLead && i != blueLead && KitOf(source, i) is int look && look >= 0) isTemplate[look] = true;
+            }
             for (int i = 0; i < n; i++)
             {
                 FighterInfo info = source.Fighter(i);
                 BodyRecord body = info.Body;
-                if (body?.Base == null || info.Dress == null || (crowded && i != redLead && i != blueLead)) continue;
+                if (body?.Base == null || info.Dress == null || (crowded && i != redLead && i != blueLead && !(isTemplate != null && isTemplate[i]))) continue;
                 ArmourDress dress;
                 try { dress = ArmourPipeline.DressOf(info.Dress); }
                 catch (NotSupportedException) { continue; }
@@ -477,12 +530,14 @@ namespace Hacs.Viewer
                 else
                 {
                     // an armoured lead (his skin is his alone): his swing, and a call a part
+                    // (slice P1b: a crowd template's kit is many men's: its cloth hangs still, as the page's baked crowd's does)
                     Man man = _men[skin.Men[0]];
-                    _block.SetVectorArray(SwingId, man.SwingRows);
-                    _block.SetVectorArray(HemId, man.HemRows);
-                    _block.SetFloat(ClockId, (float)man.Sway.Clock);
-                    _block.SetFloat(SoftId, (float)man.Sway.Soft);
-                    _block.SetFloat(WetId, (float)man.Sway.Wet);
+                    bool swings = man.Sway != null;
+                    _block.SetVectorArray(SwingId, swings ? man.SwingRows : NoSwing);
+                    _block.SetVectorArray(HemId, swings ? man.HemRows : NoSwing);
+                    _block.SetFloat(ClockId, swings ? (float)man.Sway.Clock : 0f);
+                    _block.SetFloat(SoftId, swings ? (float)man.Sway.Soft : 0f);
+                    _block.SetFloat(WetId, swings ? (float)man.Sway.Wet : 0f);
                     for (int s = 0; s < skin.Materials.Length; s++) Graphics.DrawMeshInstanced(mesh, s, skin.Materials[s], _identity, _count, _block, shadows, true);
                 }
             }

@@ -78,7 +78,7 @@ namespace Hacs.Viewer
         /// One frame's tick out: the keys and the last placed camera's view with it (null JSON while watching and nothing is owed). Returns
         /// <see cref="LiveSim.Tick"/>'s answer; what it could not carry waits for the next.
         /// </summary>
-        public bool Tick(LiveSim sim, double dt, double speed, double now)
+        public bool Tick(LiveSim sim, double dt, double speed, double now, string extra = null)
         {
             if (Played && (Placed || _hasView))
             {
@@ -88,6 +88,8 @@ namespace Hacs.Viewer
             string keys = Keys.Json();
             // (the sound's ear rides the tick: HacsAudio, V1-audio)
             string json = Hacs.Viewer.Audio.HacsAudio.WithEar(keys);
+            // (slice P1b: a watched battle's camera view and the proof's one step a tick ride the tick too: LiveWatch)
+            if (extra != null) json = Hacs.Viewer.Audio.AudioJson.WithField(json, extra);
             bool sent = sim.Tick(dt, speed, now, 0, json);
             if (sent && keys != null) Keys.Sent();
             return sent;

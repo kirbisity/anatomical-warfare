@@ -204,7 +204,7 @@ function arenaOf(world, seed) {
 }
 
 /** The static record of a fighter and (if he rides) his horse; `template` his crowd template (bodyrecord.mjs). */
-function fighterInfo(S, fighter, horse, template, full, colouring, index) {
+function fighterInfo(S, fighter, horse, template, full, colouring, index, kit = false) {
   const { body } = fighter;
   const inputs = body.inputs;
   const look = S.outfitOf(inputs).look ?? {};
@@ -225,7 +225,8 @@ function fighterInfo(S, fighter, horse, template, full, colouring, index) {
     body: bodyRecord(S.bodyRecord, body),
     // (encoded now, as the fight is made: the block is what the man wore at the start, whatever the fight does to his inputs)
     dress: encodeDress(dressRecord(S.dressSource, body)),
-    base: full ? baseRecord(S.baseSource, body) : null,
+    // (slice P1b, `kit`: the first man of a crowd colouring carries his full base record too, so the viewer can build his colouring's kit on it)
+    base: full || (kit && colouring === index) ? baseRecord(S.baseSource, body) : null,
     template,
     // (G9a, v11: a crowd man the first of his crowdKey carries the crowd mesh's record; the rest are cut from his.)
     colouring,
@@ -303,7 +304,7 @@ export function writeEventRecord(out, event) {
  * the spec names one), stride (source steps a frame: 1), live (a delta that does not fit makes the frame a keyframe instead of an error),
  * golden: { frames } (replay.mjs's golden and EXPR log: the sampled frames' integers and the faces' exact numbers) }.
  */
-export function createEncoder(S, world, { title, key, place = undefined, stride = 1, live = false, golden = null }) {
+export function createEncoder(S, world, { title, key, place = undefined, stride = 1, live = false, golden = null, kit = false }) {
   const arena = arenaOf(world, 1);
   // (G8, v5: the place the page draws, for the places the viewer draws as the page does; their features are not recorded then.)
   arena.place = place ?? world.place ?? (world.arena.ring ? 'ring' : '');
@@ -314,7 +315,7 @@ export function createEncoder(S, world, { title, key, place = undefined, stride 
   const templates = crowdTemplates(S.bodyRecord, world.fighters);
   const full = drawnInFull(S.bodyRecord, world.fighters);
   const colourings = crowdColourings(S.bodyRecord, world.fighters);
-  const infos = world.fighters.map((fighter, index) => fighterInfo(S, fighter, horses[index], templates[index], full[index], colourings[index], index));
+  const infos = world.fighters.map((fighter, index) => fighterInfo(S, fighter, horses[index], templates[index], full[index], colourings[index], index, kit));
   // (G5a, v7: each man's FACE record, cast in the page's order: main.js rebuildViews. facerecord.mjs.)
   const leads = new Set(['red', 'blue'].map((corner) => S.bodyRecord.leadOf(world.fighters, corner, 0)?.id));
   const faces = withPageSync(() => faceRecords(S.faceSource, world.fighters, { crowd: world.fighters.length > CROWD_DRAWING, leads }));

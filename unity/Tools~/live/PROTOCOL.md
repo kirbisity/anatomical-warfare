@@ -63,6 +63,12 @@ u8  flags     1: write the next frame as a keyframe (absolute channels)
   recording. The view and the stick are in **JS axes** (x forward, y up, z to the left: Unity's z negated):
   `view: { eye: [x, z], ahead: [x, z], half: rad, at: [x, z] }`;
   `stick: { keys: ['w', ...], axes: { ahead: [x, z], right: [x, z] }, running, throttle }`.
+- `watch` (slice P1b): a watched bout's camera, `{ eye: [x, z], at: [x, z], half: rad }` in JS axes. Read only with nobody played and in a
+  large battle (tableduel.js tableOn), where the page hands the sim its camera's view too (main.js boutCommand); it becomes the command's
+  `view`, its `ahead` made as main.js floorAxes makes it. Anywhere else it is dropped, as the page hands no view there.
+- `steps` (slice P1b): the tick makes exactly this many steps, whatever its seconds, its speed and the budget, and leaves the accumulator
+  alone. The player's proof sends 1 with every tick (lockstep: the battle judged after each step, the page at a steady 60 frames a second);
+  battle-check.mjs `--replay` sends a recording's own `ticks`.
 - `orders`: keys of the player's orders, each a whole value (simworker.js patchOrders), e.g. `{ guard: true }`, `{ lock: 1 }`,
   `{ lock: null }`.
 - `actions`: sim.js SIM_ACTIONS, applied in order before the steps, e.g. `{ kind: 'swing', fighter: 0, move: 'jab', zone: 'head' }`,
@@ -249,6 +255,9 @@ than one man a side) has `battle: true` and no text (its summary is LS5's). The 
 Payload: JSON, sim.js `createRecorder(...).finish(world)`:
 `{ version: 1, setup, steps, hash, stream: [{ o }, { a }, { s }, { h }...] }`. `replayRecording` fights it again headless, and
 `node tools/replay.js <file>` does the same from a file. LS6's instant replay is made from it.
+Beside sim.js's fields it holds `ticks` (slice P1b): the steps each tick made, in order. A battle is judged after a tick, so a battle's fight is
+its steps and where its ticks fell; `node unity/Tools~/live/battle-check.mjs --replay <file>` fights it again on that schedule, each step
+handed the view it was recorded with, and compares every hash.
 
 ### 0x8f error
 

@@ -217,7 +217,17 @@ namespace Hacs.Player
             yield return new WaitForSecondsRealtime(1f);
             if (_play) { Submit(root.Q("mode-red")); yield return new WaitForSecondsRealtime(0.5f); }
             yield return Shot("3-start");
-            if (_play) LiveGame.Configure = watch => watch.Script = LiveKeyScript.KnightCloses();
+            // (slice P1b: a battle's proof is lockstep, one step a tick, and a large battle's camera stands at its stations: the anchor is that fight)
+            LiveGame.Configure = watch =>
+            {
+                if (_play) watch.Script = LiveKeyScript.KnightCloses();
+                if (duel.Battle && !_play)
+                {
+                    watch.ProofLock = true;
+                    var d = Object.FindAnyObjectByType<ShowcaseDirector>();
+                    if (d != null) d.Stations = duel.ProofStations;
+                }
+            };
             Submit(start);
 
             // the bout
@@ -246,6 +256,8 @@ namespace Hacs.Player
             if (live.Failure != null) throw new InvalidOperationException(live.Failure);
             Line("bout started: " + duel.Key + ", seed " + live.Seed + ", sidecar pid " + live.Sim.Pid + ", node " + live.Sim.NodeVersion + ", V8 " + live.Sim.V8Version + ", sidecars running " + LiveSim.Running);
             int pid = live.Sim.Pid;
+            if (duel.Battle && director.Viewer.Bodies != null)
+                Line("the men's kit: " + director.Viewer.Bodies.CrowdKits + " crowd templates drawn in their kit, " + live.Shown.FighterCount + " men; not made: " + (director.Viewer.Bodies.CrowdKitNotes.Count == 0 ? "none" : string.Join("; ", director.Viewer.Bodies.CrowdKitNotes)));
             Memory("bout start");
             // (slice V2: the bout's first drawn frame and what its HUD's clock reads: the page's clock is the world's own time, main.js 2562, and so is this one)
             Line("the HUD's clock at the bout's first frame: '" + (director.Hud != null ? director.Hud.Root.Q<Label>(className: "clock")?.text : null) + "', world time " + (live.Shown.Status?.Time ?? -1).ToString("F3", CultureInfo.InvariantCulture) + " s");
@@ -259,10 +271,14 @@ namespace Hacs.Player
             double nextMemory = began + 10, shotAt = began + 8, nextStill = began + 0.2;
             int stills = 0;
             bool shot = _stillEvery > 0;
-            while (live.Failure == null && !(live.Shown?.Banner != null && (live.Shown.Banner.battle || !string.IsNullOrEmpty(live.Shown.Banner.text))))
+            // (a battle is sampled to its banner or to its proof's step, whichever comes first: the largest is not decided by then, and steps slower than real time)
+            double limit = duel.Battle ? 600 + duel.ProofStep * 0.25 : 300;
+            double paceSum = 0; int paceFrames = 0;
+            while (live.Failure == null && !(live.Shown?.Banner != null && (live.Shown.Banner.battle || !string.IsNullOrEmpty(live.Shown.Banner.text))) && !(duel.Battle && !_play && live.Shown?.Status != null && live.Shown.Status.Frames > duel.ProofStep))
             {
                 double now = Time.realtimeSinceStartupAsDouble;
-                if (now - began > 300) throw new TimeoutException("the bout did not reach its banner in 300 s");
+                paceSum += live.Pace; paceFrames++;
+                if (now - began > limit) throw new TimeoutException("the bout did not reach its banner in " + limit + " s");
                 // (a played bout is measured for 40 s of play: the scripted keys do not see it to its end)
                 if (_play && now - began > 40) break;
                 if (_stillEvery > 0 && now >= nextStill) { nextStill += _stillEvery; _sampling = false; yield return Shot("bout-" + (stills++).ToString("00", CultureInfo.InvariantCulture)); _sampling = true; }
@@ -282,6 +298,8 @@ namespace Hacs.Player
             if (live.Failure != null) throw new InvalidOperationException(live.Failure);
             Line("the bout ran " + (Time.realtimeSinceStartupAsDouble - began).ToString("F1", CultureInfo.InvariantCulture) + " s of the player's time; frame times while it ran: " + Percentiles(_frames));
             LiveStatus status = live.Shown.Status;
+            Line(string.Format(CultureInfo.InvariantCulture, "the fight's pace: {0} ticks sent, {1} frames of the fight in {2:F1} s (world time {3:F2} s: {4:F2}x real time), the feel's pace mean {5:F3}, proof lock {6} ({7} steps asked)",
+                live.Sim.Ticks, status.Frames, Time.realtimeSinceStartupAsDouble - began, status.Time, status.Time / Math.Max(1e-6, Time.realtimeSinceStartupAsDouble - began), paceFrames > 0 ? paceSum / paceFrames : 1, live.ProofLock, live.ProofSteps));
             Line("script time by part, mean/worst ms: " + FrameCost.Summary());
             Line("played: " + live.Played + (live.Played ? " (fighter " + live.Pad.Player + ", scripted keys)" : "") + "; blood on: " + (director.BloodFx != null && director.BloodFx.On) + ", stains " + (director.BloodFx?.Player?.Blood.StainCount ?? -1) + "; icons heard " + live.Feel.IconList.Count);
             Hacs.Viewer.Showcase.Fx.LiveExtras extras = director.Extras;
@@ -297,7 +315,7 @@ namespace Hacs.Player
                 if (LiveSim.Running != 0) throw new InvalidOperationException("the sidecar is not gone at the menu");
                 yield break;
             }
-            Line("banner: '" + live.Shown.Banner.text + "'; the status at the banner: world time " + status.Time.ToString("R", CultureInfo.InvariantCulture) + " s, hash " + status.HashText + ", frames " + status.Frames + ", winner " + status.Winner + " (" + status.How + "), sidecar RSS " + status.Rss.ToString("F0", CultureInfo.InvariantCulture) + " MB, round trip " + live.Sim.RoundTripMs.ToString("F1", CultureInfo.InvariantCulture) + " ms");
+            Line("banner: " + (live.Shown.Banner != null ? "'" + live.Shown.Banner.text + "'" : "none yet") + "; the status at the banner: world time " + status.Time.ToString("R", CultureInfo.InvariantCulture) + " s, hash " + status.HashText + ", frames " + status.Frames + ", winner " + status.Winner + " (" + status.How + "), sidecar RSS " + status.Rss.ToString("F0", CultureInfo.InvariantCulture) + " MB, round trip " + live.Sim.RoundTripMs.ToString("F1", CultureInfo.InvariantCulture) + " ms");
             Memory("at the banner");
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Shot("5-banner");
@@ -309,7 +327,7 @@ namespace Hacs.Player
 
             // the replay's length (replay.mjs: duel-colosseum 1140 steps, hash eef58a47; duel-sengoku 900, 7bb1a04c): the bout is let run past it, as the sidecar goes on stepping
             // after the verdict, so that its recording holds the world's hash at that step
-            yield return Until(() => live.Failure != null || live.Shown.Status.Frames > duel.ProofStep, 90 + duel.ProofStep / 20, "step " + duel.ProofStep + " of the bout");
+            yield return Until(() => live.Failure != null || live.Shown.Status.Frames > duel.ProofStep, 90 + duel.ProofStep / (duel.Battle ? 4 : 20), "step " + duel.ProofStep + " of the bout");
             if (live.Failure != null) throw new InvalidOperationException(live.Failure);
             Line("the bout has run " + live.Shown.Status.Frames + " frames; stopping it");
 
