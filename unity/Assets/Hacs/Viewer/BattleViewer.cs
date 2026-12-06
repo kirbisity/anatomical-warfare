@@ -92,6 +92,8 @@ namespace Hacs.Viewer
         public Action<BattleViewer> AfterCameraPlaced;
         /// <summary>R on a live source (slice LS2): the live watch starts a new bout (a new seed), as the page's Restart does; a recording restarts its playhead.</summary>
         public Action<BattleViewer> LiveRestart;
+        /// <summary>A man is played (slice LS4): the controls and their keys give way to the page's keyboard and the play HUD.</summary>
+        public bool Played;
 
         /// <summary>The blended frame the last <see cref="DrawFrame"/> drew (for the editor's captures and tests).</summary>
         public FrameBuffer Drawn => _mix;
@@ -338,7 +340,7 @@ namespace Hacs.Viewer
 
         private void OnGUI()
         {
-            if (_source == null) return;
+            if (_source == null || Played) return;
             float scale = Mathf.Max(1f, Screen.height / 720f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             float w = Screen.width / scale, h = Screen.height / scale;

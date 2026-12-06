@@ -20,6 +20,10 @@ namespace Hacs.Viewer.Showcase.Editor
     /// When <c>"seconds"</c> of fight have been drawn it stops the bout (its recording comes back), leaves Play, checks that no sidecar is left, and writes
     /// <c>Live/done.txt</c>: the world's hash at step 900 from the status (and from the recording), the frames' cost, the round trips, the orphans.
     /// Keys: "play", "record", "seconds" (20), "size" ([1920,1080]), "seed" (7), "mbps" (24), "id".
+    /// <c>"play": "keys"</c> (slice LS4) plays the knight live with the scripted keys of live-check.mjs's session (<see cref="LiveKeyScript.KnightCloses"/>:
+    /// he walks in, locks on, guards, strikes, steps out, runs and strikes again) behind the page's follow camera, the play HUD laid over each frame;
+    /// <c>"lockstep": false</c> runs it at the machine's own pace on the real clock instead (the bench of input to picture), and <c>"stills"</c> writes
+    /// those frames as Live/out/name-k.png.
     /// <c>"play": "sidecar"</c> starts a sidecar in edit mode and leaves it open, for the proof that a domain reload (a script change) closes it.
     /// </summary>
     [InitializeOnLoad]
@@ -35,6 +39,8 @@ namespace Hacs.Viewer.Showcase.Editor
             public float seconds = 20f, mbps = 24f;
             public int seed = 7;
             public int[] size = { 1920, 1080 };
+            public bool lockstep = true;
+            public int[] stills = new int[0];
         }
 
         private static Session _session;
@@ -55,7 +61,7 @@ namespace Hacs.Viewer.Showcase.Editor
         {
             var ask = JsonUtility.FromJson<Ask>(json);
             if (ask.play == "sidecar") { Hold(ask.id); return; }
-            if (ask.play != "live" && ask.play != "replay") throw new ArgumentException("play: 'live' or 'replay', not '" + ask.play + "'");
+            if (ask.play != "live" && ask.play != "replay" && ask.play != "keys") throw new ArgumentException("play: 'live', 'keys' or 'replay', not '" + ask.play + "'");
             SessionState.SetString(AskKey, JsonUtility.ToJson(ask));
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.OpenScene(ShowcaseBuilder.ScenePath);
@@ -114,6 +120,7 @@ namespace Hacs.Viewer.Showcase.Editor
             private int _replayFrame;
             private bool _ending;
             private string _clipPath;
+            private RenderTexture _hud;
 
             public Session(Ask ask)
             {
@@ -126,13 +133,21 @@ namespace Hacs.Viewer.Showcase.Editor
                 _viewer.ViewCamera.targetTexture = _target;
                 _viewer.ViewCamera.aspect = width / (float)height;
                 _frame = new Texture2D(width, height, TextureFormat.RGBA32, false);
-                Time.captureDeltaTime = 1f / Fps;
+                if (ask.lockstep) Time.captureDeltaTime = 1f / Fps;
                 _total = Mathf.RoundToInt(ask.seconds * Fps);
                 UnityEngine.Random.InitState(1234);
-                if (ask.play == "live")
+                if (ask.play == "live" || ask.play == "keys")
                 {
-                    _live = _director.WatchLive(true, "duel-sengoku", ask.seed, lockstep: true, fixedDt: 1f / Fps);
+                    _live = _director.WatchLive(true, "duel-sengoku", ask.seed, lockstep: ask.lockstep, fixedDt: ask.lockstep ? 1f / Fps : 0f);
                     _live.Opened += w => w.Shown.StatusArrived += OnStatus;
+                    if (ask.play == "keys")
+                    {
+                        // (the knight played from the bout's start, his keys the script's; the HUD drawn into its own texture and laid over each frame)
+                        _live.PlayAs = 0;
+                        _live.Script = LiveKeyScript.KnightCloses();
+                        _hud = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32); // (24: with a stencil, which rounded clipping needs)
+                        _director.Hud.RenderInto(_hud);
+                    }
                 }
                 else
                 {
@@ -186,6 +201,13 @@ namespace Hacs.Viewer.Showcase.Editor
                 double before = _clock.Elapsed.TotalMilliseconds;
                 _viewer.ViewCamera.Render();
                 RenderTexture.active = _target;
+                if (_hud != null)
+                {
+                    GL.PushMatrix();
+                    GL.LoadPixelMatrix(0, _target.width, _target.height, 0);
+                    Graphics.DrawTexture(new Rect(0, 0, _target.width, _target.height), _hud);
+                    GL.PopMatrix();
+                }
                 _frame.ReadPixels(new Rect(0, 0, 1, 1), 0, 0);
                 double render = _clock.Elapsed.TotalMilliseconds - before;
                 if (_k >= 0)
@@ -195,6 +217,14 @@ namespace Hacs.Viewer.Showcase.Editor
                         _frame.ReadPixels(new Rect(0, 0, _target.width, _target.height), 0, 0);
                         _frame.Apply(false);
                         _encoder.AddFrame(_frame);
+                    }
+                    if (Array.IndexOf(_ask.stills, _k) >= 0)
+                    {
+                        _frame.ReadPixels(new Rect(0, 0, _target.width, _target.height), 0, 0);
+                        _frame.Apply(false);
+                        string folder = Path.Combine(LiveRefresh.Folder, "out");
+                        Directory.CreateDirectory(folder);
+                        File.WriteAllBytes(Path.Combine(folder, (_ask.record.Length > 0 ? _ask.record : _ask.play) + "-" + _k + ".png"), _frame.EncodeToPNG());
                     }
                     if (_k >= 10)
                     {
@@ -230,6 +260,8 @@ namespace Hacs.Viewer.Showcase.Editor
                     _report.Append("; of the update, the live watch (pump, tick, wait) ").Append(Stats(_liveMs)).Append('\n');
                     _report.Append("sidecar: round trip ").Append(Stats(_trip)).Append(", its tick ").Append(Stats(_sidecar)).Append(", node ").Append(sim?.NodeVersion).Append(" V8 ").Append(sim?.V8Version).Append(", loaded in ").Append((sim?.LoadMs ?? 0).ToString("0", inv)).Append(" ms, rss ").Append((bout?.Status?.Rss ?? 0).ToString("0", inv)).Append(" MB\n");
                     _report.Append("hash at step 900: ").Append(_statusHash900 ?? "no status at frame 900").Append('\n');
+                    if (_live.Played || _live.KeyLatencyMs.Count > 0)
+                        _report.Append("played: fighter ").Append(_live.Pad.Player).Append(", keys to picture (ms, key's time to the frame drawing its tick's answer) ").Append(Stats(_live.KeyLatencyMs)).Append(" over ").Append(_live.KeyLatencyMs.Count).Append(" key ticks; last status hash ").Append(bout?.Status?.HashText).Append(", lock ").Append(bout?.Status?.Lock).Append(", banner ").Append(bout?.Banner?.text ?? "none").Append('\n');
                     if (bout != null)
                     {
                         _report.Append("bout ").Append(bout.Bout).Append(": ").Append(bout.FrameCount).Append(" frames, ").Append(bout.Events.Count).Append(" events, ").Append(bout.Wounds.Events.Length).Append(" wounds, ").Append(bout.Statuses).Append(" statuses; verdict ").Append(bout.Status.Winner).Append(' ').Append(bout.Status.How).Append('\n');
@@ -251,6 +283,7 @@ namespace Hacs.Viewer.Showcase.Editor
             {
                 Time.captureDeltaTime = 0;
                 if (_target != null) _target.Release();
+                if (_hud != null) _hud.Release();
                 var sw = Stopwatch.StartNew();
                 foreach (int pid in _pids)
                 {

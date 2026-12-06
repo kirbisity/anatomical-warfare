@@ -5,12 +5,13 @@
 
 import { Writer } from '../hrpl.mjs';
 
+/** 1. LS4 added the keys form of a tick, the player and banner packets and the key map at the end of hello, all of which a reader of LS1's ignores (an unknown packet kind is skipped, a hello's tail unread): the version stays. */
 export const PROTOCOL_VERSION = 1;
 
 /** Unity to the sidecar. */
 export const IN = { start: 0x01, tick: 0x02, stop: 0x03 };
 /** The sidecar to Unity. */
-export const OUT = { hello: 0x81, ready: 0x82, header: 0x83, table: 0x84, frame: 0x85, events: 0x86, wounds: 0x87, status: 0x88, recording: 0x89, error: 0x8f };
+export const OUT = { hello: 0x81, ready: 0x82, header: 0x83, table: 0x84, frame: 0x85, events: 0x86, wounds: 0x87, status: 0x88, recording: 0x89, player: 0x8a, banner: 0x8b, error: 0x8f };
 /** A table packet's table. */
 export const TABLE = { weapon: 0, shield: 1, kind: 2, text: 3 };
 /** tick flags. */
@@ -23,6 +24,9 @@ export const WOUNDS_FLAG = { start: 1 };
 export const STATUS_FLAG = { cut: 1, verdict: 2 };
 /** status: a fighter's flags. */
 export const MAN_FLAG = { player: 1, panicked: 2, dazed: 4, reeling: 8, bleedingFast: 16 };
+/** player: its flags (the follow camera's input and the HUD's), and its more flags (the buttons a key would press). */
+export const PLAYER_FLAG = { down: 1, running: 2, moving: 4, locked: 8, walking: 16, crawling: 32, guard: 64, aimBody: 128 };
+export const PLAYER_MORE = { art: 1, swap: 2, jump: 4, stepOut: 8, deflects: 16 };
 /** status: the verdict's winner. */
 export const WINNER = { none: 0, red: 1, blue: 2, draw: 3 };
 

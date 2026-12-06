@@ -69,6 +69,8 @@ namespace Hacs.Viewer
         public int HrplVersion { get; private set; }
         public double LoadMs { get; private set; }
         public bool HelloCame { get; private set; }
+        /// <summary>The page's key map for the HUD (LS4: the hello's JSON tail, pad.mjs keyMap): { attacks: [{ key, move, label, kind }], others: [{ key, label, what }], guardTap }.</summary>
+        public string KeyMapJson { get; private set; }
         /// <summary>The bout being fought (null before the first start's ready). A new start makes a new one.</summary>
         public LiveJsFrames Frames { get; private set; }
         /// <summary>The bout before, once a start has ended it (its recording comes before the new bout's ready).</summary>
@@ -183,6 +185,7 @@ namespace Hacs.Viewer
                             LoadMs = c.F64();
                             NodeVersion = c.Str();
                             V8Version = c.Str();
+                            KeyMapJson = c.At < length ? Encoding.UTF8.GetString(p.Payload, c.At, length - c.At) : null;
                             HelloCame = true;
                             if (Protocol != ProtocolVersion || HrplVersion != RecordedJsFrames.Version) Fail("live: the sidecar speaks protocol " + Protocol + " and HRPL " + HrplVersion + ", this side " + ProtocolVersion + " and " + RecordedJsFrames.Version);
                             break;
