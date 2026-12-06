@@ -1,0 +1,19 @@
+{
+  "name": "Hacs.Player",
+  "rootNamespace": "Hacs.Player",
+  "references": [
+    "Hacs.Menu",
+    "Hacs.Menu.UI",
+    "Hacs.Viewer",
+    "Hacs.Viewer.Showcase"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

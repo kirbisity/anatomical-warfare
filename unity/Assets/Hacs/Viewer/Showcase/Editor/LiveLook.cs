@@ -137,7 +137,7 @@ namespace Hacs.Viewer.Showcase.Editor
         public static void Rerun() => _stamp = "";
 
         // an asset by its path, its import put right first (a normal map as one, a packed map linear, the sky's picture whole)
-        private static UnityEngine.Object LoadAsset(string path, Type type)
+        internal static UnityEngine.Object LoadAsset(string path, Type type)
         {
             if (AssetImporter.GetAtPath(path) is TextureImporter importer)
             {
