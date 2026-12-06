@@ -5,6 +5,9 @@
 //   node unity/Tools~/live/live-check.mjs --seed 5          the random tick sizes drawn from another seed
 //   node unity/Tools~/live/live-check.mjs --battle          and a bench of Sekigahara's battle (Battle Mode's setup: 69 men and the horse)
 //   node unity/Tools~/live/live-check.mjs --out <dir>       where the stream and the recordings are kept (default: the OS temp dir)
+//   node unity/Tools~/live/live-check.mjs --make-session    write the key session (proof 4) to sessions/knight-closes.json, its ticks and its hashes
+//   node unity/Tools~/live/live-check.mjs --session <file>  only fight a session file again (sessions/*.json, or one a Unity play run logged):
+//                                                           its ticks sent as they were, its recording's hashes against the file's "expect"
 //
 // The proofs:
 //   1. watch: duel-sengoku watched live (nobody played) with tick sizes drawn at random from 0.004 to 0.1 s. The packets put together again
@@ -16,6 +19,12 @@
 //      them (main.js, control.js), at random tick sizes; its recording, as it came over the pipe, fought again headless parts nowhere, and
 //      ends at the hash the last status gave.
 //   3. the sidecar exits when its stdin ends.
+//   4. keys (slice LS4): the knight played by the page's own keys, raw (the keys form of a tick: { keys: [{ key, down, t }], view }; pad.mjs makes
+//      them into the command, the orders and the actions as main.js and touch.js do), behind the page's own follow camera (src/followcam.js, fed
+//      with each tick's player packet, its view sent with the next tick): he walks in on W, locks on with Tab, guards on T held, strikes with
+//      J K U L M, steps out on E, taps T, runs on Shift, circles on A. Its recording fought again headless parts nowhere and ends at the hash
+//      the last status gave; W walked him the way the camera looked; and the session's ticks (sessions/knight-closes.json, what LS4's Unity test
+//      feeds through the Unity path) give again the hashes the file holds.
 
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -24,7 +33,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { EVENT_BYTES, IMPACT_BYTES } from '../hrpl.mjs';
-import { Cursor, IN, OUT, packetReader, TABLE, textOf, textPacket, tickPacket, Writer, FRAME_FLAG, STATUS_FLAG, WINNER } from './protocol.mjs';
+import { Cursor, IN, OUT, packetReader, TABLE, textOf, textPacket, tickPacket, Writer, FRAME_FLAG, STATUS_FLAG, WINNER, PLAYER_FLAG } from './protocol.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..', '..');
@@ -40,6 +49,7 @@ mkdirSync(OUT_DIR, { recursive: true });
 /** The replay's frames: its 900 steps and the world as made. */
 const REPLAY_FRAMES = 901;
 const REPLAY_HASH = '7bb1a04c';
+const SESSION = join(HERE, 'sessions', 'knight-closes.json');
 
 /** mulberry32: the tick sizes' draw. */
 function mulberry(seed) {
@@ -117,6 +127,14 @@ function readStatus(payload) {
   return s;
 }
 
+/** A player packet (PROTOCOL.md 0x8a): the man played, for the follow camera and the HUD. */
+function readPlayer(payload) {
+  const c = new Cursor(payload);
+  const p = { id: c.u16(), flags: c.u8(), more: c.u8(), me: [c.f64(), c.f64(), c.f64()], facing: c.f64(), velocity: [c.f64(), c.f64()], intent: [c.f64(), c.f64()], foe: [c.f64(), c.f64(), c.f64()], action: c.str() };
+  if (c.left) throw new Error(`live-check: ${c.left} bytes past a player packet`);
+  return p;
+}
+
 /** Where a WNDS event record ends (hrpl.mjs writeWoundEvent), the cursor at its start; returns its frame. */
 function skipWoundEvent(c) {
   const frame = c.u32();
@@ -140,6 +158,7 @@ class Capture {
     this.events = [];
     this.statuses = [];
     this.recording = null;
+    this.players = [];
     this.wounds = { ml: null, lost: [], events: [], pieces: new Map(), at: [] };
     this.bytes = 0;
     this.stream = [];
@@ -178,6 +197,8 @@ class Capture {
         if (c.left) throw new Error('live-check: bytes past an events packet');
       } else if (kind === OUT.wounds) this.takeWounds(c);
       else if (kind === OUT.status) this.statuses.push(readStatus(payload));
+      else if (kind === OUT.player) this.players.push(readPlayer(payload));
+      else if (kind === OUT.banner) this.banner = JSON.parse(textOf(payload));
       else if (kind === OUT.recording) this.recording = textOf(payload);
     }
   }
@@ -368,6 +389,115 @@ function playScript() {
   };
 }
 
+// ---- The key session (proof 4) ------------------------------------------------------------------------------------------------------------
+
+/**
+ * The keys pressed, as Unity's keyboard would send them: [t, key, held s] (a press at t, let go at t + held), the times on the player's clock.
+ * The knight (fighter 0) closes on the samurai, locks on, guards, strikes, steps out, taps the guard, runs in, circles, guards and strikes again.
+ */
+const KNIGHT_CLOSES = [
+  [0.3, 'w', 2.1], [1.6, 'tab', 0.08], [2.5, 't', 0.8], [3.5, 'j', 0.07], [4.0, 'k', 0.07], [4.6, 'u', 0.08], [5.2, 'e', 0.07], [5.8, 't', 0.1],
+  [6.3, 'w', 1.3], [6.35, 'shift', 1.0], [7.8, 'j', 0.07], [8.3, 'l', 0.08], [8.9, 'k', 0.07], [9.5, 'a', 0.8], [10.5, 't', 0.7], [11.4, 'm', 0.07],
+  [11.8, 'j', 0.07],
+];
+const SESSION_SECONDS = 12.5;
+
+/** The key events of a script, in time order: { key, down, t }. */
+function keyEvents(script) {
+  return script.flatMap(([t, key, held]) => [{ key, down: true, t }, { key, down: false, t: t + held }]).sort((a, b) => a.t - b.t);
+}
+
+/** The page's follow camera (src/followcam.js createFollowCam) on the player packets; its view as main.js cameraView makes it, in JS axes. */
+async function followCamera() {
+  const { createFollowCam, orbitCamera, FOLLOW_CAM } = await import('../../../src/followcam.js');
+  const cam = createFollowCam();
+  const aspect = 16 / 9;
+  const half = Math.atan(Math.tan(((FOLLOW_CAM.fov / 2) * Math.PI) / 180) * aspect);
+  let orbit = null;
+  return {
+    /** One frame: the man played as the last status left him, the frame's real time and seconds (main.js followCamera's input; no walls). */
+    update(p, now, dt) {
+      const me = p.me;
+      const foe = p.flags & PLAYER_FLAG.locked ? p.foe : null;
+      const intent = Number.isNaN(p.intent[0]) ? null : p.intent;
+      const speed = Math.hypot(p.velocity[0], p.velocity[1]);
+      orbit = cam.update({ me, facing: p.facing, down: Boolean(p.flags & PLAYER_FLAG.down), foe, running: Boolean(p.flags & PLAYER_FLAG.running), speed, velocity: [p.velocity[0], 0, p.velocity[1]], room: 1, moving: Boolean(p.flags & PLAYER_FLAG.moving), intent, aspect }, now, dt);
+    },
+    /** The view a tick carries (main.js cameraView: the camera's floor position, half its width, what it looks at). */
+    view() {
+      if (!orbit) return null;
+      const eye = orbitCamera(orbit);
+      return { eye: [eye[0], eye[2]], at: [orbit.target[0], orbit.target[2]], half };
+    },
+  };
+}
+
+/**
+ * The knight played from a key script behind the follow camera (proof 4): ticks of random sizes; each carries the keys that came since the last
+ * one and the camera's view as the last frame left it; after each answer the camera follows the player packet. Returns the capture and the
+ * session (every tick as sent: dt, realNow and its JSON), which a session file keeps.
+ */
+async function keySession(sidecar, request, { script, seconds, seed }) {
+  const capture = new Capture();
+  const random = mulberry(seed);
+  const camera = await followCamera();
+  const events = keyEvents(script);
+  const ticks = [];
+  capture.take(await sidecar.ask(startBytes(request), OUT.status));
+  let clock = 0;
+  let next = 0;
+  let dt = 0;
+  camera.update(capture.players.at(-1), clock, 0);
+  while (clock < seconds) {
+    dt = 0.004 + random() * 0.096;
+    clock += dt;
+    const keys = [];
+    while (next < events.length && events[next].t <= clock) keys.push(events[next++]);
+    const json = { view: camera.view() };
+    if (keys.length) json.keys = keys;
+    ticks.push({ dt, realNow: clock, json });
+    capture.take(await sidecar.ask(tickBytes({ dt, speed: 1, realNow: clock, json }), OUT.status));
+    camera.update(capture.players.at(-1), clock, dt);
+  }
+  capture.take(await sidecar.ask(stopBytes(), OUT.recording));
+  return { capture, session: { version: 1, start: request, ticks } };
+}
+
+/** A session's ticks sent again as they were (a session file: the committed one, or one a Unity play run logged). */
+async function replaySession(sidecar, session) {
+  const capture = new Capture();
+  capture.take(await sidecar.ask(startBytes(session.start), OUT.status));
+  for (const tick of session.ticks) capture.take(await sidecar.ask(tickBytes({ dt: tick.dt, speed: tick.speed ?? 1, realNow: tick.realNow, flags: tick.flags ?? 0, json: tick.json }), OUT.status));
+  capture.take(await sidecar.ask(stopBytes(), OUT.recording));
+  return capture;
+}
+
+/** What a session file expects: its recording's steps, its last hash, and every hash on the way (its { h } entries). */
+function expectOf(recording) {
+  const parsed = JSON.parse(recording);
+  return { steps: parsed.steps, hash: parsed.hash, hashes: parsed.stream.filter((entry) => entry.h).map((entry) => entry.h) };
+}
+
+/** W walked him the way the camera looked: over the stretch only W was held, his pelvis's way on the floor against the camera's ahead. */
+function walkedAsLooked(capture, session) {
+  let along = 0;
+  let total = 0;
+  let clock = 0;
+  for (let i = 0; i < session.ticks.length; i += 1) {
+    const tick = session.ticks[i];
+    clock = tick.realNow;
+    if (clock < 0.6 || clock > 1.5 || !tick.json.view) continue;
+    // (the player packets: [0] the start's, [i + 1] after tick i, which the view of tick i steered)
+    const [from, to] = [capture.players[i], capture.players[i + 1]];
+    const way = [to.me[0] - from.me[0], to.me[2] - from.me[2]];
+    const look = [tick.json.view.at[0] - tick.json.view.eye[0], tick.json.view.at[1] - tick.json.view.eye[1]];
+    const length = Math.hypot(look[0], look[1]);
+    along += (way[0] * look[0] + way[1] * look[1]) / length;
+    total += Math.hypot(way[0], way[1]);
+  }
+  return { along, total, share: along / Math.max(1e-9, total) };
+}
+
 function bench(name, capture) {
   const ticks = capture.statuses.slice(1).filter((s) => s.steps > 0);
   const steps = ticks.reduce((sum, s) => sum + s.steps, 0);
@@ -404,6 +534,23 @@ if (hello.kind !== OUT.hello) throw new Error('live-check: no hello');
 {
   const c = new Cursor(hello.payload);
   console.log(`sidecar: protocol ${c.u16()}, HRPL ${c.u16()}, loaded in ${fixed(c.f64(), 0)} ms, node ${c.str()}, V8 ${c.str()}`);
+  const keys = JSON.parse(textOf(c.rest()));
+  console.log(`  the page's attack keys (pad.mjs): ${keys.attacks.map((entry) => `${entry.key.toUpperCase()} ${entry.label}`).join(', ')}; guard tap under ${keys.guardTap} s`);
+}
+
+// Only a session file fought again (--session): its hashes against its "expect".
+if (argument('--session')) {
+  const file = resolve(argument('--session'));
+  const session = JSON.parse(readFileSync(file, 'utf8'));
+  const capture = await replaySession(sidecar, session);
+  const got = expectOf(capture.recording);
+  writeFileSync(join(OUT_DIR, 'session.recording.json'), capture.recording);
+  const replayed = replayHeadless('session', capture.recording);
+  verdict(replayed.identical, `session ${file}: ${session.ticks.length} ticks, ${got.steps} steps, hash ${got.hash}; fought again headless: ${replayed.text.split('\n').join(' | ')}`);
+  if (session.expect) verdict(got.hash === session.expect.hash && got.steps === session.expect.steps && JSON.stringify(got.hashes) === JSON.stringify(session.expect.hashes), `session: the file expects ${session.expect.steps} steps, hash ${session.expect.hash} (${session.expect.hashes.length} hashes on the way): ${got.hash === session.expect.hash && JSON.stringify(got.hashes) === JSON.stringify(session.expect.hashes) ? 'the same' : 'DIFFERENT'}`);
+  sidecar.child.stdin.end();
+  await Promise.race([sidecar.exited, new Promise((done) => setTimeout(done, 5000))]);
+  process.exit(failed ? 1 : 0);
 }
 
 // 1. watch
@@ -423,7 +570,7 @@ writeFileSync(join(OUT_DIR, 'watch.stream'), watch.streamBytes());
   const at900 = watch.hashAt(900);
   verdict(at900 === REPLAY_HASH, `watch: world hash at step 900 (the bout's recording) ${at900}, the replay's ${REPLAY_HASH}`);
   const last = watch.statuses.at(-1);
-  console.log(`  verdict: ${['none', 'red', 'blue', 'a draw'][last.winner]} by ${last.how || '-'} since ${fixed(last.verdictSince, 3)} s (judged after each tick, as the page judges)`);
+  console.log(`  verdict: ${['none', 'red', 'blue', 'a draw'][last.winner]} by ${last.how || '-'} since ${fixed(last.verdictSince, 3)} s (judged after each tick, as the page judges); the banner: ${watch.banner ? `"${watch.banner.text}"` : 'none'}`);
   const replayed = replayHeadless('watch', watch.recording);
   verdict(replayed.identical, `watch: its recording fought again headless (tools/replay.js): ${replayed.text.split('\n').join(' | ')}`);
 }
@@ -439,6 +586,41 @@ const play = await session(sidecar, { fight: 'duel-sengoku', seed: 8, command: {
   verdict(replayed.identical && recording.hash === last.hash, `play: the knight played ${recording.steps} steps (${counts.o} orders changes, ${counts.a} actions, ${counts.h} hashes on the way); its recording fought again headless: ${replayed.text.split('\n').join(' | ')}; last status hash ${last.hash}`);
   const men = last.men.map((man, index) => `${index}: state ${man.state}, health ${fixed(man.health)}, stamina ${fixed(man.stamina)}, knockdowns ${man.knockdowns}`).join('; ');
   console.log(`  at the end: ${men}; verdict ${['none', 'red', 'blue', 'a draw'][last.winner]} ${last.how}`);
+}
+
+// 4. keys
+{
+  const request = { fight: 'duel-sengoku', seed: 8, command: { player: 0 } };
+  const { capture, session } = await keySession(sidecar, request, { script: KNIGHT_CLOSES, seconds: SESSION_SECONDS, seed: SEED + 3 });
+  const recording = JSON.parse(capture.recording);
+  writeFileSync(join(OUT_DIR, 'keys.recording.json'), capture.recording);
+  const counts = { o: 0, a: 0, s: 0 };
+  for (const entry of recording.stream) for (const key of Object.keys(counts)) if (entry[key] !== undefined) counts[key] += 1;
+  const actions = recording.stream.filter((entry) => entry.a).map((entry) => entry.a.kind + (entry.a.move ? `:${entry.a.move}` : ''));
+  const locks = recording.stream.filter((entry) => entry.o && entry.o.lock === 1).length;
+  const guards = recording.stream.filter((entry) => entry.o && entry.o.guard === true).length;
+  const last = capture.statuses.at(-1);
+  const replayed = replayHeadless('keys', capture.recording);
+  verdict(replayed.identical && recording.hash === last.hash, `keys: the knight played by ${KNIGHT_CLOSES.length} key presses over ${session.ticks.length} ticks, ${recording.steps} steps (${counts.o} orders changes, of which locked on ${locks > 0 ? 'yes' : 'NO'} and guard up ${guards} times; actions ${actions.join(' ')}); its recording fought again headless: ${replayed.text.split('\n').join(' | ')}; last status hash ${last.hash}`);
+  const walked = walkedAsLooked(capture, session);
+  verdict(walked.share > 0.9 && walked.total > 0.3, `keys: W walked him the way the camera looked: ${fixed(walked.total)} m on the floor, ${fixed(walked.share * 100, 1)}% of it along the camera's ahead`);
+  const men = last.men.map((man, index) => `${index}: state ${man.state}, health ${fixed(man.health)}, stamina ${fixed(man.stamina)}, knockdowns ${man.knockdowns}`).join('; ');
+  console.log(`  at the end: ${men}; verdict ${['none', 'red', 'blue', 'a draw'][last.winner]} ${last.how}; lock ${last.lock}`);
+  session.expect = expectOf(capture.recording);
+  if (process.argv.includes('--make-session')) {
+    mkdirSync(dirname(SESSION), { recursive: true });
+    writeFileSync(SESSION, `${JSON.stringify(session)}\n`);
+    console.log(`  wrote ${SESSION} (${session.ticks.length} ticks, hash ${session.expect.hash})`);
+  }
+  let file = null;
+  try { file = JSON.parse(readFileSync(SESSION, 'utf8')); } catch { file = null; }
+  if (!file) verdict(false, `keys: no session file ${SESSION} (write it with --make-session)`);
+  else {
+    const again = await replaySession(sidecar, file);
+    const got = expectOf(again.recording);
+    const same = got.hash === file.expect.hash && got.steps === file.expect.steps && JSON.stringify(got.hashes) === JSON.stringify(file.expect.hashes);
+    verdict(same, `keys: the session file's ${file.ticks.length} ticks sent again: ${got.steps} steps, hash ${got.hash}, ${got.hashes.length} hashes on the way: ${same ? 'the file\'s own' : `DIFFERENT from the file's (${file.expect.hash})`}`);
+  }
 }
 
 bench('duel-sengoku watch', watch);

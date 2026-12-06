@@ -22,7 +22,7 @@ namespace Hacs.Viewer
     {
         public const int KeyEvery = 32;
         /// <summary>The packet kinds the sidecar sends (PROTOCOL.md).</summary>
-        public const byte Hello = 0x81, Ready = 0x82, Header = 0x83, Table = 0x84, Frame = 0x85, EventsKind = 0x86, WoundsKind = 0x87, StatusKind = 0x88, RecordingKind = 0x89, Error = 0x8f;
+        public const byte Hello = 0x81, Ready = 0x82, Header = 0x83, Table = 0x84, Frame = 0x85, EventsKind = 0x86, WoundsKind = 0x87, StatusKind = 0x88, RecordingKind = 0x89, PlayerKind = 0x8a, BannerKind = 0x8b, Error = 0x8f;
 
         private HrplHeader _h;
         private byte[] _raw = new byte[1 << 16];
@@ -59,6 +59,10 @@ namespace Hacs.Viewer
         public string Recording { get; set; }
         /// <summary>The bout's error (the sidecar's text), if it threw.</summary>
         public string Failure { get; set; }
+        /// <summary>The man played as the last tick left him (PROTOCOL.md 0x8a; null while nobody is played).</summary>
+        public LivePlayer Player { get; private set; }
+        /// <summary>The fight's end as the page's banner says it (PROTOCOL.md 0x8b), once it has come.</summary>
+        public LiveBanner Banner { get; private set; }
 
         /// <summary>The header has come: the fighters and the arena are known.</summary>
         public bool HasHeader => _h != null;
@@ -224,6 +228,13 @@ namespace Hacs.Viewer
                 case WoundsKind:
                     Wounds.ApplyPacket(payload, 0, length);
                     return false;
+                case PlayerKind:
+                    Player ??= new LivePlayer();
+                    Player.Read(c, length);
+                    return false;
+                case BannerKind:
+                    Banner = UnityEngine.JsonUtility.FromJson<LiveBanner>(System.Text.Encoding.UTF8.GetString(payload, 0, length));
+                    return false;
                 case StatusKind:
                     Status ??= new LiveStatus();
                     Status.Read(c, length);
@@ -314,6 +325,52 @@ namespace Hacs.Viewer
             }
             if (c.At != length) throw new InvalidDataException("live: a status packet's length");
         }
+    }
+
+    /// <summary>
+    /// The man played (PROTOCOL.md 0x8a, pad.mjs state): what the follow camera (main.js followCamera) and the HUD (touch.js's buttons) read of
+    /// him. In JS axes, the JS's own doubles; NaN for none.
+    /// </summary>
+    public sealed class LivePlayer
+    {
+        public const int Down = 1, Running = 2, Moving = 4, Locked = 8, Walking = 16, Crawling = 32, Guard = 64, AimBody = 128;
+        public const int Art = 1, Swap = 2, Jump = 4, StepOut = 8, Deflects = 16;
+        public int Fighter, Flags, More;
+        /// <summary>His pelvis (a jump's from height in its gather and flight), his yaw, his walk's velocity on the floor (x, z).</summary>
+        public double MeX, MeY, MeZ, Facing, VelocityX, VelocityZ;
+        /// <summary>The way the stick or the keys ask him to go (x, z), NaN for none; the pelvis of the man locked on, NaN for none.</summary>
+        public double IntentX, IntentZ, FoeX, FoeY, FoeZ;
+        /// <summary>The special action F would do now (control.js contextAction), "" none.</summary>
+        public string Action = "";
+
+        public bool Is(int flag) => (Flags & flag) != 0;
+        public bool Can(int more) => (More & more) != 0;
+        public bool HasFoe => !double.IsNaN(FoeX);
+        public bool HasIntent => !double.IsNaN(IntentX);
+
+        internal void Read(HrplCursor c, int length)
+        {
+            Fighter = c.U16();
+            Flags = c.U8();
+            More = c.U8();
+            MeX = c.F64(); MeY = c.F64(); MeZ = c.F64();
+            Facing = c.F64();
+            VelocityX = c.F64(); VelocityZ = c.F64();
+            IntentX = c.F64(); IntentZ = c.F64();
+            FoeX = c.F64(); FoeY = c.F64(); FoeZ = c.F64();
+            int n = c.U8();
+            if (n == 0) Action = "";
+            else { c.At--; string action = c.Str(); if (action != Action) Action = action; }
+            if (c.At != length) throw new InvalidDataException("live: a player packet's length");
+        }
+    }
+
+    /// <summary>The fight's end as the page's banner says it (PROTOCOL.md 0x8b; main.js 1499-1516).</summary>
+    [Serializable]
+    public sealed class LiveBanner
+    {
+        public string winner, kind, name, text;
+        public bool battle;
     }
 
     /// <summary>A man's HUD numbers in a status (main.js updateHud, healthbar.js).</summary>
