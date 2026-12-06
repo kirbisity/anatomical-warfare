@@ -25,6 +25,7 @@ import { writeImpacts } from '../impactrecord.mjs';
 import { begin, end, FRAME_FLAG, IN, MAN_FLAG, OUT, packetReader, PLAYER_FLAG, PLAYER_MORE, PROTOCOL_VERSION, STATUS_FLAG, TABLE, textOf, textPacket, TICK_FLAG, WINNER, WOUNDS_FLAG, Cursor } from './protocol.mjs';
 import { loadPad } from './pad.mjs';
 import { feelRecord } from './feel.mjs';
+import { lookBlow, lookPlayer } from './look.mjs';
 import { createLiveSound } from '../audio/livesound.mjs';
 
 // (slice V1: the sound's feed for Unity, V1-audio's: the ear in, packet 0x8d out; inert to the sim)
@@ -225,6 +226,7 @@ function tick(payload) {
   // (A battle decided as the page decides it after a tick: battleend.js, the verdict then the world's.)
   if (!world.stage) judgeBattle(world);
   feelPacket(world);
+  lookPacket(world);
   textPacket(out, sound.kind, sound.packet(world));
   if (world.verdict && !bout.bannered) bannerPacket(world);
   status(steps, cut, started, simMs, recMs);
@@ -323,6 +325,21 @@ function feelPacket(world) {
     if (record) list.push(record);
   }
   if (list.length) textPacket(out, OUT.feel, JSON.stringify({ events: list }));
+}
+
+/** V2: what the page's small views read of the world (a look packet, JSON, before the status; look.mjs says what): the new blows, and the man played when what is said of him changed. */
+function lookPacket(world) {
+  const blows = [];
+  for (bout.lookSeen ??= 0; bout.lookSeen < world.events.length; bout.lookSeen += 1) {
+    const record = lookBlow(world.events[bout.lookSeen]);
+    if (record) blows.push(record);
+  }
+  const player = bout.command.player !== null && bout.command.player !== undefined ? world.fighters[bout.command.player] ?? null : null;
+  const me = JSON.stringify(lookPlayer(world, player));
+  const changed = me !== (bout.lookMe ?? 'null');
+  if (!blows.length && !changed) return;
+  bout.lookMe = me;
+  textPacket(out, OUT.look, `{"blows":${JSON.stringify(blows)},"has":${changed},"me":${me === 'null' ? '{"none":true}' : me}}`);
 }
 
 /** The man played, for the follow camera and the HUD (pad.mjs state: main.js followCamera's input, touch.js's buttons); nothing with nobody played. */

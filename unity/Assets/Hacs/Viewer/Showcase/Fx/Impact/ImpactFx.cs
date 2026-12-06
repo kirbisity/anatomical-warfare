@@ -245,7 +245,7 @@ namespace Hacs.Viewer.Showcase.Fx
             noise.frequency = 1.3f;
         }
 
-        private static Texture2D Bake(int size, System.Func<float, float, float> alpha)
+        internal static Texture2D Bake(int size, System.Func<float, float, float> alpha)
         {
             var t = new Texture2D(size, size, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp };
             for (int y = 0; y < size; y++)
@@ -258,7 +258,7 @@ namespace Hacs.Viewer.Showcase.Fx
             return t;
         }
 
-        private static Material ParticleMaterial(Texture2D texture, bool additive, Color colour, bool twoSided)
+        internal static Material ParticleMaterial(Texture2D texture, bool additive, Color colour, bool twoSided)
         {
             var m = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { hideFlags = HideFlags.DontSave };
             m.SetFloat("_Surface", 1);
@@ -371,6 +371,32 @@ namespace Hacs.Viewer.Showcase.Fx
             _flash.Emit(new ParticleSystem.EmitParams
             {
                 position = b.Point, velocity = Vector3.zero, startLifetime = spec.FlashSeconds * 1.6f, startSize = b.FlashSize * FlashScale, rotation = R() * 6.28f,
+                startColor = new Color(Mathf.Min(1f, fc.r / FlashHot), Mathf.Min(1f, fc.g / FlashHot), Mathf.Min(1f, fc.b / FlashHot), 1f),
+            }, 1);
+            Struck++;
+        }
+
+        /// <summary>weaponview.js spawnSparks with its own numbers (slice V2: the art's burst off steel, artdramaview.js felt): <paramref name="count"/> sparks all round, and the flash.</summary>
+        public void Sparks(Vector3 at, int count)
+        {
+            var rng = new System.Random(Struck * 7919 + count);
+            float R() => (float)rng.NextDouble();
+            var p = new ParticleSystem.EmitParams { position = at };
+            for (int k = 0; k < count; k++)
+            {
+                Vector3 d = new Vector3(R() - 0.5f, R() * 0.9f - 0.1f, R() - 0.5f).normalized;
+                float r1 = R(), r2 = R();
+                p.velocity = d * (2f + r1 * r1 * (7f - 2f));
+                p.startLifetime = 0.25f + r2 * r2 * (0.85f - 0.25f);
+                p.startSize = (0.005f + R() * (0.009f - 0.005f)) * SparkWidth;
+                float jitter = 0.9f + 0.1f * R();
+                p.startColor = new Color(jitter, 0.95f * jitter, 0.8f * jitter, 1f);
+                _clash.Emit(p, 1);
+            }
+            Color fc = ImpactRules.Clash.Flash;
+            _flash.Emit(new ParticleSystem.EmitParams
+            {
+                position = at, velocity = Vector3.zero, startLifetime = ImpactRules.Clash.FlashSeconds * 1.6f, startSize = (0.08f + Mathf.Min(count, 30) * 0.004f) * FlashScale, rotation = R() * 6.28f,
                 startColor = new Color(Mathf.Min(1f, fc.r / FlashHot), Mathf.Min(1f, fc.g / FlashHot), Mathf.Min(1f, fc.b / FlashHot), 1f),
             }, 1);
             Struck++;

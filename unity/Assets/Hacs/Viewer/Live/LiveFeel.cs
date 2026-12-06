@@ -12,6 +12,9 @@ namespace Hacs.Viewer
         public int attacker = -1, defender = -1, fighter = -1, other = -1;
         public bool big, point, plate, byPlayer;
         public float[] normal;
+        /// <summary>Slice V2: where it met (JS axes; null for none), and the edge's and the point's energy that went in (J: cut + pierce).</summary>
+        public float[] at;
+        public double edge;
         /// <summary>The moment drama.js momentFor made of it: its kind ("" for none), the man, the body part (a Hacs.Sim.P index) and whether it plays in a crowd too.</summary>
         public FeelMoment moment = new FeelMoment();
     }
@@ -23,6 +26,35 @@ namespace Hacs.Viewer
         public int fighter, particle;
         public bool always;
     }
+
+    /// <summary>A blow as the small views read it (live/look.mjs lookBlow): render.js showImpact's sweat, weaponview.js bloodyBlade's blood on the blade. JS axes.</summary>
+    [Serializable]
+    public sealed class LookBlow
+    {
+        public string kind = "", target = "";
+        public double time, impulse, speed, edge;
+        public int attacker = -1, defender = -1;
+        public float[] point, normal;
+        public bool blade;
+    }
+
+    /// <summary>A man to be executed (executemark.js): the share of his moment left and the point on his face (JS axes).</summary>
+    [Serializable]
+    public sealed class LookExecute { public int id; public double left; public float[] at; }
+
+    /// <summary>The man played as his views read him (live/look.mjs lookPlayer): the overdraft's fade and bar, his afflictions, the men whose stroke at him cannot be deflected, the men to be executed.</summary>
+    [Serializable]
+    public sealed class LookMe
+    {
+        public double fade, fill = 1, debt, sick, heave, chill, cap;
+        /// <summary>Nobody is played.</summary>
+        public bool none;
+        public int[] peril;
+        public LookExecute[] execute;
+    }
+
+    [Serializable]
+    public sealed class LookPacket { public LookBlow[] blows = Array.Empty<LookBlow>(); public bool has; public LookMe me = new LookMe(); }
 
     [Serializable]
     public sealed class FeelPacket { public FeelEvent[] events = Array.Empty<FeelEvent>(); }
@@ -240,6 +272,9 @@ namespace Hacs.Viewer
             double drainedSeconds = beat == Beat.BigDeflect ? 0.7 : beat == Beat.Execution ? 1.1 : 0.5;
             _pulses.Add(new Pulse { Start = now, Strength = strength, Beat = beat, Way = way, Held = held, Harm = way == Way.Taken ? e.harm : 0, Screen = drained, ScreenSeconds = drainedSeconds });
             while (_pulses.Count > 8) _pulses.RemoveAt(0);
+            // (hitfeel.js hear: the mist is off the struck place: a blow he lands or takes, not one stopped on a guard)
+            if (beat == Beat.Hit && e.at != null && e.at.Length >= 3)
+                Puffs.Enqueue(new Puff { Point = e.at, Normal = NormalOf(e), Size = 0.26 * (0.4 + 0.6 * strength), Opacity = Math.Min(0.6, 0.45 * strength), Seconds = 0.35 });
         }
 
         private static double Clamp(double v, double lo = 0, double hi = 1) => Math.Max(lo, Math.Min(hi, v));
@@ -394,12 +429,23 @@ namespace Hacs.Viewer
         private bool _hasImpact;
         private double _impactStart, _impactStrength;
 
+        // ---- what hear() asks of the views at once (slice V2): hitfeel.js hear's puff, artdrama.js hear's gleam and burst
+        /// <summary>The mist off a struck place (hitfeel.js HITFEEL.puff): where and the way out of him (JS axes), its size (m), opacity and life (real s).</summary>
+        public struct Puff { public float[] Point, Normal; public double Size, Opacity, Seconds; }
+        /// <summary>The art's start (its gleam on the steel: ARTDRAMA.gleam) or its contact (ARTDRAMA.burst: sparks off steel, blood off an edge that bit, dust off a man).</summary>
+        public struct ArtFelt { public bool Start; public int Fighter; public string Art; public double GleamSize, GleamSeconds, Strength, BloodSpeed, DustSize; public float[] Point, Normal; public int Sparks, Blood, Dust; }
+        public readonly Queue<Puff> Puffs = new Queue<Puff>();
+        public readonly Queue<ArtFelt> ArtFelts = new Queue<ArtFelt>();
+        private static readonly float[] Up = { 0f, 1f, 0f };
+        private static float[] NormalOf(FeelEvent e) => e.normal != null && e.normal.Length >= 3 ? e.normal : Up;
+
         private void ArtHear(FeelEvent e, int p, double now)
         {
             if (e.kind == "art" && e.attacker == p)
             {
                 _art = new Art { Fighter = e.attacker, Name = e.punch, Time = e.time, Start = now, Windup = e.windup, Duration = e.duration };
                 _hasImpact = false;
+                ArtFelts.Enqueue(new ArtFelt { Start = true, Fighter = e.attacker, Art = e.punch, GleamSize = 0.42, GleamSeconds = 0.38 });
                 return;
             }
             if (_art == null || _art.Contact) return;
@@ -412,6 +458,18 @@ namespace Hacs.Viewer
             _hasImpact = true;
             _impactStart = now;
             _impactStrength = Math.Max(0.2, e.hit);
+            if (e.at != null && e.at.Length >= 3)
+            {
+                // (artdrama.js hear: steel on steel is a blade or a guard met, a clash, plate that turned it; else blood off an edge that bit and dust)
+                bool metal = e.kind != "landed" || e.target == "shield" || e.plate;
+                double s = _impactStrength;
+                ArtFelts.Enqueue(new ArtFelt
+                {
+                    Point = e.at, Normal = NormalOf(e), Strength = s, Sparks = metal ? (int)Math.Floor(14 + 34 * s + 0.5) : 0,
+                    Blood = !metal && e.edge >= 1 ? (int)Math.Floor(8 + 26 * s + 0.5) : 0, BloodSpeed = 1.8 + 2.2 * s,
+                    Dust = !metal ? (int)Math.Floor(2 + 4 * s + 0.5) : 0, DustSize = 0.32 * (0.6 + 0.4 * s),
+                });
+            }
         }
 
         /// <summary>artdrama.js pace: slowed through the art's wind-up, held at its contact.</summary>
@@ -521,6 +579,7 @@ namespace Hacs.Viewer
         public void Reset()
         {
             Active = null; IconList.Clear(); DeflectStart = double.NaN; FlashStrength = 0; LensAmount = 0; LensSpeed = 0; LensStarted = false; HasFocus = false; _pulses.Clear(); _framingStart = double.NaN; _framingBlow = double.NaN; _art = null; _hasImpact = false;
+            Puffs.Clear(); ArtFelts.Clear();
         }
     }
 }

@@ -115,7 +115,7 @@ namespace Hacs.Player
             _frames.Add(ms);
             int gc = GC.CollectionCount(0);
             if (ms > 25f && _hitches++ < 40)
-                Line(string.Format(CultureInfo.InvariantCulture, "  long frame {0:F1} ms at +{1:F2} s (fight {2:F2} s): collections {3}, the live watch {4:F1} ms", ms, Time.realtimeSinceStartupAsDouble - _began, _live?.Shown?.Status?.Time ?? -1, gc - _gcBefore, _live?.LiveMs ?? -1) + "; last frame's script: " + FrameCost.Line());
+                Line(string.Format(CultureInfo.InvariantCulture, "  long frame {0:F1} ms at +{1:F2} s (fight {2:F2} s): collections {3}, the live watch {4:F1} ms", ms, Time.realtimeSinceStartupAsDouble - _began, _live?.Shown?.Status?.Time ?? -1, gc - _gcBefore, _live?.LiveMs ?? -1) + "; last frame's script: " + FrameCost.Line() + (_director != null ? "; shot " + _director.ShotNow + (_director.ProbeTaking ? ", a probe face" : "") + ", probe takes " + _director.ProbeTakes : ""));
             _gcBefore = gc;
         }
 
@@ -136,6 +136,10 @@ namespace Hacs.Player
             e.target = element;
             element.SendEvent(e);
         }
+
+        private ShowcaseDirector _director;
+        private int _bleedingSeen, _liftedSeen, _perilSeen, _executeSeen;
+        private float _fadeMost;
 
         private IEnumerator Shot(string name)
         {
@@ -221,6 +225,7 @@ namespace Hacs.Player
             yield return Until(() => SceneManager.GetActiveScene().name == LiveLaunch.LiveScene && LiveGame.Started != null && (director = Object.FindAnyObjectByType<ShowcaseDirector>())?.Live?.Shown != null, 180, "the live scene's first bout");
             LiveWatch live = director.Live;
             _live = live;
+            _director = director;
             // (-hacsSet Field=value,Field=value: fields of the showcase's profile set for this run, to find what a frame's time is spent on; the look is the kept one without it)
             string[] args = Environment.GetCommandLineArgs();
             int set = Array.IndexOf(args, "-hacsSet");
@@ -242,6 +247,9 @@ namespace Hacs.Player
             Line("bout started: " + duel.Key + ", seed " + live.Seed + ", sidecar pid " + live.Sim.Pid + ", node " + live.Sim.NodeVersion + ", V8 " + live.Sim.V8Version + ", sidecars running " + LiveSim.Running);
             int pid = live.Sim.Pid;
             Memory("bout start");
+            // (slice V2: the bout's first drawn frame and what its HUD's clock reads: the page's clock is the world's own time, main.js 2562, and so is this one)
+            Line("the HUD's clock at the bout's first frame: '" + (director.Hud != null ? director.Hud.Root.Q<Label>(className: "clock")?.text : null) + "', world time " + (live.Shown.Status?.Time ?? -1).ToString("F3", CultureInfo.InvariantCulture) + " s");
+            yield return Shot("bout-first");
             yield return new WaitForSecondsRealtime(3f);   // (the first seconds load and warm: not in the frame times)
             _frames.Clear();
             FrameCost.Reset();
@@ -259,6 +267,12 @@ namespace Hacs.Player
                 if (_play && now - began > 40) break;
                 if (_stillEvery > 0 && now >= nextStill) { nextStill += _stillEvery; _sampling = false; yield return Shot("bout-" + (stills++).ToString("00", CultureInfo.InvariantCulture)); _sampling = true; }
                 if (live.Shown?.Status != null) _peakSidecarMb = Math.Max(_peakSidecarMb, live.Shown.Status.Rss);
+                if (director.Hud != null)
+                {
+                    if (director.Hud.Bleeding[0] || director.Hud.Bleeding[1]) _bleedingSeen++;
+                    Hacs.Viewer.Showcase.LiveScreenFx fx = director.Hud.Fx;
+                    if (fx != null) { _liftedSeen += fx.IconsLifted; _perilSeen += fx.PerilsNow; _executeSeen += fx.ExecutesNow; _fadeMost = Mathf.Max(_fadeMost, fx.FadeNow); }
+                }
                 if (now >= nextMemory) { nextMemory += 10; Memory("bout +" + (now - began).ToString("F0", CultureInfo.InvariantCulture) + " s"); }
                 if (!shot && now >= shotAt) { shot = true; _sampling = false; yield return Shot("4-bout-1080p"); _sampling = true; }
                 yield return null;
@@ -269,6 +283,9 @@ namespace Hacs.Player
             LiveStatus status = live.Shown.Status;
             Line("script time by part, mean/worst ms: " + FrameCost.Summary());
             Line("played: " + live.Played + (live.Played ? " (fighter " + live.Pad.Player + ", scripted keys)" : "") + "; blood on: " + (director.BloodFx != null && director.BloodFx.On) + ", stains " + (director.BloodFx?.Player?.Blood.StainCount ?? -1) + "; icons heard " + live.Feel.IconList.Count);
+            Hacs.Viewer.Showcase.Fx.LiveExtras extras = director.Extras;
+            if (extras != null) Line(string.Format(CultureInfo.InvariantCulture, "small effects: sweat drops thrown {0}, blade glints drawn {1} (strongest {2:F2}), mists {3}, blades bloodied {4}, art gleams {5} and bursts {6}; bleeding bars seen {7}, icon plates lifted clear {8}, peril marks {9}, execution marks {10}, the fade's most {11:F2}",
+                extras.SweatThrown, extras.GlintsSeen, extras.GlintBrightest, extras.MistsThrown, extras.BladeBloods, extras.Gleams, extras.Bursts, _bleedingSeen, _liftedSeen, _perilSeen, _executeSeen, _fadeMost));
             if (_play)
             {
                 yield return Shot("5-played");
@@ -283,6 +300,11 @@ namespace Hacs.Player
             Memory("at the banner");
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Shot("5-banner");
+            // (slice V2: the end's held picture, once the knockout's slow motion has played out and the shot has come round)
+            yield return Until(() => live.Failure != null || !live.MomentPlaying, 30, "the end of the last moment");
+            yield return new WaitForSecondsRealtime(3f);
+            Line("the end's shot: " + director.ShotNow);
+            yield return Shot("6-end");
 
             // the replay's length (replay.mjs: duel-colosseum 1140 steps, hash eef58a47; duel-sengoku 900, 7bb1a04c): the bout is let run past it, as the sidecar goes on stepping
             // after the verdict, so that its recording holds the world's hash at that step
