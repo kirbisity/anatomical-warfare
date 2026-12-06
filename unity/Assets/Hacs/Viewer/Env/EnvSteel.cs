@@ -86,11 +86,16 @@ namespace Hacs.Viewer.Env
             cam.enabled = false;
             // (slice LS3, the URP Render Graph error every batch run logged: the screen-space decal feature (FX-B's blood) records a pass that reads the camera's colour target,
             // which a cubemap face has none of: its SetScaleBiasRt threw a NullReferenceException on each face. The surroundings have no blood in them: the feature is off for the shot.)
+            Shoot(cam);
+            Object.DestroyImmediate(camGo);
+            Publish(size);
+        }
+
+        private void Shoot(Camera cam)
+        {
             Baking?.Invoke(false);
             try { cam.RenderToCubemap(_cube); }
             finally { Baking?.Invoke(true); }
-            Object.DestroyImmediate(camGo);
-            Publish(size);
         }
 
         private void Bake(int size)
@@ -114,7 +119,7 @@ namespace Hacs.Viewer.Env
             cam.nearClipPlane = 0.05f;
             cam.farClipPlane = 50f;
             cam.enabled = false;
-            cam.RenderToCubemap(_cube);
+            Shoot(cam);
             Object.DestroyImmediate(camGo);
             Object.DestroyImmediate(go);
             Publish(size);

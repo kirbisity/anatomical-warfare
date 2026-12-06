@@ -22,7 +22,10 @@ namespace Hacs.Viewer
         {
             var face = new HeadFace(geometry, _data.Skull, fighter);
             man.Face = face;
-            head.Points = new Vector3[geometry.SkullVertices];
+            // (the whole head's points: the skull's are moved each frame, the ears' kept as they were made: a mesh given fewer vertices than its triangles reference is
+            // an error in this Unity, logged every frame and the faces left as they were)
+            head.Points = head.Mesh.vertices;
+            if (head.Points.Length < geometry.SkullVertices) head.Points = new Vector3[geometry.SkullVertices];
             head.BaseSkin = head.Block.GetColor(ColourId);
             head.Mesh.MarkDynamic();
             // (A jaw dropped or a brow knit moves under a tenth of the head's radius: the bounds the rest points gave stay good with a margin.)
