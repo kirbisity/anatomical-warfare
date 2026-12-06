@@ -19,18 +19,13 @@ namespace Hacs.Sim.Physics
         // ---- stand-ins: the source's own code (physics.js, C7.1 Worlds) ----
 
         /// <summary>physics.js:2801 point: a particle's position, a new array.</summary>
-        internal static double[] Point(double[] array, int index) => new[] { array[index * 3], array[index * 3 + 1], array[index * 3 + 2] };
+        internal static double[] Point(double[] array, int index) => Fighters.Point(array, index);
 
         /// <summary>physics.js:2815 toWorld: a point in his own frame to the world's (on horseback lifted to the saddle, `lift`).</summary>
-        internal static double[] ToWorld(Fighter fighter, double[] local)
-        {
-            double[] turned = Yaw.Rotate(local, fighter.Yaw);
-            return new[] { fighter.Root[0] + turned[0], turned[1] + (fighter.Lift ?? 0), fighter.Root[1] + turned[2] };
-        }
+        internal static double[] ToWorld(Fighter fighter, double[] local) => Fighters.ToWorld(fighter, local);
 
         /// <summary>physics.js:2820 toLocal.</summary>
-        internal static double[] ToLocal(Fighter fighter, double[] world) =>
-            Yaw.Rotate(new[] { world[0] - fighter.Root[0], world[1] - (fighter.Lift ?? 0), world[2] - fighter.Root[1] }, -fighter.Yaw);
+        internal static double[] ToLocal(Fighter fighter, double[] world) => Fighters.ToLocal(fighter, world);
 
         /// <summary>physics.js:109 TRUNK_PARTICLES (pelvis, lHip, rHip, neck, lShoulder, rShoulder) mapped `(index) => [index, 1]`: an impulse's shares.</summary>
         internal static List<double[]> TrunkShares() => new List<double[]>
@@ -41,17 +36,16 @@ namespace Hacs.Sim.Physics
 
         // ---- placeholders: other slices' functions ----
 
-        internal static double BodyHarm(Fighter fighter) => throw new NotPortedException("physics.js:11873 bodyHarm (C7.4b Debris)");
+        internal static double BodyHarm(Tables t, Fighter fighter) => Wounding.BodyHarm(t, fighter);
 
-        internal static void AddDamage(Fighter fighter, string key, double deltaV, bool blocked, double toBone = 1) =>
-            throw new NotPortedException("physics.js:11694 addDamage (C7.4b Debris)");
+        internal static void AddDamage(Tables t, Fighter fighter, string key, double deltaV, bool blocked, double toBone = 1) => Wounding.AddDamage(t, fighter, key, deltaV, blocked, toBone);
 
-        internal static double BoneShare(double joules, double square) => throw new NotPortedException("physics.js:11745 boneShare (C7.4b Debris)");
+        internal static double BoneShare(Tables t, double joules, double square) => Wounding.BoneShare(t, joules, square);
 
-        internal static void Wound(Fighter defender, string kind, double joules, string key, Fighter attacker) =>
-            throw new NotPortedException("physics.js:10154 wound (C7.4b Wounds)");
+        internal static void Wound(Tables t, Fighter defender, string kind, double joules, string key, Fighter attacker) => Wounding.Wound(t, defender, kind, joules, key, attacker);
 
-        internal static bool ArmGone(Fighter fighter, string side) => throw new NotPortedException("physics.js:4001 armGone (C7.3b Intent)");
+        /// <summary>physics.js:4001 armGone (C7.1 part 1: Arms.ArmGone).</summary>
+        internal static bool ArmGone(Tables t, Fighter fighter, string side) => Arms.ArmGone(t, fighter, side);
 
         internal static void DropWeapon(World world, Fighter fighter, string reason) => throw new NotPortedException("physics.js:519 dropWeapon (C7.1 Arms)");
 
@@ -62,10 +56,9 @@ namespace Hacs.Sim.Physics
 
         internal static Fighter OpponentFor(World world, Fighter fighter) => throw new NotPortedException("physics.js:2828 opponentFor (C7.1 Worlds)");
 
-        internal static double[] TwoBoneIK(double[] root, double[] target, double upperLength, double lowerLength, double[] pole) =>
-            throw new NotPortedException("pose.js:162 twoBoneIK (C6b.3)");
+        internal static double[] TwoBoneIK(double[] root, double[] target, double upperLength, double lowerLength, double[] pole) => Pose.TwoBoneIK(root, target, upperLength, lowerLength, pole);
 
-        internal static double[] ClampReach(double[] shoulder, double[] target, double reach) => throw new NotPortedException("pose.js:190 clampReach (C6b.3)");
+        internal static double[] ClampReach(double[] shoulder, double[] target, double reach) => Pose.ClampReach(shoulder, target, reach);
 
         /// <summary>jump.js:59 jumpOf, ported (C3b Jump.JumpOf) over IJumpFighter, which the engine's Fighter does not implement yet.</summary>
         internal static JumpModel JumpOf(Fighter fighter, Sided<double> legs, double strength) =>

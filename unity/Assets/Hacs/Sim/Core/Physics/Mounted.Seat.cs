@@ -267,7 +267,7 @@ namespace Hacs.Sim.Physics
         /// <summary>:976 leanedShoulder: where a rider's shoulder (a world point) goes leaned out of the saddle as far as he leans, toward a mark.</summary>
         public static double[] LeanedShoulder(World world, Fighter fighter, double[] shoulder, double[] mark)
         {
-            double[] pelvis = Point(fighter.X, P.Pelvis);
+            double[] pelvis = Fighters.Point(fighter.X, P.Pelvis);
             double[] flat = { mark[0] - pelvis[0], 0, mark[2] - pelvis[2] };
             double out_ = JsMath.Hypot(flat[0], flat[2]);
             if (out_ < 1e-3) return shoulder;
@@ -379,7 +379,7 @@ namespace Hacs.Sim.Physics
             double want = horse.Yaw;
             if (at != null)
             {
-                double[] from = Point(fighter.X, P.Pelvis);
+                double[] from = Fighters.Point(fighter.X, P.Pelvis);
                 double toward = JsMath.Atan2(-(at[2] - from[2]), at[0] - from[0]);
                 double off = toward - horse.Yaw;
                 off = JsMath.Atan2(JsMath.Sin(off), JsMath.Cos(off));
@@ -475,7 +475,7 @@ namespace Hacs.Sim.Physics
             if (fighter.Body.Gear.Bolted)
             {
                 if (horse.State != "up" && fighter.State != "out")
-                    KnockOut(world, fighter, new SimEvent { Time = world.Time, Kind = "disabled", Attacker = horse.LastHitBy ?? fighter.Id, Effects = new List<string>() }, "the robot is down", "disabled");
+                    Wounding.KnockOut(world, fighter, new SimEvent { Time = world.Time, Kind = "disabled", Attacker = horse.LastHitBy ?? fighter.Id, Effects = new List<string>() }, "the robot is down", "disabled");
                 return;
             }
             if (fighter.State != "up")
@@ -601,7 +601,7 @@ namespace Hacs.Sim.Physics
             // (Not bolting: a horse its rider got down from stands where it is.)
             horse.BoltUntil = world.Time;
             horse.Goal = new Goal { Heading = horse.Yaw, Speed = 0 };
-            PlaceFighter(world, fighter, at[0], at[1]);
+            Fighters.PlaceFighter(fighter, at[0], at[1]);
             fighter.Yaw = horse.Yaw;
             return true;
         }
@@ -611,7 +611,7 @@ namespace Hacs.Sim.Physics
         {
             CfgWorldMountDismount spec = Cfg(world).Mount.Dismount;
             if (fighter.Mount != null || fighter.State != "up" || fighter.Crawling == true || fighter.Punch != null || fighter.Clinch != null) return null;
-            double[] at = Point(fighter.X, P.Pelvis);
+            double[] at = Fighters.Point(fighter.X, P.Pelvis);
             Horse best = null;
             double bestDistance = spec.Reach;
             List<Horse> horses = world.Horses;

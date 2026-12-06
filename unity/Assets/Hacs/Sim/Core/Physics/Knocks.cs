@@ -95,8 +95,8 @@ namespace Hacs.Sim.Physics
             // Brain strain grows faster than linearly with head speed change; small touches add almost nothing.
             defender.Concussion += JsMath.Pow(Js.Max(0, deltaV - 1.2), 2);
             defender.Stun = Js.Max(defender.Stun, W.Hurt.StunPerDeltaV * deltaV);
-            double chin = SolverPending.ChinNow(defender);
-            double capacity = SolverPending.ConcussionCapacity(defender);
+            double chin = SolverPending.ChinNow(world.Tables, defender);
+            double capacity = SolverPending.ConcussionCapacity(world.Tables, defender);
             if (defender.State == FighterStates.Up && deltaV > chin * W.Knockout.OverChin)
             {
                 SolverPending.KnockOut(world, defender, hit, "knocked out cold (head Δv " + Js.ToFixed(deltaV / chin, 1) + "× the chin)");

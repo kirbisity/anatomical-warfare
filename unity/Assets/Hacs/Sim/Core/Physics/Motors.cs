@@ -30,14 +30,14 @@ namespace Hacs.Sim.Physics
             // In a forward roll, the parts go where its model puts them (physics/diveroll.js).
             if (fighter.State == FighterStates.Rising && SolverPending.HasDiveRoll(fighter))
             {
-                PartTarget rolled = SolverPending.DiveRollTarget(fighter, index);
+                PartTarget rolled = SolverPending.DiveRollTarget(world.Tables, fighter, index);
                 Copy3(scratch.MotorAim, rolled.Target);
                 Copy3(scratch.MotorVelocity, rolled.Velocity);
                 return;
             }
             if (fighter.State == FighterStates.Rising && fighter.Rise != null)
             {
-                PartTarget risen = SolverPending.RiseTarget(fighter, index);
+                PartTarget risen = SolverPending.RiseTarget(world.Tables, fighter, index);
                 Copy3(scratch.MotorAim, risen.Target);
                 Copy3(scratch.MotorVelocity, risen.Velocity);
                 return;
@@ -211,7 +211,7 @@ namespace Hacs.Sim.Physics
             }
             if (!rising) return;
             // Getting up, only the floor lifts him.
-            RisingSupport.SupportLimit(t, fighter, accelerations);
+            RisingSupport.SupportLimit(world, fighter, accelerations);
             for (int index = 0; index < P.Count; index += 1) MoveParticle(world, fighter, index, h, damping);
         }
 

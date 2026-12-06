@@ -530,7 +530,7 @@ namespace Hacs.Sim.Physics
         {
             double[] neck = SolverPending.Point(fighter.X, P.Neck);
             double[] forward = V3.Normalize(V3.Cross(trunkUp, leftward));
-            double restLean = SolverPending.StyleStanceLean(fighter) ?? t.Config.World.HeadLock.RestLean;
+            double restLean = SolverPending.StyleStanceLean(t, fighter) ?? t.Config.World.HeadLock.RestLean;
             double[] delta = V3.Sub(Pose.LockedHead(fighter.Body, neck, trunkUp, forward, restLean), SolverPending.Point(fighter.X, P.Head));
             if (V3.Length(delta) < 1e-9) return;
             // carriers = [P.neck, P.lShoulder, P.rShoulder]

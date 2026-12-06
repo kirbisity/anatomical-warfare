@@ -96,7 +96,7 @@ namespace Hacs.Sim.Physics
             else punch.Hits.Add(JsValue.Of(defender.Id));
             // On a curved helmet a blow not square to it skids. (An execution's point put to the sights; his neck is under the helmet's rim.)
             bool zoned = !string.IsNullOrEmpty(WoundsPending.FinisherZone(punch.Finisher)) && capsule.Key == "head";
-            (double Share, double Twist) glance = zoned || capsule.Neck == true ? (1.0, 1.0) : WoundsPending.HelmetGlance(world, defender, capsule, relative, closing);
+            (double Share, double Twist) glance = zoned || capsule.Neck == true ? (1.0, 1.0) : Contacts.HelmetGlance(world, defender, capsule, relative, closing);
             // (A finisher's point is driven down with his weight: never slower than `finisher.drive` m/s.)
             double goingIn = Js.Max(closing, punch.Finisher?.Drive ?? 0) * glance.Share * (onThrough ? punch.Through.Keep : 1);
 
@@ -106,7 +106,7 @@ namespace Hacs.Sim.Physics
             // Met across, the weapon is stopped there, head and all; a haft running along its length (a thrust) slides on.
             if (!haft || along < cfg.Haft.Slides) punch.Landed = true;
             // (A man lying on the floor: it is behind the part, backedMass.)
-            double partMass = WoundsPending.StruckMassOf(defender, capsule, closest.T);
+            double partMass = Contacts.StruckMassOf(defender, capsule, closest.T);
             double struckMass = Contacts.BackedMass(t.Config, defender, capsule, normal, partMass);
             double reducedMass = (strikeMass * struckMass) / (strikeMass + struckMass);
             double impulse = reducedMass * goingIn * (1 + cfg.Restitution);
@@ -227,7 +227,7 @@ namespace Hacs.Sim.Physics
             double blowImpulse = impulse * JsMath.Sqrt(borne);
             // (The weapon's knock and the push behind it, blowPeak; drawn out by a helmet's padding or a rigid shell's, shellStretch; and by
             // what it meets there on this body: physics/blunt.js guardMeets.)
-            BluntMeets meets = WoundsPending.BluntAt(world, defender, capsule, contactPoint, normal);
+            BluntMeets meets = Contacts.BluntAt(world, defender, capsule, contactPoint, normal);
             double knockSeconds = contactSeconds * meets.Stretch * Contacts.ShellStretch(t.Config, body.Gear, capsule.Key, protection.Part());
             double peakForce = Contacts.BlowPeak(t.Config, blowImpulse, goingIn * JsMath.Sqrt(borne), knockSeconds, rigidMass, strikeMass, struckMass);
             double pierce = (goes * mix.Pierce * pointGoes + press * pressGoes) * sharp;
@@ -436,7 +436,7 @@ namespace Hacs.Sim.Physics
             if (wspec.HeldFast != true && broke == null) WoundsPending.StrainGrip(world, attacker, impulse * (through ? 0.05 : glanced ? 0.3 : 0.15), new double[] { 0, 0, 0 }, weapon);
             var recoil = new List<double[]> { new double[] { main, 1 }, Share(t, weapon.Main + "Elbow", 0.7), Share(t, weapon.Main + "Shoulder", 0.35) };
             if (weapon.TwoHanded) recoil.Add(Share(t, weapon.Off + "Hand", 0.8));
-            WoundsPending.PushBack(world, attacker, defender, capsule, closest, contactPoint, normal, blowImpulse, bluntShare, blocked, spec, recoil, time, simEvent, through ? 0.4 : 1);
+            Contacts.PushBack(world, attacker, defender, capsule, closest, contactPoint, normal, blowImpulse, bluntShare, blocked, spec, recoil, time, simEvent, through ? 0.4 : 1);
             // A weapon art's hook or reap (`hook`) caught on his leg: drawn on with the arms (physics/arts.js hookPull).
             if (!string.IsNullOrEmpty(spec.Hook) && (!haft || spec.Hook == "reap") && (capsule.Key.Contains("Thigh") || capsule.Key.Contains("Shank")))
                 HookLeg(world, attacker, defender, capsule.Key.Substring(0, 1), spec.Hook == "reap" ? relative : null, simEvent);
@@ -614,7 +614,7 @@ namespace Hacs.Sim.Physics
             double impulse = reduced * closing * (1 + cfg.Restitution);
             // (What the meeting takes up, J: what the board and the arm behind it soak.)
             double energy = 0.5 * reduced * closing * closing;
-            WoundsPending.ShieldArmTakes(world, defender, impulse, braced);
+            Contacts.ShieldArmTakes(world, defender, impulse, braced);
             attacker.Stats.Blocked += 1;
             var simEvent = new SimEvent
             {
@@ -684,7 +684,7 @@ namespace Hacs.Sim.Physics
             double armHarm = shield.Spec.ArmHarm;
             if (shield.Strain >= 1) WoundsPending.DropShield(world, defender, "wrenched", V3.Scale(away, (-impulse * 0.3) / shield.Spec.Mass));
             // (The arm behind the board, by the bone rule of any forearm: shieldArmBreaks.)
-            WoundsPending.ShieldArmBreaks(world, defender, impulse, armHarm, striker.Weapon != null ? striker.Weapon.Spec.ContactSeconds ?? cfg.ContactSeconds : cfg.ContactSeconds, simEvent);
+            Contacts.ShieldArmBreaks(world, defender, impulse, armHarm, striker.Weapon != null ? striker.Weapon.Spec.ContactSeconds ?? cfg.ContactSeconds : cfg.ContactSeconds, simEvent);
         }
 
         /// <summary>physics.js:11017 strikerVelocity(attacker, striker, along): the speed of a striking limb or blade at `along` (0-1 of its striking length).</summary>

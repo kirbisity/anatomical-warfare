@@ -286,13 +286,13 @@ namespace Hacs.Sim.Physics
             };
             if (pierce > 0.5)
             {
-                Wound(target, "pierce", pierce, key, fighter);
-                AddDamage(target, key, pierce / 4, false, ToBone(key, slash, pierce));
+                Wound(world.Tables, target, "pierce", pierce, key, fighter);
+                AddDamage(world.Tables, target, key, pierce / 4, false, ToBone(world.Tables, key, slash, pierce));
             }
             if (cut > 0.5)
             {
-                Wound(target, "cut", cut, key, fighter);
-                AddDamage(target, key, cut / 6, false, ToBone(key, slash, cut));
+                Wound(world.Tables, target, "cut", cut, key, fighter);
+                AddDamage(world.Tables, target, key, cut / 6, false, ToBone(world.Tables, key, slash, cut));
             }
             string where = key == "trunk" ? "neck" : key.Contains("Thigh") ? "thigh" : key.Contains("Shank") ? "leg" : key.Contains("Forearm") ? "hand" : "arm";
             bitten.Effects.Add(pierce + cut > 0.5 ? "bitten in the " + where : "teeth on his armour");
@@ -300,7 +300,7 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>grappling.js:167 bite's `toBone`: the trunk's 1, a torn bite's 0, else boneShare(joules, 1).</summary>
-        private static double ToBone(string key, bool slash, double joules) => key == "trunk" ? 1 : slash ? 0 : BoneShare(joules, 1);
+        private static double ToBone(Tables t, string key, bool slash, double joules) => key == "trunk" ? 1 : slash ? 0 : BoneShare(t, joules, 1);
 
         /// <summary>grappling.js:183 pinPoints: where a pin's hands go on a lying man: his upper chest and his hips, on top of him.</summary>
         public static double[][] PinPoints(Fighter target)

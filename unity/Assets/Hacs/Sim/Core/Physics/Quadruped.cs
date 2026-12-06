@@ -154,7 +154,7 @@ namespace Hacs.Sim.Physics
             if (fighter.Netted != null || fighter.Pickup != null || fighter.Throwing != null || fighter.Finisher != null || fighter.Caught != null
                 || JsTruth.Of(fighter.Tending) || fighter.Pain != null) return false;
             if ((fighter.Weapon != null && fighter.Weapon.Held) || (fighter.OffWeapon != null && fighter.OffWeapon.Held) || fighter.Shield != null) return false;
-            if (ArmGone(fighter, "l") || ArmGone(fighter, "r")) return false;
+            if (ArmGone(world.Tables, fighter, "l") || ArmGone(world.Tables, fighter, "r")) return false;
             if (fighter.Punch != null || fighter.Clinch != null || fighter.Defence != null || (fighter.Display != null && fighter.Display.Upright) || JsTruth.Of(fighter.HandsDown)) return false;
             return true;
         }

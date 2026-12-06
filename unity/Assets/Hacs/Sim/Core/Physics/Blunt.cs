@@ -6,7 +6,8 @@
 // reader in src takes .depth, .stretch, .pad, .toll, .size off it, or spreads it into a new object, guardMeets), and what it is made from
 // (the body's segments: kind, radii, tissue, length, mass; body.bone.toughness; body.inputs.build) is written only by buildBody. So each
 // call works it out afresh: the same numbers, by the same sums. `referenceMan` (:110) is the reference body (BLUNT.reference) built by
-// buildBody (C6b.3): a placeholder here (WoundsPending.BluntReference), to be a Tables member built at Load (design 1.4 table row).
+// buildBody (C6b.3): BluntReference below, kept once a world in world.Memo.Blunt (transparent: Engine/MemoTables.Blunt.cs; I1a).
+using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
@@ -31,6 +32,23 @@ namespace Hacs.Sim.Physics
             return cover.Skin + cover.Fat * fat + cover.Muscle * t.Blunt.Muscle * muscle;
         }
 
+        /// <summary>
+        /// blunt.js:110 bluntReference(): the reference man (BLUNT.reference) built once: `const { kg, ...inputs } = BLUNT.reference;
+        /// buildBody({ ...inputs, calories: Math.round(caloriesForWeight(inputs, kg, FRAMES[inputs.frame].lean)) })`. Kept in world.Memo.Blunt.
+        /// </summary>
+        public static BodyModel BluntReference(World world)
+        {
+            BluntMemo memo = world.Memo.Blunt;
+            if (memo.Reference != null) return memo.Reference;
+            Tables t = world.Tables;
+            BluntTable spec = t.Blunt;
+            BodyInputs inputs = BodyInputs.JsLiteral(("sex", spec.ReferenceSex), ("heightCm", spec.ReferenceHeightCm), ("frame", spec.ReferenceFrame),
+                ("age", spec.ReferenceAge), ("exercise", spec.ReferenceExercise));
+            double calories = Js.Round(Physiology.CaloriesForWeight(t, inputs, spec.ReferenceKg, t.Body.Frames[inputs.Frame].Lean));
+            memo.Reference = Bodies.BuildBody(t, t.Moves, world.Memo, BodyInputs.JsWith(inputs, ("calories", calories)));
+            return memo.Reference;
+        }
+
         /// <summary>blunt.js:106 fleshStretch(depth): how much longer a blow's contact lasts through `depth` m of soft tissue than on bare bone.</summary>
         public static double FleshStretch(Tables t, double depth) => JsMath.Sqrt(1 + Js.Max(0, depth) / t.Blunt.Give);
 
@@ -45,7 +63,7 @@ namespace Hacs.Sim.Physics
             double stretch = FleshStretch(t, depth);
             bool rigid = Rigid(body);
             // (The reference man is his own reference; a machine has no flesh and no bone to differ by.)
-            BodyModel man = rigid ? null : WoundsPending.BluntReference(t);
+            BodyModel man = rigid ? null : BluntReference(world);
             bool same = rigid || ReferenceEquals(body, man) || man.Segments == null || !man.Segments.ContainsKey(key);
             BodyModel reference = same ? null : man;
             double pad = same ? 1 : FleshStretch(t, BluntFlesh(t, reference, key)) / stretch;
@@ -139,5 +157,11 @@ namespace Hacs.Sim.Physics
                 default: return double.NaN;
             }
         }
+    }
+
+    /// <summary>blunt.js:110 `referenceMan`: the reference man's body, once built (world.Memo.Blunt).</summary>
+    public sealed class BluntMemo
+    {
+        public BodyModel Reference;
     }
 }

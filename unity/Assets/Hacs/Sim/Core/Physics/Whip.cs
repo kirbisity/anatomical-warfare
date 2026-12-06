@@ -291,8 +291,8 @@ namespace Hacs.Sim.Physics
                 return;
             }
             @event.Effects.Add(through > spec.PainSure * 0.6 ? "a hard lash" : "lashed");
-            ShotPending.Wound(defender, "cut", through * spec.CutShare, key, attacker);
-            ShotPending.AddDamage(defender, key, through / 40, false);
+            ShotPending.Wound(world.Tables, defender, "cut", through * spec.CutShare, key, attacker);
+            ShotPending.AddDamage(world.Tables, defender, key, through / 40, false);
             world.Events.Add(@event);
             // The pain: likelier to put him on his knees the harder it was; short of that, he reels from it.
             double chance = Js.Max(0, Js.Min(0.9, (through - spec.PainFrom) / (spec.PainSure - spec.PainFrom)));

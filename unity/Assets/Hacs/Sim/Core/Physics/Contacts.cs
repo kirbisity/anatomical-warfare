@@ -79,7 +79,7 @@ namespace Hacs.Sim.Physics
             // span cannot touch: skip them. In a crowd most pairs are like that.
             int count = fighters.Count;
             var hips = new double[count][];
-            for (int at = 0; at < count; at += 1) hips[at] = Point(fighters[at].X, P.Pelvis);
+            for (int at = 0; at < count; at += 1) hips[at] = Fighters.Point(fighters[at].X, P.Pelvis);
             for (int at = 0; at < fighters.Count; at += 1) fighters[at].ReachBound = ReachBound(world, fighters[at]); // js-for-of
             // A weapon reaching past what a body can (a lance's point, ~2.8 m out) widens the range by as much:
             // otherwise its point could never meet a man before he was inside it.
@@ -111,7 +111,7 @@ namespace Hacs.Sim.Physics
                 {
                     if (!Near(cfg, fighters, hips, beyond, first, second)) continue;
                     PushApart(world, fighters[first], fighters[second]);
-                    if (fighters[first].Corner != fighters[second].Corner) ClashBlades(world, fighters[first], fighters[second]);
+                    if (fighters[first].Corner != fighters[second].Corner) Wounding.ClashBlades(world, fighters[first], fighters[second]);
                 }
             }
         }
@@ -245,7 +245,7 @@ namespace Hacs.Sim.Physics
                     int b = list[k];
                     if (b <= a) continue;
                     PushApart(world, fighters[a], fighters[b]);
-                    if (fighters[a].Corner != fighters[b].Corner) ClashBlades(world, fighters[a], fighters[b]);
+                    if (fighters[a].Corner != fighters[b].Corner) Wounding.ClashBlades(world, fighters[a], fighters[b]);
                 }
             }
         }
@@ -314,7 +314,7 @@ namespace Hacs.Sim.Physics
                 // The weapon, from where it starts to strike to its tip.
                 int hand = HandOf(weapon.Main);
                 string key = weapon == fighter.Weapon ? "weapon" : "offWeapon";
-                double[] grip = Point(fighter.X, hand);
+                double[] grip = Fighters.Point(fighter.X, hand);
                 // (A blow with the hilt strikes with the pommel behind the hand: physics/arts.js strikeSpan.)
                 double[] span = StrikeSpan(weapon, StrokeOf(fighter, weapon));
                 double[] head = V3.Add(grip, V3.Scale(weapon.Dir, span[0]));
@@ -495,7 +495,7 @@ namespace Hacs.Sim.Physics
         private static double ReachBound(World world, Fighter fighter)
         {
             CfgWorld cfg = W(world);
-            double[] hips = Point(fighter.X, P.Pelvis);
+            double[] hips = Fighters.Point(fighter.X, P.Pelvis);
             // His body as it lies now: its furthest particle, and the fattest capsule
             // round it (a standing man reaches far less than bodyReach allows).
             double furthest = 0;
@@ -521,7 +521,7 @@ namespace Hacs.Sim.Physics
                 for (int k = 0; k < blades.Count; k += 1) // js-for-of
                 {
                     Weapon weapon = blades[k];
-                    double[] hilt = V3.Add(Point(fighter.X, HandOf(weapon.Main)), V3.Scale(weapon.Dir, N(weapon.Spec.StrikeFrom)));
+                    double[] hilt = V3.Add(Fighters.Point(fighter.X, HandOf(weapon.Main)), V3.Scale(weapon.Dir, N(weapon.Spec.StrikeFrom)));
                     bound = Js.Max(bound, Js.Max(From(hilt, hips), From(weapon.Tip, hips)) + N(weapon.Spec.Radius));
                 }
             }
@@ -581,8 +581,8 @@ namespace Hacs.Sim.Physics
                     return;
                 }
             }
-            double[] sa = from ?? Point(attacker.X, striker.A);
-            double[] sb = to ?? Point(attacker.X, striker.B);
+            double[] sa = from ?? Fighters.Point(attacker.X, striker.A);
+            double[] sb = to ?? Fighters.Point(attacker.X, striker.B);
             // Whether he has any contact with this limb to forget: the keys are only
             // built when he does (most tests touch nothing and remember nothing).
             string prefix = Js.NumberToString(defender.Id) + ":" + striker.Key + ":";
@@ -601,7 +601,7 @@ namespace Hacs.Sim.Physics
             // A haft not striking gives: the hands let the shaft slide and turn as a man comes onto it (a held
             // polearm is not braced against every touch), so it neither shoves him nor is jammed back into its holder.
             // So too once its blow is struck (or the stroke is spent): the weapon is drawn back, not leant on him.
-            if (striker.Haft && (!striking || stroke.Landed || stroke.Stopped == true || stroke.T > StrikeLiveUntil(stroke.Spec)))
+            if (striker.Haft && (!striking || stroke.Landed || stroke.Stopped == true || stroke.T > Wounding.StrikeLiveUntil(stroke.Spec)))
             {
                 if (touching) ForgetBodyContacts(attacker, prefix);
                 return;
@@ -619,16 +619,16 @@ namespace Hacs.Sim.Physics
                     if (!attacker.Contacts.Contains(shieldKey))
                     {
                         attacker.Contacts.Add(shieldKey);
-                        RegisterShieldImpact(world, attacker, defender, striker, disc, hit, away);
+                        Wounding.RegisterShieldImpact(world, attacker, defender, striker, disc, hit, away);
                     }
-                    else if (striking && stroke.Drove == true && stroke.Stopped != true && V3.Length(V3.Sub(StrikerVelocity(attacker, striker, hit.Along), Point(defender.V, P.LHand))) < cfg.MinImpactSpeed)
+                    else if (striking && stroke.Drove == true && stroke.Stopped != true && V3.Length(V3.Sub(Wounding.StrikerVelocity(world.Tables, attacker, striker, hit.Along), Fighters.Point(defender.V, P.LHand))) < cfg.MinImpactSpeed)
                     {
                         // A blow that drove on into a shield that gave is spent once it comes to rest on it.
                         stroke.Landed = true;
                         stroke.Stopped = true;
                         if (stroke.T < N(stroke.Spec.ExtendUntil)) stroke.T = N(stroke.Spec.ExtendUntil);
                     }
-                    PressOnShield(attacker, defender, striker, hit, away, hit.Depth);
+                    Wounding.PressOnShield(world.Tables, attacker, defender, striker, hit, away, hit.Depth);
                     // A shield in the way takes the blow: nothing behind is touched. A blow
                     // that glanced off its face goes on, round the rim if it was going there.
                     if (!striking || stroke.Stopped == true) return;
@@ -645,7 +645,7 @@ namespace Hacs.Sim.Physics
                 for (int k = 0; k < held.Count; k += 1) // js-for-of
                 {
                     Weapon weapon = held[k];
-                    double[] hilt = V3.Add(Point(defender.X, HandOf(weapon.Main)), V3.Scale(weapon.Dir, N(weapon.Spec.StrikeFrom)));
+                    double[] hilt = V3.Add(Fighters.Point(defender.X, HandOf(weapon.Main)), V3.Scale(weapon.Dir, N(weapon.Spec.StrikeFrom)));
                     Closest closest = ClosestBetween(sa, sb, hilt, weapon.Tip);
                     double[] offset = V3.Sub(closest.OnFirst, closest.OnSecond);
                     double distance = V3.Length(offset);
@@ -656,7 +656,7 @@ namespace Hacs.Sim.Physics
                         if (!attacker.Contacts.Contains(bladeKey))
                         {
                             attacker.Contacts.Add(bladeKey);
-                            RegisterBladeBlock(world, attacker, defender, striker, closest, away, weapon);
+                            Wounding.RegisterBladeBlock(world, attacker, defender, striker, closest, away, weapon);
                         }
                         double push = Js.Min(striker.Radius + N(weapon.Spec.Radius) - distance, cfg.ContactStep);
                         // (`new Set([striker.a, striker.b])`: each particle once.)
@@ -669,7 +669,7 @@ namespace Hacs.Sim.Physics
             }
             // Nowhere near him: no part of his body can be touched (a crowd is mostly
             // this). Forget any contact with him, so the next real one counts.
-            double[] hips = Point(defender.X, P.Pelvis);
+            double[] hips = Fighters.Point(defender.X, P.Pelvis);
             if (Capsules.GapToSegment(hips[0], hips[1], hips[2], sa[0], sa[1], sa[2], sb[0], sb[1], sb[2]) > cfg.BodyReach + striker.Radius)
             {
                 if (touching) ForgetBodyContacts(attacker, prefix);
@@ -727,7 +727,7 @@ namespace Hacs.Sim.Physics
                 if (shadow != null && Weapons.BehindShield(closest.OnFirst, shadow)) continue;
                 // A blade come onto the hand that holds a sword meets the sword's guard first where the guard reaches it (physics/hilt.js
                 // guardShelters): the clash finds it there (clashWeapons), not the fingers.
-                if (striker.Weapon != null && HiltShelters(defender, capsule, closest.T, sa, sb, striker.Radius)) continue;
+                if (striker.Weapon != null && Wounding.HiltShelters(world.Tables, defender, capsule, closest.T, sa, sb, striker.Radius)) continue;
                 string contactKey = prefix + (capsule.Contact ?? capsule.Key);
                 double[] normal = distance > 1e-9 ? V3.Scale(offset, 1 / distance) : new double[] { 0, 1, 0 };
                 if (!attacker.Contacts.Contains(contactKey))
@@ -735,7 +735,7 @@ namespace Hacs.Sim.Physics
                     attacker.Contacts.Add(contactKey);
                     if (striker.Weapon != null)
                     {
-                        bool? landed = RegisterWeaponImpact(world, attacker, defender, striker, closest, capsule, normal, time);
+                        bool? landed = Wounding.RegisterWeaponImpact(world, attacker, defender, striker, closest, capsule, normal, time);
                         if (landed == true) attacker.Contacts.Add(contactKey + ":through");
                         // Touching him before the blow is struck (its windup), or too slowly to count yet (a point laid on
                         // him as the drive begins): not a blow, so not remembered as one, and tested again while it stays.
@@ -747,7 +747,7 @@ namespace Hacs.Sim.Physics
                 if (attacker.Contacts.Contains(contactKey + ":through")) continue;
                 // A sumo push: while the palms are on his trunk, the legs keep driving.
                 bool pushing = attacker.Punch != null && Truthy(attacker.Punch.Spec.Shove) && striker.Weapon == null && striker.Key.EndsWith("Hand", System.StringComparison.Ordinal) && attacker.Punch.T <= N(attacker.Punch.Spec.ExtendUntil) + 0.1;
-                if (pushing && capsule.Key == "trunk") Drive(world, attacker, defender, V3.Scale(normal, -1), N(attacker.Punch.Spec.Shove));
+                if (pushing && capsule.Key == "trunk") Grappling.Drive(world, attacker, defender, V3.Scale(normal, -1), N(attacker.Punch.Spec.Shove));
                 // Separate them, sharing the push by inverse mass; a limb that starts a
                 // strike already inside a body is eased out over a few substeps, not
                 // thrown clear in one.

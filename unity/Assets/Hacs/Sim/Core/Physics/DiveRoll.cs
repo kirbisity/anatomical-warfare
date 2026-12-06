@@ -797,7 +797,7 @@ namespace Hacs.Sim.Physics
             double past = model.Slam - spec.HarmFrom * model.Capacity.Bone;
             if (past <= 0 || JsTruth.Of(model.Hurt)) return;
             model.Hurt = true;
-            AddDamage(fighter, "trunk", spec.Harm * past, false);
+            AddDamage(world.Tables, fighter, "trunk", spec.Harm * past, false);
         }
 
         private static string RollLost(World world, Fighter fighter, string reason)

@@ -824,7 +824,7 @@ namespace Hacs.Sim.Physics
         // Mounted) are called directly since I1a; fieldworks.js worksOf, reliefAt (C7.5d: FieldWorks), cover.js screenOnPath (C7.5c: CoverFns)
         // and ranged.js horseOnPath, bulletHit, missileInHorse, bulletReference (C7.5c: Ranged, with their PathHit, SpentShot, HorseHit) since pass b.)
 
-        private static double[] Point(double[] x, int index) => throw new NotPortedException("physics.js:2801 point (C7.1)");
+        private static double[] Point(double[] x, int index) => Fighters.Point(x, index);
 
         /// <summary>`outfitOf(fighter.body.inputs).kind`: Outfits.OutfitOf takes an IOutfitInputs, which BodyInputs is not yet (the D10 seam, C7.1).</summary>
         private static string OutfitKindOf(World world, Fighter fighter) => throw new NotPortedException("outfits.js:3829 outfitOf(body.inputs): BodyInputs as IOutfitInputs, the D10 seam (C7.1)");

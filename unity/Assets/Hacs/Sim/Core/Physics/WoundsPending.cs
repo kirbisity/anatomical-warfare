@@ -49,10 +49,7 @@ namespace Hacs.Sim.Physics
         /// <summary>`punch.finisher?.zone` (finisher.js:631: an execution's point put to a gap; physics.js:10458, :10525 read it).</summary>
         internal static string FinisherZone(PunchFinisher finisher) => finisher?.Zone;
 
-        // ---- (1) C6b.3: body.js buildBody ----
-
-        /// <summary>blunt.js:112 bluntReference(): the reference man (BLUNT.reference) built by body.js buildBody; at I1 a Tables member built at Load.</summary>
-        internal static BodyModel BluntReference(Tables t) => No<BodyModel>("physics/blunt.js:112 bluntReference: body.js buildBody (C6b.3)");
+        // (blunt.js:110 bluntReference, buildBody of C6b.3, is Blunt.BluntReference since I1a round 2.)
 
         // ---- (1) C7.1: fighters, their arms ----
 
@@ -94,23 +91,8 @@ namespace Hacs.Sim.Physics
         /// <summary>outfits.js:4543 glovedFists(body.inputs): C6b.2's Outfits.GlovedFists reads an IOutfitInputs, which BodyInputs does not implement yet.</summary>
         internal static bool GlovedFists(World world, BodyModel body) => No<bool>("outfits.js:4543 glovedFists of body.inputs (C7.1: BodyInputs as IOutfitInputs)");
 
-        // ---- (1) C7.4a: merged, but private in Contacts (I1: make each internal and call it; no copy here) ----
-
-        internal static (double Share, double Twist) HelmetGlance(World world, Fighter defender, CapsuleCacheList capsule, double[] relative, double closing) =>
-            No<(double, double)>("physics.js:9182 helmetGlance (C7.4a: private Contacts.HelmetGlance)");
-
-        internal static double StruckMassOf(Fighter defender, CapsuleCacheList capsule, double t) => No<double>("physics.js:9220 struckMassOf (C7.4a: private Contacts.StruckMassOf)");
-
-        internal static BluntMeets BluntAt(World world, Fighter defender, CapsuleCacheList capsule, double[] contactPoint, double[] normal) =>
-            No<BluntMeets>("physics.js:9349 bluntAt (C7.4a: private Contacts.BluntAt)");
-
-        internal static void PushBack(World world, Fighter attacker, Fighter defender, CapsuleCacheList capsule, Closest closest, double[] contactPoint, double[] normal, double impulse, double harm,
-            bool blocked, MoveSpec spec, System.Collections.Generic.List<double[]> recoil, double time, SimEvent simEvent, double share) => No("physics.js:9667 pushBack (C7.4a: private Contacts.PushBack)");
-
-        internal static void ShieldArmTakes(World world, Fighter bearer, double impulse, double braced) => No("physics.js:9080 shieldArmTakes (C7.4a: private Contacts.ShieldArmTakes)");
-
-        internal static void ShieldArmBreaks(World world, Fighter bearer, double impulse, double armHarm, double seconds, SimEvent simEvent) =>
-            No("physics.js:9089 shieldArmBreaks (C7.4a: private Contacts.ShieldArmBreaks)");
+        // (C7.4a's helmetGlance, struckMassOf, bluntAt, pushBack, shieldArmTakes and shieldArmBreaks are Contacts' own, internal and called since
+        // I1a round 2.)
 
         // ---- (1) C7.3b: intent, deflect.js, arts.js ----
 
@@ -145,12 +127,7 @@ namespace Hacs.Sim.Physics
 
         internal static double HookPull(Fighter fighter) => No<double>("physics/arts.js:152 hookPull (C7.3b)");
 
-        // ---- (1) C7.5d: brush.js ----
-
-        internal static void BrushTouch(World world, Fighter first, Fighter second, Weapon a, Weapon b, double alongA, double alongB, bool touching, double[] velocityA = null, double[] velocityB = null) =>
-            No("physics/brush.js:79 brushTouch (C7.5d)");
-
-        internal static bool Tangled(Fighter first, Fighter second, Weapon a, Weapon b) => No<bool>("physics/brush.js:125 tangled (C7.5d)");
+        // (C7.5d's brush.js brushTouch and tangled are called (Brush) since I1a round 2.)
 
         // ---- (1) audio/log.js, no slice: these two are on the sim path (a clash's `parts`, and which part of a blade dulls) ----
 

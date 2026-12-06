@@ -121,50 +121,8 @@ namespace Hacs.Sim.Physics
 
         // ---- result types of other slices' functions (theirs replace these at integration; only their placeholders make them) -------------
 
-        /// <summary>physics.js:10281 bladeStrike's result: `along` the blade, the `strikeMass` behind it.</summary>
-        private sealed class BladedStrike
-        {
-            public readonly double Along;
-            public readonly double StrikeMass;
-
-            public BladedStrike(double along, double strikeMass)
-            {
-                Along = along;
-                StrikeMass = strikeMass;
-            }
-        }
-
-        /// <summary>physics/wear.js drivePoint's result: what the point carried in, and whether (and how) the shaft gave.</summary>
-        private sealed class DrivenPoint
-        {
-            public readonly double Carried;
-            public readonly bool Snapped;
-            public readonly string Part;
-            public readonly string Reason;
-
-            public DrivenPoint(double carried, bool snapped, string part, string reason)
-            {
-                Carried = carried;
-                Snapped = snapped;
-                Part = part;
-                Reason = reason;
-            }
-        }
-
-        /// <summary>physics/stepover.js STEPOVER.horse: `{ shock, shove, shift }`.</summary>
-        private sealed class StepOverHorse
-        {
-            public readonly double Shock;
-            public readonly double Shove;
-            public readonly double Shift;
-
-            public StepOverHorse(double shock, double shove, double shift)
-            {
-                Shock = shock;
-                Shove = shove;
-                Shift = shift;
-            }
-        }
+        // (bladeStrike's and drivePoint's results are C7.4b's own BladeStrikeResult and PointDrive since I1a round 2; STEPOVER.horse is
+        // StepOverSpec.Horses.)
 
         // ---- placeholders: physics.js, making (C7.1) ----------------------------------------------------------------------------------------
 
@@ -182,10 +140,6 @@ namespace Hacs.Sim.Physics
 
         private static void StrainGrip(World world, Fighter fighter, double impulse, double[] direction, Weapon weapon) => throw new NotPortedException("physics.js:1213 strainGrip (C7.1)");
 
-        private static void PlaceFighter(World world, Fighter fighter, double x, double z) => throw new NotPortedException("physics.js:2109 placeFighter (C7.1)");
-
-        private static double[] Point(double[] x, int index) => throw new NotPortedException("physics.js:2801 point (C7.1)");
-
         /// <summary>crowdgrid.js:133 crowdNear (ported, C4b: CrowdGridFns.CrowdNear), over the world as ICrowdWorld, which the engine's World is not yet.</summary>
         private static List<Fighter> CrowdNear(World world, double x, double z, double radius) => throw new NotPortedException("crowdgrid.js:133 crowdNear (C7.1: the World as ICrowdWorld)");
 
@@ -193,23 +147,8 @@ namespace Hacs.Sim.Physics
         // and contacts (C7.4a: closestBetween, wholeVelocity, crashOf, fighterParty, crashBetween, crashHarm, crashHardness, groundBrace, shieldParty,
         // shieldHarm, poiseOf) are called directly since I1a, with their own result types.)
 
-        // ---- placeholders: physics.js, wounds; wear.js (C7.4b) ------------------------------------------------------------------------------
-
-        private static BladedStrike BladeStrike(Fighter attacker, Weapon weapon, Punch punch, double[] relative, double distance) => throw new NotPortedException("physics.js:10281 bladeStrike (C7.4b)");
-
-        private static double StrikeLiveUntil(MoveSpec spec) => throw new NotPortedException("physics.js:10367 strikeLiveUntil (C7.4b)");
-
-        private static void KnockOut(World world, Fighter fighter, SimEvent evt, string reason, string kind) => throw new NotPortedException("physics.js:11885 knockOut (C7.4b)");
-
-        private static HarmMixResult BluntEdge(Weapon weapon, HarmMixResult mix) => throw new NotPortedException("physics/wear.js bluntEdge (C7.4b)");
-
-        private static DrivenPoint DrivePoint(Weapon weapon, Fighter attacker, double time, double joules, double stop) => throw new NotPortedException("physics/wear.js drivePoint (C7.4b)");
-
-        private static void DullEdge(Weapon weapon, Fighter attacker, double time, double joules, double hardness) => throw new NotPortedException("physics/wear.js dullEdge (C7.4b)");
-
-        private static double ArmourHardness(BardingPart protection) => throw new NotPortedException("physics/wear.js armourHardness (C7.4b)");
-
-        private static double StopIn(BardingPart protection) => throw new NotPortedException("physics/wear.js stopIn (C7.4b)");
+        // (physics.js's wounds (Wounding: bladeStrike, strikeLiveUntil, knockOut) and wear.js (WearFns: bluntEdge, drivePoint, dullEdge,
+        // armourHardness, stopIn) are called directly since I1a round 2; placeFighter and point (C7.1 part 1: Fighters) too.)
 
         // ---- placeholders: setpoint.js (C7.3b) ----------------------------------------------------------------------------------------------
 
@@ -230,8 +169,6 @@ namespace Hacs.Sim.Physics
 
         /// <summary>HORSE_HURT's one object (it holds nothing).</summary>
         private static readonly HorseHurt HorseHurtOne = new HorseHurt();
-
-        private static StepOverHorse StepOverHorseSpec() => throw new NotPortedException("physics/stepover.js STEPOVER.horse (C7.5d)");
 
         // ---- placeholders: audio (only under `world.ear`, which no census world has) --------------------------------------------------------
 
