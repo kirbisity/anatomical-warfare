@@ -9,7 +9,7 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
 {
-    public static class Arms
+    public static partial class Arms
     {
         /// <summary>STYLES[key], or null (JS undefined) for a key the table lacks or none.</summary>
         public static StyleSpec StyleOf(Tables t, string key) => key != null && t.Moves.Styles.TryGetValue(key, out StyleSpec style) ? style : null;
