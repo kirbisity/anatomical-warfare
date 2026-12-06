@@ -419,7 +419,8 @@ async function main() {
     process.exit(same ? 0 : 1);
   }
   const { golden, sites } = await run();
-  const text = `${JSON.stringify(golden)}\n`;
+  // (One line and no line end: git's autocrlf has nothing to change, so a checkout is byte for byte what --check makes.)
+  const text = JSON.stringify(golden);
   if (args.includes('--stdout')) return process.stdout.write(text);
   mkdirSync(dirname(GOLDEN), { recursive: true });
   writeFileSync(GOLDEN, text);
