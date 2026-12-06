@@ -202,12 +202,22 @@ export function fights(S) {
       place: 'sengoku',
       make: plain(() => S.createWorld([{ inputs: structuredClone(S.cases.WARRIOR.get('plate')), corner: 'red' }, { inputs: structuredClone(S.cases.WARRIOR.get('tosei')), corner: 'blue' }], { seed: 7, arena: { halfX: 11, halfZ: 7 }, place: 'sengoku' })),
     },
+    // The second flagship's duel (slice C1): the roster's murmillo against its retiarius on the Colosseum's sand, the place 'colosseum': the page fights a duel there on
+    // PLACE_ARENAS.colosseum, 13 by 8 m within the podium wall's oval (props/arenasize.js). Seed 152, chosen by running seeds 1 to 220 and reading each bout (the sim
+    // unchanged): the trident on the scutum from 0.7 s, blades meeting at 7 to 8 s, the trident driven through the arm at 14.9 s, the retiarius dead at 16.3 s and the
+    // murmillo standing with his shield. Not in PILOTS (no golden reads it): in REPLAYS.
+    'duel-colosseum': {
+      title: 'Duel in the Colosseum: a murmillo against a retiarius (seed 152, on the sand)',
+      steps: 1140,
+      place: 'colosseum',
+      make: plain(() => S.createWorld([{ inputs: structuredClone(S.cases.WARRIOR.get('murmillo')), corner: 'red' }, { inputs: structuredClone(S.cases.WARRIOR.get('retiarius')), corner: 'blue' }], { seed: 152, arena: { halfX: 13, halfZ: 8 }, place: 'colosseum' })),
+    },
   };
 }
 
 export const PILOTS = ['duel', 'staff', '2v2', 'mounted', 'sarhu60'];
 /** Every replay the recorder keeps: the pilots (the goldens' set) and the duel on the field. */
-export const REPLAYS = [...PILOTS, 'duel-field', 'duel-sengoku'];
+export const REPLAYS = [...PILOTS, 'duel-field', 'duel-sengoku', 'duel-colosseum'];
 
 // ---- Recording --------------------------------------------------------------------------------------------------------------------
 
