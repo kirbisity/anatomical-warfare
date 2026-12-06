@@ -413,6 +413,7 @@ namespace Hacs.Sim.Tests
             "Physics/Flame.cs | handgun torch | handgun: S1 role (flame.js:115 sidearm); torch: vocabulary (carriesLight.kind)",
             "Physics/Gaps.cs | cap | vocabulary: a helmet's part",
             "Physics/Mounted.Seat.cs | plate | vocabulary: a barding's kind",
+            "Physics/Net.cs | tridentTwo | S1: role, the net-thrower's style after the cast (net.js:25)",
             "Physics/Props.cs | headset | S2: the prop's headgear key to data",
             "Physics/Ranged.cs | bow crossbow matchlock | vocabulary: the sound's kind (ranged.js:450, :1140)",
             "Physics/Throwable.cs | frag | vocabulary: the wound event's weapon (throwable.js:289)",

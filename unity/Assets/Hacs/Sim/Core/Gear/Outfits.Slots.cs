@@ -198,22 +198,17 @@ namespace Hacs.Sim
         private static string Side(int i) => i == 0 ? "l" : "r";
 
         /// <summary>
-        /// tableSide(kind, slot, side) (outfits.js:3974): the pieces of an armour kind's slot on a side, as a list (DataNode[]: each a piece of
-        /// ARMOR_KINDS, or a slot's lone piece wrapped), or null.
+        /// tableSide(kind, slot, side) (outfits.js:3974): the pieces of an armour kind's slot on a side, or null: the table's own list of pieces
+        /// (`forSide`, the ARMOR_KINDS node itself), or a lone piece in a new array (`[forSide]`, a node made here).
         /// </summary>
-        private static DataNode[] TableSide(DataNode kind, string slot, string side)
+        private static DataNode TableSide(DataNode kind, string slot, string side)
         {
             DataNode value = kind == null ? null : ArmourKinds.Prop(kind, slot);
             if (!ArmourKinds.Truthy(value)) return null;
             DataNode forSide = value.IsArray ? value : value.IsObject ? ArmourKinds.Prop(value, side) : null;
             if (!ArmourKinds.Truthy(forSide)) return null;
-            if (forSide.IsArray && forSide.Count > 0 && forSide[0].IsArray)
-            {
-                var list = new DataNode[forSide.Count];
-                for (int i = 0; i < list.Length; i++) list[i] = forSide[i];
-                return list;
-            }
-            return new[] { forSide };
+            if (forSide.IsArray && forSide.Count > 0 && forSide[0].IsArray) return forSide;
+            return new DataNode(null, new List<DataNode> { forSide }, false);
         }
 
         /// <summary>armsIntegral(spec, look) (outfits.js:3983): whether a kit's arms are of a piece with its body.</summary>
@@ -264,13 +259,12 @@ namespace Hacs.Sim
             OutfitSpec spec = SetSpec(t, memo, kind, SetOfDesign(t, memo, kind, at).Key);
             string armorKind = look.Armor?.Kind;
             DataNode armour = t.LeafBody.ArmorKinds.Kind(armorKind);
-            var sleeves = new ArmSleeves { UpperArm = armour == null ? null : ArmourKinds.Prop(armour, "upperArm"), Forearm = armour == null ? null : ArmourKinds.Prop(armour, "forearm") };
             var table = new ArmTable(new ArmSides(TableSide(armour, "upperArm", "l"), TableSide(armour, "upperArm", "r")),
-                new ArmSides(TableSide(armour, "forearm", "l"), TableSide(armour, "forearm", "r")), sleeves);
+                new ArmSides(TableSide(armour, "forearm", "l"), TableSide(armour, "forearm", "r")));
             bool coverKnown = armour != null;
             string fists = spec.Fists, hands = spec.Hands;
             var cover = new ArmourCover[2];
-            for (int i = 0; i < 2; i++) cover[i] = Coverage.CoverageOf(t, armorKind, new CoverOptions { Fists = fists, Hands = hands, Side = Side(i), Arms = sleeves });
+            for (int i = 0; i < 2; i++) cover[i] = Coverage.CoverageOf(t, armorKind, new CoverOptions { Fists = fists, Hands = hands, Side = Side(i), Arms = table.Sleeves });
             OutfitProtection protection = OwnProtection(t, memo, spec);
             // (A protection has no `deflects`: `protection.deflects ?? spec.deflects` is the spec's.)
             OutfitGuard whole = GuardOf(Figure(protection, "blunt", protection.Blunt), Figure(protection, "cut", protection.Cut), Figure(protection, "pierce", protection.Pierce),
@@ -372,7 +366,7 @@ namespace Hacs.Sim
         {
             OutfitsMemo own = memo.Outfits;
             if (own.NoArms != null) return own.NoArms;
-            var table = new ArmTable(new ArmSides(null, null), new ArmSides(null, null), new ArmSleeves());
+            var table = new ArmTable(new ArmSides(null, null), new ArmSides(null, null));
             var regions = new Guards();
             string[] parts = t.Outfits.ArmSlot.Parts;
             for (int s = 0; s < 2; s++)

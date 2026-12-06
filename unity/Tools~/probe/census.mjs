@@ -224,6 +224,77 @@ export class Census {
     return undefined;
   }
 
+  /**
+   * E4a: another census (another process's: each corpus fight runs in a process of its own) taken into this one, place by place from the
+   * root: what each of its slots saw is added to the slot at the same place here, and each of its classes becomes the class at the first
+   * place it is met; a class met at a second place unions the classes there (as one object met at two places does in a walk). Deterministic:
+   * the same two censuses merge to the same one (classes made here are numbered in the order they are met, depth first from the root).
+   */
+  merge(other) {
+    const classMap = new Map();
+    const slotMap = new Map();
+    const stack = [[other.root, this.root]];
+    while (stack.length) {
+      const [rawTheirs, rawMine] = stack.pop();
+      const theirs = other.slot(rawTheirs);
+      let mine = this.slot(rawMine);
+      const known = slotMap.get(theirs);
+      if (known) {
+        // One slot of theirs met at two places here: the two are one place.
+        this.mergeSlots(known, mine);
+        continue;
+      }
+      slotMap.set(theirs, mine);
+      for (const prim of theirs.prims) mine.prims.add(prim);
+      mine.integer &&= theirs.integer;
+      mine.present += theirs.present;
+      for (const [kind, rawCls] of Object.entries(theirs.cls)) {
+        const cls = other.find(rawCls);
+        mine = this.slot(mine);
+        const mapped = classMap.get(cls);
+        if (mapped) {
+          mine.cls[kind] = mine.cls[kind] ? this.union(mine.cls[kind], mapped) : this.find(mapped);
+          continue;
+        }
+        let into = mine.cls[kind] ? this.find(mine.cls[kind]) : null;
+        if (!into) into = mine.cls[kind] = new Cls(this, cls.kind, cls.labels[0]);
+        classMap.set(cls, into);
+        for (const label of cls.labels) if (!into.labels.includes(label)) into.labels.push(label);
+        into.visits += cls.visits;
+        into.lengthChanged ||= cls.lengthChanged;
+        into.lengths = [Math.min(into.lengths[0], cls.lengths[0]), Math.max(into.lengths[1], cls.lengths[1])];
+        for (const name of cls.typed) into.typed.add(name);
+        if (cls.orders) {
+          into.orders ??= new Map();
+          for (const [by, byKind] of cls.orders) {
+            const have = into.orders.get(by);
+            if (!have) {
+              into.orders.set(by, { orders: new Map(byKind.orders), nullish: { ...byKind.nullish } });
+              continue;
+            }
+            for (const [order, count] of byKind.orders) have.orders.set(order, (have.orders.get(order) ?? 0) + count);
+            for (const [key, seenAs] of Object.entries(byKind.nullish)) have.nullish[key] = have.nullish[key] && have.nullish[key] !== seenAs ? 'both' : seenAs;
+          }
+        }
+        // Children last pushed are met first: push in reverse, so their keys are met in their order.
+        const children = [];
+        for (const [key, slot] of cls.keys) {
+          if (!into.keys.has(key)) into.keys.set(key, new Slot());
+          children.push([slot, into.keys.get(key)]);
+        }
+        for (const part of ['elem', 'mkey', 'mval']) {
+          if (!cls[part]) continue;
+          into[part] ??= new Slot();
+          children.push([cls[part], into[part]]);
+        }
+        for (let at = children.length - 1; at >= 0; at -= 1) stack.push(children[at]);
+      }
+    }
+    this.walks += other.walks;
+    this.objectsPerWalk = Math.max(this.objectsPerWalk, other.objectsPerWalk);
+    for (const [key, refs] of other.shared) this.shared.set(key, Math.max(this.shared.get(key) ?? 0, refs));
+  }
+
   /** Every root class, in id order. */
   /** The census as plain data (gen-shape --save-census): every root slot and class reachable from the root, ids kept. */
   toJSON() {

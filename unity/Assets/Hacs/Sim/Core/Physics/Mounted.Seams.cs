@@ -57,79 +57,67 @@ namespace Hacs.Sim.Physics
 
         private static int ShoulderOf(string side) => side == "l" ? P.LShoulder : P.RShoulder;
 
-        // ---- the census' horse (E4: a robot dog's keys) -------------------------------------------------------------------------------------
-        // Engine.Horse's spec is the census' Spec (a horse breed's eleven keys), its shape a Shape and its gaits Gaits: a robot dog's own keys
-        // (`robot`, `machine`, `level`, `legs`, `stance`, `harm`, `yawAccel`; `shape.strideMost`, a leg's `bend`) and the state only a robot's
-        // jump, recoil or a cut-off leg writes (`air`, `lift`, `kick`, `severed`, `clearance`, `jumpReadyAt`) have no place there. Every world the
-        // codec can hold has them undefined, as a horse has them in the source: read so here. Writing one throws (Census).
+        // ---- a horse's breed and robot keys (E4a: horse.spec is the breed's own object, a HorseBreed or a RobotDog; horse.shape a DogShape,
+        // a dog's or HORSE_SHAPE; the state a robot's jump, recoil or a cut-off leg writes is typed) ------------------------------------------
+        // Reads are the source's. The robot's own writes (its jump, recoil, a leg cut off, clearance) are not ported: they throw (Census).
 
-        private static NotPortedException Census(string what) => new NotPortedException(what + " (E4 census: a robot dog's keys)");
+        private static NotPortedException Census(string what) => new NotPortedException(what + " (a robot dog's mechanics: not ported yet)");
+
+        private static RobotDog Dog(Horse horse) => horse.Spec as RobotDog;
 
         /// <summary>`horse.spec?.robot`.</summary>
-        private static bool SpecRobot(Horse horse) => false;
+        private static bool SpecRobot(Horse horse) => Dog(horse)?.Robot == true;
 
         /// <summary>`horse.spec?.machine`.</summary>
-        private static bool SpecMachine(Horse horse) => false;
+        private static bool SpecMachine(Horse horse) => Dog(horse)?.Machine == true;
 
         /// <summary>`horse.spec?.level`.</summary>
-        private static bool SpecLevel(Horse horse) => false;
+        private static bool SpecLevel(Horse horse) => Dog(horse)?.Level == true;
 
         /// <summary>`horse.spec?.legs` (a robot's knees: DogKnees).</summary>
-        private static bool SpecHasLegs(Horse horse) => false;
+        private static bool SpecHasLegs(Horse horse) => Dog(horse)?.Legs != null;
 
         /// <summary>`horse.spec?.yawAccel`.</summary>
-        private static double? SpecYawAccel(Horse horse) => null;
+        private static double? SpecYawAccel(Horse horse)
+        {
+            RobotDog dog = Dog(horse);
+            return dog != null && dog.Has("yawAccel") ? dog.YawAccel : (double?)null;
+        }
 
-        /// <summary>`shape.strideMost`.</summary>
-        private static double? ShapeStrideMost(Shape shape) => null;
+        /// <summary>`shape.strideMost` (HORSE_SHAPE has none).</summary>
+        private static double? ShapeStrideMost(DogShape shape) => shape.Has("strideMost") ? shape.StrideMost : (double?)null;
 
-        /// <summary>`leg.bend`.</summary>
-        private static double? LegBend(Leg leg) => null;
+        /// <summary>`leg.bend` (HORSE_SHAPE's legs have none).</summary>
+        private static double? LegBend(DogLeg leg) => leg.Has("bend") ? leg.Bend : (double?)null;
 
         /// <summary>`horse.air?.phase`: null while it is on the ground (no jump).</summary>
-        private static string AirPhase(Horse horse) => null;
+        private static string AirPhase(Horse horse) => horse.Air?.Phase;
 
         /// <summary>`horse.lift`.</summary>
-        private static double? HorseLift(Horse horse) => null;
+        private static double? HorseLift(Horse horse) => horse.Lift;
 
         /// <summary>`horse.kick?.pitch`, `horse.kick?.roll` (a robot's recoil).</summary>
-        private static double? KickPitch(Horse horse) => null;
+        private static double? KickPitch(Horse horse) => horse.Kick?.Pitch;
 
-        private static double? KickRoll(Horse horse) => null;
+        private static double? KickRoll(Horse horse) => horse.Kick?.Roll;
 
         /// <summary>`horse.severed?.has(key)`.</summary>
-        private static bool Severed(Horse horse, string key) => false;
+        private static bool Severed(Horse horse, string key) => horse.Severed != null && horse.Severed.Contains(key);
 
-        /// <summary>`world.arena.ride` (a mode's own field for riders: The Last Gate's): the census' Arena has none.</summary>
+        /// <summary>`world.arena.ride` (a mode's own field for riders: The Last Gate's): the census' Arena has none (E4a: never seen).</summary>
         private static bool ArenaRide(Arena arena) => false;
 
-        /// <summary>`world.ear` (audio/log.js: a world being listened to): the census' World has none (no corpus fight has an ear).</summary>
-        private static bool Ear(World world) => false;
+        /// <summary>`world.ear` (audio/log.js: a world being listened to).</summary>
+        private static bool Ear(World world) => world.Ear != null;
 
-        /// <summary>createHorse :136 `spec: breed`: the census' Spec of a horse breed (its eleven keys, the table's values; a new object).</summary>
-        private static Spec SpecOf(IBreed breed)
-        {
-            if (breed is RobotDog) throw Census("mounted.js:121 createHorse: spec: a robot dog's breed (Engine.Spec holds a horse breed's keys)");
-            return new Spec
-            {
-                Label = breed.Label, Mass = breed.Mass, Withers = breed.Withers, Gallop = breed.Gallop, Canter = breed.Canter, Trot = breed.Trot, Walk = breed.Walk,
-                Accel = breed.Accel, Lateral = breed.Lateral, Spin = breed.Spin, Coats = new List<string>(breed.Coats),
-            };
-        }
+        /// <summary>createHorse :136 `spec: breed`: the breed's own object.</summary>
+        private static IBreed SpecOf(IBreed breed) => breed;
 
         /// <summary>createHorse :136 `shape: breed.shape ?? HORSE_SHAPE`.</summary>
-        private static Shape ShapeOf(Tables t, IBreed breed)
-        {
-            if (breed is RobotDog) throw Census("mounted.js:136 createHorse: shape: a robot dog's DogShape (Engine.Horse.shape is a Shape)");
-            return t.HorseShape;
-        }
+        private static DogShape ShapeOf(Tables t, IBreed breed) => breed is RobotDog dog && dog.Shape != null ? dog.Shape : t.HorseShape;
 
         /// <summary>createHorse :136 `gaits: breed.gaits ?? GAITS`.</summary>
-        private static List<Gait> GaitsOf(Tables t, IBreed breed)
-        {
-            if (breed is RobotDog) throw Census("mounted.js:136 createHorse: gaits: a robot dog's DogGaits (Engine.Horse.gaits are Gaits)");
-            return t.Gaits;
-        }
+        private static DogGait[] GaitsOf(Tables t, IBreed breed) => breed is RobotDog dog && dog.Gaits != null ? dog.Gaits : t.Gaits;
 
         // ---- result types of other slices' functions (theirs replace these at integration; only their placeholders make them) -------------
 

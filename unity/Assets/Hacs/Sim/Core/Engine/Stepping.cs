@@ -182,10 +182,10 @@ namespace Hacs.Sim.Engine
         static void Props(World world, double dt) => Physics.Props.MoveProps(world, dt);               // :5225
         static void Debris(World world, double dt) => Physics.Wounding.MoveDebris(world, dt);          // :5226
         static void Arrows(World world, double dt) { if (world.Arrows.Count > 0) Physics.Ranged.FlyArrows(world, dt); }      // :5227
-        static void Nets(World world, double dt) { if (Physics.CensusGap.Nets(world)?.Count > 0) Physics.NetFns.FlyNets(world, dt); }        // :5228
+        static void Nets(World world, double dt) { if (world.Nets?.Count > 0) Physics.NetFns.FlyNets(world, dt); }        // :5228
         static void Thrown(World world, double dt) { if (world.Thrown?.Count > 0) Physics.ThrowableFns.FlyThrown(world, dt); }      // :5229
         static void Artillery(World world, double dt) => Hacs.Sim.Physics.Artillery.Phase(world, dt);   // :5230
-        static void Ladders(World world, double dt) { if (Physics.FieldJs.Truthy(world.SiegeLadders)) Physics.Ladders.StepLadders(world, dt); } // :5231
+        static void Ladders(World world, double dt) { if (world.SiegeLadders != null) Physics.Ladders.StepLadders(world, dt); } // :5231
         static void Flame(World world, double dt) => Hacs.Sim.Physics.Flame.Phase(world, dt);           // :5232
         static void Brushes(World world, double dt) { if (Physics.Brush.BrushTouchesOf(world) != null) Physics.Brush.HoldBrushes(world, dt); } // :5233
         static void Lodged(World world) { if (world.Lodging == true && world.Debris.Count > 0) Physics.Lodge.CarryStuck(world); } // :5235

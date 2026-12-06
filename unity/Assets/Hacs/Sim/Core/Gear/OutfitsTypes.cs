@@ -177,7 +177,13 @@ namespace Hacs.Sim
 
         public readonly string Kind;
         public readonly double Design;
-        public readonly string SetKey;
+
+        /// <summary>
+        /// The JS key `set` (outfits.js:3836, the set's key). `new`: it hides TableRecord.SetKey (JS `o.k = v` on a record made in code), which
+        /// nothing may call on an OutfitWorn, a result no one writes into; renaming it would move its callers' name for a warning (E4a).
+        /// </summary>
+        [Js("set")] public new readonly string SetKey;
+
         public readonly OutfitSpec Spec;
         public readonly OutfitDesign Look;
 
@@ -411,29 +417,43 @@ namespace Hacs.Sim
         protected override object Field(string key) => key == "name" ? Name : key == "kg" ? Kg : key == "face" ? Face : key == "head" ? (object)Head : null;
     }
 
-    /// <summary>One slot of an arm piece's table: `{ l, r }`, each the pieces of ARMOR_KINDS on that side (data nodes) or null.</summary>
+    /// <summary>
+    /// One slot of an arm piece's table: `{ l, r }`, each side's pieces (outfits.js:3974 tableSide) or null: ARMOR_KINDS' own list of pieces (a
+    /// data node of the table, by identity), or a lone piece of it in a new array (a node made in code). A snapshot writes them as the JSON they
+    /// are, a table's own listed by its path (E4a; SnapshotTables.cs).
+    /// </summary>
     public sealed class ArmSides : KitRecord
     {
         private static string[] All() => new[] { "l", "r" };
 
-        public readonly DataNode[] L;
-        public readonly DataNode[] R;
+        public readonly DataNode L;
+        public readonly DataNode R;
 
-        public ArmSides(DataNode[] l, DataNode[] r) : base(All(), null)
+        public ArmSides(DataNode l, DataNode r) : base(All(), null)
         {
             L = l;
             R = r;
         }
 
+        /// <summary>For the snapshot codec (made from a row, its fields set from it).</summary>
+        private ArmSides() : base(All(), null) { }
+
         protected override object Field(string key) => key == "l" ? L : key == "r" ? R : null;
+
+        /// <summary>This slot as coverage.js reads `arms.upperArm` (an ARMOR_KINDS slot by side: `{ l, r }`, a side null where it has none).</summary>
+        internal DataNode AsSlot()
+        {
+            var sides = new OrderedMap<string, DataNode>();
+            sides["l"] = L ?? new DataNode(null, (object)null);
+            sides["r"] = R ?? new DataNode(null, (object)null);
+            return new DataNode(null, sides);
+        }
     }
 
     /// <summary>
-    /// An arm piece's `table`: `{ upperArm: { l, r }, forearm: { l, r } }`. <see cref="Sleeves"/> is the same for coverage.js (its slot values as
-    /// ARMOR_KINDS writes them: coverageOf reads them side by side exactly as it reads this object); not a JS key. The one type of this JS kind
-    /// wherever it is held (E3): the piece's `table`, the look's `armor.arms` (gen-outfits' OutfitDesignArmor.arms, codeOnly) and gearTraits'
-    /// `cover.arms` (gen-shape's Cover.arms, ADDED: no corpus state holds one yet). KNOWN GAP: no snapshot holds one yet: its pieces are
-    /// data nodes and it has no constructor for a row, so the codec refuses it, saving and loading, naming the place (E3 review).
+    /// An arm piece's `table`: `{ upperArm: { l, r }, forearm: { l, r } }`. The one type of this JS kind wherever it is held (E3): the piece's
+    /// `table`, the look's `armor.arms` (gen-outfits' OutfitDesignArmor.arms, codeOnly) and gearTraits' `cover.arms` (gen-shape's Cover.arms).
+    /// A snapshot writes and loads it (E4a): its pieces by the table's identity, a loaded one's <see cref="Sleeves"/> as a made one's.
     /// </summary>
     public sealed class ArmTable : KitRecord
     {
@@ -441,16 +461,24 @@ namespace Hacs.Sim
 
         public readonly ArmSides UpperArm;
         public readonly ArmSides Forearm;
-        [NotInSnapshot] public readonly ArmSleeves Sleeves;
+        private ArmSleeves _sleeves;
 
-        public ArmTable(ArmSides upperArm, ArmSides forearm, ArmSleeves sleeves) : base(All(), null)
+        public ArmTable(ArmSides upperArm, ArmSides forearm) : base(All(), null)
         {
             UpperArm = upperArm;
             Forearm = forearm;
-            Sleeves = sleeves;
         }
 
+        /// <summary>For the snapshot codec (made from a row, its fields set from it).</summary>
+        private ArmTable() : base(All(), null) { }
+
         protected override object Field(string key) => key == "upperArm" ? UpperArm : key == "forearm" ? (object)Forearm : null;
+
+        /// <summary>
+        /// This table as coverageOf's `arms` (outfits.js armPieceOf passes the table: coverage.js reads `arms.upperArm` as it reads an
+        /// ARMOR_KINDS slot), made from the sides when first asked.
+        /// </summary>
+        public ArmSleeves Sleeves => _sleeves ??= new ArmSleeves { UpperArm = UpperArm?.AsSlot(), Forearm = Forearm?.AsSlot() };
     }
 
     /// <summary>

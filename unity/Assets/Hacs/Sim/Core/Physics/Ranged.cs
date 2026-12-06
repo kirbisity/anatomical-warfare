@@ -5,7 +5,7 @@
 // arrow, is ShotMemo's scratch too (empty between arrows in the source, so nothing lives across calls and a loaded world starts it empty).
 // Other slices' functions it calls: the merged ones by their owners' ports (C7.2 GroundContact, Knocks, Solver, WeaponPose; C7.3a Capsules;
 // C7.4a Contacts; C7.5b Mounted; C7.5e Flame; C7.5e's Tables.Moves for STYLES), the rest ShotPending placeholders (ShotShared.cs); the
-// fields the census has not typed, CensusGap.
+// census' keys it read through CensusGap (E4a typed all but world.hangFires), CensusGap.
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Body;
@@ -37,7 +37,7 @@ namespace Hacs.Sim.Physics
         public static HandDir AimTargets(World world, Fighter fighter, Punch punch, HandDir guard)
         {
             MoveSpec spec = punch.Spec;
-            Fighter target = FighterAt(world, punch.Target);
+            Fighter target = FighterAt(world, U(punch.Target));
             if (target != null && punch.Fired != true) punch.Aim = ShotPending.ToLocal(fighter, LeadFor(world, fighter, target, ShotPending.AimPoint(target, punch.Zone)));
             HandDir raised = RaisedAim(world.Tables, fighter, punch.Aim);
             double up = Js.Min(1, punch.T / U(spec.Windup));
@@ -426,7 +426,16 @@ namespace Hacs.Sim.Physics
         {
             SupplyTable supply = world.Tables.Weapons.Supply;
             if (fighter.Slot == null || fighter.Mount != null || (CensusGap.Supplied(fighter) ?? 0) >= supply.Loads) return false;
-            throw CensusGap.Write("fighter.supplied", "ranged.js:496");
+            fighter.Supplied = (fighter.Supplied ?? 0) + 1;
+            if (weapon.Spec.Bow == true) fighter.Arrows = carried;
+            else fighter.Rounds = carried;
+            fighter.Cooldown = Js.Max(fighter.Cooldown, supply.Seconds);
+            world.Events.Add(new SimEvent
+            {
+                Time = world.Time, Kind = "resupplied", Fighter = fighter.Id,
+                Effects = new List<string> { weapon.Spec.Bow == true ? "fresh sheaves brought up to the line" : "more brought up to him in the line" },
+            });
+            return true;
         }
 
         /// <summary>How wide (rad, one deviation) his arrow or bolt goes: on the move by his pace, in the saddle by the gait, reeling the more, and by his skill.</summary>
@@ -487,7 +496,7 @@ namespace Hacs.Sim.Physics
             string key = Js.NumberToString(speed) + ":" + Js.NumberToString(kg) + ":" + (bolt != null ? "true" : "false");
             if (!memo.ArrowProjectiles.TryGetValue(key, out ArrowProjectile projectile))
             {
-                projectile = new ArrowProjectile { Kg = kg, Velocity = speed, Curve = arrow.Flight.Cd, Calibre = bolt != null ? arrow.Flight.BoltShaft : arrow.Flight.Shaft };
+                projectile = new ArrowProjectile { Kg = kg, Velocity = speed, Curve = JsValue.Of(arrow.Flight.Cd), Calibre = bolt != null ? arrow.Flight.BoltShaft : arrow.Flight.Shaft };
                 memo.ArrowProjectiles[key] = projectile;
             }
             return projectile;
@@ -501,7 +510,11 @@ namespace Hacs.Sim.Physics
         public static Projectile ArrowFlight(ShotMemo memo, ArrowProjectile projectile)
         {
             if (memo.Flights.TryGetValue(projectile, out Projectile made)) return made;
-            made = new Projectile { Kg = projectile.Kg, Velocity = projectile.Velocity, CurveCd = projectile.Curve, Calibre = projectile.Calibre };
+            made = new Projectile
+            {
+                Kg = projectile.Kg, Velocity = projectile.Velocity, Calibre = projectile.Calibre,
+                Curve = projectile.Curve.Kind == JsKind.String ? projectile.Curve.Text : null, CurveCd = projectile.Curve.Kind == JsKind.Number ? projectile.Curve.Number : (double?)null,
+            };
             memo.Flights[projectile] = made;
             return made;
         }

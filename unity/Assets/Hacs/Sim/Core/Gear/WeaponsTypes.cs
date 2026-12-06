@@ -183,6 +183,6 @@ namespace Hacs.Sim
         public readonly ConditionalWeakTable<MoveSpec, object> LevelCuts = new ConditionalWeakTable<MoveSpec, object>();
 
         /// <summary>weapons.js:1746 NO_BUILD: `{ edge: null, blade: null, shaft: null, shaftRadius: 0, langets: 0, section: null }`.</summary>
-        public readonly Build NoBuild = new Build { Edge = null, Blade = null, Shaft = null, ShaftRadius = 0, Langets = 0, Section = JsValue.Null };
+        public readonly Build NoBuild = new Build { Edge = null, Blade = null, Shaft = null, ShaftRadius = 0, Langets = 0, Section = null };
     }
 }

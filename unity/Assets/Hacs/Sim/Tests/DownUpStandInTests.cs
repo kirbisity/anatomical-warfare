@@ -1,13 +1,16 @@
 // Slice C7.5a's tripwire: the keys its code reads or writes that the field census never saw (needs/c7-5a.md). Each is stood in for in
-// C7.5a's own files (read as undefined, or a CensusGap throw where the source writes it), and its interim shapes (NauseaState,
-// DiveRollState, DiveRollModel) stand for types the census does not have. When the census gains any of these keys, a generated field
-// binds it (the codec's rule: [Js] key, else the field's name in lower camel case) and this fails, naming the stand-in to swap for it.
-// Likewise SimEvent's key order for throwFailed, which DownUpGoldenTests pins as the one difference of two ops.
+// C7.5a's own files (read as undefined, or a CensusGap throw where the source writes it). When the census gains any of these keys, a
+// generated field binds it (the codec's rule: [Js] key, else the field's name in lower camel case) and this fails, naming the stand-in to
+// swap for it. E4a's census gained nausea, stench, steeped, coldHarm, diveRoll, clinch.biteAt, rush.shoot, rise.fromRoll, cold.groundUntil,
+// cold.ground, world.groundChill and world.ear (and the interim NauseaState, DiveRollState, DiveRollModel are its types now): those
+// stand-ins read the fields (TheStandInsE4aTypedReadTheirFields), and SimEvent's key order for throwFailed, which DownUpGoldenTests pinned
+// until then, is the source's (ThrowFailedHasTheSourcesKeyOrder).
 using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
+using Hacs.Sim.Physics;
 using NUnit.Framework;
 
 namespace Hacs.Sim.Tests
@@ -17,14 +20,8 @@ namespace Hacs.Sim.Tests
         /// <summary>A generated type, a key it binds today (so a renamed type cannot pass by binding nothing), and the stand-in keys.</summary>
         private static (Type type, string path, string known, string[] standIns, string swap)[] Kinds() => new[]
         {
-            (typeof(Fighter), "world.fighters[]", "state",
-                new[] { "nausea", "stench", "steeped", "coldHarm", "kneel", "diveRoll" },
-                "Afflictions.cs NauseaStateOf/SetNausea (NauseaState), Stench, Steeped, ColdHarm; Quadruped.cs Kneel; DiveRoll.cs DiveRollOf/SetDiveRoll (DiveRollState, DiveRollModel)"),
-            (typeof(Clinch), "world.fighters[].clinch", "locked", new[] { "art", "biteAt" }, "Grappling.cs HoldClinch (clinch.art), BiteWhileHolding (clinch.biteAt)"),
-            (typeof(Rush), "world.fighters[].rush", "t", new[] { "shoot" }, "Grappling.cs RushShoot"),
-            (typeof(Rise), "world.fighters[].rise", "stage", new[] { "fromRoll" }, "DiveRoll.cs SetFromRoll"),
-            (typeof(Cold), "world.fighters[].cold", "hands", new[] { "groundUntil", "ground" }, "Afflictions.cs GroundUntil, GroundContactOf"),
-            (typeof(World), "world", "fighters", new[] { "groundChill", "ear" }, "Afflictions.cs GroundChill; DownUpPlaceholders.cs HasEar"),
+            (typeof(Fighter), "world.fighters[]", "state", new[] { "kneel" }, "Quadruped.cs Kneel"),
+            (typeof(Clinch), "world.fighters[].clinch", "locked", new[] { "art" }, "Grappling.cs HoldClinch (clinch.art)"),
             (typeof(BodyModel), "world.fighters[].body", "gear", new[] { "quadruped" }, "DiveRoll.cs WantsDiveRoll (body.quadruped)"),
             (typeof(BodyInputs), "world.fighters[].body.inputs", "name", new[] { "wader" }, "Afflictions.cs Wader"),
         };
@@ -53,22 +50,46 @@ namespace Hacs.Sim.Tests
             Assert.That(gained, Is.Empty, string.Join("\n", gained));
         }
 
+        /// <summary>The stand-ins whose keys E4a typed read the fields: each answers what the field holds.</summary>
+        [Test]
+        public void TheStandInsE4aTypedReadTheirFields()
+        {
+            var nausea = new NauseaState();
+            Assert.That(Accessor(typeof(Afflictions), "NauseaStateOf", new Fighter { Nausea = nausea }), Is.SameAs(nausea), "fighter.nausea");
+            Assert.That(Accessor(typeof(Afflictions), "Stench", new Fighter { Stench = 0.5 }), Is.EqualTo(0.5), "fighter.stench");
+            Assert.That(Accessor(typeof(Afflictions), "Steeped", new Fighter { Steeped = 0.25 }), Is.EqualTo(0.25), "fighter.steeped");
+            Assert.That(Accessor(typeof(Afflictions), "ColdHarm", new Fighter { ColdHarm = 0.125 }), Is.EqualTo(0.125), "fighter.coldHarm");
+            Assert.That(Accessor(typeof(Afflictions), "GroundChill", new World { GroundChill = true }), Is.EqualTo(true), "world.groundChill");
+            Assert.That(Accessor(typeof(Afflictions), "GroundUntil", new Cold { GroundUntil = 4.0 }), Is.EqualTo(4.0), "fighter.cold.groundUntil");
+            var roll = new DiveRollState();
+            Assert.That(Accessor(typeof(DiveRoll), "DiveRollOf", new Fighter { DiveRoll = roll }), Is.SameAs(roll), "fighter.diveRoll");
+            Assert.That(Accessor(typeof(Grappling), "RushShoot", new Rush { Shoot = 1.5 }), Is.EqualTo(1.5), "fighter.rush.shoot");
+            System.Type placeholders = typeof(Grappling).Assembly.GetType("Hacs.Sim.Physics.DownUpPlaceholders", true);
+            Assert.That(Accessor(placeholders, "HasEar", new World { Ear = new Ear() }), Is.EqualTo(true), "world.ear");
+        }
+
         /// <summary>
-        /// DownUpGoldenTests pins two shoulderThrow ops to their one difference, a throwFailed event written in declaration order because
-        /// SimEvent's [JsKeyOrders] has no order for that kind. When the census gains it, this fails: swap the pin for the strict check.
+        /// SimEvent's [JsKeyOrders] orders throwFailed as the source writes it (grappling.js:357): DownUpGoldenTests holds the two shoulderThrow
+        /// ops that push one strictly (ShoulderThrowLeavesTheSourcesWorld), with no pin.
         /// </summary>
         [Test]
-        public void SimEventHasNoKeyOrderForThrowFailed()
+        public void ThrowFailedHasTheSourcesKeyOrder()
         {
             var orders = (JsKeyOrdersAttribute)typeof(SimEvent).GetCustomAttribute(typeof(JsKeyOrdersAttribute), false);
             Assert.That(orders, Is.Not.Null, "SimEvent has no [JsKeyOrders]: point this test at what orders events now");
             Assert.That(orders.Discriminator, Is.EqualTo("kind"));
-            var kinds = new List<string>();
-            for (int i = 0; i + 1 < orders.KindsAndOrders.Length; i += 2) kinds.Add(orders.KindsAndOrders[i]);
-            Assert.That(kinds, Does.Contain("pinning"), "SimEvent's [JsKeyOrders] lost a kind it had: point this test at what orders events now");
-            Assert.That(kinds, Does.Not.Contain("throwFailed"),
-                "SimEvent's [JsKeyOrders] now orders throwFailed: drop DownUpGoldenTests' throwFailed pin (PinnedToThrowFailedOrder, "
-                + "ShoulderThrowLeavesTheSourcesWorldButThrowFailedsKeyOrder) for the strict check, and this test");
+            string order = null;
+            for (int i = 0; i + 1 < orders.KindsAndOrders.Length; i += 2)
+                if (orders.KindsAndOrders[i] == "throwFailed") order = orders.KindsAndOrders[i + 1];
+            Assert.That(order, Is.EqualTo("time,kind,attacker,defender,effects"));
+        }
+
+        /// <summary>The static accessor `name` of `on` (public or not) called with `argument`.</summary>
+        private static object Accessor(Type on, string name, object argument)
+        {
+            MethodInfo method = on.GetMethod(name, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic, null, new[] { argument.GetType() }, null);
+            Assert.That(method, Is.Not.Null, on.Name + "." + name + "(" + argument.GetType().Name + ")");
+            return method.Invoke(null, new[] { argument });
         }
     }
 }

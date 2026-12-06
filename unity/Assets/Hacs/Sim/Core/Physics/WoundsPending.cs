@@ -40,20 +40,14 @@ namespace Hacs.Sim.Physics
 
         // ---- (2) census stand-ins ----
 
-        /// <summary>
-        /// `fighter.finisher.mode` (finisher.js:464 startExecution writes it; lodge.js:94 executionLodges reads it): the census never saw the key
-        /// (Engine.Finisher has none), so it reads as absent (undefined).
-        /// </summary>
-        internal static string FinisherMode(Finisher state) => null;
+        /// <summary>`fighter.finisher.mode` (finisher.js:464 startExecution writes it; lodge.js:94 executionLodges reads it).</summary>
+        internal static string FinisherMode(Finisher state) => state.Mode;
 
-        /// <summary>`fighter.coldHarm` (physics/afflictions.js; physics.js:11880 bodyHarm reads it): the census never saw it, so absent (0).</summary>
-        internal static double ColdHarm(Fighter fighter) => 0;
+        /// <summary>`fighter.coldHarm ?? 0` (physics/afflictions.js; physics.js:11880 bodyHarm reads it).</summary>
+        internal static double ColdHarm(Fighter fighter) => fighter.ColdHarm ?? 0;
 
-        /// <summary>
-        /// `punch.finisher.zone` (finisher.js: an execution's point put to a gap; physics.js:10458, :10525 read it): the census never saw the
-        /// key (Engine.PunchFinisher has body, lean, depth, blunt, gap, drive), so it reads as absent (undefined).
-        /// </summary>
-        internal static string FinisherZone(PunchFinisher finisher) => null;
+        /// <summary>`punch.finisher?.zone` (finisher.js:631: an execution's point put to a gap; physics.js:10458, :10525 read it).</summary>
+        internal static string FinisherZone(PunchFinisher finisher) => finisher?.Zone;
 
         // ---- (1) C6b.3: body.js buildBody ----
 

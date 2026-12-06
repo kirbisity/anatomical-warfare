@@ -20,8 +20,12 @@ namespace Hacs.Sim.Engine
     /// value). An object it holds keeps its identity (the snapshot codec makes one C# object per row); one whose class the census
     /// did not see is held untyped: a record as <c>OrderedMap&lt;string, JsValue&gt;</c> (JS object key order), an array as
     /// <c>List&lt;JsValue&gt;</c>, a Set as <c>OrderedSet&lt;JsValue&gt;</c>, a Map as <c>OrderedMap&lt;JsValue, JsValue&gt;</c>.
+    /// Equality is a JS Set's and Map's key equality, SameValueZero (E4a): one kind only (1 is not "1" nor true); numbers by value with
+    /// NaN equal to NaN and +0 to -0; strings by their code units; objects by reference; undefined, null, each the one value. The hash
+    /// agrees with it, so an <c>OrderedSet&lt;JsValue&gt;</c> (a punch's `hits`: ids and horse keys) keys as the source's Set does,
+    /// without the reflective ValueType.Equals.
     /// </summary>
-    public readonly struct JsValue
+    public readonly struct JsValue : System.IEquatable<JsValue>
     {
         public readonly JsKind Kind;
         public readonly double Number;
@@ -49,6 +53,51 @@ namespace Hacs.Sim.Engine
 
         public bool IsNullish => Kind == JsKind.Undefined || Kind == JsKind.Null;
         public bool Bool => Kind == JsKind.Bool ? Number != 0 : throw new System.InvalidOperationException("not a boolean: " + Kind);
+
+        /// <summary>
+        /// SameValueZero (a JS Map's and Set's key equality). A function is code, held as one value (<see cref="Function"/>): all are equal
+        /// here, where JS compares two functions by reference; no state keys a collection by a function.
+        /// </summary>
+        public bool Equals(JsValue other)
+        {
+            if (Kind != other.Kind) return false;
+            switch (Kind)
+            {
+                case JsKind.Number: return Number == other.Number || (double.IsNaN(Number) && double.IsNaN(other.Number));
+                case JsKind.Bool: return Number == other.Number;
+                case JsKind.String: return string.Equals(Text, other.Text, System.StringComparison.Ordinal);
+                case JsKind.Object: return ReferenceEquals(Object, other.Object);
+                default: return true;
+            }
+        }
+
+        public override bool Equals(object obj) => obj is JsValue other && Equals(other);
+
+        /// <summary>
+        /// Agrees with <see cref="Equals(JsValue)"/>, and the same in every run (no runtime hash is read: ArchitectureTests): -0 hashes as 0,
+        /// every NaN alike, a string by its code units (FNV-1a). Every object hashes alike: equal only to itself, so one bucket is right, and
+        /// no state keys a collection by an object through a JsValue (a Map keyed by objects is an OrderedMap with Foundation's ReferenceComparer).
+        /// </summary>
+        public override int GetHashCode()
+        {
+            switch (Kind)
+            {
+                case JsKind.Number:
+                    if (double.IsNaN(Number)) return 0x7ff80000;
+                    long bits = System.BitConverter.DoubleToInt64Bits(Number == 0 ? 0.0 : Number);
+                    return (int)bits ^ (int)(bits >> 32);
+                case JsKind.Bool: return Number != 0 ? 0x10001 : 0x10000;
+                case JsKind.String:
+                    uint hash = 2166136261;
+                    for (int i = 0; i < Text.Length; i++) hash = (hash ^ Text[i]) * 16777619;
+                    return (int)hash;
+                case JsKind.Object: return 0x0b1ec7;
+                default: return (int)Kind;
+            }
+        }
+
+        public static bool operator ==(JsValue a, JsValue b) => a.Equals(b);
+        public static bool operator !=(JsValue a, JsValue b) => !a.Equals(b);
     }
 
     /// <summary>

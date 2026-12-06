@@ -7,7 +7,8 @@
 //       `world.json`: snapshotWorld(world) at the step's start (the source's own format). A boundary between two phases of one
 //       level is one state: written once, both edges listed. Fights: duel, 2v2 (tools/snapshot.js's), staff (tools/oracle.js's
 //       smash, parried), sarhu60 (tools/oracle.js BATTLES), scenario-<key> (every level of scenarios.js, scenarioWorld), animals
-//       (gorilla against humanoid: fixed builds), battle-<key> (tools/oracle.js BATTLES at full size, TABLE_DUEL as the oracle sets it).
+//       (gorilla against humanoid: fixed builds), battle-<key> (tools/oracle.js BATTLES at full size, TABLE_DUEL as the oracle sets it),
+//       corpus-<key> (E4a: every fight of the census corpus, probe/corpus.mjs, its key's `:` as `-`: corpus-ride-knight, corpus-story-ulsan).
 //       A probe record's root is `{ world, engine, memo, tables }`: `tables` lists the rows that ARE table objects, with their paths
 //       (probe/identity.mjs, slice E2), so the C# codec binds exactly those to its Tables. world.json has no such list (the source's format).
 //   node unity/Tools~/stepdump.mjs --fixtures
@@ -35,8 +36,11 @@ const argument = (name) => {
 };
 const sha = (text) => createHash('sha256').update(text).digest('hex');
 
-/** The fights, as their tools set them up; `drive` runs `steps` steps (think then step, 1/60 s) after any set piece. */
-function fights(S) {
+/**
+ * The fights, as their tools set them up; `drive` runs `steps` steps (think then step, 1/60 s) after any set piece. `wanted`: the fight asked
+ * for (a corpus fight is built only when it is the one).
+ */
+function fights(S, wanted = '') {
   const loop = (world, steps) => {
     for (let index = 0; index < steps; index += 1) {
       S.thinkAll(world, 1 / 60);
@@ -61,9 +65,29 @@ function fights(S) {
     },
   });
   const battles = Object.fromEntries(S.oracle.BATTLES.map((spec) => [`battle-${spec.key}`, battle(spec)]));
+  // E4a: every fight of the census corpus (probe/corpus.mjs), `corpus-<key>` with the key's `:` as `-` (`corpus-ride-knight`), made and
+  // driven as the census runs it (its own driver: think and step, the page's stepSim, a set piece), cut short after the last step asked for.
+  const corpusKey = wanted.startsWith('corpus-') ? wanted.slice('corpus-'.length).replace(/-/g, ':') : null;
+  const corpusFights = Object.fromEntries((corpusKey ? S.corpus(S, corpusKey) : []).map((fight) => [`corpus-${fight.key.replace(/:/g, '-')}`, {
+    make: () => {
+      S.TABLE_DUEL.enabled = Boolean(fight.table);
+      return fight.make();
+    },
+    drive: (world) => {
+      try {
+        fight.drive(world);
+      } catch (error) {
+        if (error !== CUT) throw error;
+      } finally {
+        S.TABLE_DUEL.enabled = false;
+      }
+    },
+    cut: true,
+  }]));
   return {
     ...levels,
     ...battles,
+    ...corpusFights,
     animals: { make: () => S.cases.duel('gorilla', 'humanoid', 1), drive: loop },
     duel: { make: () => S.cases.duel('plate', 'tosei', 7), drive: loop },
     '2v2': { make: () => S.cases.team(['plate', 'footSpear'], ['tosei', 'mingDao'], 7), drive: loop },
@@ -88,9 +112,12 @@ function fights(S) {
   };
 }
 
+/** Thrown from the probe after the last step a corpus fight is dumped at: its driver runs on to its own length otherwise. */
+const CUT = Symbol('stepdump: the last step asked for is done');
+
 async function source() {
-  const { loadSource } = await import('./probe/corpus.mjs');
-  return loadSource();
+  const { corpus, loadSource } = await import('./probe/corpus.mjs');
+  return { ...(await loadSource()), corpus };
 }
 
 /** Dump the chosen steps' boundaries of one fight into `dir`. `only`: boundary names to keep (all if absent). */
@@ -101,7 +128,7 @@ async function dump({ fight, steps, dir, only }) {
   const S = await source();
   const FIELDS = readProbeFields();
   const PATHS = await tablePaths();
-  const setup = fights(S)[fight];
+  const setup = fights(S, fight)[fight];
   if (!setup) throw new Error(`stepdump: no fight ${fight}`);
   const world = setup.make();
   const wanted = new Set(steps);
@@ -146,6 +173,7 @@ async function dump({ fight, steps, dir, only }) {
     seq += 1;
     previous = { edge, level, file: entry.file };
     if (entry.file && keep(name, substep)) index.push(entry);
+    if (setup.cut && step === last && edge === 'after' && level === 'step' && phase === 'end') throw CUT;
   };
   setup.drive(world, last);
   globalThis.__hacsProbe = undefined;
@@ -184,7 +212,7 @@ async function fixtures() {
 async function inertRun(fight, steps, mode) {
   if (mode !== 'plain') await import('./probe/register.mjs');
   const S = await source();
-  const world = fights(S)[fight].make();
+  const world = fights(S, fight)[fight].make();
   let boundaries = 0;
   if (mode === 'probed') {
     const { probeRoot, readProbeFields } = await import('./probe/root.mjs');
@@ -196,7 +224,7 @@ async function inertRun(fight, steps, mode) {
       JSON.stringify(S.snapshotWorld(withTables(probeRoot(probed, level, locals?.(), FIELDS), PATHS)));
     };
   }
-  fights(S)[fight].drive(world, steps);
+  fights(S, fight)[fight].drive(world, steps);
   return { hash: S.worldHash(world), snapshot: sha(JSON.stringify(S.snapshotWorld(world))), boundaries, hooked: Boolean(globalThis.__hacsState) };
 }
 

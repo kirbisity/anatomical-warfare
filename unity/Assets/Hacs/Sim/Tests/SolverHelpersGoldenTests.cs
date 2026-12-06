@@ -171,7 +171,7 @@ namespace Hacs.Sim.Tests
 
         private static Fighter Seeing(DataNode c) => new Fighter
         {
-            Body = new BodyModel { Gear = new GearTraits { HeadLocked = c["headLocked"].Bool(), Sight = IsUndefined(c["sight"]) ? JsValue.Undefined : c["sight"].IsNull ? JsValue.Null : JsValue.Of(D(c["sight"])) } },
+            Body = new BodyModel { Gear = new GearTraits { HeadLocked = c["headLocked"].Bool(), Sight = IsUndefined(c["sight"]) || c["sight"].IsNull ? (double?)null : D(c["sight"]) } },
         };
 
         [Test]

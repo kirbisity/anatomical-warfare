@@ -681,7 +681,7 @@ namespace Hacs.Sim.Physics
         public static void MaimShock(World world, Fighter fighter, double amount)
         {
             SolverPending.FeelShock(world.Tables, fighter, amount, world.Time);
-            if (SolverPending.Truthy(fighter.Player)) fighter.Stun = Js.Max(fighter.Stun, SolverPending.PlayerStun(world.Tables, fighter, amount));
+            if (fighter.Player == true) fighter.Stun = Js.Max(fighter.Stun, SolverPending.PlayerStun(world.Tables, fighter, amount));
         }
 
         /// <summary>physics.js:7418 fightFromGround(world, fighter): a leg gone and his nerve held: on his knees, in the fight; if he breaks he crawls away.</summary>

@@ -47,20 +47,10 @@ namespace Hacs.Sim.Physics
             // The section at the middle of the blade (m, across its flat and through it): its own (`build.section`), else the
             // reference sword's scaled by its radius.
             double width, thick;
-            if (!build.Section.IsNullish)
+            if (build.Section != null)
             {
-                // (The spec's own array: the table's double[], or a loaded copy's List<JsValue> where the snapshot did not list it.)
-                if (build.Section.Object is double[] own)
-                {
-                    width = own[0];
-                    thick = own[1];
-                }
-                else
-                {
-                    var copy = (System.Collections.Generic.List<JsValue>)build.Section.Object;
-                    width = copy[0].Number;
-                    thick = copy[1].Number;
-                }
+                width = build.Section[0];
+                thick = build.Section[1];
             }
             else
             {

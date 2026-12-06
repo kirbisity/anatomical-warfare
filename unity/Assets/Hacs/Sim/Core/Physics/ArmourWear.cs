@@ -2,8 +2,8 @@
 // spot it met, kept for the bout in fighter.armourWear (the census's Engine.ArmourWear); how it shows comes from the armour's construction
 // (ARMOUR_WEAR, Tables.ArmourWear in Tables.Wounds.cs). The static type is ArmourWearFns: ArmourWear is the census's kind.
 //
-// Census stand-ins (needs/c7-4b.md): a piece's `gone` and `debris`, the wear's `fallenRow`, and a fallen piece's debris keys (`piece`,
-// `construction`, `width`) were never seen (no corpus fight drops a hung piece): read as absent, written as CensusGap.
+// A piece's `gone` and `debris`, the wear's `fallenRow`, and a fallen piece's debris keys (`piece`, `construction`, `width`) no corpus fight
+// shows (no corpus fight drops a hung piece): E4a declares them (shape-overrides ADDED, needs/c7-4b.md).
 using System.Collections.Generic;
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
@@ -171,8 +171,8 @@ namespace Hacs.Sim.Physics
             return reached;
         }
 
-        /// <summary>A piece's `gone` (census: never seen): absent, so undefined (false).</summary>
-        private static bool PieceGone(Piece piece) => false;
+        /// <summary>A piece's `gone`, truthy.</summary>
+        private static bool PieceGone(Piece piece) => piece.Gone == true;
 
         /// <summary>armourwear.js:218 armourWornAt(fighter, at): what a place on him has left before a blow there is weighed.</summary>
         public static ArmourLeft ArmourWornAt(Tables t, Fighter fighter, ArmourSpot at)
@@ -250,20 +250,55 @@ namespace Hacs.Sim.Physics
                 piece.Loose = stage != null && (stage.Loose || stage.Gone);
                 if (stage != null && stage.Gone && !PieceGone(piece))
                 {
-                    // piece.gone = true; dropArmourPiece(...); the rows below go with a neck row; wear.fallenRow.
-                    WoundsPending.CensusGap("fighter.armourWear.pieces<>.gone", "physics/armourwear.js:284 wearArmour");
+                    piece.Gone = true;
+                    DropArmourPiece(world, fighter, at, piece, place);
+                    // (The rows of a neck guard below a row that falls hang from it: they go with it.)
+                    if (at.Row != null)
+                    {
+                        foreach (KeyValuePair<string, Piece> entry in wear.Pieces) // js-for-of: Object.entries(wear.pieces)
+                            if (entry.Key.StartsWith("neck:", System.StringComparison.Ordinal) && Js.ToNumber(entry.Key.Substring(5)) > at.Row.Value)
+                            {
+                                entry.Value.Loose = true;
+                                entry.Value.Gone = true;
+                            }
+                        wear.FallenRow = Js.Min(wear.FallenRow ?? double.PositiveInfinity, at.Row.Value);
+                    }
                 }
             }
             if (after != null && after != before)
             {
                 world.Events.Add(new SimEvent
                 {
-                    Time = world.Time, Kind = "armourWear", Fighter = fighter.Id, Spot = at.Spot, Piece = at.Piece, Construction = at.Construction, Stage = after.Name,
+                    Time = world.Time, Kind = "armourWear", Fighter = fighter.Id, Spot = at.Spot, Piece = at.Piece != null ? JsValue.Of(at.Piece) : JsValue.Undefined, Construction = at.Construction, Stage = after.Name,
                     Blows = spot.Blows, Point = place?.Point,
                     Effects = new List<string> { (!string.IsNullOrEmpty(at.Piece) ? ReplaceFirstColon(at.Piece) : "armour") + " " + after.Name },
                 });
             }
             return after != before ? after : null;
+        }
+
+        /// <summary>armourwear.js:300 dropArmourPiece: a hung piece whose cords are cut through falls (the debris system, physics.js moveDebris): a board of its size, thrown off.</summary>
+        private static void DropArmourPiece(World world, Fighter fighter, ArmourSpot at, Piece piece, WearPlace place)
+        {
+            Tables t = world.Tables;
+            string kind = at.Piece.Split(':')[0];
+            // (Its size, m: a sode ~30 × 36 cm, a skirt panel ~35 × 36, a row of the neck guard ~40 × 6.)
+            double width = kind == "shoulder" ? 0.3 : kind == "skirt" ? 0.35 : 0.4;
+            double length = kind == "shoulder" ? 0.36 : kind == "skirt" ? 0.36 : 0.06;
+            double[] v = V3.Add(place?.Velocity ?? new double[] { 0, 0, 0 }, V3.Scale(place?.Along != null ? V3.Normalize(place.Along) : new double[] { 0, 0, 0 }, t.ArmourWear.Throw));
+            piece.Debris = world.Debris.Count;
+            double[] from = place?.Point ?? AwPoint(t, fighter, "pelvis");
+            world.Debris.Add(new Debris
+            {
+                Id = world.Debris.Count, Kind = "armour", Piece = at.Piece, Construction = at.Construction, Owner = fighter.Id, X = new[] { from[0], from[1], from[2] }, V = v,
+                Q = new double[] { 0, 0, 0, 1 }, Spin = new[] { (world.Rng.Next() - 0.5) * 6, (world.Rng.Next() - 0.5) * 4, (world.Rng.Next() - 0.5) * 6 }, Radius = 0.015,
+                Axis = new double[] { 0, 1, 0 }, Half = length / 2, Width = width, Plate = true, Resting = false,
+            });
+            world.Events.Add(new SimEvent
+            {
+                Time = world.Time, Kind = "armourFell", Fighter = fighter.Id, Piece = JsValue.Of(at.Piece), Construction = at.Construction, Debris = piece.Debris, Point = place?.Point,
+                Effects = new List<string> { ReplaceFirstColon(at.Piece) + " falls" },
+            });
         }
 
         /// <summary>`text.replace(':', ' ')`: the first colon only.</summary>

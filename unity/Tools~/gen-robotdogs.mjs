@@ -2,8 +2,11 @@
 // The rules are gen-tables-lib.mjs's; here which objects are dictionaries (ROBOT_DOGS by a breed's key) and the class names. The module's three
 // tables are the live values (dogShape, dogHarmAt and dogTurning run at load: their results are the tables, so the port carries no function).
 // The three dogs share DOG_GAITS (one array, the same four gait objects): the lib's identity links keep that.
+// A horse's `shape` is a dog's DogShape or mounted.js's HORSE_SHAPE (mounted.js:136 `breed.shape ?? HORSE_SHAPE`), one kind (E4a): DogShape
+// holds HORSE_SHAPE's `brain` too (a sample of the live table's own), which no dog's shape has; gen-mounted.mjs reads HORSE_SHAPE as a DogShape.
 
 import { generateModule } from './gen-tables-lib.mjs';
+import { HORSE_SHAPE } from '../../src/physics/mounted.js';
 
 await generateModule({
   generator: 'gen-robotdogs.mjs',
@@ -25,8 +28,10 @@ await generateModule({
     'DogGait.phase': 'DogPhase',
     'RobotDogsTables.DOG_JUMP': 'DogJump',
     'DogJump.angle': 'DogJumpAngle',
+    'DogShape.brain': 'HorseBrain',
     'RobotDogsTables.ROBOT_SHELL': 'RobotShell',
     'RobotShell.parts.*': 'RobotShellPart',
   },
   maps: ['RobotDogsTables.ROBOT_DOGS', 'RobotShell.parts'],
+  samples: { DogShape: { brain: HORSE_SHAPE.brain } },
 });

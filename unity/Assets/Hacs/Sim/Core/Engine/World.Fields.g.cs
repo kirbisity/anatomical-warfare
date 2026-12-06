@@ -6,8 +6,8 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Engine
 {
-    /// <summary>world: 59 keys.</summary>
-    [JsKeys("time,fighters,events,rng,random,over,pendingImpulses,lastDt,arena,props,debris,arrows,clashing,rules,standards,horses,climate,place,screened,armed,formations,discipline,quarter,artillery,siegeLadders,timeLimit,startPlaces,leaders,sides,shockCursor,openingHoldUntil,sideDoctrines,steps,press,stepLoad,blockCursor,brushBorne,bumps,crashQueued,crossings,lodging,largeBattle,perceiver,fearMap,generals,inFull,worksState,contactCache,underFire,companyMarks,wings,braceLooked,nearMisses,tableDowned,trains,walkFields,groundFields,ambush,thrown")]
+    /// <summary>world: 76 keys.</summary>
+    [JsKeys("time,fighters,events,rng,random,over,pendingImpulses,lastDt,arena,props,debris,arrows,clashing,rules,standards,horses,climate,place,screened,armed,formations,discipline,quarter,artillery,siegeLadders,timeLimit,startPlaces,leaders,sides,shockCursor,openingHoldUntil,sideDoctrines,steps,press,stepLoad,blockCursor,brushBorne,bumps,crashQueued,crossings,lodging,largeBattle,perceiver,fearMap,generals,inFull,worksState,contactCache,underFire,companyMarks,wings,braceLooked,nearMisses,tableDowned,trains,walkFields,groundFields,brushTouches,ambush,thrown,commandMen,doctrine,flame,doctrineVolley,nets,groundChill,homeGround,stage,awake,keepFull,view,ear,sounds,soundsCount,simQuality,detailShare")]
     public sealed partial class World
     {
         public double Time;
@@ -30,18 +30,18 @@ namespace Hacs.Sim.Engine
         public string Place;
         public double Screened;
         public bool Armed;
-        public OrderedMap<string, Formation> Formations;
+        [Js(Optional = true)] public OrderedMap<string, Formation> Formations;
         public OrderedMap<string, double> Discipline;
         public OrderedMap<string, double?> Quarter;
-        public JsValue Artillery = JsValue.Null;
-        public JsValue SiegeLadders = JsValue.Null;
-        public JsValue TimeLimit = JsValue.Null;
+        public ArtilleryState Artillery;
+        public List<SiegeLadder> SiegeLadders;
+        public double? TimeLimit;
         public OrderedMap<string, OrderedMap<string, double[]>> StartPlaces;
         [Js(Optional = true)] public OrderedMap<string, Leader> Leaders;
         [Js(Optional = true)] public OrderedMap<string, Side> Sides;
         [Js(Optional = true)] public double? ShockCursor;
         [Js(Optional = true)] public double? OpeningHoldUntil;
-        [Js(Optional = true)] public OrderedMap<string, JsValue> SideDoctrines;
+        [Js(Optional = true)] public OrderedMap<string, string> SideDoctrines;
         [Js(Optional = true)] public int? Steps;
         [Js(Optional = true)] public WorldPress Press;
         [Js(Optional = true)] public StepLoad StepLoad;
@@ -67,12 +67,30 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public OrderedMap<string, Train> Trains;
         [Js(Optional = true)] public OrderedMap<string, WalkField> WalkFields;
         [Js(Optional = true)] public OrderedMap<string, GroundField> GroundFields;
+        [Js(Optional = true)] public OrderedSet<string> BrushTouches;
         [Js(Optional = true)] public Ambush Ambush;
         [Js(Optional = true)] public List<Thrown> Thrown;
+        [Js(Optional = true)] public OrderedMap<string, List<JsValue>> CommandMen;
+        [Js(Optional = true)] public OrderedMap<string, Doctrine> Doctrine;
+        [Js(Optional = true)] public FlameState Flame;
+        [Js(Optional = true)] public OrderedMap<string, DoctrineVolley> DoctrineVolley;
+        [Js(Optional = true)] public List<NetInFlight> Nets;
+        [Js(Optional = true)] public bool? GroundChill;
+        [Js(Optional = true)] public OrderedMap<string, bool> HomeGround;
+        [Js(Optional = true)] public Stage Stage;
+        [Js(Optional = true)] public double? Awake;
+        [Js(Optional = true)] public OrderedSet<double> KeepFull;
+        [Js(Optional = true)] public View View;
+        [Js(Optional = true)] public Ear Ear;
+        [Js(Optional = true)] public List<Sound> Sounds;
+        [Js(Optional = true)] public double? SoundsCount;
+        [Js(Optional = true)] public string SimQuality;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        [Js(Optional = true)] public double? DetailShare;
     }
 
-    /// <summary>world.arena (also world.fighters[].arena): 10 keys.</summary>
-    [JsKeys("halfX,halfZ,ring,works,camps,forts,paddies,storm,terrain,drop")]
+    /// <summary>world.arena (also world.fighters[].arena): 11 keys.</summary>
+    [JsKeys("halfX,halfZ,ring,works,camps,forts,paddies,storm,terrain,drop,open")]
     public sealed partial class Arena
     {
         public double HalfX;
@@ -85,14 +103,16 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public bool? Storm;
         [Js(Optional = true)] public Hacs.Sim.Physics.TerrainData Terrain;
         [Js(Optional = true)] public Drop Drop;
+        [Js(Optional = true)] public bool? Open;
     }
 
-    /// <summary>world.rules: 2 keys.</summary>
-    [JsKeys("rain,noPins")]
+    /// <summary>world.rules: 3 keys.</summary>
+    [JsKeys("rain,noPins,noStandards")]
     public sealed partial class Rules
     {
         [Js(Optional = true)] public bool? Rain;
         [Js(Optional = true)] public bool? NoPins;
+        [Js(Optional = true)] public bool? NoStandards;
     }
 
     /// <summary>world.climate: 2 keys.</summary>
@@ -101,6 +121,14 @@ namespace Hacs.Sim.Engine
     {
         public double Air;
         public double Humidity;
+    }
+
+    /// <summary>world.artillery: 2 keys.</summary>
+    [JsKeys("pieces,balls")]
+    public sealed partial class ArtilleryState
+    {
+        public List<GunPiece> Pieces;
+        public List<GunBall> Balls;
     }
 
     /// <summary>world.press: 2 keys.</summary>
@@ -145,12 +173,12 @@ namespace Hacs.Sim.Engine
     [JsKeys("broken,smother,closed,version,closedWalls,closedFor,closedVersion")]
     public sealed partial class WorksState
     {
-        public OrderedSet<JsValue> Broken;
+        public OrderedSet<double> Broken;
         public double Smother;
-        public List<JsValue> Closed;
+        public List<Wall> Closed;
         public double Version;
-        public JsValue ClosedWalls = JsValue.Null;
-        public JsValue ClosedFor = JsValue.Null;
+        public List<Wall> ClosedWalls;
+        public List<Wall> ClosedFor;
         public double ClosedVersion;
     }
 
@@ -180,14 +208,64 @@ namespace Hacs.Sim.Engine
         public double Seconds;
     }
 
-    /// <summary>world.ambush: 4 keys.</summary>
-    [JsKeys("corner,signal,sprung,cursor")]
+    /// <summary>world.ambush: 5 keys.</summary>
+    [JsKeys("corner,signal,sprung,cursor,at")]
     public sealed partial class Ambush
     {
         public string Corner;
         public double Signal;
         public bool Sprung;
         public double Cursor;
+        [Js(Optional = true)] public double? At;
+    }
+
+    /// <summary>world.flame: 5 keys.</summary>
+    [JsKeys("blobs,free,patches,valves,torches")]
+    public sealed partial class FlameState
+    {
+        public List<FlameBlob> Blobs;
+        public List<FlameBlob> Free;
+        public List<FirePatch> Patches;
+        public OrderedMap<double, FlameValve> Valves;
+        [Js(Optional = true)] public bool? Torches;
+    }
+
+    /// <summary>world.stage: 13 keys.</summary>
+    [JsKeys("def,active,mechanisms,steps,aware,civiliansHarmed,rout,escape,lurk,solidKey,held,seals,level")]
+    public sealed partial class Stage
+    {
+        public Def Def;
+        public List<string> Active;
+        public OrderedMap<string, string> Mechanisms;
+        public double Steps;
+        public Aware Aware;
+        public bool CiviliansHarmed;
+        public JsFunction Rout;
+        public JsFunction Escape;
+        [Js(Optional = true)] public OrderedMap<string, Lurk> Lurk;
+        public string SolidKey;
+        public List<Held> Held;
+        public List<Seal> Seals;
+        public Level Level;
+    }
+
+    /// <summary>world.view: 3 keys.</summary>
+    [JsKeys("eye,ahead,half")]
+    public sealed partial class View
+    {
+        public double[] Eye;
+        public double[] Ahead;
+        public double Half;
+    }
+
+    /// <summary>world.ear: 4 keys.</summary>
+    [JsKeys("x,y,z,radius")]
+    public sealed partial class Ear
+    {
+        public double X;
+        public double Y;
+        public double Z;
+        public double Radius;
     }
 
     /// <summary>world.pendingImpulses[]: 7 keys.</summary>
@@ -203,16 +281,18 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public bool? Holding;
     }
 
-    /// <summary>world.arena.works (also world.fighters[].arena.works): 7 keys.</summary>
-    [JsKeys("ground,soft,walls,stakes,ditches,placeDraws,breach")]
+    /// <summary>world.arena.works (also world.fighters[].arena.works): 8 keys.</summary>
+    [JsKeys("ground,soft,walls,stakes,ditches,placeDraws,breach,ladders")]
     [JsKeyOrders("",
         "", "ground",
-        "", "walls,placeDraws,breach",
-        "", "ditches",
         "", "soft",
-        "", "soft,walls,stakes",
+        "", "ditches",
+        "", "walls,placeDraws,breach",
+        "", "ditches,walls,ladders",
+        "", "walls,ground",
         "", "walls,soft,ground",
-        "", "walls,ground")]
+        "", "soft,walls,stakes",
+        "", "ditches,walls,ladders,ground,placeDraws")]
     public sealed partial class Works
     {
         [Js(Optional = true)] public List<Ground> Ground;
@@ -222,6 +302,7 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public List<Ditch> Ditches;
         [Js(Optional = true)] public bool? PlaceDraws;
         [Js(Optional = true)] public Breach Breach;
+        [Js(Optional = true)] public List<WorksLadder> Ladders;
     }
 
     /// <summary>world.arena.drop (also world.fighters[].arena.drop): 4 keys.</summary>
@@ -250,24 +331,36 @@ namespace Hacs.Sim.Engine
         public bool Resting;
     }
 
-    /// <summary>world.debris[]: 26 keys.</summary>
-    [JsKeys("id,kind,weapon,wood,shield,owner,joint,side,x,loaded,charges,make,colour,plate,wear,v,q,spin,radius,axis,half,cut,origin,resting,stuck,taken")]
+    /// <summary>world.debris[]: 32 keys.</summary>
+    [JsKeys("id,kind,piece,construction,weapon,owner,x,loaded,charges,make,colour,wear,v,q,spin,radius,axis,half,width,resting,joint,side,cut,origin,wood,stuck,shield,plate,taken,horse,breed,leg")]
+    [JsKeyOrders("",
+        "", "id,kind,weapon,owner,x,loaded,charges:u,make:n,colour:u,wear:u,v,q,spin,radius,axis,half,resting",
+        "", "id,kind,wood,owner,x,v,q,spin,radius,axis,half,resting",
+        "", "id,kind,shield,owner,x,plate,wear:u,v,q,spin,radius,axis,half,resting",
+        "", "id,kind,owner,joint,side,x,v,q,spin,radius,axis,half,cut,origin,resting",
+        "", "id,kind,weapon,owner,x,loaded,charges:u,make:n,colour:u,wear:u,v,q,spin,radius,axis,half,resting,taken",
+        "", "id,kind,weapon,owner,x,loaded,charges:u,make:n,colour:u,wear:u,v,q,spin,radius,axis,half,resting,stuck",
+        "", "id,kind,shield,owner,x,plate,wear:u,v,q,spin,radius,axis,half,resting,taken",
+        "", "id,kind,weapon,owner,colour:u,x,v,q,spin,radius,axis,half,resting",
+        "", "id,kind,horse,breed,leg,owner,x,v,q,spin,radius,axis,half,resting",
+        "", "id,kind,weapon,owner,x,loaded,charges:u,make:n,v,q,spin,radius,axis,half,resting",
+        "", "id,kind,weapon,owner,colour:u,x,v,q,spin,radius,axis,half,resting,taken",
+        "", "id,kind,weapon,owner,x,loaded,charges:u,make:n,colour:u,wear:u,v,q,spin,radius,axis,half,resting,stuck,taken")]
     public sealed partial class Debris
     {
         public double Id;
         public string Kind;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        [Js(Optional = true)] public string Piece;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        [Js(Optional = true)] public string Construction;
         [Js(Optional = true)] public string Weapon;
-        [Js(Optional = true)] public bool? Wood;
-        [Js(Optional = true)] public string Shield;
         public double Owner;
-        [Js(Optional = true)] public string Joint;
-        [Js(Optional = true)] public string Side;
         public double[] X;
         [Js(Optional = true)] public bool? Loaded;
         [Js(Optional = true, Undefined = true)] public double? Charges;
         [Js(Optional = true)] public string Make;
         [Js(Optional = true, Undefined = true)] public string Colour;
-        [Js(Optional = true)] public bool? Plate;
         [Js(Optional = true, Undefined = true)] public Wear Wear;
         public double[] V;
         public double[] Q;
@@ -275,11 +368,21 @@ namespace Hacs.Sim.Engine
         public double Radius;
         public double[] Axis;
         public double Half;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        [Js(Optional = true)] public double? Width;
+        public bool Resting;
+        [Js(Optional = true)] public string Joint;
+        [Js(Optional = true)] public string Side;
         [Js(Optional = true)] public double[] Cut;
         [Js(Optional = true)] public double[] Origin;
-        public bool Resting;
+        [Js(Optional = true)] public bool? Wood;
         [Js(Optional = true)] public Stuck Stuck;
+        [Js(Optional = true)] public string Shield;
+        [Js(Optional = true)] public bool? Plate;
         [Js(Optional = true)] public bool? Taken;
+        [Js(Optional = true)] public double? Horse;
+        [Js(Optional = true)] public string Breed;
+        [Js(Optional = true)] public string Leg;
     }
 
     /// <summary>world.arrows[]: 17 keys.</summary>
@@ -315,8 +418,8 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true, Undefined = true)] public double? Taker;
     }
 
-    /// <summary>world.horses[] (also world.fighters[].mount): 58 keys.</summary>
-    [JsKeys("id,corner,rider,breed,barding,finish,coat,spec,withers,mass,load,burden,tire,paces,accel,at,yaw,speed,yawRate,shove,shock,goal,goalAt,avoid,detail,stepped,stride,state,fall,roll,bleed,bloodLost,trauma,wounds,capsules,legs,shape,gaits,bob,pitch,rock,brain,sunk,hedge,acceleration,yawWant,bankRate,bank,velocity,landed,chargeHeading,lastHitBy,side,dead,boltUntil,lame,hurdle,startledUntil")]
+    /// <summary>world.horses[] (also world.fighters[].mount): 66 keys.</summary>
+    [JsKeys("id,corner,rider,breed,barding,finish,coat,spec,withers,mass,load,burden,tire,paces,accel,at,yaw,speed,yawRate,shove,shock,goal,goalAt,avoid,detail,stepped,stride,state,fall,roll,bleed,bloodLost,trauma,wounds,capsules,legs,shape,gaits,bob,pitch,rock,brain,sunk,hedge,acceleration,yawWant,bankRate,bank,velocity,landed,chargeHeading,lastHitBy,side,dead,boltUntil,lame,startledUntil,hurdle,kick,air,lift,jumpReadyAt,severed,severedDebris,heatC,clearance")]
     public sealed partial class Horse
     {
         public double Id;
@@ -326,7 +429,7 @@ namespace Hacs.Sim.Engine
         public string Barding;
         public Finish Finish;
         public string Coat;
-        public Spec Spec;
+        [JsAny(typeof(HorseBreed), typeof(RobotDog))] public IBreed Spec;
         public double Withers;
         public double Mass;
         public double Load;
@@ -352,11 +455,11 @@ namespace Hacs.Sim.Engine
         public double Bleed;
         public double BloodLost;
         public double Trauma;
-        public Wounds Wounds;
+        public OrderedMap<string, double> Wounds;
         public List<Capsule> Capsules;
-        public Legs Legs;
-        public Shape Shape;
-        public List<Gait> Gaits;
+        public OrderedMap<string, HorseLeg> Legs;
+        public DogShape Shape;
+        public DogGait[] Gaits;
         public double Bob;
         public double Pitch;
         public double Rock;
@@ -375,12 +478,22 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public bool? Dead;
         [Js(Optional = true)] public double? BoltUntil;
         [Js(Optional = true)] public bool? Lame;
-        [Js(Optional = true)] public JsValue Hurdle;
         [Js(Optional = true)] public double? StartledUntil;
+        [Js(Optional = true)] public JsValue Hurdle;
+        [Js(Optional = true)] public Kick Kick;
+        [Js(Optional = true)] public Air Air;
+        [Js(Optional = true)] public double? Lift;
+        [Js(Optional = true)] public double? JumpReadyAt;
+        [Js(Optional = true)] public OrderedSet<string> Severed;
+        [Js(Optional = true)] public OrderedMap<string, double> SeveredDebris;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        [Js(Optional = true)] public double? HeatC;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        [Js(Optional = true)] public double? Clearance;
     }
 
     /// <summary>world.formations&lt;&gt; (also world.formations.red, world.formations.blue): 17 keys.</summary>
-    [JsKeys("anchor,forward,left,leader,drill,members,review,handFront,middle,reachGap,screened,lag,testudo,close,gap,volley,volleyAt")]
+    [JsKeys("anchor,forward,left,leader,drill,members,review,handFront,reachGap,screened,lag,testudo,close,gap,volley,middle,volleyAt")]
     public sealed partial class Formation
     {
         public double[] Anchor;
@@ -391,7 +504,6 @@ namespace Hacs.Sim.Engine
         public double[] Members;
         public double Review;
         public double? HandFront;
-        [Js(Optional = true)] public Middle Middle;
         [Js(Optional = true)] public double? ReachGap;
         [Js(Optional = true)] public bool? Screened;
         [Js(Optional = true)] public double? Lag;
@@ -399,7 +511,38 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public double? Close;
         [Js(Optional = true)] public double? Gap;
         [Js(Optional = true)] public Volley Volley;
+        [Js(Optional = true)] public Middle Middle;
         [Js(Optional = true)] public double? VolleyAt;
+    }
+
+    /// <summary>world.siegeLadders[]: 24 keys.</summary>
+    [JsKeys("index,x,z,base,height,run,u,out,head,foot,footOut,attackers,piece,queue,up,push,raise,tilt,pushedOff,pushedLoaded,raised,thrown,climbed,fell")]
+    public sealed partial class SiegeLadder
+    {
+        public double Index;
+        public double X;
+        public double Z;
+        public double Base;
+        public double Height;
+        public double Run;
+        public double[] U;
+        public double[] Out;
+        public double[] Head;
+        public double[] Foot;
+        public double FootOut;
+        public string Attackers;
+        public Wall Piece;
+        public List<List<double>> Queue;
+        public bool Up;
+        public double Push;
+        public double Raise;
+        public double Tilt;
+        public double PushedOff;
+        public double PushedLoaded;
+        public double Raised;
+        public double Thrown;
+        public double Climbed;
+        public double Fell;
     }
 
     /// <summary>world.leaders&lt;&gt; (also world.leaders.red, world.leaders.blue): 7 keys.</summary>
@@ -451,7 +594,7 @@ namespace Hacs.Sim.Engine
     [JsKeys("id,fellAt,fellWhere,threat,guards")]
     public sealed partial class General
     {
-        public double Id;
+        public double? Id;
         public double? FellAt;
         public double[] FellWhere;
         public double? Threat;
@@ -484,7 +627,7 @@ namespace Hacs.Sim.Engine
         public double At;
     }
 
-    /// <summary>world.groundFields&lt;&gt; (also world.groundFields.blue:2, world.groundFields.red:2): 3 keys.</summary>
+    /// <summary>world.groundFields&lt;&gt; (also world.groundFields.blue:2, world.groundFields.red:2, world.groundFields.blue:1): 3 keys.</summary>
     [JsKeys("plan,dist,at")]
     public sealed partial class GroundField
     {
@@ -507,6 +650,176 @@ namespace Hacs.Sim.Engine
         public bool Done;
     }
 
+    /// <summary>world.doctrine&lt;&gt; (also world.doctrine.red, world.doctrine.blue): 20 keys.</summary>
+    [JsKeys("at,mid,foe,axis,reserve,prizes,worn,pinned,shot,gun,bow,horse,foot,gap,hold,heldSince,charge,horseLoose,shotRank,ranks")]
+    public sealed partial class Doctrine
+    {
+        public double At;
+        public double[] Mid;
+        public double[] Foe;
+        public double[] Axis;
+        public double[] Reserve;
+        public double[] Prizes;
+        public double[] Worn;
+        public double[] Pinned;
+        public double[] Shot;
+        public double[] Gun;
+        public List<JsValue> Bow;
+        public List<JsValue> Horse;
+        public double[] Foot;
+        [Js(Optional = true)] public double? Gap;
+        public bool Hold;
+        [Js(Optional = true)] public JsValue HeldSince;
+        [Js(Optional = true)] public bool? Charge;
+        [Js(Optional = true)] public bool? HorseLoose;
+        [Js(Optional = true)] public OrderedMap<double, double> ShotRank;
+        [Js(Optional = true)] public double? Ranks;
+    }
+
+    /// <summary>world.doctrineVolley&lt;&gt; (also world.doctrineVolley.red, world.doctrineVolley.blue): 3 keys.</summary>
+    [JsKeys("opened,rank,count")]
+    public sealed partial class DoctrineVolley
+    {
+        public double Opened;
+        public double Rank;
+        public double Count;
+    }
+
+    /// <summary>world.nets[]: 8 keys.</summary>
+    [JsKeys("id,owner,corner,x,v,age,state,target")]
+    public sealed partial class NetInFlight
+    {
+        public double Id;
+        public double Owner;
+        public string Corner;
+        public double[] X;
+        public double[] V;
+        public double Age;
+        public string State;
+        public double? Target;
+    }
+
+    /// <summary>world.stage.def: 27 keys.</summary>
+    [JsKeys("id,title,sea,start,followStopsAt,sections,homeGround,place,levels,interiors,regions,ending,landform,weather,seed,townWeather,drawnBy,climate,groundChill,aware,lights,fleeScream,restText,hud,markers,goal,decoy")]
+    [JsKeyOrders("",
+        "", "id,title,homeGround,place,sea,levels,start,sections,interiors,regions,ending,followStopsAt,landform,weather",
+        "", "id,title,sea,start,followStopsAt,sections",
+        "", "id,title,seed,place,townWeather,drawnBy,climate,groundChill,start,aware,lights,fleeScream,restText,hud,markers,goal,decoy,sections")]
+    public sealed partial class Def
+    {
+        public string Id;
+        public string Title;
+        [Js(Optional = true)] public double? Sea;
+        public Start Start;
+        [Js(Optional = true)] public FollowStopsAt FollowStopsAt;
+        public List<Section> Sections;
+        [Js(Optional = true)] public List<string> HomeGround;
+        [Js(Optional = true)] public string Place;
+        [Js(Optional = true)] public double[] Levels;
+        [Js(Optional = true)] public List<Interior> Interiors;
+        [Js(Optional = true)] public Regions Regions;
+        [Js(Optional = true)] public Ending Ending;
+        [Js(Optional = true)] public Landform Landform;
+        [Js(Optional = true)] public Weather Weather;
+        [Js(Optional = true)] public double? Seed;
+        [Js(Optional = true)] public TownWeather TownWeather;
+        [Js(Optional = true)] public string DrawnBy;
+        [Js(Optional = true)] public string Climate;
+        [Js(Optional = true)] public bool? GroundChill;
+        [Js(Optional = true)] public DefAware Aware;
+        [Js(Optional = true)] public List<Light> Lights;
+        [Js(Optional = true)] public bool? FleeScream;
+        [Js(Optional = true)] public string RestText;
+        [Js(Optional = true)] public Hud Hud;
+        [Js(Optional = true)] public Markers Markers;
+        [Js(Optional = true)] public DefGoal Goal;
+        [Js(Optional = true)] public Decoy Decoy;
+    }
+
+    /// <summary>world.stage.aware: 18 keys.</summary>
+    [JsKeys("config,minds,time,cursor,clashes,trail,trailAt,log,targetsAt,targets,looks,sprintAt,chaseStepAt,fleeStepAt,lightsAt,lights,noiseAt,noise")]
+    public sealed partial class Aware
+    {
+        [Js("config")] public AwareConfig ConfigValue;
+        public List<Mind> Minds;
+        public double Time;
+        public double Cursor;
+        public List<Clash> Clashes;
+        public List<Trail> Trail;
+        public double TrailAt;
+        public List<Log> Log;
+        public double TargetsAt;
+        public List<Fighter> Targets;
+        public double Looks;
+        public double SprintAt;
+        public double ChaseStepAt;
+        [Js(Optional = true)] public double? FleeStepAt;
+        [Js(Optional = true)] public double? LightsAt;
+        [Js(Optional = true)] public List<AwareLight> Lights;
+        [Js(Optional = true)] public double? NoiseAt;
+        [Js(Optional = true)] public double? Noise;
+    }
+
+    /// <summary>world.stage.level: 25 keys.</summary>
+    [JsKeys("inventory,startItems,taken,notes,keys,pulled,opened,freed,action,tonics,checkpoint,boss,dying,deaths,rests,attempts,attempt,ui,rebuild,spawns,spawnInputs,team,ending,flights,waters")]
+    public sealed partial class Level
+    {
+        public Inventory Inventory;
+        public StartItems StartItems;
+        public OrderedSet<JsValue> Taken;
+        public OrderedSet<JsValue> Notes;
+        public OrderedSet<JsValue> Keys;
+        public OrderedSet<JsValue> Pulled;
+        public OrderedSet<JsValue> Opened;
+        public OrderedSet<JsValue> Freed;
+        public JsValue Action = JsValue.Null;
+        public List<JsValue> Tonics;
+        public Checkpoint Checkpoint;
+        public Boss Boss;
+        public bool Dying;
+        public double Deaths;
+        public double Rests;
+        public List<LevelAttempt> Attempts;
+        public Attempt Attempt;
+        public List<Ui> Ui;
+        public OrderedSet<JsValue> Rebuild;
+        public OrderedMap<string, LevelSpawn> Spawns;
+        public OrderedMap<string, SpawnInput> SpawnInputs;
+        public Team Team;
+        public LevelEnding Ending;
+        public List<JsValue> Flights;
+        [Js(Optional = true)] public List<Water> Waters;
+    }
+
+    /// <summary>world.sounds[]: 23 keys.</summary>
+    [JsKeys("type,t,kind,strength,size,speed,length,mass,kit,surface,depth,armour,heels,shoe,head,reach,who,sex,age,foot,x,y,z")]
+    public sealed partial class Sound
+    {
+        [Js("type")] public string TypeValue;
+        public double T;
+        [Js(Optional = true)] public string Kind;
+        [Js(Optional = true)] public double? Strength;
+        [Js(Optional = true)] public double? Size;
+        [Js(Optional = true)] public double? Speed;
+        [Js(Optional = true)] public double? Length;
+        public double Mass;
+        [Js(Optional = true)] public double? Kit;
+        [Js(Optional = true)] public string Surface;
+        [Js(Optional = true)] public double? Depth;
+        [Js(Optional = true)] public string Armour;
+        [Js(Optional = true)] public bool? Heels;
+        [Js(Optional = true)] public string Shoe;
+        [Js(Optional = true)] public string Head;
+        [Js(Optional = true)] public double? Reach;
+        public double Who;
+        [Js(Optional = true)] public string Sex;
+        [Js(Optional = true)] public double? Age;
+        [Js(Optional = true)] public string Foot;
+        public double X;
+        public double Y;
+        public double Z;
+    }
+
     /// <summary>world.arena.works.breach (also world.fighters[].arena.works.breach): 5 keys.</summary>
     [JsKeys("x,gap,height,thick,out")]
     public sealed partial class Breach
@@ -518,20 +831,35 @@ namespace Hacs.Sim.Engine
         public double Out;
     }
 
-    /// <summary>world.props[].head: 7 keys.</summary>
-    [JsKeys("kind,color,gold,coif,aventail,lace,tassel")]
+    /// <summary>world.props[].head: 13 keys.</summary>
+    [JsKeys("kind,color,gold,coif,aventail,lace,tassel,design,brim,tall,hood,finish,hoodStuff")]
+    [JsKeyOrders("",
+        "", "kind,color,gold",
+        "", "kind,color,tassel,design,finish",
+        "", "kind,color,tassel,hood,design,finish",
+        "", "kind,color,design,brim,tall,coif",
+        "", "kind,design,color,gold,coif,hoodStuff",
+        "", "kind,color",
+        "", "kind,color,gold,coif,aventail,lace,tassel",
+        "", "kind,color,design,brim")]
     public sealed partial class Head
     {
         public string Kind;
         public string Color;
-        public string Gold;
-        [Js(Optional = true)] public string Coif;
+        [Js(Optional = true)] public string Gold;
+        [Js(Optional = true)] public JsValue Coif;
         [Js(Optional = true)] public string Aventail;
         [Js(Optional = true)] public string Lace;
         [Js(Optional = true)] public string Tassel;
+        [Js(Optional = true)] public string Design;
+        [Js(Optional = true)] public double? Brim;
+        [Js(Optional = true)] public bool? Tall;
+        [Js(Optional = true)] public string Hood;
+        [Js(Optional = true)] public string Finish;
+        [Js(Optional = true)] public string HoodStuff;
     }
 
-    /// <summary>world.debris[].wear (also world.fighters[].weapon.wear, world.fighters[].shield.wear): 15 keys.</summary>
+    /// <summary>world.debris[].wear (also world.fighters[].weapon.wear, world.fighters[].shield.wear, world.fighters[].offWeapon.wear): 15 keys.</summary>
     [JsKeys("build,edge,blade,bladeStrength,bladeCapacity,bladeBuckle,bladeBow,shaftStrength,shaftBend,shaftAcross,chop,chopCapacity,hacked,blows,capacity")]
     public sealed partial class Wear
     {
@@ -568,14 +896,15 @@ namespace Hacs.Sim.Engine
         public double Back;
     }
 
-    /// <summary>world.arrows[].projectile: 4 keys.</summary>
-    [JsKeys("kg,velocity,curve,calibre")]
+    /// <summary>world.arrows[].projectile (also world.artillery.balls[].projectile): 5 keys.</summary>
+    [JsKeys("kg,area,velocity,curve,calibre")]
     public sealed partial class ArrowProjectile
     {
         public double Kg;
+        [Js(Optional = true)] public double? Area;
         public double Velocity;
-        public double Curve;
-        public double Calibre;
+        public JsValue Curve;
+        [Js(Optional = true)] public double? Calibre;
     }
 
     /// <summary>world.horses[].finish (also world.fighters[].mount.finish): 5 keys.</summary>
@@ -587,23 +916,6 @@ namespace Hacs.Sim.Engine
         public string Lace;
         public string Cloth;
         public string Gold;
-    }
-
-    /// <summary>world.horses[].spec (also world.fighters[].mount.spec): 11 keys.</summary>
-    [JsKeys("label,mass,withers,gallop,canter,trot,walk,accel,lateral,spin,coats")]
-    public sealed partial class Spec
-    {
-        public string Label;
-        public double Mass;
-        public double Withers;
-        public double Gallop;
-        public double Canter;
-        public double Trot;
-        public double Walk;
-        public double Accel;
-        public double Lateral;
-        public double Spin;
-        public List<string> Coats;
     }
 
     /// <summary>world.horses[].paces (also world.fighters[].mount.paces): 4 keys.</summary>
@@ -633,42 +945,6 @@ namespace Hacs.Sim.Engine
         public double Speed;
     }
 
-    /// <summary>world.horses[].wounds (also world.fighters[].mount.wounds): 7 keys.</summary>
-    [JsKeys("chest,head,neck,body,rHind,rFore,lFore")]
-    public sealed partial class Wounds
-    {
-        [Js(Optional = true)] public double? Chest;
-        [Js(Optional = true)] public double? Head;
-        [Js(Optional = true)] public double? Neck;
-        [Js(Optional = true)] public double? Body;
-        [Js(Optional = true)] public double? RHind;
-        [Js(Optional = true)] public double? RFore;
-        [Js(Optional = true)] public double? LFore;
-    }
-
-    /// <summary>world.horses[].legs (also world.fighters[].mount.legs): 4 keys.</summary>
-    [JsKeys("lFore,rFore,lHind,rHind")]
-    public sealed partial class Legs
-    {
-        public LFore LFore;
-        public RFore RFore;
-        public LHind LHind;
-        public RHind RHind;
-    }
-
-    /// <summary>world.horses[].shape (also world.fighters[].mount.shape): 7 keys.</summary>
-    [JsKeys("parts,legs,legRadius,brain,upperLeg,lowerLeg,seat")]
-    public sealed partial class Shape
-    {
-        public List<Part> Parts;
-        public List<Leg> Legs;
-        public double LegRadius;
-        public ShapeBrain Brain;
-        public double UpperLeg;
-        public double LowerLeg;
-        public double[] Seat;
-    }
-
     /// <summary>world.horses[].brain (also world.fighters[].mount.brain): 2 keys.</summary>
     [JsKeys("at,radius")]
     public sealed partial class Brain
@@ -685,17 +961,46 @@ namespace Hacs.Sim.Engine
         public double Speed;
     }
 
+    /// <summary>world.horses[].kick (also world.fighters[].mount.kick): 4 keys.</summary>
+    [JsKeys("pitch,pitchV,roll,rollV")]
+    public sealed partial class Kick
+    {
+        public double Pitch;
+        public double PitchV;
+        public double Roll;
+        public double RollV;
+    }
+
+    /// <summary>world.horses[].air (also world.fighters[].mount.air): 13 keys.</summary>
+    [JsKeys("phase,t,kind,heading,model,vy,along,from,top,impact,ratio,dip,start")]
+    public sealed partial class Air
+    {
+        public string Phase;
+        public double T;
+        public string Kind;
+        public double Heading;
+        public Model Model;
+        public double Vy;
+        public double Along;
+        public double[] From;
+        public double Top;
+        [Js(Optional = true)] public double? Impact;
+        [Js(Optional = true)] public double? Ratio;
+        [Js(Optional = true)] public double? Dip;
+        [Js(Optional = true)] public double? Start;
+    }
+
     /// <summary>world.formations&lt;&gt;.drill (also world.formations.red.drill, world.formations.blue.drill): 7 keys.</summary>
-    [JsKeys("advance,charge,testudo,square,atWill,squad,holdFire")]
+    [JsKeys("advance,charge,testudo,square,squad,holdFire,atWill")]
     public sealed partial class Drill
     {
         public bool Advance;
         [Js(Optional = true)] public double? Charge;
         [Js(Optional = true)] public bool? Testudo;
         [Js(Optional = true)] public bool? Square;
-        [Js(Optional = true)] public bool? AtWill;
         [Js(Optional = true)] public bool? Squad;
         [Js(Optional = true)] public bool? HoldFire;
+        [Js(Optional = true)] public bool? AtWill;
     }
 
     /// <summary>world.formations&lt;&gt;.volley (also world.formations.blue.volley, world.formations.red.volley): 3 keys.</summary>
@@ -715,6 +1020,76 @@ namespace Hacs.Sim.Engine
         public double Across;
     }
 
+    /// <summary>world.artillery.pieces[]: 27 keys.</summary>
+    [JsKeys("index,kind,spec,at,facing,arc,bearing,elevation,crew,load,corner,ready,spent,seated,swapping,charging,rounds,mark,markId,pickIn,recoil,shots,hits,kills,firedAt,served,ground")]
+    public sealed partial class GunPiece
+    {
+        public double Index;
+        public string Kind;
+        public GunPieceSpec Spec;
+        public double[] At;
+        public double Facing;
+        public double Arc;
+        public double Bearing;
+        public double Elevation;
+        public double[] Crew;
+        public string Load;
+        public string Corner;
+        public double Ready;
+        public double Spent;
+        public bool Seated;
+        public double Swapping;
+        public double Charging;
+        public double Rounds;
+        public double[] Mark;
+        public double? MarkId;
+        public double PickIn;
+        public double Recoil;
+        public double Shots;
+        public double Hits;
+        public double Kills;
+        public double FiredAt;
+        public double Served;
+        [Js(Optional = true)] public double? Ground;
+    }
+
+    /// <summary>world.artillery.balls[]: 12 keys.</summary>
+    [JsKeys("x,v,kg,radius,area,projectile,piece,gunner,kind,passed,done,age")]
+    public sealed partial class GunBall
+    {
+        public double[] X;
+        public double[] V;
+        public double Kg;
+        public double Radius;
+        public double Area;
+        public ArrowProjectile Projectile;
+        public double Piece;
+        public double Gunner;
+        public string Kind;
+        public OrderedSet<JsValue> Passed;
+        public bool Done;
+        public double Age;
+    }
+
+    /// <summary>world.siegeLadders[].piece (also world.walkFields.blue.grid.works.walls[], world.walkFields.red.grid.works.walls[], world.worksState.closed[]): 9 keys.</summary>
+    [JsKeys("a,b,u,length,height,kind,cover,screenHeight,gap")]
+    [JsKeyOrders("",
+        "", "a,b,u,length,height,kind,cover:n,screenHeight",
+        "", "a,b,u,length,height,screenHeight,kind,cover:n,gap",
+        "", "a,b,u,length,height,kind,cover:n")]
+    public sealed partial class Wall
+    {
+        public double[] A;
+        public double[] B;
+        public double[] U;
+        public double Length;
+        public double Height;
+        public string Kind;
+        public WallCover Cover;
+        [Js(Optional = true)] public double? ScreenHeight;
+        [Js(Optional = true)] public bool? Gap;
+    }
+
     /// <summary>world.press.pairs&lt;&gt;: 5 keys.</summary>
     [JsKeys("a,b,nx,nz,depth")]
     public sealed partial class Pair
@@ -726,7 +1101,7 @@ namespace Hacs.Sim.Engine
         public double Depth;
     }
 
-    /// <summary>world.walkFields&lt;&gt;.grid (also world.walkFields.blue.grid): 12 keys.</summary>
+    /// <summary>world.walkFields&lt;&gt;.grid (also world.walkFields.blue.grid, world.walkFields.red.grid): 12 keys.</summary>
     [JsKeys("works,walls,x0,z0,nx,nz,cells,inner,ends,steps,walled,links")]
     public sealed partial class Grid
     {
@@ -756,9 +1131,315 @@ namespace Hacs.Sim.Engine
         public double Z0;
         [Js("floor"), F32] public float[] FloorF32;
         public byte[] Open;
-        public OrderedMap<JsValue, JsValue> GoalFields;
+        [F64] public OrderedMap<double, double[]> GoalFields;
         [Js(Optional = true), F64] public double[] HeapKeys;
         [Js(Optional = true)] public int[] HeapCells;
+    }
+
+    /// <summary>world.flame.blobs[]: 6 keys.</summary>
+    [JsKeys("x,v,fuel,age,owner,corner")]
+    public sealed partial class FlameBlob
+    {
+        public double[] X;
+        public double[] V;
+        public double Fuel;
+        public double Age;
+        public double Owner;
+        public string Corner;
+    }
+
+    /// <summary>world.flame.patches[]: 5 keys.</summary>
+    [JsKeys("x,fuel,age,wet,seed")]
+    public sealed partial class FirePatch
+    {
+        public double[] X;
+        public double Fuel;
+        public double Age;
+        public bool Wet;
+        public double Seed;
+    }
+
+    /// <summary>world.flame.valves&lt;&gt;: 5 keys.</summary>
+    [JsKeys("until,open,burst,carry,at")]
+    public sealed partial class FlameValve
+    {
+        public double Until;
+        public bool Open;
+        public double Burst;
+        public double Carry;
+        public double[] At;
+    }
+
+    /// <summary>world.stage.def.start: 5 keys.</summary>
+    [JsKeys("section,at,facing,items,walking")]
+    public sealed partial class Start
+    {
+        public string Section;
+        public double[] At;
+        public double Facing;
+        [Js(Optional = true)] public Items Items;
+        [Js(Optional = true)] public bool? Walking;
+    }
+
+    /// <summary>world.stage.def.followStopsAt: 3 keys.</summary>
+    [JsKeys("at,size,y")]
+    public sealed partial class FollowStopsAt
+    {
+        public double[] At;
+        public double[] Size;
+        [Js(Optional = true)] public double[] Y;
+    }
+
+    /// <summary>world.stage.def.regions: 1 keys.</summary>
+    [JsKeys("cesspool")]
+    public sealed partial class Regions
+    {
+        public Cesspool Cesspool;
+    }
+
+    /// <summary>world.stage.def.ending: 9 keys.</summary>
+    [JsKeys("door,toilet,hole,landing,caby,noname,horde,way,epilogue")]
+    public sealed partial class Ending
+    {
+        public string Door;
+        public Toilet Toilet;
+        public Hole Hole;
+        public Landing Landing;
+        public Caby Caby;
+        public string Noname;
+        public string Horde;
+        public List<double[]> Way;
+        public Epilogue Epilogue;
+    }
+
+    /// <summary>world.stage.def.landform: 6 keys.</summary>
+    [JsKeys("extent,cell,clear,carve,holes,mainland")]
+    public sealed partial class Landform
+    {
+        public double[] Extent;
+        public double Cell;
+        public List<double[]> Clear;
+        public List<double[]> Carve;
+        public List<double[]> Holes;
+        public Mainland Mainland;
+    }
+
+    /// <summary>world.stage.def.weather: 2 keys.</summary>
+    [JsKeys("kind,seed")]
+    public sealed partial class Weather
+    {
+        public string Kind;
+        public double Seed;
+    }
+
+    /// <summary>world.stage.def.townWeather: 10 keys.</summary>
+    [JsKeys("name,wet,pool,rain,snow,mist,fog,lit,smoulder,rime")]
+    public sealed partial class TownWeather
+    {
+        public string Name;
+        public double Wet;
+        public double Pool;
+        public double Rain;
+        public double Snow;
+        public double[] Mist;
+        public double[] Fog;
+        public double Lit;
+        public double Smoulder;
+        public double Rime;
+    }
+
+    /// <summary>world.stage.def.aware: 3 keys.</summary>
+    [JsKeys("sightByStance,sprintUnseen,chase")]
+    public sealed partial class DefAware
+    {
+        public SightByStance SightByStance;
+        public bool SprintUnseen;
+        public bool Chase;
+    }
+
+    /// <summary>world.stage.def.hud: 3 keys.</summary>
+    [JsKeys("combat,timer,items")]
+    public sealed partial class Hud
+    {
+        public bool Combat;
+        public bool Timer;
+        public bool Items;
+    }
+
+    /// <summary>world.stage.def.markers: 1 keys.</summary>
+    [JsKeys("rest")]
+    public sealed partial class Markers
+    {
+        public Rest Rest;
+    }
+
+    /// <summary>world.stage.def.goal: 2 keys.</summary>
+    [JsKeys("area,name")]
+    public sealed partial class DefGoal
+    {
+        public Area Area;
+        public string Name;
+    }
+
+    /// <summary>world.stage.def.decoy: 6 keys.</summary>
+    [JsKeys("path,speed,breath,hold,silence,lift")]
+    public sealed partial class Decoy
+    {
+        public List<double[]> Path;
+        public double Speed;
+        public double Breath;
+        public string Hold;
+        public double Silence;
+        public double Lift;
+    }
+
+    /// <summary>world.stage.aware.config: 47 keys.</summary>
+    [JsKeys("radius,darkest,nearSense,hear,cone,slitCone,searchCone,every,sprintUnseen,sprintGrace,crawlSight,sightByStance,light,stance,flee,loseSeconds,meleeSense,lookSeconds,searchSpeed,searchGiveUp,patrolSpeed,patrolPause,returnSpeed,returnGiveUp,arrive,shoutRadius,noiseRadius,noiseSeconds,fleeRadius,seeRadius,fleeMax,chargeTo,chargeSpeed,chase,chaseMargin,fleeSeconds,calmRadius,calmSeconds,follow,allyReach,rehome,catchUp,trailStep,trailMax,lurk,mourn,torment")]
+    public sealed partial class AwareConfig
+    {
+        public double Radius;
+        public double Darkest;
+        public double NearSense;
+        public Hear Hear;
+        public double Cone;
+        public double SlitCone;
+        public double SearchCone;
+        public double Every;
+        public bool SprintUnseen;
+        public double SprintGrace;
+        public double CrawlSight;
+        public SightByStance SightByStance;
+        public AwareConfigLight Light;
+        public AwareConfigStance Stance;
+        public Flee Flee;
+        public double LoseSeconds;
+        public double MeleeSense;
+        public double LookSeconds;
+        public double SearchSpeed;
+        public double SearchGiveUp;
+        public double PatrolSpeed;
+        public double[] PatrolPause;
+        public double ReturnSpeed;
+        public double ReturnGiveUp;
+        public double Arrive;
+        public double ShoutRadius;
+        public double NoiseRadius;
+        public double NoiseSeconds;
+        public double FleeRadius;
+        public double SeeRadius;
+        public double FleeMax;
+        public double ChargeTo;
+        public double ChargeSpeed;
+        public bool Chase;
+        public double ChaseMargin;
+        public double FleeSeconds;
+        public double CalmRadius;
+        public double CalmSeconds;
+        public Follow Follow;
+        public double AllyReach;
+        public double Rehome;
+        public double CatchUp;
+        public double TrailStep;
+        public double TrailMax;
+        public AwareConfigLurk Lurk;
+        public Mourn Mourn;
+        public Torment Torment;
+    }
+
+    /// <summary>world.stage.held[]: 2 keys.</summary>
+    [JsKeys("id,men")]
+    public sealed partial class Held
+    {
+        public string Id;
+        public List<Fighter> Men;
+    }
+
+    /// <summary>world.stage.seals[]: 11 keys.</summary>
+    [JsKeys("when,clear,id,boss,gates,text,room,section,sealed,outside,leaves")]
+    public sealed partial class Seal
+    {
+        public string When;
+        public double Clear;
+        public string Id;
+        public Fighter Boss;
+        public List<string> Gates;
+        public string Text;
+        [JsAny(typeof(Room))] public JsValue Room;
+        public string Section;
+        public bool Sealed;
+        public List<JsValue> Outside;
+        public List<Leave> Leaves;
+    }
+
+    /// <summary>world.stage.level.inventory: 2 keys.</summary>
+    [JsKeys("bandage,tonic")]
+    public sealed partial class Inventory
+    {
+        public double Bandage;
+        public double Tonic;
+    }
+
+    /// <summary>world.stage.level.startItems: 2 keys.</summary>
+    [JsKeys("bandage,tonic")]
+    public sealed partial class StartItems
+    {
+        public double Bandage;
+        public double Tonic;
+    }
+
+    /// <summary>world.stage.level.checkpoint: 8 keys.</summary>
+    [JsKeys("id,name,at,facing,section,gear,inventory,comrades")]
+    public sealed partial class Checkpoint
+    {
+        public JsValue Id = JsValue.Null;
+        public JsValue Name = JsValue.Null;
+        public double[] At;
+        public double Facing;
+        public string Section;
+        public Gear Gear;
+        public CheckpointInventory Inventory;
+        public List<JsValue> Comrades;
+    }
+
+    /// <summary>world.stage.level.boss: 2 keys.</summary>
+    [JsKeys("id,phase")]
+    public sealed partial class Boss
+    {
+        public double Id;
+        public double Phase;
+    }
+
+    /// <summary>world.stage.level.attempt: 3 keys.</summary>
+    [JsKeys("since,from,comrades")]
+    public sealed partial class Attempt
+    {
+        public double Since;
+        public JsValue From = JsValue.Null;
+        public List<JsValue> Comrades;
+    }
+
+    /// <summary>world.stage.level.team: 2 keys.</summary>
+    [JsKeys("fallen,gateTold")]
+    public sealed partial class Team
+    {
+        public OrderedSet<JsValue> Fallen;
+        public bool GateTold;
+    }
+
+    /// <summary>world.stage.level.ending: 1 keys.</summary>
+    [JsKeys("phase")]
+    public sealed partial class LevelEnding
+    {
+        public string Phase;
+    }
+
+    /// <summary>world.stage.lurk&lt;&gt; (also world.stage.lurk.noname): 3 keys.</summary>
+    [JsKeys("at,size,risen")]
+    public sealed partial class Lurk
+    {
+        public double[] At;
+        public double Size;
+        public double Risen;
     }
 
     /// <summary>world.arena.works.ground[] (also world.fighters[].arena.works.ground[]): 5 keys.</summary>
@@ -769,7 +1450,7 @@ namespace Hacs.Sim.Engine
         public double[] Size;
         public double[] Cells;
         public double[] Heights;
-        public double Base;
+        [Js(Optional = true)] public double? Base;
     }
 
     /// <summary>world.arena.works.soft[] (also world.fighters[].arena.works.soft[]): 9 keys.</summary>
@@ -787,14 +1468,18 @@ namespace Hacs.Sim.Engine
         public double Water;
     }
 
-    /// <summary>world.arena.works.walls[] (also world.fighters[].arena.works.walls[]): 4 keys.</summary>
-    [JsKeys("points,height,kind,gaps")]
+    /// <summary>world.arena.works.walls[] (also world.fighters[].arena.works.walls[]): 8 keys.</summary>
+    [JsKeys("points,height,kind,gaps,cover,solid,screenHeight,screen")]
     public sealed partial class WorksWall
     {
         public List<double[]> Points;
         public double Height;
         public string Kind;
         [Js(Optional = true)] public List<double[]> Gaps;
+        [Js(Optional = true)] public WallCover Cover;
+        [Js(Optional = true)] public double? Solid;
+        [Js(Optional = true)] public double? ScreenHeight;
+        [Js(Optional = true)] public bool? Screen;
     }
 
     /// <summary>world.arena.works.stakes[] (also world.fighters[].arena.works.stakes[]): 9 keys.</summary>
@@ -823,7 +1508,18 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public double? Apron;
     }
 
-    /// <summary>world.debris[].wear.build (also world.fighters[].weapon.wear.build): 6 keys.</summary>
+    /// <summary>world.arena.works.ladders[] (also world.fighters[].arena.works.ladders[]): 5 keys.</summary>
+    [JsKeys("x,z,height,base,run")]
+    public sealed partial class WorksLadder
+    {
+        public double X;
+        public double Z;
+        public double Height;
+        public double? Base;
+        public double? Run;
+    }
+
+    /// <summary>world.debris[].wear.build (also world.fighters[].weapon.wear.build, world.fighters[].offWeapon.wear.build, world.fighters[].aiBeat.striker.offWeapon.wear.build): 6 keys.</summary>
     [JsKeys("edge,blade,shaft,shaftRadius,langets,section")]
     public sealed partial class Build
     {
@@ -832,7 +1528,7 @@ namespace Hacs.Sim.Engine
         public string Shaft;
         [Js(Undefined = true)] public double? ShaftRadius;
         public double Langets;
-        public JsValue Section = JsValue.Null;
+        public double[] Section;
     }
 
     /// <summary>world.horses[].capsules[] (also world.fighters[].mount.capsules[]): 6 keys.</summary>
@@ -847,59 +1543,54 @@ namespace Hacs.Sim.Engine
         public double Mass;
     }
 
-    /// <summary>world.horses[].legs.lFore (also world.fighters[].mount.legs.lFore): 3 keys.</summary>
-    [JsKeys("root,knee,hoof")]
-    public sealed partial class LFore
+    /// <summary>world.horses[].legs&lt;&gt; (also world.fighters[].mount.legs.lFore, world.fighters[].mount.legs.rFore, world.fighters[].mount.legs.lHind): 4 keys.</summary>
+    [JsKeys("root,knee,hoof,severed")]
+    public sealed partial class HorseLeg
     {
         public double[] Root;
         public double[] Knee;
         public double[] Hoof;
+        [Js(Optional = true)] public bool? Severed;
     }
 
-    /// <summary>world.horses[].legs.rFore (also world.fighters[].mount.legs.rFore): 3 keys.</summary>
-    [JsKeys("root,knee,hoof")]
-    public sealed partial class RFore
+    /// <summary>world.horses[].air.model (also world.fighters[].mount.air.model): 5 keys.</summary>
+    [JsKeys("v,stroke,push,height,reach")]
+    public sealed partial class Model
     {
-        public double[] Root;
-        public double[] Knee;
-        public double[] Hoof;
+        public double V;
+        public double Stroke;
+        public double Push;
+        public double Height;
+        public double Reach;
     }
 
-    /// <summary>world.horses[].legs.lHind (also world.fighters[].mount.legs.lHind): 3 keys.</summary>
-    [JsKeys("root,knee,hoof")]
-    public sealed partial class LHind
+    /// <summary>world.artillery.pieces[].spec: 15 keys.</summary>
+    [JsKeys("kg,chambers,ballKg,canister,velocity,swapSeconds,chargeSeconds,traverse,spread,muzzleUp,length,crew,rounds,canisterWithin,range")]
+    public sealed partial class GunPieceSpec
     {
-        public double[] Root;
-        public double[] Knee;
-        public double[] Hoof;
+        public double Kg;
+        public double Chambers;
+        public double BallKg;
+        public GunCanisterSpec Canister;
+        public double Velocity;
+        public double SwapSeconds;
+        public double ChargeSeconds;
+        public double Traverse;
+        public double Spread;
+        public double MuzzleUp;
+        public double Length;
+        public double Crew;
+        public double Rounds;
+        public double CanisterWithin;
+        public double Range;
     }
 
-    /// <summary>world.horses[].legs.rHind (also world.fighters[].mount.legs.rHind): 3 keys.</summary>
-    [JsKeys("root,knee,hoof")]
-    public sealed partial class RHind
+    /// <summary>world.siegeLadders[].piece.cover (also world.fighters[].arena.works.walls[].cover): 2 keys.</summary>
+    [JsKeys("material,thick")]
+    public sealed partial class WallCover
     {
-        public double[] Root;
-        public double[] Knee;
-        public double[] Hoof;
-    }
-
-    /// <summary>world.horses[].shape.brain (also world.fighters[].mount.shape.brain): 2 keys.</summary>
-    [JsKeys("at,radius")]
-    public sealed partial class ShapeBrain
-    {
-        public double[] At;
-        public double Radius;
-    }
-
-    /// <summary>world.horses[].gaits[] (also world.fighters[].mount.gaits[]): 5 keys.</summary>
-    [JsKeys("name,upTo,hz,duty,phase")]
-    public sealed partial class Gait
-    {
-        public string Name;
-        public double UpTo;
-        public double Hz;
-        public double Duty;
-        public Phase Phase;
+        public string Material;
+        public double Thick;
     }
 
     /// <summary>world.fearMap.map.sides&lt;&gt; (also world.fearMap.map.sides.red, world.fearMap.map.sides.blue): 5 keys.</summary>
@@ -913,13 +1604,13 @@ namespace Hacs.Sim.Engine
         public int[] Nearest;
     }
 
-    /// <summary>world.walkFields&lt;&gt;.grid.works (also world.walkFields.blue.grid.works): 9 keys.</summary>
+    /// <summary>world.walkFields&lt;&gt;.grid.works (also world.walkFields.blue.grid.works, world.walkFields.red.grid.works): 9 keys.</summary>
     [JsKeys("stakes,walls,screens,ditches,ground,relief,soft,near,spec")]
     public sealed partial class GridWorks
     {
         public List<GridWorksStake> Stakes;
         public List<Wall> Walls;
-        public List<JsValue> Screens;
+        public List<Wall> Screens;
         public List<GridWorksDitch> Ditches;
         public List<GridWorksGround> Ground;
         public bool Relief;
@@ -928,7 +1619,7 @@ namespace Hacs.Sim.Engine
         public Works Spec;
     }
 
-    /// <summary>world.walkFields&lt;&gt;.grid.inner (also world.walkFields.blue.grid.inner): 2 keys.</summary>
+    /// <summary>world.walkFields&lt;&gt;.grid.inner (also world.walkFields.blue.grid.inner, world.walkFields.red.grid.inner): 2 keys.</summary>
     [JsKeys("x,z")]
     public sealed partial class Inner
     {
@@ -936,44 +1627,706 @@ namespace Hacs.Sim.Engine
         public double[] Z;
     }
 
-    /// <summary>world.horses[].shape.parts[] (also world.fighters[].mount.shape.parts[]): 6 keys.</summary>
-    [JsKeys("key,part,a,b,radius,mass")]
-    public sealed partial class Part
+    /// <summary>world.stage.def.start.items: 2 keys.</summary>
+    [JsKeys("bandage,tonic")]
+    public sealed partial class Items
     {
-        public string Key;
-        [Js("part")] public string PartValue;
-        public double[] A;
-        public double[] B;
+        public double Bandage;
+        public double Tonic;
+    }
+
+    /// <summary>world.stage.def.sections[]: 19 keys.</summary>
+    [JsKeys("id,name,vision,bounds,terrain,portals,spawns,items,rest,levers,gates,ladders,decor,seals,light,rear,activeOnly,filth,interior")]
+    [JsKeyOrders("",
+        "", "id,name,bounds,terrain,portals,spawns,items,levers,gates,ladders,decor,seals,rest,light,rear",
+        "", "id,name,bounds,terrain,portals,spawns,items,levers,gates,ladders,decor,seals,light,rear",
+        "", "id,name,bounds,vision,rest,spawns",
+        "", "id,name,bounds,terrain,portals,spawns,items,levers,gates,ladders,decor,seals,activeOnly,filth,rest,light,rear",
+        "", "id,name,bounds,terrain,portals,spawns,items,levers,gates,ladders,decor,seals,activeOnly,light,rear",
+        "", "id,name,bounds,terrain,portals,spawns,items,levers,gates,ladders,decor,seals,interior,light",
+        "", "id,name,bounds,terrain,portals,spawns,items,levers,gates,ladders,decor,seals,interior,light,rear",
+        "", "id,name,bounds,terrain,portals,spawns,items,levers,gates,ladders",
+        "", "id,name,bounds,terrain,portals,spawns,items,levers,gates,ladders,rest",
+        "", "id,name,vision,bounds,terrain,portals,spawns,items,rest,levers,gates,ladders",
+        "", "id,name,bounds,vision,spawns",
+        "", "id,name,bounds,vision,terrain,spawns")]
+    public sealed partial class Section
+    {
+        public string Id;
+        public string Name;
+        [Js(Optional = true)] public double? Vision;
+        [JsAny(typeof(Bounds))] public JsValue Bounds;
+        [Js(Optional = true)] public List<SectionTerrain> Terrain;
+        [Js(Optional = true)] public List<Portal> Portals;
+        public List<LevelSpawnDef> Spawns;
+        [Js(Optional = true)] public List<Item> Items;
+        [Js(Optional = true)] public SectionRest Rest;
+        [Js(Optional = true)] public List<Lever> Levers;
+        [Js(Optional = true)] public List<Gate> Gates;
+        [Js(Optional = true)] public List<Ladder> Ladders;
+        [Js(Optional = true)] public List<Decor> Decor;
+        [Js(Optional = true)] public List<SectionSeal> Seals;
+        [Js(Optional = true)] public double? Light;
+        [Js(Optional = true)] public double[] Rear;
+        [Js(Optional = true)] public bool? ActiveOnly;
+        [Js(Optional = true)] public double? Filth;
+        [Js(Optional = true)] public SectionInterior Interior;
+    }
+
+    /// <summary>world.stage.def.interiors[]: 3 keys.</summary>
+    [JsKeys("id,area,spec")]
+    public sealed partial class Interior
+    {
+        public string Id;
+        [JsAny(typeof(InteriorArea))] public JsValue Area;
+        public Spec Spec;
+    }
+
+    /// <summary>world.stage.def.regions.cesspool: 3 keys.</summary>
+    [JsKeys("at,size,y")]
+    public sealed partial class Cesspool
+    {
+        public double[] At;
+        public double[] Size;
+        public double[] Y;
+    }
+
+    /// <summary>world.stage.def.ending.toilet: 3 keys.</summary>
+    [JsKeys("at,size,y")]
+    public sealed partial class Toilet
+    {
+        public double[] At;
+        public double[] Size;
+        public double[] Y;
+    }
+
+    /// <summary>world.stage.def.ending.hole: 2 keys.</summary>
+    [JsKeys("at,reach")]
+    public sealed partial class Hole
+    {
+        public double[] At;
+        public double Reach;
+    }
+
+    /// <summary>world.stage.def.ending.landing: 3 keys.</summary>
+    [JsKeys("at,drop,yaw")]
+    public sealed partial class Landing
+    {
+        public double[] At;
+        public double Drop;
+        public double Yaw;
+    }
+
+    /// <summary>world.stage.def.ending.caby: 3 keys.</summary>
+    [JsKeys("at,yaw,kneel")]
+    public sealed partial class Caby
+    {
+        public double[] At;
+        public double Yaw;
+        public double[] Kneel;
+    }
+
+    /// <summary>world.stage.def.ending.epilogue: 3 keys.</summary>
+    [JsKeys("hold,seconds,waves")]
+    public sealed partial class Epilogue
+    {
+        public string Hold;
+        public double Seconds;
+        public List<Wave> Waves;
+    }
+
+    /// <summary>world.stage.def.landform.mainland: 3 keys.</summary>
+    [JsKeys("polygon,plane,cap")]
+    public sealed partial class Mainland
+    {
+        public List<double[]> Polygon;
+        public double[] Plane;
+        public double Cap;
+    }
+
+    /// <summary>world.stage.def.aware.sightByStance: 4 keys.</summary>
+    [JsKeys("run,walk,still,crawl")]
+    public sealed partial class SightByStance
+    {
+        public double Run;
+        public double Walk;
+        public double Still;
+        public double Crawl;
+    }
+
+    /// <summary>world.stage.def.lights[]: 3 keys.</summary>
+    [JsKeys("at,kind,scale")]
+    public sealed partial class Light
+    {
+        public double[] At;
+        public string Kind;
+        public double Scale;
+    }
+
+    /// <summary>world.stage.def.markers.rest: 3 keys.</summary>
+    [JsKeys("lift,size,dim")]
+    public sealed partial class Rest
+    {
+        public double Lift;
+        public double Size;
+        public double Dim;
+    }
+
+    /// <summary>world.stage.def.goal.area: 2 keys.</summary>
+    [JsKeys("at,size")]
+    public sealed partial class Area
+    {
+        public double[] At;
+        public double[] Size;
+    }
+
+    /// <summary>world.stage.aware.config.hear: 8 keys.</summary>
+    [JsKeys("pace,quiet,most,armour,crawl,fall,seconds,through")]
+    public sealed partial class Hear
+    {
+        public double Pace;
+        public double Quiet;
+        public double Most;
+        public double Armour;
+        public double Crawl;
+        public double Fall;
+        public double Seconds;
+        public double Through;
+    }
+
+    /// <summary>world.stage.aware.config.light: 3 keys.</summary>
+    [JsKeys("smoulder,blaze,torch")]
+    public sealed partial class AwareConfigLight
+    {
+        public Smoulder Smoulder;
+        public Blaze Blaze;
+        public Torch Torch;
+    }
+
+    /// <summary>world.stage.aware.config.stance: 2 keys.</summary>
+    [JsKeys("stillUnder,runFrom")]
+    public sealed partial class AwareConfigStance
+    {
+        public double StillUnder;
+        public double RunFrom;
+    }
+
+    /// <summary>world.stage.aware.config.flee: 4 keys.</summary>
+    [JsKeys("breath,stamina,heard,noiseEvery")]
+    public sealed partial class Flee
+    {
+        public double[] Breath;
+        public double Stamina;
+        public double Heard;
+        public double NoiseEvery;
+    }
+
+    /// <summary>world.stage.aware.config.follow: 4 keys.</summary>
+    [JsKeys("min,max,spacing,runFrom")]
+    public sealed partial class Follow
+    {
+        public double Min;
+        public double Max;
+        public double Spacing;
+        public double RunFrom;
+    }
+
+    /// <summary>world.stage.aware.config.lurk: 4 keys.</summary>
+    [JsKeys("radius,floor,seconds,lean")]
+    public sealed partial class AwareConfigLurk
+    {
         public double Radius;
-        public double Mass;
+        public double Floor;
+        public double Seconds;
+        public double Lean;
     }
 
-    /// <summary>world.horses[].shape.legs[] (also world.fighters[].mount.shape.legs[]): 4 keys.</summary>
-    [JsKeys("key,fore,root,mass")]
-    public sealed partial class Leg
+    /// <summary>world.stage.aware.config.mourn: 2 keys.</summary>
+    [JsKeys("every,wail")]
+    public sealed partial class Mourn
     {
-        public string Key;
-        public bool Fore;
-        public double[] Root;
-        public double Mass;
+        public double[] Every;
+        public double Wail;
     }
 
-    /// <summary>world.horses[].gaits[].phase (also world.fighters[].mount.gaits[].phase): 4 keys.</summary>
-    [JsKeys("lFore,rFore,lHind,rHind")]
-    public sealed partial class Phase
+    /// <summary>world.stage.aware.config.torment: 6 keys.</summary>
+    [JsKeys("moves,zone,every,burst,pause,spare")]
+    public sealed partial class Torment
     {
-        public double LFore;
-        public double RFore;
-        public double LHind;
-        public double RHind;
+        public List<string> Moves;
+        public string Zone;
+        public double[] Every;
+        public double[] Burst;
+        public double[] Pause;
+        public double Spare;
     }
 
-    /// <summary>world.walkFields&lt;&gt;.grid.works.near (also world.walkFields.blue.grid.works.near): 2 keys.</summary>
+    /// <summary>world.stage.aware.minds[]: 36 keys.</summary>
+    [JsKeys("id,kind,state,since,post,facing,patrol,refuge,alarm,vision,ambush,follows,lurk,kneel,mourn,torment,beats,nextAt,leg,step,pauseUntil,next,lastSeen,seenAt,trail,go,slept,set,winded,threatAt,threat,fled,chase,tracking,looking,heading")]
+    public sealed partial class Mind
+    {
+        public double Id;
+        public string Kind;
+        public string State;
+        public double Since;
+        public double[] Post;
+        public double Facing;
+        public List<double[]> Patrol;
+        public double[] Refuge;
+        public string Alarm;
+        public double? Vision;
+        public JsValue Ambush = JsValue.Null;
+        public bool? Follows;
+        public MindLurk Lurk;
+        public Kneel Kneel;
+        public MindMourn Mourn;
+        public MindTorment Torment;
+        public double Beats;
+        public double NextAt;
+        public double Leg;
+        public double Step;
+        public double PauseUntil;
+        public double Next;
+        public LastSeen LastSeen;
+        public double SeenAt;
+        public List<double[]> Trail;
+        public Go Go;
+        public bool Slept;
+        public bool Set;
+        [Js(Optional = true)] public bool? Winded;
+        [Js(Optional = true)] public double? ThreatAt;
+        [Js(Optional = true, Undefined = true)] public double[] Threat;
+        [Js(Optional = true)] public Fled Fled;
+        [Js(Optional = true, Undefined = true)] public double? Chase;
+        [Js(Optional = true)] public bool? Tracking;
+        [Js(Optional = true)] public Looking Looking;
+        [Js(Optional = true)] public double? Heading;
+    }
+
+    /// <summary>world.stage.aware.clashes[]: 5 keys.</summary>
+    [JsKeys("x,z,y,time,by")]
+    public sealed partial class Clash
+    {
+        public double X;
+        public double Z;
+        public double Y;
+        public double Time;
+        public double By;
+    }
+
+    /// <summary>world.stage.aware.trail[]: 4 keys.</summary>
+    [JsKeys("x,z,y,s")]
+    public sealed partial class Trail
+    {
+        public double X;
+        public double Z;
+        public double Y;
+        public double S;
+    }
+
+    /// <summary>world.stage.aware.log[]: 5 keys.</summary>
+    [JsKeys("time,id,from,to,why")]
+    public sealed partial class Log
+    {
+        public double Time;
+        public double Id;
+        public string From;
+        public string To;
+        public string Why;
+    }
+
+    /// <summary>world.stage.aware.lights[]: 3 keys.</summary>
+    [JsKeys("at,radius,strength")]
+    public sealed partial class AwareLight
+    {
+        public double[] At;
+        public double Radius;
+        public double Strength;
+    }
+
+    /// <summary>world.stage.seals[].room (also world.stage.def.sections[].seals[].room): 3 keys.</summary>
+    [JsKeys("at,size,y")]
+    public sealed partial class Room
+    {
+        public double[] At;
+        public double[] Size;
+        public double[] Y;
+    }
+
+    /// <summary>world.stage.level.checkpoint.gear: 2 keys.</summary>
+    [JsKeys("inputs,shield")]
+    public sealed partial class Gear
+    {
+        public Inputs Inputs;
+        public JsValue Shield = JsValue.Null;
+    }
+
+    /// <summary>world.stage.level.checkpoint.inventory: 2 keys.</summary>
+    [JsKeys("bandage,tonic")]
+    public sealed partial class CheckpointInventory
+    {
+        public double Bandage;
+        public double Tonic;
+    }
+
+    /// <summary>world.stage.level.attempts[]: 11 keys.</summary>
+    [JsKeys("number,from,rest,section,place,killer,cause,comrades,fallen,seconds,time")]
+    public sealed partial class LevelAttempt
+    {
+        public double Number;
+        public JsValue From = JsValue.Null;
+        public JsValue Rest = JsValue.Null;
+        public string Section;
+        public string Place;
+        public string Killer;
+        public string Cause;
+        public List<JsValue> Comrades;
+        public List<JsValue> Fallen;
+        public double Seconds;
+        public double Time;
+    }
+
+    /// <summary>world.stage.level.ui[]: 1 keys.</summary>
+    [JsKeys("type")]
+    public sealed partial class Ui
+    {
+        [Js("type")] public string TypeValue;
+    }
+
+    /// <summary>world.stage.level.spawns&lt;&gt; (also world.stage.level.spawns.sentry1, world.stage.level.spawns.sentry2, world.stage.level.spawns.roamer): 2 keys.</summary>
+    [JsKeys("def,section")]
+    public sealed partial class LevelSpawn
+    {
+        public LevelSpawnDef Def;
+        public string Section;
+    }
+
+    /// <summary>world.stage.level.spawnInputs&lt;&gt; (also world.stage.level.spawnInputs.1, world.stage.level.spawnInputs.2, world.stage.level.spawnInputs.3): 20 keys.</summary>
+    [JsKeys("name,sex,heightCm,frame,age,exercise,calories,style,skill,look,hero,charging,outfit,accessories,helmetOffOnDeath,relentless,aerobic,temperament,training,bodyFat")]
+    public sealed partial class SpawnInput
+    {
+        public string Name;
+        public string Sex;
+        public double HeightCm;
+        public string Frame;
+        public double Age;
+        public double Exercise;
+        public double Calories;
+        public string Style;
+        public double Skill;
+        public Look Look;
+        [Js(Optional = true)] public bool? Hero;
+        [Js(Optional = true)] public double? Charging;
+        [Js(Optional = true)] public Outfit Outfit;
+        [Js(Optional = true)] public List<string> Accessories;
+        [Js(Optional = true)] public bool? HelmetOffOnDeath;
+        [Js(Optional = true)] public bool? Relentless;
+        [Js(Optional = true)] public double? Aerobic;
+        [Js(Optional = true)] public SpawnInputTemperament Temperament;
+        public double Training;
+        public double BodyFat;
+    }
+
+    /// <summary>world.stage.level.waters[]: 9 keys.</summary>
+    [JsKeys("kind,id,shape,at,size,bed,murk,viscosity,section")]
+    public sealed partial class Water
+    {
+        public string Kind;
+        public string Id;
+        public string Shape;
+        public double[] At;
+        public double[] Size;
+        public double Bed;
+        public string Murk;
+        [Js(Optional = true)] public double? Viscosity;
+        public string Section;
+    }
+
+    /// <summary>world.artillery.pieces[].spec.canister: 3 keys.</summary>
+    [JsKeys("pellets,pelletKg,cone")]
+    public sealed partial class GunCanisterSpec
+    {
+        public double Pellets;
+        public double PelletKg;
+        public double Cone;
+    }
+
+    /// <summary>world.walkFields&lt;&gt;.grid.works.near (also world.walkFields.blue.grid.works.near, world.walkFields.red.grid.works.near): 2 keys.</summary>
     [JsKeys("x,z")]
     public sealed partial class Near
     {
         public double[] X;
         public double[] Z;
+    }
+
+    /// <summary>world.stage.def.sections[].bounds: 2 keys.</summary>
+    [JsKeys("at,size")]
+    public sealed partial class Bounds
+    {
+        public double[] At;
+        public double[] Size;
+    }
+
+    /// <summary>world.stage.def.sections[].rest: 4 keys.</summary>
+    [JsKeys("at,name,id,label")]
+    [JsKeyOrders("",
+        "", "id,name,at",
+        "", "id,at,name,label",
+        "", "at",
+        "", "at,name")]
+    public sealed partial class SectionRest
+    {
+        public double[] At;
+        [Js(Optional = true)] public string Name;
+        [Js(Optional = true)] public string Id;
+        [Js(Optional = true)] public Label Label;
+    }
+
+    /// <summary>world.stage.def.sections[].interior: 10 keys.</summary>
+    [JsKeys("sun,flash,ambient,probe,tint,hemi,fog,wet,torch,blend")]
+    public sealed partial class SectionInterior
+    {
+        public double Sun;
+        public double Flash;
+        public double Ambient;
+        public double Probe;
+        public double[] Tint;
+        public Hemi Hemi;
+        public Fog Fog;
+        public double Wet;
+        public double Torch;
+        public double Blend;
+    }
+
+    /// <summary>world.stage.def.interiors[].area: 3 keys.</summary>
+    [JsKeys("at,size,y")]
+    public sealed partial class InteriorArea
+    {
+        public double[] At;
+        public double[] Size;
+        public double[] Y;
+    }
+
+    /// <summary>world.stage.def.interiors[].spec: 11 keys.</summary>
+    [JsKeys("sun,ambient,probe,tint,hemi,fog,wet,torch,reach,flash,blend")]
+    public sealed partial class Spec
+    {
+        public double Sun;
+        public double Ambient;
+        public double Probe;
+        public double[] Tint;
+        public Hemi Hemi;
+        public Fog Fog;
+        public double Wet;
+        public double Torch;
+        public double Reach;
+        public double Flash;
+        public double Blend;
+    }
+
+    /// <summary>world.stage.aware.config.light.smoulder: 2 keys.</summary>
+    [JsKeys("radius,strength")]
+    public sealed partial class Smoulder
+    {
+        public double Radius;
+        public double Strength;
+    }
+
+    /// <summary>world.stage.aware.config.light.blaze: 2 keys.</summary>
+    [JsKeys("radius,strength")]
+    public sealed partial class Blaze
+    {
+        public double Radius;
+        public double Strength;
+    }
+
+    /// <summary>world.stage.aware.config.light.torch: 2 keys.</summary>
+    [JsKeys("radius,strength")]
+    public sealed partial class Torch
+    {
+        public double Radius;
+        public double Strength;
+    }
+
+    /// <summary>world.stage.aware.minds[].lurk: 6 keys.</summary>
+    [JsKeys("radius,floor,seconds,lean,wake,size")]
+    public sealed partial class MindLurk
+    {
+        public double Radius;
+        public double Floor;
+        public double Seconds;
+        public double Lean;
+        public Wake Wake;
+        public double Size;
+    }
+
+    /// <summary>world.stage.aware.minds[].kneel (also world.stage.def.sections[].spawns[].kneel): 3 keys.</summary>
+    [JsKeys("hands,lean,chained")]
+    public sealed partial class Kneel
+    {
+        public JsValue Hands;
+        public double Lean;
+        [Js(Optional = true)] public bool? Chained;
+    }
+
+    /// <summary>world.stage.aware.minds[].mourn: 2 keys.</summary>
+    [JsKeys("every,wail")]
+    public sealed partial class MindMourn
+    {
+        public double[] Every;
+        public double Wail;
+    }
+
+    /// <summary>world.stage.aware.minds[].torment: 7 keys.</summary>
+    [JsKeys("moves,zone,every,burst,pause,spare,victim")]
+    public sealed partial class MindTorment
+    {
+        public List<string> Moves;
+        public string Zone;
+        public double[] Every;
+        public double[] Burst;
+        public double[] Pause;
+        public double Spare;
+        public string Victim;
+    }
+
+    /// <summary>world.stage.aware.minds[].lastSeen: 3 keys.</summary>
+    [JsKeys("x,z,y")]
+    public sealed partial class LastSeen
+    {
+        public double X;
+        public double Z;
+        public double Y;
+    }
+
+    /// <summary>world.stage.aware.minds[].go: 4 keys.</summary>
+    [JsKeys("x,z,best,time")]
+    public sealed partial class Go
+    {
+        public double X;
+        public double Z;
+        public double Best;
+        public double Time;
+    }
+
+    /// <summary>world.stage.aware.minds[].fled: 2 keys.</summary>
+    [JsKeys("from,time")]
+    public sealed partial class Fled
+    {
+        public double[] From;
+        public double Time;
+    }
+
+    /// <summary>world.stage.aware.minds[].looking: 2 keys.</summary>
+    [JsKeys("from,yaw")]
+    public sealed partial class Looking
+    {
+        public double From;
+        public double Yaw;
+    }
+
+    /// <summary>world.stage.seals[].room[] (also world.stage.def.sections[].seals[].room[]): 3 keys.</summary>
+    [JsKeys("at,size,y")]
+    public sealed partial class SealRoom
+    {
+        public double[] At;
+        public double[] Size;
+        public double[] Y;
+    }
+
+    /// <summary>world.stage.seals[].leaves[]: 4 keys.</summary>
+    [JsKeys("id,section,state,states")]
+    public sealed partial class Leave
+    {
+        public string Id;
+        public string Section;
+        public string State;
+        public States States;
+    }
+
+    /// <summary>world.stage.level.checkpoint.gear.inputs: 14 keys.</summary>
+    [JsKeys("name,sex,heightCm,frame,age,exercise,calories,style,skill,look,outfit,accessories,training,bodyFat")]
+    public sealed partial class Inputs
+    {
+        public string Name;
+        public string Sex;
+        public double HeightCm;
+        public string Frame;
+        public double Age;
+        public double Exercise;
+        public double Calories;
+        public string Style;
+        public double Skill;
+        public InputsLook Look;
+        public InputsOutfit Outfit;
+        public List<JsValue> Accessories;
+        public double Training;
+        public double BodyFat;
+    }
+
+    /// <summary>world.stage.level.spawns&lt;&gt;.def (also world.stage.def.sections[].spawns[]): 25 keys.</summary>
+    [JsKeys("id,preset,role,tier,post,facing,patrol,refuge,inputs,dead,boss,alarm,vision,perch,pen,station,hole,follows,kneel,mourn,torment,miniboss,lurk,reveal,hold")]
+    public sealed partial class LevelSpawnDef
+    {
+        public string Id;
+        public string Preset;
+        public string Role;
+        [Js(Optional = true)] public double? Tier;
+        public double[] Post;
+        public double Facing;
+        [Js(Optional = true)] public List<double[]> Patrol;
+        [Js(Optional = true)] public double[] Refuge;
+        [Js(Optional = true)] public LevelSpawnDefInputs Inputs;
+        [Js(Optional = true)] public bool? Dead;
+        [Js(Optional = true)] public LevelSpawnDefBoss Boss;
+        [Js(Optional = true)] public string Alarm;
+        [Js(Optional = true)] public double? Vision;
+        [Js(Optional = true)] public bool? Perch;
+        [Js(Optional = true)] public Pen Pen;
+        [Js(Optional = true)] public string Station;
+        [Js(Optional = true)] public double? Hole;
+        [Js(Optional = true)] public bool? Follows;
+        [Js(Optional = true)] public Kneel Kneel;
+        [Js(Optional = true), JsAny(typeof(LevelSpawnDefMourn))] public JsValue Mourn;
+        [Js(Optional = true)] public LevelSpawnDefTorment Torment;
+        [Js(Optional = true)] public Miniboss Miniboss;
+        [Js(Optional = true)] public LevelSpawnDefLurk Lurk;
+        [Js(Optional = true)] public string Reveal;
+        [Js(Optional = true)] public string Hold;
+    }
+
+    /// <summary>world.stage.level.spawnInputs&lt;&gt;.look (also world.stage.level.spawnInputs.1.look, world.stage.level.spawnInputs.2.look, world.stage.level.spawnInputs.3.look): 6 keys.</summary>
+    [JsKeys("skinTone,hairStyle,hairColor,facialHair,eyeColor,faceId")]
+    public sealed partial class Look
+    {
+        public string SkinTone;
+        public string HairStyle;
+        public string HairColor;
+        public string FacialHair;
+        public string EyeColor;
+        [Js(Optional = true)] public string FaceId;
+    }
+
+    /// <summary>world.stage.level.spawnInputs&lt;&gt;.outfit (also world.stage.level.spawnInputs.2.outfit, world.stage.level.spawnInputs.1.outfit, world.stage.level.spawnInputs.3.outfit): 8 keys.</summary>
+    [JsKeys("kind,design,colors,extraMass,tear,courage,balance,poise")]
+    public sealed partial class Outfit
+    {
+        public string Kind;
+        public double Design;
+        [Js(Optional = true)] public Colors Colors;
+        [Js(Optional = true)] public double? ExtraMass;
+        [Js(Optional = true)] public Tear Tear;
+        [Js(Optional = true)] public double? Courage;
+        [Js(Optional = true)] public double? Balance;
+        [Js(Optional = true)] public double? Poise;
+    }
+
+    /// <summary>world.stage.level.spawnInputs&lt;&gt;.temperament (also world.stage.level.spawnInputs.55.temperament): 2 keys.</summary>
+    [JsKeys("work,burst")]
+    public sealed partial class SpawnInputTemperament
+    {
+        public double Work;
+        public double Burst;
     }
 
     /// <summary>world.walkFields&lt;&gt;.grid.works.stakes[] (also world.walkFields.blue.grid.works.stakes[]): 3 keys.</summary>
@@ -985,7 +2338,7 @@ namespace Hacs.Sim.Engine
         public double[] Tip;
     }
 
-    /// <summary>world.walkFields&lt;&gt;.grid.works.ditches[] (also world.walkFields.red.grid.works.ditches[]): 11 keys.</summary>
+    /// <summary>world.walkFields&lt;&gt;.grid.works.ditches[] (also world.walkFields.red.grid.works.ditches[], world.walkFields.blue.grid.works.ditches[]): 11 keys.</summary>
     [JsKeys("from,u,left,length,profile,pieces,deep,wide,apron,box,bends")]
     public sealed partial class GridWorksDitch
     {
@@ -1010,11 +2363,11 @@ namespace Hacs.Sim.Engine
         public double[] Size;
         public double[] Cells;
         public double[] Heights;
-        public double Base;
+        [Js(Optional = true)] public double? Base;
         public GridWorksGroundBox Box;
     }
 
-    /// <summary>world.walkFields&lt;&gt;.grid.works.soft[] (also world.walkFields.blue.grid.works.soft[]): 9 keys.</summary>
+    /// <summary>world.walkFields&lt;&gt;.grid.works.soft[] (also world.walkFields.blue.grid.works.soft[], world.walkFields.red.grid.works.soft[]): 9 keys.</summary>
     [JsKeys("surface,viscosity,footing,firm,water,x,z,depth,edge")]
     public sealed partial class GridWorksSoft
     {
@@ -1029,7 +2382,423 @@ namespace Hacs.Sim.Engine
         public double Edge;
     }
 
-    /// <summary>world.walkFields&lt;&gt;.grid.works.ditches[].box (also world.walkFields.red.grid.works.ditches[].box): 2 keys.</summary>
+    /// <summary>world.stage.def.sections[].bounds[]: 3 keys.</summary>
+    [JsKeys("at,size,y")]
+    public sealed partial class Bound
+    {
+        public double[] At;
+        public double[] Size;
+        [Js(Optional = true)] public double[] Y;
+    }
+
+    /// <summary>world.stage.def.sections[].terrain[]: 22 keys.</summary>
+    [JsKeys("kind,at,size,yaw,top,bottom,id,steps,from,rise,to,style,land,faceless,span,skin,room,part,walk,summit,cells,heights")]
+    public sealed partial class SectionTerrain
+    {
+        public string Kind;
+        public double[] At;
+        public double[] Size;
+        public double Yaw;
+        [Js(Optional = true)] public double? Top;
+        [Js(Undefined = true)] public double? Bottom;
+        [Js(Undefined = true)] public string Id;
+        [Js(Optional = true)] public double? Steps;
+        [Js(Optional = true)] public double? From;
+        [Js(Optional = true)] public double? Rise;
+        [Js(Optional = true)] public double? To;
+        [Js(Optional = true)] public string Style;
+        [Js(Optional = true)] public bool? Land;
+        [Js(Optional = true)] public bool? Faceless;
+        [Js(Optional = true)] public bool? Span;
+        [Js(Optional = true)] public bool? Skin;
+        [Js(Optional = true)] public bool? Room;
+        [Js(Optional = true)] public string Part;
+        [Js(Optional = true)] public bool? Walk;
+        [Js(Optional = true)] public bool? Summit;
+        [Js(Optional = true)] public double[] Cells;
+        [Js(Optional = true)] public double[] Heights;
+    }
+
+    /// <summary>world.stage.def.sections[].portals[]: 2 keys.</summary>
+    [JsKeys("to,area")]
+    public sealed partial class Portal
+    {
+        public string To;
+        [JsAny(typeof(PortalArea))] public JsValue Area;
+    }
+
+    /// <summary>world.stage.def.sections[].items[]: 7 keys.</summary>
+    [JsKeys("id,kind,at,note,label,lift,required")]
+    public sealed partial class Item
+    {
+        public string Id;
+        public string Kind;
+        public double[] At;
+        [Js(Optional = true)] public string Note;
+        [Js(Optional = true)] public string Label;
+        [Js(Optional = true)] public double? Lift;
+        [Js(Optional = true)] public bool? Required;
+    }
+
+    /// <summary>world.stage.def.sections[].rest.label: 2 keys.</summary>
+    [JsKeys("en,zh")]
+    public sealed partial class Label
+    {
+        public string En;
+        public string Zh;
+    }
+
+    /// <summary>world.stage.def.sections[].levers[]: 4 keys.</summary>
+    [JsKeys("id,at,target,state")]
+    public sealed partial class Lever
+    {
+        public string Id;
+        public double[] At;
+        public string Target;
+        public string State;
+    }
+
+    /// <summary>world.stage.def.sections[].gates[]: 11 keys.</summary>
+    [JsKeys("id,at,state,states,opensFrom,label,key,frees,heldBy,look,lockedText")]
+    [JsKeyOrders("",
+        "", "id,at,state,states,look",
+        "", "id,at,state,states,look,opensFrom,label",
+        "", "id,at,state,heldBy,look,states",
+        "", "id,at,state,states,look,opensFrom,key,frees,label,lockedText",
+        "", "id,at,state,states,look,opensFrom,key,label,lockedText",
+        "", "id,at,state,key,frees,label,states",
+        "", "id,at,state,opensFrom,label,states",
+        "", "id,at,state,states")]
+    public sealed partial class Gate
+    {
+        public string Id;
+        public double[] At;
+        public string State;
+        public States States;
+        [Js(Optional = true)] public OpensFrom OpensFrom;
+        [Js(Optional = true)] public string Label;
+        [Js(Optional = true)] public string Key;
+        [Js(Optional = true)] public List<string> Frees;
+        [Js(Optional = true)] public List<string> HeldBy;
+        [Js(Optional = true)] public GateLook Look;
+        [Js(Optional = true)] public string LockedText;
+    }
+
+    /// <summary>world.stage.def.sections[].ladders[]: 7 keys.</summary>
+    [JsKeys("id,at,state,kickFrom,label,states,look")]
+    public sealed partial class Ladder
+    {
+        public string Id;
+        public double[] At;
+        public string State;
+        public KickFrom KickFrom;
+        [Js(Optional = true)] public string Label;
+        public LadderStates States;
+        [Js(Optional = true)] public LadderLook Look;
+    }
+
+    /// <summary>world.stage.def.sections[].decor[]: 78 keys.</summary>
+    [JsKeys("kind,points,style,height,gaps,what,at,yaw,length,width,chainTo,a,b,thick,y0,y1,openings,face,lit,warn,what2,lumps,rest,gap,first,tipped,size,scale,broken,torn,radius,crown,dim,y,rects,crenel,ribs,chained,round,inner,outer,start,turn,steps,from,rise,rope,rail,id,shape,bed,murk,count,span,viscosity,to,light,box,windows,rect,nave,x0,x1,z0,z1,eave,ridge,spring,wall,hue,candles,chain,power,range,floorTo,door,marks,depth")]
+    [JsKeyOrders("",
+        "", "kind,what,at,yaw",
+        "", "kind,a,b,thick,y0,y1,style,openings",
+        "", "kind,what,at",
+        "", "kind,what,at,face",
+        "", "kind,what,at,size",
+        "", "kind,what,at,height",
+        "", "kind,a,b,thick,y0,y1,style,openings,round",
+        "", "kind,what,at,yaw,size",
+        "", "kind,what,at,radius",
+        "", "kind,a,b,width,crown,ribs,style",
+        "", "kind,points,style,height,gaps",
+        "", "kind,at,count",
+        "", "kind,points,gap,first",
+        "", "kind,what,at,lit",
+        "", "kind,at,yaw,width,height,shape,hue",
+        "", "kind,what,at,face,dim",
+        "", "kind,a,b,width,crown,style",
+        "", "kind,what,at,yaw,chained",
+        "", "kind,what,at,what2,yaw",
+        "", "kind,a,b,thick,y0,y1,style,openings,face",
+        "", "kind,lumps",
+        "", "kind,a,b,y0,y1",
+        "", "kind,what,at,size,light",
+        "", "kind,what,at,size,yaw,height",
+        "", "kind,what,at,yaw,span",
+        "", "kind,what,at,lit,rest",
+        "", "kind,at,radius,candles,chain,power,range",
+        "", "kind,what,at,count,radius",
+        "", "kind,what,at,yaw,broken",
+        "", "kind,what,at,yaw,torn",
+        "", "kind,a,b,y,gaps",
+        "", "kind,a,b,y0,y1,thick,style",
+        "", "kind,at,inner,outer,start,turn,steps,from,rise,rope,rail",
+        "", "kind,id,shape,at,size,bed,murk",
+        "", "kind,id,shape,at,size,bed,murk,viscosity",
+        "", "kind,what,at,face,to,length,size",
+        "", "kind,what,at,yaw,tipped",
+        "", "kind,y,rect",
+        "", "kind,a,b,thick,y0,y1,style,openings,crenel,face",
+        "", "kind,a,b,width,crown,ribs,style,nave",
+        "", "kind,at",
+        "", "kind,at,floorTo,door,width,height,marks",
+        "", "kind,box,y0,y1,style,windows",
+        "", "kind,points,gap,first,size",
+        "", "kind,what,at,face,to",
+        "", "kind,what,at,face,to,length",
+        "", "kind,what,at,face,to,size",
+        "", "kind,what,at,yaw,length,width,chainTo",
+        "", "kind,what,at,yaw,scale",
+        "", "kind,what,at,yaw,warn",
+        "", "kind,what,at,yaw,width,depth",
+        "", "kind,x0,x1,z0,z1,eave,ridge,spring,crown,wall",
+        "", "kind,y,rects")]
+    public sealed partial class Decor
+    {
+        public string Kind;
+        [Js(Optional = true)] public List<double[]> Points;
+        [Js(Optional = true)] public string Style;
+        [Js(Optional = true)] public double? Height;
+        [Js(Optional = true)] public List<double[]> Gaps;
+        [Js(Optional = true)] public string What;
+        [Js(Optional = true)] public double[] At;
+        [Js(Optional = true)] public double? Yaw;
+        [Js(Optional = true)] public double? Length;
+        [Js(Optional = true)] public double? Width;
+        [Js(Optional = true)] public double[] ChainTo;
+        [Js(Optional = true)] public double[] A;
+        [Js(Optional = true)] public double[] B;
+        [Js(Optional = true)] public double? Thick;
+        [Js(Optional = true)] public double? Y0;
+        [Js(Optional = true)] public double? Y1;
+        [Js(Optional = true)] public List<Opening> Openings;
+        [Js(Optional = true)] public string Face;
+        [Js(Optional = true)] public bool? Lit;
+        [Js(Optional = true)] public bool? Warn;
+        [Js(Optional = true)] public string What2;
+        [Js(Optional = true)] public List<Lump> Lumps;
+        [Js(Optional = true)] public bool? Rest;
+        [Js(Optional = true)] public double? Gap;
+        [Js(Optional = true)] public double? First;
+        [Js(Optional = true)] public bool? Tipped;
+        [Js(Optional = true)] public JsValue Size;
+        [Js(Optional = true)] public double? Scale;
+        [Js(Optional = true)] public bool? Broken;
+        [Js(Optional = true)] public bool? Torn;
+        [Js(Optional = true)] public double? Radius;
+        [Js(Optional = true)] public double? Crown;
+        [Js(Optional = true)] public bool? Dim;
+        [Js(Optional = true)] public double? Y;
+        [Js(Optional = true)] public List<double[]> Rects;
+        [Js(Optional = true)] public bool? Crenel;
+        [Js(Optional = true)] public double? Ribs;
+        [Js(Optional = true)] public bool? Chained;
+        [Js(Optional = true)] public bool? Round;
+        [Js(Optional = true)] public double? Inner;
+        [Js(Optional = true)] public double? Outer;
+        [Js(Optional = true)] public double? Start;
+        [Js(Optional = true)] public double? Turn;
+        [Js(Optional = true)] public double? Steps;
+        [Js(Optional = true)] public double? From;
+        [Js(Optional = true)] public double? Rise;
+        [Js(Optional = true)] public bool? Rope;
+        [Js(Optional = true)] public double? Rail;
+        [Js(Optional = true)] public string Id;
+        [Js(Optional = true)] public string Shape;
+        [Js(Optional = true)] public double? Bed;
+        [Js(Optional = true)] public string Murk;
+        [Js(Optional = true)] public double? Count;
+        [Js(Optional = true)] public double? Span;
+        [Js(Optional = true)] public double? Viscosity;
+        [Js(Optional = true)] public double? To;
+        [Js(Optional = true)] public bool? Light;
+        [Js(Optional = true)] public double[] Box;
+        [Js(Optional = true)] public double? Windows;
+        [Js(Optional = true)] public double[] Rect;
+        [Js(Optional = true)] public bool? Nave;
+        [Js(Optional = true)] public double? X0;
+        [Js(Optional = true)] public double? X1;
+        [Js(Optional = true)] public double? Z0;
+        [Js(Optional = true)] public double? Z1;
+        [Js(Optional = true)] public double? Eave;
+        [Js(Optional = true)] public double? Ridge;
+        [Js(Optional = true)] public double? Spring;
+        [Js(Optional = true)] public double? Wall;
+        [Js(Optional = true)] public string Hue;
+        [Js(Optional = true)] public double? Candles;
+        [Js(Optional = true)] public double? Chain;
+        [Js(Optional = true)] public double? Power;
+        [Js(Optional = true)] public double? Range;
+        [Js(Optional = true)] public double[] FloorTo;
+        [Js(Optional = true)] public string Door;
+        [Js(Optional = true)] public double[] Marks;
+        [Js(Optional = true)] public double? Depth;
+    }
+
+    /// <summary>world.stage.def.sections[].seals[]: 6 keys.</summary>
+    [JsKeys("id,boss,when,gates,text,room")]
+    public sealed partial class SectionSeal
+    {
+        public string Id;
+        public string Boss;
+        public string When;
+        public List<string> Gates;
+        public string Text;
+        [JsAny(typeof(Room))] public JsValue Room;
+    }
+
+    /// <summary>world.stage.def.sections[].interior.hemi (also world.stage.def.interiors[].spec.hemi): 2 keys.</summary>
+    [JsKeys("sky,ground")]
+    public sealed partial class Hemi
+    {
+        public double Sky;
+        public double Ground;
+    }
+
+    /// <summary>world.stage.def.sections[].interior.fog (also world.stage.def.interiors[].spec.fog): 4 keys.</summary>
+    [JsKeys("colour,near,far,mist")]
+    public sealed partial class Fog
+    {
+        public double Colour;
+        public double Near;
+        public double Far;
+        public double Mist;
+    }
+
+    /// <summary>world.stage.def.ending.epilogue.waves[]: 3 keys.</summary>
+    [JsKeys("at,from,men")]
+    public sealed partial class Wave
+    {
+        public double At;
+        public double[] From;
+        public List<string> Men;
+    }
+
+    /// <summary>world.stage.aware.minds[].lurk.wake (also world.stage.def.sections[].spawns[].lurk.wake): 3 keys.</summary>
+    [JsKeys("at,size,y")]
+    public sealed partial class Wake
+    {
+        public double[] At;
+        public double[] Size;
+        public double[] Y;
+    }
+
+    /// <summary>world.stage.seals[].leaves[].states (also world.stage.def.sections[].gates[].states): 2 keys.</summary>
+    [JsKeys("closed,open")]
+    public sealed partial class States
+    {
+        public List<Closed> Closed;
+        public List<JsValue> Open;
+    }
+
+    /// <summary>world.stage.level.checkpoint.gear.inputs.look: 10 keys.</summary>
+    [JsKeys("skinTone,hairStyle,hairColor,facialHair,eyeColor,faceShape,faceRegion,skinShade,hairNatural,faceId")]
+    public sealed partial class InputsLook
+    {
+        public string SkinTone;
+        public string HairStyle;
+        public string HairColor;
+        public string FacialHair;
+        public string EyeColor;
+        [Js(Optional = true)] public JsValue FaceShape;
+        [Js(Optional = true)] public string FaceRegion;
+        [Js(Optional = true)] public double? SkinShade;
+        [Js(Optional = true)] public string HairNatural;
+        [Js(Optional = true)] public string FaceId;
+    }
+
+    /// <summary>world.stage.level.checkpoint.gear.inputs.outfit: 4 keys.</summary>
+    [JsKeys("kind,design,colors,bareHead")]
+    public sealed partial class InputsOutfit
+    {
+        public string Kind;
+        public double Design;
+        [Js(Optional = true)] public InputsOutfitColors Colors;
+        [Js(Optional = true)] public bool? BareHead;
+    }
+
+    /// <summary>world.stage.level.spawns&lt;&gt;.def.inputs (also world.stage.def.sections[].spawns[].inputs): 14 keys.</summary>
+    [JsKeys("name,style,sex,heightCm,frame,age,exercise,calories,skill,outfit,accessories,look,relentless,aerobic")]
+    [JsKeyOrders("",
+        "", "name",
+        "", "name,outfit,accessories,heightCm",
+        "", "style",
+        "", "name,style,sex,heightCm,frame,age,exercise,calories,skill,outfit,accessories,look",
+        "", "name,style,sex,heightCm,frame,age,exercise,calories,skill,outfit,accessories,relentless,aerobic,look")]
+    public sealed partial class LevelSpawnDefInputs
+    {
+        [Js(Optional = true)] public string Name;
+        [Js(Optional = true)] public string Style;
+        [Js(Optional = true)] public string Sex;
+        [Js(Optional = true)] public double? HeightCm;
+        [Js(Optional = true)] public string Frame;
+        [Js(Optional = true)] public double? Age;
+        [Js(Optional = true)] public double? Exercise;
+        [Js(Optional = true)] public double? Calories;
+        [Js(Optional = true)] public double? Skill;
+        [Js(Optional = true)] public LevelSpawnDefInputsOutfit Outfit;
+        [Js(Optional = true)] public List<string> Accessories;
+        [Js(Optional = true)] public LevelSpawnDefInputsLook Look;
+        [Js(Optional = true)] public bool? Relentless;
+        [Js(Optional = true)] public double? Aerobic;
+    }
+
+    /// <summary>world.stage.level.spawns&lt;&gt;.def.boss (also world.stage.def.sections[].spawns[].boss): 1 keys.</summary>
+    [JsKeys("title")]
+    public sealed partial class LevelSpawnDefBoss
+    {
+        public string Title;
+    }
+
+    /// <summary>world.stage.level.spawns&lt;&gt;.def.mourn (also world.stage.def.sections[].spawns[].mourn): 2 keys.</summary>
+    [JsKeys("every,wail")]
+    public sealed partial class LevelSpawnDefMourn
+    {
+        [Js(Optional = true)] public double[] Every;
+        public double Wail;
+    }
+
+    /// <summary>world.stage.level.spawns&lt;&gt;.def.torment (also world.stage.def.sections[].spawns[].torment): 1 keys.</summary>
+    [JsKeys("victim")]
+    public sealed partial class LevelSpawnDefTorment
+    {
+        public string Victim;
+    }
+
+    /// <summary>world.stage.level.spawns&lt;&gt;.def.miniboss (also world.stage.def.sections[].spawns[].miniboss): 1 keys.</summary>
+    [JsKeys("title")]
+    public sealed partial class Miniboss
+    {
+        public string Title;
+    }
+
+    /// <summary>world.stage.level.spawns&lt;&gt;.def.lurk (also world.stage.def.sections[].spawns[].lurk): 3 keys.</summary>
+    [JsKeys("radius,wake,size")]
+    public sealed partial class LevelSpawnDefLurk
+    {
+        public double Radius;
+        public Wake Wake;
+        public double Size;
+    }
+
+    /// <summary>world.stage.level.spawnInputs&lt;&gt;.outfit.colors (also world.stage.level.spawnInputs.12.outfit.colors, world.stage.level.spawnInputs.33.outfit.colors, world.stage.level.spawnInputs.34.outfit.colors): 2 keys.</summary>
+    [JsKeys("top,bottom")]
+    public sealed partial class Colors
+    {
+        public string Top;
+        public string Bottom;
+    }
+
+    /// <summary>world.stage.level.spawnInputs&lt;&gt;.outfit.tear (also world.stage.level.spawnInputs.43.outfit.tear, world.stage.level.spawnInputs.44.outfit.tear, world.stage.level.spawnInputs.45.outfit.tear): 3 keys.</summary>
+    [JsKeys("seed,amount,sleeve")]
+    public sealed partial class Tear
+    {
+        public double Seed;
+        public double Amount;
+        public string Sleeve;
+    }
+
+    /// <summary>world.walkFields&lt;&gt;.grid.works.ditches[].box (also world.walkFields.red.grid.works.ditches[].box, world.walkFields.blue.grid.works.ditches[].box): 2 keys.</summary>
     [JsKeys("x,z")]
     public sealed partial class Box
     {
@@ -1045,7 +2814,96 @@ namespace Hacs.Sim.Engine
         public double[] Z;
     }
 
-    /// <summary>world.walkFields&lt;&gt;.grid.works.ditches[].pieces[] (also world.walkFields.red.grid.works.ditches[].pieces[]): 5 keys.</summary>
+    /// <summary>world.stage.def.sections[].portals[].area: 3 keys.</summary>
+    [JsKeys("at,size,y")]
+    public sealed partial class PortalArea
+    {
+        public double[] At;
+        public double[] Size;
+        [Js(Optional = true)] public double[] Y;
+    }
+
+    /// <summary>world.stage.def.sections[].gates[].opensFrom: 3 keys.</summary>
+    [JsKeys("at,size,y")]
+    public sealed partial class OpensFrom
+    {
+        public double[] At;
+        public double[] Size;
+        [Js(Optional = true)] public double[] Y;
+    }
+
+    /// <summary>world.stage.def.sections[].gates[].look: 7 keys.</summary>
+    [JsKeys("kind,width,height,hinge,leaf,drop,keyhole")]
+    public sealed partial class GateLook
+    {
+        [Js(Optional = true)] public string Kind;
+        [Js(Optional = true)] public double? Width;
+        [Js(Optional = true)] public double? Height;
+        [Js(Optional = true)] public string Hinge;
+        [Js(Optional = true)] public string Leaf;
+        [Js(Optional = true)] public double? Drop;
+        [Js(Optional = true)] public double[] Keyhole;
+    }
+
+    /// <summary>world.stage.def.sections[].ladders[].kickFrom: 3 keys.</summary>
+    [JsKeys("at,size,y")]
+    public sealed partial class KickFrom
+    {
+        public double[] At;
+        public double[] Size;
+        public double[] Y;
+    }
+
+    /// <summary>world.stage.def.sections[].ladders[].states: 2 keys.</summary>
+    [JsKeys("up,down")]
+    public sealed partial class LadderStates
+    {
+        public List<Up> Up;
+        public List<Down> Down;
+    }
+
+    /// <summary>world.stage.def.sections[].ladders[].look: 4 keys.</summary>
+    [JsKeys("kind,foot,top,width")]
+    public sealed partial class LadderLook
+    {
+        public string Kind;
+        public double[] Foot;
+        public double[] Top;
+        public double Width;
+    }
+
+    /// <summary>world.stage.level.checkpoint.gear.inputs.outfit.colors: 2 keys.</summary>
+    [JsKeys("top,bottom")]
+    public sealed partial class InputsOutfitColors
+    {
+        public string Top;
+        public string Bottom;
+    }
+
+    /// <summary>world.stage.level.spawns&lt;&gt;.def.inputs.outfit (also world.stage.def.sections[].spawns[].inputs.outfit): 6 keys.</summary>
+    [JsKeys("kind,design,colors,extraMass,balance,poise")]
+    public sealed partial class LevelSpawnDefInputsOutfit
+    {
+        public string Kind;
+        public double Design;
+        [Js(Optional = true)] public LevelSpawnDefInputsOutfitColors Colors;
+        [Js(Optional = true)] public double? ExtraMass;
+        [Js(Optional = true)] public double? Balance;
+        [Js(Optional = true)] public double? Poise;
+    }
+
+    /// <summary>world.stage.level.spawns&lt;&gt;.def.inputs.look (also world.stage.def.sections[].spawns[].inputs.look): 5 keys.</summary>
+    [JsKeys("skinTone,hairStyle,hairColor,facialHair,eyeColor")]
+    public sealed partial class LevelSpawnDefInputsLook
+    {
+        public string SkinTone;
+        public string HairStyle;
+        public string HairColor;
+        public string FacialHair;
+        public string EyeColor;
+    }
+
+    /// <summary>world.walkFields&lt;&gt;.grid.works.ditches[].pieces[] (also world.walkFields.red.grid.works.ditches[].pieces[], world.walkFields.blue.grid.works.ditches[].pieces[]): 5 keys.</summary>
     [JsKeys("a,u,left,length,start")]
     public sealed partial class GridWorksDitchPiece
     {
@@ -1054,5 +2912,92 @@ namespace Hacs.Sim.Engine
         public double[] Left;
         public double Length;
         public double Start;
+    }
+
+    /// <summary>world.stage.def.sections[].portals[].area[]: 3 keys.</summary>
+    [JsKeys("at,size,y")]
+    public sealed partial class PortalArea2
+    {
+        public double[] At;
+        public double[] Size;
+        [Js(Optional = true)] public double[] Y;
+    }
+
+    /// <summary>world.stage.def.sections[].decor[].openings[]: 6 keys.</summary>
+    [JsKeys("at,width,sill,top,shape,solid")]
+    public sealed partial class Opening
+    {
+        public double At;
+        public double Width;
+        public double Sill;
+        public double Top;
+        public string Shape;
+        [Js(Optional = true)] public bool? Solid;
+    }
+
+    /// <summary>world.stage.def.sections[].decor[].lumps[]: 4 keys.</summary>
+    [JsKeys("at,r,seed,ground")]
+    public sealed partial class Lump
+    {
+        public double[] At;
+        public double[] R;
+        public double Seed;
+        [Js(Optional = true)] public double? Ground;
+    }
+
+    /// <summary>world.stage.seals[].leaves[].states.closed[] (also world.stage.def.sections[].gates[].states.closed[]): 9 keys.</summary>
+    [JsKeys("kind,at,size,yaw,bottom,top,id,style,skin")]
+    public sealed partial class Closed
+    {
+        public string Kind;
+        public double[] At;
+        public double[] Size;
+        public double Yaw;
+        public double Bottom;
+        public double Top;
+        public string Id;
+        [Js(Optional = true)] public string Style;
+        [Js(Optional = true)] public bool? Skin;
+    }
+
+    /// <summary>world.stage.level.spawns&lt;&gt;.def.inputs.outfit.colors (also world.stage.def.sections[].spawns[].inputs.outfit.colors): 2 keys.</summary>
+    [JsKeys("top,bottom")]
+    public sealed partial class LevelSpawnDefInputsOutfitColors
+    {
+        public string Top;
+        public string Bottom;
+    }
+
+    /// <summary>world.stage.def.sections[].ladders[].states.up[]: 9 keys.</summary>
+    [JsKeys("kind,at,size,yaw,bottom,top,id,style,skin")]
+    public sealed partial class Up
+    {
+        public string Kind;
+        public double[] At;
+        public double[] Size;
+        public double Yaw;
+        public double Bottom;
+        public double Top;
+        public string Id;
+        public string Style;
+        public bool Skin;
+    }
+
+    /// <summary>world.stage.def.sections[].ladders[].states.down[]: 12 keys.</summary>
+    [JsKeys("kind,at,size,yaw,steps,from,to,rise,bottom,id,style,skin")]
+    public sealed partial class Down
+    {
+        public string Kind;
+        public double[] At;
+        public double[] Size;
+        public double Yaw;
+        [Js(Optional = true)] public double? Steps;
+        public double From;
+        [Js(Optional = true)] public double? To;
+        [Js(Optional = true)] public double? Rise;
+        [Js(Undefined = true)] public double? Bottom;
+        public string Id;
+        [Js(Optional = true)] public string Style;
+        [Js(Optional = true)] public bool? Skin;
     }
 }

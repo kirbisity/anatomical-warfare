@@ -49,23 +49,34 @@ namespace Hacs.Sim.Tests
 
         /// <summary>
         /// The keys the shot modules read and write that the census never saw (CensusGap; needs/c7-5c-shot.md): no C# world holds one, the
-        /// codec fails on it. A net in the air is `world.nets` (the retiarius duel, step 250: Tools~/probes-c7-5c.mjs names it). `weapon.turret`,
-        /// `weapon.turretMark` (a robot's turret, mounted.js) and `horse.spec.machine` (a robot dog's spec) are read as undefined (CensusGap
-        /// Turret, TurretMark, HorseMachine). When E3 types a key, its row here fails: CensusGap's read of it is then the field's.
+        /// codec fails on it. When E3 types a key, its row here fails: CensusGap's read of it is then the field's. E4a typed world.nets,
+        /// world.stage, world.ear, fighter.supplied, weapon.turret, weapon.turretMark and a robot dog's spec.machine: their rows fired and moved
+        /// to TheKeysE4aTypedLoadIntoTheirFields.
         /// </summary>
-        [TestCase(@"{""o"":{""nets"":{""r"":1}}},{""a"":[]}", "nets")]
         [TestCase(@"{""o"":{""hangFires"":{""r"":1}}},{""a"":[]}", "hangFires")]
-        [TestCase(@"{""o"":{""stage"":{""r"":1}}},{""o"":{}}", "stage")]
-        [TestCase(@"{""o"":{""ear"":{""r"":1}}},{""o"":{}}", "ear")]
-        [TestCase(@"{""o"":{""fighters"":{""r"":1}}},{""a"":[{""r"":2}]},{""o"":{""supplied"":1}}", "supplied")]
-        [TestCase(@"{""o"":{""fighters"":{""r"":1}}},{""a"":[{""r"":2}]},{""o"":{""weapon"":{""r"":3}}},{""o"":{""turret"":{""r"":4}}},{""o"":{}}", "turret")]
-        [TestCase(@"{""o"":{""fighters"":{""r"":1}}},{""a"":[{""r"":2}]},{""o"":{""weapon"":{""r"":3}}},{""o"":{""turretMark"":{""r"":4}}},{""a"":[0,1,2]}", "turretMark")]
-        [TestCase(@"{""o"":{""horses"":{""r"":1}}},{""a"":[{""r"":2}]},{""o"":{""spec"":{""r"":3}}},{""o"":{""machine"":true}}", "machine")]
         public void AKeyTheCensusNeverSawDoesNotLoad(string rows, string key)
         {
             SnapshotDoc doc = SnapshotDoc.Parse(@"{""version"":1,""root"":0,""rows"":[" + rows + "]}");
             var thrown = Assert.Throws<FormatException>(() => new SnapshotCodec(T).Load(doc));
             Assert.That(thrown.Message, Does.Contain("." + key + ": no field of ").And.Contain("binds this key"));
+        }
+
+        /// <summary>The rows AKeyTheCensusNeverSawDoesNotLoad held for the keys E4a typed: each loads into its field, which the shot modules read.</summary>
+        [Test]
+        public void TheKeysE4aTypedLoadIntoTheirFields()
+        {
+            World Load(string rows) => new SnapshotCodec(T).Load(SnapshotDoc.Parse(@"{""version"":1,""root"":0,""rows"":[" + rows + "]}"));
+            Assert.That(Load(@"{""o"":{""nets"":{""r"":1}}},{""a"":[]}").Nets, Is.Empty, "world.nets");
+            Assert.That(Load(@"{""o"":{""stage"":{""r"":1}}},{""o"":{}}").Stage, Is.Not.Null, "world.stage");
+            Assert.That(Load(@"{""o"":{""ear"":{""r"":1}}},{""o"":{""x"":1,""y"":2,""z"":3,""radius"":4}}").Ear.Radius, Is.EqualTo(4.0), "world.ear");
+            Assert.That(Load(@"{""o"":{""fighters"":{""r"":1}}},{""a"":[{""r"":2}]},{""o"":{""supplied"":1}}").Fighters[0].Supplied, Is.EqualTo(1.0), "fighter.supplied");
+            Assert.That(Load(@"{""o"":{""fighters"":{""r"":1}}},{""a"":[{""r"":2}]},{""o"":{""weapon"":{""r"":3}}},{""o"":{""turret"":{""r"":4}}},{""o"":{}}").Fighters[0].Weapon.Turret,
+                Is.Not.Null, "weapon.turret");
+            Assert.That(Load(@"{""o"":{""fighters"":{""r"":1}}},{""a"":[{""r"":2}]},{""o"":{""weapon"":{""r"":3}}},{""o"":{""turretMark"":{""r"":4}}},{""a"":[0,1,2]}").Fighters[0].Weapon.TurretMark,
+                Is.EqualTo(new double[] { 0, 1, 2 }), "weapon.turretMark");
+            IBreed spec = Load(@"{""o"":{""horses"":{""r"":1}}},{""a"":[{""r"":2}]},{""o"":{""spec"":{""r"":3}}},{""o"":{""machine"":true}}").Horses[0].Spec;
+            Assert.That(spec, Is.InstanceOf<RobotDog>(), "horse.spec with machine: a robot dog's");
+            Assert.That(((RobotDog)spec).Machine, Is.True, "horse.spec.machine");
         }
 
         [TestCaseSource(nameof(Pairs))]

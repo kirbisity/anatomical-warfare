@@ -70,30 +70,14 @@ namespace Hacs.Sim.Physics
         }
     }
 
-    /// <summary>The goal fields' keys (`goal * 4 + kind`, numbers): compared as numbers, not by ValueType.Equals' reflection.</summary>
-    internal sealed class NumberKeys : IEqualityComparer<JsValue>
-    {
-        public bool Equals(JsValue a, JsValue b) => a.Kind == b.Kind && a.Number.Equals(b.Number) && ReferenceEquals(a.Object, b.Object) && string.Equals(a.Text, b.Text);
-
-        /// <summary>SameValueZero's hash: 0 and -0 alike, every NaN alike.</summary>
-        public int GetHashCode(JsValue value)
-        {
-            double n = value.Number;
-            if (n == 0) return 0;
-            if (double.IsNaN(n)) return 1;
-            long bits = BitConverter.DoubleToInt64Bits(n);
-            return unchecked((int)bits ^ (int)(bits >> 32));
-        }
-    }
-
     public static class GroundPlanFns
     {
         public const int PlanShut = 0;
         public const int PlanMan = 1;
         public const int PlanHorse = 2;
 
-        /// <summary>`world.stage` (a Level Mode stage with its storeys): never set in a battle world (no World field), so undefined.</summary>
-        private static bool StageOf(World world) => false;
+        /// <summary>`world.stage` (a Level Mode stage with its storeys; unset in a battle world).</summary>
+        private static bool StageOf(World world) => world.Stage != null;
 
         /// <summary>groundPlanOf (:76): the plan for this world (null where there is none: no terrain, or a Level Mode stage).</summary>
         public static GroundPlan GroundPlanOf(World world)
@@ -149,7 +133,7 @@ namespace Hacs.Sim.Physics
                     open[index] = (byte)bits;
                 }
             }
-            return new GroundPlan { Terrain = terrain, Cell = cell, Nx = nx, Nz = nz, X0 = x0, Z0 = z0, FloorF32 = floorF32, Open = open, GoalFields = new OrderedMap<JsValue, JsValue>(new NumberKeys()) };
+            return new GroundPlan { Terrain = terrain, Cell = cell, Nx = nx, Nz = nz, X0 = x0, Z0 = z0, FloorF32 = floorF32, Open = open, GoalFields = new OrderedMap<double, double[]>() };
         }
 
         /// <summary>planCellIndex (:123): the cell (index) a point is in, or -1 off the plan.</summary>
@@ -364,19 +348,19 @@ namespace Hacs.Sim.Physics
         /// <summary>planGoalField (:293): the field from one goal cell, the plan keeping the last GROUND_PLAN.goals of them (most recent last).</summary>
         private static double[] PlanGoalField(Config config, GroundPlan plan, int goal, int kind)
         {
-            JsValue key = JsValue.Of(goal * 4 + kind);
-            OrderedMap<JsValue, JsValue> fields = plan.GoalFields;
-            if (fields.TryGetValue(key, out JsValue kept) && FieldJs.Truthy(kept))
+            double key = goal * 4 + kind;
+            OrderedMap<double, double[]> fields = plan.GoalFields;
+            if (fields.TryGetValue(key, out double[] kept) && kept != null)
             {
                 fields.Remove(key);
                 fields[key] = kept;
-                return kept.Object as double[] ?? throw FieldJs.Census("memo.groundPlans<><>.goalFields<>");
+                return kept;
             }
             double[] dist = SpreadGround(config, plan, new[] { goal }, kind);
-            fields[key] = JsValue.OfObject(dist);
+            fields[key] = dist;
             if (fields.Count > GroundPlanSpec.Goals)
             {
-                foreach (KeyValuePair<JsValue, JsValue> first in fields) // js-for-of: `fields.keys().next().value`, the oldest
+                foreach (KeyValuePair<double, double[]> first in fields) // js-for-of: `fields.keys().next().value`, the oldest
                 {
                     fields.Remove(first.Key);
                     break;
@@ -420,20 +404,8 @@ namespace Hacs.Sim.Physics
             return path.Count > 1 ? PlanCellMiddle(plan, path[1]) : null;
         }
 
-        /// <summary>`groundWay.at` as the point it is ([x, y, z] or null). A loaded one (untyped, a list) is made the array once and kept.</summary>
-        private static double[] WayPoint(GroundWay way)
-        {
-            if (way.At.IsNullish) return null;
-            if (way.At.Object is double[] point) return point;
-            if (way.At.Object is List<JsValue> list)
-            {
-                var made = new double[list.Count];
-                for (int i = 0; i < list.Count; i++) made[i] = list[i].Number;
-                way.At = JsValue.OfObject(made);
-                return made;
-            }
-            throw FieldJs.Census("world.fighters[].groundWay.at");
-        }
+        /// <summary>`groundWay.at`: the point it is ([x, y, z] or null).</summary>
+        private static double[] WayPoint(GroundWay way) => way.At;
 
         /// <summary>
         /// wayOnFoot (:341): where a man on foot should make for, going for `goal` ([x, y, z]): null if he can walk to it straight (or there is
@@ -455,7 +427,7 @@ namespace Hacs.Sim.Physics
                 double[] way = dist != null ? PlanWayDown(config, plan, dist, from, PlanMan) : null;
                 if (way != null) at = new[] { way[0], goal[1], way[1] };
             }
-            fighter.GroundWay = new GroundWay { Goal = to, At = at == null ? JsValue.Null : JsValue.OfObject(at), Since = world.Time, Until = world.Time + GroundPlanSpec.Keep };
+            fighter.GroundWay = new GroundWay { Goal = to, At = at, Since = world.Time, Until = world.Time + GroundPlanSpec.Keep };
             return at;
         }
 
@@ -517,8 +489,8 @@ namespace Hacs.Sim.Physics
             return double.PositiveInfinity;
         }
 
-        /// <summary>`horse.lift` (a robot's jump: physics/mounted.js): the census never saw the key, so undefined.</summary>
-        private static double? HorseLift(Horse horse) => null;
+        /// <summary>`horse.lift` (a robot's jump: physics/mounted.js).</summary>
+        private static double? HorseLift(Horse horse) => horse.Lift;
 
         /// <summary>
         /// horseOnSolids (:410): a horse's body against the solids, after it moved this substep: each round pushed out of what it is in (two

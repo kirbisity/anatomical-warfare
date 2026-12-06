@@ -66,22 +66,32 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// Tripwire: SolverPending reads fighter.diveRoll, world.ear, world.arena.open and weapon.turretMark as always absent (HasDiveRoll,
-        /// HasEar, IsOpen return false, TurretMark null) because the census has no field for them. Once it gains one, this fails: read the field there.
+        /// SolverPending reads fighter.diveRoll, world.ear, world.arena.open and weapon.turretMark from their fields (E4a typed them; the
+        /// tripwire that stood here, on their absence, fired and was retired): each accessor answers what the field holds.
         /// </summary>
-        [TestCase(typeof(Fighter), "diveRoll", "SolverPending.HasDiveRoll")]
-        [TestCase(typeof(World), "ear", "SolverPending.HasEar")]
-        [TestCase(typeof(Arena), "open", "SolverPending.IsOpen")]
-        [TestCase(typeof(Weapon), "turretMark", "SolverPending.TurretMark")]
-        public void TheCensusStillLacksAKeyTheSolverReadsAsAbsent(Type type, string key, string accessor)
+        [Test]
+        public void TheSolversAccessorsReadTheCensusFields()
         {
-            System.Reflection.FieldInfo[] fields = type.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
-            for (int i = 0; i < fields.Length; i++)
-            {
-                var js = (JsAttribute)Attribute.GetCustomAttribute(fields[i], typeof(JsAttribute));
-                string bound = js != null && js.Key != null ? js.Key : char.ToLowerInvariant(fields[i].Name[0]) + fields[i].Name.Substring(1);
-                Assert.That(bound, Is.Not.EqualTo(key), type.Name + "." + fields[i].Name + " now binds `" + key + "`: " + accessor + " must read it, not return false");
-            }
+            System.Type pending = typeof(World).Assembly.GetType("Hacs.Sim.Physics.SolverPending", true);
+            Assert.That(Accessor(pending, "HasDiveRoll", new Fighter()), Is.EqualTo(false), "no fighter.diveRoll");
+            Assert.That(Accessor(pending, "HasDiveRoll", new Fighter { DiveRoll = new DiveRollState() }), Is.EqualTo(true), "fighter.diveRoll");
+            Assert.That(Accessor(pending, "HasEar", new World()), Is.EqualTo(false), "no world.ear");
+            Assert.That(Accessor(pending, "HasEar", new World { Ear = new Ear() }), Is.EqualTo(true), "world.ear");
+            Assert.That(Accessor(pending, "IsOpen", new Arena()), Is.EqualTo(false), "no arena.open");
+            Assert.That(Accessor(pending, "IsOpen", new Arena { Open = true }), Is.EqualTo(true), "arena.open");
+            double[] mark = { 1, 2, 3 };
+            Assert.That(Accessor(pending, "TurretMark", new Weapon()), Is.Null, "no weapon.turretMark");
+            Assert.That(Accessor(pending, "TurretMark", new Weapon { TurretMark = mark }), Is.SameAs(mark), "weapon.turretMark");
+        }
+
+        /// <summary>The static accessor `name` of `on` (public or not) called with `argument`.</summary>
+        private static object Accessor(Type on, string name, object argument)
+        {
+            System.Reflection.MethodInfo method = on.GetMethod(name,
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic,
+                null, new[] { argument.GetType() }, null);
+            Assert.That(method, Is.Not.Null, on.Name + "." + name + "(" + argument.GetType().Name + ")");
+            return method.Invoke(null, new[] { argument });
         }
 
         [TestCaseSource(nameof(Pairs))]

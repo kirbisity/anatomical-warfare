@@ -346,22 +346,10 @@ namespace Hacs.Sim.Physics
 
         /// <summary>
         /// :1558 `horse.wounds[key] = (horse.wounds[key] ?? 0) + cut + pierce + blunt`, added left to right as the source does (((w + cut) +
-        /// pierce) + blunt, not w + (cut + pierce + blunt)). The census' Wounds holds the parts it saw wounded.
+        /// pierce) + blunt, not w + (cut + pierce + blunt)). A part struck first goes last (E4a: the wounds keyed in the order struck).
         /// </summary>
-        private static void AddWound(Wounds wounds, string key, double cut, double pierce, double blunt)
-        {
-            switch (key)
-            {
-                case "chest": wounds.Chest = (wounds.Chest ?? 0) + cut + pierce + blunt; return;
-                case "head": wounds.Head = (wounds.Head ?? 0) + cut + pierce + blunt; return;
-                case "neck": wounds.Neck = (wounds.Neck ?? 0) + cut + pierce + blunt; return;
-                case "body": wounds.Body = (wounds.Body ?? 0) + cut + pierce + blunt; return;
-                case "rHind": wounds.RHind = (wounds.RHind ?? 0) + cut + pierce + blunt; return;
-                case "rFore": wounds.RFore = (wounds.RFore ?? 0) + cut + pierce + blunt; return;
-                case "lFore": wounds.LFore = (wounds.LFore ?? 0) + cut + pierce + blunt; return;
-                default: throw new NotPortedException("mounted.js:1558 harmHorse: horse.wounds." + key + " (E4 census: Engine.Wounds has no `" + key + "`)");
-            }
-        }
+        private static void AddWound(OrderedMap<string, double> wounds, string key, double cut, double pierce, double blunt) =>
+            wounds[key] = (wounds.TryGetValue(key, out double was) ? was : 0) + cut + pierce + blunt;
 
         /// <summary>:1594 throughBrain: whether a wound's line, in at `evt.point` along `-evt.normal` as deep as the head is across (2 `reach`), meets the brain.</summary>
         private static bool ThroughBrain(Horse horse, SimEvent evt, double reach)

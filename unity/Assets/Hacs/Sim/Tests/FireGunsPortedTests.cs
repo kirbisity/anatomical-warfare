@@ -120,8 +120,8 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// kindleTorches (flame.js:386): a world with no lit torch is left as it is (no fire state); one with a torch alight in a hand needs
-        /// `world.flame`, which no World field holds yet (the census has not seen it: scratchpad needs/c7-5e-fire-guns.md), so it throws.
+        /// kindleTorches (flame.js:386): a world with no lit torch is left as it is (no fire state); one with a torch alight in a hand gets the
+        /// fire's state with its torches on (flameStateOf, :121). (E4a typed `world.flame`; the throw that stood for it here fired and was retired.)
         /// </summary>
         [Test]
         public void KindleTorchesWithAndWithoutATorchAlight()
@@ -131,38 +131,36 @@ namespace Hacs.Sim.Tests
             Flame.KindleTorches(unlit);
             Assert.That(Flame.FlameOf(unlit), Is.Null);
             var lit = new World(T) { Fighters = new List<Fighter> { new Fighter(), new Fighter { OffWeapon = new Weapon { Kind = "torch", Spec = torch, Held = true, Lit = true } } } };
-            Assert.That(() => Flame.KindleTorches(lit), Throws.TypeOf<NotPortedException>().With.Message.Contains("world.flame"));
+            Flame.KindleTorches(lit);
+            FlameState flame = Flame.FlameOf(lit);
+            Assert.That(flame, Is.SameAs(lit.Flame));
+            Assert.That(flame.Torches, Is.True);
+            Assert.That(flame.Blobs, Is.Empty);
+            Assert.That(flame.Free, Is.Empty);
+            Assert.That(flame.Patches, Is.Empty);
+            Assert.That(flame.Valves.Count, Is.EqualTo(0));
         }
 
         /// <summary>
-        /// The tripwire over the census stand-ins: each reads a key no World, Fighter, Horse or horse-spec field holds as absent (a constant), and
+        /// The tripwire over the census stand-ins: each reads a key no World, Fighter, Horse or View field holds as absent (a constant), and
         /// writing it throws. Once the census declares one of those keys, this fails, naming the stand-in to replace with the field (else the port
-        /// would go on reading absent while the world holds a value). The horse's spec type is read from Horse.Spec, so a retyping (E4 item 3) is followed.
+        /// would go on reading absent while the world holds a value). E4a declared world.flame, heatC, carriesLight, suitSpent, a horse's heatC
+        /// and air, world.ear, detailShare and view, fighter.driven, and a robot dog's machine and harm: their stand-ins read the fields now
+        /// (TheStandInsE4aTypedReadTheirFields). Still absent: fighter.seared, horse.burning and world.view.at.
         /// </summary>
         [Test]
         public void TheCensusStandInsStandForKeysNoEngineTypeHolds()
         {
-            System.Type spec = typeof(Horse).GetField("Spec").FieldType;
             var standIns = new (string StandIn, System.Type On, string Key)[]
             {
-                ("Flame.FlameOf", typeof(World), "flame"),
                 ("Flame.SearedOf", typeof(Fighter), "seared"),
-                ("Flame.HeatCOf", typeof(Fighter), "heatC"),
-                ("Flame.CarriesLightOf", typeof(Fighter), "carriesLight"),
-                ("Flame.SuitSpentOf", typeof(Fighter), "suitSpent"),
                 ("Flame.HorseBurningOf", typeof(Horse), "burning"),
-                ("Flame.HorseHeatCOf", typeof(Horse), "heatC"),
-                ("Flame.HorseMachine, Artillery.HorseMachine", spec, "machine"),
-                ("Flame.HorseHarmTrunkFatal", spec, "harm"),
-                ("Flame.EarOf, Artillery.EarOf", typeof(World), "ear"),
-                ("TableDuelFns.DetailShareOf", typeof(World), "detailShare"),
-                ("TableDuelFns.ViewAtOf, TableDuelFns.ViewEyeOf", typeof(World), "view"),
-                ("TableDuelFns.HorseAirOf", typeof(Horse), "air"),
-                ("TableDuelFns.DrivenOf", typeof(Fighter), "driven"),
+                ("TableDuelFns.ViewAtOf", typeof(View), "at"),
             };
             // (The reflection finds a key the census does declare, read through the same rule: the tripwire can trip.)
             Assert.That(FieldOfKey(typeof(Fighter), "gunCrew"), Is.EqualTo("GunCrew"));
             Assert.That(FieldOfKey(typeof(World), "artillery"), Is.EqualTo("Artillery"));
+            Assert.That(FieldOfKey(typeof(View), "eye"), Is.EqualTo("Eye"));
             var declared = new List<string>();
             foreach (var standIn in standIns) // js-for-of
             {
@@ -170,6 +168,43 @@ namespace Hacs.Sim.Tests
                 if (field != null) declared.Add(standIn.On.Name + "." + standIn.Key + " is declared (" + field + "): replace " + standIn.StandIn + " with the field");
             }
             Assert.That(declared, Is.Empty);
+        }
+
+        /// <summary>The stand-ins whose keys E4a typed read the fields: each answers what the field holds (the tripwire above stood for them until it fired).</summary>
+        [Test]
+        public void TheStandInsE4aTypedReadTheirFields()
+        {
+            System.Type flame = typeof(Flame);
+            System.Type duel = typeof(TableDuelFns);
+            System.Type artillery = typeof(Physics.Artillery);
+            Assert.That(Accessor(flame, "HeatCOf", new Fighter { HeatC = 12.5 }), Is.EqualTo(12.5), "fighter.heatC");
+            var light = new CarriedLight { Kind = "torch", Hand = "rHand" };
+            Assert.That(Accessor(flame, "CarriesLightOf", new Fighter { CarriesLight = light }), Is.SameAs(light), "fighter.carriesLight");
+            Assert.That(Accessor(flame, "SuitSpentOf", new Fighter { SuitSpent = 0.5 }), Is.EqualTo(0.5), "fighter.suitSpent");
+            Assert.That(Accessor(flame, "HorseHeatCOf", new Horse { HeatC = 3.0 }), Is.EqualTo(3.0), "horse.heatC");
+            RobotDog dog = T.RobotDogs.RobotDogs["spot"];
+            Assert.That(dog.Machine, Is.True, "robotdogs.js spot: machine: true");
+            Assert.That(Accessor(flame, "HorseMachine", new Horse { Spec = dog }), Is.EqualTo(true), "horse.spec.machine (flame)");
+            Assert.That(Accessor(artillery, "HorseMachine", new Horse { Spec = dog }), Is.EqualTo(true), "horse.spec.machine (artillery)");
+            Assert.That(Accessor(flame, "HorseHarmTrunkFatal", new Horse { Spec = dog }), Is.EqualTo(dog.Harm.TrunkFatal), "horse.spec.harm.trunkFatal");
+            var heard = new World { Ear = new Ear() };
+            Assert.That(Accessor(flame, "EarOf", heard), Is.EqualTo(true), "world.ear (flame)");
+            Assert.That(Accessor(artillery, "EarOf", heard), Is.EqualTo(true), "world.ear (artillery)");
+            Assert.That(Accessor(duel, "DetailShareOf", new World { DetailShare = 0.25 }), Is.EqualTo(0.25), "world.detailShare");
+            double[] eye = { 1, 2, 3 };
+            Assert.That(Accessor(duel, "ViewEyeOf", new World { View = new View { Eye = eye } }), Is.SameAs(eye), "world.view.eye");
+            Assert.That(Accessor(duel, "HorseAirOf", new Horse { Air = new Air() }), Is.EqualTo(true), "horse.air");
+            Assert.That(Accessor(duel, "DrivenOf", new Fighter { Driven = true }), Is.EqualTo(true), "fighter.driven");
+        }
+
+        /// <summary>The static accessor `name` of `on` (public or not) called with `argument`.</summary>
+        private static object Accessor(System.Type on, string name, object argument)
+        {
+            System.Reflection.MethodInfo method = on.GetMethod(name,
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic,
+                null, new[] { argument.GetType() }, null);
+            Assert.That(method, Is.Not.Null, on.Name + "." + name + "(" + argument.GetType().Name + ")");
+            return method.Invoke(null, new[] { argument });
         }
 
         /// <summary>The public field of `type` the codec binds to JS key `key` ([Js] key, else the name camelCased), or null.</summary>
@@ -192,7 +227,7 @@ namespace Hacs.Sim.Tests
             var world = new World(T) { Fighters = new List<Fighter>() };
             Flame.Phase(world, 1.0 / 60);
             Physics.Artillery.Phase(world, 1.0 / 60);
-            Assert.That(world.Artillery.Kind, Is.EqualTo(JsKind.Null));
+            Assert.That(world.Artillery, Is.Null);
             Assert.That(Flame.FlameOf(world), Is.Null);
         }
     }

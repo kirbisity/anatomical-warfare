@@ -46,6 +46,16 @@ namespace Hacs.Sim.Engine
         public List<double> Found;
     }
 
+    /// <summary>engine.audiolog.swings&lt;&gt;: 4 keys.</summary>
+    [JsKeys("stroke,peak,at,sent")]
+    public sealed partial class Swing
+    {
+        public JsValue Stroke = JsValue.Null;
+        public double Peak;
+        public JsValue At = JsValue.Null;
+        public bool Sent;
+    }
+
     /// <summary>engine.ai.headcount: never seen in the corpus (ai.js:932-942, set and cleared inside thinkEach: null at every step boundary). No fields: the codec throws on any key.</summary>
     public sealed partial class Headcount
     {

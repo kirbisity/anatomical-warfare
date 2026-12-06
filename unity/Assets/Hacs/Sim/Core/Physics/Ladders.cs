@@ -1,10 +1,8 @@
 // src/physics/ladders.js (slice C7.5d): scaling ladders as things in the battle (a story wall's `works.ladders`): raised, climbed, held,
 // pushed off; the orders at their feet; the step's `Ladders` phase (physics.js:5231 stepLadders). Every function in the source's order, whole.
-// Module state: none. The kinds the field census never saw (no corpus fight has a ladder: only story battles make them) are typed here, as
-// their literals write them: SiegeLadder (`world.siegeLadders[]`), LadderClimb (`fighter.climbing`), LadderPost (`fighter.ladderPost`),
-// LadderQueue (`fighter.ladderQueue`, a key no Fighter field holds yet), WorksLadder (`arena.works.ladders[]`, a key Works lacks). They are
-// held in the engine's JsValue fields; one loaded untyped (or a key with no field) is a census need (E4), thrown, never guessed. Calls into
-// other slices' code are placeholders that throw (point, toLocal: C7.1).
+// Module state: none. The kinds are the census's (E4a typed them, as their literals write them): SiegeLadder (`world.siegeLadders[]`),
+// LadderClimb (`fighter.climbing`), LadderPost (`fighter.ladderPost`), LadderQueue (`fighter.ladderQueue`), WorksLadder
+// (`arena.works.ladders[]`); a ladder's gap piece is a Wall. Calls into other slices' code are placeholders that throw (point, toLocal: C7.1).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -78,16 +76,6 @@ namespace Hacs.Sim.Physics
         }
     }
 
-    /// <summary>A ladder of a wall's works spec (`arena.works.ladders[]`, story/ground/walls.js): `{ x, z, height, base?, run? }`.</summary>
-    public sealed class WorksLadder
-    {
-        public double X;
-        public double Z;
-        public double Height;
-        public double? Base;
-        public double? Run;
-    }
-
     /// <summary>ladderStance's result (:229).</summary>
     public sealed class LadderStance
     {
@@ -101,66 +89,6 @@ namespace Hacs.Sim.Physics
         public double FootOut;
         public double[] Foot;
         public double[] Head;
-    }
-
-    /// <summary>A ladder in the world (`world.siegeLadders[]`, createLadders :248's literal, its keys in that order).</summary>
-    [JsKeys("index,x,z,base,height,run,u,out,head,foot,footOut,attackers,piece,queue,up,push,raise,tilt,pushedOff,pushedLoaded,raised,thrown,climbed,fell")]
-    public sealed class SiegeLadder
-    {
-        public double Index;
-        public double X;
-        public double Z;
-        public double Base;
-        public double Height;
-        public double Run;
-        public double[] U;
-        public double[] Out;
-        public double[] Head;
-        public double[] Foot;
-        public double FootOut;
-        public string Attackers;
-        /// <summary>Its gap's piece of the face, closed while it is down: a wall piece without `screenHeight` (Wall writes one: E4).</summary>
-        public Wall Piece;
-        /// <summary>A file of fighter ids to each lane.</summary>
-        public List<List<double>> Queue;
-        public bool Up;
-        public double Push;
-        public double Raise;
-        public double Tilt;
-        public double PushedOff;
-        public double PushedLoaded;
-        public double Raised;
-        public double Thrown;
-        public double Climbed;
-        public double Fell;
-    }
-
-    /// <summary>`fighter.climbing` (boardLadder :397): `{ ladder (its index), lane, up, top }`.</summary>
-    [JsKeys("ladder,lane,up,top")]
-    public sealed class LadderClimb
-    {
-        public double Ladder;
-        public double Lane;
-        public double Up;
-        public bool Top;
-    }
-
-    /// <summary>`fighter.ladderPost` (ladderPosts :594): `{ ladder (its index), at: [x, z] }`.</summary>
-    [JsKeys("ladder,at")]
-    public sealed class LadderPost
-    {
-        public double Ladder;
-        public double[] At;
-    }
-
-    /// <summary>`fighter.ladderQueue` (ladderApproach :825): `{ ladder (index or null), lane (or null), seen, cover ('roof', 'wall' or null) }`.</summary>
-    [JsKeys("ladder,lane,seen,cover")]
-    public sealed class LadderQueue
-    {
-        public double? Ladder;
-        public double? Lane;
-        public double Seen;
-        public string Cover;
     }
 
     /// <summary>One hand and one foot on a ladder (ladderLimbs' `{ foot, hand }`, each [x, y, z]).</summary>
@@ -183,32 +111,30 @@ namespace Hacs.Sim.Physics
         // ---- the kinds' fields on the engine's types (see the header) ----
 
         /// <summary>`world.siegeLadders` (null, or the ladders createLadders made).</summary>
-        public static List<SiegeLadder> SiegeLaddersOf(World world) =>
-            world.SiegeLadders.IsNullish ? null : world.SiegeLadders.Object as List<SiegeLadder> ?? throw FieldJs.Census("world.siegeLadders");
+        public static List<SiegeLadder> SiegeLaddersOf(World world) => world.SiegeLadders;
 
         /// <summary>`fighter.climbing` (null where falsy).</summary>
-        public static LadderClimb ClimbingOf(Fighter fighter) =>
-            !FieldJs.Truthy(fighter.Climbing) ? null : fighter.Climbing.Object as LadderClimb ?? throw FieldJs.Census("world.fighters[].climbing");
+        public static LadderClimb ClimbingOf(Fighter fighter) => fighter.Climbing;
 
-        private static void SetClimbing(Fighter fighter, LadderClimb climbing) => fighter.Climbing = climbing == null ? JsValue.Null : JsValue.OfObject(climbing);
+        private static void SetClimbing(Fighter fighter, LadderClimb climbing) => fighter.Climbing = climbing;
 
         /// <summary>`fighter.ladderPost` (null where falsy).</summary>
-        public static LadderPost LadderPostOf(Fighter fighter) =>
-            !FieldJs.Truthy(fighter.LadderPost) ? null : fighter.LadderPost.Object as LadderPost ?? throw FieldJs.Census("world.fighters[].ladderPost");
+        public static LadderPost LadderPostOf(Fighter fighter) => fighter.LadderPost;
 
-        private static void SetLadderPost(Fighter fighter, LadderPost post) => fighter.LadderPost = post == null ? JsValue.Null : JsValue.OfObject(post);
+        private static void SetLadderPost(Fighter fighter, LadderPost post) => fighter.LadderPost = post;
 
-        /// <summary>`fighter.ladderQueue`: no Fighter field holds the key yet (E4), so it reads undefined.</summary>
-        public static LadderQueue LadderQueueOf(Fighter fighter) => null;
+        /// <summary>`fighter.ladderQueue` (null where undefined).</summary>
+        public static LadderQueue LadderQueueOf(Fighter fighter) => fighter.LadderQueue;
 
-        /// <summary>A write of `fighter.ladderQueue`: no field holds it yet.</summary>
-        private static void SetLadderQueue(Fighter fighter, LadderQueue queue) => throw FieldJs.Census("world.fighters[].ladderQueue");
+        /// <summary>A write of `fighter.ladderQueue` (null: `= null`, ladderLeave).</summary>
+        private static void SetLadderQueue(Fighter fighter, LadderQueue queue) => fighter.LadderQueue = queue;
 
-        /// <summary>`arena.works.ladders` (story/ground/walls.js): Works lacks the key (E4), so undefined.</summary>
-        private static List<WorksLadder> WorksLaddersOf(GridWorks works) => null;
+        /// <summary>`works?.spec.ladders` (story/ground/walls.js).</summary>
+        private static List<WorksLadder> WorksLaddersOf(GridWorks works) => works.Spec.Ladders;
 
-        /// <summary>An event of kind 'ladder' (`{ time, kind, ladder, up, onto?, attacker?, fighters, effects }`): SimEvent has no `ladder`, `up`, `onto` or `fighters` (E4).</summary>
-        private static void LadderEvent(World world) => throw FieldJs.Census("world.events[] of kind 'ladder' (ladder, up, onto, fighters)");
+        /// <summary>An event of kind 'ladder' (`{ time, kind, ladder, up, onto?, attacker?, fighters, effects }`, ladders.js:499, :570, :886).</summary>
+        private static SimEvent LadderEvent(World world, SiegeLadder ladder, bool up, bool? onto, double? attacker, double[] fighters, string effect) =>
+            new SimEvent { Time = world.Time, Kind = "ladder", Ladder = ladder.Index, Up = up, Onto = onto, Attacker = attacker, Fighters = fighters, Effects = new List<string> { effect } };
 
         /// <summary>physics.js:2801 point (C7.1's).</summary>
         private static double[] Point(double[] array, int index) => throw new NotPortedException("physics.js:2801 point (C7.1)");
@@ -307,7 +233,7 @@ namespace Hacs.Sim.Physics
                     FootOut = stance.FootOut,
                     Attackers = reds >= blues ? "red" : "blue",
                     // Its gap's piece of the face, closed while it is down (fieldworks.js wallsOf).
-                    Piece = new Wall { A = new[] { ladder.X - u[0] * half, ladder.Z - u[1] * half }, B = new[] { ladder.X + u[0] * half, ladder.Z + u[1] * half }, U = u, Length = LaddersSpec.Width, Height = stance.Wall?.Height ?? stance.Top + 1.1, Kind = stance.Wall?.Kind ?? "stone", Cover = JsValue.Null },
+                    Piece = new Wall { A = new[] { ladder.X - u[0] * half, ladder.Z - u[1] * half }, B = new[] { ladder.X + u[0] * half, ladder.Z + u[1] * half }, U = u, Length = LaddersSpec.Width, Height = stance.Wall?.Height ?? stance.Top + 1.1, Kind = stance.Wall?.Kind ?? "stone", Cover = null },
                     // Its order at its foot (ladderQueues): a file of fighter ids to each lane, the first of each the next up it.
                     Queue = new List<List<double>>(),
                     // Lying at the wall's foot, as it was carried up: its gap closed until it is raised.
@@ -324,7 +250,7 @@ namespace Hacs.Sim.Physics
                 };
                 for (int lane = 0; lane < LaddersSpec.Lanes; lane++) one.Queue.Add(new List<double>());
                 WorksState state = FieldWorks.WorksStateOf(world);
-                state.Closed = new List<JsValue>(state.Closed) { JsValue.OfObject(one.Piece) };
+                state.Closed = new List<Wall>(state.Closed) { one.Piece };
                 state.Version += 1;
                 made.Add(one);
             }
@@ -339,8 +265,8 @@ namespace Hacs.Sim.Physics
             ladder.Push = 0;
             ladder.Raised += 1;
             WorksState state = FieldWorks.WorksStateOf(world);
-            var open = new List<JsValue>(state.Closed.Count);
-            for (int i = 0; i < state.Closed.Count; i++) if (!ReferenceEquals(state.Closed[i].Object, ladder.Piece)) open.Add(state.Closed[i]);
+            var open = new List<Wall>(state.Closed.Count);
+            for (int i = 0; i < state.Closed.Count; i++) if (!ReferenceEquals(state.Closed[i], ladder.Piece)) open.Add(state.Closed[i]);
             state.Closed = open;
             state.Version += 1;
         }
@@ -516,7 +442,7 @@ namespace Hacs.Sim.Physics
         /// <summary>ladderWish (:408): the player's way with a ladder, -1 to 1 (null for any other man).</summary>
         public static double? LadderWish(Fighter fighter, SiegeLadder ladder)
         {
-            if (!FieldJs.Truthy(fighter.Player)) return null;
+            if (fighter.Player != true) return null;
             double move = fighter.Move;
             if (fighter.GoTo != null && move > 0.05)
             {
@@ -611,7 +537,7 @@ namespace Hacs.Sim.Physics
             {
                 SetClimbing(fighter, null);
                 ladder.Climbed += 1;
-                LadderEvent(world);
+                world.Events.Add(LadderEvent(world, ladder, true, true, null, new double[] { fighter.Id }, "up the ladder onto the wall"));
             }
             return true;
         }
@@ -674,7 +600,7 @@ namespace Hacs.Sim.Physics
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter fighter = world.Fighters[i];
-                if (FieldJs.Truthy(fighter.Climbing) && fighter.State != FighterStates.Up) SetClimbing(fighter, null);
+                if (fighter.Climbing != null && fighter.State != FighterStates.Up) SetClimbing(fighter, null);
             }
             LadderPosts(world, ladders);
             LadderQueues(world, ladders);
@@ -728,7 +654,9 @@ namespace Hacs.Sim.Physics
                 ladder.Tilt = ladder.Raise > 0 ? 1 - ladder.Raise / LaddersSpec.RaiseSeconds : Js.Min(1, ladder.Tilt + dt / LaddersSpec.FallSeconds);
                 if (ladder.Raise < LaddersSpec.RaiseSeconds) continue;
                 StandLadder(world, ladder);
-                LadderEvent(world);
+                var raisedBy = new double[raisers.Count];
+                for (int i = 0; i < raisers.Count; i++) raisedBy[i] = raisers[i].Id;
+                world.Events.Add(LadderEvent(world, ladder, true, null, null, raisedBy, ladder.Raised > 1 ? "the ladder raised again" : "the ladder raised"));
             }
         }
 
@@ -754,7 +682,7 @@ namespace Hacs.Sim.Physics
                 {
                     Fighter fighter = world.Fighters[i];
                     LadderPost post = LadderPostOf(fighter);
-                    if (!(fighter.Corner == ladder.Attackers && LadderStanding(fighter) && !FieldJs.Truthy(fighter.Climbing) && !FieldJs.Truthy(fighter.Player) && fighter.GunCrew.Kind == JsKind.Undefined && (post == null || post.Ladder == ladder.Index) && (fighter.Root[0] - ladder.X) * ladder.Out[0] + (fighter.Root[1] - ladder.Z) * ladder.Out[1] > 0)) continue;
+                    if (!(fighter.Corner == ladder.Attackers && LadderStanding(fighter) && fighter.Climbing == null && fighter.Player != true && fighter.GunCrew == null && (post == null || post.Ladder == ladder.Index) && (fighter.Root[0] - ladder.X) * ladder.Out[0] + (fighter.Root[1] - ladder.Z) * ladder.Out[1] > 0)) continue;
                     double apart = JsMath.Hypot(fighter.Root[0] - ladder.Foot[0], fighter.Root[1] - ladder.Foot[1]);
                     if (!(apart < LaddersSpec.Call)) continue;
                     near.Add(fighter);
@@ -825,8 +753,8 @@ namespace Hacs.Sim.Physics
                 for (int i = 0; i < world.Fighters.Count; i++)
                 {
                     Fighter fighter = world.Fighters[i];
-                    if (fighter.Corner != ladder.Attackers || !LadderStanding(fighter) || FieldJs.Truthy(fighter.Climbing) || fighter.GunCrew.Kind != JsKind.Undefined) continue;
-                    if (!FieldJs.Truthy(fighter.Player))
+                    if (fighter.Corner != ladder.Attackers || !LadderStanding(fighter) || fighter.Climbing != null || fighter.GunCrew != null) continue;
+                    if (fighter.Player != true)
                     {
                         LadderQueue queued = LadderQueueOf(fighter);
                         if (queued?.Ladder != ladder.Index || queued.Lane != lane || ladder.Queue[lane].Count == 0 || ladder.Queue[lane][0] != fighter.Id) continue;
@@ -952,7 +880,7 @@ namespace Hacs.Sim.Physics
             {
                 Fighter fighter = world.Fighters[i];
                 LadderQueue queued = LadderQueueOf(fighter);
-                if (queued != null && (world.Time - queued.Seen > LaddersSpec.Queue.Stale || !LadderStanding(fighter) || FieldJs.Truthy(fighter.Climbing) || FieldJs.Truthy(fighter.LadderPost))) LadderLeave(fighter);
+                if (queued != null && (world.Time - queued.Seen > LaddersSpec.Queue.Stale || !LadderStanding(fighter) || fighter.Climbing != null || fighter.LadderPost != null)) LadderLeave(fighter);
             }
             bool room = false;
             for (int l = 0; l < ladders.Count; l++)
@@ -1031,7 +959,7 @@ namespace Hacs.Sim.Physics
         {
             List<SiegeLadder> ladders = SiegeLaddersOf(world);
             // (A man sent to raise a ladder is at that: raiseLadder.)
-            if (ladders == null || ladders.Count == 0 || opponent == null || FieldJs.Truthy(fighter.Climbing) || FieldJs.Truthy(fighter.LadderPost) || FieldJs.Truthy(fighter.Player) || fighter.Mount != null || fighter.GunCrew.Kind != JsKind.Undefined) return false;
+            if (ladders == null || ladders.Count == 0 || opponent == null || fighter.Climbing != null || fighter.LadderPost != null || fighter.Player == true || fighter.Mount != null || fighter.GunCrew != null) return false;
             GridWorks works = FieldWorks.WorksOf(world.Memo, world.Arena);
             // (The nearest of his side's ladders: its side of the wall is the ground before it.)
             SiegeLadder gap = null;
@@ -1099,7 +1027,7 @@ namespace Hacs.Sim.Physics
             ladder.PushedLoaded += climbers.Count > 0 ? 1 : 0;
             ladder.Thrown += climbers.Count;
             WorksState state = FieldWorks.WorksStateOf(world);
-            state.Closed = new List<JsValue>(state.Closed) { JsValue.OfObject(ladder.Piece) };
+            state.Closed = new List<Wall>(state.Closed) { ladder.Piece };
             state.Version += 1;
             for (int c = 0; c < climbers.Count; c++)
             {
@@ -1120,7 +1048,9 @@ namespace Hacs.Sim.Physics
                 fighter.Root = new[] { fighter.Root[0] + ladder.Out[0] * shift, fighter.Root[1] + ladder.Out[1] * shift };
                 Balance.Fall(world, fighter, "thrown down with the ladder");
             }
-            LadderEvent(world);
+            var thrown = new double[climbers.Count];
+            for (int c = 0; c < climbers.Count; c++) thrown[c] = climbers[c].Id;
+            world.Events.Add(LadderEvent(world, ladder, false, null, pushers[0].Id, thrown, climbers.Count > 0 ? "the ladder pushed off, " + climbers.Count + " on it" : "the ladder pushed off"));
         }
     }
 }

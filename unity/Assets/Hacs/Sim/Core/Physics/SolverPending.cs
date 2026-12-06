@@ -3,8 +3,8 @@
 //     it; never skipped, never a made-up value. The lead swaps each for the real call when that slice lands.
 // (2) Verbatim copies of small pure helpers of slices not in this wave (physics.js Frames :2801-2809, bladeFor :452, strokeOf
 //     :462: C7.1), so the solver's phases run; the lead deletes them for C7.1's at integration.
-// (3) Typed accessors for fields the census lacks or holds as JsValue (filed in needs/c7-2.md): each reads what a loaded world
-//     can hold and throws where it would have to guess a shape.
+// (3) Typed accessors for fields the census lacked or held as JsValue (filed in needs/c7-2.md; E4a typed them): each reads the field,
+//     and throws where a shape is still not the source's (punch.with).
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -49,7 +49,7 @@ namespace Hacs.Sim.Physics
             return second != null && BladeFor(fighter, second.Spec) == weapon ? second : null;
         }
 
-        // ---- (3) typed accessors (needs/c7-2.md) ----
+        // ---- (3) typed accessors (needs/c7-2.md; E4a typed their fields, but `punch.with`'s kind) ----
 
         /// <summary>JS truthiness of a value held untyped.</summary>
         internal static bool Truthy(JsValue value)
@@ -66,58 +66,39 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>
-        /// `punch.with` (physics.js:3045 a second stroke `{ type, spec, zone, t, ... }`): the census saw only undefined, so Punch.With is
-        /// a JsValue. Nullish is no second stroke; any other value has no type to read it by.
+        /// `punch.with` (physics.js:3045 a second stroke `{ type, spec, zone, t, ... }`): E4a's census types it as a class of its own (With),
+        /// not the Punch strokeOf returns (the source's one kind of stroke). Undefined is no second stroke; one held throws until the two are
+        /// one type.
         /// </summary>
         internal static Punch PunchWith(Punch punch)
         {
-            if (punch.With.IsNullish) return null;
-            throw new NotPortedException("census: punch.with untyped (physics.js:466 strokeOf; E4)");
+            if (punch.With == null) return null;
+            throw new NotPortedException("census: punch.with is a With, not a Punch (physics.js:466 strokeOf's second stroke: one kind, two classes)");
         }
 
-        /// <summary>
-        /// `fighter.diveRoll` (physics/diveroll.js:563): not in the census (no corpus fight rolls), so no loaded world holds one:
-        /// always undefined here. A key the codec cannot bind fails the load, so this is what every loadable world has.
-        /// </summary>
-        internal static bool HasDiveRoll(Fighter fighter) => false;
+        /// <summary>`fighter.diveRoll` (physics/diveroll.js:563): truthy while he rolls.</summary>
+        internal static bool HasDiveRoll(Fighter fighter) => fighter.DiveRoll != null;
 
-        /// <summary>`fighter.diveRoll.impulse` (diveroll.js:563): unreachable while HasDiveRoll is false.</summary>
-        internal static double[] DiveRollImpulse(Fighter fighter) => throw new NotPortedException("census: fighter.diveRoll (physics.js:11421 deliverImpulse; E4)");
+        /// <summary>`fighter.diveRoll.impulse` (diveroll.js:563).</summary>
+        internal static double[] DiveRollImpulse(Fighter fighter) => fighter.DiveRoll.Impulse;
 
-        /// <summary>`world.ear` (audio, the browser's only): not in the census; no loaded world has one.</summary>
-        internal static bool HasEar(World world) => false;
+        /// <summary>`world.ear` (audio, the browser's only: a world being listened to).</summary>
+        internal static bool HasEar(World world) => world.Ear != null;
 
-        /// <summary>`arena.open` (levelmode/stage.js:270): not in the census; no loaded arena has it, so its box's walls stand.</summary>
-        internal static bool IsOpen(Arena arena) => false;
+        /// <summary>`arena.open` (levelmode/stage.js:270): an open arena's box has no walls.</summary>
+        internal static bool IsOpen(Arena arena) => arena.Open == true;
 
-        /// <summary>`fighter.jump?.phase === 'air'` (physics.js:4695): Fighter.Jump is a JsValue (the census saw undefined only); a record read by its key.</summary>
-        internal static bool InJumpFlight(Fighter fighter)
-        {
-            JsValue jump = fighter.Jump;
-            if (jump.Kind != JsKind.Object) return false;
-            if (jump.Object is OrderedMap<string, JsValue> record)
-                return record.TryGetValue("phase", out JsValue phase) && phase.Kind == JsKind.String && phase.Text == "air";
-            throw new NotPortedException("census: fighter.jump untyped (physics.js:4695; E4)");
-        }
+        /// <summary>`fighter.jump?.phase === 'air'` (physics.js:4695).</summary>
+        internal static bool InJumpFlight(Fighter fighter) => fighter.Jump?.Phase == "air";
 
-        /// <summary>
-        /// `weapon.turretMark ?? null` (physics.js:1912, set by the robot's aim, :1603): not in the census (no corpus fight has a turret), so no
-        /// loaded weapon holds one: null, as the source's `?? null` makes of undefined.
-        /// </summary>
-        internal static double[] TurretMark(Weapon weapon) => null;
+        /// <summary>`weapon.turretMark ?? null` (physics.js:1912, set by the robot's aim, :1603).</summary>
+        internal static double[] TurretMark(Weapon weapon) => weapon.TurretMark;
 
         /// <summary>`fighter.jumpLandedAt` (physics.js:4993, a time): null where undefined.</summary>
-        internal static double? JumpLandedAt(Fighter fighter) => TimeOf(fighter.JumpLandedAt, "fighter.jumpLandedAt (physics.js:4993)");
+        internal static double? JumpLandedAt(Fighter fighter) => fighter.JumpLandedAt;
 
         /// <summary>`fighter.landedAt` (physics.js:7713, a time): null where undefined.</summary>
-        internal static double? LandedAt(Fighter fighter) => TimeOf(fighter.LandedAt, "fighter.landedAt (physics.js:7713)");
-
-        private static double? TimeOf(JsValue value, string field)
-        {
-            if (value.Kind == JsKind.Undefined) return null;
-            if (value.Kind == JsKind.Number) return value.Number;
-            throw new NotPortedException("census: " + field + " held as " + value.Kind + " (E4)");
-        }
+        internal static double? LandedAt(Fighter fighter) => fighter.LandedAt;
 
         // ---- (1) placeholders ----
 
@@ -169,7 +150,7 @@ namespace Hacs.Sim.Physics
         internal static void FeelShock(Tables t, Fighter fighter, double amount, double time) => throw new NotPortedException("maiming.js:154 feelShock (C7.1 seam)");
         internal static double PlayerStun(Tables t, Fighter fighter, double amount) => throw new NotPortedException("maiming.js:166 playerStun (C7.1 seam)");
 
-        // audio/log.js (under world.ear only: no slice; HasEar is false for every loaded world)
+        // audio/log.js (under world.ear only: no slice)
         internal static void SoundDown(World world, Fighter fighter, string type, int index, double speed) => throw new NotPortedException("audio/log.js:225 soundDown");
         internal static void SoundWound(World world, Fighter fighter, string kind, double severity, int index) => throw new NotPortedException("audio/log.js:204 soundWound");
     }

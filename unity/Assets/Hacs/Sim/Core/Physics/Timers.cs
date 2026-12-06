@@ -241,17 +241,21 @@ namespace Hacs.Sim.Physics
             Config config = world.Tables.Config;
             CfgWorld w = config.World;
             BladesTable blades = world.Tables.Weapons.Blades;
-            if (JsValueRead.Truthy(fighter.LandBruise)) Feet.HealLandBruise(config, fighter, dt);
+            if (fighter.LandBruise != null) Feet.HealLandBruise(config, fighter, dt);
             if (fighter.Weapon != null && fighter.Weapon.Held) fighter.Weapon.Strain = Js.Max(0, fighter.Weapon.Strain - blades.GripLeak * dt);
             if (fighter.OffWeapon != null && fighter.OffWeapon.Held) fighter.OffWeapon.Strain = Js.Max(0, fighter.OffWeapon.Strain - blades.GripLeak * dt);
             if (fighter.Shield != null && JsValueRead.Truthy(fighter.Shield.Strain)) fighter.Shield.Strain = Js.Max(0, fighter.Shield.Strain.Value - w.Shield.StrainLeak * dt);
-            // On his knees with the pain (physics/whip.js): until he is up again. (fighter.pain: never seen by the census.)
-            if (JsValueRead.Truthy(fighter.Pain)) RootsFeetPlaceholders.CensusGap<bool>("Fighter.pain", "physics.js:6375 updateTimers' pain");
+            // On his knees with the pain (physics/whip.js): until he is up again.
+            if (fighter.Pain != null)
+            {
+                fighter.Pain.T += dt;
+                if (fighter.State != FighterStates.Up || Whip.PainShare(world.Tables, fighter) <= 0 && fighter.Pain.T > 0.3) fighter.Pain = null;
+            }
             Ranged.Reload(world, fighter, dt);
             // A grenade on its way out of his hand (physics/throwable.js).
             if (fighter.Throwing != null) ThrowableFns.StepThrow(world, fighter, dt);
             // A belt pistol drawn (physics/beltpistol.js).
-            if (JsValueRead.Truthy(fighter.Pistolling)) BeltPistolFns.StepPistol(world, fighter, dt);
+            if (fighter.Pistolling != null) BeltPistolFns.StepPistol(world, fighter, dt);
             BleedOn(world, fighter, dt);
             RootsFeetPlaceholders.DrainInjury(fighter, dt);
             if (fighter.Trauma != null && fighter.State != FighterStates.Out) RootsFeetPlaceholders.SufferInjuries(world, fighter);
@@ -264,7 +268,12 @@ namespace Hacs.Sim.Physics
             fighter.Stagger = Js.Max(0, fighter.Stagger - dt);
             if (fighter.Flinch > 0) fighter.Flinch = Js.Max(0, fighter.Flinch.Value - dt);
             // Broken open by a big deflect (physics/deflect.js breakOpen): no guard held, no stroke begun, while it lasts.
-            if (RootsFeetPlaceholders.BrokenOpen(fighter) > 0) RootsFeetPlaceholders.CensusGap<bool>("Fighter.brokenOpen", "physics.js:6396 updateTimers' broken guard");
+            if (fighter.BrokenOpen > 0)
+            {
+                fighter.BrokenOpen = Js.Max(0, fighter.BrokenOpen.Value - dt);
+                fighter.GuardHeld = false;
+                if (fighter.Punch != null && fighter.Player != true) fighter.Punch = null;
+            }
             fighter.Dazed = Js.Max(0, fighter.Dazed - dt);
             if (fighter.Clinch != null)
             {
@@ -281,7 +290,7 @@ namespace Hacs.Sim.Physics
             RootsFeetPlaceholders.UpdatePickup(world, fighter, dt);
             double winded = 1 - w.Hurt.StaminaPerTrunkDamage * (fighter.Damage.TryGetValue("trunk", out double trunkDamage) ? trunkDamage : 0);
             // (Anyone in the overdraft or fainted from it: the man played, or a man who drove himself past his breath, ai.js.)
-            if (JsValueRead.Truthy(fighter.Player) || fighter.Stamina < 0 || JsValueRead.Truthy(fighter.FaintDue) || JsValueRead.Truthy(fighter.Fainted)) Balance.OverdraftStep(world, fighter, dt);
+            if (fighter.Player == true || fighter.Stamina < 0 || JsValueRead.Truthy(fighter.FaintDue) || JsValueRead.Truthy(fighter.Fainted)) Balance.OverdraftStep(world, fighter, dt);
             // His heat: what he has drawn warms him, his armour costs breath to move in (physics/heat.js).
             HeatFns.StepHeat(world, fighter, dt);
             // Frozen to death: lying or crawling in the snow, the cold's harm at its fatal mark (physics/afflictions.js). (No one's blow.)
@@ -301,7 +310,7 @@ namespace Hacs.Sim.Physics
                 for (int i = 0; i < fighter.Injuries.Count && !rib; i += 1) rib = fighter.Injuries[i].Kind == "rib";
                 double ribs = rib ? w.Injury.RibBreath : 1;
                 fighter.Stamina = RootsFeetPlaceholders.RecoverUnder(fighter, w.StaminaRecovery * aerobic * winded * ribs * HeatFns.HeatRecovery(config, fighter) * (fighter.Punch != null ? w.StrikeRecovery : 1)
-                    * (JsValueRead.Truthy(fighter.RunMode) ? w.RunMode.Recovery : 1) * (fighter.GuardHeld == true ? w.GuardHeld.Recovery : 1) * Overdraft.RecoveryShare(config, fighter.Stamina) * dt);
+                    * (fighter.RunMode == true ? w.RunMode.Recovery : 1) * (fighter.GuardHeld == true ? w.GuardHeld.Recovery : 1) * Overdraft.RecoveryShare(config, fighter.Stamina) * dt);
                 // The wind a blow knocked out of him comes back on its own in a few seconds (WORLD.wind.returnSeconds).
                 if (fighter.WindDebt > 0)
                 {
@@ -314,8 +323,8 @@ namespace Hacs.Sim.Physics
             fighter.Hurt = Js.Max(0, (fighter.Hurt ?? 0) - dt);
             // When his guard went up, and whether fresh (the deflect's window: physics/deflect.js).
             RootsFeetPlaceholders.NoteGuard(world, fighter);
-            // Put down or out by anything while in a roll, the roll is over. (fighter.diveRoll: never seen by the census.)
-            if (RootsFeetPlaceholders.DiveRolling(fighter) && fighter.State != FighterStates.Rising) RootsFeetPlaceholders.CensusGap<bool>("Fighter.diveRoll", "physics.js:6446 updateTimers' roll");
+            // Put down or out by anything while in a roll, the roll is over.
+            if (fighter.DiveRoll != null && fighter.State != FighterStates.Rising) fighter.DiveRoll = null;
             if (fighter.State == FighterStates.Out) fighter.MotorScale = 0;
             else if (fighter.State == FighterStates.Down)
             {
@@ -460,7 +469,7 @@ namespace Hacs.Sim.Physics
         {
             CfgWorld w = world.Tables.Config.World;
             fighter.CrawlRetryAt = JsValue.Of(world.Time + w.Rise.Rest.Most);
-            if (RootsFeetPlaceholders.LegBroken(fighter) || JsValueRead.Truthy(fighter.Netted) || fighter.Mount != null || fighter.State != FighterStates.Up || fighter.Crawling != true) return false;
+            if (RootsFeetPlaceholders.LegBroken(fighter) || fighter.Netted != null || fighter.Mount != null || fighter.State != FighterStates.Up || fighter.Crawling != true) return false;
             double recovering = fighter.Hurt > 0 && JsValueRead.Truthy(fighter.HurtFor) ? 1 - (1 - w.Hurt.HurtStrength) * (fighter.Hurt.Value / fighter.HurtFor.Value) : 1;
             if (RootsFeetPlaceholders.RiseMarginStand(fighter, recovering) < w.Rise.RetryMargin) return false;
             fighter.Crawling = false;

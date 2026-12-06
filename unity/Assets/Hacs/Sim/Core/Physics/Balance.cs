@@ -43,7 +43,7 @@ namespace Hacs.Sim.Physics
             // Kneeling over a man held down is a base of its own, not a fall.
             if (fighter.State != FighterStates.Up || JsValueRead.Truthy(fighter.HandsDown) || fighter.Pin != null || fighter.Crawling == true || RootsFeetPlaceholders.OnKnees(fighter)) return;
             // Gathering for a jump or in the air, his feet are no base (the landing is his legs': landJump).
-            if (JsValueRead.Truthy(fighter.Jump) && Feet.JumpOf(fighter).Phase != "land") return;
+            if (fighter.Jump != null && Feet.JumpOf(fighter).Phase != "land") return;
             Config config = world.Tables.Config;
             CfgWorld w = config.World;
             BodyModel body = fighter.Body;
@@ -68,8 +68,8 @@ namespace Hacs.Sim.Physics
             double legLength = body.Lengths.Thigh + body.Lengths.Shank;
             // Heels make it easy to go over; riot gear's wide stance and weight, hard. (Wet clay, a ladder's rails, spent legs.)
             double tired = 1 - w.Rise.LegFatigue * (1 - Overdraft.FatigueScale(config, fighter.Stamina) * HeatFns.HeatStrength(config, fighter));
-            double footing = legs * tired * body.Gear.Balance * (JsValueRead.Truthy(fighter.Netted) ? world.Tables.Weapons.Net.Footing : 1) * (fighter.Mired != null ? fighter.Mired.Footing : 1)
-                * (JsValueRead.Truthy(fighter.Climbing) ? RootsFeetPlaceholders.LaddersClimbHold() : 1);
+            double footing = legs * tired * body.Gear.Balance * (fighter.Netted != null ? world.Tables.Weapons.Net.Footing : 1) * (fighter.Mired != null ? fighter.Mired.Footing : 1)
+                * (fighter.Climbing != null ? RootsFeetPlaceholders.LaddersClimbHold() : 1);
             // Knocked about in armour: reeling, not falling, unless it is too much.
             double pushed = knock / (w.Balance.Speed * footing);
             double overreached = outside / (w.Balance.Reach * legLength * footing);
@@ -127,7 +127,7 @@ namespace Hacs.Sim.Physics
         public static void OverdraftStep(World world, Fighter fighter, double dt)
         {
             CfgWorldOverdraft spec = world.Tables.Config.World.Overdraft;
-            fighter.FaintGrace = JsValue.Of(Js.Max(0, (JsValueRead.Number(fighter.FaintGrace) ?? 0) - dt));
+            fighter.FaintGrace = Js.Max(0, (fighter.FaintGrace ?? 0) - dt);
             if (JsValueRead.Truthy(fighter.FaintDue))
             {
                 fighter.FaintDue = JsValue.False;
@@ -153,7 +153,7 @@ namespace Hacs.Sim.Physics
             fighter.Fainted = JsValue.False;
             fighter.Stamina = config.World.Overdraft.WakeStamina;
             fighter.WindDebt = 0;
-            fighter.FaintGrace = JsValue.Of(config.World.Overdraft.GraceSeconds);
+            fighter.FaintGrace = config.World.Overdraft.GraceSeconds;
         }
 
         /// <summary>outsideBase(at, first, second) (:5411): how far a point is outside the base between two feet (m, on the floor).</summary>

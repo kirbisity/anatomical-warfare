@@ -32,11 +32,7 @@ namespace Hacs.Sim.Tests
             HorseBreed breed = T.Horses.Horses[breedKey];
             return new Horse
             {
-                Spec = new Spec
-                {
-                    Label = breed.Label, Mass = breed.Mass, Withers = breed.Withers, Gallop = breed.Gallop, Canter = breed.Canter, Trot = breed.Trot, Walk = breed.Walk,
-                    Accel = breed.Accel, Lateral = breed.Lateral, Spin = breed.Spin, Coats = new List<string>(breed.Coats),
-                },
+                Spec = breed,
                 Withers = breed.Withers,
             };
         }

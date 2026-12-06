@@ -147,7 +147,7 @@ namespace Hacs.Sim.Physics
             NearMissTable spec = world.Tables.Shot.NearMiss;
             if (!(weight > 0) || fighter.Body.Gear.Machine) return 0;
             // Heard by the man played: a ball's crack (or a slow ball's whizz) going by his ear.
-            if (Truthy(fighter.Player) && CensusGap.Ear(world) && at != null && speed > spec.BallFrom)
+            if (fighter.Player == true && CensusGap.Ear(world) && at != null && speed > spec.BallFrom)
                 ShotPending.SoundEvent(world, "whizz", "at", at, "speed", speed, "closest", miss, "who", fighter.Id);
             fighter.Suppressed = SuppressionLevel(world, fighter) + weight;
             fighter.SuppressedAt = world.Time;

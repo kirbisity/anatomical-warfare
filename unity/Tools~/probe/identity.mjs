@@ -12,10 +12,29 @@
 
 import { readFileSync } from 'node:fs';
 
-/** The modules whose exported tables the C# Tables hold as records (SnapshotTables.cs TableModules: the same list, the same order). */
-export const TABLE_MODULES = ['weapons', 'loadout', 'outfits', 'body', 'pose', 'outfitsets', 'peoples'];
+/**
+ * The modules whose exported tables the C# Tables hold (SnapshotTables.cs TableObjects.Modules: the same list, the same order): as records,
+ * and (E4a) ARMOR_KINDS as the data nodes of its JSON export (NODE_MODULES).
+ */
+export const TABLE_MODULES = ['weapons', 'loadout', 'outfits', 'body', 'pose', 'outfitsets', 'peoples', 'armourkinds'];
+
+/**
+ * E4a: the modules of TABLE_MODULES the C# Tables hold as a data file's tree of nodes (Foundation DataNode), which has no sharing: an object
+ * the JS table holds at two paths (`MAIL` in every mailed sleeve) is two nodes there. tableAliases() lists each such object's paths, so the
+ * codec takes the nodes at them for one (gen-tablealiases.mjs writes the list into C#).
+ */
+export const NODE_MODULES = ['armourkinds'];
 
 const isPlain = (value) => value !== null && typeof value === 'object' && (Array.isArray(value) || Object.getPrototypeOf(value) === Object.prototype);
+
+/** A module's exported tables, `[name, value]` in declaration order. */
+async function exportedTables(name) {
+  const url = new URL(`../../../src/${name}.js`, import.meta.url);
+  const live = await import(url.href);
+  const text = readFileSync(url, 'utf8');
+  const at = (exported) => text.search(new RegExp(`^export const ${exported}\\b`, 'm'));
+  return Object.keys(live).filter((exported) => isPlain(live[exported]) && at(exported) >= 0).sort((a, b) => at(a) - at(b)).map((exported) => [exported, live[exported]]);
+}
 
 /** Map(table object -> its path), over TABLE_MODULES. */
 export async function tablePaths() {
@@ -26,15 +45,32 @@ export async function tablePaths() {
     if (Array.isArray(value)) value.forEach((entry, at) => walk(entry, `${path}[${at}]`));
     else for (const key of Object.keys(value)) walk(value[key], `${path}.${key}`);
   };
-  for (const name of TABLE_MODULES) {
-    const url = new URL(`../../../src/${name}.js`, import.meta.url);
-    const live = await import(url.href);
-    const text = readFileSync(url, 'utf8');
-    const at = (exported) => text.search(new RegExp(`^export const ${exported}\\b`, 'm'));
-    const tables = Object.keys(live).filter((exported) => isPlain(live[exported]) && at(exported) >= 0).sort((a, b) => at(a) - at(b));
-    for (const exported of tables) walk(live[exported], `${name}.js:${exported}`);
-  }
+  for (const name of TABLE_MODULES) for (const [exported, value] of await exportedTables(name)) walk(value, `${name}.js:${exported}`);
   return paths;
+}
+
+/**
+ * E4a: every object of NODE_MODULES' tables met at more than one path, as its paths: the one tablePaths gives it first (the path a record
+ * lists it at), then every other, in the order a walk of every path meets them (exports in declaration order, keys in Object.keys order).
+ */
+export async function tableAliases() {
+  const first = await tablePaths();
+  const all = new Map();
+  const walk = (value, path) => {
+    if (!isPlain(value)) return;
+    if (!all.has(value)) all.set(value, []);
+    all.get(value).push(path);
+    if (Array.isArray(value)) value.forEach((entry, at) => walk(entry, `${path}[${at}]`));
+    else for (const key of Object.keys(value)) walk(value[key], `${path}.${key}`);
+  };
+  for (const name of NODE_MODULES) for (const [exported, value] of await exportedTables(name)) walk(value, `${name}.js:${exported}`);
+  const groups = [];
+  for (const [value, paths] of all) {
+    if (paths.length < 2) continue;
+    const listed = first.get(value);
+    groups.push([listed, ...paths.filter((path) => path !== listed)]);
+  }
+  return groups;
 }
 
 /** The table objects `root` reaches, as `[object, path, ...]` in snapshotWorld's row order. */

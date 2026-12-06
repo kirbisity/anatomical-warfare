@@ -1,11 +1,9 @@
 // src/physics/artillery.js (slice C7.5e): guns that stand on the field, served by a crew of men of the battle, and what their shot does.
 // ARTILLERY is ArtilleryTable (tables.Artillery: the source's numbers and expressions, checked by bits in Tools~/golden/fire-guns.mjs).
 // GUN_PROJECTILES (:381), the module's memo, is world.Memo.Artillery.GunProjectiles.
-// The guns' state (world.artillery) is classes of this file, each key in the source literal's order ([JsKeys]). The field census saw
-// world.artillery only null (no corpus fight has a gun: scratchpad needs/c7-5e-fire-guns.md), so World holds it as a JsValue: ArtilleryOf
-// reads an ArtilleryState made here and throws on anything else (an untyped one a probe loaded) until E4 types it. The events a gun raises
-// (cannon, cannonHit, a ball's shot) have keys the census' SimEvent lacks: making one throws. Calls into other slices' code are the
-// placeholders at the end, which throw, for those not ported yet (the ported ones are called directly since I1a).
+// The guns' state (world.artillery) is the census's ArtilleryState, GunPiece and GunBall (E4a typed them), each key in the source literal's
+// order ([JsKeys]); so are the events a gun raises (cannon, cannonHit, a ball's shot). Calls into other slices' code are the placeholders at
+// the end, which throw, for those not ported yet (the ported ones are called directly since I1a).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -42,14 +40,14 @@ namespace Hacs.Sim.Physics
         public ArtilleryTable(double gravity)
         {
             Gravity = gravity;
-            Pieces["folangji"] = new GunPieceSpec(
-                kg: 150 * MingJin, chambers: 5, ballKg: (150.0 / 125) * MingJin, canister: new GunCanisterSpec(50, 0.014, 0.045),
-                velocity: 300, swapSeconds: 8, chargeSeconds: 30, traverse: 0.8, spread: 0.01, muzzleUp: 1, length: 1.6, crew: 2, rounds: 24,
-                canisterWithin: 45, range: 300);
-            Pieces["dajiangjun"] = new GunPieceSpec(
-                kg: 1050 * MingJin, chambers: 3, ballKg: (1050.0 / 125) * MingJin, canister: new GunCanisterSpec(365, ((1050.0 / 125) * MingJin) / 365, 0.05),
-                velocity: 330, swapSeconds: 20, chargeSeconds: 60, traverse: 0.08, spread: 0.008, muzzleUp: 0.9, length: 2, crew: 4, rounds: 12,
-                canisterWithin: 60, range: 600);
+            Pieces["folangji"] = new GunPieceSpec
+            {
+                Kg = 150 * MingJin, Chambers = 5, BallKg = (150.0 / 125) * MingJin, Canister = new GunCanisterSpec { Pellets = 50, PelletKg = 0.014, Cone = 0.045 }, Velocity = 300, SwapSeconds = 8, ChargeSeconds = 30, Traverse = 0.8, Spread = 0.01, MuzzleUp = 1, Length = 1.6, Crew = 2, Rounds = 24, CanisterWithin = 45, Range = 300,
+            };
+            Pieces["dajiangjun"] = new GunPieceSpec
+            {
+                Kg = 1050 * MingJin, Chambers = 3, BallKg = (1050.0 / 125) * MingJin, Canister = new GunCanisterSpec { Pellets = 365, PelletKg = ((1050.0 / 125) * MingJin) / 365, Cone = 0.05 }, Velocity = 330, SwapSeconds = 20, ChargeSeconds = 60, Traverse = 0.08, Spread = 0.008, MuzzleUp = 0.9, Length = 2, Crew = 4, Rounds = 12, CanisterWithin = 60, Range = 600,
+            };
         }
     }
 
@@ -65,61 +63,6 @@ namespace Hacs.Sim.Physics
     {
         public readonly double Kg = 0.025;
         public readonly double Density = 11340;
-    }
-
-    /// <summary>A gun of ARTILLERY.pieces, in its keys' order.</summary>
-    public sealed class GunPieceSpec
-    {
-        public readonly double Kg;
-        public readonly double Chambers;
-        public readonly double BallKg;
-        public readonly GunCanisterSpec Canister;
-        public readonly double Velocity;
-        public readonly double SwapSeconds;
-        public readonly double ChargeSeconds;
-        public readonly double Traverse;
-        public readonly double Spread;
-        public readonly double MuzzleUp;
-        public readonly double Length;
-        public readonly double Crew;
-        public readonly double Rounds;
-        public readonly double CanisterWithin;
-        public readonly double Range;
-
-        public GunPieceSpec(double kg, double chambers, double ballKg, GunCanisterSpec canister, double velocity, double swapSeconds, double chargeSeconds,
-            double traverse, double spread, double muzzleUp, double length, double crew, double rounds, double canisterWithin, double range)
-        {
-            Kg = kg;
-            Chambers = chambers;
-            BallKg = ballKg;
-            Canister = canister;
-            Velocity = velocity;
-            SwapSeconds = swapSeconds;
-            ChargeSeconds = chargeSeconds;
-            Traverse = traverse;
-            Spread = spread;
-            MuzzleUp = muzzleUp;
-            Length = length;
-            Crew = crew;
-            Rounds = rounds;
-            CanisterWithin = canisterWithin;
-            Range = range;
-        }
-    }
-
-    /// <summary>A gun's canister: `{ pellets, pelletKg, cone }`.</summary>
-    public sealed class GunCanisterSpec
-    {
-        public readonly double Pellets;
-        public readonly double PelletKg;
-        public readonly double Cone;
-
-        public GunCanisterSpec(double pellets, double pelletKg, double cone)
-        {
-            Pellets = pellets;
-            PelletKg = pelletKg;
-            Cone = cone;
-        }
     }
 
     /// <summary>A gun as a level orders it (createWorld's `artillery` option: `{ kind, at: [x, z], facing: [dx, dz], arc, crew: [ids], load, corner, rounds }`).</summary>
@@ -139,77 +82,16 @@ namespace Hacs.Sim.Physics
 
     // ---- the guns' state (the census saw world.artillery only null: see the file's head) -----------------------------------------------------
 
-    /// <summary>`world.artillery` (artillery.js:172 `{ pieces, balls }`).</summary>
-    [Engine.JsKeys("pieces,balls")]
-    public sealed partial class ArtilleryState
-    {
-        public List<GunPiece> Pieces;
-        public List<GunBall> Balls;
-    }
-
-    /// <summary>A gun on the field (artillery.js:165-170); `ground` added by gunServe (:294).</summary>
-    [Engine.JsKeys("index,kind,spec,at,facing,arc,bearing,elevation,crew,load,corner,ready,spent,seated,swapping,charging,rounds,mark,markId,pickIn,recoil,shots,hits,kills,firedAt,served,ground")]
-    public sealed partial class GunPiece
-    {
-        public double Index;
-        public string Kind;
-        /// <summary>ARTILLERY.pieces[kind] itself (the table's object).</summary>
-        public GunPieceSpec Spec;
-        public double[] At;
-        public double Facing;
-        public double Arc;
-        public double Bearing;
-        public double Elevation;
-        /// <summary>Fighter ids.</summary>
-        public List<double> Crew;
-        public string Load;
-        public string Corner;
-        public double Ready;
-        public double Spent;
-        public bool Seated;
-        public double Swapping;
-        public double Charging;
-        public double Rounds;
-        /// <summary>A point [x, y, z], or null.</summary>
-        public double[] Mark;
-        /// <summary>A fighter id, or null.</summary>
-        public double? MarkId;
-        public double PickIn;
-        public double Recoil;
-        public double Shots;
-        public double Hits;
-        public double Kills;
-        public double FiredAt;
-        public double Served;
-        [Js(Optional = true)] public double? Ground;
-    }
-
-    /// <summary>A ball in the air (artillery.js:362).</summary>
-    [Engine.JsKeys("x,v,kg,radius,area,projectile,piece,gunner,kind,passed,done,age")]
-    public sealed partial class GunBall
-    {
-        public double[] X;
-        public double[] V;
-        public double Kg;
-        public double Radius;
-        public double Area;
-        /// <summary>GUN_PROJECTILES' object for its gun and load: shared by every ball of them.</summary>
-        public Projectile Projectile;
-        /// <summary>Its gun's index.</summary>
-        public double Piece;
-        /// <summary>The gunner's id.</summary>
-        public double Gunner;
-        public string Kind;
-        /// <summary>What it has gone through: fighter ids (numbers) and `h<horse id>` (strings).</summary>
-        public OrderedSet<JsValue> Passed;
-        public bool Done;
-        public double Age;
-    }
-
-    /// <summary>GUN_PROJECTILES (artillery.js:381): each gun's projectile by `kind:load`. Per world (design 1.5).</summary>
+    /// <summary>
+    /// GUN_PROJECTILES (artillery.js:381): each gun's projectile by `kind:load`. Per world (design 1.5). The source's one object is two here:
+    /// the ballistics Projectile it flies as (GunProjectiles), and the state's ArrowProjectile every ball of it holds (BallProjectiles, by the
+    /// same key); Flights is the Projectile of each ball's ArrowProjectile, by that object (as ShotMemo.Flights is for an arrow's).
+    /// </summary>
     public sealed class ArtilleryMemo
     {
         public readonly OrderedMap<string, Projectile> GunProjectiles = new OrderedMap<string, Projectile>();
+        internal readonly OrderedMap<string, ArrowProjectile> BallProjectiles = new OrderedMap<string, ArrowProjectile>();
+        internal readonly OrderedMap<object, Projectile> Flights = new OrderedMap<object, Projectile>(new ReferenceComparer());
     }
 
     /// <summary>A ball's radius (m) and frontal area (m²): ballShape's `{ radius, area }`.</summary>
@@ -269,7 +151,7 @@ namespace Hacs.Sim.Physics
 
         /// <summary>
         /// The world's guns from a level's `artillery`, or null for none (:157). Each crew man is marked to his gun (`gunCrew`). createWorld
-        /// (physics.js:2515, C7.1's) puts the result on world.artillery (as JsValue.OfObject).
+        /// (physics.js:2515, C7.1's) puts the result on world.artillery.
         /// </summary>
         public static ArtilleryState CreateArtillery(World world, IReadOnlyList<GunOrder> pieces)
         {
@@ -287,7 +169,7 @@ namespace Hacs.Sim.Physics
                 made.Add(new GunPiece
                 {
                     Index = index, Kind = piece.Kind, Spec = spec, At = (double[])piece.At.Clone(), Facing = facing, Arc = piece.Arc ?? Math.PI, Bearing = facing, Elevation = 0,
-                    Crew = crew, Load = piece.Load ?? "auto", Corner = piece.Corner ?? first?.Corner ?? "red",
+                    Crew = crew.ToArray(), Load = piece.Load ?? "auto", Corner = piece.Corner ?? first?.Corner ?? "red",
                     // Chambers charged and waiting, spent ones to charge again, one in the breech (charged) or not.
                     Ready = spec.Chambers - 1, Spent = 0, Seated = true, Swapping = 0, Charging = 0, Rounds = (piece.Rounds ?? spec.Rounds) - spec.Chambers,
                     Mark = null, MarkId = null, PickIn = 0, Recoil = 0, Shots = 0, Hits = 0, Kills = 0, FiredAt = double.NegativeInfinity, Served = 0,
@@ -323,7 +205,7 @@ namespace Hacs.Sim.Physics
         public static List<Fighter> GunCrewAt(World world, GunPiece piece)
         {
             var men = new List<Fighter>();
-            for (int i = 0; i < piece.Crew.Count; i += 1)
+            for (int i = 0; i < piece.Crew.Length; i += 1)
             {
                 Fighter fighter = JsObj.At(world.Fighters, piece.Crew[i]);
                 if (CrewFit(fighter) && JsMath.Hypot(fighter.Root[0] - PostOf(world.Tables, piece, fighter)[0], fighter.Root[1] - PostOf(world.Tables, piece, fighter)[1]) < world.Tables.Artillery.At) men.Add(fighter);
@@ -474,7 +356,7 @@ namespace Hacs.Sim.Physics
         /// <summary>physics.js:5230 `if (world.artillery) stepArtillery(world, dt)`: the Artillery phase, its guard included.</summary>
         public static void Phase(World world, double dt)
         {
-            if (Truthy(world.Artillery)) StepArtillery(world, dt);
+            if (world.Artillery != null) StepArtillery(world, dt);
         }
 
         /// <summary>Each step: every gun served (laid, fired, its chambers swapped and charged), and every ball in the air flown (:284).</summary>
@@ -563,7 +445,7 @@ namespace Hacs.Sim.Physics
             double balls = kind == "canister" ? spec.Canister.Pellets : 1;
             double kg = kind == "canister" ? spec.Canister.PelletKg : spec.BallKg;
             BallSize shape = BallShape(world.Tables, kg);
-            Projectile projectile = GunProjectile(world.Tables, world.Memo, piece, kind);
+            ArrowProjectile projectile = GunBallProjectile(world.Tables, world.Memo, piece, kind);
             ArtilleryState artillery = ArtilleryOf(world);
             for (int k = 0; k < balls; k += 1)
             {
@@ -579,7 +461,11 @@ namespace Hacs.Sim.Physics
             piece.Shots += 1;
             piece.FiredAt = world.Time;
             piece.Recoil = 1;
-            world.Events.Add(CannonEvent(world.Time, piece.Index, piece.Kind, kind, gunner.Id, piece.MarkId, muzzle, Aim(piece.Bearing, piece.Elevation), kind == "canister" ? "fires canister" : "fires a ball"));
+            world.Events.Add(new SimEvent
+            {
+                Time = world.Time, Kind = "cannon", Piece = JsValue.Of(piece.Index), Gun = JsValue.Of(piece.Kind), Load = kind, Attacker = gunner.Id, AimedAt = piece.MarkId, Point = muzzle,
+                Dir = Aim(piece.Bearing, piece.Elevation), Effects = new List<string> { kind == "canister" ? "fires canister" : "fires a ball" },
+            });
             if (EarOf(world)) SoundEvent(world, "shot", muzzle, "matchlock", piece.Kind, gunner.Id);
             // (The horses near it start at it, further off than at a hand gun's: physics/mounted.js startleHorses.)
             Mounted.StartleHorses(world, muzzle, world.Tables.Config.World.Mount.Gunfire.Cannon, gunner);
@@ -607,6 +493,39 @@ namespace Hacs.Sim.Physics
             return projectile;
         }
 
+        /// <summary>
+        /// The same GUN_PROJECTILES object as the state holds it (a ball's `projectile`, `{ kg, area, velocity, curve: 'sphere' }`): one for each
+        /// `kind:load`, as GunProjectile's, and flown as that one (GunFlight).
+        /// </summary>
+        private static ArrowProjectile GunBallProjectile(Tables t, MemoTables memo, GunPiece piece, string kind)
+        {
+            Projectile flight = GunProjectile(t, memo, piece, kind);
+            OrderedMap<string, ArrowProjectile> held = memo.Artillery.BallProjectiles;
+            string key = piece.Kind + ":" + kind;
+            if (!held.TryGetValue(key, out ArrowProjectile projectile) || projectile == null)
+            {
+                held[key] = projectile = new ArrowProjectile { Kg = flight.Kg, Area = flight.Area, Velocity = flight.Velocity, Curve = JsValue.Of(flight.Curve) };
+                memo.Artillery.Flights[projectile] = flight;
+            }
+            return projectile;
+        }
+
+        /// <summary>
+        /// The ballistics Projectile a ball's `projectile` flies as (the source hands that very object to flightStep): GUN_PROJECTILES' own for
+        /// one made here; for one a world was loaded with, one made from its keys, kept by the object.
+        /// </summary>
+        private static Projectile GunFlight(MemoTables memo, ArrowProjectile projectile)
+        {
+            if (memo.Artillery.Flights.TryGetValue(projectile, out Projectile made)) return made;
+            made = new Projectile
+            {
+                Kg = projectile.Kg, Area = projectile.Area, Velocity = projectile.Velocity, Calibre = projectile.Calibre,
+                Curve = projectile.Curve.Kind == JsKind.String ? projectile.Curve.Text : null, CurveCd = projectile.Curve.Kind == JsKind.Number ? projectile.Curve.Number : (double?)null,
+            };
+            memo.Artillery.Flights[projectile] = made;
+            return made;
+        }
+
         // ---- :384 gunFlyBalls ----------------------------------------------------------------------------------------------------------------
 
         /// <summary>A thing a ball meets on its way this step: its share of the way and what it is.</summary>
@@ -628,7 +547,7 @@ namespace Hacs.Sim.Physics
                 if (ball.Done) continue;
                 ball.Age += dt;
                 // The air's drag (dv = −(ρ Cd A / 2m) v² dt, Cd the sphere's at its Mach number) and gravity: physics/ballistics.js.
-                Ballistics.FlightStep(world.Tables.Ballistics, ball.Projectile, ball.V, dt);
+                Ballistics.FlightStep(world.Tables.Ballistics, GunFlight(world.Memo, ball.Projectile), ball.V, dt);
                 double[] from = ball.X;
                 double[] to = V3.Add(ball.X, V3.Scale(ball.V, dt));
                 // What it meets on the way, one thing at a time (a man, then the man behind him, all in this step's flight).
@@ -656,7 +575,7 @@ namespace Hacs.Sim.Physics
                         if (screen.Stops)
                         {
                             ball.Done = true;
-                            world.Events.Add(CannonHitEvent(world.Time, ball.Piece, "works", at, "into the wall"));
+                            world.Events.Add(new SimEvent { Time = world.Time, Kind = "cannonHit", Piece = JsValue.Of(ball.Piece), Target = JsValue.Of("works"), Point = at, Effects = new List<string> { "into the wall" } });
                         }
                         else ball.V = V3.Scale(ball.V, JsMath.Sqrt(screen.Left / joules));
                     }
@@ -815,7 +734,12 @@ namespace Hacs.Sim.Physics
                 Energy = joules, Lethal = Scaled(matchlock.Lethal, share), Bleed = Scaled(matchlock.Bleed, share), LimbBreak = 1, Impulse = ball.Kg * (speedBefore - speedAfter),
                 KilledBy = ball.Kind == "canister" ? "cut down by canister" : "struck by a cannon ball",
             };
-            SimEvent ev = GunShotEvent(world.Time, gunner.Id, victim.Id, piece.Kind, ball.Kind, (double[])ball.X.Clone(), at, key, V3.Scale(V3.Normalize(ball.V), -1), joules, loss.Left, armour, body.Path, left / Js.Max(1e-9, joules));
+            var ev = new SimEvent
+            {
+                Time = world.Time, Kind = "shot", Attacker = gunner.Id, Defender = victim.Id, Weapon = piece.Kind, Gun = JsValue.True, Load = ball.Kind, From = (double[])ball.X.Clone(), To = at,
+                Target = JsValue.Of(key), Point = at, Normal = V3.Scale(V3.Normalize(ball.V), -1), Harm = 0, Energy = joules, Deposited = loss.Left, ArmourTook = armour, Path = body.Path,
+                Kept = left / Js.Max(1e-9, joules), Effects = new List<string>(),
+            };
             world.Events.Add(ev);
             bool wasUp = victim.State != FighterStates.Out;
             Ranged.BulletHit(world, gunner, new PathHit { Fighter = victim, Capsule = body.Part, Target = key, Throat = false, Point = at, OffAxis = body.OffAxis, Along = body.AlongPart }, V3.Normalize(AnyNonZero(ball.V) ? ball.V : new double[] { 1, 0, 0 }), ev, shot);
@@ -872,68 +796,27 @@ namespace Hacs.Sim.Physics
         // ---- the source's small reads ----------------------------------------------------------------------------------------------------------
 
         /// <summary>`list.indexOf(id)` over a list of ids.</summary>
-        private static double IndexOf(List<double> ids, double id)
+        private static double IndexOf(double[] ids, double id)
         {
-            for (int i = 0; i < ids.Count; i += 1) if (ids[i] == id) return i;
+            for (int i = 0; i < ids.Length; i += 1) if (ids[i] == id) return i;
             return -1;
         }
 
-        /// <summary>JS truthiness of a JsValue.</summary>
-        private static bool Truthy(JsValue v)
-        {
-            switch (v.Kind)
-            {
-                case JsKind.Bool: return v.Number != 0;
-                case JsKind.Number: return v.Number != 0 && !double.IsNaN(v.Number);
-                case JsKind.String: return v.Text.Length > 0;
-                case JsKind.Object:
-                case JsKind.Function: return true;
-                default: return false;
-            }
-        }
+        // ---- the state's keys (E4a typed them: world.artillery, fighter.gunCrew, the gun's events; horse.spec a breed's own object) -------------
 
-        // ---- the census' gaps: typed accessors over the engine types (scratchpad needs/c7-5e-fire-guns.md; E4 declares the fields) ----------
+        /// <summary>`world.artillery`: the guns (CreateArtillery's), or null for none.</summary>
+        public static ArtilleryState ArtilleryOf(World world) => world.Artillery;
 
-        private static NotPortedException CensusNeed(string what) => new NotPortedException("census: " + what + " (E4; needs/c7-5e-fire-guns.md)");
+        /// <summary>`fighter.gunCrew`: his gun's index, or absent.</summary>
+        public static double? GunCrewOf(Fighter fighter) => fighter.GunCrew;
 
-        /// <summary>`world.artillery` (JsValue: the census saw it null only): an ArtilleryState made here (CreateArtillery), or null.</summary>
-        public static ArtilleryState ArtilleryOf(World world)
-        {
-            JsValue value = world.Artillery;
-            if (value.IsNullish) return null;
-            if (value.Object is ArtilleryState artillery) return artillery;
-            throw CensusNeed("world.artillery held untyped, ArtilleryState (artillery.js:172)");
-        }
+        private static void SetGunCrew(Fighter fighter, double index) => fighter.GunCrew = index;
 
-        /// <summary>`fighter.gunCrew` (JsValue: the census saw it undefined only): his gun's index, or absent.</summary>
-        public static double? GunCrewOf(Fighter fighter)
-        {
-            JsValue value = fighter.GunCrew;
-            if (value.IsNullish) return null;
-            if (value.Kind == JsKind.Number) return value.Number;
-            throw CensusNeed("fighter.gunCrew held a " + value.Kind + " (artillery.js:163: a number)");
-        }
+        /// <summary>`world.ear` (audio/log.js's: a world being listened to).</summary>
+        private static bool EarOf(World world) => world.Ear != null;
 
-        private static void SetGunCrew(Fighter fighter, double index) => fighter.GunCrew = JsValue.Of(index);
-
-        /// <summary>`world.ear` (audio/log.js's): no World field, so never set.</summary>
-        private static bool EarOf(World world) => false;
-
-        /// <summary>`horse.spec?.machine` (:544): the census' Spec has no `machine` (a robot dog's: E4 item 3).</summary>
-        private static bool HorseMachine(Horse horse) => false;
-
-        /// <summary>The `cannon` event (:369): `gun`, `load` and `dir` are no SimEvent field, and its `piece` is a number where the census typed a string.</summary>
-        private static SimEvent CannonEvent(double time, double piece, string gun, string load, double attacker, double? aimedAt, double[] point, double[] dir, string effect) =>
-            throw CensusNeed("SimEvent `cannon` (artillery.js:369): keys gun, load, dir; piece a number; aimedAt; its key order");
-
-        /// <summary>The `cannonHit` event (:411): its `piece` is a number where the census typed a string; its key order.</summary>
-        private static SimEvent CannonHitEvent(double time, double piece, string target, double[] point, string effect) =>
-            throw CensusNeed("SimEvent `cannonHit` (artillery.js:411): piece a number; its key order");
-
-        /// <summary>A gun's `shot` event (:517): `gun` is true here (a string in `cannon`), and `deposited`, `armourTook`, `path` are no SimEvent field.</summary>
-        private static SimEvent GunShotEvent(double time, double attacker, double defender, string weapon, string load, double[] from, double[] to, string target,
-            double[] normal, double energy, double deposited, double armourTook, double path, double kept) =>
-            throw CensusNeed("SimEvent `shot` by a gun (artillery.js:517): keys gun (true), load, deposited, armourTook, path; its key order");
+        /// <summary>`horse.spec?.machine` (:544): a robot dog's (RobotDogs' `machine`); a horse breed has none.</summary>
+        private static bool HorseMachine(Horse horse) => (horse.Spec as RobotDog)?.Machine == true;
 
         // ---- placeholders: other slices' code (the lead swaps in the real calls at integration) ----------------------------------------------
 

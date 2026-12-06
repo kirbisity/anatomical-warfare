@@ -26,13 +26,13 @@ namespace Hacs.Sim.Physics
         // ---- heard (:780-804) ---------------------------------------------------------------------------------------------------------------
 
         /// <summary>:784 hoofBeats: each hoof that came down this substep, heard where it is (only under `world.ear`).</summary>
-        private static void HoofBeats(World world, Horse horse, Gait gait, double before)
+        private static void HoofBeats(World world, Horse horse, DogGait gait, double before)
         {
             Tables t = world.Tables;
-            List<Leg> legs = t.HorseShape.Legs;
-            for (int i = 0; i < legs.Count; i++)
+            DogLeg[] legs = t.HorseShape.Legs;
+            for (int i = 0; i < legs.Length; i++)
             {
-                Leg leg = legs[i];
+                DogLeg leg = legs[i];
                 double phase = PhaseOf(gait.Phase, leg.Key);
                 if ((horse.Stride + phase) % 1 >= (before + phase) % 1) continue;
                 double[] hoof = LegHoof(horse.Legs, leg.Key);
@@ -641,7 +641,7 @@ namespace Hacs.Sim.Physics
             fighter.Mount = horse;
             fighter.Yaw = horse.Yaw;
             fighter.Running = false;
-            fighter.RunMode = JsValue.False;
+            fighter.RunMode = false;
             SeatRider(world, fighter, 1.0 / 60, true);
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "mounted", Fighter = fighter.Id, Horse = horse.Id, Effects = new List<string> { "swings up into the saddle" } });
             return true;

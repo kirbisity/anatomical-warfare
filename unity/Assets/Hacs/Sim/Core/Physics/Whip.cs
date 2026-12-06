@@ -1,8 +1,7 @@
 // src/physics/whip.js (slice C7.5c): the whip's thong (WHIP), a rope of links hung from the end of the handle, stepped with the bodies
 // (Verlet, links of fixed length, drag, the floor); its tip striking a man lashes him. stepWhips is the substep's `whips` phase
 // (physics.js:5164). weapon.rope `{ x, prev, mass, inverse (Float64Array), linkLength, count, lashed (Map id → time), stroke, strokeLanded }`
-// and fighter.pain `{ t, key }` are records the census left untyped (JsValue, ShotJs): a rope the codec loaded holds its typed arrays as
-// double[] and its Map as OrderedMap<JsValue, JsValue>, as makeRope makes them here.
+// and fighter.pain `{ t, key }` are the census's Rope and Pain (E4a typed them).
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -12,12 +11,8 @@ namespace Hacs.Sim.Physics
 {
     public static class Whip
     {
-        private static double[] Floats(JsValue rope, string key) => (double[])Get(rope, key).Object;
-
-        private static OrderedMap<JsValue, JsValue> Lashed(JsValue rope) => (OrderedMap<JsValue, JsValue>)Get(rope, "lashed").Object;
-
         /// <summary>A thong hung from the handle's end, straight down off it, at rest.</summary>
-        private static JsValue MakeRope(Weapon weapon, WeaponRope spec)
+        private static Rope MakeRope(Weapon weapon, WeaponRope spec)
         {
             int count = (int)(spec.Links + 1);
             double linkLength = spec.Length / spec.Links;
@@ -45,8 +40,7 @@ namespace Hacs.Sim.Physics
                 x[index * 3 + 2] = at[2];
             }
             var prev = (double[])x.Clone();
-            return NewRecord(("x", JsValue.OfObject(x)), ("prev", JsValue.OfObject(prev)), ("mass", JsValue.OfObject(mass)), ("inverse", JsValue.OfObject(inverse)),
-                ("linkLength", JsValue.Of(linkLength)), ("count", JsValue.Of(count)), ("lashed", JsValue.OfObject(new OrderedMap<JsValue, JsValue>())));
+            return new Rope { X = x, Prev = prev, Mass = mass, Inverse = inverse, LinkLength = linkLength, Count = count, Lashed = new OrderedMap<double, double>() };
         }
 
         /// <summary>Step every whip's thong `h` s: the root on the handle's end, the rest free (physics.js:5164, the substep's `whips` phase).</summary>
@@ -59,13 +53,12 @@ namespace Hacs.Sim.Physics
                 Weapon weapon = fighter.Weapon;
                 if (weapon == null || !weapon.Held || weapon.Spec.Rope == null) continue;
                 WeaponRope spec = weapon.Spec.Rope;
-                if (weapon.Rope.IsNullish) weapon.Rope = MakeRope(weapon, spec);
-                JsValue rope = weapon.Rope;
-                double[] x = Floats(rope, "x");
-                double[] prev = Floats(rope, "prev");
-                double[] inverse = Floats(rope, "inverse");
-                double linkLength = Num(rope, "linkLength");
-                int count = (int)Num(rope, "count");
+                Rope rope = weapon.Rope ?? (weapon.Rope = MakeRope(weapon, spec));
+                double[] x = rope.X;
+                double[] prev = rope.Prev;
+                double[] inverse = rope.Inverse;
+                double linkLength = rope.LinkLength;
+                int count = (int)rope.Count;
                 double keep = JsMath.Exp(-spec.Drag * h);
                 for (int index = 1; index < count; index += 1)
                 {
@@ -120,19 +113,17 @@ namespace Hacs.Sim.Physics
         /// The man a whip stroke is thrown at, while its tip is still to land on him: the stroke under way (`laid`: the tip being laid on him, from
         /// `WHIP.home.from` s before the arm's drive ends), its man an enemy on his feet, not yet lashed by it.
         /// </summary>
-        private static Fighter StrokeMan(World world, Fighter fighter, JsValue rope, bool laid = true)
+        private static Fighter StrokeMan(World world, Fighter fighter, Rope rope, bool laid = true)
         {
             Punch punch = fighter.Punch;
-            // (`punch.target === null`: the census holds a number there always, and a punch with a null target does not load: ShotCensusTests.
-            // When E3 makes Punch.Target nullable, the test goes here.)
-            if (punch == null || punch.Spec.Path != "blade" || ShotPending.BladeFor(fighter, punch.Spec) != fighter.Weapon) return null;
-            if (Get(rope, "stroke").Object != punch)
+            if (punch == null || punch.Spec.Path != "blade" || ShotPending.BladeFor(fighter, punch.Spec) != fighter.Weapon || punch.Target == null) return null;
+            if (!ReferenceEquals(rope.Stroke, punch))
             {
-                Set(rope, "stroke", JsValue.OfObject(punch));
-                Set(rope, "strokeLanded", JsValue.False);
+                rope.Stroke = punch;
+                rope.StrokeLanded = false;
             }
-            Fighter man = FighterAt(world, punch.Target);
-            if (Truthy(Get(rope, "strokeLanded")) || man == null || man.State == "out" || man.Corner == fighter.Corner) return null;
+            Fighter man = FighterAt(world, U(punch.Target));
+            if (rope.StrokeLanded == true || man == null || man.State == "out" || man.Corner == fighter.Corner) return null;
             if ((laid && punch.T < U(punch.Spec.ExtendUntil) - world.Tables.Weapons.Whip.Home.From) || punch.T > U(punch.Spec.Duration)) return null;
             return man;
         }
@@ -141,14 +132,14 @@ namespace Hacs.Sim.Physics
         /// A stroke at a man: its tip goes at the place it is thrown at on him, at the crack's speed or its own if faster, as far as the thong reaches
         /// from the handle. True while it is so driven (the tip then leads: the rest of the thong follows it).
         /// </summary>
-        private static bool HomeTip(World world, Fighter fighter, JsValue rope, WeaponRope spec, double h)
+        private static bool HomeTip(World world, Fighter fighter, Rope rope, WeaponRope spec, double h)
         {
             WeaponRopeHome home = world.Tables.Weapons.Whip.Home;
             Fighter man = StrokeMan(world, fighter, rope);
             if (man == null) return false;
-            double[] x = Floats(rope, "x");
-            double[] prev = Floats(rope, "prev");
-            int count = (int)Num(rope, "count");
+            double[] x = rope.X;
+            double[] prev = rope.Prev;
+            int count = (int)rope.Count;
             int at = (count - 1) * 3;
             double[] from = { prev[at], prev[at + 1], prev[at + 2] };
             double[] root = fighter.Weapon.Tip;
@@ -177,7 +168,7 @@ namespace Hacs.Sim.Physics
         {
             Weapon weapon = fighter.Weapon;
             Punch punch = fighter.Punch;
-            if (weapon == null || !weapon.Held || weapon.Spec.Rope == null || !Truthy(weapon.Rope) || punch == null || punch.T < U(punch.Spec.Windup)) return null;
+            if (weapon == null || !weapon.Held || weapon.Spec.Rope == null || weapon.Rope == null || punch == null || punch.T < U(punch.Spec.Windup)) return null;
             Fighter man = StrokeMan(world, fighter, weapon.Rope, false);
             if (man == null) return null;
             WeaponRopeHome home = world.Tables.Weapons.Whip.Home;
@@ -193,13 +184,13 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>The tip's last links, moving fast enough, into a man of the other side (or his shield).</summary>
-        private static void Lash(World world, Fighter fighter, JsValue rope, WeaponRope spec, double h)
+        private static void Lash(World world, Fighter fighter, Rope rope, WeaponRope spec, double h)
         {
-            double[] x = Floats(rope, "x");
-            double[] prev = Floats(rope, "prev");
-            double[] mass = Floats(rope, "mass");
-            int count = (int)Num(rope, "count");
-            OrderedMap<JsValue, JsValue> lashed = Lashed(rope);
+            double[] x = rope.X;
+            double[] prev = rope.Prev;
+            double[] mass = rope.Mass;
+            int count = (int)rope.Count;
+            OrderedMap<double, double> lashed = rope.Lashed;
             double reach = U(fighter.Weapon.Spec.Reach) + 1.5;
             double[] hips = ShotPending.Point(fighter.X, P.Pelvis);
             for (int index = count - (int)spec.TipLinks; index < count; index += 1)
@@ -215,8 +206,7 @@ namespace Hacs.Sim.Physics
                     if (other.Corner == fighter.Corner || other.State == "out") continue;
                     if (JsMath.Hypot(other.X[P.Pelvis * 3] - hips[0], other.X[P.Pelvis * 3 + 2] - hips[2]) > reach) continue;
                     // One lash to a man each stroke.
-                    JsValue was = lashed.TryGetValue(JsValue.Of(other.Id), out JsValue held) ? held : JsValue.Undefined;
-                    if (world.Time - (was.Kind == JsKind.Number ? was.Number : double.NegativeInfinity) < 0.4) continue;
+                    if (world.Time - (lashed.TryGetValue(other.Id, out double was) ? was : double.NegativeInfinity) < 0.4) continue;
                     if (other.Shield != null)
                     {
                         ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, other);
@@ -226,8 +216,8 @@ namespace Hacs.Sim.Physics
                         double[] crossing = System.Math.Abs(after) < 0.05 ? to : before * after < 0 ? V3.Lerp(from, to, before / (before - after)) : null;
                         if (crossing != null && V3.Length(V3.Sub(crossing, disc.Centre)) < U(disc.Radius))
                         {
-                            lashed[JsValue.Of(other.Id)] = JsValue.Of(world.Time);
-                            Set(rope, "strokeLanded", JsValue.True);
+                            lashed[other.Id] = world.Time;
+                            rope.StrokeLanded = true;
                             double tipKg = 0;
                             for (int link = count - (int)spec.TipLinks; link < count; link += 1) tipKg += mass[link];
                             // The thong's momentum into the board: the shield arm gives a little to it (lashHit's push, onto the arm that holds it).
@@ -250,8 +240,8 @@ namespace Hacs.Sim.Physics
                         double[][] ends = Capsules.CapsuleEnds(other, capsule);
                         Closest meet = Contacts.ClosestBetween(from, to, ends[0], ends[1]);
                         if (V3.Length(V3.Sub(meet.OnFirst, meet.OnSecond)) > capsule.Radius + 0.01) continue;
-                        lashed[JsValue.Of(other.Id)] = JsValue.Of(world.Time);
-                        Set(rope, "strokeLanded", JsValue.True);
+                        lashed[other.Id] = world.Time;
+                        rope.StrokeLanded = true;
                         // What strikes: the tip's last links.
                         double tipKg = 0;
                         for (int link = count - (int)spec.TipLinks; link < count; link += 1) tipKg += mass[link];
@@ -306,14 +296,14 @@ namespace Hacs.Sim.Physics
             world.Events.Add(@event);
             // The pain: likelier to put him on his knees the harder it was; short of that, he reels from it.
             double chance = Js.Max(0, Js.Min(0.9, (through - spec.PainFrom) / (spec.PainSure - spec.PainFrom)));
-            if (defender.State == "up" && !Truthy(defender.Pain) && world.Rng.Next() < chance) StartPain(world, defender, key);
+            if (defender.State == "up" && defender.Pain == null && world.Rng.Next() < chance) StartPain(world, defender, key);
             else if (through > spec.PainFrom * spec.StaggerFrom) Knocks.Stagger(world, defender, spec.StaggerSeverity + spec.StaggerPerPain * (through / spec.PainFrom), @event, true);
         }
 
         /// <summary>Down on his knees with the pain, a hand to where it struck; he will get up (WHIP.kneelSeconds, riseSeconds).</summary>
         public static void StartPain(World world, Fighter fighter, string key)
         {
-            fighter.Pain = NewRecord(("t", JsValue.Of(0)), ("key", JsValue.Of(key)));
+            fighter.Pain = new Pain { T = 0, Key = key };
             fighter.Punch = null;
             fighter.Defence = null;
             fighter.Rush = null;
@@ -324,10 +314,10 @@ namespace Hacs.Sim.Physics
         /// <summary>How far down on his knees he is (0..1): down quickly, up again after a while; 0 once he is up.</summary>
         public static double PainShare(Tables t, Fighter fighter)
         {
-            JsValue pain = fighter.Pain;
-            if (!Truthy(pain)) return 0;
+            Pain pain = fighter.Pain;
+            if (pain == null) return 0;
             WeaponRope spec = t.Weapons.Whip;
-            double time = Num(pain, "t");
+            double time = pain.T;
             if (time < spec.KneelSeconds) return Js.Min(1, time / 0.25);
             return Js.Max(0, 1 - (time - spec.KneelSeconds) / spec.RiseSeconds);
         }

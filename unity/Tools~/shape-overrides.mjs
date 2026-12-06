@@ -38,6 +38,40 @@ export const NAMES = {
   'engine.ai.headcount': 'Headcount',
   'world.fearMap.map': 'FearMap',
   'world.fighters[].mount': 'Horse',
+  // E4a: names a wider corpus would move (a class first met at another place now), kept as the port knows them.
+  'world.fighters[].body.gear.cover': 'Cover',
+  'world.fighters[].armourWear.pieces<>': 'Piece',
+  'world.siegeLadders[].piece': 'Wall', // fieldworks.js compileWorks' wall piece: fighters[].alongWall.wall, worksState.closed[], a ladder's `piece`
+  'world.arena.works.walls[]': 'WorksWall', // the works spec's wall (story/ground/walls.js)
+  'world.siegeLadders[].piece.cover': 'WallCover',
+  'world.fighters[].capsuleCache.list[]': 'CapsuleCacheList', // (with capsuleCache.shoulders, MERGE)
+  // E4a: the names the physics slices gave their stand-ins for these kinds (C7.3a, C7.5a, C7.5c, C7.5d, C7.5e), so a merge drops the stand-in.
+  'world.fighters[].jump': 'JumpState',
+  // jump.js jumpOf's and jumpLanding's results: C3b's Physics/Jump.cs JumpModel and JumpLandingResult are of these kinds, but are not
+  // codec-shaped (no [JsKeys], not partial; JumpModel lacks `blocked`): generated here until C3b's are, then OWNED_ELSEWHERE by Jump.cs.
+  'world.fighters[].jump.model': 'JumpTry',
+  'world.fighters[].jump.landing': 'JumpLanding',
+  'world.fighters[].diveRoll': 'DiveRollState',
+  'world.fighters[].diveRoll.model': 'DiveRollModel',
+  'world.fighters[].diveRoll.model.capacity': 'DiveRollCapacity',
+  'world.fighters[].nausea': 'NauseaState',
+  'world.nets[]': 'NetInFlight',
+  'world.siegeLadders[]': 'SiegeLadder',
+  'world.fighters[].climbing': 'LadderClimb',
+  'world.fighters[].caught': 'BrushHold',
+  'world.arena.works.ladders[]': 'WorksLadder',
+  'world.horses[].legs<>': 'HorseLeg',
+  'world.flame': 'FlameState',
+  'world.flame.blobs[]': 'FlameBlob',
+  'world.flame.patches[]': 'FirePatch',
+  'world.flame.valves<>': 'FlameValve',
+  'world.fighters[].burning': 'ManBurning',
+  'world.fighters[].carriesLight': 'CarriedLight',
+  'world.artillery': 'ArtilleryState',
+  'world.artillery.pieces[]': 'GunPiece',
+  'world.artillery.balls[]': 'GunBall',
+  'world.artillery.pieces[].spec': 'GunPieceSpec', // ARTILLERY.pieces[kind] (artillery.js), the table object: no table generator types it yet
+  'world.artillery.pieces[].spec.canister': 'GunCanisterSpec',
 };
 
 /**
@@ -45,8 +79,10 @@ export const NAMES = {
  * null writes `{u:1}` (Undefined), so a C#-made object says what the JS one does.
  */
 export const UNDEFINED = {
+  'world.fighters[].jump.over': 'physics.js:4703 startJump `over: leap ? leap.over : undefined` (the corpus saw leaps only)',
   'world.fighters[].weapon.handling': 'weapons.js:2721 createWeapon sets `handling: undefined` (armFighter then sets it)',
   'world.debris[].wear.build.shaftRadius': 'weapons.js:1744 buildOf: `own.shaftRadius ?? spec.radius`, undefined for a spec with neither',
+  'world.fighters[].goTo': 'tableduel.js:228 keepTable writes `fighter.goTo = undefined` (a man held at the table; artillery.js:221 serveGun writes null)',
 };
 
 /**
@@ -58,6 +94,29 @@ export const KEY_ORDERS = {
   'world.events[]': 'kind',
 };
 
+/**
+ * E4a: the key orders of event kinds no corpus fight makes, from the source's literal (`[order, where]`; a key marked `:u` the literal can
+ * write undefined, `:n` null), after the census' own orders of the class ([JsKeyOrders]): a C#-made event of the kind then writes the
+ * source's order, not the declaration's. COMPILE-ONLY: no recorded event checks them (shape.json review.addedKeyOrders). The generator
+ * fails once the census sees one (drop it then).
+ */
+export const ADDED_KEY_ORDERS = {
+  'world.events[]': {
+    throwFailed: [['time,kind,attacker,defender,effects', 'physics/grappling.js:357']],
+    sprawl: [['time,kind,attacker,defender,effects', 'physics/grappling.js:432']],
+    takedownFailed: [['time,kind,attacker,defender,effects', 'physics/grappling.js:439']],
+    quiverEmpty: [['time,kind,fighter,weapon,effects', 'physics/ranged.js:486 (the kind `quiverEmpty` for a bow, else `ammoEmpty`)']],
+    resupplied: [['time,kind,fighter,effects', 'physics/ranged.js:500; riding.js:996']],
+    hangfire: [['time,kind,fighter,effects', 'physics/ranged.js:1118']],
+    fragment: [['time,kind,attacker:u,defender,weapon,from,to,target,point,normal,harm,effects', 'physics/throwable.js:289 (`attacker: owner?.id`)']],
+    smothered: [['time,kind,fighter,attacker,point,effects', 'physics/fieldworks.js:903']],
+    cannonHit: [['time,kind,piece,target,point,effects', 'physics/artillery.js:411']],
+    alight: [['time,kind,fighter,attacker,effects', 'physics/flame.js:460']],
+    blocked: [['time,kind,attacker,defender,weapon,target,speed,impulse,transferred,force,headDeltaV,point,normal,effects', 'physics/whip.js:183 (the lash on a shield)']],
+    armourFell: [['time,kind,fighter,piece,construction,debris,point:u,effects', 'physics/armourwear.js:314 dropArmourPiece (`point: place?.point`)']],
+  },
+};
+
 /** The C# files each table generator writes (read back by owned.mjs for OWNED_ELSEWHERE's types and its subset check). */
 export const OWNER_FILES = {
   'gen-weapons.mjs': ['Gear/WeaponsTables.g.cs'],
@@ -67,6 +126,8 @@ export const OWNER_FILES = {
   'gen-body.mjs': ['Body/BodyTables.g.cs', 'Body/BodyInputs.cs'],
   'gen-pose.mjs': ['Body/PoseTables.g.cs'],
   'gen-moves.mjs': ['MovesTypes.g.cs'],
+  'gen-horses.mjs': ['Horses/HorsesTables.g.cs'],
+  'gen-robotdogs.mjs': ['Horses/RobotDogsTables.g.cs'],
   // Not a generator: C3a's hand-written terrain (TerrainData, Solid, the SolidShape enum held as its JS string).
   'Physics/Terrain.cs (C3a)': ['Physics/Terrain.cs'],
 };
@@ -99,6 +160,59 @@ export const OWNED_ELSEWHERE = {
   'world.fighters[].body.gear.assist': { like: 'OutfitSpec.assist', generator: 'gen-outfits.mjs', why: 'outfits.js:4535 `spec.assist ?? null`' },
   // E2: one type for the terrain kind, C3a's, which memo.groundPlans is keyed by (EngineState.cs); world.groundFields<>.plan.terrain is the same object.
   'world.arena.terrain': { type: 'TerrainData', generator: 'Physics/Terrain.cs (C3a)', why: 'physics/terrain.js:184 createTerrain; groundplan.js:73 keys its plans by it' },
+  // E4a: a horse's breed is the table's own object (mounted.js:121, :136 createHorse `spec: breed`, horses.js breedOf): a HORSES row or a
+  // ROBOT_DOGS row, two tables of one kind ("a breed"), so two generated classes behind one face (Horses/HorsesTypes.cs IBreed). `of`: the
+  // classes, in [JsAny] order (the codec makes a row as the first that binds every key: a HORSES row's keys are all a RobotDog's).
+  'world.horses[].spec': { type: 'IBreed', of: ['HorseBreed', 'RobotDog'], generator: 'gen-horses.mjs, gen-robotdogs.mjs', why: 'mounted.js:121, :136 createHorse `spec: breed` (HORSES[key] or ROBOT_DOGS[key])' },
+  // mounted.js:136 `gaits: breed.gaits ?? GAITS`: a robot dog's are its breed's own array (RobotDog.gaits), so the kind is gen-robotdogs';
+  // mounted.js's GAITS is of it (every key a DogGait's; no generator reads mounted.js's tables yet: E4b records their identity).
+  // mounted.js:136 `shape: breed.shape ?? HORSE_SHAPE`: a robot dog's shape is its breed's own (RobotDog.shape), a horse's mounted.js's
+  // HORSE_SHAPE: one class holds both (the E4a merge onto the pilot): gen-robotdogs.mjs declares DogShape's `brain` from HORSE_SHAPE's
+  // (samples), and gen-mounted.mjs reads HORSE_SHAPE and GAITS into those classes (Engine/MountedTables.g.cs).
+  'world.horses[].shape': { like: 'RobotDog.shape', generator: 'gen-robotdogs.mjs', why: 'mounted.js:136 `breed.shape ?? HORSE_SHAPE` (a DogShape, or HORSE_SHAPE read as one: gen-mounted.mjs)' },
+  'world.horses[].gaits': { like: 'RobotDog.gaits', generator: 'gen-robotdogs.mjs', why: 'mounted.js:136 `breed.gaits ?? GAITS`' },
+};
+
+/**
+ * E4a: places whose C# type no owner gives one class for (two tables of one kind that no generator reads together): the type, and why.
+ * The place's census class is still checked against its owners where they reach it.
+ */
+export const PLACE_TYPES = {
+  // The E4a merge onto the pilot: the census saw numbers only; the source starts them null or leaves them out (C7.5d's reads):
+  'world.fighters[].ladderQueue.ladder': { type: 'double?', why: 'physics/ladders.js:825 `fighter.ladderQueue ??= { ladder: null, lane: null, ... }` (ladderJoin sets it)' },
+  'world.arena.works.ladders[].base': { type: 'double?', why: 'physics/ladders.js:222-223 `ladder.base ?? 0` (a works spec may leave it out)' },
+  'world.arena.works.ladders[].run': { type: 'double?', why: 'physics/ladders.js:221 `ladder.run ?? 0.3` (a works spec may leave it out)' },
+  // The census saw these only empty or undefined; the source says what they hold (C7.5d, C7.3a):
+  'world.worksState.broken': { type: 'OrderedSet<double>', why: 'fieldworks.js:302-331 a Set of the stake ids broken (numbers)' },
+  'world.fighters[].landBruise': { type: 'Sided<double>', why: 'physics.js:5001 `fighter.landBruise ??= { l: 0, r: 0 }`, :4770-4778 `= undefined` when healed' },
+  // The census saw a man's id only; a blow at no man holds null (C7.5c: whip.js:93 and physics.js:2898 test `punch.target === null`):
+  'world.fighters[].punch.target': { type: 'double?', why: 'physics.js:3012 throwPunch `target: target?.id ?? null`' },
+  'world.fighters[].punch.with.target': { type: 'double?', why: 'physics.js:3045 the second blade\'s `target: target?.id ?? null`' },
+  // The census saw a man's id or undefined; the readers test `!== undefined`, so a null held there counts as holding (tableduel.js:160;
+  // FireGunsGoldenTests' case `{ holding: null }`): undefined, null and a number told apart.
+  'world.fighters[].holding': { type: 'JsValue', why: 'tableduel.js:160 `fighter.holding !== undefined` (null counts); brush.js:96, :156 write an id or undefined' },
+  // The census saw men's ids only; a ball through a horse adds `h<id>` (C7.5e): one Set of both kinds, keyed as JS does (JsValue: SameValueZero).
+  'world.artillery.balls[].passed': { type: 'OrderedSet<JsValue>', why: 'physics/artillery.js:497 `ball.passed.add(victim.id)`, :527 `ball.passed.add(`h${hit.horse.id}`)`' },
+};
+
+/**
+ * E4a: what the census saw at an OWNED_ELSEWHERE place that the owner's type does not hold yet (the owner's generator must declare it; not
+ * this generator's to type), by the subset check's path, and why. Reviewed, so the check does not fail on them; listed in shape.json
+ * review.ownerGaps. The codec throws on such a key in a record (no field binds it), naming the place. A listed path the census no longer
+ * shows failing (the owner declared it) fails the run until taken out.
+ */
+const BODY_INPUTS_GAP = 'a preset or cast input the E4a corpus first reaches (levels, story casts, the order ranks): gen-body.mjs (BodyInputs, BodyLook) declares it';
+export const OWNER_GAPS = {
+  'world.fighters[].body.inputs.look.hairNatural': BODY_INPUTS_GAP,
+  'world.fighters[].body.inputs.look.faceId': BODY_INPUTS_GAP,
+  'world.fighters[].body.inputs.facialHair': BODY_INPUTS_GAP,
+  'world.fighters[].body.inputs.pod': `${BODY_INPUTS_GAP} (cast.js ORDER_PODS; doctrine.js podOf reads it)`,
+  'world.fighters[].body.inputs.relentless': `${BODY_INPUTS_GAP} (ai.js relentless reads it)`,
+  'world.fighters[].body.inputs.aerobic': BODY_INPUTS_GAP,
+  'world.fighters[].body.inputs.helmetOffOnDeath': BODY_INPUTS_GAP,
+  'world.fighters[].body.inputs.temperament': BODY_INPUTS_GAP,
+  'world.fighters[].body.inputs.makes': `${BODY_INPUTS_GAP} (cast.js:1149 orderMan \`makes: { matchlock: 'plumbLine' }\`)`,
+  'world.fighters[].body.inputs.pistol': `${BODY_INPUTS_GAP} (cast.js:1149 orderMan \`pistol\`; outfits.js gearTraits reads it, C6b.3's list)`,
 };
 
 /** Generated stand-ins for types other slices own, and their owner (E0 had PunchSpec, BodyInputsRecord; E1 bound them to their owners). */
@@ -119,6 +233,68 @@ export const ADDED = {
       why: 'outfits.js:4472 gearTraits `...(arms ? { arms: arms.table } : {})`: the arm slot\'s piece, armPieceOf\'s table (OutfitsTypes.cs ArmTable, the type of the same object at look.armor.arms); no corpus man wears another kit\'s arm guard or none (outfit.arms, outfit.bareArms)',
     },
   },
+  // E4a: numbers the physics slices write that no corpus fight reaches (the source's tests set them up by hand or over minutes).
+  'world.fighters[]': {
+    coldHarm: { type: 'double?', why: 'physics/afflictions.js:322 `fighter.coldHarm = cold.harm` (after minutes of numb hands; test/afflictions.test.js cooled)' },
+    brokenOpen: { type: 'double?', why: 'physics/deflect.js:89 `fighter.brokenOpen = seconds` (a big deflect by the man played; physics.js:6396 counts it down)' },
+    supplied: { type: 'double?', why: 'physics/ranged.js:496 `fighter.supplied = (fighter.supplied ?? 0) + 1` (resupplyInLine, a formation\'s archer out of arrows)' },
+    heatC: { type: 'double?', why: 'physics/flame.js:583 a machine\'s heat (a robot burning: test/flame.test.js:145-160)' },
+    suitSpent: { type: 'double?', why: 'physics/flame.js:519 a fire suit\'s budget spent (test/firesuit.test.js)' },
+    executableUntil: { type: 'double?', why: 'physics.js:11547 throwDownOpen `fighter.executableUntil = world.time + WORLD.deflect.big.open` (C7.4b)' },
+  },
+  'world.horses[]': {
+    heatC: { type: 'double?', why: 'physics/flame.js:603 a burning machine mount\'s heat' },
+    clearance: { type: 'double?', why: 'physics/mounted.js:401 stepHorse `horse.clearance = mountJumpLead(...)` (a robot dog in works)' },
+  },
+  // The slices' needs whose source line writes a plain value no corpus fight reaches:
+  // The E4a merge: a roll's model keys set late in the roll, which no corpus roll reaches (C7.3a's DiveRoll reads them).
+  'world.fighters[].diveRoll.model': {
+    settle: { type: 'double?', why: 'physics/diveroll.js:645 `model.settle = (model.settle ?? 0) + dt`' },
+    carried: { type: 'double?', why: 'physics/diveroll.js:647 `model.carried = Math.max(model.carried ?? 0, model.v[0])`' },
+    hurt: { type: 'bool?', why: 'physics/diveroll.js:675 `model.hurt = true`' },
+  },
+  'world.fighters[].defence': {
+    kind: { type: 'string', after: 'name', why: 'physics.js:4751 an evade\'s `{ name: \'evade\', kind, t, seconds, side, from, cover }` (C7.3a; no corpus man evades)' },
+  },
+  'world.fighters[].intent': {
+    rElbow: { type: 'double[]', after: 'lElbow', why: 'physics.js:3545 `Object.assign(intent, strikeTargets(...))`, moves.js:2545 "any of lHand, rHand, lElbow, rElbow, ...": a right elbow strike (C6b.3)' },
+  },
+  'world.fighters[].cold': {
+    groundUntil: { type: 'double?', why: 'physics/afflictions.js:246 `cold.groundUntil = time + spec.look` (a man down on chilling ground: groundChills)' },
+    ground: { type: 'string', why: 'physics/afflictions.js:248 `cold.ground = surfaceAt(...)`, audio/surface.js\'s name (C7.5a)' },
+  },
+  'world.fighters[].mired': {
+    byWater: { type: 'bool?', why: 'levelmode/level.js:270 `fighter.mired = { sunk: 0, footing, byWater: true }` (a level\'s water: C7.3a)' },
+  },
+  'world.fighters[].beltPistol': {
+    restUntil: { type: 'double?', why: 'physics/beltpistol.js:142 `fighter.beltPistol.restUntil = world.time + BELT_PISTOL.rest` (a drawn pistol put back unfired; :60 reads `restUntil ?? 0`)' },
+  },
+  world: {
+    detailShare: { type: 'double?', why: 'sim.js:204 thinkStep `world.detailShare = ...` (a big battle\'s detail share, or the command\'s: C7.5e tableduel.js:85)' },
+  },
+  // C7.4b (wounds): a standing execution, a man cut in two, a hung piece of armour falling, no corpus fight reaches.
+  'world.fighters[].finisher': {
+    mode: { type: 'string', after: 'entry', why: 'finisher.js:464 startExecution `{ ..., entry, mode: blow.mode, keep, ... }` (lodge.js:94 reads it)' },
+    tries: { type: 'double?', after: 'thrustAt', why: 'finisher.js:464 startExecution `thrustAt: null, tries: 0, shoulder: null`' },
+  },
+  'world.fighters[].punch.finisher': {
+    zone: { type: 'string', why: 'finisher.js:631 executionProfile `{ ...FINISHER.profile, zone }` (physics.js:10525 reads it); :632 writes `gap, zone, blunt, lean, depth`, which this declaration order does not give' },
+  },
+  'world.fighters[].severed[]': {
+    trunk: { type: 'bool?', why: 'physics.js:10067 severTrunk `{ joint, side: \'\', trunk: true }`' },
+  },
+  'world.fighters[].armourWear': {
+    fallenRow: { type: 'double?', why: 'physics/armourwear.js:289 `wear.fallenRow = Math.min(wear.fallenRow ?? Infinity, at.row)`' },
+  },
+  'world.fighters[].armourWear.pieces<>': {
+    gone: { type: 'bool?', why: 'physics/armourwear.js:284 `piece.gone = true` (a hung piece whose cords are cut)' },
+    debris: { type: 'double?', why: 'physics/armourwear.js:307 dropArmourPiece `piece.debris = world.debris.length`' },
+  },
+  'world.debris[]': {
+    piece: { type: 'string', after: 'kind', why: 'physics/armourwear.js:309 dropArmourPiece `{ id, kind: \'armour\', piece, construction, owner, ... }`' },
+    construction: { type: 'string', after: 'piece', why: 'physics/armourwear.js:309 (the fallen piece\'s construction)' },
+    width: { type: 'double?', after: 'half', why: 'physics/armourwear.js:311 `half: length / 2, width, plate: true, resting: false` (Debris declares plate later: a C#-made armour debris writes plate out of the literal\'s place)' },
+  },
 };
 
 /**
@@ -126,7 +302,6 @@ export const ADDED = {
  * the codec throws on any key it meets in one. Their fields wait for a corpus that holds them.
  */
 export const UNSEEN = {
-  'world.groundFields<>.plan': 'groundplan.js makeGroundPlan, only on a stage\'s terrain; no corpus fight is on a stage',
   'engine.ai.headcount': 'ai.js:932-942, set and cleared inside thinkEach: null at every step boundary',
 };
 
@@ -158,6 +333,18 @@ export const DICTS = [
   'memo.setSpecs<>.gaps.hung',
   'world.groundFields', // groundplan.js:275, by `${corner}:${kind}`
   'world.trains',
+  // E4a:
+  // (A ridden horse is first met as world.fighters[].mount: both labels.)
+  'world.horses[].wounds', // mounted.js:1558 harmHorse `horse.wounds[key] = (horse.wounds[key] ?? 0) + ...`: keys in the order the horse was struck
+  'world.fighters[].mount.wounds',
+  'world.horses[].legs', // mounted.js poseHorse `horse.legs[key] = { root, knee, hoof }` (:305 with `severed: true`), by leg
+  'world.fighters[].mount.legs',
+  'world.horses[].severedDebris', // mounted.js:1609-1625 severMountLeg `severedDebris[leg] = debris.id`, by leg
+  'world.fighters[].mount.severedDebris',
+  'world.fighters[].clinch.locked', // grappling.js:76-78 `locked[side] = true`: `{}`, then the sides in the order the hands take hold
+  'world.stage.mechanisms', // levelmode/stage.js:286 `Object.fromEntries(...)`, by mechanism id (interact.js `stage.mechanisms[gate.id]`)
+  'world.stage.level.spawns', // levelmode/level.js `level.spawns[fighter.spawn.id]`, by spawn id
+  'world.stage.lurk', // levelmode/awareness.js:327 `world.stage.lurk[fighter.spawn.id] ??= {...}`, by spawn id
 ];
 
 /** Objects that look like dictionaries to the rules but are records. */
@@ -168,7 +355,24 @@ export const MERGE = [
   ['world.fighters[].weapon', 'world.fighters[].offWeapon'],
   ['engine.crowdgrid.crowdGrids.think', 'engine.crowdgrid.crowdGrids.step'], // crowdgrid.js:25, both newCrowdGrid()
   ['engine.ai.nearGrid', 'engine.ai.sightGrid'], // ai.js:904-905, both floorGrid()
+  // E4a:
+  ['world.fighters[].weapon', 'world.fighters[].paired.weapon'], // physics.js:1850 `paired = { weapon: createWeapon(...) }`
+  // physics.js:8617 shoulderCapsule's `{ key, a, b, radius }`, read by the code that reads list's entries (:8633-8634): one kind (C7.4a).
+  ['world.fighters[].capsuleCache.list[]', 'world.fighters[].capsuleCache.shoulders'],
+  // A projectile description (ballistics.js's kind): an arrow's (ranged.js:562) and a gun ball's (artillery.js:379 GUN_PROJECTILES).
+  ['world.arrows[].projectile', 'world.artillery.balls[].projectile'],
+  // jump.js jumpOf's result: a jump's model (physics.js:4695) and a dive roll's capacity.jump (diveroll.js:297).
+  ['world.fighters[].jump.model', 'world.fighters[].diveRoll.model.capacity.jump'],
 ];
+
+/**
+ * E4a: keys the source adds to an object after it made it (absent until then), where every object the census saw had them already:
+ * optional (`[Js(Optional = true)]`), so a C#-made object writes no key the JS one lacks.
+ */
+export const LATER = {
+  'world.fighters[].seated.turn': 'physics/mounted.js:860, :876, :950 make `seated = { y, v, lean, leanV }`; :904 adds `turn`',
+  'world.fighters[].seated.reach': 'physics/mounted.js:951 adds `reach` (saddleReach)',
+};
 
 /** Number fields that are integers by meaning (ids, indices, counts, steps): int, and the codec throws on a fraction. */
 export const INTS = [
