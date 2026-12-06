@@ -8,7 +8,8 @@
 // men: all of them in a small world, else each with the three after him and three half the field on), and the state must be the record again
 // after (the readers write nothing). The C# test loads the record and calls the C# readers on the same men.
 // The readers: ai.js readingOf, reactionTime, troopQuality, heldByMine, adrenalineGain, hurtShare, hurtDueShare, quarterOf, disciplineOf,
-// lethality, weaponDread, ringBout; parrykeen.js parryKeen, parryWilling; finisher.js finisherBlade, canFinish, helplessOnFloor; formation.js
+// lethality, effectiveRange, halfGripTaken, weaponDread, ringBout, chaseReach, attackPlaces, ledNear, runnersSeen, mayRage, atFieldEdge,
+// rallyChance, closingSpeed, armourSense; parrykeen.js parryKeen, parryWilling; finisher.js finisherBlade, canFinish, helplessOnFloor, readyToExecute; formation.js
 // at, holding, fighting; doctrine.js docAt, docUp; battlegeneral.js spotOf; lastgate.js lgHips, lgAt.
 // Numbers are f64 (run.mjs); a reader that throws on a man is {"threw": its error's name}: the C# must throw too.
 
@@ -125,7 +126,18 @@ async function atSite(index) {
         hurtDueShare: run(() => ai.hurtDueShare(f)),
         disciplineOf: run(() => P.ai.disciplineOf(world, f)),
         lethality: run(() => P.ai.lethality(f)),
+        effectiveRange: run(() => ai.effectiveRange(f.weapon)),
+        halfGripTaken: run(() => P.ai.halfGripTaken(f.weapon)),
         ringBoutAlone: run(() => P.ai.ringBout(world, f, undefined)),
+        chaseReachAlone: run(() => ai.chaseReach(f, undefined)),
+        ledNear: run(() => P.ai.ledNear(world, f)),
+        runnersSeen: run(() => ai.runnersSeen(world, f)),
+        runnersSeenNear: run(() => ai.runnersSeen(world, f, 7)),
+        mayRage: run(() => ai.mayRage(f)),
+        atFieldEdge: run(() => P.ai.atFieldEdge(world, f)),
+        rallyChance: run(() => ai.rallyChance(f)),
+        armourSense: run(() => ai.armourSense(f)),
+        readyToExecute: run(() => finisher.readyToExecute(f)),
         parryKeen: run(() => parrykeen.parryKeen(f)),
         parryWilling: run(() => parrykeen.parryWilling(f)),
         finisherBlade: run(() => finisher.finisherBlade(f)),
@@ -152,6 +164,9 @@ async function atSite(index) {
           weaponDread: run(() => ai.weaponDread(f, o)),
           ringBout: run(() => P.ai.ringBout(world, f, o)),
           heldByMine: run(() => P.ai.heldByMine(world, f, o)),
+          chaseReach: run(() => ai.chaseReach(f, o)),
+          attackPlaces: run(() => ai.attackPlaces(f, o)),
+          closingSpeed: run(() => P.ai.closingSpeed(f, o, 2)),
         });
       }
     });

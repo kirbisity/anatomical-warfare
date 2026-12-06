@@ -12,7 +12,7 @@ const textHash = (text) => createHash('sha256').update(text.replace(/\r\n/g, '\n
 const PATCHES = {
   'src/ai.js': {
     sha256: '5d143a1994e2bf02218a2263a4b9f7a0d44394e047a6b6ecf85411d54c9d07a8',
-    names: ['pickWeighted', 'levelGap', 'trait', 'phaseLength', 'strikesWithHead', 'capKnot', 'standingWeighed', 'lungeReach', 'blowThrough', 'sensedWorth', 'ARMOUR_DRAWS', 'disciplineOf', 'lethality', 'ringBout', 'heldByMine'],
+    names: ['pickWeighted', 'levelGap', 'trait', 'phaseLength', 'strikesWithHead', 'capKnot', 'standingWeighed', 'lungeReach', 'blowThrough', 'sensedWorth', 'ARMOUR_DRAWS', 'disciplineOf', 'lethality', 'ringBout', 'heldByMine', 'halfGuards', 'halfGripTaken', 'ledNear', 'atFieldEdge', 'closingSpeed'],
   },
   'src/command.js': { sha256: '68ef805d09a1a2ae03c8a02862350eea5cd662395f5f2699f0b3b0e5beaa23c2', names: ['commandApart', 'oneShape', 'crescentShape', 'meanOf', 'turnedToward'] },
   'src/formation.js': { sha256: '1928488aedb7966d50380948767d8a37b2c4929d9f33dcb9874baad4bf418ecc', names: ['dot', 'rankOf', 'at', 'holding', 'fighting'] },

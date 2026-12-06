@@ -370,6 +370,31 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
+        public void HalfGuardsOfEveryHalfSwordGripAreTheGripsOwn()
+        {
+            DataNode rows = Golden["halfGuards"];
+            Assert.That(rows.Count, Is.GreaterThan(0));
+            int grips = 0;
+            for (int w = 0; w < T.Weapons.Weapons.Count; w++) if (T.Weapons.Weapons.ValueAt(w).HalfSword != null) grips++;
+            Assert.That(rows.Count, Is.EqualTo(grips), "every weapon with a half-sword grip");
+            for (int i = 0; i < rows.Count; i++)
+            {
+                WeaponHalfSword grip = T.Weapons.Weapons[rows[i]["weapon"].Text()].HalfSword;
+                List<AiFns.HalfGuard> guards = AiFns.HalfGuards(grip);
+                DataNode r = rows[i]["r"];
+                Assert.That(guards.Count, Is.EqualTo(r.Count), rows[i]["weapon"].Text());
+                for (int g = 0; g < guards.Count; g++)
+                {
+                    Assert.That(guards[g].Name, Is.EqualTo(r[g][0].Text()));
+                    TableRecord want = r[g][1].Text() == "guard" ? grip.Guard : r[g][1].Text() == "low.guard" ? (TableRecord)grip.Low.Guard : null;
+                    Assert.That(want, Is.Not.Null);
+                    Assert.That(guards[g].Guard, Is.SameAs(want), rows[i]["weapon"].Text() + " " + guards[g].Name + ": the grip's own guard");
+                    Assert.That(guards[g].Move, Is.EqualTo(r[g][2].Text()));
+                }
+            }
+        }
+
+        [Test]
         public void BlowThroughAndSensedWorth()
         {
             var meter = new Meter();

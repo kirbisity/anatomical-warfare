@@ -173,6 +173,29 @@ namespace Hacs.Sim.AI
             return (edge + point) / ArmourDrawCount + blunt;
         }
 
+        // ---- ai.js:5571 halfGuards --------------------------------------------------------------------------------------------------------
+
+        /// <summary>One of a half-sword grip's guards (halfGuards' [name, guard, thrust]): its guard is the grip's own table object.</summary>
+        public sealed class HalfGuard
+        {
+            public readonly string Name;
+            public readonly TableRecord Guard;
+            public readonly string Move;
+
+            public HalfGuard(string name, TableRecord guard, string move)
+            {
+                Name = name;
+                Guard = guard;
+                Move = move;
+            }
+        }
+
+        /// <summary>The half-sword's guards of a grip (weapons.js `halfSword`): [name, guard, thrust], the high and, if it has one, the low.</summary>
+        public static List<HalfGuard> HalfGuards(WeaponHalfSword grip) =>
+            grip.Low != null
+                ? new List<HalfGuard> { new HalfGuard("high", grip.Guard, grip.Move), new HalfGuard("low", grip.Low.Guard, grip.Low.Move) }
+                : new List<HalfGuard> { new HalfGuard("high", grip.Guard, grip.Move) };
+
         // ---- ai.js:5494 sensedWorth --------------------------------------------------------------------------------------------------------
 
         /// <summary>How much a mark is worth to a man who senses armour at `power`: what comes through there over the mean, at most 1, to the power.</summary>

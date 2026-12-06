@@ -15,7 +15,7 @@ namespace Hacs.Sim.Tests
     /// The AI cluster's world-bound readers that today's engine types carry (C8a, census class (b)) against the JS on real fights
     /// (Tools~/golden/ai-readers.mjs -> Tests/Golden/ai-readers.json): the committed probe records of C7.4b (2v2, Sarhu's 60, the wokou level)
     /// and C7.5c (archers, the port), each checked to be the record the golden was made on, loaded, and every reader called on the same men
-    /// and pairs of men as the JS. EXACT by float64 bits but for adrenalineGain (`** 0.25`) and the pairs' weaponDread (Math.hypot is exact;
+    /// and pairs of men as the JS. EXACT by float64 bits but for adrenalineGain (`** 0.25`) rallyChance (`**`) and the pairs' weaponDread (Math.hypot is exact;
     /// none else is transcendental), which may be 1e-9 relative off: the bit-equal count is written to the output. The readers write nothing:
     /// the world's save after them is the record's own.
     /// </summary>
@@ -115,7 +115,18 @@ namespace Hacs.Sim.Tests
                     Check(() => AiFns.HurtDueShare(D, T, f), row["hurtDueShare"], at + "hurtDueShare");
                     Check(() => AiFns.DisciplineOf(world, f), row["disciplineOf"], at + "disciplineOf");
                     Check(() => AiFns.Lethality(f), row["lethality"], at + "lethality");
+                    Check(() => AiFns.EffectiveRange(D, T, f.Weapon), row["effectiveRange"], at + "effectiveRange");
+                    Check(() => AiFns.HalfGripTaken(f.Weapon), row["halfGripTaken"], at + "halfGripTaken");
                     Check(() => AiFns.RingBout(world, f, null), row["ringBoutAlone"], at + "ringBout(undefined)");
+                    Check(() => AiFns.ChaseReach(D, f, null), row["chaseReachAlone"], at + "chaseReach(undefined)");
+                    Check(() => AiFns.LedNear(D, world, f), row["ledNear"], at + "ledNear");
+                    Check(() => AiFns.RunnersSeen(D, world, f), row["runnersSeen"], at + "runnersSeen");
+                    Check(() => AiFns.RunnersSeen(D, world, f, 7), row["runnersSeenNear"], at + "runnersSeen(7)");
+                    Check(() => AiFns.MayRage(D, f), row["mayRage"], at + "mayRage");
+                    Check(() => AiFns.AtFieldEdge(D, world, f), row["atFieldEdge"], at + "atFieldEdge");
+                    Check(() => AiFns.RallyChance(D, T, f), row["rallyChance"], at + "rallyChance", true);
+                    Check(() => AiFns.ArmourSense(D, f), row["armourSense"], at + "armourSense");
+                    Check(() => FinisherFns.ReadyToExecute(f), row["readyToExecute"], at + "readyToExecute");
                     Check(() => ParryKeenFns.ParryKeen(D, T, f), row["parryKeen"], at + "parryKeen");
                     Check(() => ParryKeenFns.ParryWilling(D, T, f), row["parryWilling"], at + "parryWilling");
                     Check(() => FinisherFns.FinisherBlade(D, T, f), row["finisherBlade"], at + "finisherBlade");
@@ -141,6 +152,9 @@ namespace Hacs.Sim.Tests
                     Check(() => AiFns.WeaponDread(D, f, o), row["weaponDread"], at + "weaponDread", true);
                     Check(() => AiFns.RingBout(world, f, o), row["ringBout"], at + "ringBout");
                     Check(() => AiFns.HeldByMine(world, f, o), row["heldByMine"], at + "heldByMine");
+                    Check(() => AiFns.ChaseReach(D, f, o), row["chaseReach"], at + "chaseReach");
+                    Check(() => AiFns.AttackPlaces(D, f, o), row["attackPlaces"], at + "attackPlaces");
+                    Check(() => AiFns.ClosingSpeed(f, o, 2), row["closingSpeed"], at + "closingSpeed");
                     pairs++;
                 }
                 rows = site["quarters"];

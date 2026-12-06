@@ -78791,6 +78791,23 @@
         "r": "1.3299999999999998 3ff547ae147ae147"
       }
     ],
+    "halfGuards": [
+      {
+        "weapon": "longsword",
+        "r": [
+          [
+            "high",
+            "guard",
+            "halfSword"
+          ],
+          [
+            "low",
+            "low.guard",
+            "halfSwordLow"
+          ]
+        ]
+      }
+    ],
     "sensedWorth": [
       {
         "a": [

@@ -98,5 +98,124 @@ namespace Hacs.Sim.AI
         /// <summary>A ring bout: the ropes, and nobody armed.</summary>
         public static bool RingBout(World world, Fighter fighter, Fighter opponent) =>
             world.Arena.Ring == true && !(fighter.Weapon != null && fighter.Weapon.Held) && !(opponent?.Weapon != null && opponent.Weapon.Held);
+
+        // ---- ai.js:4182 effectiveRange, :5637 halfGripTaken ------------------------------------------------------------------------------
+
+        /// <summary>How far his gun shoots straight enough to hit (m): where one deviation of its spread is half a man's breadth (DRILL.holdFire).</summary>
+        public static double EffectiveRange(AiData d, Tables t, Weapon weapon)
+        {
+            WeaponShot shot = weapon.Spec.Shot;
+            // (shot?.spread ?? GUN.spread)
+            double spread = shot != null && !shot.IsUndefined("spread") ? shot.Spread : t.Weapons.Gun.Spread;
+            return d.Formation.Drill.HoldFire.HalfBreadth / spread;
+        }
+
+        /// <summary>Whether his off hand has his weapon at the half-sword (physics.js updateWeapon `gripAlong`, held two-handed there).</summary>
+        public static bool HalfGripTaken(Weapon weapon)
+        {
+            if (weapon == null || !weapon.Held || weapon.Half != true || !weapon.TwoHanded) return false;
+            double? along = Weapons.OffHandAlong(weapon.Spec, true);
+            // (gripAlong === offHandAlong(...): undefined is undefined; NaN is not NaN.)
+            return weapon.GripAlong.HasValue ? along.HasValue && weapon.GripAlong.Value == along.Value : !along.HasValue;
+        }
+
+        // ---- ai.js:2023 chaseReach, :2273 attackPlaces, :2535 ledNear ------------------------------------------------------------------
+
+        /// <summary>How far he runs a man down (AI.pursuit): less as he is spent, more mounted, less after a rider.</summary>
+        public static double ChaseReach(AiData d, Fighter fighter, Fighter runner)
+        {
+            var spec = d.Ai.Ai.Pursuit;
+            double wind = Js.Max(0, Js.Min(1, (fighter.Stamina - spec.Spent) / (1 - spec.Spent)));
+            double legs = fighter.Mount != null ? spec.Mounted : runner?.Mount != null ? spec.Outpaced : 1;
+            return spec.Within * wind * legs;
+        }
+
+        /// <summary>How many men can come at him at once round the ring he strikes from (AI.attackRing), 1 at least.</summary>
+        public static double AttackPlaces(AiData d, Fighter fighter, Fighter opponent)
+        {
+            double striking = Wounding.ReachOf(fighter) + opponent.Body.Lengths.HeadRadius;
+            return Js.Max(1, Js.Min(d.Ai.Ai.AttackRing.Most, System.Math.Floor((2 * System.Math.PI * striking) / d.Ai.Ai.AttackRing.Frontage)));
+        }
+
+        /// <summary>Whether his side's general (or leader) stands, unshaken, within AI.hesitation.leaderWithin of him.</summary>
+        public static bool LedNear(AiData d, World world, Fighter fighter)
+        {
+            Leader side = null;
+            if (world.Leaders != null) world.Leaders.TryGetValue(fighter.Corner, out side);
+            Fighter leader = side?.General ?? side?.LeaderValue;
+            if (leader == null || leader == fighter || leader.State != "up" || leader.Panicked == true) return false;
+            return JsMath.Hypot(leader.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], leader.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2]) <= d.Ai.Ai.Hesitation.LeaderWithin;
+        }
+
+        // ---- ai.js:3191 runnersSeen --------------------------------------------------------------------------------------------------------
+
+        /// <summary>How many of his side's runners he sees (AI.rout): each near one whole, fading to `within`; one behind him the less.</summary>
+        public static double RunnersSeen(AiData d, World world, Fighter fighter, double? within = null)
+        {
+            var spec = d.Ai.Ai.Rout;
+            double reach = within ?? spec.Within;
+            Side side = null;
+            if (world.Sides != null) world.Sides.TryGetValue(fighter.Corner, out side);
+            if (side?.Broken == null || side.Broken.Count == 0) return 0;
+            double[] at = { fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2] };
+            double[] front = side.Rear != null ? new[] { -side.Rear[0], -side.Rear[1] } : null;
+            double seen = 0;
+            foreach (double[] other in side.Broken) // js-for-of
+            {
+                double[] off = { other[0] - at[0], other[1] - at[1] };
+                double apart = JsMath.Hypot(off[0], off[1]);
+                // (Himself, if he is one of them.)
+                if (apart < 1e-6 || apart > reach) continue;
+                double near = apart <= spec.Close ? 1 : 1 - (apart - spec.Close) / (reach - spec.Close);
+                bool behind = front != null && off[0] * front[0] + off[1] * front[1] < -spec.BehindFrom;
+                seen += near * (behind ? spec.Behind : 1);
+            }
+            return seen;
+        }
+
+        // ---- ai.js:3659 mayRage, :3718 atFieldEdge, :3748 rallyChance (:3777 crawlShare waits: physics.js legBroken, C7.3b) -----------------
+
+        /// <summary>Whether he can fly into a rage (AI.rage): skilled enough or a berserker's gear, and his blood up.</summary>
+        public static bool MayRage(AiData d, Fighter fighter)
+        {
+            var spec = d.Ai.Ai.Rage;
+            return ((fighter.Body.Skill ?? 0.5) >= spec.SkillFrom || fighter.Body.Gear.Frenzy) && (fighter.Adrenaline ?? 0) >= spec.AdrenalineFrom;
+        }
+
+        /// <summary>Whether he is within AI.rout.edge of the field's edge.</summary>
+        public static bool AtFieldEdge(AiData d, World world, Fighter fighter)
+        {
+            double halfX = world.Arena.HalfX;
+            double halfZ = world.Arena.HalfZ;
+            double edge = d.Ai.Ai.Rout.Edge;
+            return System.Math.Abs(fighter.X[P.Pelvis * 3]) > halfX - edge || System.Math.Abs(fighter.X[P.Pelvis * 3 + 2]) > halfZ - edge;
+        }
+
+        /// <summary>His chance to rally (AI.rout.rally): less hurt, less each time he has, none past `most`.</summary>
+        public static double RallyChance(AiData d, Tables t, Fighter fighter)
+        {
+            var spec = d.Ai.Ai.Rout.Rally;
+            double times = fighter.Rallies ?? 0;
+            if (times >= spec.Most) return 0;
+            return Js.Max(0, spec.Chance * (1 - spec.Hurt * HurtShare(d, t, fighter)) * JsMath.Pow(spec.Again, times));
+        }
+
+        // ---- ai.js:5239 closingSpeed, :5322 armourSense ------------------------------------------------------------------------------------
+
+        /// <summary>How fast he and the man close (m/s, 0 when parting), over `distance` between them.</summary>
+        public static double ClosingSpeed(Fighter fighter, Fighter opponent, double distance)
+        {
+            double[] to = { opponent.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], opponent.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2] };
+            double[] mine = fighter.RootVelocity ?? new double[] { 0, 0 };
+            double[] his = opponent.RootVelocity ?? new double[] { 0, 0 };
+            return Js.Max(0, ((mine[0] - his[0]) * to[0] + (mine[1] - his[1]) * to[1]) / Js.Max(1e-6, distance));
+        }
+
+        /// <summary>How well he reads armour, 0..1, from his skill (AI.armourSense from..full).</summary>
+        public static double ArmourSense(AiData d, Fighter fighter)
+        {
+            var spec = d.Ai.Ai.ArmourSense;
+            return Js.Min(1, Js.Max(0, ((fighter.Body.Skill ?? 0.5) - spec.From) / (spec.Full - spec.From)));
+        }
     }
 }

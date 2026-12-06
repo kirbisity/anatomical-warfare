@@ -67,6 +67,10 @@ namespace Hacs.Sim.AI
             && fighter.Pin == null && fighter.Pickup == null && !Truthy(fighter.Pain) && fighter.Reloading != true && !(fighter.Stagger > 0) && !(fighter.Dazed > 0)
             && !(fighter.Weapon != null && fighter.Weapon.Spec.Mounted == true);
 
+        /// <summary>finisher.js:356 readyToExecute: on his feet, afoot, free, not hurting, steady.</summary>
+        public static bool ReadyToExecute(Fighter fighter) =>
+            fighter.State == "up" && fighter.Mount == null && !Truthy(fighter.Netted) && fighter.Finisher == null && !Truthy(fighter.Pain) && !(fighter.Stagger > 0) && !(fighter.Dazed > 0);
+
         /// <summary>Whether a man is helpless on the floor: down or on his knees and crawling, not yet out, not getting up.</summary>
         public static bool HelplessOnFloor(Fighter man)
         {

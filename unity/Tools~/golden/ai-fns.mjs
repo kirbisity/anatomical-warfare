@@ -246,6 +246,15 @@ for (let index = 0; index < 2500; index += 1) {
   out.blowThrough.push({ mix: enc(mix), on: enc(on), crush: f64(crush), joules: f64(joules), width: enc(width), r: enc(P.ai.blowThrough(mix, on, crush, joules, width)) });
 }
 
+// halfGuards over every weapon's half-sword grip: each guard named by where it is in the grip (the grip's own object, not a copy).
+out.halfGuards = [];
+for (const weapon of WEAPON_KEYS) {
+  const grip = WEAPONS[weapon].halfSword;
+  if (!grip) continue;
+  const guards = P.ai.halfGuards(grip).map(([name, guard, move]) => [name, guard === grip.guard ? 'guard' : guard === grip.low?.guard ? 'low.guard' : 'another', move]);
+  out.halfGuards.push({ weapon, r: guards });
+}
+
 out.sensedWorth = [];
 for (const through of [0, 0.2, 1, 3, NaN]) for (const mean of [0, 1e-7, 0.5, 2]) for (const power of [0, -1, 0.5, 1, 2.5, NaN]) out.sensedWorth.push({ a: enc([through, mean, power]), r: enc(P.ai.sensedWorth(through, mean, power)) });
 
