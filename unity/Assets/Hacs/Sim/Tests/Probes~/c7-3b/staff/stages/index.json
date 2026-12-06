@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "source": "unity/Tools~/probes-c7-3b.mjs: staff, the stages",
+  "tables": {
+    "records": [
+      {
+        "stage": "throwPunch",
+        "step": 0,
+        "fighter": 1,
+        "args": {
+          "type": "oberhau",
+          "zone": "body",
+          "heavy": false,
+          "at": null,
+          "riposte": false,
+          "coil": "0 0000000000000000",
+          "gap": false,
+          "man": null
+        },
+        "made": true,
+        "before": "throwPunch-step0-fighter1-before.json",
+        "after": "269c862455d09c408195f0083576ad4f3925ff44683268c2ae2668e055109f82"
+      }
+    ]
+  }
+}

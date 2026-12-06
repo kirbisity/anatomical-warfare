@@ -1,0 +1,556 @@
+// Slice C7.3b (intent): src/physics.js:3306-3687, each man's intent every step (updateIntent, the Prelude's intent stage): the guard's stance
+// and life, the run's pose and its turn, the horse's gait, the wobble and the daze, the stroke under way (its kinetic chain, its lunge, the
+// arts' coil and measure, the couched point, the burst, the second blade), then the defence, the arms, the weapon and every pose a state asks
+// for, and the muscles' targets (desiredPose). And easeRunPose (physics.js:1477-1503, with walksFree and brakesFromGait), which every path
+// through updateIntent reaches first. The intent is a fresh object each step: its JS key order is logged as the source adds keys (E4b).
+using System.Collections.Generic;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+
+namespace Hacs.Sim.Physics
+{
+    public static partial class IntentFns
+    {
+        // ---- the run pose's share (physics.js:1477-1503) --------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// physics.js:1477 easeRunPose(fighter, dt): `fighter.runPose`, the share of the run's pose, eased toward 1 while he runs free (or walks
+        /// free, or a gait's speed still carries him) and toward 0 otherwise; 0 (and nothing written) while he neither runs nor has any.
+        /// </summary>
+        public static double EaseRunPose(World world, Fighter fighter, double dt)
+        {
+            CfgWorld w = Cw(world);
+            bool running = fighter.RunMode == true || (fighter.Running == true && fighter.Rush == null && fighter.Move > 0.3 && (fighter.NearestFoe ?? double.PositiveInfinity) > w.RunCarry.GuardFrom) || WalksFree(world, fighter) || BrakesFromGait(world, fighter);
+            if (!running && !JsValueRead.Truthy(fighter.RunPose)) return 0;
+            bool free = running && fighter.Punch == null && fighter.Defence == null && fighter.Clinch == null && fighter.Pin == null && fighter.Pickup == null && fighter.Crawling != true && fighter.Mount == null && fighter.State == FighterStates.Up;
+            double rate = Js.Min(1, w.RunMode.Ease * dt);
+            double next = (fighter.RunPose ?? 0) + ((free ? 1 : 0) - (fighter.RunPose ?? 0)) * rate;
+            fighter.RunPose = next < 0.01 ? 0 : next;
+            fighter.JsSet("runPose");
+            return fighter.RunPose.Value;
+        }
+
+        /// <summary>physics.js:1492 walksFree(fighter): walking forward where no enemy is near, on his feet with nothing else to do.</summary>
+        private static bool WalksFree(World world, Fighter fighter)
+        {
+            CfgWorld w = Cw(world);
+            if (fighter.Rush != null || fighter.Crawling == true || fighter.Mount != null || fighter.State != FighterStates.Up || JsValueRead.Truthy(fighter.Strafe)) return false;
+            double speed = JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]);
+            double along = fighter.RootVelocity[0] * JsMath.Cos(fighter.Yaw) - fighter.RootVelocity[1] * JsMath.Sin(fighter.Yaw);
+            bool moving = along > w.Gait.Walk.Slowest * w.RunCarry.WalkFrom && along > 0.85 * speed && fighter.Move > 0;
+            return moving && (fighter.Walking == true || (fighter.NearestFoe ?? double.PositiveInfinity) > w.RunCarry.RelaxFrom);
+        }
+
+        /// <summary>physics.js:1500 brakesFromGait(fighter): still carried by a walk's or a run's speed, his legs braking it.</summary>
+        private static bool BrakesFromGait(World world, Fighter fighter)
+        {
+            CfgWorld w = Cw(world);
+            if (!JsValueRead.Truthy(fighter.RunPose) || fighter.GaitCarry != true || fighter.Rush != null || fighter.State != FighterStates.Up) return false;
+            return JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]) > w.Gait.Walk.Slowest * w.RunCarry.WalkFrom;
+        }
+
+        // ---- stances as the intent holds them (the census' Stance) ---------------------------------------------------------------------------
+
+        /// <summary>A style's stance (or fitStance's result) as the intent's Stance: a copy (the JS holds the style's own object: identity, E4b).</summary>
+        internal static Stance StanceOf(StyleStance stance)
+        {
+            if (stance == null) return null;
+            return new Stance
+            {
+                Blade = N(stance.Blade), Crouch = N(stance.Crouch), Width = N(stance.Width), Lean = N(stance.Lean), GuardHeight = N(stance.GuardHeight), Weight = stance.Weight,
+                Lunge = stance.Lunge == null ? null : new Lunge { Weight = N(stance.Lunge.Weight), Crouch = N(stance.Lunge.Crouch), Lean = N(stance.Lunge.Lean) },
+                Guard = stance.Guard == null ? null : new Guard { Lead = stance.Guard.Lead, Rear = stance.Guard.Rear },
+            };
+        }
+
+        /// <summary>A style's stance fitted to his body and breath (stancefit.js fitStance), as the intent's Stance.</summary>
+        private static Stance FitStance(World world, StyleStance stance, Fighter fighter) =>
+            StanceOf(StanceFitFns.FitStance(StanceFit(world), stance, fighter.Body, fighter.Stamina));
+
+        // ---- the turn of a run (physics.js:3306-3348) -----------------------------------------------------------------------------------------
+
+        /// <summary>:3306 turnOf(fighter, dt): `fighter.turn`, the heading's rate (rad/s), smoothed; of his path once he is going, else of his facing.</summary>
+        private static double TurnOf(World world, Fighter fighter, double dt)
+        {
+            CfgWorldRunModeTurn spec = Cw(world).RunMode.Turn;
+            double speed = JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]);
+            double heading = speed > spec.PathFrom ? JsMath.Atan2(-fighter.RootVelocity[1], fighter.RootVelocity[0]) : fighter.Yaw;
+            if (!fighter.YawWas.HasValue || dt <= 0) fighter.Turn = 0;
+            else
+            {
+                double rate = JsMath.Atan2(JsMath.Sin(heading - fighter.YawWas.Value), JsMath.Cos(heading - fighter.YawWas.Value)) / dt;
+                fighter.Turn = (fighter.Turn ?? 0) + (rate - (fighter.Turn ?? 0)) * (1 - JsMath.Exp(-dt / spec.Smooth));
+            }
+            fighter.JsSet("turn");
+            fighter.YawWas = heading;
+            fighter.JsSet("yawWas");
+            return fighter.Turn.Value;
+        }
+
+        /// <summary>:3324 leanIntoTurn(fighter, dt, cornering): the lean into a turn, `fighter.bank` (rad, + to his left), reached by his own lag.</summary>
+        private static double LeanIntoTurn(World world, Fighter fighter, double dt, bool cornering)
+        {
+            Config config = world.Tables.Config;
+            double speed = JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]);
+            // (Walking, by the walk's share, the stance foot out on his track carries some of it: gait.js bankOf.)
+            double walkShare = fighter.RunPose > 0 ? 1 - (fighter.GaitRunShare ?? 1) : 0;
+            double wanted = cornering ? GaitFns.BankOf(world, fighter, speed, fighter.Turn ?? 0, walkShare * GaitFns.HalfTrack(config, fighter, 0)) : 0;
+            double bank = fighter.Bank;
+            double next = bank + (wanted - bank) * (1 - JsMath.Exp(-dt / Cw(world).RunMode.Turn.Lag));
+            fighter.Bank = System.Math.Abs(next) < 1e-4 && !JsValueRead.Truthy(wanted) ? 0 : next;
+            return fighter.Bank;
+        }
+
+        /// <summary>:3339 runTurnPose(fighter, intent), Object.assign'd: the shoulders led into the turn and the hips lagging it, by the run pose's share.</summary>
+        private static void RunTurnPose(World world, Fighter fighter, Intent intent)
+        {
+            CfgWorldRunModeTurn spec = Cw(world).RunMode.Turn;
+            double share = N(fighter.RunPose);
+            double turn = N(fighter.Turn);
+            double twist = N(intent.Twist) + Cap(turn * spec.Lead, spec.LeadMax) * share;
+            double hipYaw = (intent.HipYaw ?? 0) - Cap(turn * spec.HipLag, spec.HipLagMax) * share;
+            intent.Twist = twist;
+            Key(intent, "twist");
+            intent.HipYaw = hipYaw;
+            Key(intent, "hipYaw");
+        }
+
+        private static double Cap(double value, double most) => Js.Max(-most, Js.Min(most, value));
+
+        // ---- updateIntent (physics.js:3350) -------------------------------------------------------------------------------------------------
+
+        /// <summary>physics.js:3350 updateIntent(world, fighter, dt): his intent this step and the muscles' targets from it (fighter.desired).</summary>
+        public static void UpdateIntent(World world, Fighter fighter, double dt)
+        {
+            Tables t = world.Tables;
+            CfgWorld w = Cw(world);
+            double H = N(fighter.Body.HeightM);
+            StyleSpec style = Arms.StyleOf(t, fighter.Style);
+            LifeFns.Idle idle = LifeFns.IdleMotion(world, fighter, world.Time);
+            bool walking = fighter.Walking == true && fighter.Punch == null && fighter.Defence == null && fighter.Clinch == null;
+            double runPose = EaseRunPose(world, fighter, dt);
+            var intent = new Intent();
+            // (The style's stance as his body holds it, tired or fresh: stancefit.js.)
+            intent.Stance = runPose > 0 ? BlendStance(world, walking ? WalkStance(w) : StanceOf(style.Stance), RunStance(w, null), runPose) : walking ? WalkStance(w) : FitStance(world, style.Stance, fighter);
+            intent.Twist = walking ? 0 : idle.Twist;
+            intent.Lean = walking ? 0 : idle.Lean;
+            intent.Dip = walking ? 0 : idle.Dip;
+            intent.Shift = walking ? 0 : idle.Shift;
+            intent.HeadOffset = V3.Scale(idle.HeadOffset, H);
+            intent.GuardOffset = new Sided<double[]> { L = idle.GuardL, R = idle.GuardR };
+            intent.GuardTight = fighter.GuardHigh > 0;
+            intent.JsKeysFrom("stance", "twist", "lean", "dip", "shift", "headOffset", "guardOffset", "guardTight");
+            if (runPose > 0)
+            {
+                // Running: the guard's sway gives way to the run's lean into the stride; walking, the same pose by the walk's share (gait.js gaitPose).
+                CfgWorldRunMode spec = w.RunMode;
+                GaitPose gait = GaitFns.GaitPoseOf(t.Config, fighter, dt);
+                intent.Stance = BlendStance(world, walking ? WalkStance(w) : StanceOf(style.Stance), RunStance(w, gait.Width), runPose);
+                intent.Twist = intent.Twist.Value * (1 - runPose) + gait.Twist * runPose;
+                intent.Lean = intent.Lean.Value * (1 - runPose) + GaitFns.RunLean(t.Config, fighter, dt) * runPose;
+                intent.Dip = intent.Dip.Value * (1 - runPose) + gait.Dip * runPose;
+                intent.Shift *= 1 - runPose;
+                intent.Sway = gait.Sway * runPose;
+                Key(intent, "sway");
+                intent.HipRoll = gait.HipRoll * runPose;
+                Key(intent, "hipRoll");
+                // (The twist's own share of the hips, pose.js 0.3, taken back: the pelvis turns with the legs, the shoulders against it.)
+                intent.HipYaw = (gait.HipYaw - 0.3 * gait.Twist) * runPose;
+                Key(intent, "hipYaw");
+                intent.HeadOffset = V3.Add(intent.HeadOffset, V3.Scale(gait.Head, runPose));
+                // Knees straight fore and aft, elbows back by his sides running (WORLD.runMode.kneeOut, POSE.runElbow), hanging walking.
+                intent.KneeOut = t.Pose.Pose.KneeOut + (spec.KneeOut - t.Pose.Pose.KneeOut) * runPose;
+                Key(intent, "kneeOut");
+                intent.RunArms = runPose * (fighter.GaitRunShare ?? 1);
+                Key(intent, "runArms");
+            }
+            else if (fighter.GaitAccel.HasValue || fighter.GaitHead != null)
+            {
+                fighter.GaitAlong = null;
+                fighter.JsSetUndefined("gaitAlong");
+                fighter.GaitAccel = 0;
+                fighter.JsSet("gaitAccel");
+                fighter.GaitRunShare = null;
+                fighter.JsSetUndefined("gaitRunShare");
+                fighter.GaitSway = 0;
+                fighter.JsSet("gaitSway");
+                fighter.GaitList = 0;
+                fighter.JsSet("gaitList");
+                GaitFns.StillHead(fighter);
+            }
+            // The turn of a run, and the lean into it (a man striding on a guard's pose leans too: the lean is the floor's, not the pose's).
+            bool cornering = fighter.Mount == null && (runPose > 0 || Feet.Striding(t.Config, fighter));
+            if (cornering) TurnOf(world, fighter, dt);
+            else if (fighter.Turn.HasValue)
+            {
+                fighter.Turn = 0;
+                fighter.YawWas = null;
+                fighter.JsSetUndefined("yawWas");
+            }
+            if (cornering || JsValueRead.Truthy(fighter.Bank))
+            {
+                intent.Bank = LeanIntoTurn(world, fighter, dt, cornering);
+                Key(intent, "bank");
+                if (runPose > 0) RunTurnPose(world, fighter, intent);
+            }
+            // An old back stoops (aging.js).
+            intent.Lean += fighter.Body.Stoop ?? 0;
+            // A sword one hand can wield in one from the saddle, the other on the reins; in both again on foot (fitToSaddle).
+            FitToSaddle(world, fighter);
+            // On horseback his trunk rides the horse's gait (physics/mounted.js).
+            if (fighter.Mount != null)
+            {
+                RidingLean sit = Mounted.RidingLeanOf(world, fighter, dt);
+                intent.Lean += sit.Lean;
+                intent.Roll = sit.Roll;
+                Key(intent, "roll");
+                // And through a blow, leaned out of the saddle to his man as far as the blade needs (physics/mounted.js saddleReach).
+                SeatedReach reach = Mounted.SaddleReach(world, fighter, dt);
+                if (reach != null)
+                {
+                    intent.ReachOut = new ReachOut { Tilt = reach.Tilt, Toward = reach.Toward };
+                    Key(intent, "reachOut");
+                }
+            }
+            // Just up off the floor: unsteady for a moment (physics/rising.js standWobble).
+            if (fighter.Wobble != null)
+            {
+                Wobble wobble = fighter.Wobble;
+                wobble.T += dt;
+                if (wobble.T >= wobble.Seconds || fighter.State != FighterStates.Up || fighter.Crawling == true) fighter.Wobble = null;
+                else
+                {
+                    double first = w.Rise.Wobble.Hz[0];
+                    double second = w.Rise.Wobble.Hz[1];
+                    double fade = JsMath.Pow(1 - wobble.T / wobble.Seconds, 2);
+                    double size = wobble.Size * fade;
+                    double phase = fighter.Id * 1.3;
+                    intent.Lean += size * JsMath.Sin(wobble.T * System.Math.PI * 2 * first + phase);
+                    intent.Roll = (intent.Roll ?? 0) + size * 0.7 * JsMath.Sin(wobble.T * System.Math.PI * 2 * second + phase * 2);
+                    Key(intent, "roll");
+                    intent.Shift += size * 0.4 * JsMath.Sin(wobble.T * System.Math.PI * 2 * second + phase + 1);
+                    intent.Dip += size * 0.15;
+                }
+            }
+            // Dazed: the head lolls and he sways, unsteady, his guard pulled in.
+            double dazed = Knocks.DazedShare(fighter);
+            if (dazed > 0)
+            {
+                double sway = w.Daze.Sway * dazed;
+                intent.HeadOffset = V3.Add(intent.HeadOffset, new[] { 0, -sway * H, JsMath.Sin(world.Time * 3.1 + fighter.Id) * sway * H });
+                intent.Lean += JsMath.Sin(world.Time * 2.3 + fighter.Id) * sway * 2;
+                intent.Shift += JsMath.Sin(world.Time * 1.7) * sway;
+                intent.GuardTight = true;
+            }
+            // Told to hold his fire with a shot already drawn or levelled: he lets the bow down or the gun fall from his shoulder, unfired.
+            if (fighter.Punch != null && fighter.Punch.Spec.Path == "aim" && fighter.Punch.Fired != true && JsValueRead.Truthy(fighter.HoldFire) && fighter.Player != true) fighter.Punch = null;
+            if (fighter.Punch != null && fighter.Punch.Load > 0)
+            {
+                // Loading a heavy attack: sit down on the legs, turn away from it.
+                Punch punch = fighter.Punch;
+                punch.Age += dt;
+                punch.Load -= dt;
+                double loaded = 1 - Js.Max(0, punch.Load) / w.Heavy.LoadSeconds;
+                intent.Twist -= N(punch.Spec.Twist) * w.Heavy.LoadTwist * loaded;
+                intent.Dip += w.Heavy.LoadDip * loaded;
+            }
+            else if (fighter.Punch != null) StrokeIntent(world, fighter, intent, style, walking, runPose, dt);
+            ApplyDefence(world, fighter, intent, dt);
+            CoverArms(world, fighter, intent);
+            WeaponIntent(world, fighter, intent);
+            PairedGun(world, fighter, intent, dt);
+            WeaveHead(world, fighter, intent, dt);
+            StatesPose(world, fighter, intent, runPose, dt);
+            fighter.Intent = intent;
+            fighter.Desired = Pose.DesiredPose(t, fighter.Body, new PoseIntentOf(intent));
+        }
+
+        /// <summary>WORLD.walk.stance as the intent's Stance (a copy: the JS holds the config's own object).</summary>
+        private static Stance WalkStance(CfgWorld w) =>
+            new Stance { Blade = w.Walk.Stance.Blade, Crouch = w.Walk.Stance.Crouch, Width = w.Walk.Stance.Width, Lean = w.Walk.Stance.Lean, GuardHeight = w.Walk.Stance.GuardHeight };
+
+        /// <summary>WORLD.runMode.stance as the intent's Stance, its width given (`{ ...WORLD.runMode.stance, width }`); width null for its own.</summary>
+        private static Stance RunStance(CfgWorld w, double? width)
+        {
+            CfgWorldRunModeStance s = w.RunMode.Stance;
+            return new Stance { Blade = s.Blade, Crouch = s.Crouch, Width = width ?? s.Width, Lean = s.Lean, GuardHeight = s.GuardHeight, Stagger = s.Stagger, Even = s.Even };
+        }
+
+        /// <summary>physics.js:3443-3584 a stroke under way (not loading): its pace, its fire, its kinetic chain and lunge, its end.</summary>
+        private static void StrokeIntent(World world, Fighter fighter, Intent intent, StyleSpec style, bool walking, double runPose, double dt)
+        {
+            Tables t = world.Tables;
+            CfgWorld w = Cw(world);
+            double H = N(fighter.Body.HeightM);
+            Punch punch = fighter.Punch;
+            // A heavy weapon is slow to raise and slow to bring back; the blow between is the muscles'.
+            Weapon blade = punch.Spec.Path == "blade" ? BladeFor(fighter, punch.Spec) : null;
+            double heavy = blade != null && blade.Held ? Js.Max(1, JsMath.Sqrt(N(blade.Spec.Mass) / w.Weapons.HeavyFrom)) : 1;
+            // The stroke at the pace his arms give the weapon; a bow drawn as fast as he can pull it (handling.js).
+            Weapon held = punch.Spec.Path == "blade" ? (blade != null && blade.Held ? blade : null) : fighter.Weapon != null && fighter.Weapon.Held ? fighter.Weapon : null;
+            // (In the drive, no faster than the weapon turns: updateWeapon.)
+            double pace = held != null && (punch.Spec.Path == "blade" || held.Spec.Bow == true) ? (held.Handling?.Speed ?? 1) * (punch.T >= N(punch.Spec.Windup) && punch.T <= N(punch.Spec.ExtendUntil) ? held.TurnPace : 1) : 1;
+            // Heard: a bow (not a crossbow) bending as its string is drawn.
+            if (punch.Drawn != true && punch.Spec.Path == "aim" && held != null && held.Spec.Bow == true && held.Spent != true)
+            {
+                punch.Drawn = true;
+                if (world.Ear != null) SoundEvent(world, "draw");
+            }
+            // (Waist-deep in sludge: slower, a little. Levelmode/level.js wadeGear; nothing in a battle.)
+            punch.T += (punch.T < N(punch.Spec.Windup) || punch.T > N(punch.Spec.ExtendUntil) ? dt / heavy : dt) * pace * (fighter.Wading?.Act ?? 1);
+            punch.Age += dt;
+            // From the saddle the lancer keeps his point on the man all the way in.
+            if (punch.Spec.Couched != null && punch.Driven == true && fighter.Mount != null && punch.Target.HasValue && punch.At == null)
+                punch.Aim = Fighters.ToLocal(fighter, V3.Add(AimPoint(world.Fighters[(int)punch.Target.Value], punch.Zone), punch.Miss ?? new double[] { 0, 0, 0 }));
+            // A stroke held on its man once it is on him (a move's `holds`): laid again each step on where he is now.
+            if (punch.Spec.Holds == true && punch.Landed && punch.Target.HasValue && punch.At == null && world.Fighters[(int)punch.Target.Value].State != FighterStates.Out)
+                punch.Aim = Fighters.ToLocal(fighter, V3.Add(AimPoint(world.Fighters[(int)punch.Target.Value], punch.Zone), punch.Miss ?? new double[] { 0, 0, 0 }));
+            if (punch.Spec.Couched != null && punch.Driven != true && punch.T >= N(punch.Spec.Windup))
+            {
+                // Couched, the point is carried in (the run brings it) and driven only once it is near him.
+                if (CouchedNear(world, fighter, punch) || punch.Age >= N(punch.Spec.Windup) + punch.Spec.Couched.Carry) punch.Driven = true;
+                else
+                {
+                    punch.T = N(punch.Spec.Windup);
+                    Fighter target = punch.Target.HasValue ? world.Fighters[(int)punch.Target.Value] : null;
+                    if (target != null && punch.At == null) punch.Aim = Fighters.ToLocal(fighter, V3.Add(AimPoint(target, punch.Zone), punch.Miss ?? new double[] { 0, 0, 0 }));
+                }
+            }
+            // The other blade's half of a two-bladed move keeps the same time, `withDelay` behind.
+            if (punch.With != null)
+            {
+                punch.With.T = punch.T - (punch.Spec.WithDelay ?? 0);
+                punch.With.Age = punch.Age;
+                if (JsValueRead.Truthy(punch.With.At)) throw new NotPortedException("physics.js:3483 punch.with.at, a JsValue in the census (needs/c7-3b.md): toLocal of it");
+            }
+            // (A turret's fire control never looses unlaid: physics/mounted.js turretLaid.)
+            if (punch.Spec.Path == "aim" && punch.Fired != true && punch.T >= N(punch.Quick == true ? punch.Spec.QuickFireAt : punch.Spec.FireAt)
+                && (Ranged.SightsOn(world, fighter) || (punch.T >= N(punch.Spec.ExtendUntil) && !(held != null && held.Spec.Turret != null)))) Ranged.Fire(world, fighter);
+            // Automatic fire: the trigger held, a round at the gun's cyclic rate until the burst is spent (or the gun).
+            WeaponShotAutomatic automatic = punch.Spec.Path == "aim" && fighter.Weapon != null && fighter.Weapon.Held ? fighter.Weapon.Spec.Shot?.Automatic : null;
+            if (automatic != null && punch.Fired == true)
+            {
+                if (punch.Burst == null) punch.Burst = new Burst { Left = automatic.Burst[0] + System.Math.Floor(world.Rng.Next() * (automatic.Burst[1] - automatic.Burst[0] + 1)) - 1, Next = 1 / automatic.Rate };
+                if (punch.Burst.Left > 0 && fighter.Weapon.Loaded)
+                {
+                    // The stroke is held at full aim while the rounds go.
+                    punch.T = Js.Min(punch.T, N(punch.Spec.ExtendUntil));
+                    punch.Burst.Next -= dt;
+                    if (punch.Burst.Next <= 0)
+                    {
+                        Ranged.Fire(world, fighter);
+                        punch.Burst.Left -= 1;
+                        punch.Burst.Next += 1 / automatic.Rate;
+                    }
+                }
+            }
+            if (punch.Heavy) intent.Dip += w.Heavy.LoadDip * Js.Max(0, 1 - punch.T / N(punch.Spec.ExtendUntil));
+            MoveSpec spec = punch.Spec;
+            double windup = N(spec.Windup);
+            double extendUntil = N(spec.ExtendUntil);
+            double duration = N(spec.Duration);
+            // The kinetic chain: hips and shoulders turn first and have finished turning by the time the strike is halfway there.
+            double phase = spec.Couched != null ? Js.Max(0, Js.Min(1, (punch.T - windup) / (extendUntil - windup))) : Js.Min(1, punch.T / (extendUntil * w.RotationLead));
+            double shape = punch.T < extendUntil ? JsMath.Sin(phase * System.Math.PI * 0.5) : Js.Max(0, 1 - (punch.T - extendUntil) / (duration - extendUntil));
+            // (A weapon art's coil: physics/arts.js; a stroke not begun by throwPunch has no `coil` of its own: its move's.)
+            double? coil = punch.Coil ?? spec.Coil;
+            intent.Twist += N(spec.Twist) * (JsValueRead.Truthy(coil) ? Arts.CoiledTwist(spec, punch.T, coil.Value) : shape);
+            intent.Dip += (spec.Dip ?? 0) * shape;
+            intent.Lean += (spec.Lean ?? 0.12) * shape;
+            intent.Shift += (spec.Shift ?? 0) * shape;
+            // A stroke that carries the body in ends in the style's lunging stance, as deep as his legs hold it.
+            if (style.Stance?.Lunge != null && !walking && runPose == 0 && spec.Shift > 0)
+            {
+                double share = shape * Js.Min(1, spec.Shift.Value / w.LungeStance.FullShift);
+                intent.Stance = LungeStance(world, style.Stance, share, fighter);
+                // (And the body carried out over the front foot no further than those legs hold it.)
+                double hold = Js.Min(1, StanceFitFns.StanceAbility(StanceFit(world), fighter.Body).Legs * StanceFitFns.FreshShare(StanceFit(world), fighter.Stamina));
+                intent.Shift -= spec.Shift.Value * shape * (1 - hold);
+                intent.Lean -= (spec.Lean ?? 0.12) * shape * (1 - hold) * w.LungeStance.LeanKept;
+            }
+            // A kicking style (its `kick`): the guard drawn in tight about the head while a leg is up (`tuck`), the leg chambered.
+            bool kicking = spec.Reach == "leg";
+            if (kicking && style.Kick?.Tuck == true) intent.GuardTight = true;
+            if (punch.At != null) punch.Aim = Fighters.ToLocal(fighter, punch.At);
+            // A weapon art measured to its distance (`range`, physics/arts.js): laid for where his man stands now, in the frame squared to him.
+            Fighter measured = JsValueRead.Truthy(spec.Range) && punch.T < windup && punch.Target.HasValue && punch.At == null ? world.Fighters[(int)punch.Target.Value] : null;
+            if (measured != null && measured.State == FighterStates.Up)
+            {
+                double[] mark = V3.Add(AimPoint(measured, punch.Zone, spec), punch.Miss);
+                double square = JsMath.Atan2(-(measured.X[P.Pelvis * 3 + 2] - fighter.Root[1]), measured.X[P.Pelvis * 3] - fighter.Root[0]);
+                punch.Aim = Yaw.Rotate(new[] { mark[0] - fighter.Root[0], mark[1] - (fighter.Lift ?? 0), mark[2] - fighter.Root[1] }, -square);
+                punch.RangeOff = Arts.RangeOff(world, spec, punch.Aim, fighter.Body, BladeFor(fighter, spec).Spec);
+            }
+            // (A kick no higher than his hips let it, chambered as his style kicks: stancefit.js kickCeiling, STYLES `kick`.)
+            KickForm form = kicking ? new KickForm { Ceiling = StanceFitFns.KickCeiling(StanceFit(world), fighter.Body), KneeCeiling = StanceFitFns.KickCeiling(StanceFit(world), fighter.Body, fighter.Body.Lengths.Thigh), Chamber = style.Kick?.Chamber ?? 0 } : null;
+            if (punch.T < extendUntil)
+            {
+                OrderedMap<string, double[]> targets = Moves.StrikeTargets(spec, punch.T, punch.Aim, fighter.Body, w.FollowThrough, form);
+                foreach (KeyValuePair<string, double[]> target in targets) SetHand(intent, target.Key, target.Value); // js-for-of: Object.assign
+            }
+            else if (spec.Limb.EndsWith("Foot", System.StringComparison.Ordinal) || spec.Limb.EndsWith("Knee", System.StringComparison.Ordinal))
+            {
+                // Recovering a kick: the leg comes back down under the hip.
+                string s = spec.Limb.Substring(0, 1);
+                double[] local = Fighters.ToLocal(fighter, Fighters.Point(fighter.X, s == "l" ? P.LFoot : P.RFoot));
+                SetHand(intent, s + "Foot", V3.Lerp(local, new[] { 0.05 * H * (s == "l" ? 1 : -1), fighter.Body.Lengths.Ankle, 0.06 * H * (s == "l" ? 1 : -1) }, Js.Min(1, (punch.T - extendUntil) / (duration - extendUntil))));
+            }
+            // A weapon art made of two blows (`then`): the second begun as the first is done (`thenAt`).
+            if (spec.Then != null && punch.T >= (spec.ThenAt ?? duration))
+            {
+                fighter.Punch = null;
+                MoveSpec next = t.Moves.All[spec.Then];
+                Fighter man = punch.Target.HasValue ? world.Fighters[(int)punch.Target.Value] : null;
+                if (man != null && man.State == FighterStates.Up) ThrowPunch(world, fighter, spec.Then, next.Zones[0]);
+                else ThrowPunch(world, fighter, spec.Then, next.Zones[0], at: punch.At ?? Fighters.ToWorld(fighter, punch.Aim));
+            }
+            else if (punch.T >= duration)
+            {
+                if (punch.Heavy)
+                {
+                    fighter.Committed = w.Heavy.CommittedSeconds;
+                    fighter.JsSet("committed");
+                }
+                Overswing(world, fighter, punch);
+                fighter.Punch = null;
+            }
+        }
+
+        /// <summary>:3522 fitStance(blendStance(style.stance, style.stance.lunge, share), body, stamina): the lunge's stance, fitted.</summary>
+        private static Stance LungeStance(World world, StyleStance stance, double share, Fighter fighter) =>
+            throw new NotPortedException("physics.js:1506 blendStance (A2; physics.js:3522 blends a style's stance with its lunge, fitted by stancefit.js fitStance)");
+
+        /// <summary>physics.js:3586-3684: every pose a state of his asks for, in the source's order, after the arms and the weapon.</summary>
+        private static void StatesPose(World world, Fighter fighter, Intent intent, double runPose, double dt)
+        {
+            Tables t = world.Tables;
+            CfgWorld w = Cw(world);
+            double H = N(fighter.Body.HeightM);
+            // (A body on all fours charges on them: quadruped.js quadPose. `const charge = fighter.rush && styledCharge(fighter) &&
+            // STYLES[fighter.style].charge` (:3579): no style has a `charge` and StyleSpec has no such key (content-as-data, S5), so `charge` is
+            // undefined whatever styledCharge (pure) says, and a charging man takes the plain charge below.)
+            if (fighter.Rush != null && !Quadruped.QuadBearing(fighter))
+            {
+                // Charging: head down, shoulder first, hands up.
+                intent.Lean += 0.28;
+                intent.Dip += 0.04;
+                intent.Twist += 0.35;
+                intent.GuardTight = true;
+            }
+            if (fighter.Clinch != null)
+            {
+                Fighter target = world.Fighters[(int)fighter.Clinch.Target];
+                // The holding hands behind the opponent's neck, pulling it down.
+                ClinchHold heldAt = Grappling.ClinchGrip(t, fighter, target);
+                double[] neck = V3.Add(Fighters.Point(target.X, heldAt.Index), new[] { 0, -heldAt.Drop, 0 });
+                List<string> hands = fighter.Clinch.Hands;
+                for (int k = 0; k < 2; k++) // [['l', 1], ['r', -1]]
+                {
+                    string side = k == 0 ? "l" : "r";
+                    double sign = k == 0 ? 1 : -1;
+                    if (hands == null || hands.Contains(side)) SetHand(intent, side + "Hand", V3.Add(Fighters.ToLocal(fighter, neck), new[] { 0.05, 0.04, sign * 0.07 }));
+                }
+                intent.Lean += 0.08;
+            }
+            if (fighter.Pickup != null)
+            {
+                // Stooping for it: down on the legs, leaning over, the hand to the grip.
+                Debris debris = fighter.Pickup.Debris >= 0 && fighter.Pickup.Debris < world.Debris.Count ? world.Debris[(int)fighter.Pickup.Debris] : null;
+                intent.Dip += 0.3;
+                intent.Lean += 0.6;
+                // Just above the grip, never into the floor; a shield with the left hand, the arm it goes on.
+                string hand = debris?.Kind == "shield" ? "lHand" : "rHand";
+                if (debris != null) SetHand(intent, hand, Fighters.ToLocal(fighter, new[] { debris.X[0], Js.Max(debris.X[1], fighter.Radius[hand == "lHand" ? P.LHand : P.RHand]) + 0.05, debris.X[2] }));
+            }
+            if (fighter.Pin != null)
+            {
+                // Kneeling beside him, leaning over, hands on his chest and his hips.
+                Fighter target = world.Fighters[(int)fighter.Pin.Target];
+                intent.Dip += w.Pin.Dip;
+                intent.Lean += w.Pin.Lean;
+                intent.Twist = 0;
+                intent.TwoHanded = false;
+                Key(intent, "twoHanded");
+                intent.BladeDir = null;
+                KeyNull(intent, "bladeDir");
+                intent.OffBladeDir = null;
+                KeyNull(intent, "offBladeDir");
+                double[][] points = Grappling.PinPoints(target);
+                SetHand(intent, "lHand", Fighters.ToLocal(fighter, points[0]));
+                SetHand(intent, "rHand", Fighters.ToLocal(fighter, points[1]));
+                // Both knees down on the floor before him, shins back, feet behind (the same as kneelLegs, written out at :3614).
+                KneelLegs(fighter, intent);
+            }
+            // Throwing a grenade: the throwing arm's pin, wind and release (physics/throwable.js).
+            if (fighter.Throwing != null) ThrowableFns.ThrowPose(t, fighter, intent);
+            // A belt pistol drawn and pointed (physics/beltpistol.js).
+            if (fighter.Pistolling != null) BeltPistolFns.PistolPose(t, fighter, intent);
+            if (fighter.Finisher != null && JsValueRead.Truthy(fighter.Finisher.Kneeling)) FinisherPose(world, fighter, intent);
+            if (LowStrikeStoop(fighter) > 0) StoopPose(world, fighter, intent);
+            if (KneelOf(fighter) != null) KneelPose(world, fighter, intent);
+            if (fighter.Crawling == true) CrawlPose(world, fighter, intent, dt);
+            if (fighter.Pain != null) PainPose(world, fighter, intent);
+            // Flinching from a near miss (physics/suppression.js): hunched, his head down.
+            if (fighter.Flinch > 0) Suppression.FlinchPose(t, fighter, intent);
+            if (JsValueRead.Truthy(fighter.Tending)) TendingPose(world, fighter, intent);
+            if (fighter.Netted != null)
+            {
+                // Bound: the arms pinned in close to the chest, the weapon with them.
+                SetHand(intent, "lHand", new[] { 0.16 * H, 0.62 * H, 1 * 0.1 * H });
+                SetHand(intent, "rHand", new[] { 0.16 * H, 0.62 * H, -1 * 0.1 * H });
+                intent.BladeDir = null;
+                KeyNull(intent, "bladeDir");
+                intent.OffBladeDir = null;
+                KeyNull(intent, "offBladeDir");
+            }
+            // His blade caught in a wolf-brush: his weapon hand dragged to where it is held (physics/brush.js).
+            if (fighter.Caught != null) Brush.PinnedByBrush(world, fighter, intent);
+            RunCarry(world, fighter, intent, dt);
+            // On a scaling ladder: square to it, leaned along it, his hands on its rungs (physics/ladders.js).
+            if (fighter.Climbing != null) Ladders.LadderPose(world, fighter, intent);
+            // (Broken open by a big deflect, physics/deflect.js breakOpen: his arms fallen to his sides, his blade off the line, his face open.)
+            if (JsValueRead.Truthy(fighter.HandsDown) || fighter.BrokenOpen > 0) HandsDownPose(world, fighter, intent);
+            if (JsValueRead.Truthy(fighter.Ease) && fighter.State == FighterStates.Up && fighter.Punch == null && KneelOf(fighter) == null) EasePose(world, fighter, intent);
+            // An order given: his weapon raised overhead a moment, rallying his men (command.js giveOrder).
+            if (JsValueRead.Truthy(fighter.Rally)) RallyPose(world, fighter, intent);
+            if (fighter.Slip > 0)
+            {
+                // Aimed past where the head ends up: a slip must clear head and glove (~18 cm) in ~0.1 s.
+                CfgWorldHeadMovementSlip slip = w.HeadMovement.Slip;
+                intent.HeadOffset = V3.Add(intent.HeadOffset, new[] { -0.02 * H, -slip.Down * H, (fighter.SlipSide ?? 1) * slip.Across * H });
+                intent.Lean -= 0.05;
+            }
+            // Set for horse: the lunge, the butt to the ground, the point at the horse's breast (physics/setpoint.js).
+            if (fighter.Brace != null) SetPoint.BracePose(world, fighter, intent);
+            if (fighter.Player == true && fighter.Stamina < 0) SlumpPose(world, fighter, intent, runPose);
+            // A display before the fight (physics/display.js): the chest-beat reared up.
+            DisplayFns.StepDisplay(fighter, dt);
+            DisplayFns.DisplayPose(world, fighter, intent);
+            // On all fours, a body built to go so (physics/quadruped.js).
+            Quadruped.QuadPose(world, fighter, intent, dt);
+        }
+
+        /// <summary>:3647-3662 hands at the sides (`fighter.handsDown`, or broken open by a big deflect): for portraits and design sheets.</summary>
+        private static void HandsDownPose(World world, Fighter fighter, Intent intent)
+        {
+            double H = N(fighter.Body.HeightM);
+            // (Hanging at the angle that just clears his trunk's side, thin close in, fat out: pose.js restArmAngle.)
+            double hang = Pose.RestArmAngle(world.Tables, fighter.Body);
+            Lengths L = fighter.Body.Lengths;
+            // ('behind': clasped at the small of his back: tools/armour-durability.js's unguarded man.)
+            bool behind = fighter.HandsDown.Kind == JsKind.String && fighter.HandsDown.Text == "behind";
+            for (int k = 0; k < 2; k++) // [['l', 1], ['r', -1]]
+            {
+                string side = k == 0 ? "l" : "r";
+                double sign = k == 0 ? 1 : -1;
+                SetHand(intent, side + "Hand", behind ? new[] { -0.13 * H, 0.5 * H, sign * 0.05 * H } : new[] { 0.03 * H, 0.47 * H, sign * (L.ShoulderSpan / 2 + (L.UpperArm + L.ForearmToFist) * JsMath.Sin(hang)) });
+            }
+            // Two blades held at his sides: both points down and forward, clear of his legs.
+            if (fighter.OffWeapon != null && fighter.OffWeapon.Held)
+            {
+                SetHand(intent, "bladeDir", new[] { 0.45, -1, -0.1 });
+                SetHand(intent, "offBladeDir", new[] { 0.45, -1, 0.1 });
+            }
+        }
+    }
+}
