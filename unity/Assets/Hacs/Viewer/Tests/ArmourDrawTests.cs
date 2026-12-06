@@ -45,6 +45,8 @@ namespace Hacs.Viewer.Tests
         [TestCase("sarhu60/0")]
         [TestCase("sarhu60/30")]
         [TestCase("staff/0")]
+        [TestCase("duel-colosseum/0")]
+        [TestCase("duel-colosseum/1")]
         public void TheCensusManIsPaintedAndSplitFromTheReplayAsThePageDoes(string key)
         {
             _census ??= JsonUtility.FromJson<Golden>(File.ReadAllText(Path.Combine(Viewer, "Tests", "Golden", "loftcensus.json")));
