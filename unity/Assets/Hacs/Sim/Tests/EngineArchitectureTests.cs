@@ -401,6 +401,7 @@ namespace Hacs.Sim.Tests
         /// </summary>
         private static readonly string[] KeyBaseline =
         {
+            "AI/AiFns.World.cs | brawler mix | S1: roles Strategies.Finishing (ai.js:871 chooseStrategy's finishing plans), Styles.Fallback (ai.js:2709, :2787 STYLES.mix)",
             "Armour/Coverage.cs | plate | vocabulary: an armour kind (it is also a roster key)",
             "Engine/Tables.Wounds.cs | cataphract ironPagoda oyoroi | S2: armour kinds' make table to data",
             "Gear/Loadout.cs | armingSword flangedMace gladius mace macuahuitl saladin sayf templar | S2: loadout.js drawnStyle's table to data",

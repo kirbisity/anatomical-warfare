@@ -191,7 +191,7 @@ namespace Hacs.Sim.AI
             if (world.Leaders != null) world.Leaders.TryGetValue(fighter.Corner, out side);
             if (side == null || (side.General ?? side.LeaderValue) == fighter) return 0;
             double distance = JsMath.Hypot(side.At[0] - at[0], side.At[1] - at[1]);
-            return Js.Max(0, distance - spec.Radius - spec.RadiusPerSqrt * Math.Sqrt(side.Standing));
+            return Js.Max(0, distance - spec.Radius - spec.RadiusPerSqrt * JsMath.Sqrt(side.Standing));
         }
 
         /// <summary>How far `other` is from his side's leader (m), 0 with none or if he leads.</summary>

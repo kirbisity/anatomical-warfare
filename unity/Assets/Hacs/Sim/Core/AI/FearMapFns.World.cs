@@ -65,7 +65,7 @@ namespace Hacs.Sim.AI
             {
                 var nearest = new int[cells];
                 for (int i = 0; i < cells; i++) nearest[i] = -1;
-                sides[corners[c]] = new FearMapSide { OwnF32 = new float[cells], KnotF32 = new float[cells], OwnHeadsF32 = new float[cells], KnotHeadsF32 = new float[cells], Nearest = nearest };
+                sides[corners[c]] = new FearMapSide { OwnF32 = NewF32(cells), KnotF32 = NewF32(cells), OwnHeadsF32 = NewF32(cells), KnotHeadsF32 = NewF32(cells), Nearest = nearest };
             }
             double reachSquared = reach * reach * (1 + 1e-9);
             List<Fighter> fighters = world.Fighters;
@@ -87,14 +87,19 @@ namespace Hacs.Sim.AI
             }
             for (int c = 0; c < corners.Count; c++)
             {
-                Sweep(fighters, sides[corners[c]].Nearest, 0, 0, (int)nx, (int)nz, 1, Forward, originX, originZ, cell, nx, nz);
-                Sweep(fighters, sides[corners[c]].Nearest, (int)nx - 1, (int)nz - 1, -1, -1, -1, Backward, originX, originZ, cell, nx, nz);
+                Sweep(fighters, sides[corners[c]].Nearest, 0, 0, (int)nx, (int)nz, 1, new[] { new[] { -1, 0 }, new[] { -1, -1 }, new[] { 0, -1 }, new[] { 1, -1 } }, originX, originZ, cell, nx, nz);
+                Sweep(fighters, sides[corners[c]].Nearest, (int)nx - 1, (int)nz - 1, -1, -1, -1, new[] { new[] { 1, 0 }, new[] { 1, 1 }, new[] { 0, 1 }, new[] { -1, 1 } }, originX, originZ, cell, nx, nz);
             }
             return new FearMap { Corners = corners, Sides = sides, OriginX = originX, OriginZ = originZ, Nx = nx, Nz = nz, Cell = cell };
         }
 
-        private static readonly int[][] Forward = { new[] { -1, 0 }, new[] { -1, -1 }, new[] { 0, -1 }, new[] { 1, -1 } };
-        private static readonly int[][] Backward = { new[] { 1, 0 }, new[] { 1, 1 }, new[] { 0, 1 }, new[] { -1, 1 } };
+        /// <summary>A Float32Array of `count` zeros (as GroundPlan's).</summary>
+        private static float[] NewF32(int count)
+        {
+            float[] zerosF32 = null;
+            Array.Resize(ref zerosF32, count);
+            return zerosF32;
+        }
 
         /// <summary>`lay`: a man on his side's map (and its knot's, fighting), each cell within a knot's reach by how fully he counts there.</summary>
         private static void Lay(AiStanding spec, FearMapSide side, bool fighting, double x, double z, double strength, double reach, double reachSquared, double cell, double originX, double originZ, double nx, double nz)
@@ -115,11 +120,11 @@ namespace Hacs.Sim.AI
                     double share = Js.Max(0, Js.Min(1, 1 - (JsMath.Hypot(dx, dz) - spec.Group) / spec.GroupFade));
                     if (share <= 0) continue;
                     int at = (int)(k * nx + i);
-                    side.OwnF32[at] = (float)(side.OwnF32[at] + share * strength);
-                    side.OwnHeadsF32[at] = (float)(side.OwnHeadsF32[at] + share * head);
+                    side.OwnF32[at] = JsMath.Fround(side.OwnF32[at] + share * strength);
+                    side.OwnHeadsF32[at] = JsMath.Fround(side.OwnHeadsF32[at] + share * head);
                     if (!fighting) continue;
-                    side.KnotF32[at] = (float)(side.KnotF32[at] + share * strength);
-                    side.KnotHeadsF32[at] = (float)(side.KnotHeadsF32[at] + share * head);
+                    side.KnotF32[at] = JsMath.Fround(side.KnotF32[at] + share * strength);
+                    side.KnotHeadsF32[at] = JsMath.Fround(side.KnotHeadsF32[at] + share * head);
                 }
             }
         }

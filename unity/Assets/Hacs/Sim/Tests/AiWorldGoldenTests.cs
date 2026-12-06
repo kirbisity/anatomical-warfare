@@ -389,6 +389,7 @@ namespace Hacs.Sim.Tests
             int reads = 0;
             int calls = 0;
             int hashed = 0;
+            int nullish = 0;
             var seen = new OrderedSet<string>();
             var gapped = new OrderedSet<string>();
             for (int s = 0; s < sites.Count; s++)
@@ -430,6 +431,7 @@ namespace Hacs.Sim.Tests
                             // (The codec cannot yet save a key set to undefined as the JS does: the record with its nullish keys dropped.)
                             Assert.That(Sha256(WithoutNullish(after)), Is.EqualTo(row["nsha"].Text()), where + ": the world after it is not the JS's (its nullish keys aside)");
                             gapped.Add(row["fn"].Text());
+                            nullish++;
                         }
                         else Assert.That(Sha256(after), Is.EqualTo(row["sha"].Text()), where + ": the world after it is not the JS's");
                         hashed++;
@@ -439,8 +441,9 @@ namespace Hacs.Sim.Tests
             }
             for (int g = 0; g < CodecGap.Length; g++)
                 Assert.That(gapped.Contains(CodecGap[g]), Is.True, CodecGap[g] + " is listed in CodecGap but every record after it matched in full: drop it from the list (and ai-world.mjs's)");
-            TestContext.WriteLine("ai-world: " + reads + " reads, " + calls + " calls (" + hashed + " worlds hashed; " + gapped.Count + " codec-gap writers checked by nsha), " + seen.Count
-                + " functions; " + _bitEqual + " of " + _doubles + " doubles bit-equal");
+            TestContext.WriteLine("ai-world: " + reads + " reads, " + calls + " calls (" + hashed + " worlds hashed: " + (hashed - nullish) + " by the full record, " + nullish
+                + " by the record without its nullish keys, from the " + gapped.Count + " codec-gap writers), " + seen.Count + " functions; " + _bitEqual + " of " + _doubles
+                + " doubles bit-equal");
         }
     }
 }

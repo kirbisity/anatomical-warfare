@@ -11,8 +11,6 @@ namespace Hacs.Sim.AI
 {
     public static partial class CommandFns
     {
-        private static readonly string[] Corners = { "red", "blue" };
-
         // ---- command.js:241 commandAt ----------------------------------------------------------------------------------------------------
 
         /// <summary>His hips on the floor (x, z).</summary>
@@ -27,9 +25,10 @@ namespace Hacs.Sim.AI
         public static void RecordStartPlaces(World world)
         {
             world.StartPlaces = new OrderedMap<string, OrderedMap<string, double[]>>(jsObjectKeys: true);
-            for (int c = 0; c < Corners.Length; c++)
+            string[] corners = { "red", "blue" };
+            for (int c = 0; c < corners.Length; c++)
             {
-                string corner = Corners[c];
+                string corner = corners[c];
                 var men = new List<Fighter>();
                 var foes = new List<Fighter>();
                 for (int i = 0; i < world.Fighters.Count; i++) if (world.Fighters[i].Corner == corner) men.Add(world.Fighters[i]);
