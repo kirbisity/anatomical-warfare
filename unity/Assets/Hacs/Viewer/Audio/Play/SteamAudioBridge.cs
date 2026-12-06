@@ -56,6 +56,18 @@ namespace Hacs.Viewer.Audio
             return source;
         }
 
+        /// <summary>
+        /// A source that nothing stands in front of (V3c: the crowd's points in the stands). The crowd covers the whole cavea, in plain sight from the sand;
+        /// a point of it stands 7 m up and 9 m behind the podium wall, where the line to an ear on the sand can meet the seats' own stone. Its HRTF and
+        /// reflections stay.
+        /// </summary>
+        public static void InPlainSight(Behaviour source)
+        {
+            if (source == null) return;
+            Set(source, "occlusion", false);
+            Set(source, "transmission", false);
+        }
+
         /// <summary>Steam Audio's listener on the ear's object (its reflections' reverb), or null.</summary>
         public static Behaviour AddListener(GameObject on)
         {

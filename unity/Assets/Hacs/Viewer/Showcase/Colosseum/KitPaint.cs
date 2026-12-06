@@ -288,10 +288,13 @@ namespace Hacs.Viewer.Showcase.Colosseum
             ['X'] = new[] { 0, 0, 4, 6, _, _, 0, 6, 4, 0 },
         };
 
-        private static void Write(Mask m, string text, float cx, float baseline, float tall, float width)
+        /// <summary>A line of capitals centred on <paramref name="cx"/>. With <paramref name="most"/>, a line wider than it is squeezed sideways to fit, as the page fits its own (arena.js: fit = min(1, (w - 50) / the text's width), the context scaled by it sideways only).</summary>
+        private static void Write(Mask m, string text, float cx, float baseline, float tall, float width, float most = 0f)
         {
             float unit = tall / 6f, step = unit * 5.3f, total = 0f;
             foreach (char ch in text) total += ch == ' ' ? step * 0.55f : ch == '·' ? step * 0.7f : ch == 'I' ? step * 0.62f : step;
+            float fit = most > 0f ? Mathf.Min(1f, most / total) : 1f, high = unit;
+            unit *= fit; step *= fit; total *= fit;
             float x = cx - total * 0.5f;
             foreach (char ch in text)
             {
@@ -302,7 +305,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
                 for (int i = 0; i + 3 < s.Length; i += 2)
                 {
                     if (float.IsNaN(s[i]) || float.IsNaN(s[i + 2])) continue;
-                    m.Line(x + shift + s[i] * unit, baseline + s[i + 1] * unit, x + shift + s[i + 2] * unit, baseline + s[i + 3] * unit, width);
+                    m.Line(x + shift + s[i] * unit, baseline + s[i + 1] * high, x + shift + s[i + 2] * unit, baseline + s[i + 3] * high, width);
                 }
                 x += ch == 'I' ? step * 0.62f : step;
             }
@@ -328,8 +331,9 @@ namespace Hacs.Viewer.Showcase.Colosseum
             for (int i = 0; i < Texts.Length; i++)
             {
                 float x0 = i * slab, cx = x0 + slab * 0.5f;
-                Write(cut, Texts[i][0], cx, h * 0.56f, h * 0.2f, h * 0.026f);
-                Write(cut, Texts[i][1], cx, h * 0.24f, h * 0.2f, h * 0.026f);
+                // (V3c: each line kept inside its own slab's frame. Unfitted, a line was up to 1.7 slabs wide and ran over its neighbours': the doubled lettering)
+                Write(cut, Texts[i][0], cx, h * 0.56f, h * 0.2f, h * 0.026f, slab * 0.8f);
+                Write(cut, Texts[i][1], cx, h * 0.24f, h * 0.2f, h * 0.026f, slab * 0.8f);
                 frame.Frame(x0 + slab * 0.035f, h * 0.1f, slab * 0.93f, h * 0.8f, h * 0.03f);
                 frame.Line(x0, 0f, x0, h, h * 0.035f);      // (the joint between two slabs)
             }

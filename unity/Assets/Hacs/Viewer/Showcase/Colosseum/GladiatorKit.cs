@@ -165,14 +165,14 @@ namespace Hacs.Viewer.Showcase.Colosseum
                         Add(strap, Rig.Chest, leather, "Shoulder strap");
                     }
 
-                    // the manica on the sword arm (the right): padded bands of leather, shoulder to wrist
+                    // the manica on the sword arm (the right): bronze lames lapping one over the next, shoulder to wrist (V3c; the page's are hoops of metal)
                     float ua = R(2, 0.05f) * k.Sleeve, fa = R(3, 0.042f) * k.Sleeve;
                     var sleeve = new KitMesh();
-                    sleeve.Bands(-0.03f, upper * 0.98f, ua * 1.12f, ua, 0.028f);
-                    Add(sleeve, Rig.RUpperArm, leather, "Manica upper");
+                    sleeve.Lames(-0.03f, upper * 0.98f, ua * 1.12f, ua, 0.04f);
+                    Add(sleeve, Rig.RUpperArm, bronze, "Manica upper");
                     var cuff = new KitMesh();
-                    cuff.Bands(0.01f, fore * 0.72f, fa * 1.05f, fa * 0.82f, 0.026f);
-                    Add(cuff, Rig.RForearm, leather, "Manica fore");
+                    cuff.Lames(0.01f, fore * 0.84f, fa * 1.2f, fa * 0.98f, 0.036f);
+                    Add(cuff, Rig.RForearm, bronze, "Manica fore");
 
                     // the lead leg (the left): a short bronze greave over a quilted wrap up the thigh
                     float sr = R(5, 0.055f) * k.Greave, tr = R(4, 0.08f);
@@ -188,11 +188,11 @@ namespace Hacs.Viewer.Showcase.Colosseum
                     // the manica on the net arm (the left) and the galerus standing up off that shoulder
                     float ua = R(2, 0.05f) * k.Sleeve, fa = R(3, 0.042f) * k.Sleeve;
                     var sleeve = new KitMesh();
-                    sleeve.Bands(0.02f, upper * 0.98f, ua * 1.1f, ua, 0.028f);
-                    Add(sleeve, Rig.LUpperArm, leather, "Manica upper");
+                    sleeve.Lames(0.02f, upper * 0.98f, ua * 1.1f, ua, 0.04f);
+                    Add(sleeve, Rig.LUpperArm, bronze, "Manica upper");
                     var cuff = new KitMesh();
-                    cuff.Bands(0.01f, fore * 0.72f, fa * 1.05f, fa * 0.82f, 0.026f);
-                    Add(cuff, Rig.LForearm, leather, "Manica fore");
+                    cuff.Lames(0.01f, fore * 0.84f, fa * 1.2f, fa * 0.98f, 0.036f);
+                    Add(cuff, Rig.LForearm, bronze, "Manica fore");
                     var guard = new KitMesh();
                     // (a plate bent round the shoulder's outside, flaring as it rises past the head's height)
                     guard.Lathe(new[] { (0.10f, ua * 1.2f, ua * 1.2f), (0.0f, ua * 1.3f, ua * 1.3f), (-0.07f, ua * 1.45f, ua * 1.45f), (-0.13f, ua * 1.7f, ua * 1.7f), (-0.15f, ua * 1.8f, ua * 1.8f) }, 14, from: Mathf.PI * 0.5f * s - 1.0f, to: Mathf.PI * 0.5f * s + 1.0f);
@@ -349,6 +349,27 @@ namespace Hacs.Viewer.Showcase.Colosseum
                 rings.Add((Mathf.Lerp(from, to, t), r, r));
             }
             Lathe(rings.ToArray(), 16);
+        }
+
+        /// <summary>
+        /// (V3c) Lames round the bone, as a manica's (armourkinds.js: "laminated defences, iron hoops lapping one over the next"): each a hoop of its own,
+        /// tucked under the one before at its near edge and flaring over the next at its far edge, which is rolled. The plain padded bands read as a tube.
+        /// </summary>
+        public void Lames(float from, float to, float radiusFrom, float radiusTo, float band)
+        {
+            int count = Mathf.Max(1, Mathf.RoundToInt(Mathf.Abs(to - from) / band));
+            float each = (to - from) / count;
+            for (int j = 0; j < count; j++)
+            {
+                float t0 = j / (float)count, t1 = (j + 1) / (float)count;
+                float y0 = Mathf.Lerp(from, to, t0), y1 = Mathf.Lerp(from, to, t1) + (j < count - 1 ? each * 0.24f : 0f), tall = y1 - y0;
+                float r0 = Mathf.Lerp(radiusFrom, radiusTo, t0) * 0.99f, r1 = Mathf.Lerp(radiusFrom, radiusTo, t1) * 1.085f;
+                Lathe(new[]
+                {
+                    (y0, r0, r0), (y0 + tall * 0.3f, Mathf.Lerp(r0, r1, 0.42f), Mathf.Lerp(r0, r1, 0.42f)), (y0 + tall * 0.78f, r1, r1),
+                    (y0 + tall * 0.92f, r1 * 1.03f, r1 * 1.03f), (y1, r1 * 1.015f, r1 * 1.015f), (y1, r1 * 0.95f, r1 * 0.95f),
+                }, 20);
+            }
         }
 
         /// <summary>A strap round the trunk, slanted: so high at its middle, rising so much toward one side (x), its half width and depth, so wide.</summary>

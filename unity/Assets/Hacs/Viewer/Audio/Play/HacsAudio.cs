@@ -515,6 +515,7 @@ namespace Hacs.Viewer.Audio
                     s.spatialBlend = 1;
                     s.spatialize = _spatializer;
                     if (v.Steam != null) v.Steam.enabled = true;
+                    SteamAudioBridge.InPlainSight(v.Steam);
                     if (v.Low.enabled) v.Low.enabled = false;
                     s.timeSamples = Mathf.Clamp((int)((long)clip.samples * k / at.Length), 0, Math.Max(0, clip.samples - 1));
                     s.Play();
