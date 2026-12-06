@@ -120,7 +120,7 @@ function readReplay(name) {
   const version = u16();
   // (v6, slice G6: a SHIELDS table after the weapons, 22 ARMS channels a man; the particles and the body blocks are as before)
   // (v8, slice G5c: an EXPR block of 15 bytes a man drawn in full at the end of each frame; skipped below)
-  if (version < 2 || version > 11) throw new Error(`${name}: HRPL v${version}, this reads v2 to v11`);
+  if (version < 2 || version > 12) throw new Error(`${name}: HRPL v${version}, this reads v2 to v12 (v12: an IMPACT block after the string table, past the frames)`);
   u16();
   f32r();
   u16();

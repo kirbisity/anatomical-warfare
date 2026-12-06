@@ -106,7 +106,7 @@ function readReplay(name) {
   const f32r = () => { const v = raw.readFloatLE(at); at += 4; return v; };
   const str = () => { const n = u8(); const s = raw.toString('utf8', at, at + n); at += n; return s; };
   const version = u16();
-  if (version !== 11) throw new Error(`${name}: HRPL v${version}, this reads v11`);
+  if (version < 11 || version > 12) throw new Error(`${name}: HRPL v${version}, this reads v11 and v12 (v12 adds an IMPACT block after the string table, past the frames, which this reader never reaches)`);
   u16(); f32r(); u16();
   const frames = u32();
   const quantum = f32r();

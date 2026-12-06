@@ -423,7 +423,7 @@ function readReplay(name) {
   if (raw.toString('latin1', 0, 4) !== 'HRPL') throw new Error(`${name}: not HRPL`);
   at = 4;
   const version = u16();
-  if (version < 5 || version > 11) throw new Error(`${name}: HRPL v${version}, this reads v5 to v11`);
+  if (version < 5 || version > 12) throw new Error(`${name}: HRPL v${version}, this reads v5 to v12 (v12: an IMPACT block after the string table, past the frames)`);
   u16();
   f32r();
   u16();
