@@ -382,6 +382,7 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
+        [Timeout(1800000)]   // (Unity's Mono takes about 23 minutes, most of it hashing the whole record after each writer call; .NET about 4.5)
         public void ReadersGeneratorUsersAndWritersOnSevenRealFights()
         {
             DataNode sites = Golden["sites"];
