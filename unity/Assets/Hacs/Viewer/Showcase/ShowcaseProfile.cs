@@ -81,6 +81,12 @@ namespace Hacs.Viewer.Showcase
         /// dye that shows from its shaded side (the light behind it coming through the weave).</summary>
         public UnityEngine.Color Bamboo = UnityEngine.Color.white;
         public float ClothThrough = 0f;
+        /// <summary>F5: the armour's finish (Shaders/HacsUrpForward HacsFinish), after the user's references. Steel: the polish's streaks, scratches, edges rubbed bright, the
+        /// least smoothness of polished plate. Gilt: gilt brass's colour, alpha how strongly it catches the sun (0: no finish at all). Lacquer: its clear coat, smoothness,
+        /// how much its colour deepens, and the silk lacing's sheen.</summary>
+        public UnityEngine.Vector4 Steel = new UnityEngine.Vector4(0.05f, 0.25f, 1f, 0.9f);
+        public UnityEngine.Color Gilt = new UnityEngine.Color(1f, 0.74f, 0.3f, 1f);
+        public UnityEngine.Vector4 Lacquer = new UnityEngine.Vector4(1f, 0.88f, 0.5f, 0.6f);
 
         /// <summary>The profile with the named switches off ("all" turns them all off, "none" or null none).</summary>
         public static ShowcaseProfile Off(string list)

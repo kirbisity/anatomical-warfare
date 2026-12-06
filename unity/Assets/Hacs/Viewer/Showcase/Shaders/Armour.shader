@@ -43,6 +43,7 @@ Shader "Hacs/Showcase/Armour"
             #define HACS_SKINNED
             #define HACS_INST_COLOR
             #define HACS_ARMOUR
+            #define HACS_FINISH
             #define HACS_PASS_FORWARD
             #include "HacsUrp.hlsl"
             #include "HacsArmourSurf.g.hlsl"
@@ -66,6 +67,7 @@ Shader "Hacs/Showcase/Armour"
             #define HACS_SKINNED
             #define HACS_INST_COLOR
             #define HACS_ARMOUR
+            #define HACS_FINISH
             #define HACS_PASS_SHADOW
             #include "HacsUrp.hlsl"
             ENDHLSL
@@ -85,6 +87,7 @@ Shader "Hacs/Showcase/Armour"
             #define HACS_SKINNED
             #define HACS_INST_COLOR
             #define HACS_ARMOUR
+            #define HACS_FINISH
             #define HACS_PASS_DEPTH
             #include "HacsUrp.hlsl"
             ENDHLSL
@@ -103,6 +106,7 @@ Shader "Hacs/Showcase/Armour"
             #define HACS_SKINNED
             #define HACS_INST_COLOR
             #define HACS_ARMOUR
+            #define HACS_FINISH
             #define HACS_PASS_NORMALS
             #include "HacsUrp.hlsl"
             ENDHLSL

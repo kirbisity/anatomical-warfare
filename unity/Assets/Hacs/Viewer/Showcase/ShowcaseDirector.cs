@@ -635,6 +635,9 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalFloat("_HacsSss", p.Subsurface ? 1f : 0f);
             Shader.SetGlobalFloat("_HacsSweat", p.Sweat ? 1f : 0f);
             Shader.SetGlobalFloat("_HacsClearCoat", p.ClearCoat ? 1f : 0f);
+            Shader.SetGlobalVector("_HacsSteel", p.Steel);
+            Shader.SetGlobalVector("_HacsGilt", new Vector4(p.Gilt.r, p.Gilt.g, p.Gilt.b, p.Gilt.a));
+            Shader.SetGlobalVector("_HacsLacquer", p.Lacquer);
             if (sun != null) sun.shadows = p.SoftShadows ? LightShadows.Soft : LightShadows.Hard;
             if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion ssao) { feature.SetActive(p.Ssao); SetAo(ssao, p.Ao); }
             ApplyGrade();

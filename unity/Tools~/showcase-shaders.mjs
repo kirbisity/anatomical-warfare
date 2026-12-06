@@ -242,7 +242,7 @@ const generated = {}; // the files this writes: name -> text
     s.coat = (_Mode > 1.5 && _Mode < 2.5) ? 1 : (o.Metallic > 0.2 ? 0.5 : 0);
 }
 `;
-  generated['Helm.shader'] = gen('Hacs/Showcase/Helm', `${I}#define HACS_INST_COLOR`, '', '', { include: 'HacsHelmSurf.g.hlsl', properties: propertiesOf(p) });
+  generated['Helm.shader'] = gen('Hacs/Showcase/Helm', `${I}#define HACS_INST_COLOR\n${I}#define HACS_FINISH`, '', '', { include: 'HacsHelmSurf.g.hlsl', properties: propertiesOf(p) });
 }
 
 // ---- Hacs/Armour (HacsArmour.shader): the lofted armour's parts, with the cloth's sway
@@ -301,7 +301,7 @@ void HacsArmourSkin(Attributes a, inout float3 p, inout float3 n, inout float4 t
     s.coat = (_Mode > 0.5 && _Mode < 2.5 && o.Metallic > 0.4) ? 0.6 : 0;
 }
 `;
-  generated['Armour.shader'] = gen('Hacs/Showcase/Armour', `${I}#define HACS_SKINNED\n${I}#define HACS_INST_COLOR\n${I}#define HACS_ARMOUR`, '', '', { include: 'HacsArmourSurf.g.hlsl', properties: propertiesOf(p), cull: true });
+  generated['Armour.shader'] = gen('Hacs/Showcase/Armour', `${I}#define HACS_SKINNED\n${I}#define HACS_INST_COLOR\n${I}#define HACS_ARMOUR\n${I}#define HACS_FINISH`, '', '', { include: 'HacsArmourSurf.g.hlsl', properties: propertiesOf(p), cull: true });
 }
 
 // ---------------------------------------------------------------- the open air: the land and the plants (slice F1)

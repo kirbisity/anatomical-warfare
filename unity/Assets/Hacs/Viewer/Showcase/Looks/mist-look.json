@@ -1,6 +1,7 @@
 {
   "profile": { "NeutralTone": false, "AmbientFill": 2.4, "Exposure": 0.85, "Adapt": 1.5, "Fill": 3.5, "CampGain": 1.15, "Contrast": 18, "Saturation": -4,
-    "Bamboo": [0.62, 0.56, 0.46, 0.5], "ClothThrough": 0.15 },
+    "Bamboo": [0.5, 0.45, 0.37, 0.4], "ClothThrough": 0.15,
+    "Steel": [0.022, 0.2, 1, 0.9], "Gilt": [1, 0.72, 0.3, 0.7], "Reflection": 1.5 },
   "look": { "SunIntensity": 8, "SunColour": [1, 0.9, 0.74], "FogColour": [0.55, 0.6, 0.6], "FogDensity": 0.003, "SunLift": 16,
     "GoboSize": 26, "GoboLit": 0.2, "GoboShade": 0.1, "GoboSoft": 0.025, "GoboHero": 2.5,
     "Air": { "Sun": 0.22, "Forward": 0.35, "Sky": 0.3, "Even": 0.7, "Dims": 1, "Wisp": 0.8, "WispScale": 0.1 } },

@@ -36,6 +36,7 @@ Shader "Hacs/Showcase/Helm"
             #pragma multi_compile_instancing
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #define HACS_INST_COLOR
+            #define HACS_FINISH
             #define HACS_PASS_FORWARD
             #include "HacsUrp.hlsl"
             #include "HacsHelmSurf.g.hlsl"
@@ -56,6 +57,7 @@ Shader "Hacs/Showcase/Helm"
             #pragma multi_compile_instancing
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #define HACS_INST_COLOR
+            #define HACS_FINISH
             #define HACS_PASS_SHADOW
             #include "HacsUrp.hlsl"
             ENDHLSL
@@ -72,6 +74,7 @@ Shader "Hacs/Showcase/Helm"
             #pragma fragment DepthFragment
             #pragma multi_compile_instancing
             #define HACS_INST_COLOR
+            #define HACS_FINISH
             #define HACS_PASS_DEPTH
             #include "HacsUrp.hlsl"
             ENDHLSL
@@ -87,6 +90,7 @@ Shader "Hacs/Showcase/Helm"
             #pragma fragment NormalsFragment
             #pragma multi_compile_instancing
             #define HACS_INST_COLOR
+            #define HACS_FINISH
             #define HACS_PASS_NORMALS
             #include "HacsUrp.hlsl"
             ENDHLSL
