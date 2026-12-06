@@ -14,3 +14,4 @@
 !/bench/*.csproj
 .vs/
 ProjectSettings/SceneTemplateSettings.json
+/Live/

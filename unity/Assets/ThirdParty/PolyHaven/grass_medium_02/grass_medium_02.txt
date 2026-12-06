@@ -1,0 +1,6 @@
+mat grass_medium_02 grass_medium_02_diff_2k.jpg grass_medium_02_nor_gl_2k.jpg grass_medium_02_arm_2k.jpg
+mesh grass_medium_02_a.bytes grass_medium_02
+mesh grass_medium_02_b.bytes grass_medium_02
+mesh grass_medium_02_c.bytes grass_medium_02
+mesh grass_medium_02_d.bytes grass_medium_02
+mesh grass_medium_02_e.bytes grass_medium_02

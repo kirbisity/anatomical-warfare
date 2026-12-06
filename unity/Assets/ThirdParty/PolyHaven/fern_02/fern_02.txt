@@ -1,0 +1,5 @@
+mat fern_02 fern_02_diff_2k.jpg fern_02_nor_gl_2k.jpg fern_02_arm_2k.jpg
+mesh fern_02_a.bytes fern_02
+mesh fern_02_b.bytes fern_02
+mesh fern_02_c.bytes fern_02
+mesh fern_02_d.bytes fern_02

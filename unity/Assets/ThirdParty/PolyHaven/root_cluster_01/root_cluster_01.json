@@ -1,0 +1,25 @@
+{
+ "id": "root_cluster_01",
+ "source": "https://polyhaven.com/a/root_cluster_01",
+ "licence": "CC0",
+ "materials": {
+  "root_cluster_01": {
+   "diff": "root_cluster_01_diff_2k.jpg",
+   "nor": "root_cluster_01_nor_gl_2k.jpg",
+   "arm": "root_cluster_01_arm_2k.jpg",
+   "alpha": "OPAQUE",
+   "cutoff": 0.5,
+   "twoSided": true
+  }
+ },
+ "meshes": [
+  {
+   "file": "root_cluster_01_a.bytes",
+   "node": "root_cluster_01",
+   "materials": [
+    "root_cluster_01"
+   ],
+   "triangles": 89022
+  }
+ ]
+}

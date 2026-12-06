@@ -25,7 +25,7 @@ namespace Hacs.Viewer.Showcase.Editor
         private const string Replays = "Assets/Hacs/Viewer/Replays/";
         private const string BattleScene = "Assets/Hacs/Viewer/Battle.unity";
 
-        private struct Still { public string Name; public float Time; }
+        internal struct Still { public string Name; public float Time; }
 
         public static void Record()
         {
@@ -165,7 +165,7 @@ namespace Hacs.Viewer.Showcase.Editor
         }
 
         /// <summary>Six stills of the clip: a frame of each shot but the second over-the-shoulder, at its moment (a tenth of a second after it: the sparks out) or its middle.</summary>
-        private static List<Still> StillsOf(ShowcaseCut cut)
+        internal static List<Still> StillsOf(ShowcaseCut cut)
         {
             var stills = new List<Still>();
             int n = 0;

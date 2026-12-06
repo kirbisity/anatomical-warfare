@@ -19,7 +19,17 @@ namespace Hacs.Viewer.Showcase
         /// <summary>The flagship's look for a place: the wood in mist for Sekigahara's (sengoku), golden hour elsewhere.</summary>
         public static int ForPlace(string place) => place == "sengoku" ? Mist : GoldenHour;
 
+        /// <summary>F4: the live loop's and the kept look's values put over a look's own (ShowcaseDirector.Retune).</summary>
+        public static System.Action<int, ShowcaseLook> Tune;
+
         public static ShowcaseLook Spec(int look)
+        {
+            ShowcaseLook spec = Own(look);
+            Tune?.Invoke(look, spec);
+            return spec;
+        }
+
+        private static ShowcaseLook Own(int look)
         {
             switch (look)
             {

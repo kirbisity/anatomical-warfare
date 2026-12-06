@@ -1,0 +1,18 @@
+mat grass_medium_01 grass_medium_01_diff_2k.jpg grass_medium_01_nor_gl_2k.jpg grass_medium_01_arm_2k.jpg
+mesh grass_medium_01_a.bytes grass_medium_01
+mesh grass_medium_01_b.bytes grass_medium_01
+mesh grass_medium_01_c.bytes grass_medium_01
+mesh grass_medium_01_d.bytes grass_medium_01
+mesh grass_medium_01_e.bytes grass_medium_01
+mesh grass_medium_01_f.bytes grass_medium_01
+mesh grass_medium_01_g.bytes grass_medium_01
+mesh grass_medium_01_h.bytes grass_medium_01
+mesh grass_medium_01_i.bytes grass_medium_01
+mesh grass_medium_01_j.bytes grass_medium_01
+mesh grass_medium_01_k.bytes grass_medium_01
+mesh grass_medium_01_l.bytes grass_medium_01
+mesh grass_medium_01_m.bytes grass_medium_01
+mesh grass_medium_01_n.bytes grass_medium_01
+mesh grass_medium_01_o.bytes grass_medium_01
+mesh grass_medium_01_p.bytes grass_medium_01
+mesh grass_medium_01_q.bytes grass_medium_01

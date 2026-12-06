@@ -1,0 +1,49 @@
+{
+ "id": "shrub_02",
+ "source": "https://polyhaven.com/a/shrub_02",
+ "licence": "CC0",
+ "materials": {
+  "shrub_02": {
+   "diff": "shrub_02_diff_2k.jpg",
+   "nor": "shrub_02_nor_gl_2k.jpg",
+   "arm": "shrub_02_arm_2k.jpg",
+   "alpha": "MASK",
+   "cutoff": 0.5,
+   "twoSided": true
+  }
+ },
+ "meshes": [
+  {
+   "file": "shrub_02_a.bytes",
+   "node": "shrub_02_a",
+   "materials": [
+    "shrub_02"
+   ],
+   "triangles": 7590
+  },
+  {
+   "file": "shrub_02_b.bytes",
+   "node": "shrub_02_b",
+   "materials": [
+    "shrub_02"
+   ],
+   "triangles": 5242
+  },
+  {
+   "file": "shrub_02_c.bytes",
+   "node": "shrub_02_c",
+   "materials": [
+    "shrub_02"
+   ],
+   "triangles": 9234
+  },
+  {
+   "file": "shrub_02_d.bytes",
+   "node": "shrub_02_d",
+   "materials": [
+    "shrub_02"
+   ],
+   "triangles": 5188
+  }
+ ]
+}

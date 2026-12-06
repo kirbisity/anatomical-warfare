@@ -1,0 +1,52 @@
+{
+ "id": "fir_sapling",
+ "source": "https://polyhaven.com/a/fir_sapling",
+ "licence": "CC0",
+ "materials": {
+  "fir_sapling_branches": {
+   "diff": "fir_sapling_branches_diff_2k.jpg",
+   "nor": "fir_sapling_branches_nor_gl_2k.jpg",
+   "arm": "fir_sapling_branches_arm_2k.jpg",
+   "alpha": "OPAQUE",
+   "cutoff": 0.5,
+   "twoSided": true
+  },
+  "fir_sapling_twigs": {
+   "diff": "fir_sapling_twigs_diff_2k.jpg",
+   "nor": "fir_sapling_twigs_nor_gl_2k.jpg",
+   "arm": "fir_sapling_twigs_arm_2k.jpg",
+   "alpha": "OPAQUE",
+   "cutoff": 0.5,
+   "twoSided": true
+  }
+ },
+ "meshes": [
+  {
+   "file": "fir_sapling_a.bytes",
+   "node": "fir_sapling_a",
+   "materials": [
+    "fir_sapling_branches",
+    "fir_sapling_twigs"
+   ],
+   "triangles": 43736
+  },
+  {
+   "file": "fir_sapling_b.bytes",
+   "node": "fir_sapling_b",
+   "materials": [
+    "fir_sapling_branches",
+    "fir_sapling_twigs"
+   ],
+   "triangles": 42346
+  },
+  {
+   "file": "fir_sapling_c.bytes",
+   "node": "fir_sapling_c",
+   "materials": [
+    "fir_sapling_branches",
+    "fir_sapling_twigs"
+   ],
+   "triangles": 42974
+  }
+ ]
+}

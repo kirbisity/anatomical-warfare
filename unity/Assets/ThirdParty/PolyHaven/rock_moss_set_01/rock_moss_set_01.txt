@@ -1,0 +1,7 @@
+mat rock_moss_set_01 rock_moss_set_01_diff_2k.jpg rock_moss_set_01_nor_gl_2k.jpg rock_moss_set_01_rough_2k.jpg
+mesh rock_moss_set_01_a.bytes rock_moss_set_01
+mesh rock_moss_set_01_b.bytes rock_moss_set_01
+mesh rock_moss_set_01_c.bytes rock_moss_set_01
+mesh rock_moss_set_01_d.bytes rock_moss_set_01
+mesh rock_moss_set_01_e.bytes rock_moss_set_01
+mesh rock_moss_set_01_f.bytes rock_moss_set_01

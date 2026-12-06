@@ -1,0 +1,2 @@
+mat root_cluster_01 root_cluster_01_diff_2k.jpg root_cluster_01_nor_gl_2k.jpg root_cluster_01_arm_2k.jpg
+mesh root_cluster_01_a.bytes root_cluster_01

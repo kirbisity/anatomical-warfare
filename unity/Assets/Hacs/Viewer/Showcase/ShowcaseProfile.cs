@@ -46,8 +46,10 @@ namespace Hacs.Viewer.Showcase
         public bool Polished = true;
         /// <summary>F3: Sekigahara's camps (slice P1, Camps/SengokuCamps: the curtains, banners and palisade the page stands round the sengoku's floor), stood when that place opens.</summary>
         public bool Camps = true;
+        /// <summary>F4: Sekigahara's wood stood real (ShowcaseForest: scanned trees, understorey, grass and floor in place of the place's stylised plants and land).</summary>
+        public bool Forest = true;
 
-        public static readonly string[] Names = { "subsurface", "sweat", "clearcoat", "softshadows", "ssao", "bloom", "dof", "motionblur", "dust", "flare", "torches", "volumetric", "leaves", "probes", "polished", "camps" };
+        public static readonly string[] Names = { "subsurface", "sweat", "clearcoat", "softshadows", "ssao", "bloom", "dof", "motionblur", "dust", "flare", "torches", "volumetric", "leaves", "probes", "polished", "camps", "forest" };
 
         // ---- the lighting (F2: set from the A/B against the page, where the showcase crushed its blacks and darkened its men; each can be tried with -set)
 
@@ -82,7 +84,7 @@ namespace Hacs.Viewer.Showcase
                 string name = raw.Trim().ToLowerInvariant();
                 switch (name)
                 {
-                    case "all": p.Subsurface = p.Sweat = p.ClearCoat = p.SoftShadows = p.Ssao = p.Bloom = p.Dof = p.MotionBlur = p.Dust = p.Flare = p.Torches = p.Volumetric = p.Leaves = p.Probes = p.Polished = p.Camps = false; break;
+                    case "all": p.Subsurface = p.Sweat = p.ClearCoat = p.SoftShadows = p.Ssao = p.Bloom = p.Dof = p.MotionBlur = p.Dust = p.Flare = p.Torches = p.Volumetric = p.Leaves = p.Probes = p.Polished = p.Camps = p.Forest = false; break;
                     case "none": break;
                     case "subsurface": p.Subsurface = false; break;
                     case "sweat": p.Sweat = false; break;
@@ -100,6 +102,7 @@ namespace Hacs.Viewer.Showcase
                     case "probes": p.Probes = false; break;
                     case "polished": p.Polished = false; break;
                     case "camps": p.Camps = false; break;
+                    case "forest": p.Forest = false; break;
                     default: throw new ArgumentException("no showcase switch " + name + " (one of " + string.Join(", ", Names) + ", all)");
                 }
             }

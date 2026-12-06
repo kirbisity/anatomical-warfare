@@ -1,0 +1,25 @@
+{
+ "id": "tree_stump_01",
+ "source": "https://polyhaven.com/a/tree_stump_01",
+ "licence": "CC0",
+ "materials": {
+  "tree_stump_01": {
+   "diff": "tree_stump_01_diff_2k.jpg",
+   "nor": "tree_stump_01_nor_gl_2k.jpg",
+   "arm": "tree_stump_01_arm_2k.jpg",
+   "alpha": "OPAQUE",
+   "cutoff": 0.5,
+   "twoSided": true
+  }
+ },
+ "meshes": [
+  {
+   "file": "tree_stump_01_a.bytes",
+   "node": "tree_stump_01",
+   "materials": [
+    "tree_stump_01"
+   ],
+   "triangles": 18623
+  }
+ ]
+}

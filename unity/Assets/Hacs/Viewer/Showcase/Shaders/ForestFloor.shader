@@ -1,0 +1,158 @@
+// The flagship wood's floor (slice F4): the forest's litter and, where the men fight, wet trodden mud with standing water (the user's mud reference: churned
+// earth, puddles, a low raking sun in them), two scanned grounds (Poly Haven, CC0) laid by the world's own x and z and mixed by the mesh's colour (r: mud),
+// lit by URP's physically based light. Hand-written; not a twin.
+Shader "Hacs/Showcase/ForestFloor"
+{
+    Properties
+    {
+        _GroundMap ("Forest ground: colour", 2D) = "white" {}
+        _GroundNormal ("Forest ground: normal", 2D) = "bump" {}
+        _GroundArm ("Forest ground: occlusion, roughness, metal", 2D) = "white" {}
+        _MudMap ("Mud: colour", 2D) = "white" {}
+        _MudNormal ("Mud: normal", 2D) = "bump" {}
+        _MudArm ("Mud: occlusion, roughness, metal", 2D) = "white" {}
+        _GroundTint ("Forest ground tint", Color) = (1, 1, 1, 1)
+        _MudTint ("Mud tint", Color) = (1, 1, 1, 1)
+        _Tiling ("Tiles a metre: ground, mud; normal scale; wet darkening", Vector) = (0.3, 0.25, 1, 0.6)
+        _Wet ("Wet: mud's roughness scale, puddles from, puddles to, puddle scale 1/m", Vector) = (0.5, 0.55, 0.7, 0.3)
+    }
+    SubShader
+    {
+        Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry" }
+
+        HLSLINCLUDE
+        #pragma target 4.5
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        TEXTURE2D(_GroundMap); SAMPLER(sampler_GroundMap);
+        TEXTURE2D(_GroundNormal); TEXTURE2D(_GroundArm);
+        TEXTURE2D(_MudMap); TEXTURE2D(_MudNormal); TEXTURE2D(_MudArm);
+        CBUFFER_START(UnityPerMaterial)
+        half4 _GroundTint;
+        half4 _MudTint;
+        float4 _Tiling;
+        float4 _Wet;
+        CBUFFER_END
+
+        float Hash(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+        float Noise(float2 p)
+        {
+            float2 i = floor(p), f = frac(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return lerp(lerp(Hash(i), Hash(i + float2(1, 0)), f.x), lerp(Hash(i + float2(0, 1)), Hash(i + float2(1, 1)), f.x), f.y);
+        }
+        float Fbm(float2 p) { return Noise(p) * 0.5 + Noise(p * 2.13 + 7.1) * 0.3 + Noise(p * 4.7 + 3.3) * 0.2; }
+        ENDHLSL
+
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode" = "UniversalForward" }
+
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fog
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 colour : COLOR; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half3 normalWS : TEXCOORD1; half4 colour : TEXCOORD2; half fog : TEXCOORD3; };
+
+            Varyings Vert(Attributes input)
+            {
+                Varyings o;
+                o.positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                o.positionCS = TransformWorldToHClip(o.positionWS);
+                o.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                o.colour = input.colour;
+                o.fog = ComputeFogFactor(o.positionCS.z);
+                return o;
+            }
+
+            half4 Frag(Varyings input) : SV_Target
+            {
+                float2 at = input.positionWS.xz;
+                // each ground laid twice at unlike scales and turned, mixed by a slow noise: no tile to be seen
+                float2 uvA = at * _Tiling.x, uvA2 = float2(at.y, -at.x) * _Tiling.x * 0.37 + 0.31;
+                float2 uvB = at * _Tiling.y, uvB2 = float2(-at.y, at.x) * _Tiling.y * 0.41 + 0.57;
+                half mixA = smoothstep(0.3, 0.7, Fbm(at * 0.21)), mixB = smoothstep(0.3, 0.7, Fbm(at * 0.17 + 9.0));
+                half3 groundColour = lerp(SAMPLE_TEXTURE2D(_GroundMap, sampler_GroundMap, uvA).rgb, SAMPLE_TEXTURE2D(_GroundMap, sampler_GroundMap, uvA2).rgb, mixA) * _GroundTint.rgb;
+                half3 groundArm = lerp(SAMPLE_TEXTURE2D(_GroundArm, sampler_GroundMap, uvA).rgb, SAMPLE_TEXTURE2D(_GroundArm, sampler_GroundMap, uvA2).rgb, mixA);
+                half3 groundNormal = UnpackNormalScale(SAMPLE_TEXTURE2D(_GroundNormal, sampler_GroundMap, uvA), _Tiling.z);
+                half3 mudColour = lerp(SAMPLE_TEXTURE2D(_MudMap, sampler_GroundMap, uvB).rgb, SAMPLE_TEXTURE2D(_MudMap, sampler_GroundMap, uvB2).rgb, mixB) * _MudTint.rgb;
+                half3 mudArm = lerp(SAMPLE_TEXTURE2D(_MudArm, sampler_GroundMap, uvB).rgb, SAMPLE_TEXTURE2D(_MudArm, sampler_GroundMap, uvB2).rgb, mixB);
+                half3 mudNormal = UnpackNormalScale(SAMPLE_TEXTURE2D(_MudNormal, sampler_GroundMap, uvB), _Tiling.z);
+
+                // the mud's edge ragged: the mesh's mud share against a noise and the litter's own relief
+                half mud = smoothstep(0.42, 0.58, input.colour.r + (Fbm(at * 0.9) - 0.5) * 0.5 + (groundArm.r - 0.5) * 0.2);
+                // standing water in the mud's lows
+                half water = smoothstep(_Wet.y, _Wet.z, Fbm(at * _Wet.w + 3.7) * 0.75 + (1.0 - mudArm.r) * 0.25) * mud;
+                half3 albedo = lerp(groundColour, mudColour * lerp(1.0, 1.0 - _Tiling.w, saturate(water * 1.5 + 0.35)), mud);
+                half roughness = lerp(groundArm.g, lerp(saturate(mudArm.g * _Wet.x), 0.03, water), mud);
+                half occlusion = lerp(groundArm.r, lerp(mudArm.r, 1.0, water), mud);
+                half3 normalTS = lerp(groundNormal, lerp(mudNormal, half3(0, 0, 1), water * 0.95), mud);
+                half3 n = normalize(input.normalWS);
+                half3 normalWS = normalize(n * normalTS.z + half3(normalTS.x, 0, normalTS.y));
+
+                InputData inputData = (InputData)0;
+                inputData.positionWS = input.positionWS;
+                inputData.positionCS = input.positionCS;
+                inputData.normalWS = normalWS;
+                inputData.viewDirectionWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
+                inputData.shadowCoord = TransformWorldToShadowCoord(input.positionWS);
+                inputData.fogCoord = input.fog;
+                inputData.bakedGI = SampleSH(normalWS);
+                inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
+                inputData.shadowMask = half4(1, 1, 1, 1);
+
+                SurfaceData surface = (SurfaceData)0;
+                surface.albedo = albedo;
+                surface.metallic = 0;
+                surface.smoothness = 1.0 - roughness;
+                surface.occlusion = occlusion;
+                surface.alpha = 1;
+                surface.normalTS = normalTS;
+                half4 colour = UniversalFragmentPBR(inputData, surface);
+                colour.rgb = MixFog(colour.rgb, input.fog);
+                return half4(colour.rgb, 1);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            ZWrite On ColorMask R
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            float4 Vert(float4 positionOS : POSITION) : SV_POSITION { return TransformObjectToHClip(positionOS.xyz); }
+            half4 Frag(float4 positionCS : SV_POSITION) : SV_Target { return positionCS.z; }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            ZWrite On
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            struct Varyings { float4 positionCS : SV_POSITION; half3 normalWS : TEXCOORD0; };
+            Varyings Vert(float4 positionOS : POSITION, float3 normalOS : NORMAL)
+            {
+                Varyings o;
+                o.positionCS = TransformObjectToHClip(positionOS.xyz);
+                o.normalWS = TransformObjectToWorldNormal(normalOS);
+                return o;
+            }
+            half4 Frag(Varyings input) : SV_Target { return half4(normalize(input.normalWS), 0); }
+            ENDHLSL
+        }
+    }
+    Fallback Off
+}

@@ -1,0 +1,246 @@
+// The flagship wood's real plants (slice F4): trunks, needles, saplings, ferns, shrubs, grass, stumps and roots (Poly Haven's scans, CC0), lit by URP's own
+// physically based light (the sun through its cascades, the fight's probe as ambient and mirror), with what a plant needs over a stone: both faces lit, the
+// sun let through a leaf toward the eye (the bright green backlit leaves of the video), and the place's wind in the vertices. Hand-written; not a twin.
+//   _HacsWind: xz the wind's way, y the fight's clock (s), w its strength.
+Shader "Hacs/Showcase/Forest"
+{
+    Properties
+    {
+        _BaseMap ("Base colour", 2D) = "white" {}
+        _NormalMap ("Normal", 2D) = "bump" {}
+        _ArmMap ("Occlusion, roughness, metal", 2D) = "white" {}
+        _Tint ("Tint", Color) = (1, 1, 1, 1)
+        _Tint2 ("Second tint (plants: varied by where each stands)", Color) = (1, 1, 1, 1)
+        _NormalScale ("Normal scale", Float) = 1
+        _Rough ("Roughness scale", Float) = 1
+        _Foliage ("Foliage: both faces, the normal turned up by this share", Float) = 0
+        _Translucency ("Sun let through (rgb, a: how tight toward the sun)", Color) = (0, 0, 0, 4)
+        _Wind ("Wind: sway m, flutter m, height m of full sway, 0", Vector) = (0, 0, 1, 0)
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
+    }
+    SubShader
+    {
+        Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry" }
+
+        HLSLINCLUDE
+        #pragma target 4.5
+        #pragma multi_compile_instancing
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+        TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+        TEXTURE2D(_NormalMap); SAMPLER(sampler_NormalMap);
+        TEXTURE2D(_ArmMap); SAMPLER(sampler_ArmMap);
+        CBUFFER_START(UnityPerMaterial)
+        float4 _BaseMap_ST;
+        half4 _Tint;
+        half4 _Tint2;
+        half4 _Translucency;
+        float4 _Wind;
+        half _NormalScale;
+        half _Rough;
+        half _Foliage;
+        half _Cull;
+        CBUFFER_END
+        float4 _HacsWind;
+
+        // the wind on a vertex: the whole plant leaning with the gusts (more the higher), its ends shaking
+        float3 Blown(float3 positionWS, float3 positionOS)
+        {
+            if (_Wind.x + _Wind.y <= 0.0) return positionWS;
+            float3 origin = TransformObjectToWorld(float3(0, 0, 0));
+            float t = _HacsWind.y, strength = _HacsWind.w;
+            float2 way = _HacsWind.xz;
+            float high = saturate(positionOS.y / max(_Wind.z, 0.01));
+            high *= high;
+            float phase = dot(origin.xz, float2(0.37, 0.23));
+            float gust = 0.5 + 0.5 * sin(t * 0.6 - dot(positionWS.xz, way) * 0.11 + sin(dot(positionWS.xz, float2(-way.y, way.x)) * 0.07) * 2.0);
+            float sway = (0.55 + 0.45 * sin(t * 1.3 + phase)) * (0.35 + 0.65 * gust) + 0.18 * sin(t * 2.7 + phase * 1.7);
+            positionWS.xz += way * (sway * _Wind.x * high * strength);
+            float away = saturate(length(positionOS.xz) * 0.8) + high;
+            float3 shake = float3(sin(t * 6.1 + positionWS.x * 2.9 + positionWS.y * 1.7), sin(t * 5.3 + positionWS.z * 3.1 + positionWS.x * 1.3) * 0.6, sin(t * 6.7 + positionWS.z * 2.3 + positionWS.y * 2.1));
+            positionWS += shake * (_Wind.y * away * strength * (0.4 + 0.6 * gust));
+            return positionWS;
+        }
+        ENDHLSL
+
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode" = "UniversalForward" }
+            Cull [_Cull]
+
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fog
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float2 uv : TEXCOORD0;
+                float3 positionWS : TEXCOORD1;
+                half3 normalWS : TEXCOORD2;
+                half4 tangentWS : TEXCOORD3;
+                half fog : TEXCOORD4;
+                half vary : TEXCOORD5;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            Varyings Vert(Attributes input)
+            {
+                Varyings o = (Varyings)0;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_TRANSFER_INSTANCE_ID(input, o);
+                float3 positionWS = Blown(TransformObjectToWorld(input.positionOS.xyz), input.positionOS.xyz);
+                o.positionWS = positionWS;
+                o.positionCS = TransformWorldToHClip(positionWS);
+                o.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+                o.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                o.tangentWS = half4(TransformObjectToWorldDir(input.tangentOS.xyz), input.tangentOS.w * GetOddNegativeScale());
+                o.fog = ComputeFogFactor(o.positionCS.z);
+                float3 origin = TransformObjectToWorld(float3(0, 0, 0));
+                o.vary = frac(sin(dot(origin.xz, float2(12.9898, 78.233))) * 43758.5453);
+                return o;
+            }
+
+            half4 Frag(Varyings input, bool front : SV_IsFrontFace) : SV_Target
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                half4 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
+                half3 albedo = base.rgb * lerp(_Tint.rgb, _Tint2.rgb, input.vary);
+                half3 arm = SAMPLE_TEXTURE2D(_ArmMap, sampler_ArmMap, input.uv).rgb;
+                half3 normalTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, input.uv), _NormalScale);
+                half3 n = normalize(input.normalWS);
+                half3 tangent = normalize(input.tangentWS.xyz);
+                half3 bitangent = cross(n, tangent) * input.tangentWS.w;
+                half3 normalWS = normalize(tangent * normalTS.x + bitangent * normalTS.y + n * normalTS.z);
+                if (_Foliage > 0.0)
+                {
+                    if (!front) normalWS = -normalWS;
+                    normalWS = normalize(lerp(normalWS, half3(0, 1, 0), _Foliage));
+                }
+
+                InputData inputData = (InputData)0;
+                inputData.positionWS = input.positionWS;
+                inputData.positionCS = input.positionCS;
+                inputData.normalWS = normalWS;
+                inputData.viewDirectionWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
+                inputData.shadowCoord = TransformWorldToShadowCoord(input.positionWS);
+                inputData.fogCoord = input.fog;
+                inputData.bakedGI = SampleSH(normalWS);
+                inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
+                inputData.shadowMask = half4(1, 1, 1, 1);
+
+                SurfaceData surface = (SurfaceData)0;
+                surface.albedo = albedo;
+                surface.metallic = 0;
+                surface.smoothness = 1.0 - saturate(arm.g * _Rough);
+                surface.occlusion = arm.r;
+                surface.alpha = 1;
+                surface.normalTS = normalTS;
+
+                half4 colour = UniversalFragmentPBR(inputData, surface);
+                if (_Translucency.r + _Translucency.g + _Translucency.b > 0.0)
+                {
+                    // the sun through the leaf: strongest looking toward the sun, cut by the sun's shadow
+                    Light sun = GetMainLight(inputData.shadowCoord, input.positionWS, inputData.shadowMask);
+                    half toward = pow(saturate(dot(inputData.viewDirectionWS, -sun.direction)), max(1.0, _Translucency.a));
+                    half lit = saturate(dot(-normalWS, sun.direction)) * 0.6 + 0.4;
+                    colour.rgb += albedo * _Translucency.rgb * sun.color * (sun.shadowAttenuation * lit * (0.25 + toward));
+                }
+                colour.rgb = MixFog(colour.rgb, input.fog);
+                return half4(colour.rgb, 1);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+            ZWrite On ZTest LEqual ColorMask 0 Cull [_Cull]
+
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+            float3 _LightDirection;
+            float3 _LightPosition;
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            float4 Vert(Attributes input) : SV_POSITION
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                float3 positionWS = Blown(TransformObjectToWorld(input.positionOS.xyz), input.positionOS.xyz);
+                float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
+            #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)
+                float3 toLight = normalize(_LightPosition - positionWS);
+            #else
+                float3 toLight = _LightDirection;
+            #endif
+                float4 positionCS = TransformWorldToHClip(ApplyShadowBias(positionWS, normalWS, toLight));
+            #if UNITY_REVERSED_Z
+                positionCS.z = min(positionCS.z, UNITY_NEAR_CLIP_VALUE);
+            #else
+                positionCS.z = max(positionCS.z, UNITY_NEAR_CLIP_VALUE);
+            #endif
+                return positionCS;
+            }
+            half4 Frag() : SV_Target { return 0; }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            ZWrite On ColorMask R Cull [_Cull]
+
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            struct Attributes { float4 positionOS : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            float4 Vert(Attributes input) : SV_POSITION
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                return TransformWorldToHClip(Blown(TransformObjectToWorld(input.positionOS.xyz), input.positionOS.xyz));
+            }
+            half4 Frag(float4 positionCS : SV_POSITION) : SV_Target { return positionCS.z; }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            ZWrite On Cull [_Cull]
+
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; half3 normalWS : TEXCOORD0; };
+            Varyings Vert(Attributes input)
+            {
+                Varyings o;
+                UNITY_SETUP_INSTANCE_ID(input);
+                o.positionCS = TransformWorldToHClip(Blown(TransformObjectToWorld(input.positionOS.xyz), input.positionOS.xyz));
+                o.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                return o;
+            }
+            half4 Frag(Varyings input, bool front : SV_IsFrontFace) : SV_Target
+            {
+                half3 n = normalize(input.normalWS);
+                if (_Foliage > 0.0) n = normalize(lerp(front ? n : -n, half3(0, 1, 0), _Foliage));
+                return half4(n, 0);
+            }
+            ENDHLSL
+        }
+    }
+    Fallback Off
+}

@@ -1,0 +1,57 @@
+{
+ "id": "grass_medium_02",
+ "source": "https://polyhaven.com/a/grass_medium_02",
+ "licence": "CC0",
+ "materials": {
+  "grass_medium_02": {
+   "diff": "grass_medium_02_diff_2k.jpg",
+   "nor": "grass_medium_02_nor_gl_2k.jpg",
+   "arm": "grass_medium_02_arm_2k.jpg",
+   "alpha": "BLEND",
+   "cutoff": 0.5,
+   "twoSided": true
+  }
+ },
+ "meshes": [
+  {
+   "file": "grass_medium_02_a.bytes",
+   "node": "grass_medium_02_a",
+   "materials": [
+    "grass_medium_02"
+   ],
+   "triangles": 714
+  },
+  {
+   "file": "grass_medium_02_b.bytes",
+   "node": "grass_medium_02_b",
+   "materials": [
+    "grass_medium_02"
+   ],
+   "triangles": 1760
+  },
+  {
+   "file": "grass_medium_02_c.bytes",
+   "node": "grass_medium_02_c",
+   "materials": [
+    "grass_medium_02"
+   ],
+   "triangles": 1215
+  },
+  {
+   "file": "grass_medium_02_d.bytes",
+   "node": "grass_medium_02_d",
+   "materials": [
+    "grass_medium_02"
+   ],
+   "triangles": 2489
+  },
+  {
+   "file": "grass_medium_02_e.bytes",
+   "node": "grass_medium_02_e",
+   "materials": [
+    "grass_medium_02"
+   ],
+   "triangles": 1664
+  }
+ ]
+}

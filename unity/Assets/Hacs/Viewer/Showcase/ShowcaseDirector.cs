@@ -122,6 +122,7 @@ namespace Hacs.Viewer.Showcase
             if (at >= 0) QualitySettings.SetQualityLevel(at, true);
             if (pipeline != null) QualitySettings.renderPipeline = pipeline;
             ShaderLookup.Override = Resolve;
+            Retune();
             Hacs.Viewer.Env.Plants.PlantField.TreesCast = true;
             _hacsLookBefore = Shader.GetGlobalFloat(Hacs.Viewer.Env.EnvGlobals.HacsLook);
             RenderPipelineManager.beginContextRendering += OnBeginRendering;
@@ -196,6 +197,8 @@ namespace Hacs.Viewer.Showcase
             _dust?.Destroy(); _dust = null;
             if (_camps != null) { Hacs.Viewer.Showcase.Camps.SengokuCamps.Destroy(_camps); _camps = null; _campWind = null; }
             _sparks?.Destroy(); _sparks = null;
+            _forest?.Destroy(); _forest = null; _forestMade = "";
+            if (_tuneVolume != null) { if (_tuneVolume.sharedProfile != null) DestroyImmediate(_tuneVolume.sharedProfile); DestroyImmediate(_tuneVolume.gameObject); _tuneVolume = null; }
             Cut = null;
             if (_fill != null) { if (Application.isPlaying) Destroy(_fill.gameObject); else DestroyImmediate(_fill.gameObject); _fill = null; }
             foreach (Light torch in _torches) if (torch != null) { if (Application.isPlaying) Destroy(torch.gameObject); else DestroyImmediate(torch.gameObject); }
@@ -242,6 +245,82 @@ namespace Hacs.Viewer.Showcase
 
         public void Tick() { if (_probeDue > 0) _probeDue--; }
 
+        // ---- the wood (F4)
+        /// <summary>The wood's values (the live loop's forest.*).</summary>
+        public ForestLook ForestLook = new ForestLook();
+        public ShowcaseForest Forest => _forest;
+        private ShowcaseForest _forest;
+        private string _forestMade = "";
+        private string _profileGiven;
+        private Volume _tuneVolume;
+        /// <summary>The kept look's file (Looks/mist-look.json, beside the Volume profiles): the values the live loop arrived at.</summary>
+        public static string TuningFile => System.IO.Path.Combine(Application.dataPath, "Hacs/Viewer/Showcase/Looks/mist-look.json");
+
+        /// <summary>Read the kept values and, over them, <paramref name="over"/> (the live loop's look.json), and put them on: the profile, the wood, the look.</summary>
+        public void Retune(string over = null)
+        {
+            ShowcaseTuning.Clear();
+            if (System.IO.File.Exists(TuningFile)) ShowcaseTuning.Add(System.IO.File.ReadAllText(TuningFile));
+            ShowcaseTuning.Add(over);
+            // (each time from the profile as the caller gave it and the wood's own defaults: a value left out of the file is no longer in force)
+            _profileGiven ??= JsonUtility.ToJson(Profile);
+            JsonUtility.FromJsonOverwrite(_profileGiven, Profile);
+            ForestLook = new ForestLook();
+            ShowcaseTuning.Apply("profile", Profile);
+            ShowcaseTuning.Apply("forest", ForestLook);
+            ShowcaseLooks.Tune = (look, spec) => { if (look == ShowcaseLooks.Mist) ShowcaseTuning.Apply("look", spec); };
+            if (!_begun) return;
+            if (viewer != null && viewer.Source != null) StandForest(viewer);
+            ApplyLook();
+        }
+
+        /// <summary>Sekigahara's wood stood real (the profile's forest switch): built when the place opens or a value of it has changed, taken down for any other place.</summary>
+        private void StandForest(BattleViewer v)
+        {
+            var arena = v.Source?.Arena;
+            bool want = arena != null && arena.Place == "sengoku" && Profile.Forest && ShowcaseForest.Available;
+            string made = want ? JsonUtility.ToJson(ForestLook) + "|" + arena.HalfX + "|" + arena.HalfZ : "";
+            if (made == _forestMade && (_forest != null) == want) return;
+            _forest?.Destroy(); _forest = null;
+            _forestMade = made;
+            if (!want) return;
+            _forest = new ShowcaseForest(transform, v, ForestLook, GroundAt);
+            Debug.Log("[showcase] the wood: " + _forest.Trees + " trees, " + _forest.Plants + " plants under them, " + _forest.Tufts + " tufts of grass, " + _forest.Triangles + " triangles");
+        }
+
+        // the live loop's grade.Component.parameter values: Volume overrides over every other volume of the showcase
+        private void TuneGrade()
+        {
+            if (_tuneVolume == null)
+            {
+                var o = new GameObject("Showcase tuning") { hideFlags = HideFlags.DontSave };
+                o.transform.SetParent(transform, false);
+                _tuneVolume = o.AddComponent<Volume>();
+                _tuneVolume.isGlobal = true;
+                _tuneVolume.priority = 30;
+            }
+            if (_tuneVolume.sharedProfile != null) DestroyImmediate(_tuneVolume.sharedProfile);
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            profile.hideFlags = HideFlags.DontSave;
+            _tuneVolume.sharedProfile = profile;
+            const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.IgnoreCase;
+            foreach (var pair in ShowcaseTuning.Under("grade"))
+            {
+                string[] path = pair.Key.Split('.');
+                Type type = path.Length == 2 ? typeof(Bloom).Assembly.GetType("UnityEngine.Rendering.Universal." + path[0], false, true) : null;
+                System.Reflection.FieldInfo field = type?.GetField(path[1], any);
+                if (field == null) { if (!ShowcaseTuning.Unknown.Contains("grade." + pair.Key)) ShowcaseTuning.Unknown.Add("grade." + pair.Key); continue; }
+                if (!profile.TryGet(type, out VolumeComponent component)) component = profile.Add(type, false);
+                var parameter = field.GetValue(component) as VolumeParameter;
+                System.Reflection.PropertyInfo value = null;
+                for (Type t = parameter?.GetType(); t != null && value == null; t = t.BaseType) value = t.GetProperty("value", any | System.Reflection.BindingFlags.DeclaredOnly);
+                object converted = value != null ? ShowcaseTuning.Convert(pair.Value, value.PropertyType) : null;
+                if (converted == null) { if (!ShowcaseTuning.Unknown.Contains("grade." + pair.Key)) ShowcaseTuning.Unknown.Add("grade." + pair.Key); continue; }
+                value.SetValue(parameter, converted);
+                parameter.overrideState = true;
+            }
+        }
+
         private GameObject _camps;
         private Hacs.Viewer.Showcase.Camps.CampWind _campWind;
 
@@ -259,6 +338,7 @@ namespace Hacs.Viewer.Showcase
         private void OnOpened(BattleViewer v)
         {
             StandCamps(v);
+            StandForest(v);
             ApplyLook();
             _snapShot = true;
         }
@@ -303,6 +383,7 @@ namespace Hacs.Viewer.Showcase
             RenderSettings.reflectionIntensity = 1f;
 
             if (_look < skyboxes.Length && skyboxes[_look] != null) RenderSettings.skybox = skyboxes[_look];
+            if (_forest != null && _forest.Sky != null) { _forest.Retune(ForestLook); RenderSettings.skybox = _forest.Sky; }
             // (F3: the mist's sky reads its light from these: the camera's sky and the probe's are one)
             Vector3 toSun = -sun.transform.forward;
             Shader.SetGlobalVector("_HacsSkyZenith", l.SkyZenith);
@@ -560,6 +641,7 @@ namespace Hacs.Viewer.Showcase
             _switchAdjust.saturation.Override(Mathf.Clamp(saturation + Profile.Saturation, -100f, 100f));
             _switchAdjust.contrast.Override(Mathf.Clamp(contrast + Profile.Contrast, -100f, 100f));
             _switchAdjust.colorFilter.Override(filter);
+            TuneGrade();
         }
 
         // (F2: the volumetric light put in the view camera's frame, its air the look's, lit by this frame's sun)
@@ -653,6 +735,7 @@ namespace Hacs.Viewer.Showcase
             }
             _dust?.Update(v);
             _leaves?.Update(v, v.ViewCamera, GroundAt);
+            _forest?.Draw(v.Playback.Time, ForestLook);
             _sparks?.Update(v.Playback.Time, v.Drawn);
             if (_campWind != null) _campWind.Step(v.Playback.Time);
             if (v.Drawn != null)
