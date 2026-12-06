@@ -17,7 +17,7 @@ namespace Hacs.Viewer.Showcase.Fx
     public sealed class ImpactFx
     {
         // ---- free looks (not the page's numbers)
-        private const float SparkWidth = 1.5f, SparkHot = 5f, FlashHot = 3.2f, FlashScale = 2.4f, LightGain = 3f, DustBoost = 1.7f, TrailBoost = 4f;
+        private const float SparkWidth = 1.5f, SparkHot = 5f, FlashHot = 3.2f, FlashScale = 2.4f, LightGain = 3f, DustBoost = 1.7f, TrailBoost = 0.12f;
         private const float Window = 4.5f;
 
         private readonly ShowcaseDirector _director;
