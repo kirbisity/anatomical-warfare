@@ -9237,6 +9237,101 @@
     }
    ],
    "placements": []
+  },
+  {
+   "key": "duel-colosseum/0",
+   "replay": "duel-colosseum",
+   "fighter": 0,
+   "full": false,
+   "fitted": true,
+   "name": "Murmillo",
+   "headRadius": "0.095832 3fb8887229e90796",
+   "heightM": "1.7424 3ffbe0ded288ce70",
+   "record": null,
+   "headKind": "arenaHelm",
+   "design": "",
+   "pieces": [
+    {
+     "key": "duel-colosseum/0:headgear:0",
+     "anchor": 0,
+     "group": "headgear",
+     "sheet": "formMurmillo",
+     "mode": 1,
+     "relief": 100,
+     "cut": false,
+     "tint": 0,
+     "vertices": 3156,
+     "triangles": 5568,
+     "box": [
+      -0.18813019408607484,
+      -0.15141456411266327,
+      -0.16431285859394074,
+      0.1319279201631546,
+      0.23817246384429933,
+      0.16431285859394074
+     ],
+     "agree": 1,
+     "sha256": "38b3c603fc2dec30c6c84c4ea4613c50167fcab66dff6c660431cae15ef2cced",
+     "flags": 16,
+     "fitKind": "arenaHelm",
+     "fit": "AAAAAAAAAAAAAAAAAACAPwAAgD/D9Yg/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAApHA9Pw==",
+     "positions": "",
+     "normals": "",
+     "uv": "",
+     "rgba": "",
+     "rough": "",
+     "metal": "",
+     "indices": ""
+    },
+    {
+     "key": "duel-colosseum/0:headgear:1",
+     "anchor": 0,
+     "group": "headgear",
+     "sheet": "",
+     "mode": 0,
+     "relief": 100,
+     "cut": false,
+     "tint": 0,
+     "vertices": 288,
+     "triangles": 480,
+     "box": [
+      -0.14739565814208985,
+      0.1333419566116333,
+      -0.009997673033287526,
+      0.10990751006984711,
+      0.2581320640697479,
+      0.009997673033287526
+     ],
+     "agree": 1,
+     "sha256": "07b93ad5e7c6667ac3059152a0dde804097e28fca922fad309686eca86bad1d7",
+     "flags": 16,
+     "fitKind": "arenaHelm",
+     "fit": "AAAAAAAAAAAAAAAAAACAPwAAgD/D9Yg/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAApHA9Pw==",
+     "positions": "",
+     "normals": "",
+     "uv": "",
+     "rgba": "",
+     "rough": "",
+     "metal": "",
+     "indices": ""
+    }
+   ],
+   "placements": []
+  },
+  {
+   "key": "duel-colosseum/1",
+   "replay": "duel-colosseum",
+   "fighter": 1,
+   "full": false,
+   "fitted": false,
+   "name": "Retiarius",
+   "headRadius": "0.0952875 3fb864c2f837b4a2",
+   "heightM": "1.7325 3ffbb851eb851eb8",
+   "record": null,
+   "headKind": "",
+   "design": "",
+   "pieces": [],
+   "placements": []
   }
  ]
 }
