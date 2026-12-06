@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Hacs.Sim;
 using Hacs.Sim.Engine;
+using Bounds = UnityEngine.Bounds;
 
 namespace Hacs.Viewer.Showcase.Fx
 {

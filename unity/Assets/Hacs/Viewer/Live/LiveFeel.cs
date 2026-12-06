@@ -186,7 +186,7 @@ namespace Hacs.Viewer
             return Math.Max(m, HitStop.Heavy * 2 + HitStop.Ease + HitStop.DilateSeconds);
         }
 
-        private sealed class Pulse { public double Start, Strength; public Beat Beat; public Way Way; public bool Held; }
+        private sealed class Pulse { public double Start, Strength, Harm, Screen, ScreenSeconds; public Beat Beat; public Way Way; public bool Held; }
         private readonly List<Pulse> _pulses = new List<Pulse>();
         private double _framingStart = double.NaN, _framingBlow = double.NaN;
         private bool Framing => !double.IsNaN(_framingStart);
@@ -235,7 +235,10 @@ namespace Hacs.Viewer
             if (strength <= 0) return;
             if (beat == Beat.Execution && Framing) _framingBlow = now;
             bool held = !(beat == Beat.Hit && way == Way.Landed && Framing && double.IsNaN(_framingBlow));
-            _pulses.Add(new Pulse { Start = now, Strength = strength, Beat = beat, Way = way, Held = held });
+            // (hitfeel.js hear: the colour drained from the edges, a beat's own share or a landed blow's past screen.from; the harm of a blow he takes dims the screen)
+            double drained = beat == Beat.BigDeflect ? 0.7 : beat == Beat.Execution ? 1 : beat == Beat.Hit && way == Way.Landed && strength >= 0.9 ? 0.6 * Clamp((strength - 0.9) / (1 - 0.9) + 0.5) : 0;
+            double drainedSeconds = beat == Beat.BigDeflect ? 0.7 : beat == Beat.Execution ? 1.1 : 0.5;
+            _pulses.Add(new Pulse { Start = now, Strength = strength, Beat = beat, Way = way, Held = held, Harm = way == Way.Taken ? e.harm : 0, Screen = drained, ScreenSeconds = drainedSeconds });
             while (_pulses.Count > 8) _pulses.RemoveAt(0);
         }
 
@@ -282,6 +285,109 @@ namespace Hacs.Viewer
             return 5 * into * outShare + punched;
         }
 
+        // ---- hitfeel.js vignette, dim, screen: the screen's own feel of a blow, with a man played (slice V1)
+
+        /// <summary>hitfeel.js vignette: how dark the edges are now (0..1): a blow on a body's.</summary>
+        public double Vignette(double now)
+        {
+            double most = 0;
+            for (int i = 0; i < _pulses.Count; i++)
+            {
+                Pulse pulse = _pulses[i];
+                if (pulse.Strength < 0.4 || (pulse.Beat != Beat.Hit && pulse.Beat != Beat.Execution && pulse.Way != Way.Blocked)) continue;
+                double left = 1 - (now - pulse.Start) / 0.4;
+                if (left > 0) most = Math.Max(most, 0.5 * ((pulse.Strength - 0.4) / (1 - 0.4)) * left * left);
+            }
+            return Clamp(most);
+        }
+
+        /// <summary>hitfeel.js dim: how dim the whole screen is now (0..1): by the harm of the blows he took.</summary>
+        public double Dim(double now)
+        {
+            double most = 0;
+            for (int i = 0; i < _pulses.Count; i++)
+            {
+                Pulse pulse = _pulses[i];
+                if (pulse.Harm < 0.05) continue;
+                double left = 1 - (now - pulse.Start) / 0.9;
+                if (left > 0) most = Math.Max(most, 0.4 * Clamp((pulse.Harm - 0.05) / (0.8 - 0.05)) * left * left);
+            }
+            return Clamp(most);
+        }
+
+        /// <summary>hitfeel.js screen: how far the colour is drained from the screen's edges now (0..1): the biggest moments only.</summary>
+        public double Screen(double now)
+        {
+            double most = 0;
+            for (int i = 0; i < _pulses.Count; i++)
+            {
+                Pulse pulse = _pulses[i];
+                if (!(pulse.Screen > 0)) continue;
+                double age = now - pulse.Start;
+                if (age < 0 || age > pulse.ScreenSeconds) continue;
+                double left = 1 - age / pulse.ScreenSeconds;
+                most = Math.Max(most, pulse.Screen * Math.Min(1, age / 0.04) * left * left * (3 - 2 * left));
+            }
+            return most;
+        }
+
+        /// <summary>drama.js drawFlash: the white over the screen now (0..1): the moment's flash, gone in FlashSeconds.</summary>
+        public double Flash(double now)
+        {
+            if (FlashStrength <= 0) return 0;
+            double left = Math.Max(0, 1 - (now - FlashStart) / FlashSeconds);
+            if (left == 0) FlashStrength = 0;
+            return FlashStrength * left * left;
+        }
+
+        /// <summary>When the man played last deflected (the player's clock); NaN for never.</summary>
+        public double DeflectStart = double.NaN;
+
+        /// <summary>The deflect's cue now (0..1; fightui.css dc-fade: 0.55 s, 1 to 0.9 at 35%, then to nothing, each stretch eased out).</summary>
+        public double DeflectCue(double now)
+        {
+            if (double.IsNaN(DeflectStart)) return 0;
+            double u = (now - DeflectStart) / 0.55;
+            if (u < 0 || u >= 1) return 0;
+            double EaseOut(double x) => 1 - (1 - x) * (1 - x);
+            return u < 0.35 ? 1 - 0.1 * EaseOut(u / 0.35) : 0.9 * (1 - EaseOut((u - 0.35) / 0.65));
+        }
+
+        // ---- drama.js ICONS, addIcon: the word that pops over the body part of a moment, in a duel and in a crowd, watched or played (slice V1)
+        public const double IconSeconds = 2.2;
+        public const int IconsShown = 3, IconStep = 26;
+        /// <summary>drama.js ICONS: the word and its tone ("ko", "down", "bone", "gear") by the moment's kind.</summary>
+        public static readonly Dictionary<string, (string label, string tone)> Icons = new Dictionary<string, (string, string)>
+        {
+            ["knockout"] = ("KO", "ko"), ["knockdown"] = ("DOWN", "down"), ["broken"] = ("BROKEN", "bone"), ["accessory"] = ("KNOCKED OFF", "gear"),
+            ["severed"] = ("SEVERED", "ko"), ["killed"] = ("KILLED", "ko"), ["bledOut"] = ("BLED OUT", "ko"), ["disarmed"] = ("DISARMED", "gear"),
+            ["staggered"] = ("STAGGERED", "down"), ["panic"] = ("PANIC", "down"), ["rally"] = ("FIGHTS ON", "gear"), ["rage"] = ("RAGE", "gear"),
+            ["held"] = ("HOLD", "down"), ["pinned"] = ("HELD DOWN", "ko"),
+        };
+        public sealed class Icon { public string Kind; public int Fighter, Particle, Rank; public double Start; }
+        /// <summary>The icons up (oldest first); <see cref="IconsNow"/> drops the faded and ranks each man's (the newest 0).</summary>
+        public readonly List<Icon> IconList = new List<Icon>();
+        private readonly Dictionary<int, int> _above = new Dictionary<int, int>();
+
+        /// <summary>drama.js updateIcons' bookkeeping: the faded forgotten, each man's ranked from his newest.</summary>
+        public List<Icon> IconsNow(double now)
+        {
+            for (int i = IconList.Count - 1; i >= 0; i--) if ((now - IconList[i].Start) / IconSeconds >= 1) IconList.RemoveAt(i);
+            _above.Clear();
+            for (int i = IconList.Count - 1; i >= 0; i--)
+            {
+                Icon icon = IconList[i];
+                _above.TryGetValue(icon.Fighter, out int rank);
+                icon.Rank = rank;
+                _above[icon.Fighter] = rank + 1;
+            }
+            return IconList;
+        }
+
+        /// <summary>drama.js updateIcons: an icon's opacity at its age (a share of IconSeconds) and its scale.</summary>
+        public static double IconOpacity(double age, int rank) => rank >= IconsShown ? 0 : age < 0.1 ? age / 0.1 : 1 - Math.Max(0, (age - 0.6) / 0.4);
+        public static double IconScale(double age) => 0.7 + 0.3 * Math.Min(1, age * 8);
+
         // ---- artdrama.js
         private sealed class Art { public int Fighter; public string Name; public double Time, Start, Windup, Duration; public bool Contact; }
         private Art _art;
@@ -309,6 +415,67 @@ namespace Hacs.Viewer
         }
 
         /// <summary>artdrama.js pace: slowed through the art's wind-up, held at its contact.</summary>
+        // (artdrama.js envelope, push, roll, shake, flash, caption: the camera's and the screen's share of the player's art, slice V1)
+        /// <summary>artdrama.js envelope: the push's and the roll's rise, hold and fall (0..1).</summary>
+        public double ArtEnvelope(double now)
+        {
+            if (_art == null) return 0;
+            double age = now - _art.Start;
+            if (age < 0) return 0;
+            if (age < 0.22) return Smooth(age / 0.22);
+            if (age < 0.22 + 0.85) return 1;
+            double o = (age - 0.22 - 0.85) / 0.6;
+            return o >= 1 ? 0 : 1 - Smooth(o);
+        }
+
+        /// <summary>artdrama.js push: the share of the camera's line to what it looks at to move along it now.</summary>
+        public double ArtPush(double now)
+        {
+            double share = 0.14 * ArtEnvelope(now);
+            if (_hasImpact)
+            {
+                double age = now - _impactStart;
+                if (age >= 0 && age < 0.25) share += 0.05 * _impactStrength * (1 - age / 0.25) * (1 - age / 0.25);
+            }
+            return share;
+        }
+
+        /// <summary>artdrama.js roll: the camera's tilt now (rad).</summary>
+        public double ArtRoll(double now) => 2.2 * Math.PI / 180 * ArtEnvelope(now);
+
+        /// <summary>artdrama.js shake: [x, y, z] m in the page's axes.</summary>
+        public void ArtShake(double now, double[] o)
+        {
+            o[0] = 0; o[1] = 0; o[2] = 0;
+            if (!_hasImpact) return;
+            double age = now - _impactStart;
+            if (age < 0 || age > 0.5) return;
+            double metres = 0.06 * (0.35 + (1 - 0.35) * _impactStrength) * Math.Exp(-age / 0.09);
+            double a = 2 * Math.PI * 17 * age, b = 2 * Math.PI * 23 * age, c = 2 * Math.PI * 31 * age;
+            o[0] = metres * (Math.Sin(a) * 0.6 + Math.Sin(c + 1.3) * 0.4);
+            o[1] = metres * (Math.Sin(b + 0.7) * 0.7 + Math.Sin(a + 2.1) * 0.3);
+            o[2] = metres * (Math.Sin(c) * 0.5 + Math.Sin(b + 2.9) * 0.5);
+        }
+
+        /// <summary>artdrama.js flash: the glare over the screen now (0..1).</summary>
+        public double ArtFlash(double now)
+        {
+            if (!_hasImpact) return 0;
+            double left = 1 - (now - _impactStart) / 0.18;
+            return left > 0 && left <= 1 ? 0.22 * _impactStrength * left * left : 0;
+        }
+
+        /// <summary>artdrama.js caption: the art's name (the move's key; the HUD has its title) and opacity now, or null once gone.</summary>
+        public string ArtCaption(double now, out double opacity)
+        {
+            opacity = 0;
+            if (_art == null) return null;
+            double t = (now - _art.Start) / 1.8;
+            if (t < 0 || t >= 1) return null;
+            opacity = Math.Min(1, Math.Min(t / 0.12, (1 - t) / 0.35));
+            return _art.Name;
+        }
+
         public double ArtPace(double now)
         {
             double share = 1;
@@ -341,7 +508,11 @@ namespace Hacs.Viewer
         public void Hear(FeelEvent e, int player, int fighters, double now)
         {
             if (!string.IsNullOrEmpty(e.moment.kind) && (fighters <= 2 || e.moment.always)) StartMoment(e.moment, now);
+            // (main.js consumeEvents: the icon is added for every moment, whether or not it plays)
+            if (!string.IsNullOrEmpty(e.moment.kind) && Icons.ContainsKey(e.moment.kind)) IconList.Add(new Icon { Kind = e.moment.kind, Fighter = e.moment.fighter, Particle = e.moment.particle, Start = now });
             if (player >= 0) { HitHear(e, player, now); ArtHear(e, player, now); }
+            // (main.js consumeEvents: the deflect's cue, for the man played who made it)
+            if (player >= 0 && e.kind == "deflect" && e.fighter == player) DeflectStart = now;
         }
 
         /// <summary>main.js fightPace: the frame's share of real time handed to the sim (paceNow × hitFeel.pace × artDrama.pace).</summary>
@@ -349,7 +520,7 @@ namespace Hacs.Viewer
 
         public void Reset()
         {
-            Active = null; FlashStrength = 0; LensAmount = 0; LensSpeed = 0; LensStarted = false; HasFocus = false; _pulses.Clear(); _framingStart = double.NaN; _framingBlow = double.NaN; _art = null; _hasImpact = false;
+            Active = null; IconList.Clear(); DeflectStart = double.NaN; FlashStrength = 0; LensAmount = 0; LensSpeed = 0; LensStarted = false; HasFocus = false; _pulses.Clear(); _framingStart = double.NaN; _framingBlow = double.NaN; _art = null; _hasImpact = false;
         }
     }
 }

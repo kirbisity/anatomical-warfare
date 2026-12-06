@@ -66,6 +66,7 @@ namespace Hacs.Viewer
 
         private void Update()
         {
+            FrameCost.Begin();
             double begin = _watch.Elapsed.TotalMilliseconds;
             if (Sim == null && _startFailure == null) Begin();
             if (Sim == null) return;
@@ -118,6 +119,7 @@ namespace Hacs.Viewer
                 Pad.Step(Shown.Player, now, speed > 0 ? dt : 0);
             }
             LiveMs = _watch.Elapsed.TotalMilliseconds - begin;
+            FrameCost.Lap("live");
         }
 
         private void Begin()

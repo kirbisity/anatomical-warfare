@@ -43,6 +43,10 @@ namespace Hacs.Viewer.Showcase
             public VisualElement Due, Stamina;
         }
 
+        /// <summary>The page's screen effects (slice V1): the flash, the icons, the dark edges, the art's glare and name.</summary>
+        public LiveScreenFx Fx => _fx;
+        private LiveScreenFx _fx;
+
         private void OnEnable()
         {
             _doc = gameObject.GetComponent<UIDocument>() ?? gameObject.AddComponent<UIDocument>();
@@ -55,6 +59,7 @@ namespace Hacs.Viewer.Showcase
         private void OnDisable()
         {
             if (_doc != null) { Destroy(_doc.panelSettings); Destroy(_doc); }
+            _fx?.Destroy(); _fx = null;
             _doc = null;
         }
 
@@ -77,6 +82,9 @@ namespace Hacs.Viewer.Showcase
             top.pickingMode = PickingMode.Ignore;
             _root = Add(top, "hud-root");
             _root.pickingMode = PickingMode.Ignore;
+            // (slice V1: the page's screen effects, under the cards)
+            _fx?.Destroy();
+            _fx = new LiveScreenFx(_root);
 
             _hud = Add(_root, "hud");
             _cards[0] = MakeCard(_hud, "red");
@@ -199,11 +207,13 @@ namespace Hacs.Viewer.Showcase
         private void LateUpdate()
         {
             if (_root == null || Watch == null) return;
+            FrameCost.Skip();
             LiveJsFrames bout = Watch.Shown;
             bool played = Watch.Played;
             bool open = bout != null && bout.Status != null;
             // (slice LS5: in the game the cards, the speeds and Pause show watching too)
             bool full = played || Game;
+            _fx?.Update(Watch, open, _root.layout);
 #if ENABLE_INPUT_SYSTEM
             if (played && UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.f1Key.wasPressedThisFrame) LegendOpen = !LegendOpen;
 #endif

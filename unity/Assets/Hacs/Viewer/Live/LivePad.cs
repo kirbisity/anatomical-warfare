@@ -85,9 +85,11 @@ namespace Hacs.Viewer
                 double half = Math.Atan(Math.Tan(FollowCam.Fov / 2 * Math.PI / 180) * Aspect);
                 Keys.View(_eyeX, _eyeZ, _atX, _atZ, half);
             }
-            string json = Keys.Json();
+            string keys = Keys.Json();
+            // (the sound's ear rides the tick: HacsAudio, V1-audio)
+            string json = Hacs.Viewer.Audio.HacsAudio.WithEar(keys);
             bool sent = sim.Tick(dt, speed, now, 0, json);
-            if (sent && json != null) Keys.Sent();
+            if (sent && keys != null) Keys.Sent();
             return sent;
         }
 

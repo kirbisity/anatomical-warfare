@@ -68,6 +68,10 @@ namespace Hacs.Viewer
             _focused = focused;
             Keyboard board = Keyboard.current;
             if (board == null || !focused) return;
+            // (slice V1, the sound's keys, V1-audio: F8 the page's mix or Unity's, M mute)
+            var sound = Hacs.Viewer.Audio.HacsAudio.Current;
+            if (sound != null && board.f8Key.wasPressedThisFrame) Hacs.Viewer.Audio.HacsAudio.SetPageMix(!sound.Settings.PageMix);
+            if (sound != null && board.mKey.wasPressedThisFrame) Hacs.Viewer.Audio.HacsAudio.ToggleMute();
             bool shift = board.leftShiftKey.isPressed || board.rightShiftKey.isPressed;
             for (int i = 0; i < Keys.Length; i++)
             {

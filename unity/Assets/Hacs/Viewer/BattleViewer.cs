@@ -298,6 +298,7 @@ namespace Hacs.Viewer
             int frame = _playback.Frame;
             if (Mathf.Abs(frame - _lastFrame) > 90 && _lastFrame >= 0) _snap = true;
             _lastFrame = frame;
+            FrameCost.Skip();
             _source.ReadFrame(frame, _a);
             _source.ReadFrame(Mathf.Min(frame + 1, _source.FrameCount - 1), _b);
             _mix.Blend(_a, _b, _playback.Fraction);
@@ -305,11 +306,15 @@ namespace Hacs.Viewer
             _rig.Update(Time.unscaledDeltaTime, centre, spread, _snap);
             _snap = false;
             _rig.Place(viewCamera.transform);
+            FrameCost.Lap("frames");
             AfterCameraPlaced?.Invoke(this);
+            FrameCost.Skip();
             _arena.Follow(viewCamera.transform.position);
             _arena.UpdateAir(viewCamera, frame * (double)_source.FrameSeconds, _rig.Target);
             _arena.UpdateBodies(_mix, viewCamera.transform.position);
+            FrameCost.Lap("arena");
             _bodies.Draw(_source, _mix, viewCamera);
+            FrameCost.Lap("bodies");
             _helmets?.Draw(_source, _bodies, _a.Frame, _heads);
             _horses.Draw(_source, _bodies.Posed, _bodies, _a.Frame);
             _heads?.Drive(_source, _bodies, frame);

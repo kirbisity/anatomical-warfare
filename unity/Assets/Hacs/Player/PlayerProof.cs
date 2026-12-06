@@ -32,6 +32,13 @@ namespace Hacs.Player
         private readonly List<float> _frames = new List<float>();
         private bool _sampling;
         private double _peakSidecarMb;
+        // (slice V1) -hacsPlay: the red man played by the scripted keys (LiveKeyScript.KnightCloses) instead of watched; -hacsNoVsync: the frames' own cost, not the display's
+        // beat; -hacsStills <s>: a still of the bout every so many seconds (bout-NN.png). Every frame over 25 ms is listed with what it held (a collection, the sidecar's share).
+        private bool _play, _noVsync;
+        private float _stillEvery;
+        private LiveWatch _live;
+        private double _began;
+        private int _gcBefore, _hitches;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Hook()
@@ -45,6 +52,12 @@ namespace Hacs.Player
             proof._dir = Path.GetFullPath(args[at + 1]);
             string fight = Array.IndexOf(args, "-hacsDuel") is int d && d >= 0 && d + 1 < args.Length ? args[d + 1] : "duel-colosseum";
             Directory.CreateDirectory(proof._dir);
+            proof._play = Array.IndexOf(args, "-hacsPlay") >= 0;
+            proof._noVsync = Array.IndexOf(args, "-hacsNoVsync") >= 0;
+            proof._wav = Array.IndexOf(args, "-hacsWav") >= 0;
+            FrameCost.On = true;
+            int every = Array.IndexOf(args, "-hacsStills");
+            if (every >= 0 && every + 1 < args.Length) float.TryParse(args[every + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out proof._stillEvery);
             proof.StartCoroutine(proof.Run(fight));
         }
 
@@ -55,9 +68,55 @@ namespace Hacs.Player
             File.WriteAllText(Path.Combine(_dir, "proof.txt"), _report.ToString());
         }
 
+        // (slice V1) -hacsWav: what the listener hears, written to sound.wav with the wall clock of its first sample (a clip's picture is laid beside it by that clock)
+        private bool _wav;
+        private WavTap _tap;
+
+        private sealed class WavTap : MonoBehaviour
+        {
+            public static readonly List<float> Heard = new List<float>();
+            public static int Channels = 2;
+            public static double FirstAt = -1;
+
+            private void OnAudioFilterRead(float[] data, int channels)
+            {
+                lock (Heard)
+                {
+                    if (FirstAt < 0) FirstAt = (DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalSeconds - (double)data.Length / channels / AudioSettings.outputSampleRate;
+                    Channels = channels;
+                    Heard.AddRange(data);
+                }
+            }
+        }
+
+        private void WriteWav()
+        {
+            float[] heard;
+            lock (WavTap.Heard) heard = WavTap.Heard.ToArray();
+            int rate = AudioSettings.outputSampleRate, channels = WavTap.Channels;
+            double sum = 0; float peak = 0;
+            using (var w = new BinaryWriter(File.Create(Path.Combine(_dir, "sound.wav"))))
+            {
+                w.Write(System.Text.Encoding.ASCII.GetBytes("RIFF")); w.Write(36 + heard.Length * 2); w.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt "));
+                w.Write(16); w.Write((short)1); w.Write((short)channels); w.Write(rate); w.Write(rate * channels * 2); w.Write((short)(channels * 2)); w.Write((short)16);
+                w.Write(System.Text.Encoding.ASCII.GetBytes("data")); w.Write(heard.Length * 2);
+                foreach (float v in heard) { w.Write((short)Mathf.RoundToInt(Mathf.Clamp(v, -1f, 1f) * 32767f)); sum += v * v; peak = Mathf.Max(peak, Mathf.Abs(v)); }
+            }
+            Line(string.Format(CultureInfo.InvariantCulture, "sound heard: {0:F1} s at {1} Hz, {2} channels, rms {3:F4}, peak {4:F3}, first sample at wall clock {5:F3}", heard.Length / (double)channels / rate, rate, channels, heard.Length > 0 ? Math.Sqrt(sum / heard.Length) : 0, peak, WavTap.FirstAt));
+        }
+
         private void Update()
         {
-            if (_sampling) _frames.Add(Time.unscaledDeltaTime * 1000f);
+            if (_wav && (_tap == null || !_tap.isActiveAndEnabled))
+                foreach (AudioListener ear in FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude)) if (ear.enabled) { _tap = ear.GetComponent<WavTap>(); if (_tap == null) _tap = ear.gameObject.AddComponent<WavTap>(); break; }
+            if (_noVsync && QualitySettings.vSyncCount != 0) { QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; }
+            if (!_sampling) { _gcBefore = GC.CollectionCount(0); return; }
+            float ms = Time.unscaledDeltaTime * 1000f;
+            _frames.Add(ms);
+            int gc = GC.CollectionCount(0);
+            if (ms > 25f && _hitches++ < 40)
+                Line(string.Format(CultureInfo.InvariantCulture, "  long frame {0:F1} ms at +{1:F2} s (fight {2:F2} s): collections {3}, the live watch {4:F1} ms", ms, Time.realtimeSinceStartupAsDouble - _began, _live?.Shown?.Status?.Time ?? -1, gc - _gcBefore, _live?.LiveMs ?? -1) + "; last frame's script: " + FrameCost.Line());
+            _gcBefore = gc;
         }
 
         private static IEnumerator Until(Func<bool> done, float seconds, string what)
@@ -122,6 +181,7 @@ namespace Hacs.Player
                 catch (Exception e) { Line("FAILED: " + e); break; }
                 yield return body.Current;
             }
+            if (_wav) { try { WriteWav(); } catch (Exception e) { Line("sound.wav not written: " + e.Message); } }
             Line(ok ? "PROOF DONE" : "PROOF FAILED");
             File.WriteAllText(Path.Combine(_dir, ok ? "proof.ok" : "proof.failed"), "");
             yield return null;
@@ -151,36 +211,74 @@ namespace Hacs.Player
             VisualElement start = null;
             yield return Until(() => (start = root.Q("start")) != null && root.Q("mode-watch") != null, 10, "the duel's start screen");
             yield return new WaitForSecondsRealtime(1f);
+            if (_play) { Submit(root.Q("mode-red")); yield return new WaitForSecondsRealtime(0.5f); }
             yield return Shot("3-start");
+            if (_play) LiveGame.Configure = watch => watch.Script = LiveKeyScript.KnightCloses();
             Submit(start);
 
             // the bout
             ShowcaseDirector director = null;
             yield return Until(() => SceneManager.GetActiveScene().name == LiveLaunch.LiveScene && LiveGame.Started != null && (director = Object.FindAnyObjectByType<ShowcaseDirector>())?.Live?.Shown != null, 180, "the live scene's first bout");
             LiveWatch live = director.Live;
+            _live = live;
+            // (-hacsSet Field=value,Field=value: fields of the showcase's profile set for this run, to find what a frame's time is spent on; the look is the kept one without it)
+            string[] args = Environment.GetCommandLineArgs();
+            int set = Array.IndexOf(args, "-hacsSet");
+            if (set >= 0 && set + 1 < args.Length)
+            {
+                foreach (string pair in args[set + 1].Split(','))
+                {
+                    string[] kv = pair.Split('=');
+                    System.Reflection.FieldInfo field = kv.Length == 2 ? typeof(ShowcaseProfile).GetField(kv[0]) : null;
+                    if (field == null) { Line("no profile field " + pair); continue; }
+                    object value = field.FieldType == typeof(bool) ? kv[1] == "true" || kv[1] == "1" : field.FieldType == typeof(int) ? int.Parse(kv[1], CultureInfo.InvariantCulture) : (object)float.Parse(kv[1], CultureInfo.InvariantCulture);
+                    field.SetValue(director.Profile, value);
+                }
+                director.ApplyProfile();
+                Line("profile set: " + args[set + 1]);
+            }
+            LiveGame.Configure = null;
             if (live.Failure != null) throw new InvalidOperationException(live.Failure);
             Line("bout started: " + duel.Key + ", seed " + live.Seed + ", sidecar pid " + live.Sim.Pid + ", node " + live.Sim.NodeVersion + ", V8 " + live.Sim.V8Version + ", sidecars running " + LiveSim.Running);
             int pid = live.Sim.Pid;
             Memory("bout start");
             yield return new WaitForSecondsRealtime(3f);   // (the first seconds load and warm: not in the frame times)
             _frames.Clear();
+            FrameCost.Reset();
             _sampling = true;
             double began = Time.realtimeSinceStartupAsDouble;
-            double nextMemory = began + 10, shotAt = began + 8;
-            bool shot = false;
+            _began = began;
+            double nextMemory = began + 10, shotAt = began + 8, nextStill = began + 0.2;
+            int stills = 0;
+            bool shot = _stillEvery > 0;
             while (live.Failure == null && !(live.Shown?.Banner != null && !string.IsNullOrEmpty(live.Shown.Banner.text)))
             {
                 double now = Time.realtimeSinceStartupAsDouble;
                 if (now - began > 300) throw new TimeoutException("the bout did not reach its banner in 300 s");
+                // (a played bout is measured for 40 s of play: the scripted keys do not see it to its end)
+                if (_play && now - began > 40) break;
+                if (_stillEvery > 0 && now >= nextStill) { nextStill += _stillEvery; _sampling = false; yield return Shot("bout-" + (stills++).ToString("00", CultureInfo.InvariantCulture)); _sampling = true; }
                 if (live.Shown?.Status != null) _peakSidecarMb = Math.Max(_peakSidecarMb, live.Shown.Status.Rss);
                 if (now >= nextMemory) { nextMemory += 10; Memory("bout +" + (now - began).ToString("F0", CultureInfo.InvariantCulture) + " s"); }
-                if (!shot && now >= shotAt) { shot = true; _sampling = false; yield return Shot("4-colosseum-1080p"); _sampling = true; }
+                if (!shot && now >= shotAt) { shot = true; _sampling = false; yield return Shot("4-bout-1080p"); _sampling = true; }
                 yield return null;
             }
             _sampling = false;
             if (live.Failure != null) throw new InvalidOperationException(live.Failure);
             Line("the bout ran " + (Time.realtimeSinceStartupAsDouble - began).ToString("F1", CultureInfo.InvariantCulture) + " s of the player's time; frame times while it ran: " + Percentiles(_frames));
             LiveStatus status = live.Shown.Status;
+            Line("script time by part, mean/worst ms: " + FrameCost.Summary());
+            Line("played: " + live.Played + (live.Played ? " (fighter " + live.Pad.Player + ", scripted keys)" : "") + "; blood on: " + (director.BloodFx != null && director.BloodFx.On) + ", stains " + (director.BloodFx?.Player?.Blood.StainCount ?? -1) + "; icons heard " + live.Feel.IconList.Count);
+            if (_play)
+            {
+                yield return Shot("5-played");
+                LiveGame.Menu();
+                yield return Until(() => SceneManager.GetActiveScene().name == LiveLaunch.MenuScene && Object.FindAnyObjectByType<MenuRouter>() != null, 60, "back at the menu");
+                yield return new WaitForSecondsRealtime(1.5f);
+                Line("back at the menu: sidecars " + LiveSim.Running + ", node.exe processes " + NodeCount());
+                if (LiveSim.Running != 0) throw new InvalidOperationException("the sidecar is not gone at the menu");
+                yield break;
+            }
             Line("banner: '" + live.Shown.Banner.text + "'; the status at the banner: world time " + status.Time.ToString("R", CultureInfo.InvariantCulture) + " s, hash " + status.HashText + ", frames " + status.Frames + ", winner " + status.Winner + " (" + status.How + "), sidecar RSS " + status.Rss.ToString("F0", CultureInfo.InvariantCulture) + " MB, round trip " + live.Sim.RoundTripMs.ToString("F1", CultureInfo.InvariantCulture) + " ms");
             Memory("at the banner");
             yield return new WaitForSecondsRealtime(1.5f);

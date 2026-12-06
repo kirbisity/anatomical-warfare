@@ -18,16 +18,7 @@ Shader "Hacs/Showcase/Volumetric"
         Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" }
         ZWrite Off ZTest Always Cull Off Blend Off
 
-        Pass
-        {
-            Name "VolumetricLight"
-
-            HLSLPROGRAM
-            #pragma target 3.5
-            #pragma vertex Vert
-            #pragma fragment Frag
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
-
+        HLSLINCLUDE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
@@ -76,11 +67,9 @@ Shader "Hacs/Showcase/Volumetric"
             #endif
             }
 
-            half4 Frag(Varyings input) : SV_Target
+            // the air of one pixel: rgb the light it scatters to the eye, a what it lets through of the scene behind
+            float4 March(float2 uv, float2 pixel)
             {
-                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
-                float2 uv = input.texcoord;
-                half4 scene = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, uv);
                 float depth = SampleSceneDepth(uv);
             #if !UNITY_REVERSED_Z
                 depth = lerp(UNITY_NEAR_CLIP_VALUE, 1, depth);
@@ -99,7 +88,7 @@ Shader "Hacs/Showcase/Volumetric"
                 float length0 = sky ? reach * _HacsVolMarch.z : min(distance, reach);
                 int steps = max(4, (int)_HacsVolSky.w);
                 float step = length0 / steps;
-                float jitter = InterleavedGradientNoise(input.positionCS.xy, (uint)_HacsVolMarch.y);
+                float jitter = InterleavedGradientNoise(pixel, (uint)_HacsVolMarch.y);
 
                 Light sun = GetMainLight();
                 float phase = lerp(Phase(dot(dir, sun.direction), _HacsVolAir.w), 1.0, _HacsVolWisp.x);
@@ -127,8 +116,90 @@ Shader "Hacs/Showcase/Volumetric"
                     inscatter += transmittance * light * (1.0 - through);
                     transmittance *= through;
                 }
-                float kept = lerp(1.0, transmittance, _HacsVolLight.w);
-                return half4(max(0.0, scene.rgb * kept + inscatter), scene.a);
+                return float4(inscatter, lerp(1.0, transmittance, _HacsVolLight.w));
+            }
+            // (slice V1, 60 fps) the march at half the picture's size, laid over the whole picture by its depth: _HacsVolHalf the march, _HacsVolHalfSize its size in pixels
+            TEXTURE2D(_HacsVolHalf);
+            float4 _HacsVolHalfSize;
+
+            float4 Wide(float2 uv)
+            {
+                float2 at = uv * _HacsVolHalfSize.xy - 0.5;
+                float2 corner = floor(at), f = at - corner;
+                float here = LinearEyeDepth(SampleSceneDepth(uv), _ZBufferParams);
+                float4 sum = 0;
+                float weights = 0;
+                for (int i = 0; i < 4; i++)
+                {
+                    float2 o = float2(i & 1, i >> 1);
+                    float2 c = (corner + o + 0.5) * _HacsVolHalfSize.zw;
+                    float there = LinearEyeDepth(SampleSceneDepth(c), _ZBufferParams);
+                    float2 b = lerp(1.0 - f, f, o);
+                    // (a neighbour at another depth, a trunk's edge against the far mist, counts little: the shafts keep the picture's edges)
+                    float w = (b.x * b.y + 1e-3) / (0.02 + abs(here - there) / max(here, 0.1));
+                    sum += SAMPLE_TEXTURE2D_LOD(_HacsVolHalf, sampler_PointClamp, c, 0) * w;
+                    weights += w;
+                }
+                return sum / weights;
+            }
+        ENDHLSL
+
+        // 0: the whole picture marched (every pixel its own march)
+        Pass
+        {
+            Name "VolumetricLight"
+
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+
+            half4 Frag(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                half4 scene = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, input.texcoord);
+                float4 air = March(input.texcoord, input.positionCS.xy);
+                return half4(max(0.0, scene.rgb * air.a + air.rgb), scene.a);
+            }
+            ENDHLSL
+        }
+
+        // 1: the march alone, into a target of half the size
+        Pass
+        {
+            Name "VolumetricMarch"
+
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+
+            float4 Frag(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                return March(input.texcoord, input.positionCS.xy);
+            }
+            ENDHLSL
+        }
+
+        // 2: the half-size march over the scene
+        Pass
+        {
+            Name "VolumetricOver"
+
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vert
+            #pragma fragment Frag
+
+            half4 Frag(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                half4 scene = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, input.texcoord);
+                float4 air = Wide(input.texcoord);
+                return half4(max(0.0, scene.rgb * air.a + air.rgb), scene.a);
             }
             ENDHLSL
         }
