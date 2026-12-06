@@ -1,0 +1,355 @@
+using System;
+using System.Collections.Generic;
+
+namespace Hacs.Viewer
+{
+    /// <summary>One new event of the world as the sidecar sends it for the page's pace and feel (live/feel.mjs feelRecord, the feel packet): a number absent is −1, a string absent "".</summary>
+    [Serializable]
+    public sealed class FeelEvent
+    {
+        public string kind = "", punch = "", target = "";
+        public double time, hit, harm, windup, duration;
+        public int attacker = -1, defender = -1, fighter = -1, other = -1;
+        public bool big, point, plate, byPlayer;
+        public float[] normal;
+        /// <summary>The moment drama.js momentFor made of it: its kind ("" for none), the man, the body part (a Hacs.Sim.P index) and whether it plays in a crowd too.</summary>
+        public FeelMoment moment = new FeelMoment();
+    }
+
+    [Serializable]
+    public sealed class FeelMoment
+    {
+        public string kind = "";
+        public int fighter, particle;
+        public bool always;
+    }
+
+    [Serializable]
+    public sealed class FeelPacket { public FeelEvent[] events = Array.Empty<FeelEvent>(); }
+
+    /// <summary>
+    /// The page's pace, as the page keeps it (slice LS3): <c>fightPace = timeScale(drama) × hitFeel.pace × artDrama.pace</c> (src/main.js:423), exact ports of
+    /// drama.js (the moments' slow motion: DRAMA, startMoment, timeScale), hitfeel.js (createHitFeel: hear, pace, frame) and artdrama.js (createArtDrama:
+    /// hear, pace), kept on the player's clock in seconds (the clock the page's realSeconds is). The events come as <see cref="FeelEvent"/>s from the sidecar,
+    /// each heard once. The hit feel and the art drama are for the man played only (main.js consumeEvents: feltBy); watching, the moments alone set the pace.
+    /// Pacing changes only the seconds handed to the sim (the tick's speed), never the step: a seed's fight is the same at any pace.
+    /// </summary>
+    public sealed class LiveFeel
+    {
+        // ---- drama.js DRAMA
+        public struct Spec
+        {
+            public double Slowest, Seconds, Hold, Shake, PushIn, Flash;
+            public Spec(double slowest, double seconds, double hold, double shake, double pushIn, double flash) { Slowest = slowest; Seconds = seconds; Hold = hold; Shake = shake; PushIn = pushIn; Flash = flash; }
+        }
+
+        public static readonly Dictionary<string, Spec> Drama = new Dictionary<string, Spec>
+        {
+            ["knockout"] = new Spec(0.15, 2.8, 0.55, 0.09, 0.62, 0.3),
+            ["knockdown"] = new Spec(0.4, 1.4, 0.4, 0.045, 0.85, 0.15),
+            ["broken"] = new Spec(0.5, 0.9, 0.3, 0.03, 1, 0),
+            ["severed"] = new Spec(0.12, 3.2, 0.6, 0.08, 0.6, 0.25),
+            ["killed"] = new Spec(0.15, 2.8, 0.55, 0.06, 0.62, 0.2),
+            ["bledOut"] = new Spec(0.4, 1.6, 0.4, 0, 0.8, 0),
+            ["disarmed"] = new Spec(0.6, 0.8, 0.3, 0.02, 1, 0),
+            ["staggered"] = new Spec(0.55, 0.9, 0.3, 0.04, 0.85, 0),
+            ["panic"] = new Spec(1, 0.6, 0.2, 0, 0.95, 0),
+            ["rally"] = new Spec(1, 0.6, 0.2, 0, 0.95, 0),
+            ["held"] = new Spec(1, 1.2, 0.2, 0, 0.85, 0),
+            ["pinned"] = new Spec(0.5, 1.6, 0.4, 0, 0.75, 0),
+            ["rise"] = new Spec(0.75, 2.6, 0.6, 0.035, 0.8, 0),
+            ["deflect"] = new Spec(1, 0.5, 0.3, 0.02, 0.93, 0),
+            ["bigDeflect"] = new Spec(1, 0.9, 0.4, 0.05, 0.82, 0),
+            ["execution"] = new Spec(1, 1.4, 0.6, 0.01, 0.55, 0),
+            ["executionThrust"] = new Spec(0.2, 1.2, 0.7, 0, 0.5, 0),
+            ["executionBlow"] = new Spec(0.06, 1.1, 0.35, 0.09, 0.5, 0),
+        };
+        public const double EaseIn = 0.18, FlashSeconds = 0.6;
+
+        /// <summary>A moment playing: its kind, the man and body part it centres on, when it began (the player's clock).</summary>
+        public sealed class Moment { public string Kind; public int Fighter, Particle; public double Start; }
+
+        public Moment Active { get; private set; }
+        /// <summary>The flash (drama.flash): when it began and how strong; Strength 0 for none.</summary>
+        public double FlashStart, FlashStrength;
+
+        /// <summary>drama.js startMoment: a bigger moment already playing is not cut short by a smaller; of two as slow, the one nearer the camera closes in.</summary>
+        public void StartMoment(FeelMoment moment, double now)
+        {
+            if (!Drama.TryGetValue(moment.kind, out Spec spec)) return;
+            if (Active != null && Drama.TryGetValue(Active.Kind, out Spec playing) && now < Active.Start + playing.Seconds && (playing.Slowest < spec.Slowest || (playing.Slowest == spec.Slowest && playing.PushIn <= spec.PushIn))) return;
+            Active = new Moment { Kind = moment.kind, Fighter = moment.fighter, Particle = moment.particle, Start = now };
+            if (spec.Flash > 0) { FlashStart = now; FlashStrength = spec.Flash; }
+        }
+
+        private static double Smooth(double t) => t * t * (3 - 2 * t);
+
+        /// <summary>drama.js timeScale: simulated seconds per real second now: slow, held, then easing back to normal.</summary>
+        public double TimeScale(double now)
+        {
+            if (Active == null) return 1;
+            Spec spec = Drama[Active.Kind];
+            double u = (now - Active.Start) / spec.Seconds;
+            if (u >= 1) { Active = null; return 1; }
+            double into = Math.Min(1, (now - Active.Start) / EaseIn);
+            if (u < spec.Hold) return 1 + (spec.Slowest - 1) * Smooth(into);
+            double ease = (u - spec.Hold) / (1 - spec.Hold);
+            return spec.Slowest + (1 - spec.Slowest) * Smooth(ease);
+        }
+
+        /// <summary>drama.js momentPlaying: a moment is still playing out (the result waits for it).</summary>
+        public bool MomentPlaying(double now) => Active != null && now < Active.Start + Drama[Active.Kind].Seconds;
+
+        // ---- drama.js dramaLens, pushEnvelope: the camera's push-in and shake
+        public const double PushRise = 0.3, PushFall = 0.5, PushPeak = 0.69, LookShare = 0.65, LensRate = 9, FocusRate = 7, ShakeHz = 23;
+
+        public static double PushEnvelope(double u)
+        {
+            if (!(u > 0) || u >= 1) return 0;
+            return PushPeak * Smooth(Clamp(u / PushRise)) * Smooth(Clamp((1 - u) / PushFall));
+        }
+
+        /// <summary>The push-in's state (drama.lens): its amount (0..1 of the moment's push) and spring, the point it closes in on and its velocity.</summary>
+        public double LensAmount, LensSpeed, LensDepth, LensAt;
+        public bool LensStarted;
+        public readonly double[] LensFocus = new double[3], LensVelocity = new double[3];
+        public bool HasFocus;
+
+        /// <summary>
+        /// drama.js dramaCamera's numbers at <paramref name="now"/>: the lens' amount and focus are sprung (a moment that begins, ends or takes over moves the camera with no step),
+        /// <paramref name="where"/> says where a man's body part is ([x, y, z], in the axes the caller wants the focus in). Returns false when there is no push (amount 0). Otherwise
+        /// the camera is moved <paramref name="depth"/> � amount of the way to the focus, looks <see cref="LookShare"/> � amount of the way from its own look point to it, and
+        /// shakes by <paramref name="shake"/> (metres, x y z of the JS).
+        /// </summary>
+        public bool Lens(double now, Func<int, int, double[]> where, out double amount, out double depth, out double[] focus, out double[] shake)
+        {
+            Spec spec = default;
+            bool has = Active != null && Drama.TryGetValue(Active.Kind, out spec);
+            double u = has ? Math.Min(1, (now - Active.Start) / spec.Seconds) : 1;
+            double[] at = has && u < 1 ? where(Active.Fighter, Active.Particle) : null;
+            double want = at != null ? PushEnvelope(u) : 0;
+            double dt = Math.Max(0, Math.Min(0.1, now - (LensStarted ? LensAt : now)));
+            LensStarted = true;
+            LensAt = now;
+            if (at != null)
+            {
+                if (!HasFocus || LensAmount < 1e-3) { Array.Copy(at, LensFocus, 3); Array.Clear(LensVelocity, 0, 3); HasFocus = true; }
+                else for (int a = 0; a < 3; a++) (LensFocus[a], LensVelocity[a]) = FollowCam.Spring(LensFocus[a], LensVelocity[a], at[a], FocusRate, dt);
+            }
+            (LensAmount, LensSpeed) = FollowCam.Spring(LensAmount, LensSpeed, want, LensRate, dt);
+            if (at == null && LensAmount < 1e-4) { LensAmount = 0; LensSpeed = 0; }
+            amount = LensAmount;
+            depth = has ? 1 - spec.PushIn : LensDepth;
+            if (has) LensDepth = depth;
+            focus = LensFocus;
+            shake = new double[3];
+            if (!(LensAmount > 0) || !HasFocus) return false;
+            if (has && u < 1)
+            {
+                double t = (now - Active.Start) * ShakeHz;
+                double s = spec.Shake * Math.Exp(-u * 5);
+                shake[0] = Math.Sin(t * 1.3) * s;
+                shake[1] = Math.Sin(t * 1.7 + 1) * s * 0.7;
+                shake[2] = Math.Cos(t * 1.1 + 2) * s;
+            }
+            return true;
+        }
+
+        // ---- hitfeel.js
+        public enum Beat { Hit, Block, Deflect, BigDeflect, Execution, Flinch }
+        public enum Way { Landed, Taken, Blocked, Guarded, Deflected, Turned, Executed, Flinched }
+
+        private static readonly double[] Share = { 1, 0.55, 0.3, 0.45, 1, 0.6, 1, 1 };
+        private sealed class Stop
+        {
+            public double From, Slowest, Light, Heavy, Ease, DilateTo, DilateSeconds;
+            public bool Dilate;
+        }
+        // HITFEEL.hitStop and HITFEEL.beats[].stop
+        private static readonly Stop HitStop = new Stop { From = 0.35, Slowest = 0.08, Light = 0.03, Heavy = 0.09, Ease = 0.04, Dilate = true, DilateTo = 0.7, DilateSeconds = 0.18 };
+        private static readonly Dictionary<Beat, Stop> BeatStop = new Dictionary<Beat, Stop>
+        {
+            [Beat.Block] = new Stop { From = 0.3, Slowest = 0.25, Light = 0.02, Heavy = 0.05, Ease = 0.03 },
+            [Beat.Deflect] = new Stop { From = 0, Slowest = 0.03, Light = 0.06, Heavy = 0.1, Ease = 0.05, Dilate = true, DilateTo = 0.6, DilateSeconds = 0.25 },
+            [Beat.BigDeflect] = new Stop { From = 0, Slowest = 0.02, Light = 0.13, Heavy = 0.13, Ease = 0.08 },
+            [Beat.Execution] = new Stop { From = 0, Slowest = 0.02, Light = 0.16, Heavy = 0.16, Ease = 0.1 },
+            [Beat.Flinch] = new Stop { From = 2, Slowest = 1, Light = 0, Heavy = 0, Ease = 0 },
+        };
+        private static double Floor(Beat b) => b == Beat.Deflect ? 0.55 : b == Beat.BigDeflect || b == Beat.Execution ? 1 : b == Beat.Flinch ? 0.25 : 0;
+        // the longest any effect of a pulse lasts: forget() drops a pulse older than this (hitfeel.js `longest`)
+        private static readonly double Longest = ComputeLongest();
+        private static double ComputeLongest()
+        {
+            double m = Math.Max(Math.Max(0.3, 0.4), Math.Max(Math.Max(0.9, 0.28), 0.5));
+            foreach (var screen in new[] { 0.7, 0.7, 1.1 }) m = Math.Max(m, screen);
+            foreach (Stop s in BeatStop.Values) m = Math.Max(m, s.Heavy * 2 + s.Ease + (s.Dilate ? s.DilateSeconds : 0));
+            return Math.Max(m, HitStop.Heavy * 2 + HitStop.Ease + HitStop.DilateSeconds);
+        }
+
+        private sealed class Pulse { public double Start, Strength; public Beat Beat; public Way Way; public bool Held; }
+        private readonly List<Pulse> _pulses = new List<Pulse>();
+        private double _framingStart = double.NaN, _framingBlow = double.NaN;
+        private bool Framing => !double.IsNaN(_framingStart);
+
+        private static bool Beats(FeelEvent e, int p, out Beat beat, out Way way)
+        {
+            beat = Beat.Hit; way = Way.Landed;
+            switch (e.kind)
+            {
+                case "landed":
+                    if (e.attacker == p) { way = Way.Landed; return true; }
+                    if (e.defender == p) { way = Way.Taken; return true; }
+                    return false;
+                case "blocked":
+                    beat = Beat.Block;
+                    if (e.attacker == p) { way = Way.Blocked; return true; }
+                    if (e.defender == p) { way = Way.Guarded; return true; }
+                    return false;
+                case "parry":
+                    beat = Beat.Block;
+                    if (e.attacker == p) { way = Way.Blocked; return true; }
+                    if (e.fighter == p) { way = Way.Guarded; return true; }
+                    return false;
+                case "deflect":
+                    beat = e.big ? Beat.BigDeflect : Beat.Deflect;
+                    if (e.fighter == p) { way = Way.Deflected; return true; }
+                    if (e.attacker == p) { way = Way.Turned; return true; }
+                    return false;
+                case "executionBlow":
+                    if (e.attacker == p) { beat = Beat.Execution; way = Way.Executed; return true; }
+                    return false;
+                case "nearMiss":
+                    if (e.fighter == p) { beat = Beat.Flinch; way = Way.Flinched; return true; }
+                    return false;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>hitfeel.js hear, for the pace (the camera's and the screen's feel are the viewer's own, ImpactPlan): the blow he lands, takes or has stopped.</summary>
+        private void HitHear(FeelEvent e, int p, double now)
+        {
+            if (e.kind == "execution") { if (e.attacker == p) { _framingStart = now; _framingBlow = double.NaN; } return; }
+            if (!Beats(e, p, out Beat beat, out Way way)) return;
+            double strength = Math.Max(Floor(beat), e.hit) * Share[(int)way];
+            if (strength <= 0) return;
+            if (beat == Beat.Execution && Framing) _framingBlow = now;
+            bool held = !(beat == Beat.Hit && way == Way.Landed && Framing && double.IsNaN(_framingBlow));
+            _pulses.Add(new Pulse { Start = now, Strength = strength, Beat = beat, Way = way, Held = held });
+            while (_pulses.Count > 8) _pulses.RemoveAt(0);
+        }
+
+        private static double Clamp(double v, double lo = 0, double hi = 1) => Math.Max(lo, Math.Min(hi, v));
+
+        private void Forget(double now)
+        {
+            while (_pulses.Count > 0 && now - _pulses[0].Start > Longest) _pulses.RemoveAt(0);
+        }
+
+        /// <summary>hitfeel.js pace: the share of the fight's pace now: 1, or less in a hit-stop and the little slowing after it.</summary>
+        public double HitPace(double now)
+        {
+            Forget(now);
+            double share = 1;
+            foreach (Pulse pulse in _pulses)
+            {
+                Stop spec = !pulse.Held ? null : pulse.Beat == Beat.Hit ? (pulse.Way == Way.Landed ? HitStop : null) : BeatStop[pulse.Beat];
+                if (spec == null || pulse.Strength < spec.From) continue;
+                double over = spec.From < 1 ? (pulse.Strength - spec.From) / (1 - spec.From) : 1;
+                double hold = spec.Light + (spec.Heavy - spec.Light) * over;
+                double age = now - pulse.Start;
+                if (age < 0) continue;
+                if (age < hold) { share = Math.Min(share, spec.Slowest); continue; }
+                double after = age - hold;
+                double slowed = spec.Dilate ? 1 - (1 - spec.DilateTo) * over * Math.Min(1, 1.0) * (1 - Clamp(after / spec.DilateSeconds)) : 1;
+                // (ease 0: the JS divides by 0 to Infinity or NaN; Clamp(NaN) is NaN, whose Math.min/max stay NaN: a beat with no ease holds no pace)
+                double eased = spec.Ease > 0 ? Clamp(after / spec.Ease) : (after > 0 ? 1 : 0);
+                share = Math.Min(share, spec.Slowest + (slowed - spec.Slowest) * eased);
+            }
+            return share;
+        }
+
+        /// <summary>hitfeel.js frame: the execution's framing, let go as it ends (the page calls it every frame; it clears the framing, which the hold reads). Degrees of narrowing.</summary>
+        public double Frame(double now)
+        {
+            if (!Framing) return 0;
+            double smooth(double x) => Smooth(Clamp(x));
+            double into = smooth((now - _framingStart) / 0.5);
+            double from = !double.IsNaN(_framingBlow) ? _framingBlow + 0.35 : _framingStart + 4.5;
+            double outShare = 1 - smooth((now - from) / 0.9);
+            if (now - from >= 0.9) { _framingStart = double.NaN; _framingBlow = double.NaN; return 0; }
+            double punched = !double.IsNaN(_framingBlow) && now >= _framingBlow ? 3 * Math.Pow(1 - Clamp((now - _framingBlow) / 0.25), 2) : 0;
+            return 5 * into * outShare + punched;
+        }
+
+        // ---- artdrama.js
+        private sealed class Art { public int Fighter; public string Name; public double Time, Start, Windup, Duration; public bool Contact; }
+        private Art _art;
+        private bool _hasImpact;
+        private double _impactStart, _impactStrength;
+
+        private void ArtHear(FeelEvent e, int p, double now)
+        {
+            if (e.kind == "art" && e.attacker == p)
+            {
+                _art = new Art { Fighter = e.attacker, Name = e.punch, Time = e.time, Start = now, Windup = e.windup, Duration = e.duration };
+                _hasImpact = false;
+                return;
+            }
+            if (_art == null || _art.Contact) return;
+            if (e.time - _art.Time > _art.Duration + 0.1) return;
+            bool ours = ((e.kind == "landed" || e.kind == "blocked") && e.attacker == p && e.punch == _art.Name)
+                || (e.kind == "bladeBlock" && e.defender == p && e.punch == _art.Name)
+                || (e.kind == "clash" && (e.fighter == p || e.other == p) && e.time >= _art.Time + _art.Windup);
+            if (!ours || !e.point) return;
+            _art.Contact = true;
+            _hasImpact = true;
+            _impactStart = now;
+            _impactStrength = Math.Max(0.2, e.hit);
+        }
+
+        /// <summary>artdrama.js pace: slowed through the art's wind-up, held at its contact.</summary>
+        public double ArtPace(double now)
+        {
+            double share = 1;
+            if (_art != null)
+            {
+                double hold = Math.Min(0.7, _art.Windup / 0.38);
+                double age = now - _art.Start;
+                double slow = 0;
+                if (age >= 0 && age < hold) slow = Smooth(Clamp(age / 0.06));
+                else if (age >= hold) slow = 1 - Smooth(Clamp((age - hold) / 0.1));
+                if (_art.Contact) slow = 0;
+                share = Math.Min(share, 1 - (1 - 0.38) * slow);
+            }
+            if (_hasImpact)
+            {
+                double hold = 0.05 + (0.14 - 0.05) * _impactStrength;
+                double age = now - _impactStart;
+                if (age >= 0)
+                {
+                    double eased = age < hold ? 0 : Clamp((age - hold) / 0.1);
+                    share = Math.Min(share, 1 - (1 - 0.06) * (1 - eased));
+                }
+            }
+            return share;
+        }
+
+        // ---- the page's frame
+
+        /// <summary>Hear one event at <paramref name="now"/> (the player's clock): the moment starts (a duel: any; a crowd: only those that always play), and with a man played the hit feel and the art drama hear it.</summary>
+        public void Hear(FeelEvent e, int player, int fighters, double now)
+        {
+            if (!string.IsNullOrEmpty(e.moment.kind) && (fighters <= 2 || e.moment.always)) StartMoment(e.moment, now);
+            if (player >= 0) { HitHear(e, player, now); ArtHear(e, player, now); }
+        }
+
+        /// <summary>main.js fightPace: the frame's share of real time handed to the sim (paceNow × hitFeel.pace × artDrama.pace).</summary>
+        public double Pace(double now) => TimeScale(now) * HitPace(now) * ArtPace(now);
+
+        public void Reset()
+        {
+            Active = null; FlashStrength = 0; LensAmount = 0; LensSpeed = 0; LensStarted = false; HasFocus = false; _pulses.Clear(); _framingStart = double.NaN; _framingBlow = double.NaN; _art = null; _hasImpact = false;
+        }
+    }
+}

@@ -22,7 +22,7 @@ namespace Hacs.Viewer
     {
         public const int KeyEvery = 32;
         /// <summary>The packet kinds the sidecar sends (PROTOCOL.md).</summary>
-        public const byte Hello = 0x81, Ready = 0x82, Header = 0x83, Table = 0x84, Frame = 0x85, EventsKind = 0x86, WoundsKind = 0x87, StatusKind = 0x88, RecordingKind = 0x89, PlayerKind = 0x8a, BannerKind = 0x8b, Error = 0x8f;
+        public const byte Hello = 0x81, Ready = 0x82, Header = 0x83, Table = 0x84, Frame = 0x85, EventsKind = 0x86, WoundsKind = 0x87, StatusKind = 0x88, RecordingKind = 0x89, PlayerKind = 0x8a, BannerKind = 0x8b, FeelKind = 0x8c, Error = 0x8f;
 
         private HrplHeader _h;
         private byte[] _raw = new byte[1 << 16];
@@ -63,6 +63,8 @@ namespace Hacs.Viewer
         public LivePlayer Player { get; private set; }
         /// <summary>The fight's end as the page's banner says it (PROTOCOL.md 0x8b), once it has come.</summary>
         public LiveBanner Banner { get; private set; }
+        /// <summary>The events the page's pace and feel read (PROTOCOL.md 0x8c), in order, each once: <see cref="LiveFeel"/> hears them (drained by the watch).</summary>
+        public readonly System.Collections.Generic.Queue<FeelEvent> Feel = new System.Collections.Generic.Queue<FeelEvent>();
 
         /// <summary>The header has come: the fighters and the arena are known.</summary>
         public bool HasHeader => _h != null;
@@ -231,6 +233,9 @@ namespace Hacs.Viewer
                 case PlayerKind:
                     Player ??= new LivePlayer();
                     Player.Read(c, length);
+                    return false;
+                case FeelKind:
+                    foreach (FeelEvent fe in UnityEngine.JsonUtility.FromJson<FeelPacket>(System.Text.Encoding.UTF8.GetString(payload, 0, length)).events) Feel.Enqueue(fe);
                     return false;
                 case BannerKind:
                     Banner = UnityEngine.JsonUtility.FromJson<LiveBanner>(System.Text.Encoding.UTF8.GetString(payload, 0, length));

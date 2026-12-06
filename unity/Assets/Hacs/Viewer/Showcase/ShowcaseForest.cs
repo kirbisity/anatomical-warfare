@@ -76,6 +76,11 @@ namespace Hacs.Viewer.Showcase
         private Material _sky;
         private Renderer _landHidden;
         public int Trees { get; private set; }
+        /// <summary>
+        /// Every tree stood, as the page's occluders.js posts (slice LS3), in the JS's axes: x, z (Unity's negated), the radius (0.3 of the crown's mean width, at most 1.6 m: OCCLUDERS.postShare, postMax), the foot and the top (m).
+        /// The camera's arm keeps off them (cameraarm.js through occluders.js).
+        /// </summary>
+        public readonly System.Collections.Generic.List<double[]> Posts = new System.Collections.Generic.List<double[]>();
         public int Plants { get; private set; }
         public int Tufts { get; private set; }
         public long Triangles { get; private set; }
@@ -154,6 +159,7 @@ namespace Hacs.Viewer.Showcase
                     if (Sight(at) < (high ? 1.5f : model.Radius * scale + 1f) || Lane(at) || Crowned(at, model.Radius * scale + 1.5f)) continue;
                     Stand(model, at, Next() * 360f, scale, 0.04f, at.magnitude < look.ShadowTrees, high ? look.Girth : 1f);
                     trunks.Add(new Vector3(at.x, scale, at.z));
+                    Posts.Add(new double[] { at.x, -at.z, System.Math.Min(1.6, 0.6 * model.Radius * scale), at.y, at.y + model.Height * scale });
                     Trees++;
                 }
             for (int i = 0; i < (int)look.MoreTall && tall.Length > 0; i++)
@@ -170,6 +176,7 @@ namespace Hacs.Viewer.Showcase
                 at.y = ground(at);
                 Stand(at.magnitude > look.NearTrees && tallFar.Length == tall.Length ? tallFar[pick] : tall[pick], at, turn, scale, 0.04f, at.magnitude < look.ShadowTrees, look.Girth);
                 trunks.Add(new Vector3(at.x, scale, at.z));
+                Posts.Add(new double[] { at.x, -at.z, System.Math.Min(1.6, 0.6 * tall[pick].Radius * scale), at.y, at.y + tall[pick].Height * scale });
                 Trees++;
             }
 

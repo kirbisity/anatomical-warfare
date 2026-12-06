@@ -41,6 +41,9 @@ namespace Hacs.Viewer.Showcase.Fx
             public float Seconds, Strength;
             public ImpactRules.Beat Beat;
             public Vector3 Into;
+            /// <summary>Live (slice LS3): when the picture first reached this pulse, in the player's real seconds (the page's hitfeel.js clock: its jolt and narrowing age in real time, whatever the pace); valid when <see cref="Stamped"/>.</summary>
+            public double Real;
+            public bool Stamped;
         }
 
         /// <summary>A part that came down (a burst) or dragged (a trail puff) on the ground: where (on the floor), the way it was going (m/s, ground plane x and z), how hard and how heavy, and the puffs.</summary>
@@ -76,10 +79,48 @@ namespace Hacs.Viewer.Showcase.Fx
         public static ImpactPlan Build(IFrameSource source, Options options)
         {
             var plan = new ImpactPlan { FrameSeconds = source.FrameSeconds, Loose = options.Loose, Wet = options.Wet };
-            plan.Events(source, options);
-            plan.RunGround(source, options);
+            plan.Extend(source, options);
             return plan;
         }
+
+        /// <summary>
+        /// A live fight's plan (slice LS3): empty, then <see cref="Extend"/>ed with each frame's events as they come, the same rules and the same order as a whole record's
+        /// <see cref="Build"/> (a plan extended to the end of a record is equal to the one built from it whole, by test).
+        /// </summary>
+        public static ImpactPlan Begin(IFrameSource source, Options options) => new ImpactPlan { FrameSeconds = source.FrameSeconds, Loose = options.Loose, Wet = options.Wet };
+
+        private int _eventAt, _groundFrame;
+        private bool _groundStarted;
+        private List<int> _men;
+        private bool[] _moving;
+        private float[] _peak, _owed;
+        private Vector3[] _before;
+        private FrameBuffer _buffer;
+
+        /// <summary>Take in the events and the frames the source has gained since the last call (all of them, the first time).</summary>
+        public void Extend(IFrameSource source, Options options)
+        {
+            int bursts = Bursts.Count, pulses = Pulses.Count, grounds = Grounds.Count;
+            Events(source, options);
+            RunGround(source, options);
+            if (Bursts.Count != bursts) Bursts.Sort(BurstOrder);
+            if (Pulses.Count != pulses) Pulses.Sort(PulseOrder2);
+            if (Grounds.Count != grounds) Grounds.Sort(GroundOrder);
+        }
+
+        // (a total order: the sort is not stable, and the plan of a whole record must equal the plan grown frame by frame)
+        private static int GroundOrder(Ground x, Ground y)
+        {
+            int c = x.Seconds.CompareTo(y.Seconds);
+            if (c != 0) return c;
+            c = x.Man.CompareTo(y.Man);
+            if (c != 0) return c;
+            c = x.Part.CompareTo(y.Part);
+            return c != 0 ? c : x.Trail.CompareTo(y.Trail);
+        }
+
+        private static int BurstOrder(Burst x, Burst y) => x.Seconds != y.Seconds ? x.Seconds.CompareTo(y.Seconds) : x.Event.CompareTo(y.Event);
+        private static int PulseOrder2(Pulse x, Pulse y) => x.Seconds != y.Seconds ? x.Seconds.CompareTo(y.Seconds) : x.Event.CompareTo(y.Event);
 
         // ---- sparks and the hit feel
 
@@ -88,7 +129,7 @@ namespace Hacs.Viewer.Showcase.Fx
         private void Events(IFrameSource source, Options options)
         {
             IReadOnlyList<FightEvent> events = source.Events;
-            for (int k = 0; k < events.Count; k++)
+            for (int k = _eventAt; k < events.Count; k++)
             {
                 FightEvent e = events[k];
                 float seconds = e.Frame * source.FrameSeconds;
@@ -97,8 +138,7 @@ namespace Hacs.Viewer.Showcase.Fx
                 Contact(k, e, seconds, near);
                 if (mine) Hear(k, e, seconds);
             }
-            Bursts.Sort((x, y) => x.Seconds != y.Seconds ? x.Seconds.CompareTo(y.Seconds) : x.Event.CompareTo(y.Event));
-            Pulses.Sort((x, y) => x.Seconds != y.Seconds ? x.Seconds.CompareTo(y.Seconds) : x.Event.CompareTo(y.Event));
+            _eventAt = events.Count;
         }
 
         /// <summary>src/combatfx.js contact: a clash, a deflect or a glance, with a point.</summary>
@@ -194,6 +234,42 @@ namespace Hacs.Viewer.Showcase.Fx
             }
         }
 
+        /// <summary>
+        /// The jolt and the narrowing of a live fight (hitfeel.js offset and fov): each pulse the picture has reached (<paramref name="fightSeconds"/>) is stamped with
+        /// <paramref name="realNow"/> once, and ages in real seconds as the page's does, so a slowed moment's pulse is as long on screen as the page's.
+        /// </summary>
+        public void FeelLive(float fightSeconds, double realNow, out Vector3 jolt, out float narrow)
+        {
+            jolt = Vector3.zero;
+            narrow = 0f;
+            float span = Mathf.Max(ImpactRules.KickSeconds, ImpactRules.FovSeconds);
+            for (int i = Pulses.Count - 1; i >= 0; i--)
+            {
+                Pulse p = Pulses[i];
+                if (!p.Stamped)
+                {
+                    if (p.Seconds > fightSeconds) continue;
+                    p.Stamped = true; p.Real = realNow;
+                    Pulses[i] = p;
+                }
+                double age = realNow - p.Real;
+                if (age > span * 4 && p.Seconds < fightSeconds - 20f) break;
+                if (age < 0) continue;
+                if (age <= ImpactRules.KickSeconds)
+                {
+                    float swing = Mathf.Sin(2f * Mathf.PI * ImpactRules.KickHz * (float)age) * Mathf.Exp(-(float)age / ImpactRules.KickDecay);
+                    float metres = ImpactRules.KickMetres * p.Strength * ImpactRules.KickShare(p.Beat) * swing;
+                    jolt += p.Into * metres;
+                    jolt.y -= Mathf.Abs(metres) * 0.3f;
+                }
+                if (age <= ImpactRules.FovSeconds)
+                {
+                    float left = 1f - (float)age / ImpactRules.FovSeconds;
+                    narrow = Mathf.Max(narrow, ImpactRules.FovDegrees * p.Strength * ImpactRules.FovShare(p.Beat) * left * left * (3f - 2f * left));
+                }
+            }
+        }
+
         private static readonly Comparer<Pulse> PulseOrder = Comparer<Pulse>.Create((x, y) => x.Seconds != y.Seconds ? x.Seconds.CompareTo(y.Seconds) : x.Event.CompareTo(y.Event));
 
         // ---- the ground's dust: src/grounddust.js updateGroundDust over the record's frames
@@ -203,26 +279,34 @@ namespace Hacs.Viewer.Showcase.Fx
             int n = source.FrameCount, count = source.FighterCount;
             if (n < 2 || count == 0) return;
             float fs = source.FrameSeconds;
-            // the men read: the two and the nearest to them (GROUND_DUST.bodies, 14; a far man's dust is a pixel)
-            var buffer = source.CreateBuffer();
-            source.ReadFrame(0, buffer);
-            var men = new List<int>();
-            if (options.A >= 0 && options.A < count) men.Add(options.A);
-            if (options.B >= 0 && options.B < count && options.B != options.A) men.Add(options.B);
-            var others = new List<(float d, int i)>();
-            Vector3 c = men.Count > 0 ? buffer.Particle(men[0], P.Pelvis) : Vector3.zero;
-            for (int i = 0; i < count; i++) if (!men.Contains(i)) others.Add(((buffer.Particle(i, P.Pelvis) - c).sqrMagnitude, i));
-            others.Sort((x, y) => x.d.CompareTo(y.d));
-            for (int i = 0; i < others.Count && men.Count < 2 + options.MoreMen && men.Count < ImpactRules.DustMen; i++) men.Add(others[i].i);
-
+            if (!_groundStarted)
+            {
+                _groundStarted = true;
+                // the men read: the two and the nearest to them (GROUND_DUST.bodies, 14; a far man's dust is a pixel)
+                _buffer = source.CreateBuffer();
+                source.ReadFrame(0, _buffer);
+                _men = new List<int>();
+                if (options.A >= 0 && options.A < count) _men.Add(options.A);
+                if (options.B >= 0 && options.B < count && options.B != options.A) _men.Add(options.B);
+                var others = new List<(float d, int i)>();
+                Vector3 c = _men.Count > 0 ? _buffer.Particle(_men[0], P.Pelvis) : Vector3.zero;
+                for (int i = 0; i < count; i++) if (!_men.Contains(i)) others.Add(((_buffer.Particle(i, P.Pelvis) - c).sqrMagnitude, i));
+                others.Sort((x, y) => x.d.CompareTo(y.d));
+                for (int i = 0; i < others.Count && _men.Count < 2 + options.MoreMen && _men.Count < ImpactRules.DustMen; i++) _men.Add(others[i].i);
+                int cells = _men.Count * ImpactRules.DustParts.Length;
+                _moving = new bool[cells];
+                _peak = new float[cells];
+                _owed = new float[cells];
+                _before = new Vector3[cells];
+            }
+            FrameBuffer buffer = _buffer;
+            List<int> men = _men;
+            bool[] moving = _moving;
+            float[] peak = _peak, owed = _owed;
+            Vector3[] before = _before;
             int parts = ImpactRules.DustParts.Length;
-            var moving = new bool[men.Count * parts];
-            var peak = new float[men.Count * parts];
-            var owed = new float[men.Count * parts];
-            var before = new Vector3[men.Count * parts];
-            var prev = source.CreateBuffer();
             Func<Vector3, float> floorOf = options.Ground ?? (_ => 0f);
-            for (int f = 0; f < n; f++)
+            for (int f = _groundFrame; f < n; f++)
             {
                 source.ReadFrame(f, buffer);
                 float seconds = f * fs;
@@ -271,7 +355,7 @@ namespace Hacs.Viewer.Showcase.Fx
                     }
                 }
             }
-            Grounds.Sort((x, y) => x.Seconds.CompareTo(y.Seconds));
+            _groundFrame = n;
         }
 
         /// <summary>Index of the first entry at or after <paramref name="seconds"/> in a list ordered by time.</summary>

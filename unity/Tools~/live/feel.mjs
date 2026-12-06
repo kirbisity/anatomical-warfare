@@ -15,7 +15,12 @@ export function feelRecord(event) {
   const record = { kind: event.kind, time: event.time };
   if (moment) record.moment = { kind: moment.kind, fighter: moment.fighter, particle: moment.particle, always: Boolean(moment.always) };
   if (FEEL_KINDS.has(event.kind)) {
-    for (const key of ['attacker', 'defender', 'fighter', 'other', 'punch', 'target', 'big', 'harm']) if (event[key] !== undefined && event[key] !== null) record[key] = event[key];
+    // (a man absent is -1: JSON read as a C# class has no "absent" for a number)
+    for (const key of ['attacker', 'defender', 'fighter', 'other']) record[key] = event[key] ?? -1;
+    record.punch = event.punch ?? '';
+    record.target = event.target ?? '';
+    record.big = Boolean(event.big);
+    record.harm = event.harm ?? 0;
     record.hit = hitStrength(event);
     record.point = Boolean(event.point);
     if (Array.isArray(event.normal)) record.normal = event.normal;

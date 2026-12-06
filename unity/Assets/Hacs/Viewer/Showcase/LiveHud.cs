@@ -252,7 +252,7 @@ namespace Hacs.Viewer.Showcase
             Show(_lock, locked);
 
             LiveBanner banner = bout.Banner;
-            bool ended = banner != null && !string.IsNullOrEmpty(banner.text);
+            bool ended = banner != null && !string.IsNullOrEmpty(banner.text) && !Watch.MomentPlaying;   // (main.js: the result waits for the moment playing out)
             if (ended) _bannerText.text = banner.text.ToUpperInvariant();
             Show(_banner, ended);
         }
