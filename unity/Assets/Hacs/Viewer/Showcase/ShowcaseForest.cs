@@ -24,7 +24,7 @@ namespace Hacs.Viewer.Showcase
         /// <summary>The understorey, counted over the ring out to <see cref="UnderReach"/> m: young firs and pines, small firs, ferns, shrubs, stumps and roots, rocks.</summary>
         public float Young = 150f, Small = 320f, Ferns = 1800f, Shrubs = 420f, Stumps = 14f, Rocks = 22f, UnderReach = 60f;
         /// <summary>Grass: tufts out to its reach (m), their height and width times these, and the share of ground with none (clearings in it).</summary>
-        public float Grass = 90000f, GrassReach = 46f, GrassTall = 2.6f, GrassWide = 1.7f, GrassBare = 0.3f;
+        public float Grass = 120000f, GrassReach = 44f, GrassTall = 3.4f, GrassWide = 2.2f, GrassBare = 0.3f;
         /// <summary>The trodden mud reaches this far (m) past the floor's edge before the litter and grass take over.</summary>
         public float MudMargin = 2.5f;
         public Color BarkTint = new Color(0.62f, 0.58f, 0.54f), NeedleTint = new Color(0.75f, 0.9f, 0.6f), NeedleTint2 = new Color(0.6f, 0.8f, 0.5f);
@@ -37,6 +37,8 @@ namespace Hacs.Viewer.Showcase
         /// <summary>The floor: tiles a metre (litter, mud), normal strength, how much water darkens the mud; the mud's roughness share and where water stands (noise from, to; its scale).</summary>
         public Vector4 FloorTiling = new Vector4(0.33f, 0.27f, 1.2f, 0.55f), FloorWet = new Vector4(0.45f, 0.5f, 0.66f, 0.33f);
         /// <summary>The sky is the scanned one (Poly Haven's misty pines), turned (degrees) so its light is the sun's side, at this exposure and tint.</summary>
+        /// <summary>Leaves on the mud (noise from, to) and how much the floor's light varies in slow patches.</summary>
+        public Vector4 FloorVary = new Vector4(0.5f, 0.75f, 0.35f, 0f);
         public bool HdriSky = true;
         public float SkyTurn = 0f, SkyExposure = 1f;
         public Color SkyTint = new Color(0.5f, 0.5f, 0.5f);
@@ -209,7 +211,7 @@ namespace Hacs.Viewer.Showcase
                 m.SetColor("_Tint", look.GrassTint); m.SetColor("_Tint2", look.GrassTint2); m.SetFloat("_Foliage", 0.6f); m.SetFloat("_Cull", 0f);
                 m.SetColor("_Translucency", look.GrassThrough); m.SetVector("_Wind", new Vector4(look.GrassSway, look.GrassShake, 0.3f, 0)); m.SetFloat("_Rough", look.LeafRough);
                 m.enableInstancing = true;
-            }), "grass_medium_01:d", "grass_medium_01:e", "grass_medium_01:f", "grass_medium_02:e", "grass_medium_02:c");
+            }), "grass_medium_02:a", "grass_medium_01:d", "grass_medium_02:a", "grass_medium_01:e", "grass_medium_02:b");
             if (tufts.Length > 0 && look.Grass > 0)
             {
                 const float cell = 12f;
@@ -311,7 +313,8 @@ namespace Hacs.Viewer.Showcase
             _owned.Add(material);
             void Map(string property, string path) { if (Load(Root + path, typeof(Texture)) is Texture t) material.SetTexture(property, t); }
             Map("_GroundMap", "forest_ground_04/forest_ground_04_diff_2k.jpg"); Map("_GroundNormal", "forest_ground_04/forest_ground_04_nor_gl_2k.jpg"); Map("_GroundArm", "forest_ground_04/forest_ground_04_arm_2k.jpg");
-            Map("_MudMap", "mud_forest/mud_forest_diff_2k.jpg"); Map("_MudNormal", "mud_forest/mud_forest_nor_gl_2k.jpg"); Map("_MudArm", "mud_forest/mud_forest_arm_2k.jpg");
+            Map("_MudMap", "mud_forest/mud_forest_diff_2k.jpg"); Map("_MudNormal", "mud_forest/mud_forest_nor_gl_2k.jpg"); Map("_MudArm", "mud_forest/mud_forest_arm_2k.jpg"); Map("_LeafMap", "brown_mud_leaves_01/brown_mud_leaves_01_diff_2k.jpg");
+            material.SetVector("_Vary", look.FloorVary);
             material.SetColor("_GroundTint", look.GroundTint); material.SetColor("_MudTint", look.MudTint);
             material.SetVector("_Tiling", look.FloorTiling); material.SetVector("_Wet", look.FloorWet);
             var o = new GameObject("Forest floor") { hideFlags = HideFlags.DontSave };

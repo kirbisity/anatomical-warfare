@@ -325,6 +325,17 @@ namespace Hacs.Viewer.Showcase
         }
 
         private GameObject _camps;
+        private float _campGain = 1f;
+        private void TintCamps()
+        {
+            if (_camps == null || Mathf.Approximately(_campGain, Profile.CampGain)) return;
+            float by = Profile.CampGain / _campGain;
+            _campGain = Profile.CampGain;
+            var seen = new System.Collections.Generic.HashSet<Material>();
+            foreach (Renderer r in _camps.GetComponentsInChildren<Renderer>())
+                foreach (Material m in r.sharedMaterials)
+                    if (m != null && seen.Add(m) && m.HasProperty("_BaseColor")) { Color c = m.GetColor("_BaseColor"); m.SetColor("_BaseColor", new Color(c.r * by, c.g * by, c.b * by, c.a)); }
+        }
         private Hacs.Viewer.Showcase.Camps.CampWind _campWind;
 
         /// <summary>Sekigahara's camps (slice P1): stood round the sengoku's floor when that place opens, taken down for any other. Their cloth blows on the fight's clock.</summary>
@@ -336,6 +347,8 @@ namespace Hacs.Viewer.Showcase
             _camps = Hacs.Viewer.Showcase.Camps.SengokuCamps.Stand(transform, arena.HalfX, arena.HalfZ, Resolve, 1f);
             _campWind = _camps != null ? _camps.GetComponent<Hacs.Viewer.Showcase.Camps.CampWind>() : null;
             if (_campWind != null) _campWind.Own = false;
+            _campGain = 1f;
+            TintCamps();
         }
 
         private void OnOpened(BattleViewer v)
@@ -583,6 +596,7 @@ namespace Hacs.Viewer.Showcase
         public void ApplyProfile()
         {
             ShowcaseProfile p = Profile;
+            TintCamps();
             Shader.SetGlobalFloat("_HacsSss", p.Subsurface ? 1f : 0f);
             Shader.SetGlobalFloat("_HacsSweat", p.Sweat ? 1f : 0f);
             Shader.SetGlobalFloat("_HacsClearCoat", p.ClearCoat ? 1f : 0f);
@@ -936,6 +950,7 @@ namespace Hacs.Viewer.Showcase
             if (_fill != null)
             {
                 _fill.enabled = c.Fill;
+                _fill.intensity = Profile.Fill;
                 _fill.transform.position = c.Eye + t.up * 0.35f + t.right * 0.6f;
             }
         }

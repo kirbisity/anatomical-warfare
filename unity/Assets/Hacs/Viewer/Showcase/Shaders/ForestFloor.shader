@@ -11,6 +11,8 @@ Shader "Hacs/Showcase/ForestFloor"
         _MudMap ("Mud: colour", 2D) = "white" {}
         _MudNormal ("Mud: normal", 2D) = "bump" {}
         _MudArm ("Mud: occlusion, roughness, metal", 2D) = "white" {}
+        _LeafMap ("Leaves on the mud: colour", 2D) = "white" {}
+        _Vary ("Variation: leaves on the mud (noise from, to), the ground's light and dark, 0", Vector) = (0.5, 0.75, 0.35, 0)
         _GroundTint ("Forest ground tint", Color) = (1, 1, 1, 1)
         _MudTint ("Mud tint", Color) = (1, 1, 1, 1)
         _Tiling ("Tiles a metre: ground, mud; normal scale; wet darkening", Vector) = (0.3, 0.25, 1, 0.6)
@@ -25,12 +27,13 @@ Shader "Hacs/Showcase/ForestFloor"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         TEXTURE2D(_GroundMap); SAMPLER(sampler_GroundMap);
         TEXTURE2D(_GroundNormal); TEXTURE2D(_GroundArm);
-        TEXTURE2D(_MudMap); TEXTURE2D(_MudNormal); TEXTURE2D(_MudArm);
+        TEXTURE2D(_MudMap); TEXTURE2D(_MudNormal); TEXTURE2D(_MudArm); TEXTURE2D(_LeafMap);
         CBUFFER_START(UnityPerMaterial)
         half4 _GroundTint;
         half4 _MudTint;
         float4 _Tiling;
         float4 _Wet;
+        float4 _Vary;
         CBUFFER_END
 
         float Hash(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
@@ -89,6 +92,11 @@ Shader "Hacs/Showcase/ForestFloor"
                 half mud = smoothstep(0.42, 0.58, input.colour.r + (Fbm(at * 0.9) - 0.5) * 0.5 + (groundArm.r - 0.5) * 0.2);
                 // standing water in the mud's lows
                 half water = smoothstep(_Wet.y, _Wet.z, Fbm(at * _Wet.w + 3.7) * 0.75 + (1.0 - mudArm.r) * 0.25) * mud;
+                // fallen leaves trodden into the mud in drifts, never under water; the whole floor lighter and darker in slow patches
+                half leaves = smoothstep(_Vary.x, _Vary.y, Fbm(at * 0.31 + 21.0)) * (1.0 - water);
+                mudColour = lerp(mudColour, SAMPLE_TEXTURE2D(_LeafMap, sampler_GroundMap, at * _Tiling.y * 1.3 + 0.2).rgb * _MudTint.rgb * 1.25, leaves * 0.85);
+                half patch = 1.0 + _Vary.z * (Fbm(at * 0.09 + 40.0) * 2.0 - 1.0);
+                groundColour *= patch; mudColour *= patch;
                 half3 albedo = lerp(groundColour, mudColour * lerp(1.0, 1.0 - _Tiling.w, saturate(water * 1.5 + 0.35)), mud);
                 half roughness = lerp(groundArm.g, lerp(saturate(mudArm.g * _Wet.x), 0.03, water), mud);
                 half occlusion = lerp(groundArm.r, lerp(mudArm.r, 1.0, water), mud);

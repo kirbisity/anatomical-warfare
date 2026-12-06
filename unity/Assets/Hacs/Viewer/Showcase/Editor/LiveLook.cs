@@ -18,7 +18,7 @@ namespace Hacs.Viewer.Showcase.Editor
     /// <c>Live/out/NAME.png</c>, with <c>NAME.json</c> beside it (luma percentiles, clipped and crushed shares, the men against their surround, the milliseconds)
     /// and, when "ref" names a picture, <c>NAME-ab.png</c>: the frame beside the reference. Keys beside the values:
     ///   "shot": "intosun" | "faces" | "slowblow" | "wideend" | any part of a still's name | "all"; or "clip": seconds of the cut
-    ///   "size": [960, 540], "out": "name", "ref": "path.jpg", "id": anything (echoed in Live/done.txt when the frames are written)
+    ///   "record": "name" (the whole cut to Live/out/name.mp4, "mbps": 24), "size": [960, 540], "out": "name", "ref": "path.jpg", "id": anything (echoed in Live/done.txt when the frames are written)
     /// It also renders again after a script or shader change came in (<see cref="LiveRefresh"/>).
     /// </summary>
     [InitializeOnLoad]
@@ -37,6 +37,12 @@ namespace Hacs.Viewer.Showcase.Editor
         private static string _id = "", _ref, _out;
         private static int _width = 960, _height = 540;
         private static readonly StringBuilder Report = new StringBuilder();
+        // the clip being recorded ("record": "name"): its encoder, the frame it is at, the frames' cost
+        private static UnityEditor.Media.MediaEncoder _encoder;
+        private static Texture2D _frame;
+        private static int _k, _total;
+        private static double _drawMs, _renderMs, _worstMs;
+        private const int Fps = 30;
 
         static LiveLook()
         {
@@ -136,6 +142,23 @@ namespace Hacs.Viewer.Showcase.Editor
             _viewer.ViewCamera.targetTexture = _target;
             _viewer.ViewCamera.aspect = _width / (float)_height;
             Shots.Clear();
+            if (Value("record") is string record)
+            {
+                // the whole cut as an H.264 MP4 (the editor's own encoder), frame by frame; its frames' cost (draw, render) goes in done.txt
+                string folder = Path.Combine(LiveRefresh.Folder, "out");
+                Directory.CreateDirectory(folder);
+                string path = Path.Combine(folder, record + ".mp4");
+                if (File.Exists(path)) File.Delete(path);
+                float mbps = Value("mbps") is double rate ? (float)rate : 24f;
+                var h264 = new UnityEditor.Media.H264EncoderAttributes { gopSize = Fps, numConsecutiveBFrames = 2, profile = UnityEditor.VideoEncodingProfile.H264High };
+                var video = new UnityEditor.Media.VideoTrackEncoderAttributes(h264) { frameRate = new UnityEditor.Media.MediaRational(Fps), width = (uint)_width, height = (uint)_height, includeAlpha = false, bitRateMode = UnityEditor.VideoBitrateMode.High, targetBitRate = (uint)(mbps * 1e6f) };
+                _encoder = new UnityEditor.Media.MediaEncoder(path, video);
+                _frame = new Texture2D(_width, _height, TextureFormat.RGBA32, false);
+                _total = Mathf.RoundToInt(_cut.ClipSeconds * Fps);
+                _k = -3; _drawMs = _renderMs = _worstMs = 0;
+                _stage = 10;
+                return;
+            }
             string shot = Value("shot") as string ?? "intosun";
             if (Value("clip") is double clip) Shots.Add((_out ?? "clip" + clip.ToString("0.00", CultureInfo.InvariantCulture), (float)clip));
             else
@@ -159,6 +182,7 @@ namespace Hacs.Viewer.Showcase.Editor
 
         private static void Step()
         {
+            if (_stage == 10) { Record(); return; }
             (string name, float time) = Shots[_shot];
             Draw(time);
             // (two frames for the fight's probe to be taken and read at this shot, the third rendered)
@@ -183,6 +207,37 @@ namespace Hacs.Viewer.Showcase.Editor
             _stage = -1;
             string unknown = ShowcaseTuning.Unknown.Count > 0 ? "UNKNOWN PATHS: " + string.Join(", ", ShowcaseTuning.Unknown) + "\n" : "";
             File.WriteAllText(Path.Combine(LiveRefresh.Folder, "done.txt"), _id + " ok " + _watch.ElapsedMilliseconds + " ms\n" + unknown + Report);
+        }
+
+        private static void Record()
+        {
+            float t = Mathf.Max(0, _k) / (float)Fps;
+            var one = Stopwatch.StartNew();
+            Draw(t);
+            double draw = one.Elapsed.TotalMilliseconds;
+            if (_k < 0)
+            {
+                _k++;
+                if (_k == 0) { _director.Dust?.Clear(); _director.Sparks?.Clear(); _director.Leaves?.Clear(); }
+                return;
+            }
+            _viewer.ViewCamera.Render();
+            RenderTexture.active = _target;
+            _frame.ReadPixels(new Rect(0, 0, 1, 1), 0, 0);
+            double all = one.Elapsed.TotalMilliseconds;
+            _frame.ReadPixels(new Rect(0, 0, _width, _height), 0, 0);
+            _frame.Apply(false);
+            RenderTexture.active = null;
+            _encoder.AddFrame(_frame);
+            if (_k >= 5) { _drawMs += draw; _renderMs += all - draw; _worstMs = Math.Max(_worstMs, all); }
+            _k++;
+            if (_k < _total) return;
+            _encoder.Dispose(); _encoder = null;
+            UnityEngine.Object.DestroyImmediate(_frame);
+            _stage = -1;
+            int n = Mathf.Max(1, _total - 5);
+            File.WriteAllText(Path.Combine(LiveRefresh.Folder, "done.txt"), _id + " ok " + _watch.ElapsedMilliseconds + " ms\nrecorded " + _total + " frames at " + _width + "x" + _height + "; a frame: draw " + (_drawMs / n).ToString("0.0", CultureInfo.InvariantCulture)
+                + " ms, render " + (_renderMs / n).ToString("0.0", CultureInfo.InvariantCulture) + " ms, the slowest " + _worstMs.ToString("0.0", CultureInfo.InvariantCulture) + " ms\n");
         }
 
         // luma (of the picture's own sRGB values) percentiles, the clipped and crushed shares, the mean colour, and the men against the ground round them

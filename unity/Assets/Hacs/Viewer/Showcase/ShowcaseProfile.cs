@@ -73,6 +73,10 @@ namespace Hacs.Viewer.Showcase
         public float DofStop = 1f;
         /// <summary>F3: the camera's metering (the skill's eye adaptation; URP has no auto exposure): EV added looking away from the sun and taken off looking into it.</summary>
         public float Adapt = 0.45f;
+        /// <summary>F4: the strength of the fill light by the camera on the faces' shots.</summary>
+        public float Fill = 1.6f;
+        /// <summary>F4: the camps' cloth and wood colours times this (their dyes were set by eye in gamma space: in linear the indigo reads black in the shade).</summary>
+        public float CampGain = 1f;
 
         /// <summary>The profile with the named switches off ("all" turns them all off, "none" or null none).</summary>
         public static ShowcaseProfile Off(string list)
