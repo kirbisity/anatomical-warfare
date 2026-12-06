@@ -67,6 +67,8 @@ namespace Hacs.Viewer.Showcase.Colosseum
         /// <summary>Roman tunics: undyed wool, ochre, madder red, woad blue, and the share of each (the rest undyed); the senators' rows (the first two) in white.</summary>
         public Color Undyed = new Color(0.86f, 0.80f, 0.68f), Ochre = new Color(0.78f, 0.58f, 0.26f), Madder = new Color(0.60f, 0.20f, 0.16f), Woad = new Color(0.26f, 0.36f, 0.52f), Toga = new Color(0.94f, 0.92f, 0.86f);
         public float OchreShare = 0.2f, MadderShare = 0.14f, WoadShare = 0.1f;
+        /// <summary>The share of the first two rows in the toga (the rest of them dressed as everyone is).</summary>
+        public float TogaShare = 0.4f;
         /// <summary>Spectators nearer the sand's middle than this (m) are drawn whole; farther, as their plainer selves.</summary>
         public float CrowdNear = 30f;
 

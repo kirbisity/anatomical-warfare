@@ -19,6 +19,13 @@ namespace Hacs.Viewer.Showcase.Colosseum
         public float Sleeve = 1.28f, Greave = 1.3f;
         /// <summary>Which way a man's bone faces forward and which way the trunk's side is (1 or -1: the rig's z and x).</summary>
         public float Front = 1f, Side = 1f;
+        /// <summary>The head bone's front against the other bones' (the rig's head looks down its own -z).</summary>
+        public float HeadFront = -1f;
+        /// <summary>The cloth wrapped under the skirt (the page's loincloth is shorts under a short skirt: loftbody.js): how far down each thigh it reaches (of the thigh) and how
+        /// far it stands off the leg; and the murmillo's shoulder strap: its width (m), the shoulder it hangs from (1 or -1), its height over the chest bone and its rise (of the trunk),
+        /// its half width and depth (of the shoulders' half span and the trunk's radius).</summary>
+        public float Briefs = 0.3f, BriefsOut = 1.12f;
+        public float Strap = 0.05f, StrapSide = -1f, StrapAt = -0.12f, StrapRise = 0.36f, StrapWide = 0.8f, StrapDeep = 1.08f;
         /// <summary>The scutum's face (KitPaint.Scutum; the page's arenaview.js paintShield): the field's red, the gilt, the wood under worn paint, the sand's dust on its foot; how worn,
         /// how dusty, how smooth the paint and the gilt, the gilt's relief; the shield's own measures (the page's SHIELDS.scutum: its arc's width, height and curve, m) and the boss.</summary>
         public Color ShieldField = new Color(0.46f, 0.07f, 0.06f), ShieldGilt = new Color(0.86f, 0.68f, 0.30f), ShieldWood = new Color(0.50f, 0.36f, 0.22f), ShieldDustColour = new Color(0.66f, 0.56f, 0.42f);
@@ -118,6 +125,15 @@ namespace Hacs.Viewer.Showcase.Colosseum
                 cloth.Lathe(rings.ToArray(), 28, dag: 0.045f);
                 cloth.Tongue(new Vector3(0f, k.BeltAt, rz * 1.04f * f), 0.11f, k.ClothFall * 1.45f, f * 0.06f, 0.012f);
                 Add(cloth, Rig.Pelvis, murmillo ? red : blue, "Subligaculum");
+                // (the wrapped cloth under the skirt, round the top of each thigh: the hip is covered however the leg swings)
+                if (k.Briefs > 0f)
+                    foreach (int leg in new[] { Rig.LThigh, Rig.RThigh })
+                    {
+                        float tr0 = R(4, 0.08f) * k.BriefsOut;
+                        var briefs = new KitMesh();
+                        briefs.Lathe(new[] { (-0.07f, tr0 * 1.12f, tr0 * 1.2f), (0f, tr0 * 1.1f, tr0 * 1.16f), (thigh * k.Briefs * 0.6f, tr0 * 1.04f, tr0 * 1.06f), (thigh * k.Briefs, tr0 * 0.98f, tr0) }, 20);
+                        Add(briefs, leg, murmillo ? red : blue, "Subligaculum wrap");
+                    }
 
                 if (murmillo)
                 {
@@ -132,13 +148,22 @@ namespace Hacs.Viewer.Showcase.Colosseum
                     bowl.Lathe(new[] { (-0.1f * head, h * 0.98f, h * 1.06f), (-0.8f * head, h * 0.96f, h * 1.04f), (-1.38f * head, h * 0.86f, h * 0.98f), (-1.46f * head, h * 0.9f, h * 1.02f) }, 32);
                     Add(bowl, Rig.Head, bronze, "Galea");
                     var eyes = new KitMesh();
-                    for (int side = -1; side <= 1; side += 2) eyes.Disc(new Vector3(side * 0.42f * h, -0.52f * head, f * h * 0.97f), new Vector3(side * 0.42f, 0f, f * 0.9f).normalized, head * 0.36f, 12, head * 0.07f);
+                    for (int side = -1; side <= 1; side += 2) eyes.Disc(new Vector3(side * 0.44f * h, -0.5f * head, f * k.HeadFront * h * 0.99f), new Vector3(side * 0.42f, 0f, f * k.HeadFront * 0.9f).normalized, head * 0.42f, 16, head * 0.1f);
                     Add(eyes, Rig.Head, grille, "Galea grilles");
                     var crest = new KitMesh();
                     var plumes = new KitMesh();
-                    crest.Fin(head, h, k.Crest, f, plumes);
+                    crest.Fin(head, h, k.Crest, f * k.HeadFront, plumes);
                     Add(crest, Rig.Head, bronze, "Galea crest");
                     Add(plumes, Rig.Head, plume, "Galea plume");
+
+                    // the strap over the shoulder and across the chest (reference 1)
+                    if (k.Strap > 0f)
+                    {
+                        float trunk = (float)body.Lengths[BodyRecord.Trunk], span = (float)body.Lengths[BodyRecord.ShoulderSpan] * 0.5f;
+                        var strap = new KitMesh();
+                        strap.Sash(trunk * k.StrapAt, trunk * k.StrapRise * k.StrapSide * s, span * k.StrapWide, R(1, 0.13f) * k.StrapDeep, k.Strap);
+                        Add(strap, Rig.Chest, leather, "Shoulder strap");
+                    }
 
                     // the manica on the sword arm (the right): padded bands of leather, shoulder to wrist
                     float ua = R(2, 0.05f) * k.Sleeve, fa = R(3, 0.042f) * k.Sleeve;
@@ -324,6 +349,26 @@ namespace Hacs.Viewer.Showcase.Colosseum
                 rings.Add((Mathf.Lerp(from, to, t), r, r));
             }
             Lathe(rings.ToArray(), 16);
+        }
+
+        /// <summary>A strap round the trunk, slanted: so high at its middle, rising so much toward one side (x), its half width and depth, so wide.</summary>
+        public void Sash(float at, float rise, float rx, float rz, float wide)
+        {
+            const int around = 28;
+            int first = _points.Count;
+            for (int i = 0; i <= around; i++)
+            {
+                float a = i / (float)around * Mathf.PI * 2f, y = at + rise * Mathf.Sin(a);
+                // (drawn in toward the neck where it climbs the shoulder)
+                float narrow = 1f - 0.28f * Mathf.Max(0f, Mathf.Sin(a) * Mathf.Sign(rise));
+                for (int edge = 0; edge < 2; edge++)
+                {
+                    _uv = new Vector2(i / (float)around * 3f, edge * 0.5f);
+                    Point(new Vector3(Mathf.Sin(a) * rx * narrow, y + (edge - 0.5f) * wide, Mathf.Cos(a) * rz));
+                }
+            }
+            _uv = null;
+            for (int i = 0; i < around; i++) { int a = first + i * 2; Quad(a, a + 1, a + 3, a + 2); }
         }
 
         /// <summary>A round boss facing <paramref name="normal"/>: a low dome.</summary>

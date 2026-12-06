@@ -41,7 +41,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
                 float size = look.CrowdTall / 1.66f * (1f + (Next() - 0.5f) * 2f * look.CrowdVary);
                 int pose = mayStand && Next() < look.Standing ? (Next() < look.Cheering ? 2 : 1) : 0;
                 float pick = Next();
-                int tunic = senator ? 4 : pick < look.OchreShare ? 1 : pick < look.OchreShare + look.MadderShare ? 2 : pick < look.OchreShare + look.MadderShare + look.WoadShare ? 3 : 0;
+                int tunic = senator && Next() < look.TogaShare ? 4 : pick < look.OchreShare ? 1 : pick < look.OchreShare + look.MadderShare ? 2 : pick < look.OchreShare + look.MadderShare + look.WoadShare ? 3 : 0;
                 lists[pose * Tunics + tunic].Add(Matrix4x4.TRS(at, Quaternion.Euler(0f, yaw, 0f), new Vector3(size, size, size)));
             }
             void Row(float s0, float y, bool senator)
