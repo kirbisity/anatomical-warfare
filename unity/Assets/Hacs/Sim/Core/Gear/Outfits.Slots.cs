@@ -475,7 +475,10 @@ namespace Hacs.Sim
                 if (own.Kind == JsKind.String && own.Text == "all") return own;
                 List<string> kept = Kept(own.Object as string[], zone => !JsObj.Includes(zones, zone));
                 if (ZonesOf(armGaps, list).Object is string[] more) kept.AddRange(more);
-                return JsValue.OfObject(kept.ToArray());
+                // (A new array each time, as the JS spread makes: .NET's List.ToArray hands every empty list one shared array.)
+                var fresh = new string[kept.Count];
+                kept.CopyTo(fresh);
+                return JsValue.OfObject(fresh);
             }
             return GapsWith(gaps, Zones("closed"), Zones("mail"), true, armGaps.Hung);
         }

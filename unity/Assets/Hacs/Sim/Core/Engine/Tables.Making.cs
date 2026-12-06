@@ -17,6 +17,9 @@ namespace Hacs.Sim.Engine
         /// <summary>life.js LIFE (what lifePhases reads).</summary>
         public readonly LifeTable Life = new LifeTable();
 
+        /// <summary>sidegeneral.js SIDE_GENERAL (createWorld's rearGeneral).</summary>
+        public readonly SideGeneralTable SideGeneral = new SideGeneralTable();
+
         /// <summary>env/lie.js ENV_LIE (createWorld's arenaOnItsGround: an open-air place's lie).</summary>
         public readonly EnvLieTable EnvLie = new EnvLieTable();
     }

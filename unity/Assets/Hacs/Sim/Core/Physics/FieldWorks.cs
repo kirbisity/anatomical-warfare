@@ -518,7 +518,10 @@ namespace Hacs.Sim.Physics
         public static WorksState WorksStateOf(World world)
         {
             if (world.WorksState == null)
+            {
                 world.WorksState = new WorksState { Broken = new OrderedSet<double>(), Smother = 0, Closed = new List<Wall>(), Version = 0, ClosedWalls = null, ClosedFor = null, ClosedVersion = -1 };
+                world.JsSet("worksState");
+            }
             return world.WorksState;
         }
 

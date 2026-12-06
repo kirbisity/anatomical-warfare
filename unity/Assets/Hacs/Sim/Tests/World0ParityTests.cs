@@ -74,18 +74,83 @@ namespace Hacs.Sim.Tests
             {
                 DataNode n = member.Value;
                 if (n.IsNull) continue;
-                double? Num(string key) => n.Has(key) && !n[key].IsNull ? n[key].Number() : (double?)null;
-                object Any(string key) => n.Has(key) && !n[key].IsNull ? (object)n[key] : null;
+                double? Num(string key) => NumOf(n, key);
+                DataNode Obj(string key) => n.Has(key) && !n[key].IsNull ? n[key] : null;
                 orders[member.Key] = new SideOrder
                 {
                     Front = Num("front"), Spacing = Num("spacing"), RowSpacing = Num("rowSpacing"), PerRow = Num("perRow"), Loose = Num("loose"),
                     ShootersFront = Num("shootersFront"), Placed = n.Has("placed") && !n["placed"].IsNull ? n["placed"].Bool() : (bool?)null,
                     Facing = n.Has("facing") && !n["facing"].IsNull ? n["facing"].Text() : null, Discipline = Num("discipline"), Quarter = Num("quarter"),
-                    Worn = Num("worn"), Surprised = Num("surprised"), Layout = Any("layout"), Wings = Any("wings"), Drill = Any("drill"), Train = Any("train"),
-                    Ambush = Any("ambush"), Marched = Any("marched"),
+                    Worn = Num("worn"), Surprised = Num("surprised"), Layout = LayoutOf(Obj("layout")), Wings = WingsOf(Obj("wings")), Drill = DrillOf(Obj("drill")),
+                    Train = Obj("train") == null ? null : new TrainOrder { Back = NumOf(Obj("train"), "back"), Across = NumOf(Obj("train"), "across") },
+                    Ambush = Obj("ambush") == null ? null : new AmbushOrder { Signal = NumOf(Obj("ambush"), "signal") },
+                    Marched = Obj("marched") == null ? null : new MarchOrder { Metres = NumOf(Obj("marched"), "metres"), Pace = NumOf(Obj("marched"), "pace") },
                 };
             }
             return orders;
+        }
+
+        private static double? NumOf(DataNode n, string key) => n.Has(key) && !n[key].IsNull ? n[key].Number() : (double?)null;
+
+        /// <summary>`layout`: [[back, across], ...] (an entry null where the JSON has null).</summary>
+        private static double[][] LayoutOf(DataNode n)
+        {
+            if (n == null) return null;
+            var layout = new double[n.Count][];
+            for (int i = 0; i < layout.Length; i++)
+            {
+                if (n[i].IsNull) continue;
+                layout[i] = new double[n[i].Count];
+                for (int k = 0; k < layout[i].Length; k++) layout[i][k] = n[i][k].Number();
+            }
+            return layout;
+        }
+
+        /// <summary>`wings` (a key no WingsOrder member holds fails: the order would be read wrongly).</summary>
+        private static WingsOrder WingsOf(DataNode n)
+        {
+            if (n == null) return null;
+            var wings = new WingsOrder
+            {
+                Side = NumOf(n, "side"), Out = NumOf(n, "out"), Back = NumOf(n, "back"), Abreast = NumOf(n, "abreast"), Spacing = NumOf(n, "spacing"),
+                RankBack = NumOf(n, "rankBack"), Release = NumOf(n, "release"), By = NumOf(n, "by"),
+            };
+            if (n.Has("styles") && !n["styles"].IsNull)
+            {
+                wings.Styles = new string[n["styles"].Count];
+                for (int i = 0; i < wings.Styles.Length; i++) wings.Styles[i] = n["styles"][i].Text();
+            }
+            foreach (var member in n.Members) // js-for-of
+            {
+                if (Array.IndexOf(new[] { "side", "out", "back", "abreast", "spacing", "rankBack", "release", "by", "styles" }, member.Key) < 0) throw new FormatException("wings." + member.Key + ": no WingsOrder member");
+            }
+            return wings;
+        }
+
+        /// <summary>`drill`: a Drill with its keys logged in the JSON's order.</summary>
+        private static Drill DrillOf(DataNode n)
+        {
+            if (n == null) return null;
+            var drill = new Drill();
+            var log = (IJsKeyLogged)drill;
+            log.JsKeysFrom();
+            foreach (var member in n.Members) // js-for-of
+            {
+                DataNode v = member.Value;
+                switch (member.Key)
+                {
+                    case "advance": drill.Advance = v.Bool(); break;
+                    case "charge": drill.Charge = v.Number(); break;
+                    case "testudo": drill.Testudo = v.Bool(); break;
+                    case "square": drill.Square = v.Bool(); break;
+                    case "squad": drill.Squad = v.Bool(); break;
+                    case "holdFire": drill.HoldFire = v.Bool(); break;
+                    case "atWill": drill.AtWill = v.Bool(); break;
+                    default: throw new FormatException("drill." + member.Key + ": no Drill field");
+                }
+                log.JsSet(member.Key);
+            }
+            return drill;
         }
 
         /// <summary>`artillery` as the args file has it (createArtillery's orders: an absent key is the source's undefined).</summary>
