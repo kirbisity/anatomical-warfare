@@ -11,6 +11,13 @@
 // a new object. A save of a probe record lists the table objects it writes again (the path each was loaded at; one C# put there since, the
 // path a walk of these Tables meets it at first, which resolves to it: JS's choice among two paths to one object can differ).
 //
+// DATA NODES (E4a): a module the Tables hold as its data file's nodes (armourkinds.js: ArmourKinds.Node, read by armPieceOf as it is) is walked
+// node by node, an object or array node a table object at its path. The data file has no sharing where the JS module does (ARMOR_KINDS'
+// pieces share MAIL, SPLINTED_STEEL ...: one JS object at many paths, a node at each), so TableAliases.g.cs (gen-tablealiases.mjs, from
+// identity.mjs tableAliases) groups the paths of one JS object: every node of a group is the group's first (Canonical), which the writer
+// keys its row by, so the rows JS shares are shared in a save as well. A loaded node is the node at its path, read by content (a C#
+// DataNode tree is never compared by reference).
+//
 // FALLBACK, only for a record without the list (the source's own world.json, simsnapshot.js format, which has no room for one): a row is bound
 // where it is the table object key for key and value for value through every row below it, with the sharing the same, the first such in the
 // tables' order that no other row holds, and never a mutable record's (body inputs). That is a guess, wrong where a derived row equals a table
@@ -38,7 +45,54 @@ namespace Hacs.Sim.Engine
         {
             "weapons.js", _tables.Weapons, "loadout.js", _tables.Loadout, "outfits.js", _tables.Outfits, "body.js", _tables.Body,
             "pose.js", _tables.Pose, "outfitsets.js", _tables.OutfitSets, "peoples.js", _tables.Peoples,
+            "armourkinds.js", _tables.LeafBody?.ArmorKinds == null ? null : new ArmourKindsModule(_tables.LeafBody.ArmorKinds.Node),
         };
+
+        /// <summary>
+        /// E4a: armourkinds.js's export the Tables hold, ARMOR_KINDS, as the data nodes of its JSON (Armour.ArmourKindTable). Its other
+        /// exports (MAIL, SPLINTED_SHIN, SPLINTED_SLEEVE) are not in the data: each is reached at a path under ARMOR_KINDS (TableAliases).
+        /// </summary>
+        private sealed class ArmourKindsModule
+        {
+            public readonly DataNode ArmorKinds;
+
+            public ArmourKindsModule(DataNode armorKinds) { ArmorKinds = armorKinds; }
+        }
+
+        // ---- data nodes (E4a) -------------------------------------------------------------------------------------------------
+
+        /// <summary>Each path of TableAliases.Groups -> its group (the paths of one JS object; the first the one a record lists).</summary>
+        private OrderedMap<string, string[]> _groupOf;
+
+        private string[] GroupOf(string path)
+        {
+            if (_groupOf == null)
+            {
+                _groupOf = new OrderedMap<string, string[]>();
+                string[] lines = TableAliases.Groups.Split('\n');
+                for (int g = 0; g < lines.Length; g++)
+                {
+                    if (lines[g].Length == 0) continue;
+                    string[] paths = lines[g].Split('\t');
+                    for (int p = 0; p < paths.Length; p++) _groupOf[paths[p]] = paths;
+                }
+            }
+            return _groupOf.TryGetValue(path, out string[] group) ? group : null;
+        }
+
+        /// <summary>
+        /// The node a snapshot takes for <paramref name="node"/>: where the JS table holds one object at several paths (TableAliases), the C#
+        /// tree a node at each, the one at the first of them that resolves; any other node itself (a node made in code too).
+        /// </summary>
+        public DataNode Canonical(DataNode node)
+        {
+            if (PathOf(node) == null) return node;
+            string[] group = GroupOf(_ownPath[node]);
+            return group == null ? node : (DataNode)Resolve(group[0]);
+        }
+
+        /// <summary>A data node's own path in the C# tree (PathOf gives a shared one its group's first).</summary>
+        private readonly OrderedMap<object, string> _ownPath = new OrderedMap<object, string>(new ReferenceComparer());
 
         // ---- by path --------------------------------------------------------------------------------------------------------
 
@@ -70,8 +124,9 @@ namespace Hacs.Sim.Engine
                 {
                     string key = path.Substring(cut + 1);
                     if (parent is TableRecord record && record.Has(key)) value = Unwrap(record.Get(key));
+                    else if (parent is DataNode node && node.IsObject && node.Has(key)) value = node[key];
                 }
-                else if (parent is Array array && path[path.Length - 1] == ']')
+                else if ((parent is Array || parent is DataNode) && path[path.Length - 1] == ']')
                 {
                     string digits = path.Substring(cut + 1, path.Length - cut - 2);
                     int index = 0;
@@ -81,11 +136,17 @@ namespace Hacs.Sim.Engine
                         if (digits[i] < '0' || digits[i] > '9') ok = false;
                         else index = index * 10 + (digits[i] - '0');
                     }
-                    if (ok && index < array.Length) value = Unwrap(array.GetValue(index));
+                    if (ok && parent is Array array && index < array.Length) value = Unwrap(array.GetValue(index));
+                    else if (ok && parent is DataNode list && list.IsArray && index < list.Count) value = list[index];
                 }
             }
-            // Only objects are table objects (a number or a string at a path is not a row).
-            if (value != null && !(value is TableRecord) && !(value is Array)) value = null;
+            // Only objects are table objects (a number or a string at a path is not a row; nor a data file's Set, which the JS walk passes by).
+            if (value != null && !(value is TableRecord) && !(value is Array) && !(value is DataNode n && (n.IsObject || n.IsArray))) value = null;
+            // E4a: a JS object at several paths of a data-node table, listed at one the C# tree has no node at (an export the data leaves out,
+            // armourkinds.js MAIL): the node at the first of its other paths that resolves.
+            string[] group = value == null ? GroupOf(path) : null;
+            if (group != null && group[0] == path)
+                for (int g = 1; g < group.Length && value == null; g++) value = Resolve(group[g]);
             _resolved[path] = value;
             return value;
         }
@@ -118,6 +179,17 @@ namespace Hacs.Sim.Engine
         private void WalkPaths(object value, string path)
         {
             value = Unwrap(value);
+            if (value is DataNode node)
+            {
+                // E4a: a data node is at one path of its tree (it has no sharing); listed at its JS object's first (TableAliases).
+                if (!(node.IsObject || node.IsArray) || _ownPath.ContainsKey(node)) return;
+                _ownPath[node] = path;
+                string[] group = GroupOf(path);
+                _pathOf[node] = group == null ? path : group[0];
+                if (node.IsArray) for (int i = 0; i < node.Count; i++) WalkPaths(node[i], path + "[" + i + "]");
+                else foreach (KeyValuePair<string, DataNode> member in node.Members) WalkPaths(member.Value, path + "." + member.Key); // js-for-of
+                return;
+            }
             if (!(value is TableRecord) && !(value is Array) || _pathOf.ContainsKey(value)) return;
             _pathOf[value] = path;
             if (value is Array array)

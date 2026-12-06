@@ -340,9 +340,9 @@ namespace Hacs.Sim.Physics
             CfgWorldTerrainFall spec = W.Terrain.Fall;
             // A jump's landing is his legs' (landJump: jump.js jumpLanding), not a fall's as well.
             double? jumpLandedAt = SolverPending.JumpLandedAt(fighter);
-            if (SolverPending.Truthy(fighter.Jump) || (jumpLandedAt != null && world.Time - jumpLandedAt.Value < W.Jump.Land.Grace)) return;
+            if (fighter.Jump != null || (jumpLandedAt != null && world.Time - jumpLandedAt.Value < W.Jump.Land.Grace)) return;
             // The man played lands as fast as his body comes down, not as a foot swung down onto the floor goes.
-            if (SolverPending.Truthy(fighter.Player)) speed = Js.Min(speed, Js.Max(0, -fighter.V[P.Pelvis * 3 + 1]) + spec.FootOver);
+            if (fighter.Player == true) speed = Js.Min(speed, Js.Max(0, -fighter.V[P.Pelvis * 3 + 1]) + spec.FootOver);
             double through = speed - spec.Safe;
             if (through <= 0) return;
             // A foot come down fast onto the next tread is a step and not a fall: it lands hard only after a spell in the air.
@@ -352,7 +352,7 @@ namespace Hacs.Sim.Physics
             GearTraits gear = fighter.Body.Gear;
             // The first foot down starts the landing; the second, a moment later, is the same fall.
             bool first = world.Time - (SolverPending.LandedAt(fighter) ?? double.NegativeInfinity) > spec.Together;
-            if (first) fighter.LandedAt = JsValue.Of(world.Time);
+            if (first) fighter.LandedAt = world.Time;
             // (Heard: a drop come down hard on his feet.)
             if (first && SolverPending.HasEar(world)) SolverPending.SoundDown(world, fighter, "land", index, speed);
             SetLegDamage(fighter, side, LegDamage(fighter, side) + (spec.Legs * through * (1 - Js.Coalesce(SolverPending.ProtectionOf(gear, side + "Shank", "blunt"), 0))) / bone);
@@ -407,10 +407,7 @@ namespace Hacs.Sim.Physics
         public static double SightAngle(Tables t, Fighter fighter)
         {
             GearTraits gear = fighter.Body.Gear;
-            if (gear.HeadLocked) return t.Config.World.HeadLock.Sight;
-            if (gear.Sight.IsNullish) return t.Config.World.BlindsideAngle;
-            if (gear.Sight.Kind == JsKind.Number) return gear.Sight.Number;
-            throw new NotPortedException("census: body.gear.sight held as " + gear.Sight.Kind + " (physics.js:7757; E4)");
+            return gear.HeadLocked ? t.Config.World.HeadLock.Sight : gear.Sight ?? t.Config.World.BlindsideAngle;
         }
     }
 }

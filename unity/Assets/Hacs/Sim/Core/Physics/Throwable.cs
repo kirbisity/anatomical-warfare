@@ -51,7 +51,7 @@ namespace Hacs.Sim.Physics
         public static string ThrowBlocked(Tables t, Fighter fighter)
         {
             if (ThrowableOf(t, fighter) == null) return "none";
-            if (fighter.State != "up" || fighter.Throwing != null || (fighter.Punch != null && fighter.Punch.Spec.Path != "aim") || fighter.Crawling == true || Truthy(fighter.Netted) || Truthy(fighter.Pain) || fighter.Clinch != null || fighter.Pin != null || fighter.Mount != null) return "busy";
+            if (fighter.State != "up" || fighter.Throwing != null || (fighter.Punch != null && fighter.Punch.Spec.Path != "aim") || fighter.Crawling == true || fighter.Netted != null || fighter.Pain != null || fighter.Clinch != null || fighter.Pin != null || fighter.Mount != null) return "busy";
             return null;
         }
 
@@ -100,7 +100,7 @@ namespace Hacs.Sim.Physics
             ThrowTable spec = world.Tables.Weapons.Throw;
             Throwing throwing = fighter.Throwing;
             throwing.T += dt;
-            if (!throwing.Released && (fighter.State != "up" || Truthy(fighter.Netted) || Truthy(fighter.Pain) || fighter.Crawling == true))
+            if (!throwing.Released && (fighter.State != "up" || fighter.Netted != null || fighter.Pain != null || fighter.Crawling == true))
             {
                 LetGo(world, fighter, throwing, null);
                 fighter.Throwing = null;

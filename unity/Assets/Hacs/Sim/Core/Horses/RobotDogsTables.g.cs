@@ -803,6 +803,7 @@ namespace Hacs.Sim
         [Js("lowerLeg")] public readonly double LowerLeg = double.NaN;
         [Js("seat")] public readonly double[] Seat;
         [Js("strideMost")] public readonly double StrideMost = double.NaN;
+        [Js("brain", Optional = true)] public readonly HorseBrain Brain;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private DogShape() { }
@@ -823,6 +824,7 @@ namespace Hacs.Sim
                     case "lowerLeg": LowerLeg = v.Number(); break;
                     case "seat": Seat = TableRead.Array(v, links, (e0, l0) => e0.Number()); break;
                     case "strideMost": StrideMost = v.Number(); break;
+                    case "brain": Brain = global::Hacs.Sim.HorseBrain.Read(v, links); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-robotdogs.mjs)");
                 }
                 keys[i++] = m.Key;
@@ -841,6 +843,7 @@ namespace Hacs.Sim
             LowerLeg = b.Has("lowerLeg") ? b.LowerLeg : a.LowerLeg;
             Seat = b.Has("seat") ? b.Seat : a.Seat;
             StrideMost = b.Has("strideMost") ? b.StrideMost : a.StrideMost;
+            Brain = b.Has("brain") ? b.Brain : a.Brain;
         }
 
         /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
@@ -873,6 +876,7 @@ namespace Hacs.Sim
             LowerLeg = a.LowerLeg;
             Seat = a.Seat;
             StrideMost = a.StrideMost;
+            Brain = a.Brain;
             for (int i = 0; i < changes.Length; i++)
             {
                 object v = changes[i].Value;
@@ -886,6 +890,7 @@ namespace Hacs.Sim
                     case "lowerLeg": LowerLeg = u ? double.NaN : (double)v; break;
                     case "seat": Seat = u ? default : (double[])v; break;
                     case "strideMost": StrideMost = u ? double.NaN : (double)v; break;
+                    case "brain": Brain = u ? default : (HorseBrain)v; break;
                 }
             }
         }
@@ -901,6 +906,7 @@ namespace Hacs.Sim
                 case "lowerLeg":
                 case "seat":
                 case "strideMost":
+                case "brain":
                     return true;
                 default: return false;
             }
@@ -917,6 +923,7 @@ namespace Hacs.Sim
                 case "lowerLeg": return LowerLeg;
                 case "seat": return Seat;
                 case "strideMost": return StrideMost;
+                case "brain": return Brain;
                 default: return null;
             }
         }
@@ -1586,6 +1593,100 @@ namespace Hacs.Sim
                 case "cut": return Cut;
                 case "pierce": return Pierce;
                 case "deflects": return Deflects;
+                default: return null;
+            }
+        }
+    }
+
+    /// <summary> (robotdogs.js).</summary>
+    public sealed partial class HorseBrain : TableRecord
+    {
+        [Js("at", Optional = true)] public readonly double[] At;
+        [Js("radius", Optional = true)] public readonly double? Radius;
+
+        /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
+        private HorseBrain() { }
+
+        private HorseBrain(DataNode n, TableLinks links)
+        {
+            var keys = new string[n.Count];
+            int i = 0;
+            foreach (var m in n.Members) // js-for-of
+            {
+                DataNode v = m.Value;
+                switch (m.Key)
+                {
+                    case "at": At = TableRead.Array(v, links, (e0, l0) => e0.Number()); break;
+                    case "radius": Radius = v.IsNull ? (double?)null : v.Number(); break;
+                    default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-robotdogs.mjs)");
+                }
+                keys[i++] = m.Key;
+            }
+            SetKeys(links.KeysOf(n, keys, out string[] undefinedKeys), undefinedKeys);
+        }
+
+        /// <summary>JS <c>{ ...a, ...b }</c>: every key of b (an undefined one too) over a's, in the spread's key order. A new object.</summary>
+        private HorseBrain(HorseBrain a, HorseBrain b)
+        {
+            SetSpreadKeys(a, b);
+            At = b.Has("at") ? b.At : a.At;
+            Radius = b.Has("radius") ? b.Radius : a.Radius;
+        }
+
+        /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
+        public static HorseBrain Read(DataNode n, TableLinks links)
+        {
+            if (n.IsNull) return null;
+            if (links.TryShared(n, out HorseBrain shared)) return shared;
+            return links.Made(n, new HorseBrain(n, links));
+        }
+
+        /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
+        public static HorseBrain JsSpread(HorseBrain a, HorseBrain b) => new HorseBrain(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static HorseBrain JsWith(HorseBrain a, params (string Key, object Value)[] changes) => new HorseBrain(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static HorseBrain JsLiteral(params (string Key, object Value)[] entries) => new HorseBrain(new HorseBrain(), entries);
+
+        private HorseBrain(HorseBrain a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            At = a.At;
+            Radius = a.Radius;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "at": At = u ? default : (double[])v; break;
+                    case "radius": Radius = u ? default : (double?)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "at":
+                case "radius":
+                    return true;
+                default: return false;
+            }
+        }
+
+        protected override object Field(string key)
+        {
+            switch (key)
+            {
+                case "at": return At;
+                case "radius": return Radius;
                 default: return null;
             }
         }

@@ -241,13 +241,8 @@ namespace Hacs.Sim.Tests
             DataNode rows = Golden["painShare"];
             for (int i = 0; i < rows.Count; i++)
             {
-                JsValue pain = JsValue.Undefined;
-                if (!IsUndefined(rows[i][0]))
-                {
-                    var record = new OrderedMap<string, JsValue>();
-                    record["t"] = JsValue.Of(Num(rows[i][0]));
-                    pain = JsValue.OfObject(record);
-                }
+                Pain pain = null;
+                if (!IsUndefined(rows[i][0])) pain = new Pain { T = Num(rows[i][0]) };
                 Exact(Whip.PainShare(T, new Fighter { Pain = pain }), rows[i][1], "painShare[" + i + "]");
             }
         }
@@ -334,8 +329,8 @@ namespace Hacs.Sim.Tests
                 string where = "arrowProjectile " + row[0].Text() + " " + row[1].Text();
                 Exact(first.Kg, row[2], where + ".kg");
                 Exact(first.Velocity, row[3], where + ".velocity");
-                Exact(first.Curve, row[4], where + ".curve");
-                Exact(first.Calibre, row[5], where + ".calibre");
+                Exact(first.Curve.Kind == JsKind.Number ? first.Curve.Number : double.NaN, row[4], where + ".curve");
+                Exact(first.Calibre ?? double.NaN, row[5], where + ".calibre");
                 Assert.That(ReferenceEquals(first, again), Is.EqualTo(row[6].Bool()), where + ": asked again, the same object");
             }
         }
@@ -433,14 +428,13 @@ namespace Hacs.Sim.Tests
             for (int i = 0; i < rows.Count; i++)
             {
                 DataNode row = rows[i];
-                GearTraits gear = row[0].IsNull ? null : new GearTraits { Pistol = IsUndefined(row[0]) ? JsValue.Undefined : JsValue.Of(row[0].Text()) };
-                JsValue carried = BeltPistolFns.CarriedPistol(T, gear);
+                GearTraits gear = row[0].IsNull ? null : new GearTraits { Pistol = IsUndefined(row[0]) ? null : row[0].Text() };
+                BeltPistol carried = BeltPistolFns.CarriedPistol(T, gear);
                 string where = "carriedPistol[" + i + "] " + (row[0].IsNull ? "null" : row[0].Text());
-                if (IsUndefined(row[1])) { Assert.That(carried.Kind, Is.EqualTo(JsKind.Undefined), where); continue; }
-                var record = (OrderedMap<string, JsValue>)carried.Object;
-                Assert.That(record.Count, Is.EqualTo(2), where + ": { kind, left }");
-                Assert.That(record["kind"].Text, Is.EqualTo(row[1][0].Text()), where + ".kind");
-                Exact(record["left"].Number, row[1][1], where + ".left");
+                if (IsUndefined(row[1])) { Assert.That(carried, Is.Null, where); continue; }
+                Assert.That(carried.Fired == null && carried.RestUntil == null, Is.True, where + ": { kind, left }");
+                Assert.That(carried.Kind, Is.EqualTo(row[1][0].Text()), where + ".kind");
+                Exact(carried.Left, row[1][1], where + ".left");
             }
         }
 

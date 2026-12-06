@@ -4,9 +4,8 @@
 // particles (DiveRollModel). Tuning: WORLD.diveRoll. Functions that take no world in the source take the Tables first (ENGINE-DESIGN
 // 1.2). Calls into other slices' code: DownUpPlaceholders.
 //
-// The roll's state lives on the fighter in the source (`fighter.diveRoll`, :563), a key the field census never saw (needs/c7-5a.md):
-// a loaded state cannot hold it, so DiveRollOf reads undefined and SetDiveRoll throws on a roll until E4 adds the field. diveRollTarget and
-// updateDiveRoll therefore also take the state as an argument (DiveRollTarget(fighter, roll, index), UpdateDiveRoll(world, fighter,
+// The roll's state lives on the fighter in the source (`fighter.diveRoll`, :563), the census's DiveRollState (E4a). diveRollTarget and
+// updateDiveRoll also take the state as an argument (DiveRollTarget(fighter, roll, index), UpdateDiveRoll(world, fighter,
 // roll, dt)), which is what the source reads from the fighter; the one-argument forms read the fighter as the source does.
 // The shapes' cache (`fighter.diveRollShapes`, :192) is on the fighter as the census merged it: its sides' shapes are BodyModels
 // holding `crouch, dive, tuck, fold, radius, hump, peak, crouchHeight` (needs/c7-5a.md asks for a kind of their own).
@@ -17,70 +16,6 @@ using static Hacs.Sim.Physics.DownUpPlaceholders;
 
 namespace Hacs.Sim.Physics
 {
-    /// <summary>diveRollBody's result (diveroll.js:270): what his body brings to a roll now.</summary>
-    public sealed class DiveRollCapacity
-    {
-        public double Kg;
-        public JumpModel Jump;
-        public double LegLength;
-        public double Shortening;
-        public double Legs;
-        public double ArmForce;
-        public double ArmGive;
-        public double Bone;
-        public double Fold;
-        public double Loss;
-    }
-
-    /// <summary>
-    /// The model of a roll (diveroll.js:297 diveRollModel's object; the keys after `gathered` are set as it runs, undefined until then).
-    /// </summary>
-    public sealed class DiveRollModel
-    {
-        public string Phase;
-        public double T;
-        public double Elapsed;
-        public double Side;
-        public double Diagonal;
-        public double[] Dir;
-        public double Lift;
-        public double[] Centre;
-        public double[] V;
-        public double Angle;
-        public double Spin;
-        public double Gather;
-        public double Running;
-        public DiveRollCapacity Capacity;
-        public List<double[]> From;
-        public double Flight;
-        public double Touch;
-        public double Energy;
-        public double Slam;
-        public double Travelled;
-        public string Outcome;
-        public bool Gathered;
-        public double? Stand;
-        public double? Dive;
-        public double? Boost;
-        public double? ArmRatio;
-        public double? Contact;
-        public double? Reach;
-        public double? Settle;
-        public double? Carried;
-        public bool? Hurt;
-    }
-
-    /// <summary>`fighter.diveRoll` (diveroll.js:563): the model, when it began, the way it goes, the targets of the substep and the impulses met.</summary>
-    public sealed class DiveRollState
-    {
-        public DiveRollModel Model;
-        public double StartedAt;
-        public double Yaw;
-        public List<double[]> Targets;
-        public List<double[]> Velocities;
-        public double[] Impulse;
-    }
-
     /// <summary>diveRollOutlook's result (diveroll.js:469).</summary>
     public sealed class DiveRollOutlook
     {
@@ -109,19 +44,13 @@ namespace Hacs.Sim.Physics
 
         private static double RollEase(double u) => u * u * (3 - 2 * u);
 
-        // ---- census gap: fighter.diveRoll ----
+        // ---- fighter.diveRoll (E4a typed it) ----
 
-        /// <summary>`fighter.diveRoll`: no field (census gap), so undefined in every state.</summary>
-        private static DiveRollState DiveRollOf(Fighter fighter) => null;
+        /// <summary>`fighter.diveRoll`: his roll, or null.</summary>
+        private static DiveRollState DiveRollOf(Fighter fighter) => fighter.DiveRoll;
 
-        /// <summary>
-        /// `fighter.diveRoll = value`: no field to hold a roll (census gap), so setting one throws. Its clearing (`= null`, :680, :692)
-        /// leaves him as DiveRollOf reads every fighter, with no roll: nothing to write.
-        /// </summary>
-        private static void SetDiveRoll(Fighter fighter, DiveRollState value)
-        {
-            if (value != null) throw CensusGap("fighter.diveRoll", "diveroll.js:563 startDiveRoll");
-        }
+        /// <summary>`fighter.diveRoll = value` (a roll, :563; null, :680, :692).</summary>
+        private static void SetDiveRoll(Fighter fighter, DiveRollState value) => fighter.DiveRoll = value;
 
         /// <summary>diveroll.js:43 rollMass: his total mass with all he wears (kg).</summary>
         private static double RollMass(Fighter fighter)
@@ -425,7 +354,7 @@ namespace Hacs.Sim.Physics
             return new DiveRollCapacity
             {
                 Kg = kg,
-                Jump = jump,
+                Jump = new JumpTry { V = jump.V, Height = jump.Height, Flight = jump.Flight, Force = jump.Force, Push = jump.Push, Cost = jump.Cost, Can = jump.Can },
                 LegLength = L.Thigh + L.Shank,
                 Shortening = JumpBodyOf(fighter).Shortening,
                 // Both legs' push over all he weighs, as sound and strong as they are now.
@@ -691,8 +620,8 @@ namespace Hacs.Sim.Physics
         public static bool WantsDiveRoll(World world, Fighter fighter, Fighter striker = null)
         {
             CfgWorldDiveRoll spec = world.Tables.Config.World.DiveRoll;
-            if (fighter.State != "up" || fighter.Mount != null || JsTruth.Of(fighter.Jump) || JsTruth.Of(fighter.Crawling) || JsTruth.Of(fighter.Netted) || DiveRollOf(fighter) != null) return false;
-            // (`fighter.body.quadruped`: no field (census gap), undefined in every state.)
+            if (fighter.State != "up" || fighter.Mount != null || fighter.Jump != null || JsTruth.Of(fighter.Crawling) || fighter.Netted != null || DiveRollOf(fighter) != null) return false;
+            // (`fighter.body.quadruped`: no field on the census's BodyModel (no corpus body is a beast's), undefined in every state.)
             if (fighter.Body.Gear.Machine) return false;
             if (fighter.Move < spec.Pushing && fighter.Rush == null) return false;
             RollForward(fighter, out double ahead, out double speed, out _);
@@ -902,18 +831,13 @@ namespace Hacs.Sim.Physics
             var risen = new Rise
             {
                 Stage = "stand", T = carry * seconds, Elapsed = 0, Seconds = seconds, From = from, To = null, Roll = null, Lead = lead,
-                Braced = margins.Braced, Tries = 0, Margin = margins.Stand, Pushed = true,
+                Braced = margins.Braced, Tries = 0, Margin = margins.Stand, Pushed = true, FromRoll = true,
             };
-            SetFromRoll(risen, true);
             fighter.Rise = risen;
-            // The event's `travelled: model.travelled` and `slam: model.slam` (:704) are keys SimEvent does not have (needs/c7-5a.md).
             world.Events.Add(new SimEvent
             {
-                Time = world.Time, Kind = "diveRollUp", Fighter = fighter.Id, Seconds = model.Elapsed, Effects = new List<string> { "rolls up onto his feet" },
+                Time = world.Time, Kind = "diveRollUp", Fighter = fighter.Id, Travelled = model.Travelled, Seconds = model.Elapsed, Slam = model.Slam, Effects = new List<string> { "rolls up onto his feet" },
             });
         }
-
-        /// <summary>The rise's `fromRoll: true` (:703), the last key of its literal: Rise has no field for it (census gap).</summary>
-        private static void SetFromRoll(Rise rise, bool value) => throw CensusGap("fighter.rise.fromRoll", "diveroll.js:703 rollComeUp");
     }
 }

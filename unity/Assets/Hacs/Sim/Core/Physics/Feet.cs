@@ -9,19 +9,6 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
 {
-    /// <summary>jumpNow's answer (:4664): jumpOf's model spread, and why he cannot jump now (`blocked`, null if he can).</summary>
-    public sealed class JumpTry
-    {
-        public double V;
-        public double Height;
-        public double Flight;
-        public double Force;
-        public double Push;
-        public double Cost;
-        public bool Can;
-        public string Blocked;
-    }
-
     /// <summary>startJump's `hop` (:4672): a hop's own gather (s), its share of his full jump, and its push off the floor ([x, z] m/s, or null).</summary>
     public sealed class JumpHop
     {
@@ -39,30 +26,6 @@ namespace Hacs.Sim.Physics
         public double? Over;
     }
 
-    /// <summary>
-    /// fighter.jump (:4695): a jump under way. The census never saw one (Fighter.Jump is a JsValue): it is held there as this
-    /// (JsValue.OfObject), and Feet.JumpOf reads it. Base and Over are null where the source's are undefined.
-    /// </summary>
-    public sealed class JumpState
-    {
-        public string Phase;
-        public double T;
-        public JumpTry Model;
-        public double? Base;
-        public double Standing;
-        public double Depth;
-        public double Crouch;
-        public double From;
-        public double Apex;
-        public double Takeoff;
-        public double Ground;
-        public JumpLandingResult Landing;
-        public bool Bumped;
-        public double[] Away;
-        public double Up;
-        public double? Over;
-    }
-
     public static class Feet
     {
         private static double N(double? x) => x ?? double.NaN;
@@ -73,23 +36,11 @@ namespace Hacs.Sim.Physics
 
         private static bool IsLeft(Foot foot) => foot.Index == P.LFoot;
 
-        /// <summary>fighter.jump as the typed jump (null where null or undefined). A jump the census could not type (a loaded object) is refused.</summary>
-        public static JumpState JumpOf(Fighter fighter)
-        {
-            JsValue jump = fighter.Jump;
-            if (jump.IsNullish) return null;
-            if (jump.Object is JumpState state) return state;
-            throw new NotPortedException("physics.js:4695 fighter.jump held as a " + jump.Kind + " (census: JsValue; C7.3a types it as JumpState)");
-        }
+        /// <summary>fighter.jump (null where null or undefined).</summary>
+        public static JumpState JumpOf(Fighter fighter) => fighter.Jump;
 
-        /// <summary>fighter.landBruise (:5001) as `{ l, r }` (null where undefined). The census never saw one (a JsValue): held as a Sided.</summary>
-        public static Sided<double> LandBruiseOf(Fighter fighter)
-        {
-            JsValue bruise = fighter.LandBruise;
-            if (bruise.IsNullish) return null;
-            if (bruise.Object is Sided<double> sided) return sided;
-            throw new NotPortedException("physics.js:5001 fighter.landBruise held as a " + bruise.Kind + " (census: JsValue; C7.3a types it as Sided<double>)");
-        }
+        /// <summary>fighter.landBruise (:5001) as `{ l, r }` (null where undefined).</summary>
+        public static Sided<double> LandBruiseOf(Fighter fighter) => fighter.LandBruise;
 
         /// <summary>plantFeet(fighter) (:4130): both feet planted where they are, no step, no floor of their own.</summary>
         public static void PlantFeet(Fighter fighter)
@@ -121,7 +72,7 @@ namespace Hacs.Sim.Physics
         {
             Config config = world.Tables.Config;
             // In the stirrups: no steps. On a scaling ladder, its rungs take his feet (physics/ladders.js climbLadder).
-            if (fighter.Mount != null || JsValueRead.Truthy(fighter.Climbing)) return;
+            if (fighter.Mount != null || fighter.Climbing != null) return;
             if (fighter.State != FighterStates.Up && fighter.State != FighterStates.Rising)
             {
                 PlantFeet(fighter);
@@ -326,8 +277,11 @@ namespace Hacs.Sim.Physics
                     effects.Add("stumbles");
                 }
             }
-            // ({ ..., kicked: true, ... }: the census has no `kicked` on an event.)
-            world.Events.Add(RootsFeetPlaceholders.CensusGap<SimEvent>("SimEvent.kicked", "physics.js:4289 kickLying's trodden event"));
+            world.Events.Add(new SimEvent
+            {
+                Time = world.Time, Kind = "trodden", Attacker = fighter.Id, Defender = lying.Id, Part = under.Key, Impulse = crash.Impulse, Kicked = true, Harmed = harm != null,
+                Fell = effects.Contains("falls"), Effects = effects,
+            });
         }
 
         /// <summary>
@@ -336,7 +290,7 @@ namespace Hacs.Sim.Physics
         /// </summary>
         private static void FootDown(World world, Fighter fighter, Foot foot, bool landing = false)
         {
-            if (fighter.Mount != null || fighter.Crawling == true || fighter.Air == true || (JsValueRead.Truthy(fighter.Jump) && !landing) || fighter.State != FighterStates.Up) return;
+            if (fighter.Mount != null || fighter.Crawling == true || fighter.Air == true || (fighter.Jump != null && !landing) || fighter.State != FighterStates.Up) return;
             Config config = world.Tables.Config;
             List<Fighter> fighters = world.Fighters;
             if (!NearOf(world, fighter, out List<double> near) || (near != null && near.Count == 0)) return;
@@ -730,8 +684,8 @@ namespace Hacs.Sim.Physics
             if (blocked == null && RootsFeetPlaceholders.LegBroken(fighter)) blocked = "hurt";
             if (blocked == null && !model.Can) blocked = "weak";
             // (Anyone but the man played stops at empty: he cannot pay for it. The player can, into his overdraft.)
-            if (blocked == null && !JsValueRead.Truthy(fighter.Player) && fighter.Stamina < model.Cost) blocked = "spent";
-            return new JumpTry { V = model.V, Height = model.Height, Flight = model.Flight, Force = model.Force, Push = model.Push, Cost = model.Cost, Can = model.Can, Blocked = blocked };
+            if (blocked == null && fighter.Player != true && fighter.Stamina < model.Cost) blocked = "spent";
+            return new JumpTry { V = model.V, Height = model.Height, Flight = model.Flight, Force = model.Force, Push = model.Push, Cost = model.Cost, Can = model.Can, Blocked = JsValue.Of(blocked) };
         }
 
         /// <summary>
@@ -750,7 +704,7 @@ namespace Hacs.Sim.Physics
             }
             Config config = world.Tables.Config;
             JumpTry model = JumpNow(world, fighter);
-            if (model.Blocked != null) return false;
+            if (JsValueRead.Truthy(model.Blocked)) return false;
             double running = Js.Max(config.World.Jump.Crouch.Running, 1 - JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]) / config.World.Jump.Crouch.Fast);
             if (leap != null)
             {
@@ -768,7 +722,7 @@ namespace Hacs.Sim.Physics
                 Phase = "crouch",
                 T = 0,
                 Model = model,
-                Base = fighter.Lift,
+                Base = fighter.Lift.HasValue ? JsValue.Of(fighter.Lift.Value) : JsValue.Undefined,
                 Standing = fighter.Lift ?? 0,
                 Depth = config.World.Jump.Crouch.Depth * model.Push * running,
                 Crouch = hop != null ? hop.Crouch : config.World.Jump.Crouch.Seconds * running,
@@ -782,11 +736,14 @@ namespace Hacs.Sim.Physics
                 Up = hop != null ? hop.Up : 1,
                 Over = leap != null ? leap.Over : null,
             };
-            fighter.Jump = JsValue.OfObject(jump);
+            fighter.Jump = jump;
             if (hop != null) jump.Depth *= hop.Up;
             if (leap != null) (world.Crossings ?? (world.Crossings = new Crossings { Step = 0, Leap = 0 })).Leap += 1;
-            // ({ time, kind: 'jump', fighter, height, leap, effects: ['jumps'] }: the census has no `leap` on an event.)
-            world.Events.Add(RootsFeetPlaceholders.CensusGap<SimEvent>("SimEvent.leap", "physics.js:4707 startJump's jump event"));
+            world.Events.Add(new SimEvent
+            {
+                Time = world.Time, Kind = "jump", Fighter = fighter.Id, Height = leap != null ? leap.Rise : model.Height, Leap = leap != null ? leap.Over : (double?)null,
+                Effects = new List<string> { "jumps" },
+            });
             return true;
         }
 
@@ -805,7 +762,7 @@ namespace Hacs.Sim.Physics
         /// <summary>startEvade(world, fighter) (:4732): step out, a whole-body evasion as the blow coming at him asks.</summary>
         public static bool StartEvade(World world, Fighter fighter)
         {
-            if (fighter.State != FighterStates.Up || JsValueRead.Truthy(fighter.Netted) || fighter.Mount != null || JsValueRead.Truthy(fighter.Jump) || fighter.Crawling == true || fighter.Committed > 0) return false;
+            if (fighter.State != FighterStates.Up || fighter.Netted != null || fighter.Mount != null || fighter.Jump != null || fighter.Crawling == true || fighter.Committed > 0) return false;
             Config config = world.Tables.Config;
             CfgWorldEvade rule = config.World.Evade;
             Fighter striker = null;
@@ -825,25 +782,27 @@ namespace Hacs.Sim.Physics
             Shares shares = Motors.LimbShares(world, fighter);
             JumpModel model = RootsFeetPlaceholders.JumpOf(config, fighter, shares.Leg, fighter.MotorScale);
             double cost = rule.CostJumps * model.Cost;
-            if (!JsValueRead.Truthy(fighter.Player) && fighter.Stamina < cost) return false;
+            if (fighter.Player != true && fighter.Stamina < cost) return false;
             // Away from the weapon's side (his left +1), else either way.
             string main = striker != null && striker.Punch != null && striker.Punch.Spec.Path == "blade" ? RootsFeetPlaceholders.BladeForMain(striker, striker.Punch.Spec) : null;
             double across = striker != null ? RootsFeetPlaceholders.ToLocal(fighter, Point(striker.X, (main ?? "r") == "l" ? P.LHand : P.RHand))[2] : 0;
             double side = Math.Abs(across) > 0.05 ? -Js.Sign(across) : world.Rng.Next() < 0.5 ? 1 : -1;
             // A low cut is hopped out of if his legs can (the jump he has now: jumpNow); else stepped back from.
-            bool hop = kind == "hop" && JumpNow(world, fighter).Blocked == null;
+            bool hop = kind == "hop" && !JsValueRead.Truthy(JumpNow(world, fighter).Blocked);
             RootsFeetPlaceholders.DrawStamina(config, fighter, cost);
             fighter.Punch = null;
             fighter.GuardHeld = false;
-            // ({ name: 'evade', kind, t, seconds, side, from, cover }: the census's defence has no `kind`.)
-            fighter.Defence = RootsFeetPlaceholders.CensusGap<Defence>("Defence.kind", "physics.js:4751 startEvade's defence");
+            fighter.Defence = new Defence
+            {
+                Name = "evade", Kind = kind == "hop" && !hop ? "back" : kind, T = 0, Seconds = rule.Seconds.Num(kind) ?? rule.Seconds.Aside, Side = side, From = striker?.Id, Cover = null,
+            };
             if (hop)
             {
                 double[] away = V3.Add(Yaw.Rotate(new[] { -rule.Hop.Back, 0, 0 }, fighter.Yaw), Yaw.Rotate(new[] { 0, 0, side * rule.Hop.Aside }, fighter.Yaw));
                 fighter.Defence = null;
                 StartJump(world, fighter, new JumpHop { Crouch = rule.Hop.Crouch, Up = rule.Hop.Up, Away = new[] { away[0], away[2] } });
             }
-            // ({ time, kind: 'evade', fighter, how, from, effects }: the census has no `how`, and its `from` is a point.)
+            // ({ time, kind: 'evade', fighter, how, from, effects }: the census has no `how` on an event, and its `from` is a point, not an id.)
             world.Events.Add(RootsFeetPlaceholders.CensusGap<SimEvent>("SimEvent.how", "physics.js:4757 startEvade's evade event"));
             return true;
         }
@@ -877,7 +836,7 @@ namespace Hacs.Sim.Physics
                     left += bruise.R;
                 }
             }
-            if (left <= 0) fighter.LandBruise = JsValue.Undefined;
+            if (left <= 0) fighter.LandBruise = null;
         }
 
         /// <summary>endJump(fighter) (:4782): a jump's end: the stance his again, the flight over.</summary>
@@ -885,10 +844,10 @@ namespace Hacs.Sim.Physics
         {
             JumpState jump = JumpOf(fighter);
             if (jump == null) return;
-            fighter.Jump = JsValue.Null;
+            fighter.Jump = null;
             fighter.Air = false;
             if (fighter.Arena.Terrain != null) return;
-            fighter.Lift = jump.Base;
+            fighter.Lift = JsValueRead.Number(jump.Base);
             fighter.Feet.L.Floor = null;
             fighter.Feet.R.Floor = null;
         }
@@ -1009,13 +968,13 @@ namespace Hacs.Sim.Physics
                 return;
             }
             // The landing: the knees give and come back.
-            JumpLandingResult landing = jump.Landing;
+            JumpLanding landing = jump.Landing;
             double landShare = Js.Min(1, jump.T / landing.Seconds);
             double dip = landing.Dip * (landShare < 0.3 ? JsMath.Sin((landShare / 0.3) * Math.PI * 0.5) : 0.5 + 0.5 * JsMath.Cos(((landShare - 0.3) / 0.7) * Math.PI));
             fighter.Lift = jump.Ground - dip;
             if (landShare >= 1)
             {
-                fighter.Lift = fighter.Arena.Terrain != null ? jump.Ground : jump.Base;
+                fighter.Lift = fighter.Arena.Terrain != null ? jump.Ground : JsValueRead.Number(jump.Base);
                 EndJump(fighter);
             }
         }
@@ -1087,7 +1046,12 @@ namespace Hacs.Sim.Physics
             if (RootsFeetPlaceholders.Ear(world)) RootsFeetPlaceholders.SoundDown(world, fighter, "land", P.LFoot, speed);
             jump.Phase = "land";
             jump.T = 0;
-            jump.Landing = landing;
+            jump.Landing = new JumpLanding
+            {
+                Speed = landing.Speed, Force = landing.Force, KN = landing.KN, Ratio = landing.Ratio, Dip = landing.Dip, Seconds = landing.Seconds, Buckle = landing.Buckle,
+                Stumble = landing.Stumble, Fall = landing.Fall, LegDamage = landing.LegDamage, Bruise = landing.Bruise, Fracture = landing.Fracture, FractureFrom = landing.FractureFrom,
+                Trunk = landing.Trunk, Stamina = landing.Stamina, Recover = landing.Recover,
+            };
             fighter.Air = false;
             TerrainData terrain = fighter.Arena.Terrain;
             jump.Ground = terrain != null ? floor - config.World.Terrain.Sag : 0;
@@ -1120,8 +1084,8 @@ namespace Hacs.Sim.Physics
             // Come down on a ledge near its edge: the stance is brought on over it (along his way).
             if (terrain != null) SettleOnLedge(config, fighter, terrain, floor);
             // (A leap over a man is a long stride: he can bound again once his legs are back under him, the dip over.)
-            fighter.JumpReadyAt = JsValue.Of(world.Time + landing.Seconds + (jump.Over != null ? 0 : landing.Recover));
-            fighter.JumpLandedAt = JsValue.Of(world.Time);
+            fighter.JumpReadyAt = world.Time + landing.Seconds + (jump.Over != null ? 0 : landing.Recover);
+            fighter.JumpLandedAt = world.Time;
             // His legs take the fall: the body's way down is stopped by them (the dip is the stance's), not by the floor.
             for (int index = 1; index < fighter.V.Length; index += 3) fighter.V[index] = Js.Max(0, fighter.V[index]);
             if (landing.Stamina > 0) RootsFeetPlaceholders.DrawStamina(config, fighter, landing.Stamina);
@@ -1133,7 +1097,7 @@ namespace Hacs.Sim.Physics
                 if (bruise == null)
                 {
                     bruise = new Sided<double> { L = 0, R = 0 };
-                    fighter.LandBruise = JsValue.OfObject(bruise);
+                    fighter.LandBruise = bruise;
                 }
                 fighter.LegDamage.L += landing.Bruise;
                 bruise.L += landing.Bruise;
@@ -1147,14 +1111,13 @@ namespace Hacs.Sim.Physics
                 if (side == "l") fighter.LegDamage.L += landing.LegDamage - landing.Bruise;
                 else fighter.LegDamage.R += landing.LegDamage - landing.Bruise;
                 effects.Add("a leg broken by the landing");
-                // ({ time, kind: 'land', fighter, speed, ratio, height, effects }: the census has no `ratio` on an event.)
-                world.Events.Add(RootsFeetPlaceholders.CensusGap<SimEvent>("SimEvent.ratio", "physics.js:5012 landJump's land event"));
+                world.Events.Add(new SimEvent { Time = world.Time, Kind = "land", Fighter = fighter.Id, Speed = speed, Ratio = landing.Ratio, Height = jump.Apex - jump.From, Effects = effects });
                 Solver.BreakJoint(world, fighter, side + "Knee");
                 EndJump(fighter);
                 return;
             }
             if (landing.Trunk > 0) RootsFeetPlaceholders.AddDamage(fighter, "trunk", landing.Trunk, false);
-            world.Events.Add(RootsFeetPlaceholders.CensusGap<SimEvent>("SimEvent.ratio", "physics.js:5018 landJump's land event"));
+            world.Events.Add(new SimEvent { Time = world.Time, Kind = "land", Fighter = fighter.Id, Speed = speed, Ratio = landing.Ratio, Height = jump.Apex - jump.From, Effects = effects });
             if (landing.Fall)
             {
                 EndJump(fighter);

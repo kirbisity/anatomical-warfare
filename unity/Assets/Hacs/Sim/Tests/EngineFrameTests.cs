@@ -141,14 +141,104 @@ namespace Hacs.Sim.Tests
             string file = Path.Combine(ProbeDir, "duel", "step2", "world.json");
             var codec = new SnapshotCodec();
             World world = codec.Load(SnapshotDoc.Parse(File.ReadAllText(file)));
-            world.Artillery = JsValue.OfObject(new WithAnUnbindableField());
+            // The host: a JsValue field (E4a typed world.artillery, the host before; a man's `halves` stays a JsValue: no snapshot holds one).
+            Fighter host = world.Fighters[0];
+            host.Halves = JsValue.OfObject(new WithAnUnbindableField());
             var thrown = Assert.Throws<InvalidOperationException>(() => codec.Save(world));
             Assert.That(thrown.Message, Does.Contain("WithAnUnbindableField.Callback"));
-            world.Artillery = JsValue.OfObject(new WithAReadonlyField());
+            host.Halves = JsValue.OfObject(new WithAReadonlyField());
             SnapshotDoc saved = codec.Save(world);
-            SnapshotRow row = RowAt(saved, saved.Root, "artillery");
+            SnapshotRow row = RowAt(saved, saved.Root, "fighters", 0, "halves");
             Assert.That(row.Keys, Is.EqualTo(new[] { "fixed" }));
             Assert.That(row.Values[0].Number, Is.EqualTo(3));
+        }
+
+        /// <summary>
+        /// E4a: a horse's breed is the table's own object (mounted.js createHorse `spec: breed`), a HORSES row or a ROBOT_DOGS row: one face,
+        /// IBreed, of two generated classes. A record's breed loads as the first class of the field's [JsAny] that binds its every key (a
+        /// HORSES row's keys are all a RobotDog's too, so HorseBreed comes first), and saves back the same.
+        /// </summary>
+        [Test]
+        public void AHorsesBreedLoadsAsTheTableClassOfItsKeys()
+        {
+            Tables tables = Tables.Load(name => SimFiles.Read("Data", name));
+            string file = Path.Combine(ProbeDir, "duel", "step2", "world.json");
+            var codec = new SnapshotCodec();
+            World world = codec.Load(SnapshotDoc.Parse(File.ReadAllText(file)));
+            HorseBreed horse = tables.Horses.Horses[tables.Horses.Horses.KeyAt(0)];
+            RobotDog dog = tables.RobotDogs.RobotDogs["spot"];
+            Assert.That(dog, Is.Not.Null);
+            world.Horses.Add(new Horse { Spec = horse });
+            world.Horses.Add(new Horse { Spec = dog });
+            SnapshotDoc saved = codec.Save(world);
+            var again = new SnapshotCodec();
+            World back = again.Load(saved);
+            Assert.That(back.Horses[0].Spec, Is.InstanceOf<HorseBreed>());
+            Assert.That(back.Horses[1].Spec, Is.InstanceOf<RobotDog>());
+            Assert.That(back.Horses[1].Spec.Label, Is.EqualTo(dog.Label));
+            Assert.That(((RobotDog)back.Horses[1].Spec).Machine, Is.EqualTo(dog.Machine));
+            Assert.That(again.Save(back).ToJson(), Is.EqualTo(saved.ToJson()));
+        }
+
+        /// <summary>
+        /// E4a (C7.3a review): a [Lives(Lifetime.Scratch)] field (module state written before it is read within one call: never dumped,
+        /// design 1.3) is never written and never read: a save has no key for it whatever it holds, and a record that holds its key fails
+        /// to load, as any key no field binds. So scratch state may be public.
+        /// </summary>
+        [Test]
+        public void AScratchFieldIsNeverWrittenNorRead()
+        {
+            string file = Path.Combine(ProbeDir, "duel", "step300", Probe("step300", "sub0-after-contacts"));
+            SnapshotDoc doc = SnapshotDoc.Parse(File.ReadAllText(file));
+            var codec = new SnapshotCodec();
+            World world = codec.LoadProbe(doc);
+            FieldInfo scratch = typeof(PhysicsState).GetField(nameof(PhysicsState.MotorAim));
+            Assert.That(((LivesAttribute)scratch.GetCustomAttribute(typeof(LivesAttribute), false)).Lifetime, Is.EqualTo(Lifetime.Scratch));
+            world.Engine.Physics.MotorAim[0] = 12345.5;
+            SnapshotDoc saved = codec.SaveProbe(world, Lifetime.Substep);
+            Assert.That(new SnapshotDiff { Relative = 0 }.Compare(doc, saved), Is.Empty, "what a scratch field holds is not saved");
+            Assert.That(RowAt(saved, saved.Root, "engine", "physics").Keys, Does.Not.Contain("motorAim"));
+            SnapshotRow physics = RowAt(doc, doc.Root, "engine", "physics");
+            physics.Keys.Add("motorAim");
+            physics.Values.Add(SnapshotValue.Null);
+            var thrown = Assert.Throws<FormatException>(() => new SnapshotCodec().LoadProbe(doc));
+            Assert.That(thrown.Message, Does.Contain("engine.physics.motorAim").And.Contain("no field of PhysicsState binds this key"));
+        }
+
+        /// <summary>
+        /// E4a: a JsValue keys a collection as a JS Set or Map keys (SameValueZero): NaN is NaN, +0 is -0, a string or number by value,
+        /// an object by reference (two equal-looking objects are two keys), one kind never another's (1 is not "1" nor true), and the hash
+        /// agrees, so an OrderedSet and an OrderedMap find what the source's would.
+        /// </summary>
+        [Test]
+        public void AJsValueKeysAsAJsSetDoes()
+        {
+            var one = new List<JsValue>();
+            var other = new List<JsValue>();
+            var set = new OrderedSet<JsValue>();
+            JsValue[] distinct =
+            {
+                JsValue.Of(double.NaN), JsValue.Of(0.0), JsValue.Of(1), JsValue.Of("1"), JsValue.True, JsValue.False, JsValue.Null, JsValue.Undefined,
+                JsValue.Of("h3"), JsValue.OfObject(one), JsValue.OfObject(other),
+            };
+            for (int i = 0; i < distinct.Length; i++) Assert.That(set.Add(distinct[i]), Is.True, "new: " + i);
+            JsValue[] again =
+            {
+                JsValue.Of(0.0 / 0.0), JsValue.Of(-0.0), JsValue.Of(1.0), JsValue.Of("1"), JsValue.Of(true), JsValue.Of(false), JsValue.Null, JsValue.Undefined,
+                JsValue.Of("h" + 3), JsValue.OfObject(one), JsValue.OfObject(other),
+            };
+            for (int i = 0; i < again.Length; i++)
+            {
+                Assert.That(set.Add(again[i]), Is.False, "the same key: " + i);
+                Assert.That(again[i], Is.EqualTo(distinct[i]));
+                Assert.That(again[i].GetHashCode(), Is.EqualTo(distinct[i].GetHashCode()), "the hash agrees: " + i);
+                Assert.That(again[i] == distinct[i], Is.True);
+            }
+            Assert.That(set.Count, Is.EqualTo(distinct.Length));
+            Assert.That(JsValue.OfObject(new List<JsValue>()) != JsValue.OfObject(new List<JsValue>()), Is.True, "two empty arrays are two keys");
+            var map = new OrderedMap<JsValue, double>();
+            map[JsValue.Of(-0.0)] = 5;
+            Assert.That(map.TryGetValue(JsValue.Of(0.0), out double found) && found == 5, Is.True);
         }
 
         /// <summary>The object row reached from `row` by keys (string) and indices (int).</summary>

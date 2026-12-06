@@ -579,11 +579,11 @@ namespace Hacs.Sim.Physics
             if (horse.Landed == null || horse.Landed.Count == 0) return;
             Tables t = world.Tables;
             CfgWorld cfg = t.Config.World;
-            Shape shape = horse.Shape ?? t.HorseShape;
-            Gait gait = MountGait(t, horse);
+            DogShape shape = horse.Shape ?? t.HorseShape;
+            DogGait gait = MountGait(t, horse);
             double laden = LadenMass(world, horse);
             double legs = 0;
-            for (int i = 0; i < shape.Legs.Count; i++) if (!Severed(horse, shape.Legs[i].Key)) legs += 1;
+            for (int i = 0; i < shape.Legs.Length; i++) if (!Severed(horse, shape.Legs[i].Key)) legs += 1;
             double share = Js.Min(1, 1 / (legs * gait.Duty));
             double speed = HoofSpeed(t, horse, gait);
             double sole = shape.LegRadius * horse.Withers;

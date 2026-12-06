@@ -1,11 +1,11 @@
 // src/physics/flame.js (slice C7.5e): the flamethrower's fire, a torch's touch, what burns (men, machines, horses) and the fear of it.
 // FLAME is FlameTable (tables.Flame: the source's numbers, checked by bits against the JS in Tools~/golden/fire-guns.mjs). TORCH_FIRE, the
 // module's scratch (:392), is world.Engine.TorchFire.
-// The fire's state is classes of this file, each key in the source literal's order ([JsKeys]). The field census has not seen them: no corpus
-// fight has a flamethrower or a lit torch (scratchpad needs/c7-5e-fire-guns.md). The engine types reach them through the typed accessors at
-// the end ("the census' gaps"): a key no World, Fighter or Horse field holds reads as absent (a loaded world never has one: the codec throws
-// on a key no field binds), and writing one throws NotPortedException until E4 declares the field. Calls into other slices' code are the
-// placeholders at the very end, which throw, for those not ported yet (the ported ones are called directly since I1a).
+// The fire's state is the census's FlameState, FlameBlob, FirePatch, FlameValve, ManBurning and CarriedLight (E4a typed them), each key in the
+// source literal's order ([JsKeys]); the engine types reach them through the typed accessors at the end. Two keys E4a's census still lacks
+// (`fighter.seared`, `horse.burning`: no corpus fight has a lit torch on a man or a burning horse) read as absent there, and writing one
+// throws NotPortedException. Calls into other slices' code are the placeholders at the very end, which throw, for those not ported yet (the
+// ported ones are called directly since I1a).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -134,74 +134,6 @@ namespace Hacs.Sim.Physics
 
     // ---- the fire's state (the census has not seen it: see the file's head) -----------------------------------------------------------------
 
-    /// <summary>`world.flame` (flame.js:122 `{ blobs, free, patches, valves }`; `torches` set at :388).</summary>
-    [Engine.JsKeys("blobs,free,patches,valves,torches")]
-    public sealed partial class FlameState
-    {
-        /// <summary>The lumps in flight. A lump that lands moves to `free` and is taken from there again (:213, :309-311): one object, two lists.</summary>
-        public List<FlameBlob> Blobs;
-        public List<FlameBlob> Free;
-        public List<FirePatch> Patches;
-        /// <summary>A Map by fighter id.</summary>
-        public OrderedMap<double, FlameValve> Valves;
-        [Js(Optional = true)] public bool? Torches;
-    }
-
-    /// <summary>A lump of fuel in flight (flame.js:213).</summary>
-    [Engine.JsKeys("x,v,fuel,age,owner,corner")]
-    public sealed partial class FlameBlob
-    {
-        public double[] X;
-        public double[] V;
-        public double Fuel;
-        public double Age;
-        /// <summary>The shooter's id.</summary>
-        public double Owner;
-        public string Corner;
-    }
-
-    /// <summary>A burning patch on the floor (flame.js:329): `x` is the array addFirePatch was handed.</summary>
-    [Engine.JsKeys("x,fuel,age,wet,seed")]
-    public sealed partial class FirePatch
-    {
-        public double[] X;
-        public double Fuel;
-        public double Age;
-        public bool Wet;
-        public double Seed;
-    }
-
-    /// <summary>A flamethrower's valve (flame.js:165).</summary>
-    [Engine.JsKeys("until,open,burst,carry,at")]
-    public sealed partial class FlameValve
-    {
-        public double Until;
-        public bool Open;
-        public double Burst;
-        public double Carry;
-        public double[] At;
-    }
-
-    /// <summary>`fighter.burning` (flame.js:483), `by` added at :488.</summary>
-    [Engine.JsKeys("fuel,clothes,heat,through,part,reacted,rolling,running,rollClock,cryClock,side,since,machine,by")]
-    public sealed partial class ManBurning
-    {
-        public double Fuel;
-        public double Clothes;
-        public double Heat;
-        public double Through;
-        public string Part;
-        public bool Reacted;
-        public bool Rolling;
-        public bool Running;
-        public double RollClock;
-        public double CryClock;
-        public double Side;
-        public double Since;
-        public bool Machine;
-        [Js(Optional = true)] public double? By;
-    }
-
     /// <summary>`horse.burning` (flame.js:494).</summary>
     [Engine.JsKeys("fuel,heat,since")]
     public sealed partial class HorseBurning
@@ -217,14 +149,6 @@ namespace Hacs.Sim.Physics
     {
         public double Rise;
         public double Areal;
-    }
-
-    /// <summary>`fighter.carriesLight` (flame.js:407): `{ kind: 'torch', hand: 'lHand' | 'rHand' }`.</summary>
-    [Engine.JsKeys("kind,hand")]
-    public sealed partial class CarriedLight
-    {
-        public string Kind;
-        public string Hand;
     }
 
     /// <summary>A torch's fire (torchFire's `out`, TORCH_FIRE's shape): the burning head's two ends along the stave, and the flames' top.</summary>
@@ -766,7 +690,7 @@ namespace Hacs.Sim.Physics
             // (A machine in a burning patch, or a man in an unburnt fireproof suit: the flames on him this moment, `clothes` his time
             // left in them; nothing of his catches.)
             burning.Clothes = machine || SuitIntact(fighter) ? 0.1 : world.Tables.Flame.Man.Clothes;
-            if (by != null) burning.By = by;
+            if (by != null) burning.By = by.Value;
             if (part == "trunk" || part == "head") burning.Part = part;
         }
 
@@ -853,7 +777,7 @@ namespace Hacs.Sim.Physics
                 burning.CryClock = spec.CryEvery;
                 SoundVoice(world, fighter, "struck", felt, "burn");
             }
-            if (!burning.Reacted && felt >= spec.CatchFrom && fighter.State == FighterStates.Up && !Truthy(fighter.Player)) CatchAlight(world, fighter, burning);
+            if (!burning.Reacted && felt >= spec.CatchFrom && fighter.State == FighterStates.Up && fighter.Player != true) CatchAlight(world, fighter, burning);
             if (burning.Rolling && fighter.State == FighterStates.Down) RollOver(world, fighter, burning, dt);
         }
 
@@ -1059,77 +983,70 @@ namespace Hacs.Sim.Physics
         /// <summary>JS truthiness of a number that may be absent.</summary>
         private static bool Truthy(double? x) => x.HasValue && x.Value != 0 && !double.IsNaN(x.Value);
 
-        // ---- the census' gaps: typed accessors over the engine types (scratchpad needs/c7-5e-fire-guns.md; E4 declares the fields) ----------
+        // ---- the state's keys: typed accessors over the engine types (E4a typed them, but `fighter.seared` and `horse.burning`) -----------------
         // A key no field holds reads as absent: every World, Fighter and Horse the port has was loaded (the codec throws on a key no field
-        // binds) or made by C#, which cannot write one. Writing one throws until the field exists; then each accessor is its field.
+        // binds) or made by C#, which cannot write one. Writing one throws until the field exists.
 
-        private static NotPortedException CensusNeed(string what) => new NotPortedException("census: " + what + " (E4; needs/c7-5e-fire-guns.md)");
+        private static NotPortedException CensusNeed(string what) => new NotPortedException("census: " + what + " (no field yet; needs/c7-5e-fire-guns.md)");
 
-        /// <summary>`world.flame` (flame.js:122): no World field.</summary>
-        public static FlameState FlameOf(World world) => null;
+        /// <summary>`world.flame` (flame.js:122).</summary>
+        public static FlameState FlameOf(World world) => world.Flame;
 
-        private static void SetFlame(World world, FlameState flame) => throw CensusNeed("world.flame, FlameState (flame.js:122)");
+        private static void SetFlame(World world, FlameState flame) => world.Flame = flame;
 
-        /// <summary>`fighter.burning` (JsValue: the census saw it undefined only): a ManBurning this file made, or absent.</summary>
-        public static ManBurning BurningOf(Fighter fighter)
-        {
-            JsValue value = fighter.Burning;
-            if (value.IsNullish) return null;
-            if (value.Object is ManBurning burning) return burning;
-            throw CensusNeed("fighter.burning held untyped, ManBurning (flame.js:483)");
-        }
+        /// <summary>`fighter.burning`: his fire, or absent.</summary>
+        public static ManBurning BurningOf(Fighter fighter) => fighter.Burning;
 
-        private static void SetBurning(Fighter fighter, ManBurning burning) => fighter.Burning = burning == null ? JsValue.Undefined : JsValue.OfObject(burning);
+        private static void SetBurning(Fighter fighter, ManBurning burning) => fighter.Burning = burning;
 
-        /// <summary>`fighter.flameFright` (JsValue: the census saw it undefined only): a number, or absent.</summary>
-        public static double? FlameFrightOf(Fighter fighter)
-        {
-            JsValue value = fighter.FlameFright;
-            if (value.IsNullish) return null;
-            if (value.Kind == JsKind.Number) return value.Number;
-            throw CensusNeed("fighter.flameFright held a " + value.Kind + " (flame.js:686: a number)");
-        }
+        /// <summary>`fighter.flameFright`: a number, or absent.</summary>
+        public static double? FlameFrightOf(Fighter fighter) => fighter.FlameFright;
 
-        private static void SetFlameFright(Fighter fighter, double fright) => fighter.FlameFright = JsValue.Of(fright);
+        private static void SetFlameFright(Fighter fighter, double fright) => fighter.FlameFright = fright;
 
-        /// <summary>`fighter.seared` (flame.js:453): no Fighter field.</summary>
+        /// <summary>`fighter.seared` (flame.js:453): no Fighter field (E4a's census has none).</summary>
         private static OrderedMap<string, SearedPart> SearedOf(Fighter fighter) => null;
 
         private static void SetSeared(Fighter fighter, OrderedMap<string, SearedPart> seared) => throw CensusNeed("fighter.seared, a dictionary of SearedPart (flame.js:453)");
 
-        /// <summary>`fighter.heatC` (flame.js:583): no Fighter field.</summary>
-        private static double? HeatCOf(Fighter fighter) => null;
+        /// <summary>`fighter.heatC` (flame.js:583).</summary>
+        private static double? HeatCOf(Fighter fighter) => fighter.HeatC;
 
-        private static void SetHeatC(Fighter fighter, double heatC) => throw CensusNeed("fighter.heatC (flame.js:583)");
+        private static void SetHeatC(Fighter fighter, double heatC) => fighter.HeatC = heatC;
 
-        /// <summary>`fighter.carriesLight` (flame.js:407): no Fighter field.</summary>
-        private static CarriedLight CarriesLightOf(Fighter fighter) => null;
+        /// <summary>`fighter.carriesLight` (flame.js:407).</summary>
+        private static CarriedLight CarriesLightOf(Fighter fighter) => fighter.CarriesLight;
 
-        private static void SetCarriesLight(Fighter fighter, CarriedLight light) => throw CensusNeed("fighter.carriesLight, CarriedLight (flame.js:403, :407)");
+        /// <summary>`fighter.carriesLight = light` (flame.js:407; null: `= undefined`, :403).</summary>
+        private static void SetCarriesLight(Fighter fighter, CarriedLight light) => fighter.CarriesLight = light;
 
-        /// <summary>`fighter.suitSpent` (flame.js:519): no Fighter field.</summary>
-        private static double? SuitSpentOf(Fighter fighter) => null;
+        /// <summary>`fighter.suitSpent` (flame.js:519).</summary>
+        private static double? SuitSpentOf(Fighter fighter) => fighter.SuitSpent;
 
-        private static void SetSuitSpent(Fighter fighter, double spent) => throw CensusNeed("fighter.suitSpent (flame.js:519)");
+        private static void SetSuitSpent(Fighter fighter, double spent) => fighter.SuitSpent = spent;
 
-        /// <summary>`horse.burning` (flame.js:494): no Horse field.</summary>
+        /// <summary>`horse.burning` (flame.js:494): no Horse field (E4a's census has none).</summary>
         private static HorseBurning HorseBurningOf(Horse horse) => null;
 
         private static void SetHorseBurning(Horse horse, HorseBurning burning) => throw CensusNeed("horse.burning, HorseBurning (flame.js:494)");
 
-        /// <summary>`horse.heatC` (flame.js:603): no Horse field.</summary>
-        private static double? HorseHeatCOf(Horse horse) => null;
+        /// <summary>`horse.heatC` (flame.js:603).</summary>
+        private static double? HorseHeatCOf(Horse horse) => horse.HeatC;
 
-        private static void SetHorseHeatC(Horse horse, double heatC) => throw CensusNeed("horse.heatC (flame.js:603)");
+        private static void SetHorseHeatC(Horse horse, double heatC) => horse.HeatC = heatC;
 
-        /// <summary>`horse.spec?.machine` (flame.js:286, :601): the census' Spec has no `machine` (a robot dog's: E4 item 3).</summary>
-        private static bool HorseMachine(Horse horse) => false;
+        /// <summary>`horse.spec?.machine` (flame.js:286, :601): a robot dog's (RobotDogs' `machine`); a horse breed has none.</summary>
+        private static bool HorseMachine(Horse horse) => (horse.Spec as RobotDog)?.Machine == true;
 
-        /// <summary>`horse.spec?.harm?.trunkFatal` (flame.js:608): the census' Spec has no `harm`.</summary>
-        private static double? HorseHarmTrunkFatal(Horse horse) => null;
+        /// <summary>`horse.spec?.harm?.trunkFatal` (flame.js:608): a robot dog's harm's (DogHarm); a horse breed has no `harm`.</summary>
+        private static double? HorseHarmTrunkFatal(Horse horse)
+        {
+            DogHarm harm = (horse.Spec as RobotDog)?.Harm;
+            return harm != null && harm.Has("trunkFatal") ? harm.TrunkFatal : (double?)null;
+        }
 
-        /// <summary>`world.ear` (audio/log.js's guard, soundVoice :215): no World field, so never set.</summary>
-        private static bool EarOf(World world) => false;
+        /// <summary>`world.ear` (audio/log.js's guard, soundVoice :215).</summary>
+        private static bool EarOf(World world) => world.Ear != null;
 
         // ---- placeholders: other slices' code (the lead swaps in the real calls at integration) ----------------------------------------------
 

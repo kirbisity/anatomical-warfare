@@ -223,7 +223,7 @@ namespace Hacs.Sim.Physics
                 }
             }
             var walls = new List<Wall>();
-            var screens = new List<JsValue>();
+            var screens = new List<Wall>();
             List<WorksWall> wallLines = spec.Walls;
             if (wallLines != null)
             {
@@ -232,7 +232,7 @@ namespace Hacs.Sim.Physics
                     WorksWall wall = wallLines[w];
                     List<double[]> points = wall.Points;
                     // (A screen only, `screen`: a parapet atop a wall's mass, standing over a walk men are on; bodies meet the wall's face, not it.)
-                    bool intoScreens = ScreenOf(wall);
+                    bool intoScreens = wall.Screen == true;
                     double along = 0;
                     for (int k = 0; k + 1 < points.Count; k += 1)
                     {
@@ -280,15 +280,15 @@ namespace Hacs.Sim.Physics
                                 Length = p1 - p0,
                                 Height = wall.Height,
                                 Kind = Js.Coalesce(wall.Kind, "palisade"),
-                                Cover = CoverOf(wall),
-                                ScreenHeight = ScreenHeightOf(wall) ?? wall.Height,
+                                Cover = wall.Cover,
+                                ScreenHeight = wall.ScreenHeight ?? wall.Height,
                             };
-                            if (intoScreens) screens.Add(JsValue.OfObject(piece));
+                            if (intoScreens) screens.Add(piece);
                             else walls.Add(piece);
                         }
                         // What stops a missile (physics/cover.js): the standing stretches to their top, and in each gap the solid mass below it
                         // (`solid` m: a town wall's face under its crenel, where a ladder stands; a cart's interval in a palisade has none).
-                        if (FieldJs.Truthy(CoverOf(wall)) && SolidOf(wall) > 0 && gaps != null)
+                        if (wall.Cover != null && wall.Solid > 0 && gaps != null)
                         {
                             for (int g = 0; g < gaps.Count; g++)
                             {
@@ -297,18 +297,19 @@ namespace Hacs.Sim.Physics
                                 if (to - from <= 0.05) continue;
                                 double ux = (b[0] - a[0]) / length;
                                 double uz = (b[1] - a[1]) / length;
-                                // (A gap's solid piece: the wall's keys in this literal's order, and `gap`; the census never saw one, so held as a record.)
-                                var gap = new OrderedMap<string, JsValue>(true);
-                                gap["a"] = JsValue.OfObject(new[] { a[0] + ux * from, a[1] + uz * from });
-                                gap["b"] = JsValue.OfObject(new[] { a[0] + ux * to, a[1] + uz * to });
-                                gap["u"] = JsValue.OfObject(new[] { ux, uz });
-                                gap["length"] = JsValue.Of(to - from);
-                                gap["height"] = JsValue.Of(SolidOf(wall).Value);
-                                gap["screenHeight"] = JsValue.Of(SolidOf(wall).Value);
-                                gap["kind"] = JsValue.Of(Js.Coalesce(wall.Kind, "palisade"));
-                                gap["cover"] = CoverOf(wall);
-                                gap["gap"] = JsValue.True;
-                                screens.Add(JsValue.OfObject(gap));
+                                // (A gap's solid piece: the wall's keys in this literal's order, and `gap`: Wall's key orders hold it.)
+                                screens.Add(new Wall
+                                {
+                                    A = new[] { a[0] + ux * from, a[1] + uz * from },
+                                    B = new[] { a[0] + ux * to, a[1] + uz * to },
+                                    U = new[] { ux, uz },
+                                    Length = to - from,
+                                    Height = wall.Solid.Value,
+                                    ScreenHeight = wall.Solid.Value,
+                                    Kind = Js.Coalesce(wall.Kind, "palisade"),
+                                    Cover = wall.Cover,
+                                    Gap = true,
+                                });
                             }
                         }
                         along += length;
@@ -376,23 +377,12 @@ namespace Hacs.Sim.Physics
                 zs.Add(walls[w].B[1]);
             }
             Near near = xs.Count > 0 ? new Near { X = new[] { MinOf(xs) - 1.5, MaxOf(xs) + 1.5 }, Z = new[] { MinOf(zs) - 1.5, MaxOf(zs) + 1.5 } } : null;
-            var covered = new List<JsValue>();
-            for (int w = 0; w < walls.Count; w++) if (FieldJs.Truthy(walls[w].Cover)) covered.Add(JsValue.OfObject(walls[w]));
+            var covered = new List<Wall>();
+            for (int w = 0; w < walls.Count; w++) if (walls[w].Cover != null) covered.Add(walls[w]);
             screens.InsertRange(0, covered);
             // (`relief`: whether anything here lifts the ground off y = 0.)
             return new GridWorks { Stakes = stakes, Walls = walls, Screens = screens, Ditches = ditches, Ground = ground, Relief = ditches.Count > 0 || ground.Count > 0, Soft = soft, Near = near, Spec = spec };
         }
-
-        // A wall spec's keys the field census never saw (story/ground/walls.js:69-72 sets them; WorksWall lacks them, so no world holding
-        // them loads yet: E4). Read as the source reads an absent key.
-        /// <summary>`wall.screen` (undefined: falsy).</summary>
-        private static bool ScreenOf(WorksWall wall) => false;
-        /// <summary>`wall.cover ?? null`.</summary>
-        private static JsValue CoverOf(WorksWall wall) => JsValue.Null;
-        /// <summary>`wall.solid` (undefined: `undefined > 0` is false).</summary>
-        private static double? SolidOf(WorksWall wall) => null;
-        /// <summary>`wall.screenHeight` (undefined).</summary>
-        private static double? ScreenHeightOf(WorksWall wall) => null;
 
         private static double MinOf(List<double> values)
         {
@@ -421,18 +411,18 @@ namespace Hacs.Sim.Physics
         /// </summary>
         public static List<Wall> WallsOf(GridWorks works, World world = null)
         {
-            List<JsValue> closed = world?.WorksState?.Closed;
+            List<Wall> closed = world?.WorksState?.Closed;
             if (closed == null || closed.Count == 0) return works.Walls;
             WorksState state = world.WorksState;
-            if (!(state.ClosedFor.Kind == JsKind.Object && ReferenceEquals(state.ClosedFor.Object, closed)) || state.ClosedVersion != state.Version)
+            if (!ReferenceEquals(state.ClosedFor, closed) || state.ClosedVersion != state.Version)
             {
                 var all = new List<Wall>(works.Walls);
-                for (int i = 0; i < closed.Count; i++) all.Add(closed[i].Object as Wall ?? throw FieldJs.Census("world.worksState.closed[]"));
-                state.ClosedWalls = JsValue.OfObject(all);
-                state.ClosedFor = JsValue.OfObject(closed);
+                all.AddRange(closed);
+                state.ClosedWalls = all;
+                state.ClosedFor = closed;
                 state.ClosedVersion = state.Version;
             }
-            return state.ClosedWalls.Object as List<Wall> ?? throw FieldJs.Census("world.worksState.closedWalls");
+            return state.ClosedWalls;
         }
 
         /// <summary>compileDitch (:319).</summary>
@@ -528,12 +518,12 @@ namespace Hacs.Sim.Physics
         public static WorksState WorksStateOf(World world)
         {
             if (world.WorksState == null)
-                world.WorksState = new WorksState { Broken = new OrderedSet<JsValue>(), Smother = 0, Closed = new List<JsValue>(), Version = 0, ClosedWalls = JsValue.Null, ClosedFor = JsValue.Null, ClosedVersion = -1 };
+                world.WorksState = new WorksState { Broken = new OrderedSet<double>(), Smother = 0, Closed = new List<Wall>(), Version = 0, ClosedWalls = null, ClosedFor = null, ClosedVersion = -1 };
             return world.WorksState;
         }
 
         /// <summary>stakeStanding (:390): whether a stake still stands in this world.</summary>
-        public static bool StakeStanding(World world, GridWorksStake stake) => !WorksStateOf(world).Broken.Contains(JsValue.Of(stake.Id));
+        public static bool StakeStanding(World world, GridWorksStake stake) => !WorksStateOf(world).Broken.Contains(stake.Id);
 
         // ---- The ground: relief and soft places --------------------------------------------------
 
@@ -707,7 +697,7 @@ namespace Hacs.Sim.Physics
                 mired.Sunk += Js.Max(-rate, Js.Min(rate, sink - mired.Sunk));
                 mired.Footing = soft.Area != null ? 1 - (1 - soft.Area.Footing) * soft.Share : 1;
                 // (A jump holds the stance itself; a rider's is the saddle's; a man on a ladder stands on its rungs: physics/ladders.js.)
-                if (!FieldJs.Truthy(fighter.Jump) && !FieldJs.Truthy(fighter.Climbing))
+                if (fighter.Jump == null && fighter.Climbing == null)
                 {
                     fighter.Lift = ReliefAt(works, x, z) - mired.Sunk;
                     PlantOnWorks(config, works, fighter, mired.Sunk);
@@ -793,11 +783,10 @@ namespace Hacs.Sim.Physics
 
             public StaminaOf(Fighter fighter) { _fighter = fighter; }
 
-            public bool Player => FieldJs.Truthy(_fighter.Player);
+            public bool Player => _fighter.Player == true;
             public bool Overdraw => _fighter.Overdraw == true;
             public double Stamina { get => _fighter.Stamina; set => _fighter.Stamina = value; }
-            /// <summary>`faintGrace` is only compared (`> 0`): a number as it is, a boolean as 1 or 0, anything else undefined.</summary>
-            public double? FaintGrace => _fighter.FaintGrace.Kind == JsKind.Number ? _fighter.FaintGrace.Number : _fighter.FaintGrace.Kind == JsKind.Bool ? (_fighter.FaintGrace.Bool ? 1 : 0) : (double?)null;
+            public double? FaintGrace => _fighter.FaintGrace;
             public bool FaintDue { get => FieldJs.Truthy(_fighter.FaintDue); set => _fighter.FaintDue = JsValue.Of(value); }
             public double? WindDebt { get => _fighter.WindDebt; set => _fighter.WindDebt = FieldJs.Num(value); }
             public double? Blackout => _fighter.Blackout.Kind == JsKind.Number ? _fighter.Blackout.Number : (double?)null;
@@ -1175,11 +1164,11 @@ namespace Hacs.Sim.Physics
 
         // ---- Smothering ----------------------------------------------------------------------
 
-        /// <summary>`fighter.breathless` (:893): the census never saw the key (no Fighter field: E4), so it reads undefined.</summary>
-        private static double? BreathlessOf(Fighter fighter) => null;
+        /// <summary>`fighter.breathless` (:893).</summary>
+        private static double? BreathlessOf(Fighter fighter) => fighter.Breathless;
 
-        /// <summary>A write of `fighter.breathless`: no field holds it yet.</summary>
-        private static void SetBreathless(Fighter fighter, double value) => throw FieldJs.Census("world.fighters[].breathless");
+        /// <summary>A write of `fighter.breathless`.</summary>
+        private static void SetBreathless(Fighter fighter, double value) => fighter.Breathless = value;
 
         /// <summary>smotherStep (:884): a man down who cannot breathe: his breathless seconds mount; past `seconds` he is out.</summary>
         private static void SmotherStep(World world, GridWorks works, double dt)
@@ -1302,15 +1291,15 @@ namespace Hacs.Sim.Physics
             return FieldWorksSpec.Horses.Founder * held * pace * pace;
         }
 
-        // A horse's keys the census never saw (mounted.js sets them on robots: physics/mounted.js mountJump); absent, read as undefined.
-        /// <summary>`horse.air` (falsy: no census horse is in the air).</summary>
-        private static bool HorseAir(Horse horse) => false;
+        // A horse's keys mounted.js sets on robots (physics/mounted.js mountJump; E4a typed them).
+        /// <summary>`horse.air` (truthy: an object).</summary>
+        private static bool HorseAir(Horse horse) => horse.Air != null;
         /// <summary>`horse.air?.phase === 'flight'`.</summary>
-        private static bool HorseFlying(Horse horse) => false;
-        /// <summary>`horse.clearance` (undefined).</summary>
-        private static double? HorseClearance(Horse horse) => null;
-        /// <summary>`horse.lift` (undefined).</summary>
-        private static double? HorseLift(Horse horse) => null;
+        private static bool HorseFlying(Horse horse) => horse.Air?.Phase == "flight";
+        /// <summary>`horse.clearance`.</summary>
+        private static double? HorseClearance(Horse horse) => horse.Clearance;
+        /// <summary>`horse.lift`.</summary>
+        private static double? HorseLift(Horse horse) => horse.Lift;
 
         /// <summary>`horse.hurdle`, of the kind horseBalks writes.</summary>
         public static Hurdle HurdleOf(Horse horse) => horse.Hurdle.IsNullish ? null : horse.Hurdle.Object as Hurdle ?? throw FieldJs.Census("world.horses[].hurdle");
@@ -1535,7 +1524,7 @@ namespace Hacs.Sim.Physics
                     hurt.Jolt(world, horse, new[] { unit[0] * (impulse / kg), 0, unit[2] * (impulse / kg) }, "brought down on the stakes");
                     if (impulse >= holds - 1e-6)
                     {
-                        WorksStateOf(world).Broken.Add(JsValue.Of(stake.Id));
+                        WorksStateOf(world).Broken.Add(stake.Id);
                         ev.Effects.Add("the stake breaks");
                     }
                     world.Events.Add(ev);

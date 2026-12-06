@@ -53,10 +53,10 @@ namespace Hacs.Sim.Physics
                 RootsFeetPlaceholders.UpdateIntent(world, fighter, span);
                 Feet.UpdateFeet(world, fighter, span);
                 // A jump under way holds the stance itself (crouch, flight, landing); otherwise, on terrain, the floor does.
-                if (JsValueRead.Truthy(fighter.Jump)) Feet.JumpStance(world, fighter, span);
+                if (fighter.Jump != null) Feet.JumpStance(world, fighter, span);
                 if (fighter.Arena.Terrain != null)
                 {
-                    if (!JsValueRead.Truthy(fighter.Jump) && !JsValueRead.Truthy(fighter.Climbing)) Feet.GroundStance(world.Tables.Config, fighter, span);
+                    if (fighter.Jump == null && fighter.Climbing == null) Feet.GroundStance(world.Tables.Config, fighter, span);
                     Feet.TrackAir(fighter, world.Time);
                 }
             }
@@ -88,12 +88,12 @@ namespace Hacs.Sim.Physics
                 return;
             }
             // On a scaling ladder: it carries his stance, up its rungs at a climb's pace (physics/ladders.js).
-            if (JsValueRead.Truthy(fighter.Climbing) && RootsFeetPlaceholders.ClimbLadder(world, fighter, dt)) return;
+            if (fighter.Climbing != null && RootsFeetPlaceholders.ClimbLadder(world, fighter, dt)) return;
             // A place he means to strike (faceAt, for a moment) first; then where he is going; then his man.
             double[] facing = fighter.FaceAt != null && world.Time < fighter.FaceAt.Until ? fighter.FaceAt.At : null;
             double[] facePoint = facing ?? fighter.GoTo ?? (opponent != null && fighter.FaceFoe != false ? RootsFeetPlaceholders.Point(opponent.X, P.Pelvis) : null);
             // Among buildings, a man going for his man or a place he cannot walk to straight makes for the corner or the gate on the way round.
-            if (facing == null && facePoint != null && !JsValueRead.Truthy(fighter.Player) && (fighter.Move > 0 || fighter.Running == true) && world.Arena.Terrain != null && !RootsFeetPlaceholders.Stage(world))
+            if (facing == null && facePoint != null && fighter.Player != true && (fighter.Move > 0 || fighter.Running == true) && world.Arena.Terrain != null && !RootsFeetPlaceholders.Stage(world))
                 facePoint = RootsFeetPlaceholders.WayOnFoot(world, fighter, facePoint, fighter.GoTo != null ? null : opponent) ?? facePoint;
             // (How far round he has yet to turn to face it, rad: a runner slows for a turn he has begun, below.)
             double toTurn = 0;
@@ -145,10 +145,10 @@ namespace Hacs.Sim.Physics
             drive = RootsFeetPlaceholders.RetreatDrive(punch) ?? RootsFeetPlaceholders.RangeDrive(punch) ?? Whip.WhipDrive(world, fighter) ?? drive;
             // Running: as fast as his body runs (physics/gait.js): flat out in the player's run mode, a run's pace else, at the share asked.
             double? runPace = null;
-            double walkSpeed = JsValueRead.Number(fighter.WalkSpeed) ?? double.NaN;
+            double walkSpeed = fighter.WalkSpeed ?? double.NaN;
             if (fighter.Running == true && fighter.Rush == null && fighter.Crawling != true)
             {
-                bool sprint = JsValueRead.Truthy(fighter.RunMode);
+                bool sprint = fighter.RunMode == true;
                 runPace = Js.Max(0, fighter.Move) * (RootsFeetPlaceholders.QuadRunSpeed(fighter, sprint) ?? GaitFns.RunSpeed(world, fighter, sprint));
                 // A turn still to make slows him to the pace at which his grip carries him round it in `room` m (gait.js cornerPace).
                 double room = fighter.GoTo != null
@@ -156,7 +156,7 @@ namespace Hacs.Sim.Physics
                     : w.Gait.Corner.Room;
                 runPace = Js.Min(runPace.Value, GaitFns.CornerPace(world, fighter, toTurn, room));
                 // Running to a place (an AI man's goTo): no faster than he can stop there.
-                if (fighter.GoTo != null && !JsValueRead.Truthy(fighter.RunMode)) runPace = Js.Min(runPace.Value, ArrivalSpeed(world, fighter, JsMath.Hypot(fighter.GoTo[0] - fighter.Root[0], fighter.GoTo[2] - fighter.Root[1])));
+                if (fighter.GoTo != null && fighter.RunMode != true) runPace = Js.Min(runPace.Value, ArrivalSpeed(world, fighter, JsMath.Hypot(fighter.GoTo[0] - fighter.Root[0], fighter.GoTo[2] - fighter.Root[1])));
             }
             else if (walkSpeed > 0 && fighter.Rush == null && fighter.Crawling != true && fighter.Punch == null && fighter.Defence == null)
             {
@@ -168,7 +168,7 @@ namespace Hacs.Sim.Physics
             // On his knees: slow, and no faster for trying.
             if (fighter.Crawling == true) drive = Js.Max(-0.3, Js.Min(1, fighter.Move)) * w.Crawl.Speed;
             // In the net: short steps, stumbling.
-            bool netted = JsValueRead.Truthy(fighter.Netted);
+            bool netted = fighter.Netted != null;
             if (netted) drive *= world.Tables.Weapons.Net.Step;
             if (netted && runPace != null) runPace *= world.Tables.Weapons.Net.Step;
             // Set for horse (or getting into it or out of it): his feet are set, he takes no step (physics/setpoint.js).
@@ -178,7 +178,7 @@ namespace Hacs.Sim.Physics
                 runPace = null;
             }
             // Flinching from a near miss (physics/suppression.js): he does not go forward at its start, then by less as it passes.
-            if (fighter.Flinch > 0 && !JsValueRead.Truthy(fighter.Player))
+            if (fighter.Flinch > 0 && fighter.Player != true)
             {
                 double held = 1 - world.Tables.Shot.NearMiss.Halt * Suppression.FlinchShare(fighter);
                 if (drive > 0) drive *= held;
@@ -206,8 +206,7 @@ namespace Hacs.Sim.Physics
                 double share = evading.T / evading.Seconds;
                 double burst = share < 0.6 ? 1 : Js.Max(0, (1 - share) / 0.4);
                 CfgWorldEvade rule = w.Evade;
-                // (evading.kind: the census's defence has no `kind`.)
-                string kind = RootsFeetPlaceholders.CensusGap<string>("Defence.kind", "physics.js:5560 moveRoot's step out");
+                string kind = evading.Kind;
                 if (kind == "aside")
                 {
                     side = evading.Side * rule.Aside.Step * burst;
@@ -265,8 +264,8 @@ namespace Hacs.Sim.Physics
                 wanted[0] *= slowed;
                 wanted[1] *= slowed;
             }
-            // Held to a pen (level mode: his spawn's `pen`): his steps stop at its edge. (fighter.spawn: never seen by the census.)
-            if (!fighter.Spawn.IsNullish) RootsFeetPlaceholders.CensusGap<bool>("Fighter.spawn", "physics.js:5606 moveRoot's pen");
+            // Held to a pen (level mode: his spawn's `pen`): his steps stop at its edge.
+            if (fighter.Spawn?.Pen != null) KeepToPen(fighter.Spawn.Pen.At, fighter.Spawn.Pen.Size, fighter, wanted, footwork);
             // On fieldworks: a ditch's slope slows him as it is steep, and a step into a palisade or a wood's edge goes along it.
             object works = RootsFeetPlaceholders.WorksOf(world.Arena);
             if (works != null)
@@ -276,7 +275,7 @@ namespace Hacs.Sim.Physics
                 wanted[1] = kept[1];
             }
             // His blade caught in a wolf-brush: its branches in his face, he does not get in on its bearer (physics/brush.js).
-            if (JsValueRead.Truthy(fighter.Caught))
+            if (fighter.Caught != null)
             {
                 double[] kept = RootsFeetPlaceholders.BrushKeepsOff(world, fighter, wanted);
                 wanted[0] = kept[0];
@@ -387,7 +386,7 @@ namespace Hacs.Sim.Physics
 
         /// <summary>The walk's or the run's change (:5719, :5736): walkChange for a chosen walk, runChange else.</summary>
         private static double ChangeOf(World world, Fighter fighter, double speed, double wanted, double dt) =>
-            JsValueRead.Number(fighter.WalkSpeed) > 0 ? GaitFns.WalkChange(world, fighter, speed, wanted, dt) : GaitFns.RunChange(world, fighter, speed, wanted, dt);
+            fighter.WalkSpeed > 0 ? GaitFns.WalkChange(world, fighter, speed, wanted, dt) : GaitFns.RunChange(world, fighter, speed, wanted, dt);
 
         /// <summary>runTowards(fighter, wanted, speed, dt) (:5713): the stance's velocity changed towards `wanted` as a runner's can.</summary>
         private static void RunTowards(World world, Fighter fighter, double[] wanted, double speed, double dt)
@@ -468,7 +467,7 @@ namespace Hacs.Sim.Physics
         {
             CfgWorld w = tables.Config.World;
             double legs = LegsOf(w, fighter) * (1 - w.Balance.LegDamageCost * Js.Min(1, (fighter.LegDamage.L + fighter.LegDamage.R) / (2 * RootsFeetPlaceholders.LegCapacity())));
-            return legs * fighter.Body.Gear.Balance * (JsValueRead.Truthy(fighter.Netted) ? tables.Weapons.Net.Footing : 1) * (fighter.Mired != null ? fighter.Mired.Footing : 1);
+            return legs * fighter.Body.Gear.Balance * (fighter.Netted != null ? tables.Weapons.Net.Footing : 1) * (fighter.Mired != null ? fighter.Mired.Footing : 1);
         }
 
         /// <summary>SLOPE_FAN[k] (:5800): the turns (rad) from his way at which the floor's slope is looked at: 0, 0.6, -0.6.</summary>
@@ -519,7 +518,7 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>operativeOf(world, fighter) (:5852): the man played: marked by the screen (`player`), or in a stage its first fighter.</summary>
-        private static bool OperativeOf(World world, Fighter fighter) => JsValueRead.Truthy(fighter.Player) || (RootsFeetPlaceholders.Stage(world) && fighter == world.Fighters[0]);
+        private static bool OperativeOf(World world, Fighter fighter) => fighter.Player == true || (RootsFeetPlaceholders.Stage(world) && fighter == world.Fighters[0]);
 
         /// <summary>keepClearOfSolids(terrain, fighter, played = false) (:5858): on terrain, the stance's root kept out of the walls and ledge faces.</summary>
         private static void KeepClearOfSolids(Config config, TerrainData terrain, Fighter fighter, bool played = false)
@@ -531,7 +530,7 @@ namespace Hacs.Sim.Physics
             double lift = fighter.Lift ?? 0;
             double[] at = { fighter.Root[0], fighter.Root[1] };
             // A face a foot can be put on (stepUp) is not a wall to him; in a jump's flight, only one his feet are nearly over (WORLD.jump.clear).
-            JumpState jump = JsValueRead.Truthy(fighter.Jump) ? Feet.JumpOf(fighter) : null;
+            JumpState jump = fighter.Jump != null ? Feet.JumpOf(fighter) : null;
             double stepUp = jump != null && jump.Phase == "air" ? config.World.Jump.Clear : spec.StepUp;
             if (!Terrain.PushOut(config, terrain, at, radius, lift + spec.Sag, lift + spec.Sag + spec.BodyHeight, stepUp, StandingOn(fighter) + spec.Sag, clearance)) return;
             fighter.Root[0] = at[0];

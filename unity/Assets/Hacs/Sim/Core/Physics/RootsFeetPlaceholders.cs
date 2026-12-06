@@ -2,7 +2,7 @@
 // them). Each placeholder throws NotPortedException naming its source and its owner; none returns a made-up value. Besides them:
 //  - copies of pure helpers C7.3a's code calls on every path (point, toWorld, toLocal of C7.1's range; hostile of C7.3b's), to be
 //    replaced by their owners' on the join;
-//  - honest reads of fields the census never saw (so no C# field holds them): absent in every recorded world, falsy as JS reads them;
+//  - reads of fields the census once lacked (E4a typed them), truthy as JS reads them;
 //  - CensusGap, for a write or read of a field the census has no place for: it throws.
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -60,31 +60,31 @@ namespace Hacs.Sim.Physics
         /// <summary>hostile(first, second) (physics.js:3991, C7.3b): of different corners, neither grey.</summary>
         public static bool Hostile(Fighter first, Fighter second) => first.Corner != second.Corner && first.Corner != "grey" && second.Corner != "grey";
 
-        // ---- Honest reads of fields the census never saw (absent: falsy) ----
+        // ---- Reads of fields the census once lacked (E4a typed them), truthy as JS reads them ----
 
-        /// <summary>`fighter.intent.check` (physics.js:4160): never seen.</summary>
-        public static bool IntentCheck(Fighter fighter) => false;
+        /// <summary>`fighter.intent.check` (physics.js:4160).</summary>
+        public static bool IntentCheck(Fighter fighter) => fighter.Intent.Check == true;
 
-        /// <summary>`world.ear` (the audio log's listener, physics.js:4205, :5216): never set in a simulated world.</summary>
-        public static bool Ear(World world) => false;
+        /// <summary>`world.ear` (the audio log's listener, physics.js:4205, :5216).</summary>
+        public static bool Ear(World world) => world.Ear != null;
 
-        /// <summary>`world.stage` (physics.js:5451, :5852): never seen.</summary>
-        public static bool Stage(World world) => false;
+        /// <summary>`world.stage` (physics.js:5451, :5852).</summary>
+        public static bool Stage(World world) => world.Stage != null;
 
-        /// <summary>`fighter.walking` (physics.js:5492): never seen.</summary>
-        public static bool Walking(Fighter fighter) => false;
+        /// <summary>`fighter.walking` (physics.js:5492).</summary>
+        public static bool Walking(Fighter fighter) => fighter.Walking == true;
 
-        /// <summary>`fighter.mired?.byWater` (physics.js:5572): never seen.</summary>
-        public static bool MiredByWater(Fighter fighter) => false;
+        /// <summary>`fighter.mired?.byWater` (physics.js:5572).</summary>
+        public static bool MiredByWater(Fighter fighter) => fighter.Mired?.ByWater == true;
 
-        /// <summary>`fighter.brokenOpen` (physics.js:6396): never seen (0).</summary>
-        public static double BrokenOpen(Fighter fighter) => 0;
+        /// <summary>`fighter.brokenOpen` (physics.js:6396), 0 where undefined (read only as `> 0`).</summary>
+        public static double BrokenOpen(Fighter fighter) => fighter.BrokenOpen ?? 0;
 
-        /// <summary>`fighter.diveRoll` (physics.js:6446, :6485): never seen.</summary>
-        public static bool DiveRolling(Fighter fighter) => false;
+        /// <summary>`fighter.diveRoll` (physics.js:6446, :6485), truthy.</summary>
+        public static bool DiveRolling(Fighter fighter) => fighter.DiveRoll != null;
 
-        /// <summary>`fighter?.mount?.spec?.legs` (a robot dog, robotdogs.js; physics.js:4657, :4674): the census's horse spec has no `legs`.</summary>
-        public static bool RobotMount(Fighter fighter) => false;
+        /// <summary>`fighter?.mount?.spec?.legs` (a robot dog, robotdogs.js; physics.js:4657, :4674): a horse's breed has no `legs`.</summary>
+        public static bool RobotMount(Fighter fighter) => (fighter?.Mount?.Spec as RobotDog)?.Legs != null;
 
         // ---- Module constants of tables the world does not reach yet ----
 

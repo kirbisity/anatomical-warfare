@@ -5,7 +5,7 @@
 // (finisherPress, bladeStrike, thrustBodyShare, armsPaced, bodyPace, strikeLiveUntil, edgeAlongPart, edgeSlant).
 //
 // A man cut in two: fighter.trunkCut and fighter.halves (trunkHalf's `Object.create(defender)`, a prototype the snapshot cannot write:
-// simsnapshot.js throws on it) and a severed entry's `trunk` are census gaps. severTrunk throws CensusGap at its first write; stepHalves at
+// simsnapshot.js throws on it) are census gaps (E4a typed a severed entry's `trunk`). severTrunk throws CensusGap at its first write; stepHalves at
 // any halves; trunkHalf and halfPoints, reached only past those, are not ported (needs/c7-4b.md).
 using System.Collections.Generic;
 using Hacs.Sim.Body;
@@ -410,11 +410,18 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>
-        /// physics.js:10065 severTrunk(world, defender, section, event, bladeVelocity): cut through the trunk. Its first write is a severed entry
-        /// with `trunk: true`, a key the census never saw (and fighter.trunkCut, fighter.halves after it): thrown there.
+        /// physics.js:10065 severTrunk(world, defender, section, event, bladeVelocity): cut through the trunk. E4a typed its severed entry's
+        /// `trunk`: that write and the unhorsing run; fighter.trunkCut and fighter.halves (trunkHalf's prototypes of him) are still untyped
+        /// (JsValue, only ever undefined in the census), so the trunkCut write throws. (trunkSides, between them, is pure: thrown before it.)
         /// </summary>
-        internal static void SeverTrunk(World world, Fighter defender, CutWhere section, SimEvent simEvent, double[] bladeVelocity) =>
-            WoundsPending.CensusGap("fighter.severed[].trunk", "physics.js:10067 severTrunk");
+        internal static void SeverTrunk(World world, Fighter defender, CutWhere section, SimEvent simEvent, double[] bladeVelocity)
+        {
+            if (defender.Severed == null) defender.Severed = new List<Severed>();
+            defender.Severed.Add(new Severed { Joint = section.Joint, Side = "", Trunk = true });
+            // Out of the saddle first: a part of him is no rider (physics/mounted.js).
+            if (defender.Mount != null) Mounted.Unhorse(world, defender, "cut from the saddle", false);
+            WoundsPending.CensusGap("fighter.trunkCut, fighter.halves", "physics.js:10071 severTrunk");
+        }
 
         /// <summary>
         /// physics.js:10101 stepHalves(world, fighter, h, time): the two parts of a man cut through the trunk, each stepped as a limp body. Halves

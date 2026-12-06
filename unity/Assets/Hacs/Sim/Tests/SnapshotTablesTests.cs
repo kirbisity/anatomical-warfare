@@ -144,40 +144,64 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// E3 review: gearTraits' cover.arms is the arm slot piece's table (outfits.js:4472), its pieces ARMOR_KINDS' data nodes (ArmSides.L/R),
-        /// which no row holds: the writer put {} for each, and the record then failed to load with no place named. The codec refuses them,
-        /// naming the place, both ways: saving a world that holds one (as a world and as a probe record), and loading a record that holds one
-        /// as that writer wrote it. Writing the pieces is later work.
+        /// E4a (E3 review's repro): gearTraits' cover.arms is the arm slot piece's table (outfits.js:4472), its sides ARMOR_KINDS' own lists of
+        /// pieces or a lone piece in a new array (outfits.js:3974 tableSide). Saved, each table node is written as the JSON it is and listed at
+        /// its path (`armourkinds.js:ARMOR_KINDS...`), a made array not; one JS object at two paths of the table (MAIL, in a mailed kit's upper
+        /// arm and forearm) is one row, listed at the path the JS record lists it at (TableAliases). Loaded with the Tables, each listed row is
+        /// the Tables' node itself; without, a node made from the row; either way it saves back byte for byte, and coverage reads a loaded
+        /// table as the one made in code.
         /// </summary>
         [Test]
-        public void ACoverArmsTableIsRefusedNamingThePlaceBothWays()
+        public void ACoverArmsTableRoundTripsByTheTablesIdentity()
         {
-            var codec = new SnapshotCodec(T);
-            World world = codec.LoadProbe(Duel("000-before-begin.json"));
-            ArmTable table = Outfits.ArmPieceOf(T, world.Memo, "footman", 0).Table;
-            Assert.That(table.UpperArm?.L, Is.Not.Null.And.Not.Empty, "the footman's design 0 has upper-arm pieces");
-            world.Fighters[0].Body.Gear.Cover.Arms = table;
-            const string refused = "snapshot: world.fighters[0].body.gear.cover.arms.upperArm: ArmSides.L holds DataNode[], not snapshot-bindable";
-            Assert.That(Assert.Throws<InvalidOperationException>(() => codec.SaveProbe(world, Lifetime.Step)).Message, Does.StartWith(refused));
-            Assert.That(Assert.Throws<InvalidOperationException>(() => codec.Save(world)).Message, Does.StartWith(refused));
-            // With no pieces at all the table still cannot be made back from its row, so it is not written either.
-            world.Fighters[0].Body.Gear.Cover.Arms = new ArmTable(null, null, null);
-            const string unmakeable = "snapshot: world.fighters[0].body.gear.cover.arms: ArmTable has no parameterless constructor: the codec cannot make one from a row (not snapshot-loadable)";
-            Assert.That(Assert.Throws<InvalidOperationException>(() => codec.SaveProbe(world, Lifetime.Step)).Message, Is.EqualTo(unmakeable));
+            // The footman's sides are lone steel pieces, each in a new array; the templar's lone mailed pieces, MAIL in the upper arm's and the
+            // forearm's (one JS object); Saladin's kazaghand's a list of pieces, the table's own array.
+            string[] kits = { "footman", "templar", "saladin" };
+            for (int k = 0; k < kits.Length; k++)
+            {
+                var codec = new SnapshotCodec(T);
+                World world = codec.LoadProbe(Duel("000-before-begin.json"));
+                ArmTable table = Outfits.ArmPieceOf(T, world.Memo, kits[k], 0).Table;
+                Assert.That(table.UpperArm?.L, Is.Not.Null, kits[k] + "'s design 0 has upper-arm pieces");
+                world.Fighters[0].Body.Gear.Cover.Arms = table;
+                SnapshotDoc saved = codec.SaveProbe(world, Lifetime.Step);
+                string text = saved.ToJson();
+                SnapshotRow root = saved.Rows[saved.Root];
+                List<SnapshotValue> listed = saved.Rows[root.Values[root.Keys.IndexOf("tables")].Row].Values;
+                var armour = new List<string>();
+                for (int i = 1; i < listed.Count; i += 2) if (listed[i].Text.StartsWith("armourkinds.js:", StringComparison.Ordinal)) armour.Add(listed[i].Text);
+                Assert.That(armour, Is.Not.Empty, kits[k] + ": the pieces are listed as ARMOR_KINDS' own");
+                Assert.That(new HashSet<string>(armour).Count, Is.EqualTo(armour.Count), kits[k] + ": one row per JS object");
 
-            // The record with cover.arms as the writer wrote it before: { upperArm: { l: [{}], r: null }, forearm: null }.
-            SnapshotDoc doc = Duel("000-before-begin.json");
-            int piece = Add(doc, new SnapshotRow { Kind = SnapshotRowKind.Object, Keys = new List<string>() });
-            var list = new SnapshotRow { Kind = SnapshotRowKind.Array };
-            list.Values.Add(SnapshotValue.Ref(piece));
-            int pieces = Add(doc, list);
-            int sides = Add(doc, ObjectRow(("l", SnapshotValue.Ref(pieces)), ("r", SnapshotValue.Null)));
-            int arms = Add(doc, ObjectRow(("upperArm", SnapshotValue.Ref(sides)), ("forearm", SnapshotValue.Null)));
-            SnapshotRow cover = RowAt(doc, 0, "world", "fighters", null, "body", "gear", "cover");
-            Assert.That(cover.Keys, Does.Not.Contain("arms"));
-            cover.Keys.Add("arms");
-            cover.Values.Add(SnapshotValue.Ref(arms));
-            Assert.That(Assert.Throws<FormatException>(() => new SnapshotCodec(T).LoadProbe(doc)).Message, Is.EqualTo(unmakeable));
+                var withTables = new SnapshotCodec(T);
+                World bound = withTables.LoadProbe(SnapshotDoc.Parse(text));
+                ArmTable back = bound.Fighters[0].Body.Gear.Cover.Arms;
+                Assert.That(back, Is.Not.SameAs(table), "the table is made (armPieceOf's own object, a memo's)");
+                Assert.That(back.UpperArm.L.Path == null, Is.EqualTo(table.UpperArm.L.Path == null), kits[k] + ": a node of the Tables where the made table holds one, else a made one");
+                Assert.That(back.UpperArm.L.Path == null, Is.EqualTo(kits[k] != "saladin"));
+                if (kits[k] == "saladin") Assert.That(back.UpperArm.L, Is.SameAs(table.UpperArm.L), "ARMOR_KINDS.kazaghand's own list itself");
+                // (The C# tree holds a MAIL node in each piece: one row, as the source's one object; read by content only.)
+                if (kits[k] == "templar") Assert.That(armour, Does.Contain("armourkinds.js:MAIL"), "MAIL listed once, at the JS record's path");
+                Assert.That(withTables.SaveProbe(bound, Lifetime.Step).ToJson(), Is.EqualTo(text), kits[k] + ": saved again with the Tables");
+                var without = new SnapshotCodec();
+                World fresh = without.LoadProbe(SnapshotDoc.Parse(text));
+                Assert.That(without.SaveProbe(fresh, Lifetime.Step).ToJson(), Is.EqualTo(text), kits[k] + ": saved again without");
+                for (int side = 0; side < 2; side++)
+                {
+                    var options = new Armour.CoverOptions { Side = side == 0 ? "l" : "r", Arms = back.Sleeves };
+                    var made = new Armour.CoverOptions { Side = options.Side, Arms = table.Sleeves };
+                    Assert.That(Pieces(Armour.Coverage.CoverageOf(T, "mail", options)), Is.EqualTo(Pieces(Armour.Coverage.CoverageOf(T, "mail", made))), kits[k] + ": a loaded table covers as the made one");
+                }
+            }
+        }
+
+        /// <summary>A cover's arm pieces as text: `slot from-to material` each.</summary>
+        private static List<string> Pieces(Armour.ArmourCover cover)
+        {
+            var all = new List<string>();
+            foreach (Armour.CoverPiece piece in cover.UpperArm) all.Add("upperArm " + piece.From + "-" + piece.To + " " + piece.Material); // js-for-of
+            foreach (Armour.CoverPiece piece in cover.Forearm) all.Add("forearm " + piece.From + "-" + piece.To + " " + piece.Material); // js-for-of
+            return all;
         }
 
         /// <summary>

@@ -95,7 +95,7 @@ namespace Hacs.Sim.Physics
             if (haft) punch.HaftHits.Add(defender.Id);
             else punch.Hits.Add(JsValue.Of(defender.Id));
             // On a curved helmet a blow not square to it skids. (An execution's point put to the sights; his neck is under the helmet's rim.)
-            bool zoned = WoundsPending.FinisherZone(punch.Finisher) != null && capsule.Key == "head";
+            bool zoned = !string.IsNullOrEmpty(WoundsPending.FinisherZone(punch.Finisher)) && capsule.Key == "head";
             (double Share, double Twist) glance = zoned || capsule.Neck == true ? (1.0, 1.0) : WoundsPending.HelmetGlance(world, defender, capsule, relative, closing);
             // (A finisher's point is driven down with his weight: never slower than `finisher.drive` m/s.)
             double goingIn = Js.Max(closing, punch.Finisher?.Drive ?? 0) * glance.Share * (onThrough ? punch.Through.Keep : 1);
@@ -119,12 +119,10 @@ namespace Hacs.Sim.Physics
                 bool big = WoundsPending.BigDeflect(defender, world.Time);
                 var deflect = new SimEvent
                 {
-                    Time = world.Time, Kind = "deflect", Fighter = defender.Id, ByPlayer = Truthy(defender.Player), Attacker = attacker.Id, Punch = punch.TypeValue, Weapon = defender.Weapon.Kind,
+                    Time = world.Time, Kind = "deflect", Fighter = defender.Id, ByPlayer = defender.Player == true, Attacker = attacker.Id, Punch = punch.TypeValue, Weapon = defender.Weapon.Kind,
                     Point = closest.OnFirst, Normal = normal, Impulse = impulse, Energy = energy, Parts = new List<string> { "blade", WoundsPending.WeaponPart(weapon, distance) }, Slide = relative,
-                    Effects = new List<string> { "deflected with the " + defender.Weapon.Spec.Label.ToLowerInvariant() },
+                    Assisted = true, Effects = new List<string> { "deflected with the " + defender.Weapon.Spec.Label.ToLowerInvariant() },
                 };
-                // (`assisted: true`, between `slide` and `effects`: a key the census never saw.)
-                WoundsPending.CensusGap("event.assisted", "physics.js:10479 registerWeaponImpact's assisted deflect");
                 world.PendingImpulses.Add(new Impulse { Fighter = attacker, Shares = new List<double[]> { new double[] { main, 1 }, Share(t, weapon.Main + "Elbow", 0.5) }, Direction = normal, ImpulseValue = impulse });
                 Reel(world, attacker, energy, deflect);
                 if (big) ThrowDownOpen(world, attacker, deflect);
@@ -263,7 +261,7 @@ namespace Hacs.Sim.Physics
             var simEvent = new SimEvent
             {
                 Time = world.Time, Kind = blocked ? "blocked" : "landed", Attacker = attacker.Id, Defender = defender.Id, Weapon = weapon.Kind, Mode = spec.Mode,
-                Off = weapon == attacker.OffWeapon ? true : (bool?)null, Riposte = attacker.Punch != null && Truthy(attacker.Punch.Riposte) ? attacker.Punch.Riposte : JsValue.Undefined,
+                Off = weapon == attacker.OffWeapon ? true : (bool?)null, Riposte = attacker.Punch != null && attacker.Punch.Riposte == true ? true : (bool?)null,
                 Punch = punch.TypeValue, Target = JsValue.Of(capsule.Key), Neck = capsule.Neck == true ? true : (bool?)null, Speed = closing, Impulse = impulse, Force = peakForce, HeadDeltaV = 0, Effects = new List<string>(),
                 Point = contactPoint, Normal = normal, Edge = new[] { weapon.Dir[0], weapon.Dir[1], weapon.Dir[2] }, Travel = relative, Harm = bluntShare, Cut = cut, Pierce = pierce, PointJoules = pointJoules,
                 PointGoes = pointGoes, Energy = energy, Along = JsValue.Of(along), At = closest.S, StrikeMass = strikeMass, BluntMix = mix.Blunt, Slice = slice == 1 ? (double?)null : slice,
@@ -652,7 +650,7 @@ namespace Hacs.Sim.Physics
                 punch.Stopped = true;
                 if (punch.T < N(spec.ExtendUntil)) punch.T = N(spec.ExtendUntil);
             }
-            else punch.Drove = JsValue.Of(true);
+            else punch.Drove = true;
             // A block that has met its blow is done: the shield is drawn back to the guard, not pressed after the blade.
             if (defender.Defence?.Name == "shieldBlock") defender.Defence = null;
             List<double[]> recoil = striker.Weapon != null

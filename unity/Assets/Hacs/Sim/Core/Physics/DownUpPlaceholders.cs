@@ -92,8 +92,8 @@ namespace Hacs.Sim.Physics
 
         // ---- census gaps (needs/c7-5a.md): keys with no field ----
 
-        /// <summary>`world.ear` (audio/log.js:215): no field (the census never saw one: no corpus fight listens), undefined in every state.</summary>
-        internal static bool HasEar(World world) => false;
+        /// <summary>`world.ear` (audio/log.js:215): a world being listened to.</summary>
+        internal static bool HasEar(World world) => world.Ear != null;
 
         /// <summary>A write of a key the census never saw: thrown until E4 generates its field.</summary>
         internal static System.Exception CensusGap(string path, string site) => new NotPortedException(site + " sets " + path + ", which has no field (census need, E4)");

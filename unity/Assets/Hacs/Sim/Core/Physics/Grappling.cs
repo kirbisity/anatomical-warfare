@@ -97,10 +97,11 @@ namespace Hacs.Sim.Physics
             return Js.Max(spec.Least, Js.Min(spec.Most, 1 + spec.Leverage * GrappleOver(t, fighter, other)));
         }
 
-        /// <summary>`fighter.clinch.art` (weaponarts.js:298): no field (census gap), undefined in every state.</summary>
+        /// <summary>`fighter.clinch.art` (weaponarts.js:298): no field (E4a's census has none), undefined in every state.</summary>
         private static JsValue ClinchArt(Clinch clinch) => JsValue.Undefined;
 
-        private static bool Locked(Sided<bool> locked, string side) => locked != null && (side == "l" ? locked.L : locked.R);
+        /// <summary>`locked?.[side]` (true, or undefined: a hand not yet locked).</summary>
+        private static bool Locked(OrderedMap<string, bool> locked, string side) => locked != null && locked.TryGetValue(side, out bool held) && held;
 
         /// <summary>`(fighter.clinch.hands ?? ['l', 'r'])[h]`.</summary>
         private static string HandAt(List<string> hands, int h) => hands != null ? hands[h] : h == 0 ? "l" : "r";
@@ -121,8 +122,7 @@ namespace Hacs.Sim.Physics
             if (JsTruth.Of(art) && target.State == "up" && AllLocked(fighter.Clinch))
                 throw CensusGap("fighter.clinch.art", "grappling.js:42 holdClinch");
             // Holding him, a body with the jaws for it bites (biteOf).
-            Sided<bool> anyLocked = fighter.Clinch.Locked;
-            if (anyLocked != null && (anyLocked.L || anyLocked.R)) BiteWhileHolding(world, fighter, target, fighter.Clinch);
+            if (AnyLocked(fighter.Clinch.Locked)) BiteWhileHolding(world, fighter, target, fighter.Clinch);
             // Holding him by the collar and the sleeve, a judoka turns in for the throw over his shoulder (`shoulderThrow`).
             StyleShoulderThrow shoulder = style?.ShoulderThrow;
             if (shoulder != null && Locked(fighter.Clinch.Locked, "l") && Locked(fighter.Clinch.Locked, "r") && fighter.Clinch.T > (shoulder.After ?? double.NaN)
@@ -155,14 +155,10 @@ namespace Hacs.Sim.Physics
                 double[] offset = V3.Sub(Point(fighter.X, hand), neck);
                 double distance = V3.Length(offset);
                 // The hands reach the neck under their own muscles; the grip takes hold only once they get there.
-                Sided<bool> locked = fighter.Clinch.Locked ??= new Sided<bool>();
-                if (!(side == "l" ? locked.L : locked.R))
+                OrderedMap<string, bool> locked = fighter.Clinch.Locked ??= new OrderedMap<string, bool>(true);
+                if (!Locked(locked, side))
                 {
-                    if (distance < clinchSpec.LockDistance * 1.5)
-                    {
-                        if (side == "l") locked.L = true;
-                        else locked.R = true;
-                    }
+                    if (distance < clinchSpec.LockDistance * 1.5) locked[side] = true;
                     else if (fighter.Clinch.T > clinchSpec.ReachSeconds)
                     {
                         fighter.Clinch = null;
@@ -186,6 +182,14 @@ namespace Hacs.Sim.Physics
                     target.X[held.Index * 3 + axis] += correction[axis] * (wNeck / total);
                 }
             }
+        }
+
+        /// <summary>`Object.values(fighter.clinch.locked ?? {}).some(Boolean)`.</summary>
+        private static bool AnyLocked(OrderedMap<string, bool> locked)
+        {
+            if (locked == null) return false;
+            foreach (KeyValuePair<string, bool> entry in locked) if (entry.Value) return true; // js-for-of: `Object.values(locked).some(Boolean)`
+            return false;
         }
 
         /// <summary>`(fighter.clinch.hands ?? ['l', 'r']).every((side) => fighter.clinch.locked?.[side])`.</summary>
@@ -241,12 +245,15 @@ namespace Hacs.Sim.Physics
             Bite(world, fighter, target, spec);
         }
 
-        /// <summary>grappling.js:130 biteWhileHolding, holding him in a clinch: `clinch.biteAt` has no field (census gap), so its first set throws.</summary>
+        /// <summary>grappling.js:130 biteWhileHolding, holding him in a clinch.</summary>
         private static void BiteWhileHolding(World world, Fighter fighter, Fighter target, Clinch hold)
         {
             BiteSpec spec = BiteOf(world.Tables, fighter);
             if (spec == null) return;
-            throw CensusGap("fighter.clinch.biteAt", "grappling.js:133 biteWhileHolding");
+            hold.BiteAt ??= world.Time + (spec.First ?? double.NaN);
+            if (world.Time < hold.BiteAt) return;
+            hold.BiteAt = world.Time + (spec.Every ?? double.NaN);
+            Bite(world, fighter, target, spec);
         }
 
         /// <summary>
@@ -577,8 +584,8 @@ namespace Hacs.Sim.Physics
             return JsMath.Hypot(a[0] - b[0], a[2] - b[2]) <= t.Config.World.Takedown.From;
         }
 
-        /// <summary>`fighter.rush.shoot` (physics.js:3283): no field (census gap), undefined in every state.</summary>
-        internal static double? RushShoot(Rush rush) => null;
+        /// <summary>`fighter.rush.shoot` (physics.js:3283).</summary>
+        internal static double? RushShoot(Rush rush) => rush.Shoot;
 
         /// <summary>
         /// grappling.js:412 shootStep (the Shoots phase, physics.js:5157): a shot at the legs going in, each substep: once at his hips it is

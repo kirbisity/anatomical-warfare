@@ -70,42 +70,36 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>physics.js:8615 shoulderCapsule: the breadth of a man's shoulders as a capsule, joint to joint, as thick as the deltoid over them (kept with his capsules).</summary>
-        private static Shoulders ShoulderCapsule(Fighter fighter)
+        private static CapsuleCacheList ShoulderCapsule(Fighter fighter)
         {
             CapsuleCache cache = fighter.CapsuleCache;
-            if (cache.Shoulders == null) cache.Shoulders = new Shoulders { Key = "shoulders", A = P.LShoulder, B = P.RShoulder, Radius = fighter.Body.Segments["lUpperArm"].SkinRadius };
+            if (cache.Shoulders == null) cache.Shoulders = new CapsuleCacheList { Key = "shoulders", A = P.LShoulder, B = P.RShoulder, Radius = fighter.Body.Segments["lUpperArm"].SkinRadius };
             return cache.Shoulders;
         }
 
         /// <summary>
-        /// A part pushApart meets: one of his capsules (CapsuleCacheList), or his shoulders' (Shoulders, the census's own kind for
-        /// the same `{ key, a, b, radius }` shape without the optional keys). The source reads both alike; this reads either.
+        /// A part pushApart meets: one of his capsules, or his shoulders' (the same kind, CapsuleCacheList, `{ key, a, b, radius }` without the
+        /// optional keys: E4a). The source reads both alike.
         /// </summary>
         private readonly struct BodyCapsule
         {
             public readonly CapsuleCacheList Capsule;
-            public readonly Shoulders Shoulders;
-            public BodyCapsule(CapsuleCacheList capsule, Shoulders shoulders) { Capsule = capsule; Shoulders = shoulders; }
-            public bool Missing => Capsule == null && Shoulders == null;
-            public int A => Capsule != null ? (int)Capsule.A : (int)Shoulders.A;
-            public int B => Capsule != null ? (int)Capsule.B : (int)Shoulders.B;
-            public double Radius => Capsule != null ? Capsule.Radius : Shoulders.Radius;
+            public BodyCapsule(CapsuleCacheList capsule) { Capsule = capsule; }
+            public bool Missing => Capsule == null;
+            public int A => (int)Capsule.A;
+            public int B => (int)Capsule.B;
+            public double Radius => Capsule.Radius;
         }
 
         private static BodyCapsule PartOf(Fighter fighter, OrderedMap<string, CapsuleCacheList> byKey, string key)
         {
-            if (key == "shoulders") return new BodyCapsule(null, ShoulderCapsule(fighter));
-            return new BodyCapsule(byKey.TryGetValue(key, out CapsuleCacheList capsule) ? capsule : null, null);
+            if (key == "shoulders") return new BodyCapsule(ShoulderCapsule(fighter));
+            return new BodyCapsule(byKey.TryGetValue(key, out CapsuleCacheList capsule) ? capsule : null);
         }
 
-        private static void WriteCapsuleEnds(double[] into, int at, Fighter fighter, in BodyCapsule part)
-        {
-            if (part.Capsule != null) WriteCapsuleEnds(into, at, fighter, part.Capsule);
-            else WriteCapsuleEnds(into, at, fighter, part.Shoulders);
-        }
+        private static void WriteCapsuleEnds(double[] into, int at, Fighter fighter, in BodyCapsule part) => WriteCapsuleEnds(into, at, fighter, part.Capsule);
 
-        private static double[][] CapsuleEnds(Fighter fighter, in BodyCapsule part) =>
-            part.Capsule != null ? Capsules.CapsuleEnds(fighter, part.Capsule) : Capsules.CapsuleEnds(fighter, part.Shoulders);
+        private static double[][] CapsuleEnds(Fighter fighter, in BodyCapsule part) => Capsules.CapsuleEnds(fighter, part.Capsule);
 
         /// <summary>
         /// physics.js:8621 pushApart. Bodies meet: trunks, shoulders and heads cannot overlap. The push is shared by inverse mass,
@@ -231,7 +225,7 @@ namespace Hacs.Sim.Physics
             CfgWorld cfg = W(world);
             CfgWorldTrod spec = cfg.Trod;
             if (walker.State != "up" || walker.Crawling == true || walker.Mount != null || walker.Air == true || !Footing.LyingLow(world.Tables.Config, lying) || lying.Mount != null) return;
-            if (world.Fighters.Count > cfg.Tiers.Full && !Truthy(walker.Player) && !Truthy(lying.Player)) return;
+            if (world.Fighters.Count > cfg.Tiers.Full && walker.Player != true && lying.Player != true) return;
             if (RunsUnder(world, walker) || RunsUnder(world, lying)) return;
             string key = "trod:" + Js.NumberToString(walker.Id) + ":" + Js.NumberToString(lying.Id);
             if (world.Bumps == null) world.Bumps = new OrderedMap<string, double>();

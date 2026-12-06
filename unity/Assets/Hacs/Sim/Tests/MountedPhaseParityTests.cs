@@ -131,24 +131,17 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// Mounted.Seams.cs reads a robot dog's keys (and world.ear, arena.ride, weapon.turret) as constants, and AddWound throws on lHind, because
-        /// the census types have no field for them: every world the codec can load has them undefined. Once a generated type gains one of these
-        /// keys the constant is wrong; this fails then, naming the key, so the accessor is replaced by a read of the new field.
+        /// Mounted.Seams.cs reads `world.arena.ride` as a constant because the census' Arena has no field for it: every world the codec can load
+        /// has it undefined. Once the generated Arena gains the key the constant is wrong; this fails then, naming the key, so the accessor is
+        /// replaced by a read of the new field. (The E4a merge: a robot dog's keys, world.ear, weapon.turret, a leg's `severed` and the wounds by
+        /// key are typed now; this fired for them and their accessors read the fields.)
         /// </summary>
         [Test]
         public void TheCensusAccessorsHoldOnlyWhileTheCensusLacksTheirKeys()
         {
             var absent = new (Type Type, string[] Keys)[]
             {
-                (typeof(Spec), new[] { "robot", "machine", "level", "legs", "yawAccel", "stance", "harm" }),
-                (typeof(World), new[] { "ear" }),
-                (typeof(Horse), new[] { "air", "lift", "kick", "severed", "severedDebris", "clearance", "jumpReadyAt" }),
-                (typeof(Shape), new[] { "strideMost" }),
-                (typeof(Leg), new[] { "bend" }),
-                (typeof(LFore), new[] { "severed" }),
-                (typeof(Weapon), new[] { "turret" }),
                 (typeof(Arena), new[] { "ride" }),
-                (typeof(Wounds), new[] { "lHind" }),
             };
             var found = new List<string>();
             for (int t = 0; t < absent.Length; t++)
@@ -161,7 +154,7 @@ namespace Hacs.Sim.Tests
                     if (Array.IndexOf(absent[t].Keys, key) >= 0) found.Add(absent[t].Type.Name + "." + key);
                 }
             }
-            Assert.That(found, Is.Empty, "the census now has these keys: replace their constant accessors in Mounted.Seams.cs (and AddWound's lHind)");
+            Assert.That(found, Is.Empty, "the census now has these keys: replace their constant accessors in Mounted.Seams.cs");
         }
 
         /// <summary>Every pair the index lists has both records, and the fixtures stay small.</summary>

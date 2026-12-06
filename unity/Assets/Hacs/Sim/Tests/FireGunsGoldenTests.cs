@@ -98,6 +98,14 @@ namespace Hacs.Sim.Tests
             throw new FormatException(n.Path + ": not a value these fields hold");
         }
 
+        /// <summary>A record the golden holds as `true` (the JS test's truthy stand-in for one) or nullish: an empty one of the census type, or none.</summary>
+        private static R Held<R>(DataNode n) where R : class, new()
+        {
+            if (IsNullish(n)) return null;
+            if (n.IsBool && n.Bool()) return new R();
+            throw new FormatException(n.Path + ": not a value these fields hold");
+        }
+
         private static void Nullish(object actual, DataNode expected, string where)
         {
             Assert.That(IsNullish(expected), Is.True, where + ": the JS has a value");
@@ -137,12 +145,12 @@ namespace Hacs.Sim.Tests
                     case "root": f.Root = Vec(v); break;
                     case "style": f.Style = v.Text(); break;
                     case "mount": f.Mount = new Horse { State = v["state"].Text() }; break;
-                    case "player": f.Player = JsOf(v); break;
-                    case "climbing": f.Climbing = JsOf(v); break;
-                    case "caught": f.Caught = JsOf(v); break;
+                    case "player": f.Player = OptBool(v); break;
+                    case "climbing": f.Climbing = Held<LadderClimb>(v); break;
+                    case "caught": f.Caught = Held<BrushHold>(v); break;
                     case "holding": f.Holding = JsOf(v); break;
-                    case "netted": f.Netted = JsOf(v); break;
-                    case "gunCrew": f.GunCrew = JsOf(v); break;
+                    case "netted": f.Netted = Held<Netted>(v); break;
+                    case "gunCrew": f.GunCrew = OptD(v); break;
                     case "clinch": Assert.That(v.Count, Is.EqualTo(0), v.Path); f.Clinch = new Clinch(); break;
                     case "pin": Assert.That(v.Count, Is.EqualTo(0), v.Path); f.Pin = new Pin(); break;
                     case "finisher": Assert.That(v.Count, Is.EqualTo(0), v.Path); f.Finisher = new Finisher(); break;
@@ -457,13 +465,13 @@ namespace Hacs.Sim.Tests
                 DataNode crew = cases[i]["gunCrew"];
                 for (int id = 0; id < crew.Count; id++)
                 {
-                    JsValue got = world.Fighters[id].GunCrew;
+                    double? got = world.Fighters[id].GunCrew;
                     string at = "case " + i + " fighter " + id + " gunCrew";
-                    if (IsUndefined(crew[id])) Assert.That(got.Kind, Is.EqualTo(JsKind.Undefined), at);
+                    if (IsUndefined(crew[id])) Assert.That(got, Is.Null, at);
                     else
                     {
-                        Assert.That(got.Kind, Is.EqualTo(JsKind.Number), at);
-                        Exact(got.Number, crew[id], at);
+                        Assert.That(got, Is.Not.Null, at);
+                        Exact(got.Value, crew[id], at);
                     }
                 }
             }
@@ -507,7 +515,7 @@ namespace Hacs.Sim.Tests
             Exact(p.Arc, e["arc"], where + ".arc");
             Close(p.Bearing, e["bearing"], where + ".bearing", tally);
             Exact(p.Elevation, e["elevation"], where + ".elevation");
-            Exact(p.Crew.ToArray(), e["crew"], where + ".crew");
+            Exact(p.Crew, e["crew"], where + ".crew");
             Assert.That(p.Load, Is.EqualTo(e["load"].Text()), where + ".load");
             Assert.That(p.Corner, Is.EqualTo(e["corner"].Text()), where + ".corner");
             Exact(p.Ready, e["ready"], where + ".ready");
@@ -535,7 +543,7 @@ namespace Hacs.Sim.Tests
             DataNode posts = Golden["postOf"];
             for (int i = 0; i < posts.Count; i++)
             {
-                var piece = new GunPiece { At = new double[] { 3, -2 }, Bearing = D(posts[i]["bearing"]), Crew = new List<double> { 4, 7, 1, 9, 3 } };
+                var piece = new GunPiece { At = new double[] { 3, -2 }, Bearing = D(posts[i]["bearing"]), Crew = new double[] { 4, 7, 1, 9, 3 } };
                 Close(Physics.Artillery.PostOf(T, piece, new Fighter { Id = posts[i]["id"].Int() }), posts[i]["out"], "postOf " + i, tally);
             }
             DataNode muzzles = Golden["gunMuzzle"];
@@ -566,10 +574,10 @@ namespace Hacs.Sim.Tests
         {
             DataNode g = Golden["gunCrewAt"];
             DataNode p = g["piece"];
-            piece = new GunPiece { At = Vec(p["at"]), Bearing = D(p["bearing"]), Crew = new List<double>(Vec(p["crew"])), Rounds = D(p["rounds"]), Ready = D(p["ready"]), Seated = p["seated"].Bool() };
+            piece = new GunPiece { At = Vec(p["at"]), Bearing = D(p["bearing"]), Crew = Vec(p["crew"]), Rounds = D(p["rounds"]), Ready = D(p["ready"]), Seated = p["seated"].Bool() };
             Assert.That(p.Count, Is.EqualTo(6), "the piece's keys read");
             var world = new World(T) { Time = D(g["time"]), Fighters = FightersFrom(g["world"]) };
-            world.Artillery = JsValue.OfObject(new ArtilleryState { Pieces = new List<GunPiece> { piece }, Balls = new List<GunBall>() });
+            world.Artillery = new ArtilleryState { Pieces = new List<GunPiece> { piece }, Balls = new List<GunBall>() };
             return world;
         }
 
@@ -594,7 +602,7 @@ namespace Hacs.Sim.Tests
                 for (int k = 0; k < asked.Length; k++) Assert.That(Physics.Artillery.AtGun(w, w.Fighters[asked[k]]), Is.EqualTo(cases[i]["out"][k].Bool()), "atGun case " + i + " man " + asked[k]);
             }
             var gunless = new World(T) { Fighters = new List<Fighter>() };
-            Assert.That(Physics.Artillery.AtGun(gunless, new Fighter { GunCrew = JsValue.Of(0) }), Is.EqualTo(Golden["atGun"]["noGun"].Bool()), "no guns in the world");
+            Assert.That(Physics.Artillery.AtGun(gunless, new Fighter { GunCrew = 0 }), Is.EqualTo(Golden["atGun"]["noGun"].Bool()), "no guns in the world");
 
             DataNode serves = Golden["serveGun"];
             var tally = new Tally();

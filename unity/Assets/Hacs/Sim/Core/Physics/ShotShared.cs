@@ -112,39 +112,39 @@ namespace Hacs.Sim.Physics
     }
 
     /// <summary>
-    /// The keys the field census never saw on the world or a fighter (needs/c7-5c-shot.md): no C# World can hold one (the codec fails on the key),
-    /// so a read is the source's undefined, and a write throws until the census types the key (E3).
+    /// The keys the field census lacked on the world or a fighter (needs/c7-5c-shot.md). E4a typed all but `world.hangFires` (no World field: a
+    /// read is the source's undefined, a write throws) and `world.stage.damp` (Stage has no `damp`: undefined).
     /// </summary>
     internal static class CensusGap
     {
-        /// <summary>`world.ear` (audio/engine.js sets it for the man played): undefined.</summary>
-        public static bool Ear(World world) => false;
+        /// <summary>`world.ear` (audio/engine.js sets it for the man played).</summary>
+        public static bool Ear(World world) => world.Ear != null;
 
-        /// <summary>`world.stage` (a level's stage, level mode: ranged.js:891, :1100, :1122): undefined.</summary>
-        public static StageView Stage(World world) => null;
+        /// <summary>`world.stage` (a level's stage, level mode: ranged.js:891, :1100, :1122), with its `damp` (no Stage field: undefined).</summary>
+        public static StageView Stage(World world) => world.Stage == null ? null : new StageView();
 
-        /// <summary>`world.nets` (net.js:22): undefined.</summary>
-        public static List<NetInFlight> Nets(World world) => null;
+        /// <summary>`world.nets` (net.js:22).</summary>
+        public static List<NetInFlight> Nets(World world) => world.Nets;
 
-        /// <summary>`world.hangFires` (ranged.js:924, :1117): undefined.</summary>
+        /// <summary>`world.hangFires` (ranged.js:924, :1117): no World field, undefined.</summary>
         public static List<HangFire> HangFires(World world) => null;
 
-        /// <summary>`fighter.supplied` (ranged.js:495): undefined.</summary>
-        public static double? Supplied(Fighter fighter) => null;
+        /// <summary>`fighter.supplied` (ranged.js:495).</summary>
+        public static double? Supplied(Fighter fighter) => fighter.Supplied;
 
-        /// <summary>`weapon.turret` (mounted.js sets a turret's cradle on the weapon; ranged.js:367, :1155): undefined.</summary>
-        public static bool Turret(Weapon weapon) => false;
+        /// <summary>`weapon.turret` (mounted.js sets a turret's cradle on the weapon; ranged.js:367, :1155), truthy.</summary>
+        public static bool Turret(Weapon weapon) => weapon.Turret != null;
 
-        /// <summary>`weapon.turretMark` (mounted.js; ranged.js:367): undefined.</summary>
-        public static double[] TurretMark(Weapon weapon) => null;
+        /// <summary>`weapon.turretMark` (mounted.js; ranged.js:367).</summary>
+        public static double[] TurretMark(Weapon weapon) => weapon.TurretMark;
 
-        /// <summary>`horse.spec.machine` (a robot's mount, robotdogs.js; ranged.js:351): the census's horse spec has no such key, undefined.</summary>
-        public static bool HorseMachine(Horse horse) => false;
+        /// <summary>`horse.spec?.machine` (a robot's mount, robotdogs.js; ranged.js:351): a horse's breed has no such key.</summary>
+        public static bool HorseMachine(Horse horse) => (horse.Spec as RobotDog)?.Machine == true;
 
         public static NotPortedException Write(string key, string source) => new NotPortedException("census: " + key + " (" + source + ") has no field until E3 types it");
     }
 
-    /// <summary>`world.stage` as ranged.js reads it (`damp`). Never made: no C# world has a stage (CensusGap.Stage).</summary>
+    /// <summary>`world.stage` as ranged.js reads it (`damp`: the census' Stage has none, so undefined).</summary>
     public sealed class StageView
     {
         public CfgWorldDamp Damp;

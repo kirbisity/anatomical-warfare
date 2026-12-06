@@ -2,26 +2,15 @@
 // (its smell, `fighter.stench`, and his standing in it, `fighter.steeped`) and the chill of the cold on his hands (`fighter.cold`).
 // Tuning: AFFLICT below. Calls into other slices' code: DownUpPlaceholders.
 //
-// Keys the census never saw (needs/c7-5a.md), read as undefined, a write throwing until E4 adds them: `fighter.nausea`,
-// `fighter.stench`, `fighter.steeped`, `fighter.coldHarm`, `fighter.body.inputs.wader`, `world.groundChill`, `fighter.cold.groundUntil`,
-// `fighter.cold.ground`. No state holds a stench or a man steeped, so stepNausea returns at its first test; stepCold runs whole until
-// the hands are numb enough to harm (`coldHarm`).
+// Keys the census once lacked (needs/c7-5a.md): E4a typed `fighter.nausea`, `fighter.stench`, `fighter.steeped`, `fighter.coldHarm`,
+// `world.groundChill`, `fighter.cold.groundUntil`, `fighter.cold.ground`; `fighter.body.inputs.wader` is still no field (BodyInputs, gen-body),
+// read as undefined.
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 using static Hacs.Sim.Physics.DownUpPlaceholders;
 
 namespace Hacs.Sim.Physics
 {
-    /// <summary>`fighter.nausea` (afflictions.js:179): `{ level, smelt, gagged, nextHeave, heaveAt }`. No field on the fighter yet (census gap).</summary>
-    public sealed class NauseaState
-    {
-        public double Level;
-        public double Smelt;
-        public bool Gagged;
-        public double? NextHeave;
-        public double HeaveAt;
-    }
-
     /// <summary>groundContact's result (afflictions.js:254): `{ share, tau, at, frozen }`.</summary>
     public sealed class ColdGround
     {
@@ -127,29 +116,29 @@ namespace Hacs.Sim.Physics
 
         private static double AfflictClamp(double value) => Js.Max(0, Js.Min(1, value));
 
-        // ---- census gaps ----
+        // ---- the census' keys (E4a typed all but `body.inputs.wader`) ----
 
-        /// <summary>`fighter.nausea`: no field (census gap), undefined in every state.</summary>
-        private static NauseaState NauseaStateOf(Fighter fighter) => null;
+        /// <summary>`fighter.nausea`.</summary>
+        private static NauseaState NauseaStateOf(Fighter fighter) => fighter.Nausea;
 
-        private static NauseaState SetNausea(Fighter fighter, NauseaState value) => throw CensusGap("fighter.nausea", "afflictions.js:179 stepNausea");
+        private static NauseaState SetNausea(Fighter fighter, NauseaState value) => fighter.Nausea = value;
 
-        /// <summary>`fighter.stench`, `fighter.steeped` (set by levelmode/level.js): no fields (census gap), undefined in every state.</summary>
-        private static double? Stench(Fighter fighter) => null;
+        /// <summary>`fighter.stench`, `fighter.steeped` (set by levelmode/level.js).</summary>
+        private static double? Stench(Fighter fighter) => fighter.Stench;
 
-        private static double? Steeped(Fighter fighter) => null;
+        private static double? Steeped(Fighter fighter) => fighter.Steeped;
 
-        /// <summary>`fighter.body.inputs.wader`: no field (census gap), undefined in every state.</summary>
+        /// <summary>`fighter.body.inputs.wader`: BodyInputs has no such key (gen-body's census), undefined in every state.</summary>
         private static bool Wader(BodyModel body) => false;
 
-        /// <summary>`world.groundChill` (a stage's): no field (census gap), undefined in every state.</summary>
-        private static bool GroundChill(World world) => false;
+        /// <summary>`world.groundChill` (a stage's), truthy.</summary>
+        private static bool GroundChill(World world) => world.GroundChill == true;
 
-        /// <summary>`fighter.cold.groundUntil`: no field (census gap), undefined in every state.</summary>
-        private static double? GroundUntil(Engine.Cold cold) => null;
+        /// <summary>`fighter.cold.groundUntil`.</summary>
+        private static double? GroundUntil(Engine.Cold cold) => cold.GroundUntil;
 
-        /// <summary>`fighter.coldHarm`: no field (census gap), undefined in every state.</summary>
-        private static double? ColdHarm(Fighter fighter) => null;
+        /// <summary>`fighter.coldHarm`.</summary>
+        private static double? ColdHarm(Fighter fighter) => fighter.ColdHarm;
 
         // ---- Nausea ----
 
@@ -252,10 +241,11 @@ namespace Hacs.Sim.Physics
             double time = world.Time;
             if (!(time < GroundUntil(cold)))
             {
-                // `cold.groundUntil = time + look`, `cold.ground = surfaceAt(...)`: no fields (census gap).
-                throw CensusGap("fighter.cold.groundUntil", "afflictions.js:247 groundContact");
+                cold.GroundUntil = time + AfflictCold.GroundLook;
+                int at = P.Pelvis * 3;
+                cold.Ground = ShotPending.SurfaceAt(world, fighter.X[at], fighter.X[at + 1], fighter.X[at + 2]);
             }
-            string ground = null; // `cold.ground`: census gap, undefined
+            string ground = cold.Ground;
             GroundKind kind = AfflictCold.GroundKindOf(AfflictCold.GroundSurface(ground) ?? ground);
             if (kind == null) return null;
             if (kind.Freezes != null && air <= AfflictCold.GroundFreezeAt) kind = AfflictCold.GroundKindOf(kind.Freezes);
@@ -336,8 +326,7 @@ namespace Hacs.Sim.Physics
                 double rate = AfflictCold.HarmRate * ((chill - AfflictCold.HarmFrom) / (1 - AfflictCold.HarmFrom)) + AfflictCold.FrostRate * Js.Max(0, AfflictCold.FrostFrom - cold.Hands);
                 // (On frozen ground the ceiling is all of him; back on his feet, what he took there is kept.)
                 cold.Harm = Js.Max(cold.Harm, Js.Min(ground != null && ground.Frozen ? AfflictCold.GroundHarmMost : AfflictCold.HarmMost, cold.Harm + rate * dt));
-                // `fighter.coldHarm = cold.harm`: no field (census gap).
-                throw CensusGap("fighter.coldHarm", "afflictions.js:322 stepCold");
+                fighter.ColdHarm = cold.Harm;
             }
         }
 

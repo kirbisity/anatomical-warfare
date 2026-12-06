@@ -112,8 +112,8 @@ namespace Hacs.Sim.Physics
 
         // ---- Census gaps: read as absent ----
 
-        /// <summary>`fighter.brokenOpen` (physics.js throwDownOpen): no field on the census's Fighter; absent reads as undefined (`undefined &gt; 0` is false).</summary>
-        private static double? BrokenOpenOf(Fighter fighter) => null;
+        /// <summary>`fighter.brokenOpen` (physics.js throwDownOpen; absent: undefined, and `undefined &gt; 0` is false).</summary>
+        private static double? BrokenOpenOf(Fighter fighter) => fighter.BrokenOpen;
 
         /// <summary>
         /// `fighter.jump.over` (physics.js:4703, startJump's `over: leap ? leap.over : undefined`): the id of the man he leaps; null where he is not in a jump or
@@ -282,7 +282,7 @@ namespace Hacs.Sim.Physics
         public static void PlanCrossing(World world, Fighter fighter, double dt, ICrossingTools tools)
         {
             // (In a jump's flight and its landing he still looks where he is going: the next body is seen from the air.)
-            if (fighter.State != FighterStates.Up || fighter.Crawling == true || FieldJs.Truthy(fighter.Climbing))
+            if (fighter.State != FighterStates.Up || fighter.Crawling == true || fighter.Climbing != null)
             {
                 fighter.Crossing = null;
                 fighter.Crossed = null;
@@ -336,11 +336,11 @@ namespace Hacs.Sim.Physics
                     else if (ahead.Height > reachNow.Rise) ahead.How = "onto";
                     else ahead.How = width <= reachNow.Span ? "step" : "pick";
                     // (The man he is in the air over is being leapt.)
-                    if (FieldJs.Truthy(fighter.Jump) && JumpOver(fighter) == ahead.Id) ahead.How = "leap";
+                    if (fighter.Jump != null && JumpOver(fighter) == ahead.Id) ahead.How = "leap";
                 }
             }
             Crossing crossing = fighter.Crossing;
-            if (crossing != null && crossing.Seen && crossing.How == "leap" && !FieldJs.Truthy(fighter.Jump)) TryLeap(world, fighter, crossing, tools);
+            if (crossing != null && crossing.Seen && crossing.How == "leap" && fighter.Jump == null) TryLeap(world, fighter, crossing, tools);
         }
 
         /// <summary>planCrossing's `for (const found of [ahead, behind])` (:265): what he knew of the same run (the same man first in it).</summary>
@@ -437,7 +437,7 @@ namespace Hacs.Sim.Physics
                 Fail(crossing, blocked);
                 return;
             }
-            if (!FieldJs.Truthy(fighter.Player) && fighter.Stamina < leap.Cost)
+            if (fighter.Player != true && fighter.Stamina < leap.Cost)
             {
                 Fail(crossing, "spent");
                 return;

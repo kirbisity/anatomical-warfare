@@ -230,8 +230,8 @@ namespace Hacs.Sim.Physics
         public static bool TableEligible(World world, Fighter fighter)
         {
             if (fighter.Mount != null && (fighter.Mount.State != "up" || HorseAirOf(fighter.Mount))) return false;
-            if (Truthy(fighter.Player) || fighter.State != FighterStates.Up || fighter.Unperceived != true || Truthy(fighter.Climbing) || Truthy(fighter.Caught) || fighter.Holding.Kind != JsKind.Undefined) return false;
-            if (fighter.Clinch != null || fighter.Pin != null || fighter.Finisher != null || Truthy(fighter.Netted) || fighter.Crawling == true || fighter.Fled == true || fighter.Dormant == true || fighter.Hidden == true || DrivenOf(fighter)) return false;
+            if (fighter.Player == true || fighter.State != FighterStates.Up || fighter.Unperceived != true || fighter.Climbing != null || fighter.Caught != null || fighter.Holding.Kind != JsKind.Undefined) return false;
+            if (fighter.Clinch != null || fighter.Pin != null || fighter.Finisher != null || fighter.Netted != null || fighter.Crawling == true || fighter.Fled == true || fighter.Dormant == true || fighter.Hidden == true || DrivenOf(fighter)) return false;
             double[] place = WatchPlace(world);
             if (place == null) return false;
             double far = FullCircleOf(world).Far;
@@ -417,22 +417,22 @@ namespace Hacs.Sim.Physics
             }
         }
 
-        // ---- the census' gaps (scratchpad needs/c7-5e-fire-guns.md): keys no World, Fighter or Horse field holds read as absent --------------
+        // ---- keys the census (needs/c7-5e-fire-guns.md; E4a typed all but `world.view.at`) ------------------------------------------------
 
-        /// <summary>`world.detailShare` (sim.js:204): no World field.</summary>
-        private static double? DetailShareOf(World world) => null;
+        /// <summary>`world.detailShare` (sim.js:204).</summary>
+        private static double? DetailShareOf(World world) => world.DetailShare;
 
-        /// <summary>`world.view?.at` (sim.js:220, main.js:1073 cameraView): no World field.</summary>
+        /// <summary>`world.view?.at` (sim.js:220, main.js:1073 cameraView): View has no `at` (the census saw eye, ahead, half), so absent.</summary>
         private static double[] ViewAtOf(World world) => null;
 
-        /// <summary>`world.view?.eye`: no World field.</summary>
-        private static double[] ViewEyeOf(World world) => null;
+        /// <summary>`world.view?.eye`.</summary>
+        private static double[] ViewEyeOf(World world) => world.View?.Eye;
 
-        /// <summary>`fighter.mount.air` (mounted.js): no Horse field.</summary>
-        private static bool HorseAirOf(Horse horse) => false;
+        /// <summary>`fighter.mount.air` (mounted.js), truthy.</summary>
+        private static bool HorseAirOf(Horse horse) => horse.Air != null;
 
-        /// <summary>`fighter.driven` (lastgate.js:535, :546): no Fighter field.</summary>
-        private static bool DrivenOf(Fighter fighter) => false;
+        /// <summary>`fighter.driven` (lastgate.js:535, :546), truthy.</summary>
+        private static bool DrivenOf(Fighter fighter) => fighter.Driven == true;
 
         // ---- placeholders: other slices' code (the lead swaps in the real calls at integration) ----------------------------------------------
 

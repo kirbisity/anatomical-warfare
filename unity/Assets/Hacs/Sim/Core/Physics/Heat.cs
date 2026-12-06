@@ -124,7 +124,7 @@ namespace Hacs.Sim.Physics
             // What he drew since the last step, less the wind knocked out of him (owed back, not spent). While he sprints (the player's
             // run mode) what he draws is the run's, and its heat is reckoned below from his speed.
             double knocked = Js.Max(0, fighter.WindDebt - heat.Debt);
-            bool runMode = JsValueRead.Truthy(fighter.RunMode);
+            bool runMode = fighter.RunMode == true;
             double drawn = runMode ? 0 : Js.Max(0, heat.Last - fighter.Stamina - knocked);
             // The armour's cost to move, on the game's scale for moving a body (WORLD.heat.loadDraw). Not in the player's sprint.
             double loadKg = kit.ArmourKg * spec.ArmourPerKg + kit.CarriedKg * spec.CarriedPerKg;

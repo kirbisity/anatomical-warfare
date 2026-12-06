@@ -1,7 +1,7 @@
-// src/physics/mounted.js:500-778 (slice C7.5b): a robot dog's jump and the turret on its back. Both run on state the census does not hold (a
-// robot's spec keys, `horse.air`, `horse.lift`, `horse.jumpReadyAt`, `horse.kick`, `weapon.turret`: E4), so every world the codec can load has
-// them undefined: what the source does then is ported (a horse has no legs for a jump; a weapon with no turret state is laid), and what would
-// write that state throws (Census). The frame functions (turretLine) are whole. See Mounted.cs for the file's plan.
+// src/physics/mounted.js:500-778 (slice C7.5b): a robot dog's jump and the turret on its back. Their state (a robot's spec keys, `horse.air`,
+// `horse.lift`, `horse.jumpReadyAt`, `horse.kick`, `weapon.turret`) E4a typed, and is read; no corpus world holds it, and what would write it
+// (the jump, the turret's laying and recoil) is not ported yet: it throws (Census). What the source does without it is ported (a horse has no
+// legs for a jump; a weapon with no turret state is laid). The frame functions (turretLine) are whole. See Mounted.cs for the file's plan.
 using System;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -10,7 +10,7 @@ namespace Hacs.Sim.Physics
 {
     /// <summary>
     /// mounted.js:510 mountJumpOf's result `{ v, stroke, push, height, reach }` (m/s, m, body weights, m, m). Kept in `horse.air.model` by a
-    /// jump, which the census does not hold (E4 types it there).
+    /// jump (E4a types that place as its own class, Model).
     /// </summary>
     public sealed class MountJumpModel
     {
@@ -53,7 +53,7 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>`horse.jumpReadyAt` (a robot's, after a landing).</summary>
-        private static double? JumpReadyAt(Horse horse) => null;
+        private static double? JumpReadyAt(Horse horse) => horse.JumpReadyAt;
 
         /// <summary>:550 mountJump: a robot dog jumps (`kind` 'up', 'leap' or 'aside', along `heading`, null: its own way). False if it cannot.</summary>
         public static bool MountJump(World world, Horse horse, string kind = "up", double? heading = null)
@@ -111,7 +111,7 @@ namespace Hacs.Sim.Physics
             throw Census("mounted.js:759 turretRecoil: weapon.turret, horse.kick");
         }
 
-        /// <summary>`weapon.turret` (stepTurret's state): the census' Weapon has none.</summary>
-        private static bool HasTurretState(Weapon weapon) => false;
+        /// <summary>`weapon.turret` (stepTurret's state), truthy.</summary>
+        private static bool HasTurretState(Weapon weapon) => weapon.Turret != null;
     }
 }

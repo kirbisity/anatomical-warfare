@@ -26,21 +26,6 @@ namespace Hacs.Sim.Physics
         public const double Screen = 0.67;
     }
 
-    /// <summary>
-    /// `fighter.caught` (brush.js:95): `{ by, blade: 'off' | 'main', along, t, stroke }`, the bearer's id, which of his blades is caught, how
-    /// far out on the brush, how long, and the bearer's own blow that caught it (or null). Held in Fighter.Caught, which the census types
-    /// JsValue (E4).
-    /// </summary>
-    [JsKeys("by,blade,along,t,stroke")]
-    public sealed class BrushHold
-    {
-        public double By;
-        public string Blade;
-        public double Along;
-        public double T;
-        public Punch Stroke;
-    }
-
     public static class Brush
     {
         // ---- Placeholders: other slices' code ----
@@ -49,22 +34,18 @@ namespace Hacs.Sim.Physics
 
         private static double[] ToLocal(Fighter fighter, double[] at) => throw new NotPortedException("physics.js:2820 toLocal (C7.1)");
 
-        // ---- State the census has not typed ----
+        // ---- The state (E4a typed it) ----
 
-        /// <summary>
-        /// `world.brushTouches` (touchesOf, :69): no field on the census's World (E4), so no world that loads has one: null (the Brushes phase's
-        /// guard, physics.js:5233, is false).
-        /// </summary>
-        public static OrderedSet<string> BrushTouchesOf(World world) => null;
+        /// <summary>`world.brushTouches` (touchesOf, :69): undefined (null) until a touch is tried (the Brushes phase's guard, physics.js:5233).</summary>
+        public static OrderedSet<string> BrushTouchesOf(World world) => world.BrushTouches;
 
-        /// <summary>touchesOf (:69): `world.brushTouches ??= new Set()`: the write needs the field (E4).</summary>
-        private static OrderedSet<string> TouchesOf(World world) => BrushTouchesOf(world) ?? throw FieldJs.Census("world.brushTouches");
+        /// <summary>touchesOf (:69): `world.brushTouches ??= new Set()`.</summary>
+        private static OrderedSet<string> TouchesOf(World world) => world.BrushTouches ??= new OrderedSet<string>();
 
         /// <summary>`fighter.caught` (null where falsy).</summary>
-        public static BrushHold CaughtOf(Fighter fighter) =>
-            !FieldJs.Truthy(fighter.Caught) ? null : fighter.Caught.Object as BrushHold ?? throw FieldJs.Census("world.fighters[].caught");
+        public static BrushHold CaughtOf(Fighter fighter) => fighter.Caught;
 
-        private static void SetCaught(Fighter fighter, BrushHold hold) => fighter.Caught = hold == null ? JsValue.Null : JsValue.OfObject(hold);
+        private static void SetCaught(Fighter fighter, BrushHold hold) => fighter.Caught = hold;
 
         /// <summary>P[`${side}Hand`].</summary>
         private static int HandOf(string side) => side == "l" ? P.LHand : side == "r" ? P.RHand : throw new System.ArgumentException("no hand on side " + side);
@@ -96,7 +77,7 @@ namespace Hacs.Sim.Physics
             }
             if (touches.Contains(key)) return;
             touches.Add(key);
-            if (FieldJs.Truthy(man.Caught) || bearer.Holding.Kind != JsKind.Undefined || man.State != FighterStates.Up || bearer.State != FighterStates.Up) return;
+            if (man.Caught != null || bearer.Holding.Kind != JsKind.Undefined || man.State != FighterStates.Up || bearer.State != FighterStates.Up) return;
             if (world.Rng.Next() >= BrushSpec.Catches * SweepShare(blade, bladeVelocity, brushVelocity)) return;
             // (`stroke`: the bearer's own blow that caught it, if it was one: it runs out in the tangle; a new one would free it.)
             SetCaught(man, new BrushHold { By = bearer.Id, Blade = blade == man.OffWeapon ? "off" : "main", Along = along, T = 0, Stroke = bearer.Punch });

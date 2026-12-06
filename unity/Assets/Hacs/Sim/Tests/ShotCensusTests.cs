@@ -11,13 +11,13 @@ namespace Hacs.Sim.Tests
     /// Slice C7.5c, the census's gaps where the shot modules write (CensusGap.Write; needs/c7-5c-shot.md): each write path, from a real
     /// probe record (Probes~/c7-5c archers step 100), stops where it stands now. When E3 types the key (or the slice in front of it lands),
     /// its test here fails: port the write then.
-    /// - spendMissile -> resupplyInLine (ranged.js:496 `fighter.supplied`): a man in his side's formation, on foot, at his last arrow: the
-    ///   census write. (A real formation path: loose and fire reach it.)
+    /// - spendMissile -> resupplyInLine (ranged.js:496 `fighter.supplied`): E4a typed it; the write runs (a real formation path: loose and
+    ///   fire reach it).
     /// - castNet (net.js:22 `world.nets`): the net leaves the hand at physics.js point (C7.1), before the push.
-    /// - The hang fire (ranged.js:1117 `world.hangFires`) has no test here: `damp` is only read under `world.stage` (ranged.js:1100), a key no
-    ///   C# world can load (ShotPhaseTests' 'stage' row), and fire reaches point (C7.1) before it (comradeInLine). The 'stage' and
-    ///   'hangFires' rows are its tripwires.
-    /// And whip.js:93 `punch.target === null`: the census holds Punch.Target as a number, so no loaded punch is without a man.
+    /// - The hang fire (ranged.js:1117 `world.hangFires`) has no test here: `damp` is only read under `world.stage` (ranged.js:1100; E4a typed
+    ///   the stage, which has no `damp`), and fire reaches point (C7.1) before it (comradeInLine). ShotPhaseTests' 'hangFires' row is its
+    ///   tripwire.
+    /// And whip.js:93 `punch.target === null`: E4a holds Punch.Target as `double?`, null where the source's is.
     /// </summary>
     public class ShotCensusTests
     {
@@ -37,15 +37,29 @@ namespace Hacs.Sim.Tests
             return archer;
         }
 
+        /// <summary>
+        /// resupplyInLine (ranged.js:494): a man in his side's formation, on foot, at his last arrow, is brought a fresh load: `fighter.supplied`
+        /// counts it (E4a typed the key; the tripwire that stood here, a throw at that write, fired and was retired), his arrows are what he
+        /// carries again, he waits SUPPLY.seconds to shoot, and a `resupplied` event says so. The bow is not spent.
+        /// </summary>
         [Test]
-        public void TheLastArrowOfAManInHisSidesFormationIsBroughtUpFighterSuppliedHasNoField()
+        public void TheLastArrowOfAManInHisSidesFormationIsBroughtUp()
         {
             World world = Archers();
             Fighter archer = AtHisLastArrow(world);
             archer.Slot = new Slot { Ahead = 0, Across = 1 };
-            var thrown = Assert.Throws<NotPortedException>(() => Ranged.SpendMissile(world, archer, archer.Weapon));
-            Assert.That(thrown.Message, Is.EqualTo("not ported: census: fighter.supplied (ranged.js:496) has no field until E3 types it"));
-            Assert.That(archer.Arrows, Is.EqualTo(0), "the arrow spent first (ranged.js:480)");
+            Assert.That(archer.Supplied, Is.Null);
+            double carried = Ranged.AmmoCarried(archer, archer.Weapon);
+            double cooldown = archer.Cooldown;
+            int events = world.Events.Count;
+            Ranged.SpendMissile(world, archer, archer.Weapon);
+            Assert.That(archer.Supplied, Is.EqualTo(1.0), "fighter.supplied");
+            Assert.That(archer.Arrows, Is.EqualTo(carried), "his load is his own again");
+            Assert.That(archer.Cooldown, Is.EqualTo(Js.Max(cooldown, T.Weapons.Supply.Seconds)));
+            Assert.That(archer.Weapon.Spent, Is.Not.True);
+            Assert.That(world.Events.Count, Is.EqualTo(events + 1));
+            Assert.That(world.Events[events].Kind, Is.EqualTo("resupplied"));
+            Assert.That(world.Events[events].Effects, Is.EqualTo(new[] { "fresh sheaves brought up to the line" }));
         }
 
         [Test]
@@ -73,17 +87,23 @@ namespace Hacs.Sim.Tests
             // (His draw put by: a net is cast with no blow under way, net.js:16.)
             caster.Punch = null;
             Assert.That(NetFns.CastNet(world, caster, world.Fighters[0]), Is.False, "no net in hand: none cast");
-            caster.Net = JsValue.OfObject(new OrderedMap<string, JsValue>(true) { ["held"] = JsValue.True });
+            caster.Net = new Net { Held = true };
             var thrown = Assert.Throws<NotPortedException>(() => NetFns.CastNet(world, caster, world.Fighters[0]));
             Assert.That(thrown.Message, Is.EqualTo("not ported: physics.js:2801 point (C7.1)"), "the census write (net.js:22 world.nets) lies behind it");
         }
 
+        /// <summary>
+        /// whip.js:93 `punch.target === null`: E4a typed punch.target `double?` (throwPunch writes `target?.id ?? null`, never undefined), so a
+        /// loaded punch without a man holds null, which Whip's strokeMan reads as the source does. (The tripwire that stood here, a load that
+        /// threw on a null target, fired and was retired.)
+        /// </summary>
         [Test]
-        public void ALoadedPunchNeverCarriesANullTargetLoadingOneThrows()
+        public void ALoadedPunchCarriesANullTargetOrAMan()
         {
-            SnapshotDoc doc = SnapshotDoc.Parse(@"{""version"":1,""root"":0,""rows"":[{""o"":{""fighters"":{""r"":1}}},{""a"":[{""r"":2}]},{""o"":{""punch"":{""r"":3}}},{""o"":{""target"":null}}]}");
-            var thrown = Assert.Throws<FormatException>(() => new SnapshotCodec(T).Load(doc));
-            Assert.That(thrown.Message, Does.Contain(".target"));
+            Punch Loaded(string target) => new SnapshotCodec(T).Load(SnapshotDoc.Parse(
+                @"{""version"":1,""root"":0,""rows"":[{""o"":{""fighters"":{""r"":1}}},{""a"":[{""r"":2}]},{""o"":{""punch"":{""r"":3}}},{""o"":{""target"":" + target + "}}]}")).Fighters[0].Punch;
+            Assert.That(Loaded("null").Target, Is.Null);
+            Assert.That(Loaded("3").Target, Is.EqualTo(3.0));
         }
     }
 }

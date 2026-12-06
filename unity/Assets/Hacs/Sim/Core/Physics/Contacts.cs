@@ -339,10 +339,6 @@ namespace Hacs.Sim.Physics
         private static void WriteCapsuleEnds(double[] into, int at, Fighter fighter, CapsuleCacheList capsule) =>
             WriteCapsuleEnds(into, at, fighter, (int)capsule.A, (int)capsule.B, capsule.BLength);
 
-        // (The shoulders' capsule, shoulderCapsule :8615, is the census's own kind, Shoulders `{ key, a, b, radius }`: no bLength.)
-        private static void WriteCapsuleEnds(double[] into, int at, Fighter fighter, Shoulders capsule) =>
-            WriteCapsuleEnds(into, at, fighter, (int)capsule.A, (int)capsule.B, null);
-
         private static void WriteCapsuleEnds(double[] into, int at, Fighter fighter, int capsuleA, int capsuleB, double? bLength)
         {
             double[] x = fighter.X;
@@ -625,7 +621,7 @@ namespace Hacs.Sim.Physics
                         attacker.Contacts.Add(shieldKey);
                         RegisterShieldImpact(world, attacker, defender, striker, disc, hit, away);
                     }
-                    else if (striking && Truthy(stroke.Drove) && stroke.Stopped != true && V3.Length(V3.Sub(StrikerVelocity(attacker, striker, hit.Along), Point(defender.V, P.LHand))) < cfg.MinImpactSpeed)
+                    else if (striking && stroke.Drove == true && stroke.Stopped != true && V3.Length(V3.Sub(StrikerVelocity(attacker, striker, hit.Along), Point(defender.V, P.LHand))) < cfg.MinImpactSpeed)
                     {
                         // A blow that drove on into a shield that gave is spent once it comes to rest on it.
                         stroke.Landed = true;

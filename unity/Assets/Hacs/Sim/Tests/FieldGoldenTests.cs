@@ -304,7 +304,7 @@ namespace Hacs.Sim.Tests
             DataNode heldOff = brush["heldOff"];
             for (int i = 0; i < heldOff.Count; i++)
             {
-                var man = new Fighter { Caught = JsValue.OfObject(new BrushHold { Along = D(heldOff[i]["along"]) }) };
+                var man = new Fighter { Caught = new BrushHold { Along = D(heldOff[i]["along"]) } };
                 Same(Brush.HeldOffAt(man), heldOff[i]["value"], "heldOffAt " + i);
             }
             DataNode keepsOff = brush["keepsOff"];
@@ -312,7 +312,7 @@ namespace Hacs.Sim.Tests
             {
                 DataNode entry = keepsOff[i];
                 var bearer = new Fighter { Root = Vec(entry["bearer"]) };
-                var man = new Fighter { Root = Vec(entry["man"]), Caught = JsValue.OfObject(new BrushHold { By = 0, Along = D(entry["along"]) }) };
+                var man = new Fighter { Root = Vec(entry["man"]), Caught = new BrushHold { By = 0, Along = D(entry["along"]) } };
                 var world = new World { Fighters = new List<Fighter> { bearer } };
                 double[] wanted = Vec(entry["wanted"]);
                 double[] value = Brush.BrushKeepsOff(world, man, wanted);

@@ -109,15 +109,22 @@ namespace Hacs.Sim.Tests
 
         // ---- the census stand-ins (needs/c7-4b.md) ----
 
-        /// <summary>A man cut through the trunk: severTrunk's first write is a severed entry's `trunk`, a key the census never saw.</summary>
+        /// <summary>
+        /// A man cut through the trunk: severTrunk writes a severed entry with `trunk: true` (E4a typed the key; the tripwire that stood here,
+        /// on its absence, fired and was retired), then throws at fighter.trunkCut, which the census still holds untyped.
+        /// </summary>
         [Test]
-        public void CuttingAManInTwoThrowsAtTheTrunkKeyTheCensusNeverSaw()
+        public void CuttingAManInTwoWritesTheTrunkEntryThenThrowsAtTrunkCut()
         {
             World world = Bare();
             var defender = new Fighter { Id = 1 };
             var attacker = new Fighter { Id = 0 };
             Assert.That(() => Wounding.CutOff(world, defender, new CutWhere { Joint = "waist", Side = "" }, attacker),
-                Throws.TypeOf<NotPortedException>().With.Message.Contains("fighter.severed[].trunk"));
+                Throws.TypeOf<NotPortedException>().With.Message.Contains("fighter.trunkCut"));
+            Assert.That(defender.Severed.Count, Is.EqualTo(1));
+            Assert.That(defender.Severed[0].Joint, Is.EqualTo("waist"));
+            Assert.That(defender.Severed[0].Side, Is.EqualTo(""));
+            Assert.That(defender.Severed[0].Trunk, Is.True);
         }
 
         /// <summary>stepHalves: a man in halves (trunkHalf's prototypes of him) is a world the census never saw.</summary>
@@ -129,13 +136,16 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// armourwear.js wearArmour: the o-yoroi's sode cut five times hard at one spot reaches `gone` (kebiki: cap 0.4 a blow, gone at 2); its
-        /// first write then is the piece's `gone`, a key the census never saw. The four blows before it wear the spot through every stage.
+        /// armourwear.js wearArmour: the o-yoroi's sode cut five times hard at one spot reaches `gone` (kebiki: cap 0.4 a blow, gone at 2): the
+        /// piece is `gone` and falls as debris (dropArmourPiece). The four blows before it wear the spot through every stage. (E4a typed
+        /// piece.gone and piece.debris; the tripwire that stood here, a throw at the `gone` write, fired and was retired.)
         /// </summary>
         [Test]
-        public void AHangingPieceCutAwayThrowsAtTheGoneKeyTheCensusNeverSaw()
+        public void AHangingPieceCutAwayFallsAsDebris()
         {
             World world = Bare();
+            world.Debris = new List<Debris>();
+            world.Rng = new Rng(7);
             var fighter = new Fighter { Id = 1 };
             var spot = new ArmourSpot { Spot = "lUpperArm:0", Piece = "sode:l", Construction = "kebiki" };
             var place = new WearPlace { Point = new double[] { 0, 1.4, 0 }, Velocity = new double[] { 0, 0, 0 }, Along = new double[] { 1, 0, 0 } };
@@ -145,32 +155,38 @@ namespace Hacs.Sim.Tests
                 ArmourWearFns.WearArmour(world, fighter, spot, 1e4, place);
                 Assert.That(fighter.ArmourWear.Pieces["sode:l"].Stage, Is.EqualTo(stages[blow]), "blow " + blow);
             }
-            Assert.That(() => ArmourWearFns.WearArmour(world, fighter, spot, 1e4, place),
-                Throws.TypeOf<NotPortedException>().With.Message.Contains("fighter.armourWear.pieces<>.gone"));
+            ArmourWearFns.WearArmour(world, fighter, spot, 1e4, place);
+            Piece sode = fighter.ArmourWear.Pieces["sode:l"];
+            Assert.That(sode.Stage, Is.EqualTo("gone"));
+            Assert.That(sode.Gone, Is.True);
+            Assert.That(sode.Loose, Is.True);
+            Assert.That(sode.Debris, Is.EqualTo(0.0));
+            Assert.That(world.Debris.Count, Is.EqualTo(1));
+            Assert.That(world.Debris[0].Kind, Is.EqualTo("armour"));
+            Assert.That(world.Debris[0].Piece, Is.EqualTo("sode:l"));
+            Assert.That(world.Debris[0].X, Is.EqualTo(new double[] { 0, 1.4, 0 }));
+            SimEvent fell = null;
+            for (int i = 0; i < world.Events.Count; i++) if (world.Events[i].Kind == "armourFell") fell = world.Events[i];
+            Assert.That(fell, Is.Not.Null, "an armourFell event");
+            Assert.That(fell.Debris, Is.EqualTo(0.0));
+            Assert.That(fell.Effects, Is.EqualTo(new List<string> { "sode l falls" }));
+            Assert.That(fighter.ArmourWear.FallenRow, Is.Null, "no neck row fell");
         }
 
         /// <summary>
         /// The tripwire over the stand-ins: each reads a key no engine type holds as absent, or throws at its write. Once the census declares one
         /// of those keys this fails, naming the stand-in to replace with the field (else the port would go on reading absent while the world
-        /// holds a value).
+        /// holds a value). E4a declared finisher.mode, punch.finisher.zone, coldHarm, executableUntil, severed[].trunk, a piece's gone and
+        /// debris, wear.fallenRow, an event's assisted and world.ear: their stand-ins read or write the fields now
+        /// (TheStandInsE4aTypedReadTheirFields, CuttingAManInTwoWritesTheTrunkEntryThenThrowsAtTrunkCut, AHangingPieceCutAwayFallsAsDebris).
+        /// fighter.trunkCut and fighter.halves are declared but untyped (JsValue): severTrunk throws at trunkCut until they are typed.
         /// </summary>
         [Test]
         public void TheCensusStandInsStandForKeysNoEngineTypeHolds()
         {
             var standIns = new (string StandIn, System.Type On, string Key)[]
             {
-                ("WoundsPending.FinisherMode (lodge.js:94 executionLodges)", typeof(Finisher), "mode"),
-                ("WoundsPending.FinisherZone (physics.js:10458, :10525)", typeof(PunchFinisher), "zone"),
-                ("WoundsPending.ColdHarm (physics.js:11880 bodyHarm)", typeof(Fighter), "coldHarm"),
-                ("Wounding.ThrowDownOpen's CensusGap (physics.js:11547)", typeof(Fighter), "executableUntil"),
-                ("Wounding.SeverTrunk's CensusGap (physics.js:10067)", typeof(Severed), "trunk"),
-                ("ArmourWearFns.PieceGone and WearArmour's CensusGap (armourwear.js:223, :284)", typeof(Piece), "gone"),
-                ("ArmourWearFns.WearArmour (armourwear.js: a fallen piece's debris)", typeof(Piece), "debris"),
-                ("ArmourWearFns.WearArmour (armourwear.js: wear.fallenRow)", typeof(ArmourWear), "fallenRow"),
-                ("Wounding.RegisterWeaponImpact's CensusGap (physics.js:10479 the assisted deflect)", typeof(SimEvent), "assisted"),
                 ("Lodge.Barbed (lodge.js lodgeBlade: spec.barbed, no weapon has it)", typeof(WeaponSpec), "barbed"),
-                ("RootsFeetPlaceholders.Ear at the wounds' sound sites (physics.js:10212, :10484, :10833, :10910, :10997, :11292, :11800, :11902, "
-                    + "moveDebris's clatter)", typeof(World), "ear"),
             };
             // (The reflection finds a key the census does declare, read through the same rule: the tripwire can trip.)
             Assert.That(FieldOfKey(typeof(Fighter), "halves"), Is.EqualTo("Halves"));
@@ -182,6 +198,24 @@ namespace Hacs.Sim.Tests
                 if (field != null) declared.Add(standIn.On.Name + "." + standIn.Key + " is declared (" + field + "): replace " + standIn.StandIn + " with the field");
             }
             Assert.That(declared, Is.Empty);
+            Assert.That(typeof(Fighter).GetField("TrunkCut").FieldType, Is.EqualTo(typeof(JsValue)),
+                "fighter.trunkCut is typed now: port Wounding.SeverTrunk past its CensusGap (physics.js:10071) and this check");
+            Assert.That(typeof(Fighter).GetField("Halves").FieldType, Is.EqualTo(typeof(JsValue)),
+                "fighter.halves is typed now: port Wounding.SeverTrunk and StepHalves past their CensusGaps (physics.js:10080, :10101) and this check");
+        }
+
+        /// <summary>
+        /// The stand-ins whose keys E4a typed read the fields: each answers what the field holds (the tripwire above stood for them until it fired).
+        /// </summary>
+        [Test]
+        public void TheStandInsE4aTypedReadTheirFields()
+        {
+            System.Type pending = typeof(Wounding).Assembly.GetType("Hacs.Sim.Physics.WoundsPending", true);
+            Assert.That(StandIn(pending, "ColdHarm", new Fighter { ColdHarm = 0.25 }), Is.EqualTo(0.25), "fighter.coldHarm");
+            Assert.That(StandIn(pending, "FinisherMode", new Finisher { Mode = "thrust" }), Is.EqualTo("thrust"), "fighter.finisher.mode");
+            Assert.That(StandIn(pending, "FinisherZone", new PunchFinisher { Zone = "sights" }), Is.EqualTo("sights"), "punch.finisher.zone");
+            System.Type roots = typeof(Wounding).Assembly.GetType("Hacs.Sim.Physics.RootsFeetPlaceholders", true);
+            Assert.That(StandIn(roots, "Ear", new World { Ear = new Ear() }), Is.EqualTo(true), "world.ear");
         }
 
         /// <summary>

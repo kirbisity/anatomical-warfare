@@ -226,7 +226,7 @@ namespace Hacs.Sim
             traits.CutProof = spec.CutProof == true;
             traits.Fireproof = spec.Fireproof;
             double? sight = bare ? null : helm != null ? helm.Spec.Sight : spec.Sight;
-            traits.Sight = sight.HasValue ? JsValue.Of(sight.Value) : JsValue.Null;
+            traits.Sight = sight;
             traits.Gaps = arms != null ? GapsWithArms(t, headChanged ? GapsWithHelm(spec.Gaps, helm) : spec.Gaps, arms) : headChanged ? GapsWithHelm(spec.Gaps, helm) : spec.Gaps;
             traits.HeadBulk = (helm != null ? helm.Spec.HeadBulk : bare ? 1 : spec.HeadBulk) ?? 1;
             traits.Helmet = bare ? memo.Outfits.NoHelmet : helm != null ? helm.Helmet : ownHelm ?? memo.Outfits.NoHelmet;
@@ -241,7 +241,8 @@ namespace Hacs.Sim
             // A man's own grenade and pistol (`null` for none) before the kit's.
             traits.Throwable = inputs.Throwable.Kind != JsKind.Undefined ? Throwable(inputs.Throwable) : spec.Throwable;
             // (A kit has no `pistol`: `spec.pistol ?? null` is null.)
-            traits.Pistol = inputs.Pistol.Kind != JsKind.Undefined ? inputs.Pistol : JsValue.Null;
+            // (`inputs.pistol !== undefined ? inputs.pistol : null`: a weapon key or null; the census types gear.pistol a string.)
+            traits.Pistol = inputs.Pistol.Kind == JsKind.String ? inputs.Pistol.Text : null;
             traits.Mounted = spec.Mounted;
             traits.Unarmed = spec.Unarmed == true;
             traits.Bolted = spec.Bolted == true;

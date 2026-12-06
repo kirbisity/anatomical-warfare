@@ -131,6 +131,8 @@ namespace Hacs.Sim.Tests
 
         private static object Tree(JumpModel j) => new Obj("v", j.V, "height", j.Height, "flight", j.Flight, "force", j.Force, "push", j.Push, "cost", j.Cost, "can", j.Can);
 
+        private static object Tree(JumpTry j) => new Obj("v", j.V, "height", j.Height, "flight", j.Flight, "force", j.Force, "push", j.Push, "cost", j.Cost, "can", j.Can);
+
         private static object Tree(DiveRollCapacity c) => new Obj("kg", c.Kg, "jump", Tree(c.Jump), "legLength", c.LegLength, "shortening", c.Shortening, "legs", c.Legs,
             "armForce", c.ArmForce, "armGive", c.ArmGive, "bone", c.Bone, "fold", c.Fold, "loss", c.Loss);
 
@@ -438,14 +440,6 @@ namespace Hacs.Sim.Tests
                 int before = bad.Count;
                 Match(e["out"], got, label, bad);
                 string after = codec.SaveProbe(world, Lifetime.Substep).ToJson();
-                if (Sha256(after) != e["after"].Text() && bad.Count == before && PinnedToThrowFailedOrder(e) && Sha256(InThrowFailedSourceOrder(after)) == e["after"].Text())
-                {
-                    // The source's world but for the one key order the census lacks (ShoulderThrowLeavesTheSourcesWorldButThrowFailedsKeyOrder).
-                    string key = e["fn"].Text() + " <- " + ThrowFailedOrder;
-                    blocked.TryGetValue(key, out int count);
-                    blocked[key] = count + 1;
-                    continue;
-                }
                 if (Sha256(after) != e["after"].Text())
                 {
                     string detail = "";
@@ -464,65 +458,28 @@ namespace Hacs.Sim.Tests
             Assert.That(matched, Is.GreaterThan(0));
         }
 
-        // ---- the one difference pinned: throwFailed's key order (census need, needs/c7-5a.md) ----
-        // shoulderThrow at subway 700 and 760 (fighter 1 on 0) fails to lift and pushes a throwFailed event (grappling.js:357), world.events[18]
-        // of the record after it. SimEvent's [JsKeyOrders] has no order for that kind, so the codec writes it in declaration order,
-        // `time,kind,effects,attacker,defender`, where the source writes `time,kind,attacker,defender,effects`. These two ops pass only if
-        // the world after, with that one object's keys put in the source's order, is the source's to the byte (its sha256): any other
-        // difference fails. DownUpStandInTests.SimEventHasNoKeyOrderForThrowFailed trips when the census gains the order: then drop this.
+        // ---- throwFailed's key order (was pinned until E4a's census ordered it) ----
+        // shoulderThrow at subway 700 and 760 (fighter 1 on 0) fails to lift and pushes a throwFailed event (grappling.js:357). Until E4a,
+        // SimEvent's [JsKeyOrders] had no order for that kind and the codec wrote it out of the source's order, so these two ops were pinned to
+        // that one difference. E4a's census orders it (`time,kind,attacker,defender,effects`): the pin is dropped and they are held strictly,
+        // here and in OpsMatchTheSourceAndLeaveItsWorld.
 
-        private const string ThrowFailedOrder = "SimEvent throwFailed key order (E4)";
-        private const int ThrowFailedEvent = 18;
-
-        /// <summary>One of the two ops pinned to throwFailed's key order.</summary>
-        private static bool PinnedToThrowFailedOrder(DataNode e)
+        /// <summary>Whether `e` is the shoulderThrow of fighter 1 on 0 at `fight` `step`.</summary>
+        private static bool IsShoulderThrowOfOneOnZero(DataNode e, string fight, int step)
         {
             DataNode site = Golden["sites"][e["site"].Int()];
-            int step = site["step"].Int();
-            return e["fn"].Text() == "shoulderThrow" && site["fight"].Text() == "scenario-subway" && (step == 700 || step == 760)
+            return e["fn"].Text() == "shoulderThrow" && site["fight"].Text() == fight && site["step"].Int() == step
                 && e["fighter"].Int() == 1 && e.Has("other") && e["other"].Int() == 0;
-        }
-
-        /// <summary>
-        /// The probe record `after` with world.events[18] in the source's key order, if it is a throwFailed written
-        /// `time,kind,effects,attacker,defender`; else `after` as it is. (attacker and defender are numbers, so no row is renumbered.)
-        /// </summary>
-        private static string InThrowFailedSourceOrder(string after)
-        {
-            SnapshotDoc doc = SnapshotDoc.Parse(after);
-            SnapshotValue world = Member(doc.Rows[doc.Root], "world");
-            if (world.Kind != SnapshotValueKind.Ref) return after;
-            SnapshotValue events = Member(doc.Rows[world.Row], "events");
-            if (events.Kind != SnapshotValueKind.Ref || doc.Rows[events.Row].Values.Count <= ThrowFailedEvent) return after;
-            SnapshotValue thrown = doc.Rows[events.Row].Values[ThrowFailedEvent];
-            if (thrown.Kind != SnapshotValueKind.Ref) return after;
-            SnapshotRow row = doc.Rows[thrown.Row];
-            if (row.Kind != SnapshotRowKind.Object || string.Join(",", row.Keys) != "time,kind,effects,attacker,defender" || Member(row, "kind").Text != "throwFailed") return after;
-            string[] source = { "time", "kind", "attacker", "defender", "effects" };
-            var values = new List<SnapshotValue>(source.Length);
-            for (int k = 0; k < source.Length; k++) values.Add(Member(row, source[k]));
-            row.Keys = new List<string>(source);
-            row.Values = values;
-            return doc.ToJson();
-        }
-
-        private static SnapshotValue Member(SnapshotRow row, string key)
-        {
-            int at = row.Keys == null ? -1 : row.Keys.IndexOf(key);
-            return at < 0 ? SnapshotValue.Undefined : row.Values[at];
         }
 
         [TestCase("scenario-subway", 700)]
         [TestCase("scenario-subway", 760)]
-        public void ShoulderThrowLeavesTheSourcesWorldButThrowFailedsKeyOrder(string fight, int step)
+        public void ShoulderThrowLeavesTheSourcesWorld(string fight, int step)
         {
             DataNode entries = Golden["ops"];
             DataNode e = null;
             for (int at = 0; at < entries.Count && e == null; at++)
-            {
-                DataNode site = Golden["sites"][entries[at]["site"].Int()];
-                if (site["fight"].Text() == fight && site["step"].Int() == step && PinnedToThrowFailedOrder(entries[at])) e = entries[at];
-            }
+                if (IsShoulderThrowOfOneOnZero(entries[at], fight, step)) e = entries[at];
             Assert.That(e, Is.Not.Null, fight + " " + step + ": no shoulderThrow of fighter 1 on 0 in the golden");
             int index = e["site"].Int();
             var codec = new SnapshotCodec(T);
@@ -532,9 +489,7 @@ namespace Hacs.Sim.Tests
             Match(e["out"], got, "shoulderThrow", bad);
             Assert.That(bad, Is.Empty, string.Join("\n", bad));
             string after = codec.SaveProbe(world, Lifetime.Substep).ToJson();
-            Assert.That(Sha256(after), Is.Not.EqualTo(e["after"].Text()), "the world after is the source's now: drop the throwFailed pin for the strict check");
-            Assert.That(Sha256(InThrowFailedSourceOrder(after)), Is.EqualTo(e["after"].Text()), "the world after differs from the source's in more than throwFailed's key order");
-            Assert.Inconclusive(fight + " " + step + " shoulderThrow: " + ThrowFailedOrder + ": world.events[" + ThrowFailedEvent + "] is written time,kind,effects,attacker,defender, the source's time,kind,attacker,defender,effects");
+            Assert.That(Sha256(after), Is.EqualTo(e["after"].Text()), "the world after is not the source's (sha256)");
         }
 
         private static string Sha256(string text)

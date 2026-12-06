@@ -83,33 +83,33 @@ namespace Hacs.Sim.Physics
         // ---- gaits (:65-92) ----------------------------------------------------------------------------------------------------------------
 
         /// <summary>:76 gaitAt: the gait at a speed (GAITS' first whose `upTo` it is within; null where none is: NaN).</summary>
-        public static Gait GaitAt(Tables t, double speed)
+        public static DogGait GaitAt(Tables t, double speed)
         {
             double pace = Math.Abs(speed);
-            List<Gait> gaits = t.Gaits;
-            for (int i = 0; i < gaits.Count; i++)
+            DogGait[] gaits = t.Gaits;
+            for (int i = 0; i < gaits.Length; i++)
                 if (pace <= gaits[i].UpTo) return gaits[i];
             return null;
         }
 
         /// <summary>:86 mountGait: a mount's own gait at its speed (`horse.gaits ?? GAITS`).</summary>
-        private static Gait MountGait(Tables t, Horse horse)
+        private static DogGait MountGait(Tables t, Horse horse)
         {
             double pace = Math.Abs(horse.Speed);
-            List<Gait> gaits = horse.Gaits ?? t.Gaits;
-            for (int i = 0; i < gaits.Count; i++)
+            DogGait[] gaits = horse.Gaits ?? t.Gaits;
+            for (int i = 0; i < gaits.Length; i++)
                 if (pace <= gaits[i].UpTo) return gaits[i];
             return null;
         }
 
         /// <summary>:90 mountStrideRate: strides a second (a robot's legs step faster past their longest sweep).</summary>
-        private static double MountStrideRate(Horse horse, Gait gait) =>
+        private static double MountStrideRate(Horse horse, DogGait gait) =>
             SpecRobot(horse) && gait.Hz > 0
                 ? Js.Max(gait.Hz, Math.Abs(horse.Speed) * gait.Duty / ((ShapeStrideMost(horse.Shape) ?? double.NaN) * horse.Withers))
                 : gait.Hz;
 
         /// <summary>A gait's `phase[key]` (undefined, NaN, for a key it lacks).</summary>
-        private static double PhaseOf(Phase phase, string key)
+        private static double PhaseOf(DogPhase phase, string key)
         {
             switch (key)
             {
@@ -132,22 +132,11 @@ namespace Hacs.Sim.Physics
             IBreed breed = HorsesFns.BreedOf(t, HorsesFns.MountOf(t, memo, inputs).Breed);
             double W = breed.Withers;
             double fore = double.NegativeInfinity, aft = double.PositiveInfinity, side = double.NegativeInfinity;
-            if (breed is RobotDog dog)
-            {
-                DogShape shape = dog.Shape;
-                for (int i = 0; i < shape.Parts.Length; i++) fore = Js.Max(fore, Js.Max(shape.Parts[i].A[0], shape.Parts[i].B[0]) + shape.Parts[i].Radius);
-                for (int i = 0; i < shape.Parts.Length; i++) aft = Js.Min(aft, Js.Min(shape.Parts[i].A[0], shape.Parts[i].B[0]) - shape.Parts[i].Radius);
-                for (int i = 0; i < shape.Parts.Length; i++) side = Js.Max(side, Js.Max(Math.Abs(shape.Parts[i].A[2]), Math.Abs(shape.Parts[i].B[2])) + shape.Parts[i].Radius);
-                for (int i = 0; i < shape.Legs.Length; i++) side = Js.Max(side, Math.Abs(shape.Legs[i].Root[2]) + shape.LegRadius);
-            }
-            else
-            {
-                Shape shape = t.HorseShape;
-                for (int i = 0; i < shape.Parts.Count; i++) fore = Js.Max(fore, Js.Max(shape.Parts[i].A[0], shape.Parts[i].B[0]) + shape.Parts[i].Radius);
-                for (int i = 0; i < shape.Parts.Count; i++) aft = Js.Min(aft, Js.Min(shape.Parts[i].A[0], shape.Parts[i].B[0]) - shape.Parts[i].Radius);
-                for (int i = 0; i < shape.Parts.Count; i++) side = Js.Max(side, Js.Max(Math.Abs(shape.Parts[i].A[2]), Math.Abs(shape.Parts[i].B[2])) + shape.Parts[i].Radius);
-                for (int i = 0; i < shape.Legs.Count; i++) side = Js.Max(side, Math.Abs(shape.Legs[i].Root[2]) + shape.LegRadius);
-            }
+            DogShape shape = ShapeOf(t, breed);
+            for (int i = 0; i < shape.Parts.Length; i++) fore = Js.Max(fore, Js.Max(shape.Parts[i].A[0], shape.Parts[i].B[0]) + shape.Parts[i].Radius);
+            for (int i = 0; i < shape.Parts.Length; i++) aft = Js.Min(aft, Js.Min(shape.Parts[i].A[0], shape.Parts[i].B[0]) - shape.Parts[i].Radius);
+            for (int i = 0; i < shape.Parts.Length; i++) side = Js.Max(side, Js.Max(Math.Abs(shape.Parts[i].A[2]), Math.Abs(shape.Parts[i].B[2])) + shape.Parts[i].Radius);
+            for (int i = 0; i < shape.Legs.Length; i++) side = Js.Max(side, Math.Abs(shape.Legs[i].Root[2]) + shape.LegRadius);
             return new MountFootprint((fore - aft) * W, 2 * side * W);
         }
 
@@ -182,8 +171,8 @@ namespace Hacs.Sim.Physics
                 Goal = new Goal { Heading = fighter.Yaw, Speed = 0 }, GoalAt = double.NegativeInfinity,
                 Avoid = null,
                 Detail = "full", Stepped = true,
-                Stride = 0, State = "up", Fall = 0, Roll = 0, Bleed = 0, BloodLost = 0, Trauma = 0, Wounds = new Wounds(),
-                Capsules = new List<Capsule>(), Legs = new Legs(),
+                Stride = 0, State = "up", Fall = 0, Roll = 0, Bleed = 0, BloodLost = 0, Trauma = 0, Wounds = new OrderedMap<string, double>(true),
+                Capsules = new List<Capsule>(), Legs = new OrderedMap<string, HorseLeg>(true),
                 Shape = ShapeOf(t, breed), Gaits = GaitsOf(t, breed),
             };
             fighter.Mount = horse;
@@ -290,12 +279,12 @@ namespace Hacs.Sim.Physics
         private static double[] GaitWeights(Tables t, double speed)
         {
             double blend = t.Config.World.Mount.Motion.Blend;
-            List<Gait> gaits = t.Gaits;
+            DogGait[] gaits = t.Gaits;
             double lower = double.NegativeInfinity;
-            var weights = new double[gaits.Count];
-            for (int i = 0; i < gaits.Count; i++)
+            var weights = new double[gaits.Length];
+            for (int i = 0; i < gaits.Length; i++)
             {
-                Gait gait = gaits[i];
+                DogGait gait = gaits[i];
                 double rise = lower == double.NegativeInfinity ? 1 : Js.Max(0, Js.Min(1, (speed - (lower - blend)) / (2 * blend)));
                 double fall = gait.UpTo == double.PositiveInfinity ? 1 : Js.Max(0, Js.Min(1, (gait.UpTo + blend - speed) / (2 * blend)));
                 weights[i] = Js.Min(rise, fall);
@@ -353,8 +342,8 @@ namespace Hacs.Sim.Physics
         {
             Tables t = world.Tables;
             double W = horse.Withers;
-            Shape shape = horse.Shape ?? t.HorseShape;
-            Gait gait = MountGait(t, horse);
+            DogShape shape = horse.Shape ?? t.HorseShape;
+            DogGait gait = MountGait(t, horse);
             double rate = MountStrideRate(horse, gait);
             // (A robot's foot is down `duty` of the stride, sweeping back at the ground's speed: robotdogs.js.)
             double sweep = SpecRobot(horse) ? Math.Abs(horse.Speed) * gait.Duty : Math.Abs(horse.Speed);
@@ -366,23 +355,25 @@ namespace Hacs.Sim.Physics
             horse.Rock = motion.Rock + (KickRoll(horse) ?? 0);
             List<Capsule> capsules = horse.Capsules;
             capsules.Clear();
-            for (int i = 0; i < shape.Parts.Count; i++)
+            for (int i = 0; i < shape.Parts.Length; i++)
             {
-                Part part = shape.Parts[i];
-                capsules.Add(new Capsule { Key = part.Key, Part = part.PartValue, A = HorsePoint(horse, Scale(part.A, W)), B = HorsePoint(horse, Scale(part.B, W)), Radius = part.Radius * W, Mass = part.Mass });
+                DogPart part = shape.Parts[i];
+                capsules.Add(new Capsule { Key = part.Key, Part = part.Part, A = HorsePoint(horse, Scale(part.A, W)), B = HorsePoint(horse, Scale(part.B, W)), Radius = part.Radius * W, Mass = part.Mass });
             }
             // (Its brain where the head is now: harmHorse.)
-            horse.Brain = shape.Brain != null ? new Brain { At = HorsePoint(horse, Scale(shape.Brain.At, W)), Radius = shape.Brain.Radius * W } : null;
+            horse.Brain = shape.Brain != null ? new Brain { At = HorsePoint(horse, Scale(shape.Brain.At, W)), Radius = (shape.Brain.Radius ?? double.NaN) * W } : null;
             bool flying = AirPhase(horse) == "flight";
-            for (int i = 0; i < shape.Legs.Count; i++)
+            for (int i = 0; i < shape.Legs.Length; i++)
             {
-                Leg leg = shape.Legs[i];
+                DogLeg leg = shape.Legs[i];
                 double[] root = Scale(leg.Root, W);
                 double[] hoof;
                 if (Severed(horse, leg.Key))
                 {
                     // Cut off at the hip: nothing below it (the piece lies where it fell: its debris).
-                    throw Census("mounted.js:305 poseHorse: a severed leg `{ root, knee, hoof, severed: true }` (Engine legs have no `severed`)");
+                    double[] at = HorsePoint(horse, root);
+                    horse.Legs[leg.Key] = new HorseLeg { Root = at, Knee = at, Hoof = at, Severed = true };
+                    continue;
                 }
                 if (flying)
                 {
@@ -423,50 +414,21 @@ namespace Hacs.Sim.Physics
 
         private static double[] Scale(double[] p, double W) => new[] { p[0] * W, p[1] * W, p[2] * W };
 
-        /// <summary>`horse.legs[key] = { root, knee, hoof }` (a new object; the census holds the four legs by name).</summary>
-        private static void SetLeg(Legs legs, string key, double[] root, double[] knee, double[] hoof)
-        {
-            switch (key)
-            {
-                case "lFore": legs.LFore = new LFore { Root = root, Knee = knee, Hoof = hoof }; return;
-                case "rFore": legs.RFore = new RFore { Root = root, Knee = knee, Hoof = hoof }; return;
-                case "lHind": legs.LHind = new LHind { Root = root, Knee = knee, Hoof = hoof }; return;
-                case "rHind": legs.RHind = new RHind { Root = root, Knee = knee, Hoof = hoof }; return;
-                default: throw Census("mounted.js:332 poseHorse: horse.legs." + key + " (Engine.Legs holds lFore, rFore, lHind, rHind)");
-            }
-        }
+        /// <summary>`horse.legs[key] = { root, knee, hoof }` (a new object; a key new to the horse goes last).</summary>
+        private static void SetLeg(OrderedMap<string, HorseLeg> legs, string key, double[] root, double[] knee, double[] hoof) =>
+            legs[key] = new HorseLeg { Root = root, Knee = knee, Hoof = hoof };
 
         /// <summary>`horse.legs[key].hoof`.</summary>
-        private static double[] LegHoof(Legs legs, string key)
-        {
-            switch (key)
-            {
-                case "lFore": return legs.LFore.Hoof;
-                case "rFore": return legs.RFore.Hoof;
-                case "lHind": return legs.LHind.Hoof;
-                case "rHind": return legs.RHind.Hoof;
-                default: throw Census("horse.legs." + key + " (Engine.Legs holds lFore, rFore, lHind, rHind)");
-            }
-        }
+        private static double[] LegHoof(OrderedMap<string, HorseLeg> legs, string key) => legs[key].Hoof;
 
         /// <summary>`horse.legs[key].root`.</summary>
-        private static double[] LegRoot(Legs legs, string key)
-        {
-            switch (key)
-            {
-                case "lFore": return legs.LFore.Root;
-                case "rFore": return legs.RFore.Root;
-                case "lHind": return legs.LHind.Root;
-                case "rHind": return legs.RHind.Root;
-                default: throw Census("horse.legs." + key + " (Engine.Legs holds lFore, rFore, lHind, rHind)");
-            }
-        }
+        private static double[] LegRoot(OrderedMap<string, HorseLeg> legs, string key) => legs[key].Root;
 
         /// <summary>:338 swingLift: how high (m) a hoof is lifted at the top of its swing, at the horse's pace.</summary>
         private static double SwingLift(Horse horse) => Js.Min(0.22, 0.05 + 0.02 * Math.Abs(horse.Speed)) * horse.Withers;
 
         /// <summary>:346 hoofSpeed: how fast (m/s) a hoof comes down as its swing ends. `gait` null: mountGait's.</summary>
-        public static double HoofSpeed(Tables t, Horse horse, Gait gait = null)
+        public static double HoofSpeed(Tables t, Horse horse, DogGait gait = null)
         {
             if (gait == null) gait = MountGait(t, horse);
             double rate = MountStrideRate(horse, gait);
@@ -529,11 +491,11 @@ namespace Hacs.Sim.Physics
                 double top = (mire?.Pace ?? 1) * horse.Paces.Gallop * (horse.Lame == true ? 0.3 : 1) * (1 - 0.5 * Js.Min(1, horse.BloodLost / CollapseShare(t)))
                     * (1 - spec.Stamina.Slows * horse.Tire);
                 // It will not run onto stakes, a fence or a ditch before it (fieldworks.js horseBalks). (What a robot could jump it does not pull up for.)
-                if (mire != null && SpecHasLegs(horse)) throw Census("mounted.js:401 stepHorse: horse.clearance (a robot's: Engine.Horse has no `clearance`)");
+                if (mire != null && SpecHasLegs(horse)) horse.Clearance = 0.85 * (MountJumpOf(world, horse)?.Height ?? 0);
                 double balk = mire != null ? FieldWorks.HorseBalks(world, horse) : double.PositiveInfinity;
                 // A horse of its own side about to be run into: swerved from, and followed no faster than it (WORLD.mount.avoid); not under the player.
                 Fighter ridden = horse.Rider == null ? null : FighterAt(world, horse.Rider.Value);
-                bool player = ridden != null && Truthy(ridden.Player) && ridden.Mount == horse;
+                bool player = ridden != null && ridden.Player == true && ridden.Mount == horse;
                 double avoidTurn = 0, avoidSpeed = double.PositiveInfinity; // HORSE_UNSWERVED (:2150)
                 if (!player)
                 {
@@ -588,7 +550,18 @@ namespace Hacs.Sim.Physics
             horse.Shove[0] *= settle;
             horse.Shove[1] *= settle;
             // A robot rocked on its legs (a recoil's `kick`): its controller springs it back level (robotdogs.js `stance`).
-            if (KickPitch(horse) != null) throw Census("mounted.js:460 stepHorse: horse.kick (a robot's recoil: Engine.Horse has no `kick`)");
+            if (horse.Kick != null)
+            {
+                // (`horse.spec.stance ?? { hz: 3, zeta: 0.6 }`: a horse's breed has no stance.)
+                DogStance stance = Dog(horse)?.Stance;
+                double hz = stance != null ? stance.Hz : 3, zeta = stance != null ? stance.Zeta : 0.6;
+                double omega = Math.PI * 2 * hz;
+                Kick kick = horse.Kick;
+                kick.PitchV += (-omega * omega * kick.Pitch - 2 * zeta * omega * kick.PitchV) * h;
+                kick.Pitch += kick.PitchV * h;
+                kick.RollV += (-omega * omega * kick.Roll - 2 * zeta * omega * kick.RollV) * h;
+                kick.Roll += kick.RollV * h;
+            }
             horse.Shock *= JsMath.Exp(-h / spec.Crash.ShockSeconds);
             Arena arena = world.Arena;
             double margin = 0.9 * horse.Withers;
@@ -600,7 +573,7 @@ namespace Hacs.Sim.Physics
                 horse.At = new[] { clampedX, clampedZ };
                 horse.Speed *= JsMath.Exp(-h * 6);
             }
-            Gait gait = MountGait(t, horse);
+            DogGait gait = MountGait(t, horse);
             double stride = horse.Stride;
             horse.Stride = (horse.Stride + MountStrideRate(horse, gait) * h) % 1;
             horse.Velocity = new[] { f[0] * horse.Speed + horse.Shove[0], 0, f[2] * horse.Speed + horse.Shove[1] };
@@ -612,8 +585,8 @@ namespace Hacs.Sim.Physics
             landed.Clear();
             if (horse.State == "up" && AirPhase(horse) == null && gait.Hz > 0)
             {
-                List<Leg> legs = (horse.Shape ?? t.HorseShape).Legs;
-                for (int i = 0; i < legs.Count; i++)
+                DogLeg[] legs = (horse.Shape ?? t.HorseShape).Legs;
+                for (int i = 0; i < legs.Length; i++)
                 {
                     double phase = PhaseOf(gait.Phase, legs[i].Key);
                     if (!Severed(horse, legs[i].Key) && (horse.Stride + phase) % 1 < (stride + phase) % 1) landed.Add(legs[i].Key);

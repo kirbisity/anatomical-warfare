@@ -229,7 +229,7 @@ namespace Hacs.Sim.Physics
         public static double GroundBrace(World world, Fighter fighter, double[] direction, bool set = false)
         {
             CfgWorld cfg = W(world);
-            if (fighter.State != "up" || fighter.Mount != null || fighter.Air == true || Truthy(fighter.Jump) || fighter.Crawling == true || fighter.Rush != null) return 0;
+            if (fighter.State != "up" || fighter.Mount != null || fighter.Air == true || fighter.Jump != null || fighter.Crawling == true || fighter.Rush != null) return 0;
             if (fighter.Feet.L.Lifted == true || fighter.Feet.R.Lifted == true || Feet.Striding(world.Tables.Config, fighter)) return 0;
             if (fighter.Punch != null && fighter.Punch.T <= N(fighter.Punch.Spec.ExtendUntil)) return 0;
             CfgWorldCrashBrace spec = cfg.Crash.Brace;

@@ -252,7 +252,7 @@ namespace Hacs.Sim.Physics
                 // (As a parry's: which of his blades, and whether his other was cutting as it did.)
                 var deflect = new SimEvent
                 {
-                    Time = world.Time, Kind = "deflect", Fighter = parried.Parrier.Id, ByPlayer = Truthy(parried.Parrier.Player), Attacker = parried.Striker.Id, Punch = parried.Stroke.TypeValue,
+                    Time = world.Time, Kind = "deflect", Fighter = parried.Parrier.Id, ByPlayer = parried.Parrier.Player == true, Attacker = parried.Striker.Id, Punch = parried.Stroke.TypeValue,
                     Weapon = parried.Blade.Kind, Off = parried.Blade == parried.Parrier.OffWeapon ? true : (bool?)null, Answering = Answering(parried.Parrier, parried.Blade), Point = met, Normal = normal,
                     Impulse = impulse, Energy = energy, Parts = parts, Slide = slide, Effects = new List<string> { "deflected with the " + parried.Blade.Spec.Label.ToLowerInvariant() },
                 };
@@ -302,8 +302,8 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>`parrier.punch && strokeOf(parrier, blade) === null && parrier.punch.t &lt;= parrier.punch.spec.extendUntil`, then `|| undefined`.</summary>
-        private static JsValue Answering(Fighter parrier, Weapon blade) =>
-            parrier.Punch != null && SolverPending.StrokeOf(parrier, blade) == null && parrier.Punch.T <= N(parrier.Punch.Spec.ExtendUntil) ? JsValue.Of(true) : JsValue.Undefined;
+        private static bool? Answering(Fighter parrier, Weapon blade) =>
+            parrier.Punch != null && SolverPending.StrokeOf(parrier, blade) == null && parrier.Punch.T <= N(parrier.Punch.Spec.ExtendUntil) ? true : (bool?)null;
 
         private static bool BrokeOf(List<BrokenWeapon> broken, Fighter owner)
         {
