@@ -1,0 +1,26 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:hacs="Hacs.Menu.UI" editor-extension-mode="False">
+    <ui:Style src="LevelsScreen.uss" />
+    <ui:Style src="DuelScreen.uss" />
+    <ui:Template name="ScreenHead" src="../ScreenHead.uxml" />
+    <!-- Slice LS5: the start of a live duel: the head, then one card with the bout's words, who plays (Watch, or a corner) and Start. -->
+    <ui:ScrollView name="duel" class="screen" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden">
+        <ui:Instance template="ScreenHead" name="head-instance" style="width: 100%; max-width: 980px;" />
+        <ui:VisualElement name="body" class="screen-body">
+            <ui:VisualElement name="setup" class="card gold setup">
+                <hacs:CornerBrackets class="corners" />
+                <hacs:IconElement name="duel-glyph" class="glyph" icon="swords" />
+                <ui:VisualElement class="words"><ui:Label name="duel-kicker" class="kicker" /><ui:Label name="duel-name" class="name" /><ui:Label name="duel-note" class="note" /></ui:VisualElement>
+                <ui:Label name="who" class="who" text="WHO FIGHTS" />
+                <ui:VisualElement name="modes" class="switch modes">
+                    <ui:Button name="mode-watch" class="part"><ui:Label class="part-label" /></ui:Button>
+                    <ui:Button name="mode-red" class="part"><ui:Label class="part-label" /></ui:Button>
+                    <ui:Button name="mode-blue" class="part"><ui:Label class="part-label" /></ui:Button>
+                </ui:VisualElement>
+                <ui:Label name="mode-note" class="note mode-note" />
+                <ui:VisualElement class="foot">
+                    <ui:Button name="start" class="start"><ui:Label class="start-label" /></ui:Button>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

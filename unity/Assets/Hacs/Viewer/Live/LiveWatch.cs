@@ -25,6 +25,8 @@ namespace Hacs.Viewer
         /// <summary>Seconds a frame (0: the frame's real time). With it the clock starts half a step in, so that each tick steps the same whole number of steps.</summary>
         public float FixedDt;
 
+        /// <summary>The live game (slice LS5): started from the menu, so the viewer's and this watch's own panels stay away (the HUD has the controls) and the bout is picked (PlayAs) before it begins.</summary>
+        public bool Game;
         /// <summary>The man played (slice LS4: the page's keyboard, the follow camera) or, Player −1, the fight watched.</summary>
         public LivePad Pad { get; } = new LivePad();
         public bool Played => Pad.Played;
@@ -75,7 +77,7 @@ namespace Hacs.Viewer
                 KeyLatencyMs.Add((Now - _keyAt) * 1000);
                 _keyAt = double.NaN;
             }
-            Viewer.Played = Pad.Played;
+            Viewer.Played = Pad.Played || Game;
             if (Shown != null && Sim.Frames == Shown && !Sim.Exited)
             {
                 double dt = FixedDt > 0 ? FixedDt : Time.unscaledDeltaTime;
@@ -148,6 +150,13 @@ namespace Hacs.Viewer
             Pad.Switch(player);
         }
 
+        /// <summary>Close the sidecar and stop the watch (the way back to the menu): the bout's process is gone when this returns.</summary>
+        public void Stop()
+        {
+            Close();
+            enabled = false;
+        }
+
         private void OnDisable() => Close();
         private void OnDestroy() => Close();
 
@@ -161,7 +170,7 @@ namespace Hacs.Viewer
 
         private void OnGUI()
         {
-            if (Viewer == null || Pad.Played) return;
+            if (Viewer == null || Pad.Played || Game) return;
             float scale = Mathf.Max(1f, Screen.height / 720f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             _style ??= new GUIStyle(GUI.skin.label) { richText = true, fontSize = 12 };
