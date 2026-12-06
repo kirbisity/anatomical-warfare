@@ -204,5 +204,11 @@ namespace Hacs.Viewer.Showcase
         public Color AirTone;
         public Color SkyZenith, SkyHorizon, SkyGlow;
         public float SkyGlowTight, SkyCloud;
+        /// <summary>F5: the canopy's gaps (<see cref="ShowcaseGobo"/>, the sun's cookie): a tile's size across the sun's way (m; 0: none), the share of the canopy open,
+        /// the light left under the closed part, the gaps' edge, the pattern's seed, and how far the crowns' sway moves it (m).</summary>
+        public float GoboSize, GoboLit = 0.3f, GoboShade = 0.15f, GoboSoft = 0.04f, GoboSway = 0.25f;
+        public int GoboSeed = 3;
+        /// <summary>F5: with <see cref="SunFromAir"/>, the sun's height above the place's own (degrees added): steeper shafts through the canopy.</summary>
+        public float SunLift;
     }
 }

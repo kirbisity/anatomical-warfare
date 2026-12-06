@@ -198,6 +198,7 @@ namespace Hacs.Viewer.Showcase
             if (_camps != null) { Hacs.Viewer.Showcase.Camps.SengokuCamps.Destroy(_camps); _camps = null; _campWind = null; }
             _sparks?.Destroy(); _sparks = null;
             _forest?.Destroy(); _forest = null; _forestMade = "";
+            _gobo?.Destroy(); _gobo = null; if (sun != null) sun.cookie = null;
             if (_tuneVolume != null) { if (_tuneVolume.sharedProfile != null) DestroyImmediate(_tuneVolume.sharedProfile); DestroyImmediate(_tuneVolume.gameObject); _tuneVolume = null; }
             BloodFx?.Destroy(); BloodFx = null;
             ImpactFx?.Destroy(); ImpactFx = null;
@@ -252,6 +253,7 @@ namespace Hacs.Viewer.Showcase
         public ForestLook ForestLook = new ForestLook();
         public ShowcaseForest Forest => _forest;
         private ShowcaseForest _forest;
+        private ShowcaseGobo _gobo;
         private string _forestMade = "";
         private string _profileGiven;
         // (where the cut's cameras stand: the wood keeps its plants off them and out of their sight of the men)
@@ -384,8 +386,20 @@ namespace Hacs.Viewer.Showcase
                 // the open air's own sun (the place's day, EnvRig: uEnvSunDir in the JS's axes), the one the land's near map baked its shade and the trees' shadows for,
                 // so that the cascades' shadows and the map's lie the same way
                 Vector4 way = Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.SunDir);
-                if (way.y > 0.01f) sun.transform.rotation = Quaternion.LookRotation(-new Vector3(way.x, way.y, -way.z));
+                if (way.y > 0.01f)
+                {
+                    var toward = new Vector3(way.x, way.y, -way.z).normalized;
+                    if (l.SunLift != 0f)
+                    {
+                        float rise = Mathf.Clamp(Mathf.Asin(toward.y) * Mathf.Rad2Deg + l.SunLift, 2f, 85f) * Mathf.Deg2Rad;
+                        var flat = new Vector3(toward.x, 0, toward.z).normalized;
+                        toward = flat * Mathf.Cos(rise) + Vector3.up * Mathf.Sin(rise);
+                    }
+                    sun.transform.rotation = Quaternion.LookRotation(-toward);
+                }
             }
+            _gobo ??= new ShowcaseGobo();
+            _gobo.Apply(sun, _forest != null ? l.GoboSize : 0f, l.GoboLit, l.GoboShade, l.GoboSoft, l.GoboSeed, Vector2.zero);
             _sunIntensity = l.SunIntensity;
             RenderSettings.sun = sun;
 

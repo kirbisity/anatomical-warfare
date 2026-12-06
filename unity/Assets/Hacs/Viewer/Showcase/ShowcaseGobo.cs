@@ -1,0 +1,89 @@
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+
+namespace Hacs.Viewer.Showcase
+{
+    /// <summary>
+    /// The canopy's gaps (slice F5): the sun's cookie, a tiling picture across the sun's way of where the crowns overhead let it through. The wood's real trees stand
+    /// round the floor and cut the low sun into a few broad lanes; the closed canopy of a cedar wood, high above the frame, is what makes the video's light: narrow
+    /// shafts, each lighting the mist it crosses and falling as a patch on the grass. Being the sun's own cookie (URP's main light cookie), every lit surface and the
+    /// volumetric march (Shaders/Volumetric: it reads the same picture through the same matrix) agree where a shaft is.
+    /// </summary>
+    public sealed class ShowcaseGobo
+    {
+        private Texture2D _texture;
+        private string _made = "";
+
+        /// <summary>Put the cookie on the sun (or take it off: <paramref name="lit"/> 0 or 1). <paramref name="size"/> m a tile, <paramref name="lit"/> the share of the
+        /// canopy open, <paramref name="shade"/> the light left under the closed part, <paramref name="soft"/> the gaps' edge, <paramref name="drift"/> m the crowns' sway now.</summary>
+        public void Apply(Light sun, float size, float lit, float shade, float soft, int seed, Vector2 drift)
+        {
+            if (sun == null) return;
+            bool on = lit > 0f && lit < 1f && size > 0f;
+            Shader.SetGlobalFloat("_HacsGobo", on ? 1f : 0f);
+            if (!on) { sun.cookie = null; return; }
+            string made = lit + "|" + shade + "|" + soft + "|" + seed;
+            if (_texture == null || made != _made) { Make(lit, shade, soft, seed); _made = made; }
+            sun.cookie = _texture;
+            var data = sun.GetUniversalAdditionalLightData();
+            data.lightCookieSize = new Vector2(size, size);
+            data.lightCookieOffset = drift;
+        }
+
+        private static float Hash(int x, int y, int seed)
+        {
+            unchecked
+            {
+                uint h = (uint)(x * 374761393 + y * 668265263 + seed * 1274126177);
+                h = (h ^ (h >> 13)) * 1274126177u;
+                return ((h ^ (h >> 16)) & 0xffffff) / (float)0xffffff;
+            }
+        }
+
+        // value noise that tiles: period cells across the picture
+        private static float Noise(float u, float v, int period, int seed)
+        {
+            float x = u * period, y = v * period;
+            int ix = Mathf.FloorToInt(x), iy = Mathf.FloorToInt(y);
+            float fx = x - ix, fy = y - iy;
+            fx = fx * fx * (3f - 2f * fx); fy = fy * fy * (3f - 2f * fy);
+            int x0 = ((ix % period) + period) % period, y0 = ((iy % period) + period) % period, x1 = (x0 + 1) % period, y1 = (y0 + 1) % period;
+            return Mathf.Lerp(Mathf.Lerp(Hash(x0, y0, seed), Hash(x1, y0, seed), fx), Mathf.Lerp(Hash(x0, y1, seed), Hash(x1, y1, seed), fx), fy);
+        }
+
+        private void Make(float lit, float shade, float soft, int seed)
+        {
+            const int n = 512;
+            if (_texture == null)
+                _texture = new Texture2D(n, n, TextureFormat.RGBA32, true, true) { name = "Canopy gaps", hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+            var values = new float[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float u = (x + 0.5f) / n, v = (y + 0.5f) / n;
+                    // (crowns: broad masses, their gaps between; boughs breaking the gaps' edges; needles' pinholes)
+                    values[y * n + x] = Noise(u, v, 5, seed) * 0.5f + Noise(u, v, 11, seed + 1) * 0.3f + Noise(u, v, 23, seed + 2) * 0.14f + Noise(u, v, 61, seed + 3) * 0.06f;
+                }
+            var sorted = (float[])values.Clone();
+            System.Array.Sort(sorted);
+            float edge = sorted[Mathf.Clamp(Mathf.RoundToInt((1f - lit) * (sorted.Length - 1)), 0, sorted.Length - 1)];
+            var pixels = new Color32[n * n];
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                float open = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(edge - soft, edge + soft, values[i]));
+                byte b = (byte)Mathf.RoundToInt(Mathf.Clamp01(Mathf.Lerp(shade, 1f, open)) * 255f);
+                pixels[i] = new Color32(b, b, b, 255);
+            }
+            _texture.SetPixels32(pixels);
+            _texture.Apply(true);
+        }
+
+        public void Destroy()
+        {
+            Shader.SetGlobalFloat("_HacsGobo", 0f);
+            if (_texture == null) return;
+            if (Application.isPlaying) Object.Destroy(_texture); else Object.DestroyImmediate(_texture);
+            _texture = null;
+        }
+    }
+}

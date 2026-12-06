@@ -40,6 +40,8 @@ Shader "Hacs/Showcase/Volumetric"
             float4 _HacsVolMarch;
             // x the share of the sun scattered evenly to all sides, y the mist's unevenness, z its scale (1/m), w the clock (s)
             float4 _HacsVolWisp;
+            // (F5) 1 while the sun wears the canopy's gaps as its cookie (ShowcaseGobo): the march reads the same picture through the same matrix
+            float _HacsGobo;
 
             float Hash3(float3 p) { p = frac(p * 0.3183099 + 0.1); p *= 17.0; return frac(p.x * p.y * p.z * (p.x + p.y + p.z)); }
             float Noise3(float3 x)
@@ -62,7 +64,13 @@ Shader "Hacs/Showcase/Volumetric"
             {
             #if defined(_MAIN_LIGHT_SHADOWS) || defined(_MAIN_LIGHT_SHADOWS_CASCADE) || defined(_MAIN_LIGHT_SHADOWS_SCREEN)
                 float4 coord = TransformWorldToShadowCoord(positionWS);
-                return MainLightRealtimeShadow(coord);
+                float lit = MainLightRealtimeShadow(coord);
+                if (_HacsGobo > 0.5)
+                {
+                    float2 uv = mul(_MainLightWorldToLight, float4(positionWS, 1.0)).xy * 0.5 + 0.5;
+                    lit *= SAMPLE_TEXTURE2D_LOD(_MainLightCookieTexture, sampler_MainLightCookieTexture, uv, 1.0).r;
+                }
+                return lit;
             #else
                 return 1.0;
             #endif
