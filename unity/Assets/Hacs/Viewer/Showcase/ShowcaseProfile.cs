@@ -85,6 +85,8 @@ namespace Hacs.Viewer.Showcase
         /// dye that shows from its shaded side (the light behind it coming through the weave).</summary>
         public UnityEngine.Color Bamboo = UnityEngine.Color.white;
         public float ClothThrough = 0f;
+        /// <summary>The camp curtains' own share of the cloth's colour and glow (slice V1: under 1 keeps the cream cloth in the sun from clipping to white).</summary>
+        public float CurtainGain = 1f;
         /// <summary>F5: the armour's finish (Shaders/HacsUrpForward HacsFinish), after the user's references. Steel: the polish's streaks, scratches, edges rubbed bright, the
         /// least smoothness of polished plate. Gilt: gilt brass's colour, alpha how strongly it catches the sun (0: no finish at all). Lacquer: its clear coat, smoothness,
         /// how much its colour deepens, and the silk lacing's sheen.</summary>

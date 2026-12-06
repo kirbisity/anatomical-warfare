@@ -392,7 +392,7 @@ namespace Hacs.Viewer.Showcase
         private void TintCamps()
         {
             if (_camps == null) return;
-            string tint = Profile.CampGain + "|" + Profile.Bamboo + "|" + Profile.ClothThrough;
+            string tint = Profile.CampGain + "|" + Profile.Bamboo + "|" + Profile.ClothThrough + "|" + Profile.CurtainGain;
             if (tint == _campTint) return;
             _campTint = tint;
             foreach (Renderer r in _camps.GetComponentsInChildren<Renderer>())
@@ -403,11 +403,14 @@ namespace Hacs.Viewer.Showcase
                     bool cloth = m.name.Contains("curtain") || m.name.Contains("banner") || m.name.Contains("loops");
                     bool cane = m.name.Contains("bamboo");
                     Color by = cane ? Profile.Bamboo * Profile.CampGain : Color.white * Profile.CampGain;
+                    // (slice V1: the cream curtain in the sun clipped to a blank white shape behind the men (LS7's banner still): its cloth is held under the men's highlights)
+                    bool curtain = m.name.Contains("curtain");
+                    if (curtain) by *= Profile.CurtainGain;
                     m.SetColor("_BaseColor", new Color(own.r * by.r, own.g * by.g, own.b * by.b, own.a));
                     if (cane) m.SetFloat("_Smoothness", 0.38f * Mathf.Clamp01(Profile.Bamboo.a));
                     if (cloth && m.HasProperty("_EmissionColor"))
                     {
-                        float through = Profile.ClothThrough;
+                        float through = Profile.ClothThrough * (curtain ? Profile.CurtainGain : 1f);
                         m.SetTexture("_EmissionMap", m.GetTexture("_BaseMap"));
                         m.SetColor("_EmissionColor", new Color(through, through, through, 1f));
                         if (through > 0f) m.EnableKeyword("_EMISSION"); else m.DisableKeyword("_EMISSION");
@@ -508,7 +511,7 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalVector("_HacsSkySunDir", new Vector4(toSun.x, toSun.y, toSun.z, l.SkyCloud));
             Shader.SetGlobalVector("_HacsAirTone", l.AirTone);
             _ambientHave = false;
-            _probeAge = 1 << 20;
+            _probeAge = 1 << 20; _probeTaken = false; _probeWait = 0;
             viewer.ViewCamera.clearFlags = CameraClearFlags.Skybox;
             viewer.ViewCamera.backgroundColor = l.FogColour;
 
@@ -541,6 +544,11 @@ namespace Hacs.Viewer.Showcase
         /// Stand the reflection probe at the fight (above the men's heads, so they are small in it), take it again every <see cref="ShowcaseProfile.ProbeEvery"/> frames or
         /// when the fight has moved 2 m, and make its picture the ambient light: the nine spherical harmonics of its cube, as a light probe is, eased in.
         /// </summary>
+        public const float LiveProbeSeconds = 20f;
+        private int _probeId, _probeWait;
+        private bool _probeTaken;
+        private float _probeTime;
+
         private void FollowProbe(Vector3 centre)
         {
             if (probe == null) return;
@@ -552,15 +560,26 @@ namespace Hacs.Viewer.Showcase
             }
             _probeAge++;
             var want = new Vector3(centre.x, GroundAt(centre) + 2.5f, centre.z);
-            if (_probeAge >= Mathf.Max(4f, Profile.ProbeEvery) || (want - _probeAt).sqrMagnitude > 4f)
+            // (slice V1, 60 fps: the six faces of the wood taken in one frame cost 110 to 140 ms, every 45 frames: the live game's long frame every 0.9 s (LS7's p99 of 112 ms).
+            // A game played or watched live takes the probe when the bout opens (under the loading cover), then only when the fight has moved 4 m or after LiveProbeSeconds, and
+            // then a face a frame (URP's time slicing), its picture read when the last face is in. The captures and the clip (ProbeSync) take it whole, as before.)
+            bool sliced = Live != null && !ProbeSync && _probeTaken;
+            bool due = sliced
+                ? _probeWait == 0 && ((want - _probeAt).sqrMagnitude > 16f || Time.unscaledTime - _probeTime > LiveProbeSeconds)
+                : _probeAge >= Mathf.Max(4f, Profile.ProbeEvery) || (want - _probeAt).sqrMagnitude > 4f;
+            if (due)
             {
                 probe.transform.position = want;
                 _probeAt = want;
                 probe.intensity = Profile.Reflection;
-                probe.RenderProbe();
+                probe.timeSlicingMode = sliced ? ReflectionProbeTimeSlicingMode.IndividualFaces : ReflectionProbeTimeSlicingMode.NoTimeSlicing;
+                _probeId = probe.RenderProbe();
                 _probeAge = 0;
-                _probeRead = 2;
+                _probeTime = Time.unscaledTime;
+                _probeTaken = true;
+                if (sliced) _probeWait = 1; else _probeRead = 2;
             }
+            if (_probeWait > 0 && probe.IsFinishedRendering(_probeId)) { _probeWait = 0; _probeRead = 1; }
             if (_probeRead > 0 && --_probeRead == 0)
             {
                 // (the men, their kit and the plants are drawn instanced, Graphics.DrawMeshInstanced, and an instanced draw is given no reflection probe of its own:
@@ -866,11 +885,16 @@ namespace Hacs.Viewer.Showcase
                 // (F2: wet ground raises no dust: the env's wetness, uEnvWet.x, the mist's 0.35 in Sekigahara's wood)
                 _dust.On = Profile.Dust && !(open && Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.Wet).x > 0.2f);
             }
+            FrameCost.Skip();
             _dust?.Update(v);
+            FrameCost.Lap("dust");
             _leaves?.Update(v, v.ViewCamera, GroundAt);
+            FrameCost.Lap("leaves");
             _forest?.Draw(v.Playback.Time, ForestLook);
+            FrameCost.Lap("forest");
             _colosseum?.Draw(v.Playback.Time, ColosseumLook);
             _sparks?.Update(v.Playback.Time, v.Drawn);
+            FrameCost.Lap("sparks");
             if (_campWind != null) _campWind.Step(v.Playback.Time);
             if (v.Drawn != null)
             {
@@ -878,8 +902,10 @@ namespace Hacs.Viewer.Showcase
                 for (int i = 0; i < v.Drawn.FighterCount; i++) if (FrameFlags.State(v.Drawn.Flags[i]) != FrameFlags.Out) { among += v.Drawn.Particle(i, P.Pelvis); men++; }
                 if (men > 0) FollowProbe(among / men);
             }
+            FrameCost.Lap("probe");
             // (FX-B: the blood and the marks of harm, from the record and its wounds file)
             (BloodFx ??= new global::Hacs.Viewer.Showcase.Blood.ShowcaseBlood(transform)).Update(v.Source, v.Playback.Time, v.ViewCamera);
+            FrameCost.Lap("blood");
             if (_torches.Count > 0 && v.Drawn != null)
             {
                 Vector3 c = Vector3.zero; int n = 0;
@@ -888,11 +914,19 @@ namespace Hacs.Viewer.Showcase
                 if (n > 0) { c /= n; float reach = 0; for (int i = 0; i < f.FighterCount; i++) if (FrameFlags.State(f.Flags[i]) != FrameFlags.Out) reach = Mathf.Max(reach, Flat(f.Particle(i, P.Pelvis) - c).magnitude); PlaceTorches(new Vector3(c.x, 0, c.z), Mathf.Clamp(reach + 3.2f, 4f, 9f)); }
             }
             if (Cut != null) { PlaceCut(v); Meter(v.ViewCamera, Cut.Camera(CutTime, 1f / 30f).First); return; }
-            if (Live != null && Live.Played) { PlayCamera(v); LiveFx(v); return; }
+            if (Live != null && _motionBlur != null)
+            {
+                // (slice V1: the page's shutter of 1/120 s whatever the frame rate: URP's intensity is a share of the frame's own motion)
+                float frameSeconds = Live.FixedDt > 0 ? Live.FixedDt : Mathf.Max(1e-3f, Time.unscaledDeltaTime);
+                _motionBlur.intensity.Override(Mathf.Min(0.5f, (1f / 120f) / frameSeconds));
+            }
+            if (Live != null && Live.Played) { PlayCamera(v); LiveFx(v); ArtDrama(v.ViewCamera); Breathe(v.ViewCamera); FrameCost.Lap("camera+fx"); return; }
             LiveShot(v);
             Meter(v.ViewCamera, _snapShot);
             PlaceShot(v);
             LiveFx(v);
+            Breathe(v.ViewCamera);
+            FrameCost.Lap("camera+fx");
         }
 
         /// <summary>Slice LS3: the live fight's sparks, dust and camera feel, after the camera is placed (the plan grows with the fight's frames).</summary>
@@ -916,9 +950,12 @@ namespace Hacs.Viewer.Showcase
             Vector3 centre = Vector3.zero, red = Vector3.zero, blue = Vector3.zero;
             int up = 0, redUp = 0, blueUp = 0, a = -1;
             float spread = 0;
+            // (slice V1: a live duel keeps the man who is out in the shot, as the page's watch camera does (watchcam.js framingWeights hold while fewer than two fight):
+            // the camera never leaves the fallen man for the winner's sword hand)
+            bool keepOut = Live != null && frame.FighterCount <= 2;
             for (int i = 0; i < frame.FighterCount; i++)
             {
-                if (FrameFlags.State(frame.Flags[i]) == FrameFlags.Out) continue;
+                if (!keepOut && FrameFlags.State(frame.Flags[i]) == FrameFlags.Out) continue;
                 Vector3 p = frame.Particle(i, P.Pelvis);
                 centre += p; up++;
                 if (source.Fighter(i).Corner == 0) { red += p; redUp++; if (a < 0) a = i; }
@@ -927,7 +964,7 @@ namespace Hacs.Viewer.Showcase
             if (up == 0) return;
             centre /= up;
             for (int i = 0; i < frame.FighterCount; i++)
-                if (FrameFlags.State(frame.Flags[i]) != FrameFlags.Out) spread = Mathf.Max(spread, Flat(frame.Particle(i, P.Pelvis) - centre).magnitude);
+                if (keepOut || FrameFlags.State(frame.Flags[i]) != FrameFlags.Out) spread = Mathf.Max(spread, Flat(frame.Particle(i, P.Pelvis) - centre).magnitude);
             if (redUp > 0) red /= redUp; else red = centre;
             if (blueUp > 0) blue /= blueUp; else blue = centre;
             int b = -1;
@@ -937,7 +974,7 @@ namespace Hacs.Viewer.Showcase
                 Vector3 pa = frame.Particle(a, P.Pelvis);
                 for (int i = 0; i < frame.FighterCount; i++)
                 {
-                    if (FrameFlags.State(frame.Flags[i]) == FrameFlags.Out || source.Fighter(i).Corner == source.Fighter(a).Corner) continue;
+                    if ((!keepOut && FrameFlags.State(frame.Flags[i]) == FrameFlags.Out) || source.Fighter(i).Corner == source.Fighter(a).Corner) continue;
                     float d = Flat(frame.Particle(i, P.Pelvis) - pa).sqrMagnitude;
                     if (d < best) { best = d; b = i; }
                 }
@@ -993,10 +1030,13 @@ namespace Hacs.Viewer.Showcase
                 }
             }
 
+            // (slice V1: the live watch's camera stands where it sees the men: a side of them the wood leaves open, at the shot's own height and distance)
+            if (Live != null) eye = ClearEye(mid + Vector3.up * 1.0f, eye, _snapShot);
             if (_snapShot) { _eye = eye; _aim = aim; _eyeVelocity = Vector3.zero; _snapShot = false; }
             else
             {
-                float smooth = _shot == ShotKind.Tracking || _shot == ShotKind.Wide ? 0.45f : 0.12f;
+                // (slice V1: the live close shot follows the men's turning about each other as gently as the shot alongside: at 0.12 s it whipped round them)
+                float smooth = _shot == ShotKind.Tracking || _shot == ShotKind.Wide ? 0.45f : Live != null ? 0.4f : 0.12f;
                 _eye = Vector3.SmoothDamp(_eye, eye, ref _eyeVelocity, smooth, float.MaxValue, Time.unscaledDeltaTime);
                 _aim = Vector3.Lerp(_aim, aim, 1f - Mathf.Pow(0.001f, Time.unscaledDeltaTime));
             }
@@ -1006,7 +1046,6 @@ namespace Hacs.Viewer.Showcase
                 // (slice LS3, the live watch's faults of LS2 mended: the lens never down among the ferns (a metre and a bit over the ground), kept clear of the trunks by the page's arm
                 // (cameraarm.js, from the middle of the two men), and a depth of field deep enough that neither man goes soft)
                 eyeAt.y = Mathf.Max(eyeAt.y, GroundAt(eyeAt) + 1.15f);
-                eyeAt = WatchArm(eyeAt, _aim, mid + Vector3.up * 1.0f);
                 aperture = Mathf.Max(aperture, 4f);
             }
             Transform t = camera.transform;
@@ -1140,12 +1179,16 @@ namespace Hacs.Viewer.Showcase
             if (Hud != null) { if (Application.isPlaying) Destroy(Hud); else DestroyImmediate(Hud); Hud = null; }
             if (!on)
             {
+                if (_motionBlur != null) { _motionBlur.clamp.Override(0.06f); _motionBlur.intensity.Override(0.5f); }
                 _liveShots = false;
                 SetShot(ShotKind.Orbit);
                 if (viewer.ReplayCount > 0) viewer.Open(0);
                 return null;
             }
             SetCut(null);
+            // (slice V1: the live game's motion blur is the page's own 'subtle' (motionblur.js: a shutter of 1/120 s, a smear of 2.5% of the screen at most); the flagship clip's
+            // 6% smeared the whole picture whenever the live camera moved to a new shot)
+            if (_motionBlur != null) _motionBlur.clamp.Override(0.025f);
             Live = gameObject.AddComponent<LiveWatch>();
             Live.Viewer = viewer;
             Live.Fight = fight;
@@ -1215,6 +1258,47 @@ namespace Hacs.Viewer.Showcase
             return new Vector3((float)r.Position[0], (float)r.Position[1], -(float)r.Position[2]);
         }
 
+        // (slice V1) The watch camera's place among the trees. LS3 put the page's follow arm (cameraarm.js) on the watch shots; in the wood it pulled a camera 22 m off to within
+        // arm's reach of the winner's sword hand (the banner still of LS7) and took its steep ways round a trunk (the high angle at the knockout). The arm is the played man's
+        // camera; a watched fight's camera picks its side instead: the wanted eye turned about the men by the least angle that leaves the line from them to it clear
+        // (the place's own occluders, a ball of 0.3 m), kept while it stays clear so the camera does not hop from side to side.
+        private static readonly float[] EyeTurns = { 0f, 22f, -22f, 45f, -45f, 70f, -70f, 180f, 158f, -158f, 135f, -135f, 100f, -100f };
+        private int _eyeTurn;
+        private readonly double[] _sightFrom = new double[3], _sightDir = new double[3];
+
+        private float Sight(ICameraWorld world, Vector3 from, Vector3 to)
+        {
+            Vector3 d = to - from;
+            float length = d.magnitude;
+            if (length < 1e-3f) return 1f;
+            d /= length;
+            _sightFrom[0] = from.x; _sightFrom[1] = from.y; _sightFrom[2] = -from.z;
+            _sightDir[0] = d.x; _sightDir[1] = d.y; _sightDir[2] = -d.z;
+            return (float)(world.Reach(_sightFrom, _sightDir, length, 0.3) / length);
+        }
+
+        private Vector3 ClearEye(Vector3 subject, Vector3 eye, bool fresh)
+        {
+            ICameraWorld world = Live?.Pad.World;
+            if (world == null) return eye;
+            if (fresh) _eyeTurn = 0;
+            Vector3 arm = eye - subject;
+            Vector3 Turned(int k) { Vector3 p = subject + Quaternion.AngleAxis(EyeTurns[k], Vector3.up) * arm; p.y = Mathf.Max(p.y, GroundAt(p) + 1.15f); return p; }
+            Vector3 kept = Turned(_eyeTurn);
+            if (Sight(world, subject, kept) > 0.98f) return kept;
+            int best = _eyeTurn; float most = -1f;
+            for (int k = 0; k < EyeTurns.Length; k++)
+            {
+                float clear = Sight(world, subject, Turned(k));
+                if (clear > 0.98f) { _eyeTurn = k; return Turned(k); }
+                if (clear > most) { most = clear; best = k; }
+            }
+            // (no side is open: the most open one, the camera short of what stands in it, never nearer than 2.4 m)
+            _eyeTurn = best;
+            Vector3 far = Turned(best);
+            return subject + (far - subject) * Mathf.Max(most - 0.05f, Mathf.Min(1f, 2.4f / Mathf.Max(0.01f, (far - subject).magnitude)));
+        }
+
         /// <summary>The page's drama camera (drama.js dramaCamera) for the live watch and play: pushed in on the moment's body part and shaken, then looking a share of the way to it.</summary>
         private void LiveDrama(Camera camera, Vector3 aim)
         {
@@ -1232,6 +1316,67 @@ namespace Hacs.Viewer.Showcase
             t.position = Vector3.Lerp(t.position, f, (float)(depth * amount));
             t.position += new Vector3((float)shake[0], (float)shake[1], -(float)shake[2]);
             t.LookAt(Vector3.Lerp(aim, f, (float)(LiveFeel.LookShare * amount)), Vector3.up);
+        }
+
+        // (slice V1) The page's camera breath (motionblur.js CAMERA_BREATH, breathOffset, breathFade; motionblurview.js breathBegin): a hand-held drift of a centimetre and a
+        // fifth of a degree, summed sines, shown in full while the camera is still and standing aside as it moves (fadeSpeed 1.5 m/s, fadeTurn 0.6 rad/s) over settle 0.6 s.
+        private static readonly double[][] BreathX = { new[] { 0.13, 0.012 }, new[] { 0.29, 0.005 } }, BreathY = { new[] { 0.21, 0.010 }, new[] { 0.11, 0.004 } }, BreathZ = { new[] { 0.17, 0.008 } },
+            BreathYaw = { new[] { 0.11, 0.0022 }, new[] { 0.23, 0.0009 } }, BreathPitch = { new[] { 0.19, 0.0018 }, new[] { 0.27, 0.0007 } }, BreathRoll = { new[] { 0.15, 0.0004 } };
+        private Vector3 _breathEye;
+        private Quaternion _breathLook = Quaternion.identity;
+        private double _breathTime = -1, _breathShare;
+
+        public static double BreathSum(double[][] waves, double phase, double t)
+        {
+            double sum = 0;
+            for (int i = 0; i < waves.Length; i++) sum += waves[i][1] * Math.Sin(2 * Math.PI * waves[i][0] * t + phase * (1 + waves[i][0]));
+            return sum;
+        }
+
+        private void Breathe(Camera camera)
+        {
+            if (Live == null) return;
+            Transform t = camera.transform;
+            double now = Live.Now;
+            double dt = _breathTime < 0 ? 0 : Math.Min(0.1, now - _breathTime);
+            double want = 1;
+            if (dt > 0)
+            {
+                double speed = Vector3.Distance(t.position, _breathEye) / dt;
+                double turn = 2 * Math.Acos(Math.Min(1.0, Math.Abs(Quaternion.Dot(t.rotation, _breathLook)))) / dt;
+                want = Math.Max(0, Math.Min(1, 2 - Math.Max(speed / 1.5, turn / 0.6)));
+            }
+            _breathShare += (want - _breathShare) * (dt > 0 ? 1 - Math.Exp(-dt / 0.6) : 0);
+            _breathEye = t.position;
+            _breathLook = t.rotation;
+            _breathTime = now;
+            if (_breathShare < 1e-3) return;
+            float share = (float)_breathShare;
+            // (the page's camera looks down its own -z; Unity's down +z)
+            t.position += t.rotation * new Vector3((float)BreathSum(BreathX, 0.3, now) * share, (float)BreathSum(BreathY, 1.7, now) * share, -(float)BreathSum(BreathZ, 2.9, now) * share);
+            const float deg = 180f / Mathf.PI;
+            t.rotation *= Quaternion.Euler((float)BreathSum(BreathPitch, 5.3, now) * share * deg, (float)BreathSum(BreathYaw, 4.1, now) * share * deg, (float)BreathSum(BreathRoll, 0.9, now) * share * deg);
+        }
+
+        private readonly double[] _artShake = new double[3];
+
+        /// <summary>
+        /// The page's art drama on the played man's camera (slice V1; artdramaview.js apply, after the hit feel): pushed along its own line by a share of its reach to what it
+        /// looks at, shaken by the art's contact, and rolled about its line (the page's rotateZ; a camera placed afresh each frame needs no undoing).
+        /// </summary>
+        private void ArtDrama(Camera camera)
+        {
+            if (Live == null || !Live.Played || !Live.Pad.Placed) return;
+            double now = Live.Now;
+            LiveFeel feel = Live.Feel;
+            Transform t = camera.transform;
+            double share = feel.ArtPush(now);
+            if (share > 0) t.position += t.forward * (Vector3.Distance(t.position, Live.Pad.Target) * (float)share);
+            feel.ArtShake(now, _artShake);
+            t.position += new Vector3((float)_artShake[0], (float)_artShake[1], -(float)_artShake[2]);
+            double roll = feel.ArtRoll(now);
+            // (three's rotateZ turns the camera counter-clockwise about its own +z, which points back at the viewer; Unity's forward is the other way)
+            if (roll != 0) t.Rotate(0f, 0f, -(float)(roll * 180 / Math.PI), Space.Self);
         }
 
         // (arenasize.js COLOSSEUM rx, rz)
@@ -1276,7 +1421,9 @@ namespace Hacs.Viewer.Showcase
                 if (meets && (e.Kind != "landed" || Fx.ImpactRules.HitStrength(e.Impulse, e.Edge) >= CloseFrom)) _closeUntil = now + CloseHold;
             }
             bool ended = v.Source is LiveJsFrames bout && bout.Banner != null && !Live.MomentPlaying;
-            ShotKind want = ended ? ShotKind.Wide : now < _closeUntil ? ShotKind.LowClose : ShotKind.Tracking;
+            // (slice V1: the page has no ending camera: its watch camera keeps both men framed, the fallen one too. The end stays on the shot alongside (the wide from 22 m is
+            // the open field's: in the wood the trees stand in it), and no cut is made while a moment's slow motion plays: the knockout is seen through in one shot)
+            ShotKind want = ended || Live.MomentPlaying ? (ended ? ShotKind.Tracking : _shot) : now < _closeUntil ? ShotKind.LowClose : ShotKind.Tracking;
             if (want != _shot && now - _shotSince >= ShotHold) { SetShot(want); _shotSince = now; }
         }
 

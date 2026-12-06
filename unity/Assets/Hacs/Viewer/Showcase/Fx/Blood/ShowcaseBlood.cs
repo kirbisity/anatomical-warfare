@@ -55,9 +55,10 @@ namespace Hacs.Viewer.Showcase.Blood
             o.transform.SetParent(parent, false);
             _root = o.transform;
             // (the bench's "without": -noBlood on the command line)
-            // (a player build (slice LS7) has the blood off unless -blood is given: its decal projectors draw magenta there, the decal shader's variants being stripped from the build; the editor is unchanged)
+            // (slice V1: on in the player as in the editor. LS7's player drew the decals magenta: URP strips a decal shader's screen-space passes from a build whose renderers
+            // have no decal feature, and this one is added at run time; the build now puts the feature on the renderer while it builds: PlayerBuild, NewDecalFeature)
             string[] args = Environment.GetCommandLineArgs();
-            On = Array.IndexOf(args, "-noBlood") < 0 && (Application.isEditor || Array.IndexOf(args, "-blood") >= 0);
+            On = Array.IndexOf(args, "-noBlood") < 0;
             _log = Array.IndexOf(Environment.GetCommandLineArgs(), "-bloodLog") >= 0;
         }
 
@@ -170,10 +171,42 @@ namespace Hacs.Viewer.Showcase.Blood
             if (asset == null || asset.rendererDataList.Length == 0) return;
             ScriptableRendererData data = asset.rendererDataList[0];
             if (data == null) return;
-            if (data.TryGetRendererFeature(out DecalRendererFeature _)) return;
-            _feature = ScriptableObject.CreateInstance<DecalRendererFeature>();
-            _feature.name = "FX-B decals";
+            if (_feature != null) return;
+            // (a player's renderer has the feature from its build; the reflection bakes turn that one off as they do the one made here)
+            if (data.TryGetRendererFeature(out DecalRendererFeature built))
+            {
+                _feature = built;
+                return;
+            }
+            _feature = NewDecalFeature();
             _feature.hideFlags = HideFlags.DontSave;
+            _feature.Create();
+            data.rendererFeatures.Add(_feature);
+            data.SetDirty();
+            _featureOn = data;
+            Hacs.Viewer.Env.EnvSteel.Baking = DecalsOn;
+        }
+
+        // (slice V1) A player's renderer has the decal feature from its build, before any blood: the steel's reflection bakes (EnvSteel, cube faces shot by a camera of their
+        // own) must have it off from the first, or URP's screen-space decal pass throws in each face (no camera target of the kind it sets up) and the bake is lost.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void HookBakes() => Hacs.Viewer.Env.EnvSteel.Baking = DecalsOn;
+
+        private static void DecalsOn(bool on)
+        {
+            foreach (RenderPipelineAsset pipeline in new[] { QualitySettings.renderPipeline, GraphicsSettings.defaultRenderPipeline })
+            {
+                if (!(pipeline is UniversalRenderPipelineAsset asset)) continue;
+                foreach (ScriptableRendererData data in asset.rendererDataList)
+                    if (data != null && data.TryGetRendererFeature(out DecalRendererFeature feature)) feature.SetActive(on);
+            }
+        }
+
+        /// <summary>URP's decal feature as the blood needs it: screen space (the decals take on every shader the showcase draws with), normals blended at medium. Not yet created.</summary>
+        public static DecalRendererFeature NewDecalFeature()
+        {
+            DecalRendererFeature _feature = ScriptableObject.CreateInstance<DecalRendererFeature>();
+            _feature.name = "FX-B decals";
             // (DecalSettings is internal: the technique set to screen space, so the decals take on every shader the showcase draws with)
             FieldInfo field = typeof(DecalRendererFeature).GetField("m_Settings", BindingFlags.NonPublic | BindingFlags.Instance);
             object settings = field?.GetValue(_feature);
@@ -189,11 +222,7 @@ namespace Hacs.Viewer.Showcase.Blood
                 object screen = settings.GetType().GetField("screenSpaceSettings")?.GetValue(settings);
                 if (screen != null) SetEnum(screen, "normalBlend", "Medium");
             }
-            _feature.Create();
-            data.rendererFeatures.Add(_feature);
-            data.SetDirty();
-            _featureOn = data;
-            Hacs.Viewer.Env.EnvSteel.Baking = on => { if (_feature != null) _feature.SetActive(on); };
+            return _feature;
         }
 
         private static void SetEnum(object on, string name, string value)
@@ -383,7 +412,7 @@ namespace Hacs.Viewer.Showcase.Blood
         {
             if (_featureOn != null && _feature != null)
             {
-                Hacs.Viewer.Env.EnvSteel.Baking = null;
+                Hacs.Viewer.Env.EnvSteel.Baking = DecalsOn;
                 _featureOn.rendererFeatures.Remove(_feature);
                 _featureOn.SetDirty();
                 UnityEngine.Object.DestroyImmediate(_feature);
