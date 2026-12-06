@@ -1,0 +1,26 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-c7-1.mjs: duel-sengoku, createWorld call 0",
+ "tables": {
+  "options": [
+   "seed",
+   "arena",
+   "rules",
+   "formation",
+   "place",
+   "climate",
+   "general"
+  ],
+  "seed": 7,
+  "place": "sengoku",
+  "general": null,
+  "corners": [
+   "red",
+   "blue"
+  ],
+  "kitLevels": [
+   "61.400000000000006 404eb33333333334",
+   "11.177884615384617 40265b13b13b13b2"
+  ]
+ }
+}

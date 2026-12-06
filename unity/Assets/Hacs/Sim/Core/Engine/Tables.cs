@@ -19,7 +19,7 @@ namespace Hacs.Sim.Engine
         private Tables(Config config, LeafBodyTables leafBody, BallisticsSpec ballistics, BallGunSpec ballGun,
             WeaponsTables weapons, LoadoutTables loadout, OutfitsTables outfits, BodyTables body, PoseTables pose,
             OutfitSetsTables outfitSets, PeoplesTables peoples, RobotDogsTables robotDogs, HorsesTables horses,
-            Moves moves, FlameTable flame, ArtilleryTable artillery, TableStrengths tableStrengths)
+            Moves moves, FlameTable flame, ArtilleryTable artillery, TableStrengths tableStrengths, AI.FormationTables formation)
         {
             Config = config;
             _leafBody = leafBody;
@@ -38,6 +38,7 @@ namespace Hacs.Sim.Engine
             Flame = flame;
             Artillery = artillery;
             TableStrengths = tableStrengths;
+            Formation = formation;
         }
 
         /// <summary>Builds the tables from the data files: <paramref name="readData"/> returns the text of a file of Sim/Data by its name.</summary>
@@ -63,11 +64,13 @@ namespace Hacs.Sim.Engine
             var artillery = new ArtilleryTable(ballistics.Gravity);
             config.WithTableDuel(TableDuelTable.Read(Data.Parse(readData("tableduel.json"), "tableduel.json")["tables"]["TABLE_DUEL"]));
             TableStrengths tableStrengths = TableStrengths.Load(readData);
-            return new Tables(config, leafBody, ballistics, ballGun, weapons, loadout, outfits, body, pose, outfitSets, peoples, robotDogs, horses, moves, flame, artillery, tableStrengths);
+            // formation.js's DRILL and WINGS (createWorld forms the drilled up: C7.1).
+            AI.FormationTables formation = AI.FormationTables.Load(readData);
+            return new Tables(config, leafBody, ballistics, ballGun, weapons, loadout, outfits, body, pose, outfitSets, peoples, robotDogs, horses, moves, flame, artillery, tableStrengths, formation);
         }
 
         /// <summary>A Tables with <paramref name="config"/> (a Clone with a fight's switches) in place of this one's and every other table shared.</summary>
-        public Tables With(Config config) => new Tables(config, _leafBody, Ballistics, BallGun, Weapons, Loadout, Outfits, Body, Pose, OutfitSets, Peoples, RobotDogs, Horses, Moves, Flame, Artillery, TableStrengths);
+        public Tables With(Config config) => new Tables(config, _leafBody, Ballistics, BallGun, Weapons, Loadout, Outfits, Body, Pose, OutfitSets, Peoples, RobotDogs, Horses, Moves, Flame, Artillery, TableStrengths, Formation);
 
         /// <summary>
         /// The oracle's `--perturb 'module.js:PATH*k'` (tools/oracle.js:107): a new Tables with one number of one table scaled; this one is untouched.

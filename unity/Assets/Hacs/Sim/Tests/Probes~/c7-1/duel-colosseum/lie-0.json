@@ -1,0 +1,11 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-c7-1.mjs: duel-colosseum, createWorld call 0",
+ "tables": {
+  "place": "colosseum",
+  "entry": {
+   "own": true,
+   "terrain": null
+  }
+ }
+}
