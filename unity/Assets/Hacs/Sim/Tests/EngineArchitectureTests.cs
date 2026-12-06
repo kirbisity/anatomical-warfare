@@ -605,6 +605,137 @@ namespace Hacs.Sim.Tests
             Assert.That(CoreFiles().Where(f => f.Module == "Records").SelectMany(f => UsesOutside(f, "Hacs.Sim.Foundation")), Is.Empty);
         }
 
+        // ---- rule 6: the presentation reaches the simulation through the contract --------------------------------------------------------
+        // ENGINE-ARCHITECTURE.md section 9.2. The contract (slice K1) does not exist yet, so today this is a ratchet on which of the engine's
+        // namespaces the viewer and the menu name: no new one, and no new file reaching into the body or the physics.
+
+        private static readonly string[] PresentationFolders = { "Viewer", "Menu", "GameAssets" };
+
+        /// <summary>The engine's namespaces the presentation names today ("folder|namespace").</summary>
+        private static readonly string[] PresentationNamespaceBaseline =
+        {
+            "Viewer|Hacs.Sim", "Viewer|Hacs.Sim.Foundation", "Viewer|Hacs.Sim.Engine", "Viewer|Hacs.Sim.Body", "Viewer|Hacs.Sim.Physics",
+        };
+
+        /// <summary>The presentation's files that reach into the engine's inner modules today: "file | namespaces | what removes it".</summary>
+        private static readonly string[] PresentationInnerBaseline =
+        {
+            "Viewer/Armour/Loft/ArmourPipeline.cs | Hacs.Sim.Body | K1: the rig's build and proportions come through the contract",
+            "Viewer/Kit/HandsFeetDress.cs | Hacs.Sim.Body | K1",
+            "Viewer/Land/EnvLie.cs | Hacs.Sim.Physics | K1: the ground a place lies on is the contract's",
+        };
+
+        private static readonly Regex SimNamespaceUse = new Regex(@"\bHacs\s*\.\s*(Sim|Content|Game)(?:\s*\.\s*([A-Z]\w*))?");
+        private static readonly string[] EngineNamespaces = { "Foundation", "Engine", "Body", "Armour", "Physics", "AI", "Tests" };
+
+        /// <summary>The simulation namespaces a presentation file names (Hacs.Sim.P.Pelvis is the namespace Hacs.Sim: P is a type).</summary>
+        private static List<string> SimNamespaces(string code)
+        {
+            var found = new List<string>();
+            foreach (Match match in SimNamespaceUse.Matches(code))
+            {
+                string ns = "Hacs." + match.Groups[1].Value;
+                if (match.Groups[1].Value == "Sim" && match.Groups[2].Success && Array.IndexOf(EngineNamespaces, match.Groups[2].Value) >= 0) ns += "." + match.Groups[2].Value;
+                if (!found.Contains(ns)) found.Add(ns);
+            }
+            return found;
+        }
+
+        [Test]
+        public void PresentationScan_BadAndGoodSamples()
+        {
+            Assert.That(SimNamespaces(Lexed("Viewer/X.cs", "using Hacs.Sim;\nusing Hacs.Sim.Engine;\n// using Hacs.Sim.AI;\nclass X { int p = Hacs.Sim.P.Pelvis; double r = Hacs.Sim.Foundation.JsMath.Sqrt(2); }").Code),
+                Is.EqualTo(new[] { "Hacs.Sim", "Hacs.Sim.Engine", "Hacs.Sim.Foundation" }));
+            Assert.That(SimNamespaces(Lexed("Viewer/X.cs", "using Hacs.Game;\nusing Hacs.Viewer.Env;\nusing Hacs.Menu;").Code), Is.EqualTo(new[] { "Hacs.Game" }));
+        }
+
+        [Test]
+        public void Ratchet_PresentationNamesNoNewEngineNamespaceAndNoNewFileReachesIntoBodyOrPhysics()
+        {
+            var namespaces = new List<string>();
+            var inner = new List<string>();
+            foreach (string folder in PresentationFolders)
+            {
+                string root = Path.Combine(HacsRoot, folder);
+                if (!Directory.Exists(root)) continue;
+                foreach (string path in Directory.GetFiles(root, "*.cs", SearchOption.AllDirectories).OrderBy(p => p, StringComparer.Ordinal))
+                {
+                    string relative = folder + "/" + path.Substring(root.Length + 1).Replace('\\', '/');
+                    foreach (string ns in SimNamespaces(Lexed(relative, File.ReadAllText(path)).Code))
+                    {
+                        if (!namespaces.Contains(folder + "|" + ns)) namespaces.Add(folder + "|" + ns);
+                        if (ns != "Hacs.Sim" && ns != "Hacs.Sim.Foundation" && ns != "Hacs.Sim.Engine" && ns != "Hacs.Content" && ns != "Hacs.Game") inner.Add(relative + "|" + ns);
+                    }
+                }
+            }
+            var newNamespaces = namespaces.Where(entry => Array.IndexOf(PresentationNamespaceBaseline, entry) < 0 && !entry.EndsWith("|Hacs.Content", StringComparison.Ordinal) && !entry.EndsWith("|Hacs.Game", StringComparison.Ordinal)).ToList();
+            Assert.That(newNamespaces, Is.Empty, "the presentation names a namespace of the engine it did not before: reach the simulation through the game layer and, from slice K1, the contract");
+            Assert.That(Ratchet("Presentation files reaching into the engine's inner modules.", inner, Baseline(PresentationInnerBaseline)), Is.Null);
+        }
+
+        [Test]
+        [Ignore("ENGINE-ARCHITECTURE.md slice K1 (after parity): the contract assembly exists and the viewer, the menu and the sound name only it, the game and the content: no Hacs.Sim.Engine, Body or Physics, no Fighter or World.")]
+        public void Strict_PresentationReachesTheSimulationOnlyThroughTheContract()
+        {
+            var violations = new List<string>();
+            foreach (string folder in PresentationFolders)
+            {
+                string root = Path.Combine(HacsRoot, folder);
+                if (!Directory.Exists(root)) continue;
+                foreach (string path in Directory.GetFiles(root, "*.cs", SearchOption.AllDirectories))
+                    foreach (string ns in SimNamespaces(Lexed(path, File.ReadAllText(path)).Code))
+                        if (ns.StartsWith("Hacs.Sim", StringComparison.Ordinal) && ns != "Hacs.Sim.Foundation") violations.Add(path + ": " + ns);
+            }
+            Assert.That(violations, Is.Empty);
+        }
+
+        // ---- rule 7: the solver does not know combat ---------------------------------------------------------------------------------------
+        // ENGINE-ARCHITECTURE.md section 9.5. The solver's files (slice R1 gives them Physics/Solver/) and the combat modules' types they name
+        // today. The skiing simulator takes the first without the second, so this list only shrinks (slice K3).
+
+        private static readonly string[] SolverFiles =
+        {
+            "Physics/Solver.cs", "Physics/SolverPhases.cs", "Physics/SolverPending.cs", "Physics/Motors.cs", "Physics/Ground.cs", "Physics/Capsules.cs",
+            "Physics/ParticleInfo.cs", "Physics/SupportLimit.cs", "Physics/Terrain.cs", "Physics/Footing.cs", "Physics/Gait.cs",
+        };
+
+        /// <summary>Files whose types are combat's: the rest of Physics but the config and the JS helpers, and Gear, Armour, Horses, AI.</summary>
+        private static bool IsCombat(SourceFile file)
+        {
+            if (file.Module == "Gear" || file.Module == "Armour" || file.Module == "Horses" || file.Module == "AI") return true;
+            if (file.Module != "Physics" || Array.IndexOf(SolverFiles, file.Relative) >= 0) return false;
+            string name = file.Relative.Substring("Physics/".Length);
+            return !name.StartsWith("Config", StringComparison.Ordinal) && !name.StartsWith("Js", StringComparison.Ordinal) && !name.StartsWith("Roots", StringComparison.Ordinal)
+                && name != "Feet.cs" && name != "Balance.cs" && name != "Jump.cs" && name != "Press.cs" && !name.StartsWith("CrowdGrid", StringComparison.Ordinal);
+        }
+
+        private static readonly string[] SolverCombatBaseline = 
+        {
+            "Physics/Capsules.cs | BladesNeckCut | K3: a table of the wounds read in the capsules' file",
+            "Physics/Footing.cs | Contacts CrashStriker | K3",
+            "Physics/Ground.cs | OutfitDamageDealt FaceExit FieldWorks Knocks | K3: the ground's contact hands a blow to a hook the mechanisms fill",
+            "Physics/Motors.cs | HeatFns Mounted Overdraft Timers | K3: muscle tone takes fatigue, heat and the seat as inputs",
+            "Physics/SolverPending.cs | RiseForces | K3",
+            "Physics/SolverPhases.cs | Knocks Mounted WeaponPose | K3: the phases call the mechanisms; the calls move to the mechanisms' side of the step table",
+        };
+
+        [Test]
+        public void Ratchet_TheSolverFilesNameNoNewCombatType()
+        {
+            List<SourceFile> files = CoreFiles();
+            List<string> combat = DeclaredTypes(files.Where(IsCombat));
+            List<string> own = DeclaredTypes(files.Where(f => !IsCombat(f)));
+            var found = new List<string>();
+            foreach (SourceFile file in files)
+            {
+                if (Array.IndexOf(SolverFiles, file.Relative) < 0) continue;
+                foreach (string type in combat)
+                    if (!own.Contains(type) && Regex.IsMatch(file.Code, @"(?<![\w.])" + Regex.Escape(type) + @"\b")) found.Add(file.Relative + "|" + type);
+            }
+            Assert.That(SolverFiles.All(name => files.Any(f => f.Relative == name)), Is.True, "a solver file moved: update SolverFiles");
+            Assert.That(Ratchet("Combat types named by the solver's files.", found, Baseline(SolverCombatBaseline)), Is.Null);
+        }
+
         // ---- rule 5: no static state, in content either ------------------------------------------------------------------------------------
         // ArchitectureTests.NoMutableStaticStateInHacsSim covers the Hacs.Sim namespaces; this closes the door beside it.
 

@@ -1,15 +1,21 @@
-# Engine architecture: the C# core as a reusable engine
+# Engine architecture: RACE, the C# core as a reusable engine
 
 Engine director, 2026-12-06, on pilot `77151f2e`. The user: after HACS a new game is built on this core, so it must be
 "as reusable and modular as possible". This document decides the split; `Assets/Hacs/Sim/Tests/EngineArchitectureTests.cs`
 enforces it. It replaces the "Assemblies" table of `CORE-SEAMS.md`; everything else there, in `ENGINE-DESIGN.md` and in
 `PARITY.md` stands. Behaviour is the source's, exactly (D30): nothing here changes a number.
 
+**The engine is RACE** (Realistic Anatomical Combat Engine; the owner, 2026-12-06:
+`ai-toolkit-kb/knowledge/projects/race-face-engines/intent.md`). A second core, FACE (Fast Anatomical Combat Engine: no
+gore, the same skeleton, weight and momentum), comes later and is not built now. A game moves to FACE with its content by
+swapping only the solver and the harm part of the mechanisms; the skiing simulator takes RACE's foundation, rig and
+solver without combat. Section 9 holds what that asks of RACE. Sections 1 to 8 are the port's plan and stand.
+
 **The five decisions**
 
 1. **Three levels, one direction: game -> content -> engine.** The engine is mechanisms and the types they read. Content
    is one game's data: its roster, kits, peoples, battles. The game is its modes and its boundary (`sim.js`).
-2. **The engine stays one assembly.** Its state is one object graph that every mechanism shares (ENGINE-DESIGN decision
+2. **The engine stays one assembly through parity** (slice K3 of section 9 splits it afterwards, at a stated cost). Its state is one object graph that every mechanism shares (ENGINE-DESIGN decision
    1, the census), so mechanisms are not separately linkable and the map does not pretend they are. Modularity inside
    the engine is folders, the step table and narrow public surfaces. The hard boundaries are below it (Foundation) and
    above it (content, game).
@@ -185,14 +191,18 @@ every `gen-*.mjs --check` up to date; Unity EditMode count unchanged; `replay --
 | S4 | Tables from a pack | `Engine/Tables*.cs` (a table registers itself; no 17-argument constructor), `Peoples/` -> `Content/`, `HacsPack` | S3; C7.1 (createWorld) merged | `Tests/Packs/Minimal/` fights 600 steps to one hash twice; `PeoplesBaseline` empty |
 | S5 | Moves and defences as data | `MoveSpec` and a `DefenceSpec` describe each by what it does, in fields the solver and the AI read: for a defence its lean, lower, step and drive, its cover, timing and cost, what it needs (a shield, a weapon) and what it falls back to; for a move its kind, limb, path and reach. The name dispatches at physics.js:4085-4104 and :3251-3285 and ai.js:5039-5052 (and their C# ports) read those fields; `MOVES` and `DEFENCES` become registries of the pack. Where reading data in a hot loop would cost more than the gate allows, the dispatch stays compiled: a `switch` generated from the pack's data by a `gen-*.mjs`, and the slice's report says which sites and what they cost | C7.3b and C8b merged (they hold the dispatch sites); S3 | goldens and probes byte-equal; the step bench on duel and sarhu600 within 2% of the run before the slice (same machine, median of N); `MOVES` and `DEFENCES` keys join the content-key ratchet and its rows are empty |
 | R5 | The assemblies | `Sim/Foundation/`, `Sim/Content/`, `Sim/Game/` with asmdefs; three projects in `unity/dotnet-sim` | S4; C9 (the `sim.js` boundary) merged | it compiles: the compiler now holds rules 1 and 2; the asmdef test is already live |
-| R6 | Names | one namespace per folder; `RobotDog` and its kin named by capability; the engine's own name | the port declared done; the user's call | compile and gates only |
+| R6 | Names | the engine is RACE. The shared layers become `Ace.*` (`Ace.Foundation`, `Ace.Rig`, `Ace.Contract`), RACE's core `Race.*` (`Race.Solver`, `Race.Mechanisms`), the game's own code stays `Hacs.*` (`Hacs.Content`, `Hacs.Game`, `Hacs.Viewer`, `Hacs.Menu`); one namespace per folder; `RobotDog` and its kin named by capability. `Ace` is a proposal the owner has not confirmed (section 10) | the port declared done; K1 and K3 if they are taken first | compile and gates only; the tests' `Layers` and `Modules` tables renamed in the same commit |
+| K1 to K5 | The seams a second core needs | section 9 | after parity, each when a vertical scene needs it | section 9 |
 
 **Ignored tests** (all in `EngineArchitectureTests.cs`): `Strict_EveryFolderDeclaresOneNamespaceAndCoreHasNoRootFiles`
 (R1, R6), `Strict_RecordsRestOnFoundationAlone` (R1), `Strict_EngineCodeHoldsNoContentKey` (S1, S2),
-`Strict_EngineTablesHaveNoNamedItems` (S1, S3), `Strict_GeneratedEngineCodeEmbedsNoData` (S3).
+`Strict_EngineTablesHaveNoNamedItems` (S1, S3), `Strict_GeneratedEngineCodeEmbedsNoData` (S3),
+`Strict_PresentationReachesTheSimulationOnlyThroughTheContract` (K1).
 
 **Ratchets that pass today on a baseline:** `Ratchet_EngineCodeHoldsNoNewContentKey` (16 files),
-`Ratchet_EngineCodeReachesForNoNewNamedItem` (3 files), `Ratchet_NoNewEngineFileNamesAPeoplesType` (2 files).
+`Ratchet_EngineCodeReachesForNoNewNamedItem` (3 files), `Ratchet_NoNewEngineFileNamesAPeoplesType` (2 files),
+`Ratchet_PresentationNamesNoNewEngineNamespaceAndNoNewFileReachesIntoBodyOrPhysics` (5 namespaces, 3 files),
+`Ratchet_TheSolverFilesNameNoNewCombatType` (15 names in 6 files).
 
 ## 7. Rules for every new core slice
 
@@ -227,9 +237,146 @@ every `gen-*.mjs --check` up to date; Unity EditMode count unchanged; `replay --
   They call the engine freely; no engine file names their types. What the table duel needs of the ratings it already
   reads as data (`TableStrengths`).
 
-## 9. Not the director's to decide alone
+## 9. RACE and FACE: the seams a second core needs
 
-- The engine's name. `Hacs.Sim` reads as the game's; the rename is slice R6 and is the user's choice.
+None of this is built now. Each is a slice after parity, byte-equal on the goldens and within 2% on the step bench
+(duel and sarhu600), taken when a vertical scene needs it. No FACE code is written.
+
+### 9.1 The layers, and today's modules on them
+
+| Layer | Shared with FACE | Today (`Sim/Core/` unless said) | Target name |
+|---|---|---|---|
+| Foundation | yes | `Foundation/`, `Records/`, `Engine/JsValue.cs`; the snapshot encoding's generic part (`Engine/SnapshotCodec.cs`, `SnapshotDiff.cs`: they bind to RACE's World today) | `Ace.Foundation` |
+| Rig | yes | `Body/Body.cs` (buildBody), `BodyModel*.cs`, `BodyInputs*.cs`, `BodyTables.g.cs` (PARTICLES, SEGMENTS, FRAMES, PRESETS), `P.g.cs`, `Joints.cs`, `Pose.cs`'s rest pose, `Physiology.cs` and `Aging.cs` as far as they give mass and proportion; `V3`, `Yaw` | `Ace.Rig` |
+| Solver | no: RACE's | `Physics/Solver*.cs`, `Motors.cs`, `Ground.cs`, `Capsules.cs`, `ParticleInfo.cs`, `SupportLimit.cs`, `Terrain.cs`, `Footing.cs`, `Gait.cs`; by purpose also `Roots.cs`, `Feet.cs`, `Balance.cs`, `Jump.cs`, `Press.cs`, `CrowdGrid*.cs`; `Engine/Stepping.cs`; the particle state of `Fighter` and `World`; `Physics/Config*.cs` | `Race.Solver` |
+| Mechanisms | harm: no. The rest: the owner's open question | `Gear/`, `Armour/`, `Horses/`, `Moves*.cs`, `AI/`, the rest of `Physics/`. **The harm part**, which FACE replaces: `Physics/Wounds.*.cs`, `WoundsPending.cs`, `Blunt.cs`, `Gaps.cs`, `ArmourWear.cs`, `Wear.cs`, `Lodge.cs`, `Afflictions.cs`, `Body/Maiming.cs`, the damage half of `Contacts.Blows.cs`, the bleeding in `Timers.cs` | `Race.Mechanisms` |
+| Contract | yes | not there. Its seeds: `Engine/Sim.cs` (the entry points), `SimEvent`, the spec types, `Game/SimSetup.cs`, and the viewer's recorded format (HRPL) and feel packet, which already are a fighter's visible state | `Ace.Contract` |
+| Content | yes: one pack | `Content/`, `Peoples/`, `Sim/Data/` | `Hacs.Content` |
+| Game and presentation | mostly; the rating policy differs | `Game/`; `Assets/Hacs/Viewer`, `Menu` | `Hacs.Game`, `Hacs.Viewer`, `Hacs.Menu` |
+
+**The Rig, concretely:** what `buildBody` makes from a body build and nothing else: the bones as particles and segments,
+each segment's length, radius and mass, the joints and their limits, the rest pose. It is data: no force, no muscle
+drive, no time step. A people's build and a man's inputs (content) go in; a `BodyModel` comes out; RACE's solver drives
+every joint of it with muscle, FACE may drive fewer. Strength, endurance and fracture limits, which `BodyModel` also
+carries today, are the mechanisms' reading of the same build and leave the Rig at K3.
+
+### 9.2 The engine contract (slice K1)
+
+What content and the game depend on, so a second core can stand behind it. An assembly of interfaces and plain types
+that names neither `Fighter` nor `World`:
+
+- **The spec types** content fills (section 3), and the pack's loader.
+- **Create and step:** make a fight from a setup (who, the seed, the place), step it by a command, read its time and
+  its verdict. Today: `Sim.CreateWorld`, `Step`, `Advance`, `BoutWinner`.
+- **The event stream:** section 9.4.
+- **Each fighter's visible state:** side and identity; the rig and its joints' positions; what is held and worn; stance
+  and state (up, down, out, gone); what he is doing (the move or defence and its phase); stamina as one figure.
+- **Optional facts,** which only RACE has and a game copes without: bleeding and its rate, each wound and its place, a
+  broken bone, a lost limb, a lodged blade, armour's wear, pain and shock. In the contract each is a member that may be
+  absent (`null`, an empty list), and a capability flag on the engine says which it gives.
+
+**Test (K1):** `Strict_PresentationReachesTheSimulationOnlyThroughTheContract`, ignored today: the viewer, the menu and
+the sound name only the contract, the game and the content. Live today as a ratchet: the presentation names five of the
+engine's namespaces and three of its files reach into the body or the physics; neither list grows. K1 is move and
+adapter code only (RACE's `Fighter` implements the contract's view), so the goldens cannot move; its bench gate is the
+viewer's frame time, since an interface call per joint per frame is the cost to watch (copy into the contract's arrays
+once per step if it shows).
+
+### 9.3 Content describes the real thing, not the solver (slice K5)
+
+The spec rule that follows: **a spec field is a fact you could measure on the object or read in a source** (length,
+mass, point of balance, edge, steel, a bow's draw weight, a horse's withers and gallop, a move's shape and timing).
+**A number that exists because of how RACE solves** (a spring's frequency, a contact's duration, a multiplier, an AI
+weight) belongs to a RACE table keyed by the item or, better, is derived from the physical fields. FACE then reads the
+same pack and takes what it needs.
+
+Spec fields today that are solver tuning, from a first reading (K5 confirms each against the source's comment):
+
+| Field | Where | Why it is tuning |
+|---|---|---|
+| `WeaponSpec.wrist { omega, zeta }` | weapons.js:496 and every weapon | the wrist spring's frequency and damping |
+| `WeaponSpec.contactSeconds` | weapons.js:496, :1094 | the impulse model's contact time (it stands for the head's material: derive it) |
+| `WeaponSpec.rotation` | weapons.js:496 | a swing's turning share in the strike model |
+| `WeaponSpec.threat` | weapons.js:496 | an AI weight |
+| `OutfitSpec.damageDealt` | outfits.js:855, :4532 | a multiplier on what his own blows do (the intent has no damage multipliers) |
+| `OutfitSpec.skillFactor`, `poise` | outfits.js:1288-1290 | multipliers on skill and on the flinch |
+| `OutfitSpec.cutProof` | outfits.js:3517, weapons.js:2943 | a share in the cut model, standing for covered joints (derive from the gaps) |
+| `MoveSpec.windup`, `extendUntil`, `duration` | moves.js:231 | not tuning: a move's timing is its shape, and FACE reads it too. Listed so the question is settled |
+
+K5 moves each to a RACE table with the same value per item (`Tables.Tuning.Weapons[key].Wrist`), read at the same sites:
+byte-equal. Deriving them from physical fields changes numbers and is on the findings list, not here.
+
+### 9.4 Events: a key, figures and a harm kind (slice K2)
+
+An event carries **a key** (`shot`, `landed`, `severed`, `killed`), **figures** (who, where, speed, energy, the part)
+and **a harm kind** from a closed list the contract owns (none, stagger, knockdown, knockout, blunt, cut, pierce, burn,
+bleed, break, sever, death). No prose. Today the engine writes English into events: `killedBy: 'cut down by canister'`
+(artillery.js:516), `'brought down in the trees'` (fieldworks.js:1062), `'the robot is down'` (mounted.js:1166),
+`effects: ['the match drops and nothing happens']` (ranged.js:911); about 18 such lines in `Physics/` so far (a grep, not a census).
+
+The game words an event and its **rating policy** chooses how to show it. The policy is data in the game layer
+(`Hacs.Game`, one file per market build): blood shown, recoloured or off; dismemberment shown or not; corpses kept,
+faded or removed; the words for death; the voice. **In RACE the policy changes only what is shown and heard, never the
+outcome:** it is read by the presentation and the wording, and no engine or content file may name it (the level test
+already holds that: the engine cannot name `Hacs.Game`).
+
+K2 keeps the oracle's effect-text contract byte-equal: HACS's wording table gives back the source's exact sentence for
+each key, and the oracle compares the worded form. Test: no string literal with a space reaches an event's field in
+engine code (a source scan; it joins the suite with the slice).
+
+### 9.5 The solver apart from the mechanisms (slice K3)
+
+**Where the line runs.** Below it: integrate, constraints, joint limits, motors as "drive this joint to this target with
+this strength", ground and terrain contact, footing, gait, balance and the press of bodies. Above it: why a joint is
+driven (intent, moves, the AI), what a contact does to a body or a blade (blows, wounds, wear), kit, mounts, missiles,
+fire. The solver exposes three things the mechanisms fill: the joint targets and tone for the step, a contact hook
+("these two shapes met with this impulse"), and phases in the step table.
+
+**How far today's code is from it.** Closer than the file count suggests. `Physics/Solver.cs` and `Terrain.cs` name no
+combat type at all. The eleven core solver files name fifteen between them (the ratchet's baseline): the phases call
+`Knocks`, `Mounted`, `WeaponPose`; the motors read fatigue, heat and the seat; the ground hands a fall to `Knocks` and
+the works. `Roots.cs`, `Feet.cs`, `Balance.cs` and `Timers.cs` are the entangled ones: locomotion and balance by
+purpose, with combat state on most pages (the stance of a guard, a rush, a clinch).
+
+**The cost, plainly.** The code line is cheap. The state line is not: `Fighter` is one generated class of 1,705 lines
+and a C# class cannot span assemblies. To put the solver in its own assembly, a fighter's state splits into the rig and
+particle state the solver owns and a mechanisms' part that hangs from it (`fighter.Combat`); the generator
+(`gen-shape.mjs`) emits both and the codec maps the source's flat keys onto them, so snapshots stay byte-equal. Every
+access to a combat field changes spelling (thousands of sites, mechanical) and gains a pointer hop, which is what the 2%
+bench gate is for. It is the largest slice in this document and comes last; if the skiing simulator arrives first, it
+can take the solver by namespace inside one assembly, held by the ratchet, without the state split.
+
+**Test:** `Ratchet_TheSolverFilesNameNoNewCombatType`, live today; K3 empties its baseline and the assembly reference
+then holds it.
+
+### 9.6 Rating tags on content (slice K4)
+
+Every item of a pack that a market might refuse (a unit, a weapon, a scenario, a story chapter, a place, a voice line)
+may carry `rating`: a list of tags from a list the game owns (`gore`, `horror`, `execution`, `torture`, `minors`,
+`religion`, `realWar`; the owner sets the list per the markets' published rules). A build names the tags it leaves out;
+the pack's loader drops those items and fails loudly if a kept item refers to a dropped one. The engine reads no tag:
+it only never sees the items. Tags are new keys on spec records, absent on every item today, so the goldens cannot
+move. Test: a pack loaded with a tag left out holds no item carrying it and no dangling key.
+
+### 9.7 The slices
+
+| Slice | What | After | Proof |
+|---|---|---|---|
+| K1 | The contract assembly; RACE implements it; the viewer, menu and sound move onto it | R5; the vertical scenes' viewer lanes quiet | goldens byte-equal; viewer frame time within 2%; the strict presentation test un-ignored |
+| K2 | Events as key, figures and harm kind; HACS's wording table; the rating policy as game data | K1; C9 (the oracle's effect texts ported) | oracle effect texts byte-equal; no prose literal in engine events; the policy changes no world hash (the same seed under every policy) |
+| K4 | Rating tags and the build filter | S4 (the pack loader) | the filtered-pack test; goldens byte-equal with no tag left out |
+| K5 | Solver tuning out of the spec types into RACE's tables | S3 (schema apart from data) | goldens byte-equal; step bench within 2% |
+| K3 | The solver apart: the Rig as data, the fighter's state split, `Race.Solver` under `Race.Mechanisms` | all of the above; last | goldens and probes byte-equal; step bench on duel and sarhu600 within 2%; the solver ratchet's baseline empty |
+
+## 10. Not the director's to decide alone
+
+- **The name of the shared layers.** The engine is RACE (decided). `Ace.*` for what RACE and FACE share is the intent's
+  proposal and **the owner has not confirmed it**; R6 waits for that word and nothing is renamed before it.
+- **Where FACE's line in the mechanisms sits** (the intent's open question): only the harm model replaced, or the whole
+  middle layer. Section 9.1 marks the harm part so either answer has a line to cut on; K3's shape depends on it.
+- **Whether K3's state split is worth its cost before a second core or the skiing simulator exists,** or the solver
+  stays a namespace held by the ratchet until then (the director's advice: the second).
+- **The rating tags' list and each market's policy:** the owner's, against the published rules.
 
 **Decided 2026-12-06 by the user:** moves and defences are "as much as the data each game defines, unless they
 introduce some performance overhead". They are a game's data (section 1); slice S5 makes them so, byte-equal, behind a
