@@ -175,11 +175,11 @@ namespace Hacs.Sim.Tests
             Assert.That(AsmdefViolations(sim, Asmdef("Hacs.Sim", "\"Hacs.Content\"")).Count(), Is.EqualTo(1), "the engine never references content");
             Assert.That(AsmdefViolations(sim, Asmdef("Hacs.Sim.Foundation", "\"Hacs.Sim\"")).Count(), Is.EqualTo(1));
             Assert.That(AsmdefViolations(sim, Asmdef("Hacs.Content", "\"Hacs.Game\"")).Count(), Is.EqualTo(1));
-            Assert.That(AsmdefViolations(sim, Asmdef("Hacs.Sim", "\"Hacs.Viewer\"")).Count(), Is.EqualTo(1), "nor the presentation");
+            Assert.That(AsmdefViolations(sim, Asmdef("Hacs.Sim", "\"Hacs.Menu\"")).Count(), Is.EqualTo(1), "nor the presentation");
             Assert.That(AsmdefViolations(sim, Asmdef("Hacs.Sim", "\"GUID:abc\"")).Count(), Is.EqualTo(1), "a reference is by name");
             Assert.That(AsmdefViolations(sim, Asmdef("Hacs.Sim", "", false)).Count(), Is.EqualTo(1), "no Unity");
             Assert.That(AsmdefViolations(sim, Asmdef("Hacs.Sim.Scenarios", "")).Count(), Is.EqualTo(1), "an assembly the map does not know");
-            Assert.That(AsmdefViolations("C:/x/Assets/Hacs/Viewer/a.asmdef", Asmdef("Hacs.Viewer", "\"Hacs.Sim\", \"Hacs.GameAssets\"", false)), Is.Empty, "the layers above are not this rule's");
+            Assert.That(AsmdefViolations("C:/x/Assets/Hacs/Menu/a.asmdef", Asmdef("Hacs.Menu.UI", "\"Hacs.Sim\", \"Hacs.GameAssets\"", false)), Is.Empty, "the layers above are not this rule's");
         }
 
         [Test]
@@ -646,7 +646,7 @@ namespace Hacs.Sim.Tests
         {
             Assert.That(SimNamespaces(Lexed("Viewer/X.cs", "using Hacs.Sim;\nusing Hacs.Sim.Engine;\n// using Hacs.Sim.AI;\nclass X { int p = Hacs.Sim.P.Pelvis; double r = Hacs.Sim.Foundation.JsMath.Sqrt(2); }").Code),
                 Is.EqualTo(new[] { "Hacs.Sim", "Hacs.Sim.Engine", "Hacs.Sim.Foundation" }));
-            Assert.That(SimNamespaces(Lexed("Viewer/X.cs", "using Hacs.Game;\nusing Hacs.Viewer.Env;\nusing Hacs.Menu;").Code), Is.EqualTo(new[] { "Hacs.Game" }));
+            Assert.That(SimNamespaces(Lexed("Viewer/X.cs", "using Hacs.Game;\nusing Hacs.Menu.UI;\nusing Hacs.Menu;").Code), Is.EqualTo(new[] { "Hacs.Game" }));
         }
 
         [Test]
