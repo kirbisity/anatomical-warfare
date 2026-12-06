@@ -40,7 +40,7 @@ namespace Hacs.Viewer.Showcase
             public VisualElement Root;
             public Label Name, Kd, You;
             public GradientFill Health;
-            public VisualElement Due, Stamina;
+            public VisualElement Due, Stamina, HealthBar, StaminaBar, Debt;
         }
 
         /// <summary>The page's screen effects (slice V1): the flash, the icons, the dark edges, the art's glare and name.</summary>
@@ -181,9 +181,13 @@ namespace Hacs.Viewer.Showcase
             c.Health.AddToClassList("bar-fill");
             health.Add(c.Health);
             c.Due = Add(health, "bar-due");
+            c.HealthBar = health;
             VisualElement stamina = Add(c.Root, "bar");
             stamina.AddToClassList("stamina");
             c.Stamina = Add(stamina, "bar-fill");
+            c.StaminaBar = stamina;
+            c.Debt = Add(stamina, "bar-debt");
+            c.Debt.style.display = DisplayStyle.None;
             c.You = new Label("YOU"); c.You.AddToClassList("card-you"); c.Root.Add(c.You);
             return c;
         }
@@ -267,6 +271,10 @@ namespace Hacs.Viewer.Showcase
             Show(_banner, ended);
         }
 
+        /// <summary>Slice V2: whose health bar bleeds now, and the pulse of its edge (0..1): the tests and the proof read them.</summary>
+        public readonly bool[] Bleeding = new bool[2];
+        public float BleedPulse;
+
         private void Paint(Card card, LiveJsFrames bout, LiveStatus status, int i)
         {
             LiveMan man = status.Men[i];
@@ -284,6 +292,27 @@ namespace Hacs.Viewer.Showcase
             card.Due.style.left = Length.Percent(to * 100);
             card.Due.style.width = Length.Percent(Mathf.Max(0, now - to) * 100);
             card.Stamina.style.width = Length.Percent(Mathf.Clamp01(man.Stamina) * 100);
+            // (slice V2, overdraftview.js paintStamina: in the overdraft the bar goes dark red, a red segment growing from the left for how deep the man played is)
+            LookMe me = own ? bout.Me : null;
+            float debt = me != null ? Mathf.Clamp01((float)me.debt) : 0f;
+            card.StaminaBar.EnableInClassList("overdrawn", debt > 0f);
+            card.Debt.style.display = debt > 0f ? DisplayStyle.Flex : DisplayStyle.None;
+            if (debt > 0f) card.Debt.style.width = Length.Percent(Mathf.Round(debt * 100));
+            // (slice V2, main.js 2537 and boxer.css 422-425: bleeding fast, the bar's blood runs out of it: red streaks draining left 40 px in 0.6 s, the bar's edge pulsing over 0.9 s)
+            bool bleeding = (man.Flags & LiveMan.BleedingFast) != 0;
+            if (bleeding != card.Health.Bleeding) { card.Health.Bleeding = bleeding; card.Health.MarkDirtyRepaint(); if (!bleeding) card.HealthBar.style.borderTopColor = card.HealthBar.style.borderBottomColor = card.HealthBar.style.borderLeftColor = card.HealthBar.style.borderRightColor = StyleKeyword.Null; }
+            if (bleeding)
+            {
+                double t = Time.unscaledTimeAsDouble;
+                card.Health.Drain = (float)(t / 0.6 % 1.0);
+                card.Health.MarkDirtyRepaint();
+                // (ease-in-out between the two keyframes: a 1 px edge of rgba(255, 40, 60, 0.4) to 0.95; the 9 px glow of the peak is not drawn: UI Toolkit has no box shadow)
+                float pulse = 0.5f - 0.5f * Mathf.Cos((float)(t / 0.9 * 2 * Math.PI));
+                var edge = new Color(1f, 40 / 255f, 60 / 255f, Mathf.Lerp(0.4f, 0.95f, pulse));
+                card.HealthBar.style.borderTopColor = card.HealthBar.style.borderBottomColor = card.HealthBar.style.borderLeftColor = card.HealthBar.style.borderRightColor = edge;
+                BleedPulse = pulse;
+            }
+            Bleeding[i] = bleeding;
             card.You.style.display = own ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
@@ -324,6 +353,10 @@ namespace Hacs.Viewer.Showcase
         private sealed class GradientFill : VisualElement
         {
             public float Share = 1f;
+            /// <summary>Bleeding fast (boxer.css 423): the fill is red streaks, 10 px of #b3121e and 10 of #e0353b, moving left by <see cref="Drain"/> of 40 px.</summary>
+            public bool Bleeding;
+            public float Drain;
+            private static readonly Color Dark = new Color32(0xb3, 0x12, 0x1e, 0xff);
             private static readonly Color Red = new Color32(0xe0, 0x35, 0x3b, 0xff), Gold = new Color32(0xd8, 0xb2, 0x5e, 0xff), Green = new Color32(0x57, 0xd6, 0x8d, 0xff);
 
             public GradientFill() => generateVisualContent += Draw;
@@ -332,6 +365,27 @@ namespace Hacs.Viewer.Showcase
             {
                 Rect r = contentRect;
                 if (r.width <= 0 || r.height <= 0) return;
+                if (Bleeding)
+                {
+                    // (repeating-linear-gradient(90deg, #b3121e 0 10px, #e0353b 10px 20px), its position moved left)
+                    float start = r.xMin - Drain * 40f;
+                    int first = Mathf.FloorToInt((r.xMin - start) / 10f), last = Mathf.CeilToInt((r.xMax - start) / 10f);
+                    int bands = Mathf.Clamp(last - first, 1, 80);
+                    MeshWriteData stripes = mgc.Allocate(bands * 4, bands * 6);
+                    for (int b = 0; b < bands; b++)
+                    {
+                        float x0 = Mathf.Max(r.xMin, start + (first + b) * 10f), x1 = Mathf.Min(r.xMax, start + (first + b + 1) * 10f);
+                        Color c = ((first + b) & 1) == 0 ? Dark : Red;
+                        stripes.SetNextVertex(new Vertex { position = new Vector3(x0, r.yMin, Vertex.nearZ), tint = c });
+                        stripes.SetNextVertex(new Vertex { position = new Vector3(x1, r.yMin, Vertex.nearZ), tint = c });
+                        stripes.SetNextVertex(new Vertex { position = new Vector3(x1, r.yMax, Vertex.nearZ), tint = c });
+                        stripes.SetNextVertex(new Vertex { position = new Vector3(x0, r.yMax, Vertex.nearZ), tint = c });
+                        int n = b * 4;
+                        stripes.SetNextIndex((ushort)n); stripes.SetNextIndex((ushort)(n + 1)); stripes.SetNextIndex((ushort)(n + 2));
+                        stripes.SetNextIndex((ushort)n); stripes.SetNextIndex((ushort)(n + 2)); stripes.SetNextIndex((ushort)(n + 3));
+                    }
+                    return;
+                }
                 MeshWriteData mesh = mgc.Allocate(6, 12);
                 float mid = r.xMin + r.width * 0.45f;
                 Vertex V(float x, float y, Color c) => new Vertex { position = new Vector3(x, y, Vertex.nearZ), tint = c };

@@ -23,6 +23,9 @@ export function feelRecord(event) {
     record.harm = event.harm ?? 0;
     record.hit = hitStrength(event);
     record.point = Boolean(event.point);
+    // (slice V2: where, for the mist off the struck place and the art's burst: hitfeel.js hear's puff, artdrama.js hear's point)
+    if (Array.isArray(event.point)) record.at = event.point;
+    record.edge = (event.cut ?? 0) + (event.pierce ?? 0);
     if (Array.isArray(event.normal)) record.normal = event.normal;
     record.plate = Boolean(event.effects?.some((effect) => effect.includes('plate')));
     record.byPlayer = Boolean(event.byPlayer);

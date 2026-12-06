@@ -11,7 +11,7 @@ export const PROTOCOL_VERSION = 1;
 /** Unity to the sidecar. */
 export const IN = { start: 0x01, tick: 0x02, stop: 0x03 };
 /** The sidecar to Unity. */
-export const OUT = { hello: 0x81, ready: 0x82, header: 0x83, table: 0x84, frame: 0x85, events: 0x86, wounds: 0x87, status: 0x88, recording: 0x89, player: 0x8a, banner: 0x8b, feel: 0x8c, error: 0x8f };
+export const OUT = { hello: 0x81, ready: 0x82, header: 0x83, table: 0x84, frame: 0x85, events: 0x86, wounds: 0x87, status: 0x88, recording: 0x89, player: 0x8a, banner: 0x8b, feel: 0x8c, look: 0x8e, error: 0x8f };
 /** A table packet's table. */
 export const TABLE = { weapon: 0, shield: 1, kind: 2, text: 3 };
 /** tick flags. */

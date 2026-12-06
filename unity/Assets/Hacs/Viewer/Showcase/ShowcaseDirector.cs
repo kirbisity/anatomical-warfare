@@ -207,6 +207,8 @@ namespace Hacs.Viewer.Showcase
             if (_tuneVolume != null) { if (_tuneVolume.sharedProfile != null) DestroyImmediate(_tuneVolume.sharedProfile); DestroyImmediate(_tuneVolume.gameObject); _tuneVolume = null; }
             BloodFx?.Destroy(); BloodFx = null;
             ImpactFx?.Destroy(); ImpactFx = null;
+            Extras?.Destroy(); Extras = null;
+            SteamAudioScene.Clear();
             Cut = null;
             if (_fill != null) { if (Application.isPlaying) Destroy(_fill.gameObject); else DestroyImmediate(_fill.gameObject); _fill = null; }
             foreach (Light torch in _torches) if (torch != null) { if (Application.isPlaying) Destroy(torch.gameObject); else DestroyImmediate(torch.gameObject); }
@@ -549,6 +551,12 @@ namespace Hacs.Viewer.Showcase
         private bool _probeTaken;
         private float _probeTime;
 
+        /// <summary>Slice V2: a time-sliced take of the reflection probe is in hand (a face a frame), and how many have been started in this bout: the proof's long frames name them.</summary>
+        public bool ProbeTaking => _probeWait > 0;
+        public int ProbeTakes { get; private set; }
+        /// <summary>The shot the live watch is on, and the fight second it was taken at.</summary>
+        public string ShotNow => _shot + (_ended ? " (the end)" : "");
+
         private void FollowProbe(Vector3 centre)
         {
             if (probe == null) return;
@@ -564,9 +572,11 @@ namespace Hacs.Viewer.Showcase
             // A game played or watched live takes the probe when the bout opens (under the loading cover), then only when the fight has moved LiveProbeMove from where it
             // was taken (the wood's light does not change with the clock), and then a face a frame (URP's time slicing: each face is still a frame of 26 to 37 ms, the
             // wood drawn once more with its shadow cascades), its picture read when the last face is in. The captures and the clip (ProbeSync) take it whole, as before.)
+            // (slice V2: a watched bout does not start a retake on its close shot, held while the men are meeting: the take of V1 that began as they closed ran its faces (each the
+            // wood drawn once more, 25 to 33 ms) into the knockout's slow motion. It waits for the shot alongside.)
             bool sliced = Live != null && !ProbeSync && _probeTaken;
             bool due = sliced
-                ? _probeWait == 0 && !Live.MomentPlaying && (want - _probeAt).sqrMagnitude > LiveProbeMove * LiveProbeMove
+                ? _probeWait == 0 && !Live.MomentPlaying && (Live.Played || _shot != ShotKind.LowClose) && (want - _probeAt).sqrMagnitude > LiveProbeMove * LiveProbeMove
                 : _probeAge >= Mathf.Max(4f, Profile.ProbeEvery) || (want - _probeAt).sqrMagnitude > 4f;
             if (due)
             {
@@ -575,6 +585,7 @@ namespace Hacs.Viewer.Showcase
                 probe.intensity = Profile.Reflection;
                 probe.timeSlicingMode = sliced ? ReflectionProbeTimeSlicingMode.IndividualFaces : ReflectionProbeTimeSlicingMode.NoTimeSlicing;
                 _probeId = probe.RenderProbe();
+                ProbeTakes++;
                 _probeAge = 0;
                 _probeTime = Time.unscaledTime;
                 _probeTaken = true;
@@ -933,11 +944,18 @@ namespace Hacs.Viewer.Showcase
         }
 
         /// <summary>Slice LS3: the live fight's sparks, dust and camera feel, after the camera is placed (the plan grows with the fight's frames).</summary>
+        /// <summary>Slice V2: the live duel's small effects (Fx/Impact/LiveExtras.cs), made with the first bout.</summary>
+        public global::Hacs.Viewer.Showcase.Fx.LiveExtras Extras { get; private set; }
+        private Action<float[], float[], int, float> _artBlood;
+
         private void LiveFx(BattleViewer v)
         {
             if (Live == null || ImpactFx == null || !ImpactFx.IsLive || v.Source == null) return;
             ImpactFx.Update(v.Playback.Time, v.Drawn);
             ImpactFx.ApplyLiveFeel(v.ViewCamera, Live.Now);
+            // (slice V2: the page's small effects the frames alone do not give: the sweat off a blow, the blood on the blade, the blades' glints, the mist and the art's gleam and burst)
+            _artBlood ??= (at, way, count, speed) => BloodFx?.Player?.Blood.Spawn(at[0], at[1], at[2], way[0], way[1], way[2], count, speed);
+            Extras?.Update(v, Live, sun, ImpactFx, _artBlood);
         }
 
         private void PlaceShot(BattleViewer v)
@@ -1017,6 +1035,16 @@ namespace Hacs.Viewer.Showcase
                     aim = mid + Vector3.up * 0.1f;
                     eye = mid + side * d + Vector3.up * 0.2f;
                     fov = 38f; aperture = 2.8f; focal = 55f; weight = 0.9f;
+                    if (Live != null && _ended)
+                    {
+                        // (slice V2, the end of the bout: the page's watch camera keeps both men framed from above the ground's growth (watchcam.js stepAuto, orbitAboveGround);
+                        // here the shot alongside comes in and up, looking down on the fallen man over the grass, the winner standing in it, and holds as he walks off)
+                        d = Mathf.Clamp(spread * 1.6f + 3.4f, 4.4f, 8.5f);
+                        // (the banner lies across the middle of the picture: the men stand under it, the wood over it)
+                        aim = mid + Vector3.up * 0.9f;
+                        eye = mid + side * d + Vector3.up * (0.7f + 0.2f * d);
+                        fov = 36f;
+                    }
                     break;
                 }
                 default:
@@ -1209,6 +1237,9 @@ namespace Hacs.Viewer.Showcase
                 // (slice LS3: this bout's effects: an empty plan the fight's events and frames grow; the last bout's go)
                 ImpactFx?.Destroy();
                 ImpactFx = global::Hacs.Viewer.Showcase.Fx.ImpactFx.AttachLive(this);
+                Extras ??= new global::Hacs.Viewer.Showcase.Fx.LiveExtras(transform);
+                Extras.Clear();
+                _ended = false;
                 Live.Pad.World = CameraWorld();
                 SoundSolids();
                 _watchArm.Reset();
@@ -1249,7 +1280,9 @@ namespace Hacs.Viewer.Showcase
         {
             if (_soundSolids != null) Destroy(_soundSolids);
             _soundSolids = null;
-            if (_forest == null || _forest.Posts.Count == 0) return;
+            if (_forest == null || _forest.Posts.Count == 0) { SteamAudioScene.Clear(); return; }
+            // (slice V2: the same trunks, and the camps' fence, curtains and banners, as Steam Audio's geometry)
+            SteamAudioScene.Mark(_forest.Posts, _camps);
             _soundSolids = new GameObject("HACS sound solids");
             _soundSolids.transform.SetParent(transform, false);
             foreach (double[] p in _forest.Posts)
@@ -1436,6 +1469,9 @@ namespace Hacs.Viewer.Showcase
         private float _closeUntil = -1f, _shotSince = -10f;
         public const float ShotHold = 2.5f, CloseHold = 2.2f, CloseFrom = 0.45f;
 
+        // (slice V2: the bout is over and its moment played out: the shot alongside closes to a held picture of the fallen man and the winner)
+        private bool _ended;
+
         private void LiveShot(BattleViewer v)
         {
             if (!_liveShots || Live == null || v.Source == null || !v.Source.Live) return;
@@ -1451,6 +1487,7 @@ namespace Hacs.Viewer.Showcase
             bool ended = v.Source is LiveJsFrames bout && bout.Banner != null && !Live.MomentPlaying;
             // (slice V1: the page has no ending camera: its watch camera keeps both men framed, the fallen one too. The end stays on the shot alongside (the wide from 22 m is
             // the open field's: in the wood the trees stand in it), and no cut is made while a moment's slow motion plays: the knockout is seen through in one shot)
+            _ended = ended;
             ShotKind want = ended || Live.MomentPlaying ? (ended ? ShotKind.Tracking : _shot) : now < _closeUntil ? ShotKind.LowClose : ShotKind.Tracking;
             if (want != _shot && now - _shotSince >= ShotHold) { SetShot(want); _shotSince = now; }
         }

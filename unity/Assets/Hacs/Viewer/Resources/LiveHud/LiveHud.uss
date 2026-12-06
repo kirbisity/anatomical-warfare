@@ -218,3 +218,18 @@
     -unity-text-outline-color: rgba(12, 11, 9, 0.85);
     white-space: nowrap;
 }
+
+/* slice V2: the fight's marks over the men (perilmark.js, executemark.js): a round glow, the peril's "!" in it */
+.fight-mark { position: absolute; -unity-background-scale-mode: stretch-to-fill; align-items: center; justify-content: center; }
+.fight-mark-word {
+    -unity-font-definition: var(--display-bold);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(255, 42, 26);
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: rgba(30, 0, 0, 0.9);
+    margin: 0; padding: 0;
+}
+/* the stamina bar in the overdraft (boxer.css 79-80): dark red, a red segment growing from the left for how deep he is */
+.bar.stamina.overdrawn { background-color: rgba(70, 6, 14, 0.85); border-color: rgba(255, 70, 80, 0.85); }
+.bar-debt { position: absolute; left: 0; top: 0; bottom: 0; background-color: rgb(255, 74, 82); }

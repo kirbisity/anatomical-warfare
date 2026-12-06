@@ -22,7 +22,7 @@ namespace Hacs.Viewer
     {
         public const int KeyEvery = 32;
         /// <summary>The packet kinds the sidecar sends (PROTOCOL.md).</summary>
-        public const byte Hello = 0x81, Ready = 0x82, Header = 0x83, Table = 0x84, Frame = 0x85, EventsKind = 0x86, WoundsKind = 0x87, StatusKind = 0x88, RecordingKind = 0x89, PlayerKind = 0x8a, BannerKind = 0x8b, FeelKind = 0x8c, SoundKind = 0x8d, Error = 0x8f;
+        public const byte Hello = 0x81, Ready = 0x82, Header = 0x83, Table = 0x84, Frame = 0x85, EventsKind = 0x86, WoundsKind = 0x87, StatusKind = 0x88, RecordingKind = 0x89, PlayerKind = 0x8a, BannerKind = 0x8b, FeelKind = 0x8c, LookKind = 0x8e, SoundKind = 0x8d, Error = 0x8f;
 
         private HrplHeader _h;
         private byte[] _raw = new byte[1 << 16];
@@ -65,6 +65,9 @@ namespace Hacs.Viewer
         public LiveBanner Banner { get; private set; }
         /// <summary>The events the page's pace and feel read (PROTOCOL.md 0x8c), in order, each once: <see cref="LiveFeel"/> hears them (drained by the watch).</summary>
         public readonly System.Collections.Generic.Queue<FeelEvent> Feel = new System.Collections.Generic.Queue<FeelEvent>();
+        /// <summary>Slice V2 (live/look.mjs, the look packet): the blows not yet shown by the small views (the sweat off the struck place, the blood on the blade), and what the views of the man played read of him and the men about him (null: nobody played, or nothing said yet).</summary>
+        public readonly System.Collections.Generic.Queue<LookBlow> Blows = new System.Collections.Generic.Queue<LookBlow>();
+        public LookMe Me { get; private set; }
 
         /// <summary>The header has come: the fighters and the arena are known.</summary>
         public bool HasHeader => _h != null;
@@ -237,6 +240,13 @@ namespace Hacs.Viewer
                 case FeelKind:
                     foreach (FeelEvent fe in UnityEngine.JsonUtility.FromJson<FeelPacket>(System.Text.Encoding.UTF8.GetString(payload, 0, length)).events) Feel.Enqueue(fe);
                     return false;
+                case LookKind:
+                {
+                    LookPacket look = UnityEngine.JsonUtility.FromJson<LookPacket>(System.Text.Encoding.UTF8.GetString(payload, 0, length));
+                    foreach (LookBlow blow in look.blows) Blows.Enqueue(blow);
+                    if (look.has) Me = look.me.none ? null : look.me;
+                    return false;
+                }
                 case SoundKind:
                     Hacs.Viewer.Audio.HacsAudio.Hear(payload, length);
                     return false;

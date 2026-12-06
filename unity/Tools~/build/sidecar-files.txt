@@ -1,5 +1,6 @@
 tools/oracle.js
 tools/simcases.js
+tools/storynorth.js
 unity/Tools~/bodyrecord.mjs
 unity/Tools~/dressrecord.mjs
 unity/Tools~/exprrecord.mjs
@@ -9,6 +10,7 @@ unity/Tools~/horsetackrecord.mjs
 unity/Tools~/hrpl.mjs
 unity/Tools~/impactrecord.mjs
 unity/Tools~/live/feel.mjs
+unity/Tools~/live/look.mjs
 unity/Tools~/live/livesim.mjs
 unity/Tools~/live/pad.mjs
 unity/Tools~/live/protocol.mjs
