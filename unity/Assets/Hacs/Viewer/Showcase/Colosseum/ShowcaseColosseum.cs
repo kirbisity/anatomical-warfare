@@ -19,6 +19,8 @@ namespace Hacs.Viewer.Showcase.Colosseum
         private Material _sky, _sand;
         private GameObject _arenaHidden;
         private readonly GladiatorKit _kit;
+        private readonly ColosseumDust _dust;
+        public ColosseumDust Dust => _dust;
         private readonly BattleViewer _viewer;
         public GladiatorKit Kit => _kit;
         public Material Sky => _sky;
@@ -86,6 +88,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
 
             _viewer = viewer;
             _kit = new GladiatorKit(viewer != null ? viewer.Source : null, look.Kit);
+            _dust = new ColosseumDust(viewer != null ? viewer.Source : null, look.Dust);
             _crowd = new ColosseumCrowd(look, shader);
             Triangles += _crowd.Triangles;
 
@@ -121,10 +124,14 @@ namespace Hacs.Viewer.Showcase.Colosseum
             _kit?.Draw(_viewer);
         }
 
+        /// <summary>Queue the dust, once the frame's camera is where it will be drawn from.</summary>
+        public void DrawAir(float seconds, Camera camera, Light sun, ColosseumLook look) => _dust?.Draw(seconds, camera, sun, look);
+
         public void Destroy()
         {
             _crowd?.Destroy();
             _kit?.Destroy();
+            _dust?.Destroy();
             if (_arenaHidden != null) foreach (Renderer r in _arenaHidden.GetComponentsInChildren<Renderer>()) r.enabled = true;
             _arenaHidden = null;
             foreach (Object o in _owned) if (o != null) { if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o); }

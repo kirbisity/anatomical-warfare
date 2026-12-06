@@ -13,6 +13,8 @@ namespace Hacs.Viewer.Showcase.Colosseum
         public ColosseumPlan Plan = new ColosseumPlan();
         /// <summary>The gladiators' kit (GladiatorKit).</summary>
         public KitLook Kit = new KitLook();
+        /// <summary>The sand's dust (ColosseumDust).</summary>
+        public DustLook Dust = new DustLook();
         public int Seed = 80;
 
         // ---- the scanned surfaces (Poly Haven ids under Assets/ThirdParty/PolyHaven; THIRD-PARTY.md)
@@ -40,6 +42,9 @@ namespace Hacs.Viewer.Showcase.Colosseum
         public float SailAir = 0.08f;
         /// <summary>The lit air's share under the open middle: the one great column of lit dust, held down so that the shafts between the widths read against it.</summary>
         public float OculusAir = 0.35f;
+        /// <summary>The sand's dust under the men (ImpactFx's ground dust): its thickness, size and life over the rule's own, and its colour.</summary>
+        public float DustGain = 1.6f, DustWide = 1.5f, DustLong = 1.8f;
+        public Color DustColour = new Color(0.80f, 0.72f, 0.58f, 0.5f);
 
         // ---- the sky
         public bool HdriSky = true;

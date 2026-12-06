@@ -283,6 +283,8 @@ namespace Hacs.Viewer.Showcase
         public bool Holding;
         public Vector3 HoldEye, HoldAim;
         public float HoldFov = 40f, HoldAperture = 0f;
+        /// <summary>The held camera has just been put somewhere else (a cut): this frame is not blurred by the move.</summary>
+        public bool HoldFirst;
 
         private VolumeProfile LookProfile(int look)
         {
@@ -855,6 +857,10 @@ namespace Hacs.Viewer.Showcase
                 bool open = OpenAir;
                 _dust.Seeds = open;
                 _dust.Colour = open ? new Color(0.50f, 0.42f, 0.30f, 0.42f) : new Color(0.66f, 0.58f, 0.44f, 0.5f);
+                if (_colosseum != null) _dust.Colour = ColosseumLook.DustColour;
+                global::Hacs.Viewer.Showcase.Fx.ImpactFx.DustGain = _colosseum != null ? ColosseumLook.DustGain : 1f;
+                global::Hacs.Viewer.Showcase.Fx.ImpactFx.DustWide = _colosseum != null ? ColosseumLook.DustWide : 1f;
+                global::Hacs.Viewer.Showcase.Fx.ImpactFx.DustLong = _colosseum != null ? ColosseumLook.DustLong : 1f;
                 // (F2: wet ground raises no dust: the env's wetness, uEnvWet.x, the mist's 0.35 in Sekigahara's wood)
                 _dust.On = Profile.Dust && !(open && Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.Wet).x > 0.2f);
             }
@@ -1012,7 +1018,7 @@ namespace Hacs.Viewer.Showcase
         {
             if (viewer == null || viewer.Source == null) return null;
             // (F2: in the wood in mist the cut opens into the sun, as the video does)
-            ShowcaseCut cut = ShowcaseCut.Plan(viewer.Source, -sun.transform.forward, clipSeconds, _look == ShowcaseLooks.Mist);
+            ShowcaseCut cut = ShowcaseCut.Plan(viewer.Source, -sun.transform.forward, clipSeconds, _look == ShowcaseLooks.Mist || _look == ShowcaseLooks.Dust);
             cut.Ground = GroundAt;
             cut.HalfX = viewer.Source.Arena.HalfX;
             cut.HalfZ = viewer.Source.Arena.HalfZ;
@@ -1049,7 +1055,7 @@ namespace Hacs.Viewer.Showcase
         private void PlaceCut(BattleViewer v)
         {
             CutCamera c = Cut.Camera(CutTime, 1f / 30f);
-            if (Holding) { c.Eye = HoldEye; c.Aim = HoldAim; c.Fov = HoldFov; c.Focus = Vector3.Distance(HoldEye, HoldAim); if (HoldAperture > 0f) c.Aperture = HoldAperture; }
+            if (Holding) { c.Eye = HoldEye; c.Aim = HoldAim; c.Fov = HoldFov; c.Focus = Vector3.Distance(HoldEye, HoldAim); if (HoldAperture > 0f) c.Aperture = HoldAperture; c.First = HoldFirst; }
             Camera camera = v.ViewCamera;
             Transform t = camera.transform;
             t.position = c.Eye;
@@ -1072,6 +1078,7 @@ namespace Hacs.Viewer.Showcase
                 _fill.transform.position = c.Eye + t.up * 0.35f + t.right * 0.6f;
             }
             if (ImpactFx != null) { ImpactFx.Update(v.Playback.Time, v.Drawn); ImpactFx.ApplyFeel(camera, c); }
+            _colosseum?.DrawAir(v.Playback.Time, camera, sun, ColosseumLook);
         }
 
         /// <summary>The ground's height (m) at a Unity position: the open air's near map (its r: height, the JS's x and z over its span), 0 elsewhere.</summary>

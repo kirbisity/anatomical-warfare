@@ -301,8 +301,8 @@ namespace Hacs.Viewer.Showcase.Colosseum
             {
                 float t0 = i / (float)n, t1 = (i + 1) / (float)n;
                 Vector3 out0 = (top[i] - foot[i]).normalized, out1 = (top[i + 1] - foot[i + 1]).normalized;
-                float w0 = head * (0.1f + 0.14f * Mathf.Sin(Mathf.PI * t0)), w1 = head * (0.1f + 0.14f * Mathf.Sin(Mathf.PI * t1));
-                float h0 = head * (0.16f + 0.3f * Mathf.Sin(Mathf.PI * t0)), h1 = head * (0.16f + 0.3f * Mathf.Sin(Mathf.PI * t1));
+                float w0 = head * (0.05f + 0.06f * Mathf.Sin(Mathf.PI * t0)), w1 = head * (0.05f + 0.06f * Mathf.Sin(Mathf.PI * t1));
+                float h0 = head * (0.08f + 0.16f * Mathf.Sin(Mathf.PI * t0)), h1 = head * (0.08f + 0.16f * Mathf.Sin(Mathf.PI * t1));
                 plume._radial = false; plume._hint = Vector3.up;
                 int a = plume._points.Count;
                 plume.Point(top[i] - Vector3.right * w0); plume.Point(top[i] + out0 * h0); plume.Point(top[i] + Vector3.right * w0);

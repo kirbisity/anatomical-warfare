@@ -37,6 +37,83 @@ namespace Hacs.Viewer.Showcase.Editor
         private static Stopwatch _watch;
         private static float _fightAt = -1f;
         private struct View { public Vector3 Eye, Aim; public float Fov, At, Aperture; }
+        // (C1: "takes": { name: { "from", "to" (the fight's seconds), "speed", "eye", "eye2", "aim", "aim2" (m from the men's middle; "world": true: the eye's in the place's own axes),
+        // "fov", "fov2", "aperture" } }: the clip recorded as these takes in their names' order, each camera eased from its first place to its second, in place of the planned cut)
+        private sealed class Take { public string Name; public float From, To, Speed = 1f, Fov = 40f, Fov2 = -1f, Aperture = 8f; public Vector3 Eye, Eye2, Aim, Aim2; public bool Has2, HasAim2, World; public float Seconds => Mathf.Max(0.05f, (To - From) / Mathf.Max(0.05f, Speed)); }
+        private static readonly List<Take> Takes = new List<Take>();
+        private static FrameBuffer _probe;
+        private static bool _byTake;
+
+        private static void ReadTakes()
+        {
+            Takes.Clear();
+            var named = new SortedDictionary<string, Take>(StringComparer.Ordinal);
+            foreach (var pair in ShowcaseTuning.Under("takes"))
+            {
+                int dot = pair.Key.LastIndexOf('.');
+                if (dot <= 0) continue;
+                string name = pair.Key.Substring(0, dot), field = pair.Key.Substring(dot + 1);
+                if (!named.TryGetValue(name, out Take take)) named[name] = take = new Take { Name = name };
+                Vector3 V() { var a = (double[])pair.Value; return new Vector3((float)a[0], (float)a[1], (float)a[2]); }
+                float F() => (float)(double)pair.Value;
+                switch (field)
+                {
+                    case "from": take.From = F(); break;
+                    case "to": take.To = F(); break;
+                    case "speed": take.Speed = F(); break;
+                    case "fov": take.Fov = F(); break;
+                    case "fov2": take.Fov2 = F(); break;
+                    case "aperture": take.Aperture = F(); break;
+                    case "eye": take.Eye = V(); break;
+                    case "eye2": take.Eye2 = V(); take.Has2 = true; break;
+                    case "aim": take.Aim = V(); break;
+                    case "aim2": take.Aim2 = V(); take.HasAim2 = true; break;
+                    case "world": take.World = pair.Value is bool b && b; break;
+                }
+            }
+            Takes.AddRange(named.Values);
+        }
+
+        // the men's middle on the ground at a second of the fight, eased over a second of it
+        private static Vector3 Middle(float seconds)
+        {
+            IFrameSource source = _viewer.Source;
+            _probe ??= source.CreateBuffer();
+            Vector3 sum = Vector3.zero; int n = 0;
+            for (int k = -3; k <= 3; k++)
+            {
+                int frame = Mathf.Clamp(Mathf.RoundToInt((seconds + k * 0.18f) / source.FrameSeconds), 0, source.FrameCount - 1);
+                source.ReadFrame(frame, _probe);
+                for (int i = 0; i < source.FighterCount; i++) { Vector3 p = _probe.Particle(i, P.Pelvis); sum += new Vector3(p.x, 0f, p.z); n++; }
+            }
+            return n > 0 ? sum / n : Vector3.zero;
+        }
+
+        // the take the clip is in at its second t, the director's camera held as the take has it; the fight's second shown
+        private static float HoldTake(float t)
+        {
+            float start = 0f;
+            for (int i = 0; i < Takes.Count; i++)
+            {
+                Take take = Takes[i];
+                if (t < start + take.Seconds || i == Takes.Count - 1)
+                {
+                    float u = Mathf.Clamp01((t - start) / take.Seconds), ease = u * u * (3f - 2f * u);
+                    float fight = Mathf.Lerp(take.From, take.To, u);
+                    Vector3 middle = Middle(fight);
+                    Vector3 eye = Vector3.Lerp(take.Eye, take.Has2 ? take.Eye2 : take.Eye, ease), aim = Vector3.Lerp(take.Aim, take.HasAim2 ? take.Aim2 : take.Aim, ease);
+                    _director.Holding = true;
+                    _director.HoldEye = take.World ? eye : middle + eye;
+                    _director.HoldAim = middle + aim;
+                    _director.HoldFov = Mathf.Lerp(take.Fov, take.Fov2 > 0f ? take.Fov2 : take.Fov, ease);
+                    _director.HoldAperture = take.Aperture;
+                    _director.HoldFirst = t - start < 1.5f / Fps;
+                    return fight;
+                }
+                start += take.Seconds;
+            }
+            return 0f;
+        }
         private static readonly Dictionary<string, View> Views = new Dictionary<string, View>();
         private static string _id = "", _ref, _out, _replay = "duel-sengoku";
         private static int _width = 960, _height = 540;
@@ -191,7 +268,10 @@ namespace Hacs.Viewer.Showcase.Editor
                 _encoder = new UnityEditor.Media.MediaEncoder(path, video);
                 _frame = new Texture2D(_width, _height, TextureFormat.RGBA32, false);
                 _director.Holding = false; _fightAt = -1f;
-                _total = Mathf.RoundToInt(_cut.ClipSeconds * Fps);
+                ReadTakes();
+                float seconds = _cut.ClipSeconds;
+                if (Takes.Count > 0) { seconds = 0f; foreach (Take take in Takes) seconds += take.Seconds; }
+                _total = Mathf.RoundToInt(seconds * Fps);
                 _k = -3; _drawMs = _renderMs = _worstMs = 0;
                 _stage = 10;
                 return;
@@ -219,6 +299,8 @@ namespace Hacs.Viewer.Showcase.Editor
                 _shot = 0; _stage = 0;
                 return;
             }
+            ReadTakes();
+            _byTake = Value("clip") is double && Takes.Count > 0 && !_director.Holding;
             if (Value("clip") is double clip) Shots.Add((_out ?? "clip" + clip.ToString("0.00", CultureInfo.InvariantCulture), (float)clip));
             else
                 foreach (ShowcaseClip.Still s in _stills)
@@ -233,7 +315,8 @@ namespace Hacs.Viewer.Showcase.Editor
 
         private static void Draw(float t)
         {
-            _viewer.Playback.Seek(_fightAt >= 0f && _stage != 10 ? _fightAt : _cut.FightAt(t));
+            if (_stage == 10) _fightAt = Takes.Count > 0 ? HoldTake(t) : -1f;
+            _viewer.Playback.Seek(_fightAt >= 0f ? _fightAt : _cut.FightAt(t));
             _director.CutTime = t;
             _viewer.DrawFrame();
             _director.Tick();
@@ -243,9 +326,10 @@ namespace Hacs.Viewer.Showcase.Editor
         {
             if (_stage == 10) { Record(); return; }
             (string name, float time) = Shots[_shot];
+            if (_byTake) { _fightAt = HoldTake(time); _director.HoldFirst = true; }
             if (time < 0f && Views.TryGetValue(name, out View view))
             {
-                _director.Holding = true; _director.HoldEye = view.Eye; _director.HoldAim = view.Aim; _director.HoldFov = view.Fov; _director.HoldAperture = view.Aperture;
+                _director.HoldFirst = true; _director.Holding = true; _director.HoldEye = view.Eye; _director.HoldAim = view.Aim; _director.HoldFov = view.Fov; _director.HoldAperture = view.Aperture;
                 _fightAt = view.At; time = 0f;
             }
             Draw(time);
@@ -356,7 +440,16 @@ namespace Hacs.Viewer.Showcase.Editor
             return "{\"name\":\"" + name + "\",\"mean\":" + F(sum / 255.0 / pixels.Length) + ",\"p1\":" + F(Percentile(0.01f)) + ",\"p5\":" + F(Percentile(0.05f)) + ",\"p50\":" + F(Percentile(0.5f)) + ",\"p95\":" + F(Percentile(0.95f)) + ",\"p99\":" + F(Percentile(0.99f))
                 + ",\"clipped\":" + F(clipped / (double)pixels.Length) + ",\"crushed\":" + F(crushed / (double)pixels.Length)
                 + ",\"rgb\":[" + F(r / 255 / pixels.Length) + "," + F(g / 255 / pixels.Length) + "," + F(b / 255 / pixels.Length) + "]"
-                + ",\"eye\":[" + F(camera.transform.position.x) + "," + F(camera.transform.position.y) + "," + F(camera.transform.position.z) + "]" + ",\"men\":" + F(menLuma) + ",\"round\":" + F(roundLuma) + ",\"menContrast\":" + F(menLuma - roundLuma) + "}\n";
+                + ",\"eye\":[" + F(camera.transform.position.x) + "," + F(camera.transform.position.y) + "," + F(camera.transform.position.z) + "]" + ",\"at\":\"" + Where(drawn) + "\"" + ",\"men\":" + F(menLuma) + ",\"round\":" + F(roundLuma) + ",\"menContrast\":" + F(menLuma - roundLuma) + "}\n";
+        }
+
+        // where the men's hips are (x z, a man after another), for planning the cameras
+        private static string Where(FrameBuffer drawn)
+        {
+            if (drawn == null) return "";
+            var text = new StringBuilder();
+            for (int i = 0; i < drawn.FighterCount && i < 4; i++) { Vector3 p = drawn.Particle(i, P.Pelvis); text.Append(p.x.ToString("0.0", CultureInfo.InvariantCulture)).Append(' ').Append(p.z.ToString("0.0", CultureInfo.InvariantCulture)).Append(i + 1 < drawn.FighterCount ? " | " : ""); }
+            return text.ToString();
         }
 
         // the frame beside a reference picture (the reference cropped to the frame's shape)
