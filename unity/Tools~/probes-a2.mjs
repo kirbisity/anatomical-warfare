@@ -50,11 +50,11 @@ const argument = (name) => {
  * calls is. The duels, the 2v2, the staff, the colosseum and the knight's ride first; the battle last (a record of ~2 MB).
  */
 const FIXTURES = [
-  { key: 'duel', records: 10 },
-  { key: '2v2', records: 8 },
-  { key: 'staff', records: 4 },
-  { key: 'colosseum', records: 8 },
-  { key: 'ride-knight', records: 6 },
+  { key: 'duel', records: 14 },
+  { key: '2v2', records: 10 },
+  { key: 'staff', records: 5 },
+  { key: 'colosseum', records: 10 },
+  { key: 'ride-knight', records: 10 },
   { key: 'pair:plate:plate', records: 3, only: ['goToGrips', 'halfGuard'] },
   { key: 'mirror:ronin', records: 4, only: ['regrip', 'offBladeIntent'] },
   { key: 'ride:samurai', records: 2, only: ['shareAgain', 'startPickup'] },
@@ -62,7 +62,8 @@ const FIXTURES = [
   { key: 'mirror:combatBot', records: 2, only: ['useMounted'] },
   { key: 'mirror:maximilian', records: 3, only: ['withinSwing', 'couchedGap', 'couchedNear'] },
   { key: 'ride:bat', records: 3, only: ['pitchedSwing', 'closeCut'] },
-  { key: 'sarhu60', records: 2 },
+  { key: 'scenario:qiJiguang', records: 1, only: ['changeHands'] },
+  { key: 'sarhu60', records: 3 },
 ];
 
 /** Calls taken per function over the whole set, at most. */
@@ -310,8 +311,9 @@ async function recordFight(key, out, seenFile) {
     };
     const before = record();
     const beforeSha = sha(before);
-    // (One more record than the fight keeps: passed over, the branch left for a later fight.)
-    if (!kept.has(beforeSha) && kept.size >= fixture.records) return made(...args);
+    // (One more record than the fight keeps, or a new record for a function already taken twice: passed over, the branch left for a later
+    // call on a record kept, or a later fight. New records go to the functions least taken.)
+    if (!kept.has(beforeSha) && (kept.size >= fixture.records || (seen.taken[name] ?? 0) >= 2)) return made(...args);
     seen.sigs[id] = true;
     seen.taken[name] = (seen.taken[name] ?? 0) + 1;
     taken[name] = (taken[name] ?? 0) + 1;
