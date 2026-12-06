@@ -1,0 +1,106 @@
+// src/finisher.js's world-bound functions that today's engine types carry (slice C8b part 1), line for line, in the source's order. Tables:
+// d.Finisher (FINISHER). A finisher's state is the fighter's `finisher` (Finisher); its `spare` is a closure the caller gave, which the
+// codec holds as a marker (JsFunction): brokenOff reaching it throws NotPorted until the finisher's start is ported (C8b part 2).
+using System.Collections.Generic;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+
+namespace Hacs.Sim.AI
+{
+    /// <summary>
+    /// finisher.js executionProfile's result: what a killing blow is (FINISHER.profile and its zone; a cut's or a blow's: gap, zone, blunt 1,
+    /// lean 0, depth 0). Body and Drive are null in the second (no such key).
+    /// </summary>
+    public sealed class ExecutionProfile
+    {
+        public double? Body;
+        public double Lean;
+        public double Depth;
+        public double Blunt;
+        public double Gap;
+        public double? Drive;
+        public string Zone;
+    }
+
+    public static partial class FinisherFns
+    {
+        // ---- finisher.js:471 within, :573 logFinisher, :628 executionProfile ---------------------------------------------------------------
+
+        /// <summary>Whether `man` is within `range` of him on the floor, and within 1.3 m up or down.</summary>
+        public static bool Within(Fighter fighter, Fighter man, double range)
+        {
+            double dx = man.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3];
+            double dz = man.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2];
+            return JsMath.Hypot(dx, dz) <= range && System.Math.Abs(man.X[P.Pelvis * 3 + 1] - fighter.X[P.Pelvis * 3 + 1]) < 1.3;
+        }
+
+        /// <summary>The finisher's event: `kind`, his id and the man's, its effects.</summary>
+        public static void LogFinisher(World world, Fighter fighter, string kind, Fighter target, List<string> effects) =>
+            world.Events.Add(new SimEvent { Time = world.Time, Kind = kind, Attacker = fighter.Id, Defender = target.Id, Effects = effects });
+
+        /// <summary>The blow that ends it with his weapon's harm in `state.mode`: a thrust's FINISHER.profile, a cut's or a blow's own; null with no edge or point.</summary>
+        public static ExecutionProfile ExecutionProfileOf(AiData d, Fighter fighter, Finisher state)
+        {
+            WeaponHarm harm = fighter.Weapon != null && fighter.Weapon.Held ? fighter.Weapon.Spec.Harm : null;
+            double cut = 0;
+            double pierce = 0;
+            bool any = false;
+            if (harm != null && state.Mode == "swing" && harm.Has("swing")) { any = true; cut = harm.Swing.Cut ?? 0; pierce = harm.Swing.Pierce ?? 0; }
+            if (harm != null && state.Mode == "thrust" && harm.Has("thrust")) { any = true; cut = harm.Thrust.Cut ?? 0; pierce = harm.Thrust.Pierce ?? 0; }
+            if (!any || cut + pierce <= 0) return null;
+            FinisherProfile profile = d.Finisher.Finisher.Profile;
+            if (state.Mode == "thrust") return new ExecutionProfile { Body = profile.Body, Lean = profile.Lean, Depth = profile.Depth, Blunt = profile.Blunt, Gap = profile.Gap, Drive = profile.Drive, Zone = state.Entry.Zone };
+            return new ExecutionProfile { Gap = profile.Gap, Zone = state.Entry.Zone, Blunt = 1, Lean = 0, Depth = 0 };
+        }
+
+        // ---- finisher.js:643 homeSince, :653 struckSince, :675 brokenOff, :820 pinWeightOn --------------------------------------------------
+
+        /// <summary>Whether a blow of his has landed on the man's head or trunk since `time` (the events, newest first).</summary>
+        public static bool HomeSince(World world, Fighter fighter, Fighter target, double time)
+        {
+            for (int index = world.Events.Count - 1; index >= 0; index -= 1)
+            {
+                SimEvent e = world.Events[index];
+                if (e.Time < time) break;
+                if (e.Kind == "landed" && e.Attacker == fighter.Id && e.Defender == target.Id && (IsText(e.Target, "head") || IsText(e.Target, "trunk"))) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Whether a blow has landed on him since `time`.</summary>
+        public static bool StruckSince(World world, Fighter fighter, double time)
+        {
+            for (int index = world.Events.Count - 1; index >= 0; index -= 1)
+            {
+                SimEvent e = world.Events[index];
+                if (e.Time < time) break;
+                if (e.Kind == "landed" && e.Defender == fighter.Id) return true;
+            }
+            return false;
+        }
+
+        private static bool IsText(JsValue value, string text) => value.Kind == JsKind.String && value.Text == text;
+
+        /// <summary>Why the finisher on `target` is broken off (brought down, struck, the man up or dead or gone, spared), or null to go on.</summary>
+        public static string BrokenOff(AiData d, World world, Fighter fighter, Finisher state, Fighter target)
+        {
+            var spec = d.Finisher.Finisher;
+            if (fighter.State != "up" || fighter.Netted != null || fighter.Mount != null) return "brought down";
+            if (fighter.Stagger > 0 || fighter.Dazed > 0 || fighter.Pain != null || StruckSince(world, fighter, state.Started)) return "struck while he knelt";
+            if (state.Phase == "approach" || state.Phase == "kneel" || (state.Phase == "thrust" && !(state.ThrustAt.HasValue && state.ThrustAt.Value != 0 && !double.IsNaN(state.ThrustAt.Value))))
+            {
+                bool lost = state.Standing ? target.State == "out" || (state.Tries > 0 && !(target.State == "up" && target.BrokenOpen > 0)) : !HelplessOnFloor(target);
+                if (lost) return target.State == "out" ? "the man is dead" : state.Standing ? "he has recovered" : "the man is up";
+                if (!Within(fighter, target, state.Standing ? spec.Execute.Lost : spec.Lost)) return "the man is gone";
+                if (state.Spare != null) throw new NotPortedException("finisher.js:684 state.spare(target): the caller's closure, held by the codec as a marker (the finisher's start, C8b part 2)");
+            }
+            return null;
+        }
+
+        /// <summary>A man held down under a finisher stays down (FINISHER.holdDown at least).</summary>
+        public static void PinWeightOn(AiData d, Fighter target)
+        {
+            if (target.State == "down") target.DownTimer = Js.Max(target.DownTimer, d.Finisher.Finisher.HoldDown);
+        }
+    }
+}

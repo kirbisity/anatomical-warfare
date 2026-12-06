@@ -21,7 +21,7 @@ namespace Hacs.Sim.AI
         }
     }
 
-    public static class CommandFns
+    public static partial class CommandFns
     {
         // ---- command.js:242 commandApart -------------------------------------------------------------------------------------------------
 
