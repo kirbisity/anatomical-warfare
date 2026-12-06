@@ -442,7 +442,9 @@ async function main() {
     if (process.argv.includes('--table')) {
       const project = join(ROOT, 'unity', 'dotnet-sim', 'orc', 'Hacs.Orc.csproj');
       const table = argument('--table-out') ?? join(out, 'TABLE.md');
-      execFileSync(dotnet(), ['run', '-c', 'Release', '--project', project, '--', '--corpus', out, '--table', table, '--json', join(out, 'results.json')], { stdio: 'inherit' });
+      // (the table names the command that made it)
+      const command = `node unity/Tools~/live/orc.mjs ${process.argv.slice(2).join(' ')}`;
+      execFileSync(dotnet(), ['run', '-c', 'Release', '--project', project, '--', '--corpus', out, '--table', table, '--json', join(out, 'results.json'), '--command', command], { stdio: 'inherit' });
     }
     return;
   }

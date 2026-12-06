@@ -635,7 +635,8 @@ namespace Hacs.Sim.Tests.Orc
             }
             if (samples.Count == 0) return;
             md.Append("\n## Step bench (C#, Release): each phase's time in ms, over the phase runs that went whole (the walk; Stepping.Run only)\n\n");
-            md.Append("The JS on this laptop: a duel's whole step 0.38 ms, sarhu60's 4.35 ms. A phase stopped by a placeholder has no time. ").Append(dropped).Append(" first runs left out (the JIT's).\n\n");
+            md.Append("The JS on this laptop: a duel's whole step 0.38 ms, sarhu60's 4.35 ms. A phase stopped by a placeholder has no time. ").Append(dropped).Append(" first runs left out (the JIT's). ");
+            md.Append("A phase Stepping still stubs (end) is timed with its stub's throw and the runner's catch (most of its 0.04 ms).\n\n");
             md.Append("| phase | runs | mean | max | by fight: mean (runs) |\n|---|---|---|---|---|\n");
             foreach (KeyValuePair<string, OrderedMap<string, List<double>>> phase in samples) // js-for-of
             {

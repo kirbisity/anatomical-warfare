@@ -43,7 +43,7 @@ namespace Hacs.Sim.Tests.Orc
                 Console.WriteLine(result.Fight + "@" + result.Step.ToString(CultureInfo.InvariantCulture) + " " + result.Outcome.ToString().ToLowerInvariant() + " " + what
                     + (result.DriftPhase != null ? " | drift after " + result.DriftPhase : "") + " (" + result.Ms.ToString("0", CultureInfo.InvariantCulture) + " ms)");
             }
-            string command = "node unity/Tools~/live/orc.mjs --table --walk --out <dir>  (record and run; --no-record to run only)";
+            string command = Argument(args, "--command") ?? "node unity/Tools~/live/orc.mjs --table --walk --out <dir>  (record and run; --no-record to run only)";
             string table = Argument(args, "--table");
             if (table != null) File.WriteAllText(table, OrcCorpus.Table(corpus, results, command));
             string json = Argument(args, "--json");
