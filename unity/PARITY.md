@@ -188,7 +188,7 @@ is invisible to it, so exact phase parity (CORE-SEAMS) carries the fine-grained 
 | The engine is RACE; FACE (arcade, planned, not built) shares its platform; seams K1-K5 after parity | The owner, 2026-12-06 (KB race-face-engines/intent.md) |
 | Core engine slices by Opus developers, design by Fable, data/assets by Sonnet | User's direction during the run |
 | C8b part 1: four AI writers (enrage, giveUpGuard, chokeUp, heldTooLong) checked against the ai-world golden by a hash with nullish keys dropped (CodecGap, listed), every other call by the full hash (2026-12-06) | The snapshot codec cannot carry a key set to undefined or null against its load (SnapshotCodec Remember, the KNOWN GAP): the state is the JS's, the record's bytes are not. The list fails once the codec is fixed. A new golden's check, no existing one changed; for the owner's review |
-| C8b part 1's uncommitted work saved by the lead as c6a6b150 on its branch when its developer ran out of context; a fresh Opus developer finishes it from there (2026-12-06) | Keeps the work; the gates run before any merge |
+| C8b part 1's uncommitted work saved by the lead as c6a6b150 on its branch, its developer taken for stopped; it was waiting on its own job and carries on on top of that commit (a second developer started meanwhile was stopped after ~10 minutes, nothing of it kept) (2026-12-06) | Keeps the work; one writer per slice; the gates run before any merge |
 
 ## Source findings (not fixed: the source is frozen; for the user)
 
