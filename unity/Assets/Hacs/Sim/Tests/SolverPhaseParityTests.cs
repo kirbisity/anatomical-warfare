@@ -130,9 +130,8 @@ namespace Hacs.Sim.Tests
         // `<case> sub<k> <phase>` -> how many numbers differ from the JS in their last bits, and why; every other case is bit-exact.
         private static readonly string[][] Inexact =
         {
-            // Two of V8's Math.atan2 results in this substep's holdLimbTwist (physics.js:7273, joints.js limbTwist) are 1 ulp from
-            // System.Math.Atan2's (JsMath: the transcendentals' known gap); the limit's small turn carries them into 9 numbers (<= 3.6e-12).
-            new[] { "duel-1210 sub1 constraints", "9" },
+            // None since M1: `duel-1210 sub1 constraints` had 9 (two System.Math.Atan2 results 1 ulp from V8's in holdLimbTwist,
+            // physics.js:7273); JsMath is V8's now and the case is bit-exact.
         };
 
         private static int InexactIn(string key)

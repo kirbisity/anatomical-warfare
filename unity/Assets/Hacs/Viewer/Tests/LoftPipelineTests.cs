@@ -229,8 +229,9 @@ namespace Hacs.Viewer.Tests
         [TestCase("sarhu60/30")]
         [TestCase("staff/0")]
         [TestCase("duel-colosseum/0")]
-        // (duel-colosseum/1, the retiarius, is in the golden and the draw test but not here: his muscleKg, from the Sim's settled composition, is one ulp
-        // from the JS's, the Math.log gap JsMath names, and this test compares it bit for bit. His loft builds: the census above.)
+        // (duel-colosseum/1, the retiarius: his muscleKg, from the Sim's settled composition, was one ulp from the JS's, the Math.log gap of
+        // System.Math; with JsMath V8's (M1) it is the page's bits, 40423800ef6efc14.)
+        [TestCase("duel-colosseum/1")]
         public void TheCensusManFromTheReplayIsTheJs(string key)
         {
             Load();
