@@ -199,6 +199,8 @@ namespace Hacs.Viewer.Showcase
             _sparks?.Destroy(); _sparks = null;
             _forest?.Destroy(); _forest = null; _forestMade = "";
             if (_tuneVolume != null) { if (_tuneVolume.sharedProfile != null) DestroyImmediate(_tuneVolume.sharedProfile); DestroyImmediate(_tuneVolume.gameObject); _tuneVolume = null; }
+            BloodFx?.Destroy(); BloodFx = null;
+            ImpactFx?.Destroy(); ImpactFx = null;
             Cut = null;
             if (_fill != null) { if (Application.isPlaying) Destroy(_fill.gameObject); else DestroyImmediate(_fill.gameObject); _fill = null; }
             foreach (Light torch in _torches) if (torch != null) { if (Application.isPlaying) Destroy(torch.gameObject); else DestroyImmediate(torch.gameObject); }
@@ -762,6 +764,8 @@ namespace Hacs.Viewer.Showcase
                 for (int i = 0; i < v.Drawn.FighterCount; i++) if (FrameFlags.State(v.Drawn.Flags[i]) != FrameFlags.Out) { among += v.Drawn.Particle(i, P.Pelvis); men++; }
                 if (men > 0) FollowProbe(among / men);
             }
+            // (FX-B: the blood and the marks of harm, from the record and its wounds file)
+            (BloodFx ??= new global::Hacs.Viewer.Showcase.Blood.ShowcaseBlood(transform)).Update(v.Source, v.Playback.Time, v.ViewCamera);
             if (_torches.Count > 0 && v.Drawn != null)
             {
                 Vector3 c = Vector3.zero; int n = 0;
@@ -890,6 +894,10 @@ namespace Hacs.Viewer.Showcase
         public float CutTime;
         public ShowcaseSparks Sparks => _sparks;
         private ShowcaseSparks _sparks;
+        /// <summary>FX-B: the blood (Fx/Blood/ShowcaseBlood.cs); its On off draws none.</summary>
+        public global::Hacs.Viewer.Showcase.Blood.ShowcaseBlood BloodFx { get; private set; }
+        /// <summary>FX-A: the impacts (Fx/Impact/ImpactFx.cs), made with the cut.</summary>
+        public global::Hacs.Viewer.Showcase.Fx.ImpactFx ImpactFx { get; private set; }
         private Light _fill;
 
         /// <summary>Plan the cut of the fight open (its cameras on the sun's side, kept off the ground and inside the floor's rail) and show it; null takes it off.</summary>
@@ -926,6 +934,8 @@ namespace Hacs.Viewer.Showcase
                 _fill.shadows = LightShadows.None;
             }
             _fill.enabled = false;
+            // (FX-A: the sparks, the dust and mud and the hit feel of this cut, from the record)
+            ImpactFx?.Destroy(); ImpactFx = cut != null && Viewer != null && Viewer.Source != null ? global::Hacs.Viewer.Showcase.Fx.ImpactFx.Attach(this, cut) : null;
             if (cut == null && _motionBlur != null) _motionBlur.active = Profile.MotionBlur;
         }
 
@@ -953,6 +963,7 @@ namespace Hacs.Viewer.Showcase
                 _fill.intensity = Profile.Fill;
                 _fill.transform.position = c.Eye + t.up * 0.35f + t.right * 0.6f;
             }
+            if (ImpactFx != null) { ImpactFx.Update(v.Playback.Time, v.Drawn); ImpactFx.ApplyFeel(camera, c); }
         }
 
         /// <summary>The ground's height (m) at a Unity position: the open air's near map (its r: height, the JS's x and z over its span), 0 elsewhere.</summary>

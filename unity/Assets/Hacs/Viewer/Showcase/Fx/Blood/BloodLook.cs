@@ -1,0 +1,226 @@
+using System;
+using UnityEngine;
+
+namespace Hacs.Viewer.Showcase.Blood
+{
+    /// <summary>
+    /// What blood looks like, as the page's shaders say it (bloodview.js BLOOD_GLSL, the stain and pool materials; markview.js MARK_FRAGMENT),
+    /// worked per texel into the maps the URP decals draw with (BloodDecal.shadergraph: Base Map colour and alpha, Mask Map R metallic, G
+    /// occlusion, B smoothness, A how much of them). Smoothness is 1 - the page's roughness, so wet blood is glossy and dries matt; its colour
+    /// browns from the wet arterial red to the dried crust over the page's own seconds.
+    /// </summary>
+    public static class BloodLook
+    {
+        public const int Cell = 64, DryLevels = 4;
+
+        /// <summary>bloodTone (linear).</summary>
+        public static Color Tone(double soak, double wet, double deep)
+        {
+            double lr = Mix(0.16, 0.42, wet), lg = Mix(0.014, 0.01, wet), lb = Mix(0.014, 0.02, wet);
+            double sr = Mix(0.2, 0.34, wet), sg = Mix(0.024, 0.012, wet), sb = Mix(0.02, 0.02, wet);
+            double k = Mix(1.0, 0.5, deep);
+            return new Color((float)(Mix(lr, sr, soak) * k), (float)(Mix(lg, sg, soak) * k), (float)(Mix(lb, sb, soak) * k));
+        }
+
+        /// <summary>bloodRough.</summary>
+        public static double Rough(double soak, double wet, double deep) => Mix(Mix(0.5, 0.1, wet), Mix(1.0, Mix(0.9, 0.16, deep), wet), soak);
+
+        public static double Mix(double a, double b, double t) => a + (b - a) * t;
+        public static double Smooth(double e0, double e1, double x) { double t = Math.Clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); }
+        private static double Fract(double x) => x - Math.Floor(x);
+
+        /// <summary>bloodHash and bloodValue (the pool's ragged edge).</summary>
+        public static double Hash(double x, double y) => Fract(Math.Sin(x * 127.1 + y * 311.7) * 43758.5453);
+        public static double Value(double x, double y)
+        {
+            double ix = Math.Floor(x), iy = Math.Floor(y), fx = x - ix, fy = y - iy;
+            fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+            return Mix(Mix(Hash(ix, iy), Hash(ix + 1, iy), fx), Mix(Hash(ix, iy + 1), Hash(ix + 1, iy + 1), fx), fy);
+        }
+
+        private static double Noise(double x, double y) { double s = Math.Sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.Floor(s); }
+
+        /// <summary>bloodSplatAtlas: the 4 x 4 splat shapes (a ragged blot and its satellites; the odd cells drawn out with a tail along +u), alpha 0..1.</summary>
+        public static float[] SplatAlpha()
+        {
+            const int cells = 4, size = Cell, width = cells * size;
+            var alpha = new float[width * width];
+            for (int cell = 0; cell < cells * cells; cell++)
+            {
+                int cx = cell % cells, cy = cell / cells;
+                bool tail = cell % 2 == 1;
+                int n = 3 + cell % 4;
+                var sat = new double[n * 3];
+                for (int k = 0; k < n; k++)
+                {
+                    double angle = Noise(cell, k) * Math.PI * 2, reach = 0.5 + 0.4 * Noise(cell + 9, k);
+                    sat[k * 3] = Math.Cos(angle) * reach; sat[k * 3 + 1] = Math.Sin(angle) * reach * (tail ? 0.5 : 1); sat[k * 3 + 2] = 0.03 + 0.07 * Noise(cell + 17, k);
+                }
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        double u = (x + 0.5) / size * 2 - 1, v = (y + 0.5) / size * 2 - 1;
+                        double angle = Math.Atan2(v, u);
+                        double lobes = 0.42 + 0.1 * Math.Sin(angle * 3 + cell) + 0.07 * Math.Sin(angle * 7 + cell * 2.3) + 0.04 * Math.Sin(angle * 13 + cell * 5.1);
+                        double inside = lobes - Math.Sqrt(u * (tail ? 1.25 : 1) * u * (tail ? 1.25 : 1) + v * v);
+                        if (tail && u > 0) inside = Math.Max(inside, 0.16 * (1 - u) - Math.Abs(v) + 0.02);
+                        for (int k = 0; k < n; k++) inside = Math.Max(inside, sat[k * 3 + 2] - Math.Sqrt((u - sat[k * 3]) * (u - sat[k * 3]) + (v - sat[k * 3 + 1]) * (v - sat[k * 3 + 1])));
+                        alpha[(cy * size + y) * width + cx * size + x] = (float)Math.Clamp(inside / 0.05, 0, 1);
+                    }
+            }
+            return alpha;
+        }
+
+        /// <summary>A level of drying (0 wet .. DryLevels-1 dry) as the share still wet.</summary>
+        public static double WetOf(int level) => 1 - (double)level / (DryLevels - 1);
+
+        /// <summary>The nearest level for a share still wet.</summary>
+        public static int LevelOf(double wet) => Math.Clamp((int)Math.Round((1 - wet) * (DryLevels - 1)), 0, DryLevels - 1);
+
+        public static Texture2D NewMap(int w, int h, bool linear, string name) =>
+            new Texture2D(w, h, TextureFormat.RGBA32, false, linear) { name = name, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave };
+
+        /// <summary>
+        /// The stains' atlas for one ground (<paramref name="soak"/> 1 sinks in, 0 lies on it): 4 columns of splats and 4 x <see cref="DryLevels"/>
+        /// rows (row = level * 4 + the splat's row). The stain material's colour and roughness at each level of drying (vStain), its alpha the
+        /// splat's, the edge a little broken by a fine grain.
+        /// </summary>
+        public static void StainAtlas(float[] splat, int soak, Texture2D baseMap, Texture2D maskMap)
+        {
+            int w = Cell * 4, rows = 4 * DryLevels;
+            var colour = new Color32[w * Cell * rows];
+            var mask = new Color32[colour.Length];
+            for (int level = 0; level < DryLevels; level++)
+            {
+                double wet = WetOf(level);
+                Color tone = Tone(soak, wet, 0).gamma;
+                byte smooth = (byte)Math.Round(255 * (1 - Rough(soak, wet, 0)));
+                for (int y = 0; y < Cell * 4; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        double a = splat[y * w + x];
+                        // (break up perfection: a grain in the blot, darker and thinner where it soaks the ground's grain)
+                        double grain = Value(x * 0.37 + level * 17, y * 0.37);
+                        a *= soak != 0 ? 0.78 + 0.22 * grain : 0.92 + 0.08 * grain;
+                        int at = (level * Cell * 4 + y) * w + x;
+                        float shade = (float)(0.9 + 0.1 * grain);
+                        colour[at] = new Color(tone.r * shade, tone.g * shade, tone.b * shade, (float)a);
+                        mask[at] = new Color32(0, 255, smooth, (byte)Math.Round(255 * a));
+                    }
+            }
+            baseMap.SetPixels32(colour);
+            baseMap.Apply(false, false);
+            maskMap.SetPixels32(mask);
+            maskMap.Apply(false, false);
+        }
+
+        /// <summary>
+        /// One pool's maps (the pool material's fragment, per texel): its ragged edge at two sizes, the deep wet middle, a hard floor's darker
+        /// rim, the soaked edge thinning into the ground. <paramref name="half"/>: the half width (m) the maps cover round its middle; JS axes.
+        /// </summary>
+        public static void PoolMaps(BloodSim.Pool pool, double clock, double half, double slopeX, double slopeZ, Color32[] colour, Color32[] mask, int size)
+        {
+            double soak = pool.Soak, wetFed = 1 - Smooth(5, 30, clock - pool.FedAt), seed = pool.Seed;
+            for (int j = 0; j < size; j++)
+                for (int i = 0; i < size; i++)
+                {
+                    int at = j * size + i;
+                    double dx = ((i + 0.5) / size - 0.5) * 2 * half, dz = -((j + 0.5) / size - 0.5) * 2 * half;
+                    double dist = Math.Sqrt(dx * dx + dz * dz);
+                    double angle = Math.Atan2(dz, dx);
+                    if (angle < 0) angle += Math.PI * 2;
+                    double s = angle / (Math.PI * 2) * BloodSim.Spokes;
+                    int s0 = (int)Math.Floor(s) % BloodSim.Spokes, s1 = (s0 + 1) % BloodSim.Spokes;
+                    double weight = Mix(pool.Weights[s0], pool.Weights[s1], s - Math.Floor(s));
+                    double reach = pool.Radius * weight * (1 + 2.5 * (Math.Cos(angle) * slopeX + Math.Sin(angle) * slopeZ));
+                    double r = reach > 1e-6 ? dist / reach : 2;
+                    if (r > 1.0) { colour[at] = default; mask[at] = default; continue; }
+                    double px = pool.X + dx, pz = pool.Z + dz;
+                    double broad = Value(px * 7 + seed, pz * 7 + seed), fine = Value(px * 46 + seed * 3, pz * 46 + seed * 3);
+                    double edge = 0.86 + 0.13 * broad - 0.07 * fine * soak;
+                    double inside = 1 - Smooth(edge - Mix(0.015, 0.09, soak), edge, r);
+                    double core = 1 - Smooth(0.35 + 0.25 * broad, 0.72 + 0.2 * broad, r);
+                    double wet = Mix(1, wetFed * core, soak);
+                    double rim = (1 - soak) * Smooth(edge - 0.08, edge - 0.02, r);
+                    Color tone = Tone(soak, wet, Math.Max(core * 0.8, rim * 0.5)).gamma;
+                    double alpha = inside * Mix(0.97, Mix(0.86, 0.97, core) - 0.3 * (fine >= 0.8 ? 1 : 0) * (1 - core) * Smooth(edge - 0.3, edge, r), soak);
+                    alpha = Math.Clamp(alpha, 0, 1);
+                    colour[at] = new Color(tone.r, tone.g, tone.b, (float)alpha);
+                    byte smooth = (byte)Math.Round(255 * Math.Clamp(1 - Rough(soak, wet, core), 0, 1));
+                    mask[at] = new Color32(0, 255, smooth, (byte)Math.Round(255 * alpha));
+                }
+        }
+
+        /// <summary>
+        /// The marks' atlas (markview.js MARK_FRAGMENT on a patch of skin or cloth, as a decal can only lay it over what is there): columns by
+        /// kind (wound, blunt, score, spatter), rows by drying (or coming up). The gash along +u, its gape, blood soaked round it.
+        /// </summary>
+        public static void MarkAtlas(Texture2D baseMap, Texture2D maskMap)
+        {
+            int w = Cell * 4, h = Cell * DryLevels;
+            var colour = new Color32[w * h];
+            var mask = new Color32[w * h];
+            for (int level = 0; level < DryLevels; level++)
+            {
+                double dry = 1 - WetOf(level);
+                for (int kind = 0; kind < 4; kind++)
+                    for (int y = 0; y < Cell; y++)
+                        for (int x = 0; x < Cell; x++)
+                        {
+                            double u = (x + 0.5) / Cell * 2 - 1, v = (y + 0.5) / Cell * 2 - 1;
+                            double n = Value(x * 0.21 + kind * 7, y * 0.21 + level * 3), fine = Value(x * 0.9 + 31, y * 0.9 + kind);
+                            Color c;
+                            double a, rough;
+                            Color red = Color.Lerp(new Color(0.36f, 0.012f, 0.02f), new Color(0.12f, 0.016f, 0.012f), (float)dry);
+                            if (kind == 0)
+                            {
+                                // the gash (half its box along u is the cut, the rest its blood); taper to the ends
+                                double t = Math.Clamp(Math.Abs(u) / 0.55, 0, 1);
+                                double taper = Math.Sqrt(Math.Max(0, 1 - t * t));
+                                double gape = 0.09 * taper;
+                                double d = Math.Abs(v);
+                                double core = Math.Abs(u) < 0.55 ? 1 - Smooth(gape * 0.55, gape, d) : 0;
+                                double soakR = 0.75 * (0.65 + 0.7 * n);
+                                double blood = (1 - Smooth(soakR * 0.55, soakR, Math.Sqrt(u * u * 0.55 + v * v * 1.6))) * (0.8 + 0.2 * fine);
+                                c = Color.Lerp(red, new Color(0.13f, 0.004f, 0.008f), (float)core);
+                                a = Math.Max(blood * 0.9, core);
+                                rough = Mix(0.22, 0.75, dry);
+                            }
+                            else if (kind == 1)
+                            {
+                                double r = Math.Sqrt(u * u + v * v);
+                                double round = 1 - Smooth(0.25, 0.8 + 0.4 * n, r);
+                                c = Color.Lerp(new Color(0.42f, 0.13f, 0.14f), new Color(0.2f, 0.08f, 0.17f), (float)dry);
+                                a = round * 0.45 * (0.65 + 0.35 * fine);
+                                rough = 0.7;
+                            }
+                            else if (kind == 2)
+                            {
+                                double t = Math.Clamp(Math.Abs(u) / 0.9, 0, 1);
+                                double line = (1 - Smooth(0.02, 0.05, Math.Abs(v))) * (t < 1 ? 1 : 0) * Math.Sqrt(1 - t * t);
+                                c = new Color(0.08f, 0.06f, 0.05f);
+                                a = line * 0.75;
+                                rough = 0.6;
+                            }
+                            else
+                            {
+                                double r = Math.Sqrt(u * u + v * v);
+                                double spot = 1 - Smooth(0.2, 1, r);
+                                double drops = (0.6 * fine + 0.4 * n >= 1 - 0.55 * spot ? 1 : 0) * (spot > 0.02 ? 1 : 0);
+                                c = red;
+                                a = drops * 0.9;
+                                rough = Mix(0.25, 0.7, dry);
+                            }
+                            int at = (level * Cell + y) * w + kind * Cell + x;
+                            Color g = c.gamma;
+                            colour[at] = new Color(g.r, g.g, g.b, (float)Math.Clamp(a, 0, 1));
+                            mask[at] = new Color32(0, 255, (byte)Math.Round(255 * (1 - rough)), (byte)Math.Round(255 * Math.Clamp(a, 0, 1)));
+                        }
+            }
+            baseMap.SetPixels32(colour);
+            baseMap.Apply(false, false);
+            maskMap.SetPixels32(mask);
+            maskMap.Apply(false, false);
+        }
+    }
+}
