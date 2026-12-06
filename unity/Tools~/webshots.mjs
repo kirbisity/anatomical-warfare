@@ -3,7 +3,8 @@
 //
 // Usage: (a local server on the repository's root, e.g. on 8934)
 //   node unity/Tools~/webshots.mjs --shots <shots.json> --out <dir> [--fight duel-field|duel-sengoku] [--port 8934] [--debug 9334] [--look probe-lite]
-//        [--size 1920x1080] [--edge <msedge.exe>] [--prefix web-] [--settle 150]
+//        [--size 1920x1080] [--edge <msedge.exe>] [--prefix web-] [--settle 150] [--seed 7] [--red plate] [--blue tosei]
+// (slice C1: --seed, --red and --blue name another of the recorder's duels: --fight duel-colosseum --seed 152 --red murmillo --blue retiarius)
 // <shots.json>: what ShowcaseClip.Record writes beside its stills (shots.json): [{ name, fight, eye: [x, y, z], aim: [x, y, z], fov }],
 // Unity axes (the viewer mirrors three's z), `fight` the fight's seconds, `fov` vertical degrees. Writes <out>/<prefix><name>.png and
 // <out>/web-shots.json (each shot's world time, the steps played, the two men's pelvis and the world's hash at that step), and
@@ -52,6 +53,9 @@ mkdirSync(out, { recursive: true });
 // The fight: one of the recorder's duels of the plate knight and the Tosei samurai (replay.mjs fights(): 'duel-field', 'duel-sengoku'), its place and
 // floor read from the recorder's own entry (its world made once here).
 const fight = option('fight', 'duel-field');
+const fightSeed = Number(option('seed', '7'));
+const redKey = option('red', 'plate');
+const blueKey = option('blue', 'tosei');
 const { fights, loadSource } = await import('./replay.mjs');
 const made = fights(await loadSource())[fight];
 if (!made) throw new Error(`webshots: no fight ${fight} in replay.mjs`);
@@ -147,10 +151,10 @@ await evaluate(`(async () => {
   const inputs = (key) => structuredClone(WARRIORS.find((warrior) => warrior.key === key).inputs);
   window.__duelField = (frames, fov) => {
     COMPARE_SCENES[${JSON.stringify(fight)}] = {
-      about: 'The flagship fight (replay.mjs ${fight}): the plate knight against the Tosei samurai, seed 7, place ${fightPlace} (${fightArena[0] * 2} by ${fightArena[1] * 2} m).',
-      place: ${JSON.stringify(fightPlace)}, seed: 7, frames,
-      red: [{ preset: '(none: the roster inputs)', ...inputs('plate') }],
-      blue: [{ preset: '(none: the roster inputs)', ...inputs('tosei') }],
+      about: 'The flagship fight (replay.mjs ${fight}): ${redKey} against ${blueKey}, seed ${fightSeed}, place ${fightPlace} (${fightArena[0] * 2} by ${fightArena[1] * 2} m).',
+      place: ${JSON.stringify(fightPlace)}, seed: ${fightSeed}, frames,
+      red: [{ preset: '(none: the roster inputs)', ...inputs(${JSON.stringify(redKey)}) }],
+      blue: [{ preset: '(none: the roster inputs)', ...inputs(${JSON.stringify(blueKey)}) }],
       camera: { focus: { at: [0, 0], height: 1 }, yaw: 0, pitch: 0, distance: 6, fov },
     };
     return ${JSON.stringify(fight)};

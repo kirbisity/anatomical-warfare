@@ -24,3 +24,23 @@ The ground textures were converted from PNG to JPEG. Used by the flagship's wood
 | mud_forest | texture | https://polyhaven.com/a/mud_forest |
 | brown_mud_leaves_01 | texture | https://polyhaven.com/a/brown_mud_leaves_01 |
 | misty_pines | HDRI (4K) | https://polyhaven.com/a/misty_pines |
+
+The Colosseum flagship (slice C1, `Assets/Hacs/Viewer/Showcase/Colosseum/`): 2K JPEG maps (colour, normal GL, AO/roughness/metal) and one 4K HDRI, downloaded as they are from Poly Haven (CC0), nothing converted.
+
+| Asset | Kind | URL |
+|---|---|---|
+| sand_01 | texture | https://polyhaven.com/a/sand_01 |
+| aerial_beach_01 | texture | https://polyhaven.com/a/aerial_beach_01 |
+| gravelly_sand | texture | https://polyhaven.com/a/gravelly_sand |
+| sandy_gravel_02 | texture | https://polyhaven.com/a/sandy_gravel_02 |
+| large_sandstone_blocks_01 | texture | https://polyhaven.com/a/large_sandstone_blocks_01 |
+| sandstone_blocks_05 | texture | https://polyhaven.com/a/sandstone_blocks_05 |
+| white_sandstone_blocks_02 | texture | https://polyhaven.com/a/white_sandstone_blocks_02 |
+| sandstone_cracks | texture | https://polyhaven.com/a/sandstone_cracks |
+| painted_plaster_wall | texture | https://polyhaven.com/a/painted_plaster_wall |
+| rough_plaster_broken | texture | https://polyhaven.com/a/rough_plaster_broken |
+| rough_linen | texture | https://polyhaven.com/a/rough_linen |
+| hessian_230 | texture | https://polyhaven.com/a/hessian_230 |
+| weathered_planks | texture | https://polyhaven.com/a/weathered_planks |
+| brown_planks_03 | texture | https://polyhaven.com/a/brown_planks_03 |
+| kloofendal_43d_clear_puresky | HDRI (4K) | https://polyhaven.com/a/kloofendal_43d_clear_puresky |
