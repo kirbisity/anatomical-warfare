@@ -73,6 +73,8 @@ namespace Hacs.Viewer.Showcase
         public float DofStop = 1f;
         /// <summary>F3: the camera's metering (the skill's eye adaptation; URP has no auto exposure): EV added looking away from the sun and taken off looking into it.</summary>
         public float Adapt = 0.45f;
+        /// <summary>F5: the most EV the metering adds looking away from the sun (the long wide across the lit mist washed out without a limit).</summary>
+        public float AdaptUp = 9f;
         /// <summary>F4: the strength of the fill light by the camera on the faces' shots.</summary>
         public float Fill = 1.6f;
         /// <summary>F4: the camps' cloth and wood colours times this (their dyes were set by eye in gamma space: in linear the indigo reads black in the shade).</summary>
@@ -84,6 +86,9 @@ namespace Hacs.Viewer.Showcase
         /// <summary>F5: the armour's finish (Shaders/HacsUrpForward HacsFinish), after the user's references. Steel: the polish's streaks, scratches, edges rubbed bright, the
         /// least smoothness of polished plate. Gilt: gilt brass's colour, alpha how strongly it catches the sun (0: no finish at all). Lacquer: its clear coat, smoothness,
         /// how much its colour deepens, and the silk lacing's sheen.</summary>
+        /// <summary>F5: the frame's budget: the pipeline's MSAA samples (0: as the asset has it), how far the sun's shadows reach (m; 0: the asset's) and in how many cascades.</summary>
+        public int Msaa = 0, Cascades = 0;
+        public float ShadowReach = 0f;
         public UnityEngine.Vector4 Steel = new UnityEngine.Vector4(0.05f, 0.25f, 1f, 0.9f);
         public UnityEngine.Color Gilt = new UnityEngine.Color(1f, 0.74f, 0.3f, 1f);
         public UnityEngine.Vector4 Lacquer = new UnityEngine.Vector4(1f, 0.88f, 0.5f, 0.6f);

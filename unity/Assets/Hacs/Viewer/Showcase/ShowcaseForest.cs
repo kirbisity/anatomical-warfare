@@ -15,6 +15,8 @@ namespace Hacs.Viewer.Showcase
         public float TreeReach = 85f, TreeScale = 1f;
         /// <summary>Trees nearer the floor's middle than this (m) are stood whole; farther, as their thinned far selves (a sixth of the triangles).</summary>
         public float NearTrees = 30f;
+        /// <summary>F5: trees farther from the floor's middle than this (m) cast no shadow (theirs falls short of anything a camera sees), nor do young ones past the second.</summary>
+        public float ShadowTrees = 58f, ShadowYoung = 30f;
         /// <summary>More tall trees sown among the place's own (Sekigahara's cedars stand close: straight dark trunks in receding layers), no nearer the floor than the margin (m), their height times from..to, and every tall trunk's girth times this.</summary>
         public float MoreTall = 260f, TallMargin = 4f, TallFrom2 = 1.15f, TallTo2 = 1.8f, Girth = 1.35f;
         /// <summary>Toward the sun the wood is thinned, so its light reaches the floor in shafts between the trunks: within this angle of the sun's bearing (its cosine) only this share of the tall trees stands.</summary>
@@ -72,7 +74,8 @@ namespace Hacs.Viewer.Showcase
         public long Triangles { get; private set; }
         public Material Sky => _sky;
 
-        private sealed class Batch { public Mesh Mesh; public Material Material; public Matrix4x4[] Matrices; public Bounds Bounds; }
+        private sealed class Batch { public Mesh Mesh; public Material Material; public int Count; public Bounds Bounds; public MaterialPropertyBlock Block; }
+        private GraphicsBuffer _tufts;
         private sealed class Model { public Mesh Mesh; public Material[] Materials; public float Height; public float Radius; }
         private static readonly Dictionary<string, Mesh> Meshes = new Dictionary<string, Mesh>();
 
@@ -142,7 +145,7 @@ namespace Hacs.Viewer.Showcase
                     Model model = at.magnitude > look.NearTrees && far.Length == set.Length ? far[pick] : set[pick];
                     float scale = Mathf.Clamp(height / model.Height, 0.7f, 1.7f);
                     if (Sight(at) < (high ? 1.5f : model.Radius * scale + 1f) || Lane(at) || Crowned(at, model.Radius * scale + 1.5f)) continue;
-                    Stand(model, at, Next() * 360f, scale, 0.04f, true, high ? look.Girth : 1f);
+                    Stand(model, at, Next() * 360f, scale, 0.04f, at.magnitude < look.ShadowTrees, high ? look.Girth : 1f);
                     trunks.Add(new Vector3(at.x, scale, at.z));
                     Trees++;
                 }
@@ -158,7 +161,7 @@ namespace Hacs.Viewer.Showcase
                 foreach (Vector3 t in trunks) if ((t.x - at.x) * (t.x - at.x) + (t.z - at.z) * (t.z - at.z) < 5f) { close = true; break; }
                 if (close) continue;
                 at.y = ground(at);
-                Stand(at.magnitude > look.NearTrees && tallFar.Length == tall.Length ? tallFar[pick] : tall[pick], at, turn, scale, 0.04f, true, look.Girth);
+                Stand(at.magnitude > look.NearTrees && tallFar.Length == tall.Length ? tallFar[pick] : tall[pick], at, turn, scale, 0.04f, at.magnitude < look.ShadowTrees, look.Girth);
                 trunks.Add(new Vector3(at.x, scale, at.z));
                 Trees++;
             }
@@ -189,7 +192,7 @@ namespace Hacs.Viewer.Showcase
                     Model model = set == young && p.magnitude > look.NearTrees && youngFar.Length == young.Length ? youngFar[pick] : set[pick];
                     float scale = Mathf.Lerp(scaleFrom, scaleTo, Next());
                     if (model.Height * scale > 0.7f && Sight(p) < model.Radius * scale + 1.2f) continue;
-                    Stand(model, p, Next() * 360f, scale, 0.02f, cast);
+                    Stand(model, p, Next() * 360f, scale, 0.02f, cast && p.magnitude < look.ShadowYoung);
                     Plants++;
                 }
             }
@@ -264,6 +267,8 @@ namespace Hacs.Viewer.Showcase
                     (lists[kind] ??= new List<Matrix4x4>()).Add(Matrix4x4.TRS(p, Quaternion.Euler((Next() - 0.5f) * 14f, Next() * 360f, (Next() - 0.5f) * 14f), new Vector3(wide, tallness, wide)));
                     Tufts++;
                 }
+                // (every tuft's place in one buffer on the graphics card; a batch is a run of it: a cell's tufts of one kind at one level)
+                var all = new List<Matrix4x4>();
                 foreach (var pair in cells)
                     for (int j = 0; j < tufts.Length * rings; j++)
                     {
@@ -271,16 +276,21 @@ namespace Hacs.Viewer.Showcase
                         if (list == null) continue;
                         int k = j / rings;
                         Mesh level = levels[k, j % rings];
-                        for (int from = 0; from < list.Count; from += 1023)
-                        {
-                            var matrices = list.GetRange(from, Mathf.Min(1023, list.Count - from)).ToArray();
-                            var bounds = new Bounds(matrices[0].GetColumn(3), Vector3.zero);
-                            foreach (Matrix4x4 m in matrices) bounds.Encapsulate(m.GetColumn(3));
-                            bounds.Expand(new Vector3(2f, 4f, 2f));
-                            _grass.Add(new Batch { Mesh = level, Material = tufts[k].Materials[0], Matrices = matrices, Bounds = bounds });
-                            Triangles += level.GetIndexCount(0) / 3 * matrices.Length;
-                        }
+                        var bounds = new Bounds(list[0].GetColumn(3), Vector3.zero);
+                        foreach (Matrix4x4 m in list) bounds.Encapsulate(m.GetColumn(3));
+                        bounds.Expand(new Vector3(2f, 4f, 2f));
+                        var block = new MaterialPropertyBlock();
+                        block.SetInt("_HacsTuftBase", all.Count);
+                        _grass.Add(new Batch { Mesh = level, Material = tufts[k].Materials[0], Count = list.Count, Bounds = bounds, Block = block });
+                        all.AddRange(list);
+                        Triangles += level.GetIndexCount(0) / 3 * list.Count;
                     }
+                if (all.Count > 0)
+                {
+                    _tufts = new GraphicsBuffer(GraphicsBuffer.Target.Structured, all.Count, 64);
+                    _tufts.SetData(all);
+                    foreach (Batch b in _grass) b.Block.SetBuffer("_HacsTufts", _tufts);
+                }
             }
 
             Floor(look, ground, halfX, halfZ);
@@ -511,16 +521,14 @@ namespace Hacs.Viewer.Showcase
             var wind = new Vector2(0.8f, 0.6f);
             Shader.SetGlobalVector("_HacsWind", new Vector4(wind.x, seconds, wind.y, look.Wind));
             foreach (Batch b in _grass)
-            {
-                var parameters = new RenderParams(b.Material) { worldBounds = b.Bounds, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true, lightProbeUsage = LightProbeUsage.Off };
-                Graphics.RenderMeshInstanced(parameters, b.Mesh, 0, b.Matrices);
-            }
+                Graphics.DrawMeshInstancedProcedural(b.Mesh, 0, b.Material, b.Bounds, b.Count, b.Block, ShadowCastingMode.Off, true, 0, null, LightProbeUsage.Off);
         }
 
         public void Destroy()
         {
             Hide(false);
             _grass.Clear();
+            _tufts?.Release(); _tufts = null;
             foreach (UnityEngine.Object o in _owned) if (o != null) { if (Application.isPlaying) UnityEngine.Object.Destroy(o); else UnityEngine.Object.DestroyImmediate(o); }
             _owned.Clear();
             if (_root != null) { if (Application.isPlaying) UnityEngine.Object.Destroy(_root); else UnityEngine.Object.DestroyImmediate(_root); }

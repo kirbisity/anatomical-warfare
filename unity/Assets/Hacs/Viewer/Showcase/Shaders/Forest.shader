@@ -26,6 +26,24 @@ Shader "Hacs/Showcase/Forest"
         #pragma target 4.5
         #pragma multi_compile_instancing
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        // (F5) the grass's tufts are drawn from one buffer of their places on the graphics card (ShowcaseForest.Draw: no list of matrices sent each frame)
+        #pragma instancing_options procedural:ForestTuft
+        #ifdef UNITY_PROCEDURAL_INSTANCING_ENABLED
+        StructuredBuffer<float4x4> _HacsTufts;
+        int _HacsTuftBase;
+        #endif
+        void ForestTuft()
+        {
+        #ifdef UNITY_PROCEDURAL_INSTANCING_ENABLED
+            float4x4 m = _HacsTufts[unity_InstanceID + _HacsTuftBase];
+            unity_ObjectToWorld = m;
+            float3x3 r = (float3x3)m;
+            float3 c0 = cross(r[1], r[2]), c1 = cross(r[2], r[0]), c2 = cross(r[0], r[1]);
+            float3x3 inverse = transpose(float3x3(c0, c1, c2)) / dot(r[0], c0);
+            float3 back = -mul(inverse, float3(m._14, m._24, m._34));
+            unity_WorldToObject = float4x4(float4(inverse[0], back.x), float4(inverse[1], back.y), float4(inverse[2], back.z), float4(0, 0, 0, 1));
+        #endif
+        }
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         TEXTURE2D(_NormalMap); SAMPLER(sampler_NormalMap);

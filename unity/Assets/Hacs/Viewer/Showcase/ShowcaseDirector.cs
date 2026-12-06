@@ -199,6 +199,7 @@ namespace Hacs.Viewer.Showcase
             _sparks?.Destroy(); _sparks = null;
             _forest?.Destroy(); _forest = null; _forestMade = "";
             _gobo?.Destroy(); _gobo = null; if (sun != null) sun.cookie = null;
+            if (_urpOwn != null && QualitySettings.renderPipeline is UniversalRenderPipelineAsset own) { own.msaaSampleCount = _urpOwn.Value.Item1; own.shadowDistance = _urpOwn.Value.Item2; own.shadowCascadeCount = _urpOwn.Value.Item3; _urpOwn = null; }
             if (_tuneVolume != null) { if (_tuneVolume.sharedProfile != null) DestroyImmediate(_tuneVolume.sharedProfile); DestroyImmediate(_tuneVolume.gameObject); _tuneVolume = null; }
             BloodFx?.Destroy(); BloodFx = null;
             ImpactFx?.Destroy(); ImpactFx = null;
@@ -254,6 +255,7 @@ namespace Hacs.Viewer.Showcase
         public ShowcaseForest Forest => _forest;
         private ShowcaseForest _forest;
         private ShowcaseGobo _gobo;
+        private (int, float, int)? _urpOwn;
         private string _forestMade = "";
         private string _profileGiven;
         // (where the cut's cameras stand: the wood keeps its plants off them and out of their sight of the men)
@@ -610,7 +612,7 @@ namespace Hacs.Viewer.Showcase
             if (_switchAdjust == null || sun == null) return;
             Vector3 view = Flat(camera.transform.forward), toSun = Flat(-sun.transform.forward);
             float into = view.sqrMagnitude > 1e-6f && toSun.sqrMagnitude > 1e-6f ? Vector3.Dot(view.normalized, toSun.normalized) : 0f;
-            float want = -into * Profile.Adapt * (OpenAir ? 1f : 0f);
+            float want = Mathf.Min(Profile.AdaptUp, -into * Profile.Adapt) * (OpenAir ? 1f : 0f);
             _meter = snap ? want : Mathf.Lerp(_meter, want, 0.06f);
             _switchAdjust.postExposure.Override(_exposureBase + _meter);
             // (the sun's glint is drawn at the sun: far along its way from the camera. Parented to the sun's object alone it sat at the world's middle, the pale disc of F1 and F2)
@@ -635,6 +637,13 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalFloat("_HacsSss", p.Subsurface ? 1f : 0f);
             Shader.SetGlobalFloat("_HacsSweat", p.Sweat ? 1f : 0f);
             Shader.SetGlobalFloat("_HacsClearCoat", p.ClearCoat ? 1f : 0f);
+            if (QualitySettings.renderPipeline is UniversalRenderPipelineAsset urp)
+            {
+                _urpOwn ??= (urp.msaaSampleCount, urp.shadowDistance, urp.shadowCascadeCount);
+                urp.msaaSampleCount = p.Msaa > 0 ? p.Msaa : _urpOwn.Value.Item1;
+                urp.shadowDistance = p.ShadowReach > 0 ? p.ShadowReach : _urpOwn.Value.Item2;
+                urp.shadowCascadeCount = p.Cascades > 0 ? p.Cascades : _urpOwn.Value.Item3;
+            }
             Shader.SetGlobalVector("_HacsSteel", p.Steel);
             Shader.SetGlobalVector("_HacsGilt", new Vector4(p.Gilt.r, p.Gilt.g, p.Gilt.b, p.Gilt.a));
             Shader.SetGlobalVector("_HacsLacquer", p.Lacquer);
