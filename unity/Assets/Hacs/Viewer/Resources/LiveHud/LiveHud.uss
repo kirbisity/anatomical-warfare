@@ -1,0 +1,159 @@
+/* The play HUD of the live duel (slice LS4): the page's fight HUD (index.html header.hud, the banner, the controls; boxer.css 65-132, 416-423)
+   on the design system's variables (Menu/UI/Theme.uss, boxer.css :root). What USS cannot say: a gradient fill (the health bar's is drawn by
+   LiveHud's GradientFill), text-shadow (a dark outline instead), grid (rows of flex). */
+@import url("project://database/Assets/Hacs/Menu/UI/Theme.uss");
+
+:root {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.hud-root {
+    position: absolute;
+    left: 0; top: 0; right: 0; bottom: 0;
+}
+
+/* header.hud: the red card, the clock, the blue card (boxer.css 65) */
+.hud {
+    position: absolute;
+    top: 10px; left: 12px; right: 12px;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+/* .card (boxer.css 67-73) */
+.card {
+    width: 340px;
+    padding: 8px 10px;
+    -unity-text-outline-width: 0.6px;
+    -unity-text-outline-color: rgba(12, 11, 9, 0.9);
+}
+.card-top {
+    flex-direction: row;
+    justify-content: space-between;
+    padding-left: 7px;
+    border-left-width: 4px;
+    margin-bottom: 5px;
+    -unity-font-definition: var(--display);
+    font-size: 17px;
+    letter-spacing: 0.3px;
+}
+.card.red .card-top { border-left-color: var(--red); }
+.card.blue .card-top { border-left-color: var(--blue); }
+.card-name { color: var(--fg); overflow: hidden; flex-shrink: 1; }
+.card-kd { color: var(--gold); }
+.card-you { color: var(--gold); font-size: 12px; -unity-font-definition: var(--display); margin-left: 7px; margin-bottom: 3px; }
+
+/* .bar (boxer.css 74-76, 416-420) */
+.bar {
+    height: 6px;
+    margin-bottom: 5px;
+    border-radius: 3px;
+    border-width: 1px;
+    border-color: rgba(236, 229, 211, 0.28);
+    overflow: hidden;
+}
+.bar-fill { position: absolute; left: 0; top: 0; bottom: 0; }
+.bar.stamina .bar-fill { background-color: var(--green); }
+.bar-due { position: absolute; top: 0; bottom: 0; background-color: rgba(120, 8, 18, 0.8); border-width: 1px; border-color: rgba(255, 90, 90, 0.6); }
+
+/* .clock (boxer.css 116) */
+.clock {
+    -unity-font-definition: var(--title);
+    -unity-font-style: bold;
+    font-size: 26px;
+    color: var(--fg);
+    background-color: var(--panel);
+    border-width: 1px;
+    border-color: var(--line);
+    border-radius: 3px;
+    padding: 4px 12px;
+}
+
+/* the controls: #speeds, #modes, #pause, #restart */
+.controls {
+    position: absolute;
+    bottom: 12px; left: 0; right: 0;
+    flex-direction: row;
+    justify-content: center;
+}
+.controls.watching { bottom: auto; top: 100px; right: 12px; justify-content: flex-end; }
+.seg { flex-direction: row; margin: 0 6px; }
+.hud-button {
+    -unity-font-definition: var(--display-semibold);
+    font-size: 13px;
+    color: var(--soft);
+    background-color: var(--plate);
+    border-width: 1px;
+    border-color: var(--line-strong);
+    border-radius: 2px;
+    padding: 5px 12px;
+    margin: 0 1px;
+}
+.hud-button:hover { color: var(--fg); border-color: var(--gold); }
+.hud-button.on { color: var(--on-gold); background-color: var(--gold); border-color: var(--gold); }
+.hud-button.primary { color: var(--on-gold); background-color: var(--gold); border-color: var(--gold); }
+
+/* the keys the page answers, for the player (touch.js's buttons and their labels, as a legend) */
+.keys {
+    position: absolute;
+    left: 12px; bottom: 56px;
+    flex-direction: column;
+    flex-wrap: wrap;
+    max-height: 250px;
+    padding: 8px 10px;
+    background-color: var(--panel);
+    border-width: 1px;
+    border-color: var(--line);
+    border-radius: 3px;
+}
+.keys-row { flex-direction: row; margin-bottom: 1px; margin-right: 12px; width: 236px; }
+.key-cap {
+    -unity-font-definition: var(--mono);
+    font-size: 12px;
+    color: var(--gold);
+    min-width: 52px;
+}
+.key-label { font-size: 11px; color: var(--soft); white-space: nowrap; }
+
+/* the lock-on: the name over the man it is on (boxer.css --lock) */
+.lock {
+    position: absolute;
+    -unity-font-definition: var(--display-bold);
+    font-size: 15px;
+    color: var(--lock);
+    -unity-text-outline-width: 0.6px;
+    -unity-text-outline-color: rgba(12, 11, 9, 0.9);
+    translate: -50% -100%;
+}
+
+/* .banner (boxer.css 131-132, 276) */
+.banner {
+    position: absolute;
+    top: 38%; left: 50%;
+    translate: -50% -50%;
+    align-items: center;
+    background-color: var(--panel);
+    border-width: 1px;
+    border-color: var(--line);
+    border-radius: 3px;
+    padding: 18px 28px;
+}
+.banner-text {
+    -unity-font-definition: var(--title);
+    -unity-font-style: bold;
+    font-size: 34px;
+    color: var(--fg);
+    margin-bottom: 12px;
+    letter-spacing: 1px;
+}
+.banner-actions { flex-direction: row; justify-content: center; }
+
+.paused-mark {
+    position: absolute;
+    top: 64px; left: 50%;
+    translate: -50% 0;
+    -unity-font-definition: var(--display-semibold);
+    font-size: 14px;
+    color: var(--gold);
+}

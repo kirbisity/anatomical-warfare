@@ -1,0 +1,287 @@
+using System;
+using System.Globalization;
+
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Hacs.Viewer.Showcase
+{
+    /// <summary>
+    /// The live duel's HUD (slice LS4), in UI Toolkit with the page's look (index.html header.hud and banner, boxer.css; the design system's
+    /// variables from Menu/UI/Theme.uss): each corner's card (his name, how he stands, health with the ghost of the harm still to come for the
+    /// man played, stamina), the clock, the lock-on's name over the man it is on, the keys the page answers, the end's banner with Next bout, and the
+    /// controls: ¼× 1× 4×, Pause, Restart (a new bout at the next seed), Watch / Play red / Play blue. Watching, only the mode strip shows (the
+    /// viewer's own controls are up); playing, all of it, and the viewer's controls give way.
+    /// </summary>
+    public sealed class LiveHud : MonoBehaviour
+    {
+        public LiveWatch Watch;
+
+        private UIDocument _doc;
+        private VisualElement _root, _hud, _keys, _banner, _controls;
+        private readonly Card[] _cards = new Card[2];
+        private Label _clock, _lock, _bannerText, _pausedMark;
+        private Button _pause;
+        private readonly Button[] _speeds = new Button[3], _modes = new Button[3];
+        private static readonly float[] SpeedValues = { 0.25f, 1f, 4f };
+        private string _keysFor;
+
+        private sealed class Card
+        {
+            public VisualElement Root;
+            public Label Name, Kd, You;
+            public GradientFill Health;
+            public VisualElement Due, Stamina;
+        }
+
+        private void OnEnable()
+        {
+            _doc = gameObject.GetComponent<UIDocument>() ?? gameObject.AddComponent<UIDocument>();
+            // (a copy: the clip points it at a texture, and the asset is not to be changed by Play)
+            _doc.panelSettings = Instantiate(Resources.Load<PanelSettings>("LiveHud/LiveHudPanel"));
+            _doc.sortingOrder = 10;
+            Build();
+        }
+
+        private void OnDisable()
+        {
+            if (_doc != null) { Destroy(_doc.panelSettings); Destroy(_doc); }
+            _doc = null;
+        }
+
+        /// <summary>Draw the HUD into <paramref name="target"/> (cleared to nothing each frame) instead of over the screen: the clip lays it over its frames.</summary>
+        public void RenderInto(RenderTexture target)
+        {
+            if (_doc == null) return;
+            PanelSettings settings = _doc.panelSettings;
+            settings.targetTexture = target;
+            settings.clearColor = true;
+            settings.colorClearValue = new Color(0, 0, 0, 0);
+        }
+
+        private void Build()
+        {
+            VisualElement top = _doc.rootVisualElement;
+            top.Clear();
+            var sheet = Resources.Load<StyleSheet>("LiveHud/LiveHud");
+            if (sheet != null) top.styleSheets.Add(sheet);
+            top.pickingMode = PickingMode.Ignore;
+            _root = Add(top, "hud-root");
+            _root.pickingMode = PickingMode.Ignore;
+
+            _hud = Add(_root, "hud");
+            _cards[0] = MakeCard(_hud, "red");
+            _clock = new Label("0:00");
+            _clock.AddToClassList("clock");
+            _hud.Add(_clock);
+            _cards[1] = MakeCard(_hud, "blue");
+
+            _lock = new Label();
+            _lock.AddToClassList("lock");
+            _lock.pickingMode = PickingMode.Ignore;
+            _root.Add(_lock);
+
+            _keys = Add(_root, "keys");
+
+            _pausedMark = new Label("PAUSED");
+            _pausedMark.AddToClassList("paused-mark");
+            _root.Add(_pausedMark);
+
+            _banner = Add(_root, "banner");
+            _bannerText = new Label();
+            _bannerText.AddToClassList("banner-text");
+            _banner.Add(_bannerText);
+            VisualElement actions = Add(_banner, "banner-actions");
+            actions.Add(MakeButton("Next bout", () => Watch?.NewBout(Watch.Seed + 1), "primary"));
+
+            _controls = Add(_root, "controls");
+            VisualElement speeds = Add(_controls, "seg");
+            string[] speedLabels = { "¼×", "1×", "4×" };
+            for (int i = 0; i < 3; i++)
+            {
+                float speed = SpeedValues[i];
+                speeds.Add(_speeds[i] = MakeButton(speedLabels[i], () => Watch?.Viewer?.Playback.SetSpeed(speed)));
+            }
+            VisualElement transport = Add(_controls, "seg");
+            transport.Add(_pause = MakeButton("Pause", TogglePause));
+            transport.Add(MakeButton("Restart", () => Watch?.NewBout(Watch.Seed + 1)));
+            VisualElement modes = Add(_controls, "seg");
+            string[] modeLabels = { "Watch", "Play red", "Play blue" };
+            for (int i = 0; i < 3; i++)
+            {
+                int player = i - 1;
+                modes.Add(_modes[i] = MakeButton(modeLabels[i], () => Watch?.Play(player)));
+            }
+        }
+
+        private static VisualElement Add(VisualElement parent, string cls)
+        {
+            var e = new VisualElement();
+            e.AddToClassList(cls);
+            parent.Add(e);
+            return e;
+        }
+
+        private static Button MakeButton(string text, Action click, string extra = null)
+        {
+            var b = new Button(click) { text = text };
+            b.AddToClassList("hud-button");
+            if (extra != null) b.AddToClassList(extra);
+            return b;
+        }
+
+        private static Card MakeCard(VisualElement parent, string corner)
+        {
+            var c = new Card { Root = Add(parent, "card") };
+            c.Root.AddToClassList(corner);
+            c.Root.pickingMode = PickingMode.Ignore;
+            VisualElement top = Add(c.Root, "card-top");
+            c.Name = new Label(); c.Name.AddToClassList("card-name"); top.Add(c.Name);
+            c.Kd = new Label(); c.Kd.AddToClassList("card-kd"); top.Add(c.Kd);
+            VisualElement health = Add(c.Root, "bar");
+            health.AddToClassList("health");
+            c.Health = new GradientFill();
+            c.Health.AddToClassList("bar-fill");
+            health.Add(c.Health);
+            c.Due = Add(health, "bar-due");
+            VisualElement stamina = Add(c.Root, "bar");
+            stamina.AddToClassList("stamina");
+            c.Stamina = Add(stamina, "bar-fill");
+            c.You = new Label("YOU"); c.You.AddToClassList("card-you"); c.Root.Add(c.You);
+            return c;
+        }
+
+        private void TogglePause()
+        {
+            if (Watch?.Viewer == null) return;
+            Watch.Viewer.Playback.Playing = !Watch.Viewer.Playback.Playing;
+        }
+
+        private void LateUpdate()
+        {
+            if (_root == null || Watch == null) return;
+            LiveJsFrames bout = Watch.Shown;
+            bool played = Watch.Played;
+            bool open = bout != null && bout.Status != null;
+            Show(_hud, open && played);
+            Show(_keys, open && played);
+            Show(_controls, open);
+            _controls.EnableInClassList("watching", !played);
+            for (int i = 0; i < 3; i++) _speeds[i].parent.style.display = played ? DisplayStyle.Flex : DisplayStyle.None;
+            _pause.parent.style.display = played ? DisplayStyle.Flex : DisplayStyle.None;
+            for (int i = 0; i < 3; i++) _modes[i].EnableInClassList("on", Watch.Pad.Player == i - 1);
+            if (!open) { Show(_banner, false); Show(_lock, false); Show(_pausedMark, false); return; }
+            Playback playback = Watch.Viewer.Playback;
+            for (int i = 0; i < 3; i++) _speeds[i].EnableInClassList("on", Mathf.Abs(playback.Speed - SpeedValues[i]) < 1e-4f);
+            _pause.text = playback.Playing ? "Pause" : "Resume";
+            Show(_pausedMark, played && !playback.Playing);
+
+            LiveStatus status = bout.Status;
+            _clock.text = Clock(status.Time);
+            for (int i = 0; i < 2 && i < status.Men.Length && i < bout.FighterCount; i++) Paint(_cards[i], bout, status, i);
+            if (played && _keysFor != Watch.Sim?.KeyMapJson) FillKeys(Watch.Sim?.KeyMapJson);
+
+            // the lock-on's name over the man it is on
+            LivePlayer me = bout.Player;
+            bool locked = played && me != null && me.HasFoe && status.Lock >= 0 && status.Lock < bout.FighterCount && Watch.Viewer.ViewCamera != null;
+            if (locked)
+            {
+                Camera cam = Watch.Viewer.ViewCamera;
+                var head = new Vector3((float)me.FoeX, (float)me.FoeY + 1.05f, (float)-me.FoeZ);
+                Vector3 screen = cam.WorldToScreenPoint(head);
+                Rect panel = _root.layout;
+                locked = screen.z > 0 && panel.width > 0 && cam.pixelWidth > 0;
+                if (locked)
+                {
+                    // (the camera's pixels to the panel's units: the screen's, or the clip's texture's)
+                    _lock.style.left = screen.x / cam.pixelWidth * panel.width;
+                    _lock.style.top = (cam.pixelHeight - screen.y) / cam.pixelHeight * panel.height;
+                    _lock.text = bout.Fighter(status.Lock).Name.ToUpperInvariant();
+                }
+            }
+            Show(_lock, locked);
+
+            LiveBanner banner = bout.Banner;
+            bool ended = banner != null && !string.IsNullOrEmpty(banner.text);
+            if (ended) _bannerText.text = banner.text.ToUpperInvariant();
+            Show(_banner, ended);
+        }
+
+        private void Paint(Card card, LiveJsFrames bout, LiveStatus status, int i)
+        {
+            LiveMan man = status.Men[i];
+            card.Name.text = bout.Fighter(i).Name.ToUpperInvariant();
+            // (main.js updateHud: the card's corner words, healthbar.js the bars)
+            card.Kd.text = man.State == 2 ? "OUT" : man.State == 1 ? "DOWN" : (man.Flags & LiveMan.Panicked) != 0 ? "PANIC" : (man.Flags & LiveMan.Dazed) != 0 ? "DAZED"
+                : (man.Flags & LiveMan.Reeling) != 0 ? "REELING" : "KD " + man.Knockdowns;
+            float now = Mathf.Clamp01(man.Health);
+            card.Health.style.width = Length.Percent(Mathf.Round(now * 100));
+            card.Health.Share = now;
+            bool own = Watch.Pad.Player == i;
+            float to = own ? Mathf.Clamp01(man.HealthDue) : now;
+            bool ghost = now - to >= 0.005f;
+            card.Due.style.display = ghost ? DisplayStyle.Flex : DisplayStyle.None;
+            card.Due.style.left = Length.Percent(to * 100);
+            card.Due.style.width = Length.Percent(Mathf.Max(0, now - to) * 100);
+            card.Stamina.style.width = Length.Percent(Mathf.Clamp01(man.Stamina) * 100);
+            card.You.style.display = own ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        private static string Clock(double seconds)
+        {
+            int s = Math.Max(0, (int)Math.Floor(seconds));
+            return (s / 60).ToString(CultureInfo.InvariantCulture) + ":" + (s % 60).ToString("00", CultureInfo.InvariantCulture);
+        }
+
+        [Serializable] private class KeyMap { public KeyMapAttack[] attacks; public KeyMapOther[] others; public double guardTap; }
+        [Serializable] private class KeyMapAttack { public string key, move, label, kind; }
+        [Serializable] private class KeyMapOther { public string key, label, what; }
+
+        // (the keys the page answers: pad.mjs keyMap, sent at the end of the sidecar's hello)
+        private void FillKeys(string json)
+        {
+            _keysFor = json;
+            _keys.Clear();
+            if (string.IsNullOrEmpty(json)) return;
+            KeyMap map;
+            try { map = JsonUtility.FromJson<KeyMap>(json); } catch (Exception) { return; }
+            if (map.others != null) foreach (KeyMapOther o in map.others) AddKey(Cap(o.key), o.label);
+            if (map.attacks != null) foreach (KeyMapAttack a in map.attacks) AddKey(Cap(a.key), a.label);
+        }
+
+        private void AddKey(string cap, string label)
+        {
+            VisualElement row = Add(_keys, "keys-row");
+            var k = new Label(cap); k.AddToClassList("key-cap"); row.Add(k);
+            var l = new Label(label); l.AddToClassList("key-label"); row.Add(l);
+        }
+
+        private static string Cap(string key) => key == " " ? "Space" : key == "tab" ? "Tab" : key == "shift" ? "Shift" : key.ToUpperInvariant();
+
+        private static void Show(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+
+        /// <summary>The health bar's fill: boxer.css 416's linear-gradient(90deg, #e0353b, gold 45%, #57d68d) over the fill's own width, drawn as two quads.</summary>
+        private sealed class GradientFill : VisualElement
+        {
+            public float Share = 1f;
+            private static readonly Color Red = new Color32(0xe0, 0x35, 0x3b, 0xff), Gold = new Color32(0xd8, 0xb2, 0x5e, 0xff), Green = new Color32(0x57, 0xd6, 0x8d, 0xff);
+
+            public GradientFill() => generateVisualContent += Draw;
+
+            private void Draw(MeshGenerationContext mgc)
+            {
+                Rect r = contentRect;
+                if (r.width <= 0 || r.height <= 0) return;
+                MeshWriteData mesh = mgc.Allocate(6, 12);
+                float mid = r.xMin + r.width * 0.45f;
+                Vertex V(float x, float y, Color c) => new Vertex { position = new Vector3(x, y, Vertex.nearZ), tint = c };
+                mesh.SetAllVertices(new[]
+                {
+                    V(r.xMin, r.yMin, Red), V(mid, r.yMin, Gold), V(r.xMax, r.yMin, Green),
+                    V(r.xMin, r.yMax, Red), V(mid, r.yMax, Gold), V(r.xMax, r.yMax, Green),
+                });
+                mesh.SetAllIndices(new ushort[] { 0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4 });
+            }
+        }
+    }
+}

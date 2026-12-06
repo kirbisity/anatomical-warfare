@@ -820,6 +820,7 @@ namespace Hacs.Viewer.Showcase
                 if (n > 0) { c /= n; float reach = 0; for (int i = 0; i < f.FighterCount; i++) if (FrameFlags.State(f.Flags[i]) != FrameFlags.Out) reach = Mathf.Max(reach, Flat(f.Particle(i, P.Pelvis) - c).magnitude); PlaceTorches(new Vector3(c.x, 0, c.z), Mathf.Clamp(reach + 3.2f, 4f, 9f)); }
             }
             if (Cut != null) { PlaceCut(v); Meter(v.ViewCamera, Cut.Camera(CutTime, 1f / 30f).First); return; }
+            if (Live != null && Live.Played) { PlayCamera(v); return; }
             LiveShot(v);
             Meter(v.ViewCamera, _snapShot);
             if (_shot == ShotKind.Orbit) return;
@@ -1042,6 +1043,7 @@ namespace Hacs.Viewer.Showcase
         public LiveWatch WatchLive(bool on, string fight = "duel-sengoku", int seed = 7, bool lockstep = false, float fixedDt = 0f)
         {
             if (Live != null) { if (Application.isPlaying) Destroy(Live); else DestroyImmediate(Live); Live = null; }
+            if (Hud != null) { if (Application.isPlaying) Destroy(Hud); else DestroyImmediate(Hud); Hud = null; }
             if (!on)
             {
                 _liveShots = false;
@@ -1056,12 +1058,33 @@ namespace Hacs.Viewer.Showcase
             Live.Seed = seed;
             Live.Lockstep = lockstep;
             Live.FixedDt = fixedDt;
+            Live.Pad.Ground = GroundAt;
+            Hud = gameObject.AddComponent<LiveHud>();
+            Hud.Watch = Live;
             _liveShots = true;
             // (the place's look, as the captures and the clip set it: the wood in mist for Sekigahara)
             Live.Opened += w => SetLook(ShowcaseLooks.ForPlace(w.Shown?.Arena?.Place));
             SetShot(LiveShots[0]);
             return Live;
         }
+
+        // (slice LS4: a man played: the page's follow camera, as LiveWatch's pad placed it, the page's 40 degrees, no depth of field: it is a game's view)
+        private void PlayCamera(BattleViewer v)
+        {
+            Camera camera = v.ViewCamera;
+            if (Live.Pad.Placed)
+            {
+                camera.transform.position = Live.Pad.Eye;
+                camera.transform.LookAt(Live.Pad.Target, Vector3.up);
+            }
+            camera.fieldOfView = LivePad.Fov;
+            if (_dofVolume != null) _dofVolume.weight = 0f;
+            Meter(camera, _snapShot);
+            _snapShot = false;
+        }
+
+        /// <summary>The live duel's HUD (slice LS4), up while the duel is live.</summary>
+        public LiveHud Hud { get; private set; }
 
         // (the live watch's shot of the moment: by the fight's own clock, so a recording cuts where a watch does)
         private void LiveShot(BattleViewer v)
@@ -1075,7 +1098,7 @@ namespace Hacs.Viewer.Showcase
 
         private void OnGUI()
         {
-            if (viewer == null || viewer.Source == null) return;
+            if (viewer == null || viewer.Source == null || (Live != null && Live.Played)) return;
             float scale = Mathf.Max(1f, Screen.height / 720f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             _button ??= new GUIStyle(GUI.skin.button) { fontSize = 12 };

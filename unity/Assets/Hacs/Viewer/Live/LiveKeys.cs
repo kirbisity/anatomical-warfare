@@ -115,6 +115,9 @@ namespace Hacs.Viewer
             _hasPlay = false;
         }
 
+        /// <summary>Watch or Play switched: the keys held are let go here without a word (the sidecar's pad clears its own, main.js segmented('#modes')).</summary>
+        public void Forget() => _held.Clear();
+
         /// <summary>A new bout: nothing held, nothing owed.</summary>
         public void Clear()
         {
@@ -139,6 +142,59 @@ namespace Hacs.Viewer
                 else j.Append(c);
             }
             return j.Append('"');
+        }
+    }
+
+    /// <summary>
+    /// Keys pressed by a script, not a hand (the clip, the tests): each press at its time from the bout's opening, held so long. The times put on
+    /// the keys are the script's own (the opening's clock plus them), as live-check.mjs's scripted session times them.
+    /// </summary>
+    public sealed class LiveKeyScript
+    {
+        public struct Press { public double At, Hold; public string Key; }
+        public readonly List<Press> Presses = new List<Press>();
+        private int[] _state = new int[0];
+
+        /// <summary>The script of live-check.mjs's scripted session (KNIGHT_CLOSES): the knight walks in, locks on, guards, strikes, steps out, runs, strikes again.</summary>
+        public static LiveKeyScript KnightCloses()
+        {
+            var s = new LiveKeyScript();
+            double[] at = { 0.3, 1.6, 2.5, 3.5, 4.0, 4.6, 5.2, 5.8, 6.3, 6.35, 7.8, 8.3, 8.9, 9.5, 10.5, 11.4, 11.8 };
+            string[] key = { "w", "tab", "t", "j", "k", "u", "e", "t", "w", "shift", "j", "l", "k", "a", "t", "m", "j" };
+            double[] hold = { 2.1, 0.08, 0.8, 0.07, 0.07, 0.08, 0.07, 0.1, 1.3, 1.0, 0.07, 0.08, 0.07, 0.8, 0.7, 0.07, 0.07 };
+            for (int i = 0; i < at.Length; i++) s.Presses.Add(new Press { At = at[i], Key = key[i], Hold = hold[i] });
+            return s;
+        }
+
+        /// <summary>From the start again (a new bout).</summary>
+        public void Rewind() => _state = new int[Presses.Count];
+
+        /// <summary>The script's presses and lettings go due by <paramref name="now"/>, the bout having opened at <paramref name="opened"/>.</summary>
+        public void Feed(LiveKeys keys, double opened, double now)
+        {
+            if (_state.Length != Presses.Count) Rewind();
+            // (in the script's order of time: a press and a letting go both due come in their own order)
+            for (;;)
+            {
+                int next = -1;
+                double soonest = double.PositiveInfinity;
+                for (int i = 0; i < Presses.Count; i++)
+                {
+                    if (_state[i] == 2) continue;
+                    double t = opened + Presses[i].At + (_state[i] == 1 ? Presses[i].Hold : 0);
+                    if (t <= now && t < soonest) { soonest = t; next = i; }
+                }
+                if (next < 0) return;
+                if (_state[next] == 0) keys.Press(Presses[next].Key, soonest);
+                else keys.Release(Presses[next].Key, soonest);
+                _state[next]++;
+            }
+        }
+
+        /// <summary>The script's length (s): its last letting go.</summary>
+        public double Seconds
+        {
+            get { double end = 0; foreach (Press p in Presses) end = System.Math.Max(end, p.At + p.Hold); return end; }
         }
     }
 }
