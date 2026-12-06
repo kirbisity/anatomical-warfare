@@ -23,7 +23,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
             if (!on) { sun.cookie = null; return; }
             Vector3 middle = sun.transform.InverseTransformPoint(new Vector3(0f, look.Plan.RimY, 0f));
             var offset = new Vector2(middle.x, middle.y);
-            string made = JsonUtility.ToJson(look.Plan) + "|" + look.GoboHalf + "|" + look.SailShade + "|" + look.SailAir + "|" + look.GoboSoft + "|" + look.RimShade + "|" + sun.transform.rotation;
+            string made = JsonUtility.ToJson(look.Plan) + "|" + look.GoboHalf + "|" + look.SailShade + "|" + look.SailAir + "|" + look.OculusAir + "|" + look.GoboSoft + "|" + look.RimShade + "|" + sun.transform.rotation;
             if (_texture == null || made != _made) { Make(sun.transform, offset, look); _made = made; }
             sun.cookie = _texture;
             var data = sun.GetUniversalAdditionalLightData();
@@ -43,7 +43,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
             float rim = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(p.OuterS - softS, p.OuterS + softS, s));
             float surface = Mathf.Lerp(Mathf.Lerp(1f, look.SailShade, cloth), look.RimShade, rim);
             float air = Mathf.Lerp(Mathf.Lerp(1f, look.SailAir, cloth), 0f, rim);
-            return new Vector2(Mathf.Lerp(surface, 1f, open), Mathf.Lerp(air, 1f, open));
+            return new Vector2(Mathf.Lerp(surface, 1f, open), Mathf.Lerp(air, look.OculusAir, open));
         }
 
         private void Make(Transform sun, Vector2 offset, ColosseumLook look)

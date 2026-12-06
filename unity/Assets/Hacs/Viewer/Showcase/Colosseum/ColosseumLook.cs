@@ -38,6 +38,8 @@ namespace Hacs.Viewer.Showcase.Colosseum
         public float GoboHalf = 60f, SailShade = 0.3f, GoboSoft = 0.35f, RimShade = 0.15f;
         /// <summary>The air's share of the cookie under a width (the march's: darker than the surfaces', so the shafts between the widths are cut clean).</summary>
         public float SailAir = 0.08f;
+        /// <summary>The lit air's share under the open middle: the one great column of lit dust, held down so that the shafts between the widths read against it.</summary>
+        public float OculusAir = 0.35f;
 
         // ---- the sky
         public bool HdriSky = true;
