@@ -25,6 +25,10 @@ import { writeImpacts } from '../impactrecord.mjs';
 import { begin, end, FRAME_FLAG, IN, MAN_FLAG, OUT, packetReader, PLAYER_FLAG, PLAYER_MORE, PROTOCOL_VERSION, STATUS_FLAG, TABLE, textOf, textPacket, TICK_FLAG, WINNER, WOUNDS_FLAG, Cursor } from './protocol.mjs';
 import { loadPad } from './pad.mjs';
 import { feelRecord } from './feel.mjs';
+import { createLiveSound } from '../audio/livesound.mjs';
+
+// (slice V1: the sound's feed for Unity, V1-audio's: the ear in, packet 0x8d out; inert to the sim)
+const sound = createLiveSound();
 
 const loading = performance.now();
 const S = await loadSource();
@@ -182,6 +186,7 @@ function tick(payload) {
   const json = c.left ? JSON.parse(textOf(c.rest())) : {};
   const started = performance.now();
   const { world, orders, recorder, pad } = bout;
+  sound.ear(world, json.ear);
   if (json.command) Object.assign(bout.command, commandPatch(json.command));
   patchOrders(orders, json.orders);
   for (const action of json.actions ?? []) act(action);
@@ -220,6 +225,7 @@ function tick(payload) {
   // (A battle decided as the page decides it after a tick: battleend.js, the verdict then the world's.)
   if (!world.stage) judgeBattle(world);
   feelPacket(world);
+  textPacket(out, sound.kind, sound.packet(world));
   if (world.verdict && !bout.bannered) bannerPacket(world);
   status(steps, cut, started, simMs, recMs);
 }

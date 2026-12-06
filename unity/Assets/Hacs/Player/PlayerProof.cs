@@ -54,6 +54,7 @@ namespace Hacs.Player
             Directory.CreateDirectory(proof._dir);
             proof._play = Array.IndexOf(args, "-hacsPlay") >= 0;
             proof._noVsync = Array.IndexOf(args, "-hacsNoVsync") >= 0;
+            proof._wav = Array.IndexOf(args, "-hacsWav") >= 0;
             FrameCost.On = true;
             int every = Array.IndexOf(args, "-hacsStills");
             if (every >= 0 && every + 1 < args.Length) float.TryParse(args[every + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out proof._stillEvery);
@@ -67,8 +68,47 @@ namespace Hacs.Player
             File.WriteAllText(Path.Combine(_dir, "proof.txt"), _report.ToString());
         }
 
+        // (slice V1) -hacsWav: what the listener hears, written to sound.wav with the wall clock of its first sample (a clip's picture is laid beside it by that clock)
+        private bool _wav;
+        private WavTap _tap;
+
+        private sealed class WavTap : MonoBehaviour
+        {
+            public static readonly List<float> Heard = new List<float>();
+            public static int Channels = 2;
+            public static double FirstAt = -1;
+
+            private void OnAudioFilterRead(float[] data, int channels)
+            {
+                lock (Heard)
+                {
+                    if (FirstAt < 0) FirstAt = (DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalSeconds - (double)data.Length / channels / AudioSettings.outputSampleRate;
+                    Channels = channels;
+                    Heard.AddRange(data);
+                }
+            }
+        }
+
+        private void WriteWav()
+        {
+            float[] heard;
+            lock (WavTap.Heard) heard = WavTap.Heard.ToArray();
+            int rate = AudioSettings.outputSampleRate, channels = WavTap.Channels;
+            double sum = 0; float peak = 0;
+            using (var w = new BinaryWriter(File.Create(Path.Combine(_dir, "sound.wav"))))
+            {
+                w.Write(System.Text.Encoding.ASCII.GetBytes("RIFF")); w.Write(36 + heard.Length * 2); w.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt "));
+                w.Write(16); w.Write((short)1); w.Write((short)channels); w.Write(rate); w.Write(rate * channels * 2); w.Write((short)(channels * 2)); w.Write((short)16);
+                w.Write(System.Text.Encoding.ASCII.GetBytes("data")); w.Write(heard.Length * 2);
+                foreach (float v in heard) { w.Write((short)Mathf.RoundToInt(Mathf.Clamp(v, -1f, 1f) * 32767f)); sum += v * v; peak = Mathf.Max(peak, Mathf.Abs(v)); }
+            }
+            Line(string.Format(CultureInfo.InvariantCulture, "sound heard: {0:F1} s at {1} Hz, {2} channels, rms {3:F4}, peak {4:F3}, first sample at wall clock {5:F3}", heard.Length / (double)channels / rate, rate, channels, heard.Length > 0 ? Math.Sqrt(sum / heard.Length) : 0, peak, WavTap.FirstAt));
+        }
+
         private void Update()
         {
+            if (_wav && (_tap == null || !_tap.isActiveAndEnabled))
+                foreach (AudioListener ear in FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude)) if (ear.enabled) { _tap = ear.GetComponent<WavTap>(); if (_tap == null) _tap = ear.gameObject.AddComponent<WavTap>(); break; }
             if (_noVsync && QualitySettings.vSyncCount != 0) { QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; }
             if (!_sampling) { _gcBefore = GC.CollectionCount(0); return; }
             float ms = Time.unscaledDeltaTime * 1000f;
@@ -141,6 +181,7 @@ namespace Hacs.Player
                 catch (Exception e) { Line("FAILED: " + e); break; }
                 yield return body.Current;
             }
+            if (_wav) { try { WriteWav(); } catch (Exception e) { Line("sound.wav not written: " + e.Message); } }
             Line(ok ? "PROOF DONE" : "PROOF FAILED");
             File.WriteAllText(Path.Combine(_dir, ok ? "proof.ok" : "proof.failed"), "");
             yield return null;

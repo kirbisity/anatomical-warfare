@@ -391,6 +391,8 @@ namespace Hacs.Viewer.Showcase.Editor
             text.AppendLine();
             text.AppendLine(polyHaven);
             text.AppendLine();
+            string sound = Path.Combine(repo, "unity", "Assets", "Hacs", "Viewer", "Audio", "THIRD-PARTY-AUDIO.md");
+            if (File.Exists(sound)) { text.AppendLine(File.ReadAllText(sound)); text.AppendLine(); }
             text.AppendLine("Unity");
             text.AppendLine("-----");
             text.AppendLine("The player is made with Unity " + Application.unityVersion + " (" + (il2cpp ? "IL2CPP" : "Mono") + " scripting) and its Universal Render Pipeline and Input System packages, under the Unity licence terms of the build's maker.");

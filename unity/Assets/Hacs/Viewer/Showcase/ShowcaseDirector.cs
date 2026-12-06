@@ -1210,6 +1210,7 @@ namespace Hacs.Viewer.Showcase
                 ImpactFx?.Destroy();
                 ImpactFx = global::Hacs.Viewer.Showcase.Fx.ImpactFx.AttachLive(this);
                 Live.Pad.World = CameraWorld();
+                SoundSolids();
                 _watchArm.Reset();
                 _cutEvent = 0; _closeUntil = -1f; _shotSince = -10f;
             };
@@ -1236,6 +1237,30 @@ namespace Hacs.Viewer.Showcase
                 worlds.Add(new RoomWorld((x, z, y) => (x / rx) * (x / rx) + (z / rz) * (z / rz) < 1));
             }
             return worlds.Count == 0 ? null : new JoinedWorld(worlds.ToArray());
+        }
+
+        private GameObject _soundSolids;
+
+        /// <summary>
+        /// (Slice V1) What the sound meets (HacsAudio's acoustics probe and its occlusion line cast at Unity's colliders): the wood's trunks, a capsule each from the
+        /// same posts the camera's arm keeps clear of, at half the arm's radius (the arm's is a keep-out; a trunk is thinner). The scene had no collider.
+        /// </summary>
+        private void SoundSolids()
+        {
+            if (_soundSolids != null) Destroy(_soundSolids);
+            _soundSolids = null;
+            if (_forest == null || _forest.Posts.Count == 0) return;
+            _soundSolids = new GameObject("HACS sound solids");
+            _soundSolids.transform.SetParent(transform, false);
+            foreach (double[] p in _forest.Posts)
+            {
+                var trunk = _soundSolids.AddComponent<CapsuleCollider>();
+                float low = (float)p[3], high = (float)p[4];
+                trunk.direction = 1;
+                trunk.radius = Mathf.Clamp((float)p[2] * 0.5f, 0.15f, 0.6f);
+                trunk.height = Mathf.Max(high - low, trunk.radius * 2f);
+                trunk.center = new Vector3((float)p[0], (low + high) * 0.5f, -(float)p[1]);
+            }
         }
 
         private readonly CameraArm _watchArm = new CameraArm();
