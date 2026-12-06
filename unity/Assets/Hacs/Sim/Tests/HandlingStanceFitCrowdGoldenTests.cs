@@ -446,11 +446,11 @@ namespace Hacs.Sim.Tests
         private static List<int> IdsOf(IList<ICrowdFighter> men)
         {
             var r = new List<int>();
-            for (int i = 0; i < men.Count; i++) r.Add(((CrowdMan)men[i]).Id);
+            for (int i = 0; i < men.Count; i++) r.Add(IdOf(men[i]));
             return r;
         }
 
-        private static string IdText(ICrowdFighter man) => man == null ? "null" : ((CrowdMan)man).Id.ToString(CultureInfo.InvariantCulture);
+        private static string IdText(ICrowdFighter man) => man == null ? "null" : IdOf(man).ToString(CultureInfo.InvariantCulture);
 
         private static string RetText(DataNode ret) => ret.IsNull ? "null" : ret.IsNumber ? ((int)ret.Number()).ToString(CultureInfo.InvariantCulture) : ret.Text();
 
@@ -471,8 +471,8 @@ namespace Hacs.Sim.Tests
         /// <summary>The ops of a scenario, run as the golden's interpreter runs them, each checked against what the JS gave and the order the JS put its men to the callbacks.</summary>
         private sealed class Interpreter
         {
-            public CrowdWorld World;
-            public CrowdWorld Other;
+            public ICrowdWorld World;
+            public ICrowdWorld Other;
 
             public void Exec(DataNode op, DataNode expected, string where)
             {
@@ -481,7 +481,7 @@ namespace Hacs.Sim.Tests
                 {
                     case "near":
                     {
-                        CrowdWorld w = op["world"].Text() == "other" ? Other : World;
+                        ICrowdWorld w = op["world"].Text() == "other" ? Other : World;
                         List<ICrowdFighter> found = CrowdGridFns.CrowdNear(w, Rows(op["points"]), Rows(op["segments"]));
                         if (expected["ids"].IsNull) Assert.That(found, Is.Null, where);
                         else
@@ -500,11 +500,11 @@ namespace Hacs.Sim.Tests
                         double x = Dbl(op["x"]), z = Dbl(op["z"]);
                         bool ret = CrowdGridFns.CrowdEach(World, x, z, Dbl(op["radius"]), man =>
                         {
-                            visited.Add(((CrowdMan)man).Id);
+                            visited.Add(IdOf(man));
                             if (grow > 0 && grown < grow)
                             {
                                 grown++;
-                                World.Add(x, z);
+                                AddMan(World, x, z);
                             }
                         });
                         Assert.That(ret, Is.EqualTo(expected["ret"].Bool()), where + ".ret");
@@ -517,8 +517,8 @@ namespace Hacs.Sim.Tests
                         var hit = new HashSet<int>(Ints(op["hits"]));
                         bool? ret = CrowdGridFns.CrowdAnyAlong(World, Dbl(op["ax"]), Dbl(op["az"]), Dbl(op["bx"]), Dbl(op["bz"]), Dbl(op["width"]), man =>
                         {
-                            tested.Add(((CrowdMan)man).Id);
-                            return hit.Contains(((CrowdMan)man).Id);
+                            tested.Add(IdOf(man));
+                            return hit.Contains(IdOf(man));
                         });
                         Assert.That(ret.HasValue ? (ret.Value ? "true" : "false") : "u", Is.EqualTo(expected["ret"].IsBool ? (expected["ret"].Bool() ? "true" : "false") : expected["ret"].Text()), where + ".ret");
                         SameIds(tested, expected["tested"], where + ".tested");
@@ -531,8 +531,8 @@ namespace Hacs.Sim.Tests
                         var counts = new HashSet<int>(Ints(op["counts"]));
                         var accept = new HashSet<int>(Ints(op["accept"]));
                         bool live = CrowdGridFns.CrowdFirst(World, Dbl(op["x"]), Dbl(op["z"]), Dbl(op["within"]),
-                            man => { counted.Add(((CrowdMan)man).Id); return counts.Contains(((CrowdMan)man).Id); },
-                            man => { accepted.Add(((CrowdMan)man).Id); return accept.Contains(((CrowdMan)man).Id); },
+                            man => { counted.Add(IdOf(man)); return counts.Contains(IdOf(man)); },
+                            man => { accepted.Add(IdOf(man)); return accept.Contains(IdOf(man)); },
                             out ICrowdFighter found);
                         Assert.That(live ? IdText(found) : "u", Is.EqualTo(RetText(expected["ret"])), where + ".ret");
                         SameIds(counted, expected["counted"], where + ".counted");
@@ -547,7 +547,7 @@ namespace Hacs.Sim.Tests
                         double[] extra = Dbls(op["extra"]);
                         bool live = CrowdGridFns.CrowdNearest(World, x, z, man =>
                         {
-                            int id = ((CrowdMan)man).Id;
+                            int id = IdOf(man);
                             measured.Add(id);
                             return ok.Contains(id) ? JsMath.Hypot(Hip(man, 0) - x, Hip(man, 2) - z) + extra[id % extra.Length] : double.PositiveInfinity;
                         }, out ICrowdFighter found);
@@ -556,11 +556,11 @@ namespace Hacs.Sim.Tests
                         return;
                     }
                     case "add":
-                        World.Add(Dbl(op["x"]), Dbl(op["z"]));
+                        AddMan(World, Dbl(op["x"]), Dbl(op["z"]));
                         return;
                     case "move":
                     {
-                        CrowdMan man = (CrowdMan)World.Men[(int)op["id"].Number()];
+                        ICrowdFighter man = World.Fighters[(int)op["id"].Number()];
                         man.X[P.Pelvis * 3] = Dbl(op["x"]);
                         man.X[P.Pelvis * 3 + 2] = Dbl(op["z"]);
                         return;
@@ -616,7 +616,48 @@ namespace Hacs.Sim.Tests
                 if (hips[i].IsString) world.Men.Add(CrowdWorld.Man(i, 0, 0, true));
                 else world.Men.Add(CrowdWorld.Man(i, Dbl(hips[i][0]), Dbl(hips[i][1])));
             }
-            var interp = new Interpreter { World = world, Other = new CrowdWorld(world) };
+            RunOn(name, s, world, new CrowdWorld(world));
+        }
+
+        /// <summary>The C7.1 engine's own World and Fighters (World.Crowd.cs) in the fakes' place: `world.fighters`, its engine's grids, Tables.CrowdGrid.</summary>
+        private static readonly Lazy<Tables> EngineTables = new Lazy<Tables>(() => Tables.Load(name => SimFiles.Read("Data", name)));
+
+        private static void RunScenarioOnTheEngineWorld(string name, DataNode s)
+        {
+            Tables tables = EngineTables.Value;
+            // (CROWD_GRID as the source module starts it: a scenario's `table` changes it for that scenario only.)
+            var start = new CrowdGridTable();
+            tables.CrowdGrid.Enabled = start.Enabled;
+            tables.CrowdGrid.Slack = start.Slack;
+            tables.CrowdGrid.Cell = start.Cell;
+            var world = new World(tables) { Fighters = new List<Fighter>() };
+            DataNode hips = s["hips"];
+            for (int i = 0; i < hips.Count; i++)
+            {
+                CrowdMan man = hips[i].IsString ? CrowdWorld.Man(i, 0, 0, true) : CrowdWorld.Man(i, Dbl(hips[i][0]), Dbl(hips[i][1]));
+                world.Fighters.Add(new Fighter { Id = i, X = man.X });
+            }
+            // (The source's `{ fighters: world.fighters }`: another world over the same men, with grids of its own.)
+            RunOn(name, s, world, new World(tables) { Fighters = world.Fighters });
+        }
+
+        private static int IdOf(ICrowdFighter man) => man is CrowdMan fake ? fake.Id : (int)((Fighter)man).Id;
+
+        /// <summary>A man joins the world during a look (the golden's `add` and `grow`): the next id, at the hips (x, z).</summary>
+        private static void AddMan(ICrowdWorld world, double x, double z)
+        {
+            if (world is CrowdWorld fakes)
+            {
+                fakes.Add(x, z);
+                return;
+            }
+            List<Fighter> fighters = ((World)world).Fighters;
+            fighters.Add(new Fighter { Id = fighters.Count, X = CrowdWorld.Man(fighters.Count, x, z).X });
+        }
+
+        private static void RunOn(string name, DataNode s, ICrowdWorld world, ICrowdWorld other)
+        {
+            var interp = new Interpreter { World = world, Other = other };
             if (!s["table"].IsNull)
             {
                 DataNode t = s["table"];
@@ -658,6 +699,23 @@ namespace Hacs.Sim.Tests
             Assert.That(scenarios, Is.GreaterThanOrEqualTo(20));
             Assert.That(ops, Is.GreaterThan(1000));
             TestContext.Out.WriteLine("crowd: " + scenarios + " scenarios, " + ops + " ops");
+        }
+
+        /// <summary>C7.1: the same scenarios over the engine's World as ICrowdWorld (its Fighters, world.Engine.CrowdGrid, Tables.CrowdGrid).</summary>
+        [Test]
+        public void CrowdLooksOverTheEngineWorldAreTheSources()
+        {
+            int ops = 0;
+            int scenarios = 0;
+            foreach (var m in Golden["crowd"]["scenarios"].Members) // js-for-of
+            {
+                RunScenarioOnTheEngineWorld(m.Key + " (the engine's World)", m.Value);
+                scenarios++;
+                ops += m.Value["ops"].Count;
+            }
+            Assert.That(scenarios, Is.GreaterThanOrEqualTo(20));
+            Assert.That(ops, Is.GreaterThan(1000));
+            TestContext.Out.WriteLine("crowd over the engine's World: " + scenarios + " scenarios, " + ops + " ops");
         }
 
         [Test]

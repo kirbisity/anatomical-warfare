@@ -17,6 +17,12 @@ namespace Hacs.Sim.Engine
         /// <summary>life.js LIFE (what lifePhases reads).</summary>
         public readonly LifeTable Life = new LifeTable();
 
+        /// <summary>
+        /// crowdgrid.js CROWD_GRID (the world's looks round a man: ICrowdWorld.CrowdGridTable). Its fields are the ones a test or the oracle sets
+        /// (`CROWD_GRID.enabled = false`), as the source's module object is.
+        /// </summary>
+        public readonly CrowdGridTable CrowdGrid = new CrowdGridTable();
+
         /// <summary>sidegeneral.js SIDE_GENERAL (createWorld's rearGeneral).</summary>
         public readonly SideGeneralTable SideGeneral = new SideGeneralTable();
 
