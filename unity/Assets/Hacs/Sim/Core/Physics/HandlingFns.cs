@@ -135,8 +135,8 @@ namespace Hacs.Sim.Physics
 
         /// <summary>
         /// The keys the JS result object has, in the JS order, read from which optional members are set: a bow `canHold, holdLoad, speed, draw, drawEnergy, drawTime`;
-        /// otherwise `canHold, holdLoad, speed, draw, drawTime`, with a crossbow's span `..., canSpan, reloadSeconds`. (The generated Handling's [JsKeys] puts drawTime
-        /// before drawEnergy: the census saw it first on a non-bow; a bow writes drawEnergy first. This is the order handling() makes.)
+        /// otherwise `canHold, holdLoad, speed, draw, drawTime`, with a crossbow's span `..., canSpan, reloadSeconds`. This is the order handling() makes. The
+        /// snapshot codec no longer needs it (E4b): since E4a's census the generated Handling's one [JsKeys] order writes all three; the handling golden checks it.
         /// </summary>
         public static string[] KeysOf(Handling result)
         {

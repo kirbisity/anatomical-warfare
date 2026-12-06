@@ -1,0 +1,125 @@
+// Slice E4b (1): a JS object's own keys, in Object.keys order, each with whether it holds `undefined`, kept on the C# object for the classes
+// whose key order and presence depend on the fight's history (World, Arena, Fighter, Horse, Intent, Weapon, Soft, GridWorksSoft).
+//
+// Why: a C# field cannot say whether the JS object has its key, or in which order the keys came. A JS object takes a new key last
+// (physics.js:3356 builds the intent from a literal, then adds sway, bank, roll, reachOut by branch), and `o.k = undefined` adds a key that
+// holds undefined. The codec wrote a new object's keys in the census' order ([JsKeys], [JsKeyOrders]) and a loaded one's in the row's order
+// then every key set since in the census' order, so a phase that adds keys in another order, or adds one holding undefined, diffs from
+// the JS (SnapshotDiff compares the order exactly). The tables' records keep theirs the same way (TableRecord.SetKey).
+//
+// Who writes it: the codec, when it loads an object of such a class (the row's keys and undefined flags); the porting code, at the JS
+// statement that adds, sets to undefined or deletes a key (JsKeyLogs.JsSet, JsSetUndefined, JsDelete), and where the JS makes such an
+// object from a literal (JsKeyLogs.JsKeysFrom, the literal's keys in its order). An object with no log (made by code not yet ported with
+// one) is written as before: the census' order. The codec writes a logged object's keys in the log's order, then any key the code gave
+// a value without logging it, in the census' order (as a loaded object's were before E4b), so a round trip is byte-equal to before.
+using System;
+using System.Collections.Generic;
+
+namespace Hacs.Sim.Engine
+{
+    /// <summary>A JS object's own keys in Object.keys order, each with whether it holds undefined (E4b).</summary>
+    public sealed class JsKeyLog
+    {
+        private readonly List<string> _keys;
+        private readonly List<bool> _undefined;
+
+        private JsKeyLog(int capacity)
+        {
+            _keys = new List<string>(capacity);
+            _undefined = new List<bool>(capacity);
+        }
+
+        /// <summary>The keys of a literal <c>{ k1: v1, k2: v2 ... }</c>, none holding undefined (log one that does with Set(key, true)).</summary>
+        public static JsKeyLog Of(params string[] keys)
+        {
+            var log = new JsKeyLog(keys.Length + 8);
+            for (int i = 0; i < keys.Length; i++) log.Set(keys[i]);
+            return log;
+        }
+
+        /// <summary>The codec's: a loaded row's keys, and per key whether it held undefined (null where none did).</summary>
+        internal static JsKeyLog FromRow(IList<string> keys, IList<bool> undefinedFlags)
+        {
+            var log = new JsKeyLog(keys.Count + 8);
+            for (int i = 0; i < keys.Count; i++)
+            {
+                log._keys.Add(keys[i]);
+                log._undefined.Add(undefinedFlags != null && i < undefinedFlags.Count && undefinedFlags[i]);
+            }
+            return log;
+        }
+
+        /// <summary>How many keys the object has.</summary>
+        public int Count => _keys.Count;
+
+        /// <summary>The key at <paramref name="at"/> in Object.keys order.</summary>
+        public string KeyAt(int at) => _keys[at];
+
+        /// <summary>Whether the key at <paramref name="at"/> holds undefined.</summary>
+        public bool UndefinedAt(int at) => _undefined[at];
+
+        /// <summary>`key in o`.</summary>
+        public bool Has(string key) => _keys.IndexOf(key) >= 0;
+
+        /// <summary>
+        /// JS <c>o.key = value</c>: the key joins Object.keys, last if it is new (an existing key keeps its place), and holds undefined
+        /// exactly when <paramref name="undefinedValue"/> (<c>o.key = undefined</c>).
+        /// </summary>
+        public void Set(string key, bool undefinedValue = false)
+        {
+            if (key == null) throw new ArgumentNullException(nameof(key));
+            int at = _keys.IndexOf(key);
+            if (at < 0)
+            {
+                _keys.Add(key);
+                _undefined.Add(undefinedValue);
+            }
+            else _undefined[at] = undefinedValue;
+        }
+
+        /// <summary>JS <c>delete o.key</c> (the caller sets the field to its absent value: null, or NaN for a plain double).</summary>
+        public void Delete(string key)
+        {
+            int at = _keys.IndexOf(key);
+            if (at < 0) return;
+            _keys.RemoveAt(at);
+            _undefined.RemoveAt(at);
+        }
+
+        /// <summary>The codec's: the key at <paramref name="at"/>, logged as undefined, now holds a value C# gave it without logging it.</summary>
+        internal void Assigned(int at) => _undefined[at] = false;
+    }
+
+    /// <summary>A class whose objects carry their JS key log (E4b): the codec reads and writes it, the porting code appends to it.</summary>
+    public interface IJsKeyLogged
+    {
+        JsKeyLog KeyLog { get; set; }
+    }
+
+    /// <summary>The porting code's side of the key log: each call is one JS statement on the object (a no-op where it has no log).</summary>
+    public static class JsKeyLogs
+    {
+        /// <summary>JS <c>o.key = value</c> (the caller sets the field).</summary>
+        public static void JsSet(this IJsKeyLogged o, string key) => o.KeyLog?.Set(key);
+
+        /// <summary>JS <c>o.key = undefined</c> (the caller sets the field to null).</summary>
+        public static void JsSetUndefined(this IJsKeyLogged o, string key) => o.KeyLog?.Set(key, true);
+
+        /// <summary>JS <c>delete o.key</c> (the caller sets the field to its absent value).</summary>
+        public static void JsDelete(this IJsKeyLogged o, string key) => o.KeyLog?.Delete(key);
+
+        /// <summary>JS <c>o = { k1: v1, k2: v2 ... }</c>: the object's log starts as the literal's keys, in its order.</summary>
+        public static void JsKeysFrom(this IJsKeyLogged o, params string[] keys) => o.KeyLog = JsKeyLog.Of(keys);
+    }
+
+    // The classes whose key order and presence the fight's history decides (PARITY E4b). Their fields are generated (gen-shape.mjs); the log
+    // is a private field, which the codec does not bind (it binds public instance fields only), so no snapshot holds it as a key.
+    public sealed partial class World : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
+    public sealed partial class Arena : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
+    public sealed partial class Fighter : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
+    public sealed partial class Horse : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
+    public sealed partial class Intent : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
+    public sealed partial class Weapon : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
+    public sealed partial class Soft : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
+    public sealed partial class GridWorksSoft : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
+}

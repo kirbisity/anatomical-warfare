@@ -38,6 +38,11 @@ export const NAMES = {
   'engine.ai.headcount': 'Headcount',
   'world.fearMap.map': 'FearMap',
   'world.fighters[].mount': 'Horse',
+  // E4b: the classes Engine/JsKeyLog.cs gives a key log (a partial of each in Core/Engine), named as the rule names them. A hand-written
+  // partial reserves a name the generator would otherwise take; a NAMES name is one Core/Engine may declare beside it.
+  'world.fighters[].intent': 'Intent',
+  'world.arena.works.soft[]': 'Soft',
+  'world.walkFields<>.grid.works.soft[]': 'GridWorksSoft',
   // E4a: names a wider corpus would move (a class first met at another place now), kept as the port knows them.
   'world.fighters[].body.gear.cover': 'Cover',
   'world.fighters[].armourWear.pieces<>': 'Piece',
