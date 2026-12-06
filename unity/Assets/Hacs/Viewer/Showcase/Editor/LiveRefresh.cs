@@ -40,10 +40,27 @@ namespace Hacs.Viewer.Showcase.Editor
             try { if (Directory.Exists(Folder)) File.WriteAllText(Path.Combine(Folder, "compile.txt"), text + "\n"); } catch (IOException) { }
         }
 
+        // (slice V1) Live/build (its text: an id) builds the Windows player from the editor kept open (PlayerBuild.Build, the default folder) and answers in Live/build.txt:
+        // the machine runs one Unity process, so the build is not a second one.
+        private static void Build()
+        {
+            string file = Path.Combine(Folder, "build");
+            if (!File.Exists(file) || EditorApplication.isCompiling || EditorApplication.isPlayingOrWillChangePlaymode) return;
+            string stamp = File.GetLastWriteTimeUtc(file).Ticks.ToString();
+            if (SessionState.GetString("hacs.live.build", "") == stamp) return;
+            SessionState.SetString("hacs.live.build", stamp);
+            string id = File.ReadAllText(file).Trim();
+            string answer = Path.Combine(Folder, "build.txt");
+            File.WriteAllText(answer, id + " building\n");
+            try { PlayerBuild.Build(PlayerBuild.DefaultOut); File.WriteAllText(answer, id + " ok " + DateTime.Now.ToString("HH:mm:ss") + "\n"); }
+            catch (Exception e) { File.WriteAllText(answer, id + " failed: " + e + "\n"); }
+        }
+
         private static void Tick()
         {
             if (EditorApplication.timeSinceStartup < _next) return;
             _next = EditorApplication.timeSinceStartup + 0.2;
+            Build();
             string file = Path.Combine(Folder, "refresh");
             if (!File.Exists(file)) return;
             string stamp = File.GetLastWriteTimeUtc(file).Ticks.ToString();

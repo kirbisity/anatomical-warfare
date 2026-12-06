@@ -22,6 +22,10 @@ namespace Hacs.Viewer.Showcase
 
         public bool Ready => _material != null;
 
+        /// <summary>(Slice V1, 60 fps) March at half the picture's size and lay it over the picture by depth (a quarter of the march's cost: 56 steps a pixel at
+        /// 1080p took 4.4 ms of the frame). False: every pixel its own march.</summary>
+        public bool Half { get => _pass != null && _pass.Half; set { if (_pass != null) _pass.Half = value; } }
+
         public ShowcaseVolumetric(Shader shader)
         {
             if (shader == null || !shader.isSupported) return;
@@ -57,12 +61,15 @@ namespace Hacs.Viewer.Showcase
 
         private sealed class LightPass : ScriptableRenderPass
         {
+            private static readonly int HalfId = Shader.PropertyToID("_HacsVolHalf"), HalfSizeId = Shader.PropertyToID("_HacsVolHalfSize");
             private readonly Material _material;
+            public bool Half = true;
 
             private sealed class Data
             {
                 public TextureHandle Source;
                 public Material Material;
+                public int Pass;
             }
 
             public LightPass(Material material)
@@ -84,16 +91,39 @@ namespace Hacs.Viewer.Showcase
                 desc.msaaSamples = MSAASamples.None;
                 desc.depthBufferBits = DepthBits.None;
                 TextureHandle target = graph.CreateTexture(desc);
+                bool half = Half && desc.width > 1 && desc.height > 1;
+                if (half)
+                {
+                    TextureDesc small = desc;
+                    small.name = "_HacsVolumetricHalf";
+                    small.width = desc.width / 2;
+                    small.height = desc.height / 2;
+                    small.format = UnityEngine.Experimental.Rendering.GraphicsFormat.R16G16B16A16_SFloat;
+                    TextureHandle march = graph.CreateTexture(small);
+                    _material.SetVector(HalfSizeId, new Vector4(small.width, small.height, 1f / small.width, 1f / small.height));
+                    using (var builder = graph.AddRasterRenderPass<Data>("Hacs volumetric march", out Data data))
+                    {
+                        data.Source = source;
+                        data.Material = _material;
+                        data.Pass = 1;
+                        if (resources.cameraDepthTexture.IsValid()) builder.UseTexture(resources.cameraDepthTexture, AccessFlags.Read);
+                        builder.UseAllGlobalTextures(true);
+                        builder.SetRenderAttachment(march, 0, AccessFlags.Write);
+                        builder.SetGlobalTextureAfterPass(march, HalfId);
+                        builder.SetRenderFunc(static (Data d, RasterGraphContext context) => Blitter.BlitTexture(context.cmd, new Vector4(1, 1, 0, 0), d.Material, d.Pass));
+                    }
+                }
                 using (var builder = graph.AddRasterRenderPass<Data>("Hacs volumetric light", out Data data))
                 {
                     data.Source = source;
                     data.Material = _material;
+                    data.Pass = half ? 2 : 0;
                     builder.UseTexture(source, AccessFlags.Read);
                     if (resources.cameraDepthTexture.IsValid()) builder.UseTexture(resources.cameraDepthTexture, AccessFlags.Read);
-                    // (the sun's shadow map is a global the shadow pass leaves: read here)
+                    // (the sun's shadow map is a global the shadow pass leaves: read here; so is the half-size march)
                     builder.UseAllGlobalTextures(true);
                     builder.SetRenderAttachment(target, 0, AccessFlags.Write);
-                    builder.SetRenderFunc(static (Data d, RasterGraphContext context) => Blitter.BlitTexture(context.cmd, d.Source, new Vector4(1, 1, 0, 0), d.Material, 0));
+                    builder.SetRenderFunc(static (Data d, RasterGraphContext context) => Blitter.BlitTexture(context.cmd, d.Source, new Vector4(1, 1, 0, 0), d.Material, d.Pass));
                 }
                 resources.cameraColor = target;
             }

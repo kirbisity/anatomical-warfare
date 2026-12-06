@@ -7,6 +7,7 @@ using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine;
 
 namespace Hacs.Viewer.Showcase.Editor
@@ -74,6 +75,8 @@ namespace Hacs.Viewer.Showcase.Editor
             string tables = PolyHavenTables;
             RenderPipelineAsset pipelineBefore = GraphicsSettings.defaultRenderPipeline;
             List<UnityEngine.Object> shadersBefore = AlwaysIncluded();
+            ScriptableRendererFeature decals = null;
+            int instancing = -1;
             try
             {
                 // (the build refuses quality levels and a default pipeline of different kinds: the showcase level's URP is the default of the player, as the Showcase scene's own level sets it)
@@ -81,6 +84,8 @@ namespace Hacs.Viewer.Showcase.Editor
                 MakeTables(tables);
                 MakeKeep(KeepAsset);
                 IncludeShaders();
+                decals = AddDecals();
+                instancing = KeepInstancing(2);
                 PlayerSettings.SetScriptingBackend(target, il2cpp ? ScriptingImplementation.IL2CPP : ScriptingImplementation.Mono2x);
                 PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
                 PlayerSettings.defaultScreenWidth = 1600;
@@ -100,6 +105,8 @@ namespace Hacs.Viewer.Showcase.Editor
             }
             finally
             {
+                RemoveDecals(decals);
+                if (instancing >= 0) KeepInstancing(instancing);
                 AssetDatabase.DeleteAsset(tables);
                 AssetDatabase.DeleteAsset(KeepAsset);
                 AssetDatabase.DeleteAsset("Assets/Hacs/Player/Resources");
@@ -160,6 +167,58 @@ namespace Hacs.Viewer.Showcase.Editor
             Debug.Log("[build] Poly Haven tables: " + objects + " assets in " + folders + " folders");
         }
 
+        // (slice V1) The blood's decals in the player. URP strips a decal shader's screen-space passes (and the feature's own shaders) from a build none of whose renderers has a
+        // decal feature; the showcase adds its feature at run time (ShowcaseBlood.EnsureFeature), so LS7's player drew every stain, pool and mark magenta. The feature is put on
+        // the showcase's renderer for the build (the player's renderer then has it, and ShowcaseBlood finds it there) and taken off after: the project's asset stays as it was.
+        private static UniversalRendererData ShowcaseRenderer()
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(ShowcaseBuilder.PipelinePath);
+            return asset != null && asset.rendererDataList.Length > 0 ? asset.rendererDataList[0] as UniversalRendererData : null;
+        }
+
+        private static ScriptableRendererFeature AddDecals()
+        {
+            UniversalRendererData data = ShowcaseRenderer();
+            if (data == null) throw new InvalidOperationException("the showcase's renderer is not found: the blood's decals would be stripped");
+            if (data.TryGetRendererFeature(out DecalRendererFeature _)) return null;
+            DecalRendererFeature feature = global::Hacs.Viewer.Showcase.Blood.ShowcaseBlood.NewDecalFeature();
+            AssetDatabase.AddObjectToAsset(feature, data);
+            data.rendererFeatures.Add(feature);
+            // (the data's map of its features' ids, kept by its own validation)
+            typeof(ScriptableRendererData).GetMethod("OnValidate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(data, null);
+            EditorUtility.SetDirty(data);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[build] decal feature on " + AssetDatabase.GetAssetPath(data) + " for the build");
+            return feature;
+        }
+
+        private static void RemoveDecals(ScriptableRendererFeature feature)
+        {
+            if (feature == null) return;
+            UniversalRendererData data = ShowcaseRenderer();
+            if (data != null)
+            {
+                data.rendererFeatures.Remove(feature);
+                typeof(ScriptableRendererData).GetMethod("OnValidate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(data, null);
+                EditorUtility.SetDirty(data);
+            }
+            AssetDatabase.RemoveObjectFromAsset(feature);
+            UnityEngine.Object.DestroyImmediate(feature, true);
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Graphics settings' instancing variants: 2 keeps them all in the build (0 strips the unused, 1 strips all); gives back what it was.</summary>
+        private static int KeepInstancing(int mode)
+        {
+            var graphics = new SerializedObject(GraphicsSettingsObject());
+            SerializedProperty p = graphics.FindProperty("m_InstancingStripping");
+            if (p == null) { Debug.LogWarning("[build] no m_InstancingStripping in the graphics settings"); return -1; }
+            int before = p.intValue;
+            p.intValue = mode;
+            graphics.ApplyModifiedPropertiesWithoutUndo();
+            return before;
+        }
+
         private const string KeepAsset = "Assets/Hacs/Player/Resources/" + VariantKeep.ResourcesName + ".asset";
 
         /// <summary>Materials with the shader keywords the code turns on at run time, held in a <see cref="VariantKeep"/> so that the build keeps their variants.</summary>
@@ -189,6 +248,16 @@ namespace Hacs.Viewer.Showcase.Editor
                 Add(lit, instanced, "_METALLICSPECGLOSSMAP", "_NORMALMAP");
                 Add("Hacs/Showcase/Leaf", instanced, "_GLOW");
                 Add("Hacs/Showcase/Leaf", instanced);
+            }
+            // (slice V1: every shader of the game's own, plain and instanced. The men's bodies, their lofted armour and their helmets are drawn by Graphics.RenderMeshInstanced with
+            // materials made at run time; the build strips the instancing variants of a shader no built material uses instanced, and LS7's player drew the men as heads, hands
+            // and swords with nothing between them)
+            foreach (string guid in AssetDatabase.FindAssets("t:Shader", new[] { "Assets/Hacs" }))
+            {
+                var own = AssetDatabase.LoadAssetAtPath<Shader>(AssetDatabase.GUIDToAssetPath(guid));
+                if (own == null || own.name.StartsWith("Hidden/", StringComparison.Ordinal) || own.name == "Hacs/Showcase/Leaf" || own.name == "Shader Graphs/BloodDecal") continue;
+                Add(own.name, true);
+                Add(own.name, false);
             }
             Add("Shader Graphs/BloodDecal", true);
             Add("Shader Graphs/BloodDecal", false);
@@ -322,6 +391,8 @@ namespace Hacs.Viewer.Showcase.Editor
             text.AppendLine();
             text.AppendLine(polyHaven);
             text.AppendLine();
+            string sound = Path.Combine(repo, "unity", "Assets", "Hacs", "Viewer", "Audio", "THIRD-PARTY-AUDIO.md");
+            if (File.Exists(sound)) { text.AppendLine(File.ReadAllText(sound)); text.AppendLine(); }
             text.AppendLine("Unity");
             text.AppendLine("-----");
             text.AppendLine("The player is made with Unity " + Application.unityVersion + " (" + (il2cpp ? "IL2CPP" : "Mono") + " scripting) and its Universal Render Pipeline and Input System packages, under the Unity licence terms of the build's maker.");

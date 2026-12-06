@@ -22,7 +22,7 @@ namespace Hacs.Viewer
     {
         public const int KeyEvery = 32;
         /// <summary>The packet kinds the sidecar sends (PROTOCOL.md).</summary>
-        public const byte Hello = 0x81, Ready = 0x82, Header = 0x83, Table = 0x84, Frame = 0x85, EventsKind = 0x86, WoundsKind = 0x87, StatusKind = 0x88, RecordingKind = 0x89, PlayerKind = 0x8a, BannerKind = 0x8b, FeelKind = 0x8c, Error = 0x8f;
+        public const byte Hello = 0x81, Ready = 0x82, Header = 0x83, Table = 0x84, Frame = 0x85, EventsKind = 0x86, WoundsKind = 0x87, StatusKind = 0x88, RecordingKind = 0x89, PlayerKind = 0x8a, BannerKind = 0x8b, FeelKind = 0x8c, SoundKind = 0x8d, Error = 0x8f;
 
         private HrplHeader _h;
         private byte[] _raw = new byte[1 << 16];
@@ -236,6 +236,9 @@ namespace Hacs.Viewer
                     return false;
                 case FeelKind:
                     foreach (FeelEvent fe in UnityEngine.JsonUtility.FromJson<FeelPacket>(System.Text.Encoding.UTF8.GetString(payload, 0, length)).events) Feel.Enqueue(fe);
+                    return false;
+                case SoundKind:
+                    Hacs.Viewer.Audio.HacsAudio.Hear(payload, length);
                     return false;
                 case BannerKind:
                     Banner = UnityEngine.JsonUtility.FromJson<LiveBanner>(System.Text.Encoding.UTF8.GetString(payload, 0, length));

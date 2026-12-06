@@ -41,6 +41,7 @@ namespace Hacs.Viewer.Showcase
             LiveWatch live = director.WatchLive(true, duel.Fight, duel.Seed);
             live.Game = true;
             live.PlayAs = playAs;
+            Hacs.Viewer.Audio.HacsAudio.Attach(live.Viewer, () => live.Pad.Played ? live.Pad.Player : -1, duel.Seed);
             director.Hud.Game = true;
             Configure?.Invoke(live);
             director.Hud.MenuRequested = Menu;

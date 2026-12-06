@@ -35,6 +35,8 @@ namespace Hacs.Viewer.Showcase
         public bool Torches = true;
         /// <summary>F2: volumetric light: the air ray-marched through the sun's shadow cascades (<see cref="ShowcaseVolumetric"/>), shafts in three dimensions.</summary>
         public bool Volumetric = true;
+        /// <summary>V1: the volumetric march at half the picture's size, laid over it by depth (<see cref="ShowcaseVolumetric.Half"/>): a quarter of its cost.</summary>
+        public bool VolumetricHalf = true;
         /// <summary>F2: leaves falling and blowing, lit and backlit, and motes in the sun (<see cref="ShowcaseLeaves"/>), from the place's drift.</summary>
         public bool Leaves = true;
         /// <summary>F3: the wood's own light on the men (the skill's probes): the reflection probe stands at the fight and is taken again as the fight moves (via scripting,
@@ -85,6 +87,8 @@ namespace Hacs.Viewer.Showcase
         /// dye that shows from its shaded side (the light behind it coming through the weave).</summary>
         public UnityEngine.Color Bamboo = UnityEngine.Color.white;
         public float ClothThrough = 0f;
+        /// <summary>The camp curtains' own share of the cloth's colour and glow (slice V1: under 1 keeps the cream cloth in the sun from clipping to white).</summary>
+        public float CurtainGain = 1f;
         /// <summary>F5: the armour's finish (Shaders/HacsUrpForward HacsFinish), after the user's references. Steel: the polish's streaks, scratches, edges rubbed bright, the
         /// least smoothness of polished plate. Gilt: gilt brass's colour, alpha how strongly it catches the sun (0: no finish at all). Lacquer: its clear coat, smoothness,
         /// how much its colour deepens, and the silk lacing's sheen.</summary>

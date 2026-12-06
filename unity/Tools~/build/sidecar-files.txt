@@ -16,3 +16,5 @@ unity/Tools~/probe/corpus.mjs
 unity/Tools~/replay.mjs
 unity/Tools~/threelite.mjs
 assets/faces/manifest.json
+unity/Tools~/audio/livesound.mjs
+unity/Tools~/audio/feed.mjs

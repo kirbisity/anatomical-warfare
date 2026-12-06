@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The sound's decisions tested outside Unity: `dotnet test "unity/Tools~/audio/dotnet"`.
+       The audio core (Assets/Hacs/Viewer/Audio/Core: no UnityEngine) and its tests are linked, not copied, so Unity's EditMode runner and dotnet run
+       the same files; the one piece of Hacs.Sim they use, JsMath (V8's Math.hypot and the rest), is linked from Assets/Hacs/Sim. -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Hacs.Viewer.Audio.Tests</AssemblyName>
+    <RootNamespace>Hacs.Viewer.Audio.Tests</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>9.0</LangVersion>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\..\Assets\Hacs\Viewer\Audio\Core\**\*.cs" Link="Core\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\..\Assets\Hacs\Viewer\Audio\Tests\**\*.cs" Link="Tests\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\..\Assets\Hacs\Sim\Core\Foundation\JsMath.cs" Link="Sim\JsMath.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="NUnit" Version="4.3.2" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+
+</Project>
