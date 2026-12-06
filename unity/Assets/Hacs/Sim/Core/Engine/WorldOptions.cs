@@ -1,7 +1,7 @@
 // Slice C7.1: what createWorld takes (src/physics.js:2321 `createWorld(fighterInputs, { seed, arena, rules, formation, place, climate, artillery,
 // timeLimit, general })`) beside the men, and the per-side order a level gives (`formation[corner]`, read at :2361-2513). A null is the
-// option's absent (undefined: the source's default). The orders' parts createWorld does not yet port (a layout, wings, a train, an ambush, a
-// march, a drill) are held only to be told present: the code that reaches them throws NotPortedException, naming the source.
+// option's absent (undefined: the source's default). A march (`marched`) is held typed, but the code that reaches it throws
+// NotPortedException, naming the source (marchBefore).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Body;
@@ -39,13 +39,65 @@ namespace Hacs.Sim.Engine
         public double? Quarter;
         public double? Worn;
         public double? Surprised;
-        /// <summary>`layout`, `wings`, `drill`, `train`, `ambush`, `marched`: present or not (not ported: createWorld throws where it reads them).</summary>
-        public object Layout;
-        public object Wings;
-        public object Drill;
-        public object Train;
-        public object Ambush;
-        public object Marched;
+        /// <summary>`layout`: each man's own place `[back, across]` (m), in the order the side was cast (an entry may be missing: null).</summary>
+        public double[][] Layout;
+        /// <summary>`wings`: the side's horse held on the flanks (formation.js placeWings), over formation.js WINGS.</summary>
+        public WingsOrder Wings;
+        /// <summary>`drill`: the whole side drilled (formation.js formUp), its keys in the order given (the formation's drill spreads them).</summary>
+        public Drill Drill;
+        /// <summary>`train`: `{ back, across }` (m), the side's baggage train.</summary>
+        public TrainOrder Train;
+        /// <summary>`ambush`: `{ signal }` (s), the side lying in ambush.</summary>
+        public AmbushOrder Ambush;
+        /// <summary>`marched`: `{ metres, pace }`, the walk the side made before the floor begins (not ported: createWorld throws there).</summary>
+        public MarchOrder Marched;
+    }
+
+    /// <summary>`formation[corner].wings` (physics.js:2367, formation.js placeWings :540 `{ ...WINGS, ...order.wings }`, createWorld :2463). Null: absent.</summary>
+    public sealed class WingsOrder
+    {
+        /// <summary>`styles`: the styles of the riders the wing holds (null: every rider of the side).</summary>
+        public string[] Styles;
+        /// <summary>`side`: the one flank (+1 or -1 across the field); null for half and half.</summary>
+        public double? Side;
+        public double? Out;
+        public double? Back;
+        public double? Abreast;
+        public double? Spacing;
+        public double? RankBack;
+        public double? Release;
+        public double? By;
+    }
+
+    /// <summary>`formation[corner].train` (physics.js:2468). Null: absent.</summary>
+    public sealed class TrainOrder
+    {
+        public double? Back;
+        public double? Across;
+    }
+
+    /// <summary>`formation[corner].ambush` (physics.js:2496). Null: absent.</summary>
+    public sealed class AmbushOrder
+    {
+        public double? Signal;
+    }
+
+    /// <summary>`formation[corner].marched` (physics.js:2528 marchBefore). Null: absent.</summary>
+    public sealed class MarchOrder
+    {
+        public double? Metres;
+        public double? Pace;
+    }
+
+    /// <summary>
+    /// A drill's own keys in their order (E4b's key log): a side's drill from its level, and the formation's drill spread from a kit's and a
+    /// side's (formation.js:195 `{ ...drillOf(leader), ...sideDrill }`), whose key order is the spread's, not the census'.
+    /// </summary>
+    public sealed partial class Drill : IJsKeyLogged
+    {
+        private JsKeyLog _keyLog;
+
+        JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; }
     }
 
     public sealed partial class WorldOptions
