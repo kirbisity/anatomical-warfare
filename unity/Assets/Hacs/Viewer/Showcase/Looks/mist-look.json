@@ -1,6 +1,6 @@
 {
-  "profile": { "NeutralTone": false, "AmbientFill": 2.4, "Exposure": 0.55, "Adapt": 1.5, "Fill": 3.5, "CampGain": 1.15, "Contrast": 18, "Saturation": 4 },
-  "look": { "SunIntensity": 8, "SunColour": [1, 0.84, 0.6], "FogColour": [0.46, 0.56, 0.60], "FogDensity": 0.003,
+  "profile": { "NeutralTone": false, "AmbientFill": 2.4, "Exposure": 0.55, "Adapt": 1.5, "Fill": 3.5, "CampGain": 1.15, "Contrast": 10, "Saturation": -12 },
+  "look": { "SunIntensity": 8, "SunColour": [1, 0.9, 0.74], "FogColour": [0.55, 0.6, 0.6], "FogDensity": 0.003,
     "Air": { "Sun": 0.08, "Forward": 0.6, "Sky": 0.45, "Even": 0.45, "Dims": 1, "Wisp": 0.8, "WispScale": 0.1 } },
   "forest": { "TreeReach": 70, "SkyExposure": 0.2, "SunKeep": 0.7, "FloorWet": [0.5, 0.42, 0.6, 0.3], "FloorVary": [0.4, 0.7, 0.6, 0] },
   "grade": { "Bloom": { "intensity": 0.15 }, "ShadowsMidtonesHighlights": { "shadows": [0.92, 1.0, 1.1, 0], "highlights": [1.1, 1.0, 0.86, 0] } }
