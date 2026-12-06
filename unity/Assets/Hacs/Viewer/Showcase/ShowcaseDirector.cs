@@ -544,7 +544,7 @@ namespace Hacs.Viewer.Showcase
         /// Stand the reflection probe at the fight (above the men's heads, so they are small in it), take it again every <see cref="ShowcaseProfile.ProbeEvery"/> frames or
         /// when the fight has moved 2 m, and make its picture the ambient light: the nine spherical harmonics of its cube, as a light probe is, eased in.
         /// </summary>
-        public const float LiveProbeSeconds = 20f;
+        public const float LiveProbeMove = 6f;
         private int _probeId, _probeWait;
         private bool _probeTaken;
         private float _probeTime;
@@ -561,11 +561,12 @@ namespace Hacs.Viewer.Showcase
             _probeAge++;
             var want = new Vector3(centre.x, GroundAt(centre) + 2.5f, centre.z);
             // (slice V1, 60 fps: the six faces of the wood taken in one frame cost 110 to 140 ms, every 45 frames: the live game's long frame every 0.9 s (LS7's p99 of 112 ms).
-            // A game played or watched live takes the probe when the bout opens (under the loading cover), then only when the fight has moved 4 m or after LiveProbeSeconds, and
-            // then a face a frame (URP's time slicing), its picture read when the last face is in. The captures and the clip (ProbeSync) take it whole, as before.)
+            // A game played or watched live takes the probe when the bout opens (under the loading cover), then only when the fight has moved LiveProbeMove from where it
+            // was taken (the wood's light does not change with the clock), and then a face a frame (URP's time slicing: each face is still a frame of 26 to 37 ms, the
+            // wood drawn once more with its shadow cascades), its picture read when the last face is in. The captures and the clip (ProbeSync) take it whole, as before.)
             bool sliced = Live != null && !ProbeSync && _probeTaken;
             bool due = sliced
-                ? _probeWait == 0 && ((want - _probeAt).sqrMagnitude > 16f || Time.unscaledTime - _probeTime > LiveProbeSeconds)
+                ? _probeWait == 0 && !Live.MomentPlaying && (want - _probeAt).sqrMagnitude > LiveProbeMove * LiveProbeMove
                 : _probeAge >= Mathf.Max(4f, Profile.ProbeEvery) || (want - _probeAt).sqrMagnitude > 4f;
             if (due)
             {
@@ -810,6 +811,7 @@ namespace Hacs.Viewer.Showcase
             // (F4: the mist's own light in the shade is the look's fog colour, as the eye sees it: linear here)
             Color sky = l.FogColour.linear;
             _volumetric.Set(air, sun, sky, GroundAt(camera.transform.position), Profile.VolumetricStrength);
+            _volumetric.Half = Profile.VolumetricHalf;
             _volumetric.Enqueue(camera);
         }
 
@@ -899,7 +901,8 @@ namespace Hacs.Viewer.Showcase
             if (v.Drawn != null)
             {
                 Vector3 among = Vector3.zero; int men = 0;
-                for (int i = 0; i < v.Drawn.FighterCount; i++) if (FrameFlags.State(v.Drawn.Flags[i]) != FrameFlags.Out) { among += v.Drawn.Particle(i, P.Pelvis); men++; }
+                // (a live duel: the men still in it or not, so a man put out does not move the probe to the other, a take of six long frames at the knockout)
+                for (int i = 0; i < v.Drawn.FighterCount; i++) if (Live != null || FrameFlags.State(v.Drawn.Flags[i]) != FrameFlags.Out) { among += v.Drawn.Particle(i, P.Pelvis); men++; }
                 if (men > 0) FollowProbe(among / men);
             }
             FrameCost.Lap("probe");

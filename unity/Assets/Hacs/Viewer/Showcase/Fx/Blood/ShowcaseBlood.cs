@@ -39,6 +39,9 @@ namespace Hacs.Viewer.Showcase.Blood
         private Material[] _stainMaterials;
         private DecalProjector[] _stains = Array.Empty<DecalProjector>();
         private int _stainsVersion = -1;
+        private int[] _stainLevel = Array.Empty<int>();
+        private int _poolTurn;
+        private const int StainsReady = 192, StainsAFrame = 6;
         private readonly DecalProjector[] _pools = new DecalProjector[BloodSim.MostPools];
         private readonly Texture2D[] _poolBase = new Texture2D[BloodSim.MostPools], _poolMask = new Texture2D[BloodSim.MostPools];
         private readonly int[] _poolVersion = new int[BloodSim.MostPools];
@@ -78,12 +81,18 @@ namespace Hacs.Viewer.Showcase.Blood
             Player.Blood.CameraX = eye.x;
             Player.Blood.CameraZ = -eye.z;
             int frame = Mathf.Max(0, Mathf.FloorToInt(seconds / (float)BloodPlayer.Dt + 1e-4f));
+            FrameCost.Skip();
             Player.RunTo(frame);
+            FrameCost.Lap("blood sim");
             float ahead = Mathf.Clamp(seconds - (float)Player.Time, 0f, (float)BloodPlayer.Dt);
             DrawDrops(ahead);
+            FrameCost.Lap("blood drops");
             DrawStains();
+            FrameCost.Lap("blood stains");
             DrawPools();
+            FrameCost.Lap("blood pools");
             DrawMarks(eye);
+            FrameCost.Lap("blood marks");
             if (_log && frame != _logged)
             {
                 _logged = frame;
@@ -137,6 +146,9 @@ namespace Hacs.Viewer.Showcase.Blood
             Texture2D mm = BloodLook.NewMap(mb.width, mb.height, true, "FX-B marks mask");
             BloodLook.MarkAtlas(mb, mm);
             _markMaterial = DecalMaterial("FX-B marks", mb, mm);
+            _stains = new DecalProjector[StainsReady];
+            _stainLevel = new int[StainsReady];
+            for (int i = 0; i < StainsReady; i++) { _stains[i] = Projector($"stain {i}", _stainMaterials[1]); _stains[i].gameObject.SetActive(false); _stainLevel[i] = -1; }
             _poolColour = new Color32[PoolMap * PoolMap];
             _poolMaskPixels = new Color32[PoolMap * PoolMap];
         }
@@ -273,14 +285,18 @@ namespace Hacs.Viewer.Showcase.Blood
             if (_stainMaterials == null) return;
             BloodSim b = Player.Blood;
             int count = b.StainCount;
+            // (slice V1, 60 fps: a projector is a GameObject, and a spray of stains made them by the dozen in the frame it landed (the blood's 28 ms frames). StainsReady of
+            // them are made with the blood, under the loading cover; past that, at most StainsAFrame a frame, the stains still waiting drawn a frame or two late)
             if (_stains.Length < count)
             {
-                int grown = Math.Min(BloodSim.MostStains, Math.Max(count, _stains.Length * 2 + 16));
+                int grown = Math.Min(BloodSim.MostStains, Math.Min(count, _stains.Length + StainsAFrame));
                 int old = _stains.Length;
                 Array.Resize(ref _stains, grown);
-                for (int i = old; i < grown; i++) { _stains[i] = Projector($"stain {i}", _stainMaterials[1]); _stains[i].gameObject.SetActive(false); }
+                Array.Resize(ref _stainLevel, grown);
+                for (int i = old; i < grown; i++) { _stains[i] = Projector($"stain {i}", _stainMaterials[1]); _stains[i].gameObject.SetActive(false); _stainLevel[i] = -1; }
             }
             float[] m = b.StainMatrix, info = b.StainInfo;
+            bool placed = b.StainsVersion == _stainsVersion && _stains.Length >= count;
             for (int i = 0; i < _stains.Length; i++)
             {
                 DecalProjector p = _stains[i];
@@ -288,9 +304,15 @@ namespace Hacs.Viewer.Showcase.Blood
                 int soak = info[i * 4 + 2] > 0.5f ? 1 : 0;
                 double wet = 1 - BloodLook.Smooth(6, 40, b.Clock - info[i * 4 + 3]);
                 int level = BloodLook.LevelOf(wet);
-                p.uvScale = new Vector2(0.25f, 1f / (4 * BloodLook.DryLevels));
-                p.uvBias = new Vector2(info[i * 4] * 0.25f, (level * 4 + info[i * 4 + 1]) / (4f * BloodLook.DryLevels));
-                if (b.StainsVersion == _stainsVersion && p.gameObject.activeSelf) continue;
+                bool same = placed && p.gameObject.activeSelf;
+                // (a projector's properties are set only when they change: each set marks it for URP's decal system to take up again)
+                if (!same || _stainLevel[i] != level)
+                {
+                    _stainLevel[i] = level;
+                    p.uvScale = new Vector2(0.25f, 1f / (4 * BloodLook.DryLevels));
+                    p.uvBias = new Vector2(info[i * 4] * 0.25f, (level * 4 + info[i * 4 + 1]) / (4f * BloodLook.DryLevels));
+                }
+                if (same) continue;
                 if (p.material != _stainMaterials[soak]) p.material = _stainMaterials[soak];
                 int at = i * 16;
                 Vector3 along = new Vector3(m[at], m[at + 1], -m[at + 2]);
@@ -303,15 +325,21 @@ namespace Hacs.Viewer.Showcase.Blood
                 p.size = new Vector3(2 * @long, 2 * wide, 0.2f);
                 if (!p.gameObject.activeSelf) p.gameObject.SetActive(true);
             }
-            _stainsVersion = b.StainsVersion;
+            _stainsVersion = _stains.Length >= count ? b.StainsVersion : -1;
         }
 
         private void DrawPools()
         {
             if (_decal == null) return;
             BloodSim b = Player.Blood;
-            for (int slot = 0; slot < BloodSim.MostPools; slot++)
+            // (slice V1, 60 fps: a pool's two maps are painted on the CPU and sent up, 128 by 128 each. A pool fed by a bleeding man grew a little every frame and was painted
+            // every frame, and all the drying ones four times a second: 3.9 ms of the frame on average, 22 ms at worst. One pool is painted a frame, in turn; a pool that grew
+            // waits a fifth of a second for its next painting, one that only dries two seconds (its drying takes 5 to 30 s))
+            bool paintedOne = false;
+            _poolTurn = (_poolTurn + 1) % BloodSim.MostPools;
+            for (int k = 0; k < BloodSim.MostPools; k++)
             {
+                int slot = (k + _poolTurn) % BloodSim.MostPools;
                 BloodSim.Pool pool = b.Pools[slot];
                 DecalProjector p = _pools[slot];
                 bool shown = pool.Active && pool.Radius > 0;
@@ -325,7 +353,11 @@ namespace Hacs.Viewer.Showcase.Blood
                 }
                 // (redrawn when it grew, and while it dries: a few times a second)
                 bool drying = b.Clock - pool.FedAt < 31;
-                if (_poolVersion[slot] == pool.Version && (!drying || b.Clock - _poolPainted[slot] < 0.25) && b.Clock >= _poolPainted[slot]) { if (!p.gameObject.activeSelf) p.gameObject.SetActive(true); continue; }
+                bool first = _poolVersion[slot] < 0, back = b.Clock < _poolPainted[slot];
+                double since = b.Clock - _poolPainted[slot];
+                bool due = first || back || (_poolVersion[slot] != pool.Version ? since >= 0.2 : drying && since >= 2.0);
+                if (!due || (paintedOne && !back)) { if (!first && !p.gameObject.activeSelf) p.gameObject.SetActive(true); continue; }
+                paintedOne = true;
                 double slopeX = 0, slopeZ = 0;
                 if (Player.Blood.Relief)
                 {

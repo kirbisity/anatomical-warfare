@@ -35,6 +35,8 @@ namespace Hacs.Viewer.Showcase
         public bool Torches = true;
         /// <summary>F2: volumetric light: the air ray-marched through the sun's shadow cascades (<see cref="ShowcaseVolumetric"/>), shafts in three dimensions.</summary>
         public bool Volumetric = true;
+        /// <summary>V1: the volumetric march at half the picture's size, laid over it by depth (<see cref="ShowcaseVolumetric.Half"/>): a quarter of its cost.</summary>
+        public bool VolumetricHalf = true;
         /// <summary>F2: leaves falling and blowing, lit and backlit, and motes in the sun (<see cref="ShowcaseLeaves"/>), from the place's drift.</summary>
         public bool Leaves = true;
         /// <summary>F3: the wood's own light on the men (the skill's probes): the reflection probe stands at the fight and is taken again as the fight moves (via scripting,

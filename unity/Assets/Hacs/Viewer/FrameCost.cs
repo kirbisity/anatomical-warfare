@@ -13,7 +13,7 @@ namespace Hacs.Viewer
         public static bool On;
         private const int Most = 24;
         private static readonly string[] Names = new string[Most];
-        private static readonly double[] Now = new double[Most], Sum = new double[Most], Worst = new double[Most];
+        private static readonly double[] Now = new double[Most], Sum = new double[Most], Worst = new double[Most], Last = new double[Most];
         private static int _count, _frames;
         private static readonly Stopwatch Watch = Stopwatch.StartNew();
         private static long _last;
@@ -22,7 +22,7 @@ namespace Hacs.Viewer
         public static void Begin()
         {
             if (!On) return;
-            for (int i = 0; i < _count; i++) { Sum[i] += Now[i]; if (Now[i] > Worst[i]) Worst[i] = Now[i]; Now[i] = 0; }
+            for (int i = 0; i < _count; i++) { Sum[i] += Now[i]; if (Now[i] > Worst[i]) Worst[i] = Now[i]; Last[i] = Now[i]; Now[i] = 0; }
             _frames++;
             _last = Watch.ElapsedTicks;
         }
@@ -43,11 +43,11 @@ namespace Hacs.Viewer
         /// <summary>Skip the time since the last lap (work that is not this frame's script).</summary>
         public static void Skip() { if (On) _last = Watch.ElapsedTicks; }
 
-        /// <summary>This frame's laps so far (ms), for a long frame's line.</summary>
+        /// <summary>The last whole frame's laps (ms), for a long frame's line.</summary>
         public static string Line()
         {
             var s = new StringBuilder();
-            for (int i = 0; i < _count; i++) if (Now[i] >= 0.05) s.Append(Names[i]).Append(' ').Append(Now[i].ToString("F1", System.Globalization.CultureInfo.InvariantCulture)).Append("  ");
+            for (int i = 0; i < _count; i++) if (Last[i] >= 0.3) s.Append(Names[i]).Append(' ').Append(Last[i].ToString("F1", System.Globalization.CultureInfo.InvariantCulture)).Append("  ");
             return s.ToString();
         }
 

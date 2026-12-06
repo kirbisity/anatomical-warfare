@@ -180,6 +180,22 @@ namespace Hacs.Player
             yield return Until(() => SceneManager.GetActiveScene().name == LiveLaunch.LiveScene && LiveGame.Started != null && (director = Object.FindAnyObjectByType<ShowcaseDirector>())?.Live?.Shown != null, 180, "the live scene's first bout");
             LiveWatch live = director.Live;
             _live = live;
+            // (-hacsSet Field=value,Field=value: fields of the showcase's profile set for this run, to find what a frame's time is spent on; the look is the kept one without it)
+            string[] args = Environment.GetCommandLineArgs();
+            int set = Array.IndexOf(args, "-hacsSet");
+            if (set >= 0 && set + 1 < args.Length)
+            {
+                foreach (string pair in args[set + 1].Split(','))
+                {
+                    string[] kv = pair.Split('=');
+                    System.Reflection.FieldInfo field = kv.Length == 2 ? typeof(ShowcaseProfile).GetField(kv[0]) : null;
+                    if (field == null) { Line("no profile field " + pair); continue; }
+                    object value = field.FieldType == typeof(bool) ? kv[1] == "true" || kv[1] == "1" : field.FieldType == typeof(int) ? int.Parse(kv[1], CultureInfo.InvariantCulture) : (object)float.Parse(kv[1], CultureInfo.InvariantCulture);
+                    field.SetValue(director.Profile, value);
+                }
+                director.ApplyProfile();
+                Line("profile set: " + args[set + 1]);
+            }
             LiveGame.Configure = null;
             if (live.Failure != null) throw new InvalidOperationException(live.Failure);
             Line("bout started: " + duel.Key + ", seed " + live.Seed + ", sidecar pid " + live.Sim.Pid + ", node " + live.Sim.NodeVersion + ", V8 " + live.Sim.V8Version + ", sidecars running " + LiveSim.Running);
