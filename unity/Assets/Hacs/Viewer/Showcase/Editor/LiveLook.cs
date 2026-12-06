@@ -35,7 +35,10 @@ namespace Hacs.Viewer.Showcase.Editor
         private static int _stage = -1, _shot;
         private static readonly List<(string name, float time)> Shots = new List<(string, float)>();
         private static Stopwatch _watch;
-        private static string _id = "", _ref, _out;
+        private static float _fightAt = -1f;
+        private struct View { public Vector3 Eye, Aim; public float Fov, At, Aperture; }
+        private static readonly Dictionary<string, View> Views = new Dictionary<string, View>();
+        private static string _id = "", _ref, _out, _replay = "duel-sengoku";
         private static int _width = 960, _height = 540;
         private static readonly StringBuilder Report = new StringBuilder();
         // the clip being recorded ("record": "name"): its encoder, the frame it is at, the frames' cost
@@ -128,19 +131,26 @@ namespace Hacs.Viewer.Showcase.Editor
         {
             _watch = Stopwatch.StartNew();
             Report.Clear();
+            // (C1: "replay": the fight shown, the flagship's own unless named; another one opens the scene again)
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(json, "\"replay\"\\s*:\\s*\"([^\"]+)\"");
+                string replayWanted = m.Success ? m.Groups[1].Value : "duel-sengoku";
+                if (replayWanted != _replay) { Close(); _replay = replayWanted; }
+            }
             if (_director == null)
             {
                 _director = ShowcaseCapture.OpenScene();
                 _viewer = _director.Viewer;
-                var replay = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Hacs/Viewer/Replays/duel-sengoku.bytes") ?? throw new FileNotFoundException("no replay duel-sengoku");
+                var replay = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Hacs/Viewer/Replays/" + _replay + ".bytes") ?? throw new FileNotFoundException("no replay " + _replay);
                 UnityEngine.Random.InitState(1234);
                 _viewer.Open(RecordedJsFrames.FromBytes(replay.bytes));
                 _viewer.Playback.Playing = false;
-                _director.SetLook(ShowcaseLooks.ForPlace(_viewer.Source?.Arena?.Place));
+                _director.SetLook(ShowcaseLooks.ForPlace(ShowcaseLooks.PlaceOf(_viewer.Source)));
                 _director.ProbeSync = true;
                 _cut = _director.BeginCut(21f);
                 _stills = ShowcaseClip.StillsOf(_cut);
                 Debug.Log("[live] " + _cut.Describe());
+                for (int i = 0; i < _viewer.Source.FighterCount; i++) if (_viewer.Bodies != null && _viewer.Bodies.ArmourNote(i) != null) Debug.Log("[live] man " + i + " undressed: " + _viewer.Bodies.ArmourNote(i));
                 Report.Append("opened in ").Append(_watch.ElapsedMilliseconds).Append(" ms; ");
             }
             _director.Retune(json);
@@ -157,6 +167,17 @@ namespace Hacs.Viewer.Showcase.Editor
             _viewer.ViewCamera.targetTexture = _target;
             _viewer.ViewCamera.aspect = _width / (float)_height;
             Shots.Clear();
+            // (C1: "eye", "aim", "fov": the camera held there over the cut's; "at": the fight's second shown, with them)
+            _director.Holding = Value("eye") is double[] && Value("aim") is double[];
+            if (_director.Holding)
+            {
+                double[] eye = (double[])Value("eye"), aim = (double[])Value("aim");
+                _director.HoldEye = new Vector3((float)eye[0], (float)eye[1], (float)eye[2]);
+                _director.HoldAim = new Vector3((float)aim[0], (float)aim[1], (float)aim[2]);
+                _director.HoldFov = Value("fov") is double fov ? (float)fov : 40f;
+                _director.HoldAperture = Value("aperture") is double stop ? (float)stop : 0f;
+            }
+            _fightAt = Value("at") is double at ? (float)at : -1f;
             if (Value("record") is string record)
             {
                 // the whole cut as an H.264 MP4 (the editor's own encoder), frame by frame; its frames' cost (draw, render) goes in done.txt
@@ -169,12 +190,35 @@ namespace Hacs.Viewer.Showcase.Editor
                 var video = new UnityEditor.Media.VideoTrackEncoderAttributes(h264) { frameRate = new UnityEditor.Media.MediaRational(Fps), width = (uint)_width, height = (uint)_height, includeAlpha = false, bitRateMode = UnityEditor.VideoBitrateMode.High, targetBitRate = (uint)(mbps * 1e6f) };
                 _encoder = new UnityEditor.Media.MediaEncoder(path, video);
                 _frame = new Texture2D(_width, _height, TextureFormat.RGBA32, false);
+                _director.Holding = false; _fightAt = -1f;
                 _total = Mathf.RoundToInt(_cut.ClipSeconds * Fps);
                 _k = -3; _drawMs = _renderMs = _worstMs = 0;
                 _stage = 10;
                 return;
             }
-            string shot = Value("shot") as string ?? "intosun";
+            // (C1: "views": { name: { "eye", "aim", "fov", "at" } }: stills of the fight's second "at" from a held camera; "shot" picks among them by name, or all)
+            Views.Clear();
+            foreach (var pair in ShowcaseTuning.Under("views"))
+            {
+                int dot = pair.Key.LastIndexOf('.');
+                if (dot <= 0) continue;
+                string view = pair.Key.Substring(0, dot), field = pair.Key.Substring(dot + 1);
+                if (!Views.TryGetValue(view, out View held)) held = new View { Fov = 40f, At = 0f };
+                if (field == "eye" && pair.Value is double[] e) held.Eye = new Vector3((float)e[0], (float)e[1], (float)e[2]);
+                else if (field == "aim" && pair.Value is double[] a) held.Aim = new Vector3((float)a[0], (float)a[1], (float)a[2]);
+                else if (field == "fov" && pair.Value is double f) held.Fov = (float)f;
+                else if (field == "at" && pair.Value is double s) held.At = (float)s;
+                else if (field == "aperture" && pair.Value is double p) held.Aperture = (float)p;
+                Views[view] = held;
+            }
+            string shot = Value("shot") as string ?? (Views.Count > 0 ? "all" : "intosun");
+            if (Views.Count > 0 && !(Value("clip") is double) && !_director.Holding)
+            {
+                foreach (var pair in Views) if (shot == "all" || pair.Key.Contains(shot)) Shots.Add((pair.Key, -1f));
+                if (Shots.Count == 0) throw new ArgumentException("no view named like " + shot);
+                _shot = 0; _stage = 0;
+                return;
+            }
             if (Value("clip") is double clip) Shots.Add((_out ?? "clip" + clip.ToString("0.00", CultureInfo.InvariantCulture), (float)clip));
             else
                 foreach (ShowcaseClip.Still s in _stills)
@@ -189,7 +233,7 @@ namespace Hacs.Viewer.Showcase.Editor
 
         private static void Draw(float t)
         {
-            _viewer.Playback.Seek(_cut.FightAt(t));
+            _viewer.Playback.Seek(_fightAt >= 0f && _stage != 10 ? _fightAt : _cut.FightAt(t));
             _director.CutTime = t;
             _viewer.DrawFrame();
             _director.Tick();
@@ -199,6 +243,11 @@ namespace Hacs.Viewer.Showcase.Editor
         {
             if (_stage == 10) { Record(); return; }
             (string name, float time) = Shots[_shot];
+            if (time < 0f && Views.TryGetValue(name, out View view))
+            {
+                _director.Holding = true; _director.HoldEye = view.Eye; _director.HoldAim = view.Aim; _director.HoldFov = view.Fov; _director.HoldAperture = view.Aperture;
+                _fightAt = view.At; time = 0f;
+            }
             Draw(time);
             // (two frames for the fight's probe to be taken and read at this shot, the third rendered)
             if (_stage < 2) { _stage++; return; }

@@ -17,6 +17,10 @@ namespace Hacs.Viewer.Showcase.Colosseum
         private readonly List<Object> _owned = new List<Object>();
         private readonly ColosseumCrowd _crowd;
         private Material _sky, _sand;
+        private GameObject _arenaHidden;
+        private readonly GladiatorKit _kit;
+        private readonly BattleViewer _viewer;
+        public GladiatorKit Kit => _kit;
         public Material Sky => _sky;
         public ColosseumCrowd Crowd => _crowd;
         public ShowcaseForest.Wear Wear { get; }
@@ -80,6 +84,8 @@ namespace Hacs.Viewer.Showcase.Colosseum
             Wear = new ShowcaseForest.Wear(viewer != null ? viewer.Source : null, worn, _ => 0f, halfX, halfZ);
             _owned.Add(Wear.Map);
 
+            _viewer = viewer;
+            _kit = new GladiatorKit(viewer != null ? viewer.Source : null, look.Kit);
             _crowd = new ColosseumCrowd(look, shader);
             Triangles += _crowd.Triangles;
 
@@ -105,12 +111,22 @@ namespace Hacs.Viewer.Showcase.Colosseum
         public void Draw(float seconds, ColosseumLook look)
         {
             Shader.SetGlobalVector("_HacsWind", new Vector4(0.94f, seconds, 0.34f, 0f));
+            // (the viewer's own floor and features for a place it does not know: not drawn while the amphitheatre stands)
+            if (_arenaHidden == null)
+            {
+                _arenaHidden = GameObject.Find("Arena");
+                if (_arenaHidden != null) foreach (Renderer r in _arenaHidden.GetComponentsInChildren<Renderer>()) r.enabled = false;
+            }
             _crowd?.Draw();
+            _kit?.Draw(_viewer);
         }
 
         public void Destroy()
         {
             _crowd?.Destroy();
+            _kit?.Destroy();
+            if (_arenaHidden != null) foreach (Renderer r in _arenaHidden.GetComponentsInChildren<Renderer>()) r.enabled = true;
+            _arenaHidden = null;
             foreach (Object o in _owned) if (o != null) { if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o); }
             _owned.Clear();
             if (_root != null) { if (Application.isPlaying) Object.Destroy(_root); else Object.DestroyImmediate(_root); }

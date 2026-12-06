@@ -11,6 +11,8 @@ namespace Hacs.Viewer.Showcase.Colosseum
     public sealed class ColosseumLook
     {
         public ColosseumPlan Plan = new ColosseumPlan();
+        /// <summary>The gladiators' kit (GladiatorKit).</summary>
+        public KitLook Kit = new KitLook();
         public int Seed = 80;
 
         // ---- the scanned surfaces (Poly Haven ids under Assets/ThirdParty/PolyHaven; THIRD-PARTY.md)
