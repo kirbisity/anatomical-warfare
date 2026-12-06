@@ -82,7 +82,10 @@ namespace Hacs.Viewer.Showcase
                 }
                 float open = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(edge - soft, edge + soft, value));
                 byte b = (byte)Mathf.RoundToInt(Mathf.Clamp01(Mathf.Lerp(shade, 1f, open)) * 255f);
-                pixels[i] = new Color32(b, b, b, 255);
+                // (alpha: the air's share, read by the march: the canopy's gaps and only a part of the floor's opening, or its whole column of lit mist hides the shafts)
+                float air = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(edge - soft, edge + soft, values[i]));
+                air = Mathf.Lerp(air, open, 0.3f);
+                pixels[i] = new Color32(b, b, b, (byte)Mathf.RoundToInt(Mathf.Clamp01(Mathf.Lerp(shade, 1f, air)) * 255f));
             }
             _texture.SetPixels32(pixels);
             _texture.Apply(true);

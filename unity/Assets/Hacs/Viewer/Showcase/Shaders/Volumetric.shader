@@ -68,7 +68,7 @@ Shader "Hacs/Showcase/Volumetric"
                 if (_HacsGobo > 0.5)
                 {
                     float2 uv = mul(_MainLightWorldToLight, float4(positionWS, 1.0)).xy * 0.5 + 0.5;
-                    lit *= SAMPLE_TEXTURE2D_LOD(_MainLightCookieTexture, sampler_MainLightCookieTexture, uv, 1.0).r;
+                    lit *= SAMPLE_TEXTURE2D_LOD(_MainLightCookieTexture, sampler_MainLightCookieTexture, uv, 1.0).a;
                 }
                 return lit;
             #else
