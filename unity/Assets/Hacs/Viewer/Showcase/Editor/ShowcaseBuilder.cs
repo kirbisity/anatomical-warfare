@@ -109,6 +109,7 @@ namespace Hacs.Viewer.Showcase.Editor
             director.ConfigureRenderer(AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath));
             director.ConfigureShaders(S("Hacs/Showcase/Helm"), S("Hacs/Showcase/Armour"), null, S("Hacs/Showcase/SkyHidden"));
             director.ConfigureOpenAir(S("Hacs/Showcase/Land"), S("Hacs/Showcase/Grass"), S("Hacs/Showcase/Crowns"), S("Hacs/Showcase/Trunks"), S("Hacs/Showcase/Rocks"));
+            director.ConfigureAir(S("Hacs/Showcase/Volumetric"), S("Hacs/Showcase/Leaf"));
             EditorUtility.SetDirty(director);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -248,6 +249,13 @@ namespace Hacs.Viewer.Showcase.Editor
         private static Material MakeSkybox(int look)
         {
             ShowcaseLook l = ShowcaseLooks.Spec(look);
+            if (l.MistSky)
+            {
+                // (F3: the mist's own sky; its colours are globals the director sets from the look)
+                Material mist = MaterialAt(Root + "/Looks/Sky" + look + ".mat", "Hacs/Showcase/MistSky");
+                EditorUtility.SetDirty(mist);
+                return mist;
+            }
             Material m = MaterialAt(Root + "/Looks/Sky" + look + ".mat", "Skybox/Procedural");
             m.SetFloat("_SunSize", l.SunSize);
             m.SetFloat("_SunSizeConvergence", 5f);

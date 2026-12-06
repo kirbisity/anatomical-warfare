@@ -1,5 +1,9 @@
 // Hacs/Showcase/Helm: the parity helmet shader's uniforms and surface function (slice G4-W2).
 // Written by Tools~/showcase-shaders.mjs out of the parity shader's own text: do not edit.
+#ifndef HACS_LOOK_GLOBAL
+#define HACS_LOOK_GLOBAL
+float uHacsLook;
+#endif
 TEXTURE2D(_Albedo); SAMPLER(sampler_Albedo);
 
         TEXTURE2D(_Normal); SAMPLER(sampler_Normal);
@@ -48,8 +52,18 @@ TEXTURE2D(_Albedo); SAMPLER(sampler_Albedo);
             o.Albedo = albedo;
             o.Normal = normal;
             // (a metal takes its colour in its reflection, and the scene has no sky to reflect: held part way to a plain, glossy dielectric, as Hacs/Props does)
-            o.Metallic = metal * _Sheen;
-            o.Smoothness = saturate(1 - rough) * 0.85;
+            // The official look (probe-lite.js) has the page's reflection of the lit surroundings (EnvRig.Mirror), the steel's own metalness and roughness (helmMaterial:
+            // metalness the base's times the sheet's orm.b, roughness the sheet's orm.g; the steel env HACS_STEEL_ENV is the cginc's), so none of the classic look's holding back.
+            if (uHacsLook > 0.5)
+            {
+                o.Metallic = saturate(metal);
+                o.Smoothness = 1.0 - saturate(rough);
+            }
+            else
+            {
+                o.Metallic = metal * _Sheen;
+                o.Smoothness = saturate(1 - rough) * 0.85;
+            }
             o.Alpha = 1;
         }
 

@@ -19,6 +19,8 @@ namespace Hacs.Viewer.Showcase
         private readonly Dictionary<int, Vector3> _last = new Dictionary<int, Vector3>();
         private int _lastFrame = int.MinValue;
         private readonly float[] _legs = new float[12 * 3];
+        /// <summary>Slice FX-A: set while ImpactFx draws the ground's dust (grounddust.js's rule): these first puffs stand down.</summary>
+        public static bool Superseded;
         public bool On = true;
         public Color Colour = new Color(0.66f, 0.58f, 0.44f, 0.5f);
         public int Emitted;
@@ -111,9 +113,9 @@ namespace Hacs.Viewer.Showcase
         /// <summary>A frame has been drawn: puff dust where a foot or hoof that is down has moved, then step the system by the fight's time since the last (a slowed playhead steps it slowly).</summary>
         public void Update(BattleViewer v)
         {
-            _object.SetActive(On);
-            if (_seeds != null) _seeds.gameObject.SetActive(On && Seeds);
-            if (!On) return;
+            _object.SetActive(On && !Superseded);
+            if (_seeds != null) _seeds.gameObject.SetActive(On && Seeds && !Superseded);
+            if (!On || Superseded) return;
             FrameBuffer frame = v.Drawn;
             IFrameSource source = v.Source;
             if (frame == null || source == null) return;

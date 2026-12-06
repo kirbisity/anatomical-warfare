@@ -48,6 +48,7 @@ ${cull}${o.blend ? `            Blend SrcAlpha OneMinusSrcAlpha
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _LIGHT_COOKIES
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
 ${o.pragmas ?? ''}            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
@@ -181,6 +182,14 @@ function surfaceOf(text, remove) {
   return cg.replace(/\n{3,}/g, '\n\n').trim();
 }
 
+// The parity look's global uHacsLook (HacsEnv.cginc: 0 the classic look, 1 the official look in the open air, 2 in a hall), which the helmet and armour
+// surfaces read (W1d: the official steel's roughness): declared once, whichever of the air library and a surface comes first (F2).
+const LOOK_GLOBAL = `#ifndef HACS_LOOK_GLOBAL
+#define HACS_LOOK_GLOBAL
+float uHacsLook;
+#endif
+`;
+
 const SHIM = `
 void HacsSurface(Varyings i, inout HacsSurf s)
 {
@@ -228,12 +237,12 @@ const generated = {}; // the files this writes: name -> text
 {
   const p = parityText('Helm');
   const surf = surfaceOf(p, ['void hacsFinal', 'void vert(inout appdata_full v, out Input o)']);
-  generated['HacsHelmSurf.g.hlsl'] = header('Hacs/Showcase/Helm: the parity helmet shader\'s uniforms and surface function (slice G4-W2).') + surf + '\n' + SHIM +
+  generated['HacsHelmSurf.g.hlsl'] = header('Hacs/Showcase/Helm: the parity helmet shader\'s uniforms and surface function (slice G4-W2).') + LOOK_GLOBAL + surf + '\n' + SHIM +
     `    // (the lacquer of a war mask, the polished steel: a clear coat over them where the look has one)
     s.coat = (_Mode > 1.5 && _Mode < 2.5) ? 1 : (o.Metallic > 0.2 ? 0.5 : 0);
 }
 `;
-  generated['Helm.shader'] = gen('Hacs/Showcase/Helm', `${I}#define HACS_INST_COLOR`, '', '', { include: 'HacsHelmSurf.g.hlsl', properties: propertiesOf(p) });
+  generated['Helm.shader'] = gen('Hacs/Showcase/Helm', `${I}#define HACS_INST_COLOR\n${I}#define HACS_FINISH`, '', '', { include: 'HacsHelmSurf.g.hlsl', properties: propertiesOf(p) });
 }
 
 // ---- Hacs/Armour (HacsArmour.shader): the lofted armour's parts, with the cloth's sway
@@ -287,12 +296,12 @@ void HacsArmourSkin(Attributes a, inout float3 p, inout float3 n, inout float4 t
     throw new Error('the armour shader\'s vertex function reads v.' + r + ', which the showcase twin does not carry');
   const surf = surfaceOf(p, ['struct appdata_armour', 'void hacsFinal', 'float3 clothTurned(', 'float3x3 boneTurn(', 'void vert(inout appdata_armour v)'])
     .split('\n').filter((l) => !/^\s*#define (SWAY_|WIND_|BONE_CHEST)/.test(l) && !/^\s*float4? _Cloth/.test(l) && !/^\s*#(ifndef|endif)/.test(l) && !/StructuredBuffer<float4> _Bones/.test(l)).join('\n');
-  generated['HacsArmourSurf.g.hlsl'] = header('Hacs/Showcase/Armour: the parity armour shader\'s uniforms, cloth atlas and surface function (slice G4-W1c).') + surf + '\n' + SHIM +
+  generated['HacsArmourSurf.g.hlsl'] = header('Hacs/Showcase/Armour: the parity armour shader\'s uniforms, cloth atlas and surface function (slice G4-W1c).') + LOOK_GLOBAL + surf + '\n' + SHIM +
     `    // (polished plate and the tiles' metal: a clear coat over them where the look has one)
     s.coat = (_Mode > 0.5 && _Mode < 2.5 && o.Metallic > 0.4) ? 0.6 : 0;
 }
 `;
-  generated['Armour.shader'] = gen('Hacs/Showcase/Armour', `${I}#define HACS_SKINNED\n${I}#define HACS_INST_COLOR\n${I}#define HACS_ARMOUR`, '', '', { include: 'HacsArmourSurf.g.hlsl', properties: propertiesOf(p), cull: true });
+  generated['Armour.shader'] = gen('Hacs/Showcase/Armour', `${I}#define HACS_SKINNED\n${I}#define HACS_INST_COLOR\n${I}#define HACS_ARMOUR\n${I}#define HACS_FINISH`, '', '', { include: 'HacsArmourSurf.g.hlsl', properties: propertiesOf(p), cull: true });
 }
 
 // ---------------------------------------------------------------- the open air: the land and the plants (slice F1)
@@ -320,7 +329,21 @@ const LIGHTS = ['uEnvSunDir', 'uEnvSunColour', 'uEnvSkyLight', 'uEnvBounce'];
   t = mustReplace(t, /^#include "UnityCG.cginc"\n/m, '', 'its UnityCG include');
   t = mustReplace(t, '#include "HacsEnvConfig.g.cginc"', '#include "Assets/Hacs/Viewer/Shaders/HacsEnvConfig.g.cginc"', 'its config include');
   for (const u of LIGHTS) t = mustReplace(t, new RegExp(`^float3 ${u};`, 'm'), `static float3 ${u};  // (the showcase's: HacsUrpAirBegin)`, u);
+  t = mustReplace(t, /^float uHacsLook;[^\n]*\n/m, LOOK_GLOBAL, 'uHacsLook');
   t = samplers(t);
+  // (F3: the air's own light, the page's sky in every direction, is the showcase's away from the sun: _HacsAirTone, the director's from the look. The page's
+  // mist is one pale colour all round; the video's is dark green-grey in the wood's shade and white only where the sun reaches it (the volumetric light adds that, through the shadows). rgb the air's light away from the
+  // sun as a share of the page's, a how much of it is on (0: the page's air, as the other looks keep it). The sun's own glare in the air is untouched.)
+  t = mustReplace(t, '// ---- the sky ---', `float4 _HacsAirTone;
+float3 HacsUrpAirTone(float3 dir, float3 sun)
+{
+    // (all round, toward the sun too: there the air is white where the sun reaches it, which is the volumetric light's to add, so the crowns' shadows cut it)
+    return lerp(float3(1.0, 1.0, 1.0), _HacsAirTone.rgb, _HacsAirTone.a);
+}
+
+// ---- the sky ---`, 'the sky\'s heading');
+  t = mustReplace(t, 'return sky * (1.0 + HACS_AUREOLE * (lobe - 1.0)) * (1.0 - once * (1.0 - share)) + glare * share;',
+    'return sky * HacsUrpAirTone(dir, sun) * (1.0 + HACS_AUREOLE * (lobe - 1.0)) * (1.0 - once * (1.0 - share)) + glare * share;', 'the airlight\'s return');
   t = mustReplace(t, /\n#endif\s*$/, `
 // ---- the showcase's side (written by showcase-shaders.mjs) -------------------------------------------------------------------------------------
 // The light the parity text reads is the showcase's: its sun (URP's main light, the JS's axes) and its ambient's sky above and ground below.

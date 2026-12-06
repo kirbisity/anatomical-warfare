@@ -12,7 +12,11 @@
 //   node unity/Tools~/replay.mjs --fight duel --hash recorded|plain   that hash alone, of a recorded or an unrecorded run
 //   node unity/Tools~/replay.mjs --list               the fights
 //
-// ---- HRPL format, version 11 (v10 to v1 below it) ----------------------------------------------------------------------------
+// ---- HRPL format, version 12 (v11 to v1 below it) ----------------------------------------------------------------------------
+// Version 12 (slice FX-A, the clash and the ground) is version 11 with an IMPACT block after the string table: for each event above, in its order,
+// what the page reads of it for its sparks and its hit feel (impactrecord.mjs says what: impulse, edge energy, harm, normal, slide, flags).
+// Files of versions 1 to 11 are still read; their events have none (the viewer then takes a middling strength and the blades' nearest point).
+//
 // Version 11 (slice G9a, the crowd's base body) is version 10 with, for every fighter, a CROWD block after his TACK block, the last of his
 // header (below: his crowd colouring, and for the first man of each crowdKey drawn in a crowd, his base record on the crowd mesh). Files of
 // versions 1 to 10 are still read; they have no CROWD block (their crowd men are drawn on the loft's crowd skin).
@@ -61,7 +65,7 @@
 // The file is ONE gzip stream (Unity reads it with System.IO.Compression.GZipStream, no tool needed). Inside it, little-endian,
 // no padding:
 //
-//   "HRPL" u16 version(=11; 10: no CROWD blocks; 9: no TACK blocks; 8: no FACE blocks; 7: no EXPR blocks; 6: no OUTFIT blocks; 5: no SHIELDS table, no ARMS channels; 4: no place string; 3: no HORSE blocks, 2: no BASE blocks; 1: no BODY blocks) u16 0
+//   "HRPL" u16 version(=12; 11: no IMPACT block; 10: no CROWD blocks; 9: no TACK blocks; 8: no FACE blocks; 7: no EXPR blocks; 6: no OUTFIT blocks; 5: no SHIELDS table, no ARMS channels; 4: no place string; 3: no HORSE blocks, 2: no BASE blocks; 1: no BODY blocks) u16 0
 //   f32 stepHz            the source's step rate (60: tools run think + step at 1/60 s)
 //   u16 stride            source steps per recorded frame (1: every step); one frame lasts stride / stepHz seconds
 //   u32 frames            frame 0 is the world as made (after any set piece), frame k the world after k * stride steps
@@ -131,6 +135,7 @@ import { horsePose, horseRecord } from './horserecord.mjs';
 import { tackRecord, writeTack } from './horsetackrecord.mjs';
 import { faceRecordSource, faceRecords, writeFace } from './facerecord.mjs';
 import { exprBytes, exprFrame, exprRecordSource, newExpression, writeExpr } from './exprrecord.mjs';
+import { impactOf, writeImpacts } from './impactrecord.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
@@ -141,11 +146,11 @@ const argument = (name) => {
   return at >= 0 ? process.argv[at + 1] : undefined;
 };
 
-const VERSION = 11;
+const VERSION = 12;
 /** The channels a fighter has past his particles, weapons, shield centre and horse (v6): main weapon 9, off-hand weapon 9, shield 4. */
 const ARMS_CHANNELS = 22;
 // G8: the places the viewer draws as the page does (unity/Assets/Hacs/Viewer/Place; placegeom.mjs says where each comes from in render.js).
-const PLACES_DRAWN = new Set(['ring', 'field', 'sarhu']);
+const PLACES_DRAWN = new Set(['ring', 'field', 'sarhu', 'sengoku']);
 const STEP_HZ = 60;
 const QUANTUM = 0.001;
 const CORNER_COLOURS = { red: 0xc8262c, blue: 0x2457c5 };
@@ -232,12 +237,21 @@ export function fights(S) {
       place: 'field',
       make: plain(() => S.createWorld([{ inputs: structuredClone(S.cases.WARRIOR.get('plate')), corner: 'red' }, { inputs: structuredClone(S.cases.WARRIOR.get('tosei')), corner: 'blue' }], { seed: 7, arena: { halfX: 40, halfZ: 24 }, place: 'field' })),
     },
+    // The duel again (same two men, seed 7) in Sekigahara's wood in mist, the place 'sengoku': the page stands a duel on PLACE_ARENAS.sengoku, the clearing's 11 by 7 m
+    // (props/arenasize.js; main.js:5880 createWorld({ arena: PLACE_ARENAS[place], place })), and the world's place stands the men on the clearing's lie (env/lie.js).
+    // Not in PILOTS (no golden reads it): in REPLAYS.
+    'duel-sengoku': {
+      title: "Duel in Sekigahara's wood in mist: plate knight against a Tosei samurai (the same duel, seed 7, in the sengoku clearing)",
+      steps: 900,
+      place: 'sengoku',
+      make: plain(() => S.createWorld([{ inputs: structuredClone(S.cases.WARRIOR.get('plate')), corner: 'red' }, { inputs: structuredClone(S.cases.WARRIOR.get('tosei')), corner: 'blue' }], { seed: 7, arena: { halfX: 11, halfZ: 7 }, place: 'sengoku' })),
+    },
   };
 }
 
 export const PILOTS = ['duel', 'staff', '2v2', 'mounted', 'sarhu60'];
 /** Every replay the recorder keeps: the pilots (the goldens' set) and the duel on the field. */
-export const REPLAYS = [...PILOTS, 'duel-field'];
+export const REPLAYS = [...PILOTS, 'duel-field', 'duel-sengoku'];
 
 // ---- What is drawn --------------------------------------------------------------------------------------------------------------
 
@@ -520,6 +534,7 @@ function record(S, key, { steps, men }) {
   const body = new Writer();
   const previous = world.fighters.map((_, index) => new Int32Array(45 + 6 + 6 + 3 + (horses[index] ? horses[index].shape.parts.length * 6 + horses[index].shape.legs.length * 9 + 16 : 0) + ARMS_CHANNELS));
   const events = [];
+  const impacts = [];
   const kinds = [];
   const texts = [''];
   const kindOf = (kind) => (kinds.includes(kind) ? kinds.indexOf(kind) : kinds.push(kind) - 1);
@@ -611,6 +626,7 @@ function record(S, key, { steps, men }) {
       const effect = dress ? dressEventText(event) : event.effects?.[0] ?? event.target ?? '';
       const point = event.point ?? [0, 0, 0];
       events.push({ frame, kind: kindOf(event.kind), a, b, text: textOf(String(effect)), point: point.map(quantise) });
+      impacts.push(impactOf(event));
     }
   };
 
@@ -727,6 +743,8 @@ function record(S, key, { steps, men }) {
   for (const kind of kinds) out.str(kind);
   out.u16(texts.length);
   for (const text of texts) out.str(text);
+  // IMPACT (v12, impactrecord.mjs): one record for each event above, in its order
+  writeImpacts(out, impacts);
   // mtime 0 and no name: the gzip header holds nothing of the run
   const gz = gzipSync(out.done(), { level: 9 });
   const golden = {

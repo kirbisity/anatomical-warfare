@@ -1,0 +1,289 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using Hacs.Sim;
+
+namespace Hacs.Viewer.Showcase.Fx
+{
+    /// <summary>
+    /// What a fight throws off and when (slice FX-A), worked out from the record and the page's own rules, and nothing else (PARITY D30: the faithful part). Pure: no scene,
+    /// no randomness; <see cref="ImpactFx"/> draws what it says, and how it looks is free.
+    ///   Bursts  src/combatfx.js contact: a clash, a deflect or a glance with a point throws sparks if steel met steel (how many, how fast, how bright, which way: the rules'
+    ///           numbers), a flash and a light; steel on wood or lacquer throws chips instead (free: the page draws none).
+    ///   Pulses  src/hitfeel.js beatOf and hear: a landed blow, a block, a deflect, each with its strength and the way it went in; the camera's jolt and narrowing read them.
+    ///   Grounds src/grounddust.js updateGroundDust run over the record's frames: where a part came down or dragged, how hard, how many puffs.
+    /// </summary>
+    public sealed class ImpactPlan
+    {
+        public enum BurstKind { Clash, Deflect, Chips }
+
+        /// <summary>One meeting's sparks (or chips): the event it is of, its fight second, where, and the numbers the page's rule gives.</summary>
+        public struct Burst
+        {
+            public int Event, A, B;
+            public float Seconds;
+            public Vector3 Point;
+            public BurstKind Kind;
+            public bool Lit;
+            public float Strength;
+            /// <summary>The way the blade scraped (a unit vector; zero: all round) and the share of the motion that was across.</summary>
+            public Vector3 Way;
+            public float Across;
+            /// <summary>Sparks in all, of them thrown the way (the rest all round), the most speed (m/s), the flash's size (m), the light's peak.</summary>
+            public int Count, Thrown;
+            public float SpeedMost, FlashSize, LightPeak;
+        }
+
+        /// <summary>One felt blow: when, how strongly, which beat, the way it went in (a unit vector, into the struck).</summary>
+        public struct Pulse
+        {
+            public int Event;
+            public float Seconds, Strength;
+            public ImpactRules.Beat Beat;
+            public Vector3 Into;
+        }
+
+        /// <summary>A part that came down (a burst) or dragged (a trail puff) on the ground: where (on the floor), the way it was going (m/s, ground plane x and z), how hard and how heavy, and the puffs.</summary>
+        public struct Ground
+        {
+            public float Seconds;
+            public Vector3 At;
+            public float DriftX, DriftZ;
+            public float Strength, Weight;
+            public int Count;
+            public bool Trail;
+            public int Man, Part;
+        }
+
+        public sealed class Options
+        {
+            /// <summary>The two men the cut follows: both are "the player" for the feel and the lit sparks (a duel's every meeting is near).</summary>
+            public int A = 0, B = 1;
+            /// <summary>The ground's looseness: GROUND_DUST.loose of the place times its dryness (<see cref="ImpactRules.LooseOf"/>, <see cref="ImpactRules.DryShare"/>). At or under 0.02 the page raises none.</summary>
+            public float Loose = 0.45f;
+            /// <summary>The ground's wetness (uEnvWet.x), for the free look's mud.</summary>
+            public float Wet;
+            public Func<Vector3, float> Ground;
+            /// <summary>How many men besides the two the ground's dust reads (the nearest to the two).</summary>
+            public int MoreMen = 12;
+        }
+
+        public readonly List<Burst> Bursts = new List<Burst>();
+        public readonly List<Pulse> Pulses = new List<Pulse>();
+        public readonly List<Ground> Grounds = new List<Ground>();
+        public float FrameSeconds, Loose, Wet;
+
+        public static ImpactPlan Build(IFrameSource source, Options options)
+        {
+            var plan = new ImpactPlan { FrameSeconds = source.FrameSeconds, Loose = options.Loose, Wet = options.Wet };
+            plan.Events(source, options);
+            plan.RunGround(source, options);
+            return plan;
+        }
+
+        // ---- sparks and the hit feel
+
+        private static int Round(float x) => Mathf.FloorToInt(x + 0.5f);
+
+        private void Events(IFrameSource source, Options options)
+        {
+            IReadOnlyList<FightEvent> events = source.Events;
+            for (int k = 0; k < events.Count; k++)
+            {
+                FightEvent e = events[k];
+                float seconds = e.Frame * source.FrameSeconds;
+                bool mine = e.A == options.A || e.A == options.B || e.B == options.A || e.B == options.B;
+                bool near = source.FighterCount <= 2 || mine;
+                Contact(k, e, seconds, near);
+                if (mine) Hear(k, e, seconds);
+            }
+            Bursts.Sort((x, y) => x.Seconds != y.Seconds ? x.Seconds.CompareTo(y.Seconds) : x.Event.CompareTo(y.Event));
+            Pulses.Sort((x, y) => x.Seconds != y.Seconds ? x.Seconds.CompareTo(y.Seconds) : x.Event.CompareTo(y.Event));
+        }
+
+        /// <summary>src/combatfx.js contact: a clash, a deflect or a glance, with a point.</summary>
+        private void Contact(int index, FightEvent e, float seconds, bool near)
+        {
+            bool recorded = e.Has(FightEvent.Recorded);
+            bool clash = e.Kind == "clash", deflect = e.Kind == "deflect", glance = e.Kind == "glance";
+            if (!clash && !deflect && !glance) return;
+            // (a deflect's clash has no sparks of its own: the deflect's are its)
+            if (clash && e.Has(FightEvent.DeflectClash)) return;
+            if (e.Point.sqrMagnitude < 1e-8f) return;
+            // (a file without the record: a meeting is taken for steel, at the middle of the scale)
+            bool steel = !recorded || e.Has(FightEvent.SteelOnSteel);
+            float share = (near ? 1f : ImpactRules.CrowdShare) * ImpactRules.TierHigh;
+            float strength = glance ? ImpactRules.GlanceStrength : recorded ? ImpactRules.SparkStrength(e.Impulse) : 0.5f;
+            Vector3 way = Vector3.zero;
+            float across = 0f;
+            if (!glance && recorded) across = ImpactRules.SparkWay(e.Slide, e.Normal, e.Has(FightEvent.SlideGiven) && e.Has(FightEvent.NormalGiven), out way);
+            var burst = new Burst { Event = index, A = e.A, B = e.B, Seconds = seconds, Point = e.Point, Strength = strength, Way = way, Across = across, Lit = near && !glance };
+            if (!steel)
+            {
+                // free: steel on a board, a haft or lacquer throws splinters and chips, a few by strength, dull, no light
+                burst.Kind = BurstKind.Chips;
+                burst.Count = Round((6f + 22f * strength) * share);
+                burst.SpeedMost = 2f + 3f * strength;
+                burst.Lit = false;
+                if (burst.Count > 0) Bursts.Add(burst);
+                return;
+            }
+            bool big = deflect && e.Has(FightEvent.BigDeflect);
+            float more = big ? ImpactRules.BigDeflect : 1f;
+            ImpactRules.SparkSpec spec = deflect ? ImpactRules.Deflect : ImpactRules.Clash;
+            burst.Kind = deflect ? BurstKind.Deflect : BurstKind.Clash;
+            burst.Count = Round(ImpactRules.Mix(spec.Count, strength) * share * more);
+            if (burst.Count < 1) return;
+            burst.Thrown = across > 0.2f ? Round(burst.Count * (1f - spec.Loose)) : 0;
+            burst.SpeedMost = ImpactRules.Mix(spec.SpeedMost, strength) * Mathf.Sqrt(more);
+            burst.FlashSize = ImpactRules.Mix(spec.FlashSize, strength) * Mathf.Sqrt(more);
+            burst.LightPeak = ImpactRules.Mix(spec.LightPeak, strength) * more;
+            if (burst.LightPeak <= 0.05f) burst.Lit = false;
+            Bursts.Add(burst);
+        }
+
+        /// <summary>src/hitfeel.js beatOf and hear, for a duel's two men (each is the man played: his landed blow, a blow stopped on his guard, a blow he deflects, in full).</summary>
+        private void Hear(int index, FightEvent e, float seconds)
+        {
+            ImpactRules.Beat beat;
+            float share;
+            switch (e.Kind)
+            {
+                case "landed": beat = ImpactRules.Beat.Hit; share = ImpactRules.ShareLanded; break;
+                case "blocked": case "parry": beat = ImpactRules.Beat.Block; share = Mathf.Max(ImpactRules.ShareBlocked, ImpactRules.ShareGuarded); break;
+                case "deflect": beat = e.Has(FightEvent.BigDeflect) ? ImpactRules.Beat.BigDeflect : ImpactRules.Beat.Deflect; share = ImpactRules.ShareDeflected; break;
+                default: return;
+            }
+            float strength = Mathf.Max(ImpactRules.Floor(beat), ImpactRules.HitStrength(e.Impulse, e.Edge)) * share;
+            if (strength <= 0f) return;
+            // the blow's way: into the struck man (the event's normal points out of him); no normal of its own: straight down
+            Vector3 into = e.Has(FightEvent.NormalGiven) ? -e.Normal : new Vector3(0, -1, 0);
+            Pulses.Add(new Pulse { Event = index, Seconds = seconds, Strength = strength, Beat = beat, Into = into });
+        }
+
+        // ---- the camera's feel
+
+        /// <summary>
+        /// The camera's jolt (m, world axes) and its narrowing (degrees) at fight second <paramref name="now"/>, from the pulses (hitfeel.js offset and fov): <paramref name="speed"/> is the
+        /// fight's seconds to a clip second, so a slowed shot's pulse lasts as long in the clip as it did in the page's real seconds.
+        /// </summary>
+        public void Feel(float now, float speed, out Vector3 jolt, out float narrow)
+        {
+            jolt = Vector3.zero;
+            narrow = 0f;
+            float span = Mathf.Max(ImpactRules.KickSeconds, ImpactRules.FovSeconds) * Mathf.Max(0.05f, speed);
+            int at = Pulses.BinarySearch(new Pulse { Seconds = now - span, Event = int.MinValue }, PulseOrder);
+            if (at < 0) at = ~at;
+            for (int i = at; i < Pulses.Count && Pulses[i].Seconds <= now; i++)
+            {
+                Pulse p = Pulses[i];
+                float age = (now - p.Seconds) / Mathf.Max(0.05f, speed);
+                if (age < 0) continue;
+                if (age <= ImpactRules.KickSeconds)
+                {
+                    float swing = Mathf.Sin(2f * Mathf.PI * ImpactRules.KickHz * age) * Mathf.Exp(-age / ImpactRules.KickDecay);
+                    float metres = ImpactRules.KickMetres * p.Strength * ImpactRules.KickShare(p.Beat) * swing;
+                    jolt += p.Into * metres;
+                    jolt.y -= Mathf.Abs(metres) * 0.3f;
+                }
+                if (age <= ImpactRules.FovSeconds)
+                {
+                    float left = 1f - age / ImpactRules.FovSeconds;
+                    narrow = Mathf.Max(narrow, ImpactRules.FovDegrees * p.Strength * ImpactRules.FovShare(p.Beat) * left * left * (3f - 2f * left));
+                }
+            }
+        }
+
+        private static readonly Comparer<Pulse> PulseOrder = Comparer<Pulse>.Create((x, y) => x.Seconds != y.Seconds ? x.Seconds.CompareTo(y.Seconds) : x.Event.CompareTo(y.Event));
+
+        // ---- the ground's dust: src/grounddust.js updateGroundDust over the record's frames
+
+        private void RunGround(IFrameSource source, Options options)
+        {
+            int n = source.FrameCount, count = source.FighterCount;
+            if (n < 2 || count == 0) return;
+            float fs = source.FrameSeconds;
+            // the men read: the two and the nearest to them (GROUND_DUST.bodies, 14; a far man's dust is a pixel)
+            var buffer = source.CreateBuffer();
+            source.ReadFrame(0, buffer);
+            var men = new List<int>();
+            if (options.A >= 0 && options.A < count) men.Add(options.A);
+            if (options.B >= 0 && options.B < count && options.B != options.A) men.Add(options.B);
+            var others = new List<(float d, int i)>();
+            Vector3 c = men.Count > 0 ? buffer.Particle(men[0], P.Pelvis) : Vector3.zero;
+            for (int i = 0; i < count; i++) if (!men.Contains(i)) others.Add(((buffer.Particle(i, P.Pelvis) - c).sqrMagnitude, i));
+            others.Sort((x, y) => x.d.CompareTo(y.d));
+            for (int i = 0; i < others.Count && men.Count < 2 + options.MoreMen && men.Count < ImpactRules.DustMen; i++) men.Add(others[i].i);
+
+            int parts = ImpactRules.DustParts.Length;
+            var moving = new bool[men.Count * parts];
+            var peak = new float[men.Count * parts];
+            var owed = new float[men.Count * parts];
+            var before = new Vector3[men.Count * parts];
+            var prev = source.CreateBuffer();
+            Func<Vector3, float> floorOf = options.Ground ?? (_ => 0f);
+            for (int f = 0; f < n; f++)
+            {
+                source.ReadFrame(f, buffer);
+                float seconds = f * fs;
+                for (int m = 0; m < men.Count; m++)
+                {
+                    int man = men[m];
+                    if (FrameFlags.State(buffer.Flags[man]) == FrameFlags.Out) continue;
+                    float[] radii = source.Fighter(man).Radii;
+                    for (int index = 0; index < parts; index++)
+                    {
+                        int slot = m * parts + index;
+                        Vector3 at = buffer.Particle(man, ImpactRules.DustParts[index]);
+                        Vector3 v = f > 0 ? (at - before[slot]) / fs : Vector3.zero;
+                        before[slot] = at;
+                        if (f == 0) continue;
+                        float weight = ImpactRules.DustWeights[index];
+                        float floor = floorOf(at);
+                        float radius = radii != null && ImpactRules.DustRadiusSlot[index] < radii.Length ? radii[ImpactRules.DustRadiusSlot[index]] : 0.05f;
+                        float over = at.y - radius - floor;
+                        float level = Mathf.Sqrt(v.x * v.x + v.z * v.z);
+                        float speed = v.magnitude;
+                        bool low = over < ImpactRules.TouchHeight;
+                        if (!low || speed > ImpactRules.RestSpeed * 2f)
+                        {
+                            moving[slot] = true;
+                            peak[slot] = Mathf.Max(peak[slot], speed);
+                        }
+                        else if (moving[slot] && speed < ImpactRules.RestSpeed)
+                        {
+                            float strength = Mathf.Clamp01((peak[slot] - ImpactRules.Soft) / (ImpactRules.Hard - ImpactRules.Soft));
+                            if (strength > 0f)
+                                Grounds.Add(new Ground { Seconds = seconds, At = new Vector3(at.x, floor, at.z), DriftX = v.x, DriftZ = v.z, Strength = strength, Weight = weight, Count = 1 + Round(ImpactRules.DustCount * strength * weight), Man = man, Part = index });
+                            moving[slot] = false;
+                            peak[slot] = 0f;
+                        }
+                        if (over < ImpactRules.Scrape && level > ImpactRules.Slide)
+                        {
+                            owed[slot] += ImpactRules.TrailPerSecond * (level - ImpactRules.Slide) * weight * fs;
+                            while (owed[slot] >= 1f)
+                            {
+                                owed[slot] -= 1f;
+                                Grounds.Add(new Ground { Seconds = seconds, At = new Vector3(at.x, floor, at.z), DriftX = v.x * 0.3f, DriftZ = v.z * 0.3f, Strength = Mathf.Min(1f, (level - ImpactRules.Slide) / 4f) * 0.5f, Weight = weight, Count = 1, Trail = true, Man = man, Part = index });
+                            }
+                        }
+                        else if (over >= ImpactRules.Scrape) owed[slot] = 0f;
+                    }
+                }
+            }
+            Grounds.Sort((x, y) => x.Seconds.CompareTo(y.Seconds));
+        }
+
+        /// <summary>Index of the first entry at or after <paramref name="seconds"/> in a list ordered by time.</summary>
+        public static int First<T>(List<T> list, Func<T, float> seconds, float time)
+        {
+            int lo = 0, hi = list.Count;
+            while (lo < hi)
+            {
+                int mid = (lo + hi) / 2;
+                if (seconds(list[mid]) < time) lo = mid + 1; else hi = mid;
+            }
+            return lo;
+        }
+    }
+}

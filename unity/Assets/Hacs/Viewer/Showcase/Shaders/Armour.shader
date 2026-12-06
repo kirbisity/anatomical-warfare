@@ -5,8 +5,10 @@ Shader "Hacs/Showcase/Armour"
     {
         _Color ("Colour", Color) = (1, 1, 1, 1)
         _Mode ("Mode (0 body, 1 steel, 2 tile, 3 cloth, 4 foil)", Float) = 0
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull (0 off: the page's doubleSided; 2 back: its single-sided skin)", Float) = 0
         _Metallic ("Metalness", Range(0, 1)) = 0
         _Roughness ("Roughness", Range(0, 1)) = 1
+        _OfficialRoughness ("Steel's roughness in the official look (probe-lite.js steel; negative: _Roughness)", Float) = -1
         _MainTex ("Tile albedo (A: lace mask)", 2D) = "white" {}
         _BumpMap ("Tile normal (A: second mask)", 2D) = "bump" {}
         _OrmTex ("Tile ORM", 2D) = "white" {}
@@ -34,12 +36,14 @@ Shader "Hacs/Showcase/Armour"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _LIGHT_COOKIES
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #define HACS_SKINNED
             #define HACS_INST_COLOR
             #define HACS_ARMOUR
+            #define HACS_FINISH
             #define HACS_PASS_FORWARD
             #include "HacsUrp.hlsl"
             #include "HacsArmourSurf.g.hlsl"
@@ -63,6 +67,7 @@ Shader "Hacs/Showcase/Armour"
             #define HACS_SKINNED
             #define HACS_INST_COLOR
             #define HACS_ARMOUR
+            #define HACS_FINISH
             #define HACS_PASS_SHADOW
             #include "HacsUrp.hlsl"
             ENDHLSL
@@ -82,6 +87,7 @@ Shader "Hacs/Showcase/Armour"
             #define HACS_SKINNED
             #define HACS_INST_COLOR
             #define HACS_ARMOUR
+            #define HACS_FINISH
             #define HACS_PASS_DEPTH
             #include "HacsUrp.hlsl"
             ENDHLSL
@@ -100,6 +106,7 @@ Shader "Hacs/Showcase/Armour"
             #define HACS_SKINNED
             #define HACS_INST_COLOR
             #define HACS_ARMOUR
+            #define HACS_FINISH
             #define HACS_PASS_NORMALS
             #include "HacsUrp.hlsl"
             ENDHLSL

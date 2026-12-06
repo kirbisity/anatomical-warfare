@@ -1,0 +1,5 @@
+mat shrub_02 shrub_02_diff_2k.jpg shrub_02_nor_gl_2k.jpg shrub_02_arm_2k.jpg
+mesh shrub_02_a.bytes shrub_02
+mesh shrub_02_b.bytes shrub_02
+mesh shrub_02_c.bytes shrub_02
+mesh shrub_02_d.bytes shrub_02

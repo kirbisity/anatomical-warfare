@@ -1,0 +1,2 @@
+mat tree_stump_01 tree_stump_01_diff_2k.jpg tree_stump_01_nor_gl_2k.jpg tree_stump_01_arm_2k.jpg
+mesh tree_stump_01_a.bytes tree_stump_01

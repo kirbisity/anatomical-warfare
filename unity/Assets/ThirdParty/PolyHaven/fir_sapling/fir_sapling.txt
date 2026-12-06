@@ -1,0 +1,5 @@
+mat fir_sapling_branches fir_sapling_branches_diff_2k.jpg fir_sapling_branches_nor_gl_2k.jpg fir_sapling_branches_arm_2k.jpg
+mat fir_sapling_twigs fir_sapling_twigs_diff_2k.jpg fir_sapling_twigs_nor_gl_2k.jpg fir_sapling_twigs_arm_2k.jpg
+mesh fir_sapling_a.bytes fir_sapling_branches,fir_sapling_twigs
+mesh fir_sapling_b.bytes fir_sapling_branches,fir_sapling_twigs
+mesh fir_sapling_c.bytes fir_sapling_branches,fir_sapling_twigs

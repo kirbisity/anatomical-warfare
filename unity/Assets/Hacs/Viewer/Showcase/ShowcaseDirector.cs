@@ -64,6 +64,12 @@ namespace Hacs.Viewer.Showcase
         private Volume _switchVolume;
         private Bloom _switchBloom;
         private MotionBlur _motionBlur;
+        // (F2: the profile's tone curve and its exposure, saturation and contrast over the look's own)
+        private Tonemapping _switchTone;
+        private ColorAdjustments _switchAdjust;
+        private ShowcaseVolumetric _volumetric;
+        private ShowcaseLeaves _leaves;
+        public ShowcaseLeaves Leaves => _leaves;
         private readonly System.Collections.Generic.List<Light> _torches = new System.Collections.Generic.List<Light>();
         private bool _ssaoBefore = true;
         private GameObject _flare;
@@ -73,6 +79,9 @@ namespace Hacs.Viewer.Showcase
         // The URP twins of the shaders the viewer's renderers find by name (ShaderLookup): held here so that a player build has them.
         [SerializeField] private Shader helmShader, armourShader, landShader, hiddenShader;
         [SerializeField] private Shader grassShader, crownsShader, trunksShader, rocksShader;
+        [SerializeField] private Shader volumetricShader, leafShader;
+        /// <summary>The volumetric light's and the leaves' shaders (F2), held so that a player build has them.</summary>
+        public void ConfigureAir(Shader volumetric, Shader leaf) { volumetricShader = volumetric; leafShader = leaf; }
         public void ConfigureShaders(Shader helm, Shader armour, Shader land, Shader hidden) { helmShader = helm; armourShader = armour; landShader = land; hiddenShader = hidden; }
         /// <summary>The open air's twins (slice F1: Hacs/Showcase/Land, Grass, Crowns, Trunks, Rocks, written out of the parity shaders by showcase-shaders.mjs).</summary>
         public void ConfigureOpenAir(Shader land, Shader grass, Shader crowns, Shader trunks, Shader rocks)
@@ -113,7 +122,9 @@ namespace Hacs.Viewer.Showcase
             if (at >= 0) QualitySettings.SetQualityLevel(at, true);
             if (pipeline != null) QualitySettings.renderPipeline = pipeline;
             ShaderLookup.Override = Resolve;
+            Retune();
             Hacs.Viewer.Env.Plants.PlantField.TreesCast = true;
+            _hacsLookBefore = Shader.GetGlobalFloat(Hacs.Viewer.Env.EnvGlobals.HacsLook);
             RenderPipelineManager.beginContextRendering += OnBeginRendering;
             viewer.Opened += OnOpened;
             viewer.AfterCameraPlaced = Place;
@@ -157,8 +168,13 @@ namespace Hacs.Viewer.Showcase
             // (a film camera's half-turn shutter: half the frame's motion; the camera's own, so a pan or a crane blurs and a cut's first frame does not)
             _motionBlur.intensity.Override(0.5f);
             _motionBlur.clamp.Override(0.06f);
+            _switchTone = switches.Add<Tonemapping>(true);
+            _switchAdjust = switches.Add<ColorAdjustments>(true);
             _switchVolume.sharedProfile = switches;
             _dust = new ShowcaseDust(transform);
+            _leaves = new ShowcaseLeaves(transform, leafShader != null ? leafShader : Shader.Find("Hacs/Showcase/Leaf"));
+            _volumetric = new ShowcaseVolumetric(volumetricShader != null ? volumetricShader : Shader.Find("Hacs/Showcase/Volumetric"));
+            RenderPipelineManager.beginCameraRendering += OnBeginCamera;
             ApplyLook();
         }
 
@@ -170,11 +186,23 @@ namespace Hacs.Viewer.Showcase
             if (!_begun) return;
             _begun = false;
             ShaderLookup.Override = null;
+            Shader.SetGlobalFloat(Hacs.Viewer.Env.EnvGlobals.HacsLook, _hacsLookBefore);
+            Shader.SetGlobalVector("_HacsAirTone", Vector4.zero);
             Hacs.Viewer.Env.Plants.PlantField.TreesCast = false;
             RenderPipelineManager.beginContextRendering -= OnBeginRendering;
+            RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
+            _volumetric?.Destroy(); _volumetric = null;
+            _leaves?.Destroy(); _leaves = null;
             if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion) feature.SetActive(true);
             _dust?.Destroy(); _dust = null;
+            if (_camps != null) { Hacs.Viewer.Showcase.Camps.SengokuCamps.Destroy(_camps); _camps = null; _campWind = null; }
             _sparks?.Destroy(); _sparks = null;
+            _forest?.Destroy(); _forest = null; _forestMade = "";
+            _gobo?.Destroy(); _gobo = null; if (sun != null) sun.cookie = null;
+            if (_urpOwn != null && QualitySettings.renderPipeline is UniversalRenderPipelineAsset own) { own.msaaSampleCount = _urpOwn.Value.Item1; own.shadowDistance = _urpOwn.Value.Item2; own.shadowCascadeCount = _urpOwn.Value.Item3; _urpOwn = null; }
+            if (_tuneVolume != null) { if (_tuneVolume.sharedProfile != null) DestroyImmediate(_tuneVolume.sharedProfile); DestroyImmediate(_tuneVolume.gameObject); _tuneVolume = null; }
+            BloodFx?.Destroy(); BloodFx = null;
+            ImpactFx?.Destroy(); ImpactFx = null;
             Cut = null;
             if (_fill != null) { if (Application.isPlaying) Destroy(_fill.gameObject); else DestroyImmediate(_fill.gameObject); _fill = null; }
             foreach (Light torch in _torches) if (torch != null) { if (Application.isPlaying) Destroy(torch.gameObject); else DestroyImmediate(torch.gameObject); }
@@ -221,8 +249,137 @@ namespace Hacs.Viewer.Showcase
 
         public void Tick() { if (_probeDue > 0) _probeDue--; }
 
+        // ---- the wood (F4)
+        /// <summary>The wood's values (the live loop's forest.*).</summary>
+        public ForestLook ForestLook = new ForestLook();
+        public ShowcaseForest Forest => _forest;
+        private ShowcaseForest _forest;
+        private ShowcaseGobo _gobo;
+        private (int, float, int)? _urpOwn;
+        private string _forestMade = "";
+        private string _profileGiven;
+        // (where the cut's cameras stand: the wood keeps its plants off them and out of their sight of the men)
+        private readonly System.Collections.Generic.List<Vector3> _clear = new System.Collections.Generic.List<Vector3>();
+        private Volume _tuneVolume;
+        /// <summary>The kept look's file (Looks/mist-look.json, beside the Volume profiles): the values the live loop arrived at.</summary>
+        public static string TuningFile => System.IO.Path.Combine(Application.dataPath, "Hacs/Viewer/Showcase/Looks/mist-look.json");
+
+        /// <summary>Read the kept values and, over them, <paramref name="over"/> (the live loop's look.json), and put them on: the profile, the wood, the look.</summary>
+        public void Retune(string over = null)
+        {
+            ShowcaseTuning.Clear();
+            if (System.IO.File.Exists(TuningFile)) ShowcaseTuning.Add(System.IO.File.ReadAllText(TuningFile));
+            ShowcaseTuning.Add(over);
+            // (each time from the profile as the caller gave it and the wood's own defaults: a value left out of the file is no longer in force)
+            _profileGiven ??= JsonUtility.ToJson(Profile);
+            JsonUtility.FromJsonOverwrite(_profileGiven, Profile);
+            ForestLook = new ForestLook();
+            ShowcaseTuning.Apply("profile", Profile);
+            ShowcaseTuning.Apply("forest", ForestLook);
+            ShowcaseLooks.Tune = (look, spec) => { if (look == ShowcaseLooks.Mist) ShowcaseTuning.Apply("look", spec); };
+            if (!_begun) return;
+            if (viewer != null && viewer.Source != null) StandForest(viewer);
+            ApplyLook();
+        }
+
+        /// <summary>Sekigahara's wood stood real (the profile's forest switch): built when the place opens or a value of it has changed, taken down for any other place.</summary>
+        private void StandForest(BattleViewer v)
+        {
+            var arena = v.Source?.Arena;
+            bool want = arena != null && arena.Place == "sengoku" && Profile.Forest && ShowcaseForest.Available;
+            string made = want ? JsonUtility.ToJson(ForestLook) + "|" + arena.HalfX + "|" + arena.HalfZ + "|" + _clear.Count : "";
+            if (made == _forestMade && (_forest != null) == want) return;
+            _forest?.Destroy(); _forest = null;
+            _forestMade = made;
+            if (!want) return;
+            Vector4 way = Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.SunDir);
+            _forest = new ShowcaseForest(transform, v, ForestLook, GroundAt, _clear, new Vector3(way.x, way.y, -way.z));
+            Debug.Log("[showcase] the wood: " + _forest.Trees + " trees, " + _forest.Plants + " plants under them, " + _forest.Tufts + " tufts of grass, " + _forest.Triangles + " triangles");
+        }
+
+        // the live loop's grade.Component.parameter values: Volume overrides over every other volume of the showcase
+        private void TuneGrade()
+        {
+            if (_tuneVolume == null)
+            {
+                var o = new GameObject("Showcase tuning") { hideFlags = HideFlags.DontSave };
+                o.transform.SetParent(transform, false);
+                _tuneVolume = o.AddComponent<Volume>();
+                _tuneVolume.isGlobal = true;
+                _tuneVolume.priority = 30;
+            }
+            if (_tuneVolume.sharedProfile != null) DestroyImmediate(_tuneVolume.sharedProfile);
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            profile.hideFlags = HideFlags.DontSave;
+            _tuneVolume.sharedProfile = profile;
+            const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.IgnoreCase;
+            foreach (var pair in ShowcaseTuning.Under("grade"))
+            {
+                string[] path = pair.Key.Split('.');
+                Type type = path.Length == 2 ? typeof(Bloom).Assembly.GetType("UnityEngine.Rendering.Universal." + path[0], false, true) : null;
+                System.Reflection.FieldInfo field = type?.GetField(path[1], any);
+                if (field == null) { if (!ShowcaseTuning.Unknown.Contains("grade." + pair.Key)) ShowcaseTuning.Unknown.Add("grade." + pair.Key); continue; }
+                if (!profile.TryGet(type, out VolumeComponent component)) component = profile.Add(type, false);
+                var parameter = field.GetValue(component) as VolumeParameter;
+                System.Reflection.PropertyInfo value = null;
+                for (Type t = parameter?.GetType(); t != null && value == null; t = t.BaseType) value = t.GetProperty("value", any | System.Reflection.BindingFlags.DeclaredOnly);
+                object converted = value != null ? ShowcaseTuning.Convert(pair.Value, value.PropertyType) : null;
+                if (converted == null) { if (!ShowcaseTuning.Unknown.Contains("grade." + pair.Key)) ShowcaseTuning.Unknown.Add("grade." + pair.Key); continue; }
+                value.SetValue(parameter, converted);
+                parameter.overrideState = true;
+            }
+        }
+
+        private GameObject _camps;
+        private string _campTint = "";
+        private readonly System.Collections.Generic.Dictionary<Material, Color> _campOwn = new System.Collections.Generic.Dictionary<Material, Color>();
+        // the camps' colours as the wood's light wants them (F4: the dyes times CampGain; F5: the bamboo weathered, Profile.Bamboo, and the cloth letting the light
+        // behind it through, Profile.ClothThrough: a banner seen from its shaded side glows with its own dye, it does not go black)
+        private void TintCamps()
+        {
+            if (_camps == null) return;
+            string tint = Profile.CampGain + "|" + Profile.Bamboo + "|" + Profile.ClothThrough;
+            if (tint == _campTint) return;
+            _campTint = tint;
+            foreach (Renderer r in _camps.GetComponentsInChildren<Renderer>())
+                foreach (Material m in r.sharedMaterials)
+                {
+                    if (m == null || !m.HasProperty("_BaseColor")) continue;
+                    if (!_campOwn.TryGetValue(m, out Color own)) _campOwn[m] = own = m.GetColor("_BaseColor");
+                    bool cloth = m.name.Contains("curtain") || m.name.Contains("banner") || m.name.Contains("loops");
+                    bool cane = m.name.Contains("bamboo");
+                    Color by = cane ? Profile.Bamboo * Profile.CampGain : Color.white * Profile.CampGain;
+                    m.SetColor("_BaseColor", new Color(own.r * by.r, own.g * by.g, own.b * by.b, own.a));
+                    if (cane) m.SetFloat("_Smoothness", 0.38f * Mathf.Clamp01(Profile.Bamboo.a));
+                    if (cloth && m.HasProperty("_EmissionColor"))
+                    {
+                        float through = Profile.ClothThrough;
+                        m.SetTexture("_EmissionMap", m.GetTexture("_BaseMap"));
+                        m.SetColor("_EmissionColor", new Color(through, through, through, 1f));
+                        if (through > 0f) m.EnableKeyword("_EMISSION"); else m.DisableKeyword("_EMISSION");
+                        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+                    }
+                }
+        }
+        private Hacs.Viewer.Showcase.Camps.CampWind _campWind;
+
+        /// <summary>Sekigahara's camps (slice P1): stood round the sengoku's floor when that place opens, taken down for any other. Their cloth blows on the fight's clock.</summary>
+        private void StandCamps(BattleViewer v)
+        {
+            if (_camps != null) { Hacs.Viewer.Showcase.Camps.SengokuCamps.Destroy(_camps); _camps = null; _campWind = null; }
+            var arena = v.Source?.Arena;
+            if (arena == null || arena.Place != "sengoku" || !Profile.Camps) return;
+            _camps = Hacs.Viewer.Showcase.Camps.SengokuCamps.Stand(transform, arena.HalfX, arena.HalfZ, Resolve, 1f);
+            _campWind = _camps != null ? _camps.GetComponent<Hacs.Viewer.Showcase.Camps.CampWind>() : null;
+            if (_campWind != null) _campWind.Own = false;
+            _campTint = ""; _campOwn.Clear();
+            TintCamps();
+        }
+
         private void OnOpened(BattleViewer v)
         {
+            StandCamps(v);
+            StandForest(v);
             ApplyLook();
             _snapShot = true;
         }
@@ -241,7 +398,7 @@ namespace Hacs.Viewer.Showcase
             sun.color = l.SunColour;
             sun.intensity = l.SunIntensity;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = l.ShadowStrength;
+            sun.shadowStrength = Mathf.Clamp01(l.ShadowStrength * Profile.ShadowDensity);
             sun.shadowBias = 0.02f;
             sun.shadowNormalBias = 0.5f;
             sun.transform.rotation = Quaternion.Euler(l.SunElevation, l.SunAzimuth, 0f);
@@ -250,15 +407,27 @@ namespace Hacs.Viewer.Showcase
                 // the open air's own sun (the place's day, EnvRig: uEnvSunDir in the JS's axes), the one the land's near map baked its shade and the trees' shadows for,
                 // so that the cascades' shadows and the map's lie the same way
                 Vector4 way = Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.SunDir);
-                if (way.y > 0.01f) sun.transform.rotation = Quaternion.LookRotation(-new Vector3(way.x, way.y, -way.z));
+                if (way.y > 0.01f)
+                {
+                    var toward = new Vector3(way.x, way.y, -way.z).normalized;
+                    if (l.SunLift != 0f)
+                    {
+                        float rise = Mathf.Clamp(Mathf.Asin(toward.y) * Mathf.Rad2Deg + l.SunLift, 2f, 85f) * Mathf.Deg2Rad;
+                        var flat = new Vector3(toward.x, 0, toward.z).normalized;
+                        toward = flat * Mathf.Cos(rise) + Vector3.up * Mathf.Sin(rise);
+                    }
+                    sun.transform.rotation = Quaternion.LookRotation(-toward);
+                }
             }
+            _gobo ??= new ShowcaseGobo();
+            _gobo.Apply(sun, _forest != null ? l.GoboSize : 0f, l.GoboLit, l.GoboShade, l.GoboSoft, l.GoboSeed, Vector2.zero, l.GoboHero);
             _sunIntensity = l.SunIntensity;
             RenderSettings.sun = sun;
 
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = l.AmbientSky;
-            RenderSettings.ambientEquatorColor = l.AmbientEquator;
-            RenderSettings.ambientGroundColor = l.AmbientGround;
+            // (F2: the sky's fill on the shade, the profile's: the A/B found the showcase's shade near black where the page's reads.
+            // F3: the look's three colours until the fight's probe has given its own: ApplyAmbient)
+            _ambientHave = false;
+            ApplyAmbient();
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = l.FogColour;
@@ -267,6 +436,16 @@ namespace Hacs.Viewer.Showcase
             RenderSettings.reflectionIntensity = 1f;
 
             if (_look < skyboxes.Length && skyboxes[_look] != null) RenderSettings.skybox = skyboxes[_look];
+            if (_forest != null && _forest.Sky != null) { _forest.Retune(ForestLook); RenderSettings.skybox = _forest.Sky; }
+            // (F3: the mist's sky reads its light from these: the camera's sky and the probe's are one)
+            Vector3 toSun = -sun.transform.forward;
+            Shader.SetGlobalVector("_HacsSkyZenith", l.SkyZenith);
+            Shader.SetGlobalVector("_HacsSkyHorizon", l.SkyHorizon);
+            Shader.SetGlobalVector("_HacsSkyGlow", new Vector4(l.SkyGlow.r, l.SkyGlow.g, l.SkyGlow.b, Mathf.Max(1f, l.SkyGlowTight)));
+            Shader.SetGlobalVector("_HacsSkySunDir", new Vector4(toSun.x, toSun.y, toSun.z, l.SkyCloud));
+            Shader.SetGlobalVector("_HacsAirTone", l.AirTone);
+            _ambientHave = false;
+            _probeAge = 1 << 20;
             viewer.ViewCamera.clearFlags = CameraClearFlags.Skybox;
             viewer.ViewCamera.backgroundColor = l.FogColour;
 
@@ -282,15 +461,170 @@ namespace Hacs.Viewer.Showcase
             }
         }
 
+        // ---- the fight's probe (F3): the steel's mirror and the ambient light, taken where the men stand
+
+        private int _probeAge = 1 << 20, _probeRead = -1;
+        private Vector3 _probeAt;
+        private bool _ambientHave;
+        private SphericalHarmonicsL2 _ambient, _ambientWant;
+        private readonly Color[][] _probeFaces = new Color[6][];
+        private int _probeFacesIn, _probeTake;
+        /// <summary>The captures and the clip wait for the probe's picture (so a frame's light does not depend on when the GPU answered); a playing scene does not.</summary>
+        public bool ProbeSync;
+        /// <summary>The ambient light the probe last gave, looking up, down and toward the sun (for the reports and the tests).</summary>
+        public (Color up, Color down, Color sunward) AmbientSeen { get; private set; }
+
+        /// <summary>
+        /// Stand the reflection probe at the fight (above the men's heads, so they are small in it), take it again every <see cref="ShowcaseProfile.ProbeEvery"/> frames or
+        /// when the fight has moved 2 m, and make its picture the ambient light: the nine spherical harmonics of its cube, as a light probe is, eased in.
+        /// </summary>
+        private void FollowProbe(Vector3 centre)
+        {
+            if (probe == null) return;
+            if (!Profile.Probes)
+            {
+                RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+                if (_ambientHave) { _ambientHave = false; ApplyAmbient(); }
+                return;
+            }
+            _probeAge++;
+            var want = new Vector3(centre.x, GroundAt(centre) + 2.5f, centre.z);
+            if (_probeAge >= Mathf.Max(4f, Profile.ProbeEvery) || (want - _probeAt).sqrMagnitude > 4f)
+            {
+                probe.transform.position = want;
+                _probeAt = want;
+                probe.intensity = Profile.Reflection;
+                probe.RenderProbe();
+                _probeAge = 0;
+                _probeRead = 2;
+            }
+            if (_probeRead > 0 && --_probeRead == 0)
+            {
+                // (the men, their kit and the plants are drawn instanced, Graphics.DrawMeshInstanced, and an instanced draw is given no reflection probe of its own:
+                // it mirrored the scene's default, the bare sky, from every side and from below, which lit the plate flat white. The fight's probe is that default now.)
+                if (probe.realtimeTexture != null)
+                {
+                    RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+                    RenderSettings.customReflectionTexture = probe.realtimeTexture;
+                    RenderSettings.reflectionIntensity = Profile.Reflection;
+                }
+                ReadProbe();
+            }
+            if (_ambientHave)
+            {
+                // (eased: a take that differs, a man having stepped into a shaft, does not step the light)
+                float ease = ProbeSync ? 1f : 0.08f;
+                for (int c = 0; c < 3; c++) for (int k = 0; k < 9; k++) _ambient[c, k] = Mathf.Lerp(_ambient[c, k], _ambientWant[c, k], ease);
+                ApplyAmbient();
+            }
+        }
+
+        private void ApplyAmbient()
+        {
+            ShowcaseLook l = ShowcaseLooks.Spec(_look);
+            if (!_ambientHave || !Profile.Probes)
+            {
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+                RenderSettings.ambientSkyColor = l.AmbientSky * Profile.AmbientFill;
+                RenderSettings.ambientEquatorColor = l.AmbientEquator * Profile.AmbientFill;
+                RenderSettings.ambientGroundColor = l.AmbientGround * Profile.AmbientFill;
+                return;
+            }
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Custom;
+            RenderSettings.ambientProbe = _ambient * Profile.AmbientFill;
+        }
+
+        private void ReadProbe()
+        {
+            Texture cube = probe.realtimeTexture;
+            if (cube == null) return;
+            // a small level of the cube is enough for nine harmonics (16 texels a side)
+            int level = 0, size = cube.width;
+            while (size > 16 && level < cube.mipmapCount - 1) { level++; size >>= 1; }
+            int take = ++_probeTake, side = size;
+            _probeFacesIn = 0;
+            for (int f = 0; f < 6; f++)
+            {
+                int face = f;
+                AsyncGPUReadback.Request(cube, level, 0, side, 0, side, face, 1, TextureFormat.RGBAFloat, request =>
+                {
+                    if (request.hasError || take != _probeTake) return;
+                    var data = request.GetData<Color>();
+                    if (_probeFaces[face] == null || _probeFaces[face].Length != data.Length) _probeFaces[face] = new Color[data.Length];
+                    data.CopyTo(_probeFaces[face]);
+                    if (++_probeFacesIn == 6) HarmonicsOf(side);
+                });
+            }
+            if (ProbeSync) AsyncGPUReadback.WaitAllRequests();
+        }
+
+        /// <summary>The way a texel of a cube's face looks (Unity's cube: +X, -X, +Y, -Y, +Z, -Z; u to the right and v down the face's picture, each -1 to 1).</summary>
+        public static Vector3 CubeWay(int face, float u, float v)
+        {
+            switch (face)
+            {
+                case 0: return new Vector3(1, -v, -u);
+                case 1: return new Vector3(-1, -v, u);
+                case 2: return new Vector3(u, 1, v);
+                case 3: return new Vector3(u, -1, -v);
+                case 4: return new Vector3(u, -v, 1);
+                default: return new Vector3(-u, -v, -1);
+            }
+        }
+
+        // the cube's light as nine harmonics: each texel a far light of its radiance x its solid angle (over pi: Unity's harmonics give irradiance over pi)
+        private void HarmonicsOf(int side)
+        {
+            var sh = new SphericalHarmonicsL2();
+            for (int face = 0; face < 6; face++)
+            {
+                Color[] texels = _probeFaces[face];
+                for (int y = 0; y < side; y++)
+                    for (int x = 0; x < side; x++)
+                    {
+                        float u = (x + 0.5f) / side * 2f - 1f, v = (y + 0.5f) / side * 2f - 1f;
+                        float solid = 4f / (side * side) / Mathf.Pow(1f + u * u + v * v, 1.5f);
+                        Color c = texels[y * side + x];
+                        // (a texel of the sun's own disc would swamp the nine: the sun is the direct light's already)
+                        float most = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
+                        if (most > 4f) c *= 4f / most;
+                        sh.AddDirectionalLight(CubeWay(face, u, v).normalized, new Color(c.r, c.g, c.b, 1f), solid / Mathf.PI);
+                    }
+            }
+            _ambientWant = sh;
+            if (!_ambientHave) { _ambient = sh; _ambientHave = true; }
+            var ways = new[] { Vector3.up, Vector3.down, sun != null ? -sun.transform.forward : Vector3.forward };
+            var seen = new Color[3];
+            sh.Evaluate(ways, seen);
+            AmbientSeen = (seen[0], seen[1], seen[2]);
+        }
+
         /// <summary>An open-air place is standing (the field, Sarhu: the official air's rig is on, uEnvOn).</summary>
         public static bool OpenAir => Shader.GetGlobalFloat(Hacs.Viewer.Env.EnvGlobals.On) > 0.5f;
 
         private float _sunIntensity = 1f;
+        private float _hacsLookBefore;
+        private float _exposureBase, _meter;
+
+        /// <summary>The camera's metering (F3): looking into the sun the lens is stopped down, away from it opened up, eased as a man's eye is (a cut's first frame: at once).</summary>
+        private void Meter(Camera camera, bool snap)
+        {
+            if (_switchAdjust == null || sun == null) return;
+            Vector3 view = Flat(camera.transform.forward), toSun = Flat(-sun.transform.forward);
+            float into = view.sqrMagnitude > 1e-6f && toSun.sqrMagnitude > 1e-6f ? Vector3.Dot(view.normalized, toSun.normalized) : 0f;
+            float want = Mathf.Min(Profile.AdaptUp, -into * Profile.Adapt) * (OpenAir ? 1f : 0f);
+            _meter = snap ? want : Mathf.Lerp(_meter, want, 0.06f);
+            _switchAdjust.postExposure.Override(_exposureBase + _meter);
+            // (the sun's glint is drawn at the sun: far along its way from the camera. Parented to the sun's object alone it sat at the world's middle, the pale disc of F1 and F2)
+            if (_flare != null) _flare.transform.position = camera.transform.position - sun.transform.forward * 1500f;
+        }
 
         // (the open air's rig sets the scene's sun to the air's power each frame, EnvRig.Update, after the camera is placed: the look's is put back before the frame renders)
         private void OnBeginRendering(ScriptableRenderContext context, System.Collections.Generic.List<Camera> cameras)
         {
             if (sun != null && _begun) sun.intensity = _sunIntensity;
+            // (F3: the steel the official look's, polished: the armour and helmets read it)
+            if (_begun) Shader.SetGlobalFloat(Hacs.Viewer.Env.EnvGlobals.HacsLook, Profile.Polished ? 1f : _hacsLookBefore);
         }
 
         // ---- what URP adds
@@ -299,11 +633,25 @@ namespace Hacs.Viewer.Showcase
         public void ApplyProfile()
         {
             ShowcaseProfile p = Profile;
+            TintCamps();
             Shader.SetGlobalFloat("_HacsSss", p.Subsurface ? 1f : 0f);
             Shader.SetGlobalFloat("_HacsSweat", p.Sweat ? 1f : 0f);
             Shader.SetGlobalFloat("_HacsClearCoat", p.ClearCoat ? 1f : 0f);
+            if (QualitySettings.renderPipeline is UniversalRenderPipelineAsset urp)
+            {
+                _urpOwn ??= (urp.msaaSampleCount, urp.shadowDistance, urp.shadowCascadeCount);
+                urp.msaaSampleCount = p.Msaa > 0 ? p.Msaa : _urpOwn.Value.Item1;
+                urp.shadowDistance = p.ShadowReach > 0 ? p.ShadowReach : _urpOwn.Value.Item2;
+                urp.shadowCascadeCount = p.Cascades > 0 ? p.Cascades : _urpOwn.Value.Item3;
+            }
+            Shader.SetGlobalVector("_HacsSteel", p.Steel);
+            Shader.SetGlobalVector("_HacsGilt", new Vector4(p.Gilt.r, p.Gilt.g, p.Gilt.b, p.Gilt.a));
+            Shader.SetGlobalVector("_HacsLacquer", p.Lacquer);
             if (sun != null) sun.shadows = p.SoftShadows ? LightShadows.Soft : LightShadows.Hard;
-            if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion) feature.SetActive(p.Ssao);
+            if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion ssao) { feature.SetActive(p.Ssao); SetAo(ssao, p.Ao); }
+            ApplyGrade();
+            if (_leaves != null) _leaves.On = p.Leaves;
+            ShowcaseLeaves.Gain = p.LeafGain;
             if (_switchBloom != null) _switchBloom.active = !p.Bloom;     // (this volume's bloom only exists to turn the look's down to nothing)
             if (_motionBlur != null) _motionBlur.active = p.MotionBlur;
             if (_dust != null) _dust.On = p.Dust;
@@ -330,12 +678,65 @@ namespace Hacs.Viewer.Showcase
             if (_flare != null) _flare.SetActive(p.Flare && l.SunElevation < 40f && l.Torches == 0);
         }
 
+        // SSAO's intensity (URP keeps its settings internal: set by reflection, as the builder sets the asset's)
+        private static System.Reflection.FieldInfo _aoSettings, _aoIntensity;
+        private static void SetAo(ScreenSpaceAmbientOcclusion ssao, float intensity)
+        {
+            const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+            _aoSettings ??= typeof(ScreenSpaceAmbientOcclusion).GetField("m_Settings", any);
+            object settings = _aoSettings?.GetValue(ssao);
+            if (settings == null) return;
+            _aoIntensity ??= settings.GetType().GetField("Intensity", any);
+            _aoIntensity?.SetValue(settings, intensity);
+        }
+
+        /// <summary>The profile's tone curve, and its exposure, saturation and contrast added to the look's grade (F2).</summary>
+        private void ApplyGrade()
+        {
+            if (_switchTone == null || _switchAdjust == null) return;
+            _switchTone.mode.Override(Profile.NeutralTone ? TonemappingMode.Neutral : TonemappingMode.ACES);
+            float exposure = 0, saturation = 0, contrast = 0;
+            Color filter = Color.white;
+            if (_look < lookProfiles.Length && lookProfiles[_look] != null && lookProfiles[_look].TryGet(out ColorAdjustments own))
+            {
+                exposure = own.postExposure.value; saturation = own.saturation.value; contrast = own.contrast.value; filter = own.colorFilter.value;
+            }
+            _exposureBase = exposure + Profile.Exposure;
+            _switchAdjust.postExposure.Override(_exposureBase + _meter);
+            _switchAdjust.saturation.Override(Mathf.Clamp(saturation + Profile.Saturation, -100f, 100f));
+            _switchAdjust.contrast.Override(Mathf.Clamp(contrast + Profile.Contrast, -100f, 100f));
+            _switchAdjust.colorFilter.Override(filter);
+            TuneGrade();
+        }
+
+        // (F2: the volumetric light put in the view camera's frame, its air the look's, lit by this frame's sun)
+        private void OnBeginCamera(ScriptableRenderContext context, Camera camera)
+        {
+            if (!_begun || viewer == null || camera != viewer.ViewCamera || _volumetric == null || !_volumetric.Ready || !Profile.Volumetric) return;
+            ShowcaseLook l = ShowcaseLooks.Spec(_look);
+            ShowcaseAir air = l.Air;
+            if (air.Extinction <= 0) return;
+            if (OpenAir)
+            {
+                // the place's own haze (the env's uEnvHaze: its green light's extinction at the ground, w one over its height), times the look's share of it
+                Vector4 haze = Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.Haze);
+                air.Extinction *= haze.y;
+                if (haze.w > 1e-5f) air.Height = 1f / haze.w;
+            }
+            // (air too thin to see a shaft in over the march: not drawn)
+            if (air.Extinction * air.Reach < 0.02f) return;
+            // (F4: the mist's own light in the shade is the look's fog colour, as the eye sees it: linear here)
+            Color sky = l.FogColour.linear;
+            _volumetric.Set(air, sun, sky, GroundAt(camera.transform.position), Profile.VolumetricStrength);
+            _volumetric.Enqueue(camera);
+        }
+
         private void EnsureFlare()
         {
             if (_flare != null || sun == null) return;
             var data = ScriptableObject.CreateInstance<LensFlareDataSRP>();
             data.hideFlags = HideFlags.DontSave;
-            // a glint, not a disc (slice F1): a small hot core with six thin rays falling off fast, and two faint small ghosts across the frame
+            // a glint, not a disc (slice F1): a small hot core with six thin rays falling off fast, (F1 had two faint ghosts across the frame; F2 dropped them)
             const int size = 128;
             var star = new Texture2D(size, size, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp };
             var ghostDot = new Texture2D(32, 32, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp };
@@ -360,8 +761,8 @@ namespace Hacs.Viewer.Showcase
                 }
             ghostDot.Apply();
             var glint = new LensFlareDataElementSRP { lensFlareTexture = star, localIntensity = 1.1f, uniformScale = 0.42f, blendMode = SRPLensFlareBlendMode.Additive, tint = new Color(1f, 0.88f, 0.7f), allowMultipleElement = false, position = 0f, rotation = 12f };
-            var ghosts = new LensFlareDataElementSRP { lensFlareTexture = ghostDot, localIntensity = 0.06f, uniformScale = 0.07f, blendMode = SRPLensFlareBlendMode.Additive, tint = new Color(1f, 0.72f, 0.5f), allowMultipleElement = true, count = 2, position = 0.7f, lengthSpread = 0.9f, distribution = SRPLensFlareDistribution.Uniform };
-            data.elements = new[] { glint, ghosts };
+            // (F2: the glint alone: the ghosts read as a pale disc lying on the ground in the wood's shots)
+            data.elements = new[] { glint };
             _flare = new GameObject("Showcase lens flare") { hideFlags = HideFlags.DontSave };
             _flare.transform.SetParent(sun.transform, false);
             var flare = _flare.AddComponent<LensFlareComponentSRP>();
@@ -395,9 +796,22 @@ namespace Hacs.Viewer.Showcase
                 bool open = OpenAir;
                 _dust.Seeds = open;
                 _dust.Colour = open ? new Color(0.50f, 0.42f, 0.30f, 0.42f) : new Color(0.66f, 0.58f, 0.44f, 0.5f);
+                // (F2: wet ground raises no dust: the env's wetness, uEnvWet.x, the mist's 0.35 in Sekigahara's wood)
+                _dust.On = Profile.Dust && !(open && Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.Wet).x > 0.2f);
             }
             _dust?.Update(v);
+            _leaves?.Update(v, v.ViewCamera, GroundAt);
+            _forest?.Draw(v.Playback.Time, ForestLook);
             _sparks?.Update(v.Playback.Time, v.Drawn);
+            if (_campWind != null) _campWind.Step(v.Playback.Time);
+            if (v.Drawn != null)
+            {
+                Vector3 among = Vector3.zero; int men = 0;
+                for (int i = 0; i < v.Drawn.FighterCount; i++) if (FrameFlags.State(v.Drawn.Flags[i]) != FrameFlags.Out) { among += v.Drawn.Particle(i, P.Pelvis); men++; }
+                if (men > 0) FollowProbe(among / men);
+            }
+            // (FX-B: the blood and the marks of harm, from the record and its wounds file)
+            (BloodFx ??= new global::Hacs.Viewer.Showcase.Blood.ShowcaseBlood(transform)).Update(v.Source, v.Playback.Time, v.ViewCamera);
             if (_torches.Count > 0 && v.Drawn != null)
             {
                 Vector3 c = Vector3.zero; int n = 0;
@@ -405,7 +819,8 @@ namespace Hacs.Viewer.Showcase
                 for (int i = 0; i < f.FighterCount; i++) if (FrameFlags.State(f.Flags[i]) != FrameFlags.Out) { c += f.Particle(i, P.Pelvis); n++; }
                 if (n > 0) { c /= n; float reach = 0; for (int i = 0; i < f.FighterCount; i++) if (FrameFlags.State(f.Flags[i]) != FrameFlags.Out) reach = Mathf.Max(reach, Flat(f.Particle(i, P.Pelvis) - c).magnitude); PlaceTorches(new Vector3(c.x, 0, c.z), Mathf.Clamp(reach + 3.2f, 4f, 9f)); }
             }
-            if (Cut != null) { PlaceCut(v); return; }
+            if (Cut != null) { PlaceCut(v); Meter(v.ViewCamera, Cut.Camera(CutTime, 1f / 30f).First); return; }
+            Meter(v.ViewCamera, _snapShot);
             if (_shot == ShotKind.Orbit) return;
             FrameBuffer frame = v.Drawn;
             IFrameSource source = v.Source;
@@ -525,17 +940,25 @@ namespace Hacs.Viewer.Showcase
         public float CutTime;
         public ShowcaseSparks Sparks => _sparks;
         private ShowcaseSparks _sparks;
+        /// <summary>FX-B: the blood (Fx/Blood/ShowcaseBlood.cs); its On off draws none.</summary>
+        public global::Hacs.Viewer.Showcase.Blood.ShowcaseBlood BloodFx { get; private set; }
+        /// <summary>FX-A: the impacts (Fx/Impact/ImpactFx.cs), made with the cut.</summary>
+        public global::Hacs.Viewer.Showcase.Fx.ImpactFx ImpactFx { get; private set; }
         private Light _fill;
 
         /// <summary>Plan the cut of the fight open (its cameras on the sun's side, kept off the ground and inside the floor's rail) and show it; null takes it off.</summary>
         public ShowcaseCut BeginCut(float clipSeconds = 21f)
         {
             if (viewer == null || viewer.Source == null) return null;
-            ShowcaseCut cut = ShowcaseCut.Plan(viewer.Source, -sun.transform.forward, clipSeconds);
+            // (F2: in the wood in mist the cut opens into the sun, as the video does)
+            ShowcaseCut cut = ShowcaseCut.Plan(viewer.Source, -sun.transform.forward, clipSeconds, _look == ShowcaseLooks.Mist);
             cut.Ground = GroundAt;
             cut.HalfX = viewer.Source.Arena.HalfX;
             cut.HalfZ = viewer.Source.Arena.HalfZ;
             SetCut(cut);
+            _clear.Clear();
+            for (float t = 0; t < cut.ClipSeconds; t += 0.2f) _clear.Add(cut.Camera(t, 1f / 30f).Eye);
+            StandForest(viewer);
             return cut;
         }
 
@@ -557,6 +980,8 @@ namespace Hacs.Viewer.Showcase
                 _fill.shadows = LightShadows.None;
             }
             _fill.enabled = false;
+            // (FX-A: the sparks, the dust and mud and the hit feel of this cut, from the record)
+            ImpactFx?.Destroy(); ImpactFx = cut != null && Viewer != null && Viewer.Source != null ? global::Hacs.Viewer.Showcase.Fx.ImpactFx.Attach(this, cut) : null;
             if (cut == null && _motionBlur != null) _motionBlur.active = Profile.MotionBlur;
         }
 
@@ -571,7 +996,7 @@ namespace Hacs.Viewer.Showcase
             if (_dof != null)
             {
                 _dof.focusDistance.Override(c.Focus);
-                _dof.aperture.Override(c.Aperture);
+                _dof.aperture.Override(Mathf.Clamp(c.Aperture * Profile.DofStop, 1f, 32f));
                 _dof.focalLength.Override(c.Focal);
                 _dofVolume.weight = Profile.Dof ? 1f : 0f;
             }
@@ -581,8 +1006,10 @@ namespace Hacs.Viewer.Showcase
             if (_fill != null)
             {
                 _fill.enabled = c.Fill;
+                _fill.intensity = Profile.Fill;
                 _fill.transform.position = c.Eye + t.up * 0.35f + t.right * 0.6f;
             }
+            if (ImpactFx != null) { ImpactFx.Update(v.Playback.Time, v.Drawn); ImpactFx.ApplyFeel(camera, c); }
         }
 
         /// <summary>The ground's height (m) at a Unity position: the open air's near map (its r: height, the JS's x and z over its span), 0 elsewhere.</summary>

@@ -16,7 +16,7 @@ namespace Hacs.Viewer.Showcase.Editor
     /// (PNG, the clip's own frames) and the same six in the parity official look (the Battle scene, the same fight time and the same camera) for comparison. A graphics device is
     /// needed (no -nographics); it exits the editor itself.
     ///   Unity.exe -batchmode -projectPath unity -executeMethod Hacs.Viewer.Showcase.Editor.ShowcaseClip.Record -clipOut DIR
-    ///       [-fight duel-field] [-alias duel] [-size 1920x1080] [-fps 30] [-mbps 24] [-name flagship] [-seconds 21] [-off name,name] [-noParity 1] [-noStills 1] [-stillsOnly 1]
+    ///       [-fight duel-field] [-size 1920x1080] [-fps 30] [-mbps 24] [-name flagship] [-seconds 21] [-off name,name] [-set name=value,name=value] [-noParity 1] [-noStills 1] [-stillsOnly 1]
     /// A phone's copy (under 25 MB): -size 1280x720 -mbps 8 -name flagship-phone -noStills 1.
     /// The bench of the same scene, live (no recording): ShowcaseClip.Bench [-benchFrames N] (draw and render ms a frame, the cut's cameras, at -size).
     /// </summary>
@@ -25,7 +25,7 @@ namespace Hacs.Viewer.Showcase.Editor
         private const string Replays = "Assets/Hacs/Viewer/Replays/";
         private const string BattleScene = "Assets/Hacs/Viewer/Battle.unity";
 
-        private struct Still { public string Name; public float Time; }
+        internal struct Still { public string Name; public float Time; }
 
         public static void Record()
         {
@@ -49,7 +49,8 @@ namespace Hacs.Viewer.Showcase.Editor
             UnityEngine.Random.InitState(1234);
             viewer.Open(Source());
             viewer.Playback.Playing = false;
-            director.SetLook(ShowcaseLooks.GoldenHour);
+            director.SetLook(ShowcaseLooks.ForPlace(viewer.Source?.Arena?.Place));
+            director.ProbeSync = true;
             ShowcaseCut cut = director.BeginCut(seconds);
             Debug.Log("[clip] " + cut.Describe());
             List<Still> stills = withStills ? StillsOf(cut) : new List<Still>();
@@ -67,6 +68,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 encoder = new MediaEncoder(clipPath, video);
             }
             int k = -3, still = 0;
+            var shotsJson = new List<string>();
             var watch = Stopwatch.StartNew();
             int stage = 0;
             ShowcaseCapture.RunPerTick(() =>
@@ -80,13 +82,13 @@ namespace Hacs.Viewer.Showcase.Editor
                         Draw(viewer, director, cut, 0f);
                         director.Tick();
                         k++;
-                        if (k == 0) { director.Dust?.Clear(); director.Sparks?.Clear(); }
+                        if (k == 0) { director.Dust?.Clear(); director.Sparks?.Clear(); director.Leaves?.Clear(); }
                         return true;
                     }
                     if (k >= total || (stillsOnly && still >= stills.Count))
                     {
                         encoder?.Dispose();
-                        Debug.Log("[clip] " + (stillsOnly ? "stills only" : clipPath + ": " + total + " frames at " + fps + " fps, " + (total / (float)fps).ToString("0.00") + " s, " + width + "x" + height) + " in " + watch.Elapsed.TotalSeconds.ToString("0") + " s; sparks struck " + (director.Sparks?.Struck ?? 0) + ", dust " + (director.Dust?.Emitted ?? 0));
+                        Debug.Log("[clip] " + (stillsOnly ? "stills only" : clipPath + ": " + total + " frames at " + fps + " fps, " + (total / (float)fps).ToString("0.00") + " s, " + width + "x" + height) + " in " + watch.Elapsed.TotalSeconds.ToString("0") + " s; sparks struck " + (director.Sparks?.Struck ?? 0) + ", dust " + (director.Dust?.Emitted ?? 0) + ", leaves and motes " + (director.Leaves?.Emitted ?? 0));
                         viewer.ViewCamera.targetTexture = null;
                         director.SetCut(null);
                         director.End();
@@ -107,6 +109,10 @@ namespace Hacs.Viewer.Showcase.Editor
                         File.WriteAllBytes(path, frame.EncodeToPNG());
                         CutCamera c = cut.Camera(t, 1f / fps);
                         Debug.Log("[clip] still " + path + " at clip " + t.ToString("0.00") + " s, fight " + cut.FightAt(t).ToString("0.00") + " s, " + c.Kind + " eye " + c.Eye + " aim " + c.Aim);
+                        shotsJson.Add(ShotJson(stills[still].Name, t, cut.FightAt(t), c));
+                        var seen = director.AmbientSeen;
+                        Debug.Log("[clip] ambient from the probe: up " + seen.up + " down " + seen.down + " sunward " + seen.sunward);
+                        if (still == stills.Count - 1) File.WriteAllText(Path.Combine(outDir, "shots.json"), "[\n " + string.Join(",\n ", shotsJson) + "\n]\n");
                         still++;
                     }
                     k++;
@@ -131,10 +137,16 @@ namespace Hacs.Viewer.Showcase.Editor
         private static IFrameSource Source()
         {
             string fight = ShowcaseCapture.Argument("-fight") ?? "duel-field";
-            string alias = ShowcaseCapture.Argument("-alias") ?? (fight == "duel-field" ? "duel" : null);
             var asset = AssetDatabase.LoadAssetAtPath<TextAsset>(Replays + fight + ".bytes") ?? throw new FileNotFoundException("no replay " + fight);
-            IFrameSource source = RecordedJsFrames.FromBytes(asset.bytes);
-            return alias != null ? new ShowcaseAliasSource(source, alias) : source;
+            return RecordedJsFrames.FromBytes(asset.bytes);
+        }
+
+        /// <summary>A still's camera as the web reference reads it (Tools~/webshots.mjs --shots): its name, clip and fight seconds, eye and aim (Unity axes), vertical lens.</summary>
+        private static string ShotJson(string name, float clip, float fight, CutCamera c)
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            string V(Vector3 v) => "[" + v.x.ToString("R", inv) + "," + v.y.ToString("R", inv) + "," + v.z.ToString("R", inv) + "]";
+            return "{\"name\":\"" + name + "\",\"clip\":" + clip.ToString("R", inv) + ",\"fight\":" + fight.ToString("R", inv) + ",\"kind\":\"" + c.Kind + "\",\"eye\":" + V(c.Eye) + ",\"aim\":" + V(c.Aim) + ",\"fov\":" + c.Fov.ToString("R", inv) + "}";
         }
 
         private static (int, int) Size()
@@ -153,7 +165,7 @@ namespace Hacs.Viewer.Showcase.Editor
         }
 
         /// <summary>Six stills of the clip: a frame of each shot but the second over-the-shoulder, at its moment (a tenth of a second after it: the sparks out) or its middle.</summary>
-        private static List<Still> StillsOf(ShowcaseCut cut)
+        internal static List<Still> StillsOf(ShowcaseCut cut)
         {
             var stills = new List<Still>();
             int n = 0;

@@ -1,0 +1,41 @@
+{
+ "id": "pine_roots",
+ "source": "https://polyhaven.com/a/pine_roots",
+ "licence": "CC0",
+ "materials": {
+  "pine_roots_a": {
+   "diff": "pine_roots_a_diff_2k.jpg",
+   "nor": "pine_roots_a_nor_gl_2k.jpg",
+   "arm": "pine_roots_a_arm_2k.jpg",
+   "alpha": "OPAQUE",
+   "cutoff": 0.5,
+   "twoSided": true
+  },
+  "pine_roots_b": {
+   "diff": "pine_roots_b_diff_2k.jpg",
+   "nor": "pine_roots_b_nor_gl_2k.jpg",
+   "arm": "pine_roots_b_arm_2k.jpg",
+   "alpha": "OPAQUE",
+   "cutoff": 0.5,
+   "twoSided": true
+  }
+ },
+ "meshes": [
+  {
+   "file": "pine_roots_a.bytes",
+   "node": "pine_roots_a",
+   "materials": [
+    "pine_roots_a"
+   ],
+   "triangles": 9314
+  },
+  {
+   "file": "pine_roots_b.bytes",
+   "node": "pine_roots_b",
+   "materials": [
+    "pine_roots_b"
+   ],
+   "triangles": 8980
+  }
+ ]
+}

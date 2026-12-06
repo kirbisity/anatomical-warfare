@@ -41,6 +41,8 @@ const R = await bodyRecordSource(load);
 const { P } = await load('src/body.js');
 // G4-W2b: every man the pilots draw with a helmet of his own: each of the five pilot fights' men whose crowd template is himself (a fight of 8 or fewer: every man; a crowd:
 // each side's lead and the first man of each look: bodyrecord.mjs crowdTemplates). The others of a crowd are drawn with their template's pieces, scaled.
+// F2: and the men of every other replay the recorder keeps (replay.mjs REPLAYS: the showcase's flagship fights, duel-field and those after it), under their own
+// fight's key, so the showcase draws them as themselves (it borrowed the duel's bake before: D28).
 const replay = await import('../replay.mjs');
 const { crowdTemplates } = await import('../bodyrecord.mjs');
 const pilotWorlds = new Map();
@@ -48,7 +50,7 @@ const MEN = [];
 {
   const source = await replay.loadSource();
   const made = replay.fights(source);
-  for (const fight of replay.PILOTS) {
+  for (const fight of replay.REPLAYS) {
     const { world: pilot } = made[fight].make();
     pilotWorlds.set(fight, pilot);
     const templates = crowdTemplates(source.bodyRecord, pilot.fighters);

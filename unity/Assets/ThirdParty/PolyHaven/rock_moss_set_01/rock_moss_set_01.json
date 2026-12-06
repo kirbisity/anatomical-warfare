@@ -1,0 +1,65 @@
+{
+ "id": "rock_moss_set_01",
+ "source": "https://polyhaven.com/a/rock_moss_set_01",
+ "licence": "CC0",
+ "materials": {
+  "rock_moss_set_01": {
+   "diff": "rock_moss_set_01_diff_2k.jpg",
+   "nor": "rock_moss_set_01_nor_gl_2k.jpg",
+   "arm": "rock_moss_set_01_rough_2k.jpg",
+   "alpha": "OPAQUE",
+   "cutoff": 0.5,
+   "twoSided": true
+  }
+ },
+ "meshes": [
+  {
+   "file": "rock_moss_set_01_a.bytes",
+   "node": "rock_moss_set_01_rock01",
+   "materials": [
+    "rock_moss_set_01"
+   ],
+   "triangles": 11000
+  },
+  {
+   "file": "rock_moss_set_01_b.bytes",
+   "node": "rock_moss_set_01_rock02",
+   "materials": [
+    "rock_moss_set_01"
+   ],
+   "triangles": 10996
+  },
+  {
+   "file": "rock_moss_set_01_c.bytes",
+   "node": "rock_moss_set_01_rock03",
+   "materials": [
+    "rock_moss_set_01"
+   ],
+   "triangles": 5000
+  },
+  {
+   "file": "rock_moss_set_01_d.bytes",
+   "node": "rock_moss_set_01_rock04",
+   "materials": [
+    "rock_moss_set_01"
+   ],
+   "triangles": 10589
+  },
+  {
+   "file": "rock_moss_set_01_e.bytes",
+   "node": "rock_moss_set_01_rock05",
+   "materials": [
+    "rock_moss_set_01"
+   ],
+   "triangles": 16548
+  },
+  {
+   "file": "rock_moss_set_01_f.bytes",
+   "node": "rock_moss_set_01_rock06",
+   "materials": [
+    "rock_moss_set_01"
+   ],
+   "triangles": 8994
+  }
+ ]
+}

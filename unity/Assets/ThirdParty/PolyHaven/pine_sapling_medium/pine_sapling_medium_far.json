@@ -1,0 +1,63 @@
+{
+ "id": "pine_sapling_medium",
+ "source": "https://polyhaven.com/a/pine_sapling_medium",
+ "licence": "CC0",
+ "materials": {
+  "pine_sapling_medium_bark": {
+   "diff": "pine_sapling_medium_bark_diff_2k.jpg",
+   "nor": "pine_sapling_medium_bark_nor_gl_2k.jpg",
+   "arm": "pine_sapling_medium_bark_arm_2k.jpg",
+   "alpha": "OPAQUE",
+   "cutoff": 0.5,
+   "twoSided": true
+  },
+  "pine_sapling_medium_twig": {
+   "diff": "pine_sapling_medium_twig_diff_2k.jpg",
+   "nor": "pine_sapling_medium_twig_nor_gl_2k.jpg",
+   "arm": "pine_sapling_medium_twig_arm_2k.jpg",
+   "alpha": "OPAQUE",
+   "cutoff": 0.5,
+   "twoSided": true
+  },
+  "pine_sapling_medium_dead_branches": {
+   "diff": "pine_sapling_medium_bark_diff_2k.jpg",
+   "nor": "pine_sapling_medium_bark_nor_gl_2k.jpg",
+   "arm": "pine_sapling_medium_bark_arm_2k.jpg",
+   "alpha": "OPAQUE",
+   "cutoff": 0.5,
+   "twoSided": true
+  }
+ },
+ "meshes": [
+  {
+   "file": "pine_sapling_medium_a_far.bytes",
+   "node": "pine_sapling_medium_a_LOD0",
+   "materials": [
+    "pine_sapling_medium_bark",
+    "pine_sapling_medium_twig",
+    "pine_sapling_medium_dead_branches"
+   ],
+   "triangles": 25445
+  },
+  {
+   "file": "pine_sapling_medium_b_far.bytes",
+   "node": "pine_sapling_medium_b_LOD0",
+   "materials": [
+    "pine_sapling_medium_bark",
+    "pine_sapling_medium_twig",
+    "pine_sapling_medium_dead_branches"
+   ],
+   "triangles": 28139
+  },
+  {
+   "file": "pine_sapling_medium_c_far.bytes",
+   "node": "pine_sapling_medium_c_LOD0",
+   "materials": [
+    "pine_sapling_medium_bark",
+    "pine_sapling_medium_twig",
+    "pine_sapling_medium_dead_branches"
+   ],
+   "triangles": 25906
+  }
+ ]
+}

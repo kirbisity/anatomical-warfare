@@ -1,0 +1,13 @@
+{
+  "profile": { "NeutralTone": false, "AmbientFill": 2.4, "Exposure": 0.85, "Adapt": 1.5, "AdaptUp": 0.15, "LeafGain": 5, "Fill": 3.5, "CampGain": 1.15, "Contrast": 18, "Saturation": -4,
+    "Bamboo": [0.5, 0.45, 0.37, 0.4], "ClothThrough": 0.15,
+    "Steel": [0.03, 0.2, 1, 0.78], "Gilt": [1, 0.72, 0.3, 0.7], "Reflection": 1.2 },
+  "look": { "SunIntensity": 8, "SunColour": [1, 0.9, 0.74], "FogColour": [0.55, 0.6, 0.6], "FogDensity": 0.003, "SunLift": 16,
+    "GoboSize": 26, "GoboLit": 0.2, "GoboShade": 0.1, "GoboSoft": 0.025, "GoboHero": 2.5,
+    "Air": { "Sun": 0.22, "Forward": 0.35, "Sky": 0.3, "Even": 0.7, "Dims": 1, "Wisp": 0.8, "WispScale": 0.1 } },
+  "forest": { "TreeReach": 70, "SkyExposure": 0.2, "SunKeep": 0.7, "FloorWet": [0.5, 0.42, 0.6, 0.3], "FloorVary": [0.35, 0.65, 0.7, 0.9],
+    "Grass": 240000, "GrassWide": 3.2, "GrassTall": 3.3, "GrassBare": 0.4, "GrassReach": 36, "GrassNear": 6, "GrassMid": 13, "GrassFar": 24, "GrassFarShare": 0.3, "GrassTint": [0.75, 1.1, 0.45], "GrassTint2": [1.0, 1.05, 0.5],
+    "Path": 0.5, "TreadWide": 1.8, "Patches": 1.4, "Scuff": 0.4, "Tread": 0.6, "TreadFlat": 0.65, "FloorTall": 0.32, "FloorShare": 0.5, "FloorWide": 0.85, "FloorDetail": 0.4, "GrassRough": 1.1,
+    "MudMargin": 4, "MudTint": [0.85, 0.72, 0.58], "GroundTint": [0.75, 0.85, 0.6] },
+  "grade": { "Bloom": { "intensity": 0.15 }, "ShadowsMidtonesHighlights": { "shadows": [0.92, 1.0, 1.1, 0], "highlights": [1.1, 1.0, 0.86, 0] } }
+}

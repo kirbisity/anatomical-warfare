@@ -1,0 +1,90 @@
+{
+ "id": "fir_tree_01",
+ "source": "https://polyhaven.com/a/fir_tree_01",
+ "licence": "CC0",
+ "materials": {
+  "fir_tree_01_bark": {
+   "diff": "fir_tree_01_bark_diff_2k.jpg",
+   "nor": "fir_tree_01_bark_nor_gl_2k.jpg",
+   "arm": "fir_tree_01_bark_arm_2k.jpg",
+   "alpha": "OPAQUE",
+   "cutoff": 0.5,
+   "twoSided": true
+  },
+  "fir_tree_01_trunk_a": {
+   "diff": "fir_tree_01_trunk_a_diff_2k.jpg",
+   "nor": "fir_tree_01_trunk_a_nor_gl_2k.jpg",
+   "arm": "fir_tree_01_trunk_a_arm_2k.jpg",
+   "alpha": "OPAQUE",
+   "cutoff": 0.5,
+   "twoSided": true
+  },
+  "fir_tree_01_twig": {
+   "diff": "fir_tree_01_twig_diff_2k.jpg",
+   "nor": "fir_tree_01_twig_nor_gl_2k.jpg",
+   "arm": "fir_tree_01_twig_arm_2k.jpg",
+   "alpha": "BLEND",
+   "cutoff": 0.5,
+   "twoSided": true
+  },
+  "fir_tree_01_dead_branches": {
+   "diff": "fir_tree_01_bark_diff_2k.jpg",
+   "nor": "fir_tree_01_bark_nor_gl_2k.jpg",
+   "arm": "fir_tree_01_bark_arm_2k.jpg",
+   "alpha": "OPAQUE",
+   "cutoff": 0.5,
+   "twoSided": true
+  },
+  "fir_tree_01_trunk_b": {
+   "diff": "fir_tree_01_trunk_b_diff_2k.jpg",
+   "nor": "fir_tree_01_trunk_b_nor_gl_2k.jpg",
+   "arm": "fir_tree_01_trunk_b_arm_2k.jpg",
+   "alpha": "OPAQUE",
+   "cutoff": 0.5,
+   "twoSided": true
+  },
+  "fir_tree_01_trunk_c": {
+   "diff": "fir_tree_01_bark_diff_2k.jpg",
+   "nor": "fir_tree_01_bark_nor_gl_2k.jpg",
+   "arm": "fir_tree_01_bark_arm_2k.jpg",
+   "alpha": "OPAQUE",
+   "cutoff": 0.5,
+   "twoSided": true
+  }
+ },
+ "meshes": [
+  {
+   "file": "fir_tree_01_a.bytes",
+   "node": "fir_tree_01_a_LOD0",
+   "materials": [
+    "fir_tree_01_bark",
+    "fir_tree_01_trunk_a",
+    "fir_tree_01_twig",
+    "fir_tree_01_dead_branches"
+   ],
+   "triangles": 271573
+  },
+  {
+   "file": "fir_tree_01_b.bytes",
+   "node": "fir_tree_01_b_LOD0",
+   "materials": [
+    "fir_tree_01_bark",
+    "fir_tree_01_trunk_b",
+    "fir_tree_01_twig",
+    "fir_tree_01_dead_branches"
+   ],
+   "triangles": 263399
+  },
+  {
+   "file": "fir_tree_01_c.bytes",
+   "node": "fir_tree_01_c_LOD0",
+   "materials": [
+    "fir_tree_01_bark",
+    "fir_tree_01_twig",
+    "fir_tree_01_dead_branches",
+    "fir_tree_01_trunk_c"
+   ],
+   "triangles": 249909
+  }
+ ]
+}

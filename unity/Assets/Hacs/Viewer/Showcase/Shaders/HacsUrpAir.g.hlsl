@@ -53,7 +53,10 @@ float4 uEnvBodies[20];     // what stands on the ground nearest the camera, as s
 float4 uEnvBodiesAt;
 
 // the look's own (HacsEnvLit.cginc reads them)
-float uHacsLook;           // 0 the classic look, 1 the official look in the open air, 2 the official look in a hall
+#ifndef HACS_LOOK_GLOBAL
+#define HACS_LOOK_GLOBAL
+float uHacsLook;
+#endif
 float4 uHacsSH[9];         // the light probe's nine coefficients (rgb), the JS's own basis; w unused
 float uHacsProbe;          // the probe's intensity
 
@@ -80,6 +83,13 @@ float4 HacsNoiseSheet(float2 sheet, float scale, float2 offset)
     return tex2Dgrad(uEnvNoise, sheet * scale + offset, gHacsGradX * scale, gHacsGradY * scale);
 }
 
+float4 _HacsAirTone;
+float3 HacsUrpAirTone(float3 dir, float3 sun)
+{
+    // (all round, toward the sun too: there the air is white where the sun reaches it, which is the volumetric light's to add, so the crowns' shadows cut it)
+    return lerp(float3(1.0, 1.0, 1.0), _HacsAirTone.rgb, _HacsAirTone.a);
+}
+
 // ---- the sky ----------------------------------------------------------------------------------------------------------------------------
 float3 envSky(float3 dir)
 {
@@ -98,7 +108,7 @@ float3 envAirlightRising(float3 dir, float share, float3 rise)
     float once = (uEnvShade.x + fore) / (1.0 + fore);
     float3 glare = uEnvSunColour * uEnvGlare.x * lerp(pow(max(dot(normalize(dir), sun), 0.0), uEnvGlare.y), 1.0, uEnvGlare.z);
     float3 sky = lerp(envSky(float3(dir.x, 0.0, dir.z)), envSky(dir), rise);
-    return sky * (1.0 + HACS_AUREOLE * (lobe - 1.0)) * (1.0 - once * (1.0 - share)) + glare * share;
+    return sky * HacsUrpAirTone(dir, sun) * (1.0 + HACS_AUREOLE * (lobe - 1.0)) * (1.0 - once * (1.0 - share)) + glare * share;
 }
 
 float3 envAirlightIn(float3 dir, float share) { return envAirlightRising(dir, share, float3(0, 0, 0)); }

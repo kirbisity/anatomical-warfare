@@ -1,0 +1,63 @@
+{
+ "id": "fir_sapling_medium",
+ "source": "https://polyhaven.com/a/fir_sapling_medium",
+ "licence": "CC0",
+ "materials": {
+  "fir_sapling_medium_branches": {
+   "diff": "fir_sapling_medium_branches_diff_2k.jpg",
+   "nor": "fir_sapling_medium_branches_nor_gl_2k.jpg",
+   "arm": "fir_sapling_medium_branches_arm_2k.jpg",
+   "alpha": "OPAQUE",
+   "cutoff": 0.5,
+   "twoSided": true
+  },
+  "fir_sapling_medium_twigs": {
+   "diff": "fir_sapling_medium_twigs_diff_2k.jpg",
+   "nor": "fir_sapling_medium_twigs_nor_gl_2k.jpg",
+   "arm": "fir_sapling_medium_twigs_arm_2k.jpg",
+   "alpha": "BLEND",
+   "cutoff": 0.5,
+   "twoSided": true
+  },
+  "fir_sapling_medium_branches_dead": {
+   "diff": "fir_sapling_medium_branches_diff_2k.jpg",
+   "nor": "fir_sapling_medium_branches_nor_gl_2k.jpg",
+   "arm": "fir_sapling_medium_branches_arm_2k.jpg",
+   "alpha": "OPAQUE",
+   "cutoff": 0.5,
+   "twoSided": true
+  }
+ },
+ "meshes": [
+  {
+   "file": "fir_sapling_medium_a_far.bytes",
+   "node": "fir_sapling_medium_a_LOD0",
+   "materials": [
+    "fir_sapling_medium_branches",
+    "fir_sapling_medium_twigs",
+    "fir_sapling_medium_branches_dead"
+   ],
+   "triangles": 24446
+  },
+  {
+   "file": "fir_sapling_medium_b_far.bytes",
+   "node": "fir_sapling_medium_b_LOD0",
+   "materials": [
+    "fir_sapling_medium_branches",
+    "fir_sapling_medium_twigs",
+    "fir_sapling_medium_branches_dead"
+   ],
+   "triangles": 23893
+  },
+  {
+   "file": "fir_sapling_medium_c_far.bytes",
+   "node": "fir_sapling_medium_c_LOD0",
+   "materials": [
+    "fir_sapling_medium_branches",
+    "fir_sapling_medium_twigs",
+    "fir_sapling_medium_branches_dead"
+   ],
+   "triangles": 22341
+  }
+ ]
+}

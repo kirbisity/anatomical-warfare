@@ -60,6 +60,9 @@ struct Varyings
     float  fogFactor  : TEXCOORD4;
     float4 uv1        : TEXCOORD5;
     float4 tangentWS  : TEXCOORD6;
+#ifdef HACS_FINISH
+    float3 restOS     : TEXCOORD7;   // (F5) the point as the mesh was made (before the bones move it): the steel's polish and scratches are laid by it and stay on the plate
+#endif
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 
@@ -81,6 +84,7 @@ struct HacsSurf
     half  facing;       // 1 on a front face, -1 on a back face
     half  skin;         // 1 on skin: the look profile's subsurface wrap and sweat apply
     half  coat;         // 0 to 1: a clear coat over the paint (lacquer, polished plate): the look profile's switch applies
+    half  gilt;         // (F5) 0 to 1: gilt brass: a broad warm lobe of the sun over it, so borders and rivets catch a low sun
 };
 
 // The shaders written out of a parity shader's own surface function (Face, Helm, Armour) keep its text: these give it the names it had under Unity's surface shaders.
@@ -139,6 +143,9 @@ Varyings ForwardVertex(Attributes a)
     o.uv1 = a.uv1;
     o.color = a.color;
     o.tangentWS = float4(TransformObjectToWorldDir(tan.xyz, false), tan.w * GetOddNegativeScale());
+#ifdef HACS_FINISH
+    o.restOS = a.positionOS.xyz;
+#endif
     o.fogFactor = ComputeFogFactor(o.positionCS.z);
     return o;
 }

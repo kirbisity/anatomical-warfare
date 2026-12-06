@@ -236,10 +236,13 @@ namespace Hacs.Viewer.Env.Plants
         /// carries theirs); the showcase look (slice F1, URP) puts it on for its cascades.
         /// </summary>
         public static bool TreesCast;
+        /// <summary>F4: the place's plants are not drawn (the showcase's wood stands real trees and grass in their place: ShowcaseForest).</summary>
+        public static bool Hidden;
 
         /// <summary>Queue every draw for this frame's cameras (call from Update).</summary>
         public void Draw()
         {
+            if (Hidden) return;
             foreach (Batch d in draws)
             {
                 // (No shadow cast: the page's trees, rocks and grass cast none, the near map carries theirs; the shaders' depth pass still writes the frame's depth.)

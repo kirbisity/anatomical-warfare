@@ -1,0 +1,49 @@
+{
+ "id": "fern_02",
+ "source": "https://polyhaven.com/a/fern_02",
+ "licence": "CC0",
+ "materials": {
+  "fern_02": {
+   "diff": "fern_02_diff_2k.jpg",
+   "nor": "fern_02_nor_gl_2k.jpg",
+   "arm": "fern_02_arm_2k.jpg",
+   "alpha": "MASK",
+   "cutoff": 0.5,
+   "twoSided": true
+  }
+ },
+ "meshes": [
+  {
+   "file": "fern_02_a.bytes",
+   "node": "fern_02_b",
+   "materials": [
+    "fern_02"
+   ],
+   "triangles": 2384
+  },
+  {
+   "file": "fern_02_b.bytes",
+   "node": "fern_02_c",
+   "materials": [
+    "fern_02"
+   ],
+   "triangles": 2248
+  },
+  {
+   "file": "fern_02_c.bytes",
+   "node": "fern_02_a",
+   "materials": [
+    "fern_02"
+   ],
+   "triangles": 784
+  },
+  {
+   "file": "fern_02_d.bytes",
+   "node": "fern_02_d",
+   "materials": [
+    "fern_02"
+   ],
+   "triangles": 816
+  }
+ ]
+}

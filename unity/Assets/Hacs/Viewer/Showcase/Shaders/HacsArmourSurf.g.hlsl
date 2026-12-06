@@ -1,5 +1,9 @@
 // Hacs/Showcase/Armour: the parity armour shader's uniforms, cloth atlas and surface function (slice G4-W1c).
 // Written by Tools~/showcase-shaders.mjs out of the parity shader's own text: do not edit.
+#ifndef HACS_LOOK_GLOBAL
+#define HACS_LOOK_GLOBAL
+float uHacsLook;
+#endif
 TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
 
         TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
@@ -7,7 +11,7 @@ TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
         TEXTURE2D(_OrmTex); SAMPLER(sampler_OrmTex);
 
         TEXTURE2D(_Atlas); SAMPLER(sampler_Atlas);
-        float _Mode, _Metallic, _Roughness;
+        float _Mode, _Metallic, _Roughness, _OfficialRoughness;
         fixed4 _CordA, _CordB;
         float4 _Plates, _AtlasInfo;
 
@@ -52,6 +56,8 @@ TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             float3 normal = float3(0, 0, 1);
             float metal = _Metallic, rough = _Roughness, occlusion = 1;
             float3 albedo = paint;
+            // steel: the official look's roughness (the material carries the classic look's)
+            if (_Mode > 0.5 && _Mode < 1.5 && uHacsLook > 0.5 && _OfficialRoughness >= 0.0) rough = _OfficialRoughness;
             if (_Mode > 1.5 && _Mode < 2.5)
             {
                 float4 a = tex2D(_MainTex, IN.uv_MainTex);

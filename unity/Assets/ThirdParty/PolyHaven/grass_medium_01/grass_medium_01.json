@@ -1,0 +1,153 @@
+{
+ "id": "grass_medium_01",
+ "source": "https://polyhaven.com/a/grass_medium_01",
+ "licence": "CC0",
+ "materials": {
+  "grass_medium_01": {
+   "diff": "grass_medium_01_diff_2k.jpg",
+   "nor": "grass_medium_01_nor_gl_2k.jpg",
+   "arm": "grass_medium_01_arm_2k.jpg",
+   "alpha": "BLEND",
+   "cutoff": 0.5,
+   "twoSided": true
+  }
+ },
+ "meshes": [
+  {
+   "file": "grass_medium_01_a.bytes",
+   "node": "grass_medium_01_small_a_LOD0",
+   "materials": [
+    "grass_medium_01"
+   ],
+   "triangles": 833
+  },
+  {
+   "file": "grass_medium_01_b.bytes",
+   "node": "grass_medium_01_large_b_LOD0",
+   "materials": [
+    "grass_medium_01"
+   ],
+   "triangles": 4626
+  },
+  {
+   "file": "grass_medium_01_c.bytes",
+   "node": "grass_medium_01_mid_b_LOD0",
+   "materials": [
+    "grass_medium_01"
+   ],
+   "triangles": 1257
+  },
+  {
+   "file": "grass_medium_01_d.bytes",
+   "node": "grass_medium_01_tall_b_LOD0",
+   "materials": [
+    "grass_medium_01"
+   ],
+   "triangles": 310
+  },
+  {
+   "file": "grass_medium_01_e.bytes",
+   "node": "grass_medium_01_tall_a_LOD0",
+   "materials": [
+    "grass_medium_01"
+   ],
+   "triangles": 290
+  },
+  {
+   "file": "grass_medium_01_f.bytes",
+   "node": "grass_medium_01_tall_c_LOD0",
+   "materials": [
+    "grass_medium_01"
+   ],
+   "triangles": 340
+  },
+  {
+   "file": "grass_medium_01_g.bytes",
+   "node": "grass_medium_01_small_b_LOD0",
+   "materials": [
+    "grass_medium_01"
+   ],
+   "triangles": 653
+  },
+  {
+   "file": "grass_medium_01_h.bytes",
+   "node": "grass_medium_01_mid_c_LOD0",
+   "materials": [
+    "grass_medium_01"
+   ],
+   "triangles": 1466
+  },
+  {
+   "file": "grass_medium_01_i.bytes",
+   "node": "grass_medium_01_mid_a_LOD0",
+   "materials": [
+    "grass_medium_01"
+   ],
+   "triangles": 2287
+  },
+  {
+   "file": "grass_medium_01_j.bytes",
+   "node": "grass_medium_01_large_a_LOD0",
+   "materials": [
+    "grass_medium_01"
+   ],
+   "triangles": 6422
+  },
+  {
+   "file": "grass_medium_01_k.bytes",
+   "node": "grass_medium_01_large_c_LOD0",
+   "materials": [
+    "grass_medium_01"
+   ],
+   "triangles": 5945
+  },
+  {
+   "file": "grass_medium_01_l.bytes",
+   "node": "grass_medium_01_tiny_c_LOD0",
+   "materials": [
+    "grass_medium_01"
+   ],
+   "triangles": 40
+  },
+  {
+   "file": "grass_medium_01_m.bytes",
+   "node": "grass_medium_01_tiny_a_LOD0",
+   "materials": [
+    "grass_medium_01"
+   ],
+   "triangles": 79
+  },
+  {
+   "file": "grass_medium_01_n.bytes",
+   "node": "grass_medium_01_tiny_b_LOD0",
+   "materials": [
+    "grass_medium_01"
+   ],
+   "triangles": 28
+  },
+  {
+   "file": "grass_medium_01_o.bytes",
+   "node": "grass_medium_01_tiny_d_LOD0",
+   "materials": [
+    "grass_medium_01"
+   ],
+   "triangles": 32
+  },
+  {
+   "file": "grass_medium_01_p.bytes",
+   "node": "grass_medium_01_tiny_e_LOD0",
+   "materials": [
+    "grass_medium_01"
+   ],
+   "triangles": 62
+  },
+  {
+   "file": "grass_medium_01_q.bytes",
+   "node": "grass_medium_01_tiny_f_LOD0",
+   "materials": [
+    "grass_medium_01"
+   ],
+   "triangles": 60
+  }
+ ]
+}

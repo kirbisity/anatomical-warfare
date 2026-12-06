@@ -18,6 +18,8 @@ namespace Hacs.Viewer.Showcase
         private readonly List<ShowcaseCut.Moment> _due = new List<ShowcaseCut.Moment>();
         private float _last = -1;
         private System.Random _random = new System.Random(7);
+        /// <summary>Slice FX-A: set while <see cref="Fx.ImpactFx"/> draws the sparks (from the record's impulses and the page's rules): these first sparks stand down.</summary>
+        public static bool Superseded;
         public bool On = true;
         public int Struck;
 
@@ -128,8 +130,8 @@ namespace Hacs.Viewer.Showcase
         /// <summary>The playhead is at <paramref name="seconds"/> of the fight (the drawn frame <paramref name="frame"/>): strike what it passed since the last call, and step the sparks by the time.</summary>
         public void Update(float seconds, FrameBuffer frame)
         {
-            _object.SetActive(On);
-            if (!On) return;
+            _object.SetActive(On && !Superseded);
+            if (!On || Superseded) return;
             float dt = _last < 0 ? 0 : seconds - _last;
             if (dt < 0 || dt > 0.5f) { Clear(); dt = 0; _last = seconds; return; }
             foreach (ShowcaseCut.Moment m in _due)

@@ -183,6 +183,15 @@ namespace Hacs.Viewer
         public int A, B;
         public string Text;
         public Vector3 Point;
+        // ---- HRPL v12's IMPACT record (slice FX-A; zeros, and Impact 0, in a file without it): what the page's sparks and hit feel read of the event
+        /// <summary>Bits: <see cref="NormalGiven"/>, <see cref="SlideGiven"/>, <see cref="SteelOnSteel"/>, <see cref="DeflectClash"/>, <see cref="BigDeflect"/>, <see cref="Recorded"/> (the file had the record).</summary>
+        public byte Impact;
+        /// <summary>The meeting's impulse (N s), the edge's energy (J: hitfeel.js hitStrength's), the harm done (a share of the part's health).</summary>
+        public float Impulse, Edge, Harm;
+        /// <summary>The contact's normal and the blades' slide (Unity axes), where given.</summary>
+        public Vector3 Normal, Slide;
+        public const int NormalGiven = 1, SlideGiven = 2, SteelOnSteel = 4, DeflectClash = 8, BigDeflect = 16, Recorded = 128;
+        public bool Has(int bit) => (Impact & bit) != 0;
     }
 
     /// <summary>The bits of <see cref="FrameBuffer.Flags"/>.</summary>

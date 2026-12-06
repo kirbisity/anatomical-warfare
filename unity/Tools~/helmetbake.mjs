@@ -1,5 +1,5 @@
-// What the Unity viewer draws a man's helmet, plume, crest and scabbard with (slice G4-W2): the JS page's own meshes, built once here for the men of the pilot
-// fights and written as one data file. src/wardrobe.js buildHeadgear (the sallet and bevor, the kabuto with its menpo mask and haguma plume), buildHeadProp (the
+// What the Unity viewer draws a man's helmet, plume, crest and scabbard with (slice G4-W2): the JS page's own meshes, built once here for the men of every
+// fight the recorder keeps (golden/helmets.mjs walks replay.mjs REPLAYS: the pilots, duel-field and duel-sengoku; F2) and written as one data file. src/wardrobe.js buildHeadgear (the sallet and bevor, the kabuto with its menpo mask and haguma plume), buildHeadProp (the
 // knight's plume, the samurai's crest) and buildSwinging (the dagger's and the wakizashi's scabbard, buildSheath) run unchanged, with THREE the part of three.js r128
 // written out in threelite.mjs and with the helmets' sheets "loaded" by a stub Image, so helmMapsReady() is true and the page's own helmet is built, not the
 // fallback Node would draw (helmmaps.js helmMapsReady wants an Image and a document). The sheets' pixels are not read by any geometry: the stub only records which

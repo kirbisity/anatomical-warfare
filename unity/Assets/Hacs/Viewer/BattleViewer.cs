@@ -55,6 +55,8 @@ namespace Hacs.Viewer
         private BodyRenderer _bodies;
         private HorseRenderer _horses;
         private ArenaView _arena;
+        /// <summary>The planting of the place open (its trees and rocks, where they stand), null where the place has none.</summary>
+        public Hacs.Viewer.Env.Plants.PlantScene Plants => _arena?.Plants;
         private int _current = -1;
         private int _lastFrame = -1;
         private bool _showTicker = true;

@@ -81,6 +81,49 @@ namespace Hacs.Viewer.Editor
         }
 
         /// <summary>
+        /// Slice P1: duel-sengoku in the official look from the page's two cameras: the fight's default (frame 0 and 150) and looksbench.js 'sengoku-vista' (centre, 1.6 m up, yaw 1.7,
+        /// pitch 0.05, 9 m, fov 50; frame 40). -captureTime T gives the clip's time in seconds for the drift and the mist (default the frame's).
+        /// </summary>
+        public static void CaptureSengoku()
+        {
+            string outDir = Argument("-captureOut") ?? throw new ArgumentException("-captureOut <dir> is required");
+            Directory.CreateDirectory(outDir);
+            BattleViewer viewer = OpenScene();
+            var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
+            viewer.ViewCamera.targetTexture = target;
+            viewer.ViewCamera.aspect = Width / (float)Height;
+            int index = Array.IndexOf(FightKeys(viewer), "duel-sengoku");
+            if (index < 0) throw new InvalidOperationException("no replay duel-sengoku");
+            var shots = new System.Collections.Generic.Queue<(string Name, int Frame, bool Vista)>(new[] { ("default-f0", 0, false), ("default-f150", 150, false), ("vista-f40", 40, true) });
+            bool opened = false;
+            RunPerTick(() =>
+            {
+                if (shots.Count == 0) { viewer.ViewCamera.targetTexture = null; target.Release(); return false; }
+                var (name, frame, vista) = shots.Dequeue();
+                if (!opened) { viewer.Open(index); viewer.Playback.Playing = false; viewer.Official = true; opened = true; }
+                viewer.Playback.SeekFrame(frame);
+                viewer.Rig.Reset();
+                viewer.SnapCamera();
+                viewer.ViewCamera.fieldOfView = OrbitRig.FieldOfView;
+                viewer.AfterCameraPlaced = vista ? v =>
+                {
+                    Vector3 centre = new Vector3(v.Rig.Target.x, 1.6f, -v.Rig.Target.z);
+                    float yaw = 1.7f, pitch = 0.05f, d = 9f;
+                    var js = new Vector3(Mathf.Cos(pitch) * Mathf.Cos(yaw) * d, Mathf.Sin(pitch) * d, Mathf.Cos(pitch) * Mathf.Sin(yaw) * d);
+                    Vector3 at = centre + new Vector3(js.x, js.y, -js.z);
+                    v.ViewCamera.transform.SetPositionAndRotation(at, Quaternion.LookRotation(centre - at, Vector3.up));
+                    v.ViewCamera.fieldOfView = 50f;
+                } : (System.Action<BattleViewer>)null;
+                Texture2D shot = Render(viewer, target);
+                string path = Path.Combine(outDir, "unity-" + name + ".png");
+                File.WriteAllBytes(path, shot.EncodeToPNG());
+                Debug.Log("[capture] exposure " + Hacs.Viewer.Env.EnvRig.LastExposure + " " + path);
+                UnityEngine.Object.DestroyImmediate(shot);
+                return true;
+            });
+        }
+
+        /// <summary>
         /// Slice G7b: the first horse of -captureFight (mounted), at each of -captureFrames (0,150,300), from three cameras laid on it:
         /// three-quarter, side, and close on the head and saddle. Written as fight-horse-f{frame}-{view}-1600x900.png.
         /// </summary>

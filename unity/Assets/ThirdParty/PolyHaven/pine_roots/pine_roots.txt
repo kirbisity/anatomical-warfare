@@ -1,0 +1,4 @@
+mat pine_roots_a pine_roots_a_diff_2k.jpg pine_roots_a_nor_gl_2k.jpg pine_roots_a_arm_2k.jpg
+mat pine_roots_b pine_roots_b_diff_2k.jpg pine_roots_b_nor_gl_2k.jpg pine_roots_b_arm_2k.jpg
+mesh pine_roots_a.bytes pine_roots_a
+mesh pine_roots_b.bytes pine_roots_b

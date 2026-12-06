@@ -1,0 +1,90 @@
+{
+ "id": "pine_tree_01",
+ "source": "https://polyhaven.com/a/pine_tree_01",
+ "licence": "CC0",
+ "materials": {
+  "pine_tree_01_bark": {
+   "diff": "pine_tree_01_bark_diff_2k.jpg",
+   "nor": "pine_tree_01_bark_nor_gl_2k.jpg",
+   "arm": "pine_tree_01_bark_arm_2k.jpg",
+   "alpha": "OPAQUE",
+   "cutoff": 0.5,
+   "twoSided": true
+  },
+  "pine_tree_01_trunk_a": {
+   "diff": "pine_tree_01_trunk_a_diff_2k.jpg",
+   "nor": "pine_tree_01_trunk_a_nor_gl_2k.jpg",
+   "arm": "pine_tree_01_trunk_a_arm_2k.jpg",
+   "alpha": "OPAQUE",
+   "cutoff": 0.5,
+   "twoSided": true
+  },
+  "pine_tree_01_twig": {
+   "diff": "pine_tree_01_twig_diff_2k.jpg",
+   "nor": "pine_tree_01_twig_nor_gl_2k.jpg",
+   "arm": "pine_tree_01_twig_arm_2k.jpg",
+   "alpha": "OPAQUE",
+   "cutoff": 0.5,
+   "twoSided": true
+  },
+  "pine_tree_01_dead_branches": {
+   "diff": "pine_tree_01_bark_diff_2k.jpg",
+   "nor": "pine_tree_01_bark_nor_gl_2k.jpg",
+   "arm": "pine_tree_01_bark_arm_2k.jpg",
+   "alpha": "OPAQUE",
+   "cutoff": 0.5,
+   "twoSided": true
+  },
+  "pine_tree_01_trunk_b": {
+   "diff": "pine_tree_01_trunk_b_diff_2k.jpg",
+   "nor": "pine_tree_01_trunk_b_nor_gl_2k.jpg",
+   "arm": "pine_tree_01_trunk_b_arm_2k.jpg",
+   "alpha": "OPAQUE",
+   "cutoff": 0.5,
+   "twoSided": true
+  },
+  "pine_tree_01_trunk_c": {
+   "diff": "pine_tree_01_bark_diff_2k.jpg",
+   "nor": "pine_tree_01_bark_nor_gl_2k.jpg",
+   "arm": "pine_tree_01_bark_arm_2k.jpg",
+   "alpha": "OPAQUE",
+   "cutoff": 0.5,
+   "twoSided": true
+  }
+ },
+ "meshes": [
+  {
+   "file": "pine_tree_01_a_far.bytes",
+   "node": "pine_tree_01_a_LOD0",
+   "materials": [
+    "pine_tree_01_bark",
+    "pine_tree_01_trunk_a",
+    "pine_tree_01_twig",
+    "pine_tree_01_dead_branches"
+   ],
+   "triangles": 40604
+  },
+  {
+   "file": "pine_tree_01_b_far.bytes",
+   "node": "pine_tree_01_b_LOD0",
+   "materials": [
+    "pine_tree_01_bark",
+    "pine_tree_01_trunk_b",
+    "pine_tree_01_twig",
+    "pine_tree_01_dead_branches"
+   ],
+   "triangles": 38775
+  },
+  {
+   "file": "pine_tree_01_c_far.bytes",
+   "node": "pine_tree_01_c_LOD0",
+   "materials": [
+    "pine_tree_01_bark",
+    "pine_tree_01_trunk_c",
+    "pine_tree_01_twig",
+    "pine_tree_01_dead_branches"
+   ],
+   "triangles": 38960
+  }
+ ]
+}

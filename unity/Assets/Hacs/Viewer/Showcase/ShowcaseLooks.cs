@@ -10,11 +10,26 @@ namespace Hacs.Viewer.Showcase
     /// </summary>
     public static class ShowcaseLooks
     {
-        public const int Count = 5;
+        public const int Count = 6;
         /// <summary>The flagship's look (slice F1): golden hour in the open air, its sun the place's own (the one the land's near map is baked for).</summary>
         public const int GoldenHour = 4;
+        /// <summary>The flagship's look in Sekigahara's wood (slice F2): a low sun through the trees in mist, after the video the page's sengoku was tuned against.</summary>
+        public const int Mist = 5;
+
+        /// <summary>The flagship's look for a place: the wood in mist for Sekigahara's (sengoku), golden hour elsewhere.</summary>
+        public static int ForPlace(string place) => place == "sengoku" ? Mist : GoldenHour;
+
+        /// <summary>F4: the live loop's and the kept look's values put over a look's own (ShowcaseDirector.Retune).</summary>
+        public static System.Action<int, ShowcaseLook> Tune;
 
         public static ShowcaseLook Spec(int look)
+        {
+            ShowcaseLook spec = Own(look);
+            Tune?.Invoke(look, spec);
+            return spec;
+        }
+
+        private static ShowcaseLook Own(int look)
         {
             switch (look)
             {
@@ -55,6 +70,27 @@ namespace Hacs.Viewer.Showcase
                         AmbientSky = new Color(0.46f, 0.54f, 0.74f) * 0.85f, AmbientEquator = new Color(0.66f, 0.54f, 0.42f) * 0.78f, AmbientGround = new Color(0.30f, 0.26f, 0.17f) * 0.7f,
                         FogColour = new Color(0.86f, 0.71f, 0.55f), FogDensity = 0.0019f,
                         SkyTint = new Color(0.46f, 0.42f, 0.68f), SkyGround = new Color(0.80f, 0.68f, 0.55f), Atmosphere = 1.05f, SunSize = 0.03f, Exposure = 1.15f,
+                        // (F2: the place's own haze marched through the sun's shadows: on the clear field a faint warmth toward the sun, in Sekigahara's mist the shafts.
+                        // The land and plants already take the haze's light (the twins' envHaze, its shafts the page's 2D ones): the march adds the sun's in-scatter
+                        // the shadows cut: lit air brighter than the haze's mean share of the sun (Shade), shadowed air darker, and dims nothing again)
+                        Air = new ShowcaseAir { Extinction = 1f, Height = 30f, Forward = 0.6f, Sun = 0.6f, Sky = 0f, Dims = 0f, Reach = 90f, Steps = 40, SkyShare = 0.6f, Shade = 0.4f },
+                    };
+                case Mist:
+                    // Sekigahara's wood in mist (F2, after the video the page's sengoku was tuned against: scratchpad ref forest-mist): the place's own low sun (15
+                    // degrees) through the crowns, the mist white toward it and green-grey in the shade, the sky through the crowns the mist's pale light, the
+                    // shafts the volumetric light's (the mist's own haze, 3.9 / 200 m at the ground, over its 16 m)
+                    return new ShowcaseLook
+                    {
+                        Name = "Mist",
+                        SunColour = new Color(1.00f, 0.86f, 0.66f), SunIntensity = 1.9f, SunElevation = 15f, SunAzimuth = 300f, ShadowStrength = 0.9f, SunFromAir = true,
+                        AmbientSky = new Color(0.56f, 0.60f, 0.56f) * 0.85f, AmbientEquator = new Color(0.50f, 0.54f, 0.46f) * 0.8f, AmbientGround = new Color(0.24f, 0.26f, 0.18f) * 0.7f,
+                        FogColour = new Color(0.70f, 0.72f, 0.64f), FogDensity = 0.011f,
+                        SkyTint = new Color(0.82f, 0.82f, 0.78f), SkyGround = new Color(0.78f, 0.78f, 0.72f), Atmosphere = 0.35f, SunSize = 0.06f, Exposure = 1.45f,
+                        // (F3: the sky is the mist's, white-grey: Skybox/Procedural showed a deep blue above the crowns, and lit the steel with it)
+                        MistSky = true, SkyZenith = new Color(0.60f, 0.63f, 0.66f, 0.7f), SkyHorizon = new Color(0.80f, 0.80f, 0.76f), SkyGlow = new Color(1.00f, 0.90f, 0.72f) * 1.6f,
+                        SkyGlowTight = 24f, SkyCloud = 0.10f, AirTone = new Color(0.46f, 0.52f, 0.48f, 1f),
+                        // (F3: the sun's light in the mist is all the march's: lit air white, strongly ahead of the sun, shadowed air the shade's grey-green, AirTone: so the shafts are cut)
+                        Air = new ShowcaseAir { Extinction = 1f, Height = 16f, Forward = 0.45f, Sun = 0.22f, Sky = 0f, Dims = 0f, Reach = 70f, Steps = 56, SkyShare = 0.6f, Shade = 0f },
                     };
                 default:
                     // night: a pale moon low in a deep blue sky, the ground dark, and torches (point lights with shadows) round the fight
@@ -117,6 +153,14 @@ namespace Hacs.Viewer.Showcase
                     grain.intensity.Override(0.12f);
                     smh.shadows.Override(new Vector4(0.88f, 0.95f, 1.1f, 0f)); smh.midtones.Override(new Vector4(1f, 1f, 1f, 0f)); smh.highlights.Override(new Vector4(1.06f, 1.0f, 0.93f, 0f));
                     break;
+                case Mist: // the wood in mist: the mist's light bloomed toward the sun, the shade's green-grey kept, a firm contrast for the black trunks, a light vignette
+                    bloom.threshold.Override(0.8f); bloom.intensity.Override(0.6f); bloom.scatter.Override(0.8f); bloom.tint.Override(new Color(1f, 0.9f, 0.74f));
+                    adjust.postExposure.Override(0f); adjust.contrast.Override(16f); adjust.saturation.Override(-4f); adjust.colorFilter.Override(new Color(0.98f, 1f, 0.97f));
+                    balance.temperature.Override(2f); balance.tint.Override(4f);
+                    vignette.intensity.Override(0.3f); vignette.color.Override(new Color(0.04f, 0.04f, 0.03f));
+                    grain.intensity.Override(0.12f);
+                    smh.shadows.Override(new Vector4(0.94f, 1.0f, 0.98f, 0f)); smh.midtones.Override(new Vector4(1f, 1f, 1f, 0f)); smh.highlights.Override(new Vector4(1.05f, 1.0f, 0.94f, 0f));
+                    break;
                 case 3: // night: cold and dark, the torches' light bloomed, a heavy vignette
                     bloom.threshold.Override(0.7f); bloom.intensity.Override(0.7f); bloom.scatter.Override(0.82f); bloom.tint.Override(new Color(1f, 0.78f, 0.55f));
                     adjust.postExposure.Override(0.9f); adjust.contrast.Override(14f); adjust.saturation.Override(-6f);
@@ -150,5 +194,23 @@ namespace Hacs.Viewer.Showcase
         public int Torches;
         /// <summary>In the open air the sun's way is the place's own (the air's: the land's near map is baked for it), not <see cref="SunElevation"/> and <see cref="SunAzimuth"/>.</summary>
         public bool SunFromAir;
+        /// <summary>F2: the air the volumetric light marches (<see cref="ShowcaseVolumetric"/>); its extinction 0: none. In the open air its extinction and height are the place's haze's (the env's).</summary>
+        public ShowcaseAir Air;
+        /// <summary>F3: the sky is the mist's (Shaders/MistSky: white-grey, burning toward the sun), not Skybox/Procedural's: its light overhead and at the horizon, the sun's
+        /// glow in it (and how tight: the cosine's exponent), and the share of soft cloud.</summary>
+        public bool MistSky;
+        /// <summary>F3: the open air's own light (the page's haze, pale all round) away from the sun, as a share of the page's (rgb) and how much of that is on (a):
+        /// the mist dark green-grey in the wood's shade, white only toward the sun, as the video's. Alpha 0: the page's air.</summary>
+        public Color AirTone;
+        public Color SkyZenith, SkyHorizon, SkyGlow;
+        public float SkyGlowTight, SkyCloud;
+        /// <summary>F5: the canopy's gaps (<see cref="ShowcaseGobo"/>, the sun's cookie): a tile's size across the sun's way (m; 0: none), the share of the canopy open,
+        /// the light left under the closed part, the gaps' edge, the pattern's seed, and how far the crowns' sway moves it (m).</summary>
+        public float GoboSize, GoboLit = 0.3f, GoboShade = 0.15f, GoboSoft = 0.04f, GoboSway = 0.25f;
+        public int GoboSeed = 3;
+        /// <summary>F5: the floor's own opening in the canopy, over its middle: its radius across the sun's way (m; 0: none).</summary>
+        public float GoboHero;
+        /// <summary>F5: with <see cref="SunFromAir"/>, the sun's height above the place's own (degrees added): steeper shafts through the canopy.</summary>
+        public float SunLift;
     }
 }
