@@ -4,6 +4,7 @@
 //   node unity/Tools~/live/battle-check.mjs                    battle-pyongyang watched 3600 steps: exit 1 unless the hash at step 3600 is the anchor
 //   node unity/Tools~/live/battle-check.mjs --steps 600        fewer steps (no anchor check)
 //   node unity/Tools~/live/battle-check.mjs --seed 7           another seed (no anchor check)
+//   node unity/Tools~/live/battle-check.mjs --ear 8,-6         each tick carries a listener at x,z (HacsAudio's ear), as the player's does (the anchor must still hold)
 //   node unity/Tools~/live/battle-check.mjs --paced            ticks sent at 60 a second on the wall clock, as the player sends them
 //
 // The anchor: the page's own simulation (src/, stepped by sim.js stepSim, judged by battleend.js judgeBattle after each tick), Pyongyang
@@ -25,6 +26,9 @@ const argument = (name) => {
 const STEPS = Number(argument('--steps') ?? ANCHOR.step);
 const SEED = Number(argument('--seed') ?? ANCHOR.seed);
 const PACED = process.argv.includes('--paced');
+// (--per 2: each tick is 2/60 s, so two steps are judged once, as a player's long frame makes them: the anchor is the fight judged after every step)
+const PER = Number(argument('--per') ?? 1);
+const EAR = argument('--ear')?.split(',').map(Number) ?? null;
 const NAMES = Object.fromEntries(Object.entries(OUT).map(([name, kind]) => [kind, name]));
 
 const child = spawn(process.execPath, [join(HERE, 'livesim.mjs')], { stdio: ['pipe', 'pipe', 'inherit'] });
@@ -86,19 +90,20 @@ const tickMs = [], simMs = [], recMs = [], roundMs = [], frameBytes = [], tickBy
 let status = null, cuts = 0, verdictAt = 0, rss = 0, stepped = 0, behind = 0;
 const wall = performance.now();
 for (let tick = 0; stepped < STEPS; tick += 1) {
+  const wanted = Math.min(PER, STEPS - stepped);
   if (PACED) {
     const due = wall + (tick * 1000) / 60;
     while (performance.now() < due) await new Promise((done) => setTimeout(done, 1));
   }
   writer.reset();
-  tickPacket(writer, { dt: 1 / 60, speed: 1, realNow: tick / 60 });
+  tickPacket(writer, { dt: wanted / 60 + 1e-9, speed: 1, realNow: tick / 60, json: EAR ? { ear: { x: EAR[0] + Math.sin(tick / 200) * 6, y: 1.6, z: EAR[1], radius: 20 } } : null });
   const sent = performance.now();
   const got = await ask(writer.done().slice(), OUT.status);
   roundMs.push(performance.now() - sent);
   if (roundMs.at(-1) > 1000 / 60) behind += 1;
   status = readStatus(got.at(-1).payload);
   stepped += status.steps;
-  if (status.steps !== 1) throw new Error(`battle-check: a tick of 1/60 s stepped ${status.steps} times at step ${stepped}`);
+  if (PER === 1 && status.steps !== 1) throw new Error(`battle-check: a tick of 1/60 s stepped ${status.steps} times at step ${stepped}`);
   tickMs.push(status.ms); simMs.push(status.simMs); recMs.push(status.recMs);
   frameBytes.push(got.filter((packet) => packet.kind === OUT.frame).reduce((sum, packet) => sum + packet.size, 0));
   tickBytes.push(got.reduce((sum, packet) => sum + packet.size, 0));
@@ -118,6 +123,6 @@ console.log(`packets ${JSON.stringify(counts)}`);
 console.log(`bytes ${JSON.stringify(bytes)}`);
 console.log(`verdict at step ${verdictAt || 'none'}: winner ${['none', 'red', 'blue', 'draw'][status.winner]} (${status.how}); hash at step ${stepped}: ${status.hash}`);
 child.stdin.end();
-const anchored = SEED === ANCHOR.seed && STEPS === ANCHOR.step;
+const anchored = SEED === ANCHOR.seed && STEPS === ANCHOR.step && stepped === STEPS;
 if (anchored) console.log(status.hash === ANCHOR.hash ? `ANCHOR EQUAL ${ANCHOR.hash} at step ${ANCHOR.step}` : `ANCHOR DIFFERS: ${status.hash}, expected ${ANCHOR.hash}`);
 process.exit(anchored && status.hash !== ANCHOR.hash ? 1 : 0);
