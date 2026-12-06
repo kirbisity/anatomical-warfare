@@ -5,6 +5,7 @@
 // localStorage and i18n, the menu's).
 using System.Collections.Generic;
 using Hacs.Sim;
+using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
 namespace Hacs.Game
@@ -66,9 +67,14 @@ namespace Hacs.Game
         public static double LastGateAlive(LastGateTables lg, string mode, double pressure) =>
             Js.Min(lg.LastGate.LiveCap, Js.Round(LastGateStreamValue(lg, mode, "alive", pressure) ?? 0)); // (Math.round(null) is 0)
 
-        // ---- lastgate.js:365 lgApart -------------------------------------------------------------------------------------------------------
+        // ---- lastgate.js:364 lgHips, :365 lgApart, :367 lgAt ------------------------------------------------------------------------------
+
+        public static double[] LgHips(Fighter fighter) => new[] { fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2] };
 
         public static double LgApart(double[] a, double[] b) => JsMath.Hypot(a[0] - b[0], a[1] - b[1]);
+
+        /// <summary>Where a man stands on the field: his horse's place if he rides, else his hips.</summary>
+        public static double[] LgAt(Fighter fighter) => fighter.Mount != null ? new[] { fighter.Mount.At[0], fighter.Mount.At[1] } : LgHips(fighter);
 
         // ---- lastgate.js:370 lastGateZone, :376 intoLastGateZone, :382 lastGateDefaultPlaces -------------------------------------------------
 

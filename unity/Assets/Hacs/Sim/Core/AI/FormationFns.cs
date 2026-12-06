@@ -7,6 +7,16 @@ namespace Hacs.Sim.AI
 {
     public static class FormationFns
     {
+        // ---- formation.js:149 at, :152 holding, :154 fighting (census class (b): a man's census fields) ------------------------------
+
+        public static double[] At(Fighter fighter) => new[] { fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2] };
+
+        /// <summary>Still in his place in the ranks: on his feet or down for a moment, not out, crawling or broken.</summary>
+        public static bool Holding(Fighter fighter) => fighter.State != "out" && fighter.Crawling != true && fighter.Panicked != true;
+
+        /// <summary>Of the fighting: standing and not crawling away.</summary>
+        public static bool Fighting(Fighter fighter) => fighter.State == "up" && fighter.Crawling != true;
+
         // ---- formation.js:150 dot --------------------------------------------------------------------------------------------------------
 
         public static double Dot(double[] a, double[] b) => a[0] * b[0] + a[1] * b[1];

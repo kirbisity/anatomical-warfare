@@ -1,6 +1,7 @@
 // src/battlegeneral.js's functions that read tables and plain values only (slice C8a, census class (a)), line for line. Its table is
 // BattleGeneralTables (d.BattleGeneral, gen-ai.mjs). The rest read and write the world's men: C8b's (c8a/CENSUS.md).
 
+using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.AI
@@ -36,5 +37,10 @@ namespace Hacs.Sim.AI
             double radius = r * (1 + outward);
             return new[] { at[0] + JsMath.Cos(angle) * radius, at[1] - JsMath.Sin(angle) * radius };
         }
+
+        // ---- battlegeneral.js:84 spotOf (census class (b)) ------------------------------------------------------------------------------
+
+        /// <summary>Where a man stands on the floor, [x, z].</summary>
+        public static double[] SpotOf(Fighter fighter) => new[] { fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2] };
     }
 }
