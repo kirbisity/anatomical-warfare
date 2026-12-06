@@ -265,6 +265,8 @@ namespace Hacs.Viewer.Showcase
         // (where the cut's cameras stand: the wood keeps its plants off them and out of their sight of the men)
         private readonly System.Collections.Generic.List<Vector3> _clear = new System.Collections.Generic.List<Vector3>();
         private Volume _tuneVolume;
+        /// <summary>The kept look file in force (the place's: read as a place opens).</summary>
+        public string TunedFile => _tunedFile;
         /// <summary>The kept look's file (Looks/mist-look.json, beside the Volume profiles): the values the live loop arrived at.</summary>
         public static string TuningFile => System.IO.Path.Combine(Application.dataPath, "Hacs/Viewer/Showcase/Looks/mist-look.json");
         /// <summary>The kept look's file for a place (C1): the Colosseum has its own (Looks/colosseum-look.json); every other place the wood's.</summary>
@@ -1157,7 +1159,7 @@ namespace Hacs.Viewer.Showcase
             // (the place's look, as the captures and the clip set it: the wood in mist for Sekigahara)
             Live.Opened += w =>
             {
-                SetLook(ShowcaseLooks.ForPlace(w.Shown?.Arena?.Place));
+                SetLook(ShowcaseLooks.For(w.Shown));
                 // (slice LS3: this bout's effects: an empty plan the fight's events and frames grow; the last bout's go)
                 ImpactFx?.Destroy();
                 ImpactFx = global::Hacs.Viewer.Showcase.Fx.ImpactFx.AttachLive(this);

@@ -22,6 +22,10 @@ namespace Hacs.Viewer.Showcase
         /// <summary>The flagship's look for a place: the wood in mist for Sekigahara's (sengoku), the dust for the Colosseum's, golden hour elsewhere.</summary>
         public static int ForPlace(string place) => place == "sengoku" ? Mist : place == "colosseum" ? Dust : GoldenHour;
 
+        /// <summary>The flagship's look for a fight: <see cref="ForPlace"/> of <see cref="PlaceOf"/>, the one way a place is read from a source (a live bout's header names no
+        /// place for the Colosseum, as the replay's does not: only its key does), so that a live bout and its replay are given one look.</summary>
+        public static int For(IFrameSource source) => ForPlace(PlaceOf(source));
+
         /// <summary>The place a fight is shown in: the record's own where it names one; the Colosseum's duel by its key (the record names only the places the parity
         /// look draws as the page does, and the Colosseum is the showcase's alone).</summary>
         public static string PlaceOf(IFrameSource source)
