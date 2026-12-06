@@ -1,20 +1,20 @@
 {
-  "profile": { "NeutralTone": false, "AmbientFill": 0.24, "Exposure": -0.4, "Adapt": 0.4, "AdaptUp": 0.15, "Leaves": false, "Flare": false, "Subsurface": false },
-  "look": { "SunElevation": 67, "SunIntensity": 5.5, "FogDensity": 0.0008, "Air": { "Sun": 0.6, "Sky": 0.05, "Forward": 0.7, "Extinction": 0.03 } },
+  "profile": { "NeutralTone": false, "AmbientFill": 0.3, "Exposure": -0.6, "Adapt": 0.4, "AdaptUp": 0.15, "Leaves": false, "Flare": false, "Subsurface": true, "Sweat": true },
+  "look": { "SunElevation": 67, "SunIntensity": 3.4, "FogDensity": 0.0008, "Air": { "Sun": 0.9, "Sky": 0.05, "Forward": 0.7, "Extinction": 0.03 } },
   "colosseum": {
-    "PodiumMap": "white_sandstone_blocks_02", "PodiumTint": [1.1, 1.07, 0.98], "StoneTint": [1.05, 1.0, 0.9], "StoneTint2": [0.9, 0.85, 0.75],
+    "PodiumMap": "white_sandstone_blocks_02", "PodiumTint": [0.82, 0.76, 0.66], "StoneTint": [1.05, 1.0, 0.9], "StoneTint2": [0.9, 0.85, 0.75],
     "GalleryTint": [0.5, 0.45, 0.38], "LinenTint": [1.0, 0.95, 0.82], "LinenTint2": [0.9, 0.8, 0.62],
-    "SandTint": [1.2, 1.22, 1.3], "SandTile": 1.6, "SandNormal": 2.0, "PodiumTile": 7, "StoneTile": 5, "Kit": { "Crest": 1.5, "Plume": [0.7, 0.66, 0.58], "Grille": [0.42, 0.28, 0.12] },
-    "Dust": { "Lit": [0.95, 0.86, 0.7, 0.55], "Shade": [0.52, 0.45, 0.35, 0.55], "PerMetre": 10, "Plant": 9, "Blow": 14, "Hanging": 50, "HangThick": 0.45, "Old": 1.4, "Life": 3.2 },
-    "SkyExposure": 2.5, "SkyTint": [0.6, 0.56, 0.5]
+    "SandTint": [0.9, 0.92, 0.98], "SandTile": 1.6, "SandNormal": 2.0, "PodiumTile": 3.2, "StoneTile": 5, "Kit": { "ShieldField": [0.52, 0.06, 0.05], "ShieldDust": 0.3, "HipDeep": 1.12, "ClothFall": 0.34, "Tan": [0.72, 0.5, 0.36, 1], "Crest": 1.5, "Plume": [0.7, 0.66, 0.58], "Grille": [0.42, 0.28, 0.12] },
+    "Dust": { "Lit": [0.95, 0.86, 0.7, 0.55], "Shade": [0.52, 0.45, 0.35, 0.55], "PerMetre": 10, "Plant": 9, "Blow": 14, "Hanging": 30, "HangThick": 0.3, "Old": 1.4, "Life": 3.2 },
+    "SkyExposure": 1.6, "OchreShare": 0.24, "MadderShare": 0.2, "WoadShare": 0.14, "Undyed": [0.66, 0.6, 0.5], "Toga": [0.82, 0.8, 0.74], "SkyTint": [0.6, 0.56, 0.5]
   },
-  "grade": { "WhiteBalance": { "temperature": -2, "tint": 0 }, "ColorAdjustments": { "colorFilter": [1, 0.985, 0.96, 1] } },
+  "grade": { "Vignette": { "intensity": 0.1 }, "WhiteBalance": { "temperature": -2, "tint": 0 }, "ColorAdjustments": { "contrast": 26, "colorFilter": [1, 0.985, 0.96, 1] } },
   "views": {
-    "c1-hero": { "at": 0.70, "eye": [1.3, 0.7, -1.9], "aim": [-1.2, 1.2, 0.1], "fov": 38, "aperture": 9 },
-    "c2-behind": { "at": 5.8333, "eye": [2.2, 0.9, -1.6], "aim": [-1.5, 1.5, 0.6], "fov": 42, "aperture": 9 },
-    "c3-clash": { "at": 2.6, "eye": [1.2, 1.15, -1.4], "aim": [-0.25, 1.0, 0.4], "fov": 30, "aperture": 8 },
+    "c1-hero": { "at": 0.70, "eye": [1.3, 0.7, -1.9], "aim": [-1.2, 1.2, 0.1], "fov": 38, "aperture": 11 },
+    "c2-behind": { "at": 5.8333, "eye": [2.2, 0.9, -1.6], "aim": [-1.5, 1.5, 0.6], "fov": 42, "aperture": 11 },
+    "c3-clash": { "at": 2.6, "eye": [1.2, 1.15, -1.4], "aim": [-0.25, 1.0, 0.4], "fov": 30, "aperture": 11 },
     "c4-wide": { "at": 5.8333, "eye": [15.5, 3.0, -7.5], "aim": [-3, 6.5, 2], "fov": 58, "aperture": 16 },
-    "p5-phone": { "at": 0.70, "eye": [0.9, 0.6, -1.5], "aim": [-1.2, 1.35, 0.1], "fov": 62, "aperture": 9 }
+    "p5-phone": { "at": 0.70, "eye": [0.9, 0.6, -1.5], "aim": [-1.2, 1.35, 0.1], "fov": 62, "aperture": 11 }
   },
   "takes": {
     "a": { "from": 0, "to": 0.5, "speed": 0.25, "world": true, "eye": [13, 7.5, -7.5], "eye2": [8.5, 3.2, -5.5], "aim": [0, 1.2, 0], "fov": 46, "aperture": 11 },

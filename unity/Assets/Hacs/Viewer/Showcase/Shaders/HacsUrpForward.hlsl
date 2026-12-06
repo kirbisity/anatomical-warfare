@@ -118,6 +118,8 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);
     d.shadowMask = half4(1, 1, 1, 1);
 
+    if (s.skin > 0) s.albedo *= lerp(half3(1, 1, 1), half3(_HacsTan.rgb), half(_HacsTan.a));
+
     SurfaceData sd = (SurfaceData)0;
     sd.albedo = s.albedo;
     sd.metallic = s.metallic;

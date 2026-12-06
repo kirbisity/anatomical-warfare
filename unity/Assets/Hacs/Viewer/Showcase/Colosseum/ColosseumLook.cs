@@ -30,6 +30,11 @@ namespace Hacs.Viewer.Showcase.Colosseum
         public Color WoodTint = new Color(0.62f, 0.52f, 0.42f), IronTint = new Color(0.22f, 0.20f, 0.17f);
         public float StoneRough = 1f, StoneNormal = 1f, SandRough = 1f, SandNormal = 1.2f;
 
+        /// <summary>The balustrade's slabs (KitPaint.Inscribed): the marble, its stain and how dirty, the letters' red paint, and how many times the three slabs go round.</summary>
+        public Color Slab = new Color(0.80f, 0.77f, 0.70f), SlabStain = new Color(0.42f, 0.36f, 0.28f), Rubric = new Color(0.45f, 0.10f, 0.07f);
+        public float SlabDirt = 0.7f;
+        public int SlabRepeats = 16;
+
         // ---- the awning
         /// <summary>Alternate widths plain and dyed (the page: 0.98 0.95 0.88 and 0.86 0.62 0.42; the references: all unbleached linen, stained).</summary>
         public Color LinenTint = new Color(0.93f, 0.87f, 0.74f), LinenTint2 = new Color(0.84f, 0.74f, 0.58f);

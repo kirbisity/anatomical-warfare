@@ -66,7 +66,13 @@ namespace Hacs.Viewer.Showcase.Colosseum
             Stand("Colosseum sand", stone.Sand, _sand, ShadowCastingMode.Off);
             Stand("Colosseum travertine", stone.Travertine, Surface(look.StoneMap, look.StoneTint, look.StoneTint2, look.StoneRough, look.StoneNormal), ShadowCastingMode.TwoSided);
             Stand("Colosseum podium", stone.Podium, Surface(look.PodiumMap, look.PodiumTint, look.PodiumTint, look.StoneRough, look.StoneNormal), ShadowCastingMode.TwoSided);
-            Stand("Colosseum balustrade", stone.Inscribed, Surface(look.PodiumMap, look.PodiumTint * 1.05f, look.PodiumTint, look.StoneRough * 0.8f, look.StoneNormal * 0.5f), ShadowCastingMode.Off);
+            // the balustrade: the page's inscriptions cut in marble slabs (the wall's uv runs right to left seen from the sand: the picture is turned to read)
+            Material slab = Surface(look.PodiumMap, Color.white, Color.white, look.StoneRough * 0.8f, 1f);
+            (Texture2D slabColour, Texture2D slabRelief) = KitPaint.Inscribed(look, 0f);
+            _owned.Add(slabColour); _owned.Add(slabRelief);
+            slab.SetTexture("_BaseMap", slabColour); slab.SetTexture("_NormalMap", slabRelief);
+            slab.SetTextureScale("_BaseMap", new Vector2(-look.SlabRepeats / (Mathf.PI * (look.Plan.Rx + look.Plan.Rz)), 1f / look.Plan.Balustrade));
+            Stand("Colosseum balustrade", stone.Inscribed, slab, ShadowCastingMode.Off);
             Stand("Colosseum galleries", stone.Gallery, Surface(look.GalleryMap, look.GalleryTint, look.GalleryTint, 1f, 1f), ShadowCastingMode.Off);
             Stand("Colosseum timber", stone.Wood, Surface(look.WoodMap, look.WoodTint, look.WoodTint, 1f, 1f), ShadowCastingMode.Off);
             Material iron = Surface(look.WoodMap, look.IronTint, look.IronTint, 0.6f, 0.3f);
@@ -122,6 +128,9 @@ namespace Hacs.Viewer.Showcase.Colosseum
             }
             _crowd?.Draw();
             _kit?.Draw(_viewer);
+            // (the arena's sun on the men's skin: the shared surface's tan, nothing where no place sets it)
+            Shader.SetGlobalVector("_HacsTan", look.Kit.On ? (Vector4)look.Kit.Tan : Vector4.zero);
+            if (_viewer != null && _viewer.Figures != null && _viewer.Figures.HandsFeet != null) _viewer.Figures.HandsFeet.SkinTint = look.Kit.On ? Color.Lerp(Color.white, look.Kit.Tan, look.Kit.Tan.a) : Color.white;
         }
 
         /// <summary>Queue the dust, once the frame's camera is where it will be drawn from.</summary>
@@ -132,6 +141,8 @@ namespace Hacs.Viewer.Showcase.Colosseum
             _crowd?.Destroy();
             _kit?.Destroy();
             _dust?.Destroy();
+            Shader.SetGlobalVector("_HacsTan", Vector4.zero);
+            if (_viewer != null && _viewer.Figures != null && _viewer.Figures.HandsFeet != null) _viewer.Figures.HandsFeet.SkinTint = Color.white;
             if (_arenaHidden != null) foreach (Renderer r in _arenaHidden.GetComponentsInChildren<Renderer>()) r.enabled = true;
             _arenaHidden = null;
             foreach (Object o in _owned) if (o != null) { if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o); }

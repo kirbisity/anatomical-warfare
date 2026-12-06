@@ -19,6 +19,16 @@ namespace Hacs.Viewer.Showcase.Colosseum
         public float Sleeve = 1.28f, Greave = 1.3f;
         /// <summary>Which way a man's bone faces forward and which way the trunk's side is (1 or -1: the rig's z and x).</summary>
         public float Front = 1f, Side = 1f;
+        /// <summary>The scutum's face (KitPaint.Scutum; the page's arenaview.js paintShield): the field's red, the gilt, the wood under worn paint, the sand's dust on its foot; how worn,
+        /// how dusty, how smooth the paint and the gilt, the gilt's relief; the shield's own measures (the page's SHIELDS.scutum: its arc's width, height and curve, m) and the boss.</summary>
+        public Color ShieldField = new Color(0.46f, 0.07f, 0.06f), ShieldGilt = new Color(0.86f, 0.68f, 0.30f), ShieldWood = new Color(0.50f, 0.36f, 0.22f), ShieldDustColour = new Color(0.66f, 0.56f, 0.42f);
+        public float ShieldWear = 0.7f, ShieldDust = 0.5f, ShieldSmooth = 0.32f, GiltSmooth = 0.78f, GiltRelief = 2.5f;
+        public float ScutumWide = 0.62f, ScutumTall = 0.95f, ScutumCurve = 0.5f, Boss = 0.082f;
+        /// <summary>The bronze's repousse (KitPaint.Repousse): the dirt in its hollows and how much, the relief's depth, the tiles round a piece and a tile's height (m).</summary>
+        public Color Patina = new Color(0.30f, 0.22f, 0.12f);
+        public float PatinaShare = 0.75f, Emboss = 3f, EmbossAround = 9f, EmbossTall = 0.085f;
+        /// <summary>The arena's sun on the men's skin: the skin's colour times this (alpha: how much of it).</summary>
+        public Color Tan = new Color(0.78f, 0.56f, 0.42f, 1f);
     }
 
     /// <summary>
@@ -34,6 +44,10 @@ namespace Hacs.Viewer.Showcase.Colosseum
         private readonly List<(int man, List<Piece> pieces)> _men = new List<(int, List<Piece>)>();
         private readonly List<Object> _owned = new List<Object>();
         public int Pieces { get; private set; }
+        // (the scutum's painted face and gilt boss, laid over the viewer's own shield where the frame holds it)
+        private Mesh _face, _boss;
+        private Material _faceMaterial, _gilt;
+        private int _scutum;
 
         public GladiatorKit(IFrameSource source, KitLook k)
         {
@@ -48,8 +62,29 @@ namespace Hacs.Viewer.Showcase.Colosseum
                 _owned.Add(m);
                 return m;
             }
+            void Work(Material m, (Texture2D colour, Texture2D metal, Texture2D normal) maps, Vector2 scale)
+            {
+                _owned.Add(maps.colour); _owned.Add(maps.metal); _owned.Add(maps.normal);
+                m.SetTexture("_BaseMap", maps.colour); m.SetTexture("_MetallicGlossMap", maps.metal); m.SetTexture("_BumpMap", maps.normal);
+                m.SetTextureScale("_BaseMap", scale);
+                m.EnableKeyword("_METALLICSPECGLOSSMAP"); m.EnableKeyword("_NORMALMAP");
+            }
             Material bronze = Make(k.Bronze, 1f, k.BronzeSmooth), steel = Make(k.Steel, 1f, k.SteelSmooth), leather = Make(k.Leather, 0f, k.LeatherSmooth), linen = Make(k.Linen, 0f, k.ClothSmooth);
             Material red = Make(k.Red, 0f, k.ClothSmooth), blue = Make(k.Blue, 0f, k.ClothSmooth), plume = Make(k.Plume, 0f, 0.1f), grille = Make(k.Grille, 1f, 0.45f);
+
+            Work(bronze, KitPaint.Repousse(k), new Vector2(k.EmbossAround, 1f / k.EmbossTall));
+            grille.SetColor("_BaseColor", Color.white); grille.SetFloat("_Smoothness", 1f);
+            Work(grille, KitPaint.Grille(k), Vector2.one);
+            for (int s = 0; s < source.Shields.Count; s++) if (source.Shields[s].Kind == "scutum") _scutum = s + 1;
+            if (_scutum > 0)
+            {
+                _faceMaterial = Make(Color.white, 0f, 1f);
+                Work(_faceMaterial, KitPaint.Scutum(k, k.ScutumWide, k.ScutumTall), Vector2.one);
+                _gilt = Make(k.ShieldGilt, 1f, k.GiltSmooth);
+                _face = ScutumFace(k.ScutumWide, k.ScutumTall, k.ScutumCurve, 0.003f);
+                _boss = ScutumBoss(k.Boss);
+                _owned.Add(_face); _owned.Add(_boss);
+            }
 
             for (int i = 0; i < source.FighterCount; i++)
             {
@@ -119,9 +154,6 @@ namespace Hacs.Viewer.Showcase.Colosseum
                     var greave = new KitMesh();
                     greave.Lathe(new[] { (-0.05f, sr * 1.25f, sr * 1.3f), (0.02f, sr * 1.12f, sr * 1.18f), (shank * 0.3f, sr * 1.04f, sr * 1.1f), (shank * 0.62f, sr * 0.8f, sr * 0.86f), (shank * 0.66f, sr * 0.84f, sr * 0.9f) }, 20, from: -1.9f * f, to: 1.9f * f);
                     Add(greave, Rig.LShin, bronze, "Greave");
-                    var pad = new KitMesh();
-                    pad.Bands(thigh * 0.5f, thigh * 1.02f, tr * 1.08f, tr * 1.0f, 0.045f);
-                    Add(pad, Rig.LThigh, linen, "Thigh wrap");
                     var wrap = new KitMesh();
                     wrap.Bands(-0.02f, shank * 0.7f, sr * 0.98f, sr * 0.72f, 0.045f);
                     Add(wrap, Rig.LShin, linen, "Shin wrap");
@@ -146,6 +178,53 @@ namespace Hacs.Viewer.Showcase.Colosseum
             }
         }
 
+        // the scutum's face in the shield's own axes (the page's mesh, mirrored in z: WeaponPlacement): a strip of the cylinder, a hair proud of the board
+        private static Mesh ScutumFace(float wide, float tall, float curve, float proud)
+        {
+            const int across = 20;
+            var points = new List<Vector3>(); var normals = new List<Vector3>(); var uvs = new List<Vector2>(); var indices = new List<int>();
+            float half = wide * 0.5f / curve;
+            for (int j = 0; j <= 1; j++)
+                for (int i = 0; i <= across; i++)
+                {
+                    float t = i / (float)across, a = Mathf.Lerp(-half, half, t);
+                    points.Add(new Vector3(Mathf.Sin(a) * (curve + proud), (j - 0.5f) * tall, curve - Mathf.Cos(a) * (curve + proud)));
+                    normals.Add(new Vector3(Mathf.Sin(a), 0f, -Mathf.Cos(a)));
+                    uvs.Add(new Vector2(t, j));
+                }
+            for (int i = 0; i < across; i++) { int a = i, b = i + 1, c = i + across + 2, d = i + across + 1; indices.AddRange(new[] { a, b, c, a, c, d }); }
+            var mesh = new Mesh { name = "Scutum face", hideFlags = HideFlags.DontSave };
+            mesh.SetVertices(points); mesh.SetNormals(normals); mesh.SetUVs(0, uvs); mesh.SetTriangles(indices, 0);
+            mesh.RecalculateTangents(); mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        // the gilt boss over the page's own: its plate, and the dome
+        private static Mesh ScutumBoss(float r)
+        {
+            const int around = 28;
+            var profile = new List<(float r, float z)> { (r * 1.5f, 0.004f), (r * 1.5f, 0.011f), (r * 1.38f, 0.014f), (r * 1.08f, 0.014f), (r * 1.02f, 0.02f) };
+            for (int j = 0; j <= 7; j++) { float a = j / 7f * Mathf.PI * 0.5f; profile.Add((r * Mathf.Cos(a), 0.02f + r * 0.9f * Mathf.Sin(a))); }
+            var points = new List<Vector3>(); var uvs = new List<Vector2>(); var indices = new List<int>();
+            for (int j = 0; j < profile.Count; j++)
+                for (int i = 0; i <= around; i++)
+                {
+                    float a = i / (float)around * Mathf.PI * 2f;
+                    points.Add(new Vector3(Mathf.Cos(a) * profile[j].r, Mathf.Sin(a) * profile[j].r, -profile[j].z));
+                    uvs.Add(new Vector2(i / (float)around, j / (float)profile.Count));
+                }
+            for (int j = 0; j + 1 < profile.Count; j++)
+                for (int i = 0; i < around; i++) { int a = j * (around + 1) + i, b = a + 1, c = a + around + 2, d = a + around + 1; indices.AddRange(new[] { a, b, c, a, c, d }); }
+            var mesh = new Mesh { name = "Scutum boss", hideFlags = HideFlags.DontSave };
+            mesh.SetVertices(points); mesh.SetUVs(0, uvs); mesh.SetTriangles(indices, 0);
+            mesh.RecalculateNormals();
+            Vector3[] normals = mesh.normals;
+            for (int i = 0; i < normals.Length; i++) if (Vector3.Dot(normals[i], new Vector3(points[i].x, points[i].y, -r * 0.4f)) < 0f) normals[i] = -normals[i];
+            mesh.normals = normals;
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
         private static Vector3 U(D3 d) => new Vector3((float)d.X, (float)d.Y, -(float)d.Z);
 
         /// <summary>Queue the kit on the men as the viewer last posed them.</summary>
@@ -153,6 +232,16 @@ namespace Hacs.Viewer.Showcase.Colosseum
         {
             BodyRenderer bodies = viewer != null ? viewer.Bodies : null;
             if (bodies == null) return;
+            FrameBuffer f = viewer.Drawn;
+            if (_face != null && f != null)
+                for (int i = 0; i < f.ShieldKind.Length; i++)
+                {
+                    if (f.ShieldKind[i] != _scutum || !FrameFlags.HasShield(f.Flags[i]) || bodies.Culled(i)) continue;
+                    var centre = new Vector3(f.ShieldCentre[i * 3], f.ShieldCentre[i * 3 + 1], f.ShieldCentre[i * 3 + 2]);
+                    if (!WeaponPlacement.Shield(f.ShieldFacing, i * 3, centre, out Matrix4x4 held)) continue;
+                    Graphics.DrawMesh(_face, held, _faceMaterial, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Graphics.DrawMesh(_boss, held, _gilt, 0, null, 0, null, ShadowCastingMode.Off, true);
+                }
             foreach ((int man, List<Piece> pieces) in _men)
             {
                 BoneFrame[] frames = bodies.FramesOf(man);
@@ -187,7 +276,16 @@ namespace Hacs.Viewer.Showcase.Colosseum
         private readonly List<Vector3> _hints = new List<Vector3>();
         private Vector3 _hint;
         private bool _radial = true;
-        private int Point(Vector3 p) { _points.Add(p); _hints.Add(_radial ? new Vector3(p.x, 0f, p.z) : _hint); return _points.Count - 1; }
+        // (each point's place in the worked bronze's tile: round the bone and up it, or as its maker says; a flat piece by its own plane)
+        private readonly List<Vector2> _uvs = new List<Vector2>();
+        private Vector2? _uv;
+        private const float Planar = 1.3f;
+        private int Point(Vector3 p)
+        {
+            _points.Add(p); _hints.Add(_radial ? new Vector3(p.x, 0f, p.z) : _hint);
+            _uvs.Add(_uv ?? (_radial ? new Vector2(Mathf.Atan2(p.x, p.z) / (Mathf.PI * 2f), p.y) : Mathf.Abs(_hint.x) > 0.7f ? new Vector2(p.z * Planar, p.y) : new Vector2(p.x * Planar, p.y)));
+            return _points.Count - 1;
+        }
         private void Quad(int a, int b, int c, int d) { _indices.Add(a); _indices.Add(b); _indices.Add(c); _indices.Add(a); _indices.Add(c); _indices.Add(d); }
 
         /// <summary>Rings (y, the half width along x, along z) joined round the bone, whole or from one angle to another (0: the front, z; a quarter turn: x).
@@ -200,8 +298,10 @@ namespace Hacs.Viewer.Showcase.Colosseum
                 {
                     float a = Mathf.Lerp(from, to, i / (float)around);
                     float y = rings[j].y - (dag > 0f && j == rings.Length - 1 && (i & 1) == 1 ? dag : 0f);
+                    _uv = new Vector2(a / (Mathf.PI * 2f), y);
                     Point(new Vector3(Mathf.Sin(a) * rings[j].rx, y, Mathf.Cos(a) * rings[j].rz));
                 }
+            _uv = null;
             for (int j = 0; j + 1 < rings.Length; j++)
                 for (int i = 0; i < around; i++)
                 {
@@ -231,13 +331,16 @@ namespace Hacs.Viewer.Showcase.Colosseum
         {
             _radial = false; _hint = normal;
             Vector3 side = Vector3.Cross(Vector3.up, normal).normalized, up = Vector3.Cross(normal, side);
+            _uv = new Vector2(0.5f, 0.5f);
             int middle = Point(centre + normal * proud), first = _points.Count;
             for (int ring = 1; ring <= 2; ring++)
                 for (int i = 0; i <= around; i++)
                 {
                     float a = i / (float)around * Mathf.PI * 2f, r = radius * ring * 0.5f;
+                    _uv = new Vector2(0.5f + Mathf.Cos(a) * ring * 0.25f, 0.5f + Mathf.Sin(a) * ring * 0.25f);
                     Point(centre + (side * Mathf.Cos(a) + up * Mathf.Sin(a)) * r + normal * proud * (ring == 1 ? 0.75f : 0f));
                 }
+            _uv = null;
             for (int i = 0; i < around; i++)
             {
                 _indices.Add(middle); _indices.Add(first + i); _indices.Add(first + i + 1);
@@ -316,11 +419,13 @@ namespace Hacs.Viewer.Showcase.Colosseum
         {
             var mesh = new Mesh { name = name, hideFlags = HideFlags.DontSave };
             mesh.SetVertices(_points);
+            mesh.SetUVs(0, _uvs);
             mesh.SetTriangles(_indices, 0);
             mesh.RecalculateNormals();
             Vector3[] normals = mesh.normals;
             for (int i = 0; i < normals.Length; i++) if (Vector3.Dot(normals[i], _hints[i]) < 0f) normals[i] = -normals[i];
             mesh.normals = normals;
+            mesh.RecalculateTangents();
             mesh.RecalculateBounds();
             return mesh;
         }

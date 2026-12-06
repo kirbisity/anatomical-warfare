@@ -20,6 +20,8 @@ namespace Hacs.Viewer.Showcase.Colosseum
         public int Hanging = 46;
         public float HangSize = 2.6f, HangThick = 0.5f, HangRound = 6.5f, HangTall = 1.5f;
         public int Seed = 5;
+        /// <summary>The dust thins toward the camera (gone at a hand's breadth, whole from this far, m) and above the men's knees (the share left at head height).</summary>
+        public float Near = 3.5f, HighThin = 0.4f;
     }
 
     /// <summary>
@@ -196,7 +198,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
                 float age = seconds - p.Born, u = age / p.Life;
                 Vector3 at = Where(p, age);
                 float size = Mathf.Lerp(p.Young, p.Old, Mathf.Sqrt(u));
-                float alpha = p.Thick * Mathf.SmoothStep(0f, 1f, u / 0.08f) * Mathf.Pow(1f - u, 1.4f) * Mathf.Clamp01((far - 0.25f) / 0.8f);
+                float alpha = p.Thick * Mathf.SmoothStep(0f, 1f, u / 0.08f) * Mathf.Pow(1f - u, 1.4f) * Mathf.Clamp01((far - 0.25f) / Mathf.Max(0.1f, d.Near)) * Mathf.Lerp(1f, d.HighThin, Mathf.SmoothStep(0.5f, 1.6f, at.y));
                 // the sun on this puff: up its way to the awning's sheet, and what the awning lets through there
                 Vector3 hit = toSun.y > 1e-3f ? at + toSun * ((sheet - at.y) / toSun.y) : at;
                 float share = plan.ShareOf(hit.x, hit.z), turn = plan.AngleOf(hit.x, hit.z);

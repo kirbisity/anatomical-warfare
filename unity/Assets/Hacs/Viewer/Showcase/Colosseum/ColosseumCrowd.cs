@@ -13,7 +13,10 @@ namespace Hacs.Viewer.Showcase.Colosseum
     /// </summary>
     public sealed class ColosseumCrowd
     {
-        public const int Poses = 3, Tunics = 5;
+        public const int Poses = 3, Tunics = 5, Kinds = 4;
+        // (Rome's crowd: sun-browned skins and dark heads, a grey one among them)
+        private static readonly Color32[] Skins = { new Color32(176, 122, 86, 0), new Color32(142, 96, 66, 0), new Color32(196, 146, 108, 0), new Color32(118, 78, 54, 0) };
+        private static readonly Color32[] Hairs = { new Color32(26, 20, 16, 0), new Color32(58, 40, 26, 0), new Color32(18, 15, 13, 0), new Color32(122, 118, 110, 0) };
         private sealed class Batch { public Mesh Mesh; public Material Material; public int Count; public MaterialPropertyBlock Block; }
         private readonly List<Batch> _batches = new List<Batch>();
         private readonly List<Object> _owned = new List<Object>();
@@ -69,10 +72,10 @@ namespace Hacs.Viewer.Showcase.Colosseum
         }
 
         /// <summary>A plain figure (m, feet at the origin, facing +z): pose 0 seated, 1 standing, 2 standing with the right arm up. About 110 triangles; <paramref name="plain"/>: its far self, a third of that.</summary>
-        public static Mesh Figure(int pose, bool plain)
+        public static Mesh Figure(int pose, bool plain, int kind = 0)
         {
             var b = new StoneBuilder { Tile = 1f };
-            Color32 tunic = new Color32(255, 255, 255, 255), skin = new Color32(200, 150, 115, 0), hair = new Color32(40, 30, 24, 0);
+            Color32 tunic = new Color32(255, 255, 255, 255), skin = Skins[kind % Kinds], hair = Hairs[kind % Kinds];
             int sides = plain ? 4 : 7;
             void Limb(Vector3 from, Vector3 to, float r0, float r1, Color32 c)
             {
@@ -117,10 +120,12 @@ namespace Hacs.Viewer.Showcase.Colosseum
             _bounds = new Bounds(new Vector3(0f, p.RimY * 0.5f, 0f), new Vector3(p.OuterS * p.Rx * 2f + 4f, p.RimY + 4f, p.OuterS * p.Rz * 2f + 4f));
             for (int pose = 0; pose < Poses; pose++)
             {
-                Mesh near = Figure(pose, false), far = Figure(pose, true);
-                _owned.Add(near); _owned.Add(far);
                 for (int tunic = 0; tunic < Tunics; tunic++)
+                for (int kind = 0; kind < Kinds; kind++)
                 {
+                    Mesh near = Figure(pose, false, kind), far = Figure(pose, true, kind);
+                    _owned.Add(near); _owned.Add(far);
+                    int of = kind;
                     var material = new Material(shader) { hideFlags = HideFlags.DontSave, enableInstancing = true };
                     _owned.Add(material);
                     material.SetColor("_Tint", tunics[tunic]); material.SetColor("_Tint2", tunics[tunic] * 0.78f);
@@ -128,7 +133,9 @@ namespace Hacs.Viewer.Showcase.Colosseum
                     // (near and far by how far each sits from the sand's middle: the cameras stay on the sand)
                     for (int level = 0; level < 2; level++)
                     {
-                        var list = lists[pose * Tunics + tunic].FindAll(m => (new Vector2(m.m03, m.m23).magnitude < look.CrowdNear) == (level == 0));
+                        List<Matrix4x4> seats = lists[pose * Tunics + tunic];
+                        var list = new List<Matrix4x4>();
+                        for (int s = 0; s < seats.Count; s++) if ((s * 7 + s / 5) % Kinds == of && (new Vector2(seats[s].m03, seats[s].m23).magnitude < look.CrowdNear) == (level == 0)) list.Add(seats[s]);
                         if (list.Count == 0) continue;
                         var block = new MaterialPropertyBlock();
                         block.SetInt("_HacsTuftBase", all.Count);

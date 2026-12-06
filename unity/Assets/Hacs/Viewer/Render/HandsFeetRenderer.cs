@@ -108,6 +108,21 @@ namespace Hacs.Viewer
         private const int MostPending = 8;
         private readonly Dictionary<string, HandForm.Pose> _poses = new Dictionary<string, HandForm.Pose>();
         private Man[] _men = Array.Empty<Man>();
+        private Color _skinTint = Color.white;
+
+        /// <summary>The men's hands and bare feet tinted over their own skin colour (a showcase place's sun on them, with the bodies' own; white: as the record has them).</summary>
+        public Color SkinTint
+        {
+            get => _skinTint;
+            set
+            {
+                if (_skinTint == value) return;
+                _skinTint = value;
+                foreach (Man man in _men) if (man != null) man.SkinBlock.SetVector(ColourId, SkinOf(man.Dress.SkinHex));
+            }
+        }
+
+        private Vector4 SkinOf(int hex) => new Vector4(((hex >> 16) & 255) / 255f * _skinTint.r, ((hex >> 8) & 255) / 255f * _skinTint.g, (hex & 255) / 255f * _skinTint.b, 1f);
         private bool _draws;
 
         /// <summary>Meshes drawn in the last frame, and the meshes (postures, turns, blends and shoes) built and kept.</summary>
@@ -163,7 +178,7 @@ namespace Hacs.Viewer
                 if (dress == null) continue;
                 var man = new Man { Dress = dress, Hands = dress.DrawsHands, Feet = true, HandScale = (float)dress.HandScale, FootScale = (float)dress.FootScale };
                 BodyRecord body = info.Body;
-                man.SkinBlock.SetVector(ColourId, new Vector4(((dress.SkinHex >> 16) & 255) / 255f, ((dress.SkinHex >> 8) & 255) / 255f, (dress.SkinHex & 255) / 255f, 1f));
+                man.SkinBlock.SetVector(ColourId, SkinOf(dress.SkinHex));
                 D3[] bind = BaseBody.BindJointsOf(rigs[body.Has(BodyRecord.Female) ? 1 : 0], Rig.BindPoints(body), body.HeightM, body.Base.Apart, body.Base.WristToFist).Bind;
                 for (int s = 0; s < 2; s++)
                 {
