@@ -7,7 +7,7 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.AI
 {
-    public static class FinisherFns
+    public static partial class FinisherFns
     {
         // ---- finisher.js:202 handFrom ----------------------------------------------------------------------------------------------------
 

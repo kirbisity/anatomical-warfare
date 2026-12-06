@@ -1,4 +1,4 @@
-// Module load hooks for the AI cluster's goldens (ai-fns.mjs, ai-readers.mjs; slice C8a): nothing is written to src/. As Node loads one of the
+// Module load hooks for the AI cluster's goldens (ai-fns.mjs, ai-readers.mjs; slice C8a; ai-world.mjs, slice C8b): nothing is written to src/. As Node loads one of the
 // cluster's modules, the file's content hash (sha256 of the text on disk with LF line ends) is checked against the frozen source's, the text
 // Node is handed must begin with that file (a hook registered before these, probe/hooks.mjs, may only have appended to it), and one statement
 // is appended that hands the module's private functions to `globalThis.__aiFnsExpose(module, { name: fn, ... })` (read only: the functions
@@ -12,15 +12,16 @@ const textHash = (text) => createHash('sha256').update(text.replace(/\r\n/g, '\n
 const PATCHES = {
   'src/ai.js': {
     sha256: '5d143a1994e2bf02218a2263a4b9f7a0d44394e047a6b6ecf85411d54c9d07a8',
-    names: ['pickWeighted', 'levelGap', 'trait', 'phaseLength', 'strikesWithHead', 'capKnot', 'standingWeighed', 'lungeReach', 'blowThrough', 'sensedWorth', 'ARMOUR_DRAWS', 'disciplineOf', 'lethality', 'ringBout', 'heldByMine', 'halfGuards', 'halfGripTaken', 'ledNear', 'atFieldEdge', 'closingSpeed'],
+    names: ['pickWeighted', 'levelGap', 'trait', 'phaseLength', 'strikesWithHead', 'capKnot', 'standingWeighed', 'lungeReach', 'blowThrough', 'sensedWorth', 'ARMOUR_DRAWS', 'disciplineOf', 'lethality', 'ringBout', 'heldByMine', 'halfGuards', 'halfGripTaken', 'ledNear', 'atFieldEdge', 'closingSpeed', 'chooseStrategy', 'menAround', 'thinkSlot', 'owedBeforeSlot', 'doctrineMiddle', 'appointGeneral', 'nearestTo', 'holdsFire', 'keepElbowRoom', 'strayFromLeader', 'fromMyLeader', 'pickDefence', 'giveUpGuard', 'leavesHeld', 'shootsAt', 'feel', 'switchMix', 'cadenceOf', 'comradeWentIn', 'waitsOnPoint', 'headReach', 'wayBlocked', 'chokeUp', 'fallenSeen', 'knotWeight', 'enrage', 'leaveField', 'comeBack', 'standStill', 'breaks', 'followsRunners', 'leanForLane', 'heldTooLong', 'room', 'crawlTarget', 'pushCost', 'timedBeat', 'breakOff', 'restAfterAttack'],
   },
-  'src/command.js': { sha256: '68ef805d09a1a2ae03c8a02862350eea5cd662395f5f2699f0b3b0e5beaa23c2', names: ['commandApart', 'oneShape', 'crescentShape', 'meanOf', 'turnedToward'] },
-  'src/formation.js': { sha256: '1928488aedb7966d50380948767d8a37b2c4929d9f33dcb9874baad4bf418ecc', names: ['dot', 'rankOf', 'at', 'holding', 'fighting'] },
-  'src/finisher.js': { sha256: '004e5638f1cfa813cdb61832cd1655b35f56ecd28f915e462370c67d5fc39dd9', names: ['handFrom', 'swingAcross', 'scaleHarm'] },
-  'src/riding.js': { sha256: '41d80d9a43fe6e57b453513b665e73e6d3fd524ab0f7626098d21f6e72fd4a71', names: ['aheadOf', 'leftwardOf', 'headingOf', 'weightedPick', 'bearing'] },
-  'src/doctrine.js': { sha256: '9ad91390f906b3c84d4b35f3d4d70ba65927143f7a200700bad888e172bb98f8', names: ['docApart', 'docHeading', 'docAt', 'docUp'] },
+  'src/command.js': { sha256: '68ef805d09a1a2ae03c8a02862350eea5cd662395f5f2699f0b3b0e5beaa23c2', names: ['commandApart', 'oneShape', 'crescentShape', 'meanOf', 'turnedToward', 'commandAt', 'startPlaces', 'enemyLine', 'wayToEnemy', 'shutBehind', 'inStateToHear', 'withinReach', 'goToPlace'] },
+  'src/formation.js': { sha256: '1928488aedb7966d50380948767d8a37b2c4929d9f33dcb9874baad4bf418ecc', names: ['dot', 'rankOf', 'at', 'holding', 'fighting', 'slotsMiddle', 'ringOf', 'walkingGap', 'shoots', 'shotRanks', 'retireShooters', 'relieveWounded', 'relieveSpent', 'behindInFile', 'aheadInFile', 'swapSlots', 'closeRanks', 'relieveShooters'] },
+  'src/finisher.js': { sha256: '004e5638f1cfa813cdb61832cd1655b35f56ecd28f915e462370c67d5fc39dd9', names: ['handFrom', 'swingAcross', 'scaleHarm', 'within', 'logFinisher', 'executionProfile', 'homeSince', 'struckSince', 'brokenOff', 'pinWeightOn'] },
+  'src/riding.js': { sha256: '41d80d9a43fe6e57b453513b665e73e6d3fd524ab0f7626098d21f6e72fd4a71', names: ['aheadOf', 'leftwardOf', 'headingOf', 'weightedPick', 'bearing', 'groundVelocity', 'drawPass', 'keepPatience', 'roundOwnFoot', 'wheelPace', 'swordSide', 'markZone'] },
+  'src/doctrine.js': { sha256: '9ad91390f906b3c84d4b35f3d4d70ba65927143f7a200700bad888e172bb98f8', names: ['docApart', 'docHeading', 'docAt', 'docUp', 'laneClear', 'inHedge', 'rideTo', 'nearestFoe', 'packedAbout', 'footNear'] },
   'src/lastgate.js': { sha256: '5abc69b3fd77ab44bb42c50c5421b4a72bba24d35e4b51f6f2571fd6da0b9374', names: ['lgMode', 'lgApart', 'lgHips', 'lgAt'] },
-  'src/battlegeneral.js': { sha256: '931cd949ca3e72e9d03b8e08fc6441366c1468268b2d420ccc0ab3611455d061', names: ['spotOf'] },
+  'src/fearmap.js': { sha256: 'd07f142b0fbe2ffa4bc2349121f82319ec498a1469a4096edb65094c034b5f14', names: ['makeFearMap'] },
+  'src/battlegeneral.js': { sha256: '931cd949ca3e72e9d03b8e08fc6441366c1468268b2d420ccc0ab3611455d061', names: ['spotOf', 'freshName'] },
 };
 
 let repoRoot = null;

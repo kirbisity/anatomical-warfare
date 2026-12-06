@@ -6,7 +6,7 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.AI
 {
-    public static class BattleGeneralFns
+    public static partial class BattleGeneralFns
     {
         // ---- battlegeneral.js:49 guardCount ----------------------------------------------------------------------------------------------
 

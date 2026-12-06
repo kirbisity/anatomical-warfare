@@ -7,7 +7,7 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.AI
 {
-    public static class FearMapFns
+    public static partial class FearMapFns
     {
         // ---- fearmap.js:129 readMap ------------------------------------------------------------------------------------------------------
 
