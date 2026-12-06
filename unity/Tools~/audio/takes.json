@@ -1,0 +1,1218 @@
+{
+ "sampleRate": 48000,
+ "decoder": "ffmpeg -af pan=mono|c0=c0 -ar 48000 -f f32le",
+ "takes": {
+  "armourstep-1": {
+   "length": 15360,
+   "first": 1761
+  },
+  "armourstep-10": {
+   "length": 12480,
+   "first": 118
+  },
+  "armourstep-11": {
+   "length": 12480,
+   "first": 108
+  },
+  "armourstep-12": {
+   "length": 12480,
+   "first": 124
+  },
+  "armourstep-13": {
+   "length": 12480,
+   "first": 92
+  },
+  "armourstep-14": {
+   "length": 12167,
+   "first": 120
+  },
+  "armourstep-2": {
+   "length": 15360,
+   "first": 74
+  },
+  "armourstep-3": {
+   "length": 15360,
+   "first": 97
+  },
+  "armourstep-4": {
+   "length": 15360,
+   "first": 1515
+  },
+  "armourstep-5": {
+   "length": 15360,
+   "first": 118
+  },
+  "armourstep-6": {
+   "length": 15360,
+   "first": 3391
+  },
+  "armourstep-7": {
+   "length": 15360,
+   "first": 98
+  },
+  "armourstep-8": {
+   "length": 15360,
+   "first": 106
+  },
+  "armourstep-9": {
+   "length": 12480,
+   "first": 601
+  },
+  "banzai-group-1": {
+   "length": 153792,
+   "first": 11136
+  },
+  "banzai-solo-1": {
+   "length": 98496,
+   "first": 3611
+  },
+  "bigdeflect-1": {
+   "length": 105408,
+   "first": 1961
+  },
+  "bird-1": {
+   "length": 36000,
+   "first": 2033
+  },
+  "bird-2": {
+   "length": 48000,
+   "first": 285
+  },
+  "bird-3": {
+   "length": 48000,
+   "first": 377
+  },
+  "bird-4": {
+   "length": 33600,
+   "first": 355
+  },
+  "bird-5": {
+   "length": 64800,
+   "first": 210
+  },
+  "bladeswing-1": {
+   "length": 13824,
+   "first": 2197
+  },
+  "bladeswing-2": {
+   "length": 12096,
+   "first": 2381
+  },
+  "bladeswing-3": {
+   "length": 13824,
+   "first": 3992
+  },
+  "bladeswing-4": {
+   "length": 8640,
+   "first": 2349
+  },
+  "bodyfall-1": {
+   "length": 31104,
+   "first": 1555
+  },
+  "bodyfall-2": {
+   "length": 53568,
+   "first": 2046
+  },
+  "bodyfall-3": {
+   "length": 15552,
+   "first": 1751
+  },
+  "bodyfall-4": {
+   "length": 29376,
+   "first": 1753
+  },
+  "bodyfall-5": {
+   "length": 51840,
+   "first": 1751
+  },
+  "bonehit-1": {
+   "length": 28800,
+   "first": 106
+  },
+  "bonehit-2": {
+   "length": 28800,
+   "first": 87
+  },
+  "bonehit-3": {
+   "length": 24000,
+   "first": 0
+  },
+  "bonehit-4": {
+   "length": 33600,
+   "first": 50
+  },
+  "bones-1": {
+   "length": 24000,
+   "first": 149
+  },
+  "bones-2": {
+   "length": 19200,
+   "first": 623
+  },
+  "bones-3": {
+   "length": 12000,
+   "first": 137
+  },
+  "bones-4": {
+   "length": 15360,
+   "first": 141
+  },
+  "bones-5": {
+   "length": 16320,
+   "first": 208
+  },
+  "bones-6": {
+   "length": 10560,
+   "first": 99
+  },
+  "bow-1": {
+   "length": 13824,
+   "first": 1752
+  },
+  "bowdraw-1": {
+   "length": 57024,
+   "first": 8937
+  },
+  "bowdraw-2": {
+   "length": 34560,
+   "first": 7406
+  },
+  "bowdraw-3": {
+   "length": 43200,
+   "first": 3038
+  },
+  "break-1": {
+   "length": 28800,
+   "first": 16
+  },
+  "break-2": {
+   "length": 19200,
+   "first": 61
+  },
+  "break-3": {
+   "length": 28800,
+   "first": 47
+  },
+  "breath-female-in-1": {
+   "length": 24192,
+   "first": 2605
+  },
+  "breath-female-in-2": {
+   "length": 17280,
+   "first": 2463
+  },
+  "breath-female-in-3": {
+   "length": 29376,
+   "first": 2975
+  },
+  "breath-female-out-1": {
+   "length": 22464,
+   "first": 2655
+  },
+  "breath-female-out-2": {
+   "length": 29376,
+   "first": 3941
+  },
+  "breath-female-out-3": {
+   "length": 41472,
+   "first": 3012
+  },
+  "breath-male-in-1": {
+   "length": 25920,
+   "first": 3534
+  },
+  "breath-male-in-2": {
+   "length": 27648,
+   "first": 5375
+  },
+  "breath-male-in-3": {
+   "length": 29376,
+   "first": 5056
+  },
+  "breath-male-out-1": {
+   "length": 34560,
+   "first": 4334
+  },
+  "breath-male-out-2": {
+   "length": 29376,
+   "first": 3470
+  },
+  "breath-male-out-3": {
+   "length": 29376,
+   "first": 3331
+  },
+  "chain-1": {
+   "length": 65664,
+   "first": 2181
+  },
+  "chain-2": {
+   "length": 62208,
+   "first": 2062
+  },
+  "chain-3": {
+   "length": 60480,
+   "first": 2233
+  },
+  "charge-1": {
+   "length": 290304,
+   "first": 1401
+  },
+  "clash-1": {
+   "length": 18336,
+   "first": 11
+  },
+  "clash-2": {
+   "length": 28800,
+   "first": 213
+  },
+  "clash-3": {
+   "length": 16800,
+   "first": 124
+  },
+  "clash-4": {
+   "length": 28800,
+   "first": 50
+  },
+  "clash-5": {
+   "length": 17351,
+   "first": 27
+  },
+  "clash-6": {
+   "length": 24000,
+   "first": 67
+  },
+  "clash-7": {
+   "length": 28800,
+   "first": 3
+  },
+  "clash-8": {
+   "length": 38400,
+   "first": 34
+  },
+  "clatter-1": {
+   "length": 48000,
+   "first": 0
+  },
+  "crossbow-1": {
+   "length": 27648,
+   "first": 1542
+  },
+  "crossbow-crank-1": {
+   "length": 39744,
+   "first": 3109
+  },
+  "crossbow-latch-1": {
+   "length": 6912,
+   "first": 1576
+  },
+  "deflect-1": {
+   "length": 70848,
+   "first": 1001
+  },
+  "door-creak-1": {
+   "length": 50112,
+   "first": 2416
+  },
+  "door-creak-2": {
+   "length": 48384,
+   "first": 2609
+  },
+  "door-slam-1": {
+   "length": 72576,
+   "first": 1737
+  },
+  "drip-1": {
+   "length": 27840,
+   "first": 2742
+  },
+  "explosion-big-1": {
+   "length": 155520,
+   "first": 1748
+  },
+  "explosion-rumble-1": {
+   "length": 196992,
+   "first": 3384
+  },
+  "firecall-en-1": {
+   "length": 43200,
+   "first": 2162
+  },
+  "firecall-en-2": {
+   "length": 44928,
+   "first": 2049
+  },
+  "firecall-en-3": {
+   "length": 39744,
+   "first": 2046
+  },
+  "firecall-en-f-1": {
+   "length": 43200,
+   "first": 2389
+  },
+  "firecall-ja-1": {
+   "length": 67392,
+   "first": 2019
+  },
+  "firecall-ja-2": {
+   "length": 72576,
+   "first": 2019
+  },
+  "firecall-ja-3": {
+   "length": 60480,
+   "first": 2019
+  },
+  "firecall-ja-f-1": {
+   "length": 67392,
+   "first": 2340
+  },
+  "firecall-zh-1": {
+   "length": 51840,
+   "first": 1940
+  },
+  "firecall-zh-2": {
+   "length": 57024,
+   "first": 1940
+  },
+  "firecall-zh-3": {
+   "length": 48384,
+   "first": 1936
+  },
+  "firecall-zh-f-1": {
+   "length": 51840,
+   "first": 2150
+  },
+  "fistswing-1": {
+   "length": 16800,
+   "first": 2163
+  },
+  "fistswing-2": {
+   "length": 19202,
+   "first": 3750
+  },
+  "fistswing-3": {
+   "length": 13920,
+   "first": 1778
+  },
+  "fistswing-4": {
+   "length": 12480,
+   "first": 1946
+  },
+  "fistswing-5": {
+   "length": 12720,
+   "first": 1866
+  },
+  "flame-burn-1": {
+   "length": 168000,
+   "first": 14
+  },
+  "flame-roar-1": {
+   "length": 120000,
+   "first": 2
+  },
+  "flame-start-1": {
+   "length": 38513,
+   "first": 240
+  },
+  "flashbang-1": {
+   "length": 22464,
+   "first": 1561
+  },
+  "flashbang-2": {
+   "length": 22464,
+   "first": 1553
+  },
+  "flashbang-3": {
+   "length": 22464,
+   "first": 1728
+  },
+  "gore-1": {
+   "length": 40800,
+   "first": 79
+  },
+  "gore-2": {
+   "length": 40800,
+   "first": 105
+  },
+  "gore-3": {
+   "length": 36000,
+   "first": 1260
+  },
+  "gore-4": {
+   "length": 33600,
+   "first": 160
+  },
+  "grenade-1": {
+   "length": 136512,
+   "first": 1581
+  },
+  "grenade-2": {
+   "length": 136512,
+   "first": 1568
+  },
+  "grenade-3": {
+   "length": 60480,
+   "first": 1730
+  },
+  "gunshot-1": {
+   "length": 55200,
+   "first": 0
+  },
+  "gunshot-2": {
+   "length": 57600,
+   "first": 10
+  },
+  "hafthit-1": {
+   "length": 22464,
+   "first": 1825
+  },
+  "hafthit-2": {
+   "length": 20736,
+   "first": 1659
+  },
+  "hafthit-3": {
+   "length": 24192,
+   "first": 1859
+  },
+  "hafthit-4": {
+   "length": 22464,
+   "first": 1787
+  },
+  "haftslide-1": {
+   "length": 22464,
+   "first": 1933
+  },
+  "haftslide-2": {
+   "length": 25920,
+   "first": 2851
+  },
+  "haftslide-3": {
+   "length": 27648,
+   "first": 4703
+  },
+  "helmet-1": {
+   "length": 33120,
+   "first": 1
+  },
+  "hoof-soft-1": {
+   "length": 3650,
+   "first": 94
+  },
+  "hoof-soft-2": {
+   "length": 4608,
+   "first": 133
+  },
+  "hoof-soft-3": {
+   "length": 5280,
+   "first": 28
+  },
+  "hoof-soft-4": {
+   "length": 5280,
+   "first": 76
+  },
+  "hoof-soft-5": {
+   "length": 5280,
+   "first": 46
+  },
+  "hoof-soft-6": {
+   "length": 3362,
+   "first": 57
+  },
+  "hoof-soft-7": {
+   "length": 5280,
+   "first": 68
+  },
+  "hoof-soft-8": {
+   "length": 5280,
+   "first": 96
+  },
+  "hoof-soft-9": {
+   "length": 2592,
+   "first": 98
+  },
+  "hoof-stone-1": {
+   "length": 6240,
+   "first": 10
+  },
+  "hoof-stone-2": {
+   "length": 6240,
+   "first": 5
+  },
+  "hoof-stone-3": {
+   "length": 6240,
+   "first": 22
+  },
+  "hoof-stone-4": {
+   "length": 6240,
+   "first": 52
+  },
+  "lamellar-1": {
+   "length": 17280,
+   "first": 1688
+  },
+  "lamellar-2": {
+   "length": 19008,
+   "first": 1753
+  },
+  "lamellar-3": {
+   "length": 17280,
+   "first": 1753
+  },
+  "lamellarstep-1": {
+   "length": 8640,
+   "first": 1797
+  },
+  "lamellarstep-2": {
+   "length": 15552,
+   "first": 1666
+  },
+  "lamellarstep-3": {
+   "length": 8640,
+   "first": 1672
+  },
+  "lamellarstep-4": {
+   "length": 17280,
+   "first": 2210
+  },
+  "lamellarstep-5": {
+   "length": 19008,
+   "first": 1793
+  },
+  "loop-crowd": {
+   "length": 792000,
+   "first": 0,
+   "rms": 0.09544488793071548
+  },
+  "loop-din": {
+   "length": 504000,
+   "first": 0,
+   "rms": 0.09552405225124307
+  },
+  "loop-fire": {
+   "length": 326592,
+   "first": 1656,
+   "rms": 0.09530625331734852
+  },
+  "loop-hum": {
+   "length": 240000,
+   "first": 0,
+   "rms": 0.09497741225637181
+  },
+  "loop-market": {
+   "length": 840000,
+   "first": 5,
+   "rms": 0.09537596969066824
+  },
+  "loop-rain": {
+   "length": 467520,
+   "first": 4,
+   "rms": 0.08266248601668924
+  },
+  "loop-ring": {
+   "length": 110400,
+   "first": 0,
+   "rms": 0.09497565868479137
+  },
+  "loop-roof": {
+   "length": 360000,
+   "first": 9,
+   "rms": 0.09526297185228529
+  },
+  "loop-sewer": {
+   "length": 600000,
+   "first": 7,
+   "rms": 0.08666981306664287
+  },
+  "loop-stream": {
+   "length": 240000,
+   "first": 25,
+   "rms": 0.070496946094846
+  },
+  "loop-surf": {
+   "length": 456000,
+   "first": 0,
+   "rms": 0.09536496715062735
+  },
+  "loop-wind": {
+   "length": 624000,
+   "first": 0,
+   "rms": 0.0951670679073747
+  },
+  "maceswing-1": {
+   "length": 31200,
+   "first": 219
+  },
+  "mail-1": {
+   "length": 24192,
+   "first": 1624
+  },
+  "mail-2": {
+   "length": 15552,
+   "first": 1748
+  },
+  "mail-3": {
+   "length": 13824,
+   "first": 1824
+  },
+  "mailstep-1": {
+   "length": 31104,
+   "first": 1982
+  },
+  "mailstep-2": {
+   "length": 25920,
+   "first": 1670
+  },
+  "mailstep-3": {
+   "length": 17280,
+   "first": 1849
+  },
+  "mailstep-4": {
+   "length": 24192,
+   "first": 1729
+  },
+  "mailstep-5": {
+   "length": 22464,
+   "first": 1673
+  },
+  "mailstep-6": {
+   "length": 22464,
+   "first": 1849
+  },
+  "mailstep-7": {
+   "length": 20736,
+   "first": 1660
+  },
+  "mailstep-8": {
+   "length": 27648,
+   "first": 1718
+  },
+  "mortal-1": {
+   "length": 115776,
+   "first": 1629
+  },
+  "neigh-1": {
+   "length": 58320,
+   "first": 547
+  },
+  "platepunch-1": {
+   "length": 17280,
+   "first": 1708
+  },
+  "platepunch-2": {
+   "length": 19008,
+   "first": 1703
+  },
+  "platepunch-3": {
+   "length": 15552,
+   "first": 1731
+  },
+  "platepunch-4": {
+   "length": 17280,
+   "first": 1693
+  },
+  "portcullis-chain-1": {
+   "length": 51840,
+   "first": 2029
+  },
+  "portcullis-slam-1": {
+   "length": 136512,
+   "first": 1696
+  },
+  "punch-1": {
+   "length": 10080,
+   "first": 41
+  },
+  "punch-2": {
+   "length": 12480,
+   "first": 16
+  },
+  "punch-3": {
+   "length": 12480,
+   "first": 0
+  },
+  "punch-4": {
+   "length": 12480,
+   "first": 41
+  },
+  "punch-5": {
+   "length": 12480,
+   "first": 47
+  },
+  "punch-6": {
+   "length": 12480,
+   "first": 26
+  },
+  "punch-7": {
+   "length": 7889,
+   "first": 32
+  },
+  "shackle-1": {
+   "length": 31104,
+   "first": 1856
+  },
+  "shackle-2": {
+   "length": 19008,
+   "first": 1836
+  },
+  "shackle-3": {
+   "length": 17280,
+   "first": 1844
+  },
+  "shock-1": {
+   "length": 69120,
+   "first": 1821
+  },
+  "shock-2": {
+   "length": 25920,
+   "first": 1581
+  },
+  "shock-3": {
+   "length": 38016,
+   "first": 1620
+  },
+  "slice-1": {
+   "length": 36000,
+   "first": 989
+  },
+  "slice-2": {
+   "length": 28800,
+   "first": 178
+  },
+  "stab-1": {
+   "length": 13824,
+   "first": 1753
+  },
+  "stab-2": {
+   "length": 20736,
+   "first": 1760
+  },
+  "stab-3": {
+   "length": 17280,
+   "first": 1754
+  },
+  "step-grass-run-1": {
+   "length": 19200,
+   "first": 9
+  },
+  "step-grass-run-2": {
+   "length": 19200,
+   "first": 95
+  },
+  "step-grass-walk-1": {
+   "length": 19200,
+   "first": 110
+  },
+  "step-grass-walk-2": {
+   "length": 19200,
+   "first": 100
+  },
+  "step-grass-walk-3": {
+   "length": 19200,
+   "first": 99
+  },
+  "step-heel-1": {
+   "length": 7200,
+   "first": 128
+  },
+  "step-heel-2": {
+   "length": 12480,
+   "first": 107
+  },
+  "step-heel-3": {
+   "length": 11520,
+   "first": 130
+  },
+  "step-heel-4": {
+   "length": 8640,
+   "first": 139
+  },
+  "step-heel-5": {
+   "length": 8160,
+   "first": 96
+  },
+  "step-heel-6": {
+   "length": 8640,
+   "first": 121
+  },
+  "step-mud-1": {
+   "length": 21600,
+   "first": 97
+  },
+  "step-mud-2": {
+   "length": 21600,
+   "first": 34
+  },
+  "step-mud-3": {
+   "length": 21600,
+   "first": 67
+  },
+  "step-stone-run-1": {
+   "length": 9120,
+   "first": 128
+  },
+  "step-stone-run-2": {
+   "length": 9600,
+   "first": 122
+  },
+  "step-stone-run-3": {
+   "length": 9120,
+   "first": 101
+  },
+  "step-stone-run-4": {
+   "length": 9120,
+   "first": 131
+  },
+  "step-stone-walk-1": {
+   "length": 13440,
+   "first": 108
+  },
+  "step-stone-walk-2": {
+   "length": 12000,
+   "first": 7
+  },
+  "step-stone-walk-3": {
+   "length": 10080,
+   "first": 123
+  },
+  "step-stone-walk-4": {
+   "length": 9600,
+   "first": 127
+  },
+  "step-stone-walk-5": {
+   "length": 6321,
+   "first": 47
+  },
+  "step-water-1": {
+   "length": 24000,
+   "first": 14
+  },
+  "step-water-2": {
+   "length": 24000,
+   "first": 96
+  },
+  "step-water-3": {
+   "length": 24000,
+   "first": 65
+  },
+  "step-water-4": {
+   "length": 24000,
+   "first": 0
+  },
+  "step-water-5": {
+   "length": 24000,
+   "first": 122
+  },
+  "step-water-6": {
+   "length": 14625,
+   "first": 4
+  },
+  "thunder-1": {
+   "length": 124800,
+   "first": 108
+  },
+  "thunder-2": {
+   "length": 86400,
+   "first": 59
+  },
+  "thunder-3": {
+   "length": 266880,
+   "first": 640
+  },
+  "thunder-4": {
+   "length": 218880,
+   "first": 641
+  },
+  "thunder-far-1": {
+   "length": 201600,
+   "first": 4779
+  },
+  "thunder-far-2": {
+   "length": 218400,
+   "first": 3128
+  },
+  "ui-chime-1": {
+   "length": 51840,
+   "first": 1928
+  },
+  "ui-tap-1": {
+   "length": 13824,
+   "first": 1907
+  },
+  "ui-tap-2": {
+   "length": 13824,
+   "first": 1937
+  },
+  "voice-female-dying-1": {
+   "length": 70848,
+   "first": 2553
+  },
+  "voice-female-dying-2": {
+   "length": 51840,
+   "first": 2565
+  },
+  "voice-female-dying-3": {
+   "length": 58752,
+   "first": 1812
+  },
+  "voice-female-fear-1": {
+   "length": 50112,
+   "first": 2328
+  },
+  "voice-female-fear-2": {
+   "length": 69120,
+   "first": 3269
+  },
+  "voice-female-fear-3": {
+   "length": 41472,
+   "first": 1746
+  },
+  "voice-female-fear-4": {
+   "length": 25920,
+   "first": 1674
+  },
+  "voice-female-flee-1": {
+   "length": 117026,
+   "first": 637
+  },
+  "voice-female-flee-2": {
+   "length": 117479,
+   "first": 666
+  },
+  "voice-female-gag-1": {
+   "length": 17280,
+   "first": 2960
+  },
+  "voice-female-gag-2": {
+   "length": 19008,
+   "first": 3074
+  },
+  "voice-female-hurt-1": {
+   "length": 24192,
+   "first": 2064
+  },
+  "voice-female-hurt-2": {
+   "length": 31104,
+   "first": 2565
+  },
+  "voice-female-hurt-3": {
+   "length": 32832,
+   "first": 2733
+  },
+  "voice-female-hurt-4": {
+   "length": 24192,
+   "first": 3269
+  },
+  "voice-female-hurt-5": {
+   "length": 25920,
+   "first": 1924
+  },
+  "voice-female-hurt-6": {
+   "length": 15552,
+   "first": 1734
+  },
+  "voice-female-hurt-7": {
+   "length": 22464,
+   "first": 1681
+  },
+  "voice-female-hurt-8": {
+   "length": 19008,
+   "first": 1813
+  },
+  "voice-female-moan-1": {
+   "length": 86400,
+   "first": 4289
+  },
+  "voice-female-moan-2": {
+   "length": 27648,
+   "first": 2443
+  },
+  "voice-female-moan-3": {
+   "length": 53568,
+   "first": 2443
+  },
+  "voice-female-moan-4": {
+   "length": 24192,
+   "first": 2532
+  },
+  "voice-female-moan-5": {
+   "length": 43200,
+   "first": 2307
+  },
+  "voice-female-moan-6": {
+   "length": 15552,
+   "first": 2638
+  },
+  "voice-female-scream-1": {
+   "length": 31104,
+   "first": 2553
+  },
+  "voice-female-scream-2": {
+   "length": 77760,
+   "first": 2611
+  },
+  "voice-female-scream-3": {
+   "length": 50112,
+   "first": 2221
+  },
+  "voice-female-scream-4": {
+   "length": 39744,
+   "first": 1721
+  },
+  "voice-female-scream-5": {
+   "length": 31104,
+   "first": 1913
+  },
+  "voice-female-scream-6": {
+   "length": 39744,
+   "first": 1812
+  },
+  "voice-male-dying-1": {
+   "length": 76032,
+   "first": 2299
+  },
+  "voice-male-dying-2": {
+   "length": 82944,
+   "first": 2105
+  },
+  "voice-male-dying-3": {
+   "length": 93312,
+   "first": 5481
+  },
+  "voice-male-dying-4": {
+   "length": 39744,
+   "first": 3111
+  },
+  "voice-male-fear-1": {
+   "length": 25920,
+   "first": 2307
+  },
+  "voice-male-fear-2": {
+   "length": 25920,
+   "first": 2419
+  },
+  "voice-male-fear-3": {
+   "length": 25920,
+   "first": 3491
+  },
+  "voice-male-fear-4": {
+   "length": 31104,
+   "first": 2484
+  },
+  "voice-male-fear-5": {
+   "length": 25920,
+   "first": 1712
+  },
+  "voice-male-flee-1": {
+   "length": 278960,
+   "first": 739
+  },
+  "voice-male-flee-2": {
+   "length": 279747,
+   "first": 773
+  },
+  "voice-male-gag-1": {
+   "length": 25920,
+   "first": 3746
+  },
+  "voice-male-gag-2": {
+   "length": 27648,
+   "first": 3933
+  },
+  "voice-male-hurt-1": {
+   "length": 22464,
+   "first": 6152
+  },
+  "voice-male-hurt-10": {
+   "length": 22464,
+   "first": 3111
+  },
+  "voice-male-hurt-11": {
+   "length": 19008,
+   "first": 1700
+  },
+  "voice-male-hurt-2": {
+   "length": 12096,
+   "first": 4166
+  },
+  "voice-male-hurt-3": {
+   "length": 15552,
+   "first": 1998
+  },
+  "voice-male-hurt-4": {
+   "length": 15552,
+   "first": 2478
+  },
+  "voice-male-hurt-5": {
+   "length": 10368,
+   "first": 2484
+  },
+  "voice-male-hurt-6": {
+   "length": 17280,
+   "first": 2430
+  },
+  "voice-male-hurt-7": {
+   "length": 15552,
+   "first": 1901
+  },
+  "voice-male-hurt-8": {
+   "length": 31104,
+   "first": 2140
+  },
+  "voice-male-hurt-9": {
+   "length": 27648,
+   "first": 4477
+  },
+  "voice-male-moan-1": {
+   "length": 69120,
+   "first": 2654
+  },
+  "voice-male-moan-2": {
+   "length": 63936,
+   "first": 2011
+  },
+  "voice-male-moan-3": {
+   "length": 51840,
+   "first": 1901
+  },
+  "voice-male-moan-4": {
+   "length": 22464,
+   "first": 2202
+  },
+  "voice-male-moan-5": {
+   "length": 22464,
+   "first": 1598
+  },
+  "voice-male-scream-1": {
+   "length": 46656,
+   "first": 2299
+  },
+  "voice-male-scream-2": {
+   "length": 44928,
+   "first": 2105
+  },
+  "voice-male-scream-3": {
+   "length": 81216,
+   "first": 2299
+  },
+  "voice-male-scream-4": {
+   "length": 25920,
+   "first": 3499
+  },
+  "voice-male-scream-5": {
+   "length": 48384,
+   "first": 5481
+  },
+  "voice-male-scream-6": {
+   "length": 20736,
+   "first": 1682
+  },
+  "whip-1": {
+   "length": 27648,
+   "first": 1748
+  },
+  "woodshield-1": {
+   "length": 14400,
+   "first": 76
+  }
+ }
+}
