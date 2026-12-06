@@ -49,8 +49,9 @@ The engine's modules (folders of `Sim/Core/`; namespace in brackets):
 | `Game/` (`Hacs.Game`) | the game, until R5 moves the folder out | sim.js, lastgate.js, levelmode/, custombattle.js, muster.js |
 
 A table of a mechanism's own numbers (`WORLD`, `GUN`, `ARROW`, `AI`, `DOCTRINE`, `BLADES`) is the engine's: its class is
-the engine's and its values are the engine's defaults. `MOVES`, `DEFENCES`, materials, body parts and armour kinds are
-the mechanisms' vocabulary. `WEAPONS`, `SHIELDS`, `THROWABLES`, `OUTFITS`, `HEADGEAR`, `FACTIONS`, `STYLES`, `HORSES`,
+the engine's and its values are the engine's defaults. Materials, body parts and armour kinds are the mechanisms'
+vocabulary. `MOVES`, `DEFENCES` (the user, 2026-12-06: as much as each game's data defines, unless that costs
+performance; slice S5), `WEAPONS`, `SHIELDS`, `THROWABLES`, `OUTFITS`, `HEADGEAR`, `FACTIONS`, `STYLES`, `HORSES`,
 `PEOPLES`, presets, the roster, the scenarios and the places are a game's.
 
 ## 2. Dependency rules
@@ -182,6 +183,7 @@ every `gen-*.mjs --check` up to date; Unity EditMode count unchanged; `replay --
 | S2 | Content-keyed tables to data | `Physics/Afflictions.cs`, `Physics/Artillery.cs` (pieces), `Engine/Tables.Wounds.cs`, `Gear/Loadout.cs`, `Physics/Props.cs`, `gen-config.mjs` (climates as a map), `Physics/Heat.cs` | S1 (both touch `Artillery.cs`) | baseline rows marked S2 deleted; un-ignore `Strict_EngineCodeHoldsNoContentKey` with the vocabulary list |
 | S3 | Generators split schema from data | `Tools~/gen-tables-lib.mjs` and the table generators; every table `.g.cs`; `Sim/Data/*.json`, `manifest.json` | E4b, C8 and C9 merged (they add generators and tables) | no `const string Json`; the named members gone from `WeaponsTables`; un-ignore `Strict_GeneratedEngineCodeEmbedsNoData`, `Strict_EngineTablesHaveNoNamedItems` |
 | S4 | Tables from a pack | `Engine/Tables*.cs` (a table registers itself; no 17-argument constructor), `Peoples/` -> `Content/`, `HacsPack` | S3; C7.1 (createWorld) merged | `Tests/Packs/Minimal/` fights 600 steps to one hash twice; `PeoplesBaseline` empty |
+| S5 | Moves and defences as data | `MoveSpec` and a `DefenceSpec` describe each by what it does, in fields the solver and the AI read: for a defence its lean, lower, step and drive, its cover, timing and cost, what it needs (a shield, a weapon) and what it falls back to; for a move its kind, limb, path and reach. The name dispatches at physics.js:4085-4104 and :3251-3285 and ai.js:5039-5052 (and their C# ports) read those fields; `MOVES` and `DEFENCES` become registries of the pack. Where reading data in a hot loop would cost more than the gate allows, the dispatch stays compiled: a `switch` generated from the pack's data by a `gen-*.mjs`, and the slice's report says which sites and what they cost | C7.3b and C8b merged (they hold the dispatch sites); S3 | goldens and probes byte-equal; the step bench on duel and sarhu600 within 2% of the run before the slice (same machine, median of N); `MOVES` and `DEFENCES` keys join the content-key ratchet and its rows are empty |
 | R5 | The assemblies | `Sim/Foundation/`, `Sim/Content/`, `Sim/Game/` with asmdefs; three projects in `unity/dotnet-sim` | S4; C9 (the `sim.js` boundary) merged | it compiles: the compiler now holds rules 1 and 2; the asmdef test is already live |
 | R6 | Names | one namespace per folder; `RobotDog` and its kin named by capability; the engine's own name | the port declared done; the user's call | compile and gates only |
 
@@ -228,6 +230,7 @@ every `gen-*.mjs --check` up to date; Unity EditMode count unchanged; `replay --
 ## 9. Not the director's to decide alone
 
 - The engine's name. `Hacs.Sim` reads as the game's; the rename is slice R6 and is the user's choice.
-- Whether `MOVES` and `DEFENCES` stay the mechanisms' vocabulary (this document's reading: the solver dispatches on
-  defence names, physics.js:4085-4104) or become a game's data. The second is a behaviour-preserving but large seam and
-  is on the director's findings list, not in the plan.
+
+**Decided 2026-12-06 by the user:** moves and defences are "as much as the data each game defines, unless they
+introduce some performance overhead". They are a game's data (section 1); slice S5 makes them so, byte-equal, behind a
+2% performance gate, with a generated compiled dispatch where data alone would cost more.
