@@ -17,7 +17,7 @@ namespace Hacs.Sim.Tests
     public class FieldPhaseParityTests
     {
         private const double Dt = 1.0 / 60;
-        private static readonly Lazy<Tables> TablesOnce = new Lazy<Tables>(() => Tables.Load(name => SimFiles.Read("Data", name)));
+        private static readonly Lazy<Tables> TablesOnce = new Lazy<Tables>(() => Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name)));
 
         private static string Dir => Path.Combine(SimFiles.Root, "Tests", "Probes~", "c7-5d-field");
 

@@ -51,6 +51,21 @@ namespace Hacs.Sim.Engine
         /// <summary>The path each object loaded from a listed row was listed at (a probe record's `tables`), so a save lists it again.</summary>
         private readonly OrderedMap<object, string> _tablePath = new OrderedMap<object, string>(new ReferenceComparer());
 
+        /// <summary>
+        /// Each object the loads took from a listed row (a probe record's `tables`), with the path it was listed at: the Tables' own object there, or
+        /// a new object where the place's class is not the Tables' (UnfitTableRows). E4b: the corpus test checks each against its path.
+        /// </summary>
+        public IEnumerable<KeyValuePair<object, string>> ListedObjects => _tablePath;
+
+        /// <summary>
+        /// The modules this codec resolves a probe record's table paths in, as their source files in the walk's order (SnapshotTables.cs: the
+        /// engine's own, then the ones the Tables' pack registered); none without Tables. E4b: kept in step with probe/identity.mjs TABLE_MODULES.
+        /// </summary>
+        public List<string> TableModuleFiles() => _tables == null ? new List<string>() : TableObjectsOf().ModuleFiles();
+
+        /// <summary>The object these Tables hold at a probe record's table path (`horses.js:HORSES.arab`); null where they hold none, or without Tables.</summary>
+        public object TableObjectAt(string path) => _tables == null ? null : TableObjectsOf().Resolve(path);
+
         /// <summary>The path a probe record's `tables` lists <paramref name="value"/> at: as loaded, else (with Tables) where the Tables hold it; null if not a table object.</summary>
         private string TablePathOf(object value)
         {

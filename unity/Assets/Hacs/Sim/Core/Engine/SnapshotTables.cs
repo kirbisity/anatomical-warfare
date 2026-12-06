@@ -18,6 +18,10 @@
 // keys its row by, so the rows JS shares are shared in a save as well. A loaded node is the node at its path, read by content (a C#
 // DataNode tree is never compared by reference).
 //
+// MODULES (E4b part 2): the engine's own (EngineModules: E2's seven, armourkinds, and a mount's robotdogs, horses and physics/mounted), then a
+// game's pack's, which the pack registers with the Tables at Load (Tables.Pack.cs ITablesPack: HACS's registers scenarios.js), walked in that
+// order as probe/identity.mjs TABLE_MODULES walks the JS; the engine names no module of the pack.
+//
 // FALLBACK, only for a record without the list (the source's own world.json, simsnapshot.js format, which has no room for one): a row is bound
 // where it is the table object key for key and value for value through every row below it, with the sharing the same, the first such in the
 // tables' order that no other row holds, and never a mutable record's (body inputs). That is a guess, wrong where a derived row equals a table
@@ -40,13 +44,60 @@ namespace Hacs.Sim.Engine
 
         public TableObjects(Tables tables) { _tables = tables; }
 
-        /// <summary>The modules probe/identity.mjs TABLE_MODULES walks, in its order: the source file and the Tables member holding its tables.</summary>
-        private object[] Modules() => new object[]
+        /// <summary>
+        /// The engine's own modules of probe/identity.mjs TABLE_MODULES, in its order: the source file and the Tables member holding its tables.
+        /// TABLE_MODULES lists them first, then the pack's (E4b part 2: Tables.PackModules, as the pack registered them).
+        /// </summary>
+        private object[] EngineModules() => new object[]
         {
             "weapons.js", _tables.Weapons, "loadout.js", _tables.Loadout, "outfits.js", _tables.Outfits, "body.js", _tables.Body,
             "pose.js", _tables.Pose, "outfitsets.js", _tables.OutfitSets, "peoples.js", _tables.Peoples,
             "armourkinds.js", _tables.LeafBody?.ArmorKinds == null ? null : new ArmourKindsModule(_tables.LeafBody.ArmorKinds.Node),
+            "robotdogs.js", _tables.RobotDogs, "horses.js", _tables.Horses, "physics/mounted.js", new MountedModule(_tables.HorseShape),
         };
+
+        private object[] _modules;
+
+        /// <summary>Every module the walk takes, in its order: the engine's own (EngineModules), then the pack's (file, holder, file, holder ...).</summary>
+        private object[] Modules()
+        {
+            if (_modules != null) return _modules;
+            object[] engine = EngineModules();
+            object[] pack = _tables.PackModules;
+            var all = new object[engine.Length + pack.Length];
+            Array.Copy(engine, all, engine.Length);
+            Array.Copy(pack, 0, all, engine.Length, pack.Length);
+            return _modules = all;
+        }
+
+        /// <summary>The files of every module the walk takes, in its order (the test that keeps it in step with identity.mjs TABLE_MODULES reads it).</summary>
+        internal List<string> ModuleFiles()
+        {
+            object[] modules = Modules();
+            var files = new List<string>(modules.Length / 2);
+            for (int m = 0; m < modules.Length; m += 2) files.Add((string)modules[m]);
+            return files;
+        }
+
+        /// <summary>Whether <paramref name="file"/> is one of the engine's own modules (a pack may not register it again).</summary>
+        internal static bool IsEngineModule(Tables tables, string file)
+        {
+            object[] engine = new TableObjects(tables).EngineModules();
+            for (int m = 0; m < engine.Length; m += 2) if ((string)engine[m] == file) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// E4b: physics/mounted.js's exported table the Tables hold, HORSE_SHAPE (Tables.HorseShape, a horse's `shape`: mounted.js:136
+        /// `breed.shape ?? HORSE_SHAPE`). Its other plain export, HORSE_HEALTH (:1640), no world holds; GAITS (:67) is not exported, so the walk
+        /// never meets it.
+        /// </summary>
+        private sealed class MountedModule
+        {
+            public readonly DogShape HorseShape;
+
+            public MountedModule(DogShape horseShape) { HorseShape = horseShape; }
+        }
 
         /// <summary>
         /// E4a: armourkinds.js's export the Tables hold, ARMOR_KINDS, as the data nodes of its JSON (Armour.ArmourKindTable). Its other

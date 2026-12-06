@@ -91,7 +91,7 @@ namespace Hacs.Sim.Tests
         [Test]
         public void ATableRecordOnTheWorldSavesEveryKeyInItsOrderAndLoadsBack()
         {
-            Tables tables = Tables.Load(name => SimFiles.Read("Data", name));
+            Tables tables = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
             string file = Path.Combine(ProbeDir, "duel", "step2", "world.json");
             var codec = new SnapshotCodec(tables);
             World world = codec.Load(SnapshotDoc.Parse(File.ReadAllText(file)));
@@ -161,7 +161,7 @@ namespace Hacs.Sim.Tests
         [Test]
         public void AHorsesBreedLoadsAsTheTableClassOfItsKeys()
         {
-            Tables tables = Tables.Load(name => SimFiles.Read("Data", name));
+            Tables tables = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
             string file = Path.Combine(ProbeDir, "duel", "step2", "world.json");
             var codec = new SnapshotCodec();
             World world = codec.Load(SnapshotDoc.Parse(File.ReadAllText(file)));
@@ -351,10 +351,14 @@ namespace Hacs.Sim.Tests
         {
             string dir = Environment.GetEnvironmentVariable("HACS_PROBE_DIR");
             if (string.IsNullOrEmpty(dir)) Assert.Ignore("HACS_PROBE_DIR not set");
-            Tables tables = Tables.Load(name => SimFiles.Read("Data", name));
+            // (With HACS's pack: a record lists the rows of its modules too, scenarios.js, E4b part 2.)
+            Tables tables = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
+            var objects = new SnapshotCodec(tables);
             string[] files = Directory.GetFiles(dir, "*.json", SearchOption.AllDirectories);
             System.Array.Sort(files, string.CompareOrdinal);
             var unfit = new OrderedSet<string>();
+            var boundByModule = new OrderedMap<string, int>();
+            var unfitByModule = new OrderedMap<string, int>();
             int done = 0;
             for (int i = 0; i < files.Length; i++)
             {
@@ -374,6 +378,26 @@ namespace Hacs.Sim.Tests
                 TestContext.Progress.WriteLine(files[i].Substring(dir.Length) + ": " + doc.Rows.Count + " rows, load without the Tables " + bareMs + " ms, with them "
                     + loadMs + " ms (" + (IsWorldFormat(files[i]) ? "deep-equality fallback" : "recorded list") + ")");
                 for (int u = 0; u < codec.UnfitTableRows.Count; u++) unfit.Add(SnapshotDiff.Label(codec.UnfitTableRows[u]));
+                // E4b (4): every listed row loaded as the Tables' own object at its path (ReferenceEquals), or, where the place declares
+                // another class than the Tables hold there, as a new object the load reported (UnfitTableRows, E2's known gap).
+                var unfitPaths = new OrderedSet<string>();
+                for (int u = 0; u < codec.UnfitTableRows.Count; u++)
+                {
+                    // ("<place> = <path>: the Tables' <class> where a <class> is declared", SnapshotCodec.Make.)
+                    string report = codec.UnfitTableRows[u];
+                    int from = report.IndexOf(" = ", StringComparison.Ordinal) + 3;
+                    unfitPaths.Add(report.Substring(from, report.IndexOf(": the Tables' ", from, StringComparison.Ordinal) - from));
+                }
+                foreach (KeyValuePair<object, string> listed in codec.ListedObjects) // js-for-of
+                {
+                    string module = listed.Value.Substring(0, listed.Value.IndexOf(':'));
+                    if (ReferenceEquals(objects.TableObjectAt(listed.Value), listed.Key)) boundByModule[module] = (boundByModule.TryGetValue(module, out int b) ? b : 0) + 1;
+                    else
+                    {
+                        Assert.That(unfitPaths.Contains(listed.Value), Is.True, files[i] + ": the row listed at " + listed.Value + " loaded as another object than the Tables hold there, and the load did not report it unfit");
+                        unfitByModule[module] = (unfitByModule.TryGetValue(module, out int n) ? n : 0) + 1;
+                    }
+                }
                 if (back != text)
                 {
                     var differences = new SnapshotDiff { Relative = 0 }.Compare(doc, SnapshotDoc.Parse(back));
@@ -382,6 +406,8 @@ namespace Hacs.Sim.Tests
                 done++;
             }
             foreach (string row in unfit) TestContext.Progress.WriteLine("unfit: " + row); // js-for-of
+            foreach (KeyValuePair<string, int> module in boundByModule) TestContext.Progress.WriteLine("bound by reference: " + module.Key + " " + module.Value + " rows"); // js-for-of
+            foreach (KeyValuePair<string, int> module in unfitByModule) TestContext.Progress.WriteLine("loaded unfit: " + module.Key + " " + module.Value + " rows"); // js-for-of
             Assert.That(done, Is.GreaterThan(0));
         }
 

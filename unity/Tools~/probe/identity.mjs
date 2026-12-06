@@ -13,10 +13,12 @@
 import { readFileSync } from 'node:fs';
 
 /**
- * The modules whose exported tables the C# Tables hold (SnapshotTables.cs TableObjects.Modules: the same list, the same order): as records,
- * and (E4a) ARMOR_KINDS as the data nodes of its JSON export (NODE_MODULES).
+ * The modules whose exported tables the C# Tables hold (SnapshotTables.cs TableObjects: the same list, the same order): as records,
+ * and (E4a) ARMOR_KINDS as the data nodes of its JSON export (NODE_MODULES). The engine's own modules first (TableObjects.EngineModules;
+ * E4b part 2: a mount's breed, robotdogs and horses, and its shape, physics/mounted HORSE_SHAPE), then the content pack's, which the pack
+ * registers with the Tables at Load (Content/HacsPack.cs: scenarios, whose arena and rules a battle's world holds, scenarios.js:2790).
  */
-export const TABLE_MODULES = ['weapons', 'loadout', 'outfits', 'body', 'pose', 'outfitsets', 'peoples', 'armourkinds'];
+export const TABLE_MODULES = ['weapons', 'loadout', 'outfits', 'body', 'pose', 'outfitsets', 'peoples', 'armourkinds', 'robotdogs', 'horses', 'physics/mounted', 'scenarios'];
 
 /**
  * E4a: the modules of TABLE_MODULES the C# Tables hold as a data file's tree of nodes (Foundation DataNode), which has no sharing: an object

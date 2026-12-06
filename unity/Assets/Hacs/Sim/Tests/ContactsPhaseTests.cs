@@ -15,7 +15,7 @@ namespace Hacs.Sim.Tests
     /// </summary>
     public class ContactsPhaseTests
     {
-        private static readonly Tables Loaded = Tables.Load(name => SimFiles.Read("Data", name));
+        private static readonly Tables Loaded = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
         private static string Dir => Path.Combine(SimFiles.Root, "Tests", "Probes~", "c7-4a");
 
         /// <summary>stepdump's dt: every fight it drives steps 1/60 s.</summary>

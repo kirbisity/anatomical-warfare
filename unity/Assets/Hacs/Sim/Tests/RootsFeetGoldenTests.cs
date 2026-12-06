@@ -16,7 +16,7 @@ namespace Hacs.Sim.Tests
     /// </summary>
     public class RootsFeetGoldenTests
     {
-        private static readonly Tables T = Tables.Load(name => SimFiles.Read("Data", name));
+        private static readonly Tables T = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
         private static readonly DataNode Golden = SimFiles.Golden("roots-feet");
         private static Config Cfg => T.Config;
 
