@@ -38,8 +38,13 @@ void HacsFinish(Varyings i, inout HacsSurf s, half lace)
         float cloud = HacsFinishNoise(at * 9.0 + 11.0) * 0.6 + HacsFinishNoise(at * 31.0) * 0.4;
         float turn = length(fwidth(i.normalWS)) / max(length(fwidth(i.positionWS)), 1e-5);
         half rubbed = smoothstep(25.0, 90.0, turn) * _HacsSteel.z;
-        s.smoothness = lerp(s.smoothness, saturate(max(s.smoothness, _HacsSteel.w) * (0.86 + 0.14 * cloud) - scratch * 0.25 + rubbed * 0.1), steel);
-        s.albedo = lerp(s.albedo, s.albedo * (0.86 + 0.2 * cloud + rubbed * 0.25), steel);
+        // (bright white harness, not chrome: the mirror a little blurred, _HacsSteel.w its smoothness; the steel's own neutral, slightly warm colour; a broad soft lobe of the sun)
+        s.smoothness = lerp(s.smoothness, saturate(_HacsSteel.w * (0.9 + 0.1 * cloud) - scratch * 0.2 + rubbed * 0.12), steel);
+        half3 white = half3(0.80, 0.79, 0.76) * (0.84 + 0.2 * cloud + rubbed * 0.3);
+        s.albedo = lerp(s.albedo, white, steel * 0.85);
+        s.metallic = lerp(s.metallic, 0.94, steel);
+        s.coat *= 1.0 - 0.7 * steel;
+        s.gilt = max(s.gilt, steel * 0.12 * _HacsGilt.a);
     }
     if (gilt > 0)
     {

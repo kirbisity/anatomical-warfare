@@ -33,8 +33,9 @@ namespace Hacs.Viewer.Showcase.Blood
         private IFrameSource _source;
         private Shader _decal;
         private Material _dropMaterial;
+        private Vector3 _eyeNow;
         private Mesh _bead;
-        private readonly Matrix4x4[] _beads = new Matrix4x4[BloodSim.MostDrops];
+        private readonly Matrix4x4[] _beads = new Matrix4x4[BloodSim.MostDrops * 3];
         private Material[] _stainMaterials;
         private DecalProjector[] _stains = Array.Empty<DecalProjector>();
         private int _stainsVersion = -1;
@@ -70,6 +71,7 @@ namespace Hacs.Viewer.Showcase.Blood
             EnsureFeature();
             Player.Blood.Relief = ShowcaseDirector.OpenAir;
             Vector3 eye = camera != null ? camera.transform.position : Vector3.zero;
+            _eyeNow = eye;
             Player.Blood.CameraX = eye.x;
             Player.Blood.CameraZ = -eye.z;
             int frame = Mathf.Max(0, Mathf.FloorToInt(seconds / (float)BloodPlayer.Dt + 1e-4f));
@@ -113,8 +115,8 @@ namespace Hacs.Viewer.Showcase.Blood
             _bead = Bead();
             _dropMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "FX-B drops", enableInstancing = true, hideFlags = HideFlags.DontSave };
             // (weaponview.js's drop: 0x5c060b, roughness 0.18)
-            _dropMaterial.SetColor("_BaseColor", new Color32(0x5c, 0x06, 0x0b, 255));
-            _dropMaterial.SetFloat("_Smoothness", 0.82f);
+            _dropMaterial.SetColor("_BaseColor", new Color32(0x38, 0x03, 0x06, 255));
+            _dropMaterial.SetFloat("_Smoothness", 0.93f);
             _dropMaterial.SetFloat("_Metallic", 0f);
             _dropMaterial.SetFloat("_Cull", 0f);
             if (_decal == null) return;
@@ -204,7 +206,8 @@ namespace Hacs.Viewer.Showcase.Blood
             int count = b.DropCount;
             if (count == 0) return;
             float[] d = b.Drops;
-            for (int i = 0; i < count; i++)
+            int n = 0;
+            for (int i = 0; i < count && n < _beads.Length; i++)
             {
                 int at = i * BloodSim.Drop;
                 float vx = d[at + 3], vy = d[at + 4], vz = d[at + 5];
@@ -213,13 +216,23 @@ namespace Hacs.Viewer.Showcase.Blood
                 Vector3 way = new Vector3(vx, vy, -vz);
                 float speed = way.magnitude;
                 // bloodUpdate's bead: its size from its blood, drawn out along its way
-                float size = Mathf.Min(0.011f, 0.0035f * Mathf.Pow(d[at + 6], 1f / 3f) + 0.002f);
-                float length = size * (1 + Mathf.Min(3.5f, speed * 0.3f));
+                // (F5: seen at speed a drop is no bead: small, dark, drawn out along its way as the shutter smears it, with a finer one or two torn off behind it)
+                float size = Mathf.Min(0.006f, 0.002f * Mathf.Pow(d[at + 6], 1f / 3f) + 0.0012f);
+                // (a drop flying by the lens is a red ball out of focus: drops fade out nearer the camera than about a metre)
+                size *= Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.7f, 1.5f, (p - _eyeNow).magnitude));
+                float length = size * (1.5f + Mathf.Min(9f, speed * 1.6f));
                 Quaternion turn = speed > 1e-4f ? Quaternion.FromToRotation(Vector3.up, way / speed) : Quaternion.identity;
-                _beads[i] = Matrix4x4.TRS(p, turn, new Vector3(size, length, size));
+                _beads[n++] = Matrix4x4.TRS(p, turn, new Vector3(size, length, size));
+                for (int k = 1; k <= 2 && n < _beads.Length; k++)
+                {
+                    float h = Mathf.Abs(Mathf.Sin(i * 12.9898f + k * 78.233f) * 43758.5453f) % 1f, h2 = Mathf.Abs(Mathf.Sin(i * 39.346f + k * 11.135f) * 24634.63f) % 1f;
+                    Vector3 off = -way * (0.012f + 0.03f * h) * k + new Vector3(h - 0.5f, h2 - 0.5f, h * h2 - 0.25f) * 0.03f;
+                    float fine = size * (0.3f + 0.25f * h2);
+                    _beads[n++] = Matrix4x4.TRS(p + off, turn, new Vector3(fine, fine * (1.5f + Mathf.Min(9f, speed * 1.6f)), fine));
+                }
             }
             var rp = new RenderParams(_dropMaterial) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true, worldBounds = new Bounds(Vector3.zero, Vector3.one * 400f) };
-            Graphics.RenderMeshInstanced(rp, _bead, 0, _beads, count);
+            for (int from = 0; from < n; from += 1023) Graphics.RenderMeshInstanced(rp, _bead, 0, _beads, Mathf.Min(1023, n - from), from);
         }
 
         private void DrawStains()

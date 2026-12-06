@@ -311,8 +311,9 @@ namespace Hacs.Viewer.Showcase
                     bool onA = Vector3.Dot(Dir(At(_headB, t0) - At(_headA, t0)), SunSide) >= 0;
                     Vector3 face = onA ? headA : headB, facing = Dir(onA ? headB - headA : headA - headB);
                     Vector3 way = Dir(facing + side);
-                    c.Eye = face + way * Mathf.Lerp(2.7f, 1.5f, e) + Vector3.up * 0.03f;
-                    c.Aim = face + Vector3.down * 0.06f;
+                    // (F5: from a little under the face, looking up: behind it the trunks and the lit mist, not the palisade)
+                    c.Eye = face + way * Mathf.Lerp(2.7f, 1.5f, e) + Vector3.down * Mathf.Lerp(0.55f, 0.32f, e);
+                    c.Aim = face + Vector3.down * 0.02f;
                     c.Fov = 26f; c.Aperture = 2.0f; c.Focal = 85f; c.Fill = true;
                     break;
                 }
