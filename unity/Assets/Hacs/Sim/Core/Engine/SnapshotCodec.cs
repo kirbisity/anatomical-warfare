@@ -703,6 +703,8 @@ namespace Hacs.Sim.Engine
                     ((TableRecord)obj).SetKeysFromRow(row.Keys.ToArray(), undefinedKeys?.ToArray());
                     ((TableRecord)obj).AfterRow();
                 }
+                // E4b: a class whose key order the fight's history decides carries its key log, from here on the porting code's to append to.
+                if (obj is IJsKeyLogged logged) logged.KeyLog = JsKeyLog.FromRow(row.Keys, memory.Undefined);
                 if (obj is IRemadeAfterLoad remade) _afterLoad.Add(remade);
                 return obj;
             }
@@ -1289,6 +1291,7 @@ namespace Hacs.Sim.Engine
                     }
                     return row;
                 }
+                if (value is IJsKeyLogged logged && logged.KeyLog != null) return LoggedRow(row, value, binding, logged.KeyLog);
                 if (memory != null && memory.Keys != null)
                 {
                     var written = new OrderedSet<string>();
@@ -1326,6 +1329,40 @@ namespace Hacs.Sim.Engine
                     FieldBinding field = fields[i];
                     object held = field.Field.GetValue(value);
                     if ((held == null || held is JsValue any && any.Kind == JsKind.Undefined) && field.Optional) continue;
+                    Put(row, field, held, field.Undefined);
+                }
+                return row;
+            }
+
+            /// <summary>
+            /// E4b: an object with a key log: its keys in the log's order, a nullish one undefined where the log says so (a key logged undefined
+            /// that now holds a value was given it without a log entry: from now on its null is the null C# set, as for a loaded object
+            /// before E4b); then every key C# gave a value without logging it, in the census' order (JS takes a new key last).
+            /// </summary>
+            private SnapshotRow LoggedRow(SnapshotRow row, object value, TypeBinding binding, JsKeyLog log)
+            {
+                var written = new OrderedSet<string>();
+                for (int i = 0; i < log.Count; i++)
+                {
+                    string key = log.KeyAt(i);
+                    if (!binding.ByKey.TryGetValue(key, out FieldBinding field)) throw Fail(binding.Type.Name + "'s key log has the key " + key + ", which no field binds");
+                    written.Add(key);
+                    object held = field.Field.GetValue(value);
+                    bool undefined = log.UndefinedAt(i);
+                    if (undefined && !Nullish(held))
+                    {
+                        log.Assigned(i);
+                        undefined = false;
+                    }
+                    Put(row, field, held, undefined);
+                }
+                List<FieldBinding> fields = binding.Fields;
+                for (int i = 0; i < fields.Count; i++)
+                {
+                    FieldBinding field = fields[i];
+                    if (written.Contains(field.Key)) continue;
+                    object held = field.Field.GetValue(value);
+                    if (held == null || held is JsValue any && any.Kind == JsKind.Undefined) continue;
                     Put(row, field, held, field.Undefined);
                 }
                 return row;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
 using NUnit.Framework;
@@ -113,9 +114,10 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// E2: a class the source writes in more than one key order ([JsKeyOrders] without a key): a new object takes an order the source
-        /// wrote for the keys it holds. handling.js:87, a bow: `{ canHold, holdLoad, speed, draw, drawEnergy, drawTime }`; :96, any other
-        /// weapon: `{ canHold, holdLoad, speed, draw: 1, drawTime: 1 }` (the census met :96 first, so [JsKeys] puts drawTime before drawEnergy).
+        /// E2: a class the source writes in more than one key order: a new object takes an order the source wrote for the keys it holds.
+        /// handling.js:87, a bow: `{ canHold, holdLoad, speed, draw, drawEnergy, drawTime }`; :96, any other weapon: `{ canHold, holdLoad,
+        /// speed, draw: 1, drawTime: 1 }`, with a crossbow's `canSpan, reloadSeconds` after. Since E4a's census the one [JsKeys] order of
+        /// Handling (drawEnergy before drawTime, the span last) gives all three, its absent keys left out; [JsKeyOrders] is not needed.
         /// </summary>
         [Test]
         public void ANewObjectOfAClassWithSeveralKeyOrdersWritesTheSourcesOrder()
@@ -350,6 +352,34 @@ namespace Hacs.Sim.Tests
             Assert.That(gone.Mass, Is.Null);
             Assert.That(spec.IsUndefined("mass"), Is.False, "the table's own object is untouched");
             Assert.Throws<ArgumentException>(() => WeaponSpec.JsWith(spec, ("noSuchKey", 1.0)));
+        }
+
+        /// <summary>
+        /// E4b (4): the modules whose table objects a probe record lists (unity/Tools~/probe/identity.mjs TABLE_MODULES, walked in that
+        /// order) are the modules the codec resolves those paths in (Engine/SnapshotTables.cs TableObjects.Modules), in the same order: a
+        /// module listed in one and not the other makes a record's rows fail to bind, or bind at another path than the JS walk gave them.
+        /// </summary>
+        [Test]
+        public void TheProbesTableModulesAreTheCodecs()
+        {
+            string identity = File.ReadAllText(Path.GetFullPath(Path.Combine(SimFiles.Root, "..", "..", "..", "Tools~", "probe", "identity.mjs")));
+            List<string> Listed(string name)
+            {
+                Match list = Regex.Match(identity, @"export const " + name + @" = \[([^\]]*)\];");
+                Assert.That(list.Success, Is.True, "identity.mjs exports " + name);
+                var names = new List<string>();
+                foreach (Match m in Regex.Matches(list.Groups[1].Value, @"'(\w+)'")) names.Add(m.Groups[1].Value);
+                return names;
+            }
+            List<string> probe = Listed("TABLE_MODULES");
+            string tables = File.ReadAllText(Path.Combine(SimFiles.Root, "Core", "Engine", "SnapshotTables.cs"));
+            Match body = Regex.Match(tables, @"private object\[\] Modules\(\) => new object\[\]\s*\{(.*?)\};", RegexOptions.Singleline);
+            Assert.That(body.Success, Is.True, "SnapshotTables.cs declares TableObjects.Modules()");
+            var codec = new List<string>();
+            foreach (Match m in Regex.Matches(body.Groups[1].Value, @"""(\w+)\.js""")) codec.Add(m.Groups[1].Value);
+            Assert.That(codec, Is.EqualTo(probe), "identity.mjs TABLE_MODULES and SnapshotTables.cs Modules(): the same modules, in the same order");
+            Assert.That(probe.Count, Is.GreaterThan(0));
+            foreach (string node in Listed("NODE_MODULES")) Assert.That(probe, Does.Contain(node), "a NODE_MODULES module is one of TABLE_MODULES");
         }
     }
 }
