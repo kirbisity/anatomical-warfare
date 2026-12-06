@@ -222,8 +222,9 @@ namespace Hacs.Viewer.Showcase
                 Add(CutKind.SlowBlow, slowFrom, slowSeconds, slowSpeed, d.Seconds, d.Kind + " at " + d.Seconds.ToString("0.00") + " s, at a third of its speed");
                 fightAt = slowFrom + slowSeconds * slowSpeed;
             }
+            // (a short fight's cut would end under 16 s: its wide stays on the wood longer, F4)
             // the wide plays what is left of the fight, at its speed if there is enough, else slowing toward a stop on the fight's last frame
-            float wide = Mathf.Max(2.6f, Mathf.Min(3.6f, clipSeconds - clip)), left = Mathf.Max(0, FightSeconds - fightAt);
+            float wide = Mathf.Max(2.6f, Mathf.Min(Mathf.Max(3.6f, 16f - clip), clipSeconds - clip)), left = Mathf.Max(0, FightSeconds - fightAt);
             Add(CutKind.WideEnd, fightAt, wide, Mathf.Min(1f, left / wide), -1, "the end");
         }
 

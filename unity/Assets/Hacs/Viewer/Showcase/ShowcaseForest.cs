@@ -99,6 +99,13 @@ namespace Hacs.Viewer.Showcase
             }
             var sunward = new Vector2(toSun.x, toSun.z).normalized;
             bool Lane(Vector3 p) => sunward.sqrMagnitude > 0.5f && Vector2.Dot(new Vector2(p.x, p.z).normalized, sunward) > look.SunLane && Next() > look.SunKeep;
+            // a crown would stand in a camera that is up off the ground (the crane's): the trunk too near it
+            bool Crowned(Vector3 p, float radius)
+            {
+                if (cameras == null) return false;
+                foreach (Vector3 eye in cameras) if (eye.y > 2.5f && (eye.x - p.x) * (eye.x - p.x) + (eye.z - p.z) * (eye.z - p.z) < radius * radius) return true;
+                return false;
+            }
             Shader plant = Shader.Find("Hacs/Showcase/Forest");
             var needles = new Action<Material>(m =>
             {
@@ -131,7 +138,7 @@ namespace Hacs.Viewer.Showcase
                     int pick = random.Next(set.Length);
                     Model model = at.magnitude > look.NearTrees && far.Length == set.Length ? far[pick] : set[pick];
                     float scale = Mathf.Clamp(height / model.Height, 0.7f, 1.7f);
-                    if (Sight(at) < (high ? 1.5f : model.Radius * scale + 1f) || Lane(at)) continue;
+                    if (Sight(at) < (high ? 1.5f : model.Radius * scale + 1f) || Lane(at) || Crowned(at, model.Radius * scale + 1.5f)) continue;
                     Stand(model, at, Next() * 360f, scale, 0.04f, true, high ? look.Girth : 1f);
                     trunks.Add(new Vector3(at.x, scale, at.z));
                     Trees++;
@@ -143,7 +150,7 @@ namespace Hacs.Viewer.Showcase
                 int pick = random.Next(tall.Length);
                 float scale = Mathf.Lerp(look.TallFrom2, look.TallTo2, Next()), turn = Next() * 360f;
                 if (Mathf.Abs(at.x) < halfX + look.TallMargin && Mathf.Abs(at.z) < halfZ + look.TallMargin) continue;
-                if (Sight(at) < 1.6f || Lane(at)) continue;
+                if (Sight(at) < 1.6f || Lane(at) || Crowned(at, tall[pick].Radius * scale + 1.5f)) continue;
                 bool close = false;
                 foreach (Vector3 t in trunks) if ((t.x - at.x) * (t.x - at.x) + (t.z - at.z) * (t.z - at.z) < 5f) { close = true; break; }
                 if (close) continue;

@@ -126,6 +126,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 _director.ProbeSync = true;
                 _cut = _director.BeginCut(21f);
                 _stills = ShowcaseClip.StillsOf(_cut);
+                Debug.Log("[live] " + _cut.Describe());
                 Report.Append("opened in ").Append(_watch.ElapsedMilliseconds).Append(" ms; ");
             }
             _director.Retune(json);
