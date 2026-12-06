@@ -137,10 +137,10 @@ namespace Hacs.Sim.Physics
             new SimEvent { Time = world.Time, Kind = "ladder", Ladder = ladder.Index, Up = up, Onto = onto, Attacker = attacker, Fighters = fighters, Effects = new List<string> { effect } };
 
         /// <summary>physics.js:2801 point (C7.1's).</summary>
-        private static double[] Point(double[] array, int index) => throw new NotPortedException("physics.js:2801 point (C7.1)");
+        private static double[] Point(double[] array, int index) => Fighters.Point(array, index);
 
         /// <summary>physics.js:2820 toLocal (C7.1's).</summary>
-        private static double[] ToLocal(Fighter fighter, double[] at) => throw new NotPortedException("physics.js:2820 toLocal (C7.1)");
+        private static double[] ToLocal(Fighter fighter, double[] at) => Fighters.ToLocal(fighter, at);
 
         // ---- ladders.js ----
 

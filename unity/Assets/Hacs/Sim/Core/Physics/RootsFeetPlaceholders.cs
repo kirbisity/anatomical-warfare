@@ -44,18 +44,13 @@ namespace Hacs.Sim.Physics
         // ---- Copies of pure helpers (replaced by their owners' on the join) ----
 
         /// <summary>point(array, index) (physics.js:2801, C7.1): particle `index` of a flat array, a new [x, y, z].</summary>
-        public static double[] Point(double[] array, int index) => new[] { array[index * 3], array[index * 3 + 1], array[index * 3 + 2] };
+        public static double[] Point(double[] array, int index) => Fighters.Point(array, index);
 
         /// <summary>toWorld(fighter, local) (physics.js:2815, C7.1): a point of his stance frame in the world.</summary>
-        public static double[] ToWorld(Fighter fighter, double[] local)
-        {
-            double[] turned = Yaw.Rotate(local, fighter.Yaw);
-            return new[] { fighter.Root[0] + turned[0], turned[1] + (fighter.Lift ?? 0), fighter.Root[1] + turned[2] };
-        }
+        public static double[] ToWorld(Fighter fighter, double[] local) => Fighters.ToWorld(fighter, local);
 
         /// <summary>toLocal(fighter, world) (physics.js:2820, C7.1): a world point in his stance frame.</summary>
-        public static double[] ToLocal(Fighter fighter, double[] at) =>
-            Yaw.Rotate(new[] { at[0] - fighter.Root[0], at[1] - (fighter.Lift ?? 0), at[2] - fighter.Root[1] }, -fighter.Yaw);
+        public static double[] ToLocal(Fighter fighter, double[] at) => Fighters.ToLocal(fighter, at);
 
         /// <summary>hostile(first, second) (physics.js:3991, C7.3b): of different corners, neither grey.</summary>
         public static bool Hostile(Fighter first, Fighter second) => first.Corner != second.Corner && first.Corner != "grey" && second.Corner != "grey";
@@ -88,19 +83,22 @@ namespace Hacs.Sim.Physics
 
         // ---- Module constants of tables the world does not reach yet ----
 
-        public static double StepoverLeapCrouch() => No<double>("physics/stepover.js STEPOVER.leap.crouch (C7.5d)");
-        public static double StepoverLeapTuck() => No<double>("physics/stepover.js STEPOVER.leap.tuck (C7.5d)");
-        public static double StepoverLeapSplit() => No<double>("physics/stepover.js STEPOVER.leap.split (C7.5d)");
-        public static double LaddersClimbHold() => No<double>("physics/ladders.js:43 LADDERS.climb.hold (C7.5d)");
-        public static double FieldworksFaceReach() => No<double>("physics/fieldworks.js:61 FIELDWORKS.face.reach (C7.5d)");
-        public static double FieldworksFaceDrop() => No<double>("physics/fieldworks.js:61 FIELDWORKS.face.drop (C7.5d)");
-        public static double SidestepStep() => No<double>("moves.js DEFENCES.sidestep.step (lead: the world reaches no Moves)");
+        public static double StepoverLeapCrouch() => StepOverSpec.Leap.Crouch;
+        public static double StepoverLeapTuck() => StepOverSpec.Leap.Tuck;
+        public static double StepoverLeapSplit() => StepOverSpec.Leap.Split;
+        public static double LaddersClimbHold() => LaddersSpec.Climb.Hold;
+        public static double FieldworksFaceReach() => FieldWorksSpec.Face.Reach;
+        public static double FieldworksFaceDrop() => FieldWorksSpec.Face.Drop;
+        /// <summary>`DEFENCES.sidestep.step` (moves.js; Tables.Moves since C7.5e): a value read by key, no identity asked.</summary>
+        public static double SidestepStep(Tables t) => t.Moves.Defences["sidestep"].Step ?? double.NaN;
         public static bool StyleChargeFours(string style) => No<bool>("moves.js STYLES[style].charge.fours (lead: the world reaches no Moves)");
-        public static double BlowSide(MoveSpec spec) => No<double>("moves.js:2678 blowSide (lead: the world reaches no Moves)");
+        /// <summary>moves.js:2678 blowSide (Tables.Moves.BlowSide since C7.5e).</summary>
+        public static double BlowSide(Tables t, MoveSpec spec) => t.Moves.BlowSide(spec);
 
         // ---- physics.js, C7.1 making ----
 
-        public static void ArmFighter(World world, Fighter fighter, string kind) => No("physics.js:310 armFighter (C7.1)");
+        /// <summary>armFighter(fighter, kind, { random: world.random }) (physics.js:310; C7.1, Arms.cs).</summary>
+        public static void ArmFighter(World world, Fighter fighter, string kind) => Arms.ArmFighter(world.Tables, world.Memo, fighter, kind, world.Rng);
         public static List<Weapon> HeldBlades(Fighter fighter) => No<List<Weapon>>("physics.js:444 heldBlades (C7.1)");
         public static string BladeForMain(Fighter fighter, MoveSpec spec) => No<string>("physics.js:452 bladeFor (C7.1)");
         public static object StrokeOf(Fighter fighter, Weapon weapon) => No<object>("physics.js:462 strokeOf (C7.1)");
@@ -128,15 +126,15 @@ namespace Hacs.Sim.Physics
 
         // ---- physics.js, C7.4b wounds ----
 
-        public static bool StaggerInstead(World world, Fighter fighter, double severity) => No<bool>("physics.js:11573 staggerInstead (C7.4b)");
-        public static void AddDamage(Fighter fighter, string key, double amount, bool counted) => No("physics.js:11694 addDamage (C7.4b)");
-        public static void DrainInjury(Fighter fighter, double dt) => No("physics.js:11732 drainInjury (C7.4b)");
-        public static void SufferInjuries(World world, Fighter fighter) => No("physics.js:11794 sufferInjuries (C7.4b)");
-        public static double LegCapacity() => No<double>("physics.js:11815 legCapacity (C7.4b)");
-        public static double CollapseAt() => No<double>("physics.js:11826 collapseAt (C7.4b)");
-        public static double DeathAt() => No<double>("physics.js:11831 deathAt (C7.4b)");
-        public static void KnockOut(World world, Fighter fighter, SimEvent hit, string effect, string kind) => No("physics.js:11885 knockOut (C7.4b)");
-        public static void TrackHandSpeed(Fighter fighter) => No("physics.js:11921 trackHandSpeed (C7.4b)");
+        public static bool StaggerInstead(World world, Fighter fighter, double severity) => Wounding.StaggerInstead(world, fighter, severity, null);
+        public static void AddDamage(Tables t, Fighter fighter, string key, double amount, bool counted) => Wounding.AddDamage(t, fighter, key, amount, counted);
+        public static void DrainInjury(Tables t, Fighter fighter, double dt) => Wounding.DrainInjury(t, fighter, dt);
+        public static void SufferInjuries(World world, Fighter fighter) => Wounding.SufferInjuries(world, fighter);
+        public static double LegCapacity(Tables t) => Wounding.LegCapacity(t);
+        public static double CollapseAt(Tables t) => Wounding.CollapseAt(t);
+        public static double DeathAt(Tables t) => Wounding.DeathAt(t);
+        public static void KnockOut(World world, Fighter fighter, SimEvent hit, string effect, string kind) => Wounding.KnockOut(world, fighter, hit, effect, kind);
+        public static void TrackHandSpeed(Fighter fighter) => Wounding.TrackHandSpeed(fighter);
         public static double StepVessels(Fighter fighter, double dt) => No<double>("maiming.js:128 stepVessels (C7.4b)");
 
         // ---- C7.1 seams: jump.js and overdraft.js are ported, the engine's Fighter does not implement their fighter yet ----
@@ -149,35 +147,44 @@ namespace Hacs.Sim.Physics
 
         // ---- C6b.3 body and pose; outfits on the body's inputs ----
 
-        public static double RestArmAngle(BodyModel body) => No<double>("pose.js:78 restArmAngle (C6b.3)");
+        public static double RestArmAngle(Tables t, BodyModel body) => Pose.RestArmAngle(t, body);
         public static Head OutfitHead(World world, BodyModel body) => No<Head>("outfits.js:3829 outfitOf(inputs).look.head (C6b.3: BodyInputs as IOutfitInputs)");
         public static string HelmetNameOf(World world, BodyModel body) => No<string>("outfits.js:4323 helmetNameOf (C6b.3: BodyInputs as IOutfitInputs)");
         public static void BareHead(World world, BodyModel body) => No("physics.js:7826-7830 the bare-headed inputs and outfits.js:4426 gearTraits (C6b.3: BodyInputs as IOutfitInputs)");
 
         // ---- C7.5a down and up: rising, diveroll, grappling, quadruped, afflictions ----
 
-        public static bool RestedToRise(Fighter fighter, double dt) => No<bool>("physics/rising.js:42 restedToRise (C7.5a)");
-        public static RiseForcesFound RiseForces(Fighter fighter, double strength) => No<RiseForcesFound>("physics/rising.js:61 riseForces (C7.5a)");
-        public static double RiseMarginStand(Fighter fighter, double recovering) => No<double>("physics/rising.js:76 riseMargins (C7.5a)");
-        public static void BeginRise(Fighter fighter, bool fromKnees) => No("physics/rising.js:119 beginRise (C7.5a)");
-        public static string UpdateRise(Fighter fighter, double dt) => No<string>("physics/rising.js:385 updateRise (C7.5a)");
-        public static Wobble StandWobble(Fighter fighter) => No<Wobble>("physics/rising.js:475 standWobble (C7.5a)");
-        public static bool WantsDiveRoll(World world, Fighter fighter, Fighter striker) => No<bool>("physics/diveroll.js:520 wantsDiveRoll (C7.5a)");
-        public static bool StartDiveRoll(World world, Fighter fighter, bool landing, string effect) => No<bool>("physics/diveroll.js:541 startDiveRoll (C7.5a)");
-        public static void UpdateDiveRoll(World world, Fighter fighter, double dt) => No("physics/diveroll.js:619 updateDiveRoll (C7.5a)");
-        public static double GrappleEdge(Fighter holder, Fighter held) => No<double>("physics/grappling.js:25 grappleEdge (C7.5a)");
-        public static List<Fighter> PinnedBy(World world, Fighter fighter) => No<List<Fighter>>("physics/grappling.js:205 pinnedBy (C7.5a)");
-        public static bool NeckLow(Fighter fighter) => No<bool>("physics/grappling.js:209 neckLow (C7.5a)");
-        public static void CountPin(World world, Fighter fighter, double dt) => No("physics/grappling.js:264 countPin (C7.5a)");
-        public static bool QuadBearing(Fighter fighter) => No<bool>("physics/quadruped.js:144 quadBearing (C7.5a)");
-        public static double? QuadRunSpeed(Fighter fighter, bool sprint) => No<double?>("physics/quadruped.js:157 quadRunSpeed (C7.5a)");
-        public static QuadRushFound QuadRush(Fighter fighter) => No<QuadRushFound>("physics/quadruped.js:165 quadRush (C7.5a)");
-        public static double[] HandsBase(Fighter fighter) => No<double[]>("physics/quadruped.js:313 handsBase (C7.5a)");
-        public static double NauseaRecovery(Fighter fighter) => No<double>("physics/afflictions.js:165 nauseaRecovery (C7.5a)");
-        public static double RecoverUnder(Fighter fighter, double amount) => No<double>("physics/afflictions.js:168 recoverUnder (C7.5a)");
-        public static void StepNausea(World world, Fighter fighter, double dt) => No("physics/afflictions.js:174 stepNausea (C7.5a)");
-        public static void StepCold(World world, Fighter fighter, Kit kit, double made, double dry, double dt) => No("physics/afflictions.js:289 stepCold (C7.5a)");
-        public static bool FrozenToDeath(Fighter fighter) => No<bool>("physics/afflictions.js:327 frozenToDeath (C7.5a)");
+        public static bool RestedToRise(Tables t, Fighter fighter, double dt) => Rising.RestedToRise(t, fighter, dt);
+        public static RiseForcesFound RiseForces(World world, Fighter fighter, double strength)
+        {
+            RiseForces forces = Rising.RiseForces(world, fighter, strength);
+            return new RiseForcesFound { ArmL = forces.Arm.L, ArmR = forces.Arm.R, LegL = forces.Leg.L, LegR = forces.Leg.R, Weight = forces.Weight };
+        }
+        public static double RiseMarginStand(World world, Fighter fighter, double recovering) => Rising.RiseMargins(world, fighter, recovering).Stand;
+        public static void BeginRise(World world, Fighter fighter, bool fromKnees) => Rising.BeginRise(world, fighter, fromKnees);
+        public static string UpdateRise(World world, Fighter fighter, double dt) => Rising.UpdateRise(world, fighter, dt);
+        public static Wobble StandWobble(Tables t, Fighter fighter) => Rising.StandWobble(t, fighter);
+        public static bool WantsDiveRoll(World world, Fighter fighter, Fighter striker) => DiveRoll.WantsDiveRoll(world, fighter, striker);
+        /// <summary>diveroll.js:541 startDiveRoll(world, fighter, { gathered, reason }) (physics.js:4737, :5023: `landing` is `gathered`; `aside` its default 0).</summary>
+        public static bool StartDiveRoll(World world, Fighter fighter, bool landing, string effect) => DiveRoll.StartDiveRoll(world, fighter, landing, 0, effect);
+        public static void UpdateDiveRoll(World world, Fighter fighter, double dt) => DiveRoll.UpdateDiveRoll(world, fighter, dt);
+        public static double GrappleEdge(Tables t, Fighter holder, Fighter held) => Grappling.GrappleEdge(t, holder, held);
+        public static List<Fighter> PinnedBy(World world, Fighter fighter) => Grappling.PinnedBy(world, fighter);
+        public static bool NeckLow(Tables t, Fighter fighter) => Grappling.NeckLow(t, fighter);
+        public static void CountPin(World world, Fighter fighter, double dt) => Grappling.CountPin(world, fighter, dt);
+        public static bool QuadBearing(Fighter fighter) => Quadruped.QuadBearing(fighter);
+        public static double? QuadRunSpeed(World world, Fighter fighter, bool sprint) => Quadruped.QuadRunSpeed(world, fighter, sprint);
+        public static QuadRushFound QuadRush(World world, Fighter fighter)
+        {
+            QuadCharge rush = Quadruped.QuadRush(world, fighter);
+            return rush == null ? null : new QuadRushFound { Speed = rush.Speed, Accel = rush.Accel };
+        }
+        public static double[] HandsBase(Fighter fighter) => Quadruped.HandsBase(fighter);
+        public static double NauseaRecovery(Fighter fighter) => Afflictions.NauseaRecovery(fighter);
+        public static double RecoverUnder(Fighter fighter, double amount) => Afflictions.RecoverUnder(fighter, amount);
+        public static void StepNausea(World world, Fighter fighter, double dt) => Afflictions.StepNausea(world, fighter, dt);
+        public static void StepCold(World world, Fighter fighter, Kit kit, double made, double dry, double dt) => Afflictions.StepCold(world, fighter, kit, made, dry, dt);
+        public static bool FrozenToDeath(Fighter fighter) => Afflictions.FrozenToDeath(fighter);
 
         // ---- C7.5b horse: a robot's jump spread into jumpNow's answer ----
 
@@ -193,18 +200,18 @@ namespace Hacs.Sim.Physics
 
         // ---- C7.5d field ----
 
-        public static object WorksOf(Arena arena) => No<object>("physics/fieldworks.js:218 worksOf (C7.5d)");
-        public static double ReliefAt(object works, double x, double z) => No<double>("physics/fieldworks.js:395 reliefAt (C7.5d)");
-        public static double FaceBetween(object works, double[] from, double[] to) => No<double>("physics/fieldworks.js:426 faceBetween (C7.5d)");
-        public static double SpentPace(Fighter fighter, double sunk, double recovery) => No<double>("physics/fieldworks.js:632 spentPace (C7.5d)");
-        public static double[] StepOnWorks(object works, Fighter fighter, double[] wanted, World world) => No<double[]>("physics/fieldworks.js:650 stepOnWorks (C7.5d)");
-        public static void KeepRootOff(object works, Fighter fighter, World world) => No("physics/fieldworks.js:784 keepRootOff (C7.5d)");
-        public static bool ClimbLadder(World world, Fighter fighter, double dt) => No<bool>("physics/ladders.js:428 climbLadder (C7.5d)");
-        public static double[] WayOnFoot(World world, Fighter fighter, double[] to, Fighter opponent) => No<double[]>("physics/groundplan.js:341 wayOnFoot (C7.5d)");
+        public static GridWorks WorksOf(World world) => FieldWorks.WorksOf(world.Memo, world.Arena);
+        public static double ReliefAt(GridWorks works, double x, double z) => FieldWorks.ReliefAt(works, x, z);
+        public static double FaceBetween(GridWorks works, double[] from, double[] to) => FieldWorks.FaceBetween(works, from, to);
+        public static double SpentPace(Config config, Fighter fighter, double sunk, double recovery) => FieldWorks.SpentPace(config, fighter, sunk, recovery);
+        public static double[] StepOnWorks(GridWorks works, Fighter fighter, double[] wanted, World world) => FieldWorks.StepOnWorks(works, fighter, wanted, world);
+        public static void KeepRootOff(GridWorks works, Fighter fighter, World world) => FieldWorks.KeepRootOff(works, fighter, world);
+        public static bool ClimbLadder(World world, Fighter fighter, double dt) => Ladders.ClimbLadder(world, fighter, dt);
+        public static double[] WayOnFoot(World world, Fighter fighter, double[] to, Fighter opponent) => GroundPlanFns.WayOnFoot(world, fighter, to, opponent);
         public static void PlanCrossing(World world, Fighter fighter, double dt, List<double> near) => No("physics/stepover.js:245 planCrossing (C7.5d)");
-        public static Clear ClearStep(Fighter fighter, double[] from, double[] to, double stride) => No<Clear>("physics/stepover.js:350 clearStep (C7.5d)");
-        public static double ClearHeight(Clear clear, double t) => No<double>("physics/stepover.js:382 clearHeight (C7.5d)");
-        public static double[] BrushKeepsOff(World world, Fighter fighter, double[] wanted) => No<double[]>("physics/brush.js:170 brushKeepsOff (C7.5d)");
+        public static Clear ClearStep(Fighter fighter, double[] from, double[] to, double stride) => StepOver.ClearStep(fighter, from, to, stride);
+        public static double ClearHeight(Clear clear, double t) => StepOver.ClearHeight(clear, t);
+        public static double[] BrushKeepsOff(World world, Fighter fighter, double[] wanted) => Brush.BrushKeepsOff(world, fighter, wanted);
 
         // ---- The audio log (never reached: world.ear is never set in a simulated world) ----
 

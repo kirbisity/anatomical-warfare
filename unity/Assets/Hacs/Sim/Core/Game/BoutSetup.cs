@@ -73,7 +73,8 @@ namespace Hacs.Game
     /// <summary>
     /// createWorld's arguments as createSim makes them (sim.js:80): `createWorld(setup.entries, { seed, arena, rules, formation, place, climate,
     /// general })`, the options in that order. A null is the key holding undefined (createWorld's default) except `general`, which is null.
-    /// The engine's WorldOptions (Engine/Sim.cs, C7.1) has no rules, formation or general yet: the lead's seam.
+    /// The engine's WorldOptions (Engine/WorldOptions.cs, C7.1 part 1) now holds rules, formation, artillery, general, kitLevel, placeLie, engine
+    /// and memo; this call is not yet mapped onto it (I1b).
     /// </summary>
     public sealed class WorldCall
     {

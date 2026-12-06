@@ -401,6 +401,7 @@ namespace Hacs.Sim.Tests
         /// </summary>
         private static readonly string[] KeyBaseline =
         {
+            "AI/AiFns.World.cs | brawler mix | S1: roles Strategies.Finishing (ai.js:871 chooseStrategy's finishing plans), Styles.Fallback (ai.js:2709, :2787 STYLES.mix)",
             "Armour/Coverage.cs | plate | vocabulary: an armour kind (it is also a roster key)",
             "Engine/Tables.Wounds.cs | cataphract ironPagoda oyoroi | S2: armour kinds' make table to data",
             "Gear/Loadout.cs | armingSword flangedMace gladius mace macuahuitl saladin sayf templar | S2: loadout.js drawnStyle's table to data",
@@ -409,15 +410,19 @@ namespace Hacs.Sim.Tests
             "Horses/HorsesFns.cs | machines primates warhorse | S1: roles Mounts.Horseless, Mounts.FallbackBreed (horses.js:190, :209)",
             "Moves.cs | boxing | S1: role Styles.Fallback (physics.js:319)",
             "Physics/Afflictions.cs | commodus hoplomachus joseonCivilian lorarius maximus mexicaElite mma monkeyFur murmillo rags retiarius secutor silverback sports sumo thraex | S2: AFFLICT.cold.dress to data (afflictions.js:73-76)",
+            "Physics/Arms.cs | boxing | S1: role Styles.Fallback (armFighter physics.js:321-322)",
             "Physics/Artillery.cs | matchlock | vocabulary: the sound's kind (artillery.js:370)",
             "Physics/Flame.cs | handgun torch | handgun: S1 role (flame.js:115 sidearm); torch: vocabulary (carriesLight.kind)",
+            "Physics/Fighters.cs | boxing | S1: role Styles.Fallback (createFighter physics.js:180)",
             "Physics/Gaps.cs | cap | vocabulary: a helmet's part",
+            "Physics/IntentDisplay.cs | boxing | S1: role Styles.Fallback (life.js:41 idleMotion's STYLES.boxing.idle)",
             "Physics/Mounted.Seat.cs | plate | vocabulary: a barding's kind",
             "Physics/Net.cs | tridentTwo | S1: role, the net-thrower's style after the cast (net.js:25)",
             "Physics/Props.cs | headset | S2: the prop's headgear key to data",
             "Physics/Ranged.cs | bow crossbow matchlock | vocabulary: the sound's kind (ranged.js:450, :1140)",
             "Physics/Throwable.cs | frag | vocabulary: the wound event's weapon (throwable.js:289)",
             "Physics/Whip.cs | whip | vocabulary: the event's weapon (whip.js:183, :211)",
+            "Physics/Worlds.cs | ring | vocabulary: the arena's key `ring` in its key log (createWorld's default floor, physics.js:2321)",
         };
 
         private static List<string> Baseline(string[] rows)
@@ -715,7 +720,7 @@ namespace Hacs.Sim.Tests
             "Physics/Footing.cs | Contacts CrashStriker | K3",
             "Physics/Ground.cs | OutfitDamageDealt FaceExit FieldWorks Knocks | K3: the ground's contact hands a blow to a hook the mechanisms fill",
             "Physics/Motors.cs | HeatFns Mounted Overdraft Timers | K3: muscle tone takes fatigue, heat and the seat as inputs",
-            "Physics/SolverPending.cs | RiseForces | K3",
+            "Physics/SolverPending.cs | RiseForces Arms DiveRoll Fighters Rising Wounding | K3: the solver's one seam file; physics.js's solver calls point, STYLES[style], diveRollTarget, riseTarget, riseForces and the wounds' knock-outs (I1a wired them here, not in the solver's own files)",
             "Physics/SolverPhases.cs | Knocks Mounted WeaponPose | K3: the phases call the mechanisms; the calls move to the mechanisms' side of the step table",
         };
 

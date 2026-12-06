@@ -27,7 +27,10 @@ namespace Hacs.Sim
                 if (own.Kind == JsKind.String && own.Text == "all") return own;
                 List<string> kept = Kept(own.Object as string[], zone => zone != "neck");
                 if (HasNeck(ZonesOf(helmGaps, list))) kept.Add("neck");
-                return JsValue.OfObject(kept.ToArray());
+                // (A new array each time, as the JS spread makes: .NET's List.ToArray hands every empty list one shared array.)
+                var fresh = new string[kept.Count];
+                kept.CopyTo(fresh);
+                return JsValue.OfObject(fresh);
             }
             JsValue closed = Zones("closed");
             JsValue mail = Zones("mail");

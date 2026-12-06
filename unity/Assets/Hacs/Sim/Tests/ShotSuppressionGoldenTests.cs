@@ -19,7 +19,8 @@ namespace Hacs.Sim.Tests
     /// - groups: chains of ops, each from the record afresh (one per man, one of the world). Each op: its result, then what it wrote (each
     ///   key's value), then the JS's bits put into what it wrote, after which the save must hash as the JS's record after the op did:
     ///   nothing else written, nothing else differs. The last op of the world's chain strikes a guard with a ball and its event: the JS
-    ///   reels (physics.js reelBy), the C# stops at reelBy's placeholder (C7.4b).
+    ///   reels (physics.js reelBy), and the C# with it (C7.4b's Wounding.ReelBy, wired in I1a): its result and its event's effects, as the
+    ///   golden holds no writes for it.
     /// Exact but where a number went through `**` or Math.exp (suppressionLevel, volleyShockLevel, suppressedShare, feelHit's felt: System.Math's
     /// last ulp is not V8's, JsMath), at 1e-12 relative, counted (how many are bit-identical all the same).
     /// </summary>
@@ -330,17 +331,15 @@ namespace Hacs.Sim.Tests
             Assert.That(hit.Effects, Is.EqualTo(want), where + ": the event's effects");
         }
 
-        /// <summary>The world chain's last op: a ball on a guard with its event. The JS reels him (physics.js reelBy): the C# stops at reelBy's placeholder.</summary>
+        /// <summary>
+        /// The world chain's last op: a ball on a guard with its event. The JS reels him (physics.js reelBy), and since I1a the C# does too
+        /// (the tripwire that stood here, a throw at reelBy's placeholder, fired when C7.4b's Wounding.ReelBy was wired, and was flipped, D19).
+        /// </summary>
         private static void TheLastBlowOnAGuard(World world, DataNode op, Near near, string where)
         {
             Fighter f = world.Fighters[(int)op["fighter"].Number()];
             var hit = new SimEvent { Effects = new List<string>() };
-            if (op["reels"].Bool())
-            {
-                var thrown = Assert.Throws<NotPortedException>(() => Suppression.FeelHit(world, f, Num(op["joules"]), Num(op["momentum"]), false, op["guard"].Text(), hit), where);
-                Assert.That(thrown.Message, Is.EqualTo("not ported: physics.js:11559 reelBy (C7.4b)"), where);
-                return;
-            }
+            Assert.That(op["reels"].Bool(), Is.True, where + ": the golden's last blow reels him");
             near.Check(Suppression.FeelHit(world, f, Num(op["joules"]), Num(op["momentum"]), false, op["guard"].Text(), hit), op["out"]["seconds"], where);
             Effects(hit, op["out"]["effects"], where);
         }

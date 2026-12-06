@@ -30,9 +30,9 @@ namespace Hacs.Sim.Physics
     {
         // ---- Placeholders: other slices' code ----
 
-        private static double[] Point(double[] array, int index) => throw new NotPortedException("physics.js:2801 point (C7.1)");
+        private static double[] Point(double[] array, int index) => Fighters.Point(array, index);
 
-        private static double[] ToLocal(Fighter fighter, double[] at) => throw new NotPortedException("physics.js:2820 toLocal (C7.1)");
+        private static double[] ToLocal(Fighter fighter, double[] at) => Fighters.ToLocal(fighter, at);
 
         // ---- The state (E4a typed it) ----
 

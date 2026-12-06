@@ -518,7 +518,10 @@ namespace Hacs.Sim.Physics
         public static WorksState WorksStateOf(World world)
         {
             if (world.WorksState == null)
+            {
                 world.WorksState = new WorksState { Broken = new OrderedSet<double>(), Smother = 0, Closed = new List<Wall>(), Version = 0, ClosedWalls = null, ClosedFor = null, ClosedVersion = -1 };
+                world.JsSet("worksState");
+            }
             return world.WorksState;
         }
 
@@ -1210,13 +1213,12 @@ namespace Hacs.Sim.Physics
                     };
                     world.Events.Add(ev);
                     // Out of the fight where he lies: no one comes round under the heap or face down in the mud.
-                    KnockOut(world, fighter, ev, why, "killed");
+                    Wounding.KnockOut(world, fighter, ev, why, "killed");
                 }
             }
         }
 
         /// <summary>physics.js:11885 knockOut (C7.4b's).</summary>
-        private static void KnockOut(World world, Fighter fighter, SimEvent ev, string why, string how) => throw new NotPortedException("physics.js:11885 knockOut (C7.4b)");
 
         /// <summary>smothering (:912): why a man down cannot breathe ('face down in the mud', 'crushed under the press'), or null.</summary>
         public static string Smothering(World world, GridWorks works, Fighter fighter)

@@ -102,9 +102,10 @@ namespace Hacs.Sim.Physics
         private static double[] ParticleVelocity(Fighter fighter, int index) => new[] { fighter.V[index * 3], fighter.V[index * 3 + 1], fighter.V[index * 3 + 2] };
 
         /// <summary>holdsUnder(fighter, load): whether a crawler holds `load` N on him on his hands and knees (his own weight with it): what his limbs push, yielding.</summary>
-        public static bool HoldsUnder(Config config, Fighter fighter, double load)
+        public static bool HoldsUnder(World world, Fighter fighter, double load)
         {
-            RiseForcesFound forces = RootsFeetPlaceholders.RiseForces(fighter, Js.Max(0, fighter.MotorScale));
+            Config config = world.Tables.Config;
+            RiseForcesFound forces = RootsFeetPlaceholders.RiseForces(world, fighter, Js.Max(0, fighter.MotorScale));
             double support = config.World.Jump.Land.Eccentric * (forces.ArmL + forces.ArmR + config.World.Rise.KneeShare * (forces.LegL + forces.LegR));
             return support >= forces.Weight + load;
         }
@@ -125,7 +126,7 @@ namespace Hacs.Sim.Physics
             if (man.Crawling == true && man.State == FighterStates.Up)
             {
                 double peak = ((Math.PI / 2) * held) / config.World.Crash.ContactSeconds;
-                if (!HoldsUnder(config, man, weight + peak))
+                if (!HoldsUnder(world, man, weight + peak))
                 {
                     Balance.Fall(world, man, reason);
                     flattened = true;

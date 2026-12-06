@@ -81,10 +81,10 @@ namespace Hacs.Sim.Physics
                     Weapon weapon = blades[w];
                     if (weapon.Spec.Rope != null) continue;
                     Punch punch = StrokeOf(attacker, weapon);
-                    if (punch == null || punch.Load > 0 || punch.T < (punch.Spec.Windup ?? double.NaN) || punch.T > StrikeLiveUntil(punch.Spec)) continue;
+                    if (punch == null || punch.Load > 0 || punch.T < (punch.Spec.Windup ?? double.NaN) || punch.T > Wounding.StrikeLiveUntil(punch.Spec)) continue;
                     if (punch.Hits == null) punch.Hits = new OrderedSet<JsValue>();
                     if (punch.Stopped == true || (punch.Landed && punch.Spec.Sweep != true)) continue;
-                    double[] hand = Point(attacker.X, HandOf(weapon.Main));
+                    double[] hand = Fighters.Point(attacker.X, HandOf(weapon.Main));
                     double[] from = V3.Add(hand, V3.Scale(weapon.Dir, weapon.Spec.StrikeFrom ?? double.NaN));
                     for (int k = 0; k < horses.Count; k++)
                     {
@@ -121,7 +121,7 @@ namespace Hacs.Sim.Physics
             Weapon weapon = man.Weapon;
             if (weapon == null || !weapon.Held) return;
             Brace brace = man.Brace;
-            double[] hand = Point(man.X, HandOf(weapon.Main));
+            double[] hand = Fighters.Point(man.X, HandOf(weapon.Main));
             double[] from = V3.Add(hand, V3.Scale(weapon.Dir, weapon.Spec.StrikeFrom ?? double.NaN));
             for (int k = 0; k < horses.Count; k++)
             {
@@ -203,7 +203,7 @@ namespace Hacs.Sim.Physics
             punch.Hits.Add(JsValue.Of("horse" + Js.NumberToString(horse.Id)));
             punch.Landed = true;
             attacker.Stats.StruckHorse += 1;
-            BladedStrike bladed = BladeStrike(attacker, weapon, punch, relative, distance);
+            BladeStrikeResult bladed = Wounding.BladeStrike(world, attacker, weapon, punch, relative, distance);
             double along = bladed.Along;
             // A long point set against the horse's charge, its butt to the ground and the man standing behind it: his weight is behind the point.
             CfgWorldMountBrace brace = cfg.Mount.Brace;
@@ -215,7 +215,7 @@ namespace Hacs.Sim.Physics
             double impulse = reducedMass * closing * (1 + cfg.Restitution);
             double blow = 0.5 * reducedMass * closing * closing;
             // (A dull edge parts less, the rest landing as the flat: physics/wear.js bluntEdge.)
-            HarmMixResult mix = BluntEdge(weapon, Weapons.HarmMix(t, wspec, spec.Mode, along, closest.S));
+            HarmMixResult mix = WearFns.BluntEdge(t, weapon, Weapons.HarmMix(t, wspec, spec.Mode, along, closest.S));
             double drawn = 1 + cfg.Skill.Draw * 2 * ((attacker.Body.Skill ?? 0.5) - 0.5);
             mix.Cut *= drawn;
             mix.Pierce *= drawn;
@@ -237,10 +237,10 @@ namespace Hacs.Sim.Physics
             double pointDraw = mix.Pierce > 0 ? world.Rng.Next() : 0;
             double pointWidth = mix.Cut > 0 ? Weapons.CuttingWidth(t, Weapons.PointWidthOf(t, wspec), protection.Cut) ?? double.NaN : Weapons.PointWidthOf(t, wspec);
             bool throughBard = mix.Pierce > 0 && Weapons.PointThrough(t, blow, protection.Pierce, pointDraw, pointWidth) > 0;
-            DrivenPoint driven = spec.Mode == "thrust" && mix.Pierce > 0 ? DrivePoint(weapon, attacker, world.Time, blow, throughBard ? cfg.Wear.Stop.Flesh : StopIn(protection)) : null;
+            PointDrive driven = spec.Mode == "thrust" && mix.Pierce > 0 ? WearFns.DrivePoint(world, weapon, attacker, world.Time, blow, throughBard ? cfg.Wear.Stop.Flesh : WearFns.StopIn(t, protection?.Deflects, protection?.Pierce)) : null;
             double energy = driven != null ? driven.Carried : blow;
             // The edge dulls on barding harder than hide (physics/wear.js).
-            DullEdge(weapon, attacker, world.Time, energy * mix.Cut / Js.Max(1e-6, mix.Blunt + mix.Cut + mix.Pierce), ArmourHardness(protection));
+            WearFns.DullEdge(world, weapon, attacker, world.Time, energy * mix.Cut / Js.Max(1e-6, mix.Blunt + mix.Cut + mix.Pierce), WearFns.ArmourHardness(t, protection?.Cut));
             // Through the barding as through a man's armour of the same stuff; a curved edge's draw as on a man (weapons.js sliceGain).
             double edgeDraw = energy * mix.Cut > 0 ? world.Rng.Next() : 0;
             double slice = mix.Cut > 0 ? Weapons.SliceGain(t, wspec, relative, weapon.Dir, distance, protection) : 1;

@@ -20,8 +20,8 @@ namespace Hacs.Sim.Engine
 
     public static class Sim
     {
-        /// <summary>physics.js:2321 createWorld. The men's inputs come typed from C6 (BodyInputs); the stub leaves them open.</summary>
-        public static World CreateWorld(IReadOnlyList<object> fighterInputs, WorldOptions options = null) => throw new System.NotImplementedException();
+        /// <summary>physics.js:2321 createWorld (C7.1, Physics/Worlds.cs): the fight's world from its men and options, under these tables.</summary>
+        public static World CreateWorld(Tables tables, IReadOnlyList<WorldEntry> fighterInputs, WorldOptions options = null) => Hacs.Sim.Physics.Worlds.CreateWorld(tables, fighterInputs, options);
 
         /// <summary>physics.js:5073 step: `Stepping.Step(world, dt)`.</summary>
         public static void Step(World world, double dt) => throw new System.NotImplementedException();
@@ -29,11 +29,11 @@ namespace Hacs.Sim.Engine
         /// <summary>physics.js:5419 advance: think then step, `Math.min(stepSeconds, left)` while `left &gt; 1e-9`.</summary>
         public static void Advance(World world, double seconds, Think think = null, double stepSeconds = 1.0 / 60.0) => throw new System.NotImplementedException();
 
-        /// <summary>physics.js:11932 boutWinner: the corner that has won, or null.</summary>
-        public static string BoutWinner(World world) => throw new System.NotImplementedException();
+        /// <summary>physics.js:11932 boutWinner (C7.4b, Physics/Wounds.Clashes.cs): the corner that has won, or null.</summary>
+        public static string BoutWinner(World world) => Hacs.Sim.Physics.Wounding.BoutWinner(world);
 
-        /// <summary>physics.js:2109 placeFighter (`z = fighter.root[1]` when not given).</summary>
-        public static void PlaceFighter(Fighter fighter, double x, double? z = null) => throw new System.NotImplementedException();
+        /// <summary>physics.js:2109 placeFighter (C7.1, Physics/Fighters.cs; `z = fighter.root[1]` when not given).</summary>
+        public static void PlaceFighter(Fighter fighter, double x, double? z = null) => Hacs.Sim.Physics.Fighters.PlaceFighter(fighter, x, z);
 
         /// <summary>physics.js:2945 throwPunch: the punch begun, or null. Its options come with C7.3b.</summary>
         public static object ThrowPunch(World world, Fighter fighter, string type, string zone = null) => throw new System.NotImplementedException();

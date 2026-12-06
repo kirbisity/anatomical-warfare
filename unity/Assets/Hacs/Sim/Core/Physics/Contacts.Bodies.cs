@@ -55,7 +55,7 @@ namespace Hacs.Sim.Physics
             if (fighter.UnderStyle != fighter.Style)
             {
                 fighter.UnderStyle = fighter.Style;
-                StyleSpec style = StyleOf(world, fighter.Style);
+                StyleSpec style = Arms.StyleOf(world.Tables, fighter.Style);
                 fighter.RunsUnder = style != null && style.Bite != null && style.Bite.Low == true;
             }
             return fighter.RunsUnder == true;
@@ -252,7 +252,7 @@ namespace Hacs.Sim.Physics
                     double flat = V3.Length(along);
                     if (flat < 1e-6) continue;
                     double[] direction = V3.Scale(along, 1 / flat);
-                    double[] legVelocity = V3.Lerp(Point(walker.V, top), Point(walker.V, bottom), closest.S);
+                    double[] legVelocity = V3.Lerp(Fighters.Point(walker.V, top), Fighters.Point(walker.V, bottom), closest.S);
                     double closing = V3.Dot(V3.Sub(legVelocity, CrashVelocity(lying, "trunk")), direction);
                     if (closing < spec.From) continue;
                     world.Bumps[key] = world.Time;

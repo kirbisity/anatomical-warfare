@@ -50,7 +50,7 @@ namespace Hacs.Sim.Physics
             double legRatio = body.MotorForce[P.Pelvis] / (N(body.MassKg) * w.Gravity);
             // Worn joints step less sharply (aging.js).
             double legs = Js.Max(0.5, Js.Min(1.3, legRatio / w.LegStrengthTypical)) * (w.JointFootwork + (1 - w.JointFootwork) * (body.Joints ?? 1))
-                * (1 - w.Balance.LegDamageCost * Js.Min(1, (fighter.LegDamage.L + fighter.LegDamage.R) / (2 * RootsFeetPlaceholders.LegCapacity())));
+                * (1 - w.Balance.LegDamageCost * Js.Min(1, (fighter.LegDamage.L + fighter.LegDamage.R) / (2 * RootsFeetPlaceholders.LegCapacity(world.Tables))));
             double knock = JsMath.Hypot(fighter.Knock[0], fighter.Knock[2]);
             // The legs soak the knock up over a few tenths of a second, stepping.
             double decay = JsMath.Exp(-w.Balance.AbsorbPerSecond * world.LastDt);

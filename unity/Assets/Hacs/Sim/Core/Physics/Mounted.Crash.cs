@@ -120,12 +120,12 @@ namespace Hacs.Sim.Physics
             {
                 Fighter popped = queue[queue.Count - 1];
                 queue.RemoveAt(queue.Count - 1);
-                double[] one = Point(popped.X, P.Pelvis);
+                double[] one = Fighters.Point(popped.X, P.Pelvis);
                 for (int i = 0; i < fighters.Count; i++)
                 {
                     Fighter other = fighters[i];
                     if (block.Contains(other) || other.Mount != null || other.State != "up") continue;
-                    double[] at = Point(other.X, P.Pelvis);
+                    double[] at = Fighters.Point(other.X, P.Pelvis);
                     if (JsMath.Hypot(at[0] - one[0], at[2] - one[2]) >= spec.Link) continue;
                     block.Add(other);
                     queue.Add(other);
@@ -242,7 +242,7 @@ namespace Hacs.Sim.Physics
         }
 
         private static ManSegment SegmentOf(Fighter fighter, int from, int to, string key) =>
-            new ManSegment { From = Point(fighter.X, from), To = Point(fighter.X, to), Thick = fighter.Body.Segments[key].SkinRadius, Key = key };
+            new ManSegment { From = Fighters.Point(fighter.X, from), To = Fighters.Point(fighter.X, to), Thick = fighter.Body.Segments[key].SkinRadius, Key = key };
 
         /// <summary>:1864 manLegSegments: a man's thighs and shins as capsules (what a robot dog meets of him).</summary>
         private static void AddLegSegments(Fighter fighter, List<ManSegment> into)
@@ -321,7 +321,7 @@ namespace Hacs.Sim.Physics
                 if (V3.Length(flat) < 1e-6) continue;
                 double[] normal = V3.Normalize(flat);
                 JointEnds(limb.Key, out int a, out int b);
-                double[] moving = V3.Scale(V3.Add(Point(man.V, a), Point(man.V, b)), 0.5);
+                double[] moving = V3.Scale(V3.Add(Fighters.Point(man.V, a), Fighters.Point(man.V, b)), 0.5);
                 double closing = V3.Dot(V3.Sub(HorseVelocityAt(horse, bestAt), moving), normal);
                 if (closing <= Cfg(world).Crash.From || !Meeting(world, "horse" + Js.NumberToString(horse.Id) + ":" + Js.NumberToString(man.Id) + ":" + limb.Key)) continue;
                 Crash met = Contacts.CrashBetween(t.Config, HorseParty(world, horse, bestCapsule), Contacts.FighterParty(t.Config, man, limb.Key), normal, closing);
@@ -365,9 +365,9 @@ namespace Hacs.Sim.Physics
             {
                 Fighter fighter = near[i];
                 if (fighter.Mount != null || (fighter.State == "out" && (fighter.OutFor ?? double.NaN) > 20)) continue;
-                double[] pelvis = Point(fighter.X, P.Pelvis);
+                double[] pelvis = Fighters.Point(fighter.X, P.Pelvis);
                 if (JsMath.Hypot(pelvis[0] - horse.At[0], pelvis[2] - horse.At[1]) > 1.6 * horse.Withers) continue;
-                double[] neck = Point(fighter.X, P.Neck);
+                double[] neck = Fighters.Point(fighter.X, P.Neck);
                 double radius = fighter.Body.Segments["trunk"].SkinRadius;
                 // A man of its own side is not ridden down: he gives way.
                 if (fighter.Corner == horse.Corner)
@@ -377,8 +377,8 @@ namespace Hacs.Sim.Physics
                 }
                 Touched best = null;
                 // His body: the trunk (hips to neck) and the breadth of his shoulders (joint to joint, the deltoid over them).
-                double[] lShoulder = Point(fighter.X, P.LShoulder);
-                double[] rShoulder = Point(fighter.X, P.RShoulder);
+                double[] lShoulder = Fighters.Point(fighter.X, P.LShoulder);
+                double[] rShoulder = Fighters.Point(fighter.X, P.RShoulder);
                 double deltoid = fighter.Body.Segments["lUpperArm"].SkinRadius;
                 var parts = new List<ManSegment>
                 {
@@ -558,9 +558,8 @@ namespace Hacs.Sim.Physics
         /// </summary>
         private static bool HoofClear(World world, Horse horse, List<Fighter> near, double[] hoof, double sole, double legLength)
         {
-            StepOverHorse spec = StepOverHorseSpec();
-            if (!(horse.Speed > 0) || horse.Shock > spec.Shock * Cfg(world).Mount.Crash.Fall || JsMath.Hypot(horse.Shove[0], horse.Shove[1]) > spec.Shove) return false;
-            double reach = spec.Shift * horse.Withers;
+            if (!(horse.Speed > 0) || horse.Shock > StepOverSpec.Horses.Shock * Cfg(world).Mount.Crash.Fall || JsMath.Hypot(horse.Shove[0], horse.Shove[1]) > StepOverSpec.Horses.Shove) return false;
+            double reach = StepOverSpec.Horses.Shift * horse.Withers;
             double[] ahead = { JsMath.Cos(horse.Yaw), -JsMath.Sin(horse.Yaw) };
             for (int w = 0; w < 2; w++)
             {

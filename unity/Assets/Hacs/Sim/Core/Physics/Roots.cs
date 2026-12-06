@@ -149,7 +149,7 @@ namespace Hacs.Sim.Physics
             if (fighter.Running == true && fighter.Rush == null && fighter.Crawling != true)
             {
                 bool sprint = fighter.RunMode == true;
-                runPace = Js.Max(0, fighter.Move) * (RootsFeetPlaceholders.QuadRunSpeed(fighter, sprint) ?? GaitFns.RunSpeed(world, fighter, sprint));
+                runPace = Js.Max(0, fighter.Move) * (RootsFeetPlaceholders.QuadRunSpeed(world, fighter, sprint) ?? GaitFns.RunSpeed(world, fighter, sprint));
                 // A turn still to make slows him to the pace at which his grip carries him round it in `room` m (gait.js cornerPace).
                 double room = fighter.GoTo != null
                     ? Js.Max(w.Gait.Corner.RoomLeast, Js.Min(w.Gait.Corner.Room, JsMath.Hypot(fighter.GoTo[0] - fighter.Root[0], fighter.GoTo[2] - fighter.Root[1])))
@@ -190,7 +190,7 @@ namespace Hacs.Sim.Physics
                 fighter.Rush.T += dt;
                 drive = w.Rush.SpeedFactor;
                 // (On all fours, a gallop at the body's own pace: physics/quadruped.js quadRush.)
-                QuadRushFound galloping = RootsFeetPlaceholders.QuadRush(fighter);
+                QuadRushFound galloping = RootsFeetPlaceholders.QuadRush(world, fighter);
                 if (galloping != null) drive = galloping.Speed / (w.FootSpeed * legs * fighter.Body.Gear.Foot);
                 if (fighter.Rush.T >= fighter.Rush.Duration) fighter.Rush = null;
             }
@@ -198,7 +198,7 @@ namespace Hacs.Sim.Physics
             double[] left = Yaw.Rotate(new double[] { 0, 0, 1 }, fighter.Yaw);
             double side = fighter.Rush != null ? 0 : (fighter.Strafe ?? 0) * w.SidestepShare * (fighter.Crawling == true ? w.Crawl.Speed : 1) * (netted ? world.Tables.Weapons.Net.Step : 1);
             // Off the line (a sidestep defence): one quick step to the side, as fast as his legs and gear let him.
-            if (fighter.Defence?.Name == "sidestep" && fighter.Rush == null && fighter.Crawling != true) side = fighter.Defence.Side * RootsFeetPlaceholders.SidestepStep() * (netted ? world.Tables.Weapons.Net.Step : 1);
+            if (fighter.Defence?.Name == "sidestep" && fighter.Rush == null && fighter.Crawling != true) side = fighter.Defence.Side * RootsFeetPlaceholders.SidestepStep(world.Tables) * (netted ? world.Tables.Weapons.Net.Step : 1);
             // Step out (startEvade): a burst of the legs, hardest at its start, aside or back (a duck takes half a step back under it).
             if (fighter.Defence?.Name == "evade" && fighter.Rush == null)
             {
@@ -230,7 +230,7 @@ namespace Hacs.Sim.Physics
                 && ((fighter.Mired != null && fighter.Mired.Sunk > 0) || (fighter.Wading != null && fighter.Wading.Mud) || RootsFeetPlaceholders.MiredByWater(fighter)) && fighter.Rush == null)
             {
                 double sunk = fighter.Mired != null && fighter.Mired.Sunk > 0 ? fighter.Mired.Sunk : fighter.Wading?.Drag != null ? w.Spent.WadeSunk : 0;
-                double most = RootsFeetPlaceholders.SpentPace(fighter, sunk, w.StaminaRecovery * N(fighter.Body.Aerobic) * HeatFns.HeatRecovery(config, fighter));
+                double most = RootsFeetPlaceholders.SpentPace(config, fighter, sunk, w.StaminaRecovery * N(fighter.Body.Aerobic) * HeatFns.HeatRecovery(config, fighter));
                 double asked = JsMath.Hypot(wanted[0], wanted[1]);
                 if (asked > most)
                 {
@@ -267,7 +267,7 @@ namespace Hacs.Sim.Physics
             // Held to a pen (level mode: his spawn's `pen`): his steps stop at its edge.
             if (fighter.Spawn?.Pen != null) KeepToPen(fighter.Spawn.Pen.At, fighter.Spawn.Pen.Size, fighter, wanted, footwork);
             // On fieldworks: a ditch's slope slows him as it is steep, and a step into a palisade or a wood's edge goes along it.
-            object works = RootsFeetPlaceholders.WorksOf(world.Arena);
+            GridWorks works = RootsFeetPlaceholders.WorksOf(world);
             if (works != null)
             {
                 double[] kept = RootsFeetPlaceholders.StepOnWorks(works, fighter, wanted, world);
@@ -310,7 +310,7 @@ namespace Hacs.Sim.Physics
             else
             {
                 // (A step out, startEvade, is the legs thrown into it as a charge is, harder still: WORLD.evade `accel`.)
-                QuadRushFound galloping = fighter.Rush != null ? RootsFeetPlaceholders.QuadRush(fighter) : null;
+                QuadRushFound galloping = fighter.Rush != null ? RootsFeetPlaceholders.QuadRush(world, fighter) : null;
                 double limit = galloping != null
                     ? galloping.Accel * dt
                     : w.FootAcceleration * legs * gear.Accel * (fighter.Rush != null ? 1.6 : fighter.Crawling == true ? w.Crawl.Accel : fighter.Defence?.Name == "evade" ? w.Evade.Accel : 1) * dt;
@@ -466,7 +466,7 @@ namespace Hacs.Sim.Physics
         public static double BalanceFooting(Tables tables, Fighter fighter)
         {
             CfgWorld w = tables.Config.World;
-            double legs = LegsOf(w, fighter) * (1 - w.Balance.LegDamageCost * Js.Min(1, (fighter.LegDamage.L + fighter.LegDamage.R) / (2 * RootsFeetPlaceholders.LegCapacity())));
+            double legs = LegsOf(w, fighter) * (1 - w.Balance.LegDamageCost * Js.Min(1, (fighter.LegDamage.L + fighter.LegDamage.R) / (2 * RootsFeetPlaceholders.LegCapacity(tables))));
             return legs * fighter.Body.Gear.Balance * (fighter.Netted != null ? tables.Weapons.Net.Footing : 1) * (fighter.Mired != null ? fighter.Mired.Footing : 1);
         }
 

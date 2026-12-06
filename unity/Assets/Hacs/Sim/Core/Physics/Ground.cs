@@ -320,7 +320,7 @@ namespace Hacs.Sim.Physics
             string part = ImpactPart(name);
             if (part == null) return;
             double bruise = (through * spec.Body * scale * (1 - Js.Coalesce(SolverPending.ProtectionOf(gear, part, "blunt"), 0))) / bone;
-            SolverPending.AddDamage(fighter, part, bruise, false);
+            SolverPending.AddDamage(world.Tables, fighter, part, bruise, false);
             string joint = ImpactJoint(name);
             if (joint != null && !fighter.Broken.Contains(joint) && speed > spec.FractureSpeed * bone)
             {
@@ -366,7 +366,7 @@ namespace Hacs.Sim.Physics
             if (first && speed > spec.CompressFrom)
             {
                 double jar = ((speed - spec.CompressFrom) * spec.Compress * (1 - Js.Coalesce(SolverPending.ProtectionOf(gear, "trunk", "blunt"), 0))) / bone;
-                SolverPending.AddDamage(fighter, "trunk", jar, false);
+                SolverPending.AddDamage(world.Tables, fighter, "trunk", jar, false);
                 effects.Add("spine jarred");
             }
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "impact", Fighter = fighter.Id, Target = JsValue.Of("legs"), Speed = speed, Effects = effects, Point = SolverPending.Point(fighter.X, index) });

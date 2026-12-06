@@ -222,12 +222,12 @@ namespace Hacs.Sim.Physics
             {
                 fighter.BloodLost = (fighter.BloodLost ?? 0) + Js.Max(0, fighter.Bleed ?? 0) * dt + RootsFeetPlaceholders.StepVessels(fighter, dt);
                 if (fighter.Bleed > 0) fighter.Bleed *= JsMath.Exp(-dt / world.Tables.Weapons.Blades.ClotSeconds);
-                if (fighter.State != FighterStates.Out && fighter.BloodLost >= RootsFeetPlaceholders.CollapseAt())
+                if (fighter.State != FighterStates.Out && fighter.BloodLost >= RootsFeetPlaceholders.CollapseAt(world.Tables))
                 {
                     var bled = new SimEvent { Time = world.Time, Kind = "bled", Attacker = fighter.LastWoundedBy ?? fighter.Id, Effects = new List<string>() };
                     RootsFeetPlaceholders.KnockOut(world, fighter, bled, "collapsed from blood loss", "bledOut");
                 }
-                if (fighter.DiedAt == null && fighter.BloodLost >= RootsFeetPlaceholders.DeathAt())
+                if (fighter.DiedAt == null && fighter.BloodLost >= RootsFeetPlaceholders.DeathAt(world.Tables))
                 {
                     fighter.DiedAt = world.Time;
                     world.Events.Add(new SimEvent { Time = world.Time, Kind = "died", Fighter = fighter.Id, Attacker = fighter.LastWoundedBy ?? fighter.Id, Effects = new List<string> { "dies of blood loss" } });
@@ -257,7 +257,7 @@ namespace Hacs.Sim.Physics
             // A belt pistol drawn (physics/beltpistol.js).
             if (fighter.Pistolling != null) BeltPistolFns.StepPistol(world, fighter, dt);
             BleedOn(world, fighter, dt);
-            RootsFeetPlaceholders.DrainInjury(fighter, dt);
+            RootsFeetPlaceholders.DrainInjury(world.Tables, fighter, dt);
             if (fighter.Trauma != null && fighter.State != FighterStates.Out) RootsFeetPlaceholders.SufferInjuries(world, fighter);
             GroundContact.OverTheEdge(world, fighter);
             fighter.Cooldown = Js.Max(0, fighter.Cooldown - dt);
@@ -331,7 +331,7 @@ namespace Hacs.Sim.Physics
                 fighter.MotorScale = 0;
                 fighter.DownTimer -= dt;
                 // Up only once he has come to rest: a man still tumbling does not try.
-                if (fighter.DownTimer <= 0 && RootsFeetPlaceholders.RestedToRise(fighter, dt))
+                if (fighter.DownTimer <= 0 && RootsFeetPlaceholders.RestedToRise(world.Tables, fighter, dt))
                 {
                     // A leg broken or cut off will not stand him up: he fights on from the ground, or a broken one drags himself off on his knees.
                     if (RootsFeetPlaceholders.LegBroken(fighter) && !fighter.Broken.Contains("neck") && fighter.Crawling != true)
@@ -358,7 +358,7 @@ namespace Hacs.Sim.Physics
                             fighter.PendingArm = null;
                         }
                         // Get up the way he lies, in stages (physics/rising.js).
-                        RootsFeetPlaceholders.BeginRise(fighter, false);
+                        RootsFeetPlaceholders.BeginRise(world, fighter, false);
                         // Hurt by the fall, coming back from the first try on.
                         if (fighter.TriedRise != true)
                         {
@@ -378,7 +378,7 @@ namespace Hacs.Sim.Physics
             else if (fighter.State == FighterStates.Rising)
             {
                 string stage = fighter.Rise?.Stage;
-                string result = fighter.Rise != null ? RootsFeetPlaceholders.UpdateRise(fighter, dt) : "stood";
+                string result = fighter.Rise != null ? RootsFeetPlaceholders.UpdateRise(world, fighter, dt) : "stood";
                 if (fighter.Rise?.Stage == "stand" && stage != "stand")
                 {
                     // Standing up from his knees, his feet are where the kneel put them.
@@ -387,13 +387,13 @@ namespace Hacs.Sim.Physics
                     List<Fighter> holders = RootsFeetPlaceholders.PinnedBy(world, fighter);
                     double bearing = 0;
                     for (int i = 0; i < holders.Count; i += 1)
-                        bearing = bearing + RootsFeetPlaceholders.GrappleEdge(holders[i], fighter) * w.Pin.WeightShare * N(holders[i].Body.MassKg) * w.Gravity;
+                        bearing = bearing + RootsFeetPlaceholders.GrappleEdge(world.Tables, holders[i], fighter) * w.Pin.WeightShare * N(holders[i].Body.MassKg) * w.Gravity;
                     if (holders.Count > 0 && fighter.Body.MotorForce[P.Pelvis] * fighter.MotorScale < bearing) result = "beaten";
                     else for (int i = 0; i < holders.Count; i += 1) holders[i].Pin = null;
                 }
                 // Held down, if the hold kept his trunk low he did not get up; nor did he if his limbs could not lift him.
                 bool held = (result == "beaten" || result == "stood") && RootsFeetPlaceholders.PinnedBy(world, fighter).Count > 0;
-                if (result == "beaten" || (result == "stood" && held && RootsFeetPlaceholders.NeckLow(fighter)))
+                if (result == "beaten" || (result == "stood" && held && RootsFeetPlaceholders.NeckLow(world.Tables, fighter)))
                 {
                     bool? pushed = fighter.Rise?.Pushed;
                     fighter.State = FighterStates.Down;
@@ -408,7 +408,7 @@ namespace Hacs.Sim.Physics
                 else if (result == "stood")
                 {
                     // On his feet: any hold on him is broken, and he starts square, unsteady for a moment.
-                    fighter.Wobble = fighter.Crawling == true ? null : RootsFeetPlaceholders.StandWobble(fighter);
+                    fighter.Wobble = fighter.Crawling == true ? null : RootsFeetPlaceholders.StandWobble(world.Tables, fighter);
                     fighter.State = FighterStates.Up;
                     fighter.Rise = null;
                     fighter.Knock = new double[] { 0, 0, 0 };
@@ -429,7 +429,7 @@ namespace Hacs.Sim.Physics
                 // Hurt after a knockdown: the legs and arms come back over seconds.
                 double recovering = fighter.Hurt > 0 ? 1 - (1 - w.Hurt.HurtStrength) * (fighter.Hurt.Value / N(fighter.HurtFor)) : 1;
                 // Blood loss: weaker the more is gone.
-                double shock = 1 - (1 - blades.ShockStrength) * JsMath.Pow(Js.Min(1, (fighter.BloodLost ?? 0) / RootsFeetPlaceholders.CollapseAt()), 2);
+                double shock = 1 - (1 - blades.ShockStrength) * JsMath.Pow(Js.Min(1, (fighter.BloodLost ?? 0) / RootsFeetPlaceholders.CollapseAt(world.Tables)), 2);
                 // A battered trunk saps him as blood loss does.
                 double trunk = fighter.Trauma != null && fighter.Trauma.TryGetValue("trunk", out double trauma) ? trauma : 0;
                 double battered = 1 - (1 - w.Injury.ShockStrength) * JsMath.Pow(Js.Min(1, trunk / w.Injury.TrunkFatal), 2);
@@ -471,14 +471,14 @@ namespace Hacs.Sim.Physics
             fighter.CrawlRetryAt = JsValue.Of(world.Time + w.Rise.Rest.Most);
             if (RootsFeetPlaceholders.LegBroken(fighter) || fighter.Netted != null || fighter.Mount != null || fighter.State != FighterStates.Up || fighter.Crawling != true) return false;
             double recovering = fighter.Hurt > 0 && JsValueRead.Truthy(fighter.HurtFor) ? 1 - (1 - w.Hurt.HurtStrength) * (fighter.Hurt.Value / fighter.HurtFor.Value) : 1;
-            if (RootsFeetPlaceholders.RiseMarginStand(fighter, recovering) < w.Rise.RetryMargin) return false;
+            if (RootsFeetPlaceholders.RiseMarginStand(world, fighter, recovering) < w.Rise.RetryMargin) return false;
             fighter.Crawling = false;
             fighter.CrawlWeak = false;
             fighter.CrawlChosen = false;
             fighter.State = FighterStates.Rising;
             fighter.Move = 0;
             fighter.Strafe = 0;
-            RootsFeetPlaceholders.BeginRise(fighter, true);
+            RootsFeetPlaceholders.BeginRise(world, fighter, true);
             fighter.TriedRise = true;
             return true;
         }

@@ -50,7 +50,7 @@ namespace Hacs.Sim.Physics
     public static partial class Contacts
     {
         // ---- C7.1 making (physics.js:140-296, :298-1906, :2109-2945) ----
-        private static double[] Point(double[] array, int index) => throw new NotPortedException("physics.js:2801 point (C7.1)");
+        // (point (Fighters.Point) and moves.js STYLES[style] (Arms.StyleOf) are called directly since I1a round 2, C7.1 part 1.)
         private static List<Weapon> HeldBlades(Fighter fighter) => throw new NotPortedException("physics.js:444 heldBlades (C7.1)");
         private static Punch StrokeOf(Fighter fighter, Weapon weapon) => throw new NotPortedException("physics.js:462 strokeOf (C7.1)");
         private static Fists FistsOf(World world, BodyModel body) => throw new NotPortedException("physics.js:2288 fistsOf (C7.1)");
@@ -72,36 +72,11 @@ namespace Hacs.Sim.Physics
         private static bool Hostile(Fighter first, Fighter second) => throw new NotPortedException("physics.js:3991 hostile (C7.3b)");
         private static void Perform(World world, Fighter fighter, string name) => throw new NotPortedException("physics.js:3246 perform (C7.3b)");
 
-        // ---- C7.4b wounds (physics.js ~:9700-11417) ----
-        private static double StrikeLiveUntil(MoveSpec spec) => throw new NotPortedException("physics.js:10367 strikeLiveUntil (C7.4b)");
-        /// <summary>registerWeaponImpact's result: truthy (landed: through), null (not a blow yet: forget it), else falsy.</summary>
-        private static bool? RegisterWeaponImpact(World world, Fighter attacker, Fighter defender, Striker striker, Closest closest, CapsuleCacheList capsule, double[] normal, double time) => throw new NotPortedException("physics.js:10422 registerWeaponImpact (C7.4b)");
-        private static void RegisterBladeBlock(World world, Fighter attacker, Fighter defender, Striker striker, Closest closest, double[] away, Weapon weapon) => throw new NotPortedException("physics.js:10855 registerBladeBlock (C7.4b)");
-        private static void RegisterShieldImpact(World world, Fighter attacker, Fighter defender, Striker striker, ShieldDisc disc, ShieldContactResult hit, double[] away) => throw new NotPortedException("physics.js:10919 registerShieldImpact (C7.4b)");
-        private static double[] StrikerVelocity(Fighter attacker, Striker striker, double along) => throw new NotPortedException("physics.js:11017 strikerVelocity (C7.4b)");
-        private static void ShieldArmGives(World world, Fighter defender, double[] at, double[] direction, double impulse, SimEvent simEvent) => throw new NotPortedException("physics.js:11031 shieldArmGives (C7.4b)");
-        private static void PressOnShield(Fighter attacker, Fighter defender, Striker striker, ShieldContactResult hit, double[] away, double depth) => throw new NotPortedException("physics.js:11084 pressOnShield (C7.4b)");
-        private static void ClashBlades(World world, Fighter first, Fighter second) => throw new NotPortedException("physics.js:11130 clashBlades (C7.4b)");
-        private static bool HiltShelters(Fighter fighter, CapsuleCacheList capsule, double along, double[] from, double[] to, double radius) => throw new NotPortedException("physics.js:11148 hiltShelters (C7.4b)");
-        private static double[] FlatOf(double[] axis) => throw new NotPortedException("physics.js:11402 flatOf (C7.4b)");
-
-        // ---- physics.js after C7.2's :11418-~11520 (no slice row names :11520-11937) ----
-        private static void AddDamage(Fighter fighter, string key, double deltaV, bool blocked) => throw new NotPortedException("physics.js:11694 addDamage (unassigned tail)");
-        private static void Injure(Fighter fighter, string key, double amount) => throw new NotPortedException("physics.js:11711 injure (unassigned tail)");
-        private static double LegCapacity() => throw new NotPortedException("physics.js:11815 legCapacity (unassigned tail)");
-        private static double PartHealth(Fighter fighter, string key) => throw new NotPortedException("physics.js:11845 partHealth (unassigned tail)");
-        private static void KnockOut(World world, Fighter defender, SimEvent simEvent, string reason) => throw new NotPortedException("physics.js:11885 knockOut (unassigned tail)");
-        private static void KnockDown(World world, Fighter defender, SimEvent simEvent, string reason) => throw new NotPortedException("physics.js:11906 knockDown (unassigned tail)");
+        // (C7.4b's wounds (Wounding: strikeLiveUntil, registerWeaponImpact, registerBladeBlock, registerShieldImpact, strikerVelocity,
+        // shieldArmGives, pressOnShield, clashBlades, hiltShelters, flatOf; addDamage, injure, legCapacity, partHealth, knockOut, knockDown) and
+        // blunt.js (Blunt), and C7.5a's grappling.js drive (Grappling.Drive), are called directly since I1a round 2.)
 
         // ---- satellites ----
-        private static void Drive(World world, Fighter fighter, Fighter target, double[] direction, double share) => throw new NotPortedException("physics/grappling.js:387 drive (C7.5a)");
-        private static BluntMeets BluntPart(World world, BodyModel body, string key) => throw new NotPortedException("physics/blunt.js:131 bluntPart (blunt.js: no slice row)");
-        private static BluntMeets GuardMeets(World world, BodyModel body, string key, double[] at, double[] normal, double[] elbow, double[] hand, double[] shoulder, bool gloved, double gloveStretch, double handFrom) =>
-            throw new NotPortedException("physics/blunt.js:157 guardMeets (blunt.js: no slice row)");
-        private static double? FaceThrough(double? face, double depth) => throw new NotPortedException("physics/blunt.js:190 faceThrough (blunt.js: no slice row)");
-        private static double BendShare(World world, BodyModel body, string key, double? face, double depth) => throw new NotPortedException("physics/blunt.js:211 bendShare (blunt.js: no slice row)");
-        private static GuardGiven GuardGives(double impulse, double mass, double force, double gap) => throw new NotPortedException("physics/blunt.js:199 guardGives (blunt.js: no slice row)");
-        private static double BluntGuard(string key) => throw new NotPortedException("physics/blunt.js:69 BLUNT.guard." + key + " (blunt.js: no slice row)");
         // audio/log.js: called only under `world.ear` (below), so never on a World; still a placeholder, not a skip.
         private static void SoundHit(World world, Fighter struck, Fighter by, string part, double[] at, double energy, double impulse, string striker, string covering, bool braced, double deltaV) =>
             throw new NotPortedException("audio/log.js:192 soundHit (audio)");
@@ -109,16 +84,6 @@ namespace Hacs.Sim.Physics
         private static string ShieldCovering(Shield shield) => throw new NotPortedException("audio/log.js:129 shieldCovering (audio)");
         private static string LimbStriker(string limb) => throw new NotPortedException("audio/log.js:134 limbStriker (audio)");
 
-        // ---- tables C# does not have yet ----
-        // moves.js STYLES: Hacs.Sim.Moves reads them (moves.json) but Tables has no Moves member (census/tables need filed).
-        private static StyleSpec StyleOf(World world, string style) => throw new NotPortedException("moves.js STYLES[style] (Tables has no Moves)");
-
-        // ---- keys no World can hold (the census never saw them: needs filed); each the value every World has ----
-        /// <summary>`world.ear` (physics.js:9033, :9151, :9312): no such field on World; undefined on every World, so falsy.</summary>
-        private static bool Ear(World world) => false;
-        /// <summary>`world.stage` (physics.js:9109, level mode): no such field on World; undefined on every World, so falsy.</summary>
-        private static bool Stage(World world) => false;
-        /// <summary>`fighter.intent.check` (set at physics.js:4097, read :9261): no such field on Intent; undefined on every Intent, so falsy.</summary>
-        private static bool IntentCheck(Intent intent) => false;
+        // (`world.ear`, `world.stage` and `fighter.intent.check` are read from their fields since I1a round 2: E4a typed them.)
     }
 }

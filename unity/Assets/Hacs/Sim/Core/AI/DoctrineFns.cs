@@ -7,7 +7,7 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.AI
 {
-    public static class DoctrineFns
+    public static partial class DoctrineFns
     {
         // ---- doctrine.js:126 docAt, :129 docUp (census class (b): a man's census fields) ------------------------------------------------
 

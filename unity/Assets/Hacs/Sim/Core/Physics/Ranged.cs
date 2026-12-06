@@ -834,10 +834,10 @@ namespace Hacs.Sim.Physics
             PartGuard covered = hung != null && world.Rng.Next() < hung.Share ? ShotPending.GuardOf(hung.Under) : (hit.Throat ? ShotPending.ProtectionAt(gear, "trunk") : ShotPending.ProtectionAt(gear, key, ShotPending.AlongPart(victim, key, hit.Point)));
             GapsView gaps = ShotPending.GapsOf(t, gear);
             bool rigid = ShotPending.RigidAt(covered, gear);
-            string zone = !rigid ? null : hit.Throat ? (gaps.Closed != null && Array.IndexOf(gaps.Closed, "neck") >= 0 ? null : "neck") : ShotPending.GapZoneAt(victim, key, hit.Point, normal);
+            string zone = !rigid ? null : hit.Throat ? (gaps.Closed != null && Array.IndexOf(gaps.Closed, "neck") >= 0 ? null : "neck") : ShotPending.GapZoneAt(world.Tables, victim, key, hit.Point, normal);
             // (A gap opened by his own raised arm is met, not found: physics/gaps.js gapExposure.)
-            double opened = !string.IsNullOrEmpty(zone) && !hit.Throat ? ShotPending.GapExposure(victim, key, zone, hit.Point) : 0;
-            bool intoGap = !string.IsNullOrEmpty(zone) && (hit.Throat || world.Rng.Next() < opened + (1 - opened) * ShotPending.GapChance(gear, zone, "thrust"));
+            double opened = !string.IsNullOrEmpty(zone) && !hit.Throat ? ShotPending.GapExposure(world.Tables, victim, key, zone, hit.Point) : 0;
+            bool intoGap = !string.IsNullOrEmpty(zone) && (hit.Throat || world.Rng.Next() < opened + (1 - opened) * ShotPending.GapChance(world.Tables, gear, zone, "thrust"));
             PartGuard meets = intoGap ? ShotPending.GapUnder(t, gear, zone, covered) : hit.Throat && !rigid ? new PartGuard { Pierce = 0 } : covered;
             // Plate turns most arrows off its hard face (`bounce`). What does not glance goes in only past the armour's puncture for a war
             // arrow's bodkin (weapons.js pointThrough); short of it the arrow is stopped there, and he takes only the knock.

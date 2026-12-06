@@ -12,7 +12,7 @@ namespace Hacs.Sim.AI
         public double Distance;
     }
 
-    public static class RidingFns
+    public static partial class RidingFns
     {
         // ---- riding.js:153 ringHeading -----------------------------------------------------------------------------------------------------
 

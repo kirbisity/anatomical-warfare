@@ -273,7 +273,7 @@ namespace Hacs.Sim.Physics
                 fighter.Knock[2] -= way[2] * check;
                 if (check > config.World.Stagger.StartAt * limit)
                 {
-                    fighter.Wobble = RootsFeetPlaceholders.StandWobble(fighter);
+                    fighter.Wobble = RootsFeetPlaceholders.StandWobble(world.Tables, fighter);
                     effects.Add("stumbles");
                 }
             }
@@ -335,7 +335,7 @@ namespace Hacs.Sim.Physics
                 fighter.Knock[2] += footing.Knock[2];
                 if (footing.Size > config.World.Stagger.StartAt * limit)
                 {
-                    fighter.Wobble = RootsFeetPlaceholders.StandWobble(fighter);
+                    fighter.Wobble = RootsFeetPlaceholders.StandWobble(world.Tables, fighter);
                     effects.Add("stumbles");
                 }
             }
@@ -748,13 +748,13 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>evadeKind(punch) (:4716): how to get out of the blow coming at him, by where it comes.</summary>
-        public static string EvadeKind(Punch punch)
+        public static string EvadeKind(Tables t, Punch punch)
         {
             MoveSpec spec = punch?.Spec;
             if (spec == null || spec.Kind != "strike") return "aside";
             if (punch.Zone == "legs" || punch.Zone == "shins") return "hop";
             if (spec.Mode == "thrust" || spec.Path == "aim") return "aside";
-            bool level = RootsFeetPlaceholders.BlowSide(spec) != 0 || spec.Path == "hook";
+            bool level = RootsFeetPlaceholders.BlowSide(t, spec) != 0 || spec.Path == "hook";
             if (!level) return "aside";
             return punch.Zone == "head" ? "duck" : "back";
         }
@@ -778,7 +778,7 @@ namespace Hacs.Sim.Physics
             }
             // Going forward faster than a step can catch, the step out is a dive into a forward roll (physics/diveroll.js).
             if (RootsFeetPlaceholders.WantsDiveRoll(world, fighter, striker)) return RootsFeetPlaceholders.StartDiveRoll(world, fighter, false, striker != null ? "dives under the blow into a roll" : "dives into a roll");
-            string kind = EvadeKind(striker?.Punch);
+            string kind = EvadeKind(world.Tables, striker?.Punch);
             Shares shares = Motors.LimbShares(world, fighter);
             JumpModel model = RootsFeetPlaceholders.JumpOf(config, fighter, shares.Leg, fighter.MotorScale);
             double cost = rule.CostJumps * model.Cost;
@@ -1116,7 +1116,7 @@ namespace Hacs.Sim.Physics
                 EndJump(fighter);
                 return;
             }
-            if (landing.Trunk > 0) RootsFeetPlaceholders.AddDamage(fighter, "trunk", landing.Trunk, false);
+            if (landing.Trunk > 0) RootsFeetPlaceholders.AddDamage(world.Tables, fighter, "trunk", landing.Trunk, false);
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "land", Fighter = fighter.Id, Speed = speed, Ratio = landing.Ratio, Height = jump.Apex - jump.From, Effects = effects });
             if (landing.Fall)
             {
@@ -1127,7 +1127,7 @@ namespace Hacs.Sim.Physics
                 else Balance.Fall(world, fighter, "lands hard");
                 return;
             }
-            if (landing.Stumble) fighter.Wobble = RootsFeetPlaceholders.StandWobble(fighter);
+            if (landing.Stumble) fighter.Wobble = RootsFeetPlaceholders.StandWobble(world.Tables, fighter);
             // A leap over a man that came down short, or on the next man: the foot's footing on him, as any step's (footDown).
             if (jump.Over != null)
                 for (int s = 0; s < 2; s += 1)

@@ -168,7 +168,7 @@ namespace Hacs.Sim.Physics
             if (distance >= reach || distance < 1e-9)
             {
                 world.Clashing.Remove(key);
-                if (brush) WoundsPending.BrushTouch(world, first, second, a, b, 0, 0, false);
+                if (brush) Brush.BrushTouch(world, first, second, a, b, 0, 0, false);
                 return;
             }
             double[] normal = V3.Scale(offset, 1 / distance);
@@ -177,8 +177,8 @@ namespace Hacs.Sim.Physics
             // A blade in among a wolf-brush's branches may be caught there; caught, the two are tangled and move together (physics/brush.js).
             if (brush)
             {
-                WoundsPending.BrushTouch(world, first, second, a, b, one.Along, two.Along, true, one.Velocity, two.Velocity);
-                if (WoundsPending.Tangled(first, second, a, b)) return;
+                Brush.BrushTouch(world, first, second, a, b, one.Along, two.Along, true, one.Velocity, two.Velocity);
+                if (Brush.Tangled(first, second, a, b)) return;
             }
             // Apart, shared by the hands' inverse masses.
             int mainA = Part(t, a.Main + "Hand");

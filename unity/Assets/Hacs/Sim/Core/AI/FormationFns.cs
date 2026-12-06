@@ -5,7 +5,7 @@ using Hacs.Sim.Engine;
 
 namespace Hacs.Sim.AI
 {
-    public static class FormationFns
+    public static partial class FormationFns
     {
         // ---- formation.js:149 at, :152 holding, :154 fighting (census class (b): a man's census fields) ------------------------------
 
