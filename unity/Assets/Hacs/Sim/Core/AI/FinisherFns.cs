@@ -61,27 +61,24 @@ namespace Hacs.Sim.AI
             return d.Finisher.Finisher.Belt;
         }
 
+        // (`netted` and `pain` are objects or nothing: present is true, as JS reads them.)
         /// <summary>Whether the fighter is in a state to kneel and strike: on his feet, steady, hands free.</summary>
         public static bool CanFinish(Fighter fighter) =>
-            fighter.State == "up" && !fighter.Body.Gear.Unarmed && fighter.Crawling != true && !Truthy(fighter.Netted) && fighter.Mount == null && fighter.Finisher == null && fighter.Clinch == null
-            && fighter.Pin == null && fighter.Pickup == null && !Truthy(fighter.Pain) && fighter.Reloading != true && !(fighter.Stagger > 0) && !(fighter.Dazed > 0)
+            fighter.State == "up" && !fighter.Body.Gear.Unarmed && fighter.Crawling != true && fighter.Netted == null && fighter.Mount == null && fighter.Finisher == null && fighter.Clinch == null
+            && fighter.Pin == null && fighter.Pickup == null && fighter.Pain == null && fighter.Reloading != true && !(fighter.Stagger > 0) && !(fighter.Dazed > 0)
             && !(fighter.Weapon != null && fighter.Weapon.Spec.Mounted == true);
 
         /// <summary>finisher.js:356 readyToExecute: on his feet, afoot, free, not hurting, steady.</summary>
         public static bool ReadyToExecute(Fighter fighter) =>
-            fighter.State == "up" && fighter.Mount == null && !Truthy(fighter.Netted) && fighter.Finisher == null && !Truthy(fighter.Pain) && !(fighter.Stagger > 0) && !(fighter.Dazed > 0);
+            fighter.State == "up" && fighter.Mount == null && fighter.Netted == null && fighter.Finisher == null && fighter.Pain == null && !(fighter.Stagger > 0) && !(fighter.Dazed > 0);
 
         /// <summary>Whether a man is helpless on the floor: down or on his knees and crawling, not yet out, not getting up.</summary>
         public static bool HelplessOnFloor(Fighter man)
         {
-            if (man.State == "out" || man.Dormant == true || man.Fled == true || man.Mount != null || Truthy(man.Netted)) return false;
+            if (man.State == "out" || man.Dormant == true || man.Fled == true || man.Mount != null || man.Netted != null) return false;
             // (On his knees by his own choice, the player's crawl, he is not helpless: he can strike and stand.)
             // (Nor on his knees fighting on from the ground, a leg gone and his nerve held: physics.js groundFight.)
             return man.State == "down" || (man.Crawling == true && man.CrawlChosen != true && man.GroundFight != true && man.State == "up");
         }
-
-        // (A JS value's truth: undefined, null, false, 0, NaN and "" are false.)
-        private static bool Truthy(JsValue v) =>
-            v.Kind == JsKind.Bool ? v.Number != 0 : v.Kind == JsKind.Number ? v.Number != 0 && !double.IsNaN(v.Number) : v.Kind == JsKind.String ? !string.IsNullOrEmpty(v.Text) : !v.IsNullish;
     }
 }
