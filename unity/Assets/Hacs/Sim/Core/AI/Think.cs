@@ -1,7 +1,7 @@
 // The think's wiring (src/ai.js:896 thinkAll, :963 thinkEach, :988 thinkEachMan; slice C8b part 1): the source's order of calls, as far as
 // the ported functions reach. Each step that needs a function or a type not yet merged throws NotPortedException naming the source line
-// and the slice it waits for (no stand-ins): today thinkAll stops at its first line, seeingField's crowd grid over the engine's World (C7.1),
-// and thinkEachMan at keepGenerals (physics.js inFight, C7.1). The ported steps between are called as the source calls them.
+// and the slice it waits for (no stand-ins): today thinkEachMan stops at keepGenerals (physics.js inFight, TA7). seeingField runs the think
+// inside the crowd grid since C8b part 2 (World is an ICrowdWorld since TA6). The ported steps between are called as the source calls them.
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -22,7 +22,7 @@ namespace Hacs.Sim.AI
 
         /// <summary>
         /// ai.js:911 seeingField: the think's world and corners, its two floor grids (AI.standing group + groupFade, and sight), then `think`
-        /// inside crowdgrid.js withCrowdGrid('think'), which needs the engine's World as an ICrowdWorld (C7.1).
+        /// inside crowdgrid.js withCrowdGrid('think') (C8b part 2: World is an ICrowdWorld since TA6).
         /// </summary>
         public static void SeeingField(AiData d, World world, System.Action think)
         {
@@ -39,7 +39,8 @@ namespace Hacs.Sim.AI
                 if (state.SightGrid == null) state.SightGrid = Timers.NewFloorGrid();
                 Timers.FillGrid(state.NearGrid, world.Fighters, standing.Group + standing.GroupFade);
                 Timers.FillGrid(state.SightGrid, world.Fighters, standing.Sight);
-                throw Waits("ai.js:918 withCrowdGrid('think', world, think) (crowdgrid.js:80): the engine's World as an ICrowdWorld (C7.1)");
+                // And the crowd grid (crowdgrid.js) for the looks along a line and round a point: teamSpacing, shotFouled, finishTarget.
+                CrowdGridFns.WithCrowdGrid("think", world, think);
             }
             finally
             {
