@@ -286,6 +286,9 @@ namespace Hacs.Player
             Hacs.Viewer.Showcase.Fx.LiveExtras extras = director.Extras;
             if (extras != null) Line(string.Format(CultureInfo.InvariantCulture, "small effects: sweat drops thrown {0}, blade glints drawn {1} (strongest {2:F2}), mists {3}, blades bloodied {4}, art gleams {5} and bursts {6}; bleeding bars seen {7}, icon plates lifted clear {8}, peril marks {9}, execution marks {10}, the fade's most {11:F2}",
                 extras.SweatThrown, extras.GlintsSeen, extras.GlintBrightest, extras.MistsThrown, extras.BladeBloods, extras.Gleams, extras.Bursts, _bleedingSeen, _liftedSeen, _perilSeen, _executeSeen, _fadeMost));
+            Hacs.Viewer.Showcase.Fx.NetView nets = director.Nets;
+            if (nets != null) Line(string.Format(CultureInfo.InvariantCulture, "the net: frames with it hung from a hand {0}, in the air {1}, on a man {2}, on the sand {3}; nets made {4}, drawn at the end {5}, most cords drawn {6}",
+                nets.Field.HeldUpdates, nets.Field.FlyingUpdates, nets.Field.WrappedUpdates, nets.Field.GroundUpdates, nets.Field.Made, nets.NetsNow, nets.CordsDrawn));
             if (_play)
             {
                 yield return Shot("5-played");

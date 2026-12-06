@@ -119,4 +119,7 @@ void HacsSurface(Varyings i, inout HacsSurf s)
     s.useTS = 1;
     // (polished plate and the tiles' metal: a clear coat over them where the look has one)
     s.coat = (_Mode > 0.5 && _Mode < 2.5 && o.Metallic > 0.4) ? 0.6 : 0;
+    // (slice V3b: the body's own mode is the man's skin, as the face's and the plain skinned body's surfaces say of theirs, so the look's scatter, sweat and the place's
+    // tan fall on the trunk and limbs as on the head: before, a bare-chested man had a red head on a pale body)
+    s.skin = _Mode < 0.5 ? 1 : 0;
 }

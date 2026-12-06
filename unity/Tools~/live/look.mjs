@@ -5,10 +5,15 @@
 //   me     with a man played: the overdraft's fade and the stamina bar's two parts (physics/overdraft.js fadeOf, staminaBar), his afflictions
 //          (physics/afflictions.js nauseaOf, heaveOf, chillOf, staminaCeiling), the men whose stroke at him cannot be deflected (perilmark.js: physics.js
 //          undeflectable) and the men to be executed with the share of their moment left (executemark.js: finisher.js executable)
+//   nets   (slice V3b) what arenaview.js updateNets reads of the world to draw the retiarius's net (netcloth.js: the cloth itself is the view's): the men who
+//          hold one (`fighter.net.held`, not out), each net thrown (physics/net.js: its state, place, velocity, the man it is on and whether he is out;
+//          one lying longer than NET.lies is gone, as the page drops it); and `bodies`, the capsules the cloth falls on (physics.js capsules: the points
+//          each spans, the share of the span it covers, its radius). Each is sent when it changed; a world with no net says nothing of either.
 
 import { P } from '../../../src/body.js';
 import { executable } from '../../../src/finisher.js';
-import { undeflectable, WORLD } from '../../../src/physics.js';
+import { capsules, undeflectable, WORLD } from '../../../src/physics.js';
+import { NET } from '../../../src/weapons.js';
 import { fadeOf, staminaBar } from '../../../src/physics/overdraft.js';
 import { chillOf, heaveOf, nauseaOf, staminaCeiling } from '../../../src/physics/afflictions.js';
 
@@ -54,4 +59,30 @@ export function lookPlayer(world, player) {
     sick: round(live ? nauseaOf(player) : 0), heave: round(live ? heaveOf(player, world.time) : 0), chill: round(live ? chillOf(player) : 0),
     cap: round(1 - staminaCeiling(player)), peril, execute,
   };
+}
+
+/** Whether the world has a net at all (a man who carries or carried one, or one thrown). */
+const netted = (world) => world.fighters.some((fighter) => fighter.net) || (world.nets?.length ?? 0) > 0;
+
+/** The nets as arenaview.js updateNets reads them; null in a world with none. */
+export function lookNets(world) {
+  if (!netted(world)) return null;
+  const held = [];
+  for (const fighter of world.fighters) if (fighter.net?.held && fighter.state !== 'out') held.push(fighter.id);
+  const nets = [];
+  for (const net of world.nets ?? []) {
+    if (net.state === 'ground' && net.age > NET.lies) continue;
+    const target = net.target ?? -1;
+    nets.push({ id: net.id, owner: net.owner, state: net.state, target, out: target >= 0 && world.fighters[target]?.state === 'out', x: vector(net.x), v: vector(net.v) });
+  }
+  return { held, nets };
+}
+
+/** The capsules a net falls on, a man each (netcloth.js nearbyBodies: capsules and capsuleEnds); null in a world with no net. */
+export function lookBodies(world) {
+  if (!netted(world)) return null;
+  return world.fighters.map((fighter) => ({
+    id: fighter.id,
+    capsules: capsules(fighter).map((capsule) => ({ key: capsule.key, a: capsule.a, b: capsule.b, share: round(capsule.bLength ?? 0, 6), radius: round(capsule.radius, 6) })),
+  }));
 }

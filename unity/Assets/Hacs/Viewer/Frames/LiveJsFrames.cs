@@ -68,6 +68,9 @@ namespace Hacs.Viewer
         /// <summary>Slice V2 (live/look.mjs, the look packet): the blows not yet shown by the small views (the sweat off the struck place, the blood on the blade), and what the views of the man played read of him and the men about him (null: nobody played, or nothing said yet).</summary>
         public readonly System.Collections.Generic.Queue<LookBlow> Blows = new System.Collections.Generic.Queue<LookBlow>();
         public LookMe Me { get; private set; }
+        /// <summary>Slice V3b (live/look.mjs lookNets, lookBodies): the nets now and the capsules they fall on, as last said (null: a world with no net, or nothing said yet).</summary>
+        public LookNets Nets { get; private set; }
+        public LookBody[] Bodies { get; private set; }
 
         /// <summary>The header has come: the fighters and the arena are known.</summary>
         public bool HasHeader => _h != null;
@@ -245,6 +248,8 @@ namespace Hacs.Viewer
                     LookPacket look = UnityEngine.JsonUtility.FromJson<LookPacket>(System.Text.Encoding.UTF8.GetString(payload, 0, length));
                     foreach (LookBlow blow in look.blows) Blows.Enqueue(blow);
                     if (look.has) Me = look.me.none ? null : look.me;
+                    if (look.netsSaid) Nets = look.nets;
+                    if (look.bodiesSaid) Bodies = look.bodies;
                     return false;
                 }
                 case SoundKind:

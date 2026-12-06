@@ -208,6 +208,7 @@ namespace Hacs.Viewer.Showcase
             BloodFx?.Destroy(); BloodFx = null;
             ImpactFx?.Destroy(); ImpactFx = null;
             Extras?.Destroy(); Extras = null;
+            Nets?.Destroy(); Nets = null;
             SteamAudioScene.Clear();
             Hacs.Viewer.Audio.HacsAudio.Stands = null;
             Cut = null;
@@ -948,6 +949,8 @@ namespace Hacs.Viewer.Showcase
         /// <summary>Slice V2: the live duel's small effects (Fx/Impact/LiveExtras.cs), made with the first bout.</summary>
         public global::Hacs.Viewer.Showcase.Fx.LiveExtras Extras { get; private set; }
         private Action<float[], float[], int, float> _artBlood;
+        /// <summary>Slice V3b: the retiarius's net (Fx/Net: netcloth.js and arenaview.js updateNets), made with the first bout; it draws nothing in a fight with no net.</summary>
+        public global::Hacs.Viewer.Showcase.Fx.NetView Nets { get; private set; }
 
         private void LiveFx(BattleViewer v)
         {
@@ -957,6 +960,7 @@ namespace Hacs.Viewer.Showcase
             // (slice V2: the page's small effects the frames alone do not give: the sweat off a blow, the blood on the blade, the blades' glints, the mist and the art's gleam and burst)
             _artBlood ??= (at, way, count, speed) => BloodFx?.Player?.Blood.Spawn(at[0], at[1], at[2], way[0], way[1], way[2], count, speed);
             Extras?.Update(v, Live, sun, ImpactFx, _artBlood);
+            Nets?.Update(v, Live);
         }
 
         private void PlaceShot(BattleViewer v)
@@ -1240,6 +1244,8 @@ namespace Hacs.Viewer.Showcase
                 ImpactFx = global::Hacs.Viewer.Showcase.Fx.ImpactFx.AttachLive(this);
                 Extras ??= new global::Hacs.Viewer.Showcase.Fx.LiveExtras(transform);
                 Extras.Clear();
+                Nets ??= new global::Hacs.Viewer.Showcase.Fx.NetView(transform);
+                Nets.Clear();
                 _ended = false;
                 Live.Pad.World = CameraWorld();
                 SoundSolids();

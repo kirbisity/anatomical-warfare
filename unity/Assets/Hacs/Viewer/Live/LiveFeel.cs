@@ -53,8 +53,36 @@ namespace Hacs.Viewer
         public LookExecute[] execute;
     }
 
+    /// <summary>A net thrown (live/look.mjs lookNets, physics/net.js): 'flying', 'wrapped' on <see cref="target"/> or on the 'ground'; where it is and how it moves (JS axes); whether the man it is on is out.</summary>
     [Serializable]
-    public sealed class LookPacket { public LookBlow[] blows = Array.Empty<LookBlow>(); public bool has; public LookMe me = new LookMe(); }
+    public sealed class LookNet
+    {
+        public int id, owner, target = -1;
+        public string state = "";
+        public bool @out;
+        public double[] x, v;
+    }
+
+    /// <summary>The nets as arenaview.js updateNets reads them (slice V3b): the men holding one, and each net thrown and not yet gone.</summary>
+    [Serializable]
+    public sealed class LookNets { public int[] held = Array.Empty<int>(); public LookNet[] nets = Array.Empty<LookNet>(); }
+
+    /// <summary>One of a man's capsules as a net falls on it (physics.js capsules and capsuleEnds): the two points it spans (indices of P), the share of the span it covers (0: all), its radius.</summary>
+    [Serializable]
+    public sealed class LookCapsule { public string key = ""; public int a, b; public double share, radius; }
+
+    [Serializable]
+    public sealed class LookBody { public int id; public LookCapsule[] capsules = Array.Empty<LookCapsule>(); }
+
+    [Serializable]
+    public sealed class LookPacket
+    {
+        public LookBlow[] blows = Array.Empty<LookBlow>(); public bool has; public LookMe me = new LookMe();
+        /// <summary>Slice V3b: the nets, where <see cref="netsSaid"/>, and the bodies they fall on, where <see cref="bodiesSaid"/> (each sent when it changed).</summary>
+        public bool netsSaid, bodiesSaid;
+        public LookNets nets = new LookNets();
+        public LookBody[] bodies = Array.Empty<LookBody>();
+    }
 
     [Serializable]
     public sealed class FeelPacket { public FeelEvent[] events = Array.Empty<FeelEvent>(); }

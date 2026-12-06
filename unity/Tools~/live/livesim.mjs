@@ -25,7 +25,7 @@ import { writeImpacts } from '../impactrecord.mjs';
 import { begin, end, FRAME_FLAG, IN, MAN_FLAG, OUT, packetReader, PLAYER_FLAG, PLAYER_MORE, PROTOCOL_VERSION, STATUS_FLAG, TABLE, textOf, textPacket, TICK_FLAG, WINNER, WOUNDS_FLAG, Cursor } from './protocol.mjs';
 import { loadPad } from './pad.mjs';
 import { feelRecord } from './feel.mjs';
-import { lookBlow, lookPlayer } from './look.mjs';
+import { lookBlow, lookBodies, lookNets, lookPlayer } from './look.mjs';
 import { createLiveSound } from '../audio/livesound.mjs';
 
 // (slice V1: the sound's feed for Unity, V1-audio's: the ear in, packet 0x8d out; inert to the sim)
@@ -337,9 +337,17 @@ function lookPacket(world) {
   const player = bout.command.player !== null && bout.command.player !== undefined ? world.fighters[bout.command.player] ?? null : null;
   const me = JSON.stringify(lookPlayer(world, player));
   const changed = me !== (bout.lookMe ?? 'null');
-  if (!blows.length && !changed) return;
+  // (V3b: the nets and the bodies they fall on, each when it changed; a world with no net adds nothing, so its packets are as they were)
+  const nets = JSON.stringify(lookNets(world));
+  const bodies = JSON.stringify(lookBodies(world));
+  const netsChanged = nets !== (bout.lookNets ?? 'null');
+  const bodiesChanged = bodies !== (bout.lookBodies ?? 'null');
+  if (!blows.length && !changed && !netsChanged && !bodiesChanged) return;
   bout.lookMe = me;
-  textPacket(out, OUT.look, `{"blows":${JSON.stringify(blows)},"has":${changed},"me":${me === 'null' ? '{"none":true}' : me}}`);
+  bout.lookNets = nets;
+  bout.lookBodies = bodies;
+  const more = (netsChanged ? `,"netsSaid":true,"nets":${nets}` : '') + (bodiesChanged ? `,"bodiesSaid":true,"bodies":${bodies}` : '');
+  textPacket(out, OUT.look, `{"blows":${JSON.stringify(blows)},"has":${changed},"me":${me === 'null' ? '{"none":true}' : me}${more}}`);
 }
 
 /** The man played, for the follow camera and the HUD (pad.mjs state: main.js followCamera's input, touch.js's buttons); nothing with nobody played. */
