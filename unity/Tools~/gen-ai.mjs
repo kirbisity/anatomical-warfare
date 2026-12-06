@@ -12,7 +12,7 @@
 import { generateModule } from './gen-tables-lib.mjs';
 
 const MODULES = [
-  { module: 'ai', moduleClass: 'AiTables', maps: ['AiPress.plans'], renames: { 'AiStopThrust.read': 'ReadShare' } },
+  { module: 'ai', moduleClass: 'AiTables', maps: ['AiPress.plans'], names: { 'AiTable.cadence': 'AiCadenceTable', 'AiTable.breather': 'AiBreatherTable' }, renames: { 'AiStopThrust.read': 'ReadShare' } },
   { module: 'command', moduleClass: 'CommandTables' },
   { module: 'formation', moduleClass: 'FormationTables' },
   { module: 'finisher', moduleClass: 'FinisherTables' },

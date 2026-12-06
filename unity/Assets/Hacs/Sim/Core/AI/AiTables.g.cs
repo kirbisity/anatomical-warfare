@@ -105,7 +105,7 @@ namespace Hacs.Sim.AI
         [Js("dismount")] public readonly AiDismount Dismount;
         [Js("brace")] public readonly AiBrace Brace;
         [Js("recoil")] public readonly AiRecoil Recoil;
-        [Js("breather")] public readonly AiBreather Breather;
+        [Js("breather")] public readonly AiBreatherTable Breather;
         [Js("hesitation")] public readonly AiHesitation Hesitation;
         [Js("rage")] public readonly AiRage Rage;
         [Js("shock")] public readonly AiShock Shock;
@@ -134,7 +134,7 @@ namespace Hacs.Sim.AI
         [Js("kickClearance")] public readonly double KickClearance = double.NaN;
         [Js("crowd")] public readonly AiCrowd Crowd;
         [Js("blade")] public readonly AiBlade Blade;
-        [Js("cadence")] public readonly AiCadence Cadence;
+        [Js("cadence")] public readonly AiCadenceTable Cadence;
         [Js("machine")] public readonly AiMachine Machine;
         [Js("press")] public readonly AiPress Press;
         [Js("relentless")] public readonly AiRelentless Relentless;
@@ -229,7 +229,7 @@ namespace Hacs.Sim.AI
                     case "dismount": Dismount = global::Hacs.Sim.AI.AiDismount.Read(v, links); break;
                     case "brace": Brace = global::Hacs.Sim.AI.AiBrace.Read(v, links); break;
                     case "recoil": Recoil = global::Hacs.Sim.AI.AiRecoil.Read(v, links); break;
-                    case "breather": Breather = global::Hacs.Sim.AI.AiBreather.Read(v, links); break;
+                    case "breather": Breather = global::Hacs.Sim.AI.AiBreatherTable.Read(v, links); break;
                     case "hesitation": Hesitation = global::Hacs.Sim.AI.AiHesitation.Read(v, links); break;
                     case "rage": Rage = global::Hacs.Sim.AI.AiRage.Read(v, links); break;
                     case "shock": Shock = global::Hacs.Sim.AI.AiShock.Read(v, links); break;
@@ -258,7 +258,7 @@ namespace Hacs.Sim.AI
                     case "kickClearance": KickClearance = v.Number(); break;
                     case "crowd": Crowd = global::Hacs.Sim.AI.AiCrowd.Read(v, links); break;
                     case "blade": Blade = global::Hacs.Sim.AI.AiBlade.Read(v, links); break;
-                    case "cadence": Cadence = global::Hacs.Sim.AI.AiCadence.Read(v, links); break;
+                    case "cadence": Cadence = global::Hacs.Sim.AI.AiCadenceTable.Read(v, links); break;
                     case "machine": Machine = global::Hacs.Sim.AI.AiMachine.Read(v, links); break;
                     case "press": Press = global::Hacs.Sim.AI.AiPress.Read(v, links); break;
                     case "relentless": Relentless = global::Hacs.Sim.AI.AiRelentless.Read(v, links); break;
@@ -604,7 +604,7 @@ namespace Hacs.Sim.AI
                     case "dismount": Dismount = u ? default : (AiDismount)v; break;
                     case "brace": Brace = u ? default : (AiBrace)v; break;
                     case "recoil": Recoil = u ? default : (AiRecoil)v; break;
-                    case "breather": Breather = u ? default : (AiBreather)v; break;
+                    case "breather": Breather = u ? default : (AiBreatherTable)v; break;
                     case "hesitation": Hesitation = u ? default : (AiHesitation)v; break;
                     case "rage": Rage = u ? default : (AiRage)v; break;
                     case "shock": Shock = u ? default : (AiShock)v; break;
@@ -633,7 +633,7 @@ namespace Hacs.Sim.AI
                     case "kickClearance": KickClearance = u ? double.NaN : (double)v; break;
                     case "crowd": Crowd = u ? default : (AiCrowd)v; break;
                     case "blade": Blade = u ? default : (AiBlade)v; break;
-                    case "cadence": Cadence = u ? default : (AiCadence)v; break;
+                    case "cadence": Cadence = u ? default : (AiCadenceTable)v; break;
                     case "machine": Machine = u ? default : (AiMachine)v; break;
                     case "press": Press = u ? default : (AiPress)v; break;
                     case "relentless": Relentless = u ? default : (AiRelentless)v; break;
@@ -6939,7 +6939,7 @@ namespace Hacs.Sim.AI
     }
 
     /// <summary>AiTable.breather (ai.js).</summary>
-    public sealed partial class AiBreather : TableRecord
+    public sealed partial class AiBreatherTable : TableRecord
     {
         [Js("below")] public readonly double Below = double.NaN;
         [Js("hot")] public readonly double Hot = double.NaN;
@@ -6948,9 +6948,9 @@ namespace Hacs.Sim.AI
         [Js("pace")] public readonly double Pace = double.NaN;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
-        private AiBreather() { }
+        private AiBreatherTable() { }
 
-        private AiBreather(DataNode n, TableLinks links)
+        private AiBreatherTable(DataNode n, TableLinks links)
         {
             var keys = new string[n.Count];
             int i = 0;
@@ -6972,7 +6972,7 @@ namespace Hacs.Sim.AI
         }
 
         /// <summary>JS <c>{ ...a, ...b }</c>: every key of b (an undefined one too) over a's, in the spread's key order. A new object.</summary>
-        private AiBreather(AiBreather a, AiBreather b)
+        private AiBreatherTable(AiBreatherTable a, AiBreatherTable b)
         {
             SetSpreadKeys(a, b);
             Below = b.Has("below") ? b.Below : a.Below;
@@ -6983,26 +6983,26 @@ namespace Hacs.Sim.AI
         }
 
         /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
-        public static AiBreather Read(DataNode n, TableLinks links)
+        public static AiBreatherTable Read(DataNode n, TableLinks links)
         {
             if (n.IsNull) return null;
-            if (links.TryShared(n, out AiBreather shared)) return shared;
-            return links.Made(n, new AiBreather(n, links));
+            if (links.TryShared(n, out AiBreatherTable shared)) return shared;
+            return links.Made(n, new AiBreatherTable(n, links));
         }
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
-        public static AiBreather JsSpread(AiBreather a, AiBreather b) => new AiBreather(a, b);
+        public static AiBreatherTable JsSpread(AiBreatherTable a, AiBreatherTable b) => new AiBreatherTable(a, b);
 
         /// <summary>
         /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
         /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
         /// </summary>
-        public static AiBreather JsWith(AiBreather a, params (string Key, object Value)[] changes) => new AiBreather(a, changes);
+        public static AiBreatherTable JsWith(AiBreatherTable a, params (string Key, object Value)[] changes) => new AiBreatherTable(a, changes);
 
         /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
-        public static AiBreather JsLiteral(params (string Key, object Value)[] entries) => new AiBreather(new AiBreather(), entries);
+        public static AiBreatherTable JsLiteral(params (string Key, object Value)[] entries) => new AiBreatherTable(new AiBreatherTable(), entries);
 
-        private AiBreather(AiBreather a, (string Key, object Value)[] changes)
+        private AiBreatherTable(AiBreatherTable a, (string Key, object Value)[] changes)
         {
             SetWithKeys(a, changes);
             Below = a.Below;
@@ -8832,7 +8832,7 @@ namespace Hacs.Sim.AI
     }
 
     /// <summary>AiTable.cadence (ai.js).</summary>
-    public sealed partial class AiCadence : TableRecord
+    public sealed partial class AiCadenceTable : TableRecord
     {
         [Js("workSeconds")] public readonly double WorkSeconds = double.NaN;
         [Js("moveSeconds")] public readonly double MoveSeconds = double.NaN;
@@ -8841,9 +8841,9 @@ namespace Hacs.Sim.AI
         [Js("openingChance")] public readonly double OpeningChance = double.NaN;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
-        private AiCadence() { }
+        private AiCadenceTable() { }
 
-        private AiCadence(DataNode n, TableLinks links)
+        private AiCadenceTable(DataNode n, TableLinks links)
         {
             var keys = new string[n.Count];
             int i = 0;
@@ -8865,7 +8865,7 @@ namespace Hacs.Sim.AI
         }
 
         /// <summary>JS <c>{ ...a, ...b }</c>: every key of b (an undefined one too) over a's, in the spread's key order. A new object.</summary>
-        private AiCadence(AiCadence a, AiCadence b)
+        private AiCadenceTable(AiCadenceTable a, AiCadenceTable b)
         {
             SetSpreadKeys(a, b);
             WorkSeconds = b.Has("workSeconds") ? b.WorkSeconds : a.WorkSeconds;
@@ -8876,26 +8876,26 @@ namespace Hacs.Sim.AI
         }
 
         /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
-        public static AiCadence Read(DataNode n, TableLinks links)
+        public static AiCadenceTable Read(DataNode n, TableLinks links)
         {
             if (n.IsNull) return null;
-            if (links.TryShared(n, out AiCadence shared)) return shared;
-            return links.Made(n, new AiCadence(n, links));
+            if (links.TryShared(n, out AiCadenceTable shared)) return shared;
+            return links.Made(n, new AiCadenceTable(n, links));
         }
 
         /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
-        public static AiCadence JsSpread(AiCadence a, AiCadence b) => new AiCadence(a, b);
+        public static AiCadenceTable JsSpread(AiCadenceTable a, AiCadenceTable b) => new AiCadenceTable(a, b);
 
         /// <summary>
         /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
         /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
         /// </summary>
-        public static AiCadence JsWith(AiCadence a, params (string Key, object Value)[] changes) => new AiCadence(a, changes);
+        public static AiCadenceTable JsWith(AiCadenceTable a, params (string Key, object Value)[] changes) => new AiCadenceTable(a, changes);
 
         /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
-        public static AiCadence JsLiteral(params (string Key, object Value)[] entries) => new AiCadence(new AiCadence(), entries);
+        public static AiCadenceTable JsLiteral(params (string Key, object Value)[] entries) => new AiCadenceTable(new AiCadenceTable(), entries);
 
-        private AiCadence(AiCadence a, (string Key, object Value)[] changes)
+        private AiCadenceTable(AiCadenceTable a, (string Key, object Value)[] changes)
         {
             SetWithKeys(a, changes);
             WorkSeconds = a.WorkSeconds;
