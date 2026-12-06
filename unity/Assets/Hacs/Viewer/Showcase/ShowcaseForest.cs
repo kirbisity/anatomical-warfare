@@ -27,8 +27,15 @@ namespace Hacs.Viewer.Showcase
         public float Young = 150f, Small = 320f, Ferns = 1800f, Shrubs = 420f, Stumps = 14f, Rocks = 22f, UnderReach = 60f;
         /// <summary>Grass: tufts out to its reach (m), their height and width times these, and the share of ground with none (clearings in it).</summary>
         public float Grass = 120000f, GrassReach = 44f, GrassTall = 3.4f, GrassWide = 2.2f, GrassBare = 0.3f;
-        /// <summary>The trodden mud reaches this far (m) past the floor's edge before the litter and grass take over.</summary>
+        /// <summary>The floor's own short grass gives way to the wood's tall grass over this far (m) past the floor's edge.</summary>
         public float MudMargin = 2.5f;
+        /// <summary>F6: the floor is grass all through, shorter than the wood's (its height's share of it), worn by use (see <see cref="ShowcaseForest.Wear"/>): the trodden
+        /// share of the tufts gone and what stands laid lower; how fast the men's passing treads it (a second of standing) and their feet scuff it bare; the path across it;
+        /// the share of small bare spots of its own; how far the wear spreads round a man (m) and round a foot.</summary>
+        public float FloorTall = 0.4f, FloorWide = 0.7f, FloorDetail = 0.6f, FloorShare = 1f, TreadThin = 0.6f, TreadFlat = 0.55f, Tread = 0.35f, Scuff = 2.2f, Path = 0.45f, BareSpots = 0.5f, TreadWide = 1.5f, ScuffWide = 0.42f, PathAside = 0.3f, Patches = 0.9f;
+        /// <summary>The ground seen between the floor's blades takes the grass's own colour (rgb) by this share (a): thatch and moss, not litter; and trodden ground goes toward dry earth by its share.</summary>
+        public Color Sward = new Color(0.34f, 0.42f, 0.16f, 0.75f);
+        public float TreadEarth = 0.55f;
         /// <summary>F5: the grass's levels of detail, by how far a tuft stands from the nearest camera of the cut (m): whole nearer than the first, then a half, a quarter and a
         /// sixth of its blades (the kept ones widened to hold the tuft's mass); past the last only <see cref="GrassFarShare"/> of the tufts stand, each wider.</summary>
         public float GrassNear = 7f, GrassMid = 16f, GrassFar = 28f, GrassFarShare = 0.5f;
@@ -48,7 +55,7 @@ namespace Hacs.Viewer.Showcase
         public float SkyTurn = 0f, SkyExposure = 1f;
         public Color SkyTint = new Color(0.5f, 0.5f, 0.5f);
         /// <summary>Roughness scales of the bark and the plants.</summary>
-        public float BarkRough = 1f, LeafRough = 0.8f;
+        public float BarkRough = 1f, LeafRough = 0.8f, GrassRough = 0.8f;
     }
 
     /// <summary>
@@ -222,9 +229,11 @@ namespace Hacs.Viewer.Showcase
             Model[] tufts = Models(plant, _ => (Action<Material>)(m =>
             {
                 m.SetColor("_Tint", look.GrassTint); m.SetColor("_Tint2", look.GrassTint2); m.SetFloat("_Foliage", 0.6f); m.SetFloat("_Cull", 0f);
-                m.SetColor("_Translucency", look.GrassThrough); m.SetVector("_Wind", new Vector4(look.GrassSway, look.GrassShake, 0.3f, 0)); m.SetFloat("_Rough", look.LeafRough);
+                m.SetColor("_Translucency", look.GrassThrough); m.SetVector("_Wind", new Vector4(look.GrassSway, look.GrassShake, 0.3f, 0)); m.SetFloat("_Rough", look.GrassRough);
                 m.enableInstancing = true;
             }), "grass_medium_02:a", "grass_medium_01:d", "grass_medium_02:a", "grass_medium_01:e", "grass_medium_02:b");
+            var wear = new Wear(viewer.Source, look, ground, halfX, halfZ);
+            _owned.Add(wear.Map);
             if (tufts.Length > 0 && look.Grass > 0)
             {
                 const float cell = 12f;
@@ -249,22 +258,26 @@ namespace Hacs.Viewer.Showcase
                     // (denser near the floor, where the cameras are)
                     float r = Mathf.Pow(Next(), 0.75f) * look.GrassReach, a = Next() * Mathf.PI * 2f;
                     var p = new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r);
+                    // (the floor is grass too: shorter, and where it is worn thinner and laid flat; none where the earth is scuffed bare)
                     float mud = MudAt(p, halfX, halfZ, look.MudMargin);
-                    if (mud > 0.35f + 0.3f * Next()) continue;
+                    wear.At(p, out float bare, out float tread);
+                    if (bare > 0.3f + 0.35f * Next() || Next() < tread * look.TreadThin || Next() > Mathf.Lerp(1f, look.FloorShare, mud)) continue;
                     float patch = Mathf.PerlinNoise(p.x * 0.11f + 5.1f, p.z * 0.11f + 9.7f);
                     if (patch < look.GrassBare * Next() * 1.4f) continue;
                     foreach (Vector3 t in trunks) if ((t.x - p.x) * (t.x - p.x) + (t.z - p.z) * (t.z - p.z) < 0.16f * t.y * t.y) { patch = -1; break; }
                     if (patch < 0) continue;
                     p.y = ground(p) - 0.02f;
                     int kind = random.Next(tufts.Length);
-                    float tallness = look.GrassTall * (0.55f + 0.9f * patch) * (0.8f + 0.4f * Next()) * (1f - 0.5f * mud), wide = look.GrassWide * (0.8f + 0.5f * Next());
-                    float near = Near(p);
+                    float tallness = look.GrassTall * (0.55f + 0.9f * patch) * (0.8f + 0.4f * Next()) * Mathf.Lerp(1f, look.FloorTall, mud) * (1f - look.TreadFlat * tread), wide = look.GrassWide * (0.8f + 0.5f * Next()) * (1f + 0.25f * tread) * Mathf.Lerp(1f, look.FloorWide, mud);
+                    float lean = 14f + 60f * tread;
+                    // (the floor's short tufts are smaller in the picture: their levels of detail come nearer by as much)
+                    float near = Near(p) / Mathf.Lerp(1f, look.FloorDetail, mud);
                     int ring = near < look.GrassNear ? 0 : near < look.GrassMid ? 1 : near < look.GrassFar ? 2 : 3;
                     if (ring == 3) { if (Next() > look.GrassFarShare) continue; wide *= 1.35f; }
                     kind = kind * rings + ring;
                     long key = ((long)Mathf.FloorToInt(p.x / cell) << 32) ^ (uint)Mathf.FloorToInt(p.z / cell);
                     if (!cells.TryGetValue(key, out var lists)) { lists = new List<Matrix4x4>[tufts.Length * rings]; cells[key] = lists; }
-                    (lists[kind] ??= new List<Matrix4x4>()).Add(Matrix4x4.TRS(p, Quaternion.Euler((Next() - 0.5f) * 14f, Next() * 360f, (Next() - 0.5f) * 14f), new Vector3(wide, tallness, wide)));
+                    (lists[kind] ??= new List<Matrix4x4>()).Add(Matrix4x4.TRS(p, Quaternion.Euler((Next() - 0.5f) * lean, Next() * 360f, (Next() - 0.5f) * lean), new Vector3(wide, tallness, wide)));
                     Tufts++;
                 }
                 // (every tuft's place in one buffer on the graphics card; a batch is a run of it: a cell's tufts of one kind at one level)
@@ -293,7 +306,7 @@ namespace Hacs.Viewer.Showcase
                 }
             }
 
-            Floor(look, ground, halfX, halfZ);
+            Floor(look, ground, halfX, halfZ, wear);
             Hide(true);
             if (look.HdriSky && Load != null && Load(Root + "misty_pines/misty_pines_4k.hdr", typeof(Texture)) is Texture hdri)
             {
@@ -322,7 +335,96 @@ namespace Hacs.Viewer.Showcase
             return Mathf.Clamp01(1f - (outside + ragged) / Mathf.Max(0.1f, margin));
         }
 
-        private void Floor(ForestLook look, Func<Vector3, float> ground, float halfX, float halfZ)
+        /// <summary>
+        /// F6: how the floor is worn, on a grid over it (the user: grass all through, as the web's Sekigahara and the reference, not a mud arena). Trodden (0..1): where
+        /// the men of the record stand and move (their hips' track, the longer the more), along the path across the floor, and in slow patches of its own; there the
+        /// grass is thinner and lies flat. Bare (0..1): earth scuffed open, only where the record's feet are planted again and again, in the path's most used runs and
+        /// in a few small spots. The floor's shader reads the same picture (r bare, g trodden, b the floor's short grass), so the blades and the ground agree.
+        /// </summary>
+        public sealed class Wear
+        {
+            public const int N = 256;
+            public readonly float Half;
+            public readonly Texture2D Map;
+            private readonly float[] _bare = new float[N * N], _tread = new float[N * N];
+
+            public Wear(Hacs.Viewer.IFrameSource source, ForestLook look, Func<Vector3, float> ground, float halfX, float halfZ)
+            {
+                Half = Mathf.Max(halfX, halfZ) + look.MudMargin * 1.6f + 1f;
+                var scuff = new float[N * N]; var passed = new float[N * N];
+                // the record's men: every one's hips and planted feet, frame by frame (their first places count as a wait there)
+                if (source != null && source.FrameCount > 0)
+                {
+                    var buffer = source.CreateBuffer();
+                    int step = Mathf.Max(1, source.FrameCount / 1500);
+                    for (int f = 0; f < source.FrameCount; f += step)
+                    {
+                        source.ReadFrame(f, buffer);
+                        float seconds = source.FrameSeconds * step + (f == 0 ? 4f : 0f);
+                        for (int i = 0; i < source.FighterCount; i++)
+                        {
+                            Vector3 hips = buffer.Particle(i, Hacs.Sim.P.Pelvis);
+                            Stamp(passed, hips.x, hips.z, look.TreadWide, seconds * look.Tread);
+                            for (int foot = Hacs.Sim.P.LFoot; foot <= Hacs.Sim.P.RFoot; foot++)
+                            {
+                                Vector3 at = buffer.Particle(i, foot);
+                                if (at.y - ground(at) < 0.14f) Stamp(scuff, at.x, at.z, look.ScuffWide, seconds * look.Scuff);
+                            }
+                        }
+                    }
+                }
+                var pixels = new Color32[N * N];
+                for (int z = 0; z < N; z++)
+                    for (int x = 0; x < N; x++)
+                    {
+                        int k = z * N + x;
+                        var p = new Vector3((x + 0.5f) / N * 2f * Half - Half, 0, (z + 0.5f) / N * 2f * Half - Half);
+                        float floor = MudAt(p, halfX, halfZ, look.MudMargin);
+                        // the path: across the floor the long way, wandering, used unevenly along its length
+                        float along = halfX >= halfZ ? p.x : p.z, across = halfX >= halfZ ? p.z : p.x;
+                        float off = across - (Mathf.PerlinNoise(along * 0.09f + 2.7f, 6.4f) - 0.5f) * Mathf.Min(halfX, halfZ) * 1.8f - Mathf.Min(halfX, halfZ) * look.PathAside;
+                        float used = Mathf.PerlinNoise(along * 0.19f + 31f, 1.3f);
+                        float path = Mathf.Exp(-off * off / (0.5f + 0.5f * used)) * look.Path * (0.55f + 0.9f * used);
+                        // its own slow patches (the sward is never even), and a few small spots where nothing grows
+                        float patches = Mathf.Max(0f, Mathf.PerlinNoise(p.x * 0.16f + 13.1f, p.z * 0.16f + 4.2f) - 0.45f) * look.Patches;
+                        float spot = Mathf.PerlinNoise(p.x * 0.42f + 71.3f, p.z * 0.42f + 17.9f) * 0.7f + Mathf.PerlinNoise(p.x * 1.3f + 3.1f, p.z * 1.3f + 44f) * 0.3f;
+                        float spots = Mathf.SmoothStep(0f, 1f, (spot - (0.78f - 0.16f * look.BareSpots)) / 0.08f) * Mathf.Clamp01(look.BareSpots * 4f);
+                        float men = 1f - Mathf.Exp(-passed[k]), feet = 1f - Mathf.Exp(-scuff[k]);
+                        float tread = Mathf.Clamp01(Mathf.Max(men, path) + patches * (1f - men) + 0.6f * feet + 0.5f * spots) * floor;
+                        float bare = Mathf.Clamp01(Mathf.Max(Mathf.Max(feet * (0.45f + 0.55f * men), spots), Mathf.Clamp01(path * 1.6f - 0.62f) * 1.4f)) * floor;
+                        // (the men too wear the ground past the floor's edge when they go there)
+                        _tread[k] = Mathf.Max(tread, men * 0.8f); _bare[k] = Mathf.Max(bare, feet * men * 0.8f);
+                        if (x == 0 || z == 0 || x == N - 1 || z == N - 1) { _tread[k] = 0; _bare[k] = 0; floor = 0; }
+                        pixels[k] = new Color(_bare[k], _tread[k], floor, 1);
+                    }
+                Map = new Texture2D(N, N, TextureFormat.RGBA32, true, true) { name = "Floor wear", hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
+                Map.SetPixels32(pixels);
+                Map.Apply(true, true);
+            }
+
+            private void Stamp(float[] field, float x, float z, float radius, float amount)
+            {
+                float cell = 2f * Half / N, cx = (x + Half) / cell - 0.5f, cz = (z + Half) / cell - 0.5f, r = radius / cell;
+                for (int j = Mathf.Max(0, Mathf.FloorToInt(cz - 2f * r)); j <= Mathf.Min(N - 1, Mathf.CeilToInt(cz + 2f * r)); j++)
+                    for (int i = Mathf.Max(0, Mathf.FloorToInt(cx - 2f * r)); i <= Mathf.Min(N - 1, Mathf.CeilToInt(cx + 2f * r)); i++)
+                        field[j * N + i] += amount * Mathf.Exp(-((i - cx) * (i - cx) + (j - cz) * (j - cz)) / (r * r));
+            }
+
+            /// <summary>The wear at a point of the ground (none off the grid).</summary>
+            public void At(Vector3 p, out float bare, out float tread)
+            {
+                float cell = 2f * Half / N, fx = (p.x + Half) / cell - 0.5f, fz = (p.z + Half) / cell - 0.5f;
+                int x = Mathf.FloorToInt(fx), z = Mathf.FloorToInt(fz);
+                bare = 0; tread = 0;
+                if (x < 0 || z < 0 || x >= N - 1 || z >= N - 1) return;
+                float u = fx - x, v = fz - z;
+                int k = z * N + x;
+                bare = Mathf.Lerp(Mathf.Lerp(_bare[k], _bare[k + 1], u), Mathf.Lerp(_bare[k + N], _bare[k + N + 1], u), v);
+                tread = Mathf.Lerp(Mathf.Lerp(_tread[k], _tread[k + 1], u), Mathf.Lerp(_tread[k + N], _tread[k + N + 1], u), v);
+            }
+        }
+
+        private void Floor(ForestLook look, Func<Vector3, float> ground, float halfX, float halfZ, Wear wear)
         {
             Shader shader = Shader.Find("Hacs/Showcase/ForestFloor");
             if (shader == null || Load == null) return;
@@ -355,6 +457,7 @@ namespace Hacs.Viewer.Showcase
             void Map(string property, string path) { if (Load(Root + path, typeof(Texture)) is Texture t) material.SetTexture(property, t); }
             Map("_GroundMap", "forest_ground_04/forest_ground_04_diff_2k.jpg"); Map("_GroundNormal", "forest_ground_04/forest_ground_04_nor_gl_2k.jpg"); Map("_GroundArm", "forest_ground_04/forest_ground_04_arm_2k.jpg");
             Map("_MudMap", "mud_forest/mud_forest_diff_2k.jpg"); Map("_MudNormal", "mud_forest/mud_forest_nor_gl_2k.jpg"); Map("_MudArm", "mud_forest/mud_forest_arm_2k.jpg"); Map("_LeafMap", "brown_mud_leaves_01/brown_mud_leaves_01_diff_2k.jpg");
+            material.SetTexture("_WearMap", wear.Map); material.SetVector("_WearArea", new Vector4(0.5f / wear.Half, look.TreadEarth, 0, 0)); material.SetColor("_Sward", look.Sward);
             material.SetVector("_Vary", look.FloorVary);
             material.SetColor("_GroundTint", look.GroundTint); material.SetColor("_MudTint", look.MudTint);
             material.SetVector("_Tiling", look.FloorTiling); material.SetVector("_Wet", look.FloorWet);

@@ -1,6 +1,9 @@
 // The flagship wood's floor (slice F4): the forest's litter and, where the men fight, wet trodden mud with standing water (the user's mud reference: churned
 // earth, puddles, a low raking sun in them), two scanned grounds (Poly Haven, CC0) laid by the world's own x and z and mixed by the mesh's colour (r: mud),
 // lit by URP's physically based light. Hand-written; not a twin.
+// F6: the floor is grass all through (the user; the web's Sekigahara and the reference). Where the earth shows is no longer the mesh's colour but the wear's picture
+// (ShowcaseForest.Wear: r scuffed bare, g trodden, b the floor's short grass): mud and standing water only in the bare patches' lows, trodden ground toward dry
+// earth, and between the floor's blades the ground wears the grass's own colour.
 Shader "Hacs/Showcase/ForestFloor"
 {
     Properties
@@ -12,6 +15,9 @@ Shader "Hacs/Showcase/ForestFloor"
         _MudNormal ("Mud: normal", 2D) = "bump" {}
         _MudArm ("Mud: occlusion, roughness, metal", 2D) = "white" {}
         _LeafMap ("Leaves on the mud: colour", 2D) = "white" {}
+        _WearMap ("Wear: bare, trodden, the floor's grass", 2D) = "black" {}
+        _WearArea ("Wear: 1 / its side (m), trodden ground toward earth", Vector) = (0.02, 0.5, 0, 0)
+        _Sward ("The ground under the floor's grass (rgb), its share (a)", Color) = (0.34, 0.42, 0.16, 0.75)
         _Vary ("Variation: leaves on the mud (noise from, to), the ground's light and dark, the mud's relief", Vector) = (0.5, 0.75, 0.35, 0)
         _GroundTint ("Forest ground tint", Color) = (1, 1, 1, 1)
         _MudTint ("Mud tint", Color) = (1, 1, 1, 1)
@@ -28,12 +34,15 @@ Shader "Hacs/Showcase/ForestFloor"
         TEXTURE2D(_GroundMap); SAMPLER(sampler_GroundMap);
         TEXTURE2D(_GroundNormal); TEXTURE2D(_GroundArm);
         TEXTURE2D(_MudMap); TEXTURE2D(_MudNormal); TEXTURE2D(_MudArm); TEXTURE2D(_LeafMap);
+        TEXTURE2D(_WearMap); SAMPLER(sampler_WearMap);
         CBUFFER_START(UnityPerMaterial)
         half4 _GroundTint;
         half4 _MudTint;
         float4 _Tiling;
         float4 _Wet;
         float4 _Vary;
+        float4 _WearArea;
+        half4 _Sward;
         CBUFFER_END
 
         float Hash(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
@@ -97,7 +106,14 @@ Shader "Hacs/Showcase/ForestFloor"
                 half3 mudNormal = UnpackNormalScale(SAMPLE_TEXTURE2D(_MudNormal, sampler_GroundMap, uvB), _Tiling.z);
 
                 // the mud's edge ragged: the mesh's mud share against a noise and the litter's own relief
-                half mud = smoothstep(0.42, 0.58, input.colour.r + (Fbm(at * 0.9) - 0.5) * 0.5 + (groundArm.r - 0.5) * 0.2);
+                half3 wear = SAMPLE_TEXTURE2D(_WearMap, sampler_WearMap, at * _WearArea.x + 0.5).rgb;
+                half ragged = Fbm(at * 0.9) - 0.5;
+                half mud = smoothstep(0.42, 0.58, wear.r + ragged * 0.5 + (groundArm.r - 0.5) * 0.2);
+                // between the floor's blades: thatch and moss in the grass's colour, the litter's own light and dark kept; where trodden, toward dry earth
+                half trodden = saturate(wear.g + ragged * 0.3 * wear.g);
+                half3 thatch = _Sward.rgb * (0.45 + 1.6 * dot(groundColour, half3(0.3, 0.6, 0.1)));
+                groundColour = lerp(groundColour, thatch, wear.b * _Sward.a * (1.0 - 0.6 * trodden));
+                groundColour = lerp(groundColour, mudColour * 1.15, trodden * _WearArea.y);
                 // (F5) the mud's relief: its slope tilts the light, its lows hold the wet, its ridges dry paler
                 float high = Relief(at);
                 float2 slope = float2(Relief(at + float2(0.06, 0)) - high, Relief(at + float2(0, 0.06)) - high) / 0.06;
