@@ -820,6 +820,7 @@ namespace Hacs.Viewer.Showcase
                 if (n > 0) { c /= n; float reach = 0; for (int i = 0; i < f.FighterCount; i++) if (FrameFlags.State(f.Flags[i]) != FrameFlags.Out) reach = Mathf.Max(reach, Flat(f.Particle(i, P.Pelvis) - c).magnitude); PlaceTorches(new Vector3(c.x, 0, c.z), Mathf.Clamp(reach + 3.2f, 4f, 9f)); }
             }
             if (Cut != null) { PlaceCut(v); Meter(v.ViewCamera, Cut.Camera(CutTime, 1f / 30f).First); return; }
+            LiveShot(v);
             Meter(v.ViewCamera, _snapShot);
             if (_shot == ShotKind.Orbit) return;
             FrameBuffer frame = v.Drawn;
@@ -1024,6 +1025,52 @@ namespace Hacs.Viewer.Showcase
             return map.GetPixelBilinear(u, w).r;
         }
 
+        // ---- watch live (slice LS2)
+
+        /// <summary>The live watch (null: the recorded fights): the duel stepped by the game's own JS in the sidecar, drawn as it comes.</summary>
+        public LiveWatch Live { get; private set; }
+        /// <summary>The live watch's causal cameras: the shots below, changed every <see cref="LiveShotSeconds"/> of the fight (C picks one and stops the changes).</summary>
+        public static readonly ShotKind[] LiveShots = { ShotKind.Tracking, ShotKind.LowClose, ShotKind.OverShoulder };
+        public const float LiveShotSeconds = 6f;
+        private bool _liveShots;
+
+        /// <summary>
+        /// Watch the duel live (on) or go back to the recorded fights (off). Live, the fight is the sidecar's (<see cref="LiveWatch"/>: <paramref name="fight"/> at
+        /// <paramref name="seed"/>), no cut is planned (ShowcaseCut plans on a whole record; the live cut is LS3's), and the cameras are the causal shots, which
+        /// follow the fight from its frames as they come. <paramref name="lockstep"/> and <paramref name="fixedDt"/>: the clip's recording (each frame waits for its tick).
+        /// </summary>
+        public LiveWatch WatchLive(bool on, string fight = "duel-sengoku", int seed = 7, bool lockstep = false, float fixedDt = 0f)
+        {
+            if (Live != null) { if (Application.isPlaying) Destroy(Live); else DestroyImmediate(Live); Live = null; }
+            if (!on)
+            {
+                _liveShots = false;
+                SetShot(ShotKind.Orbit);
+                if (viewer.ReplayCount > 0) viewer.Open(0);
+                return null;
+            }
+            SetCut(null);
+            Live = gameObject.AddComponent<LiveWatch>();
+            Live.Viewer = viewer;
+            Live.Fight = fight;
+            Live.Seed = seed;
+            Live.Lockstep = lockstep;
+            Live.FixedDt = fixedDt;
+            _liveShots = true;
+            // (the place's look, as the captures and the clip set it: the wood in mist for Sekigahara)
+            Live.Opened += w => SetLook(ShowcaseLooks.ForPlace(w.Shown?.Arena?.Place));
+            SetShot(LiveShots[0]);
+            return Live;
+        }
+
+        // (the live watch's shot of the moment: by the fight's own clock, so a recording cuts where a watch does)
+        private void LiveShot(BattleViewer v)
+        {
+            if (!_liveShots || Live == null || v.Source == null || !v.Source.Live) return;
+            ShotKind want = LiveShots[(int)(v.Playback.Time / LiveShotSeconds) % LiveShots.Length];
+            if (want != _shot) SetShot(want);
+        }
+
         // ---- the controls (the viewer draws its own; these sit below them)
 
         private void OnGUI()
@@ -1038,17 +1085,22 @@ namespace Hacs.Viewer.Showcase
                 if (GUILayout.Toggle(_look == i, ShowcaseLooks.Spec(i).Name, _button, GUILayout.Width(120))) { if (_look != i) SetLook(i); }
             GUILayout.Space(12);
             for (int i = 0; i < ShotNames.Length; i++)
-                if (GUILayout.Toggle((int)_shot == i, ShotNames[i], _button, GUILayout.Width(i == 2 ? 120 : 84))) { if ((int)_shot != i) SetShot((ShotKind)i); }
+                if (GUILayout.Toggle((int)_shot == i, ShotNames[i], _button, GUILayout.Width(i == 2 ? 120 : 84))) { if ((int)_shot != i) { _liveShots = false; SetShot((ShotKind)i); } }
             GUILayout.Space(12);
             bool post = GUILayout.Toggle(_post, "Post", _button, GUILayout.Width(48));
             if (post != _post) SetPost(post);
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
+            // (slice LS2: the live watch, on its own row; its status line sits beside it)
+            GUILayout.BeginArea(new Rect(8, 66, 96, 26));
+            bool live = GUILayout.Toggle(Live != null, "Watch live", _button, GUILayout.Width(90));
+            if (live != (Live != null)) WatchLive(live);
+            GUILayout.EndArea();
             Event e = Event.current;
             if (e.type == EventType.KeyDown)
             {
                 if (e.keyCode == KeyCode.L) { NextLook(); e.Use(); }
-                else if (e.keyCode == KeyCode.C) { NextShot(); e.Use(); }
+                else if (e.keyCode == KeyCode.C) { _liveShots = false; NextShot(); e.Use(); }
                 else if (e.keyCode == KeyCode.P) { SetPost(!_post); e.Use(); }
             }
         }

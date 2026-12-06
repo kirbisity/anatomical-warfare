@@ -1,0 +1,327 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Runtime.CompilerServices;
+using Hacs.Viewer.Showcase.Blood;
+using UnityEngine;
+
+namespace Hacs.Viewer
+{
+    /// <summary>
+    /// A fight stepped live by the game's own JS simulation in the sidecar (slice LS2, route B: unity/Tools~/live/livesim.mjs, its packets in
+    /// unity/Tools~/live/PROTOCOL.md), read as a replay is read: the bout's header packet is an HRPL v12 header (<see cref="HrplHeader"/>), each frame
+    /// packet an HRPL frame (16-bit deltas, or 32-bit channels for frame 0 and a keyframe), decoded by the same code as <see cref="RecordedJsFrames"/>
+    /// (<see cref="HrplReader"/>). It grows as the packets come (<see cref="Apply"/>, on the main thread: <see cref="LiveSim"/> queues them from its
+    /// reader thread): the frames, the weapon, shield, kind and text tables, the events with their IMPACT records (FX-A's sparks and hit feel), the
+    /// wounds (<see cref="Wounds"/>, FX-B's blood: the same records as a wounds file) and the tick's status (<see cref="Status"/>: the clock, the hash,
+    /// the verdict, the HUD's numbers). One bout per source: a new start makes a new one.
+    /// <para>Where to draw: <see cref="DrawAt"/>, the page's one frame of latency (simhost.js): newest − 1 + since, from the last status.</para>
+    /// <para>Memory: the frames as they came (about 400 bytes a frame for the duel) and a keyframe of absolute channels every <see cref="KeyEvery"/> frames.</para>
+    /// </summary>
+    public sealed class LiveJsFrames : IFrameSource
+    {
+        public const int KeyEvery = 32;
+        /// <summary>The packet kinds the sidecar sends (PROTOCOL.md).</summary>
+        public const byte Hello = 0x81, Ready = 0x82, Header = 0x83, Table = 0x84, Frame = 0x85, EventsKind = 0x86, WoundsKind = 0x87, StatusKind = 0x88, RecordingKind = 0x89, Error = 0x8f;
+
+        private HrplHeader _h;
+        private byte[] _raw = new byte[1 << 16];
+        private int _rawLength;
+        private readonly List<int> _frameAt = new List<int>();
+        private readonly List<bool> _absolute = new List<bool>();
+        private readonly List<int[]> _keys = new List<int[]>();
+        private int[] _head;
+        private readonly List<WeaponInfo> _weapons = new List<WeaponInfo>();
+        private readonly List<ShieldInfo> _shields = new List<ShieldInfo>();
+        private readonly List<string> _kinds = new List<string>();
+        private readonly List<string> _texts = new List<string> { "" };
+        private readonly List<FightEvent> _events = new List<FightEvent>();
+        private readonly ConditionalWeakTable<FrameBuffer, Decoder> _decoders = new ConditionalWeakTable<FrameBuffer, Decoder>();
+
+        private sealed class Decoder
+        {
+            public int[] State;
+            public int Frame = -1;
+        }
+
+        /// <summary>The bout's number in its sidecar, and the world's hash as made (ready).</summary>
+        public int Bout { get; private set; }
+        public uint MadeHash { get; private set; }
+        /// <summary>The status of the last tick (or of the start), null before the first.</summary>
+        public LiveStatus Status { get; private set; }
+        /// <summary>The statuses that have come (each tick's one).</summary>
+        public int Statuses { get; private set; }
+        /// <summary>Raised on the main thread when a status has been applied (the tick's frames are all in).</summary>
+        public event Action<LiveJsFrames> StatusArrived;
+        /// <summary>The wounds as they came: a wounds file's records, growing (FX-B's blood reads it as it reads a file).</summary>
+        public WoundRecord Wounds { get; private set; } = WoundRecord.Live("");
+        /// <summary>The bout's own recording (sim.js createRecorder, JSON: replayRecording fights it again), once it has ended.</summary>
+        public string Recording { get; set; }
+        /// <summary>The bout's error (the sidecar's text), if it threw.</summary>
+        public string Failure { get; set; }
+
+        /// <summary>The header has come: the fighters and the arena are known.</summary>
+        public bool HasHeader => _h != null;
+        /// <summary>The start's answer is in (the header, frame 0 and its status): the viewer may open it.</summary>
+        public bool Opened => _h != null && Status != null && _frameAt.Count > 0;
+
+        public string Title => _h?.Title ?? "";
+        public string Key => _h?.Key ?? "live";
+        public int FrameCount => _frameAt.Count;
+        public bool Live => true;
+        public int FighterCount => _h?.Fighters.Length ?? 0;
+        public float FrameSeconds => _h?.FrameSeconds ?? 1f / 60f;
+        public ArenaInfo Arena => _h?.Arena;
+        public FighterInfo Fighter(int index) => _h.Fighters[index];
+        public IReadOnlyList<WeaponInfo> Weapons => _weapons;
+        public IReadOnlyList<ShieldInfo> Shields => _shields;
+        public IReadOnlyList<FightEvent> Events => _events;
+        public bool HasArms => _h != null && _h.Version >= RecordedJsFrames.ArmsVersion;
+        public int FileVersion => _h?.Version ?? 0;
+        public HrplHeader HeaderRead => _h;
+
+        /// <summary>The frame to draw now (fractional): newest − 1 + since of the last status, within the frames there are; −1 before any.</summary>
+        public double DrawAt
+        {
+            get
+            {
+                if (Status == null || Status.Frames < 1) return -1;
+                int newest = Math.Min(Status.Frames, FrameCount) - 1;
+                return Math.Clamp(newest - 1 + (double)Status.Since, 0, newest);
+            }
+        }
+
+        public bool HasExprFor(int fighter) => _h != null && _h.ExprSlot[fighter] >= 0;
+
+        public bool ReadExpr(int frame, int fighter, FaceExprFrame into)
+        {
+            int slot = _h.ExprSlot[fighter];
+            if (slot < 0 || FrameCount == 0) return false;
+            frame = Math.Clamp(frame, 0, FrameCount - 1);
+            into.Read(_raw, HrplReader.ExprAt(_h, _frameAt[frame], _absolute[frame]) + slot * FaceExprFrame.Bytes);
+            return true;
+        }
+
+        public FrameBuffer CreateBuffer()
+        {
+            var horse = new int[FighterCount];
+            for (int i = 0; i < horse.Length; i++) horse[i] = _h.Fighters[i].Horse?.FloatCount ?? 0;
+            var buffer = new FrameBuffer(horse.Length, horse);
+            DecoderOf(buffer);
+            return buffer;
+        }
+
+        private Decoder DecoderOf(FrameBuffer buffer)
+        {
+            if (_decoders.TryGetValue(buffer, out Decoder decoder)) return decoder;
+            decoder = new Decoder { State = new int[_h.ChannelsPerFrame] };
+            _decoders.Add(buffer, decoder);
+            return decoder;
+        }
+
+        public void ReadFrame(int frame, FrameBuffer into)
+        {
+            if (FrameCount == 0) return;
+            frame = Math.Clamp(frame, 0, FrameCount - 1);
+            Decoder decoder = DecoderOf(into);
+            Advance(decoder, frame);
+            HrplReader.Fill(_h, _raw, _frameAt[frame], _absolute[frame], decoder.State, frame, into);
+        }
+
+        /// <summary>Quantised absolute channels of a frame (as <see cref="RecordedJsFrames.AbsoluteChannels"/>: for tests).</summary>
+        public int[] AbsoluteChannels(int frame)
+        {
+            var buffer = CreateBuffer();
+            Decoder decoder = DecoderOf(buffer);
+            Advance(decoder, Math.Clamp(frame, 0, FrameCount - 1));
+            return (int[])decoder.State.Clone();
+        }
+
+        private void Advance(Decoder decoder, int frame)
+        {
+            if (decoder.Frame == frame) return;
+            int start;
+            if (decoder.Frame >= 0 && decoder.Frame < frame && frame - decoder.Frame <= KeyEvery) start = decoder.Frame;
+            else
+            {
+                start = frame / KeyEvery * KeyEvery;
+                Array.Copy(_keys[start / KeyEvery], decoder.State, _h.ChannelsPerFrame);
+            }
+            for (int k = start + 1; k <= frame; k++) Step(k, decoder.State);
+            decoder.Frame = frame;
+        }
+
+        private void Step(int frame, int[] state)
+        {
+            if (_absolute[frame]) HrplReader.SetAbsolute(_h, _raw, _frameAt[frame], state);
+            else HrplReader.AddDeltas(_h, _raw, _frameAt[frame], state);
+        }
+
+        // ---- the packets
+
+        /// <summary>
+        /// One of the bout's packets (its kind and payload, PROTOCOL.md): ready, header, table, frame, events, wounds, status. Returns true for a status
+        /// (the tick's answer is complete). Main thread only. Throws <see cref="InvalidDataException"/> for a packet out of order.
+        /// </summary>
+        public bool Apply(byte kind, byte[] payload, int length)
+        {
+            var c = new HrplCursor(payload);
+            switch (kind)
+            {
+                case Ready:
+                    Bout = (int)c.U32();
+                    MadeHash = c.U32();
+                    return false;
+                case Header:
+                {
+                    c.U32(); // tablesAt: where a file splices the tables in (not needed to read it)
+                    var bytes = new byte[length - 4];
+                    Array.Copy(payload, 4, bytes, 0, bytes.Length);
+                    _h = HrplHeader.Read(bytes);
+                    _weapons.AddRange(_h.Weapons);
+                    _shields.AddRange(_h.Shields);
+                    _head = new int[_h.ChannelsPerFrame];
+                    Wounds = WoundRecord.Live(_h.Key);
+                    return false;
+                }
+                case Table:
+                {
+                    int table = c.U8(), index = c.U16();
+                    c.U32();
+                    switch (table)
+                    {
+                        case 0: Expect(index, _weapons.Count, "weapon"); _weapons.Add(HrplReader.Weapon(c)); break;
+                        case 1: Expect(index, _shields.Count, "shield"); _shields.Add(HrplReader.Shield(c)); break;
+                        case 2: Expect(index, _kinds.Count, "kind"); _kinds.Add(c.Str()); break;
+                        case 3: Expect(index, _texts.Count, "text"); _texts.Add(c.Str()); break;
+                        default: throw new InvalidDataException("live: no table " + table);
+                    }
+                    return false;
+                }
+                case Frame:
+                    AddFrame(payload, length);
+                    return false;
+                case EventsKind:
+                {
+                    int count = c.U16();
+                    int first = _events.Count;
+                    float q = _h.Quantum;
+                    for (int i = 0; i < count; i++)
+                    {
+                        uint frame = c.U32();
+                        int k = c.U8(), a = c.I16(), b = c.I16(), text = c.U16(), x = c.I32(), y = c.I32(), z = c.I32();
+                        _events.Add(new FightEvent { Frame = (int)frame, Kind = _kinds[k], A = a, B = b, Text = _texts[text], Point = new Vector3(x * q, y * q, -z * q) });
+                    }
+                    for (int i = 0; i < count; i++)
+                    {
+                        FightEvent e = _events[first + i];
+                        HrplReader.Impact(c, ref e);
+                        _events[first + i] = e;
+                    }
+                    if (c.At != length) throw new InvalidDataException("live: an events packet's length");
+                    return false;
+                }
+                case WoundsKind:
+                    Wounds.ApplyPacket(payload, 0, length);
+                    return false;
+                case StatusKind:
+                    Status ??= new LiveStatus();
+                    Status.Read(c, length);
+                    Statuses++;
+                    StatusArrived?.Invoke(this);
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        private static void Expect(int index, int count, string table)
+        {
+            if (index != count) throw new InvalidDataException("live: " + table + " table entry " + index + " out of order (" + count + " held)");
+        }
+
+        // u32 frame, u8 flags (1: keyframe, absolute channels), then the HRPL frame's bytes
+        private void AddFrame(byte[] payload, int length)
+        {
+            var c = new HrplCursor(payload);
+            int frame = (int)c.U32();
+            bool absolute = (c.U8() & 1) != 0 || frame == 0;
+            if (_h == null) throw new InvalidDataException("live: a frame before the header");
+            if (frame != _frameAt.Count) throw new InvalidDataException("live: frame " + frame + " after " + (_frameAt.Count - 1));
+            int bytes = length - 5;
+            int want = (absolute ? _h.AbsoluteBytes : _h.DeltaBytes) + _h.ExprBytes;
+            if (bytes != want) throw new InvalidDataException("live: frame " + frame + " has " + bytes + " bytes, its layout " + want);
+            if (_rawLength + bytes > _raw.Length) Array.Resize(ref _raw, Math.Max(_raw.Length * 2, _rawLength + bytes));
+            Array.Copy(payload, 5, _raw, _rawLength, bytes);
+            _frameAt.Add(_rawLength);
+            _absolute.Add(absolute);
+            _rawLength += bytes;
+            Step(frame, _head);
+            if (frame % KeyEvery == 0) _keys.Add((int[])_head.Clone());
+            Wounds.BeginFrame(frame);
+        }
+    }
+
+    /// <summary>A tick's status (PROTOCOL.md 0x88): the clock, the hash, the verdict, and the page's HUD numbers for every man.</summary>
+    public sealed class LiveStatus
+    {
+        public const int FlagCut = 1, FlagVerdict = 2;
+        /// <summary>Frames sent in the bout (the newest is Frames − 1); this tick's steps; flags (1 the budget cut it, 2 the fight has its verdict).</summary>
+        public int Frames, Steps, Flags;
+        /// <summary>The share of a step the clock is past the newest frame.</summary>
+        public float Since;
+        /// <summary>The tick's time in the sidecar, of which stepping and writing the frames (ms); its resident memory (MB).</summary>
+        public float Ms, SimMs, RecMs, Rss;
+        /// <summary>world.time (s).</summary>
+        public double Time;
+        /// <summary>sim.js worldHash now.</summary>
+        public uint Hash;
+        /// <summary>0 none yet, 1 red, 2 blue, 3 a draw; how ('last', 'collapsed', 'time'); when the defeat was first called (s).</summary>
+        public int Winner;
+        public string How = "";
+        public double VerdictSince;
+        /// <summary>orders.lock (−1 none).</summary>
+        public int Lock;
+        public LiveMan[] Men = Array.Empty<LiveMan>();
+
+        public string HashText => Hash.ToString("x8");
+
+        internal void Read(HrplCursor c, int length)
+        {
+            Frames = (int)c.U32();
+            Steps = c.U16();
+            Flags = c.U8();
+            Since = c.F32();
+            Ms = c.F32(); SimMs = c.F32(); RecMs = c.F32(); Rss = c.F32();
+            Time = c.F64();
+            Hash = c.U32();
+            Winner = c.U8();
+            // (the verdict's word: made a string only when it changes)
+            int n = c.U8();
+            if (n == 0) How = "";
+            else { c.At--; string how = c.Str(); if (how != How) How = how; }
+            VerdictSince = c.F64();
+            Lock = c.I16();
+            int men = c.U16();
+            if (Men.Length != men) Men = new LiveMan[men];
+            for (int i = 0; i < men; i++)
+            {
+                Men[i] = new LiveMan
+                {
+                    State = c.U8(), Flags = c.U8(), Knockdowns = c.U8(),
+                    Health = c.F32(), HealthDue = c.F32(), Stamina = c.F32(), Brain = c.F32(), Blood = c.F32(), Fear = c.F32(), Adrenaline = c.F32(), Confidence = c.F32(), HandSpeed = c.F32(),
+                };
+            }
+            if (c.At != length) throw new InvalidDataException("live: a status packet's length");
+        }
+    }
+
+    /// <summary>A man's HUD numbers in a status (main.js updateHud, healthbar.js).</summary>
+    public struct LiveMan
+    {
+        public const int Player = 1, Panicked = 2, Dazed = 4, Reeling = 8, BleedingFast = 16;
+        /// <summary>0 up (or rising), 1 down, 2 out.</summary>
+        public int State, Flags, Knockdowns;
+        public float Health, HealthDue, Stamina, Brain, Blood, Fear, Adrenaline, Confidence, HandSpeed;
+    }
+}

@@ -1,0 +1,300 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using Debug = UnityEngine.Debug;
+
+namespace Hacs.Viewer.Showcase.Editor
+{
+    /// <summary>
+    /// The live watch in Play, driven from the live loop (slice LS2). <c>"play": "live"</c> in <c>unity/Live/look.json</c> opens the showcase, enters Play,
+    /// and watches duel-sengoku live in the wood (<see cref="ShowcaseDirector.WatchLive"/>: the sidecar steps it, the causal cameras follow it); each frame
+    /// is rendered at <c>"size"</c> and, with <c>"record": "name"</c>, written to <c>Live/out/name.mp4</c> (H.264, 30 fps, as <see cref="ShowcaseClip"/>
+    /// writes the flagship). The run is in lockstep at 1/30 s a frame (each frame's tick answered before it is drawn), so the clip is the same whatever the
+    /// machine's pace. <c>"play": "replay"</c> plays the replay duel-sengoku.bytes the same way (no sidecar): the bench's other half.
+    /// When <c>"seconds"</c> of fight have been drawn it stops the bout (its recording comes back), leaves Play, checks that no sidecar is left, and writes
+    /// <c>Live/done.txt</c>: the world's hash at step 900 from the status (and from the recording), the frames' cost, the round trips, the orphans.
+    /// Keys: "play", "record", "seconds" (20), "size" ([1920,1080]), "seed" (7), "mbps" (24), "id".
+    /// <c>"play": "sidecar"</c> starts a sidecar in edit mode and leaves it open, for the proof that a domain reload (a script change) closes it.
+    /// </summary>
+    [InitializeOnLoad]
+    public static class LivePlay
+    {
+        private const string AskKey = "hacs.live.play";
+        private const int Fps = 30;
+
+        [Serializable]
+        private class Ask
+        {
+            public string id = "", play = "live", record = "";
+            public float seconds = 20f, mbps = 24f;
+            public int seed = 7;
+            public int[] size = { 1920, 1080 };
+        }
+
+        private static Session _session;
+        private static LiveSim _held;
+
+        static LivePlay()
+        {
+            if (!LiveRefresh.Active) return;
+            EditorApplication.update += Tick;
+            EditorApplication.playModeStateChanged += Changed;
+        }
+
+        /// <summary>Whether a look.json asks for a run in Play (its "play" key).</summary>
+        public static bool Asks(string json) => json.Contains("\"play\"");
+
+        /// <summary>Open the showcase and enter Play with the run <paramref name="json"/> asks for.</summary>
+        public static void Begin(string json)
+        {
+            var ask = JsonUtility.FromJson<Ask>(json);
+            if (ask.play == "sidecar") { Hold(ask.id); return; }
+            if (ask.play != "live" && ask.play != "replay") throw new ArgumentException("play: 'live' or 'replay', not '" + ask.play + "'");
+            SessionState.SetString(AskKey, JsonUtility.ToJson(ask));
+            ShaderUtil.allowAsyncCompilation = false;
+            EditorSceneManager.OpenScene(ShowcaseBuilder.ScenePath);
+            EditorApplication.EnterPlaymode();
+        }
+
+        private static void Hold(string id)
+        {
+            _held?.Dispose();
+            _held = new LiveSim(Path.Combine(Path.GetTempPath(), "hacs-livesim-held.log"));
+            bool hello = _held.WaitHello(10000);
+            Done(id, (hello ? "ok" : "error") + " sidecar " + _held.Pid + " open in edit mode (node " + _held.NodeVersion + ", sidecars held " + LiveSim.Running + ")");
+        }
+
+        private static void Tick()
+        {
+            if (!EditorApplication.isPlaying || _session != null) return;
+            string kept = SessionState.GetString(AskKey, "");
+            if (kept.Length == 0) return;
+            SessionState.EraseString(AskKey);
+            try { _session = new Session(JsonUtility.FromJson<Ask>(kept)); }
+            catch (Exception e) { Done(JsonUtility.FromJson<Ask>(kept).id, "error\n" + e); EditorApplication.ExitPlaymode(); }
+        }
+
+        private static void Changed(PlayModeStateChange state)
+        {
+            if (state != PlayModeStateChange.EnteredEditMode || _session == null) return;
+            Session s = _session;
+            _session = null;
+            s.AfterPlay();
+        }
+
+        private static void Done(string id, string text)
+        {
+            File.WriteAllText(Path.Combine(LiveRefresh.Folder, "done.txt"), id + " " + text + "\n");
+        }
+
+        /// <summary>One run in Play: its frames rendered (and recorded), timed, and its proof gathered.</summary>
+        private sealed class Session
+        {
+            private readonly Ask _ask;
+            private readonly ShowcaseDirector _director;
+            private readonly BattleViewer _viewer;
+            private readonly RenderTexture _target;
+            private readonly Texture2D _frame;
+            private readonly UnityEditor.Media.MediaEncoder _encoder;
+            private readonly LiveWatch _live;
+            private readonly int _total;
+            private readonly Stopwatch _clock = Stopwatch.StartNew(), _all = Stopwatch.StartNew();
+            private readonly StringBuilder _report = new StringBuilder();
+            private readonly List<double> _update = new List<double>(), _render = new List<double>(), _liveMs = new List<double>(), _trip = new List<double>(), _sidecar = new List<double>();
+            private readonly List<int> _pids = new List<int>();
+            private double _started;
+            private int _k = -6;
+            private string _statusHash900;
+            private int _replayFrame;
+            private bool _ending;
+            private string _clipPath;
+
+            public Session(Ask ask)
+            {
+                _ask = ask;
+                _director = UnityEngine.Object.FindAnyObjectByType<ShowcaseDirector>() ?? throw new InvalidOperationException("no ShowcaseDirector in the scene in Play");
+                _viewer = _director.Viewer;
+                _director.ProbeSync = true;
+                int width = ask.size != null && ask.size.Length == 2 ? ask.size[0] : 1920, height = ask.size != null && ask.size.Length == 2 ? ask.size[1] : 1080;
+                _target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+                _viewer.ViewCamera.targetTexture = _target;
+                _viewer.ViewCamera.aspect = width / (float)height;
+                _frame = new Texture2D(width, height, TextureFormat.RGBA32, false);
+                Time.captureDeltaTime = 1f / Fps;
+                _total = Mathf.RoundToInt(ask.seconds * Fps);
+                UnityEngine.Random.InitState(1234);
+                if (ask.play == "live")
+                {
+                    _live = _director.WatchLive(true, "duel-sengoku", ask.seed, lockstep: true, fixedDt: 1f / Fps);
+                    _live.Opened += w => w.Shown.StatusArrived += OnStatus;
+                }
+                else
+                {
+                    var replay = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Hacs/Viewer/Replays/duel-sengoku.bytes") ?? throw new FileNotFoundException("no replay duel-sengoku");
+                    _viewer.Open(RecordedJsFrames.FromBytes(replay.bytes));
+                    _director.SetLook(ShowcaseLooks.ForPlace(_viewer.Source.Arena.Place));
+                    // (the live watch's cameras, for a like-for-like bench: the causal shots by the fight's clock)
+                    _director.SetShot(ShowcaseDirector.LiveShots[0]);
+                }
+                if (!string.IsNullOrEmpty(ask.record))
+                {
+                    string folder = Path.Combine(LiveRefresh.Folder, "out");
+                    Directory.CreateDirectory(folder);
+                    _clipPath = Path.Combine(folder, ask.record + ".mp4");
+                    if (File.Exists(_clipPath)) File.Delete(_clipPath);
+                    var h264 = new UnityEditor.Media.H264EncoderAttributes { gopSize = Fps, numConsecutiveBFrames = 2, profile = VideoEncodingProfile.H264High };
+                    var video = new UnityEditor.Media.VideoTrackEncoderAttributes(h264) { frameRate = new UnityEditor.Media.MediaRational(Fps), width = (uint)width, height = (uint)height, includeAlpha = false, bitRateMode = VideoBitrateMode.High, targetBitRate = (uint)(ask.mbps * 1e6f) };
+                    _encoder = new UnityEditor.Media.MediaEncoder(_clipPath, video);
+                }
+                _director.gameObject.AddComponent<FrameClock>();
+                FrameClock.Started += Started;
+                FrameClock.Drawn += Drawn;
+                Debug.Log("[liveplay] " + ask.play + ": " + _total + " frames at " + width + "x" + height + (_clipPath != null ? " to " + _clipPath : ""));
+            }
+
+            private void OnStatus(LiveJsFrames bout)
+            {
+                LiveStatus s = bout.Status;
+                if (s.Frames == 901 && _statusHash900 == null) _statusHash900 = s.HashText + " (status after frame " + (s.Frames - 1) + ", world.time " + s.Time.ToString("0.000", CultureInfo.InvariantCulture) + " s)";
+                _sidecar.Add(s.Ms);
+            }
+
+            private void Started()
+            {
+                _started = _clock.Elapsed.TotalMilliseconds;
+                // (the replay's playhead: two steps a frame, as the live run's lockstep ticks step it)
+                if (_live == null && _viewer.Source != null)
+                {
+                    _viewer.Playback.Playing = false;
+                    _viewer.Playback.Seek(Mathf.Max(0, _replayFrame) / (float)Fps);
+                }
+            }
+
+            private void Drawn()
+            {
+                if (_ending) return;
+                double update = _clock.Elapsed.TotalMilliseconds - _started;
+                if (_live != null && _live.Failure != null) { End("the live watch failed: " + _live.Failure); return; }
+                if (_viewer.Source == null || (_live != null && _live.Shown == null)) return;
+                _director.Tick();
+                double before = _clock.Elapsed.TotalMilliseconds;
+                _viewer.ViewCamera.Render();
+                RenderTexture.active = _target;
+                _frame.ReadPixels(new Rect(0, 0, 1, 1), 0, 0);
+                double render = _clock.Elapsed.TotalMilliseconds - before;
+                if (_k >= 0)
+                {
+                    if (_encoder != null)
+                    {
+                        _frame.ReadPixels(new Rect(0, 0, _target.width, _target.height), 0, 0);
+                        _frame.Apply(false);
+                        _encoder.AddFrame(_frame);
+                    }
+                    if (_k >= 10)
+                    {
+                        _update.Add(update);
+                        _render.Add(render);
+                        if (_live != null) { _liveMs.Add(_live.LiveMs); _trip.Add(_live.Sim.RoundTripMs); }
+                    }
+                }
+                RenderTexture.active = null;
+                if (_k == -1) { _director.Dust?.Clear(); _director.Leaves?.Clear(); }
+                _k++;
+                _replayFrame++;
+                if (_k >= _total) End(null);
+            }
+
+            private void End(string failure)
+            {
+                _ending = true;
+                FrameClock.Started -= Started;
+                FrameClock.Drawn -= Drawn;
+                var inv = CultureInfo.InvariantCulture;
+                _encoder?.Dispose();
+                if (failure != null) _report.Append("FAILED: ").Append(failure).Append('\n');
+                _report.Append(_ask.play).Append(": ").Append(Math.Max(0, _k)).Append(" frames at ").Append(_target.width).Append('x').Append(_target.height).Append(" in ").Append(_all.Elapsed.TotalSeconds.ToString("0.0", inv)).Append(" s");
+                if (_clipPath != null) _report.Append("; clip ").Append(_clipPath).Append(" (").Append(File.Exists(_clipPath) ? (new FileInfo(_clipPath).Length / 1048576.0).ToString("0.0", inv) + " MB" : "missing").Append(')');
+                _report.Append('\n');
+                _report.Append("frame (ms, p50/p90/max): update ").Append(Stats(_update)).Append("; render+readback ").Append(Stats(_render));
+                if (_live == null) _report.Append('\n');
+                if (_live != null)
+                {
+                    LiveSim sim = _live.Sim;
+                    LiveJsFrames bout = _live.Shown;
+                    _report.Append("; of the update, the live watch (pump, tick, wait) ").Append(Stats(_liveMs)).Append('\n');
+                    _report.Append("sidecar: round trip ").Append(Stats(_trip)).Append(", its tick ").Append(Stats(_sidecar)).Append(", node ").Append(sim?.NodeVersion).Append(" V8 ").Append(sim?.V8Version).Append(", loaded in ").Append((sim?.LoadMs ?? 0).ToString("0", inv)).Append(" ms, rss ").Append((bout?.Status?.Rss ?? 0).ToString("0", inv)).Append(" MB\n");
+                    _report.Append("hash at step 900: ").Append(_statusHash900 ?? "no status at frame 900").Append('\n');
+                    if (bout != null)
+                    {
+                        _report.Append("bout ").Append(bout.Bout).Append(": ").Append(bout.FrameCount).Append(" frames, ").Append(bout.Events.Count).Append(" events, ").Append(bout.Wounds.Events.Length).Append(" wounds, ").Append(bout.Statuses).Append(" statuses; verdict ").Append(bout.Status.Winner).Append(' ').Append(bout.Status.How).Append('\n');
+                        if (sim != null && !sim.Exited)
+                        {
+                            sim.StopBout();
+                            string recording = sim.WaitRecording(5000);
+                            _report.Append("its recording: ").Append(recording == null ? "did not come" : recording.Length + " chars, hash at step 900 " + HashAt(recording, 900)).Append('\n');
+                        }
+                    }
+                    if (sim != null) _pids.Add(sim.Pid);
+                }
+                Debug.Log("[liveplay] " + _report.ToString().Replace("\n", " | "));
+                EditorApplication.ExitPlaymode();
+            }
+
+            /// <summary>Out of Play: the sidecar must be gone (LiveSim's hooks: leaving Play kills it), and no node.exe of ours left.</summary>
+            public void AfterPlay()
+            {
+                Time.captureDeltaTime = 0;
+                if (_target != null) _target.Release();
+                var sw = Stopwatch.StartNew();
+                foreach (int pid in _pids)
+                {
+                    bool gone = Gone(pid);
+                    while (!gone && sw.ElapsedMilliseconds < 3000) { System.Threading.Thread.Sleep(50); gone = Gone(pid); }
+                    _report.Append("after Play: sidecar ").Append(pid).Append(gone ? " gone" : " STILL RUNNING").Append(" (").Append(sw.ElapsedMilliseconds).Append(" ms)\n");
+                }
+                _report.Append("sidecars this editor holds: ").Append(LiveSim.Running).Append('\n');
+                Done(_ask.id, (_report.ToString().Contains("FAILED") ? "error" : "ok") + " " + (long)_all.Elapsed.TotalMilliseconds + " ms\n" + _report);
+            }
+
+            private static bool Gone(int pid)
+            {
+                try { using Process p = Process.GetProcessById(pid); return p.HasExited; }
+                catch (ArgumentException) { return true; }
+                catch (InvalidOperationException) { return true; }
+            }
+
+            private static string Stats(List<double> values)
+            {
+                if (values.Count == 0) return "-";
+                var sorted = new List<double>(values);
+                sorted.Sort();
+                var inv = CultureInfo.InvariantCulture;
+                double mean = 0;
+                foreach (double v in values) mean += v;
+                mean /= values.Count;
+                return sorted[sorted.Count / 2].ToString("0.00", inv) + "/" + sorted[Math.Min(sorted.Count - 1, (int)(sorted.Count * 0.9))].ToString("0.00", inv) + "/" + sorted[sorted.Count - 1].ToString("0.0", inv) + " (mean " + mean.ToString("0.00", inv) + ")";
+            }
+
+            // (the recording's { h } entry after `step` steps: sim.js createRecorder hashes every 60)
+            private static string HashAt(string recording, int step)
+            {
+                int steps = 0, at = recording.IndexOf("\"stream\"", StringComparison.Ordinal);
+                while (at >= 0 && at < recording.Length)
+                {
+                    int s = recording.IndexOf("{\"s\"", at, StringComparison.Ordinal), h = recording.IndexOf("{\"h\":\"", at, StringComparison.Ordinal);
+                    if (h < 0) return "none";
+                    if (s >= 0 && s < h) { steps++; at = s + 4; continue; }
+                    if (steps == step) return recording.Substring(h + 6, 8);
+                    at = h + 6;
+                }
+                return "none";
+            }
+        }
+    }
+}
