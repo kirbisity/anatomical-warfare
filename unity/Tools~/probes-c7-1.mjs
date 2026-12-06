@@ -15,6 +15,9 @@
 // - `argsrec-k.json`: the objects among the arguments, as a probe record (snapshotWorld of `{ world, engine, memo, tables }`, the step dumps'
 //   format) taken as createWorld is entered: `world.fighters[i].body.inputs` each entry's inputs, `world.arena` and `world.rules` the options'
 //   (absent where not given), and the process' engine state and identity memos then (a process keeps them across worlds: D7).
+// - `lie-k.json` (where the call names a `place`): the content createWorld reads for it (arenaOnItsGround: env/lie.js envLieOf), PLACE_ENV[place]
+//   as `{ place, entry }`, `entry` null for none, else `{ own, terrain: { seed, layers: [{ from, length, height, shape }] } }` (an absent
+//   key as null).
 // - `world0-k.json`: the world createWorld returned, as the same probe record, taken before its caller touches it.
 // Each fight runs in a process of its own, as the census and the step dumps run them (the module memos are the process').
 
@@ -59,6 +62,7 @@ async function recordFight(key, dir) {
   const { corpus, loadSource } = await import('./probe/corpus.mjs');
   const S = { ...(await loadSource()), corpus };
   const { kitLevel } = await import('../../src/armycost.js');
+  const { PLACE_ENV } = await import('../../src/env/config.js');
   const FIELDS = readProbeFields();
   const PATHS = await tablePaths();
   const record = (world) => JSON.stringify(S.snapshotWorld(withTables(probeRoot(world, 'between', undefined, FIELDS), PATHS)));
@@ -80,6 +84,15 @@ async function recordFight(key, dir) {
       if (given.arena !== undefined) world.arena = given.arena;
       if (given.rules !== undefined) world.rules = given.rules;
       writeFileSync(join(out, `argsrec-${call}.json`), record(world));
+      if (typeof given.place === 'string' && given.place) {
+        // The content createWorld reads for a place (arenaOnItsGround: env/lie.js envLieOf reads PLACE_ENV[place]'s own and terrain).
+        const own = PLACE_ENV[given.place];
+        const terrain = own?.terrain;
+        const layers = terrain?.layers?.map((layer) => ({ from: layer.from ?? null, length: layer.length, height: layer.height, shape: layer.shape ?? null }));
+        const entry = own ? { own: Boolean(own.own), terrain: terrain ? { seed: terrain.seed, layers: layers ?? null } : null } : null;
+        const lie = { version: 1, source: `unity/Tools~/probes-c7-1.mjs: ${key}, createWorld call ${call}`, tables: { place: given.place, entry } };
+        writeFileSync(join(out, `lie-${call}.json`), `${JSON.stringify(lie, null, 1)}\n`);
+      }
       return;
     }
     writeFileSync(join(out, `world0-${call}.json`), record(made));

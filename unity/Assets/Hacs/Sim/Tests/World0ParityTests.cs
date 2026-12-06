@@ -46,7 +46,15 @@ namespace Hacs.Sim.Tests
                 Engine = given.Engine,
                 Memo = given.Memo,
             };
-            if (args.Has("artillery") && !args["artillery"].IsNull) throw new NotPortedException("probes-c7-1 args: `artillery` orders (GunOrder) not read yet");
+            string liePath = Path.Combine(dir, "lie-" + call + ".json");
+            if (File.Exists(liePath))
+            {
+                DataNode lie = Data.Parse(File.ReadAllText(liePath), "lie-" + call + ".json")["tables"];
+                string lieAt = lie["place"].Text();
+                PlaceLie entry = LieOf(lie["entry"]);
+                options.PlaceLie = place => place == lieAt ? entry : throw new InvalidOperationException("createWorld asked the lie of " + place + "; the probe recorded " + lieAt);
+            }
+            if (args.Has("artillery") && !args["artillery"].IsNull) options.Artillery = Guns(args["artillery"]);
             World world = Engine.Sim.CreateWorld(T, entries, options);
             SnapshotDoc saved = codec.SaveProbe(world, Lifetime.Carried);
             string text = saved.ToJson();
@@ -78,6 +86,51 @@ namespace Hacs.Sim.Tests
                 };
             }
             return orders;
+        }
+
+        /// <summary>`artillery` as the args file has it (createArtillery's orders: an absent key is the source's undefined).</summary>
+        private static List<GunOrder> Guns(DataNode node)
+        {
+            var guns = new List<GunOrder>();
+            foreach (DataNode n in node.Items) // js-for-of
+            {
+                double[] Numbers(string key)
+                {
+                    if (!n.Has(key) || n[key].IsNull) return null;
+                    var numbers = new double[n[key].Count];
+                    for (int i = 0; i < numbers.Length; i++) numbers[i] = n[key][i].Number();
+                    return numbers;
+                }
+                guns.Add(new GunOrder
+                {
+                    Kind = n["kind"].Text(), At = Numbers("at"), Facing = Numbers("facing"), Arc = n.Has("arc") && !n["arc"].IsNull ? n["arc"].Number() : (double?)null,
+                    Crew = Numbers("crew"), Load = n.Has("load") && !n["load"].IsNull ? n["load"].Text() : null,
+                    Corner = n.Has("corner") && !n["corner"].IsNull ? n["corner"].Text() : null,
+                    Rounds = n.Has("rounds") && !n["rounds"].IsNull ? n["rounds"].Number() : (double?)null,
+                });
+            }
+            return guns;
+        }
+
+        /// <summary>PLACE_ENV[place] as lie-k.json has it (null: the place has none; an absent key as null).</summary>
+        private static PlaceLie LieOf(DataNode n)
+        {
+            if (n.IsNull) return null;
+            DataNode terrain = n["terrain"];
+            var lie = new PlaceLie { Own = n["own"].Bool() };
+            if (terrain.IsNull) return lie;
+            lie.Terrain = new LieTerrain { Seed = terrain["seed"].Number() };
+            if (terrain["layers"].IsNull) return lie;
+            lie.Terrain.Layers = new List<LieLayer>();
+            foreach (DataNode layer in terrain["layers"].Items) // js-for-of
+            {
+                lie.Terrain.Layers.Add(new LieLayer
+                {
+                    From = layer["from"].IsNull ? (double?)null : layer["from"].Number(), Length = layer["length"].Number(), Height = layer["height"].Number(),
+                    Shape = layer["shape"].IsNull ? null : layer["shape"].Text(),
+                });
+            }
+            return lie;
         }
 
         private static int Calls(string dir)

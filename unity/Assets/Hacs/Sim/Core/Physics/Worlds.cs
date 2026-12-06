@@ -1,12 +1,13 @@
 // Slice C7.1: the world made (src/physics.js createWorld :2321-2525, arenaOnItsGround :2303, missileTroop :2317, spacedRoom :2553,
 // centreOut :2581, lineUpMounted :2592; sidegeneral.js defaultGeneralIndex :24; command.js recordStartPlaces :571; formation.js formUp's
-// head :161). What world-0 has not reached yet throws NotPortedException where the source reaches it (each named below, and in the report):
-// the lie of a place's land (env/lie.js envLieOf), a side's `layout`, `shootersFront`, wings of horse (placeWings), the general placed
+// head :161; the lie of an open-air place's land, env/lie.js envLieOf, in EnvLie.cs). What world-0 has not reached yet throws
+// NotPortedException where the source reaches it (each named below, and in the report): a side's `layout`, `shootersFront`, wings of horse (placeWings), the general placed
 // (rearGeneral, centreGeneral) and a standard raised (raiseStandards) on a side of WORLD.standard.minSide or more, a town's open ground
 // (onOpenGround), a drilled side formed up (formUp's body), a baggage train, an ambush, a march before the fight (marchBefore).
 //
 // The content the source names here, ported as it is (ENGINE-ARCHITECTURE rule 4): the corners 'red' and 'blue' (the engine's sides).
-// The kit level a side's general is picked by (armycost.js kitLevel: HACS's prices) is the content's: WorldOptions.KitLevel.
+// The kit level a side's general is picked by (armycost.js kitLevel: HACS's prices) is the content's: WorldOptions.KitLevel; so is a
+// place's terrain, which its lie is made from (env/config.js PLACE_ENV): WorldOptions.PlaceLie.
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Body;
@@ -47,7 +48,7 @@ namespace Hacs.Sim.Physics
             Rules rules = options.Rules ?? NewRules();
             OrderedMap<string, SideOrder> formation = options.Formation ?? new OrderedMap<string, SideOrder>();
             string place = options.Place;
-            arena = ArenaOnItsGround(arena, place);
+            arena = ArenaOnItsGround(t, arena, place, options);
             // (The generator's state is a field of the world, `world.rng`.)
             var rng = new Rng(options.Seed);
             var sides = new List<WorldEntry>(entries.Count);
@@ -96,7 +97,7 @@ namespace Hacs.Sim.Physics
                 }
                 // Teams line up closer than a pair.
                 double front = order?.Front ?? (gunFight ? apart : w.TeamStartApart);
-                Room room = SpacedRoom(t, memo, InputsOfAll(team), order, arena, front);
+                RoomScale room = SpacedRoom(t, memo, InputsOfAll(team), order, arena, front);
                 double spacing = (order?.Spacing ?? w.TeamSpacing) * room.Across;
                 double rowSpacing = (order?.RowSpacing ?? w.TeamRowSpacing) * room.Deep;
                 double perRow = order?.PerRow ?? Js.Max(1, Math.Floor((2 * (arena.HalfZ - 0.5)) / spacing) + 1);
@@ -223,15 +224,48 @@ namespace Hacs.Sim.Physics
         private static Rules NewRules() => new Rules();
 
         /// <summary>
-        /// arenaOnItsGround(arena, place) (physics.js:2303): an open-air place's floor as the land lies there. The ring, an arena with ground of
-        /// its own, and no place, are as they were; a place's lie (env/lie.js envLieOf) is not ported yet.
+        /// arenaOnItsGround(arena, place) (physics.js:2303): an open-air place's floor as the land lies there (env/lie.js envLieOf), as fieldworks
+        /// `ground`: `{ ...arena, works: { ...(arena.works ?? {}), ground: [field] } }`. The ring, an arena with ground of its own, no place, and
+        /// a place with no lie, are as they were. The source's memo of the made arena by arena and place (arenasOnGround) is the process':
+        /// a world asks once, so it is not kept.
         /// </summary>
-        private static Arena ArenaOnItsGround(Arena arena, string place)
+        private static Arena ArenaOnItsGround(Tables t, Arena arena, string place, WorldOptions options)
         {
-            if (place == null || arena?.Works?.Ground != null) return arena;
-            // envLieOf(place, arena) is null for the ring (lie.js:79 `arena.ring`) whatever the place.
-            if (arena != null && arena.Ring == true) return arena;
-            throw No("physics.js:2305 arenaOnItsGround: env/lie.js envLieOf (a place's lie: its terrain layers reach the engine as content, C7.1 left)");
+            if (string.IsNullOrEmpty(place) || arena?.Works?.Ground != null) return arena;
+            // envLieOf(place, arena) is null for the ring (lie.js:78 `arena.ring`) and no floor, whatever the place.
+            if (arena == null || arena.Ring == true) return arena;
+            if (options.PlaceLie == null) throw No("physics.js:2305 arenaOnItsGround: env/config.js PLACE_ENV (the content's terrain of a place: WorldOptions.PlaceLie)");
+            Ground field = EnvLie.Of(t, options.PlaceLie(place), arena);
+            if (field == null) return arena;
+            var works = new Works();
+            if (arena.Works != null)
+            {
+                works.Ground = arena.Works.Ground;
+                works.Soft = arena.Works.Soft;
+                works.Walls = arena.Works.Walls;
+                works.Stakes = arena.Works.Stakes;
+                works.Ditches = arena.Works.Ditches;
+                works.PlaceDraws = arena.Works.PlaceDraws;
+                works.Breach = arena.Works.Breach;
+                works.Ladders = arena.Works.Ladders;
+            }
+            works.Ground = new List<Ground> { field };
+            var made = new Arena
+            {
+                HalfX = arena.HalfX, HalfZ = arena.HalfZ, Ring = arena.Ring, Works = works, Camps = arena.Camps, Forts = arena.Forts, Paddies = arena.Paddies,
+                Storm = arena.Storm, Terrain = arena.Terrain, Drop = arena.Drop, Open = arena.Open,
+            };
+            // (The spread's keys: the arena's own, in their order, undefined ones too; then `works`, in its place if it had one.)
+            JsKeyLog own = ((IJsKeyLogged)arena).KeyLog;
+            if (own != null)
+            {
+                var keys = new string[own.Count];
+                for (int i = 0; i < own.Count; i++) keys[i] = own.KeyAt(i);
+                made.JsKeysFrom(keys);
+                for (int i = 0; i < own.Count; i++) if (own.UndefinedAt(i)) made.JsSetUndefined(keys[i]);
+                made.JsSet("works");
+            }
+            return made;
         }
 
         private static bool Riding(Tables t, MemoTables memo, BodyInputs inputs) => HorsesFns.IsMounted(t, memo, inputs);
@@ -273,16 +307,16 @@ namespace Hacs.Sim.Physics
             }
         }
 
-        private sealed class Room
+        private sealed class RoomScale
         {
             public double Across;
             public double Deep;
         }
 
         /// <summary>spacedRoom(team, order, arena, front, riding) (physics.js:2553): how much wider and deeper than its order a side stands.</summary>
-        private static Room SpacedRoom(Tables t, MemoTables memo, List<BodyInputs> team, SideOrder order, Arena arena, double front)
+        private static RoomScale SpacedRoom(Tables t, MemoTables memo, List<BodyInputs> team, SideOrder order, Arena arena, double front)
         {
-            if (order?.Placed == true || order?.Ambush != null || team.Count == 0) return new Room { Across = 1, Deep = 1 };
+            if (order?.Placed == true || order?.Ambush != null || team.Count == 0) return new RoomScale { Across = 1, Deep = 1 };
             CfgWorld w = t.Config.World;
             double riders = 0;
             for (int i = 0; i < team.Count; i++) if (Riding(t, memo, team[i])) riders += 1;
@@ -302,7 +336,7 @@ namespace Hacs.Sim.Physics
             if (order?.ShootersFront != null) for (int i = 0; i < team.Count; i++) if (MissileTroop(Arms.StyleOf(t, team[i].Style))) shooters += 1;
             double rows = Math.Ceiling(shooters / perRow) + Math.Ceiling((team.Count - shooters) / perRow);
             double gap = shooters != 0 && shooters < team.Count ? order.ShootersFront.Value : 0;
-            return new Room { Across = across, Deep = fits((rows - 1) * rowSpacing, endRoom - gap) };
+            return new RoomScale { Across = across, Deep = fits((rows - 1) * rowSpacing, endRoom - gap) };
         }
 
         /// <summary>lineUpMounted(team, sign, apart, arena, rides) (physics.js:2592): a team in a fight with riders in it, in one line.</summary>

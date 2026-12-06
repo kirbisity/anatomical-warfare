@@ -63,6 +63,12 @@ namespace Hacs.Sim.Engine
         /// </summary>
         public Func<BodyInputs, double> KitLevel;
         /// <summary>
+        /// The content's terrain of a place as the lie of its land reads it (env/config.js PLACE_ENV[place]; null where it has none), which
+        /// createWorld's arenaOnItsGround lays under an open-air floor (env/lie.js envLieOf). Null: not given; createWorld throws where the
+        /// source reads it.
+        /// </summary>
+        public Func<string, PlaceLie> PlaceLie;
+        /// <summary>
         /// The engine state and identity memos the world starts with (D7: the JS keeps them per process, so a world made after others meets
         /// what they left); null: fresh, as in a new process.
         /// </summary>
