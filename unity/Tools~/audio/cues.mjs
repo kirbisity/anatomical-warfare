@@ -409,9 +409,29 @@ function countBy(list, key) {
   return Object.fromEntries(Object.entries(out).sort(([x], [y]) => (x < y ? -1 : 1)));
 }
 
+/**
+ * The synth beds' levels the recorded loops are matched to (ambience.js adopt: `match` = the synth bed's RMS ÷ the loop's): each bed's synth
+ * buffer RMS, read through the page's own createAmbience with every loop a constant 1 (so `match` is the synth RMS itself). The synth beds are
+ * seeded (sfxRandom), so this is a constant of the page: AmbiencePlan.SynthBedRms in the C# port.
+ */
+async function bedLevels() {
+  const { createAmbience, AMBIENCE_BEDS } = await import(src('audio/ambience.js'));
+  const samples = await import(src('audio/samples.js'));
+  const takes = {};
+  for (const loop of Object.values(samples.AMBIENCE_LOOPS)) takes[loop.file] = { length: Math.ceil((loop.lead + loop.seconds + 1) * SAMPLE_RATE), first: 0, rms: 1 };
+  const ctx = new FakeAudioContext({ sampleRate: SAMPLE_RATE, takes, loaded: () => {} });
+  const loops = {};
+  for (const [name, loop] of Object.entries(samples.AMBIENCE_LOOPS)) loops[name] = { buffer: await ctx.decodeAudioData({ take: loop.file }), loopStart: loop.lead, loopEnd: loop.lead + loop.seconds };
+  const ambience = createAmbience(ctx, ctx.createGain(), () => null, { loop: (name) => loops[name] ?? null, pick: () => null });
+  ambience.update({ birds: 0, cutoff: 20000 }, {}, 0, 0.25);
+  const out = AMBIENCE_BEDS.map((bed) => [bed, Number(ambience.recorded[bed].match.toPrecision(12))]);
+  console.log(JSON.stringify(Object.fromEntries(out)));
+}
+
 async function main() {
   const args = process.argv.slice(2);
   if (args.includes('--takes')) return makeTakes();
+  if (args.includes('--beds')) return bedLevels();
   if (args.includes('--check')) {
     const again = execFileSync(process.execPath, [fileURLToPath(import.meta.url), '--stdout'], { maxBuffer: 1 << 30 });
     const same = existsSync(GOLDEN) && readFileSync(GOLDEN).equals(again);
