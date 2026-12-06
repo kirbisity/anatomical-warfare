@@ -14,7 +14,7 @@
 //   down: knocked down mid-walk (the slower anchor, the heading held, no lead), up again;
 //   tight: a narrow screen (a phone upright), the arm hemmed in (room) and let out, a jump's held height, the reduced motion of a visitor who asks;
 //   reset: a reset mid-run (placed again at once), a dt of 0 and one over the 0.1 s cap.
-// Each frame is 28 doubles in (FRAME_IN below) and 9 out (target, yaw, pitch, distance, subject), as base64 Float64 (little-endian).
+// Each frame is 27 doubles in (FRAME_IN below) and 9 out (target, yaw, pitch, distance, subject), as base64 Float64 (little-endian).
 
 import { join } from 'node:path';
 import { root, load } from './run.mjs';
@@ -39,11 +39,11 @@ function mulberry(seed) {
 }
 
 /**
- * A frame's 28 doubles: me[3], facing, down, foe[3] (NaN: none), running, speed, velocity[3] (NaN: none, read from the pelvis), room, moving,
+ * A frame's 27 doubles: me[3], facing, down, foe[3] (NaN: none), running, speed, velocity[3] (NaN: none, read from the pelvis), room, moving,
  * intent[2] (NaN: none), aspect, now, dt, then what comes before the update: look yaw, look pitch (NaN: no drag), look locked, zoom ratio (NaN:
  * none), view (0 left, 1 behind, 2 right; -1 no change), reset (1), and 0 (spare).
  */
-const FRAME_IN = 28;
+const FRAME_IN = 27;
 const NONE = NaN;
 
 /** A run: `frames` made by `make(i, time, rnd)` → { input, look?, zoom?, view?, reset? }; the camera made with `options`. */
