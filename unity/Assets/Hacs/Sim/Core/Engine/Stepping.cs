@@ -172,11 +172,11 @@ namespace Hacs.Sim.Engine
         static void Press(World world, double dt) => Physics.Press.Step(world, dt);                    // :5083
         static void Mire(World world, double dt) { if (world.Arena.Works != null) Physics.FieldWorks.MireStep(world, dt); } // :5085
         static void Prelude(World world, double dt) => Physics.Roots.Prelude(world, dt);               // :5086-5118
-        static void ChooseDetail(World world) => throw new System.NotImplementedException();           // :5119
-        static void PhysicalMen(World world, double dt) => throw new System.NotImplementedException(); // :5120-5123
+        static void ChooseDetail(World world) => Physics.IntentFns.ChooseDetail(world);               // :5119
+        static void PhysicalMen(World world, double dt) => Physics.IntentFns.PhysicalMenPhase(world, dt); // :5120-5123
         /// <summary>:5124 `for (substep = 0; substep &lt; WORLD.substeps; ...)`: RunSubstep with h and time from Engine.Physics.H and world.Time.</summary>
         static void Substeps(World world, IPhaseProbe probe) => throw new System.NotImplementedException();
-        static void Proxies(World world, double dt) => throw new System.NotImplementedException();     // :5195-5207
+        static void Proxies(World world, double dt) => Physics.IntentFns.Proxies(world, dt);           // :5195-5207
         static void HorseTimers(World world, double dt) => Hacs.Sim.Physics.Mounted.HorseTimersPhase(world, dt); // :5208-5211
         static void Aftermath(World world) => Physics.Balance.Aftermath(world);                         // :5212-5224
         static void Props(World world, double dt) => Physics.Props.MoveProps(world, dt);               // :5225
@@ -189,7 +189,7 @@ namespace Hacs.Sim.Engine
         static void Flame(World world, double dt) => Hacs.Sim.Physics.Flame.Phase(world, dt);           // :5232
         static void Brushes(World world, double dt) { if (Physics.Brush.BrushTouchesOf(world) != null) Physics.Brush.HoldBrushes(world, dt); } // :5233
         static void Lodged(World world) { if (world.Lodging == true && world.Debris.Count > 0) Physics.Lodge.CarryStuck(world); } // :5235
-        static void Blocks(World world) => throw new System.NotImplementedException();                 // :5236
+        static void Blocks(World world) => Physics.IntentFns.PayForBlocks(world);                     // :5236
         static void End(World world, double dt) => throw new System.NotImplementedException();         // :5237-5238
 
         static void Horses(World world, in Substep s) => Hacs.Sim.Physics.Mounted.HorsesPhase(world, s.Index, s.H, world.Engine.Physics.Stride.Value); // :5127-5130

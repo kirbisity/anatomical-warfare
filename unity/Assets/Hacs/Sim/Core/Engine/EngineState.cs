@@ -134,6 +134,14 @@ namespace Hacs.Sim.Engine
         [Lives(Lifetime.Scratch)] public List<string> DetailBefore = new List<string>();   // :5902
         [Lives(Lifetime.Scratch)] public OrderedSet<int> TargetedIds = new OrderedSet<int>();    // :5904
         /// <summary>
+        /// :5903 `detailGrid = floorGrid()`: refilled by fillGrid at :5914 before chooseDetail reads it (tier 3 and 4 only). Internal, as FoeGrid
+        /// (C7.3b).
+        /// </summary>
+        [Lives(Lifetime.Scratch)] internal FloorGrid DetailGrid = new FloorGrid
+        {
+            Cell = 1, Count = 0, X = new double[0], Z = new double[0], Cells = new OrderedMap<double, List<double>>(), Found = new List<double>(),
+        };
+        /// <summary>
         /// :6238 `foeGrid = floorGrid()`: refilled by fillGrid at :6218 before measureNearestFoes reads it (a big fight's only). Internal: a
         /// census type held only as scratch is no part of any record (the walks over a record's public fields do not meet it).
         /// </summary>
