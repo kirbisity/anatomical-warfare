@@ -1,0 +1,337 @@
+// The live simulation sidecar (slice LS1, route B: the lead's call, 2026-12-05): the game's own JS simulation, stepped live for the Unity
+// viewer in a Node 22 child process, exact by construction (it is the engine every golden is pinned to). Node 22, no change to src/.
+//
+//   node unity/Tools~/live/livesim.mjs        packets on stdin and stdout (protocol.mjs; PROTOCOL.md says every field); exits on stdin's end
+//
+// A bout is the source's own boundary (src/sim.js): made from a setup (createSim: plain data), stepped with a command and the player's
+// orders (stepSim), the player's actions applied between steps (applyAction), recorded as it goes (createRecorder: what replayRecording
+// fights again headless). A tick is stepped as src/simworker.js steps one (workerTick): the orders patched, the actions applied, the seconds
+// added to the accumulator, fixed SIM_STEP steps of it, at most SIM_WORKER.mostSteps, and past SIM_WORKER.budgetMs the rest dropped; then the
+// fight judged as the page judges it after a tick (battleend.js judgeBattle). The seconds a tick may add are capped as simhost.js caps what
+// the page owes the worker (SIM_HOST.mostOwed). Every step is written as an HRPL frame by the replay's own encoder (hrpl.mjs), so a live
+// fight is read as a replay is, frame for frame: a watch of duel-sengoku is byte for byte unity/Assets/Hacs/Viewer/Replays/duel-sengoku.bytes
+// (live-check.mjs).
+//
+// One tick in flight: Unity sends the next tick when the last one's status has come back, the seconds between summed into it (simhost.js).
+// Logs go to stderr; stdout is the packets only.
+
+import { performance } from 'node:perf_hooks';
+import { createEncoder, HRPL_VERSION, loadSource, STATES, Writer, woundLog, writeEventRecord, writePieceStatic, writeShieldEntry, writeWeaponEntry, writeWoundEvent } from '../hrpl.mjs';
+import { writeImpacts } from '../impactrecord.mjs';
+import { begin, end, FRAME_FLAG, IN, MAN_FLAG, OUT, packetReader, PROTOCOL_VERSION, STATUS_FLAG, TABLE, textOf, textPacket, TICK_FLAG, WINNER, WOUNDS_FLAG, Cursor } from './protocol.mjs';
+
+const loading = performance.now();
+const S = await loadSource();
+const sim = await import('../../../src/sim.js');
+const { newOrders } = await import('../../../src/control.js');
+const { judgeBattle } = await import('../../../src/battleend.js');
+const { SIM_WORKER } = await import('../../../src/simworker.js');
+const { SIM_HOST } = await import('../../../src/simhost.js');
+const { bloodMl, bleedingFast } = await import('../../../src/maiming.js');
+const { hurtShare, hurtDueShare } = await import('../../../src/ai.js');
+const { collapseAt, concussionCapacity } = await import('../../../src/physics.js');
+const { fights } = await import('../replay.mjs');
+const loadMs = performance.now() - loading;
+
+// ---- The fights a start may name (else it gives the setup itself) -----------------------------------------------------------------
+
+/**
+ * Named setups: the plain data createSim takes, as main.js newBoutSteps makes it. duel-sengoku is the replay's own duel (replay.mjs fights:
+ * the roster's plate knight against its Tosei samurai, seed 7, in the sengoku clearing), so a watch of it at seed 7 is that replay.
+ */
+const NAMED = {
+  'duel-sengoku': (seed) => ({
+    setup: {
+      mode: 'sandbox', scenario: null, muster: null,
+      entries: [{ inputs: structuredClone(S.cases.WARRIOR.get('plate')), corner: 'red' }, { inputs: structuredClone(S.cases.WARRIOR.get('tosei')), corner: 'blue' }],
+      seed: seed ?? 7, place: 'sengoku', general: null, battleMode: false, simQuality: 'high',
+    },
+    title: fights(S)['duel-sengoku'].title,
+    key: 'duel-sengoku',
+    place: 'sengoku',
+  }),
+};
+
+// ---- Output: a tick's packets gathered and written at once -------------------------------------------------------------------------
+
+const out = new Writer(1 << 20);
+const frameBytes = new Writer(1 << 16);
+let stdoutBroken = false;
+process.stdout.on('error', () => { stdoutBroken = true; process.exit(0); });
+
+function flush() {
+  if (!out.at || stdoutBroken) return out.reset();
+  // (a copy: the write may complete later, and `out` is filled again by the next packet)
+  process.stdout.write(Buffer.from(out.done()));
+  out.reset();
+}
+
+const hashWord = (hex) => Number.parseInt(hex, 16) >>> 0;
+
+// ---- The bout ---------------------------------------------------------------------------------------------------------------------
+
+let bout = null;
+let bouts = 0;
+
+/** The setup, the header's title and key and the place a start asks for. */
+function boutOf(request) {
+  if (request.fight) {
+    const named = NAMED[request.fight];
+    if (!named) throw new Error(`livesim: no fight '${request.fight}' (${Object.keys(NAMED).join(', ')})`);
+    const made = named(request.seed);
+    return { ...made, title: request.title ?? made.title, key: request.key ?? made.key };
+  }
+  if (!request.setup) throw new Error('livesim: a start needs `fight` or `setup`');
+  const setup = structuredClone(request.setup);
+  if (request.seed !== undefined) setup.seed = request.seed;
+  return { setup, title: request.title ?? `Live: ${setup.scenario ?? setup.place ?? setup.mode ?? 'a bout'}`, key: request.key ?? 'live', place: request.place ?? setup.place ?? undefined };
+}
+
+function start(request) {
+  if (bout) finish();
+  const { setup, title, key, place } = boutOf(request);
+  const world = sim.createSim(setup);
+  const orders = Object.assign(newOrders(), request.orders ?? {});
+  const command = Object.assign(sim.newCommand(), { mode: setup.mode ?? null }, commandPatch(request.command));
+  const recorder = sim.createRecorder(setup, { orders: () => orders, world, hashEvery: request.hashEvery ?? 60 });
+  const encoder = createEncoder(S, world, { title, key, place, live: true });
+  const wounds = woundLog(world, bloodMl, { keep: false });
+  bouts += 1;
+  bout = { number: bouts, setup, world, orders, command, recorder, encoder, wounds, accumulator: 0, frames: 0, key: false, sent: { weapons: 0, shields: 0, kinds: 0, texts: 1 }, lost: world.fighters.map(() => NaN) };
+  // ready: the bout's number, the world's hash as made (sim.js worldHash), its men, the step
+  let at = begin(out, OUT.ready);
+  out.u32(bout.number);
+  out.u32(hashWord(sim.worldHash(world)));
+  out.u16(world.fighters.length);
+  out.f64(sim.SIM_STEP);
+  end(out, at);
+  // header: the HRPL header to the end of FIGHTERS, its frame count 0 and its tables empty (they come as table packets); `tablesAt` the
+  // offset of WEAPONS' count in it, so a reader can splice the tables in to make a file
+  frameBytes.reset();
+  const tablesAt = encoder.writeHeader(frameBytes, 0);
+  at = begin(out, OUT.header);
+  out.u32(tablesAt);
+  out.bytes(frameBytes.done());
+  end(out, at);
+  // frame 0: the world as made (what happened as it was made is shown with it)
+  const started = performance.now();
+  emitFrame();
+  status(0, false, started, 0, performance.now() - started);
+}
+
+/** A tick's command patch: its fields over the command (`detailShare: null` is undefined, as replayRecording reads a recording's). */
+function commandPatch(patch) {
+  if (!patch) return {};
+  const fields = structuredClone(patch);
+  if ('detailShare' in fields && fields.detailShare === null) fields.detailShare = undefined;
+  return fields;
+}
+
+/** The orders patched key by key, a whole value a key (simworker.js patchOrders). */
+function patchOrders(orders, patch) {
+  if (!patch) return;
+  for (const key of Object.keys(patch)) orders[key] = patch[key];
+}
+
+function tick(payload) {
+  if (!bout) throw new Error('livesim: a tick with no bout (start one first)');
+  const c = new Cursor(payload);
+  const dt = c.f64();
+  const speed = c.f64();
+  c.f64(); // realNow: the player's clock (LS4's keys, held and tapped, are timed by it); unused here
+  const flags = c.u8();
+  const json = c.left ? JSON.parse(textOf(c.rest())) : {};
+  const started = performance.now();
+  const { world, orders, recorder } = bout;
+  if (json.command) Object.assign(bout.command, commandPatch(json.command));
+  patchOrders(orders, json.orders);
+  for (const action of json.actions ?? []) {
+    recorder.action(action);
+    // (simworker.js: an action that throws is answered with its error and the tick goes on; its recording would throw there on replay)
+    try {
+      sim.applyAction(world, action, orders);
+    } catch (error) {
+      textPacket(out, OUT.error, `livesim: action ${JSON.stringify(action)}: ${error?.stack ?? error}`);
+    }
+    recorder.actionDone();
+  }
+  if (flags & TICK_FLAG.keyframe) bout.key = true;
+  bout.accumulator += Math.min(SIM_HOST.mostOwed, Math.max(0, dt * speed));
+  const due = Math.min(SIM_WORKER.mostSteps, Math.floor(bout.accumulator / sim.SIM_STEP));
+  let steps = 0;
+  let cut = false;
+  let simMs = 0;
+  let recMs = 0;
+  for (; steps < due; steps += 1) {
+    const before = performance.now();
+    recorder.step(bout.command);
+    sim.stepSim(world, bout.command, orders);
+    recorder.stepDone(world);
+    bout.accumulator -= sim.SIM_STEP;
+    const stepped = performance.now();
+    emitFrame();
+    simMs += stepped - before;
+    recMs += performance.now() - stepped;
+    // (simworker.js: past the budget the time left is dropped, so a fight that cannot keep up runs slower than real time)
+    if (performance.now() - started > SIM_WORKER.budgetMs) {
+      steps += 1;
+      cut = true;
+      bout.accumulator = Math.min(bout.accumulator, sim.SIM_STEP * 0.999);
+      break;
+    }
+  }
+  // (A battle decided as the page decides it after a tick: battleend.js, the verdict then the world's.)
+  if (!world.stage) judgeBattle(world);
+  status(steps, cut, started, simMs, recMs);
+}
+
+/** The world now as the bout's next frame: its new table entries, its events, the frame (a keyframe if one was asked for), its wounds. */
+function emitFrame() {
+  const { encoder, wounds, sent } = bout;
+  const frame = bout.frames;
+  const from = encoder.collect(frame);
+  frameBytes.reset();
+  const keyframe = encoder.writeFrame(frame, frameBytes, { key: bout.key });
+  bout.key = false;
+  const w = wounds.frame(frame);
+  // table entries first seen in this frame, before what uses them
+  for (; sent.kinds < encoder.kinds.length; sent.kinds += 1) tableEntry(TABLE.kind, sent.kinds, frame, () => out.str(encoder.kinds[sent.kinds]));
+  for (; sent.texts < encoder.texts.length; sent.texts += 1) tableEntry(TABLE.text, sent.texts, frame, () => out.str(encoder.texts[sent.texts]));
+  for (; sent.weapons < encoder.weapons.length; sent.weapons += 1) tableEntry(TABLE.weapon, sent.weapons, frame, () => writeWeaponEntry(out, encoder.weapons[sent.weapons]));
+  for (; sent.shields < encoder.shields.length; sent.shields += 1) tableEntry(TABLE.shield, sent.shields, frame, () => writeShieldEntry(out, encoder.shields[sent.shields]));
+  if (encoder.events.length > from) {
+    const at = begin(out, OUT.events);
+    out.u16(encoder.events.length - from);
+    for (let i = from; i < encoder.events.length; i += 1) writeEventRecord(out, encoder.events[i]);
+    writeImpacts(out, encoder.impacts.slice(from));
+    end(out, at);
+  }
+  let at = begin(out, OUT.frame);
+  out.u32(frame);
+  out.u8(keyframe ? FRAME_FLAG.keyframe : 0);
+  out.bytes(frameBytes.done());
+  end(out, at);
+  // wounds: what this frame changed (frame 0: everything, and each man's blood)
+  const changed = [];
+  w.lost.forEach((value, index) => { if (frame === 0 || !Object.is(value, bout.lost[index])) changed.push(index); });
+  if (frame === 0 || changed.length || w.events.length || w.pieces.length) {
+    at = begin(out, OUT.wounds);
+    out.u32(frame);
+    out.u8(frame === 0 ? WOUNDS_FLAG.start : 0);
+    if (frame === 0) {
+      out.u16(wounds.fighters.length);
+      for (const fighter of wounds.fighters) out.f64(fighter.ml);
+    }
+    out.u16(changed.length);
+    for (const index of changed) {
+      out.u16(index);
+      out.f64(w.lost[index]);
+      bout.lost[index] = w.lost[index];
+    }
+    out.u16(w.events.length);
+    for (const detail of w.events) writeWoundEvent(out, detail);
+    out.u16(w.pieces.length);
+    for (const { piece, row, fresh } of w.pieces) {
+      out.u8(fresh ? 1 : 0);
+      if (fresh) writePieceStatic(out, piece);
+      else out.u16(piece.id);
+      for (const value of row) out.f64(value);
+    }
+    end(out, at);
+  }
+  bout.frames += 1;
+}
+
+function tableEntry(table, index, frame, write) {
+  const at = begin(out, OUT.table);
+  out.u8(table);
+  out.u16(index);
+  out.u32(frame);
+  write();
+  end(out, at);
+}
+
+const f32 = (value) => (Number.isFinite(value) ? value : 0);
+
+/** The tick's status: the clock, the verdict, the HUD's numbers for every man. */
+function status(steps, cut, started, simMs, recMs) {
+  const { world, orders } = bout;
+  const verdict = world.verdict ?? null;
+  const at = begin(out, OUT.status);
+  out.u32(bout.frames);
+  out.u16(steps);
+  out.u8((cut ? STATUS_FLAG.cut : 0) | (verdict ? STATUS_FLAG.verdict : 0));
+  out.f32(bout.accumulator / sim.SIM_STEP);
+  out.f32(performance.now() - started);
+  out.f32(simMs);
+  out.f32(recMs);
+  out.f32(process.memoryUsage.rss() / 1048576);
+  out.f64(world.time ?? 0);
+  out.u32(hashWord(sim.worldHash(world)));
+  out.u8(!verdict ? WINNER.none : verdict.winner === 'red' ? WINNER.red : verdict.winner === 'blue' ? WINNER.blue : WINNER.draw);
+  out.str(verdict?.how ?? '');
+  out.f64(verdict?.since ?? 0);
+  out.i16(orders.lock ?? -1);
+  out.u16(world.fighters.length);
+  const capacityOf = (fighter) => concussionCapacity(fighter);
+  for (const fighter of world.fighters) {
+    out.u8(STATES[fighter.state] ?? 2);
+    out.u8((fighter.player ? MAN_FLAG.player : 0) | (fighter.panicked ? MAN_FLAG.panicked : 0) | (fighter.dazed > 0 ? MAN_FLAG.dazed : 0) | (fighter.stagger > 0 ? MAN_FLAG.reeling : 0) | (bleedingFast(fighter) ? MAN_FLAG.bleedingFast : 0));
+    out.u8(Math.min(255, fighter.knockdowns ?? 0));
+    out.f32(f32(1 - hurtShare(fighter)));
+    out.f32(f32(1 - hurtDueShare(fighter)));
+    out.f32(f32(fighter.stamina));
+    out.f32(f32(fighter.concussion / capacityOf(fighter)));
+    out.f32(f32((fighter.bloodLost ?? 0) / collapseAt()));
+    out.f32(f32(fighter.fear ?? 0));
+    out.f32(f32(fighter.adrenaline ?? 0));
+    out.f32(f32(fighter.aiConfidence ?? 0));
+    out.f32(f32(fighter.stats?.lastHandSpeed ?? 0));
+  }
+  end(out, at);
+}
+
+/** The bout ended: its recording (sim.js createRecorder's, as JSON: what replayRecording fights again). */
+function finish() {
+  const done = bout;
+  bout = null;
+  textPacket(out, OUT.recording, JSON.stringify(done.recorder.finish(done.world)));
+}
+
+// ---- The loop ---------------------------------------------------------------------------------------------------------------------
+
+function onPacket(kind, payload) {
+  try {
+    if (kind === IN.start) start(JSON.parse(textOf(payload)));
+    else if (kind === IN.tick) tick(payload);
+    else if (kind === IN.stop) { if (bout) finish(); }
+    else throw new Error(`livesim: no packet kind 0x${kind.toString(16)}`);
+  } catch (error) {
+    // (A bout that threw is not stepped again: its recording goes out with the error, as far as it got.)
+    textPacket(out, OUT.error, String(error?.stack ?? error));
+    if (bout && kind !== IN.stop) {
+      try { finish(); } catch { bout = null; }
+    }
+  }
+  flush();
+}
+
+{
+  const at = begin(out, OUT.hello);
+  out.u16(PROTOCOL_VERSION);
+  out.u16(HRPL_VERSION);
+  out.f64(loadMs);
+  out.str(process.versions.node);
+  out.str(process.versions.v8);
+  end(out, at);
+  flush();
+}
+
+const reader = packetReader(onPacket);
+process.stdin.on('data', (chunk) => reader.push(chunk));
+// Unity gone (stdin's end: it closed the pipe, quit or died): exit, letting what is written drain first.
+process.stdin.on('end', () => {
+  setTimeout(() => process.exit(0), 2000).unref();
+});
+process.stdin.resume();
+

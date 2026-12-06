@@ -33,132 +33,20 @@
 //     shows it), u32 frames, then for each frame f64 x[3], f64 q[4] (x y z w)
 // Every number is the JS's own double, in the JS's axes.
 
+// The log and its writing are hrpl.mjs's (slice LS1: woundLog, woundDetail; the live sidecar sends the same records frame by frame); this
+// file is the run of each fight, the gzip, the reader and the command line.
+
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
+import { STEP_HZ, woundLog, WOUNDS_MAGIC, WOUNDS_VERSION } from './hrpl.mjs';
 
-export const WOUNDS_MAGIC = 'WNDS';
-export const WOUNDS_VERSION = 1;
-/** The events whose numbers are kept (consumeEvents reads them for blood and marks). */
-export const WOUND_EVENTS = new Set(['landed', 'blocked', 'bladeBlock', 'severed']);
-export const WOUND_FLAG = { weapon: 1, bleeds: 2, severed: 4, haft: 8, bone: 16, deepCut: 32, trunk: 64 };
+export { woundDetail, woundLog, WOUND_EVENTS, WOUND_FLAG, WOUNDS_MAGIC, WOUNDS_VERSION } from './hrpl.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
 export const WOUNDS_DIR = join(ROOT, 'unity', 'Assets', 'Hacs', 'Viewer', 'Showcase', 'Fx', 'Blood', 'Wounds');
-const STEP_HZ = 60;
-
-const num = (value) => (typeof value === 'number' ? value : NaN);
-
-/** The numbers of one event of WOUND_EVENTS (null for another), its frame and its men as the replay keeps them (replay.mjs collect). */
-export function woundDetail(event, frame) {
-  if (!WOUND_EVENTS.has(event.kind)) return null;
-  const effects = event.effects ?? [];
-  const severed = event.kind === 'severed';
-  let flags = 0;
-  if (event.weapon) flags |= WOUND_FLAG.weapon;
-  if (event.bleeds) flags |= WOUND_FLAG.bleeds;
-  if (event.severed && !severed) flags |= WOUND_FLAG.severed;
-  if (event.haft) flags |= WOUND_FLAG.haft;
-  if (event.lodged?.bone || effects.includes('the bone cut into')) flags |= WOUND_FLAG.bone;
-  if (effects.includes('deep cut')) flags |= WOUND_FLAG.deepCut;
-  if (severed && event.trunk) flags |= WOUND_FLAG.trunk;
-  const vector = (v) => (Array.isArray(v) && v.length === 3 ? v.map(Number) : null);
-  return {
-    frame,
-    kind: event.kind,
-    a: severed ? event.fighter ?? -1 : event.attacker ?? event.fighter ?? -1,
-    b: severed ? -1 : event.defender ?? event.other ?? -1,
-    point: vector(event.point) ?? [0, 0, 0],
-    flags,
-    target: severed ? '' : String(event.target ?? ''),
-    numbers: [event.cut, event.pierce, event.energy, event.harm, event.impulse, event.speed, event.edgeShare].map(num),
-    normal: vector(event.normal),
-    edge: vector(event.edge),
-    travel: vector(event.travel),
-    joint: severed ? String(event.joint ?? '') : '',
-    side: severed ? String(event.side ?? '') : '',
-    debris: severed && typeof event.debris === 'number' ? event.debris : 65535,
-  };
-}
-
-/** The log of a run: frame(frame) after each frame's steps (frame 0: the world as made). */
-export function woundLog(world, bloodMl) {
-  const fighters = world.fighters.map((fighter) => ({ ml: bloodMl(fighter), lost: [] }));
-  const events = [];
-  const pieces = new Map();
-  let seen = 0;
-  return {
-    frames: 0,
-    frame(frame) {
-      for (; seen < world.events.length; seen += 1) {
-        const detail = woundDetail(world.events[seen], frame);
-        if (detail) events.push(detail);
-      }
-      world.fighters.forEach((fighter, index) => fighters[index].lost.push(fighter.bloodLost ?? 0));
-      for (const debris of world.debris ?? []) {
-        if (debris.kind !== 'piece') continue;
-        let piece = pieces.get(debris.id);
-        if (!piece) pieces.set(debris.id, (piece = { id: debris.id, owner: debris.owner ?? 0, joint: debris.joint ?? '', side: debris.side ?? '', radius: debris.radius, cut: debris.cut.slice(), first: frame, at: [] }));
-        piece.at.push([...debris.x, ...debris.q]);
-      }
-      this.frames = frame + 1;
-    },
-    bytes(key) {
-      const parts = [];
-      const b = (n, write) => { const buffer = Buffer.alloc(n); write(buffer); parts.push(buffer); };
-      const u8 = (v) => b(1, (x) => x.writeUInt8(v));
-      const u16 = (v) => b(2, (x) => x.writeUInt16LE(v));
-      const i16 = (v) => b(2, (x) => x.writeInt16LE(v));
-      const u32 = (v) => b(4, (x) => x.writeUInt32LE(v >>> 0));
-      const f64 = (v) => b(8, (x) => x.writeDoubleLE(v));
-      const str = (s) => { const bytes = Buffer.from(String(s), 'utf8').subarray(0, 255); u8(bytes.length); parts.push(bytes); };
-      parts.push(Buffer.from(WOUNDS_MAGIC, 'latin1'));
-      u16(WOUNDS_VERSION);
-      str(key);
-      u32(this.frames);
-      u16(fighters.length);
-      for (const fighter of fighters) {
-        f64(fighter.ml);
-        const bleeds = fighter.lost.some((value) => value !== 0);
-        u8(bleeds ? 1 : 0);
-        if (bleeds) for (const value of fighter.lost) f64(value);
-      }
-      u32(events.length);
-      for (const d of events) {
-        u32(d.frame);
-        str(d.kind);
-        i16(d.a);
-        i16(d.b);
-        for (const value of d.point) f64(value);
-        u8(d.flags);
-        str(d.target);
-        for (const value of d.numbers) f64(value);
-        u8((d.normal ? 1 : 0) | (d.edge ? 2 : 0) | (d.travel ? 4 : 0));
-        for (const v of [d.normal, d.edge, d.travel]) if (v) for (const value of v) f64(value);
-        if (d.kind === 'severed') {
-          str(d.joint);
-          str(d.side);
-          u16(d.debris);
-        }
-      }
-      u16(pieces.size);
-      for (const piece of pieces.values()) {
-        u16(piece.id);
-        u16(piece.owner);
-        str(piece.joint);
-        str(piece.side);
-        f64(piece.radius);
-        for (const value of piece.cut) f64(value);
-        u32(piece.first);
-        u32(piece.at.length);
-        for (const row of piece.at) for (const value of row) f64(value);
-      }
-      return gzipSync(Buffer.concat(parts), { level: 9 });
-    },
-  };
-}
 
 /** A wounds file read back (for the golden tool): as written. */
 export function readWounds(file) {
@@ -213,7 +101,7 @@ export function woundsOf(S, bloodMl, spec, key) {
     S.step(world, 1 / STEP_HZ);
     log.frame(frame);
   }
-  return log.bytes(key);
+  return gzipSync(log.raw(key), { level: 9 });
 }
 
 async function main() {
