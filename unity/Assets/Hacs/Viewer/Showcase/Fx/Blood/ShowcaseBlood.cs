@@ -55,7 +55,9 @@ namespace Hacs.Viewer.Showcase.Blood
             o.transform.SetParent(parent, false);
             _root = o.transform;
             // (the bench's "without": -noBlood on the command line)
-            On = Array.IndexOf(Environment.GetCommandLineArgs(), "-noBlood") < 0;
+            // (a player build (slice LS7) has the blood off unless -blood is given: its decal projectors draw magenta there, the decal shader's variants being stripped from the build; the editor is unchanged)
+            string[] args = Environment.GetCommandLineArgs();
+            On = Array.IndexOf(args, "-noBlood") < 0 && (Application.isEditor || Array.IndexOf(args, "-blood") >= 0);
             _log = Array.IndexOf(Environment.GetCommandLineArgs(), "-bloodLog") >= 0;
         }
 

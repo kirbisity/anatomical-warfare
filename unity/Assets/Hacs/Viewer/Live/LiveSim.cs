@@ -30,20 +30,33 @@ namespace Hacs.Viewer
         public const byte Start = 0x01, TickKind = 0x02, Stop = 0x03;
         public const int ProtocolVersion = 1;
 
-        /// <summary>The Node to run: HACS_NODE if set, else the pinned install, else node on the PATH.</summary>
+        /// <summary>Where a player build carries the sidecar (slice LS7): StreamingAssets/sidecar holds node.exe and the sidecar's scripts with what they import (src/, Tools/). The editor has none, so it keeps the project's own.</summary>
+        public static string BundleDir => Path.Combine(Application.streamingAssetsPath, "sidecar");
+
+        /// <summary>The Node to run: HACS_NODE if set, else the player's own (StreamingAssets/sidecar/node.exe), else the pinned install, else node on the PATH.</summary>
         public static string NodePath
         {
             get
             {
                 string given = Environment.GetEnvironmentVariable("HACS_NODE");
                 if (!string.IsNullOrEmpty(given)) return given;
+                string bundled = Path.Combine(BundleDir, "node.exe");
+                if (File.Exists(bundled)) return bundled;
                 const string pinned = "C:/Program Files/nodejs/node.exe";
                 return File.Exists(pinned) ? pinned : "node";
             }
         }
 
-        /// <summary>The sidecar's script (the project's Tools~/live/livesim.mjs).</summary>
-        public static string ScriptPath => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Tools~", "live", "livesim.mjs"));
+        /// <summary>The sidecar's script: the player's copy (StreamingAssets/sidecar/unity/Tools/live; the build drops the ~ a folder of Assets cannot carry), else the project's Tools~/live/livesim.mjs.</summary>
+        public static string ScriptPath
+        {
+            get
+            {
+                string bundled = Path.Combine(BundleDir, "unity", "Tools", "live", "livesim.mjs");
+                if (File.Exists(bundled)) return Path.GetFullPath(bundled);
+                return Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Tools~", "live", "livesim.mjs"));
+            }
+        }
 
         private readonly Process _process;
         private readonly Stream _stdin;

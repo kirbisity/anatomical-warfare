@@ -1,0 +1,334 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using Hacs.Viewer;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEngine.Rendering;
+using UnityEngine;
+
+namespace Hacs.Viewer.Showcase.Editor
+{
+    /// <summary>
+    /// The Windows player (slice LS7): the menu scene, then the showcase scene, as a Windows x64 Mono player the user starts by double-clicking its exe, with no
+    /// Unity editor and no Node install. Run it from the menu (Hacs / Build Windows player) or in batch mode:
+    /// <c>Unity.exe -batchmode -quit -projectPath unity -executeMethod Hacs.Viewer.Showcase.Editor.PlayerBuild.BuildWindows -logFile ...</c>
+    /// (-hacsOut &lt;dir&gt; to build elsewhere). The default output is C:\Users\zyn_z\workspace\hacs-builds\windows, outside the repo.
+    /// IL2CPP is used only if its Windows module is installed in the editor (this one has Mono only), otherwise the player is Mono.
+    /// After the player is built the sidecar is put beside its data (StreamingAssets/sidecar: the install's node.exe, its licence, the sidecar's scripts
+    /// and every file of src/ and tools/ they import, as listed in Tools~/build/sidecar-files.txt plus all of src's .js: the "~" of Tools~ cannot be a folder of
+    /// Assets, so it is copied as Tools), and the third-party notes are written next to the exe.
+    /// </summary>
+    public static class PlayerBuild
+    {
+        public const string DefaultOut = @"C:\Users\zyn_z\workspace\hacs-builds\windows";
+        public const string ExeName = "HACS.exe";
+        private static readonly string[] Scenes = { "Assets/Hacs/Menu/Scenes/Menu.unity", "Assets/Hacs/Viewer/Showcase/Showcase.unity" };
+
+        private static string Repo => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+        private static string Unity => Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+
+        [MenuItem("Hacs/Build Windows player")]
+        public static void BuildFromMenu() => Build(DefaultOut);
+
+        /// <summary>-executeMethod: exits non-zero on failure.</summary>
+        public static void BuildWindows()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            int at = Array.IndexOf(args, "-hacsOut");
+            string output = at >= 0 && at + 1 < args.Length ? args[at + 1] : DefaultOut;
+            try { Build(output); }
+            catch (Exception e)
+            {
+                Debug.LogError("[build] failed: " + e);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        /// <summary>Is the IL2CPP module of the Windows player installed?</summary>
+        public static bool Il2CppInstalled()
+        {
+            string variations = Path.Combine(EditorApplication.applicationContentsPath, "PlaybackEngines", "windowsstandalonesupport", "Variations");
+            if (!Directory.Exists(variations)) return false;
+            foreach (string dir in Directory.GetDirectories(variations)) if (Path.GetFileName(dir).Contains("il2cpp")) return true;
+            return false;
+        }
+
+        public static void Build(string output)
+        {
+            output = Path.GetFullPath(output);
+            string repo = Repo;
+            if (output.StartsWith(repo, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("the build goes outside the repo: " + output);
+            Directory.CreateDirectory(output);
+            string exe = Path.Combine(output, ExeName);
+
+            // the settings the player needs, put back after (ProjectSettings stays as the repo has it)
+            NamedBuildTarget target = NamedBuildTarget.Standalone;
+            ScriptingImplementation backend = PlayerSettings.GetScriptingBackend(target);
+            FullScreenMode fullScreen = PlayerSettings.fullScreenMode;
+            int width = PlayerSettings.defaultScreenWidth, height = PlayerSettings.defaultScreenHeight;
+            bool resizable = PlayerSettings.resizableWindow, background = PlayerSettings.runInBackground;
+            bool il2cpp = Il2CppInstalled();
+            string tables = PolyHavenTables;
+            RenderPipelineAsset pipelineBefore = GraphicsSettings.defaultRenderPipeline;
+            List<UnityEngine.Object> shadersBefore = AlwaysIncluded();
+            try
+            {
+                // (the build refuses quality levels and a default pipeline of different kinds: the showcase level's URP is the default of the player, as the Showcase scene's own level sets it)
+                GraphicsSettings.defaultRenderPipeline = AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>(ShowcaseBuilder.PipelinePath);
+                MakeTables(tables);
+                MakeKeep(KeepAsset);
+                IncludeShaders();
+                PlayerSettings.SetScriptingBackend(target, il2cpp ? ScriptingImplementation.IL2CPP : ScriptingImplementation.Mono2x);
+                PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+                PlayerSettings.defaultScreenWidth = 1600;
+                PlayerSettings.defaultScreenHeight = 900;
+                PlayerSettings.resizableWindow = true;
+                PlayerSettings.runInBackground = true;
+                var options = new BuildPlayerOptions
+                {
+                    scenes = Scenes,
+                    locationPathName = exe,
+                    target = BuildTarget.StandaloneWindows64,
+                    options = BuildOptions.None,
+                };
+                BuildReport report = BuildPipeline.BuildPlayer(options);
+                if (report.summary.result != BuildResult.Succeeded) throw new InvalidOperationException("the player build " + report.summary.result + ": " + report.summary.totalErrors + " errors");
+                Debug.Log("[build] player built: " + exe + " (" + (il2cpp ? "IL2CPP" : "Mono") + ", " + report.summary.totalSize / 1048576 + " MB, " + report.summary.totalTime.TotalSeconds.ToString("F0") + " s)");
+            }
+            finally
+            {
+                AssetDatabase.DeleteAsset(tables);
+                AssetDatabase.DeleteAsset(KeepAsset);
+                AssetDatabase.DeleteAsset("Assets/Hacs/Player/Resources");
+                GraphicsSettings.defaultRenderPipeline = pipelineBefore;
+                RestoreShaders(shadersBefore);
+                PlayerSettings.SetScriptingBackend(target, backend);
+                PlayerSettings.fullScreenMode = fullScreen;
+                PlayerSettings.defaultScreenWidth = width;
+                PlayerSettings.defaultScreenHeight = height;
+                PlayerSettings.resizableWindow = resizable;
+                PlayerSettings.runInBackground = background;
+            }
+
+            string data = Path.Combine(output, Path.GetFileNameWithoutExtension(ExeName) + "_Data");
+            string sidecar = Path.Combine(data, "StreamingAssets", "sidecar");
+            PutSidecar(repo, sidecar);
+            PutData(repo, data);
+            PutNotes(repo, output, il2cpp);
+            Debug.Log("[build] done: " + exe);
+        }
+
+        // ---- what the editor finds by its project path and a player has not
+
+        private const string PolyHavenTables = "Assets/Hacs/Player/Resources/" + PolyHavenTable.ResourcesFolder;
+
+        /// <summary>One <see cref="PolyHavenTable"/> per Poly Haven folder, under Resources, from the same loader the editor's looks use (the importer's settings put right as it does).</summary>
+        private static void MakeTables(string folder)
+        {
+            if (AssetDatabase.IsValidFolder(folder)) AssetDatabase.DeleteAsset(folder);
+            Directory.CreateDirectory(Path.Combine(Unity, folder));
+            AssetDatabase.Refresh();
+            int objects = 0, folders = 0;
+            foreach (string dir in Directory.GetDirectories(Path.Combine(Unity, ShowcaseForest.Root.TrimEnd('/'))))
+            {
+                string id = Path.GetFileName(dir);
+                var paths = new List<string>();
+                var found = new List<UnityEngine.Object>();
+                foreach (string file in Directory.GetFiles(dir))
+                {
+                    if (file.EndsWith(".meta", StringComparison.Ordinal)) continue;
+                    string path = ShowcaseForest.Root + id + "/" + Path.GetFileName(file);
+                    Type type = AssetDatabase.GetMainAssetTypeAtPath(path);
+                    if (type == null) continue;
+                    UnityEngine.Object asset = LiveLook.LoadAsset(path, type);
+                    if (asset == null) continue;
+                    paths.Add(path);
+                    found.Add(asset);
+                }
+                if (paths.Count == 0) continue;
+                var table = ScriptableObject.CreateInstance<PolyHavenTable>();
+                table.Paths = paths.ToArray();
+                table.Objects = found.ToArray();
+                AssetDatabase.CreateAsset(table, folder + "/" + id + ".asset");
+                objects += paths.Count;
+                folders++;
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("[build] Poly Haven tables: " + objects + " assets in " + folders + " folders");
+        }
+
+        private const string KeepAsset = "Assets/Hacs/Player/Resources/" + VariantKeep.ResourcesName + ".asset";
+
+        /// <summary>Materials with the shader keywords the code turns on at run time, held in a <see cref="VariantKeep"/> so that the build keeps their variants.</summary>
+        private static void MakeKeep(string path)
+        {
+            var keep = ScriptableObject.CreateInstance<VariantKeep>();
+            AssetDatabase.CreateAsset(keep, path);
+            var made = new List<Material>();
+            void Add(string shaderName, bool instancing, params string[] keywords)
+            {
+                Shader shader = Shader.Find(shaderName);
+                if (shader == null) { Debug.LogWarning("[build] variant keep: no shader " + shaderName); return; }
+                var m = new Material(shader) { name = shaderName + " [" + string.Join(" ", keywords) + "]" + (instancing ? " instanced" : ""), enableInstancing = instancing };
+                foreach (string keyword in keywords) m.EnableKeyword(keyword);
+                AssetDatabase.AddObjectToAsset(m, keep);
+                made.Add(m);
+            }
+            const string particles = "Universal Render Pipeline/Particles/Unlit", lit = "Universal Render Pipeline/Lit";
+            foreach (bool instanced in new[] { false, true })
+            {
+                Add(particles, instanced, "_SURFACE_TYPE_TRANSPARENT");
+                Add(particles, instanced, "_SURFACE_TYPE_TRANSPARENT", "_BLENDMODE_ADD");
+                Add(lit, instanced);
+                Add(lit, instanced, "_NORMALMAP");
+                Add(lit, instanced, "_OCCLUSIONMAP");
+                Add(lit, instanced, "_NORMALMAP", "_OCCLUSIONMAP");
+                Add(lit, instanced, "_METALLICSPECGLOSSMAP", "_NORMALMAP");
+                Add("Hacs/Showcase/Leaf", instanced, "_GLOW");
+                Add("Hacs/Showcase/Leaf", instanced);
+            }
+            Add("Shader Graphs/BloodDecal", true);
+            Add("Shader Graphs/BloodDecal", false);
+            keep.Materials = made.ToArray();
+            EditorUtility.SetDirty(keep);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[build] variant keep: " + made.Count + " materials");
+        }
+
+        // The shaders the code finds by name (Shader.Find) would be left out of the player when no material in a scene holds them.
+        private static readonly string[] FoundByName =
+        {
+            "Universal Render Pipeline/Lit", "Universal Render Pipeline/Unlit", "Universal Render Pipeline/Particles/Unlit", "Universal Render Pipeline/Simple Lit",
+            "Skybox/Panoramic", "Skybox/Procedural", "Shader Graphs/BloodDecal", "Hidden/Universal Render Pipeline/Blit", "Sprites/Default", "UI/Default",
+        };
+
+        private static List<UnityEngine.Object> AlwaysIncluded()
+        {
+            var list = new List<UnityEngine.Object>();
+            SerializedProperty array = new SerializedObject(GraphicsSettingsObject()).FindProperty("m_AlwaysIncludedShaders");
+            for (int i = 0; i < array.arraySize; i++) list.Add(array.GetArrayElementAtIndex(i).objectReferenceValue);
+            return list;
+        }
+
+        private static UnityEngine.Object GraphicsSettingsObject()
+        {
+            UnityEngine.Object[] all = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset");
+            if (all.Length == 0) throw new InvalidOperationException("ProjectSettings/GraphicsSettings.asset did not load");
+            return all[0];
+        }
+
+        private static void IncludeShaders()
+        {
+            var graphics = new SerializedObject(GraphicsSettingsObject());
+            SerializedProperty array = graphics.FindProperty("m_AlwaysIncludedShaders");
+            var have = new HashSet<UnityEngine.Object>();
+            for (int i = 0; i < array.arraySize; i++) have.Add(array.GetArrayElementAtIndex(i).objectReferenceValue);
+            var add = new List<Shader>();
+            foreach (string guid in AssetDatabase.FindAssets("t:Shader", new[] { "Assets/Hacs" }))
+            {
+                var shader = AssetDatabase.LoadAssetAtPath<Shader>(AssetDatabase.GUIDToAssetPath(guid));
+                if (shader != null && !shader.name.StartsWith("Hidden/", StringComparison.Ordinal)) add.Add(shader);
+            }
+            foreach (string name in FoundByName) { Shader shader = Shader.Find(name); if (shader != null) add.Add(shader); else Debug.LogWarning("[build] no shader " + name + " to include"); }
+            foreach (Shader shader in add)
+            {
+                if (have.Contains(shader)) continue;
+                array.arraySize++;
+                array.GetArrayElementAtIndex(array.arraySize - 1).objectReferenceValue = shader;
+                have.Add(shader);
+            }
+            graphics.ApplyModifiedPropertiesWithoutUndo();
+            Debug.Log("[build] shaders always included: " + array.arraySize);
+        }
+
+        private static void RestoreShaders(List<UnityEngine.Object> before)
+        {
+            var graphics = new SerializedObject(GraphicsSettingsObject());
+            SerializedProperty array = graphics.FindProperty("m_AlwaysIncludedShaders");
+            array.arraySize = before.Count;
+            for (int i = 0; i < before.Count; i++) array.GetArrayElementAtIndex(i).objectReferenceValue = before[i];
+            graphics.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>The files the code reads from the data folder (Application.dataPath/Hacs/...), where the editor has them as project files: the sim's tables, the kept looks, the asset manifest.</summary>
+        private static void PutData(string repo, string data)
+        {
+            int count = 0;
+            foreach (string relative in new[] { "Hacs/Sim/Data", "Hacs/Viewer/Showcase/Looks", "Hacs/GameAssets" })
+            {
+                foreach (string file in Directory.GetFiles(Path.Combine(repo, "unity", "Assets", relative), "*.json"))
+                {
+                    Copy(file, Path.Combine(data, relative, Path.GetFileName(file)));
+                    count++;
+                }
+            }
+            Debug.Log("[build] data files: " + count + " in " + data);
+        }
+
+        private static void Copy(string from, string to)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(to));
+            File.Copy(from, to, true);
+        }
+
+        /// <summary>node.exe, its licence, the sidecar's scripts and what they import, under <paramref name="sidecar"/> (Tools~ becomes Tools).</summary>
+        public static int PutSidecar(string repo, string sidecar)
+        {
+            string node = Environment.GetEnvironmentVariable("HACS_NODE");
+            if (string.IsNullOrEmpty(node) || !File.Exists(node)) node = @"C:\Program Files\nodejs\node.exe";
+            if (!File.Exists(node)) throw new FileNotFoundException("no node.exe to ship (install Node 22, or set HACS_NODE)", node);
+            if (Directory.Exists(sidecar)) Directory.Delete(sidecar, true);
+            Directory.CreateDirectory(sidecar);
+            Copy(node, Path.Combine(sidecar, "node.exe"));
+            Copy(Path.Combine(repo, "unity", "Tools~", "build", "NODE-LICENSE.txt"), Path.Combine(sidecar, "NODE-LICENSE.txt"));
+            Copy(Path.Combine(repo, "package.json"), Path.Combine(sidecar, "package.json"));
+            int count = 0;
+            foreach (string file in Directory.GetFiles(Path.Combine(repo, "src"), "*.js", SearchOption.AllDirectories))
+            {
+                Copy(file, Path.Combine(sidecar, Path.GetRelativePath(repo, file)));
+                count++;
+            }
+            foreach (string line in File.ReadAllLines(Path.Combine(repo, "unity", "Tools~", "build", "sidecar-files.txt")))
+            {
+                string relative = line.Trim();
+                if (relative.Length == 0) continue;
+                Copy(Path.Combine(repo, relative), Path.Combine(sidecar, relative.Replace("unity/Tools~/", "unity/Tools/")));
+                count++;
+            }
+            Debug.Log("[build] sidecar: node.exe and " + count + " files in " + sidecar);
+            return count;
+        }
+
+        private static void PutNotes(string repo, string output, bool il2cpp)
+        {
+            string polyHaven = File.ReadAllText(Path.Combine(repo, "unity", "THIRD-PARTY.md"));
+            var text = new StringBuilder();
+            text.AppendLine("HACS - third-party notes");
+            text.AppendLine("========================");
+            text.AppendLine();
+            text.AppendLine("Node.js (MIT licence; V8 BSD-3-Clause and the other notices Node's licence lists)");
+            text.AppendLine("--------------------------------------------------------------------------------");
+            text.AppendLine("The simulation runs in a Node.js 22 process this game starts and closes itself: HACS_Data/StreamingAssets/sidecar/node.exe,");
+            text.AppendLine("unmodified, from the official Windows build (https://nodejs.org). Node's own licence, with the licences of everything it carries,");
+            text.AppendLine("is NODE-LICENSE.txt beside this file (and in that folder).");
+            text.AppendLine();
+            text.AppendLine("Poly Haven assets (CC0 1.0, public domain: no credit is required, given here for the record)");
+            text.AppendLine("--------------------------------------------------------------------------------------------");
+            text.AppendLine("The forest's trees, plants, rocks and ground, and the Colosseum's sand, stone and sky, are from Poly Haven (https://polyhaven.com),");
+            text.AppendLine("made by its artists and released under CC0. The list follows, as the project keeps it.");
+            text.AppendLine();
+            text.AppendLine(polyHaven);
+            text.AppendLine();
+            text.AppendLine("Unity");
+            text.AppendLine("-----");
+            text.AppendLine("The player is made with Unity " + Application.unityVersion + " (" + (il2cpp ? "IL2CPP" : "Mono") + " scripting) and its Universal Render Pipeline and Input System packages, under the Unity licence terms of the build's maker.");
+            File.WriteAllText(Path.Combine(output, "THIRD-PARTY.txt"), text.ToString());
+            Copy(Path.Combine(repo, "unity", "Tools~", "build", "NODE-LICENSE.txt"), Path.Combine(output, "NODE-LICENSE.txt"));
+            string readme = Path.Combine(repo, "unity", "Tools~", "build", "README-PLAYER.txt");
+            if (File.Exists(readme)) Copy(readme, Path.Combine(output, "README.txt"));
+        }
+    }
+}
