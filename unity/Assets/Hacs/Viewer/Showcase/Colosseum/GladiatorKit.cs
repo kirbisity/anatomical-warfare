@@ -21,10 +21,10 @@ namespace Hacs.Viewer.Showcase.Colosseum
         public float Front = 1f, Side = 1f;
         /// <summary>The head bone's front against the other bones' (the rig's head looks down its own -z).</summary>
         public float HeadFront = -1f;
-        /// <summary>The cloth wrapped under the skirt (the page's loincloth is shorts under a short skirt: loftbody.js): how far down each thigh it reaches (of the thigh) and how
+        /// <summary>The cloth wrapped under the skirt (the page's loincloth is shorts under a short skirt: loftbody.js; the viewer's lofted dress draws it now, LC1, so 0 here: off): how far down each thigh it reaches (of the thigh) and how
         /// far it stands off the leg; and the murmillo's shoulder strap: its width (m), the shoulder it hangs from (1 or -1), its height over the chest bone and its rise (of the trunk),
         /// its half width and depth (of the shoulders' half span and the trunk's radius).</summary>
-        public float Briefs = 0.3f, BriefsOut = 1.12f;
+        public float Briefs = 0f, BriefsOut = 1.12f;
         public float Strap = 0.05f, StrapSide = -1f, StrapAt = -0.12f, StrapRise = 0.36f, StrapWide = 0.8f, StrapDeep = 1.08f;
         /// <summary>The scutum's face (KitPaint.Scutum; the page's arenaview.js paintShield): the field's red, the gilt, the wood under worn paint, the sand's dust on its foot; how worn,
         /// how dusty, how smooth the paint and the gilt, the gilt's relief; the shield's own measures (the page's SHIELDS.scutum: its arc's width, height and curve, m) and the boss.</summary>
