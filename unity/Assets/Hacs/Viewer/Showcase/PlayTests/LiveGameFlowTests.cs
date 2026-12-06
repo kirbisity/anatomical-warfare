@@ -119,6 +119,16 @@ namespace Hacs.Viewer.Showcase.PlayTests
             LiveJsFrames first = live.Shown;
             Assert.IsFalse(hud.LegendOpen, "the key legend is folded");
 
+            // (LC2: the live Colosseum is the showcase's Colosseum: its look, its kept values, its tan, its awning's light)
+            ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
+            yield return Until(() => Shader.GetGlobalVector("_HacsTan") != Vector4.zero, 10, "the Colosseum's tan on the men's skin");
+            Assert.AreEqual(ShowcaseLooks.Dust, director.Look, "the dust look, as the showcase's replay of the duel");
+            Assert.IsNotNull(director.Colosseum, "the amphitheatre stands");
+            Assert.AreEqual((Vector4)director.ColosseumLook.Kit.Tan, Shader.GetGlobalVector("_HacsTan"), "the tan global is the kept look's");
+            Assert.Greater(director.ColosseumLook.Kit.Tan.a, 0f);
+            Assert.IsNotNull(RenderSettings.sun.cookie, "the velarium's cookie is on the sun (the shafts)");
+            Assert.AreEqual(ShowcaseDirector.TuningFileFor("colosseum"), director.TunedFile, "the place's kept look file is the one read");
+
             yield return ToBanner(live, "the first bout's banner");
             string text = live.Shown.Banner.text;
             StringAssert.Contains(" wins", text, "the banner says who won and how (the page's words, e.g. Killed - Murmillo wins)");
@@ -151,6 +161,10 @@ namespace Hacs.Viewer.Showcase.PlayTests
             live.Script = LiveKeyScript.KnightCloses();
             Assert.IsTrue(live.Played, "the knight is played");
             Assert.IsFalse(hud.LegendOpen, "the key legend is folded at the start");
+            ShowcaseDirector wood = Object.FindAnyObjectByType<ShowcaseDirector>();
+            Assert.AreEqual(ShowcaseLooks.Mist, wood.Look, "the forest keeps its mist look");
+            Assert.IsNull(wood.Colosseum, "and no amphitheatre");
+            Assert.AreEqual(Vector4.zero, Shader.GetGlobalVector("_HacsTan"), "no tan in the wood");
 
             yield return Until(() => live.Failure != null || live.Shown.Status.Time > 9.0, 120, "nine seconds of the played bout");
             Assert.IsNull(live.Failure);

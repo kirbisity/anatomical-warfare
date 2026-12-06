@@ -257,9 +257,9 @@ namespace Hacs.Viewer.Showcase.Editor
                 }
                 else
                 {
-                    var replay = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Hacs/Viewer/Replays/duel-sengoku.bytes") ?? throw new FileNotFoundException("no replay duel-sengoku");
+                    var replay = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Hacs/Viewer/Replays/" + _ask.duel + ".bytes") ?? throw new FileNotFoundException("no replay duel-sengoku");
                     _viewer.Open(RecordedJsFrames.FromBytes(replay.bytes));
-                    _director.SetLook(ShowcaseLooks.ForPlace(_viewer.Source.Arena.Place));
+                    _director.SetLook(ShowcaseLooks.For(_viewer.Source));
                     // (the live watch's cameras, for a like-for-like bench: the causal shots by the fight's clock)
                     _director.SetShot(ShowcaseDirector.LiveShots[0]);
                 }

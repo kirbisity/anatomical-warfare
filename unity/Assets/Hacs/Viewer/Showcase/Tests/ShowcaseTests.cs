@@ -88,5 +88,21 @@ namespace Hacs.Viewer.Showcase.Tests
                     Assert.AreNotEqual(x.SunElevation, y.SunElevation);
                 }
         }
+
+        [Test]
+        public void TheLookOfAFightIsReadFromItsPlaceOrItsKeyAsTheReplayAndTheLiveWatchBothDo()
+        {
+            // (the Colosseum's record names no place: only its key says it is the Colosseum's, and ShowcaseLooks.For is the one way both the replay and a live bout are given
+            // the look: reading Arena.Place alone left the live duel in golden hour, the amphitheatre standing in the wrong grade, tan and light)
+            RecordedJsFrames Replay(string name) => RecordedJsFrames.FromBytes(AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Hacs/Viewer/Replays/" + name + ".bytes").bytes);
+            RecordedJsFrames colosseum = Replay("duel-colosseum");
+            Assert.AreEqual("colosseum", ShowcaseLooks.PlaceOf(colosseum));
+            Assert.AreEqual(ShowcaseLooks.Dust, ShowcaseLooks.For(colosseum), "the Colosseum's duel is given the dust look");
+            Assert.AreEqual(ShowcaseLooks.Mist, ShowcaseLooks.For(Replay("duel-sengoku")), "the wood stays in mist");
+            Assert.AreEqual(ShowcaseLooks.GoldenHour, ShowcaseLooks.For(Replay("duel-field")));
+            Assert.AreEqual(ShowcaseLooks.GoldenHour, ShowcaseLooks.For(null));
+            Assert.IsTrue(System.IO.File.Exists(ShowcaseDirector.TuningFileFor("colosseum")), "the place's kept look is a file of its own");
+            Assert.AreNotEqual(ShowcaseDirector.TuningFileFor("colosseum"), ShowcaseDirector.TuningFileFor("sengoku"));
+        }
     }
 }
