@@ -43,6 +43,9 @@ export const NAMES = {
   'world.fighters[].intent': 'Intent',
   'world.arena.works.soft[]': 'Soft',
   'world.walkFields<>.grid.works.soft[]': 'GridWorksSoft',
+  // C7.1 (TA6): formUp's drill spread `{ ...drillOf(leader), ...sideDrill }` (formation.js:195) keeps the spread's key order (a partial in
+  // Engine/WorldOptions.cs gives it a key log).
+  'world.formations<>.drill': 'Drill',
   // E4a: names a wider corpus would move (a class first met at another place now), kept as the port knows them.
   'world.fighters[].body.gear.cover': 'Cover',
   'world.fighters[].armourWear.pieces<>': 'Piece',
