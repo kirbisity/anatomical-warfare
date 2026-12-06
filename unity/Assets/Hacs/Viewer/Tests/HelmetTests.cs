@@ -94,9 +94,10 @@ namespace Hacs.Viewer.Tests
             PieceRow[] want = AllPieces();
             Assert.AreEqual(want.Length, Meshes.Pieces.Length, "pieces");
             // (F2: the golden bakes every replay the recorder keeps: the pilots' 70 men as before, and the flagships' four, duel-field's and duel-sengoku's; D28 retired)
-            bool Flagship(ManRow man) => man.key.StartsWith("duel-field/") || man.key.StartsWith("duel-sengoku/");
+            // (the Colosseum flagship's replay, duel-colosseum, joined REPLAYS later: its two men are flagships too)
+            bool Flagship(ManRow man) => man.key.StartsWith("duel-field/") || man.key.StartsWith("duel-sengoku/") || man.key.StartsWith("duel-colosseum/");
             Assert.AreEqual(70, Array.FindAll(Gold.men, man => !Flagship(man)).Length, "every pilot man whose crowd template is himself");
-            Assert.AreEqual(4, Array.FindAll(Gold.men, Flagship).Length, "the flagships' two men each");
+            Assert.AreEqual(6, Array.FindAll(Gold.men, Flagship).Length, "the flagships' two men each");
             Assert.AreEqual(12, Array.FindAll(want, w => w.key.StartsWith("duel/")).Length, "the duel's two men: the sallet man's five pieces, the samurai's seven");
             using SHA256 sha = SHA256.Create();
             for (int m = 0; m < want.Length; m++)
