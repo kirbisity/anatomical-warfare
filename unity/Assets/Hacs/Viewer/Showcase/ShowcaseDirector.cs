@@ -651,6 +651,7 @@ namespace Hacs.Viewer.Showcase
             if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion ssao) { feature.SetActive(p.Ssao); SetAo(ssao, p.Ao); }
             ApplyGrade();
             if (_leaves != null) _leaves.On = p.Leaves;
+            ShowcaseLeaves.Gain = p.LeafGain;
             if (_switchBloom != null) _switchBloom.active = !p.Bloom;     // (this volume's bloom only exists to turn the look's down to nothing)
             if (_motionBlur != null) _motionBlur.active = p.MotionBlur;
             if (_dust != null) _dust.On = p.Dust;

@@ -22,6 +22,8 @@ namespace Hacs.Viewer.Showcase
         }
 
         // config.js:741 and 743; the sizes, particles.js ENV_PARTICLE_DRAWN (leaves 2, motes 1)
+        /// <summary>F5: the falling leaves' count times this (the motes are left as they are).</summary>
+        public static float Gain = 1f;
         private static readonly Kind LeafKind = new Kind { Box = new Vector3(40, 12, 40), Count = 260, Fall = 0.9f, Ride = 0.9f, Size = 0.07f, Wander = 0.9f, Sizes = 2f };
         private static readonly Kind MoteKind = new Kind { Box = new Vector3(22, 7, 22), Count = 900, Fall = 0.02f, Ride = 1f, Size = 0.008f, Wander = 0.25f, Sizes = 1f };
 
@@ -203,7 +205,8 @@ namespace Hacs.Viewer.Showcase
             Vector3 mid = (new Vector3(eye.x, fight.y, eye.z) + fight) * 0.5f;
             float across = Mathf.Max(kind.Box.x, new Vector2(eye.x - fight.x, eye.z - fight.z).magnitude + kind.Box.x * 0.5f);
             Vector3 box = new Vector3(across, kind.Box.y, across);
-            float density = kind.Count * share / (kind.Box.x * kind.Box.y * kind.Box.z);
+            // (F5: the flagship's wood sheds more than the page's place: the profile's LeafGain)
+            float density = kind.Count * share * (kind.Size > 0.03f ? Gain : 1f) / (kind.Box.x * kind.Box.y * kind.Box.z);
             float volume = box.x * box.y * box.z;
             // a life: as long as it takes to fall through the box, 4 to 14 s
             float life = Mathf.Clamp(kind.Box.y / Mathf.Max(kind.Fall, 0.05f), 4f, 14f);

@@ -75,6 +75,8 @@ namespace Hacs.Viewer.Showcase
         public float Adapt = 0.45f;
         /// <summary>F5: the most EV the metering adds looking away from the sun (the long wide across the lit mist washed out without a limit).</summary>
         public float AdaptUp = 9f;
+        /// <summary>F5: the falling leaves' count times this (ShowcaseLeaves.Gain).</summary>
+        public float LeafGain = 1f;
         /// <summary>F4: the strength of the fill light by the camera on the faces' shots.</summary>
         public float Fill = 1.6f;
         /// <summary>F4: the camps' cloth and wood colours times this (their dyes were set by eye in gamma space: in linear the indigo reads black in the shade).</summary>

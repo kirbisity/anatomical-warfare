@@ -217,10 +217,10 @@ namespace Hacs.Viewer.Showcase.Blood
                 float speed = way.magnitude;
                 // bloodUpdate's bead: its size from its blood, drawn out along its way
                 // (F5: seen at speed a drop is no bead: small, dark, drawn out along its way as the shutter smears it, with a finer one or two torn off behind it)
-                float size = Mathf.Min(0.006f, 0.002f * Mathf.Pow(d[at + 6], 1f / 3f) + 0.0012f);
+                float size = Mathf.Min(0.0042f, 0.0016f * Mathf.Pow(d[at + 6], 1f / 3f) + 0.001f);
                 // (a drop flying by the lens is a red ball out of focus: drops fade out nearer the camera than about a metre)
                 size *= Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.7f, 1.5f, (p - _eyeNow).magnitude));
-                float length = size * (1.5f + Mathf.Min(9f, speed * 1.6f));
+                float length = size * (2.2f + Mathf.Min(9f, speed * 1.6f));
                 Quaternion turn = speed > 1e-4f ? Quaternion.FromToRotation(Vector3.up, way / speed) : Quaternion.identity;
                 _beads[n++] = Matrix4x4.TRS(p, turn, new Vector3(size, length, size));
                 for (int k = 1; k <= 2 && n < _beads.Length; k++)
