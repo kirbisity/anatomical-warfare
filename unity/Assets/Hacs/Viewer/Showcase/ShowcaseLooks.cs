@@ -77,7 +77,7 @@ namespace Hacs.Viewer.Showcase
                         FogColour = new Color(0.70f, 0.72f, 0.64f), FogDensity = 0.011f,
                         SkyTint = new Color(0.82f, 0.82f, 0.78f), SkyGround = new Color(0.78f, 0.78f, 0.72f), Atmosphere = 0.35f, SunSize = 0.06f, Exposure = 1.45f,
                         // (F3: the sky is the mist's, white-grey: Skybox/Procedural showed a deep blue above the crowns, and lit the steel with it)
-                        MistSky = true, SkyZenith = new Color(0.60f, 0.63f, 0.66f, 0.45f), SkyHorizon = new Color(0.80f, 0.80f, 0.76f), SkyGlow = new Color(1.00f, 0.90f, 0.72f) * 1.6f,
+                        MistSky = true, SkyZenith = new Color(0.60f, 0.63f, 0.66f, 0.7f), SkyHorizon = new Color(0.80f, 0.80f, 0.76f), SkyGlow = new Color(1.00f, 0.90f, 0.72f) * 1.6f,
                         SkyGlowTight = 24f, SkyCloud = 0.10f, AirTone = new Color(0.46f, 0.52f, 0.48f, 1f),
                         // (F3: the sun's light in the mist is all the march's: lit air white, strongly ahead of the sun, shadowed air the shade's grey-green, AirTone: so the shafts are cut)
                         Air = new ShowcaseAir { Extinction = 1f, Height = 16f, Forward = 0.45f, Sun = 0.22f, Sky = 0f, Dims = 0f, Reach = 70f, Steps = 56, SkyShare = 0.6f, Shade = 0f },

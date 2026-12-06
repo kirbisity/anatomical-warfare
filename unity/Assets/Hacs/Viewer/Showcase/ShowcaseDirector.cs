@@ -194,6 +194,7 @@ namespace Hacs.Viewer.Showcase
             _leaves?.Destroy(); _leaves = null;
             if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion) feature.SetActive(true);
             _dust?.Destroy(); _dust = null;
+            if (_camps != null) { Hacs.Viewer.Showcase.Camps.SengokuCamps.Destroy(_camps); _camps = null; _campWind = null; }
             _sparks?.Destroy(); _sparks = null;
             Cut = null;
             if (_fill != null) { if (Application.isPlaying) Destroy(_fill.gameObject); else DestroyImmediate(_fill.gameObject); _fill = null; }
@@ -241,8 +242,23 @@ namespace Hacs.Viewer.Showcase
 
         public void Tick() { if (_probeDue > 0) _probeDue--; }
 
+        private GameObject _camps;
+        private Hacs.Viewer.Showcase.Camps.CampWind _campWind;
+
+        /// <summary>Sekigahara's camps (slice P1): stood round the sengoku's floor when that place opens, taken down for any other. Their cloth blows on the fight's clock.</summary>
+        private void StandCamps(BattleViewer v)
+        {
+            if (_camps != null) { Hacs.Viewer.Showcase.Camps.SengokuCamps.Destroy(_camps); _camps = null; _campWind = null; }
+            var arena = v.Source?.Arena;
+            if (arena == null || arena.Place != "sengoku" || !Profile.Camps) return;
+            _camps = Hacs.Viewer.Showcase.Camps.SengokuCamps.Stand(transform, arena.HalfX, arena.HalfZ, Resolve, 1f);
+            _campWind = _camps != null ? _camps.GetComponent<Hacs.Viewer.Showcase.Camps.CampWind>() : null;
+            if (_campWind != null) _campWind.Own = false;
+        }
+
         private void OnOpened(BattleViewer v)
         {
+            StandCamps(v);
             ApplyLook();
             _snapShot = true;
         }
@@ -638,6 +654,7 @@ namespace Hacs.Viewer.Showcase
             _dust?.Update(v);
             _leaves?.Update(v, v.ViewCamera, GroundAt);
             _sparks?.Update(v.Playback.Time, v.Drawn);
+            if (_campWind != null) _campWind.Step(v.Playback.Time);
             if (v.Drawn != null)
             {
                 Vector3 among = Vector3.zero; int men = 0;
