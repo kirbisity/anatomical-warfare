@@ -20,8 +20,8 @@ namespace Hacs.Sim.Engine
 
     public static class Sim
     {
-        /// <summary>physics.js:2321 createWorld. The men's inputs come typed from C6 (BodyInputs); the stub leaves them open.</summary>
-        public static World CreateWorld(IReadOnlyList<object> fighterInputs, WorldOptions options = null) => throw new System.NotImplementedException();
+        /// <summary>physics.js:2321 createWorld (C7.1, Physics/Worlds.cs): the fight's world from its men and options, under these tables.</summary>
+        public static World CreateWorld(Tables tables, IReadOnlyList<WorldEntry> fighterInputs, WorldOptions options = null) => Hacs.Sim.Physics.Worlds.CreateWorld(tables, fighterInputs, options);
 
         /// <summary>physics.js:5073 step: `Stepping.Step(world, dt)`.</summary>
         public static void Step(World world, double dt) => throw new System.NotImplementedException();

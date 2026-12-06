@@ -1,0 +1,19 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-c7-1.mjs: ride:knight, createWorld call 0",
+ "tables": {
+  "options": [
+   "seed",
+   "arena"
+  ],
+  "seed": 1,
+  "corners": [
+   "red",
+   "blue"
+  ],
+  "kitLevels": [
+   "305.08000000000004 40731147ae147ae2",
+   "3.6086538461538464 400cde85e85e85e9"
+  ]
+ }
+}

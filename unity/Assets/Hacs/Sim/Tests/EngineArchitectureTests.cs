@@ -409,8 +409,10 @@ namespace Hacs.Sim.Tests
             "Horses/HorsesFns.cs | machines primates warhorse | S1: roles Mounts.Horseless, Mounts.FallbackBreed (horses.js:190, :209)",
             "Moves.cs | boxing | S1: role Styles.Fallback (physics.js:319)",
             "Physics/Afflictions.cs | commodus hoplomachus joseonCivilian lorarius maximus mexicaElite mma monkeyFur murmillo rags retiarius secutor silverback sports sumo thraex | S2: AFFLICT.cold.dress to data (afflictions.js:73-76)",
+            "Physics/Arms.cs | boxing | S1: role Styles.Fallback (armFighter physics.js:321-322)",
             "Physics/Artillery.cs | matchlock | vocabulary: the sound's kind (artillery.js:370)",
             "Physics/Flame.cs | handgun torch | handgun: S1 role (flame.js:115 sidearm); torch: vocabulary (carriesLight.kind)",
+            "Physics/Fighters.cs | boxing | S1: role Styles.Fallback (createFighter physics.js:180)",
             "Physics/Gaps.cs | cap | vocabulary: a helmet's part",
             "Physics/Mounted.Seat.cs | plate | vocabulary: a barding's kind",
             "Physics/Net.cs | tridentTwo | S1: role, the net-thrower's style after the cast (net.js:25)",
@@ -418,6 +420,7 @@ namespace Hacs.Sim.Tests
             "Physics/Ranged.cs | bow crossbow matchlock | vocabulary: the sound's kind (ranged.js:450, :1140)",
             "Physics/Throwable.cs | frag | vocabulary: the wound event's weapon (throwable.js:289)",
             "Physics/Whip.cs | whip | vocabulary: the event's weapon (whip.js:183, :211)",
+            "Physics/Worlds.cs | ring | vocabulary: the arena's key `ring` in its key log (createWorld's default floor, physics.js:2321)",
         };
 
         private static List<string> Baseline(string[] rows)

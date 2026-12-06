@@ -100,7 +100,8 @@ namespace Hacs.Sim.Physics
 
         // ---- physics.js, C7.1 making ----
 
-        public static void ArmFighter(World world, Fighter fighter, string kind) => No("physics.js:310 armFighter (C7.1)");
+        /// <summary>armFighter(fighter, kind, { random: world.random }) (physics.js:310; C7.1, Arms.cs).</summary>
+        public static void ArmFighter(World world, Fighter fighter, string kind) => Arms.ArmFighter(world.Tables, world.Memo, fighter, kind, world.Rng);
         public static List<Weapon> HeldBlades(Fighter fighter) => No<List<Weapon>>("physics.js:444 heldBlades (C7.1)");
         public static string BladeForMain(Fighter fighter, MoveSpec spec) => No<string>("physics.js:452 bladeFor (C7.1)");
         public static object StrokeOf(Fighter fighter, Weapon weapon) => No<object>("physics.js:462 strokeOf (C7.1)");

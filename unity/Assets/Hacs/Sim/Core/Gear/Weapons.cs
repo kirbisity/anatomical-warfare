@@ -437,7 +437,7 @@ namespace Hacs.Sim
             WeaponSpec spec = kind == null ? null : t.Weapons.Weapons[kind];
             if (spec == null) return null;
             bool left = spec.Hand == "l";
-            return new Weapon
+            var weapon = new Weapon
             {
                 Kind = kind, Spec = spec, Main = left ? "l" : "r", Off = left ? "r" : "l", Held = true, TwoHanded = spec.Hands != "one",
                 Dir = new double[] { 1, 0, 0 }, Spin = new double[] { 0, 0, 0 }, Tip = new double[] { 0, 0, 0 }, TipPrev = JsValue.Null, TipVelocity = new double[] { 0, 0, 0 }, Strain = 0,
@@ -449,6 +449,13 @@ namespace Hacs.Sim
                 // A torch's head alight (a spec with `torch`): lit as it is taken up (physics/flame.js reads it).
                 Lit = spec.Torch != null,
             };
+            // The literal's keys in its order, those it sets to undefined so (E4b: C7.1 saves the weapon in hand at world 0).
+            weapon.JsKeysFrom("kind", "spec", "main", "off", "held", "twoHanded", "dir", "spin", "tip", "tipPrev", "tipVelocity", "strain", "turnPace", "loaded", "reloaded");
+            string[] unset = { "handling", "charges", "colour", "edge", "dulled", "spent", "draw", "facing", "rope", "wear", "saddled" };
+            for (int i = 0; i < unset.Length; i++) weapon.JsSetUndefined(unset[i]);
+            weapon.JsSet("make");
+            weapon.JsSet("lit");
+            return weapon;
         }
 
         /// <summary>handShares(spec) (weapons.js:2733): the share of the weapon's mass each hand carries.</summary>
