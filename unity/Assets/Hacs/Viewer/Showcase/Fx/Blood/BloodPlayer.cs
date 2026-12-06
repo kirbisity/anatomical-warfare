@@ -30,8 +30,8 @@ namespace Hacs.Viewer.Showcase.Blood
         private readonly bool[] _hasFrames;
         private readonly FrameBuffer _buffer;
         private readonly D3[] _points = new D3[P.Count];
-        private readonly double[][] _pieceDebris;
-        private readonly int[] _pieceOf;
+        private double[][] _pieceDebris;
+        private int[] _pieceOf;
 
         public BloodPlayer(IFrameSource source, WoundRecord wounds, uint seed)
         {
@@ -56,16 +56,23 @@ namespace Hacs.Viewer.Showcase.Blood
                 if (body != null) _rigs[i] = new Rig(body);
             }
             _buffer = source.CreateBuffer();
-            _pieceDebris = new double[wounds.Pieces.Length][];
+            _pieceDebris = Array.Empty<double[]>();
+            KnowPieces();
+        }
+
+        /// <summary>Each piece's debris row and its index by id; again when the record has more pieces (slice LS2: a live record grows).</summary>
+        private void KnowPieces()
+        {
+            WoundRecord wounds = Wounds;
+            if (_pieceDebris.Length == wounds.Pieces.Length && _pieceOf != null) return;
+            var debris = new double[wounds.Pieces.Length][];
+            for (int i = 0; i < debris.Length; i++) debris[i] = i < _pieceDebris.Length ? _pieceDebris[i] : new double[7];
+            _pieceDebris = debris;
             int most = 0;
             foreach (var piece in wounds.Pieces) most = Math.Max(most, piece.Id + 1);
             _pieceOf = new int[Math.Max(most, 1)];
             Array.Fill(_pieceOf, -1);
-            for (int i = 0; i < wounds.Pieces.Length; i++)
-            {
-                _pieceDebris[i] = new double[7];
-                _pieceOf[wounds.Pieces[i].Id] = i;
-            }
+            for (int i = 0; i < wounds.Pieces.Length; i++) _pieceOf[wounds.Pieces[i].Id] = i;
         }
 
         /// <summary>Back to before frame 0.</summary>
@@ -92,6 +99,7 @@ namespace Hacs.Viewer.Showcase.Blood
         private void Step()
         {
             int frame = Frame + 1;
+            KnowPieces();
             Source.ReadFrame(frame, _buffer);
             float[] particles = _buffer.Particles;
             for (int id = 0; id < World.Count; id++)

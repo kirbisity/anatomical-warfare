@@ -71,6 +71,12 @@ namespace Hacs.Viewer
         /// <summary>The shields held in the fight (a frame's <see cref="FrameBuffer.ShieldKind"/> is an index here + 1).</summary>
         IReadOnlyList<ShieldInfo> Shields => System.Array.Empty<ShieldInfo>();
 
+        /// <summary>
+        /// A live source's frame to draw now, fractional (slice LS2: <see cref="LiveJsFrames.DrawAt"/>, newest − 1 + since, the page's one frame of latency);
+        /// −1 for a source that leaves the playhead to the viewer (a recording, or a live one with nothing yet).
+        /// </summary>
+        double DrawAt => -1;
+
         /// <summary>A buffer sized for this source's fighters (and their horses).</summary>
         FrameBuffer CreateBuffer();
 

@@ -96,7 +96,8 @@ namespace Hacs.Viewer.Showcase.Blood
             Player = null;
             HideAll();
             if (source == null) return;
-            WoundRecord wounds = WoundRecord.Load(WoundsFolder, source.Key);
+            // (a live fight's wounds grow with it, from the sidecar's packets: slice LS2)
+            WoundRecord wounds = source is LiveJsFrames live ? live.Wounds : WoundRecord.Load(WoundsFolder, source.Key);
             if (wounds == null || wounds.BloodMl.Length != source.FighterCount) return;
             Player = new BloodPlayer(source, wounds, Seed);
             // (the ground: the open air's relief, earth and leaf litter that blood sinks into; else a floor of boards or stone it lies on)
