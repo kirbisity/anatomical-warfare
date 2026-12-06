@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- ORC's command line (the whole-step parity gate): `dotnet run -c Release -project unity/dotnet-sim/orc - -corpus <dir> -table <md>` (double
+       dashes), or through unity/Tools~/live/orc.mjs table. The runner is the test assembly's (Assets/Hacs/Sim/Tests/Orc/OrcRunner.cs, linked, as is
+       SimFiles.cs); the core is the Hacs.Sim library project (netstandard2.1, as Unity compiles it). Not a test project: `dotnet test unity/dotnet-sim`
+       runs the tests, and this folder's sources are not in its compile list. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Hacs.Orc</AssemblyName>
+    <RootNamespace>Hacs.Sim.Tests.Orc</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>9.0</LangVersion>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>false</IsTestProject>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="..\..\Assets\Hacs\Sim\Tests\Orc\OrcRunner.cs" Link="Orc\OrcRunner.cs" />
+    <Compile Include="..\..\Assets\Hacs\Sim\Tests\SimFiles.cs" Link="SimFiles.cs" />
+    <ProjectReference Include="..\core\Hacs.Sim.csproj" />
+  </ItemGroup>
+
+</Project>

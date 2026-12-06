@@ -47,6 +47,8 @@ const { createPad, keyMap } = await loadPad();
 // (the banner's words: the page's own tables, src/i18n/words.js; in English, the Unity port's language)
 const words = await import('../../../src/i18n/words.js');
 words.setLangNow('en');
+// (slice ORC: the C# step runner's records, written when a start asks for them (its `probe`); only with the probe hooks registered, inert: orc.mjs)
+const orc = globalThis.__hacsState ? await (await import('./orc.mjs')).liveOrc(S) : null;
 const loadMs = performance.now() - loading;
 
 // ---- The fights a start may name (else it gives the setup itself) -----------------------------------------------------------------
@@ -127,6 +129,8 @@ function start(request) {
   bout = { number: bouts, setup, world, orders, command, recorder, encoder, wounds, accumulator: 0, frames: 0, feelSeen: 0, key: false, sent: { weapons: 0, shields: 0, kinds: 0, texts: 1 }, lost: world.fighters.map(() => NaN) };
   // (the page's keyboard on this bout: pad.mjs, its actions recorded as the tick's are)
   bout.pad = createPad({ world, orders, player: () => bout.command.player, act });
+  if (request.probe && !orc) throw new Error('livesim: a probe start needs the probe hooks (node --import ./unity/Tools~/probe/register.mjs)');
+  bout.probe = orc?.(request.probe, world, key) ?? null;
   // ready: the bout's number, the world's hash as made (sim.js worldHash), its men, the step
   let at = begin(out, OUT.ready);
   out.u32(bout.number);
@@ -208,6 +212,7 @@ function tick(payload) {
   for (; steps < due; steps += 1) {
     const before = performance.now();
     recorder.step(bout.command);
+    bout.probe?.think(world);
     sim.stepSim(world, bout.command, orders);
     recorder.stepDone(world);
     bout.accumulator -= sim.SIM_STEP;
@@ -404,6 +409,7 @@ function status(steps, cut, started, simMs, recMs) {
 function finish() {
   const done = bout;
   bout = null;
+  done.probe?.done();
   textPacket(out, OUT.recording, JSON.stringify(done.recorder.finish(done.world)));
 }
 
