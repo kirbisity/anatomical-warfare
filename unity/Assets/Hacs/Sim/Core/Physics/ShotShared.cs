@@ -75,8 +75,8 @@ namespace Hacs.Sim.Physics
         /// <summary>body.js:1091 `normaliseInputs({ ...PRESETS.contender, sex: 'male', heightCm: 178, frame: 'medium', exercise: 0.4, outfit: null, accessories: [] })` (ranged.js:235).</summary>
         public static BodyInputs ReferenceInputs(Tables t) => throw Not("body.js:1091 normaliseInputs (C6b.3)");
         public static BodyModel BuildBody(BodyInputs inputs) => throw Not("body.js:1117 buildBody (C6b.3)");
-        /// <summary>A body's inputs as outfits.js outfitOf reads them (IOutfitInputs): BodyInputs does not implement the seam yet.</summary>
-        public static IOutfitInputs OutfitInputs(BodyInputs inputs) => throw Not("body.js inputs as outfits.js IOutfitInputs (C6b.3)");
+        /// <summary>A body's inputs as outfits.js outfitOf reads them (IOutfitInputs, implemented on BodyInputs by C6b.3: Body/BodyInputs.Seams.cs).</summary>
+        public static IOutfitInputs OutfitInputs(BodyInputs inputs) => inputs;
 
         // ---- physics/gaps.js (C7.4b) ----
         public static bool RigidAt(PartGuard covered, GearTraits gear) => throw Not("physics/gaps.js:25 rigidAt (C7.4b)");
