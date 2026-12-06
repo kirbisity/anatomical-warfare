@@ -1,0 +1,556 @@
+{
+  "version": 1,
+  "source": "unity/Tools~/golden/flagship-setups.mjs",
+  "tables": {
+    "warriors": [
+      {
+        "key": "plate",
+        "title": "Noble Knight",
+        "inputs": {
+          "o": {
+            "name": "Noble Knight",
+            "sex": "male",
+            "heightCm": {
+              "n": "178 4066400000000000"
+            },
+            "frame": "large",
+            "age": {
+              "n": "30 403e000000000000"
+            },
+            "exercise": {
+              "n": "0.68 3fe5c28f5c28f5c3"
+            },
+            "calories": {
+              "n": "4425 40b1490000000000"
+            },
+            "style": "longsword",
+            "skill": {
+              "n": "0.75 3fe8000000000000"
+            },
+            "look": {
+              "o": {
+                "skinTone": "light",
+                "hairStyle": "midLong",
+                "hairColor": "#c9a25e",
+                "facialHair": "beard",
+                "eyeColor": "blue"
+              }
+            },
+            "outfit": {
+              "o": {
+                "kind": "knight",
+                "design": {
+                  "n": "0 0000000000000000"
+                }
+              }
+            },
+            "accessories": [
+              "plume"
+            ]
+          }
+        },
+        "sharesWithPresets": false
+      },
+      {
+        "key": "tosei",
+        "title": "One-Eyed Dragon",
+        "inputs": {
+          "o": {
+            "name": "One-Eyed Dragon",
+            "sex": "male",
+            "heightCm": {
+              "n": "166 4064c00000000000"
+            },
+            "frame": "medium",
+            "age": {
+              "n": "34 4041000000000000"
+            },
+            "exercise": {
+              "n": "0.74 3fe7ae147ae147ae"
+            },
+            "calories": {
+              "n": "3795 40ada60000000000"
+            },
+            "style": "katana",
+            "skill": {
+              "n": "0.7 3fe6666666666666"
+            },
+            "look": {
+              "o": {
+                "skinTone": "lightTan",
+                "hairStyle": "sakayaki",
+                "hairColor": "#120d0a",
+                "facialHair": "mustache",
+                "eyeColor": "brown"
+              }
+            },
+            "outfit": {
+              "o": {
+                "kind": "samuraiTosei",
+                "design": {
+                  "n": "2 4000000000000000"
+                }
+              }
+            },
+            "accessories": [
+              "crest"
+            ]
+          }
+        },
+        "sharesWithPresets": false
+      },
+      {
+        "key": "murmillo",
+        "title": "Murmillo",
+        "inputs": {
+          "o": {
+            "name": "Murmillo",
+            "sex": "male",
+            "heightCm": {
+              "n": "176 4066000000000000"
+            },
+            "frame": "large",
+            "age": {
+              "n": "29 403d000000000000"
+            },
+            "exercise": {
+              "n": "0.6 3fe3333333333333"
+            },
+            "calories": {
+              "n": "4620 40b20c0000000000"
+            },
+            "style": "murmillo",
+            "skill": {
+              "n": "0.7 3fe6666666666666"
+            },
+            "look": {
+              "o": {
+                "skinTone": "tan",
+                "hairStyle": "buzz",
+                "hairColor": "#1c130c",
+                "facialHair": "stubble",
+                "eyeColor": "brown"
+              }
+            },
+            "outfit": {
+              "o": {
+                "kind": "murmillo",
+                "design": {
+                  "n": "1 3ff0000000000000"
+                }
+              }
+            }
+          }
+        },
+        "sharesWithPresets": false
+      },
+      {
+        "key": "retiarius",
+        "title": "Retiarius",
+        "inputs": {
+          "o": {
+            "name": "Retiarius",
+            "sex": "male",
+            "heightCm": {
+              "n": "175 4065e00000000000"
+            },
+            "frame": "large",
+            "age": {
+              "n": "24 4038000000000000"
+            },
+            "exercise": {
+              "n": "0.7 3fe6666666666666"
+            },
+            "calories": {
+              "n": "4400 40b1300000000000"
+            },
+            "style": "retiarius",
+            "skill": {
+              "n": "0.7 3fe6666666666666"
+            },
+            "look": {
+              "o": {
+                "skinTone": "tan",
+                "hairStyle": "midLong",
+                "hairColor": "#120d0a",
+                "facialHair": "none",
+                "eyeColor": "brown"
+              }
+            },
+            "outfit": {
+              "o": {
+                "kind": "retiarius",
+                "design": {
+                  "n": "2 4000000000000000"
+                }
+              }
+            }
+          }
+        },
+        "sharesWithPresets": false
+      }
+    ],
+    "setups": [
+      {
+        "fight": "duel-sengoku",
+        "setup": {
+          "o": {
+            "mode": "sandbox",
+            "scenario": null,
+            "muster": null,
+            "entries": [
+              {
+                "o": {
+                  "inputs": {
+                    "o": {
+                      "name": "Noble Knight",
+                      "sex": "male",
+                      "heightCm": {
+                        "n": "178 4066400000000000"
+                      },
+                      "frame": "large",
+                      "age": {
+                        "n": "30 403e000000000000"
+                      },
+                      "exercise": {
+                        "n": "0.68 3fe5c28f5c28f5c3"
+                      },
+                      "calories": {
+                        "n": "4425 40b1490000000000"
+                      },
+                      "style": "longsword",
+                      "skill": {
+                        "n": "0.75 3fe8000000000000"
+                      },
+                      "look": {
+                        "o": {
+                          "skinTone": "light",
+                          "hairStyle": "midLong",
+                          "hairColor": "#c9a25e",
+                          "facialHair": "beard",
+                          "eyeColor": "blue"
+                        }
+                      },
+                      "outfit": {
+                        "o": {
+                          "kind": "knight",
+                          "design": {
+                            "n": "0 0000000000000000"
+                          }
+                        }
+                      },
+                      "accessories": [
+                        "plume"
+                      ]
+                    }
+                  },
+                  "corner": "red"
+                }
+              },
+              {
+                "o": {
+                  "inputs": {
+                    "o": {
+                      "name": "One-Eyed Dragon",
+                      "sex": "male",
+                      "heightCm": {
+                        "n": "166 4064c00000000000"
+                      },
+                      "frame": "medium",
+                      "age": {
+                        "n": "34 4041000000000000"
+                      },
+                      "exercise": {
+                        "n": "0.74 3fe7ae147ae147ae"
+                      },
+                      "calories": {
+                        "n": "3795 40ada60000000000"
+                      },
+                      "style": "katana",
+                      "skill": {
+                        "n": "0.7 3fe6666666666666"
+                      },
+                      "look": {
+                        "o": {
+                          "skinTone": "lightTan",
+                          "hairStyle": "sakayaki",
+                          "hairColor": "#120d0a",
+                          "facialHair": "mustache",
+                          "eyeColor": "brown"
+                        }
+                      },
+                      "outfit": {
+                        "o": {
+                          "kind": "samuraiTosei",
+                          "design": {
+                            "n": "2 4000000000000000"
+                          }
+                        }
+                      },
+                      "accessories": [
+                        "crest"
+                      ]
+                    }
+                  },
+                  "corner": "blue"
+                }
+              }
+            ],
+            "seed": {
+              "n": "7 401c000000000000"
+            },
+            "place": "sengoku",
+            "general": null,
+            "battleMode": false,
+            "simQuality": "high"
+          }
+        },
+        "entriesShareWithRoster": false,
+        "entriesShareWithPresets": false,
+        "level": null,
+        "call": {
+          "seed": {
+            "n": "7 401c000000000000"
+          },
+          "arena": {
+            "=": "PLACE_ARENAS.sengoku"
+          },
+          "rules": {
+            "u": 0
+          },
+          "formation": {
+            "u": 0
+          },
+          "place": "sengoku",
+          "climate": {
+            "u": 0
+          },
+          "general": null,
+          "arenaValue": {
+            "o": {
+              "halfX": {
+                "n": "11 4026000000000000"
+              },
+              "halfZ": {
+                "n": "7 401c000000000000"
+              }
+            }
+          },
+          "keys": [
+            "seed",
+            "arena",
+            "rules",
+            "formation",
+            "place",
+            "climate",
+            "general"
+          ]
+        },
+        "world": {
+          "place": "sengoku",
+          "largeBattle": false,
+          "simQuality": "high",
+          "rules": {
+            "o": {}
+          },
+          "arenaHalf": [
+            {
+              "n": "11 4026000000000000"
+            },
+            {
+              "n": "7 401c000000000000"
+            }
+          ],
+          "arenaIsTheTables": false,
+          "men": [
+            {
+              "corner": "red",
+              "name": "Noble Knight"
+            },
+            {
+              "corner": "blue",
+              "name": "One-Eyed Dragon"
+            }
+          ]
+        }
+      },
+      {
+        "fight": "duel-colosseum",
+        "setup": {
+          "o": {
+            "mode": "sandbox",
+            "scenario": null,
+            "muster": null,
+            "entries": [
+              {
+                "o": {
+                  "inputs": {
+                    "o": {
+                      "name": "Murmillo",
+                      "sex": "male",
+                      "heightCm": {
+                        "n": "176 4066000000000000"
+                      },
+                      "frame": "large",
+                      "age": {
+                        "n": "29 403d000000000000"
+                      },
+                      "exercise": {
+                        "n": "0.6 3fe3333333333333"
+                      },
+                      "calories": {
+                        "n": "4620 40b20c0000000000"
+                      },
+                      "style": "murmillo",
+                      "skill": {
+                        "n": "0.7 3fe6666666666666"
+                      },
+                      "look": {
+                        "o": {
+                          "skinTone": "tan",
+                          "hairStyle": "buzz",
+                          "hairColor": "#1c130c",
+                          "facialHair": "stubble",
+                          "eyeColor": "brown"
+                        }
+                      },
+                      "outfit": {
+                        "o": {
+                          "kind": "murmillo",
+                          "design": {
+                            "n": "1 3ff0000000000000"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "corner": "red"
+                }
+              },
+              {
+                "o": {
+                  "inputs": {
+                    "o": {
+                      "name": "Retiarius",
+                      "sex": "male",
+                      "heightCm": {
+                        "n": "175 4065e00000000000"
+                      },
+                      "frame": "large",
+                      "age": {
+                        "n": "24 4038000000000000"
+                      },
+                      "exercise": {
+                        "n": "0.7 3fe6666666666666"
+                      },
+                      "calories": {
+                        "n": "4400 40b1300000000000"
+                      },
+                      "style": "retiarius",
+                      "skill": {
+                        "n": "0.7 3fe6666666666666"
+                      },
+                      "look": {
+                        "o": {
+                          "skinTone": "tan",
+                          "hairStyle": "midLong",
+                          "hairColor": "#120d0a",
+                          "facialHair": "none",
+                          "eyeColor": "brown"
+                        }
+                      },
+                      "outfit": {
+                        "o": {
+                          "kind": "retiarius",
+                          "design": {
+                            "n": "2 4000000000000000"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "corner": "blue"
+                }
+              }
+            ],
+            "seed": {
+              "n": "152 4063000000000000"
+            },
+            "place": "colosseum",
+            "general": null,
+            "battleMode": false,
+            "simQuality": "high"
+          }
+        },
+        "entriesShareWithRoster": false,
+        "entriesShareWithPresets": false,
+        "level": null,
+        "call": {
+          "seed": {
+            "n": "152 4063000000000000"
+          },
+          "arena": {
+            "=": "PLACE_ARENAS.colosseum"
+          },
+          "rules": {
+            "u": 0
+          },
+          "formation": {
+            "u": 0
+          },
+          "place": "colosseum",
+          "climate": {
+            "u": 0
+          },
+          "general": null,
+          "arenaValue": {
+            "o": {
+              "halfX": {
+                "n": "13 402a000000000000"
+              },
+              "halfZ": {
+                "n": "8 4020000000000000"
+              }
+            }
+          },
+          "keys": [
+            "seed",
+            "arena",
+            "rules",
+            "formation",
+            "place",
+            "climate",
+            "general"
+          ]
+        },
+        "world": {
+          "place": "colosseum",
+          "largeBattle": false,
+          "simQuality": "high",
+          "rules": {
+            "o": {}
+          },
+          "arenaHalf": [
+            {
+              "n": "13 402a000000000000"
+            },
+            {
+              "n": "8 4020000000000000"
+            }
+          ],
+          "arenaIsTheTables": true,
+          "men": [
+            {
+              "corner": "red",
+              "name": "Murmillo"
+            },
+            {
+              "corner": "blue",
+              "name": "Retiarius"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

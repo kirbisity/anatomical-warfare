@@ -1,0 +1,215 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using Hacs.Menu;
+using Hacs.Menu.UI;
+using Hacs.Viewer;
+using Hacs.Viewer.Showcase;
+using UnityEngine;
+using UnityEngine.Profiling;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
+using Debug = UnityEngine.Debug;
+using Object = UnityEngine.Object;
+
+namespace Hacs.Player
+{
+    /// <summary>
+    /// The player build's own proof (slice LS7), run only when the exe is started with <c>-hacsProof &lt;dir&gt;</c>: it goes through the menu's own screens (Battle
+    /// Mode, the Colosseum duel's card, its start screen, Start) as the user does, watches the bout to its banner at the page's speed, and writes into the
+    /// directory what it saw: stills of every screen from this player, the frame times and memory on the way, the sidecar's recording at the bout's end (its
+    /// world hashes, to be compared with the replay's), the way back to the menu with no sidecar left, and <c>proof.txt</c>. It quits when it is done.
+    /// A player started without the flag is untouched by this class.
+    /// </summary>
+    public sealed class PlayerProof : MonoBehaviour
+    {
+        private string _dir;
+        private readonly StringBuilder _report = new StringBuilder();
+        private readonly List<float> _frames = new List<float>();
+        private bool _sampling;
+        private double _peakSidecarMb;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Hook()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            int at = Array.IndexOf(args, "-hacsProof");
+            if (at < 0 || at + 1 >= args.Length) return;
+            var go = new GameObject("HACS player proof");
+            DontDestroyOnLoad(go);
+            var proof = go.AddComponent<PlayerProof>();
+            proof._dir = Path.GetFullPath(args[at + 1]);
+            string fight = Array.IndexOf(args, "-hacsDuel") is int d && d >= 0 && d + 1 < args.Length ? args[d + 1] : "duel-colosseum";
+            Directory.CreateDirectory(proof._dir);
+            proof.StartCoroutine(proof.Run(fight));
+        }
+
+        private void Line(string text)
+        {
+            _report.AppendLine(text);
+            Debug.Log("[proof] " + text);
+            File.WriteAllText(Path.Combine(_dir, "proof.txt"), _report.ToString());
+        }
+
+        private void Update()
+        {
+            if (_sampling) _frames.Add(Time.unscaledDeltaTime * 1000f);
+        }
+
+        private static IEnumerator Until(Func<bool> done, float seconds, string what)
+        {
+            double limit = Time.realtimeSinceStartupAsDouble + seconds;
+            while (!done())
+            {
+                if (Time.realtimeSinceStartupAsDouble > limit) throw new TimeoutException("timed out after " + seconds + " s: " + what);
+                yield return null;
+            }
+        }
+
+        private static void Submit(VisualElement element)
+        {
+            if (element == null) throw new InvalidOperationException("no element to press");
+            using NavigationSubmitEvent e = NavigationSubmitEvent.GetPooled();
+            e.target = element;
+            element.SendEvent(e);
+        }
+
+        private IEnumerator Shot(string name)
+        {
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(_dir, name + ".png"));
+            yield return null;
+            yield return null;
+            Line("still " + name + ".png at " + Screen.width + "x" + Screen.height);
+        }
+
+        // (Mono's Process reports 0 for the player's own working set: the run's memory is sampled from outside, memory.csv, and here is what Unity itself holds)
+        private void Memory(string when)
+        {
+            Line(string.Format(CultureInfo.InvariantCulture, "memory {0}: unity allocated {1:F0} MB (reserved {2:F0}), graphics driver {3:F0} MB, mono heap {4:F0} MB",
+                when, Profiler.GetTotalAllocatedMemoryLong() / 1048576.0, Profiler.GetTotalReservedMemoryLong() / 1048576.0, Profiler.GetAllocatedMemoryForGraphicsDriver() / 1048576.0, GC.GetTotalMemory(false) / 1048576.0));
+        }
+
+        private static int NodeCount()
+        {
+            int n = 0;
+            foreach (Process p in Process.GetProcessesByName("node")) { n++; p.Dispose(); }
+            return n;
+        }
+
+        private static string Percentiles(List<float> values)
+        {
+            if (values.Count == 0) return "no frames";
+            var sorted = new List<float>(values);
+            sorted.Sort();
+            float At(double q) => sorted[Math.Min(sorted.Count - 1, (int)(q * sorted.Count))];
+            double sum = 0;
+            foreach (float v in values) sum += v;
+            return string.Format(CultureInfo.InvariantCulture, "{0} frames: mean {1:F2} ms, p50 {2:F2}, p90 {3:F2}, p99 {4:F2}, max {5:F2} (mean {6:F1} fps)", values.Count, sum / values.Count, At(0.5), At(0.9), At(0.99), sorted[sorted.Count - 1], 1000.0 / (sum / values.Count));
+        }
+
+        private IEnumerator Run(string fight)
+        {
+            bool ok = false;
+            IEnumerator body = Body(fight);
+            while (true)
+            {
+                try { if (!body.MoveNext()) { ok = true; break; } }
+                catch (Exception e) { Line("FAILED: " + e); break; }
+                yield return body.Current;
+            }
+            Line(ok ? "PROOF DONE" : "PROOF FAILED");
+            File.WriteAllText(Path.Combine(_dir, ok ? "proof.ok" : "proof.failed"), "");
+            yield return null;
+            Application.Quit(ok ? 0 : 1);
+        }
+
+        private IEnumerator Body(string fight)
+        {
+            Line("player " + Application.version + " unity " + Application.unityVersion + " " + SystemInfo.graphicsDeviceName + " (" + SystemInfo.graphicsDeviceType + "), " + Screen.width + "x" + Screen.height + ", vsync " + QualitySettings.vSyncCount + ", sidecar node " + LiveSim.NodePath + ", script " + LiveSim.ScriptPath);
+            Duel duel = Duels.Find(fight);
+            if (duel == null || !duel.Live) throw new InvalidOperationException("no live duel " + fight);
+
+            // the menu
+            MenuRouter router = null;
+            yield return Until(() => SceneManager.GetActiveScene().name == LiveLaunch.MenuScene && (router = Object.FindAnyObjectByType<MenuRouter>()) != null && router.Backdrop != null, 60, "the menu's router");
+            if (LiveSim.Running != 0) throw new InvalidOperationException("a sidecar is running at the menu");
+            yield return new WaitForSecondsRealtime(3f);
+            Memory("at the menu");
+            yield return Shot("1-menu");
+            router.OnHomeChosen(HomeAction.Battle);
+            yield return new WaitForSecondsRealtime(1.5f);
+            VisualElement root = router.GetComponent<UIDocument>().rootVisualElement;
+            VisualElement card = null;
+            yield return Until(() => (card = root.Q("duel-" + duel.Key)) != null, 10, "the duel's card in Battle Mode");
+            yield return Shot("2-battle-mode");
+            Submit(card);
+            VisualElement start = null;
+            yield return Until(() => (start = root.Q("start")) != null && root.Q("mode-watch") != null, 10, "the duel's start screen");
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Shot("3-start");
+            Submit(start);
+
+            // the bout
+            ShowcaseDirector director = null;
+            yield return Until(() => SceneManager.GetActiveScene().name == LiveLaunch.LiveScene && LiveGame.Started != null && (director = Object.FindAnyObjectByType<ShowcaseDirector>())?.Live?.Shown != null, 180, "the live scene's first bout");
+            LiveWatch live = director.Live;
+            if (live.Failure != null) throw new InvalidOperationException(live.Failure);
+            Line("bout started: " + duel.Key + ", seed " + live.Seed + ", sidecar pid " + live.Sim.Pid + ", node " + live.Sim.NodeVersion + ", V8 " + live.Sim.V8Version + ", sidecars running " + LiveSim.Running);
+            int pid = live.Sim.Pid;
+            Memory("bout start");
+            yield return new WaitForSecondsRealtime(3f);   // (the first seconds load and warm: not in the frame times)
+            _frames.Clear();
+            _sampling = true;
+            double began = Time.realtimeSinceStartupAsDouble;
+            double nextMemory = began + 10, shotAt = began + 8;
+            bool shot = false;
+            while (live.Failure == null && !(live.Shown?.Banner != null && !string.IsNullOrEmpty(live.Shown.Banner.text)))
+            {
+                double now = Time.realtimeSinceStartupAsDouble;
+                if (now - began > 300) throw new TimeoutException("the bout did not reach its banner in 300 s");
+                if (live.Shown?.Status != null) _peakSidecarMb = Math.Max(_peakSidecarMb, live.Shown.Status.Rss);
+                if (now >= nextMemory) { nextMemory += 10; Memory("bout +" + (now - began).ToString("F0", CultureInfo.InvariantCulture) + " s"); }
+                if (!shot && now >= shotAt) { shot = true; _sampling = false; yield return Shot("4-colosseum-1080p"); _sampling = true; }
+                yield return null;
+            }
+            _sampling = false;
+            if (live.Failure != null) throw new InvalidOperationException(live.Failure);
+            Line("the bout ran " + (Time.realtimeSinceStartupAsDouble - began).ToString("F1", CultureInfo.InvariantCulture) + " s of the player's time; frame times while it ran: " + Percentiles(_frames));
+            LiveStatus status = live.Shown.Status;
+            Line("banner: '" + live.Shown.Banner.text + "'; the status at the banner: world time " + status.Time.ToString("R", CultureInfo.InvariantCulture) + " s, hash " + status.HashText + ", frames " + status.Frames + ", winner " + status.Winner + " (" + status.How + "), sidecar RSS " + status.Rss.ToString("F0", CultureInfo.InvariantCulture) + " MB, round trip " + live.Sim.RoundTripMs.ToString("F1", CultureInfo.InvariantCulture) + " ms");
+            Memory("at the banner");
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Shot("5-banner");
+
+            // the replay's length (replay.mjs: duel-colosseum 1140 steps, hash eef58a47; duel-sengoku 900, 7bb1a04c): the bout is let run past it, as the sidecar goes on stepping
+            // after the verdict, so that its recording holds the world's hash at that step
+            yield return Until(() => live.Failure != null || live.Shown.Status.Frames > 1200, 90, "step 1200 of the bout");
+            if (live.Failure != null) throw new InvalidOperationException(live.Failure);
+            Line("the bout has run " + live.Shown.Status.Frames + " frames; stopping it");
+
+            // the recording: the bout stopped, its hashes on the way and the last
+            live.Sim.StopBout();
+            string recording = live.Sim.WaitRecording(15000);
+            if (string.IsNullOrEmpty(recording)) throw new InvalidOperationException("no recording came with the stop");
+            File.WriteAllText(Path.Combine(_dir, "recording.json"), recording);
+            Line("the bout's recording: " + recording.Length + " characters, written to recording.json");
+            Line("sidecars alive before the way back: " + LiveSim.Running + ", node.exe processes on the machine: " + NodeCount());
+
+            // the way back
+            LiveGame.Menu();
+            yield return Until(() => SceneManager.GetActiveScene().name == LiveLaunch.MenuScene && Object.FindAnyObjectByType<MenuRouter>() != null, 60, "back at the menu");
+            yield return new WaitForSecondsRealtime(1.5f);
+            bool gone;
+            try { using Process p = Process.GetProcessById(pid); gone = p.HasExited; } catch (ArgumentException) { gone = true; } catch (InvalidOperationException) { gone = true; }
+            Line("back at the menu: sidecars " + LiveSim.Running + ", the sidecar's process " + pid + (gone ? " gone" : " STILL ALIVE") + ", node.exe processes " + NodeCount());
+            if (!gone || LiveSim.Running != 0) throw new InvalidOperationException("the sidecar is not gone at the menu");
+            Memory("back at the menu");
+            Line(string.Format(CultureInfo.InvariantCulture, "peak sidecar RSS (its own status) {0:F0} MB", _peakSidecarMb));
+        }
+    }
+}
