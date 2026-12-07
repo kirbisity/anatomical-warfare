@@ -17,7 +17,9 @@
 //     arguments (tagged: {f: id} a man, {w: 0} the world, {gear: id}, {finisherOf: id} his finisher's state, {lastAimOf: id} its lastAim, {spare: 0}
 //     the caller's `spare` closure ...), the generator's state before and after, the result, the sha256 of the record as it returns, the calls of
 //     `spare` made inside it (each: the man, the answer, the generator and the man's `spared` before and after), and the returns of the function
-//     it reached (V8 block coverage, taken as the call enters and returns); and the sweeps on the first world of each helpless span.
+//     it reached (V8 block coverage, taken as the call enters and returns); and the sweeps on the first world of each helpless span. A call that
+//     leaves a man a punch he did not have keeps the record after it too (named by its sha256, as the `after` of the row): the C# save of a punch
+//     thrown there holds the move's spec as the codec writes a table MoveSpec, so the test needs the source's record to say where they differ.
 // The `spare` closures decide hands finishTarget and startFinisher (ai.js:4675) are wrapped where they are passed (finishTarget's and
 // startFinisher's options) in passes 1 and 2 alike, so every call of one is seen, including brokenOff's of a finisher started earlier.
 // The hooks are inert: the end state of passes 1 and 2 must be pass 0's (hash and snapshot), checked on every run.
@@ -421,6 +423,7 @@ async function pass2(key, want, sweepSteps, recordsDir, out) {
     const rngBefore = world.rng.state;
     take();
     const row = { returns: new Set(), spares: [] };
+    const punches = world.fighters.map((man) => man.punch);
     open.push(row);
     let result;
     try {
@@ -431,6 +434,10 @@ async function pass2(key, want, sweepSteps, recordsDir, out) {
     }
     const rngAfter = world.rng.state;
     const after = recordOf(world, S).text;
+    if (after !== before.text && world.fighters.some((man, index) => man.punch && man.punch !== punches[index])) {
+      const kept = `${sha(after).slice(0, 16)}.json.gz`;
+      if (!existsSync(join(recordsDir, kept))) writeFileSync(join(recordsDir, kept), gzipSync(Buffer.from(after, 'utf8'), { level: 9 }));
+    }
     calls.push({
       fn: name, n, step, record: `${key}/${file}`, args: tagged, rng: [rngBefore, rngAfter], result: tag(result), after: after === before.text ? 'same' : sha(after),
       spare: row.spares, returns: [...row.returns].filter((label) => label.startsWith(`${name}:`)).sort(),

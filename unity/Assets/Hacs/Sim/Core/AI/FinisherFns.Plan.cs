@@ -272,12 +272,15 @@ namespace Hacs.Sim.AI
             else for (int i = 0; i < RegionCount; i++) order.Add(RegionEntry(i));
             double[] lookFrom = sides ?? new[] { near };
             Plan best = null;
-            foreach (double side in lookFrom)
+            for (int s = 0; s < lookFrom.Length; s++)
             {
-                foreach (double? along in places)
+                double side = lookFrom[s];
+                for (int a = 0; a < places.Length; a++)
                 {
-                    foreach (Entry entry in order)
+                    double? along = places[a];
+                    for (int e = 0; e < order.Count; e++)
                     {
+                        Entry entry = order[e];
                         // (The armpit on the side he kneels; kneeling, the other places are the same from either side.)
                         if (kneeling != null && side != lookFrom[0] && entry.Region != "armpit") continue;
                         double[] flank = { chest[0] + frame.Across[0] * side, chest[1], chest[2] + frame.Across[1] * side };

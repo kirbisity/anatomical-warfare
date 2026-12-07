@@ -53,8 +53,10 @@ namespace Hacs.Sim.AI
             double reach = d.Finisher.Finisher.Execute.Reach;
             Fighter best = null;
             double bestApart = double.PositiveInfinity;
-            foreach (Fighter man in NearOrAll(world, fighter, reach))
+            List<Fighter> near = NearOrAll(world, fighter, reach);
+            for (int i = 0; i < near.Count; i++)
             {
+                Fighter man = near[i];
                 if (man == fighter || !Executable(world, man) || !(IntentFns.Hostile(man, fighter) || IsLocked(man, locked)) || !Within(fighter, man, reach)) continue;
                 double apart = JsMath.Hypot(man.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], man.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2]) - (IsLocked(man, locked) ? 0.5 : 0);
                 if (apart < bestApart)
@@ -73,7 +75,7 @@ namespace Hacs.Sim.AI
         /// `crowdNear(world, [[hips x, hips z, radius]]) ?? world.fighters`: the men the crowd grid holds round his hips inside a step or a think, else
         /// every man.
         /// </summary>
-        private static IEnumerable<Fighter> NearOrAll(World world, Fighter fighter, double radius)
+        private static List<Fighter> NearOrAll(World world, Fighter fighter, double radius)
         {
             List<ICrowdFighter> near = CrowdGridFns.CrowdNear(world, new[] { new[] { fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2], radius } });
             if (near == null) return world.Fighters;
@@ -120,8 +122,10 @@ namespace Hacs.Sim.AI
             WoundGuard under = into ? Gaps.GapUnder(t, gear, zone, covered) : null;
             double share = d.Finisher.Finisher.Profile.Gap;
             double through = 0;
-            foreach (string kind in new[] { "pierce", "cut", "blunt" })
+            string[] kinds = { "pierce", "cut", "blunt" };
+            for (int k = 0; k < kinds.Length; k++)
             {
+                string kind = kinds[k];
                 double stop = under != null && kind != "blunt" ? (KindOf(covered, kind) ?? 0) * (1 - share) + (KindOf(under, kind) ?? 0) * share : KindOf(covered, kind) ?? 0;
                 through += (KindOf(harm, kind) ?? 0) * (1 - stop);
             }
@@ -141,30 +145,34 @@ namespace Hacs.Sim.AI
             GearTraits gear = target.Body.Gear;
             var names = new List<string>();
             if (fighter.Style != null && t.Moves.Styles.TryGetValue(fighter.Style, out StyleSpec style) && style?.Attacks != null)
-                foreach (KeyValuePair<string, double> attack in style.Attacks) names.Add(attack.Key);
+                foreach (KeyValuePair<string, double> attack in style.Attacks) names.Add(attack.Key); // js-for-of (Object.keys: a copy)
             var listed = new List<string>();
             if (held != null && FinisherBlade(d, t, fighter) == "held") listed.Add("executeStanding");
             listed.AddRange(names);
             var moves = new List<string>();
-            foreach (string move in listed)
+            for (int i = 0; i < listed.Count; i++)
             {
+                string move = listed[i];
                 MoveSpec spec = MoveOf(t, move);
                 if (spec?.Kind == "strike" && spec.Zones != null && System.Array.IndexOf(spec.Zones, "head") >= 0 && (held != null ? spec.Path == "blade" : spec.Path != "blade" && spec.Path != "aim")) moves.Add(move);
             }
             bool anyThrust = false;
-            foreach (string move in moves) if (MoveOf(t, move).Mode == "thrust") { anyThrust = true; break; }
+            for (int i = 0; i < moves.Count; i++) if (MoveOf(t, moves[i]).Mode == "thrust") { anyThrust = true; break; }
             bool pointed = held != null && (held.Harm?.Thrust?.Pierce ?? 0) >= d.Finisher.Finisher.Execute.PointFrom && anyThrust;
             ExecutionBlowOf best = null;
-            foreach (string move in moves)
+            for (int m = 0; m < moves.Count; m++)
             {
+                string move = moves[m];
                 MoveSpec spec = MoveOf(t, move);
                 string mode = spec.Mode == "thrust" ? "thrust" : "swing";
                 if (pointed != (mode == "thrust")) continue;
                 // (The fists: a blunt blow, the heavier the more of the body is behind it.)
                 HarmMix harm = held != null ? MixOf(held.Harm, mode) : new HarmMix { Blunt = 1 + (spec.Mass?.Body ?? 0) * 10 };
                 // (A point: the face first, then the throat, alike within EXECUTION_ALIKE; a swing goes at the throat, by how level it runs.)
-                foreach (Entry entry in mode == "thrust" ? ExecutionPoints() : ExecutionEdges())
+                Entry[] entries = mode == "thrust" ? ExecutionPoints() : ExecutionEdges();
+                for (int e = 0; e < entries.Length; e++)
                 {
+                    Entry entry = entries[e];
                     double through = ExecutionThrough(d, t, gear, entry, mode, mode == "swing" ? ScaleHarm(harm, SwingAcross(spec)) : harm);
                     if (best == null || through > best.Through * (1 + ExecutionAlike)) best = new ExecutionBlowOf { Move = move, Entry = entry, Mode = mode, Through = through, Draw = null };
                 }

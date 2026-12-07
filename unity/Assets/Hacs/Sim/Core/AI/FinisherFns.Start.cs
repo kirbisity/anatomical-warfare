@@ -26,8 +26,10 @@ namespace Hacs.Sim.AI
         public static bool Engaged(AiData d, World world, Fighter fighter, bool watched = false)
         {
             double threat = d.Finisher.Finisher.Threat;
-            foreach (Fighter other in NearOrAll(world, fighter, threat))
+            List<Fighter> near = NearOrAll(world, fighter, threat);
+            for (int i = 0; i < near.Count; i++)
             {
+                Fighter other = near[i];
                 if (other != fighter && IntentFns.Hostile(other, fighter) && other.State == "up" && other.Crawling != true && other.Dormant != true && other.Fled != true && !(other.BrokenOpen > 0)
                     && !(other.Driven == true && !(MindState(world, other) == "aggro"))
                     && (!watched || (other.Focus.HasValue && other.Focus.Value == fighter.Id)) && Within(fighter, other, threat)) return true;
@@ -65,8 +67,10 @@ namespace Hacs.Sim.AI
             {
                 Fighter best = null;
                 double bestApart = double.PositiveInfinity;
-                foreach (Fighter man in NearOrAll(world, fighter, range))
+                List<Fighter> near = NearOrAll(world, fighter, range);
+                for (int i = 0; i < near.Count; i++)
                 {
+                    Fighter man = near[i];
                     // (Standing broken open by his big deflect, a man is the player's to execute: executable.)
                     if (man == fighter || !(HelplessOnFloor(man) || (fighter.Player == true && Executable(world, man))) || !allowed(man) || !Within(fighter, man, range)
                         || (claimed != null && claimed.Contains(man.Id)) || (spare != null && spare(man))) continue;
@@ -86,8 +90,12 @@ namespace Hacs.Sim.AI
         public static List<double> ClaimedNear(AiData d, World world, Fighter fighter, double range)
         {
             var claimed = new List<double>();
-            foreach (Fighter other in NearOrAll(world, fighter, range + d.Finisher.Finisher.Lost))
+            List<Fighter> near = NearOrAll(world, fighter, range + d.Finisher.Finisher.Lost);
+            for (int i = 0; i < near.Count; i++)
+            {
+                Fighter other = near[i];
                 if (other != fighter && other.Finisher != null && !IntentFns.Hostile(other, fighter)) claimed.Add(other.Finisher.Target);
+            }
             return claimed;
         }
 
@@ -160,9 +168,9 @@ namespace Hacs.Sim.AI
         private static Entry OneRegion(World world, Entry entry)
         {
             if (entry == null) return null;
-            foreach (Fighter man in world.Fighters)
+            for (int i = 0; i < world.Fighters.Count; i++)
             {
-                Finisher state = man.Finisher;
+                Finisher state = world.Fighters[i].Finisher;
                 if (state == null || state.Standing) continue;
                 if (state.Entry != null && SameRegion(state.Entry, entry)) return state.Entry;
                 if (state.Plan?.Entry != null && SameRegion(state.Plan.Entry, entry)) return state.Plan.Entry;

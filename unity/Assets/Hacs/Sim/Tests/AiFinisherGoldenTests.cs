@@ -18,10 +18,12 @@ namespace Hacs.Sim.Tests
     /// Probes~/c8f-finisher, written by unity/Tools~/golden/ai-finisher.mjs through hash-checked load hooks): each call's state loaded from the
     /// probe record taken as the source's call was entered, the call made on it with the same arguments, and the result, the generator's state and
     /// the whole probe record after (sha256 of the save) the source's, bit for bit; and the sweeps of its geometry on worlds where a man lies
-    /// helpless. decide's `spare` closure (an argument of finishTarget and startFinisher) is the source's own answers, replayed in order: each call's
-    /// man, its answer, and what it did (the man's `spared`, the generator), so the finisher is proven on what the caller's closure said. A row that
-    /// stops at a placeholder or at a loaded finisher's `spare` (FinisherFns.SpareMarker) is Inconclusive only if <see cref="AiFinisherWaiting"/>
-    /// lists it with that message (THINK-COMMON rule 4): an unlisted stop fails, and so does a listed row that is now exact.
+    /// helpless. decide's `spare` closure (an argument of finishTarget and startFinisher, and held by the finisher it began, which updateFinisher's
+    /// brokenOff asks) is the source's own answers, replayed in order: each call's man, its answer, and what it did (the man's `spared`, the
+    /// generator), so the finisher is proven on what the caller's closure said. A loaded finisher holds the codec's marker for it, not a closure
+    /// (FinisherFns.SpareMarker), so the test hands it the replay as its SpareCall (the lead's ruling: no remake of decide's closure after a load).
+    /// A row that stops at a placeholder is Inconclusive only if <see cref="AiFinisherWaiting"/> lists it with that message (THINK-COMMON rule 4):
+    /// an unlisted stop fails, and so does a listed row that is now exact.
     /// </summary>
     public class AiFinisherGoldenTests
     {
@@ -36,6 +38,7 @@ namespace Hacs.Sim.Tests
 
         private static readonly Dictionary<string, string> Waiting = ReadWaiting(AiFinisherWaiting.Rows);
         private static readonly Dictionary<string, string> Shapes = ReadWaiting(AiFinisherWaiting.Shape);
+        private static readonly Dictionary<string, string> Specs = ReadWaiting(AiFinisherWaiting.Spec);
 
         private static Dictionary<string, string> ReadWaiting(string[] listed)
         {
@@ -117,6 +120,19 @@ namespace Hacs.Sim.Tests
                 Assert.Inconclusive("listed: the save is the source's record after but for " + extra + " (census: Finisher holds no key log; needs c8f.md)");
             }
             Assert.That(Shapes.ContainsKey(key), Is.False, "LISTED-EXACT " + key + ": listed on AiFinisherWaiting.Shape but its save is the source's: take it off");
+            if (Sha256(saved) != want && Specs.TryGetValue(key, out string spec))
+            {
+                // Listed: the call threw a punch, and the codec writes its spec (a table MoveSpec, which holds no key log) with every field where the
+                // source's MOVES entry has its own keys. Against the source's record after (the golden keeps it for such a call), every difference
+                // by value must lie under that spec, else the row fails.
+                string source = SourceAfter(call, want);
+                Assert.That(source, Is.Not.Null, key + ": listed on AiFinisherWaiting.Spec, but the golden keeps no record after the call");
+                List<SnapshotDifference> moved = new SnapshotDiff { Relative = 0 }.Compare(SnapshotDoc.Parse(source), SnapshotDoc.Parse(saved), int.MaxValue);
+                List<SnapshotDifference> outside = moved.FindAll(m => !m.Path.StartsWith(spec, StringComparison.Ordinal));
+                if (moved.Count == 0 || outside.Count > 0) Assert.Fail(fn + ": listed as the source's record after but for " + spec + ", and it is not: " + (moved.Count == 0 ? "no difference by value" : string.Join("; ", outside)));
+                Assert.Inconclusive("listed: the save is the source's record after by value but for " + spec + " (" + moved.Count + " differences: a table MoveSpec written with every field; needs c8f.md)");
+            }
+            Assert.That(Specs.ContainsKey(key), Is.False, "LISTED-EXACT " + key + ": listed on AiFinisherWaiting.Spec but its save is the source's: take it off");
             if (Sha256(saved) != want) Assert.Fail(fn + ": the save is not the source's record after the call; " + AfterDifference(call, text, saved, want));
         }
 
@@ -126,16 +142,22 @@ namespace Hacs.Sim.Tests
         /// </summary>
         private static string AfterDifference(DataNode call, string before, string saved, string want)
         {
-            string fight = call["fight"].Text();
-            string source = Path.Combine(SimFiles.Root, "Tests", "Probes~", "c8f-finisher", fight, want.Substring(0, 16) + ".json.gz");
-            bool own = File.Exists(source);
-            string against = own ? RecordText(fight + "/" + want.Substring(0, 16) + ".json.gz") : before;
+            string source = SourceAfter(call, want);
+            bool own = source != null;
+            string against = own ? source : before;
             List<SnapshotDifference> moved = new SnapshotDiff { Relative = 0 }.Compare(SnapshotDoc.Parse(against), SnapshotDoc.Parse(saved));
             int at = 0;
             while (at < against.Length && at < saved.Length && against[at] == saved[at]) at++;
             int from = Math.Max(0, at - 160);
             return (own ? "against the source's record after: " : "against the record before: ") + (moved.Count == 0 ? "no difference by value" : string.Join("; ", moved))
                 + " | texts part at " + at + ": source ..." + against.Substring(from, Math.Min(320, against.Length - from)) + " | here ..." + saved.Substring(from, Math.Min(320, saved.Length - from));
+        }
+
+        /// <summary>The source's record after the call, where the golden holds it (named by its sha256), else null.</summary>
+        private static string SourceAfter(DataNode call, string want)
+        {
+            string record = call["fight"].Text() + "/" + want.Substring(0, 16) + ".json.gz";
+            return File.Exists(Path.Combine(SimFiles.Root, "Tests", "Probes~", "c8f-finisher", record)) ? RecordText(record) : null;
         }
 
         public static IEnumerable<TestCaseData> Sweeps()
@@ -182,6 +204,7 @@ namespace Hacs.Sim.Tests
             foreach (DataNode call in Golden["calls"].Items) keys.Add(KeyOf(call));
             foreach (string listed in Waiting.Keys) Assert.That(keys.Contains(listed), Is.True, listed + " is on AiFinisherWaiting.Rows but no row of the golden");
             foreach (string listed in Shapes.Keys) Assert.That(keys.Contains(listed), Is.True, listed + " is on AiFinisherWaiting.Shape but no row of the golden");
+            foreach (string listed in Specs.Keys) Assert.That(keys.Contains(listed), Is.True, listed + " is on AiFinisherWaiting.Spec but no row of the golden");
         }
 
         /// <summary>
@@ -364,7 +387,13 @@ namespace Hacs.Sim.Tests
                 case "settleAim": return FinisherFns.SettleAim(D, world, Man(world, a[0]), Man(world, a[1]), FinisherOf(world, a[2]), Given(a, 3) && a[3].Bool());
                 case "lineClear": return FinisherFns.LineClear(D, t, Man(world, a[0]), Man(world, a[1]), Vec(world, a[2]));
                 case "endFinisher": FinisherFns.EndFinisher(world, Man(world, a[1]), Str(a[2]), Man(world, a[3])); return Undefined;
-                case "updateFinisher": return FinisherFns.UpdateFinisher(D, world, Man(world, a[1]), Num(a[2]));
+                case "updateFinisher":
+                {
+                    // (decide's `spare`, held by the finisher it began: on a loaded record the codec's marker, so the source's answers stand in.)
+                    Fighter man = Man(world, a[1]);
+                    if (man.Finisher?.Spare != null) man.Finisher.SpareCall = spare.Call;
+                    return FinisherFns.UpdateFinisher(D, world, man, Num(a[2]));
+                }
                 case "stepTowards": FinisherFns.StepTowards(D, world, Man(world, a[1]), Vec(world, a[2]), Vec(world, a[3])); return Undefined;
                 case "turned": return FinisherFns.Turned(Man(world, a[0]), Vec(world, a[1]));
                 default: throw new InvalidOperationException("ai-finisher golden: no call " + fn);
@@ -589,18 +618,15 @@ namespace Hacs.Sim.Tests
     }
 
     /// <summary>
-    /// AiFinisherGoldenTests' list of the rows that stop (THINK-COMMON rule 4), by owner: "fn fight n | the NotPorted message". The join's work list:
-    /// a row leaves it when what it waits on is ported (the test then fails until it is taken off).
-    /// </summary>
-    /// <summary>
-    /// The rows that stop at a placeholder, "fn fight n | the message". All stop at one: decide's `spare` held by a loaded finisher
-    /// (FinisherFns.SpareMarker, c8e finding 6): the record holds the codec's marker, not the closure, so brokenOff (finisher.js:684) cannot
-    /// ask it. The mechanism is proven on a finisher started here (AFinisherStartedHereHoldsAndCallsItsSpare); these rows wait on the lead's
-    /// choice of how a loaded finisher gets decide's closure back (scratchpad findings c8f).
+    /// AiFinisherGoldenTests' lists, by owner. Rows: the rows that stop (THINK-COMMON rule 4), "fn fight n | the NotPorted message"; a row leaves
+    /// it when what it waits on is ported (the test then fails until it is taken off). Empty: the 88 updateFinisher rows that stopped at a loaded
+    /// finisher's `spare` (FinisherFns.SpareMarker) run on the source's recorded answers (the lead's ruling, way b) and are exact.
     /// </summary>
     internal static class AiFinisherWaiting
     {
-        private const string Spare = "not ported: " + FinisherFns.SpareMarker;
+        public static readonly string[] Rows =
+        {
+        };
 
         /// <summary>
         /// The rows whose save is the source's record after the call but for a key the codec writes and the source does not, "fn fight n | the text":
@@ -612,96 +638,15 @@ namespace Hacs.Sim.Tests
             "startFinisher duel-field 0 | ,\"lastAim\":null",
         };
 
-        public static readonly string[] Rows =
+        /// <summary>
+        /// The rows whose save is the source's record after the call by value but for the spec of the punch the call threw, "fn fight n | its path":
+        /// the C# punch holds the move's MoveSpec from the Tables, which the codec writes with every field of the class in its order (MoveSpec holds no
+        /// key log, and moves.js is no table module of the records), where the source's record has MOVES' entry with its own keys (needs c8f.md).
+        /// </summary>
+        public static readonly string[] Spec =
         {
-            "updateFinisher duel-field 0 | " + Spare,
-            "updateFinisher duel-field 1 | " + Spare,
-            "updateFinisher duel-field 2 | " + Spare,
-            "updateFinisher duel-field 3 | " + Spare,
-            "updateFinisher duel-field 4 | " + Spare,
-            "updateFinisher duel-field 5 | " + Spare,
-            "updateFinisher duel-field 6 | " + Spare,
-            "updateFinisher duel-field 7 | " + Spare,
-            "updateFinisher duel-field 8 | " + Spare,
-            "updateFinisher duel-field 9 | " + Spare,
-            "updateFinisher duel-field 10 | " + Spare,
-            "updateFinisher duel-field 11 | " + Spare,
-            "updateFinisher duel-field 12 | " + Spare,
-            "updateFinisher duel-field 13 | " + Spare,
-            "updateFinisher duel-field 14 | " + Spare,
-            "updateFinisher duel-field 15 | " + Spare,
-            "updateFinisher duel-field 16 | " + Spare,
-            "updateFinisher duel-field 17 | " + Spare,
-            "updateFinisher duel-field 18 | " + Spare,
-            "updateFinisher duel-field 19 | " + Spare,
-            "updateFinisher duel-field 20 | " + Spare,
-            "updateFinisher duel-field 21 | " + Spare,
-            "updateFinisher duel-field 22 | " + Spare,
-            "updateFinisher duel-field 23 | " + Spare,
-            "updateFinisher duel-field 24 | " + Spare,
-            "updateFinisher duel-field 25 | " + Spare,
-            "updateFinisher duel-field 26 | " + Spare,
-            "updateFinisher duel-field 27 | " + Spare,
-            "updateFinisher duel-field 28 | " + Spare,
-            "updateFinisher duel-field 29 | " + Spare,
-            "updateFinisher duel-field 30 | " + Spare,
-            "updateFinisher duel-field 31 | " + Spare,
-            "updateFinisher duel-field 32 | " + Spare,
-            "updateFinisher duel-field 33 | " + Spare,
-            "updateFinisher duel-field 34 | " + Spare,
-            "updateFinisher duel-field 35 | " + Spare,
-            "updateFinisher duel-field 36 | " + Spare,
-            "updateFinisher duel-field 37 | " + Spare,
-            "updateFinisher duel-field 38 | " + Spare,
-            "updateFinisher duel-field 39 | " + Spare,
-            "updateFinisher duel-field 40 | " + Spare,
-            "updateFinisher duel-field 41 | " + Spare,
-            "updateFinisher duel-field 42 | " + Spare,
-            "updateFinisher duel-field 43 | " + Spare,
-            "updateFinisher duel-field 44 | " + Spare,
-            "updateFinisher duel-field 45 | " + Spare,
-            "updateFinisher duel-field 46 | " + Spare,
-            "updateFinisher duel-field 47 | " + Spare,
-            "updateFinisher duel-field 48 | " + Spare,
-            "updateFinisher duel-field 49 | " + Spare,
-            "updateFinisher duel-field 50 | " + Spare,
-            "updateFinisher duel-field 51 | " + Spare,
-            "updateFinisher duel-field 52 | " + Spare,
-            "updateFinisher duel-field 53 | " + Spare,
-            "updateFinisher duel-field 54 | " + Spare,
-            "updateFinisher duel-field 55 | " + Spare,
-            "updateFinisher duel-field 56 | " + Spare,
-            "updateFinisher duel-field 57 | " + Spare,
-            "updateFinisher duel-field 58 | " + Spare,
-            "updateFinisher duel-field 59 | " + Spare,
-            "updateFinisher duel-field 60 | " + Spare,
-            "updateFinisher duel-field 61 | " + Spare,
-            "updateFinisher duel-field 62 | " + Spare,
-            "updateFinisher duel-field 63 | " + Spare,
-            "updateFinisher duel-field 64 | " + Spare,
-            "updateFinisher duel-field 65 | " + Spare,
-            "updateFinisher duel-field 66 | " + Spare,
-            "updateFinisher duel-field 67 | " + Spare,
-            "updateFinisher duel-field 68 | " + Spare,
-            "updateFinisher duel-field 69 | " + Spare,
-            "updateFinisher duel-field 70 | " + Spare,
-            "updateFinisher duel-field 71 | " + Spare,
-            "updateFinisher duel-field 72 | " + Spare,
-            "updateFinisher duel-field 73 | " + Spare,
-            "updateFinisher duel-field 74 | " + Spare,
-            "updateFinisher duel-field 75 | " + Spare,
-            "updateFinisher duel-field 76 | " + Spare,
-            "updateFinisher duel-field 77 | " + Spare,
-            "updateFinisher duel-field 78 | " + Spare,
-            "updateFinisher duel-field 79 | " + Spare,
-            "updateFinisher duel-field 80 | " + Spare,
-            "updateFinisher duel-field 81 | " + Spare,
-            "updateFinisher duel-field 82 | " + Spare,
-            "updateFinisher duel-field 83 | " + Spare,
-            "updateFinisher duel-field 84 | " + Spare,
-            "updateFinisher duel-field 85 | " + Spare,
-            "updateFinisher sarhu60 3 | " + Spare,
-            "updateFinisher sarhu60 5 | " + Spare,
+            "updateFinisher duel-field 85 | world.fighters[0].punch.spec",
+            "updateFinisher sarhu60 5 | world.fighters[38].punch.spec",
         };
     }
 }
