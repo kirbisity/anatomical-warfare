@@ -1,7 +1,7 @@
 // src/ai.js's per-man loop round `think` (slice C8b6, A10): countHeads (ai.js:934), recountHead (:946), standingOf (:955), farFromFoes (:981),
 // unaware (:1070), think (:4543) and roundFallen (:4561), line for line in the source's order; Think.ThinkEachMan (ai.js:988) runs the loop.
-// The think's headcount (ai.js:932 `let headcount`, module state) is the engine's AiState.Headcount (Engine/Headcount.cs: the census has no
-// key of it, so its four are hand-written and out of the snapshot): Think.ThinkEachMan sets it, recountHead and standingOf read it there.
+// The think's headcount (ai.js:932 `let headcount`, module state) is the engine's AiState.Headcount (Engine.Fields.g.cs: the census' class of
+// engine.ai.headcount, its four keys from ai.js:942's literal): Think.ThinkEachMan sets it, recountHead and standingOf read it there.
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;

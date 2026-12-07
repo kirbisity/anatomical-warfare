@@ -333,8 +333,8 @@ namespace Hacs.Sim.AI
             double sign = sides.Count == 1 ? sides[0] : (left[0] * back[0] + left[2] * back[1] <= 0 ? 1 : -1);
             fighter.Strafe = sign;
             fighter.Move = Js.Max(fighter.Move, spec.OutPace);
-            // fighter.aiUnpinned = world.time: a key the census never saw (no relentless man in its fights), so no field to hold it.
-            throw new NotPortedException("ai.js:2859 pressOn sets fighter.aiUnpinned, which has no field (census: never seen; needs/c8d.md)");
+            fighter.AiUnpinned = world.Time;
+            fighter.JsSet("aiUnpinned");
         }
 
         /// <summary>A long weapon's room (AI.pointRoom): his man inside its striking part, he gives ground and holds its head's blows a while.</summary>

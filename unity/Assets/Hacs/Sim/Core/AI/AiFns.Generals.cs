@@ -1,7 +1,7 @@
 // src/ai.js's sides' generals and what a man is worth to his side (slice C8b part 4: keepGenerals, the think's first call, and its inputs),
 // line for line in the source's order: strengthOf, stillFighting, strengthNow, generalOf, fallenFromCommand, successorOf, keepGenerals.
-// Keys the census never saw are read as absent (D19; AiStandInTests is their tripwire): world.battleMode and world.commanders
-// (battlegeneral.js, Battle Mode's), so the Battle Mode branches (a played man passed over, his retinue by fighter.guardOf) are not reached.
+// Battle Mode's keys (battlegeneral.js: world.battleMode, world.commanders, fighter.guardOf) are the census' fields since A6 (F5): a played
+// man passed over, his retinue by fighter.guardOf.
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Body;
@@ -98,11 +98,11 @@ namespace Hacs.Sim.AI
 
         // ---- ai.js:1243 keepGenerals --------------------------------------------------------------------------------------------------
 
-        /// <summary>`world.battleMode`: a key the census never saw (battlegeneral.js, Battle Mode's), read as absent (D19, AiStandInTests).</summary>
-        internal static bool BattleModeOf(World world) => false;
+        /// <summary>`world.battleMode` (battlegeneral.js, Battle Mode's), its truth.</summary>
+        internal static bool BattleModeOf(World world) => world.BattleMode == true;
 
-        /// <summary>`world.commanders?.[corner]`: a key the census never saw (Battle Mode's), read as absent: undefined (D19, AiStandInTests).</summary>
-        internal static double? CommanderOf(World world, string corner) => null;
+        /// <summary>`world.commanders?.[corner]`: his id, null once demoted, or undefined (null here) out of Battle Mode.</summary>
+        internal static double? CommanderOf(World world, string corner) => world.Commanders != null && world.Commanders.TryGetValue(corner, out double? id) ? id : null;
 
         /// <summary>
         /// ai.js:1243 keepGenerals: each side's general (world.generals) on the sides with a standard of AI.general `minSide` men or more: its
@@ -173,9 +173,16 @@ namespace Hacs.Sim.AI
                 }
                 if (threat == null) continue;
                 entry.Threat = threat.Id;
-                // (Battle Mode's retinue, the men `guardOf` him: world.battleMode is read as absent, so none.)
+                // His own guards first (Battle Mode's, battlegeneral.js: `guardOf` him), wherever they are; then the loose men nearest him.
                 var retinue = new List<double>();
-                if (BattleModeOf(world)) throw new NotPortedException("ai.js:1291 keepGenerals' retinue: fighter.guardOf (census: never seen; Battle Mode)");
+                if (BattleModeOf(world))
+                {
+                    for (int i = 0; i < world.Fighters.Count; i++)
+                    {
+                        Fighter fighter = world.Fighters[i];
+                        if (fighter.GuardOf == now.Id && !playerIds.Contains(fighter.Id) && StillFighting(fighter)) retinue.Add(fighter.Id);
+                    }
+                }
                 var loose = new List<Fighter>();
                 for (int i = 0; i < world.Fighters.Count; i++)
                 {

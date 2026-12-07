@@ -4,8 +4,8 @@
 //     Weapon, and the audio's (audio/log.js): each throws NotPortedException naming its source line and owner, for I1b to swap.
 // (2) Adapters to merged code: Fighter as overdraft.js's IOverdraftFighter (nothing on Fighter implements it yet; FieldWorks has the same),
 //     and C7.2's verbatim copy of bladeFor (SolverPending), which I1b replaces with TA7's.
-// (3) Census stand-ins (D19): keys the census never saw; deflect.js:96's event.big is a CensusGap throw (IntentDeflect.cs BreakOpen),
-//     its tripwire IntentStandInTests.
+// (3) Census stand-ins (D19): keys the census never saw (their tripwire IntentStandInTests). deflect.js:96's event.big is SimEvent.Big since
+//     A6 (IntentDeflect.cs BreakOpen writes it).
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 

@@ -1,6 +1,7 @@
 // src/battlegeneral.js's world-bound functions that today's engine types carry (slice C8b part 1), line for line.
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
+using Hacs.Sim.Physics;
 
 namespace Hacs.Sim.AI
 {
@@ -23,18 +24,37 @@ namespace Hacs.Sim.AI
         /// <summary>battlegeneral.js:74 isCommander: out of Battle Mode every man may lead his side; in it, only its commander (world.commanders).</summary>
         public static bool IsCommander(World world, Fighter fighter) => !AiFns.BattleModeOf(world) || AiFns.CommanderOf(world, fighter.Corner) == fighter.Id;
 
-        /// <summary>battlegeneral.js:79 demote: nobody commands the side again. world.commanders has no field (census: never seen).</summary>
-        public static void Demote(World world, string corner) =>
-            throw new NotPortedException("battlegeneral.js:80 demote sets world.commanders[corner], which has no field (census: never seen; needs/c8b2.md)");
+        /// <summary>battlegeneral.js:79 demote: nobody commands the side again.</summary>
+        public static void Demote(World world, string corner) => world.Commanders[corner] = null;
 
         /// <summary>
         /// battlegeneral.js:236 keepCommanders: in Battle Mode, a commander fallen (out, or crawling off or broken when not played) is demoted for
-        /// good and his guards let go. world.battleMode is read as absent (D19): out of Battle Mode it does nothing.
+        /// good and his guards let go. Out of Battle Mode it does nothing.
         /// </summary>
         public static void KeepCommanders(World world)
         {
             if (!AiFns.BattleModeOf(world)) return;
-            throw new NotPortedException("battlegeneral.js:238 keepCommanders in Battle Mode: world.commanders and fighter.guardOf (census: never seen)");
+            string[] corners = { "red", "blue" };
+            for (int c = 0; c < corners.Length; c++)
+            {
+                string corner = corners[c];
+                // (A side the map has no key for: `world.fighters[undefined]`, none; `world.fighters[id]` past the list: none.)
+                if (!world.Commanders.TryGetValue(corner, out double? id)) continue;
+                Fighter commander = id == null || id.Value < 0 || id.Value >= world.Fighters.Count ? null : world.Fighters[(int)id.Value];
+                if (commander == null) continue;
+                bool fallen = !IntentFns.InFight(commander) || (commander.Player != true && (commander.Crawling == true || commander.Panicked == true));
+                if (!fallen) continue;
+                Demote(world, corner);
+                for (int i = 0; i < world.Fighters.Count; i++)
+                {
+                    Fighter fighter = world.Fighters[i];
+                    if (fighter.GuardOf == id)
+                    {
+                        fighter.GuardOf = null;
+                        fighter.JsSet("guardOf");
+                    }
+                }
+            }
         }
     }
 }

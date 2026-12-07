@@ -151,7 +151,6 @@ namespace Hacs.Sim.Tests
             Assert.That(inputs, Does.Not.Contain("relentless"), "inputs.relentless is now BodyInputs': read it in relentless (ai.js:3942; AiFns.FeetPending.cs stands in for it as false)");
             HashSet<string> fighters = KeysOf(typeof(Fighter));
             Assert.That(fighters, Does.Contain("couched"), "Fighter no longer binds world.fighters[].couched: point this test at the type that does");
-            Assert.That(fighters, Does.Not.Contain("aiUnpinned"), "world.fighters[].aiUnpinned is now Fighter's: write it in AiFns.PressOn (ai.js:2859)");
             Assert.That(typeof(Fighter).GetField("Couched").FieldType, Is.EqualTo(typeof(string)), "fighter.couched is no longer a string: hold couchedCharge's { backUntil } in it (ai.js:3039)");
         }
 

@@ -4,7 +4,7 @@
 // swap for it. E4a's census gained nausea, stench, steeped, coldHarm, diveRoll, clinch.biteAt, rush.shoot, rise.fromRoll, cold.groundUntil,
 // cold.ground, world.groundChill and world.ear (and the interim NauseaState, DiveRollState, DiveRollModel are its types now): those
 // stand-ins read the fields (TheStandInsE4aTypedReadTheirFields), and SimEvent's key order for throwFailed, which DownUpGoldenTests pinned
-// until then, is the source's (ThrowFailedHasTheSourcesKeyOrder).
+// until then, is the source's (ThrowFailedHasTheSourcesKeyOrder). A6's census gained fighter.kneel (F5): Quadruped.cs Kneel reads it.
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -20,7 +20,6 @@ namespace Hacs.Sim.Tests
         /// <summary>A generated type, a key it binds today (so a renamed type cannot pass by binding nothing), and the stand-in keys.</summary>
         private static (Type type, string path, string known, string[] standIns, string swap)[] Kinds() => new[]
         {
-            (typeof(Fighter), "world.fighters[]", "state", new[] { "kneel" }, "Quadruped.cs Kneel"),
             (typeof(Clinch), "world.fighters[].clinch", "locked", new[] { "art" }, "Grappling.cs HoldClinch (clinch.art)"),
             (typeof(BodyModel), "world.fighters[].body", "gear", new[] { "quadruped" }, "DiveRoll.cs WantsDiveRoll (body.quadruped)"),
             (typeof(BodyInputs), "world.fighters[].body.inputs", "name", new[] { "wader" }, "Afflictions.cs Wader"),
@@ -66,6 +65,9 @@ namespace Hacs.Sim.Tests
             Assert.That(Accessor(typeof(Grappling), "RushShoot", new Rush { Shoot = 1.5 }), Is.EqualTo(1.5), "fighter.rush.shoot");
             System.Type placeholders = typeof(Grappling).Assembly.GetType("Hacs.Sim.Physics.DownUpPlaceholders", true);
             Assert.That(Accessor(placeholders, "HasEar", new World { Ear = new Ear() }), Is.EqualTo(true), "world.ear");
+            // A6's census gained fighter.kneel (F5): Quadruped.cs Kneel reads its truth (quadruped.js:130).
+            Assert.That(Accessor(typeof(Quadruped), "Kneel", new Fighter { Kneel = new KneelState { Share = 1 } }), Is.EqualTo(true), "fighter.kneel");
+            Assert.That(Accessor(typeof(Quadruped), "Kneel", new Fighter()), Is.EqualTo(false), "no fighter.kneel");
         }
 
         /// <summary>

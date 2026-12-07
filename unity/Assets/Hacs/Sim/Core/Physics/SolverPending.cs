@@ -85,7 +85,7 @@ namespace Hacs.Sim.Physics
         internal static void FitToHands(World world, Fighter fighter) => Arms.FitToHands(world, fighter);
 
         // physics.js (C7.3b: intent; IntentFns since A8a)
-        /// <summary>physics.js:3861 onKnees: `fighter.kneel`, a key the census never saw, is read as absent there (D19, IntentStandInTests).</summary>
+        /// <summary>physics.js:3861 onKnees (Intent.Poses.cs: the finisher's kneeling, fighter.kneel, a low strike's stoop).</summary>
         internal static bool OnKnees(Fighter fighter) => IntentFns.OnKnees(fighter);
         internal static bool StartCrawl(World world, Fighter fighter, string reason, bool keep) => IntentFns.StartCrawl(world, fighter, reason, keep);
         internal static void HoldPoseVelocity(World world, Fighter fighter, double span) => IntentFns.HoldPoseVelocity(world, fighter, span);

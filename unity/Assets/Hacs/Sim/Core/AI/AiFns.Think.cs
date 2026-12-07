@@ -1,5 +1,5 @@
 // src/ai.js's functions that the census rerun of C8b part 2 found free (scratchpad c8b2/FREE.md): line for line, in the source's order.
-// They call only ported functions; the one read the census cannot hold yet (perceptionOf's `camera.at`) throws NotPortedException naming it.
+// They call only ported functions; perceptionOf's `camera.at` is the census' View.At since A6 (F5).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Body;
@@ -41,10 +41,11 @@ namespace Hacs.Sim.AI
             if (man == null || man.State == "out" || man.Fled == true)
             {
                 View camera = world.View;
-                if (!TableDuelFns.TableOn(world) || camera == null) return null;
-                // (`camera.at`: the census' View has no `at`, so a table duel's watch cannot be read yet: needs/c8b2.md. Its `engaged` is
-                // ai.js:1100 NOBODY_ENGAGED, one empty Set never written: a new empty OrderedSet there, as Sim holds no mutable static.)
-                throw new NotPortedException("ai.js:1110 perceptionOf `camera.at` (census: world.view.at; needs/c8b2.md)");
+                // (A large battle watched, or gone on with after the man played fell: what the camera takes in about the place it looks at,
+                // `camera.at`, the page's mark. Nobody is fighting the watcher: ai.js:1100 NOBODY_ENGAGED, one empty Set never written, a new
+                // empty OrderedSet here, as Sim holds no mutable static.)
+                if (!TableDuelFns.TableOn(world) || camera?.At == null) return null;
+                return new Perception { Id = -1, At = camera.At, Eye = camera.Eye, Ahead = camera.Ahead, Cos = JsMath.Cos(Js.Min(Math.PI, camera.Half + spec.FrameSlack)), Engaged = new OrderedSet<double?>() };
             }
             double[] at = { man.X[P.Pelvis * 3], man.X[P.Pelvis * 3 + 2] };
             double[] facing = Yaw.Rotate(new double[] { 1, 0, 0 }, man.Yaw);
