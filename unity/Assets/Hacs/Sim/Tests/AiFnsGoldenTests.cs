@@ -181,7 +181,40 @@ namespace Hacs.Sim.Tests
                     for (int i = 0; i < list.Count; i++) Value(list[i], false, path + "[" + i + "]");
                     return;
                 }
+                if (value.GetType().GetCustomAttributes(typeof(JsKeysAttribute), false).Length > 0)
+                {
+                    // A table entry read into a census class (gen-tables-lib `kinds`, engine-review RULING-6: finisher.js FINISHER.profile is
+                    // the PunchFinisher punch.finisher holds, finisher.js:759) walks as the snapshot codec writes a new object of it: its census
+                    // order's keys ([JsKeys]) of the fields holding a value (absent: null, undefined, a plain double's NaN).
+                    var fields = CensusFields(value);
+                    DataNode keys = Next("o", path)[2];
+                    Assert.That(fields.Count, Is.EqualTo(keys.Count), path + ": its keys");
+                    for (int i = 0; i < keys.Count; i++) Assert.That(fields[i].Key, Is.EqualTo(keys[i].Text()), path + ": key " + i);
+                    for (int i = 0; i < fields.Count; i++) Value(fields[i].Value.GetValue(value), false, path + "." + fields[i].Key);
+                    return;
+                }
                 Assert.Fail(path + ": a " + value.GetType().Name + " is not table data");
+            }
+
+            private static List<KeyValuePair<string, System.Reflection.FieldInfo>> CensusFields(object held)
+            {
+                var byKey = new List<KeyValuePair<string, System.Reflection.FieldInfo>>();
+                foreach (System.Reflection.FieldInfo field in held.GetType().GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)) // js-for-of
+                {
+                    var js = (JsAttribute)Attribute.GetCustomAttribute(field, typeof(JsAttribute), false);
+                    byKey.Add(new KeyValuePair<string, System.Reflection.FieldInfo>(js != null && js.Key != null ? js.Key : char.ToLowerInvariant(field.Name[0]) + field.Name.Substring(1), field));
+                }
+                Assert.That((held as IJsKeyLogged)?.KeyLog, Is.Null, held.GetType().Name + ": a census class with a key log (this walk reads the census order only)");
+                var present = new List<KeyValuePair<string, System.Reflection.FieldInfo>>();
+                foreach (string key in ((JsKeysAttribute)held.GetType().GetCustomAttributes(typeof(JsKeysAttribute), false)[0]).Keys.Split(',')) // js-for-of
+                    foreach (KeyValuePair<string, System.Reflection.FieldInfo> field in byKey) // js-for-of
+                    {
+                        if (field.Key != key) continue;
+                        object v = field.Value.GetValue(held);
+                        bool absent = v == null || v is JsValue any && any.Kind == JsKind.Undefined || v is double d && double.IsNaN(d) && field.Value.FieldType == typeof(double);
+                        if (!absent) present.Add(field);
+                    }
+                return present;
             }
         }
 
