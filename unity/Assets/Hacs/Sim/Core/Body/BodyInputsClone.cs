@@ -3,7 +3,7 @@
 // (tools/livesim.mjs NAMED, main.js newBoutSteps). What the copy shares with the original: nothing. Every record, array and dictionary (`makes`) is new, with
 // the original's keys in their order (a key holding undefined keeps it); an object met twice in the original is one new object met twice
 // in the copy (the clone's own memo, by identity); strings, numbers and booleans are values. A JsValue holding an object (look.faceShape
-// is one; no table gives it one) is not cloned here: NotPortedException, never a shared reference.
+// and inputs.pistol are such keys; no table or cast gives either one) is not cloned here: NotPortedException, never a shared reference.
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -39,6 +39,7 @@ namespace Hacs.Sim.Body
             public BodyInputs Inputs(BodyInputs a)
             {
                 if (Seen(a, out BodyInputs seen)) return seen;
+                if (a.Pistol.Kind == JsKind.Object) throw new NotPortedException("structuredClone of inputs.pistol holding an object (BodyInputsClone)");
                 BodyInputs c = Keep(a, BodyInputs.JsWith(a));
                 c.Look = Look(a.Look);
                 c.Outfit = Outfit(a.Outfit);

@@ -305,7 +305,6 @@ namespace Hacs.Sim.Tests
             ["faction"] = "outfits.js:3746 factionOf (gearTraits) through IOutfitInputs.Faction: BodyInputs.Seams.cs reads null (by what he wears)",
             ["rideWith"] = "loadout.js:205 through ILoadoutInputs.RideWith: BodyInputs.Seams.cs reads null (Loadout.cs:16)",
             ["throwable"] = "outfits.js:4516 (`!== undefined`) through IOutfitInputs.Throwable: BodyInputs.Seams.cs reads undefined (the kit's)",
-            ["pistol"] = "outfits.js:4519 (`!== undefined`) through IOutfitInputs.Pistol: BodyInputs.Seams.cs reads undefined (the kit's)",
             ["endlessAmmo"] = "outfits.js:4531 through IOutfitInputs.EndlessAmmo: BodyInputs.Seams.cs reads false",
             ["gloves"] = "outfits.js:4544 (`!== undefined`) through IOutfitInputs.Gloves: BodyInputs.Seams.cs reads undefined (the kit's)",
             ["pod"] = "kept by the spread (roster.js's order warriors); no reader in body.js or pose.js: take it off the warriors' `dropped` (body.mjs HELD)",

@@ -13,9 +13,10 @@ namespace Hacs.Sim.Tests
     /// JS on the frozen source. `makes` (physics.js:390-394 weaponMakeFor, `inputs.makes?.[kind]`: Arms.MakesOf) through createFighter's
     /// arming: a JS plain object of weapon kind to make key, any kind, its keys in insertion order (an OrderedMap made with jsObjectKeys),
     /// kept by normaliseInputs's spread by reference, and a fresh object in structuredClone's copy (BodyInputsClone). `aerobic` (body.js:1292
-    /// `build?.aerobic ?? inputs.aerobic ?? ...`: Bodies.BuildBody) on the two level bosses and under a build that sets its own.
+    /// `build?.aerobic ?? inputs.aerobic ?? ...`: Bodies.BuildBody) on the two level bosses and under a build that sets its own. `pistol`
+    /// (outfits.js:4519 gearTraits, `!== undefined`: IOutfitInputs.Pistol), a weapon key, null and absent told apart.
     /// The JS's values are written beside each case, as `node` gave them on the source (`createFighter(raw, { id: 0, corner: 'red', x: 0,
-    /// facing: 0, random: () =&gt; 0.5 }).weapon`, `buildBody(raw).aerobic`).
+    /// facing: 0, random: () =&gt; 0.5 }).weapon`, `buildBody(raw).aerobic`, `gearTraits(raw).pistol`).
     /// </summary>
     public class BodyInputKeysTests
     {
@@ -142,6 +143,35 @@ namespace Hacs.Sim.Tests
             BodyInputs humanoid = T.Body.Presets["humanoid"];
             Assert.That(Bits(BodyFixture.Build(With(humanoid, ("aerobic", 2.0))).Aerobic), Is.EqualTo("3ff199999999999a"), "build.aerobic 1.1 over inputs.aerobic 2");
             Assert.That(Bits(BodyFixture.Build(With(humanoid, ("aerobic", (object)null))).Aerobic), Is.EqualTo("3ff199999999999a"), "build.aerobic 1.1, inputs.aerobic null");
+        }
+
+        // ---- pistol (outfits.js:4519 gearTraits) -----------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// `inputs.pistol !== undefined ? inputs.pistol : spec.pistol ?? null`: his own belt pistol (cast.js:1118-1126, the beta's and the
+        /// pike's wheellock), none (null), or the kit's (absent, or a key holding undefined; no kit has one). The seam (IOutfitInputs.Pistol)
+        /// keeps the three apart; the gear's pistol is his own, else none. The JS (`gearTraits({ ...PRESETS.knight, pistol }).pistol`):
+        /// 'wheellockPistol', null, null, null.
+        /// </summary>
+        [Test]
+        public void APistolIsHisOwnNoneOrTheKits()
+        {
+            BodyInputs knight = T.Body.Presets["knight"];
+            var cases = new (string Name, BodyInputs Inputs, JsKind Seam, string Gear)[]
+            {
+                ("own", With(knight, ("pistol", JsValue.Of("wheellockPistol"))), JsKind.String, "wheellockPistol"),
+                ("null", With(knight, ("pistol", JsValue.Null)), JsKind.Null, null),
+                ("absent", knight, JsKind.Undefined, null),
+                ("undefined", With(knight, ("pistol", JsValue.Undefined)), JsKind.Undefined, null),
+            };
+            for (int i = 0; i < cases.Length; i++)
+            {
+                (string name, BodyInputs inputs, JsKind seam, string gear) = cases[i];
+                JsValue read = ((IOutfitInputs)inputs).Pistol;
+                Assert.That(read.Kind, Is.EqualTo(seam), name + ": inputs.pistol at the seam");
+                if (seam == JsKind.String) Assert.That(read.Text, Is.EqualTo(gear), name + ": the weapon key");
+                Assert.That(BodyFixture.Build(inputs).Gear.Pistol, Is.EqualTo(gear), name + ": gear.pistol (the JS's)");
+            }
         }
     }
 }

@@ -43,10 +43,12 @@ await generateModule({
     // (The levels' casts, E1's widened corpus: `footStyle` loadout.js:211 a rider's foot weapon; `arms` loadout.js:262 { second, third };
     // an outfit's `sash`, `horse`, `courage`, `frenzy` and a badge's `border`, `tabard`: scenarios.js's sides.)
     // A6b (the world-0 corpus's keys, scratchpad needs/c7-1-world0-body-keys.md; the levels' presets, the order's casts):
-    //   `aerobic` a man's own wind (levelmode/presets.js:184 noname 2, :200 vaelen 1.8; body.js:1292 reads it after the build's).
+    //   `aerobic` a man's own wind (levelmode/presets.js:184 noname 2, :200 vaelen 1.8; body.js:1292 reads it after the build's);
+    //   `pistol` his own belt pistol, a weapon key or null for none (cast.js:1149 orderMan `spec.pistol`; outfits.js:4519 gearTraits tests
+    //     `!== undefined`, so a key, null and absent are three apart): sampled null, which types it a JsValue (none but null: jskinds.mjs).
     BodyInputs: {
       training: 1, bodyFat: 0.1, aptitude: 1, rankUnit: 'unit', polity: 'polity', simple: true, rosterKey: 'key', footStyle: 'style', arms: { second: 'w', third: 'w' },
-      aerobic: 1,
+      aerobic: 1, pistol: null,
     },
     BodyLook: { hairDealt: true },
     BodyOutfit: {
