@@ -770,7 +770,7 @@ async function plantProof(dir, jobs) {
     const reverted = await runCensus({ root: copy, only: PLANT.fights, jobs, exact: true });
     const real = await runCensus({ root: null, only: PLANT.fights, jobs, exact: true });
     // (the plant's three objects number the export walk's later nodes three on: the comparison is by path)
-    const strip = (result, drop) => JSON.stringify({ ...result, hits: result.hits.filter(([path]) => !drop || !path.startsWith('physics.js:A4C_PLANT')).map(([path, hit]) => [path, { ...hit, node: 0 }]), exportInfo: result.exportInfo.filter(([name]) => !drop || name !== 'physics.js:A4C_PLANT'), exportNodes: 0 });
+    const strip = (result, drop) => JSON.stringify({ ...result, held: result.held.filter((name) => !drop || name !== 'physics.js:A4C_PLANT'), hits: result.hits.filter(([path]) => !drop || !path.startsWith('physics.js:A4C_PLANT')).map(([path, hit]) => [path, { ...hit, node: 0 }]), exportInfo: result.exportInfo.filter(([name]) => !drop || name !== 'physics.js:A4C_PLANT'), exportNodes: 0 });
     reverted.results.forEach((result, at) => {
       say(`reverted: ${result.fight}: the plant gone`, !result.hits.some(([path]) => path.startsWith('physics.js:A4C_PLANT')));
       say(`reverted: ${result.fight}: equal to the census of src/ itself`, JSON.stringify(result) === JSON.stringify(real.results[at]));
