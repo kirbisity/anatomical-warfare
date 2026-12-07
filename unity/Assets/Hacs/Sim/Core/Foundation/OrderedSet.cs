@@ -3,7 +3,10 @@ using System.Collections.Generic;
 
 namespace Hacs.Sim.Foundation
 {
-    /// <summary>A JS Set: insertion order, adding a present value keeps its place, live enumeration as <see cref="OrderedMap{K,V}"/>.</summary>
+    /// <summary>
+    /// A JS Set: insertion order, adding a present value keeps its place, live enumeration as <see cref="OrderedMap{K,V}"/>. Null is a value
+    /// like any other, as in a JS Set (a stroke's null target in ai.js:1122 perceptionOf's `engaged`).
+    /// </summary>
     public sealed class OrderedSet<T> : IEnumerable<T>
     {
         private readonly OrderedMap<T, bool> _map = new OrderedMap<T, bool>();

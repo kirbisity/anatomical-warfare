@@ -101,12 +101,22 @@ namespace Hacs.Sim.Tests
 
         private static Fighter Man(World world, DataNode a) => a.IsNull ? null : world.Fighters[(int)a["f"].Number()];
 
-        /// <summary>perceptionOf with the man `perceiver` played (world.perceiver set for the call, then put back as it was), or as the world is.</summary>
+        /// <summary>
+        /// perceptionOf with the man `perceiver` played (world.perceiver set for the call, then put back as it was), or as the world is.
+        /// With `punch: { target: null }`, his stroke is one at nobody for the call (ai-think.mjs strokeAtNobody), then put back.
+        /// </summary>
         private static Perception PerceivedAs(World world, DataNode a)
         {
             if (a["perceiver"].IsNull) return AiFns.PerceptionOf(D, world);
             double? before = world.Perceiver;
             world.Perceiver = a["perceiver"].Number();
+            Fighter man = world.Fighters[(int)a["perceiver"].Number()];
+            Punch stroke = man.Punch;
+            if (a.Has("punch"))
+            {
+                Assert.That(a["punch"]["target"].IsNull, Is.True, "ai-think.mjs strokeAtNobody's stroke has a null target");
+                man.Punch = new Punch { Target = null };
+            }
             try
             {
                 return AiFns.PerceptionOf(D, world);
@@ -114,6 +124,7 @@ namespace Hacs.Sim.Tests
             finally
             {
                 world.Perceiver = before;
+                man.Punch = stroke;
             }
         }
 
@@ -155,11 +166,91 @@ namespace Hacs.Sim.Tests
             string text = RecordText(golden["record"].Text());
             var codec = new SnapshotCodec(T);
             World world = codec.LoadProbe(SnapshotDoc.Parse(text));
-            Physics.ICrowdGridCells live = ((Physics.ICrowdWorld)world).CrowdGridState.Live;
-            var error = Assert.Throws<NotPortedException>(() => Hacs.Sim.AI.Think.ThinkAll(D, world, 1.0 / 60));
+            Physics.ICrowdGridState grids = ((Physics.ICrowdWorld)world).CrowdGridState;
+            Physics.ICrowdGridCells live = grids.Live;
+            Assert.That(live, Is.Not.SameAs(grids.Think), "the record's live grid is the step's, not the think's");
+            // Inside the think, where it throws: an exception filter runs before the finally blocks unwind (the first pass), so it sees the
+            // crowd grid and fieldSeen as the think has them (crowdgrid.js:80-91 withCrowdGrid: the 'think' grid live, filled for this world).
+            Physics.ICrowdGridCells liveInside = null;
+            object gridWorldInside = null;
+            World fieldSeenInside = null;
+            bool Inside()
+            {
+                liveInside = grids.Live;
+                gridWorldInside = grids.Live?.World;
+                fieldSeenInside = world.Engine.Ai.FieldSeen;
+                return true;
+            }
+            NotPortedException error = null;
+            try
+            {
+                Hacs.Sim.AI.Think.ThinkAll(D, world, 1.0 / 60);
+            }
+            catch (NotPortedException thrown) when (Inside())
+            {
+                error = thrown;
+            }
+            Assert.That(error, Is.Not.Null, "the think ran whole: it waits on keepGenerals");
             Assert.That(error.Message, Does.StartWith("not ported: ai.js:989 keepGenerals"));
+            Assert.That(liveInside, Is.SameAs(grids.Think), "inside the think, the live crowd grid is the 'think' grid");
+            Assert.That(gridWorldInside, Is.SameAs(world), "inside the think, the 'think' grid is filled for this world");
+            Assert.That(fieldSeenInside, Is.SameAs(world), "inside the think, fieldSeen is this world");
             Assert.That(world.Engine.Ai.FieldSeen, Is.Null, "fieldSeen after the think");
-            Assert.That(((Physics.ICrowdWorld)world).CrowdGridState.Live, Is.SameAs(live), "the crowd grid live before the think (the record's step grid) is not put back");
+            Assert.That(grids.Think.World, Is.Null, "the 'think' grid's world after the think (crowdgrid.js:90 grid.world = null)");
+            Assert.That(grids.Live, Is.SameAs(live), "the crowd grid live before the think (the record's step grid) is not put back");
+        }
+
+        /// <summary>
+        /// Review D1: a stroke at nobody (`punch.target` null: physics.js:3012, a swing at the air, control.js:937) puts null in perceptionOf's
+        /// `engaged` (ai.js:1122), as a JS Set holds it. The reviewer's case: the 2v2 record, the man 0 played; against the JS's perception by bits.
+        /// </summary>
+        [Test]
+        public void PerceptionOfKeepsAStrokeAtNobodyAsNullInEngaged()
+        {
+            DataNode golden = Golden["sites"][0];
+            Assert.That(golden["fight"].Text(), Is.EqualTo("2v2"));
+            string text = RecordText(golden["record"].Text());
+            var codec = new SnapshotCodec(T);
+            World world = codec.LoadProbe(SnapshotDoc.Parse(text));
+            DataNode rows = golden["reads"];
+            int found = 0;
+            for (int i = 0; i < rows.Count; i++)
+            {
+                DataNode row = rows[i];
+                if (row["fn"].Text() != "perceptionOf" || !row["a"][0].Has("punch")) continue;
+                found++;
+                Assert.That(row["a"][0]["perceiver"].Number(), Is.EqualTo(0), "the reviewer's case: the man 0 played");
+                DataNode engaged = null;
+                DataNode o = row["r"]["o"];
+                for (int k = 0; k < o.Count; k++) if (o[k][0].Text() == "engaged") engaged = o[k][1];
+                bool jsHasNull = false;
+                for (int k = 0; k < engaged.Count; k++) if (engaged[k].IsNull) jsHasNull = true;
+                Assert.That(jsHasNull, Is.True, "the JS's engaged holds null");
+                Same(Invoke(world, "perceptionOf", row["a"]), row["r"], "2v2 read " + i + " perceptionOf, a stroke at nobody");
+            }
+            Assert.That(found, Is.EqualTo(1), "the 2v2 site's stroke-at-nobody read");
+            Assert.That(Sha256(codec.SaveProbe(world, Lifetime.Step).ToJson()), Is.EqualTo(golden["sha"].Text()), "the read put his stroke back");
+        }
+
+        /// <summary>
+        /// perceptionOf with nobody played: no table (and no large battle) or no camera, null; a table duel's camera, the source's `camera.at`
+        /// read, which the census' View cannot hold yet: exactly NotPortedException naming it (needs/c8b2.md), never a stand-in.
+        /// </summary>
+        [Test]
+        public void PerceptionOfWithNobodyPlayedIsNullOrTheCameraBranchWaits()
+        {
+            DataNode golden = Golden["sites"][0];
+            World world = new SnapshotCodec(T).LoadProbe(SnapshotDoc.Parse(RecordText(golden["record"].Text())));
+            world.Perceiver = null;
+            Assert.That(Physics.TableDuelFns.TableOn(world), Is.False, "the 2v2 is no table duel");
+            world.View = new View { Eye = new double[] { 0, 0 }, Ahead = new double[] { 1, 0 }, Half = 0.5 };
+            Assert.That(AiFns.PerceptionOf(D, world), Is.Null, "no table: null, the camera not read");
+            world.LargeBattle = true;
+            world.View = null;
+            Assert.That(AiFns.PerceptionOf(D, world), Is.Null, "a table and no camera: null");
+            world.View = new View { Eye = new double[] { 0, 0 }, Ahead = new double[] { 1, 0 }, Half = 0.5 };
+            var error = Assert.Throws<NotPortedException>(() => AiFns.PerceptionOf(D, world));   // (Throws: that type exactly, no subclass)
+            Assert.That(error.Message, Does.StartWith("not ported: ai.js:1110 perceptionOf `camera.at`"));
         }
 
         [Test]
@@ -168,7 +259,7 @@ namespace Hacs.Sim.Tests
             DataNode sites = Golden["sites"];
             Assert.That(sites.Count, Is.EqualTo(7));
             int reads = 0;
-            var seen = new OrderedSet<string>();
+            var perFunction = new OrderedMap<string, int>();
             for (int s = 0; s < sites.Count; s++)
             {
                 DataNode golden = sites[s];
@@ -185,14 +276,29 @@ namespace Hacs.Sim.Tests
                     DataNode row = rows[i];
                     string fn = row["fn"].Text();
                     string where = fight + " read " + i + " " + fn;
-                    seen.Add(fn);
-                    if (row.Has("threw")) Assert.Catch(() => Invoke(world, fn, row["a"]), where + ": the JS threw " + row["threw"].Text());
-                    else Same(Invoke(world, fn, row["a"]), row["r"], where);
+                    perFunction[fn] = (perFunction.TryGetValue(fn, out int had) ? had : 0) + 1;
+                    // (No read throws in the JS today. One that does needs the exact C# exception its throw stands for, named here, before it joins.)
+                    Assert.That(row.Has("threw"), Is.False, where + ": the JS threw " + (row.Has("threw") ? row["threw"].Text() : "") + ", and no exact C# exception is named for it");
+                    Same(Invoke(world, fn, row["a"]), row["r"], where);
                     reads++;
                 }
                 Assert.That(Sha256(codec.SaveProbe(world, from).ToJson()), Is.EqualTo(golden["sha"].Text()), fight + ": a reader wrote to the world");
             }
-            TestContext.WriteLine("ai-think: " + reads + " reads, " + seen.Count + " functions; " + _bitEqual + " of " + _doubles + " doubles bit-equal");
+            TestContext.WriteLine("ai-think: " + reads + " reads, " + perFunction.Count + " functions; " + _bitEqual + " of " + _doubles + " doubles bit-equal");
+            // The golden's counts (scratchpad c8b3/count-golden.mjs on ai-think.json), so a golden that loses rows fails here.
+            Assert.That(reads, Is.EqualTo(ReadsExpected), "reads");
+            Assert.That(_doubles, Is.EqualTo(DoublesExpected), "doubles compared");
+            Assert.That(_bitEqual, Is.EqualTo(_doubles), "doubles bit-equal");
+            var counts = new List<string>();
+            foreach (var pair in perFunction) counts.Add(pair.Key + " " + pair.Value);   // js-for-of
+            Assert.That(counts, Is.EqualTo(ReadsPerFunction), "reads per function, in the golden's order");
         }
+
+        private const int ReadsExpected = 996;
+        private const int DoublesExpected = 649;
+        private static readonly string[] ReadsPerFunction =
+        {
+            "perceptionOf 66", "perceivedBy 564", "pursuedByOthers 156", "brokenArms 52", "battleField 52", "outOfLine 52", "inSight 52", "horseFailing 2",
+        };
     }
 }

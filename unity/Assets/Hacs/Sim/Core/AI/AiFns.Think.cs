@@ -1,6 +1,5 @@
 // src/ai.js's functions that the census rerun of C8b part 2 found free (scratchpad c8b2/FREE.md): line for line, in the source's order.
-// Physics functions not yet ported are reached through the placeholders at the end of this file, each throwing NotPortedException with its
-// source site and owner (TA7: inFight, opponentFor; A2: guardReading, longPoint, nearestOpponent, blowComing).
+// They call only ported functions; the one read the census cannot hold yet (perceptionOf's `camera.at`) throws NotPortedException naming it.
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Body;
@@ -12,8 +11,8 @@ namespace Hacs.Sim.AI
 {
     /// <summary>
     /// ai.js:1102 perceptionOf's result: the man played (`id`, -1 for a camera's watch), where he stands (`at`), the eye and the way it
-    /// looks (`eye`, `ahead`), the cosine of the half view (`cos`) and the men fighting him (`engaged`, a Set of ids: a stroke's target
-    /// may be undefined, kept as null). A local object of the source, never kept on the world.
+    /// looks (`eye`, `ahead`), the cosine of the half view (`cos`) and the men fighting him (`engaged`, a Set of ids: his stroke at nobody
+    /// has a null target, physics.js:3012, and the Set holds that null). A local object of the source, never kept on the world.
     /// </summary>
     public sealed class Perception
     {
