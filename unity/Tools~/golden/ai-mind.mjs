@@ -100,7 +100,7 @@ const FIGHTS = {
   },
   // test/rout.test.js:212's yield, made by hand after the first think, by a man with a shield and nothing in his hand (a templar, blue:
   // heater; his arming sword and each sidearm he drew let fall first) to the red man: the shield thrown down, dropShield's draws after
-  // grantsQuarter's. (Disarmed first, as yieldTo's dropWeapon reaches physics.js releaseWeapon, A2's: the row would prove nothing past it.)
+  // grantsQuarter's. (Disarmed first: on C8c's base yieldTo's dropWeapon reached physics.js releaseWeapon, A2's, and proved nothing past it.)
   'yield-shield': {
     steps: 1,
     make: (S) => plain(S, S.createWorld([{ inputs: structuredClone(S.cases.WARRIOR.get('plate')), corner: 'red' }, { inputs: structuredClone(S.cases.WARRIOR.get('templar')), corner: 'blue' }], { seed: 7 })),

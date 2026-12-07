@@ -83,7 +83,6 @@ namespace Hacs.Sim.Tests
             new[] { "rout", "rout6", "not ported: ai.js:1882 foeOf (C8e)", "0 125 145 402" },
             new[] { "trappedShare", "rout6", "not ported: ai.js:1882 foeOf (C8e)", "103" },
             new[] { "givesUp", "rout6", "not ported: ai.js:1882 foeOf (C8e)", "125 145" },
-            new[] { "yieldTo", "yield-shield", "not ported: physics.js:736 quatFromBasis (A2)", "0" },
         };
 
         /// <summary>Waits by row: "function fight #n" -> the placeholder it stops at.</summary>

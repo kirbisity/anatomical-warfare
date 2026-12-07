@@ -21,15 +21,6 @@ namespace Hacs.Sim.AI
         private static bool DrawAfterVolley(AiData d, World world, Fighter fighter, Formation formation, double distance) =>
             throw new NotPortedException("ai.js:1500 drawAfterVolley (C8b6)");
 
-        // ---- C8c's (the mind) ----------------------------------------------------------------------------------------------------------------
-
-        /// <summary>ai.js:2321 confidence (C8c).</summary>
-        private static double Confidence(AiData d, Fighter fighter, Fighter opponent, World world) => throw new NotPortedException("ai.js:2321 confidence (C8c)");
-
-        /// <summary>ai.js:3958 feelFear (C8c).</summary>
-        private static void FeelFear(AiData d, World world, Fighter fighter, double nerve, double dt, Fighter opponent) =>
-            throw new NotPortedException("ai.js:3958 feelFear (C8c)");
-
         // ---- C8e's (the blade) ---------------------------------------------------------------------------------------------------------------
 
         /// <summary>ai.js:1882 foeOf (C8e).</summary>
