@@ -2,7 +2,6 @@
 // artdrama.js read of a world event), made from the bout's event stream, as the JSON text JSON.stringify writes for it. The moment is drama.js
 // momentFor, the strength hitfeel.js hitStrength; an event's `big` and `trunk` are the census's gaps (EventCensusGap: read as absent).
 using System.Collections.Generic;
-using System.Text;
 using Hacs.Sim;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -12,16 +11,16 @@ namespace Hacs.Game
     /// <summary>A small JSON writer as JSON.stringify writes: numbers as JS prints them (NaN and the infinities null), strings escaped alike.</summary>
     public sealed class JsJson
     {
-        private readonly StringBuilder _text = new StringBuilder();
+        private readonly List<string> _text = new List<string>();
         private bool _first = true;
 
-        public JsJson Open() { Comma(); _text.Append('{'); _first = true; return this; }
+        public JsJson Open() { Comma(); _text.Add("{"); _first = true; return this; }
 
-        public JsJson Close() { _text.Append('}'); _first = false; return this; }
+        public JsJson Close() { _text.Add("}"); _first = false; return this; }
 
         private void Comma()
         {
-            if (!_first) _text.Append(',');
+            if (!_first) _text.Add(",");
             _first = false;
         }
 
@@ -29,16 +28,16 @@ namespace Hacs.Game
         {
             Comma();
             String(_text, key);
-            _text.Append(':');
+            _text.Add(":");
             _first = true;
             return this;
         }
 
         public JsJson Value(string key, string value) { Key(key); _first = false; String(_text, value); return this; }
 
-        public JsJson Value(string key, bool value) { Key(key); _first = false; _text.Append(value ? "true" : "false"); return this; }
+        public JsJson Value(string key, bool value) { Key(key); _first = false; _text.Add(value ? "true" : "false"); return this; }
 
-        public JsJson Null(string key) { Key(key); _first = false; _text.Append("null"); return this; }
+        public JsJson Null(string key) { Key(key); _first = false; _text.Add("null"); return this; }
 
         public JsJson Value(string key, double value) { Key(key); _first = false; Number(_text, value); return this; }
 
@@ -46,79 +45,72 @@ namespace Hacs.Game
         {
             Key(key);
             _first = false;
-            _text.Append('[');
+            _text.Add("[");
             for (int i = 0; i < values.Length; i++)
             {
-                if (i > 0) _text.Append(',');
+                if (i > 0) _text.Add(",");
                 Number(_text, values[i]);
             }
-            _text.Append(']');
+            _text.Add("]");
             return this;
         }
 
         /// <summary>A key whose value is an object written next (Open ... Close).</summary>
-        public JsJson Object(string key) { Key(key); _first = true; _text.Append('{'); return this; }
+        public JsJson Object(string key) { Key(key); _first = true; _text.Add("{"); return this; }
 
-        public override string ToString() => _text.ToString();
+        /// <summary>The JSON text written.</summary>
+        public string Text => string.Concat(_text);
 
-        public static void Number(StringBuilder text, double value) => text.Append(double.IsNaN(value) || double.IsInfinity(value) ? "null" : Js.NumberToString(value));
+        public static void Number(List<string> text, double value) => text.Add(double.IsNaN(value) || double.IsInfinity(value) ? "null" : Js.NumberToString(value));
 
         /// <summary>JSON.stringify's string: " and \ escaped, \b \f \n \r \t, other controls and lone surrogates as \u00xx (well-formed JSON.stringify).</summary>
-        public static void String(StringBuilder text, string value)
+        public static void String(List<string> text, string value)
         {
-            text.Append('"');
+            text.Add("\"");
+            int start = 0;
             for (int i = 0; i < value.Length; i++)
             {
-                char c = value[i];
-                switch (c)
-                {
-                    case '"': text.Append("\\\""); continue;
-                    case '\\': text.Append("\\\\"); continue;
-                    case '\b': text.Append("\\b"); continue;
-                    case '\f': text.Append("\\f"); continue;
-                    case '\n': text.Append("\\n"); continue;
-                    case '\r': text.Append("\\r"); continue;
-                    case '\t': text.Append("\\t"); continue;
-                }
-                bool lone = char.IsHighSurrogate(c) ? !(i + 1 < value.Length && char.IsLowSurrogate(value[i + 1])) : char.IsLowSurrogate(c) && !(i > 0 && char.IsHighSurrogate(value[i - 1]));
-                if (c < 0x20 || lone) text.Append("\\u").Append(((int)c).ToString("x4"));
-                else text.Append(c);
+                string escape = Escape(value, i);
+                if (escape == null) continue;
+                text.Add(value.Substring(start, i - start));
+                text.Add(escape);
+                start = i + 1;
             }
-            text.Append('"');
+            text.Add(value.Substring(start));
+            text.Add("\"");
         }
+
+        /// <summary>The escape JSON.stringify writes for the character at i, or null where it writes the character itself.</summary>
+        private static string Escape(string value, int i)
+        {
+            char c = value[i];
+            switch (c)
+            {
+                case '"': return "\\\"";
+                case '\\': return "\\\\";
+                case '\b': return "\\b";
+                case '\f': return "\\f";
+                case '\n': return "\\n";
+                case '\r': return "\\r";
+                case '\t': return "\\t";
+            }
+            bool lone = char.IsHighSurrogate(c) ? !(i + 1 < value.Length && char.IsLowSurrogate(value[i + 1])) : char.IsLowSurrogate(c) && !(i > 0 && char.IsHighSurrogate(value[i - 1]));
+            return c < 0x20 || lone ? "\\u" + new string(new[] { Hex(c >> 12), Hex(c >> 8), Hex(c >> 4), Hex(c) }) : null;
+        }
+
+        /// <summary>A lower-case hex digit of n's low four bits (`\u` + four of them, as JSON.stringify writes).</summary>
+        private static char Hex(int n) => "0123456789abcdef"[n & 15];
     }
 
     /// <summary>unity/Tools~/live/look.mjs lookBlow: a new 'landed' or 'blocked' blow not on a shield, as the look packet's JSON text.</summary>
     public static class HrplLook
     {
         /// <summary>
-        /// look.mjs round: `Number(value.toFixed(places))`, a NaN or an infinity 0. toFixed takes the integer n nearest |x| * 10^places (of two, the
-        /// larger), exactly, from the double's own bits; Number then reads n / 10^places to the nearest double (a correctly rounded division while n
-        /// is under 2^53). Not .NET's formatting, which Mono does not round alike.
+        /// look.mjs round: `Number.isFinite(value) ? Number(value.toFixed(places)) : 0`, by the Foundation's exact toFixed (Js.ToFixed, the double's
+        /// own bits, not .NET's formatting, which Mono does not round alike) and its exact reader (Js.ParseNumber).
         /// </summary>
-        public static double RoundFixed(double value, int places = 4)
-        {
-            if (double.IsNaN(value) || double.IsInfinity(value)) return 0;
-            if (System.Math.Abs(value) >= 1e21) return value;
-            long bits = System.BitConverter.DoubleToInt64Bits(value);
-            bool negative = bits < 0;
-            int exponent = (int)((bits >> 52) & 0x7ff);
-            long mantissa = bits & 0xfffffffffffffL;
-            if (exponent == 0) exponent = 1;
-            else mantissa |= 1L << 52;
-            int e = exponent - 1075;
-            System.Numerics.BigInteger scale = System.Numerics.BigInteger.Pow(10, places);
-            System.Numerics.BigInteger n;
-            if (e >= 0) n = (new System.Numerics.BigInteger(mantissa) * scale) << e;
-            else
-            {
-                System.Numerics.BigInteger num = new System.Numerics.BigInteger(mantissa) * scale;
-                System.Numerics.BigInteger den = System.Numerics.BigInteger.One << -e;
-                n = (2 * num + den) / (2 * den);
-            }
-            double magnitude = n < (System.Numerics.BigInteger.One << 53) ? (double)n / (double)scale : Js.ParseNumber(n.ToString() + "e-" + places);
-            return negative ? -magnitude : magnitude;
-        }
+        public static double RoundFixed(double value, int places = 4) =>
+            double.IsNaN(value) || double.IsInfinity(value) ? 0 : Js.ParseNumber(Js.ToFixed(value, places));
 
         private static double[] Vector(double[] v) => v != null && v.Length >= 3 ? new[] { RoundFixed(v[0]), RoundFixed(v[1]), RoundFixed(v[2]) } : null;
 
@@ -139,7 +131,7 @@ namespace Hacs.Game
             else json.Null("point");
             json.Value("normal", Vector(e.Normal) ?? new double[3]).Value("impulse", RoundFixed(e.Impulse ?? 0)).Value("speed", RoundFixed(e.Speed ?? 0)).Value("edge", RoundFixed(edge));
             json.Value("blade", e.Kind == "landed" && Truthy(e.Target) && !string.IsNullOrEmpty(e.Weapon) && edge > 4);
-            return json.Close().ToString();
+            return json.Close().Text;
         }
     }
 
@@ -288,7 +280,7 @@ namespace Hacs.Game
                     json.Value("windup", spec?.Windup ?? 0.3).Value("duration", spec?.Duration ?? 1);
                 }
             }
-            return json.Close().ToString();
+            return json.Close().Text;
         }
     }
 }

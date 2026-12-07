@@ -47,8 +47,9 @@ namespace Hacs.Game
 
         public void I32(double v) { InRange(v, -0x80000000L, 0x7fffffff, "i32"); Room(4); Put32(unchecked((uint)(int)Whole(v))); }
 
-        /// <summary>setFloat32: rounded to the nearest float; a NaN is V8's one NaN, 0x7fc00000 (.NET's double.NaN has the sign bit set).</summary>
-        public void F32(double v) { Room(4); Put32(double.IsNaN(v) ? 0x7fc00000u : BitConverter.ToUInt32(BitConverter.GetBytes((float)v), 0)); }
+        /// <summary>setFloat32: rounded to the nearest float (JsMath.Fround, the one sanctioned narrowing); a NaN is V8's one NaN, 0x7fc00000
+        /// (.NET's double.NaN has the sign bit set).</summary>
+        public void F32(double v) { Room(4); Put32(double.IsNaN(v) ? 0x7fc00000u : BitConverter.ToUInt32(BitConverter.GetBytes(JsMath.Fround(v)), 0)); }
 
         /// <summary>setFloat64: the double's bits; a NaN is V8's one NaN, 0x7ff8000000000000 (.NET's double.NaN is 0xfff8...).</summary>
         public void F64(double v)
