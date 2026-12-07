@@ -37,36 +37,35 @@ namespace Hacs.Sim.Tests
         /// </summary>
         private static readonly Dictionary<string, string> Waiting = new Dictionary<string, string>
         {
-            // Every record of the order battle and of the two pod fights is refused by the codec on this base (fd5b495b): the census has no
-            // world.commands or fighter.commandArm (A6-3's census keys), and no BodyInputs.pod (A6b's). The first pod row past the load stops
-            // at C8b6's podNow (doctrine.js:172, podOf); the first order row past it at orderFor's world.commands stand-in (command.js:941).
-            { "betaFallsBack pistol-beta #0", "load: snapshot: world.fighters[0].body.inputs.pod" },
-            { "betaFallsBack pistol-beta #1", "load: snapshot: world.fighters[0].body.inputs.pod" },
-            { "betaFallsBack pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.pod" },
-            { "betaFallsBack pods-pavia #2", "load: snapshot: world.fighters[0].body.inputs.pod" },
-            { "doctrineFocus pistol-beta #0", "load: snapshot: world.fighters[0].body.inputs.pod" },
-            { "doctrineFocus pistol-beta #132", "load: snapshot: world.fighters[0].body.inputs.pod" },
-            { "doctrineFocus pistol-beta #2", "load: snapshot: world.fighters[0].body.inputs.pod" },
-            { "doctrineFocus pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.pod" },
-            { "doctrineFocus pods-pavia #1", "load: snapshot: world.fighters[0].body.inputs.pod" },
-            { "doctrineHoldsFire pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.pod" },
-            { "doctrineHoldsFire pods-pavia #27", "load: snapshot: world.fighters[0].body.inputs.pod" },
-            { "doctrineKeepsPlace pistol-beta #0", "load: snapshot: world.fighters[0].body.inputs.pod" },
-            { "doctrineKeepsPlace pistol-beta #184", "load: snapshot: world.fighters[0].body.inputs.pod" },
-            { "doctrineKeepsPlace pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.pod" },
-            { "doctrineKeepsPlace pods-pavia #1", "load: snapshot: world.fighters[0].body.inputs.pod" },
-            { "doctrineMove pistol-beta #0", "load: snapshot: world.fighters[0].body.inputs.pod" },
-            { "doctrineMove pistol-beta #2", "load: snapshot: world.fighters[0].body.inputs.pod" },
-            { "doctrineMove pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.pod" },
-            { "doctrineMove pods-pavia #2", "load: snapshot: world.fighters[0].body.inputs.pod" },
-            { "fileBehindPikes pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.pod" },
-            { "fileBehindPikes pods-pavia #104", "load: snapshot: world.fighters[0].body.inputs.pod" },
+            // Every record of the order battle is refused by the codec: the census has no world.commands or fighter.commandArm (A6-3's census
+            // keys). Since A6b binds BodyInputs.pod (MRG-B1), pistol-beta's records load and its pod rows stop at C8b6's podNow (doctrine.js:172,
+            // podOf; betaFallsBack, which takes its pod as `state`, runs), and pods-pavia's are refused at the next key, BodyInputs.doctrine
+            // (AiStandInTests' tripwire). The first order row past the load stops at orderFor's world.commands stand-in (command.js:941).
+            { "betaFallsBack pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
+            { "betaFallsBack pods-pavia #2", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
+            { "doctrineFocus pistol-beta #0", "not ported: doctrine.js:172 podNow: doctrine.js podOf on a side of pods" },
+            { "doctrineFocus pistol-beta #132", "not ported: doctrine.js:172 podNow: doctrine.js podOf on a side of pods" },
+            { "doctrineFocus pistol-beta #2", "not ported: doctrine.js:172 podNow: doctrine.js podOf on a side of pods" },
+            { "doctrineFocus pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
+            { "doctrineFocus pods-pavia #1", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
+            { "doctrineHoldsFire pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
+            { "doctrineHoldsFire pods-pavia #27", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
+            { "doctrineKeepsPlace pistol-beta #0", "not ported: doctrine.js:172 podNow: doctrine.js podOf on a side of pods" },
+            { "doctrineKeepsPlace pistol-beta #184", "not ported: doctrine.js:172 podNow: doctrine.js podOf on a side of pods" },
+            { "doctrineKeepsPlace pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
+            { "doctrineKeepsPlace pods-pavia #1", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
+            { "doctrineMove pistol-beta #0", "not ported: doctrine.js:172 podNow: doctrine.js podOf on a side of pods" },
+            { "doctrineMove pistol-beta #2", "not ported: doctrine.js:172 podNow: doctrine.js podOf on a side of pods" },
+            { "doctrineMove pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
+            { "doctrineMove pods-pavia #2", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
+            { "fileBehindPikes pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
+            { "fileBehindPikes pods-pavia #104", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
             { "goToPlace orders-wokou #0", "load: snapshot: world.fighters[1].commandArm" },
             { "goToPlace orders-wokou #1447", "load: snapshot: world.fighters[1].commandArm" },
-            { "lineMove pistol-beta #0", "load: snapshot: world.fighters[0].body.inputs.pod" },
-            { "lineMove pistol-beta #2", "load: snapshot: world.fighters[0].body.inputs.pod" },
-            { "lineMove pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.pod" },
-            { "lineMove pods-pavia #2", "load: snapshot: world.fighters[0].body.inputs.pod" },
+            { "lineMove pistol-beta #0", "not ported: doctrine.js:172 podNow: doctrine.js podOf on a side of pods" },
+            { "lineMove pistol-beta #2", "not ported: doctrine.js:172 podNow: doctrine.js podOf on a side of pods" },
+            { "lineMove pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
+            { "lineMove pods-pavia #2", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
             { "obeyOrder orders-wokou #0", "load: snapshot: world.fighters[1].commandArm" },
             { "obeyOrder orders-wokou #3585", "load: snapshot: world.fighters[1].commandArm" },
             { "orderKeepsPlace orders-wokou #0", "load: snapshot: world.fighters[1].commandArm" },
@@ -227,7 +226,7 @@ namespace Hacs.Sim.Tests
                 case "fileBehindPikes": return DoctrineFns.FileBehindPikes(D, world, Man(world, a[1]), ManOrNull(world, a[2]));
                 case "unhorsedMove": return DoctrineFns.UnhorsedMove(D, world, Man(world, a[1]), Man(world, a[2]));
                 case "lineMove": return DoctrineFns.LineMove(D, world, Man(world, a[1]), ManOrNull(world, a[2]));
-                case "betaFallsBack": return DoctrineFns.BetaFallsBack(D, world, Man(world, a[1]), Man(world, a[2]), world.Fighters[a[4]["pod"].Int()].Pod);
+                case "betaFallsBack": return DoctrineFns.BetaFallsBack(D, world, Man(world, a[1]), Man(world, a[2]), world.Fighters[a[3]["pod"].Int()].Pod);
                 case "doctrineKeepsPlace": return DoctrineFns.DoctrineKeepsPlace(D, world, Man(world, a[1]));
                 default: throw new InvalidOperationException("ai-orders golden: no call " + fn);
             }

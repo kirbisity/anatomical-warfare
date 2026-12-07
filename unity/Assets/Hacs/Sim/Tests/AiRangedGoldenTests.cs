@@ -43,14 +43,10 @@ namespace Hacs.Sim.Tests
         /// <summary>
         /// The rows whose record the codec cannot load on this base, "fn fight #n", and the census key the load stops at (D19: a key the census
         /// lacks, its owner's to bind): Inconclusive while the load fails naming that key; a listed row that loads fails until it is taken off.
-        /// - `body.inputs.pod` (a Kirbisity order man's pod, cast.js orderMan): A6b binds it (ccc6cd68, InputsPodOf), not merged on fd5b495b.
+        /// (None now: `body.inputs.pod`, mirror:orderEpsilon's four rows, is bound since A6b's merge, MRG-B1.)
         /// </summary>
         private static readonly Dictionary<string, string> Unloadable = new Dictionary<string, string>
         {
-            { "castAside mirror:orderEpsilon #0", "snapshot: world.fighters[0].body.inputs.pod: no field of BodyInputs binds this key" },
-            { "effectiveRange mirror:orderEpsilon #0", "snapshot: world.fighters[0].body.inputs.pod: no field of BodyInputs binds this key" },
-            { "gunfight mirror:orderEpsilon #0", "snapshot: world.fighters[0].body.inputs.pod: no field of BodyInputs binds this key" },
-            { "gunfight mirror:orderEpsilon #2", "snapshot: world.fighters[0].body.inputs.pod: no field of BodyInputs binds this key" },
         };
 
         private static string Sha256(string text)
