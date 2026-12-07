@@ -119,7 +119,7 @@ namespace Hacs.Sim.Physics
                 var deflect = new SimEvent
                 {
                     Time = world.Time, Kind = "deflect", Fighter = defender.Id, ByPlayer = defender.Player == true, Attacker = attacker.Id, Punch = punch.TypeValue, Weapon = defender.Weapon.Kind,
-                    Point = closest.OnFirst, Normal = normal, Impulse = impulse, Energy = energy, Parts = new List<string> { "blade", WoundsPending.WeaponPart(weapon, distance) }, Slide = relative,
+                    Point = closest.OnFirst, Normal = normal, Impulse = impulse, Energy = energy, Parts = new List<string> { "blade", SoundLog.WeaponPart(world.Tables, world.Memo, weapon, distance) }, Slide = relative,
                     Assisted = true, Effects = new List<string> { "deflected with the " + defender.Weapon.Spec.Label.ToLowerInvariant() },
                 };
                 world.PendingImpulses.Add(new Impulse { Fighter = attacker, Shares = new List<double[]> { new double[] { main, 1 }, Share(t, weapon.Main + "Elbow", 0.5) }, Direction = normal, ImpulseValue = impulse });
@@ -664,7 +664,7 @@ namespace Hacs.Sim.Physics
                 world.Events.Add(new SimEvent
                 {
                     Time = world.Time, Kind = "clash", Fighter = defender.Id, Point = hit.Point, Normal = away, Impulse = impulse,
-                    Parts = new List<string> { WoundsPending.WeaponPart(striker.Weapon, double.PositiveInfinity), WoundsPending.ShieldCovering(defender.Shield) }, Slide = relative,
+                    Parts = new List<string> { SoundLog.WeaponPart(world.Tables, world.Memo, striker.Weapon, double.PositiveInfinity), SoundLog.ShieldCovering(defender.Shield) }, Slide = relative,
                 });
             if (broke != null) Arms.BreakWeapon(world, attacker, striker.Weapon, broke.Part, broke.Reason, null);
             // Heard: the blow on the shield's face, braced behind it when he meant the block.

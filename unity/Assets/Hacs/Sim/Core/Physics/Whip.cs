@@ -229,7 +229,7 @@ namespace Hacs.Sim.Physics
                                 Transferred = transferred, Force = 0, HeadDeltaV = 0, Point = to, Normal = disc.Normal, Effects = new List<string> { "the lash on the shield" },
                             });
                             // Heard: the tip cracking on the shield's face.
-                            if (CensusGap.Ear(world)) ShotPending.SoundHit(world, other, fighter, "shield", to, "energy", 0.5 * tipKg * speed * speed, "impulse", tipKg * speed, "striker", "lash", "covering", ShotPending.ShieldCovering(other.Shield));
+                            if (CensusGap.Ear(world)) ShotPending.SoundHit(world, other, fighter, "shield", to, "energy", 0.5 * tipKg * speed * speed, "impulse", tipKg * speed, "striker", "lash", "covering", SoundLog.ShieldCovering(other.Shield));
                             continue;
                         }
                     }

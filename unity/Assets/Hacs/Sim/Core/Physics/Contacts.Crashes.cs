@@ -461,7 +461,7 @@ namespace Hacs.Sim.Physics
             double[] back = V3.Scale(away, -1);
             PushCrash(world, new Impulse { Fighter = bearer, Shares = arm, Direction = back, ImpulseValue = crash.Motion, Braced = GroundBrace(world, bearer, V3.Scale(away, -1), set) });
             // Heard: a body against the board.
-            if ((world.Ear != null)) SoundHit(world, bearer, mover, "shield", hit.Point, crash.Energy, crash.Impulse, "body", ShieldCovering(bearer.Shield), bearer.Defence != null && bearer.Defence.Name == "shieldBlock", 0);
+            if ((world.Ear != null)) SoundHit(world, bearer, mover, "shield", hit.Point, crash.Energy, crash.Impulse, "body", SoundLog.ShieldCovering(bearer.Shield), bearer.Defence != null && bearer.Defence.Name == "shieldBlock", 0);
             CrashHarm(world, mover, "trunk", crash.Impulse, crash.MassFirst, met, crash.Energy, hit.Point, away, source: bearer, braced: CrashBraced(mover, "trunk", away, met, bearer));
             ShieldHarm(world, bearer, crash, met, hit.Point, away, V3.Length(V3.Sub(hit.Point, disc.Centre)) / N(disc.Radius), mover);
         }
