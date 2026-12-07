@@ -16,7 +16,7 @@ namespace Hacs.Sim.Tests
     /// velocities to 1e-9 relative, the rest exact, `rng.state` exact; an `after` kept as the sha256 of its text (.sha256, to keep the set
     /// small) is compared EXACT: the sha256 of the save's text (a record round trips byte for byte). A boundary whose phase reaches another
     /// slice's unported function (or a key the census never saw) has its `before` alone, and the run must stop there, at that slice's
-    /// placeholder and nowhere else.
+    /// placeholder and nowhere else; once that placeholder is the port, it must run to the end, inconclusive until its `after` is written.
     /// </summary>
     public class ShotPhaseTests
     {
@@ -37,8 +37,14 @@ namespace Hacs.Sim.Tests
             new object[] { "port", 100, "thrown" },     // a grenade in the air: it falls toward the floor under it
         };
 
-        /// <summary>The `before` records whose phase stops at another slice's placeholder: fight, step, phase, the message's source site.</summary>
-        private static readonly object[] Stops =
+        /// <summary>
+        /// The `before` records written alone because their phase stopped at another slice's placeholder, which run to the end since that
+        /// placeholder became the merged port (A8a: IntentFns.Hostile, FieldWorks.WorksOf): fight, step, phase, the placeholder's source site.
+        /// With no `after` to compare, each is inconclusive until probes-c7-5c.mjs writes its `after` (the boundary added there, the script rerun,
+        /// the row moved to Pairs), in the one re-record pass after A4 (D34). A8a ran both against their `after` recorded by a scratch copy of
+        /// the script (the same drive, the committed `before` byte for byte): the save's text the JS's exactly, rng.state too.
+        /// </summary>
+        private static readonly object[] AwaitingAfter =
         {
             // Two arrows in the air: flyArrows -> firstHit, the other archer near the line -> nearMissable -> hostile.
             new object[] { "archers", 34, "arrows", "physics.js:3991 hostile (C7.3b)" },
@@ -124,14 +130,20 @@ namespace Hacs.Sim.Tests
                 + Js.NumberToString(most) + "; rng " + (rngBefore == rngAfter ? "untouched" : "advanced") + ", exact");
         }
 
-        [TestCaseSource(nameof(Stops))]
-        public void APhaseThatReachesAnotherSlicesFunctionStopsAtItsPlaceholder(string fight, int step, string phase, string site)
+        /// <summary>
+        /// A record of AwaitingAfter runs to the end (a stop anywhere fails it), then is inconclusive for want of its `after`. (C7.5c's test that
+        /// such a record stops at its placeholder and nowhere else had these two rows; it goes with them, and comes back with a Stops list when
+        /// the script writes a `before` alone again.)
+        /// </summary>
+        [TestCaseSource(nameof(AwaitingAfter))]
+        public void APhaseWhosePlaceholderWasSwappedRunsToTheEnd(string fight, int step, string phase, string site)
         {
             Record before = Find(fight, step, "before", phase);
-            Assert.That(Find(fight, step, "after", phase), Is.Null, "an after record: this phase now runs, move it to Pairs");
+            Assert.That(Find(fight, step, "after", phase), Is.Null, "an after record: move this row to Pairs");
             World world = new SnapshotCodec(T).LoadProbe(Doc(fight, before));
-            var thrown = Assert.Throws<NotPortedException>(() => Run(world, phase));
-            Assert.That(thrown.Message, Is.EqualTo("not ported: " + site));
+            Run(world, phase);
+            Assert.Inconclusive(fight + " step " + step + " " + phase + " runs to the end (before A8a it stopped at " + site + "); no after record to compare: add 'after:step:"
+                + phase + "' at step " + step + " to probes-c7-5c.mjs in the re-record after A4");
         }
 
         /// <summary>Every record the script wrote is one of the cases above, and the set stays small.</summary>
@@ -140,7 +152,7 @@ namespace Hacs.Sim.Tests
         {
             var used = new OrderedSet<string>();
             AddUsed(used, Pairs, true);
-            AddUsed(used, Stops, false);
+            AddUsed(used, AwaitingAfter, false);
             string[] fights = Directory.GetDirectories(ProbeDir);
             long bytes = 0;
             var unused = new List<string>();

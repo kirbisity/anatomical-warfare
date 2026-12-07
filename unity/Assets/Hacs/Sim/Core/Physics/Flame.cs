@@ -84,7 +84,7 @@ namespace Hacs.Sim.Physics
             double own = BodyMassKgOf(t, memo, Body.BodyInputs.JsWith(inputs, ("outfit", OutfitWith(outfit, ("extraMass", 0.0)))));
             // `inputs.outfit?.extraMass ?? (OUTFITS[inputs.outfit?.kind] ? outfitOf(inputs).spec.extraMass : 0) ?? 0`.
             double? extra = outfit?.ExtraMass;
-            if (extra == null) extra = outfit?.Kind != null && t.Outfits.Outfits.ContainsKey(outfit.Kind) ? OutfitSpecExtraMass(t, inputs) : 0;
+            if (extra == null) extra = outfit?.Kind != null && t.Outfits.Outfits.ContainsKey(outfit.Kind) ? OutfitSpecExtraMass(t, memo, inputs) : 0;
             double kept = Js.Min(extra ?? 0, spec.KeptKg / own);
             Body.BodyOutfit laden = OutfitWith(outfit, ("extraMass", kept + spec.TanksKg / own), ("packKg", spec.TanksKg), ("carriedShare", 0.0));
             return Body.BodyInputs.JsWith(inputs, ("sidearm", inputs.Sidearm ?? spec.Sidearm), ("outfit", laden));
@@ -978,8 +978,7 @@ namespace Hacs.Sim.Physics
         /// <summary>`buildBody(inputs).bodyMassKg` (body.js buildBody, withTanks :130): Bodies.BuildBody with the memo the caller hands in (I1a pass b).</summary>
         private static double BodyMassKgOf(Tables t, MemoTables memo, Body.BodyInputs inputs) => Bodies.BuildBody(t, t.Moves, memo, inputs).BodyMassKg ?? double.NaN;
 
-        /// <summary>`outfitOf(inputs).spec.extraMass` (withTanks :131): Outfits.OutfitOf takes an IOutfitInputs, which BodyInputs is not yet (the D10 seam).</summary>
-        private static double? OutfitSpecExtraMass(Tables t, Body.BodyInputs inputs) =>
-            throw new NotPortedException("outfits.js:3829 outfitOf(inputs): BodyInputs as IOutfitInputs, the D10 seam (C7.1)");
+        /// <summary>`outfitOf(inputs).spec.extraMass` (withTanks :131): Outfits.OutfitOf over BodyInputs as IOutfitInputs (C6b.3's seam, since A8a), the caller's memo.</summary>
+        private static double? OutfitSpecExtraMass(Tables t, MemoTables memo, Body.BodyInputs inputs) => Outfits.OutfitOf(t, memo, inputs).Spec.ExtraMass;
     }
 }

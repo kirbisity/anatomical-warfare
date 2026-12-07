@@ -1,6 +1,6 @@
 // src/physics/cover.js (slice C7.5c): what a battle's works do to the missiles crossing them (a screen's Poncelet stress), and how much
 // of a man the enemy can get at from where they stand (exposureOf). COVER is world.Tables.Shot.Cover. The works themselves are
-// fieldworks.js's (worksOf, walkingDistance: C7.5d), and physics.js's hostile, inFight, point (ShotPending placeholders until then).
+// fieldworks.js's (C7.5d: worksOf, FieldWorks.WorksOf over the world's memo since A8a; walkingDistance), and physics.js's hostile, inFight, point.
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -19,7 +19,7 @@ namespace Hacs.Sim.Physics
     public sealed class ScreenHit
     {
         public double S;
-        public ScreenWall Wall;
+        public Wall Wall;
         public double[] Point;
         public double Cost;
         public bool Stops;
@@ -54,15 +54,15 @@ namespace Hacs.Sim.Physics
         /// </summary>
         public static ScreenHit ScreenOnPath(World world, double[] from, double[] to, ScreenMissile missile)
         {
-            WorksScreens works = ShotPending.WorksOf(world.Arena);
+            GridWorks works = FieldWorks.WorksOf(world.Memo, world.Arena);
             if (works?.Screens == null || works.Screens.Count == 0) return null;
             double dx = to[0] - from[0];
             double dz = to[2] - from[2];
             double bestS = double.NaN;
-            ScreenWall bestWall = null;
+            Wall bestWall = null;
             for (int index = 0; index < works.Screens.Count; index += 1)
             {
-                ScreenWall wall = works.Screens[index];
+                Wall wall = works.Screens[index];
                 // Where the way's line meets the wall's on the floor (both as segments).
                 double ex = wall.B[0] - wall.A[0];
                 double ez = wall.B[1] - wall.A[1];
@@ -129,7 +129,7 @@ namespace Hacs.Sim.Physics
         /// </summary>
         public static double ExposureOf(World world, Fighter fighter, Func<Fighter, double> strength = null)
         {
-            WorksScreens works = ShotPending.WorksOf(world.Arena);
+            GridWorks works = FieldWorks.WorksOf(world.Memo, world.Arena);
             if (works == null) return 1;
             Exposure cached = fighter.Exposure;
             CoverTable spec = world.Tables.Shot.Cover;

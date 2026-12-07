@@ -662,7 +662,7 @@ namespace Hacs.Sim.Physics
                 model.Flight = 0;
                 model.Spin = spec.Dive.Reach / spec.Dive.LeastFlight;
             }
-            DrawStamina(fighter, spec.CostJumps * model.Capacity.Jump.Cost);
+            DrawStamina(world, fighter, spec.CostJumps * model.Capacity.Jump.Cost);
             fighter.Yaw = yaw;
             fighter.State = "rising";
             SetDiveRoll(fighter, new DiveRollState { Model = model, StartedAt = world.Time, Yaw = yaw, Targets = null, Velocities = null, Impulse = new double[] { 0, 0, 0 } });

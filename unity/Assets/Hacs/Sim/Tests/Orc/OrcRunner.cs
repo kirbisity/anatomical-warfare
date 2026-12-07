@@ -7,9 +7,9 @@
 // longer the JS's (each phase's after-world compared as the step runs), and runs every step phase alone from the JS's own before-world, so a
 // step that stops early still lists what each later phase reaches.
 //
-// Stepping's own stubs (a NotImplementedException thrown by Stepping itself: the substep loop, CrashQueue, End) are not ported code and not a
-// placeholder: the runner stands in for each with the source's lines (physics.js:5124-5125, :5190-5193, :5237-5238) and lists the stand-ins
-// it used with the step; `Strict` stops there instead. Nothing here changes Sim/Core.
+// The whole step is Stepping.Step itself (physics.js:5073 step: the step's crowd grid round stepWorld), the runner its phase probe; the
+// world after the step is saved at the probe's after:step:end, inside the step's crowd grid, where the JS's record is made. Nothing here
+// changes Sim/Core.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -82,8 +82,6 @@ namespace Hacs.Sim.Tests.Orc
 
     public sealed class OrcOptions
     {
-        /// <summary>Stop at Stepping's own stubs instead of standing in for them.</summary>
-        public bool Strict;
         /// <summary>Use the walk's boundary records where the step has them.</summary>
         public bool Walk = true;
         /// <summary>Differences kept per comparison (enough to class them: a value's difference anywhere among them makes it Differs).</summary>
@@ -120,8 +118,6 @@ namespace Hacs.Sim.Tests.Orc
         /// <summary>The C# frame that threw (`Physics/Roots.cs:123 Roots.Prelude`), when the build has line numbers.</summary>
         public string Site;
         public readonly List<SnapshotDifference> Differences = new List<SnapshotDifference>();
-        /// <summary>Stepping's stubs the runner stood in for (substeps, crashQueue, end).</summary>
-        public readonly List<string> StandIns = new List<string>();
         /// <summary>The walk: the step phases whose after-world was the JS's, in order, before the first that was not (or the stop).</summary>
         public readonly List<string> EqualPhases = new List<string>();
         /// <summary>The walk: the first step phase after which the C# world differs from the JS's, and how.</summary>
@@ -211,8 +207,8 @@ namespace Hacs.Sim.Tests.Orc
             var tracker = new Tracker(this, step, codec, result, walk);
             try
             {
-                RunStep(world, step.Dt, tracker, result.StandIns);
-                SnapshotDoc saved = codec.SaveProbe(world, Lifetime.Step);
+                Stepping.Step(world, step.Dt, tracker);
+                SnapshotDoc saved = tracker.Saved ?? throw new InvalidOperationException("orc: the step returned without its after:step:end");
                 result.Differences.AddRange(new SnapshotDiff { Relative = 0 }.Compare(Read(step, step.After), saved, _options.Limit));
                 result.Outcome = OrcClass.Of(result.Differences);
                 if (result.Outcome != OrcOutcome.Equal && result.DriftPhase == null && walk) result.DriftPhase = "(no phase: only the whole step)";
@@ -267,94 +263,6 @@ namespace Hacs.Sim.Tests.Orc
             return site;
         }
 
-        // ---- the step: Stepping's phases in its order, a stand-in only where Stepping itself has none --------------------------------
-
-        private void RunStep(World world, double dt, Tracker tracker, List<string> standIns)
-        {
-            for (int at = 0; at < Stepping.StepPhaseCount; at += 1)
-            {
-                StepPhase phase = (StepPhase)at;
-                tracker.Before(world, phase);
-                RunPhase(world, phase, dt, tracker, standIns);
-                tracker.After(world, phase);
-            }
-        }
-
-        private void RunPhase(World world, StepPhase phase, double dt, IPhaseProbe probe, List<string> standIns)
-        {
-            try
-            {
-                Stepping.Run(world, phase, dt, probe);
-                return;
-            }
-            catch (NotImplementedException e) when (!_options.Strict && IsSteppingStub(e))
-            {
-                Note(standIns, Key(phase));
-            }
-            if (phase == StepPhase.Substeps) SubstepsStandIn(world, probe, standIns);
-            else if (phase == StepPhase.End) EndStandIn(world, dt);
-            else throw new InvalidOperationException("orc: no stand-in for Stepping's stub " + phase);
-        }
-
-        private void RunPhase(World world, SubstepPhase phase, in Substep substep, List<string> standIns)
-        {
-            try
-            {
-                Stepping.Run(world, phase, substep);
-                return;
-            }
-            catch (NotImplementedException e) when (!_options.Strict && IsSteppingStub(e))
-            {
-                Note(standIns, Key(phase));
-            }
-            if (phase == SubstepPhase.CrashQueue) CrashQueueStandIn(world);
-            else throw new InvalidOperationException("orc: no stand-in for Stepping's stub " + phase);
-        }
-
-        private static void Note(List<string> list, string name)
-        {
-            if (!list.Contains(name)) list.Add(name);
-        }
-
-        /// <summary>Thrown by Stepping itself (an unported line of the step's table), not by a phase it calls.</summary>
-        private static bool IsSteppingStub(NotImplementedException e) => e.TargetSite != null && e.TargetSite.DeclaringType == typeof(Stepping);
-
-        /// <summary>
-        /// Stand-in for Stepping.Substeps (physics.js:5124-5125): `for (substep = 0; substep &lt; WORLD.substeps; substep += 1)`, `time = world.time +
-        /// substep * h`, h as PhysicalMen kept it; each substep's phases in Stepping's order (RunSubstep's loop, so CrashQueue's stub can be stood in for).
-        /// </summary>
-        private void SubstepsStandIn(World world, IPhaseProbe probe, List<string> standIns)
-        {
-            double h = world.Engine.Physics.H ?? throw new InvalidOperationException("orc: Engine.Physics.H unset before the substeps");
-            double substeps = world.Tables.Config.World.Substeps;
-            for (int index = 0; index < substeps; index += 1)
-            {
-                var substep = new Substep(index, h, world.Time + index * h);
-                for (int at = 0; at < Stepping.SubstepPhaseCount; at += 1)
-                {
-                    SubstepPhase phase = (SubstepPhase)at;
-                    probe?.Before(world, phase, substep);
-                    RunPhase(world, phase, substep, standIns);
-                    probe?.After(world, phase, substep);
-                }
-            }
-        }
-
-        /// <summary>Stand-in for Stepping.CrashQueue (physics.js:5190-5193): each queued man's crashDv null, the queue cleared (the same list).</summary>
-        private static void CrashQueueStandIn(World world)
-        {
-            if (world.CrashQueued == null) return;
-            for (int at = 0; at < world.CrashQueued.Count; at += 1) world.CrashQueued[at].CrashDv = null; // js-for-of
-            world.CrashQueued.Clear();
-        }
-
-        /// <summary>Stand-in for Stepping.End (physics.js:5237-5238).</summary>
-        private static void EndStandIn(World world, double dt)
-        {
-            world.Time += dt;
-            world.LastDt = dt;
-        }
-
         // ---- the walk -------------------------------------------------------------------------------------------------------------------
 
         /// <summary>Each step phase alone, from the JS's world before it to the JS's world after it.</summary>
@@ -384,7 +292,7 @@ namespace Hacs.Sim.Tests.Orc
                 {
                     tracker.Before(world, phase);
                     var clock = Stopwatch.StartNew();
-                    RunPhase(world, phase, step.Dt, tracker, new List<string>());
+                    Stepping.Run(world, phase, step.Dt, tracker);
                     alone.Ms = clock.Elapsed.TotalMilliseconds;
                     if (_options.MutateAfter == phase) _options.Mutate(world);
                     List<SnapshotDifference> found = new SnapshotDiff { Relative = 0 }.Compare(Read(step, after), codec.SaveProbe(world, Lifetime.Step), _options.Limit);
@@ -436,6 +344,9 @@ namespace Hacs.Sim.Tests.Orc
 
             public string Where => _substep.Length > 0 ? _phase + "." + _substep : _phase;
 
+            /// <summary>The whole step's world saved at after:step:end (inside the step's crowd grid, as the JS records it); null until then.</summary>
+            public SnapshotDoc Saved { get; private set; }
+
             public void Before(World world, StepPhase phase)
             {
                 _phase = Key(phase);
@@ -450,8 +361,10 @@ namespace Hacs.Sim.Tests.Orc
                 if (_runner == null) return;
                 _result.PhaseMs[_phase] = _clock.Elapsed.TotalMilliseconds;
                 if (_runner._options.MutateAfter == phase) _runner._options.Mutate(world);
+                SnapshotDoc saved = null;
+                if (phase == StepPhase.End) Saved = saved = _codec.SaveProbe(world, Lifetime.Step);
                 if (!_walk || _drifted || !_step.Boundaries.TryGetValue("after:step:" + _phase, out string file)) return;
-                List<SnapshotDifference> found = new SnapshotDiff { Relative = 0 }.Compare(_runner.Read(_step, file), _codec.SaveProbe(world, Lifetime.Step), _runner._options.Limit);
+                List<SnapshotDifference> found = new SnapshotDiff { Relative = 0 }.Compare(_runner.Read(_step, file), saved ?? _codec.SaveProbe(world, Lifetime.Step), _runner._options.Limit);
                 if (found.Count == 0)
                 {
                     _result.EqualPhases.Add(_phase);
@@ -512,7 +425,7 @@ namespace Hacs.Sim.Tests.Orc
             md.Append("Each step: the JS's world after the think (before:step:begin) loaded, the C# step run, saved, diffed against the JS's after:step:end at Relative 0. ");
             md.Append("Classes: differs is a value (a number's bits, a string, a bool, a kind, a length); nullish (undefined against null), keys (a key added, missing or out of order) ");
             md.Append("and identity (sharing, a table object) are the codec's, kept apart and never counted equal. ");
-            md.Append("Stand-ins: Stepping's own stubs (the substep loop, crashQueue, end) run from the source's lines by the harness, listed per step.\n\n");
+            md.Append("The step is Stepping.Step itself (the step's crowd grid round every phase), saved at after:step:end inside it.\n\n");
             md.Append("## Totals\n\n| steps |");
             for (int c = 0; c < OrcClass.Count; c++) md.Append(' ').Append(((OrcOutcome)c).ToString().ToLowerInvariant()).Append(" |");
             md.Append("\n|---|");
@@ -577,7 +490,7 @@ namespace Hacs.Sim.Tests.Orc
             }
             Timing(md, results);
 
-            md.Append("\n## Per fight and step\n\n| fight | step | events | result | phase | first difference, or what stopped it | the walk | stand-ins | ms |\n|---|---|---|---|---|---|---|---|---|\n");
+            md.Append("\n## Per fight and step\n\n| fight | step | events | result | phase | first difference, or what stopped it | the walk | ms |\n|---|---|---|---|---|---|---|---|\n");
             List<string> fights = FightOrder(corpusDir, results);
             for (int f = 0; f < fights.Count; f++)
             {
@@ -597,7 +510,7 @@ namespace Hacs.Sim.Tests.Orc
                         walk.Append(walk.Length > 0 ? "; " : "").Append("alone ").Append(equal).Append('/').Append(r.Alone.Count).Append(" equal");
                     }
                     md.Append("| ").Append(r.Fight).Append(" | ").Append(r.Step).Append(" | ").Append(Cell(Kinds(r))).Append(" | ").Append(Short(r.Outcome)).Append(" | ").Append(Cell(r.Phase))
-                        .Append(" | ").Append(Cell(what)).Append(" | ").Append(Cell(walk.ToString())).Append(" | ").Append(string.Join(",", r.StandIns)).Append(" | ")
+                        .Append(" | ").Append(Cell(what)).Append(" | ").Append(Cell(walk.ToString())).Append(" | ")
                         .Append(r.Ms.ToString("0", CultureInfo.InvariantCulture)).Append(" |\n");
                 }
             }
@@ -635,8 +548,7 @@ namespace Hacs.Sim.Tests.Orc
             }
             if (samples.Count == 0) return;
             md.Append("\n## Step bench (C#, Release): each phase's time in ms, over the phase runs that went whole (the walk; Stepping.Run only)\n\n");
-            md.Append("The JS on this laptop: a duel's whole step 0.38 ms, sarhu60's 4.35 ms. A phase stopped by a placeholder has no time. ").Append(dropped).Append(" first runs left out (the JIT's). ");
-            md.Append("A phase Stepping still stubs (end) is timed with its stub's throw and the runner's catch (most of its 0.04 ms).\n\n");
+            md.Append("The JS on this laptop: a duel's whole step 0.38 ms, sarhu60's 4.35 ms. A phase stopped by a placeholder has no time. ").Append(dropped).Append(" first runs left out (the JIT's).\n\n");
             md.Append("| phase | runs | mean | max | by fight: mean (runs) |\n|---|---|---|---|---|\n");
             foreach (KeyValuePair<string, OrderedMap<string, List<double>>> phase in samples) // js-for-of
             {
@@ -713,8 +625,6 @@ namespace Hacs.Sim.Tests.Orc
                     .Append(",\"phase\":").Append(Q(r.Phase)).Append(",\"reason\":").Append(Q(r.Reason)).Append(",\"site\":").Append(Q(r.Site))
                     .Append(",\"differences\":[");
                 for (int d = 0; d < r.Differences.Count; d++) json.Append(d == 0 ? "" : ",").Append(Q(r.Differences[d].ToString()));
-                json.Append("],\"standIns\":[");
-                for (int s = 0; s < r.StandIns.Count; s++) json.Append(s == 0 ? "" : ",").Append(Q(r.StandIns[s]));
                 json.Append("],\"equalPhases\":[");
                 for (int s = 0; s < r.EqualPhases.Count; s++) json.Append(s == 0 ? "" : ",").Append(Q(r.EqualPhases[s]));
                 json.Append("],\"driftPhase\":").Append(Q(r.DriftPhase)).Append(",\"driftDifferences\":[");

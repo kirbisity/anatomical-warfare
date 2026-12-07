@@ -116,7 +116,7 @@ namespace Hacs.Sim.Physics
             if (WoundsPending.AssistedDeflect(world, attacker, punch, defender))
             {
                 punch.Stopped = true;
-                bool big = WoundsPending.BigDeflect(defender, world.Time);
+                bool big = WoundsPending.BigDeflect(world, defender, world.Time);
                 var deflect = new SimEvent
                 {
                     Time = world.Time, Kind = "deflect", Fighter = defender.Id, ByPlayer = defender.Player == true, Attacker = attacker.Id, Punch = punch.TypeValue, Weapon = defender.Weapon.Kind,

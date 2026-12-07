@@ -52,7 +52,8 @@ namespace Hacs.Sim.Physics
         /// <summary>The guard of a place (physics.js:969 protectionAt): its `pierce` and `cut` are what bite reads.</summary>
         internal static OutfitGuard ProtectionAt(GearTraits gear, string capsuleKey) => throw new NotPortedException("physics.js:969 protectionAt (C7.1 Arms)");
 
-        internal static bool ThrowPunch(World world, Fighter fighter, string type, string zone) => throw new NotPortedException("physics.js:2945 throwPunch (C7.3b Punches)");
+        /// <summary>physics.js:2945 throwPunch (C7.3b, IntentFns.ThrowPunch since A8a; no C7.5a code calls it today).</summary>
+        internal static bool ThrowPunch(World world, Fighter fighter, string type, string zone) => IntentFns.ThrowPunch(world, fighter, type, zone);
 
         internal static Fighter OpponentFor(World world, Fighter fighter) => throw new NotPortedException("physics.js:2828 opponentFor (C7.1 Worlds)");
 
@@ -67,9 +68,8 @@ namespace Hacs.Sim.Physics
         /// <summary>jump.js:35 jumpBodyOf, ported (C3b Jump.JumpBodyOf) over IJumpFighter, which the engine's Fighter does not implement yet.</summary>
         internal static JumpBody JumpBodyOf(Fighter fighter) => throw new NotPortedException("jump.js:35 jumpBodyOf: Fighter as IJumpFighter (C7.1 seam)");
 
-        /// <summary>overdraft.js:35 drawStamina, ported (C3a Overdraft.DrawStamina) over IOverdraftFighter, which the engine's Fighter does not implement yet.</summary>
-        internal static void DrawStamina(Fighter fighter, double amount) =>
-            throw new NotPortedException("overdraft.js:35 drawStamina: Fighter as IOverdraftFighter (C7.1 seam)");
+        /// <summary>overdraft.js:35 drawStamina (C3a Overdraft.DrawStamina over C7.3b's Fighter as IOverdraftFighter, IntentFns.DrawStamina, since A8a); `world` for WORLD.overdraft.</summary>
+        internal static void DrawStamina(World world, Fighter fighter, double amount) => IntentFns.DrawStamina(world, fighter, amount);
 
         /// <summary>
         /// audio/log.js:214 soundVoice: its first line, `if (!world.ear) return` (:215), is kept (as C7.5e's), so a world with no ear goes on

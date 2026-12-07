@@ -773,8 +773,8 @@ namespace Hacs.Sim.Physics
 
         private static double[] Point(double[] x, int index) => Fighters.Point(x, index);
 
-        /// <summary>`outfitOf(fighter.body.inputs).kind`: Outfits.OutfitOf takes an IOutfitInputs, which BodyInputs is not yet (the D10 seam, C7.1).</summary>
-        private static string OutfitKindOf(World world, Fighter fighter) => throw new NotPortedException("outfits.js:3829 outfitOf(body.inputs): BodyInputs as IOutfitInputs, the D10 seam (C7.1)");
+        /// <summary>`outfitOf(fighter.body.inputs).kind`: Outfits.OutfitOf over BodyInputs as IOutfitInputs (C6b.3's seam, since A8a), the world's memo.</summary>
+        private static string OutfitKindOf(World world, Fighter fighter) => Outfits.OutfitOf(world.Tables, world.Memo, fighter.Body.Inputs).Kind;
 
         /// <summary>audio/log.js:30 soundEvent(world, 'shot', { at, kind, weapon, who }): under `world.ear` only.</summary>
         private static void SoundEvent(World world, string type, double[] at, string kind, string weapon, double who) => throw new NotPortedException("audio/log.js:30 soundEvent (audio: no slice)");

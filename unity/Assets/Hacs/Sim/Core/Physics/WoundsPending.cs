@@ -88,44 +88,44 @@ namespace Hacs.Sim.Physics
         /// <summary>physics.js:1213 strainGrip(world, fighter, impulse, push, weapon, along): `along` undefined where the caller gives none (null).</summary>
         internal static void StrainGrip(World world, Fighter fighter, double impulse, double[] push, Weapon weapon, double? along = null) => No("physics.js:1213 strainGrip (C7.1)");
 
-        /// <summary>outfits.js:4543 glovedFists(body.inputs): C6b.2's Outfits.GlovedFists reads an IOutfitInputs, which BodyInputs does not implement yet.</summary>
-        internal static bool GlovedFists(World world, BodyModel body) => No<bool>("outfits.js:4543 glovedFists of body.inputs (C7.1: BodyInputs as IOutfitInputs)");
+        /// <summary>outfits.js:4543 glovedFists(body.inputs): C6b.2's Outfits.GlovedFists over BodyInputs as IOutfitInputs (C6b.3's seam, since A8a).</summary>
+        internal static bool GlovedFists(World world, BodyModel body) => Outfits.GlovedFists(world.Tables, world.Memo, body.Inputs);
 
         // (C7.4a's helmetGlance, struckMassOf, bluntAt, pushBack, shieldArmTakes and shieldArmBreaks are Contacts' own, internal and called since
         // I1a round 2.)
 
-        // ---- (1) C7.3b: intent, deflect.js, arts.js ----
+        // ---- (1) C7.3b: intent, deflect.js, arts.js (IntentFns, Deflect, Arts since A8a; `world` only for its tables where the source has none) ----
 
-        internal static string BlockFor(Fighter fighter) => No<string>("physics.js:3129 blockFor (C7.3b)");
+        internal static string BlockFor(World world, Fighter fighter) => IntentFns.BlockFor(world, fighter);
 
-        internal static double BeatenThrough(double mass, double against) => No<double>("physics.js:3213 beatenThrough (C7.3b)");
+        internal static double BeatenThrough(World world, double mass, double against) => IntentFns.BeatenThrough(world, mass, against);
 
-        internal static bool LegBroken(Fighter fighter) => No<bool>("physics.js:3996 legBroken (C7.3b)");
+        internal static bool LegBroken(World world, Fighter fighter) => IntentFns.LegBroken(world, fighter);
 
-        internal static void BreakOpen(World world, Fighter fighter, SimEvent simEvent) => No("physics/deflect.js:86 breakOpen (C7.3b)");
+        internal static void BreakOpen(World world, Fighter fighter, SimEvent simEvent) => Deflect.BreakOpen(world, fighter, simEvent);
 
-        internal static bool TurnsWithBlow(MoveSpec spec) => No<bool>("physics/arts.js turnsWithBlow (C7.3b)");
+        internal static bool TurnsWithBlow(MoveSpec spec) => Arts.TurnsWithBlow(spec);
 
         internal static double TurningMass(WeaponSpec spec, double armsKg, double bodyKg, double distance, double armLength, double shoulder, double along) =>
-            No<double>("physics/arts.js turningMass (C7.3b)");
+            Arts.TurningMass(spec, armsKg, bodyKg, distance, armLength, shoulder, along);
 
-        internal static bool AssistedDeflect(World world, Fighter attacker, Punch punch, Fighter defender) => No<bool>("physics.js:3171 assistedDeflect (C7.3b)");
+        internal static bool AssistedDeflect(World world, Fighter attacker, Punch punch, Fighter defender) => IntentFns.AssistedDeflect(world, attacker, punch, defender);
 
-        internal static bool TooHeavyToDeflect(Fighter attacker, Punch punch, Fighter defender) => No<bool>("physics.js:3180 tooHeavyToDeflect (C7.3b)");
+        internal static bool TooHeavyToDeflect(World world, Fighter attacker, Punch punch, Fighter defender) => IntentFns.TooHeavyToDeflect(world, attacker, punch, defender);
 
-        internal static bool InFight(Fighter fighter) => No<bool>("physics.js:3982 inFight (C7.3b)");
+        internal static bool InFight(Fighter fighter) => IntentFns.InFight(fighter);
 
-        internal static bool Deflecting(Fighter fighter, double time) => No<bool>("physics/deflect.js:54 deflecting (C7.3b)");
+        internal static bool Deflecting(World world, Fighter fighter, double time) => Deflect.Deflecting(world, fighter, time);
 
-        internal static bool BigDeflect(Fighter fighter, double time) => No<bool>("physics/deflect.js:76 bigDeflect (C7.3b)");
+        internal static bool BigDeflect(World world, Fighter fighter, double time) => Deflect.BigDeflect(world, fighter, time);
 
-        internal static double HiltCrush() => No<double>("physics/arts.js:137 hiltCrush (C7.3b)");
+        internal static double HiltCrush() => Arts.HiltCrush();
 
-        internal static HarmMixResult HiltMix() => No<HarmMixResult>("physics/arts.js:142 hiltMix (C7.3b)");
+        internal static HarmMixResult HiltMix() => Arts.HiltMix();
 
-        internal static HarmMixResult BeakMix(WeaponSpec spec) => No<HarmMixResult>("physics/arts.js:147 beakMix (C7.3b)");
+        internal static HarmMixResult BeakMix(WeaponSpec spec) => Arts.BeakMix(spec);
 
-        internal static double HookPull(Fighter fighter) => No<double>("physics/arts.js:152 hookPull (C7.3b)");
+        internal static double HookPull(Fighter fighter) => Arts.HookPull(fighter);
 
         // (C7.5d's brush.js brushTouch and tangled are called (Brush) since I1a round 2.)
 
