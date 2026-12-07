@@ -439,8 +439,8 @@ namespace Hacs.Sim.Tests
             Assert.That(codec.TableObjectAt("moves.js:MOVES.jab"), Is.SameAs(packed.Moves.All["jab"]));
             Assert.That(codec.TableObjectAt("moves.js:MOVES.jab.zones"), Is.SameAs(packed.Moves.All["jab"].Zones));
             Assert.That(codec.TableObjectAt("moves.js:STYLES.boxing.stance"), Is.SameAs(packed.Moves.Styles["boxing"].Stance));
-            Assert.That(codec.TableObjectAt("physics/config.js:WORLD.heat.climates.temperate"), Is.SameAs(packed.Config.World.Obj("heat").Obj("climates").Obj("temperate")));
-            Assert.That(codec.TableObjectAt("physics/config.js:WORLD.walk.stance"), Is.SameAs(packed.Config.World.Obj("walk").Obj("stance")));
+            Assert.That(codec.TableObjectAt("physics/config.js:WORLD.heat.climates.temperate"), Is.SameAs(packed.Config.World.Obj("heat").Obj("climates").Held("temperate")));
+            Assert.That(codec.TableObjectAt("physics/config.js:WORLD.walk.stance"), Is.SameAs(packed.Config.World.Obj("walk").Held("stance")));
             Assert.That(codec.TableObjectAt("physics/artillery.js:ARTILLERY.pieces.folangji"), Is.SameAs(packed.Artillery.Pieces["folangji"]));
             Assert.That(codec.TableObjectAt("physics/artillery.js:ARTILLERY.pieces.folangji.canister"), Is.SameAs(packed.Artillery.Pieces["folangji"].Canister));
             Assert.That(codec.TableObjectAt("horses.js:HORSES.arabian"), Is.SameAs(packed.Horses.Horses["arabian"]));

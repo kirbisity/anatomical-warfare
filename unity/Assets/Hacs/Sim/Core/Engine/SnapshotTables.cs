@@ -100,8 +100,8 @@ namespace Hacs.Sim.Engine
 
         /// <summary>
         /// A4: physics/config.js's exports, WORLD and SPACING (Config.World, Config.Spacing: ConfigObjects). A world holds WORLD.heat.climates'
-        /// (world.climate, census Climate) and WORLD.walk.stance (intent.stance, census Stance); each is a class of ConfigTypes.g.cs here, so
-        /// they load unfit.
+        /// (world.climate) and WORLD.walk.stance (intent.stance); A4f (engine-review RULING-6): gen-config reads those nodes into the census
+        /// classes the places declare (Climate, Stance: gen-config KINDS), reached by ConfigObject.Held, so they bind by reference.
         /// </summary>
         private sealed class ConfigModule
         {
@@ -346,7 +346,7 @@ namespace Hacs.Sim.Engine
             if (value is ConfigObject config)
             {
                 string[] keys = config.Keys();
-                for (int k = 0; k < keys.Length; k++) WalkPaths((object)config.Obj(keys[k]) ?? config.Arr(keys[k]), path + "." + keys[k]);
+                for (int k = 0; k < keys.Length; k++) WalkPaths(config.Held(keys[k]), path + "." + keys[k]);
                 return;
             }
             if (value is IList list)
@@ -386,13 +386,14 @@ namespace Hacs.Sim.Engine
 
         /// <summary>
         /// A4: the object at <paramref name="key"/> of <paramref name="parent"/>: a table record's key, a data node's member, a ConfigObject's
-        /// object or array, an OrderedMap's entry (keyed by string: a JS object), or a plain class's field that binds the key in a snapshot.
+        /// object or array (Held: a node of a census kind too, A4f), an OrderedMap's entry (keyed by string: a JS object), or a plain class's
+        /// field that binds the key in a snapshot.
         /// </summary>
         private object Member(object parent, string key)
         {
             if (parent is TableRecord record) return record.Has(key) ? Unwrap(record.Get(key)) : null;
             if (parent is DataNode node) return node.IsObject && node.Has(key) ? node[key] : null;
-            if (parent is ConfigObject config) return (object)config.Obj(key) ?? config.Arr(key);
+            if (parent is ConfigObject config) return config.Held(key);
             Type type = parent.GetType();
             if (IsStringMap(type))
             {

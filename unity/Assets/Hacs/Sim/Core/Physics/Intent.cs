@@ -272,7 +272,7 @@ namespace Hacs.Sim.Physics
         /// <summary>WORLD.runMode.stance as the intent's Stance, its width given (`{ ...WORLD.runMode.stance, width }`); width null for its own.</summary>
         private static Stance RunStance(CfgWorld w, double? width)
         {
-            CfgWorldRunModeStance s = w.RunMode.Stance;
+            Stance s = w.RunMode.Stance;
             return new Stance { Blade = s.Blade, Crouch = s.Crouch, Width = width ?? s.Width, Lean = s.Lean, GuardHeight = s.GuardHeight, Stagger = s.Stagger, Even = s.Even };
         }
 
