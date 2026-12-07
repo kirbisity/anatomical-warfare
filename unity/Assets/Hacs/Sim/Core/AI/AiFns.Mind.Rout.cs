@@ -30,7 +30,7 @@ namespace Hacs.Sim.AI
             for (int i = 0; i < world.Fighters.Count; i++)   // js-for-of
             {
                 Fighter other = world.Fighters[i];
-                if (!MindPending.FoeOf(d, fighter, other) || other.State != "up") continue;
+                if (!FoeOf(d, world.Tables, fighter, other) || other.State != "up") continue;
                 nearest = Js.Min(nearest, JsMath.Hypot(HipX(other) - HipX(fighter), HipZ(other) - HipZ(fighter)));
             }
             return nearest;
@@ -111,7 +111,7 @@ namespace Hacs.Sim.AI
             for (int i = 0; i < world.Fighters.Count; i++)   // js-for-of
             {
                 Fighter other = world.Fighters[i];
-                if (!MindPending.FoeOf(d, fighter, other) || other.State != "up" || other.Panicked == true || other.Yielded != null || IntentFns.CrawlingAway(other) || other.Dormant == true || other.Hidden == true) continue;
+                if (!FoeOf(d, world.Tables, fighter, other) || other.State != "up" || other.Panicked == true || other.Yielded != null || IntentFns.CrawlingAway(other) || other.Dormant == true || other.Hidden == true) continue;
                 double distance = JsMath.Hypot(HipX(other) - at[0], HipZ(other) - at[1]);
                 if (distance > spec.Cornered) continue;
                 round += 1;
@@ -148,9 +148,6 @@ namespace Hacs.Sim.AI
         public static void YieldTo(AiData d, World world, Fighter fighter, Fighter captor)
         {
             bool spared = GrantsQuarter(d, world, captor.Corner, fighter);
-            // (grantsQuarter's `man.spared ??= ...` adds the key, before `yielded`; GrantsQuarter, C8b part 1's, does not log it: logged here,
-            // the same statement's effect on the key order.)
-            fighter.JsSet("spared");
             fighter.Yielded = new Yielded { Time = world.Time, To = captor.Id };
             fighter.JsSet("yielded");
             fighter.Punch = null;
@@ -242,7 +239,7 @@ namespace Hacs.Sim.AI
             double[] terms =
             {
                 RoutFear(d, world, fighter), CompanyFear(d, world, fighter), StandingFear(d, world, fighter), ExchangeFear(d, world, fighter),
-                MindPending.GeneralFear(d, world, fighter), MindPending.ShockFear(d, world, fighter), VolleyFear(world, fighter),
+                GeneralFear(d, world, fighter), ShockFear(d, world, fighter), VolleyFear(world, fighter),
             };
             fighter.FieldFear = new FieldFear { At = world.Time, Terms = terms };
             fighter.JsSet("fieldFear");
@@ -268,16 +265,16 @@ namespace Hacs.Sim.AI
             }
             fighter.Adrenaline = (fighter.Adrenaline ?? 0) * JsMath.Pow(0.5, dt / d.Ai.Ai.Adrenaline.HalfLife);
             // On his own ground, or relentless: no fear, no breaking (a broken leg still puts him on his knees).
-            if (MindPending.KnowsNoFear(d, world, fighter))
+            if (KnowsNoFear(d, world, fighter))
             {
                 fighter.Fear = 0;
                 fighter.Panicked = false;
-                MindPending.CrawlOnBrokenLimb(d, world, fighter, dt);
+                CrawlOnBrokenLimb(d, world, fighter, dt);
                 return;
             }
             // His side's last charge (finalcharge.js): for its first seconds no fear, and the broken still on the field turn and go in with the
             // rest; then it comes back, a share of it at a time (finalChargeNerve).
-            double lastCharge = MindPending.FinalChargeNerve(d, world, fighter.Corner);
+            double lastCharge = FinalChargeFns.FinalChargeNerve(world, fighter.Corner);
             if (lastCharge == 0 && fighter.Fled != true)
             {
                 fighter.Fear = 0;
@@ -287,7 +284,7 @@ namespace Hacs.Sim.AI
                     fighter.CalmFor = 0;
                     world.Events.Add(new SimEvent { Time = world.Time, Kind = "rally", Fighter = fighter.Id, Effects = new List<string> { "turns back for the last charge" } });
                 }
-                MindPending.CrawlOnBrokenLimb(d, world, fighter, dt);
+                CrawlOnBrokenLimb(d, world, fighter, dt);
                 return;
             }
             // Come back from a rout, he has talked himself into it: for a while he feels it the less (AI.rout rally).
@@ -326,7 +323,7 @@ namespace Hacs.Sim.AI
                     // In a battle the hurt, the spent and the most afraid go down on their knees and crawl; the rest run (AI.rout crawl).
                     if (BattleField(d, world, fighter) && fighter.Mount == null && world.Rng.Next() < CrawlShare(d, world, fighter, breakAt)) IntentFns.StartCrawl(world, fighter, "crawls away in the rout");
                 }
-                MindPending.CrawlOnBrokenLimb(d, world, fighter, dt);
+                CrawlOnBrokenLimb(d, world, fighter, dt);
                 return;
             }
             // Badly hurt as well as broken: down on his knees, crawling for safety.
@@ -337,7 +334,7 @@ namespace Hacs.Sim.AI
                 double rate = crawl.Rate * ((severity - crawl.From) / (1 - crawl.From)) * (1 - crawl.Adrenaline * fighter.Adrenaline.Value);
                 if (world.Rng.Next() < rate * dt) IntentFns.StartCrawl(world, fighter, "crawls away");
             }
-            MindPending.CrawlOnBrokenLimb(d, world, fighter, dt);
+            CrawlOnBrokenLimb(d, world, fighter, dt);
             // Running, he defends nothing (AI.rout flight).
             GiveUpGuard(fighter);
             // Once off the field he stays off.

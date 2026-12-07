@@ -277,7 +277,7 @@ namespace Hacs.Sim.AI
                 return true;
             }
             fighter.Move = 0;
-            StartPickup(world, fighter, target);
+            Hands.StartPickup(world, fighter, target);
             return true;
         }
 

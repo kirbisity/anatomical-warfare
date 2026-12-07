@@ -40,6 +40,8 @@ const ALIASES = {
   dropWeapon: 'Arms.DropWeapon',
   blockFor: 'IntentFns.BlockFor',
   bladeFor: 'Arms.BladeFor',
+  // (C8j: DownUpPlaceholders.ThrowPunch forwards to it since the physics' merge, so two classes hold a method of the name.)
+  throwPunch: 'IntentFns.ThrowPunch',
 };
 // Who ports what the base lacks, outside ai.js's ranges (PLAN-2 sections 3 and 5; c8b3/FREE.md's owners for the physics).
 const MODULE_OWNERS = {
@@ -145,7 +147,9 @@ for (const path of walk(CORE)) {
     if (!found || !type) return;
     // A method whose body is only a NotPorted throw is a placeholder, not a port.
     const body = source.slice(index, index + 4).join(' ');
-    const placeholder = /=>\s*throw\b/.test(body) || /\)\s*\{?\s*throw\s+(?:new\s+NotPortedException|Waits)\b/.test(body.replace(/\s+/g, ' '));
+    // (The throw is the body's first statement, right after the signature: a port whose first line is a guard that throws NotPorted, as
+    // AiFns.Confidence's `if (world == null) throw ...` is, is a port. C8j.)
+    const placeholder = /=>\s*throw\b/.test(body) || /^\s*\{?\s*throw\s+(?:new\s+NotPortedException|Waits)\b/.test(body.slice(found.index + found[0].length).replace(/\s+/g, ' '));
     const list = methods.get(found[2]) ?? [];
     list.push({ type, file: rel, line: index + 1, access: found[1], params: found[3].trim(), placeholder });
     methods.set(found[2], list);
