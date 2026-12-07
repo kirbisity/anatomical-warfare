@@ -222,6 +222,9 @@ namespace Hacs.Sim.Engine
         }
         static void Shoots(World world)                                                                      // :5157
         {
+            // (`rush?.shoot !== undefined` as `!= null`: a null shoot would pass the source's test and fail this one, but none is held. The census
+            // saw `rush.shoot` absent or a number, never null (Rush.Shoot is [Js(Optional = true)], no Undefined: startRush, physics.js:3283, writes
+            // `target.id`), so a C# null is only the source's undefined. A census that sees one null makes this a tripwire's business: A6.)
             System.Collections.Generic.List<Fighter> bodies = world.Engine.Physics.Bodies;
             for (int at = 0; at < bodies.Count; at += 1) if (bodies[at].Rush != null && Hacs.Sim.Physics.Grappling.RushShoot(bodies[at].Rush) != null) Hacs.Sim.Physics.Grappling.ShootStep(world, bodies[at]);
         }
