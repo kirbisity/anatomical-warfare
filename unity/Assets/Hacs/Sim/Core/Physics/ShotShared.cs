@@ -89,8 +89,7 @@ namespace Hacs.Sim.Physics
         // ---- audio/log.js, audio/surface.js: called only under `world.ear` (ShotJs.Ear), which no C# world has (ENGINE-DESIGN 2.4) ----
         /// <summary>soundEvent(world, type, data): `data` as key, value pairs.</summary>
         public static void SoundEvent(World world, string type, params object[] data) => throw Not("audio/log.js:30 soundEvent (audio)");
-        public static string CoveringAt(Fighter fighter, string part) => throw Not("audio/log.js:105 coveringAt (audio)");
-        public static string ShieldCovering(Shield shield) => throw Not("audio/log.js:129 shieldCovering (audio)");
+        // (audio/log.js:105 coveringAt and :129 shieldCovering are AUD-a's SoundLog.CoveringAt and SoundLog.ShieldCovering: Ranged's arrow hit and Whip's lash call them.)
         /// <summary>soundHit(world, struck, by, part, at, options): `options` as key, value pairs.</summary>
         public static void SoundHit(World world, Fighter struck, Fighter by, string part, double[] at, params object[] options) => throw Not("audio/log.js:192 soundHit (audio)");
         public static void SoundWound(World world, Fighter fighter, string kind, double severity, double[] at) => throw Not("audio/log.js:204 soundWound (audio)");

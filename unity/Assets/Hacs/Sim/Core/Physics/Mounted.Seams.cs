@@ -178,7 +178,6 @@ namespace Hacs.Sim.Physics
         private static void Sound(string site) => throw new NotPortedException("audio/log.js (" + site + ")");
 
         // (audio/surface.js:130 surfaceAt is SURF's Surface.SurfaceAt since A8b-2: Mounted.Seat's two sounds call it for their `surface`.)
-
-        private static string ArmourOf(Fighter fighter) => throw new NotPortedException("audio/log.js armourOf");
+        // (audio/log.js:123 armourOf is AUD-a's SoundLog.ArmourOf: the hoof beat's `rider` calls it.)
     }
 }

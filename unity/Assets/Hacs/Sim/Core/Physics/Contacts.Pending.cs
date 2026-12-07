@@ -75,8 +75,7 @@ namespace Hacs.Sim.Physics
         private static void SoundHit(World world, Fighter struck, Fighter by, string part, double[] at, double energy, double impulse, string striker, string covering, bool braced, double deltaV) =>
             throw new NotPortedException("audio/log.js:192 soundHit (audio)");
         private static void SoundWound(World world, Fighter fighter, string kind, double severity, double[] at) => throw new NotPortedException("audio/log.js:204 soundWound (audio)");
-        private static string ShieldCovering(Shield shield) => throw new NotPortedException("audio/log.js:129 shieldCovering (audio)");
-        private static string LimbStriker(string limb) => throw new NotPortedException("audio/log.js:134 limbStriker (audio)");
+        // (audio/log.js:129 shieldCovering and :134 limbStriker, those soundHits' arguments, are AUD-a's SoundLog.ShieldCovering and SoundLog.LimbStriker.)
 
         // (`world.ear`, `world.stage` and `fighter.intent.check` are read from their fields since I1a round 2: E4a typed them.)
     }
