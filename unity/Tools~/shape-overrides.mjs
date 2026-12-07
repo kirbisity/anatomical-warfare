@@ -28,6 +28,9 @@ export const NAMES = {
   'world.fighters[].vessels[]': 'FighterVessel',
   // A8b-1b (d05d632c) declares `partial class Wading : IJumpWading` (Engine/Fighter.Jump.cs:49): named here, else FighterWading.
   'world.fighters[].wading': 'Wading',
+  // C8f (c6343b1a) declares `partial class Finisher` (Engine/Finisher.cs, SpareCall): named here, else FighterFinisher (A11c: the base's
+  // `--census --check` was out of date by this one name).
+  'world.fighters[].finisher': 'Finisher',
   'world.fighters[].body': 'BodyModel',
   // gearTraits' result (outfits.js:4442): the state's (C6b.2 ports gearTraits to make one); the table objects it holds are OWNED_ELSEWHERE.
   'world.fighters[].body.gear': 'GearTraits',

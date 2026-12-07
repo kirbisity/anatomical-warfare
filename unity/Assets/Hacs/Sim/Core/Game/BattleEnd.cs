@@ -10,13 +10,13 @@
 // Not ported on this base, and so thrown where reached (NotPortedException naming the site and its owner), never skipped:
 //  - Placeholders (the private functions at the foot of this file): command.js canCommand and giveFinalCharge (reached only by a side of a
 //    people with the last charge's tradition, the Japanese, in contact and all but beaten: no golden site's).
-//  - The world's keys: E4c's census (A6's battle:general fight runs judgeBattle each frame) typed collapseSince (a plain object of null or
-//    a number by corner: OrderedMap<string, JsValue>), verdictLog (VerdictLog), contactLook and contactAt (double?), and chaseQuietSince
-//    (gen-shape's ADDED: no census fight reaches a verdict's chase), so this file reads and writes those fields, each write a key log entry
-//    (a JS object takes a new key last). Three keys the census still lacks stay stand-ins: verdict and verdictPending (no side collapses
-//    in the census's 30 s) and finalChargeAuto (tools/battlesim.js --noauto only): as C7.4b's WoundsPending does for such keys, a read is
-//    the key absent (true of every record there is), a write throws, naming the key and the line. So is finalcharge.js's world.finalCharge
-//    (finalChargeMade's read): its one writer is command.js giveFinalCharge, a placeholder here.
+// And one census stand-in, read absent (nothing to throw: a read): finalcharge.js's world.finalCharge (finalChargeMade's), whose one writer
+// is command.js giveFinalCharge, a placeholder here, so no record holds the key.
+// The world's keys are the census's fields, read as they are and written as the JS writes them, each write a key log entry (a JS object
+// takes a new key last): contactLook, contactAt, collapseSince (null or a time by corner) and verdictLog (E4c's battle:general, judgeBattle
+// each frame); verdict, verdictPending and finalChargeAuto (A11c's verdict:collapsed and verdict:concluded: test/battleend.test.js's
+// battles judged to a defeat, a verdict and the player's Conclude, the first made as tools/battlesim.js --noauto makes its world);
+// chaseQuietSince (gen-shape's ADDED: no census fight runs a verdict's chase).
 // A duel's path (isBattle false) is judgeBattle's first lines and boutWinner: it reaches none of this file's placeholders.
 // Proof: Tests/VerdictGoldenTests.cs against Tools~/golden/verdict.mjs on B2's frames of the eight replays (sarhu60's sequences reach the battle's
 // branches, the flagship duels the duel's).
@@ -54,29 +54,6 @@ namespace Hacs.Game
         public const double DrawWithin = 1.25;
         public const double Quiet = 5;
         public const double ChaseMost = 240;
-    }
-
-    /// <summary>
-    /// The verdict (battleend.js:197 settleVerdict `{ ...verdict, time: world.time }`): winner ('red', 'blue', null for a draw), how ('last',
-    /// 'collapsed', 'time'), since, concluded (only the player's Conclude: concludeBattle), time; fields in the spread's key order.
-    /// (Its home is the engine's world.verdict once the census has the key; here it is what judgeBattle returns.)
-    /// </summary>
-    public sealed class BattleVerdict
-    {
-        public string Winner;
-        public string How;
-        public double Since;
-        public bool? Concluded;
-        public double Time;
-    }
-
-    /// <summary>A defeat called, before its verdict (battleend.js:244 world.verdictPending `{ winner, loser, how: 'collapsed', time }`).</summary>
-    public sealed class BattleDefeat
-    {
-        public string Winner;
-        public string Loser;
-        public string How;
-        public double Time;
     }
 
     /// <summary>battleend.js:120 sideFighting's `{ men, fighting, worth, strength }`: a side's men, those still fighting, worth, strength.</summary>
@@ -222,11 +199,14 @@ namespace Hacs.Game
             return contactAt == null ? @base + BattleEndSpec.ApproachMost : Js.Max(@base, contactAt.Value + BattleEndSpec.TimeLimit);
         }
 
-        /// <summary>battleend.js:197 settleVerdict: the verdict made final, kept on the world (the defeat cleared first).</summary>
-        private static BattleVerdict SettleVerdict(World world, string winner, string how, double since, bool? concluded = null)
+        /// <summary>
+        /// battleend.js:197 settleVerdict: the verdict made final, kept on the world (the defeat cleared first): `{ ...verdict, time }`, the
+        /// census's Verdict (winner, how, since, concluded only from the player's Conclude, time: its [JsKeys] order; a null concluded, no key).
+        /// </summary>
+        private static Verdict SettleVerdict(World world, string winner, string how, double since, bool? concluded = null)
         {
             SetPending(world, null);
-            var verdict = new BattleVerdict { Winner = winner, How = how, Since = since, Concluded = concluded, Time = world.Time };
+            var verdict = new Verdict { Winner = winner, How = how, Since = since, Concluded = concluded, Time = world.Time };
             SetVerdict(world, verdict);
             return verdict;
         }
@@ -236,22 +216,22 @@ namespace Hacs.Game
         {
             VerdictLog log = VerdictLogOf(world);
             if (log != null) return log;
-            log = new VerdictLog { Set = 0, Cleared = 0, Reversed = 0, LastLoser = JsValue.Null };
+            log = new VerdictLog { Set = 0, Cleared = 0, Reversed = 0, LastLoser = null };
             SetVerdictLog(world, log);
             return log;
         }
 
-        /// <summary>`since[corner]` of world.collapseSince as a number, or null (null, or a key it lacks: neither is `!== null` and a time).</summary>
-        private static double? SinceAt(OrderedMap<string, JsValue> since, string corner) =>
-            since != null && since.TryGetValue(corner, out JsValue at) && at.Kind == JsKind.Number ? at.Number : (double?)null;
+        /// <summary>`since[corner]` of world.collapseSince: a time, or null (null, or a key it lacks: neither is `!== null` and a time).</summary>
+        private static double? SinceAt(OrderedMap<string, double?> since, string corner) =>
+            since != null && since.TryGetValue(corner, out double? at) ? at : null;
 
         /// <summary>
         /// battleend.js:212 judgeBattle: the verdict, judged now and kept (world.verdict), or null while undecided; a battle's defeat before its
         /// verdict is world.verdictPending. A duel or a small fight: the last-man rule alone (boutWinner).
         /// </summary>
-        public static BattleVerdict JudgeBattle(AiData d, World world)
+        public static Verdict JudgeBattle(AiData d, World world)
         {
-            BattleVerdict kept = VerdictOf(world);
+            Verdict kept = VerdictOf(world);
             if (kept != null) return kept;
             bool battle = IsBattle(world);
             if (!battle)
@@ -262,25 +242,25 @@ namespace Hacs.Game
             KeepContact(world);
             var sides = new BattleSides { Red = SideFighting(d, world, "red"), Blue = SideFighting(d, world, "blue") };
             // :222 `world.collapseSince ??= { red: null, blue: null }` (a plain object: a JS Object's dictionary).
-            OrderedMap<string, JsValue> since = CollapseSinceOf(world);
+            OrderedMap<string, double?> since = CollapseSinceOf(world);
             if (since == null)
             {
-                since = new OrderedMap<string, JsValue>(true);
-                since["red"] = JsValue.Null;
-                since["blue"] = JsValue.Null;
+                since = new OrderedMap<string, double?>(true);
+                since["red"] = null;
+                since["blue"] = null;
                 SetCollapseSince(world, since);
             }
             for (int c = 0; c < BattleCorners; c++)
             {
                 string corner = CornerAt(c);
                 bool down = SideCollapsed(sides[corner], sides[FoeCorner(corner)]);
-                // `since[corner] = down ? since[corner] ?? world.time : null` (a value kept as it is, whatever it holds, unless nullish).
-                JsValue had = since.TryGetValue(corner, out JsValue was) ? was : JsValue.Undefined;
-                since[corner] = down ? (had.IsNullish ? JsValue.Of(world.Time) : had) : JsValue.Null;
+                // `since[corner] = down ? since[corner] ?? world.time : null`.
+                double? had = since.TryGetValue(corner, out double? was) ? was : null;
+                since[corner] = down ? had ?? world.Time : null;
             }
             VerdictLog log = LogOf(world);
             // :228-236 a defeat standing: still beaten (the loosened lines), or the momentum still against it; else rallied, and cleared.
-            BattleDefeat pending = PendingOf(world);
+            VerdictPending pending = PendingOf(world);
             if (pending != null)
             {
                 bool beaten = SideCollapsed(sides[pending.Loser], sides[pending.Winner], BattleEndSpec.Rally) || MomentumOf(d, world, pending.Loser, sides) < -BattleEndSpec.Against;
@@ -307,9 +287,9 @@ namespace Hacs.Game
                 {
                     log.Set += 1;
                     // `log.lastLoser && log.lastLoser !== lost` (null, or a corner's name: never an empty string).
-                    if (JsValueRead.Truthy(log.LastLoser) && !(log.LastLoser.Kind == JsKind.String && log.LastLoser.Text == lost)) log.Reversed += 1;
-                    log.LastLoser = JsValue.Of(lost);
-                    pending = new BattleDefeat { Winner = FoeCorner(lost), Loser = lost, How = "collapsed", Time = world.Time };
+                    if (!string.IsNullOrEmpty(log.LastLoser) && log.LastLoser != lost) log.Reversed += 1;
+                    log.LastLoser = lost;
+                    pending = new VerdictPending { Winner = FoeCorner(lost), Loser = lost, How = "collapsed", Time = world.Time };
                     SetPending(world, pending);
                 }
             }
@@ -341,10 +321,10 @@ namespace Hacs.Game
                 Fighter fighter = world.Fighters[i];
                 if (fighter.Player == true && fighter.Corner == corner && CanCommand(world, fighter)) return false;
             }
-            BattleDefeat pending = PendingOf(world);
+            VerdictPending pending = PendingOf(world);
             // `world.collapseSince?.[corner] != null`
-            OrderedMap<string, JsValue> collapse = CollapseSinceOf(world);
-            if ((pending != null && pending.Loser == corner) || (collapse != null && collapse.TryGetValue(corner, out JsValue began) && !began.IsNullish)) return true;
+            OrderedMap<string, double?> collapse = CollapseSinceOf(world);
+            if ((pending != null && pending.Loser == corner) || (collapse != null && collapse.TryGetValue(corner, out double? began) && began != null)) return true;
             if (sides == null) sides = Reckon(d, world, corner);
             return SideCollapsed(sides[corner], sides[FoeCorner(corner)], BattleEndSpec.Rally) && MomentumOf(d, world, corner, sides) < -BattleEndSpec.Against;
         }
@@ -353,11 +333,11 @@ namespace Hacs.Game
         /// battleend.js:277 concludeBattle: the player's call (the Conclude button; sim.js's 'conclude' action): a defeat standing made the verdict
         /// now. Nothing without one. The verdict, or null.
         /// </summary>
-        public static BattleVerdict ConcludeBattle(World world)
+        public static Verdict ConcludeBattle(World world)
         {
-            BattleVerdict kept = VerdictOf(world);
+            Verdict kept = VerdictOf(world);
             if (kept != null) return kept;
-            BattleDefeat pending = PendingOf(world);
+            VerdictPending pending = PendingOf(world);
             if (pending == null) return null;
             return SettleVerdict(world, pending.Winner, Wounding.BoutWinner(world) == pending.Winner ? "last" : "collapsed", pending.Time, true);
         }
@@ -407,7 +387,7 @@ namespace Hacs.Game
         /// </summary>
         public static bool ChaseOver(World world)
         {
-            BattleVerdict verdict = VerdictOf(world);
+            Verdict verdict = VerdictOf(world);
             if (verdict == null) return false;
             if (world.Time - verdict.Time >= BattleEndSpec.ChaseMost) return true;
             bool chasing = false;
@@ -431,16 +411,35 @@ namespace Hacs.Game
         }
 
         // ---- The world's keys (the head of this file) -------------------------------------------------------------------------------------------
-        // E4c's census fields: read as they are; each write is the JS statement `world.key = value`, so the key log takes a new key last (and
-        // keeps a key written null, as `world.chaseQuietSince = null` does: present, holding null).
+        // The census's fields: read as they are; each write is the JS statement `world.key = value`, so the key log takes a new key last (and
+        // keeps a key written null, as `world.chaseQuietSince = null` and `world.verdictPending = null` do: present, holding null).
 
-        private static OrderedMap<string, JsValue> CollapseSinceOf(World world) => world.CollapseSince;   // world.collapseSince
+        private static Verdict VerdictOf(World world) => world.Verdict;                                   // world.verdict
+        private static VerdictPending PendingOf(World world) => world.VerdictPending;                     // world.verdictPending ?? null
+
+        /// <summary>`world.finalChargeAuto?.[corner]`: the side's switch (false: no last charge of itself), or null (no switch, or no key).</summary>
+        private static bool? FinalChargeAutoOf(World world, string corner) =>
+            world.FinalChargeAuto != null && world.FinalChargeAuto.TryGetValue(corner, out bool auto) ? auto : (bool?)null;
+
+        private static OrderedMap<string, double?> CollapseSinceOf(World world) => world.CollapseSince;   // world.collapseSince
         private static VerdictLog VerdictLogOf(World world) => world.VerdictLog;                     // world.verdictLog
         private static double? ContactAtOf(World world) => world.ContactAt;                               // world.contactAt
         private static double? ContactLookOf(World world) => world.ContactLook;                           // world.contactLook
         private static double? ChaseQuietSinceOf(World world) => world.ChaseQuietSince;                   // world.chaseQuietSince
 
-        private static void SetCollapseSince(World world, OrderedMap<string, JsValue> since)
+        private static void SetVerdict(World world, Verdict verdict)
+        {
+            world.Verdict = verdict;
+            world.JsSet("verdict");
+        }
+
+        private static void SetPending(World world, VerdictPending pending)
+        {
+            world.VerdictPending = pending;
+            world.JsSet("verdictPending");
+        }
+
+        private static void SetCollapseSince(World world, OrderedMap<string, double?> since)
         {
             world.CollapseSince = since;
             world.JsSet("collapseSince");
@@ -469,18 +468,6 @@ namespace Hacs.Game
             world.ChaseQuietSince = time;
             world.JsSet("chaseQuietSince");
         }
-
-        // ---- Census stand-ins: the world keys the field census still lacks (the head of this file) ---------------------------------------------
-        // Read: the key absent (no record holds one). Written: thrown, naming the key and the line (WoundsPending.CensusGap's form).
-
-        private static BattleVerdict VerdictOf(World world) => null;                       // world.verdict
-        private static BattleDefeat PendingOf(World world) => null;                        // world.verdictPending ?? null
-        private static bool? FinalChargeAutoOf(World world, string corner) => null;        // world.finalChargeAuto?.[corner]
-
-        private static void SetVerdict(World world, BattleVerdict verdict) => Unseen("verdict", "battleend.js:199 settleVerdict");
-        private static void SetPending(World world, BattleDefeat pending) => Unseen("verdictPending", "battleend.js:198/234/244 settleVerdict, judgeBattle");
-
-        private static void Unseen(string key, string site) => throw new NotPortedException(site + ": world." + key + " (census: never seen)");
 
         // ---- What this file imports (the head of this file) --------------------------------------------------------------------------------
 

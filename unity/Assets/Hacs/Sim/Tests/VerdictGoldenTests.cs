@@ -203,15 +203,15 @@ namespace Hacs.Sim.Tests
         // ---- the verdict --------------------------------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// The Inconclusive a row may end in: the NotPortedException's message start, and its owner. Each is BattleEnd's own placeholder or census
-        /// stand-in; any other NotPorted, or a C# exception the JS did not throw, fails the row. (A11b swapped stillFighting, strengthOf,
-        /// pastFighting, finalChargeMade, finalChargeTradition and boutWinner's inFight for the ports: their rows may no longer stop.)
+        /// The Inconclusive a row may end in: the NotPortedException's message start, and its owner. Each is BattleEnd's own placeholder; any
+        /// other NotPorted, or a C# exception the JS did not throw, fails the row. (A11b swapped stillFighting, strengthOf, pastFighting,
+        /// finalChargeMade, finalChargeTradition and boutWinner's inFight for the ports, and A11c the census stand-ins verdict, verdictPending
+        /// and finalChargeAuto for the census's fields: their rows may no longer stop.)
         /// </summary>
         private static readonly string[][] InconclusiveOwners =
         {
             new[] { "not ported: " + BattleEnd.CanCommandSite, "A10, command.js" },
             new[] { "not ported: " + BattleEnd.GiveFinalChargeSite, "A10, command.js" },
-            new[] { "not ported: battleend.js:", "the lead: world keys the census never saw (gen-shape ADDED, engine types)" },
         };
 
         private static string OwnerOf(NotPortedException error)
@@ -244,7 +244,7 @@ namespace Hacs.Sim.Tests
                 case null: return r.IsNull ? null : "null, the JS " + r;
                 case bool b: return r.IsBool && r.Bool() == b ? null : b + ", the JS " + r;
                 case double d: return SimFiles.Canonical(d) == SimFiles.Bits(r) ? null : Js.ToFixed(d, 17) + ", the JS " + r.Text();
-                case BattleVerdict verdict:
+                case Verdict verdict:
                     var pairs = new List<KeyValuePair<string, object>>
                     {
                         new KeyValuePair<string, object>("winner", verdict.Winner),
@@ -377,11 +377,11 @@ namespace Hacs.Sim.Tests
         }
 
         private const int CallsExpected = 1082;
-        private const int ExactExpected = 714;
+        private const int ExactExpected = 1082;
 
         /// <summary>
         /// A duel's path (isBattle false): judgeBattle's first lines, then boutWinner. On each duel's frames it reaches none of BattleEnd's own
-        /// placeholders: what it may throw on this base is the verdict's census key (settleVerdict's write).
+        /// placeholders (A11c: settleVerdict's write, the verdict's census key, is the census's field now: nothing is thrown there).
         /// </summary>
         [Test]
         public void ADuelsPathReachesNoPlaceholder()

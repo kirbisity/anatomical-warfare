@@ -491,6 +491,69 @@ export function corpus(S, only = null) {
       });
     },
   });
+
+  // ---- A11c: the verdict's keys battle:general does not reach (its 30 s break no side), each fight the source's own test's setup and drive ----
+  // test/battleend.test.js:11-18 battle(6, 6): twelve Ming garrison spearmen (:9 man) in two lines 6 m apart (seed 3), every blue broken and
+  // running (`panicked`, as :35 and :85 set them), judged as the battle goes (:21-28 judgeFor: a judgment each half second). The test moves
+  // world.time by hand; here each half second is stepped (`advance`, no think: the test's men stand as they were set, and nothing in a step
+  // clears `panicked`), so the census walks the world between the judgments. (:9's `weightKg: 65` is left out of the man: nothing in src reads
+  // a man's inputs.weightKg, his body is of his calories, so he is the same man; BodyInputs, gen-body's, has no such key, and gen-shape's
+  // owner check refuses a key a test alone puts there.)
+  const ranks = () => {
+    const man = (corner) => ({ inputs: S.body.normaliseInputs({ name: 'x', sex: 'male', heightCm: 170, age: 28, style: 'spear', outfit: { kind: 'mingGarrison', design: 0 } }), corner });
+    const world = S.createWorld([...Array(6).fill('red'), ...Array(6).fill('blue')].map(man), { seed: 3, arena: { halfX: 20, halfZ: 12 }, rules: {} });
+    for (const corner of ['red', 'blue']) world.fighters.filter((fighter) => fighter.corner === corner).forEach((fighter, index) => S.placeFighter(fighter, corner === 'red' ? -3 : 3, index - 3));
+    return world;
+  };
+  const blues = (world, panicked) => {
+    for (const fighter of world.fighters) if (fighter.corner === 'blue') fighter.panicked = panicked;
+  };
+  const judgeFor = (world, seconds) => {
+    for (let t = 0; t < seconds; t += 0.5) {
+      S.advance(world, 0.5);
+      E.battleend.judgeBattle(world);
+    }
+  };
+  const HOLD_FOR = E.battleend.BATTLE_END.holdFor;
+  const CONFIRM_FOR = E.battleend.BATTLE_END.confirmFor;
+  // :31-47: the defeat after the hold (battleend.js:244 world.verdictPending `{ winner, loser, how, time }`), standing `confirmFor` s, then the
+  // verdict (:198-199 settleVerdict: world.verdictPending null, world.verdict `{ winner, how, since, time }`), kept when the runners rally. The
+  // world made as tools/battlesim.js:24 makes it with --noauto (`world.finalChargeAuto = { red: false, blue: false }`, the key's one writer:
+  // battleend.js:265 lastChargeDue reads it).
+  fights.push({
+    key: 'verdict:collapsed',
+    make: () => {
+      const world = ranks();
+      world.finalChargeAuto = { red: false, blue: false };
+      return world;
+    },
+    drive: (world) => {
+      E.battleend.judgeBattle(world);
+      blues(world, true);
+      E.battleend.judgeBattle(world);
+      judgeFor(world, HOLD_FOR + 0.5);
+      judgeFor(world, CONFIRM_FOR - 1);
+      judgeFor(world, 1.5);
+      blues(world, false);
+      judgeFor(world, 5);
+    },
+  });
+  // :83-94: the defeat, then the player's Conclude, as the page sends it (sim.js:327 applyAction 'conclude', battleend.js:277 concludeBattle:
+  // world.verdict `{ winner, how, since, concluded: true, time }`). The break is judged at once, as :35-36 judge it: the hold then counts
+  // from it (thirteen stepped half seconds from the first judgment fall a rounding short of the test's hand-moved 6 s: no defeat).
+  fights.push({
+    key: 'verdict:concluded',
+    make: ranks,
+    drive: (world) => {
+      E.battleend.concludeBattle(world);
+      blues(world, true);
+      E.battleend.judgeBattle(world);
+      judgeFor(world, HOLD_FOR + 0.5);
+      S.sim.applyAction(world, { kind: 'conclude' }, null);
+      E.battleend.judgeBattle(world);
+      E.battleend.concludeBattle(world);
+    },
+  });
   return only ? fights.filter((fight) => fight.key === only) : fights;
 }
 
