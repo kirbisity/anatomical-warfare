@@ -102,10 +102,7 @@ namespace Hacs.Sim.Physics
 
         // (C7.5d's brush.js brushTouch and tangled are called (Brush) since I1a round 2.)
 
-        // ---- (1) audio/log.js, no slice: these two are on the sim path (a clash's `parts`, and which part of a blade dulls) ----
-
-        internal static string WeaponPart(Weapon weapon, double along) => No<string>("audio/log.js:153 weaponPart (audio: no slice; read on the sim path)");
-
-        internal static string ShieldCovering(Shield shield) => No<string>("audio/log.js:129 shieldCovering (audio: no slice; read on the sim path)");
+        // (audio/log.js:153 weaponPart and :129 shieldCovering, on the sim path (a clash's `parts`, and which part of a blade dulls), are AUD-a's
+        // SoundLog.WeaponPart and SoundLog.ShieldCovering since AUD-a: Wounds.Clashes and Wounds.Impacts call them.)
     }
 }

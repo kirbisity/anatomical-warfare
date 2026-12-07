@@ -42,6 +42,7 @@ namespace Hacs.Sim.AI
             bool hurt = fighter.Hurt > 0;
             bool finishing = opponent.Hurt > 0 || opponent.State == "rising";
             fighter.AiStrategyFor = (fighter.AiStrategyFor ?? 0) - dt;
+            fighter.JsSet("aiStrategyFor");
             bool held = world.Time - (fighter.AiStrategySince ?? double.NegativeInfinity) < ai.StrategyMinimum;
             string next = null;
             if (hurt && fighter.AiStrategy != "outboxer" && !held) next = "outboxer";
@@ -65,8 +66,11 @@ namespace Hacs.Sim.AI
             {
                 if (next != fighter.AiStrategy) world.Events.Add(new SimEvent { Time = world.Time, Kind = "strategy", Fighter = fighter.Id, Strategy = next, Effects = new List<string>() });
                 fighter.AiStrategy = next;
+                fighter.JsSet("aiStrategy");
                 fighter.AiStrategyFor = ai.StrategySeconds + world.Rng.Next() * ai.StrategyRange;
+                fighter.JsSet("aiStrategyFor");
                 fighter.AiStrategySince = world.Time;
+                fighter.JsSet("aiStrategySince");
             }
             return fighter.AiStrategy != null && t.Moves.Strategies.TryGetValue(fighter.AiStrategy, out StrategySpec chosen) ? chosen : null;
         }
@@ -348,6 +352,7 @@ namespace Hacs.Sim.AI
             string[] mix = fighter.Mixed != null && t.Moves.Styles.TryGetValue(fighter.Mixed, out StyleSpec mixed) ? mixed.Mix : null;
             if (mix == null || fighter.Punch != null || fighter.Clinch != null || Held(fighter)) return;
             fighter.MixFor = (fighter.MixFor ?? d.Ai.Ai.Mix.Seconds * (0.5 + world.Rng.Next())) - dt;
+            fighter.JsSet("mixFor");
             if (fighter.MixFor > 0) return;
             var others = new List<string>();
             for (int i = 0; i < mix.Length; i++) if (mix[i] != fighter.Style) others.Add(mix[i]);
@@ -355,6 +360,7 @@ namespace Hacs.Sim.AI
             string next = at < others.Count ? others[(int)at] : null;
             fighter.Style = next;
             fighter.MixFor = d.Ai.Ai.Mix.Seconds * (0.5 + world.Rng.Next());
+            fighter.JsSet("mixFor");
             fighter.AiCombo = null;
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "styleSwitch", Fighter = fighter.Id, Style = next, Effects = new List<string> { "switches to " + t.Moves.Styles[next].Label } });
         }
@@ -513,7 +519,12 @@ namespace Hacs.Sim.AI
         /// <summary>Whether `captorCorner` spares him, drawn once (quarterOf) and kept (man.spared).</summary>
         public static bool GrantsQuarter(AiData d, World world, string captorCorner, Fighter man)
         {
-            if (man.Spared == null) man.Spared = world.Rng.Next() < QuarterOf(d, world, captorCorner);
+            // (`man.spared ??= ...`: the key is added, or given its value, only where it held none.)
+            if (man.Spared == null)
+            {
+                man.Spared = world.Rng.Next() < QuarterOf(d, world, captorCorner);
+                man.JsSet("spared");
+            }
             return man.Spared.Value;
         }
 
@@ -569,10 +580,14 @@ namespace Hacs.Sim.AI
         public static void Enrage(AiData d, World world, Fighter fighter, Fighter killer)
         {
             fighter.Rage = new Rage { Until = world.Time + d.Ai.Ai.Rage.Seconds, Target = killer.Id };
+            fighter.JsSet("rage");
             fighter.RecoilUntil = Js.Min(fighter.RecoilUntil ?? 0, world.Time);
+            fighter.JsSet("recoilUntil");
             fighter.Hesitant = null;
             fighter.Fear = 0;
+            fighter.JsSet("fear");
             fighter.Focus = killer.Id;
+            fighter.JsSet("focus");
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "rage", Fighter = fighter.Id, Target = JsValue.Of(killer.Id), Effects = new List<string> { "goes for the man who cut his comrade down" } });
         }
 
@@ -580,10 +595,13 @@ namespace Hacs.Sim.AI
         public static void LeaveField(World world, Fighter fighter, string how)
         {
             fighter.Fled = true;
+            fighter.JsSet("fled");
             fighter.Dormant = true;
+            fighter.JsSet("dormant");
             fighter.GoTo = null;
             fighter.Move = 0;
             fighter.Running = false;
+            fighter.JsSet("running");
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "fled", Fighter = fighter.Id, Effects = new List<string> { how } });
         }
 
@@ -592,11 +610,17 @@ namespace Hacs.Sim.AI
         {
             var spec = d.Ai.Ai.Rout.Rally;
             fighter.Panicked = false;
+            fighter.JsSet("panicked");
             fighter.Rallies = (fighter.Rallies ?? 0) + 1;
+            fighter.JsSet("rallies");
             fighter.Fear = Js.Min(fighter.Fear ?? 0, spec.Nerve);
+            fighter.JsSet("fear");
             fighter.CalmFor = 0;
+            fighter.JsSet("calmFor");
             fighter.SteadyUntil = world.Time + spec.SteadyFor;
+            fighter.JsSet("steadyUntil");
             fighter.ShakyUntil = world.Time + spec.Shaky;
+            fighter.JsSet("shakyUntil");
             fighter.GoTo = null;
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "rally", Fighter = fighter.Id, Effects = new List<string> { "comes back to the fight" } });
         }
@@ -607,7 +631,9 @@ namespace Hacs.Sim.AI
             fighter.GoTo = null;
             fighter.Move = 0;
             fighter.Strafe = 0;
+            fighter.JsSet("strafe");
             fighter.Running = false;
+            fighter.JsSet("running");
         }
 
         // ---- ai.js:4041 breaks, :4051 followRate, :4060 followsRunners -----------------------------------------------------------------------

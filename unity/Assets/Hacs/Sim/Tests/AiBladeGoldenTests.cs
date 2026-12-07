@@ -421,6 +421,13 @@ namespace Hacs.Sim.Tests
                 if (!(have is bool flag) || flag != want.Bool()) differences.Add(path + ": " + want.Bool() + ", not " + have);
                 return;
             }
+            // (C8j: a plain number is an id inside a tag, `{ f: id }`, the man chooseFocus returns: no row reached one before the join, and
+            // the matcher threw on it. A double of the source's is never a plain number here: it is its bits, the string branch below.)
+            if (want.IsNumber)
+            {
+                if (!(have is double id) || id != want.Number()) differences.Add(path + ": " + want.Number().ToString("R") + ", not " + have);
+                return;
+            }
             if (want.IsString)
             {
                 string text = want.Text();
@@ -494,15 +501,7 @@ namespace Hacs.Sim.Tests
     {
         public static readonly string[] Rows =
         {
-            // C8b6: ai.js:1297 guardingAgainst (C8b6)
-            "chooseFocus 2v2 1209 | not ported: ai.js:1297 guardingAgainst (C8b6)",
-            "chooseFocus duel-colosseum 4 | not ported: ai.js:1297 guardingAgainst (C8b6)",
-            "chooseFocus duel-sengoku 0 | not ported: ai.js:1297 guardingAgainst (C8b6)",
-            "chooseFocus duel-sengoku 1 | not ported: ai.js:1297 guardingAgainst (C8b6)",
-            "chooseFocus duel-sengoku 2 | not ported: ai.js:1297 guardingAgainst (C8b6)",
-            "chooseFocus sarhu60 6076 | not ported: ai.js:1297 guardingAgainst (C8b6)",
-            // C8c: ai.js:3245 pastFighting (C8c)
-            "closerAtHand sarhu60 5768 | not ported: ai.js:3245 pastFighting (C8c)",
+            // (C8j, the join: C8b6's guardingAgainst and farFromFoes and C8c's pastFighting are the ports now: the 7 rows listed at them run exact.)
             // (TA7's opponentFor and aimPoint, and C7.1's jumpOf: swapped by A8b-1b; stopThrust 2v2 115, 118, duel-colosseum 24 and diveUnder
             // 2v2 4 run since.)
             // (Since the pilot-next merge (94d5a871) guardReading and longPoint are A2's ports (WeaponIntentFns) and guardOverrun calls C7.3b's

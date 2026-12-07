@@ -48,8 +48,12 @@ namespace Hacs.Sim.Physics
         /// <summary>`fighter.diveRoll`: his roll, or null.</summary>
         private static DiveRollState DiveRollOf(Fighter fighter) => fighter.DiveRoll;
 
-        /// <summary>`fighter.diveRoll = value` (a roll, :563; null, :680, :692).</summary>
-        private static void SetDiveRoll(Fighter fighter, DiveRollState value) => fighter.DiveRoll = value;
+        /// <summary>`fighter.diveRoll = value` (a roll, :563; null, :680, :692): the key holds it, last if new (E4b key log).</summary>
+        private static void SetDiveRoll(Fighter fighter, DiveRollState value)
+        {
+            fighter.DiveRoll = value;
+            fighter.JsSet("diveRoll");
+        }
 
         /// <summary>diveroll.js:43 rollMass: his total mass with all he wears (kg).</summary>
         private static double RollMass(Fighter fighter)
@@ -257,6 +261,7 @@ namespace Hacs.Sim.Physics
             made["body"] = fighter.Body;
             made[key] = shapes;
             fighter.DiveRollShapes = made;
+            fighter.JsSet("diveRollShapes"); // diveroll.js:192 `fighter.diveRollShapes = { ... }` (E4b key log)
             return shapes;
         }
 
@@ -667,6 +672,7 @@ namespace Hacs.Sim.Physics
             fighter.State = "rising";
             SetDiveRoll(fighter, new DiveRollState { Model = model, StartedAt = world.Time, Yaw = yaw, Targets = null, Velocities = null, Impulse = new double[] { 0, 0, 0 } });
             fighter.Rise = null;
+            fighter.JsSet("rise"); // diveroll.js:564 `fighter.rise = null`: the key holds null, last if new (E4b key log)
             fighter.Punch = null;
             fighter.Defence = null;
             fighter.GuardHeld = false;
@@ -833,6 +839,7 @@ namespace Hacs.Sim.Physics
                 Braced = margins.Braced, Tries = 0, Margin = margins.Stand, Pushed = true, FromRoll = true,
             };
             fighter.Rise = risen;
+            fighter.JsSet("rise"); // diveroll.js:703 `fighter.rise = { ... }` (E4b key log)
             world.Events.Add(new SimEvent
             {
                 Time = world.Time, Kind = "diveRollUp", Fighter = fighter.Id, Travelled = model.Travelled, Seconds = model.Elapsed, Slam = model.Slam, Effects = new List<string> { "rolls up onto his feet" },

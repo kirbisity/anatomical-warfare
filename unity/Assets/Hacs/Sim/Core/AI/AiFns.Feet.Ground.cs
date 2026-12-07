@@ -33,7 +33,7 @@ namespace Hacs.Sim.AI
             fighter.JsSetUndefined("focus");
             fighter.Strafe = 0;
             double[] at = Fighters.Point(fighter.X, P.Pelvis);
-            Fighter enemy = NearestOpponent(world, fighter);
+            Fighter enemy = RiderReach.NearestOpponent(world, fighter);
             if (enemy == null)
             {
                 fighter.GoTo = null;
@@ -69,7 +69,7 @@ namespace Hacs.Sim.AI
             ChooseFocus(d, world, fighter);
             fighter.Move = 0;
             fighter.Strafe = 0;
-            Fighter opponent = NearestOpponent(world, fighter);
+            Fighter opponent = RiderReach.NearestOpponent(world, fighter);
             if (opponent != null)
             {
                 double nerve = Confidence(d, fighter, opponent, world);

@@ -40,9 +40,7 @@ namespace Hacs.Sim.Tests
             // Wounding.LegShare's own placeholder for physics.js legBroken (Wounds.Injury.cs), though IntentFns.LegBroken is ported (findings).
             // (C8b6's knowsNoFear, ported and merged by C8b6 part 2: holdShort sarhu60 #1841 and #1867 run whole now.)
             // C8e's foeOf: the enemies looked over.
-            // A2's nearestOpponent: the man crawled away from.
-            ["crawlAway sarhu60 #0"] = "not ported: physics.js:2835 nearestOpponent (A2)",
-            ["crawlAway sarhu60 #1"] = "not ported: physics.js:2835 nearestOpponent (A2)",
+            // (A2's nearestOpponent, RiderReach's port, joined by C8j: crawlAway sarhu60 #0 and #1 run whole now.)
         };
 
         private static string Sha256(string text)
