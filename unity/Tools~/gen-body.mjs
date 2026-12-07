@@ -46,10 +46,11 @@ await generateModule({
     //   `aerobic` a man's own wind (levelmode/presets.js:184 noname 2, :200 vaelen 1.8; body.js:1292 reads it after the build's);
     //   `pistol` his own belt pistol, a weapon key or null for none (cast.js:1149 orderMan `spec.pistol`; outfits.js:4519 gearTraits tests
     //     `!== undefined`, so a key, null and absent are three apart): sampled null, which types it a JsValue (none but null: jskinds.mjs);
-    //   `pod` his pod in the order's ranks (roster.js:301-306, cast.js:1149 ORDER_PODS; doctrine.js:136-145 podOf reads it).
+    //   `pod` his pod in the order's ranks (roster.js:301-306, cast.js:1149 ORDER_PODS; doctrine.js:136-145 podOf reads it);
+    //   `facialHair` beside look.facialHair (roster.js:300 kirbis; nothing reads it, normaliseInputs's spread keeps it).
     BodyInputs: {
       training: 1, bodyFat: 0.1, aptitude: 1, rankUnit: 'unit', polity: 'polity', simple: true, rosterKey: 'key', footStyle: 'style', arms: { second: 'w', third: 'w' },
-      aerobic: 1, pistol: null, pod: 'pod',
+      aerobic: 1, pistol: null, pod: 'pod', facialHair: 'f',
     },
     BodyLook: { hairDealt: true },
     BodyOutfit: {

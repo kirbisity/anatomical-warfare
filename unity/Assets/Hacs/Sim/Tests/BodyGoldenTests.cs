@@ -307,7 +307,6 @@ namespace Hacs.Sim.Tests
             ["throwable"] = "outfits.js:4516 (`!== undefined`) through IOutfitInputs.Throwable: BodyInputs.Seams.cs reads undefined (the kit's)",
             ["endlessAmmo"] = "outfits.js:4531 through IOutfitInputs.EndlessAmmo: BodyInputs.Seams.cs reads false",
             ["gloves"] = "outfits.js:4544 (`!== undefined`) through IOutfitInputs.Gloves: BodyInputs.Seams.cs reads undefined (the kit's)",
-            ["facialHair"] = "kept by the spread (roster.js kirbis, beside look.facialHair); no reader in body.js or pose.js: take it off the warriors' `dropped`",
             ["helmetOffOnDeath"] = "kept by the spread (a level boss's, levelmode/presets.js); no reader in body.js or pose.js",
             ["relentless"] = "kept by the spread (a level boss's, ai.js AI.relentless); no reader in body.js or pose.js",
             ["temperament"] = "kept by the spread (a level boss's, levelmode/presets.js); no reader in body.js or pose.js",

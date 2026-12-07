@@ -170478,9 +170478,7 @@
             }
           }
         },
-        "dropped": [
-          "facialHair"
-        ],
+        "dropped": [],
         "body": {
           "o": {
             "inputs": {
