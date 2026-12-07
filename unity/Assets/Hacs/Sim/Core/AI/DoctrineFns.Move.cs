@@ -274,7 +274,11 @@ namespace Hacs.Sim.AI
                     state.Phase = "line";
                 }
                 // (A rider seen far off with no pikeman near him: looked at again; his own man close, settled either way.)
-                if (pike != null || DocApart(me, DocAt(opponent)) < spec.Retire) state.Filed = true;
+                if (pike != null || DocApart(me, DocAt(opponent)) < spec.Retire)
+                {
+                    state.Filed = true;
+                    state.JsSet("filed");   // (doctrine.js:756 a first write: the key joins the pod last, where the source adds it)
+                }
             }
             double[] spot = PodSpotOf(state);
             if (state.Filed != true || spot == null) return false;
@@ -325,6 +329,7 @@ namespace Hacs.Sim.AI
                         SetPodKey("doctrine.js:796 lineMove", "spot");   // (state.spot = null)
                     }
                     state.Filed = false;
+                    state.JsSet("filed");   // (doctrine.js:797 a first write: the key joins the pod before betaFallsBack's contactSince)
                     if (pod == "beta" && BetaFallsBack(d, world, fighter, opponent, state)) return "obeyed";
                     return null;
                 }
