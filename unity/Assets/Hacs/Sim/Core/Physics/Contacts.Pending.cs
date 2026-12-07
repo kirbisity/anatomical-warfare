@@ -2,28 +2,26 @@
 // NotPortedException naming the source site and the owning slice; the lead swaps them for the real calls at integration.
 // Never skipped, never a made-up value. The few that are not placeholders say why (a key no World can hold, a table C# has).
 //
-// The stand-in types below (PartProtection, Fists, BluntMeets, GuardGiven) are the fields this slice reads off what an unported
-// function returns; the slice that ports the function settles its type (they are not census kinds: nothing stores them).
+// The types below (PartProtection, BluntMeets, GuardGiven) are the fields this slice reads off what another function returns: BluntMeets and
+// GuardGiven are blunt.js's (Blunt makes them); PartProtection is the part of protectionAt's guard (C7.1's GuardOver) that shellStretch and
+// rigidHelmet read, as their goldens build it by hand (they are not census kinds: nothing stores them).
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
 
 namespace Hacs.Sim.Physics
 {
-    /// <summary>protectionAt's result (physics.js:969, C7.1): the guard over a part, `{ blunt, cut, pierce, deflects, stuff, ... }`. The fields read here.</summary>
+    /// <summary>
+    /// What shellStretch and rigidHelmet read of protectionAt's guard (physics.js:969, C7.1's Arms.ProtectionAt, a GuardOver): its `blunt`, `cut`
+    /// and `deflects`. <see cref="Of"/> takes them off the guard (A8b-2: GuardOver has no public builder, so the goldens build this one).
+    /// </summary>
     public sealed class PartProtection
     {
         public double? Blunt;
         public double? Cut;
         public bool? Deflects;
-    }
 
-    /// <summary>fistsOf's result (physics.js:2288, C7.1): WORLD.fists.gloved or WORLD.fists.bare (two config classes of one shape).</summary>
-    public sealed class Fists
-    {
-        public double Radius;
-        public double ContactSeconds;
-        public double HandFracture;
-        public double CutForce;
+        /// <summary>The guard's `blunt`, `cut` and `deflects` (each null where the guard holds none or undefined).</summary>
+        public static PartProtection Of(GuardOver guard) => new PartProtection { Blunt = guard.Blunt, Cut = guard.Cut, Deflects = guard.Deflects };
     }
 
     /// <summary>physics/blunt.js bluntPart's `{ depth, stretch, pad, toll, size }` and guardMeets' (with `region`, `edge`): what a blow meets on a part.</summary>
@@ -50,13 +48,8 @@ namespace Hacs.Sim.Physics
     public static partial class Contacts
     {
         // ---- C7.1 making (physics.js:140-296, :298-1906, :2109-2945) ----
-        // (point (Fighters.Point) and moves.js STYLES[style] (Arms.StyleOf) are called directly since I1a round 2, C7.1 part 1.)
-        private static List<Weapon> HeldBlades(Fighter fighter) => throw new NotPortedException("physics.js:444 heldBlades (C7.1)");
-        private static Punch StrokeOf(Fighter fighter, Weapon weapon) => throw new NotPortedException("physics.js:462 strokeOf (C7.1)");
-        private static Fists FistsOf(World world, BodyModel body) => throw new NotPortedException("physics.js:2288 fistsOf (C7.1)");
-        private static PartProtection ProtectionAt(GearTraits gear, string capsuleKey) => throw new NotPortedException("physics.js:969 protectionAt (C7.1)");
-        private static void DropShield(World world, Fighter fighter, string reason, double[] push) => throw new NotPortedException("physics.js:760 dropShield (C7.1)");
-        private static void StrainGrip(World world, Fighter fighter, double impulse, double[] push, Weapon weapon) => throw new NotPortedException("physics.js:1213 strainGrip (C7.1)");
+        // (point (Fighters.Point) and moves.js STYLES[style] (Arms.StyleOf) are called directly since I1a round 2, C7.1 part 1; heldBlades,
+        // strokeOf, fistsOf, protectionAt, dropShield, strainGrip and BLOCKING (Arms) since A8b-2.)
         // outfits.js:4543 glovedFists(body.inputs): C6b.2's Outfits.GlovedFists over BodyInputs as IOutfitInputs (C6b.3's seam, since A8a).
         private static bool GlovedFists(World world, BodyModel body) => Outfits.GlovedFists(world.Tables, world.Memo, body.Inputs);
         // overdraft.js:52 takeWind: C3a's Overdraft.TakeWind over C7.3b's Fighter as IOverdraftFighter (IntentFns.StaminaOf, since A8a); `world` for WORLD.wind.

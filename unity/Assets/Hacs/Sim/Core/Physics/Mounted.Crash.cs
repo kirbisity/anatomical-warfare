@@ -514,7 +514,7 @@ namespace Hacs.Sim.Physics
                 if (man.State == "out") continue;
                 var effects = new List<string> { "ridden down at " + Js.ToFixed(closing, 1) + " m/s" };
                 // Put over by what he cannot take, or reeling from near it.
-                double limit = spec.Fell * (1 + spec.PoiseGain * (Contacts.PoiseOf(t.Config, man) - 1)) * man.Body.Gear.Balance;
+                double limit = spec.Fell * (1 + spec.PoiseGain * (Contacts.PoiseOf(t, man) - 1)) * man.Body.Gear.Balance;
                 var evt = new SimEvent
                 {
                     Time = world.Time, Kind = "trampled", Fighter = man.Id, Horse = horse.Id, Attacker = rider?.Id, Speed = closing, Impulse = dv * WholeManKg(man), Dv = dv,

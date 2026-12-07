@@ -251,7 +251,7 @@ namespace Hacs.Sim.Physics
 
         /// <summary>physics.js:8123 strikingNow: whether a striker is the one a strike in flight is made with (a blade's own stroke, or the punch's limb).</summary>
         private static bool StrikingNow(Fighter attacker, Striker striker) =>
-            striker.Weapon != null ? StrokeOf(attacker, striker.Weapon) != null : attacker.Punch != null && attacker.Punch.Spec.Limb == striker.Key;
+            striker.Weapon != null ? Arms.StrokeOf(attacker, striker.Weapon) != null : attacker.Punch != null && attacker.Punch.Spec.Limb == striker.Key;
 
         /// <summary>physics.js:8128 strikerOf: a striker with every field set (unset ones undefined), so all strikers share one shape.</summary>
         private static Striker StrikerOf(string key, int a, int b, double radius, string side, Weapon weapon = null, bool haft = false, bool bash = false, bool shin = false, double[] pa = null, double[] pb = null, double[] span = null) =>
@@ -292,7 +292,7 @@ namespace Hacs.Sim.Physics
         private static List<Striker> Strikers(World world, Fighter fighter)
         {
             CfgWorld cfg = W(world);
-            double fist = FistsOf(world, fighter.Body).Radius;
+            double fist = Arms.FistsOf(world.Tables, world.Memo, fighter.Body).Radius;
             var list = new List<Striker>(HandStrikers(world, fist));
             // A shield bash: the left hand's blow lands with the shield's face, a broad capsule up its middle.
             if (fighter.Punch != null && fighter.Punch.Spec.Bash == true && fighter.Shield != null)
@@ -304,7 +304,7 @@ namespace Hacs.Sim.Physics
                 list[0] = StrikerOf("lHand", P.LHand, P.LHand, spec.Shape != null ? N(spec.Width) * 0.4 : N(spec.Radius) * 0.75, "l", bash: true, pa: V3.Sub(face, V3.Scale(shield.Up, reach)), pb: V3.Add(face, V3.Scale(shield.Up, reach)));
             }
             // Each blade in his hands (two blades: the off hand's too, `offWeapon`).
-            List<Weapon> blades = HeldBlades(fighter);
+            List<Weapon> blades = Arms.HeldBlades(fighter);
             for (int k = 0; k < blades.Count; k += 1) // js-for-of
             {
                 Weapon weapon = blades[k];
@@ -315,7 +315,7 @@ namespace Hacs.Sim.Physics
                 string key = weapon == fighter.Weapon ? "weapon" : "offWeapon";
                 double[] grip = Fighters.Point(fighter.X, hand);
                 // (A blow with the hilt strikes with the pommel behind the hand: physics/arts.js strikeSpan.)
-                double[] span = StrikeSpan(weapon, StrokeOf(fighter, weapon));
+                double[] span = StrikeSpan(weapon, Arms.StrokeOf(fighter, weapon));
                 double[] head = V3.Add(grip, V3.Scale(weapon.Dir, span[0]));
                 double[] end = span[1] == N(weapon.Spec.Length) ? weapon.Tip : V3.Add(grip, V3.Scale(weapon.Dir, span[1]));
                 // (The pommel is a knob of its own size, not the blade's: ART_MECHANICS.hilt.knob.)
@@ -516,7 +516,7 @@ namespace Hacs.Sim.Physics
             }
             if (fighter.State == "up")
             {
-                List<Weapon> blades = HeldBlades(fighter);
+                List<Weapon> blades = Arms.HeldBlades(fighter);
                 for (int k = 0; k < blades.Count; k += 1) // js-for-of
                 {
                     Weapon weapon = blades[k];
@@ -572,7 +572,7 @@ namespace Hacs.Sim.Physics
                         bool shieldArmOut = attacker.Shield != null && (striker.Key == "lHand" || striker.Key == "lForearm");
                         if (striker.Weapon == null && !shieldArmOut && defender.State == "up")
                         {
-                            List<Weapon> held = HeldBlades(defender);
+                            List<Weapon> held = Arms.HeldBlades(defender);
                             for (int k = 0; k < held.Count; k += 1) attacker.Contacts.Remove(prefixOut + BladeKeyOf(defender, held[k])); // js-for-of
                         }
                         ForgetBodyContacts(attacker, prefixOut);
@@ -595,7 +595,7 @@ namespace Hacs.Sim.Physics
                 }
             }
             // The stroke this striker is making (a blade's own, with two), if any.
-            Punch stroke = striker.Weapon != null ? StrokeOf(attacker, striker.Weapon) : attacker.Punch != null && attacker.Punch.Spec.Limb == striker.Key ? attacker.Punch : null;
+            Punch stroke = striker.Weapon != null ? Arms.StrokeOf(attacker, striker.Weapon) : attacker.Punch != null && attacker.Punch.Spec.Limb == striker.Key ? attacker.Punch : null;
             bool striking = stroke != null;
             // A haft not striking gives: the hands let the shaft slide and turn as a man comes onto it (a held
             // polearm is not braced against every touch), so it neither shoves him nor is jammed back into its holder.
@@ -640,7 +640,7 @@ namespace Hacs.Sim.Physics
             if (striker.Weapon == null && !shieldArm && defender.State == "up")
             {
                 // A blade in the way (either of two): a fist, shin, elbow or knee that comes on meets its edge.
-                List<Weapon> held = HeldBlades(defender);
+                List<Weapon> held = Arms.HeldBlades(defender);
                 for (int k = 0; k < held.Count; k += 1) // js-for-of
                 {
                     Weapon weapon = held[k];

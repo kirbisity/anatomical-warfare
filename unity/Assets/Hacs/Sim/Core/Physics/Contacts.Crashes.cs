@@ -150,7 +150,7 @@ namespace Hacs.Sim.Physics
             bool? strikerSoft = by != null ? by.Soft : null;
             double seconds = JsMath.Hypot(CrashGive(world, body, key, meeting), CrashGive(world, strikerBody, strikerKey, meeting, strikerSoft));
             double peakForce = ((System.Math.PI / 2) * taken) / (seconds * (ready != null ? ready.Stretch : 1));
-            double harm = (1 - (ProtectionAt(body.Gear, key).Blunt ?? 0)) * hard;
+            double harm = (1 - (Arms.ProtectionAt(world.Tables, body.Gear, key).Blunt ?? 0)) * hard;
             var simEvent = new SimEvent { Time = world.Time, Kind = "crash", Attacker = source?.Id, Defender = victim.Id, Target = JsValue.Of(key), Speed = closing, Impulse = taken, Energy = felt, Force = peakForce, HeadDeltaV = 0, Effects = new List<string>(), Point = at, Normal = normal, Harm = harm };
             if (source != null) victim.LastHitBy = source.Id;
             // (The head's speed change is the impulse over the mass behind it in this crash, not over its own: a head carried by a charging body is not whipped.)
@@ -389,7 +389,7 @@ namespace Hacs.Sim.Physics
             double hold = cfg.Shield.Wrench * shield.Spec.Hold * (body.MotorForce[P.LHand] / cfg.Recoil.Reference);
             shield.Strain = (shield.Strain ?? 0) + (crash.Impulse * (1 + offCentre)) / hold;
             double armHarm = shield.Spec.ArmHarm;
-            if (shield.Strain >= 1) DropShield(world, bearer, "wrenched", V3.Scale(normal, (-crash.Impulse * 0.3) / shield.Spec.Mass));
+            if (shield.Strain >= 1) Arms.DropShield(world, bearer, "wrenched", V3.Scale(normal, (-crash.Impulse * 0.3) / shield.Spec.Mass));
             ShieldArmBreaks(world, bearer, crash.Impulse, armHarm, cfg.Crash.ContactSeconds, simEvent);
         }
 
@@ -406,7 +406,7 @@ namespace Hacs.Sim.Physics
         {
             BodyModel body = bearer.Body;
             if (bearer.Broken.Contains("lElbow") || !Truthy(body.Fracture.Forearm)) return;
-            double load = (((System.Math.PI / 2) * impulse) / (seconds * Blunt.BluntPart(world, body, "lForearm").Stretch)) * armHarm * (1 - (ProtectionAt(body.Gear, "lForearm").Blunt ?? 0));
+            double load = (((System.Math.PI / 2) * impulse) / (seconds * Blunt.BluntPart(world, body, "lForearm").Stretch)) * armHarm * (1 - (Arms.ProtectionAt(world.Tables, body.Gear, "lForearm").Blunt ?? 0));
             if (load <= body.Fracture.Forearm) return;
             Solver.BreakJoint(world, bearer, "lElbow", "lForearm");
             simEvent.Effects.Add("shield arm broken");

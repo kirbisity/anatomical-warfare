@@ -276,7 +276,7 @@ namespace Hacs.Sim.Physics
             CapsuleCacheList capsule = null;
             List<CapsuleCacheList> parts = Capsules.Of(world.Tables, defender);
             for (int c = 0; c < parts.Count; c += 1) if (parts[c].Key == key) { capsule = parts[c]; break; }
-            double poise = Contacts.PoiseOf(world.Tables.Config, defender);
+            double poise = Contacts.PoiseOf(world.Tables, defender);
             @event.Transferred = tipKg * speed * spec.Impact;
             if (capsule != null)
                 world.PendingImpulses.Add(new Impulse
