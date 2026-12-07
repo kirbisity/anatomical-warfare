@@ -434,9 +434,11 @@
    "name": "doctrineFocus",
    "module": "doctrine",
    "line": 433,
-   "lane": "B5",
-   "ported": false,
-   "cs": "DecidePending.DoctrineFocus",
+   "ported": true,
+   "cs": "DoctrineFns.DoctrineFocus",
+   "signatures": [
+    "DoctrineFns.DoctrineFocus(AiData d, World world, Fighter fighter, Fighter chosen, DoctrineFocusOptions options = null) [AI/DoctrineFns.Move.cs:83]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -460,9 +462,11 @@
    "name": "orderedFocus",
    "module": "command",
    "line": 1034,
-   "lane": "B5",
-   "ported": false,
-   "cs": "DecidePending.OrderedFocus",
+   "ported": true,
+   "cs": "CommandFns.OrderedFocus",
+   "signatures": [
+    "CommandFns.OrderedFocus(AiData d, World world, Fighter fighter, Fighter chosen) [AI/CommandFns.Orders.cs:29]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -870,9 +874,11 @@
    "name": "doctrineMove",
    "module": "doctrine",
    "line": 685,
-   "lane": "B5",
-   "ported": false,
-   "cs": "DecidePending.DoctrineMove",
+   "ported": true,
+   "cs": "DoctrineFns.DoctrineMove",
+   "signatures": [
+    "DoctrineFns.DoctrineMove(AiData d, World world, Fighter fighter, Fighter opponent) [AI/DoctrineFns.Move.cs:190]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -883,9 +889,11 @@
    "name": "obeyOrder",
    "module": "command",
    "line": 1076,
-   "lane": "B5",
-   "ported": false,
-   "cs": "DecidePending.ObeyOrder",
+   "ported": true,
+   "cs": "CommandFns.ObeyOrder",
+   "signatures": [
+    "CommandFns.ObeyOrder(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt) [AI/CommandFns.Orders.cs:43]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [

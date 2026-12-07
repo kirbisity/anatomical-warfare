@@ -1,0 +1,1786 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/golden/ai-orders.mjs",
+ "tables": {
+  "fights": [
+   "duel-sengoku",
+   "duel-colosseum",
+   "duel-field",
+   "2v2",
+   "staff",
+   "sarhu60",
+   "orders-wokou",
+   "pistol-beta",
+   "pods-pavia"
+  ],
+  "inert": [
+   {
+    "fight": "duel-sengoku",
+    "worldHash": "7bb1a04c",
+    "snapshot": "b80bb85647df454d9a45fb97345467dce7427df2e9ef72c3fe9f7577e5727395"
+   },
+   {
+    "fight": "duel-colosseum",
+    "worldHash": "eef58a47",
+    "snapshot": "4f9592de831c04e075fc882bb75d912afbf9465d88250e965d208987bd0b008b"
+   },
+   {
+    "fight": "duel-field",
+    "worldHash": "d8b4dcd0",
+    "snapshot": "15200684931a4338661cb31abf06f14b13423ccab72ab853513f7ecd094e8d9d"
+   },
+   {
+    "fight": "2v2",
+    "worldHash": "ce95c111",
+    "snapshot": "eaf55b988680de9e95bc55b2146b62b563f08edce226e26a9a888b9cf09a1c90"
+   },
+   {
+    "fight": "staff",
+    "worldHash": "f5ec62cb",
+    "snapshot": "017e90b0fcbf853f2c658373926f62fb7a6e7799d76dbe1c90108529b779e820"
+   },
+   {
+    "fight": "sarhu60",
+    "worldHash": "feee276c",
+    "snapshot": "efa9c16f70f920b8e58415a8c7162fa037ed09205c77e006354c93d65be74bf1"
+   },
+   {
+    "fight": "orders-wokou",
+    "worldHash": "c3c9f2b5",
+    "snapshot": "278f5a63d7a52cdd98f56e537b0a6046c5d3534d20cdc8baead79a374b8f990c"
+   },
+   {
+    "fight": "pistol-beta",
+    "worldHash": "22904f3e",
+    "snapshot": "e3f7802a4d7b672137173c37a16f767793cd92cb80abcb8c38fd876e6c2371b8"
+   },
+   {
+    "fight": "pods-pavia",
+    "worldHash": "79991bdf",
+    "snapshot": "6d31c725ca40fa7f32c310acd637290d711e183a13ad609e302e76a589ce5cb6"
+   }
+  ],
+  "calls": [
+   {
+    "fight": "duel-sengoku",
+    "fn": "orderedFocus",
+    "n": 0,
+    "record": "duel-sengoku/8ba94be4e44c08f1.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     2775531175,
+     2775531175
+    ],
+    "result": {
+     "f": 1
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "doctrineFocus",
+    "n": 0,
+    "record": "duel-sengoku/8ba94be4e44c08f1.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "opts": [
+       [
+        "fouled",
+        {
+         "fn": "laneFouled"
+        }
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     2775531175,
+     2775531175
+    ],
+    "result": {
+     "f": 1
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "obeyOrder",
+    "n": 0,
+    "record": "duel-sengoku/837898a52216667b.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "style": "longsword"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     2775531175,
+     2775531175
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "lineMove",
+    "n": 0,
+    "record": "duel-sengoku/837898a52216667b.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     2775531175,
+     2775531175
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "doctrineMove",
+    "n": 0,
+    "record": "duel-sengoku/837898a52216667b.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     2775531175,
+     2775531175
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "orderKeepsPlace",
+    "n": 0,
+    "record": "duel-sengoku/3327364534661225.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     2079754308,
+     2079754308
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "doctrineKeepsPlace",
+    "n": 0,
+    "record": "duel-sengoku/3327364534661225.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     2079754308,
+     2079754308
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "orderedFocus",
+    "n": 1006,
+    "step": 503,
+    "record": "duel-sengoku/5f1782aa9e61ec36.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     null
+    ],
+    "rng": [
+     1048204150,
+     1048204150
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "doctrineFocus",
+    "n": 1006,
+    "step": 503,
+    "record": "duel-sengoku/5f1782aa9e61ec36.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     null,
+     {
+      "opts": [
+       [
+        "fouled",
+        {
+         "fn": "laneFouled"
+        }
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     1048204150,
+     1048204150
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "doctrineFocus",
+    "n": 23,
+    "record": "sarhu60/d18db0b4ab561240.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 23
+     },
+     {
+      "f": 31
+     },
+     {
+      "opts": [
+       [
+        "fouled",
+        {
+         "fn": "laneFouled"
+        }
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     743650759,
+     743650759
+    ],
+    "result": {
+     "f": 31
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "obeyOrder",
+    "n": 23,
+    "record": "sarhu60/d4ef4c416375308a.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 23
+     },
+     {
+      "f": 31
+     },
+     {
+      "style": "threeEyed"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     743650759,
+     743650759
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "lineMove",
+    "n": 23,
+    "record": "sarhu60/d4ef4c416375308a.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 23
+     },
+     {
+      "f": 31
+     }
+    ],
+    "rng": [
+     743650759,
+     743650759
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "doctrineMove",
+    "n": 23,
+    "record": "sarhu60/d4ef4c416375308a.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 23
+     },
+     {
+      "f": 31
+     }
+    ],
+    "rng": [
+     743650759,
+     743650759
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "doctrineKeepsPlace",
+    "n": 23,
+    "record": "sarhu60/2b7a2c2a603afd87.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 23
+     }
+    ],
+    "rng": [
+     3774946715,
+     3774946715
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "doctrineFocus",
+    "n": 58,
+    "record": "sarhu60/861a6f43da2000cb.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 58
+     },
+     {
+      "f": 25
+     },
+     {
+      "opts": [
+       [
+        "fouled",
+        {
+         "fn": "laneFouled"
+        }
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     3639488021,
+     3639488021
+    ],
+    "result": {
+     "f": 25
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "doctrineKeepsPlace",
+    "n": 58,
+    "record": "sarhu60/ac7e2a8c45724f1d.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 58
+     }
+    ],
+    "rng": [
+     3639488021,
+     3639488021
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "obeyOrder",
+    "n": 769,
+    "step": 31,
+    "record": "sarhu60/75f480018be23ad0.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 28
+     },
+     {
+      "f": 37
+     },
+     {
+      "style": "matchlock"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     976686647,
+     976686647
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "lineMove",
+    "n": 769,
+    "step": 31,
+    "record": "sarhu60/75f480018be23ad0.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 28
+     },
+     {
+      "f": 37
+     }
+    ],
+    "rng": [
+     976686647,
+     976686647
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "doctrineMove",
+    "n": 769,
+    "step": 31,
+    "record": "sarhu60/75f480018be23ad0.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 28
+     },
+     {
+      "f": 37
+     }
+    ],
+    "rng": [
+     976686647,
+     976686647
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "orders-wokou",
+    "fn": "orderedFocus",
+    "n": 0,
+    "record": "orders-wokou/1659951ad833002d.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 59
+     }
+    ],
+    "rng": [
+     2406121882,
+     2406121882
+    ],
+    "result": {
+     "f": 59
+    },
+    "after": "fc6b17894909ba7bc0e92a151c2b7f90f1ecc710596660fee1b7767039254941",
+    "inThink": true
+   },
+   {
+    "fight": "orders-wokou",
+    "fn": "placeFor",
+    "n": 0,
+    "record": "orders-wokou/40af0aaa4c1583ca.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "plain": {
+       "o": [
+        [
+         "kind",
+         "hold"
+        ],
+        [
+         "by",
+         "0 0000000000000000"
+        ],
+        [
+         "at",
+         [
+          "-8.153782277973368 c0204ebc8cfd3333",
+          "2.8038743486069144 40066e55acaae148"
+         ]
+        ],
+        [
+         "dir",
+         [
+          "1 3ff0000000000000",
+          "-0 8000000000000000"
+         ]
+        ],
+        [
+         "since",
+         "0 0000000000000000"
+        ],
+        [
+         "serial",
+         "1 3ff0000000000000"
+        ],
+        [
+         "group",
+         "all"
+        ]
+       ]
+      }
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     2406121882,
+     2406121882
+    ],
+    "result": [
+     "-8.543191190250218 c021161d27db3333",
+     "0.8264518513157965 3fea724b2723d70b"
+    ],
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "orders-wokou",
+    "fn": "goToPlace",
+    "n": 0,
+    "record": "orders-wokou/40af0aaa4c1583ca.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     [
+      "-8.543191190250218 c021161d27db3333",
+      "0.8264518513157965 3fea724b2723d70b"
+     ],
+     {
+      "f": 59
+     }
+    ],
+    "rng": [
+     2406121882,
+     2406121882
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "orders-wokou",
+    "fn": "shootFromPlace",
+    "n": 0,
+    "record": "orders-wokou/40af0aaa4c1583ca.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 59
+     },
+     {
+      "style": "nito"
+     },
+     "Infinity 7ff0000000000000"
+    ],
+    "rng": [
+     2406121882,
+     2406121882
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "orders-wokou",
+    "fn": "obeyOrder",
+    "n": 0,
+    "record": "orders-wokou/40af0aaa4c1583ca.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 59
+     },
+     {
+      "style": "nito"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     2406121882,
+     2406121882
+    ],
+    "result": "obeyed",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "orders-wokou",
+    "fn": "orderKeepsPlace",
+    "n": 0,
+    "record": "orders-wokou/40af0aaa4c1583ca.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     2406121882,
+     2406121882
+    ],
+    "result": true,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "orders-wokou",
+    "fn": "orderedFocus",
+    "n": 59,
+    "step": 1,
+    "record": "orders-wokou/7ab8d21314624dc1.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 59
+     }
+    ],
+    "rng": [
+     1367910130,
+     1367910130
+    ],
+    "result": {
+     "f": 59
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "orders-wokou",
+    "fn": "orderKeepsPlace",
+    "n": 1569,
+    "step": 100,
+    "record": "orders-wokou/32930fd5012e8f15.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     1133959536,
+     1133959536
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "orders-wokou",
+    "fn": "placeFor",
+    "n": 1447,
+    "step": 240,
+    "record": "orders-wokou/3db9dc6b80c2a8eb.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "plain": {
+       "o": [
+        [
+         "kind",
+         "rally"
+        ],
+        [
+         "by",
+         "0 0000000000000000"
+        ],
+        [
+         "at",
+         [
+          "-8.150986662555303 c0204d4e1fb39d4b",
+          "2.7951001347446733 40065c5d759e3043"
+         ]
+        ],
+        [
+         "dir",
+         [
+          "0.9792290370056791 3fef55d822277474",
+          "0.20275722696103926 3fc9f3f2e569a3dc"
+         ]
+        ],
+        [
+         "since",
+         "3.9999999999999907 400fffffffffffeb"
+        ],
+        [
+         "serial",
+         "2 4000000000000000"
+        ],
+        [
+         "group",
+         "all"
+        ],
+        [
+         "places",
+         {
+          "o": [
+           [
+            "1",
+            [
+             "0.38946608872043686 3fd8ed032c7d23d0",
+             "-2.0432122174989082 c000587fa5a79048"
+            ]
+           ],
+           [
+            "2",
+            [
+             "2.0432122174989082 4000587fa5a79048",
+             "0.38946608872043675 3fd8ed032c7d23ce"
+            ]
+           ],
+           [
+            "3",
+            [
+             "1.7201633267731034 3ffb85c9fb044dfd",
+             "-1.1693751020202585 bff2b5c2aabef054"
+            ]
+           ],
+           [
+            "4",
+            [
+             "1.1693751020202585 3ff2b5c2aabef054",
+             "1.7201633267731031 3ffb85c9fb044dfc"
+            ]
+           ],
+           [
+            "5",
+            [
+             "-0.38946608872043664 bfd8ed032c7d23cc",
+             "2.0432122174989082 4000587fa5a79048"
+            ]
+           ],
+           [
+            "6",
+            [
+             "-1.7201633267731031 bffb85c9fb044dfc",
+             "1.1693751020202587 3ff2b5c2aabef055"
+            ]
+           ],
+           [
+            "7",
+            [
+             "-2.0432122174989082 c000587fa5a79048",
+             "-0.389466088720437 bfd8ed032c7d23d2"
+            ]
+           ],
+           [
+            "8",
+            [
+             "-1.1693751020202583 bff2b5c2aabef053",
+             "-1.7201633267731034 bffb85c9fb044dfd"
+            ]
+           ],
+           [
+            "9",
+            [
+             "3.5051852285494087 400c0a9e8d985602",
+             "0.1837838773098165 3fc7863ae749f354"
+            ]
+           ],
+           [
+            "10",
+            [
+             "2.0417592223755743 40005585dbf3469f",
+             "2.8550515368105516 4006d7254297f785"
+            ]
+           ],
+           [
+            "11",
+            [
+             "0.6008010589483522 3fe339c32472bb1d",
+             "3.4581986767053365 400baa64115c28c0"
+            ]
+           ],
+           [
+            "12",
+            [
+             "-2.0126128211733345 c00019d4c0339920",
+             "4.511428779449889 40120bb3fc67e1c3"
+            ]
+           ],
+           [
+            "13",
+            [
+             "-0.9591531225450315 bfeeb161e3a5fd77",
+             "3.3764071566551506 400b02e1c15e8386"
+            ]
+           ],
+           [
+            "14",
+            [
+             "-2.3291352648772867 c002a211ab74ddaf",
+             "2.625876790313097 400501cbb0cdc2f9"
+            ]
+           ],
+           [
+            "15",
+            [
+             "-3.237803603031149 c009e705934f1e36",
+             "1.355259321384108 3ff5af2465ef1a34"
+            ]
+           ],
+           [
+            "16",
+            [
+             "-3.0783219312777375 c008a0673fab2df6",
+             "-1.686426425141193 bffafb9a46717742"
+            ]
+           ],
+           [
+            "17",
+            [
+             "-0.6008010589483518 bfe339c32472bb19",
+             "-3.4581986767053365 c00baa64115c28c0"
+            ]
+           ],
+           [
+            "18",
+            [
+             "3.237803603031149 4009e705934f1e36",
+             "-1.3552593213841075 bff5af2465ef1a32"
+            ]
+           ],
+           [
+            "19",
+            [
+             "3.0783219312777375 4008a0673fab2df6",
+             "1.6864264251411925 3ffafb9a46717740"
+            ]
+           ],
+           [
+            "20",
+            [
+             "-2.900705519781158 c00734a518764b46",
+             "-3.9986882208433214 c00ffd503ffb6143"
+            ]
+           ],
+           [
+            "21",
+            [
+             "4.913318340954494 4013a73cec54f235",
+             "-0.512740558606568 bfe0685ee351890f"
+            ]
+           ],
+           [
+            "22",
+            [
+             "-3.5051852285494087 c00c0a9e8d985602",
+             "-0.1837838773098169 bfc7863ae749f363"
+            ]
+           ],
+           [
+            "23",
+            [
+             "-2.041759222375574 c0005585dbf3469e",
+             "-2.8550515368105516 c006d7254297f785"
+            ]
+           ],
+           [
+            "24",
+            [
+             "0.9591531225450319 3feeb161e3a5fd7b",
+             "-3.37640715665515 c00b02e1c15e8385"
+            ]
+           ],
+           [
+            "25",
+            [
+             "2.329135264877287 4002a211ab74ddb0",
+             "-2.6258767903130966 c00501cbb0cdc2f8"
+            ]
+           ]
+          ]
+         }
+        ]
+       ]
+      }
+     },
+     {
+      "f": 2
+     }
+    ],
+    "rng": [
+     2501869664,
+     2501869664
+    ],
+    "result": [
+     "-6.107774445056394 c0186e5c6c937272",
+     "3.18456622346511 400979fddb2dd4bd"
+    ],
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "orders-wokou",
+    "fn": "goToPlace",
+    "n": 1447,
+    "step": 240,
+    "record": "orders-wokou/3db9dc6b80c2a8eb.json.gz",
+    "args": [
+     {
+      "f": 2
+     },
+     [
+      "-6.107774445056394 c0186e5c6c937272",
+      "3.18456622346511 400979fddb2dd4bd"
+     ],
+     {
+      "f": 57
+     }
+    ],
+    "rng": [
+     2501869664,
+     2501869664
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "45fdfd5e7e2cf7b6a398dd0d48a797eabfdd2f220d3dd3b1059f6e9b3451a608",
+    "inThink": true
+   },
+   {
+    "fight": "orders-wokou",
+    "fn": "obeyOrder",
+    "n": 3585,
+    "step": 240,
+    "record": "orders-wokou/3db9dc6b80c2a8eb.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 2
+     },
+     {
+      "f": 57
+     },
+     {
+      "style": "ronin"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     2501869664,
+     2501869664
+    ],
+    "result": "obeyed",
+    "after": "45fdfd5e7e2cf7b6a398dd0d48a797eabfdd2f220d3dd3b1059f6e9b3451a608",
+    "inThink": true
+   },
+   {
+    "fight": "pistol-beta",
+    "fn": "doctrineFocus",
+    "n": 0,
+    "record": "pistol-beta/00c9b3d1d9eaccab.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "opts": [
+       [
+        "fouled",
+        {
+         "fn": "laneFouled"
+        }
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     2775531169,
+     2775531169
+    ],
+    "result": {
+     "f": 1
+    },
+    "after": "490c004694f03a8ab92d751e74ebaf2985981add5fa5198ee1121bb210c77526",
+    "inThink": true
+   },
+   {
+    "fight": "pistol-beta",
+    "fn": "betaFallsBack",
+    "n": 0,
+    "record": "pistol-beta/072807322cf41115.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "pod": 0
+     }
+    ],
+    "rng": [
+     2775531169,
+     2775531169
+    ],
+    "result": false,
+    "after": "a939bdb3058d23f88f5298b7c434969e4219791fbbe457da55992a90a08436d2",
+    "inThink": true
+   },
+   {
+    "fight": "pistol-beta",
+    "fn": "lineMove",
+    "n": 0,
+    "record": "pistol-beta/e2db553c1c506c93.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     2775531169,
+     2775531169
+    ],
+    "result": null,
+    "after": "a939bdb3058d23f88f5298b7c434969e4219791fbbe457da55992a90a08436d2",
+    "inThink": true
+   },
+   {
+    "fight": "pistol-beta",
+    "fn": "doctrineMove",
+    "n": 0,
+    "record": "pistol-beta/e2db553c1c506c93.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     2775531169,
+     2775531169
+    ],
+    "result": null,
+    "after": "a939bdb3058d23f88f5298b7c434969e4219791fbbe457da55992a90a08436d2",
+    "inThink": true
+   },
+   {
+    "fight": "pistol-beta",
+    "fn": "doctrineKeepsPlace",
+    "n": 0,
+    "record": "pistol-beta/f4ea65c345ab725c.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     248188489,
+     248188489
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "pistol-beta",
+    "fn": "doctrineFocus",
+    "n": 2,
+    "step": 1,
+    "record": "pistol-beta/f33df0d317d27066.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "opts": [
+       [
+        "fouled",
+        {
+         "fn": "laneFouled"
+        }
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     2015813105,
+     2015813105
+    ],
+    "result": {
+     "f": 1
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "pistol-beta",
+    "fn": "betaFallsBack",
+    "n": 1,
+    "step": 1,
+    "record": "pistol-beta/23fd2406657e3ab3.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "pod": 0
+     }
+    ],
+    "rng": [
+     2015813105,
+     2015813105
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "pistol-beta",
+    "fn": "lineMove",
+    "n": 2,
+    "step": 1,
+    "record": "pistol-beta/23fd2406657e3ab3.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     2015813105,
+     2015813105
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "pistol-beta",
+    "fn": "doctrineMove",
+    "n": 2,
+    "step": 1,
+    "record": "pistol-beta/23fd2406657e3ab3.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     2015813105,
+     2015813105
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "pistol-beta",
+    "fn": "doctrineFocus",
+    "n": 132,
+    "step": 66,
+    "record": "pistol-beta/b9275a52f3390478.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     null,
+     {
+      "opts": [
+       [
+        "fouled",
+        {
+         "fn": "laneFouled"
+        }
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     665471668,
+     665471668
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "pistol-beta",
+    "fn": "doctrineKeepsPlace",
+    "n": 184,
+    "step": 92,
+    "record": "pistol-beta/0e6716610c77da8d.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     665471668,
+     665471668
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "pods-pavia",
+    "fn": "doctrineFocus",
+    "n": 0,
+    "record": "pods-pavia/aab90b9c91ef15df.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 14
+     },
+     {
+      "opts": [
+       [
+        "fouled",
+        {
+         "fn": "laneFouled"
+        }
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     721836567,
+     721836567
+    ],
+    "result": {
+     "f": 14
+    },
+    "after": "d316624f72fcfa272e71461c3cf55c655da4c8301e49e2e130cb8ba3acbf61e3",
+    "inThink": true
+   },
+   {
+    "fight": "pods-pavia",
+    "fn": "doctrineKeepsPlace",
+    "n": 0,
+    "record": "pods-pavia/cc031a4a396eee1e.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     721836567,
+     721836567
+    ],
+    "result": true,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "pods-pavia",
+    "fn": "doctrineFocus",
+    "n": 1,
+    "record": "pods-pavia/c56ec78ddd9a9629.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 13
+     },
+     {
+      "opts": [
+       [
+        "fouled",
+        {
+         "fn": "laneFouled"
+        }
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     721836567,
+     721836567
+    ],
+    "result": {
+     "f": 13
+    },
+    "after": "369b4aa65724fae0aa39458893e81fbd69ad9ed77e1a276f1016af65411b38a4",
+    "inThink": true
+   },
+   {
+    "fight": "pods-pavia",
+    "fn": "lineMove",
+    "n": 0,
+    "record": "pods-pavia/5f136544da853180.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 13
+     }
+    ],
+    "rng": [
+     721836567,
+     721836567
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "pods-pavia",
+    "fn": "doctrineMove",
+    "n": 0,
+    "record": "pods-pavia/5f136544da853180.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 13
+     }
+    ],
+    "rng": [
+     721836567,
+     721836567
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "pods-pavia",
+    "fn": "doctrineKeepsPlace",
+    "n": 1,
+    "record": "pods-pavia/adb8168a2c8b8452.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     2489461183,
+     2489461183
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "pods-pavia",
+    "fn": "lineMove",
+    "n": 2,
+    "record": "pods-pavia/d50da8306da9da09.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 4
+     },
+     {
+      "f": 15
+     }
+    ],
+    "rng": [
+     4257085799,
+     4257085799
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "pods-pavia",
+    "fn": "doctrineMove",
+    "n": 2,
+    "record": "pods-pavia/d50da8306da9da09.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 4
+     },
+     {
+      "f": 15
+     }
+    ],
+    "rng": [
+     4257085799,
+     4257085799
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "pods-pavia",
+    "fn": "fileBehindPikes",
+    "n": 0,
+    "record": "pods-pavia/579b86eb9cfa4ee1.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 7
+     },
+     {
+      "f": 16
+     }
+    ],
+    "rng": [
+     2169755198,
+     2169755198
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "pods-pavia",
+    "fn": "doctrineHoldsFire",
+    "n": 0,
+    "record": "pods-pavia/579b86eb9cfa4ee1.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 7
+     },
+     {
+      "f": 16
+     }
+    ],
+    "rng": [
+     2169755198,
+     2169755198
+    ],
+    "result": true,
+    "after": "02507777e9c02426eefa2b10dd423a0e63588f8c5612b76050895d7a5335b62c",
+    "inThink": true
+   },
+   {
+    "fight": "pods-pavia",
+    "fn": "doctrineHoldsFire",
+    "n": 27,
+    "step": 51,
+    "record": "pods-pavia/8b59c8dc1828b587.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 9
+     },
+     {
+      "f": 18
+     }
+    ],
+    "rng": [
+     3914650914,
+     3914650914
+    ],
+    "result": false,
+    "after": "4eea326b5f1332b36b9ac79ee8668b9e8f6d546b896d7ddfe52576b29a676d09",
+    "inThink": true
+   },
+   {
+    "fight": "pods-pavia",
+    "fn": "fileBehindPikes",
+    "n": 104,
+    "step": 92,
+    "record": "pods-pavia/283f9e3ba277bd4d.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 7
+     },
+     {
+      "f": 16
+     }
+    ],
+    "rng": [
+     4147686802,
+     4147686802
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "pods-pavia",
+    "fn": "betaFallsBack",
+    "n": 0,
+    "step": 94,
+    "record": "pods-pavia/45828d64e53550a7.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 2
+     },
+     {
+      "f": 16
+     },
+     {
+      "pod": 2
+     }
+    ],
+    "rng": [
+     3955863211,
+     3955863211
+    ],
+    "result": false,
+    "after": "31592fa0183bb438753f0a324eeb4dfc99ef88d364de10b25404c5672db07e58",
+    "inThink": true
+   },
+   {
+    "fight": "pods-pavia",
+    "fn": "betaFallsBack",
+    "n": 2,
+    "step": 100,
+    "record": "pods-pavia/c3e654b12ad67669.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 2
+     },
+     {
+      "f": 16
+     },
+     {
+      "pod": 2
+     }
+    ],
+    "rng": [
+     36966797,
+     36966797
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   }
+  ]
+ }
+}

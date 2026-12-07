@@ -162,7 +162,7 @@ namespace Hacs.Sim.AI
             }
             // :4679 His own choice, or the man the player's order sends him at (command.js); in a rage, the man who cut his comrade down.
             // (Or, on a side that fights by doctrine, the man his pod goes for: doctrine.js.)
-            Fighter chosen = DecidePending.DoctrineFocus(d, world, fighter, DecidePending.OrderedFocus(d, world, fighter, ChooseFocus(d, world, fighter)),
+            Fighter chosen = DoctrineFns.DoctrineFocus(d, world, fighter, CommandFns.OrderedFocus(d, world, fighter, ChooseFocus(d, world, fighter)),
                 new DoctrineFocusOptions { Fouled = (inWorld, shooter, foe) => DecidePending.LaneFouled(d, inWorld, shooter, foe) });
             Fighter avenging = RageTarget(d, world, fighter);
             if (avenging != null)
@@ -272,7 +272,7 @@ namespace Hacs.Sim.AI
             // :4762 A man held in his wolf-brush: kept there, not struck at (holdWithBrush).
             if (HoldWithBrush(d, world, fighter, opponent)) return;
             // :4764 The player's order (command.js): to him, a charge, a hold; over his place in the ranks.
-            string order = DecidePending.ObeyOrder(d, world, fighter, opponent, style, dt) ?? DecidePending.DoctrineMove(d, world, fighter, opponent);
+            string order = CommandFns.ObeyOrder(d, world, fighter, opponent, style, dt) ?? DoctrineFns.DoctrineMove(d, world, fighter, opponent);
             if (order == "obeyed") return;
             // :4767 Come up to a wall his man stands on (physics/ladders.js ladderApproach). A shooter shoots up at the walk instead.
             bool shoots = style.Ranged != null && fighter.Weapon?.Held == true && fighter.Weapon.Spent != true;
