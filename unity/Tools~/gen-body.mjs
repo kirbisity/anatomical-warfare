@@ -49,10 +49,12 @@ await generateModule({
     //   `pod` his pod in the order's ranks (roster.js:301-306, cast.js:1149 ORDER_PODS; doctrine.js:136-145 podOf reads it);
     //   `facialHair` beside look.facialHair (roster.js:300 kirbis; nothing reads it, normaliseInputs's spread keeps it);
     //   `relentless` a boss who never gives ground (levelmode/presets.js:184 noname, :200 vaelen; ai.js:3942 relentless reads it);
-    //   `helmetOffOnDeath` his helmet off as he dies (presets.js:184 noname; levelmode/level.js:314 dropHelmets reads it).
+    //   `helmetOffOnDeath` his helmet off as he dies (presets.js:184 noname; levelmode/level.js:314 dropHelmets reads it);
+    //   `temperament` his own rhythm, any of four numbers (presets.js:185 noname `{ work: 1.4, burst: 1.3 }`; levelmode/level.js:297
+    //     giveTemper spreads it over `{ work: 1, move: 1, burst: 1, mobility: 1 }`, ai.js cadenceOf's).
     BodyInputs: {
       training: 1, bodyFat: 0.1, aptitude: 1, rankUnit: 'unit', polity: 'polity', simple: true, rosterKey: 'key', footStyle: 'style', arms: { second: 'w', third: 'w' },
-      aerobic: 1, pistol: null, pod: 'pod', facialHair: 'f', relentless: true, helmetOffOnDeath: true,
+      aerobic: 1, pistol: null, pod: 'pod', facialHair: 'f', relentless: true, helmetOffOnDeath: true, temperament: { work: 1, move: 1, burst: 1, mobility: 1 },
     },
     BodyLook: { hairDealt: true },
     BodyOutfit: {

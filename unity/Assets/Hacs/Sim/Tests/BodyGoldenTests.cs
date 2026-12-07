@@ -307,7 +307,6 @@ namespace Hacs.Sim.Tests
             ["throwable"] = "outfits.js:4516 (`!== undefined`) through IOutfitInputs.Throwable: BodyInputs.Seams.cs reads undefined (the kit's)",
             ["endlessAmmo"] = "outfits.js:4531 through IOutfitInputs.EndlessAmmo: BodyInputs.Seams.cs reads false",
             ["gloves"] = "outfits.js:4544 (`!== undefined`) through IOutfitInputs.Gloves: BodyInputs.Seams.cs reads undefined (the kit's)",
-            ["temperament"] = "kept by the spread (a level boss's, levelmode/presets.js); no reader in body.js or pose.js",
         };
 
         /// <summary>A key the source's tables' raw inputs carry is one BodyInputs has, or a known gap (LackedKeys): a new one fails here.</summary>
@@ -348,6 +347,8 @@ namespace Hacs.Sim.Tests
                 + "DecidePending.Relentless throws (C8b6), and the think's keepShock waits on it (Think.cs:79). C8b6 wires it",
             ["helmetOffOnDeath"] = "levelmode/level.js:314 dropHelmets (`!inputs.helmetOffOnDeath`: levelmode/presets.js:184 noname, his helmet off as he dies): "
                 + "level mode, unported. The level-mode lane wires it",
+            ["temperament"] = "levelmode/level.js:297 giveTemper (`fighter.temperament = { work: 1, move: 1, burst: 1, mobility: 1, ...own }`: presets.js:185 noname): "
+                + "level mode, unported (AiFns.World.cs CadenceOf then finds his set and draws none). The level-mode lane wires it",
         };
 
         /// <summary>Whether BodyInputs, or for "look.&lt;key&gt;" its BodyLook, has a field for this key (gen-body's census of the inputs).</summary>

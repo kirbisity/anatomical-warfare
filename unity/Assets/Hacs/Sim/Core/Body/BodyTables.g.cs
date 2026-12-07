@@ -1500,6 +1500,7 @@ namespace Hacs.Sim.Body
         [Js("facialHair", Optional = true)] public string FacialHair;
         [Js("relentless", Optional = true)] public bool? Relentless;
         [Js("helmetOffOnDeath", Optional = true)] public bool? HelmetOffOnDeath;
+        [Js("temperament", Optional = true)] public BodyInputsTemperament Temperament;
         [Js("makes", Optional = true)] public OrderedMap<string, string> Makes;
 
         /// <summary>An object made in code (its key list is empty: Has reads it as having none until the code that makes it says otherwise).</summary>
@@ -1550,6 +1551,7 @@ namespace Hacs.Sim.Body
                     case "facialHair": FacialHair = v.IsNull ? null : v.Text(); break;
                     case "relentless": Relentless = v.IsNull ? (bool?)null : v.Bool(); break;
                     case "helmetOffOnDeath": HelmetOffOnDeath = v.IsNull ? (bool?)null : v.Bool(); break;
+                    case "temperament": Temperament = global::Hacs.Sim.Body.BodyInputsTemperament.Read(v, links); break;
                     case "makes": Makes = v.IsNull ? (OrderedMap<string, string>)null : throw new FormatException(v.Path + ": makes is made in code only (cast.js:1149 orderMan: a man's own make by weapon kind, an object of weapon kind to make key): rerun unity/Tools~/gen-body.mjs"); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
                 }
@@ -1599,6 +1601,7 @@ namespace Hacs.Sim.Body
             FacialHair = b.Has("facialHair") ? b.FacialHair : a.FacialHair;
             Relentless = b.Has("relentless") ? b.Relentless : a.Relentless;
             HelmetOffOnDeath = b.Has("helmetOffOnDeath") ? b.HelmetOffOnDeath : a.HelmetOffOnDeath;
+            Temperament = b.Has("temperament") ? b.Temperament : a.Temperament;
             Makes = b.Has("makes") ? b.Makes : a.Makes;
         }
 
@@ -1661,6 +1664,7 @@ namespace Hacs.Sim.Body
             FacialHair = a.FacialHair;
             Relentless = a.Relentless;
             HelmetOffOnDeath = a.HelmetOffOnDeath;
+            Temperament = a.Temperament;
             Makes = a.Makes;
             for (int i = 0; i < changes.Length; i++)
             {
@@ -1704,6 +1708,7 @@ namespace Hacs.Sim.Body
                     case "facialHair": FacialHair = u ? default : (string)v; break;
                     case "relentless": Relentless = u ? default : (bool?)v; break;
                     case "helmetOffOnDeath": HelmetOffOnDeath = u ? default : (bool?)v; break;
+                    case "temperament": Temperament = u ? default : (BodyInputsTemperament)v; break;
                     case "makes": Makes = u ? default : (OrderedMap<string, string>)v; break;
                 }
             }
@@ -1750,6 +1755,7 @@ namespace Hacs.Sim.Body
                 case "facialHair":
                 case "relentless":
                 case "helmetOffOnDeath":
+                case "temperament":
                 case "makes":
                     return true;
                 default: return false;
@@ -1799,6 +1805,7 @@ namespace Hacs.Sim.Body
                 case "facialHair": return FacialHair;
                 case "relentless": return Relentless;
                 case "helmetOffOnDeath": return HelmetOffOnDeath;
+                case "temperament": return Temperament;
                 case "makes": return Makes;
                 default: return null;
             }
@@ -1856,6 +1863,7 @@ namespace Hacs.Sim.Body
                 case "facialHair": FacialHair = default; break;
                 case "relentless": Relentless = default; break;
                 case "helmetOffOnDeath": HelmetOffOnDeath = default; break;
+                case "temperament": Temperament = default; break;
                 case "makes": Makes = default; break;
             }
             HasBuild = Build != null;
@@ -3048,6 +3056,114 @@ namespace Hacs.Sim.Body
             {
                 case "second": return Second;
                 case "third": return Third;
+                default: return null;
+            }
+        }
+    }
+
+    /// <summary> (body.js).</summary>
+    public sealed partial class BodyInputsTemperament : TableRecord
+    {
+        [Js("work", Optional = true)] public readonly double? Work;
+        [Js("move", Optional = true)] public readonly double? Move;
+        [Js("burst", Optional = true)] public readonly double? Burst;
+        [Js("mobility", Optional = true)] public readonly double? Mobility;
+
+        /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
+        private BodyInputsTemperament() { }
+
+        private BodyInputsTemperament(DataNode n, TableLinks links)
+        {
+            var keys = new string[n.Count];
+            int i = 0;
+            foreach (var m in n.Members) // js-for-of
+            {
+                DataNode v = m.Value;
+                switch (m.Key)
+                {
+                    case "work": Work = v.IsNull ? (double?)null : v.Number(); break;
+                    case "move": Move = v.IsNull ? (double?)null : v.Number(); break;
+                    case "burst": Burst = v.IsNull ? (double?)null : v.Number(); break;
+                    case "mobility": Mobility = v.IsNull ? (double?)null : v.Number(); break;
+                    default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
+                }
+                keys[i++] = m.Key;
+            }
+            SetKeys(links.KeysOf(n, keys, out string[] undefinedKeys), undefinedKeys);
+        }
+
+        /// <summary>JS <c>{ ...a, ...b }</c>: every key of b (an undefined one too) over a's, in the spread's key order. A new object.</summary>
+        private BodyInputsTemperament(BodyInputsTemperament a, BodyInputsTemperament b)
+        {
+            SetSpreadKeys(a, b);
+            Work = b.Has("work") ? b.Work : a.Work;
+            Move = b.Has("move") ? b.Move : a.Move;
+            Burst = b.Has("burst") ? b.Burst : a.Burst;
+            Mobility = b.Has("mobility") ? b.Mobility : a.Mobility;
+        }
+
+        /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
+        public static BodyInputsTemperament Read(DataNode n, TableLinks links)
+        {
+            if (n.IsNull) return null;
+            if (links.TryShared(n, out BodyInputsTemperament shared)) return shared;
+            return links.Made(n, new BodyInputsTemperament(n, links));
+        }
+
+        /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
+        public static BodyInputsTemperament JsSpread(BodyInputsTemperament a, BodyInputsTemperament b) => new BodyInputsTemperament(a, b);
+
+        /// <summary>
+        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
+        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
+        /// </summary>
+        public static BodyInputsTemperament JsWith(BodyInputsTemperament a, params (string Key, object Value)[] changes) => new BodyInputsTemperament(a, changes);
+
+        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
+        public static BodyInputsTemperament JsLiteral(params (string Key, object Value)[] entries) => new BodyInputsTemperament(new BodyInputsTemperament(), entries);
+
+        private BodyInputsTemperament(BodyInputsTemperament a, (string Key, object Value)[] changes)
+        {
+            SetWithKeys(a, changes);
+            Work = a.Work;
+            Move = a.Move;
+            Burst = a.Burst;
+            Mobility = a.Mobility;
+            for (int i = 0; i < changes.Length; i++)
+            {
+                object v = changes[i].Value;
+                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
+                switch (changes[i].Key)
+                {
+                    case "work": Work = u ? default : (double?)v; break;
+                    case "move": Move = u ? default : (double?)v; break;
+                    case "burst": Burst = u ? default : (double?)v; break;
+                    case "mobility": Mobility = u ? default : (double?)v; break;
+                }
+            }
+        }
+
+        protected override bool IsKey(string key)
+        {
+            switch (key)
+            {
+                case "work":
+                case "move":
+                case "burst":
+                case "mobility":
+                    return true;
+                default: return false;
+            }
+        }
+
+        protected override object Field(string key)
+        {
+            switch (key)
+            {
+                case "work": return Work;
+                case "move": return Move;
+                case "burst": return Burst;
+                case "mobility": return Mobility;
                 default: return null;
             }
         }

@@ -46,6 +46,7 @@ namespace Hacs.Sim.Body
                 c.Accessories = Strings(a.Accessories);
                 c.Build = Build(a.Build);
                 c.Arms = Seen(a.Arms, out BodyInputsArms arms) ? arms : Keep(a.Arms, BodyInputsArms.JsWith(a.Arms));
+                c.Temperament = Seen(a.Temperament, out BodyInputsTemperament temperament) ? temperament : Keep(a.Temperament, BodyInputsTemperament.JsWith(a.Temperament));
                 c.Makes = Makes(a.Makes);
                 return c;
             }
