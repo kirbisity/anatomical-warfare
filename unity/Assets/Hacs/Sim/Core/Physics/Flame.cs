@@ -370,7 +370,7 @@ namespace Hacs.Sim.Physics
                 }
             }
             if (flame.Patches.Count >= spec.Most) flame.Patches.RemoveAt(0);
-            string ground = SurfaceAt(world, at[0], at[1], at[2]);
+            string ground = Surface.SurfaceAt(world, at[0], at[1], at[2]);
             flame.Patches.Add(new FirePatch { X = at, Fuel = fuel, Age = 0, Wet = ground == "water" || ground == "mud", Seed = world.Rng.Next() });
         }
 
@@ -552,7 +552,7 @@ namespace Hacs.Sim.Physics
         private static TorchStuff TorchCover(World world, Fighter man, string key)
         {
             FlameTorchTable spec = world.Tables.Flame.Torch;
-            ProtectionGuard guard = ProtectionAt(man.Body.Gear, key);
+            GuardOver guard = Arms.ProtectionAt(world.Tables, man.Body.Gear, key);
             string stuff = guard.Stuff;
             bool hard = stuff == null ? (guard.Cut ?? 0) >= spec.Hard : stuff != "pad" && JsObj.Includes(world.Tables.LeafBody.ArmourCover.Armour, stuff);
             return hard ? spec.Shell : spec.Cloth;
@@ -616,7 +616,7 @@ namespace Hacs.Sim.Physics
         private static bool InWaterNow(World world, Fighter fighter, bool down = false)
         {
             if (fighter.Wading != null) return true;
-            string ground = SurfaceAt(world, fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 1] - 0.9, fighter.X[P.Pelvis * 3 + 2]);
+            string ground = Surface.SurfaceAt(world, fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 1] - 0.9, fighter.X[P.Pelvis * 3 + 2]);
             return ground == "water" || (down && ground == "snow");
         }
 
@@ -746,7 +746,7 @@ namespace Hacs.Sim.Physics
             fighter.Punch = null;
             fighter.Clinch = null;
             burning.Running = true;
-            if (fighter.Weapon != null && fighter.Weapon.Held) DropWeapon(world, fighter, "dropped");
+            if (fighter.Weapon != null && fighter.Weapon.Held) Arms.DropWeapon(world, fighter, "dropped");
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "panic", Fighter = fighter.Id, Effects = new List<string> { "on fire: runs" } });
         }
 
@@ -933,30 +933,12 @@ namespace Hacs.Sim.Physics
         // ---- placeholders: other slices' code (the lead swaps in the real calls at integration) ----------------------------------------------
 
         // (physics.js fall (C7.3a: Balance), capsules and capsuleEnds (C7.3a: Capsules), closestBetween (C7.4a: Contacts, its Closest) and
-        // mounted.js bringDown (C7.5b: Mounted) are called directly since I1a.)
-
-        /// <summary>protectionAt's guard (physics.js:969), as far as torchCover reads it: `stuff` (null: undefined) and `cut`.</summary>
-        private sealed class ProtectionGuard
-        {
-            public readonly string Stuff;
-            public readonly double? Cut;
-
-            public ProtectionGuard(string stuff, double? cut)
-            {
-                Stuff = stuff;
-                Cut = cut;
-            }
-        }
+        // mounted.js bringDown (C7.5b: Mounted) are called directly since I1a; physics.js:969 protectionAt (its guard, a GuardOver: torchCover
+        // reads its `stuff` and `cut`) and :519 dropWeapon (Arms) and audio/surface.js:130 surfaceAt (SURF's Surface) since A8b-2.)
 
         private static double[] Point(double[] x, int index) => Fighters.Point(x, index);
 
         private static double[] ToWorld(Fighter fighter, double[] local) => Fighters.ToWorld(fighter, local);
-
-        private static ProtectionGuard ProtectionAt(GearTraits gear, string capsuleKey) => throw new NotPortedException("physics.js:969 protectionAt (C7.1)");
-
-        private static void DropWeapon(World world, Fighter fighter, string reason) => throw new NotPortedException("physics.js:519 dropWeapon (C7.1)");
-
-
 
         /// <summary>
         /// audio/log.js:214 soundVoice(world, fighter, kind, strength, { striker }): its first line, `if (!world.ear) return` (:215), is kept, so a
@@ -967,13 +949,6 @@ namespace Hacs.Sim.Physics
             if (!EarOf(world)) return;
             throw new NotPortedException("audio/log.js:214 soundVoice (audio: no slice)");
         }
-
-        /// <summary>
-        /// audio/surface.js:130 surfaceAt: what the floor is at a point (water, mud, ...). SIM logic despite its folder: a patch on water burns
-        /// faster (flame.js:328) and a man in water is put out (inWaterNow :526, from burnOnMan and burnOnMachine). Owner to be decided (after C7.5d).
-        /// </summary>
-        private static string SurfaceAt(World world, double x, double y, double z) =>
-            throw new NotPortedException("audio/surface.js:130 surfaceAt (sim logic, read by flame.js:328 and :526; owner to be decided, after C7.5d)");
 
         /// <summary>`buildBody(inputs).bodyMassKg` (body.js buildBody, withTanks :130): Bodies.BuildBody with the memo the caller hands in (I1a pass b).</summary>
         private static double BodyMassKgOf(Tables t, MemoTables memo, Body.BodyInputs inputs) => Bodies.BuildBody(t, t.Moves, memo, inputs).BodyMassKg ?? double.NaN;
