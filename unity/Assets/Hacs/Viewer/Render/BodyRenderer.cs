@@ -70,6 +70,9 @@ namespace Hacs.Viewer
             public ArmourSkin Kit;
             /// <summary>The man whose body the skin's near mesh was built on (a crowd skin: its men are stretched from his bind frames), and the first man of its shape.</summary>
             public int Bound = -1, Shape = -1;
+            /// <summary>Slice P1e: the far mesh carries its own colours (a kit's far body): its men are drawn white over them, not in their skin's colour.</summary>
+            public bool FarPainted;
+            public float[] FarColours;
         }
 
         /// <summary>A crowd shape's kit (crowdview.js crowdShapeKey: the men of one build and one outfit, whatever their colours), built once on its first man.</summary>
@@ -78,6 +81,8 @@ namespace Hacs.Viewer
             public ArmourSkin Kit;
             public LoftMesh Body;
             public string Note;
+            /// <summary>Slice P1e: the kit's far body (crowdview.js simplifyTemplate on the dressed body), in the shape's first colouring's colours.</summary>
+            public FarMesh Far;
         }
 
         private readonly Material _material;
@@ -185,7 +190,10 @@ namespace Hacs.Viewer
             var ownFrames = new BoneFrame[Rig.BoneCount];
             // (slice G4-W1d: the lofted armour's build and fit, nearly all of an armoured lead's cost at open, is made for every lead at once on worker threads while this thread lofts the skins)
             // (slice P1e: the first man of each colouring's look, read once, here on the main thread: the Sim's memo tables are for one thread)
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            long msLooks, msKits = 0, msRecolours = 0, msFar = 0, msBare = 0, at;
             int[] kitShapes = KitShapes(source, crowded, redLead, blueLead);
+            msLooks = clock.ElapsedMilliseconds;
             CrowdKitLooks = 0;
             if (kitShapes != null) for (int i = 0; i < n; i++) if (kitShapes[i] == i) CrowdKitLooks++;
             Task<FitFinal>[] ahead = BuildArmourAhead(source, crowded, redLead, blueLead, kitShapes);
@@ -238,9 +246,6 @@ namespace Hacs.Viewer
                     if (!templates.TryGetValue(template, out skin))
                     {
                         FighterInfo of = source.Fighter(template);
-                        LoftMesh crowdSkin = LoftBody.Build(of.Body, lowDetail: true);
-                        var colour = new[] { (float)(of.Skin.r / 255.0), (float)(of.Skin.g / 255.0), (float)(of.Skin.b / 255.0) };
-                        FarMesh far = FarBody.Build(crowdSkin, colour);
                         skin = skins.Count;
                         templates.Add(template, skin);
                         // (slice P1b, the men's kit: a battle's men are drawn near in their template's kit, the lofted armour over the base body made once a template as a
@@ -261,14 +266,21 @@ namespace Hacs.Viewer
                                 if (!shapes.TryGetValue(shapeMan, out KitShape shape))
                                 {
                                     shape = new KitShape();
+                                    at = clock.ElapsedMilliseconds;
                                     shape.Kit = ArmourFor(first, kitRig, out shape.Note, ahead?[shapeMan]);
                                     if (shape.Kit != null) shape.Body = BaseBody.Build(first.Body, kitRig);
+                                    msKits += clock.ElapsedMilliseconds - at;
+                                    at = clock.ElapsedMilliseconds;
+                                    if (shape.Kit != null) shape.Far = FarBody.Build(shape.Kit.Paint.Final, shape.Kit.Paint.Colors, shape.Kit.Paint.SkinMask);
+                                    msFar += clock.ElapsedMilliseconds - at;
                                     shapes.Add(shapeMan, shape);
                                     if (shape.Kit != null) CrowdKitShapes++;
                                 }
                                 string kitNote = shape.Note;
+                                at = clock.ElapsedMilliseconds;
                                 if (shapeMan == template) kit = shape.Kit;
                                 else if (shape.Kit != null) kit = Recoloured(of, first, kitRig, shape.Kit, out kitNote, out sharedNear);
+                                msRecolours += clock.ElapsedMilliseconds - at;
                                 if (kit != null) kitBody = shape.Body;
                                 else if (kitNote != null) CrowdKitNotes.Add(of.Name + ": " + kitNote);
                             }
@@ -276,17 +288,31 @@ namespace Hacs.Viewer
                         if (kit != null)
                         {
                             templateMeshes.Add(template, kitBody);
-                            var dressed = new Skin { Near = kit.Split.Mesh, Materials = kit.Materials, Far = BodyMeshes.Of(far, of.Name + " (far)"), Bound = shapeMan, Shape = shapeMan, SharedNear = sharedNear, Kit = kit };
+                            // (slice P1e: his far body is his kit's, merged as the page merges a dressed template's (crowdview.js simplifyTemplate), in his own colours
+                            // (clusterColors); it was the bare crowd skin in his skin's colour, so an army seen from afar was pale and naked)
+                            at = clock.ElapsedMilliseconds;
+                            FarMesh kitFar = shapes[shapeMan].Far;
+                            bool ownFar = ReferenceEquals(kit.Paint.Final, shapes[shapeMan].Kit.Paint.Final);
+                            if (!ownFar) kitFar = FarBody.Build(kit.Paint.Final, kit.Paint.Colors, kit.Paint.SkinMask);
+                            float[] farColours = shapeMan == template || !ownFar ? kitFar.Colors : FarBody.ClusterColors(kitFar, kit.Paint.Colors);
+                            var dressed = new Skin { Near = kit.Split.Mesh, Materials = kit.Materials, Far = BodyMeshes.Of(kitFar, of.Name + " (far)", farColours), FarPainted = true, Bound = shapeMan, Shape = shapeMan, SharedNear = sharedNear, Kit = kit };
                             if (sharedNear) dressed.KitColours = kit.Paint.Colors;
+                            dressed.FarColours = farColours;
+                            msFar += clock.ElapsedMilliseconds - at;
                             skins.Add(dressed);
-                            Vertices += (sharedNear ? 0 : kit.Vertices) + far.Vertices;
+                            Vertices += (sharedNear ? 0 : kit.Vertices) + kitFar.Vertices;
                             CrowdKits++;
                         }
                         else
                         {
+                            at = clock.ElapsedMilliseconds;
+                            LoftMesh crowdSkin = LoftBody.Build(of.Body, lowDetail: true);
+                            var colour = new[] { (float)(of.Skin.r / 255.0), (float)(of.Skin.g / 255.0), (float)(of.Skin.b / 255.0) };
+                            FarMesh far = FarBody.Build(crowdSkin, colour);
                             templateMeshes.Add(template, crowdSkin);
                             skins.Add(new Skin { Near = BodyMeshes.Of(crowdSkin, of.Name + " (crowd)"), Far = BodyMeshes.Of(far, of.Name + " (far)"), Bound = template });
                             Vertices += crowdSkin.Vertices + far.Vertices;
+                            msBare += clock.ElapsedMilliseconds - at;
                         }
                         men.Add(new List<int>());
                     }
@@ -303,6 +329,7 @@ namespace Hacs.Viewer
                 skins[s].Men = men[s].ToArray();
                 _skins[s] = skins[s];
             }
+            OpenTimes = $"the bodies in {clock.ElapsedMilliseconds} ms: the looks read in {msLooks}, {CrowdKitShapes} kits built and painted in {msKits}, {CrowdKits - CrowdKitShapes} colourings painted in {msRecolours}, the far bodies in {msFar}, the bare crowd skins in {msBare}";
             if (_skins.Length == 0) return;
             _boneRows = new float[n * RowsPerMan * 4];
             // (No graphics device, -nographics: the men are posed and chosen as ever, and nothing is sent to be drawn.)
@@ -359,6 +386,8 @@ namespace Hacs.Viewer
 
         /// <summary>Slice P1e: the looks among the crowd's colourings in the last <see cref="Build"/> (<see cref="ArmourPipeline.LookKey"/>): a kit is built for each the pipeline makes.</summary>
         public int CrowdKitLooks { get; private set; }
+        /// <summary>Slice P1e: where the last <see cref="Build"/>'s time went (ms), for the opening's measure.</summary>
+        public string OpenTimes { get; private set; } = "";
 
         /// <summary>
         /// Slice P1e, a kit a look: for each crowd colouring's first man (<see cref="KitOf"/>), the first such man of his look (<see cref="ArmourPipeline.LookKey"/>: his
@@ -429,6 +458,13 @@ namespace Hacs.Viewer
             kit = skin.Kit;
             mesh = skin.Near;
             colours = skin.KitColours;
+        }
+
+        /// <summary>Slice P1e, for tests: skin <paramref name="s"/>'s far mesh and, where it is a kit's far body, its own colours (else null: drawn in the man's skin colour).</summary>
+        public void FarOfSkin(int s, out Mesh far, out float[] colours)
+        {
+            far = _skins[s].Far;
+            colours = _skins[s].FarColours;
         }
         public readonly List<string> CrowdKitNotes = new List<string>();
         private static readonly Vector4[] NoSwing = new Vector4[Rig.BoneCount];
@@ -643,7 +679,7 @@ namespace Hacs.Viewer
                 if (_count == InstanceBatch.MaxPerCall) Flush(skin, mesh, shadow);
                 _bases[_count] = i * Rig.BoneCount;
                 // (the armour's paint is in its vertex colours, the skin's too)
-                _colours[_count] = skin.Materials != null && !far ? Vector4.one : man.Colour;
+                _colours[_count] = skin.Materials != null && (!far || skin.FarPainted) ? Vector4.one : man.Colour;
                 _count++;
             }
             Flush(skin, mesh, shadow);

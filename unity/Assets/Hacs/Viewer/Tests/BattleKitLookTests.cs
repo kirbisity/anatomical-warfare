@@ -97,6 +97,7 @@ namespace Hacs.Viewer.Tests
                 }
                 int shared = 0, checkedColourings = 0, differentColours = 0;
                 var seen = new HashSet<int>();
+                var farOfShape = new Dictionary<int, FarMesh>();
                 for (int s = 0; s < bodies.SkinCount; s++)
                 {
                     bodies.KitOfSkin(s, out int[] skinMen, out int shape, out ArmourSkin kit, out Mesh mesh, out float[] colours);
@@ -105,6 +106,13 @@ namespace Hacs.Viewer.Tests
                     Assert.IsTrue(kitOfShape.TryGetValue(shape, out ArmourSkin first), "skin " + s + ": its shape's own kit");
                     Assert.AreSame(first.Split.Mesh, mesh, "skin " + s + " is drawn on its shape's mesh");
                     Assert.AreEqual(first.Paint.Final.Vertices * 3, colours.Length, "skin " + s + ": a colour a vertex");
+                    // (slice P1e) his far body is his shape's kit merged (crowdview.js simplifyTemplate), in his own colours (clusterColors): never the bare skin's
+                    bodies.FarOfSkin(s, out Mesh far, out float[] farColours);
+                    Assert.IsNotNull(farColours, "skin " + s + ": a far body in its kit's colours");
+                    Assert.AreEqual(far.vertexCount * 3, farColours.Length, "skin " + s + ": a colour a far vertex");
+                    if (!farOfShape.TryGetValue(shape, out FarMesh shapeFar)) farOfShape[shape] = shapeFar = FarBody.Build(first.Paint.Final, first.Paint.Colors, first.Paint.SkinMask);
+                    Assert.Less(shapeFar.Vertices, first.Paint.Final.Vertices / 2, "skin " + s + ": the far body is the coarser");
+                    Same(FarBody.ClusterColors(shapeFar, colours), farColours, "skin " + s + " far colours");
                     if (!everyColouring && !seen.Add(shape)) continue;
                     // the colouring's own build and paint, as slice P1b made a kit a colouring (on the shape's man: the body the page's shape is built on)
                     FighterInfo of = bout.Fighter(bout.Fighter(skinMen[0]).Colouring), on = bout.Fighter(shape);
@@ -129,7 +137,7 @@ namespace Hacs.Viewer.Tests
                     if (differs) differentColours++;
                     checkedColourings++;
                 }
-                TestContext.WriteLine($"{fight}: {men} men, {bodies.CrowdKits} colourings in their kit on {bodies.CrowdKitShapes} kits built ({bodies.CrowdKitLooks} looks), {shared} of them a shape's mesh in their own colours; {checkedColourings} built again on their own and the same, {differentColours} of those coloured otherwise than their shape's first; the bodies built in {ms} ms, {bodies.Vertices} vertices");
+                TestContext.WriteLine($"{fight}: {men} men, {bodies.CrowdKits} colourings in their kit on {bodies.CrowdKitShapes} kits built ({bodies.CrowdKitLooks} looks), {shared} of them a shape's mesh in their own colours; {checkedColourings} built again on their own and the same, {differentColours} of those coloured otherwise than their shape's first; the bodies built in {ms} ms, {bodies.Vertices} vertices; {bodies.OpenTimes}");
                 Assert.LessOrEqual(bodies.CrowdKitShapes, bodies.CrowdKitLooks, "a kit a look at most");
                 Assert.Greater(shared, 0, "colourings drawn on a shape's mesh");
                 Assert.Greater(checkedColourings, 0, "colourings checked");

@@ -18,6 +18,16 @@ namespace Hacs.Viewer
         public static Mesh Of(FarMesh far, string name) =>
             Make(name, far.Vertices, far.Positions, far.Normals, far.Indices, far.SkinIndex, far.SkinWeight);
 
+        /// <summary>Slice P1e: a dressed far body, <paramref name="colours"/> its vertices' own (Hacs/Skinned multiplies the man's colour, white, by them).</summary>
+        public static Mesh Of(FarMesh far, string name, float[] colours)
+        {
+            Mesh mesh = Of(far, name);
+            var paint = new Color[far.Vertices];
+            for (int v = 0; v < paint.Length; v++) paint[v] = new Color(colours[v * 3], colours[v * 3 + 1], colours[v * 3 + 2], 1f);
+            mesh.colors = paint;
+            return mesh;
+        }
+
         private static Mesh Make(string name, int vertices, float[] positions, float[] normals, int[] indices, int[] skinIndex, float[] skinWeight)
         {
             var points = new Vector3[vertices];

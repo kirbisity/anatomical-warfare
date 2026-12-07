@@ -21,6 +21,7 @@ Shader "Hacs/Skinned"
         struct Input
         {
             float3 worldPos;
+            float4 color : COLOR;
         };
 
         // the official look's haze (HacsEnvLit.cginc; the classic look: unchanged)
@@ -56,7 +57,8 @@ Shader "Hacs/Skinned"
 
         void surf(Input IN, inout SurfaceOutput o)
         {
-            o.Albedo = UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb;
+            // (slice P1e: a dressed far body's paint is in its vertex colours; a mesh with none reads white)
+            o.Albedo = UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb * IN.color.rgb;
             o.Alpha = 1;
         }
         ENDCG

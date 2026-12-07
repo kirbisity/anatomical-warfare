@@ -257,7 +257,10 @@ namespace Hacs.Player
             Line("bout started: " + duel.Key + ", seed " + live.Seed + ", sidecar pid " + live.Sim.Pid + ", node " + live.Sim.NodeVersion + ", V8 " + live.Sim.V8Version + ", sidecars running " + LiveSim.Running);
             int pid = live.Sim.Pid;
             if (duel.Battle && director.Viewer.Bodies != null)
+            {
+                Line("the men's kit, opening: " + director.Viewer.Bodies.CrowdKitShapes + " kits built for " + director.Viewer.Bodies.CrowdKitLooks + " looks; " + director.Viewer.Bodies.OpenTimes);
                 Line("the men's kit: " + director.Viewer.Bodies.CrowdKits + " crowd templates drawn in their kit, " + live.Shown.FighterCount + " men; not made: " + (director.Viewer.Bodies.CrowdKitNotes.Count == 0 ? "none" : string.Join("; ", director.Viewer.Bodies.CrowdKitNotes)));
+            }
             Memory("bout start");
             // (slice V2: the bout's first drawn frame and what its HUD's clock reads: the page's clock is the world's own time, main.js 2562, and so is this one)
             Line("the HUD's clock at the bout's first frame: '" + (director.Hud != null ? director.Hud.Root.Q<Label>(className: "clock")?.text : null) + "', world time " + (live.Shown.Status?.Time ?? -1).ToString("F3", CultureInfo.InvariantCulture) + " s");
