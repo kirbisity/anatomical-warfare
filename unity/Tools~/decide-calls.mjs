@@ -1,4 +1,5 @@
-// The call list of src/ai.js `decide` and the three functions above it (ai.js:4584-5205; slice D1): every call and every function passed
+// The call list of src/ai.js `decide`, `showOff` and `sparedOnFloor` (ai.js:4584-5205; slice D1; `pushCost`, the range's fourth, is ported on
+// the base: AiFns.World.cs, and its one call, slogCost, is not this slice's to write): every call and every function passed
 // by name, with its line, the callee's home (ai.js and its think lane by line range, another module, or a local of `decide`), and where it
 // stands in the C# (a ported method, or the seam, AI/DecidePending.cs). Reads src/ai.js (its sha256 checked against the frozen source's)
 // and the C# under Assets/Hacs/Sim/Core; writes Assets/Hacs/Sim/Tests/Golden/ai-decide-calls.json, which Tests/AiDecideSeamTests.cs holds the
@@ -53,7 +54,7 @@ const MODULE_OWNERS = {
 };
 
 // The functions the script reads: the ranges' own four.
-const OWNED = ['showOff', 'pushCost', 'sparedOnFloor', 'decide'];
+const OWNED = ['showOff', 'sparedOnFloor', 'decide'];
 // Locals of `decide` that are called: bound to a function there (the script checks each is declared in the function).
 const LOCALS = { random: 'world.random', spare: 'arrow (ai.js:4675)', openerFit: 'arrow (ai.js:5171)', comboWorth: 'arrow (ai.js:5172)', worth: "senseArmour's result (ai.js:5165)" };
 const KEYWORDS = new Set(['if', 'for', 'while', 'switch', 'return', 'function', 'catch', 'typeof', 'new', 'else', 'do', 'await', 'of', 'in']);
@@ -250,7 +251,9 @@ for (const site of sites) {
 }
 const list = [...callees.values()].sort((a, b) => a.lines[0] - b.lines[0] || a.name.localeCompare(b.name));
 const result = {
-  source: 'src/ai.js',
+  version: 1,
+  source: 'unity/Tools~/decide-calls.mjs',
+  of: 'src/ai.js',
   sha256: AI_SHA256,
   functions: Object.fromEntries(OWNED.map((name) => [name, spanOf(name)])),
   callees: list,

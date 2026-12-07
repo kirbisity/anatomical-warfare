@@ -1,14 +1,12 @@
 {
- "source": "src/ai.js",
+ "version": 1,
+ "source": "unity/Tools~/decide-calls.mjs",
+ "of": "src/ai.js",
  "sha256": "5d143a1994e2bf02218a2263a4b9f7a0d44394e047a6b6ecf85411d54c9d07a8",
  "functions": {
   "showOff": [
    4584,
    4593
-  ],
-  "pushCost": [
-   4596,
-   4601
   ],
   "sparedOnFloor": [
    4608,
@@ -86,22 +84,6 @@
    "lines": [
     4591,
     4907
-   ]
-  },
-  {
-   "name": "slogCost",
-   "module": "physics/fieldworks",
-   "line": 617,
-   "ported": true,
-   "cs": "FieldWorks.SlogCost",
-   "signatures": [
-    "FieldWorks.SlogCost(Config config, Fighter fighter, double sunk) [Physics/FieldWorks.cs:761]",
-    "FieldWorks.SlogCost(Config config, Fighter fighter, double sunk, double speed) [Physics/FieldWorks.cs:768]"
-   ],
-   "calls": 1,
-   "passed": 0,
-   "lines": [
-    4600
    ]
   },
   {
@@ -1969,13 +1951,6 @@
    "name": "displayMoves",
    "how": "call",
    "args": "world, fighter, opponent"
-  },
-  {
-   "line": 4600,
-   "in": "pushCost",
-   "name": "slogCost",
-   "how": "call",
-   "args": "fighter, sunk, pace"
   },
   {
    "line": 4611,
