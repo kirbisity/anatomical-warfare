@@ -315,8 +315,6 @@ namespace Hacs.Sim.Tests
             ["helmetOffOnDeath"] = "kept by the spread (a level boss's, levelmode/presets.js); no reader in body.js or pose.js",
             ["relentless"] = "kept by the spread (a level boss's, ai.js AI.relentless); no reader in body.js or pose.js",
             ["temperament"] = "kept by the spread (a level boss's, levelmode/presets.js); no reader in body.js or pose.js",
-            ["makes"] = "physics.js:393-394 weaponMakeFor reads `inputs.makes?.[kind]` (cast.js:1149 orderMan's `makes: { matchlock: 'plumbLine' }`, a man's own make "
-                + "by weapon kind). Arms.cs:163 MakesOf reads undefined, so his own make is never his: read `inputs.makes?.[kind]` there",
         };
 
         /// <summary>A key the source's tables' raw inputs carry is one BodyInputs has, or a known gap (LackedKeys): a new one fails here.</summary>

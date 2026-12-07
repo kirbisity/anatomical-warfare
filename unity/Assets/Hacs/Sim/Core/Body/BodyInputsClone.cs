@@ -1,10 +1,11 @@
 // structuredClone (the platform's structured clone, as Node has it) over a man's inputs (slice C9a). roster.js:36 warrior clones the
 // spread of a preset and its changes before normaliseInputs; whoever hands a setup's men to createSim clones a roster entry's inputs
-// (tools/livesim.mjs NAMED, main.js newBoutSteps). What the copy shares with the original: nothing. Every record and array is new, with
+// (tools/livesim.mjs NAMED, main.js newBoutSteps). What the copy shares with the original: nothing. Every record, array and dictionary (`makes`) is new, with
 // the original's keys in their order (a key holding undefined keeps it); an object met twice in the original is one new object met twice
 // in the copy (the clone's own memo, by identity); strings, numbers and booleans are values. A JsValue holding an object (look.faceShape
 // is one; no table gives it one) is not cloned here: NotPortedException, never a shared reference.
 using System;
+using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
@@ -44,6 +45,16 @@ namespace Hacs.Sim.Body
                 c.Accessories = Strings(a.Accessories);
                 c.Build = Build(a.Build);
                 c.Arms = Seen(a.Arms, out BodyInputsArms arms) ? arms : Keep(a.Arms, BodyInputsArms.JsWith(a.Arms));
+                c.Makes = Makes(a.Makes);
+                return c;
+            }
+
+            /// <summary>`inputs.makes` (weapon kind to make key): a new plain object (a Map stays a Map), its keys in their order.</summary>
+            private OrderedMap<string, string> Makes(OrderedMap<string, string> a)
+            {
+                if (Seen(a, out OrderedMap<string, string> seen)) return seen;
+                OrderedMap<string, string> c = Keep(a, new OrderedMap<string, string>(a.JsObjectKeys));
+                foreach (KeyValuePair<string, string> entry in a) c[entry.Key] = entry.Value; // js-for-of
                 return c;
             }
 

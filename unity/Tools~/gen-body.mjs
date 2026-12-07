@@ -58,6 +58,11 @@ await generateModule({
   },
   // (`design: null` is a design the source reads as 0: outfits.js:3831 `inputs.outfit?.design ?? 0`; so the key holds null as well as a number.)
   widen: { 'BodyOutfit.design': [null] },
+  // A6b (the world-0 corpus's keys, scratchpad needs/c7-1-world0-body-keys.md): `makes`, a man's own make by weapon kind (cast.js:1149
+  // orderMan `makes: { matchlock: 'plumbLine' }`; physics.js:393-394 weaponMakeFor reads `inputs.makes?.[kind]`). Its keys are data (weapon
+  // kinds), so it is a JS plain object used as a dictionary: an OrderedMap made with jsObjectKeys (the codec saves it as an object, its keys
+  // in insertion order), never a class of fixed keys.
+  codeOnly: { 'BodyInputs.makes': { type: 'OrderedMap<string, string>', why: 'cast.js:1149 orderMan: a man\'s own make by weapon kind, an object of weapon kind to make key' } },
   // (E3: a man's outfit is made and changed in place by outfits.js: setHelmSlot and setArmSlot write `outfit.helm`, `outfit.bareHead`, ...)
   mutable: { BodyInputs: { declared: C4A_DECLARED }, BodyOutfit: {} },
   // E3: `outfit.tear` is the kind of RAGS.plain (outfits.js:4604 ragTear, `{ ...RAGS.plain, ...outfit?.tear }`): gen-outfits' RagsPlain.

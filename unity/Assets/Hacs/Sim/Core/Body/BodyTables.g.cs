@@ -1494,6 +1494,7 @@ namespace Hacs.Sim.Body
         [Js("rosterKey", Optional = true)] public string RosterKey;
         [Js("footStyle", Optional = true)] public string FootStyle;
         [Js("arms", Optional = true)] public BodyInputsArms Arms;
+        [Js("makes", Optional = true)] public OrderedMap<string, string> Makes;
 
         /// <summary>An object made in code (its key list is empty: Has reads it as having none until the code that makes it says otherwise).</summary>
         public BodyInputs() { }
@@ -1537,6 +1538,7 @@ namespace Hacs.Sim.Body
                     case "rosterKey": RosterKey = v.IsNull ? null : v.Text(); break;
                     case "footStyle": FootStyle = v.IsNull ? null : v.Text(); break;
                     case "arms": Arms = global::Hacs.Sim.Body.BodyInputsArms.Read(v, links); break;
+                    case "makes": Makes = v.IsNull ? (OrderedMap<string, string>)null : throw new FormatException(v.Path + ": makes is made in code only (cast.js:1149 orderMan: a man's own make by weapon kind, an object of weapon kind to make key): rerun unity/Tools~/gen-body.mjs"); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
                 }
                 keys[i++] = m.Key;
@@ -1579,6 +1581,7 @@ namespace Hacs.Sim.Body
             RosterKey = b.Has("rosterKey") ? b.RosterKey : a.RosterKey;
             FootStyle = b.Has("footStyle") ? b.FootStyle : a.FootStyle;
             Arms = b.Has("arms") ? b.Arms : a.Arms;
+            Makes = b.Has("makes") ? b.Makes : a.Makes;
         }
 
         /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
@@ -1634,6 +1637,7 @@ namespace Hacs.Sim.Body
             RosterKey = a.RosterKey;
             FootStyle = a.FootStyle;
             Arms = a.Arms;
+            Makes = a.Makes;
             for (int i = 0; i < changes.Length; i++)
             {
                 object v = changes[i].Value;
@@ -1670,6 +1674,7 @@ namespace Hacs.Sim.Body
                     case "rosterKey": RosterKey = u ? default : (string)v; break;
                     case "footStyle": FootStyle = u ? default : (string)v; break;
                     case "arms": Arms = u ? default : (BodyInputsArms)v; break;
+                    case "makes": Makes = u ? default : (OrderedMap<string, string>)v; break;
                 }
             }
             HasBuild = Build != null;
@@ -1709,6 +1714,7 @@ namespace Hacs.Sim.Body
                 case "rosterKey":
                 case "footStyle":
                 case "arms":
+                case "makes":
                     return true;
                 default: return false;
             }
@@ -1751,6 +1757,7 @@ namespace Hacs.Sim.Body
                 case "rosterKey": return RosterKey;
                 case "footStyle": return FootStyle;
                 case "arms": return Arms;
+                case "makes": return Makes;
                 default: return null;
             }
         }
@@ -1801,6 +1808,7 @@ namespace Hacs.Sim.Body
                 case "rosterKey": RosterKey = default; break;
                 case "footStyle": FootStyle = default; break;
                 case "arms": Arms = default; break;
+                case "makes": Makes = default; break;
             }
             HasBuild = Build != null;
             SetKeys(keys, undefinedKeys);

@@ -179,7 +179,9 @@ out.intents = INTENTS.map(([name, intent]) => ({ name, intent: enc(intent) }));
 out.presets = Object.keys(B.PRESETS).map((key) => bodyRow(`p:${key}`, B.PRESETS[key], key));
 // Every WARRIORS entry's inputs (keys the C# BodyInputs lacks are listed, `dropped`: census needs).
 const HELD = new Set(['name', 'sex', 'heightCm', 'frame', 'age', 'exercise', 'calories', 'style', 'skill', 'look', 'outfit', 'accessories', 'undealt', 'hero', 'sidearm',
-  'standardColour', 'leads', 'charging', 'build', 'noPrize', 'mounted', 'training', 'bodyFat', 'aptitude', 'rankUnit', 'polity', 'simple', 'rosterKey', 'footStyle', 'arms']);
+  'standardColour', 'leads', 'charging', 'build', 'noPrize', 'mounted', 'training', 'bodyFat', 'aptitude', 'rankUnit', 'polity', 'simple', 'rosterKey', 'footStyle', 'arms',
+  // A6b: the keys the world-0 corpus carries, declared by gen-body.mjs (scratchpad needs/c7-1-world0-body-keys.md).
+  'makes']);
 const { WARRIORS } = await load('src/roster.js');
 if (new Set(WARRIORS.map((w) => w.key)).size !== WARRIORS.length) throw new Error('WARRIORS keys are not unique');
 out.warriors = WARRIORS.map((w) => bodyRow(`w:${w.key}`, w.inputs, enc(w.inputs), Object.keys(w.inputs).filter((key) => !HELD.has(key))));
