@@ -24,7 +24,7 @@ namespace Hacs.Sim.Tests
     /// </summary>
     public class AiFeetGoldenTests
     {
-        private static readonly Tables T = Tables.Load(name => SimFiles.Read("Data", name));
+        private static readonly Tables T = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
         private static readonly AiData D = AiData.Load(name => SimFiles.Read("Data", name));
 
         private static DataNode Golden => Data.Parse(SimFiles.Read("Tests", "Golden", "ai-feet.json"), "ai-feet.json")["tables"];

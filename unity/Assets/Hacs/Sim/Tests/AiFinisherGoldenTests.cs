@@ -27,7 +27,7 @@ namespace Hacs.Sim.Tests
     /// </summary>
     public class AiFinisherGoldenTests
     {
-        private static readonly Tables T = Tables.Load(name => SimFiles.Read("Data", name));
+        private static readonly Tables T = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
         private static readonly AiData D = AiData.Load(name => SimFiles.Read("Data", name));
 
         private static DataNode golden;
