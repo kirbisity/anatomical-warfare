@@ -45,14 +45,23 @@ const argument = (name) => {
 };
 
 /**
- * The fights (probe/corpus.mjs's, each as the corpus makes and drives it): target (a)'s five of them (c8b3/think-corpus: duel-sengoku and
- * duel-colosseum are the corpus' mirrors and pairs, the 2v2, the staff) for the castAside every man's think makes, Sarhu's sixty (archers and
- * gunners in the ranks), and the corpus' fights with missiles and displays (SURVEYED below).
+ * The fights, cheap ones first (a sort is kept from the first fight that reaches it): target (a)'s 2v2 (c8b3/think-corpus: the castAside and
+ * switchArms every man's think makes) and Sarhu's sixty (archers and gunners, unslotted), the corpus' fights with missiles, forearm weapons
+ * and displays (scouted over the whole corpus), each as probe/corpus.mjs makes and drives it, and `douse` (ai-feet.mjs's: the corpus'
+ * flame:douse with its men thinking, the valve open at him the first 0.6 s), where the flamethrower's man burns (spareTheBurning).
+ * - mirror:combatBot: forearm weapons (switches: switchArms), a gun that holds its ground and walks on (`advance`);
+ * - mirror:hunter: the atlatl's three darts thrown, spent and let fall (castAside's drop); `reach`;
+ * - mirror:orderEpsilon: the spear-gun's one shot (`firesOnce`), then its point (castAside's `emptyStyle`: emptied);
+ * - mirror:mingThreeEyed: the three-eyed gun, a club once spent; mirror:archer: a bow off the ranks;
+ * - mirror:gorilla, pair:gorilla:humanoid: the strut and the chest-beat (displayMoves); mirror:dogVision60: a turret laid (turretLaid);
+ * - mirror:police: handguns; scenario:nagashino: matchlocks in the ranks behind the works (laneFouled, clearLane, leanForLane, the reload
+ *   walked round the works); scenario:agincourt: longbows in the ranks, shot over the heads (shotFouled's arc, clearMark); custom:100: a
+ *   large battle (world.largeBattle: the table on, clearMark's company marks).
  */
-const FIGHTS = (process.env.HACS_RANGED_FIGHTS ?? 'team:2v2,staff:1.5:true,battle:sarhu60,preset:rifle,flame:douse,pistol:beta:knight,pair:gorilla:humanoid').split(',');
-/** Sorts kept per function: in one fight (the battles' records are large: fewer), and over all of them. */
-const CAP = { fight: 4, big: 3, all: 16 };
-const BIG = (fight) => fight.startsWith('battle:') || fight.startsWith('scenario:') || fight.startsWith('story:');
+const FIGHTS = (process.env.HACS_RANGED_FIGHTS ?? 'team:2v2,mirror:combatBot,mirror:hunter,mirror:orderEpsilon,mirror:mingThreeEyed,mirror:archer,mirror:gorilla,pair:gorilla:humanoid,mirror:dogVision60,douse,mirror:police,battle:sarhu60,scenario:nagashino,scenario:agincourt,custom:100').split(',');
+/** Sorts kept per function: in one fight (the battles' records are large: fewer), and over all of them; gunfight's, with its many branches, more. */
+const CAP = { fight: 3, big: 2, all: 14, gunfight: { fight: 5, big: 4, all: 24 } };
+const BIG = (fight) => fight.startsWith('battle:') || fight.startsWith('scenario:') || fight.startsWith('story:') || fight.startsWith('custom:');
 
 /** The fighter keys a ranged function may write: those that changed name what the call did. */
 const KEYS = ['move', 'strafe', 'running', 'aimAt', 'reloading', 'goTo', 'aiEscape', 'aiEscapeAge', 'aiFleeing', 'aiFleeSince', 'aiStandUntil', 'focus',
@@ -67,15 +76,31 @@ async function source(hooked) {
   return { ...(await corpus.loadSource()), corpus };
 }
 
-/** Runs one corpus fight (its own make and drive, TABLE_DUEL as the corpus sets it) with every covered call on its world handed to `listen`. */
+/** `douse` (ai-feet.mjs's): probe/corpus.mjs flame:douse (test/flame.test.js:38-55), its men thinking, the valve open at him the first 0.6 s. */
+function douse(S, onWorld) {
+  const world = S.corpus.corpus(S, 'flame:douse')[0].make();
+  onWorld(world);
+  const [shooter] = world.fighters;
+  for (let step = 0; step < 360; step += 1) {
+    if (world.time < 0.6) S.flame.flamePulse(world, shooter, shooter.weapon);
+    S.thinkAll(world, 1 / 60);
+    S.step(world, 1 / 60);
+  }
+  return world;
+}
+
+/** Runs one fight (a corpus fight by its own make and drive, TABLE_DUEL as the corpus sets it) with every covered call on its world handed to `listen`. */
 function runFight(S, key, listen) {
-  const fight = S.corpus.corpus(S, key)[0];
-  if (!fight) throw new Error(`ai-ranged: no corpus fight ${key}`);
   let world = null;
   const ours = (args) => args.includes(world) || world.fighters.includes(args[0]) || world.fighters.some((man) => man.weapon && man.weapon === args[0]);
   globalThis.__hacsRanged = listen ? (name, fn, args) => (world && ours(args) ? listen(name, fn, args, world) : fn(...args)) : undefined;
   try {
-    world = S.corpus.runFight(S, fight, (made) => { world = made; });
+    if (key === 'douse') world = douse(S, (made) => { world = made; });
+    else {
+      const fight = S.corpus.corpus(S, key)[0];
+      if (!fight) throw new Error(`ai-ranged: no corpus fight ${key}`);
+      world = S.corpus.runFight(S, fight, (made) => { world = made; });
+    }
   } finally {
     globalThis.__hacsRanged = undefined;
   }
@@ -107,10 +132,11 @@ function kindOf(name, args, world) {
     case 'leanForLane': return `${args[1]?.side}|${f.lean === undefined ? 'u' : 'l'}`;
     case 'effectiveRange': return `${w?.spec.shot?.spread === undefined ? 'gunSpread' : 'ownSpread'}`;
     case 'gunfight': {
+      // (Coarse: what decides its branches. What it did is read off the branch it took: gunDid.)
       const gun = args[4];
-      return [w.spec.shot && !w.loaded ? 'reload' : 'loaded', `works${on(world.arena.works)}`, `flee${on(f.aiFleeing)}`, `hold${on(gun.holdGround)}`,
-        `reach${on(gun.reach)}`, `spare${on(gun.spareAlight !== undefined)}`, `holdFire${on(gun.holdFire)}`, `p${on(f.punch)}`, `c${on(f.cooldown > 0)}`,
-        `t${on(w.spec.turret)}`, `bow${on(w.spec.bow)}`, `esc${on(f.aiEscape)}`].join('|');
+      return [w.spec.shot && !w.loaded ? 'reload' : 'loaded', `works${on(world.arena.works)}`, `hold${on(gun.holdGround)}`, `reach${on(gun.reach)}`,
+        `spare${on(gun.spareAlight !== undefined)}`, `holdFire${on(gun.holdFire)}`, `busy${on(f.punch || f.cooldown > 0)}`, `t${on(w.spec.turret)}`,
+        `bow${on(w.spec.bow)}`].join('|');
     }
     case 'spareTheBurning': return `alight${on((args[2].burning?.heat ?? 0) >= args[4].spareAlight)}|${args[2].state}`;
     case 'displayMoves': return `${f.display?.kind}|${f.display && f.display.t > f.display.seconds / 2 ? 'back' : 'out'}`;
@@ -129,6 +155,16 @@ function shapeOf(result) {
   return typeof result;
 }
 
+/**
+ * What a gunfight call did, by the branch it took: the reload (stood to load, or run to load and whether the escape was laid afresh), the flight
+ * (aiFleeing before and after, the escape laid afresh), the gun on him or not, the calls it made of the covered functions in order (each with
+ * its result's shape: spareTheBurning, effectiveRange, shotFouled, clearMark, heldTooLong), a shot thrown, the generator drawn.
+ */
+function gunDid(pre, f, opponent, trace, drew) {
+  return [pre.reload ? (f.reloading === true ? 'stand' : 'run') : '-', `flee${pre.fleeing ? 1 : 0}${f.aiFleeing ? 1 : 0}`, f.aiEscapeAge === 0 && pre.escapeAge !== 0 ? 'esc' : '-',
+    f.aimAt === opponent.id ? 'aim' : 'noaim', trace.join(','), f.punch && f.punch !== pre.punch ? 'shot' : '-', drew ? 'drew' : '-'].join('|');
+}
+
 /** What a call did: the fighter's keys it changed, the result's shape, the draws and the events. */
 function didOf(before, after, result, drew, events, marks) {
   const changed = KEY_NAMES.filter((key, i) => before[i] !== after[i]).join(',');
@@ -139,23 +175,32 @@ async function pass1(key, out) {
   const S = await source(true);
   const sorts = {};
   const counts = {};
+  // (The covered calls a call makes, each `name:shape`, kept on a stack: gunfight's did is read off them.)
+  const traces = [];
   const end = runFight(S, key, (name, fn, args, world) => {
     const n = counts[name] ?? 0;
     counts[name] = n + 1;
     const f = manOf(name, args, world);
     const kind = kindOf(name, args, world);
     const before = keysOf(f);
+    const pre = name === 'gunfight' ? { reload: Boolean(f.weapon.spec.shot && !f.weapon.loaded), fleeing: Boolean(f.aiFleeing), escapeAge: f.aiEscapeAge, punch: f.punch } : null;
     const rng = world.rng.state;
     const eventsBefore = world.events.length;
     const marksBefore = world.companyMarks?.size ?? -1;
+    const trace = [];
+    traces.push(trace);
     let result;
     let threw = null;
     try {
       result = fn(...args);
     } catch (error) {
       threw = error;
+    } finally {
+      traces.pop();
     }
-    const did = threw ? `threw ${threw.message}` : didOf(before, keysOf(f), result, world.rng.state !== rng, world.events.slice(eventsBefore).map((event) => event.kind).join(','), (world.companyMarks?.size ?? -1) === marksBefore ? '' : 'marks');
+    if (traces.length) traces[traces.length - 1].push(`${name}:${threw ? 'threw' : shapeOf(result)}`);
+    const did = threw ? `threw ${threw.message}` : name === 'gunfight' ? gunDid(pre, f, args[2], trace, world.rng.state !== rng)
+      : didOf(before, keysOf(f), result, world.rng.state !== rng, world.events.slice(eventsBefore).map((event) => event.kind).join(','), (world.companyMarks?.size ?? -1) === marksBefore ? '' : 'marks');
     const sort = `${kind}#${did}`;
     const list = (sorts[name] ??= []);
     if (!list.some((entry) => entry.sort === sort)) list.push({ sort, n });
@@ -276,12 +321,13 @@ function choose(found) {
   const all = {};
   return found.map(({ fight, sorts }) => {
     const want = {};
-    const cap = BIG(fight) ? CAP.big : CAP.fight;
     for (const [name, list] of Object.entries(sorts)) {
+      const caps = CAP[name] ?? CAP;
+      const cap = BIG(fight) ? caps.big : caps.fight;
       let kept = 0;
       for (const { sort, n } of list) {
         // (A sort is the call's kind and what it did; one already kept in an earlier fight is no news.)
-        if (kept >= cap || (all[name] ?? 0) >= CAP.all || taken.has(`${name}#${sort}`)) continue;
+        if (kept >= cap || (all[name] ?? 0) >= caps.all || taken.has(`${name}#${sort}`)) continue;
         taken.add(`${name}#${sort}`);
         (want[name] ??= []).push(n);
         kept += 1;

@@ -677,12 +677,19 @@ namespace Hacs.Sim.AI
             if (string.IsNullOrEmpty(fouled))
             {
                 fighter.HoldingShot = null;
+                fighter.JsSetUndefined("holdingShot");
                 return false;
             }
-            if (fighter.HoldingShot == null) fighter.HoldingShot = world.Time;
+            if (fighter.HoldingShot == null)
+            {
+                fighter.HoldingShot = world.Time;
+                fighter.JsSet("holdingShot");
+            }
             if (fouled != "crowd" || world.Time - fighter.HoldingShot.Value < d.Ai.Ai.HoldShot || fighter.Weapon.Spec.Mounted == true) return false;
             fighter.Weapon.Spent = true;
+            fighter.Weapon.JsSet("spent");
             fighter.HoldingShot = null;
+            fighter.JsSetUndefined("holdingShot");
             return true;
         }
 

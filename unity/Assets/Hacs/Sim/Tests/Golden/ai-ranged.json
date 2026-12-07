@@ -1,0 +1,2280 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/golden/ai-ranged.mjs",
+ "tables": {
+  "fights": [
+   "team:2v2",
+   "mirror:combatBot",
+   "mirror:hunter",
+   "mirror:orderEpsilon",
+   "mirror:mingThreeEyed",
+   "mirror:archer",
+   "mirror:gorilla",
+   "pair:gorilla:humanoid",
+   "mirror:dogVision60",
+   "douse",
+   "mirror:police",
+   "battle:sarhu60",
+   "scenario:nagashino",
+   "scenario:agincourt",
+   "custom:100"
+  ],
+  "inert": [
+   {
+    "fight": "team:2v2",
+    "worldHash": "40cf5106",
+    "snapshot": "ec3cfedc328d2e005d3b42388a3f74d3b1f309c83742bd223dd320348d513eef"
+   },
+   {
+    "fight": "mirror:combatBot",
+    "worldHash": "7e47d2c0",
+    "snapshot": "3917b9bb3318eaf6ee68f41f28158d3b07ff3bc885748f6fce59e59006b63ee0"
+   },
+   {
+    "fight": "mirror:hunter",
+    "worldHash": "ac018130",
+    "snapshot": "43d2ad5ee5dd4c3371e3596d44dec61e5470ea3f21c96bfe3244dbef5ab57c8d"
+   },
+   {
+    "fight": "mirror:orderEpsilon",
+    "worldHash": "9e828853",
+    "snapshot": "7a1a1ad7de4e22b9583e8e30034c93b1c31a271bd840838f1968808249ecd3b6"
+   },
+   {
+    "fight": "mirror:mingThreeEyed",
+    "worldHash": "4c9ff6a3",
+    "snapshot": "de56c613bd6843ef95f310e0f6946387e65c2215b24e1ce05ef67146d06c08f1"
+   },
+   {
+    "fight": "mirror:archer",
+    "worldHash": "a89e2cc3",
+    "snapshot": "ce01f11ccce016d20868d635f6082659010458cfd9f051fe82e31b41c89a46ea"
+   },
+   {
+    "fight": "mirror:gorilla",
+    "worldHash": "f976a290",
+    "snapshot": "098e97d5998d3e11b58b11446acfea788f22ede7b642785c9b2d562c92d641a5"
+   },
+   {
+    "fight": "pair:gorilla:humanoid",
+    "worldHash": "214afe6f",
+    "snapshot": "ba6fa44f3d0e51fb5c8819e2fd493b8add1ba7054c8f04d6869d79545e07f255"
+   },
+   {
+    "fight": "mirror:dogVision60",
+    "worldHash": "4ee063e5",
+    "snapshot": "e311dba06cac5a37acb947ad29f56b8ddd984857fea40bf418f82b9575f71d0f"
+   },
+   {
+    "fight": "douse",
+    "worldHash": "05a195e0",
+    "snapshot": "d5a901f9eb5823129c67c9b22157dce0de7e392301b561681b797f609b060681"
+   },
+   {
+    "fight": "mirror:police",
+    "worldHash": "b18c0289",
+    "snapshot": "fc99d10f554c5c8bf2b0478436fc7191497ce944f95157e7d8a49d72788d371b"
+   },
+   {
+    "fight": "battle:sarhu60",
+    "worldHash": "f720380b",
+    "snapshot": "9f23e48085b017bcd046a35e80d1f9eda569a9362d1efb126fdb020359840474"
+   },
+   {
+    "fight": "scenario:nagashino",
+    "worldHash": "002d9a81",
+    "snapshot": "e1195c869af926b9fc13db24f25a25f4281615639fb4a57f7857289bb5dd51f4"
+   },
+   {
+    "fight": "scenario:agincourt",
+    "worldHash": "21d134f6",
+    "snapshot": "04eee9ccad831bf108d5e88d34b7fe57b9bf9fd113f0a2bf70ee77a3645bceb2"
+   },
+   {
+    "fight": "custom:100",
+    "worldHash": "e39f762b",
+    "snapshot": "0ac3b0fe650a9a3ba641dbeafe81e1e9b7f06f38d784580f55757d931ef108d9"
+   }
+  ],
+  "calls": [
+   {
+    "fight": "team:2v2",
+    "fn": "castAside",
+    "n": 0,
+    "record": "team_2v2/3a3cd13242cce09d.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "longsword"
+     }
+    ],
+    "rng": [
+     1256095047,
+     1256095047
+    ],
+    "result": {
+     "style": "longsword"
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "team:2v2",
+    "fn": "switchArms",
+    "n": 0,
+    "record": "team_2v2/dc6493644050dd49.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "longsword"
+     },
+     "2.2008017539069713 40019b3df330143d"
+    ],
+    "rng": [
+     624259377,
+     624259377
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "team:2v2",
+    "fn": "switchArms",
+    "n": 36,
+    "step": 9,
+    "record": "team_2v2/768ada7a5d18c9c5.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "longsword"
+     },
+     "2.1432460596641825 4001255e30ac4ee8"
+    ],
+    "rng": [
+     1560648432,
+     1560648432
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:combatBot",
+    "fn": "castAside",
+    "n": 0,
+    "record": "mirror_combatBot/b8cc245994218afd.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "combatBot"
+     }
+    ],
+    "rng": [
+     2775531169,
+     2775531169
+    ],
+    "result": {
+     "style": "combatBot"
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:combatBot",
+    "fn": "switchArms",
+    "n": 0,
+    "record": "mirror_combatBot/88bf50d5fca49e6d.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "combatBot"
+     },
+     "4.5 4012000000000000"
+    ],
+    "rng": [
+     2143695499,
+     2143695499
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:combatBot",
+    "fn": "shotFouled",
+    "n": 0,
+    "record": "mirror_combatBot/60b56c2112d39f59.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     2143695499,
+     2143695499
+    ],
+    "result": null,
+    "after": "559fe1cbed62e8fc4477c889753dd844053ee8fce2def97643cd3ed6e34fe002",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:combatBot",
+    "fn": "heldTooLong",
+    "n": 0,
+    "record": "mirror_combatBot/559fe1cbed62e8fc.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     null
+    ],
+    "rng": [
+     2143695499,
+     2143695499
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:combatBot",
+    "fn": "gunfight",
+    "n": 0,
+    "record": "mirror_combatBot/88bf50d5fca49e6d.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "4.5 4012000000000000",
+     {
+      "ranged": "combatBot"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     2143695499,
+     1511859829
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "0c9fd178a48e1bda3cd91f74aa79b0a9385eaceec24613e9b818d2cf75244e4b",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:combatBot",
+    "fn": "switchArms",
+    "n": 2,
+    "step": 1,
+    "record": "mirror_combatBot/3758cd32bb7cf858.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "combatBot"
+     },
+     "4.499341151234387 4011ff534968650d"
+    ],
+    "rng": [
+     248188489,
+     248188489
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:combatBot",
+    "fn": "gunfight",
+    "n": 2,
+    "step": 1,
+    "record": "mirror_combatBot/3758cd32bb7cf858.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "4.499341151234387 4011ff534968650d",
+     {
+      "ranged": "combatBot"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     248188489,
+     248188489
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "9dd2cb8782261fabecada7fb03dae3ceed5ade208d494ae4fd8151b22df39280",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:combatBot",
+    "fn": "switchArms",
+    "n": 281,
+    "step": 140,
+    "record": "mirror_combatBot/c991f8fdfb839f7b.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "style": "combatBot"
+     },
+     "1.9475613111208645 3fff29360ca38100"
+    ],
+    "rng": [
+     530012974,
+     530012974
+    ],
+    "result": true,
+    "after": "52a340e3a4505965b5bb2e3c447f5e5a17063cf7f6728cceca7d96dbcbaab0c8",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:combatBot",
+    "fn": "castAside",
+    "n": 283,
+    "step": 141,
+    "record": "mirror_combatBot/8c19fa918e1b2d3a.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "style": "botMace"
+     }
+    ],
+    "rng": [
+     2361578787,
+     2361578787
+    ],
+    "result": {
+     "style": "botMace"
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:hunter",
+    "fn": "castAside",
+    "n": 0,
+    "record": "mirror_hunter/5ab00f0a4cc87fdd.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "atlatl"
+     }
+    ],
+    "rng": [
+     2775531169,
+     2775531169
+    ],
+    "result": {
+     "style": "atlatl"
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:hunter",
+    "fn": "heldTooLong",
+    "n": 0,
+    "record": "mirror_hunter/89cf97a892e0aa6f.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     null
+    ],
+    "rng": [
+     2143695499,
+     2143695499
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:hunter",
+    "fn": "gunfight",
+    "n": 0,
+    "record": "mirror_hunter/c3e5af05912c2464.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "4.5 4012000000000000",
+     {
+      "ranged": "atlatl"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     2143695499,
+     1511859829
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "e4292dca93606716547a390d5cb68c8c287d8ad8eae159b068ebc70f2fdd3b70",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:hunter",
+    "fn": "gunfight",
+    "n": 2,
+    "step": 1,
+    "record": "mirror_hunter/fa68bba0c758a620.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "4.499805715482653 4011ffcd11c96852",
+     {
+      "ranged": "atlatl"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     248188489,
+     248188489
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "b4f627ed450c73de4e27e8fccdbfdbb108e6430beb14794b00d5fdf9955e5aeb",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:hunter",
+    "fn": "gunfight",
+    "n": 56,
+    "step": 28,
+    "record": "mirror_hunter/a240850a884c6e88.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "4.454567092743571 4011d17a0934af8d",
+     {
+      "ranged": "atlatl"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     120306095,
+     120306095
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "a2c82478325fe7390d97969e86b975454eb6375663bf71ffb2a29daf0a471f55",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:hunter",
+    "fn": "gunfight",
+    "n": 168,
+    "step": 84,
+    "record": "mirror_hunter/80da40dd2905cbc4.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "4.50378861488538 401203e129a41e90",
+     {
+      "ranged": "atlatl"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     120306095,
+     120306095
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:hunter",
+    "fn": "castAside",
+    "n": 1046,
+    "step": 523,
+    "record": "mirror_hunter/1013a65f219140d6.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "atlatl"
+     }
+    ],
+    "rng": [
+     4159508603,
+     2264001593
+    ],
+    "result": {
+     "style": "stoneSpear"
+    },
+    "after": "1367a8be7494ece2a959bf8eb35674bc4895c3056cd224873aa890ae15f43b6f",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:hunter",
+    "fn": "gunfight",
+    "n": 1053,
+    "step": 530,
+    "record": "mirror_hunter/022c25d80d0e2337.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     "4.49201865615453 4011f7d3bd14d282",
+     {
+      "ranged": "atlatl"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     4095567406,
+     1632165923
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "d3c28eabd0a4a6c6d6920556304e850bd436401e3337d7f90ff7fb7f9132e46e",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:orderEpsilon",
+    "fn": "castAside",
+    "n": 0,
+    "record": "mirror_orderEpsilon/c37011d0be28ed73.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "spearGun"
+     }
+    ],
+    "rng": [
+     2775531169,
+     2775531169
+    ],
+    "result": {
+     "style": "spearGun"
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:orderEpsilon",
+    "fn": "effectiveRange",
+    "n": 0,
+    "record": "mirror_orderEpsilon/6bcec44460c376b4.json.gz",
+    "args": [
+     {
+      "weaponOf": 0
+     }
+    ],
+    "rng": [
+     2143695499,
+     2143695499
+    ],
+    "result": "22.222222222222225 403638e38e38e38f",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:orderEpsilon",
+    "fn": "gunfight",
+    "n": 0,
+    "record": "mirror_orderEpsilon/5b58f10056af260b.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "4.5 4012000000000000",
+     {
+      "ranged": "spearGun"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     2143695499,
+     1511859829
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "3a0504f1084c55fd7c3581e650ee41950ac23b66cd6d2e5d3e39759b8085fff6",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:orderEpsilon",
+    "fn": "gunfight",
+    "n": 2,
+    "step": 1,
+    "record": "mirror_orderEpsilon/197645f91c514c1e.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "4.499761316487275 4011ffc16e38799a",
+     {
+      "ranged": "spearGun"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     248188489,
+     248188489
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "57cb3b12d6722e6094f1e942a981b1e6e00fad666872c90dee2131d6309e74e6",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:mingThreeEyed",
+    "fn": "gunfight",
+    "n": 0,
+    "record": "mirror_mingThreeEyed/66c28f84baaa1c49.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "4.5 4012000000000000",
+     {
+      "ranged": "threeEyed"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     2143695499,
+     1511859829
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "79c39267a85305d63269d86737a555ab874fde50af5a8f066229ff156a216b7d",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:mingThreeEyed",
+    "fn": "gunfight",
+    "n": 2,
+    "step": 1,
+    "record": "mirror_mingThreeEyed/c4b37f6d6896f33a.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "4.499699912873194 4011ffb1557e6aec",
+     {
+      "ranged": "threeEyed"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     248188489,
+     248188489
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "23c5f23f80665715942a76b4438dc2f16e1d0999b8a090b4952adc20ddb86d73",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:mingThreeEyed",
+    "fn": "gunfight",
+    "n": 65,
+    "step": 32,
+    "record": "mirror_mingThreeEyed/ca2514b438af1983.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     "4.451190600308011 4011ce04e8a25791",
+     {
+      "ranged": "threeEyed"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     184247292,
+     2015813105
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "cf854e6b9cb22c1e40b1c27e2806b2933adf819d284fc8faba6c476e580f8e0c",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:mingThreeEyed",
+    "fn": "castAside",
+    "n": 264,
+    "step": 132,
+    "record": "mirror_mingThreeEyed/add197df99060de2.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "threeEyedClub"
+     }
+    ],
+    "rng": [
+     2072178002,
+     2072178002
+    ],
+    "result": {
+     "style": "threeEyedClub"
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:archer",
+    "fn": "shotFouled",
+    "n": 0,
+    "record": "mirror_archer/3af3a8eec04ff96d.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     2143695499,
+     2143695499
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:archer",
+    "fn": "gunfight",
+    "n": 0,
+    "record": "mirror_archer/1be8e9c534594154.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "4.5 4012000000000000",
+     {
+      "ranged": "bow"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     2143695499,
+     1511859829
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "9892b79dee53f1f8620f2595ee18405444adea5408b49890306e9b961eb0e669",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:archer",
+    "fn": "gunfight",
+    "n": 2,
+    "step": 1,
+    "record": "mirror_archer/a4b75b3a5d46626a.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "4.5000322470002905 40120008740f3f1f",
+     {
+      "ranged": "bow"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     248188489,
+     248188489
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "b9e39cc0f24b67a2d6d96a68fc1ba7302b8b233868c1cc3dd1c7a2c2b3254fb5",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:archer",
+    "fn": "gunfight",
+    "n": 93,
+    "step": 46,
+    "record": "mirror_archer/bfc37d5a832096a7.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     "4.518534569468737 401212fab9e6dacb",
+     {
+      "ranged": "bow"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     2583707578,
+     120306095
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "b31269a481a66e3c2afe19fa71a5cd51c8539ff9ff485a28282e50147e120aa8",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:gorilla",
+    "fn": "castAside",
+    "n": 0,
+    "record": "mirror_gorilla/510e02864815b403.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "gorilla"
+     }
+    ],
+    "rng": [
+     2775531169,
+     2775531169
+    ],
+    "result": {
+     "style": "gorilla"
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:gorilla",
+    "fn": "switchArms",
+    "n": 0,
+    "record": "mirror_gorilla/d0c54e1ad9df0ec5.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "gorilla"
+     },
+     "3.2 400999999999999a"
+    ],
+    "rng": [
+     2143695499,
+     2143695499
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:gorilla",
+    "fn": "displayMoves",
+    "n": 0,
+    "step": 23,
+    "record": "mirror_gorilla/917490751003a3ae.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     2696437372,
+     2696437372
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "c12daeea27b88c2682baf28c5a5f163e3a826932c8f86c2453acabe5d4788d32",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:gorilla",
+    "fn": "displayMoves",
+    "n": 1,
+    "step": 24,
+    "record": "mirror_gorilla/dfb3d2446df3e2f0.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     2064601702,
+     2064601702
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "32c078f87020f027f42ca89115e112ef87917d9b0b253071a3a63d3b4266583a",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:gorilla",
+    "fn": "switchArms",
+    "n": 144,
+    "step": 520,
+    "record": "mirror_gorilla/56b01bf931620867.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "gorilla"
+     },
+     "0.5504439527111712 3fe19d3ca2e59d4b"
+    ],
+    "rng": [
+     3448579136,
+     3448579136
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "pair:gorilla:humanoid",
+    "fn": "displayMoves",
+    "n": 0,
+    "step": 13,
+    "record": "pair_gorilla_humanoid/78aff49d3abdeba0.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     808506662,
+     808506662
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "84e53d0db432527d1dfcb4f73f014f3e69196e77a91eab9e40776282b0458840",
+    "inThink": true
+   },
+   {
+    "fight": "pair:gorilla:humanoid",
+    "fn": "displayMoves",
+    "n": 1,
+    "step": 14,
+    "record": "pair_gorilla_humanoid/473ffd5fe17563a8.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     176670992,
+     176670992
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "pair:gorilla:humanoid",
+    "fn": "displayMoves",
+    "n": 49,
+    "step": 62,
+    "record": "pair_gorilla_humanoid/6d85c02d9659a825.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     1680954520,
+     1680954520
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:dogVision60",
+    "fn": "gunfight",
+    "n": 0,
+    "record": "mirror_dogVision60/8d40b0f51cfa7e22.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "0.2999999999999998 3fd3333333333330",
+     {
+      "ranged": "dogTurret"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     2143695499,
+     1511859829
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "e61a31923e6a7df1aa951da7ab4a316e16a2b3020105f925f3d5f5dcb0fe6bc4",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:dogVision60",
+    "fn": "gunfight",
+    "n": 2,
+    "step": 1,
+    "record": "mirror_dogVision60/5106e2f4a6b5c9e0.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "1.0119984877510442 3ff031255387e004",
+     {
+      "ranged": "dogTurret"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     880024159,
+     880024159
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "3e3a147527c17557f6325c3380d47e7903e1613811def46132be58334d71eec1",
+    "inThink": true
+   },
+   {
+    "fight": "mirror:dogVision60",
+    "fn": "gunfight",
+    "n": 135,
+    "step": 67,
+    "record": "mirror_dogVision60/003b90b67476238a.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     "1.3031414741161178 3ff4d9aadfd63d43",
+     {
+      "ranged": "dogTurret"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     880024159,
+     880024159
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "a72b7aacb146bd0f4e8f93fed0c2452cfb4a6bf78d18784bd680c1c5ca8d0c43",
+    "inThink": true
+   },
+   {
+    "fight": "douse",
+    "fn": "spareTheBurning",
+    "n": 0,
+    "record": "douse/4fa41916a42721cf.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "6.000051046657854 4018000d61aee77a",
+     {
+      "ranged": "flamethrower"
+     }
+    ],
+    "rng": [
+     2143695501,
+     2143695501
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "douse",
+    "fn": "gunfight",
+    "n": 0,
+    "record": "douse/2f7ab9d2bedad68d.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "6.000051046657854 4018000d61aee77a",
+     {
+      "ranged": "flamethrower"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     2143695501,
+     1511859831
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "173653991d45910b99594cd550177f675b7491f399b951a7edad0bfcb6a085b4",
+    "inThink": true
+   },
+   {
+    "fight": "douse",
+    "fn": "gunfight",
+    "n": 1,
+    "step": 1,
+    "record": "douse/2855243d7792aa6a.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "6.000096195236614 40180019378d94c6",
+     {
+      "ranged": "flamethrower"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     880024161,
+     880024161
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "beb24411a83566a059343ea9a3927d1a7e6301c70401bef7d39e03512eb035eb",
+    "inThink": true
+   },
+   {
+    "fight": "douse",
+    "fn": "spareTheBurning",
+    "n": 14,
+    "step": 14,
+    "record": "douse/9d0c3ffbebc17138.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "5.933142874778205 4017bb89ce46abd7",
+     {
+      "ranged": "flamethrower"
+     }
+    ],
+    "rng": [
+     1632165925,
+     1632165925
+    ],
+    "result": true,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "douse",
+    "fn": "gunfight",
+    "n": 14,
+    "step": 14,
+    "record": "douse/d152ec55b45213de.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "5.933142874778205 4017bb89ce46abd7",
+     {
+      "ranged": "flamethrower"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     1632165925,
+     1632165925
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "9d0c3ffbebc17138114d34cb86a2812e775a2d013dc99549db743857302fc191",
+    "inThink": true
+   },
+   {
+    "fight": "douse",
+    "fn": "gunfight",
+    "n": 119,
+    "step": 119,
+    "record": "douse/dfe4306442f3950e.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "8.004691171198909 40200266e195c22d",
+     {
+      "ranged": "flamethrower"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     2504613783,
+     2504613783
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "c09219f2af7a27ce8b4cc59ccf050780d6dc7b8f5abf17ef2d445a369da9ea05",
+    "inThink": true
+   },
+   {
+    "fight": "douse",
+    "fn": "gunfight",
+    "n": 310,
+    "step": 310,
+    "record": "douse/7032b89569f2f0b0.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "19.039996878170008 40330a3d3c43aeaa",
+     {
+      "ranged": "flamethrower"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     2504613783,
+     2504613783
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "f532ad9709f01e1f3dd7cf725b0283eea938e0f25439f124cef81ca877606edf",
+    "inThink": true
+   },
+   {
+    "fight": "battle:sarhu60",
+    "fn": "shotFouled",
+    "n": 7,
+    "record": "battle_sarhu60/ee6800f6c9988372.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 48
+     },
+     {
+      "f": 26
+     }
+    ],
+    "rng": [
+     1367910129,
+     1367910129
+    ],
+    "result": "line",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "battle:sarhu60",
+    "fn": "findClearMark",
+    "n": 0,
+    "record": "battle_sarhu60/ee6800f6c9988372.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 48
+     },
+     {
+      "u": 0
+     }
+    ],
+    "rng": [
+     1367910129,
+     1367910129
+    ],
+    "result": {
+     "f": 27
+    },
+    "after": "9f8cc00ae74eeb93283f8a4681910282564876e31dada654ab6785a8398981c8",
+    "inThink": true
+   },
+   {
+    "fight": "battle:sarhu60",
+    "fn": "clearMark",
+    "n": 0,
+    "record": "battle_sarhu60/ee6800f6c9988372.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 48
+     }
+    ],
+    "rng": [
+     1367910129,
+     1367910129
+    ],
+    "result": {
+     "f": 27
+    },
+    "after": "9f8cc00ae74eeb93283f8a4681910282564876e31dada654ab6785a8398981c8",
+    "inThink": true
+   },
+   {
+    "fight": "battle:sarhu60",
+    "fn": "gunfight",
+    "n": 7,
+    "record": "battle_sarhu60/eff5efc3bc3cf84a.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 48
+     },
+     {
+      "f": 26
+     },
+     "26.629843444884262 403aa13d6b8560bd",
+     {
+      "ranged": "manchuBow"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     1367910129,
+     1367910129
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "34f4bfd3ce37e5c591eea288d7ca18b0c9426bf7c17bae288a7de20ba61ed4b7",
+    "inThink": true
+   },
+   {
+    "fight": "battle:sarhu60",
+    "fn": "findClearMark",
+    "n": 1,
+    "record": "battle_sarhu60/92dbefffd4a73544.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 49
+     },
+     {
+      "u": 0
+     }
+    ],
+    "rng": [
+     736074459,
+     736074459
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "battle:sarhu60",
+    "fn": "clearMark",
+    "n": 1,
+    "record": "battle_sarhu60/92dbefffd4a73544.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 49
+     }
+    ],
+    "rng": [
+     736074459,
+     736074459
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "battle:sarhu60",
+    "fn": "heldTooLong",
+    "n": 7,
+    "record": "battle_sarhu60/92dbefffd4a73544.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 49
+     },
+     "line"
+    ],
+    "rng": [
+     736074459,
+     736074459
+    ],
+    "result": false,
+    "after": "0c5d81bf4a0e33b9c67411c2b1f2379abeb49e07abdf9a6a6805e04c88ce4983",
+    "inThink": true
+   },
+   {
+    "fight": "battle:sarhu60",
+    "fn": "heldTooLong",
+    "n": 12,
+    "step": 4,
+    "record": "battle_sarhu60/37fb08a2d5dd5e16.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 56
+     },
+     "line"
+    ],
+    "rng": [
+     2311875484,
+     2311875484
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "battle:sarhu60",
+    "fn": "shotFouled",
+    "n": 500,
+    "step": 799,
+    "record": "battle_sarhu60/40dfca1c6a2093d7.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 53
+     },
+     {
+      "f": 6
+     },
+     {
+      "u": 0
+     }
+    ],
+    "rng": [
+     338448035,
+     338448035
+    ],
+    "result": "crowd",
+    "after": "9614179b6b16d8678aca0b5eb40db065f512b7414beb4101bb2777e984cd50c1",
+    "inThink": true
+   },
+   {
+    "fight": "scenario:nagashino",
+    "fn": "shotFouled",
+    "n": 1,
+    "record": "scenario_nagashino/235ee22826b4e206.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 15
+     },
+     {
+      "f": 66
+     }
+    ],
+    "rng": [
+     1119721641,
+     1119721641
+    ],
+    "result": "line",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "scenario:nagashino",
+    "fn": "findClearMark",
+    "n": 0,
+    "record": "scenario_nagashino/235ee22826b4e206.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 15
+     },
+     {
+      "u": 0
+     }
+    ],
+    "rng": [
+     1119721641,
+     1119721641
+    ],
+    "result": {
+     "f": 60
+    },
+    "after": "84a1e019971f006758e1bcafa850f6daacae239d665ee31a2cf5cf8b5175ebc1",
+    "inThink": true
+   },
+   {
+    "fight": "scenario:nagashino",
+    "fn": "clearMark",
+    "n": 0,
+    "record": "scenario_nagashino/235ee22826b4e206.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 15
+     }
+    ],
+    "rng": [
+     1119721641,
+     1119721641
+    ],
+    "result": {
+     "f": 60
+    },
+    "after": "84a1e019971f006758e1bcafa850f6daacae239d665ee31a2cf5cf8b5175ebc1",
+    "inThink": true
+   },
+   {
+    "fight": "scenario:nagashino",
+    "fn": "laneFouled",
+    "n": 0,
+    "step": 226,
+    "record": "scenario_nagashino/be2763ca46751fdf.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 56
+     },
+     {
+      "f": 17
+     }
+    ],
+    "rng": [
+     3767370415,
+     3767370415
+    ],
+    "result": null,
+    "after": "c46e3eaf782bcd1b4993a61bb45898425d137702c324cd6169a45a9a05d31afd",
+    "inThink": true
+   },
+   {
+    "fight": "scenario:nagashino",
+    "fn": "laneFouled",
+    "n": 18,
+    "step": 249,
+    "record": "scenario_nagashino/40a5b3d09d56ae08.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 69
+     },
+     {
+      "f": 17
+     }
+    ],
+    "rng": [
+     3064017248,
+     3064017248
+    ],
+    "result": {
+     "lane": {
+      "f": 59,
+      "along": "2.2566714970010997 40020da9c92b7b0e",
+      "side": "1 3ff0000000000000"
+     }
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "scenario:nagashino",
+    "fn": "clearLane",
+    "n": 0,
+    "step": 249,
+    "record": "scenario_nagashino/40a5b3d09d56ae08.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 69
+     },
+     "14.30543434345266 402c9c61e3e868a8"
+    ],
+    "rng": [
+     3064017248,
+     3064017248
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "scenario:nagashino",
+    "fn": "leanForLane",
+    "n": 0,
+    "step": 249,
+    "record": "scenario_nagashino/40a5b3d09d56ae08.json.gz",
+    "args": [
+     {
+      "f": 69
+     },
+     {
+      "lane": {
+       "f": 59,
+       "along": "2.2566714970010997 40020da9c92b7b0e",
+       "side": "1 3ff0000000000000"
+      }
+     },
+     "0.09999999999999999 3fb9999999999999"
+    ],
+    "rng": [
+     3064017248,
+     3064017248
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "29b92ba1529402f7676b45e02764c7ebad07c5d45b0ade3e8873ae84ee7105f4",
+    "inThink": true
+   },
+   {
+    "fight": "scenario:nagashino",
+    "fn": "leanForLane",
+    "n": 1,
+    "step": 255,
+    "record": "scenario_nagashino/bfac118778184068.json.gz",
+    "args": [
+     {
+      "f": 69
+     },
+     {
+      "lane": {
+       "f": 59,
+       "along": "2.288094591629214 40024e0489899d98",
+       "side": "1 3ff0000000000000"
+      }
+     },
+     "0.09999999999999999 3fb9999999999999"
+    ],
+    "rng": [
+     784863056,
+     784863056
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "ffadfe2f8dd7e12551e9a19f50d362fb97acd1387970a99b166ca692cd998ffc",
+    "inThink": true
+   },
+   {
+    "fight": "scenario:nagashino",
+    "fn": "clearLane",
+    "n": 13,
+    "step": 291,
+    "record": "scenario_nagashino/39269914b58d0cd5.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 69
+     },
+     "14.30543434345266 402c9c61e3e868a8"
+    ],
+    "rng": [
+     953957747,
+     953957747
+    ],
+    "result": {
+     "f": 16
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "scenario:agincourt",
+    "fn": "findClearMark",
+    "n": 1,
+    "record": "scenario_agincourt/49bc123192ba9b05.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 29
+     },
+     {
+      "u": 0
+     }
+    ],
+    "rng": [
+     1048204144,
+     1048204144
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "scenario:agincourt",
+    "fn": "clearMark",
+    "n": 1,
+    "record": "scenario_agincourt/49bc123192ba9b05.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 29
+     }
+    ],
+    "rng": [
+     1048204144,
+     1048204144
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "scenario:agincourt",
+    "fn": "shotFouled",
+    "n": 114,
+    "record": "scenario_agincourt/59a037c466c9cff7.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 35
+     },
+     {
+      "f": 6
+     },
+     {
+      "plain": {
+       "o": [
+        [
+         "overHeads",
+         true
+        ]
+       ]
+      }
+     }
+    ],
+    "rng": [
+     352427277,
+     352427277
+    ],
+    "result": null,
+    "after": "c2a477e901d8e954f249f8a42248012ab862c6a55d6537bcfdb285055c305979",
+    "inThink": true
+   },
+   {
+    "fight": "scenario:agincourt",
+    "fn": "shotFouled",
+    "n": 124,
+    "record": "scenario_agincourt/5e04d76c576e09e0.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 45
+     },
+     {
+      "f": 7
+     },
+     {
+      "plain": {
+       "o": [
+        [
+         "overHeads",
+         true
+        ]
+       ]
+      }
+     }
+    ],
+    "rng": [
+     2624005169,
+     2624005169
+    ],
+    "result": "line",
+    "after": "127a0ceda7825570e9296e031efa1ad11deeba67608d328a1f4faa364c605e3e",
+    "inThink": true
+   },
+   {
+    "fight": "scenario:agincourt",
+    "fn": "findClearMark",
+    "n": 4,
+    "record": "scenario_agincourt/127a0ceda7825570.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 45
+     },
+     {
+      "plain": {
+       "o": [
+        [
+         "overHeads",
+         true
+        ]
+       ]
+      }
+     }
+    ],
+    "rng": [
+     2624005169,
+     2624005169
+    ],
+    "result": {
+     "f": 11
+    },
+    "after": "2dafdf5f077e80353cb4c03907545570f844e9ae7e39b63ff74c119a9eea1189",
+    "inThink": true
+   },
+   {
+    "fight": "scenario:agincourt",
+    "fn": "clearMark",
+    "n": 4,
+    "record": "scenario_agincourt/127a0ceda7825570.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 45
+     },
+     {
+      "plain": {
+       "o": [
+        [
+         "overHeads",
+         true
+        ]
+       ]
+      }
+     }
+    ],
+    "rng": [
+     2624005169,
+     2624005169
+    ],
+    "result": {
+     "f": 11
+    },
+    "after": "2dafdf5f077e80353cb4c03907545570f844e9ae7e39b63ff74c119a9eea1189",
+    "inThink": true
+   },
+   {
+    "fight": "scenario:agincourt",
+    "fn": "heldTooLong",
+    "n": 39,
+    "step": 19,
+    "record": "scenario_agincourt/1ed4e42e263602eb.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 29
+     },
+     null
+    ],
+    "rng": [
+     3616759121,
+     3616759121
+    ],
+    "result": false,
+    "after": "0c286ba51918d1e7999492008ac1fd3b7a867faa99bcf2f39b389a963fbe1e85",
+    "inThink": true
+   },
+   {
+    "fight": "custom:100",
+    "fn": "findClearMark",
+    "n": 0,
+    "step": 198,
+    "record": "custom_100/a4b5e13feff02a09.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 66
+     },
+     {
+      "u": 0
+     }
+    ],
+    "rng": [
+     1239113035,
+     1239113035
+    ],
+    "result": {
+     "f": 13
+    },
+    "after": "04d83cba358699427e28c3d5c0b89251581b9fc3646e299caed18d9c29fef0ec",
+    "inThink": true
+   },
+   {
+    "fight": "custom:100",
+    "fn": "clearMark",
+    "n": 0,
+    "step": 198,
+    "record": "custom_100/803b1c8e6408fc95.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 66
+     }
+    ],
+    "rng": [
+     1239113035,
+     1239113035
+    ],
+    "result": {
+     "f": 13
+    },
+    "after": "bec0826409b09cebe08e6da2ff9f10a9dd20c408aa064a53a9a477799b30cff2",
+    "inThink": true
+   },
+   {
+    "fight": "custom:100",
+    "fn": "findClearMark",
+    "n": 1,
+    "step": 205,
+    "record": "custom_100/950e04722a354c81.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 47
+     },
+     {
+      "u": 0
+     }
+    ],
+    "rng": [
+     3638573321,
+     3638573321
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "custom:100",
+    "fn": "clearMark",
+    "n": 1,
+    "step": 205,
+    "record": "custom_100/950e04722a354c81.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 47
+     }
+    ],
+    "rng": [
+     3638573321,
+     3638573321
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   }
+  ]
+ }
+}
