@@ -59,15 +59,18 @@ namespace Hacs.Viewer
         /// <summary>
         /// Paint and split the man's armour. <paramref name="skinHex"/> his skin (lookSkinHex), <paramref name="cornerHex"/> his side's colour.
         /// Null where the Sim's tables are not loaded. <paramref name="built"/>: the man's <see cref="ArmourPipeline.Build"/>, when it was made ahead.
+        /// <paramref name="shape"/> (slice P1d, a kit a look): the paint of another colouring of this man's shape (crowdview.js crowdShapeKey), built on
+        /// <paramref name="body"/>: its build is this man's too (render.js shareShape: a shape's vertices, bones and triangles, each colouring only its own
+        /// colours), and its masks and split where the armour's `matte` is the same; only the colours are made here, from this man's own dress.
         /// </summary>
-        public static ArmourPaint Paint(BodyRecord body, DressInputs record, BaseRig rig, int skinHex, int cornerHex, FitFinal built = null)
+        public static ArmourPaint Paint(BodyRecord body, DressInputs record, BaseRig rig, int skinHex, int cornerHex, FitFinal built = null, ArmourPaint shape = null)
         {
             if (body?.Base == null) throw new NotSupportedException("the lofted armour is built on the base body: the man has no BASE record");
             if (record == null) throw new NotSupportedException("the man has no dress record");
             ArmourDress dress = ArmourPipeline.DressOf(record);
             if (dress == null || !DressTables.Get(out Tables t, out MemoTables memo)) return null;
             // (<paramref name="built"/>: the same build made ahead on a worker thread, BodyRenderer.Build; the arrays are the pipeline's either way)
-            FitFinal final = built ?? ArmourPipeline.Build(body, dress, rig);
+            FitFinal final = shape?.Final ?? built ?? ArmourPipeline.Build(body, dress, rig);
             var paint = new ArmourPaint { Final = final };
             // render.js paintBody: dressFor(inputs, corner), roleColors(dress, skin), each vertex its role's colour (else the skin's)
             paint.Dress = HandsFeetDress.DressFor(record, dress.Look);
@@ -91,6 +94,13 @@ namespace Hacs.Viewer
                 string factionCord = JsObj.At(t.Outfits.Factions, dress.Faction)?.LamellarCord;
                 paint.Cord = string.IsNullOrEmpty(factionCord) ? double.NaN : new R128Color().SetStyle(factionCord).GetHex();
             }
+            if (shape != null && shape.Matte == paint.Matte)
+            {
+                paint.SteelMask = shape.SteelMask;
+                paint.SkinMask = shape.SkinMask;
+                paint.Parts = shape.Parts;
+                return paint;
+            }
             paint.SteelMask = PaintRoles.SteelMask(final.Regions, paint.Matte);
             paint.SkinMask = PaintRoles.SkinMask(final.Regions);
             paint.Parts = SplitParts.Of(final.Indices, final.Uvs, paint.SteelMask, paint.SkinMask);
@@ -103,6 +113,23 @@ namespace Hacs.Viewer
             FitFinal f = paint.Final;
             SplitMesh split = SplitMeshes.Build(name, f.Vertices, f.Positions, f.Normals, f.SkinIndex, f.SkinWeight, paint.Colors, f.Uvs, paint.Parts,
                 new SwayAttributes { Sway = f.Sway, Air = f.Air, FallOff = f.FallOff, FallWay = f.FallWay });
+            return new ArmourSkin { Paint = paint, Split = split, Materials = Materials(paint, split, shader) };
+        }
+
+        /// <summary>
+        /// Slice P1d, a kit a look: another colouring of a shape's kit. <paramref name="shape"/>'s mesh (its vertices, bones and triangles) with this
+        /// colouring's own materials (its palette, lacquer and cord) and its own vertex colours (<see cref="ArmourPaint.Colors"/>, which the renderer
+        /// hands the shader a colouring at a time: the mesh's own colours are the shape's first colouring's). <paramref name="paint"/>: made with
+        /// <see cref="Paint"/>'s `shape`, on the same split (<see cref="SharesSplit"/>).
+        /// </summary>
+        public static ArmourSkin Recoloured(ArmourSkin shape, ArmourPaint paint, Shader shader) =>
+            new ArmourSkin { Paint = paint, Split = shape.Split, Materials = Materials(paint, shape.Split, shader) };
+
+        /// <summary>Whether <paramref name="paint"/> is drawn on <paramref name="shape"/>'s mesh as it is: the same build and the same split of its triangles.</summary>
+        public static bool SharesSplit(ArmourSkin shape, ArmourPaint paint) => ReferenceEquals(paint.Final, shape.Paint.Final) && ReferenceEquals(paint.Parts, shape.Paint.Parts);
+
+        private static Material[] Materials(ArmourPaint paint, SplitMesh split, Shader shader)
+        {
             var materials = new Material[split.Parts.Length];
             for (int p = 0; p < materials.Length; p++)
             {
@@ -111,7 +138,7 @@ namespace Hacs.Viewer
                 materials[p].enableInstancing = true;
                 DrawState(materials[p], part.Role, paint.Lacquer);
             }
-            return new ArmourSkin { Paint = paint, Split = split, Materials = materials };
+            return materials;
         }
     }
 }

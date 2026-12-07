@@ -207,7 +207,8 @@ namespace Hacs.Viewer
             bool plate = armorKind == "plate";
             double[] breastplate = null;
             if (plate) breastplate = new[] { LOFT.Get("plateBreastplate")[0].Number, LOFT.Get("plateBreastplate")[1].Number };
-            else if (Js2.Truthy(kitOf.Get("rigidBreastplate"))) throw Unported("a kit's rigid breastplate");
+            // (slice P1d: :5065 a kit's rigid breastplate, [waist, top] up the trunk: the nanban do's peascod)
+            else if (Js2.Truthy(kitOf.Get("rigidBreastplate"))) breastplate = new[] { kitOf.Get("rigidBreastplate")[0].Number, kitOf.Get("rigidBreastplate")[1].Number };
             int[] chestOnly = { Rig.Chest };
             int[] Abdomen(ArmourRing ring, double front) => breastplate != null && ring.T >= breastplate[0] && ring.T <= breastplate[1] ? chestOnly : Lumbar(ring, front);
             // :5070-5086 the breastplate's ridge and flared hem, its borders
@@ -391,10 +392,23 @@ namespace Hacs.Viewer
             int[] hanging3 = { Rig.Pelvis, Rig.LThigh, Rig.RThigh };
             // :5295-5332 the top's pattern on the trunk
             string topKind = topLook.Get("kind").AsString();
-            if (Js2.Truthy(topShape.Get("collar"))) throw Unported("a wrapped robe's collar");
-            foreach (string patterned in new[] { "jacket", "hoodie", "compression", "suit", "waistcoat", "flannel", "aloha", "puffer", "turnout" })
+            foreach (string patterned in new[] { "jacket", "hoodie", "compression", "suit", "waistcoat", "aloha", "puffer", "turnout" })
                 if (topKind == patterned) throw Unported("a " + patterned + "'s pattern");
-            PaintFunc topPattern = (ring, angle, index, step) => "top";
+            // (slice P1d: :5299-5300 a wrapped robe's collar round the nape, its own top edge behind the neck's sides (the bands down the front are
+            // wrappedCollarOn's, below); :5319-5321 a flannel shirt's checks, its front open on the shirt under it)
+            bool wrapped = Js2.Truthy(topShape.Get("collar"));
+            double napeFrom = wrapped ? topShape.Get("neck").Number - 0.01 : 0;
+            PaintFunc topPattern = (ring, angle, index, step) =>
+            {
+                double ahead = PageMath.Cos(angle);
+                if (wrapped && ring.T > napeFrom && ahead < 0.5) return "trim";
+                if (topKind == "flannel")
+                {
+                    if (ahead > 0.2 && Math.Abs(PageMath.Sin(angle)) < 0.22) return "shirt";
+                    return ((index >> 1) + (step >> 1)) % 2 != 0 ? "pattern" : "top";
+                }
+                return "top";
+            };
             // :5336-5357 (on the base mesh the cloth is not bent; a waist tilted under a hanging belly: none here, belly 0)
             double trunkSpan = D3.Length(D3.Sub(At(P.Neck), At(P.Pelvis)));
             // :5361-5368 (mail breeches where the set's groin gap is closed with mail)
@@ -449,7 +463,11 @@ namespace Hacs.Viewer
             }
             bool skirted = Js2.Truthy(bottom.Get("skirt")) && female;
             if (skirted) throw Unported("a skirt");
-            if (bottom.Get("kind").AsString() == "hakama") throw Unported("hakama");
+            // :5428-5456 hakama worn long (`long`: the yoke pleated over the hips, the cords and their knot, the pleated legs): not ported.
+            // (slice P1d: hakama tied at the knee, the hitatare's under an o-yoroi or a monk's kit, are the default hips' cloth here, a thigh's and a shin's loose
+            // cloth by the legs' own tables below and the blouse at the knee, :6091.)
+            bool longHakama = bottom.Get("kind").AsString() == "hakama" && Js2.Truthy(bottom.Get("long"));
+            if (longHakama) throw Unported("hakama worn long");
             // :5459-5463 the plate harness's fauld
             if (plate)
             {
@@ -498,6 +516,9 @@ namespace Hacs.Viewer
                 mesh.TopPiece = NotedPiece(mesh, topRings, rings => Loft(mesh, rings, trunkSides, paint: topPattern, inflate: topLoose, capStart: false, capEnd: false, bones: Abdomen, holes: behind));
                 foreach (string key in new[] { "bertha", "jabot", "beltOver", "ribbed" })
                     if (Js2.Truthy(topShape.Get(key))) throw Unported("a top's " + key);
+                // :5624-5625 a wrapped robe's collar bands and the under-robe in its opening: faces laid on the cloth (wrappedCollarOn, decalOn), not ported;
+                // under armour the page lays none (they are not seen), so an armoured man's robe is whole here
+                if (wrapped && !lowDetail && !Js2.Truthy(armor)) throw Unported("a wrapped robe's collar");
                 if (Js2.Truthy(topLook.Get("kataginu"))) throw Unported("a kataginu");
             }
             // :5647-5673 body armour over the top: the plate's shell, its breastplate's front and borders
@@ -547,7 +568,31 @@ namespace Hacs.Viewer
                 if (Js2.Truthy(paint.Get("heraldry"))) throw Unported("heraldry");
                 int count = Count(Math.Max(4, Js.Round(14 * 1 * (to - from))));
                 ArmourRings rings = Js2.Truthy(kit.Get("straight")) ? StraightRings(from, to, count) : TrunkRings(from, to, count);
-                TablePiece(rings, inflate, paint, Abdomen, null, "trunk", PaintPieces.PieceMaterial(paint));
+                // (slice P1d) :5679-5687 a kit's steel breastplate (rigidBreastplate) is ridged, its borders roped
+                bool ridgedPiece = Js2.Truthy(kit.Get("rigidBreastplate")) && paint.IsString && paint.Text == "steel";
+                if (!ridgedPiece)
+                {
+                    TablePiece(rings, inflate, paint, Abdomen, null, "trunk", PaintPieces.PieceMaterial(paint));
+                    continue;
+                }
+                // tablePiece with a function for its paint (the roped borders, else steel) and the material of 'steel': stiffnessOf(a function) is none,
+                // and none of a paint's own keys is read; with a field tile of the kind's own, one loft in it (:5252-5258), else the plain loft (:5270)
+                {
+                    PaintFunc ropedSteel = (ring, angle, index, step) => Roped(ring, step) ?? "steel";
+                    string tile = detailMaps && !lowDetail ? DetailMaps.ArmourTileOf(tileKind, "steel", "trunk") : null;
+                    Stiffen(mesh, rings, null);
+                    if (tile != null && tile != "plate")
+                    {
+                        Loft(mesh, rings, sides, paint: ropedSteel, inflate: inflate, capStart: false, capEnd: false, bones: Abdomen, shape: RidgedPlate, uv: ArmourDetail.TileUv(rings, inflate, tile));
+                        if (Includes(tables.Get("ARMOUR_EDGES").Get(armorKind), "trunk")) HarnessEdgesOn(mesh, rings, inflate, sides, Abdomen);
+                    }
+                    else Loft(mesh, rings, sides, paint: ropedSteel, inflate: inflate, capStart: false, capEnd: false, bones: Abdomen, shape: RidgedPlate);
+                    // (its ridged front wears the breastplate's own tile: an etched one's bands run on over it)
+                    mesh.PatchTile = mesh.SteelUv ? DetailMaps.ArmourTileOf(armorKind, "steel", "trunk") : null;
+                    if (!lowDetail) BreastplateOn(mesh, rings, inflate, RidgedPlate, breastplate, false, null, Abdomen);
+                    mesh.PatchTile = null;
+                    if (brassStrips) RopedBorders(mesh, rings, inflate, RidgedPlate, breastplate, Abdomen);
+                }
             }
             foreach (DressValue piece in ArmorPieces(kit, "skirt", "l"))
             {
@@ -698,12 +743,14 @@ namespace Hacs.Viewer
                     double sleeve = topShape.Get("sleeve").Number;
                     double sleeveLoose = topShape.Get("sleeveLoose").Number;
                     if (plate) sleeveLoose = Math.Min(sleeveLoose, harnessUnder);
-                    if (Js2.Truthy(topLook.Get("stripe")) || topKind == "flannel" || topKind == "aloha") throw Unported("a patterned sleeve");
+                    if (Js2.Truthy(topLook.Get("stripe")) || topKind == "aloha") throw Unported("a patterned sleeve");
                     foreach (string key in new[] { "torn", "sleeveFlare", "puff", "ribbed" })
                         if (Js2.Truthy(topShape.Get(key))) throw Unported("a sleeve's " + key);
                     if (topKind == "suit") throw Unported("a suit's cuff");
-                    Loft(mesh, UpperArmRings(plate ? LOFT.Get("pauldron").Get("from").Number + 0.06 : head, sleeve > 1 ? 1.05 : sleeve, Count(6)), sides, color: "top", inflate: sleeveLoose, capStart: false, capEnd: false);
-                    if (sleeve > 1) Loft(mesh, ForearmRings(-0.06, sleeve - 1, Count(5)), sides, color: "top", inflate: sleeveLoose, capStart: false, capEnd: false);
+                    // (slice P1d: :5876 a flannel's checks down the sleeve)
+                    PaintFunc sleevePattern = topKind == "flannel" ? (ring, angle, index, step) => ((index >> 1) + (step >> 1)) % 2 != 0 ? "pattern" : "top" : RolePaint("top");
+                    Loft(mesh, UpperArmRings(plate ? LOFT.Get("pauldron").Get("from").Number + 0.06 : head, sleeve > 1 ? 1.05 : sleeve, Count(6)), sides, paint: sleevePattern, inflate: sleeveLoose, capStart: false, capEnd: false);
+                    if (sleeve > 1) Loft(mesh, ForearmRings(-0.06, sleeve - 1, Count(5)), sides, paint: sleevePattern, inflate: sleeveLoose, capStart: false, capEnd: false);
                 }
                 if (Js2.Truthy(look.Get("prajioud"))) throw Unported("prajioud");
                 // :5979-6030 the arm's armour
@@ -824,6 +871,8 @@ namespace Hacs.Viewer
                     ArmourRings thighCloth = ThighRings(-0.05, legReach[0], Count(Math.Max(3, Js.Round(9 * legReach[0]))));
                     Loft(mesh, thighCloth, sides, paint: legPattern, inflate: legLoose, capStart: false, capEnd: false);
                 }
+                // :6090-6091 hakama (the hitatare's trousers): full, bloused out at the knee where they are tied over the shin guards
+                if (bottomKind == "hakama" && !skirted) Loft(mesh, ThighRings(0.72, 1.06, Count(3)), sides, color: "kit", inflate: 1.48, capStart: false, capEnd: false);
                 if (bottomKind == "bloomers") throw Unported("bloomers");
                 if (lamellar)
                 {

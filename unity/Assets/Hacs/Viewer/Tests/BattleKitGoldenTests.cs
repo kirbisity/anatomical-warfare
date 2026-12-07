@@ -20,19 +20,40 @@ namespace Hacs.Viewer.Tests
 
         private static string Viewer => Path.Combine(Application.dataPath, "Hacs", "Viewer");
 
+        // (slice P1d: a golden a battle; the 510's holds a man of each kit this slice ported: flannel, the nanban do's rigid breastplate, an o-yoroi's
+        // and a monk's knee-tied hakama, the monk's robe under his armour)
+        private static readonly string[] Files = { "loftkit-pyongyang.json", "loftkit-pyongyang-walls.json" };
+        private static GArm[] _arms;
+        private static LoftArmourGolden[] _builds;
+
         private static void Load()
         {
-            if (_arm != null) return;
+            if (_arms != null) return;
             _rigs = BaseRig.Load(File.ReadAllBytes(Path.Combine(Viewer, "Resources", "hacs-basebody.bytes")));
-            string text = File.ReadAllText(Path.Combine(Viewer, "Tests", "Golden", "loftkit-pyongyang.json"));
-            _build = JsonUtility.FromJson<LoftArmourGolden>(text);
-            _arm = JsonUtility.FromJson<GArm>(text);
+            var arms = new GArm[Files.Length];
+            _builds = new LoftArmourGolden[Files.Length];
+            for (int f = 0; f < Files.Length; f++)
+            {
+                string text = File.ReadAllText(Path.Combine(Viewer, "Tests", "Golden", Files[f]));
+                _builds[f] = JsonUtility.FromJson<LoftArmourGolden>(text);
+                arms[f] = JsonUtility.FromJson<GArm>(text);
+            }
+            _arms = arms;
+        }
+
+        /// <summary>The golden file that holds <paramref name="key"/> (its roles are its own).</summary>
+        private static void Pick(string key)
+        {
+            Load();
+            for (int f = 0; f < _arms.Length; f++)
+                if (Array.Exists(_arms[f].bodies, b => b.key == key)) { _arm = _arms[f]; _build = _builds[f]; return; }
+            Assert.Fail("no golden holds " + key);
         }
 
         private static IEnumerable<string> Keys()
         {
             Load();
-            foreach (GArmBody body in _arm.bodies) yield return body.key;
+            foreach (GArm arm in _arms) foreach (GArmBody body in arm.bodies) yield return body.key;
         }
 
         private static double Gap(float a, float b) => a == b || (float.IsNaN(a) && float.IsNaN(b)) ? 0 : Math.Abs((double)a - b);
@@ -40,7 +61,7 @@ namespace Hacs.Viewer.Tests
         [TestCaseSource(nameof(Keys))]
         public void TheKitIsThePages(string key)
         {
-            Load();
+            Pick(key);
             GArmBody ab = Array.Find(_arm.bodies, b => b.key == key);
             LoftArmourBody lb = Array.Find(_build.bodies, b => b.key == key);
             string k = key + " (" + lb.source + ") ";

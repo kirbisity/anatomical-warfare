@@ -48,6 +48,30 @@ namespace Hacs.Viewer.Showcase.Editor
             }
         }
 
+        /// <summary>
+        /// Slice P1d, -executeMethod, in a run of its own before a build: a Library copied from another worktree can leave the player without the scripts of
+        /// assets in Resources (the Colosseum's builds lost 13: "Script attached to ... is missing or no valid script is attached" for HacsGameAssetsCatalog
+        /// and Steam Audio's settings and materials; scratchpad v3c). The cure found there: those scripts imported again, then the Resources' assets that
+        /// hold them. Prints a "[mend]" line an asset; the build's log must then hold no "is missing or no valid script" line.
+        /// </summary>
+        public static void MendCopiedLibrary()
+        {
+            var scripts = new List<string> { "Assets/Hacs/GameAssets/Runtime/GameAssetsCatalog.cs" };
+            scripts.AddRange(Directory.GetFiles("Assets/Plugins/SteamAudio/Scripts/Runtime", "*.cs"));
+            foreach (string script in scripts) AssetDatabase.ImportAsset(script.Replace('\\', '/'), ImportAssetOptions.ForceUpdate);
+            var assets = new List<string> { "Assets/Hacs/GameAssets/Resources/HacsGameAssetsCatalog.asset" };
+            assets.AddRange(Directory.GetFiles("Assets/Plugins/SteamAudio/Resources", "*.asset", SearchOption.AllDirectories));
+            foreach (string asset in assets)
+            {
+                string path = asset.Replace('\\', '/');
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+                UnityEngine.Object main = AssetDatabase.LoadMainAssetAtPath(path);
+                Debug.Log("[mend] " + path + ": " + (main == null ? "NO OBJECT" : main.GetType().FullName));
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("[mend] done: " + scripts.Count + " scripts, " + assets.Count + " assets imported again");
+        }
+
         /// <summary>Is the IL2CPP module of the Windows player installed?</summary>
         public static bool Il2CppInstalled()
         {

@@ -1,0 +1,1 @@
+k74 420 "play":"game","duel":"battle-pyongyang","seconds":14,"seed":1593,"size":[1920,1080],"stills":[2,60,150,240,330,410]

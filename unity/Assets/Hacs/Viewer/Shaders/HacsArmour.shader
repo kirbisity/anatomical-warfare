@@ -63,6 +63,10 @@ Shader "Hacs/Armour"
         // (The surface shader's analysis pass parses no structured buffers: it sees the bind pose, as Hacs/Skinned does.)
         #ifndef SHADER_TARGET_SURFACE_ANALYSIS
         StructuredBuffer<float4> _Bones;
+        // Slice P1d, a kit a look: a crowd colouring drawn on its shape's mesh takes its paint from its own colours, a vertex's by its number
+        // (BodyRenderer: _KitPaintOn 1 and the colouring's buffer; 0: the mesh's own vertex colours, as ever).
+        StructuredBuffer<float3> _KitPaint;
+        float _KitPaintOn;
         #endif
 
         // The loose cloth's and the giving armour's sway (slice G4-W1 wire; Kit/SWAY-HOOK.md): src/clothsway.js SWAY_MOVE run after the skinning, by the
@@ -120,6 +124,7 @@ Shader "Hacs/Armour"
             float4 texcoord5 : TEXCOORD5;
             float4 texcoord6 : TEXCOORD6;
             fixed4 color : COLOR;
+            uint vertexNumber : SV_VertexID;
             UNITY_VERTEX_INPUT_INSTANCE_ID
         };
 
@@ -141,6 +146,7 @@ Shader "Hacs/Armour"
             UNITY_SETUP_INSTANCE_ID(v);
             #ifndef SHADER_TARGET_SURFACE_ANALYSIS
             int base = (int)UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase);
+            if (_KitPaintOn > 0.5) v.color = fixed4(_KitPaint[v.vertexNumber], 1.0);
             int4 bone = (int4)(v.texcoord2 + 0.5);
             float4 w = v.texcoord3;
             int4 at = (base + bone) * 3;

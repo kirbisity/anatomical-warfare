@@ -59,6 +59,25 @@ namespace Hacs.Viewer
             public Mesh Near, Far;
             public int[] Men;
             public Material[] Materials;
+            /// <summary>
+            /// Slice P1d, a kit a look: a colouring drawn on its shape's mesh (<see cref="SharedNear"/>: the mesh is the shape's first colouring's skin's, freed with
+            /// that one) with its own vertex colours, three floats a vertex (<see cref="KitColours"/>; <see cref="Paint"/> the same for the shader, null with no device).
+            /// </summary>
+            public bool SharedNear;
+            public float[] KitColours;
+            public GraphicsBuffer Paint;
+            /// <summary>A crowd colouring's kit (null: a lead's skin, or the bare crowd skin).</summary>
+            public ArmourSkin Kit;
+            /// <summary>The man whose body the skin's near mesh was built on (a crowd skin: its men are stretched from his bind frames), and the first man of its shape.</summary>
+            public int Bound = -1, Shape = -1;
+        }
+
+        /// <summary>A crowd shape's kit (crowdview.js crowdShapeKey: the men of one build and one outfit, whatever their colours), built once on its first man.</summary>
+        private sealed class KitShape
+        {
+            public ArmourSkin Kit;
+            public LoftMesh Body;
+            public string Note;
         }
 
         private readonly Material _material;
@@ -75,6 +94,8 @@ namespace Hacs.Viewer
         private Skin[] _skins = Array.Empty<Skin>();
         private bool[] _culled = Array.Empty<bool>();
         private ComputeBuffer _bones;
+        private GraphicsBuffer _noPaint;
+        private static readonly int KitPaintId = Shader.PropertyToID("_KitPaint"), KitPaintOnId = Shader.PropertyToID("_KitPaintOn");
         private float[] _boneRows;
         private FrameBuffer _posed, _warm;
         private long _viewFrame;
@@ -152,6 +173,7 @@ namespace Hacs.Viewer
             _windPlace = null;
             Vertices = 0;
             CrowdKits = 0;
+            CrowdKitShapes = 0;
             CrowdKitNotes.Clear();
             bool crowded = CrowdLod.Crowded(n);
             int redLead = CrowdLod.LeadOf(source, 0), blueLead = CrowdLod.LeadOf(source, 1);
@@ -159,6 +181,7 @@ namespace Hacs.Viewer
             var men = new List<List<int>>();
             var templates = new Dictionary<int, int>();
             var templateMeshes = new Dictionary<int, LoftMesh>();
+            var shapes = new Dictionary<int, KitShape>();
             var ownFrames = new BoneFrame[Rig.BoneCount];
             // (slice G4-W1d: the lofted armour's build and fit, nearly all of an armoured lead's cost at open, is made for every lead at once on worker threads while this thread lofts the skins)
             Task<FitFinal>[] ahead = BuildArmourAhead(source, crowded, redLead, blueLead);
@@ -218,36 +241,54 @@ namespace Hacs.Viewer
                         templates.Add(template, skin);
                         // (slice P1b, the men's kit: a battle's men are drawn near in their template's kit, the lofted armour over the base body made once a template as a
                         // lead's is, and stretched to each man as the bare crowd skin is; the page bakes a crowd's kit into its templates the same way (crowdview.js))
+                        // (slice P1d, a kit a look: the kit is built once a shape, on the shape's first man, and a colouring of it is that mesh with its own colours and
+                        // materials, as the page shares a shape between its colourings (render.js shareShape); its men are stretched from the shape's man)
                         ArmourSkin kit = null;
                         LoftMesh kitBody = null;
+                        int shapeMan = template;
+                        bool sharedNear = false;
                         if (DressCrowd && _armourShader != null && of.Body.Base != null)
                         {
-                            BaseRig kitRig = BaseRig.Shared()?[of.Body.Has(BodyRecord.Female) ? 1 : 0];
+                            shapeMan = ShapeOf(source, template);
+                            FighterInfo first = source.Fighter(shapeMan);
+                            BaseRig kitRig = BaseRig.Shared()?[first.Body.Has(BodyRecord.Female) ? 1 : 0];
                             if (kitRig != null)
                             {
-                                kit = ArmourFor(of, kitRig, out string kitNote, ahead?[template]);
-                                if (kit != null) kitBody = BaseBody.Build(of.Body, kitRig);
+                                if (!shapes.TryGetValue(shapeMan, out KitShape shape))
+                                {
+                                    shape = new KitShape();
+                                    shape.Kit = ArmourFor(first, kitRig, out shape.Note, ahead?[shapeMan]);
+                                    if (shape.Kit != null) shape.Body = BaseBody.Build(first.Body, kitRig);
+                                    shapes.Add(shapeMan, shape);
+                                    if (shape.Kit != null) CrowdKitShapes++;
+                                }
+                                string kitNote = shape.Note;
+                                if (shapeMan == template) kit = shape.Kit;
+                                else if (shape.Kit != null) kit = Recoloured(of, first, kitRig, shape.Kit, out kitNote, out sharedNear);
+                                if (kit != null) kitBody = shape.Body;
                                 else if (kitNote != null) CrowdKitNotes.Add(of.Name + ": " + kitNote);
                             }
                         }
                         if (kit != null)
                         {
                             templateMeshes.Add(template, kitBody);
-                            skins.Add(new Skin { Near = kit.Split.Mesh, Materials = kit.Materials, Far = BodyMeshes.Of(far, of.Name + " (far)") });
-                            Vertices += kit.Vertices + far.Vertices;
+                            var dressed = new Skin { Near = kit.Split.Mesh, Materials = kit.Materials, Far = BodyMeshes.Of(far, of.Name + " (far)"), Bound = shapeMan, Shape = shapeMan, SharedNear = sharedNear, Kit = kit };
+                            if (sharedNear) dressed.KitColours = kit.Paint.Colors;
+                            skins.Add(dressed);
+                            Vertices += (sharedNear ? 0 : kit.Vertices) + far.Vertices;
                             CrowdKits++;
                         }
                         else
                         {
                             templateMeshes.Add(template, crowdSkin);
-                            skins.Add(new Skin { Near = BodyMeshes.Of(crowdSkin, of.Name + " (crowd)"), Far = BodyMeshes.Of(far, of.Name + " (far)") });
+                            skins.Add(new Skin { Near = BodyMeshes.Of(crowdSkin, of.Name + " (crowd)"), Far = BodyMeshes.Of(far, of.Name + " (far)"), Bound = template });
                             Vertices += crowdSkin.Vertices + far.Vertices;
                         }
                         men.Add(new List<int>());
                     }
                     LoftMesh shared = templateMeshes[template];
                     man.Rig.BoneFrames(Rig.BindPoints(body), ownFrames);
-                    man.Inverses = Skinning.StretchedInverses(shared.BindFrames, ownFrames, body.Lengths[BodyRecord.HeadRadius] / source.Fighter(template).Body.Lengths[BodyRecord.HeadRadius]);
+                    man.Inverses = Skinning.StretchedInverses(shared.BindFrames, ownFrames, body.Lengths[BodyRecord.HeadRadius] / source.Fighter(skins[skin].Bound).Body.Lengths[BodyRecord.HeadRadius]);
                 }
                 men[skin].Add(i);
                 _men[i] = man;
@@ -264,6 +305,15 @@ namespace Hacs.Viewer
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
             _bones = new ComputeBuffer(n * RowsPerMan, 16);
             _bones.SetData(_boneRows);
+            // (slice P1d: a colouring's own colours on its shape's mesh, three floats a vertex, read by the vertex's number: Hacs/Armour _KitPaint)
+            _noPaint = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1, 12);
+            _noPaint.SetData(new float[3]);
+            foreach (Skin skin in _skins)
+            {
+                if (skin.KitColours == null) continue;
+                skin.Paint = new GraphicsBuffer(GraphicsBuffer.Target.Structured, skin.KitColours.Length / 3, 12);
+                skin.Paint.SetData(skin.KitColours);
+            }
             _block.Clear();
             _block.SetBuffer(BonesId, _bones);
         }
@@ -300,6 +350,64 @@ namespace Hacs.Viewer
         public static bool DressCrowd;
         /// <summary>The crowd templates drawn in their kit by the last <see cref="Build"/>, and those the armour pipeline would not make, with why.</summary>
         public int CrowdKits { get; private set; }
+        /// <summary>Slice P1d: the kits built for them, one a shape (crowdview.js crowdShapeKey); the other colourings are a shape's mesh in their own colours.</summary>
+        public int CrowdKitShapes { get; private set; }
+
+        /// <summary>
+        /// Slice P1d: the first man of crowd colouring <paramref name="colouring"/>'s shape (the record's template: bodyrecord.mjs crowdTemplates, the first man of his
+        /// crowdShapeKey), where that man is a colouring's first of the same sex with a base record and a dress to build the kit on; else the colouring's own man.
+        /// </summary>
+        private static int ShapeOf(IFrameSource source, int colouring)
+        {
+            FighterInfo of = source.Fighter(colouring);
+            int shape = of.Template;
+            if (shape < 0 || shape >= source.FighterCount || shape == colouring) return colouring;
+            FighterInfo first = source.Fighter(shape);
+            if (first.Colouring != shape || first.Body?.Base == null || first.Dress == null) return colouring;
+            return first.Body.Has(BodyRecord.Female) == of.Body.Has(BodyRecord.Female) ? shape : colouring;
+        }
+
+        /// <summary>
+        /// Slice P1d: colouring <paramref name="of"/>'s kit on its shape's (<paramref name="shape"/>, built on <paramref name="first"/>): the shape's build painted
+        /// from this colouring's own dress, skin and side. <paramref name="shared"/>: drawn on the shape's own mesh (the same split of its triangles); else
+        /// (an armour's `matte` that differs within a shape) a mesh of its own from the same build. Null and why where the dress cannot be read.
+        /// </summary>
+        private ArmourSkin Recoloured(FighterInfo of, FighterInfo first, BaseRig rig, ArmourSkin shape, out string note, out bool shared)
+        {
+            note = null;
+            shared = false;
+            try
+            {
+                ArmourPaint paint = ArmourSkins.Paint(first.Body, of.Dress, rig, HexOf(of.Skin), HexOf(of.CornerColour), null, shape.Paint);
+                if (paint == null)
+                {
+                    note = "the Sim's tables are not loaded: " + DressTables.Error;
+                    return null;
+                }
+                shared = ArmourSkins.SharesSplit(shape, paint);
+                return shared ? ArmourSkins.Recoloured(shape, paint, _armourShader) : ArmourSkins.Make(paint, _armourShader, of.Name + " (armour)");
+            }
+            catch (NotSupportedException e)
+            {
+                note = e.Message;
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Slice P1d, for tests: skin <paramref name="s"/>'s kit as built. <paramref name="men"/> its men, <paramref name="shape"/> the first man of its shape
+        /// (-1: no crowd kit), <paramref name="kit"/> the kit, <paramref name="mesh"/> its near mesh and <paramref name="colours"/> its own vertex colours where the mesh is its shape's (else null:
+        /// the mesh's own colours are its).
+        /// </summary>
+        public void KitOfSkin(int s, out int[] men, out int shape, out ArmourSkin kit, out Mesh mesh, out float[] colours)
+        {
+            Skin skin = _skins[s];
+            men = skin.Men;
+            shape = skin.Kit != null ? skin.Shape : -1;
+            kit = skin.Kit;
+            mesh = skin.Near;
+            colours = skin.KitColours;
+        }
         public readonly List<string> CrowdKitNotes = new List<string>();
         private static readonly Vector4[] NoSwing = new Vector4[Rig.BoneCount];
 
@@ -333,7 +441,8 @@ namespace Hacs.Viewer
             if (crowded && DressCrowd)
             {
                 isTemplate = new bool[n];
-                for (int i = 0; i < n; i++) if (source.Fighter(i).Body != null && i != redLead && i != blueLead && KitOf(source, i) is int look && look >= 0) isTemplate[look] = true;
+                // (slice P1d: a kit is built once a shape, on the shape's first man)
+                for (int i = 0; i < n; i++) if (source.Fighter(i).Body != null && i != redLead && i != blueLead && KitOf(source, i) is int look && look >= 0) isTemplate[ShapeOf(source, look)] = true;
             }
             for (int i = 0; i < n; i++)
             {
@@ -540,6 +649,9 @@ namespace Hacs.Viewer
                     _block.SetFloat(ClockId, swings ? (float)man.Sway.Clock : 0f);
                     _block.SetFloat(SoftId, swings ? (float)man.Sway.Soft : 0f);
                     _block.SetFloat(WetId, swings ? (float)man.Sway.Wet : 0f);
+                    // (slice P1d: a colouring on its shape's mesh is painted from its own colours; any other kit from its mesh's)
+                    _block.SetBuffer(KitPaintId, skin.Paint ?? _noPaint);
+                    _block.SetFloat(KitPaintOnId, skin.Paint != null ? 1f : 0f);
                     for (int s = 0; s < kit.Length; s++) Graphics.DrawMeshInstanced(mesh, s, kit[s], _identity, _count, _block, shadows, true);
                 }
             }
@@ -567,13 +679,18 @@ namespace Hacs.Viewer
         {
             foreach (Skin skin in _skins)
             {
-                Destroy(skin.Near);
+                // (a colouring on its shape's mesh: the mesh is freed with the shape's own skin)
+                if (!skin.SharedNear) Destroy(skin.Near);
                 Destroy(skin.Far);
                 if (skin.Materials != null) foreach (Material material in skin.Materials) Destroy(material);
+                skin.Paint?.Release();
+                skin.Paint = null;
             }
             _skins = Array.Empty<Skin>();
             _bones?.Release();
             _bones = null;
+            _noPaint?.Release();
+            _noPaint = null;
         }
 
         private static void Destroy(UnityEngine.Object thing)
