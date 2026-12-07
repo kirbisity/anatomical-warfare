@@ -400,6 +400,7 @@ namespace Hacs.Sim.Physics
                     fighter.MotorScale = 0;
                     fighter.RestFor = 0;
                     fighter.Rise = null;
+                    fighter.JsSet("rise"); // physics.js:6510 `fighter.rise = null` (E4b key log)
                     fighter.TriedRise = true;
                     // Held, he struggles again at once; beaten by his own weight, he lies and gets his breath first, longer each time.
                     fighter.DownTimer = w.Pin.Retry;
@@ -411,6 +412,7 @@ namespace Hacs.Sim.Physics
                     fighter.Wobble = fighter.Crawling == true ? null : RootsFeetPlaceholders.StandWobble(world.Tables, fighter);
                     fighter.State = FighterStates.Up;
                     fighter.Rise = null;
+                    fighter.JsSet("rise"); // physics.js:6519 `fighter.rise = null` (E4b key log)
                     fighter.Knock = new double[] { 0, 0, 0 };
                     if (fighter.Crawling != true)
                     {
