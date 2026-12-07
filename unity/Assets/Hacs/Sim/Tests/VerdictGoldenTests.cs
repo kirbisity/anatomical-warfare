@@ -204,19 +204,14 @@ namespace Hacs.Sim.Tests
 
         /// <summary>
         /// The Inconclusive a row may end in: the NotPortedException's message start, and its owner. Each is BattleEnd's own placeholder or census
-        /// stand-in, or the ported boutWinner's pending inFight; any other NotPorted, or a C# exception the JS did not throw, fails the row.
+        /// stand-in; any other NotPorted, or a C# exception the JS did not throw, fails the row. (A11b swapped stillFighting, strengthOf,
+        /// pastFighting, finalChargeMade, finalChargeTradition and boutWinner's inFight for the ports: their rows may no longer stop.)
         /// </summary>
         private static readonly string[][] InconclusiveOwners =
         {
-            new[] { "not ported: " + BattleEnd.StillFightingSite, "C8b part 5 (AiFns.Generals.cs StillFighting): swap when it merges" },
-            new[] { "not ported: " + BattleEnd.StrengthOfSite, "C8b part 5 (AiFns.Generals.cs StrengthOf): swap when it merges" },
-            new[] { "not ported: " + BattleEnd.PastFightingSite, "A10, the think (ai.js pastFighting)" },
             new[] { "not ported: " + BattleEnd.CanCommandSite, "A10, command.js" },
             new[] { "not ported: " + BattleEnd.GiveFinalChargeSite, "A10, command.js" },
-            new[] { "not ported: " + BattleEnd.FinalChargeMadeSite, "finalcharge.js (A10)" },
-            new[] { "not ported: " + BattleEnd.FinalChargeTraditionSite, "finalcharge.js (A10)" },
             new[] { "not ported: battleend.js:", "the lead: world keys the census never saw (gen-shape ADDED, engine types)" },
-            new[] { "not ported: physics.js:3982 inFight (C7.3b)", "I1: WoundsPending.InFight -> IntentFns.InFight (boutWinner's)" },
         };
 
         private static string OwnerOf(NotPortedException error)
@@ -382,20 +377,16 @@ namespace Hacs.Sim.Tests
         }
 
         private const int CallsExpected = 1082;
-        private const int ExactExpected = 343;
+        private const int ExactExpected = 714;
 
         /// <summary>
         /// A duel's path (isBattle false): judgeBattle's first lines, then boutWinner. On each duel's frames it reaches none of BattleEnd's own
-        /// placeholders: what it throws on this base is boutWinner's own pending inFight (C7.4b's WoundsPending), or the verdict's census key.
+        /// placeholders: what it may throw on this base is the verdict's census key (settleVerdict's write).
         /// </summary>
         [Test]
         public void ADuelsPathReachesNoPlaceholder()
         {
-            string[] placeholders =
-            {
-                BattleEnd.StillFightingSite, BattleEnd.StrengthOfSite, BattleEnd.PastFightingSite, BattleEnd.CanCommandSite, BattleEnd.GiveFinalChargeSite,
-                BattleEnd.FinalChargeMadeSite, BattleEnd.FinalChargeTraditionSite,
-            };
+            string[] placeholders = { BattleEnd.CanCommandSite, BattleEnd.GiveFinalChargeSite };
             DataNode sites = Golden["verdicts"];
             int duels = 0;
             for (int s = 0; s < sites.Count; s++)
