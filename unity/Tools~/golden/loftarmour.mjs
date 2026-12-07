@@ -285,6 +285,32 @@ function ringsOf(mesh) {
   return [...seen.keys()].map((ring) => ({ piece: ring.piece, kind: ring.kind ?? '', t: f64(ring.t), depth: f64(ring.depth), width: f64(ring.width) }));
 }
 
+// (Slice P1c, the battle flagships' kits) `--battle NAME INDICES FILE [--stages]`: the census's golden for men of a named live battle
+// (unity/Tools~/live/battles.mjs, its own seed), keyed NAME/INDEX, written to FILE (with `--check`: compared with it); the two goldens above are not made.
+const battleAt = process.argv.indexOf('--battle');
+if (battleAt >= 0) {
+  const [name, list, file] = process.argv.slice(battleAt + 1, battleAt + 4);
+  const { BATTLES, namedBattle } = await import('../live/battles.mjs');
+  const sim = await load('src/sim.js');
+  const world = sim.createSim(namedBattle(name, BATTLES[name].seed).setup);
+  const roles = [];
+  const bodies = list.split(',').map(Number).map((index) => {
+    const fighter = world.fighters[index];
+    const man = manOf(fighter, `${name}/${index}`, `${name} fighter ${index}`, roles, process.argv.includes('--stages'));
+    man.build.mailGapsJson = jsonOf(outfits.outfitOf(fighter.body.inputs).spec?.gaps?.mail ?? null);
+    if (!Array.isArray(JSON.parse(man.build.mailGapsJson))) man.build.mailGaps = [];
+    return man;
+  });
+  const text = `${JSON.stringify({ version: 1, source: `unity/Tools~/golden/loftarmour.mjs --battle ${name} ${list}`, roles, bodies }, null, 1)}\n`;
+  if (process.argv.includes('--check')) {
+    const same = existsSync(file) && readFileSync(file, 'utf8').replace(/\r\n/g, '\n') === text;
+    console.log(`${file.split(/[\\/]/).pop()}: ${text.length} bytes, ${same ? 'the same as the file on disk' : 'DIFFERENT or missing'}`);
+    process.exit(same ? 0 : 1);
+  }
+  writeFileSync(file, text, 'utf8');
+  console.log(`${file.split(/[\\/]/).pop()}: ${text.length} bytes, ${bodies.length} bodies (${bodies.map((body) => body.source).join('; ')})`);
+  process.exit(0);
+}
 const dumpAt = process.argv.indexOf('--dump');
 if (dumpAt >= 0) {
   const file = join(process.argv[dumpAt + 1], 'loftcensus-stages.json');

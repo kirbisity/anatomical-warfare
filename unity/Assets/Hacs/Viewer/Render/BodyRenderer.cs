@@ -527,7 +527,8 @@ namespace Hacs.Viewer
                 _block.SetVectorArray(ColourId, _colours);
                 ShadowCastingMode shadows = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
                 // (slice P1b: a crowd colouring in its kit has a far body too, the bare one, drawn with the body's own material: the kit's materials are for the kit's mesh)
-                if (skin.Materials == null || mesh == skin.Far) Graphics.DrawMeshInstanced(mesh, 0, _material, _identity, _count, _block, shadows, true);
+                Material[] kit = KitMaterials(skin, mesh);
+                if (kit == null) Graphics.DrawMeshInstanced(mesh, 0, _material, _identity, _count, _block, shadows, true);
                 else
                 {
                     // an armoured lead (his skin is his alone): his swing, and a call a part
@@ -539,12 +540,27 @@ namespace Hacs.Viewer
                     _block.SetFloat(ClockId, swings ? (float)man.Sway.Clock : 0f);
                     _block.SetFloat(SoftId, swings ? (float)man.Sway.Soft : 0f);
                     _block.SetFloat(WetId, swings ? (float)man.Sway.Wet : 0f);
-                    for (int s = 0; s < skin.Materials.Length; s++) Graphics.DrawMeshInstanced(mesh, s, skin.Materials[s], _identity, _count, _block, shadows, true);
+                    for (int s = 0; s < kit.Length; s++) Graphics.DrawMeshInstanced(mesh, s, kit[s], _identity, _count, _block, shadows, true);
                 }
             }
             Instances += _count;
             Calls += skin.Materials?.Length ?? 1;
             _count = 0;
+        }
+
+        /// <summary>The materials one of a skin's meshes is drawn with, a call a submesh: the kit's for the kit's own mesh; null for the body's one material (a bare skin, and a kit colouring's far body).</summary>
+        private static Material[] KitMaterials(Skin skin, Mesh mesh) => skin.Materials == null || mesh == skin.Far ? null : skin.Materials;
+
+        /// <summary>
+        /// Slice P1c: the submeshes of skin <paramref name="s"/>'s near or far mesh, and the calls <see cref="Flush"/> draws it with (-1, -1: no such mesh). They must be the same:
+        /// a call past the mesh's submeshes throws in the draw and takes every later skin of the frame with it (run3 and walls2: a kit colouring's far body drawn with the kit's materials).
+        /// </summary>
+        public void DrawCalls(int s, bool far, out int submeshes, out int calls)
+        {
+            Skin skin = _skins[s];
+            Mesh mesh = far ? skin.Far : skin.Near;
+            submeshes = mesh != null ? mesh.subMeshCount : -1;
+            calls = mesh != null ? KitMaterials(skin, mesh)?.Length ?? 1 : -1;
         }
 
         private void Release()
