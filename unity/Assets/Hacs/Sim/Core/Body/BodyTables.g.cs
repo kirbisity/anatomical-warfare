@@ -1498,6 +1498,7 @@ namespace Hacs.Sim.Body
         [Js("pistol", Optional = true)] public JsValue Pistol;
         [Js("pod", Optional = true)] public string Pod;
         [Js("facialHair", Optional = true)] public string FacialHair;
+        [Js("relentless", Optional = true)] public bool? Relentless;
         [Js("makes", Optional = true)] public OrderedMap<string, string> Makes;
 
         /// <summary>An object made in code (its key list is empty: Has reads it as having none until the code that makes it says otherwise).</summary>
@@ -1546,6 +1547,7 @@ namespace Hacs.Sim.Body
                     case "pistol": Pistol = TableRead.Value(v, links, null, null); break;
                     case "pod": Pod = v.IsNull ? null : v.Text(); break;
                     case "facialHair": FacialHair = v.IsNull ? null : v.Text(); break;
+                    case "relentless": Relentless = v.IsNull ? (bool?)null : v.Bool(); break;
                     case "makes": Makes = v.IsNull ? (OrderedMap<string, string>)null : throw new FormatException(v.Path + ": makes is made in code only (cast.js:1149 orderMan: a man's own make by weapon kind, an object of weapon kind to make key): rerun unity/Tools~/gen-body.mjs"); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
                 }
@@ -1593,6 +1595,7 @@ namespace Hacs.Sim.Body
             Pistol = b.Has("pistol") ? b.Pistol : a.Pistol;
             Pod = b.Has("pod") ? b.Pod : a.Pod;
             FacialHair = b.Has("facialHair") ? b.FacialHair : a.FacialHair;
+            Relentless = b.Has("relentless") ? b.Relentless : a.Relentless;
             Makes = b.Has("makes") ? b.Makes : a.Makes;
         }
 
@@ -1653,6 +1656,7 @@ namespace Hacs.Sim.Body
             Pistol = a.Pistol;
             Pod = a.Pod;
             FacialHair = a.FacialHair;
+            Relentless = a.Relentless;
             Makes = a.Makes;
             for (int i = 0; i < changes.Length; i++)
             {
@@ -1694,6 +1698,7 @@ namespace Hacs.Sim.Body
                     case "pistol": Pistol = u ? JsValue.Undefined : (JsValue)v; break;
                     case "pod": Pod = u ? default : (string)v; break;
                     case "facialHair": FacialHair = u ? default : (string)v; break;
+                    case "relentless": Relentless = u ? default : (bool?)v; break;
                     case "makes": Makes = u ? default : (OrderedMap<string, string>)v; break;
                 }
             }
@@ -1738,6 +1743,7 @@ namespace Hacs.Sim.Body
                 case "pistol":
                 case "pod":
                 case "facialHair":
+                case "relentless":
                 case "makes":
                     return true;
                 default: return false;
@@ -1785,6 +1791,7 @@ namespace Hacs.Sim.Body
                 case "pistol": return TableRead.Unwrap(Pistol);
                 case "pod": return Pod;
                 case "facialHair": return FacialHair;
+                case "relentless": return Relentless;
                 case "makes": return Makes;
                 default: return null;
             }
@@ -1840,6 +1847,7 @@ namespace Hacs.Sim.Body
                 case "pistol": Pistol = JsValue.Undefined; break;
                 case "pod": Pod = default; break;
                 case "facialHair": FacialHair = default; break;
+                case "relentless": Relentless = default; break;
                 case "makes": Makes = default; break;
             }
             HasBuild = Build != null;

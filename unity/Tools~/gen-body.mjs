@@ -47,10 +47,11 @@ await generateModule({
     //   `pistol` his own belt pistol, a weapon key or null for none (cast.js:1149 orderMan `spec.pistol`; outfits.js:4519 gearTraits tests
     //     `!== undefined`, so a key, null and absent are three apart): sampled null, which types it a JsValue (none but null: jskinds.mjs);
     //   `pod` his pod in the order's ranks (roster.js:301-306, cast.js:1149 ORDER_PODS; doctrine.js:136-145 podOf reads it);
-    //   `facialHair` beside look.facialHair (roster.js:300 kirbis; nothing reads it, normaliseInputs's spread keeps it).
+    //   `facialHair` beside look.facialHair (roster.js:300 kirbis; nothing reads it, normaliseInputs's spread keeps it);
+    //   `relentless` a boss who never gives ground (levelmode/presets.js:184 noname, :200 vaelen; ai.js:3942 relentless reads it).
     BodyInputs: {
       training: 1, bodyFat: 0.1, aptitude: 1, rankUnit: 'unit', polity: 'polity', simple: true, rosterKey: 'key', footStyle: 'style', arms: { second: 'w', third: 'w' },
-      aerobic: 1, pistol: null, pod: 'pod', facialHair: 'f',
+      aerobic: 1, pistol: null, pod: 'pod', facialHair: 'f', relentless: true,
     },
     BodyLook: { hairDealt: true },
     BodyOutfit: {

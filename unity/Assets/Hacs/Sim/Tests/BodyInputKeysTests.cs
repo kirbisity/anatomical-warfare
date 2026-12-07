@@ -104,14 +104,14 @@ namespace Hacs.Sim.Tests
         private static BodyInputs Noname() => BodyInputs.JsLiteral(
             ("name", "Noname"), ("style", "longsword"), ("sex", "male"), ("heightCm", 178.0), ("frame", "medium"), ("age", 24.0), ("exercise", 0.88), ("calories", 4800.0), ("skill", 0.9),
             ("outfit", BodyOutfit.JsLiteral(("kind", "scissor"), ("design", 4.0), ("courage", 1.0), ("balance", 2.5), ("poise", 0.6))), ("accessories", new string[0]),
-            ("aerobic", 2.0),
+            ("relentless", true), ("aerobic", 2.0),
             ("look", BodyLook.JsLiteral(("skinTone", "porcelain"), ("hairStyle", "long"), ("hairColor", "#16110d"), ("facialHair", "none"), ("eyeColor", "grey"))));
 
         /// <summary>levelmode/presets.js:198-202 LEVEL_PRESETS.vaelen (Lord Vaelen, the boss): the keys BodyInputs holds.</summary>
         private static BodyInputs Vaelen() => BodyInputs.JsLiteral(
             ("name", "Lord Vaelen"), ("style", "warhammer"), ("sex", "male"), ("heightCm", 210.0), ("frame", "large"), ("age", 38.0), ("exercise", 0.35), ("calories", 5515.0), ("skill", 0.9),
             ("outfit", BodyOutfit.JsLiteral(("kind", "tournament"), ("design", 1.0), ("extraMass", 0.165), ("balance", 1.5), ("poise", 0.5))), ("accessories", new string[0]),
-            ("aerobic", 1.8),
+            ("relentless", true), ("aerobic", 1.8),
             ("look", BodyLook.JsLiteral(("skinTone", "light"), ("hairStyle", "buzz"), ("hairColor", "#1c1c20"), ("facialHair", "beard"), ("eyeColor", "grey"))));
 
         private static string Bits(double? x) => x.HasValue ? BitConverter.DoubleToInt64Bits(x.Value).ToString("x16") : "null";
