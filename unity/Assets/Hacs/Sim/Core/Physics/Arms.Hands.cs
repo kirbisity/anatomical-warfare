@@ -303,7 +303,7 @@ namespace Hacs.Sim.Physics
                 AddParticleMass(fighter, P.LHand, spec.Mass * 0.6);
                 AddParticleMass(fighter, P.LElbow, spec.Mass * 0.4);
                 world.Events.Add(new SimEvent { Time = world.Time, Kind = "pickup", Fighter = fighter.Id, Effects = new List<string> { "takes up the " + Lower(spec.Label) } });
-                if (world.Ear != null) throw new NotPortedException("physics.js:938 soundEvent (audio)");
+                if (world.Ear != null) throw SoundLog.CensusStop("physics.js:938 soundEvent 'mech' { at, kind, state, id }", "state, id");
                 return;
             }
             if (Held(fighter.Weapon)) Hands.ReleaseWeapon(world, fighter, "dropped", new double[] { 0, 0, 0 }, fighter.Weapon);
@@ -335,7 +335,7 @@ namespace Hacs.Sim.Physics
             }
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "pickup", Fighter = fighter.Id, Weapon = debris.Weapon, Effects = new List<string> { "picks up the " + Lower(t.Weapons.Weapons[debris.Weapon].Label) } });
             // Heard: a weapon taken up off the floor.
-            if (world.Ear != null) throw new NotPortedException("physics.js:956 soundEvent (audio)");
+            if (world.Ear != null) throw SoundLog.CensusStop("physics.js:956 soundEvent 'mech' { at, kind, state, id }", "state, id");
         }
 
         /// <summary>chip(world, fighter) (physics.js:1134): a brittle edge (obsidian) loses part of its cut, on armour, a shield or a steel blade.</summary>

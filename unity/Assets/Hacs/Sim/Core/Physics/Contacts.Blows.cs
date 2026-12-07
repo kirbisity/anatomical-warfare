@@ -201,7 +201,7 @@ namespace Hacs.Sim.Physics
             PushBack(world, attacker, defender, capsule, closest, contactPoint, normal, impulse, harm, blocked, spec, Recoil(spec.Limb.Substring(1), side), time, simEvent);
             world.Events.Add(simEvent);
             // Heard: the energy the collision took up (half the reduced mass times the closing speed squared, as a weapon's), on what it met.
-            if ((world.Ear != null)) SoundHit(world, defender, attacker, capsule.Key, contactPoint, 0.5 * reducedMass * JsMath.Pow(closing * glanceShare, 2), impulse, striker.Bash ? "shield" : SoundLog.LimbStriker(spec.Limb), null, false, blocked ? 0 : impulse / partMass);
+            if ((world.Ear != null)) SoundLog.SoundHit(world, defender, attacker, capsule.Key, contactPoint, 0.5 * reducedMass * JsMath.Pow(closing * glanceShare, 2), impulse, striker.Bash ? "shield" : SoundLog.LimbStriker(spec.Limb), null, false, blocked ? 0 : impulse / partMass);
         }
 
         // `injuries.some((injury) => injury.kind === kind && injury.side === side)`.
@@ -381,7 +381,7 @@ namespace Hacs.Sim.Physics
                     defender.Injuries.Add(new Injury { Kind = "face", Time = world.Time });
                     simEvent.Effects.Add("facial fracture");
                     // (Its severity: the force over what breaks the face, half at the threshold.)
-                    if ((world.Ear != null)) SoundWound(world, defender, "bone", Js.Min(1, (0.5 * peakForce * harm) / body.Fracture.Face), simEvent.Point);
+                    if ((world.Ear != null)) SoundLog.SoundWound(world, defender, "bone", Js.Min(1, (0.5 * peakForce * harm) / body.Fracture.Face), simEvent.Point);
                 }
             }
             else if (key == "trunk")
@@ -405,7 +405,7 @@ namespace Hacs.Sim.Physics
                 {
                     defender.Injuries.Add(new Injury { Kind = "rib", Time = world.Time });
                     simEvent.Effects.Add("rib fracture");
-                    if ((world.Ear != null)) SoundWound(world, defender, "bone", Js.Min(1, (0.5 * peakForce * harm) / body.Fracture.Rib), simEvent.Point);
+                    if ((world.Ear != null)) SoundLog.SoundWound(world, defender, "bone", Js.Min(1, (0.5 * peakForce * harm) / body.Fracture.Rib), simEvent.Point);
                 }
             }
             else if (onLeg)

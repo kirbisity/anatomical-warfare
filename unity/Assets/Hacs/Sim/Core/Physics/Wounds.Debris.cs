@@ -61,7 +61,7 @@ namespace Hacs.Sim.Physics
                     // A weapon coming down hard on the floor clatters (each bounce while it still falls fast). (world.ear: never on a
                     // world the census saw, RootsFeetPlaceholders.Ear: so no sound event is made.)
                     if (RootsFeetPlaceholders.Ear(world) && piece.Kind == "weapon" && piece.V[1] < -ClatterFrom)
-                        throw new NotPortedException("physics.js:11380 soundEvent 'clatter' (audio)");
+                        throw SoundLog.CensusStop("physics.js:11380 soundEvent 'clatter' { at, speed, mass }: no `who`, which Sound always writes", "who (absent)");
                     piece.X[1] += ground - lowest;
                     piece.V = new[] { piece.V[0] * spec.Slide, System.Math.Abs(piece.V[1]) * spec.Restitution, piece.V[2] * spec.Slide };
                     piece.Spin = V3.Scale(piece.Spin, spec.Slide);

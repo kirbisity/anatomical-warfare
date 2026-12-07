@@ -159,7 +159,7 @@ namespace Hacs.Sim.Physics
                 {
                     // Heard: the foot coming down, where it lands, at the pace he is going.
                     if (RootsFeetPlaceholders.Ear(world))
-                        RootsFeetPlaceholders.SoundStep(world, fighter, IsLeft(foot) ? "l" : "r", new[] { foot.Step.To[0], fighter.X[(int)foot.Index * 3 + 1], foot.Step.To[2] }, JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]));
+                        SoundLog.SoundStep(world, fighter, IsLeft(foot) ? "l" : "r", new[] { foot.Step.To[0], fighter.X[(int)foot.Index * 3 + 1], foot.Step.To[2] }, JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]));
                     foot.Planted = foot.Step.To;
                     foot.Step = null;
                     fighter.GaitLanded = world.Time;
@@ -1052,7 +1052,7 @@ namespace Hacs.Sim.Physics
             Config config = world.Tables.Config;
             Shares shares = Motors.LimbShares(world, fighter);
             JumpLandingResult landing = Jump.JumpLanding(config, fighter, speed, shares.Leg, fighter.MotorScale);
-            if (RootsFeetPlaceholders.Ear(world)) RootsFeetPlaceholders.SoundDown(world, fighter, "land", P.LFoot, speed);
+            if (RootsFeetPlaceholders.Ear(world)) SoundLog.SoundDown(world, fighter, "land", SoundLog.ParticleAt(fighter, P.LFoot), speed);
             jump.Phase = "land";
             jump.T = 0;
             jump.Landing = new JumpLanding

@@ -638,7 +638,7 @@ namespace Hacs.Sim.Physics
             if (burning.CryClock <= 0 && felt > 0.05)
             {
                 burning.CryClock = spec.CryEvery;
-                SoundVoice(world, fighter, "struck", felt, "burn");
+                SoundLog.SoundVoice(world, fighter, "struck", felt, SoundLog.Data(new Sound { Striker = "burn" }, "striker"));
             }
             if (!burning.Reacted && felt >= spec.CatchFrom && fighter.State == FighterStates.Up && fighter.Player != true) CatchAlight(world, fighter, burning);
             if (burning.Rolling && fighter.State == FighterStates.Down) RollOver(world, fighter, burning, dt);
@@ -916,9 +916,6 @@ namespace Hacs.Sim.Physics
             return harm != null && harm.Has("trunkFatal") ? harm.TrunkFatal : (double?)null;
         }
 
-        /// <summary>`world.ear` (audio/log.js's guard, soundVoice :215).</summary>
-        private static bool EarOf(World world) => world.Ear != null;
-
         // ---- placeholders: other slices' code (the lead swaps in the real calls at integration) ----------------------------------------------
 
         // (physics.js fall (C7.3a: Balance), capsules and capsuleEnds (C7.3a: Capsules), closestBetween (C7.4a: Contacts, its Closest) and
@@ -929,15 +926,7 @@ namespace Hacs.Sim.Physics
 
         private static double[] ToWorld(Fighter fighter, double[] local) => Fighters.ToWorld(fighter, local);
 
-        /// <summary>
-        /// audio/log.js:214 soundVoice(world, fighter, kind, strength, { striker }): its first line, `if (!world.ear) return` (:215), is kept, so a
-        /// headless world (no ear) goes on as the JS does; with an ear, the rest (the voice into the ear) throws until audio is ported.
-        /// </summary>
-        private static void SoundVoice(World world, Fighter fighter, string kind, double strength, string striker)
-        {
-            if (!EarOf(world)) return;
-            throw new NotPortedException("audio/log.js:214 soundVoice (audio: no slice)");
-        }
+        // (audio/log.js:214 soundVoice(world, fighter, kind, strength, { striker }) is AUD-b's SoundLog.SoundVoice, its `more` a Data literal.)
 
         /// <summary>`buildBody(inputs).bodyMassKg` (body.js buildBody, withTanks :130): Bodies.BuildBody with the memo the caller hands in (I1a pass b).</summary>
         private static double BodyMassKgOf(Tables t, MemoTables memo, Body.BodyInputs inputs) => Bodies.BuildBody(t, t.Moves, memo, inputs).BodyMassKg ?? double.NaN;

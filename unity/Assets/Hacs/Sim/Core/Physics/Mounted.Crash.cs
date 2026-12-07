@@ -485,7 +485,7 @@ namespace Hacs.Sim.Physics
                     // On his shield: the arm and what is braced behind it take it.
                     Crash onShield = Contacts.CrashBetween(t.Config, HorseParty(world, horse, entry.Capsule), Contacts.ShieldParty(t.Config, man), direction, closingMan);
                     // (Heard: the horse's weight on his shield.)
-                    if (Ear(world)) Sound("mounted.js:2035 rideDown: soundHit on his shield");
+                    if (Ear(world)) SoundLog.SoundHit(world, man, rider, "shield", entry.At, onShield.Energy, onShield.Impulse, "body", SoundLog.ShieldCovering(man.Shield));
                     Contacts.ShieldHarm(world, man, onShield, closingMan, entry.At, V3.Scale(direction, -1), entry.OffCentre, rider);
                     double shieldBlunt = HorseCrashHarm(world, horse, entry.Capsule, onShield.Energy, Contacts.CrashHardness(t.Config, 0.5));
                     crash.Energy += shieldBlunt;
@@ -494,7 +494,7 @@ namespace Hacs.Sim.Physics
                 }
                 Crash met = Contacts.CrashBetween(t.Config, HorseParty(world, horse, entry.Capsule), Contacts.FighterParty(t.Config, world.Memo, man, "trunk"), direction, closingMan);
                 // (Heard: the horse's chest into him.)
-                if (Ear(world)) Sound("mounted.js:2044 rideDown: soundHit on his trunk");
+                if (Ear(world)) SoundLog.SoundHit(world, man, rider, "trunk", entry.At, met.Energy, met.Impulse, "body", deltaV: met.Impulse / met.MassSecond);
                 bool bony = entry.Capsule.Part == "head" || entry.Capsule.Part == "legs";
                 double face = entry.Capsule.Part == "legs" ? (horse.Shape ?? t.HorseShape).LegRadius * horse.Withers : entry.Capsule.Radius;
                 Contacts.CrashHarm(world, man, entry.Key ?? "trunk", met.Impulse, met.MassSecond, closingMan, met.Energy, entry.At, direction, rider, hard, false, new CrashStriker { Key = entry.Capsule.Part, Soft = !bony }, face);
@@ -605,7 +605,9 @@ namespace Hacs.Sim.Physics
                 // (A hoof is horn on bone: a narrow, hard face, crashGive.)
                 Tread tread = Footing.TreadOn(world, under, share * laden, speed, share * laden * cfg.Gravity, "knocked flat by a hoof", rider?.Mount == horse ? rider : null, 1, new CrashStriker { Key = "hoof", Soft = false }, sole);
                 // (Heard: a hoof on a man lying there.)
-                if (Ear(world) && tread.Harm != null) Sound("mounted.js:2134 trodOn: soundHit under a hoof");
+                if (Ear(world) && tread.Harm != null)
+                    SoundLog.SoundHit(world, man, rider, under.Key == "head" ? "head" : "trunk", under.Point, tread.Harm.Energy ?? double.NaN, tread.Impulse, "blunt",
+                        deltaV: tread.Impulse / (cfg.Balance.MassShare * (man.Body.MassKg ?? double.NaN)));
                 FootingFound footing = Footing.FootingOn(t.Config, under, V3.Normalize(V3.Sub(under.Point, root)), horse.Velocity ?? new double[] { 0, 0, 0 }, legLength, laden, tread.Flattened);
                 double jolted = footing.Size > 0 ? Jolt(world, horse, V3.Scale(footing.Knock, share), "falls over the bodies underfoot") : 0;
                 if (man.State == "out" && tread.Harm == null) continue;

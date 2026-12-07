@@ -204,11 +204,7 @@ namespace Hacs.Sim.Physics
         public static double ClearHeight(Clear clear, double t) => StepOver.ClearHeight(clear, t);
         public static double[] BrushKeepsOff(World world, Fighter fighter, double[] wanted) => Brush.BrushKeepsOff(world, fighter, wanted);
 
-        // ---- The audio log (never reached: world.ear is never set in a simulated world) ----
-
-        public static void SoundStep(World world, Fighter fighter, string side, double[] at, double speed) => No("audio/log.js:235 soundStep");
-        public static void SoundDown(World world, Fighter fighter, string kind, int particle, double speed) => No("audio/log.js:225 soundDown");
-        public static void TrackSwing(World world, Fighter fighter, Weapon weapon, object stroke) => No("audio/log.js:253 trackSwing");
-        public static void TrackPunchSwing(World world, Fighter fighter) => No("audio/log.js:286 trackPunchSwing");
+        // (The audio log, audio/log.js:235 soundStep, :225 soundDown, :253 trackSwing and :286 trackPunchSwing, is AUD-b's SoundLog: Feet's
+        // step and landing, Balance's swings, under `world.ear`.)
     }
 }

@@ -165,14 +165,16 @@ namespace Hacs.Sim.Physics
         /// <summary>HORSE_HURT's one object (it holds nothing).</summary>
         private static readonly HorseHurt HorseHurtOne = new HorseHurt();
 
-        // ---- placeholders: audio (only under `world.ear`, which no census world has) --------------------------------------------------------
+        // ---- census stops: audio (only under `world.ear`) -----------------------------------------------------------------------------------
+        // (audio/log.js:30 soundEvent and :192 soundHit are AUD-b's SoundLog writers: rideDown's and trodOn's hits call SoundLog.SoundHit. The
+        // horse's own sounds hold keys Sound has no field for, so they stop here: SoundLog.CensusStop.)
 
-        /// <summary>audio/log.js soundEvent(world, 'horse', { at, kind, gait, speed, surface, mass, horse, leg?, bard?, rider? }).</summary>
+        /// <summary>mounted.js:792, :803 soundEvent(world, 'horse', { at, kind, gait, speed, surface, mass, horse, leg?, bard?, rider? }): a census stop (no `gait`, `horse`, `leg`, `bard`, `rider` on Sound).</summary>
         private static void SoundEvent(World world, string type, double[] at, string kind, string gait, double speed, string surface, double mass, double horse,
-            string leg, string bard, string rider) => throw new NotPortedException("audio/log.js soundEvent");
+            string leg, string bard, string rider) => throw SoundLog.CensusStop("mounted.js soundEvent '" + type + "' { at, kind, gait, speed, surface, mass, horse, leg?, bard?, rider? }", "gait, horse");
 
-        /// <summary>A sound under `world.ear` (audio/log.js soundEvent, soundHit): the site it is made at.</summary>
-        private static void Sound(string site) => throw new NotPortedException("audio/log.js (" + site + ")");
+        /// <summary>A sound under `world.ear` whose literal holds a key Sound has no field for: a census stop at `site` (SoundLog.CensusStop).</summary>
+        private static void Sound(string site, string keys) => throw SoundLog.CensusStop(site, keys);
 
         // (audio/surface.js:130 surfaceAt is SURF's Surface.SurfaceAt since A8b-2: Mounted.Seat's two sounds call it for their `surface`.)
         // (audio/log.js:123 armourOf is AUD-a's SoundLog.ArmourOf: the hoof beat's `rider` calls it.)

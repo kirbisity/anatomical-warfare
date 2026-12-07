@@ -86,14 +86,10 @@ namespace Hacs.Sim.Physics
         // (worksOf is FieldWorks.WorksOf(world.Memo, world.Arena), called by Cover since A8a.)
         public static double WalkingDistance(World world, double[] from, double[] to) => FieldWorks.WalkingDistance(world, from, to);
 
-        // ---- audio/log.js, audio/surface.js: called only under `world.ear` (ShotJs.Ear), which no C# world has (ENGINE-DESIGN 2.4) ----
-        /// <summary>soundEvent(world, type, data): `data` as key, value pairs.</summary>
-        public static void SoundEvent(World world, string type, params object[] data) => throw Not("audio/log.js:30 soundEvent (audio)");
-        // (audio/log.js:105 coveringAt and :129 shieldCovering are AUD-a's SoundLog.CoveringAt and SoundLog.ShieldCovering: Ranged's arrow hit and Whip's lash call them.)
-        /// <summary>soundHit(world, struck, by, part, at, options): `options` as key, value pairs.</summary>
-        public static void SoundHit(World world, Fighter struck, Fighter by, string part, double[] at, params object[] options) => throw Not("audio/log.js:192 soundHit (audio)");
-        public static void SoundWound(World world, Fighter fighter, string kind, double severity, double[] at) => throw Not("audio/log.js:204 soundWound (audio)");
-        public static void SoundVoice(World world, Fighter fighter, string kind, double strength, params object[] more) => throw Not("audio/log.js:214 soundVoice (audio)");
+        // ---- audio/log.js, audio/surface.js: called only under `world.ear` (CensusGap.Ear) ----
+        // (audio/log.js:30 soundEvent, :192 soundHit, :204 soundWound and :214 soundVoice are AUD-b's SoundLog writers, each literal a SoundLog.Data:
+        // Ranged's loosing, arrow hits and stabs, Throwable's blast, Whip's lash. Ranged's matchlock shot (`weapon`) and Suppression's whizz
+        // (`closest`) hold a key Sound has no field for: census stops there (SoundLog.CensusStop). :105 coveringAt and :129 shieldCovering are AUD-a's.)
         // (audio/surface.js:130 surfaceAt is SURF's Surface.SurfaceAt since A8b-2: Afflictions' cold ground and Ranged's arrow in the ground call it.)
     }
 

@@ -776,7 +776,11 @@ namespace Hacs.Sim.Physics
         /// <summary>`outfitOf(fighter.body.inputs).kind`: Outfits.OutfitOf over BodyInputs as IOutfitInputs (C6b.3's seam, since A8a), the world's memo.</summary>
         private static string OutfitKindOf(World world, Fighter fighter) => Outfits.OutfitOf(world.Tables, world.Memo, fighter.Body.Inputs).Kind;
 
-        /// <summary>audio/log.js:30 soundEvent(world, 'shot', { at, kind, weapon, who }): under `world.ear` only.</summary>
-        private static void SoundEvent(World world, string type, double[] at, string kind, string weapon, double who) => throw new NotPortedException("audio/log.js:30 soundEvent (audio: no slice)");
+        /// <summary>
+        /// artillery.js:370 soundEvent(world, 'shot', { at, kind, weapon, who }), under `world.ear` only: a census stop, not a placeholder (audio/log.js:30
+        /// soundEvent is AUD-b's SoundLog.SoundEvent, but Sound has no `weapon`).
+        /// </summary>
+        private static void SoundEvent(World world, string type, double[] at, string kind, string weapon, double who) =>
+            throw SoundLog.CensusStop("artillery.js:370 soundEvent '" + type + "' { at, kind, weapon, who }", "weapon");
     }
 }

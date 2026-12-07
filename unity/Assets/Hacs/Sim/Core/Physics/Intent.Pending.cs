@@ -26,11 +26,13 @@ namespace Hacs.Sim.Physics
         // Hands, RiderReach), opponentFor and aimPoint TA7's (Arms), offHandSide PoleGrip's over the Weapon as IPoleWeapon: each call site calls
         // its port since A8b-1.)
 
-        /// <summary>audio/log.js soundEvent(world, type, ...) (audio; only under world.ear).</summary>
-        private static void SoundEvent(World world, string type) => throw new NotPortedException("audio/log.js:30 soundEvent '" + type + "' (audio)");
+        /// <summary>
+        /// physics.js:3462 soundEvent(world, 'draw', { at, seconds, who }) (only under world.ear): a census stop, not a placeholder. audio/log.js:30
+        /// soundEvent is AUD-b's SoundLog.SoundEvent, but Sound has no `seconds` (no census fight heard a bow drawn): no event of that shape can be made.
+        /// </summary>
+        private static void SoundEvent(World world, string type) => throw SoundLog.CensusStop("physics.js:3462 soundEvent '" + type + "' { at, seconds, who }", "seconds");
 
-        /// <summary>audio/log.js soundVoice(world, fighter, kind, strength) (audio; only under world.ear).</summary>
-        private static void SoundVoice(World world, Fighter fighter, string kind, double strength) => throw new NotPortedException("audio/log.js:214 soundVoice '" + kind + "' (audio)");
+        // (audio/log.js:214 soundVoice is AUD-b's SoundLog.SoundVoice: the punches' effort.)
 
         // ---- (2) adapters ----------------------------------------------------------------------------------------------------------------
 

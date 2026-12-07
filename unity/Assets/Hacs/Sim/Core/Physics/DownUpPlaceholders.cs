@@ -59,15 +59,7 @@ namespace Hacs.Sim.Physics
         // (jump.js jumpOf and jumpBodyOf, overdraft.js drawStamina: DiveRoll calls Jump and Overdraft over the Fighter itself since A8b-1,
         // Engine/Fighter.Jump.cs and Fighter.Overdraft.cs.)
 
-        /// <summary>
-        /// audio/log.js:214 soundVoice: its first line, `if (!world.ear) return` (:215), is kept (as C7.5e's), so a world with no ear goes on
-        /// as the JS does; with an ear, the rest throws until audio is ported.
-        /// </summary>
-        internal static void SoundVoice(World world, Fighter fighter, string kind, double strength)
-        {
-            if (!HasEar(world)) return;
-            throw new NotPortedException("audio/log.js:214 soundVoice (no slice yet)");
-        }
+        // (audio/log.js:214 soundVoice is AUD-b's SoundLog.SoundVoice: the afflictions' gag and the grapples' effort call it.)
 
         // (audio/surface.js:130 surfaceAt is SURF's Surface.SurfaceAt: no C7.5a code calls it.)
 

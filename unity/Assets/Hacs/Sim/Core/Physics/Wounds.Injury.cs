@@ -299,13 +299,13 @@ namespace Hacs.Sim.Physics
             // (Heard: the chest or the skull stove in. world.ear: never on a world the census saw.)
             if (Of(trauma, "trunk") >= spec.TrunkFatal)
             {
-                if (RootsFeetPlaceholders.Ear(world)) throw new NotPortedException("physics.js:11800 soundWound (audio)");
+                if (RootsFeetPlaceholders.Ear(world)) SoundLog.SoundWound(world, fighter, "crush", 1, SoundLog.ParticleAt(fighter, P.Neck));
                 KnockOut(world, fighter, credit, "died of his injuries", "killed");
                 return;
             }
             if (Of(trauma, "head") >= spec.HeadFatal)
             {
-                if (RootsFeetPlaceholders.Ear(world)) throw new NotPortedException("physics.js:11804 soundWound (audio)");
+                if (RootsFeetPlaceholders.Ear(world)) SoundLog.SoundWound(world, fighter, "crush", 1, SoundLog.ParticleAt(fighter, P.Head));
                 KnockOut(world, fighter, credit, "skull broken", "killed");
                 return;
             }
@@ -420,7 +420,7 @@ namespace Hacs.Sim.Physics
                 Time = world.Time, Kind = kind, Fighter = defender.Id, Attacker = simEvent.Attacker, Punch = simEvent.Punch, Point = simEvent.Point, Effects = new List<string> { reason },
             });
             // Heard: a man killed dies aloud (world.ear: never on a world the census saw).
-            if (RootsFeetPlaceholders.Ear(world) && kind != "knockout") throw new NotPortedException("physics.js:11902 soundVoice (audio)");
+            if (RootsFeetPlaceholders.Ear(world) && kind != "knockout") SoundLog.SoundVoice(world, defender, "death", 1);
         }
 
         /// <summary>`world.fighters[id]`: undefined (null) for no such fighter.</summary>

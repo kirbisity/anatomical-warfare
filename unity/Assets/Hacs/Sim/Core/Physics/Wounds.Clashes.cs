@@ -237,7 +237,7 @@ namespace Hacs.Sim.Physics
             // Heard: how fast they met, what of each, and whether a point was turned along the blade (a scrape). (The man played's deflect.)
             Fighter deflectedBy = deflected ? parried.Parrier : null;
             bool big = deflectedBy != null && WoundsPending.BigDeflect(world, deflectedBy, world.Time);
-            if (RootsFeetPlaceholders.Ear(world)) throw new NotPortedException("physics.js:11292 soundEvent (audio)");
+            if (RootsFeetPlaceholders.Ear(world)) throw SoundLog.CensusStop("physics.js:11292 soundEvent 'clash' { at, speed, a, b, slide, mass, deflect, byPlayer, big, energy }", "a, b, slide, deflect, byPlayer, big");
             if (beats)
             {
                 if (parried.Parrier.Defence != null && (Blocks(parried.Parrier.Defence.Name) || parried.Parrier.Defence.Name == "parry")) parried.Parrier.Defence = null;

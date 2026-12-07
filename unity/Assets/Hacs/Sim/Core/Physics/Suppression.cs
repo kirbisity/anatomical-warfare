@@ -148,7 +148,7 @@ namespace Hacs.Sim.Physics
             if (!(weight > 0) || fighter.Body.Gear.Machine) return 0;
             // Heard by the man played: a ball's crack (or a slow ball's whizz) going by his ear.
             if (fighter.Player == true && CensusGap.Ear(world) && at != null && speed > spec.BallFrom)
-                ShotPending.SoundEvent(world, "whizz", "at", at, "speed", speed, "closest", miss, "who", fighter.Id);
+                throw SoundLog.CensusStop("suppression.js:213 soundEvent 'whizz' { at, speed, closest, who }", "closest");
             fighter.Suppressed = SuppressionLevel(world, fighter) + weight;
             fighter.SuppressedAt = world.Time;
             // (And it shakes him, for longer than the flinch: VOLLEY_SHOCK.)
