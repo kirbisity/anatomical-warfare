@@ -40,7 +40,8 @@ namespace Hacs.Sim.Tests
             // Every record of the order battle is refused by the codec: the census has no world.commands or fighter.commandArm (A6-3's census
             // keys). Since A6b binds BodyInputs.pod (MRG-B1), pistol-beta's records load; since B5 ports podOf (podNow, doctrine.js:172) its pod rows run
             // (betaFallsBack, which takes its pod as `state`, ran already), and pods-pavia's are refused at the next key, BodyInputs.doctrine
-            // (AiStandInTests' tripwire). The first order row past the load stops at orderFor's world.commands stand-in (command.js:941).
+            // (AiStandInTests' tripwire). Since F5's census (world.commands, fighter.order, fighter.commandArm) and B5's orders past orderFor,
+            // orders-wokou's rows run; the record of its To me (rally) is refused at the order's places, a key no census type holds (needs/b5.md).
             { "betaFallsBack pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
             { "betaFallsBack pods-pavia #2", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
             { "doctrineFocus pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
@@ -53,19 +54,11 @@ namespace Hacs.Sim.Tests
             { "doctrineMove pods-pavia #2", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
             { "fileBehindPikes pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
             { "fileBehindPikes pods-pavia #104", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "goToPlace orders-wokou #0", "load: snapshot: world.fighters[1].commandArm" },
-            { "goToPlace orders-wokou #1447", "load: snapshot: world.fighters[1].commandArm" },
+            { "goToPlace orders-wokou #1447", "load: snapshot: world.commands.red.places" },
             { "lineMove pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
             { "lineMove pods-pavia #2", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "obeyOrder orders-wokou #0", "load: snapshot: world.fighters[1].commandArm" },
-            { "obeyOrder orders-wokou #3585", "load: snapshot: world.fighters[1].commandArm" },
-            { "orderKeepsPlace orders-wokou #0", "load: snapshot: world.fighters[1].commandArm" },
-            { "orderKeepsPlace orders-wokou #1569", "load: snapshot: world.fighters[1].commandArm" },
-            { "orderedFocus orders-wokou #0", "load: snapshot: world.commands" },
-            { "orderedFocus orders-wokou #59", "load: snapshot: world.fighters[1].commandArm" },
-            { "placeFor orders-wokou #0", "load: snapshot: world.fighters[1].commandArm" },
-            { "placeFor orders-wokou #1447", "load: snapshot: world.fighters[1].commandArm" },
-            { "shootFromPlace orders-wokou #0", "load: snapshot: world.fighters[1].commandArm" },
+            { "obeyOrder orders-wokou #3585", "load: snapshot: world.commands.red.places" },
+            { "placeFor orders-wokou #1447", "load: snapshot: world.commands.red.places" },
         };
 
         private static string Sha256(string text)
@@ -179,8 +172,7 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// CommandFns.Orders.cs stops past orderFor at the order (world.commands' entries: AiStandInTests holds World's keys) and his record of it
-        /// (fighter.order); DoctrineFns.Move.cs reads the pod's `spot` and `retargetAt` as absent and stops where it writes them, and stops where
+        /// DoctrineFns.Move.cs reads the pod's `spot` and `retargetAt` as absent and stops where it writes them, and stops where
         /// it makes a volley fresh (rank null, no count: DoctrineVolley's doubles). Each assertion fails the day the census types the key.
         /// </summary>
         [Test]
@@ -188,13 +180,38 @@ namespace Hacs.Sim.Tests
         {
             HashSet<string> fighters = KeysOf(typeof(Fighter));
             Assert.That(fighters, Does.Contain("pod"), "Fighter no longer binds world.fighters[].pod: point this test at the type that does");
-            Assert.That(fighters, Does.Not.Contain("order"), "world.fighters[].order is now Fighter's: write orderedFocus and obeyOrder past orderFor (CommandFns.Orders.cs)");
             HashSet<string> pod = KeysOf(typeof(Pod));
             Assert.That(pod, Does.Contain("phase"), "Pod no longer binds fighter.pod.phase: point this test at the type that does");
             Assert.That(pod, Does.Not.Contain("spot"), "fighter.pod.spot is now Pod's: read and write it in DoctrineFns.Move.cs (PodSpotOf, SetPodKey)");
             Assert.That(pod, Does.Not.Contain("retargetAt"), "fighter.pod.retargetAt is now Pod's: read and write it in DoctrineFns.DoctrineFocus (PodRetargetAtOf, SetPodKey)");
             Assert.That(typeof(DoctrineVolley).GetField("Rank").FieldType, Is.EqualTo(typeof(double)),
                 "DoctrineVolley.rank can now hold null: make the volley fresh in DoctrineFns.DoctrineHoldsFire (doctrine.js:713)");
+        }
+
+        /// <summary>
+        /// CommandFns.Orders.cs reads an order's keys the census never saw as absent (FinalOf, OffsetOf, EngageOf, LeashOf, ShootWithinOf; an
+        /// arm's order over the shot or the horse) and throws at `places` (placeFor). Each assertion fails the day the census types the key.
+        /// </summary>
+        [Test]
+        public void TheOrderKeysTheCensusNeverSawAreStillOff()
+        {
+            foreach (Type type in new[] { typeof(Command), typeof(GroupCommandFoot) })
+            {
+                HashSet<string> keys = KeysOf(type);
+                Assert.That(keys, Does.Contain("kind"), type.Name + " no longer binds the order's kind: point this test at the type that does");
+                Assert.That(keys, Does.Not.Contain("final"), type.Name + ".final is now bound: read it in CommandFns.FinalOf (orderFor, inTheWay, obeyOrder)");
+                Assert.That(keys, Does.Not.Contain("offset"), type.Name + ".offset is now bound: read it in CommandFns.OffsetOf and write marchPlace (command.js:815)");
+                Assert.That(keys, Does.Not.Contain("base"), type.Name + ".base is now bound: write orderFor's `joined` and marchPlace (command.js:957, :818)");
+                Assert.That(keys, Does.Not.Contain("anchor"), type.Name + ".anchor is now bound: write marchPlace (command.js:816) and keepOrders' anchor");
+                Assert.That(keys, Does.Not.Contain("places"), type.Name + ".places is now bound: read it in CommandFns.PlaceFor (command.js:1116-1120)");
+                Assert.That(keys, Does.Not.Contain("engage"), type.Name + ".engage is now bound: read it in CommandFns.EngageOf (obeyOrder)");
+                Assert.That(keys, Does.Not.Contain("leash"), type.Name + ".leash is now bound: read it in CommandFns.LeashOf (obeyOrder)");
+                Assert.That(keys, Does.Not.Contain("shootWithin"), type.Name + ".shootWithin is now bound: read it in CommandFns.ShootWithinOf (obeyOrder)");
+            }
+            HashSet<string> arms = KeysOf(typeof(GroupCommand));
+            Assert.That(arms, Does.Contain("foot"), "GroupCommand no longer binds the foot's order: point this test at the type that does");
+            Assert.That(arms, Does.Not.Contain("shot"), "GroupCommand.shot is now bound: read it in CommandFns.CommandOf");
+            Assert.That(arms, Does.Not.Contain("horse"), "GroupCommand.horse is now bound: read it in CommandFns.CommandOf");
         }
 
         // ---- the call ---------------------------------------------------------------------------------------------------------------------------
@@ -205,8 +222,8 @@ namespace Hacs.Sim.Tests
             {
                 case "orderedFocus": return CommandFns.OrderedFocus(D, world, Man(world, a[1]), ManOrNull(world, a[2]));
                 case "obeyOrder": return CommandFns.ObeyOrder(D, world, Man(world, a[1]), ManOrNull(world, a[2]), Style(a[3]), Num(a[4]));
-                case "orderKeepsPlace": return CommandFns.OrderKeepsPlace(world, Man(world, a[1]));
-                case "placeFor": throw new NotPortedException("command.js:1114 placeFor (not written: its argument is the order, which no census type holds)");
+                case "orderKeepsPlace": return CommandFns.OrderKeepsPlace(D, world, Man(world, a[1]));
+                case "placeFor": return CommandFns.PlaceFor(D, world, Given(a[1]), Man(world, a[2]));
                 case "goToPlace": CommandFns.GoToPlace(D, Man(world, a[0]), Vector(a[1]), ManOrNull(world, a[2])); return Undefined;
                 case "shootFromPlace":
                     CommandFns.ShootFromPlace(D, world, Man(world, a[1]), Man(world, a[2]), Style(a[3]), a.Count > 4 && !IsUndefined(a[4]) ? Num(a[4]) : double.PositiveInfinity);
@@ -257,6 +274,31 @@ namespace Hacs.Sim.Tests
             return vector;
         }
 
+        /// <summary>
+        /// The order placeFor is given, as the golden copies it (`{plain: {o: [[key, value]...]}}`, world.commands' entry): the census's seven
+        /// keys; any other is a key no census type holds.
+        /// </summary>
+        private static OrderGiven Given(DataNode node)
+        {
+            var given = new OrderGiven();
+            foreach (DataNode pair in node["plain"]["o"].Items)
+            {
+                DataNode value = pair[1];
+                switch (pair[0].Text())
+                {
+                    case "kind": given.Kind = value.Text(); break;
+                    case "by": given.By = Num(value); break;
+                    case "at": given.At = Vector(value); break;
+                    case "dir": given.Dir = Vector(value); break;
+                    case "since": given.Since = Num(value); break;
+                    case "serial": given.Serial = Num(value); break;
+                    case "group": given.Group = value.Text(); break;
+                    default: throw new NotPortedException("ai-orders golden: the order holds " + pair[0].Text() + ", a key the census never saw");
+                }
+            }
+            return given;
+        }
+
         /// <summary>A STYLES entry by its tag `{style: key}`.</summary>
         private static StyleSpec Style(DataNode node)
         {
@@ -297,6 +339,16 @@ namespace Hacs.Sim.Tests
             if (want.IsObject && want.Has("f"))
             {
                 if (!(have is Fighter man) || man.Id != want["f"].Int()) differences.Add(path + ": man " + want["f"].Int() + ", not " + (have is Fighter other ? "man " + other.Id : have ?? "null"));
+                return;
+            }
+            if (want.IsArray)
+            {
+                if (!(have is double[] numbers) || numbers.Length != want.Count)
+                {
+                    differences.Add(path + ": an array of " + want.Count + ", not " + (have ?? "null"));
+                    return;
+                }
+                for (int i = 0; i < numbers.Length; i++) Match(want[i], numbers[i], path + "[" + i + "]", differences);
                 return;
             }
             differences.Add(path + ": a result this test does not read (" + want + ")");

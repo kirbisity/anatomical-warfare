@@ -1,8 +1,9 @@
-// src/command.js's and doctrine.js's steps of the think's preamble and of keepPlace (slice C8b6, A10): keepOrders (command.js:974), orderKeepsPlace
-// (:1108) over orderFor (:941), keepDoctrine (doctrine.js:187), doctrineKeepsPlace (:904) over podNow (:170). Line for line in the source's order.
+// src/command.js's and doctrine.js's steps of the think's preamble and of keepPlace (slice C8b6, A10): keepOrders (command.js:974),
+// keepDoctrine (doctrine.js:187), doctrineKeepsPlace (:904) over podNow (:170). Line for line in the source's order. orderFor (:941) and
+// orderKeepsPlace (:1108) are B5's (CommandFns.Orders.cs).
 // The orders live in world.commands and world.groupCommands, the census' fields since A6 (F5; CommandFns.CommandsOf and GroupCommandsOf):
-// with none standing nothing lapses, marches or is obeyed, and orderFor finds none; a world holding an order throws NotPorted at keepOrders
-// (command.js's orders, needs/c8b6.md). What only a side with orders or a doctrine of pods reaches throws NotPorted naming what it waits on:
+// with none standing nothing lapses or marches; a world holding an order throws NotPorted at keepOrders (its lapse and march, marchOn,
+// needs/c8b6.md). What only a side with orders or a doctrine of pods reaches throws NotPorted naming what it waits on:
 // a man played at the first keepOrders (canCommand,
 // hasShot: command.js, no lane ports them yet), a side of pods at keepDoctrine (worthOf: armycost.js kitLevel, C9a; podOf is B5's, DoctrineFns.Ride.cs).
 using System.Collections.Generic;
@@ -21,17 +22,6 @@ namespace Hacs.Sim.AI
         {
             if (world.GroupCommands == null) return false;
             foreach (KeyValuePair<string, GroupCommand> arms in world.GroupCommands) if (arms.Value?.Foot != null) return true; // js-for-of (Object.values: a copy, read only)
-            return false;
-        }
-
-        /// <summary>
-        /// command.js:941 orderFor: the order this man is to obey now, or null. commandOf (command.js:963) reads world.groupCommands and
-        /// world.commands: with no order standing, null, and his record of it (fighter.order) is never made; an order standing is not ported.
-        /// </summary>
-        internal static bool OrderFor(World world, Fighter fighter)
-        {
-            if (GroupCommandsOf(world) || CommandsOf(world))
-                throw new NotPortedException("command.js:941 orderFor: an order in world.commands or world.groupCommands (commandOf, hearsOrders, fighter.order; needs/c8b6.md)");
             return false;
         }
 
@@ -64,19 +54,20 @@ namespace Hacs.Sim.AI
             {
                 Formation formation = world.Formations != null && world.Formations.TryGetValue(sides[s], out Formation found) ? found : null;
                 if (formation == null) continue;
-                // (The order over the foot, or the side's: none.)
+                // (The order over the foot, or the side's: none, so no anchor; orderFor still asks his arm where the side has arms: groupOf.)
                 for (int i = 0; i < formation.Members.Length; i++)
                 {
                     Fighter fighter = world.Fighters[(int)formation.Members[i]];
-                    if (!OrderFor(world, fighter)) continue;
+                    if (OrderFor(d, world, fighter) == null || fighter.Order.Ranks) continue;
+                    fighter.InFront = true;
+                    fighter.JsSet("inFront");
+                    fighter.ShieldPose = null;
+                    fighter.JsSet("shieldPose");
                 }
             }
         }
 
-        // ---- command.js:1108 orderKeepsPlace ------------------------------------------------------------------------------------------
-
-        /// <summary>command.js:1108 orderKeepsPlace: whether the order, not his place in the ranks or his standard, decides where he stands (no order: no).</summary>
-        public static bool OrderKeepsPlace(World world, Fighter fighter) => OrderFor(world, fighter);
+        // (command.js:941 orderFor and :1108 orderKeepsPlace: CommandFns.Orders.cs, B5's.)
     }
 
     public static partial class DoctrineFns
