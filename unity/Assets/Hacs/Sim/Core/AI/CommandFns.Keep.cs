@@ -20,7 +20,7 @@ namespace Hacs.Sim.AI
         internal static bool GroupCommandsOf(World world)
         {
             if (world.GroupCommands == null) return false;
-            foreach (KeyValuePair<string, GroupCommand> arms in world.GroupCommands) if (arms.Value?.Foot != null) return true;
+            foreach (KeyValuePair<string, GroupCommand> arms in world.GroupCommands) if (arms.Value?.Foot != null) return true; // js-for-of (Object.values: a copy, read only)
             return false;
         }
 

@@ -93,7 +93,7 @@
    "ported": true,
    "cs": "IntentFns.CrawlingAway",
    "signatures": [
-    "IntentFns.CrawlingAway(Fighter fighter) [Physics/Intent.Poses.cs:405]"
+    "IntentFns.CrawlingAway(Fighter fighter) [Physics/Intent.Poses.cs:387]"
    ],
    "calls": 2,
    "passed": 0,
@@ -289,7 +289,7 @@
    "ported": true,
    "cs": "AiFns.BattleField",
    "signatures": [
-    "AiFns.BattleField(AiData d, World world, Fighter fighter) [AI/AiFns.Think.cs:111]"
+    "AiFns.BattleField(AiData d, World world, Fighter fighter) [AI/AiFns.Think.cs:112]"
    ],
    "calls": 1,
    "passed": 0,
@@ -570,7 +570,7 @@
    "ported": true,
    "cs": "AiFns.HorseFailing",
    "signatures": [
-    "AiFns.HorseFailing(AiData d, Tables t, Horse horse) [AI/AiFns.Think.cs:102]"
+    "AiFns.HorseFailing(AiData d, Tables t, Horse horse) [AI/AiFns.Think.cs:103]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1110,7 +1110,7 @@
    "ported": true,
    "cs": "AiFns.InSight",
    "signatures": [
-    "AiFns.InSight(Tables t, Fighter fighter, Fighter other) [AI/AiFns.Think.cs:125]"
+    "AiFns.InSight(Tables t, Fighter fighter, Fighter other) [AI/AiFns.Think.cs:126]"
    ],
    "calls": 2,
    "passed": 0,
@@ -1362,7 +1362,7 @@
    "ported": true,
    "cs": "IntentFns.Hostile",
    "signatures": [
-    "IntentFns.Hostile(Fighter first, Fighter second) [Physics/Intent.Poses.cs:412]"
+    "IntentFns.Hostile(Fighter first, Fighter second) [Physics/Intent.Poses.cs:394]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1906,7 +1906,7 @@
    "ported": true,
    "cs": "IntentFns.LimbGone",
    "signatures": [
-    "IntentFns.LimbGone(World world, Fighter fighter, string limb) [Physics/Intent.Poses.cs:436]"
+    "IntentFns.LimbGone(World world, Fighter fighter, string limb) [Physics/Intent.Poses.cs:418]"
    ],
    "calls": 1,
    "passed": 0,
