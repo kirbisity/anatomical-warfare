@@ -1886,6 +1886,7 @@ namespace Hacs.Sim.Body
         [Js("bodyStyle", Optional = true)] public readonly string BodyStyle;
         [Js("skinColor", Optional = true)] public readonly string SkinColor;
         [Js("hairDealt", Optional = true)] public readonly bool? HairDealt;
+        [Js("hairNatural", Optional = true)] public readonly string HairNatural;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private BodyLook() { }
@@ -1911,6 +1912,7 @@ namespace Hacs.Sim.Body
                     case "bodyStyle": BodyStyle = v.IsNull ? null : v.Text(); break;
                     case "skinColor": SkinColor = v.IsNull ? null : v.Text(); break;
                     case "hairDealt": HairDealt = v.IsNull ? (bool?)null : v.Bool(); break;
+                    case "hairNatural": HairNatural = v.IsNull ? null : v.Text(); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
                 }
                 keys[i++] = m.Key;
@@ -1934,6 +1936,7 @@ namespace Hacs.Sim.Body
             BodyStyle = b.Has("bodyStyle") ? b.BodyStyle : a.BodyStyle;
             SkinColor = b.Has("skinColor") ? b.SkinColor : a.SkinColor;
             HairDealt = b.Has("hairDealt") ? b.HairDealt : a.HairDealt;
+            HairNatural = b.Has("hairNatural") ? b.HairNatural : a.HairNatural;
         }
 
         /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
@@ -1971,6 +1974,7 @@ namespace Hacs.Sim.Body
             BodyStyle = a.BodyStyle;
             SkinColor = a.SkinColor;
             HairDealt = a.HairDealt;
+            HairNatural = a.HairNatural;
             for (int i = 0; i < changes.Length; i++)
             {
                 object v = changes[i].Value;
@@ -1989,6 +1993,7 @@ namespace Hacs.Sim.Body
                     case "bodyStyle": BodyStyle = u ? default : (string)v; break;
                     case "skinColor": SkinColor = u ? default : (string)v; break;
                     case "hairDealt": HairDealt = u ? default : (bool?)v; break;
+                    case "hairNatural": HairNatural = u ? default : (string)v; break;
                 }
             }
         }
@@ -2009,6 +2014,7 @@ namespace Hacs.Sim.Body
                 case "bodyStyle":
                 case "skinColor":
                 case "hairDealt":
+                case "hairNatural":
                     return true;
                 default: return false;
             }
@@ -2030,6 +2036,7 @@ namespace Hacs.Sim.Body
                 case "bodyStyle": return BodyStyle;
                 case "skinColor": return SkinColor;
                 case "hairDealt": return HairDealt;
+                case "hairNatural": return HairNatural;
                 default: return null;
             }
         }
