@@ -18,6 +18,9 @@ namespace Hacs.Sim.AI
 {
     public static partial class AiFns
     {
+        // Math.SQRT2 (gunfight's walk field margin, ai.js:4297).
+        private const double Sqrt2 = 1.4142135623730951;
+
         // ---- ai.js:4120 switchArms ---------------------------------------------------------------------------------------------------------
 
         /// <summary>
@@ -59,7 +62,7 @@ namespace Hacs.Sim.AI
             fighter.JsSetUndefined("aimAt");
             fighter.Reloading = false;
             fighter.JsSet("reloading");
-            return StyleAt(world.Tables, fighter.Style) ?? world.Tables.Moves.Styles["mix"];
+            return StyleOrMix(world.Tables, fighter.Style);
         }
 
         // ---- ai.js:4150 shotFouled ---------------------------------------------------------------------------------------------------------
@@ -243,7 +246,7 @@ namespace Hacs.Sim.AI
                         string corner = corners[c];
                         if (corner == fighter.Corner || corner == "grey") continue;
                         WalkNearest walk = WalkFieldFns.NearestWalk(world, corner, me[0], me[1]);
-                        if (walk != null && walk.Walk - WalkFieldSpec.Cell * Math.Sqrt(2) - WalkFieldSpec.Sprint * walk.Age > N(gun.ReloadSafe)) continue;
+                        if (walk != null && walk.Walk - WalkFieldSpec.Cell * Sqrt2 - WalkFieldSpec.Sprint * walk.Age > N(gun.ReloadSafe)) continue;
                         clear = false;
                         break;
                     }

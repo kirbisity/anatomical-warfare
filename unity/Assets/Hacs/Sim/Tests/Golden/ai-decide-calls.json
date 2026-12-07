@@ -160,7 +160,7 @@
    "ported": true,
    "cs": "AiFns.TimedBeat",
    "signatures": [
-    "AiFns.TimedBeat(World world, Fighter fighter) [AI/AiFns.World.cs:730]"
+    "AiFns.TimedBeat(World world, Fighter fighter) [AI/AiFns.World.cs:737]"
    ],
    "calls": 1,
    "passed": 0,
@@ -453,7 +453,7 @@
    "ported": true,
    "cs": "AiFns.LaneFouled",
    "signatures": [
-    "AiFns.LaneFouled(AiData d, World world, Fighter fighter, Fighter opponent) [AI/AiFns.Ranged.cs:113]"
+    "AiFns.LaneFouled(AiData d, World world, Fighter fighter, Fighter opponent) [AI/AiFns.Ranged.cs:116]"
    ],
    "calls": 0,
    "passed": 1,
@@ -498,7 +498,7 @@
    "ported": true,
    "cs": "AiFns.PushCost",
    "signatures": [
-    "AiFns.PushCost(Tables t, Fighter fighter, double metres) [AI/AiFns.World.cs:719]"
+    "AiFns.PushCost(Tables t, Fighter fighter, double metres) [AI/AiFns.World.cs:726]"
    ],
    "calls": 1,
    "passed": 0,
@@ -634,7 +634,7 @@
    "ported": true,
    "cs": "AiFns.Gunfight",
    "signatures": [
-    "AiFns.Gunfight(AiData d, World world, Fighter fighter, Fighter opponent, double distance, StyleRanged gun, double dt) [AI/AiFns.Ranged.cs:221]"
+    "AiFns.Gunfight(AiData d, World world, Fighter fighter, Fighter opponent, double distance, StyleRanged gun, double dt) [AI/AiFns.Ranged.cs:224]"
    ],
    "calls": 1,
    "passed": 2,
@@ -775,7 +775,7 @@
    "ported": true,
    "cs": "AiFns.CastAside",
    "signatures": [
-    "AiFns.CastAside(AiData d, World world, Fighter fighter, StyleSpec style) [AI/AiFns.Ranged.cs:52]"
+    "AiFns.CastAside(AiData d, World world, Fighter fighter, StyleSpec style) [AI/AiFns.Ranged.cs:55]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1077,7 +1077,7 @@
    "ported": true,
    "cs": "AiFns.SwitchArms",
    "signatures": [
-    "AiFns.SwitchArms(AiData d, World world, Fighter fighter, StyleSpec style, double distance) [AI/AiFns.Ranged.cs:27]"
+    "AiFns.SwitchArms(AiData d, World world, Fighter fighter, StyleSpec style, double distance) [AI/AiFns.Ranged.cs:30]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1519,7 +1519,7 @@
    "ported": true,
    "cs": "AiFns.BreakOff",
    "signatures": [
-    "AiFns.BreakOff(AiData d, Fighter fighter, Punch incoming) [AI/AiFns.World.cs:746]"
+    "AiFns.BreakOff(AiData d, Fighter fighter, Punch incoming) [AI/AiFns.World.cs:753]"
    ],
    "calls": 1,
    "passed": 0,
