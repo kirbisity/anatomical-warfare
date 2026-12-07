@@ -64,6 +64,7 @@ namespace Hacs.Sim.Physics
             world.Engine.Physics.StepStamp += 1;
             MeasureNearestFoes(world);
             world.Steps = (world.Steps ?? 0) + 1;
+            world.JsSet("steps");
         }
 
         /// <summary>

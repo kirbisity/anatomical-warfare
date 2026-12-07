@@ -26,7 +26,15 @@ namespace Hacs.Sim.Physics
         public static OrderedSet<string> BrushTouchesOf(World world) => world.BrushTouches;
 
         /// <summary>touchesOf (:69): `world.brushTouches ??= new Set()`.</summary>
-        private static OrderedSet<string> TouchesOf(World world) => world.BrushTouches ??= new OrderedSet<string>();
+        private static OrderedSet<string> TouchesOf(World world)
+        {
+            if (world.BrushTouches == null)
+            {
+                world.BrushTouches = new OrderedSet<string>();
+                world.JsSet("brushTouches");
+            }
+            return world.BrushTouches;
+        }
 
         /// <summary>`fighter.caught` (null where falsy).</summary>
         public static BrushHold CaughtOf(Fighter fighter) => fighter.Caught;

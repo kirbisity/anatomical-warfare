@@ -131,6 +131,32 @@ namespace Hacs.Sim.Physics
             };
         }
 
+        /// <summary>
+        /// Not the source's (a JS world is never loaded), as WalkFieldFns.SeedLoaded: a loaded world's ladders put back on the wall each stands
+        /// against. createLadders (:240, :251) gives a ladder, and its gap's piece, the wall's own `u` array (ladderStance's
+        /// `const u = wall?.u ?? [0, 1]`), and the works are a memo's (fieldworks.js:192 compiledWorks), not the world's: a record made before
+        /// the works' walls are in the world (worksState.closedWalls, wallsOf :307) cannot hold that sharing, and the works compiled afresh for
+        /// the loaded world would have arrays of their own. So each ladder's wall, found as createLadders finds it, takes the ladder's `u` where
+        /// the two are the same numbers. For the load, before the step; seeding twice is seeding once.
+        /// </summary>
+        public static void SeedLoaded(World world)
+        {
+            if (world.SiegeLadders == null) return;
+            GridWorks works = FieldWorks.WorksOf(world.Memo, world.Arena);
+            List<WorksLadder> ladders = works == null ? null : WorksLaddersOf(works);
+            if (ladders == null) return;
+            for (int index = 0; index < ladders.Count && index < world.SiegeLadders.Count; index++)
+            {
+                SiegeLadder ladder = world.SiegeLadders[index];
+                Wall wall = LadderStanceOf(works, ladders[index]).Wall;
+                if (wall?.U == null || ladder?.U == null || ReferenceEquals(wall.U, ladder.U)) continue;
+                if (wall.U.Length != ladder.U.Length) continue;
+                bool same = true;
+                for (int k = 0; k < wall.U.Length; k++) same &= BitConverter.DoubleToInt64Bits(wall.U[k]) == BitConverter.DoubleToInt64Bits(ladder.U[k]);
+                if (same) wall.U = ladder.U;
+            }
+        }
+
         /// <summary>createLadders (:238): the ladders of an arena's works as things in this world (null for works without ladders).</summary>
         public static List<SiegeLadder> CreateLadders(World world, Arena arena)
         {

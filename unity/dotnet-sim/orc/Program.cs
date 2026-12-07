@@ -4,6 +4,8 @@
 //   dotnet run -c Release --project unity/dotnet-sim/orc -- --corpus <dir> [--table <md>] [--json <file>] [--no-walk] [--fight <name>]
 //   dotnet run -c Release --project unity/dotnet-sim/orc -- --think --corpus <dir> [--table <md>] [--fight <name>]   the think between ORC's
 //   records (Sim/Tests/Orc/ThinkParity.cs; the records chosen by unity/Tools~/golden/ai-thinkparity.mjs)
+//   dotnet run -c Release --project unity/dotnet-sim/orc -- --chain --corpus <dir> [--table <md>] [--fight <name>]   a fight thought and stepped
+//   in C# from its first record, compared at every recorded step (Sim/Tests/Orc/OrcChain.cs)
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -32,6 +34,8 @@ namespace Hacs.Sim.Tests.Orc
             string only = Argument(args, "--fight");
             // (C8b part 3's hook: the think between ORC's think.json and 000-before-begin.json records, Sim/Tests/Orc/ThinkParity.cs)
             if (Array.IndexOf(args, "--think") >= 0) return ThinkParityRunner.Main(args, Tables.Load(name => SimFiles.Read("Data", name)), corpus, only, Argument(args, "--table"));
+            // (W1 round 2: a fight chained from its first record, Sim/Tests/Orc/OrcChain.cs)
+            if (Array.IndexOf(args, "--chain") >= 0) return OrcChainRunner.Main(Tables.Load(name => SimFiles.Read("Data", name)), corpus, only, Argument(args, "--table"));
             var options = new OrcOptions { Walk = Array.IndexOf(args, "--no-walk") < 0 };
             Tables tables = Tables.Load(name => SimFiles.Read("Data", name));
             var runner = new OrcRunner(tables, options);

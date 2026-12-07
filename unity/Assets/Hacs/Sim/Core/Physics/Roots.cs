@@ -41,9 +41,12 @@ namespace Hacs.Sim.Physics
                 if (TableDuelFns.TableOn(world) && world.Tables.Config.TableDuel.PoseBeat && fighter.Detail == FighterDetails.Proxy && fighter.Mount == null)
                 {
                     fighter.PoseOwed = owed;
+                    fighter.JsSet("poseOwed");
                     if (!RootsFeetPlaceholders.ProxyBeat(world, fighter)) continue;
                 }
+                // (His first step's write is a new key, before chooseDetail's poseFar, physics.js:5119.)
                 fighter.PoseOwed = 0;
+                fighter.JsSet("poseOwed");
                 Timers.UpdateTimers(world, fighter, owed);
                 // A pose (a proxy) is worked out on its own beat, every WORLD.tiers.proxyEvery steps, for that long.
                 if (fighter.Detail == FighterDetails.Proxy && !RootsFeetPlaceholders.ProxyBeat(world, fighter)) continue;

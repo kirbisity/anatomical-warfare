@@ -166,7 +166,11 @@ namespace Hacs.Sim.Physics
                 if (state.ContactGrid == null) state.ContactGrid = Timers.NewFloorGrid();
                 FloorGrid grid = Timers.FillGrid(state.ContactGrid, fighters, cfg.ContactRange + cfg.ContactMargin);
                 // (Its lists kept and refilled: footDown reads them, the step after, as they were left.)
-                if (world.ContactCache == null) world.ContactCache = new ContactCache { Time = world.Time, Count = count, Near = new List<List<double>>() };
+                if (world.ContactCache == null)
+                {
+                    world.ContactCache = new ContactCache { Time = world.Time, Count = count, Near = new List<List<double>>() };
+                    world.JsSet("contactCache");
+                }
                 ContactCache cache = world.ContactCache;
                 cache.Time = world.Time;
                 cache.Count = count;
