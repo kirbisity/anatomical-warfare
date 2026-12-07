@@ -307,7 +307,6 @@ namespace Hacs.Sim.Tests
             ["throwable"] = "outfits.js:4516 (`!== undefined`) through IOutfitInputs.Throwable: BodyInputs.Seams.cs reads undefined (the kit's)",
             ["endlessAmmo"] = "outfits.js:4531 through IOutfitInputs.EndlessAmmo: BodyInputs.Seams.cs reads false",
             ["gloves"] = "outfits.js:4544 (`!== undefined`) through IOutfitInputs.Gloves: BodyInputs.Seams.cs reads undefined (the kit's)",
-            ["pod"] = "kept by the spread (roster.js's order warriors); no reader in body.js or pose.js: take it off the warriors' `dropped` (body.mjs HELD)",
             ["facialHair"] = "kept by the spread (roster.js kirbis, beside look.facialHair); no reader in body.js or pose.js: take it off the warriors' `dropped`",
             ["helmetOffOnDeath"] = "kept by the spread (a level boss's, levelmode/presets.js); no reader in body.js or pose.js",
             ["relentless"] = "kept by the spread (a level boss's, ai.js AI.relentless); no reader in body.js or pose.js",
@@ -336,6 +335,44 @@ namespace Hacs.Sim.Tests
         {
             foreach (KeyValuePair<string, string> gap in LackedKeys) // js-for-of
                 Assert.That(Holds(gap.Key), Is.False, "BodyInputs now has `" + gap.Key + "`: wire it (" + gap.Value + "), then take it off LackedKeys");
+        }
+
+        /// <summary>
+        /// The keys BodyInputs (or its look: "look.&lt;key&gt;") carries that no C# code reads yet: the source reads each where the port has not
+        /// reached, or through a seam that answers as if the key were absent. Each with what reads it and the lane that takes it off this list
+        /// when it wires the reader (REVIEW-2 3.1, condition 2: a key leaves LackedKeys with its note). body.js keeps each through its spread,
+        /// and so does the C#: a world's record holds it.
+        /// </summary>
+        private static readonly Dictionary<string, string> CarriedUnread = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["pod"] = "doctrine.js:136-145 podOf and doctrineOfInputs (`inputs.pod`: cast.js:1149 ORDER_PODS, roster.js:301-306 the order's warriors); "
+                + "DoctrineFns.World.cs:124 InputsPodOf reads false (doctrineOfInputs), podOf unported. The AI lane (C8b, doctrine) wires it",
+        };
+
+        /// <summary>Whether BodyInputs, or for "look.&lt;key&gt;" its BodyLook, has a field for this key (gen-body's census of the inputs).</summary>
+        private static bool Carries(string key)
+        {
+            if (!key.StartsWith("look.", StringComparison.Ordinal)) return Holds(key);
+            try
+            {
+                BodyLook.JsLiteral((key.Substring(5), JsValue.Undefined));
+                return true;
+            }
+            catch (ArgumentException)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>Each carried-and-unread key is carried, and on one list only: its reader's lane takes it off when it wires the reader.</summary>
+        [Test]
+        public void TheCarriedKeysAreCarriedUntilTheirReadersAreWired()
+        {
+            foreach (KeyValuePair<string, string> entry in CarriedUnread) // js-for-of
+            {
+                Assert.That(Carries(entry.Key), Is.True, "`" + entry.Key + "` is listed as carried and unread (" + entry.Value + "), but gen-body no longer declares it");
+                Assert.That(LackedKeys.ContainsKey(entry.Key), Is.False, "`" + entry.Key + "` is on both lists");
+            }
         }
     }
 }
