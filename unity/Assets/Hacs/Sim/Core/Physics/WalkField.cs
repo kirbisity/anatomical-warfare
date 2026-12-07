@@ -5,7 +5,7 @@
 // works' own or one wallsOf built from them), seeded from a loaded world by SeedLoaded (not the source's: a JS world is never loaded);
 // the heap (:194-221) is scratch, EngineState.WalkHeap (per world). A grid's `steps` is
 // a Float32Array ([F32]): a step's cost is stored rounded to single precision, and read back widened (the first ask returns the double, as the
-// source's does). Calls into other slices' code are placeholders that throw (inFight: C7.3b).
+// source's does). inFight is C7.3b's (IntentFns.InFight, since A8a).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -305,8 +305,8 @@ namespace Hacs.Sim.Physics
         /// <summary>walkSource (:244): who a side's field is spread from: every man of it still in the fight and in sight.</summary>
         private static bool WalkSource(Fighter fighter, string corner) => fighter.Corner == corner && InFight(fighter) && fighter.Hidden != true;
 
-        /// <summary>physics.js:3982 inFight (C7.3b's).</summary>
-        private static bool InFight(Fighter fighter) => throw new NotPortedException("physics.js:3982 inFight (C7.3b)");
+        /// <summary>physics.js:3982 inFight (C7.3b's IntentFns.InFight, since A8a).</summary>
+        private static bool InFight(Fighter fighter) => IntentFns.InFight(fighter);
 
         /// <summary>spreadWalkField's `reach(node, walk, from)`.</summary>
         private static void Reach(WalkHeap heap, WalkField field, double node, double walk, double from)

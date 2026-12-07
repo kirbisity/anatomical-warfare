@@ -1,7 +1,7 @@
 // ORC's command line: every recorded step of a corpus (unity/Tools~/live/orc.mjs --corpus) run in C# and diffed against the JS (OrcRunner),
 // the report written as TABLE.md and results.json.
 //
-//   dotnet run -c Release --project unity/dotnet-sim/orc -- --corpus <dir> [--table <md>] [--json <file>] [--strict] [--no-walk] [--fight <name>]
+//   dotnet run -c Release --project unity/dotnet-sim/orc -- --corpus <dir> [--table <md>] [--json <file>] [--no-walk] [--fight <name>]
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -23,12 +23,12 @@ namespace Hacs.Sim.Tests.Orc
             string corpus = Argument(args, "--corpus");
             if (corpus == null)
             {
-                Console.Error.WriteLine("orc: --corpus <dir> [--table <md>] [--json <file>] [--strict] [--no-walk] [--fight <name>]");
+                Console.Error.WriteLine("orc: --corpus <dir> [--table <md>] [--json <file>] [--no-walk] [--fight <name>]");
                 return 2;
             }
             corpus = Path.GetFullPath(corpus);
             string only = Argument(args, "--fight");
-            var options = new OrcOptions { Strict = Array.IndexOf(args, "--strict") >= 0, Walk = Array.IndexOf(args, "--no-walk") < 0 };
+            var options = new OrcOptions { Walk = Array.IndexOf(args, "--no-walk") < 0 };
             Tables tables = Tables.Load(name => SimFiles.Read("Data", name));
             var runner = new OrcRunner(tables, options);
             var results = new List<OrcStepResult>();

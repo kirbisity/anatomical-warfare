@@ -72,7 +72,7 @@ namespace Hacs.Sim.Physics
             int limb = ArmourWearFns.Particle(t, spec.Limb);
             double mass;
             double speed;
-            string block = WoundsPending.BlockFor(defender);
+            string block = WoundsPending.BlockFor(world, defender);
             if (blade != null && blade.Held)
             {
                 if (spec.Couched != null && attacker.Mount != null) return 1;
@@ -101,7 +101,7 @@ namespace Hacs.Sim.Physics
             {
                 Weapon weapon = defender.Weapon;
                 double against = Weapons.EffectiveMassAt(t, world.Memo.Weapons, weapon.Spec, LimbKg(mine, weapon.Main + "Arm") * 0.6, N(weapon.Spec.Length) * 0.5, ArmLength(defender));
-                if (WoundsPending.BeatenThrough(mass, against) > 0) return 1;
+                if (WoundsPending.BeatenThrough(world, mass, against) > 0) return 1;
                 double bladeImpulse = ((mass * against) / (mass + against)) * speed * (1 + t.Weapons.Blades.ClashRestitution);
                 double[] at = V3.Add(RootsFeetPlaceholders.Point(defender.X, P.Neck), V3.Scale(Yaw.Rotate(new double[] { 1, 0, 0 }, defender.Yaw), cfg.GuardCover.Out * N(mine.HeightM) + mine.Segments["trunk"].SkinRadius));
                 return Contacts.ParryGives(world, defender, weapon, bladeImpulse, at, against);
@@ -321,11 +321,11 @@ namespace Hacs.Sim.Physics
         /// <summary>physics.js:11815 legCapacity(): leg damage (summed m/s) that makes a leg give way.</summary>
         public static double LegCapacity(Tables t) => t.Config.World.LegCapacity * t.Body.Body.Toughness;
 
-        /// <summary>physics.js:11820 legShare(fighter): how far gone his legs are, 0..1.</summary>
-        public static double LegShare(Tables t, Fighter fighter)
+        /// <summary>physics.js:11820 legShare(fighter): how far gone his legs are, 0..1. (`world` for its tables: legBroken reads LEG_CUTS.)</summary>
+        public static double LegShare(World world, Fighter fighter)
         {
-            if (WoundsPending.LegBroken(fighter)) return 1;
-            return Js.Min(1, Js.Max(fighter.LegDamage.L, fighter.LegDamage.R) / LegCapacity(t));
+            if (WoundsPending.LegBroken(world, fighter)) return 1;
+            return Js.Min(1, Js.Max(fighter.LegDamage.L, fighter.LegDamage.R) / LegCapacity(world.Tables));
         }
 
         /// <summary>physics.js:11826 collapseAt(): share of blood lost that collapses a man.</summary>

@@ -52,8 +52,8 @@ namespace Hacs.Sim.Physics
         /// <summary>toLocal(fighter, world) (physics.js:2820, C7.1): a world point in his stance frame.</summary>
         public static double[] ToLocal(Fighter fighter, double[] at) => Fighters.ToLocal(fighter, at);
 
-        /// <summary>hostile(first, second) (physics.js:3991, C7.3b): of different corners, neither grey.</summary>
-        public static bool Hostile(Fighter first, Fighter second) => first.Corner != second.Corner && first.Corner != "grey" && second.Corner != "grey";
+        /// <summary>hostile(first, second) (physics.js:3991, C7.3b's IntentFns.Hostile since A8a): of different corners, neither grey.</summary>
+        public static bool Hostile(Fighter first, Fighter second) => IntentFns.Hostile(first, second);
 
         // ---- Reads of fields the census once lacked (E4a typed them), truthy as JS reads them ----
 
@@ -109,20 +109,22 @@ namespace Hacs.Sim.Physics
         public static Fighter OpponentFor(World world, Fighter fighter) => No<Fighter>("physics.js:2828 opponentFor (C7.1)");
         public static double[] AimPoint(Fighter fighter, string at) => No<double[]>("physics.js:2856 aimPoint (C7.1)");
 
-        // ---- physics.js, C7.3b intent ----
+        // ---- physics.js, C7.3b intent (IntentFns, Arts, SetPoint, Deflect since A8a; `world` only for its tables where the source has none) ----
 
-        public static void UpdateIntent(World world, Fighter fighter, double dt) => No("physics.js:3350 updateIntent (C7.3b)");
-        public static bool OnKnees(Fighter fighter) => No<bool>("physics.js:3861 onKnees (C7.3b; fighter.kneel never seen by the census)");
-        public static void StartCrawl(World world, Fighter fighter, string effect) => No("physics.js:3959 startCrawl (C7.3b)");
-        public static bool LegBroken(Fighter fighter) => No<bool>("physics.js:3996 legBroken (C7.3b)");
-        public static bool ProxyBeat(World world, Fighter fighter) => No<bool>("physics.js:6141 proxyBeat (C7.3b)");
-        public static double ProxyEveryOf(Fighter fighter) => No<double>("physics.js:6149 proxyEveryOf (C7.3b)");
-        public static void StepBrace(Fighter fighter, double dt) => No("physics/setpoint.js:98 stepBrace (C7.3b)");
-        public static double BraceTurn(Fighter fighter, double change) => No<double>("physics/setpoint.js:128 braceTurn (C7.3b)");
-        public static double ArtTurn(Punch punch) => No<double>("physics/arts.js:105 artTurn (C7.3b)");
-        public static double? RangeDrive(Punch punch) => No<double?>("physics/arts.js:81 rangeDrive (C7.3b)");
-        public static double? RetreatDrive(Punch punch) => No<double?>("physics/arts.js:116 retreatDrive (C7.3b)");
-        public static void NoteGuard(World world, Fighter fighter) => No("physics/deflect.js:29 noteGuard (C7.3b)");
+        public static void UpdateIntent(World world, Fighter fighter, double dt) => IntentFns.UpdateIntent(world, fighter, dt);
+        /// <summary>physics.js:3861 onKnees: `fighter.kneel`, a key the census never saw, is read as absent there (D19, IntentStandInTests).</summary>
+        public static bool OnKnees(Fighter fighter) => IntentFns.OnKnees(fighter);
+        /// <summary>physics.js:3959 startCrawl(world, fighter, reason): `keep` its default (false); the source's two callers here drop its answer.</summary>
+        public static void StartCrawl(World world, Fighter fighter, string effect) => IntentFns.StartCrawl(world, fighter, effect);
+        public static bool LegBroken(World world, Fighter fighter) => IntentFns.LegBroken(world, fighter);
+        public static bool ProxyBeat(World world, Fighter fighter) => IntentFns.ProxyBeat(world, fighter);
+        public static double ProxyEveryOf(World world, Fighter fighter) => IntentFns.ProxyEveryOf(world, fighter);
+        public static void StepBrace(World world, Fighter fighter, double dt) => SetPoint.StepBrace(world, fighter, dt);
+        public static double BraceTurn(World world, Fighter fighter, double change) => SetPoint.BraceTurn(world, fighter, change);
+        public static double ArtTurn(Punch punch) => Arts.ArtTurn(punch);
+        public static double? RangeDrive(Punch punch) => Arts.RangeDrive(punch);
+        public static double? RetreatDrive(Punch punch) => Arts.RetreatDrive(punch);
+        public static void NoteGuard(World world, Fighter fighter) => Deflect.NoteGuard(world, fighter);
 
         // ---- physics.js, C7.4b wounds ----
 
@@ -142,8 +144,9 @@ namespace Hacs.Sim.Physics
         public static JumpModel JumpOf(Config config, Fighter fighter, Sided<double> legs, double strength) => No<JumpModel>("physics/jump.js:59 jumpOf (C7.1: Fighter as IJumpFighter)");
         public static JumpLandingResult JumpLanding(Config config, Fighter fighter, double speed, Sided<double> legs, double strength) => No<JumpLandingResult>("physics/jump.js:79 jumpLanding (C7.1: Fighter as IJumpFighter)");
         public static string JumpBlocked(Fighter fighter, double time) => No<string>("physics/jump.js:118 jumpBlocked (C7.1: Fighter as IJumpFighter)");
-        public static void DrawStamina(Config config, Fighter fighter, double amount) => No("physics/overdraft.js:35 drawStamina (C7.1: Fighter as IOverdraftFighter)");
-        public static bool Overdraws(Fighter fighter) => No<bool>("physics/overdraft.js:12 overdraws (C7.1: Fighter as IOverdraftFighter)");
+        // (overdraft.js over C7.3b's Fighter as IOverdraftFighter, IntentFns.StaminaOf and IntentFns.Overdraws, since A8a.)
+        public static void DrawStamina(Config config, Fighter fighter, double amount) => Overdraft.DrawStamina(config, new IntentFns.StaminaOf(fighter), amount);
+        public static bool Overdraws(Fighter fighter) => IntentFns.Overdraws(fighter);
 
         // ---- C6b.3 body and pose; outfits on the body's inputs ----
 

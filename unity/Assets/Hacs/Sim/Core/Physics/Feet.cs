@@ -681,7 +681,7 @@ namespace Hacs.Sim.Physics
             Shares shares = Motors.LimbShares(world, fighter);
             JumpModel model = RootsFeetPlaceholders.JumpOf(config, fighter, shares.Leg, fighter.MotorScale);
             string blocked = RootsFeetPlaceholders.JumpBlocked(fighter, world.Time);
-            if (blocked == null && RootsFeetPlaceholders.LegBroken(fighter)) blocked = "hurt";
+            if (blocked == null && RootsFeetPlaceholders.LegBroken(world, fighter)) blocked = "hurt";
             if (blocked == null && !model.Can) blocked = "weak";
             // (Anyone but the man played stops at empty: he cannot pay for it. The player can, into his overdraft.)
             if (blocked == null && fighter.Player != true && fighter.Stamina < model.Cost) blocked = "spent";
