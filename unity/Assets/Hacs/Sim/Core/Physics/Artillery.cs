@@ -1,5 +1,6 @@
 // src/physics/artillery.js (slice C7.5e): guns that stand on the field, served by a crew of men of the battle, and what their shot does.
-// ARTILLERY is ArtilleryTable (tables.Artillery: the source's numbers and expressions, checked by bits in Tools~/golden/fire-guns.mjs).
+// ARTILLERY is ArtilleryTable (tables.Artillery), with ArtilleryTissue and ArtilleryReferenceBall: generated with the live module's values
+// (Tools~/gen-fireguns.mjs -> ArtilleryTables.g.cs) and checked by bits in Tools~/golden/fire-guns.mjs.
 // GUN_PROJECTILES (:381), the module's memo, is world.Memo.Artillery.GunProjectiles.
 // The guns' state (world.artillery) is the census's ArtilleryState, GunPiece and GunBall (E4a typed them), each key in the source literal's
 // order ([JsKeys]); so are the events a gun raises (cannon, cannonHit, a ball's shot). Calls into other slices' code are the placeholders at
@@ -11,60 +12,6 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
 {
-    /// <summary>ARTILLERY (artillery.js:41).</summary>
-    public sealed class ArtilleryTable
-    {
-        /// <summary>The Ming jin (斤) in kg (:39 MING_JIN).</summary>
-        public const double MingJin = 0.59;
-
-        /// <summary>BALLISTICS.gravity.</summary>
-        public readonly double Gravity;
-        public readonly ArtilleryTissue Tissue = new ArtilleryTissue();
-        public readonly double Iron = 7870;
-        public readonly ArtilleryReferenceBall ReferenceBall = new ArtilleryReferenceBall();
-        public readonly double Graze = 0.17;
-        public readonly double Keep = 0.7;
-        public readonly double Bounce = 0.35;
-        public readonly double Spent = 40;
-        public readonly double Far = 10;
-        public readonly double At = 1.2;
-        public readonly double PostBack = 0.9;
-        public readonly double PostSide = 0.8;
-        public readonly double DefendWithin = 2.6;
-        public readonly double Pick = 1;
-        public readonly double Laid = 0.012;
-        public readonly double Lane = 0.6;
-        /// <summary>`pieces`, by kind (folangji, dajiangjun).</summary>
-        public readonly OrderedMap<string, GunPieceSpec> Pieces = new OrderedMap<string, GunPieceSpec>();
-
-        public ArtilleryTable(double gravity)
-        {
-            Gravity = gravity;
-            Pieces["folangji"] = new GunPieceSpec
-            {
-                Kg = 150 * MingJin, Chambers = 5, BallKg = (150.0 / 125) * MingJin, Canister = new GunCanisterSpec { Pellets = 50, PelletKg = 0.014, Cone = 0.045 }, Velocity = 300, SwapSeconds = 8, ChargeSeconds = 30, Traverse = 0.8, Spread = 0.01, MuzzleUp = 1, Length = 1.6, Crew = 2, Rounds = 24, CanisterWithin = 45, Range = 300,
-            };
-            Pieces["dajiangjun"] = new GunPieceSpec
-            {
-                Kg = 1050 * MingJin, Chambers = 3, BallKg = (1050.0 / 125) * MingJin, Canister = new GunCanisterSpec { Pellets = 365, PelletKg = ((1050.0 / 125) * MingJin) / 365, Cone = 0.05 }, Velocity = 330, SwapSeconds = 20, ChargeSeconds = 60, Traverse = 0.08, Spread = 0.008, MuzzleUp = 0.9, Length = 2, Crew = 4, Rounds = 12, CanisterWithin = 60, Range = 600,
-            };
-        }
-    }
-
-    /// <summary>ARTILLERY.tissue.</summary>
-    public sealed class ArtilleryTissue
-    {
-        public readonly double Density = 1060;
-        public readonly double Drag = 0.47;
-    }
-
-    /// <summary>ARTILLERY.referenceBall.</summary>
-    public sealed class ArtilleryReferenceBall
-    {
-        public readonly double Kg = 0.025;
-        public readonly double Density = 11340;
-    }
-
     /// <summary>A gun as a level orders it (createWorld's `artillery` option: `{ kind, at: [x, z], facing: [dx, dz], arc, crew: [ids], load, corner, rounds }`).</summary>
     public sealed class GunOrder
     {

@@ -1,6 +1,7 @@
 // src/physics/flame.js (slice C7.5e): the flamethrower's fire, a torch's touch, what burns (men, machines, horses) and the fear of it.
-// FLAME is FlameTable (tables.Flame: the source's numbers, checked by bits against the JS in Tools~/golden/fire-guns.mjs). TORCH_FIRE, the
-// module's scratch (:392), is world.Engine.TorchFire.
+// FLAME is FlameTable (tables.Flame) and its parts' classes: generated with the live module's values (Tools~/gen-fireguns.mjs ->
+// FlameTables.g.cs) and checked by bits against the JS in Tools~/golden/fire-guns.mjs. TORCH_FIRE, the module's scratch (:392, three zeroed
+// points torchFire fills before any read), is world.Engine.TorchFire: a shape, no numbers.
 // The fire's state is the census's FlameState, FlameBlob, FirePatch, FlameValve, ManBurning and CarriedLight (E4a typed them), each key in the
 // source literal's order ([JsKeys]); the engine types reach them through the typed accessors at the end. Two keys E4a's census still lacks
 // (`fighter.seared`, `horse.burning`: no corpus fight has a lit torch on a man or a burning horse) read as absent there, and writing one
@@ -13,125 +14,6 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
 {
-    /// <summary>FLAME (flame.js:38): the jet, a lump's strike, the patches, the burning, the suit, a machine's heating, the fear, a torch, the tanks.</summary>
-    public sealed class FlameTable
-    {
-        public readonly double Speed = 23;
-        public readonly double Flow = 1.8;
-        public readonly double Blobs = 50;
-        public readonly double Drag = 0.42;
-        public readonly double BestAngle = 0.62;
-        public readonly double Jitter = 0.025;
-        public readonly double Life = 3.5;
-        public readonly double MaxBlobs = 260;
-        public readonly double Radius = 0.26;
-        public readonly double Clear = 0.2;
-        public readonly double Stick = 0.5;
-        public readonly FlamePatchTable Patch = new FlamePatchTable();
-        public readonly FlameManTable Man = new FlameManTable();
-        public readonly FlameSuitTable Suit = new FlameSuitTable();
-        public readonly FlameMachineTable Machine = new FlameMachineTable();
-        public readonly FlameFrightTable Fright = new FlameFrightTable();
-        public readonly FlameTorchTable Torch = new FlameTorchTable();
-        public readonly double TanksKg = 30;
-        public readonly double KeptKg = 6.6;
-        public readonly string Sidearm = "handgun";
-    }
-
-    /// <summary>FLAME.patch.</summary>
-    public sealed class FlamePatchTable
-    {
-        public readonly double Burn = 0.035;
-        public readonly double Wet = 1.6;
-        public readonly double Merge = 0.6;
-        public readonly double Reach = 0.35;
-        public readonly double ReachMost = 0.8;
-        public readonly double Most = 80;
-    }
-
-    /// <summary>FLAME.man.</summary>
-    public sealed class FlameManTable
-    {
-        public readonly double Burn = 0.001;
-        public readonly double Cover = 0.3;
-        public readonly double Clothes = 4;
-        public readonly double ClothesHeat = 0.5;
-        public readonly double Plate = 0.6;
-        public readonly double StuckHeat = 0.8;
-        public readonly double StuckFrom = 0.01;
-        public readonly double Trunk = 0.14;
-        public readonly double Limbs = 0.08;
-        public readonly double Head = 0.06;
-        public readonly double CatchFrom = 0.25;
-        /// <summary>`rollShare: [0.2, 0.75]`, the least skilled's share and the best's.</summary>
-        public readonly double[] RollShare = { 0.2, 0.75 };
-        public readonly double RollSeconds = 3;
-        public readonly double RollEvery = 0.45;
-        public readonly double RollPush = 9;
-        public readonly double Roll = 3;
-        public readonly double Wet = 4;
-        public readonly double FuelRoll = 1;
-        public readonly double FuelWet = 1;
-        public readonly double CryEvery = 1.6;
-        public readonly double Flux = 120;
-        public readonly double Radiant = 0.5;
-    }
-
-    /// <summary>FLAME.suit.</summary>
-    public sealed class FlameSuitTable
-    {
-        public readonly double TppRadiant = 0.5;
-        public readonly double CalPerCm2 = 41.84;
-    }
-
-    /// <summary>FLAME.machine.</summary>
-    public sealed class FlameMachineTable
-    {
-        public readonly double Burn = 0.025;
-        public readonly double FuelHeat = 43e6;
-        public readonly double Absorbed = 0.05;
-        public readonly double SpecificHeat = 900;
-        public readonly double Cooling = 15;
-        public readonly double Limit = 60;
-        public readonly double Patch = 0.3;
-    }
-
-    /// <summary>FLAME.fright.</summary>
-    public sealed class FlameFrightTable
-    {
-        public readonly double Self = 1;
-        public readonly double Nearby = 0.4;
-        public readonly double Near = 8;
-        public readonly double Passing = 0.5;
-        public readonly double Stream = 2;
-        public readonly double HalfLife = 3;
-    }
-
-    /// <summary>FLAME.torch.</summary>
-    public sealed class FlameTorchTable
-    {
-        public readonly double Power = 5;
-        public readonly double Lick = 0.05;
-        public readonly double Flux = 80;
-        public readonly double Loss = 0.04;
-        public readonly TorchStuff Cloth = new TorchStuff(0.26, 260);
-        public readonly TorchStuff Shell = new TorchStuff(5.3, 300);
-        public readonly double Hard = 0.5;
-    }
-
-    /// <summary>FLAME.torch.cloth and .shell: `{ areal, ignites }`.</summary>
-    public sealed class TorchStuff
-    {
-        public readonly double Areal;
-        public readonly double Ignites;
-
-        public TorchStuff(double areal, double ignites)
-        {
-            Areal = areal;
-            Ignites = ignites;
-        }
-    }
-
     // ---- the fire's state (the census has not seen it: see the file's head) -----------------------------------------------------------------
 
     /// <summary>`horse.burning` (flame.js:494).</summary>
