@@ -104,7 +104,7 @@ namespace Hacs.Sim.Tests
         private static BodyInputs Noname() => BodyInputs.JsLiteral(
             ("name", "Noname"), ("style", "longsword"), ("sex", "male"), ("heightCm", 178.0), ("frame", "medium"), ("age", 24.0), ("exercise", 0.88), ("calories", 4800.0), ("skill", 0.9),
             ("outfit", BodyOutfit.JsLiteral(("kind", "scissor"), ("design", 4.0), ("courage", 1.0), ("balance", 2.5), ("poise", 0.6))), ("accessories", new string[0]),
-            ("relentless", true), ("aerobic", 2.0),
+            ("helmetOffOnDeath", true), ("relentless", true), ("aerobic", 2.0),
             ("look", BodyLook.JsLiteral(("skinTone", "porcelain"), ("hairStyle", "long"), ("hairColor", "#16110d"), ("facialHair", "none"), ("eyeColor", "grey"))));
 
         /// <summary>levelmode/presets.js:198-202 LEVEL_PRESETS.vaelen (Lord Vaelen, the boss): the keys BodyInputs holds.</summary>

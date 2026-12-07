@@ -48,10 +48,11 @@ await generateModule({
     //     `!== undefined`, so a key, null and absent are three apart): sampled null, which types it a JsValue (none but null: jskinds.mjs);
     //   `pod` his pod in the order's ranks (roster.js:301-306, cast.js:1149 ORDER_PODS; doctrine.js:136-145 podOf reads it);
     //   `facialHair` beside look.facialHair (roster.js:300 kirbis; nothing reads it, normaliseInputs's spread keeps it);
-    //   `relentless` a boss who never gives ground (levelmode/presets.js:184 noname, :200 vaelen; ai.js:3942 relentless reads it).
+    //   `relentless` a boss who never gives ground (levelmode/presets.js:184 noname, :200 vaelen; ai.js:3942 relentless reads it);
+    //   `helmetOffOnDeath` his helmet off as he dies (presets.js:184 noname; levelmode/level.js:314 dropHelmets reads it).
     BodyInputs: {
       training: 1, bodyFat: 0.1, aptitude: 1, rankUnit: 'unit', polity: 'polity', simple: true, rosterKey: 'key', footStyle: 'style', arms: { second: 'w', third: 'w' },
-      aerobic: 1, pistol: null, pod: 'pod', facialHair: 'f', relentless: true,
+      aerobic: 1, pistol: null, pod: 'pod', facialHair: 'f', relentless: true, helmetOffOnDeath: true,
     },
     BodyLook: { hairDealt: true },
     BodyOutfit: {

@@ -307,7 +307,6 @@ namespace Hacs.Sim.Tests
             ["throwable"] = "outfits.js:4516 (`!== undefined`) through IOutfitInputs.Throwable: BodyInputs.Seams.cs reads undefined (the kit's)",
             ["endlessAmmo"] = "outfits.js:4531 through IOutfitInputs.EndlessAmmo: BodyInputs.Seams.cs reads false",
             ["gloves"] = "outfits.js:4544 (`!== undefined`) through IOutfitInputs.Gloves: BodyInputs.Seams.cs reads undefined (the kit's)",
-            ["helmetOffOnDeath"] = "kept by the spread (a level boss's, levelmode/presets.js); no reader in body.js or pose.js",
             ["temperament"] = "kept by the spread (a level boss's, levelmode/presets.js); no reader in body.js or pose.js",
         };
 
@@ -347,6 +346,8 @@ namespace Hacs.Sim.Tests
                 + "DoctrineFns.World.cs:124 InputsPodOf reads false (doctrineOfInputs), podOf unported. The AI lane (C8b, doctrine) wires it",
             ["relentless"] = "ai.js:3942 relentless, `Boolean(fighter.body.inputs?.relentless)` (levelmode/presets.js:184 noname, :200 vaelen): "
                 + "DecidePending.Relentless throws (C8b6), and the think's keepShock waits on it (Think.cs:79). C8b6 wires it",
+            ["helmetOffOnDeath"] = "levelmode/level.js:314 dropHelmets (`!inputs.helmetOffOnDeath`: levelmode/presets.js:184 noname, his helmet off as he dies): "
+                + "level mode, unported. The level-mode lane wires it",
         };
 
         /// <summary>Whether BodyInputs, or for "look.&lt;key&gt;" its BodyLook, has a field for this key (gen-body's census of the inputs).</summary>
