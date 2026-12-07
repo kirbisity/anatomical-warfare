@@ -887,7 +887,9 @@ namespace Hacs.Sim.AI
             {
                 PlantNearPoint(d, t, fighter, opponent);
                 fighter.AiCombo = combo;
+                fighter.JsSet("aiCombo");
                 fighter.AiComboZone = zone;
+                fighter.JsSet("aiComboZone");
                 fighter.Cooldown = combo != null ? 0 : NextGap(d, world, fighter, style, plan, cadence);
             }
         }
