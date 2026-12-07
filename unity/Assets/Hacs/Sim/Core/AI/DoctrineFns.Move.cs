@@ -7,7 +7,6 @@
 // What the census never saw is read as absent and throws where written (D19, needs/c8k.md; the tripwire in AiOrdersGoldenTests): the pod's
 // `spot` and `retargetAt`, a volley made fresh ({ opened: -Infinity, rank: null }, no count: DoctrineVolley's doubles cannot hold it).
 // podOf (:136), gammaPrey (:398) and lancerPrey (:361) are placeholders (DoctrineFns.MovePending.cs).
-using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
@@ -181,8 +180,8 @@ namespace Hacs.Sim.AI
 
         // ---- doctrine.js:685 doctrineMove --------------------------------------------------------------------------------------------------
 
-        /// <summary>doctrine.js:683 LINE_PODS: the pods that keep the line on foot.</summary>
-        private static readonly HashSet<string> LinePods = new HashSet<string> { "beta", "delta", "deltaShot", "epsilon" };
+        /// <summary>doctrine.js:683 LINE_PODS (`LINE_PODS.has(pod)`): the pods that keep the line on foot.</summary>
+        private static bool LinePod(string pod) => pod == "beta" || pod == "delta" || pod == "deltaShot" || pod == "epsilon";
 
         /// <summary>
         /// doctrine.js:685 doctrineMove(world, fighter, opponent): what his pod's doctrine has him do on foot this tick: 'obeyed' (it has set his
@@ -308,7 +307,7 @@ namespace Hacs.Sim.AI
         public static string LineMove(AiData d, World world, Fighter fighter, Fighter opponent)
         {
             string pod = PodNowOf(d, world, fighter);
-            if (pod == null || !LinePods.Contains(pod) || fighter.Mount != null || fighter.Slot != null || opponent == null) return null;
+            if (!LinePod(pod) || fighter.Mount != null || fighter.Slot != null || opponent == null) return null;
             Weapon weapon = fighter.Weapon;
             bool spent = pod == "epsilon" && weapon?.Spec.FiresOnce == true && weapon.Spent == true;
             Doctrine picture = PictureOf(world, fighter);
