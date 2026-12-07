@@ -4,17 +4,19 @@
 // it); a time limit counted from first contact; a people's last charge of itself; and the chase after the verdict (chaseOver). The source's
 // head comment is the design; each function below names its lines.
 //
+// What it imports (A11b): ai.js stillFighting, strengthOf (AiFns.Generals.cs) and pastFighting (AiFns.Mind.cs); physics.js boutWinner
+// (Physics.Wounding.BoutWinner, its inFight IntentFns'); finalcharge.js sidePeople, finalChargeTradition and finalChargeMade, ported at the
+// foot of this file (the rest of finalcharge.js, finalChargeNerve, is the think's: AI/FinalChargeFns.cs).
 // Not ported on this base, and so thrown where reached (NotPortedException naming the site and its owner), never skipped:
-//  - Placeholders (the private functions at the foot of this file): ai.js stillFighting, strengthOf, pastFighting (C8b part 5 holds the
-//    first two, AiFns.Generals.cs, not merged here); command.js canCommand and giveFinalCharge; finalcharge.js finalChargeMade and
-//    finalChargeTradition (finalcharge.js: tables only, FinalChargeTables.g.cs).
+//  - Placeholders (the private functions at the foot of this file): command.js canCommand and giveFinalCharge (reached only by a side of a
+//    people with the last charge's tradition, the Japanese, in contact and all but beaten: no golden site's).
 //  - The world's keys: E4c's census (A6's battle:general fight runs judgeBattle each frame) typed collapseSince (a plain object of null or
 //    a number by corner: OrderedMap<string, JsValue>), verdictLog (VerdictLog), contactLook and contactAt (double?), and chaseQuietSince
 //    (gen-shape's ADDED: no census fight reaches a verdict's chase), so this file reads and writes those fields, each write a key log entry
 //    (a JS object takes a new key last). Three keys the census still lacks stay stand-ins: verdict and verdictPending (no side collapses
 //    in the census's 30 s) and finalChargeAuto (tools/battlesim.js --noauto only): as C7.4b's WoundsPending does for such keys, a read is
-//    the key absent (true of every record there is), a write throws, naming the key and the line.
-//  - Physics.Wounding.BoutWinner is ported (C7.4b) and called as it is: on this base its inFight is still WoundsPending's placeholder.
+//    the key absent (true of every record there is), a write throws, naming the key and the line. So is finalcharge.js's world.finalCharge
+//    (finalChargeMade's read): its one writer is command.js giveFinalCharge, a placeholder here.
 // A duel's path (isBattle false) is judgeBattle's first lines and boutWinner: it reaches none of this file's placeholders.
 // Proof: Tests/VerdictGoldenTests.cs against Tools~/golden/verdict.mjs on B2's frames of the eight replays (sarhu60's sequences reach the battle's
 // branches, the flagship duels the duel's).
@@ -480,16 +482,64 @@ namespace Hacs.Game
 
         private static void Unseen(string key, string site) => throw new NotPortedException(site + ": world." + key + " (census: never seen)");
 
-        // ---- Placeholders: what this file imports that is not ported on this base (the head of this file) -----------------------------------
+        // ---- What this file imports (the head of this file) --------------------------------------------------------------------------------
 
         /// <summary>ai.js:3098 stillFighting.</summary>
-        private static bool StillFighting(Fighter fighter) => throw new NotPortedException(StillFightingSite);
+        private static bool StillFighting(Fighter fighter) => AiFns.StillFighting(fighter);
 
         /// <summary>ai.js:3079 strengthOf.</summary>
-        private static double StrengthOf(AiData d, World world, Fighter fighter) => throw new NotPortedException(StrengthOfSite);
+        private static double StrengthOf(AiData d, World world, Fighter fighter) => AiFns.StrengthOf(d, world.Tables, fighter);
 
         /// <summary>ai.js:3245 pastFighting.</summary>
-        private static bool PastFighting(Fighter fighter) => throw new NotPortedException(PastFightingSite);
+        private static bool PastFighting(Fighter fighter) => AiFns.PastFighting(fighter);
+
+        /// <summary>finalcharge.js:52 finalChargeMade: `Boolean(world?.finalCharge?.[corner])`, whether a side has made its last charge.</summary>
+        private static bool FinalChargeMade(World world, string corner) => FinalChargeOf(world, corner);
+
+        /// <summary>`world.finalCharge?.[corner]` truthy: a census stand-in (no record holds the key; its one writer, giveFinalCharge, is a placeholder).</summary>
+        private static bool FinalChargeOf(World world, string corner) => false;
+
+        /// <summary>
+        /// finalcharge.js:49 finalChargeTradition: whether a side gives the last charge of itself (its people's FINAL_CHARGE.peoples entry's
+        /// `auto`). `peoples[null]` is no entry.
+        /// </summary>
+        private static bool FinalChargeTradition(AiData d, World world, string corner)
+        {
+            FinalChargePeoplesEntry entry = JsObj.At(d.FinalCharge.FinalCharge.Peoples, SidePeople(d, world, corner));
+            return entry != null && entry.Auto;
+        }
+
+        /// <summary>
+        /// finalcharge.js:33 sidePeople: the people (outfits.js faction) a side is of, the faction of FINAL_CHARGE.share of its men or more
+        /// (the last such in first-met order), else null; kept on world.sidePeoples (made `{}` on first use), so read once a world.
+        /// </summary>
+        private static string SidePeople(AiData d, World world, string corner)
+        {
+            if (world.SidePeoples == null)
+            {
+                world.SidePeoples = new OrderedMap<string, string>(true);
+                world.JsSet("sidePeoples");
+            }
+            // (`world.sidePeoples[corner] !== undefined`: a null kept is an answer.)
+            if (world.SidePeoples.TryGetValue(corner, out string kept)) return kept;
+            var counts = new OrderedMap<string, double>();
+            double men = 0;
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                Fighter fighter = world.Fighters[i];
+                if (fighter.Corner != corner) continue;
+                men += 1;
+                // (`fighter.body?.inputs ?? fighter.inputs ?? {}`: every fighter's body holds its inputs.)
+                string faction = Outfits.FactionOf(world.Tables, world.Memo, fighter.Body.Inputs);
+                counts[faction] = (counts.TryGetValue(faction, out double had) ? had : 0) + 1;
+            }
+            string people = null;
+            foreach (var pair in counts) if (men != 0 && pair.Value / men >= d.FinalCharge.FinalCharge.Share) people = pair.Key;   // js-for-of
+            world.SidePeoples[corner] = people;
+            return people;
+        }
+
+        // ---- Placeholders: what this file imports that is not ported on this base (the head of this file) -----------------------------------
 
         /// <summary>command.js:248 canCommand.</summary>
         private static bool CanCommand(World world, Fighter fighter) => throw new NotPortedException(CanCommandSite);
@@ -497,19 +547,8 @@ namespace Hacs.Game
         /// <summary>command.js:638 giveFinalCharge(world, corner, { auto }).</summary>
         private static void GiveFinalCharge(World world, string corner, bool auto) => throw new NotPortedException(GiveFinalChargeSite);
 
-        /// <summary>finalcharge.js:52 finalChargeMade.</summary>
-        private static bool FinalChargeMade(World world, string corner) => throw new NotPortedException(FinalChargeMadeSite);
-
-        /// <summary>finalcharge.js:49 finalChargeTradition (sidePeople writes world.sidePeoples, a key the census never saw).</summary>
-        private static bool FinalChargeTradition(AiData d, World world, string corner) => throw new NotPortedException(FinalChargeTraditionSite);
-
         /// <summary>Each placeholder's site and owner, as its NotPortedException names it (VerdictGoldenTests lists its rows by these).</summary>
-        public const string StillFightingSite = "ai.js:3098 stillFighting (C8b part 5: AiFns.Generals.cs, not on this base)";
-        public const string StrengthOfSite = "ai.js:3079 strengthOf (C8b part 5: AiFns.Generals.cs, not on this base)";
-        public const string PastFightingSite = "ai.js:3245 pastFighting (A10, the think: not ported)";
         public const string CanCommandSite = "command.js:248 canCommand (A10, command.js: not ported)";
         public const string GiveFinalChargeSite = "command.js:638 giveFinalCharge (A10, command.js: not ported)";
-        public const string FinalChargeMadeSite = "finalcharge.js:52 finalChargeMade (finalcharge.js: tables only)";
-        public const string FinalChargeTraditionSite = "finalcharge.js:49 finalChargeTradition (finalcharge.js: tables only)";
     }
 }
