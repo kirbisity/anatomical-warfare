@@ -116,7 +116,7 @@ namespace Hacs.Sim.Tests
             Assert.That(rows.Count, Is.EqualTo(HashRecordsExpected), "the golden's records");
         }
 
-        private const int HashRecordsExpected = 97;
+        private const int HashRecordsExpected = 100;
 
         /// <summary>The gauge sees a bit: one ulp up on one particle coordinate (then on one last point) changes the hash; put back, it is the JS's.</summary>
         [Test]
