@@ -1,20 +1,20 @@
 // Slice B2 (FP, the frame producer): hrpl.mjs createEncoder's frame records, made from a fight through the engine contract (IBoutView,
-// IFighterView: Core/Engine/FighterView.cs), never from Fighter or World. HRPL v12 is documented at the top of unity/Tools~/replay.mjs.
+// IFighterView: Core/Engine/BoutViews.cs), never from Fighter or World. HRPL v12 is documented at the top of unity/Tools~/replay.mjs.
 //
 // What the encoder keeps between frames is HrplFrameState: the weapon and shield tables' keys (in the order first seen), each fighter's
 // channels as last written (the deltas' base), the horse each fighter was given when the fight was made. A frame is, for each fighter: the
 // head (u8 flags, u8 main, u8 off, the shield's i8 normal[3], i8 up[3], u8 half width, u8 half height) and the channels (particles 45, held
 // 12, shield 3, horse, arms 22), then the EXPR block. Each section is its own function, so the harness (Sim/Tests/Frames) proves each alone.
 //
-// Ported: the head, the particles, the held weapons, the shield, the horse (hrpl.mjs:374-411, horserecord.mjs horsePose). Not yet: the arms
-// (weaponview.js updateArms, rig.js boneFrames), EXPR (exprrecord.mjs, faceexpr.js): each throws NotPortedException naming its source.
+// Ported: the head, the particles, the held weapons, the shield, the horse (hrpl.mjs:374-411, horserecord.mjs horsePose); EXPR is HrplFace.cs.
+// Not yet: the arms (weaponview.js updateArms, rig.js boneFrames), which throw NotPortedException naming their source.
 using System;
 using System.Collections.Generic;
 using Hacs.Sim;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
-namespace Hacs.Game
+namespace Hacs.Game.Frames
 {
     /// <summary>hrpl.mjs createEncoder's closure state between frames.</summary>
     public sealed class HrplFrameState
@@ -23,10 +23,28 @@ namespace Hacs.Game
         public readonly List<string> WeaponKeys = new List<string>();
         /// <summary>The shield table's keys, `${kind}:${paint ?? ''}` (hrpl.mjs shieldIndex).</summary>
         public readonly List<string> ShieldKeys = new List<string>();
+        /// <summary>The tables' entries beside their keys, each made where the encoder first meets it (hrpl.mjs weaponIndex, shieldIndex); null for a
+        /// key given from the encoder's own state (the harness's, before a frame), never made here.</summary>
+        public readonly List<HrplWeaponEntry> WeaponEntries = new List<HrplWeaponEntry>();
+        public readonly List<HrplShieldEntry> ShieldEntries = new List<HrplShieldEntry>();
         /// <summary>Each fighter's channels as last written (the Int32Array `previous`): the base of the next frame's deltas.</summary>
         public int[][] Previous;
         /// <summary>The mount each fighter was given when the fight was made (an index in the bout's mounts; -1 none): who rides is fixed at the start.</summary>
         public int[] MountOf;
+
+        /// <summary>A weapon key the encoder had already (its entry made elsewhere).</summary>
+        public void KnownWeapon(string key)
+        {
+            WeaponKeys.Add(key);
+            WeaponEntries.Add(null);
+        }
+
+        /// <summary>A shield key the encoder had already.</summary>
+        public void KnownShield(string key)
+        {
+            ShieldKeys.Add(key);
+            ShieldEntries.Add(null);
+        }
     }
 
     /// <summary>The frame's sections of one fighter, in the format's order.</summary>
@@ -103,7 +121,35 @@ namespace Hacs.Game
             int at = state.WeaponKeys.IndexOf(key);
             if (at >= 0) return at;
             state.WeaponKeys.Add(key);
+            // { kind, radius: spec.radius ?? 0.012, length: spec.length ?? 1, colour: weapon.colour ? argb(weapon.colour) : 0 }
+            state.WeaponEntries.Add(new HrplWeaponEntry
+            {
+                Kind = weapon.Kind, Radius = weapon.Radius ?? 0.012, Length = weapon.Length ?? 1, Colour = string.IsNullOrEmpty(weapon.Colour) ? 0 : HrplHeaderRecords.Argb(weapon.Colour),
+            });
             return state.WeaponKeys.Count - 1;
+        }
+
+        /// <summary>
+        /// hrpl.mjs shieldIndex, as armsChannels calls it: for a man with a shield (whose drawing updateArms has made: drawMounted makes one for every
+        /// shield worn), the table's entry for its kind and the paint it takes from his kit's cloth (weaponview.js drawMounted: an oval or a Germanic
+        /// shield), added if first seen; its index + 1. 0 for a man with no shield.
+        /// </summary>
+        public static int ShieldIndex(IBoutView bout, HrplFrameState state, int index)
+        {
+            IFighterView man = bout.Men[index];
+            IShieldView shield = man.ShieldWorn;
+            if (shield == null) return 0;
+            bool painted = shield.Look == "oval" || shield.Look == "germanic";
+            string paint = painted ? JsRecord.Text(JsRecord.Record(bout.WornBy(man).Look, "armor"), "cloth") : null;
+            string key = shield.Kind + ":" + (paint ?? "");
+            int at = state.ShieldKeys.IndexOf(key);
+            if (at < 0)
+            {
+                at = state.ShieldKeys.Count;
+                state.ShieldKeys.Add(key);
+                state.ShieldEntries.Add(new HrplShieldEntry { Kind = shield.Kind, Paint = paint != null ? HrplHeaderRecords.Argb(paint) : 0 });
+            }
+            return at + 1;
         }
 
         private static int HandOf(string main) => main == "l" ? P.LHand : main == "r" ? P.RHand : throw new ArgumentException("hrpl: a weapon's hand " + main);
@@ -129,7 +175,7 @@ namespace Hacs.Game
             IMountView horse = MountOf(bout, state, index);
             if (horse != null)
             {
-                if (ReferenceEquals(man.Riding, horse)) head.Flags |= 64;
+                if (man.RidingId == horse.MountId) head.Flags |= 64;
                 if (horse.Condition != "up") head.Flags |= 128;
             }
             return head;
@@ -155,7 +201,7 @@ namespace Hacs.Game
         public static double[] Channels(IBoutView bout, HrplFrameState state, int index, HrplSection section)
         {
             IFighterView man = bout.Men[index];
-            double[] x = man.Joints;
+            IReadOnlyList<double> x = man.Joints;
             switch (section)
             {
                 case HrplSection.Particles:
@@ -186,7 +232,7 @@ namespace Hacs.Game
         }
 
         /// <summary>hrpl.mjs:382-394: a held weapon's tail and tip, or the right hand twice while it is not held.</summary>
-        private static void HeldChannels(List<double> channel, double[] x, IHeldView weapon)
+        private static void HeldChannels(List<double> channel, IReadOnlyList<double> x, IHeldView weapon)
         {
             if (!Held(weapon))
             {
@@ -194,13 +240,13 @@ namespace Hacs.Game
                 return;
             }
             int hand = HandOf(weapon.Hand);
-            double[] dir = weapon.Along;
+            IReadOnlyList<double> dir = weapon.Along;
             double length = weapon.Length ?? double.NaN;
             double handle = weapon.Handle ?? 0.12;
             var straight = new double[3];
             for (int axis = 0; axis < 3; axis++) straight[axis] = x[hand * 3 + axis] + dir[axis] * length;
             // the physics' tip (a flexing staff bends), unless it is stale (a weapon not yet stepped holds the origin)
-            double[] tip = weapon.Tip != null && JsMath.Hypot(weapon.Tip[0] - straight[0], weapon.Tip[1] - straight[1], weapon.Tip[2] - straight[2]) < length ? weapon.Tip : straight;
+            IReadOnlyList<double> tip = weapon.Tip != null && JsMath.Hypot(weapon.Tip[0] - straight[0], weapon.Tip[1] - straight[1], weapon.Tip[2] - straight[2]) < length ? weapon.Tip : straight;
             for (int axis = 0; axis < 3; axis++) channel.Add(Quantise(x[hand * 3 + axis] - dir[axis] * handle));
             for (int axis = 0; axis < 3; axis++) channel.Add(Quantise(tip[axis]));
         }
@@ -214,7 +260,7 @@ namespace Hacs.Game
             {
                 foreach (bool b in new[] { false, true }) // js-for-of
                 {
-                    double[] end = horse.CapsuleEnd(c, b);
+                    IReadOnlyList<double> end = horse.CapsuleEnd(c, b);
                     for (int axis = 0; axis < 3; axis++) channel.Add(Quantise(end[axis]));
                 }
             }
@@ -222,7 +268,7 @@ namespace Hacs.Game
             {
                 for (int joint = 0; joint < 3; joint++)
                 {
-                    double[] at = horse.LegJoint(leg, joint);
+                    IReadOnlyList<double> at = horse.LegJoint(leg, joint);
                     for (int axis = 0; axis < 3; axis++) channel.Add(Quantise(at[axis]));
                 }
             }
@@ -233,11 +279,12 @@ namespace Hacs.Game
         /// <summary>horserecord.mjs horsePose: the 16 pose channels (POSE_QUANTUM 0.001), -0 written as 0.</summary>
         public static double[] HorsePose(IMountView horse)
         {
-            double yaw = horse.Yaw;
+            MountPose at = horse.Pose;
+            double yaw = at.Yaw;
             double[] pose =
             {
-                Q(horse.At[0]), Q(horse.At[1]), Q(JsMath.Cos(yaw)), Q(JsMath.Sin(yaw)), Q(horse.Speed), Q(horse.Stride), Q(horse.Roll), Q(horse.Fall), Q(horse.Bank ?? 0),
-                Q(horse.Bob), Q(horse.Pitch), Q(horse.Rock), Q(horse.Sunk ?? 0), LameLegIndex(horse) + 1, horse.Dead ? 1 : 0, horse.Condition == "up" ? 1 : 0,
+                Q(at.AtX), Q(at.AtZ), Q(JsMath.Cos(yaw)), Q(JsMath.Sin(yaw)), Q(at.Speed), Q(at.Stride), Q(at.Roll), Q(at.Fall), Q(at.Bank ?? 0),
+                Q(at.Bob), Q(at.Pitch), Q(at.Rock), Q(at.Sunk ?? 0), LameLegIndex(horse) + 1, horse.Dead ? 1 : 0, horse.Condition == "up" ? 1 : 0,
             };
             for (int i = 0; i < pose.Length; i++) if (pose[i] == 0) pose[i] = 0;
             return pose;
@@ -278,9 +325,5 @@ namespace Hacs.Game
                 previous[offset + i] = Js.ToInt32(channel[i]);
             }
         }
-
-        /// <summary>exprrecord.mjs exprFrame and writeExpr (faceexpr.js stepExpression): not yet ported.</summary>
-        public static void WriteExpr(HrplWriter out_, IBoutView bout, int man, double dt) =>
-            throw new NotPortedException("unity/Tools~/exprrecord.mjs exprFrame (faceexpr.js stepExpression, face.js update's rig targets)");
     }
 }
