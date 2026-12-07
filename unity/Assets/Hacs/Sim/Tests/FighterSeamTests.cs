@@ -32,7 +32,7 @@ namespace Hacs.Sim.Tests
         [Test]
         public void AWriteThroughThePoleSeamIsAWriteToTheWeapon()
         {
-            WeaponSpec listed = T.Weapons.Weapons["sword"];
+            WeaponSpec listed = T.Weapons.Weapons["longsword"];
             var weapon = new Weapon { Spec = listed, Dir = new double[] { 1, 0, 0 } };
             ((IJsKeyLogged)weapon).KeyLog = JsKeyLog.Of("kind", "spec", "dir");
             IPoleWeapon pole = weapon;
@@ -77,7 +77,7 @@ namespace Hacs.Sim.Tests
         public void PoleGripWritesTheMansOwnWeapon()
         {
             // slidingHandAlong (polegrip.js:129) keeps the side on the weapon; offHandSide (:141) reads it back off a sliding grip.
-            WeaponSpec listed = T.Weapons.Weapons["sword"];
+            WeaponSpec listed = T.Weapons.Weapons["longsword"];
             var weapon = new Weapon { Spec = listed, GripBase = listed };
             double along = PoleGrip.SlidingHandAlong(weapon, -0.3, 0.05, 0.02);
             Assert.That(weapon.OffSide.HasValue, Is.True, "slidingHandAlong wrote weapon.offSide on the Weapon itself");

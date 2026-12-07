@@ -66,17 +66,17 @@ namespace Hacs.Sim.Tests
             var codec = new SnapshotCodec(T);
             World world = codec.LoadProbe(SnapshotDoc.Parse(File.ReadAllText(Path.Combine(ProbeDir, fight, before))));
             string key = TestContext.CurrentContext.Test.Name;
-            string expected = BlockedBy(key);
+            string blocker = BlockedBy(key);
             try
             {
                 Stepping.Run(world, PhaseOf(phase), 1.0 / 60);
             }
             catch (NotPortedException e)
             {
-                if (expected != null && e.Message.Contains(expected)) Assert.Ignore("blocked by a placeholder: " + e.Message);
+                if (blocker != null && e.Message.Contains(blocker)) Assert.Ignore("blocked by a placeholder: " + e.Message);
                 throw;
             }
-            Assert.That(expected, Is.Null, key + " is listed in Blocked (" + expected + ") and runs to its end: unlist it");
+            Assert.That(blocker, Is.Null, key + " is listed in Blocked (" + blocker + ") and runs to its end: unlist it");
             SnapshotDoc actual = codec.SaveProbe(world, Lifetime.Step);
             // The largest relative difference of any number, for the record (every difference, none tolerated).
             List<SnapshotDifference> all = new SnapshotDiff { Relative = 0, Absolute = 0 }.Compare(expected, actual, 100000);
