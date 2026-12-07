@@ -10,71 +10,11 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
 {
-    /// <summary>GROUND_PLAN (groundplan.js:28).</summary>
-    public static class GroundPlanSpec
+    // GROUND_PLAN (groundplan.js:28) is GroundPlanSpec, generated (Tools~/gen-fieldtables.mjs, FieldTables.g.cs).
+
+    public static partial class GroundPlanFns
     {
-        public const double Cell = 0.5;
-        /// <summary>`man.room` is WORLD.terrain.bodyRadius (config): GroundPlanFns reads it there.</summary>
-        public static class Horses
-        {
-            public const double Room = 0.45;
-            public const double Low = 0.3;
-            public const double High = 1.8;
-            public const double Step = 0.25;
-        }
-
-        public const double Stand = 1.6;
-        public const double Every = 0.25;
-        public const double Sight = 0.25;
-        public const double Ends = 0.6;
-        public const double Ahead = 16;
-        public const double Keep = 0.25;
-        public const double Moved = 1;
-        public const int Goals = 24;
-
-        /// <summary>`horseBody`'s length: [[0.36, 0.2], [-0.03, 0.21], [-0.42, 0.21], [0.75, 0.08]].</summary>
-        public const int HorseBodyCount = 4;
-
-        /// <summary>`horseBody[k][0]`: ahead of its middle, a share of its withers' height.</summary>
-        public static double HorseBodyAhead(int k)
-        {
-            switch (k)
-            {
-                case 0: return 0.36;
-                case 1: return -0.03;
-                case 2: return -0.42;
-                default: return 0.75;
-            }
-        }
-
-        /// <summary>`horseBody[k][1]`: the round's radius, a share of its withers' height.</summary>
-        public static double HorseBodyRadius(int k)
-        {
-            switch (k)
-            {
-                case 0: return 0.2;
-                case 1: return 0.21;
-                case 2: return 0.21;
-                default: return 0.08;
-            }
-        }
-
-        public const double Told = 1;
-
-        public static class Steer
-        {
-            public const double Look = 1.2;
-            public const double Least = 4;
-            public const double TurnStep = 0.2;
-            public const double TurnMost = 2.2;
-        }
-    }
-
-    public static class GroundPlanFns
-    {
-        public const int PlanShut = 0;
-        public const int PlanMan = 1;
-        public const int PlanHorse = 2;
+        // PLAN_SHUT, PLAN_MAN, PLAN_HORSE (:68-70): PlanShut, PlanMan, PlanHorse, generated (FieldTables.g.cs).
 
         /// <summary>`world.stage` (a Level Mode stage with its storeys; unset in a battle world).</summary>
         private static bool StageOf(World world) => world.Stage != null;
@@ -196,14 +136,7 @@ namespace Hacs.Sim.Physics
             return best;
         }
 
-        // PLAN_STEPS (:170): the 8 ways out of a cell (di, dj) and their lengths in cells.
-        private const int PlanStepCount = 8;
-
-        private static int PlanStepDi(int s) => s == 0 || s == 4 || s == 5 ? 1 : s == 1 || s == 6 || s == 7 ? -1 : 0;
-
-        private static int PlanStepDj(int s) => s == 2 || s == 4 || s == 6 ? 1 : s == 3 || s == 5 || s == 7 ? -1 : 0;
-
-        private static double PlanStepLength(int s) => s < 4 ? 1 : JsMath.Sqrt(2);
+        // PLAN_STEPS (:170): PlanStepCount, PlanStepDi, PlanStepDj, PlanStepLength, generated (Tools~/gen-fieldtables.mjs, FieldTables.g.cs).
 
         /// <summary>planStepsTo (:173): the neighbour (di, dj) a walker of this kind steps to from `from`, or -1.</summary>
         private static int PlanStepsTo(Config config, GroundPlan plan, int from, int di, int dj, int kind)

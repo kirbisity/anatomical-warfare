@@ -31,11 +31,10 @@ namespace Hacs.Sim.Physics
         public bool Clean;
     }
 
-    public static class DiveRoll
+    public static partial class DiveRoll
     {
         private const int RollParts = P.Count;
-        private const double RollG = 9.81;
-        private const double RollTurn = 2 * System.Math.PI;
+        // diveroll.js:37-38 ROLL_G, ROLL_TURN: RollG, RollTurn, generated (Tools~/gen-physicsconsts.mjs, Physics/PhysicsConsts.g.cs).
         // ROLL_FORE, ROLL_ACROSS (:198-199): the roll's axes, made where they are used (a static array would be mutable state).
         private static double[] RollFore() => new double[] { 1, 0, 0 };
         private static double[] RollAcross() => new double[] { 0, 0, 1 };

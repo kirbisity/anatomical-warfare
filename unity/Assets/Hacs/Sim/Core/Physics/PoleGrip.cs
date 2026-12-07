@@ -53,14 +53,9 @@ namespace Hacs.Sim.Physics
         }
     }
 
-    public static class PoleGrip
+    public static partial class PoleGrip
     {
-        /// <summary>POLE_GRIP.slide: how fast (m/s) the hands slide along the staff to a new grip.</summary>
-        public const double Slide = 2.2;
-        /// <summary>POLE_GRIP.endClear: the nearest the main hand comes to either end (m).</summary>
-        public const double EndClear = 0.06;
-        /// <summary>POLE_GRIP.quantum: the quantum (m) the held grip is kept to.</summary>
-        public const double Quantum = 0.01;
+        // polegrip.js:19 POLE_GRIP: Slide, EndClear, Quantum, generated (Tools~/gen-physicsconsts.mjs, Physics/PhysicsConsts.g.cs).
 
         private static double N(double? x) => x ?? double.NaN;
 

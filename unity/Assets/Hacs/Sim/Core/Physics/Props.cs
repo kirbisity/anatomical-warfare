@@ -17,12 +17,11 @@ namespace Hacs.Sim.Physics
         public double Caught;
     }
 
-    public static class Props
+    public static partial class Props
     {
         /// <summary>physics.js:7839 HELMET_ICON.</summary>
         private const string HelmetIcon = "helmet";
-        /// <summary>physics.js:7841 HELMET_PROP_RADIUS: how high a helmet's middle stands off the floor it lies on (m).</summary>
-        private const double HelmetPropRadius = 0.05;
+        // physics.js:7841 HELMET_PROP_RADIUS: HelmetPropRadius, generated (Tools~/gen-physicsconsts.mjs, Physics/PhysicsConsts.g.cs).
 
         /// <summary>launchProp's `told` (physics.js:7836): the event's item and icon in place of the headgear's, the helmet's flag and hold.</summary>
         private sealed class Told

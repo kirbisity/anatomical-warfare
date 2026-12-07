@@ -53,9 +53,9 @@ namespace Hacs.Sim.Physics
         public double Share;
     }
 
-    public static class Gaps
+    public static partial class Gaps
     {
-        private const double GapDegrees = 180 / System.Math.PI;
+        // gaps.js:12 GAP_DEGREES: GapDegrees, generated (Tools~/gen-physicsconsts.mjs, Physics/PhysicsConsts.g.cs).
 
         private static double[] GapPoint(Tables t, Fighter fighter, string name) =>
             RootsFeetPlaceholders.Point(fighter.X, ArmourWearFns.Particle(t, name));

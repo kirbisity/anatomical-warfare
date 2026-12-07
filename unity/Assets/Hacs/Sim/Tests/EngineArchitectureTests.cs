@@ -409,7 +409,7 @@ namespace Hacs.Sim.Tests
             "Gear/Outfits.cs | boxing headset ring | S1: roles Outfits.Fallback, Outfits.FallbackFaction; headset: S2",
             "Horses/HorsesFns.cs | machines primates warhorse | S1: roles Mounts.Horseless, Mounts.FallbackBreed (horses.js:190, :209)",
             "Moves.cs | boxing | S1: role Styles.Fallback (physics.js:319)",
-            "Physics/Afflictions.cs | commodus hoplomachus joseonCivilian lorarius maximus mexicaElite mma monkeyFur murmillo rags retiarius secutor silverback sports sumo thraex | S2: AFFLICT.cold.dress to data (afflictions.js:73-76)",
+            "Physics/Afflictions.cs |  | none left: AFFLICT.cold.dress's outfit keys (commodus hoplomachus joseonCivilian lorarius maximus mexicaElite mma monkeyFur murmillo rags retiarius secutor silverback sports sumo thraex; S2: to data, afflictions.js:73-76) are generated data since GT2: Physics/AfflictionsTables.g.cs (S3)",
             "Physics/Arms.cs | boxing | S1: role Styles.Fallback (armFighter physics.js:321-322)",
             "Physics/Artillery.cs | matchlock | vocabulary: the sound's kind (artillery.js:370)",
             "Physics/Flame.cs | torch | torch: vocabulary (carriesLight.kind). FLAME.sidearm's handgun (flame.js:115, S1 role) is generated data since GT: Physics/FlameTables.g.cs (S3)",

@@ -374,10 +374,9 @@ namespace Hacs.Sim.Physics
         /// A verbatim copy of Contacts.BeyondBody (C7.4a, private there): I1 shares one.
         /// </summary>
         private static double BeyondBody(CfgWorld cfg, Fighter fighter) =>
-            fighter.Weapon != null && fighter.Weapon.Held ? Js.Max(0, (fighter.ReachBound ?? 0) - ReachMargin - cfg.BodyReach) : 0;
+            fighter.Weapon != null && fighter.Weapon.Held ? Js.Max(0, (fighter.ReachBound ?? 0) - Contacts.ReachMargin - cfg.BodyReach) : 0;
 
-        /// <summary>physics.js:8361 REACH_MARGIN.</summary>
-        private const double ReachMargin = 0.1;
+        // physics.js:8361 REACH_MARGIN is Contacts.ReachMargin (generated: Tools~/gen-physicsconsts.mjs), one constant for both.
 
         // ---- the proxies (physics.js:5195-5207, :6116-6203) -------------------------------------------------------------------------------
 

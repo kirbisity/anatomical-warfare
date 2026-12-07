@@ -133,10 +133,9 @@ namespace Hacs.Sim.Physics
         public bool Free(double[] point, double radius = 0) => Terrain.SolidAt(_terrain, point[0], point[1], point[2], radius) == null;
     }
 
-    public static class Terrain
+    public static partial class Terrain
     {
-        /// <summary>m: a wall no taller than this is low: no higher than a man's waist, the camera looks over it.</summary>
-        private const double LowWall = 1.3;
+        // terrain.js:63 LOW_WALL: LowWall, generated (Tools~/gen-physicsconsts.mjs, Physics/PhysicsConsts.g.cs).
 
         private static double CellKey(double cx, double cz) => (cx + 32768) * 65536 + (cz + 32768);
 

@@ -10,21 +10,7 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
 {
-    /// <summary>brush.js:34 BRUSH (every figure as the source has it; see the source for its grounds).</summary>
-    public static class BrushSpec
-    {
-        public const double Catches = 0.6;
-        public const double Straight = 0.15;
-        public const double Slow = 0.5;
-        public const double FreeRate = 0.35;
-        public const double CutFree = 1.4;
-        public const double PullFree = 3;
-        public const double Keep = 1;
-        public const double Hand = 0.35;
-        public const double Step = 0.15;
-        public const double Slip = 0.6;
-        public const double Screen = 0.67;
-    }
+    // BRUSH (brush.js:34) is BrushSpec, generated (Tools~/gen-fieldtables.mjs, FieldTables.g.cs).
 
     public static class Brush
     {

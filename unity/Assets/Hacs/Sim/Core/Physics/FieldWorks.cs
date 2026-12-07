@@ -11,84 +11,7 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
 {
-    /// <summary>FIELDWORKS (fieldworks.js:61): the works' physical numbers.</summary>
-    public static class FieldWorksSpec
-    {
-        public static class Stakes
-        {
-            public const double Radius = 0.04;
-            public const double Holds = 3600;
-            public const double Across = 0.1;
-            public const double Pierce = 0.8;
-            public const double Blunt = 0.2;
-        }
-
-        public static class Walls
-        {
-            public const double Thick = 0.08;
-            public const double Near = 0.9;
-            public const double Touch = 0.35;
-            public const double Root = 0.32;
-        }
-
-        public static class Horses
-        {
-            public const double Step = 0.45;
-            public const double Front = 0.6;
-            public const double Told = 1;
-            public const double Look = 14;
-            public const double Lane = 0.7;
-            public const double Short = 0.5;
-            public const double Brake = 1.4;
-            public const double Knee = 0.3;
-            public const double Fetlock = 0.35;
-            public const double Founder = 2;
-        }
-
-        public static class Climb
-        {
-            public const double Up = 2;
-            public const double Down = 0.8;
-            public const double Span = 0.35;
-        }
-
-        public static class Face
-        {
-            public const double Steepest = 3;
-            public const double Tread = 0.02;
-            public const double Reach = 0.6;
-            public const double Drop = 0.45;
-        }
-
-        public static class Mud
-        {
-            public const double FootArea = 0.03;
-            public const double Pressure = 80 * 9.81 / 0.03;
-            public const double Exponent = 1.25;
-            public const double HoofArea = 0.013;
-            public const double Hoofs = 2;
-            public const double HorseHeight = 1.98;
-            public const double Lying = 0.12;
-            public const double Knee = 0.5;
-            public const double Hand = 0.4;
-            public const double SinkRate = 0.8;
-            public const double Stride = 0.06;
-            public const double Step = 0.65;
-            public const double Labour = 0.3;
-            public const double Edge = 1.2;
-        }
-
-        public static class Smother
-        {
-            public const double Prone = 0.5;
-            public const double Mouth = 0.12;
-            public const double Pile = 140;
-            public const double On = 0.35;
-            public const double Seconds = 30;
-            public const double Recover = 3;
-            public const double Every = 0.25;
-        }
-    }
+    // FIELDWORKS (fieldworks.js:61) is FieldWorksSpec, generated (Tools~/gen-fieldtables.mjs, FieldTables.g.cs).
 
     /// <summary>softAt's `{ area, share }`; Area null is the source's null (no soft place there).</summary>
     public readonly struct SoftSpot
@@ -176,7 +99,7 @@ namespace Hacs.Sim.Physics
         public static NotPortedException Census(string place) => new NotPortedException("census: " + place + " has no typed field yet (E4)");
     }
 
-    public static class FieldWorks
+    public static partial class FieldWorks
     {
         /// <summary>
         /// worksOf (:218): the works of an arena, compiled once per works spec (null for an arena without `works`). The source's WeakMap by spec
@@ -801,41 +724,7 @@ namespace Hacs.Sim.Physics
         /// </summary>
         private static double WaterViscosity(GridWorksSoft water) => water.Viscosity;
 
-        // LEVEL_CONFIG.wade (levelmode/config.js:92), the part wadeDrag reads.
-        private const double WadeHeight = 1.75;
-        private const double WadeAccel = 1.2;
-        private const double WadeAct = 0.35;
-        private const double WadeThickExp = 0.75;
-        private const double WadeThickFrom = 0.15;
-        private const double WadeThickFull = 0.35;
-        private const int WadeRows = 6;
-
-        /// <summary>LEVEL_CONFIG.wade.table's row `k`: [depth, share] ([[0.15, 1], [0.3, 0.9], [0.5, 0.75], [0.8, 0.55], [1.0, 0.4], [1.3, 0.3]]).</summary>
-        private static double WadeDepth(int k)
-        {
-            switch (k)
-            {
-                case 0: return 0.15;
-                case 1: return 0.3;
-                case 2: return 0.5;
-                case 3: return 0.8;
-                case 4: return 1.0;
-                default: return 1.3;
-            }
-        }
-
-        private static double WadeShare(int k)
-        {
-            switch (k)
-            {
-                case 0: return 1;
-                case 1: return 0.9;
-                case 2: return 0.75;
-                case 3: return 0.55;
-                case 4: return 0.4;
-                default: return 0.3;
-            }
-        }
+        // LEVEL_CONFIG.wade (levelmode/config.js:92), the part wadeDrag reads: WadeHeight .. WadeShare, generated (Tools~/gen-fieldtables.mjs, FieldTables.g.cs).
 
         /// <summary>
         /// levelmode/water.js wadeDrag (:221), with LEVEL_CONFIG.wade: what `depth` m over a man's feet does to him, as a man `heightM` tall:

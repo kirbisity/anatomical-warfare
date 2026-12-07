@@ -1,0 +1,2099 @@
+{
+  "version": 1,
+  "source": "unity/Tools~/golden/handtyped.mjs",
+  "tables": {
+    "AFFLICT": [
+      [
+        "AFFLICT.nausea.rise",
+        "0.25 3fd0000000000000"
+      ],
+      [
+        "AFFLICT.nausea.fall",
+        "0.02 3f947ae147ae147b"
+      ],
+      [
+        "AFFLICT.nausea.adapt",
+        "90 4056800000000000"
+      ],
+      [
+        "AFFLICT.nausea.adaptFloor",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "AFFLICT.nausea.ceiling",
+        "0.45 3fdccccccccccccd"
+      ],
+      [
+        "AFFLICT.nausea.recovery",
+        "0.35 3fd6666666666666"
+      ],
+      [
+        "AFFLICT.nausea.sink",
+        "0.05 3fa999999999999a"
+      ],
+      [
+        "AFFLICT.nausea.gagFrom",
+        "0.2 3fc999999999999a"
+      ],
+      [
+        "AFFLICT.nausea.retchFrom",
+        "0.45 3fdccccccccccccd"
+      ],
+      [
+        "AFFLICT.nausea.retchEvery[0]",
+        "4 4010000000000000"
+      ],
+      [
+        "AFFLICT.nausea.retchEvery[1]",
+        "10 4024000000000000"
+      ],
+      [
+        "AFFLICT.nausea.retchWind",
+        "0.14 3fc1eb851eb851ec"
+      ],
+      [
+        "AFFLICT.nausea.heaveSeconds",
+        "0.9 3feccccccccccccd"
+      ],
+      [
+        "AFFLICT.cold.blood",
+        "34 4041000000000000"
+      ],
+      [
+        "AFFLICT.cold.startBlood",
+        "0.6 3fe3333333333333"
+      ],
+      [
+        "AFFLICT.cold.perfuseFrom",
+        "0.15 3fc3333333333333"
+      ],
+      [
+        "AFFLICT.cold.perfuseWatts",
+        "350 4075e00000000000"
+      ],
+      [
+        "AFFLICT.cold.perfuseLeast",
+        "0.1 3fb999999999999a"
+      ],
+      [
+        "AFFLICT.cold.tau",
+        "300 4072c00000000000"
+      ],
+      [
+        "AFFLICT.cold.keepTau",
+        "2.5 4004000000000000"
+      ],
+      [
+        "AFFLICT.cold.keep",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "AFFLICT.cold.clothes",
+        "0.85 3feb333333333333"
+      ],
+      [
+        "AFFLICT.cold.dress.none",
+        "0.05 3fa999999999999a"
+      ],
+      [
+        "AFFLICT.cold.dress.sumo",
+        "0.05 3fa999999999999a"
+      ],
+      [
+        "AFFLICT.cold.dress.mma",
+        "0.1 3fb999999999999a"
+      ],
+      [
+        "AFFLICT.cold.dress.sports",
+        "0.2 3fc999999999999a"
+      ],
+      [
+        "AFFLICT.cold.dress.rags",
+        "0.3 3fd3333333333333"
+      ],
+      [
+        "AFFLICT.cold.dress.retiarius",
+        "0.1 3fb999999999999a"
+      ],
+      [
+        "AFFLICT.cold.dress.hoplomachus",
+        "0.15 3fc3333333333333"
+      ],
+      [
+        "AFFLICT.cold.dress.thraex",
+        "0.15 3fc3333333333333"
+      ],
+      [
+        "AFFLICT.cold.dress.murmillo",
+        "0.15 3fc3333333333333"
+      ],
+      [
+        "AFFLICT.cold.dress.secutor",
+        "0.15 3fc3333333333333"
+      ],
+      [
+        "AFFLICT.cold.dress.commodus",
+        "0.2 3fc999999999999a"
+      ],
+      [
+        "AFFLICT.cold.dress.lorarius",
+        "0.2 3fc999999999999a"
+      ],
+      [
+        "AFFLICT.cold.dress.maximus",
+        "0.4 3fd999999999999a"
+      ],
+      [
+        "AFFLICT.cold.dress.mexicaElite",
+        "0.4 3fd999999999999a"
+      ],
+      [
+        "AFFLICT.cold.dress.silverback",
+        "1.1 3ff199999999999a"
+      ],
+      [
+        "AFFLICT.cold.dress.monkeyFur",
+        "1.1 3ff199999999999a"
+      ],
+      [
+        "AFFLICT.cold.dress.joseonCivilian",
+        "0.7 3fe6666666666666"
+      ],
+      [
+        "AFFLICT.cold.wetTau",
+        "6 4018000000000000"
+      ],
+      [
+        "AFFLICT.cold.waterFloor",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "AFFLICT.cold.shell.share",
+        "0.35 3fd6666666666666"
+      ],
+      [
+        "AFFLICT.cold.shell.fat.k",
+        "0.2 3fc999999999999a"
+      ],
+      [
+        "AFFLICT.cold.shell.fat.density",
+        "900 408c200000000000"
+      ],
+      [
+        "AFFLICT.cold.shell.fat.under",
+        "0.7 3fe6666666666666"
+      ],
+      [
+        "AFFLICT.cold.shell.muscle.k",
+        "0.42 3fdae147ae147ae1"
+      ],
+      [
+        "AFFLICT.cold.shell.muscle.density",
+        "1060 4090900000000000"
+      ],
+      [
+        "AFFLICT.cold.from",
+        "20 4034000000000000"
+      ],
+      [
+        "AFFLICT.cold.full",
+        "8 4020000000000000"
+      ],
+      [
+        "AFFLICT.cold.strengthAt1",
+        "0.75 3fe8000000000000"
+      ],
+      [
+        "AFFLICT.cold.shiver",
+        "0.004 3f70624dd2f1a9fc"
+      ],
+      [
+        "AFFLICT.cold.harmFrom",
+        "0.75 3fe8000000000000"
+      ],
+      [
+        "AFFLICT.cold.harmRate",
+        "0.0006 3f43a92a30553261"
+      ],
+      [
+        "AFFLICT.cold.frostFrom",
+        "0 0000000000000000"
+      ],
+      [
+        "AFFLICT.cold.frostRate",
+        "0.0006 3f43a92a30553261"
+      ],
+      [
+        "AFFLICT.cold.harmMost",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "AFFLICT.cold.fatal",
+        "1 3ff0000000000000"
+      ],
+      [
+        "AFFLICT.cold.ground.pose.crawl",
+        "0.4 3fd999999999999a"
+      ],
+      [
+        "AFFLICT.cold.ground.pose.lying",
+        "0.3 3fd3333333333333"
+      ],
+      [
+        "AFFLICT.cold.ground.kinds.snow.tau",
+        "3 4008000000000000"
+      ],
+      [
+        "AFFLICT.cold.ground.kinds.snow.most",
+        "0 0000000000000000"
+      ],
+      [
+        "AFFLICT.cold.ground.kinds.snow.frozen",
+        true
+      ],
+      [
+        "AFFLICT.cold.ground.kinds.ice.tau",
+        "6 4018000000000000"
+      ],
+      [
+        "AFFLICT.cold.ground.kinds.ice.most",
+        "0 0000000000000000"
+      ],
+      [
+        "AFFLICT.cold.ground.kinds.ice.frozen",
+        true
+      ],
+      [
+        "AFFLICT.cold.ground.kinds.frozen.tau",
+        "5 4014000000000000"
+      ],
+      [
+        "AFFLICT.cold.ground.kinds.frozen.most",
+        "0 0000000000000000"
+      ],
+      [
+        "AFFLICT.cold.ground.kinds.frozen.frozen",
+        true
+      ],
+      [
+        "AFFLICT.cold.ground.kinds.stone.tau",
+        "5 4014000000000000"
+      ],
+      [
+        "AFFLICT.cold.ground.kinds.earth.tau",
+        "3 4008000000000000"
+      ],
+      [
+        "AFFLICT.cold.ground.kinds.earth.freezes",
+        "frozen"
+      ],
+      [
+        "AFFLICT.cold.ground.kinds.mud.tau",
+        "5 4014000000000000"
+      ],
+      [
+        "AFFLICT.cold.ground.kinds.mud.least",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "AFFLICT.cold.ground.kinds.mud.freezes",
+        "frozen"
+      ],
+      [
+        "AFFLICT.cold.ground.kinds.wood.tau",
+        "1.5 3ff8000000000000"
+      ],
+      [
+        "AFFLICT.cold.ground.surfaces.grass",
+        "earth"
+      ],
+      [
+        "AFFLICT.cold.ground.surfaces.sand",
+        "earth"
+      ],
+      [
+        "AFFLICT.cold.ground.surfaces.tile",
+        "stone"
+      ],
+      [
+        "AFFLICT.cold.ground.harmMost",
+        "1 3ff0000000000000"
+      ],
+      [
+        "AFFLICT.cold.ground.freezeAt",
+        "0 0000000000000000"
+      ],
+      [
+        "AFFLICT.cold.ground.look",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "AFFLICT.cold.ground.everywhere",
+        false
+      ]
+    ],
+    "QUADRUPED": [
+      [
+        "QUADRUPED.legFlex",
+        "0.94 3fee147ae147ae14"
+      ],
+      [
+        "QUADRUPED.armFlex",
+        "0.95 3fee666666666666"
+      ],
+      [
+        "QUADRUPED.steepest",
+        "1.68 3ffae147ae147ae1"
+      ],
+      [
+        "QUADRUPED.armBears",
+        "0.35 3fd6666666666666"
+      ],
+      [
+        "QUADRUPED.knuckle",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "QUADRUPED.handAhead",
+        "0.12 3fbeb851eb851eb8"
+      ],
+      [
+        "QUADRUPED.handOut",
+        "0.05 3fa999999999999a"
+      ],
+      [
+        "QUADRUPED.headForward",
+        "0.03 3f9eb851eb851eb8"
+      ],
+      [
+        "QUADRUPED.headDown",
+        "0.03 3f9eb851eb851eb8"
+      ],
+      [
+        "QUADRUPED.reach",
+        "0.12 3fbeb851eb851eb8"
+      ],
+      [
+        "QUADRUPED.duty",
+        "0.62 3fe3d70a3d70a3d7"
+      ],
+      [
+        "QUADRUPED.dutyPerFroude",
+        "0.1 3fb999999999999a"
+      ],
+      [
+        "QUADRUPED.leastDuty",
+        "0.35 3fd6666666666666"
+      ],
+      [
+        "QUADRUPED.lift",
+        "0.1 3fb999999999999a"
+      ],
+      [
+        "QUADRUPED.swing",
+        "0.36 3fd70a3d70a3d70a"
+      ],
+      [
+        "QUADRUPED.swingPerFroude",
+        "0.3 3fd3333333333333"
+      ],
+      [
+        "QUADRUPED.fastestSwing",
+        "0.12 3fbeb851eb851eb8"
+      ],
+      [
+        "QUADRUPED.laggard",
+        "1.8 3ffccccccccccccd"
+      ],
+      [
+        "QUADRUPED.gallopFroude",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "QUADRUPED.rushShare",
+        "0.85 3feb333333333333"
+      ],
+      [
+        "QUADRUPED.leastLift",
+        "0.6 3fe3333333333333"
+      ]
+    ],
+    "FIELDWORKS": [
+      [
+        "FIELDWORKS.stake.radius",
+        "0.04 3fa47ae147ae147b"
+      ],
+      [
+        "FIELDWORKS.stake.holds",
+        "3600 40ac200000000000"
+      ],
+      [
+        "FIELDWORKS.stake.across",
+        "0.1 3fb999999999999a"
+      ],
+      [
+        "FIELDWORKS.stake.pierce",
+        "0.8 3fe999999999999a"
+      ],
+      [
+        "FIELDWORKS.stake.blunt",
+        "0.2 3fc999999999999a"
+      ],
+      [
+        "FIELDWORKS.wall.thick",
+        "0.08 3fb47ae147ae147b"
+      ],
+      [
+        "FIELDWORKS.wall.near",
+        "0.9 3feccccccccccccd"
+      ],
+      [
+        "FIELDWORKS.wall.touch",
+        "0.35 3fd6666666666666"
+      ],
+      [
+        "FIELDWORKS.wall.root",
+        "0.32 3fd47ae147ae147b"
+      ],
+      [
+        "FIELDWORKS.horse.step",
+        "0.45 3fdccccccccccccd"
+      ],
+      [
+        "FIELDWORKS.horse.front",
+        "0.6 3fe3333333333333"
+      ],
+      [
+        "FIELDWORKS.horse.told",
+        "1 3ff0000000000000"
+      ],
+      [
+        "FIELDWORKS.horse.look",
+        "14 402c000000000000"
+      ],
+      [
+        "FIELDWORKS.horse.lane",
+        "0.7 3fe6666666666666"
+      ],
+      [
+        "FIELDWORKS.horse.short",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "FIELDWORKS.horse.brake",
+        "1.4 3ff6666666666666"
+      ],
+      [
+        "FIELDWORKS.horse.knee",
+        "0.3 3fd3333333333333"
+      ],
+      [
+        "FIELDWORKS.horse.fetlock",
+        "0.35 3fd6666666666666"
+      ],
+      [
+        "FIELDWORKS.horse.founder",
+        "2 4000000000000000"
+      ],
+      [
+        "FIELDWORKS.climb.up",
+        "2 4000000000000000"
+      ],
+      [
+        "FIELDWORKS.climb.down",
+        "0.8 3fe999999999999a"
+      ],
+      [
+        "FIELDWORKS.climb.span",
+        "0.35 3fd6666666666666"
+      ],
+      [
+        "FIELDWORKS.face.steepest",
+        "3 4008000000000000"
+      ],
+      [
+        "FIELDWORKS.face.tread",
+        "0.02 3f947ae147ae147b"
+      ],
+      [
+        "FIELDWORKS.face.reach",
+        "0.6 3fe3333333333333"
+      ],
+      [
+        "FIELDWORKS.face.drop",
+        "0.45 3fdccccccccccccd"
+      ],
+      [
+        "FIELDWORKS.mud.footArea",
+        "0.03 3f9eb851eb851eb8"
+      ],
+      [
+        "FIELDWORKS.mud.pressure",
+        "26160.000000000004 40d98c0000000001"
+      ],
+      [
+        "FIELDWORKS.mud.exponent",
+        "1.25 3ff4000000000000"
+      ],
+      [
+        "FIELDWORKS.mud.hoofArea",
+        "0.013 3f8a9fbe76c8b439"
+      ],
+      [
+        "FIELDWORKS.mud.hoofs",
+        "2 4000000000000000"
+      ],
+      [
+        "FIELDWORKS.mud.horseHeight",
+        "1.98 3fffae147ae147ae"
+      ],
+      [
+        "FIELDWORKS.mud.lying",
+        "0.12 3fbeb851eb851eb8"
+      ],
+      [
+        "FIELDWORKS.mud.knee",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "FIELDWORKS.mud.hand",
+        "0.4 3fd999999999999a"
+      ],
+      [
+        "FIELDWORKS.mud.sinkRate",
+        "0.8 3fe999999999999a"
+      ],
+      [
+        "FIELDWORKS.mud.stride",
+        "0.06 3faeb851eb851eb8"
+      ],
+      [
+        "FIELDWORKS.mud.step",
+        "0.65 3fe4cccccccccccd"
+      ],
+      [
+        "FIELDWORKS.mud.labour",
+        "0.3 3fd3333333333333"
+      ],
+      [
+        "FIELDWORKS.mud.edge",
+        "1.2 3ff3333333333333"
+      ],
+      [
+        "FIELDWORKS.smother.prone",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "FIELDWORKS.smother.mouth",
+        "0.12 3fbeb851eb851eb8"
+      ],
+      [
+        "FIELDWORKS.smother.pile",
+        "140 4061800000000000"
+      ],
+      [
+        "FIELDWORKS.smother.on",
+        "0.35 3fd6666666666666"
+      ],
+      [
+        "FIELDWORKS.smother.seconds",
+        "30 403e000000000000"
+      ],
+      [
+        "FIELDWORKS.smother.recover",
+        "3 4008000000000000"
+      ],
+      [
+        "FIELDWORKS.smother.every",
+        "0.25 3fd0000000000000"
+      ]
+    ],
+    "LEVEL_CONFIG.wade": [
+      [
+        "LEVEL_CONFIG.wade.height",
+        "1.75 3ffc000000000000"
+      ],
+      [
+        "LEVEL_CONFIG.wade.sole",
+        "0.073 3fb2b020c49ba5e3"
+      ],
+      [
+        "LEVEL_CONFIG.wade.table[0][0]",
+        "0.15 3fc3333333333333"
+      ],
+      [
+        "LEVEL_CONFIG.wade.table[0][1]",
+        "1 3ff0000000000000"
+      ],
+      [
+        "LEVEL_CONFIG.wade.table[1][0]",
+        "0.3 3fd3333333333333"
+      ],
+      [
+        "LEVEL_CONFIG.wade.table[1][1]",
+        "0.9 3feccccccccccccd"
+      ],
+      [
+        "LEVEL_CONFIG.wade.table[2][0]",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "LEVEL_CONFIG.wade.table[2][1]",
+        "0.75 3fe8000000000000"
+      ],
+      [
+        "LEVEL_CONFIG.wade.table[3][0]",
+        "0.8 3fe999999999999a"
+      ],
+      [
+        "LEVEL_CONFIG.wade.table[3][1]",
+        "0.55 3fe199999999999a"
+      ],
+      [
+        "LEVEL_CONFIG.wade.table[4][0]",
+        "1 3ff0000000000000"
+      ],
+      [
+        "LEVEL_CONFIG.wade.table[4][1]",
+        "0.4 3fd999999999999a"
+      ],
+      [
+        "LEVEL_CONFIG.wade.table[5][0]",
+        "1.3 3ff4cccccccccccd"
+      ],
+      [
+        "LEVEL_CONFIG.wade.table[5][1]",
+        "0.3 3fd3333333333333"
+      ],
+      [
+        "LEVEL_CONFIG.wade.accel",
+        "1.2 3ff3333333333333"
+      ],
+      [
+        "LEVEL_CONFIG.wade.thick.exp",
+        "0.75 3fe8000000000000"
+      ],
+      [
+        "LEVEL_CONFIG.wade.thick.from",
+        "0.15 3fc3333333333333"
+      ],
+      [
+        "LEVEL_CONFIG.wade.thick.full",
+        "0.35 3fd6666666666666"
+      ],
+      [
+        "LEVEL_CONFIG.wade.act",
+        "0.35 3fd6666666666666"
+      ],
+      [
+        "LEVEL_CONFIG.wade.tire.cost",
+        "0.03 3f9eb851eb851eb8"
+      ],
+      [
+        "LEVEL_CONFIG.wade.tire.speed",
+        "0.4 3fd999999999999a"
+      ],
+      [
+        "LEVEL_CONFIG.wade.mire.from",
+        "1.3 3ff4cccccccccccd"
+      ],
+      [
+        "LEVEL_CONFIG.wade.mire.full",
+        "2 4000000000000000"
+      ],
+      [
+        "LEVEL_CONFIG.wade.mire.footing",
+        "0.7 3fe6666666666666"
+      ]
+    ],
+    "LADDERS": [
+      [
+        "LADDERS.lean",
+        "0.4363323129985824 3fdbecde5da115a9"
+      ],
+      [
+        "LADDERS.lanes",
+        "2 4000000000000000"
+      ],
+      [
+        "LADDERS.laneApart",
+        "0.7 3fe6666666666666"
+      ],
+      [
+        "LADDERS.kg",
+        "40 4044000000000000"
+      ],
+      [
+        "LADDERS.push",
+        "350 4075e00000000000"
+      ],
+      [
+        "LADDERS.pushers",
+        "2 4000000000000000"
+      ],
+      [
+        "LADDERS.reach",
+        "1.1 3ff199999999999a"
+      ],
+      [
+        "LADDERS.held",
+        "1.5 3ff8000000000000"
+      ],
+      [
+        "LADDERS.heldBelow",
+        "1.4 3ff6666666666666"
+      ],
+      [
+        "LADDERS.pushSpeed",
+        "0.75 3fe8000000000000"
+      ],
+      [
+        "LADDERS.fallSeconds",
+        "1.4 3ff6666666666666"
+      ],
+      [
+        "LADDERS.climber",
+        "0.4 3fd999999999999a"
+      ],
+      [
+        "LADDERS.thrownSpeed",
+        "1.5 3ff8000000000000"
+      ],
+      [
+        "LADDERS.thrownOut",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "LADDERS.defendWithin",
+        "2.6 4004cccccccccccd"
+      ],
+      [
+        "LADDERS.raisers",
+        "2 4000000000000000"
+      ],
+      [
+        "LADDERS.raiseWithin",
+        "2.2 400199999999999a"
+      ],
+      [
+        "LADDERS.raiseSeconds",
+        "8 4020000000000000"
+      ],
+      [
+        "LADDERS.rung",
+        "0.3 3fd3333333333333"
+      ],
+      [
+        "LADDERS.over",
+        "0.6 3fe3333333333333"
+      ],
+      [
+        "LADDERS.width",
+        "1.6 3ff999999999999a"
+      ],
+      [
+        "LADDERS.call",
+        "10 4024000000000000"
+      ],
+      [
+        "LADDERS.postOut",
+        "1 3ff0000000000000"
+      ],
+      [
+        "LADDERS.postSide",
+        "0.6 3fe3333333333333"
+      ],
+      [
+        "LADDERS.climb.pace",
+        "0.6 3fe3333333333333"
+      ],
+      [
+        "LADDERS.climb.spacing",
+        "1.2 3ff3333333333333"
+      ],
+      [
+        "LADDERS.climb.top",
+        "1.2 3ff3333333333333"
+      ],
+      [
+        "LADDERS.climb.onto",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "LADDERS.climb.clear",
+        "0.7 3fe6666666666666"
+      ],
+      [
+        "LADDERS.climb.mount",
+        "0.8 3fe999999999999a"
+      ],
+      [
+        "LADDERS.climb.enemyWithin",
+        "14 402c000000000000"
+      ],
+      [
+        "LADDERS.climb.board",
+        "1.5 3ff8000000000000"
+      ],
+      [
+        "LADDERS.climb.onPlace",
+        "0.15 3fc3333333333333"
+      ],
+      [
+        "LADDERS.climb.slip",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "LADDERS.climb.hold",
+        "2 4000000000000000"
+      ],
+      [
+        "LADDERS.climb.heel",
+        "0.1 3fb999999999999a"
+      ],
+      [
+        "LADDERS.climb.feetApart",
+        "0.22 3fcc28f5c28f5c29"
+      ],
+      [
+        "LADDERS.climb.clearance",
+        "0.08 3fb47ae147ae147b"
+      ],
+      [
+        "LADDERS.climb.stand",
+        "0.75 3fe8000000000000"
+      ],
+      [
+        "LADDERS.climb.grip",
+        "0.75 3fe8000000000000"
+      ],
+      [
+        "LADDERS.climb.handsApart",
+        "0.4 3fd999999999999a"
+      ],
+      [
+        "LADDERS.climb.trunk",
+        "1 3ff0000000000000"
+      ],
+      [
+        "LADDERS.climb.wish",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "LADDERS.climb.from",
+        "0.3 3fd3333333333333"
+      ],
+      [
+        "LADDERS.queue.back",
+        "1 3ff0000000000000"
+      ],
+      [
+        "LADDERS.queue.apart",
+        "1 3ff0000000000000"
+      ],
+      [
+        "LADDERS.queue.above",
+        "1.2 3ff3333333333333"
+      ],
+      [
+        "LADDERS.queue.walk",
+        "1.4 3ff6666666666666"
+      ],
+      [
+        "LADDERS.queue.stale",
+        "1 3ff0000000000000"
+      ],
+      [
+        "LADDERS.queue.arrive",
+        "0.25 3fd0000000000000"
+      ],
+      [
+        "LADDERS.queue.runFrom",
+        "4 4010000000000000"
+      ],
+      [
+        "LADDERS.queue.keep",
+        "3 4008000000000000"
+      ],
+      [
+        "LADDERS.queue.face",
+        "0.5 3fe0000000000000"
+      ]
+    ],
+    "GROUND_PLAN": [
+      [
+        "GROUND_PLAN.cell",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "GROUND_PLAN.man.room",
+        "0.3 3fd3333333333333"
+      ],
+      [
+        "GROUND_PLAN.horse.room",
+        "0.45 3fdccccccccccccd"
+      ],
+      [
+        "GROUND_PLAN.horse.low",
+        "0.3 3fd3333333333333"
+      ],
+      [
+        "GROUND_PLAN.horse.high",
+        "1.8 3ffccccccccccccd"
+      ],
+      [
+        "GROUND_PLAN.horse.step",
+        "0.25 3fd0000000000000"
+      ],
+      [
+        "GROUND_PLAN.stand",
+        "1.6 3ff999999999999a"
+      ],
+      [
+        "GROUND_PLAN.every",
+        "0.25 3fd0000000000000"
+      ],
+      [
+        "GROUND_PLAN.sight",
+        "0.25 3fd0000000000000"
+      ],
+      [
+        "GROUND_PLAN.ends",
+        "0.6 3fe3333333333333"
+      ],
+      [
+        "GROUND_PLAN.ahead",
+        "16 4030000000000000"
+      ],
+      [
+        "GROUND_PLAN.keep",
+        "0.25 3fd0000000000000"
+      ],
+      [
+        "GROUND_PLAN.moved",
+        "1 3ff0000000000000"
+      ],
+      [
+        "GROUND_PLAN.goals",
+        "24 4038000000000000"
+      ],
+      [
+        "GROUND_PLAN.horseBody[0][0]",
+        "0.36 3fd70a3d70a3d70a"
+      ],
+      [
+        "GROUND_PLAN.horseBody[0][1]",
+        "0.2 3fc999999999999a"
+      ],
+      [
+        "GROUND_PLAN.horseBody[1][0]",
+        "-0.03 bf9eb851eb851eb8"
+      ],
+      [
+        "GROUND_PLAN.horseBody[1][1]",
+        "0.21 3fcae147ae147ae1"
+      ],
+      [
+        "GROUND_PLAN.horseBody[2][0]",
+        "-0.42 bfdae147ae147ae1"
+      ],
+      [
+        "GROUND_PLAN.horseBody[2][1]",
+        "0.21 3fcae147ae147ae1"
+      ],
+      [
+        "GROUND_PLAN.horseBody[3][0]",
+        "0.75 3fe8000000000000"
+      ],
+      [
+        "GROUND_PLAN.horseBody[3][1]",
+        "0.08 3fb47ae147ae147b"
+      ],
+      [
+        "GROUND_PLAN.told",
+        "1 3ff0000000000000"
+      ],
+      [
+        "GROUND_PLAN.steer.look",
+        "1.2 3ff3333333333333"
+      ],
+      [
+        "GROUND_PLAN.steer.least",
+        "4 4010000000000000"
+      ],
+      [
+        "GROUND_PLAN.steer.turnStep",
+        "0.2 3fc999999999999a"
+      ],
+      [
+        "GROUND_PLAN.steer.turnMost",
+        "2.2 400199999999999a"
+      ]
+    ],
+    "PLAN_SHUT": [
+      [
+        "PLAN_SHUT",
+        "0 0000000000000000"
+      ]
+    ],
+    "PLAN_MAN": [
+      [
+        "PLAN_MAN",
+        "1 3ff0000000000000"
+      ]
+    ],
+    "PLAN_HORSE": [
+      [
+        "PLAN_HORSE",
+        "2 4000000000000000"
+      ]
+    ],
+    "PLAN_STEPS": [
+      [
+        "PLAN_STEPS[0][0]",
+        "1 3ff0000000000000"
+      ],
+      [
+        "PLAN_STEPS[0][1]",
+        "0 0000000000000000"
+      ],
+      [
+        "PLAN_STEPS[0][2]",
+        "1 3ff0000000000000"
+      ],
+      [
+        "PLAN_STEPS[1][0]",
+        "-1 bff0000000000000"
+      ],
+      [
+        "PLAN_STEPS[1][1]",
+        "0 0000000000000000"
+      ],
+      [
+        "PLAN_STEPS[1][2]",
+        "1 3ff0000000000000"
+      ],
+      [
+        "PLAN_STEPS[2][0]",
+        "0 0000000000000000"
+      ],
+      [
+        "PLAN_STEPS[2][1]",
+        "1 3ff0000000000000"
+      ],
+      [
+        "PLAN_STEPS[2][2]",
+        "1 3ff0000000000000"
+      ],
+      [
+        "PLAN_STEPS[3][0]",
+        "0 0000000000000000"
+      ],
+      [
+        "PLAN_STEPS[3][1]",
+        "-1 bff0000000000000"
+      ],
+      [
+        "PLAN_STEPS[3][2]",
+        "1 3ff0000000000000"
+      ],
+      [
+        "PLAN_STEPS[4][0]",
+        "1 3ff0000000000000"
+      ],
+      [
+        "PLAN_STEPS[4][1]",
+        "1 3ff0000000000000"
+      ],
+      [
+        "PLAN_STEPS[4][2]",
+        "1.4142135623730951 3ff6a09e667f3bcd"
+      ],
+      [
+        "PLAN_STEPS[5][0]",
+        "1 3ff0000000000000"
+      ],
+      [
+        "PLAN_STEPS[5][1]",
+        "-1 bff0000000000000"
+      ],
+      [
+        "PLAN_STEPS[5][2]",
+        "1.4142135623730951 3ff6a09e667f3bcd"
+      ],
+      [
+        "PLAN_STEPS[6][0]",
+        "-1 bff0000000000000"
+      ],
+      [
+        "PLAN_STEPS[6][1]",
+        "1 3ff0000000000000"
+      ],
+      [
+        "PLAN_STEPS[6][2]",
+        "1.4142135623730951 3ff6a09e667f3bcd"
+      ],
+      [
+        "PLAN_STEPS[7][0]",
+        "-1 bff0000000000000"
+      ],
+      [
+        "PLAN_STEPS[7][1]",
+        "-1 bff0000000000000"
+      ],
+      [
+        "PLAN_STEPS[7][2]",
+        "1.4142135623730951 3ff6a09e667f3bcd"
+      ]
+    ],
+    "STEPOVER": [
+      [
+        "STEPOVER.look",
+        "1 3ff0000000000000"
+      ],
+      [
+        "STEPOVER.lookLeast",
+        "1.4 3ff6666666666666"
+      ],
+      [
+        "STEPOVER.behind",
+        "0.9 3feccccccccccccd"
+      ],
+      [
+        "STEPOVER.track",
+        "0.15 3fc3333333333333"
+      ],
+      [
+        "STEPOVER.toe",
+        "0.08 3fb47ae147ae147b"
+      ],
+      [
+        "STEPOVER.heap",
+        "0.25 3fd0000000000000"
+      ],
+      [
+        "STEPOVER.clear",
+        "0.1 3fb999999999999a"
+      ],
+      [
+        "STEPOVER.rise",
+        "0.45 3fdccccccccccccd"
+      ],
+      [
+        "STEPOVER.span",
+        "1 3ff0000000000000"
+      ],
+      [
+        "STEPOVER.stretch",
+        "1.25 3ff4000000000000"
+      ],
+      [
+        "STEPOVER.swing",
+        "0.4 3fd999999999999a"
+      ],
+      [
+        "STEPOVER.swingStep",
+        "0.7 3fe6666666666666"
+      ],
+      [
+        "STEPOVER.leapFrom",
+        "1.8 3ffccccccccccccd"
+      ],
+      [
+        "STEPOVER.leap.tuck",
+        "0.3 3fd3333333333333"
+      ],
+      [
+        "STEPOVER.leap.crouch",
+        "0.08 3fb47ae147ae147b"
+      ],
+      [
+        "STEPOVER.leap.least",
+        "0.05 3fa999999999999a"
+      ],
+      [
+        "STEPOVER.leap.most",
+        "0.95 3fee666666666666"
+      ],
+      [
+        "STEPOVER.leap.split",
+        "0.28 3fd1eb851eb851ec"
+      ],
+      [
+        "STEPOVER.threat",
+        "3 4008000000000000"
+      ],
+      [
+        "STEPOVER.glance",
+        "0.4 3fd999999999999a"
+      ],
+      [
+        "STEPOVER.react",
+        "0.3 3fd3333333333333"
+      ],
+      [
+        "STEPOVER.attention.engaged",
+        "0.45 3fdccccccccccccd"
+      ],
+      [
+        "STEPOVER.attention.engagedWithin",
+        "2.5 4004000000000000"
+      ],
+      [
+        "STEPOVER.attention.striking",
+        "0.25 3fd0000000000000"
+      ],
+      [
+        "STEPOVER.attention.fleeing",
+        "0.6 3fe3333333333333"
+      ],
+      [
+        "STEPOVER.hides",
+        "0.35 3fd6666666666666"
+      ],
+      [
+        "STEPOVER.every",
+        "0.1 3fb999999999999a"
+      ],
+      [
+        "STEPOVER.still",
+        "0.25 3fd0000000000000"
+      ],
+      [
+        "STEPOVER.horse.shift",
+        "0.28 3fd1eb851eb851ec"
+      ],
+      [
+        "STEPOVER.horse.shock",
+        "0.25 3fd0000000000000"
+      ],
+      [
+        "STEPOVER.horse.shove",
+        "0.6 3fe3333333333333"
+      ],
+      [
+        "STEPOVER.round",
+        "0.6 3fe3333333333333"
+      ],
+      [
+        "STEPOVER.roundInRank",
+        "0.5 3fe0000000000000"
+      ]
+    ],
+    "WALKFIELD": [
+      [
+        "WALKFIELD.cell",
+        "1 3ff0000000000000"
+      ],
+      [
+        "WALKFIELD.reach",
+        "18 4032000000000000"
+      ],
+      [
+        "WALKFIELD.every",
+        "0.2 3fc999999999999a"
+      ],
+      [
+        "WALKFIELD.sprint",
+        "4.5 4012000000000000"
+      ],
+      [
+        "WALKFIELD.endOff",
+        "0.32 3fd47ae147ae147b"
+      ],
+      [
+        "WALKFIELD.endLinks",
+        "2.5 4004000000000000"
+      ],
+      [
+        "WALKFIELD.joined",
+        "0.05 3fa999999999999a"
+      ]
+    ],
+    "WALK_NEAR": [
+      [
+        "WALK_NEAR",
+        "2 4000000000000000"
+      ]
+    ],
+    "WALK_STEPS": [
+      [
+        "WALK_STEPS[0][0]",
+        "1 3ff0000000000000"
+      ],
+      [
+        "WALK_STEPS[0][1]",
+        "0 0000000000000000"
+      ],
+      [
+        "WALK_STEPS[1][0]",
+        "-1 bff0000000000000"
+      ],
+      [
+        "WALK_STEPS[1][1]",
+        "0 0000000000000000"
+      ],
+      [
+        "WALK_STEPS[2][0]",
+        "0 0000000000000000"
+      ],
+      [
+        "WALK_STEPS[2][1]",
+        "1 3ff0000000000000"
+      ],
+      [
+        "WALK_STEPS[3][0]",
+        "0 0000000000000000"
+      ],
+      [
+        "WALK_STEPS[3][1]",
+        "-1 bff0000000000000"
+      ],
+      [
+        "WALK_STEPS[4][0]",
+        "1 3ff0000000000000"
+      ],
+      [
+        "WALK_STEPS[4][1]",
+        "1 3ff0000000000000"
+      ],
+      [
+        "WALK_STEPS[5][0]",
+        "1 3ff0000000000000"
+      ],
+      [
+        "WALK_STEPS[5][1]",
+        "-1 bff0000000000000"
+      ],
+      [
+        "WALK_STEPS[6][0]",
+        "-1 bff0000000000000"
+      ],
+      [
+        "WALK_STEPS[6][1]",
+        "1 3ff0000000000000"
+      ],
+      [
+        "WALK_STEPS[7][0]",
+        "-1 bff0000000000000"
+      ],
+      [
+        "WALK_STEPS[7][1]",
+        "-1 bff0000000000000"
+      ],
+      [
+        "WALK_STEPS[8][0]",
+        "1 3ff0000000000000"
+      ],
+      [
+        "WALK_STEPS[8][1]",
+        "2 4000000000000000"
+      ],
+      [
+        "WALK_STEPS[9][0]",
+        "2 4000000000000000"
+      ],
+      [
+        "WALK_STEPS[9][1]",
+        "1 3ff0000000000000"
+      ],
+      [
+        "WALK_STEPS[10][0]",
+        "-1 bff0000000000000"
+      ],
+      [
+        "WALK_STEPS[10][1]",
+        "2 4000000000000000"
+      ],
+      [
+        "WALK_STEPS[11][0]",
+        "-2 c000000000000000"
+      ],
+      [
+        "WALK_STEPS[11][1]",
+        "1 3ff0000000000000"
+      ],
+      [
+        "WALK_STEPS[12][0]",
+        "1 3ff0000000000000"
+      ],
+      [
+        "WALK_STEPS[12][1]",
+        "-2 c000000000000000"
+      ],
+      [
+        "WALK_STEPS[13][0]",
+        "2 4000000000000000"
+      ],
+      [
+        "WALK_STEPS[13][1]",
+        "-1 bff0000000000000"
+      ],
+      [
+        "WALK_STEPS[14][0]",
+        "-1 bff0000000000000"
+      ],
+      [
+        "WALK_STEPS[14][1]",
+        "-2 c000000000000000"
+      ],
+      [
+        "WALK_STEPS[15][0]",
+        "-2 c000000000000000"
+      ],
+      [
+        "WALK_STEPS[15][1]",
+        "-1 bff0000000000000"
+      ]
+    ],
+    "BRUSH": [
+      [
+        "BRUSH.catches",
+        "0.6 3fe3333333333333"
+      ],
+      [
+        "BRUSH.straight",
+        "0.15 3fc3333333333333"
+      ],
+      [
+        "BRUSH.slow",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "BRUSH.freeRate",
+        "0.35 3fd6666666666666"
+      ],
+      [
+        "BRUSH.cutFree",
+        "1.4 3ff6666666666666"
+      ],
+      [
+        "BRUSH.pullFree",
+        "3 4008000000000000"
+      ],
+      [
+        "BRUSH.keep",
+        "1 3ff0000000000000"
+      ],
+      [
+        "BRUSH.hand",
+        "0.35 3fd6666666666666"
+      ],
+      [
+        "BRUSH.step",
+        "0.15 3fc3333333333333"
+      ],
+      [
+        "BRUSH.slip",
+        "0.6 3fe3333333333333"
+      ],
+      [
+        "BRUSH.screen",
+        "0.67 3fe570a3d70a3d71"
+      ]
+    ],
+    "SHARE": [
+      [
+        "SHARE.muscle.head",
+        "0.03 3f9eb851eb851eb8"
+      ],
+      [
+        "SHARE.muscle.trunk",
+        "0.44 3fdc28f5c28f5c29"
+      ],
+      [
+        "SHARE.muscle.upperArm",
+        "0.032 3fa0624dd2f1a9fc"
+      ],
+      [
+        "SHARE.muscle.forearm",
+        "0.024 3f989374bc6a7efa"
+      ],
+      [
+        "SHARE.muscle.thigh",
+        "0.13 3fc0a3d70a3d70a4"
+      ],
+      [
+        "SHARE.muscle.shank",
+        "0.073 3fb2b020c49ba5e3"
+      ],
+      [
+        "SHARE.bone.head",
+        "0.16 3fc47ae147ae147b"
+      ],
+      [
+        "SHARE.bone.trunk",
+        "0.34 3fd5c28f5c28f5c3"
+      ],
+      [
+        "SHARE.bone.upperArm",
+        "0.035 3fa1eb851eb851ec"
+      ],
+      [
+        "SHARE.bone.forearm",
+        "0.03 3f9eb851eb851eb8"
+      ],
+      [
+        "SHARE.bone.thigh",
+        "0.1 3fb999999999999a"
+      ],
+      [
+        "SHARE.bone.shank",
+        "0.085 3fb5c28f5c28f5c3"
+      ],
+      [
+        "SHARE.fat.head",
+        "0.02 3f947ae147ae147b"
+      ],
+      [
+        "SHARE.fat.trunk",
+        "0.57 3fe23d70a3d70a3d"
+      ],
+      [
+        "SHARE.fat.upperArm",
+        "0.035 3fa1eb851eb851ec"
+      ],
+      [
+        "SHARE.fat.forearm",
+        "0.015 3f8eb851eb851eb8"
+      ],
+      [
+        "SHARE.fat.thigh",
+        "0.11 3fbc28f5c28f5c29"
+      ],
+      [
+        "SHARE.fat.shank",
+        "0.04 3fa47ae147ae147b"
+      ],
+      [
+        "SHARE.other.head",
+        "0.12 3fbeb851eb851eb8"
+      ],
+      [
+        "SHARE.other.trunk",
+        "0.74 3fe7ae147ae147ae"
+      ],
+      [
+        "SHARE.other.upperArm",
+        "0.02 3f947ae147ae147b"
+      ],
+      [
+        "SHARE.other.forearm",
+        "0.015 3f8eb851eb851eb8"
+      ],
+      [
+        "SHARE.other.thigh",
+        "0.025 3f9999999999999a"
+      ],
+      [
+        "SHARE.other.shank",
+        "0.015 3f8eb851eb851eb8"
+      ]
+    ],
+    "DENSITY": [
+      [
+        "DENSITY.muscle",
+        "1060 4090900000000000"
+      ],
+      [
+        "DENSITY.bone",
+        "1850 409ce80000000000"
+      ],
+      [
+        "DENSITY.fat",
+        "900 408c200000000000"
+      ],
+      [
+        "DENSITY.other",
+        "1050 4090680000000000"
+      ]
+    ],
+    "LENGTH": [
+      [
+        "LENGTH.ankle",
+        "0.039 3fa3f7ced916872b"
+      ],
+      [
+        "LENGTH.shank",
+        "0.246 3fcf7ced916872b0"
+      ],
+      [
+        "LENGTH.thigh",
+        "0.245 3fcf5c28f5c28f5c"
+      ],
+      [
+        "LENGTH.trunk",
+        "0.27 3fd147ae147ae148"
+      ],
+      [
+        "LENGTH.neckToHead",
+        "0.115 3fbd70a3d70a3d71"
+      ],
+      [
+        "LENGTH.hipSpan",
+        "0.1 3fb999999999999a"
+      ],
+      [
+        "LENGTH.headRadius",
+        "0.055 3fac28f5c28f5c29"
+      ]
+    ],
+    "NECK_RISE": [
+      [
+        "NECK_RISE",
+        "0.0057 3f7758e219652bd4"
+      ]
+    ],
+    "RIG_STATURE": [
+      [
+        "RIG_STATURE",
+        "0.99 3fefae147ae147ae"
+      ]
+    ],
+    "LIMB_BIND": [
+      [
+        "LIMB_BIND.arm",
+        "0.4363323129985824 3fdbecde5da115a9"
+      ],
+      [
+        "LIMB_BIND.leg",
+        "0 0000000000000000"
+      ]
+    ],
+    "DISPLAY": [
+      [
+        "DISPLAY.drawBack",
+        "0.3 3fd3333333333333"
+      ],
+      [
+        "DISPLAY.onChest",
+        "0.04 3fa47ae147ae147b"
+      ],
+      [
+        "DISPLAY.chestAt",
+        "0.72 3fe70a3d70a3d70a"
+      ],
+      [
+        "DISPLAY.apart",
+        "0.35 3fd6666666666666"
+      ],
+      [
+        "DISPLAY.chestOut",
+        "0.12 3fbeb851eb851eb8"
+      ],
+      [
+        "DISPLAY.headUp",
+        "0.02 3f947ae147ae147b"
+      ]
+    ],
+    "LIFE": [
+      [
+        "LIFE.bounceHz.min",
+        "1.6 3ff999999999999a"
+      ],
+      [
+        "LIFE.bounceHz.range",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "LIFE.bounceDepth",
+        "0.016 3f90624dd2f1a9fc"
+      ],
+      [
+        "LIFE.rockHz",
+        "0.95 3fee666666666666"
+      ],
+      [
+        "LIFE.rockDepth",
+        "0.02 3f947ae147ae147b"
+      ],
+      [
+        "LIFE.breathHz",
+        "0.32 3fd47ae147ae147b"
+      ],
+      [
+        "LIFE.breathLean",
+        "0.018 3f926e978d4fdf3b"
+      ],
+      [
+        "LIFE.sway",
+        "0.011 3f86872b020c49ba"
+      ],
+      [
+        "LIFE.trunkTwist",
+        "0.07 3fb1eb851eb851ec"
+      ],
+      [
+        "LIFE.shoulderRoll",
+        "0.06 3faeb851eb851eb8"
+      ],
+      [
+        "LIFE.weightShift",
+        "0.012 3f889374bc6a7efa"
+      ],
+      [
+        "LIFE.handDrift",
+        "0.012 3f889374bc6a7efa"
+      ],
+      [
+        "LIFE.feintEvery",
+        "2.4 4003333333333333"
+      ],
+      [
+        "LIFE.feintReach",
+        "0.05 3fa999999999999a"
+      ],
+      [
+        "LIFE.stunnedSway",
+        "3.2 400999999999999a"
+      ],
+      [
+        "LIFE.periods[0]",
+        "1.7 3ffb333333333333"
+      ],
+      [
+        "LIFE.periods[1]",
+        "2.9 4007333333333333"
+      ],
+      [
+        "LIFE.periods[2]",
+        "4.3 4011333333333333"
+      ],
+      [
+        "LIFE.periods[3]",
+        "3.3 400a666666666666"
+      ],
+      [
+        "LIFE.periods[4]",
+        "2.3 4002666666666666"
+      ],
+      [
+        "LIFE.periods[5]",
+        "5.1 4014666666666666"
+      ],
+      [
+        "LIFE.periods[6]",
+        "1.9 3ffe666666666666"
+      ],
+      [
+        "LIFE.periods[7]",
+        "3.7 400d99999999999a"
+      ],
+      [
+        "LIFE.periods[8]",
+        "2.7 400599999999999a"
+      ],
+      [
+        "LIFE.periods[9]",
+        "4.7 4012cccccccccccd"
+      ],
+      [
+        "LIFE.periods[10]",
+        "2.1 4000cccccccccccd"
+      ],
+      [
+        "LIFE.periods[11]",
+        "3.1 4008cccccccccccd"
+      ],
+      [
+        "LIFE.periods[12]",
+        "6.1 4018666666666666"
+      ],
+      [
+        "LIFE.periods[13]",
+        "5.7 4016cccccccccccd"
+      ]
+    ],
+    "ART_MECHANICS": [
+      [
+        "ART_MECHANICS.lead",
+        "0.6 3fe3333333333333"
+      ],
+      [
+        "ART_MECHANICS.hilt.knob",
+        "0.03 3f9eb851eb851eb8"
+      ],
+      [
+        "ART_MECHANICS.hilt.grip",
+        "0.07 3fb1eb851eb851ec"
+      ],
+      [
+        "ART_MECHANICS.hilt.blunt",
+        "1 3ff0000000000000"
+      ],
+      [
+        "ART_MECHANICS.cross.crush",
+        "0.6 3fe3333333333333"
+      ],
+      [
+        "ART_MECHANICS.range.gain",
+        "4 4010000000000000"
+      ],
+      [
+        "ART_MECHANICS.range.most",
+        "1.6 3ff999999999999a"
+      ],
+      [
+        "ART_MECHANICS.turning.gyration",
+        "0.2 3fc999999999999a"
+      ],
+      [
+        "ART_MECHANICS.hook.seconds",
+        "0.09 3fb70a3d70a3d70a"
+      ]
+    ],
+    "BRACE_SWING": [
+      [
+        "BRACE_SWING",
+        "0.4 3fd999999999999a"
+      ]
+    ],
+    "REACH_MARGIN": [
+      [
+        "REACH_MARGIN",
+        "0.1 3fb999999999999a"
+      ]
+    ],
+    "UNDER_LEG_EASE": [
+      [
+        "UNDER_LEG_EASE",
+        "1.5 3ff8000000000000"
+      ]
+    ],
+    "ROLL_G": [
+      [
+        "ROLL_G",
+        "9.81 40239eb851eb851f"
+      ]
+    ],
+    "ROLL_TURN": [
+      [
+        "ROLL_TURN",
+        "6.283185307179586 401921fb54442d18"
+      ]
+    ],
+    "REFERENCE_LEG": [
+      [
+        "REFERENCE_LEG",
+        "0.87 3febd70a3d70a3d7"
+      ]
+    ],
+    "GAP_DEGREES": [
+      [
+        "GAP_DEGREES",
+        "57.29577951308232 404ca5dc1a63c1f8"
+      ]
+    ],
+    "G": [
+      [
+        "G",
+        "9.81 40239eb851eb851f"
+      ]
+    ],
+    "SET_POINT_AGAIN": [
+      [
+        "SET_POINT_AGAIN",
+        "1 3ff0000000000000"
+      ]
+    ],
+    "GROUND_MASS": [
+      [
+        "GROUND_MASS",
+        "100000 40f86a0000000000"
+      ]
+    ],
+    "HELMET_PROP_RADIUS": [
+      [
+        "HELMET_PROP_RADIUS",
+        "0.05 3fa999999999999a"
+      ]
+    ],
+    "PEN_LOOK": [
+      [
+        "PEN_LOOK",
+        "0.25 3fd0000000000000"
+      ]
+    ],
+    "PEN_BACK": [
+      [
+        "PEN_BACK",
+        "0.7 3fe6666666666666"
+      ]
+    ],
+    "LOW_WALL": [
+      [
+        "LOW_WALL",
+        "1.3 3ff4cccccccccccd"
+      ]
+    ],
+    "CLATTER_FROM": [
+      [
+        "CLATTER_FROM",
+        "1.2 3ff3333333333333"
+      ]
+    ],
+    "STANDARD_GRAVITY": [
+      [
+        "STANDARD_GRAVITY",
+        "9.81 40239eb851eb851f"
+      ]
+    ],
+    "HEEL_SOLE_BELOW_ANKLE": [
+      [
+        "HEEL_SOLE_BELOW_ANKLE",
+        "0.0565 3faced916872b021"
+      ]
+    ],
+    "FOOT_PER_METRE": [
+      [
+        "FOOT_PER_METRE",
+        "0.1388888888888889 3fc1c71c71c71c72"
+      ]
+    ],
+    "HELM_SLOT_MIN_KG": [
+      [
+        "HELM_SLOT_MIN_KG",
+        "0.8 3fe999999999999a"
+      ]
+    ],
+    "HELM_SLOT_BODY_KG": [
+      [
+        "HELM_SLOT_BODY_KG",
+        "75 4052c00000000000"
+      ]
+    ],
+    "SHAFT_FLEX": [
+      [
+        "SHAFT_FLEX.pulse",
+        "3.141592653589793 400921fb54442d18"
+      ],
+      [
+        "SHAFT_FLEX.defaultSeconds",
+        "0.005 3f747ae147ae147b"
+      ]
+    ],
+    "HILT": [
+      [
+        "HILT.plane",
+        "0.6366197723675814 3fe45f306dc9c883"
+      ]
+    ],
+    "HORSE_HEALTH": [
+      [
+        "HORSE_HEALTH.lame",
+        "0.6 3fe3333333333333"
+      ],
+      [
+        "HORSE_HEALTH.fastBleed",
+        "0.002 3f60624dd2f1a9fc"
+      ]
+    ],
+    "POLE_GRIP": [
+      [
+        "POLE_GRIP.slide",
+        "2.2 400199999999999a"
+      ],
+      [
+        "POLE_GRIP.endClear",
+        "0.06 3faeb851eb851eb8"
+      ],
+      [
+        "POLE_GRIP.quantum",
+        "0.01 3f847ae147ae147b"
+      ]
+    ],
+    "absent": [
+      [
+        "AFFLICT.cold.dress",
+        "plate",
+        {
+          "u": 0
+        }
+      ],
+      [
+        "AFFLICT.cold.ground.kinds",
+        "sand",
+        {
+          "u": 0
+        }
+      ],
+      [
+        "AFFLICT.cold.ground.surfaces",
+        "snow",
+        {
+          "u": 0
+        }
+      ],
+      [
+        "LEVEL_CONFIG.wade.table",
+        "6",
+        {
+          "throws": "TypeError"
+        }
+      ],
+      [
+        "GROUND_PLAN.horseBody",
+        "4",
+        {
+          "throws": "TypeError"
+        }
+      ],
+      [
+        "PLAN_STEPS",
+        "8",
+        {
+          "throws": "TypeError"
+        }
+      ],
+      [
+        "WALK_STEPS",
+        "16",
+        {
+          "throws": "TypeError"
+        }
+      ],
+      [
+        "SHARE.muscle",
+        "hand",
+        {
+          "u": 0
+        }
+      ],
+      [
+        "SHARE.bone",
+        "hand",
+        {
+          "u": 0
+        }
+      ],
+      [
+        "SHARE.fat",
+        "hand",
+        {
+          "u": 0
+        }
+      ],
+      [
+        "SHARE.other",
+        "hand",
+        {
+          "u": 0
+        }
+      ],
+      [
+        "LIMB_BIND",
+        "neck",
+        {
+          "u": 0
+        }
+      ],
+      [
+        "LIFE.periods",
+        "14",
+        {
+          "u": 0
+        }
+      ]
+    ]
+  }
+}

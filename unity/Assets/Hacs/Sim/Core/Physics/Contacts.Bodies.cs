@@ -43,8 +43,7 @@ namespace Hacs.Sim.Physics
         /// <summary>physics.js:8590 BODY_PARTS.has.</summary>
         private static bool BodyPart(string key) => key == "trunk" || key == "shoulders";
 
-        /// <summary>physics.js:8605 UNDER_LEG_EASE: m/s, the most a small body against a leg is eased out at.</summary>
-        private const double UnderLegEase = 1.5;
+        // physics.js:8605 UNDER_LEG_EASE: UnderLegEase, generated (Tools~/gen-physicsconsts.mjs, Physics/PhysicsConsts.g.cs).
 
         /// <summary>
         /// physics.js:8597 runsUnder: whether his style's bite goes low (a small animal). Asked of every pair pushed apart, every

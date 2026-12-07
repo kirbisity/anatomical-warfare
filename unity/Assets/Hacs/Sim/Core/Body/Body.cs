@@ -13,66 +13,9 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim
 {
-    public static class Bodies
+    public static partial class Bodies
     {
-        /// <summary>One tissue's row of body.js:34 SHARE: its share carried by each kind of segment.</summary>
-        private sealed class TissueShare
-        {
-            private readonly double _head, _trunk, _upperArm, _forearm, _thigh, _shank;
-
-            public TissueShare(double head, double trunk, double upperArm, double forearm, double thigh, double shank)
-            {
-                _head = head;
-                _trunk = trunk;
-                _upperArm = upperArm;
-                _forearm = forearm;
-                _thigh = thigh;
-                _shank = shank;
-            }
-
-            /// <summary>`SHARE[tissue][kind]`: undefined (NaN) for a kind the row lacks.</summary>
-            public double Of(string kind)
-            {
-                switch (kind)
-                {
-                    case "head": return _head;
-                    case "trunk": return _trunk;
-                    case "upperArm": return _upperArm;
-                    case "forearm": return _forearm;
-                    case "thigh": return _thigh;
-                    case "shank": return _shank;
-                    default: return double.NaN;
-                }
-            }
-        }
-
-        // body.js:34 SHARE: muscle and bone by Dempster's segment fractions, fat mostly on the trunk and thighs, "other" (organs, skin, blood)
-        // mostly in the trunk and head.
-        private static readonly TissueShare MuscleShare = new TissueShare(0.03, 0.44, 0.032, 0.024, 0.13, 0.073);
-        private static readonly TissueShare BoneShare = new TissueShare(0.16, 0.34, 0.035, 0.03, 0.1, 0.085);
-        private static readonly TissueShare FatShare = new TissueShare(0.02, 0.57, 0.035, 0.015, 0.11, 0.04);
-        private static readonly TissueShare OtherShare = new TissueShare(0.12, 0.74, 0.02, 0.015, 0.025, 0.015);
-
-        // body.js:40 DENSITY (kg per cubic metre).
-        private const double MuscleDensity = 1060;
-        private const double BoneDensityKg = 1850;
-        private const double FatDensity = 900;
-        private const double OtherDensity = 1050;
-
-        // body.js:43 LENGTH: fractions of standing height (Drillis & Contini 1966); the arms and shoulders are ARM_LENGTHS'.
-        private const double LengthAnkle = 0.039;
-        private const double LengthShank = 0.246;
-        private const double LengthThigh = 0.245;
-        private const double LengthTrunk = 0.27;
-        private const double LengthNeckToHead = 0.115;
-        private const double LengthHipSpan = 0.1;
-        private const double LengthHeadRadius = 0.055;
-
-        // body.js:50 NECK_RISE: the head's joint over the neck's beyond LENGTH.neckToHead, a fraction of standing height.
-        private const double NeckRise = 0.0057;
-
-        // body.js:59 RIG_STATURE: the rig's stature over the stature given, for a man drawn on the base body (no fixed `build`).
-        private const double RigStature = 0.99;
+        // body.js SHARE (TissueShare, MuscleShare ..), DENSITY, LENGTH, NECK_RISE and RIG_STATURE are generated (Tools~/gen-bodyconsts.mjs, Body/BodyConsts.g.cs).
 
         /// <summary>A number the source does arithmetic on: undefined (absent) is NaN, null is 0.</summary>
         private static double Num(double? value, TableRecord owner, string key) => value ?? (owner.IsUndefined(key) ? double.NaN : 0);

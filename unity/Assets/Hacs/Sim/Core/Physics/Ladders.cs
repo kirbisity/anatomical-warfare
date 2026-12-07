@@ -10,71 +10,7 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
 {
-    /// <summary>LADDERS (ladders.js:43).</summary>
-    public static class LaddersSpec
-    {
-        public const double Lean = (25 * Math.PI) / 180;
-        public const int Lanes = 2;
-        public const double LaneApart = 0.7;
-        public const double Kg = 40;
-        public const double Push = 350;
-        public const int Pushers = 2;
-        public const double Reach = 1.1;
-        public const double Held = 1.5;
-        public const double HeldBelow = 1.4;
-        public const double PushSpeed = 0.75;
-        public const double FallSeconds = 1.4;
-        public const double Climber = 0.4;
-        public const double ThrownSpeed = 1.5;
-        public const double ThrownOut = 0.5;
-        public const double DefendWithin = 2.6;
-        public const int Raisers = 2;
-        public const double RaiseWithin = 2.2;
-        public const double RaiseSeconds = 8;
-        public const double Rung = 0.3;
-        public const double Over = 0.6;
-        public const double Width = 1.6;
-        public const double Call = 10;
-        public const double PostOut = 1;
-        public const double PostSide = 0.6;
-
-        public static class Climb
-        {
-            public const double Pace = 0.6;
-            public const double Spacing = 1.2;
-            public const double Top = 1.2;
-            public const double Onto = 0.5;
-            public const double Clear = 0.7;
-            public const double Mount = 0.8;
-            public const double EnemyWithin = 14;
-            public const double Board = 1.5;
-            public const double OnPlace = 0.15;
-            public const double Slip = 0.5;
-            public const double Hold = 2;
-            public const double Heel = 0.1;
-            public const double FeetApart = 0.22;
-            public const double Clearance = 0.08;
-            public const double Stand = 0.75;
-            public const double Grip = 0.75;
-            public const double HandsApart = 0.4;
-            public const double Trunk = 1;
-            public const double Wish = 0.5;
-            public const double From = 0.3;
-        }
-
-        public static class Queue
-        {
-            public const double Back = 1;
-            public const double Apart = 1;
-            public const double Above = 1.2;
-            public const double Walk = 1.4;
-            public const double Stale = 1;
-            public const double Arrive = 0.25;
-            public const double RunFrom = 4;
-            public const double Keep = 3;
-            public const double Face = 0.5;
-        }
-    }
+    // LADDERS (ladders.js:43) is LaddersSpec, generated (Tools~/gen-fieldtables.mjs, FieldTables.g.cs).
 
     /// <summary>ladderStance's result (:229).</summary>
     public sealed class LadderStance

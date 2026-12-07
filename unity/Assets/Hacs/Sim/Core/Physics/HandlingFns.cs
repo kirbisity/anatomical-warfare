@@ -129,9 +129,9 @@ namespace Hacs.Sim.Physics
         public double ReloadSeconds;
     }
 
-    public static class HandlingFns
+    public static partial class HandlingFns
     {
-        private const double StandardGravity = 9.81;
+        // handling.js:60 STANDARD_GRAVITY: StandardGravity, generated (Tools~/gen-physicsconsts.mjs, Physics/PhysicsConsts.g.cs).
 
         /// <summary>
         /// The keys the JS result object has, in the JS order, read from which optional members are set: a bow `canHold, holdLoad, speed, draw, drawEnergy, drawTime`;
