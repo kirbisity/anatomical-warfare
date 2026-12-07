@@ -3,6 +3,7 @@
 // characters that pass as they are), the numbers' text (NaN and the infinities null, -0 as 0, exponents both ways, the extremes), and whole
 // documents (objects, arrays, nesting, empty ones, keys that need escapes). Strings are written as their UTF-16 code units, so a lone surrogate
 // survives the golden file; a number as an f64 string (run.mjs). A document is given as the writer's calls that make it, walked from the value.
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { f64, writeGolden } from './run.mjs';
 

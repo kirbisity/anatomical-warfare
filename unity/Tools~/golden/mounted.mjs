@@ -11,6 +11,7 @@
 // Encoding: a number is `f64` ("<JS text> <bits hex>"); a string is itself; true/false; null; undefined is {"u":0}; an array is a JSON
 // array; an object is {"o":{key: value}} in Object.keys order. A horse is written as its keys (`spec` as its breed's key: createHorse's
 // spec is the breed's table object). The spread is a fixed-seed mulberry32: the same file on every run.
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { f64, load, writeGolden } from './run.mjs';
 

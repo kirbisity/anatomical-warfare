@@ -4,6 +4,7 @@
 // shieldDisc over every shield, floorUnder (no arena, a flat one, a drop edge), sightAngle and blindside, jointName, and the knocks'
 // shares (dazedShare, staggerShare, armoured): each on fixed edge cases and a fixed-seed spread, run by the real module (a private
 // function: its own source text, compiled alone with the module's bindings it names). Encoding: a number is `f64`, undefined "u", null null.
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

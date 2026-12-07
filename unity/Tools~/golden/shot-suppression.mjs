@@ -18,6 +18,7 @@
 //           went through `**` or Math.exp: System.Math's last ulp is not V8's, counted), puts the JS's bits into what it wrote, and
 //           then its save must hash the same: nothing else written, nothing else differs.
 // Numbers are f64 (run.mjs): "<JS text> <bits>"; undefined is "u".
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

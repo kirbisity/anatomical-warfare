@@ -5,6 +5,7 @@
 // wearFrom over every construction; boneShare, collapseAt, deathAt, strikeLiveUntil over every move (MOVES). Over fixed edges (zero,
 // the halves, NaN, the infinities, undefined) and a fixed-seed spread. Every expectation is the JS's own result.
 // Encoding: a number is f64 "<JS text> <bits hex>"; undefined is "u"; null is "n".
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { f64, load, writeGolden } from './run.mjs';
 

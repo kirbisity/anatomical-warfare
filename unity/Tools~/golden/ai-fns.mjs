@@ -10,6 +10,7 @@
 //
 // Encoding (as horses-robotdogs.mjs): a number is f64 "<JS text> <bits hex>"; a string itself; true/false; null; undefined {"u":0}; an array a
 // JSON array; an object {"o":{key: value}} in Object.keys order.
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { f64, load, root, writeGolden } from './run.mjs';
 import { register } from 'node:module';

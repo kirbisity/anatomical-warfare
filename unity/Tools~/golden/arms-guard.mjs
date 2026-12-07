@@ -27,6 +27,7 @@
 // argument handed back {"=":"argument"}. Inputs as outfits-fns.mjs writes them (OutfitInputs.From reads them).
 // `counts`: the calls by function and by branch (protectionAt by kitGuardAt's exit, from the hooks; the others read off their arguments
 // and the kit's coverage), and the exits no call reached.
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { register } from 'node:module';
 import { f64, load, root, writeGolden } from './run.mjs';

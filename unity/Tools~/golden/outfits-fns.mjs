@@ -15,6 +15,7 @@
 //   compares by reference.
 // The memos' own contents are written out once (`memo`), each by value down to the objects it holds of another's.
 // ARMOR_KINDS's pieces (an arm piece's `table`) are by value: the C# holds them as data nodes.
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

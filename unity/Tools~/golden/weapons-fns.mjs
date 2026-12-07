@@ -7,6 +7,7 @@
 // Encoding: a number is `f64` ("<JS text> <bits hex>"), undefined is "u", null is null. A weapon spec is named "w:<kind>" or
 // "m:<kind>:<make>" (its make spread over it); a move "k:<key>". Identity is recorded as booleans (`same`: the result is the input's or
 // the table's own object). The expectations are the JS's own results.
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

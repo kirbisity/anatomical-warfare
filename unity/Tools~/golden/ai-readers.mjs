@@ -12,6 +12,7 @@
 // rallyChance, closingSpeed, armourSense; parrykeen.js parryKeen, parryWilling; finisher.js finisherBlade, canFinish, helplessOnFloor, readyToExecute; formation.js
 // at, holding, fighting; doctrine.js docAt, docUp; battlegeneral.js spotOf; lastgate.js lgHips, lgAt.
 // Numbers are f64 (run.mjs); a reader that throws on a man is {"threw": its error's name}: the C# must throw too.
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
