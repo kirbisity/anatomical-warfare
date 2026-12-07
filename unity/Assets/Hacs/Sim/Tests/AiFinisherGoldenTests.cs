@@ -38,7 +38,6 @@ namespace Hacs.Sim.Tests
 
         private static readonly Dictionary<string, string> Waiting = ReadWaiting(AiFinisherWaiting.Rows);
         private static readonly Dictionary<string, string> Shapes = ReadWaiting(AiFinisherWaiting.Shape);
-        private static readonly Dictionary<string, string> Specs = ReadWaiting(AiFinisherWaiting.Spec);
 
         private static Dictionary<string, string> ReadWaiting(string[] listed)
         {
@@ -120,19 +119,6 @@ namespace Hacs.Sim.Tests
                 Assert.Inconclusive("listed: the save is the source's record after but for " + extra + " (census: Finisher holds no key log; needs c8f.md)");
             }
             Assert.That(Shapes.ContainsKey(key), Is.False, "LISTED-EXACT " + key + ": listed on AiFinisherWaiting.Shape but its save is the source's: take it off");
-            if (Sha256(saved) != want && Specs.TryGetValue(key, out string spec))
-            {
-                // Listed: the call threw a punch, and the codec writes its spec (a table MoveSpec, which holds no key log) with every field where the
-                // source's MOVES entry has its own keys. Against the source's record after (the golden keeps it for such a call), every difference
-                // by value must lie under that spec, else the row fails.
-                string source = SourceAfter(call, want);
-                Assert.That(source, Is.Not.Null, key + ": listed on AiFinisherWaiting.Spec, but the golden keeps no record after the call");
-                List<SnapshotDifference> moved = new SnapshotDiff { Relative = 0 }.Compare(SnapshotDoc.Parse(source), SnapshotDoc.Parse(saved), int.MaxValue);
-                List<SnapshotDifference> outside = moved.FindAll(m => !m.Path.StartsWith(spec, StringComparison.Ordinal));
-                if (moved.Count == 0 || outside.Count > 0) Assert.Fail(fn + ": listed as the source's record after but for " + spec + ", and it is not: " + (moved.Count == 0 ? "no difference by value" : string.Join("; ", outside)));
-                Assert.Inconclusive("listed: the save is the source's record after by value but for " + spec + " (" + moved.Count + " differences: a table MoveSpec written with every field; needs c8f.md)");
-            }
-            Assert.That(Specs.ContainsKey(key), Is.False, "LISTED-EXACT " + key + ": listed on AiFinisherWaiting.Spec but its save is the source's: take it off");
             if (Sha256(saved) != want) Assert.Fail(fn + ": the save is not the source's record after the call; " + AfterDifference(call, text, saved, want));
         }
 
@@ -204,7 +190,6 @@ namespace Hacs.Sim.Tests
             foreach (DataNode call in Golden["calls"].Items) keys.Add(KeyOf(call));
             foreach (string listed in Waiting.Keys) Assert.That(keys.Contains(listed), Is.True, listed + " is on AiFinisherWaiting.Rows but no row of the golden");
             foreach (string listed in Shapes.Keys) Assert.That(keys.Contains(listed), Is.True, listed + " is on AiFinisherWaiting.Shape but no row of the golden");
-            foreach (string listed in Specs.Keys) Assert.That(keys.Contains(listed), Is.True, listed + " is on AiFinisherWaiting.Spec but no row of the golden");
         }
 
         /// <summary>
@@ -636,17 +621,6 @@ namespace Hacs.Sim.Tests
         public static readonly string[] Shape =
         {
             "startFinisher duel-field 0 | ,\"lastAim\":null",
-        };
-
-        /// <summary>
-        /// The rows whose save is the source's record after the call by value but for the spec of the punch the call threw, "fn fight n | its path":
-        /// the C# punch holds the move's MoveSpec from the Tables, which the codec writes with every field of the class in its order (MoveSpec holds no
-        /// key log, and moves.js is no table module of the records), where the source's record has MOVES' entry with its own keys (needs c8f.md).
-        /// </summary>
-        public static readonly string[] Spec =
-        {
-            "updateFinisher duel-field 85 | world.fighters[0].punch.spec",
-            "updateFinisher sarhu60 5 | world.fighters[38].punch.spec",
         };
     }
 }
