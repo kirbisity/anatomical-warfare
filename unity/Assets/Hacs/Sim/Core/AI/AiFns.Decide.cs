@@ -56,7 +56,7 @@ namespace Hacs.Sim.AI
             if (string.IsNullOrEmpty(kind) || !DisplayFns.StartDisplay(world, fighter, kind, opponent)) return false;
             fighter.DisplayAt = world.Time;
             fighter.JsSet("displayAt");
-            DecidePending.DisplayMoves(world, fighter, opponent);
+            DisplayFns.DisplayMoves(world, fighter, opponent);
             return true;
         }
 
@@ -163,7 +163,7 @@ namespace Hacs.Sim.AI
             // :4679 His own choice, or the man the player's order sends him at (command.js); in a rage, the man who cut his comrade down.
             // (Or, on a side that fights by doctrine, the man his pod goes for: doctrine.js.)
             Fighter chosen = DoctrineFns.DoctrineFocus(d, world, fighter, CommandFns.OrderedFocus(d, world, fighter, ChooseFocus(d, world, fighter)),
-                new DoctrineFocusOptions { Fouled = (inWorld, shooter, foe) => DecidePending.LaneFouled(d, inWorld, shooter, foe) });
+                new DoctrineFocusOptions { Fouled = (inWorld, shooter, foe) => LaneFouled(d, inWorld, shooter, foe) });
             Fighter avenging = RageTarget(d, world, fighter);
             if (avenging != null)
             {
@@ -209,14 +209,14 @@ namespace Hacs.Sim.AI
                 if (DecidePending.DoctrineRide(d, world, fighter, opponent, StyleOrMix(t, fighter.Style), dt, new DoctrineRideOptions
                     {
                         Ride = (inWorld, rider, foe, ridden, step, with) => DecidePending.Ride(d, inWorld, rider, foe, ridden, step, with),
-                        Gunfight = (inWorld, shooter, foe, apartBy, piece, step) => DecidePending.Gunfight(d, inWorld, shooter, foe, apartBy, piece, step),
+                        Gunfight = (inWorld, shooter, foe, apartBy, piece, step) => Gunfight(d, inWorld, shooter, foe, apartBy, piece, step),
                     })) return;
                 // A wing of horse stands on the flank until it is released (formation.js moveWings).
                 if (fighter.Wing?.Held == true) RidingFns.HoldWing(fighter, world.Time);
                 else
                     DecidePending.Ride(d, world, fighter, opponent, StyleOrMix(t, fighter.Style), dt, new RideOptions
                     {
-                        Gunfight = (inWorld, shooter, foe, apartBy, piece, step) => DecidePending.Gunfight(d, inWorld, shooter, foe, apartBy, piece, step),
+                        Gunfight = (inWorld, shooter, foe, apartBy, piece, step) => Gunfight(d, inWorld, shooter, foe, apartBy, piece, step),
                     });
                 return;
             }
@@ -246,7 +246,7 @@ namespace Hacs.Sim.AI
             // :4740
             if (GoForWeapon(d, world, fighter, opponent, dt)) return;
             // A bow or a gun with nothing left to shoot: let fall, the sidearm drawn (castAside).
-            StyleSpec style = DecidePending.CastAside(d, world, fighter, StyleAt(t, fighter.Style));
+            StyleSpec style = CastAside(d, world, fighter, StyleAt(t, fighter.Style));
             double nerve = Confidence(d, fighter, opponent, world);
             fighter.AiConfidence = nerve;
             fighter.JsSet("aiConfidence");
@@ -352,14 +352,14 @@ namespace Hacs.Sim.AI
             }
             if (style.CouchedCharge != null) style = StyleOrMix(t, fighter.Style);
             // :4843 Forearm weapons (`switches`): the one the distance, or the blows thrown with this one, call for.
-            if (DecidePending.SwitchArms(d, world, fighter, style, distance)) style = StyleAt(t, fighter.Style);
+            if (SwitchArms(d, world, fighter, style, distance)) style = StyleAt(t, fighter.Style);
             // :4845 A gun: keep away and shoot; once he is in close, drop it and fight mixed.
             StyleRanged gun = style.Ranged != null && fighter.Weapon?.Held == true && fighter.Weapon.Spent != true ? style.Ranged : null;
             // A volley style (`ranged.volley`) shoots that many and then goes in, however far he is.
             bool volleySpent = gun != null && gun.Volley.HasValue && Truthy(gun.Volley.Value) && (fighter.Loosed ?? 0) >= gun.Volley.Value;
             if (gun != null && distance > N(gun.Close) && !volleySpent)
             {
-                DecidePending.Gunfight(d, world, fighter, opponent, distance, gun, dt);
+                Gunfight(d, world, fighter, opponent, distance, gun, dt);
                 return;
             }
             if (gun != null && !string.IsNullOrEmpty(style.EmptyStyle))
@@ -445,7 +445,7 @@ namespace Hacs.Sim.AI
             // :4905 A display at his man (a style's `display`, physics/display.js), standing off, before the charge.
             if (fighter.Display != null)
             {
-                DecidePending.DisplayMoves(world, fighter, opponent);
+                DisplayFns.DisplayMoves(world, fighter, opponent);
                 return;
             }
             if (style.Display != null && fighter.Slot == null && ShowOff(d, world, fighter, opponent, style.Display, distance, dt)) return;

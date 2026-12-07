@@ -121,17 +121,7 @@ namespace Hacs.Sim.AI
 
             // ---- ranged, ai.js:4120-4409: no lane before target (a) ----------------------------------------------------------------------
 
-            /// <summary>ai.js:4120 switchArms(world, fighter, style, distance): whether he changed his forearm weapon.</summary>
-            internal static bool SwitchArms(AiData d, World world, Fighter fighter, StyleSpec style, double distance) => throw No("ai.js:4120 switchArms (ranged)");
-
-            /// <summary>ai.js:4133 castAside(world, fighter, style): his style after an empty bow or gun is let fall (`style` is STYLES[fighter.style]: may be undefined).</summary>
-            internal static StyleSpec CastAside(AiData d, World world, Fighter fighter, StyleSpec style) => throw No("ai.js:4133 castAside (ranged)");
-
-            /// <summary>ai.js:4191 laneFouled(world, fighter, opponent): the comrade in his line of fire (physics/ranged.js comradeInLane), or null.</summary>
-            internal static LaneComrade LaneFouled(AiData d, World world, Fighter fighter, Fighter opponent) => throw No("ai.js:4191 laneFouled (ranged)");
-
-            /// <summary>ai.js:4282 gunfight(world, fighter, opponent, distance, gun, dt) (`gun` is the style's `ranged`).</summary>
-            internal static void Gunfight(AiData d, World world, Fighter fighter, Fighter opponent, double distance, StyleRanged gun, double dt) => throw No("ai.js:4282 gunfight (ranged)");
+            // (switchArms, castAside, laneFouled, gunfight: ported, AiFns.Ranged.cs (C8m).)
 
             // ---- B5, the army's AI: riding.js, command.js, doctrine.js -------------------------------------------------------------------
 
@@ -151,8 +141,7 @@ namespace Hacs.Sim.AI
 
             // ---- the physics (A2: physics.js; C7.3b: physics/display.js) -----------------------------------------------------------------
 
-            /// <summary>physics/display.js:46 displayMoves(world, fighter, opponent).</summary>
-            internal static void DisplayMoves(World world, Fighter fighter, Fighter opponent) => throw No("physics/display.js:46 displayMoves (C7.3b)");
+            // (displayMoves: ported, Physics/IntentDisplay.Moves.cs DisplayFns.DisplayMoves (C8m).)
         }
     }
 }
