@@ -7,8 +7,6 @@ namespace Hacs.Sim.AI
 {
     public static partial class AiFns
     {
-        /// <summary>ai.js:3462 knotEnemy (C8c): an enemy standingFear weighs. farFromFoes asks it on this think's fear map.</summary>
-        private static bool KnotEnemy(Fighter other, Fighter fighter) =>
-            throw new NotPortedException("ai.js:3462 knotEnemy (C8c), from ai.js:984 farFromFoes");
+        // (ai.js:3462 knotEnemy, which farFromFoes asks on the think's fear map: ported by C8c, AiFns.Mind.cs; merged.)
     }
 }
