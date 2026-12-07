@@ -98,7 +98,7 @@ namespace Hacs.Sim.AI
             bool everyById = true;
             for (int i = 0; i < world.Fighters.Count && everyById; i++) everyById = world.Fighters[i].Id == i;
             // (The JS's module `headcount`: the engine's AiState.Headcount has no fields yet, census, so it is held here: AiFns.Loop.cs.)
-            AiHeadcount headcount = world.CrowdGridTable.Enabled && everyById ? AiFns.CountHeads(world) : null;
+            AiHeadcount headcount = t.CrowdGrid.Enabled && everyById ? AiFns.CountHeads(world) : null;
             TableDuelTable table = t.Config.TableDuel;
             // With the table on, only the most telling of the men he perceives are thought for and stepped in full (tableduel.js keptInFull).
             if (TableDuelFns.TableOn(world) && view != null)

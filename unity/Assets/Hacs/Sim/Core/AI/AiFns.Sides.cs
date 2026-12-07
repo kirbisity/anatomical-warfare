@@ -146,9 +146,9 @@ namespace Hacs.Sim.AI
                 // What he was worth to his side, fresh: who he was (his arms, his kit, his horse), not how he fares.
                 if (fighter.AiWorth == null && fighter.AiStrength > 0) fighter.AiWorth = fighter.AiStrength;
             }
-            for (int c = 0; c < SideCorners.Length; c++)
+            for (int c = 0; c < SideCount; c++)
             {
-                string corner = SideCorners[c];
+                string corner = SideCorner(c);
                 // (Each sum over his side's men in the order they stand in world.fighters, as a filter and a reduce made them.)
                 double count = 0;
                 double worthSum = 0;
@@ -216,10 +216,10 @@ namespace Hacs.Sim.AI
                 }
                 side.Fallen = fallen;
             }
-            for (int c = 0; c < SideCorners.Length; c++)
+            for (int c = 0; c < SideCount; c++)
             {
-                string corner = SideCorners[c];
-                string other = SideCorners[1 - c];
+                string corner = SideCorner(c);
+                string other = SideCorner(1 - c);
                 if (!sides.TryGetValue(corner, out Side mineSide) || mineSide == null || !sides.TryGetValue(other, out Side otherSide) || otherSide == null || mineSide.Rear != null) continue;
                 double[] mine = SideMiddle(world, corner);
                 double[] theirs = SideMiddle(world, other);
@@ -229,8 +229,10 @@ namespace Hacs.Sim.AI
             }
         }
 
-        /// <summary>keepSides' two corners, in its order (`['red', 'blue']`; the rear's pairs are red-blue, then blue-red).</summary>
-        private static readonly string[] SideCorners = { "red", "blue" };
+        /// <summary>keepSides' two corners, in its order (`['red', 'blue']`; the rear's pairs are red-blue, then blue-red): a method, not a static array (ArchitectureTests: no mutable static).</summary>
+        private static string SideCorner(int c) => c == 0 ? "red" : "blue";
+
+        private const int SideCount = 2;
 
         /// <summary>keepSides' `middle(side)`: the mean (x, z) of all a corner's men, each sum a reduce in world.fighters' order.</summary>
         private static double[] SideMiddle(World world, string corner)

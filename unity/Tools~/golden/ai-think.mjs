@@ -210,8 +210,8 @@ async function atSite(index) {
     call('springAmbush', [], () => P.ai.springAmbush(world));
     // C8b6: the rest of the preamble (ai.js:993-998) in its order, then each again on the state that reaches its work: keepShock with
     // every event of the fight unread (world.shockCursor 0: the recoils, the rage draws, the comrades shaken, the guns' startle),
-    // keepBraces with no look yet (world.braceLooked deleted), moveFormations with every formation's review due (closeRanks and the
-    // reliefs), keepOrders afresh (world.openingHoldUntil deleted).
+    // moveFormations with every formation's review due (closeRanks and the reliefs), keepOrders afresh (world.openingHoldUntil deleted);
+    // keepBraces with no look yet comes last (below).
     call('keepShock', [N(DT)], () => P.ai.keepShock(world, DT));
     call('keepBraces', [{ players: [] }], () => P.ai.keepBraces(world, new Set()));
     call('moveFormations', [N(DT)], () => formation.moveFormations(world, DT, ai.hurtShare));
@@ -221,10 +221,6 @@ async function atSite(index) {
     call('keepShock', [N(DT), { shockCursor: 0 }], () => {
       world.shockCursor = 0;
       return P.ai.keepShock(world, DT);
-    });
-    call('keepBraces', [{ players: [] }, { braceLooked: 'none' }], () => {
-      delete world.braceLooked;
-      return P.ai.keepBraces(world, new Set());
     });
     call('moveFormations', [N(DT), { review: 'due' }], () => {
       for (const one of Object.values(world.formations ?? {})) one.review = 0;
@@ -242,6 +238,13 @@ async function atSite(index) {
       call('roundFallen', [F(f)], () => P.ai.roundFallen(world, f));
       if (f.slot && world.formations?.[f.formation]) call('keepPlace', [F(f)], () => P.ai.keepPlace(world, f));
     }
+    // C8b6: keepBraces with no look yet (world.braceLooked deleted), each site's last call: where a horse comes on at a pace, its work
+    // asks ai.js:1882 foeOf (C8e's) of each man before it, which the C# reaches through a placeholder until the join, so that row is
+    // Inconclusive in AiThinkGoldenTests (listed there), and the C# world after it is not the JS's: no row comes after it to compare.
+    call('keepBraces', [{ players: [] }, { braceLooked: 'none' }], () => {
+      delete world.braceLooked;
+      return P.ai.keepBraces(world, new Set());
+    });
     return rows;
   }
 

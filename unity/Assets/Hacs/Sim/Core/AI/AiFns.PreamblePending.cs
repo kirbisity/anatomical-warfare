@@ -7,9 +7,13 @@ namespace Hacs.Sim.AI
 {
     public static partial class AiFns
     {
-        /// <summary>ai.js:4616 decide (D1): the man's decision. think (ai.js:4543) calls it first.</summary>
+        /// <summary>
+        /// ai.js:4616 decide (D1): the man's decision. think (ai.js:4543) calls it first. The message names the man and the world's step, so a
+        /// think parity stopped here says who was the first to think (the join's starting table).
+        /// </summary>
         private static void Decide(AiData d, World world, Fighter fighter, double dt) =>
-            throw new NotPortedException("ai.js:4616 decide (D1), from ai.js:4546 think");
+            throw new NotPortedException("ai.js:4616 decide (D1), from ai.js:4546 think: fighter " + Js.NumberToString(fighter.Id) + " at world.steps "
+                + (world.Steps == null ? "undefined" : Js.NumberToString(world.Steps.Value)) + ", dt " + Js.NumberToString(dt));
 
         /// <summary>ai.js:1882 foeOf (C8e): an enemy he may go for (hostile, awake, seen; fighter.mayTarget). keepBraces asks it of each man before a horse.</summary>
         private static bool FoeOf(Fighter fighter, Fighter other) =>
