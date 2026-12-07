@@ -260,8 +260,9 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// ai.js:896 thinkAll's wiring since seeingField runs the think inside the crowd grid (World an ICrowdWorld): on the 2v2 record the think
-        /// reaches thinkEachMan's first waiting step (keepGenerals: physics.js inFight, TA7), and what it did before (the grids, the crowd
+        /// ai.js:896 thinkAll's wiring since seeingField runs the think inside the crowd grid (World an ICrowdWorld): on Sarhu's 60 at step 600 the
+        /// think reaches its first waiting step (a rider's decide: doctrine.js:516 doctrineRide, B5; the 2v2 record, this test's until the
+        /// finisher joined decide, now thinks whole), and what it did before (the grids, the crowd
         /// grid live, fieldSeen) is undone on the way out: fieldSeen is null again, and the crowd grid live before (the record is taken inside a
         /// step: its step grid) is live again. (The think's grids, ai.js nearGrid and sightGrid and crowdgrid.js's 'think' grid, are filled and
         /// stay filled, as the JS's do: they are in the record, so it is not the record before.)
@@ -269,7 +270,8 @@ namespace Hacs.Sim.Tests
         [Test]
         public void ThinkAllRunsInTheCrowdGridToItsFirstWaitingStep()
         {
-            DataNode golden = Golden["sites"][0];
+            DataNode golden = Golden["sites"][1];
+            Assert.That(golden["fight"].Text(), Is.EqualTo("battle-sarhu60"));
             string text = RecordText(golden["record"].Text());
             var codec = new SnapshotCodec(T);
             World world = codec.LoadProbe(SnapshotDoc.Parse(text));
@@ -297,8 +299,8 @@ namespace Hacs.Sim.Tests
             {
                 error = thrown;
             }
-            Assert.That(error, Is.Not.Null, "the think ran whole: it waits in the first man's decide, at the finisher's look for a man on the floor (ai.js:4676 finishTarget, finisher.js:495: C8f)");
-            Assert.That(error.Message, Does.StartWith("not ported: finisher.js:495 finishTarget (C8e)"));
+            Assert.That(error, Is.Not.Null, "the think ran whole: it waits in a rider's decide, at his pod's doctrine on horseback (ai.js:4715 doctrineRide, doctrine.js:516: B5)");
+            Assert.That(error.Message, Does.StartWith("not ported: doctrine.js:516 doctrineRide (B5)"));
             Assert.That(liveInside, Is.SameAs(grids.Think), "inside the think, the live crowd grid is the 'think' grid");
             Assert.That(gridWorldInside, Is.SameAs(world), "inside the think, the 'think' grid is filled for this world");
             Assert.That(fieldSeenInside, Is.SameAs(world), "inside the think, fieldSeen is this world");
