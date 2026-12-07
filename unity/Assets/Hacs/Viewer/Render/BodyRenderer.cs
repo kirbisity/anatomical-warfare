@@ -512,7 +512,7 @@ namespace Hacs.Viewer
                 if (_count == InstanceBatch.MaxPerCall) Flush(skin, mesh, shadow);
                 _bases[_count] = i * Rig.BoneCount;
                 // (the armour's paint is in its vertex colours, the skin's too)
-                _colours[_count] = skin.Materials != null ? Vector4.one : man.Colour;
+                _colours[_count] = skin.Materials != null && !far ? Vector4.one : man.Colour;
                 _count++;
             }
             Flush(skin, mesh, shadow);
@@ -526,7 +526,8 @@ namespace Hacs.Viewer
                 _block.SetFloatArray(BoneBaseId, _bases);
                 _block.SetVectorArray(ColourId, _colours);
                 ShadowCastingMode shadows = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
-                if (skin.Materials == null) Graphics.DrawMeshInstanced(mesh, 0, _material, _identity, _count, _block, shadows, true);
+                // (slice P1b: a crowd colouring in its kit has a far body too, the bare one, drawn with the body's own material: the kit's materials are for the kit's mesh)
+                if (skin.Materials == null || mesh == skin.Far) Graphics.DrawMeshInstanced(mesh, 0, _material, _identity, _count, _block, shadows, true);
                 else
                 {
                     // an armoured lead (his skin is his alone): his swing, and a call a part
