@@ -1,7 +1,7 @@
 // Slice C8b's tripwire (part 4): the keys the AI's ported code reads that the field census never saw, each read as absent (D19). Battle
 // Mode's world.battleMode and world.commanders (battlegeneral.js; AiFns.BattleModeOf, CommanderOf: keepGenerals, isCommander, keepCommanders),
-// a man's own fighter.inputs and the body inputs' doctrine and pod (doctrine.js doctrineOfInputs; DoctrineFns.FighterInputsOf,
-// InputsDoctrineOf, InputsPodOf), fighter.guardOf (keepGenerals' Battle Mode retinue, not reached while battleMode is absent), and
+// a man's own fighter.inputs and the body inputs' doctrine (doctrine.js doctrineOfInputs; DoctrineFns.FighterInputsOf,
+// InputsDoctrineOf; `pod` is BodyInputs' since A6b, read by InputsPodOf), fighter.guardOf (keepGenerals' Battle Mode retinue, not reached while battleMode is absent), and
 // world.standards[].lostAt (part 5: keepLeaders' `shaken`, AiFns.StandardLostAtOf; its one write throws). When the
 // census gains a key, a generated field binds it (the codec's rule: [Js] key, else the field's name in lower camel case) and this fails,
 // naming the stand-in to swap for the field.
@@ -47,7 +47,6 @@ namespace Hacs.Sim.Tests
             HashSet<string> inputs = KeysOf(typeof(BodyInputs));
             Assert.That(inputs, Does.Contain("rankUnit"), "BodyInputs no longer binds inputs.rankUnit: point this test at the type that does");
             Assert.That(inputs, Does.Not.Contain("doctrine"), "inputs.doctrine is now BodyInputs': read it in DoctrineFns.InputsDoctrineOf (doctrine.js:145)");
-            Assert.That(inputs, Does.Not.Contain("pod"), "inputs.pod is now BodyInputs': read it in DoctrineFns.InputsPodOf (doctrine.js:145)");
         }
 
         /// <summary>Out of Battle Mode (battleMode absent): every man may lead his side, and keepCommanders does nothing.</summary>

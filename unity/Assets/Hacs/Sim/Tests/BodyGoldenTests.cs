@@ -341,8 +341,8 @@ namespace Hacs.Sim.Tests
         /// </summary>
         private static readonly Dictionary<string, string> CarriedUnread = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["pod"] = "doctrine.js:136-145 podOf and doctrineOfInputs (`inputs.pod`: cast.js:1149 ORDER_PODS, roster.js:301-306 the order's warriors); "
-                + "DoctrineFns.World.cs:124 InputsPodOf reads false (doctrineOfInputs), podOf unported. The AI lane (C8b, doctrine) wires it",
+            ["pod"] = "doctrine.js:136 podOf (`inputs.pod`: cast.js:1149 ORDER_PODS, roster.js:301-306 the order's warriors), not ported; "
+                + "doctrineOfInputs (:145) is wired, DoctrineFns.InputsPodOf. The AI lane (C8b, doctrine) ports podOf",
             ["relentless"] = "ai.js:3942 relentless, `Boolean(fighter.body.inputs?.relentless)` (levelmode/presets.js:184 noname, :200 vaelen): "
                 + "DecidePending.Relentless throws (C8b6), and the think's keepShock waits on it (Think.cs:79). C8b6 wires it",
             ["helmetOffOnDeath"] = "levelmode/level.js:314 dropHelmets (`!inputs.helmetOffOnDeath`: levelmode/presets.js:184 noname, his helmet off as he dies): "

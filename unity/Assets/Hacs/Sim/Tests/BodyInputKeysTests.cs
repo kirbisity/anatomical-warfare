@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Hacs.Sim.AI;
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -147,6 +148,23 @@ namespace Hacs.Sim.Tests
             BodyInputs humanoid = T.Body.Presets["humanoid"];
             Assert.That(Bits(BodyFixture.Build(With(humanoid, ("aerobic", 2.0))).Aerobic), Is.EqualTo("3ff199999999999a"), "build.aerobic 1.1 over inputs.aerobic 2");
             Assert.That(Bits(BodyFixture.Build(With(humanoid, ("aerobic", (object)null))).Aerobic), Is.EqualTo("3ff199999999999a"), "build.aerobic 1.1, inputs.aerobic null");
+        }
+
+        // ---- pod (doctrine.js:144 doctrineOfInputs) --------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// `inputs?.doctrine ?? (inputs?.pod ? 'pods' : null)`: a man of a pod (cast.js:1149 ORDER_PODS) is of the pods' doctrine; an empty pod
+        /// or none, of none (DoctrineFns.InputsPodOf; `doctrine` is not declared, so null). The JS (`doctrineOfInputs({ pod })`): 'pods', 'pods',
+        /// null, null.
+        /// </summary>
+        [TestCase("beta", "pods")]
+        [TestCase("deltaShot", "pods")]
+        [TestCase("", null)]
+        [TestCase(null, null)]
+        public void AManOfAPodIsOfThePodsDoctrine(string pod, string want)
+        {
+            BodyInputs inputs = pod == null ? new BodyInputs() : BodyInputs.JsLiteral(("pod", pod));
+            Assert.That(DoctrineFns.DoctrineOfInputs(inputs), Is.EqualTo(want), "doctrineOfInputs({ pod: '" + pod + "' })");
         }
 
         // ---- pistol (outfits.js:4519 gearTraits) -----------------------------------------------------------------------------------------
