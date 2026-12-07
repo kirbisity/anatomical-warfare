@@ -142,7 +142,7 @@ namespace Hacs.Sim.Physics
                     fighter.X[@base + 2] = drop.At;
                     fighter.Prev[@base + 2] = Js.Max(fighter.Prev[@base + 2], drop.At);
                 }
-                double floor = fighter.Radius[index] + (works != null ? FieldWorks.FloorFor(t.Config, works, fighter, index, fighter.X[@base], fighter.X[@base + 2]) : FloorUnder(t.Config, arena, fighter.X[@base + 2]));
+                double floor = fighter.Radius[index] + (works != null ? FieldWorks.FloorFor(t.Config, works, fighter, index, fighter.X[@base], fighter.X[@base + 2]) : FloorUnder(t.Config, arena, fighter.X[@base + 2], 0, 0, world.Memo));
                 // In a face of the works, not come down onto it from above, the part is put back out of its side, as a wall stops it.
                 if (works != null && fighter.X[@base + 1] < floor && fighter.Prev[@base + 1] < floor - 1e-4)
                 {
@@ -205,17 +205,17 @@ namespace Hacs.Sim.Physics
         /// <summary>
         /// physics.js:7608 floorUnder(arena, z, x = 0, y = 0): the floor's height: on terrain the highest within a stride of y (the sea
         /// where there is none); on fieldworks the relief, sunk into its mud; else 0, or past a drop edge (`arena.drop`, +z) the lower floor.
-        /// It reads WORLD only, so it takes the Config: footing.js and the contacts ask it where they have no more (I1a). On fieldworks,
-        /// worksOf's compiled works are the world's memo: a caller with the world passes `memo`; one without reaches a placeholder there.
+        /// It reads WORLD and, on fieldworks, worksOf's compiled works, which are the world's memo (`memo`, threaded to every caller since
+        /// A8b-1; the source's x and y defaults of 0 are passed).
         /// </summary>
-        public static double FloorUnder(Config config, Arena arena, double z, double x = 0, double y = 0, MemoTables memo = null)
+        public static double FloorUnder(Config config, Arena arena, double z, double x, double y, MemoTables memo)
         {
             if (arena?.Terrain != null)
             {
                 double floor = Terrain.FloorAt(arena.Terrain, x, z, y + config.World.Terrain.StepUp);
                 return floor == double.NegativeInfinity ? arena.Terrain.Sea : floor;
             }
-            if (arena?.Works != null) return memo != null ? FieldWorks.LooseFloor(FieldWorks.WorksOf(memo, arena), x, z) : SolverPending.LooseFloorUnder(arena, x, z);
+            if (arena?.Works != null) return FieldWorks.LooseFloor(FieldWorks.WorksOf(memo, arena), x, z);
             Drop drop = arena?.Drop;
             return drop != null && z > drop.At ? drop.Floor : 0;
         }
@@ -305,7 +305,7 @@ namespace Hacs.Sim.Physics
             double scale = landing != null ? landing.Body : 1;
             if (name == "head")
             {
-                double deltaV = through * spec.Head * scale * (1 - Js.Coalesce(SolverPending.ProtectionOf(gear, "head", "blunt"), 0));
+                double deltaV = through * spec.Head * scale * (1 - Js.Coalesce(SolverPending.ProtectionOf(world.Tables, gear, "head", "blunt"), 0));
                 if (deltaV < 0.5) return;
                 // Credit for what the floor does goes to whoever put him there.
                 var impact = new SimEvent
@@ -319,7 +319,7 @@ namespace Hacs.Sim.Physics
             }
             string part = ImpactPart(name);
             if (part == null) return;
-            double bruise = (through * spec.Body * scale * (1 - Js.Coalesce(SolverPending.ProtectionOf(gear, part, "blunt"), 0))) / bone;
+            double bruise = (through * spec.Body * scale * (1 - Js.Coalesce(SolverPending.ProtectionOf(world.Tables, gear, part, "blunt"), 0))) / bone;
             SolverPending.AddDamage(world.Tables, fighter, part, bruise, false);
             string joint = ImpactJoint(name);
             if (joint != null && !fighter.Broken.Contains(joint) && speed > spec.FractureSpeed * bone)
@@ -355,7 +355,7 @@ namespace Hacs.Sim.Physics
             if (first) fighter.LandedAt = world.Time;
             // (Heard: a drop come down hard on his feet.)
             if (first && SolverPending.HasEar(world)) SolverPending.SoundDown(world, fighter, "land", index, speed);
-            SetLegDamage(fighter, side, LegDamage(fighter, side) + (spec.Legs * through * (1 - Js.Coalesce(SolverPending.ProtectionOf(gear, side + "Shank", "blunt"), 0))) / bone);
+            SetLegDamage(fighter, side, LegDamage(fighter, side) + (spec.Legs * through * (1 - Js.Coalesce(SolverPending.ProtectionOf(world.Tables, gear, side + "Shank", "blunt"), 0))) / bone);
             var effects = new List<string> { "lands hard" };
             string joint = side + "Knee";
             if (first && speed > spec.AnkleFrom && !fighter.Broken.Contains(joint) && world.Rng.Next() < Js.Min(1, (speed - spec.AnkleFrom) / (spec.AnkleTo - spec.AnkleFrom)) / bone)
@@ -365,7 +365,7 @@ namespace Hacs.Sim.Physics
             }
             if (first && speed > spec.CompressFrom)
             {
-                double jar = ((speed - spec.CompressFrom) * spec.Compress * (1 - Js.Coalesce(SolverPending.ProtectionOf(gear, "trunk", "blunt"), 0))) / bone;
+                double jar = ((speed - spec.CompressFrom) * spec.Compress * (1 - Js.Coalesce(SolverPending.ProtectionOf(world.Tables, gear, "trunk", "blunt"), 0))) / bone;
                 SolverPending.AddDamage(world.Tables, fighter, "trunk", jar, false);
                 effects.Add("spine jarred");
             }
@@ -380,15 +380,16 @@ namespace Hacs.Sim.Physics
         /// <summary>
         /// physics.js:7740 harmShare(attacker, defender, spec, struckKey = 'trunk'): the share of a strike's harm that reaches the
         /// defender: what his gear lets through of its kind, times what the attacker's own gear lets through, times the move's `harm`.
-        /// (`spec.damageType ?? 'blunt'`: no spec in the source has a damageType, and MoveSpec has no such key: blunt.)
+        /// (`spec.damageType ?? 'blunt'`: no spec in the source has a damageType, and MoveSpec has no such key: blunt. `t`: the tables TA7's
+        /// Arms.ProtectionAt reads.)
         /// </summary>
-        public static double HarmShare(Fighter attacker, Fighter defender, MoveSpec spec, string struckKey = "trunk")
+        public static double HarmShare(Tables t, Fighter attacker, Fighter defender, MoveSpec spec, string struckKey = "trunk")
         {
             const string kind = "blunt";
             bool hand = spec.Limb.EndsWith("Hand", System.StringComparison.Ordinal);
             OutfitDamageDealt dealt = attacker.Body.Gear.DamageDealt;
             // An open palm pushes more than it hurts (`harm`).
-            return (1 - Js.Coalesce(SolverPending.ProtectionOf(defender.Body.Gear, struckKey, kind), 0)) * (hand ? dealt.Hand : Js.Coalesce(dealt.Foot, 1)) * Js.Coalesce(spec.Harm, 1);
+            return (1 - Js.Coalesce(SolverPending.ProtectionOf(t, defender.Body.Gear, struckKey, kind), 0)) * (hand ? dealt.Hand : Js.Coalesce(dealt.Foot, 1)) * Js.Coalesce(spec.Harm, 1);
         }
 
         /// <summary>physics.js:7748 blindside(defender, attacker): whether the attacker is outside the defender's field of view.</summary>

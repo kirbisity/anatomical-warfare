@@ -83,7 +83,7 @@ namespace Hacs.Sim.Physics
         /// trunk from hips to shoulders, within `crash.lying` m of resting on it. A man still on his way down has nothing behind
         /// him but his own weight.
         /// </summary>
-        public static bool LyingOnFloor(Config config, Fighter fighter, string key)
+        public static bool LyingOnFloor(Config config, MemoTables memo, Fighter fighter, string key)
         {
             if (fighter.State == "up") return false;
             int count = key == "head" ? 1 : TrunkParticleCount;
@@ -93,16 +93,16 @@ namespace Hacs.Sim.Physics
                 double x = fighter.X[index * 3];
                 double y = fighter.X[index * 3 + 1];
                 double z = fighter.X[index * 3 + 2];
-                if (!(y - GroundContact.FloorUnder(config, fighter.Arena, z, x, y) < fighter.Radius[index] + config.World.Crash.Lying)) return false;
+                if (!(y - GroundContact.FloorUnder(config, fighter.Arena, z, x, y, memo) < fighter.Radius[index] + config.World.Crash.Lying)) return false;
             }
             return true;
         }
 
         /// <summary>physics.js:8811 fighterParty: what a part (trunk, head, a limb) of a fighter brings to a crash: its standing mass, his whole, his motion.</summary>
-        public static CrashParty FighterParty(Config config, Fighter fighter, string key)
+        public static CrashParty FighterParty(Config config, MemoTables memo, Fighter fighter, string key)
         {
             double kg = fighter.Mount != null ? Mounted.SeatMass(config, fighter) : N(fighter.Body.MassKg);
-            return new CrashParty { Local = StruckMassOf(fighter, key, false), Whole = config.World.Balance.MassShare * kg, Velocity = WholeVelocity(fighter), Supported = LyingOnFloor(config, fighter, key) };
+            return new CrashParty { Local = StruckMassOf(fighter, key, false), Whole = config.World.Balance.MassShare * kg, Velocity = WholeVelocity(fighter), Supported = LyingOnFloor(config, memo, fighter, key) };
         }
 
         /// <summary>
@@ -308,7 +308,7 @@ namespace Hacs.Sim.Physics
                 charger.Rush.Hit = true;
                 charger.Rush.T = Js.Max(charger.Rush.T, charger.Rush.Duration - 0.15);
             }
-            Crash crash = CrashBetween(world.Tables.Config, FighterParty(world.Tables.Config, first, firstKey), FighterParty(world.Tables.Config, second, secondKey), V3.Scale(normal, -1), closing, cfg.TransferRestitution);
+            Crash crash = CrashBetween(world.Tables.Config, FighterParty(world.Tables.Config, world.Memo, first, firstKey), FighterParty(world.Tables.Config, world.Memo, second, secondKey), V3.Scale(normal, -1), closing, cfg.TransferRestitution);
             Fighter struck = charger == first ? second : first;
             double[] at = Fighters.Point(struck.X, P.Neck);
             if (pushing)
@@ -446,7 +446,7 @@ namespace Hacs.Sim.Physics
             double met = V3.Dot(V3.Sub(bearerVelocity, CrashVelocity(mover, "trunk")), away);
             if (met < cfg.Crash.From) return;
             world.Bumps[key] = world.Time;
-            Crash crash = CrashBetween(world.Tables.Config, FighterParty(world.Tables.Config, mover, "trunk"), ShieldParty(world.Tables.Config, bearer), V3.Scale(away, -1), met, cfg.TransferRestitution);
+            Crash crash = CrashBetween(world.Tables.Config, FighterParty(world.Tables.Config, world.Memo, mover, "trunk"), ShieldParty(world.Tables.Config, bearer), V3.Scale(away, -1), met, cfg.TransferRestitution);
             if (charging)
             {
                 mover.Rush.Hit = true;

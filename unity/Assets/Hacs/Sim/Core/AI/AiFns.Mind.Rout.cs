@@ -221,7 +221,7 @@ namespace Hacs.Sim.AI
             public double? Bleed => throw new InvalidOperationException("ai.js fearTarget's maimFear reads only maimShock and maimShockAt");
             public double? Adrenaline => throw new InvalidOperationException("ai.js fearTarget's maimFear reads only maimShock and maimShockAt");
 
-            public List<Vessel> Vessels
+            public List<FighterVessel> Vessels
             {
                 get => throw new InvalidOperationException("ai.js fearTarget's maimFear reads only maimShock and maimShockAt");
                 set => throw new InvalidOperationException("ai.js fearTarget's maimFear writes nothing");

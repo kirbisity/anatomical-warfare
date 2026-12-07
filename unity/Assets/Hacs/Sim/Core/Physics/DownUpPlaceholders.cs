@@ -56,15 +56,8 @@ namespace Hacs.Sim.Physics
 
         internal static double[] ClampReach(double[] shoulder, double[] target, double reach) => Pose.ClampReach(shoulder, target, reach);
 
-        /// <summary>jump.js:59 jumpOf, ported (C3b Jump.JumpOf) over IJumpFighter, which the engine's Fighter does not implement yet.</summary>
-        internal static JumpModel JumpOf(Fighter fighter, Sided<double> legs, double strength) =>
-            throw new NotPortedException("jump.js:59 jumpOf: Fighter as IJumpFighter (C7.1 seam)");
-
-        /// <summary>jump.js:35 jumpBodyOf, ported (C3b Jump.JumpBodyOf) over IJumpFighter, which the engine's Fighter does not implement yet.</summary>
-        internal static JumpBody JumpBodyOf(Fighter fighter) => throw new NotPortedException("jump.js:35 jumpBodyOf: Fighter as IJumpFighter (C7.1 seam)");
-
-        /// <summary>overdraft.js:35 drawStamina (C3a Overdraft.DrawStamina over C7.3b's Fighter as IOverdraftFighter, IntentFns.DrawStamina, since A8a); `world` for WORLD.overdraft.</summary>
-        internal static void DrawStamina(World world, Fighter fighter, double amount) => IntentFns.DrawStamina(world, fighter, amount);
+        // (jump.js jumpOf and jumpBodyOf, overdraft.js drawStamina: DiveRoll calls Jump and Overdraft over the Fighter itself since A8b-1,
+        // Engine/Fighter.Jump.cs and Fighter.Overdraft.cs.)
 
         /// <summary>
         /// audio/log.js:214 soundVoice: its first line, `if (!world.ear) return` (:215), is kept (as C7.5e's), so a world with no ear goes on

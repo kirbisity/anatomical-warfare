@@ -8,14 +8,8 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Body
 {
-    /// <summary>`{ level, rate, clot, clamped }`: a great vessel opened (kept on the fighter as `vessels`). Level is a key of MAIMING.vessels.</summary>
-    public sealed class Vessel
-    {
-        public string Level;
-        public double Rate;
-        public double Clot;
-        public bool Clamped;
-    }
+    // (`{ level, rate, clot, clamped }`, a great vessel opened and kept on the fighter as `vessels`, is the census's Engine.FighterVessel:
+    // one shape, one class, REVIEW-5 4.2. Level is a key of MAIMING.vessels.)
 
     /// <summary>The body fields maiming.js reads: `body.bodyMassKg`, `body.massKg`, `body.skill`, `body.gear.courage`. Null is JS undefined.</summary>
     // SEAM (C6a): body.js's BodyModel implements this.
@@ -40,7 +34,7 @@ namespace Hacs.Sim.Body
         /// <summary>`fighter.adrenaline`.</summary>
         double? Adrenaline { get; }
         /// <summary>`fighter.vessels`: null until the first vessel is opened (`vessels ??= []`), then the list.</summary>
-        List<Vessel> Vessels { get; set; }
+        List<FighterVessel> Vessels { get; set; }
         double? MaimShock { get; set; }
         double? MaimShockAt { get; set; }
     }
@@ -64,7 +58,7 @@ namespace Hacs.Sim.Body
         /// The great vessel at `level` opened (a limb cut off there, or `ruin`: torn open by the edge): its bleeding (a share of his blood a second) and its
         /// easing, drawn for this cut (`random`: whether it clamps; not called for a ruin). Kept on him as `vessels`. Returns the vessel opened.
         /// </summary>
-        public static Vessel OpenArtery(Tables t, IMaimFighter fighter, string level, Func<double> random, bool ruin = false)
+        public static FighterVessel OpenArtery(Tables t, IMaimFighter fighter, string level, Func<double> random, bool ruin = false)
         {
             MaimingTable m = t.LeafBody.Maiming;
             // JS order: `!ruin && random() < spec.clamp` draws before `spec.clamp` throws for a level that is not in the table.
@@ -74,8 +68,8 @@ namespace Hacs.Sim.Body
             double ratio = Js.Coalesce(MassOf(fighter) ?? m.FlowRefKg, double.NaN) / m.FlowRefKg;
             double size = JsMath.Pow(ratio, m.FlowExponent);
             double flow = (ruin ? spec.NumOrNaN("real") * m.Ruin.Flow : spec.NumOrNaN("flow") * (clamped ? m.Clamped.Flow : 1)) * size;
-            var vessel = new Vessel { Level = level, Rate = flow / BloodMl(t, fighter), Clot = spec.NumOrNaN("clot") * (clamped ? m.Clamped.Clot : 1), Clamped = clamped };
-            if (fighter.Vessels == null) fighter.Vessels = new List<Vessel>();
+            var vessel = new FighterVessel { Level = level, Rate = flow / BloodMl(t, fighter), Clot = spec.NumOrNaN("clot") * (clamped ? m.Clamped.Clot : 1), Clamped = clamped };
+            if (fighter.Vessels == null) fighter.Vessels = new List<FighterVessel>();
             fighter.Vessels.Add(vessel);
             return vessel;
         }
@@ -84,11 +78,11 @@ namespace Hacs.Sim.Body
         public static double StepVessels(Tables t, IMaimFighter fighter, double dt)
         {
             double lost = 0;
-            List<Vessel> vessels = fighter.Vessels;
+            List<FighterVessel> vessels = fighter.Vessels;
             if (vessels == null) return lost;
             for (int i = 0; i < vessels.Count; i++)
             {
-                Vessel vessel = vessels[i];
+                FighterVessel vessel = vessels[i];
                 lost += vessel.Rate * dt;
                 vessel.Rate *= JsMath.Exp(-dt / vessel.Clot);
             }
@@ -99,7 +93,7 @@ namespace Hacs.Sim.Body
         public static double BleedingNow(IMaimFighter fighter)
         {
             double sum = 0;
-            List<Vessel> vessels = fighter.Vessels;
+            List<FighterVessel> vessels = fighter.Vessels;
             if (vessels != null) for (int i = 0; i < vessels.Count; i++) sum = sum + vessels[i].Rate;
             return Js.Coalesce(fighter.Bleed, 0) + sum;
         }

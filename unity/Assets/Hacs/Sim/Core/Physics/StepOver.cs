@@ -70,10 +70,6 @@ namespace Hacs.Sim.Physics
             public bool Moving;
         }
 
-        // ---- Placeholders: other slices' code ----
-
-        private static Fighter OpponentFor(World world, Fighter fighter) => throw new NotPortedException("physics.js:2828 opponentFor (C7.1)");
-
         // ---- Census gaps: read as absent ----
 
         /// <summary>`fighter.brokenOpen` (physics.js throwDownOpen; absent: undefined, and `undefined &gt; 0` is false).</summary>
@@ -123,7 +119,7 @@ namespace Hacs.Sim.Physics
                 double hz = lying.X[P.Pelvis * 3 + 2] - way.Z;
                 double along = hx * way.Dx + hz * way.Dz;
                 if (along < -w.BodyReach - back || along > within || System.Math.Abs(hz * way.Dx - hx * way.Dz) > w.BodyReach + StepOverSpec.Track) continue;
-                if (!Footing.LyingLow(world.Tables.Config, lying)) continue;
+                if (!Footing.LyingLow(world.Tables.Config, world.Memo, lying)) continue;
                 List<CapsuleCacheList> parts = Capsules.Of(world.Tables, lying);
                 for (int c = 0; c < parts.Count; c++)
                 {
@@ -280,7 +276,7 @@ namespace Hacs.Sim.Physics
                 if (!ahead.Seen && world.Time - ahead.GlanceAt >= StepOverSpec.Glance)
                 {
                     ahead.GlanceAt = world.Time;
-                    if (GlanceFinds(world, GroundAttention(world, fighter, ahead, OpponentFor(world, fighter), near)))
+                    if (GlanceFinds(world, GroundAttention(world, fighter, ahead, Arms.OpponentFor(world, fighter), near)))
                     {
                         ahead.Seen = true;
                         ahead.SeenAt = world.Time;
@@ -407,7 +403,7 @@ namespace Hacs.Sim.Physics
                 return;
             }
             // An enemy on his feet within reach: he keeps his feet on the ground and his guard.
-            Fighter opponent = OpponentFor(world, fighter);
+            Fighter opponent = Arms.OpponentFor(world, fighter);
             if (opponent != null && opponent.State == FighterStates.Up && JsMath.Hypot(opponent.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], opponent.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2]) < StepOverSpec.Threat)
             {
                 Fail(crossing, "an enemy in reach");

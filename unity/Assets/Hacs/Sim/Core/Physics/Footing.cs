@@ -45,7 +45,7 @@ namespace Hacs.Sim.Physics
     public static class Footing
     {
         /// <summary>lyingLow(fighter): a man on the floor: on his hands and knees crawling, or lying there come to rest.</summary>
-        public static bool LyingLow(Config config, Fighter fighter) => (fighter.Crawling == true && fighter.State == FighterStates.Up) || Contacts.LyingOnFloor(config, fighter, "trunk");
+        public static bool LyingLow(Config config, MemoTables memo, Fighter fighter) => (fighter.Crawling == true && fighter.State == FighterStates.Up) || Contacts.LyingOnFloor(config, memo, fighter, "trunk");
 
         /// <summary>The mass (kg) of a man that moves as one in a crash (WORLD.balance `massShare` of him).</summary>
         private static double WholeOf(Config config, Fighter fighter) => config.World.Balance.MassShare * fighter.Body.MassKg.Value;
@@ -56,7 +56,7 @@ namespace Hacs.Sim.Physics
         /// whose rounded top is highest there, at least WORLD.bodyFooting `least` off the floor and no higher than `most` of `legLength`. Null if
         /// it comes down on the floor.
         /// </summary>
-        public static Underfoot PartUnder(Tables tables, List<Fighter> fighters, List<double> near, double x, double z, double sole, Func<Fighter, bool> skip, double legLength = double.PositiveInfinity)
+        public static Underfoot PartUnder(Tables tables, MemoTables memo, List<Fighter> fighters, List<double> near, double x, double z, double sole, Func<Fighter, bool> skip, double legLength = double.PositiveInfinity)
         {
             Config config = tables.Config;
             CfgWorldBodyFooting spec = config.World.BodyFooting;
@@ -71,7 +71,7 @@ namespace Hacs.Sim.Physics
                 if (fighter == null || fighter.Mount != null || (skip != null && skip(fighter))) continue;
                 int pelvis = P.Pelvis * 3;
                 if (Math.Abs(fighter.X[pelvis] - x) > reach || Math.Abs(fighter.X[pelvis + 2] - z) > reach) continue;
-                if (!LyingLow(config, fighter)) continue;
+                if (!LyingLow(config, memo, fighter)) continue;
                 List<CapsuleCacheList> list = Capsules.Of(tables, fighter);
                 for (int c = 0; c < list.Count; c += 1)
                 {
@@ -87,7 +87,7 @@ namespace Hacs.Sim.Physics
                     double R = radius + sole;
                     double off = JsMath.Hypot(x - axis[0], z - axis[2]);
                     if (off >= R) continue;
-                    double floor = GroundContact.FloorUnder(config, fighter.Arena, axis[2], axis[0], axis[1]);
+                    double floor = GroundContact.FloorUnder(config, fighter.Arena, axis[2], axis[0], axis[1], memo);
                     double rise = JsMath.Sqrt(R * R - off * off);
                     double height = axis[1] + rise - sole - floor;
                     if (height < spec.Least || height > highest || (best != null && height <= best.Height)) continue;

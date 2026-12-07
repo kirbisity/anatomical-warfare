@@ -324,7 +324,7 @@ namespace Hacs.Sim.Physics
                 double[] moving = V3.Scale(V3.Add(Fighters.Point(man.V, a), Fighters.Point(man.V, b)), 0.5);
                 double closing = V3.Dot(V3.Sub(HorseVelocityAt(horse, bestAt), moving), normal);
                 if (closing <= Cfg(world).Crash.From || !Meeting(world, "horse" + Js.NumberToString(horse.Id) + ":" + Js.NumberToString(man.Id) + ":" + limb.Key)) continue;
-                Crash met = Contacts.CrashBetween(t.Config, HorseParty(world, horse, bestCapsule), Contacts.FighterParty(t.Config, man, limb.Key), normal, closing);
+                Crash met = Contacts.CrashBetween(t.Config, HorseParty(world, horse, bestCapsule), Contacts.FighterParty(t.Config, world.Memo, man, limb.Key), normal, closing);
                 double hard = Contacts.CrashHardness(t.Config, JsObj.At(JsObj.At(t.Horses.Barding, horse.Barding).Parts, bestCapsule.Part)?.Blunt);
                 bool bony = bestCapsule.Part == "head" || bestCapsule.Part == "legs";
                 double face = bestCapsule.Part == "legs" ? (horse.Shape ?? t.HorseShape).LegRadius * horse.Withers : bestCapsule.Radius;
@@ -492,7 +492,7 @@ namespace Hacs.Sim.Physics
                     HarmHorse(world, horse, entry.Capsule, shieldBlunt, 0, 0, crash);
                     continue;
                 }
-                Crash met = Contacts.CrashBetween(t.Config, HorseParty(world, horse, entry.Capsule), Contacts.FighterParty(t.Config, man, "trunk"), direction, closingMan);
+                Crash met = Contacts.CrashBetween(t.Config, HorseParty(world, horse, entry.Capsule), Contacts.FighterParty(t.Config, world.Memo, man, "trunk"), direction, closingMan);
                 // (Heard: the horse's chest into him.)
                 if (Ear(world)) Sound("mounted.js:2044 rideDown: soundHit on his trunk");
                 bool bony = entry.Capsule.Part == "head" || entry.Capsule.Part == "legs";
@@ -564,7 +564,7 @@ namespace Hacs.Sim.Physics
             for (int w = 0; w < 2; w++)
             {
                 double way = w == 0 ? reach : -reach;
-                if (Footing.PartUnder(world.Tables, near, null, hoof[0] + ahead[0] * way, hoof[2] + ahead[1] * way, sole, (fighter) => fighter.Corner == horse.Corner, legLength) == null) return true;
+                if (Footing.PartUnder(world.Tables, world.Memo, near, null, hoof[0] + ahead[0] * way, hoof[2] + ahead[1] * way, sole, (fighter) => fighter.Corner == horse.Corner, legLength) == null) return true;
             }
             return false;
         }
@@ -596,7 +596,7 @@ namespace Hacs.Sim.Physics
                 double[] root = LegRoot(horse.Legs, key);
                 // (In a step, the men near the hoof: partUnder looks only within WORLD.bodyReach + the sole each way, a square.)
                 List<Fighter> near = CrowdNear(world, hoof[0], hoof[2], (cfg.BodyReach + sole) * Sqrt2) ?? world.Fighters;
-                Underfoot under = Footing.PartUnder(t, near, null, hoof[0], hoof[2], sole, (fighter) => fighter.Corner == horse.Corner, legLength);
+                Underfoot under = Footing.PartUnder(t, world.Memo, near, null, hoof[0], hoof[2], sole, (fighter) => fighter.Corner == horse.Corner, legLength);
                 if (under == null) continue;
                 Fighter man = under.Fighter;
                 // A man lying out of the fight, seen: the hoof is set down clear of him where there is clear ground (STEPOVER.horse).

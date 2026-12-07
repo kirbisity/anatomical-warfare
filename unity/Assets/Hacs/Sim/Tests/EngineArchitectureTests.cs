@@ -723,7 +723,7 @@ namespace Hacs.Sim.Tests
             "Physics/Footing.cs | Contacts CrashStriker | K3",
             "Physics/Ground.cs | OutfitDamageDealt FaceExit FieldWorks Knocks | K3: the ground's contact hands a blow to a hook the mechanisms fill",
             "Physics/Motors.cs | HeatFns Mounted Overdraft Timers | K3: muscle tone takes fatigue, heat and the seat as inputs",
-            "Physics/SolverPending.cs | RiseForces Arms DiveRoll Fighters Rising Wounding IntentFns | K3: the solver's one seam file; physics.js's solver calls point, STYLES[style], diveRollTarget, riseTarget, riseForces and the wounds' knock-outs (I1a wired them here, not in the solver's own files), and onKnees, startCrawl and holdPoseVelocity (physics.js:3861, :3959, :5990; A8a wired them here)",
+            "Physics/SolverPending.cs | RiseForces Arms DiveRoll Fighters Rising Wounding IntentFns | K3: the solver's one seam file; physics.js's solver calls point, STYLES[style], diveRollTarget, riseTarget, riseForces and the wounds' knock-outs (I1a wired them here, not in the solver's own files), and, since A8a, the solver's calls of onKnees (physics.js:6644, standingTargetInto under integrate: Motors.cs), startCrawl (physics.js:7421, fightFromGround: Solver.cs) and holdPoseVelocity (physics.js:5182, stepWorld's finish loop: SolverPhases.Finish, the next row, where K3 looks for it)",
             "Physics/SolverPhases.cs | Knocks Mounted WeaponPose | K3: the phases call the mechanisms; the calls move to the mechanisms' side of the step table",
         };
 

@@ -101,14 +101,14 @@ namespace Hacs.Sim.Physics
     public static partial class Arms
     {
         /// <summary>A kit's coverage on one side (coverage.js coverageOf), with what armourCoverOf adds: `main`, the kit's own stuff.</summary>
-        private sealed class SideCover
+        internal sealed class SideCover
         {
             public ArmourCover Cover;
             public string Main;
         }
 
         /// <summary>armourCoverOf's `{ l, r }`, or none where coverage is not known.</summary>
-        private sealed class KitCover
+        internal sealed class KitCover
         {
             public SideCover L;
             public SideCover R;
@@ -301,6 +301,8 @@ namespace Hacs.Sim.Physics
                 }
             }
             OutfitGuard own = named ?? (regions != null ? regions[Weapons.BulletRegion(capsuleKey)] : null);
+            // (The source's other exit here, `gear.deflects === undefined ? gear.protection`, is closed by the census: GearTraits.Deflects is a plain
+            // bool, always held, so the copy with `deflects` is the only one: REVIEW-2 F9.)
             if (own == null) return GuardOver.Of(protection).Set("deflects", gear.Deflects);
             // (A kit's `bites`, its plates' own glancing of a point, is the plates'; a region of other stuff says its own.)
             return GuardOver.Of(protection).Set("deflects", gear.Deflects).Set("bites", null).Spread(own);
@@ -348,7 +350,7 @@ namespace Hacs.Sim.Physics
         /// </summary>
         private static KitCover ArmourCoverOf(Tables t, GearTraits gear)
         {
-            if (gear.CoverCached) return gear.CoverCache as KitCover;
+            if (gear.CoverCached) return gear.CoverCache;
             Cover worn = gear.Cover;
             KitCover cover = null;
             bool alsoWhole = worn != null && worn.Also.Kind == JsKind.String && worn.Also.Text == "whole";

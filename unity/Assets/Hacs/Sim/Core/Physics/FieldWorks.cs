@@ -686,7 +686,7 @@ namespace Hacs.Sim.Physics
                 wading.Set = new Set { Foot = gear.Foot, Accel = gear.Accel };
                 wading.Drag = held;
                 wading.Act = held.Act;
-                if (dt > 0 && fighter.State == FighterStates.Up) Overdraft.DrawStamina(config, new StaminaOf(fighter), SlogCost(config, fighter, sunk) * dt);
+                if (dt > 0 && fighter.State == FighterStates.Up) Overdraft.DrawStamina(config, fighter, SlogCost(config, fighter, sunk) * dt);
             }
             else if (wading != null && wading.Mud)
             {
@@ -697,25 +697,6 @@ namespace Hacs.Sim.Physics
                 }
                 fighter.Wading = null;
             }
-        }
-
-        /// <summary>
-        /// overdraft.js drawStamina's fighter (the fields it reads and writes), over the engine's Fighter. Overdraft.cs (C3) reads them through
-        /// IOverdraftFighter; nothing on Fighter implements it yet (C7 integration may make this one shared).
-        /// </summary>
-        private sealed class StaminaOf : IOverdraftFighter
-        {
-            private readonly Fighter _fighter;
-
-            public StaminaOf(Fighter fighter) { _fighter = fighter; }
-
-            public bool Player => _fighter.Player == true;
-            public bool Overdraw => _fighter.Overdraw == true;
-            public double Stamina { get => _fighter.Stamina; set => _fighter.Stamina = value; }
-            public double? FaintGrace => _fighter.FaintGrace;
-            public bool FaintDue { get => FieldJs.Truthy(_fighter.FaintDue); set => _fighter.FaintDue = JsValue.Of(value); }
-            public double? WindDebt { get => _fighter.WindDebt; set => _fighter.WindDebt = FieldJs.Num(value); }
-            public double? Blackout => _fighter.Blackout.Kind == JsKind.Number ? _fighter.Blackout.Number : (double?)null;
         }
 
         /// <summary>

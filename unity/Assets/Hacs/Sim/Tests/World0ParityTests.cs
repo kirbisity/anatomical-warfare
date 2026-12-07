@@ -212,13 +212,6 @@ namespace Hacs.Sim.Tests
             for (int i = 0; i < dirs.Length; i++) yield return Path.GetFileName(dirs[i]);
         }
 
-        /// <summary>
-        /// The one difference a census gap leaves (needs/c7-1.md): createWorld's `world.quarter` (physics.js:2489) holds `undefined` for a side
-        /// with no `quarter`, and the generated World.Quarter (OrderedMap of double?) has no [Js(Undefined)], so a new map's null entry is
-        /// written null. Exactly this, and nothing else, is accepted as inconclusive (not a pass) until gen-shape types it.
-        /// </summary>
-        private const string QuarterGap = "2 difference(s): world.quarter.red: expected undefined, got null; world.quarter.blue: expected undefined, got null; ";
-
         [TestCaseSource(nameof(CommittedFights))]
         public void TheCSharpWorldAtStepZeroIsTheJsWorld(string fight)
         {
@@ -236,11 +229,6 @@ namespace Hacs.Sim.Tests
                 catch (NotPortedException e)
                 {
                     gaps.Add("call " + call + " reaches what C7.1 has not ported: " + e.Message);
-                    continue;
-                }
-                if (differs == QuarterGap)
-                {
-                    gaps.Add("call " + call + ": the census gap world.quarter<> undefined (needs/c7-1.md), and no other difference");
                     continue;
                 }
                 Assert.That(differs, Is.Null, fight + " call " + call + ": " + differs);

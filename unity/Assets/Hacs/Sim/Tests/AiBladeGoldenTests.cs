@@ -502,13 +502,8 @@ namespace Hacs.Sim.Tests
         public static readonly string[] Rows =
         {
             // (C8j, the join: C8b6's guardingAgainst and farFromFoes and C8c's pastFighting are the ports now: the 7 rows listed at them run exact.)
-            // TA7: physics.js:2828 opponentFor and :2856 aimPoint (TA7); ported as Arms.OpponentFor and Arms.AimPoint, Intent.Pending.cs not
-            // rewired to them (findings). Rewired, 2v2 115 and 118 ran exact and duel-colosseum 24 stopped at aimPoint (C8e handoff).
-            "stopThrust 2v2 115 | not ported: physics.js:2828 opponentFor (TA7)",
-            "stopThrust 2v2 118 | not ported: physics.js:2828 opponentFor (TA7)",
-            "stopThrust duel-colosseum 24 | not ported: physics.js:2828 opponentFor (TA7)",
-            // C7.1: jump.js:59 jumpOf, the IJumpFighter seam (DownUpPlaceholders.cs), past heaviness on the dive's way.
-            "diveUnder 2v2 4 | not ported: jump.js:59 jumpOf: Fighter as IJumpFighter (C7.1 seam)",
+            // (TA7's opponentFor and aimPoint, and C7.1's jumpOf: swapped by A8b-1b; stopThrust 2v2 115, 118, duel-colosseum 24 and diveUnder
+            // 2v2 4 run since.)
             // (Since the pilot-next merge (94d5a871) guardReading and longPoint are A2's ports (WeaponIntentFns) and guardOverrun calls C7.3b's
             // blockFor and beatenThrough: the 44 rows listed here for them before run.)
         };

@@ -165,7 +165,7 @@ namespace Hacs.Sim.Tests
                     arena = new Arena { HalfX = 5, HalfZ = 5 };
                     if (c["arena"].Has("at")) arena.Drop = new Drop { At = D(c["arena"]["at"]), Floor = D(c["arena"]["floor"]) };
                 }
-                Exact(GroundContact.FloorUnder(T.Config, arena, D(c["z"])), c["out"], "floorUnder[" + i + "]");
+                Exact(GroundContact.FloorUnder(T.Config, arena, D(c["z"]), 0, 0, new MemoTables()), c["out"], "floorUnder[" + i + "]");
             }
         }
 
