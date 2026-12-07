@@ -156,7 +156,12 @@ namespace Hacs.Sim.Physics
         {
             CfgWorldMountMotionSeatSpring spec = Cfg(world).Mount.Motion.SeatSpring;
             double seat = SeatOf(world, horse)[1];
-            Seated carry = fighter.Seated ?? (fighter.Seated = NewSeated(seat));
+            if (fighter.Seated == null)
+            {
+                fighter.Seated = NewSeated(seat);
+                fighter.JsSet("seated"); // mounted.js:860 `??=`, the key's first write
+            }
+            Seated carry = fighter.Seated;
             double omega = Math.PI * 2 * spec.Hz;
             carry.V += (omega * omega * (seat - carry.Y) - 2 * spec.Damping * omega * carry.V) * h;
             carry.Y += carry.V * h;
@@ -170,7 +175,12 @@ namespace Hacs.Sim.Physics
             Tables t = world.Tables;
             Horse horse = fighter.Mount;
             CfgWorldMountMotionLean spec = Cfg(world).Mount.Motion.Lean;
-            Seated carry = fighter.Seated ?? (fighter.Seated = NewSeated(SeatOf(world, horse)[1]));
+            if (fighter.Seated == null)
+            {
+                fighter.Seated = NewSeated(SeatOf(world, horse)[1]);
+                fighter.JsSet("seated"); // mounted.js:876 `??=`
+            }
+            Seated carry = fighter.Seated;
             double speed = Math.Abs(horse.Speed);
             double gait = 0;
             double[] weights = GaitWeights(t, speed);
@@ -240,7 +250,12 @@ namespace Hacs.Sim.Physics
         public static SeatedReach SaddleReach(World world, Fighter fighter, double dt)
         {
             CfgWorldMountReach spec = Cfg(world).Mount.Reach;
-            Seated carry = fighter.Seated ?? (fighter.Seated = NewSeated(SeatOf(world, fighter.Mount)[1]));
+            if (fighter.Seated == null)
+            {
+                fighter.Seated = NewSeated(SeatOf(world, fighter.Mount)[1]);
+                fighter.JsSet("seated"); // mounted.js:950 `??=`
+            }
+            Seated carry = fighter.Seated;
             SeatedReach reach = carry.Reach ?? (carry.Reach = new SeatedReach { Tilt = 0, V = 0, Toward = new double[] { 1, 0, 0 }, Shift = new double[] { 0, 0, 0 }, Side = "r" });
             double? wanted = ReachWanted(world, fighter, reach);
             double target = wanted ?? 0;
