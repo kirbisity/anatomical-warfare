@@ -49,11 +49,14 @@ namespace Hacs.Sim.AI
         {
             double? id = null;
             if (world.Generals != null && world.Generals.TryGetValue(corner, out General entry) && entry != null) id = entry.Id;
-            Fighter general = id == null ? null : Js.At(world.Fighters, id.Value);
+            Fighter general = id == null ? null : JsObj.At(world.Fighters, id.Value);
             return general != null && (general.Player == true ? IntentFns.InFight(general) : StillFighting(general)) ? general : null;
         }
 
-        /// <summary>ai.js:1213 fallenFromCommand: out, fled, crawling off, or broken and running (the man played never breaks).</summary>
+        /// <summary>
+        /// ai.js:1213 fallenFromCommand: out, fled, crawling off, or broken and running (the man played never breaks). The JS returns undefined
+        /// for a man neither (its last operand, `panicked && !player`); its one caller (ai.js:1257) tests the truth, which this returns.
+        /// </summary>
         public static bool FallenFromCommand(Fighter fighter) => !IntentFns.InFight(fighter) || fighter.Crawling == true || (fighter.Panicked == true && fighter.Player != true);
 
         /// <summary>
@@ -126,13 +129,13 @@ namespace Hacs.Sim.AI
                     for (int i = 0; i < world.Fighters.Count; i++) if (world.Fighters[i].Corner == corner) men += 1;
                 }
                 if (men < spec.MinSide) continue;
-                if (world.Generals == null) world.Generals = new OrderedMap<string, General>();
+                if (world.Generals == null) world.Generals = new OrderedMap<string, General>(jsObjectKeys: true);   // (`world.generals ??= {}`)
                 if (!world.Generals.TryGetValue(corner, out General entry) || entry == null)
                 {
                     entry = new General { Id = CommanderOf(world, corner) ?? world.Standards[corner].Leader, FellAt = null, FellWhere = null, Threat = null, Guards = new double[0] };
                     world.Generals[corner] = entry;
                 }
-                Fighter general = entry.Id == null ? null : Js.At(world.Fighters, entry.Id.Value);
+                Fighter general = entry.Id == null ? null : JsObj.At(world.Fighters, entry.Id.Value);
                 if (general != null && FallenFromCommand(general))
                 {
                     entry.FellAt = world.Time;

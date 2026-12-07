@@ -49,7 +49,7 @@ namespace Hacs.Sim.AI
             {
                 // (`world.fighters[fighter.holding]`: brush.js:96 writes a man's id, else undefined; any other key reads undefined.)
                 if (fighter.Holding.Kind == JsKind.String) throw new NotPortedException("ai.js:2037 world.fighters[fighter.holding] with a string key (brush.js:96 writes a man's id)");
-                Fighter man = fighter.Holding.Kind == JsKind.Number ? Js.At(world.Fighters, fighter.Holding.Number) : null;
+                Fighter man = fighter.Holding.Kind == JsKind.Number ? JsObj.At(world.Fighters, fighter.Holding.Number) : null;
                 return man?.Caught != null && man.Caught.By == fighter.Id ? man : null;
             }
             Formation formation = null;
@@ -84,7 +84,7 @@ namespace Hacs.Sim.AI
             if (spec?.Path != "blade" || spec.Mode != "swing" || spec.From == null) return false;
             Weapon weapon = spec.Limb != null && spec.Limb.Length > 0 && spec.Limb[0] == 'l' && fighter.OffWeapon != null && fighter.OffWeapon.Held ? fighter.OffWeapon : fighter.Weapon;
             if (weapon == null || !weapon.Held) return false;
-            double length = weapon.Spec.Length;
+            double length = weapon.Spec.Length ?? double.NaN;
             double height = fighter.Body.HeightM ?? double.NaN;
             double clear = world.Tables.Config.World.Press.Body;
             double reach = length + (fighter.Body.Reach ?? double.NaN) + clear;

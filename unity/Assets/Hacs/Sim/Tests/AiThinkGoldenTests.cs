@@ -117,14 +117,26 @@ namespace Hacs.Sim.Tests
             return ids;
         }
 
-        /// <summary>A writer of ai-think.mjs's `calls`, on the world as the calls before it left it.</summary>
+        /// <summary>
+        /// A writer of ai-think.mjs's `calls`, on the world as the calls before it left it. teamSpacing and wayRound are writers: their
+        /// crowdgrid.js crowdNear leaves its list in the live grid's `found`, which the probe record holds.
+        /// </summary>
         private static object Write(World world, string fn, DataNode a)
         {
             switch (fn)
             {
+                case "teamSpacing": return Spread(AiFns.TeamSpacingOf(D, world, Man(world, a[0]), Man(world, a[1]), a[2].IsNull ? (double?)null : SimFiles.Double(a[2])));
+                case "wayRound": return AiFns.WayRound(world, Man(world, a[0]), Man(world, a[1]), Doubles(a[2]));
                 case "sideDoctrine": return DoctrineFns.SideDoctrine(D, world, a[0].Text());
                 case "keepCommanders": BattleGeneralFns.KeepCommanders(world); return null;
                 case "keepGenerals": AiFns.KeepGenerals(D, world, Ids(a[0]["players"])); return null;
+                case "keepLeaders": AiFns.KeepLeaders(D, world); return null;
+                case "keepSides":
+                    // (`{ sides: 'fresh' }`: world.sides emptied first, `world.sides = {}`, so the sides are made afresh.)
+                    if (a.Count > 0 && a[0].Has("sides")) world.Sides = new OrderedMap<string, Side>(jsObjectKeys: true);
+                    AiFns.KeepSides(D, world);
+                    return null;
+                case "springAmbush": AiFns.SpringAmbush(D, world); return null;
                 default: throw new InvalidOperationException("ai-think: no writer " + fn);
             }
         }
@@ -182,10 +194,8 @@ namespace Hacs.Sim.Tests
                 case "inSight": return AiFns.InSight(world.Tables, Man(world, a[0]), Man(world, a[1]));
                 case "heldByMyBrush": return AiFns.HeldByMyBrush(D, world, Man(world, a[0]));
                 case "uphillStrafe": return AiFns.UphillStrafe(D, Man(world, a[0]), Man(world, a[1]));
-                case "teamSpacing": return Spread(AiFns.TeamSpacingOf(D, world, Man(world, a[0]), Man(world, a[1]), a[2].IsNull ? (double?)null : SimFiles.Double(a[2])));
                 case "lineBlocked": return AiFns.LineBlocked(D, world, Man(world, a[0]), Man(world, a[1]), SimFiles.Double(a[2]));
                 case "waitingTurn": return AiFns.WaitingTurn(D, world, Man(world, a[0]), Man(world, a[1]));
-                case "wayRound": return AiFns.WayRound(world, Man(world, a[0]), Man(world, a[1]), Doubles(a[2]));
                 case "strengthOf": return AiFns.StrengthOf(D, world.Tables, Man(world, a[0]));
                 case "stillFighting": return AiFns.StillFighting(Man(world, a[0]));
                 case "strengthNow": return AiFns.StrengthNow(D, world.Tables, Man(world, a[0]));
@@ -241,8 +251,8 @@ namespace Hacs.Sim.Tests
             {
                 error = thrown;
             }
-            Assert.That(error, Is.Not.Null, "the think ran whole: it waits on keepLeaders");
-            Assert.That(error.Message, Does.StartWith("not ported: ai.js:990 keepLeaders"));
+            Assert.That(error, Is.Not.Null, "the think ran whole: it waits on keepShock");
+            Assert.That(error.Message, Does.StartWith("not ported: ai.js:993 keepShock"));
             Assert.That(liveInside, Is.SameAs(grids.Think), "inside the think, the live crowd grid is the 'think' grid");
             Assert.That(gridWorldInside, Is.SameAs(world), "inside the think, the 'think' grid is filled for this world");
             Assert.That(fieldSeenInside, Is.SameAs(world), "inside the think, fieldSeen is this world");
@@ -346,9 +356,10 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// C8b part 4's writers on the seven sites, after the reads (ai-think.mjs `calls`): each side's doctrine (the world.sideDoctrines memo),
-        /// keepCommanders (no Battle Mode: nothing), keepGenerals with nobody played and then with the first chosen man played. Each call's
-        /// result, and the whole probe record after it by sha256, are the JS's.
+        /// The writers on the seven sites, after the reads (ai-think.mjs `calls`): C8b part 3's teamSpacing and wayRound (crowdNear's list left
+        /// in the live grid's `found`), then C8b part 4's: each side's doctrine (the world.sideDoctrines memo), keepCommanders (no Battle Mode:
+        /// nothing), keepGenerals with nobody played and then with the first chosen man played. Each call's result, and the whole probe record
+        /// after it by sha256, are the JS's.
         /// </summary>
         [Test]
         public void WritersOnSevenRealFights()
@@ -383,15 +394,20 @@ namespace Hacs.Sim.Tests
             Assert.That(counts, Is.EqualTo(CallsPerFunction), "calls per function, in the golden's order");
         }
 
-        // (WIP, C8b part 4: set from the regenerated golden's `calls`; until then WritersOnSevenRealFights fails here by design.)
-        private const int CallsExpected = -1;
-        private static readonly string[] CallsPerFunction = { };
+        // (Counted from the golden by scratchpad c8b5/count-golden.mjs: reads, the f64 doubles in their results, and the writers' calls.)
+        private const int CallsExpected = 427;
+        private static readonly string[] CallsPerFunction =
+        {
+            "teamSpacing 156", "wayRound 208", "sideDoctrine 14", "keepCommanders 7", "keepGenerals 14", "keepLeaders 7", "keepSides 14", "springAmbush 7",
+        };
 
-        private const int ReadsExpected = 996;
-        private const int DoublesExpected = 649;
+        private const int ReadsExpected = 1755;
+        private const int DoublesExpected = 805;
         private static readonly string[] ReadsPerFunction =
         {
-            "perceptionOf 66", "perceivedBy 564", "pursuedByOthers 156", "brokenArms 52", "battleField 52", "outOfLine 52", "inSight 52", "horseFailing 2",
+            "perceptionOf 66", "perceivedBy 564", "pursuedByOthers 156", "brokenArms 52", "battleField 52", "outOfLine 52", "inSight 52", "heldByMyBrush 52",
+            "uphillStrafe 52", "lineBlocked 104", "waitingTurn 52", "swingFouled 69", "strengthOf 52", "stillFighting 52", "strengthNow 52",
+            "fallenFromCommand 52", "isCommander 52", "doctrineOfInputs 52", "successorOf 104", "generalOf 14", "horseFailing 2",
         };
     }
 }

@@ -1,6 +1,7 @@
 // The think's wiring (src/ai.js:896 thinkAll, :963 thinkEach, :988 thinkEachMan; slice C8b part 1): the source's order of calls, as far as
 // the ported functions reach. Each step that needs a function or a type not yet merged throws NotPortedException naming the source line
-// and the slice it waits for (no stand-ins): today thinkEachMan runs keepGenerals (C8b part 4) and stops at keepLeaders. seeingField runs the think
+// and the slice it waits for (no stand-ins): today thinkEachMan runs keepGenerals (C8b part 4), keepLeaders, keepSides and springAmbush
+// (part 5) and stops at keepShock. seeingField runs the think
 // inside the crowd grid since C8b part 2 (World is an ICrowdWorld since TA6). The ported steps between are called as the source calls them.
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -71,11 +72,15 @@ namespace Hacs.Sim.AI
         {
             // (C8b part 4: keepGenerals, world.battleMode and world.commanders read as absent, D19.)
             AiFns.KeepGenerals(d, world, playerIds);
-            throw Waits("ai.js:990 keepLeaders (physics.js dropWeapon: TA7; shedStandard: A2; census standard.lostAt),"
-                + " keepSides :991 (C7.1), springAmbush :992 (C7.1), keepShock :993 (C7.1), keepBraces :994 (physics/setpoint.js: C7.3b),"
-                + " moveFormations :995 (formation.js: C8b part 2), moveWings :996 (C8b part 2), keepOrders :997 (command.js: census world.commands),"
-                + " keepDoctrine :998 (armycost.js kitLevel: C9a), fightTier :999 (C7.1), perceptionOf :1000 (pose.js yawRotate), countHeads :1001 (C7.1),"
-                + " keptInFull :1007 (tableduel.js: C7.5e), and each man's think :1014-1059 (ai.js:4543 think: C7.1, C7.3b)");
+            // (C8b part 5: keepLeaders, keepSides, springAmbush; dropWeapon and shedStandard throw where a fallen leader holds the standard.)
+            AiFns.KeepLeaders(d, world);
+            AiFns.KeepSides(d, world);
+            AiFns.SpringAmbush(d, world);
+            throw Waits("ai.js:993 keepShock (ai.js:3638 recoilFrom, :3605 shakeComrades with physics/suppression.js; census inputs.relentless),"
+                + " keepBraces :994 (physics/setpoint.js; census fighter.mayTarget), moveFormations :995 (formation.js), moveWings :996 (census"
+                + " world.groupCommands), keepOrders :997 (command.js: census world.commands), keepDoctrine :998 (armycost.js kitLevel: C9a),"
+                + " fightTier :999, perceptionOf :1000, countHeads :1001, keptInFull :1007 (tableduel.js), and each man's think :1014-1059"
+                + " (ai.js:4543 think: C7.1, C7.3b)");
         }
 
         /// <summary>

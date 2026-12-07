@@ -1,7 +1,8 @@
 // Slice C8b's tripwire (part 4): the keys the AI's ported code reads that the field census never saw, each read as absent (D19). Battle
 // Mode's world.battleMode and world.commanders (battlegeneral.js; AiFns.BattleModeOf, CommanderOf: keepGenerals, isCommander, keepCommanders),
 // a man's own fighter.inputs and the body inputs' doctrine and pod (doctrine.js doctrineOfInputs; DoctrineFns.FighterInputsOf,
-// InputsDoctrineOf, InputsPodOf), and fighter.guardOf (keepGenerals' Battle Mode retinue, not reached while battleMode is absent). When the
+// InputsDoctrineOf, InputsPodOf), fighter.guardOf (keepGenerals' Battle Mode retinue, not reached while battleMode is absent), and
+// world.standards[].lostAt (part 5: keepLeaders' `shaken`, AiFns.StandardLostAtOf; its one write throws). When the
 // census gains a key, a generated field binds it (the codec's rule: [Js] key, else the field's name in lower camel case) and this fails,
 // naming the stand-in to swap for the field.
 using System;
@@ -40,6 +41,9 @@ namespace Hacs.Sim.Tests
             Assert.That(fighters, Does.Contain("corner"), "Fighter no longer binds world.fighters[].corner: point this test at the type that does");
             Assert.That(fighters, Does.Not.Contain("inputs"), "world.fighters[].inputs is now Fighter's: read it in DoctrineFns.FighterInputsOf (doctrine.js:158)");
             Assert.That(fighters, Does.Not.Contain("guardOf"), "world.fighters[].guardOf is now Fighter's: port keepGenerals' Battle Mode retinue (ai.js:1291) and keepCommanders'");
+            HashSet<string> standards = KeysOf(typeof(Standard));
+            Assert.That(standards, Does.Contain("leader"), "Standard no longer binds world.standards[].leader: point this test at the type that does");
+            Assert.That(standards, Does.Not.Contain("lostAt"), "world.standards[].lostAt is now Standard's: read it in AiFns.StandardLostAtOf and write it in AiFns.KeepLeaders (ai.js:1174, :1189)");
             HashSet<string> inputs = KeysOf(typeof(BodyInputs));
             Assert.That(inputs, Does.Contain("rankUnit"), "BodyInputs no longer binds inputs.rankUnit: point this test at the type that does");
             Assert.That(inputs, Does.Not.Contain("doctrine"), "inputs.doctrine is now BodyInputs': read it in DoctrineFns.InputsDoctrineOf (doctrine.js:145)");

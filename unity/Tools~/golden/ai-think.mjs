@@ -168,9 +168,11 @@ async function atSite(index) {
   }
 
   /**
-   * C8b part 4's writers, after the reads, in sequence on the world as the calls before left it: each row's arguments, result, and the
-   * sha256 of the whole probe record after it (as the reads' record is hashed). Each side's doctrine (its memo, world.sideDoctrines), Battle
-   * Mode's commanders (none here: no battleMode), and keepGenerals with nobody played, then with the first chosen man played.
+   * The writers, after the reads, in sequence on the world as the calls before left it: each row's arguments, result, and the sha256 of
+   * the whole probe record after it (as the reads' record is hashed). First the looks through crowdgrid.js crowdNear (C8b part 3's
+   * teamSpacing and wayRound): crowdNear leaves its list in the live grid's `found`, which the record holds (a record taken inside a step
+   * holds the step's grid live). Then C8b part 4's: each side's doctrine (its memo, world.sideDoctrines), Battle Mode's commanders (none
+   * here: no battleMode), and keepGenerals with nobody played, then with the first chosen man played.
    */
   function writers(world, recordSha) {
     const rows = [];
@@ -179,11 +181,31 @@ async function atSite(index) {
       row.sha = recordSha();
       rows.push(row);
     };
+    const F = (f) => (f ? { f: f.id } : null);
+    const N = (x) => f64(x);
     const men = chosen(world);
+    for (const f of men) {
+      const o = foeOf(world, f);
+      call('teamSpacing', [F(f), F(o), null], () => P.ai.teamSpacing(world, f, o));
+      for (const width of [0.45, 1.2]) call('teamSpacing', [F(f), F(o), N(width)], () => P.ai.teamSpacing(world, f, o, width));
+      const line = [o.x[0] - f.x[0], 0, o.x[2] - f.x[2]];
+      const size = Math.hypot(line[0], line[2]) || 1;
+      const left = [-line[2] / size, 0, line[0] / size];
+      for (const g of men) if (g !== f && g.corner === f.corner) call('wayRound', [F(f), F(g), left.map(N)], () => P.ai.wayRound(world, f, g, left));
+    }
     for (const corner of new Set(world.fighters.map((m) => m.corner))) call('sideDoctrine', [corner], () => doctrine.sideDoctrine(world, corner));
     call('keepCommanders', [], () => battlegeneral.keepCommanders(world));
     call('keepGenerals', [{ players: [] }], () => P.ai.keepGenerals(world, new Set()));
     if (men.length > 0) call('keepGenerals', [{ players: [men[0].id] }], () => P.ai.keepGenerals(world, new Set([men[0].id])));
+    // C8b part 5: the think's next calls, in its order (ai.js:990-992): keepLeaders, keepSides, springAmbush. keepSides again with
+    // world.sides emptied (`{}`, its key kept where it stands): the sides made afresh, as at a fight's first think.
+    call('keepLeaders', [], () => P.ai.keepLeaders(world));
+    call('keepSides', [], () => P.ai.keepSides(world));
+    call('keepSides', [{ sides: 'fresh' }], () => {
+      world.sides = {};
+      return P.ai.keepSides(world);
+    });
+    call('springAmbush', [], () => P.ai.springAmbush(world));
     return rows;
   }
 
@@ -207,19 +229,11 @@ async function atSite(index) {
       add('battleField', [F(f)], () => P.ai.battleField(world, f));
       add('outOfLine', [F(f)], () => ai.outOfLine(f));
       add('inSight', [F(f), F(o)], () => P.ai.inSight(f, o));
-      // C8b part 3: the looks at the men round him (ai.js:2035-2305).
+      // C8b part 3: the looks at the men round him (ai.js:2035-2305; teamSpacing and wayRound write the live grid's scratch: writers).
       add('heldByMyBrush', [F(f)], () => P.ai.heldByMyBrush(world, f));
       add('uphillStrafe', [F(f), F(o)], () => P.ai.uphillStrafe(f, o));
-      add('teamSpacing', [F(f), F(o), null], () => P.ai.teamSpacing(world, f, o));
-      for (const width of [0.45, 1.2]) {
-        add('teamSpacing', [F(f), F(o), N(width)], () => P.ai.teamSpacing(world, f, o, width));
-        add('lineBlocked', [F(f), F(o), N(width)], () => P.ai.lineBlocked(world, f, o, width));
-      }
+      for (const width of [0.45, 1.2]) add('lineBlocked', [F(f), F(o), N(width)], () => P.ai.lineBlocked(world, f, o, width));
       add('waitingTurn', [F(f), F(o)], () => P.ai.waitingTurn(world, f, o));
-      const line = [o.x[0] - f.x[0], 0, o.x[2] - f.x[2]];
-      const size = Math.hypot(line[0], line[2]) || 1;
-      const left = [-line[2] / size, 0, line[0] / size];
-      for (const g of men) if (g !== f && g.corner === f.corner) add('wayRound', [F(f), F(g), left.map(N)], () => P.ai.wayRound(world, f, g, left));
       for (const name of Object.keys(STYLES[f.style]?.attacks ?? {})) {
         if (MOVES[name]?.mode === 'swing') add('swingFouled', [F(f), { move: name }, F(o)], () => ai.swingFouled(world, f, MOVES[name], o));
       }
@@ -230,7 +244,9 @@ async function atSite(index) {
       add('strengthOf', [F(f)], () => ai.strengthOf(f));
       add('stillFighting', [F(f)], () => ai.stillFighting(f));
       add('strengthNow', [F(f)], () => P.ai.strengthNow(f));
-      add('fallenFromCommand', [F(f)], () => P.ai.fallenFromCommand(f));
+      // (fallenFromCommand returns `f.panicked && !f.player` last: undefined for a man neither out, crawling nor broken. Its one caller,
+      // ai.js:1257 keepGenerals, tests it as a truth, and the port returns that truth: the read is `Boolean(...)`.)
+      add('fallenFromCommand', [F(f)], () => Boolean(P.ai.fallenFromCommand(f)));
       add('isCommander', [F(f)], () => battlegeneral.isCommander(world, f));
       add('doctrineOfInputs', [{ inputs: f.id }], () => doctrine.doctrineOfInputs(f.body?.inputs ?? f.inputs));
       add('successorOf', [f.corner, [N(o.x[0]), N(o.x[2])], null], () => ai.successorOf(world, f.corner, [o.x[0], o.x[2]]));
@@ -253,5 +269,5 @@ if (process.argv.includes('--site')) {
   }
   writeGolden('ai-think', { sites });
   const fns = new Set(sites.flatMap((s) => s.reads.map((r) => r.fn)));
-  console.log(`ai-think: ${sites.map((s) => `${s.fight} ${s.reads.length} reads`).join('; ')}; ${fns.size} functions`);
+  console.log(`ai-think: ${sites.map((s) => `${s.fight} ${s.reads.length} reads, ${s.calls.length} calls`).join('; ')}; ${fns.size} functions read`);
 }
