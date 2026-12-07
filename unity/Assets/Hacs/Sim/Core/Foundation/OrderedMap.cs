@@ -174,6 +174,25 @@ namespace Hacs.Sim.Foundation
             }
         }
 
+        /// <summary>
+        /// Object.entries (a Map's <c>[...map]</c>): the pairs an enumeration would visit, keys and values both taken now (an Object's
+        /// keys in Object.keys order), into <paramref name="into"/> (cleared first). A loop over them sees no write its body makes to the
+        /// map: a value set, a key added or removed is not seen. Allocates only the list's growth, unless an Object has integer-like keys.
+        /// </summary>
+        public void EntriesInto(List<KeyValuePair<K, V>> into)
+        {
+            into.Clear();
+            if (_objectKeys && _indexKeys > 0)
+            {
+                foreach (K key in ObjectKeys()) into.Add(_entries[_at[key]]);
+                return;
+            }
+            for (int i = 0; i < _entries.Count; i++)
+            {
+                if (_live[i]) into.Add(_entries[i]);
+            }
+        }
+
         // Object.keys: the array indices ascending, then the others in insertion order, as at this moment.
         private List<K> ObjectKeys()
         {
