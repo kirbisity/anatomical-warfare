@@ -34,6 +34,8 @@ namespace Hacs.Sim.Tests.Orc
         public int To;
         /// <summary>Whether its world was the leg before's (chained), not the JS's record loaded.</summary>
         public bool Chained;
+        /// <summary>Whether its world has come, leg by leg, from the fight's first record (so its engine state is the whole fight's).</summary>
+        public bool FromFirst;
         public OrcOutcome Outcome;
         /// <summary>`think` or `step`: which comparison differed first, or where it stopped; with the step it was at.</summary>
         public string Where;
@@ -143,6 +145,7 @@ namespace Hacs.Sim.Tests.Orc
             var legs = new List<OrcChainLeg>();
             World world = null;
             SnapshotCodec codec = null;
+            bool fromFirst = false;
             for (int i = 0; i < steps.Count; i++)
             {
                 Recorded to = steps[i];
@@ -153,6 +156,7 @@ namespace Hacs.Sim.Tests.Orc
                 {
                     // (No world handed on: this leg is the recorded step alone, from the JS's record before its think.)
                     leg.From = to.Step;
+                    fromFirst = i == 0;
                     if (to.Think == null)
                     {
                         Fail(leg, OrcOutcome.Unloadable, "load", to.Step, "no think.json: the driver thinks inside the source", null);
@@ -172,6 +176,7 @@ namespace Hacs.Sim.Tests.Orc
                         }
                     }
                 }
+                leg.FromFirst = fromFirst;
                 if (world != null && !Leg(fightDir, fight, world, codec, leg, to)) world = null;
                 leg.Ms = clock.Elapsed.TotalMilliseconds;
                 legs.Add(leg);
@@ -211,7 +216,7 @@ namespace Hacs.Sim.Tests.Orc
                     if (!recorded) continue;
                     SnapshotDoc saved = saver.Saved ?? throw new InvalidOperationException("orc: the step returned without its after:step:end");
                     leg.HashGot = Hacs.Game.WorldHash.Of(world);
-                    AddStepDifferences(leg, new SnapshotDiff { Relative = 0 }.Compare(Read(fightDir, to.After), saved, leg.Chained ? _limit : ScratchLimit));
+                    AddStepDifferences(leg, new SnapshotDiff { Relative = 0 }.Compare(Read(fightDir, to.After), saved, leg.FromFirst ? _limit : ScratchLimit));
                     leg.Outcome = OrcClass.Of(leg.Differences);
                     leg.Where = leg.Outcome == OrcOutcome.Equal ? null : where;
                     leg.At = k;
@@ -244,14 +249,15 @@ namespace Hacs.Sim.Tests.Orc
         /// <summary>
         /// The step's differences onto the leg. A resumed leg's world came from think.json, a Carried record, which does not hold the
         /// engine's Step-lifetime state (the think's grids and the crowd grids' pools, whose lengths are the fight's high-water marks): C#
-        /// makes them afresh, so under `engine.` a resumed leg cannot be the JS's, and those paths are left out of it (counted in
-        /// <see cref="OrcChainLeg.EngineLeftOut"/>). A chained leg from the fight's first record is compared whole.
+        /// makes them afresh, so under `engine.` a resumed leg, and every leg chained onto it, cannot be the JS's, and those paths are left
+        /// out of it (counted in <see cref="OrcChainLeg.EngineLeftOut"/>). A leg whose world has come from the fight's first record
+        /// (<see cref="OrcChainLeg.FromFirst"/>) is compared whole.
         /// </summary>
         private void AddStepDifferences(OrcChainLeg leg, List<SnapshotDifference> found)
         {
             for (int i = 0; i < found.Count; i++)
             {
-                if (!leg.Chained && found[i].Path.StartsWith("engine.", StringComparison.Ordinal)) leg.EngineLeftOut += 1;
+                if (!leg.FromFirst && found[i].Path.StartsWith("engine.", StringComparison.Ordinal)) leg.EngineLeftOut += 1;
                 else if (leg.Differences.Count < _limit) leg.Differences.Add(found[i]);
             }
         }
@@ -288,7 +294,7 @@ namespace Hacs.Sim.Tests.Orc
             md.Append("# ORC's chain: a fight thought and stepped in C# from one JS record\n\n");
             md.Append("Corpus: `").Append(corpusDir.Replace('\\', '/')).Append("`. Each leg runs from one recorded step to the next (Think.ThinkAll, Stepping.Step per step) ")
                 .Append("and is compared at its last step: after the think at Carried, at after:step:end at Relative 0, and by worldHash. A leg that ends equal hands its world on ")
-                .Append("(chained); after one that does not, the next starts from the JS's record (resumed), and its step is compared without the paths under `engine.` ")
+                .Append("(chained); after one that does not, the next starts from the JS's record (resumed), and its step and those of the legs chained onto it are compared without the paths under `engine.` ")
                 .Append("(the engine's Step-lifetime state is not in a Carried record, so C# has made it afresh). `Chain from 1` is the last step reached from the first record with ")
                 .Append("every leg equal. Made by `dotnet run -c Release --project unity/dotnet-sim/orc -- --chain --corpus <dir> --table <md>`.\n\n");
             md.Append("| Fight | Last step | Chain from 1 | Legs | Equal | Not equal | Longest chain (steps) |\n|---|---:|---:|---:|---:|---:|---:|\n");
