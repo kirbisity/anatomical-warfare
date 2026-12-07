@@ -8,7 +8,8 @@
 //       level is one state: written once, both edges listed. Fights: duel, 2v2 (tools/snapshot.js's), staff (tools/oracle.js's
 //       smash, parried), sarhu60 (tools/oracle.js BATTLES), scenario-<key> (every level of scenarios.js, scenarioWorld), animals
 //       (gorilla against humanoid: fixed builds), battle-<key> (tools/oracle.js BATTLES at full size, TABLE_DUEL as the oracle sets it),
-//       corpus-<key> (E4a: every fight of the census corpus, probe/corpus.mjs, its key's `:` as `-`: corpus-ride-knight, corpus-story-ulsan).
+//       corpus-<key> (E4a: every fight of the census corpus, probe/corpus.mjs, its key's `:` as `-`: corpus-ride-knight, corpus-story-ulsan),
+//       mech-<key> (B8: a fight per mechanism, probe/mechanisms.mjs: mech-gun, mech-cannon, mech-torch, mech-ladder, mech-brush).
 //       A probe record's root is `{ world, engine, memo, tables }`: `tables` lists the rows that ARE table objects, with their paths
 //       (probe/identity.mjs, slice E2), so the C# codec binds exactly those to its Tables. world.json has no such list (the source's format).
 //   node unity/Tools~/stepdump.mjs --fixtures
@@ -84,10 +85,24 @@ function fights(S, wanted = '') {
     },
     cut: true,
   }]));
+  // B8: a fight per mechanism (probe/mechanisms.mjs), `mech-<key>` (`mech-ladder`), driven as ORC drives it, cut short alike.
+  const mechKey = wanted.startsWith('mech-') ? wanted.slice('mech-'.length) : null;
+  const mechFights = Object.fromEntries((mechKey ? S.mechanisms(S, mechKey) : []).map((fight) => [`mech-${fight.key}`, {
+    make: () => fight.make(),
+    drive: (world) => {
+      try {
+        fight.drive(world);
+      } catch (error) {
+        if (error !== CUT) throw error;
+      }
+    },
+    cut: true,
+  }]));
   return {
     ...levels,
     ...battles,
     ...corpusFights,
+    ...mechFights,
     animals: { make: () => S.cases.duel('gorilla', 'humanoid', 1), drive: loop },
     duel: { make: () => S.cases.duel('plate', 'tosei', 7), drive: loop },
     '2v2': { make: () => S.cases.team(['plate', 'footSpear'], ['tosei', 'mingDao'], 7), drive: loop },
@@ -115,9 +130,15 @@ function fights(S, wanted = '') {
 /** Thrown from the probe after the last step a corpus fight is dumped at: its driver runs on to its own length otherwise. */
 const CUT = Symbol('stepdump: the last step asked for is done');
 
-async function source() {
+async function source(wanted = '') {
   const { corpus, loadSource } = await import('./probe/corpus.mjs');
-  return { ...(await loadSource()), corpus };
+  const S = { ...(await loadSource()), corpus };
+  // (B8's fights, probe/mechanisms.mjs: their own modules loaded only for one of them)
+  if (wanted.startsWith('mech-')) {
+    const { mechanisms, mechanismModules } = await import('./probe/mechanisms.mjs');
+    Object.assign(S, { mechanisms, mech: await mechanismModules() });
+  }
+  return S;
 }
 
 /** Dump the chosen steps' boundaries of one fight into `dir`. `only`: boundary names to keep (all if absent). */
@@ -125,7 +146,7 @@ async function dump({ fight, steps, dir, only }) {
   await import('./probe/register.mjs');
   const { probeRoot, readProbeFields } = await import('./probe/root.mjs');
   const { tablePaths, withTables } = await import('./probe/identity.mjs');
-  const S = await source();
+  const S = await source(fight);
   const FIELDS = readProbeFields();
   const PATHS = await tablePaths();
   const setup = fights(S, fight)[fight];

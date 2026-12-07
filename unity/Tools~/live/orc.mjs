@@ -25,6 +25,14 @@
 //                                                                                             it, into DIR/live-<fight>; run twice, with and without
 //                                                                                             the probe, and the recordings' hashes compared (exit 1)
 //   node unity/Tools~/live/orc.mjs --table --out DIR [--walk]                                  corpus, then the C# runner, then TABLE.md
+//   node unity/Tools~/live/orc.mjs --check --out DIR [--only a,b]                              the recorded corpus in DIR (its corpus.json) recorded
+//                                                                                             again, each fight at its steps and walk, and every
+//                                                                                             file compared byte for byte (exit 1 if any differs)
+//   node unity/Tools~/live/orc.mjs --counts [--only a,b] [--length 600] [--counts-out FILE]    B8: the mechanism modules' calls in each fight's
+//                                                                                             first steps (probe/counts.mjs: how often each
+//                                                                                             function ran, from which step), and the same
+//                                                                                             fight's hash without the counters (exit 1 if not
+//                                                                                             the same); MECHANISMS by default
 //
 // Module API (importable alone, after the hooks are registered; C8's think parity builds on it):
 //   orcRecorder(S, { dir, fight, steps, walk, cut, driver }) -> { arm(world), think(world), step, log, done() }   S: hrpl.mjs loadSource()
@@ -32,12 +40,13 @@
 //   chooseSteps(log, { every, most }), CORPUS, CUT
 //
 // Fights: the replays' setups (replay.mjs fights: duel, staff, 2v2, mounted, sarhu60, duel-field, duel-sengoku, duel-colosseum: made as the
-// recorder makes them, then think and step at 1/60 s) and the census corpus's (probe/corpus.mjs, `corpus-<key>` with the key's `:` as `-`,
-// driven by its own driver and cut after the last step asked for).
+// recorder makes them, then think and step at 1/60 s), the census corpus's (probe/corpus.mjs, `corpus-<key>` with the key's `:` as `-`,
+// driven by its own driver and cut after the last step asked for), and B8's mechanisms (probe/mechanisms.mjs, `mech-<key>`, the same way).
 
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -163,10 +172,17 @@ export async function liveOrc(S) {
 
 // ---- The fights -------------------------------------------------------------------------------------------------------------------
 
-/** ORC's corpus: the flagship duels, the other replays' setups, and a few census corpus fights (a gun, fire, an animal, riders, a played man). */
+/**
+ * B8: a fight per mechanism the rest barely reach (probe/mechanisms.mjs, and the census corpus' flamethrower): a handgun's round that lands,
+ * a gun's canister, a flamethrower burning a man, a lit torch held and let fall, a siege ladder raised and climbed, a blade in a wolf-brush.
+ */
+export const MECHANISMS = ['mech-gun', 'mech-cannon', 'corpus-flame-douse', 'mech-torch', 'mech-ladder', 'mech-brush'];
+
+/** ORC's corpus: the flagship duels, the other replays' setups, a few census corpus fights (a gun, fire, an animal, riders, a played man), B8's. */
 export const CORPUS = [
   'duel-sengoku', 'duel-colosseum', 'duel-field', 'duel', '2v2', 'staff', 'mounted', 'sarhu60',
   'corpus-riders-knight-saladin', 'corpus-pair-gorilla-humanoid', 'corpus-torch-pyFather', 'corpus-artillery-file', 'corpus-played-duel',
+  ...MECHANISMS,
 ];
 
 /** The fights also recorded through the sidecar (livesim.mjs, its named fights), as `live-<fight>`. */
@@ -177,6 +193,29 @@ export const LIVE = ['duel-sengoku'];
  * recorder is armed), then think and step. Corpus fights: their driver, with a source whose thinkAll tells the recorder first.
  */
 async function fightOf(S, key) {
+  if (key.startsWith('mech-')) {
+    // B8's (probe/mechanisms.mjs): made, then driven by their own driver with a source whose thinkAll tells the recorder first, cut after the
+    // last step asked for.
+    const { mechanisms, mechanismModules } = await import('../probe/mechanisms.mjs');
+    S.mech ??= await mechanismModules();
+    const name = key.slice('mech-'.length);
+    const [fight] = mechanisms(S, name);
+    if (!fight) throw new Error(`orc: no mechanism fight ${key}`);
+    return {
+      driver: 'mechanism',
+      cut: true,
+      make: () => fight.make(),
+      drive: (world, recorder) => {
+        const thinking = { ...S, thinkAll: (current, ...rest) => { recorder.think(current); return S.thinkAll(current, ...rest); } };
+        const [again] = mechanisms(thinking, name);
+        try {
+          again.drive(world);
+        } catch (error) {
+          if (error !== CUT) throw error;
+        }
+      },
+    };
+  }
   if (key.startsWith('corpus-')) {
     const { corpus } = await import('../probe/corpus.mjs');
     // (the key's `-` as `:`, as stepdump.mjs names corpus fights; only that fight built: the whole list would warm the outfits memos)
@@ -337,6 +376,109 @@ function inert(out) {
   return same;
 }
 
+// ---- The call counts (B8) ---------------------------------------------------------------------------------------------------------
+
+/**
+ * One fight, `length` steps (or its own, if shorter), in this process: with `counted`, the mechanism modules' functions counted
+ * (probe/counts.mjs: { '<module>:<name>': { calls, first } }, `first` the step it first ran in) and each event kind's first step; and its
+ * worldHash, which must be the same with the counters and without them.
+ */
+async function countRun(fight, length, counted) {
+  await import('../probe/register.mjs');
+  if (counted) (await import('../probe/counts.mjs')).registerCounts();
+  const { loadSource } = await import('../hrpl.mjs');
+  const S = await loadSource();
+  const setup = await fightOf(S, fight);
+  const world = setup.make();
+  const calls = {};
+  const first = {};
+  const kinds = {};
+  let step = 0;
+  let seen = 0;
+  globalThis.__hacsCalls = counted ? calls : undefined;
+  globalThis.__hacsProbe = (edge, level, phase, probed) => {
+    if (probed !== world || level !== 'step' || edge !== 'after' || phase !== 'end') return;
+    step += 1;
+    for (const key in calls) first[key] ??= step;
+    for (; seen < world.events.length; seen += 1) kinds[world.events[seen].kind] ??= step;
+    if (step >= length) throw CUT;
+  };
+  try {
+    setup.drive(world, { think() {} }, length);
+  } catch (error) {
+    if (error !== CUT) throw error;
+  }
+  globalThis.__hacsProbe = undefined;
+  globalThis.__hacsCalls = undefined;
+  const counts = Object.fromEntries(Object.keys(calls).sort().map((key) => [key, { calls: calls[key], first: first[key] }]));
+  return { fight, steps: step, hash: S.worldHash(world), counts, kinds };
+}
+
+/** Each fight counted, and run again without the counters (each in a process of its own): the hashes must agree (exit 1 if not). */
+function countCorpus({ fights, length, out }) {
+  const list = [];
+  let same = true;
+  for (const fight of fights) {
+    const counted = JSON.parse(node(['--count-run', fight, String(length), 'counted']));
+    const plain = JSON.parse(node(['--count-run', fight, String(length), 'hooked']));
+    counted.inert = counted.hash === plain.hash && counted.steps === plain.steps;
+    same &&= counted.inert;
+    list.push(counted);
+    const names = Object.entries(counted.counts).map(([key, { calls, first }]) => `${key} ${calls} (from ${first})`);
+    console.error(`orc counts: ${fight}: ${counted.steps} steps, ${counted.inert ? 'the same hash without the counters' : `DIFFERENT without the counters (${plain.hash})`}; ${names.join(', ')}`);
+  }
+  if (out) writeFileSync(out, `${JSON.stringify({ version: 1, length, fights: list }, null, 1)}\n`);
+  return same;
+}
+
+// ---- The check: a corpus recorded again, byte for byte -------------------------------------------------------------------------
+
+/** Every file under `dir` (relative paths, sorted). */
+function filesUnder(dir) {
+  const out = [];
+  const walk = (at, prefix) => {
+    for (const name of readdirSync(at).sort()) {
+      const path = join(at, name);
+      if (statSync(path).isDirectory()) walk(path, `${prefix}${name}/`);
+      else out.push(`${prefix}${name}`);
+    }
+  };
+  if (existsSync(dir)) walk(dir, '');
+  return out;
+}
+
+/**
+ * The fights of a recorded corpus (its corpus.json; `only` some of them) recorded again into a scratch folder, each at the same steps and
+ * walk, and every file compared with the corpus's byte for byte. Exit 1 if any differs.
+ */
+function checkCorpus({ out, only }) {
+  const { fights } = JSON.parse(readFileSync(join(out, 'corpus.json'), 'utf8'));
+  const scratch = mkdtempSync(join(tmpdir(), 'orc-check-'));
+  let same = true;
+  try {
+    for (const entry of fights.filter((each) => !only || only.includes(each.fight))) {
+      const live = entry.driver === 'live';
+      const fight = live ? entry.fight.slice('live-'.length) : entry.fight;
+      const walk = entry.walk?.length ? (live ? ['--walk'] : ['--walk-steps', entry.walk.join(',')]) : [];
+      node([...(live ? ['--live'] : []), '--fight', fight, '--steps', entry.steps.join(','), '--out', scratch, ...walk, ...(live ? [] : ['--json'])]);
+      const fresh = filesUnder(join(scratch, entry.fight));
+      const kept = filesUnder(join(out, entry.fight));
+      const differ = [];
+      for (const file of [...new Set([...fresh, ...kept])].sort()) {
+        if (!fresh.includes(file)) differ.push(`${file}: recorded before, not now`);
+        else if (!kept.includes(file)) differ.push(`${file}: recorded now, not before`);
+        else if (Buffer.compare(readFileSync(join(scratch, entry.fight, file)), readFileSync(join(out, entry.fight, file))) !== 0) differ.push(`${file}: differs`);
+      }
+      same &&= differ.length === 0 && fresh.length > 0;
+      console.log(`orc check: ${entry.fight}: ${fresh.length} files, ${differ.length ? `${differ.length} DIFFER:\n  ${differ.slice(0, 20).join('\n  ')}` : 'byte-equal'}`);
+      rmSync(join(scratch, entry.fight), { recursive: true, force: true });
+    }
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+  return same;
+}
+
 // ---- Through the sidecar ----------------------------------------------------------------------------------------------------------
 
 /**
@@ -418,6 +560,22 @@ async function main() {
   if (process.argv.includes('--inert')) {
     const dir = out ?? join(ROOT, '..', 'orc-inert');
     const same = inert(dir);
+    process.exit(same ? 0 : 1);
+  }
+  if (process.argv.includes('--count-run')) {
+    const at = process.argv.indexOf('--count-run');
+    const [name, length, mode] = process.argv.slice(at + 1);
+    console.log(JSON.stringify(await countRun(name, Number(length), mode === 'counted')));
+    return;
+  }
+  if (process.argv.includes('--counts')) {
+    const fights = argument('--only') ? argument('--only').split(',') : fight ? [fight] : MECHANISMS;
+    const same = countCorpus({ fights, length: Number(argument('--length') ?? 600), out: argument('--counts-out') });
+    process.exit(same ? 0 : 1);
+  }
+  if (process.argv.includes('--check')) {
+    if (!out) throw new Error('orc --check: --out <a recorded corpus>');
+    const same = checkCorpus({ out, only: argument('--only') ? argument('--only').split(',') : null });
     process.exit(same ? 0 : 1);
   }
   if (process.argv.includes('--scout')) {
