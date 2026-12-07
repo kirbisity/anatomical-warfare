@@ -145,6 +145,21 @@ async function atSite(index) {
       else delete world.perceiver;
     }
   }
+  /**
+   * `call` with `f`'s stroke one aimed at nobody (`punch.target` null: physics.js:3012 writes `target?.id ?? null` for a swing at the
+   * air, control.js:937 swingAt with no mark), then his stroke put back as it was. (Review D1: perceptionOf puts that null in `engaged`.)
+   */
+  function strokeAtNobody(f, call) {
+    const had = 'punch' in f;
+    const before = f.punch;
+    f.punch = { target: null };
+    try {
+      return call();
+    } finally {
+      if (had) f.punch = before;
+      else delete f.punch;
+    }
+  }
   function spread(view) {
     return view ? { ...view, engaged: [...view.engaged] } : view;
   }
@@ -170,6 +185,8 @@ async function atSite(index) {
       add('outOfLine', [F(f)], () => ai.outOfLine(f));
       add('inSight', [F(f), F(o)], () => P.ai.inSight(f, o));
     }
+    // The first man played while his stroke is at nobody: `engaged` holds null (a JS Set takes it).
+    if (men.length > 0) add('perceptionOf', [{ perceiver: men[0].id, punch: { target: null } }], () => spread(strokeAtNobody(men[0], () => perceivedAs(men[0].id))));
     return rows;
   }
 }

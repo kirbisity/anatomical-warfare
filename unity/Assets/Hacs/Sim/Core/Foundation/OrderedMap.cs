@@ -12,11 +12,14 @@ namespace Hacs.Sim.Foundation
     /// visited is skipped, Clear ends it (until something is added). As an Object it is a for-in: the integer-like keys ("0", "7",
     /// ... up to 4294967294, canonical form) first in ascending numeric order, then the rest in insertion order, the keys taken
     /// when the loop starts (a key added during it is not visited), a key removed since is skipped, values read live. A missing key is a KeyNotFoundException,
-    /// not undefined: use TryGetValue.
+    /// not undefined: use TryGetValue. A JS Map takes null as a key like any other (its place in insertion order, has, delete, the loop); an Object's
+    /// keys are strings, so as an Object a null key is an ArgumentNullException.
     /// </summary>
     public sealed class OrderedMap<K, V> : IEnumerable<KeyValuePair<K, V>>
     {
         private readonly Dictionary<K, int> _at;
+        // The null key's slot in _entries, or -1 (a Dictionary refuses a null key; a JS Map holds one).
+        private int _nullAt = -1;
         private readonly List<KeyValuePair<K, V>> _entries = new List<KeyValuePair<K, V>>();
         private readonly List<bool> _live = new List<bool>();
         private readonly bool _objectKeys;
@@ -36,38 +39,58 @@ namespace Hacs.Sim.Foundation
             _at = new Dictionary<K, int>(comparer);
         }
 
-        public int Count => _at.Count;
+        public int Count => _nullAt >= 0 ? _at.Count + 1 : _at.Count;
 
         /// <summary>True for a JS plain Object used as a dictionary (made with <c>jsObjectKeys</c>), false for a JS Map: the snapshot writes the one as an object row, the other as a Map row.</summary>
         public bool JsObjectKeys => _objectKeys;
 
+        // The key's slot in _entries; the null key's is kept apart from the Dictionary.
+        private bool Find(K key, out int slot)
+        {
+            if (key != null) return _at.TryGetValue(key, out slot);
+            if (_objectKeys) throw new ArgumentNullException(nameof(key), "a JS Object's keys are strings: it has no null key");
+            slot = _nullAt;
+            return slot >= 0;
+        }
+
+        private void Place(K key, int slot)
+        {
+            if (key == null) _nullAt = slot;
+            else _at[key] = slot;
+        }
+
         public V this[K key]
         {
-            get => _entries[_at[key]].Value;
+            get
+            {
+                if (!Find(key, out int i)) throw new KeyNotFoundException("The given key '" + (key == null ? "null" : Convert.ToString(key, CultureInfo.InvariantCulture)) + "' was not present in the map.");
+                return _entries[i].Value;
+            }
             set
             {
-                if (_at.TryGetValue(key, out int i)) { _entries[i] = new KeyValuePair<K, V>(key, value); return; }
-                if (_entries.Count > 16 && _entries.Count > 2 * _at.Count && _enumerating == 0) Compact();
-                _at[key] = _entries.Count;
+                if (Find(key, out int i)) { _entries[i] = new KeyValuePair<K, V>(key, value); return; }
+                if (_entries.Count > 16 && _entries.Count > 2 * Count && _enumerating == 0) Compact();
+                Place(key, _entries.Count);
                 _entries.Add(new KeyValuePair<K, V>(key, value));
                 _live.Add(true);
                 if (_objectKeys && IndexKey(key) >= 0) _indexKeys++;
             }
         }
 
-        public bool ContainsKey(K key) => _at.ContainsKey(key);
+        public bool ContainsKey(K key) => Find(key, out int _);
 
         public bool TryGetValue(K key, out V value)
         {
-            if (_at.TryGetValue(key, out int i)) { value = _entries[i].Value; return true; }
+            if (Find(key, out int i)) { value = _entries[i].Value; return true; }
             value = default;
             return false;
         }
 
         public bool Remove(K key)
         {
-            if (!_at.TryGetValue(key, out int i)) return false;
-            _at.Remove(key);
+            if (!Find(key, out int i)) return false;
+            if (key == null) _nullAt = -1;
+            else _at.Remove(key);
             _live[i] = false;
             _entries[i] = default;
             if (_objectKeys && IndexKey(key) >= 0) _indexKeys--;
@@ -77,6 +100,7 @@ namespace Hacs.Sim.Foundation
         public void Clear()
         {
             _at.Clear();
+            _nullAt = -1;
             _indexKeys = 0;
             if (_enumerating == 0)
             {
@@ -184,7 +208,7 @@ namespace Hacs.Sim.Foundation
             {
                 if (!_live[i]) continue;
                 _entries[to] = _entries[i];
-                _at[_entries[to].Key] = to;
+                Place(_entries[to].Key, to);
                 to++;
             }
             _entries.RemoveRange(to, _entries.Count - to);
