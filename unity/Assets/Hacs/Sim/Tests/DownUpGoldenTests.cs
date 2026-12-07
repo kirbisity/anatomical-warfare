@@ -22,7 +22,7 @@ namespace Hacs.Sim.Tests
     public sealed class DownUpGoldenTests
     {
         private static readonly DataNode Golden = SimFiles.Golden("down-up");
-        private static readonly Tables T = Hacs.Sim.Engine.Tables.Load(name => SimFiles.Read("Data", name));
+        private static readonly Tables T = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
 
         private static string RecordFile(int site) => Path.Combine(SimFiles.Root, "Tests", "Probes~", "c7-5a", Golden["sites"][site]["record"].Text());
 

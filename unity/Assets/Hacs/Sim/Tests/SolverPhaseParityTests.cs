@@ -27,7 +27,7 @@ namespace Hacs.Sim.Tests
         private Tables _tables;
 
         [OneTimeSetUp]
-        public void LoadTables() => _tables = Tables.Load(name => SimFiles.Read("Data", name));
+        public void LoadTables() => _tables = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
 
         /// <summary>Every phase both of whose edges a case's index.json lists at one step and substep: (case, phase, before file, after file).</summary>
         public static IEnumerable<TestCaseData> Pairs()

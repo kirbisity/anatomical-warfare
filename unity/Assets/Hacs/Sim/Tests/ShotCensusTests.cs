@@ -21,7 +21,7 @@ namespace Hacs.Sim.Tests
     /// </summary>
     public class ShotCensusTests
     {
-        private static readonly Tables T = Tables.Load(name => SimFiles.Read("Data", name));
+        private static readonly Tables T = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
 
         private static World Archers() =>
             new SnapshotCodec(T).LoadProbe(SnapshotDoc.Parse(File.ReadAllText(Path.Combine(SimFiles.Root, "Tests", "Probes~", "c7-5c", "archers", "step100", "232-before-arrows.json"))));

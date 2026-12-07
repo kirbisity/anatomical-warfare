@@ -15,7 +15,7 @@ namespace Hacs.Sim.Tests
 {
     public sealed class DownUpPhaseTests
     {
-        private static readonly Tables Tables = Hacs.Sim.Engine.Tables.Load(name => SimFiles.Read("Data", name));
+        private static readonly Tables Tables = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
 
         private static string ProbeDir => Path.Combine(SimFiles.Root, "Tests", "Probes~", "c7-5a");
 

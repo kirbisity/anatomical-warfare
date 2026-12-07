@@ -16,7 +16,7 @@ namespace Hacs.Sim.Tests
 {
     public class World0ParityTests
     {
-        private static readonly Tables T = Tables.Load(name => SimFiles.Read("Data", name));
+        private static readonly Tables T = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
 
         private static string Fixtures => Path.Combine(SimFiles.Root, "Tests", "Probes~", "c7-1");
 
