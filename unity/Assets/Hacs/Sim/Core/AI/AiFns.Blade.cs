@@ -17,7 +17,7 @@ namespace Hacs.Sim.AI
         /// ai.js:1882 foeOf: whether `other` is a man `fighter` may fight: of the other side (hostile), awake, not hidden, and one his awareness
         /// allows (fighter.mayTarget: read as absent, AiFns.BladePending.cs).
         /// </summary>
-        public static bool FoeOf(Fighter fighter, Fighter other) =>
+        public static bool FoeOf(AiData d, Tables t, Fighter fighter, Fighter other) =>
             IntentFns.Hostile(other, fighter) && other.Dormant != true && other.Hidden != true && MayTargetAbsent(fighter);
 
         // ---- ai.js:1891 chooseFocus ---------------------------------------------------------------------------------------------------------
@@ -50,7 +50,7 @@ namespace Hacs.Sim.AI
                 }
                 if ((e.Kind == "parry" || e.Kind == "deflect") && e.Fighter == fighter.Id && fighter.Player != true)
                 {
-                    fighter.Cooldown = Js.Min(fighter.Cooldown, ByReading(world, fighter, ai.GuardIntent.Counter));
+                    fighter.Cooldown = Js.Min(fighter.Cooldown, ByReading(d, world.Tables, fighter, ai.GuardIntent.Counter));
                     fighter.JsSet("cooldown");
                 }
                 if (e.Kind == "clash" && e.Struck == true)
@@ -122,7 +122,7 @@ namespace Hacs.Sim.AI
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter other = world.Fighters[i];
-                if (FoeOf(fighter, other) && other.State == "up" && !BladePastFighting(other)) standing.Add(other);
+                if (FoeOf(d, world.Tables, fighter, other) && other.State == "up" && !BladePastFighting(other)) standing.Add(other);
             }
             var worth = new List<Fighter>();
             for (int i = 0; i < standing.Count; i++) if (chased(standing[i])) worth.Add(standing[i]);
@@ -236,7 +236,7 @@ namespace Hacs.Sim.AI
             for (int i = 0; i < world.Fighters.Count; i++) // js-for-of
             {
                 Fighter other = world.Fighters[i];
-                if (other == current || !FoeOf(fighter, other) || other.State != "up" || BladePastFighting(other)) continue;
+                if (other == current || !FoeOf(d, world.Tables, fighter, other) || other.State != "up" || BladePastFighting(other)) continue;
                 double distance = away(other);
                 if (distance < mine - spec.Margin && distance < mine * spec.Ratio) return true;
             }
@@ -249,7 +249,7 @@ namespace Hacs.Sim.AI
         /// ai.js:2143 strikeFouled: whether a comrade on his feet stands in the way of a blow at his man: within WORLD.press `body` of the line
         /// from the striking limb's root (shoulder, or hip for a kick or a knee) to his man's middle (aimPoint 'body').
         /// </summary>
-        public static bool StrikeFouled(World world, Fighter fighter, MoveSpec spec, Fighter opponent)
+        public static bool StrikeFouled(AiData d, World world, Fighter fighter, MoveSpec spec, Fighter opponent)
         {
             if (spec == null || spec.Kind != "strike" || spec.Reach == "gun" || string.IsNullOrEmpty(spec.Limb)) return false;
             Tables t = world.Tables;
@@ -274,18 +274,18 @@ namespace Hacs.Sim.AI
         // ---- ai.js:5429 guardWill, :5435 byReading ------------------------------------------------------------------------------------------
 
         /// <summary>ai.js:5429 guardWill: his will to meet a blow with his guard, before his kit (AI.guardIntent): `untrained` of it to all of it.</summary>
-        public static double GuardWill(AiData d, World world, Fighter fighter)
+        public static double GuardWill(AiData d, Tables t, Fighter fighter)
         {
-            double read = JsMath.Pow(BladeGuardReading(world, fighter) ?? 0, world.Tables.Config.World.GuardRead.Chance.Power);
+            double read = JsMath.Pow(BladeGuardReading(t, fighter) ?? 0, t.Config.World.GuardRead.Chance.Power);
             return d.Ai.Ai.GuardIntent.Untrained + (1 - d.Ai.Ai.GuardIntent.Untrained) * read;
         }
 
         /// <summary>ai.js:5435 byReading: a [novice, master] pair at his reading of blows (guardReading; an untrained man the novice's).</summary>
-        public static double ByReading(World world, Fighter fighter, double[] pair)
+        public static double ByReading(AiData d, Tables t, Fighter fighter, double[] span)
         {
-            double novice = pair.Length > 0 ? pair[0] : double.NaN;
-            double master = pair.Length > 1 ? pair[1] : double.NaN;
-            return novice + (master - novice) * (BladeGuardReading(world, fighter) ?? 0);
+            double novice = span.Length > 0 ? span[0] : double.NaN;
+            double master = span.Length > 1 ? span[1] : double.NaN;
+            return novice + (master - novice) * (BladeGuardReading(t, fighter) ?? 0);
         }
 
         // ---- ai.js:5622 clashStrength -------------------------------------------------------------------------------------------------------

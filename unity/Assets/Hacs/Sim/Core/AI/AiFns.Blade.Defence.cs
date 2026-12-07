@@ -11,13 +11,6 @@ using Hacs.Sim.Physics;
 
 namespace Hacs.Sim.AI
 {
-    /// <summary>ai.js:1740 chooseDefence's result `{ name, side }`: the defence by name, and the way he moves (+1 to his left).</summary>
-    public sealed class DefenceChoice
-    {
-        public string Name;
-        public double Side;
-    }
-
     public static partial class AiFns
     {
         // ---- ai.js:1740 chooseDefence, :1762 diveUnder, :1775 grappleUnder, :1789 shotCounter, :1811 heaviness --------------------------------
@@ -137,8 +130,13 @@ namespace Hacs.Sim.AI
         /// the longer and his man coming in fast, a thrust of its head thrown to meet him where the point will be when it is out. Read in time
         /// or not once each time he comes in (fighter.aiStop). True if thrown.
         /// </summary>
-        public static bool StopThrust(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, StrategySpec plan, CadenceRates cadence, double distance, bool cramped)
+        public static bool StopThrust(AiData d, World world, Fighter fighter, Fighter opponent, StopThrustOptions options)
         {
+            StyleSpec style = options.Style;
+            StrategySpec plan = options.Plan;
+            CadenceRates cadence = options.Cadence;
+            double distance = options.Distance;
+            bool cramped = options.Cramped;
             Tables t = world.Tables;
             var spec = d.Ai.Ai.StopThrust;
             if (cramped || fighter.Clinch != null || fighter.Stamina < spec.Wind || opponent.State != "up" || !Held(fighter)) return false;
@@ -157,7 +155,7 @@ namespace Hacs.Sim.AI
                 double reach = Moves.MoveRange(move, fighter.Body, new MoveWeaponOf(weapon)) + opponent.Body.Lengths.HeadRadius + LungeReach(d, move);
                 double meets = distance - closing * N(move.ExtendUntil);
                 if (meets < near || meets > reach) continue;
-                if (SwingFouled(world, fighter, move, opponent) || StrikeFouled(world, fighter, move, opponent)) continue;
+                if (SwingFouled(world, fighter, move, opponent) || StrikeFouled(d, world, fighter, move, opponent)) continue;
                 if (bestName == null || entry.Value > bestWeight)
                 {
                     bestName = entry.Key;
@@ -174,7 +172,7 @@ namespace Hacs.Sim.AI
             fighter.AiStop.Seen = world.Time;
             if (!fighter.AiStop.Met) return false;
             string zone = bestMove.Zones != null ? AimZone(d, world, fighter, opponent, bestMove, world.Rng) : null;
-            if (!IntentFns.ThrowPunch(world, fighter, bestName, zone, gap: AimsForGap(d, world, fighter, opponent, bestMove, zone, world.Rng))) return false;
+            if (!IntentFns.ThrowPunch(world, fighter, bestName, zone, gap: AimsForGap(d, world.Tables, fighter, opponent, bestMove, zone, world.Rng))) return false;
             BladePlantNearPoint(fighter, opponent);
             fighter.AiCombo = null;
             fighter.JsSet("aiCombo");
@@ -215,7 +213,7 @@ namespace Hacs.Sim.AI
                 }
             if (striker != null)
             {
-                fighter.GuardUntil = world.Time + (fighter.GuardLinger ?? w.GuardRead.Linger) * GuardWorth(d, world, fighter, striker, striker.Punch);
+                fighter.GuardUntil = world.Time + (fighter.GuardLinger ?? w.GuardRead.Linger) * GuardWorth(d, world.Tables, fighter, striker, striker.Punch);
                 fighter.JsSet("guardUntil");
             }
             if (fighter.State != "up" || !(world.Time < fighter.GuardUntil) || fighter.Stamina < w.GuardHeld.WillFrom)
@@ -244,13 +242,13 @@ namespace Hacs.Sim.AI
                 Weapon blade = Arms.BladeFor(fighter, move);
                 if (blade != null && blade.Held && distance <= Moves.MoveRange(move, fighter.Body, new MoveWeaponOf(blade.Spec)) + striker.Body.Lengths.HeadRadius) choices[entry.Key] = entry.Value;
             }
-            SenseArmour(d, world, fighter, striker, choices);
+            SenseArmour(d, world.Tables, fighter, striker, choices);
             string name = PickWeighted(choices, random);
             if (name == null) return false;
             IntentFns.Perform(world, fighter, "weaponBlock", from: striker.Id);
             MoveSpec spec = MoveNamed(t, name);
             string zone = AimZone(d, world, fighter, striker, spec, random);
-            if (IntentFns.ThrowPunch(world, fighter, name, zone, riposte: true, gap: AimsForGap(d, world, fighter, striker, spec, zone, random)))
+            if (IntentFns.ThrowPunch(world, fighter, name, zone, riposte: true, gap: AimsForGap(d, world.Tables, fighter, striker, spec, zone, random)))
             {
                 fighter.Stats.Ripostes = (fighter.Stats.Ripostes ?? 0) + 1;
                 fighter.AiCombo = null;
@@ -285,9 +283,8 @@ namespace Hacs.Sim.AI
         /// `defender`'s kit at `zone`, against the same blow on a bare man (physics registerWeaponImpact in expectation): his weapon's mix for
         /// the move's mode against the protection there, and an edge or point put into a gap in rigid armour as often as he finds one.
         /// </summary>
-        public static double HarmThrough(AiData d, World world, Fighter attacker, Fighter defender, MoveSpec spec, string zone = "body", bool laid = false)
+        public static double HarmThrough(AiData d, Tables t, Fighter attacker, Fighter defender, MoveSpec spec, string zone = "body", bool laid = false)
         {
-            Tables t = world.Tables;
             GearTraits gear = defender.Body?.Gear;
             if (gear?.Protection == null) return 1;
             bool armed = spec.Path == "blade" || spec.Reach == "weapon";
@@ -391,13 +388,12 @@ namespace Hacs.Sim.AI
             double apart = JsMath.Hypot(opponent.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], opponent.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2]);
             if (apart > Wounding.ReachOf(fighter) + Wounding.ReachOf(opponent) + spec.Within) return false;
             bool unsteady = opponent.Stamina < spec.Spent || (opponent.Mired?.Footing ?? 1) < spec.Footing;
-            return unsteady && BestHarmThrough(d, world, fighter, opponent) < spec.Through && world.Rng.Next() < spec.Rate * dt;
+            return unsteady && BestHarmThrough(d, world.Tables, fighter, opponent) < spec.Through && world.Rng.Next() < spec.Rate * dt;
         }
 
         /// <summary>ai.js:5415 bestHarmThrough: the most of its harm any blow of his style (not a shot) gets through his man's kit at any place it can be put.</summary>
-        public static double BestHarmThrough(AiData d, World world, Fighter fighter, Fighter opponent)
+        public static double BestHarmThrough(AiData d, Tables t, Fighter fighter, Fighter opponent)
         {
-            Tables t = world.Tables;
             double best = 0;
             StyleSpec style = fighter.Style != null && t.Moves.Styles.TryGetValue(fighter.Style, out StyleSpec found) ? found : null;
             if (style?.Attacks == null) return best;
@@ -406,7 +402,7 @@ namespace Hacs.Sim.AI
                 MoveSpec move = MoveNamed(t, entry.Key);
                 if (move?.Kind != "strike" || move.Path == "aim") continue;
                 string[] zones = move.Zones ?? new[] { "body" };
-                for (int i = 0; i < zones.Length; i++) best = Js.Max(best, HarmThrough(d, world, fighter, opponent, move, zones[i]));
+                for (int i = 0; i < zones.Length; i++) best = Js.Max(best, HarmThrough(d, t, fighter, opponent, move, zones[i]));
             }
             return best;
         }
@@ -420,25 +416,25 @@ namespace Hacs.Sim.AI
         /// ai.js:5445 waitsOut: whether he waits out a blow seen coming rather than strike into it (AI.breakOff): decided once a blow (kept in
         /// fighter.waitsFor with how far off he reckons its coming home), `chance` × his reading ^ `power` × guardWorth. Only while it goes out.
         /// </summary>
-        public static bool WaitsOut(AiData d, World world, Fighter fighter, Fighter striker, Punch incoming, Rng random)
+        public static bool WaitsOut(AiData d, Tables t, Fighter fighter, Fighter striker, Punch incoming, Rng random)
         {
             if (incoming.Age >= N(incoming.Spec.ExtendUntil) || incoming.Landed) return false;
             if (fighter.WaitsFor?.Punch != incoming)
             {
                 var spec = d.Ai.Ai.BreakOff;
-                double read = BladeGuardReading(world, fighter) ?? 0;
+                double read = BladeGuardReading(t, fighter) ?? 0;
                 double misjudged = (spec.Error[0] + (spec.Error[1] - spec.Error[0]) * read) * (2 * random.Next() - 1);
-                fighter.WaitsFor = new WaitsFor { Punch = incoming, Misjudged = misjudged, Waits = read > 0 && random.Next() < spec.Chance * JsMath.Pow(read, spec.Power) * GuardWorth(d, world, fighter, striker, incoming) };
+                fighter.WaitsFor = new WaitsFor { Punch = incoming, Misjudged = misjudged, Waits = read > 0 && random.Next() < spec.Chance * JsMath.Pow(read, spec.Power) * GuardWorth(d, t, fighter, striker, incoming) };
                 fighter.JsSet("waitsFor");
             }
             return fighter.WaitsFor.Waits;
         }
 
         /// <summary>ai.js:5481 guardWorth: what putting his guard up against a blow is worth to him: harmThrough his own kit there, to AI.guardIntent's power (1 bare).</summary>
-        public static double GuardWorth(AiData d, World world, Fighter fighter, Fighter striker, Punch incoming)
+        public static double GuardWorth(AiData d, Tables t, Fighter fighter, Fighter striker, Punch incoming)
         {
             if (fighter.Body.Gear?.Protection == null) return 1;
-            return JsMath.Pow(HarmThrough(d, world, striker, fighter, incoming.Spec, incoming.Zone ?? "body"), d.Ai.Ai.GuardIntent.Power);
+            return JsMath.Pow(HarmThrough(d, t, striker, fighter, incoming.Spec, incoming.Zone ?? "body"), d.Ai.Ai.GuardIntent.Power);
         }
     }
 }

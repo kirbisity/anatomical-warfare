@@ -38,7 +38,7 @@ namespace Hacs.Sim.AI
         // ---- ai.js:5499 zoneWeights, :5516 senseArmour, :5540 aimZone ---------------------------------------------------------------------
 
         /// <summary>ai.js:5499 zoneWeights: the places a move is aimed at and the weight of each: its drilled shares, then his reading of the kit.</summary>
-        public static ZoneWeights ZoneWeightsOf(AiData d, World world, Fighter fighter, Fighter opponent, MoveSpec spec, double power)
+        public static ZoneWeights ZoneWeightsOf(AiData d, Tables t, Fighter fighter, Fighter opponent, MoveSpec spec, double power)
         {
             var ai = d.Ai.Ai;
             string[] zones = spec.Zones ?? new[] { "body" };
@@ -48,12 +48,12 @@ namespace Hacs.Sim.AI
             if (zones.Length == 1) drilled = new double[] { 1 };
             else
             {
-                drilled = new double[Math.Min(3, zones.Length)];
+                drilled = new double[zones.Length < 3 ? zones.Length : 3]; // (`zones.slice(0, 3)`)
                 for (int index = 0; index < drilled.Length; index++) drilled[index] = baseShares[index];
             }
             if (!(power > 0) || opponent?.Body?.Gear == null) return new ZoneWeights { Zones = zones, Weights = drilled, Through = null };
             var through = new double[drilled.Length];
-            for (int index = 0; index < drilled.Length; index++) through[index] = HarmThrough(d, world, fighter, opponent, spec, zones[index]);
+            for (int index = 0; index < drilled.Length; index++) through[index] = HarmThrough(d, t, fighter, opponent, spec, zones[index]);
             double total = SumOf(drilled);
             double sum = 0;
             for (int index = 0; index < drilled.Length; index++) sum = sum + drilled[index] * through[index];
@@ -67,15 +67,14 @@ namespace Hacs.Sim.AI
         /// ai.js:5516 senseArmour(fighter, opponent, choices): weights the moves he might make (`choices`, in place) by how much of each gets
         /// through the kit of the man before him, as far as he reads it (sensedWorth against his drilled mix). Returns each move's worth.
         /// </summary>
-        public static Func<string, double> SenseArmour(AiData d, World world, Fighter fighter, Fighter opponent, OrderedMap<string, double> choices)
+        public static Func<string, double> SenseArmour(AiData d, Tables t, Fighter fighter, Fighter opponent, OrderedMap<string, double> choices)
         {
-            Tables t = world.Tables;
             double power = d.Ai.Ai.ArmourSense.Power * ArmourSense(d, fighter);
             if (power <= 0 || opponent?.Body?.Gear == null) return (name) => 1;
             Func<string, bool> strike = (name) => MoveNamed(t, name)?.Kind == "strike";
             Func<string, double> aimed = (name) =>
             {
-                ZoneWeights zoned = ZoneWeightsOf(d, world, fighter, opponent, MoveNamed(t, name), power);
+                ZoneWeights zoned = ZoneWeightsOf(d, t, fighter, opponent, MoveNamed(t, name), power);
                 double total = SumOf(zoned.Weights);
                 double sum = 0;
                 for (int index = 0; index < zoned.Weights.Length; index++) sum = sum + zoned.Weights[index] * zoned.Through[index];
@@ -83,7 +82,7 @@ namespace Hacs.Sim.AI
             };
             var strikes = new List<string>();
             foreach (KeyValuePair<string, double> entry in choices) if (strike(entry.Key)) strikes.Add(entry.Key); // js-for-of (Object.keys: a copy)
-            var through = new Dictionary<string, double>(StringComparer.Ordinal);
+            var through = new OrderedMap<string, double>();
             for (int i = 0; i < strikes.Count; i++) through[strikes[i]] = aimed(strikes[i]);
             double chosen = 0;
             for (int i = 0; i < strikes.Count; i++) chosen = chosen + choices[strikes[i]];
@@ -113,7 +112,7 @@ namespace Hacs.Sim.AI
                 for (int i = 0; i < zones.Length; i++) marks[zones[i]] = HalfMarkWorth(d, world, fighter, opponent, spec, zones[i], power);
                 return PickWeighted(marks, random) ?? zones[0];
             }
-            ZoneWeights zoned = ZoneWeightsOf(d, world, fighter, opponent, spec, power);
+            ZoneWeights zoned = ZoneWeightsOf(d, world.Tables, fighter, opponent, spec, power);
             double pick = random.Next() * SumOf(zoned.Weights);
             for (int index = 0; index < zoned.Weights.Length; index += 1)
             {
@@ -151,11 +150,11 @@ namespace Hacs.Sim.AI
             for (int m = 0; m < moves.Count; m++)
             {
                 var each = new List<double>();
-                for (int z = 0; z < moves[m].Zones.Length; z++) each.Add(HarmThrough(d, world, fighter, opponent, moves[m], moves[m].Zones[z]));
+                for (int z = 0; z < moves[m].Zones.Length; z++) each.Add(HarmThrough(d, world.Tables, fighter, opponent, moves[m], moves[m].Zones[z]));
                 best.Add(MaxOf(each));
             }
             double half = MaxOf(best);
-            return half >= BestHarmThrough(d, world, fighter, opponent) * d.Ai.Ai.HalfSword.Gain;
+            return half >= BestHarmThrough(d, world.Tables, fighter, opponent) * d.Ai.Ai.HalfSword.Gain;
         }
 
         /// <summary>
@@ -186,7 +185,7 @@ namespace Hacs.Sim.AI
         public static double HalfMarkWorth(AiData d, World world, Fighter fighter, Fighter opponent, MoveSpec spec, string zone, double? power = null)
         {
             double sense = power ?? d.Ai.Ai.ArmourSense.Power * ArmourSense(d, fighter);
-            double through = sense > 0 ? JsMath.Pow(HarmThrough(d, world, fighter, opponent, spec, zone), sense) : 1;
+            double through = sense > 0 ? JsMath.Pow(HarmThrough(d, world.Tables, fighter, opponent, spec, zone), sense) : 1;
             return through * HalfLineClear(d, world, fighter, opponent, spec.From, zone);
         }
 
@@ -270,14 +269,13 @@ namespace Hacs.Sim.AI
         /// ai.js:5683 aimsForGap: whether a thrust at `zone` is laid for where his armour parts there (AI.gapAim): only at rigid armour, as he
         /// reads it, and only where a point laid there gets more through (harmThrough `laid`) than one driven at the man.
         /// </summary>
-        public static bool AimsForGap(AiData d, World world, Fighter fighter, Fighter opponent, MoveSpec spec, string zone, Rng random)
+        public static bool AimsForGap(AiData d, Tables t, Fighter fighter, Fighter opponent, MoveSpec spec, string zone, Rng random)
         {
-            Tables t = world.Tables;
             if (spec?.Mode != "thrust" || opponent == null || string.IsNullOrEmpty(AimForOf(t, zone))) return false;
             GearTraits gear = opponent.Body.Gear;
             bool rigid = Gaps.RigidAt(t, GuardRead(Arms.ProtectionAt(t, gear, zone == "head" ? "head" : "trunk")), gear);
             if (!rigid || !(random.Next() < d.Ai.Ai.GapAim * ArmourSense(d, fighter))) return false;
-            return HarmThrough(d, world, fighter, opponent, spec, zone, laid: true) > HarmThrough(d, world, fighter, opponent, spec, zone);
+            return HarmThrough(d, t, fighter, opponent, spec, zone, laid: true) > HarmThrough(d, t, fighter, opponent, spec, zone);
         }
     }
 }

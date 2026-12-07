@@ -1,5 +1,6 @@
 // Golden for slice C8e (the blade, A10): ai.js's choice of whom to fight, the answers to a blow, what gets through a man's kit, where a blow is
-// put and the half-sword (the functions ai-blade-hooks.mjs wraps), on their real calls in real fights, each with the state it was made in.
+// put and the half-sword, and movefit.js fitSense and parrykeen.js timedParryAt (the functions ai-blade-hooks.mjs wraps), on their real calls in
+// real fights, each with the state it was made in.
 //
 //   node unity/Tools~/golden/ai-blade.mjs           -> unity/Assets/Hacs/Sim/Tests/Golden/ai-blade.json and Tests/Probes~/c8e-blade/ (a rerun is
 //                                                     byte-identical; git status on them is the evidence)
@@ -143,6 +144,8 @@ function kindOf(name, a, world) {
     case 'clashStrength': return `${a[0].along ? 1 : 0}|${a[0].fighter === a[1] ? 'mine' : a[0].other === a[1] ? 'his' : '-'}`;
     case 'keepHalfSword': return `${a[1].weapon?.spec.halfSword ? 1 : 0}|${a[1].aiBind ? (a[1].aiBind.weighed ? 'weighed' : 'fresh') : '-'}|${a[1].halfSword ? 1 : 0}`;
     case 'aimsForGap': return `${a[2]?.mode}|${a[3]}`;
+    case 'fitSense': return `${held(a[1].weapon)}|${a[1].weapon?.tip ? 1 : 0}|${a[1].weapon?.spec.ranged ? 1 : 0}`;
+    case 'timedParryAt': return `${a[4]?.held ? 1 : 0}|${a[1].guardUp ? 1 : 0}|${held(a[1].weapon)}|${a[1].shield ? 1 : 0}|${a[1].body.skill ?? '-'}`;
     default: throw new Error(`ai-blade: no kind for ${name}`);
   }
 }
@@ -152,7 +155,8 @@ function didOf(result, before, world) {
   const shape = result === null || result === undefined ? String(result)
     : typeof result === 'boolean' || typeof result === 'string' ? String(result)
       : typeof result === 'number' ? (result === 0 ? '0' : result === 1 ? '1' : Number.isNaN(result) ? 'NaN' : 'n')
-        : typeof result === 'function' ? 'fn' : world.fighters.includes(result) ? 'man' : Object.keys(result).join(',');
+        : typeof result === 'function' ? 'fn' : world.fighters.includes(result) ? 'man'
+          : 'inLine' in result ? `inLine ${result.inLine},guardHigh ${result.guardHigh}` : Object.keys(result).join(',');
   return `${shape}|${world.events.length - before.events}|${world.rng.state !== before.rng ? 'drew' : ''}`;
 }
 

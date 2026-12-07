@@ -140,7 +140,7 @@ namespace Hacs.Sim.Tests
                 string[] cells = row.Text().Split(' ');
                 Fighter attacker = world.Fighters[int.Parse(cells[0], System.Globalization.CultureInfo.InvariantCulture)];
                 Fighter defender = world.Fighters[int.Parse(cells[1], System.Globalization.CultureInfo.InvariantCulture)];
-                double have = AiFns.HarmThrough(D, world, attacker, defender, T.Moves.All[cells[2]], cells[3], cells[4] == "1");
+                double have = AiFns.HarmThrough(D, world.Tables, attacker, defender, T.Moves.All[cells[2]], cells[3], cells[4] == "1");
                 long want = Convert.ToInt64(cells[6], 16);
                 if (BitConverter.DoubleToInt64Bits(have) != want) differences.Add(string.Join(" ", cells, 0, 5) + ": " + cells[5] + " " + cells[6] + ", not " + have.ToString("R") + " " + BitConverter.DoubleToInt64Bits(have).ToString("x16"));
                 rows += 1;
@@ -191,15 +191,15 @@ namespace Hacs.Sim.Tests
                 case "grappleUnder": return AiFns.GrappleUnder(D, world, Man(world, a[1]), Style(a[2]), RngOf(world, a[3]));
                 case "shotCounter": AiFns.ShotCounter(D, world, Man(world, a[1]), Man(world, a[2]), Style(a[3]), RngOf(world, a[4])); return Undefined;
                 case "heaviness": return AiFns.Heaviness(D, world, Man(world, a[0]), PunchOf(world, a[1]), Given(a, 2) ? Man(world, a[2]) : null);
-                case "foeOf": return AiFns.FoeOf(Man(world, a[0]), Man(world, a[1]));
+                case "foeOf": return AiFns.FoeOf(D, world.Tables, Man(world, a[0]), Man(world, a[1]));
                 case "chooseFocus": return AiFns.ChooseFocus(D, world, Man(world, a[1]));
                 case "holdWithBrush": return AiFns.HoldWithBrush(D, world, Man(world, a[1]), Man(world, a[2]));
                 case "closerAtHand": return AiFns.CloserAtHand(D, world, Man(world, a[1]), Man(world, a[2]));
-                case "strikeFouled": return AiFns.StrikeFouled(world, Man(world, a[1]), MoveOf(world, a[2]), Man(world, a[3]));
+                case "strikeFouled": return AiFns.StrikeFouled(D, world, Man(world, a[1]), MoveOf(world, a[2]), Man(world, a[3]));
                 case "stopThrust":
                 {
                     Dictionary<string, DataNode> o = Pairs(a[3]);
-                    return AiFns.StopThrust(D, world, Man(world, a[1]), Man(world, a[2]), Style(o["style"]), Plan(o["plan"]), Cadence(o["cadence"]), Num(o["distance"]), o["cramped"].Bool());
+                    return AiFns.StopThrust(D, world, Man(world, a[1]), Man(world, a[2]), new StopThrustOptions { Style = Style(o["style"]), Plan = Plan(o["plan"]), Cadence = Cadence(o["cadence"]), Distance = Num(o["distance"]), Cramped = o["cramped"].Bool() });
                 }
                 case "keepGuard": AiFns.KeepGuard(D, world, Man(world, a[1])); return Undefined;
                 case "riposte": return AiFns.Riposte(D, world, Man(world, a[1]), Man(world, a[2]), Style(a[3]), Num(a[4]));
@@ -207,20 +207,20 @@ namespace Hacs.Sim.Tests
                 {
                     string zone = Given(a, 3) ? Str(a[3]) : "body";
                     bool laid = Given(a, 4) && Pairs(a[4]).TryGetValue("laid", out DataNode flag) && !IsUndefined(flag) && flag.Bool();
-                    return AiFns.HarmThrough(D, world, Man(world, a[0]), Man(world, a[1]), MoveOf(world, a[2]), zone, laid);
+                    return AiFns.HarmThrough(D, world.Tables, Man(world, a[0]), Man(world, a[1]), MoveOf(world, a[2]), zone, laid);
                 }
                 case "goesToGrips": return AiFns.GoesToGrips(D, world, Man(world, a[1]), Man(world, a[2]), Num(a[3]));
-                case "bestHarmThrough": return AiFns.BestHarmThrough(D, world, Man(world, a[0]), Man(world, a[1]));
-                case "guardWill": return AiFns.GuardWill(D, world, Man(world, a[0]));
-                case "byReading": return AiFns.ByReading(world, Man(world, a[0]), Vector(a[1]));
-                case "waitsOut": return AiFns.WaitsOut(D, world, Man(world, a[0]), Man(world, a[1]), PunchOf(world, a[2]), RngOf(world, a[3]));
-                case "guardWorth": return AiFns.GuardWorth(D, world, Man(world, a[0]), Man(world, a[1]), PunchOf(world, a[2]));
-                case "zoneWeights": return AiFns.ZoneWeightsOf(D, world, Man(world, a[0]), ManOrNull(world, a[1]), MoveOf(world, a[2]), Num(a[3]));
+                case "bestHarmThrough": return AiFns.BestHarmThrough(D, world.Tables, Man(world, a[0]), Man(world, a[1]));
+                case "guardWill": return AiFns.GuardWill(D, world.Tables, Man(world, a[0]));
+                case "byReading": return AiFns.ByReading(D, world.Tables, Man(world, a[0]), Vector(a[1]));
+                case "waitsOut": return AiFns.WaitsOut(D, world.Tables, Man(world, a[0]), Man(world, a[1]), PunchOf(world, a[2]), RngOf(world, a[3]));
+                case "guardWorth": return AiFns.GuardWorth(D, world.Tables, Man(world, a[0]), Man(world, a[1]), PunchOf(world, a[2]));
+                case "zoneWeights": return AiFns.ZoneWeightsOf(D, world.Tables, Man(world, a[0]), ManOrNull(world, a[1]), MoveOf(world, a[2]), Num(a[3]));
                 case "senseArmour":
                 {
                     var choices = new OrderedMap<string, double>(jsObjectKeys: true);
                     foreach (DataNode pair in a[2]["o"].Items) choices[pair[0].Text()] = Num(pair[1]);
-                    Func<string, double> worth = AiFns.SenseArmour(D, world, Man(world, a[0]), ManOrNull(world, a[1]), choices);
+                    Func<string, double> worth = AiFns.SenseArmour(D, world.Tables, Man(world, a[0]), ManOrNull(world, a[1]), choices);
                     return new Weighed { Worth = worth, Choices = choices };
                 }
                 case "aimZone": return AiFns.AimZone(D, world, Man(world, a[0]), ManOrNull(world, a[1]), MoveOf(world, a[2]), RngOf(world, a[3])) ?? Undefined;
@@ -230,7 +230,19 @@ namespace Hacs.Sim.Tests
                 case "halfGuardFor": return AiFns.HalfGuardFor(D, world, Man(world, a[0]), Man(world, a[1]), world.Fighters[a[2]["halfSwordOf"].Int()].Weapon.Spec.HalfSword, Given(a, 3) ? Str(a[3]) : "high");
                 case "clashStrength": return (object)AiFns.ClashStrength(world.Events[a[0]["event"].Int()], Num(a[1])) ?? null;
                 case "keepHalfSword": return AiFns.KeepHalfSword(D, world, Man(world, a[1]), Man(world, a[2]), Num(a[3]));
-                case "aimsForGap": return AiFns.AimsForGap(D, world, Man(world, a[0]), ManOrNull(world, a[1]), a[2].IsNull ? null : MoveOf(world, a[2]), a[3].IsNull || IsUndefined(a[3]) ? null : Str(a[3]), RngOf(world, a[4]));
+                case "aimsForGap": return AiFns.AimsForGap(D, world.Tables, Man(world, a[0]), ManOrNull(world, a[1]), a[2].IsNull ? null : MoveOf(world, a[2]), a[3].IsNull || IsUndefined(a[3]) ? null : Str(a[3]), RngOf(world, a[4]));
+                case "fitSense": return AiFns.FitSense(D, world.Tables, Man(world, a[0]), Man(world, a[1]));
+                case "timedParryAt":
+                {
+                    TimedParryOptions options = null;
+                    if (Given(a, 4))
+                    {
+                        Dictionary<string, DataNode> o = Pairs(a[4]);
+                        if (o.Count != 1 || !o.ContainsKey("held")) throw new InvalidOperationException("timedParryAt options with keys other than held");
+                        options = new TimedParryOptions { Held = IsUndefined(o["held"]) ? (bool?)null : o["held"].Bool() };
+                    }
+                    return (object)AiFns.TimedParryAt(D, world, Man(world, a[1]), PunchOf(world, a[2]), RngOf(world, a[3]), options) ?? null;
+                }
                 default: throw new InvalidOperationException("ai-blade golden: no call " + fn);
             }
         }
@@ -343,6 +355,7 @@ namespace Hacs.Sim.Tests
                 case string text: return text;
                 case Fighter f: return Tag("f", (double)f.Id);
                 case DefenceChoice choice: return Plain(P("name", choice.Name), P("side", choice.Side));
+                case FitSense sense: return Plain(P("inLine", sense.InLine), P("guardHigh", sense.GuardHigh));
                 case ZoneWeights zoned: return Plain(P("zones", Items(zoned.Zones)), P("weights", Items(zoned.Weights)), P("through", Items(zoned.Through)));
                 case Weighed weighed:
                 {
@@ -467,6 +480,15 @@ namespace Hacs.Sim.Tests
             "guardWill sarhu60 1 | not ported: physics.js:1252 guardReading (A2)",
             "waitsOut duel-colosseum 19 | not ported: physics.js:1252 guardReading (A2)",
             "waitsOut duel-sengoku 0 | not ported: physics.js:1252 guardReading (A2)",
+            "timedParryAt 2v2 0 | not ported: physics.js:1252 guardReading (A2)",
+            "timedParryAt duel-colosseum 0 | not ported: physics.js:1252 guardReading (A2)",
+            "timedParryAt duel-field 1 | not ported: physics.js:1252 guardReading (A2)",
+            "timedParryAt duel-field 3 | not ported: physics.js:1252 guardReading (A2)",
+            "timedParryAt duel-field 4 | not ported: physics.js:1252 guardReading (A2)",
+            "timedParryAt duel-sengoku 0 | not ported: physics.js:1252 guardReading (A2)",
+            "timedParryAt duel-sengoku 1 | not ported: physics.js:1252 guardReading (A2)",
+            "timedParryAt sarhu60 0 | not ported: physics.js:1252 guardReading (A2)",
+            "timedParryAt sarhu60 1 | not ported: physics.js:1252 guardReading (A2)",
             // TA7: physics.js:2828 opponentFor (TA7); ported as Arms.OpponentFor, Intent.Pending.cs not rewired to it (findings)
             "stopThrust 2v2 115 | not ported: physics.js:2828 opponentFor (TA7)",
             "stopThrust 2v2 118 | not ported: physics.js:2828 opponentFor (TA7)",

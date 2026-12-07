@@ -181,7 +181,8 @@
     "chooseDefence": 12,
     "diveUnder": 12,
     "guardWill": 12,
-    "byReading": 4
+    "byReading": 4,
+    "timedParryAt": 3
    },
    "duel-colosseum": {
     "keepGuard": 1200,
@@ -206,6 +207,7 @@
     "diveUnder": 9,
     "guardWill": 9,
     "byReading": 4,
+    "timedParryAt": 2,
     "clashStrength": 2
    },
    "duel-field": {
@@ -231,7 +233,8 @@
     "diveUnder": 12,
     "guardWill": 12,
     "clashStrength": 4,
-    "byReading": 2
+    "byReading": 2,
+    "timedParryAt": 5
    },
    "2v2": {
     "keepGuard": 2400,
@@ -255,7 +258,8 @@
     "chooseDefence": 20,
     "diveUnder": 20,
     "guardWill": 20,
-    "byReading": 2
+    "byReading": 2,
+    "timedParryAt": 3
    },
    "staff": {
     "keepGuard": 300,
@@ -296,6 +300,7 @@
     "guardWorth": 28,
     "harmThrough": 50,
     "byReading": 1,
+    "timedParryAt": 2,
     "zoneWeights": 9,
     "aimZone": 2,
     "aimsForGap": 2
@@ -420,6 +425,10 @@
     "byReading": [
      "0.75#n|0|",
      "0.7#n|0|"
+    ],
+    "timedParryAt": [
+     "0|0|1|0|0.75#null|0|drew",
+     "1|1|1|0|0.75#null|0|drew"
     ]
    },
    "duel-colosseum": {
@@ -541,6 +550,9 @@
     ],
     "byReading": [
      "0.7#n|0|"
+    ],
+    "timedParryAt": [
+     "0|0|1|0|0.7#null|0|drew"
     ],
     "clashStrength": [
      "1|mine#n|0|",
@@ -672,6 +684,12 @@
     "byReading": [
      "0.7#n|0|",
      "0.75#n|0|"
+    ],
+    "timedParryAt": [
+     "0|0|1|0|0.7#null|0|drew",
+     "1|1|1|0|0.7#null|0|drew",
+     "0|0|1|0|0.75#n|0|drew",
+     "0|0|1|0|0.7#n|0|drew"
     ]
    },
    "2v2": {
@@ -825,6 +843,11 @@
     "byReading": [
      "0.3#n|0|",
      "0.75#n|0|"
+    ],
+    "timedParryAt": [
+     "0|0|1|0|0.3#null|0|",
+     "0|0|1|0|0.75#null|0|drew",
+     "1|1|1|0|0.75#null|0|drew"
     ]
    },
    "staff": {
@@ -993,6 +1016,10 @@
     ],
     "byReading": [
      "0.5190479445115974#n|0|"
+    ],
+    "timedParryAt": [
+     "0|0|1|0|0.5190479445115974#null|0|drew",
+     "0|0|1|0|0.5436802326639494#n|0|drew"
     ],
     "zoneWeights": [
      "3|1|1#zones,weights,through|0|",
@@ -2264,6 +2291,34 @@
    },
    {
     "fight": "duel-sengoku",
+    "fn": "timedParryAt",
+    "n": 0,
+    "step": 74,
+    "record": "duel-sengoku/7a0a53a26aa65b2e.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "punch": 1
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     4136779709,
+     3504944039
+    ],
+    "result": null,
+    "after": "d4ce6f4fdcc7bb94fcda0dde60c9abc800b7f1b48e8994dbd16cac891643684b",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
     "fn": "keepGuard",
     "n": 148,
     "step": 75,
@@ -2620,6 +2675,42 @@
     ],
     "result": "0.08941176470588236 3fb6e3b07d4a16e4",
     "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "timedParryAt",
+    "n": 1,
+    "step": 81,
+    "record": "duel-sengoku/c74dcc2b1916f3d6.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "punch": 1
+     },
+     {
+      "random": 0
+     },
+     {
+      "o": [
+       [
+        "held",
+        true
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     2681284778,
+     217883295
+    ],
+    "result": null,
+    "after": "f56c889787dfa3edc56cc530f7f6361e63020871c083e976ef3263d819476f4f",
     "inThink": true
    },
    {
@@ -4329,6 +4420,34 @@
    },
    {
     "fight": "duel-colosseum",
+    "fn": "timedParryAt",
+    "n": 0,
+    "step": 307,
+    "record": "duel-colosseum/e2ecec9c80f8e345.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "punch": 0
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     1695192565,
+     1063356895
+    ],
+    "result": null,
+    "after": "f73bf095deec5a842cebc4f1e04440a82d3f5a01e251edd8b78be040613498f5",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
     "fn": "harmThrough",
     "n": 612,
     "step": 332,
@@ -4788,6 +4907,42 @@
    },
    {
     "fight": "duel-field",
+    "fn": "timedParryAt",
+    "n": 1,
+    "step": 196,
+    "record": "duel-field/6a4109f8cbd0d680.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "punch": 0
+     },
+     {
+      "random": 0
+     },
+     {
+      "o": [
+       [
+        "held",
+        true
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     1458825735,
+     3290391548
+    ],
+    "result": null,
+    "after": "0c5ea89d7ddb730aad630463ad2e845acd5e7aedf8026f9e16fd2f299dba141c",
+    "inThink": true
+   },
+   {
+    "fight": "duel-field",
     "fn": "waitsOut",
     "n": 229,
     "step": 267,
@@ -4884,6 +5039,34 @@
    },
    {
     "fight": "duel-field",
+    "fn": "timedParryAt",
+    "n": 3,
+    "step": 482,
+    "record": "duel-field/1232ba85f03a35ba.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "punch": 1
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     2590369178,
+     1958533508
+    ],
+    "result": "8.173787255900965 402058faa4a91cca",
+    "after": "017f974227f4a310b921cc638d6e8bc5e520284de704055c8569a859346aea6c",
+    "inThink": true
+   },
+   {
+    "fight": "duel-field",
     "fn": "keepHalfSword",
     "n": 1102,
     "step": 552,
@@ -4932,6 +5115,34 @@
     ],
     "result": null,
     "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-field",
+    "fn": "timedParryAt",
+    "n": 4,
+    "step": 578,
+    "record": "duel-field/d99d13279c5d4ae6.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "punch": 0
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     920321756,
+     288486086
+    ],
+    "result": "9.770805361019061 40238aa700125112",
+    "after": "cc512928cf0309d8484c161f23d336a1b041d54f34b8af548600a1a5f752e72c",
     "inThink": true
    },
    {
@@ -5868,6 +6079,34 @@
    },
    {
     "fight": "2v2",
+    "fn": "timedParryAt",
+    "n": 0,
+    "step": 276,
+    "record": "2v2/060be97386410793.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 3
+     },
+     {
+      "punch": 1
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     393639580,
+     393639580
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
     "fn": "chooseFocus",
     "n": 1209,
     "step": 303,
@@ -6321,6 +6560,34 @@
    },
    {
     "fight": "sarhu60",
+    "fn": "timedParryAt",
+    "n": 0,
+    "step": 135,
+    "record": "sarhu60/40f58ab6cad9d78a.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 31
+     },
+     {
+      "punch": 23
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     2570971069,
+     107569586
+    ],
+    "result": null,
+    "after": "9b4a18ab3cdf6fe063a963ee75b0fed5e7bd92fe8fbf11d855c35c814f811801",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
     "fn": "harmThrough",
     "n": 12,
     "step": 239,
@@ -6479,6 +6746,34 @@
      "f": 38
     },
     "after": "c5712f4476cd11f4b37e898d91bc9ac9cc5546e158c88e9b8f3698be1caa0d78",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "timedParryAt",
+    "n": 1,
+    "step": 578,
+    "record": "sarhu60/2a77a1e98ff39a12.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 23
+     },
+     {
+      "punch": 54
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     1801847293,
+     1170011623
+    ],
+    "result": "10.023362170700848 40240bf6205e3f57",
+    "after": "1f3391ccb853e157ab2c2ecfb4da61346ec742278e9da131f707cf8e32785186",
     "inThink": true
    },
    {

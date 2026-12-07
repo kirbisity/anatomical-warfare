@@ -32,7 +32,7 @@ namespace Hacs.Sim.AI
         private static bool BladeLongPoint(World world, Fighter striker, Punch punch) => throw new NotPortedException("physics.js:1346 longPoint (A2)");
 
         /// <summary>physics.js:1252 guardReading(fighter) (A2): how well he reads blows to guard them, or null (undefined) for an untrained man.</summary>
-        private static double? BladeGuardReading(World world, Fighter fighter) => throw new NotPortedException("physics.js:1252 guardReading (A2)");
+        private static double? BladeGuardReading(Tables t, Fighter fighter) => throw new NotPortedException("physics.js:1252 guardReading (A2)");
 
         /// <summary>physics.js:2835 nearestOpponent(world, fighter) (A2): the nearest man of the other side still in the fight.</summary>
         private static Fighter BladeNearestOpponent(World world, Fighter fighter) => throw new NotPortedException("physics.js:2835 nearestOpponent (A2)");
