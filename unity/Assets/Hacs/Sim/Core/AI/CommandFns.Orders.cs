@@ -229,7 +229,9 @@ namespace Hacs.Sim.AI
                 double apart = CommandApart(CommandAt(fighter), CommandAt(opponent));
                 if (opponent.State != "up" || apart < Wounding.ReachOf(fighter) + Wounding.ReachOf(opponent) + spec.Charge.RunFrom) return "fight";
                 fighter.GoTo = null;
+                fighter.JsSet("goTo");
                 fighter.Move = 1;
+                fighter.JsSet("move");
                 fighter.Running = true;
                 fighter.JsSet("running");
                 fighter.Strafe = 0;

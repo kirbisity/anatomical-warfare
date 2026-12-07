@@ -57,9 +57,13 @@ namespace Hacs.Sim.AI
         {
             Horse horse = fighter.Mount;
             horse.GoalAt = world.Time;
+            horse.JsSet("goalAt");
             fighter.GoTo = null;
+            fighter.JsSet("goTo");
             fighter.Move = 0;
+            fighter.JsSet("move");
             fighter.Strafe = 0;
+            fighter.JsSet("strafe");
             double dx = at[0] - horse.At[0];
             double dz = at[1] - horse.At[1];
             double apart = JsMath.Hypot(dx, dz);
@@ -69,9 +73,11 @@ namespace Hacs.Sim.AI
                 double off = heading - horse.Yaw;
                 off = JsMath.Atan2(JsMath.Sin(off), JsMath.Cos(off));
                 horse.Goal = new Goal { Heading = heading, Speed = System.Math.Abs(off) > 0.4 ? Js.Min(1, horse.Paces?.Walk ?? 1) : 0 };
+                horse.JsSet("goal");
                 return;
             }
             horse.Goal = new Goal { Heading = DocHeading(dx, dz), Speed = Js.Min(speed, Js.Max(horse.Paces?.Walk ?? 1.5, apart * 0.8)) };
+            horse.JsSet("goal");
         }
 
         /// <summary>How far the nearest foe standing (not grey, not fled) is from him (m), Infinity with none.</summary>

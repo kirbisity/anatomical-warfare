@@ -169,9 +169,13 @@ namespace Hacs.Sim.AI
         {
             Horse horse = fighter.Mount;
             horse.GoalAt = now;
+            horse.JsSet("goalAt");
             horse.Goal = new Goal { Heading = horse.Yaw, Speed = 0 };
+            horse.JsSet("goal");
             fighter.GoTo = null;
+            fighter.JsSet("goTo");
             fighter.Move = 0;
+            fighter.JsSet("move");
         }
     }
 }
