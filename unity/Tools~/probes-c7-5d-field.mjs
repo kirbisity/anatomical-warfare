@@ -14,6 +14,7 @@
 // - scenario-qiJiguang step 20: Mire on ditches (the smother clock runs; nobody sinks), and Ladders and Brushes on a level
 //   with wolf-brushes: no world loads with siegeLadders (no level makes them) or brushTouches (no brush touches a blade in
 //   300 steps of any level), so both guards (physics.js:5231, :5233) are false and the phases leave the world as it was.
+// - B8's mech-ladder and mech-brush (probe/mechanisms.mjs, stepdump's `mech-<key>`): Ladders and Brushes at work (FIGHTS, below).
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -34,6 +35,11 @@ const FIGHTS = [
     steps: [20],
     only: ['before:step:mire', 'after:step:mire', 'before:step:ladders', 'after:step:ladders', 'before:step:brushes', 'after:step:brushes'],
   },
+  // B8 (probe/mechanisms.mjs): the phases at work (each record's after differs from its before). mech-ladder: Mire on the wall's works, and
+  // Ladders with the ladder being raised by the two men at its foot (300), stood (643), a man put onto it (688). mech-brush: a swordsman's
+  // blade caught in the wolf-brush and held (40), then wrenched free (90).
+  { fight: 'mech-ladder', steps: [300, 643, 688], only: ['before:step:mire', 'after:step:mire', 'before:step:ladders', 'after:step:ladders'] },
+  { fight: 'mech-brush', steps: [40, 90], only: ['before:step:brushes', 'after:step:brushes'] },
 ];
 
 /** Every record stepdump wrote for one fight: { 'step8/004-before-mire.json': Buffer }. */

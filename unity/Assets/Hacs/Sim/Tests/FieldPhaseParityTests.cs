@@ -104,6 +104,16 @@ namespace Hacs.Sim.Tests
         [TestCase("scenario-qiJiguang", "step20", StepPhase.Mire, "mire")]
         [TestCase("scenario-qiJiguang", "step20", StepPhase.Ladders, "ladders")]
         [TestCase("scenario-qiJiguang", "step20", StepPhase.Brushes, "brushes")]
+        // B8 (Tools~/probe/mechanisms.mjs): the wall's ladder being raised (step 300), stood (643) and boarded (688); a blade caught in the
+        // wolf-brush and held (40), and wrenched free (90).
+        [TestCase("mech-ladder", "step300", StepPhase.Mire, "mire")]
+        [TestCase("mech-ladder", "step300", StepPhase.Ladders, "ladders")]
+        [TestCase("mech-ladder", "step643", StepPhase.Mire, "mire")]
+        [TestCase("mech-ladder", "step643", StepPhase.Ladders, "ladders")]
+        [TestCase("mech-ladder", "step688", StepPhase.Mire, "mire")]
+        [TestCase("mech-ladder", "step688", StepPhase.Ladders, "ladders")]
+        [TestCase("mech-brush", "step40", StepPhase.Brushes, "brushes")]
+        [TestCase("mech-brush", "step90", StepPhase.Brushes, "brushes")]
         public void ThePhaseIsTheJs(string fight, string step, StepPhase phase, string name)
         {
             string before = Record(fight, step, "before-" + name);
@@ -189,5 +199,14 @@ namespace Hacs.Sim.Tests
         [TestCase("scenario-qiJiguang", "step20")]
         public void TheMireRecordsAreAPhaseAtWork(string fight, string step) =>
             Assert.That(new SnapshotDiff { Relative = 0 }.Compare(SnapshotDoc.Parse(Record(fight, step, "before-mire")), SnapshotDoc.Parse(Record(fight, step, "after-mire")), 1), Is.Not.Empty);
+
+        /// <summary>B8's Ladders and Brushes records do work too: the raise under way, the ladder stood, a man put onto it; a blade held, then freed.</summary>
+        [TestCase("mech-ladder", "step300", "ladders")]
+        [TestCase("mech-ladder", "step643", "ladders")]
+        [TestCase("mech-ladder", "step688", "ladders")]
+        [TestCase("mech-brush", "step40", "brushes")]
+        [TestCase("mech-brush", "step90", "brushes")]
+        public void TheMechanismRecordsAreAPhaseAtWork(string fight, string step, string name) =>
+            Assert.That(new SnapshotDiff { Relative = 0 }.Compare(SnapshotDoc.Parse(Record(fight, step, "before-" + name)), SnapshotDoc.Parse(Record(fight, step, "after-" + name)), 1), Is.Not.Empty);
     }
 }
