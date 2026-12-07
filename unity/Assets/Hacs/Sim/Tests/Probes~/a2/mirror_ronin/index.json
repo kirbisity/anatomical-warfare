@@ -1,0 +1,60 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-a2.mjs: mirror:ronin",
+ "tables": {
+  "calls": [
+   {
+    "name": "offBladeIntent",
+    "sig": "-|false",
+    "step": 1,
+    "before": "d10dae59880ab3012f856f8e2429889155dce0f8594236a826b6d1a7a97fa1ab",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[0]"
+     },
+     {
+      "p": "fighters[0].intent"
+     },
+     {
+      "p": "fighters[0].offWeapon"
+     },
+     null,
+     false
+    ],
+    "swap": {
+     "who": 1,
+     "at": 2,
+     "had": true,
+     "bank": {
+      "u": 0
+     }
+    },
+    "result": {
+     "u": 0
+    },
+    "after": "c2a56c7044e295b5e3b439670bc9bb64adba33812bdff296fa9bf84f5f5ee724",
+    "nafter": "6e47c02e1243b9e52176cb8cfaa17d6ac0fa6adbe6227144d22e7f7f10bcb7e2"
+   },
+   {
+    "name": "regrip",
+    "sig": "ronin",
+    "step": 226,
+    "before": "5c2bf9964f380d6ad662d034aed7591750a1540c0874478abf05c39268d9ad4c",
+    "args": [
+     {
+      "p": "fighters[1]"
+     },
+     "ronin"
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "c7a4cadafc06ec1f3646518ebb51e048ae25e1ca56e945a9b4d1ffcf792b9232",
+    "nafter": "b96945d7125652af2ce90dcf60d55b8014fb8003b5db5c4ce3650bcc662fb8d0"
+   }
+  ]
+ }
+}

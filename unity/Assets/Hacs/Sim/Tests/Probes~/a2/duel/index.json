@@ -1,0 +1,468 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-a2.mjs: duel",
+ "tables": {
+  "calls": [
+   {
+    "name": "fitToSaddle",
+    "sig": "hhybrid|false|false",
+    "step": 1,
+    "before": "e49fa5943d33b5aea8e1c6dd74a032c751735438f13b61755363e6243839fdc6",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[0]"
+     }
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "e49fa5943d33b5aea8e1c6dd74a032c751735438f13b61755363e6243839fdc6",
+    "nafter": "11f52a1656393d9a045c43817b24d85b096b00ec70e38ce8a3cfe0cd2c99f261"
+   },
+   {
+    "name": "coverArms",
+    "sig": "undefined|false|",
+    "step": 1,
+    "before": "ae0636e4735f876323880822ff2d5426c3be16783d8af2e401887c3d2f22ce14",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[0]"
+     },
+     {
+      "p": "fighters[0].intent"
+     }
+    ],
+    "swap": {
+     "who": 1,
+     "at": 2,
+     "had": true,
+     "bank": {
+      "u": 0
+     }
+    },
+    "result": {
+     "u": 0
+    },
+    "after": "ae0636e4735f876323880822ff2d5426c3be16783d8af2e401887c3d2f22ce14",
+    "nafter": "e80ab31da3fcff2463a1413ee9c3c44132568140fe6c1b1ec83ecc6c1816be5f"
+   },
+   {
+    "name": "halfGripped",
+    "sig": "false|hhybrid|false|false",
+    "step": 1,
+    "before": "e49fa5943d33b5aea8e1c6dd74a032c751735438f13b61755363e6243839fdc6",
+    "args": [
+     {
+      "p": "fighters[0]"
+     },
+     {
+      "p": "fighters[0].weapon"
+     }
+    ],
+    "result": false,
+    "after": "e49fa5943d33b5aea8e1c6dd74a032c751735438f13b61755363e6243839fdc6",
+    "nafter": "11f52a1656393d9a045c43817b24d85b096b00ec70e38ce8a3cfe0cd2c99f261"
+   },
+   {
+    "name": "weaponIntent",
+    "sig": "||hhybrid||-|||||||||",
+    "step": 1,
+    "before": "ae0636e4735f876323880822ff2d5426c3be16783d8af2e401887c3d2f22ce14",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[0]"
+     },
+     {
+      "p": "fighters[0].intent"
+     }
+    ],
+    "swap": {
+     "who": 1,
+     "at": 2,
+     "had": true,
+     "bank": {
+      "u": 0
+     }
+    },
+    "result": {
+     "u": 0
+    },
+    "after": "1f4b0c42312fe0a9f5fa3345af45fbe994f1ff31e473ae89d5088d6a29ff1557",
+    "nafter": "04a120b008f1a2304c4fe694e624cfbc9f58168f48593f2b706becbe3170ba87"
+   },
+   {
+    "name": "pairedGun",
+    "sig": "false|up|false",
+    "step": 1,
+    "before": "1f4b0c42312fe0a9f5fa3345af45fbe994f1ff31e473ae89d5088d6a29ff1557",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[0]"
+     },
+     {
+      "p": "fighters[0].intent"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "swap": {
+     "who": 1,
+     "at": 2,
+     "had": true,
+     "bank": {
+      "u": 0
+     }
+    },
+    "result": {
+     "u": 0
+    },
+    "after": "1f4b0c42312fe0a9f5fa3345af45fbe994f1ff31e473ae89d5088d6a29ff1557",
+    "nafter": "04a120b008f1a2304c4fe694e624cfbc9f58168f48593f2b706becbe3170ba87"
+   },
+   {
+    "name": "fitToSaddle",
+    "sig": "htwo|false|false",
+    "step": 1,
+    "before": "ba928318c872b34420d28eaabc9533d34fb17cb369daa4ffecc7541ccdd14e5d",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[1]"
+     }
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "ba928318c872b34420d28eaabc9533d34fb17cb369daa4ffecc7541ccdd14e5d",
+    "nafter": "b99ec886aa57c258a0b36672c8ff17bcd7320bfb11f8923297eb2f6955bee356"
+   },
+   {
+    "name": "halfGripped",
+    "sig": "false|htwo|false|false",
+    "step": 1,
+    "before": "ba928318c872b34420d28eaabc9533d34fb17cb369daa4ffecc7541ccdd14e5d",
+    "args": [
+     {
+      "p": "fighters[1]"
+     },
+     {
+      "p": "fighters[1].weapon"
+     }
+    ],
+    "result": false,
+    "after": "ba928318c872b34420d28eaabc9533d34fb17cb369daa4ffecc7541ccdd14e5d",
+    "nafter": "b99ec886aa57c258a0b36672c8ff17bcd7320bfb11f8923297eb2f6955bee356"
+   },
+   {
+    "name": "weaponIntent",
+    "sig": "||htwo||-|||||||||",
+    "step": 1,
+    "before": "fd6930852b094ed944eb111773bc2ea1e38ed0444daf422211044de55f17b821",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[1]"
+     },
+     {
+      "p": "fighters[1].intent"
+     }
+    ],
+    "swap": {
+     "who": 1,
+     "at": 2,
+     "had": true,
+     "bank": {
+      "u": 0
+     }
+    },
+    "result": {
+     "u": 0
+    },
+    "after": "3b58bed2ed17edb5f77cd4baa46c0e7ee9af3d50202790ae97d88412ea018865",
+    "nafter": "9cb994bb8e230ba2b7e91910d98ff485d943389d963a192757909479622dbd64"
+   },
+   {
+    "name": "inRiderArc",
+    "sig": "false|dflt",
+    "step": 38,
+    "before": "1679fb9020dfefe8f208caeb26b359249df5f5a2143019657492e73fa6815057",
+    "args": [
+     {
+      "p": "fighters[1]"
+     },
+     [
+      "-1.1832667344664156 bff2eea9196fa5c5",
+      "0.8516282083875264 3feb4089ccec0416",
+      "-0.017041878633972277 bf91736d1d94ccb1"
+     ]
+    ],
+    "result": true,
+    "after": "1679fb9020dfefe8f208caeb26b359249df5f5a2143019657492e73fa6815057",
+    "nafter": "7803b606bce08ea8633c936204a59e79556ebac68415d16c2009f3d723334ba5"
+   },
+   {
+    "name": "coverArms",
+    "sig": "undefined|true|",
+    "step": 39,
+    "before": "5330fde175a48a81e7dd35cdad7ba3867e3b33e242652f0456ca4f1961d50080",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[0]"
+     },
+     {
+      "p": "fighters[0].intent"
+     }
+    ],
+    "swap": {
+     "who": 1,
+     "at": 2,
+     "had": true,
+     "bank": {
+      "u": 0
+     }
+    },
+    "result": {
+     "u": 0
+    },
+    "after": "5330fde175a48a81e7dd35cdad7ba3867e3b33e242652f0456ca4f1961d50080",
+    "nafter": "16db7b35ecf9023bdca1b8fd87411f0af8a298b4dcbb803ccb6cdbe7e776d337"
+   },
+   {
+    "name": "strokeTargets",
+    "sig": "false|blade/thrust/wind|false|false",
+    "step": 39,
+    "before": "3e51e015def873a410806f97611c78be372ad13255db54ca518674dc7fe59208",
+    "args": [
+     {
+      "p": "fighters[0]"
+     },
+     {
+      "p": "fighters[0].weapon"
+     },
+     {
+      "p": "fighters[0].punch"
+     }
+    ],
+    "result": {
+     "o": {
+      "hand": [
+       "0.17622000000000002 3fc68e60807357e7",
+       "1.092564 3ff17b24638c9753",
+       "-0.140976 bfc20b8066c2acb8"
+      ],
+      "dir": [
+       "0.9919634608781076 3fefbe2a27e98ce2",
+       "0.12614530727720913 3fc0258788a6557e",
+       "-0.009790492054317168 bf840d09997af64d"
+      ]
+     }
+    },
+    "after": "3e51e015def873a410806f97611c78be372ad13255db54ca518674dc7fe59208",
+    "nafter": "4de33ce4b6b092297cbf0982c969d117690b7e8f047b5cedccc18099ed73daec"
+   },
+   {
+    "name": "heldOut",
+    "sig": "blade/thrust/wind|false|false|false",
+    "step": 39,
+    "before": "3607f6b93d51772720c6d85161b8505aec0ea48daecf1998cb54d3f2333af54c",
+    "args": [
+     {
+      "p": "fighters[0]"
+     },
+     {
+      "p": "fighters[0].weapon"
+     },
+     {
+      "p": "fighters[0].intent"
+     },
+     {
+      "style": "longsword"
+     },
+     {
+      "p": "fighters[0].punch"
+     },
+     false
+    ],
+    "swap": {
+     "who": 0,
+     "at": 2,
+     "had": true,
+     "bank": {
+      "u": 0
+     }
+    },
+    "result": {
+     "u": 0
+    },
+    "after": "3607f6b93d51772720c6d85161b8505aec0ea48daecf1998cb54d3f2333af54c",
+    "nafter": "3e46840bc719784329016d0f5fc413fb3299ba9dd1d5cc53015e453da3739267"
+   },
+   {
+    "name": "weaponIntent",
+    "sig": "||hhybrid||blade/thrust/wind|||||||||",
+    "step": 39,
+    "before": "5330fde175a48a81e7dd35cdad7ba3867e3b33e242652f0456ca4f1961d50080",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[0]"
+     },
+     {
+      "p": "fighters[0].intent"
+     }
+    ],
+    "swap": {
+     "who": 1,
+     "at": 2,
+     "had": true,
+     "bank": {
+      "u": 0
+     }
+    },
+    "result": {
+     "u": 0
+    },
+    "after": "10e6f9959d535f635140ffb40d79c49e10c437c5fed3b3d526a39ce5b7b664b3",
+    "nafter": "9af8756725da94c527a0d532d1a20317632adb7dae23c45cdb9ec55ed2d4f2c4"
+   },
+   {
+    "name": "guardReading",
+    "sig": "false",
+    "step": 42,
+    "before": "7c529e5f8f1c9e96780b68080c82d61e29b3252be3407b65fa5ffa8e7d64d5fa",
+    "args": [
+     {
+      "p": "fighters[1]"
+     }
+    ],
+    "result": "0.5714285714285714 3fe2492492492492",
+    "after": "7c529e5f8f1c9e96780b68080c82d61e29b3252be3407b65fa5ffa8e7d64d5fa",
+    "nafter": "5ba5bc5fc0c6c986d5f5d89d4dab406766700a63c58e4ab821e06ad9a984cf0f"
+   },
+   {
+    "name": "longPoint",
+    "sig": "blade/thrust/wind",
+    "step": 42,
+    "before": "b4e93420ebdf7263a630907a5311892911fb46ad6800abb4fbc93b632fce5bc2",
+    "args": [
+     {
+      "p": "fighters[0]"
+     },
+     {
+      "p": "fighters[0].punch"
+     }
+    ],
+    "result": false,
+    "after": "b4e93420ebdf7263a630907a5311892911fb46ad6800abb4fbc93b632fce5bc2",
+    "nafter": "7e480d26f6bd88794b173d22ce8fc05572dde47e8f842ab2ddee36c782bddf01"
+   },
+   {
+    "name": "strokeTargets",
+    "sig": "false|blade/thrust/out|false|false",
+    "step": 44,
+    "before": "8a7e574e64b8c5524bf17b534d3e44194659fb5de9de68c9c4b3e9f7e5cc6de4",
+    "args": [
+     {
+      "p": "fighters[0]"
+     },
+     {
+      "p": "fighters[0].weapon"
+     },
+     {
+      "p": "fighters[0].punch"
+     }
+    ],
+    "result": {
+     "o": {
+      "hand": [
+       "0.17842896858414448 3fc6d6c2ac5d2c38",
+       "1.0926165274824082 3ff17b5b77c9b24b",
+       "-0.14109652355393557 bfc20f736d1f2945"
+      ],
+      "dir": [
+       "0.9975627333767431 3fefec08ae71f7a3",
+       "0.04321185137147513 3fa61fdd20e15495",
+       "-0.05478438535724096 bfac0cb2eee1b201"
+      ]
+     }
+    },
+    "after": "8a7e574e64b8c5524bf17b534d3e44194659fb5de9de68c9c4b3e9f7e5cc6de4",
+    "nafter": "f360203cde9a31d53f4bc9d6b709fb0614f1c79eb3a4815d7f2f20e5d8f95a33"
+   },
+   {
+    "name": "heldOut",
+    "sig": "blade/thrust/out|false|false|false",
+    "step": 44,
+    "before": "61252c66da919c20bc65d7d6c6b715646b1172eb0c68a98b293950fff43dfb17",
+    "args": [
+     {
+      "p": "fighters[0]"
+     },
+     {
+      "p": "fighters[0].weapon"
+     },
+     {
+      "p": "fighters[0].intent"
+     },
+     {
+      "style": "longsword"
+     },
+     {
+      "p": "fighters[0].punch"
+     },
+     false
+    ],
+    "swap": {
+     "who": 0,
+     "at": 2,
+     "had": true,
+     "bank": {
+      "u": 0
+     }
+    },
+    "result": {
+     "u": 0
+    },
+    "after": "61252c66da919c20bc65d7d6c6b715646b1172eb0c68a98b293950fff43dfb17",
+    "nafter": "300972485dde75b77d184b9524b431412dc1a9ec84ad02c385ce99dea3f6ff4a"
+   },
+   {
+    "name": "longPoint",
+    "sig": "blade/thrust/back",
+    "step": 73,
+    "before": "04724098bbef4ec3f8593d079cbf16cbbb414114b25b48e2d504f1b606ae4b58",
+    "args": [
+     {
+      "p": "fighters[1]"
+     },
+     {
+      "p": "fighters[0].seenPunch"
+     }
+    ],
+    "result": false,
+    "after": "04724098bbef4ec3f8593d079cbf16cbbb414114b25b48e2d504f1b606ae4b58",
+    "nafter": "faf2cbc10aa48cb4512b49c41df9558a926b4fb93f1c31c442ad35ef07f98faa"
+   }
+  ]
+ }
+}

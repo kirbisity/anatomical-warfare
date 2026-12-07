@@ -1,0 +1,165 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-a2.mjs: 2v2",
+ "tables": {
+  "calls": [
+   {
+    "name": "blowRead",
+    "sig": "false|false|thrust|false",
+    "step": 276,
+    "before": "db614d5780d856411d5a59f0e0e7fc975c606154b172a9c31c9014588a1535cd",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[3]"
+     },
+     {
+      "p": "fighters[1].punch"
+     },
+     [
+      "0.8808678011969256 3fec3011abc7afed",
+      "1.1083841617294736 3ff1bbf107e084f9",
+      "-2.118539604560315 c000f2c4e466f048"
+     ]
+    ],
+    "result": null,
+    "after": "db614d5780d856411d5a59f0e0e7fc975c606154b172a9c31c9014588a1535cd",
+    "nafter": "b6fa57d5dd8e1ae99c87f5045dc996f2e929b7eb050a4438a0c337bb650cdaa5"
+   },
+   {
+    "name": "blowComing",
+    "sig": "weaponBlock|blade/thrust/out",
+    "step": 276,
+    "before": "db614d5780d856411d5a59f0e0e7fc975c606154b172a9c31c9014588a1535cd",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[3]"
+     }
+    ],
+    "result": null,
+    "after": "db614d5780d856411d5a59f0e0e7fc975c606154b172a9c31c9014588a1535cd",
+    "nafter": "b6fa57d5dd8e1ae99c87f5045dc996f2e929b7eb050a4438a0c337bb650cdaa5"
+   },
+   {
+    "name": "interceptBlock",
+    "sig": "main|false",
+    "step": 276,
+    "before": "db614d5780d856411d5a59f0e0e7fc975c606154b172a9c31c9014588a1535cd",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[3]"
+     }
+    ],
+    "result": null,
+    "after": "db614d5780d856411d5a59f0e0e7fc975c606154b172a9c31c9014588a1535cd",
+    "nafter": "b6fa57d5dd8e1ae99c87f5045dc996f2e929b7eb050a4438a0c337bb650cdaa5"
+   },
+   {
+    "name": "blowComing",
+    "sig": "weaponBlock|-",
+    "step": 295,
+    "before": "ce815fddfcc6133427cc3bcaaf52a2d8e844667d5c36dd9dd789f86c29fa2f58",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[3]"
+     }
+    ],
+    "result": null,
+    "after": "ce815fddfcc6133427cc3bcaaf52a2d8e844667d5c36dd9dd789f86c29fa2f58",
+    "nafter": "b163a1937e85763f204cb4c74274fff332f2bba4a803a9d5ea15425abc45bd79"
+   },
+   {
+    "name": "releaseWeapon",
+    "sig": "dropped|main|blade",
+    "step": 302,
+    "before": "75dfe84e7307cc3cc665f91fae9b8609393e719311e883e82348505588b288ec",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[3]"
+     },
+     "dropped",
+     [
+      "0 0000000000000000",
+      "0 0000000000000000",
+      "0 0000000000000000"
+     ]
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "45bacc440c01387c7c6c36eba1589e33a6b446a8b62dd57c06e89c340c584053",
+    "nafter": "2d57083118d53b953001a82c38f65771579268e372d0646e7e56ca76aabdbc0f"
+   },
+   {
+    "name": "pairedGun",
+    "sig": "false|out|false",
+    "step": 302,
+    "before": "2d4cc58d38d4e45e732526db7c10b3ab595791144585cc0434a7acd68fb2afb3",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[3]"
+     },
+     {
+      "p": "fighters[3].intent"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "swap": {
+     "who": 1,
+     "at": 2,
+     "had": true,
+     "bank": {
+      "u": 0
+     }
+    },
+    "result": {
+     "u": 0
+    },
+    "after": "2d4cc58d38d4e45e732526db7c10b3ab595791144585cc0434a7acd68fb2afb3",
+    "nafter": "cb264f0ecc2ea57867bb38771efbcb4a8467394cb049a24788cab4504acfab24"
+   },
+   {
+    "name": "blowRead",
+    "sig": "false|false|swing|false",
+    "step": 596,
+    "before": "83c6b648ea66d9f57275ce0b12260fdd8033140c3bbce0ebddd2395b381230ae",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[0]"
+     },
+     {
+      "p": "fighters[2].punch"
+     },
+     [
+      "2.4093921915964867 4003466f69d1284c",
+      "1.5688423073147502 3ff919fa6427f7f2",
+      "1.3991818068373216 3ff6630c7658644b"
+     ]
+    ],
+    "result": null,
+    "after": "83c6b648ea66d9f57275ce0b12260fdd8033140c3bbce0ebddd2395b381230ae",
+    "nafter": "011eefe742d22c2abbe31f4576414e0be5200a9b99eb790d7cb5c69bfa675b80"
+   }
+  ]
+ }
+}

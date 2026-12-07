@@ -25,11 +25,14 @@ namespace Hacs.Sim.Tests
         private static string Dir => Path.Combine(SimFiles.Root, "Tests", "Probes~", "a2");
 
         /// <summary>
-        /// The functions whose record after the call holds a key set to undefined on an object the codec orders by its census (a SimEvent's
-        /// `off`, a Debris' `colour` and `wear`, a Paired's `target`): the codec cannot write it as the JS does (SnapshotCodec's KNOWN GAP,
-        /// findings/a2.md), so where the full record differs they are checked by `nafter`, the record with its null and undefined keys dropped.
+        /// The writers whose record after the call holds a `disarmed` event with `off: undefined` (releaseWeapon's `off: second || undefined`,
+        /// physics.js:694; goToGrips through it, :483). SimEvent has no key log, so SnapshotCodec.KindOrderRow writes it in the census' shortest
+        /// order holding its non-nullish keys (SnapshotCodec.cs:1385): shedStandard's `time,kind,fighter,weapon,point,effects` (SimEvent.Fields.g.cs
+        /// :78), not releaseWeapon's `...weapon,off:u,point...` (:76). That one key apart, the record is the JS's: checked by `nafter`, the
+        /// record with its null and undefined keys dropped (findings/a2.md). Every other function, pairedGun's `gun.target = undefined`
+        /// included, is equal by the full hash.
         /// </summary>
-        private static readonly string[] CodecGap = { "releaseWeapon", "pairedGun" };
+        private static readonly string[] CodecGap = { "releaseWeapon", "goToGrips" };
 
         private static string Sha256(string text)
         {
@@ -79,6 +82,12 @@ namespace Hacs.Sim.Tests
             return space > 0 && text.Length - space - 1 == 16 && text.IndexOf(' ', space + 1) < 0;
         }
 
+        /// <summary>While a call runs with a loose intent (call.swap): the fighter, and the intent the record holds in his (the argument's
+        /// `fighters[i].intent`), his own stand-in in its place.</summary>
+        private static Fighter s_swapped;
+
+        private static Intent s_loose;
+
         /// <summary>An object of the record by its path (probes-a2.mjs pathOf).</summary>
         private static object Resolve(World world, string path)
         {
@@ -94,7 +103,8 @@ namespace Hacs.Sim.Tests
                 case "offWeapon": return f.OffWeapon;
                 case "punch": return f.Punch;
                 case "punch.with": return f.Punch.With;
-                case "intent": return f.Intent;
+                case "seenPunch": return f.SeenPunch;
+                case "intent": return ReferenceEquals(f, s_swapped) ? s_loose : f.Intent;
                 case "defence": return f.Defence;
                 case "shield": return f.Shield;
                 case "paired": return f.Paired;
@@ -191,9 +201,18 @@ namespace Hacs.Sim.Tests
             switch (name)
             {
                 case "goToGrips": return Hands.GoToGrips(world, At<Fighter>(world, a, 1));
-                case "regrip": Hands.Regrip(world, At<Fighter>(world, a, 1), Text(world, a, 2)); return null;
+                case "regrip": Hands.Regrip(world, At<Fighter>(world, a, 0), Text(world, a, 1)); return null;
                 case "fitToSaddle": Hands.FitToSaddle(world, At<Fighter>(world, a, 1)); return null;
-                case "shareAgain": Hands.ShareAgain(T, At<Fighter>(world, a, 0), At<Weapon>(world, a, 1), (WeaponSpec)Arg(world, a[2]), (WeaponSpec)Arg(world, a[3])); return null;
+                case "shareAgain":
+                {
+                    // (`to` by value: fitToSaddle's `{ ...spec, hands: 'one' }` (physics.js:585), made from `from` with its hands.)
+                    var from = (WeaponSpec)Arg(world, a[2]);
+                    DataNode to = a[3];
+                    WeaponSpec made = to.IsObject && to.Has("o") ? WeaponSpec.JsWith(from, ("hands", to["o"]["hands"].Text())) : (WeaponSpec)Arg(world, to);
+                    if (to.IsObject && to.Has("o")) Assert.That(to["o"]["label"].Text(), Is.EqualTo(from.Label), "shareAgain: `to` is not `from` with its hands");
+                    Hands.ShareAgain(T, At<Fighter>(world, a, 0), At<Weapon>(world, a, 1), from, made);
+                    return null;
+                }
                 case "changeHands": Hands.ChangeHands(world, At<Fighter>(world, a, 1)); return null;
                 case "releaseWeapon":
                     if (a.Count > 4) Hands.ReleaseWeapon(world, At<Fighter>(world, a, 1), Text(world, a, 2), (double[])Arg(world, a[3]), At<Weapon>(world, a, 4));
@@ -209,7 +228,9 @@ namespace Hacs.Sim.Tests
                 case "sidearmKindOf": return Hands.SidearmKindOf(T, At<Fighter>(world, a, 0));
                 case "sidearmSwapReady": return Hands.SidearmSwapReady(T, At<Fighter>(world, a, 0));
                 case "swapSidearm": return Hands.SwapSidearm(world, At<Fighter>(world, a, 1));
-                case "startPickup": return Hands.StartPickup(world, At<Fighter>(world, a, 1), At<Debris>(world, a, 2), Flag(a, 3));
+                case "startPickup":
+                    // (Its options `{ swap }` by value, or none.)
+                    return Hands.StartPickup(world, At<Fighter>(world, a, 1), At<Debris>(world, a, 2), a.Count > 3 && a[3].IsObject && a[3].Has("o") && a[3]["o"].Has("swap") && a[3]["o"]["swap"].IsBool && a[3]["o"]["swap"].Bool());
                 case "putAway": Hands.PutAway(world, At<Fighter>(world, a, 1)); return null;
                 case "blowComing": return WeaponIntentFns.BlowComing(world, At<Fighter>(world, a, 1));
                 case "guardReading": return WeaponIntentFns.GuardReading(T, At<Fighter>(world, a, 0));
@@ -266,52 +287,61 @@ namespace Hacs.Sim.Tests
 
         private int _doubles;
 
+        /// <summary>A call whose result or world after it is not the JS's (kept, and the next call runs: the test fails at the end).</summary>
+        private sealed class Mismatch : Exception
+        {
+            public Mismatch(string message) : base(message) { }
+        }
+
+        private static void Ok(bool holds, string where)
+        {
+            if (!holds) throw new Mismatch(where);
+        }
+
+        private static void Eq<TV>(TV actual, TV want, string where)
+        {
+            if (!EqualityComparer<TV>.Default.Equals(actual, want)) throw new Mismatch(where + ": " + actual + " vs " + want);
+        }
+
         private void Number(double actual, DataNode want, string where)
         {
             _doubles++;
-            Assert.That(SimFiles.Canonical(actual), Is.EqualTo(SimFiles.Bits(want)), where + ": " + Js.ToFixed(actual, 17) + " vs " + want.Text());
+            Eq(SimFiles.Canonical(actual), SimFiles.Bits(want), where + ": " + Js.ToFixed(actual, 17) + " vs " + want.Text());
         }
 
         private void Numbers(double[] actual, DataNode want, string where)
         {
-            Assert.That(actual, Is.Not.Null, where + ": null vs an array");
-            Assert.That(actual.Length, Is.EqualTo(want.Count), where + ": length");
+            Ok(actual != null, where + ": null vs an array");
+            Eq(actual.Length, want.Count, where + ": length");
             for (int i = 0; i < actual.Length; i++) Number(actual[i], want[i], where + "[" + i + "]");
         }
 
-        private static string PathOf(World world, object x)
-        {
-            for (int i = 0; i < world.Fighters.Count; i++)
-            {
-                Fighter f = world.Fighters[i];
-                if (ReferenceEquals(x, f)) return "fighters[" + i + "]";
-                if (x != null && ReferenceEquals(x, f.Punch)) return "fighters[" + i + "].punch";
-            }
-            for (int k = 0; k < world.Debris.Count; k++) if (ReferenceEquals(x, world.Debris[k])) return "debris[" + k + "]";
-            return null;
-        }
+        /// <summary>The world's object the JS returned (by its path: the first of the recorder's names for it, so one object held at two
+        /// places, a punch that is one man's `punch` and another's `seenPunch`, is the same object here).</summary>
+        private static void Same(World world, object actual, DataNode want, string where) =>
+            Ok(ReferenceEquals(actual, Resolve(world, want["p"].Text())), where + ": not the world's " + want["p"].Text());
 
         private void Result(World world, object actual, DataNode want, string where)
         {
             if (want.IsNull || IsUndefined(want))
             {
-                Assert.That(actual, Is.Null, where + ": not null/undefined");
+                Ok(actual == null, where + ": not null/undefined");
                 return;
             }
             switch (actual)
             {
-                case null: Assert.Fail(where + ": null vs " + (want.IsString ? want.Text() : "a value")); return;
-                case bool b: Assert.That(b, Is.EqualTo(want.Bool()), where); return;
+                case null: throw new Mismatch(where + ": null vs " + (want.IsString ? want.Text() : "a value"));
+                case bool b: Eq(b, want.Bool(), where); return;
                 case double d: Number(d, want, where); return;
-                case string s: Assert.That(s, Is.EqualTo(want.Text()), where); return;
+                case string s: Eq(s, want.Text(), where); return;
                 case double[] v: Numbers(v, want, where); return;
                 case HandDir hd:
                     Numbers(hd.Hand, want["o"]["hand"], where + ".hand");
                     Numbers(hd.Dir, want["o"]["dir"], where + ".dir");
                     return;
                 case ComingBlow blow:
-                    Assert.That(PathOf(world, blow.Attacker), Is.EqualTo(want["o"]["attacker"]["p"].Text()), where + ".attacker");
-                    Assert.That(PathOf(world, blow.Punch), Is.EqualTo(want["o"]["punch"]["p"].Text()), where + ".punch");
+                    Same(world, blow.Attacker, want["o"]["attacker"], where + ".attacker");
+                    Same(world, blow.Punch, want["o"]["punch"], where + ".punch");
                     Numbers(blow.Threat, want["o"]["threat"], where + ".threat");
                     Numbers(blow.Mine, want["o"]["mine"], where + ".mine");
                     return;
@@ -331,21 +361,21 @@ namespace Hacs.Sim.Tests
                     {
                         double? value = StanceValue(stance, StanceKeys[k]);
                         if (o.Has(StanceKeys[k])) Number(value ?? double.NaN, o[StanceKeys[k]], where + "." + StanceKeys[k]);
-                        else Assert.That(value.HasValue && k >= 5, Is.False, where + "." + StanceKeys[k] + ": a key the JS has not");
+                        else Ok(!(value.HasValue && k >= 5), where + "." + StanceKeys[k] + ": a key the JS has not");
                     }
-                    Assert.That(stance.Lunge != null, Is.EqualTo(o.Has("lunge")), where + ".lunge");
-                    Assert.That(stance.Guard != null, Is.EqualTo(o.Has("guard")), where + ".guard");
+                    Eq(stance.Lunge != null, o.Has("lunge"), where + ".lunge");
+                    Eq(stance.Guard != null, o.Has("guard"), where + ".guard");
                     return;
                 }
                 case MoveSpec move:
                     if (want.Has("move"))
                     {
-                        Assert.That(ReferenceEquals(move, T.Moves.All[want["move"].Text()]), Is.True, where + ": not the move itself");
+                        Ok(ReferenceEquals(move, T.Moves.All[want["move"].Text()]), where + ": not the move itself");
                         return;
                     }
                     if (want.Has("p"))
                     {
-                        Assert.That(ReferenceEquals(move, Resolve(world, want["p"].Text())), Is.True, where + ": not the move itself");
+                        Ok(ReferenceEquals(move, Resolve(world, want["p"].Text())), where + ": not the move itself");
                         return;
                     }
                     Numbers(move.From.Hand, want["o"]["from"]["o"]["hand"], where + ".from.hand");
@@ -354,15 +384,15 @@ namespace Hacs.Sim.Tests
                 case Keep keep:
                 {
                     DataNode o = want["o"];
-                    Assert.That(keep.Style, Is.EqualTo(o["style"].Text()), where + ".style");
-                    Assert.That(keep.Weapon?.Kind, Is.EqualTo(o["weapon"].IsNull ? null : o["weapon"].Has("p") ? ((Weapon)Resolve(world, o["weapon"]["p"].Text())).Kind : o["weapon"]["o"]["kind"].Text()), where + ".weapon");
+                    Eq(keep.Style, o["style"].Text(), where + ".style");
+                    Eq(keep.Weapon?.Kind, o["weapon"].IsNull ? null : o["weapon"].Has("p") ? ((Weapon)Resolve(world, o["weapon"]["p"].Text())).Kind : o["weapon"]["o"]["kind"].Text(), where + ".weapon");
                     return;
                 }
                 case Fighter _:
                 case Debris _:
-                    Assert.That(PathOf(world, actual), Is.EqualTo(want["p"].Text()), where);
+                    Same(world, actual, want, where);
                     return;
-                default: Assert.Fail(where + ": no check for a " + actual.GetType().Name); return;
+                default: throw new Mismatch(where + ": no check for a " + actual.GetType().Name);
             }
         }
 
@@ -380,6 +410,7 @@ namespace Hacs.Sim.Tests
             var inconclusive = new Dictionary<string, string>();
             var notPorted = new List<string>();
             var gapped = new HashSet<string>();
+            var failures = new List<string>();
             int calls = 0;
             int conclusive = 0;
             int nullish = 0;
@@ -419,8 +450,10 @@ namespace Hacs.Sim.Tests
                         if (row.Has("swap"))
                         {
                             DataNode swap = row["swap"];
-                            swapped = (Fighter)Arg(world, row["args"][1]);
+                            swapped = (Fighter)Arg(world, row["args"][(int)swap["who"].Number()]);
                             loose = swapped.Intent;
+                            s_swapped = swapped;
+                            s_loose = loose;
                             swapped.Intent = swap["had"].Bool() ? new Intent { Bank = IsUndefined(swap["bank"]) || swap["bank"].IsNull ? (double?)null : SimFiles.Double(swap["bank"]) } : null;
                         }
                         try
@@ -430,6 +463,8 @@ namespace Hacs.Sim.Tests
                         finally
                         {
                             if (swapped != null) swapped.Intent = loose;
+                            s_swapped = null;
+                            s_loose = null;
                         }
                     }
                     catch (NotPortedException e)
@@ -441,19 +476,29 @@ namespace Hacs.Sim.Tests
                         }
                         continue;
                     }
-                    Result(world, result, row["result"], where + " result");
-                    string after = codec.SaveProbe(world, Lifetime.Step).ToJson();
-                    if (Sha256(after) != row["after"].Text() && Array.IndexOf(CodecGap, name) >= 0)
+                    // (Every call is checked: a mismatch is kept and the next call runs, so one run lists them all; the test fails at the end.)
+                    try
                     {
-                        Assert.That(Sha256(WithoutNullish(after)), Is.EqualTo(row["nafter"].Text()), where + ": the world after it is not the JS's (its nullish keys aside)");
-                        gapped.Add(name);
-                        nullish++;
-                    }
-                    else
-                    {
+                        Result(world, result, row["result"], where + " result");
+                        string after = codec.SaveProbe(world, Lifetime.Step).ToJson();
                         string dump = Environment.GetEnvironmentVariable("HACS_A2_DUMP");
-                        if (!string.IsNullOrEmpty(dump) && Sha256(after) != row["after"].Text()) File.WriteAllText(dump, after);
-                        Assert.That(Sha256(after), Is.EqualTo(row["after"].Text()), where + ": the world after it is not the JS's");
+                        if (!string.IsNullOrEmpty(dump) && Sha256(after) != row["after"].Text())
+                        {
+                            Directory.CreateDirectory(dump);
+                            File.WriteAllText(Path.Combine(dump, fight + "-" + i + "-" + name + ".json"), after);
+                        }
+                        if (Sha256(after) != row["after"].Text() && Array.IndexOf(CodecGap, name) >= 0)
+                        {
+                            Eq(Sha256(WithoutNullish(after)), row["nafter"].Text(), where + ": the world after it is not the JS's (its nullish keys aside)");
+                            gapped.Add(name);
+                            nullish++;
+                        }
+                        else Eq(Sha256(after), row["after"].Text(), where + ": the world after it is not the JS's");
+                    }
+                    catch (Mismatch e)
+                    {
+                        failures.Add(e.Message);
+                        continue;
                     }
                     if (!exact.ContainsKey(name)) order.Add(name);
                     exact[name] = (exact.TryGetValue(name, out int n) ? n : 0) + 1;
@@ -467,6 +512,8 @@ namespace Hacs.Sim.Tests
             report.Append("; inconclusive (first reason):");
             for (int k = 0; k < notPorted.Count; k++) report.Append(" " + notPorted[k] + " [" + inconclusive[notPorted[k]] + "]");
             TestContext.WriteLine(report.ToString());
+            for (int k = 0; k < failures.Count; k++) TestContext.WriteLine("a2 MISMATCH " + failures[k]);
+            Assert.That(failures, Is.Empty, failures.Count + " calls differ from the JS");
             Assert.That(conclusive, Is.GreaterThan(0), "no call was conclusive");
         }
     }

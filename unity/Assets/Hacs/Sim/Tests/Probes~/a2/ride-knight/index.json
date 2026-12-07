@@ -1,0 +1,393 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-a2.mjs: ride-knight",
+ "tables": {
+  "calls": [
+   {
+    "name": "blendStance",
+    "sig": "blade,crouch,width,lean,guardHeight|blade,crouch,width,lean,guardHeight,stagger,even",
+    "step": 3,
+    "before": "6400b8201454360895a9001f10fa1628e3f969a369e0ef9131f96172d9cf3ad6",
+    "args": [
+     {
+      "o": {
+       "blade": "0.65 3fe4cccccccccccd",
+       "crouch": "0.08 3fb47ae147ae147b",
+       "width": "1.35 3ff599999999999a",
+       "lean": "0.1 3fb999999999999a",
+       "guardHeight": "0 0000000000000000"
+      }
+     },
+     {
+      "o": {
+       "blade": "0 0000000000000000",
+       "crouch": "0 0000000000000000",
+       "width": "0.4 3fd999999999999a",
+       "lean": "0.03 3f9eb851eb851eb8",
+       "guardHeight": "0 0000000000000000",
+       "stagger": "0 0000000000000000",
+       "even": "1 3ff0000000000000"
+      }
+     },
+     "0.1 3fb999999999999a"
+    ],
+    "result": {
+     "o": {
+      "blade": "0.5850000000000001 3fe2b851eb851eb9",
+      "crouch": "0.07200000000000001 3fb26e978d4fdf3c",
+      "width": "1.2550000000000001 3ff4147ae147ae15",
+      "lean": "0.09300000000000001 3fb7ced916872b03",
+      "guardHeight": "0 0000000000000000",
+      "stagger": "0.9 3feccccccccccccd",
+      "even": "1 3ff0000000000000"
+     }
+    },
+    "after": "6400b8201454360895a9001f10fa1628e3f969a369e0ef9131f96172d9cf3ad6",
+    "nafter": "d2d682a8a59e37e4507580817051b1385501f1019c3659bc5ec2fa2f63a1c6a3"
+   },
+   {
+    "name": "carryKind",
+    "sig": "false|false|false|true|two|false",
+    "step": 3,
+    "before": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64",
+    "args": [
+     {
+      "p": "fighters[1].weapon.spec"
+     }
+    ],
+    "result": "pole",
+    "after": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64",
+    "nafter": "b33a940fc69ca81840b17cf3da0e78c53cdd86f754d80357a86a8da1eb8aa4e0"
+   },
+   {
+    "name": "runTrunk",
+    "sig": "r|true",
+    "step": 3,
+    "before": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64",
+    "args": [
+     {
+      "p": "fighters[1]"
+     },
+     "r"
+    ],
+    "result": {
+     "o": {
+      "shoulder": [
+       "-0.04294299572472887 bfa5fc9fd475bfb8",
+       "1.1203510725130068 3ff1ecf53f07b5d1",
+       "-0.13439199661741216 bfc133c1c7287053"
+      ],
+      "spine": [
+       "0.11838996188913582 3fbe4ecdf67d0ff5",
+       "0.9929671781705016 3fefc6631a87cc78",
+       "0 0000000000000000"
+      ],
+      "front": [
+       "0.9929671781705017 3fefc6631a87cc79",
+       "-0.11838996188913581 bfbe4ecdf67d0ff4",
+       "0 0000000000000000"
+      ]
+     }
+    },
+    "after": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64",
+    "nafter": "b33a940fc69ca81840b17cf3da0e78c53cdd86f754d80357a86a8da1eb8aa4e0"
+   },
+   {
+    "name": "carriedTargets",
+    "sig": "hLtwo|r",
+    "step": 3,
+    "before": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64",
+    "args": [
+     {
+      "p": "fighters[1]"
+     },
+     {
+      "p": "fighters[1].weapon"
+     },
+     {
+      "o": {
+       "hand": [
+        "-0.19483199999999998 bfc8f041461b6d43",
+        "0.9741599999999999 3fef2c5197a24894",
+        "-0.16236 bfc4c8366516db0e"
+       ],
+       "dir": [
+        "0.996815278536125 3fefe5e927aee7bb",
+        "0.07974522228289 3fb46a2ed1b79e8c",
+        "0 0000000000000000"
+       ]
+      }
+     }
+    ],
+    "result": {
+     "o": {
+      "hand": [
+       "-0.1551192830262012 bfc3daf2dbc9cad2",
+       "0.9613286795780418 3feec3345cefd360",
+       "-0.16443399966174121 bfc50c2c5d72e650"
+      ],
+      "dir": [
+       "0.9913344621563897 3fefb9030ccb808f",
+       "0.12977611256970142 3fc09c80efa4fa17",
+       "0.020350546611770257 3f94d6c6109cf49c"
+      ]
+     }
+    },
+    "after": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64",
+    "nafter": "b33a940fc69ca81840b17cf3da0e78c53cdd86f754d80357a86a8da1eb8aa4e0"
+   },
+   {
+    "name": "halfGripped",
+    "sig": "false|hLtwo|false|false",
+    "step": 3,
+    "before": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64",
+    "args": [
+     {
+      "p": "fighters[1]"
+     },
+     {
+      "p": "fighters[1].weapon"
+     }
+    ],
+    "result": false,
+    "after": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64",
+    "nafter": "b33a940fc69ca81840b17cf3da0e78c53cdd86f754d80357a86a8da1eb8aa4e0"
+   },
+   {
+    "name": "inRiderArc",
+    "sig": "true|r",
+    "step": 197,
+    "before": "8be0f300721027d5cd8678f3b8f2e5ca93ff87980e6ed59ac4e0ed597268c371",
+    "args": [
+     {
+      "p": "fighters[0]"
+     },
+     [
+      "9.318943264401025 4022a34c8813c386",
+      "0.5224328600872321 3fe0b7c51e0dc5e2",
+      "0.018180805755231594 3f929dfd3888db18"
+     ],
+     "r"
+    ],
+    "result": true,
+    "after": "8be0f300721027d5cd8678f3b8f2e5ca93ff87980e6ed59ac4e0ed597268c371",
+    "nafter": "e515decd280ee30729da9fd9eb887ac89f47ff62a5376d6d5b9794342b3e759b"
+   },
+   {
+    "name": "couchedGap",
+    "sig": "false|true",
+    "step": 207,
+    "before": "90a553665a62b4c5decc455f61fb119ee7109019c9ef0b14eaac40d5ed35edfd",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[0]"
+     },
+     {
+      "p": "fighters[0].punch"
+     }
+    ],
+    "result": "5.362077504978114 401572c47209fe3c",
+    "after": "90a553665a62b4c5decc455f61fb119ee7109019c9ef0b14eaac40d5ed35edfd",
+    "nafter": "52a1695373b25aa0fe3bf5e32a66b054c02e98899bd022cb70b758722c4277e2"
+   },
+   {
+    "name": "couchedNear",
+    "sig": "false|true",
+    "step": 207,
+    "before": "90a553665a62b4c5decc455f61fb119ee7109019c9ef0b14eaac40d5ed35edfd",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[0]"
+     },
+     {
+      "p": "fighters[0].punch"
+     }
+    ],
+    "result": false,
+    "after": "90a553665a62b4c5decc455f61fb119ee7109019c9ef0b14eaac40d5ed35edfd",
+    "nafter": "52a1695373b25aa0fe3bf5e32a66b054c02e98899bd022cb70b758722c4277e2"
+   },
+   {
+    "name": "releaseWeapon",
+    "sig": "disarmed|main|undefined",
+    "step": 227,
+    "before": "b27eac9cf083807e4dccd523cb83887b56874082475e2ef048b8ad4ed166c24d",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[1]"
+     },
+     "disarmed",
+     [
+      "0 0000000000000000",
+      "0 0000000000000000",
+      "0 0000000000000000"
+     ]
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "2038fe2b4b3dd97a1eeaaf44269f468316a4086ffce501191a5dc2e713ab3619",
+    "nafter": "158ea03ef899605053063207381b75090895ec41fde262e58825688c17bd3638"
+   },
+   {
+    "name": "carryKind",
+    "sig": "false|false|false|false|one|false",
+    "step": 230,
+    "before": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276",
+    "args": [
+     {
+      "p": "fighters[1].weapon.spec"
+     }
+    ],
+    "result": "waist",
+    "after": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276",
+    "nafter": "1b4012ce190f821b92bdec354b15ebc5f3e5a80d3694f42b5e46ec743114e2f9"
+   },
+   {
+    "name": "runGait",
+    "sig": "",
+    "step": 230,
+    "before": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276",
+    "args": [
+     {
+      "p": "fighters[1]"
+     }
+    ],
+    "result": {
+     "o": {
+      "swing": "-1 bff0000000000000",
+      "spread": "1 3ff0000000000000"
+     }
+    },
+    "after": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276",
+    "nafter": "1b4012ce190f821b92bdec354b15ebc5f3e5a80d3694f42b5e46ec743114e2f9"
+   },
+   {
+    "name": "runHand",
+    "sig": "weapon|r|true",
+    "step": 230,
+    "before": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276",
+    "args": [
+     {
+      "p": "fighters[1]"
+     },
+     "weapon",
+     "r"
+    ],
+    "result": [
+     "0.05731857155687762 3fad58dc1c949865",
+     "0.6032306178088909 3fe34daa4bedec06",
+     "-0.20675436236299166 bfca76ed4c53c2ce"
+    ],
+    "after": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276",
+    "nafter": "1b4012ce190f821b92bdec354b15ebc5f3e5a80d3694f42b5e46ec743114e2f9"
+   },
+   {
+    "name": "carriedTargets",
+    "sig": "hone|r",
+    "step": 230,
+    "before": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276",
+    "args": [
+     {
+      "p": "fighters[1]"
+     },
+     {
+      "p": "fighters[1].weapon"
+     },
+     {
+      "o": {
+       "hand": [
+        "0.259776 3fd0a02b841248d8",
+        "1.006632 3ff01b2a27f1b691",
+        "-0.09741599999999999 bfb8f041461b6d43"
+       ],
+       "dir": [
+        "0.5992514033267068 3fe32d11476bd997",
+        "0.7990018711022757 3fe9916c5f3a7774",
+        "0.04993761694389223 3fa9916c5f3a7774"
+       ]
+      }
+     }
+    ],
+    "result": {
+     "o": {
+      "hand": [
+       "0.23953025715568776 3fcea8ed6e716d54",
+       "0.9662918617808891 3feeebdce917ad06",
+       "-0.10834983623629915 bfbbbcd09b296fb2"
+      ],
+      "dir": [
+       "0.6238007072141569 3fe3f62ce6969b72",
+       "0.780043439324585 3fe8f61da8ab7872",
+       "0.04903988627423633 3fa91bc1877eabc8"
+      ]
+     }
+    },
+    "after": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276",
+    "nafter": "1b4012ce190f821b92bdec354b15ebc5f3e5a80d3694f42b5e46ec743114e2f9"
+   },
+   {
+    "name": "runTrunk",
+    "sig": "l|true",
+    "step": 236,
+    "before": "0b3d7b6d759dd01c92b51e67ad50cf74c1d5416f5fd2823b72531de397e2dad7",
+    "args": [
+     {
+      "p": "fighters[1]"
+     },
+     "l"
+    ],
+    "result": {
+     "o": {
+      "shoulder": [
+       "0.1103342772598441 3fbc3ede007575ae",
+       "1.167934473773963 3ff2afdc0f0baea8",
+       "0.1627475463691412 3fc4d4e95e947137"
+      ],
+      "spine": [
+       "0.1789281534963294 3fc6e71e23ccda00",
+       "0.9838621427244744 3fef7bcc75d8c571",
+       "0 0000000000000000"
+      ],
+      "front": [
+       "0.9838621427244744 3fef7bcc75d8c571",
+       "-0.1789281534963294 bfc6e71e23ccda00",
+       "0 0000000000000000"
+      ]
+     }
+    },
+    "after": "0b3d7b6d759dd01c92b51e67ad50cf74c1d5416f5fd2823b72531de397e2dad7",
+    "nafter": "a414339dce401fc1ddf6c41d89bd2d8f5a6e5a337a1cc090ec6b21655262c8ba"
+   },
+   {
+    "name": "runHand",
+    "sig": "free|l|true",
+    "step": 236,
+    "before": "0b3d7b6d759dd01c92b51e67ad50cf74c1d5416f5fd2823b72531de397e2dad7",
+    "args": [
+     {
+      "p": "fighters[1]"
+     },
+     "free",
+     "l"
+    ],
+    "result": [
+     "-0.15087741354490375 bfc34ff37a70b1e6",
+     "0.6477220784103468 3fe4ba23a6f56d42",
+     "0.21309924774993363 3fcb46d60df1af71"
+    ],
+    "after": "0b3d7b6d759dd01c92b51e67ad50cf74c1d5416f5fd2823b72531de397e2dad7",
+    "nafter": "a414339dce401fc1ddf6c41d89bd2d8f5a6e5a337a1cc090ec6b21655262c8ba"
+   }
+  ]
+ }
+}

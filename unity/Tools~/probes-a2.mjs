@@ -47,7 +47,8 @@ const argument = (name) => {
  * The committed set, in the order calls are taken (a branch taken in an earlier fight is not taken again): `records`, the most distinct
  * records a fight keeps (a call whose record would be one more is passed over, its branch left for a later fight); `only`, the functions a
  * fight is there for (the corpus fights that alone call them: the survey of all 373, scratchpad a2/survey), taken only while none of their
- * calls is. The duels, the 2v2, the staff, the colosseum and the knight's ride first; the battle last (a record of ~2 MB).
+ * calls is. The duels, the 2v2, the staff, the colosseum and the knight's ride first; the battle (Qi Jiguang's) late. (Sarhu at 60 took no
+ * call in its 240 steps that the fights before it had not: dropped.)
  */
 const FIXTURES = [
   { key: 'duel', records: 14 },
@@ -62,8 +63,8 @@ const FIXTURES = [
   { key: 'mirror:combatBot', records: 2, only: ['useMounted'] },
   { key: 'mirror:maximilian', records: 3, only: ['withinSwing', 'couchedGap', 'couchedNear'] },
   { key: 'ride:bat', records: 3, only: ['pitchedSwing', 'closeCut'] },
-  { key: 'scenario:qiJiguang', records: 1, only: ['changeHands'] },
-  { key: 'sarhu60', records: 3 },
+  { key: 'scenario:qiJiguang', records: 3, only: ['changeHands', 'quatFromBasis', 'startPickup'] },
+  { key: 'artillery:file', records: 1, only: ['shedStandard'] },
 ];
 
 /** Calls taken per function over the whole set, at most. */
@@ -84,8 +85,8 @@ function withoutNullish(text) {
   return JSON.stringify(doc);
 }
 
-/** The intent argument updateIntent is building (index into the arguments), for the functions that take it. */
-const SWAPS = { coverArms: 2, weaponIntent: 2, pairedGun: 2, heldOut: 2, offBladeIntent: 2 };
+/** The intent argument updateIntent is building, for the functions that take it: [the fighter's index, the intent's] in the arguments. */
+const SWAPS = { coverArms: [1, 2], weaponIntent: [1, 2], pairedGun: [1, 2], heldOut: [0, 2], offBladeIntent: [1, 2] };
 
 // ---- the fights ------------------------------------------------------------------------------------------------------------------------
 
@@ -297,14 +298,19 @@ async function recordFight(key, out, seenFile) {
     const take = wanted && !seen.sigs[id] && (seen.taken[name] ?? 0) < CAP && (!battle || (taken[name] ?? 0) < BATTLE_CAP);
     if (!take) return made(...args);
     // The intent updateIntent is building, written in the fighter's for the records (SWAPS); his own kept aside.
-    const swapAt = SWAPS[name];
-    const fighter = swapAt !== undefined ? args[1] : null;
+    const [who, swapAt] = SWAPS[name] ?? [];
+    const fighter = swapAt !== undefined ? args[who] : null;
     const loose = swapAt !== undefined && args[swapAt] !== fighter.intent ? args[swapAt] : null;
     const own = loose ? fighter.intent : null;
     const record = () => {
       if (loose) fighter.intent = loose;
       try {
-        return JSON.stringify(S.snapshotWorld(withTables(probeRoot(world, 'step', undefined, FIELDS), PATHS)));
+        // (A call made inside thinkEach meets ai.js's headcount live: thinkEach's own scratch, null at every boundary, so the census never
+        // saw its keys and the C# Headcount has none. No physics.js function can reach that module's local, so the record holds it null,
+        // as at a boundary: findings/a2.md.)
+        const root = probeRoot(world, 'step', undefined, FIELDS);
+        if (root.engine.ai?.headcount) root.engine.ai = { ...root.engine.ai, headcount: null };
+        return JSON.stringify(S.snapshotWorld(withTables(root, PATHS)));
       } finally {
         if (loose) fighter.intent = own;
       }
@@ -320,14 +326,27 @@ async function recordFight(key, out, seenFile) {
     kept.add(beforeSha);
     const file = join(dir, `${beforeSha}.json.gz`);
     if (!existsSync(file)) writeFileSync(file, gzipSync(before, { level: 9 }));
-    const enc = encoder(S, world);
-    const call = { name, sig, step: world.steps, before: beforeSha, args: args.map((arg) => enc(arg)) };
-    if (loose) call.swap = { at: swapAt, had: own !== undefined && own !== null, bank: enc(own?.bank) };
+    // (The arguments and the result by path into the records, so with the loose intent where the records have it: `fighters[i].intent`.)
+    const encoded = (value) => {
+      if (loose) fighter.intent = loose;
+      try {
+        return encoder(S, world)(value);
+      } finally {
+        if (loose) fighter.intent = own;
+      }
+    };
+    const call = { name, sig, step: world.steps, before: beforeSha, args: args.map((arg) => encoded(arg)) };
+    if (loose) call.swap = { who, at: swapAt, had: own !== undefined && own !== null, bank: encoder(S, world)(own?.bank) };
     const result = made(...args);
-    call.result = enc(result);
+    call.result = encoded(result);
     const after = record();
     call.after = sha(after);
     call.nafter = sha(withoutNullish(after));
+    // (A2_AFTER_DIR: each record after its call, as text, to diff against A2GoldenTests' HACS_A2_DUMP; the fixtures are the same.)
+    if (process.env.A2_AFTER_DIR) {
+      mkdirSync(process.env.A2_AFTER_DIR, { recursive: true });
+      writeFileSync(join(process.env.A2_AFTER_DIR, `${key.replace(/:/g, '_')}-${index.length}-${name}.json`), after);
+    }
     index.push(call);
     return result;
   });

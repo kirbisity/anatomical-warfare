@@ -1,0 +1,26 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-a2.mjs: mirror:combatBot",
+ "tables": {
+  "calls": [
+   {
+    "name": "useMounted",
+    "sig": "botMace|hRMone",
+    "step": 140,
+    "before": "c991f8fdfb839f7b4020fbd7d47b94135b63a2fa06f2c7d635e81d7d22d1a906",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[1]"
+     },
+     "botMace"
+    ],
+    "result": true,
+    "after": "52a340e3a4505965b5bb2e3c447f5e5a17063cf7f6728cceca7d96dbcbaab0c8",
+    "nafter": "a6b14648682c5d4666a7cf7ad7ba6a8845114f082892244a2fb1405ef30577b3"
+   }
+  ]
+ }
+}
