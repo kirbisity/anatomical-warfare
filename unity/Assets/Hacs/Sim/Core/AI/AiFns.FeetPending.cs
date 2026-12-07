@@ -11,14 +11,7 @@ namespace Hacs.Sim.AI
     {
         // (C8b6's relentless, knowsNoFear and drawAfterVolley: ported, AiFns.Shock.cs and AiFns.Standard.cs; merged by C8b6 part 2.)
 
-        // ---- C8c's (the mind) ----------------------------------------------------------------------------------------------------------------
-
-        /// <summary>ai.js:2321 confidence (C8c).</summary>
-        private static double Confidence(AiData d, Fighter fighter, Fighter opponent, World world) => throw new NotPortedException("ai.js:2321 confidence (C8c)");
-
-        /// <summary>ai.js:3958 feelFear (C8c).</summary>
-        private static void FeelFear(AiData d, World world, Fighter fighter, double nerve, double dt, Fighter opponent) =>
-            throw new NotPortedException("ai.js:3958 feelFear (C8c)");
+        // (C8c's confidence and feelFear: ported, AiFns.Mind.cs; merged by C8c.)
 
         // ---- C8e's (the blade): foeOf and chooseFocus are ported (AiFns.Blade.cs); the callers call them (the C8e join) -------------------------
 
