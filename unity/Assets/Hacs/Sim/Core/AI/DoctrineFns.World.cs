@@ -121,8 +121,8 @@ namespace Hacs.Sim.AI
         /// <summary>`inputs.doctrine` (an army's): a key BodyInputs does not declare (census), read as absent (D19, AiStandInTests).</summary>
         internal static string InputsDoctrineOf(BodyInputs inputs) => null;
 
-        /// <summary>`inputs.pod` (a man of a pod): a key BodyInputs does not declare (census), read as absent, so falsy (D19, AiStandInTests).</summary>
-        internal static bool InputsPodOf(BodyInputs inputs) => false;
+        /// <summary>`inputs.pod` (a man of a pod: the order's ranks, cast.js:1149 ORDER_PODS), truthy: a pod's name (A6b declares it).</summary>
+        internal static bool InputsPodOf(BodyInputs inputs) => !string.IsNullOrEmpty(inputs.Pod);
 
         /// <summary>doctrine.js:144 doctrineOfInputs: the doctrine a man is of: his army's (inputs `doctrine`), else 'pods' for a man of a pod, else null.</summary>
         public static string DoctrineOfInputs(BodyInputs inputs) => (inputs == null ? null : InputsDoctrineOf(inputs)) ?? (inputs != null && InputsPodOf(inputs) ? "pods" : null);

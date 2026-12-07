@@ -105,8 +105,8 @@ namespace Hacs.Sim.Tests
         // the man burning at 100 and the man alight at 15 run whole.)
         [TestCase("corpus-flame-douse", "step15", StepPhase.Flame, "flame", null)]
         [TestCase("corpus-flame-douse", "step100", StepPhase.Flame, "flame", null)]
-        [TestCase("mech-torch", "step1", StepPhase.Flame, "flame", "snapshot: world.fighters[1].body.inputs.look.faceId: no field of BodyLook binds this key")]
-        [TestCase("mech-torch", "step301", StepPhase.Flame, "flame", "snapshot: world.fighters[1].body.inputs.look.faceId: no field of BodyLook binds this key")]
+        [TestCase("mech-torch", "step1", StepPhase.Flame, "flame", null)]
+        [TestCase("mech-torch", "step301", StepPhase.Flame, "flame", null)]
         public void ThePhaseAtWorkIsTheJs(string fight, string step, StepPhase phase, string name, string blocker)
         {
             string before = AtWork(fight, step, "before-" + name);

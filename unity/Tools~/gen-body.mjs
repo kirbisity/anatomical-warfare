@@ -35,15 +35,35 @@ await generateModule({
     'BodyOutfit.arms': 'BodyOutfitKit',
   },
   // (`outfit.paint`: a design's parts by name, cast.js.)
-  maps: ['BodyTables.SEGMENTS', 'BodyTables.ARM_LENGTHS', 'BodyTables.FRAMES', 'BodyTables.PRESETS', 'BodyOutfit.paint'],
+  // (A6b: `inputs.makes`, a man's own make by weapon kind: its keys are data (weapon kinds), so a dictionary, as a shield's `makes` is.)
+  maps: ['BodyTables.SEGMENTS', 'BodyTables.ARM_LENGTHS', 'BodyTables.FRAMES', 'BodyTables.PRESETS', 'BodyOutfit.paint', 'BodyInputs.makes'],
   // Keys no table holds that the source reads or the cast puts on a body's inputs (the second group: E1, the subset check of gen-shape.mjs
   // against the census of the state; cast.js and normaliseInputs make them).
   samples: {
     BodyBuild: { shoulder: { hanging: 1, level: 1, overhead: 1 } },
     // (The levels' casts, E1's widened corpus: `footStyle` loadout.js:211 a rider's foot weapon; `arms` loadout.js:262 { second, third };
     // an outfit's `sash`, `horse`, `courage`, `frenzy` and a badge's `border`, `tabard`: scenarios.js's sides.)
-    BodyInputs: { training: 1, bodyFat: 0.1, aptitude: 1, rankUnit: 'unit', polity: 'polity', simple: true, rosterKey: 'key', footStyle: 'style', arms: { second: 'w', third: 'w' } },
-    BodyLook: { hairDealt: true },
+    // A6b (the world-0 corpus's keys, scratchpad needs/c7-1-world0-body-keys.md; the levels' presets, the order's casts):
+    //   `aerobic` a man's own wind (levelmode/presets.js:184 noname 2, :200 vaelen 1.8; body.js:1292 reads it after the build's);
+    //   `pistol` his own belt pistol, a weapon key or null for none (cast.js:1149 orderMan `spec.pistol`; outfits.js:4519 gearTraits tests
+    //     `!== undefined`, so a key, null and absent are three apart): sampled null, which types it a JsValue (none but null: jskinds.mjs);
+    //   `pod` his pod in the order's ranks (roster.js:301-306, cast.js:1149 ORDER_PODS; doctrine.js:136-145 podOf reads it);
+    //   `facialHair` beside look.facialHair (roster.js:300 kirbis; nothing reads it, normaliseInputs's spread keeps it);
+    //   `relentless` a boss who never gives ground (levelmode/presets.js:184 noname, :200 vaelen; ai.js:3942 relentless reads it);
+    //   `helmetOffOnDeath` his helmet off as he dies (presets.js:184 noname; levelmode/level.js:314 dropHelmets reads it);
+    //   `temperament` his own rhythm, any of four numbers (presets.js:185 noname `{ work: 1.4, burst: 1.3 }`; levelmode/level.js:297
+    //     giveTemper spreads it over `{ work: 1, move: 1, burst: 1, mobility: 1 }`, ai.js cadenceOf's);
+    //   `makes` his own make by weapon kind (cast.js:1149 orderMan `makes: { matchlock: 'plumbLine' }`; physics.js:393-394 weaponMakeFor
+    //     reads `inputs.makes?.[kind]`): a dictionary (`maps`), a TableMap of make keys, as a table record holds one (ArchitectureTests
+    //     TableRecordsHoldArraysNotLists); no code writes into it, and the codec makes one from an object row (D13).
+    BodyInputs: {
+      training: 1, bodyFat: 0.1, aptitude: 1, rankUnit: 'unit', polity: 'polity', simple: true, rosterKey: 'key', footStyle: 'style', arms: { second: 'w', third: 'w' },
+      aerobic: 1, pistol: null, pod: 'pod', facialHair: 'f', relentless: true, helmetOffOnDeath: true, temperament: { work: 1, move: 1, burst: 1, mobility: 1 },
+      makes: { matchlock: 'make' },
+    },
+    // (A6b: `hairNatural` a man's own hair colour under the grey, levelmode/presets.js:24 the forger; the builder reads it, main.js:3352.
+    // `faceId` a photographed face, a facecatalog id, presets.js:239 pyFather, :246 pyDaughter; photoface.js:264 reads it.)
+    BodyLook: { hairDealt: true, hairNatural: 'colour', faceId: 'id' },
     BodyOutfit: {
       badge: { field: 'f', mark: 'm', color: 'c', border: 'b', tabard: true }, theme: 't', paint: { part: 'colour' }, colors: { top: 't', bottom: 'b' }, tint: { armor: 'a', lace: 'l' },
       banner: 'b', crest: { mark: 'm', color: 'c' }, under: 'u', bareHead: true, sash: 's', horse: 'h', courage: 1, frenzy: true,

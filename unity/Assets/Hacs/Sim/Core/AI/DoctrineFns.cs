@@ -1,6 +1,7 @@
 // src/doctrine.js (slice C8a): the doctrines (pods alpha to epsilon, the line), AI machinery with a parameter table (ENGINE-ARCHITECTURE.md
 // section 8); its two geometry helpers here (census class (a)).
-// doctrineOfInputs and podOf read inputs keys the census types have no field for (BodyInputs.doctrine, .pod: c8a needs); the rest read and write
+// doctrineOfInputs and podOf read inputs keys: BodyInputs.doctrine the census types have no field for (c8a needs), .pod BodyInputs' (A6b,
+// DoctrineFns.InputsPodOf; podOf itself is not ported); the rest read and write
 // the world's men: C8b's (c8a/CENSUS.md). DOCTRINE is DoctrineTables (gen-ai.mjs; d.Doctrine).
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;

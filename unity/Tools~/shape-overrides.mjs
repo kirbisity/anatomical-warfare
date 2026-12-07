@@ -24,6 +24,10 @@ export const NAMES = {
   'world.debris[]': 'Debris',
   // A4f (94a37bee) declares `partial class Stance : IJsKeyLogged` (Engine/Stance.cs, Engine/JsKeyLog.cs): named here, else IntentStance.
   'world.fighters[].intent.stance': 'Stance',
+  // Body/Maiming.cs (IMaimFighter, OpenArtery) and AI/AiFns.Mind.Rout.cs use FighterVessel: named here, else Vessel (A8b-1b deleted Maiming's).
+  'world.fighters[].vessels[]': 'FighterVessel',
+  // A8b-1b (d05d632c) declares `partial class Wading : IJumpWading` (Engine/Fighter.Jump.cs:49): named here, else FighterWading.
+  'world.fighters[].wading': 'Wading',
   'world.fighters[].body': 'BodyModel',
   // gearTraits' result (outfits.js:4442): the state's (C6b.2 ports gearTraits to make one); the table objects it holds are OWNED_ELSEWHERE.
   'world.fighters[].body.gear': 'GearTraits',
@@ -217,20 +221,10 @@ export const PLACE_TYPES = {
  * this generator's to type), by the subset check's path, and why. Reviewed, so the check does not fail on them; listed in shape.json
  * review.ownerGaps. The codec throws on such a key in a record (no field binds it), naming the place. A listed path the census no longer
  * shows failing (the owner declared it) fails the run until taken out.
+ * (A6b: the ten body.inputs keys the E4a corpus first reached, the levels' presets, story casts and the order's ranks, are gen-body.mjs's
+ * BodyInputs and BodyLook keys now, so none is listed.)
  */
-const BODY_INPUTS_GAP = 'a preset or cast input the E4a corpus first reaches (levels, story casts, the order ranks): gen-body.mjs (BodyInputs, BodyLook) declares it';
-export const OWNER_GAPS = {
-  'world.fighters[].body.inputs.look.hairNatural': BODY_INPUTS_GAP,
-  'world.fighters[].body.inputs.look.faceId': BODY_INPUTS_GAP,
-  'world.fighters[].body.inputs.facialHair': BODY_INPUTS_GAP,
-  'world.fighters[].body.inputs.pod': `${BODY_INPUTS_GAP} (cast.js ORDER_PODS; doctrine.js podOf reads it)`,
-  'world.fighters[].body.inputs.relentless': `${BODY_INPUTS_GAP} (ai.js relentless reads it)`,
-  'world.fighters[].body.inputs.aerobic': BODY_INPUTS_GAP,
-  'world.fighters[].body.inputs.helmetOffOnDeath': BODY_INPUTS_GAP,
-  'world.fighters[].body.inputs.temperament': BODY_INPUTS_GAP,
-  'world.fighters[].body.inputs.makes': `${BODY_INPUTS_GAP} (cast.js:1149 orderMan \`makes: { matchlock: 'plumbLine' }\`)`,
-  'world.fighters[].body.inputs.pistol': `${BODY_INPUTS_GAP} (cast.js:1149 orderMan \`pistol\`; outfits.js gearTraits reads it, C6b.3's list)`,
-};
+export const OWNER_GAPS = {};
 
 /** Generated stand-ins for types other slices own, and their owner (E0 had PunchSpec, BodyInputsRecord; E1 bound them to their owners). */
 export const PROVISIONAL = {};

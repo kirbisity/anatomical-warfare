@@ -309,9 +309,9 @@ namespace Hacs.Sim
             double technique = 0.75 + 0.25 * training;
             // A load carried on his back (`outfit.packKg`: a flamethrower's tanks) is wind spent on carrying it.
             double packed = massKg / (massKg + (inputs.Outfit?.PackKg ?? 0));
-            // A build's own endurance (a machine's battery): `aerobic`. (`inputs.aerobic`, a man of uncommon wind, is a key BodyInputs lacks: read
-            // as undefined until the census has it, scratchpad needs/c6b3.md.)
-            double aerobic = (Given(build, "aerobic") ?? Clamp((0.45 + 0.6 * training - 1.2 * Js.Max(0, inputs.BodyFat.Value - 0.15)) * aged.Aerobic, 0.1, 1.1)) * packed;
+            // A build may set its own endurance (a machine's battery): `aerobic`; so may a man of uncommon wind (`inputs.aerobic`: a boss who never
+            // tires, levelmode/presets.js). The build's first, then the man's, then his trained wind (body.js:1292).
+            double aerobic = (Given(build, "aerobic") ?? inputs.Aerobic ?? Clamp((0.45 + 0.6 * training - 1.2 * Js.Max(0, inputs.BodyFat.Value - 0.15)) * aged.Aerobic, 0.1, 1.1)) * packed;
             BodyFractureN fractureN = B.FractureN;
 
             return new BodyModel

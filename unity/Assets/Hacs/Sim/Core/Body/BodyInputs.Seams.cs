@@ -4,7 +4,7 @@
 // key goes last, as a JS assignment puts it). Explicit implementations: the fields of the same names are the JS keys themselves.
 //
 // Keys these seams name that BodyInputs does not hold (no table or cast seen by gen-body has them; census needs, scratchpad needs/c6b3.md):
-// `faction`, `rideWith`, `throwable`, `pistol`, `endlessAmmo`, `gloves`. Read as undefined here until they are generated.
+// `faction`, `rideWith`, `throwable`, `endlessAmmo`, `gloves`. Read as undefined here until they are generated. (`pistol` is generated, A6b.)
 // horses.js's IMountedFile is a setup file's (its `mounted`, `mountedSides`, `teams`), not a body's inputs: not implemented here.
 using Hacs.Sim.Engine;
 
@@ -32,7 +32,8 @@ namespace Hacs.Sim.Body
 
         string IOutfitInputs.Sidearm => Sidearm;
         JsValue IOutfitInputs.Throwable => JsValue.Undefined;
-        JsValue IOutfitInputs.Pistol => JsValue.Undefined;
+        /// <summary>`inputs.pistol` as it is: a weapon key, null (none), or undefined (absent, or a key holding undefined: the kit's).</summary>
+        JsValue IOutfitInputs.Pistol => Pistol;
         bool IOutfitInputs.EndlessAmmo => false;
         JsValue IOutfitInputs.Gloves => JsValue.Undefined;
 

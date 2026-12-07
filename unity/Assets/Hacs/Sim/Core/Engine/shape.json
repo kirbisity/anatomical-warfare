@@ -3334,58 +3334,7 @@
     "why": "mounted.js:136 `breed.gaits ?? GAITS`"
    }
   ],
-  "ownerGaps": [
-   {
-    "path": "world.fighters[].body.inputs.look.hairNatural",
-    "failure": "the census saw this key; BodyLook (gen-body.mjs) has no such key",
-    "why": "a preset or cast input the E4a corpus first reaches (levels, story casts, the order ranks): gen-body.mjs (BodyInputs, BodyLook) declares it"
-   },
-   {
-    "path": "world.fighters[].body.inputs.look.faceId",
-    "failure": "the census saw this key; BodyLook (gen-body.mjs) has no such key",
-    "why": "a preset or cast input the E4a corpus first reaches (levels, story casts, the order ranks): gen-body.mjs (BodyInputs, BodyLook) declares it"
-   },
-   {
-    "path": "world.fighters[].body.inputs.facialHair",
-    "failure": "the census saw this key; BodyInputs (gen-body.mjs) has no such key",
-    "why": "a preset or cast input the E4a corpus first reaches (levels, story casts, the order ranks): gen-body.mjs (BodyInputs, BodyLook) declares it"
-   },
-   {
-    "path": "world.fighters[].body.inputs.pod",
-    "failure": "the census saw this key; BodyInputs (gen-body.mjs) has no such key",
-    "why": "a preset or cast input the E4a corpus first reaches (levels, story casts, the order ranks): gen-body.mjs (BodyInputs, BodyLook) declares it (cast.js ORDER_PODS; doctrine.js podOf reads it)"
-   },
-   {
-    "path": "world.fighters[].body.inputs.relentless",
-    "failure": "the census saw this key; BodyInputs (gen-body.mjs) has no such key",
-    "why": "a preset or cast input the E4a corpus first reaches (levels, story casts, the order ranks): gen-body.mjs (BodyInputs, BodyLook) declares it (ai.js relentless reads it)"
-   },
-   {
-    "path": "world.fighters[].body.inputs.aerobic",
-    "failure": "the census saw this key; BodyInputs (gen-body.mjs) has no such key",
-    "why": "a preset or cast input the E4a corpus first reaches (levels, story casts, the order ranks): gen-body.mjs (BodyInputs, BodyLook) declares it"
-   },
-   {
-    "path": "world.fighters[].body.inputs.helmetOffOnDeath",
-    "failure": "the census saw this key; BodyInputs (gen-body.mjs) has no such key",
-    "why": "a preset or cast input the E4a corpus first reaches (levels, story casts, the order ranks): gen-body.mjs (BodyInputs, BodyLook) declares it"
-   },
-   {
-    "path": "world.fighters[].body.inputs.temperament",
-    "failure": "the census saw this key; BodyInputs (gen-body.mjs) has no such key",
-    "why": "a preset or cast input the E4a corpus first reaches (levels, story casts, the order ranks): gen-body.mjs (BodyInputs, BodyLook) declares it"
-   },
-   {
-    "path": "world.fighters[].body.inputs.makes",
-    "failure": "the census saw this key; BodyInputs (gen-body.mjs) has no such key",
-    "why": "a preset or cast input the E4a corpus first reaches (levels, story casts, the order ranks): gen-body.mjs (BodyInputs, BodyLook) declares it (cast.js:1149 orderMan `makes: { matchlock: 'plumbLine' }`)"
-   },
-   {
-    "path": "world.fighters[].body.inputs.pistol",
-    "failure": "the census saw this key; BodyInputs (gen-body.mjs) has no such key",
-    "why": "a preset or cast input the E4a corpus first reaches (levels, story casts, the order ranks): gen-body.mjs (BodyInputs, BodyLook) declares it (cast.js:1149 orderMan `pistol`; outfits.js gearTraits reads it, C6b.3's list)"
-   }
-  ],
+  "ownerGaps": [],
   "keyOrders": [
    {
     "name": "World",
