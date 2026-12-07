@@ -41,10 +41,8 @@ namespace Hacs.Sim.Tests
                 "0 1 58 59 76 77 84 85 94 95 118 119 146 147 158 159 178 179 182 183 238 239 252 253 272 273 298 299 314 315 358 359 418 " +
                 "419 452 453 468 469 470 471 478 479 496 497 510 511 538 539 594 595 598 599 658 659 718 719 724 725 734 735 774 775 778 " +
                 "779 838 839 882 883 894 895 896 897 898 899 952 953 958 959" },
-            new[] { "fearTarget", "duel-sengoku", "not ported: physics/fieldworks.js:218 worksOf (C7.5d)", "0 1" },
-            new[] { "fieldFelt", "duel-sengoku", "not ported: physics/fieldworks.js:218 worksOf (C7.5d)", "0 2" },
-            new[] { "standingFear", "duel-sengoku", "not ported: physics/fieldworks.js:218 worksOf (C7.5d)", "0 218 219" },
-            new[] { "standingFearNear", "duel-sengoku", "not ported: physics/fieldworks.js:218 worksOf (C7.5d)", "0 218 219" },
+            new[] { "fearTarget", "duel-sengoku", "not ported: ai.js:1309 generalFear (C8b6)", "0 1" },
+            new[] { "fieldFelt", "duel-sengoku", "not ported: ai.js:1309 generalFear (C8b6)", "0 2" },
             new[] { "feelFear", "duel-colosseum", "not ported: ai.js:3950 knowsNoFear (C8b6)",
                 "0 1 48 49 58 59 60 61 88 89 96 97 118 119 146 147 150 151 152 153 178 179 216 217 238 239 276 277 298 299 340 341 354 " +
                 "355 358 359 362 363 382 383 418 419 442 443 474 475 478 479 512 513 538 539 560 561 570 571 578 579 598 599 612 613 616 " +
@@ -75,7 +73,6 @@ namespace Hacs.Sim.Tests
             new[] { "fieldFelt", "sarhu60", "not ported: ai.js:1309 generalFear (C8b6)", "3876" },
             new[] { "fearTarget", "sarhu60", "not ported: ai.js:1309 generalFear (C8b6)", "9327" },
             new[] { "feelFear", "sarhu60", "not ported: ai.js:3950 knowsNoFear (C8b6)", "9331 10825 10835" },
-            new[] { "crawlShare", "sarhu60", "not ported: physics.js:3996 legBroken (C7.3b)", "0" },
             new[] { "rout", "sarhu60", "not ported: ai.js:1882 foeOf (C8e)", "0 24" },
             new[] { "givesUp", "sarhu60", "not ported: ai.js:1882 foeOf (C8e)", "0 24" },
             new[] { "trappedShare", "sarhu60", "not ported: ai.js:1882 foeOf (C8e)", "0 23" },
