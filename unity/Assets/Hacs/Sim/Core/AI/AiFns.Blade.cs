@@ -1,0 +1,320 @@
+// C8e (the blade, A10): src/ai.js's choice of whom to fight and the looks round it (ai.js:1882 foeOf, :1891 chooseFocus, :2066 holdWithBrush,
+// :2084 closerAtHand, :2143 strikeFouled), and the reading of blows (:5429 guardWill, :5435 byReading, :5622 clashStrength), line for line, in
+// the source's order. The draws are the world's generator (world.Rng). A callee another lane or slice owns is AiFns.BladePending.cs's.
+using System;
+using System.Collections.Generic;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+using Hacs.Sim.Physics;
+
+namespace Hacs.Sim.AI
+{
+    public static partial class AiFns
+    {
+        // ---- ai.js:1882 foeOf ---------------------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// ai.js:1882 foeOf: whether `other` is a man `fighter` may fight: of the other side (hostile), awake, not hidden, and one his awareness
+        /// allows (fighter.mayTarget: read as absent, AiFns.BladePending.cs).
+        /// </summary>
+        public static bool FoeOf(AiData d, Tables t, Fighter fighter, Fighter other) =>
+            IntentFns.Hostile(other, fighter) && other.Dormant != true && other.Hidden != true && MayTargetAbsent(fighter);
+
+        // ---- ai.js:1891 chooseFocus ---------------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// ai.js:1891 chooseFocus: who to fight. Whoever just hit him, if not the man he is on; the man held in his side's wolf-brush; the enemy
+        /// on his general; else the man he is on, or the nearest standing, least crowded, nearer his leader. Reads the events since his cursor
+        /// (surge, the binds he won, the blows felt) and sets fighter.focus. Null when he lets them go.
+        /// </summary>
+        public static Fighter ChooseFocus(AiData d, World world, Fighter fighter)
+        {
+            Tables t = world.Tables;
+            var ai = d.Ai.Ai;
+            List<SimEvent> events = world.Events;
+            if ((fighter.AiEventCursor ?? 0) > events.Count)
+            {
+                fighter.AiEventCursor = events.Count;
+                fighter.JsSet("aiEventCursor");
+            }
+            bool hit = false;           // (`hitBy !== null`)
+            double? hitBy = null;       // (its value: null is a JS undefined attacker)
+            for (double index = fighter.AiEventCursor ?? 0; index < events.Count; index += 1)
+            {
+                SimEvent e = events[(int)index];
+                Surge(d, t, fighter, e);
+                if ((e.Kind == "parry" || e.Kind == "deflect") && e.Fighter == fighter.Id && e.Off != true)
+                {
+                    fighter.AiBind = new AiBind { Time = e.Time, Man = Defined(e.Attacker, "ai.js:1899 aiBind.man (event.attacker undefined)"), Weighed = false };
+                    fighter.JsSet("aiBind");
+                }
+                if ((e.Kind == "parry" || e.Kind == "deflect") && e.Fighter == fighter.Id && fighter.Player != true)
+                {
+                    fighter.Cooldown = Js.Min(fighter.Cooldown, ByReading(d, world.Tables, fighter, ai.GuardIntent.Counter));
+                    fighter.JsSet("cooldown");
+                }
+                if (e.Kind == "clash" && e.Struck == true)
+                {
+                    double? strong = ClashStrength(e, fighter.Id);
+                    if (strong != null && strong.Value >= ai.HalfSword.Clash.Strong)
+                    {
+                        fighter.AiBind = new AiBind { Time = e.Time, Man = Defined(e.Fighter == fighter.Id ? e.Other : e.Fighter, "ai.js:1905 aiBind.man (undefined)"), Weighed = false, Clash = true };
+                        fighter.JsSet("aiBind");
+                    }
+                }
+                if (e.Kind != "landed" && e.Kind != "blocked" && e.Kind != "shot" && e.Kind != "arrow") continue;
+                Feel(world, fighter, e);
+                Fighter shooter = e.Attacker.HasValue ? JsObj.At(world.Fighters, e.Attacker.Value) : null;
+                bool far = (e.Kind == "shot" || e.Kind == "arrow") && shooter != null
+                    && JsMath.Hypot(shooter.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], shooter.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2]) > ai.Retarget.ShooterWithin;
+                if (e.Defender == fighter.Id && shooter?.Corner != fighter.Corner && !far)
+                {
+                    hit = true;
+                    hitBy = e.Attacker;
+                    if (e.Kind != "blocked")
+                    {
+                        fighter.AiLastHit = e.Time;
+                        fighter.JsSet("aiLastHit");
+                    }
+                }
+            }
+            fighter.AiEventCursor = events.Count;
+            fighter.JsSet("aiEventCursor");
+            Fighter current = fighter.Focus == null ? null : JsObj.At(world.Fighters, fighter.Focus.Value);
+            if (hit && hitBy != fighter.Focus && Indexed(world, hitBy, "ai.js:1920 world.fighters[hitBy]").State == "up" && !BladePastFighting(Indexed(world, hitBy, "ai.js:1920")))
+            {
+                fighter.Focus = hitBy;
+                fighter.JsSet("focus");
+                return Indexed(world, hitBy, "ai.js:1922");
+            }
+            Fighter held = HeldByMyBrush(d, world, fighter);
+            if (held != null)
+            {
+                if (held.Id != fighter.Focus) FocusEvent(world, fighter, held);
+                fighter.Focus = held.Id;
+                fighter.JsSet("focus");
+                return held;
+            }
+            Fighter threat = BladeGuardingAgainst(world, fighter);
+            if (threat != null)
+            {
+                if (threat.Id != fighter.Focus) FocusEvent(world, fighter, threat);
+                fighter.Focus = threat.Id;
+                fighter.JsSet("focus");
+                return threat;
+            }
+            if (BladeFarFromFoes(world, fighter))
+            {
+                if (current != null && current.State == "up" && !BladePastFighting(current) && world.Time < (fighter.FocusKeptUntil ?? double.NegativeInfinity)) return current;
+                fighter.FocusKeptUntil = world.Time + t.Config.TableDuel.FocusEvery;
+                fighter.JsSet("focusKeptUntil");
+            }
+            var crowds = new OrderedMap<double, double>();
+            for (int i = 0; i < world.Fighters.Count; i++) // js-for-of
+            {
+                Fighter mate = world.Fighters[i];
+                if (mate != fighter && mate.Corner == fighter.Corner && mate.State == "up" && mate.Focus != null)
+                    crowds[mate.Focus.Value] = (crowds.TryGetValue(mate.Focus.Value, out double on) ? on : 0) + 1;
+            }
+            Func<Fighter, bool> chased = (other) => !PursuedByOthers(d, world, fighter, other, crowds);
+            if (current != null && current.State == "up" && !BladePastFighting(current) && chased(current) && !CloserAtHand(d, world, fighter, current) && !LeavesHeld(d, world, fighter, current)) return current;
+            var standing = new List<Fighter>();
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                Fighter other = world.Fighters[i];
+                if (FoeOf(d, world.Tables, fighter, other) && other.State == "up" && !BladePastFighting(other)) standing.Add(other);
+            }
+            var worth = new List<Fighter>();
+            for (int i = 0; i < standing.Count; i++) if (chased(standing[i])) worth.Add(standing[i]);
+            bool leftToOthers = worth.Count < standing.Count;
+            if (standing.Count > 0 && worth.Count == 0)
+            {
+                fighter.Focus = null;
+                fighter.JsSet("focus");
+                return null;
+            }
+            standing = worth;   // (`standing.splice(0, standing.length, ...worth)`)
+            if (standing.Count == 0)
+            {
+                fighter.Focus = null;
+                fighter.JsSet("focus");
+                Fighter nearest = !MayTargetAbsent(fighter) ? null : RiderReach.NearestOpponent(world, fighter);
+                return nearest?.Hidden == true || (nearest != null && BladePastFighting(nearest)) ? null : nearest;
+            }
+            double[] at = Fighters.Point(fighter.X, P.Pelvis);
+            double shooters = fighter.Wing != null && !fighter.Wing.Held ? d.Formation.Wings.Shooters : 0;
+            Func<Fighter, double> crowding = (other) =>
+            {
+                double crowd = crowds.TryGetValue(other.Id, out double on) ? on : 0;
+                Formation formation = null;
+                if (world.Formations != null) world.Formations.TryGetValue(fighter.Formation ?? "undefined", out formation);
+                return fighter.Slot != null && formation != null && formation.Drill.Squad == true && crowd < ai.EngageSlots ? -ai.Squad.Together * crowd : ai.CrowdPenalty * crowd;
+            };
+            Func<Fighter, double> score = (other) =>
+                V3.Length(V3.Sub(Fighters.Point(other.X, P.Pelvis), at)) + crowding(other) + ai.Cohesion.Focus * FromMyLeader(world, fighter, other)
+                - (Truthy(shooters) && other.Mount == null && StyleRanged(t, other.Style) ? shooters : 0);
+            var facing = new List<Fighter>();
+            for (int i = 0; i < standing.Count; i++) if (!LeavesHeld(d, world, fighter, standing[i])) facing.Add(standing[i]);
+            if (facing.Count == 0 && leftToOthers)
+            {
+                fighter.Focus = null;
+                fighter.JsSet("focus");
+                return null;
+            }
+            List<Fighter> pool = facing.Count > 0 ? facing : standing;
+            Fighter next = pool[0];
+            double best = score(next);
+            for (int index = 1; index < pool.Count; index += 1)
+            {
+                double value = score(pool[index]);
+                if (value < best)
+                {
+                    next = pool[index];
+                    best = value;
+                }
+            }
+            if (next.Id != fighter.Focus) FocusEvent(world, fighter, next);
+            fighter.Focus = next.Id;
+            fighter.JsSet("focus");
+            return next;
+        }
+
+        /// <summary>`{ time, kind: 'focus', fighter, target, effects: [] }`.</summary>
+        private static void FocusEvent(World world, Fighter fighter, Fighter target) =>
+            world.Events.Add(new SimEvent { Time = world.Time, Kind = "focus", Fighter = fighter.Id, Target = JsValue.Of(target.Id), Effects = new List<string>() });
+
+        /// <summary>`STYLES[key]?.ranged` read for truth.</summary>
+        private static bool StyleRanged(Tables t, string key) => key != null && t.Moves.Styles.TryGetValue(key, out StyleSpec style) && style.Ranged != null;
+
+        /// <summary>A JS number the C# field holds as a double, where the source might hold undefined: thrown there (no field can say it).</summary>
+        private static double Defined(double? value, string site) => value ?? throw new NotPortedException(site + ": a JS undefined the census' double cannot hold");
+
+        /// <summary>`world.fighters[id]` where the next read is a property of it: a TypeError of the source's past the list or on undefined.</summary>
+        private static Fighter Indexed(World world, double? id, string site)
+        {
+            Fighter man = id.HasValue ? JsObj.At(world.Fighters, id.Value) : null;
+            return man ?? throw new InvalidOperationException("TypeError: " + site + " is undefined (the source throws here)");
+        }
+
+        // ---- ai.js:2066 holdWithBrush, :2084 closerAtHand -----------------------------------------------------------------------------------
+
+        /// <summary>
+        /// ai.js:2066 holdWithBrush: a wolf-brush holding his man: he does not strike but keeps it in his face at the distance it holds him at
+        /// (brush.js heldOffAt), thrusting it once it has held him AI.brush.thrustAfter s. True if that is what he does.
+        /// </summary>
+        public static bool HoldWithBrush(AiData d, World world, Fighter fighter, Fighter opponent)
+        {
+            var spec = d.Ai.Ai.Brush;
+            if (fighter.Holding.Kind == JsKind.Undefined || !(fighter.Holding.Kind == JsKind.Number && opponent.Id == fighter.Holding.Number) || opponent.Caught?.By != fighter.Id) return false;
+            double distance = JsMath.Hypot(opponent.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], opponent.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2]);
+            double want = Brush.HeldOffAt(opponent);
+            fighter.Move = distance < want - spec.Band ? -spec.Give : distance > want + spec.Band ? spec.Give : 0;
+            fighter.JsSet("move");
+            fighter.Strafe = 0;
+            fighter.JsSet("strafe");
+            fighter.Running = false;
+            fighter.JsSet("running");
+            fighter.AiCombo = null;
+            fighter.JsSet("aiCombo");
+            if (opponent.Caught.T >= spec.ThrustAfter && fighter.Punch == null) IntentFns.ThrowPunch(world, fighter, spec.Thrust, "head");
+            return true;
+        }
+
+        /// <summary>
+        /// ai.js:2084 closerAtHand: whether a man of the other side stands clearly nearer than the one he is on (AI.retarget), looked at every
+        /// `every` s (the look's time is written: fighter.aiRetargetAt).
+        /// </summary>
+        public static bool CloserAtHand(AiData d, World world, Fighter fighter, Fighter current)
+        {
+            var spec = d.Ai.Ai.Retarget;
+            if (world.Time < (fighter.AiRetargetAt ?? 0)) return false;
+            fighter.AiRetargetAt = world.Time + spec.Every;
+            fighter.JsSet("aiRetargetAt");
+            double[] at = Fighters.Point(fighter.X, P.Pelvis);
+            Func<Fighter, double> away = (other) => JsMath.Hypot(other.X[P.Pelvis * 3] - at[0], other.X[P.Pelvis * 3 + 2] - at[2]);
+            double mine = away(current);
+            for (int i = 0; i < world.Fighters.Count; i++) // js-for-of
+            {
+                Fighter other = world.Fighters[i];
+                if (other == current || !FoeOf(d, world.Tables, fighter, other) || other.State != "up" || BladePastFighting(other)) continue;
+                double distance = away(other);
+                if (distance < mine - spec.Margin && distance < mine * spec.Ratio) return true;
+            }
+            return false;
+        }
+
+        // ---- ai.js:2143 strikeFouled --------------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// ai.js:2143 strikeFouled: whether a comrade on his feet stands in the way of a blow at his man: within WORLD.press `body` of the line
+        /// from the striking limb's root (shoulder, or hip for a kick or a knee) to his man's middle (aimPoint 'body').
+        /// </summary>
+        public static bool StrikeFouled(AiData d, World world, Fighter fighter, MoveSpec spec, Fighter opponent)
+        {
+            if (spec == null || spec.Kind != "strike" || spec.Reach == "gun" || string.IsNullOrEmpty(spec.Limb)) return false;
+            Tables t = world.Tables;
+            string side = spec.Limb[0] == 'l' ? "l" : "r";
+            bool leg = spec.Limb.Contains("Foot") || spec.Limb.Contains("Knee");
+            double[] root = Fighters.Point(fighter.X, leg ? (side == "l" ? P.LHip : P.RHip) : (side == "l" ? P.LShoulder : P.RShoulder));
+            double[] aim = Arms.AimPoint(t, world.Memo, opponent, "body");
+            double clear = t.Config.World.Press.Body;
+            double span = JsMath.Hypot(aim[0] - root[0], aim[2] - root[2]) + clear;
+            for (int i = 0; i < world.Fighters.Count; i++) // js-for-of
+            {
+                Fighter other = world.Fighters[i];
+                if (other == fighter || other == opponent || other.Corner != fighter.Corner || other.State != "up" || other.Mount != null || other.Dormant == true) continue;
+                double ox = other.X[P.Pelvis * 3];
+                double oz = other.X[P.Pelvis * 3 + 2];
+                if (Math.Abs(ox - root[0]) > span || Math.Abs(oz - root[2]) > span) continue;
+                if (LevelGap(ox, oz, root[0], root[2], aim[0], aim[2]) < clear) return true;
+            }
+            return false;
+        }
+
+        // ---- ai.js:5429 guardWill, :5435 byReading ------------------------------------------------------------------------------------------
+
+        /// <summary>ai.js:5429 guardWill: his will to meet a blow with his guard, before his kit (AI.guardIntent): `untrained` of it to all of it.</summary>
+        public static double GuardWill(AiData d, Tables t, Fighter fighter)
+        {
+            double read = JsMath.Pow(WeaponIntentFns.GuardReading(t, fighter) ?? 0, t.Config.World.GuardRead.Chance.Power);
+            return d.Ai.Ai.GuardIntent.Untrained + (1 - d.Ai.Ai.GuardIntent.Untrained) * read;
+        }
+
+        /// <summary>ai.js:5435 byReading: a [novice, master] pair at his reading of blows (guardReading; an untrained man the novice's).</summary>
+        public static double ByReading(AiData d, Tables t, Fighter fighter, double[] span)
+        {
+            double novice = span.Length > 0 ? span[0] : double.NaN;
+            double master = span.Length > 1 ? span[1] : double.NaN;
+            return novice + (master - novice) * (WeaponIntentFns.GuardReading(t, fighter) ?? 0);
+        }
+
+        // ---- ai.js:5622 clashStrength -------------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// ai.js:5622 clashStrength: who had the stronger of a clash of two strokes (event.along: where each blade was met, m out from its hands):
+        /// the other man's lever over this man's. Null when he was not in it. (SimEvent.Along is a JsValue in the census: read as the array it is.)
+        /// </summary>
+        public static double? ClashStrength(SimEvent e, double id)
+        {
+            if (!JsValueRead.Truthy(e.Along) || (e.Fighter != id && e.Other != id)) return null;
+            if (!(e.Along.Object is List<JsValue> along)) throw new NotPortedException("ai.js:5624 clashStrength: event.along of kind " + e.Along.Kind + " that is no array");
+            JsValue first = along.Count > 0 ? along[0] : JsValue.Undefined;
+            JsValue second = along.Count > 1 ? along[1] : JsValue.Undefined;
+            JsValue mine = e.Fighter == id ? first : second;
+            JsValue his = e.Fighter == id ? second : first;
+            return NumberOf(his) / Js.Max(1e-3, NumberOf(mine));
+        }
+
+        /// <summary>A JS value read as a number in arithmetic (a number itself; undefined NaN; null 0).</summary>
+        private static double NumberOf(JsValue value)
+        {
+            switch (value.Kind)
+            {
+                case JsKind.Number: return value.Number;
+                case JsKind.Undefined: return double.NaN;
+                case JsKind.Null: return 0;
+                default: throw new NotPortedException("ai.js:5626 clashStrength: event.along holding a " + value.Kind);
+            }
+        }
+    }
+}

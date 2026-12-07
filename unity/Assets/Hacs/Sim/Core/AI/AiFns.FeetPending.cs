@@ -20,13 +20,7 @@ namespace Hacs.Sim.AI
         private static void FeelFear(AiData d, World world, Fighter fighter, double nerve, double dt, Fighter opponent) =>
             throw new NotPortedException("ai.js:3958 feelFear (C8c)");
 
-        // ---- C8e's (the blade) ---------------------------------------------------------------------------------------------------------------
-
-        /// <summary>ai.js:1882 foeOf (C8e).</summary>
-        private static bool FoeOf(Fighter fighter, Fighter other) => throw new NotPortedException("ai.js:1882 foeOf (C8e)");
-
-        /// <summary>ai.js:1891 chooseFocus (C8e).</summary>
-        private static void ChooseFocus(AiData d, World world, Fighter fighter) => throw new NotPortedException("ai.js:1891 chooseFocus (C8e)");
+        // ---- C8e's (the blade): foeOf and chooseFocus are ported (AiFns.Blade.cs); the callers call them (the C8e join) -------------------------
 
         // ---- the ranged block (ai.js:4120-4409: nobody's before target (a)) ------------------------------------------------------------------
 
