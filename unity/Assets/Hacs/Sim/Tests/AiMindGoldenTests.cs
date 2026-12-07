@@ -227,7 +227,7 @@ namespace Hacs.Sim.Tests
                 case "knotEnemy": return AiFns.KnotEnemy(Man(world, a, 0), Man(world, a, 1));
                 case "nearestFoeAt": return AiFns.NearestFoeAt(D, world, Man(world, a, 1));
                 case "rallyChanceNow": return AiFns.RallyChanceNow(D, world, Man(world, a, 1));
-                case "crawlShare": return AiFns.CrawlShare(D, world.Tables, Man(world, a, 0), a.Count > 1 && !IsUndefined(a[1]) ? Number(a, 1) : (double?)null);
+                case "crawlShare": return AiFns.CrawlShare(D, world, Man(world, a, 0), a.Count > 1 && !IsUndefined(a[1]) ? Number(a, 1) : (double?)null);
                 case "rout": return AiFns.Rout(D, world, Man(world, a, 1), Man(world, a, 2), Number(a, 3));
                 case "trappedShare": return AiFns.TrappedShare(D, world, Man(world, a, 1));
                 case "givesUp": return AiFns.GivesUp(D, world, Man(world, a, 1), Number(a, 2));

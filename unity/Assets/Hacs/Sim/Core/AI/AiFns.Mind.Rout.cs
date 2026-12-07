@@ -44,11 +44,11 @@ namespace Hacs.Sim.AI
         /// ai.js:3777 crawlShare: the chance a man breaking goes down to crawl rather than run (AI.rout crawl): the hurt, the spent and the most
         /// afraid go down. `breakAt` null: AI.panic.breakAt (the source's default).
         /// </summary>
-        public static double CrawlShare(AiData d, Tables t, Fighter fighter, double? breakAt = null)
+        public static double CrawlShare(AiData d, World world, Fighter fighter, double? breakAt = null)
         {
             double at = breakAt ?? d.Ai.Ai.Panic.BreakAt;
             AiRoutCrawl spec = d.Ai.Ai.Rout.Crawl;
-            double hurt = Js.Max(HurtShare(d, t, fighter), Wounding.LegShare(t, fighter));
+            double hurt = Js.Max(HurtShare(d, world.Tables, fighter), Wounding.LegShare(world, fighter));
             // (`fighter.stamina ?? 1`: the census' Fighter always holds a number.)
             double tired = 1 - Js.Max(0, Js.Min(1, fighter.Stamina));
             double afraid = Js.Max(0, Js.Min(1, ((fighter.Fear ?? 0) - at) / Js.Max(1e-6, 1 - at)));
@@ -126,7 +126,7 @@ namespace Hacs.Sim.AI
             Tables t = world.Tables;
             // (`fighter.stamina ?? 1`: the census' Fighter always holds a number.)
             double tired = Js.Max(0, Js.Min(1, 1 - fighter.Stamina / spec.Spent));
-            double hurt = Js.Min(1, spec.Hurt * Js.Max(HurtShare(d, t, fighter), Wounding.LegShare(t, fighter)));
+            double hurt = Js.Min(1, spec.Hurt * Js.Max(HurtShare(d, t, fighter), Wounding.LegShare(world, fighter)));
             double noWayOut = AtFieldEdge(d, world, fighter) || rider || round >= spec.Crowd ? 1 : 0;
             return new Trapped { Share = Js.Max(Js.Max(Js.Max(spec.Least, tired), hurt), noWayOut), Captor = nearest };
         }
@@ -324,14 +324,14 @@ namespace Hacs.Sim.AI
                     fighter.SteadyUntil = null;
                     fighter.JsSetUndefined("steadyUntil");
                     // In a battle the hurt, the spent and the most afraid go down on their knees and crawl; the rest run (AI.rout crawl).
-                    if (BattleField(d, world, fighter) && fighter.Mount == null && world.Rng.Next() < CrawlShare(d, t, fighter, breakAt)) IntentFns.StartCrawl(world, fighter, "crawls away in the rout");
+                    if (BattleField(d, world, fighter) && fighter.Mount == null && world.Rng.Next() < CrawlShare(d, world, fighter, breakAt)) IntentFns.StartCrawl(world, fighter, "crawls away in the rout");
                 }
                 MindPending.CrawlOnBrokenLimb(d, world, fighter, dt);
                 return;
             }
             // Badly hurt as well as broken: down on his knees, crawling for safety.
             AiCrawl crawl = d.Ai.Ai.Crawl;
-            double severity = Js.Max(HurtShare(d, t, fighter), Wounding.LegShare(t, fighter));
+            double severity = Js.Max(HurtShare(d, t, fighter), Wounding.LegShare(world, fighter));
             if (fighter.State == "up" && fighter.Crawling != true && severity > crawl.From)
             {
                 double rate = crawl.Rate * ((severity - crawl.From) / (1 - crawl.From)) * (1 - crawl.Adrenaline * fighter.Adrenaline.Value);
