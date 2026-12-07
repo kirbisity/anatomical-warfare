@@ -38,7 +38,6 @@ namespace Hacs.Sim.Tests
         private static readonly Dictionary<string, string> Waiting = new Dictionary<string, string>
         {
             // Wounding.LegShare's own placeholder for physics.js legBroken (Wounds.Injury.cs), though IntentFns.LegBroken is ported (findings).
-            ["crawlOnBrokenLimb duel-sengoku #0"] = "not ported: physics.js:3996 legBroken (C7.3b)",
             // (C8b6's knowsNoFear, ported and merged by C8b6 part 2: holdShort sarhu60 #1841 and #1867 run whole now.)
             // C8e's foeOf: the enemies looked over.
             ["comingAt sarhu60 #0"] = "not ported: ai.js:1882 foeOf (C8e)",
