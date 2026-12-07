@@ -78,9 +78,9 @@ namespace Hacs.Sim.Engine
 
         /// <summary>
         /// A4: moves.js's exported tables the Tables hold (Moves.cs, gen-moves' classes), in the module's order: MOVES (Moves.All), DEFENCES,
-        /// STYLES, STRATEGIES. A world holds MOVES entries (punch.spec, seenPunch.spec ...) and STYLES' stances (intent.stance, census Stance:
-        /// a StyleStance there loads unfit). Its other plain exports (STYLE_KEYS, CUSTOM_STYLE_KEYS, POINT_ROOM, TAP_SIDES, TAP_MOVES) no world
-        /// holds, and the C# keeps them in other shapes.
+        /// STYLES, STRATEGIES. A world holds MOVES entries (punch.spec, seenPunch.spec ...) and STYLES' stances (intent.stance; A4f, engine-review
+        /// RULING-6: gen-moves reads them into the census Stance, so they bind by reference). Its other plain exports (STYLE_KEYS,
+        /// CUSTOM_STYLE_KEYS, POINT_ROOM, TAP_SIDES, TAP_MOVES) no world holds, and the C# keeps them in other shapes.
         /// </summary>
         private sealed class MovesModule
         {

@@ -311,13 +311,16 @@ namespace Hacs.Sim.Physics
             return blended;
         }
 
-        /// <summary>blendStance(style.stance, style.stance.lunge, share) (physics.js:3522): `to` a style's lunge (its weight, crouch and lean, where held).</summary>
-        public static Stance BlendStance(Stance from, StyleStanceLunge to, double share)
+        /// <summary>
+        /// blendStance(style.stance, style.stance.lunge, share) (physics.js:3522): `to` a style's lunge, the census Lunge (gen-moves reads
+        /// STYLES' lunges into it, engine-review RULING-6), whose three keys a table lunge always holds, in its order: weight, crouch, lean.
+        /// </summary>
+        public static Stance BlendStance(Stance from, Lunge to, double share)
         {
             Stance blended = CopyStance(from);
-            if (to.Weight.HasValue) blended.Weight = Ease(from.Weight, false, to.Weight.Value, share);
-            if (to.Crouch.HasValue) blended.Crouch = Ease(from.Crouch, false, to.Crouch.Value, share);
-            if (to.Lean.HasValue) blended.Lean = Ease(from.Lean, false, to.Lean.Value, share);
+            blended.Weight = Ease(from.Weight, false, to.Weight, share);
+            blended.Crouch = Ease(from.Crouch, false, to.Crouch, share);
+            blended.Lean = Ease(from.Lean, false, to.Lean, share);
             return blended;
         }
 

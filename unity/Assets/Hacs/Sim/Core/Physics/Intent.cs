@@ -51,21 +51,12 @@ namespace Hacs.Sim.Physics
 
         // ---- stances as the intent holds them (the census' Stance) ---------------------------------------------------------------------------
 
-        /// <summary>A style's stance (or fitStance's result) as the intent's Stance: a copy (the JS holds the style's own object: identity, E4b).</summary>
-        internal static Stance StanceOf(StyleStance stance)
-        {
-            if (stance == null) return null;
-            return new Stance
-            {
-                Blade = N(stance.Blade), Crouch = N(stance.Crouch), Width = N(stance.Width), Lean = N(stance.Lean), GuardHeight = N(stance.GuardHeight), Weight = stance.Weight,
-                Lunge = stance.Lunge == null ? null : new Lunge { Weight = N(stance.Lunge.Weight), Crouch = N(stance.Lunge.Crouch), Lean = N(stance.Lunge.Lean) },
-                Guard = stance.Guard == null ? null : new Guard { Lead = stance.Guard.Lead, Rear = stance.Guard.Rear },
-            };
-        }
-
-        /// <summary>A style's stance fitted to his body and breath (stancefit.js fitStance), as the intent's Stance.</summary>
-        private static Stance FitStance(World world, StyleStance stance, Fighter fighter) =>
-            StanceOf(StanceFitFns.FitStance(StanceFit(world), stance, fighter.Body, fighter.Stamina));
+        /// <summary>
+        /// stancefit.js fitStance(style.stance, fighter.body, fighter.stamina): the style's own stance where he holds all of it (STYLES' object
+        /// itself: gen-moves reads it into the census Stance, engine-review RULING-6), else a copy fitted to his body and breath.
+        /// </summary>
+        private static Stance FitStance(World world, Stance stance, Fighter fighter) =>
+            StanceFitFns.FitStance(StanceFit(world), stance, fighter.Body, fighter.Stamina);
 
         // ---- the turn of a run (physics.js:3306-3348) -----------------------------------------------------------------------------------------
 
@@ -131,7 +122,7 @@ namespace Hacs.Sim.Physics
             double runPose = EaseRunPose(world, fighter, dt);
             var intent = new Intent();
             // (The style's stance as his body holds it, tired or fresh: stancefit.js.)
-            intent.Stance = runPose > 0 ? BlendStance(world, walking ? WalkStance(w) : StanceOf(style.Stance), RunStance(w, null), runPose) : walking ? WalkStance(w) : FitStance(world, style.Stance, fighter);
+            intent.Stance = runPose > 0 ? BlendStance(world, walking ? w.Walk.Stance : style.Stance, RunStance(w, null), runPose) : walking ? w.Walk.Stance : FitStance(world, style.Stance, fighter);
             intent.Twist = walking ? 0 : idle.Twist;
             intent.Lean = walking ? 0 : idle.Lean;
             intent.Dip = walking ? 0 : idle.Dip;
@@ -145,7 +136,7 @@ namespace Hacs.Sim.Physics
                 // Running: the guard's sway gives way to the run's lean into the stride; walking, the same pose by the walk's share (gait.js gaitPose).
                 CfgWorldRunMode spec = w.RunMode;
                 GaitPose gait = GaitFns.GaitPoseOf(t.Config, fighter, dt);
-                intent.Stance = BlendStance(world, walking ? WalkStance(w) : StanceOf(style.Stance), RunStance(w, gait.Width), runPose);
+                intent.Stance = BlendStance(world, walking ? w.Walk.Stance : style.Stance, RunStance(w, gait.Width), runPose);
                 intent.Twist = intent.Twist.Value * (1 - runPose) + gait.Twist * runPose;
                 intent.Lean = intent.Lean.Value * (1 - runPose) + GaitFns.RunLean(t.Config, fighter, dt) * runPose;
                 intent.Dip = intent.Dip.Value * (1 - runPose) + gait.Dip * runPose;
@@ -265,15 +256,16 @@ namespace Hacs.Sim.Physics
             fighter.Desired = Pose.DesiredPose(t, fighter.Body, new PoseIntentOf(intent));
         }
 
-        /// <summary>WORLD.walk.stance as the intent's Stance (a copy: the JS holds the config's own object).</summary>
-        private static Stance WalkStance(CfgWorld w) =>
-            new Stance { Blade = w.Walk.Stance.Blade, Crouch = w.Walk.Stance.Crouch, Width = w.Walk.Stance.Width, Lean = w.Walk.Stance.Lean, GuardHeight = w.Walk.Stance.GuardHeight };
-
-        /// <summary>WORLD.runMode.stance as the intent's Stance, its width given (`{ ...WORLD.runMode.stance, width }`); width null for its own.</summary>
+        /// <summary>
+        /// blendStance's `to` while he runs: WORLD.runMode.stance itself (:3358; width null), or `{ ...WORLD.runMode.stance, width: gait.width }`
+        /// (:3369), a new object. (gen-config reads WORLD.runMode.stance, as WORLD.walk.stance, into the census Stance: engine-review RULING-6.)
+        /// </summary>
         private static Stance RunStance(CfgWorld w, double? width)
         {
-            Stance s = w.RunMode.Stance;
-            return new Stance { Blade = s.Blade, Crouch = s.Crouch, Width = width ?? s.Width, Lean = s.Lean, GuardHeight = s.GuardHeight, Stagger = s.Stagger, Even = s.Even };
+            if (width == null) return w.RunMode.Stance;
+            Stance run = w.RunMode.Stance.Copy();
+            run.Width = width.Value;
+            return run;
         }
 
         /// <summary>physics.js:3443-3584 a stroke under way (not loading): its pace, its fire, its kinetic chain and lunge, its end.</summary>
@@ -417,7 +409,7 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>:3522 fitStance(blendStance(style.stance, style.stance.lunge, share), body, stamina): the lunge's stance, fitted.</summary>
-        private static Stance LungeStance(World world, StyleStance stance, double share, Fighter fighter) =>
+        private static Stance LungeStance(World world, Stance stance, double share, Fighter fighter) =>
             throw new NotPortedException("physics.js:1506 blendStance (A2; physics.js:3522 blends a style's stance with its lunge, fitted by stancefit.js fitStance)");
 
         /// <summary>physics.js:3586-3684: every pose a state of his asks for, in the source's order, after the arms and the weapon.</summary>

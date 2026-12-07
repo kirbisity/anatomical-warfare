@@ -10,6 +10,11 @@
 //   - a key read as two types (`hilt`: 'cross' | true) is one JsValue field (jskinds.mjs, E1), with typed accessors named in MIXED.
 //   - each field carries [Js("key")], the key the snapshot codec binds it to (a fighter's punch.spec is a MoveSpec: shape-overrides).
 //   - an unknown key at load throws (the reader's default case), so a regenerated table with a new key cannot be loaded silently wrong.
+//   - KINDS (engine-review RULING-6): a table object the state holds by reference at a place whose census class is the JS kind's one class
+//     (it has seen every object of the kind: the tables' and the ones code makes from them) is read into that census class (gen-shape's,
+//     Engine/*.Fields.g.cs, read here by owned.mjs), and its nested objects into the census classes of its fields, with no class of its own
+//     here: a reader in MovesRead per census class. Each key must be a field of the census class (else the script stops), and a number
+//     the census holds always (`double`, not `double?`) must be in every object of the tables (the script stops, and the reader throws).
 // A rerun is byte-identical.
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -17,6 +22,7 @@ import { join } from 'node:path';
 import { load, root } from './golden/run.mjs';
 import { writeGeneratedFile } from './genfile.mjs';
 import { MIXED as JS_VALUE, arrayType } from './jskinds.mjs';
+import { readOwnedClasses } from './owned.mjs';
 
 const coreDir = join(root, 'unity', 'Assets', 'Hacs', 'Sim', 'Core');
 const data = JSON.parse(readFileSync(join(root, 'unity', 'Assets', 'Hacs', 'Sim', 'Data', 'moves.json'), 'utf8')).tables;
@@ -27,6 +33,13 @@ const MAP_PATHS = new Set(['STYLES.*.attacks', 'STYLES.*.combos', 'STYLES.*.defe
 const CLASS_NAMES = { 'MOVES.*': 'MoveSpec', 'MOVES.*.from': 'MovePlace', 'MOVES.*.to': 'MovePlace', 'STYLES.*': 'StyleSpec', 'DEFENCES.*': 'DefenceSpec', 'STRATEGIES.*': 'StrategySpec' };
 // Keys of two types: key -> [text field, flag field] (a string, or a boolean).
 const MIXED = { 'MOVES.*.hilt': ['HiltText', 'HiltFlag'] };
+// Census kinds (RULING-6 R6.2): path -> the census class that is the JS kind's one class, and why the state holds the table's object there.
+const KINDS = {
+  'STYLES.*.stance': { cls: 'Stance', why: 'src/physics.js:3358 updateIntent: intent.stance = style.stance itself where he holds all of it (src/stancefit.js:83 fitStance returns its argument), else a spread of it (fitStance\'s `{ ...stance }`, blendStance\'s `{ ...from }`)' },
+};
+// The census files that declare those classes (gen-shape.mjs's output: read only).
+const CENSUS_FILES = ['Engine/Fighter.Fields.g.cs'];
+const census = readOwnedClasses(coreDir, CENSUS_FILES);
 
 // Keys whose PascalCase is a name the source scan bans (`\bSingle\b`: System.Single): the field is JsSingle (STYLES.*.single, a style key).
 const FIELD_NAMES = { single: 'JsSingle' };
@@ -65,6 +78,7 @@ function typeOf(path, values) {
     throw new Error(`${path}: array of ${element}`);
   }
   if (kind === 'object') {
+    if (KINDS[path]) return kindType(path, values, KINDS[path].cls);
     if (MAP_PATHS.has(path)) {
       const members = values.flatMap((v) => Object.values(v));
       const memberKinds = new Set(members.map(kindOf));
@@ -78,6 +92,49 @@ function typeOf(path, values) {
     return { type: cls, read: (n) => `${cls}.Read(${n})` };
   }
   throw new Error(`${path}: kind ${kind}`);
+}
+
+const kindReaders = new Map(); // census class -> { path, cases: [{ key, field, read }], required: [key] }
+
+/**
+ * A path of a census kind (KINDS, or a field of a census class whose type is a census class): its objects are read into the census class
+ * (MovesRead.Read<Class>), each key by the census field's type; registers the reader. No class is declared here.
+ */
+function kindType(path, objects, clsName) {
+  const owner = census.get(clsName);
+  if (!owner) throw new Error(`${path}: the census class ${clsName} is not declared in ${CENSUS_FILES.join(', ')}`);
+  if (kindReaders.has(clsName)) throw new Error(`${path}: the census ${clsName} is read at ${kindReaders.get(clsName).path} already (one reader per class)`);
+  const entry = { path, cases: [], required: [] };
+  kindReaders.set(clsName, entry);
+  const keys = new Map();
+  for (const object of objects) for (const [key, value] of Object.entries(object)) {
+    if (!keys.has(key)) keys.set(key, []);
+    keys.get(key).push(value);
+  }
+  for (const [key, values] of keys) {
+    const at = `${path}.${key}`;
+    const field = owner.keys.get(key);
+    if (!field) throw new Error(`${at}: the census ${clsName} has no such key (RULING-6: ${clsName} is the kind's one class; its census must see every key the tables hold)`);
+    const kinds = new Set(values.map(kindOf));
+    if (kinds.size !== 1) throw new Error(`${at}: mixed kinds ${[...kinds].join(',')}`);
+    const [kind] = kinds;
+    let read;
+    if (kind === 'number' && (field.type === 'double' || field.type === 'double?')) read = (n) => `${n}.Number()`;
+    else if (kind === 'array' && field.type === 'double[]' && values.flat().every(isNum)) read = (n) => `Numbers(${n})`;
+    else if (kind === 'object' && census.has(field.type)) {
+      kindType(at, values, field.type);
+      read = (n) => `Read${field.type}(${n})`;
+    } else throw new Error(`${at}: a ${kind}, where the census ${clsName}.${field.field} is ${field.type}`);
+    entry.cases.push({ key, field: field.field, read });
+  }
+  // A number the census holds always (`double`): a table object cannot lack it (an absent census double is NaN: RULING-6 R6.3).
+  for (const [key, field] of owner.keys) {
+    if (field.type !== 'double') continue;
+    const lacking = objects.filter((object) => !(key in object)).length;
+    if (lacking > 0) throw new Error(`${path}: ${lacking} objects lack ${key}, which the census ${clsName} holds as a double (never absent in a table object): RULING-6 is reopened`);
+    entry.required.push(key);
+  }
+  return { type: clsName, read: (n) => `MovesRead.Read${clsName}(${n})` };
 }
 
 /** Registers the class of an object path from every object seen there; returns its name. */
@@ -156,6 +213,25 @@ emit('            var r = new OrderedMap<string, string>();');
 emit('            foreach (var m in n.Members) r[m.Key] = m.Value.Text(); // js-for-of');
 emit('            return r;');
 emit('        }');
+for (const [cls, entry] of kindReaders) {
+  emit();
+  emit(`        /// <summary>${entry.path} as the census ${cls}, the JS kind's one class (engine-review RULING-6): an unknown key throws${entry.required.length ? `, as does an object lacking ${entry.required.join(', ')}` : ''}.</summary>`);
+  emit(`        public static ${cls} Read${cls}(DataNode n)`);
+  emit('        {');
+  emit(`            var r = new ${cls}();`);
+  emit('            foreach (var m in n.Members) // js-for-of');
+  emit('            {');
+  emit('                DataNode v = m.Value;');
+  emit('                switch (m.Key)');
+  emit('                {');
+  for (const c of entry.cases) emit(`                    case "${c.key}": r.${c.field} = ${c.read('v')}; break;`);
+  emit('                    default: throw new FormatException(v.Path + ": unknown key " + m.Key + " (rerun unity/Tools~/gen-moves.mjs)");');
+  emit('                }');
+  emit('            }');
+  if (entry.required.length) emit(`            if (${entry.required.map((key) => `!n.Has("${key}")`).join(' || ')}) throw new FormatException(n.Path + ": a ${cls} of the tables holds ${entry.required.join(', ')} (numbers the census holds always)");`);
+  emit('            return r;');
+  emit('        }');
+}
 emit('    }');
 for (const cls of classes.values()) {
   emit();

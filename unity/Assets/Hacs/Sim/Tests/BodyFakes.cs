@@ -506,7 +506,7 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>A table style's stance (moves.js STYLES[..].stance), with its own guard (`stagger` and `even` are no style's).</summary>
-        public static PoseStance Of(StyleStance stance) => new PoseStance
+        public static PoseStance Of(Stance stance) => new PoseStance
         {
             Blade = stance.Blade,
             Crouch = stance.Crouch,
