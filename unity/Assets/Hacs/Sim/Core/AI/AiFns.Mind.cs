@@ -89,11 +89,11 @@ namespace Hacs.Sim.AI
             return losses + shock + beaten + Js.Min(spec.ContagionMost, spec.Contagion * RunnersSeen(d, world, fighter));
         }
 
-        /// <summary>battleend.js `world.verdict`: a key the census never saw (D19, AiMindGoldenTests' tripwire), read as absent.</summary>
-        internal static BattleCall VerdictOf(World world) => null;
+        /// <summary>battleend.js `world.verdict` (the census's Verdict, A11c): its winner, or null with no verdict.</summary>
+        internal static BattleCall VerdictOf(World world) => world.Verdict != null ? new BattleCall(world.Verdict.Winner) : null;
 
-        /// <summary>battleend.js `world.verdictPending`: a key the census never saw (D19, AiMindGoldenTests' tripwire), read as absent.</summary>
-        internal static BattleCall VerdictPendingOf(World world) => null;
+        /// <summary>battleend.js `world.verdictPending` (the census's VerdictPending, A11c): its winner, or null with no defeat standing.</summary>
+        internal static BattleCall VerdictPendingOf(World world) => world.VerdictPending != null ? new BattleCall(world.VerdictPending.Winner) : null;
 
         /// <summary>What sideBeaten reads of a battle's call (world.verdict, world.verdictPending): its winner. A stand-in's type until the census has one.</summary>
         internal sealed class BattleCall

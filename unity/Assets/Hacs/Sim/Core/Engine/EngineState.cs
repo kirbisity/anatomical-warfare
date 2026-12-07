@@ -110,7 +110,7 @@ namespace Hacs.Sim.Engine
         [Lives(Lifetime.Step)] public List<int> BodyIndex = new List<int>();
         /// <summary>:8013 `crowdNeighbours`: emptied per man by physicalMen :5296, filled and read by collideCrowd :8073-8112.</summary>
         /// <remarks>A null entry is the array's hole (a body index below one that has its list): the source never puts null there, so it is written undefined.</remarks>
-        [Lives(Lifetime.Step), Js(Undefined = true)] public List<List<int>> CrowdNeighbours = new List<List<int>>();
+        [Lives(Lifetime.Step)] [Js(Undefined = true)] public List<List<int>> CrowdNeighbours = new List<List<int>>();
         /// <summary>
         /// stepWorld's locals that its phases share (:5120-5121 `h`, `stride`): not module state in the source, passed by the probe.
         /// Null before :5120 declares them (a probe before PhysicalMen has no such key).

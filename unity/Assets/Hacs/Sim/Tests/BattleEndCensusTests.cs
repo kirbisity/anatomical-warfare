@@ -15,6 +15,8 @@ namespace Hacs.Sim.Tests
     /// writes a battle reaches on this base, before BattleEnd's placeholders (stillFighting, strengthOf) stop it: keepContact's look
     /// (judgeBattle's first write) and battleTimeLimit's contact. collapseSince and verdictLog lie past sideFighting's placeholders; their
     /// hand-written classes are gone (EngineArchitectureTests: the engine's World names no Hacs.Game type).
+    /// A11c: verdict, verdictPending and finalChargeAuto are census fields too (its verdict fights), and BattleEnd's BattleVerdict and
+    /// BattleDefeat are gone for the census's Verdict and VerdictPending; the defeat and the verdict are written on the world below.
     /// </summary>
     public class BattleEndCensusTests
     {
@@ -62,6 +64,63 @@ namespace Hacs.Sim.Tests
             Assert.That(log.UndefinedAt(log.Count - 1), Is.False);
             string saved = new SnapshotCodec(T).SaveProbe(world, Lifetime.Carried).ToJson();
             Assert.That(saved, Does.Contain("\"contactLook\""), "the record holds the key");
+        }
+
+        /// <summary>
+        /// A11c: world.verdictPending and world.verdict are the census's fields (VerdictPending, Verdict: its verdict:collapsed and
+        /// verdict:concluded fights), no longer stand-ins (a read absent, a write thrown). Blue's men all out on a real battle's record: the
+        /// collapse's time kept (collapseSince, a time by corner), the defeat after the hold (battleend.js:244, a new key, last), then the
+        /// player's Conclude (:277): settleVerdict writes `verdictPending = null` (the key kept, null) and the verdict, a new key last, in the
+        /// literal's order with `concluded`.
+        /// </summary>
+        [Test]
+        public void JudgeBattleKeepsTheDefeatAndTheVerdictOnTheWorld()
+        {
+            World world = Battle();
+            for (int i = 0; i < world.Fighters.Count; i++) if (world.Fighters[i].Corner == "blue") world.Fighters[i].State = "out";
+            double broke = world.Time;
+            Assert.That(BattleEnd.JudgeBattle(D, world), Is.Null, "just broken: not yet");
+            Assert.That(world.CollapseSince["blue"], Is.EqualTo(broke), "world.collapseSince.blue");
+            Assert.That(world.CollapseSince["red"], Is.Null, "world.collapseSince.red");
+            Assert.That(world.VerdictPending, Is.Null, "no defeat before the hold");
+            world.Time = broke + BattleEndSpec.HoldFor;
+            Assert.That(BattleEnd.JudgeBattle(D, world), Is.Null, "the defeat is not the verdict");
+            VerdictPending pending = world.VerdictPending;
+            Assert.That(pending, Is.Not.Null, "world.verdictPending");
+            Assert.That(new object[] { pending.Winner, pending.Loser, pending.How, pending.Time }, Is.EqualTo(new object[] { "red", "blue", "collapsed", world.Time }));
+            JsKeyLog log = ((IJsKeyLogged)world).KeyLog;
+            Assert.That(log.KeyAt(log.Count - 1), Is.EqualTo("verdictPending"), "a new key, last");
+            Verdict verdict = BattleEnd.ConcludeBattle(world);
+            Assert.That(world.Verdict, Is.SameAs(verdict), "world.verdict");
+            Assert.That(world.VerdictPending, Is.Null, "the defeat cleared");
+            Assert.That(new object[] { verdict.Winner, verdict.How, verdict.Since, verdict.Concluded, verdict.Time }, Is.EqualTo(new object[] { "red", "last", broke + BattleEndSpec.HoldFor, true, world.Time }));
+            Assert.That(log.KeyAt(log.Count - 2), Is.EqualTo("verdictPending"));
+            Assert.That(log.UndefinedAt(log.Count - 2), Is.False, "`world.verdictPending = null`: present, null");
+            Assert.That(log.KeyAt(log.Count - 1), Is.EqualTo("verdict"), "a new key, last");
+            string saved = new SnapshotCodec(T).SaveProbe(world, Lifetime.Carried).ToJson();
+            Assert.That(saved, Does.Contain("\"verdictPending\":null,\"verdict\":{\"r\":"), "the world's two keys, in the order written");
+            Assert.That(saved, Does.Contain("{\"o\":{\"winner\":\"red\",\"how\":\"last\",\"since\":"), "the verdict's row: the literal's order");
+            Assert.That(saved, Does.Contain(",\"concluded\":true,\"time\":"), "concluded before time (`{ ...verdict, time }`)");
+            Assert.That(BattleEnd.JudgeBattle(D, world), Is.SameAs(verdict), "decided is kept");
+        }
+
+        /// <summary>
+        /// A11c, AiMindGoldenTests' tripwire flipped: ai.js:3225 sideBeaten reads `world.verdict ?? world.verdictPending` (AiFns.VerdictOf and
+        /// VerdictPendingOf read the census's fields): the defeat called against a side beats it; a verdict, even a draw's, is read first.
+        /// </summary>
+        [Test]
+        public void SideBeatenReadsTheWorldsDefeatAndVerdict()
+        {
+            var world = new World();
+            Assert.That(AiFns.SideBeaten(D, world, "blue"), Is.False, "no call made");
+            world.VerdictPending = new VerdictPending { Winner = "red", Loser = "blue", How = "collapsed", Time = 10 };
+            Assert.That(AiFns.SideBeaten(D, world, "blue"), Is.True, "the defeat called against blue");
+            Assert.That(AiFns.SideBeaten(D, world, "red"), Is.False, "red is its winner");
+            world.Verdict = new Verdict { Winner = "blue", How = "time", Since = 20, Time = 20 };
+            Assert.That(AiFns.SideBeaten(D, world, "red"), Is.True, "the verdict before the defeat");
+            Assert.That(AiFns.SideBeaten(D, world, "blue"), Is.False);
+            world.Verdict = new Verdict { Winner = null, How = "time", Since = 20, Time = 20 };
+            Assert.That(AiFns.SideBeaten(D, world, "blue"), Is.False, "a draw's verdict beats nobody, the defeat standing or not");
         }
 
         /// <summary>battleend.js:190 battleTimeLimit reads world.contactAt: `max(base, contactAt + timeLimit)`, and `base + approachMost` without one.</summary>

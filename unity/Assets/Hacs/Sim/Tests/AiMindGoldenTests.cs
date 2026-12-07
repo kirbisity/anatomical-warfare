@@ -364,15 +364,14 @@ namespace Hacs.Sim.Tests
         /// <summary>
         /// D19's tripwire for the mind: sideBeaten reads world.verdict and world.verdictPending (the battle's call, verdict.js), keys the field
         /// census never saw, as absent (AiFns.VerdictOf, VerdictPendingOf; needs/c8c.md). When the census gains one, a generated field binds it
-        /// and this fails, naming the stand-in to swap for it.
+        /// and this fails, naming the stand-in to swap for it. (A11c: the census has both now, AiFns reads them, and their lines are gone:
+        /// BattleEndCensusTests.SideBeatenReadsTheWorldsDefeatAndVerdict.)
         /// </summary>
         [Test]
         public void TheCensusHasNoneOfTheKeysTheMindStandsInFor()
         {
             HashSet<string> world = KeysOf(typeof(World));
             Assert.That(world, Does.Contain("sides"), "World no longer binds world.sides: point this test at the type that does");
-            Assert.That(world, Does.Not.Contain("verdict"), "world.verdict is now World's: read it in AiFns.VerdictOf (ai.js:3226 sideBeaten) and drop the stand-in");
-            Assert.That(world, Does.Not.Contain("verdictPending"), "world.verdictPending is now World's: read it in AiFns.VerdictPendingOf (ai.js:3226 sideBeaten) and drop the stand-in");
             var none = new World();
             Assert.That(AiFns.SideBeaten(D, none, "red"), Is.False, "no call made: no side beaten");
         }

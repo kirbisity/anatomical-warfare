@@ -6,8 +6,8 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Engine
 {
-    /// <summary>world: 89 keys.</summary>
-    [JsKeys("time,fighters,events,rng,random,over,pendingImpulses,lastDt,arena,props,debris,arrows,clashing,rules,standards,horses,climate,place,screened,armed,formations,discipline,quarter,artillery,siegeLadders,timeLimit,startPlaces,leaders,sides,shockCursor,openingHoldUntil,sideDoctrines,steps,press,stepLoad,blockCursor,brushBorne,bumps,crashQueued,crossings,lodging,largeBattle,perceiver,fearMap,generals,inFull,worksState,contactCache,underFire,companyMarks,wings,braceLooked,nearMisses,tableDowned,trains,walkFields,groundFields,brushTouches,ambush,thrown,commandMen,doctrine,flame,doctrineVolley,nets,groundChill,homeGround,stage,awake,keepFull,view,ear,sounds,soundsCount,simQuality,battleMode,commanders,contactLook,collapseSince,verdictLog,commands,groupCommands,orderCount,contactAt,sidePeoples,formPlaces,lastGate,detailShare,chaseQuietSince")]
+    /// <summary>world: 92 keys.</summary>
+    [JsKeys("time,fighters,events,rng,random,over,pendingImpulses,lastDt,arena,props,debris,arrows,clashing,rules,standards,horses,climate,place,screened,armed,formations,discipline,quarter,artillery,siegeLadders,timeLimit,startPlaces,leaders,sides,shockCursor,openingHoldUntil,sideDoctrines,steps,press,stepLoad,blockCursor,brushBorne,bumps,crashQueued,crossings,lodging,largeBattle,perceiver,fearMap,generals,inFull,worksState,contactCache,underFire,companyMarks,wings,braceLooked,nearMisses,tableDowned,trains,walkFields,groundFields,brushTouches,ambush,thrown,commandMen,doctrine,flame,doctrineVolley,nets,groundChill,homeGround,stage,awake,keepFull,view,ear,sounds,soundsCount,simQuality,battleMode,commanders,contactLook,collapseSince,verdictLog,commands,groupCommands,orderCount,contactAt,sidePeoples,formPlaces,lastGate,finalChargeAuto,verdictPending,verdict,detailShare,chaseQuietSince")]
     public sealed partial class World
     {
         public double Time;
@@ -88,7 +88,7 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public bool? BattleMode;
         [Js(Optional = true)] public OrderedMap<string, double?> Commanders;
         [Js(Optional = true)] public double? ContactLook;
-        [Js(Optional = true)] public OrderedMap<string, JsValue> CollapseSince;
+        [Js(Optional = true)] public OrderedMap<string, double?> CollapseSince;
         [Js(Optional = true)] public VerdictLog VerdictLog;
         [Js(Optional = true)] public OrderedMap<string, Command> Commands;
         [Js(Optional = true)] public OrderedMap<string, GroupCommand> GroupCommands;
@@ -97,6 +97,9 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public OrderedMap<string, string> SidePeoples;
         [Js(Optional = true)] public OrderedMap<string, OrderedMap<string, double[]>> FormPlaces;
         [Js(Optional = true)] public LastGate LastGate;
+        [Js(Optional = true)] public OrderedMap<string, bool> FinalChargeAuto;
+        [Js(Optional = true)] public VerdictPending VerdictPending;
+        [Js(Optional = true)] public Verdict Verdict;
         // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
         [Js(Optional = true)] public double? DetailShare;
         // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
@@ -292,7 +295,7 @@ namespace Hacs.Sim.Engine
         public double Set;
         public double Cleared;
         public double Reversed;
-        public JsValue LastLoser = JsValue.Null;
+        public string LastLoser;
     }
 
     /// <summary>world.lastGate: 22 keys.</summary>
@@ -321,6 +324,27 @@ namespace Hacs.Sim.Engine
         public Peak Peak;
         public List<JsValue> Rebuilds;
         public List<JsValue> News;
+    }
+
+    /// <summary>world.verdictPending: 4 keys.</summary>
+    [JsKeys("winner,loser,how,time")]
+    public sealed partial class VerdictPending
+    {
+        public string Winner;
+        public string Loser;
+        public string How;
+        public double Time;
+    }
+
+    /// <summary>world.verdict: 5 keys.</summary>
+    [JsKeys("winner,how,since,concluded,time")]
+    public sealed partial class Verdict
+    {
+        public string Winner;
+        public string How;
+        public double Since;
+        [Js(Optional = true)] public bool? Concluded;
+        public double Time;
     }
 
     /// <summary>world.pendingImpulses[]: 7 keys.</summary>
