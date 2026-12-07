@@ -437,7 +437,7 @@
    "ported": true,
    "cs": "DoctrineFns.DoctrineFocus",
    "signatures": [
-    "DoctrineFns.DoctrineFocus(AiData d, World world, Fighter fighter, Fighter chosen, DoctrineFocusOptions options = null) [AI/DoctrineFns.Move.cs:84]"
+    "DoctrineFns.DoctrineFocus(AiData d, World world, Fighter fighter, Fighter chosen, DoctrineFocusOptions options = null) [AI/DoctrineFns.Move.cs:83]"
    ],
    "calls": 1,
    "passed": 0,
@@ -877,7 +877,7 @@
    "ported": true,
    "cs": "DoctrineFns.DoctrineMove",
    "signatures": [
-    "DoctrineFns.DoctrineMove(AiData d, World world, Fighter fighter, Fighter opponent) [AI/DoctrineFns.Move.cs:191]"
+    "DoctrineFns.DoctrineMove(AiData d, World world, Fighter fighter, Fighter opponent) [AI/DoctrineFns.Move.cs:190]"
    ],
    "calls": 1,
    "passed": 0,
