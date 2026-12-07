@@ -137,6 +137,42 @@ namespace Hacs.Sim.Tests
                     AiFns.KeepSides(D, world);
                     return null;
                 case "springAmbush": AiFns.SpringAmbush(D, world); return null;
+                // C8b6: the rest of the preamble, each with ai-think.mjs's state variant first (`{ shockCursor: 0 }`, `{ braceLooked: 'none' }`
+                // deleted, `{ review: 'due' }` on every formation, `{ openingHoldUntil: 'none' }` deleted).
+                case "keepShock":
+                    if (a.Count > 1 && a[1].Has("shockCursor"))
+                    {
+                        world.ShockCursor = 0;
+                        world.JsSet("shockCursor");
+                    }
+                    AiFns.KeepShock(D, world, SimFiles.Double(a[0]));
+                    return null;
+                case "keepBraces":
+                    if (a.Count > 1 && a[1].Has("braceLooked"))
+                    {
+                        world.BraceLooked = null;
+                        world.JsDelete("braceLooked");
+                    }
+                    AiFns.KeepBraces(D, world, Ids(a[0]["players"]));
+                    return null;
+                case "moveFormations":
+                    if (a.Count > 1 && a[1].Has("review") && world.Formations != null)
+                        foreach (var pair in world.Formations) pair.Value.Review = 0;   // js-for-of
+                    FormationFns.MoveFormations(D, world, SimFiles.Double(a[0]), f => AiFns.HurtShare(D, world.Tables, f));
+                    return null;
+                case "moveWings": FormationFns.MoveWings(D, world, SimFiles.Double(a[0])); return null;
+                case "keepOrders":
+                    if (a.Count > 1 && a[1].Has("openingHoldUntil"))
+                    {
+                        world.OpeningHoldUntil = null;
+                        world.JsDelete("openingHoldUntil");
+                    }
+                    CommandFns.KeepOrders(D, world, SimFiles.Double(a[0]));
+                    return null;
+                case "keepDoctrine": DoctrineFns.KeepDoctrine(D, world); return null;
+                case "takeUpStandard": return AiFns.TakeUpStandard(D, world, Man(world, a[0]));
+                case "roundFallen": AiFns.RoundFallen(world, Man(world, a[0])); return null;
+                case "keepPlace": AiFns.KeepPlace(D, world, Man(world, a[0])); return null;
                 default: throw new InvalidOperationException("ai-think: no writer " + fn);
             }
         }
@@ -209,6 +245,16 @@ namespace Hacs.Sim.Tests
                 case "successorOf": return AiFns.SuccessorOf(D, world, a[0].Text(), Doubles(a[1]), a[2].IsNull ? null : Ids(a[2]["passed"]));
                 case "generalOf": return AiFns.GeneralOf(world, a[0].Text());
                 case "swingFouled": return AiFns.SwingFouled(world, Man(world, a[0]), world.Tables.Moves.All[a[1]["move"].Text()], Man(world, a[2]));
+                // C8b6's readers (standingOf outside a think: no headcount, it counts).
+                case "guardingAgainst": return AiFns.GuardingAgainst(world, Man(world, a[0]));
+                case "generalFear": return AiFns.GeneralFear(D, world, Man(world, a[0]));
+                case "generalCharging": return AiFns.GeneralCharging(world, Man(world, a[0]));
+                case "keepByGeneral": return AiFns.KeepByGeneral(D, world, Man(world, a[0]));
+                case "rageTarget": return AiFns.RageTarget(world, Man(world, a[0]));
+                case "shockFear": return AiFns.ShockFear(D, world, Man(world, a[0]));
+                case "knowsNoFear": return AiFns.KnowsNoFear(world, Man(world, a[0]));
+                case "relentless": return AiFns.Relentless(Man(world, a[0]));
+                case "standingOf": return AiFns.StandingOf(world, a[0].Text(), null);
                 default: throw new InvalidOperationException("ai-think: no call " + fn);
             }
         }
@@ -251,8 +297,8 @@ namespace Hacs.Sim.Tests
             {
                 error = thrown;
             }
-            Assert.That(error, Is.Not.Null, "the think ran whole: it waits on keepShock");
-            Assert.That(error.Message, Does.StartWith("not ported: ai.js:993 keepShock"));
+            Assert.That(error, Is.Not.Null, "the think ran whole: it waits on the first man's decide (D1)");
+            Assert.That(error.Message, Does.StartWith("not ported: ai.js:4616 decide (D1)"));
             Assert.That(liveInside, Is.SameAs(grids.Think), "inside the think, the live crowd grid is the 'think' grid");
             Assert.That(gridWorldInside, Is.SameAs(world), "inside the think, the 'think' grid is filled for this world");
             Assert.That(fieldSeenInside, Is.SameAs(world), "inside the think, fieldSeen is this world");
