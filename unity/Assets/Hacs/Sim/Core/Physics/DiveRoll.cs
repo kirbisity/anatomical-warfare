@@ -48,8 +48,12 @@ namespace Hacs.Sim.Physics
         /// <summary>`fighter.diveRoll`: his roll, or null.</summary>
         private static DiveRollState DiveRollOf(Fighter fighter) => fighter.DiveRoll;
 
-        /// <summary>`fighter.diveRoll = value` (a roll, :563; null, :680, :692).</summary>
-        private static void SetDiveRoll(Fighter fighter, DiveRollState value) => fighter.DiveRoll = value;
+        /// <summary>`fighter.diveRoll = value` (a roll, :563; null, :680, :692): the key holds it, last if new (E4b key log).</summary>
+        private static void SetDiveRoll(Fighter fighter, DiveRollState value)
+        {
+            fighter.DiveRoll = value;
+            fighter.JsSet("diveRoll");
+        }
 
         /// <summary>diveroll.js:43 rollMass: his total mass with all he wears (kg).</summary>
         private static double RollMass(Fighter fighter)
@@ -257,6 +261,7 @@ namespace Hacs.Sim.Physics
             made["body"] = fighter.Body;
             made[key] = shapes;
             fighter.DiveRollShapes = made;
+            fighter.JsSet("diveRollShapes"); // diveroll.js:192 `fighter.diveRollShapes = { ... }` (E4b key log)
             return shapes;
         }
 

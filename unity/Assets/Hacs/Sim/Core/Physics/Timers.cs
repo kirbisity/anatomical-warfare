@@ -324,7 +324,11 @@ namespace Hacs.Sim.Physics
             // When his guard went up, and whether fresh (the deflect's window: physics/deflect.js).
             RootsFeetPlaceholders.NoteGuard(world, fighter);
             // Put down or out by anything while in a roll, the roll is over.
-            if (fighter.DiveRoll != null && fighter.State != FighterStates.Rising) fighter.DiveRoll = null;
+            if (fighter.DiveRoll != null && fighter.State != FighterStates.Rising)
+            {
+                fighter.DiveRoll = null;
+                fighter.JsSet("diveRoll"); // physics.js:6446 `fighter.diveRoll = null` (E4b key log)
+            }
             if (fighter.State == FighterStates.Out) fighter.MotorScale = 0;
             else if (fighter.State == FighterStates.Down)
             {
