@@ -15,23 +15,7 @@ namespace Hacs.Sim.AI
 
         // ---- C8e's (the blade): foeOf and chooseFocus are ported (AiFns.Blade.cs); the callers call them (the C8e join) -------------------------
 
-        // ---- the ranged block (ai.js:4120-4409: nobody's before target (a)) ------------------------------------------------------------------
-
-        /// <summary>ai.js:4150 shotFouled (the ranged block): a reason ('line', ...) or null.</summary>
-        private static string ShotFouled(AiData d, World world, Fighter fighter, Fighter opponent, bool overHeads) =>
-            throw new NotPortedException("ai.js:4150 shotFouled (the ranged block, nobody before target (a))");
-
-        /// <summary>ai.js:4226 clearMark (the ranged block).</summary>
-        private static Fighter ClearMark(AiData d, World world, Fighter fighter, bool overHeads) =>
-            throw new NotPortedException("ai.js:4226 clearMark (the ranged block, nobody before target (a))");
-
-        /// <summary>ai.js:4191 laneFouled (the ranged block): the comrade in the lane (physics/ranged.js comradeInLane), or null.</summary>
-        private static Hacs.Sim.Physics.LaneComrade LaneFouled(AiData d, World world, Fighter fighter, Fighter opponent) =>
-            throw new NotPortedException("ai.js:4191 laneFouled (the ranged block, nobody before target (a))");
-
-        /// <summary>ai.js:4197 clearLane (the ranged block).</summary>
-        private static Fighter ClearLane(AiData d, World world, Fighter fighter, double within) =>
-            throw new NotPortedException("ai.js:4197 clearLane (the ranged block, nobody before target (a))");
+        // (The ranged block's shotFouled, clearMark, laneFouled and clearLane: ported, AiFns.Ranged.cs (C8m).)
 
         // ---- the physics and the rest, not merged on the base --------------------------------------------------------------------------------
 
