@@ -115,7 +115,7 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>gripSpec(kind, grip, make = null) (physics.js:369): a weapon's spec as a style holds it (`hands` as its `grip` says: a new object).</summary>
-        private static WeaponSpec GripSpec(Tables t, MemoTables memo, string kind, string grip, string make)
+        internal static WeaponSpec GripSpec(Tables t, MemoTables memo, string kind, string grip, string make)
         {
             WeaponSpec spec = MadeSpec(t, memo, kind, make);
             return !string.IsNullOrEmpty(grip) && grip != spec.Hands ? WeaponSpec.JsWith(spec, ("hands", grip)) : spec;
@@ -163,7 +163,7 @@ namespace Hacs.Sim.Physics
         private static string MakesOf(BodyInputs inputs, string kind) => null;
 
         /// <summary>madeSpec(kind, make) (physics.js:406): a weapon as one people made it (`{ ...spec, ...own }`), the same object each time (madeSpecs).</summary>
-        private static WeaponSpec MadeSpec(Tables t, MemoTables memo, string kind, string make)
+        internal static WeaponSpec MadeSpec(Tables t, MemoTables memo, string kind, string make)
         {
             WeaponSpec spec = t.Weapons.Weapons[kind];
             WeaponSpec own = !string.IsNullOrEmpty(make) ? spec.Makes?[make] : null;
@@ -198,7 +198,7 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>offGuardTargets(style, body) (physics.js:438): where the off hand's blade rests in the guard (`offGuard`, in heights, local).</summary>
-        private static HandDir OffGuardTargets(StyleSpec style, BodyModel body)
+        internal static HandDir OffGuardTargets(StyleSpec style, BodyModel body)
         {
             double[] hand = style.OffGuard != null ? style.OffGuard.Hand : new[] { 0.2, 0.6, 0.1 };
             double[] dir = style.OffGuard != null ? style.OffGuard.Dir : new[] { 0.8, 0.6, 0 };

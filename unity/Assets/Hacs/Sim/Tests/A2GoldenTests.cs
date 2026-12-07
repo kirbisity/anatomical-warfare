@@ -33,9 +33,7 @@ namespace Hacs.Sim.Tests
         /// </summary>
         private static readonly Dictionary<string, string> Stops = new Dictionary<string, string>
         {
-            ["ride-knight call 6 couchedGap"] = "not ported: physics.js:2856 aimPoint (C7.1, TA7)",
-            ["ride-knight call 7 couchedNear"] = "not ported: physics.js:2856 aimPoint (C7.1, TA7)",
-            ["staff call 0 nearestOpponent"] = "not ported: physics.js:3982 inFight (C7.3b)",
+            // (None since A8b-0 swapped TA7's aimPoint and C7.3b's inFight in: couchedGap, couchedNear and nearestOpponent are exact.)
         };
 
         /// <summary>

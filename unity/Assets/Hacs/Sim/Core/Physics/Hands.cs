@@ -2,7 +2,7 @@
 // :604, changeHands :647, releaseWeapon :669, quatFromBasis :736, useMounted :782, styleForWeapon :792, unloadBlade :799, reloadBlade
 // :807, drawForFinisher :819, restoreAfterFinisher :832, sidearmKindOf :847, sidearmSwapReady :855, swapSidearm :865, startPickup :882,
 // putAway :903. The rest of that range (afoot, dropWeapon, dropOffWeapon, fitToHands, rearm, shakenLoose, dropShield, updatePickup) is
-// C7.1 part 3's (TA7), called through WeaponIntentPending.cs.
+// C7.1 part 3's (TA7, Arms.Hands.cs), called there.
 //
 // The source's own private functions (regrip, shareAgain, changeHands, releaseWeapon, quatFromBasis, unloadBlade, reloadBlade, putAway) are
 // public here: TA7's ported callers reach them (dropOffWeapon, dropWeapon, afoot, dropShield).
@@ -54,7 +54,7 @@ namespace Hacs.Sim.Physics
             Tables t = world.Tables;
             Weapon weapon = fighter.Weapon;
             HandSharesResult before = Weapons.HandShares(weapon.Spec);
-            WeaponSpec spec = A2Pending.GripSpec(world, weapon.Kind, Arms.StyleOf(t, styleKey).Grip, weapon.Make);
+            WeaponSpec spec = Arms.GripSpec(t, world.Memo, weapon.Kind, Arms.StyleOf(t, styleKey).Grip, weapon.Make);
             HandSharesResult after = Weapons.HandShares(spec);
             Arms.AddParticleMass(fighter, Hand(t, weapon.Main), N(weapon.Spec.Mass) * (after.Main - before.Main));
             Arms.AddParticleMass(fighter, Hand(t, weapon.Off), N(weapon.Spec.Mass) * (after.Off - before.Off));
@@ -107,7 +107,7 @@ namespace Hacs.Sim.Physics
                 weapon.Handling = handled;
                 weapon.JsSet("handling");
                 // (A hand lost while he rode: in the one he has, if he can.)
-                A2Pending.FitToHands(world, fighter);
+                Arms.FitToHands(world, fighter);
             }
         }
 
@@ -406,7 +406,7 @@ namespace Hacs.Sim.Physics
             if (shield && fighter.Shield != null && !swap) return false;
             bool held = fighter.Weapon != null && fighter.Weapon.Held;
             if (fighter.State != "up" || (held && !standard && !shield && !swap) || fighter.Punch != null || fighter.Pickup != null || debris.Taken == true || debris.Resting != true) return false;
-            if (swap && shield && fighter.Shield != null) A2Pending.DropShield(world, fighter, "dropped");
+            if (swap && shield && fighter.Shield != null) Arms.DropShield(world, fighter, "dropped");
             if (swap && !shield && !standard && fighter.Weapon != null && fighter.Weapon.Held) PutAway(world, fighter);
             // Stooping for a standard, he lets go of what is in his hands first.
             if (standard && fighter.Weapon != null && fighter.Weapon.Held) ReleaseWeapon(world, fighter, "dropped", Zero());

@@ -400,7 +400,7 @@ namespace Hacs.Sim.Physics
             {
                 Fighter aimed = AimSet(fighter) ? FighterAt(world, fighter.AimAt) : null;
                 HandDir held = aimed != null
-                    ? Ranged.RaisedAim(t, fighter, Fighters.ToLocal(fighter, A2Pending.AimPoint(aimed, "body")))
+                    ? Ranged.RaisedAim(t, fighter, Fighters.ToLocal(fighter, Arms.AimPoint(t, world.Memo, aimed, "body")))
                     : Weapons.GuardTargets(style, fighter.Body);
                 target = punch?.Spec.Path == "aim" ? Ranged.AimTargets(world, fighter, punch, held) : held;
             }
@@ -434,9 +434,9 @@ namespace Hacs.Sim.Physics
             {
                 bool aiming = weapon.Spec.Ranged == true && Aiming(fighter, punch);
                 Fighter shotAt = punch?.Spec.Path == "aim" ? FighterAt(world, punch.Target) : null;
-                double[] aimedAt = shotAt != null ? A2Pending.AimPoint(shotAt, punch.Zone)
+                double[] aimedAt = shotAt != null ? Arms.AimPoint(t, world.Memo, shotAt, punch.Zone)
                     : punch?.Spec.Path == "aim" && punch.Aim != null ? Fighters.ToWorld(fighter, punch.Aim)
-                    : FighterAt(world, fighter.AimAt) != null ? A2Pending.AimPoint(FighterAt(world, fighter.AimAt), "body")
+                    : FighterAt(world, fighter.AimAt) != null ? Arms.AimPoint(t, world.Memo, FighterAt(world, fighter.AimAt), "body")
                     : null;
                 weapon.TurretMark = aiming ? aimedAt : null;
                 weapon.JsSet("turretMark");
@@ -696,7 +696,7 @@ namespace Hacs.Sim.Physics
             HandDir target;
             if (extending) target = StrokeTargets(world, fighter, off, stroke);
             else if (blocking) target = InterceptBlock(world, fighter, off) ?? new HandDir(V3.Scale(new[] { 0.2, 0.8, 0.08 }, H), V3.Normalize(new[] { 0.15, 0.3, -1 }));
-            else target = A2Pending.OffGuardTargets(Arms.StyleOf(world.Tables, fighter.Style), fighter.Body);
+            else target = Arms.OffGuardTargets(Arms.StyleOf(world.Tables, fighter.Style), fighter.Body);
             Hand(intent, off.Main + "Hand", target.Hand);
             intent.OffArm = off.Main;
             IntentFns.Key(intent, "offArm");
@@ -761,7 +761,7 @@ namespace Hacs.Sim.Physics
             if (target == null) target = inReach(first) ? first : null;
             if (target == null) return;
             gun.Target = target.Id;
-            double[] mark = A2Pending.AimPoint(target, "body");
+            double[] mark = Arms.AimPoint(t, world.Memo, target, "body");
             string side = gun.Weapon.Main;
             Hand(intent, side + "Hand", Ranged.RaisedAim(t, fighter, Fighters.ToLocal(fighter, mark), gun.Weapon).Hand);
             double[] hand = Point(fighter.X, Fighters.ParticleIndex(t, side + "Hand"));
