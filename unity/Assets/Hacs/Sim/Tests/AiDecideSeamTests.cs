@@ -1,9 +1,9 @@
 // Slice D1's tripwire: `decide` (ai.js:4616, AI/AiFns.Decide.cs) cannot be proven before its callees exist, so what is held here is that
 // the transliteration is complete. Tools~/decide-calls.mjs lists every call of the source's decide, showOff and sparedOnFloor
 // (Tests/Golden/ai-decide-calls.json, made from the frozen src/ai.js). These tests hold:
-// - every method of the seam (AiFns.DecidePending) throws NotPorted naming a function that is defined on that line of that source file, and
-//   the owner the list gives it;
-// - the seam's methods are exactly the list's unported callees;
+// - the seam (AiFns.DecidePending) holds no method: the join's end state since B5 swapped its last three (the lead's ruling, FIX-M16; until
+//   then each method had to throw NotPorted naming a function defined on that line of that source file, and the owner the list gives it);
+// - the seam's methods are exactly the list's unported callees (none);
 // - AiFns.Decide.cs calls each callee of the list, ported or seam, exactly as often as the source does (a call deleted from the C#, or
 //   one added, fails here by name).
 // - with HACS_THINK_CORPUS set to ThinkParity's corpus (ORC's think.json records), where Decide stops for each man of each step, by the
@@ -27,8 +27,6 @@ namespace Hacs.Sim.Tests
 {
     public sealed class AiDecideSeamTests
     {
-        private static readonly string[] Owners = { "C8b6", "C8c", "C8d", "C8e", "ranged", "B5", "A2", "C7.3b", "unowned" };
-
         private static readonly DataNode Calls = Data.Parse(SimFiles.Read("Tests", "Golden", "ai-decide-calls.json"), "ai-decide-calls.json");
 
         /// <summary>The repository's root: the folder above the Sim folder that holds src/ai.js.</summary>
@@ -38,8 +36,6 @@ namespace Hacs.Sim.Tests
                 if (File.Exists(Path.Combine(dir.FullName, "src", "ai.js"))) return dir.FullName;
             throw new DirectoryNotFoundException("src/ai.js not found above " + SimFiles.Root);
         }
-
-        private static string[] SourceLines(string module) => File.ReadAllText(Path.Combine(RepoRoot(), "src", module)).Replace("\r\n", "\n").Split('\n');
 
         private static Type Seam()
         {
@@ -81,13 +77,16 @@ namespace Hacs.Sim.Tests
             }
         }
 
+        /// <summary>
+        /// The end state of the join (the lead's ruling on B5's finding, FIX-M16): B5 swapped the seam's last three methods (riding.js ride,
+        /// standToRider, doctrine.js doctrineRide), so every callee of decide is ported and the seam holds no method. A method that comes back
+        /// is named here with what it does when called (a placeholder's NotPorted message, or what else it throws), and fails.
+        /// </summary>
         [Test]
-        public void EverySeamMethodThrowsNotPortedNamingItsSourceLineAndItsOwner()
+        public void TheSeamHoldsNoMethodEveryCalleeOfDecideIsPorted()
         {
             List<MethodInfo> methods = SeamMethods();
-            Assert.That(methods.Count, Is.GreaterThan(0));
-            var site = new Regex(@"^not ported: ([\w/]+\.js):(\d+) (\w+) \(([\w.]+)\)$");
-            var failures = new List<string>();
+            var remaining = new List<string>();
             for (int m = 0; m < methods.Count; m++)
             {
                 MethodInfo method = methods[m];
@@ -95,45 +94,19 @@ namespace Hacs.Sim.Tests
                 var arguments = new object[parameters.Length];
                 for (int p = 0; p < parameters.Length; p++)
                     arguments[p] = parameters[p].ParameterType.IsValueType ? Activator.CreateInstance(parameters[p].ParameterType) : null;
-                Exception thrown = null;
+                string does;
                 try
                 {
                     method.Invoke(null, arguments);
+                    does = "throws nothing";
                 }
                 catch (TargetInvocationException e)
                 {
-                    thrown = e.InnerException;
+                    does = e.InnerException is NotPortedException ? e.InnerException.Message : "throws " + e.InnerException.GetType().Name;
                 }
-                if (!(thrown is NotPortedException))
-                {
-                    failures.Add(method.Name + ": threw " + (thrown == null ? "nothing" : thrown.GetType().Name) + ", not NotPortedException");
-                    continue;
-                }
-                Match match = site.Match(thrown.Message);
-                if (!match.Success)
-                {
-                    failures.Add(method.Name + ": its message is not `<module>.js:<line> <name> (<owner>)`: " + thrown.Message);
-                    continue;
-                }
-                string module = match.Groups[1].Value;
-                int line = int.Parse(match.Groups[2].Value);
-                string name = match.Groups[3].Value;
-                string owner = match.Groups[4].Value;
-                if (name != Lower(method.Name)) failures.Add(method.Name + ": names " + name);
-                if (Array.IndexOf(Owners, owner) < 0) failures.Add(method.Name + ": no such owner as " + owner);
-                string[] lines = SourceLines(module);
-                if (line < 1 || line > lines.Length || !Regex.IsMatch(lines[line - 1], @"^(export\s+)?(function\s+" + name + @"\s*\(|const\s+" + name + @"\s*=)"))
-                    failures.Add(method.Name + ": " + module + ":" + line + " does not define " + name + " in the frozen source");
-                DataNode callee = Callee(name);
-                if (callee == null)
-                {
-                    failures.Add(method.Name + ": " + name + " is not a callee of decide in ai-decide-calls.json");
-                    continue;
-                }
-                if (callee["module"].Text() + ".js" != module || callee["line"].Int() != line || callee["lane"].Text() != owner)
-                    failures.Add(method.Name + ": the call list has " + callee["module"].Text() + ".js:" + callee["line"].Int() + " (" + callee["lane"].Text() + "), the seam " + module + ":" + line + " (" + owner + ")");
+                remaining.Add("DecidePending." + method.Name + " (" + does + ")");
             }
-            Assert.That(failures, Is.Empty, string.Join("\n", failures));
+            Assert.That(remaining, Is.Empty, "the seam holds a method again (decide calls a callee with no port): " + string.Join("; ", remaining));
         }
 
         [Test]

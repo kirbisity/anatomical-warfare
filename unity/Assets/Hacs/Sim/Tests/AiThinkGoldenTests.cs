@@ -260,53 +260,63 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// ai.js:896 thinkAll's wiring since seeingField runs the think inside the crowd grid (World an ICrowdWorld): on Sarhu's 60 at step 600 the
-        /// think reaches its first waiting step (a rider's decide: doctrine.js:516 doctrineRide, B5; the 2v2 record, this test's until the
-        /// finisher joined decide, now thinks whole), and what it did before (the grids, the crowd
-        /// grid live, fieldSeen) is undone on the way out: fieldSeen is null again, and the crowd grid live before (the record is taken inside a
-        /// step: its step grid) is live again. (The think's grids, ai.js nearGrid and sightGrid and crowdgrid.js's 'think' grid, are filled and
-        /// stay filled, as the JS's do: they are in the record, so it is not the record before.)
+        /// ai.js:896 thinkAll whole, inside the crowd grid (World an ICrowdWorld), the end state of this test's ratchet (the lead's ruling on
+        /// B5's finding, FIX-M16): since B5's riders every ai-think site thinks whole, so on Sarhu's 60 at step 600 (riders and men on foot,
+        /// taken inside a step) the think runs to its end with no placeholder reached, and what it did there (the crowd grid live, fieldSeen) is
+        /// undone on the way out: fieldSeen is null again, and the crowd grid live before (the record's step grid) is live again. (The think's
+        /// grids, ai.js nearGrid and sightGrid and crowdgrid.js's 'think' grid, are filled and stay filled, as the JS's do: they are in the
+        /// record, so it is not the record before.) Inside the think, where no exception stops it now: thinkAll is seeingField over thinkEach
+        /// (ai.js:896-907, Think.ThinkAll); the same think on a twin of the record looks at the crowd grid and fieldSeen as thinkEach returns,
+        /// still inside seeingField, and leaves its world as thinkAll leaves the first (the two saved after, equal).
         /// </summary>
         [Test]
-        public void ThinkAllRunsInTheCrowdGridToItsFirstWaitingStep()
+        public void ThinkAllRunsWholeInTheCrowdGridAndUndoesItAfter()
         {
             DataNode golden = Golden["sites"][1];
             Assert.That(golden["fight"].Text(), Is.EqualTo("battle-sarhu60"));
+            Lifetime from = golden.Has("substep") ? Lifetime.Substep : Lifetime.Step;
             string text = RecordText(golden["record"].Text());
             var codec = new SnapshotCodec(T);
             World world = codec.LoadProbe(SnapshotDoc.Parse(text));
             Physics.ICrowdGridState grids = ((Physics.ICrowdWorld)world).CrowdGridState;
             Physics.ICrowdGridCells live = grids.Live;
             Assert.That(live, Is.Not.SameAs(grids.Think), "the record's live grid is the step's, not the think's");
-            // Inside the think, where it throws: an exception filter runs before the finally blocks unwind (the first pass), so it sees the
-            // crowd grid and fieldSeen as the think has them (crowdgrid.js:80-91 withCrowdGrid: the 'think' grid live, filled for this world).
-            Physics.ICrowdGridCells liveInside = null;
-            object gridWorldInside = null;
-            World fieldSeenInside = null;
-            bool Inside()
-            {
-                liveInside = grids.Live;
-                gridWorldInside = grids.Live?.World;
-                fieldSeenInside = world.Engine.Ai.FieldSeen;
-                return true;
-            }
-            NotPortedException error = null;
+            const double dt = 1.0 / 60;
             try
             {
-                Hacs.Sim.AI.Think.ThinkAll(D, world, 1.0 / 60);
+                Hacs.Sim.AI.Think.ThinkAll(D, world, dt);
             }
-            catch (NotPortedException thrown) when (Inside())
+            catch (NotPortedException waits)
             {
-                error = thrown;
+                Assert.Fail("the think on Sarhu's 60 at step 600 waits again, at " + waits.Message);
             }
-            Assert.That(error, Is.Not.Null, "the think ran whole: it waits in a rider's decide, at his pod's doctrine on horseback (ai.js:4715 doctrineRide, doctrine.js:516: B5)");
-            Assert.That(error.Message, Does.StartWith("not ported: doctrine.js:516 doctrineRide (B5)"));
-            Assert.That(liveInside, Is.SameAs(grids.Think), "inside the think, the live crowd grid is the 'think' grid");
-            Assert.That(gridWorldInside, Is.SameAs(world), "inside the think, the 'think' grid is filled for this world");
-            Assert.That(fieldSeenInside, Is.SameAs(world), "inside the think, fieldSeen is this world");
             Assert.That(world.Engine.Ai.FieldSeen, Is.Null, "fieldSeen after the think");
             Assert.That(grids.Think.World, Is.Null, "the 'think' grid's world after the think (crowdgrid.js:90 grid.world = null)");
             Assert.That(grids.Live, Is.SameAs(live), "the crowd grid live before the think (the record's step grid) is not put back");
+
+            // Inside the think (crowdgrid.js:80-91 withCrowdGrid: the 'think' grid live, filled for this world), on the twin.
+            var twinCodec = new SnapshotCodec(T);
+            World twin = twinCodec.LoadProbe(SnapshotDoc.Parse(text));
+            Physics.ICrowdGridState twinGrids = ((Physics.ICrowdWorld)twin).CrowdGridState;
+            Physics.ICrowdGridCells twinLive = twinGrids.Live;
+            Physics.ICrowdGridCells liveInside = null;
+            object gridWorldInside = null;
+            World fieldSeenInside = null;
+            Hacs.Sim.AI.Think.SeeingField(D, twin, () =>
+            {
+                Hacs.Sim.AI.Think.ThinkEach(D, twin, dt, new OrderedSet<double>());
+                liveInside = twinGrids.Live;
+                gridWorldInside = twinGrids.Live?.World;
+                fieldSeenInside = twin.Engine.Ai.FieldSeen;
+            });
+            Assert.That(liveInside, Is.SameAs(twinGrids.Think), "inside the think, the live crowd grid is the 'think' grid");
+            Assert.That(gridWorldInside, Is.SameAs(twin), "inside the think, the 'think' grid is filled for this world");
+            Assert.That(fieldSeenInside, Is.SameAs(twin), "inside the think, fieldSeen is this world");
+            Assert.That(twin.Engine.Ai.FieldSeen, Is.Null, "fieldSeen after the twin's think");
+            Assert.That(twinGrids.Think.World, Is.Null, "the 'think' grid's world after the twin's think");
+            Assert.That(twinGrids.Live, Is.SameAs(twinLive), "the crowd grid live before the twin's think is not put back");
+            Assert.That(Sha256(twinCodec.SaveProbe(twin, from).ToJson()), Is.EqualTo(Sha256(codec.SaveProbe(world, from).ToJson())),
+                "the think looked into is not thinkAll's: the twin's world after it differs from thinkAll's");
         }
 
         /// <summary>
