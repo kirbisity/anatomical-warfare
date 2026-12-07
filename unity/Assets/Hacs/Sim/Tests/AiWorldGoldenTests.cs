@@ -51,13 +51,12 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// The writers that set a key to `undefined` (giveUpGuard guardUntil, chokeUp chokeLead, heldTooLong holdingShot) or to null where the
-        /// record holds it undefined (enrage hesitant), last in each site's calls: SnapshotCodec saves the first as null when it was loaded with
-        /// a value and leaves it out when it was absent, the second as undefined (findings/c8b.md, SnapshotCodec.cs Remember and its KNOWN GAP),
-        /// so where the full record differs their rows are checked by `nsha`: the same record with every object row's null and undefined keys
-        /// dropped. Everything else of the record (and the result and generator) is exact.
+        /// The writers whose record SnapshotCodec could not yet save as the JS does (ai-world.mjs CODEC_GAP): where the full record differs
+        /// their rows are checked by `nsha`, the same record with every object row's null and undefined keys dropped. None now: enrage
+        /// (hesitant), giveUpGuard (guardUntil), chokeUp (chokeLead) and heldTooLong (holdingShot) came off with A5a-null's key log at those
+        /// writes. Everything of the record (and the result and generator) is exact.
         /// </summary>
-        private static readonly string[] CodecGap = { "enrage", "chokeUp", "heldTooLong", "giveUpGuard" };
+        private static readonly string[] CodecGap = Array.Empty<string>();
 
         /// <summary>A record's text with every object row's null and undefined keys dropped (ai-world.mjs withoutNullish).</summary>
         private static string WithoutNullish(string text)

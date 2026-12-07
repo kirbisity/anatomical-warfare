@@ -43,12 +43,12 @@ const SITES = [
 ];
 
 /**
- * The writers that set a key to `undefined` (ai.js giveUpGuard `guardUntil`, chokeUp `chokeLead`, heldTooLong `holdingShot`) or to null
- * where the record holds it undefined (enrage `hesitant`). The C# snapshot codec writes the first as null when it was loaded with a value
- * and leaves it out when it was absent, the second as undefined (findings/c8b.md): until the codec keeps them, their rows are checked by
- * `nsha` as well.
+ * The writers whose record the C# snapshot codec could not yet save as the JS does, so their rows are checked by `nsha` as well: none
+ * now. enrage (`hesitant` set to null where the record holds it undefined), giveUpGuard (`guardUntil` = undefined), chokeUp (`chokeLead`
+ * = undefined) and heldTooLong (`holdingShot` = undefined) came off with A5a-null's key log at those writes (AiWorldGoldenTests found
+ * every record after them equal in full). A writer listed here again must be one whose full record differs.
  */
-const CODEC_GAP = new Set(['enrage', 'chokeUp', 'heldTooLong', 'giveUpGuard']);
+const CODEC_GAP = new Set();
 
 /** A record's text with every object row's null and undefined keys dropped (the C#'s AiWorldGoldenTests.WithoutNullish). */
 function withoutNullish(text) {
@@ -380,9 +380,8 @@ async function atSite(index) {
       else call('leaveField', [F(f), 'runs from the field'], true, () => P.ai.leaveField(world, f, 'runs from the field'));
       call('standStill', [F(f)], true, () => P.ai.standStill(f));
     });
-    // Last, the writers that set a key to null or undefined where the record may hold it otherwise (CODEC_GAP): the C# codec cannot yet
-    // save such a key as the JS does, so each of these rows also has `nsha`, the hash of the record with its null and undefined keys
-    // dropped (withoutNullish), and nothing after them is hashed strictly.
+    // Last, the writers that set a key to null or undefined where the record may hold it otherwise (once CODEC_GAP, each row with `nsha`,
+    // the hash of the record with its null and undefined keys dropped; every one hashed strictly since A5a-null's key logs).
     for (const f of men.slice(0, 2)) call('enrage', [F(f), F(foeOf(world, f))], true, () => P.ai.enrage(world, f, foeOf(world, f)));
     for (const f of men) {
       const o = foeOf(world, f);
