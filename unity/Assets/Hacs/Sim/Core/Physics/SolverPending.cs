@@ -107,10 +107,11 @@ namespace Hacs.Sim.Physics
         internal static void DropWeapon(World world, Fighter fighter, string reason) => throw new NotPortedException("physics.js:519 dropWeapon (C7.1)");
         internal static void FitToHands(World world, Fighter fighter) => throw new NotPortedException("physics.js:618 fitToHands (C7.1)");
 
-        // physics.js (C7.3b: intent)
-        internal static bool OnKnees(Fighter fighter) => throw new NotPortedException("physics.js:3861 onKnees (C7.3b; census: fighter.kneel)");
-        internal static bool StartCrawl(World world, Fighter fighter, string reason, bool keep) => throw new NotPortedException("physics.js:3959 startCrawl (C7.3b)");
-        internal static void HoldPoseVelocity(World world, Fighter fighter, double span) => throw new NotPortedException("physics.js:5990 holdPoseVelocity (C7.3b)");
+        // physics.js (C7.3b: intent; IntentFns since A8a)
+        /// <summary>physics.js:3861 onKnees: `fighter.kneel`, a key the census never saw, is read as absent there (D19, IntentStandInTests).</summary>
+        internal static bool OnKnees(Fighter fighter) => IntentFns.OnKnees(fighter);
+        internal static bool StartCrawl(World world, Fighter fighter, string reason, bool keep) => IntentFns.StartCrawl(world, fighter, reason, keep);
+        internal static void HoldPoseVelocity(World world, Fighter fighter, double span) => IntentFns.HoldPoseVelocity(world, fighter, span);
 
         // physics.js (C7.4b: wounds, Debris; Wounding since I1a round 2)
         internal static void StepHalves(World world, Fighter fighter, double h, double time) => Wounding.StepHalves(world, fighter, h, time);

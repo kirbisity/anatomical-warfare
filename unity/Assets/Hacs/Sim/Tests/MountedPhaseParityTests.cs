@@ -23,12 +23,12 @@ namespace Hacs.Sim.Tests
 
         /// <summary>
         /// The placeholder each blocked pair reaches first (fight/step/phase): a horse going asks fieldworks.js whether it founders (horseFounders,
-        /// C7.5d; then pose.js twoBoneIK, C6b.3, poses it); the riders' horses meeting look for the men they ride down (crowdNear over the world,
-        /// C7.1); a man with a stroke going looks at his held blades (heldBlades, C7.1). A pair not listed runs whole.
+        /// C7.5d; then pose.js twoBoneIK, C6b.3, poses it); a man with a stroke going looks at his held blades (heldBlades, C7.1). A pair not
+        /// listed runs whole.
         /// </summary>
         private static readonly string[] Blocked =
         {
-            "riders/206/horseContacts", "crowdgrid.js:133 crowdNear (C7.1: the World as ICrowdWorld)",
+            // (riders/206/horseContacts ran to crowdNear until A8a swapped it for CrowdGridFns.CrowdNear.)
             "riderfoot/227/horseContacts", "physics.js:444 heldBlades (C7.1)",
         };
 

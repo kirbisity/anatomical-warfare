@@ -22,27 +22,7 @@ namespace Hacs.Sim.Physics
         public bool? Deflects;
     }
 
-    /// <summary>fieldworks.js:218 worksOf's compiled works, as far as cover.js reads them (`screens`). Provisional (C7.5d).</summary>
-    public sealed class WorksScreens
-    {
-        public List<ScreenWall> Screens;
-    }
-
-    /// <summary>A screen of the works (fieldworks.js:278, :293): `{ a: [x, z], b: [x, z], screenHeight, cover: { material, thick } }`. Provisional (C7.5d).</summary>
-    public sealed class ScreenWall
-    {
-        public double[] A;
-        public double[] B;
-        public double ScreenHeight;
-        public ScreenCover Cover;
-    }
-
-    /// <summary>A screen's `cover`: what it is made of and how thick.</summary>
-    public sealed class ScreenCover
-    {
-        public string Material;
-        public double Thick;
-    }
+    // (fieldworks.js:218 worksOf's compiled works are C7.5d's GridWorks, its screens the census Wall, since A8a: cover.js reads them there.)
 
     /// <summary>The functions of other slices the shot modules call: placeholders until integration (CORE-SEAMS C7.5: an unported path fails loudly).</summary>
     internal static class ShotPending
@@ -63,8 +43,8 @@ namespace Hacs.Sim.Physics
         public static PartGuard ProtectionAt(GearTraits gear, string capsuleKey, double? along = null) => throw Not("physics.js:969 protectionAt (C7.1)");
         public static double AlongPart(Fighter fighter, string key, double[] at) => throw Not("physics.js:1124 alongPart (C7.1)");
         public static void StrainGrip(World world, Fighter fighter, double impulse) => throw Not("physics.js:1213 strainGrip (C7.1)");
-        public static bool InFight(Fighter fighter) => throw Not("physics.js:3982 inFight (C7.3b)");
-        public static bool Hostile(Fighter first, Fighter second) => throw Not("physics.js:3991 hostile (C7.3b)");
+        public static bool InFight(Fighter fighter) => IntentFns.InFight(fighter);
+        public static bool Hostile(Fighter first, Fighter second) => IntentFns.Hostile(first, second);
         public static void Wound(Tables t, Fighter defender, string kind, double joules, string key, Fighter attacker) => Wounding.Wound(t, defender, kind, joules, key, attacker);
         // physics.js past :11520 is in no row of ENGINE-DESIGN 6; the wounds' slice (C7.4b) is the nearest.
         public static void ReelBy(World world, Fighter fighter, double share, SimEvent @event) => Wounding.ReelBy(world, fighter, share, @event);
@@ -96,7 +76,7 @@ namespace Hacs.Sim.Physics
         public static PartGuard GuardOf(OutfitGuard guard) => new PartGuard { Blunt = guard.Blunt, Cut = guard.Cut, Pierce = guard.Pierce, Deflects = guard.Deflects };
 
         // ---- physics/fieldworks.js (C7.5d) ----
-        public static WorksScreens WorksOf(Arena arena) => throw Not("physics/fieldworks.js:218 worksOf (C7.5d)");
+        // (worksOf is FieldWorks.WorksOf(world.Memo, world.Arena), called by Cover since A8a.)
         public static double WalkingDistance(World world, double[] from, double[] to) => FieldWorks.WalkingDistance(world, from, to);
 
         // ---- audio/log.js, audio/surface.js: called only under `world.ear` (ShotJs.Ear), which no C# world has (ENGINE-DESIGN 2.4) ----

@@ -392,7 +392,7 @@ namespace Hacs.Sim.Physics
                 // The wind is knocked out of a belly caught slack; a man who went into the crash ready met it on his shoulder, braced.
                 // (Through the belly's own fat and muscle, `pad`; unseen, the belly is slack: the blindside's share more, as the neck's.)
                 double slack = attacker != null && GroundContact.Blindside(world.Tables, defender, attacker) ? cfg.BlindsideFactor : 1;
-                if (!braced) TakeWind(defender, ((impulse / (N(body.MassKg) * 0.6)) / N(body.Aerobic)) * harm * part.Pad * slack, push);
+                if (!braced) TakeWind(world, defender, ((impulse / (N(body.MassKg) * 0.6)) / N(body.Aerobic)) * harm * part.Pad * slack, push);
                 simEvent.Effects.Add(braced ? "braced for it" : push ? "pushed back" : "body: wind taken");
                 // (Pressed in as its striking face presses through the flesh, as a long bone is above.)
                 double ribLoad = boneLoad;
@@ -536,7 +536,7 @@ namespace Hacs.Sim.Physics
             // (An arm lying on his ribs is no guard beaten: it is the body blow it would have been, through an arm.)
             if (guard.Through >= Blunt.Guard(world.Tables, "shown")) simEvent.Effects.Add("driven through the arm");
             Wounding.AddDamage(world.Tables, defender, "trunk", (momentum / (N(body.MassKg) * 0.35 + guard.Mass)) * harm * trunk.Toll, false);
-            if (!braced) TakeWind(defender, ((momentum / (N(body.MassKg) * 0.6)) / N(body.Aerobic)) * harm * trunk.Pad, push);
+            if (!braced) TakeWind(world, defender, ((momentum / (N(body.MassKg) * 0.6)) / N(body.Aerobic)) * harm * trunk.Pad, push);
         }
 
         /// <summary>

@@ -209,9 +209,9 @@ namespace Hacs.Sim.Physics
             // (Both blades met in their strokes, one of them live and the other's under way too: a clash of two blows, not a parry.)
             bool struck = strokeA != null && strokeB != null && (Cutting(strokeA) || Cutting(strokeB));
             // A blow met by a much lighter blade is not stopped by it: what speed the meeting leaves it, it goes on with (BLADES.beatThrough).
-            double beaten = parried != null ? WoundsPending.BeatenThrough(parried.Striker == first ? massA : massB, parried.Striker == first ? massB : massA) : 0;
+            double beaten = parried != null ? WoundsPending.BeatenThrough(world, parried.Striker == first ? massA : massB, parried.Striker == first ? massB : massA) : 0;
             // Or met by a blade heavy enough whose owner's arms cannot hold it there (parryGives). Not a deflect: met on time the blow is turned.
-            if (parried != null && !(beaten != 0 && !double.IsNaN(beaten)) && !WoundsPending.Deflecting(parried.Parrier, world.Time))
+            if (parried != null && !(beaten != 0 && !double.IsNaN(beaten)) && !WoundsPending.Deflecting(world, parried.Parrier, world.Time))
             {
                 double theirs = parried.Striker == first ? massA : massB;
                 double mine = parried.Striker == first ? massB : massA;
@@ -223,7 +223,7 @@ namespace Hacs.Sim.Physics
             StrokeMet(strokeB, beats ? parried : null, beaten);
             double[] met = V3.Lerp(closest.OnFirst, closest.OnSecond, 0.5);
             // Met on time by a blade put up fresh (WORLD.deflect): a deflect. (Not a stroke too heavy to deflect: undeflectable.)
-            bool deflected = parried != null && !beats && WoundsPending.Deflecting(parried.Parrier, world.Time) && !WoundsPending.TooHeavyToDeflect(parried.Striker, parried.Stroke, parried.Parrier);
+            bool deflected = parried != null && !beats && WoundsPending.Deflecting(world, parried.Parrier, world.Time) && !WoundsPending.TooHeavyToDeflect(world, parried.Striker, parried.Stroke, parried.Parrier);
             // (For the picture, main.js: what of each met (`parts`), and how the faster was moving across the other (`slide`, m/s).)
             var parts = new List<string> { WoundsPending.WeaponPart(a, one.Along), WoundsPending.WeaponPart(b, two.Along) };
             double[] slide = V3.Length(one.Velocity) >= V3.Length(two.Velocity) ? V3.Sub(one.Velocity, two.Velocity) : V3.Sub(two.Velocity, one.Velocity);
@@ -236,7 +236,7 @@ namespace Hacs.Sim.Physics
             });
             // Heard: how fast they met, what of each, and whether a point was turned along the blade (a scrape). (The man played's deflect.)
             Fighter deflectedBy = deflected ? parried.Parrier : null;
-            bool big = deflectedBy != null && WoundsPending.BigDeflect(deflectedBy, world.Time);
+            bool big = deflectedBy != null && WoundsPending.BigDeflect(world, deflectedBy, world.Time);
             if (RootsFeetPlaceholders.Ear(world)) throw new NotPortedException("physics.js:11292 soundEvent (audio)");
             if (beats)
             {

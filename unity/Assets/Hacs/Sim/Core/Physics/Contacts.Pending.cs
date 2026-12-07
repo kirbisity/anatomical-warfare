@@ -57,20 +57,21 @@ namespace Hacs.Sim.Physics
         private static PartProtection ProtectionAt(GearTraits gear, string capsuleKey) => throw new NotPortedException("physics.js:969 protectionAt (C7.1)");
         private static void DropShield(World world, Fighter fighter, string reason, double[] push) => throw new NotPortedException("physics.js:760 dropShield (C7.1)");
         private static void StrainGrip(World world, Fighter fighter, double impulse, double[] push, Weapon weapon) => throw new NotPortedException("physics.js:1213 strainGrip (C7.1)");
-        // outfits.js:4543 glovedFists(body.inputs): C6b.2's Outfits.GlovedFists reads an IOutfitInputs, which BodyInputs does not implement yet.
-        private static bool GlovedFists(World world, BodyModel body) => throw new NotPortedException("outfits.js:4543 glovedFists of body.inputs (C7.1: BodyInputs as IOutfitInputs)");
-        // overdraft.js:52 takeWind: C3a's Overdraft.TakeWind reads an IOverdraftFighter, which Fighter does not implement yet.
-        private static void TakeWind(Fighter fighter, double demand, bool push) => throw new NotPortedException("physics/overdraft.js:52 takeWind of a Fighter (C7.1: Fighter as IOverdraftFighter)");
+        // outfits.js:4543 glovedFists(body.inputs): C6b.2's Outfits.GlovedFists over BodyInputs as IOutfitInputs (C6b.3's seam, since A8a).
+        private static bool GlovedFists(World world, BodyModel body) => Outfits.GlovedFists(world.Tables, world.Memo, body.Inputs);
+        // overdraft.js:52 takeWind: C3a's Overdraft.TakeWind over C7.3b's Fighter as IOverdraftFighter (IntentFns.StaminaOf, since A8a); `world` for WORLD.wind.
+        private static void TakeWind(World world, Fighter fighter, double demand, bool push) => Overdraft.TakeWind(world.Tables.Config, new IntentFns.StaminaOf(fighter), demand, push);
 
         // (C7.2 solver, C7.3a roots, timers, feet and footing.js, and C7.5b mounted.js seatMass are called directly since I1a.)
 
-        // ---- C7.3b intent and blows begun (physics.js:2945-4139, :5262-5302, :5880-6203; arts.js) ----
-        private static double CoarseStride(World world) => throw new NotPortedException("physics.js:5880 coarseStride (C7.3b)");
-        private static double FightTier(World world) => throw new NotPortedException("physics.js:5885 fightTier (C7.3b)");
-        private static double[] StrikeSpan(Weapon weapon, Punch stroke) => throw new NotPortedException("physics/arts.js:125 strikeSpan (C7.3b)");
-        private static double HiltKnob() => throw new NotPortedException("physics/arts.js:132 hiltKnob (C7.3b)");
-        private static bool Hostile(Fighter first, Fighter second) => throw new NotPortedException("physics.js:3991 hostile (C7.3b)");
-        private static void Perform(World world, Fighter fighter, string name) => throw new NotPortedException("physics.js:3246 perform (C7.3b)");
+        // ---- C7.3b intent and blows begun (physics.js:2945-4139, :5262-5302, :5880-6203; arts.js): IntentFns and Arts since A8a ----
+        private static double CoarseStride(World world) => IntentFns.CoarseStride(world);
+        private static double FightTier(World world) => IntentFns.FightTier(world);
+        private static double[] StrikeSpan(Weapon weapon, Punch stroke) => Arts.StrikeSpan(weapon, stroke);
+        private static double HiltKnob() => Arts.HiltKnob();
+        private static bool Hostile(Fighter first, Fighter second) => IntentFns.Hostile(first, second);
+        /// <summary>physics.js:8611 `perform(world, animal, 'clinch')`: `side` its default (drawn from world.random as the call begins), the answer dropped.</summary>
+        private static void Perform(World world, Fighter fighter, string name) => IntentFns.Perform(world, fighter, name);
 
         // (C7.4b's wounds (Wounding: strikeLiveUntil, registerWeaponImpact, registerBladeBlock, registerShieldImpact, strikerVelocity,
         // shieldArmGives, pressOnShield, clashBlades, hiltShelters, flatOf; addDamage, injure, legCapacity, partHealth, knockOut, knockDown) and

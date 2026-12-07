@@ -95,8 +95,9 @@ namespace Hacs.Sim.Tests
         /// diffed EXACT (Relative 0) against its after record. `blocker`: what stops it today (a placeholder, or the codec refusing the record),
         /// asserted as the one listed, then the case is ignored; ORC's table (scratchpad b8/TABLE.md) names the same stops.
         /// </summary>
-        [TestCase("mech-cannon", "step1", StepPhase.Artillery, "artillery", "not ported: physics/fieldworks.js:218 worksOf")]
-        [TestCase("mech-cannon", "step3", StepPhase.Artillery, "artillery", "not ported: physics/fieldworks.js:218 worksOf")]
+        [TestCase("mech-cannon", "step1", StepPhase.Artillery, "artillery", null)]
+        // (Cover's worksOf is FieldWorks.WorksOf since A8a; a ball in the rank now reaches bulletReference's normaliseInputs.)
+        [TestCase("mech-cannon", "step3", StepPhase.Artillery, "artillery", "not ported: body.js:1091 normaliseInputs (C6b.3)")]
         [TestCase("mech-cannon", "step100", StepPhase.Artillery, "artillery", null)]
         [TestCase("corpus-flame-douse", "step1", StepPhase.Flame, "flame", null)]
         [TestCase("corpus-flame-douse", "step15", StepPhase.Flame, "flame", "not ported: audio/surface.js:130 surfaceAt")]

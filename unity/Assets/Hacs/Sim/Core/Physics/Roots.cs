@@ -34,7 +34,7 @@ namespace Hacs.Sim.Physics
                 }
                 if (fighter.Mount != null) Mounted.GoalFromFootwork(world, fighter, dt);
                 // Set for horse, or getting into it or out of it (physics/setpoint.js).
-                if (fighter.Brace != null) RootsFeetPlaceholders.StepBrace(fighter, dt);
+                if (fighter.Brace != null) RootsFeetPlaceholders.StepBrace(world, fighter, dt);
                 MoveRoot(world, fighter, dt);
                 // With the table on, a pose on foot has his timers run on his own beat, for the time since (TABLE_DUEL poseBeat).
                 double owed = (fighter.PoseOwed ?? 0) + dt;
@@ -47,7 +47,7 @@ namespace Hacs.Sim.Physics
                 Timers.UpdateTimers(world, fighter, owed);
                 // A pose (a proxy) is worked out on its own beat, every WORLD.tiers.proxyEvery steps, for that long.
                 if (fighter.Detail == FighterDetails.Proxy && !RootsFeetPlaceholders.ProxyBeat(world, fighter)) continue;
-                double span = fighter.Detail == FighterDetails.Proxy ? dt * RootsFeetPlaceholders.ProxyEveryOf(fighter) : dt;
+                double span = fighter.Detail == FighterDetails.Proxy ? dt * RootsFeetPlaceholders.ProxyEveryOf(world, fighter) : dt;
                 RootsFeetPlaceholders.UpdateIntent(world, fighter, span);
                 Feet.UpdateFeet(world, fighter, span);
                 // A jump under way holds the stance itself (crouch, flight, landing); otherwise, on terrain, the floor does.
@@ -127,7 +127,7 @@ namespace Hacs.Sim.Physics
                     change = Js.Max(-most, Js.Min(most, change));
                 }
                 // Set for horse, the butt in the ground: he turns it by shifting his feet round it, slowly (physics/setpoint.js).
-                if (fighter.Brace != null) change = RootsFeetPlaceholders.BraceTurn(fighter, change);
+                if (fighter.Brace != null) change = RootsFeetPlaceholders.BraceTurn(world, fighter, change);
                 fighter.Yaw += change;
             }
             // Footwork has inertia: the stance accelerates and brakes at what the legs can push (in the fight's footwork as quick as his leg muscle is).

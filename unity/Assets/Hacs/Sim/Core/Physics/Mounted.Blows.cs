@@ -137,7 +137,7 @@ namespace Hacs.Sim.Physics
                     }
                 }
                 if (bestCapsule == null) continue;
-                MoveSpec move = SetPointMove();
+                MoveSpec move = SetPointMove(world);
                 // `{ spec: SET_POINT_MOVE, type: 'set', t: SET_POINT_MOVE.windup, load: 0, hits: new Set(), grounded: true }`: a stroke of the
                 // census' Punch for what hitHorse reads of it, `grounded` passed beside it.
                 var set = new Punch { Spec = move, TypeValue = "set", T = move.Windup ?? double.NaN, Load = 0, Hits = new OrderedSet<JsValue>() };
