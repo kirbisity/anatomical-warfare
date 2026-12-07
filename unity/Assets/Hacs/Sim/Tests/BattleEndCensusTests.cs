@@ -38,13 +38,18 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// battleend.js:182 keepContact, judgeBattle's first write: `world.contactLook = world.time`, a new key, last. Then inContact asks
-        /// stillFighting (a placeholder here), which throws NotPorted: the write before it stands, as the JS's would.
+        /// battleend.js:182 keepContact, judgeBattle's first write: `world.contactLook = world.time`, a new key, so the first key the call adds
+        /// after the record's own. The keys judgeBattle writes after it (collapseSince, verdictLog, sidePeoples ...) and their order are the
+        /// verdict golden's (VerdictGoldenTests, sarhu60@600 judge: the same frame and call, exact by the whole record's sha256). Restated by the
+        /// owner's decision (PARITY.md D36): it asserted contactLook the world's last key, true only while stillFighting was a placeholder.
         /// </summary>
         [Test]
-        public void JudgeBattleKeepsItsContactLookOnTheWorldLast()
+        public void JudgeBattleWritesContactLookAsItsFirstNewKey()
         {
             World world = Battle();
+            JsKeyLog log = ((IJsKeyLogged)world).KeyLog;
+            Assert.That(log, Is.Not.Null, "a loaded world carries its key log");
+            int before = log.Count;
             NotPortedException stopped = null;
             try
             {
@@ -56,10 +61,9 @@ namespace Hacs.Sim.Tests
             }
             if (stopped != null) Assert.That(stopped.Message, Does.Not.Contain("contactLook"), "the look's write is no stand-in");
             Assert.That(world.ContactLook, Is.EqualTo(world.Time), "world.contactLook");
-            JsKeyLog log = ((IJsKeyLogged)world).KeyLog;
-            Assert.That(log, Is.Not.Null, "a loaded world carries its key log");
-            Assert.That(log.KeyAt(log.Count - 1), Is.EqualTo("contactLook"), "a new key, last");
-            Assert.That(log.UndefinedAt(log.Count - 1), Is.False);
+            Assert.That(log.Count, Is.GreaterThan(before), "judgeBattle adds keys to the world");
+            Assert.That(log.KeyAt(before), Is.EqualTo("contactLook"), "a new key, the first the call adds");
+            Assert.That(log.UndefinedAt(before), Is.False);
             string saved = new SnapshotCodec(T).SaveProbe(world, Lifetime.Carried).ToJson();
             Assert.That(saved, Does.Contain("\"contactLook\""), "the record holds the key");
         }
