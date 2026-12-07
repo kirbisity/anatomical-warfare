@@ -7,7 +7,6 @@
 // toggleCrawl, crawlReady, steepUnder, doAction, goClinch, goPickUp, directFighter.
 using System;
 using System.Collections.Generic;
-using System.Text;
 using Hacs.Sim;
 using Hacs.Sim.AI;
 using Hacs.Sim.Engine;
@@ -92,7 +91,7 @@ namespace Hacs.Game.Control
         {
             double along = 0;
             double across = 0;
-            foreach (string key in held)
+            foreach (string key in held) // js-for-of
             {
                 double forward = 0, side = 0;
                 if (key != null && c.MoveKeys.TryGetValue(key, out double[] pair))
@@ -266,7 +265,7 @@ namespace Hacs.Game.Control
             if (Arms.StyleOf(t, styleKey) == null) return pad;
             double apart = c.AttackPad.Apart;
             // (With the blows from the other side made for the player: moves.js tapAttacks.)
-            foreach (string name in t.Moves.TapAttacks(styleKey))
+            foreach (string name in t.Moves.TapAttacks(styleKey)) // js-for-of
             {
                 MoveSpec spec = MoveOf(t, name);
                 double[] place = spec != null ? PadPlaceOf(c, spec) : null;
@@ -297,7 +296,7 @@ namespace Hacs.Game.Control
             List<PadPlace> pad = AttackLayout(c, t, styleKey);
             PadPlace best = null;
             double bestDistance = double.PositiveInfinity;
-            foreach (PadPlace place in pad)
+            foreach (PadPlace place in pad) // js-for-of
             {
                 double distance = JsMath.Hypot(place.X - x, place.Y - y);
                 if (distance < bestDistance)
@@ -325,13 +324,14 @@ namespace Hacs.Game.Control
             if (spec?.TapName != null) return new MoveNaming { Name = spec.TapName[0], Gloss = spec.TapName.Length > 1 && spec.TapName[1] != null ? spec.TapName[1] : "" };
             if (spec?.MirrorOf != null) return new MoveNaming { Name = MirrorName(spec, MoveName(c, t, spec.MirrorOf).Name), Gloss = MirrorGloss(t, spec) };
             string text = key ?? "null";
-            var words = new StringBuilder(text.Length + 4);
-            foreach (char ch in text)
+            // (String(key).replace(/([A-Z])/g, ' $1'): a space before each capital.)
+            var words = new List<char>(text.Length + 4);
+            for (int i = 0; i < text.Length; i++)
             {
-                if (ch >= 'A' && ch <= 'Z') words.Append(' ');
-                words.Append(ch);
+                if (text[i] >= 'A' && text[i] <= 'Z') words.Add(' ');
+                words.Add(text[i]);
             }
-            string lower = words.ToString().ToLowerInvariant();
+            string lower = new string(words.ToArray()).ToLowerInvariant();
             if (lower.Length == 0) throw new InvalidOperationException("control.js:633 moveName(''): words[0] is undefined (a TypeError in the source)");
             return new MoveNaming { Name = lower.Substring(0, 1).ToUpperInvariant() + lower.Substring(1), Gloss = "" };
         }
@@ -397,7 +397,7 @@ namespace Hacs.Game.Control
         private static bool Glanced(List<string> effects)
         {
             if (effects == null) return false;
-            foreach (string effect in effects)
+            foreach (string effect in effects) // js-for-of
                 if (effect.IndexOf("glanced", StringComparison.Ordinal) >= 0) return true;
             return false;
         }
@@ -414,22 +414,22 @@ namespace Hacs.Game.Control
         {
             var own = new List<string>();
             if (style.Combos != null)
-                foreach (KeyValuePair<string, double> entry in style.Combos)
+                foreach (KeyValuePair<string, double> entry in style.Combos) // js-for-of
                     if (entry.Key.Split(' ')[0] == opener) own.Add(entry.Key);
             if (own.Count > 0)
             {
-                JsSort.Stable(own, (a, b) => ComboWeight(style, b) - ComboWeight(style, a));
+                Js.StableSort(own, (a, b) => ComboWeight(style, b) - ComboWeight(style, a));
                 string[] words = own[0].Split(' ');
                 var rest = new string[words.Length - 1];
                 Array.Copy(words, 1, rest, 0, rest.Length);
                 return rest;
             }
             var quick = new List<ScoredAttack>();
-            foreach (ScoredAttack entry in scored)
+            foreach (ScoredAttack entry in scored) // js-for-of
                 if (entry.Spec.Kind == "strike") quick.Add(entry);
-            JsSort.Stable(quick, (a, b) => OrNumber((b.Reaches ? 1 : 0) - (a.Reaches ? 1 : 0), (a.Spec.Duration ?? double.NaN) - (b.Spec.Duration ?? double.NaN)));
+            Js.StableSort(quick, (a, b) => OrNumber((b.Reaches ? 1 : 0) - (a.Reaches ? 1 : 0), (a.Spec.Duration ?? double.NaN) - (b.Spec.Duration ?? double.NaN)));
             if (quick.Count == 0) return null;
-            return new[] { quick[0].Name, quick[Math.Min(1, quick.Count - 1)].Name };
+            return new[] { quick[0].Name, quick[(int)Js.Min(1, quick.Count - 1)].Name };
         }
 
         private static double ComboWeight(StyleSpec style, string sequence) => style.Combos.TryGetValue(sequence, out double weight) ? weight : 0;
@@ -471,7 +471,7 @@ namespace Hacs.Game.Control
             double[] best = aim;
             double nearest = c.Control.GapSnap;
             BladesGapsAimFor aimFor = t.Weapons.Blades.Gaps.AimFor;
-            foreach (string zone in aimFor.Keys)
+            foreach (string zone in aimFor.Keys) // js-for-of
             {
                 string gap = aimFor.Get(zone) as string;
                 GuardOver guard = Arms.ProtectionAt(t, gear, zone == "head" ? "head" : "trunk");
@@ -515,7 +515,7 @@ namespace Hacs.Game.Control
         internal static string ClinchMove(Tables t, StyleSpec style)
         {
             if (style?.Attacks == null) return null;
-            foreach (KeyValuePair<string, double> entry in style.Attacks)
+            foreach (KeyValuePair<string, double> entry in style.Attacks) // js-for-of
                 if (MoveOf(t, entry.Key)?.Kind == "clinch") return entry.Key;
             return null;
         }

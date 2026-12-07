@@ -89,7 +89,7 @@ namespace Hacs.Sim.Tests
         {
             // control.js:167, as written: the sidecar sends orders as fields over newOrders() (Tools~/live/PROTOCOL.md).
             string[] have = typeof(ControlOrders).GetFields(BindingFlags.Public | BindingFlags.Instance).OrderBy(f => f.MetadataToken).Select(f => Camel(f.Name)).ToArray();
-            Assert.That(have, Is.EqualTo(ControlOrders.Keys));
+            Assert.That(have, Is.EqualTo(G["keys"]["newOrders"].Items.Select(k => k.Text()).ToArray()));
             ControlOrders orders = ControlFns.NewOrders();
             Assert.That(orders.Lock, Is.Null);
             Assert.That(orders.Stick, Is.Null);
@@ -305,13 +305,13 @@ namespace Hacs.Sim.Tests
                 var other = new Fighter { State = G["other"]["state"].Text(), Root = Ds(G["other"]["root"]) };
                 var world = new World(T) { Arena = new Arena { Terrain = terrain }, Fighters = new List<Fighter> { fighter, other } };
                 double[] way = Ds(r["way"]);
-                bool drop = r["drop"].Bool();
+                string drop = r["drop"].Text();
                 var state = new RunSteerState { Bend = 0 };
-                string row = "runSteer[" + i + "] at (" + fighter.Root[0].ToString("R") + ", " + fighter.Root[1].ToString("R") + ") way (" + way[0].ToString("R") + ", " + way[1].ToString("R") + ")" + (drop ? " drops" : "");
+                string row = "runSteer[" + i + "] at (" + fighter.Root[0].ToString("R") + ", " + fighter.Root[1].ToString("R") + ") way (" + way[0].ToString("R") + ", " + way[1].ToString("R") + ")" + (drop != "none" ? " drops " + drop : "");
                 IReadOnlyList<DataNode> steps = r["steps"].Items;
                 for (int s = 0; s < steps.Count; s++)
                 {
-                    double[] heading = RunSteerFns.RunSteer(Rs, world, fighter, state, way, 1.0 / 60, dir => drop && dir[0] > way[0] + 1e-9);
+                    double[] heading = RunSteerFns.RunSteer(Rs, world, fighter, state, way, 1.0 / 60, dir => drop == "all" || (drop == "bent" && dir[0] > way[0] + 1e-9));
                     Same(fails, row + " step " + s, "out", heading, steps[s]["out"]);
                     Same(fails, row + " step " + s, "bend", state.Bend, steps[s]["bend"]);
                     Same(fails, row + " step " + s, "speedCap", state.SpeedCap, steps[s]["speedCap"]);

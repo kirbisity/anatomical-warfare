@@ -63,10 +63,6 @@ namespace Hacs.Game.Control
     /// </summary>
     public sealed class ControlOrders
     {
-        /// <summary>The source's keys, in newOrders' order.</summary>
-        public static readonly string[] Keys =
-            { "lock", "stick", "keyStick", "guard", "jump", "requests", "runBroken", "winded", "runSteer", "charge", "charged", "spacing", "artAskedUntil", "circle", "execute" };
-
         /// <summary>The man locked on (a fighter's id), or null.</summary>
         public int? Lock;
         public ControlStickInput Stick;

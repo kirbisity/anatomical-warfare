@@ -132,10 +132,9 @@ namespace Hacs.Game.Control
             var attacks = new List<KeyValuePair<string, double>>();
             OrderedMap<string, double> own = Arms.StyleOf(t, fighter.Style)?.Attacks;
             if (own != null)
-                foreach (KeyValuePair<string, double> entry in own)
+                foreach (KeyValuePair<string, double> entry in own) // js-for-of
                     if (entry.Value > 0 && Usable(t, fighter, entry.Key)) attacks.Add(entry);
-            // (Array.prototype.sort is stable: an insertion sort keeps the source's order among equals.)
-            JsSort.Stable(attacks, (a, b) => Or(Downward(MoveOf(t, b.Key)) - Downward(MoveOf(t, a.Key)), b.Value - a.Value));
+            Js.StableSort(attacks, (a, b) => Or(Downward(MoveOf(t, b.Key)) - Downward(MoveOf(t, a.Key)), b.Value - a.Value));
             return attacks.Count > 0 ? attacks[0].Key : null;
         }
 
@@ -177,25 +176,6 @@ namespace Hacs.Game.Control
             if (how.Start == null) return true;
             double H = fighter.Body.HeightM ?? double.NaN;
             return JsMath.Hypot(apart - how.Start[0] * H - shift[0], height - how.Start[1] * H - shift[1]) >= how.Length + Spec(t).Room;
-        }
-    }
-
-    /// <summary>Array.prototype.sort with a comparator, as V8 sorts: stable (equal elements keep their order); a NaN comparison counts as equal.</summary>
-    internal static class JsSort
-    {
-        public static void Stable<T>(List<T> items, Func<T, T, double> compare)
-        {
-            for (int i = 1; i < items.Count; i++)
-            {
-                T item = items[i];
-                int j = i - 1;
-                while (j >= 0 && compare(items[j], item) > 0)
-                {
-                    items[j + 1] = items[j];
-                    j--;
-                }
-                items[j + 1] = item;
-            }
         }
     }
 }

@@ -3,7 +3,7 @@
 // held, both flags, three throttles, two cameras), stickPace and keyThrottle (a grid of throws), attackLayout (every style), attackAt (every style
 // over a grid of the pad), moveName (every move, every name, a few unnamed), attackWhere; runsteer.js wantedBend (synthetic feelers), stairBend (a
 // grid of stair lines and ways) and runSteer (a fighter over a grid of places and ways on a fixed terrain of a wall, a ramp and a man in the way,
-// three steps each, the state carried). Every double as f64 ("<JS text> <bits>", run.mjs); `keys` gives each result object's key order.
+// three steps each, the state carried; a drop never, off the bent heading only, or every way). Every double as f64 ("<JS text> <bits>", run.mjs); `keys` gives each result object's key order.
 // Under D35 (unity/PARITY.md) player control is held to behaviour parity: these sweeps are the cheap exact rows the brief keeps; the source's own
 // tests are ported beside them (ControlPortedTests.cs). --check writes nothing and exits 1 when the committed golden differs.
 
@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { f64, load, root } from './run.mjs';
 
-const { CONTROL, MOVE_KEYS, MOVE_NAMES, attackAt, attackLayout, attackWhere, keyStick, keyThrottle, moveName, stickPace } = await load('src/control.js');
+const { CONTROL, MOVE_KEYS, MOVE_NAMES, attackAt, attackLayout, attackWhere, keyStick, keyThrottle, moveName, newOrders, stickPace } = await load('src/control.js');
 const { RUN_STEER, runSteer, stairBend, wantedBend } = await load('src/runsteer.js');
 const { MOVES, STYLES } = await load('src/moves.js');
 const { createTerrain, rampOf, slabOf, wallOf } = await load('src/physics/terrain.js');
@@ -129,14 +129,14 @@ for (const x of [2, 4, 6, 9]) {
   for (const z of [-0.8, -1.6, -2.4, -8]) {
     for (const wayAngle of grid(-2.8, 2.8, 0.7)) {
       for (const speed of [0, 3, 7]) {
-        for (const drop of [false, true]) {
+        for (const drop of ['none', 'bent', 'all']) {
           const way = [Math.cos(wayAngle), Math.sin(wayAngle)];
           const fighter = { root: [x, z], lift: z === -8 ? 0.3 : 0, rootVelocity: [speed * way[0], speed * way[1]], air: false };
           const world = { arena: { terrain }, fighters: [fighter, other] };
           const state = { bend: 0 };
           const steps = [];
           for (let step = 0; step < 3; step += 1) {
-            const out = runSteer(world, fighter, state, way, 1 / 60, { drops: (dir) => drop && dir[0] > way[0] + 1e-9 });
+            const out = runSteer(world, fighter, state, way, 1 / 60, { drops: (dir) => drop === 'all' || (drop === 'bent' && dir[0] > way[0] + 1e-9) });
             steps.push({ out: out.map(n), bend: n(state.bend), speedCap: nOrNull(state.speedCap) });
           }
           runSteerRows.push({ root: fighter.root.map(n), lift: n(fighter.lift), rootVelocity: fighter.rootVelocity.map(n), way: way.map(n), drop, steps });
@@ -148,6 +148,7 @@ for (const x of [2, 4, 6, 9]) {
 
 const data = {
   keys: {
+    newOrders: Object.keys(newOrders()),
     keyStick: Object.keys(keyStick(new Set(['w']), cameras[0])),
     stickPace: Object.keys(stickPace(0.5)),
     attackLayout: Object.keys(attackLayout('boxing')[0]),
