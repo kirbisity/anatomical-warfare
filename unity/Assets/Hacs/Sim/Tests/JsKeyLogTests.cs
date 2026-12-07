@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
 using NUnit.Framework;
 
 namespace Hacs.Sim.Tests
@@ -184,6 +185,69 @@ namespace Hacs.Sim.Tests
             world.Fighters[0].Intent.JsSet("noSuchKey");
             var thrown = Assert.Throws<System.InvalidOperationException>(() => new SnapshotCodec().Save(world));
             Assert.That(thrown.Message, Does.Contain("noSuchKey"));
+        }
+
+        /// <summary>The keys of <paramref name="logged"/>'s key log, in order (null where it has none).</summary>
+        private static string[] LogKeys(object logged)
+        {
+            JsKeyLog log = ((IJsKeyLogged)logged).KeyLog;
+            if (log == null) return null;
+            var keys = new string[log.Count];
+            for (int i = 0; i < keys.Length; i++) keys[i] = log.KeyAt(i);
+            return keys;
+        }
+
+        private static string[] DataKeys(DataNode node)
+        {
+            var keys = new List<string>();
+            foreach (KeyValuePair<string, DataNode> member in node.Members) keys.Add(member.Key); // js-for-of
+            return keys.ToArray();
+        }
+
+        /// <summary>
+        /// A5a: a world holds MOVES' entries themselves (physics.js:2946 throwPunch: `punch.spec` is MOVES[type]), and a record writes each with
+        /// its own keys in its own order (MOVES.lunge: 19 of MoveSpec's 66). gen-moves' reader logs them (OWN_KEYS), so every entry of the
+        /// data, and every object in it a record writes (mass, from, to, fits, couched), holds its data's keys; a copy (`{ ...move }`) holds its
+        /// own log, and `{ ...move, ...change }` adds change's new keys last.
+        /// </summary>
+        [Test]
+        public void AMoveOfTheTablesHoldsItsDataKeysAndACopyItsOwnLog()
+        {
+            DataNode tables = Data.Parse(SimFiles.Read("Data", "moves.json"), "moves.json")["tables"];
+            Moves moves = Moves.Load(tables);
+            int checkedObjects = 0;
+            foreach (KeyValuePair<string, DataNode> entry in tables["MOVES"].Members) // js-for-of
+            {
+                MoveSpec move = moves.All[entry.Key];
+                Assert.That(LogKeys(move), Is.EqualTo(DataKeys(entry.Value)), "MOVES." + entry.Key);
+                var inner = new (string Key, object Held)[] { ("mass", move.Mass), ("from", move.From), ("to", move.To), ("fits", move.Fits), ("couched", move.Couched) };
+                foreach ((string key, object held) in inner) // js-for-of
+                {
+                    Assert.That(held != null, Is.EqualTo(entry.Value.Has(key)), "MOVES." + entry.Key + "." + key + " present as in the data");
+                    if (held == null) continue;
+                    Assert.That(LogKeys(held), Is.EqualTo(DataKeys(entry.Value[key])), "MOVES." + entry.Key + "." + key);
+                    checkedObjects++;
+                }
+            }
+            Assert.That(checkedObjects, Is.GreaterThan(0));
+
+            MoveSpec lunge = moves.All["lunge"];
+            string[] own = LogKeys(lunge);
+            MoveSpec copy = lunge.Copy();
+            Assert.That(LogKeys(copy), Is.EqualTo(own), "a copy holds the original's keys in their order");
+            copy.MirrorOf = "lunge";
+            copy.JsSet("mirrorOf");
+            Assert.That(LogKeys(copy)[own.Length], Is.EqualTo("mirrorOf"), "a key new to the copy: last");
+            Assert.That(LogKeys(lunge), Is.EqualTo(own), "the table's own log untouched");
+            Assert.That(LogKeys(lunge.From.Copy()), Is.EqualTo(LogKeys(lunge.From)));
+
+            DataNode literal = Data.Parse(@"{""version"":1,""tables"":{""change"":{""holds"":true,""windup"":0.08}}}", "change")["tables"]["change"];
+            MoveSpec changed = lunge.Copy();
+            changed.Override(MoveSpec.Read(literal));
+            string[] keys = LogKeys(changed);
+            Assert.That(keys.Length, Is.EqualTo(own.Length + 1), "windup keeps its place; holds is new");
+            Assert.That(keys[own.Length], Is.EqualTo("holds"));
+            Assert.That(changed.Windup, Is.EqualTo(0.08));
         }
 
         [Test]

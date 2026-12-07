@@ -15,6 +15,9 @@
 //     Engine/*.Fields.g.cs, read here by owned.mjs), and its nested objects into the census classes of its fields, with no class of its own
 //     here: a reader in MovesRead per census class. Each key must be a field of the census class (else the script stops), and a number
 //     the census holds always (`double`, not `double?`) must be in every object of the tables (the script stops, and the reader throws).
+//   - OWN_KEYS (A5a): the classes of MOVES' entries and of the objects in them carry their JS key log (Engine/JsKeyLog.cs), declared here:
+//     a reader logs each object's own keys in the data's order, Copy (`{ ...x }`) copies the log, Override (`{ ...this, ...change }`) logs
+//     change's keys after this one's. A world holds MOVES' entries themselves, and a record writes each with its own keys only.
 // A rerun is byte-identical.
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -42,6 +45,12 @@ const CENSUS_FILES = ['Engine/Fighter.Fields.g.cs'];
 const census = readOwnedClasses(coreDir, CENSUS_FILES);
 // The classes whose objects carry their JS key log (Engine/JsKeyLog.cs, E4b; RULING-6 R6.3): a reader logs each object's own keys, in the data's order.
 const LOGGED = new Set([...readFileSync(join(coreDir, 'Engine', 'JsKeyLog.cs'), 'utf8').matchAll(/public sealed partial class (\w+) : IJsKeyLogged\b/g)].map((m) => m[1]));
+// A5a: the paths whose classes this script declares IJsKeyLogged (Hacs.Sim's classes, which Engine/JsKeyLog.cs, Hacs.Sim.Engine's alone, cannot
+// declare): MOVES' entries and every object in them. A world holds them by reference (physics.js:2946 throwPunch: `punch.spec` is MOVES[type],
+// with its mass, zones, from, to, fits, couched: unity/Tools~/census-byref.json), and moves.js is a table module of the records (probe/
+// identity.mjs TABLE_MODULES), so a record writes such an object with its own keys in its own order (MOVES.lunge: 19 of MoveSpec's 66), which
+// a C# field cannot say: without a log the codec writes every field, the absent ones as null.
+const OWN_KEYS = (path) => path === 'MOVES.*' || path.startsWith('MOVES.*.');
 
 // Keys whose PascalCase is a name the source scan bans (`\bSingle\b`: System.Single): the field is JsSingle (STYLES.*.single, a style key).
 const FIELD_NAMES = { single: 'JsSingle' };
@@ -54,8 +63,11 @@ const className = (path) => CLASS_NAMES[path] ?? path.replace(/\[\]$/, '').split
 
 function classFor(path) {
   const name = className(path);
-  if (!classes.has(name)) classes.set(name, { name, fields: new Map() });
-  return classes.get(name);
+  if (!classes.has(name)) classes.set(name, { name, fields: new Map(), ownKeys: false });
+  const cls = classes.get(name);
+  if (OWN_KEYS(path)) cls.ownKeys = true;
+  if (cls.ownKeys && LOGGED.has(name)) throw new Error(`${path}: ${name} is declared IJsKeyLogged in Engine/JsKeyLog.cs and here (OWN_KEYS): one of the two`);
+  return cls;
 }
 
 /** The type of a key's values (all the values seen, as a list), by the rules above; registers the nested classes. */
@@ -239,10 +251,20 @@ for (const [cls, entry] of kindReaders) {
 emit('    }');
 for (const cls of classes.values()) {
   emit();
-  emit(`    public sealed partial class ${cls.name}`);
+  emit(`    public sealed partial class ${cls.name}${cls.ownKeys ? ' : IJsKeyLogged' : ''}`);
   emit('    {');
   for (const f of cls.fields.values()) emit(`        [Js("${f.jsKey}")] public ${f.type} ${f.field};`);
   emit();
+  if (cls.ownKeys) {
+    emit('        /// <summary>');
+    emit('        /// Its own keys in their order (Engine/JsKeyLog.cs), which a field cannot say: a table object\'s are its data\'s, and a record writes');
+    emit('        /// them so (a world holds MOVES\' entries themselves). Private: the codec binds no key to it.');
+    emit('        /// </summary>');
+    emit('        private JsKeyLog _keyLog;');
+    emit();
+    emit('        JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; }');
+    emit();
+  }
   for (const f of cls.fields.values()) {
     if (!f.text) continue;
     emit(`        /// <summary>JS \`${f.jsKey}\` when it is a string, else null.</summary>`);
@@ -255,6 +277,7 @@ for (const cls of classes.values()) {
   emit(`        public static ${cls.name} Read(DataNode n)`);
   emit('        {');
   emit(`            var r = new ${cls.name}();`);
+  if (cls.ownKeys) emit('            r.JsKeysFrom(); // (its own keys, in the data\'s order: its key log, JsKeyLog.cs)');
   emit('            foreach (var m in n.Members) // js-for-of');
   emit('            {');
   emit('                DataNode v = m.Value;');
@@ -268,18 +291,37 @@ for (const cls of classes.values()) {
   }
   emit('                    default: throw new FormatException(v.Path + ": unknown key " + m.Key + " (rerun unity/Tools~/gen-moves.mjs)");');
   emit('                }');
+  if (cls.ownKeys) emit('                r.JsSet(m.Key);');
   emit('            }');
   emit('            return r;');
   emit('        }');
   emit();
-  emit(`        /// <summary>A shallow copy, as JS's <c>{ ...x }</c>: nested objects and arrays are shared.</summary>`);
-  emit(`        public ${cls.name} Copy() => (${cls.name})MemberwiseClone();`);
+  if (cls.ownKeys) {
+    emit(`        /// <summary>A shallow copy, as JS's <c>{ ...x }</c>: nested objects and arrays are shared; its own keys the original's in their order (the key log copied, never shared).</summary>`);
+    emit(`        public ${cls.name} Copy()`);
+    emit('        {');
+    emit(`            var copy = (${cls.name})MemberwiseClone();`);
+    emit('            copy._keyLog = _keyLog?.Copy();');
+    emit('            return copy;');
+    emit('        }');
+  } else {
+    emit(`        /// <summary>A shallow copy, as JS's <c>{ ...x }</c>: nested objects and arrays are shared.</summary>`);
+    emit(`        public ${cls.name} Copy() => (${cls.name})MemberwiseClone();`);
+  }
   if (cls.name === 'MoveSpec') {
     emit();
-    emit('        /// <summary>JS <c>{ ...this, ...change }</c> on this copy: every key `change` has replaces this one\'s (an absent key of `change` changes nothing).</summary>');
+    emit('        /// <summary>');
+    emit('        /// JS <c>{ ...this, ...change }</c> on this copy: every key `change` has replaces this one\'s (an absent key of `change` changes nothing);');
+    emit('        /// a key new to this one joins its key log last, in `change`\'s order where `change` has a log (else the codec writes it after the');
+    emit('        /// logged keys, in the fields\' order).');
+    emit('        /// </summary>');
     emit('        public void Override(MoveSpec change)');
     emit('        {');
     for (const f of cls.fields.values()) emit(f.type === JS_VALUE ? `            if (change.${f.field}.Kind != JsKind.Undefined) ${f.field} = change.${f.field};` : f.type.endsWith('?') ? `            if (change.${f.field}.HasValue) ${f.field} = change.${f.field};` : `            if (change.${f.field} != null) ${f.field} = change.${f.field};`);
+    if (cls.ownKeys) {
+      emit('            if (_keyLog == null || change._keyLog == null) return;');
+      emit('            for (int i = 0; i < change._keyLog.Count; i++) if (!change._keyLog.UndefinedAt(i)) _keyLog.Set(change._keyLog.KeyAt(i));');
+    }
     emit('        }');
   }
   emit('    }');
