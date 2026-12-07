@@ -26,12 +26,6 @@ namespace Hacs.Sim.Physics
         public double Accel;
     }
 
-    /// <summary>protectionAt's result (physics.js:969) as the kick reads it: the blunt guard over the place.</summary>
-    public sealed class ProtectionFound
-    {
-        public double? Blunt;
-    }
-
     internal static class RootsFeetPlaceholders
     {
         private static T No<T>(string site) => throw new NotPortedException(site);
@@ -91,7 +85,12 @@ namespace Hacs.Sim.Physics
         public static double FieldworksFaceDrop() => FieldWorksSpec.Face.Drop;
         /// <summary>`DEFENCES.sidestep.step` (moves.js; Tables.Moves since C7.5e): a value read by key, no identity asked.</summary>
         public static double SidestepStep(Tables t) => t.Moves.Defences["sidestep"].Step ?? double.NaN;
-        public static bool StyleChargeFours(string style) => No<bool>("moves.js STYLES[style].charge.fours (lead: the world reaches no Moves)");
+        /// <summary>
+        /// `STYLES[fighter.style]?.charge?.fours` (physics.js:5328): no style of the table has a top-level `charge`, so the generated StyleSpec has
+        /// no field for it and the read is the source's undefined for every style: false. The tripwire is IntentPhaseTests.NoStyleHasACharge
+        /// (a style that gains one fails there, naming this and Intent.cs StatesPose); needs/a8b1.md.
+        /// </summary>
+        public static bool StyleChargeFours(Tables t, string style) => false;
         /// <summary>moves.js:2678 blowSide (Tables.Moves.BlowSide since C7.5e).</summary>
         public static double BlowSide(Tables t, MoveSpec spec) => t.Moves.BlowSide(spec);
 
@@ -99,15 +98,8 @@ namespace Hacs.Sim.Physics
 
         /// <summary>armFighter(fighter, kind, { random: world.random }) (physics.js:310; C7.1, Arms.cs).</summary>
         public static void ArmFighter(World world, Fighter fighter, string kind) => Arms.ArmFighter(world.Tables, world.Memo, fighter, kind, world.Rng);
-        public static List<Weapon> HeldBlades(Fighter fighter) => No<List<Weapon>>("physics.js:444 heldBlades (C7.1)");
-        public static string BladeForMain(Fighter fighter, MoveSpec spec) => No<string>("physics.js:452 bladeFor (C7.1)");
-        public static object StrokeOf(Fighter fighter, Weapon weapon) => No<object>("physics.js:462 strokeOf (C7.1)");
-        public static void FitToHands(World world, Fighter fighter) => No("physics.js:618 fitToHands (C7.1)");
-        public static void ShakenLoose(World world, Fighter fighter) => No("physics.js:728 shakenLoose (C7.1)");
-        public static void UpdatePickup(World world, Fighter fighter, double dt) => No("physics.js:919 updatePickup (C7.1)");
-        public static ProtectionFound ProtectionAt(GearTraits gear, string key) => No<ProtectionFound>("physics.js:969 protectionAt (C7.1)");
-        public static Fighter OpponentFor(World world, Fighter fighter) => No<Fighter>("physics.js:2828 opponentFor (C7.1)");
-        public static double[] AimPoint(Fighter fighter, string at) => No<double[]>("physics.js:2856 aimPoint (C7.1)");
+        // (heldBlades, bladeFor, strokeOf, fitToHands, shakenLoose, updatePickup, protectionAt, opponentFor and aimPoint: TA7's Arms, called by
+        // Roots, Feet, Balance and Timers themselves since A8b-1.)
 
         // ---- physics.js, C7.3b intent (IntentFns, Arts, SetPoint, Deflect since A8a; `world` only for its tables where the source has none) ----
 
@@ -137,22 +129,19 @@ namespace Hacs.Sim.Physics
         public static double DeathAt(Tables t) => Wounding.DeathAt(t);
         public static void KnockOut(World world, Fighter fighter, SimEvent hit, string effect, string kind) => Wounding.KnockOut(world, fighter, hit, effect, kind);
         public static void TrackHandSpeed(Fighter fighter) => Wounding.TrackHandSpeed(fighter);
-        public static double StepVessels(Fighter fighter, double dt) => No<double>("maiming.js:128 stepVessels (C7.4b)");
 
-        // ---- C7.1 seams: jump.js and overdraft.js are ported, the engine's Fighter does not implement their fighter yet ----
+        // ---- C7.1 seams: jump.js and overdraft.js take the man himself since A8b-1 (Engine/Fighter.Jump.cs, Fighter.Overdraft.cs): Feet calls
+        // Jump.JumpOf, JumpLanding, JumpBlocked and Overdraft.DrawStamina directly. ----
 
-        public static JumpModel JumpOf(Config config, Fighter fighter, Sided<double> legs, double strength) => No<JumpModel>("physics/jump.js:59 jumpOf (C7.1: Fighter as IJumpFighter)");
-        public static JumpLandingResult JumpLanding(Config config, Fighter fighter, double speed, Sided<double> legs, double strength) => No<JumpLandingResult>("physics/jump.js:79 jumpLanding (C7.1: Fighter as IJumpFighter)");
-        public static string JumpBlocked(Fighter fighter, double time) => No<string>("physics/jump.js:118 jumpBlocked (C7.1: Fighter as IJumpFighter)");
-        // (overdraft.js over C7.3b's Fighter as IOverdraftFighter, IntentFns.StaminaOf and IntentFns.Overdraws, since A8a.)
-        public static void DrawStamina(Config config, Fighter fighter, double amount) => Overdraft.DrawStamina(config, new IntentFns.StaminaOf(fighter), amount);
-        public static bool Overdraws(Fighter fighter) => IntentFns.Overdraws(fighter);
+        public static bool Overdraws(Fighter fighter) => Overdraft.Overdraws(fighter);
 
         // ---- C6b.3 body and pose; outfits on the body's inputs ----
 
         public static double RestArmAngle(Tables t, BodyModel body) => Pose.RestArmAngle(t, body);
         public static Head OutfitHead(World world, BodyModel body) => No<Head>("outfits.js:3829 outfitOf(inputs).look.head (C6b.3: BodyInputs as IOutfitInputs)");
-        public static string HelmetNameOf(World world, BodyModel body) => No<string>("outfits.js:4323 helmetNameOf (C6b.3: BodyInputs as IOutfitInputs)");
+        // (helmetNameOf: Outfits.HelmetNameOf over the body's inputs, called by Props itself since A8b-1. The two beside it need types, not a
+        // port: the look's head is the table's OutfitDesignHead where the prop holds the census's Head, and the bare-headed kit is a spread of
+        // BodyInputs and of GearTraits that nothing builds yet: needs/a8b1.md.)
         public static void BareHead(World world, BodyModel body) => No("physics.js:7826-7830 the bare-headed inputs and outfits.js:4426 gearTraits (C6b.3: BodyInputs as IOutfitInputs)");
 
         // ---- C7.5a down and up: rising, diveroll, grappling, quadruped, afflictions ----
@@ -211,7 +200,6 @@ namespace Hacs.Sim.Physics
         public static void KeepRootOff(GridWorks works, Fighter fighter, World world) => FieldWorks.KeepRootOff(works, fighter, world);
         public static bool ClimbLadder(World world, Fighter fighter, double dt) => Ladders.ClimbLadder(world, fighter, dt);
         public static double[] WayOnFoot(World world, Fighter fighter, double[] to, Fighter opponent) => GroundPlanFns.WayOnFoot(world, fighter, to, opponent);
-        public static void PlanCrossing(World world, Fighter fighter, double dt, List<double> near) => No("physics/stepover.js:245 planCrossing (C7.5d)");
         public static Clear ClearStep(Fighter fighter, double[] from, double[] to, double stride) => StepOver.ClearStep(fighter, from, to, stride);
         public static double ClearHeight(Clear clear, double t) => StepOver.ClearHeight(clear, t);
         public static double[] BrushKeepsOff(World world, Fighter fighter, double[] wanted) => Brush.BrushKeepsOff(world, fighter, wanted);

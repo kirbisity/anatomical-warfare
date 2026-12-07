@@ -344,7 +344,7 @@ namespace Hacs.Sim.Physics
             BodyModel body = fighter.Body;
             Lengths L = body.Lengths;
             double kg = RollMass(fighter);
-            JumpModel jump = JumpOf(fighter, legs, strength);
+            JumpModel jump = Jump.JumpOf(t.Config, fighter, legs, strength);
             RiseForces forces = Rising.RiseForces(world, fighter, strength);
             double joints = body.Joints ?? 1;
             double fold = TuckFold(t, body);
@@ -355,9 +355,9 @@ namespace Hacs.Sim.Physics
                 Kg = kg,
                 Jump = new JumpTry { V = jump.V, Height = jump.Height, Flight = jump.Flight, Force = jump.Force, Push = jump.Push, Cost = jump.Cost, Can = jump.Can },
                 LegLength = L.Thigh + L.Shank,
-                Shortening = JumpBodyOf(fighter).Shortening,
+                Shortening = Jump.JumpBodyOf(t.Config, fighter).Shortening,
                 // Both legs' push over all he weighs, as sound and strong as they are now.
-                Legs = 2 * JumpBodyOf(fighter).LegForce * Js.Max(0, (legs.L + legs.R) / 2) * Js.Max(0, Js.Min(1, strength)) * JumpBodyOf(fighter).Joints,
+                Legs = 2 * Jump.JumpBodyOf(t.Config, fighter).LegForce * Js.Max(0, (legs.L + legs.R) / 2) * Js.Max(0, Js.Min(1, strength)) * Jump.JumpBodyOf(t.Config, fighter).Joints,
                 ArmForce = (forces.Arm.L + forces.Arm.R) * spec.Hands.Eccentric,
                 ArmGive = spec.Hands.Give * (L.UpperArm + L.ForearmToFist) * (spec.Hands.JointShare + (1 - spec.Hands.JointShare) * joints),
                 Bone = Js.Max(0.35, body.BoneDensity ?? 1),
@@ -629,7 +629,7 @@ namespace Hacs.Sim.Physics
             double capture = ahead * JsMath.Sqrt(Js.Max(0.2, RollCentreHeight(fighter)) / RollG);
             double reach = spec.Catch * legLength * (striker?.Punch != null && !striker.Punch.Landed ? spec.Under : 1);
             if (capture < reach) return false;
-            JumpModel model = JumpOf(fighter, Motors.LimbShares(world, fighter).Leg, fighter.MotorScale);
+            JumpModel model = Jump.JumpOf(world.Tables.Config, fighter, Motors.LimbShares(world, fighter).Leg, fighter.MotorScale);
             // (Anyone but the man played stops at empty: he cannot pay for it.)
             if (!JsTruth.Of(fighter.Player) && fighter.Stamina < spec.CostJumps * model.Cost) return false;
             return model.Can;
@@ -662,7 +662,7 @@ namespace Hacs.Sim.Physics
                 model.Flight = 0;
                 model.Spin = spec.Dive.Reach / spec.Dive.LeastFlight;
             }
-            DrawStamina(world, fighter, spec.CostJumps * model.Capacity.Jump.Cost);
+            Overdraft.DrawStamina(world.Tables.Config, fighter, spec.CostJumps * model.Capacity.Jump.Cost);
             fighter.Yaw = yaw;
             fighter.State = "rising";
             SetDiveRoll(fighter, new DiveRollState { Model = model, StartedAt = world.Time, Yaw = yaw, Targets = null, Velocities = null, Impulse = new double[] { 0, 0, 0 } });

@@ -23,8 +23,8 @@ namespace Hacs.Sim.Physics
                 // Heard: a weapon's stroke whooshing through the air, at its fastest.
                 if (RootsFeetPlaceholders.Ear(world))
                 {
-                    List<Weapon> blades = RootsFeetPlaceholders.HeldBlades(fighter);
-                    for (int b = 0; b < blades.Count; b += 1) RootsFeetPlaceholders.TrackSwing(world, fighter, blades[b], RootsFeetPlaceholders.StrokeOf(fighter, blades[b]));
+                    List<Weapon> blades = Arms.HeldBlades(fighter);
+                    for (int b = 0; b < blades.Count; b += 1) RootsFeetPlaceholders.TrackSwing(world, fighter, blades[b], Arms.StrokeOf(fighter, blades[b]));
                     RootsFeetPlaceholders.TrackPunchSwing(world, fighter);
                 }
                 if (fighter.Mount != null) Mounted.KeepSeat(world, fighter);
@@ -61,7 +61,7 @@ namespace Hacs.Sim.Physics
             // Carried outside a two-footed base counts too (one foot up is a kick).
             bool planted = fighter.Feet.L.Lifted != true && fighter.Feet.R.Lifted != true;
             // (A runner's hips are never over a base; an animal running on all fours, or a body on its knuckles, has its base to its hands.)
-            bool fours = (fighter.Rush != null && RootsFeetPlaceholders.StyleChargeFours(fighter.Style)) || RootsFeetPlaceholders.QuadBearing(fighter);
+            bool fours = (fighter.Rush != null && RootsFeetPlaceholders.StyleChargeFours(world.Tables, fighter.Style)) || RootsFeetPlaceholders.QuadBearing(fighter);
             double outside = fours
                 ? OutsideBase(RootsFeetPlaceholders.Point(fighter.X, P.Pelvis), Between(fighter, P.LFoot, P.RFoot), RootsFeetPlaceholders.HandsBase(fighter))
                 : planted && !Feet.Striding(config, fighter) ? OutsideBase(RootsFeetPlaceholders.Point(fighter.X, P.Pelvis), RootsFeetPlaceholders.Point(fighter.X, P.LFoot), RootsFeetPlaceholders.Point(fighter.X, P.RFoot)) : 0;
@@ -81,7 +81,7 @@ namespace Hacs.Sim.Physics
                 bool struck = latest > world.Time - w.Stagger.HitWithin;
                 if (world.Time < (fighter.StumbleUntil ?? -1)) return;
                 // His poise takes the blow's share of it: in heavy armour a step catches him without his reeling.
-                double severity = Js.Max(pushed, overreached) / Contacts.PoiseOf(config, fighter);
+                double severity = Js.Max(pushed, overreached) / Contacts.PoiseOf(world.Tables, fighter);
                 if (struck && severity < w.Stagger.StartAt && Knocks.Armoured(world.Tables, fighter))
                 {
                     fighter.Knock = new double[] { 0, 0, 0 };
@@ -112,7 +112,7 @@ namespace Hacs.Sim.Physics
         public static void Fall(World world, Fighter fighter, string reason, bool onOneFoot = false)
         {
             fighter.State = FighterStates.Down;
-            RootsFeetPlaceholders.ShakenLoose(world, fighter);
+            Arms.ShakenLoose(world, fighter);
             fighter.Punch = null;
             fighter.Rush = null;
             fighter.Clinch = null;

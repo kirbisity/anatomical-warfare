@@ -223,7 +223,7 @@ namespace Hacs.Sim.Physics
         {
             CfgWorld cfg = W(world);
             CfgWorldTrod spec = cfg.Trod;
-            if (walker.State != "up" || walker.Crawling == true || walker.Mount != null || walker.Air == true || !Footing.LyingLow(world.Tables.Config, lying) || lying.Mount != null) return;
+            if (walker.State != "up" || walker.Crawling == true || walker.Mount != null || walker.Air == true || !Footing.LyingLow(world.Tables.Config, world.Memo, lying) || lying.Mount != null) return;
             if (world.Fighters.Count > cfg.Tiers.Full && walker.Player != true && lying.Player != true) return;
             if (RunsUnder(world, walker) || RunsUnder(world, lying)) return;
             string key = "trod:" + Js.NumberToString(walker.Id) + ":" + Js.NumberToString(lying.Id);

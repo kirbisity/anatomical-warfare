@@ -526,10 +526,10 @@ namespace Hacs.Sim.Tests
             };
             if (f.Has("vessels"))
             {
-                fighter.Vessels = new List<Vessel>();
+                fighter.Vessels = new List<FighterVessel>();
                 DataNode list = f["vessels"];
                 for (int i = 0; i < list.Count; i++)
-                    fighter.Vessels.Add(new Vessel { Level = list[i]["level"].Text(), Rate = Num(list[i]["rate"]), Clot = Num(list[i]["clot"]), Clamped = list[i]["clamped"].Bool() });
+                    fighter.Vessels.Add(new FighterVessel { Level = list[i]["level"].Text(), Rate = Num(list[i]["rate"]), Clot = Num(list[i]["clot"]), Clamped = list[i]["clamped"].Bool() });
             }
             return fighter;
         }
@@ -577,7 +577,7 @@ namespace Hacs.Sim.Tests
                     Assert.That(calls, Is.EqualTo(c["calls"].Int()), where + " draws before the throw");
                     continue;
                 }
-                Vessel vessel = Maiming.OpenArtery(T, fighter, c["level"].Text(), () => { calls++; return draw; }, c["ruin"].Bool());
+                FighterVessel vessel = Maiming.OpenArtery(T, fighter, c["level"].Text(), () => { calls++; return draw; }, c["ruin"].Bool());
                 Assert.That(calls, Is.EqualTo(c["calls"].Int()), where + " draws");
                 DataNode want = c["result"];
                 Assert.That(vessel.Level, Is.EqualTo(want["vessel"]["level"].Text()), where);

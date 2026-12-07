@@ -220,8 +220,8 @@ namespace Hacs.Sim.Physics
             }
             else if (second && fighter.Punch != null)
             {
-                if (fighter.Punch.With != null && A2Pending.BladeFor(fighter, fighter.Punch.With.Spec) == weapon) fighter.Punch.With = null;
-                else if (A2Pending.BladeFor(fighter, fighter.Punch.Spec) == weapon)
+                if (fighter.Punch.With != null && Arms.BladeFor(fighter, fighter.Punch.With.Spec) == weapon) fighter.Punch.With = null;
+                else if (Arms.BladeFor(fighter, fighter.Punch.Spec) == weapon)
                 {
                     fighter.Punch = null;
                     fighter.JsSet("punch");

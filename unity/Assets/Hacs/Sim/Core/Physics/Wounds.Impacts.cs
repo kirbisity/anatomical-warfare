@@ -106,7 +106,7 @@ namespace Hacs.Sim.Physics
             if (!haft || along < cfg.Haft.Slides) punch.Landed = true;
             // (A man lying on the floor: it is behind the part, backedMass.)
             double partMass = Contacts.StruckMassOf(defender, capsule, closest.T);
-            double struckMass = Contacts.BackedMass(t.Config, defender, capsule, normal, partMass);
+            double struckMass = Contacts.BackedMass(t.Config, world.Memo, defender, capsule, normal, partMass);
             double reducedMass = (strikeMass * struckMass) / (strikeMass + struckMass);
             double impulse = reducedMass * goingIn * (1 + cfg.Restitution);
             // The energy the collision takes up: what an edge or a point spends going in.
@@ -407,7 +407,7 @@ namespace Hacs.Sim.Physics
                     if (capsule.Key == "head")
                     {
                         // Through the brain: the head's fatal injury (its health with it, as the skull broken is: sufferInjuries).
-                        if (defender.Trauma == null) defender.Trauma = new OrderedMap<string, double>();
+                        if (defender.Trauma == null) defender.Trauma = new OrderedMap<string, double>(true);   // (`defender.trauma ??= {}`: a plain object)
                         defender.Trauma["head"] = Js.Max(defender.Trauma.TryGetValue("head", out double had) ? had : 0, cfg.Injury.HeadFatal);
                         defender.Damage["head"] = 1;
                         defender.DamageVersion += 1;
@@ -516,7 +516,7 @@ namespace Hacs.Sim.Physics
             if (closing < cfg.MinImpactSpeed) return;
             // Both fists, a forearm and a weapon can touch one blade in the same instant: that is one meeting, not several.
             string pairKey = Js.NumberToString(defender.Id);
-            if (attacker.BladeMet == null) attacker.BladeMet = new OrderedMap<string, double>();
+            if (attacker.BladeMet == null) attacker.BladeMet = new OrderedMap<string, double>(true);   // (`attacker.bladeMet ??= {}`: a plain object, its keys the men's ids)
             if (world.Time - (attacker.BladeMet.TryGetValue(pairKey, out double metAt) ? metAt : double.NegativeInfinity) < 0.15) return;
             attacker.BladeMet[pairKey] = world.Time;
             string side = striker.Side;

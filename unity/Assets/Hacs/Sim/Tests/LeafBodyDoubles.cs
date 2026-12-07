@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Hacs.Sim.Body;
+using Hacs.Sim.Engine;
 
 namespace Hacs.Sim.Tests
 {
@@ -19,7 +20,7 @@ namespace Hacs.Sim.Tests
         public string State { get; set; }
         public double? Bleed { get; set; }
         public double? Adrenaline { get; set; }
-        public List<Vessel> Vessels { get; set; }
+        public List<FighterVessel> Vessels { get; set; }
         public double? MaimShock { get; set; }
         public double? MaimShockAt { get; set; }
     }

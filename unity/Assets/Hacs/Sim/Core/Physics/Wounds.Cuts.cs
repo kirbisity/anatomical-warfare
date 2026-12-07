@@ -534,7 +534,7 @@ namespace Hacs.Sim.Physics
             if (LegCut(where.Joint)) Solver.FallMaimed(t, defender);
             // A machine (gear.machine) has no blood and no fear: it goes on with what is left of it.
             if (defender.Body.Gear.Machine || defender.State == "out") return;
-            bool clamped = WoundsPending.OpenArtery(world, defender, where.Joint);
+            bool clamped = Maiming.OpenArtery(t, defender, where.Joint, world.Rng.Next).Clamped;
             defender.LastWoundedBy = attacker.Id;
             if (clamped) severed.Effects.Add("the artery clamps");
             Solver.MaimShock(world, defender, SolverPending.ShockOf(t, defender, where.Joint, false));

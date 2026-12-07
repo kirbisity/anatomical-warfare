@@ -60,8 +60,6 @@ namespace Hacs.Sim.Physics
         // heldBlades and strainGrip are Arms' since A8b-2, called where they are: breakWeapon with its `at` (every caller passes one, null where
         // it bowed), strainGrip with its weapon given.)
 
-        /// <summary>maiming.js:117 openArtery(fighter, joint, random): the vessel opened at a cut; returns its `clamped` (C7.1's maiming seam).</summary>
-        internal static bool OpenArtery(World world, Fighter fighter, string joint) => No<bool>("maiming.js:117 openArtery (C7.1 seam)");
 
         /// <summary>outfits.js:4543 glovedFists(body.inputs): C6b.2's Outfits.GlovedFists over BodyInputs as IOutfitInputs (C6b.3's seam, since A8a).</summary>
         internal static bool GlovedFists(World world, BodyModel body) => Outfits.GlovedFists(world.Tables, world.Memo, body.Inputs);

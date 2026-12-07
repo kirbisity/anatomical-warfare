@@ -5,7 +5,7 @@ namespace Hacs.Sim.Engine
     public sealed partial class GearTraits
     {
         /// <summary>armourCoverOf's cache (physics.js:1119 `Object.defineProperty(gear, 'coverCache', ...)`, not enumerable): not a key of any record.</summary>
-        internal object CoverCache;
+        internal Physics.Arms.KitCover CoverCache;
 
         /// <summary>Whether CoverCache holds the answer (the source's `gear.coverCache !== undefined`; the answer itself may be null).</summary>
         internal bool CoverCached;

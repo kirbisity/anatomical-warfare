@@ -188,7 +188,7 @@ namespace Hacs.Sim.Tests
                 DataNode c = cases[i];
                 int man = (int)c["man"].Number();
                 Fighter other = world.Fighters[1 - man];
-                Underfoot found = Footing.PartUnder(T, world.Fighters, null, SimFiles.Double(c["x"]), SimFiles.Double(c["z"]), SimFiles.Double(c["sole"]), f => f == other, SimFiles.Double(c["legLength"]));
+                Underfoot found = Footing.PartUnder(T, world.Memo, world.Fighters, null, SimFiles.Double(c["x"]), SimFiles.Double(c["z"]), SimFiles.Double(c["sole"]), f => f == other, SimFiles.Double(c["legLength"]));
                 string at = "partUnder[" + i + "]";
                 if (c["found"].IsNull)
                 {

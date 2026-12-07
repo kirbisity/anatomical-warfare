@@ -220,7 +220,7 @@ namespace Hacs.Sim.Physics
             if (fighter.Body.Gear.Machine) fighter.Bleed = 0;
             if (fighter.Bleed > 0 || fighter.Vessels != null)
             {
-                fighter.BloodLost = (fighter.BloodLost ?? 0) + Js.Max(0, fighter.Bleed ?? 0) * dt + RootsFeetPlaceholders.StepVessels(fighter, dt);
+                fighter.BloodLost = (fighter.BloodLost ?? 0) + Js.Max(0, fighter.Bleed ?? 0) * dt + Hacs.Sim.Body.Maiming.StepVessels(world.Tables, fighter, dt);
                 if (fighter.Bleed > 0) fighter.Bleed *= JsMath.Exp(-dt / world.Tables.Weapons.Blades.ClotSeconds);
                 if (fighter.State != FighterStates.Out && fighter.BloodLost >= RootsFeetPlaceholders.CollapseAt(world.Tables))
                 {
@@ -287,7 +287,7 @@ namespace Hacs.Sim.Physics
                 if (fighter.State != FighterStates.Up || target.State == FighterStates.Out || target.State == FighterStates.Up) fighter.Pin = null;
             }
             RootsFeetPlaceholders.CountPin(world, fighter, dt);
-            RootsFeetPlaceholders.UpdatePickup(world, fighter, dt);
+            Arms.UpdatePickup(world, fighter, dt);
             double winded = 1 - w.Hurt.StaminaPerTrunkDamage * (fighter.Damage.TryGetValue("trunk", out double trunkDamage) ? trunkDamage : 0);
             // (Anyone in the overdraft or fainted from it: the man played, or a man who drove himself past his breath, ai.js.)
             if (fighter.Player == true || fighter.Stamina < 0 || JsValueRead.Truthy(fighter.FaintDue) || JsValueRead.Truthy(fighter.Fainted)) Balance.OverdraftStep(world, fighter, dt);
@@ -352,7 +352,7 @@ namespace Hacs.Sim.Physics
                         if (!string.IsNullOrEmpty(fighter.PendingArm) && fighter.Crawling != true)
                         {
                             RootsFeetPlaceholders.ArmFighter(world, fighter, fighter.PendingArm);
-                            RootsFeetPlaceholders.FitToHands(world, fighter);
+                            Arms.FitToHands(world, fighter);
                             if (fighter.Weapon != null)
                                 world.Events.Add(new SimEvent { Time = world.Time, Kind = "drew", Fighter = fighter.Id, Weapon = fighter.Weapon.Kind, Effects = new List<string> { "draws the " + fighter.Weapon.Spec.Label.ToLowerInvariant() } });
                             fighter.PendingArm = null;

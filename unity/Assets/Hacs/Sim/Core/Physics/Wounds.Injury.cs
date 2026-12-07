@@ -309,9 +309,14 @@ namespace Hacs.Sim.Physics
                 KnockOut(world, fighter, credit, "skull broken", "killed");
                 return;
             }
-            for (int slot = 0; slot < trauma.Slots; slot++)
+            // (`Object.entries(trauma)`: a plain object's pairs, keys and values taken as the loop starts, the integer-like keys first and
+            // the rest in insertion order. breakJoint writes no trauma; a write would not be seen.)
+            var entries = new List<KeyValuePair<string, double>>();
+            trauma.EntriesInto(entries);
+            for (int i = 0; i < entries.Count; i++)
             {
-                if (!trauma.TryAt(slot, out string key, out double amount)) continue;
+                string key = entries[i].Key;
+                double amount = entries[i].Value;
                 string breaks = BreaksAt(Unsided(key));
                 string joint = breaks != null ? key.Substring(0, 1) + breaks : null;
                 if (joint != null && amount >= spec.LimbBreak && !fighter.Broken.Contains(joint)) Solver.BreakJoint(world, fighter, joint, key);

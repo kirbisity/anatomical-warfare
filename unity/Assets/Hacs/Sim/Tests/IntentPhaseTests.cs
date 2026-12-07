@@ -70,6 +70,19 @@ namespace Hacs.Sim.Tests
             return world.Fighters.Count > 0;
         }
 
+        // A case (`<fight> step <n> <phase>` of the phases alone; the test's own name, `UpdateIntent(duel step <n> man <m>)` or
+        // `<stage>(<fight> step <n> man <m>)`, of the others) -> the placeholder its run reaches first (the source site in the
+        // NotPortedException), until that port is swapped in. A stop not listed here fails, as does a listed case that runs (REVIEW-5 F4).
+        private static readonly string[][] Blocked =
+        {
+        };
+
+        private static string BlockedBy(string key)
+        {
+            for (int i = 0; i < Blocked.Length; i++) if (Blocked[i][0] == key) return Blocked[i][1];
+            return null;
+        }
+
         [TestCase("duel", 97, StepPhase.Blocks, "blocks")]
         [TestCase("duel", 185, StepPhase.Blocks, "blocks")]
         [TestCase("duel", 300, StepPhase.PhysicalMen, "physicalMen")]
@@ -81,14 +94,18 @@ namespace Hacs.Sim.Tests
             var codec = new SnapshotCodec(T);
             World world = codec.LoadProbe(before);
             Assert.That(HasWork(world, phase), Is.True, fight + ": the phase has work at this step");
+            string key = fight + " step " + step.ToString(CultureInfo.InvariantCulture) + " " + name;
+            string expected = BlockedBy(key);
             try
             {
                 Stepping.Run(world, phase, 1.0 / 60);
             }
             catch (NotPortedException e)
             {
-                Assert.Inconclusive("blocked by a placeholder: " + e.Message);
+                if (expected != null && e.Message.Contains(expected)) Assert.Inconclusive("blocked by a placeholder: " + e.Message);
+                throw;
             }
+            Assert.That(expected, Is.Null, key + " is listed in Blocked (" + expected + ") and runs to its end: unlist it");
             SnapshotDoc saved = codec.SaveProbe(world, Lifetime.Step);
             if (Sha256(saved.ToJson()) != AfterHash(fight, step, name))
             {
@@ -119,14 +136,18 @@ namespace Hacs.Sim.Tests
             var codec = new SnapshotCodec(T);
             World world = codec.LoadProbe(before);
             double span = Bits(dt);
+            string key = TestContext.CurrentContext.Test.Name;
+            string expected = BlockedBy(key);
             try
             {
                 Physics.IntentFns.UpdateIntent(world, world.Fighters[fighter], span);
             }
             catch (NotPortedException e)
             {
-                Assert.Inconclusive("blocked by a placeholder: " + e.Message);
+                if (expected != null && e.Message.Contains(expected)) Assert.Inconclusive("blocked by a placeholder: " + e.Message);
+                throw;
             }
+            Assert.That(expected, Is.Null, key + " is listed in Blocked (" + expected + ") and runs to its end: unlist it");
             SnapshotDoc saved = codec.SaveProbe(world, Lifetime.Step);
             if (Sha256(saved.ToJson()) != afterHash)
             {
@@ -180,6 +201,8 @@ namespace Hacs.Sim.Tests
             }
             Fighter man = world.Fighters[(int)record["fighter"].Number()];
             bool? made = null;
+            string key = TestContext.CurrentContext.Test.Name;
+            string expected = BlockedBy(key);
             try
             {
                 if (stage == "throwPunch")
@@ -208,8 +231,10 @@ namespace Hacs.Sim.Tests
             }
             catch (NotPortedException e)
             {
-                Assert.Inconclusive("blocked by a placeholder: " + e.Message);
+                if (expected != null && e.Message.Contains(expected)) Assert.Inconclusive("blocked by a placeholder: " + e.Message);
+                throw;
             }
+            Assert.That(expected, Is.Null, key + " is listed in Blocked (" + expected + ") and runs to its end: unlist it");
             if (record.Has("made") && !record["made"].IsNull) Assert.That(made, Is.EqualTo(record["made"].Bool()), stage + " returned");
             SnapshotDoc saved = codec.SaveProbe(world, Lifetime.Step);
             if (Sha256(saved.ToJson()) != record["after"].Text())
@@ -283,7 +308,7 @@ namespace Hacs.Sim.Tests
             var charged = new List<string>();
             foreach (KeyValuePair<string, DataNode> style in styles.Members) // js-for-of
                 if (style.Value.Has("charge")) charged.Add(style.Key);
-            Assert.That(charged, Is.Empty, "STYLES with a `charge`: port physics.js:3570-3576 into Intent.cs StatesPose");
+            Assert.That(charged, Is.Empty, "STYLES with a `charge`: port physics.js:3570-3576 into Intent.cs StatesPose, and read `charge.fours` in RootsFeetPlaceholders.StyleChargeFours (physics.js:5328)");
             FieldInfo[] fields = typeof(StyleSpec).GetFields();
             for (int i = 0; i < fields.Length; i++)
                 Assert.That(fields[i].GetCustomAttribute<JsAttribute>()?.Key, Is.Not.EqualTo("charge"), "StyleSpec." + fields[i].Name + " is STYLES' `charge`: port physics.js:3570-3576 into Intent.cs StatesPose");

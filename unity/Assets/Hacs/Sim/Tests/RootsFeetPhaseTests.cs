@@ -45,6 +45,18 @@ namespace Hacs.Sim.Tests
             }
         }
 
+        // The test's name (`PhaseParity(<fight> step <n> <phase>)`) -> the placeholder its run reaches first (the source site in the
+        // NotPortedException), until that port is swapped in. A stop not listed here fails, as does a listed case that runs (REVIEW-5 F4).
+        private static readonly string[][] Blocked =
+        {
+        };
+
+        private static string BlockedBy(string key)
+        {
+            for (int i = 0; i < Blocked.Length; i++) if (Blocked[i][0] == key) return Blocked[i][1];
+            return null;
+        }
+
         private static StepPhase PhaseOf(string name) => (StepPhase)Enum.Parse(typeof(StepPhase), char.ToUpperInvariant(name[0]) + name.Substring(1));
 
         [TestCaseSource(nameof(Cases))]
@@ -53,14 +65,18 @@ namespace Hacs.Sim.Tests
             SnapshotDoc expected = SnapshotDoc.Parse(File.ReadAllText(Path.Combine(ProbeDir, fight, after)));
             var codec = new SnapshotCodec(T);
             World world = codec.LoadProbe(SnapshotDoc.Parse(File.ReadAllText(Path.Combine(ProbeDir, fight, before))));
+            string key = TestContext.CurrentContext.Test.Name;
+            string blocker = BlockedBy(key);
             try
             {
                 Stepping.Run(world, PhaseOf(phase), 1.0 / 60);
             }
             catch (NotPortedException e)
             {
-                Assert.Ignore("blocked by a placeholder: " + e.Message);
+                if (blocker != null && e.Message.Contains(blocker)) Assert.Ignore("blocked by a placeholder: " + e.Message);
+                throw;
             }
+            Assert.That(blocker, Is.Null, key + " is listed in Blocked (" + blocker + ") and runs to its end: unlist it");
             SnapshotDoc actual = codec.SaveProbe(world, Lifetime.Step);
             // The largest relative difference of any number, for the record (every difference, none tolerated).
             List<SnapshotDifference> all = new SnapshotDiff { Relative = 0, Absolute = 0 }.Compare(expected, actual, 100000);
