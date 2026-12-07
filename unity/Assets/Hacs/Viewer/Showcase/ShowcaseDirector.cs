@@ -954,6 +954,8 @@ namespace Hacs.Viewer.Showcase
 
         private void LiveFx(BattleViewer v)
         {
+            // (slice V3d: the soft flesh's dent under a blow, soft.js and render.js showImpact; V3f: in a recorded fight as in the live one, as the page dents both)
+            if (v.Source != null && v.Bodies != null) (Dents ??= new global::Hacs.Viewer.Showcase.Fx.FleshDent()).Update(v.Source, v.Bodies, v.Playback.Time);
             if (Live == null || ImpactFx == null || !ImpactFx.IsLive || v.Source == null) return;
             ImpactFx.Update(v.Playback.Time, v.Drawn);
             ImpactFx.ApplyLiveFeel(v.ViewCamera, Live.Now);
@@ -961,8 +963,6 @@ namespace Hacs.Viewer.Showcase
             _artBlood ??= (at, way, count, speed) => BloodFx?.Player?.Blood.Spawn(at[0], at[1], at[2], way[0], way[1], way[2], count, speed);
             Extras?.Update(v, Live, sun, ImpactFx, _artBlood);
             Nets?.Update(v, Live);
-            // (slice V3d: the soft flesh's dent under a blow, soft.js and render.js showImpact)
-            (Dents ??= new global::Hacs.Viewer.Showcase.Fx.FleshDent()).Update(v.Source, v.Bodies, v.Playback.Time);
         }
 
         /// <summary>Slice V3d: the flesh's dents of the live fight (Fx/Impact/FleshDent.cs).</summary>

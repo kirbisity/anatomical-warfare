@@ -59,6 +59,8 @@ namespace Hacs.Viewer.Showcase.Fx
         public int Taken { get; private set; }
         /// <summary>The deepest offset drawn this frame (m, positive inward).</summary>
         public float DeepestNow { get; private set; }
+        /// <summary>The deepest offset drawn in any frame so far (m, positive inward: the proof's).</summary>
+        public float DeepestEver { get; private set; }
 
         private static readonly int[] Bones =
         {
@@ -119,6 +121,7 @@ namespace Hacs.Viewer.Showcase.Fx
                 bodies.SetDents(i, _rows[i]);
             }
             DeepestNow = deepest;
+            if (deepest > DeepestEver) DeepestEver = deepest;
         }
 
         /// <summary>
