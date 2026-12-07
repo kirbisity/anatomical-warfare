@@ -122,6 +122,8 @@ namespace Hacs.Sim.Engine
     public sealed partial class Weapon : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
     public sealed partial class Soft : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
     public sealed partial class GridWorksSoft : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
+    // A4f (engine-review RULING-6 R6.3): one class for every stance, each holding some of its keys (Engine/Stance.cs).
+    public sealed partial class Stance : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
 
     // An event whose literal holds a key as undefined (A2: releaseWeapon's `off: second || undefined`, physics.js:694). A C# null cannot
     // say whether the JS event has the key, so an event made with no log is written in the census' shortest order holding its non-nullish

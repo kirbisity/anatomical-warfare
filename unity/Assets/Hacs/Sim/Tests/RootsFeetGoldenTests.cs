@@ -16,7 +16,7 @@ namespace Hacs.Sim.Tests
     /// </summary>
     public class RootsFeetGoldenTests
     {
-        private static readonly Tables T = Tables.Load(name => SimFiles.Read("Data", name));
+        private static readonly Tables T = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
         private static readonly DataNode Golden = SimFiles.Golden("roots-feet");
         private static Config Cfg => T.Config;
 
@@ -105,7 +105,7 @@ namespace Hacs.Sim.Tests
             for (int i = 0; i < heat["climates"].Count; i++)
             {
                 DataNode entry = heat["climates"][i];
-                ConfigObject climate = HeatFns.ClimateOf(Cfg, entry["place"].Text());
+                Climate climate = HeatFns.ClimateOf(Cfg, entry["place"].Text());
                 Assert.That(ReferenceEquals(climate, Cfg.World.Heat.Climates.Temperate), Is.EqualTo(entry["temperate"].Bool()), entry["place"].Text());
                 // (Math.exp: the runtime's, not V8's fdlibm; an ulp apart, so relative 1e-12, as the golden README allows a transcendental.)
                 Close(entry["evaporation"], HeatFns.EvaporationShare(Cfg, climate), "evaporationShare(" + entry["place"].Text() + ")");

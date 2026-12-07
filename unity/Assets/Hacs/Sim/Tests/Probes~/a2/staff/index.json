@@ -7,7 +7,7 @@
     "name": "nearestOpponent",
     "sig": "false",
     "step": 1,
-    "before": "a7f04e8085b1cc3d6c38650d81df67c2b694763c38b1b803fc3df3ea9df47501",
+    "before": "d26137aaf56aab918523930856db0d9c597c6389289bbcf32a6d619c59393f39",
     "args": [
      {
       "p": "world"
@@ -19,7 +19,7 @@
     "result": {
      "p": "fighters[1]"
     },
-    "after": "a7f04e8085b1cc3d6c38650d81df67c2b694763c38b1b803fc3df3ea9df47501"
+    "after": "d26137aaf56aab918523930856db0d9c597c6389289bbcf32a6d619c59393f39"
    }
   ]
  }

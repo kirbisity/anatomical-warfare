@@ -19,7 +19,7 @@ namespace Hacs.Sim.Engine
         private Tables(Config config, LeafBodyTables leafBody, BallisticsSpec ballistics, BallGunSpec ballGun,
             WeaponsTables weapons, LoadoutTables loadout, OutfitsTables outfits, BodyTables body, PoseTables pose,
             OutfitSetsTables outfitSets, PeoplesTables peoples, RobotDogsTables robotDogs, HorsesTables horses,
-            Moves moves, FlameTable flame, ArtilleryTable artillery, TableStrengths tableStrengths, AI.FormationTables formation)
+            Moves moves, FlameTable flame, ArtilleryTable artillery, TableStrengths tableStrengths, AI.FormationTables formation, object[] packModules = null)
         {
             Config = config;
             _leafBody = leafBody;
@@ -39,6 +39,7 @@ namespace Hacs.Sim.Engine
             Artillery = artillery;
             TableStrengths = tableStrengths;
             Formation = formation;
+            _packModules = packModules ?? new object[0];
         }
 
         /// <summary>Builds the tables from the data files: <paramref name="readData"/> returns the text of a file of Sim/Data by its name.</summary>
@@ -70,7 +71,7 @@ namespace Hacs.Sim.Engine
         }
 
         /// <summary>A Tables with <paramref name="config"/> (a Clone with a fight's switches) in place of this one's and every other table shared.</summary>
-        public Tables With(Config config) => new Tables(config, _leafBody, Ballistics, BallGun, Weapons, Loadout, Outfits, Body, Pose, OutfitSets, Peoples, RobotDogs, Horses, Moves, Flame, Artillery, TableStrengths, Formation);
+        public Tables With(Config config) => new Tables(config, _leafBody, Ballistics, BallGun, Weapons, Loadout, Outfits, Body, Pose, OutfitSets, Peoples, RobotDogs, Horses, Moves, Flame, Artillery, TableStrengths, Formation, _packModules);
 
         /// <summary>
         /// The oracle's `--perturb 'module.js:PATH*k'` (tools/oracle.js:107): a new Tables with one number of one table scaled; this one is untouched.

@@ -22,6 +22,8 @@ export const NAMES = {
   // FX1 (84c30a2f) declares `partial class Debris : IJsKeyLogged` (Engine/JsKeyLog.cs), so the census class of world.debris[] (and
   // world.fighters[].lying, the same) is named here, as SimEvent is: else gen-shape reserves the name and calls it WorldDebris.
   'world.debris[]': 'Debris',
+  // A4f (94a37bee) declares `partial class Stance : IJsKeyLogged` (Engine/Stance.cs, Engine/JsKeyLog.cs): named here, else IntentStance.
+  'world.fighters[].intent.stance': 'Stance',
   'world.fighters[].body': 'BodyModel',
   // gearTraits' result (outfits.js:4442): the state's (C6b.2 ports gearTraits to make one); the table objects it holds are OWNED_ELSEWHERE.
   'world.fighters[].body.gear': 'GearTraits',

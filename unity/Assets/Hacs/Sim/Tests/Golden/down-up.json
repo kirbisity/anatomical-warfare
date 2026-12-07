@@ -5736,14 +5736,14 @@
           false,
           false
         ],
-        "after": "0a776881149a99e9f1e7dca351d523355db4fe9e0d7b10f58bdda88e60f0f98c"
+        "after": "99ad5323f24f8bd9d0e5754f73669e2d526331eae0300f4538a9880aaf4d174e"
       },
       {
         "site": 0,
         "fn": "startDiveRoll",
         "fighter": 0,
         "out": true,
-        "after": "f27f94d7cfeb2bda1f983c53cbb1f60ae38aa245770e6d62e33e11060c6c67cc"
+        "after": "24a0ad30e7ef74678a3603a9dfd93a8188ce0e3463927976e83ded8e10d879cc"
       },
       {
         "site": 0,
@@ -6866,14 +6866,14 @@
             }
           ]
         },
-        "after": "45767398d3a9e6153e79664680159c1056c82c370a5291a2b370f1e4b9bdba41"
+        "after": "e20420d72043f69b6f5aba0f41914e1d96b07f8c8cdfc67246b35923602bc873"
       },
       {
         "site": 0,
         "fn": "startPin",
         "fighter": 0,
         "out": false,
-        "after": "61f4543bb108880ea4e7ec75fa5f297985c1853b24da3bc4ffdc557003abcfeb"
+        "after": "77c0fe8b90a8be9fdfd96672a71e10366e68002517b4a778bf3a9c3652cd19f3"
       },
       {
         "site": 0,
@@ -6881,7 +6881,7 @@
         "fighter": 0,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "61f4543bb108880ea4e7ec75fa5f297985c1853b24da3bc4ffdc557003abcfeb"
+        "after": "77c0fe8b90a8be9fdfd96672a71e10366e68002517b4a778bf3a9c3652cd19f3"
       },
       {
         "site": 0,
@@ -6889,7 +6889,7 @@
         "fighter": 0,
         "other": 1,
         "out": null,
-        "after": "bfcfa1716620b159fe250b18f44aa87f5443eeab0ad2793218c176cdd6749216"
+        "after": "1dc399ce28bce80105a24a3542792750248a0cc43050e4cc3fdb3c4a47467e83"
       },
       {
         "site": 0,
@@ -6897,7 +6897,7 @@
         "fighter": 0,
         "other": 1,
         "out": null,
-        "after": "bc47830f41f9f74025bcf57131ea74ef4c646d2138bbdd472147638fba6142ed"
+        "after": "d14c104093aaa9fd47047cd4d577b3d359080a7c560b466542aac45f5b41c80f"
       },
       {
         "site": 0,
@@ -6905,7 +6905,7 @@
         "fighter": 0,
         "other": 1,
         "out": true,
-        "after": "bc1d272568bc047d06845134235ae07a690b65fbc0a054dda19d9b9cf7d08e14"
+        "after": "131dd11927d36d20e9ec823099eb652aac14fdf1ca989996fa13cc4ab0aac468"
       },
       {
         "site": 0,
@@ -6920,7 +6920,7 @@
         "share": "0.7 3fe6666666666666",
         "reaction": "0.5 3fe0000000000000",
         "out": null,
-        "after": "11e4e5ec4db8916a1a71965f579e0e2afc7fa6de6b61db7481834f0adde48666"
+        "after": "ea860706b5a04d259e47391a0a602d2254ed50d347a1bb6a6a7814d2c31983f4"
       },
       {
         "site": 0,
@@ -6928,7 +6928,7 @@
         "fighter": 0,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "61f4543bb108880ea4e7ec75fa5f297985c1853b24da3bc4ffdc557003abcfeb"
+        "after": "77c0fe8b90a8be9fdfd96672a71e10366e68002517b4a778bf3a9c3652cd19f3"
       },
       {
         "site": 0,
@@ -6936,7 +6936,7 @@
         "fighter": 0,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "61f4543bb108880ea4e7ec75fa5f297985c1853b24da3bc4ffdc557003abcfeb"
+        "after": "77c0fe8b90a8be9fdfd96672a71e10366e68002517b4a778bf3a9c3652cd19f3"
       },
       {
         "site": 0,
@@ -6946,14 +6946,14 @@
         "dry": "80 4054000000000000",
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "a6549458ea36888e45d9a0a42cc61e207776313891b0146ec7034ad91d183be3"
+        "after": "43a7645a323169926c77d331fa2bd40546d91a7c9d635ada3dc9bd852d75e64d"
       },
       {
         "site": 0,
         "fn": "groundContact",
         "fighter": 0,
         "out": null,
-        "after": "61f4543bb108880ea4e7ec75fa5f297985c1853b24da3bc4ffdc557003abcfeb"
+        "after": "77c0fe8b90a8be9fdfd96672a71e10366e68002517b4a778bf3a9c3652cd19f3"
       },
       {
         "site": 0,
@@ -6965,7 +6965,7 @@
           false,
           false
         ],
-        "after": "da17fe0c5b90b3c35effbfe40d4a3313f014bb5a1d3bd279638929a9e853c9d8"
+        "after": "a65ce2b6b7f1490d7b24d11d4fd0fb91d34f9a9ebbe2a4b9015585a676f0e131"
       },
       {
         "site": 0,
@@ -6973,14 +6973,14 @@
         "fighter": 1,
         "fromKnees": false,
         "out": null,
-        "after": "8cdf79b0a7f715641421a94ef1ea1eb6dcca798da60f1edfc24e36093e542dbb"
+        "after": "97fe5bb0b12696133b2f2493319e0cd16ee0f849645a3a669c5a8d8ade6b56e0"
       },
       {
         "site": 0,
         "fn": "startPin",
         "fighter": 1,
         "out": false,
-        "after": "61f4543bb108880ea4e7ec75fa5f297985c1853b24da3bc4ffdc557003abcfeb"
+        "after": "77c0fe8b90a8be9fdfd96672a71e10366e68002517b4a778bf3a9c3652cd19f3"
       },
       {
         "site": 0,
@@ -6988,7 +6988,7 @@
         "fighter": 1,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "61f4543bb108880ea4e7ec75fa5f297985c1853b24da3bc4ffdc557003abcfeb"
+        "after": "77c0fe8b90a8be9fdfd96672a71e10366e68002517b4a778bf3a9c3652cd19f3"
       },
       {
         "site": 0,
@@ -6996,7 +6996,7 @@
         "fighter": 1,
         "other": 0,
         "out": null,
-        "after": "6099ad9ec9b251012a084b052ff9f675d0ad9e2a82229aa6314a116036046e20"
+        "after": "c839d7a3a892b435b7a4049e16d5fc2317c1e80087677de85622047a9c22da4e"
       },
       {
         "site": 0,
@@ -7004,7 +7004,7 @@
         "fighter": 1,
         "other": 0,
         "out": null,
-        "after": "2aabddd8bc464cad047903d086918cfdad08579c0bec55337fdb9f4a34a5000f"
+        "after": "12530f394f91d5db389e611e1fb34e757d0590f1fd7ca65fed56d0ab5048c56f"
       },
       {
         "site": 0,
@@ -7012,7 +7012,7 @@
         "fighter": 1,
         "other": 0,
         "out": false,
-        "after": "2f954d9a0d3a06f94206291c58621aa11b2c40dea02c6faa750890dd7057cf8e"
+        "after": "894e0efedae7ca8dacb1d25c48cc6908435597b0f0936aad43a9f25f0289bd7b"
       },
       {
         "site": 0,
@@ -7027,7 +7027,7 @@
         "share": "0.7 3fe6666666666666",
         "reaction": "0.5 3fe0000000000000",
         "out": null,
-        "after": "f2caf8949149d64430a98bc0238f3c70c8527534418a885169d2f8afd1055c42"
+        "after": "95da6426b3d7ccd9cb878ce581dd73f6413debfaf97412e16f6d993a76fa7641"
       },
       {
         "site": 0,
@@ -7035,7 +7035,7 @@
         "fighter": 1,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "61f4543bb108880ea4e7ec75fa5f297985c1853b24da3bc4ffdc557003abcfeb"
+        "after": "77c0fe8b90a8be9fdfd96672a71e10366e68002517b4a778bf3a9c3652cd19f3"
       },
       {
         "site": 0,
@@ -7043,7 +7043,7 @@
         "fighter": 1,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "61f4543bb108880ea4e7ec75fa5f297985c1853b24da3bc4ffdc557003abcfeb"
+        "after": "77c0fe8b90a8be9fdfd96672a71e10366e68002517b4a778bf3a9c3652cd19f3"
       },
       {
         "site": 0,
@@ -7053,14 +7053,14 @@
         "dry": "80 4054000000000000",
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "4da70cb8088d0a0bd5125e7ad212df694c8ad5040626a9b28eb2ed0983e5ba00"
+        "after": "1fd5d62534a70e81e6ce2f79a9e343f7f3761c477fdec84e44753165559fb24b"
       },
       {
         "site": 0,
         "fn": "groundContact",
         "fighter": 1,
         "out": null,
-        "after": "61f4543bb108880ea4e7ec75fa5f297985c1853b24da3bc4ffdc557003abcfeb"
+        "after": "77c0fe8b90a8be9fdfd96672a71e10366e68002517b4a778bf3a9c3652cd19f3"
       },
       {
         "site": 1,
@@ -7072,14 +7072,14 @@
           false,
           false
         ],
-        "after": "028813cd21479698fa29596f6b4f5f39c38b1db4eefdc452eb4e980190f3f51d"
+        "after": "a1ebe56fa83036d0282ea6e23ca315fef6183511a22162bec4e4847442fabea3"
       },
       {
         "site": 1,
         "fn": "startDiveRoll",
         "fighter": 0,
         "out": true,
-        "after": "9e923ab9989156f46bed80f58f131cb82f3abe63547dbadedb6a5f9fc35c42ef"
+        "after": "c2bd986d50822a855cba0351c5773f4a103bc39bc3c86ffd389cff67066eb495"
       },
       {
         "site": 1,
@@ -8202,14 +8202,14 @@
             }
           ]
         },
-        "after": "f997f1c9007721a21eb907f2e3bf9c430cc633f024f53aba174ad91294f406a3"
+        "after": "40378778e57748b2a4c1232c2c2654a4cd37d3107922b4fba17d17f944ed80a8"
       },
       {
         "site": 1,
         "fn": "startPin",
         "fighter": 0,
         "out": false,
-        "after": "85e519424a430e29e2163b25311e9c3ef48229a11962d5c6fe676197ffbe5dd9"
+        "after": "b2218234294a921a343fa8fc980806fb2b584287a6a3d53b2805a13893c5d5a2"
       },
       {
         "site": 1,
@@ -8217,7 +8217,7 @@
         "fighter": 0,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "85e519424a430e29e2163b25311e9c3ef48229a11962d5c6fe676197ffbe5dd9"
+        "after": "b2218234294a921a343fa8fc980806fb2b584287a6a3d53b2805a13893c5d5a2"
       },
       {
         "site": 1,
@@ -8225,7 +8225,7 @@
         "fighter": 0,
         "other": 1,
         "out": null,
-        "after": "a884ce8ebbc443faf66b6ac9b1ddb3db5c38b24a8cd148dbcfd56d93b8d2a5ca"
+        "after": "7c596a7d95ffae5e317ee74393df407fe6537db599feb417a297959b3af85534"
       },
       {
         "site": 1,
@@ -8233,7 +8233,7 @@
         "fighter": 0,
         "other": 1,
         "out": null,
-        "after": "8da43f37d12f7c716ee77ad7635b1cb4485b9aaa29954bdb088eb0d5cc211cd0"
+        "after": "201b36d1d61d2f39182c5d64581511d4fc9165590497689126c75ce7c9fb597d"
       },
       {
         "site": 1,
@@ -8241,7 +8241,7 @@
         "fighter": 0,
         "other": 1,
         "out": true,
-        "after": "ca4cd7552ae85f9f6568f88228867f40d206b6c1afce75a5d8cfe1afb278d46b"
+        "after": "349bca09d8d26eb225c82d539415c104137d578971bda91d90ded3f6f3536028"
       },
       {
         "site": 1,
@@ -8256,7 +8256,7 @@
         "share": "0.7 3fe6666666666666",
         "reaction": "0.5 3fe0000000000000",
         "out": null,
-        "after": "20cc79dcba2dbbd3f281a41f2648d469a3954fd49b64a049343af7829fbf2514"
+        "after": "aad1f8c146cf7d61fc454bbe7e005baf695f4c71527f7315f066743255fe398f"
       },
       {
         "site": 1,
@@ -8264,7 +8264,7 @@
         "fighter": 0,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "85e519424a430e29e2163b25311e9c3ef48229a11962d5c6fe676197ffbe5dd9"
+        "after": "b2218234294a921a343fa8fc980806fb2b584287a6a3d53b2805a13893c5d5a2"
       },
       {
         "site": 1,
@@ -8272,7 +8272,7 @@
         "fighter": 0,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "85e519424a430e29e2163b25311e9c3ef48229a11962d5c6fe676197ffbe5dd9"
+        "after": "b2218234294a921a343fa8fc980806fb2b584287a6a3d53b2805a13893c5d5a2"
       },
       {
         "site": 1,
@@ -8282,14 +8282,14 @@
         "dry": "80 4054000000000000",
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "e770b21dfe4ba20443b4ad3bfcc1ec8fadd419ba829ab2d652d69a8b782ce417"
+        "after": "f46091a2e07792e2e1d9424b1b53be3631a9ed502434a36ce11fb792f0342468"
       },
       {
         "site": 1,
         "fn": "groundContact",
         "fighter": 0,
         "out": null,
-        "after": "85e519424a430e29e2163b25311e9c3ef48229a11962d5c6fe676197ffbe5dd9"
+        "after": "b2218234294a921a343fa8fc980806fb2b584287a6a3d53b2805a13893c5d5a2"
       },
       {
         "site": 1,
@@ -8301,7 +8301,7 @@
           false,
           false
         ],
-        "after": "873e5bd8c4eead7695eff8b606115857f21cea099fe575c7b14db46ca0b9551b"
+        "after": "abba555b11cb0009a1345432d439ba7fd2bdc39a6e75dea618578302f8cb69a1"
       },
       {
         "site": 1,
@@ -8309,14 +8309,14 @@
         "fighter": 1,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "0e653b5a22b129f404be135708a072cb907145fff5d95bd7117a7b5507d1036b"
+        "after": "a4e0fafb5c50e783b287edc23b4d4666aa30c4937fda53e6d3b57da178c941f0"
       },
       {
         "site": 1,
         "fn": "startPin",
         "fighter": 1,
         "out": false,
-        "after": "85e519424a430e29e2163b25311e9c3ef48229a11962d5c6fe676197ffbe5dd9"
+        "after": "b2218234294a921a343fa8fc980806fb2b584287a6a3d53b2805a13893c5d5a2"
       },
       {
         "site": 1,
@@ -8324,7 +8324,7 @@
         "fighter": 1,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "de6cc01b038ac4cd184afb17d48b3519738f9374d40d152c4c26bca39400db4f"
+        "after": "ab9a68eddc9e5ba186f913e440a746e8db85c27d1b790c094273ab028cacb866"
       },
       {
         "site": 1,
@@ -8332,7 +8332,7 @@
         "fighter": 1,
         "other": 0,
         "out": null,
-        "after": "b2fb03faee765c562db9635608fb42cc482c7d0367809b7ba68e23c5d4fd55c8"
+        "after": "fb35e33f035b122035c83b310578099a220b677129d8c8a373866309e38ceddf"
       },
       {
         "site": 1,
@@ -8340,7 +8340,7 @@
         "fighter": 1,
         "other": 0,
         "out": null,
-        "after": "a9d9960274bbd244a78935fd5bf20b61658a43964aa3123740794d864f87af05"
+        "after": "34da0d529642d506fdf3b698fbc2c5b5899699a2ea9eaf71b5f96e7aa670578d"
       },
       {
         "site": 1,
@@ -8348,7 +8348,7 @@
         "fighter": 1,
         "other": 0,
         "out": false,
-        "after": "c80d6ddf110e1df66db020d2e0ca4764f71f08b9e57d2959831448220295b1fe"
+        "after": "be75070067e38d03f95e5232d28a423e4871a8b4f8cdaaa805f940896ea7ed56"
       },
       {
         "site": 1,
@@ -8363,7 +8363,7 @@
         "share": "0.7 3fe6666666666666",
         "reaction": "0.5 3fe0000000000000",
         "out": null,
-        "after": "7af69de6bc47ecbd9f57dd76ed572da800d69233b34882591f6680d61cb4effb"
+        "after": "212d0eedacce88aa245220dd4bc8ac2d3f0c12076f5c51f9130c75705a54a2cb"
       },
       {
         "site": 1,
@@ -8371,7 +8371,7 @@
         "fighter": 1,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "85e519424a430e29e2163b25311e9c3ef48229a11962d5c6fe676197ffbe5dd9"
+        "after": "b2218234294a921a343fa8fc980806fb2b584287a6a3d53b2805a13893c5d5a2"
       },
       {
         "site": 1,
@@ -8379,7 +8379,7 @@
         "fighter": 1,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "85e519424a430e29e2163b25311e9c3ef48229a11962d5c6fe676197ffbe5dd9"
+        "after": "b2218234294a921a343fa8fc980806fb2b584287a6a3d53b2805a13893c5d5a2"
       },
       {
         "site": 1,
@@ -8389,14 +8389,14 @@
         "dry": "80 4054000000000000",
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "3242e2f02837015048cdae0592cc31dca1253befb4df07fe6c86c48e91d3c207"
+        "after": "e98eb6504842a57689c4bde6a3b5fb46805c4be781b3195d68112313df11f8f3"
       },
       {
         "site": 1,
         "fn": "groundContact",
         "fighter": 1,
         "out": null,
-        "after": "85e519424a430e29e2163b25311e9c3ef48229a11962d5c6fe676197ffbe5dd9"
+        "after": "b2218234294a921a343fa8fc980806fb2b584287a6a3d53b2805a13893c5d5a2"
       },
       {
         "site": 2,
@@ -8408,14 +8408,14 @@
           false,
           false
         ],
-        "after": "b6454c6cdec99393dfdf402682f4c55a3fa0e2fda7108e16a0e063170bd1b0e5"
+        "after": "42d5d6c48be8577d0c89bb8879af77717e7c2b9fdd76e579045af0afcb430423"
       },
       {
         "site": 2,
         "fn": "startDiveRoll",
         "fighter": 0,
         "out": true,
-        "after": "b44e7fa0c5eaac427cd434f32cb6319624ceecc5cdbfe59b201fc645768860ab"
+        "after": "6bab143ded39d7165de47a65ab9141c6b9a8b2b25fc557632ed76843e91666c3"
       },
       {
         "site": 2,
@@ -9538,14 +9538,14 @@
             }
           ]
         },
-        "after": "6566331c9a14673289aa5f310617e9c17164de32d8966fb442ff75b30dab7c35"
+        "after": "0b3fafcc3673ca512cd19ad6308888096903e91c490fb1ddf1007b31e10e5c85"
       },
       {
         "site": 2,
         "fn": "startPin",
         "fighter": 0,
         "out": false,
-        "after": "c66702289405cf36427a6902a7e712397a9456b457d310bc2e1904531d3e836c"
+        "after": "4504625e02f66300a8b5f6bfc94b037f520172293839562ffa8f16d746108c46"
       },
       {
         "site": 2,
@@ -9553,7 +9553,7 @@
         "fighter": 0,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "c66702289405cf36427a6902a7e712397a9456b457d310bc2e1904531d3e836c"
+        "after": "4504625e02f66300a8b5f6bfc94b037f520172293839562ffa8f16d746108c46"
       },
       {
         "site": 2,
@@ -9561,7 +9561,7 @@
         "fighter": 0,
         "other": 1,
         "out": null,
-        "after": "f94952436bd802fd0083373b4812c360d8a98c424c270f7c39b050e8c019d832"
+        "after": "b9779408b0a6c27ab5c3a65da8e5fd3f0dbd4ea9c766c01d53018251d07cb443"
       },
       {
         "site": 2,
@@ -9569,7 +9569,7 @@
         "fighter": 0,
         "other": 1,
         "out": null,
-        "after": "25410bd29b35e173c6a7cf2ee9815ad5afaed3844ade3ba4379edb2347c8d839"
+        "after": "ce11d15da5f8f0efdb3a6247b2cb190c36112743127e62baae978fbbe0a1b591"
       },
       {
         "site": 2,
@@ -9577,7 +9577,7 @@
         "fighter": 0,
         "other": 1,
         "out": true,
-        "after": "0d7b3af2eb441355c30b8392e3970645631ba1ea003936493421f40adec14ba0"
+        "after": "dce0fd9021bdc4e76cdb3c7f8526945282b5881fb9574da03dec10bb72cd27e5"
       },
       {
         "site": 2,
@@ -9592,7 +9592,7 @@
         "share": "0.7 3fe6666666666666",
         "reaction": "0.5 3fe0000000000000",
         "out": null,
-        "after": "18d0ccc605d045097efa95a309453fcd0ba450e254cd8dbb00f2560331460f4e"
+        "after": "3f080a645c7a3c0b4552e202d2088da66b3c8e26c56a389748b1fcbc49d27409"
       },
       {
         "site": 2,
@@ -9600,7 +9600,7 @@
         "fighter": 0,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "c66702289405cf36427a6902a7e712397a9456b457d310bc2e1904531d3e836c"
+        "after": "4504625e02f66300a8b5f6bfc94b037f520172293839562ffa8f16d746108c46"
       },
       {
         "site": 2,
@@ -9608,7 +9608,7 @@
         "fighter": 0,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "c66702289405cf36427a6902a7e712397a9456b457d310bc2e1904531d3e836c"
+        "after": "4504625e02f66300a8b5f6bfc94b037f520172293839562ffa8f16d746108c46"
       },
       {
         "site": 2,
@@ -9618,14 +9618,14 @@
         "dry": "80 4054000000000000",
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "8739e03fe8b671e9092aa1f547360e1e9f9149fa6c86a4c93b35d746403e1b84"
+        "after": "fe77808f22e3ec2b0b3baf2709e050cc6b32cd3a5a5f71b41838662f96cfa684"
       },
       {
         "site": 2,
         "fn": "groundContact",
         "fighter": 0,
         "out": null,
-        "after": "c66702289405cf36427a6902a7e712397a9456b457d310bc2e1904531d3e836c"
+        "after": "4504625e02f66300a8b5f6bfc94b037f520172293839562ffa8f16d746108c46"
       },
       {
         "site": 2,
@@ -9637,7 +9637,7 @@
           false,
           false
         ],
-        "after": "f7064af9ed1ca9f110f07965fc26bbfdd101d9185378a2e88a5989ce0b9eecb7"
+        "after": "f8914d045efb09345b2dd332d1765e78611fe3150f4d7c509c375d4ea0c9e601"
       },
       {
         "site": 2,
@@ -9645,14 +9645,14 @@
         "fighter": 1,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "8a63d0603b3c304591e479efd5877426e5333a87357ba75268f6a4d916455e81"
+        "after": "e8b8022a9098ac07c2ac9e1aaaaf580c2f288afb14ae50735e7bd5efa926adf4"
       },
       {
         "site": 2,
         "fn": "startPin",
         "fighter": 1,
         "out": false,
-        "after": "c66702289405cf36427a6902a7e712397a9456b457d310bc2e1904531d3e836c"
+        "after": "4504625e02f66300a8b5f6bfc94b037f520172293839562ffa8f16d746108c46"
       },
       {
         "site": 2,
@@ -9660,7 +9660,7 @@
         "fighter": 1,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "c66702289405cf36427a6902a7e712397a9456b457d310bc2e1904531d3e836c"
+        "after": "4504625e02f66300a8b5f6bfc94b037f520172293839562ffa8f16d746108c46"
       },
       {
         "site": 2,
@@ -9668,7 +9668,7 @@
         "fighter": 1,
         "other": 0,
         "out": null,
-        "after": "bd287264fde0a0ebd04aaf4e52bf55f1099e0cb19855e6e586046bb971b7759b"
+        "after": "914b99841b44838eef81f69559b930cc7f54a4d58159679c1d0714ee8684564d"
       },
       {
         "site": 2,
@@ -9676,7 +9676,7 @@
         "fighter": 1,
         "other": 0,
         "out": null,
-        "after": "15dbc41b876fc59368f5d232ccc55a6be444ef98beb567d7582101c7fcec8583"
+        "after": "5b4bfc1ccb6abd087e59532d897c99443b338563636350fc3d3cc5708f143ac0"
       },
       {
         "site": 2,
@@ -9684,7 +9684,7 @@
         "fighter": 1,
         "other": 0,
         "out": false,
-        "after": "f41a26e0b066aa2d5903668b1af418820cbc76ff14b2a4f01b6ca1027f98cf12"
+        "after": "9a27e14d81121b1dc4ee87f2784b9d98c6497baaa7417ca8bea771cc98ea9173"
       },
       {
         "site": 2,
@@ -9699,7 +9699,7 @@
         "share": "0.7 3fe6666666666666",
         "reaction": "0.5 3fe0000000000000",
         "out": null,
-        "after": "204338fe37120b36ce1005de0bc5cb42adddac74c6737ace230748c336a4e772"
+        "after": "0634953e15f3b83c0835e4a703bf244a12adca48ca36a34c7d5e80c5d82ffb67"
       },
       {
         "site": 2,
@@ -9707,7 +9707,7 @@
         "fighter": 1,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "c66702289405cf36427a6902a7e712397a9456b457d310bc2e1904531d3e836c"
+        "after": "4504625e02f66300a8b5f6bfc94b037f520172293839562ffa8f16d746108c46"
       },
       {
         "site": 2,
@@ -9715,7 +9715,7 @@
         "fighter": 1,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "c66702289405cf36427a6902a7e712397a9456b457d310bc2e1904531d3e836c"
+        "after": "4504625e02f66300a8b5f6bfc94b037f520172293839562ffa8f16d746108c46"
       },
       {
         "site": 2,
@@ -9725,14 +9725,14 @@
         "dry": "80 4054000000000000",
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "9f2ad3ff4d39c292a947c2cc241fa19a3a5525f87a0f7a0d3b8baa11c6b5038e"
+        "after": "bcb7b5dede9d62dfaa37b5aee7884e5242654457e471dc1e27e182306145e155"
       },
       {
         "site": 2,
         "fn": "groundContact",
         "fighter": 1,
         "out": null,
-        "after": "c66702289405cf36427a6902a7e712397a9456b457d310bc2e1904531d3e836c"
+        "after": "4504625e02f66300a8b5f6bfc94b037f520172293839562ffa8f16d746108c46"
       },
       {
         "site": 3,
@@ -9744,14 +9744,14 @@
           false,
           false
         ],
-        "after": "9f941e881706e4a7814dd9b89cee4d3b13f88c1c017ed8bdf55bc54230bf7033"
+        "after": "d610ffcfb5f45f063568e5c14efbedbe6f3bae775e0d4e39b031dc61e070f328"
       },
       {
         "site": 3,
         "fn": "startDiveRoll",
         "fighter": 0,
         "out": true,
-        "after": "754df4c1f19d04feedd85baf3a79b323fced27a35605ab38686f9ea3d2adf39c"
+        "after": "d5475207b26257a31e71f23b366cc56edbd82179b243ebb521b331a83dcb255b"
       },
       {
         "site": 3,
@@ -10874,14 +10874,14 @@
             }
           ]
         },
-        "after": "09b8c945d5a8554d38f0785038e52f286ce6f7f361eb07b1045dc60e8b7b4013"
+        "after": "13675603a297e9684a5ccafe3e952adb83600821eff1d03b0fb0ce7e388008b0"
       },
       {
         "site": 3,
         "fn": "startPin",
         "fighter": 0,
         "out": false,
-        "after": "f7b6647c4c60bbc1b883549b6938d26ae8acbe349ff30b84da6ddedd0cd4e536"
+        "after": "49bb3d8d5758bd72996a6ddeec1fb9daab6ed6a09816674888d944474aeeffea"
       },
       {
         "site": 3,
@@ -10889,7 +10889,7 @@
         "fighter": 0,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "f7b6647c4c60bbc1b883549b6938d26ae8acbe349ff30b84da6ddedd0cd4e536"
+        "after": "49bb3d8d5758bd72996a6ddeec1fb9daab6ed6a09816674888d944474aeeffea"
       },
       {
         "site": 3,
@@ -10897,7 +10897,7 @@
         "fighter": 0,
         "other": 1,
         "out": null,
-        "after": "4fd2f4314c76b8146b4c72c60dcd8c21371b7c197b5d604fbf954769319ea12c"
+        "after": "8fe2590be32f7e55e9ddca00cb2da6c116847df8632b2bb82b54bf8fb0af9a1d"
       },
       {
         "site": 3,
@@ -10905,7 +10905,7 @@
         "fighter": 0,
         "other": 1,
         "out": null,
-        "after": "aea094115e0543b261af0fa60b8ff120ba028fb1b8f22a9098cacb1082979551"
+        "after": "dfbd9db229bf8cfbad8da0dec348e2e5ac776f9faeda52fa37655e1bf5463a13"
       },
       {
         "site": 3,
@@ -10913,7 +10913,7 @@
         "fighter": 0,
         "other": 1,
         "out": true,
-        "after": "48eccef199b3b160e712350b8777b1639ea4d5161759e1b43b84df0beaa3dca3"
+        "after": "4254570c1f602e0ffeace13f410caa11c0ea78bd55b1f9e0dfadd23770bfa693"
       },
       {
         "site": 3,
@@ -10928,7 +10928,7 @@
         "share": "0.7 3fe6666666666666",
         "reaction": "0.5 3fe0000000000000",
         "out": null,
-        "after": "2648831fe6da23ccf7af4aed951e1a8be6fd528bdc147e0ab9c635c342edce6f"
+        "after": "f95439fcdc3fe79a877a94864eb2945eeaf50f19f2bfe0d44bff35350ef79997"
       },
       {
         "site": 3,
@@ -10936,7 +10936,7 @@
         "fighter": 0,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "f7b6647c4c60bbc1b883549b6938d26ae8acbe349ff30b84da6ddedd0cd4e536"
+        "after": "49bb3d8d5758bd72996a6ddeec1fb9daab6ed6a09816674888d944474aeeffea"
       },
       {
         "site": 3,
@@ -10944,7 +10944,7 @@
         "fighter": 0,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "f7b6647c4c60bbc1b883549b6938d26ae8acbe349ff30b84da6ddedd0cd4e536"
+        "after": "49bb3d8d5758bd72996a6ddeec1fb9daab6ed6a09816674888d944474aeeffea"
       },
       {
         "site": 3,
@@ -10954,14 +10954,14 @@
         "dry": "80 4054000000000000",
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "9b8fd03b0ea959c44e512e6cb0a752cd215348395b00dcecf6a00d72ac3e20e7"
+        "after": "b0ef2672e9bfcd174de330ba9ceb9e82bca7f16b1f4f0cf408b3c630149bc542"
       },
       {
         "site": 3,
         "fn": "groundContact",
         "fighter": 0,
         "out": null,
-        "after": "f7b6647c4c60bbc1b883549b6938d26ae8acbe349ff30b84da6ddedd0cd4e536"
+        "after": "49bb3d8d5758bd72996a6ddeec1fb9daab6ed6a09816674888d944474aeeffea"
       },
       {
         "site": 3,
@@ -10973,7 +10973,7 @@
           false,
           false
         ],
-        "after": "da497659f1044c935418ffb7902526d87c5000cb546ee991ed81e4917c549f67"
+        "after": "b545b8353152692a4273b04940ec1c80f91dac0af9c2306723ba7cb8b5553c17"
       },
       {
         "site": 3,
@@ -10981,14 +10981,14 @@
         "fighter": 1,
         "fromKnees": false,
         "out": null,
-        "after": "ca52b9c7916ad19d983cec53fbed54d40eb91a19f1dbdc8b01bdcc14a95c1b8d"
+        "after": "cf16282f30833565962ec2e98bec08312a81eaa0135eec64f284796856ed5c53"
       },
       {
         "site": 3,
         "fn": "startPin",
         "fighter": 1,
         "out": false,
-        "after": "f7b6647c4c60bbc1b883549b6938d26ae8acbe349ff30b84da6ddedd0cd4e536"
+        "after": "49bb3d8d5758bd72996a6ddeec1fb9daab6ed6a09816674888d944474aeeffea"
       },
       {
         "site": 3,
@@ -10996,7 +10996,7 @@
         "fighter": 1,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "513fb02f879b2aa77d606d185f1c3d22ccd9b555d3b5b7b926a3b6538bb53f93"
+        "after": "c697e60dd01ae2f179d2bd34e641c86db2cd2b661a0caeb63e3808f60a827d9a"
       },
       {
         "site": 3,
@@ -11004,7 +11004,7 @@
         "fighter": 1,
         "other": 0,
         "out": null,
-        "after": "39cddfbd64da1c19bbf90982b884b9227b57c1ebccbfb838c560af969036fb53"
+        "after": "b78a7c5c1070a9e174c7f2099a973b8853dd045b989fa071ec70997354465b2a"
       },
       {
         "site": 3,
@@ -11012,7 +11012,7 @@
         "fighter": 1,
         "other": 0,
         "out": null,
-        "after": "7382925695906f694dd1d20495c64995548cf0a62a297fdb0ccbc0f0450d9ac3"
+        "after": "7c1d39c15cbb71e935be3db66df5e0e466ac278c4d2e09fa625804d51242e7a9"
       },
       {
         "site": 3,
@@ -11020,7 +11020,7 @@
         "fighter": 1,
         "other": 0,
         "out": false,
-        "after": "dac856bb22cb54bbf3b6c368dd289e886a3f297463053053563ee6b230a7cb0f"
+        "after": "d653e1f66be02b1e7afb92c3259060f099488c1f18a5f5782db122a98ca7e7dc"
       },
       {
         "site": 3,
@@ -11035,7 +11035,7 @@
         "share": "0.7 3fe6666666666666",
         "reaction": "0.5 3fe0000000000000",
         "out": null,
-        "after": "b93350f5c088ce53f40f755c535510a270a74e6bbc8957324426dde62c5d28fd"
+        "after": "4cf95e73f481e325318ee5430363c0c16deac54eae32c4a0f772ff3e9785dbf3"
       },
       {
         "site": 3,
@@ -11043,7 +11043,7 @@
         "fighter": 1,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "f7b6647c4c60bbc1b883549b6938d26ae8acbe349ff30b84da6ddedd0cd4e536"
+        "after": "49bb3d8d5758bd72996a6ddeec1fb9daab6ed6a09816674888d944474aeeffea"
       },
       {
         "site": 3,
@@ -11051,14 +11051,14 @@
         "fighter": 1,
         "dt": "0.016666666666666666 3f91111111111111",
         "out": null,
-        "after": "f7b6647c4c60bbc1b883549b6938d26ae8acbe349ff30b84da6ddedd0cd4e536"
+        "after": "49bb3d8d5758bd72996a6ddeec1fb9daab6ed6a09816674888d944474aeeffea"
       },
       {
         "site": 3,
         "fn": "groundContact",
         "fighter": 1,
         "out": null,
-        "after": "f7b6647c4c60bbc1b883549b6938d26ae8acbe349ff30b84da6ddedd0cd4e536"
+        "after": "49bb3d8d5758bd72996a6ddeec1fb9daab6ed6a09816674888d944474aeeffea"
       }
     ]
   }

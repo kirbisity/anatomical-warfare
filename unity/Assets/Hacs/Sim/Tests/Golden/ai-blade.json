@@ -1041,7 +1041,7 @@
     "fn": "keepGuard",
     "n": 0,
     "step": 1,
-    "record": "duel-sengoku/d1b335360544c7b6.json.gz",
+    "record": "duel-sengoku/1e9d6fd56020d5c3.json.gz",
     "args": [
      {
       "w": 0
@@ -1065,7 +1065,7 @@
     "fn": "foeOf",
     "n": 0,
     "step": 1,
-    "record": "duel-sengoku/5f2407c9177ed5a6.json.gz",
+    "record": "duel-sengoku/07f744ad347b57bd.json.gz",
     "args": [
      {
       "f": 0
@@ -1087,7 +1087,7 @@
     "fn": "foeOf",
     "n": 1,
     "step": 1,
-    "record": "duel-sengoku/5f2407c9177ed5a6.json.gz",
+    "record": "duel-sengoku/07f744ad347b57bd.json.gz",
     "args": [
      {
       "f": 0
@@ -1109,7 +1109,7 @@
     "fn": "chooseFocus",
     "n": 0,
     "step": 1,
-    "record": "duel-sengoku/ce12e002fcd1fa21.json.gz",
+    "record": "duel-sengoku/1c57d6eb97834ce0.json.gz",
     "args": [
      {
       "w": 0
@@ -1125,7 +1125,7 @@
     "result": {
      "f": 1
     },
-    "after": "8ba94be4e44c08f1afebef3f3f38726809575b1aa6d372c4a84cf95ef9f80755",
+    "after": "bde35774d0deeecd64e976e728b3a6d0049094414edd9afc9190e72180e30f24",
     "inThink": true
    },
    {
@@ -1133,7 +1133,7 @@
     "fn": "goesToGrips",
     "n": 0,
     "step": 1,
-    "record": "duel-sengoku/ba3351489c440274.json.gz",
+    "record": "duel-sengoku/f4dc0bda255c4d02.json.gz",
     "args": [
      {
       "w": 0
@@ -1159,7 +1159,7 @@
     "fn": "holdWithBrush",
     "n": 0,
     "step": 1,
-    "record": "duel-sengoku/837898a52216667b.json.gz",
+    "record": "duel-sengoku/e8db65f3f5690e2c.json.gz",
     "args": [
      {
       "w": 0
@@ -1184,7 +1184,7 @@
     "fn": "keepHalfSword",
     "n": 0,
     "step": 1,
-    "record": "duel-sengoku/f54a9e8cae0eec06.json.gz",
+    "record": "duel-sengoku/e9ae02ef74c3847b.json.gz",
     "args": [
      {
       "w": 0
@@ -1210,7 +1210,7 @@
     "fn": "stopThrust",
     "n": 0,
     "step": 1,
-    "record": "duel-sengoku/7e0c302251c79a9c.json.gz",
+    "record": "duel-sengoku/3725ae897f5b08f2.json.gz",
     "args": [
      {
       "w": 0
@@ -1346,7 +1346,7 @@
     "fn": "strikeFouled",
     "n": 0,
     "step": 1,
-    "record": "duel-sengoku/7e0c302251c79a9c.json.gz",
+    "record": "duel-sengoku/3725ae897f5b08f2.json.gz",
     "args": [
      {
       "w": 0
@@ -1374,7 +1374,7 @@
     "fn": "senseArmour",
     "n": 0,
     "step": 1,
-    "record": "duel-sengoku/7e0c302251c79a9c.json.gz",
+    "record": "duel-sengoku/3725ae897f5b08f2.json.gz",
     "args": [
      {
       "f": 0
@@ -1404,7 +1404,7 @@
     "fn": "chooseFocus",
     "n": 1,
     "step": 1,
-    "record": "duel-sengoku/e837c0a4f9d08671.json.gz",
+    "record": "duel-sengoku/31fa3c688b8c6208.json.gz",
     "args": [
      {
       "w": 0
@@ -1420,7 +1420,7 @@
     "result": {
      "f": 0
     },
-    "after": "e3c33c3df829f3357d4efa7f639d80845c1d12d5648c741eaa17c9507362c70e",
+    "after": "ee49352efeb1e8466cd489d277ef4f2167e2281917ef82d1c72200682edaa684",
     "inThink": true
    },
    {
@@ -1428,7 +1428,7 @@
     "fn": "keepHalfSword",
     "n": 1,
     "step": 1,
-    "record": "duel-sengoku/5503b641b91d030e.json.gz",
+    "record": "duel-sengoku/8c4bea1aa62e68cc.json.gz",
     "args": [
      {
       "w": 0
@@ -1446,7 +1446,7 @@
      3279484451
     ],
     "result": null,
-    "after": "8182b0f0717ec6c10e070018d1a09682879b19e5ecebe7cd14a63e1075b0d6b8",
+    "after": "31205e45775e3d4a63ca3938d2a519f15c9d4c57a6b6e7672116123b5844e4a7",
     "inThink": true
    },
    {
@@ -1454,7 +1454,7 @@
     "fn": "closerAtHand",
     "n": 0,
     "step": 2,
-    "record": "duel-sengoku/122003e23cb706f5.json.gz",
+    "record": "duel-sengoku/045638c91f738bcb.json.gz",
     "args": [
      {
       "w": 0
@@ -1471,7 +1471,7 @@
      3847378924
     ],
     "result": false,
-    "after": "e4bb4b105b6f40dcf40e50eb82fdb25ba3a63488ca276b3e97473bde7a67410a",
+    "after": "30804732d61b51169d7070a0d06d584b121b42ff96a57841e89c35180252d178",
     "inThink": true
    },
    {
@@ -1479,7 +1479,7 @@
     "fn": "chooseFocus",
     "n": 2,
     "step": 2,
-    "record": "duel-sengoku/992e976f0a3c1ba1.json.gz",
+    "record": "duel-sengoku/fbcfeaea2f721f42.json.gz",
     "args": [
      {
       "w": 0
@@ -1495,7 +1495,7 @@
     "result": {
      "f": 1
     },
-    "after": "e4bb4b105b6f40dcf40e50eb82fdb25ba3a63488ca276b3e97473bde7a67410a",
+    "after": "30804732d61b51169d7070a0d06d584b121b42ff96a57841e89c35180252d178",
     "inThink": true
    },
    {
@@ -1503,7 +1503,7 @@
     "fn": "closerAtHand",
     "n": 2,
     "step": 3,
-    "record": "duel-sengoku/27afc388c69bcbf4.json.gz",
+    "record": "duel-sengoku/302a2ea2061fefa6.json.gz",
     "args": [
      {
       "w": 0
@@ -1528,7 +1528,7 @@
     "fn": "harmThrough",
     "n": 0,
     "step": 39,
-    "record": "duel-sengoku/6a5ab5ae6151e536.json.gz",
+    "record": "duel-sengoku/79a185dace3d3ec5.json.gz",
     "args": [
      {
       "f": 0
@@ -1554,7 +1554,7 @@
     "fn": "harmThrough",
     "n": 1,
     "step": 39,
-    "record": "duel-sengoku/6a5ab5ae6151e536.json.gz",
+    "record": "duel-sengoku/79a185dace3d3ec5.json.gz",
     "args": [
      {
       "f": 0
@@ -1580,7 +1580,7 @@
     "fn": "harmThrough",
     "n": 2,
     "step": 39,
-    "record": "duel-sengoku/6a5ab5ae6151e536.json.gz",
+    "record": "duel-sengoku/79a185dace3d3ec5.json.gz",
     "args": [
      {
       "f": 0
@@ -1606,7 +1606,7 @@
     "fn": "zoneWeights",
     "n": 0,
     "step": 39,
-    "record": "duel-sengoku/6a5ab5ae6151e536.json.gz",
+    "record": "duel-sengoku/79a185dace3d3ec5.json.gz",
     "args": [
      {
       "f": 0
@@ -1659,7 +1659,7 @@
     "fn": "senseArmour",
     "n": 40,
     "step": 39,
-    "record": "duel-sengoku/6a5ab5ae6151e536.json.gz",
+    "record": "duel-sengoku/79a185dace3d3ec5.json.gz",
     "args": [
      {
       "f": 0
@@ -1704,7 +1704,7 @@
     "fn": "aimZone",
     "n": 0,
     "step": 39,
-    "record": "duel-sengoku/26b6a1e1f0263b28.json.gz",
+    "record": "duel-sengoku/ff29e34d8f0afced.json.gz",
     "args": [
      {
       "f": 0
@@ -1724,7 +1724,7 @@
      296977092
     ],
     "result": "body",
-    "after": "45952e343e924971a153d0fbc5fc4761b488d45ec484864f2bff1ff30e793fe4",
+    "after": "3a62dfbcab3e8def5a3dc7983558dc9f73ffc705a710f8513669b42f25ce6d09",
     "inThink": true
    },
    {
@@ -1732,7 +1732,7 @@
     "fn": "harmThrough",
     "n": 6,
     "step": 39,
-    "record": "duel-sengoku/f03b0772496b3307.json.gz",
+    "record": "duel-sengoku/8aab2c7a30312c46.json.gz",
     "args": [
      {
       "f": 0
@@ -1766,7 +1766,7 @@
     "fn": "aimsForGap",
     "n": 0,
     "step": 39,
-    "record": "duel-sengoku/45952e343e924971.json.gz",
+    "record": "duel-sengoku/3a62dfbcab3e8def.json.gz",
     "args": [
      {
       "f": 0
@@ -1787,7 +1787,7 @@
      2128542905
     ],
     "result": true,
-    "after": "f03b0772496b3307f8d339cd5f9571dba9a6a3b997c29e3102a3ebdff255a49a",
+    "after": "8aab2c7a30312c46ed6c10d2a370c81153c12a8a71d3362b2c596be58770bd7b",
     "inThink": true
    },
    {
@@ -1795,7 +1795,7 @@
     "fn": "guardWorth",
     "n": 0,
     "step": 43,
-    "record": "duel-sengoku/755b418a17c2a665.json.gz",
+    "record": "duel-sengoku/cff18b8b9c3e0c03.json.gz",
     "args": [
      {
       "f": 1
@@ -1820,7 +1820,7 @@
     "fn": "waitsOut",
     "n": 0,
     "step": 43,
-    "record": "duel-sengoku/145455abfb7cd067.json.gz",
+    "record": "duel-sengoku/05f5001544b9aa68.json.gz",
     "args": [
      {
       "f": 1
@@ -1840,7 +1840,7 @@
      1936719314
     ],
     "result": false,
-    "after": "32f570659601e7a2006136aae4ad4b62fe23099ebd627d40dd61bfe5aa762660",
+    "after": "63d63250ff9dbcdb83f3e83b1541e224dc2addbb4756e6010fda3897afac23fc",
     "inThink": true
    },
    {
@@ -1848,7 +1848,7 @@
     "fn": "heaviness",
     "n": 0,
     "step": 43,
-    "record": "duel-sengoku/69aa88f43598fd64.json.gz",
+    "record": "duel-sengoku/aefaeb643d7696c3.json.gz",
     "args": [
      {
       "f": 0
@@ -1873,7 +1873,7 @@
     "fn": "grappleUnder",
     "n": 0,
     "step": 43,
-    "record": "duel-sengoku/1dfe103d51fca913.json.gz",
+    "record": "duel-sengoku/89b825cfb29fb8de.json.gz",
     "args": [
      {
       "w": 0
@@ -1901,7 +1901,7 @@
     "fn": "chooseDefence",
     "n": 0,
     "step": 43,
-    "record": "duel-sengoku/1dfe103d51fca913.json.gz",
+    "record": "duel-sengoku/89b825cfb29fb8de.json.gz",
     "args": [
      {
       "f": 1
@@ -1935,7 +1935,7 @@
       ]
      ]
     },
-    "after": "64ad6085917f41581077fa03e6dc89645c26635927d0ddb789d1024cb06903f6",
+    "after": "95988584033f7557b6eed5c466b7ccc21d37aae11880cb1889ca3b7c65352133",
     "inThink": true
    },
    {
@@ -1943,7 +1943,7 @@
     "fn": "diveUnder",
     "n": 0,
     "step": 43,
-    "record": "duel-sengoku/64ad6085917f4158.json.gz",
+    "record": "duel-sengoku/95988584033f7557.json.gz",
     "args": [
      {
       "w": 0
@@ -1975,7 +1975,7 @@
     "fn": "guardWill",
     "n": 0,
     "step": 43,
-    "record": "duel-sengoku/be577a4cc0e129dc.json.gz",
+    "record": "duel-sengoku/58c16eb58139532a.json.gz",
     "args": [
      {
       "f": 1
@@ -1994,7 +1994,7 @@
     "fn": "waitsOut",
     "n": 1,
     "step": 44,
-    "record": "duel-sengoku/054a351294e4bbb7.json.gz",
+    "record": "duel-sengoku/3f3709f24fc8f0ec.json.gz",
     "args": [
      {
       "f": 1
@@ -2022,7 +2022,7 @@
     "fn": "harmThrough",
     "n": 10,
     "step": 48,
-    "record": "duel-sengoku/9419f79c5a2e3d48.json.gz",
+    "record": "duel-sengoku/316205bbfff02147.json.gz",
     "args": [
      {
       "f": 1
@@ -2048,7 +2048,7 @@
     "fn": "harmThrough",
     "n": 11,
     "step": 48,
-    "record": "duel-sengoku/9419f79c5a2e3d48.json.gz",
+    "record": "duel-sengoku/316205bbfff02147.json.gz",
     "args": [
      {
       "f": 1
@@ -2074,7 +2074,7 @@
     "fn": "harmThrough",
     "n": 12,
     "step": 48,
-    "record": "duel-sengoku/9419f79c5a2e3d48.json.gz",
+    "record": "duel-sengoku/316205bbfff02147.json.gz",
     "args": [
      {
       "f": 1
@@ -2100,7 +2100,7 @@
     "fn": "aimZone",
     "n": 1,
     "step": 48,
-    "record": "duel-sengoku/30b1a0ed69799c6e.json.gz",
+    "record": "duel-sengoku/0353c32131255e82.json.gz",
     "args": [
      {
       "f": 1
@@ -2120,7 +2120,7 @@
      1113060053
     ],
     "result": "head",
-    "after": "b601891e1a85c654bcb11088728fc0d30fb3410dc51f6d31000a999330d18778",
+    "after": "fececcc38872489874d7ad7ec69d26db2e10443dc845bd1b5d7a2cb0d82e2aa3",
     "inThink": true
    },
    {
@@ -2128,7 +2128,7 @@
     "fn": "aimsForGap",
     "n": 1,
     "step": 48,
-    "record": "duel-sengoku/b601891e1a85c654.json.gz",
+    "record": "duel-sengoku/fececcc388724898.json.gz",
     "args": [
      {
       "f": 1
@@ -2149,7 +2149,7 @@
      2944625866
     ],
     "result": false,
-    "after": "98dbe426efb6425a4961d1786964df88217d4ee3b4051ca30fe0cd47eb7607d0",
+    "after": "5aceff21f7e2139865b9289ee5a7a4dd2b682bd8c683fe8b5568d6939c744605",
     "inThink": true
    },
    {
@@ -2157,7 +2157,7 @@
     "fn": "guardWorth",
     "n": 2,
     "step": 53,
-    "record": "duel-sengoku/1fb7a9feed2fd59c.json.gz",
+    "record": "duel-sengoku/b3234edc208e4e58.json.gz",
     "args": [
      {
       "f": 0
@@ -2182,7 +2182,7 @@
     "fn": "waitsOut",
     "n": 17,
     "step": 56,
-    "record": "duel-sengoku/7ce8ef5cee6ab0ed.json.gz",
+    "record": "duel-sengoku/4436bdc32243c2f7.json.gz",
     "args": [
      {
       "f": 1
@@ -2210,7 +2210,7 @@
     "fn": "chooseDefence",
     "n": 1,
     "step": 74,
-    "record": "duel-sengoku/cd97772e55e8d737.json.gz",
+    "record": "duel-sengoku/7e2fa4b9b86de6d2.json.gz",
     "args": [
      {
       "f": 0
@@ -2244,7 +2244,7 @@
       ]
      ]
     },
-    "after": "083f4595f452e2683b7327d122792f79923fdbc0a24baff5b25d2e446968252d",
+    "after": "27f79ed16ecadbe9d89d120bb1ab4c9ee440853f9794031881b307bea35f00dc",
     "inThink": true
    },
    {
@@ -2252,7 +2252,7 @@
     "fn": "guardWill",
     "n": 1,
     "step": 74,
-    "record": "duel-sengoku/b4b400e47ae00e15.json.gz",
+    "record": "duel-sengoku/f9ad445358b89f12.json.gz",
     "args": [
      {
       "f": 0
@@ -2271,7 +2271,7 @@
     "fn": "byReading",
     "n": 0,
     "step": 74,
-    "record": "duel-sengoku/015418a839a60118.json.gz",
+    "record": "duel-sengoku/4833d2655fae6add.json.gz",
     "args": [
      {
       "f": 0
@@ -2294,7 +2294,7 @@
     "fn": "timedParryAt",
     "n": 0,
     "step": 74,
-    "record": "duel-sengoku/7a0a53a26aa65b2e.json.gz",
+    "record": "duel-sengoku/41a92100a2c618e9.json.gz",
     "args": [
      {
       "w": 0
@@ -2314,7 +2314,7 @@
      3504944039
     ],
     "result": null,
-    "after": "d4ce6f4fdcc7bb94fcda0dde60c9abc800b7f1b48e8994dbd16cac891643684b",
+    "after": "0ad9a173ea667c3e1dddad3fb09e12146a4790d94d2da97d521f8ad951cbb25f",
     "inThink": true
    },
    {
@@ -2322,7 +2322,7 @@
     "fn": "keepGuard",
     "n": 148,
     "step": 75,
-    "record": "duel-sengoku/1de98ada2cd2305b.json.gz",
+    "record": "duel-sengoku/d43dbc6850391dc4.json.gz",
     "args": [
      {
       "w": 0
@@ -2338,7 +2338,7 @@
     "result": {
      "u": 0
     },
-    "after": "6ffd7d8c5446be7ce6d599fade61cd034b55212acaa4223b7fc18f21f2c25be0",
+    "after": "5a8063f043a3cf9c034015c46d4a04ea8935395d90a823db56fac463267e193d",
     "inThink": true
    },
    {
@@ -2346,7 +2346,7 @@
     "fn": "harmThrough",
     "n": 23,
     "step": 80,
-    "record": "duel-sengoku/a355c2e5c11749a6.json.gz",
+    "record": "duel-sengoku/e7dee44c4cc163f0.json.gz",
     "args": [
      {
       "f": 1
@@ -2372,7 +2372,7 @@
     "fn": "zoneWeights",
     "n": 4,
     "step": 80,
-    "record": "duel-sengoku/a355c2e5c11749a6.json.gz",
+    "record": "duel-sengoku/e7dee44c4cc163f0.json.gz",
     "args": [
      {
       "f": 1
@@ -2419,7 +2419,7 @@
     "fn": "harmThrough",
     "n": 24,
     "step": 80,
-    "record": "duel-sengoku/a355c2e5c11749a6.json.gz",
+    "record": "duel-sengoku/e7dee44c4cc163f0.json.gz",
     "args": [
      {
       "f": 1
@@ -2445,7 +2445,7 @@
     "fn": "zoneWeights",
     "n": 5,
     "step": 80,
-    "record": "duel-sengoku/a355c2e5c11749a6.json.gz",
+    "record": "duel-sengoku/e7dee44c4cc163f0.json.gz",
     "args": [
      {
       "f": 1
@@ -2495,7 +2495,7 @@
     "fn": "senseArmour",
     "n": 51,
     "step": 80,
-    "record": "duel-sengoku/a355c2e5c11749a6.json.gz",
+    "record": "duel-sengoku/e7dee44c4cc163f0.json.gz",
     "args": [
      {
       "f": 1
@@ -2600,7 +2600,7 @@
     "fn": "aimZone",
     "n": 2,
     "step": 80,
-    "record": "duel-sengoku/1c0739e66d9ae59f.json.gz",
+    "record": "duel-sengoku/c9ac49670503f0f3.json.gz",
     "args": [
      {
       "f": 1
@@ -2620,7 +2620,7 @@
      3313120448
     ],
     "result": "head",
-    "after": "a1262771dc99202d722a91a14dce916e86931e84f8c80137cf39d213cbbaa9e8",
+    "after": "2434df4b602dc807c8a1617d65282474ffa35a31821fd3184b8d1a437491a088",
     "inThink": true
    },
    {
@@ -2628,7 +2628,7 @@
     "fn": "aimsForGap",
     "n": 2,
     "step": 80,
-    "record": "duel-sengoku/a1262771dc99202d.json.gz",
+    "record": "duel-sengoku/2434df4b602dc807.json.gz",
     "args": [
      {
       "f": 1
@@ -2657,7 +2657,7 @@
     "fn": "guardWorth",
     "n": 9,
     "step": 81,
-    "record": "duel-sengoku/a1c87a9c58fcf9a1.json.gz",
+    "record": "duel-sengoku/56d404b25f30cbf6.json.gz",
     "args": [
      {
       "f": 0
@@ -2682,7 +2682,7 @@
     "fn": "timedParryAt",
     "n": 1,
     "step": 81,
-    "record": "duel-sengoku/c74dcc2b1916f3d6.json.gz",
+    "record": "duel-sengoku/ea84c432bef4447b.json.gz",
     "args": [
      {
       "w": 0
@@ -2710,7 +2710,7 @@
      217883295
     ],
     "result": null,
-    "after": "f56c889787dfa3edc56cc530f7f6361e63020871c083e976ef3263d819476f4f",
+    "after": "9e41eb30f3c1ba59fc57146917da2e5975e080ed7aa29310b9b04a9c7a18aec0",
     "inThink": true
    },
    {
@@ -2718,7 +2718,7 @@
     "fn": "harmThrough",
     "n": 47,
     "step": 92,
-    "record": "duel-sengoku/dfea5484cc44bbdf.json.gz",
+    "record": "duel-sengoku/0c55a14848e3c0af.json.gz",
     "args": [
      {
       "f": 0
@@ -2744,7 +2744,7 @@
     "fn": "harmThrough",
     "n": 48,
     "step": 92,
-    "record": "duel-sengoku/dfea5484cc44bbdf.json.gz",
+    "record": "duel-sengoku/0c55a14848e3c0af.json.gz",
     "args": [
      {
       "f": 0
@@ -2770,7 +2770,7 @@
     "fn": "chooseDefence",
     "n": 3,
     "step": 137,
-    "record": "duel-sengoku/2ec6bea81e97b166.json.gz",
+    "record": "duel-sengoku/d6e27effc88d9bc5.json.gz",
     "args": [
      {
       "f": 0
@@ -2804,7 +2804,7 @@
       ]
      ]
     },
-    "after": "c1802c44dff1d3d43ce8a2248c9cac61b120e1d8abd4e5495c44ce53e093b987",
+    "after": "82432d955942e502fa4a70203cd1272e1e558effb03daed55e518b9bba754c7e",
     "inThink": true
    },
    {
@@ -2812,7 +2812,7 @@
     "fn": "chooseDefence",
     "n": 4,
     "step": 158,
-    "record": "duel-sengoku/a931acbf961c31c3.json.gz",
+    "record": "duel-sengoku/8ad409db7c5d5e47.json.gz",
     "args": [
      {
       "f": 1
@@ -2846,7 +2846,7 @@
       ]
      ]
     },
-    "after": "345ba3b77075caceb1fafd99da1fdce79e7459802d369fe61a8920d1699619c4",
+    "after": "dc9a88bd5124117503ba86747d3945cb818a98035b51a6f7497370b6da01dc78",
     "inThink": true
    },
    {
@@ -2854,7 +2854,7 @@
     "fn": "chooseDefence",
     "n": 5,
     "step": 235,
-    "record": "duel-sengoku/3fa6a5c63acb1c45.json.gz",
+    "record": "duel-sengoku/ae46b2c2b4393105.json.gz",
     "args": [
      {
       "f": 1
@@ -2896,7 +2896,7 @@
     "fn": "chooseDefence",
     "n": 6,
     "step": 249,
-    "record": "duel-sengoku/d3b5e8dac975c36f.json.gz",
+    "record": "duel-sengoku/e101b240e70273b1.json.gz",
     "args": [
      {
       "f": 0
@@ -2930,7 +2930,7 @@
       ]
      ]
     },
-    "after": "572bc6cbbedbadaac16a73da9ac16dfefd79132b3f4c982fc2783ecd7e769e69",
+    "after": "140fcaa4c43ecc96dd406b7f6e05568fa46574cead0023f8372e732ee4b8f7e2",
     "inThink": true
    },
    {
@@ -2938,7 +2938,7 @@
     "fn": "chooseDefence",
     "n": 8,
     "step": 368,
-    "record": "duel-sengoku/2305853247f22f6c.json.gz",
+    "record": "duel-sengoku/d152834b11d3a9ad.json.gz",
     "args": [
      {
       "f": 1
@@ -2972,7 +2972,7 @@
       ]
      ]
     },
-    "after": "3e18a04f96546748708ebcce6cc8d69c1b1ca8e704f2be833f1e7a51731db26f",
+    "after": "13d61ad9e80b5b3ba3de48fc696629116ac1c084461011aa184060f366832fe0",
     "inThink": true
    },
    {
@@ -2980,7 +2980,7 @@
     "fn": "byReading",
     "n": 2,
     "step": 377,
-    "record": "duel-sengoku/88f54c2462074b31.json.gz",
+    "record": "duel-sengoku/bb90fec430b7788c.json.gz",
     "args": [
      {
       "f": 1
@@ -3003,7 +3003,7 @@
     "fn": "keepHalfSword",
     "n": 753,
     "step": 377,
-    "record": "duel-sengoku/e601af5b10840926.json.gz",
+    "record": "duel-sengoku/39a756464ffea7cc.json.gz",
     "args": [
      {
       "w": 0
@@ -3029,7 +3029,7 @@
     "fn": "chooseDefence",
     "n": 9,
     "step": 448,
-    "record": "duel-sengoku/8572a651704ada7d.json.gz",
+    "record": "duel-sengoku/10c571280e75c39c.json.gz",
     "args": [
      {
       "f": 1
@@ -3063,7 +3063,7 @@
       ]
      ]
     },
-    "after": "ee9ac0b6b5d9775c13f150a7a6f94b2026c5dd0c87b795a5b2b3eff04d6b09bf",
+    "after": "97486a19e002279754eadcef89655dad1ac3c153cf75e19253198f47e845cf98",
     "inThink": true
    },
    {
@@ -3071,7 +3071,7 @@
     "fn": "chooseDefence",
     "n": 10,
     "step": 477,
-    "record": "duel-sengoku/07ba42b1678fa90a.json.gz",
+    "record": "duel-sengoku/fb2210d6fd25e65d.json.gz",
     "args": [
      {
       "f": 0
@@ -3105,7 +3105,7 @@
       ]
      ]
     },
-    "after": "cd0cdcbad3eb90fa37ae5050aa8cd61d88fc9804f693117408ae6a4f5666d837",
+    "after": "2fcc3bacc45b2a4b03b02cfd565ba432c87a4283ba6073540ce9d9f1ccff84e1",
     "inThink": true
    },
    {
@@ -3113,7 +3113,7 @@
     "fn": "keepGuard",
     "n": 1007,
     "step": 504,
-    "record": "duel-sengoku/ce23aca01cc89bb0.json.gz",
+    "record": "duel-sengoku/5523ed74adb937c9.json.gz",
     "args": [
      {
       "w": 0
@@ -3137,7 +3137,7 @@
     "fn": "chooseFocus",
     "n": 4,
     "step": 3,
-    "record": "duel-colosseum/644b471f15c2d9fb.json.gz",
+    "record": "duel-colosseum/39e77401eecfd298.json.gz",
     "args": [
      {
       "w": 0
@@ -3161,7 +3161,7 @@
     "fn": "harmThrough",
     "n": 1,
     "step": 25,
-    "record": "duel-colosseum/22cafd4908c0e515.json.gz",
+    "record": "duel-colosseum/5a10adc7ba8db69c.json.gz",
     "args": [
      {
       "f": 1
@@ -3187,7 +3187,7 @@
     "fn": "aimZone",
     "n": 0,
     "step": 25,
-    "record": "duel-colosseum/22cafd4908c0e515.json.gz",
+    "record": "duel-colosseum/5a10adc7ba8db69c.json.gz",
     "args": [
      {
       "f": 1
@@ -3207,7 +3207,7 @@
      1120636498
     ],
     "result": "head",
-    "after": "3837b6b2309436092e0525300dd07823dae347077c254dfb1ea3ecc9d40b58f7",
+    "after": "d37ddcae52f188f5fc5ec848707aa654a299c14c2a08bce6b5ff00ea4f3573a1",
     "inThink": true
    },
    {
@@ -3215,7 +3215,7 @@
     "fn": "stopThrust",
     "n": 24,
     "step": 25,
-    "record": "duel-colosseum/626805914e02cf31.json.gz",
+    "record": "duel-colosseum/bb71109ce70cc289.json.gz",
     "args": [
      {
       "w": 0
@@ -3343,7 +3343,7 @@
      1056695301
     ],
     "result": true,
-    "after": "0a3a122fa2e3e062d04c884dfbcbfaee69fcefa459f181171b5f9d600b83ff20",
+    "after": "1fc05464d40504808027bd84cfc43668b683009a51161b443f2985c632af383c",
     "inThink": true
    },
    {
@@ -3351,7 +3351,7 @@
     "fn": "chooseDefence",
     "n": 0,
     "step": 31,
-    "record": "duel-colosseum/fb56fab31fb4f81e.json.gz",
+    "record": "duel-colosseum/ab7ebc9fe2bfe2a6.json.gz",
     "args": [
      {
       "f": 0
@@ -3385,7 +3385,7 @@
       ]
      ]
     },
-    "after": "9af2ce0217be013d5aac661a68653cfc41eda7291f40bfe35813994c102565fe",
+    "after": "87d714ac08f2c7f9867fa146a82fabd751d55eaffe2272a1b41acd1d48d9d6ef",
     "inThink": true
    },
    {
@@ -3393,7 +3393,7 @@
     "fn": "keepGuard",
     "n": 80,
     "step": 41,
-    "record": "duel-colosseum/ddfcf560675eaed5.json.gz",
+    "record": "duel-colosseum/5ed92a535460ff5e.json.gz",
     "args": [
      {
       "w": 0
@@ -3409,7 +3409,7 @@
     "result": {
      "u": 0
     },
-    "after": "af189d41f589d1b9a3f11cdeedde0ddad58e586bf4e5f35a17eadf55d6184277",
+    "after": "7bcea16564dd4a42e3eaef67af426a37d121c9d8153cac36dc6e2fb41f889441",
     "inThink": true
    },
    {
@@ -3417,7 +3417,7 @@
     "fn": "strikeFouled",
     "n": 51,
     "step": 45,
-    "record": "duel-colosseum/0b96dd6962a55e8f.json.gz",
+    "record": "duel-colosseum/f2f2d43da20c0316.json.gz",
     "args": [
      {
       "w": 0
@@ -3445,7 +3445,7 @@
     "fn": "harmThrough",
     "n": 18,
     "step": 45,
-    "record": "duel-colosseum/0b96dd6962a55e8f.json.gz",
+    "record": "duel-colosseum/f2f2d43da20c0316.json.gz",
     "args": [
      {
       "f": 0
@@ -3471,7 +3471,7 @@
     "fn": "harmThrough",
     "n": 19,
     "step": 45,
-    "record": "duel-colosseum/0b96dd6962a55e8f.json.gz",
+    "record": "duel-colosseum/f2f2d43da20c0316.json.gz",
     "args": [
      {
       "f": 0
@@ -3497,7 +3497,7 @@
     "fn": "harmThrough",
     "n": 20,
     "step": 45,
-    "record": "duel-colosseum/0b96dd6962a55e8f.json.gz",
+    "record": "duel-colosseum/f2f2d43da20c0316.json.gz",
     "args": [
      {
       "f": 0
@@ -3523,7 +3523,7 @@
     "fn": "aimsForGap",
     "n": 1,
     "step": 45,
-    "record": "duel-colosseum/3c6be830a6bfa8b5.json.gz",
+    "record": "duel-colosseum/5b8c59089ce58bac.json.gz",
     "args": [
      {
       "f": 0
@@ -3552,7 +3552,7 @@
     "fn": "waitsOut",
     "n": 16,
     "step": 47,
-    "record": "duel-colosseum/52b8f79f1f1e35b6.json.gz",
+    "record": "duel-colosseum/531da66e736514d9.json.gz",
     "args": [
      {
       "f": 0
@@ -3580,7 +3580,7 @@
     "fn": "guardWorth",
     "n": 20,
     "step": 49,
-    "record": "duel-colosseum/a21e920b703b0fcf.json.gz",
+    "record": "duel-colosseum/729ca741cf687b77.json.gz",
     "args": [
      {
       "f": 1
@@ -3605,7 +3605,7 @@
     "fn": "waitsOut",
     "n": 19,
     "step": 49,
-    "record": "duel-colosseum/c27de3603b9654ea.json.gz",
+    "record": "duel-colosseum/4f76b7188c9f652e.json.gz",
     "args": [
      {
       "f": 1
@@ -3625,7 +3625,7 @@
      1361248686
     ],
     "result": true,
-    "after": "0eb0722313f3b098ae7ea430c434c7539530f3718e5520998b1b751cdf3835df",
+    "after": "af0b2df70e9a888eeb88608f744dd4e017ff6ecf601dc81d288f35899a048175",
     "inThink": true
    },
    {
@@ -3633,7 +3633,7 @@
     "fn": "chooseDefence",
     "n": 1,
     "step": 49,
-    "record": "duel-colosseum/e6206a481e9302e8.json.gz",
+    "record": "duel-colosseum/8a71ce223fe772e9.json.gz",
     "args": [
      {
       "f": 1
@@ -3667,7 +3667,7 @@
       ]
      ]
     },
-    "after": "356afc310c71009bc817ed6c2b80d22b4c36f1f7a331d2a2a4d4ce235b8c4f01",
+    "after": "4861df0c24e7065e71043b208ac39b67b95a4f9c79e6a6dc2a24ba8881979d52",
     "inThink": true
    },
    {
@@ -3675,7 +3675,7 @@
     "fn": "waitsOut",
     "n": 20,
     "step": 50,
-    "record": "duel-colosseum/0113c7d8eef22ae9.json.gz",
+    "record": "duel-colosseum/c7a9ca2a02cb33e7.json.gz",
     "args": [
      {
       "f": 1
@@ -3703,7 +3703,7 @@
     "fn": "stopThrust",
     "n": 26,
     "step": 63,
-    "record": "duel-colosseum/7d2bc64b6dd9c856.json.gz",
+    "record": "duel-colosseum/cdf3c8f3f59eba0a.json.gz",
     "args": [
      {
       "w": 0
@@ -3839,7 +3839,7 @@
     "fn": "stopThrust",
     "n": 36,
     "step": 73,
-    "record": "duel-colosseum/88a6148abb460486.json.gz",
+    "record": "duel-colosseum/9330a2e7600c8e8f.json.gz",
     "args": [
      {
       "w": 0
@@ -3975,7 +3975,7 @@
     "fn": "senseArmour",
     "n": 26,
     "step": 77,
-    "record": "duel-colosseum/9a258aa2e4e8b949.json.gz",
+    "record": "duel-colosseum/6391546e57ffb087.json.gz",
     "args": [
      {
       "f": 1
@@ -4032,7 +4032,7 @@
     "fn": "guardWorth",
     "n": 22,
     "step": 82,
-    "record": "duel-colosseum/6767cb8f60ac31bc.json.gz",
+    "record": "duel-colosseum/ccff58fd5f5da4e2.json.gz",
     "args": [
      {
       "f": 0
@@ -4057,7 +4057,7 @@
     "fn": "harmThrough",
     "n": 67,
     "step": 133,
-    "record": "duel-colosseum/e38a2c5100211e92.json.gz",
+    "record": "duel-colosseum/c182023a2173af01.json.gz",
     "args": [
      {
       "f": 1
@@ -4091,7 +4091,7 @@
     "fn": "aimsForGap",
     "n": 5,
     "step": 133,
-    "record": "duel-colosseum/6de6b4f499369534.json.gz",
+    "record": "duel-colosseum/aa6a80486e372a46.json.gz",
     "args": [
      {
       "f": 1
@@ -4112,7 +4112,7 @@
      4106474654
     ],
     "result": true,
-    "after": "e38a2c5100211e9287cf216961c6c60bcfca8f9079e68f25487d111e623bf8a0",
+    "after": "c182023a2173af01c53a6bc5c900961a55adbbec4783752830af5fe97144c770",
     "inThink": true
    },
    {
@@ -4120,7 +4120,7 @@
     "fn": "chooseDefence",
     "n": 5,
     "step": 281,
-    "record": "duel-colosseum/ec3974515c0934fb.json.gz",
+    "record": "duel-colosseum/996c79ddca6b1746.json.gz",
     "args": [
      {
       "f": 1
@@ -4154,7 +4154,7 @@
       ]
      ]
     },
-    "after": "3ac4ad6d89116410c294fc9a76f7a6a353a1ed3aadb70c308f1a38a9a2af5e63",
+    "after": "7c7f59bddd1176cacd9e8f7e0c2f6181263710b67ff1490c33452d6f214c6277",
     "inThink": true
    },
    {
@@ -4162,7 +4162,7 @@
     "fn": "aimZone",
     "n": 49,
     "step": 281,
-    "record": "duel-colosseum/10b8d4acd9f5ebeb.json.gz",
+    "record": "duel-colosseum/c55c47786581fbb7.json.gz",
     "args": [
      {
       "f": 1
@@ -4182,7 +4182,7 @@
      2526428126
     ],
     "result": "legs",
-    "after": "eb239edf2a008178456e3e12754df6c3ba1284283472c368a37c0e40238ea84a",
+    "after": "37db33756e8efbd753243069c6a0b6d1927c5debf4b89f2127418d3cded1331b",
     "inThink": true
    },
    {
@@ -4190,7 +4190,7 @@
     "fn": "aimsForGap",
     "n": 49,
     "step": 281,
-    "record": "duel-colosseum/eb239edf2a008178.json.gz",
+    "record": "duel-colosseum/37db33756e8efbd7.json.gz",
     "args": [
      {
       "f": 1
@@ -4219,7 +4219,7 @@
     "fn": "guardWorth",
     "n": 136,
     "step": 282,
-    "record": "duel-colosseum/2049125f91a30063.json.gz",
+    "record": "duel-colosseum/af5354c0423f40b9.json.gz",
     "args": [
      {
       "f": 0
@@ -4244,7 +4244,7 @@
     "fn": "harmThrough",
     "n": 492,
     "step": 286,
-    "record": "duel-colosseum/258f8e66eef66d18.json.gz",
+    "record": "duel-colosseum/8bb392c7d17847e7.json.gz",
     "args": [
      {
       "f": 0
@@ -4270,7 +4270,7 @@
     "fn": "harmThrough",
     "n": 493,
     "step": 286,
-    "record": "duel-colosseum/258f8e66eef66d18.json.gz",
+    "record": "duel-colosseum/8bb392c7d17847e7.json.gz",
     "args": [
      {
       "f": 0
@@ -4296,7 +4296,7 @@
     "fn": "aimZone",
     "n": 51,
     "step": 287,
-    "record": "duel-colosseum/8e9b5442cb9657db.json.gz",
+    "record": "duel-colosseum/b4208aba209a8956.json.gz",
     "args": [
      {
       "f": 0
@@ -4316,7 +4316,7 @@
      1070933195
     ],
     "result": "body",
-    "after": "b5656ba28fa9d05ccb330cde088fca5816c53d71580f49ab7fc1f0bc03dd1585",
+    "after": "807f787554910c65f09a6fdc33f92521fb3125f68b7f00ad416e0095aa5fe5d2",
     "inThink": true
    },
    {
@@ -4324,7 +4324,7 @@
     "fn": "heaviness",
     "n": 18,
     "step": 307,
-    "record": "duel-colosseum/f350954367d03a51.json.gz",
+    "record": "duel-colosseum/d04944839f88ba26.json.gz",
     "args": [
      {
       "f": 0
@@ -4349,7 +4349,7 @@
     "fn": "chooseDefence",
     "n": 6,
     "step": 307,
-    "record": "duel-colosseum/14cea654d095ee9a.json.gz",
+    "record": "duel-colosseum/7c5618e14a3f9467.json.gz",
     "args": [
      {
       "f": 1
@@ -4383,7 +4383,7 @@
       ]
      ]
     },
-    "after": "b7d2e3edab4c725d7c3c3649d04e39f855027450233b3b05ebec3bfa1403de6c",
+    "after": "d8b1cb2e851184d26ab312618c75bbf6159240e75ae663e5eba44c7f92f096bc",
     "inThink": true
    },
    {
@@ -4391,7 +4391,7 @@
     "fn": "diveUnder",
     "n": 6,
     "step": 307,
-    "record": "duel-colosseum/b7d2e3edab4c725d.json.gz",
+    "record": "duel-colosseum/d8b1cb2e851184d2.json.gz",
     "args": [
      {
       "w": 0
@@ -4423,7 +4423,7 @@
     "fn": "timedParryAt",
     "n": 0,
     "step": 307,
-    "record": "duel-colosseum/e2ecec9c80f8e345.json.gz",
+    "record": "duel-colosseum/ebffa541bf8dbef4.json.gz",
     "args": [
      {
       "w": 0
@@ -4443,7 +4443,7 @@
      1063356895
     ],
     "result": null,
-    "after": "f73bf095deec5a842cebc4f1e04440a82d3f5a01e251edd8b78be040613498f5",
+    "after": "85f1d333b35899b749007ba1587d093485283cb2cc1ab68c3f0663b5e25b5811",
     "inThink": true
    },
    {
@@ -4451,7 +4451,7 @@
     "fn": "harmThrough",
     "n": 612,
     "step": 332,
-    "record": "duel-colosseum/57a0ebfa144e06ad.json.gz",
+    "record": "duel-colosseum/6563baf77e886687.json.gz",
     "args": [
      {
       "f": 0
@@ -4477,7 +4477,7 @@
     "fn": "harmThrough",
     "n": 613,
     "step": 332,
-    "record": "duel-colosseum/57a0ebfa144e06ad.json.gz",
+    "record": "duel-colosseum/6563baf77e886687.json.gz",
     "args": [
      {
       "f": 0
@@ -4503,7 +4503,7 @@
     "fn": "senseArmour",
     "n": 64,
     "step": 332,
-    "record": "duel-colosseum/57a0ebfa144e06ad.json.gz",
+    "record": "duel-colosseum/6563baf77e886687.json.gz",
     "args": [
      {
       "f": 0
@@ -4572,7 +4572,7 @@
     "fn": "chooseDefence",
     "n": 7,
     "step": 426,
-    "record": "duel-colosseum/038d1efe7a367b30.json.gz",
+    "record": "duel-colosseum/d7b4857ab6ea8d68.json.gz",
     "args": [
      {
       "f": 1
@@ -4606,7 +4606,7 @@
       ]
      ]
     },
-    "after": "929cf7de68ab5640887a5360e5f25c72fe185dfacdf91d3ac87bca7e860c1959",
+    "after": "de0bfd009fa80b074a670a608f63d07c117021e2bbefc94055ed5dc8c20e57d2",
     "inThink": true
    },
    {
@@ -4614,7 +4614,7 @@
     "fn": "chooseDefence",
     "n": 8,
     "step": 463,
-    "record": "duel-colosseum/fe38a1edcadb6bbe.json.gz",
+    "record": "duel-colosseum/1b5c0c74363b95e6.json.gz",
     "args": [
      {
       "f": 1
@@ -4648,7 +4648,7 @@
       ]
      ]
     },
-    "after": "96a59fe317f772113a3fbb83ef67548b02e4b26fa9c600330da60efc2d567727",
+    "after": "112c6fe9b104ed24421559721507bbc7bffb5e8337a7d71b2d64e169cd067761",
     "inThink": true
    },
    {
@@ -4656,7 +4656,7 @@
     "fn": "clashStrength",
     "n": 0,
     "step": 476,
-    "record": "duel-colosseum/6f99c33b3b00d091.json.gz",
+    "record": "duel-colosseum/8c7f1b09839dec8b.json.gz",
     "args": [
      {
       "event": 41
@@ -4676,7 +4676,7 @@
     "fn": "clashStrength",
     "n": 1,
     "step": 476,
-    "record": "duel-colosseum/213672280ebf932e.json.gz",
+    "record": "duel-colosseum/53e6446d190c09b4.json.gz",
     "args": [
      {
       "event": 41
@@ -4696,7 +4696,7 @@
     "fn": "aimsForGap",
     "n": 0,
     "step": 40,
-    "record": "duel-field/0a4e2ba2c8267ff0.json.gz",
+    "record": "duel-field/d6cda9935079fc04.json.gz",
     "args": [
      {
       "f": 0
@@ -4717,7 +4717,7 @@
      864871565
     ],
     "result": false,
-    "after": "84634a107f3845d76293224cc76f38a5038b812a80bfc98cd9e97d7a2bb3f31f",
+    "after": "f78c66407b19582c8211bf2dbc98782a17665a6cde95ad6b90f4be28f3f575ea",
     "inThink": true
    },
    {
@@ -4725,7 +4725,7 @@
     "fn": "guardWorth",
     "n": 2,
     "step": 54,
-    "record": "duel-field/aa5e312de410e6e9.json.gz",
+    "record": "duel-field/5467e8f7b679ac44.json.gz",
     "args": [
      {
       "f": 0
@@ -4750,7 +4750,7 @@
     "fn": "aimsForGap",
     "n": 2,
     "step": 80,
-    "record": "duel-field/8c7f2f52332d3b7c.json.gz",
+    "record": "duel-field/09698bf4bf772f24.json.gz",
     "args": [
      {
       "f": 1
@@ -4779,7 +4779,7 @@
     "fn": "guardWorth",
     "n": 4,
     "step": 84,
-    "record": "duel-field/1a93d94cab767833.json.gz",
+    "record": "duel-field/f00630369904b7a5.json.gz",
     "args": [
      {
       "f": 0
@@ -4804,7 +4804,7 @@
     "fn": "senseArmour",
     "n": 53,
     "step": 152,
-    "record": "duel-field/f7ebfcfb04e325f4.json.gz",
+    "record": "duel-field/a6ba1c85e93a052f.json.gz",
     "args": [
      {
       "f": 0
@@ -4885,7 +4885,7 @@
     "fn": "guardWorth",
     "n": 8,
     "step": 155,
-    "record": "duel-field/3fa3b78e25f43610.json.gz",
+    "record": "duel-field/9188d3371d29a73b.json.gz",
     "args": [
      {
       "f": 1
@@ -4910,7 +4910,7 @@
     "fn": "timedParryAt",
     "n": 1,
     "step": 196,
-    "record": "duel-field/6a4109f8cbd0d680.json.gz",
+    "record": "duel-field/ca5c56e7ea1f6763.json.gz",
     "args": [
      {
       "w": 0
@@ -4938,7 +4938,7 @@
      3290391548
     ],
     "result": null,
-    "after": "0c5ea89d7ddb730aad630463ad2e845acd5e7aedf8026f9e16fd2f299dba141c",
+    "after": "146127091239b8c37e51860a67fbd2cf9c60727cc78ca90fab60663a23f6fd36",
     "inThink": true
    },
    {
@@ -4946,7 +4946,7 @@
     "fn": "waitsOut",
     "n": 229,
     "step": 267,
-    "record": "duel-field/f1289a79ae9ce096.json.gz",
+    "record": "duel-field/089270cf4ea146be.json.gz",
     "args": [
      {
       "f": 1
@@ -4974,7 +4974,7 @@
     "fn": "harmThrough",
     "n": 233,
     "step": 307,
-    "record": "duel-field/b7a9a418a58eb163.json.gz",
+    "record": "duel-field/8dcbfe78fd439f17.json.gz",
     "args": [
      {
       "f": 0
@@ -5008,7 +5008,7 @@
     "fn": "harmThrough",
     "n": 341,
     "step": 328,
-    "record": "duel-field/8d7d57aab32bf240.json.gz",
+    "record": "duel-field/9a796a801bf0c400.json.gz",
     "args": [
      {
       "f": 1
@@ -5042,7 +5042,7 @@
     "fn": "timedParryAt",
     "n": 3,
     "step": 482,
-    "record": "duel-field/1232ba85f03a35ba.json.gz",
+    "record": "duel-field/377223cb5a04820a.json.gz",
     "args": [
      {
       "w": 0
@@ -5062,7 +5062,7 @@
      1958533508
     ],
     "result": "8.173787255900965 402058faa4a91cca",
-    "after": "017f974227f4a310b921cc638d6e8bc5e520284de704055c8569a859346aea6c",
+    "after": "4885f4a1424d15ac7300133ebe9bab80ccd7baec9236caba0bb589654c93b045",
     "inThink": true
    },
    {
@@ -5070,7 +5070,7 @@
     "fn": "keepHalfSword",
     "n": 1102,
     "step": 552,
-    "record": "duel-field/8e3418200bce151b.json.gz",
+    "record": "duel-field/ae426091f0905d50.json.gz",
     "args": [
      {
       "w": 0
@@ -5088,7 +5088,7 @@
      863956859
     ],
     "result": null,
-    "after": "0244b6e7f06dc13260014cbf2bc07af3cb597555cfd942cf43c481799bb6e83f",
+    "after": "502e69413a78fc20990a4bac5f338b5af0b0978185fe4953df527d1724deacca",
     "inThink": true
    },
    {
@@ -5096,7 +5096,7 @@
     "fn": "keepHalfSword",
     "n": 1104,
     "step": 553,
-    "record": "duel-field/b2e15fdf398a85e7.json.gz",
+    "record": "duel-field/2fedbeaff3646998.json.gz",
     "args": [
      {
       "w": 0
@@ -5122,7 +5122,7 @@
     "fn": "timedParryAt",
     "n": 4,
     "step": 578,
-    "record": "duel-field/d99d13279c5d4ae6.json.gz",
+    "record": "duel-field/85ff30b88d576abd.json.gz",
     "args": [
      {
       "w": 0
@@ -5142,7 +5142,7 @@
      288486086
     ],
     "result": "9.770805361019061 40238aa700125112",
-    "after": "cc512928cf0309d8484c161f23d336a1b041d54f34b8af548600a1a5f752e72c",
+    "after": "78d97e29bf57c5e106b19dc0562da8d65356be10bf3a674afbef7824cda12d0e",
     "inThink": true
    },
    {
@@ -5150,7 +5150,7 @@
     "fn": "stopThrust",
     "n": 1,
     "step": 1,
-    "record": "2v2/756ea29311e3b4a0.json.gz",
+    "record": "2v2/565f5ac47efc6a7c.json.gz",
     "args": [
      {
       "w": 0
@@ -5286,7 +5286,7 @@
     "fn": "harmThrough",
     "n": 0,
     "step": 9,
-    "record": "2v2/7658e8e3e6738688.json.gz",
+    "record": "2v2/470519dcbe469ce4.json.gz",
     "args": [
      {
       "f": 0
@@ -5312,7 +5312,7 @@
     "fn": "harmThrough",
     "n": 1,
     "step": 9,
-    "record": "2v2/7658e8e3e6738688.json.gz",
+    "record": "2v2/470519dcbe469ce4.json.gz",
     "args": [
      {
       "f": 0
@@ -5338,7 +5338,7 @@
     "fn": "harmThrough",
     "n": 2,
     "step": 9,
-    "record": "2v2/7658e8e3e6738688.json.gz",
+    "record": "2v2/470519dcbe469ce4.json.gz",
     "args": [
      {
       "f": 0
@@ -5364,7 +5364,7 @@
     "fn": "harmThrough",
     "n": 6,
     "step": 9,
-    "record": "2v2/cecb5a7b04edebd2.json.gz",
+    "record": "2v2/1e5af165ff7fe7d5.json.gz",
     "args": [
      {
       "f": 0
@@ -5398,7 +5398,7 @@
     "fn": "harmThrough",
     "n": 8,
     "step": 9,
-    "record": "2v2/8ca7db3f53e042c8.json.gz",
+    "record": "2v2/45113ec0b6a18716.json.gz",
     "args": [
      {
       "f": 1
@@ -5424,7 +5424,7 @@
     "fn": "harmThrough",
     "n": 9,
     "step": 9,
-    "record": "2v2/8ca7db3f53e042c8.json.gz",
+    "record": "2v2/45113ec0b6a18716.json.gz",
     "args": [
      {
       "f": 1
@@ -5450,7 +5450,7 @@
     "fn": "harmThrough",
     "n": 10,
     "step": 9,
-    "record": "2v2/8ca7db3f53e042c8.json.gz",
+    "record": "2v2/45113ec0b6a18716.json.gz",
     "args": [
      {
       "f": 1
@@ -5476,7 +5476,7 @@
     "fn": "guardWorth",
     "n": 0,
     "step": 15,
-    "record": "2v2/a5a1bcade392f91b.json.gz",
+    "record": "2v2/15727f0e6a50bf10.json.gz",
     "args": [
      {
       "f": 2
@@ -5501,7 +5501,7 @@
     "fn": "guardWill",
     "n": 1,
     "step": 17,
-    "record": "2v2/5affad2b716c2f94.json.gz",
+    "record": "2v2/3e72aab48c5698e4.json.gz",
     "args": [
      {
       "f": 3
@@ -5520,7 +5520,7 @@
     "fn": "aimsForGap",
     "n": 3,
     "step": 39,
-    "record": "2v2/8cd937204494dfff.json.gz",
+    "record": "2v2/cf5627bb9465f6d1.json.gz",
     "args": [
      {
       "f": 1
@@ -5549,7 +5549,7 @@
     "fn": "stopThrust",
     "n": 115,
     "step": 73,
-    "record": "2v2/f61fcb9a7a916434.json.gz",
+    "record": "2v2/05ad7b6f9f1b6470.json.gz",
     "args": [
      {
       "w": 0
@@ -5677,7 +5677,7 @@
      2530673484
     ],
     "result": false,
-    "after": "2111db90ff2df9de06cc748482483fa8792cce74c56fddd39051795e31f327a9",
+    "after": "64c0fafdbfbc97ba7d40a5d2a141f16ee260530a6b5863ab0c70b50b490547d9",
     "inThink": true
    },
    {
@@ -5685,7 +5685,7 @@
     "fn": "stopThrust",
     "n": 118,
     "step": 74,
-    "record": "2v2/25d2f2787c7af31e.json.gz",
+    "record": "2v2/c612ea88adc157e9.json.gz",
     "args": [
      {
       "w": 0
@@ -5813,7 +5813,7 @@
      1834896617
     ],
     "result": false,
-    "after": "55a07161e15aa40ba8351a641f041a626ee09bbfe2a6c68411f07a0c5d9430e7",
+    "after": "16934e790eea7442549cbabf73eb270ad9184436a64257fa7b28f71dee11bde7",
     "inThink": true
    },
    {
@@ -5821,7 +5821,7 @@
     "fn": "diveUnder",
     "n": 4,
     "step": 82,
-    "record": "2v2/782258c5c9ec18b5.json.gz",
+    "record": "2v2/57029e857fa50f52.json.gz",
     "args": [
      {
       "w": 0
@@ -5845,7 +5845,7 @@
      3786768524
     ],
     "result": false,
-    "after": "fb74781e5c061a850e5d64b10fd4a25b4760045801b88038a855e20d2ed80fd9",
+    "after": "fc35f546ebfc4e6dc9a9641b17a638017ef25fa7029470faa1dffff058b01983",
     "inThink": true
    },
    {
@@ -5853,7 +5853,7 @@
     "fn": "aimZone",
     "n": 16,
     "step": 146,
-    "record": "2v2/16c8a062649ed990.json.gz",
+    "record": "2v2/b70ee6106aab9db7.json.gz",
     "args": [
      {
       "f": 2
@@ -5873,7 +5873,7 @@
      4260416600
     ],
     "result": "body",
-    "after": "577afba78fe606832b9f5fe1222a95f7d9743a2ec74198c671025dfe6b09d8b0",
+    "after": "e5b9283c46b25099a4490205a77220bdaec3cd41b9ad566a487d52af38965412",
     "inThink": true
    },
    {
@@ -5881,7 +5881,7 @@
     "fn": "harmThrough",
     "n": 217,
     "step": 153,
-    "record": "2v2/87c60aa577b88873.json.gz",
+    "record": "2v2/44fec2e48bd5ad16.json.gz",
     "args": [
      {
       "f": 0
@@ -5907,7 +5907,7 @@
     "fn": "harmThrough",
     "n": 218,
     "step": 153,
-    "record": "2v2/87c60aa577b88873.json.gz",
+    "record": "2v2/44fec2e48bd5ad16.json.gz",
     "args": [
      {
       "f": 0
@@ -5933,7 +5933,7 @@
     "fn": "zoneWeights",
     "n": 90,
     "step": 179,
-    "record": "2v2/8e28e58536ad1ca2.json.gz",
+    "record": "2v2/00f5da90d09aac2a.json.gz",
     "args": [
      {
       "f": 3
@@ -5982,7 +5982,7 @@
     "fn": "harmThrough",
     "n": 258,
     "step": 212,
-    "record": "2v2/1bf68b5af9f5ca15.json.gz",
+    "record": "2v2/647291e3684af828.json.gz",
     "args": [
      {
       "f": 1
@@ -6008,7 +6008,7 @@
     "fn": "harmThrough",
     "n": 259,
     "step": 212,
-    "record": "2v2/1bf68b5af9f5ca15.json.gz",
+    "record": "2v2/647291e3684af828.json.gz",
     "args": [
      {
       "f": 1
@@ -6034,7 +6034,7 @@
     "fn": "heaviness",
     "n": 28,
     "step": 219,
-    "record": "2v2/9efa31a01a15307d.json.gz",
+    "record": "2v2/d0464e45ea9a8b64.json.gz",
     "args": [
      {
       "f": 1
@@ -6059,7 +6059,7 @@
     "fn": "byReading",
     "n": 0,
     "step": 276,
-    "record": "2v2/58fc08f2b22580d1.json.gz",
+    "record": "2v2/f45d92d97d32ff50.json.gz",
     "args": [
      {
       "f": 3
@@ -6082,7 +6082,7 @@
     "fn": "timedParryAt",
     "n": 0,
     "step": 276,
-    "record": "2v2/060be97386410793.json.gz",
+    "record": "2v2/c4d458dcb258429b.json.gz",
     "args": [
      {
       "w": 0
@@ -6110,7 +6110,7 @@
     "fn": "chooseFocus",
     "n": 1209,
     "step": 303,
-    "record": "2v2/b62f690e88f25df9.json.gz",
+    "record": "2v2/4824ced75d5fa9d5.json.gz",
     "args": [
      {
       "w": 0
@@ -6126,7 +6126,7 @@
     "result": {
      "f": 2
     },
-    "after": "f55d22cc9735d35577c32cd27a6e70795347535e53218bfa987aac54d830c597",
+    "after": "8ead5b6737b406b2c3537e5112f7eb9e14ea4d2f71ea39f2d81dfeea467b6ab3",
     "inThink": true
    },
    {
@@ -6134,7 +6134,7 @@
     "fn": "keepGuard",
     "n": 1211,
     "step": 303,
-    "record": "2v2/8939047d93ee9a4e.json.gz",
+    "record": "2v2/5ada78eb60f2e407.json.gz",
     "args": [
      {
       "w": 0
@@ -6150,7 +6150,7 @@
     "result": {
      "u": 0
     },
-    "after": "0a09db60bf1e91cfc1a66668e257b267dfd63309417b3f18971eaa7b5818eae9",
+    "after": "aad162fcd38109fc16c8bd5cecbe722c2c1aeba7b87cd5938cccd7aaac65758b",
     "inThink": true
    },
    {
@@ -6158,7 +6158,7 @@
     "fn": "waitsOut",
     "n": 536,
     "step": 415,
-    "record": "2v2/277bbe7b9a3a33bb.json.gz",
+    "record": "2v2/1fcb7e4687418adf.json.gz",
     "args": [
      {
       "f": 2
@@ -6186,7 +6186,7 @@
     "fn": "waitsOut",
     "n": 557,
     "step": 436,
-    "record": "2v2/f2b320fa93810ea0.json.gz",
+    "record": "2v2/7be3dedaade8a195.json.gz",
     "args": [
      {
       "f": 2
@@ -6214,7 +6214,7 @@
     "fn": "harmThrough",
     "n": 674,
     "step": 590,
-    "record": "2v2/92949d556312113c.json.gz",
+    "record": "2v2/88549c93535525bf.json.gz",
     "args": [
      {
       "f": 1
@@ -6240,7 +6240,7 @@
     "fn": "harmThrough",
     "n": 2,
     "step": 64,
-    "record": "staff/bda89af0f4ce8d9d.json.gz",
+    "record": "staff/cb4ddb274570e42a.json.gz",
     "args": [
      {
       "f": 1
@@ -6266,7 +6266,7 @@
     "fn": "harmThrough",
     "n": 3,
     "step": 64,
-    "record": "staff/bda89af0f4ce8d9d.json.gz",
+    "record": "staff/cb4ddb274570e42a.json.gz",
     "args": [
      {
       "f": 1
@@ -6292,7 +6292,7 @@
     "fn": "harmThrough",
     "n": 13,
     "step": 142,
-    "record": "staff/1554867e397e7d04.json.gz",
+    "record": "staff/4805d245afb51e53.json.gz",
     "args": [
      {
       "f": 1
@@ -6318,7 +6318,7 @@
     "fn": "harmThrough",
     "n": 14,
     "step": 142,
-    "record": "staff/1554867e397e7d04.json.gz",
+    "record": "staff/4805d245afb51e53.json.gz",
     "args": [
      {
       "f": 1
@@ -6344,7 +6344,7 @@
     "fn": "strikeFouled",
     "n": 20,
     "step": 248,
-    "record": "staff/7cfd80a168bbc3c9.json.gz",
+    "record": "staff/c07867ab3c978182.json.gz",
     "args": [
      {
       "w": 0
@@ -6372,7 +6372,7 @@
     "fn": "strikeFouled",
     "n": 3,
     "step": 48,
-    "record": "sarhu60/85976290f7ed4638.json.gz",
+    "record": "sarhu60/cc44546fc328d2a5.json.gz",
     "args": [
      {
       "w": 0
@@ -6400,7 +6400,7 @@
     "fn": "waitsOut",
     "n": 0,
     "step": 135,
-    "record": "sarhu60/d9ea1df084a87a95.json.gz",
+    "record": "sarhu60/4bc1df5b94259706.json.gz",
     "args": [
      {
       "f": 31
@@ -6428,7 +6428,7 @@
     "fn": "heaviness",
     "n": 0,
     "step": 135,
-    "record": "sarhu60/5dcce9fbb65953de.json.gz",
+    "record": "sarhu60/fb954c53621c5e1f.json.gz",
     "args": [
      {
       "f": 23
@@ -6453,7 +6453,7 @@
     "fn": "chooseDefence",
     "n": 0,
     "step": 135,
-    "record": "sarhu60/29f897a510617399.json.gz",
+    "record": "sarhu60/7cd56c77d986b051.json.gz",
     "args": [
      {
       "f": 31
@@ -6487,7 +6487,7 @@
       ]
      ]
     },
-    "after": "015b1e9d09496760c3a03fdf73560fb2befc839636d4e0c6649580e00f00a77b",
+    "after": "9ec23f9e315682ccf5a39fbb2b0ebcb3cd78980d6dc1420410e3f954b45b938c",
     "inThink": true
    },
    {
@@ -6495,7 +6495,7 @@
     "fn": "guardWill",
     "n": 0,
     "step": 135,
-    "record": "sarhu60/1706464a37eb8c03.json.gz",
+    "record": "sarhu60/6fe33d35434cffea.json.gz",
     "args": [
      {
       "f": 31
@@ -6514,7 +6514,7 @@
     "fn": "harmThrough",
     "n": 0,
     "step": 135,
-    "record": "sarhu60/1706464a37eb8c03.json.gz",
+    "record": "sarhu60/6fe33d35434cffea.json.gz",
     "args": [
      {
       "f": 23
@@ -6540,7 +6540,7 @@
     "fn": "byReading",
     "n": 0,
     "step": 135,
-    "record": "sarhu60/56f73bf9e7a244d5.json.gz",
+    "record": "sarhu60/804c203ffda02ba3.json.gz",
     "args": [
      {
       "f": 31
@@ -6563,7 +6563,7 @@
     "fn": "timedParryAt",
     "n": 0,
     "step": 135,
-    "record": "sarhu60/40f58ab6cad9d78a.json.gz",
+    "record": "sarhu60/6d8d9945c72389ff.json.gz",
     "args": [
      {
       "w": 0
@@ -6583,7 +6583,7 @@
      107569586
     ],
     "result": null,
-    "after": "9b4a18ab3cdf6fe063a963ee75b0fed5e7bd92fe8fbf11d855c35c814f811801",
+    "after": "f9774c88bd716a84759cae3c7a273964537cfd7beaa056057eeab43bd08cd4f2",
     "inThink": true
    },
    {
@@ -6591,7 +6591,7 @@
     "fn": "harmThrough",
     "n": 12,
     "step": 239,
-    "record": "sarhu60/457d7101511959e1.json.gz",
+    "record": "sarhu60/1737f67d1f96bce7.json.gz",
     "args": [
      {
       "f": 55
@@ -6617,7 +6617,7 @@
     "fn": "chooseDefence",
     "n": 1,
     "step": 239,
-    "record": "sarhu60/8c69d37d33ffe70f.json.gz",
+    "record": "sarhu60/971bde867c8671c2.json.gz",
     "args": [
      {
       "f": 23
@@ -6651,7 +6651,7 @@
       ]
      ]
     },
-    "after": "52ddd0051c23053f6b7907dc95885b6c6cb7daaffa7caa6e9f8a5c8bb347d155",
+    "after": "14cc3d5081c28f6d080a948efa7ae22f39054974dc885084b11a48ce3d49cdca",
     "inThink": true
    },
    {
@@ -6659,7 +6659,7 @@
     "fn": "guardWill",
     "n": 1,
     "step": 239,
-    "record": "sarhu60/08ae1d20b91347f5.json.gz",
+    "record": "sarhu60/2bf58b19e0ebca83.json.gz",
     "args": [
      {
       "f": 23
@@ -6678,7 +6678,7 @@
     "fn": "harmThrough",
     "n": 15,
     "step": 289,
-    "record": "sarhu60/766c452dde07fc54.json.gz",
+    "record": "sarhu60/0ead035fd09b2f38.json.gz",
     "args": [
      {
       "f": 54
@@ -6704,7 +6704,7 @@
     "fn": "closerAtHand",
     "n": 5768,
     "step": 396,
-    "record": "sarhu60/87956ac4d1d0d3f9.json.gz",
+    "record": "sarhu60/c4a3e6ce033a426f.json.gz",
     "args": [
      {
       "w": 0
@@ -6721,7 +6721,7 @@
      3427351621
     ],
     "result": true,
-    "after": "c0ad56e8b48b449c0c3df56d911babfcc48bb72e2e96e43e49d19947d75a8da4",
+    "after": "07ab4713e37c14078bacac5a8132b1c49732b9763dfb8adc6f0d11775a50d98d",
     "inThink": true
    },
    {
@@ -6729,7 +6729,7 @@
     "fn": "chooseFocus",
     "n": 6076,
     "step": 422,
-    "record": "sarhu60/4ff6c260ac1afad5.json.gz",
+    "record": "sarhu60/416cbbbf2787c235.json.gz",
     "args": [
      {
       "w": 0
@@ -6745,7 +6745,7 @@
     "result": {
      "f": 38
     },
-    "after": "c5712f4476cd11f4b37e898d91bc9ac9cc5546e158c88e9b8f3698be1caa0d78",
+    "after": "4f45cf2df3752b14ff8dce060fed1000c8c7645e071d918bc76e3c9539f610dd",
     "inThink": true
    },
    {
@@ -6753,7 +6753,7 @@
     "fn": "timedParryAt",
     "n": 1,
     "step": 578,
-    "record": "sarhu60/2a77a1e98ff39a12.json.gz",
+    "record": "sarhu60/8764ae527136bf60.json.gz",
     "args": [
      {
       "w": 0
@@ -6773,7 +6773,7 @@
      1170011623
     ],
     "result": "10.023362170700848 40240bf6205e3f57",
-    "after": "1f3391ccb853e157ab2c2ecfb4da61346ec742278e9da131f707cf8e32785186",
+    "after": "563e83a99f866dd1c05981283b4ad705f94271a91fe12c588c31b8de7c475c65",
     "inThink": true
    },
    {
@@ -6781,7 +6781,7 @@
     "fn": "harmThrough",
     "n": 25,
     "step": 586,
-    "record": "sarhu60/0906b38d5720b4b6.json.gz",
+    "record": "sarhu60/233edd0353568bb9.json.gz",
     "args": [
      {
       "f": 3
@@ -6807,7 +6807,7 @@
     "fn": "harmThrough",
     "n": 26,
     "step": 586,
-    "record": "sarhu60/0906b38d5720b4b6.json.gz",
+    "record": "sarhu60/233edd0353568bb9.json.gz",
     "args": [
      {
       "f": 3
@@ -6833,7 +6833,7 @@
     "fn": "harmThrough",
     "n": 27,
     "step": 586,
-    "record": "sarhu60/0906b38d5720b4b6.json.gz",
+    "record": "sarhu60/233edd0353568bb9.json.gz",
     "args": [
      {
       "f": 3
@@ -6859,7 +6859,7 @@
     "fn": "harmThrough",
     "n": 28,
     "step": 586,
-    "record": "sarhu60/d837af02ebac67fb.json.gz",
+    "record": "sarhu60/f2fb07a8f55e0651.json.gz",
     "args": [
      {
       "f": 3
@@ -6885,7 +6885,7 @@
     "fn": "harmThrough",
     "n": 29,
     "step": 586,
-    "record": "sarhu60/d837af02ebac67fb.json.gz",
+    "record": "sarhu60/f2fb07a8f55e0651.json.gz",
     "args": [
      {
       "f": 3
@@ -6911,7 +6911,7 @@
     "fn": "harmThrough",
     "n": 35,
     "step": 593,
-    "record": "sarhu60/bd0438f9d9e1bab1.json.gz",
+    "record": "sarhu60/b7b5aec2c3833b41.json.gz",
     "args": [
      {
       "f": 53
@@ -6937,7 +6937,7 @@
     "fn": "harmThrough",
     "n": 38,
     "step": 596,
-    "record": "sarhu60/a04ef631e8d5c7b8.json.gz",
+    "record": "sarhu60/f65969a3010f6926.json.gz",
     "args": [
      {
       "f": 5
@@ -6963,7 +6963,7 @@
     "fn": "harmThrough",
     "n": 39,
     "step": 596,
-    "record": "sarhu60/a04ef631e8d5c7b8.json.gz",
+    "record": "sarhu60/f65969a3010f6926.json.gz",
     "args": [
      {
       "f": 5
@@ -6989,7 +6989,7 @@
     "fn": "harmThrough",
     "n": 40,
     "step": 596,
-    "record": "sarhu60/a04ef631e8d5c7b8.json.gz",
+    "record": "sarhu60/f65969a3010f6926.json.gz",
     "args": [
      {
       "f": 5
@@ -7015,7 +7015,7 @@
     "fn": "harmThrough",
     "n": 41,
     "step": 596,
-    "record": "sarhu60/a04ef631e8d5c7b8.json.gz",
+    "record": "sarhu60/f65969a3010f6926.json.gz",
     "args": [
      {
       "f": 5
@@ -7041,7 +7041,7 @@
     "fn": "harmThrough",
     "n": 42,
     "step": 596,
-    "record": "sarhu60/a04ef631e8d5c7b8.json.gz",
+    "record": "sarhu60/f65969a3010f6926.json.gz",
     "args": [
      {
       "f": 5
@@ -7065,7 +7065,7 @@
   ],
   "harmSweep": {
    "duel-sengoku": {
-    "record": "duel-sengoku/8cfd39febbbbb3b5.json.gz",
+    "record": "duel-sengoku/183a9a2cb4e53de2.json.gz",
     "rng": 3847378924,
     "rows": [
      "1 0 shomen head 0 0.08941176470588236 3fb6e3b07d4a16e4",
@@ -7171,7 +7171,7 @@
     ]
    },
    "duel-colosseum": {
-    "record": "duel-colosseum/841532fabe8a253c.json.gz",
+    "record": "duel-colosseum/4bf25a6913ea5370.json.gz",
     "rng": 2015813256,
     "rows": [
      "1 0 spearHigh head 0 0.24383423295801318 3fcf35f5cc1996b7",
@@ -7245,7 +7245,7 @@
     ]
    },
    "duel-field": {
-    "record": "duel-field/375a1c6972740d01.json.gz",
+    "record": "duel-field/05f18b3cec96b814.json.gz",
     "rng": 3847378924,
     "rows": [
      "1 0 shomen head 0 0.08941176470588236 3fb6e3b07d4a16e4",
@@ -7351,7 +7351,7 @@
     ]
    },
    "2v2": {
-    "record": "2v2/41704c1ad25472e5.json.gz",
+    "record": "2v2/322e39254708bf32.json.gz",
     "rng": 1568224732,
     "rows": [
      "1 0 spearThrust head 0 0.213684841025641 3fcb5a065ded9444",
@@ -7875,7 +7875,7 @@
     ]
    },
    "staff": {
-    "record": "staff/9631bfd815ec3e2d.json.gz",
+    "record": "staff/08302c30304ad9bf.json.gz",
     "rng": 3087660854,
     "rows": [
      "1 0 oberhau head 0 1 3ff0000000000000",

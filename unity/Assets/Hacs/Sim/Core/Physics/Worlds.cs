@@ -217,13 +217,14 @@ namespace Hacs.Sim.Physics
             // (`rules.noStandards`, level mode: no side raises a standard or forms up on a leader.)
             OrderedMap<string, Standard> standards = rules.NoStandards == true ? new OrderedMap<string, Standard>(true) : RaiseStandards(t, memo, options, fighters, sides, rng);
             // Each rider's horse under him (physics/mounted.js). The horses are made after the world below (CreateHorse reads its tables).
-            ConfigObject climate = HeatFns.ClimateOf(config, options.Climate ?? place);
+            // (`climate: climateOf(climate ?? place)`: WORLD.heat.climates' own object, physics.js:2457.)
+            Climate climate = HeatFns.ClimateOf(config, options.Climate ?? place);
             var world = new World(t)
             {
                 Time = 0, Fighters = fighters, Events = new List<SimEvent>(), Rng = rng, RandomFunction = JsFunction.Held, Over = false,
                 PendingImpulses = new List<Impulse>(), LastDt = 1.0 / 60, Arena = arena, Props = props, Debris = new List<Debris>(), Arrows = new List<Arrow>(),
                 Clashing = new OrderedSet<string>(), Rules = rules, Standards = standards, Horses = new List<Horse>(),
-                Climate = new Climate { Air = climate.Num("air") ?? double.NaN, Humidity = climate.Num("humidity") ?? double.NaN }, Place = place, Screened = 0,
+                Climate = climate, Place = place, Screened = 0,
             };
             world.Memo = memo;
             world.Engine = engine;

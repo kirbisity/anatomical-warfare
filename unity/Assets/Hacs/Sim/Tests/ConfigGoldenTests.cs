@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 using Hacs.Sim.Physics;
@@ -26,8 +27,66 @@ namespace Hacs.Sim.Tests
         {
             string[] keys = path.Split('.');
             ConfigObject node = Root(config, keys[0]);
-            for (int i = 1; i < keys.Length - (parentOf ? 1 : 0); i++) node = node.Obj(keys[i]);
+            for (int i = 1; i < keys.Length - (parentOf ? 1 : 0); i++) node = Child(node, keys[i]);
             return node;
+        }
+
+        // The object under a key: a ConfigObject, or a node of a census kind (gen-config KINDS, engine-review RULING-6: WORLD.heat.climates' Climate,
+        // WORLD.walk.stance's and WORLD.runMode.stance's Stance), which is not a ConfigObject (Obj gives null; ConfigObject.Held gives it) and is
+        // read through a KindView.
+        private static ConfigObject Child(ConfigObject node, string key)
+        {
+            ConfigObject child = node.Obj(key);
+            if (child != null) return child;
+            object held = node.Held(key);
+            return held == null || held is double[] ? null : new KindView(held);
+        }
+
+        // A census class's object as the JS object it is: its keys those of its fields that hold a value (a JS key is the field's [Js] key or its
+        // name, first letter small, as the snapshot codec binds it), in the census' order ([JsKeys]); a number field is its number.
+        private sealed class KindView : ConfigObject
+        {
+            private readonly object _held;
+            private readonly List<KeyValuePair<string, FieldInfo>> _fields = new List<KeyValuePair<string, FieldInfo>>();
+
+            public KindView(object held)
+            {
+                _held = held;
+                var byKey = new List<KeyValuePair<string, FieldInfo>>();
+                foreach (FieldInfo field in held.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance)) // js-for-of
+                {
+                    var js = (JsAttribute)field.GetCustomAttribute(typeof(JsAttribute), false);
+                    byKey.Add(new KeyValuePair<string, FieldInfo>(js != null && js.Key != null ? js.Key : char.ToLowerInvariant(field.Name[0]) + field.Name.Substring(1), field));
+                }
+                var order = (JsKeysAttribute)held.GetType().GetCustomAttribute(typeof(JsKeysAttribute), false);
+                Assert.That(order, Is.Not.Null, held.GetType().Name + " is a census class ([JsKeys])");
+                foreach (string key in order.Keys.Split(',')) // js-for-of
+                    foreach (KeyValuePair<string, FieldInfo> field in byKey) // js-for-of
+                        if (field.Key == key && field.Value.GetValue(held) != null) _fields.Add(field);
+            }
+
+            private FieldInfo Field(string key)
+            {
+                foreach (KeyValuePair<string, FieldInfo> field in _fields) if (field.Key == key) return field.Value; // js-for-of
+                return null;
+            }
+
+            public override string[] Keys()
+            {
+                var keys = new string[_fields.Count];
+                for (int i = 0; i < keys.Length; i++) keys[i] = _fields[i].Key;
+                return keys;
+            }
+
+            public override double? Num(string key) => Field(key)?.GetValue(_held) is double number ? number : (double?)null;
+
+            public override double[] Arr(string key) => Field(key)?.GetValue(_held) as double[];
+
+            public override string Str(string key) => Field(key)?.GetValue(_held) as string;
+
+            public override ConfigObject Obj(string key) => null;
+
+            public override void Scale(string[] path, int at, double k) => throw new NotSupportedException("a view reads only");
         }
 
         private static string Last(string path) => path.Substring(path.LastIndexOf('.') + 1);
@@ -39,7 +98,7 @@ namespace Hacs.Sim.Tests
             for (int i = 0; i < keys.Length; i++)
             {
                 string at = path + "." + keys[i];
-                ConfigObject child = node.Obj(keys[i]);
+                ConfigObject child = Child(node, keys[i]);
                 int kinds = (child != null ? 1 : 0) + (node.Num(keys[i]).HasValue ? 1 : 0) + (node.Arr(keys[i]) != null ? 1 : 0) + (node.Str(keys[i]) != null ? 1 : 0);
                 Assert.That(kinds, Is.EqualTo(1), at + " is exactly one kind of value");
                 if (child != null) Collect(child, at, into); else into.Add(at);
@@ -181,7 +240,7 @@ namespace Hacs.Sim.Tests
             ConfigObject node = Root(config, keys[0]);
             for (int i = 1; i < keys.Length - 1; i++)
             {
-                ConfigObject next = node.Obj(keys[i]);
+                ConfigObject next = Child(node, keys[i]);
                 if (next == null) return node.Arr(keys[i])[int.Parse(keys[i + 1])];
                 node = next;
             }

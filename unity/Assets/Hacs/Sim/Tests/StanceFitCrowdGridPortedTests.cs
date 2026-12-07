@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 using Hacs.Sim.Physics;
 using NUnit.Framework;
@@ -36,11 +37,12 @@ namespace Hacs.Sim.Tests
             Assert.That(share(old), Is.LessThan(0.7), "the old man's kick no higher than his belt: " + Js.ToFixed(share(old), 2));
             Assert.That(StanceFitFns.ArmHold(Fit, old, 0.9) < StanceFitFns.ArmHold(Fit, heavy, 0.9) && StanceFitFns.ArmHold(Fit, heavy, 0.9) < StanceFitFns.ArmHold(Fit, young, 0.9), Is.True);
             // const lunge = { ...STYLES.wuxia.stance, ...STYLES.wuxia.stance.lunge };
-            StyleStance wuxia = WeaponsFixture.M.Styles["wuxia"].Stance;
-            StyleStance lunge = wuxia.Copy();
-            if (wuxia.Lunge.Weight.HasValue) lunge.Weight = wuxia.Lunge.Weight;
-            if (wuxia.Lunge.Crouch.HasValue) lunge.Crouch = wuxia.Lunge.Crouch;
-            if (wuxia.Lunge.Lean.HasValue) lunge.Lean = wuxia.Lunge.Lean;
+            // (STYLES' stances and lunges are the census Stance and Lunge, engine-review RULING-6; a table lunge holds its three keys.)
+            Stance wuxia = WeaponsFixture.M.Styles["wuxia"].Stance;
+            Stance lunge = wuxia.Copy();
+            lunge.Weight = wuxia.Lunge.Weight;
+            lunge.Crouch = wuxia.Lunge.Crouch;
+            lunge.Lean = wuxia.Lunge.Lean;
             // assert.deepEqual(fitStance(lunge, young), lunge): the source hands back the stance itself where he holds it all.
             Assert.That(StanceFitFns.FitStance(Fit, lunge, young), Is.SameAs(lunge));
             Assert.That(StanceFitFns.FitStance(Fit, lunge, old).Crouch < lunge.Crouch && StanceFitFns.FitStance(Fit, lunge, old).Weight < lunge.Weight, Is.True);

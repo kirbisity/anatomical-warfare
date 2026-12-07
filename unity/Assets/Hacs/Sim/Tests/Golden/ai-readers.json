@@ -8,7 +8,7 @@
         "step": 310,
         "phase": "debris",
         "record": "c7-4b/2v2/step310/230-before-debris.json",
-        "sha": "1e00d2c4add3f96eb93309ab49fba56c42b7a1c45caf683af99ddc0b84f16d9c",
+        "sha": "8927403b5e4027aed39df00efaff23238af482610d76601bf5041d13004d3acf",
         "men": [
           {
             "id": 0,
@@ -765,7 +765,7 @@
         "step": 600,
         "phase": "debris",
         "record": "c7-4b/battle-sarhu60/step600/230-before-debris.json",
-        "sha": "563812ac2f3f13108bb80c692769b97c25917e67a70850844764c947a90ecbcc",
+        "sha": "469dfce6f3f535f637a2d84792389f5c30a33916bb463ae671bce35a1c7d83d0",
         "men": [
           {
             "id": 0,
@@ -15730,7 +15730,7 @@
         "step": 820,
         "phase": "lodged",
         "record": "c7-4b/scenario-wokou/step820/246-before-lodged.json",
-        "sha": "e011197af304b08cf264ba873d99ee108e7933feb39248c828b58ae5560c314d",
+        "sha": "227d66d6e003660fd7616c054973c585ead5d966e42e3e3f88829a070fd0bf80",
         "men": [
           {
             "id": 0,
@@ -30695,7 +30695,7 @@
         "step": 100,
         "phase": "arrows",
         "record": "c7-5c/archers/step100/232-before-arrows.json",
-        "sha": "19393154c52c3e7e8612f9e8c297690e7e406288c91a029328facb8cbabfc882",
+        "sha": "5d0f6f979487821f0d776ea3202bcfe8fc4cb45163f99ca8c9cce77516058b77",
         "men": [
           {
             "id": 0,
@@ -30998,7 +30998,7 @@
         "step": 100,
         "phase": "thrown",
         "record": "c7-5c/port/step100/236-before-thrown.json",
-        "sha": "5a57ef868d82ba8a300c381a91aa6ce93b4396336e0621b6ec8ea7313670da07",
+        "sha": "913a1ad56644809c7bca46986b530e674a45d158f543a3e614bc3b3cca6478df",
         "men": [
           {
             "id": 0,

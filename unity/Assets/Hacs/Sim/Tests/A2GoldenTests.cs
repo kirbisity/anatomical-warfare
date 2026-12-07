@@ -253,7 +253,7 @@ namespace Hacs.Sim.Tests
                 {
                     DataNode to = a[1]["o"];
                     if (to.Has("blade")) return WeaponIntentFns.BlendStance(StanceOf(a[0]), StanceOf(a[1]), Num(a, 2));
-                    var lunge = new StyleStanceLunge { Weight = Opt(to, "weight"), Crouch = Opt(to, "crouch"), Lean = Opt(to, "lean") };
+                    var lunge = new Lunge { Weight = Opt(to, "weight") ?? double.NaN, Crouch = Opt(to, "crouch") ?? double.NaN, Lean = Opt(to, "lean") ?? double.NaN };
                     return WeaponIntentFns.BlendStance(StanceOf(a[0]), lunge, Num(a, 2));
                 }
                 case "halfGripped":

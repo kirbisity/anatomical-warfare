@@ -24,7 +24,7 @@
     "fight": "duel",
     "fn": "bladeFor",
     "n": 0,
-    "record": "duel/002f38893c0078b8.json.gz",
+    "record": "duel/de670d1d5175bf48.json.gz",
     "args": [
      {
       "f": 0
@@ -47,7 +47,7 @@
     "fight": "duel",
     "fn": "aimPoint",
     "n": 0,
-    "record": "duel/002f38893c0078b8.json.gz",
+    "record": "duel/de670d1d5175bf48.json.gz",
     "args": [
      {
       "f": 1
@@ -71,7 +71,7 @@
     "fn": "opponentFor",
     "n": 0,
     "step": 1,
-    "record": "duel/cac8b7f5f70f3173.json.gz",
+    "record": "duel/fe2736f17f3eadb0.json.gz",
     "args": [
      {
       "w": 0
@@ -94,7 +94,7 @@
     "fn": "updatePickup",
     "n": 0,
     "step": 1,
-    "record": "duel/b34bdb46b19b02a7.json.gz",
+    "record": "duel/2f34e3b182851301.json.gz",
     "args": [
      {
       "w": 0
@@ -118,7 +118,7 @@
     "fn": "strokeOf",
     "n": 0,
     "step": 1,
-    "record": "duel/e49fa5943d33b5ae.json.gz",
+    "record": "duel/539b0f3accb7cece.json.gz",
     "args": [
      {
       "f": 0
@@ -139,7 +139,7 @@
     "fn": "heldBlades",
     "n": 0,
     "step": 1,
-    "record": "duel/027ef243b5dcfc37.json.gz",
+    "record": "duel/4ae29e8b4bd02ead.json.gz",
     "args": [
      {
       "f": 0
@@ -161,7 +161,7 @@
     "fn": "fistsOf",
     "n": 0,
     "step": 1,
-    "record": "duel/29d00178c3e9b5bb.json.gz",
+    "record": "duel/0e41278f368aa37e.json.gz",
     "args": [
      {
       "body": 0
@@ -181,7 +181,7 @@
     "fn": "protectionAt",
     "n": 0,
     "step": 38,
-    "record": "duel/a9159244be647a6f.json.gz",
+    "record": "duel/313d5bebdfb4544a.json.gz",
     "args": [
      {
       "gear": 1
@@ -271,7 +271,7 @@
     "fn": "protectionAt",
     "n": 1,
     "step": 38,
-    "record": "duel/a9159244be647a6f.json.gz",
+    "record": "duel/313d5bebdfb4544a.json.gz",
     "args": [
      {
       "gear": 1
@@ -357,7 +357,7 @@
     "fn": "aimPoint",
     "n": 168,
     "step": 38,
-    "record": "duel/7f3a5ca2b0bd1a03.json.gz",
+    "record": "duel/47fb18844f931a81.json.gz",
     "args": [
      {
       "f": 1
@@ -384,7 +384,7 @@
     "fn": "strokeOf",
     "n": 1446,
     "step": 39,
-    "record": "duel/3e51e015def873a4.json.gz",
+    "record": "duel/ecfd1e1b70c8d327.json.gz",
     "args": [
      {
       "f": 0
@@ -407,7 +407,7 @@
     "fn": "strainGrip",
     "n": 0,
     "step": 54,
-    "record": "duel/9b9f87ec832fc1f1.json.gz",
+    "record": "duel/203da4e12472e1e9.json.gz",
     "args": [
      {
       "w": 0
@@ -433,14 +433,14 @@
     "result": {
      "u": 0
     },
-    "after": "796633038d23b23e3d853923ef6a27e06b3484f1fa82d103699753f40fb4f297"
+    "after": "4a19d01ae2eafb579d801eefd3c78cef872ffd1f28c3b2ff958075271b3d7f1b"
    },
    {
     "fight": "duel",
     "fn": "strainGrip",
     "n": 1,
     "step": 54,
-    "record": "duel/796633038d23b23e.json.gz",
+    "record": "duel/4a19d01ae2eafb57.json.gz",
     "args": [
      {
       "w": 0
@@ -466,14 +466,14 @@
     "result": {
      "u": 0
     },
-    "after": "d0729451a3aef8de7f2d428198e8c2d8443614316d60a208570a40d8683cd771"
+    "after": "25a5c34796a37b4fb18dc162ad43f5674545d9a6a0a7cc929782457f0c85ff3d"
    },
    {
     "fight": "duel",
     "fn": "armourPieceAt",
     "n": 0,
     "step": 96,
-    "record": "duel/b04cf86bafc4fc06.json.gz",
+    "record": "duel/c5190888b7740188.json.gz",
     "args": [
      {
       "gear": 0
@@ -493,7 +493,7 @@
     "fn": "wornProtection",
     "n": 0,
     "step": 96,
-    "record": "duel/b04cf86bafc4fc06.json.gz",
+    "record": "duel/c5190888b7740188.json.gz",
     "args": [
      {
       "gear": 0
@@ -547,7 +547,7 @@
     "fn": "armourPieceAt",
     "n": 1,
     "step": 97,
-    "record": "duel/a66ec601d02f40cb.json.gz",
+    "record": "duel/3954603a1513eba9.json.gz",
     "args": [
      {
       "gear": 1
@@ -588,7 +588,7 @@
     "fn": "wornProtection",
     "n": 1,
     "step": 97,
-    "record": "duel/a66ec601d02f40cb.json.gz",
+    "record": "duel/3954603a1513eba9.json.gz",
     "args": [
      {
       "gear": 1
@@ -642,7 +642,7 @@
     "fn": "dropShield",
     "n": 0,
     "step": 745,
-    "record": "duel/db0d238a0b762cd4.json.gz",
+    "record": "duel/2a44380088c0f522.json.gz",
     "args": [
      {
       "w": 0
@@ -666,7 +666,7 @@
     "fn": "fitToHands",
     "n": 0,
     "step": 745,
-    "record": "duel/b2cb0668fdda3fc7.json.gz",
+    "record": "duel/33c16be98ffdec52.json.gz",
     "args": [
      {
       "w": 0
@@ -682,14 +682,14 @@
     "result": {
      "u": 0
     },
-    "after": "d85f5c0d94f39d630143f67d20dd720ef16ac3e325c3b719bc4b22cd2e81b854"
+    "after": "93c76727a23499125624a9ff0d37055c1c9c977443e6899580cda1faa2bdb015"
    },
    {
     "fight": "duel",
     "fn": "fitToHands",
     "n": 1,
     "step": 897,
-    "record": "duel/df27a3e35f69cdef.json.gz",
+    "record": "duel/ead23edb48d130d3.json.gz",
     "args": [
      {
       "w": 0
@@ -712,7 +712,7 @@
     "fn": "dropOffWeapon",
     "n": 0,
     "step": 1104,
-    "record": "duel/6b54cff52abb8a6c.json.gz",
+    "record": "duel/fb6e6962e786ebc2.json.gz",
     "args": [
      {
       "w": 0
@@ -736,7 +736,7 @@
     "fn": "dropWeapon",
     "n": 0,
     "step": 1104,
-    "record": "duel/2aedf971039943c9.json.gz",
+    "record": "duel/0263d662af4698e9.json.gz",
     "args": [
      {
       "w": 0
@@ -753,14 +753,14 @@
     "result": {
      "u": 0
     },
-    "after": "6b54cff52abb8a6c343f7a0f905e6080a6238cd178b0a6a627ff6500e28109a3"
+    "after": "fb6e6962e786ebc25ba89e2e83c3aeddecca851a78a62c93071e849392b380ae"
    },
    {
     "fight": "duel",
     "fn": "heldBlades",
     "n": 80331,
     "step": 1104,
-    "record": "duel/543dcc2a9a23f2f6.json.gz",
+    "record": "duel/22219baed03fc974.json.gz",
     "args": [
      {
       "f": 1
@@ -778,7 +778,7 @@
     "fn": "opponentFor",
     "n": 4455,
     "step": 1105,
-    "record": "duel/31561485bcd0e871.json.gz",
+    "record": "duel/40ae2728e6bf6092.json.gz",
     "args": [
      {
       "w": 0
@@ -798,7 +798,7 @@
     "fight": "ride-knight",
     "fn": "aimPoint",
     "n": 1,
-    "record": "ride-knight/e4091bfdef963ced.json.gz",
+    "record": "ride-knight/8912da019379e7a9.json.gz",
     "args": [
      {
       "f": 0
@@ -822,7 +822,7 @@
     "fn": "aimPoint",
     "n": 1380,
     "step": 197,
-    "record": "ride-knight/8be0f300721027d5.json.gz",
+    "record": "ride-knight/62fcd494fd1ee473.json.gz",
     "args": [
      {
       "f": 1
@@ -849,7 +849,7 @@
     "fn": "rearm",
     "n": 0,
     "step": 227,
-    "record": "ride-knight/2038fe2b4b3dd97a.json.gz",
+    "record": "ride-knight/196af270ee06c6c5.json.gz",
     "args": [
      {
       "w": 0
@@ -868,14 +868,14 @@
     "result": {
      "u": 0
     },
-    "after": "43c589b7c9295798512a325bfc9c23ea9f1d4ff85a95f75abc14a7329d2564fb"
+    "after": "2a9494478a902fd0ea743eadb0f4de892d0081cb35cda2f9cb40e230aba9be5e"
    },
    {
     "fight": "ride-knight",
     "fn": "dropWeapon",
     "n": 0,
     "step": 227,
-    "record": "ride-knight/b27eac9cf083807e.json.gz",
+    "record": "ride-knight/0b6232c194f1d0c9.json.gz",
     "args": [
      {
       "w": 0
@@ -897,14 +897,14 @@
     "result": {
      "u": 0
     },
-    "after": "43c589b7c9295798512a325bfc9c23ea9f1d4ff85a95f75abc14a7329d2564fb"
+    "after": "2a9494478a902fd0ea743eadb0f4de892d0081cb35cda2f9cb40e230aba9be5e"
    },
    {
     "fight": "ride-knight",
     "fn": "strainGrip",
     "n": 0,
     "step": 227,
-    "record": "ride-knight/c45112d7ea442611.json.gz",
+    "record": "ride-knight/1c375844a688c9b0.json.gz",
     "args": [
      {
       "w": 0
@@ -929,14 +929,14 @@
     "result": {
      "u": 0
     },
-    "after": "43c589b7c9295798512a325bfc9c23ea9f1d4ff85a95f75abc14a7329d2564fb"
+    "after": "2a9494478a902fd0ea743eadb0f4de892d0081cb35cda2f9cb40e230aba9be5e"
    },
    {
     "fight": "ride-knight",
     "fn": "shakenLoose",
     "n": 0,
     "step": 227,
-    "record": "ride-knight/0b922b83da48ecb8.json.gz",
+    "record": "ride-knight/3aaa51632f15dcbd.json.gz",
     "args": [
      {
       "w": 0
@@ -952,14 +952,14 @@
     "result": {
      "u": 0
     },
-    "after": "b9c64713ec85a7d486495fd4b1cac3649955b7ea8186245dd56b1248b2574871"
+    "after": "e857aba48d44f19046bbc3ce01e23e063bf1b673a6bf9e445cc41d4ae17ea782"
    },
    {
     "fight": "ride-knight",
     "fn": "afoot",
     "n": 0,
     "step": 227,
-    "record": "ride-knight/a37e8cb616c90aff.json.gz",
+    "record": "ride-knight/c507e0751b823ea1.json.gz",
     "args": [
      {
       "w": 0
@@ -975,14 +975,14 @@
     "result": {
      "u": 0
     },
-    "after": "7a52cde9520069a7154174613673190f30f3131100b32b02f773202b04aa1fcd"
+    "after": "ae4ba60c06563cbd9f5b9fcb237cecc70a223b2e98ecffda476f55baa91b0d26"
    },
    {
     "fight": "ride-knight",
     "fn": "opponentFor",
     "n": 911,
     "step": 228,
-    "record": "ride-knight/0abf5f4c6c4593c6.json.gz",
+    "record": "ride-knight/d95bd7d5b6b4822e.json.gz",
     "args": [
      {
       "w": 0
@@ -1005,7 +1005,7 @@
     "fn": "protectionAt",
     "n": 1,
     "step": 264,
-    "record": "ride-knight/1a4bf32f411f3533.json.gz",
+    "record": "ride-knight/160f2cfc791983b2.json.gz",
     "args": [
      {
       "gear": 0
@@ -1098,7 +1098,7 @@
     "fn": "protectionAt",
     "n": 2,
     "step": 264,
-    "record": "ride-knight/3b168e49fdee9bc5.json.gz",
+    "record": "ride-knight/75400d3cb1101b9c.json.gz",
     "args": [
      {
       "gear": 0
@@ -1191,7 +1191,7 @@
     "fn": "fitToHands",
     "n": 0,
     "step": 329,
-    "record": "ride-knight/cd294b3c761dd115.json.gz",
+    "record": "ride-knight/d8a822d57eb0a866.json.gz",
     "args": [
      {
       "w": 0
@@ -1214,7 +1214,7 @@
     "fn": "strainGrip",
     "n": 8,
     "step": 606,
-    "record": "ride-knight/4a73ad362b268c2b.json.gz",
+    "record": "ride-knight/aca99a8094c6d883.json.gz",
     "args": [
      {
       "w": 0
@@ -1239,14 +1239,14 @@
     "result": {
      "u": 0
     },
-    "after": "600a4bb26284be37a0c4bf4cf3b097e3e9c6f3510b1738e43f4bc3cfbf0f74a6"
+    "after": "c1f9f6e2431174a0d39d23da3992db5aaad6781525383533c4889fd46ff4aae9"
    },
    {
     "fight": "ride-knight",
     "fn": "wornProtection",
     "n": 1,
     "step": 620,
-    "record": "ride-knight/33e6873b085e070e.json.gz",
+    "record": "ride-knight/0e04f8de4b862974.json.gz",
     "args": [
      {
       "gear": 1
@@ -1300,7 +1300,7 @@
     "fn": "armourPieceAt",
     "n": 2,
     "step": 660,
-    "record": "ride-knight/6f3a28279925fd77.json.gz",
+    "record": "ride-knight/2cf9c1d74aca5378.json.gz",
     "args": [
      {
       "gear": 1
@@ -1341,7 +1341,7 @@
     "fn": "wornProtection",
     "n": 2,
     "step": 660,
-    "record": "ride-knight/6f3a28279925fd77.json.gz",
+    "record": "ride-knight/2cf9c1d74aca5378.json.gz",
     "args": [
      {
       "gear": 1
@@ -1395,7 +1395,7 @@
     "fn": "armourPieceAt",
     "n": 3,
     "step": 732,
-    "record": "ride-knight/a303347a9fba3ccf.json.gz",
+    "record": "ride-knight/2f34ef8446cae537.json.gz",
     "args": [
      {
       "gear": 0
@@ -1436,7 +1436,7 @@
     "fn": "rearm",
     "n": 1,
     "step": 888,
-    "record": "ride-knight/e60df9dc5da1fdaf.json.gz",
+    "record": "ride-knight/7ad924d14500fce8.json.gz",
     "args": [
      {
       "w": 0
@@ -1455,7 +1455,7 @@
     "result": {
      "u": 0
     },
-    "after": "4a1b6321c9ee12970a10dfe4e531f0d9d6147fcb0f46185bff02c2de3f6f86d2",
+    "after": "7b9fd802844c7b4b6fd43b935dcc4682a63511914a83b71dcecb1bce561cee99",
     "inThink": true
    },
    {
@@ -1463,7 +1463,7 @@
     "fn": "dropWeapon",
     "n": 1,
     "step": 888,
-    "record": "ride-knight/5d430de2f031df75.json.gz",
+    "record": "ride-knight/056b54f8d00740a1.json.gz",
     "args": [
      {
       "w": 0
@@ -1480,7 +1480,7 @@
     "result": {
      "u": 0
     },
-    "after": "4a1b6321c9ee12970a10dfe4e531f0d9d6147fcb0f46185bff02c2de3f6f86d2",
+    "after": "7b9fd802844c7b4b6fd43b935dcc4682a63511914a83b71dcecb1bce561cee99",
     "inThink": true
    },
    {
@@ -1488,7 +1488,7 @@
     "fn": "strokeOf",
     "n": 1,
     "step": 1,
-    "record": "mirror-ronin/7c7f92298f5d9606.json.gz",
+    "record": "mirror-ronin/5004172127d87fee.json.gz",
     "args": [
      {
       "f": 0
@@ -1509,7 +1509,7 @@
     "fn": "heldBlades",
     "n": 0,
     "step": 1,
-    "record": "mirror-ronin/cfff6c7ec182f7eb.json.gz",
+    "record": "mirror-ronin/b8c5521e2c6ee286.json.gz",
     "args": [
      {
       "f": 0
@@ -1534,7 +1534,7 @@
     "fn": "bladeFor",
     "n": 0,
     "step": 15,
-    "record": "mirror-ronin/270a53ab9d1f921a.json.gz",
+    "record": "mirror-ronin/4766dcf2ba31db51.json.gz",
     "args": [
      {
       "f": 0
@@ -1558,7 +1558,7 @@
     "fn": "bladeFor",
     "n": 3,
     "step": 15,
-    "record": "mirror-ronin/270a53ab9d1f921a.json.gz",
+    "record": "mirror-ronin/4766dcf2ba31db51.json.gz",
     "args": [
      {
       "f": 0
@@ -1582,7 +1582,7 @@
     "fn": "strokeOf",
     "n": 829,
     "step": 20,
-    "record": "mirror-ronin/da4de1746c7020e1.json.gz",
+    "record": "mirror-ronin/92bdf4ce8f842b59.json.gz",
     "args": [
      {
       "f": 0
@@ -1603,7 +1603,7 @@
     "fn": "strainGrip",
     "n": 1,
     "step": 27,
-    "record": "mirror-ronin/6068962c2ee01343.json.gz",
+    "record": "mirror-ronin/864cf041641b7ba2.json.gz",
     "args": [
      {
       "w": 0
@@ -1629,14 +1629,14 @@
     "result": {
      "u": 0
     },
-    "after": "096c12df8a09fe270b6c556523b5762ed09f0b738fa4de9dc9e036e723e8d20e"
+    "after": "cdfc48423678f65c1308653a8c927688b48434ebcef481ad19ed741a42cee0a3"
    },
    {
     "fight": "mirror-ronin",
     "fn": "strainGrip",
     "n": 20,
     "step": 133,
-    "record": "mirror-ronin/3d8e7dc06786795f.json.gz",
+    "record": "mirror-ronin/e8cf7c292c150844.json.gz",
     "args": [
      {
       "w": 0
@@ -1661,14 +1661,14 @@
     "result": {
      "u": 0
     },
-    "after": "175aec6363591d46e9230d0db51948af6435989a1025d67f9133d1a69dbd8d1e"
+    "after": "b5474e39542e3fb2f6ebac4a219e734581846a79be3372ae52c7b3c99bc9d1a3"
    },
    {
     "fight": "mirror-ronin",
     "fn": "dropOffWeapon",
     "n": 0,
     "step": 226,
-    "record": "mirror-ronin/ed8d2168e3d312ee.json.gz",
+    "record": "mirror-ronin/4397b0464759361c.json.gz",
     "args": [
      {
       "w": 0
@@ -1685,14 +1685,14 @@
     "result": {
      "u": 0
     },
-    "after": "c7a4cadafc06ec1f3646518ebb51e048ae25e1ca56e945a9b4d1ffcf792b9232"
+    "after": "970c41d84217fb70b1b5488f56c31d8ee36a29b12a0cacdcbc6a854d7c73b59a"
    },
    {
     "fight": "mirror-ronin",
     "fn": "fitToHands",
     "n": 0,
     "step": 226,
-    "record": "mirror-ronin/ed8d2168e3d312ee.json.gz",
+    "record": "mirror-ronin/4397b0464759361c.json.gz",
     "args": [
      {
       "w": 0
@@ -1708,14 +1708,14 @@
     "result": {
      "u": 0
     },
-    "after": "08dc827fcf39307ed08654f41c15fe342c40d8fb52bef440d9fda5e9abfb9075"
+    "after": "ed6836f26f15d891076626e073f56695068e69718b0cdd03e866c6d95b7adac6"
    },
    {
     "fight": "ride-tepoztopilli",
     "fn": "dropWeapon",
     "n": 0,
     "step": 210,
-    "record": "ride-tepoztopilli/212c4e13fb07b0ee.json.gz",
+    "record": "ride-tepoztopilli/90270d71e70c5327.json.gz",
     "args": [
      {
       "w": 0
@@ -1732,14 +1732,14 @@
     "result": {
      "u": 0
     },
-    "after": "514a25f03a580a17c3c22fb22b96d0019eac82ebefc7b5ceeaae179c58bdf581"
+    "after": "588278f18208d5ddb6628e62e6fd6cb483591d8e701728f3439bff30443a786d"
    },
    {
     "fight": "ride-tepoztopilli",
     "fn": "breakWeapon",
     "n": 0,
     "step": 210,
-    "record": "ride-tepoztopilli/fd0c261dc36cf696.json.gz",
+    "record": "ride-tepoztopilli/ba794c8aba1f9404.json.gz",
     "args": [
      {
       "w": 0
@@ -1761,14 +1761,14 @@
     "result": {
      "u": 0
     },
-    "after": "514a25f03a580a17c3c22fb22b96d0019eac82ebefc7b5ceeaae179c58bdf581"
+    "after": "588278f18208d5ddb6628e62e6fd6cb483591d8e701728f3439bff30443a786d"
    },
    {
     "fight": "ride-tepoztopilli",
     "fn": "updatePickup",
     "n": 1363,
     "step": 682,
-    "record": "ride-tepoztopilli/4080fe24a3919cac.json.gz",
+    "record": "ride-tepoztopilli/5c1c235244cb2eb8.json.gz",
     "args": [
      {
       "w": 0
@@ -1785,14 +1785,14 @@
     "result": {
      "u": 0
     },
-    "after": "69d432f365845054ce5dd8ae1d536910a33da9995a047f4349207d6a17cad55f"
+    "after": "9f07e1cf48d6d44280638b9c671e95205adda29e04fb821a2924c7e85acbc0a0"
    },
    {
     "fight": "ride-tepoztopilli",
     "fn": "fitToHands",
     "n": 0,
     "step": 709,
-    "record": "ride-tepoztopilli/d2d218e31aaecff5.json.gz",
+    "record": "ride-tepoztopilli/db1952d0eaa4f65f.json.gz",
     "args": [
      {
       "w": 0
@@ -1815,7 +1815,7 @@
     "fn": "updatePickup",
     "n": 1417,
     "step": 709,
-    "record": "ride-tepoztopilli/87d70993bbc0aa20.json.gz",
+    "record": "ride-tepoztopilli/3d2e3ae76a0e4fd4.json.gz",
     "args": [
      {
       "w": 0
@@ -1832,14 +1832,14 @@
     "result": {
      "u": 0
     },
-    "after": "196ae3e4feb75efec9181b9ba320dca4751afca6f16b0bfa1ab995fbe76b6840"
+    "after": "1381aa5f015b8bf1e3b249caaef475cae7acafa9cdb5a21e5f3e6275c9a350b5"
    },
    {
     "fight": "mirror-steppeShield",
     "fn": "alongPart",
     "n": 0,
     "step": 35,
-    "record": "mirror-steppeShield/692f73ded0ad6688.json.gz",
+    "record": "mirror-steppeShield/f777b7c644b09948.json.gz",
     "args": [
      {
       "f": 1
@@ -1863,7 +1863,7 @@
     "fn": "alongPart",
     "n": 4,
     "step": 141,
-    "record": "mirror-steppeShield/a77e276aa68bc789.json.gz",
+    "record": "mirror-steppeShield/d1427fcba3a07205.json.gz",
     "args": [
      {
       "f": 0
@@ -1887,7 +1887,7 @@
     "fn": "rearm",
     "n": 0,
     "step": 218,
-    "record": "mirror-steppeShield/58206225881aca9d.json.gz",
+    "record": "mirror-steppeShield/021354a2452377f8.json.gz",
     "args": [
      {
       "w": 0
@@ -1906,7 +1906,7 @@
     "result": {
      "u": 0
     },
-    "after": "103f87c6c4f2b024d8533056a677ba82a1fcf4f28e4a0c335bba4c1f57e75568",
+    "after": "9d17e79a77616ea390754325627d6f2fdb82a2552bfcc193ec127309faf37b71",
     "inThink": true
    },
    {
@@ -1914,7 +1914,7 @@
     "fn": "dropWeapon",
     "n": 0,
     "step": 218,
-    "record": "mirror-steppeShield/4dc9c02ab8c18139.json.gz",
+    "record": "mirror-steppeShield/5a9b24aaaf446632.json.gz",
     "args": [
      {
       "w": 0
@@ -1931,7 +1931,7 @@
     "result": {
      "u": 0
     },
-    "after": "103f87c6c4f2b024d8533056a677ba82a1fcf4f28e4a0c335bba4c1f57e75568",
+    "after": "9d17e79a77616ea390754325627d6f2fdb82a2552bfcc193ec127309faf37b71",
     "inThink": true
    },
    {
@@ -1939,7 +1939,7 @@
     "fn": "dropShield",
     "n": 0,
     "step": 37,
-    "record": "mirror-hoplomachus/b476bac8dc6a15d2.json.gz",
+    "record": "mirror-hoplomachus/eb8bb6cca3e0b5d8.json.gz",
     "args": [
      {
       "w": 0
@@ -1961,14 +1961,14 @@
     "result": {
      "u": 0
     },
-    "after": "60f6f16f4b1b31a4ab2fb37624748f7448e4dddd26210cda14caeb7f0aaccb6f"
+    "after": "0f284828643198def494e7ec4c712a03feabec7de98b75c1cfed7bbd883b7140"
    },
    {
     "fight": "preset-macuahuitl",
     "fn": "fitToHands",
     "n": 0,
     "step": 197,
-    "record": "preset-macuahuitl/43f98ab18a25b7c2.json.gz",
+    "record": "preset-macuahuitl/b58af839a32c6364.json.gz",
     "args": [
      {
       "w": 0
@@ -1991,7 +1991,7 @@
     "fn": "dropShield",
     "n": 0,
     "step": 525,
-    "record": "preset-macuahuitl/8739bdd0955da7ce.json.gz",
+    "record": "preset-macuahuitl/8e4bc96e41b58fcd.json.gz",
     "args": [
      {
       "w": 0
@@ -2008,14 +2008,14 @@
     "result": {
      "u": 0
     },
-    "after": "32ac62c08fb4abd02941fd5bed5ca011a39dff1fcf604921e2bbb2be34d9b82f"
+    "after": "43f3cc27c5aaa0d14907f3aed2038915e50224a82a962612bebbaedff4a81331"
    },
    {
     "fight": "mirror-retiarius",
     "fn": "rearm",
     "n": 0,
     "step": 209,
-    "record": "mirror-retiarius/379209a08021ed82.json.gz",
+    "record": "mirror-retiarius/e8d6806350e8e1ac.json.gz",
     "args": [
      {
       "w": 0
@@ -2034,14 +2034,14 @@
     "result": {
      "u": 0
     },
-    "after": "6195f587e623db940849991762493102de21e45484af765ec775b5c709cffb8a"
+    "after": "bf613f103ba2f14c5c67c549cfd4b10c46ccedfe3760f2f490e90a89a56541c0"
    },
    {
     "fight": "mirror-retiarius",
     "fn": "breakWeapon",
     "n": 0,
     "step": 209,
-    "record": "mirror-retiarius/5075b7ae8fd54be0.json.gz",
+    "record": "mirror-retiarius/e18070b283c75408.json.gz",
     "args": [
      {
       "w": 0
@@ -2067,14 +2067,14 @@
     "result": {
      "u": 0
     },
-    "after": "6195f587e623db940849991762493102de21e45484af765ec775b5c709cffb8a"
+    "after": "bf613f103ba2f14c5c67c549cfd4b10c46ccedfe3760f2f490e90a89a56541c0"
    },
    {
     "fight": "riders-knight-saladin",
     "fn": "rearm",
     "n": 0,
     "step": 201,
-    "record": "riders-knight-saladin/d08c1aa3b04cdcbb.json.gz",
+    "record": "riders-knight-saladin/8b5fb08b46334aa3.json.gz",
     "args": [
      {
       "w": 0
@@ -2093,14 +2093,14 @@
     "result": {
      "u": 0
     },
-    "after": "d00ea937fdcc497e65b9eb16672ae90b97a63a8a7a79f87fd9e4b9c3216538e7"
+    "after": "b09b3e1f30642f639fb1ef6770204bd42ea880d9735236cb6d7e5c5c3f1b43c8"
    },
    {
     "fight": "riders-knight-saladin",
     "fn": "rearm",
     "n": 1,
     "step": 206,
-    "record": "riders-knight-saladin/90f69fec92f24b9c.json.gz",
+    "record": "riders-knight-saladin/3550f16de29f44b8.json.gz",
     "args": [
      {
       "w": 0
@@ -2119,14 +2119,14 @@
     "result": {
      "u": 0
     },
-    "after": "8be8a60bea48f7f067e5c18df6fce1595c84f5f1e45a8000c4a6ee74c9797874"
+    "after": "e7b8cbc0f0afd577f6c605735a03c6640648e415d7cb9093b51c6416b50fc856"
    },
    {
     "fight": "riders-knight-saladin",
     "fn": "dropWeapon",
     "n": 1,
     "step": 206,
-    "record": "riders-knight-saladin/070d807cf47bc6db.json.gz",
+    "record": "riders-knight-saladin/d7af19a83b1a42ec.json.gz",
     "args": [
      {
       "w": 0
@@ -2143,14 +2143,14 @@
     "result": {
      "u": 0
     },
-    "after": "8be8a60bea48f7f067e5c18df6fce1595c84f5f1e45a8000c4a6ee74c9797874"
+    "after": "e7b8cbc0f0afd577f6c605735a03c6640648e415d7cb9093b51c6416b50fc856"
    },
    {
     "fight": "riders-knight-saladin",
     "fn": "shakenLoose",
     "n": 0,
     "step": 206,
-    "record": "riders-knight-saladin/af8766869accd526.json.gz",
+    "record": "riders-knight-saladin/fb30b69775ebb845.json.gz",
     "args": [
      {
       "w": 0
@@ -2166,14 +2166,14 @@
     "result": {
      "u": 0
     },
-    "after": "8be8a60bea48f7f067e5c18df6fce1595c84f5f1e45a8000c4a6ee74c9797874"
+    "after": "e7b8cbc0f0afd577f6c605735a03c6640648e415d7cb9093b51c6416b50fc856"
    },
    {
     "fight": "riders-knight-saladin",
     "fn": "afoot",
     "n": 0,
     "step": 206,
-    "record": "riders-knight-saladin/caa74dc1632a094d.json.gz",
+    "record": "riders-knight-saladin/e2478142f431a321.json.gz",
     "args": [
      {
       "w": 0
@@ -2196,7 +2196,7 @@
     "fn": "afoot",
     "n": 1,
     "step": 206,
-    "record": "riders-knight-saladin/394ff2bebfd940c1.json.gz",
+    "record": "riders-knight-saladin/79af52457d324616.json.gz",
     "args": [
      {
       "w": 0

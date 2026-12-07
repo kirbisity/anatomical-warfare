@@ -15,7 +15,7 @@ namespace Hacs.Sim.Tests
     /// </summary>
     public class RootsFeetPhaseTests
     {
-        private static readonly Tables T = Tables.Load(name => SimFiles.Read("Data", name));
+        private static readonly Tables T = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
         private static string ProbeDir => Path.Combine(SimFiles.Root, "Tests", "Probes~", "c7-3a");
         private static readonly string[] Phases = { "begin", "prelude", "aftermath", "props" };
 

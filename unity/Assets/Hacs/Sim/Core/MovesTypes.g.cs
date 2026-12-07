@@ -44,6 +44,68 @@ namespace Hacs.Sim
             foreach (var m in n.Members) r[m.Key] = m.Value.Text(); // js-for-of
             return r;
         }
+
+        /// <summary>STYLES.*.stance as the census Stance, the JS kind's one class (engine-review RULING-6): an unknown key throws, as does an object lacking blade, crouch, width, lean, guardHeight.</summary>
+        public static Stance ReadStance(DataNode n)
+        {
+            var r = new Stance();
+            r.JsKeysFrom(); // (its own keys, in the data's order: its key log, JsKeyLog.cs)
+            foreach (var m in n.Members) // js-for-of
+            {
+                DataNode v = m.Value;
+                switch (m.Key)
+                {
+                    case "blade": r.Blade = v.Number(); break;
+                    case "crouch": r.Crouch = v.Number(); break;
+                    case "width": r.Width = v.Number(); break;
+                    case "lean": r.Lean = v.Number(); break;
+                    case "guardHeight": r.GuardHeight = v.Number(); break;
+                    case "weight": r.Weight = v.Number(); break;
+                    case "guard": r.Guard = ReadGuard(v); break;
+                    case "lunge": r.Lunge = ReadLunge(v); break;
+                    default: throw new FormatException(v.Path + ": unknown key " + m.Key + " (rerun unity/Tools~/gen-moves.mjs)");
+                }
+                r.JsSet(m.Key);
+            }
+            if (!n.Has("blade") || !n.Has("crouch") || !n.Has("width") || !n.Has("lean") || !n.Has("guardHeight")) throw new FormatException(n.Path + ": a Stance of the tables holds blade, crouch, width, lean, guardHeight (numbers the census holds always)");
+            return r;
+        }
+
+        /// <summary>STYLES.*.stance.guard as the census Guard, the JS kind's one class (engine-review RULING-6): an unknown key throws.</summary>
+        public static Guard ReadGuard(DataNode n)
+        {
+            var r = new Guard();
+            foreach (var m in n.Members) // js-for-of
+            {
+                DataNode v = m.Value;
+                switch (m.Key)
+                {
+                    case "lead": r.Lead = Numbers(v); break;
+                    case "rear": r.Rear = Numbers(v); break;
+                    default: throw new FormatException(v.Path + ": unknown key " + m.Key + " (rerun unity/Tools~/gen-moves.mjs)");
+                }
+            }
+            return r;
+        }
+
+        /// <summary>STYLES.*.stance.lunge as the census Lunge, the JS kind's one class (engine-review RULING-6): an unknown key throws, as does an object lacking weight, crouch, lean.</summary>
+        public static Lunge ReadLunge(DataNode n)
+        {
+            var r = new Lunge();
+            foreach (var m in n.Members) // js-for-of
+            {
+                DataNode v = m.Value;
+                switch (m.Key)
+                {
+                    case "weight": r.Weight = v.Number(); break;
+                    case "crouch": r.Crouch = v.Number(); break;
+                    case "lean": r.Lean = v.Number(); break;
+                    default: throw new FormatException(v.Path + ": unknown key " + m.Key + " (rerun unity/Tools~/gen-moves.mjs)");
+                }
+            }
+            if (!n.Has("weight") || !n.Has("crouch") || !n.Has("lean")) throw new FormatException(n.Path + ": a Lunge of the tables holds weight, crouch, lean (numbers the census holds always)");
+            return r;
+        }
     }
 
     public sealed partial class MoveSpec
@@ -395,7 +457,7 @@ namespace Hacs.Sim
         [Js("art")] public string Art;
         [Js("label")] public string Label;
         [Js("cadence")] public StyleCadence Cadence;
-        [Js("stance")] public StyleStance Stance;
+        [Js("stance")] public Stance Stance;
         [Js("idle")] public StyleIdle Idle;
         [Js("attacks")] public OrderedMap<string, double> Attacks;
         [Js("combos")] public OrderedMap<string, double> Combos;
@@ -460,7 +522,7 @@ namespace Hacs.Sim
                     case "art": r.Art = v.Text(); break;
                     case "label": r.Label = v.Text(); break;
                     case "cadence": r.Cadence = StyleCadence.Read(v); break;
-                    case "stance": r.Stance = StyleStance.Read(v); break;
+                    case "stance": r.Stance = MovesRead.ReadStance(v); break;
                     case "idle": r.Idle = StyleIdle.Read(v); break;
                     case "attacks": r.Attacks = MovesRead.NumberMap(v); break;
                     case "combos": r.Combos = MovesRead.NumberMap(v); break;
@@ -550,95 +612,6 @@ namespace Hacs.Sim
 
         /// <summary>A shallow copy, as JS's <c>{ ...x }</c>: nested objects and arrays are shared.</summary>
         public StyleCadence Copy() => (StyleCadence)MemberwiseClone();
-    }
-
-    public sealed partial class StyleStance
-    {
-        [Js("blade")] public double? Blade;
-        [Js("crouch")] public double? Crouch;
-        [Js("width")] public double? Width;
-        [Js("lean")] public double? Lean;
-        [Js("guardHeight")] public double? GuardHeight;
-        [Js("weight")] public double? Weight;
-        [Js("guard")] public StyleStanceGuard Guard;
-        [Js("lunge")] public StyleStanceLunge Lunge;
-
-        public static StyleStance Read(DataNode n)
-        {
-            var r = new StyleStance();
-            foreach (var m in n.Members) // js-for-of
-            {
-                DataNode v = m.Value;
-                switch (m.Key)
-                {
-                    case "blade": r.Blade = v.Number(); break;
-                    case "crouch": r.Crouch = v.Number(); break;
-                    case "width": r.Width = v.Number(); break;
-                    case "lean": r.Lean = v.Number(); break;
-                    case "guardHeight": r.GuardHeight = v.Number(); break;
-                    case "weight": r.Weight = v.Number(); break;
-                    case "guard": r.Guard = StyleStanceGuard.Read(v); break;
-                    case "lunge": r.Lunge = StyleStanceLunge.Read(v); break;
-                    default: throw new FormatException(v.Path + ": unknown key " + m.Key + " (rerun unity/Tools~/gen-moves.mjs)");
-                }
-            }
-            return r;
-        }
-
-        /// <summary>A shallow copy, as JS's <c>{ ...x }</c>: nested objects and arrays are shared.</summary>
-        public StyleStance Copy() => (StyleStance)MemberwiseClone();
-    }
-
-    public sealed partial class StyleStanceGuard
-    {
-        [Js("lead")] public double[] Lead;
-        [Js("rear")] public double[] Rear;
-
-        public static StyleStanceGuard Read(DataNode n)
-        {
-            var r = new StyleStanceGuard();
-            foreach (var m in n.Members) // js-for-of
-            {
-                DataNode v = m.Value;
-                switch (m.Key)
-                {
-                    case "lead": r.Lead = MovesRead.Numbers(v); break;
-                    case "rear": r.Rear = MovesRead.Numbers(v); break;
-                    default: throw new FormatException(v.Path + ": unknown key " + m.Key + " (rerun unity/Tools~/gen-moves.mjs)");
-                }
-            }
-            return r;
-        }
-
-        /// <summary>A shallow copy, as JS's <c>{ ...x }</c>: nested objects and arrays are shared.</summary>
-        public StyleStanceGuard Copy() => (StyleStanceGuard)MemberwiseClone();
-    }
-
-    public sealed partial class StyleStanceLunge
-    {
-        [Js("weight")] public double? Weight;
-        [Js("crouch")] public double? Crouch;
-        [Js("lean")] public double? Lean;
-
-        public static StyleStanceLunge Read(DataNode n)
-        {
-            var r = new StyleStanceLunge();
-            foreach (var m in n.Members) // js-for-of
-            {
-                DataNode v = m.Value;
-                switch (m.Key)
-                {
-                    case "weight": r.Weight = v.Number(); break;
-                    case "crouch": r.Crouch = v.Number(); break;
-                    case "lean": r.Lean = v.Number(); break;
-                    default: throw new FormatException(v.Path + ": unknown key " + m.Key + " (rerun unity/Tools~/gen-moves.mjs)");
-                }
-            }
-            return r;
-        }
-
-        /// <summary>A shallow copy, as JS's <c>{ ...x }</c>: nested objects and arrays are shared.</summary>
-        public StyleStanceLunge Copy() => (StyleStanceLunge)MemberwiseClone();
     }
 
     public sealed partial class StyleIdle

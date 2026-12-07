@@ -18,6 +18,19 @@
 // keys its row by, so the rows JS shares are shared in a save as well. A loaded node is the node at its path, read by content (a C#
 // DataNode tree is never compared by reference).
 //
+// MODULES (E4b part 2): the engine's own (EngineModules: E2's seven, armourkinds, and a mount's robotdogs, horses and physics/mounted), then a
+// game's pack's, which the pack registers with the Tables at Load (Tables.Pack.cs ITablesPack: HACS's registers scenarios.js), walked in that
+// order as probe/identity.mjs TABLE_MODULES walks the JS; the engine names no module of the pack.
+//
+// A4 (E4b part 2, PARITY D34: every module of A4c's by-reference census, unity/Tools~/census-byref.json): the engine's own add moves.js
+// (MOVES, STYLES), physics/config.js (WORLD), finisher.js and physics/artillery.js (ARTILLERY); a module with no table on these Tables yet
+// has a NoTableYet as its holder, and its listed rows load unfit, reported. The walk by path reaches, besides table records, arrays and data
+// nodes, what those modules' C# tables are made of: a ConfigObject by its keys, an OrderedMap keyed by string as an object, and a plain class
+// (gen-moves' MoveSpec, the census' GunPieceSpec) by the key each public field binds in a snapshot ([Js] or the field's name, first letter
+// small). A listed row binds where the Tables' object fits the place and equals the row with its sharing; where it equals the row but the C#
+// table lacks the source's sharing (gen-moves reads each of MOVES from moves.json, where the JS's mirrored moves share their originals' mass
+// and zones), it loads unfit, reported, as a row of another class does; any other difference throws.
+//
 // FALLBACK, only for a record without the list (the source's own world.json, simsnapshot.js format, which has no room for one): a row is bound
 // where it is the table object key for key and value for value through every row below it, with the sharing the same, the first such in the
 // tables' order that no other row holds, and never a mutable record's (body inputs). That is a guess, wrong where a derived row equals a table
@@ -27,6 +40,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using Hacs.Sim.Foundation;
+using Hacs.Sim.Physics;
 
 namespace Hacs.Sim.Engine
 {
@@ -40,13 +54,138 @@ namespace Hacs.Sim.Engine
 
         public TableObjects(Tables tables) { _tables = tables; }
 
-        /// <summary>The modules probe/identity.mjs TABLE_MODULES walks, in its order: the source file and the Tables member holding its tables.</summary>
-        private object[] Modules() => new object[]
+        /// <summary>
+        /// The engine's own modules of probe/identity.mjs TABLE_MODULES, in its order: the source file and the Tables member holding its tables.
+        /// TABLE_MODULES lists them first, then the pack's (E4b part 2: Tables.PackModules, as the pack registered them).
+        /// </summary>
+        private object[] EngineModules() => new object[]
         {
             "weapons.js", _tables.Weapons, "loadout.js", _tables.Loadout, "outfits.js", _tables.Outfits, "body.js", _tables.Body,
             "pose.js", _tables.Pose, "outfitsets.js", _tables.OutfitSets, "peoples.js", _tables.Peoples,
             "armourkinds.js", _tables.LeafBody?.ArmorKinds == null ? null : new ArmourKindsModule(_tables.LeafBody.ArmorKinds.Node),
+            "robotdogs.js", _tables.RobotDogs, "horses.js", _tables.Horses, "physics/mounted.js", new MountedModule(_tables.HorseShape),
+            "moves.js", _tables.Moves == null ? null : new MovesModule(_tables.Moves),
+            "physics/config.js", _tables.Config == null ? null : new ConfigModule(_tables.Config),
+            "finisher.js", new NoTableYet(FinisherNotOnTables),
+            "physics/artillery.js", _tables.Artillery == null ? null : new ArtilleryModule(_tables.Artillery),
         };
+
+        /// <summary>
+        /// A4: finisher.js FINISHER (a punch's `finisher` is FINISHER.profile, census PunchFinisher) is the AI's table (AI/AiData.cs Finisher,
+        /// FinisherTables, C8a), which these Tables do not hold until AiData joins them (AiData.cs: a seam of the lead's).
+        /// </summary>
+        private const string FinisherNotOnTables = "FINISHER is AiData's FinisherTables (C8a), not on Tables until AiData joins them";
+
+        /// <summary>
+        /// A4: moves.js's exported tables the Tables hold (Moves.cs, gen-moves' classes), in the module's order: MOVES (Moves.All), DEFENCES,
+        /// STYLES, STRATEGIES. A world holds MOVES entries (punch.spec, seenPunch.spec ...) and STYLES' stances (intent.stance; A4f, engine-review
+        /// RULING-6: gen-moves reads them into the census Stance, so they bind by reference). Its other plain exports (STYLE_KEYS,
+        /// CUSTOM_STYLE_KEYS, POINT_ROOM, TAP_SIDES, TAP_MOVES) no world holds, and the C# keeps them in other shapes.
+        /// </summary>
+        private sealed class MovesModule
+        {
+            public readonly OrderedMap<string, MoveSpec> Moves;
+            public readonly OrderedMap<string, DefenceSpec> Defences;
+            public readonly OrderedMap<string, StyleSpec> Styles;
+            public readonly OrderedMap<string, StrategySpec> Strategies;
+
+            public MovesModule(Moves moves)
+            {
+                Moves = moves.All;
+                Defences = moves.Defences;
+                Styles = moves.Styles;
+                Strategies = moves.Strategies;
+            }
+        }
+
+        /// <summary>
+        /// A4: physics/config.js's exports, WORLD and SPACING (Config.World, Config.Spacing: ConfigObjects). A world holds WORLD.heat.climates'
+        /// (world.climate) and WORLD.walk.stance (intent.stance); A4f (engine-review RULING-6): gen-config reads those nodes into the census
+        /// classes the places declare (Climate, Stance: gen-config KINDS), reached by ConfigObject.Held, so they bind by reference.
+        /// </summary>
+        private sealed class ConfigModule
+        {
+            public readonly CfgWorld World;
+            public readonly CfgSpacing Spacing;
+
+            public ConfigModule(Config config)
+            {
+                World = config.World;
+                Spacing = config.Spacing;
+            }
+        }
+
+        /// <summary>A4: physics/artillery.js's one plain export, ARTILLERY (Tables.Artillery); a world holds its pieces (world.artillery.pieces[].spec).</summary>
+        private sealed class ArtilleryModule
+        {
+            public readonly ArtilleryTable Artillery;
+
+            public ArtilleryModule(ArtilleryTable artillery) { Artillery = artillery; }
+        }
+
+        /// <summary>A4: the files of the modules registered with no table yet (NoTableYet), in the walk's order.</summary>
+        internal List<string> NoTableYetFiles()
+        {
+            object[] modules = Modules();
+            var files = new List<string>();
+            for (int m = 0; m < modules.Length; m += 2) if (modules[m + 1] is NoTableYet) files.Add((string)modules[m]);
+            return files;
+        }
+
+        /// <summary>A4: why the rows a record lists at <paramref name="path"/> load unfit, where its module has no table yet (NoTableYet); else null.</summary>
+        public string NoTableYetFor(string path)
+        {
+            int colon = path.IndexOf(':');
+            if (colon <= 0) return null;
+            string file = path.Substring(0, colon);
+            object[] modules = Modules();
+            for (int m = 0; m < modules.Length; m += 2)
+                if ((string)modules[m] == file && modules[m + 1] is NoTableYet none) return none.Why;
+            return null;
+        }
+
+        private object[] _modules;
+
+        /// <summary>Every module the walk takes, in its order: the engine's own (EngineModules), then the pack's (file, holder, file, holder ...).</summary>
+        private object[] Modules()
+        {
+            if (_modules != null) return _modules;
+            object[] engine = EngineModules();
+            object[] pack = _tables.PackModules;
+            var all = new object[engine.Length + pack.Length];
+            Array.Copy(engine, all, engine.Length);
+            Array.Copy(pack, 0, all, engine.Length, pack.Length);
+            return _modules = all;
+        }
+
+        /// <summary>The files of every module the walk takes, in its order (the test that keeps it in step with identity.mjs TABLE_MODULES reads it).</summary>
+        internal List<string> ModuleFiles()
+        {
+            object[] modules = Modules();
+            var files = new List<string>(modules.Length / 2);
+            for (int m = 0; m < modules.Length; m += 2) files.Add((string)modules[m]);
+            return files;
+        }
+
+        /// <summary>Whether <paramref name="file"/> is one of the engine's own modules (a pack may not register it again).</summary>
+        internal static bool IsEngineModule(Tables tables, string file)
+        {
+            object[] engine = new TableObjects(tables).EngineModules();
+            for (int m = 0; m < engine.Length; m += 2) if ((string)engine[m] == file) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// E4b: physics/mounted.js's exported table the Tables hold, HORSE_SHAPE (Tables.HorseShape, a horse's `shape`: mounted.js:136
+        /// `breed.shape ?? HORSE_SHAPE`). Its other plain export, HORSE_HEALTH (:1640), no world holds; GAITS (:67) is not exported, so the walk
+        /// never meets it.
+        /// </summary>
+        private sealed class MountedModule
+        {
+            public readonly DogShape HorseShape;
+
+            public MountedModule(DogShape horseShape) { HorseShape = horseShape; }
+        }
 
         /// <summary>
         /// E4a: armourkinds.js's export the Tables hold, ARMOR_KINDS, as the data nodes of its JSON (Armour.ArmourKindTable). Its other
@@ -88,7 +227,11 @@ namespace Hacs.Sim.Engine
         {
             if (PathOf(node) == null) return node;
             string[] group = GroupOf(_ownPath[node]);
-            return group == null ? node : (DataNode)Resolve(group[0]);
+            if (group == null) return node;
+            // (A4: the group's first path can lie in a module the Tables hold as records, scenarios.js's SCENARIOS.subway.arena being
+            // props/arenasize.js SUBWAY_ARENA; the node taken is then the one at the first path that is a node.)
+            for (int g = 0; g < group.Length; g++) if (Resolve(group[g]) is DataNode first) return first;
+            return node;
         }
 
         /// <summary>A data node's own path in the C# tree (PathOf gives a shared one its group's first).</summary>
@@ -112,7 +255,7 @@ namespace Hacs.Sim.Engine
                 object[] modules = Modules();
                 for (int m = 0; m < modules.Length; m += 2)
                 {
-                    if ((string)modules[m] != file || modules[m + 1] == null) continue;
+                    if ((string)modules[m] != file || modules[m + 1] == null || modules[m + 1] is NoTableYet) continue;
                     FieldInfo field = modules[m + 1].GetType().GetField(FieldOfExport(path.Substring(colon + 1)), BindingFlags.Public | BindingFlags.Instance);
                     if (field != null) value = Unwrap(field.GetValue(modules[m + 1]));
                 }
@@ -120,13 +263,8 @@ namespace Hacs.Sim.Engine
             else if (cut > colon)
             {
                 object parent = Resolve(path.Substring(0, cut));
-                if (path[cut] == '.')
-                {
-                    string key = path.Substring(cut + 1);
-                    if (parent is TableRecord record && record.Has(key)) value = Unwrap(record.Get(key));
-                    else if (parent is DataNode node && node.IsObject && node.Has(key)) value = node[key];
-                }
-                else if ((parent is Array || parent is DataNode) && path[path.Length - 1] == ']')
+                if (parent != null && path[cut] == '.') value = Member(parent, path.Substring(cut + 1));
+                else if (parent != null && path[path.Length - 1] == ']')
                 {
                     string digits = path.Substring(cut + 1, path.Length - cut - 2);
                     int index = 0;
@@ -138,10 +276,11 @@ namespace Hacs.Sim.Engine
                     }
                     if (ok && parent is Array array && index < array.Length) value = Unwrap(array.GetValue(index));
                     else if (ok && parent is DataNode list && list.IsArray && index < list.Count) value = list[index];
+                    else if (ok && parent is IList items && !(parent is Array) && index < items.Count) value = Unwrap(items[index]);
                 }
             }
             // Only objects are table objects (a number or a string at a path is not a row; nor a data file's Set, which the JS walk passes by).
-            if (value != null && !(value is TableRecord) && !(value is Array) && !(value is DataNode n && (n.IsObject || n.IsArray))) value = null;
+            if (!IsObjectValue(value)) value = null;
             // E4a: a JS object at several paths of a data-node table, listed at one the C# tree has no node at (an export the data leaves out,
             // armourkinds.js MAIL): the node at the first of its other paths that resolves.
             string[] group = value == null ? GroupOf(path) : null;
@@ -161,7 +300,7 @@ namespace Hacs.Sim.Engine
                 for (int m = 0; m < modules.Length; m += 2)
                 {
                     object module = modules[m + 1];
-                    if (module == null) continue;
+                    if (module == null || module is NoTableYet) continue;
                     var fields = new List<FieldInfo>(module.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance));
                     Js.StableSort(fields, (a, b) => a.MetadataToken - b.MetadataToken);
                     for (int f = 0; f < fields.Count; f++)
@@ -190,7 +329,7 @@ namespace Hacs.Sim.Engine
                 else foreach (KeyValuePair<string, DataNode> member in node.Members) WalkPaths(member.Value, path + "." + member.Key); // js-for-of
                 return;
             }
-            if (!(value is TableRecord) && !(value is Array) || _pathOf.ContainsKey(value)) return;
+            if (!IsObjectValue(value) || _pathOf.ContainsKey(value)) return;
             _pathOf[value] = path;
             if (value is Array array)
             {
@@ -198,11 +337,107 @@ namespace Hacs.Sim.Engine
                 for (int i = 0; i < array.Length; i++) WalkPaths(array.GetValue(i), path + "[" + i + "]");
                 return;
             }
-            var record = (TableRecord)value;
-            for (int k = 0; k < record.Keys.Count; k++) WalkPaths(record.Get(record.Keys[k]), path + "." + record.Keys[k]);
+            if (value is TableRecord record)
+            {
+                for (int k = 0; k < record.Keys.Count; k++) WalkPaths(record.Get(record.Keys[k]), path + "." + record.Keys[k]);
+                return;
+            }
+            // A4: the shapes moves.js's, physics/config.js's and physics/artillery.js's C# tables are made of.
+            if (value is ConfigObject config)
+            {
+                string[] keys = config.Keys();
+                for (int k = 0; k < keys.Length; k++) WalkPaths(config.Held(keys[k]), path + "." + keys[k]);
+                return;
+            }
+            if (value is IList list)
+            {
+                for (int i = 0; i < list.Count; i++) WalkPaths(list[i], path + "[" + i + "]");
+                return;
+            }
+            if (IsStringMap(value.GetType()))
+            {
+                foreach (object entry in (IEnumerable)value) // js-for-of
+                {
+                    Type pair = entry.GetType();
+                    WalkPaths(pair.GetProperty("Value").GetValue(entry), path + "." + (string)pair.GetProperty("Key").GetValue(entry));
+                }
+                return;
+            }
+            if (value is IEnumerable) return;
+            List<KeyValuePair<string, FieldInfo>> fields = KeyFields(value.GetType());
+            for (int f = 0; f < fields.Count; f++) WalkPaths(fields[f].Value.GetValue(value), path + "." + fields[f].Key);
         }
 
         private static object Unwrap(object value) => value is JsValue any ? (any.Kind == JsKind.Object ? any.Object : null) : value;
+
+        /// <summary>
+        /// Whether <paramref name="value"/> can be a table object (a row: a JS object or array): not null, a string, a number or other value, a
+        /// function, a data file's leaf or Set, nor an OrderedSet (a JS Set, which the JS walk passes by: identity.mjs isPlain).
+        /// </summary>
+        private static bool IsObjectValue(object value)
+        {
+            if (value == null || value is string || value.GetType().IsValueType || value is JsFunction || value is Delegate || value is NoTableYet) return false;
+            if (value is DataNode node) return node.IsObject || node.IsArray;
+            Type type = value.GetType();
+            return !(type.IsGenericType && type.GetGenericTypeDefinition() == typeof(OrderedSet<>));
+        }
+
+        private static bool IsStringMap(Type type) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(OrderedMap<,>) && type.GetGenericArguments()[0] == typeof(string);
+
+        /// <summary>
+        /// A4: the object at <paramref name="key"/> of <paramref name="parent"/>: a table record's key, a data node's member, a ConfigObject's
+        /// object or array (Held: a node of a census kind too, A4f), an OrderedMap's entry (keyed by string: a JS object), or a plain class's
+        /// field that binds the key in a snapshot.
+        /// </summary>
+        private object Member(object parent, string key)
+        {
+            if (parent is TableRecord record) return record.Has(key) ? Unwrap(record.Get(key)) : null;
+            if (parent is DataNode node) return node.IsObject && node.Has(key) ? node[key] : null;
+            if (parent is ConfigObject config) return config.Held(key);
+            Type type = parent.GetType();
+            if (IsStringMap(type))
+            {
+                var args = new object[] { key, null };
+                return (bool)type.GetMethod("TryGetValue").Invoke(parent, args) ? Unwrap(args[1]) : null;
+            }
+            if (parent is IEnumerable) return null;
+            List<KeyValuePair<string, FieldInfo>> fields = KeyFields(type);
+            for (int f = 0; f < fields.Count; f++) if (fields[f].Key == key) return Unwrap(fields[f].Value.GetValue(parent));
+            return null;
+        }
+
+        private readonly OrderedMap<Type, List<KeyValuePair<string, FieldInfo>>> _keyFields = new OrderedMap<Type, List<KeyValuePair<string, FieldInfo>>>();
+
+        /// <summary>
+        /// A4: a plain class's fields by the JS key each binds in a snapshot (SnapshotCodec.Bind's rule: [Js]'s key, else the field's name with
+        /// its first letter small; [NotInSnapshot] left out), in the census' key order ([JsKeys]) and then the declaration order.
+        /// </summary>
+        private List<KeyValuePair<string, FieldInfo>> KeyFields(Type type)
+        {
+            if (_keyFields.TryGetValue(type, out List<KeyValuePair<string, FieldInfo>> known)) return known;
+            var fields = new List<FieldInfo>(type.GetFields(BindingFlags.Public | BindingFlags.Instance));
+            Js.StableSort(fields, (a, b) => a.MetadataToken - b.MetadataToken);
+            var byKey = new List<KeyValuePair<string, FieldInfo>>(fields.Count);
+            for (int i = 0; i < fields.Count; i++)
+            {
+                if (fields[i].IsDefined(typeof(NotInSnapshotAttribute), false)) continue;
+                var js = (JsAttribute)fields[i].GetCustomAttribute(typeof(JsAttribute), false);
+                byKey.Add(new KeyValuePair<string, FieldInfo>(js != null && js.Key != null ? js.Key : char.ToLowerInvariant(fields[i].Name[0]) + fields[i].Name.Substring(1), fields[i]));
+            }
+            var order = (JsKeysAttribute)type.GetCustomAttribute(typeof(JsKeysAttribute), false);
+            if (order != null)
+            {
+                string[] keys = order.Keys.Split(',');
+                var ordered = new List<KeyValuePair<string, FieldInfo>>(byKey.Count);
+                for (int k = 0; k < keys.Length; k++)
+                    for (int i = 0; i < byKey.Count; i++)
+                        if (byKey[i].Key == keys[k]) ordered.Add(byKey[i]);
+                for (int i = 0; i < byKey.Count; i++) if (!ordered.Contains(byKey[i])) ordered.Add(byKey[i]);
+                byKey = ordered;
+            }
+            _keyFields[type] = byKey;
+            return byKey;
+        }
 
         /// <summary>gen-tables-lib.mjs `camel`: PLUMB_ARQUEBUS -> PlumbArquebus.</summary>
         internal static string FieldOfExport(string export)
@@ -296,6 +531,14 @@ namespace Hacs.Sim.Engine
         public readonly OrderedMap<int, object> ObjectOf = new OrderedMap<int, object>();
         public readonly OrderedMap<object, int> RowOf = new OrderedMap<object, int>(new ReferenceComparer());
         public readonly List<int> Rows = new List<int>();
+
+        /// <summary>
+        /// A4: a comparison by content alone (the codec's SameContent): a row and an object equal key for key and value for value, the sharing
+        /// and what is loaded already set aside; Seen holds each pair met, so a cycle ends.
+        /// </summary>
+        public bool ContentOnly;
+
+        public readonly OrderedMap<object, OrderedSet<int>> Seen = new OrderedMap<object, OrderedSet<int>>(new ReferenceComparer());
 
         public void Add(int row, object table)
         {

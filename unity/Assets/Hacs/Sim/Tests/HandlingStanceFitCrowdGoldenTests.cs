@@ -294,15 +294,42 @@ namespace Hacs.Sim.Tests
 
         // ---- stancefit.js ----
 
-        private static StyleStance StanceOf(DataNode v)
+        /// <summary>
+        /// A stance of the golden as the census Stance, the one class of every stance (engine-review RULING-6): a core number the golden marks "u"
+        /// (the JS object lacks the key) is NaN, the codec's convention for an absent census double, and its own keys are its key log (so a key
+        /// held NaN, edge:nan's, is held: fitStance's `guardHeight ?? 0` keeps it NaN).
+        /// </summary>
+        private static Stance StanceOf(DataNode v)
         {
-            double? Opt(string key) => v[key].IsString && v[key].Text() == "u" ? (double?)null : SimFiles.Double(v[key]);
-            return new StyleStance
+            bool Held(string key) => !(v[key].IsString && v[key].Text() == "u");
+            double Number(string key) => Held(key) ? SimFiles.Double(v[key]) : double.NaN;
+            var stance = new Stance
             {
-                Blade = Opt("blade"), Crouch = Opt("crouch"), Width = Opt("width"), Lean = Opt("lean"), GuardHeight = Opt("guardHeight"), Weight = Opt("weight"),
-                Guard = v["hasGuard"].Bool() ? new StyleStanceGuard() : null,
-                Lunge = v["hasLunge"].Bool() ? new StyleStanceLunge() : null,
+                Blade = Number("blade"), Crouch = Number("crouch"), Width = Number("width"), Lean = Number("lean"), GuardHeight = Number("guardHeight"),
+                Weight = Held("weight") ? SimFiles.Double(v["weight"]) : (double?)null,
+                Guard = v["hasGuard"].Bool() ? new Guard() : null,
+                Lunge = v["hasLunge"].Bool() ? new Lunge() : null,
             };
+            var keys = new List<string>();
+            foreach (string key in new[] { "blade", "crouch", "width", "lean", "guardHeight", "weight" }) if (Held(key)) keys.Add(key); // js-for-of
+            if (stance.Guard != null) keys.Add("guard");
+            if (stance.Lunge != null) keys.Add("lunge");
+            stance.JsKeysFrom(keys.ToArray());
+            return stance;
+        }
+
+        /// <summary>A core number of a stance (a census double): "u" (the key absent) reads NaN, the codec's convention; else as Close.</summary>
+        private static void CloseOrAbsent(double actual, string token, string where, Tally tally)
+        {
+            if (token == "u") { Assert.That(double.IsNaN(actual), Is.True, where + ": " + Show(actual) + " vs u (absent: NaN)"); return; }
+            Close(actual, token, where, tally);
+        }
+
+        /// <summary>A core number of a stance (a census double): "u" (the key absent) reads NaN, the codec's convention; else as Exact.</summary>
+        private static void ExactOrAbsent(double actual, string token, string where)
+        {
+            if (token == "u") { Assert.That(double.IsNaN(actual), Is.True, where + ": " + Show(actual) + " vs u (absent: NaN)"); return; }
+            Exact(actual, token, where);
         }
 
         [Test]
@@ -373,7 +400,7 @@ namespace Hacs.Sim.Tests
                 if (!c.Has("fit")) continue;
                 foreach (var f in c["fit"].Members) // js-for-of
                 {
-                    StyleStance stance = StanceOf(stances[f.Key]);
+                    Stance stance = StanceOf(stances[f.Key]);
                     for (int si = 0; si < staminas.Count; si++)
                     {
                         string where = name + " fitStance(" + f.Key + ", stamina " + si + ")";
@@ -382,14 +409,14 @@ namespace Hacs.Sim.Tests
                         string expected = f.Value[si].Text();
                         if (expected.StartsWith("threw:", StringComparison.Ordinal)) { Assert.That(() => StanceFitFns.FitStance(t, stance, body, stamina), Throws.Exception, where); continue; }
                         string[] e = Tok(expected);
-                        StyleStance r = StanceFitFns.FitStance(t, stance, body, stamina);
+                        Stance r = StanceFitFns.FitStance(t, stance, body, stamina);
                         Assert.That(Flag(ReferenceEquals(r, stance)), Is.EqualTo(e[0]), where + ": returns the stance itself");
-                        Close(r.Crouch, e[1], where + ".crouch", tally);
+                        CloseOrAbsent(r.Crouch, e[1], where + ".crouch", tally);
                         Close(r.Weight, e[2], where + ".weight", tally);
-                        Exact(r.GuardHeight, e[3], where + ".guardHeight");
+                        ExactOrAbsent(r.GuardHeight, e[3], where + ".guardHeight");
                         Assert.That(Flag(ReferenceEquals(r.Guard, stance.Guard)), Is.EqualTo(e[4]), where + ": guard shared");
                         Assert.That(Flag(ReferenceEquals(r.Lunge, stance.Lunge)), Is.EqualTo(e[5]), where + ": lunge shared");
-                        // (The keys of a copy are not representable on a StyleStance: crouch, weight and guardHeight are all it can add; checked above by value.)
+                        // (The keys of a copy, e[6]: crouch, weight and guardHeight are all it can add; checked above by value.)
                         fits++;
                     }
                 }

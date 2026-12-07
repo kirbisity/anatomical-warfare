@@ -25,6 +25,13 @@ namespace Hacs.Sim.Physics
 
         public abstract ConfigObject Obj(string key);
 
+        /// <summary>
+        /// The object or array under <paramref name="key"/>, or null: a ConfigObject, an array of numbers, or (engine-review RULING-6) a node
+        /// read into the census class of its JS kind (WORLD.heat.climates' Climate, WORLD.walk.stance's Stance: gen-config KINDS), which Obj
+        /// does not give (it is not a ConfigObject). The generated class of a parent of such nodes overrides it to give them too.
+        /// </summary>
+        public virtual object Held(string key) => (object)Obj(key) ?? Arr(key);
+
         /// <summary>Multiplies the number at <c>path[at..]</c> of this node in place (an array element is <c>key.index</c>); throws ArgumentException if the path is not a number.</summary>
         public abstract void Scale(string[] path, int at, double k);
 

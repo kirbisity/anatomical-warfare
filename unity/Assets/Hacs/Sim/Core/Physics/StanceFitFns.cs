@@ -10,6 +10,7 @@
 // as the JS does. (physics.js:7830 also replaces body.inputs on a helmet knock-off; training is unchanged by it.)
 // The seams are implemented by explicit interface implementation on the engine's BodyModel (its generated MassKg, Reach, Joints ... are double? and Inputs/
 // Segments/Lengths are objects, so the members of IStanceBody and IHandlingBody cannot share their names): `double IStanceBody.MassKg => MassKg ?? NaN`, etc.
+using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
@@ -96,10 +97,10 @@ namespace Hacs.Sim.Physics
 
         /// <summary>
         /// A style's stance as this body holds it: the crouch beyond the free knee-bend, and the weight's lean onto one foot, scaled by what his legs
-        /// and joints hold at this stamina. The stance itself where he holds all of it (identity), else a copy (`{ ...stance }`) with `crouch`, `weight`
-        /// and `guardHeight` changed (the copy's key order is not representable: `guardHeight` is added last where the stance lacked it).
+        /// and joints hold at this stamina. The stance itself where he holds all of it (identity: a style's table object, engine-review RULING-6),
+        /// else a copy (`{ ...stance }`, Stance.Copy) with `crouch`, `weight` and `guardHeight` changed.
         /// </summary>
-        public static StyleStance FitStance(StanceFitTable t, StyleStance stance, IStanceBody body, double stamina = 1)
+        public static Stance FitStance(StanceFitTable t, Stance stance, IStanceBody body, double stamina = 1)
         {
             if (stance == null) return stance;
             double hold = StanceAbility(t, body).Legs * FreshShare(t, stamina);
@@ -108,11 +109,31 @@ namespace Hacs.Sim.Physics
             double arms = ArmHold(t, body, 0, stamina);
             if (hold >= 1 && arms >= 1) return stance;
             double free = t.Legs.Free;
-            StyleStance fitted = stance.Copy();
-            if (stance.Crouch.HasValue && stance.Crouch.Value > free) fitted.Crouch = free + (stance.Crouch.Value - free) * Js.Min(1, hold);
-            if (Truthy(stance.Weight)) fitted.Weight = stance.Weight.Value * Js.Min(1, hold);
-            fitted.GuardHeight = Js.Coalesce(stance.GuardHeight, 0) - t.GuardDrop * (1 - arms);
+            Stance fitted = stance.Copy();
+            // (`stance.crouch > free`: an absent crouch, NaN, is not.)
+            if (stance.Crouch > free)
+            {
+                fitted.Crouch = free + (stance.Crouch - free) * Js.Min(1, hold);
+                fitted.JsSet("crouch");
+            }
+            if (Truthy(stance.Weight))
+            {
+                fitted.Weight = stance.Weight.Value * Js.Min(1, hold);
+                fitted.JsSet("weight");
+            }
+            fitted.GuardHeight = (Holds(stance, "guardHeight", stance.GuardHeight) ? stance.GuardHeight : 0) - t.GuardDrop * (1 - arms);
+            fitted.JsSet("guardHeight");
             return fitted;
+        }
+
+        /// <summary>
+        /// `stance[key] ?? ...` for a core number (a census `double`, never null): whether the stance holds the key. By its key log where it has
+        /// one (a key held NaN is held: `NaN ?? 0` is NaN); else by the number, an absent census double being NaN (engine-review RULING-6 R6.3).
+        /// </summary>
+        private static bool Holds(Stance stance, string key, double value)
+        {
+            JsKeyLog log = ((IJsKeyLogged)stance).KeyLog;
+            return log != null ? log.Has(key) : !double.IsNaN(value);
         }
 
         /// <summary>

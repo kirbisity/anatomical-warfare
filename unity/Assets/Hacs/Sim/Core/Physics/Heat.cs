@@ -16,15 +16,18 @@ namespace Hacs.Sim.Physics
         /// <summary>Saturation vapour pressure of water (kPa) at `celsius` (Magnus formula).</summary>
         private static double Saturation(double celsius) => 0.6108 * JsMath.Exp((17.27 * celsius) / (celsius + 237.3));
 
-        /// <summary>climateOf(place): the air of a place (WORLD.heat.climates, the table's own object), temperate where the place is not named.</summary>
-        public static ConfigObject ClimateOf(Config config, string place)
+        /// <summary>
+        /// climateOf(place): the air of a place (WORLD.heat.climates), the table's own object (a census Climate: gen-config KINDS, engine-review
+        /// RULING-6), temperate where the place is not named.
+        /// </summary>
+        public static Climate ClimateOf(Config config, string place)
         {
             CfgWorldHeatClimates climates = config.World.Heat.Climates;
-            return climates.Obj(place) ?? climates.Temperate;
+            return (Climate)climates.Held(place) ?? climates.Temperate;
         }
 
         /// <summary>evaporationShare(climate): how readily sweat evaporates in this air, as a share of temperate air's.</summary>
-        public static double EvaporationShare(Config config, ConfigObject climate) => EvaporationShare(config, N(climate.Num("air")), N(climate.Num("humidity")));
+        public static double EvaporationShare(Config config, Climate climate) => EvaporationShare(config, climate.Air, climate.Humidity);
 
         /// <summary>evaporationShare for an air given by its two numbers (the world's `climate`, or a table's).</summary>
         public static double EvaporationShare(Config config, double air, double humidity)
