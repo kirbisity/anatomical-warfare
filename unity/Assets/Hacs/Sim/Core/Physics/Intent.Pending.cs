@@ -15,41 +15,16 @@ namespace Hacs.Sim.Physics
     {
         // ---- (1) placeholders (D20) ---------------------------------------------------------------------------------------------------------
 
-        /// <summary>physics.js:1506 blendStance(from, to, share): two stances blended, `share` of `to` (A2).</summary>
+        /// <summary>
+        /// physics.js:1506 blendStance(from, to, share): two stances blended, `share` of `to` (A2). Left throwing by A8b-1 on the engine
+        /// director's ruling 6: the stances become one class in lane A4f, which swaps this and the lunge's and the slump's (Intent.cs
+        /// LungeStance, Intent.Poses.cs SlumpStance) with no StanceOf / StyleStance conversion.
+        /// </summary>
         private static Stance BlendStance(World world, Stance from, Stance to, double share) => throw new NotPortedException("physics.js:1506 blendStance (A2)");
 
-        /// <summary>physics.js:577 fitToSaddle(world, fighter) (A2).</summary>
-        private static void FitToSaddle(World world, Fighter fighter) => throw new NotPortedException("physics.js:577 fitToSaddle (A2)");
-
-        /// <summary>physics.js:1296 coverArms(world, fighter, intent) (A2).</summary>
-        private static void CoverArms(World world, Fighter fighter, Intent intent) => throw new NotPortedException("physics.js:1296 coverArms (A2)");
-
-        /// <summary>physics.js:1535 weaponIntent(world, fighter, intent) (A2).</summary>
-        private static void WeaponIntent(World world, Fighter fighter, Intent intent) => throw new NotPortedException("physics.js:1535 weaponIntent (A2)");
-
-        /// <summary>physics.js:1847 pairedGun(world, fighter, intent, dt) (A2).</summary>
-        private static void PairedGun(World world, Fighter fighter, Intent intent, double dt) => throw new NotPortedException("physics.js:1847 pairedGun (A2)");
-
-        /// <summary>physics.js:1447 runHand(fighter, kind, side): the hand's place in the run's arm swing (A2).</summary>
-        private static double[] RunHand(World world, Fighter fighter, string kind, string side) => throw new NotPortedException("physics.js:1447 runHand (A2)");
-
-        /// <summary>physics.js:2828 opponentFor(world, fighter) (TA7).</summary>
-        private static Fighter OpponentFor(World world, Fighter fighter) => throw new NotPortedException("physics.js:2828 opponentFor (TA7)");
-
-        /// <summary>physics.js:2856 aimPoint(target, zone, spec = null) (TA7).</summary>
-        private static double[] AimPoint(Fighter target, string zone, MoveSpec spec = null) => throw new NotPortedException("physics.js:2856 aimPoint (TA7)");
-
-        /// <summary>physics.js:2911 couchedNear(world, fighter, punch) (A2).</summary>
-        private static bool CouchedNear(World world, Fighter fighter, Punch punch) => throw new NotPortedException("physics.js:2911 couchedNear (A2)");
-
-        /// <summary>physics.js:2931 inRiderArc(fighter, at, hand) (A2).</summary>
-        private static bool InRiderArc(Fighter fighter, double[] at, string hand) => throw new NotPortedException("physics.js:2931 inRiderArc (A2)");
-
-        /// <summary>physics.js:669 releaseWeapon(world, fighter, reason, push, weapon = fighter.weapon) (A2).</summary>
-        private static void ReleaseWeapon(World world, Fighter fighter, string reason, double[] push) => throw new NotPortedException("physics.js:669 releaseWeapon (A2)");
-
-        /// <summary>polegrip.js offHandSide(weapon) on a held Weapon: PoleGrip.OffHandSide takes an IPoleWeapon, which Weapon does not implement (C7.1's seam).</summary>
-        private static double OffHandSide(Weapon weapon) => throw new NotPortedException("physics/polegrip.js offHandSide on a Weapon (IPoleWeapon, C7.1)");
+        // (fitToSaddle, coverArms, weaponIntent, pairedGun, runHand, couchedNear, inRiderArc and releaseWeapon are A2c's ports (WeaponIntentFns,
+        // Hands, RiderReach), opponentFor and aimPoint TA7's (Arms), offHandSide PoleGrip's over the Weapon as IPoleWeapon: each call site calls
+        // its port since A8b-1.)
 
         /// <summary>audio/log.js soundEvent(world, type, ...) (audio; only under world.ear).</summary>
         private static void SoundEvent(World world, string type) => throw new NotPortedException("audio/log.js:30 soundEvent '" + type + "' (audio)");
@@ -60,12 +35,15 @@ namespace Hacs.Sim.Physics
         // ---- (2) adapters ----------------------------------------------------------------------------------------------------------------
 
         /// <summary>overdraft.js:35 drawStamina(fighter, amount), on a Fighter.</summary>
-        internal static void DrawStamina(World world, Fighter fighter, double amount) => Overdraft.DrawStamina(world.Tables.Config, new StaminaOf(fighter), amount);
+        internal static void DrawStamina(World world, Fighter fighter, double amount) => Overdraft.DrawStamina(world.Tables.Config, fighter, amount);
 
         /// <summary>overdraft.js:12 overdraws(fighter), on a Fighter.</summary>
-        internal static bool Overdraws(Fighter fighter) => fighter.Player == true || fighter.Overdraw == true;
+        internal static bool Overdraws(Fighter fighter) => Overdraft.Overdraws(fighter);
 
-        /// <summary>A Fighter as IOverdraftFighter: drawStamina reads player, overdraw, stamina and faintGrace and writes stamina and faintDue (true only).</summary>
+        /// <summary>
+        /// A Fighter as IOverdraftFighter, the adapter of before A8b-1: the Fighter is one himself now (Engine/Fighter.Overdraft.cs) and every
+        /// caller in this lane's files passes the man. Its last user is Contacts.Pending.cs:63 (takeWind; A8b-2's file): it goes with that line.
+        /// </summary>
         internal sealed class StaminaOf : IOverdraftFighter
         {
             private readonly Fighter _fighter;
@@ -148,7 +126,7 @@ namespace Hacs.Sim.Physics
             public double[] GuardRear => _stance.Guard?.Rear;
         }
 
-        /// <summary>physics.js:452 bladeFor(fighter, spec) (C7.1's): C7.2's verbatim copy, SolverPending.BladeFor, until I1.</summary>
-        internal static Weapon BladeFor(Fighter fighter, MoveSpec spec) => SolverPending.BladeFor(fighter, spec);
+        /// <summary>physics.js:452 bladeFor(fighter, spec): TA7's Arms.BladeFor (since A8b-1), under the name the punches call it by.</summary>
+        internal static Weapon BladeFor(Fighter fighter, MoveSpec spec) => Arms.BladeFor(fighter, spec);
     }
 }

@@ -115,7 +115,7 @@ namespace Hacs.Sim.Engine
                 case StepPhase.Prelude: Prelude(world, dt); return;
                 case StepPhase.ChooseDetail: ChooseDetail(world); return;
                 case StepPhase.PhysicalMen: PhysicalMen(world, dt); return;
-                case StepPhase.Substeps: Substeps(world, probe); return;
+                case StepPhase.Substeps: Substeps(world, dt, probe); return;
                 case StepPhase.Proxies: Proxies(world, dt); return;
                 case StepPhase.HorseTimers: HorseTimers(world, dt); return;
                 case StepPhase.Aftermath: Aftermath(world); return;
@@ -180,11 +180,15 @@ namespace Hacs.Sim.Engine
         /// :5124-5125 `for (let substep = 0; substep &lt; WORLD.substeps; substep += 1) { const time = world.time + substep * h; ... }`: each
         /// substep's phases (RunSubstep). `h` is stepWorld's local (:5120, `dt / WORLD.substeps`), kept by PhysicalMen in Engine.Physics.H so the
         /// loop runs alone from a probe's world; unset (no PhysicalMen ran on this world) there is no h, and that is thrown, never guessed.
+        /// The kept h must be this phase's own `dt / WORLD.substeps` to the bit: an h left by another step, or the loop run alone with another
+        /// dt, is thrown too (REVIEW-5 F2), never used.
         /// </summary>
-        static void Substeps(World world, IPhaseProbe probe)
+        static void Substeps(World world, double dt, IPhaseProbe probe)
         {
             double h = world.Engine.Physics.H ?? throw new System.InvalidOperationException("stepWorld's h (physics.js:5120) unset before the substeps: PhysicalMen has not run on this world");
             double substeps = world.Tables.Config.World.Substeps;
+            if (System.BitConverter.DoubleToInt64Bits(h) != System.BitConverter.DoubleToInt64Bits(dt / substeps))
+                throw new System.InvalidOperationException("stepWorld's h (physics.js:5120) is not this step's dt / WORLD.substeps: kept " + Foundation.Js.NumberToString(h) + ", dt " + Foundation.Js.NumberToString(dt) + " (a stale h, or the substeps run alone with another dt)");
             for (int substep = 0; substep < substeps; substep += 1)
             {
                 double time = world.Time + substep * h;

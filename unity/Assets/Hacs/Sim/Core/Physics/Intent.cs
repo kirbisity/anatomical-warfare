@@ -196,7 +196,7 @@ namespace Hacs.Sim.Physics
             // An old back stoops (aging.js).
             intent.Lean += fighter.Body.Stoop ?? 0;
             // A sword one hand can wield in one from the saddle, the other on the reins; in both again on foot (fitToSaddle).
-            FitToSaddle(world, fighter);
+            Hands.FitToSaddle(world, fighter);
             // On horseback his trunk rides the horse's gait (physics/mounted.js).
             if (fighter.Mount != null)
             {
@@ -256,9 +256,9 @@ namespace Hacs.Sim.Physics
             }
             else if (fighter.Punch != null) StrokeIntent(world, fighter, intent, style, walking, runPose, dt);
             ApplyDefence(world, fighter, intent, dt);
-            CoverArms(world, fighter, intent);
-            WeaponIntent(world, fighter, intent);
-            PairedGun(world, fighter, intent, dt);
+            WeaponIntentFns.CoverArms(world, fighter, intent);
+            WeaponIntentFns.WeaponIntent(world, fighter, intent);
+            WeaponIntentFns.PairedGun(world, fighter, intent, dt);
             WeaveHead(world, fighter, intent, dt);
             StatesPose(world, fighter, intent, runPose, dt);
             fighter.Intent = intent;
@@ -284,7 +284,7 @@ namespace Hacs.Sim.Physics
             double H = N(fighter.Body.HeightM);
             Punch punch = fighter.Punch;
             // A heavy weapon is slow to raise and slow to bring back; the blow between is the muscles'.
-            Weapon blade = punch.Spec.Path == "blade" ? BladeFor(fighter, punch.Spec) : null;
+            Weapon blade = punch.Spec.Path == "blade" ? Arms.BladeFor(fighter, punch.Spec) : null;
             double heavy = blade != null && blade.Held ? Js.Max(1, JsMath.Sqrt(N(blade.Spec.Mass) / w.Weapons.HeavyFrom)) : 1;
             // The stroke at the pace his arms give the weapon; a bow drawn as fast as he can pull it (handling.js).
             Weapon held = punch.Spec.Path == "blade" ? (blade != null && blade.Held ? blade : null) : fighter.Weapon != null && fighter.Weapon.Held ? fighter.Weapon : null;
@@ -301,19 +301,19 @@ namespace Hacs.Sim.Physics
             punch.Age += dt;
             // From the saddle the lancer keeps his point on the man all the way in.
             if (punch.Spec.Couched != null && punch.Driven == true && fighter.Mount != null && punch.Target.HasValue && punch.At == null)
-                punch.Aim = Fighters.ToLocal(fighter, V3.Add(AimPoint(world.Fighters[(int)punch.Target.Value], punch.Zone), punch.Miss ?? new double[] { 0, 0, 0 }));
+                punch.Aim = Fighters.ToLocal(fighter, V3.Add(Arms.AimPoint(t, world.Memo, world.Fighters[(int)punch.Target.Value], punch.Zone), punch.Miss ?? new double[] { 0, 0, 0 }));
             // A stroke held on its man once it is on him (a move's `holds`): laid again each step on where he is now.
             if (punch.Spec.Holds == true && punch.Landed && punch.Target.HasValue && punch.At == null && world.Fighters[(int)punch.Target.Value].State != FighterStates.Out)
-                punch.Aim = Fighters.ToLocal(fighter, V3.Add(AimPoint(world.Fighters[(int)punch.Target.Value], punch.Zone), punch.Miss ?? new double[] { 0, 0, 0 }));
+                punch.Aim = Fighters.ToLocal(fighter, V3.Add(Arms.AimPoint(t, world.Memo, world.Fighters[(int)punch.Target.Value], punch.Zone), punch.Miss ?? new double[] { 0, 0, 0 }));
             if (punch.Spec.Couched != null && punch.Driven != true && punch.T >= N(punch.Spec.Windup))
             {
                 // Couched, the point is carried in (the run brings it) and driven only once it is near him.
-                if (CouchedNear(world, fighter, punch) || punch.Age >= N(punch.Spec.Windup) + punch.Spec.Couched.Carry) punch.Driven = true;
+                if (RiderReach.CouchedNear(world, fighter, punch) || punch.Age >= N(punch.Spec.Windup) + punch.Spec.Couched.Carry) punch.Driven = true;
                 else
                 {
                     punch.T = N(punch.Spec.Windup);
                     Fighter target = punch.Target.HasValue ? world.Fighters[(int)punch.Target.Value] : null;
-                    if (target != null && punch.At == null) punch.Aim = Fighters.ToLocal(fighter, V3.Add(AimPoint(target, punch.Zone), punch.Miss ?? new double[] { 0, 0, 0 }));
+                    if (target != null && punch.At == null) punch.Aim = Fighters.ToLocal(fighter, V3.Add(Arms.AimPoint(t, world.Memo, target, punch.Zone), punch.Miss ?? new double[] { 0, 0, 0 }));
                 }
             }
             // The other blade's half of a two-bladed move keeps the same time, `withDelay` behind.
@@ -376,10 +376,10 @@ namespace Hacs.Sim.Physics
             Fighter measured = JsValueRead.Truthy(spec.Range) && punch.T < windup && punch.Target.HasValue && punch.At == null ? world.Fighters[(int)punch.Target.Value] : null;
             if (measured != null && measured.State == FighterStates.Up)
             {
-                double[] mark = V3.Add(AimPoint(measured, punch.Zone, spec), punch.Miss);
+                double[] mark = V3.Add(Arms.AimPoint(t, world.Memo, measured, punch.Zone, spec), punch.Miss);
                 double square = JsMath.Atan2(-(measured.X[P.Pelvis * 3 + 2] - fighter.Root[1]), measured.X[P.Pelvis * 3] - fighter.Root[0]);
                 punch.Aim = Yaw.Rotate(new[] { mark[0] - fighter.Root[0], mark[1] - (fighter.Lift ?? 0), mark[2] - fighter.Root[1] }, -square);
-                punch.RangeOff = Arts.RangeOff(world, spec, punch.Aim, fighter.Body, BladeFor(fighter, spec).Spec);
+                punch.RangeOff = Arts.RangeOff(world, spec, punch.Aim, fighter.Body, Arms.BladeFor(fighter, spec).Spec);
             }
             // (A kick no higher than his hips let it, chambered as his style kicks: stancefit.js kickCeiling, STYLES `kick`.)
             KickForm form = kicking ? new KickForm { Ceiling = StanceFitFns.KickCeiling(StanceFit(world), fighter.Body), KneeCeiling = StanceFitFns.KickCeiling(StanceFit(world), fighter.Body, fighter.Body.Lengths.Thigh), Chamber = style.Kick?.Chamber ?? 0 } : null;

@@ -13,7 +13,8 @@ namespace Hacs.Sim.Physics
 {
     internal static class SolverPending
     {
-        // ---- (2) copies: physics.js Frames (:2799-2809) and Arms (:452-468), C7.1 ----
+        // ---- (2) physics.js Frames (:2799-2809) and Arms (:452-468): C7.1's ports since A8b-1 (TA7's Arms.BladeFor and Arms.StrokeOf; the
+        // verbatim copies are gone). The forwarders stay for the callers in the wounds' files (Wounds.*.cs), until FOLD. ----
 
         /// <summary>physics.js:2801 point(array, index): a fresh [x, y, z] (C7.1's Fighters.Point since I1a round 2).</summary>
         internal static double[] Point(double[] array, int index) => Fighters.Point(array, index);
@@ -27,27 +28,13 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>physics.js:452 bladeFor(fighter, spec): the off hand's blade for a blade move of that hand, else the weapon.</summary>
-        internal static Weapon BladeFor(Fighter fighter, MoveSpec spec)
-        {
-            Weapon off = fighter.OffWeapon;
-            return off != null && off.Held && spec?.Path == "blade" && FirstLetterIs(spec.Limb, off.Main) ? off : fighter.Weapon;
-        }
-
-        // `spec.limb[0] === off.main`: the limb's first letter (undefined for an empty string) against the hand's side.
-        private static bool FirstLetterIs(string limb, string side) => limb.Length > 0 && side != null && side.Length == 1 && limb[0] == side[0];
+        internal static Weapon BladeFor(Fighter fighter, MoveSpec spec) => Arms.BladeFor(fighter, spec);
 
         /// <summary>
         /// physics.js:462 strokeOf(fighter, weapon): the strike in flight if it is that blade's, or the second blade's half of a
         /// two-bladed move (`punch.with`, which the census never saw: read through PunchWith), else null.
         /// </summary>
-        internal static Punch StrokeOf(Fighter fighter, Weapon weapon)
-        {
-            Punch punch = fighter.Punch;
-            if (punch == null || punch.Spec.Path != "blade" || weapon == null || !weapon.Held) return null;
-            if (BladeFor(fighter, punch.Spec) == weapon) return punch;
-            Punch second = PunchWith(punch);
-            return second != null && BladeFor(fighter, second.Spec) == weapon ? second : null;
-        }
+        internal static Punch StrokeOf(Fighter fighter, Weapon weapon) => Arms.StrokeOf(fighter, weapon);
 
         // ---- (3) typed accessors (needs/c7-2.md; E4a typed their fields, but `punch.with`'s kind) ----
 
@@ -63,17 +50,6 @@ namespace Hacs.Sim.Physics
                 case JsKind.String: return value.Text.Length > 0;
                 default: return true;
             }
-        }
-
-        /// <summary>
-        /// `punch.with` (physics.js:3045 a second stroke `{ type, spec, zone, t, ... }`): E4a's census types it as a class of its own (With),
-        /// not the Punch strokeOf returns (the source's one kind of stroke). Undefined is no second stroke; one held throws until the two are
-        /// one type.
-        /// </summary>
-        internal static Punch PunchWith(Punch punch)
-        {
-            if (punch.With == null) return null;
-            throw new NotPortedException("census: punch.with is a With, not a Punch (physics.js:466 strokeOf's second stroke: one kind, two classes)");
         }
 
         /// <summary>`fighter.diveRoll` (physics/diveroll.js:563): truthy while he rolls.</summary>
@@ -103,9 +79,10 @@ namespace Hacs.Sim.Physics
         // ---- (1) placeholders ----
 
         // physics.js (C7.1: making, Arms, Frames)
-        internal static double? ProtectionOf(GearTraits gear, string capsuleKey, string kind) => throw new NotPortedException("physics.js:969 protectionAt (C7.1)");
-        internal static void DropWeapon(World world, Fighter fighter, string reason) => throw new NotPortedException("physics.js:519 dropWeapon (C7.1)");
-        internal static void FitToHands(World world, Fighter fighter) => throw new NotPortedException("physics.js:618 fitToHands (C7.1)");
+        /// <summary>`protectionAt(gear, capsuleKey)[kind]` (physics.js:969; TA7's Arms.ProtectionAt since A8b-1): null where the guard has no such number.</summary>
+        internal static double? ProtectionOf(Tables t, GearTraits gear, string capsuleKey, string kind) => Arms.ProtectionAt(t, gear, capsuleKey).Number(kind);
+        internal static void DropWeapon(World world, Fighter fighter, string reason) => Arms.DropWeapon(world, fighter, reason);
+        internal static void FitToHands(World world, Fighter fighter) => Arms.FitToHands(world, fighter);
 
         // physics.js (C7.3b: intent; IntentFns since A8a)
         /// <summary>physics.js:3861 onKnees: `fighter.kneel`, a key the census never saw, is read as absent there (D19, IntentStandInTests).</summary>
@@ -142,19 +119,15 @@ namespace Hacs.Sim.Physics
         internal static double LooseFloorUnder(Arena arena, double x, double z) =>
             throw new NotPortedException("physics.js:7615 floorUnder on fieldworks: looseFloor(worksOf(arena)) needs the world's memo, which floorUnder's Config-only callers lack (I1)");
 
-        // physics/polegrip.js (ported: PoleGrip; its IPoleFighter/IPoleWeapon seams are C7.1's)
-        internal static void StepPoleGrip(Fighter fighter, Weapon weapon, Punch stroke, double h) => throw new NotPortedException("physics/polegrip.js:103 stepPoleGrip (C7.1 seams; STYLES: E4)");
-        internal static double SlidingHandAlong(Weapon weapon, double reached, double shortest, double clear) => throw new NotPortedException("physics/polegrip.js:129 slidingHandAlong (C7.1 seam)");
+        // (physics/polegrip.js stepPoleGrip and slidingHandAlong: WeaponPose calls PoleGrip itself since A8b-1, the Weapon an IPoleWeapon.)
         /// <summary>`STYLES[fighter.style]?.stance?.lean` (physics.js:7288): read by key (C7.1's Arms.StyleOf, Tables.Moves.Styles; no identity asked).</summary>
         internal static double? StyleStanceLean(Tables t, Fighter fighter) => Arms.StyleOf(t, fighter.Style)?.Stance?.Lean;
 
         // (pose.js twoBoneIK and lockedHead (C6b.3: Pose) are called directly since I1a pass b.)
 
-        // maiming.js (ported: Maiming; its IMaimFighter seam is C7.1's)
-        internal static void OpenArtery(World world, Fighter fighter, string level) => throw new NotPortedException("maiming.js:117 openArtery (C7.1 seam)");
-        internal static double ShockOf(Tables t, Fighter fighter, string level, bool broken) => throw new NotPortedException("maiming.js:148 shockOf (C7.1 seam)");
-        internal static void FeelShock(Tables t, Fighter fighter, double amount, double time) => throw new NotPortedException("maiming.js:154 feelShock (C7.1 seam)");
-        internal static double PlayerStun(Tables t, Fighter fighter, double amount) => throw new NotPortedException("maiming.js:166 playerStun (C7.1 seam)");
+        // maiming.js (Maiming; the Fighter is its IMaimFighter since A8b-1): shockOf stays here for the wounds' caller (Wounds.Cuts.cs), until FOLD;
+        // openArtery, feelShock and playerStun are called by the solver itself.
+        internal static double ShockOf(Tables t, Fighter fighter, string level, bool broken) => Hacs.Sim.Body.Maiming.ShockOf(t, fighter, level, broken);
 
         // audio/log.js (under world.ear only: no slice)
         internal static void SoundDown(World world, Fighter fighter, string type, int index, double speed) => throw new NotPortedException("audio/log.js:225 soundDown");

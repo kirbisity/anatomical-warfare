@@ -38,7 +38,7 @@ namespace Hacs.Sim.Physics
             Tables t = world.Tables;
             CfgWorld W = t.Config.World;
             // (A staff's hands slide along it and either end strikes: physics/polegrip.js.)
-            if (weapon.Spec.Slides == true || weapon.GripBase != null || weapon.BraceLead != null || weapon.ChokeLead != null) SolverPending.StepPoleGrip(fighter, weapon, SolverPending.StrokeOf(fighter, weapon), h);
+            if (weapon.Spec.Slides == true || weapon.GripBase != null || weapon.BraceLead != null || weapon.ChokeLead != null) PoleGrip.StepPoleGrip(world.Memo.PoleSpecs, fighter, weapon, Arms.StrokeOf(fighter, weapon), Arms.StyleOf(t, fighter.Style), h);
             WeaponSpec spec = weapon.Spec;
             if (spec.Turret != null && fighter.Mount != null)
             {
@@ -109,14 +109,14 @@ namespace Hacs.Sim.Physics
             {
                 // The off hand on the handle, shared by the hands' inverse masses; on a polearm the shaft slides through the front hand.
                 // (A move with the off hand up on the ricasso keeps it there while it lasts: weapons.js offHandAlong.)
-                Punch stroke = SolverPending.StrokeOf(fighter, weapon);
+                Punch stroke = Arms.StrokeOf(fighter, weapon);
                 double? along = Weapons.OffHandAlong(spec, weapon.Half == true, stroke?.Spec);
                 if (spec.LeadAhead == true)
                 {
                     double reached = V3.Dot(V3.Sub(SolverPending.Point(fighter.X, off), SolverPending.Point(fighter.X, main)), dir);
                     // (A staff is all shaft, both ends free: the front hand on whichever side of the other it is, short of either end.)
                     along = weapon.GripBase != null
-                        ? SolverPending.SlidingHandAlong(weapon, reached, N(spec.Spacing) * W.Grip.Shortest, W.Grip.HeadClear)
+                        ? PoleGrip.SlidingHandAlong(weapon, reached, N(spec.Spacing) * W.Grip.Shortest, W.Grip.HeadClear)
                         : Js.Min(N(spec.StrikeFrom) - W.Grip.HeadClear, Js.Max(N(spec.Spacing) * W.Grip.Shortest, reached));
                 }
                 double[] handle = V3.Add(SolverPending.Point(fighter.X, main), V3.Scale(dir, N(along)));

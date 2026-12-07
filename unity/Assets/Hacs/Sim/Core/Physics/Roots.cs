@@ -72,12 +72,12 @@ namespace Hacs.Sim.Physics
         {
             Config config = world.Tables.Config;
             CfgWorld w = config.World;
-            Fighter opponent = RootsFeetPlaceholders.OpponentFor(world, fighter);
+            Fighter opponent = Arms.OpponentFor(world, fighter);
             if (fighter.Mount != null)
             {
                 // In the saddle: the horse carries him (seatRider); he turns his shoulders to his man or his mark.
                 double[] faced = fighter.FaceAt != null && world.Time < fighter.FaceAt.Until ? fighter.FaceAt.At : null;
-                Mounted.RiderFacing(world, fighter, fighter.Punch?.At ?? faced ?? (opponent != null ? RootsFeetPlaceholders.AimPoint(opponent, "body") : null), dt);
+                Mounted.RiderFacing(world, fighter, fighter.Punch?.At ?? faced ?? (opponent != null ? Arms.AimPoint(world.Tables, world.Memo, opponent, "body") : null), dt);
                 return;
             }
             if (fighter.State != FighterStates.Up)

@@ -305,7 +305,7 @@ namespace Hacs.Sim.Physics
             double scale = landing != null ? landing.Body : 1;
             if (name == "head")
             {
-                double deltaV = through * spec.Head * scale * (1 - Js.Coalesce(SolverPending.ProtectionOf(gear, "head", "blunt"), 0));
+                double deltaV = through * spec.Head * scale * (1 - Js.Coalesce(SolverPending.ProtectionOf(world.Tables, gear, "head", "blunt"), 0));
                 if (deltaV < 0.5) return;
                 // Credit for what the floor does goes to whoever put him there.
                 var impact = new SimEvent
@@ -319,7 +319,7 @@ namespace Hacs.Sim.Physics
             }
             string part = ImpactPart(name);
             if (part == null) return;
-            double bruise = (through * spec.Body * scale * (1 - Js.Coalesce(SolverPending.ProtectionOf(gear, part, "blunt"), 0))) / bone;
+            double bruise = (through * spec.Body * scale * (1 - Js.Coalesce(SolverPending.ProtectionOf(world.Tables, gear, part, "blunt"), 0))) / bone;
             SolverPending.AddDamage(world.Tables, fighter, part, bruise, false);
             string joint = ImpactJoint(name);
             if (joint != null && !fighter.Broken.Contains(joint) && speed > spec.FractureSpeed * bone)
@@ -355,7 +355,7 @@ namespace Hacs.Sim.Physics
             if (first) fighter.LandedAt = world.Time;
             // (Heard: a drop come down hard on his feet.)
             if (first && SolverPending.HasEar(world)) SolverPending.SoundDown(world, fighter, "land", index, speed);
-            SetLegDamage(fighter, side, LegDamage(fighter, side) + (spec.Legs * through * (1 - Js.Coalesce(SolverPending.ProtectionOf(gear, side + "Shank", "blunt"), 0))) / bone);
+            SetLegDamage(fighter, side, LegDamage(fighter, side) + (spec.Legs * through * (1 - Js.Coalesce(SolverPending.ProtectionOf(world.Tables, gear, side + "Shank", "blunt"), 0))) / bone);
             var effects = new List<string> { "lands hard" };
             string joint = side + "Knee";
             if (first && speed > spec.AnkleFrom && !fighter.Broken.Contains(joint) && world.Rng.Next() < Js.Min(1, (speed - spec.AnkleFrom) / (spec.AnkleTo - spec.AnkleFrom)) / bone)
@@ -365,7 +365,7 @@ namespace Hacs.Sim.Physics
             }
             if (first && speed > spec.CompressFrom)
             {
-                double jar = ((speed - spec.CompressFrom) * spec.Compress * (1 - Js.Coalesce(SolverPending.ProtectionOf(gear, "trunk", "blunt"), 0))) / bone;
+                double jar = ((speed - spec.CompressFrom) * spec.Compress * (1 - Js.Coalesce(SolverPending.ProtectionOf(world.Tables, gear, "trunk", "blunt"), 0))) / bone;
                 SolverPending.AddDamage(world.Tables, fighter, "trunk", jar, false);
                 effects.Add("spine jarred");
             }
@@ -382,13 +382,17 @@ namespace Hacs.Sim.Physics
         /// defender: what his gear lets through of its kind, times what the attacker's own gear lets through, times the move's `harm`.
         /// (`spec.damageType ?? 'blunt'`: no spec in the source has a damageType, and MoveSpec has no such key: blunt.)
         /// </summary>
-        public static double HarmShare(Fighter attacker, Fighter defender, MoveSpec spec, string struckKey = "trunk")
+        public static double HarmShare(Fighter attacker, Fighter defender, MoveSpec spec, string struckKey = "trunk") =>
+            throw new NotPortedException("physics.js:969 protectionAt (C7.1) under harmShare (physics.js:7744): Arms.ProtectionAt reads the tables, which this caller does not pass (Contacts.Blows.cs:181: call HarmShare(world.Tables, ...))");
+
+        /// <summary>harmShare with the tables protectionAt reads (TA7's Arms.ProtectionAt, since A8b-1): the port; the overload above is its last caller's.</summary>
+        public static double HarmShare(Tables t, Fighter attacker, Fighter defender, MoveSpec spec, string struckKey = "trunk")
         {
             const string kind = "blunt";
             bool hand = spec.Limb.EndsWith("Hand", System.StringComparison.Ordinal);
             OutfitDamageDealt dealt = attacker.Body.Gear.DamageDealt;
             // An open palm pushes more than it hurts (`harm`).
-            return (1 - Js.Coalesce(SolverPending.ProtectionOf(defender.Body.Gear, struckKey, kind), 0)) * (hand ? dealt.Hand : Js.Coalesce(dealt.Foot, 1)) * Js.Coalesce(spec.Harm, 1);
+            return (1 - Js.Coalesce(SolverPending.ProtectionOf(t, defender.Body.Gear, struckKey, kind), 0)) * (hand ? dealt.Hand : Js.Coalesce(dealt.Foot, 1)) * Js.Coalesce(spec.Harm, 1);
         }
 
         /// <summary>physics.js:7748 blindside(defender, attacker): whether the attacker is outside the defender's field of view.</summary>

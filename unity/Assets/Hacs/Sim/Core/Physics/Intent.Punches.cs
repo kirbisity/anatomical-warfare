@@ -23,7 +23,7 @@ namespace Hacs.Sim.Physics
             // Set for horse: only a short jab (physics/setpoint.js).
             if (fighter.Brace != null && SetPoint.BraceForbids(world, fighter, spec)) return false;
             // Thrown at a place (`at`): at whoever stands there, or at the empty air; at a man named (`man`, the finisher's), at him.
-            Fighter target = man ?? (at != null ? ManNear(world, fighter, at, w.AimedAtWithin) : OpponentFor(world, fighter));
+            Fighter target = man ?? (at != null ? ManNear(world, fighter, at, w.AimedAtWithin) : Arms.OpponentFor(world, fighter));
             // The blade it is struck with (two blades: the one in the striking hand).
             Weapon blade = spec?.Path == "blade" ? BladeFor(fighter, spec) : null;
             // The weapon's own work in the stroke (physics/effort.js), and raising one heavier than heavyFrom (and the harder, the weaker he is).
@@ -57,7 +57,7 @@ namespace Hacs.Sim.Physics
                 || fighter.State != FighterStates.Up || (fighter.Crawling == true && !fromKnees) || fighter.Netted != null || fighter.Pain != null || (fighter.Stamina < drain && !Overdraws(fighter))
                 || (spec.Bash == true && fighter.Shield == null)) return false;
             // From the saddle only what is before him (WORLD.mount.arc: inRiderArc): nothing behind, nor square beside him.
-            if (fighter.Mount != null && !InRiderArc(fighter, at ?? Fighters.Point(target.X, P.Pelvis), spec.Limb?.Substring(0, 1))) return false;
+            if (fighter.Mount != null && !RiderReach.InRiderArc(world.Tables, fighter, at ?? Fighters.Point(target.X, P.Pelvis), spec.Limb?.Substring(0, 1))) return false;
             // A blade caught in a wolf-brush's branches strikes nothing until it is free (physics/brush.js).
             if (blade != null && fighter.Caught != null && blade == Brush.CaughtBlade(fighter)) return false;
             string aimZone = fromKnees ? "legs" : System.Array.IndexOf(spec.Zones, zone) >= 0 ? zone : spec.Zones[0];
@@ -73,7 +73,7 @@ namespace Hacs.Sim.Physics
             double wander = (heft > 0 ? SkillScatter(world, fighter, spec, w.Weapons.HeavyAimJitter * heft) : 0) + reach;
             // (`gap`: a point laid for where his armour parts at that zone, BLADES.gaps.aimFor: the armpit, the throat.)
             string gapMark = gap && spec.Mode == "thrust" ? GapAimFor(t, aimZone) : null;
-            double[] mark = at ?? AimPoint(target, gapMark ?? aimZone, spec);
+            double[] mark = at ?? Arms.AimPoint(world.Tables, world.Memo, target, gapMark ?? aimZone, spec);
             double[] aimed = mark;
             if (jitter > 0)
             {
@@ -108,7 +108,7 @@ namespace Hacs.Sim.Physics
             if (second != null && fighter.OffWeapon != null && fighter.OffWeapon.Held && BladeFor(fighter, second) != blade)
             {
                 string secondZone = second.Zones[0];
-                double[] secondMark = at ?? AimPoint(target, secondZone);
+                double[] secondMark = at ?? Arms.AimPoint(world.Tables, world.Memo, target, secondZone);
                 double[] secondAim = V3.Add(secondMark, V3.Sub(aimed, mark));
                 if (at != null) throw new NotPortedException("physics.js:3045 punch.with.at = a place: With.At is a JsValue in the census (needs/c7-3b.md)");
                 fighter.Punch.With = new With
@@ -336,7 +336,7 @@ namespace Hacs.Sim.Physics
             }
             if (name == "pin") return Grappling.StartPin(world, fighter);
             MoveSpec spec = MoveNamed(t, name);
-            Fighter target = OpponentFor(world, fighter);
+            Fighter target = Arms.OpponentFor(world, fighter);
             if (spec == null || target == null || fighter.Punch != null || fighter.Rush != null || (fighter.Stamina < N(spec.Cost) / N(fighter.Body.Aerobic) && fighter.Player != true)) return false;
             if (spec.Kind == "rush")
             {

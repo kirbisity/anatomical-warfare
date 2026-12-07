@@ -19,20 +19,15 @@ namespace Hacs.Sim.Physics
         // ---- (1) placeholders ---------------------------------------------------------------------------------------------------------------
 
         // physics.js (C7.3b part 2)
-        /// <summary>physics.js:3881 stoopShift(fighter, fighter.lowStrike.stoop) (C7.3b part 2): `lowStrike` the fighter's (a JsValue; the stoop is read off it).</summary>
-        internal static double[] StoopShift(Fighter fighter, JsValue lowStrike) => throw new NotPortedException("physics.js:3881 stoopShift (C7.3b)");
+        /// <summary>
+        /// physics.js:3881 stoopShift(fighter, fighter.lowStrike.stoop): C7.3b's port is IntentFns.StoopShift(fighter, depth), and the depth is
+        /// `lowStrike.stoop` of an untyped JsValue (the census never typed fighter.lowStrike: needs/a8a.md), so a low strike held still throws
+        /// here, at the read the port cannot make, as IntentFns.LowStrikeOf does.
+        /// </summary>
+        internal static double[] StoopShift(Fighter fighter, JsValue lowStrike) => throw new NotPortedException("physics.js:3881 stoopShift (C7.3b): fighter.lowStrike is an untyped JsValue in the census, its stoop unreadable");
 
-        // ---- (2) adapters to merged code -------------------------------------------------------------------------------------------------------
-
-        /// <summary>physics.js:452 bladeFor(fighter, spec) (TA7's): C7.2's verbatim copy, SolverPending.BladeFor, until I1.</summary>
-        internal static Weapon BladeFor(Fighter fighter, MoveSpec spec) => SolverPending.BladeFor(fighter, spec);
-
-        /// <summary>physics.js:462 strokeOf(fighter, weapon) (TA7's): C7.2's verbatim copy, SolverPending.StrokeOf (a second stroke `punch.with` throws: census).</summary>
-        internal static Punch StrokeOf(Fighter fighter, Weapon weapon) => SolverPending.StrokeOf(fighter, weapon);
-
-        /// <summary>physics/polegrip.js:141 offHandSide(weapon): PoleGrip.OffHandSide's verbatim copy (it takes an IPoleWeapon, a C7.1 seam Weapon
-        /// does not implement yet). It stays until Weapon is an IPoleWeapon (A8b-0 left it: no swap without that seam).</summary>
-        internal static double OffHandSide(Weapon weapon) => weapon?.GripBase != null && JsTruth.Of(weapon.OffSide) ? weapon.OffSide.Value : 1;
+        // (2) (bladeFor and strokeOf are TA7's Arms.BladeFor and Arms.StrokeOf, offHandSide is PoleGrip.OffHandSide over the Weapon as IPoleWeapon:
+        // called at their sites since A8b-1; the adapters and the verbatim copy of offHandSide are gone.)
 
         // ---- (3) census stand-ins (needs/a2.md) --------------------------------------------------------------------------------------------------
 

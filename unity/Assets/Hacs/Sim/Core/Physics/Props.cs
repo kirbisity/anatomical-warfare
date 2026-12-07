@@ -104,7 +104,7 @@ namespace Hacs.Sim.Physics
             BodyModel body = fighter.Body;
             // (The worn look's head, a copy of it, and the helmet's name: outfits.js on the body's inputs.)
             Head head = RootsFeetPlaceholders.OutfitHead(world, body);
-            string name = (RootsFeetPlaceholders.HelmetNameOf(world, body) ?? "helmet").ToLowerInvariant();
+            string name = (Outfits.HelmetNameOf(world.Tables, world.Memo, body.Inputs) ?? "helmet").ToLowerInvariant();
             body.HeadEffectiveMass -= body.Gear.Helmet.Mass;
             // (The inputs made `outfit.bareHead` and the gear's head traits taken from them: outfits.js gearTraits.)
             RootsFeetPlaceholders.BareHead(world, body);

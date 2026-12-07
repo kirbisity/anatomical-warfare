@@ -658,10 +658,10 @@ namespace Hacs.Sim.Physics
             for (int at = 0; at < segments.Length && !cut; at += 1) cut = fighter.CutParts != null && fighter.CutParts.Contains(segments[at]);
             if (cut)
             {
-                SolverPending.OpenArtery(world, fighter, level);
+                Hacs.Sim.Body.Maiming.OpenArtery(t, fighter, level, world.Rng.Next, true);
                 broke.Effects.Add("bleeding hard");
             }
-            MaimShock(world, fighter, SolverPending.ShockOf(t, fighter, level, true));
+            MaimShock(world, fighter, Hacs.Sim.Body.Maiming.ShockOf(t, fighter, level, true));
         }
 
         /// <summary>physics.js:7397 fallMaimed(fighter): a leg gone under him: down, the blow he was making lost; up again on his knees (the rise).</summary>
@@ -680,8 +680,8 @@ namespace Hacs.Sim.Physics
         /// <summary>physics.js:7409 maimShock(world, fighter, amount): the shock of a limb lost (maiming.js feelShock); the man played, stunned a moment.</summary>
         public static void MaimShock(World world, Fighter fighter, double amount)
         {
-            SolverPending.FeelShock(world.Tables, fighter, amount, world.Time);
-            if (fighter.Player == true) fighter.Stun = Js.Max(fighter.Stun, SolverPending.PlayerStun(world.Tables, fighter, amount));
+            Hacs.Sim.Body.Maiming.FeelShock(world.Tables, fighter, amount, world.Time);
+            if (fighter.Player == true) fighter.Stun = Js.Max(fighter.Stun, Hacs.Sim.Body.Maiming.PlayerStun(world.Tables, fighter, amount));
         }
 
         /// <summary>physics.js:7418 fightFromGround(world, fighter): a leg gone and his nerve held: on his knees, in the fight; if he breaks he crawls away.</summary>

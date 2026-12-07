@@ -76,7 +76,7 @@ namespace Hacs.Sim.Physics
             Fighter attacker = FighterAt(world, fighter.Defence?.From);
             Punch punch = attacker?.Punch;
             if (punch == null) return null;
-            Weapon coming = punch.Spec.Path == "blade" ? A2Pending.BladeFor(attacker, punch.Spec) : null;
+            Weapon coming = punch.Spec.Path == "blade" ? Arms.BladeFor(attacker, punch.Spec) : null;
             double[] threat = BlowRead(world, fighter, punch, coming != null && coming.Held
                 ? V3.Add(Point(attacker.X, Fighters.ParticleIndex(t, coming.Main + "Hand")), V3.Scale(coming.Dir, N(coming.Spec.Length) * 0.7))
                 : Point(attacker.X, Fighters.ParticleIndex(t, punch.Spec.Limb)));
@@ -174,7 +174,7 @@ namespace Hacs.Sim.Physics
             if (punch == null) return false;
             if (punch.Spec.Couched != null) return true;
             if (punch.Spec.Mode != "thrust" || punch.Spec.Path != "blade") return false;
-            Weapon blade = A2Pending.BladeFor(striker, punch.Spec);
+            Weapon blade = Arms.BladeFor(striker, punch.Spec);
             return blade != null && blade.Held && N(blade.Spec.Length) + N(blade.Spec.Handle) >= t.Config.World.LongPoint;
         }
 
@@ -184,7 +184,7 @@ namespace Hacs.Sim.Physics
             ComingBlow blow = BlowComing(world, fighter);
             if (blow == null) return null;
             bool longOne = LongPoint(world.Tables, blow.Attacker, blow.Punch);
-            double[] line = V3.Sub(longOne ? A2Pending.BladeFor(blow.Attacker, blow.Punch.Spec).Tip : blow.Threat, blow.Mine);
+            double[] line = V3.Sub(longOne ? Arms.BladeFor(blow.Attacker, blow.Punch.Spec).Tip : blow.Threat, blow.Mine);
             if (V3.Length(line) < 1e-3) return null;
             return Fighters.ToLocal(fighter, V3.Add(blow.Mine, V3.Scale(V3.Normalize(line), (guard[0] + 0.1) * Height(fighter))));
         }
@@ -386,8 +386,8 @@ namespace Hacs.Sim.Physics
             IntentFns.KeyNull(intent, "offArm");
             if (weapon == null || !weapon.Held || style.WeaponGuard == null) return;
             Weapon off = fighter.OffWeapon != null && fighter.OffWeapon.Held ? fighter.OffWeapon : null;
-            Punch stroke = A2Pending.StrokeOf(fighter, weapon);
-            Punch offStroke = off != null ? A2Pending.StrokeOf(fighter, off) : null;
+            Punch stroke = Arms.StrokeOf(fighter, weapon);
+            Punch offStroke = off != null ? Arms.StrokeOf(fighter, off) : null;
             bool blocking = fighter.Defence?.Name == "weaponBlock";
             Weapon blocker = !blocking ? null : off != null && !Extending(offStroke) ? off : !Extending(stroke) ? weapon : null;
             HandDir target;
@@ -425,7 +425,7 @@ namespace Hacs.Sim.Physics
             }
             if (weapon.Spec.LeadAhead == true)
             {
-                target = new HandDir(V3.Sub(target.Hand, V3.Scale(target.Dir, N(weapon.Spec.Spacing) * t.Weapons.LeadGrip.RearShare * A2Pending.OffHandSide(weapon))), target.Dir);
+                target = new HandDir(V3.Sub(target.Hand, V3.Scale(target.Dir, N(weapon.Spec.Spacing) * t.Weapons.LeadGrip.RearShare * PoleGrip.OffHandSide(weapon))), target.Dir);
             }
             Hand(intent, main + "Hand", target.Hand);
             intent.BladeDir = target.Dir;
@@ -451,7 +451,7 @@ namespace Hacs.Sim.Physics
             weapon.JsSet("half");
             if (!oneHanded)
             {
-                Hand(intent, weapon.Off + "Hand", V3.Add(target.Hand, V3.Scale(target.Dir, N(Weapons.OffHandAlong(weapon.Spec, weapon.Half.Value, stroke?.Spec)) * A2Pending.OffHandSide(weapon))));
+                Hand(intent, weapon.Off + "Hand", V3.Add(target.Hand, V3.Scale(target.Dir, N(Weapons.OffHandAlong(weapon.Spec, weapon.Half.Value, stroke?.Spec)) * PoleGrip.OffHandSide(weapon))));
             }
             bool alone = oneHanded && off == null && fighter.Shield == null && fighter.Net?.Held != true && weapon.Spec.Ranged != true;
             if (alone) HeldOut(world, fighter, weapon, intent, style, stroke, blocker == weapon);
@@ -511,6 +511,7 @@ namespace Hacs.Sim.Physics
             Tables t = world.Tables;
             LongGunTable longGun = t.Shot.LongGun;
             string kind = Ranged.ReloadKind(weapon.Spec.Shot);
+            // (`weapon.reloaded ?? 0`: the census's Weapon.Reloaded is a plain double, always held, so the `?? 0` never shows: REVIEW-3 G8.)
             double stroke = 0.5 - 0.5 * JsMath.Cos(2 * Math.PI * longGun.RamPerSecond * weapon.Reloaded);
             string offKey = weapon.Off + "Hand";
             HandDir target;

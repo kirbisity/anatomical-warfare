@@ -148,7 +148,7 @@ namespace Hacs.Sim.Physics
             SetHand(intent, "bladeDir", intent.BladeDir != null ? V3.Normalize(V3.Lerp(intent.BladeDir, up, share)) : up);
             intent.PolearmRear = null;
             KeyNull(intent, "polearmRear");
-            if (both) SetHand(intent, weapon.Off + "Hand", V3.Add(Hand(intent, key), V3.Scale(intent.BladeDir, N(Weapons.OffHandAlong(weapon.Spec, weapon.Half == true)) * OffHandSide(weapon))));
+            if (both) SetHand(intent, weapon.Off + "Hand", V3.Add(Hand(intent, key), V3.Scale(intent.BladeDir, N(Weapons.OffHandAlong(weapon.Spec, weapon.Half == true)) * PoleGrip.OffHandSide(weapon))));
         }
 
         /// <summary>physics.js:3759 slumpPose(world, fighter, intent, runPose): the man played, overdrawn, hunched and staggering.</summary>
@@ -396,7 +396,7 @@ namespace Hacs.Sim.Physics
             fighter.Defence = null;
             fighter.Running = false;
             fighter.JsSet("running");
-            if (fighter.Weapon != null && fighter.Weapon.Held && !keep && fighter.Player != true) ReleaseWeapon(world, fighter, "dropped", new double[] { 0, 0, 0 });
+            if (fighter.Weapon != null && fighter.Weapon.Held && !keep && fighter.Player != true) Hands.ReleaseWeapon(world, fighter, "dropped", new double[] { 0, 0, 0 });
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "crawl", Fighter = fighter.Id, Effects = new List<string> { reason } });
             return true;
         }
@@ -467,7 +467,7 @@ namespace Hacs.Sim.Physics
                 string side = k == 0 ? "l" : "r";
                 double sign = k == 0 ? 1 : -1;
                 if (held.Contains(side)) continue;
-                double[] swinging = fighter.RunPose > 0 ? RunHand(world, fighter, "free", side) : new[] { 0.04 * H + sign * stride * spec.Swing * H, 0.52 * H, sign * 0.19 * H };
+                double[] swinging = fighter.RunPose > 0 ? WeaponIntentFns.RunHand(world.Tables, fighter, "free", side) : new[] { 0.04 * H + sign * stride * spec.Swing * H, 0.52 * H, sign * 0.19 * H };
                 guard ??= Pose.DesiredPose(world.Tables, fighter.Body, new PoseIntentOf(new Intent { Stance = intent.Stance }));
                 SetHand(intent, side + "Hand", V3.Lerp(Hand(intent, side + "Hand") ?? guard[side == "l" ? P.LHand : P.RHand], swinging, fighter.Carry.Value));
             }
@@ -479,7 +479,7 @@ namespace Hacs.Sim.Physics
         {
             CfgWorld w = Cw(world);
             double amount = Arms.StyleOf(world.Tables, fighter.Style).HeadMovement ?? 0;
-            Fighter opponent = OpponentFor(world, fighter);
+            Fighter opponent = Arms.OpponentFor(world, fighter);
             if (!JsValueRead.Truthy(amount) || opponent == null) return;
             double distance = V3.Length(V3.Sub(Fighters.Point(opponent.X, P.Pelvis), Fighters.Point(fighter.X, P.Pelvis)));
             bool engaged = distance < fighter.Body.Reach + opponent.Body.Reach + w.Weave.Range && fighter.Punch == null && fighter.Clinch == null && fighter.Rush == null;
