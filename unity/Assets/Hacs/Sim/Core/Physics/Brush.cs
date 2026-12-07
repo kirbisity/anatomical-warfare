@@ -191,6 +191,7 @@ namespace Hacs.Sim.Physics
             double[] at = length > 1e-6 ? V3.Add(shoulder, V3.Scale(toward, outward / length)) : shoulder;
             if (side == "l") intent.LHand = ToLocal(man, at);
             else intent.RHand = ToLocal(man, at);
+            intent.JsSet(side + "Hand");
         }
 
         /// <summary>

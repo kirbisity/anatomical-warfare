@@ -110,28 +110,11 @@ namespace Hacs.Sim.AI
 
             // ---- C8e, the blade (ai.js:1740-2010, 2056-2160, 2273-2287, 5206-5697; finisher.js's rest) -----------------------------------
 
-            /// <summary>finisher.js:495 finishTarget(world, fighter, { anyone, locked, range, watched, unclaimed, spare } = {}): the helpless man to finish, or null.</summary>
-            internal static Fighter FinishTarget(AiData d, World world, Fighter fighter, FinishTargetOptions options = null) => throw No("finisher.js:495 finishTarget (C8e)");
-
-            /// <summary>finisher.js:581 startFinisher(world, fighter, target, { region, force, range, spare } = {}).</summary>
-            internal static bool StartFinisher(AiData d, World world, Fighter fighter, Fighter target, StartFinisherOptions options = null) => throw No("finisher.js:581 startFinisher (C8e)");
-
-            /// <summary>finisher.js:694 updateFinisher(world, fighter, dt): whether the finisher was his step.</summary>
-            internal static bool UpdateFinisher(AiData d, World world, Fighter fighter, double dt) => throw No("finisher.js:694 updateFinisher (C8e)");
+            // (finisher.js:495 finishTarget, :581 startFinisher, :694 updateFinisher: ported, AI/FinisherFns.Start.cs (C8f); joined by MRG-B1.)
 
             // ---- ranged, ai.js:4120-4409: no lane before target (a) ----------------------------------------------------------------------
 
-            /// <summary>ai.js:4120 switchArms(world, fighter, style, distance): whether he changed his forearm weapon.</summary>
-            internal static bool SwitchArms(AiData d, World world, Fighter fighter, StyleSpec style, double distance) => throw No("ai.js:4120 switchArms (ranged)");
-
-            /// <summary>ai.js:4133 castAside(world, fighter, style): his style after an empty bow or gun is let fall (`style` is STYLES[fighter.style]: may be undefined).</summary>
-            internal static StyleSpec CastAside(AiData d, World world, Fighter fighter, StyleSpec style) => throw No("ai.js:4133 castAside (ranged)");
-
-            /// <summary>ai.js:4191 laneFouled(world, fighter, opponent): the comrade in his line of fire (physics/ranged.js comradeInLane), or null.</summary>
-            internal static LaneComrade LaneFouled(AiData d, World world, Fighter fighter, Fighter opponent) => throw No("ai.js:4191 laneFouled (ranged)");
-
-            /// <summary>ai.js:4282 gunfight(world, fighter, opponent, distance, gun, dt) (`gun` is the style's `ranged`).</summary>
-            internal static void Gunfight(AiData d, World world, Fighter fighter, Fighter opponent, double distance, StyleRanged gun, double dt) => throw No("ai.js:4282 gunfight (ranged)");
+            // (switchArms, castAside, laneFouled, gunfight: ported, AiFns.Ranged.cs (C8m).)
 
             // ---- B5, the army's AI: riding.js, command.js, doctrine.js -------------------------------------------------------------------
 
@@ -141,27 +124,17 @@ namespace Hacs.Sim.AI
             /// <summary>riding.js:1145 standToRider(world, fighter, opponent, style, dt).</summary>
             internal static bool StandToRider(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt) => throw No("riding.js:1145 standToRider (B5)");
 
-            /// <summary>command.js:1034 orderedFocus(world, fighter, chosen): the man the player's order sends him at, else `chosen`.</summary>
-            internal static Fighter OrderedFocus(AiData d, World world, Fighter fighter, Fighter chosen) => throw No("command.js:1034 orderedFocus (B5)");
-
-            /// <summary>command.js:1076 obeyOrder(world, fighter, opponent, style, dt): null, 'fight' or 'obeyed'.</summary>
-            internal static string ObeyOrder(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt) => throw No("command.js:1076 obeyOrder (B5)");
-
-            /// <summary>doctrine.js:433 doctrineFocus(world, fighter, chosen, { fouled = null } = {}): the man his pod goes for, else `chosen`.</summary>
-            internal static Fighter DoctrineFocus(AiData d, World world, Fighter fighter, Fighter chosen, DoctrineFocusOptions options = null) => throw No("doctrine.js:433 doctrineFocus (B5)");
+            // (command.js:1034 orderedFocus, :1076 obeyOrder: CommandFns.Orders.cs; doctrine.js:433 doctrineFocus, :685 doctrineMove:
+            // DoctrineFns.Move.cs. Swapped by C8k.)
 
             /// <summary>doctrine.js:516 doctrineRide(world, fighter, opponent, style, dt, { ride, gunfight }): whether his pod's doctrine rode him.</summary>
             internal static bool DoctrineRide(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt, DoctrineRideOptions options) => throw No("doctrine.js:516 doctrineRide (B5)");
-
-            /// <summary>doctrine.js:685 doctrineMove(world, fighter, opponent): null (undefined), 'fight' or 'obeyed', as obeyOrder.</summary>
-            internal static string DoctrineMove(AiData d, World world, Fighter fighter, Fighter opponent) => throw No("doctrine.js:685 doctrineMove (B5)");
 
             // ---- unowned: in no lane's range (the AI cluster's leaves C8a left for C8b) --------------------------------------------------
 
             // ---- the physics (A2: physics.js; C7.3b: physics/display.js) -----------------------------------------------------------------
 
-            /// <summary>physics/display.js:46 displayMoves(world, fighter, opponent).</summary>
-            internal static void DisplayMoves(World world, Fighter fighter, Fighter opponent) => throw No("physics/display.js:46 displayMoves (C7.3b)");
+            // (displayMoves: ported, Physics/IntentDisplay.Moves.cs DisplayFns.DisplayMoves (C8m).)
         }
     }
 }

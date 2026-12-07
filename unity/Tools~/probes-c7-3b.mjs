@@ -216,6 +216,11 @@ async function recordStages(dir, fight) {
     const file = `${entry.stage}-step${entry.step}-fighter${entry.fighter}-before.json`;
     writeFileSync(join(out, file), before);
     index.push({ ...entry, before: file, after: sha(after) });
+    // (HACS_C73B_RECORDS=DIR: the record after too, for a failing C# row to be read against: IntentPhaseTests, the same variable.)
+    if (process.env.HACS_C73B_RECORDS) {
+      mkdirSync(process.env.HACS_C73B_RECORDS, { recursive: true });
+      writeFileSync(join(process.env.HACS_C73B_RECORDS, `${fight}-${file.replace('-before.json', '-after.json')}`), after);
+    }
     wanted.delete(entry.stage);
   };
   let depth = 0;

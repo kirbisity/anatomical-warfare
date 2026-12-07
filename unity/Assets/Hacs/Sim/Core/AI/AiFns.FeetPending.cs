@@ -1,8 +1,7 @@
 // Slice C8d (the feet, A10): what the feet's functions call that another lane owns, or that no lane has merged on this lane's base (37d5b164).
 // Each is a private placeholder with the callee's signature, throwing NotPortedException with `<source line> <name> (<owner>)`, for the join to
-// swap for the owner's port (a duplicate member then names each one). One is not a throw: relentless (ai.js:3942, C8b6's) is one key read,
-// `inputs.relentless`, which the census never typed for a body's inputs (BodyInputs: D19, A6b), so it is read as absent, as C8b6's brief has it
-// until A6b merges (AiFeetGoldenTests.TheCensusHasNoRelentlessForABodysInputs is the tripwire; unity/Docs~/lead/needs/c8d.md).
+// swap for the owner's port (a duplicate member then names each one). (relentless, ai.js:3942, reads `inputs.relentless`: BodyInputs.Relentless
+// since A6b, AiFns.Shock.cs.)
 using Hacs.Sim.Engine;
 
 namespace Hacs.Sim.AI
@@ -15,23 +14,7 @@ namespace Hacs.Sim.AI
 
         // ---- C8e's (the blade): foeOf and chooseFocus are ported (AiFns.Blade.cs); the callers call them (the C8e join) -------------------------
 
-        // ---- the ranged block (ai.js:4120-4409: nobody's before target (a)) ------------------------------------------------------------------
-
-        /// <summary>ai.js:4150 shotFouled (the ranged block): a reason ('line', ...) or null.</summary>
-        private static string ShotFouled(AiData d, World world, Fighter fighter, Fighter opponent, bool overHeads) =>
-            throw new NotPortedException("ai.js:4150 shotFouled (the ranged block, nobody before target (a))");
-
-        /// <summary>ai.js:4226 clearMark (the ranged block).</summary>
-        private static Fighter ClearMark(AiData d, World world, Fighter fighter, bool overHeads) =>
-            throw new NotPortedException("ai.js:4226 clearMark (the ranged block, nobody before target (a))");
-
-        /// <summary>ai.js:4191 laneFouled (the ranged block): the comrade in the lane (physics/ranged.js comradeInLane), or null.</summary>
-        private static Hacs.Sim.Physics.LaneComrade LaneFouled(AiData d, World world, Fighter fighter, Fighter opponent) =>
-            throw new NotPortedException("ai.js:4191 laneFouled (the ranged block, nobody before target (a))");
-
-        /// <summary>ai.js:4197 clearLane (the ranged block).</summary>
-        private static Fighter ClearLane(AiData d, World world, Fighter fighter, double within) =>
-            throw new NotPortedException("ai.js:4197 clearLane (the ranged block, nobody before target (a))");
+        // (The ranged block's shotFouled, clearMark, laneFouled and clearLane: ported, AiFns.Ranged.cs (C8m).)
 
         // ---- the physics and the rest, not merged on the base --------------------------------------------------------------------------------
 

@@ -239,6 +239,15 @@ namespace Hacs.Sim.Tests
             SnapshotDoc saved = codec.SaveProbe(world, Lifetime.Step);
             if (Sha256(saved.ToJson()) != record["after"].Text())
             {
+                // (HACS_C73B_RECORDS=DIR, where probes-c7-3b.mjs --stages wrote the records after under the same variable: the save against the
+                // JS's own record after, which shows a key the JS wrote and this did not.)
+                string records = System.Environment.GetEnvironmentVariable("HACS_C73B_RECORDS");
+                string afterFile = records == null ? null : Path.Combine(records, fight + "-" + record["before"].Text().Replace("-before.json", "-after.json"));
+                if (afterFile != null && File.Exists(afterFile))
+                {
+                    List<SnapshotDifference> against = new SnapshotDiff { Relative = 0 }.Compare(SnapshotDoc.Parse(File.ReadAllText(afterFile)), saved, 4000);
+                    Assert.Fail(stage + ": the save is not the JS's after record; against that record: " + (against.Count == 0 ? "no difference by value" : against.Count + " differences; outside punch.spec: " + string.Join("; ", against.FindAll(d => !d.ToString().Contains(".punch.spec."))) + "; the first: " + against[0]));
+                }
                 List<SnapshotDifference> moved = new SnapshotDiff { Relative = 0 }.Compare(before, saved);
                 Assert.Fail(stage + ": the save is not the JS's after record; against the before record: " + (moved.Count == 0 ? "no difference by value" : string.Join("; ", moved)));
             }

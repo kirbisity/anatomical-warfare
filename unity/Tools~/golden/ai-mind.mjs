@@ -397,6 +397,12 @@ async function pass2(key, want, out, chainFile) {
     call.rng[1] = world.rng.state;
     call.result = tag(result);
     const afterText = JSON.stringify(S.snapshotWorld(record()));
+    // (HACS_AI_AFTER=DIR: the record after too, as <fn>-<fight>-<n>.json, for a failing C# row to be read against; the tests read the same
+    // variable. The golden keeps its sha256 only.)
+    if (process.env.HACS_AI_AFTER) {
+      mkdirSync(process.env.HACS_AI_AFTER, { recursive: true });
+      writeFileSync(join(process.env.HACS_AI_AFTER, `${name}-${key}-${n}.json`), afterText);
+    }
     call.after = afterText === text ? 'same' : sha(afterText);
     return result;
   });

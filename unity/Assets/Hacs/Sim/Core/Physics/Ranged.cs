@@ -332,6 +332,7 @@ namespace Hacs.Sim.Physics
             if (side == "l") intent.LHand = value;
             else if (side == "r") intent.RHand = value;
             else throw new InvalidOperationException("intent." + (side ?? "undefined") + "Hand is no field of the intent");
+            intent.JsSet(side + "Hand");
         }
 
         /// <summary>Loose: an arrow off the bow along the line to the mark, aimed high for the drop; or a crossbow's bolt (`bolt`: its shot).</summary>

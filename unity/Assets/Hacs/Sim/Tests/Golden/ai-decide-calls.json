@@ -76,9 +76,11 @@
    "name": "displayMoves",
    "module": "physics/display",
    "line": 46,
-   "lane": "C7.3b",
-   "ported": false,
-   "cs": "DecidePending.DisplayMoves",
+   "ported": true,
+   "cs": "DisplayFns.DisplayMoves",
+   "signatures": [
+    "DisplayFns.DisplayMoves(World world, Fighter fighter, Fighter opponent) [Physics/IntentDisplay.Moves.cs:15]"
+   ],
    "calls": 2,
    "passed": 0,
    "lines": [
@@ -93,7 +95,7 @@
    "ported": true,
    "cs": "IntentFns.CrawlingAway",
    "signatures": [
-    "IntentFns.CrawlingAway(Fighter fighter) [Physics/Intent.Poses.cs:405]"
+    "IntentFns.CrawlingAway(Fighter fighter) [Physics/Intent.Poses.cs:411]"
    ],
    "calls": 2,
    "passed": 0,
@@ -158,7 +160,7 @@
    "ported": true,
    "cs": "AiFns.TimedBeat",
    "signatures": [
-    "AiFns.TimedBeat(World world, Fighter fighter) [AI/AiFns.World.cs:730]"
+    "AiFns.TimedBeat(World world, Fighter fighter) [AI/AiFns.World.cs:737]"
    ],
    "calls": 1,
    "passed": 0,
@@ -381,9 +383,11 @@
    "name": "updateFinisher",
    "module": "finisher",
    "line": 694,
-   "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.UpdateFinisher",
+   "ported": true,
+   "cs": "FinisherFns.UpdateFinisher",
+   "signatures": [
+    "FinisherFns.UpdateFinisher(AiData d, World world, Fighter fighter, double dt) [AI/FinisherFns.Start.cs:292]"
+   ],
    "calls": 2,
    "passed": 0,
    "lines": [
@@ -408,9 +412,11 @@
    "name": "finishTarget",
    "module": "finisher",
    "line": 495,
-   "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.FinishTarget",
+   "ported": true,
+   "cs": "FinisherFns.FinishTarget",
+   "signatures": [
+    "FinisherFns.FinishTarget(AiData d, World world, Fighter fighter, FinishTargetOptions options = null) [AI/FinisherFns.Start.cs:55]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -421,9 +427,11 @@
    "name": "startFinisher",
    "module": "finisher",
    "line": 581,
-   "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.StartFinisher",
+   "ported": true,
+   "cs": "FinisherFns.StartFinisher",
+   "signatures": [
+    "FinisherFns.StartFinisher(AiData d, World world, Fighter fighter, Fighter target, StartFinisherOptions options = null) [AI/FinisherFns.Start.cs:185]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -434,9 +442,11 @@
    "name": "doctrineFocus",
    "module": "doctrine",
    "line": 433,
-   "lane": "B5",
-   "ported": false,
-   "cs": "DecidePending.DoctrineFocus",
+   "ported": true,
+   "cs": "DoctrineFns.DoctrineFocus",
+   "signatures": [
+    "DoctrineFns.DoctrineFocus(AiData d, World world, Fighter fighter, Fighter chosen, DoctrineFocusOptions options = null) [AI/DoctrineFns.Move.cs:83]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -448,8 +458,11 @@
    "module": "ai",
    "line": 4191,
    "lane": "ranged",
-   "ported": false,
-   "cs": "DecidePending.LaneFouled",
+   "ported": true,
+   "cs": "AiFns.LaneFouled",
+   "signatures": [
+    "AiFns.LaneFouled(AiData d, World world, Fighter fighter, Fighter opponent) [AI/AiFns.Ranged.cs:116]"
+   ],
    "calls": 0,
    "passed": 1,
    "lines": [
@@ -460,9 +473,11 @@
    "name": "orderedFocus",
    "module": "command",
    "line": 1034,
-   "lane": "B5",
-   "ported": false,
-   "cs": "DecidePending.OrderedFocus",
+   "ported": true,
+   "cs": "CommandFns.OrderedFocus",
+   "signatures": [
+    "CommandFns.OrderedFocus(AiData d, World world, Fighter fighter, Fighter chosen) [AI/CommandFns.Orders.cs:29]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -493,7 +508,7 @@
    "ported": true,
    "cs": "AiFns.PushCost",
    "signatures": [
-    "AiFns.PushCost(Tables t, Fighter fighter, double metres) [AI/AiFns.World.cs:719]"
+    "AiFns.PushCost(Tables t, Fighter fighter, double metres) [AI/AiFns.World.cs:726]"
    ],
    "calls": 1,
    "passed": 0,
@@ -626,8 +641,11 @@
    "module": "ai",
    "line": 4282,
    "lane": "ranged",
-   "ported": false,
-   "cs": "DecidePending.Gunfight",
+   "ported": true,
+   "cs": "AiFns.Gunfight",
+   "signatures": [
+    "AiFns.Gunfight(AiData d, World world, Fighter fighter, Fighter opponent, double distance, StyleRanged gun, double dt) [AI/AiFns.Ranged.cs:224]"
+   ],
    "calls": 1,
    "passed": 2,
    "lines": [
@@ -764,8 +782,11 @@
    "module": "ai",
    "line": 4133,
    "lane": "ranged",
-   "ported": false,
-   "cs": "DecidePending.CastAside",
+   "ported": true,
+   "cs": "AiFns.CastAside",
+   "signatures": [
+    "AiFns.CastAside(AiData d, World world, Fighter fighter, StyleSpec style) [AI/AiFns.Ranged.cs:55]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -826,7 +847,7 @@
    "ported": true,
    "cs": "Ladders.RaiseLadder",
    "signatures": [
-    "Ladders.RaiseLadder(World world, Fighter fighter) [Physics/Ladders.cs:656]"
+    "Ladders.RaiseLadder(World world, Fighter fighter) [Physics/Ladders.cs:661]"
    ],
    "calls": 1,
    "passed": 0,
@@ -870,9 +891,11 @@
    "name": "doctrineMove",
    "module": "doctrine",
    "line": 685,
-   "lane": "B5",
-   "ported": false,
-   "cs": "DecidePending.DoctrineMove",
+   "ported": true,
+   "cs": "DoctrineFns.DoctrineMove",
+   "signatures": [
+    "DoctrineFns.DoctrineMove(AiData d, World world, Fighter fighter, Fighter opponent) [AI/DoctrineFns.Move.cs:190]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -883,9 +906,11 @@
    "name": "obeyOrder",
    "module": "command",
    "line": 1076,
-   "lane": "B5",
-   "ported": false,
-   "cs": "DecidePending.ObeyOrder",
+   "ported": true,
+   "cs": "CommandFns.ObeyOrder",
+   "signatures": [
+    "CommandFns.ObeyOrder(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt) [AI/CommandFns.Orders.cs:43]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -899,7 +924,7 @@
    "ported": true,
    "cs": "Ladders.LadderApproach",
    "signatures": [
-    "Ladders.LadderApproach(World world, Fighter fighter, Fighter opponent, bool shoots = false) [Physics/Ladders.cs:894]"
+    "Ladders.LadderApproach(World world, Fighter fighter, Fighter opponent, bool shoots = false) [Physics/Ladders.cs:899]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1063,8 +1088,11 @@
    "module": "ai",
    "line": 4120,
    "lane": "ranged",
-   "ported": false,
-   "cs": "DecidePending.SwitchArms",
+   "ported": true,
+   "cs": "AiFns.SwitchArms",
+   "signatures": [
+    "AiFns.SwitchArms(AiData d, World world, Fighter fighter, StyleSpec style, double distance) [AI/AiFns.Ranged.cs:30]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -1362,7 +1390,7 @@
    "ported": true,
    "cs": "IntentFns.Hostile",
    "signatures": [
-    "IntentFns.Hostile(Fighter first, Fighter second) [Physics/Intent.Poses.cs:412]"
+    "IntentFns.Hostile(Fighter first, Fighter second) [Physics/Intent.Poses.cs:418]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1505,7 +1533,7 @@
    "ported": true,
    "cs": "AiFns.BreakOff",
    "signatures": [
-    "AiFns.BreakOff(AiData d, Fighter fighter, Punch incoming) [AI/AiFns.World.cs:746]"
+    "AiFns.BreakOff(AiData d, Fighter fighter, Punch incoming) [AI/AiFns.World.cs:753]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1566,7 +1594,7 @@
    "ported": true,
    "cs": "Brush.BrushScreens",
    "signatures": [
-    "Brush.BrushScreens(World world, Fighter fighter, Fighter striker) [Physics/Brush.cs:200]"
+    "Brush.BrushScreens(World world, Fighter fighter, Fighter striker) [Physics/Brush.cs:201]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1906,7 +1934,7 @@
    "ported": true,
    "cs": "IntentFns.LimbGone",
    "signatures": [
-    "IntentFns.LimbGone(World world, Fighter fighter, string limb) [Physics/Intent.Poses.cs:436]"
+    "IntentFns.LimbGone(World world, Fighter fighter, string limb) [Physics/Intent.Poses.cs:442]"
    ],
    "calls": 1,
    "passed": 0,

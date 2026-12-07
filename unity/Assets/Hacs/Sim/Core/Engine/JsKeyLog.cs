@@ -49,6 +49,9 @@ namespace Hacs.Sim.Engine
             return log;
         }
 
+        /// <summary>JS <c>{ ...o }</c>'s keys: o's own, in their order, each holding undefined where o's does (a new log, never shared).</summary>
+        public JsKeyLog Copy() => FromRow(_keys, _undefined);
+
         /// <summary>How many keys the object has.</summary>
         public int Count => _keys.Count;
 
@@ -124,6 +127,10 @@ namespace Hacs.Sim.Engine
     public sealed partial class GridWorksSoft : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
     // A4f (engine-review RULING-6 R6.3): one class for every stance, each holding some of its keys (Engine/Stance.cs).
     public sealed partial class Stance : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
+
+    // A5a: MOVES' entries and the objects in them (MoveSpec, MovePlace, MoveMass, MoveFits, MoveCouched: Hacs.Sim's, so declared IJsKeyLogged
+    // where gen-moves.mjs generates them, MovesTypes.g.cs OWN_KEYS, not here): each holds some of its class's keys (MOVES.lunge 19 of 66), and a
+    // world holds them by reference (punch.spec), so a record writes them with their own keys; the reader logs the data's.
 
     // An event whose literal holds a key as undefined (A2: releaseWeapon's `off: second || undefined`, physics.js:694). A C# null cannot
     // say whether the JS event has the key, so an event made with no log is written in the census' shortest order holding its non-nullish

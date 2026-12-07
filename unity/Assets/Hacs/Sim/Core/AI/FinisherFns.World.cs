@@ -1,6 +1,7 @@
 // src/finisher.js's world-bound functions that today's engine types carry (slice C8b part 1), line for line, in the source's order. Tables:
 // d.Finisher (FINISHER). A finisher's state is the fighter's `finisher` (Finisher); its `spare` is a closure the caller gave, which the
-// codec holds as a marker (JsFunction): brokenOff reaching it throws NotPorted until the finisher's start is ported (C8b part 2).
+// codec holds as a marker (JsFunction): a finisher started in C# holds the closure itself (Finisher.SpareCall, C8f); brokenOff reaching a
+// loaded one throws NotPorted (SpareMarker).
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -81,6 +82,9 @@ namespace Hacs.Sim.AI
 
         private static bool IsText(JsValue value, string text) => value.Kind == JsKind.String && value.Text == text;
 
+        /// <summary>brokenOff's stop on a loaded finisher's `spare` (a golden row that reaches it is Inconclusive, listed with this message).</summary>
+        public const string SpareMarker = "finisher.js:684 state.spare(target): a loaded finisher holds the closure as the codec's marker (JsFunction), not the closure (C8f: only a finisher started in C# holds it, Finisher.SpareCall)";
+
         /// <summary>Why the finisher on `target` is broken off (brought down, struck, the man up or dead or gone, spared), or null to go on.</summary>
         public static string BrokenOff(AiData d, World world, Fighter fighter, Finisher state, Fighter target)
         {
@@ -92,7 +96,14 @@ namespace Hacs.Sim.AI
                 bool lost = state.Standing ? target.State == "out" || (state.Tries > 0 && !(target.State == "up" && target.BrokenOpen > 0)) : !HelplessOnFloor(target);
                 if (lost) return target.State == "out" ? "the man is dead" : state.Standing ? "he has recovered" : "the man is up";
                 if (!Within(fighter, target, state.Standing ? spec.Execute.Lost : spec.Lost)) return "the man is gone";
-                if (state.Spare != null) throw new NotPortedException("finisher.js:684 state.spare(target): the caller's closure, held by the codec as a marker (the finisher's start, C8b part 2)");
+                // (The man's case changed as he came: crawling off broken now, or his side beaten, and spared: the caller's `spare`, `state.spare?.(target)`.
+                // A finisher started here holds the closure (Finisher.SpareCall); a loaded one holds the source's marker only, and what the closure
+                // would say cannot be known: C8f, FinisherFns.Start.cs.)
+                if (state.Spare != null)
+                {
+                    System.Func<Fighter, bool> spare = state.SpareCall ?? throw new NotPortedException(SpareMarker);
+                    if (spare(target)) return "spares him";
+                }
             }
             return null;
         }

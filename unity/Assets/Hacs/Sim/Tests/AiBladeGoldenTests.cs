@@ -110,6 +110,14 @@ namespace Hacs.Sim.Tests
             string want = after == "same" ? Sha256(text) : after;
             if (Sha256(saved) != want)
             {
+                // (HACS_AI_AFTER=DIR, where ai-blade.mjs wrote the record after under the same variable: the save against that record.)
+                string dir = System.Environment.GetEnvironmentVariable("HACS_AI_AFTER");
+                string afterFile = dir == null ? null : Path.Combine(dir, fn + "-" + call["fight"].Text() + "-" + call["n"].Int() + ".json");
+                if (afterFile != null && File.Exists(afterFile))
+                {
+                    List<SnapshotDifference> against = new SnapshotDiff { Relative = 0 }.Compare(SnapshotDoc.Parse(File.ReadAllText(afterFile)), SnapshotDoc.Parse(saved), 4000);
+                    Assert.Fail(fn + ": the save is not the source's record after the call; against that record: " + (against.Count == 0 ? "no difference by value" : against.Count + " differences; outside punch.spec: " + string.Join("; ", against.FindAll(d => !d.ToString().Contains(".punch.spec."))) + "; the first: " + against[0]));
+                }
                 List<SnapshotDifference> moved = new SnapshotDiff { Relative = 0 }.Compare(SnapshotDoc.Parse(text), SnapshotDoc.Parse(saved));
                 Assert.Fail(fn + ": the save is not the source's record after the call; against the record before: " + (moved.Count == 0 ? "no difference by value" : string.Join("; ", moved)));
             }

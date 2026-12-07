@@ -251,7 +251,11 @@ namespace Hacs.Sim.Engine
         {
             System.Collections.Generic.List<Fighter> queued = world.CrashQueued;
             if (queued == null) return;
-            for (int at = 0; at < queued.Count; at += 1) queued[at].CrashDv = null; // js-for-of
+            for (int at = 0; at < queued.Count; at += 1) // js-for-of
+            {
+                queued[at].CrashDv = null;
+                queued[at].JsSet("crashDv");
+            }
             queued.Clear();
         }
     }
