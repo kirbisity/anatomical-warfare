@@ -65,7 +65,7 @@
     "fight": "duel-sengoku",
     "fn": "orderedFocus",
     "n": 0,
-    "record": "duel-sengoku/8ba94be4e44c08f1.json.gz",
+    "record": "duel-sengoku/bde35774d0deeecd.json.gz",
     "args": [
      {
       "w": 0
@@ -91,7 +91,7 @@
     "fight": "duel-sengoku",
     "fn": "doctrineFocus",
     "n": 0,
-    "record": "duel-sengoku/8ba94be4e44c08f1.json.gz",
+    "record": "duel-sengoku/bde35774d0deeecd.json.gz",
     "args": [
      {
       "w": 0
@@ -127,7 +127,7 @@
     "fight": "duel-sengoku",
     "fn": "obeyOrder",
     "n": 0,
-    "record": "duel-sengoku/837898a52216667b.json.gz",
+    "record": "duel-sengoku/e8db65f3f5690e2c.json.gz",
     "args": [
      {
       "w": 0
@@ -155,7 +155,7 @@
     "fight": "duel-sengoku",
     "fn": "lineMove",
     "n": 0,
-    "record": "duel-sengoku/837898a52216667b.json.gz",
+    "record": "duel-sengoku/e8db65f3f5690e2c.json.gz",
     "args": [
      {
       "w": 0
@@ -179,7 +179,7 @@
     "fight": "duel-sengoku",
     "fn": "doctrineMove",
     "n": 0,
-    "record": "duel-sengoku/837898a52216667b.json.gz",
+    "record": "duel-sengoku/e8db65f3f5690e2c.json.gz",
     "args": [
      {
       "w": 0
@@ -203,7 +203,7 @@
     "fight": "duel-sengoku",
     "fn": "orderKeepsPlace",
     "n": 0,
-    "record": "duel-sengoku/3327364534661225.json.gz",
+    "record": "duel-sengoku/53a62c44998a2ecf.json.gz",
     "args": [
      {
       "w": 0
@@ -224,7 +224,7 @@
     "fight": "duel-sengoku",
     "fn": "doctrineKeepsPlace",
     "n": 0,
-    "record": "duel-sengoku/3327364534661225.json.gz",
+    "record": "duel-sengoku/53a62c44998a2ecf.json.gz",
     "args": [
      {
       "w": 0
@@ -246,7 +246,7 @@
     "fn": "orderedFocus",
     "n": 1006,
     "step": 503,
-    "record": "duel-sengoku/5f1782aa9e61ec36.json.gz",
+    "record": "duel-sengoku/53254a139a56b9c0.json.gz",
     "args": [
      {
       "w": 0
@@ -269,7 +269,7 @@
     "fn": "doctrineFocus",
     "n": 1006,
     "step": 503,
-    "record": "duel-sengoku/5f1782aa9e61ec36.json.gz",
+    "record": "duel-sengoku/53254a139a56b9c0.json.gz",
     "args": [
      {
       "w": 0
@@ -301,7 +301,7 @@
     "fight": "sarhu60",
     "fn": "doctrineFocus",
     "n": 23,
-    "record": "sarhu60/d18db0b4ab561240.json.gz",
+    "record": "sarhu60/5533796e774f795a.json.gz",
     "args": [
      {
       "w": 0
@@ -337,7 +337,7 @@
     "fight": "sarhu60",
     "fn": "obeyOrder",
     "n": 23,
-    "record": "sarhu60/d4ef4c416375308a.json.gz",
+    "record": "sarhu60/55ba77ed09aa7b44.json.gz",
     "args": [
      {
       "w": 0
@@ -365,7 +365,7 @@
     "fight": "sarhu60",
     "fn": "lineMove",
     "n": 23,
-    "record": "sarhu60/d4ef4c416375308a.json.gz",
+    "record": "sarhu60/55ba77ed09aa7b44.json.gz",
     "args": [
      {
       "w": 0
@@ -389,7 +389,7 @@
     "fight": "sarhu60",
     "fn": "doctrineMove",
     "n": 23,
-    "record": "sarhu60/d4ef4c416375308a.json.gz",
+    "record": "sarhu60/55ba77ed09aa7b44.json.gz",
     "args": [
      {
       "w": 0
@@ -413,7 +413,7 @@
     "fight": "sarhu60",
     "fn": "doctrineKeepsPlace",
     "n": 23,
-    "record": "sarhu60/2b7a2c2a603afd87.json.gz",
+    "record": "sarhu60/7eb9b83afa732644.json.gz",
     "args": [
      {
       "w": 0
@@ -434,7 +434,7 @@
     "fight": "sarhu60",
     "fn": "doctrineFocus",
     "n": 58,
-    "record": "sarhu60/861a6f43da2000cb.json.gz",
+    "record": "sarhu60/c3752113e72c2dbe.json.gz",
     "args": [
      {
       "w": 0
@@ -470,7 +470,7 @@
     "fight": "sarhu60",
     "fn": "doctrineKeepsPlace",
     "n": 58,
-    "record": "sarhu60/ac7e2a8c45724f1d.json.gz",
+    "record": "sarhu60/56efd9356ff270d1.json.gz",
     "args": [
      {
       "w": 0
@@ -492,7 +492,7 @@
     "fn": "obeyOrder",
     "n": 769,
     "step": 31,
-    "record": "sarhu60/75f480018be23ad0.json.gz",
+    "record": "sarhu60/ac3b72b2adf80b9f.json.gz",
     "args": [
      {
       "w": 0
@@ -521,7 +521,7 @@
     "fn": "lineMove",
     "n": 769,
     "step": 31,
-    "record": "sarhu60/75f480018be23ad0.json.gz",
+    "record": "sarhu60/ac3b72b2adf80b9f.json.gz",
     "args": [
      {
       "w": 0
@@ -546,7 +546,7 @@
     "fn": "doctrineMove",
     "n": 769,
     "step": 31,
-    "record": "sarhu60/75f480018be23ad0.json.gz",
+    "record": "sarhu60/ac3b72b2adf80b9f.json.gz",
     "args": [
      {
       "w": 0
@@ -570,7 +570,7 @@
     "fight": "orders-wokou",
     "fn": "orderedFocus",
     "n": 0,
-    "record": "orders-wokou/1659951ad833002d.json.gz",
+    "record": "orders-wokou/08eedd50347d7e39.json.gz",
     "args": [
      {
       "w": 0
@@ -589,14 +589,14 @@
     "result": {
      "f": 59
     },
-    "after": "fc6b17894909ba7bc0e92a151c2b7f90f1ecc710596660fee1b7767039254941",
+    "after": "c9fcd69f0b36dc18ef7788e981490bcd63adefd894f790e45033c5268e0adca1",
     "inThink": true
    },
    {
     "fight": "orders-wokou",
     "fn": "placeFor",
     "n": 0,
-    "record": "orders-wokou/40af0aaa4c1583ca.json.gz",
+    "record": "orders-wokou/ffd0fa97506bdf78.json.gz",
     "args": [
      {
       "w": 0
@@ -660,7 +660,7 @@
     "fight": "orders-wokou",
     "fn": "goToPlace",
     "n": 0,
-    "record": "orders-wokou/40af0aaa4c1583ca.json.gz",
+    "record": "orders-wokou/ffd0fa97506bdf78.json.gz",
     "args": [
      {
       "f": 1
@@ -687,7 +687,7 @@
     "fight": "orders-wokou",
     "fn": "shootFromPlace",
     "n": 0,
-    "record": "orders-wokou/40af0aaa4c1583ca.json.gz",
+    "record": "orders-wokou/ffd0fa97506bdf78.json.gz",
     "args": [
      {
       "w": 0
@@ -717,7 +717,7 @@
     "fight": "orders-wokou",
     "fn": "obeyOrder",
     "n": 0,
-    "record": "orders-wokou/40af0aaa4c1583ca.json.gz",
+    "record": "orders-wokou/ffd0fa97506bdf78.json.gz",
     "args": [
      {
       "w": 0
@@ -745,7 +745,7 @@
     "fight": "orders-wokou",
     "fn": "orderKeepsPlace",
     "n": 0,
-    "record": "orders-wokou/40af0aaa4c1583ca.json.gz",
+    "record": "orders-wokou/ffd0fa97506bdf78.json.gz",
     "args": [
      {
       "w": 0
@@ -767,7 +767,7 @@
     "fn": "orderedFocus",
     "n": 59,
     "step": 1,
-    "record": "orders-wokou/7ab8d21314624dc1.json.gz",
+    "record": "orders-wokou/d331ceea961dc128.json.gz",
     "args": [
      {
       "w": 0
@@ -794,7 +794,7 @@
     "fn": "orderKeepsPlace",
     "n": 1569,
     "step": 100,
-    "record": "orders-wokou/32930fd5012e8f15.json.gz",
+    "record": "orders-wokou/aef6545398a1b8d7.json.gz",
     "args": [
      {
       "w": 0
@@ -816,7 +816,7 @@
     "fn": "placeFor",
     "n": 1447,
     "step": 240,
-    "record": "orders-wokou/3db9dc6b80c2a8eb.json.gz",
+    "record": "orders-wokou/3e3b5af503f23c59.json.gz",
     "args": [
      {
       "w": 0
@@ -1063,7 +1063,7 @@
     "fn": "goToPlace",
     "n": 1447,
     "step": 240,
-    "record": "orders-wokou/3db9dc6b80c2a8eb.json.gz",
+    "record": "orders-wokou/3e3b5af503f23c59.json.gz",
     "args": [
      {
       "f": 2
@@ -1083,7 +1083,7 @@
     "result": {
      "u": 0
     },
-    "after": "45fdfd5e7e2cf7b6a398dd0d48a797eabfdd2f220d3dd3b1059f6e9b3451a608",
+    "after": "b25b32814ed730f73523b131910b0cd95afb6fbc37fc618e2f845b192d74e20b",
     "inThink": true
    },
    {
@@ -1091,7 +1091,7 @@
     "fn": "obeyOrder",
     "n": 3585,
     "step": 240,
-    "record": "orders-wokou/3db9dc6b80c2a8eb.json.gz",
+    "record": "orders-wokou/3e3b5af503f23c59.json.gz",
     "args": [
      {
       "w": 0
@@ -1112,14 +1112,14 @@
      2501869664
     ],
     "result": "obeyed",
-    "after": "45fdfd5e7e2cf7b6a398dd0d48a797eabfdd2f220d3dd3b1059f6e9b3451a608",
+    "after": "b25b32814ed730f73523b131910b0cd95afb6fbc37fc618e2f845b192d74e20b",
     "inThink": true
    },
    {
     "fight": "pistol-beta",
     "fn": "doctrineFocus",
     "n": 0,
-    "record": "pistol-beta/00c9b3d1d9eaccab.json.gz",
+    "record": "pistol-beta/f8455cc96b3328d3.json.gz",
     "args": [
      {
       "w": 0
@@ -1148,14 +1148,14 @@
     "result": {
      "f": 1
     },
-    "after": "490c004694f03a8ab92d751e74ebaf2985981add5fa5198ee1121bb210c77526",
+    "after": "9ec9d214106948cd4b2a7021254abca17976634500a8fe18f579843ac1019767",
     "inThink": true
    },
    {
     "fight": "pistol-beta",
     "fn": "betaFallsBack",
     "n": 0,
-    "record": "pistol-beta/072807322cf41115.json.gz",
+    "record": "pistol-beta/ad32b0d429bdb352.json.gz",
     "args": [
      {
       "w": 0
@@ -1175,14 +1175,14 @@
      2775531169
     ],
     "result": false,
-    "after": "a939bdb3058d23f88f5298b7c434969e4219791fbbe457da55992a90a08436d2",
+    "after": "df57adfe34d61870e3367438b0d4167053f185a75a78ab07c448f28cb501e130",
     "inThink": true
    },
    {
     "fight": "pistol-beta",
     "fn": "lineMove",
     "n": 0,
-    "record": "pistol-beta/e2db553c1c506c93.json.gz",
+    "record": "pistol-beta/5612568fe0c4e279.json.gz",
     "args": [
      {
       "w": 0
@@ -1199,14 +1199,14 @@
      2775531169
     ],
     "result": null,
-    "after": "a939bdb3058d23f88f5298b7c434969e4219791fbbe457da55992a90a08436d2",
+    "after": "df57adfe34d61870e3367438b0d4167053f185a75a78ab07c448f28cb501e130",
     "inThink": true
    },
    {
     "fight": "pistol-beta",
     "fn": "doctrineMove",
     "n": 0,
-    "record": "pistol-beta/e2db553c1c506c93.json.gz",
+    "record": "pistol-beta/5612568fe0c4e279.json.gz",
     "args": [
      {
       "w": 0
@@ -1223,14 +1223,14 @@
      2775531169
     ],
     "result": null,
-    "after": "a939bdb3058d23f88f5298b7c434969e4219791fbbe457da55992a90a08436d2",
+    "after": "df57adfe34d61870e3367438b0d4167053f185a75a78ab07c448f28cb501e130",
     "inThink": true
    },
    {
     "fight": "pistol-beta",
     "fn": "doctrineKeepsPlace",
     "n": 0,
-    "record": "pistol-beta/f4ea65c345ab725c.json.gz",
+    "record": "pistol-beta/2c865737f01c7f37.json.gz",
     "args": [
      {
       "w": 0
@@ -1252,7 +1252,7 @@
     "fn": "doctrineFocus",
     "n": 2,
     "step": 1,
-    "record": "pistol-beta/f33df0d317d27066.json.gz",
+    "record": "pistol-beta/aab38250d27d2f6a.json.gz",
     "args": [
      {
       "w": 0
@@ -1289,7 +1289,7 @@
     "fn": "betaFallsBack",
     "n": 1,
     "step": 1,
-    "record": "pistol-beta/23fd2406657e3ab3.json.gz",
+    "record": "pistol-beta/4df6c4335b4b616c.json.gz",
     "args": [
      {
       "w": 0
@@ -1317,7 +1317,7 @@
     "fn": "lineMove",
     "n": 2,
     "step": 1,
-    "record": "pistol-beta/23fd2406657e3ab3.json.gz",
+    "record": "pistol-beta/4df6c4335b4b616c.json.gz",
     "args": [
      {
       "w": 0
@@ -1342,7 +1342,7 @@
     "fn": "doctrineMove",
     "n": 2,
     "step": 1,
-    "record": "pistol-beta/23fd2406657e3ab3.json.gz",
+    "record": "pistol-beta/4df6c4335b4b616c.json.gz",
     "args": [
      {
       "w": 0
@@ -1367,7 +1367,7 @@
     "fn": "doctrineFocus",
     "n": 132,
     "step": 66,
-    "record": "pistol-beta/b9275a52f3390478.json.gz",
+    "record": "pistol-beta/91df01b31be75b90.json.gz",
     "args": [
      {
       "w": 0
@@ -1400,7 +1400,7 @@
     "fn": "doctrineKeepsPlace",
     "n": 184,
     "step": 92,
-    "record": "pistol-beta/0e6716610c77da8d.json.gz",
+    "record": "pistol-beta/d88d644532c3c034.json.gz",
     "args": [
      {
       "w": 0
@@ -1421,7 +1421,7 @@
     "fight": "pods-pavia",
     "fn": "doctrineFocus",
     "n": 0,
-    "record": "pods-pavia/aab90b9c91ef15df.json.gz",
+    "record": "pods-pavia/c5295a9b79c59556.json.gz",
     "args": [
      {
       "w": 0
@@ -1450,14 +1450,14 @@
     "result": {
      "f": 14
     },
-    "after": "d316624f72fcfa272e71461c3cf55c655da4c8301e49e2e130cb8ba3acbf61e3",
+    "after": "c875f1b58a3cecc1ab560fdeff9303c1d0b607ec0ec190df3868783db8e76e19",
     "inThink": true
    },
    {
     "fight": "pods-pavia",
     "fn": "doctrineKeepsPlace",
     "n": 0,
-    "record": "pods-pavia/cc031a4a396eee1e.json.gz",
+    "record": "pods-pavia/48210f37ba49eb4e.json.gz",
     "args": [
      {
       "w": 0
@@ -1478,7 +1478,7 @@
     "fight": "pods-pavia",
     "fn": "doctrineFocus",
     "n": 1,
-    "record": "pods-pavia/c56ec78ddd9a9629.json.gz",
+    "record": "pods-pavia/e8f331fc5ad5a8bd.json.gz",
     "args": [
      {
       "w": 0
@@ -1507,14 +1507,14 @@
     "result": {
      "f": 13
     },
-    "after": "369b4aa65724fae0aa39458893e81fbd69ad9ed77e1a276f1016af65411b38a4",
+    "after": "22cb1b6494fd11e9d13bae5d1ab7910031369d2b16f1284371f653593cebceff",
     "inThink": true
    },
    {
     "fight": "pods-pavia",
     "fn": "lineMove",
     "n": 0,
-    "record": "pods-pavia/5f136544da853180.json.gz",
+    "record": "pods-pavia/69108dbf30a5966d.json.gz",
     "args": [
      {
       "w": 0
@@ -1538,7 +1538,7 @@
     "fight": "pods-pavia",
     "fn": "doctrineMove",
     "n": 0,
-    "record": "pods-pavia/5f136544da853180.json.gz",
+    "record": "pods-pavia/69108dbf30a5966d.json.gz",
     "args": [
      {
       "w": 0
@@ -1562,7 +1562,7 @@
     "fight": "pods-pavia",
     "fn": "doctrineKeepsPlace",
     "n": 1,
-    "record": "pods-pavia/adb8168a2c8b8452.json.gz",
+    "record": "pods-pavia/28909c65b449665f.json.gz",
     "args": [
      {
       "w": 0
@@ -1583,7 +1583,7 @@
     "fight": "pods-pavia",
     "fn": "lineMove",
     "n": 2,
-    "record": "pods-pavia/d50da8306da9da09.json.gz",
+    "record": "pods-pavia/a60f9123a965e086.json.gz",
     "args": [
      {
       "w": 0
@@ -1607,7 +1607,7 @@
     "fight": "pods-pavia",
     "fn": "doctrineMove",
     "n": 2,
-    "record": "pods-pavia/d50da8306da9da09.json.gz",
+    "record": "pods-pavia/a60f9123a965e086.json.gz",
     "args": [
      {
       "w": 0
@@ -1631,7 +1631,7 @@
     "fight": "pods-pavia",
     "fn": "fileBehindPikes",
     "n": 0,
-    "record": "pods-pavia/579b86eb9cfa4ee1.json.gz",
+    "record": "pods-pavia/a4c1b563c5df1f3f.json.gz",
     "args": [
      {
       "w": 0
@@ -1655,7 +1655,7 @@
     "fight": "pods-pavia",
     "fn": "doctrineHoldsFire",
     "n": 0,
-    "record": "pods-pavia/579b86eb9cfa4ee1.json.gz",
+    "record": "pods-pavia/a4c1b563c5df1f3f.json.gz",
     "args": [
      {
       "w": 0
@@ -1672,7 +1672,7 @@
      2169755198
     ],
     "result": true,
-    "after": "02507777e9c02426eefa2b10dd423a0e63588f8c5612b76050895d7a5335b62c",
+    "after": "b183493279569e051aa702552fad8ff8de009952d3918d0264d36ed3c3348ef0",
     "inThink": true
    },
    {
@@ -1680,7 +1680,7 @@
     "fn": "doctrineHoldsFire",
     "n": 27,
     "step": 51,
-    "record": "pods-pavia/8b59c8dc1828b587.json.gz",
+    "record": "pods-pavia/1347cf3c1bf9416b.json.gz",
     "args": [
      {
       "w": 0
@@ -1697,7 +1697,7 @@
      3914650914
     ],
     "result": false,
-    "after": "4eea326b5f1332b36b9ac79ee8668b9e8f6d546b896d7ddfe52576b29a676d09",
+    "after": "6853ecf848f5c341885eea1f1986b64e56f751d81906b1803b9ce42655f5ab38",
     "inThink": true
    },
    {
@@ -1705,7 +1705,7 @@
     "fn": "fileBehindPikes",
     "n": 104,
     "step": 92,
-    "record": "pods-pavia/283f9e3ba277bd4d.json.gz",
+    "record": "pods-pavia/050163221fffe9fb.json.gz",
     "args": [
      {
       "w": 0
@@ -1730,7 +1730,7 @@
     "fn": "betaFallsBack",
     "n": 0,
     "step": 94,
-    "record": "pods-pavia/45828d64e53550a7.json.gz",
+    "record": "pods-pavia/9e0a901c1214ddc5.json.gz",
     "args": [
      {
       "w": 0
@@ -1750,7 +1750,7 @@
      3955863211
     ],
     "result": false,
-    "after": "31592fa0183bb438753f0a324eeb4dfc99ef88d364de10b25404c5672db07e58",
+    "after": "3c9312b3df698444e6acb00d65ee7d8967357b07434f9e31ff5256b87c69db4c",
     "inThink": true
    },
    {
@@ -1758,7 +1758,7 @@
     "fn": "betaFallsBack",
     "n": 2,
     "step": 100,
-    "record": "pods-pavia/c3e654b12ad67669.json.gz",
+    "record": "pods-pavia/ffa2eb5c88944033.json.gz",
     "args": [
      {
       "w": 0

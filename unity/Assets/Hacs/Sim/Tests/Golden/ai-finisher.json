@@ -422,7 +422,7 @@
     "fn": "engaged",
     "n": 0,
     "step": 1,
-    "record": "duel-field/b60b048fdeae8cf1.json.gz",
+    "record": "duel-field/6e4853e92e5f997a.json.gz",
     "args": [
      {
       "w": 0
@@ -437,7 +437,7 @@
      2775531175
     ],
     "result": false,
-    "after": "0d643724cb7839f38c0b2d82cc6bcf881778a518d4685c1125389c63e5a40fe9",
+    "after": "b255e9ce13a00ca8c56b289ebac5ce01474fcb8dfc2e7a611593765c3e9fb5c9",
     "spare": [],
     "returns": [
      "engaged:484"
@@ -449,7 +449,7 @@
     "fn": "claimedNear",
     "n": 0,
     "step": 1,
-    "record": "duel-field/0d643724cb7839f3.json.gz",
+    "record": "duel-field/b255e9ce13a00ca8.json.gz",
     "args": [
      {
       "w": 0
@@ -476,7 +476,7 @@
     "fn": "finishTarget",
     "n": 0,
     "step": 1,
-    "record": "duel-field/b60b048fdeae8cf1.json.gz",
+    "record": "duel-field/6e4853e92e5f997a.json.gz",
     "args": [
      {
       "w": 0
@@ -508,7 +508,7 @@
      2775531175
     ],
     "result": null,
-    "after": "0d643724cb7839f38c0b2d82cc6bcf881778a518d4685c1125389c63e5a40fe9",
+    "after": "b255e9ce13a00ca8c56b289ebac5ce01474fcb8dfc2e7a611593765c3e9fb5c9",
     "spare": [],
     "returns": [
      "finishTarget:511",
@@ -521,7 +521,7 @@
     "fn": "engaged",
     "n": 84,
     "step": 43,
-    "record": "duel-field/93982f11724a508c.json.gz",
+    "record": "duel-field/acf50582c97d32b5.json.gz",
     "args": [
      {
       "w": 0
@@ -548,7 +548,7 @@
     "fn": "finishTarget",
     "n": 3042,
     "step": 1522,
-    "record": "duel-field/1e28597479bda18e.json.gz",
+    "record": "duel-field/5eac4a41dbed01c4.json.gz",
     "args": [
      {
       "w": 0
@@ -593,7 +593,7 @@
     "fn": "finishTarget",
     "n": 3358,
     "step": 1680,
-    "record": "duel-field/f92568eaaa1ecb42.json.gz",
+    "record": "duel-field/a4d35035ec97bc97.json.gz",
     "args": [
      {
       "w": 0
@@ -657,7 +657,7 @@
     "fn": "bodyFrame",
     "n": 0,
     "step": 1680,
-    "record": "duel-field/f92568eaaa1ecb42.json.gz",
+    "record": "duel-field/a4d35035ec97bc97.json.gz",
     "args": [
      {
       "f": 1
@@ -697,7 +697,7 @@
     "fn": "regionPoint",
     "n": 0,
     "step": 1680,
-    "record": "duel-field/f92568eaaa1ecb42.json.gz",
+    "record": "duel-field/a4d35035ec97bc97.json.gz",
     "args": [
      {
       "f": 1
@@ -732,7 +732,7 @@
     "fn": "kneelingPlace",
     "n": 0,
     "step": 1680,
-    "record": "duel-field/f92568eaaa1ecb42.json.gz",
+    "record": "duel-field/a4d35035ec97bc97.json.gz",
     "args": [
      {
       "f": 0
@@ -779,7 +779,7 @@
     "fn": "firstMet",
     "n": 0,
     "step": 1680,
-    "record": "duel-field/f92568eaaa1ecb42.json.gz",
+    "record": "duel-field/a4d35035ec97bc97.json.gz",
     "args": [
      {
       "f": 1
@@ -835,7 +835,7 @@
     "fn": "lineFrom",
     "n": 0,
     "step": 1680,
-    "record": "duel-field/f92568eaaa1ecb42.json.gz",
+    "record": "duel-field/a4d35035ec97bc97.json.gz",
     "args": [
      {
       "f": 1
@@ -870,7 +870,7 @@
     "fn": "lineIn",
     "n": 0,
     "step": 1680,
-    "record": "duel-field/f92568eaaa1ecb42.json.gz",
+    "record": "duel-field/a4d35035ec97bc97.json.gz",
     "args": [
      {
       "f": 1
@@ -904,7 +904,7 @@
     "fn": "regionPoint",
     "n": 1,
     "step": 1680,
-    "record": "duel-field/f92568eaaa1ecb42.json.gz",
+    "record": "duel-field/a4d35035ec97bc97.json.gz",
     "args": [
      {
       "f": 1
@@ -939,7 +939,7 @@
     "fn": "nearerShoulder",
     "n": 0,
     "step": 1680,
-    "record": "duel-field/f92568eaaa1ecb42.json.gz",
+    "record": "duel-field/a4d35035ec97bc97.json.gz",
     "args": [
      {
       "f": 1
@@ -967,7 +967,7 @@
     "fn": "regionPoint",
     "n": 2,
     "step": 1680,
-    "record": "duel-field/f92568eaaa1ecb42.json.gz",
+    "record": "duel-field/a4d35035ec97bc97.json.gz",
     "args": [
      {
       "f": 1
@@ -1001,7 +1001,7 @@
     "fn": "stopsIn",
     "n": 0,
     "step": 1680,
-    "record": "duel-field/f92568eaaa1ecb42.json.gz",
+    "record": "duel-field/a4d35035ec97bc97.json.gz",
     "args": [
      {
       "gear": 1
@@ -1026,7 +1026,7 @@
     "fn": "lineFrom",
     "n": 2,
     "step": 1680,
-    "record": "duel-field/f92568eaaa1ecb42.json.gz",
+    "record": "duel-field/a4d35035ec97bc97.json.gz",
     "args": [
      {
       "f": 1
@@ -1075,7 +1075,7 @@
     "fn": "lineIn",
     "n": 2,
     "step": 1680,
-    "record": "duel-field/f92568eaaa1ecb42.json.gz",
+    "record": "duel-field/a4d35035ec97bc97.json.gz",
     "args": [
      {
       "f": 1
@@ -1124,7 +1124,7 @@
     "fn": "regionPoint",
     "n": 3,
     "step": 1680,
-    "record": "duel-field/f92568eaaa1ecb42.json.gz",
+    "record": "duel-field/a4d35035ec97bc97.json.gz",
     "args": [
      {
       "f": 1
@@ -1159,7 +1159,7 @@
     "fn": "stopsIn",
     "n": 5,
     "step": 1680,
-    "record": "duel-field/f92568eaaa1ecb42.json.gz",
+    "record": "duel-field/a4d35035ec97bc97.json.gz",
     "args": [
      {
       "gear": 1
@@ -1184,7 +1184,7 @@
     "fn": "lineFrom",
     "n": 7,
     "step": 1680,
-    "record": "duel-field/f92568eaaa1ecb42.json.gz",
+    "record": "duel-field/a4d35035ec97bc97.json.gz",
     "args": [
      {
       "f": 1
@@ -1233,7 +1233,7 @@
     "fn": "lineIn",
     "n": 3,
     "step": 1680,
-    "record": "duel-field/f92568eaaa1ecb42.json.gz",
+    "record": "duel-field/a4d35035ec97bc97.json.gz",
     "args": [
      {
       "f": 1
@@ -1282,7 +1282,7 @@
     "fn": "kneelingPlace",
     "n": 5,
     "step": 1680,
-    "record": "duel-field/f92568eaaa1ecb42.json.gz",
+    "record": "duel-field/a4d35035ec97bc97.json.gz",
     "args": [
      {
       "f": 0
@@ -1329,7 +1329,7 @@
     "fn": "kneelingPlace",
     "n": 10,
     "step": 1680,
-    "record": "duel-field/f92568eaaa1ecb42.json.gz",
+    "record": "duel-field/a4d35035ec97bc97.json.gz",
     "args": [
      {
       "f": 0
@@ -1376,7 +1376,7 @@
     "fn": "stopsIn",
     "n": 43,
     "step": 1680,
-    "record": "duel-field/f92568eaaa1ecb42.json.gz",
+    "record": "duel-field/a4d35035ec97bc97.json.gz",
     "args": [
      {
       "gear": 1
@@ -1401,7 +1401,7 @@
     "fn": "planFinisher",
     "n": 0,
     "step": 1680,
-    "record": "duel-field/f92568eaaa1ecb42.json.gz",
+    "record": "duel-field/a4d35035ec97bc97.json.gz",
     "args": [
      {
       "f": 0
@@ -1481,7 +1481,7 @@
     "fn": "startFinisher",
     "n": 0,
     "step": 1680,
-    "record": "duel-field/f92568eaaa1ecb42.json.gz",
+    "record": "duel-field/a4d35035ec97bc97.json.gz",
     "args": [
      {
       "w": 0
@@ -1508,7 +1508,7 @@
      414539068
     ],
     "result": true,
-    "after": "c6c53f74f712042025c644f180cd8e45851d4927dcee210ed8a0fd3bd0217014",
+    "after": "9985a94be4b5d01b5e6d93f4b7892f4277ab7b68fdc83010f562a60768f3c64e",
     "spare": [],
     "returns": [
      "startFinisher:600"
@@ -1520,7 +1520,7 @@
     "fn": "kneelingPlace",
     "n": 15,
     "step": 1680,
-    "record": "duel-field/2093a092c46778fb.json.gz",
+    "record": "duel-field/d61626c7a1c58080.json.gz",
     "args": [
      {
       "f": 0
@@ -1561,7 +1561,7 @@
     "fn": "stepTowards",
     "n": 0,
     "step": 1680,
-    "record": "duel-field/2093a092c46778fb.json.gz",
+    "record": "duel-field/d61626c7a1c58080.json.gz",
     "args": [
      {
       "w": 0
@@ -1585,7 +1585,7 @@
     "result": {
      "u": 0
     },
-    "after": "e065aaea0049b812459bd6077e4128bbe6c4ce5cd07615763ffbcfbde11a7b9d",
+    "after": "b7fc113f806cb884efdd786f9102ac7d567753b26d42b891acc7e9787952bdc7",
     "spare": [],
     "returns": [],
     "inThink": true
@@ -1595,7 +1595,7 @@
     "fn": "updateFinisher",
     "n": 0,
     "step": 1680,
-    "record": "duel-field/c6c53f74f7120420.json.gz",
+    "record": "duel-field/9985a94be4b5d01b.json.gz",
     "args": [
      {
       "w": 0
@@ -1610,7 +1610,7 @@
      414539068
     ],
     "result": true,
-    "after": "e065aaea0049b812459bd6077e4128bbe6c4ce5cd07615763ffbcfbde11a7b9d",
+    "after": "b7fc113f806cb884efdd786f9102ac7d567753b26d42b891acc7e9787952bdc7",
     "spare": [
      {
       "f": 1,
@@ -1639,7 +1639,7 @@
     "fn": "updateFinisher",
     "n": 1,
     "step": 1681,
-    "record": "duel-field/04f9a72051209dea.json.gz",
+    "record": "duel-field/2fc1201c9ff16177.json.gz",
     "args": [
      {
       "w": 0
@@ -1654,7 +1654,7 @@
      414539068
     ],
     "result": true,
-    "after": "1556ea55d68f67e3d1417521f8ab5f57157b919399058b075e7b1e538af3b1d1",
+    "after": "87e92df46a4eec38bfe6c25297d204167771aca219d5ed7bcedfcf628c10f2a1",
     "spare": [
      {
       "f": 1,
@@ -1683,7 +1683,7 @@
     "fn": "updateFinisher",
     "n": 2,
     "step": 1682,
-    "record": "duel-field/0c699e89bfc835a7.json.gz",
+    "record": "duel-field/53928e7663727c4d.json.gz",
     "args": [
      {
       "w": 0
@@ -1698,7 +1698,7 @@
      414539068
     ],
     "result": true,
-    "after": "9c6badcdfc8853aecec5c34339fe3a007dd24344de91349343e5e518a3d8e688",
+    "after": "855b8342a351918118a88e32c210eb1043341ed701e77c2fb14b0a72fc8def65",
     "spare": [
      {
       "f": 1,
@@ -1727,7 +1727,7 @@
     "fn": "updateFinisher",
     "n": 3,
     "step": 1683,
-    "record": "duel-field/070fb333af03d27f.json.gz",
+    "record": "duel-field/2453ea31d0f499fe.json.gz",
     "args": [
      {
       "w": 0
@@ -1742,7 +1742,7 @@
      414539068
     ],
     "result": true,
-    "after": "8cac508390eb173f552ed34c0e253381c6a7de5bb7ec103e7f12b3221328e465",
+    "after": "0df63339152261d8249f9a8e216e5b0045a0ccdd2b188b6ddb522684a63f0abf",
     "spare": [
      {
       "f": 1,
@@ -1771,7 +1771,7 @@
     "fn": "updateFinisher",
     "n": 4,
     "step": 1684,
-    "record": "duel-field/09f6b11f55d70dbc.json.gz",
+    "record": "duel-field/b9b4e25b1532e093.json.gz",
     "args": [
      {
       "w": 0
@@ -1786,7 +1786,7 @@
      414539068
     ],
     "result": true,
-    "after": "57569e5918dc83e11ff6367ea6a7979cc7f024221da7742d27857b2fb370e75a",
+    "after": "b0a5312860bd428a7b0790390fe74108ef53947c08c3d7edf6a7a5df6e0e21ea",
     "spare": [
      {
       "f": 1,
@@ -1815,7 +1815,7 @@
     "fn": "updateFinisher",
     "n": 5,
     "step": 1685,
-    "record": "duel-field/29edf1fdc8072849.json.gz",
+    "record": "duel-field/25244789e2036572.json.gz",
     "args": [
      {
       "w": 0
@@ -1830,7 +1830,7 @@
      414539068
     ],
     "result": true,
-    "after": "818d381a5e534028b71c186091a24f27f96180606eac1a83f74d837a5f44c928",
+    "after": "a3c4fd6f041021f931bf88722a6a1078431e2efe13c7a36b62990342a27bff13",
     "spare": [
      {
       "f": 1,
@@ -1859,7 +1859,7 @@
     "fn": "updateFinisher",
     "n": 6,
     "step": 1686,
-    "record": "duel-field/33794239167c4eec.json.gz",
+    "record": "duel-field/695d4288bec3b9b5.json.gz",
     "args": [
      {
       "w": 0
@@ -1874,7 +1874,7 @@
      414539068
     ],
     "result": true,
-    "after": "3531be4b7c434182ab156a2b0db315b19326fc07c53ee90036113b0e8a9fa8dd",
+    "after": "03b56c52ea9f9f84e81c74582fca5f693c1501dbf9987b07af087c5e571b6ac2",
     "spare": [
      {
       "f": 1,
@@ -1903,7 +1903,7 @@
     "fn": "updateFinisher",
     "n": 7,
     "step": 1687,
-    "record": "duel-field/42aff6b06675f05b.json.gz",
+    "record": "duel-field/17b16e9b25afd673.json.gz",
     "args": [
      {
       "w": 0
@@ -1918,7 +1918,7 @@
      414539068
     ],
     "result": true,
-    "after": "efde605ecbeddbdb05f32825a45b2a18a99b63ff2300f03c5492d0ff67803727",
+    "after": "b46d21cdd1589583438ecc0183300fa489af47ea1d9985b5dce06787e2c974f3",
     "spare": [
      {
       "f": 1,
@@ -1947,7 +1947,7 @@
     "fn": "updateFinisher",
     "n": 8,
     "step": 1688,
-    "record": "duel-field/e4954e5cfdc61e0c.json.gz",
+    "record": "duel-field/d5e4adf97f381898.json.gz",
     "args": [
      {
       "w": 0
@@ -1962,7 +1962,7 @@
      414539068
     ],
     "result": true,
-    "after": "87627d0fc77bf189498c660e471c9128f60bd6843e613f773df103fd9cbd580a",
+    "after": "a68753b0cf32a9a42ee5a0ebefadf767fcb045a3b689c3256d5404b614762d15",
     "spare": [
      {
       "f": 1,
@@ -1991,7 +1991,7 @@
     "fn": "updateFinisher",
     "n": 9,
     "step": 1689,
-    "record": "duel-field/768bb1d44855f9bc.json.gz",
+    "record": "duel-field/95521d74c5d7c5f3.json.gz",
     "args": [
      {
       "w": 0
@@ -2006,7 +2006,7 @@
      414539068
     ],
     "result": true,
-    "after": "316e15cecb08e5a1ee1e365094065f76ab6b8318c281391242e7f1380a70b484",
+    "after": "ee99daf8fc364472b6a5052536c6207e3f0426e1121884826388997c7e4a737c",
     "spare": [
      {
       "f": 1,
@@ -2035,7 +2035,7 @@
     "fn": "updateFinisher",
     "n": 10,
     "step": 1690,
-    "record": "duel-field/bd497937db7b3b3b.json.gz",
+    "record": "duel-field/63e797197c9ae925.json.gz",
     "args": [
      {
       "w": 0
@@ -2050,7 +2050,7 @@
      414539068
     ],
     "result": true,
-    "after": "4695f01e58fb985f941aef2a171c4a0f546e55c0607576ef328729b43d40f134",
+    "after": "4b7c972e717e588ae55991f911faf009a90b8f90b307860571792ea65f7e0771",
     "spare": [
      {
       "f": 1,
@@ -2079,7 +2079,7 @@
     "fn": "updateFinisher",
     "n": 11,
     "step": 1691,
-    "record": "duel-field/a80704b8562890d8.json.gz",
+    "record": "duel-field/662c5c339cfa770d.json.gz",
     "args": [
      {
       "w": 0
@@ -2094,7 +2094,7 @@
      414539068
     ],
     "result": true,
-    "after": "c60a799df9f783fb8d98123a97e7dcee3c4bff8d3797b1cc55b8736e7aae45d4",
+    "after": "5e66a82cf5001f0c86537b2f31a478505dfb477a62f35c65b30871e26c5c8a97",
     "spare": [
      {
       "f": 1,
@@ -2123,7 +2123,7 @@
     "fn": "updateFinisher",
     "n": 12,
     "step": 1692,
-    "record": "duel-field/acc2f96be66e2a18.json.gz",
+    "record": "duel-field/f21a3e836ffd1977.json.gz",
     "args": [
      {
       "w": 0
@@ -2138,7 +2138,7 @@
      414539068
     ],
     "result": true,
-    "after": "f3c45eb838642d25a8992853a8c20f42bfb7c289e7c977048fadbeb429159c49",
+    "after": "dafca9d4b29c50c84e093d0c02ee74bcc13ed6791c8d30b10906851a6b21f91f",
     "spare": [
      {
       "f": 1,
@@ -2167,7 +2167,7 @@
     "fn": "updateFinisher",
     "n": 13,
     "step": 1693,
-    "record": "duel-field/7107b3445e261b3c.json.gz",
+    "record": "duel-field/1c50851069ef7cf7.json.gz",
     "args": [
      {
       "w": 0
@@ -2182,7 +2182,7 @@
      414539068
     ],
     "result": true,
-    "after": "31d2c3bb49f52ed3d3bb61adbb17d68a202f07f09d7e1402ac7697eb08782f34",
+    "after": "e3ebf2776ef56e29bbce15ed7bfce51ed145538da8d7a4c3cb1b703848d3a1bb",
     "spare": [
      {
       "f": 1,
@@ -2211,7 +2211,7 @@
     "fn": "updateFinisher",
     "n": 14,
     "step": 1694,
-    "record": "duel-field/72858f6c943b6063.json.gz",
+    "record": "duel-field/e7e5c7c5404e2ed5.json.gz",
     "args": [
      {
       "w": 0
@@ -2226,7 +2226,7 @@
      414539068
     ],
     "result": true,
-    "after": "5cae682c8aa2afc29a1ffa7b725a9e2269e262ded14b2634df119ab1e4cd626e",
+    "after": "94e67c9f706c067182f1d94ca0b18fc0f755a774e06f4a1619eec4158c6ceec4",
     "spare": [
      {
       "f": 1,
@@ -2255,7 +2255,7 @@
     "fn": "updateFinisher",
     "n": 15,
     "step": 1695,
-    "record": "duel-field/b8069b50b7cd48fb.json.gz",
+    "record": "duel-field/1b276a40b5827d27.json.gz",
     "args": [
      {
       "w": 0
@@ -2270,7 +2270,7 @@
      414539068
     ],
     "result": true,
-    "after": "1ad757c68e9246c8b8d01a8d40a2953620ac6c83a60ce994c7b95808ea1655f6",
+    "after": "f7b6012e9adcccbbf6b20ff4241fdd12f03de0b89f348573f444320ac4ba8a71",
     "spare": [
      {
       "f": 1,
@@ -2299,7 +2299,7 @@
     "fn": "updateFinisher",
     "n": 16,
     "step": 1696,
-    "record": "duel-field/1e8599376dcbf018.json.gz",
+    "record": "duel-field/de104c4c93dcfc26.json.gz",
     "args": [
      {
       "w": 0
@@ -2314,7 +2314,7 @@
      414539068
     ],
     "result": true,
-    "after": "ee7c2307785123ad8af223e2b0be967b58bfd30cefc1d7f4370125b0fe7fa1c2",
+    "after": "bdcd19c52bce0d1bda52be73c21993264c8d549c5cd3031d74a6112639d17754",
     "spare": [
      {
       "f": 1,
@@ -2343,7 +2343,7 @@
     "fn": "updateFinisher",
     "n": 17,
     "step": 1697,
-    "record": "duel-field/cf2284e1732bd7d9.json.gz",
+    "record": "duel-field/775a178e03c362fd.json.gz",
     "args": [
      {
       "w": 0
@@ -2358,7 +2358,7 @@
      414539068
     ],
     "result": true,
-    "after": "151049520f678bede3c2f57b27dfbaa73d06d9601d35d8a1352fd134829bb994",
+    "after": "bb344dff9ff9bc40503bb387b64df3709e9fc429b3d8a646894ce1fd1a9c9f30",
     "spare": [
      {
       "f": 1,
@@ -2387,7 +2387,7 @@
     "fn": "updateFinisher",
     "n": 18,
     "step": 1698,
-    "record": "duel-field/08a96c8adff18396.json.gz",
+    "record": "duel-field/9a2d57f4cb449de6.json.gz",
     "args": [
      {
       "w": 0
@@ -2402,7 +2402,7 @@
      414539068
     ],
     "result": true,
-    "after": "8ec3842bdc55cc16039eee628fa10e354d93049283f8ec426c11eb3a9b0056ab",
+    "after": "0b114c8f0b86c75731de145d1e5f54b1db22b19c74cc14217e88ccaa7debc396",
     "spare": [
      {
       "f": 1,
@@ -2431,7 +2431,7 @@
     "fn": "updateFinisher",
     "n": 19,
     "step": 1699,
-    "record": "duel-field/cdcd262e0c15fba8.json.gz",
+    "record": "duel-field/6b03f1369a8f7b47.json.gz",
     "args": [
      {
       "w": 0
@@ -2446,7 +2446,7 @@
      414539068
     ],
     "result": true,
-    "after": "15275f52640241676806c591551b64f98d948be41b2fb1b44b41b6308f1fc93a",
+    "after": "2c4a2592f0c63b424302fa00347a7f5ec75ea0fbc7211f53f78e07b3cf699f4e",
     "spare": [
      {
       "f": 1,
@@ -2475,7 +2475,7 @@
     "fn": "updateFinisher",
     "n": 20,
     "step": 1700,
-    "record": "duel-field/3c8e3876a1bc1021.json.gz",
+    "record": "duel-field/5e360827d1ac5e8f.json.gz",
     "args": [
      {
       "w": 0
@@ -2490,7 +2490,7 @@
      414539068
     ],
     "result": true,
-    "after": "c710749619a78a2cc41be1f13f270d0a5b17d0b578e20651530c128aadf689d9",
+    "after": "878600627465b5f23d5ebb629bb63ff90eb44ae87c377e3ab2b6f06d856a88a1",
     "spare": [
      {
       "f": 1,
@@ -2519,7 +2519,7 @@
     "fn": "updateFinisher",
     "n": 21,
     "step": 1701,
-    "record": "duel-field/f2d4255d77d10aa6.json.gz",
+    "record": "duel-field/a0ee9c49fe5457d1.json.gz",
     "args": [
      {
       "w": 0
@@ -2534,7 +2534,7 @@
      414539068
     ],
     "result": true,
-    "after": "579ede50a8b61566129263d350d895f8ec4918794e9cc0c5d2d992f403c47fb9",
+    "after": "7a03f975ac26180fba01b48754ea945521324951e745806d3fad96d77144234f",
     "spare": [
      {
       "f": 1,
@@ -2563,7 +2563,7 @@
     "fn": "updateFinisher",
     "n": 22,
     "step": 1702,
-    "record": "duel-field/79e87787085169e9.json.gz",
+    "record": "duel-field/e167cc719f1a169c.json.gz",
     "args": [
      {
       "w": 0
@@ -2578,7 +2578,7 @@
      414539068
     ],
     "result": true,
-    "after": "d03f7488c5a36418c7e0f66ad9da221fe8be77c6b385b4847d0f7c889954b4e3",
+    "after": "71ffced8dc63eb26c6674826b8d3fe1a65f8f5878feba217b2d287913d3339b5",
     "spare": [
      {
       "f": 1,
@@ -2607,7 +2607,7 @@
     "fn": "updateFinisher",
     "n": 23,
     "step": 1703,
-    "record": "duel-field/511a31386f01e3b0.json.gz",
+    "record": "duel-field/67ed8c3d8756bffb.json.gz",
     "args": [
      {
       "w": 0
@@ -2622,7 +2622,7 @@
      414539068
     ],
     "result": true,
-    "after": "62edb2238c062f374b5d08b3396befb3c5c4d119df1a64c1af8bef8e63fcb386",
+    "after": "fe1cf7ecad60791e7cbfd4e3f99be0e1abb7a946b6a5bf18d9d40e7a5f7d0ac0",
     "spare": [
      {
       "f": 1,
@@ -2651,7 +2651,7 @@
     "fn": "updateFinisher",
     "n": 24,
     "step": 1704,
-    "record": "duel-field/e945972b00cc2c45.json.gz",
+    "record": "duel-field/4813dc1237a4643f.json.gz",
     "args": [
      {
       "w": 0
@@ -2666,7 +2666,7 @@
      414539068
     ],
     "result": true,
-    "after": "b038428656c81e7399d843cebd5432ae4f7c9652e3557dfa453e34c7562a5f82",
+    "after": "8519552e4086fdbae13ab809dd7566fb8c83511dca908e0ffa4b1dacd9c3b707",
     "spare": [
      {
       "f": 1,
@@ -2695,7 +2695,7 @@
     "fn": "updateFinisher",
     "n": 25,
     "step": 1705,
-    "record": "duel-field/b239a6678b6f8e8a.json.gz",
+    "record": "duel-field/a913d0f8d1346176.json.gz",
     "args": [
      {
       "w": 0
@@ -2710,7 +2710,7 @@
      414539068
     ],
     "result": true,
-    "after": "ab32bc1ed39d3bb85e990fea462bf5526e20d5d0df7c61d2fa8837352945e6ee",
+    "after": "96413ec26b0fb70b71f970ab8c1bf45e244a091da4478e4091aab78de482e23c",
     "spare": [
      {
       "f": 1,
@@ -2739,7 +2739,7 @@
     "fn": "updateFinisher",
     "n": 26,
     "step": 1706,
-    "record": "duel-field/a74ed85008a67e7d.json.gz",
+    "record": "duel-field/cee03315c442cee4.json.gz",
     "args": [
      {
       "w": 0
@@ -2754,7 +2754,7 @@
      414539068
     ],
     "result": true,
-    "after": "4824c8995222103e079026d63993152ed6f2079ed4582fc3d17f6bc6228ff780",
+    "after": "7e58b44582727b6a587aea4ebf7080cf625951ab2e0135069047d8999430009f",
     "spare": [
      {
       "f": 1,
@@ -2783,7 +2783,7 @@
     "fn": "updateFinisher",
     "n": 27,
     "step": 1707,
-    "record": "duel-field/0478b142a3ec9039.json.gz",
+    "record": "duel-field/b7c59af57cf262db.json.gz",
     "args": [
      {
       "w": 0
@@ -2798,7 +2798,7 @@
      414539068
     ],
     "result": true,
-    "after": "fd0c73b4394f2b52118667353abb4a1e42bca39a437b64a12ef370a43a34ffe9",
+    "after": "ad52467f32374dff04025f18b4eb6d45b98d828d4d7545bbce347fb44a9efad3",
     "spare": [
      {
       "f": 1,
@@ -2827,7 +2827,7 @@
     "fn": "updateFinisher",
     "n": 28,
     "step": 1708,
-    "record": "duel-field/2c3160428e3b7335.json.gz",
+    "record": "duel-field/6d3a78e1d1f4de75.json.gz",
     "args": [
      {
       "w": 0
@@ -2842,7 +2842,7 @@
      414539068
     ],
     "result": true,
-    "after": "90bb9534bc1b3e455675c2f3781f1d294a505964ab416df5d140f85c948619f1",
+    "after": "89302b91c231a8c2e223b637112a36c707ad06c7baf43d329a347ac71c7b922a",
     "spare": [
      {
       "f": 1,
@@ -2871,7 +2871,7 @@
     "fn": "updateFinisher",
     "n": 29,
     "step": 1709,
-    "record": "duel-field/a395a9aebc54ffe2.json.gz",
+    "record": "duel-field/07b08dadd6be2252.json.gz",
     "args": [
      {
       "w": 0
@@ -2886,7 +2886,7 @@
      414539068
     ],
     "result": true,
-    "after": "77e68f9cc21963b9d2bfb58b316cb6d50fa4739457f2c36c4e292bf3b3b5091b",
+    "after": "2a6094e27dbfabe846b43014487fdb5a259080255d06b260be4ee25766aba8ae",
     "spare": [
      {
       "f": 1,
@@ -2915,7 +2915,7 @@
     "fn": "updateFinisher",
     "n": 30,
     "step": 1710,
-    "record": "duel-field/9df72bca04ca056b.json.gz",
+    "record": "duel-field/70cc0b211fe1344e.json.gz",
     "args": [
      {
       "w": 0
@@ -2930,7 +2930,7 @@
      414539068
     ],
     "result": true,
-    "after": "c92ab985f059ee3720d460b555b2853fca6f752608f97c500918442d1ea740d3",
+    "after": "f144d2a52e315245b352e70dcd7c02c1ee26c01b64cb9f7451f7562bc4f28dc9",
     "spare": [
      {
       "f": 1,
@@ -2959,7 +2959,7 @@
     "fn": "updateFinisher",
     "n": 31,
     "step": 1711,
-    "record": "duel-field/3cc149f35bf744b8.json.gz",
+    "record": "duel-field/a02c7108e4b2663a.json.gz",
     "args": [
      {
       "w": 0
@@ -2974,7 +2974,7 @@
      414539068
     ],
     "result": true,
-    "after": "62b77c6f0a88e9760235c99fd61e4a6844de18417bac68bd62606c8c8b7e267f",
+    "after": "fc96140f21eb13f1e3e5465f58e6b708a10967562267080c7882e2cbeccd700e",
     "spare": [
      {
       "f": 1,
@@ -3003,7 +3003,7 @@
     "fn": "updateFinisher",
     "n": 32,
     "step": 1712,
-    "record": "duel-field/231789fb092a9e6f.json.gz",
+    "record": "duel-field/58f0b47740641817.json.gz",
     "args": [
      {
       "w": 0
@@ -3018,7 +3018,7 @@
      414539068
     ],
     "result": true,
-    "after": "d4ebb80654ef6599dbe68d51ed4a4e6dd7b6ec48161ca82709434a225932550f",
+    "after": "ed174fd1fb6ac7dece9d2e138a25a7231c45b7bc583f71c8cf00c1afbb378bb0",
     "spare": [
      {
       "f": 1,
@@ -3047,7 +3047,7 @@
     "fn": "updateFinisher",
     "n": 33,
     "step": 1713,
-    "record": "duel-field/c2266993bfbe9b78.json.gz",
+    "record": "duel-field/bf35df24bcca3f19.json.gz",
     "args": [
      {
       "w": 0
@@ -3062,7 +3062,7 @@
      414539068
     ],
     "result": true,
-    "after": "e9cfb505156fdca012e443b0ed415a7dfb6e5ab3bec93012d0c16b42ee632baf",
+    "after": "af43a4a70dcb45e0ea8726672db6e5ed27882012518bb417c9b7dc100068a719",
     "spare": [
      {
       "f": 1,
@@ -3091,7 +3091,7 @@
     "fn": "updateFinisher",
     "n": 34,
     "step": 1714,
-    "record": "duel-field/706c4a1495654402.json.gz",
+    "record": "duel-field/013722b96893d58b.json.gz",
     "args": [
      {
       "w": 0
@@ -3106,7 +3106,7 @@
      414539068
     ],
     "result": true,
-    "after": "76bdbfaa9488846e5cf7275e464d8556e3d48c3becbf407a3388c83a4d2d99f5",
+    "after": "86478e4a46cdc2701883a0b9753cfa11b5561fbfb08d8c1cdaa382e8331e8e4a",
     "spare": [
      {
       "f": 1,
@@ -3135,7 +3135,7 @@
     "fn": "updateFinisher",
     "n": 35,
     "step": 1715,
-    "record": "duel-field/148682c2b2421578.json.gz",
+    "record": "duel-field/2aa1ba1d2564c897.json.gz",
     "args": [
      {
       "w": 0
@@ -3150,7 +3150,7 @@
      414539068
     ],
     "result": true,
-    "after": "807ac67636ad506ac6b0096629999f3f1c2e32bcb0c082a5cc28eafeff07e88b",
+    "after": "d9aae7ea9767194baae4f46805ec7248dd6782b56f5328d3e4195729b8991237",
     "spare": [
      {
       "f": 1,
@@ -3179,7 +3179,7 @@
     "fn": "updateFinisher",
     "n": 36,
     "step": 1716,
-    "record": "duel-field/966da3cff46bff8d.json.gz",
+    "record": "duel-field/206de2a3a7261d86.json.gz",
     "args": [
      {
       "w": 0
@@ -3194,7 +3194,7 @@
      414539068
     ],
     "result": true,
-    "after": "3b5f56dca5e1ca750eac4e347627100f4cb87b8a35b2ae4de4ce51cde2130fe8",
+    "after": "44c21022e44c24642aeceb2442e7163f0b07391bec691e4438edfc8ad704f1f1",
     "spare": [
      {
       "f": 1,
@@ -3223,7 +3223,7 @@
     "fn": "updateFinisher",
     "n": 37,
     "step": 1717,
-    "record": "duel-field/0134cbde54b5ec4c.json.gz",
+    "record": "duel-field/4c0f67a6737c53e2.json.gz",
     "args": [
      {
       "w": 0
@@ -3238,7 +3238,7 @@
      414539068
     ],
     "result": true,
-    "after": "ec0e78f4a83d1bf928d36e16653b02043834afdac39abcc34027ddb9e6666efc",
+    "after": "ba6a2d4f6a347e6d219423ae20b9bd42840b3424ba302a92f180b3a5a49c5c7f",
     "spare": [
      {
       "f": 1,
@@ -3267,7 +3267,7 @@
     "fn": "updateFinisher",
     "n": 38,
     "step": 1718,
-    "record": "duel-field/b310a76cfa2ae58b.json.gz",
+    "record": "duel-field/547371d875c14614.json.gz",
     "args": [
      {
       "w": 0
@@ -3282,7 +3282,7 @@
      414539068
     ],
     "result": true,
-    "after": "f8816f979dc05019f64654be551210bb3ecb1bac745a90c643e0bb93b15995b5",
+    "after": "8a1348077c6704a92afe890ce952b55f63d22d7840e2f7f7f92acd15ee2a1841",
     "spare": [
      {
       "f": 1,
@@ -3311,7 +3311,7 @@
     "fn": "updateFinisher",
     "n": 39,
     "step": 1719,
-    "record": "duel-field/0631180ee070d5cb.json.gz",
+    "record": "duel-field/53a8f0d82a76cef9.json.gz",
     "args": [
      {
       "w": 0
@@ -3326,7 +3326,7 @@
      414539068
     ],
     "result": true,
-    "after": "c3892bd969bfe1cda1def92ce95959417c34d294dc36b78feffd55be98af6d2a",
+    "after": "6391ba876ccf8c66e1412d718944ce97a84b5b301493dbb039ed1c8f78714b68",
     "spare": [
      {
       "f": 1,
@@ -3355,7 +3355,7 @@
     "fn": "updateFinisher",
     "n": 40,
     "step": 1720,
-    "record": "duel-field/6066e284368bf7ba.json.gz",
+    "record": "duel-field/15805d8445ccd13a.json.gz",
     "args": [
      {
       "w": 0
@@ -3370,7 +3370,7 @@
      414539068
     ],
     "result": true,
-    "after": "a5d84683df4ce5d57e8d997730fb9a205f5b7221897dd7fd2603ea5fc1e66aa2",
+    "after": "67f9286ae3e337bacf8597e917e03e3c8f2ea140ccf00f1fa5103daa49be31d3",
     "spare": [
      {
       "f": 1,
@@ -3399,7 +3399,7 @@
     "fn": "updateFinisher",
     "n": 41,
     "step": 1721,
-    "record": "duel-field/7726b34710829326.json.gz",
+    "record": "duel-field/74d8dcf7eb072a0f.json.gz",
     "args": [
      {
       "w": 0
@@ -3414,7 +3414,7 @@
      414539068
     ],
     "result": true,
-    "after": "c395c762243c730f347cd2816ebad696fb85cb69243b045f2e0ba2e6df7e46eb",
+    "after": "544e2b5c3577a40baefd73441cd84fc65248223f6b73f0d285d8434ddc67d459",
     "spare": [
      {
       "f": 1,
@@ -3443,7 +3443,7 @@
     "fn": "updateFinisher",
     "n": 42,
     "step": 1722,
-    "record": "duel-field/67f94bd406b90494.json.gz",
+    "record": "duel-field/82b3fdb172b1b7e3.json.gz",
     "args": [
      {
       "w": 0
@@ -3458,7 +3458,7 @@
      414539068
     ],
     "result": true,
-    "after": "16741c0de6755f43ed16d5a36ff563f47f78343f62ea80a619d4eb8cbc5bc589",
+    "after": "e290f1ee0d5280db31b9f69c89462aa0542000dca53ff455238753a6ee985b04",
     "spare": [
      {
       "f": 1,
@@ -3487,7 +3487,7 @@
     "fn": "updateFinisher",
     "n": 43,
     "step": 1723,
-    "record": "duel-field/fbf890fcbab0dcfa.json.gz",
+    "record": "duel-field/14e4cf81f6ea059a.json.gz",
     "args": [
      {
       "w": 0
@@ -3502,7 +3502,7 @@
      414539068
     ],
     "result": true,
-    "after": "edf7ac3424a90a8663e185958b1a4b02e8ab3221bb25168d4e61e0b8c54fdab7",
+    "after": "bb7615a1b28188cfe345141e501d3610690fc294b44d6a45282cb854325d258c",
     "spare": [
      {
       "f": 1,
@@ -3531,7 +3531,7 @@
     "fn": "updateFinisher",
     "n": 44,
     "step": 1724,
-    "record": "duel-field/39c7a1c0d7055e04.json.gz",
+    "record": "duel-field/7528e0cdab9c3a6e.json.gz",
     "args": [
      {
       "w": 0
@@ -3546,7 +3546,7 @@
      414539068
     ],
     "result": true,
-    "after": "7bff59acf7c6f1ff1d76ecc5409882b856904f3b3b041d9f7682ebca3351d4f3",
+    "after": "41f41dd41a9737fe44fb1dd0033e7abf6efea7914687c83d8673530f81f5b83a",
     "spare": [
      {
       "f": 1,
@@ -3575,7 +3575,7 @@
     "fn": "updateFinisher",
     "n": 45,
     "step": 1725,
-    "record": "duel-field/a61dce113120bb07.json.gz",
+    "record": "duel-field/107ef015f7e4092e.json.gz",
     "args": [
      {
       "w": 0
@@ -3590,7 +3590,7 @@
      414539068
     ],
     "result": true,
-    "after": "9ad62929335991645cc18fc7bf9e030e9081168c4605de5368a803eadcacc2a6",
+    "after": "cd13ed7dda0dbd8b034c49639fe77f1a020d1c7bd30860e037c7ad264d2c5a11",
     "spare": [
      {
       "f": 1,
@@ -3619,7 +3619,7 @@
     "fn": "updateFinisher",
     "n": 46,
     "step": 1726,
-    "record": "duel-field/bb7e9334a2700454.json.gz",
+    "record": "duel-field/97c7e720d3c5f427.json.gz",
     "args": [
      {
       "w": 0
@@ -3634,7 +3634,7 @@
      414539068
     ],
     "result": true,
-    "after": "12a19a701fdf8ed30fda84104ca9a15de042afac1ec9d2aecf2db4f0f38e076d",
+    "after": "5ec84c1cd6fb8b041851e14308d95a132b345fcd8593c321910b257c2fb6b58c",
     "spare": [
      {
       "f": 1,
@@ -3663,7 +3663,7 @@
     "fn": "updateFinisher",
     "n": 47,
     "step": 1727,
-    "record": "duel-field/f5534419bde2f975.json.gz",
+    "record": "duel-field/cdcb85e64643f55a.json.gz",
     "args": [
      {
       "w": 0
@@ -3678,7 +3678,7 @@
      414539068
     ],
     "result": true,
-    "after": "752803374cf6b7d17a217728c1bbc007dee2de4789700322321ae93610962ade",
+    "after": "e10e584db7728a7caa26e154fc2e2d1086bf58f128fa6949419e0c0b7a14bdd1",
     "spare": [
      {
       "f": 1,
@@ -3707,7 +3707,7 @@
     "fn": "updateFinisher",
     "n": 48,
     "step": 1728,
-    "record": "duel-field/f34cd66c015a6136.json.gz",
+    "record": "duel-field/dd78210fd6961a08.json.gz",
     "args": [
      {
       "w": 0
@@ -3722,7 +3722,7 @@
      414539068
     ],
     "result": true,
-    "after": "db9054bce5e9d8f62863eb4754794564bdf40cf4fb469297eecb09e836fc1aa5",
+    "after": "e8eac8948c1a4323e5051611fc51b399299ff1890a2d123355ea5901498c82ca",
     "spare": [
      {
       "f": 1,
@@ -3751,7 +3751,7 @@
     "fn": "updateFinisher",
     "n": 49,
     "step": 1729,
-    "record": "duel-field/225d85dc9d3324a4.json.gz",
+    "record": "duel-field/40f59aae0634d843.json.gz",
     "args": [
      {
       "w": 0
@@ -3766,7 +3766,7 @@
      414539068
     ],
     "result": true,
-    "after": "bf25c797accc3670b1322f22f9e6edac24dfb871603c47d54ab5b25c59f7f12a",
+    "after": "3669ec4fdc10df74d29d5b4b0a0451e5db0c381dd24ecc96ce009da0f6a34933",
     "spare": [
      {
       "f": 1,
@@ -3795,7 +3795,7 @@
     "fn": "updateFinisher",
     "n": 50,
     "step": 1730,
-    "record": "duel-field/d5b129d08f9039f8.json.gz",
+    "record": "duel-field/32f64bf3ad2921fa.json.gz",
     "args": [
      {
       "w": 0
@@ -3810,7 +3810,7 @@
      414539068
     ],
     "result": true,
-    "after": "4c140c9147627dd869bf0e2c859505b43afa8227fec5a3d5593bc74b45fac7e2",
+    "after": "8bbf742a7f5d91214328675d341748b1790f4048988467737bca4dc63a5df06e",
     "spare": [
      {
       "f": 1,
@@ -3839,7 +3839,7 @@
     "fn": "updateFinisher",
     "n": 51,
     "step": 1731,
-    "record": "duel-field/897a9c295e5e4125.json.gz",
+    "record": "duel-field/873103fe4c80fefe.json.gz",
     "args": [
      {
       "w": 0
@@ -3854,7 +3854,7 @@
      414539068
     ],
     "result": true,
-    "after": "331489a506640dd0648c0fc10a866981baca2b4bda0f968728803d7dc4c60814",
+    "after": "c50c5a319bdb93b826447c6f5b78edb5421134af245d0138eefba4fe153cc565",
     "spare": [
      {
       "f": 1,
@@ -3883,7 +3883,7 @@
     "fn": "updateFinisher",
     "n": 52,
     "step": 1732,
-    "record": "duel-field/9790faa6d73f5af8.json.gz",
+    "record": "duel-field/5c5241ea9d898c65.json.gz",
     "args": [
      {
       "w": 0
@@ -3898,7 +3898,7 @@
      414539068
     ],
     "result": true,
-    "after": "6f0e147789ce5123fbe7dd38d00014d39891c30c4dd1806e2eabfb294c471cbb",
+    "after": "d2ebe481eb43f43e712cd629e172fd39fc5e02cded8fd88fbef5ac65ba4bbe43",
     "spare": [
      {
       "f": 1,
@@ -3927,7 +3927,7 @@
     "fn": "updateFinisher",
     "n": 53,
     "step": 1733,
-    "record": "duel-field/d09b4487c7879f8b.json.gz",
+    "record": "duel-field/6496af07368e08df.json.gz",
     "args": [
      {
       "w": 0
@@ -3942,7 +3942,7 @@
      414539068
     ],
     "result": true,
-    "after": "086906f5a16cb0f5537283775065195751cc72dcb5018d0e4e23a23d2f412295",
+    "after": "754314e1e6e1c5ccf3e168a08fb4b7d289eb4916e33f3613178a0862ad0b0c0f",
     "spare": [
      {
       "f": 1,
@@ -3971,7 +3971,7 @@
     "fn": "updateFinisher",
     "n": 54,
     "step": 1734,
-    "record": "duel-field/cc4c29e13efa3ce8.json.gz",
+    "record": "duel-field/7423e8391ac64d3c.json.gz",
     "args": [
      {
       "w": 0
@@ -3986,7 +3986,7 @@
      414539068
     ],
     "result": true,
-    "after": "c465bdaa6250db58ee210ecbe2bd6bd4cf7fa98438a95d3c9183baf8e6deef37",
+    "after": "0e686611fd6d1fa5923648817081e6ca33161ed3d6310d065666d31b08958fec",
     "spare": [
      {
       "f": 1,
@@ -4015,7 +4015,7 @@
     "fn": "updateFinisher",
     "n": 55,
     "step": 1735,
-    "record": "duel-field/f675e7260e87e8d3.json.gz",
+    "record": "duel-field/97f305e41f35df85.json.gz",
     "args": [
      {
       "w": 0
@@ -4030,7 +4030,7 @@
      414539068
     ],
     "result": true,
-    "after": "48ea4d36aa17aa33bcd9f4bd212f9c00a9b871a723e3e37bdb8db9eabe29ffa9",
+    "after": "ad81c41b1a155d94c3aebecbdb7e96252753def725b314886fe34a501f49d975",
     "spare": [
      {
       "f": 1,
@@ -4059,7 +4059,7 @@
     "fn": "updateFinisher",
     "n": 56,
     "step": 1736,
-    "record": "duel-field/eaef80b9aa3a3f5d.json.gz",
+    "record": "duel-field/a58c9ca6279d03f4.json.gz",
     "args": [
      {
       "w": 0
@@ -4074,7 +4074,7 @@
      414539068
     ],
     "result": true,
-    "after": "6bb4747161de8904589ef73ddc7fd7377e710f6ccf4a342e0d2172a0367fc793",
+    "after": "2da8528a9991353bc46a9ba4cfa0a25b54b732728c7fb46118df706b7135dff1",
     "spare": [
      {
       "f": 1,
@@ -4103,7 +4103,7 @@
     "fn": "updateFinisher",
     "n": 57,
     "step": 1737,
-    "record": "duel-field/e3b6169d0a580a0c.json.gz",
+    "record": "duel-field/1bf29772108199a0.json.gz",
     "args": [
      {
       "w": 0
@@ -4118,7 +4118,7 @@
      414539068
     ],
     "result": true,
-    "after": "7eedd9d67d13c871245b447844815f134981840f05060a22ca357a5ecceaefa8",
+    "after": "b3ab04ba3aecaccf888551422dee34d5b5ff09444601096d48fbaa971e0fdb25",
     "spare": [
      {
       "f": 1,
@@ -4147,7 +4147,7 @@
     "fn": "updateFinisher",
     "n": 58,
     "step": 1738,
-    "record": "duel-field/7c8c15b208783a67.json.gz",
+    "record": "duel-field/2de454c1e264775c.json.gz",
     "args": [
      {
       "w": 0
@@ -4162,7 +4162,7 @@
      414539068
     ],
     "result": true,
-    "after": "5091b74221c6ae7acfe8a479fa9d36e5d53cf315f76cad4bd91144154a999b0a",
+    "after": "c372e0e0e9ff97d77f5df5c8b2b1ea81cbc82c521c99009b1c1170b75da3e303",
     "spare": [
      {
       "f": 1,
@@ -4191,7 +4191,7 @@
     "fn": "updateFinisher",
     "n": 59,
     "step": 1739,
-    "record": "duel-field/7e809e8ba7084224.json.gz",
+    "record": "duel-field/7556e03a5ab82d32.json.gz",
     "args": [
      {
       "w": 0
@@ -4206,7 +4206,7 @@
      414539068
     ],
     "result": true,
-    "after": "4d6fa6f332af91d359f7d1d4df48d03946a41f1ae9075c27a5e9e35865864514",
+    "after": "6f5f5905a69478fb386c58fe91050fe7146635d0c93e4089a66bcd50c559b265",
     "spare": [
      {
       "f": 1,
@@ -4235,7 +4235,7 @@
     "fn": "updateFinisher",
     "n": 60,
     "step": 1740,
-    "record": "duel-field/0bf39d94315c6ac0.json.gz",
+    "record": "duel-field/323f19cdf820fbd4.json.gz",
     "args": [
      {
       "w": 0
@@ -4250,7 +4250,7 @@
      414539068
     ],
     "result": true,
-    "after": "992f7be0f63c4a6c7fe4d4d12bb40849d1580643788d8c727cd1181d74b32006",
+    "after": "edc60b472d4eaf4a8d703be69774b600d87be014dadebddd1c1322d30a26e604",
     "spare": [
      {
       "f": 1,
@@ -4279,7 +4279,7 @@
     "fn": "updateFinisher",
     "n": 61,
     "step": 1741,
-    "record": "duel-field/82471b2081e1e1ae.json.gz",
+    "record": "duel-field/776229dc50e50ed9.json.gz",
     "args": [
      {
       "w": 0
@@ -4294,7 +4294,7 @@
      414539068
     ],
     "result": true,
-    "after": "16f041e5fd1bc922f6c27913063ddfb93901fb353d5323ef10d025bf008c9d4f",
+    "after": "ee9594a63a48de84dee424e0dfce555748b52397424cd7eb96592b53a73cd550",
     "spare": [
      {
       "f": 1,
@@ -4323,7 +4323,7 @@
     "fn": "updateFinisher",
     "n": 62,
     "step": 1742,
-    "record": "duel-field/989eb4a158ed61b2.json.gz",
+    "record": "duel-field/692fac5803f60d90.json.gz",
     "args": [
      {
       "w": 0
@@ -4338,7 +4338,7 @@
      414539068
     ],
     "result": true,
-    "after": "f65441f00c0db71f8b9e5bc490ce5cb81a54dd6cfdf065fb83540a97603c8569",
+    "after": "f2877feff0bf7b49733e38b758f1c7f2d83a10d5490d931434622ccab21795da",
     "spare": [
      {
       "f": 1,
@@ -4367,7 +4367,7 @@
     "fn": "updateFinisher",
     "n": 63,
     "step": 1743,
-    "record": "duel-field/e3a8954f4efb8c4a.json.gz",
+    "record": "duel-field/7a37f79307ccdc22.json.gz",
     "args": [
      {
       "w": 0
@@ -4382,7 +4382,7 @@
      414539068
     ],
     "result": true,
-    "after": "49aebcfda4b3cfee7d75323d50d28511d32673888765026280f5361ecc27013f",
+    "after": "8e5546f7725c255c51557cbb986bba2adfb502a1ceb7d59de36b20a8f71d3fdf",
     "spare": [
      {
       "f": 1,
@@ -4411,7 +4411,7 @@
     "fn": "updateFinisher",
     "n": 64,
     "step": 1744,
-    "record": "duel-field/84a3b34ce13f8838.json.gz",
+    "record": "duel-field/c1810f83791f6b74.json.gz",
     "args": [
      {
       "w": 0
@@ -4426,7 +4426,7 @@
      414539068
     ],
     "result": true,
-    "after": "7a5fb05692642c364566be7f8f76fd355fb58865c0ce2a3912653e156ee2e91a",
+    "after": "f92539761cb17d9d67b318ea888b24a6d915fadf0c2f44511042381ee0c2d09e",
     "spare": [
      {
       "f": 1,
@@ -4455,7 +4455,7 @@
     "fn": "updateFinisher",
     "n": 65,
     "step": 1745,
-    "record": "duel-field/6cb88cf0d1743e83.json.gz",
+    "record": "duel-field/e791b3a9fd27126b.json.gz",
     "args": [
      {
       "w": 0
@@ -4470,7 +4470,7 @@
      414539068
     ],
     "result": true,
-    "after": "b30930b37c3936bced9ed50fe631747d171c1868705214eeb12eb488c14c566a",
+    "after": "5d2b2b5ef2ae48890f378b79daeba754c1dd0c53843f9d633efd64cb0912c4e7",
     "spare": [
      {
       "f": 1,
@@ -4499,7 +4499,7 @@
     "fn": "updateFinisher",
     "n": 66,
     "step": 1746,
-    "record": "duel-field/5b5df094f717d671.json.gz",
+    "record": "duel-field/5ba97392719f7734.json.gz",
     "args": [
      {
       "w": 0
@@ -4514,7 +4514,7 @@
      414539068
     ],
     "result": true,
-    "after": "16756847cccd1c38a8b1a38a4a83e206dca8d23a5d4407af63f8e596257c399a",
+    "after": "4085ee0db3536e6e3106b73470a1579d1d4a42e354a9af6e33f53174c647b3e3",
     "spare": [
      {
       "f": 1,
@@ -4543,7 +4543,7 @@
     "fn": "updateFinisher",
     "n": 67,
     "step": 1747,
-    "record": "duel-field/e7b7c70550bf4f54.json.gz",
+    "record": "duel-field/af1bbdf4c036f71e.json.gz",
     "args": [
      {
       "w": 0
@@ -4558,7 +4558,7 @@
      414539068
     ],
     "result": true,
-    "after": "b633d2c91c96e5c6b6ca527a416c3900dc45ae811e5fd88d0024f8f0249d4176",
+    "after": "88cf37bf010d28d19bf4f1bcd54fd9209715b413d81c10b4571fa735a9b07b57",
     "spare": [
      {
       "f": 1,
@@ -4587,7 +4587,7 @@
     "fn": "updateFinisher",
     "n": 68,
     "step": 1748,
-    "record": "duel-field/eebee034209ef27a.json.gz",
+    "record": "duel-field/370a65f9c3600526.json.gz",
     "args": [
      {
       "w": 0
@@ -4602,7 +4602,7 @@
      414539068
     ],
     "result": true,
-    "after": "046799510c94e228bf44c367ec43b92c9d3cd9decedfbdcaf0db95fc89565a29",
+    "after": "a2571e6dd16ff7e87af5488a9df86a4d68a48f09ac859109956874e6893b8708",
     "spare": [
      {
       "f": 1,
@@ -4631,7 +4631,7 @@
     "fn": "stopsIn",
     "n": 50,
     "step": 1749,
-    "record": "duel-field/ba3d9bc7381be61f.json.gz",
+    "record": "duel-field/b8dde06e399ef362.json.gz",
     "args": [
      {
       "gear": 1
@@ -4656,7 +4656,7 @@
     "fn": "nearerShoulder",
     "n": 4,
     "step": 1749,
-    "record": "duel-field/ba3d9bc7381be61f.json.gz",
+    "record": "duel-field/b8dde06e399ef362.json.gz",
     "args": [
      {
       "f": 1
@@ -4684,7 +4684,7 @@
     "fn": "planFinisher",
     "n": 1,
     "step": 1749,
-    "record": "duel-field/ba3d9bc7381be61f.json.gz",
+    "record": "duel-field/b8dde06e399ef362.json.gz",
     "args": [
      {
       "f": 0
@@ -4795,7 +4795,7 @@
     "fn": "settleAim",
     "n": 0,
     "step": 1749,
-    "record": "duel-field/ba3d9bc7381be61f.json.gz",
+    "record": "duel-field/b8dde06e399ef362.json.gz",
     "args": [
      {
       "f": 0
@@ -4813,7 +4813,7 @@
      414539068
     ],
     "result": false,
-    "after": "a2047de9e879aee4982b1f548f1533c3b09b8fa93276a3ad4cb4ba7adae03907",
+    "after": "f5a3a9b94a39660855ac8ddd80c9ce33e2b177f76464e2674ddb144f20e6bb24",
     "spare": [],
     "returns": [
      "settleAim:619"
@@ -4825,7 +4825,7 @@
     "fn": "updateFinisher",
     "n": 69,
     "step": 1749,
-    "record": "duel-field/633ff6089daa18fc.json.gz",
+    "record": "duel-field/7d34d1be83046e90.json.gz",
     "args": [
      {
       "w": 0
@@ -4840,7 +4840,7 @@
      414539068
     ],
     "result": true,
-    "after": "1cefed6bd4993207975fd736d246b3bc1465d575e31d74daef3a205632de7758",
+    "after": "992623739385b2e7c4b80ee7941f309ac59d6fda77c494050bc77df775074dec",
     "spare": [
      {
       "f": 1,
@@ -4869,7 +4869,7 @@
     "fn": "updateFinisher",
     "n": 70,
     "step": 1750,
-    "record": "duel-field/d4e79fba1f59478c.json.gz",
+    "record": "duel-field/3baa158b0a5724ef.json.gz",
     "args": [
      {
       "w": 0
@@ -4884,7 +4884,7 @@
      414539068
     ],
     "result": true,
-    "after": "060de915445490da5b838dd3996742c16737b0813a6abc8f0c437c09576855bb",
+    "after": "3d7892e792fea2923b2aaa3317f7ec37641d560f01c4d5d5f1c101940be97a1e",
     "spare": [
      {
       "f": 1,
@@ -4913,7 +4913,7 @@
     "fn": "updateFinisher",
     "n": 71,
     "step": 1751,
-    "record": "duel-field/498628a6793d9543.json.gz",
+    "record": "duel-field/9ca04517d5bf48f3.json.gz",
     "args": [
      {
       "w": 0
@@ -4928,7 +4928,7 @@
      414539068
     ],
     "result": true,
-    "after": "bc81c22622d25aa120f1ac80380d6331b88b58428fb453d06b76f1352999d9ce",
+    "after": "2d26178ecdf736ca71084da04273a21cd0af6c020037cdadd201c304eefa059a",
     "spare": [
      {
       "f": 1,
@@ -4957,7 +4957,7 @@
     "fn": "updateFinisher",
     "n": 72,
     "step": 1752,
-    "record": "duel-field/b9ab7dd6b59d5684.json.gz",
+    "record": "duel-field/ef8fca5200a69b65.json.gz",
     "args": [
      {
       "w": 0
@@ -4972,7 +4972,7 @@
      414539068
     ],
     "result": true,
-    "after": "618cbb2eac253631a57e7bd80386fd779b69f253701c1f4c6281447263133721",
+    "after": "e39989395801f7b20b85165f099f52d2822b1f4afd6f298d49c127ef20403fd9",
     "spare": [
      {
       "f": 1,
@@ -5001,7 +5001,7 @@
     "fn": "updateFinisher",
     "n": 73,
     "step": 1753,
-    "record": "duel-field/7238030755b0875f.json.gz",
+    "record": "duel-field/57c33c21e573e8d9.json.gz",
     "args": [
      {
       "w": 0
@@ -5016,7 +5016,7 @@
      414539068
     ],
     "result": true,
-    "after": "458a9819faa400c8f5b0cadcc431e078252f3fac7acb37ede084618cadc6fcee",
+    "after": "faa593dbc8d32774c325510a5e2526a7893f7f53ca2bd5282cf51f0c4a894de8",
     "spare": [
      {
       "f": 1,
@@ -5045,7 +5045,7 @@
     "fn": "updateFinisher",
     "n": 74,
     "step": 1754,
-    "record": "duel-field/42d291c73e615ecd.json.gz",
+    "record": "duel-field/f51e1cfad82909d5.json.gz",
     "args": [
      {
       "w": 0
@@ -5060,7 +5060,7 @@
      414539068
     ],
     "result": true,
-    "after": "e3256971ca8c87a1e07a54532711902d275b0f97891373d5aff192218b871690",
+    "after": "6009a550313c4e7a38e3b36704895f3f372ab31cd729ed71415042a923ed9bb7",
     "spare": [
      {
       "f": 1,
@@ -5089,7 +5089,7 @@
     "fn": "updateFinisher",
     "n": 75,
     "step": 1755,
-    "record": "duel-field/85f6b554efc36298.json.gz",
+    "record": "duel-field/8b17109a476a6e54.json.gz",
     "args": [
      {
       "w": 0
@@ -5104,7 +5104,7 @@
      414539068
     ],
     "result": true,
-    "after": "919ec4e599393f1953937db5808fbb667b82630d7348b3b61b95dd1733aea45d",
+    "after": "628f7c6147b7c801abb77a5a648b52293464211f83212a1b6a0e0c29b46ff54d",
     "spare": [
      {
       "f": 1,
@@ -5133,7 +5133,7 @@
     "fn": "updateFinisher",
     "n": 76,
     "step": 1756,
-    "record": "duel-field/2d7d7fd7faec26a4.json.gz",
+    "record": "duel-field/a6338c3fbd7601f4.json.gz",
     "args": [
      {
       "w": 0
@@ -5148,7 +5148,7 @@
      414539068
     ],
     "result": true,
-    "after": "d81bf2051dbd469dac9f01cde43e15e48174e87089d8258e6c5580c9de563798",
+    "after": "802c73931e8ff4f6371c21200998e0915dc529a019fe7b8ab92e91fe07a00043",
     "spare": [
      {
       "f": 1,
@@ -5177,7 +5177,7 @@
     "fn": "updateFinisher",
     "n": 77,
     "step": 1757,
-    "record": "duel-field/623cd93c0230e0b9.json.gz",
+    "record": "duel-field/1d2979003d87ccf8.json.gz",
     "args": [
      {
       "w": 0
@@ -5192,7 +5192,7 @@
      414539068
     ],
     "result": true,
-    "after": "e1977c43ec8bfc1895c72d327bb050742c904d04cee729481e7c9c005b0bdd6c",
+    "after": "78684ac4b7901fb36f74fc0a92d8203c29522e0841718577e5922c18c82aea3b",
     "spare": [
      {
       "f": 1,
@@ -5221,7 +5221,7 @@
     "fn": "updateFinisher",
     "n": 78,
     "step": 1758,
-    "record": "duel-field/3d04055012513d01.json.gz",
+    "record": "duel-field/eb32ff158f95706b.json.gz",
     "args": [
      {
       "w": 0
@@ -5236,7 +5236,7 @@
      414539068
     ],
     "result": true,
-    "after": "f7e46c57372aedd0d39570fff0f2651dfa5e77f18a2716d1ec61fb166cbf7747",
+    "after": "af306d31006febc9d57971821361bbecdf2014f48e35b1e01fc3a3704be8606d",
     "spare": [
      {
       "f": 1,
@@ -5265,7 +5265,7 @@
     "fn": "updateFinisher",
     "n": 79,
     "step": 1759,
-    "record": "duel-field/8dd26c492b343ce2.json.gz",
+    "record": "duel-field/90b05951b96f8dc7.json.gz",
     "args": [
      {
       "w": 0
@@ -5280,7 +5280,7 @@
      414539068
     ],
     "result": true,
-    "after": "81ed8e15e082cc5c7a9fdccf156f422a3a2ace55ec87faf13792ea585fe64795",
+    "after": "66632ce84a060d4eb046721488a6c015bdbd4b95ac2699a1f704102a148a1b4c",
     "spare": [
      {
       "f": 1,
@@ -5309,7 +5309,7 @@
     "fn": "updateFinisher",
     "n": 80,
     "step": 1760,
-    "record": "duel-field/a0504f52a621b1a5.json.gz",
+    "record": "duel-field/1808eb8882acd0c6.json.gz",
     "args": [
      {
       "w": 0
@@ -5324,7 +5324,7 @@
      414539068
     ],
     "result": true,
-    "after": "68fbf2781519dd9aeb75454e6a70e82118c4777f8828f28348e6c381976445fc",
+    "after": "233b6d46584c08506d6d4295e6106f1567e1dc1e85b8c152f1753df1c81f87e9",
     "spare": [
      {
       "f": 1,
@@ -5353,7 +5353,7 @@
     "fn": "updateFinisher",
     "n": 81,
     "step": 1761,
-    "record": "duel-field/7ba0c7f1e89cca2a.json.gz",
+    "record": "duel-field/be4f2245af01d142.json.gz",
     "args": [
      {
       "w": 0
@@ -5368,7 +5368,7 @@
      414539068
     ],
     "result": true,
-    "after": "0f65b0047efcd6217ab4b97a3b7a4e8bc106e05a1bc6629dc54c2049b637bb56",
+    "after": "d3ebfa1e9478f6dba575c9375023fec0170b4afd22e93bed0a6f5f5f536f3b08",
     "spare": [
      {
       "f": 1,
@@ -5397,7 +5397,7 @@
     "fn": "updateFinisher",
     "n": 82,
     "step": 1762,
-    "record": "duel-field/0e79828dc0a9a291.json.gz",
+    "record": "duel-field/2a8804d1bbf2f6a7.json.gz",
     "args": [
      {
       "w": 0
@@ -5412,7 +5412,7 @@
      414539068
     ],
     "result": true,
-    "after": "b5ebbec88532123eaf0770e658aa4e747193371c178bd978c272ce326c8ec55c",
+    "after": "714fd5d67152a477d20c3cde5631bf8dfa6cb60e0154948ad36901fe013af6a8",
     "spare": [
      {
       "f": 1,
@@ -5441,7 +5441,7 @@
     "fn": "updateFinisher",
     "n": 83,
     "step": 1763,
-    "record": "duel-field/ef4834d6ad1750d9.json.gz",
+    "record": "duel-field/3cb971794ab955a7.json.gz",
     "args": [
      {
       "w": 0
@@ -5456,7 +5456,7 @@
      414539068
     ],
     "result": true,
-    "after": "e162b441acee953025441e252ca0cf976f3fff02012681e93b8a7e8c733fd9ca",
+    "after": "7479888df448d77fe1d047dc3c3de25a282b2ba982059b1a11e1d5dc21d6f895",
     "spare": [
      {
       "f": 1,
@@ -5485,7 +5485,7 @@
     "fn": "updateFinisher",
     "n": 84,
     "step": 1764,
-    "record": "duel-field/f4bec7a8252e9073.json.gz",
+    "record": "duel-field/f25fd1825326a37e.json.gz",
     "args": [
      {
       "w": 0
@@ -5500,7 +5500,7 @@
      414539068
     ],
     "result": true,
-    "after": "59bb8d607eb92ceef84f837fbb4ff1f852182d0029fca8c1ee3445c1a3e6ca8f",
+    "after": "b5f5459b9f40d9514998d8d580b3d7863838d8c061438160809a0983d3b7baa0",
     "spare": [
      {
       "f": 1,
@@ -5529,7 +5529,7 @@
     "fn": "settleAim",
     "n": 1,
     "step": 1765,
-    "record": "duel-field/774f3d800e6a09b6.json.gz",
+    "record": "duel-field/88e28d545023550b.json.gz",
     "args": [
      {
       "f": 0
@@ -5558,7 +5558,7 @@
     "fn": "turned",
     "n": 0,
     "step": 1765,
-    "record": "duel-field/774f3d800e6a09b6.json.gz",
+    "record": "duel-field/88e28d545023550b.json.gz",
     "args": [
      {
       "f": 0
@@ -5586,7 +5586,7 @@
     "fn": "updateFinisher",
     "n": 85,
     "step": 1765,
-    "record": "duel-field/841344b970a652c3.json.gz",
+    "record": "duel-field/fb22017961bcf963.json.gz",
     "args": [
      {
       "w": 0
@@ -5601,7 +5601,7 @@
      414539068
     ],
     "result": true,
-    "after": "f4849588a781ae35cdda7280ca582a9e0885b961da0ef1835f3600305caed57d",
+    "after": "d5d5df77b5ad70f7a22f2fb062a648b3e7ec99e8059c8c56e984bff48bf00b0e",
     "spare": [
      {
       "f": 1,
@@ -5630,7 +5630,7 @@
     "fn": "updateFinisher",
     "n": 86,
     "step": 1766,
-    "record": "duel-field/b37f331d86abfe4e.json.gz",
+    "record": "duel-field/c2095aa9c4290c37.json.gz",
     "args": [
      {
       "w": 0
@@ -5645,7 +5645,7 @@
      414539068
     ],
     "result": true,
-    "after": "9292e631a98d04e4515b820358a9ded2df608e60a580389d9a2c8a7cc27f8d6a",
+    "after": "6322c56ff25c7035b4a950829200cfa7400dffd3bfe8d1058646a20672abe172",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -5657,7 +5657,7 @@
     "fn": "updateFinisher",
     "n": 87,
     "step": 1767,
-    "record": "duel-field/87bd54a7d134861d.json.gz",
+    "record": "duel-field/7c37dec17d8d2e81.json.gz",
     "args": [
      {
       "w": 0
@@ -5672,7 +5672,7 @@
      414539068
     ],
     "result": true,
-    "after": "b6b73de8dc20954f73f9602f273bf7f40fbb4835c4d7680fdc4c990fb58cbc1f",
+    "after": "2f49f1e3bbaf99238cd31a7d0faa5a87cbb276093ad01b0b110afb1c9aea7b8f",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -5684,7 +5684,7 @@
     "fn": "updateFinisher",
     "n": 88,
     "step": 1768,
-    "record": "duel-field/10d0dabb679da76a.json.gz",
+    "record": "duel-field/2cff9380fe3f68e6.json.gz",
     "args": [
      {
       "w": 0
@@ -5699,7 +5699,7 @@
      414539068
     ],
     "result": true,
-    "after": "8b4fe5a4a951217eb9566d15aed43592ec54427e07f3a70f454aac5822c4d631",
+    "after": "53feca4939ab1fa99acfb8bb3783e5cd3392206b5b3582dddbfc713dc31d11fa",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -5711,7 +5711,7 @@
     "fn": "updateFinisher",
     "n": 89,
     "step": 1769,
-    "record": "duel-field/d4240baa54580a88.json.gz",
+    "record": "duel-field/ad94dd309a451a8d.json.gz",
     "args": [
      {
       "w": 0
@@ -5726,7 +5726,7 @@
      414539068
     ],
     "result": true,
-    "after": "c92c58e940bf46585388cf18163a3b6a9af4d85bfc333408a92ecd65461bf05b",
+    "after": "1c2a7f8f7c3fffa18144e90cd38913cfdd87c5ea7baf521da9e76705cd51d419",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -5738,7 +5738,7 @@
     "fn": "updateFinisher",
     "n": 90,
     "step": 1770,
-    "record": "duel-field/12d18eb737ab926a.json.gz",
+    "record": "duel-field/6b09cd7649741f7b.json.gz",
     "args": [
      {
       "w": 0
@@ -5753,7 +5753,7 @@
      414539068
     ],
     "result": true,
-    "after": "06df6a609f0493356eec9186bde1b4bff00a48aff35b9f5fd4349cbf7132513c",
+    "after": "24576dd6549c18aecdf91f4fc26d86289bc870a29df7853afa4634671627f7cb",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -5765,7 +5765,7 @@
     "fn": "updateFinisher",
     "n": 91,
     "step": 1771,
-    "record": "duel-field/90ccc10ddc6384a5.json.gz",
+    "record": "duel-field/2196950c6cb4421a.json.gz",
     "args": [
      {
       "w": 0
@@ -5780,7 +5780,7 @@
      414539068
     ],
     "result": true,
-    "after": "e349542484fc5c610a4ff62c834b770478c287d7ed538fefa96f5321c57f601b",
+    "after": "ce878bbee39f238c9fdae4eece71f07de474aa7557bf46b665ae50c59a29e0af",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -5792,7 +5792,7 @@
     "fn": "updateFinisher",
     "n": 92,
     "step": 1772,
-    "record": "duel-field/b02519f8e9c4e048.json.gz",
+    "record": "duel-field/6aa3b96a64e29a1d.json.gz",
     "args": [
      {
       "w": 0
@@ -5807,7 +5807,7 @@
      414539068
     ],
     "result": true,
-    "after": "71334381fb613af141d50be832d7d158c6d29bbe4ff7eea54e6ee198d2389358",
+    "after": "752f356243d7340b19e39a72a7f38752cb8185935b0e7b99577b548f0e89acdd",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -5819,7 +5819,7 @@
     "fn": "updateFinisher",
     "n": 93,
     "step": 1773,
-    "record": "duel-field/930fd8c9511457ae.json.gz",
+    "record": "duel-field/f0525c5a29f00042.json.gz",
     "args": [
      {
       "w": 0
@@ -5834,7 +5834,7 @@
      414539068
     ],
     "result": true,
-    "after": "02da0ec91282e4736f96583183cf8dce64f63db140915f0bea250d9e1a9ce599",
+    "after": "47c18e22a4376daa0117c5296a7550d1685c34a07bfd4bd8e75268e3f4eda3d3",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -5846,7 +5846,7 @@
     "fn": "updateFinisher",
     "n": 94,
     "step": 1774,
-    "record": "duel-field/9926d6c900053e7b.json.gz",
+    "record": "duel-field/0f9eefd0db561ceb.json.gz",
     "args": [
      {
       "w": 0
@@ -5861,7 +5861,7 @@
      414539068
     ],
     "result": true,
-    "after": "fc272337640636bace643e1faf4ef4017c215ec78e03e4dc279aaf7840e0edc7",
+    "after": "842defb85ebdf3b13b9e875cf2eac5aa2203d306ca2c2084efcbe832bd1055cb",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -5873,7 +5873,7 @@
     "fn": "updateFinisher",
     "n": 95,
     "step": 1775,
-    "record": "duel-field/11b080e8fbc8d1be.json.gz",
+    "record": "duel-field/86b35670509f9e6d.json.gz",
     "args": [
      {
       "w": 0
@@ -5888,7 +5888,7 @@
      414539068
     ],
     "result": true,
-    "after": "408f3b9a8930073af412c06e61580f7763f62b08f5f324ce85770c62a9141a6e",
+    "after": "4c07cf97b24e34fd8de7b0f87373e71c3edd90cfc237f1e2bef2b2ff6437ff56",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -5900,7 +5900,7 @@
     "fn": "updateFinisher",
     "n": 96,
     "step": 1776,
-    "record": "duel-field/7d85cf5e56d71743.json.gz",
+    "record": "duel-field/737095d99a1537c6.json.gz",
     "args": [
      {
       "w": 0
@@ -5915,7 +5915,7 @@
      414539068
     ],
     "result": true,
-    "after": "2d21c726925c2a7e795d485e8cedae7d341389ed00f085f7f0b846885046f15b",
+    "after": "f6c75a66c893de4037770aa5555f7230e605ae86be022f6c852c4b1dd1d624e7",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -5927,7 +5927,7 @@
     "fn": "updateFinisher",
     "n": 97,
     "step": 1777,
-    "record": "duel-field/060429c9b44ed332.json.gz",
+    "record": "duel-field/25a98b3b0817a03e.json.gz",
     "args": [
      {
       "w": 0
@@ -5942,7 +5942,7 @@
      414539068
     ],
     "result": true,
-    "after": "c2b3a7cb68a04d3bba4e192641a6c395910df44ec16507dab48360d46a6d66c7",
+    "after": "1052b83fa3c03b9a60e14685d1397199a363dae5b6a96cb8c06e1f95fdf30721",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -5954,7 +5954,7 @@
     "fn": "updateFinisher",
     "n": 98,
     "step": 1778,
-    "record": "duel-field/7f5b82c6761f1b30.json.gz",
+    "record": "duel-field/82e42e5b40f5316d.json.gz",
     "args": [
      {
       "w": 0
@@ -5969,7 +5969,7 @@
      414539068
     ],
     "result": true,
-    "after": "0c01a513a5ad69f4b46dad61cdc0362d7c61487ec024880604813349e3dd2de6",
+    "after": "459303ceaa925adb307f81e4904527fcdfff5e62610511c7afd839b41e5cd0d8",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -5981,7 +5981,7 @@
     "fn": "updateFinisher",
     "n": 99,
     "step": 1779,
-    "record": "duel-field/8b29c1fd8e903962.json.gz",
+    "record": "duel-field/f475a132ee613f8f.json.gz",
     "args": [
      {
       "w": 0
@@ -5996,7 +5996,7 @@
      414539068
     ],
     "result": true,
-    "after": "a2a84d2e8b0288227747c24014f0260bf40858a0e67df4edf320f3c4295efebd",
+    "after": "958fa311dd7517ca4ddc436b30b8f9e4f2be8edd73cb1285869185caf7c89dc3",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -6008,7 +6008,7 @@
     "fn": "updateFinisher",
     "n": 100,
     "step": 1780,
-    "record": "duel-field/c1a30e3eb71e952b.json.gz",
+    "record": "duel-field/9a0e10c360d3550a.json.gz",
     "args": [
      {
       "w": 0
@@ -6023,7 +6023,7 @@
      2182163684
     ],
     "result": true,
-    "after": "fcc33426a80a19f0149cb08ce098c6030748062e28f480855d6cdfda3ade8594",
+    "after": "54083b3a7e102d2079c2285f8fe63104b2e3b3f05b679e9122058d2857f37d97",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -6035,7 +6035,7 @@
     "fn": "updateFinisher",
     "n": 101,
     "step": 1781,
-    "record": "duel-field/de72afd7979fb8b2.json.gz",
+    "record": "duel-field/0482081279bb87e7.json.gz",
     "args": [
      {
       "w": 0
@@ -6050,7 +6050,7 @@
      2182163684
     ],
     "result": true,
-    "after": "cf4baac526b5b9e5b2b9d6ba09c0babe118baa1ccf733898a814a6a2fd04d15a",
+    "after": "726ef53a8a8eda90dc6fc77eefe6bd63f19140610a90f9224b1f09ab34ad1954",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -6062,7 +6062,7 @@
     "fn": "updateFinisher",
     "n": 102,
     "step": 1782,
-    "record": "duel-field/2b9c0e4e8d0b54e7.json.gz",
+    "record": "duel-field/678c841ed9ddb284.json.gz",
     "args": [
      {
       "w": 0
@@ -6077,7 +6077,7 @@
      2182163684
     ],
     "result": true,
-    "after": "a59ffdd7e09f74a2d1437da08a86e4fbf76823a0592146efe66731d23e1a8967",
+    "after": "0d66a9ad10b60988336713113df80d35b320f7c187fafa6e167be7b5e54dba37",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -6089,7 +6089,7 @@
     "fn": "updateFinisher",
     "n": 103,
     "step": 1783,
-    "record": "duel-field/86dacad185f89794.json.gz",
+    "record": "duel-field/46e02b052271a7ed.json.gz",
     "args": [
      {
       "w": 0
@@ -6104,7 +6104,7 @@
      2182163684
     ],
     "result": true,
-    "after": "cfd08261c8d9b2882c431fced0d837ed3c51905fe6e7a96ad3af7268a3a479da",
+    "after": "7359902cf15c89f662ffba3909869ef5e46b4adf577f2d274d7630d44f672b64",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -6116,7 +6116,7 @@
     "fn": "updateFinisher",
     "n": 104,
     "step": 1784,
-    "record": "duel-field/acfbddd6a6659941.json.gz",
+    "record": "duel-field/5a7954cd5d8bc5f2.json.gz",
     "args": [
      {
       "w": 0
@@ -6131,7 +6131,7 @@
      2182163684
     ],
     "result": true,
-    "after": "6e9aab04604633313d8b6d4e67d2ff08b2f09cf5a4cc7c400d15f36c5de85809",
+    "after": "6cd33e0cb6b504e1c18ae604f86d52231a7e96230eac603caaccff39cc06fdf7",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -6143,7 +6143,7 @@
     "fn": "updateFinisher",
     "n": 105,
     "step": 1785,
-    "record": "duel-field/e1cbd95c0789be25.json.gz",
+    "record": "duel-field/a0643019cb5b8352.json.gz",
     "args": [
      {
       "w": 0
@@ -6158,7 +6158,7 @@
      2182163684
     ],
     "result": true,
-    "after": "db8fbc11f377e8c92f4f97932d5317be455ec22659a6fe1a70c28237e70627f5",
+    "after": "eed29a7652705b19fe91e5ae23dcb4835f66d5a2f067e22327bd684404afa11d",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -6170,7 +6170,7 @@
     "fn": "updateFinisher",
     "n": 106,
     "step": 1786,
-    "record": "duel-field/4b0174f86033d221.json.gz",
+    "record": "duel-field/f512f56b428c83c3.json.gz",
     "args": [
      {
       "w": 0
@@ -6185,7 +6185,7 @@
      2182163684
     ],
     "result": true,
-    "after": "9f7af51869668fd79c284c3be92b4930cff94abb2bf02e48de3e6b945841950e",
+    "after": "a0b819d4e2d709dacb8adb072e14d24efc989c4cf8f4a53adbbf58c1ae9afce3",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -6197,7 +6197,7 @@
     "fn": "updateFinisher",
     "n": 107,
     "step": 1787,
-    "record": "duel-field/3eba96de6509ca11.json.gz",
+    "record": "duel-field/d66b1c0546573fd2.json.gz",
     "args": [
      {
       "w": 0
@@ -6212,7 +6212,7 @@
      2182163684
     ],
     "result": true,
-    "after": "1a23e771e31e52c48c71449b7b593beb7c5552dae7f6531c59d6fdbae9a887eb",
+    "after": "90e381c44f19b14ec89f31ec3eb69721a34e1b56f5cfad3fed4688ee68a7926c",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -6224,7 +6224,7 @@
     "fn": "updateFinisher",
     "n": 108,
     "step": 1788,
-    "record": "duel-field/79b350b5824409a0.json.gz",
+    "record": "duel-field/c43b5a2f53b3f01a.json.gz",
     "args": [
      {
       "w": 0
@@ -6239,7 +6239,7 @@
      2182163684
     ],
     "result": true,
-    "after": "9f3468737edb0b548cbbca63e1b200d08badf33fccd387cce7d12892ab0eccfa",
+    "after": "959641d275d3e181168c854595513719580fd654ebe0e7c15495692c7de711e0",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -6251,7 +6251,7 @@
     "fn": "updateFinisher",
     "n": 109,
     "step": 1789,
-    "record": "duel-field/a048b1e1c8610375.json.gz",
+    "record": "duel-field/fe4c66412e667365.json.gz",
     "args": [
      {
       "w": 0
@@ -6266,7 +6266,7 @@
      2182163684
     ],
     "result": true,
-    "after": "cb2adcd959dbfa1239160b8c2d6ff096f5516829e319f6366d976975bd516559",
+    "after": "7b9b55b22fbbc06714d0f9be138e2d210ec1014613b81a6a1069b85799b1c6d8",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -6278,7 +6278,7 @@
     "fn": "updateFinisher",
     "n": 110,
     "step": 1790,
-    "record": "duel-field/520130af361379fb.json.gz",
+    "record": "duel-field/e174243274521c2b.json.gz",
     "args": [
      {
       "w": 0
@@ -6293,7 +6293,7 @@
      2182163684
     ],
     "result": true,
-    "after": "72ffc003af5cb07ddc500d4cd7e1fc7c973ea10592ef97455855c751f219c77e",
+    "after": "83d16bdf6a6d665d06444fd8d14c3836d35d2723e48db8ed8bce970c9ed1960d",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -6305,7 +6305,7 @@
     "fn": "updateFinisher",
     "n": 111,
     "step": 1791,
-    "record": "duel-field/a76bfd667cc5cc78.json.gz",
+    "record": "duel-field/148a06d877941638.json.gz",
     "args": [
      {
       "w": 0
@@ -6320,7 +6320,7 @@
      2182163684
     ],
     "result": true,
-    "after": "df27367a316e523876e758d87453d1f8bfa6d5c5336c31970c049ada5810e19f",
+    "after": "6210ecd4ba1508e398c721373c7d5faaedc8c4390a0306ee592332b057e78eb9",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -6332,7 +6332,7 @@
     "fn": "updateFinisher",
     "n": 112,
     "step": 1792,
-    "record": "duel-field/c6b5790b37769a31.json.gz",
+    "record": "duel-field/03ae39db67da1f92.json.gz",
     "args": [
      {
       "w": 0
@@ -6347,7 +6347,7 @@
      2182163684
     ],
     "result": true,
-    "after": "fa46ede6afd2625ebfef24f784fc1de96583a49c9959ebc8ccdf1406846de789",
+    "after": "76f72ed886ed5722421b263acb5ebd724191273847acf40c782611523329effc",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -6359,7 +6359,7 @@
     "fn": "updateFinisher",
     "n": 113,
     "step": 1793,
-    "record": "duel-field/dc588745ecc05cbf.json.gz",
+    "record": "duel-field/d19c835ce86eba93.json.gz",
     "args": [
      {
       "w": 0
@@ -6374,7 +6374,7 @@
      2182163684
     ],
     "result": true,
-    "after": "942159a804df15f1698b9ab6cd5cf73c3ba904b0ff743bb40d993adec1975643",
+    "after": "38ba271dede3cacbbd4973613749eeaee843eb12255e58d62dd5124fe4a1a9bc",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -6386,7 +6386,7 @@
     "fn": "updateFinisher",
     "n": 114,
     "step": 1794,
-    "record": "duel-field/de1538ddbb9499fc.json.gz",
+    "record": "duel-field/01bae2c272c5f112.json.gz",
     "args": [
      {
       "w": 0
@@ -6401,7 +6401,7 @@
      2182163684
     ],
     "result": true,
-    "after": "6c1df4a944fddfbcfb64abac429e5b03484b5efc6dda4714b5528d5306e4e73b",
+    "after": "fd45e654414d157c46629a82179fd473fdddbbf34ef9759248d4a886fc3b4b11",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -6413,7 +6413,7 @@
     "fn": "updateFinisher",
     "n": 115,
     "step": 1795,
-    "record": "duel-field/407f930b0b0c026d.json.gz",
+    "record": "duel-field/587751808007c39c.json.gz",
     "args": [
      {
       "w": 0
@@ -6428,7 +6428,7 @@
      2182163684
     ],
     "result": true,
-    "after": "31b1b8156cf63c80c35e8e3ed5fa74e50b2f9f8178339e71712f5def9357d386",
+    "after": "18f0610a028290f2e35d7955c164ac737c7fcf48cdffce9cf232238d8a9392a1",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -6440,7 +6440,7 @@
     "fn": "updateFinisher",
     "n": 116,
     "step": 1796,
-    "record": "duel-field/87195cc0d436428b.json.gz",
+    "record": "duel-field/ada23cbfe9138d06.json.gz",
     "args": [
      {
       "w": 0
@@ -6455,7 +6455,7 @@
      2182163684
     ],
     "result": true,
-    "after": "dca0c23dac32a0f0363af5b55df29b1be12c698f1aca54d0cf719633e51a7641",
+    "after": "b61aeb96c03a09d3ec07afef5912a5325144e52f457188dffd84a215d7e56773",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -6467,7 +6467,7 @@
     "fn": "updateFinisher",
     "n": 117,
     "step": 1797,
-    "record": "duel-field/378f66dbd9ece1e3.json.gz",
+    "record": "duel-field/f48105fb101986c3.json.gz",
     "args": [
      {
       "w": 0
@@ -6482,7 +6482,7 @@
      2182163684
     ],
     "result": true,
-    "after": "a06aa790be5ce7a2c4b1dcbad79562f2e2580ee1ad444f32313a28409957a914",
+    "after": "bbecf0bc0bb17b97810687dc77a1ae063533dacd0fd500a4a856685e6d1e8d29",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -6494,7 +6494,7 @@
     "fn": "updateFinisher",
     "n": 118,
     "step": 1798,
-    "record": "duel-field/00d3fc8a0c554140.json.gz",
+    "record": "duel-field/5ac855df20791897.json.gz",
     "args": [
      {
       "w": 0
@@ -6509,7 +6509,7 @@
      2182163684
     ],
     "result": true,
-    "after": "7c65a637ff9a22d722822552caa673efef28911898a66164d21259e0845ad919",
+    "after": "c7ad23ad391e1fd41bac7776cdeef163d9bfd16858d81ec0c3c6891c9c3032f2",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -6521,7 +6521,7 @@
     "fn": "updateFinisher",
     "n": 119,
     "step": 1799,
-    "record": "duel-field/6ae609c72c2b9182.json.gz",
+    "record": "duel-field/d635ff7fdc727634.json.gz",
     "args": [
      {
       "w": 0
@@ -6536,7 +6536,7 @@
      2182163684
     ],
     "result": true,
-    "after": "e7e171932396975ca867bd1bd686398fb09eff9e7bc5a98c1e7d0c644a64b5d5",
+    "after": "cca541765e9b95c52f9ea584b4d55c91650a08bc49bbbdaff79521b51b7105a7",
     "spare": [],
     "returns": [
      "updateFinisher:788"
@@ -6548,7 +6548,7 @@
     "fn": "updateFinisher",
     "n": 120,
     "step": 1800,
-    "record": "duel-field/2a479f1ed96c1167.json.gz",
+    "record": "duel-field/6c355401125a5fb8.json.gz",
     "args": [
      {
       "w": 0
@@ -6563,7 +6563,7 @@
      2182163684
     ],
     "result": true,
-    "after": "9df12844676c1ccfe61cf308feb0ae424666e55428e41f5d6152169a7a2a819d",
+    "after": "1eb29eeb84996ac9843c3b6b4515f401bb81490103ef4dd5797113809b3f3130",
     "spare": [],
     "returns": [
      "updateFinisher:788"
@@ -6575,7 +6575,7 @@
     "fn": "updateFinisher",
     "n": 121,
     "step": 1801,
-    "record": "duel-field/ff1f7ab86418aa60.json.gz",
+    "record": "duel-field/45849649676a1862.json.gz",
     "args": [
      {
       "w": 0
@@ -6590,7 +6590,7 @@
      2182163684
     ],
     "result": true,
-    "after": "57af5bab2865db93a053b75339ff1acdfa176635e4a1dc1b32ca6413547e8e81",
+    "after": "382f2bb7e3c17ff89916dae411cd5754690762d9cf0579f2bcd7761846ed0135",
     "spare": [],
     "returns": [
      "updateFinisher:788"
@@ -6602,7 +6602,7 @@
     "fn": "updateFinisher",
     "n": 122,
     "step": 1802,
-    "record": "duel-field/968d16134b9d20e0.json.gz",
+    "record": "duel-field/c2922dd1289f3343.json.gz",
     "args": [
      {
       "w": 0
@@ -6617,7 +6617,7 @@
      2182163684
     ],
     "result": true,
-    "after": "2fd1ab5eabc22a06aca22e7be0c5a566d5de5df7623262d7905ac7b73f6022be",
+    "after": "b7d6e1a5d7bf05d64e7fe98fc40744fef1fb2295f8a55bbef93229cc80cbedaa",
     "spare": [],
     "returns": [
      "updateFinisher:788"
@@ -6629,7 +6629,7 @@
     "fn": "updateFinisher",
     "n": 123,
     "step": 1803,
-    "record": "duel-field/6e436c57d4fd4b63.json.gz",
+    "record": "duel-field/468a355b0c262629.json.gz",
     "args": [
      {
       "w": 0
@@ -6644,7 +6644,7 @@
      2182163684
     ],
     "result": true,
-    "after": "7f28db51b8b5f5e5c9b192156f7c4fac8ea9bd8fad723fdea129474f239c538f",
+    "after": "612c514a03ef77a1a14a9f671f576de7dfb7b4e1d44e47c84e6dccfbff8f433c",
     "spare": [],
     "returns": [
      "updateFinisher:788"
@@ -6656,7 +6656,7 @@
     "fn": "updateFinisher",
     "n": 124,
     "step": 1804,
-    "record": "duel-field/198e4974727fcdf0.json.gz",
+    "record": "duel-field/483be7e72a188042.json.gz",
     "args": [
      {
       "w": 0
@@ -6671,7 +6671,7 @@
      2182163684
     ],
     "result": true,
-    "after": "8439be878ac029fc77ea7cdc0b10ff58baaaeea12a184d677546c2c03a7fb474",
+    "after": "2e7acab0ee23afbb98b78c7c92d03c26bd461fc7ad87ae2b40c742c131f6deef",
     "spare": [],
     "returns": [
      "updateFinisher:788"
@@ -6683,7 +6683,7 @@
     "fn": "updateFinisher",
     "n": 125,
     "step": 1805,
-    "record": "duel-field/32000debf95524ef.json.gz",
+    "record": "duel-field/49f79b1cab4c6358.json.gz",
     "args": [
      {
       "w": 0
@@ -6698,7 +6698,7 @@
      2182163684
     ],
     "result": true,
-    "after": "9f64c4b693362549c3fe4ba9899bc0afbd52d2a6e3f2e44b86b8fdb08ec11162",
+    "after": "983d514bc021682d3c99776573c94b49b93597fe6a8c02a88368dbaca8a369b5",
     "spare": [],
     "returns": [
      "updateFinisher:788"
@@ -6710,7 +6710,7 @@
     "fn": "updateFinisher",
     "n": 126,
     "step": 1806,
-    "record": "duel-field/d84b203899a5441b.json.gz",
+    "record": "duel-field/08d4948ed099db10.json.gz",
     "args": [
      {
       "w": 0
@@ -6725,7 +6725,7 @@
      2182163684
     ],
     "result": true,
-    "after": "e533e5b3e0228acaafa946c97210d0bc8d362258676b0bcaf53cabadbf9a2082",
+    "after": "0243b5771db338158474778dd2159a7dbc205da90f9297d953f238be640e38e7",
     "spare": [],
     "returns": [
      "updateFinisher:788"
@@ -6737,7 +6737,7 @@
     "fn": "updateFinisher",
     "n": 127,
     "step": 1807,
-    "record": "duel-field/257d9201183a3a39.json.gz",
+    "record": "duel-field/cc1f738cbe5af8ea.json.gz",
     "args": [
      {
       "w": 0
@@ -6752,7 +6752,7 @@
      2182163684
     ],
     "result": true,
-    "after": "28b2de48c20189bda32590fe2ac35f5c68b02cfc7c1eca6e5f15ce250466449c",
+    "after": "a11f60f7556c9a1f8c557996c4bf424abd45ad2a3d61bfff1a9c85da607edbcd",
     "spare": [],
     "returns": [
      "updateFinisher:788"
@@ -6764,7 +6764,7 @@
     "fn": "updateFinisher",
     "n": 128,
     "step": 1808,
-    "record": "duel-field/7e95e7048c10718f.json.gz",
+    "record": "duel-field/a7b5d20eacbd2f72.json.gz",
     "args": [
      {
       "w": 0
@@ -6779,7 +6779,7 @@
      2182163684
     ],
     "result": true,
-    "after": "c4816b464c563a23fbf89b753f1a01ad03003dad902c9cc414837dbfcbc1c5f4",
+    "after": "d1793b78496b3bb434d6d7128eb5fff581b7404867fa0de269ceba14c369d341",
     "spare": [],
     "returns": [
      "updateFinisher:788"
@@ -6791,7 +6791,7 @@
     "fn": "updateFinisher",
     "n": 129,
     "step": 1809,
-    "record": "duel-field/fc35d57c3d445a96.json.gz",
+    "record": "duel-field/f01ae3eb4bd7da62.json.gz",
     "args": [
      {
       "w": 0
@@ -6806,7 +6806,7 @@
      2182163684
     ],
     "result": true,
-    "after": "1ebfe443dfd693bc2363b0043a1797e53881ed81bf93ee36546b2b4bcde94f39",
+    "after": "32cdeaa3dcab6040831f77d004c19536f231405439bf9077329a6e10b363d553",
     "spare": [],
     "returns": [
      "updateFinisher:788"
@@ -6818,7 +6818,7 @@
     "fn": "updateFinisher",
     "n": 130,
     "step": 1810,
-    "record": "duel-field/98cb8273a5f565a8.json.gz",
+    "record": "duel-field/fe7722e288bd6fe6.json.gz",
     "args": [
      {
       "w": 0
@@ -6833,7 +6833,7 @@
      2182163684
     ],
     "result": true,
-    "after": "4da968f29a5c76acf439a5012cf96c19cfa25d76eaf50c23b667880dd9776279",
+    "after": "8d58dfcdcc40fd012764f317291f0e0ae233daf8e16a47dbd19435f567cc666d",
     "spare": [],
     "returns": [
      "updateFinisher:788"
@@ -6845,7 +6845,7 @@
     "fn": "updateFinisher",
     "n": 131,
     "step": 1811,
-    "record": "duel-field/8fe59803f7720597.json.gz",
+    "record": "duel-field/06da45603cc92ca2.json.gz",
     "args": [
      {
       "w": 0
@@ -6860,7 +6860,7 @@
      2182163684
     ],
     "result": true,
-    "after": "0aa1f54f212bf4abbeb2888f3e72089319f8010e420939ffdac77a70eb73997c",
+    "after": "24a099d0b1bb10950e60df80bbb84fb835f2655e1b9ea64507ff633a166f64fa",
     "spare": [],
     "returns": [
      "updateFinisher:788"
@@ -6872,7 +6872,7 @@
     "fn": "updateFinisher",
     "n": 132,
     "step": 1812,
-    "record": "duel-field/7001b49a07675890.json.gz",
+    "record": "duel-field/cc2249c08358e4b9.json.gz",
     "args": [
      {
       "w": 0
@@ -6887,7 +6887,7 @@
      2182163684
     ],
     "result": true,
-    "after": "83e93ae5d0b35a355c81ee9fc536cd732f801e82d2bc38eca9dd08761f910bf6",
+    "after": "dc4de3b58d31fa0ad4800e0e510ef52c968f668d516d786c45bdbf3f565b73c4",
     "spare": [],
     "returns": [
      "updateFinisher:788"
@@ -6899,7 +6899,7 @@
     "fn": "updateFinisher",
     "n": 133,
     "step": 1813,
-    "record": "duel-field/7ad1a196cea765d5.json.gz",
+    "record": "duel-field/993c10b0dacd4526.json.gz",
     "args": [
      {
       "w": 0
@@ -6914,7 +6914,7 @@
      2182163684
     ],
     "result": true,
-    "after": "3ddddb458e724a0ea3c09431f67dce05119d9765a3a6ec3e0b1a65baa0ad63aa",
+    "after": "b5420b1eabd38109b1df18d629da02ad40a5bbde80ab3c4ba2260500ef6df766",
     "spare": [],
     "returns": [
      "updateFinisher:788"
@@ -6926,7 +6926,7 @@
     "fn": "updateFinisher",
     "n": 134,
     "step": 1814,
-    "record": "duel-field/5304af5b7b61198b.json.gz",
+    "record": "duel-field/496db130df57e1f7.json.gz",
     "args": [
      {
       "w": 0
@@ -6941,7 +6941,7 @@
      2182163684
     ],
     "result": true,
-    "after": "880b355bc21eb0e146ebb8d461b8f16ae7a30639d7e14ea2326f577e3bb57920",
+    "after": "33e930ec37c9fa5e3ee9a66d26a0c008daf6f719c773efd232be5838b23c2217",
     "spare": [],
     "returns": [
      "updateFinisher:788"
@@ -6953,7 +6953,7 @@
     "fn": "updateFinisher",
     "n": 135,
     "step": 1815,
-    "record": "duel-field/1376fd3c06f2d045.json.gz",
+    "record": "duel-field/179ed8c636e1f1a3.json.gz",
     "args": [
      {
       "w": 0
@@ -6968,7 +6968,7 @@
      2182163684
     ],
     "result": true,
-    "after": "84b30a91c156bc7f9549df569ad0120c720e155e69c3b3aa025c3b618701d88f",
+    "after": "33f94b76ce1efee555aab3d0156f7be555be2b2776ee0e170918a723156f1fbe",
     "spare": [],
     "returns": [
      "updateFinisher:788"
@@ -6980,7 +6980,7 @@
     "fn": "endFinisher",
     "n": 0,
     "step": 1816,
-    "record": "duel-field/8c908b4ec2cd8c0c.json.gz",
+    "record": "duel-field/ac91136b6b48ead1.json.gz",
     "args": [
      {
       "w": 0
@@ -7000,7 +7000,7 @@
     "result": {
      "u": 0
     },
-    "after": "03a8f91495270095c3f5826f1cd923c2a5b47b5288cb751beac2ad4e508764c4",
+    "after": "0d11a1197e655fa514804bdef688d995e8756418c03e8d723569a132b241236d",
     "spare": [],
     "returns": [],
     "inThink": true
@@ -7010,7 +7010,7 @@
     "fn": "updateFinisher",
     "n": 136,
     "step": 1816,
-    "record": "duel-field/8ad81746de0aee6a.json.gz",
+    "record": "duel-field/b3f5258853e12d88.json.gz",
     "args": [
      {
       "w": 0
@@ -7025,7 +7025,7 @@
      2182163684
     ],
     "result": false,
-    "after": "03a8f91495270095c3f5826f1cd923c2a5b47b5288cb751beac2ad4e508764c4",
+    "after": "0d11a1197e655fa514804bdef688d995e8756418c03e8d723569a132b241236d",
     "spare": [],
     "returns": [
      "updateFinisher:790"
@@ -7037,7 +7037,7 @@
     "fn": "stopsIn",
     "n": 0,
     "step": 642,
-    "record": "sarhu60/0f59e69b4b89a38f.json.gz",
+    "record": "sarhu60/5445683cb2bff537.json.gz",
     "args": [
      {
       "gear": 1
@@ -7062,7 +7062,7 @@
     "fn": "stopsIn",
     "n": 13,
     "step": 642,
-    "record": "sarhu60/0f59e69b4b89a38f.json.gz",
+    "record": "sarhu60/5445683cb2bff537.json.gz",
     "args": [
      {
       "gear": 1
@@ -7087,7 +7087,7 @@
     "fn": "regionPoint",
     "n": 4,
     "step": 642,
-    "record": "sarhu60/0f59e69b4b89a38f.json.gz",
+    "record": "sarhu60/5445683cb2bff537.json.gz",
     "args": [
      {
       "f": 1
@@ -7122,7 +7122,7 @@
     "fn": "stopsIn",
     "n": 67,
     "step": 642,
-    "record": "sarhu60/0db2049434dc98f2.json.gz",
+    "record": "sarhu60/4e9546fdd667eabd.json.gz",
     "args": [
      {
       "gear": 1
@@ -7147,7 +7147,7 @@
     "fn": "regionPoint",
     "n": 21,
     "step": 642,
-    "record": "sarhu60/0db2049434dc98f2.json.gz",
+    "record": "sarhu60/4e9546fdd667eabd.json.gz",
     "args": [
      {
       "f": 1
@@ -7181,7 +7181,7 @@
     "fn": "claimedNear",
     "n": 6688,
     "step": 642,
-    "record": "sarhu60/66ccff3f5e722644.json.gz",
+    "record": "sarhu60/8c51e32bf3b7d8e2.json.gz",
     "args": [
      {
       "w": 0
@@ -7198,7 +7198,7 @@
     "result": [
      "1 3ff0000000000000"
     ],
-    "after": "50ad390326742e220794b5a064ec328f9b285a91528554d98c8704a3636e20e7",
+    "after": "a74582dfbad5f30315b5a8055225fc2890b9a6c914851b9cc7566bb49c7ec33a",
     "spare": [],
     "returns": [
      "claimedNear:526"
@@ -7210,7 +7210,7 @@
     "fn": "updateFinisher",
     "n": 3,
     "step": 671,
-    "record": "sarhu60/97551a23d2d6cb29.json.gz",
+    "record": "sarhu60/04aadcd18cf931f4.json.gz",
     "args": [
      {
       "w": 0
@@ -7225,7 +7225,7 @@
      1036969020
     ],
     "result": true,
-    "after": "d088ea209368570f81b21997de17374478559fedfdedf511126e037ffadf314a",
+    "after": "b797f2ab279aa0e3fa5dc3a5ddb51d190beefd5ea3097d83431d780e05966851",
     "spare": [
      {
       "f": 1,
@@ -7254,7 +7254,7 @@
     "fn": "updateFinisher",
     "n": 5,
     "step": 695,
-    "record": "sarhu60/dbff47bb7f055200.json.gz",
+    "record": "sarhu60/542cace18cc4110e.json.gz",
     "args": [
      {
       "w": 0
@@ -7269,7 +7269,7 @@
      3751889788
     ],
     "result": true,
-    "after": "d0b91d67cae8089ce02ea0bcf9f9a8adc9e55f5168e5bb63c09cca319ca59d46",
+    "after": "300f04f4883b896fd3b46bb08d72d729e1f3bc3e18644008b0b99ae94af0dcc1",
     "spare": [
      {
       "f": 1,
@@ -7298,7 +7298,7 @@
     "fn": "updateFinisher",
     "n": 6,
     "step": 696,
-    "record": "sarhu60/ea67e8474bad148a.json.gz",
+    "record": "sarhu60/ce312a45c0b995b7.json.gz",
     "args": [
      {
       "w": 0
@@ -7313,7 +7313,7 @@
      336946650
     ],
     "result": true,
-    "after": "dff1675593242ff505ea6af96c3866399995f8f00daf02f291623602834906d3",
+    "after": "0d640d2c042375c32085186c8f867aea3732957da4caa243946725a4078418a7",
     "spare": [],
     "returns": [
      "updateFinisher:784"
@@ -7325,7 +7325,7 @@
     "fn": "finishTarget",
     "n": 12447,
     "step": 814,
-    "record": "sarhu60/4a20752a9234d8a0.json.gz",
+    "record": "sarhu60/9756c869f1e5d2b6.json.gz",
     "args": [
      {
       "w": 0
@@ -7357,7 +7357,7 @@
      1421202881
     ],
     "result": null,
-    "after": "de8a5a8ca61779e738fbe0d988c085820a16a0a1a24ea7628a23b593d854a91b",
+    "after": "f279d8694cd7919e439f667ec9afdb065023c71f267ea43190125252d68ee2b1",
     "spare": [
      {
       "f": 5,
@@ -7385,7 +7385,7 @@
     "fn": "finishTarget",
     "n": 12474,
     "step": 815,
-    "record": "sarhu60/c5ab2983badfe400.json.gz",
+    "record": "sarhu60/0b18de8176d7c381.json.gz",
     "args": [
      {
       "w": 0
@@ -7417,7 +7417,7 @@
      2301227039
     ],
     "result": null,
-    "after": "a08b48e7bedb1c8adf941ee4f6eb2ff04657cb6da3a99ae29c5ea43b928ce196",
+    "after": "659fa1186f220522057ade6c43f1e8c2546dafe90b268a87d7fd00b3a74462dc",
     "spare": [
      {
       "f": 5,
@@ -7443,7 +7443,7 @@
    "duel-field": [
     {
      "step": 1679,
-     "record": "duel-field/1b151624f4943577.json.gz",
+     "record": "duel-field/5a293275a19f69ea.json.gz",
      "rng": [
       414539068,
       414539068
@@ -12164,7 +12164,7 @@
    "sarhu60": [
     {
      "step": 641,
-     "record": "sarhu60/7e428fe936151532.json.gz",
+     "record": "sarhu60/c294ebf59d5004ab.json.gz",
      "rng": [
       1680626493,
       1680626493
@@ -32656,7 +32656,7 @@
     },
     {
      "step": 814,
-     "record": "sarhu60/4a3d36ac5c5e6f42.json.gz",
+     "record": "sarhu60/6df9d732bc7ae325.json.gz",
      "rng": [
       3820663167,
       3820663167

@@ -101,7 +101,7 @@
     "fight": "team:2v2",
     "fn": "castAside",
     "n": 0,
-    "record": "team_2v2/3a3cd13242cce09d.json.gz",
+    "record": "team_2v2/914f2f69ae0639da.json.gz",
     "args": [
      {
       "w": 0
@@ -127,7 +127,7 @@
     "fight": "team:2v2",
     "fn": "switchArms",
     "n": 0,
-    "record": "team_2v2/dc6493644050dd49.json.gz",
+    "record": "team_2v2/2784704fc5dfa4ee.json.gz",
     "args": [
      {
       "w": 0
@@ -153,7 +153,7 @@
     "fn": "switchArms",
     "n": 36,
     "step": 9,
-    "record": "team_2v2/768ada7a5d18c9c5.json.gz",
+    "record": "team_2v2/1d52ccf0cb621a88.json.gz",
     "args": [
      {
       "w": 0
@@ -178,7 +178,7 @@
     "fight": "mirror:combatBot",
     "fn": "castAside",
     "n": 0,
-    "record": "mirror_combatBot/b8cc245994218afd.json.gz",
+    "record": "mirror_combatBot/53e86d73708d36d9.json.gz",
     "args": [
      {
       "w": 0
@@ -204,7 +204,7 @@
     "fight": "mirror:combatBot",
     "fn": "switchArms",
     "n": 0,
-    "record": "mirror_combatBot/88bf50d5fca49e6d.json.gz",
+    "record": "mirror_combatBot/50d2066148568688.json.gz",
     "args": [
      {
       "w": 0
@@ -229,7 +229,7 @@
     "fight": "mirror:combatBot",
     "fn": "shotFouled",
     "n": 0,
-    "record": "mirror_combatBot/60b56c2112d39f59.json.gz",
+    "record": "mirror_combatBot/fbb787ee666de0b7.json.gz",
     "args": [
      {
       "w": 0
@@ -246,14 +246,14 @@
      2143695499
     ],
     "result": null,
-    "after": "559fe1cbed62e8fc4477c889753dd844053ee8fce2def97643cd3ed6e34fe002",
+    "after": "58a0c904348d57096b4b5f50b5a7f846144bc12112f535e269acb878dfa03ac9",
     "inThink": true
    },
    {
     "fight": "mirror:combatBot",
     "fn": "heldTooLong",
     "n": 0,
-    "record": "mirror_combatBot/559fe1cbed62e8fc.json.gz",
+    "record": "mirror_combatBot/58a0c904348d5709.json.gz",
     "args": [
      {
       "w": 0
@@ -275,7 +275,7 @@
     "fight": "mirror:combatBot",
     "fn": "gunfight",
     "n": 0,
-    "record": "mirror_combatBot/88bf50d5fca49e6d.json.gz",
+    "record": "mirror_combatBot/50d2066148568688.json.gz",
     "args": [
      {
       "w": 0
@@ -299,7 +299,7 @@
     "result": {
      "u": 0
     },
-    "after": "0c9fd178a48e1bda3cd91f74aa79b0a9385eaceec24613e9b818d2cf75244e4b",
+    "after": "bf6392e4400e7fe6d5721dfcd619652311cf4fcbd62005ba2a61046b89d2af03",
     "inThink": true
    },
    {
@@ -307,7 +307,7 @@
     "fn": "switchArms",
     "n": 2,
     "step": 1,
-    "record": "mirror_combatBot/3758cd32bb7cf858.json.gz",
+    "record": "mirror_combatBot/bb520d569ca8ce3d.json.gz",
     "args": [
      {
       "w": 0
@@ -333,7 +333,7 @@
     "fn": "gunfight",
     "n": 2,
     "step": 1,
-    "record": "mirror_combatBot/3758cd32bb7cf858.json.gz",
+    "record": "mirror_combatBot/bb520d569ca8ce3d.json.gz",
     "args": [
      {
       "w": 0
@@ -357,7 +357,7 @@
     "result": {
      "u": 0
     },
-    "after": "9dd2cb8782261fabecada7fb03dae3ceed5ade208d494ae4fd8151b22df39280",
+    "after": "453f6661feca19d0c31ea1c2f550bbc0554429f7ea9ccaec23252c2f4accb5df",
     "inThink": true
    },
    {
@@ -365,7 +365,7 @@
     "fn": "switchArms",
     "n": 281,
     "step": 140,
-    "record": "mirror_combatBot/c991f8fdfb839f7b.json.gz",
+    "record": "mirror_combatBot/f28fcf955bcc96cf.json.gz",
     "args": [
      {
       "w": 0
@@ -383,7 +383,7 @@
      530012974
     ],
     "result": true,
-    "after": "52a340e3a4505965b5bb2e3c447f5e5a17063cf7f6728cceca7d96dbcbaab0c8",
+    "after": "64b88b73302dd7ca609fa619af74ed2fcd8112953d610c18f9df8e0f47754867",
     "inThink": true
    },
    {
@@ -391,7 +391,7 @@
     "fn": "castAside",
     "n": 283,
     "step": 141,
-    "record": "mirror_combatBot/8c19fa918e1b2d3a.json.gz",
+    "record": "mirror_combatBot/42cb9a51d85baa26.json.gz",
     "args": [
      {
       "w": 0
@@ -417,7 +417,7 @@
     "fight": "mirror:hunter",
     "fn": "castAside",
     "n": 0,
-    "record": "mirror_hunter/5ab00f0a4cc87fdd.json.gz",
+    "record": "mirror_hunter/d7d81ad549e5bb92.json.gz",
     "args": [
      {
       "w": 0
@@ -443,7 +443,7 @@
     "fight": "mirror:hunter",
     "fn": "heldTooLong",
     "n": 0,
-    "record": "mirror_hunter/89cf97a892e0aa6f.json.gz",
+    "record": "mirror_hunter/c1e10f1a200c07f2.json.gz",
     "args": [
      {
       "w": 0
@@ -465,7 +465,7 @@
     "fight": "mirror:hunter",
     "fn": "gunfight",
     "n": 0,
-    "record": "mirror_hunter/c3e5af05912c2464.json.gz",
+    "record": "mirror_hunter/d5d8f1b8f5101bb5.json.gz",
     "args": [
      {
       "w": 0
@@ -489,7 +489,7 @@
     "result": {
      "u": 0
     },
-    "after": "e4292dca93606716547a390d5cb68c8c287d8ad8eae159b068ebc70f2fdd3b70",
+    "after": "a58cc8c46e2bc6dc31147367608855bf54409481c2413dd625d37b0199047365",
     "inThink": true
    },
    {
@@ -497,7 +497,7 @@
     "fn": "gunfight",
     "n": 2,
     "step": 1,
-    "record": "mirror_hunter/fa68bba0c758a620.json.gz",
+    "record": "mirror_hunter/6d66e7c8ff2d63a9.json.gz",
     "args": [
      {
       "w": 0
@@ -521,7 +521,7 @@
     "result": {
      "u": 0
     },
-    "after": "b4f627ed450c73de4e27e8fccdbfdbb108e6430beb14794b00d5fdf9955e5aeb",
+    "after": "2672a569a9eeb031e66e8180637f421364e39178f26fb72dba2a42aa79becfd4",
     "inThink": true
    },
    {
@@ -529,7 +529,7 @@
     "fn": "gunfight",
     "n": 56,
     "step": 28,
-    "record": "mirror_hunter/a240850a884c6e88.json.gz",
+    "record": "mirror_hunter/0a78874d10a1499f.json.gz",
     "args": [
      {
       "w": 0
@@ -553,7 +553,7 @@
     "result": {
      "u": 0
     },
-    "after": "a2c82478325fe7390d97969e86b975454eb6375663bf71ffb2a29daf0a471f55",
+    "after": "33b8f3ad91fb9f6453b67d18baf578ff3401fb3dd929539394c312fb306ed1f6",
     "inThink": true
    },
    {
@@ -561,7 +561,7 @@
     "fn": "gunfight",
     "n": 168,
     "step": 84,
-    "record": "mirror_hunter/80da40dd2905cbc4.json.gz",
+    "record": "mirror_hunter/db81a8f2a576fee7.json.gz",
     "args": [
      {
       "w": 0
@@ -593,7 +593,7 @@
     "fn": "castAside",
     "n": 1046,
     "step": 523,
-    "record": "mirror_hunter/1013a65f219140d6.json.gz",
+    "record": "mirror_hunter/9ad2f58f7731c56d.json.gz",
     "args": [
      {
       "w": 0
@@ -612,7 +612,7 @@
     "result": {
      "style": "stoneSpear"
     },
-    "after": "1367a8be7494ece2a959bf8eb35674bc4895c3056cd224873aa890ae15f43b6f",
+    "after": "86b9f97b6cacede58e5f494be83f3c8ed247a073ef9c9137651906e322ef457c",
     "inThink": true
    },
    {
@@ -620,7 +620,7 @@
     "fn": "gunfight",
     "n": 1053,
     "step": 530,
-    "record": "mirror_hunter/022c25d80d0e2337.json.gz",
+    "record": "mirror_hunter/e09f6c99ddfb2f98.json.gz",
     "args": [
      {
       "w": 0
@@ -644,14 +644,14 @@
     "result": {
      "u": 0
     },
-    "after": "d3c28eabd0a4a6c6d6920556304e850bd436401e3337d7f90ff7fb7f9132e46e",
+    "after": "a2a97394b537defee36e86c4bd29e02042eba16c089c3878027c4c410ac77fc6",
     "inThink": true
    },
    {
     "fight": "mirror:orderEpsilon",
     "fn": "castAside",
     "n": 0,
-    "record": "mirror_orderEpsilon/c37011d0be28ed73.json.gz",
+    "record": "mirror_orderEpsilon/b4cff776523394b7.json.gz",
     "args": [
      {
       "w": 0
@@ -677,7 +677,7 @@
     "fight": "mirror:orderEpsilon",
     "fn": "effectiveRange",
     "n": 0,
-    "record": "mirror_orderEpsilon/6bcec44460c376b4.json.gz",
+    "record": "mirror_orderEpsilon/57eee6aec8f73ecd.json.gz",
     "args": [
      {
       "weaponOf": 0
@@ -695,7 +695,7 @@
     "fight": "mirror:orderEpsilon",
     "fn": "gunfight",
     "n": 0,
-    "record": "mirror_orderEpsilon/5b58f10056af260b.json.gz",
+    "record": "mirror_orderEpsilon/7d5461e9c966747f.json.gz",
     "args": [
      {
       "w": 0
@@ -719,7 +719,7 @@
     "result": {
      "u": 0
     },
-    "after": "3a0504f1084c55fd7c3581e650ee41950ac23b66cd6d2e5d3e39759b8085fff6",
+    "after": "8c84fc96b6aafb7dd22d681d0e2beff0a6ca4199b3a091658b09ee58c8725d3c",
     "inThink": true
    },
    {
@@ -727,7 +727,7 @@
     "fn": "gunfight",
     "n": 2,
     "step": 1,
-    "record": "mirror_orderEpsilon/197645f91c514c1e.json.gz",
+    "record": "mirror_orderEpsilon/5600c18eb075543c.json.gz",
     "args": [
      {
       "w": 0
@@ -751,14 +751,14 @@
     "result": {
      "u": 0
     },
-    "after": "57cb3b12d6722e6094f1e942a981b1e6e00fad666872c90dee2131d6309e74e6",
+    "after": "d62a9ebad1fe55d4107d05e2579f867ce5740678414d6289a5ab97478a3b9481",
     "inThink": true
    },
    {
     "fight": "mirror:mingThreeEyed",
     "fn": "gunfight",
     "n": 0,
-    "record": "mirror_mingThreeEyed/66c28f84baaa1c49.json.gz",
+    "record": "mirror_mingThreeEyed/f2c4004e84d7faca.json.gz",
     "args": [
      {
       "w": 0
@@ -782,7 +782,7 @@
     "result": {
      "u": 0
     },
-    "after": "79c39267a85305d63269d86737a555ab874fde50af5a8f066229ff156a216b7d",
+    "after": "c3d7d44c3d9e36aae5060a74076872de6a74227bbfdeef33a93999f2eaa63cba",
     "inThink": true
    },
    {
@@ -790,7 +790,7 @@
     "fn": "gunfight",
     "n": 2,
     "step": 1,
-    "record": "mirror_mingThreeEyed/c4b37f6d6896f33a.json.gz",
+    "record": "mirror_mingThreeEyed/591f3385b73a5410.json.gz",
     "args": [
      {
       "w": 0
@@ -814,7 +814,7 @@
     "result": {
      "u": 0
     },
-    "after": "23c5f23f80665715942a76b4438dc2f16e1d0999b8a090b4952adc20ddb86d73",
+    "after": "4cc88c53fbb057e56c465919daf56a9e5dfb39ec459c161dd561e0ac4a731bbe",
     "inThink": true
    },
    {
@@ -822,7 +822,7 @@
     "fn": "gunfight",
     "n": 65,
     "step": 32,
-    "record": "mirror_mingThreeEyed/ca2514b438af1983.json.gz",
+    "record": "mirror_mingThreeEyed/3c1e4d6fe01b6748.json.gz",
     "args": [
      {
       "w": 0
@@ -846,7 +846,7 @@
     "result": {
      "u": 0
     },
-    "after": "cf854e6b9cb22c1e40b1c27e2806b2933adf819d284fc8faba6c476e580f8e0c",
+    "after": "1593b01d06ae5c1d526c81ebb3d6a930d0737a18012437a60d5550d27851a213",
     "inThink": true
    },
    {
@@ -854,7 +854,7 @@
     "fn": "castAside",
     "n": 264,
     "step": 132,
-    "record": "mirror_mingThreeEyed/add197df99060de2.json.gz",
+    "record": "mirror_mingThreeEyed/f212b4cfb70f0f0a.json.gz",
     "args": [
      {
       "w": 0
@@ -880,7 +880,7 @@
     "fight": "mirror:archer",
     "fn": "shotFouled",
     "n": 0,
-    "record": "mirror_archer/3af3a8eec04ff96d.json.gz",
+    "record": "mirror_archer/df661986519f09a7.json.gz",
     "args": [
      {
       "w": 0
@@ -904,7 +904,7 @@
     "fight": "mirror:archer",
     "fn": "gunfight",
     "n": 0,
-    "record": "mirror_archer/1be8e9c534594154.json.gz",
+    "record": "mirror_archer/9a2a89d7fe36abd7.json.gz",
     "args": [
      {
       "w": 0
@@ -928,7 +928,7 @@
     "result": {
      "u": 0
     },
-    "after": "9892b79dee53f1f8620f2595ee18405444adea5408b49890306e9b961eb0e669",
+    "after": "25fee573c8db2fcac05f1c4887a3a9674651dc2eea60b8be76aa3af6e81350f4",
     "inThink": true
    },
    {
@@ -936,7 +936,7 @@
     "fn": "gunfight",
     "n": 2,
     "step": 1,
-    "record": "mirror_archer/a4b75b3a5d46626a.json.gz",
+    "record": "mirror_archer/7eff5481dd730ace.json.gz",
     "args": [
      {
       "w": 0
@@ -960,7 +960,7 @@
     "result": {
      "u": 0
     },
-    "after": "b9e39cc0f24b67a2d6d96a68fc1ba7302b8b233868c1cc3dd1c7a2c2b3254fb5",
+    "after": "d8fe9f77df0f4bc369bc31108efc0191e427392174ab959aaa93d88b13160f86",
     "inThink": true
    },
    {
@@ -968,7 +968,7 @@
     "fn": "gunfight",
     "n": 93,
     "step": 46,
-    "record": "mirror_archer/bfc37d5a832096a7.json.gz",
+    "record": "mirror_archer/1f39149de1fb3066.json.gz",
     "args": [
      {
       "w": 0
@@ -992,14 +992,14 @@
     "result": {
      "u": 0
     },
-    "after": "b31269a481a66e3c2afe19fa71a5cd51c8539ff9ff485a28282e50147e120aa8",
+    "after": "f41c814da06b8d1502292bd97fe6642e2a435bd9f836a2c8a225f54919fe364b",
     "inThink": true
    },
    {
     "fight": "mirror:gorilla",
     "fn": "castAside",
     "n": 0,
-    "record": "mirror_gorilla/510e02864815b403.json.gz",
+    "record": "mirror_gorilla/165e490e85225123.json.gz",
     "args": [
      {
       "w": 0
@@ -1025,7 +1025,7 @@
     "fight": "mirror:gorilla",
     "fn": "switchArms",
     "n": 0,
-    "record": "mirror_gorilla/d0c54e1ad9df0ec5.json.gz",
+    "record": "mirror_gorilla/2da54f9f93d958b2.json.gz",
     "args": [
      {
       "w": 0
@@ -1051,7 +1051,7 @@
     "fn": "displayMoves",
     "n": 0,
     "step": 23,
-    "record": "mirror_gorilla/917490751003a3ae.json.gz",
+    "record": "mirror_gorilla/2031b8443969849a.json.gz",
     "args": [
      {
       "w": 0
@@ -1070,7 +1070,7 @@
     "result": {
      "u": 0
     },
-    "after": "c12daeea27b88c2682baf28c5a5f163e3a826932c8f86c2453acabe5d4788d32",
+    "after": "06d10dc6fff46c19df479e53e23255d66f8eba8f69d869f9ec8892d9a8497b14",
     "inThink": true
    },
    {
@@ -1078,7 +1078,7 @@
     "fn": "displayMoves",
     "n": 1,
     "step": 24,
-    "record": "mirror_gorilla/dfb3d2446df3e2f0.json.gz",
+    "record": "mirror_gorilla/34f29148d4c9fac3.json.gz",
     "args": [
      {
       "w": 0
@@ -1097,7 +1097,7 @@
     "result": {
      "u": 0
     },
-    "after": "32c078f87020f027f42ca89115e112ef87917d9b0b253071a3a63d3b4266583a",
+    "after": "510138e3d4080a228e21b654e4aa806eb15097df0c3116c009a8d6f71993cefa",
     "inThink": true
    },
    {
@@ -1105,7 +1105,7 @@
     "fn": "switchArms",
     "n": 144,
     "step": 520,
-    "record": "mirror_gorilla/56b01bf931620867.json.gz",
+    "record": "mirror_gorilla/8fd101ad6792995a.json.gz",
     "args": [
      {
       "w": 0
@@ -1131,7 +1131,7 @@
     "fn": "displayMoves",
     "n": 0,
     "step": 13,
-    "record": "pair_gorilla_humanoid/78aff49d3abdeba0.json.gz",
+    "record": "pair_gorilla_humanoid/e460bf1f25008098.json.gz",
     "args": [
      {
       "w": 0
@@ -1150,7 +1150,7 @@
     "result": {
      "u": 0
     },
-    "after": "84e53d0db432527d1dfcb4f73f014f3e69196e77a91eab9e40776282b0458840",
+    "after": "c3e0cb99d661051c10b492199b059e41b5f5055b7d0442275fc55fba852f4796",
     "inThink": true
    },
    {
@@ -1158,7 +1158,7 @@
     "fn": "displayMoves",
     "n": 1,
     "step": 14,
-    "record": "pair_gorilla_humanoid/473ffd5fe17563a8.json.gz",
+    "record": "pair_gorilla_humanoid/2b74376a54803a08.json.gz",
     "args": [
      {
       "w": 0
@@ -1185,7 +1185,7 @@
     "fn": "displayMoves",
     "n": 49,
     "step": 62,
-    "record": "pair_gorilla_humanoid/6d85c02d9659a825.json.gz",
+    "record": "pair_gorilla_humanoid/2470d96b69b23f35.json.gz",
     "args": [
      {
       "w": 0
@@ -1211,7 +1211,7 @@
     "fight": "mirror:dogVision60",
     "fn": "gunfight",
     "n": 0,
-    "record": "mirror_dogVision60/8d40b0f51cfa7e22.json.gz",
+    "record": "mirror_dogVision60/bae472e43c8a67e0.json.gz",
     "args": [
      {
       "w": 0
@@ -1235,7 +1235,7 @@
     "result": {
      "u": 0
     },
-    "after": "e61a31923e6a7df1aa951da7ab4a316e16a2b3020105f925f3d5f5dcb0fe6bc4",
+    "after": "6b8209422ec684568d0c248207a8d08cde1710b3c59534877d63f9299686d4a3",
     "inThink": true
    },
    {
@@ -1243,7 +1243,7 @@
     "fn": "gunfight",
     "n": 2,
     "step": 1,
-    "record": "mirror_dogVision60/5106e2f4a6b5c9e0.json.gz",
+    "record": "mirror_dogVision60/716c9632ebbbcf73.json.gz",
     "args": [
      {
       "w": 0
@@ -1267,7 +1267,7 @@
     "result": {
      "u": 0
     },
-    "after": "3e3a147527c17557f6325c3380d47e7903e1613811def46132be58334d71eec1",
+    "after": "395f2d3688262461ba55953ad20e34e0a49713b3c32e4a320f6dc949b9214f79",
     "inThink": true
    },
    {
@@ -1275,7 +1275,7 @@
     "fn": "gunfight",
     "n": 135,
     "step": 67,
-    "record": "mirror_dogVision60/003b90b67476238a.json.gz",
+    "record": "mirror_dogVision60/6742ce78d3acd253.json.gz",
     "args": [
      {
       "w": 0
@@ -1299,14 +1299,14 @@
     "result": {
      "u": 0
     },
-    "after": "a72b7aacb146bd0f4e8f93fed0c2452cfb4a6bf78d18784bd680c1c5ca8d0c43",
+    "after": "1f05296bbffa52db7d1a1df60443cb9556e10e0361924f33df694956a71d832a",
     "inThink": true
    },
    {
     "fight": "douse",
     "fn": "spareTheBurning",
     "n": 0,
-    "record": "douse/4fa41916a42721cf.json.gz",
+    "record": "douse/d7248401a375c3d2.json.gz",
     "args": [
      {
       "w": 0
@@ -1334,7 +1334,7 @@
     "fight": "douse",
     "fn": "gunfight",
     "n": 0,
-    "record": "douse/2f7ab9d2bedad68d.json.gz",
+    "record": "douse/2238077e0dad6391.json.gz",
     "args": [
      {
       "w": 0
@@ -1358,7 +1358,7 @@
     "result": {
      "u": 0
     },
-    "after": "173653991d45910b99594cd550177f675b7491f399b951a7edad0bfcb6a085b4",
+    "after": "13e5d3e02aa30863a2a53b7c5276d758aea2bf35a62810d7d7830ff86a421c05",
     "inThink": true
    },
    {
@@ -1366,7 +1366,7 @@
     "fn": "gunfight",
     "n": 1,
     "step": 1,
-    "record": "douse/2855243d7792aa6a.json.gz",
+    "record": "douse/095f0433046b1a73.json.gz",
     "args": [
      {
       "w": 0
@@ -1390,7 +1390,7 @@
     "result": {
      "u": 0
     },
-    "after": "beb24411a83566a059343ea9a3927d1a7e6301c70401bef7d39e03512eb035eb",
+    "after": "8bd3bb224ffb8ae035e5ae9be4280f4534bc908b564538d6138195665c6b5c28",
     "inThink": true
    },
    {
@@ -1398,7 +1398,7 @@
     "fn": "spareTheBurning",
     "n": 14,
     "step": 14,
-    "record": "douse/9d0c3ffbebc17138.json.gz",
+    "record": "douse/5133efe8f3a8a01d.json.gz",
     "args": [
      {
       "w": 0
@@ -1427,7 +1427,7 @@
     "fn": "gunfight",
     "n": 14,
     "step": 14,
-    "record": "douse/d152ec55b45213de.json.gz",
+    "record": "douse/bd53134c38445f7f.json.gz",
     "args": [
      {
       "w": 0
@@ -1451,7 +1451,7 @@
     "result": {
      "u": 0
     },
-    "after": "9d0c3ffbebc17138114d34cb86a2812e775a2d013dc99549db743857302fc191",
+    "after": "5133efe8f3a8a01d0fcaed58535dd8a0be583ffb986353c0abf79d7664860cd3",
     "inThink": true
    },
    {
@@ -1459,7 +1459,7 @@
     "fn": "gunfight",
     "n": 119,
     "step": 119,
-    "record": "douse/dfe4306442f3950e.json.gz",
+    "record": "douse/3b6999be5b1f6334.json.gz",
     "args": [
      {
       "w": 0
@@ -1483,7 +1483,7 @@
     "result": {
      "u": 0
     },
-    "after": "c09219f2af7a27ce8b4cc59ccf050780d6dc7b8f5abf17ef2d445a369da9ea05",
+    "after": "d24ef47031a89ec16ecd4b1c7a885bbca8bfbab3e4cd81b9fc25c75cb593214f",
     "inThink": true
    },
    {
@@ -1491,7 +1491,7 @@
     "fn": "gunfight",
     "n": 310,
     "step": 310,
-    "record": "douse/7032b89569f2f0b0.json.gz",
+    "record": "douse/eeef5e381cd9d288.json.gz",
     "args": [
      {
       "w": 0
@@ -1515,14 +1515,14 @@
     "result": {
      "u": 0
     },
-    "after": "f532ad9709f01e1f3dd7cf725b0283eea938e0f25439f124cef81ca877606edf",
+    "after": "b3d3e3446eea04268738eae8341ab041125f22cf6aca75639ffd4cfd35757282",
     "inThink": true
    },
    {
     "fight": "battle:sarhu60",
     "fn": "shotFouled",
     "n": 7,
-    "record": "battle_sarhu60/ee6800f6c9988372.json.gz",
+    "record": "battle_sarhu60/76b72107bdfd401e.json.gz",
     "args": [
      {
       "w": 0
@@ -1546,7 +1546,7 @@
     "fight": "battle:sarhu60",
     "fn": "findClearMark",
     "n": 0,
-    "record": "battle_sarhu60/ee6800f6c9988372.json.gz",
+    "record": "battle_sarhu60/76b72107bdfd401e.json.gz",
     "args": [
      {
       "w": 0
@@ -1565,14 +1565,14 @@
     "result": {
      "f": 27
     },
-    "after": "9f8cc00ae74eeb93283f8a4681910282564876e31dada654ab6785a8398981c8",
+    "after": "617c274dce9f2fb1788e318b2a24c5446aff586f9e8ef9a21ea374bbe2a79bee",
     "inThink": true
    },
    {
     "fight": "battle:sarhu60",
     "fn": "clearMark",
     "n": 0,
-    "record": "battle_sarhu60/ee6800f6c9988372.json.gz",
+    "record": "battle_sarhu60/76b72107bdfd401e.json.gz",
     "args": [
      {
       "w": 0
@@ -1588,14 +1588,14 @@
     "result": {
      "f": 27
     },
-    "after": "9f8cc00ae74eeb93283f8a4681910282564876e31dada654ab6785a8398981c8",
+    "after": "617c274dce9f2fb1788e318b2a24c5446aff586f9e8ef9a21ea374bbe2a79bee",
     "inThink": true
    },
    {
     "fight": "battle:sarhu60",
     "fn": "gunfight",
     "n": 7,
-    "record": "battle_sarhu60/eff5efc3bc3cf84a.json.gz",
+    "record": "battle_sarhu60/2ac39d49016fab4b.json.gz",
     "args": [
      {
       "w": 0
@@ -1619,14 +1619,14 @@
     "result": {
      "u": 0
     },
-    "after": "34f4bfd3ce37e5c591eea288d7ca18b0c9426bf7c17bae288a7de20ba61ed4b7",
+    "after": "898ce7c30c005f78a33a43306570da0692ba798ad2343fd07fcb8a2681aec3bf",
     "inThink": true
    },
    {
     "fight": "battle:sarhu60",
     "fn": "findClearMark",
     "n": 1,
-    "record": "battle_sarhu60/92dbefffd4a73544.json.gz",
+    "record": "battle_sarhu60/5036a7f870975c85.json.gz",
     "args": [
      {
       "w": 0
@@ -1650,7 +1650,7 @@
     "fight": "battle:sarhu60",
     "fn": "clearMark",
     "n": 1,
-    "record": "battle_sarhu60/92dbefffd4a73544.json.gz",
+    "record": "battle_sarhu60/5036a7f870975c85.json.gz",
     "args": [
      {
       "w": 0
@@ -1671,7 +1671,7 @@
     "fight": "battle:sarhu60",
     "fn": "heldTooLong",
     "n": 7,
-    "record": "battle_sarhu60/92dbefffd4a73544.json.gz",
+    "record": "battle_sarhu60/5036a7f870975c85.json.gz",
     "args": [
      {
       "w": 0
@@ -1686,7 +1686,7 @@
      736074459
     ],
     "result": false,
-    "after": "0c5d81bf4a0e33b9c67411c2b1f2379abeb49e07abdf9a6a6805e04c88ce4983",
+    "after": "0b60fc581bd1aae455943c241775823baa4d41124b13f524913d45d5fba241af",
     "inThink": true
    },
    {
@@ -1694,7 +1694,7 @@
     "fn": "heldTooLong",
     "n": 12,
     "step": 4,
-    "record": "battle_sarhu60/37fb08a2d5dd5e16.json.gz",
+    "record": "battle_sarhu60/fd766873662be4e3.json.gz",
     "args": [
      {
       "w": 0
@@ -1717,7 +1717,7 @@
     "fn": "shotFouled",
     "n": 500,
     "step": 799,
-    "record": "battle_sarhu60/40dfca1c6a2093d7.json.gz",
+    "record": "battle_sarhu60/53a753771a23639f.json.gz",
     "args": [
      {
       "w": 0
@@ -1737,14 +1737,14 @@
      338448035
     ],
     "result": "crowd",
-    "after": "9614179b6b16d8678aca0b5eb40db065f512b7414beb4101bb2777e984cd50c1",
+    "after": "17c3bdaaff7b8b67223d90fb6e594d81f27da49b953f0b9af91a87fb7753d9a3",
     "inThink": true
    },
    {
     "fight": "scenario:nagashino",
     "fn": "shotFouled",
     "n": 1,
-    "record": "scenario_nagashino/235ee22826b4e206.json.gz",
+    "record": "scenario_nagashino/14dd6030780a1343.json.gz",
     "args": [
      {
       "w": 0
@@ -1768,7 +1768,7 @@
     "fight": "scenario:nagashino",
     "fn": "findClearMark",
     "n": 0,
-    "record": "scenario_nagashino/235ee22826b4e206.json.gz",
+    "record": "scenario_nagashino/14dd6030780a1343.json.gz",
     "args": [
      {
       "w": 0
@@ -1787,14 +1787,14 @@
     "result": {
      "f": 60
     },
-    "after": "84a1e019971f006758e1bcafa850f6daacae239d665ee31a2cf5cf8b5175ebc1",
+    "after": "033f90fca50776251ef8a1a9d04d8488765a14d54f6f074a871b3512af769feb",
     "inThink": true
    },
    {
     "fight": "scenario:nagashino",
     "fn": "clearMark",
     "n": 0,
-    "record": "scenario_nagashino/235ee22826b4e206.json.gz",
+    "record": "scenario_nagashino/14dd6030780a1343.json.gz",
     "args": [
      {
       "w": 0
@@ -1810,7 +1810,7 @@
     "result": {
      "f": 60
     },
-    "after": "84a1e019971f006758e1bcafa850f6daacae239d665ee31a2cf5cf8b5175ebc1",
+    "after": "033f90fca50776251ef8a1a9d04d8488765a14d54f6f074a871b3512af769feb",
     "inThink": true
    },
    {
@@ -1818,7 +1818,7 @@
     "fn": "laneFouled",
     "n": 0,
     "step": 226,
-    "record": "scenario_nagashino/be2763ca46751fdf.json.gz",
+    "record": "scenario_nagashino/6c699c859e8b2547.json.gz",
     "args": [
      {
       "w": 0
@@ -1835,7 +1835,7 @@
      3767370415
     ],
     "result": null,
-    "after": "c46e3eaf782bcd1b4993a61bb45898425d137702c324cd6169a45a9a05d31afd",
+    "after": "bc7ed8de88f5b3cf19daf434abd00003e2b311dd7f00cc4adec99f2fc3f9c8dd",
     "inThink": true
    },
    {
@@ -1843,7 +1843,7 @@
     "fn": "laneFouled",
     "n": 18,
     "step": 249,
-    "record": "scenario_nagashino/40a5b3d09d56ae08.json.gz",
+    "record": "scenario_nagashino/7d19083864c0900e.json.gz",
     "args": [
      {
       "w": 0
@@ -1874,7 +1874,7 @@
     "fn": "clearLane",
     "n": 0,
     "step": 249,
-    "record": "scenario_nagashino/40a5b3d09d56ae08.json.gz",
+    "record": "scenario_nagashino/7d19083864c0900e.json.gz",
     "args": [
      {
       "w": 0
@@ -1897,7 +1897,7 @@
     "fn": "leanForLane",
     "n": 0,
     "step": 249,
-    "record": "scenario_nagashino/40a5b3d09d56ae08.json.gz",
+    "record": "scenario_nagashino/7d19083864c0900e.json.gz",
     "args": [
      {
       "f": 69
@@ -1918,7 +1918,7 @@
     "result": {
      "u": 0
     },
-    "after": "29b92ba1529402f7676b45e02764c7ebad07c5d45b0ade3e8873ae84ee7105f4",
+    "after": "29668cba048387e5e3f47ba312c226dc1656c4773245ca6469cba670ea25ecd0",
     "inThink": true
    },
    {
@@ -1926,7 +1926,7 @@
     "fn": "leanForLane",
     "n": 1,
     "step": 255,
-    "record": "scenario_nagashino/bfac118778184068.json.gz",
+    "record": "scenario_nagashino/512d9446f7ba5c65.json.gz",
     "args": [
      {
       "f": 69
@@ -1947,7 +1947,7 @@
     "result": {
      "u": 0
     },
-    "after": "ffadfe2f8dd7e12551e9a19f50d362fb97acd1387970a99b166ca692cd998ffc",
+    "after": "aa0f377608b05067c92dc4a38d90372ad43048c41e0de401810a55071925fb94",
     "inThink": true
    },
    {
@@ -1955,7 +1955,7 @@
     "fn": "clearLane",
     "n": 13,
     "step": 291,
-    "record": "scenario_nagashino/39269914b58d0cd5.json.gz",
+    "record": "scenario_nagashino/1d0399c80592e205.json.gz",
     "args": [
      {
       "w": 0
@@ -1979,7 +1979,7 @@
     "fight": "scenario:agincourt",
     "fn": "findClearMark",
     "n": 1,
-    "record": "scenario_agincourt/49bc123192ba9b05.json.gz",
+    "record": "scenario_agincourt/29a9d44c270ba5d8.json.gz",
     "args": [
      {
       "w": 0
@@ -2003,7 +2003,7 @@
     "fight": "scenario:agincourt",
     "fn": "clearMark",
     "n": 1,
-    "record": "scenario_agincourt/49bc123192ba9b05.json.gz",
+    "record": "scenario_agincourt/29a9d44c270ba5d8.json.gz",
     "args": [
      {
       "w": 0
@@ -2024,7 +2024,7 @@
     "fight": "scenario:agincourt",
     "fn": "shotFouled",
     "n": 114,
-    "record": "scenario_agincourt/59a037c466c9cff7.json.gz",
+    "record": "scenario_agincourt/1cf0bb86eb5b7671.json.gz",
     "args": [
      {
       "w": 0
@@ -2051,14 +2051,14 @@
      352427277
     ],
     "result": null,
-    "after": "c2a477e901d8e954f249f8a42248012ab862c6a55d6537bcfdb285055c305979",
+    "after": "a5355a88129a9d54069f179e74858560ae97bc4336ace47528433163da932e1a",
     "inThink": true
    },
    {
     "fight": "scenario:agincourt",
     "fn": "shotFouled",
     "n": 124,
-    "record": "scenario_agincourt/5e04d76c576e09e0.json.gz",
+    "record": "scenario_agincourt/ffb8b4497099320c.json.gz",
     "args": [
      {
       "w": 0
@@ -2085,14 +2085,14 @@
      2624005169
     ],
     "result": "line",
-    "after": "127a0ceda7825570e9296e031efa1ad11deeba67608d328a1f4faa364c605e3e",
+    "after": "77ac71dbd85e771f98c718f803e7e4b3515f02511bb32e95bf2c597c9f1bd4fd",
     "inThink": true
    },
    {
     "fight": "scenario:agincourt",
     "fn": "findClearMark",
     "n": 4,
-    "record": "scenario_agincourt/127a0ceda7825570.json.gz",
+    "record": "scenario_agincourt/77ac71dbd85e771f.json.gz",
     "args": [
      {
       "w": 0
@@ -2118,14 +2118,14 @@
     "result": {
      "f": 11
     },
-    "after": "2dafdf5f077e80353cb4c03907545570f844e9ae7e39b63ff74c119a9eea1189",
+    "after": "e147b04fe19faff7e85d3bfbdace0882f2961e52995f182ce5e278dc4db66af9",
     "inThink": true
    },
    {
     "fight": "scenario:agincourt",
     "fn": "clearMark",
     "n": 4,
-    "record": "scenario_agincourt/127a0ceda7825570.json.gz",
+    "record": "scenario_agincourt/77ac71dbd85e771f.json.gz",
     "args": [
      {
       "w": 0
@@ -2151,7 +2151,7 @@
     "result": {
      "f": 11
     },
-    "after": "2dafdf5f077e80353cb4c03907545570f844e9ae7e39b63ff74c119a9eea1189",
+    "after": "e147b04fe19faff7e85d3bfbdace0882f2961e52995f182ce5e278dc4db66af9",
     "inThink": true
    },
    {
@@ -2159,7 +2159,7 @@
     "fn": "heldTooLong",
     "n": 39,
     "step": 19,
-    "record": "scenario_agincourt/1ed4e42e263602eb.json.gz",
+    "record": "scenario_agincourt/1954e033447c4e1a.json.gz",
     "args": [
      {
       "w": 0
@@ -2174,7 +2174,7 @@
      3616759121
     ],
     "result": false,
-    "after": "0c286ba51918d1e7999492008ac1fd3b7a867faa99bcf2f39b389a963fbe1e85",
+    "after": "87998c079099c194531714c92f473be91b5b60f29d995ca4449cb4508ceb4b20",
     "inThink": true
    },
    {
@@ -2182,7 +2182,7 @@
     "fn": "findClearMark",
     "n": 0,
     "step": 198,
-    "record": "custom_100/a4b5e13feff02a09.json.gz",
+    "record": "custom_100/a7e55768cc24380e.json.gz",
     "args": [
      {
       "w": 0
@@ -2201,7 +2201,7 @@
     "result": {
      "f": 13
     },
-    "after": "04d83cba358699427e28c3d5c0b89251581b9fc3646e299caed18d9c29fef0ec",
+    "after": "e7f206c76557d1406c83be4cd49c7fc22f0052a7ba0cba1a0d3a03884ddfe4fb",
     "inThink": true
    },
    {
@@ -2209,7 +2209,7 @@
     "fn": "clearMark",
     "n": 0,
     "step": 198,
-    "record": "custom_100/803b1c8e6408fc95.json.gz",
+    "record": "custom_100/1f4a4ecd02240cab.json.gz",
     "args": [
      {
       "w": 0
@@ -2225,7 +2225,7 @@
     "result": {
      "f": 13
     },
-    "after": "bec0826409b09cebe08e6da2ff9f10a9dd20c408aa064a53a9a477799b30cff2",
+    "after": "b8f3e19782c13f8d8547fb413475de4f69d8060253981e86203fa2d4d86539c4",
     "inThink": true
    },
    {
@@ -2233,7 +2233,7 @@
     "fn": "findClearMark",
     "n": 1,
     "step": 205,
-    "record": "custom_100/950e04722a354c81.json.gz",
+    "record": "custom_100/9a95affa6b2cfd71.json.gz",
     "args": [
      {
       "w": 0
@@ -2258,7 +2258,7 @@
     "fn": "clearMark",
     "n": 1,
     "step": 205,
-    "record": "custom_100/950e04722a354c81.json.gz",
+    "record": "custom_100/9a95affa6b2cfd71.json.gz",
     "args": [
      {
       "w": 0
