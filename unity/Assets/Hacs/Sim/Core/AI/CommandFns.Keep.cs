@@ -3,7 +3,7 @@
 // The orders live in keys the census never saw (world.commands, world.groupCommands): read as absent (D19, CommandFns.CommandsOf and
 // GroupCommandsOf; AiStandInTests is the tripwire; needs/c8b6.md), so no order lapses, marches or is obeyed, and orderFor finds none. What only a
 // side with orders or a doctrine of pods reaches throws NotPorted naming what it waits on: a man played at the first keepOrders (canCommand,
-// hasShot: command.js, no lane ports them yet), a side of pods (doctrine.js podOf, worthOf: armycost.js kitLevel, C9a).
+// hasShot: command.js, no lane ports them yet), a side of pods at keepDoctrine (worthOf: armycost.js kitLevel, C9a; podOf is B5's, DoctrineFns.Ride.cs).
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -77,11 +77,14 @@ namespace Hacs.Sim.AI
     {
         // ---- doctrine.js:170 podNow, :187 keepDoctrine, :904 doctrineKeepsPlace -------------------------------------------------------
 
-        /// <summary>doctrine.js:170 podNow: the pod a man fights as now: null off a side of pods, played, broken or out; a pod waits (podOf).</summary>
+        /// <summary>
+        /// doctrine.js:170 podNow: whether a man fights as a pod now (null off a side of pods, played, broken or out; else his podOf, B5's
+        /// DoctrineFns.Ride.cs): true where the source's pod is truthy. DoctrineFns.PodNowOf gives its name.
+        /// </summary>
         internal static bool PodNow(AiData d, World world, Fighter fighter)
         {
             if (fighter == null || fighter.Player == true || !DocUp(fighter) || SideDoctrine(d, world, fighter.Corner) != "pods") return false;
-            throw new NotPortedException("doctrine.js:172 podNow: doctrine.js podOf on a side of pods (inputs.pod: census)");
+            return !string.IsNullOrEmpty(PodOf(fighter));
         }
 
         /// <summary>
@@ -101,8 +104,10 @@ namespace Hacs.Sim.AI
         /// <summary>doctrine.js:904 doctrineKeepsPlace: whether his pod, not his place in the ranks or a wing, decides where he stands.</summary>
         public static bool DoctrineKeepsPlace(AiData d, World world, Fighter fighter)
         {
-            if (!PodNow(d, world, fighter)) return false;
-            throw new NotPortedException("doctrine.js:906 doctrineKeepsPlace: a pod (podOf)");
+            if (!PodNow(d, world, fighter) || fighter.Pod == null) return false;
+            string pod = PodOf(fighter);
+            if (fighter.Mount != null) return pod == "alpha" || pod == "gamma" || pod == "epsilonHorse";
+            return (fighter.Pod.Phase == "hold" || fighter.Pod.Phase == "line") && LinePod(pod) && fighter.Slot == null;
         }
     }
 }

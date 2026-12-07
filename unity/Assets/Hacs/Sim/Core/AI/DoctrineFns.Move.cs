@@ -6,7 +6,7 @@
 // the side's picture (world.doctrine[corner]: Doctrine), his pod's state (fighter.pod: Pod), the volleys (world.doctrineVolley: DoctrineVolley).
 // What the census never saw is read as absent and throws where written (D19, needs/c8k.md; the tripwire in AiOrdersGoldenTests): the pod's
 // `spot` and `retargetAt`, a volley made fresh ({ opened: -Infinity, rank: null }, no count: DoctrineVolley's doubles cannot hold it).
-// podOf (:136), gammaPrey (:398) and lancerPrey (:361) are placeholders (DoctrineFns.MovePending.cs).
+// podOf (:136), gammaPrey (:398) and lancerPrey (:361) are B5's (DoctrineFns.Ride.cs; the placeholders swapped).
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
@@ -20,7 +20,7 @@ namespace Hacs.Sim.AI
         private static double Or(double x, double fallback) => double.IsNaN(x) ? fallback : x;
 
         /// <summary>podNow's pod by its name: C8b6's PodNow answers false where the source's is null, and throws where it is a pod (podOf).</summary>
-        private static string PodNowOf(AiData d, World world, Fighter fighter) => PodNow(d, world, fighter) ? MovePending.PodOf(fighter) : null;
+        private static string PodNowOf(AiData d, World world, Fighter fighter) => PodNow(d, world, fighter) ? PodOf(fighter) : null;
 
         /// <summary>doctrine.js:280 pictureOf: his side's picture of the field (keepDoctrine), or null.</summary>
         private static Doctrine PictureOf(World world, Fighter fighter) =>
@@ -103,7 +103,7 @@ namespace Hacs.Sim.AI
                 Fighter target = PodTargetOf(world, state);
                 if (target == null || !DocUp(target) || world.Time >= (PodRetargetAtOf(state) ?? 0))
                 {
-                    Fighter prey = MovePending.GammaPrey(d, world, fighter, picture);
+                    Fighter prey = GammaPrey(d, world, fighter, picture);
                     SetPodKey("doctrine.js:449 doctrineFocus", "retargetAt");   // (state.retargetAt = world.time + DOCTRINE.pods.gamma.retarget)
                     if (prey != null && prey != target)
                     {
@@ -132,7 +132,7 @@ namespace Hacs.Sim.AI
                 Fighter target = PodTargetOf(world, state);
                 if (target == null || !DocUp(target) || world.Time >= (PodRetargetAtOf(state) ?? 0))
                 {
-                    Fighter prey = MovePending.LancerPrey(d, world, fighter);
+                    Fighter prey = LancerPrey(d, world, fighter);
                     SetPodKey("doctrine.js:472 doctrineFocus", "retargetAt");   // (state.retargetAt = world.time + DOCTRINE.pods.epsilonHorse.retarget)
                     // (Kept while he still stands and is still the dearest: a fresh pick only when he is down or another is dearer.)
                     if (prey != null && prey != target)
@@ -258,7 +258,7 @@ namespace Hacs.Sim.AI
                 for (int i = 0; i < world.Fighters.Count; i++)
                 {
                     Fighter man = world.Fighters[i];
-                    if (man.Corner != fighter.Corner || man.Mount != null || MovePending.PodOf(man) != "delta" || !DocUp(man)) continue;
+                    if (man.Corner != fighter.Corner || man.Mount != null || PodOf(man) != "delta" || !DocUp(man)) continue;
                     double[] at = DocAt(man);
                     double apart = DocApart(me, at);
                     if (apart >= least) continue;
@@ -436,7 +436,7 @@ namespace Hacs.Sim.AI
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter man = world.Fighters[i];
-                if (man.Corner != fighter.Corner || man.Mount != null || MovePending.PodOf(man) != "delta" || !DocUp(man)) continue;
+                if (man.Corner != fighter.Corner || man.Mount != null || PodOf(man) != "delta" || !DocUp(man)) continue;
                 double apart = DocApart(me, DocAt(man));
                 if (apart < least)
                 {

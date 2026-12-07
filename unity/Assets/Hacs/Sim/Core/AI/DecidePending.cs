@@ -118,17 +118,11 @@ namespace Hacs.Sim.AI
 
             // ---- B5, the army's AI: riding.js, command.js, doctrine.js -------------------------------------------------------------------
 
-            /// <summary>riding.js:593 ride(world, fighter, opponent, style, dt, { gunfight }).</summary>
-            internal static bool Ride(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt, RideOptions options) => throw No("riding.js:593 ride (B5)");
-
-            /// <summary>riding.js:1145 standToRider(world, fighter, opponent, style, dt).</summary>
-            internal static bool StandToRider(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt) => throw No("riding.js:1145 standToRider (B5)");
+            // (riding.js:593 ride, :1145 standToRider: RidingFns.Ride.cs, RidingFns.Foot.cs; doctrine.js:516 doctrineRide: DoctrineFns.Ride.cs.
+            // Swapped by B5.)
 
             // (command.js:1034 orderedFocus, :1076 obeyOrder: CommandFns.Orders.cs; doctrine.js:433 doctrineFocus, :685 doctrineMove:
             // DoctrineFns.Move.cs. Swapped by C8k.)
-
-            /// <summary>doctrine.js:516 doctrineRide(world, fighter, opponent, style, dt, { ride, gunfight }): whether his pod's doctrine rode him.</summary>
-            internal static bool DoctrineRide(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt, DoctrineRideOptions options) => throw No("doctrine.js:516 doctrineRide (B5)");
 
             // ---- unowned: in no lane's range (the AI cluster's leaves C8a left for C8b) --------------------------------------------------
 
