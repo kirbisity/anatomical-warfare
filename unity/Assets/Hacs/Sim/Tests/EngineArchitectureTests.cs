@@ -412,7 +412,7 @@ namespace Hacs.Sim.Tests
             "Physics/Afflictions.cs | commodus hoplomachus joseonCivilian lorarius maximus mexicaElite mma monkeyFur murmillo rags retiarius secutor silverback sports sumo thraex | S2: AFFLICT.cold.dress to data (afflictions.js:73-76)",
             "Physics/Arms.cs | boxing | S1: role Styles.Fallback (armFighter physics.js:321-322)",
             "Physics/Artillery.cs | matchlock | vocabulary: the sound's kind (artillery.js:370)",
-            "Physics/Flame.cs | handgun torch | handgun: S1 role (flame.js:115 sidearm); torch: vocabulary (carriesLight.kind)",
+            "Physics/Flame.cs | torch | torch: vocabulary (carriesLight.kind). FLAME.sidearm's handgun (flame.js:115, S1 role) is generated data since GT: Physics/FlameTables.g.cs (S3)",
             "Physics/Fighters.cs | boxing | S1: role Styles.Fallback (createFighter physics.js:180)",
             "Physics/Gaps.cs | cap | vocabulary: a helmet's part",
             "Physics/IntentDisplay.cs | boxing | S1: role Styles.Fallback (life.js:41 idleMotion's STYLES.boxing.idle)",
