@@ -17,7 +17,8 @@
 //       limit     sarhu60: the time limit reached (the momentum's verdict);
 //       conclude  sarhu60: the hold waited out, then the player's Conclude;
 //       last      the flagship duels (duel-sengoku, duel-colosseum): blue's man put out, so boutWinner calls it (the duel's verdict), then the chase;
-//       rout      sarhu60: blue's line cut to 30% (not collapsing: spent at 25%), then to 3 men (the defeat), its men back (the rally), red's line
+//       rout      sarhu60: blue's line cut to its weakest men on the remnant test's own edge (only that compare decides), to 30% (not
+//                 collapsing: spent at 25%), then to 3 men (the defeat), its men back (the rally), red's line
 //                 cut to 3 (the defeat reversed), the verdict, the chase.
 //     Between the writers, the reads (isBattle, battleTimeLimit, momentumOf, lastChargeDue, pursuing per corner) on the state as it stands.
 //  3. `battleEnd`: BATTLE_END's numbers by bits (the C# hand-types them: the test checks each).
@@ -123,6 +124,29 @@ function sequence(name, world, S, BE, record) {
     return { out: gone.map((fighter) => [fighter.id, 'out']), back: gone.map((fighter) => [fighter.id, fighter.state]) };
   };
   const spec = BE.BATTLE_END;
+  /**
+   * `corner`'s line cut to the weakest K of its men still fighting, the fewest K that leave it on the remnant test's own edge (sideCollapsed:
+   * more than `remnant` of its men fighting and its strength above `spent` of its worth, so not collapsing, while the enemy has `outnumbered`
+   * times its strength): there only the remnant compare decides (turned round, it says collapsing). Null when no K does. A margin of 1e-4
+   * keeps the choice off the sums' last bits (sideFighting adds in world.fighters' order, this in strength order).
+   */
+  const remnantEdge = (corner) => {
+    const men = world.fighters.filter((fighter) => fighter.corner === corner);
+    const fighting = men.filter((fighter) => S.stillFighting(fighter));
+    const worth = men.reduce((sum, fighter) => sum + (fighter.aiWorth ?? S.strengthOf(fighter)), 0);
+    const theirs = world.fighters.filter((fighter) => fighter.corner !== corner && (fighter.corner === 'red' || fighter.corner === 'blue') && S.stillFighting(fighter))
+      .reduce((sum, fighter) => sum + S.strengthOf(fighter), 0);
+    const order = fighting.map((fighter) => [fighter, S.strengthOf(fighter)]).sort((a, b) => a[1] - b[1]);
+    for (let keep = Math.floor(spec.remnant * men.length) + 1; keep <= order.length; keep += 1) {
+      const kept = order.slice(0, keep);
+      const strength = kept.reduce((sum, [, value]) => sum + value, 0);
+      if (keep > spec.remnant * men.length * 1.0001 && strength > spec.spent * worth * 1.0001 && theirs >= spec.outnumbered * strength * 1.0001) {
+        const gone = fighting.filter((fighter) => !kept.some(([man]) => man === fighter));
+        return { corner, keep, out: gone.map((fighter) => [fighter.id, 'out']), back: gone.map((fighter) => [fighter.id, fighter.state]) };
+      }
+    }
+    return null;
+  };
   reads();
   if (name === 'judge') {
     judge();
@@ -162,6 +186,14 @@ function sequence(name, world, S, BE, record) {
     call('judgeBattle', [], () => BE.judgeBattle(world));
   } else if (name === 'rout') {
     judge();
+    // (the side whose enemy is strong enough to stand three to one against a line above `spent` of its worth: red's or blue's)
+    const edge = remnantEdge('red') ?? remnantEdge('blue');
+    if (!edge) throw new Error("verdict: rout: no line of either side on the remnant test's edge");
+    console.error(`verdict: rout at ${world.time}: ${edge.corner}'s line cut to its weakest ${edge.keep} (the remnant test's edge)`);
+    state(edge.out);
+    judge();
+    reads();
+    state(edge.back);
     const men = world.fighters.filter((fighter) => fighter.corner === 'blue').length;
     const thin = cut('blue', Math.ceil(0.3 * men));
     state(thin.out);
@@ -218,7 +250,7 @@ async function framesRun(fight, upTo, name) {
   const S = await loadSource();
   const { fights } = await import('../replay.mjs');
   const BE = await load('src/battleend.js');
-  const { stillFighting } = await load('src/ai.js');
+  const { stillFighting, strengthOf } = await load('src/ai.js');
   const { probeRoot, FIELDS, PATHS, withTables } = await probeTools();
   const entry = FRAMES_INDEX.fights.find((candidate) => candidate.fight === fight);
   const spec = fights(S)[fight];
@@ -236,7 +268,7 @@ async function framesRun(fight, upTo, name) {
     const text = record();
     if (sha(text) !== sha(recordAt(file))) throw new Error(`verdict: ${file} is not the state the run reaches`);
     hashes.push({ record: file, frame, sha: sha(text), hash: S.worldHash(world) });
-    if (frame === upTo && name) steps = sequence(name, world, { ...S, stillFighting }, BE, record);
+    if (frame === upTo && name) steps = sequence(name, world, { ...S, stillFighting, strengthOf }, BE, record);
   }
   return { hashes, steps };
 }

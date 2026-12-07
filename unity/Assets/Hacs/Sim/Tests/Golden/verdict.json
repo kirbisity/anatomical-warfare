@@ -5361,6 +5361,227 @@
             "op": "state",
             "men": [
               [
+                0,
+                "out"
+              ],
+              [
+                1,
+                "out"
+              ],
+              [
+                4,
+                "out"
+              ],
+              [
+                5,
+                "out"
+              ],
+              [
+                7,
+                "out"
+              ],
+              [
+                8,
+                "out"
+              ],
+              [
+                9,
+                "out"
+              ],
+              [
+                10,
+                "out"
+              ],
+              [
+                11,
+                "out"
+              ],
+              [
+                12,
+                "out"
+              ],
+              [
+                13,
+                "out"
+              ],
+              [
+                14,
+                "out"
+              ],
+              [
+                23,
+                "out"
+              ],
+              [
+                24,
+                "out"
+              ],
+              [
+                25,
+                "out"
+              ],
+              [
+                26,
+                "out"
+              ],
+              [
+                27,
+                "out"
+              ]
+            ]
+          },
+          {
+            "op": "call",
+            "fn": "judgeBattle",
+            "a": [],
+            "r": null,
+            "sha": "05405b3c672922f25346343705b2bb9941a7b0f05c76c706213d568b8ea1b886"
+          },
+          {
+            "op": "call",
+            "fn": "isBattle",
+            "a": [],
+            "r": true,
+            "sha": "05405b3c672922f25346343705b2bb9941a7b0f05c76c706213d568b8ea1b886"
+          },
+          {
+            "op": "call",
+            "fn": "battleTimeLimit",
+            "a": [],
+            "r": "310.00000000000006 4073600000000001",
+            "sha": "05405b3c672922f25346343705b2bb9941a7b0f05c76c706213d568b8ea1b886"
+          },
+          {
+            "op": "call",
+            "fn": "momentumOf",
+            "a": [
+              "red"
+            ],
+            "r": "-1.6743852776977841 bffaca483789da91",
+            "sha": "05405b3c672922f25346343705b2bb9941a7b0f05c76c706213d568b8ea1b886"
+          },
+          {
+            "op": "call",
+            "fn": "momentumOf",
+            "a": [
+              "blue"
+            ],
+            "r": "1.6743852776977841 3ffaca483789da91",
+            "sha": "05405b3c672922f25346343705b2bb9941a7b0f05c76c706213d568b8ea1b886"
+          },
+          {
+            "op": "call",
+            "fn": "lastChargeDue",
+            "a": [
+              "red"
+            ],
+            "r": false,
+            "sha": "05405b3c672922f25346343705b2bb9941a7b0f05c76c706213d568b8ea1b886"
+          },
+          {
+            "op": "call",
+            "fn": "lastChargeDue",
+            "a": [
+              "blue"
+            ],
+            "r": false,
+            "sha": "05405b3c672922f25346343705b2bb9941a7b0f05c76c706213d568b8ea1b886"
+          },
+          {
+            "op": "call",
+            "fn": "pursuing",
+            "a": [
+              "red"
+            ],
+            "r": true,
+            "sha": "05405b3c672922f25346343705b2bb9941a7b0f05c76c706213d568b8ea1b886"
+          },
+          {
+            "op": "call",
+            "fn": "pursuing",
+            "a": [
+              "blue"
+            ],
+            "r": true,
+            "sha": "05405b3c672922f25346343705b2bb9941a7b0f05c76c706213d568b8ea1b886"
+          },
+          {
+            "op": "state",
+            "men": [
+              [
+                0,
+                "up"
+              ],
+              [
+                1,
+                "up"
+              ],
+              [
+                4,
+                "up"
+              ],
+              [
+                5,
+                "up"
+              ],
+              [
+                7,
+                "up"
+              ],
+              [
+                8,
+                "up"
+              ],
+              [
+                9,
+                "up"
+              ],
+              [
+                10,
+                "up"
+              ],
+              [
+                11,
+                "up"
+              ],
+              [
+                12,
+                "up"
+              ],
+              [
+                13,
+                "up"
+              ],
+              [
+                14,
+                "up"
+              ],
+              [
+                23,
+                "up"
+              ],
+              [
+                24,
+                "up"
+              ],
+              [
+                25,
+                "up"
+              ],
+              [
+                26,
+                "up"
+              ],
+              [
+                27,
+                "up"
+              ]
+            ]
+          },
+          {
+            "op": "state",
+            "men": [
+              [
                 39,
                 "out"
               ],
@@ -7525,6 +7746,155 @@
             "a": [],
             "r": null,
             "sha": "8ebccc641e3dae024dc68ed5081298e1e173bb9c7e5af2a8640613748e106572"
+          },
+          {
+            "op": "state",
+            "men": [
+              [
+                9,
+                "out"
+              ],
+              [
+                10,
+                "out"
+              ],
+              [
+                13,
+                "out"
+              ],
+              [
+                14,
+                "out"
+              ],
+              [
+                23,
+                "out"
+              ],
+              [
+                24,
+                "out"
+              ],
+              [
+                25,
+                "out"
+              ],
+              [
+                26,
+                "out"
+              ]
+            ]
+          },
+          {
+            "op": "call",
+            "fn": "judgeBattle",
+            "a": [],
+            "r": null,
+            "sha": "b33ab4bed6d1b46c681572cf3d02bd2fd2f56b44bb1c9b84ca4a191788a8c9ec"
+          },
+          {
+            "op": "call",
+            "fn": "isBattle",
+            "a": [],
+            "r": true,
+            "sha": "b33ab4bed6d1b46c681572cf3d02bd2fd2f56b44bb1c9b84ca4a191788a8c9ec"
+          },
+          {
+            "op": "call",
+            "fn": "battleTimeLimit",
+            "a": [],
+            "r": "320.00000000000017 4074000000000003",
+            "sha": "b33ab4bed6d1b46c681572cf3d02bd2fd2f56b44bb1c9b84ca4a191788a8c9ec"
+          },
+          {
+            "op": "call",
+            "fn": "momentumOf",
+            "a": [
+              "red"
+            ],
+            "r": "-2.010351326421745 c000153313839ce9",
+            "sha": "b33ab4bed6d1b46c681572cf3d02bd2fd2f56b44bb1c9b84ca4a191788a8c9ec"
+          },
+          {
+            "op": "call",
+            "fn": "momentumOf",
+            "a": [
+              "blue"
+            ],
+            "r": "2.010351326421745 4000153313839ce9",
+            "sha": "b33ab4bed6d1b46c681572cf3d02bd2fd2f56b44bb1c9b84ca4a191788a8c9ec"
+          },
+          {
+            "op": "call",
+            "fn": "lastChargeDue",
+            "a": [
+              "red"
+            ],
+            "r": false,
+            "sha": "b33ab4bed6d1b46c681572cf3d02bd2fd2f56b44bb1c9b84ca4a191788a8c9ec"
+          },
+          {
+            "op": "call",
+            "fn": "lastChargeDue",
+            "a": [
+              "blue"
+            ],
+            "r": false,
+            "sha": "b33ab4bed6d1b46c681572cf3d02bd2fd2f56b44bb1c9b84ca4a191788a8c9ec"
+          },
+          {
+            "op": "call",
+            "fn": "pursuing",
+            "a": [
+              "red"
+            ],
+            "r": true,
+            "sha": "b33ab4bed6d1b46c681572cf3d02bd2fd2f56b44bb1c9b84ca4a191788a8c9ec"
+          },
+          {
+            "op": "call",
+            "fn": "pursuing",
+            "a": [
+              "blue"
+            ],
+            "r": true,
+            "sha": "b33ab4bed6d1b46c681572cf3d02bd2fd2f56b44bb1c9b84ca4a191788a8c9ec"
+          },
+          {
+            "op": "state",
+            "men": [
+              [
+                9,
+                "up"
+              ],
+              [
+                10,
+                "up"
+              ],
+              [
+                13,
+                "up"
+              ],
+              [
+                14,
+                "up"
+              ],
+              [
+                23,
+                "up"
+              ],
+              [
+                24,
+                "up"
+              ],
+              [
+                25,
+                "up"
+              ],
+              [
+                26,
+                "up"
+              ]
+            ]
           },
           {
             "op": "state",
