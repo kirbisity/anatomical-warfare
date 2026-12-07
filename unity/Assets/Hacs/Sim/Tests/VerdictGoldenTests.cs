@@ -381,7 +381,7 @@ namespace Hacs.Sim.Tests
             Assert.That(tally.Exact, Is.EqualTo(ExactExpected), "exact rows (a placeholder swapped in turns Inconclusive rows exact: raise this)");
         }
 
-        private const int CallsExpected = 1064;
+        private const int CallsExpected = 1082;
         private const int ExactExpected = 311;
 
         /// <summary>
