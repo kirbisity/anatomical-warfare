@@ -153,7 +153,9 @@ const tables = {
 // ---- fighters -------------------------------------------------------------------------------------------------------------------------------
 // The keys BodyInputs holds (golden/body.mjs's HELD: gen-body's census of the inputs); any other key of his inputs the C# cannot carry.
 const HELD = new Set(['name', 'sex', 'heightCm', 'frame', 'age', 'exercise', 'calories', 'style', 'skill', 'look', 'outfit', 'accessories', 'undealt', 'hero', 'sidearm',
-  'standardColour', 'leads', 'charging', 'build', 'noPrize', 'mounted', 'training', 'bodyFat', 'aptitude', 'rankUnit', 'polity', 'simple', 'rosterKey', 'footStyle', 'arms']);
+  'standardColour', 'leads', 'charging', 'build', 'noPrize', 'mounted', 'training', 'bodyFat', 'aptitude', 'rankUnit', 'polity', 'simple', 'rosterKey', 'footStyle', 'arms',
+  // A6b: the keys the world-0 corpus carries, declared by gen-body.mjs (scratchpad needs/c7-1-world0-body-keys.md).
+  'makes', 'aerobic', 'pistol', 'pod', 'facialHair', 'relentless', 'helmetOffOnDeath', 'temperament']);
 if (new Set(WARRIORS.map((w) => w.key)).size !== WARRIORS.length) throw new Error('WARRIORS keys are not unique');
 
 /** What voiceOf reads (log.js:167), as plain data: the body's heightM, bodyMassKg and massKg, the fighter's id, and his inputs' sex and age (or none). */
