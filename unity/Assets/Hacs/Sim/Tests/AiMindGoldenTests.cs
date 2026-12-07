@@ -314,6 +314,14 @@ namespace Hacs.Sim.Tests
                         string after = call["after"].Text();
                         if (Sha256(saved) != (after == "same" ? Sha256(text) : after))
                         {
+                            // (HACS_AI_AFTER=DIR, where ai-mind.mjs wrote the record after under the same variable: the save against that record.)
+                            string dir = Environment.GetEnvironmentVariable("HACS_AI_AFTER");
+                            string afterFile = dir == null ? null : Path.Combine(dir, fn + "-" + fight + "-" + call["n"].Int() + ".json");
+                            if (afterFile != null && File.Exists(afterFile))
+                            {
+                                List<SnapshotDifference> against = new SnapshotDiff { Relative = 0 }.Compare(SnapshotDoc.Parse(File.ReadAllText(afterFile)), SnapshotDoc.Parse(saved), 4000);
+                                differences.Add("against the source's record after: " + (against.Count == 0 ? "no difference by value" : string.Join("; ", against.GetRange(0, Math.Min(40, against.Count)))));
+                            }
                             List<SnapshotDifference> moved = new SnapshotDiff { Relative = 0 }.Compare(SnapshotDoc.Parse(text), SnapshotDoc.Parse(saved));
                             differences.Add("the save is not the source's record after the call; against the record before: " + (moved.Count == 0 ? "no difference by value" : string.Join("; ", moved.GetRange(0, Math.Min(12, moved.Count)))));
                         }

@@ -404,11 +404,15 @@ namespace Hacs.Sim.Physics
                 Piece(-handle, along, new[] { w0, 0, w2 });
             }
             bool off = weapon == fighter.OffWeapon;
-            world.Events.Add(new SimEvent
+            var broke = new SimEvent
             {
                 Time = world.Time, Kind = "weaponBroke", Fighter = fighter.Id, Weapon = weapon.Kind, Part = part, Reason = reason, Off = off ? true : (bool?)null,
                 Point = V3.Add(hand, V3.Scale(weapon.Dir, along)), Effects = new List<string> { "the " + Lower(spec.Label) + "'s " + part + " " + reason },
-            });
+            };
+            // The literal's keys, `off` among them holding undefined unless it is the off hand's blade (`off: off || undefined`).
+            broke.JsKeysFrom("time", "kind", "fighter", "weapon", "part", "reason", "off", "point", "effects");
+            if (!off) broke.JsSetUndefined("off");
+            world.Events.Add(broke);
             if (off) DropOffWeapon(world, fighter, "broken");
             else DropWeapon(world, fighter, "broken");
         }

@@ -455,6 +455,7 @@ namespace Hacs.Sim.Physics
             if (throwing.Hand == "l") intent.LHand = place;
             else if (throwing.Hand == "r") intent.RHand = place;
             else throw new InvalidOperationException("intent." + (throwing.Hand ?? "undefined") + "Hand is no field of the intent");
+            intent.JsSet(throwing.Hand + "Hand");
             double fromTwist = keys.ThrowTwists[index - 1];
             double fromLean = keys.ThrowLeans[index - 1];
             intent.Twist = U(intent.Twist) + side * (fromTwist + (keys.ThrowTwists[index] - fromTwist) * ease);

@@ -245,7 +245,9 @@ namespace Hacs.Sim.Physics
             if (fighter.State != FighterStates.Up || fighter.Crawling == true || fighter.Climbing != null)
             {
                 fighter.Crossing = null;
+                fighter.JsSet("crossing");
                 fighter.Crossed = null;
+                fighter.JsSet("crossed");
                 return;
             }
             // (Each on his own beat; the leap's take-off is watched every step once he means to make one.)
@@ -409,7 +411,11 @@ namespace Hacs.Sim.Physics
                 Fail(crossing, "an enemy in reach");
                 return;
             }
-            if (tools.StartLeap(world, fighter, leap, crossing)) fighter.Crossing = null;
+            if (tools.StartLeap(world, fighter, leap, crossing))
+            {
+                fighter.Crossing = null;
+                fighter.JsSet("crossing");
+            }
             else Fail(crossing, "could not jump");
         }
 
