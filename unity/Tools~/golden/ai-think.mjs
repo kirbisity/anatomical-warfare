@@ -1,0 +1,188 @@
+// Golden for the AI cluster's functions that C8b part 2's census rerun found free (scratchpad c8b2/FREE.md): node unity/Tools~/golden/ai-think.mjs
+// -> Tests/Golden/ai-think.json (a rerun is byte-identical; git status on it is the evidence).
+//
+// The states are ai-world.mjs's seven committed probe records (C7.4b's 2v2, Sarhu's 60, the wokou level; C7.5c's archers and the port; C7.5b's
+// riders at a substep's horses; C7.5d's Qi Jiguang level), each fight run again in a child process under the probe hooks and ai-fns-hooks.mjs
+// (hash-checked: it only hands the private functions out) to the record's boundary, where the state must be the record (sha256 of the same text:
+// the hooks are inert). There `reads`: every function on the chosen men (all of a small world; every fifth of a large one) and on each with his
+// nearest foe: its tagged arguments and its result (f64 numbers by bits). The state must be the record again after them: perceptionOf's calls
+// with a man played set world.perceiver for the call and put it back after (none, or a battle's own), so they leave the world as they found it.
+
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { register } from 'node:module';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
+import { f64, load, root, writeGolden } from './run.mjs';
+
+if (process.version !== 'v22.23.5') throw new Error(`ai-think golden must be generated on Node v22.23.5 (the pinned baseline), not ${process.version}`);
+
+const ME = fileURLToPath(import.meta.url);
+const PROBES = join(root, 'unity', 'Assets', 'Hacs', 'Sim', 'Tests', 'Probes~');
+const DT = 1 / 60;
+const sha = (text) => createHash('sha256').update(text).digest('hex');
+
+// (ai-world.mjs's sites, the same records.)
+const SITES = [
+  { fight: '2v2', step: 310, phase: 'debris', record: 'c7-4b/2v2/step310/230-before-debris.json' },
+  { fight: 'battle-sarhu60', step: 600, phase: 'debris', record: 'c7-4b/battle-sarhu60/step600/230-before-debris.json' },
+  { fight: 'scenario-wokou', step: 820, phase: 'lodged', record: 'c7-4b/scenario-wokou/step820/246-before-lodged.json' },
+  { fight: 'archers', step: 100, phase: 'arrows', record: 'c7-5c/archers/step100/232-before-arrows.json' },
+  { fight: 'port', step: 100, phase: 'thrown', record: 'c7-5c/port/step100/236-before-thrown.json' },
+  { fight: 'riders', step: 150, phase: 'horses', substep: 0, record: 'c7-5b/riders/step150/013-sub0-before-horses.json' },
+  { fight: 'scenario-qiJiguang', step: 20, phase: 'ladders', record: 'c7-5d-field/scenario-qiJiguang/step20/240-before-ladders.json.gz' },
+];
+
+function recordText(site) {
+  const bytes = readFileSync(join(PROBES, site.record));
+  return (site.record.endsWith('.gz') ? gunzipSync(bytes) : bytes).toString('utf8');
+}
+
+async function atSite(index) {
+  const site = SITES[index];
+  const PRIVATE = {};
+  globalThis.__aiFnsExpose = (module, fns) => {
+    PRIVATE[module] = fns;
+  };
+  await import('../probe/register.mjs');
+  register('./ai-fns-hooks.mjs', import.meta.url, { data: { repoRoot: root } });
+  const { loadSource } = await import('../probe/corpus.mjs');
+  const { probeRoot, readProbeFields } = await import('../probe/root.mjs');
+  const { tablePaths, withTables } = await import('../probe/identity.mjs');
+  const S = await loadSource();
+  const ai = await load('src/ai.js');
+  if (!PRIVATE.ai) throw new Error('ai-think: ai.js was loaded without ai-fns-hooks.mjs');
+  const P = PRIVATE;
+  const FIELDS = readProbeFields();
+  const PATHS = await tablePaths();
+  const battle = site.fight.startsWith('battle-') ? S.oracle.BATTLES.find((spec) => `battle-${spec.key}` === site.fight) : null;
+  if (battle) S.TABLE_DUEL.enabled = battle.table;
+  const world = battle ? S.cases.scaledBattle(battle.battle, battle.men, 1)
+    : site.fight === '2v2' ? S.cases.team(['plate', 'footSpear'], ['tosei', 'mingDao'], 7)
+      : site.fight === 'archers' ? S.cases.duel('steppeArcher', 'steppeArcher', 1)
+        : site.fight === 'port' ? S.scenarioWorld('port', 1)
+          : site.fight === 'riders' ? S.createWorld([
+            { inputs: { ...structuredClone(S.body.PRESETS.knight), mounted: true }, corner: 'red' },
+            { inputs: { ...structuredClone(S.body.PRESETS.saladin), mounted: true }, corner: 'blue' },
+          ], { seed: 21, arena: { halfX: 30, halfZ: 20 } })
+            : S.scenarioWorld(site.fight.slice('scenario-'.length), 1);
+  const want = sha(recordText(site));
+  const LEVEL = site.substep === undefined ? 'step' : 'substep';
+  const STOP = new Error('ai-think: done');
+  let step = 0;
+  let result;
+  globalThis.__hacsProbe = (edge, level, phase, probed, locals) => {
+    if (probed !== world) return;
+    if (edge === 'before' && level === 'step' && phase === 'begin') step += 1;
+    if (step !== site.step || edge !== 'before' || level !== LEVEL || phase !== site.phase) return;
+    if (site.substep !== undefined && locals().substep !== site.substep) return;
+    globalThis.__hacsProbe = undefined;
+    const at = locals?.();
+    const record = () => JSON.stringify(S.snapshotWorld(withTables(probeRoot(world, level, at, FIELDS), PATHS)));
+    if (sha(record()) !== want) throw new Error(`ai-think: ${site.record} is not the state the hooked run reaches`);
+    const reads = readers(world);
+    if (sha(record()) !== want) throw new Error(`ai-think: ${site.record}: a reader changed the world`);
+    result = { reads };
+    throw STOP;
+  };
+  try {
+    for (let at = 0; at < site.step; at += 1) {
+      S.thinkAll(world, DT);
+      S.step(world, DT);
+    }
+  } catch (error) {
+    if (error !== STOP) throw error;
+  } finally {
+    globalThis.__hacsProbe = undefined;
+    S.TABLE_DUEL.enabled = false;
+  }
+  if (result === undefined) throw new Error(`ai-think: ${site.record}: the boundary was never reached`);
+  return result;
+
+  function chosen(world) {
+    const n = world.fighters.length;
+    return world.fighters.filter((_, index) => n <= 12 || index % 5 === 0);
+  }
+  function foeOf(world, f) {
+    let best = null;
+    let least = Infinity;
+    for (const o of world.fighters) {
+      if (o === f || o.corner === f.corner || o.corner === 'grey') continue;
+      const apart = Math.hypot(o.x[0] - f.x[0], o.x[2] - f.x[2]);
+      if (apart < least) [best, least] = [o, apart];
+    }
+    return best ?? world.fighters[(f.id + 1) % world.fighters.length];
+  }
+  function enc(x) {
+    if (x === undefined) return { u: 0 };
+    if (x === null || typeof x === 'string' || typeof x === 'boolean') return x;
+    if (typeof x === 'number') return f64(x);
+    if (Array.isArray(x)) return x.map(enc);
+    if (x && typeof x === 'object' && world.fighters.includes(x)) return { f: x.id };
+    if (x instanceof Set || x instanceof Map) throw new Error('ai-think: a Set or Map in a result (spread it in the call)');
+    if (x && typeof x === 'object') return { o: Object.entries(x).map(([key, value]) => [key, enc(value)]) };
+    throw new Error(`ai-think: a ${typeof x} in a result`);
+  }
+  function run(fn) {
+    try {
+      return { r: enc(fn()) };
+    } catch (error) {
+      if (process.env.AI_THINK_DEBUG) console.error(error);
+      return { threw: error.constructor.name };
+    }
+  }
+  /** perceptionOf with `id` played (world.perceiver set for the call, then put back as it was: none, or a battle's own). */
+  function perceivedAs(id) {
+    const had = 'perceiver' in world;
+    const before = world.perceiver;
+    world.perceiver = id;
+    try {
+      return P.ai.perceptionOf(world);
+    } finally {
+      if (had) world.perceiver = before;
+      else delete world.perceiver;
+    }
+  }
+  function spread(view) {
+    return view ? { ...view, engaged: [...view.engaged] } : view;
+  }
+
+  function readers(world) {
+    const rows = [];
+    const add = (fn, a, call) => rows.push({ fn, a, ...run(call) });
+    const F = (f) => (f ? { f: f.id } : null);
+    const N = (x) => f64(x);
+    const men = chosen(world);
+    add('perceptionOf', [{ perceiver: null }], () => spread(P.ai.perceptionOf(world)));
+    for (const f of men) {
+      const o = foeOf(world, f);
+      add('perceptionOf', [{ perceiver: f.id }], () => spread(perceivedAs(f.id)));
+      const view = perceivedAs(f.id);
+      for (const g of men) add('perceivedBy', [{ perceiver: f.id }, F(g)], () => P.ai.perceivedBy(view, g));
+      add('perceivedBy', [{ perceiver: null }, F(o)], () => P.ai.perceivedBy(null, o));
+      for (const on of [0, 5]) add('pursuedByOthers', [F(f), F(o), { crowds: [[o.id, N(on)]] }], () => P.ai.pursuedByOthers(world, f, o, new Map([[o.id, on]])));
+      add('pursuedByOthers', [F(f), F(o), { crowds: [] }], () => P.ai.pursuedByOthers(world, f, o, new Map()));
+      add('brokenArms', [F(f)], () => P.ai.brokenArms(f));
+      if (f.mount) add('horseFailing', [{ horse: f.id }], () => P.ai.horseFailing(f.mount));
+      add('battleField', [F(f)], () => P.ai.battleField(world, f));
+      add('outOfLine', [F(f)], () => ai.outOfLine(f));
+      add('inSight', [F(f), F(o)], () => P.ai.inSight(f, o));
+    }
+    return rows;
+  }
+}
+
+if (process.argv.includes('--site')) {
+  console.log(JSON.stringify(await atSite(Number(process.argv[process.argv.indexOf('--site') + 1]))));
+} else {
+  const sites = [];
+  for (let index = 0; index < SITES.length; index += 1) {
+    const out = JSON.parse(execFileSync(process.execPath, [ME, '--site', String(index)], { encoding: 'utf8', maxBuffer: 1 << 28, cwd: root }));
+    sites.push({ ...SITES[index], sha: sha(recordText(SITES[index])), ...out });
+  }
+  writeGolden('ai-think', { sites });
+  const fns = new Set(sites.flatMap((s) => s.reads.map((r) => r.fn)));
+  console.log(`ai-think: ${sites.map((s) => `${s.fight} ${s.reads.length} reads`).join('; ')}; ${fns.size} functions`);
+}
