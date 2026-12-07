@@ -51,7 +51,7 @@ namespace Hacs.Sim.Physics
                         }
                     }
                 }
-                SoundEvent(world, "horse", hoof, "hoof", gait.Name, Math.Abs(horse.Speed), SurfaceAt(world, hoof[0], hoof[1], hoof[2]), LadenMass(world, horse), horse.Id,
+                SoundEvent(world, "horse", hoof, "hoof", gait.Name, Math.Abs(horse.Speed), Surface.SurfaceAt(world, hoof[0], hoof[1], hoof[2]), LadenMass(world, horse), horse.Id,
                     leg.Key, bard, rider != null ? ArmourOf(rider) : null);
             }
         }
@@ -83,7 +83,7 @@ namespace Hacs.Sim.Physics
                 }
             }
             if (head == null) head = new[] { horse.At[0], horse.Withers, horse.At[1] };
-            SoundEvent(world, "horse", head, kind, GaitAt(world.Tables, horse.Speed).Name, Math.Abs(horse.Speed), SurfaceAt(world, horse.At[0], 0, horse.At[1]),
+            SoundEvent(world, "horse", head, kind, GaitAt(world.Tables, horse.Speed).Name, Math.Abs(horse.Speed), Surface.SurfaceAt(world, horse.At[0], 0, horse.At[1]),
                 LadenMass(world, horse), horse.Id, null, null, null);
         }
 
@@ -298,7 +298,7 @@ namespace Hacs.Sim.Physics
             Punch punch = fighter.Punch;
             MoveSpec spec = punch?.Spec;
             if (spec == null || spec.Path != "blade" || spec.Couched != null || punch.Load > 0 || punch.T > (spec.ExtendUntil ?? double.NaN)) return null;
-            Weapon blade = BladeFor(fighter, spec);
+            Weapon blade = Arms.BladeFor(fighter, spec);
             if (blade == null || !blade.Held) return null;
             double[] pelvis = fighter.Desired[P.Pelvis];
             double[] flat = { punch.Aim[0] - pelvis[0], 0, punch.Aim[2] - pelvis[2] };
@@ -571,7 +571,7 @@ namespace Hacs.Sim.Physics
             {
                 fighter.State = "down";
                 fighter.Knock = new double[] { 0, 0, 0 };
-                ShakenLoose(world, fighter);
+                Arms.ShakenLoose(world, fighter);
                 fighter.Punch = null;
                 fighter.Rush = null;
                 fighter.Clinch = null;
@@ -579,7 +579,7 @@ namespace Hacs.Sim.Physics
             }
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "unhorsed", Fighter = fighter.Id, Horse = horse.Id, Effects = new List<string> { reason } });
             // On his feet: a lance is let go for the weapon he fights with on foot (physics.js afoot).
-            Afoot(world, fighter);
+            Arms.Afoot(world, fighter);
         }
 
         /// <summary>:1250 dismountReady: whether he can get down from his horse now: in the saddle, up, and the horse at a walk or slower.</summary>

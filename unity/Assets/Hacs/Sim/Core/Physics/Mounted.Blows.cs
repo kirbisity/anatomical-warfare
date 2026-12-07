@@ -65,12 +65,12 @@ namespace Hacs.Sim.Physics
                     if (attacker.Brace != null && attacker.Brace.Set) SetPointOnHorses(world, attacker, horses);
                     continue;
                 }
-                List<Weapon> blades = HeldBlades(attacker);
+                List<Weapon> blades = Arms.HeldBlades(attacker);
                 for (int w = 0; w < blades.Count; w++)
                 {
                     Weapon weapon = blades[w];
                     if (weapon.Spec.Rope != null) continue;
-                    Punch punch = StrokeOf(attacker, weapon);
+                    Punch punch = Arms.StrokeOf(attacker, weapon);
                     if (punch == null || punch.Load > 0 || punch.T < (punch.Spec.Windup ?? double.NaN) || punch.T > Wounding.StrikeLiveUntil(punch.Spec)) continue;
                     if (punch.Hits == null) punch.Hits = new OrderedSet<JsValue>();
                     if (punch.Stopped == true || (punch.Landed && punch.Spec.Sweep != true)) continue;
@@ -260,14 +260,14 @@ namespace Hacs.Sim.Physics
             double back = grounded ? cfg.Mount.SetPoint.Recoil : 1;
             if (grounded) evt.Effects.Add("onto the set point");
             if (driven != null && driven.Snapped) evt.Effects.Add("the " + wspec.Label.ToLowerInvariant() + "'s " + driven.Part + " " + driven.Reason);
-            else if (wspec.HeldFast != true) StrainGrip(world, attacker, impulse * back * (glanced ? 0.3 : 0.15), new double[] { 0, 0, 0 }, weapon);
+            else if (wspec.HeldFast != true) Arms.StrainGrip(world, attacker, impulse * back * (glanced ? 0.3 : 0.15), new double[] { 0, 0, 0 }, weapon, weaponGiven: true);
             var recoil = new List<double[]> { new double[] { main, 1 }, new double[] { ElbowOf(weapon.Main), 0.7 }, new double[] { ShoulderOf(weapon.Main), 0.35 } };
             world.PendingImpulses.Add(new Impulse
             {
                 Fighter = attacker, Shares = recoil, Direction = normal, ImpulseValue = back * impulse * (1 + cfg.WeaponTransferRestitution.Edge) / (1 + cfg.Restitution),
             });
             world.Events.Add(evt);
-            if (driven != null && driven.Snapped) BreakWeapon(world, attacker, weapon, driven.Part, driven.Reason);
+            if (driven != null && driven.Snapped) Arms.BreakWeapon(world, attacker, weapon, driven.Part, driven.Reason, null);
             // Heard: the blow on the horse (on its barding, or its hide), and an edge or a point in it makes it scream.
             if (Ear(world))
             {
