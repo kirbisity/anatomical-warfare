@@ -46,12 +46,9 @@ namespace Hacs.Sim.Tests
         /// </summary>
         private static readonly Dictionary<string, string> Differing = new Dictionary<string, string>
         {
-            // (releaseWeapon's debris, Hands.cs:189 (A2's port): `colour: weapon.colour, wear: weapon.wear` hold undefined there; Debris has no key
-            // log (JsKeyLog.cs:117-130), so the codec writes it in a census order without them.)
-            ["afoot ride-knight #0"] = "world.debris[1].colour: the JS's holds undefined after make (and wear after it), the save has neither",
-            ["dropWeapon mirror-steppeShield #0"] = "world.debris[0].colour: the JS's holds undefined after make (and wear after it), the save has neither",
-            ["dropWeapon riders-knight-saladin #1"] = "world.debris[2].colour: the JS's holds undefined after make (and wear after it), the save has neither",
-            ["shakenLoose riders-knight-saladin #0"] = "world.debris[2].colour: the JS's holds undefined after make (and wear after it), the save has neither",
+            // (None since FX1 gave Debris a key log and releaseWeapon logs its literal's keys (Hands.cs): its 4 were afoot ride-knight #0,
+            // dropWeapon mirror-steppeShield #0, dropWeapon riders-knight-saladin #1 and shakenLoose riders-knight-saladin #0, each a debris whose
+            // `colour` and `wear` hold undefined in the JS and which the save wrote without them.)
         };
 
         /// <summary>A call's name in Unchecked, in Differing and in its case's: "fn fight #n".</summary>
