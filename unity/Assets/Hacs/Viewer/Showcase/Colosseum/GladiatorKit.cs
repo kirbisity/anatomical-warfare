@@ -11,9 +11,13 @@ namespace Hacs.Viewer.Showcase.Colosseum
         public bool On = true;
         /// <summary>The bare skin's muscle relief (slice V3d, SkinRelief): how many times the normals' departure from the smoothed surface is added (0: off), the smoothing's
         /// passes, and the shade (r the furrows' darkening, g their occlusion, b the bellies' lift). Read when a man's mesh is first drawn.</summary>
-        public float Relief = 2.2f;
-        public int ReliefPasses = 10;
-        public Color ReliefShade = new Color(0.55f, 0.6f, 0.10f, 0f);
+        public float Relief = 3.2f;
+        public int ReliefPasses = 12;
+        public Color ReliefShade = new Color(0.6f, 0.6f, 0.15f, 0f);
+        /// <summary>How far under the neck's top the relief fades in (m): the collar's ring of vertices against the head's own neck read as a dark smudge under the jaw.</summary>
+        public float ReliefNeck = 0.09f;
+        /// <summary>The skin's feel (slice V3f, _HacsSkinFeel): r its smoothness scaled, g the sweat's lobe scaled, b the face's share of the tan, a the skin's grain (0: all off).</summary>
+        public Color SkinFeel = new Color(0.62f, 0.55f, 0.5f, 1f);
         public Color Bronze = new Color(0.86f, 0.62f, 0.28f), Steel = new Color(0.62f, 0.63f, 0.64f), Leather = new Color(0.30f, 0.19f, 0.10f), Linen = new Color(0.78f, 0.72f, 0.60f);
         public Color Red = new Color(0.50f, 0.05f, 0.05f), Blue = new Color(0.10f, 0.17f, 0.42f), Plume = new Color(0.90f, 0.86f, 0.78f), Grille = new Color(0.20f, 0.14f, 0.07f);
         public float BronzeSmooth = 0.72f, SteelSmooth = 0.7f, LeatherSmooth = 0.3f, ClothSmooth = 0.12f;

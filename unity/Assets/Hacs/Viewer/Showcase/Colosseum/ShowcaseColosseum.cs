@@ -137,12 +137,13 @@ namespace Hacs.Viewer.Showcase.Colosseum
         }
 
         // (slice V3d) the bare skin's muscle relief: each man's mesh sharpened once, when it is first seen (a new bout makes new meshes), and the shade's values each frame
-        private static readonly Dictionary<Mesh, (Vector3[] normals, float gain, int passes)> Sharpened = new Dictionary<Mesh, (Vector3[] normals, float gain, int passes)>();
+        private static readonly Dictionary<Mesh, (Vector3[] normals, float gain, int passes, float neck)> Sharpened = new Dictionary<Mesh, (Vector3[] normals, float gain, int passes, float neck)>();
         /// <summary>Skin vertices sharpened so far (the proof's count).</summary>
         public int ReliefVertices { get; private set; }
         private void Relief(ColosseumLook look)
         {
             bool on = look.Kit.On && look.Kit.Relief > 0f;
+            Shader.SetGlobalVector("_HacsSkinFeel", look.Kit.On ? (Vector4)look.Kit.SkinFeel : Vector4.zero);
             Shader.SetGlobalVector("_HacsRelief", on ? new Vector4(look.Kit.ReliefShade.r, look.Kit.ReliefShade.g, look.Kit.ReliefShade.b, 0f) : Vector4.zero);
             BodyRenderer bodies = _viewer != null ? _viewer.Bodies : null;
             if (!on || bodies == null || _viewer.Source == null) return;
@@ -154,7 +155,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
                 // (the mesh's own normals are kept: a look retuned sharpens them again from the model's, never a sharpened mesh a second time)
                 if (Sharpened.TryGetValue(mesh, out var done))
                 {
-                    if (done.gain == look.Kit.Relief && done.passes == look.Kit.ReliefPasses) continue;
+                    if (done.gain == look.Kit.Relief && done.passes == look.Kit.ReliefPasses && done.neck == look.Kit.ReliefNeck) continue;
                     mesh.normals = done.normals;
                 }
                 else
@@ -163,9 +164,9 @@ namespace Hacs.Viewer.Showcase.Colosseum
                     if (Sharpened.Count >= 16) { var dead = new List<Mesh>(); foreach (Mesh m in Sharpened.Keys) if (m == null) dead.Add(m); foreach (Mesh m in dead) Sharpened.Remove(m); }
                     done.normals = mesh.normals;
                 }
-                Sharpened[mesh] = (done.normals, look.Kit.Relief, look.Kit.ReliefPasses);
+                Sharpened[mesh] = (done.normals, look.Kit.Relief, look.Kit.ReliefPasses, look.Kit.ReliefNeck);
                 foreach (SplitPart part in skin.Split.Parts)
-                    if (part.Role == SplitRole.Body) ReliefVertices += SkinRelief.Sharpen(skin.Split.Mesh, part.Submesh, look.Kit.Relief, look.Kit.ReliefPasses);
+                    if (part.Role == SplitRole.Body) ReliefVertices += SkinRelief.Sharpen(skin.Split.Mesh, part.Submesh, look.Kit.Relief, look.Kit.ReliefPasses, look.Kit.ReliefNeck);
             }
         }
 
@@ -179,6 +180,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
             _dust?.Destroy();
             Shader.SetGlobalVector("_HacsTan", Vector4.zero);
             Shader.SetGlobalVector("_HacsRelief", Vector4.zero);
+            Shader.SetGlobalVector("_HacsSkinFeel", Vector4.zero);
             if (_viewer != null && _viewer.Figures != null && _viewer.Figures.HandsFeet != null) _viewer.Figures.HandsFeet.SkinTint = Color.white;
             if (_arenaHidden != null) foreach (Renderer r in _arenaHidden.GetComponentsInChildren<Renderer>()) r.enabled = true;
             _arenaHidden = null;

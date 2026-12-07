@@ -104,6 +104,7 @@ float4 _HacsTan;        // skin: the place's sun on it (rgb the albedo is multip
 float _HacsSweat;       // skin: a sharp specular lobe (sweat)
 float _HacsClearCoat;   // lacquer and plate: a clear coat over the paint
 float4 _HacsRelief;     // skin (slice V3d): the muscles' relief drawn out: x the furrows' shade, y their occlusion, z the bellies' lift (unset, nothing: SkinRelief.cs writes the height to the vertex colour's alpha)
+float4 _HacsSkinFeel;   // skin (slice V3f): x its smoothness scaled, y the sweat's lobe scaled, z the face's share of the tan, w the skin's grain (pores, blotches); unset (w 0), nothing
 float4 _HacsDents[4];   // soft flesh (slice V3d, FleshDent.cs): a man's last blows, each its point in the mesh's rest space (xyz) and its offset along the normal now (w, m; inward negative)
 
 #ifdef HACS_ARMOUR

@@ -20,7 +20,8 @@ namespace Hacs.Viewer.Showcase.Colosseum
         /// departure from the smoothed one is added; <paramref name="passes"/>: the smoothing's passes (each about an edge's length wider).
         /// Returns how many vertices were changed.
         /// </summary>
-        public static int Sharpen(Mesh mesh, int submesh, float gain, int passes)
+        /// <paramref name="neck"/>: the relief fades in over this many metres under the skin's highest point (the neck's top, the mesh standing as it was made), 0 for none.
+        public static int Sharpen(Mesh mesh, int submesh, float gain, int passes, float neck = 0f)
         {
             if (mesh == null || submesh < 0 || submesh >= mesh.subMeshCount || passes < 1) return 0;
             Vector3[] points = mesh.vertices, normals = mesh.normals;
@@ -97,16 +98,20 @@ namespace Hacs.Viewer.Showcase.Colosseum
                 (around, nextAround) = (nextAround, around);
             }
 
+            float top = float.NegativeInfinity;
+            for (int p = 0; p < count; p++) top = Mathf.Max(top, at[p].y);
             int changed = 0;
             for (int v = 0; v < points.Length; v++)
             {
                 int p = point[v];
                 if (p < 0) continue;
-                Vector3 sharp = normal[p] + gain * (normal[p] - smoothNormal[p]);
+                // (the neck's top is the skin's rim against the head: its ring of vertices has no neighbours beyond, so its "furrow" is the mesh's edge, not a muscle's)
+                float share = neck > 0f ? Mathf.SmoothStep(0f, 1f, (top - at[p].y) / neck) : 1f;
+                Vector3 sharp = normal[p] + gain * share * (normal[p] - smoothNormal[p]);
                 // (never past a right angle from the surface's own normal: a sharpened normal still faces out)
                 if (sharp.sqrMagnitude < 1e-10f || Vector3.Dot(sharp.normalized, normal[p]) < 0.35f) sharp = Vector3.Lerp(sharp.normalized, normal[p], 0.6f);
                 normals[v] = sharp.normalized;
-                paint[v].a = Mathf.Clamp01(0.5f + 0.5f * (height[p] - around[p]) / HeightRange);
+                paint[v].a = Mathf.Clamp01(0.5f + 0.5f * share * (height[p] - around[p]) / HeightRange);
                 changed++;
             }
             mesh.normals = normals;

@@ -129,7 +129,27 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         s.occlusion *= 1.0 - furrow * half(_HacsRelief.y);
     }
 #endif
-    if (s.skin > 0) s.albedo *= lerp(half3(1, 1, 1), half3(_HacsTan.rgb), half(_HacsTan.a));
+    // (slice V3f) the skin's feel, where a place sets it (_HacsSkinFeel.w, the arena's): bare skin under a high sun read as moulded plastic, one even gloss from
+    // collarbone to hip. x scales the skin's smoothness, y the sweat's lobe; w is the share of the skin's own grain: pores that break the gloss (laid by the rest
+    // position, so they stay on the man; let go where a pixel is wider than a pore) and slow blotches of redder and paler skin. z is the face's share of the tan:
+    // the photographed face is skin-coloured already, and the whole tan over it turned the head red-brown on a paler body.
+    half sweatShare = 1.0, tanShare = half(_HacsTan.a);
+    if (s.skin > 0 && _HacsSkinFeel.w > 0)
+    {
+        s.smoothness *= half(_HacsSkinFeel.x);
+        sweatShare = half(_HacsSkinFeel.y);
+#if defined(HACS_ARMOUR) && defined(HACS_FINISH)
+        float wide = length(fwidth(i.restOS));
+        half pore = half((HacsFinishNoise(i.restOS * 420.0) * 0.6 + HacsFinishNoise(i.restOS * 150.0 + 5.0) * 0.4) * saturate(1.5 - wide * 300.0));
+        half blotch = half(HacsFinishNoise(i.restOS * 24.0 + 3.0) - 0.5);
+        s.smoothness *= 1.0 - 0.6 * pore * half(_HacsSkinFeel.w);
+        sweatShare *= 1.0 - 0.7 * pore * half(_HacsSkinFeel.w);
+        s.albedo *= half3(1.0, 1.0 - 0.10 * blotch * _HacsSkinFeel.w, 1.0 - 0.14 * blotch * _HacsSkinFeel.w) * (1.0 + 0.06 * blotch * half(_HacsSkinFeel.w));
+#else
+        tanShare *= half(_HacsSkinFeel.z);
+#endif
+    }
+    if (s.skin > 0) s.albedo *= lerp(half3(1, 1, 1), half3(_HacsTan.rgb), tanShare);
 
     SurfaceData sd = (SurfaceData)0;
     sd.albedo = s.albedo;
@@ -166,7 +186,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     {
         // a sharp lobe of the sun on the oily skin, broken a little by the skin's own relief (the shading normal)
         half3 h = normalize(sun.direction + d.viewDirectionWS);
-        color.rgb += sun.color * lit * pow(saturate(dot(d.normalWS, h)), 90.0) * 0.22 * _HacsSweat * saturate(nl * 3.0);
+        color.rgb += sun.color * lit * pow(saturate(dot(d.normalWS, h)), 90.0) * 0.22 * _HacsSweat * sweatShare * saturate(nl * 3.0);
     }
     if (s.coat > 0 && _HacsClearCoat > 0)
     {
