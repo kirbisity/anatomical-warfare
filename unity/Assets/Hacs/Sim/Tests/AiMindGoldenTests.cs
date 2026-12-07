@@ -37,9 +37,9 @@ namespace Hacs.Sim.Tests
         {
             // (C8j, the join: C8b6's standingOf, generalFear, shockFear and knowsNoFear, C8e's foeOf and C8d's crawlOnBrokenLimb are the ports
             // now, and finalChargeNerve reads world.finalCharge as absent: the 590 rows listed at them run exact.)
-            // The man who breaks and throws down what he holds (ai.js:4009 dropWeapon): Intent.Pending.cs's placeholder of releaseWeapon,
-            // though Hands has the port (the physics' wiring, A8b).
-            new[] { "feelFear", "sarhu60", "not ported: physics.js:669 releaseWeapon (A2)", "10825" },
+            // (feelFear sarhu60 #10825, the man who breaks and throws down what he holds, ai.js:4009 dropWeapon, stopped at releaseWeapon's
+            // placeholder until A8b-1b's merge. It runs now and its record after is not the source's: not listed, a red row until the
+            // mechanism is found in the drop and the rearm, Arms.DropWeapon, Hands.ReleaseWeapon; findings/c8j.md.)
         };
 
         /// <summary>Waits by row: "function fight #n" -> the placeholder it stops at.</summary>
