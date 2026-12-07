@@ -4,7 +4,7 @@
 // protectionAt's result is a spread of the kit's own records (`{ ...gear.protection, deflects, bites: undefined, ...own }`): GuardOver keeps
 // its keys in the source's Object.keys order with their values (a number, a flag, a stuff, the kit's `bullet` and `regions` records; null
 // where a key holds undefined), so a reader sees what the source's object holds and a golden its keys. armourCoverOf's cache (the source's
-// non-enumerable `gear.coverCache`) is a non-public field of GearTraits: not a key of any record.
+// non-enumerable `gear.coverCache`) is a non-public field of GearTraits (Engine/GearTraits.Cover.cs): not a key of any record.
 using System.Collections.Generic;
 using Hacs.Sim.Armour;
 using Hacs.Sim.Body;
@@ -413,16 +413,5 @@ namespace Hacs.Sim.Physics
             }
             return made;
         }
-    }
-}
-
-namespace Hacs.Sim.Engine
-{
-    public sealed partial class GearTraits
-    {
-        /// <summary>armourCoverOf's cache (physics.js:1119 `Object.defineProperty(gear, 'coverCache', ...)`, not enumerable): not a key of any record.</summary>
-        internal object CoverCache;
-
-        internal bool CoverCached;
     }
 }

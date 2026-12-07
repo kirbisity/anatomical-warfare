@@ -85,7 +85,8 @@ namespace Hacs.Sim.Physics
             Handling handled = HandlingFns.HandlingOf(t.Handling, fighter.Body, HandlingSpec.Of(weaponSpec));
             if (!handled.CanHold)
             {
-                RootsFeetPlaceholders.CensusGap<bool>("fighter.cannotWield", "physics.js:332 armFighter (a weapon too heavy to hold out)");
+                fighter.CannotWield = style.Weapon;
+                fighter.JsSet("cannotWield");
                 // (Two blades too much for one hand: the one in both hands, if the style says.)
                 string instead = !string.IsNullOrEmpty(style.OffWeapon) ? style.JsSingle : style.Fallback;
                 if (!string.IsNullOrEmpty(instead) && instead != styleKey) ArmFighter(t, memo, fighter, instead, random, shield: false);

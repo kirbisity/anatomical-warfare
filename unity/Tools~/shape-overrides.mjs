@@ -91,6 +91,8 @@ export const UNDEFINED = {
   'world.fighters[].weapon.handling': 'weapons.js:2721 createWeapon sets `handling: undefined` (armFighter then sets it)',
   'world.debris[].wear.build.shaftRadius': 'weapons.js:1744 buildOf: `own.shaftRadius ?? spec.radius`, undefined for a spec with neither',
   'world.fighters[].goTo': 'tableduel.js:228 keepTable writes `fighter.goTo = undefined` (a man held at the table; artillery.js:221 serveGun writes null)',
+  // (A map: its field's Undefined is its values' (SnapshotCodec ElementUndefined), so a C#-made map's null entry writes undefined.)
+  'world.quarter': 'physics.js:2489 createWorld `quarter: { red: formation.red?.quarter, blue: formation.blue?.quarter }`, undefined for a side with none (needs/c7-1.md)',
 };
 
 /**
@@ -200,6 +202,8 @@ export const PLACE_TYPES = {
   // FireGunsGoldenTests' case `{ holding: null }`): undefined, null and a number told apart.
   'world.fighters[].holding': { type: 'JsValue', why: 'tableduel.js:160 `fighter.holding !== undefined` (null counts); brush.js:96, :156 write an id or undefined' },
   // The census saw men's ids only; a ball through a horse adds `h<id>` (C7.5e): one Set of both kinds, keyed as JS does (JsValue: SameValueZero).
+  // The census saw a rank only; the volley starts with none (C8b's VolleyDue and volleyCalled read `=== volley.rank`):
+  'world.formations<>.volley.rank': { type: 'double?', why: 'formation.js:349 volleyDue `formation.volley ??= { opened: -Infinity, rank: null, ranks: null }` (needs/c8b.md)' },
   'world.artillery.balls[].passed': { type: 'OrderedSet<JsValue>', why: 'physics/artillery.js:497 `ball.passed.add(victim.id)`, :527 `ball.passed.add(`h${hit.horse.id}`)`' },
 };
 
@@ -248,6 +252,7 @@ export const ADDED = {
     supplied: { type: 'double?', why: 'physics/ranged.js:496 `fighter.supplied = (fighter.supplied ?? 0) + 1` (resupplyInLine, a formation\'s archer out of arrows)' },
     heatC: { type: 'double?', why: 'physics/flame.js:583 a machine\'s heat (a robot burning: test/flame.test.js:145-160)' },
     suitSpent: { type: 'double?', why: 'physics/flame.js:519 a fire suit\'s budget spent (test/firesuit.test.js)' },
+    cannotWield: { type: 'string', why: 'physics.js:340 armFighter `fighter.cannotWield = style.weapon` (a weapon too heavy for him to hold out, handling.js canHold; needs/c7-1.md)' },
     executableUntil: { type: 'double?', why: 'physics.js:11547 throwDownOpen `fighter.executableUntil = world.time + WORLD.deflect.big.open` (C7.4b)' },
   },
   'world.horses[]': {
@@ -297,6 +302,9 @@ export const ADDED = {
   'world.fighters[].armourWear.pieces<>': {
     gone: { type: 'bool?', why: 'physics/armourwear.js:284 `piece.gone = true` (a hung piece whose cords are cut)' },
     debris: { type: 'double?', why: 'physics/armourwear.js:307 dropArmourPiece `piece.debris = world.debris.length`' },
+  },
+  'world.events[]': {
+    big: { type: 'bool?', why: 'physics/deflect.js:96 breakOpen `event.big = true` on its deflect event (needs/c7-3b.md)' },
   },
   'world.debris[]': {
     piece: { type: 'string', after: 'kind', why: 'physics/armourwear.js:309 dropArmourPiece `{ id, kind: \'armour\', piece, construction, owner, ... }`' },

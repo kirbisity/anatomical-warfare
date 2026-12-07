@@ -32,7 +32,7 @@ namespace Hacs.Sim.Engine
         public bool Armed;
         [Js(Optional = true)] public OrderedMap<string, Formation> Formations;
         public OrderedMap<string, double> Discipline;
-        public OrderedMap<string, double?> Quarter;
+        [Js(Undefined = true)] public OrderedMap<string, double?> Quarter;
         public ArtilleryState Artillery;
         public List<SiegeLadder> SiegeLadders;
         public double? TimeLimit;
@@ -1008,7 +1008,7 @@ namespace Hacs.Sim.Engine
     public sealed partial class Volley
     {
         public double Opened;
-        public double Rank;
+        public double? Rank;
         public double[] Ranks;
     }
 
