@@ -152,13 +152,13 @@ namespace Hacs.Sim.AI
             // :4672 An enemy helpless on the floor within his reach, and no enemy on his feet on him: the finisher (finisher.js).
             if (fighter.Finisher != null)
             {
-                if (DecidePending.UpdateFinisher(d, world, fighter, dt)) return;
+                if (FinisherFns.UpdateFinisher(d, world, fighter, dt)) return;
             }
             else if (world.Rules?.NoPins != true && fighter.Panicked != true)
             {
                 Func<Fighter, bool> spare = (man) => SparedOnFloor(d, world, fighter, man);
-                Fighter prey = DecidePending.FinishTarget(d, world, fighter, new FinishTargetOptions { Watched = true, Unclaimed = true, Spare = spare });
-                if (prey != null && DecidePending.StartFinisher(d, world, fighter, prey, new StartFinisherOptions { Spare = spare }) && DecidePending.UpdateFinisher(d, world, fighter, dt)) return;
+                Fighter prey = FinisherFns.FinishTarget(d, world, fighter, new FinishTargetOptions { Watched = true, Unclaimed = true, Spare = spare });
+                if (prey != null && FinisherFns.StartFinisher(d, world, fighter, prey, new StartFinisherOptions { Spare = spare }) && FinisherFns.UpdateFinisher(d, world, fighter, dt)) return;
             }
             // :4679 His own choice, or the man the player's order sends him at (command.js); in a rage, the man who cut his comrade down.
             // (Or, on a side that fights by doctrine, the man his pod goes for: doctrine.js.)

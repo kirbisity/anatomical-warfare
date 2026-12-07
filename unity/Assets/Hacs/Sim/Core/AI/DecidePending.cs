@@ -110,14 +110,7 @@ namespace Hacs.Sim.AI
 
             // ---- C8e, the blade (ai.js:1740-2010, 2056-2160, 2273-2287, 5206-5697; finisher.js's rest) -----------------------------------
 
-            /// <summary>finisher.js:495 finishTarget(world, fighter, { anyone, locked, range, watched, unclaimed, spare } = {}): the helpless man to finish, or null.</summary>
-            internal static Fighter FinishTarget(AiData d, World world, Fighter fighter, FinishTargetOptions options = null) => throw No("finisher.js:495 finishTarget (C8e)");
-
-            /// <summary>finisher.js:581 startFinisher(world, fighter, target, { region, force, range, spare } = {}).</summary>
-            internal static bool StartFinisher(AiData d, World world, Fighter fighter, Fighter target, StartFinisherOptions options = null) => throw No("finisher.js:581 startFinisher (C8e)");
-
-            /// <summary>finisher.js:694 updateFinisher(world, fighter, dt): whether the finisher was his step.</summary>
-            internal static bool UpdateFinisher(AiData d, World world, Fighter fighter, double dt) => throw No("finisher.js:694 updateFinisher (C8e)");
+            // (finisher.js:495 finishTarget, :581 startFinisher, :694 updateFinisher: ported, AI/FinisherFns.Start.cs (C8f); joined by MRG-B1.)
 
             // ---- ranged, ai.js:4120-4409: no lane before target (a) ----------------------------------------------------------------------
 

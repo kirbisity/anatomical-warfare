@@ -1,7 +1,7 @@
 // src/finisher.js:477-817, the finisher run (slice C8f, A10): engaged, finishTarget, claimedNear, kneelingPlace, standingPlace, executeSteps,
 // startFinisher, settleAim, lineClear, endFinisher, updateFinisher, stepTowards, turned, line for line (within :471, logFinisher :573,
 // executionProfile :628, homeSince :643, struckSince :653, brokenOff :675 and pinWeightOn :820 are C8b's, FinisherFns.World.cs). Public, so
-// ai.js decide (D1's seam, DecidePending.cs: FinishTarget, StartFinisher, UpdateFinisher by the same signatures) and control.js (B1) call them.
+// ai.js decide (AiFns.Decide.cs, joined from D1's seam by MRG-B1) and control.js (B1) call them.
 //
 // `spare` (finisher.js:495, :581): the caller's closure (ai.js:4675 `(man) => sparedOnFloor(world, fighter, man)`), kept on the finisher as
 // the source keeps it and called by brokenOff. The source's key `spare` is Finisher.Spare, which the codec writes as a function's marker and
