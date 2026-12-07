@@ -916,6 +916,12 @@ namespace Hacs.Sim.Physics
             return harm != null && harm.Has("trunkFatal") ? harm.TrunkFatal : (double?)null;
         }
 
+        /// <summary>
+        /// `world.ear` (audio/log.js's guard, soundVoice :215). Since AUD-b no Flame code calls it (SoundLog.SoundVoice guards itself, as the source's
+        /// soundVoice does); it stays as one of E4a's typed stand-ins, which FireGunsPortedTests.TheStandInsE4aTypedReadTheirFields reads.
+        /// </summary>
+        private static bool EarOf(World world) => world.Ear != null;
+
         // ---- placeholders: other slices' code (the lead swaps in the real calls at integration) ----------------------------------------------
 
         // (physics.js fall (C7.3a: Balance), capsules and capsuleEnds (C7.3a: Capsules), closestBetween (C7.4a: Contacts, its Closest) and
