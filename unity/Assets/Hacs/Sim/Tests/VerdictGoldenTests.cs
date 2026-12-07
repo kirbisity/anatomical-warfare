@@ -24,7 +24,7 @@ namespace Hacs.Sim.Tests
     public class VerdictGoldenTests
     {
         private static readonly DataNode Golden = SimFiles.Golden("verdict");
-        private static readonly Tables T = Tables.Load(name => SimFiles.Read("Data", name));
+        private static readonly Tables T = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
         private static readonly AiData D = AiData.Load(name => SimFiles.Read("Data", name));
         private static string ProbeDir => Path.Combine(SimFiles.Root, "Tests", "Probes~");
 
