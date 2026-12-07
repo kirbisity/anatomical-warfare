@@ -56,10 +56,26 @@ namespace Hacs.Viewer.Showcase.Editor
             catch (Exception e) { File.WriteAllText(answer, id + " failed: " + e + "\n"); }
         }
 
+        // (slice V3f) Live/quit ends the editor: a batch-mode live editor has no window to close, and holds the machine's one Unity slot until it ends. The file's
+        // stamp as it stood when this editor opened is kept (SessionState lasts the editor's session, through reloads), so a file left by an earlier session ends
+        // nothing; one written or touched after that does.
+        private static bool Quit()
+        {
+            string file = Path.Combine(Folder, "quit");
+            string stamp = File.Exists(file) ? File.GetLastWriteTimeUtc(file).Ticks.ToString() : "none";
+            string opened = SessionState.GetString("hacs.live.quit", "");
+            if (opened.Length == 0) { SessionState.SetString("hacs.live.quit", stamp); return false; }
+            if (stamp == opened || stamp == "none" || EditorApplication.isCompiling || EditorApplication.isPlayingOrWillChangePlaymode) return false;
+            Write("quit " + DateTime.Now.ToString("HH:mm:ss"));
+            EditorApplication.Exit(0);
+            return true;
+        }
+
         private static void Tick()
         {
             if (EditorApplication.timeSinceStartup < _next) return;
             _next = EditorApplication.timeSinceStartup + 0.2;
+            if (Quit()) return;
             Build();
             string file = Path.Combine(Folder, "refresh");
             if (!File.Exists(file)) return;

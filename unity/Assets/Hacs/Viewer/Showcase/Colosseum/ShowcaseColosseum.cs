@@ -137,7 +137,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
         }
 
         // (slice V3d) the bare skin's muscle relief: each man's mesh sharpened once, when it is first seen (a new bout makes new meshes), and the shade's values each frame
-        private static readonly HashSet<int> Sharpened = new HashSet<int>();
+        private static readonly Dictionary<Mesh, (Vector3[] normals, float gain, int passes)> Sharpened = new Dictionary<Mesh, (Vector3[] normals, float gain, int passes)>();
         /// <summary>Skin vertices sharpened so far (the proof's count).</summary>
         public int ReliefVertices { get; private set; }
         private void Relief(ColosseumLook look)
@@ -149,7 +149,21 @@ namespace Hacs.Viewer.Showcase.Colosseum
             for (int i = 0; i < _viewer.Source.FighterCount; i++)
             {
                 ArmourSkin skin = bodies.ArmourOf(i);
-                if (skin == null || skin.Split == null || skin.Split.Mesh == null || !Sharpened.Add(skin.Split.Mesh.GetInstanceID())) continue;
+                if (skin == null || skin.Split == null || skin.Split.Mesh == null) continue;
+                Mesh mesh = skin.Split.Mesh;
+                // (the mesh's own normals are kept: a look retuned sharpens them again from the model's, never a sharpened mesh a second time)
+                if (Sharpened.TryGetValue(mesh, out var done))
+                {
+                    if (done.gain == look.Kit.Relief && done.passes == look.Kit.ReliefPasses) continue;
+                    mesh.normals = done.normals;
+                }
+                else
+                {
+                    // (a bout over, its meshes destroyed: their kept normals let go)
+                    if (Sharpened.Count >= 16) { var dead = new List<Mesh>(); foreach (Mesh m in Sharpened.Keys) if (m == null) dead.Add(m); foreach (Mesh m in dead) Sharpened.Remove(m); }
+                    done.normals = mesh.normals;
+                }
+                Sharpened[mesh] = (done.normals, look.Kit.Relief, look.Kit.ReliefPasses);
                 foreach (SplitPart part in skin.Split.Parts)
                     if (part.Role == SplitRole.Body) ReliefVertices += SkinRelief.Sharpen(skin.Split.Mesh, part.Submesh, look.Kit.Relief, look.Kit.ReliefPasses);
             }
