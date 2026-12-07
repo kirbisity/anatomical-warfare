@@ -176,8 +176,10 @@ namespace Hacs.Sim.Physics
                 Sunk = went.Depth, Back = hit.Distance - (length - N(spec.Handle)) / 2,
             };
             bool off = ReferenceEquals(weapon, attacker.OffWeapon);
-            Debris debris = off ? WoundsPending.DropOffWeapon(world, attacker, "lodged") : WoundsPending.DropWeapon(world, attacker, "lodged");
-            Debris piece = debris ?? (world.Debris.Count > 0 ? world.Debris[world.Debris.Count - 1] : null);
+            // (dropOffWeapon and dropWeapon return nothing (physics.js:519, :544; Arms'), so the source's `debris ?? world.debris.at(-1)` is the last.)
+            if (off) Arms.DropOffWeapon(world, attacker, "lodged");
+            else Arms.DropWeapon(world, attacker, "lodged");
+            Debris piece = world.Debris.Count > 0 ? world.Debris[world.Debris.Count - 1] : null;
             if (piece != null && piece.Weapon == weapon.Kind)
             {
                 piece.Stuck = stuck;

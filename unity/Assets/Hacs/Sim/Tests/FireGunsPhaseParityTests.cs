@@ -96,12 +96,15 @@ namespace Hacs.Sim.Tests
         /// asserted as the one listed, then the case is ignored; ORC's table (scratchpad b8/TABLE.md) names the same stops.
         /// </summary>
         [TestCase("mech-cannon", "step1", StepPhase.Artillery, "artillery", null)]
-        // (Cover's worksOf is FieldWorks.WorksOf since A8a; a ball in the rank now reaches bulletReference's normaliseInputs.)
-        [TestCase("mech-cannon", "step3", StepPhase.Artillery, "artillery", "not ported: body.js:1091 normaliseInputs (C6b.3)")]
+        // (Cover's worksOf is FieldWorks.WorksOf since A8a; bulletReference's normaliseInputs and buildBody are Bodies' since A8b-2, so a ball in
+        // the rank now reaches the roots' fitToHands.)
+        [TestCase("mech-cannon", "step3", StepPhase.Artillery, "artillery", "not ported: physics.js:618 fitToHands (C7.1)")]
         [TestCase("mech-cannon", "step100", StepPhase.Artillery, "artillery", null)]
         [TestCase("corpus-flame-douse", "step1", StepPhase.Flame, "flame", null)]
-        [TestCase("corpus-flame-douse", "step15", StepPhase.Flame, "flame", "not ported: audio/surface.js:130 surfaceAt")]
-        [TestCase("corpus-flame-douse", "step100", StepPhase.Flame, "flame", "not ported: audio/surface.js:130 surfaceAt")]
+        // (surfaceAt is SURF's Surface.SurfaceAt, protectionAt and dropWeapon Arms', since A8b-2: the man burning at 100 runs whole; the man
+        // alight at 15 reaches the roots' shakenLoose.)
+        [TestCase("corpus-flame-douse", "step15", StepPhase.Flame, "flame", "not ported: physics.js:728 shakenLoose (C7.1)")]
+        [TestCase("corpus-flame-douse", "step100", StepPhase.Flame, "flame", null)]
         [TestCase("mech-torch", "step1", StepPhase.Flame, "flame", "snapshot: world.fighters[1].body.inputs.look.faceId: no field of BodyLook binds this key")]
         [TestCase("mech-torch", "step301", StepPhase.Flame, "flame", "snapshot: world.fighters[1].body.inputs.look.faceId: no field of BodyLook binds this key")]
         public void ThePhaseAtWorkIsTheJs(string fight, string step, StepPhase phase, string name, string blocker)

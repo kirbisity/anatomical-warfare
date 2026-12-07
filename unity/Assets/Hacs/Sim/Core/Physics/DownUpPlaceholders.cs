@@ -47,15 +47,10 @@ namespace Hacs.Sim.Physics
         /// <summary>physics.js:4001 armGone (C7.1 part 1: Arms.ArmGone).</summary>
         internal static bool ArmGone(Tables t, Fighter fighter, string side) => Arms.ArmGone(t, fighter, side);
 
-        internal static void DropWeapon(World world, Fighter fighter, string reason) => throw new NotPortedException("physics.js:519 dropWeapon (C7.1 Arms)");
-
-        /// <summary>The guard of a place (physics.js:969 protectionAt): its `pierce` and `cut` are what bite reads.</summary>
-        internal static OutfitGuard ProtectionAt(GearTraits gear, string capsuleKey) => throw new NotPortedException("physics.js:969 protectionAt (C7.1 Arms)");
+        // (physics.js:519 dropWeapon, :969 protectionAt and :2828 opponentFor are Arms' since A8b-2, called in Grappling.)
 
         /// <summary>physics.js:2945 throwPunch (C7.3b, IntentFns.ThrowPunch since A8a; no C7.5a code calls it today).</summary>
         internal static bool ThrowPunch(World world, Fighter fighter, string type, string zone) => IntentFns.ThrowPunch(world, fighter, type, zone);
-
-        internal static Fighter OpponentFor(World world, Fighter fighter) => throw new NotPortedException("physics.js:2828 opponentFor (C7.1 Worlds)");
 
         internal static double[] TwoBoneIK(double[] root, double[] target, double upperLength, double lowerLength, double[] pole) => Pose.TwoBoneIK(root, target, upperLength, lowerLength, pole);
 
@@ -81,7 +76,7 @@ namespace Hacs.Sim.Physics
             throw new NotPortedException("audio/log.js:214 soundVoice (no slice yet)");
         }
 
-        internal static string SurfaceAt(World world, double x, double y, double z) => throw new NotPortedException("audio/surface.js:130 surfaceAt (no slice yet)");
+        // (audio/surface.js:130 surfaceAt is SURF's Surface.SurfaceAt: no C7.5a code calls it.)
 
         // ---- census gaps (needs/c7-5a.md): keys with no field ----
 

@@ -478,9 +478,9 @@ namespace Hacs.Sim.Physics
             if (defender.Severed == null) defender.Severed = new List<Severed>();
             for (int i = 0; i < defender.Severed.Count; i++) if (defender.Severed[i].Side == where.Side && defender.Severed[i].Joint == where.Joint) return;
             defender.Severed.Add(new Severed { Joint = where.Joint, Side = where.Side });
-            if (where.Side == "l" && ArmJoint(where.Joint)) WoundsPending.DropShield(world, defender, "dropped");
+            if (where.Side == "l" && ArmJoint(where.Joint)) Arms.DropShield(world, defender, "dropped");
             // The hand that held the off blade gone: the blade with it.
-            if (defender.OffWeapon != null && defender.OffWeapon.Held && where.Side == defender.OffWeapon.Main && ArmJoint(where.Joint)) WoundsPending.DropOffWeapon(world, defender, "dropped");
+            if (defender.OffWeapon != null && defender.OffWeapon.Held && where.Side == defender.OffWeapon.Main && ArmJoint(where.Joint)) Arms.DropOffWeapon(world, defender, "dropped");
             if (defender.SeveredCapsules == null) defender.SeveredCapsules = new OrderedSet<string>();
             for (int i = 0; i < part.Capsules.Length; i++) defender.SeveredCapsules.Add(Name(part.Capsules[i]));
             var members = new List<int>();

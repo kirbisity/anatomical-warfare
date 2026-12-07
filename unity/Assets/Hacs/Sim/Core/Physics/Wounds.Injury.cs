@@ -399,8 +399,8 @@ namespace Hacs.Sim.Physics
             defender.State = "out";
             // (Dead of it: no later death of the blood lost to log, bleedOn.)
             if ((kind == "killed" || kind == "drowned") && !defender.DiedAt.HasValue) defender.DiedAt = world.Time;
-            WoundsPending.DropWeapon(world, defender, "dropped");
-            WoundsPending.DropShield(world, defender, "dropped");
+            Arms.DropWeapon(world, defender, "dropped");
+            Arms.DropShield(world, defender, "dropped");
             // Finished off where he lay, he was already counted down.
             if (standing) defender.Knockdowns += 1;
             defender.Punch = null;
@@ -431,7 +431,7 @@ namespace Hacs.Sim.Physics
             var cfg = world.Tables.Config.World;
             defender.State = "down";
             defender.Stagger = 0;
-            WoundsPending.ShakenLoose(world, defender);
+            Arms.ShakenLoose(world, defender);
             defender.Knockdowns += 1;
             defender.Punch = null;
             defender.Rush = null;

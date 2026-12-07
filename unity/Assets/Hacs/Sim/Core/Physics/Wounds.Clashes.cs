@@ -68,10 +68,10 @@ namespace Hacs.Sim.Physics
                 || (RootsFeetPlaceholders.BrokenOpen(second) > 0 && first.Finisher != null && first.Finisher.Execution)) return;
             if (first.Weapon?.Held != true && first.OffWeapon?.Held != true) return;
             if (second.Weapon?.Held != true && second.OffWeapon?.Held != true) return;
-            List<Weapon> mine = WoundsPending.HeldBlades(first);
+            List<Weapon> mine = Arms.HeldBlades(first);
             for (int i = 0; i < mine.Count; i++)
             {
-                List<Weapon> theirs = WoundsPending.HeldBlades(second);
+                List<Weapon> theirs = Arms.HeldBlades(second);
                 for (int j = 0; j < theirs.Count; j++)
                 {
                     // A blade lost in an earlier clash this substep meets nothing more.
@@ -87,7 +87,7 @@ namespace Hacs.Sim.Physics
         public static bool HiltShelters(Tables t, Fighter fighter, CapsuleCacheList capsule, double along, double[] from, double[] to, double radius)
         {
             if (along < t.LeafBody.ArmourCover.HandFrom || !capsule.Key.EndsWith("Forearm", StringComparison.Ordinal)) return false;
-            List<Weapon> held = WoundsPending.HeldBlades(fighter);
+            List<Weapon> held = Arms.HeldBlades(fighter);
             for (int i = 0; i < held.Count; i++)
             {
                 Weapon weapon = held[i];
@@ -271,8 +271,8 @@ namespace Hacs.Sim.Physics
                 });
             }
             // Glass against steel: the brittle one chips at each clash.
-            if (Brittle(a.Spec) && !Brittle(b.Spec)) WoundsPending.Chip(world, first);
-            if (Brittle(b.Spec) && !Brittle(a.Spec)) WoundsPending.Chip(world, second);
+            if (Brittle(a.Spec) && !Brittle(b.Spec)) Arms.Chip(world, first);
+            if (Brittle(b.Spec) && !Brittle(a.Spec)) Arms.Chip(world, second);
             // Each weapon is worn by the other (physics/wear.js): an edge dulls on what it met; a metal blade takes the blow across it; a shaft
             // is bent by it and, met on the wood by an edge, hacked.
             double taken = energy;
@@ -283,9 +283,9 @@ namespace Hacs.Sim.Physics
                 WornBy(world, second, b, two.Along, strokeB, first, a, one.Along, strokeA, taken, broken);
             }
             // (Each grip jarred by the meeting where it came on that blade: at its cross, beside the hands, it hardly twists them.)
-            if (!BrokeOf(broken, first)) WoundsPending.StrainGrip(world, first, impulse, normal, a, one.Along);
-            if (!BrokeOf(broken, second)) WoundsPending.StrainGrip(world, second, impulse, V3.Scale(normal, -1), b, two.Along);
-            for (int i = 0; i < broken.Count; i++) WoundsPending.BreakWeapon(world, broken[i].Owner, broken[i].Blade, broken[i].Part, broken[i].Reason, met);
+            if (!BrokeOf(broken, first)) Arms.StrainGrip(world, first, impulse, normal, a, one.Along, weaponGiven: true);
+            if (!BrokeOf(broken, second)) Arms.StrainGrip(world, second, impulse, V3.Scale(normal, -1), b, two.Along, weaponGiven: true);
+            for (int i = 0; i < broken.Count; i++) Arms.BreakWeapon(world, broken[i].Owner, broken[i].Blade, broken[i].Part, broken[i].Reason, met);
         }
 
         /// <summary>clashWeapons' `for (const stroke of [strokeA, strokeB])`: beaten through (`stroke.beaten`), or stopped where it met.</summary>

@@ -124,21 +124,9 @@ namespace Hacs.Sim.Physics
         // (bladeStrike's and drivePoint's results are C7.4b's own BladeStrikeResult and PointDrive since I1a round 2; STEPOVER.horse is
         // StepOverSpec.Horses.)
 
-        // ---- placeholders: physics.js, making (C7.1) ----------------------------------------------------------------------------------------
-
-        private static List<Weapon> HeldBlades(Fighter fighter) => throw new NotPortedException("physics.js:444 heldBlades (C7.1)");
-
-        private static Weapon BladeFor(Fighter fighter, MoveSpec spec) => throw new NotPortedException("physics.js:452 bladeFor (C7.1)");
-
-        private static Punch StrokeOf(Fighter fighter, Weapon weapon) => throw new NotPortedException("physics.js:462 strokeOf (C7.1)");
-
-        private static void Afoot(World world, Fighter fighter) => throw new NotPortedException("physics.js:500 afoot (C7.1)");
-
-        private static void ShakenLoose(World world, Fighter fighter) => throw new NotPortedException("physics.js:728 shakenLoose (C7.1)");
-
-        private static void BreakWeapon(World world, Fighter fighter, Weapon weapon, string part, string reason) => throw new NotPortedException("physics.js:1150 breakWeapon (C7.1)");
-
-        private static void StrainGrip(World world, Fighter fighter, double impulse, double[] direction, Weapon weapon) => throw new NotPortedException("physics.js:1213 strainGrip (C7.1)");
+        // ---- physics.js, making (C7.1) ------------------------------------------------------------------------------------------------------
+        // (heldBlades, bladeFor, strokeOf, afoot, shakenLoose, breakWeapon and strainGrip are Arms' since A8b-2, called where they are:
+        // breakWeapon with mounted.js:1534's `null` (where it bowed), strainGrip with its weapon given.)
 
         /// <summary>
         /// crowdgrid.js:133 `crowdNear(world, [[x, z, radius]])` (C4b's CrowdGridFns.CrowdNear over the World as ICrowdWorld, since A8a): the men the
@@ -189,7 +177,7 @@ namespace Hacs.Sim.Physics
         /// <summary>A sound under `world.ear` (audio/log.js soundEvent, soundHit): the site it is made at.</summary>
         private static void Sound(string site) => throw new NotPortedException("audio/log.js (" + site + ")");
 
-        private static string SurfaceAt(World world, double x, double y, double z) => throw new NotPortedException("audio/surface.js surfaceAt");
+        // (audio/surface.js:130 surfaceAt is SURF's Surface.SurfaceAt since A8b-2: Mounted.Seat's two sounds call it for their `surface`.)
 
         private static string ArmourOf(Fighter fighter) => throw new NotPortedException("audio/log.js armourOf");
     }

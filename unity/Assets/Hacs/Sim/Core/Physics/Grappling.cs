@@ -270,7 +270,7 @@ namespace Hacs.Sim.Physics
             string key = BittenKey(best);
             int at = BittenAt(best);
             double energy = spec.ForceN * spec.Depth * Js.Max(0.3, fighter.MotorScale);
-            OutfitGuard covered = ProtectionAt(target.Body.Gear, key);
+            GuardOver covered = Arms.ProtectionAt(world.Tables, target.Body.Gear, key);
             // A bite torn out (`slash`, m): the canines go in to their depth and are dragged through him as the head is wrenched back.
             double motor = Js.Max(0.3, fighter.MotorScale);
             // (Teeth through armour only past its puncture: weapons.js pointThrough.)
@@ -316,7 +316,7 @@ namespace Hacs.Sim.Physics
         /// <summary>grappling.js:190 startPin: kneel over the man down and take hold, if there is room for another pair of hands.</summary>
         public static bool StartPin(World world, Fighter fighter)
         {
-            Fighter target = OpponentFor(world, fighter);
+            Fighter target = Arms.OpponentFor(world, fighter);
             if (target == null)
             {
                 for (int i = 0; i < world.Fighters.Count; i++)
@@ -447,7 +447,7 @@ namespace Hacs.Sim.Physics
                 fighter.Rush = null;
                 fighter.Clinch = null;
                 fighter.HeldAnnounced = false;
-                DropWeapon(world, fighter, "dropped");
+                Arms.DropWeapon(world, fighter, "dropped");
                 world.Events.Add(new SimEvent
                 {
                     Time = world.Time, Kind = "pinned", Fighter = fighter.Id, Attacker = holders[0].Id,
