@@ -2,7 +2,7 @@
 // (Sim/Tests/Frames) lists every record and finds each one either byte-equal or stopped here with its source site.
 using Hacs.Sim.Engine;
 
-namespace Hacs.Game
+namespace Hacs.Game.Frames
 {
     /// <summary>A horse's keys the recorder reads that the census never holds (D19): read as the source's absent value.</summary>
     public static class MountCensusGap
@@ -71,17 +71,11 @@ namespace Hacs.Game
         {
             switch (kind)
             {
-                case "ARENA": return "unity/Tools~/hrpl.mjs:164 arenaOf, :483-506 writeHeader";
-                case "WEAPONS": return "unity/Tools~/hrpl.mjs:237 weaponIndex's entries, :278 writeWeaponEntry";
-                case "SHIELDS": return "unity/Tools~/hrpl.mjs:249 shieldIndex's entries, :285 writeShieldEntry";
-                case "FIGHTER": return "unity/Tools~/hrpl.mjs:207 fighterInfo (outfits.js outfitOf's look, skintones.js lookSkinHex)";
-                case "BODY": return "unity/Tools~/bodyrecord.mjs bodyRecord, crowdTemplates (skinrules.js rulesTraits)";
-                case "BASE": return "unity/Tools~/bodyrecord.mjs baseRecord (loftbody.js buildLoftBody's base parts, basebody.js)";
-                case "OUTFIT": return "unity/Tools~/dressrecord.mjs dressRecord, encodeDress";
+                // (BASE and CROWD are ported in part: a crowd man's BASE, and every man's colouring, are made; the base records are not)
+                case "BASE": return "unity/Tools~/bodyrecord.mjs baseRecord, a man drawn in full's (loftbody.js buildLoftBody's base parts, basebody.js)";
                 case "FACE": return "unity/Tools~/facerecord.mjs faceRecords, writeFace";
-                case "CROWD": return "unity/Tools~/bodyrecord.mjs crowdColourings, writeCrowd";
+                case "CROWD": return "unity/Tools~/bodyrecord.mjs baseRecord(crowd), the first man of a crowd colouring's (loftbody.js buildLoftBody's base parts)";
                 case "ARMS": return "unity/Tools~/hrpl.mjs:334 armsChannels (weaponview.js updateArms, rig.js boneFrames, coherentFrames)";
-                case "EXPR": return "unity/Tools~/exprrecord.mjs exprFrame (faceexpr.js stepExpression, face.js update's rig targets)";
                 default: return null;
             }
         }

@@ -3,19 +3,26 @@
 // Core/Game/Frames). Presentation code reads these interfaces, never `Fighter`, `World` or `Horse`. This file is the contract alone: interfaces and
 // plain types naming no engine type but `SimEvent` (K2's), so K1 moves it into the contract's own module (Core/Contract, Hacs.Sim.Contract: the
 // map's D1) unchanged. RACE's implementations are Engine/Views.cs; the producer stays in Hacs.Game (it carries HACS's viewer format, its drama
-// and its hit-feel constants, which the contract must not know).
+// and its hit-feel constants, which the contract must not know). Tests/ContractArchitectureTests.cs holds both lines.
 //
-// RACE's optional facts (9.2: bleeding, wounds, a broken bone, lost limbs, pain and shock) are members that may be absent: a nullable number,
-// a null list. A second core gives what it has and null for the rest.
+// The rules a member keeps (the engine director's review 1, F2 and F3):
+// - one view per sub-object (the arena, the rig, what is worn), never its fields flattened onto IFighterView;
+// - a look is the content's own record (a TableRecord: Foundation's records, section 1's map), read by the game by its keys, never a look field
+//   named one by one here;
+// - never the engine's state itself: a list of numbers is handed out read-only (IReadOnlyList), and a view is compared by its id, never as an object;
+// - RACE's optional facts (9.2: bleeding, wounds, a broken bone, lost limbs, pain and shock) are members that may be absent: a nullable number,
+//   a null list. A second core gives what it has and null for the rest.
 using System.Collections.Generic;
 
 namespace Hacs.Sim.Engine
 {
-    /// <summary>A fight as presentation sees it: its men, its mounts, its clock and its event stream.</summary>
+    /// <summary>A fight as presentation sees it: its arena, its men, its mounts, its clock and its event stream.</summary>
     public interface IBoutView
     {
         /// <summary>The bout's clock (s): world.time.</summary>
         double Time { get; }
+        /// <summary>The floor the bout is fought on (world.arena, world.place).</summary>
+        IArenaView Arena { get; }
         /// <summary>The men, in the fight's order (an index is a man's id where the source makes it so).</summary>
         IReadOnlyList<IFighterView> Men { get; }
         /// <summary>The mounts, in the fight's order.</summary>
@@ -24,6 +31,19 @@ namespace Hacs.Sim.Engine
         IReadOnlyList<SimEvent> Events { get; }
         /// <summary>Where a man's shield is now, as the engine strikes it (physics.js shieldDisc); null if he has none.</summary>
         ShieldFace ShieldFaceOf(IFighterView man);
+        /// <summary>What a man wears, as the engine dresses him from his inputs (outfits.js outfitOf and its kin).</summary>
+        IWornView WornBy(IFighterView man);
+        /// <summary>What his face shows of what is happening to him: the facts it reads (his blood up, fear, a charge, blows and harm, his breath).</summary>
+        IMoodView MoodOf(IFighterView man);
+    }
+
+    /// <summary>The floor: its half extents (m), whether it is a roped ring, and the place's key (world.place; null for none).</summary>
+    public interface IArenaView
+    {
+        double HalfX { get; }
+        double HalfZ { get; }
+        bool Ring { get; }
+        string Place { get; }
     }
 
     /// <summary>A fighter's visible state (9.2: side and identity, the rig's joints, what is held and worn, state, what he is doing, stamina).</summary>
@@ -35,16 +55,20 @@ namespace Hacs.Sim.Engine
         string Side { get; }
         /// <summary>'up', 'rising', 'down' or 'out' (fighter.state).</summary>
         string Condition { get; }
-        /// <summary>The rig's 15 joints (body.js P's order), x y z each, in metres: fighter.x, live (not a copy).</summary>
-        double[] Joints { get; }
+        /// <summary>The rig's 15 joints (body.js P's order), x y z each, in metres (fighter.x), read-only.</summary>
+        IReadOnlyList<double> Joints { get; }
+        /// <summary>The radius (m) of each joint's particle (fighter.radius, P's order), read-only.</summary>
+        IReadOnlyList<double> Radii { get; }
+        /// <summary>His body as it was built (body.js buildBody): the rig's proportions and the inputs it was built from.</summary>
+        IRigView Rig { get; }
         /// <summary>The weapon of his main hand, or null (fighter.weapon).</summary>
         IHeldView MainHeld { get; }
         /// <summary>The weapon of his off hand, or null (fighter.offWeapon).</summary>
         IHeldView OffHeld { get; }
         /// <summary>The shield on his arm, or null (fighter.shield).</summary>
         IShieldView ShieldWorn { get; }
-        /// <summary>The mount he sits on now, or null (fighter.mount).</summary>
-        IMountView Riding { get; }
+        /// <summary>The id of the mount he sits on now, or null (fighter.mount.id).</summary>
+        int? RidingId { get; }
         /// <summary>The move he is making, or null (fighter.punch.type: moves.js MOVES' key).</summary>
         string Move { get; }
         /// <summary>How far into the move (s), or null with none (fighter.punch.t).</summary>
@@ -61,6 +85,94 @@ namespace Hacs.Sim.Engine
         IEnumerable<string> BrokenBones { get; }
     }
 
+    /// <summary>A body as built (body.js buildBody; ENGINE-ARCHITECTURE.md 9.1's Rig): its proportions, and the inputs it was built from.</summary>
+    public interface IRigView
+    {
+        /// <summary>The inputs the body was built from (body.inputs: the content's own record, whole, its keys in the order they were made).</summary>
+        TableRecord Inputs { get; }
+        /// <summary>Height (m, body.heightM), stature (m, body.statureM), muscle (kg, body.muscleKg), body mass (kg, body.bodyMassKg).</summary>
+        double HeightM { get; }
+        double StatureM { get; }
+        double MuscleKg { get; }
+        double BodyMassKg { get; }
+        /// <summary>How thick the neck is for the body (body.neckIndex) and the body mass index (body.composition.bmi).</summary>
+        double NeckIndex { get; }
+        double Bmi { get; }
+        /// <summary>A length of the rig (m) by body.lengths' key ('trunk', 'headRadius', 'wristToFist' ...).</summary>
+        double Length(string name);
+        /// <summary>A segment by body.segments' key ('trunk', 'lUpperArm' ...), or null.</summary>
+        IRigSegmentView Segment(string name);
+    }
+
+    /// <summary>A segment of the rig: its radii (m) to the muscle and to the skin, and its tissue's shares (segment.tissue).</summary>
+    public interface IRigSegmentView
+    {
+        double MuscleRadius { get; }
+        double SkinRadius { get; }
+        double Muscle { get; }
+        double Fat { get; }
+    }
+
+    /// <summary>What a man wears, as the engine dresses him (outfits.js outfitOf(inputs) and its kin): keys and the content's own records.</summary>
+    public interface IWornView
+    {
+        /// <summary>The look he is drawn in (outfitOf(inputs).look: the design with its helmet, arms, finish and paint), the content's own record; or null.</summary>
+        TableRecord Look { get; }
+        /// <summary>His fists are gloved (outfits.js glovedFists).</summary>
+        bool Gloved { get; }
+        /// <summary>His faction's key (outfits.js factionOf).</summary>
+        string Faction { get; }
+        /// <summary>The weapon at his belt, or null (loadout.js resolveArms(inputs).second).</summary>
+        string Second { get; }
+    }
+
+    /// <summary>
+    /// What a man's face shows of what is happening to him (faceexpr.js situationTargets and chargeShare; exprrecord.mjs rigTargets, face.js
+    /// update's targets), each a fact of the fight. A view of its own (F2: one view per sub-object), got from the bout (IBoutView.MoodOf).
+    /// </summary>
+    public interface IMoodView
+    {
+        /// <summary>His blood up, 0..1 (fighter.adrenaline; null: not set).</summary>
+        double? Adrenaline { get; }
+        /// <summary>His fear (ai.js fighter.fear; null: not set).</summary>
+        double? Fear { get; }
+        /// <summary>He has broken (fighter.panicked).</summary>
+        bool Panicked { get; }
+        /// <summary>He is crawling (fighter.crawling).</summary>
+        bool Crawling { get; }
+        /// <summary>He is rushing (fighter.rush: a rush under way).</summary>
+        bool Rushing { get; }
+        /// <summary>The time his AI's charge runs until (fighter.aiCharge.until; null: no charge).</summary>
+        double? ChargeUntil { get; }
+        /// <summary>How far his nearest foe is, m (fighter.nearestFoe; null: not known).</summary>
+        double? NearestFoe { get; }
+        /// <summary>His particles' velocities, three a particle in P's order (fighter.v), read-only.</summary>
+        IReadOnlyList<double> Velocities { get; }
+        /// <summary>The time his rage runs until (fighter.rage.until; null: no rage).</summary>
+        double? RageUntil { get; }
+        /// <summary>What is left at `time` of the shock of a limb lost (maiming.js maimFear).</summary>
+        double MaimFear(double time);
+        /// <summary>When each particle was last hit, s (fighter.hitAt, P's order), read-only.</summary>
+        IReadOnlyList<double> HitAt { get; }
+        /// <summary>His body's harm, 0..1 (physics.js bodyHarm: ai.js hurtShare's).</summary>
+        double BodyHarm { get; }
+        /// <summary>His knockdowns.</summary>
+        double Knockdowns { get; }
+        /// <summary>A scream in flight (fighter.screaming): when it began and when it ends, s; null: none.</summary>
+        double? ScreamAt { get; }
+        double? ScreamUntil { get; }
+        /// <summary>His stun, s (fighter.stun).</summary>
+        double Stun { get; }
+        /// <summary>He is punching (fighter.punch: a punch under way).</summary>
+        bool Punching { get; }
+        /// <summary>His concussion as a share of what he can take (fighter.concussion / physics.js concussionCapacity).</summary>
+        double ConcussionShare { get; }
+        /// <summary>His head's damage (fighter.damage.head; null: none recorded).</summary>
+        double? HeadDamage { get; }
+        /// <summary>How much quicker his breath is for his overdraft (WORLD.overdraft.breath.quicken x overdraft.js overdraftDepth(stamina)).</summary>
+        double BreathQuicken { get; }
+    }
+
     /// <summary>A weapon in a hand (fighter.weapon, fighter.offWeapon).</summary>
     public interface IHeldView
     {
@@ -72,10 +184,10 @@ namespace Hacs.Sim.Engine
         bool InHand { get; }
         /// <summary>'l' or 'r': the hand that holds it (weapon.main).</summary>
         string Hand { get; }
-        /// <summary>The unit vector along it, hand to tip, or null before it is first posed (weapon.dir).</summary>
-        double[] Along { get; }
-        /// <summary>The physics' tip (a flexing staff bends), or null (weapon.tip).</summary>
-        double[] Tip { get; }
+        /// <summary>The unit vector along it, hand to tip, or null before it is first posed (weapon.dir), read-only.</summary>
+        IReadOnlyList<double> Along { get; }
+        /// <summary>The physics' tip (a flexing staff bends), or null (weapon.tip), read-only.</summary>
+        IReadOnlyList<double> Tip { get; }
         /// <summary>Hand to tip (m), or null (weapon.spec.length).</summary>
         double? Length { get; }
         /// <summary>Its handle behind the hand (m), or null (weapon.spec.handle).</summary>
@@ -107,11 +219,28 @@ namespace Hacs.Sim.Engine
         public double Radius;
     }
 
+    /// <summary>A mount's pose now (horserecord.mjs horsePose reads it): at (x, z), yaw, speed, stride, roll, fall, bank, bob, pitch, rock, sunk.</summary>
+    public struct MountPose
+    {
+        public double AtX;
+        public double AtZ;
+        public double Yaw;
+        public double Speed;
+        public double Stride;
+        public double Roll;
+        public double Fall;
+        public double? Bank;
+        public double Bob;
+        public double Pitch;
+        public double Rock;
+        public double? Sunk;
+    }
+
     /// <summary>A mount (world.horses[]): its body as the physics poses it, and the pose a view draws it from.</summary>
     public interface IMountView
     {
         /// <summary>Its id (horse.id), breed key, barding key ('' or null none) and coat (horse.coat, as the JS holds it).</summary>
-        double MountId { get; }
+        int MountId { get; }
         string Breed { get; }
         string Barding { get; }
         string Coat { get; }
@@ -119,6 +248,8 @@ namespace Hacs.Sim.Engine
         bool Robot { get; }
         /// <summary>Its gallop (m/s), or null (horse.paces.gallop).</summary>
         double? Gallop { get; }
+        /// <summary>Its height at the withers (m, horse.withers): its shape's parts are in withers.</summary>
+        double Withers { get; }
         /// <summary>The side its cloth is dyed for, or null (horse.corner).</summary>
         string ClothSide { get; }
         /// <summary>A plate bard's finish (horse.finish): whether it has one, its style, and its parts' finishes ('steel', 'lace', 'cloth', 'gold'; null none).</summary>
@@ -126,28 +257,19 @@ namespace Hacs.Sim.Engine
         string FinishStyle { get; }
         string FinishOf(string part);
         /// <summary>Its rider's id, or null (horse.rider).</summary>
-        double? RiderId { get; }
+        int? RiderId { get; }
         /// <summary>'up', 'down' or 'dead' (horse.state).</summary>
         string Condition { get; }
-        /// <summary>Its body's capsules (horse.capsules: the first `BodyParts` are its body), each end a and b.</summary>
+        /// <summary>Its body's capsules (horse.capsules: the first `BodyParts` are its body), each end a and b, read-only; each part's radius in withers (shape.parts[].radius).</summary>
         int BodyParts { get; }
-        double[] CapsuleEnd(int capsule, bool b);
-        /// <summary>Its legs (horse.shape.legs' order): the leg's key, and its root, knee and hoof (joint 0, 1, 2).</summary>
+        IReadOnlyList<double> CapsuleEnd(int capsule, bool b);
+        double PartRadius(int part);
+        /// <summary>Its legs (horse.shape.legs' order): the leg's key, and its root, knee and hoof (joint 0, 1, 2), read-only.</summary>
         int LegCount { get; }
         string LegKey(int leg);
-        double[] LegJoint(int leg, int joint);
-        /// <summary>The pose's numbers (horserecord.mjs horsePose reads them): at (x, z), yaw, speed, stride, roll, fall, bank, bob, pitch, rock, sunk.</summary>
-        double[] At { get; }
-        double Yaw { get; }
-        double Speed { get; }
-        double Stride { get; }
-        double Roll { get; }
-        double Fall { get; }
-        double? Bank { get; }
-        double Bob { get; }
-        double Pitch { get; }
-        double Rock { get; }
-        double? Sunk { get; }
+        IReadOnlyList<double> LegJoint(int leg, int joint);
+        /// <summary>The pose's numbers now.</summary>
+        MountPose Pose { get; }
         /// <summary>Lame (horse.lame), dead (horse.dead), and the harm on each leg by its key (horse.wounds).</summary>
         bool Lame { get; }
         bool Dead { get; }

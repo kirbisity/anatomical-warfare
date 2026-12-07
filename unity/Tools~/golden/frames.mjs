@@ -29,6 +29,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..', '..');
 const SELF = fileURLToPath(import.meta.url);
 const OUT = join(ROOT, 'unity', 'Assets', 'Hacs', 'Sim', 'Tests', 'Probes~', 'b2-frames');
+// (the data format's version, which the C# reader (Foundation's Data.Parse) holds at 1 for every data file: not the harness's own edition)
 export const FRAMES_VERSION = 1;
 const argument = (name) => {
   const at = process.argv.indexOf(name);
@@ -67,11 +68,15 @@ const b64 = (bytes) => Buffer.from(bytes).toString('base64');
 
 // ---- One fight, in this process -------------------------------------------------------------------------------------------------------
 
-/** The frames recorded of a fight of `frames` frames whose kept events first show at `firsts`: the start, spread, each kind's first (some). */
-export function chooseFrames(frames, firsts, battle) {
+/**
+ * The frames recorded of a fight of `frames` frames whose kept events first show at `firsts`: the start, spread, each kind's first (some),
+ * and every frame whose writing grew the weapon or shield table (`tableFirsts`), so the header's WEAPONS and SHIELDS blocks are made by the
+ * C# from the weapons and shields themselves, each where it was first seen (part 2).
+ */
+export function chooseFrames(frames, firsts, battle, tableFirsts = []) {
   const spread = battle ? [0, 1, Math.floor(frames / 2), frames - 1] : [0, 1, 2, Math.floor(frames / 4), Math.floor(frames / 2), Math.floor((3 * frames) / 4), frames - 1];
   const extra = firsts.filter((frame) => !spread.includes(frame)).slice(0, battle ? 2 : 6);
-  return [...new Set([...spread, ...extra])].filter((frame) => frame >= 0 && frame < frames).sort((a, b) => a - b);
+  return [...new Set([...spread, ...extra, ...tableFirsts])].filter((frame) => frame >= 0 && frame < frames).sort((a, b) => a - b);
 }
 
 async function runOne(fight, outDir, scout) {
@@ -167,6 +172,7 @@ async function runOne(fight, outDir, scout) {
   };
 
   const firsts = [];
+  const tableFirsts = [];
   const seenKinds = new Set();
   const chosen = scout ? new Set() : new Set(JSON.parse(argument('--frames') ?? '[]'));
   const fightDir = outDir ? join(outDir, fight) : null;
@@ -198,7 +204,9 @@ async function runOne(fight, outDir, scout) {
     } : null;
     const from = encoder.collect(frame);
     const out = new Writer(1 << 14);
+    const tablesBefore = encoder.weapons.length + encoder.shields.length;
     encoder.writeFrame(frame, out);
+    if (encoder.weapons.length + encoder.shields.length > tablesBefore) tableFirsts.push(frame);
     const bytes = out.done().slice();
     const decoded = decode(bytes, frame);
     const fresh = world.events.slice(eventsSeen);
@@ -230,7 +238,7 @@ async function runOne(fight, outDir, scout) {
     previous = decoded.now;
     keepTables();
   }
-  if (scout) return { fight, frames, firsts, battle: world.fighters.length > 8 };
+  if (scout) return { fight, frames, firsts, tableFirsts, battle: world.fighters.length > 8 };
 
   // The header as the recorder writes it after the last frame (the tables as they stand), and each fighter's blocks found in it.
   const header = new Writer(1 << 16);
@@ -262,11 +270,39 @@ async function runOne(fight, outDir, scout) {
   });
   if (!Buffer.from(mine.done()).equals(Buffer.from(headerBytes))) throw new Error(`frames: ${fight}: the header cut into records is not the encoder's header`);
 
+  // (part 2: the page's constants the header's records read, which the C# producer holds typed: bodyrecord.mjs's LOFT and ARMOR_KINDS parts,
+  // sculpt.js SCULPT's traits, crowdview.js CROWD_VIEW's steps, skintones.js SKIN_TONES)
+  const R = S.bodyRecord;
+  const { SCULPT } = S.baseSource;
+  const { CROWD_VIEW } = await import('../../../src/crowdview.js');
+  const { SKIN_TONES } = await import('../../../src/skintones.js');
+  const armour = {};
+  for (const [kind, kit] of Object.entries(R.ARMOR_KINDS)) if (kit.cinch || kit.rigidBreastplate) armour[kind] = { cinch: Boolean(kit.cinch), rigidBreastplate: kit.rigidBreastplate ?? null };
+  const sculpt = {};
+  for (const name of ['boneFatBelow', 'boneFatSpan', 'leanFatFrom', 'leanFatSpan', 'bulkFromMuscle', 'bulkFromTraining', 'smiThin', 'smiHuge', 'womanBulk']) sculpt[name] = SCULPT[name];
+  // (the hair tables the crowd's keys read: hairmass.js HAIR_SHAPES' length, scalp and stubble, HAIR_ALIASES; haircustoms.js HAIR_CUSTOMS,
+  // KIT_HAIR, FACTION_HAIR)
+  const { HAIR_SHAPES, HAIR_ALIASES } = await import('../../../src/hairmass.js');
+  const { HAIR_CUSTOMS, KIT_HAIR, FACTION_HAIR } = await import('../../../src/haircustoms.js');
+  const shapes = {};
+  for (const [style, shape] of Object.entries(HAIR_SHAPES)) shapes[style] = { length: shape.length ?? null, scalp: shape.scalp ?? null, stubble: shape.stubble ?? null };
+  const hair = { shapes, aliases: HAIR_ALIASES, customs: HAIR_CUSTOMS, kit: KIT_HAIR, faction: FACTION_HAIR };
+  // (the face's, which EXPR reads: faceexpr.js FACE_EXPRESSION and EXPRESSION_CHANNELS, exprrecord.mjs FACE, ai.js AI.panic.perKnockdown:
+  // hurtShare's)
+  const { AI } = await import('../../../src/ai.js');
+  const { FACE } = await import('../exprrecord.mjs');
+  const face = { expression: S.expr.FACE_EXPRESSION, channels: S.expr.EXPRESSION_CHANNELS, rig: FACE, perKnockdown: AI.panic.perKnockdown };
   const result = {
     version: FRAMES_VERSION, fight, stride: 1, frames, fighters: world.fighters.length, men: exprMen, mounts, layout,
+    // (part 2: what the encoder is given beside the world: createEncoder's spec)
+    spec: { title: spec.title, key: fight, place: spec.place ?? null },
     header: { bytes: b64(headerBytes), tablesAt, blocks, weapons: weaponKeys, shields: shieldKeys },
     // (the page's constants the producer keeps, so a change in the source shows here: impactrecord.mjs steelOnSteel's parts)
-    constants: { steel: HITFEEL.sparks.steel, impulse: HITFEEL.impulse, energy: HITFEEL.energy },
+    constants: {
+      steel: HITFEEL.sparks.steel, impulse: HITFEEL.impulse, energy: HITFEEL.energy,
+      plateBreastplate: R.LOFT.plateBreastplate, ribFrom: R.LOFT.ribBand.from, armour, sculpt,
+      crowd: { heightStep: CROWD_VIEW.heightStep, bmiStep: CROWD_VIEW.bmiStep }, skinTones: SKIN_TONES, hair, face,
+    },
     chosen: [...kept.values()],
   };
   writeFileSync(join(fightDir, 'frames.json.gz'), gzipSync(Buffer.from(`${JSON.stringify(result)}\n`, 'utf8'), { level: 9 }));
@@ -282,7 +318,7 @@ function recordAll(outDir, only) {
   const list = [];
   for (const fight of only) {
     const scout = JSON.parse(node(['--one', fight, '--scout']));
-    const frames = chooseFrames(scout.frames, scout.firsts, scout.battle);
+    const frames = chooseFrames(scout.frames, scout.firsts, scout.battle, scout.tableFirsts);
     const done = JSON.parse(node(['--one', fight, '--out', outDir, '--frames', JSON.stringify(frames)]));
     list.push({ fight, frames: done.frames, chosen: done.chosen });
     console.error(`frames: ${fight}: ${done.frames} frames, recorded ${done.chosen.join(',')}`);

@@ -5,7 +5,7 @@ using System;
 using System.Text;
 using Hacs.Sim.Foundation;
 
-namespace Hacs.Game
+namespace Hacs.Game.Frames
 {
     /// <summary>hrpl.mjs Writer: u8 i8 u16 i16 u32 i32 f32 f64, bytes, latin1 and str (u8 length, UTF-8 cut at 255 bytes).</summary>
     public sealed class HrplWriter
