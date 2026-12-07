@@ -1,6 +1,6 @@
 // Slice C7.1 part 3: where a blow goes and with what (src/physics.js BLOCKING :111, alongPart :1124, fistsOf :2288, opponentFor :2828, aimPoint
-// :2856). nearestOpponent (:2835) is A2's (unity-port/a2-weapon-intent): a placeholder below until it lands. inFight (:3982) and hostile (:3991)
-// are C7.3b's one-line readers: verbatim copies here, to be replaced by the owner's on the join (as SolverPending copied bladeFor).
+// :2856). nearestOpponent (:2835) is A2's (RiderReach.cs); inFight (:3982) and hostile (:3991) are C7.3b's (IntentFns, Intent.Poses.cs): each
+// called where it is (A8b-0).
 using System.Collections.Generic;
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
@@ -73,19 +73,9 @@ namespace Hacs.Sim.Physics
                 if (at >= 0 && at < world.Fighters.Count && at == System.Math.Floor(at)) focus = world.Fighters[(int)at];
             }
             // (The player locked on a man who is no enemy, a civilian or an ally: `focusAny`, control.js.)
-            if (focus != null && (Hostile(focus, fighter) || fighter.FocusAny == true) && InFight(focus)) return focus;
-            return NearestOpponent(world, fighter);
+            if (focus != null && (IntentFns.Hostile(focus, fighter) || fighter.FocusAny == true) && IntentFns.InFight(focus)) return focus;
+            return RiderReach.NearestOpponent(world, fighter);
         }
-
-        /// <summary>physics.js:3982 inFight(fighter) (C7.3b's; a verbatim copy): not out, fled, dormant, floored, nor crawling away.</summary>
-        private static bool InFight(Fighter fighter) =>
-            fighter.State != "out" && fighter.Fled != true && fighter.Dormant != true && fighter.Floored != true && !(fighter.Crawling == true && fighter.Walking != true && fighter.CrawlChosen != true);
-
-        /// <summary>physics.js:3991 hostile(first, second) (C7.3b's; a verbatim copy): of different corners, neither the neutral one ('grey').</summary>
-        private static bool Hostile(Fighter first, Fighter second) => first.Corner != second.Corner && first.Corner != "grey" && second.Corner != "grey";
-
-        /// <summary>physics.js:2835 nearestOpponent(world, fighter) (A2).</summary>
-        private static Fighter NearestOpponent(World world, Fighter fighter) => throw new NotPortedException("physics.js:2835 nearestOpponent (A2)");
 
         /// <summary>
         /// aimPoint(target, zone, spec = null) (physics.js:2856): where on the target a strike aims: his head, his horse's chest, his blade's

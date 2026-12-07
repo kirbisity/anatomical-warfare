@@ -63,7 +63,7 @@ namespace Hacs.Sim.Physics
             if (CrowdGridFns.CrowdNearest(world, at[0], at[2], other =>
                 {
                     var man = (Fighter)other;
-                    return A2Pending.Hostile(man, fighter) && A2Pending.InFight(man) ? V3.Length(V3.Sub(Point(man.X, P.Pelvis), at)) : double.PositiveInfinity;
+                    return IntentFns.Hostile(man, fighter) && IntentFns.InFight(man) ? V3.Length(V3.Sub(Point(man.X, P.Pelvis), at)) : double.PositiveInfinity;
                 }, out ICrowdFighter gridded))
             {
                 return (Fighter)gridded;
@@ -73,7 +73,7 @@ namespace Hacs.Sim.Physics
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter other = world.Fighters[i];
-                if (!A2Pending.Hostile(other, fighter) || !A2Pending.InFight(other)) continue;
+                if (!IntentFns.Hostile(other, fighter) || !IntentFns.InFight(other)) continue;
                 double distance = V3.Length(V3.Sub(Point(other.X, P.Pelvis), Point(fighter.X, P.Pelvis)));
                 if (distance < bestDistance)
                 {
@@ -91,7 +91,7 @@ namespace Hacs.Sim.Physics
             Fighter target = FighterAt(world, punch.Target);
             Weapon weapon = fighter.Weapon;
             if (target == null || weapon == null || !weapon.Held) return double.PositiveInfinity;
-            return V3.Dot(V3.Sub(A2Pending.AimPoint(target, punch.Zone), weapon.Tip), weapon.Dir) - target.Body.Segments["trunk"].SkinRadius;
+            return V3.Dot(V3.Sub(Arms.AimPoint(world.Tables, world.Memo, target, punch.Zone), weapon.Tip), weapon.Dir) - target.Body.Segments["trunk"].SkinRadius;
         }
 
         /// <summary>couchedNear(world, fighter, punch) (physics.js:2911): a couched point near enough its man to drive it home (true with no man

@@ -18,13 +18,44 @@ namespace Hacs.Sim.Tests
     /// Probes~/c7-1-arms, written by unity/Tools~/golden/arms.mjs through hash-checked load hooks): each call's state loaded from the probe record
     /// taken as the source's call was entered, the call made on it with the same arguments, and the result (a reader's), the generator's state
     /// and the whole probe record after (sha256 of the save: the touched objects, key order and all) the source's, bit for bit. A call whose path
-    /// reaches another slice's placeholder (A2's hand changes, nearestOpponent) or a census gap is Inconclusive, naming it.
+    /// reaches another slice's placeholder or a census gap is Inconclusive only where Unchecked lists it, at that placeholder; a call whose save
+    /// misses the source's record after it, only where Differing lists it, with its first difference.
     /// </summary>
     public class ArmsGoldenTests
     {
         private static readonly Tables T = Tables.Load(name => SimFiles.Read("Data", name));
 
         private static DataNode Golden => Data.Parse(SimFiles.Read("Tests", "Golden", "arms.json"), "arms.json")["tables"];
+
+        /// <summary>
+        /// The calls allowed to end Inconclusive (REVIEW-3 G2, REVIEW-2 F2), by (function, fight, n) as each case is named, with the placeholder
+        /// each stops at (its NotPortedException's message, whole; the slice that owns it is in the message). A call stopping at a placeholder no
+        /// entry names fails; a listed call stopping at another fails; a listed call that reaches no placeholder now fails until its entry is
+        /// taken out. A listed call ends Inconclusive, never Passed.
+        /// </summary>
+        private static readonly Dictionary<string, string> Unchecked = new Dictionary<string, string>
+        {
+            // (None since A8b-0 swapped A2's ports in: its 18 were A2's releaseWeapon 13, quatFromBasis 2, nearestOpponent 2, styleForWeapon 1.)
+        };
+
+        /// <summary>
+        /// The calls that reach no placeholder but whose save is not the source's record after the call, where the difference is not in the
+        /// call's own swap (REVIEW-3 G1: left for W1), by name, with the first difference from the JS's record after the call (the save by
+        /// HACS_ARMS_DUMP set beside the record golden/arms.mjs's pass 2 makes; A8b-0's handoff). A listed call ends Inconclusive only while its
+        /// result and generator are the source's and its save still misses the record's hash; exact now, it fails until its entry is taken out.
+        /// </summary>
+        private static readonly Dictionary<string, string> Differing = new Dictionary<string, string>
+        {
+            // (releaseWeapon's debris, Hands.cs:189 (A2's port): `colour: weapon.colour, wear: weapon.wear` hold undefined there; Debris has no key
+            // log (JsKeyLog.cs:117-130), so the codec writes it in a census order without them.)
+            ["afoot ride-knight #0"] = "world.debris[1].colour: the JS's holds undefined after make (and wear after it), the save has neither",
+            ["dropWeapon mirror-steppeShield #0"] = "world.debris[0].colour: the JS's holds undefined after make (and wear after it), the save has neither",
+            ["dropWeapon riders-knight-saladin #1"] = "world.debris[2].colour: the JS's holds undefined after make (and wear after it), the save has neither",
+            ["shakenLoose riders-knight-saladin #0"] = "world.debris[2].colour: the JS's holds undefined after make (and wear after it), the save has neither",
+        };
+
+        /// <summary>A call's name in Unchecked, in Differing and in its case's: "fn fight #n".</summary>
+        private static string Key(DataNode call) => call["fn"].Text() + " " + call["fight"].Text() + " #" + call["n"].Int();
 
         private static readonly Regex F64 = new Regex("^\\S+ [0-9a-f]{16}$");
 
@@ -52,7 +83,20 @@ namespace Hacs.Sim.Tests
         {
             IReadOnlyList<DataNode> calls = Golden["calls"].Items;
             for (int i = 0; i < calls.Count; i++)
-                yield return new TestCaseData(i).SetName("ArmsGolden " + calls[i]["fn"].Text() + " " + calls[i]["fight"].Text() + " #" + calls[i]["n"].Int());
+                yield return new TestCaseData(i).SetName("ArmsGolden " + Key(calls[i]));
+        }
+
+        [Test]
+        public void EachListedEntryNamesACallOfTheGolden()
+        {
+            var keys = new HashSet<string>();
+            foreach (DataNode call in Golden["calls"].Items) keys.Add(Key(call));
+            foreach (string key in Unchecked.Keys) Assert.That(keys.Contains(key), Is.True, "Unchecked names no call of arms.json: " + key);
+            foreach (string key in Differing.Keys)
+            {
+                Assert.That(keys.Contains(key), Is.True, "Differing names no call of arms.json: " + key);
+                Assert.That(Unchecked.ContainsKey(key), Is.False, key + ": in both Unchecked and Differing");
+            }
         }
 
         [Test]
@@ -79,6 +123,8 @@ namespace Hacs.Sim.Tests
             World world = codec.LoadProbe(SnapshotDoc.Parse(text));
             Assert.That(world.Rng.State, Is.EqualTo((uint)call["rng"][0].Number()), "the generator as the call was entered");
             IReadOnlyList<DataNode> a = call["args"].Items;
+            string key = Key(call);
+            Unchecked.TryGetValue(key, out string listed);
             object result;
             Made.Clear();
             try
@@ -87,9 +133,13 @@ namespace Hacs.Sim.Tests
             }
             catch (NotPortedException e)
             {
-                Assert.Inconclusive("blocked by a placeholder: " + e.Message);
+                Assert.That(listed, Is.Not.Null, key + ": stops at a placeholder no entry of Unchecked names: " + e.Message);
+                Assert.That(e.Message, Is.EqualTo(listed), key + ": stops at another placeholder than its entry in Unchecked names");
+                Assert.Inconclusive("listed in Unchecked: blocked by a placeholder: " + e.Message);
                 return;
             }
+            Assert.That(listed, Is.Null, key + ": listed in Unchecked as stopping at \"" + listed + "\", but it reaches no placeholder now: take its entry out");
+            Differing.TryGetValue(key, out string differs);
             var differences = new List<string>();
             if (!IsUndefined(call["result"])) Match(call["result"], Encode(world, result), "result", differences);
             Assert.That(differences, Is.Empty, fn + ": the result is not the source's");
@@ -99,9 +149,22 @@ namespace Hacs.Sim.Tests
             string want = after == "same" ? Sha256(text) : after;
             if (Sha256(saved) != want)
             {
+                // (HACS_ARMS_DUMP: the save, to set beside the JS's record after the call, as A2GoldenTests' HACS_A2_DUMP.)
+                string dump = Environment.GetEnvironmentVariable("HACS_ARMS_DUMP");
+                if (!string.IsNullOrEmpty(dump))
+                {
+                    Directory.CreateDirectory(dump);
+                    File.WriteAllText(Path.Combine(dump, call["fight"].Text() + "-" + fn + "-" + call["n"].Int() + ".after.json"), saved);
+                }
+                if (differs != null)
+                {
+                    Assert.Inconclusive("listed in Differing (W1): the save is not the source's record after the call; its first difference: " + differs);
+                    return;
+                }
                 List<SnapshotDifference> moved = new SnapshotDiff { Relative = 0 }.Compare(SnapshotDoc.Parse(text), SnapshotDoc.Parse(saved));
                 Assert.Fail(fn + ": the save is not the source's record after the call; against the record before: " + (moved.Count == 0 ? "no difference by value" : string.Join("; ", moved)));
             }
+            Assert.That(differs, Is.Null, key + ": listed in Differing (\"" + differs + "\"), but its save is the source's record after the call now: take its entry out");
         }
 
         // ---- the call ---------------------------------------------------------------------------------------------------------------------------
