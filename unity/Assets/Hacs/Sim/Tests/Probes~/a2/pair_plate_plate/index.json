@@ -1,0 +1,53 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-a2.mjs: pair:plate:plate",
+ "tables": {
+  "calls": [
+   {
+    "name": "halfGuard",
+    "sig": "high",
+    "step": 418,
+    "before": "9448bec332d0cc83d189fbe7a8c22fb24de8fb834254ec272ca1e049412dc7de",
+    "args": [
+     {
+      "p": "fighters[1]"
+     },
+     {
+      "p": "fighters[1].weapon"
+     }
+    ],
+    "result": {
+     "o": {
+      "hand": [
+       "0.070488 3fb20b8066c2acb8",
+       "1.797444 3ffcc254a3c64346",
+       "-0.140976 bfc20b8066c2acb8"
+      ],
+      "dir": [
+       "0.7218430526802792 3fe719569a03694d",
+       "-0.6917662588186009 bfe622f2fe4344ea",
+       "0.02005119590778553 3f94884cfaadb2ef"
+      ]
+     }
+    },
+    "after": "9448bec332d0cc83d189fbe7a8c22fb24de8fb834254ec272ca1e049412dc7de"
+   },
+   {
+    "name": "goToGrips",
+    "sig": "hhybrid|up|false|false",
+    "step": 3704,
+    "before": "0650ba4c801a21612270283fc84c58e6bcb0525e8149411216ecfa7fa1df48fd",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[1]"
+     }
+    ],
+    "result": true,
+    "after": "9340a8f922bf69b6b319aa73bd65d3d48ee00f40dc366278824d8a6efee9245e"
+   }
+  ]
+ }
+}

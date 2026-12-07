@@ -416,6 +416,7 @@ namespace Hacs.Sim.Tests
             "Physics/Flame.cs | torch | torch: vocabulary (carriesLight.kind). FLAME.sidearm's handgun (flame.js:115, S1 role) is generated data since GT: Physics/FlameTables.g.cs (S3)",
             "Physics/Fighters.cs | boxing | S1: role Styles.Fallback (createFighter physics.js:180)",
             "Physics/Gaps.cs | cap | vocabulary: a helmet's part",
+            "Physics/Hands.cs | dagger mix ringen | S1: roles Styles.Grappling (goToGrips physics.js:490 ringen), Styles.Fallback (changeHands :654 mix), Sidearms.Archer (sidearmKindOf :851 dagger)",
             "Physics/IntentDisplay.cs | boxing | S1: role Styles.Fallback (life.js:41 idleMotion's STYLES.boxing.idle)",
             "Physics/Mounted.Seat.cs | plate | vocabulary: a barding's kind",
             "Physics/Net.cs | tridentTwo | S1: role, the net-thrower's style after the cast (net.js:25)",

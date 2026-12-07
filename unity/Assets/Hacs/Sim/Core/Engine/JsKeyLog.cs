@@ -122,4 +122,10 @@ namespace Hacs.Sim.Engine
     public sealed partial class Weapon : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
     public sealed partial class Soft : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
     public sealed partial class GridWorksSoft : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
+
+    // An event whose literal holds a key as undefined (A2: releaseWeapon's `off: second || undefined`, physics.js:694). A C# null cannot
+    // say whether the JS event has the key, so an event made with no log is written in the census' shortest order holding its non-nullish
+    // keys (SnapshotCodec KindOrderRow), which for that `disarmed` is shedStandard's, without `off`. The porting code logs such a literal's
+    // keys (JsKeysFrom, then JsSetUndefined); every other event is made with no log and written as before.
+    public sealed partial class SimEvent : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
 }
