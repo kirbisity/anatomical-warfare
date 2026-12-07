@@ -417,13 +417,13 @@ namespace Hacs.Sim.Physics
             }
         }
 
-        // ---- keys the census (needs/c7-5e-fire-guns.md; E4a typed all but `world.view.at`) ------------------------------------------------
+        // ---- keys the census (needs/c7-5e-fire-guns.md; E4a typed them; E4c added `world.view.at`) --------------------------------------------
 
         /// <summary>`world.detailShare` (sim.js:204).</summary>
         private static double? DetailShareOf(World world) => world.DetailShare;
 
-        /// <summary>`world.view?.at` (sim.js:220, main.js:1073 cameraView): View has no `at` (the census saw eye, ahead, half), so absent.</summary>
-        private static double[] ViewAtOf(World world) => null;
+        /// <summary>`world.view?.at` (sim.js:220, main.js:1073 cameraView): View.At, a key no recorded view holds (E4c's ADDED: the page sets it).</summary>
+        private static double[] ViewAtOf(World world) => world.View?.At;
 
         /// <summary>`world.view?.eye`.</summary>
         private static double[] ViewEyeOf(World world) => world.View?.Eye;

@@ -99,9 +99,9 @@ namespace Hacs.Sim.Physics
             fighter.Defence = null;
             fighter.GuardHeld = false;
             // (Not a stagger's length: his arms keep their strength, his blade held off as it was knocked.)
-            // (event.big: SimEvent has no field for it (needs/c7-3b.md); the write throws until the census types it, D19.)
-            throw CensusGap.Write("world.events[].big", "deflect.js:96");
-            // (Then :97 event.effects.push(`broken open (${seconds.toFixed(0)} s)`): Effects.Add("broken open (" + Js.ToFixed(seconds, 0) + " s)"), once the census types big.)
+            simEvent.Big = true;
+            simEvent.JsSet("big");
+            simEvent.Effects.Add("broken open (" + Js.ToFixed(seconds, 0) + " s)");
         }
     }
 }

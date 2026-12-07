@@ -3,9 +3,9 @@
 // FlameTables.g.cs) and checked by bits against the JS in Tools~/golden/fire-guns.mjs. TORCH_FIRE, the module's scratch (:392, three zeroed
 // points torchFire fills before any read), is world.Engine.TorchFire: a shape, no numbers.
 // The fire's state is the census's FlameState, FlameBlob, FirePatch, FlameValve, ManBurning and CarriedLight (E4a typed them), each key in the
-// source literal's order ([JsKeys]); the engine types reach them through the typed accessors at the end. Two keys E4a's census still lacks
-// (`fighter.seared`, `horse.burning`: no corpus fight has a lit torch on a man or a burning horse) read as absent there, and writing one
-// throws NotPortedException. Calls into other slices' code are the placeholders at the very end, which throw, for those not ported yet (the
+// source literal's order ([JsKeys]); the engine types reach them through the typed accessors at the end. E4c's census typed the last two
+// (`fighter.seared`, a dictionary of SearedPart; `horse.burning`, a HorseBurning: A6's torch:touch and flame:dog fights), so the accessors read
+// the fields. Calls into other slices' code are the placeholders at the very end, which throw, for those not ported yet (the
 // ported ones are called directly since I1a).
 using System;
 using System.Collections.Generic;
@@ -14,25 +14,6 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
 {
-    // ---- the fire's state (the census has not seen it: see the file's head) -----------------------------------------------------------------
-
-    /// <summary>`horse.burning` (flame.js:494).</summary>
-    [Engine.JsKeys("fuel,heat,since")]
-    public sealed partial class HorseBurning
-    {
-        public double Fuel;
-        public double Heat;
-        public double Since;
-    }
-
-    /// <summary>A part a torch's flames heat (`fighter.seared[capsule key]`, flame.js:454).</summary>
-    [Engine.JsKeys("rise,areal")]
-    public sealed partial class SearedPart
-    {
-        public double Rise;
-        public double Areal;
-    }
-
     /// <summary>A torch's fire (torchFire's `out`, TORCH_FIRE's shape): the burning head's two ends along the stave, and the flames' top.</summary>
     public sealed class TorchFirePoints
     {
@@ -865,11 +846,7 @@ namespace Hacs.Sim.Physics
         /// <summary>JS truthiness of a number that may be absent.</summary>
         private static bool Truthy(double? x) => x.HasValue && x.Value != 0 && !double.IsNaN(x.Value);
 
-        // ---- the state's keys: typed accessors over the engine types (E4a typed them, but `fighter.seared` and `horse.burning`) -----------------
-        // A key no field holds reads as absent: every World, Fighter and Horse the port has was loaded (the codec throws on a key no field
-        // binds) or made by C#, which cannot write one. Writing one throws until the field exists.
-
-        private static NotPortedException CensusNeed(string what) => new NotPortedException("census: " + what + " (no field yet; needs/c7-5e-fire-guns.md)");
+        // ---- the state's keys: typed accessors over the engine types (E4a typed them; E4c `fighter.seared` and `horse.burning`) ---------------
 
         /// <summary>`world.flame` (flame.js:122).</summary>
         public static FlameState FlameOf(World world) => world.Flame;
@@ -886,10 +863,16 @@ namespace Hacs.Sim.Physics
 
         private static void SetFlameFright(Fighter fighter, double fright) => fighter.FlameFright = fright;
 
-        /// <summary>`fighter.seared` (flame.js:453): no Fighter field (E4a's census has none).</summary>
-        private static OrderedMap<string, SearedPart> SearedOf(Fighter fighter) => null;
+        /// <summary>`fighter.seared` (flame.js:453), a dictionary of SearedPart by capsule key, or absent.</summary>
+        private static OrderedMap<string, SearedPart> SearedOf(Fighter fighter) => fighter.Seared;
 
-        private static void SetSeared(Fighter fighter, OrderedMap<string, SearedPart> seared) => throw CensusNeed("fighter.seared, a dictionary of SearedPart (flame.js:453)");
+        /// <summary>`man.seared ??= {}` (flame.js:453: a new key, last), or (null) `man.seared = undefined` (:430, :459: the key kept, undefined).</summary>
+        private static void SetSeared(Fighter fighter, OrderedMap<string, SearedPart> seared)
+        {
+            fighter.Seared = seared;
+            if (seared != null) fighter.JsSet("seared");
+            else fighter.JsSetUndefined("seared");
+        }
 
         /// <summary>`fighter.heatC` (flame.js:583).</summary>
         private static double? HeatCOf(Fighter fighter) => fighter.HeatC;
@@ -907,10 +890,16 @@ namespace Hacs.Sim.Physics
 
         private static void SetSuitSpent(Fighter fighter, double spent) => fighter.SuitSpent = spent;
 
-        /// <summary>`horse.burning` (flame.js:494): no Horse field (E4a's census has none).</summary>
-        private static HorseBurning HorseBurningOf(Horse horse) => null;
+        /// <summary>`horse.burning` (flame.js:494), or absent.</summary>
+        private static HorseBurning HorseBurningOf(Horse horse) => horse.Burning;
 
-        private static void SetHorseBurning(Horse horse, HorseBurning burning) => throw CensusNeed("horse.burning, HorseBurning (flame.js:494)");
+        /// <summary>`horse.burning ??= {...}` (flame.js:494: a new key, last), or (null) `horse.burning = undefined` (:598: the key kept, undefined).</summary>
+        private static void SetHorseBurning(Horse horse, HorseBurning burning)
+        {
+            horse.Burning = burning;
+            if (burning != null) horse.JsSet("burning");
+            else horse.JsSetUndefined("burning");
+        }
 
         /// <summary>`horse.heatC` (flame.js:603).</summary>
         private static double? HorseHeatCOf(Horse horse) => horse.HeatC;

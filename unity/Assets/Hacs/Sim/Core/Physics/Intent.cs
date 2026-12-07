@@ -512,7 +512,7 @@ namespace Hacs.Sim.Physics
             if (JsValueRead.Truthy(fighter.HandsDown) || fighter.BrokenOpen > 0) HandsDownPose(world, fighter, intent);
             if (JsValueRead.Truthy(fighter.Ease) && fighter.State == FighterStates.Up && fighter.Punch == null && KneelOf(fighter) == null) EasePose(world, fighter, intent);
             // An order given: his weapon raised overhead a moment, rallying his men (command.js giveOrder).
-            if (JsValueRead.Truthy(fighter.Rally)) RallyPose(world, fighter, intent);
+            if (fighter.Rally != null) RallyPose(world, fighter, intent);
             if (fighter.Slip > 0)
             {
                 // Aimed past where the head ends up: a slip must clear head and glove (~18 cm) in ~0.1 s.

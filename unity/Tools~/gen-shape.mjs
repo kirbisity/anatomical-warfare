@@ -481,6 +481,8 @@ for (const cls of order) {
     const placed = OVERRIDES.PLACE_TYPES[fieldPath];
     let type = placed ? placed.type : like ? like.type : typeOf(slot, fieldPath, absent, flags);
     if (like) for (const t of like.any) flags.any.add(t);
+    // (E4c: a PLACE_TYPES JsValue whose objects are a census class: `any` names it, so the codec makes the class, as for a mixed place.)
+    if (placed?.any) for (const t of placed.any) flags.any.add(t);
     // A face of several owner classes (IBreed): [JsAny] lists them, so the codec makes the one that binds a row's every key.
     const face = type.replace(/^List<(.*)>$/, '$1');
     if (ownedUnions.has(face)) for (const t of ownedUnions.get(face)) flags.any.add(t);

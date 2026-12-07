@@ -1,8 +1,9 @@
 // Slice C7.3b (intent): the poses a state of his asks for (physics.js 3687-4129), in the source's order: easePose, rallyPose, slumpPose,
 // tendingPose, painPose, finisherPose, kneelLegs, onKnees, stoopPose, stoopShift, kneelPose, crawlPose, crawlStance, startCrawl, crawlingAway,
-// inFight, hostile, legBroken, armGone, legGone, limbGone, runCarry, weaveHead, applyDefence. The states the census holds untyped (`ease`,
-// `rally`, `tending`, `lowStrike`: JsValue) or never saw (`kneel`) are read through one reader each (needs/c7-3b.md): absent reads as the
-// source's undefined; present throws until the census types it, and the pose itself is ported against a typed stand-in of the JS shape.
+// inFight, hostile, legBroken, armGone, legGone, limbGone, runCarry, weaveHead, applyDefence. Each state is read through one reader
+// (needs/c7-3b.md). E4c's census typed four: `kneel` (KneelState) and `rally` (RallyState) are fields of their class; `lowStrike` and
+// `tending` stay the JsValue E4a gave them, holding a LowStrikeState and a TendingState ([JsAny]: other slices' lines read the JsValue).
+// `ease` is still untyped (only the page sets world.roam): absent reads as the source's undefined, present throws.
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -22,40 +23,22 @@ namespace Hacs.Sim.Physics
             public Sided<double[]> Hands;
         }
 
-        /// <summary>`fighter.rally` (command.js giveOrder): `{ since, until }`.</summary>
-        internal sealed class RallyState
-        {
-            public double Since, Until;
-        }
-
-        /// <summary>`fighter.kneel` (levelmode/ending.js): `{ share?, lean?, hands?: [[x, y, z], [x, y, z]] }`.</summary>
-        internal sealed class KneelState
-        {
-            public double? Share, Lean;
-            public double[][] Hands;
-        }
-
-        /// <summary>`fighter.lowStrike` (lowstrike.js): `{ stoop, kneels, ... }`.</summary>
-        internal sealed class LowStrikeState
-        {
-            public double Stoop;
-            public bool Kneels;
-        }
-
         private static NotPortedException Untyped(string key, string line) =>
             new NotPortedException("physics.js:" + line + " reads fighter." + key + ", an untyped JsValue in the census (needs/c7-3b.md)");
 
         private static EaseState EaseOf(Fighter fighter) => fighter.Ease.IsNullish ? null : throw Untyped("ease", "3688 easePose");
 
-        private static RallyState RallyOf(Fighter fighter) => fighter.Rally.IsNullish ? null : throw Untyped("rally", "3722 rallyPose");
+        /// <summary>`fighter.rally` (command.js:300 `{ since, until }`), or null.</summary>
+        private static RallyState RallyOf(Fighter fighter) => fighter.Rally;
 
-        /// <summary>`fighter.tending.t` (the seconds he has been at it).</summary>
-        private static double TendingT(Fighter fighter) => throw Untyped("tending", "3795 tendingPose");
+        /// <summary>`fighter.tending.t` (the seconds he has been at it: levelmode/items.js:42 `{ t: 0, seconds }`).</summary>
+        private static double TendingT(Fighter fighter) => ((TendingState)fighter.Tending.Object).T;
 
-        /// <summary>`fighter.kneel`: a key the census never saw, read as absent (D19, IntentStandInTests).</summary>
-        private static KneelState KneelOf(Fighter fighter) => null;
+        /// <summary>`fighter.kneel` (levelmode/awareness.js:345, :1331; ending.js:393), or null.</summary>
+        private static KneelState KneelOf(Fighter fighter) => fighter.Kneel;
 
-        private static LowStrikeState LowStrikeOf(Fighter fighter) => fighter.LowStrike.IsNullish ? null : throw Untyped("lowStrike", "3604 updateIntent");
+        /// <summary>`fighter.lowStrike` (lowstrike.js:206), or null (undefined, or null: :212).</summary>
+        private static LowStrikeState LowStrikeOf(Fighter fighter) => fighter.LowStrike.IsNullish ? null : (LowStrikeState)fighter.LowStrike.Object;
 
         /// <summary>`fighter.lowStrike?.stoop` as `> 0` reads it: undefined (false) when he has none.</summary>
         private static double LowStrikeStoop(Fighter fighter)
@@ -122,7 +105,7 @@ namespace Hacs.Sim.Physics
             RallyState rally = RallyOf(fighter);
             if (world.Time >= rally.Until)
             {
-                fighter.Rally = JsValue.Null;
+                fighter.Rally = null;
                 return;
             }
             bool busy = fighter.Punch != null || fighter.Defence != null || fighter.Crawling == true || fighter.Clinch != null || fighter.Pickup != null || fighter.Pin != null || fighter.Throwing != null
@@ -270,8 +253,7 @@ namespace Hacs.Sim.Physics
 
         /// <summary>
         /// physics.js:3861 onKnees(fighter): down on his knees (the finisher's kneel, a scene's, a blow at a man on the floor that takes him to
-        /// his knees). `fighter.kneel` (a scene's, levelmode/ending.js) is a key the census never saw: read as absent (D19, IntentStandInTests).
-        /// `fighter.lowStrike` is an untyped JsValue in the census: absent reads as the source's false; present is not readable yet (needs/c7-3b.md).
+        /// his knees): `Boolean(fighter.finisher?.kneeling || fighter.kneel || (fighter.lowStrike?.kneels &amp;&amp; fighter.lowStrike.stoop &gt; 0))`.
         /// </summary>
         public static bool OnKnees(Fighter fighter)
         {
@@ -307,7 +289,7 @@ namespace Hacs.Sim.Physics
         {
             CfgWorld w = Cw(world);
             KneelState kneel = KneelOf(fighter);
-            double share = kneel.Share ?? 1;
+            double share = kneel.Share; // `kneel.share ?? 1`: every source literal writes share (the census: always a number)
             intent.Dip += w.Pin.Dip * share;
             intent.Lean += (w.Pin.Lean + (kneel.Lean ?? 0)) * share;
             intent.GuardTight = false;
