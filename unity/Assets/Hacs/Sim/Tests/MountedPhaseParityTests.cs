@@ -134,14 +134,14 @@ namespace Hacs.Sim.Tests
         /// Mounted.Seams.cs reads `world.arena.ride` as a constant because the census' Arena has no field for it: every world the codec can load
         /// has it undefined. Once the generated Arena gains the key the constant is wrong; this fails then, naming the key, so the accessor is
         /// replaced by a read of the new field. (The E4a merge: a robot dog's keys, world.ear, weapon.turret, a leg's `severed` and the wounds by
-        /// key are typed now; this fired for them and their accessors read the fields.)
+        /// key are typed now; this fired for them and their accessors read the fields. A6's census gained `world.arena.ride`, the Last Gate's:
+        /// steerInside reads Arena.Ride (F5; CensusReaderFlipTests.ARiderKeepsToTheArenasRide), and no constant accessor is left to list.)
         /// </summary>
         [Test]
         public void TheCensusAccessorsHoldOnlyWhileTheCensusLacksTheirKeys()
         {
             var absent = new (Type Type, string[] Keys)[]
             {
-                (typeof(Arena), new[] { "ride" }),
             };
             var found = new List<string>();
             for (int t = 0; t < absent.Length; t++)

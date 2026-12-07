@@ -343,7 +343,8 @@ namespace Hacs.Sim.Tests
 
         /// <summary>
         /// perceptionOf with nobody played: no table (and no large battle) or no camera, null; a table duel's camera, the source's `camera.at`
-        /// read, which the census' View cannot hold yet: exactly NotPortedException naming it (needs/c8b2.md), never a stand-in.
+        /// read (View.At since A6's census, F5: until then this asserted the NotPortedException naming it): no mark, null; a mark, what the
+        /// camera takes in about it.
         /// </summary>
         [Test]
         public void PerceptionOfWithNobodyPlayedIsNullOrTheCameraBranchWaits()
@@ -358,8 +359,11 @@ namespace Hacs.Sim.Tests
             world.View = null;
             Assert.That(AiFns.PerceptionOf(D, world), Is.Null, "a table and no camera: null");
             world.View = new View { Eye = new double[] { 0, 0 }, Ahead = new double[] { 1, 0 }, Half = 0.5 };
-            var error = Assert.Throws<NotPortedException>(() => AiFns.PerceptionOf(D, world));   // (Throws: that type exactly, no subclass)
-            Assert.That(error.Message, Does.StartWith("not ported: ai.js:1110 perceptionOf `camera.at`"));
+            Assert.That(AiFns.PerceptionOf(D, world), Is.Null, "a table and a camera with no mark (`!camera?.at`): null");
+            world.View.At = new double[] { 1, 2 };
+            Perception view = AiFns.PerceptionOf(D, world);
+            Assert.That(view.Id, Is.EqualTo(-1), "the watcher is nobody");
+            Assert.That(view.At, Is.SameAs(world.View.At), "about the camera's mark");
         }
 
         [Test]

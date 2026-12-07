@@ -104,7 +104,7 @@ namespace Hacs.Sim.Physics
         // ---- physics.js, C7.3b intent (IntentFns, Arts, SetPoint, Deflect since A8a; `world` only for its tables where the source has none) ----
 
         public static void UpdateIntent(World world, Fighter fighter, double dt) => IntentFns.UpdateIntent(world, fighter, dt);
-        /// <summary>physics.js:3861 onKnees: `fighter.kneel`, a key the census never saw, is read as absent there (D19, IntentStandInTests).</summary>
+        /// <summary>physics.js:3861 onKnees (Intent.Poses.cs: the finisher's kneeling, fighter.kneel, a low strike's stoop).</summary>
         public static bool OnKnees(Fighter fighter) => IntentFns.OnKnees(fighter);
         /// <summary>physics.js:3959 startCrawl(world, fighter, reason): `keep` its default (false); the source's two callers here drop its answer.</summary>
         public static void StartCrawl(World world, Fighter fighter, string effect) => IntentFns.StartCrawl(world, fighter, effect);

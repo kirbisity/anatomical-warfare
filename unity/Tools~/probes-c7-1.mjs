@@ -36,8 +36,15 @@ const argument = (name) => {
   return at >= 0 ? process.argv[at + 1] : undefined;
 };
 
-/** The committed set: small fights, one of each way createWorld is reached (a pair, a team, a rider, the flagship duels through createSim). */
-const FIXTURES = ['pair-doppelsoeldner-plate', 'team-2v2', 'ride-knight', 'duel-sengoku', 'duel-colosseum'];
+/**
+ * The committed set: small fights, one of each way createWorld is reached (a pair, a team, a rider, the flagship duels through createSim),
+ * and (F5, REVIEW-2) the smallest corpus fight of two ways a battle's setup goes that no small fight reaches: a side `marched` onto the
+ * field (physics.js:2496 marchBefore: Agincourt's, the smaller of the two), and a side drilled by its level's order (:2473 formUp's body over
+ * `formation[corner].drill`: Qi Jiguang's squads, the smallest of the 22 that form up). The third, a town's terrain (:2435 onOpenGround:
+ * Pyongyang's, the only one), waits: its record holds world.arena.terrain by reference as SCENARIOS.pyongyang.arena.terrain (a getter over
+ * places/pyongyang.js pyongyangTownTerrain), which the C# Tables do not hold, so the codec cannot load it.
+ */
+const FIXTURES = ['pair-doppelsoeldner-plate', 'team-2v2', 'ride-knight', 'duel-sengoku', 'duel-colosseum', 'scenario-agincourt', 'scenario-qiJiguang'];
 
 /** The flagship duels as tools/livesim.mjs NAMED sets them up (createSim's setup, main.js newBoutSteps' shape). */
 const FLAGSHIP = {

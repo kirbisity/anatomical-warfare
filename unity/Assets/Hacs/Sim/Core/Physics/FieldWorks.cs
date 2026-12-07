@@ -280,6 +280,10 @@ namespace Hacs.Sim.Physics
                         Z = area.Z,
                         Depth = area.Depth,
                         Edge = area.Edge,
+                        // (A puddle's own, the Last Gate's: E4c's census.)
+                        Shape = area.Shape,
+                        Murk = area.Murk,
+                        Bare = area.Bare,
                     });
                 }
             }
@@ -525,8 +529,8 @@ namespace Hacs.Sim.Physics
             return (1 - reach) * Js.Min(hx, hz);
         }
 
-        /// <summary>`area.shape` (a puddle's 'ellipse'): no census soft place has one (GridWorksSoft lacks the key), so undefined.</summary>
-        private static string ShapeOf(GridWorksSoft area) => null;
+        /// <summary>`area.shape` (a puddle's 'ellipse', lastgate.js:464; else undefined).</summary>
+        private static string ShapeOf(GridWorksSoft area) => area.Shape;
 
         /// <summary>softAt (:464): the soft place at (x, z) and how far into it (1 well inside, less within its `edge`); Area null if none.</summary>
         public static SoftSpot SoftAt(GridWorks works, double x, double z)
