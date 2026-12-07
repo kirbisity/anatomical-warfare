@@ -108,7 +108,7 @@ namespace Hacs.Sim
         }
     }
 
-    public sealed partial class MoveSpec
+    public sealed partial class MoveSpec : IJsKeyLogged
     {
         [Js("kind")] public string Kind;
         [Js("limb")] public string Limb;
@@ -177,6 +177,14 @@ namespace Hacs.Sim
         [Js("angled")] public double? Angled;
         [Js("tapName")] public string[] TapName;
 
+        /// <summary>
+        /// Its own keys in their order (Engine/JsKeyLog.cs), which a field cannot say: a table object's are its data's, and a record writes
+        /// them so (a world holds MOVES' entries themselves). Private: the codec binds no key to it.
+        /// </summary>
+        private JsKeyLog _keyLog;
+
+        JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; }
+
         /// <summary>JS `hilt` when it is a string, else null.</summary>
         public string HiltText => Hilt.Kind == JsKind.String ? Hilt.Text : null;
 
@@ -186,6 +194,7 @@ namespace Hacs.Sim
         public static MoveSpec Read(DataNode n)
         {
             var r = new MoveSpec();
+            r.JsKeysFrom(); // (its own keys, in the data's order: its key log, JsKeyLog.cs)
             foreach (var m in n.Members) // js-for-of
             {
                 DataNode v = m.Value;
@@ -259,14 +268,24 @@ namespace Hacs.Sim
                     case "tapName": r.TapName = MovesRead.Strings(v); break;
                     default: throw new FormatException(v.Path + ": unknown key " + m.Key + " (rerun unity/Tools~/gen-moves.mjs)");
                 }
+                r.JsSet(m.Key);
             }
             return r;
         }
 
-        /// <summary>A shallow copy, as JS's <c>{ ...x }</c>: nested objects and arrays are shared.</summary>
-        public MoveSpec Copy() => (MoveSpec)MemberwiseClone();
+        /// <summary>A shallow copy, as JS's <c>{ ...x }</c>: nested objects and arrays are shared; its own keys the original's in their order (the key log copied, never shared).</summary>
+        public MoveSpec Copy()
+        {
+            var copy = (MoveSpec)MemberwiseClone();
+            copy._keyLog = _keyLog?.Copy();
+            return copy;
+        }
 
-        /// <summary>JS <c>{ ...this, ...change }</c> on this copy: every key `change` has replaces this one's (an absent key of `change` changes nothing).</summary>
+        /// <summary>
+        /// JS <c>{ ...this, ...change }</c> on this copy: every key `change` has replaces this one's (an absent key of `change` changes nothing);
+        /// a key new to this one joins its key log last, in `change`'s order where `change` has a log (else the codec writes it after the
+        /// logged keys, in the fields' order).
+        /// </summary>
         public void Override(MoveSpec change)
         {
             if (change.Kind != null) Kind = change.Kind;
@@ -335,18 +354,29 @@ namespace Hacs.Sim
             if (change.MirrorOf != null) MirrorOf = change.MirrorOf;
             if (change.Angled.HasValue) Angled = change.Angled;
             if (change.TapName != null) TapName = change.TapName;
+            if (_keyLog == null || change._keyLog == null) return;
+            for (int i = 0; i < change._keyLog.Count; i++) if (!change._keyLog.UndefinedAt(i)) _keyLog.Set(change._keyLog.KeyAt(i));
         }
     }
 
-    public sealed partial class MoveMass
+    public sealed partial class MoveMass : IJsKeyLogged
     {
         [Js("arm")] public double? Arm;
         [Js("body")] public double? Body;
         [Js("leg")] public double? Leg;
 
+        /// <summary>
+        /// Its own keys in their order (Engine/JsKeyLog.cs), which a field cannot say: a table object's are its data's, and a record writes
+        /// them so (a world holds MOVES' entries themselves). Private: the codec binds no key to it.
+        /// </summary>
+        private JsKeyLog _keyLog;
+
+        JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; }
+
         public static MoveMass Read(DataNode n)
         {
             var r = new MoveMass();
+            r.JsKeysFrom(); // (its own keys, in the data's order: its key log, JsKeyLog.cs)
             foreach (var m in n.Members) // js-for-of
             {
                 DataNode v = m.Value;
@@ -357,22 +387,37 @@ namespace Hacs.Sim
                     case "leg": r.Leg = v.Number(); break;
                     default: throw new FormatException(v.Path + ": unknown key " + m.Key + " (rerun unity/Tools~/gen-moves.mjs)");
                 }
+                r.JsSet(m.Key);
             }
             return r;
         }
 
-        /// <summary>A shallow copy, as JS's <c>{ ...x }</c>: nested objects and arrays are shared.</summary>
-        public MoveMass Copy() => (MoveMass)MemberwiseClone();
+        /// <summary>A shallow copy, as JS's <c>{ ...x }</c>: nested objects and arrays are shared; its own keys the original's in their order (the key log copied, never shared).</summary>
+        public MoveMass Copy()
+        {
+            var copy = (MoveMass)MemberwiseClone();
+            copy._keyLog = _keyLog?.Copy();
+            return copy;
+        }
     }
 
-    public sealed partial class MovePlace
+    public sealed partial class MovePlace : IJsKeyLogged
     {
         [Js("hand")] public double[] Hand;
         [Js("dir")] public double[] Dir;
 
+        /// <summary>
+        /// Its own keys in their order (Engine/JsKeyLog.cs), which a field cannot say: a table object's are its data's, and a record writes
+        /// them so (a world holds MOVES' entries themselves). Private: the codec binds no key to it.
+        /// </summary>
+        private JsKeyLog _keyLog;
+
+        JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; }
+
         public static MovePlace Read(DataNode n)
         {
             var r = new MovePlace();
+            r.JsKeysFrom(); // (its own keys, in the data's order: its key log, JsKeyLog.cs)
             foreach (var m in n.Members) // js-for-of
             {
                 DataNode v = m.Value;
@@ -382,15 +427,21 @@ namespace Hacs.Sim
                     case "dir": r.Dir = MovesRead.Numbers(v); break;
                     default: throw new FormatException(v.Path + ": unknown key " + m.Key + " (rerun unity/Tools~/gen-moves.mjs)");
                 }
+                r.JsSet(m.Key);
             }
             return r;
         }
 
-        /// <summary>A shallow copy, as JS's <c>{ ...x }</c>: nested objects and arrays are shared.</summary>
-        public MovePlace Copy() => (MovePlace)MemberwiseClone();
+        /// <summary>A shallow copy, as JS's <c>{ ...x }</c>: nested objects and arrays are shared; its own keys the original's in their order (the key log copied, never shared).</summary>
+        public MovePlace Copy()
+        {
+            var copy = (MovePlace)MemberwiseClone();
+            copy._keyLog = _keyLog?.Copy();
+            return copy;
+        }
     }
 
-    public sealed partial class MoveFits
+    public sealed partial class MoveFits : IJsKeyLogged
     {
         [Js("near")] public double? Near;
         [Js("far")] public double? Far;
@@ -398,9 +449,18 @@ namespace Hacs.Sim
         [Js("inLine")] public double? InLine;
         [Js("open")] public double? Open;
 
+        /// <summary>
+        /// Its own keys in their order (Engine/JsKeyLog.cs), which a field cannot say: a table object's are its data's, and a record writes
+        /// them so (a world holds MOVES' entries themselves). Private: the codec binds no key to it.
+        /// </summary>
+        private JsKeyLog _keyLog;
+
+        JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; }
+
         public static MoveFits Read(DataNode n)
         {
             var r = new MoveFits();
+            r.JsKeysFrom(); // (its own keys, in the data's order: its key log, JsKeyLog.cs)
             foreach (var m in n.Members) // js-for-of
             {
                 DataNode v = m.Value;
@@ -413,15 +473,21 @@ namespace Hacs.Sim
                     case "open": r.Open = v.Number(); break;
                     default: throw new FormatException(v.Path + ": unknown key " + m.Key + " (rerun unity/Tools~/gen-moves.mjs)");
                 }
+                r.JsSet(m.Key);
             }
             return r;
         }
 
-        /// <summary>A shallow copy, as JS's <c>{ ...x }</c>: nested objects and arrays are shared.</summary>
-        public MoveFits Copy() => (MoveFits)MemberwiseClone();
+        /// <summary>A shallow copy, as JS's <c>{ ...x }</c>: nested objects and arrays are shared; its own keys the original's in their order (the key log copied, never shared).</summary>
+        public MoveFits Copy()
+        {
+            var copy = (MoveFits)MemberwiseClone();
+            copy._keyLog = _keyLog?.Copy();
+            return copy;
+        }
     }
 
-    public sealed partial class MoveCouched
+    public sealed partial class MoveCouched : IJsKeyLogged
     {
         [Js("carry")] public double? Carry;
         [Js("drive")] public double? Drive;
@@ -429,9 +495,18 @@ namespace Hacs.Sim
         [Js("wander")] public double? Wander;
         [Js("swing")] public double? Swing;
 
+        /// <summary>
+        /// Its own keys in their order (Engine/JsKeyLog.cs), which a field cannot say: a table object's are its data's, and a record writes
+        /// them so (a world holds MOVES' entries themselves). Private: the codec binds no key to it.
+        /// </summary>
+        private JsKeyLog _keyLog;
+
+        JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; }
+
         public static MoveCouched Read(DataNode n)
         {
             var r = new MoveCouched();
+            r.JsKeysFrom(); // (its own keys, in the data's order: its key log, JsKeyLog.cs)
             foreach (var m in n.Members) // js-for-of
             {
                 DataNode v = m.Value;
@@ -444,12 +519,18 @@ namespace Hacs.Sim
                     case "swing": r.Swing = v.Number(); break;
                     default: throw new FormatException(v.Path + ": unknown key " + m.Key + " (rerun unity/Tools~/gen-moves.mjs)");
                 }
+                r.JsSet(m.Key);
             }
             return r;
         }
 
-        /// <summary>A shallow copy, as JS's <c>{ ...x }</c>: nested objects and arrays are shared.</summary>
-        public MoveCouched Copy() => (MoveCouched)MemberwiseClone();
+        /// <summary>A shallow copy, as JS's <c>{ ...x }</c>: nested objects and arrays are shared; its own keys the original's in their order (the key log copied, never shared).</summary>
+        public MoveCouched Copy()
+        {
+            var copy = (MoveCouched)MemberwiseClone();
+            copy._keyLog = _keyLog?.Copy();
+            return copy;
+        }
     }
 
     public sealed partial class StyleSpec
