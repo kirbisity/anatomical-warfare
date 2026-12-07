@@ -9,8 +9,15 @@
 // changed a decision (a man's stroke, defence, plan, style, man, rush, goal, panic or flight, read before and after the think), at most
 // `most` of those, evenly spread. The scout makes and drives the fight as ORC does (replay.mjs fights: make, then think and step at 1/60 s),
 // with the probe hooks registered as ORC registers them; it writes nothing.
+//
+// The men played (THINK-R): thinkAll(world, dt, playerIds) thinks for every man but those (ai.js:896; sim.js:254 hands it the player's
+// man, the held and the still; replay.mjs's staff hands it the monk). The records hold the world only, so the scout notes the ids the
+// fight's own think hands thinkAll at each step (S.thinkAll wrapped, every argument passed on as it came), and the recording writes them
+// for the chosen steps to <fight>/played.json beside ORC's index.json ({ version, fight, steps: [{ step, played: [id ...] }] }, the
+// set's order; [] where the think hands none, thinkAll's default), which ThinkParity.cs hands Think.ThinkAll.
 
 import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { root } from './run.mjs';
@@ -37,15 +44,26 @@ async function scout(fight, most) {
   await import('../probe/register.mjs');
   const { loadSource } = await import('../hrpl.mjs');
   const S = await loadSource();
+  // (the ids the fight's think hands thinkAll: its third argument as it came, read before the call; the default where none came)
+  const thinkAll = S.thinkAll;
+  let handed = null;
+  S.thinkAll = (...args) => {
+    handed = args[2] === undefined ? [] : [...args[2]];
+    return thinkAll(...args);
+  };
   const { fights } = await import('../replay.mjs');
   const spec = fights(S)[fight];
   if (!spec) throw new Error(`ai-thinkparity: no fight ${fight}`);
   const { world, think } = spec.make();
   const length = Math.min(UPTO, spec.steps);
   const changed = [];
+  const played = {};
   for (let step = 1; step <= length; step += 1) {
     const before = decisions(world);
+    handed = null;
     think(world, 1 / 60);
+    if (handed === null) throw new Error(`ai-thinkparity: ${fight} step ${step}: the fight's think did not call thinkAll`);
+    played[step] = handed;
     if (decisions(world) !== before) changed.push(step);
     S.step(world, 1 / 60);
   }
@@ -55,7 +73,7 @@ async function scout(fight, most) {
   const picked = [];
   for (let i = 0; i < Math.min(most, others.length); i += 1) picked.push(others[Math.floor((i * others.length) / Math.min(most, others.length))]);
   const steps = [...new Set([...fixed, ...picked])].sort((a, b) => a - b);
-  return { fight, length, changed: changed.length, decisions: picked, steps };
+  return { fight, length, changed: changed.length, decisions: picked, steps, played: steps.map((step) => ({ step, played: played[step] })) };
 }
 
 const most = Number(argument('--most') ?? 40);
@@ -68,6 +86,8 @@ if (argument('--scout')) {
   for (const fight of only) {
     const chosen = JSON.parse(execFileSync(process.execPath, [ME, '--scout', fight, '--most', String(most)], { encoding: 'utf8', maxBuffer: 1 << 26, cwd: root }));
     execFileSync(process.execPath, [ORC, '--fight', fight, '--steps', chosen.steps.join(','), '--out', out], { stdio: ['ignore', 'ignore', 'inherit'], cwd: root });
+    // (after ORC's recording, which makes <fight>/ afresh)
+    writeFileSync(join(out, fight, 'played.json'), `${JSON.stringify({ version: 1, fight, steps: chosen.played }, null, 1)}\n`);
     console.log(`ai-thinkparity: ${fight}: ${chosen.steps.length} steps (1, every ${EVERY}th to ${chosen.length}, ${chosen.decisions.length} of the ${chosen.changed} whose think changed a decision)`);
   }
 }
