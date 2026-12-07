@@ -18,6 +18,14 @@
 //   - OWN_KEYS (A5a): the classes of MOVES' entries and of the objects in them carry their JS key log (Engine/JsKeyLog.cs), declared here:
 //     a reader logs each object's own keys in the data's order, Copy (`{ ...x }`) copies the log, Override (`{ ...this, ...change }`) logs
 //     change's keys after this one's. A world holds MOVES' entries themselves, and a record writes each with its own keys only.
+//   - SHARING (A5a-null): the source's tables share objects (a spread copies its source's nested objects, `nagaeYari: { ...STYLES.pike, ... }`
+//     at moves.js:2321; the mirrored moves keep their originals' `mass` and `zones`, moves.js:410), which moves.json, a tree, does not
+//     say: each path read is a new object. The live module is walked as probe/identity.mjs walks it (the exports in their declaration order,
+//     each object's keys in Object.keys order, the first path an object is met at its own), and every later path to an object already met is
+//     made to hold that object (MovesRead.ShareAsTheSource, called once the tables are read), so a world that holds one holds the source's
+//     one object, and a record lists it at the path the source lists it at. And a key the source's object holds as undefined (the mirrored
+//     moves' `to: undefined`, `counterArm: undefined`), which the data export drops, is put in the key log of an object whose class keeps
+//     one (MovesRead.KeysAsTheSource: the object's keys in Object.keys order, those undefined so), so a record writes it as the source's.
 // A rerun is byte-identical.
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -248,6 +256,122 @@ for (const [cls, entry] of kindReaders) {
   emit('            return r;');
   emit('        }');
 }
+// ---- the source's sharing (SHARING above): every later path of an object the walk met already, as a C# place over the read tables
+const moves = await load('src/moves.js');
+const movesText = readFileSync(join(root, 'src', 'moves.js'), 'utf8');
+const declaredAt = (name) => movesText.search(new RegExp(`^export const ${name}\\b`, 'm'));
+const isPlainShared = (v) => v !== null && typeof v === 'object' && (Array.isArray(v) || Object.getPrototypeOf(v) === Object.prototype);
+const exportsInOrder = Object.keys(moves).filter((name) => isPlainShared(moves[name]) && declaredAt(name) >= 0).sort((a, b) => declaredAt(a) - declaredAt(b));
+const firstPath = new Map();
+const sharedPaths = []; // [path, first path]
+const walkShared = (value, path) => {
+  if (!isPlainShared(value)) return;
+  if (firstPath.has(value)) {
+    sharedPaths.push([path, firstPath.get(value)]);
+    return;
+  }
+  firstPath.set(value, path);
+  if (Array.isArray(value)) value.forEach((entry, at) => walkShared(entry, `${path}[${at}]`));
+  else for (const key of Object.keys(value)) walkShared(value[key], `${path}.${key}`);
+};
+for (const name of exportsInOrder) walkShared(moves[name], name);
+// The C# places of the exports (Moves.cs): MOVES, DEFENCES, STYLES, STRATEGIES as dictionaries of the classes above; TAP_SIDES the hand-written
+// TapSides, whose one object member is `jab` (a MoveSpec). Any other export holding a shared object stops the script.
+const ROOTS = { MOVES: { expr: 'm.All', entry: 'MOVES.*' }, DEFENCES: { expr: 'm.Defences', entry: 'DEFENCES.*' }, STYLES: { expr: 'm.Styles', entry: 'STYLES.*' }, STRATEGIES: { expr: 'm.Strategies', entry: 'STRATEGIES.*' } };
+const TAP_SIDES_MEMBERS = { jab: { field: 'Jab', type: 'MoveSpec' } };
+const typeName = (type) => type.replace(/\?$/, '');
+/** The C# expression of a path of the module's tables, and the C# type there. */
+function placeOf(path) {
+  const steps = [...path.matchAll(/([A-Za-z_$][\w$]*)|\[(\d+)\]/g)].map((m) => (m[1] !== undefined ? { key: m[1] } : { index: Number(m[2]) }));
+  const [root, ...rest] = steps;
+  let expr;
+  let type;
+  if (root.key === 'TAP_SIDES') {
+    const member = TAP_SIDES_MEMBERS[rest[0]?.key];
+    if (!member) throw new Error(`sharing: ${path}: TAP_SIDES' C# TapSides holds no object at ${rest[0]?.key}`);
+    expr = `m.TapSides.${member.field}`;
+    type = member.type;
+    rest.shift();
+  } else {
+    const at = ROOTS[root.key];
+    if (!at || !rest.length || rest[0].key === undefined) throw new Error(`sharing: ${path}: no C# place for ${root.key}`);
+    expr = `${at.expr}["${rest[0].key}"]`;
+    type = className(at.entry);
+    rest.shift();
+  }
+  for (const step of rest) {
+    if (step.index !== undefined) {
+      if (!type.endsWith('[]')) throw new Error(`sharing: ${path}: [${step.index}] of a ${type}`);
+      expr += `[${step.index}]`;
+      type = type.slice(0, -2);
+      continue;
+    }
+    const cls = classes.get(type);
+    const kind = kindReaders.get(type);
+    let field;
+    let next;
+    if (cls) {
+      const f = cls.fields.get(step.key);
+      if (!f) throw new Error(`sharing: ${path}: ${type} has no field for ${step.key}`);
+      field = f.field;
+      next = typeName(f.type);
+    } else if (kind) {
+      const c = kind.cases.find((x) => x.key === step.key);
+      if (!c) throw new Error(`sharing: ${path}: the census ${type} as read has no ${step.key}`);
+      field = c.field;
+      next = typeName(census.get(type).keys.get(step.key).type);
+    } else throw new Error(`sharing: ${path}: no class ${type} to step into at ${step.key}`);
+    expr += `.${field}`;
+    type = next;
+  }
+  return { expr, type };
+}
+emit();
+emit('        /// <summary>');
+emit('        /// The source\'s sharing (gen-moves SHARING): every later path of an object the live module holds at an earlier one, made to hold the');
+emit(`        /// object read at its first path (${sharedPaths.length} paths, the walk's order). Called once, when the tables are read (Moves.cs).`);
+emit('        /// </summary>');
+emit('        public static void ShareAsTheSource(Moves m)');
+emit('        {');
+for (const [path, first] of sharedPaths) {
+  const alias = placeOf(path);
+  const canonical = placeOf(first);
+  if (alias.type !== canonical.type) throw new Error(`sharing: ${path} is a ${alias.type} in C#, ${first} a ${canonical.type}: one object needs one class`);
+  emit(`            ${alias.expr} = ${canonical.expr}; // ${path} is ${first}`);
+}
+emit('            KeysAsTheSource(m);');
+emit('        }');
+// The keys holding undefined (SHARING above): every object the walk met first that has one, by its first path; written only where its
+// C# class keeps a key log (gen-moves' OWN_KEYS classes, a census class Engine/JsKeyLog.cs logs), the others named in the summary.
+const undefinedAt = [];
+const unlogged = [];
+for (const [value, path] of firstPath) {
+  if (Array.isArray(value)) continue;
+  const keys = Object.keys(value);
+  const held = keys.filter((key) => value[key] === undefined);
+  if (!held.length) continue;
+  const place = placeOf(path);
+  const logged = classes.get(place.type)?.ownKeys || LOGGED.has(place.type);
+  if (!logged) {
+    unlogged.push(`${path} (${held.join(', ')})`);
+    continue;
+  }
+  const fields = classes.get(place.type)?.fields;
+  for (const key of keys) if (fields && !fields.has(key)) throw new Error(`undefined keys: ${path}.${key}: ${place.type} has no field for it`);
+  undefinedAt.push({ path, expr: place.expr, keys, held });
+}
+emit();
+emit('        /// <summary>');
+emit(`        /// The keys the source's objects hold as undefined, which moves.json drops (gen-moves SHARING): ${undefinedAt.length} objects, each`);
+emit('        /// logged with its keys in Object.keys order, those undefined so.' + (unlogged.length ? ` Of a class with no key log, not written: ${unlogged.join('; ')}.` : ''));
+emit('        /// </summary>');
+emit('        private static void KeysAsTheSource(Moves m)');
+emit('        {');
+for (const { path, expr, keys, held } of undefinedAt) {
+  emit(`            ${expr}.JsKeysFrom(${keys.map((key) => JSON.stringify(key)).join(', ')}); // ${path}`);
+  for (const key of held) emit(`            ${expr}.JsSetUndefined(${JSON.stringify(key)});`);
+}
+emit('        }');
 emit('    }');
 for (const cls of classes.values()) {
   emit();

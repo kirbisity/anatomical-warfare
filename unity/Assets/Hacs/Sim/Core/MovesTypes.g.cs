@@ -106,6 +106,574 @@ namespace Hacs.Sim
             if (!n.Has("weight") || !n.Has("crouch") || !n.Has("lean")) throw new FormatException(n.Path + ": a Lunge of the tables holds weight, crouch, lean (numbers the census holds always)");
             return r;
         }
+
+        /// <summary>
+        /// The source's sharing (gen-moves SHARING): every later path of an object the live module holds at an earlier one, made to hold the
+        /// object read at its first path (477 paths, the walk's order). Called once, when the tables are read (Moves.cs).
+        /// </summary>
+        public static void ShareAsTheSource(Moves m)
+        {
+            m.All["maceOverheadLeft"].Mass = m.All["maceOverhead"].Mass; // MOVES.maceOverheadLeft.mass is MOVES.maceOverhead.mass
+            m.All["maceOverheadLeft"].Zones = m.All["maceOverhead"].Zones; // MOVES.maceOverheadLeft.zones is MOVES.maceOverhead.zones
+            m.All["maceSideLeft"].Mass = m.All["maceSide"].Mass; // MOVES.maceSideLeft.mass is MOVES.maceSide.mass
+            m.All["maceSideLeft"].Zones = m.All["maceSide"].Zones; // MOVES.maceSideLeft.zones is MOVES.maceSide.zones
+            m.All["wakiKesa"].Mass = m.All["kataKesa"].Mass; // MOVES.wakiKesa.mass is MOVES.kataKesa.mass
+            m.All["wakiKesa"].Zones = m.All["kataKesa"].Zones; // MOVES.wakiKesa.zones is MOVES.kataKesa.zones
+            m.All["wakiTsuki"].Mass = m.All["kataTsuki"].Mass; // MOVES.wakiTsuki.mass is MOVES.kataTsuki.mass
+            m.All["torchThrust"].Mass = m.All["kataTsuki"].Mass; // MOVES.torchThrust.mass is MOVES.kataTsuki.mass
+            m.All["kesaTsuki"].From = m.All["kataKesa"].From; // MOVES.kesaTsuki.from is MOVES.kataKesa.from
+            m.All["kesaTsuki"].Mid = m.All["kataKesa"].Mid; // MOVES.kesaTsuki.mid is MOVES.kataKesa.mid
+            m.All["kesaTsuki"].To = m.All["kataKesa"].To; // MOVES.kesaTsuki.to is MOVES.kataKesa.to
+            m.All["kesaTsuki"].Mass = m.All["kataKesa"].Mass; // MOVES.kesaTsuki.mass is MOVES.kataKesa.mass
+            m.All["kesaTsuki"].Zones = m.All["kataKesa"].Zones; // MOVES.kesaTsuki.zones is MOVES.kataKesa.zones
+            m.All["jodanGedan"].From = m.All["kataShomen"].From; // MOVES.jodanGedan.from is MOVES.kataShomen.from
+            m.All["jodanGedan"].Mid = m.All["kataShomen"].Mid; // MOVES.jodanGedan.mid is MOVES.kataShomen.mid
+            m.All["jodanGedan"].To = m.All["kataShomen"].To; // MOVES.jodanGedan.to is MOVES.kataShomen.to
+            m.All["jodanGedan"].Mass = m.All["kataShomen"].Mass; // MOVES.jodanGedan.mass is MOVES.kataShomen.mass
+            m.All["jodanGedan"].Zones = m.All["kataShomen"].Zones; // MOVES.jodanGedan.zones is MOVES.kataShomen.zones
+            m.All["botCut"].From = m.All["gladiusCut"].From; // MOVES.botCut.from is MOVES.gladiusCut.from
+            m.All["botCut"].Mid = m.All["gladiusCut"].Mid; // MOVES.botCut.mid is MOVES.gladiusCut.mid
+            m.All["botCut"].To = m.All["gladiusCut"].To; // MOVES.botCut.to is MOVES.gladiusCut.to
+            m.All["botCut"].Zones = m.All["gladiusCut"].Zones; // MOVES.botCut.zones is MOVES.gladiusCut.zones
+            m.All["botThrust"].From = m.All["gladiusThrust"].From; // MOVES.botThrust.from is MOVES.gladiusThrust.from
+            m.All["botSweep"].From = m.All["forehand"].From; // MOVES.botSweep.from is MOVES.forehand.from
+            m.All["botSweep"].Mid = m.All["forehand"].Mid; // MOVES.botSweep.mid is MOVES.forehand.mid
+            m.All["botSweep"].To = m.All["forehand"].To; // MOVES.botSweep.to is MOVES.forehand.to
+            m.All["botSweep"].Zones = m.All["forehand"].Zones; // MOVES.botSweep.zones is MOVES.forehand.zones
+            m.All["gripLeg"].Mass = m.All["swipeR"].Mass; // MOVES.gripLeg.mass is MOVES.swipeR.mass
+            m.All["roundhouseMirror"].Mass = m.All["roundhouse"].Mass; // MOVES.roundhouseMirror.mass is MOVES.roundhouse.mass
+            m.All["roundhouseMirror"].Zones = m.All["roundhouse"].Zones; // MOVES.roundhouseMirror.zones is MOVES.roundhouse.zones
+            m.All["lowKickMirror"].Mass = m.All["lowKick"].Mass; // MOVES.lowKickMirror.mass is MOVES.lowKick.mass
+            m.All["lowKickMirror"].Zones = m.All["lowKick"].Zones; // MOVES.lowKickMirror.zones is MOVES.lowKick.zones
+            m.All["elbowMirror"].Mass = m.All["elbow"].Mass; // MOVES.elbowMirror.mass is MOVES.elbow.mass
+            m.All["elbowMirror"].Zones = m.All["elbow"].Zones; // MOVES.elbowMirror.zones is MOVES.elbow.zones
+            m.All["overhandMirror"].Mass = m.All["overhand"].Mass; // MOVES.overhandMirror.mass is MOVES.overhand.mass
+            m.All["overhandMirror"].Zones = m.All["overhand"].Zones; // MOVES.overhandMirror.zones is MOVES.overhand.zones
+            m.All["forehandMirror"].Mass = m.All["forehand"].Mass; // MOVES.forehandMirror.mass is MOVES.forehand.mass
+            m.All["forehandMirror"].Zones = m.All["forehand"].Zones; // MOVES.forehandMirror.zones is MOVES.forehand.zones
+            m.All["legSwingMirror"].Mass = m.All["legSwing"].Mass; // MOVES.legSwingMirror.mass is MOVES.legSwing.mass
+            m.All["legSwingMirror"].Zones = m.All["legSwing"].Zones; // MOVES.legSwingMirror.zones is MOVES.legSwing.zones
+            m.All["oberhauMirror"].Mass = m.All["oberhau"].Mass; // MOVES.oberhauMirror.mass is MOVES.oberhau.mass
+            m.All["oberhauMirror"].Zones = m.All["oberhau"].Zones; // MOVES.oberhauMirror.zones is MOVES.oberhau.zones
+            m.All["zwerchhauMirror"].Mass = m.All["zwerchhau"].Mass; // MOVES.zwerchhauMirror.mass is MOVES.zwerchhau.mass
+            m.All["zwerchhauMirror"].Zones = m.All["zwerchhau"].Zones; // MOVES.zwerchhauMirror.zones is MOVES.zwerchhau.zones
+            m.All["unterhauMirror"].Mass = m.All["unterhau"].Mass; // MOVES.unterhauMirror.mass is MOVES.unterhau.mass
+            m.All["unterhauMirror"].Zones = m.All["unterhau"].Zones; // MOVES.unterhauMirror.zones is MOVES.unterhau.zones
+            m.All["yokogiriMirror"].Mass = m.All["yokogiri"].Mass; // MOVES.yokogiriMirror.mass is MOVES.yokogiri.mass
+            m.All["yokogiriMirror"].Zones = m.All["yokogiri"].Zones; // MOVES.yokogiriMirror.zones is MOVES.yokogiri.zones
+            m.All["kiriageMirror"].Mass = m.All["kiriage"].Mass; // MOVES.kiriageMirror.mass is MOVES.kiriage.mass
+            m.All["kiriageMirror"].Zones = m.All["kiriage"].Zones; // MOVES.kiriageMirror.zones is MOVES.kiriage.zones
+            m.All["kataYokoMirror"].Mass = m.All["kataYoko"].Mass; // MOVES.kataYokoMirror.mass is MOVES.kataYoko.mass
+            m.All["kataYokoMirror"].Zones = m.All["kataYoko"].Zones; // MOVES.kataYokoMirror.zones is MOVES.kataYoko.zones
+            m.All["hammerOverheadMirror"].Mass = m.All["hammerOverhead"].Mass; // MOVES.hammerOverheadMirror.mass is MOVES.hammerOverhead.mass
+            m.All["hammerOverheadMirror"].Zones = m.All["hammerOverhead"].Zones; // MOVES.hammerOverheadMirror.zones is MOVES.hammerOverhead.zones
+            m.All["hammerSideMirror"].Mass = m.All["hammerSide"].Mass; // MOVES.hammerSideMirror.mass is MOVES.hammerSide.mass
+            m.All["hammerSideMirror"].Zones = m.All["hammerSide"].Zones; // MOVES.hammerSideMirror.zones is MOVES.hammerSide.zones
+            m.All["naginataSweepMirror"].Mass = m.All["naginataSweep"].Mass; // MOVES.naginataSweepMirror.mass is MOVES.naginataSweep.mass
+            m.All["naginataSweepMirror"].Zones = m.All["naginataSweep"].Zones; // MOVES.naginataSweepMirror.zones is MOVES.naginataSweep.zones
+            m.All["naginataCutMirror"].Mass = m.All["naginataCut"].Mass; // MOVES.naginataCutMirror.mass is MOVES.naginataCut.mass
+            m.All["naginataCutMirror"].Zones = m.All["naginataCut"].Zones; // MOVES.naginataCutMirror.zones is MOVES.naginataCut.zones
+            m.All["naginataRisingMirror"].Mass = m.All["naginataRising"].Mass; // MOVES.naginataRisingMirror.mass is MOVES.naginataRising.mass
+            m.All["naginataRisingMirror"].Zones = m.All["naginataRising"].Zones; // MOVES.naginataRisingMirror.zones is MOVES.naginataRising.zones
+            m.All["spearSweepMirror"].Mass = m.All["spearSweep"].Mass; // MOVES.spearSweepMirror.mass is MOVES.spearSweep.mass
+            m.All["spearSweepMirror"].Zones = m.All["spearSweep"].Zones; // MOVES.spearSweepMirror.zones is MOVES.spearSweep.zones
+            m.All["spearThrustPlus"].Mass = m.All["spearThrust"].Mass; // MOVES.spearThrustPlus.mass is MOVES.spearThrust.mass
+            m.All["spearThrustMinus"].Mass = m.All["spearThrust"].Mass; // MOVES.spearThrustMinus.mass is MOVES.spearThrust.mass
+            m.All["lanceThrustPlus"].Mass = m.All["lanceThrust"].Mass; // MOVES.lanceThrustPlus.mass is MOVES.lanceThrust.mass
+            m.All["lanceThrustPlus"].Zones = m.All["lanceThrust"].Zones; // MOVES.lanceThrustPlus.zones is MOVES.lanceThrust.zones
+            m.All["lanceThrustMinus"].Mass = m.All["lanceThrust"].Mass; // MOVES.lanceThrustMinus.mass is MOVES.lanceThrust.mass
+            m.All["lanceThrustMinus"].Zones = m.All["lanceThrust"].Zones; // MOVES.lanceThrustMinus.zones is MOVES.lanceThrust.zones
+            m.All["lanceHighPlus"].Mass = m.All["lanceHigh"].Mass; // MOVES.lanceHighPlus.mass is MOVES.lanceHigh.mass
+            m.All["lanceHighPlus"].Zones = m.All["lanceHigh"].Zones; // MOVES.lanceHighPlus.zones is MOVES.lanceHigh.zones
+            m.All["lanceHighMinus"].Mass = m.All["lanceHigh"].Mass; // MOVES.lanceHighMinus.mass is MOVES.lanceHigh.mass
+            m.All["lanceHighMinus"].Zones = m.All["lanceHigh"].Zones; // MOVES.lanceHighMinus.zones is MOVES.lanceHigh.zones
+            m.All["spearJabPlus"].Mass = m.All["spearJab"].Mass; // MOVES.spearJabPlus.mass is MOVES.spearJab.mass
+            m.All["spearJabMinus"].Mass = m.All["spearJab"].Mass; // MOVES.spearJabMinus.mass is MOVES.spearJab.mass
+            m.All["spearHighPlus"].Mass = m.All["spearHigh"].Mass; // MOVES.spearHighPlus.mass is MOVES.spearHigh.mass
+            m.All["spearHighPlus"].Zones = m.All["spearHigh"].Zones; // MOVES.spearHighPlus.zones is MOVES.spearHigh.zones
+            m.All["spearHighMinus"].Mass = m.All["spearHigh"].Mass; // MOVES.spearHighMinus.mass is MOVES.spearHigh.mass
+            m.All["spearHighMinus"].Zones = m.All["spearHigh"].Zones; // MOVES.spearHighMinus.zones is MOVES.spearHigh.zones
+            m.All["gladiusCutMirror"].Mass = m.All["gladiusCut"].Mass; // MOVES.gladiusCutMirror.mass is MOVES.gladiusCut.mass
+            m.All["gladiusCutMirror"].Zones = m.All["gladiusCut"].Zones; // MOVES.gladiusCutMirror.zones is MOVES.gladiusCut.zones
+            m.All["spinKickMirror"].Mass = m.All["spinKick"].Mass; // MOVES.spinKickMirror.mass is MOVES.spinKick.mass
+            m.All["spinKickMirror"].Zones = m.All["spinKick"].Zones; // MOVES.spinKickMirror.zones is MOVES.spinKick.zones
+            m.All["staffChopMirror"].Mass = m.All["staffChop"].Mass; // MOVES.staffChopMirror.mass is MOVES.staffChop.mass
+            m.All["staffChopMirror"].Zones = m.All["staffChop"].Zones; // MOVES.staffChopMirror.zones is MOVES.staffChop.zones
+            m.All["staffChopMirror"].Fits = m.All["staffChop"].Fits; // MOVES.staffChopMirror.fits is MOVES.staffChop.fits
+            m.All["staffRiseMirror"].Mass = m.All["staffRise"].Mass; // MOVES.staffRiseMirror.mass is MOVES.staffRise.mass
+            m.All["staffRiseMirror"].Zones = m.All["staffRise"].Zones; // MOVES.staffRiseMirror.zones is MOVES.staffRise.zones
+            m.All["staffRiseMirror"].Fits = m.All["staffRise"].Fits; // MOVES.staffRiseMirror.fits is MOVES.staffRise.fits
+            m.All["staffSweepMirror"].Mass = m.All["staffSweep"].Mass; // MOVES.staffSweepMirror.mass is MOVES.staffSweep.mass
+            m.All["staffSweepMirror"].Zones = m.All["staffSweep"].Zones; // MOVES.staffSweepMirror.zones is MOVES.staffSweep.zones
+            m.All["staffSweepMirror"].Fits = m.All["staffSweep"].Fits; // MOVES.staffSweepMirror.fits is MOVES.staffSweep.fits
+            m.All["maceOverheadMirror"].Mass = m.All["maceOverhead"].Mass; // MOVES.maceOverheadMirror.mass is MOVES.maceOverhead.mass
+            m.All["maceOverheadMirror"].Zones = m.All["maceOverhead"].Zones; // MOVES.maceOverheadMirror.zones is MOVES.maceOverhead.zones
+            m.All["maceSideMirror"].Mass = m.All["maceSide"].Mass; // MOVES.maceSideMirror.mass is MOVES.maceSide.mass
+            m.All["maceSideMirror"].Zones = m.All["maceSide"].Zones; // MOVES.maceSideMirror.zones is MOVES.maceSide.zones
+            m.All["tapJab"].TapName = m.All["tapJabTwo"].TapName; // MOVES.tapJab.tapName is MOVES.tapJabTwo.tapName
+            m.All["tapJab"].From.Dir = m.All["tapJabTwo"].From.Dir; // MOVES.tapJab.from.dir is MOVES.tapJabTwo.from.dir
+            m.All["tapJab"].Mass = m.All["tapJabTwo"].Mass; // MOVES.tapJab.mass is MOVES.tapJabTwo.mass
+            m.All["tapJab"].Zones = m.All["tapJabTwo"].Zones; // MOVES.tapJab.zones is MOVES.tapJabTwo.zones
+            m.All["flickCutMirror"].Mass = m.All["flickCut"].Mass; // MOVES.flickCutMirror.mass is MOVES.flickCut.mass
+            m.All["flickCutMirror"].Zones = m.All["flickCut"].Zones; // MOVES.flickCutMirror.zones is MOVES.flickCut.zones
+            m.All["kesagiriMirror"].Mass = m.All["kesagiri"].Mass; // MOVES.kesagiriMirror.mass is MOVES.kesagiri.mass
+            m.All["kesagiriMirror"].Zones = m.All["kesagiri"].Zones; // MOVES.kesagiriMirror.zones is MOVES.kesagiri.zones
+            m.All["batSideMirror"].Mass = m.All["batSide"].Mass; // MOVES.batSideMirror.mass is MOVES.batSide.mass
+            m.All["batSideMirror"].Zones = m.All["batSide"].Zones; // MOVES.batSideMirror.zones is MOVES.batSide.zones
+            m.All["batOverheadMirror"].Mass = m.All["batOverhead"].Mass; // MOVES.batOverheadMirror.mass is MOVES.batOverhead.mass
+            m.All["batOverheadMirror"].Zones = m.All["batOverhead"].Zones; // MOVES.batOverheadMirror.zones is MOVES.batOverhead.zones
+            m.All["staffButtMirror"].Mass = m.All["staffButt"].Mass; // MOVES.staffButtMirror.mass is MOVES.staffButt.mass
+            m.All["staffButtMirror"].Zones = m.All["staffButt"].Zones; // MOVES.staffButtMirror.zones is MOVES.staffButt.zones
+            m.All["sicaHookMirror"].Mass = m.All["sicaHook"].Mass; // MOVES.sicaHookMirror.mass is MOVES.sicaHook.mass
+            m.All["sicaHookMirror"].Zones = m.All["sicaHook"].Zones; // MOVES.sicaHookMirror.zones is MOVES.sicaHook.zones
+            m.All["maceOverheadLeftMirror"].Mass = m.All["maceOverhead"].Mass; // MOVES.maceOverheadLeftMirror.mass is MOVES.maceOverhead.mass
+            m.All["maceOverheadLeftMirror"].Zones = m.All["maceOverhead"].Zones; // MOVES.maceOverheadLeftMirror.zones is MOVES.maceOverhead.zones
+            m.All["maceSideLeftMirror"].Mass = m.All["maceSide"].Mass; // MOVES.maceSideLeftMirror.mass is MOVES.maceSide.mass
+            m.All["maceSideLeftMirror"].Zones = m.All["maceSide"].Zones; // MOVES.maceSideLeftMirror.zones is MOVES.maceSide.zones
+            m.All["tapJabLeft"].TapName = m.All["tapJabTwo"].TapName; // MOVES.tapJabLeft.tapName is MOVES.tapJabTwo.tapName
+            m.All["tapJabLeft"].From.Dir = m.All["tapJabTwo"].From.Dir; // MOVES.tapJabLeft.from.dir is MOVES.tapJabTwo.from.dir
+            m.All["tapJabLeft"].Mass = m.All["tapJabTwo"].Mass; // MOVES.tapJabLeft.mass is MOVES.tapJabTwo.mass
+            m.All["tapJabLeft"].Zones = m.All["tapJabTwo"].Zones; // MOVES.tapJabLeft.zones is MOVES.tapJabTwo.zones
+            m.All["botCutMirror"].Mass = m.All["botCut"].Mass; // MOVES.botCutMirror.mass is MOVES.botCut.mass
+            m.All["botCutMirror"].Zones = m.All["gladiusCut"].Zones; // MOVES.botCutMirror.zones is MOVES.gladiusCut.zones
+            m.All["botSweepMirror"].Mass = m.All["botSweep"].Mass; // MOVES.botSweepMirror.mass is MOVES.botSweep.mass
+            m.All["botSweepMirror"].Zones = m.All["forehand"].Zones; // MOVES.botSweepMirror.zones is MOVES.forehand.zones
+            m.All["zweiMittelhauMirror"].Mass = m.All["zweiMittelhau"].Mass; // MOVES.zweiMittelhauMirror.mass is MOVES.zweiMittelhau.mass
+            m.All["zweiMittelhauMirror"].Zones = m.All["zweiMittelhau"].Zones; // MOVES.zweiMittelhauMirror.zones is MOVES.zweiMittelhau.zones
+            m.All["zweiUnterhauMirror"].Mass = m.All["zweiUnterhau"].Mass; // MOVES.zweiUnterhauMirror.mass is MOVES.zweiUnterhau.mass
+            m.All["zweiUnterhauMirror"].Zones = m.All["zweiUnterhau"].Zones; // MOVES.zweiUnterhauMirror.zones is MOVES.zweiUnterhau.zones
+            m.Styles["crossbow"].Defences = m.Styles["matchlock"].Defences; // STYLES.crossbow.defences is STYLES.matchlock.defences
+            m.Styles["crossbow"].Plans = m.Styles["matchlock"].Plans; // STYLES.crossbow.plans is STYLES.matchlock.plans
+            m.Styles["nu"].Defences = m.Styles["matchlock"].Defences; // STYLES.nu.defences is STYLES.matchlock.defences
+            m.Styles["nu"].Plans = m.Styles["matchlock"].Plans; // STYLES.nu.plans is STYLES.matchlock.plans
+            m.Styles["rifle"].Defences = m.Styles["matchlock"].Defences; // STYLES.rifle.defences is STYLES.matchlock.defences
+            m.Styles["rifle"].Plans = m.Styles["matchlock"].Plans; // STYLES.rifle.plans is STYLES.matchlock.plans
+            m.Styles["flamethrower"].Defences = m.Styles["matchlock"].Defences; // STYLES.flamethrower.defences is STYLES.matchlock.defences
+            m.Styles["flamethrower"].Plans = m.Styles["matchlock"].Plans; // STYLES.flamethrower.plans is STYLES.matchlock.plans
+            m.Styles["shotgun"].Defences = m.Styles["matchlock"].Defences; // STYLES.shotgun.defences is STYLES.matchlock.defences
+            m.Styles["shotgun"].Plans = m.Styles["matchlock"].Plans; // STYLES.shotgun.plans is STYLES.matchlock.plans
+            m.Styles["steppeBow"].Ranged = m.Styles["bow"].Ranged; // STYLES.steppeBow.ranged is STYLES.bow.ranged
+            m.Styles["steppeBow"].Cadence = m.Styles["bow"].Cadence; // STYLES.steppeBow.cadence is STYLES.bow.cadence
+            m.Styles["steppeBow"].Stance = m.Styles["bow"].Stance; // STYLES.steppeBow.stance is STYLES.bow.stance
+            m.Styles["steppeBow"].WeaponGuard = m.Styles["bow"].WeaponGuard; // STYLES.steppeBow.weaponGuard is STYLES.bow.weaponGuard
+            m.Styles["steppeBow"].Idle = m.Styles["bow"].Idle; // STYLES.steppeBow.idle is STYLES.bow.idle
+            m.Styles["steppeBow"].Attacks = m.Styles["bow"].Attacks; // STYLES.steppeBow.attacks is STYLES.bow.attacks
+            m.Styles["steppeBow"].Defences = m.Styles["bow"].Defences; // STYLES.steppeBow.defences is STYLES.bow.defences
+            m.Styles["steppeBow"].Plans = m.Styles["bow"].Plans; // STYLES.steppeBow.plans is STYLES.bow.plans
+            m.Styles["mingBow"].Ranged = m.Styles["bow"].Ranged; // STYLES.mingBow.ranged is STYLES.bow.ranged
+            m.Styles["mingBow"].Cadence = m.Styles["bow"].Cadence; // STYLES.mingBow.cadence is STYLES.bow.cadence
+            m.Styles["mingBow"].Stance = m.Styles["bow"].Stance; // STYLES.mingBow.stance is STYLES.bow.stance
+            m.Styles["mingBow"].WeaponGuard = m.Styles["bow"].WeaponGuard; // STYLES.mingBow.weaponGuard is STYLES.bow.weaponGuard
+            m.Styles["mingBow"].Idle = m.Styles["bow"].Idle; // STYLES.mingBow.idle is STYLES.bow.idle
+            m.Styles["mingBow"].Attacks = m.Styles["bow"].Attacks; // STYLES.mingBow.attacks is STYLES.bow.attacks
+            m.Styles["mingBow"].Defences = m.Styles["bow"].Defences; // STYLES.mingBow.defences is STYLES.bow.defences
+            m.Styles["mingBow"].Plans = m.Styles["bow"].Plans; // STYLES.mingBow.plans is STYLES.bow.plans
+            m.Styles["archerYumi"].Ranged = m.Styles["bow"].Ranged; // STYLES.archerYumi.ranged is STYLES.bow.ranged
+            m.Styles["archerYumi"].Cadence = m.Styles["bow"].Cadence; // STYLES.archerYumi.cadence is STYLES.bow.cadence
+            m.Styles["archerYumi"].Stance = m.Styles["bow"].Stance; // STYLES.archerYumi.stance is STYLES.bow.stance
+            m.Styles["archerYumi"].WeaponGuard = m.Styles["bow"].WeaponGuard; // STYLES.archerYumi.weaponGuard is STYLES.bow.weaponGuard
+            m.Styles["archerYumi"].Idle = m.Styles["bow"].Idle; // STYLES.archerYumi.idle is STYLES.bow.idle
+            m.Styles["archerYumi"].Attacks = m.Styles["bow"].Attacks; // STYLES.archerYumi.attacks is STYLES.bow.attacks
+            m.Styles["archerYumi"].Defences = m.Styles["bow"].Defences; // STYLES.archerYumi.defences is STYLES.bow.defences
+            m.Styles["archerYumi"].Plans = m.Styles["bow"].Plans; // STYLES.archerYumi.plans is STYLES.bow.plans
+            m.Styles["longbow"].Cadence = m.Styles["bow"].Cadence; // STYLES.longbow.cadence is STYLES.bow.cadence
+            m.Styles["longbow"].Stance = m.Styles["bow"].Stance; // STYLES.longbow.stance is STYLES.bow.stance
+            m.Styles["longbow"].WeaponGuard = m.Styles["bow"].WeaponGuard; // STYLES.longbow.weaponGuard is STYLES.bow.weaponGuard
+            m.Styles["longbow"].Idle = m.Styles["bow"].Idle; // STYLES.longbow.idle is STYLES.bow.idle
+            m.Styles["longbow"].Attacks = m.Styles["bow"].Attacks; // STYLES.longbow.attacks is STYLES.bow.attacks
+            m.Styles["longbow"].Defences = m.Styles["bow"].Defences; // STYLES.longbow.defences is STYLES.bow.defences
+            m.Styles["longbow"].Plans = m.Styles["bow"].Plans; // STYLES.longbow.plans is STYLES.bow.plans
+            m.Styles["manchuBow"].Cadence = m.Styles["bow"].Cadence; // STYLES.manchuBow.cadence is STYLES.bow.cadence
+            m.Styles["manchuBow"].Stance = m.Styles["bow"].Stance; // STYLES.manchuBow.stance is STYLES.bow.stance
+            m.Styles["manchuBow"].WeaponGuard = m.Styles["bow"].WeaponGuard; // STYLES.manchuBow.weaponGuard is STYLES.bow.weaponGuard
+            m.Styles["manchuBow"].Idle = m.Styles["bow"].Idle; // STYLES.manchuBow.idle is STYLES.bow.idle
+            m.Styles["manchuBow"].Attacks = m.Styles["bow"].Attacks; // STYLES.manchuBow.attacks is STYLES.bow.attacks
+            m.Styles["manchuBow"].Defences = m.Styles["bow"].Defences; // STYLES.manchuBow.defences is STYLES.bow.defences
+            m.Styles["manchuBow"].Plans = m.Styles["bow"].Plans; // STYLES.manchuBow.plans is STYLES.bow.plans
+            m.Styles["wuxia"].OffGuard = m.Styles["jian"].OffGuard; // STYLES.wuxia.offGuard is STYLES.jian.offGuard
+            m.Styles["botMace"].Cadence = m.Styles["combatBot"].Cadence; // STYLES.botMace.cadence is STYLES.combatBot.cadence
+            m.Styles["botMace"].Stance = m.Styles["combatBot"].Stance; // STYLES.botMace.stance is STYLES.combatBot.stance
+            m.Styles["botMace"].Idle = m.Styles["combatBot"].Idle; // STYLES.botMace.idle is STYLES.combatBot.idle
+            m.Styles["botBlade"].Cadence = m.Styles["combatBot"].Cadence; // STYLES.botBlade.cadence is STYLES.combatBot.cadence
+            m.Styles["botBlade"].Stance = m.Styles["combatBot"].Stance; // STYLES.botBlade.stance is STYLES.combatBot.stance
+            m.Styles["botBlade"].Idle = m.Styles["combatBot"].Idle; // STYLES.botBlade.idle is STYLES.combatBot.idle
+            m.Styles["botBlade"].Defences = m.Styles["botMace"].Defences; // STYLES.botBlade.defences is STYLES.botMace.defences
+            m.Styles["botBlade"].Plans = m.Styles["botMace"].Plans; // STYLES.botBlade.plans is STYLES.botMace.plans
+            m.Styles["dogRam"].Cadence = m.Styles["combatBot"].Cadence; // STYLES.dogRam.cadence is STYLES.combatBot.cadence
+            m.Styles["dogRam"].Stance = m.Styles["combatBot"].Stance; // STYLES.dogRam.stance is STYLES.combatBot.stance
+            m.Styles["dogRam"].Idle = m.Styles["combatBot"].Idle; // STYLES.dogRam.idle is STYLES.combatBot.idle
+            m.Styles["dogGrip"].Cadence = m.Styles["combatBot"].Cadence; // STYLES.dogGrip.cadence is STYLES.combatBot.cadence
+            m.Styles["dogGrip"].Idle = m.Styles["combatBot"].Idle; // STYLES.dogGrip.idle is STYLES.combatBot.idle
+            m.Styles["dogGrip"].Defences = m.Styles["dogRam"].Defences; // STYLES.dogGrip.defences is STYLES.dogRam.defences
+            m.Styles["dogGrip"].Plans = m.Styles["dogRam"].Plans; // STYLES.dogGrip.plans is STYLES.dogRam.plans
+            m.Styles["dogTurret"].Cadence = m.Styles["combatBot"].Cadence; // STYLES.dogTurret.cadence is STYLES.combatBot.cadence
+            m.Styles["dogTurret"].Stance = m.Styles["combatBot"].Stance; // STYLES.dogTurret.stance is STYLES.combatBot.stance
+            m.Styles["dogTurret"].Idle = m.Styles["combatBot"].Idle; // STYLES.dogTurret.idle is STYLES.combatBot.idle
+            m.Styles["dogTurret"].Defences = m.Styles["dogRam"].Defences; // STYLES.dogTurret.defences is STYLES.dogRam.defences
+            m.Styles["dogTurret"].Plans = m.Styles["dogRam"].Plans; // STYLES.dogTurret.plans is STYLES.dogRam.plans
+            m.Styles["yari"].Cadence = m.Styles["spear"].Cadence; // STYLES.yari.cadence is STYLES.spear.cadence
+            m.Styles["yari"].Stance = m.Styles["spear"].Stance; // STYLES.yari.stance is STYLES.spear.stance
+            m.Styles["yari"].WeaponGuard = m.Styles["spear"].WeaponGuard; // STYLES.yari.weaponGuard is STYLES.spear.weaponGuard
+            m.Styles["yari"].Idle = m.Styles["spear"].Idle; // STYLES.yari.idle is STYLES.spear.idle
+            m.Styles["yari"].Attacks = m.Styles["spear"].Attacks; // STYLES.yari.attacks is STYLES.spear.attacks
+            m.Styles["yari"].Combos = m.Styles["spear"].Combos; // STYLES.yari.combos is STYLES.spear.combos
+            m.Styles["yari"].Defences = m.Styles["spear"].Defences; // STYLES.yari.defences is STYLES.spear.defences
+            m.Styles["yari"].Plans = m.Styles["spear"].Plans; // STYLES.yari.plans is STYLES.spear.plans
+            m.Styles["qiang"].Cadence = m.Styles["spear"].Cadence; // STYLES.qiang.cadence is STYLES.spear.cadence
+            m.Styles["qiang"].Stance = m.Styles["spear"].Stance; // STYLES.qiang.stance is STYLES.spear.stance
+            m.Styles["qiang"].WeaponGuard = m.Styles["spear"].WeaponGuard; // STYLES.qiang.weaponGuard is STYLES.spear.weaponGuard
+            m.Styles["qiang"].Idle = m.Styles["spear"].Idle; // STYLES.qiang.idle is STYLES.spear.idle
+            m.Styles["qiang"].Attacks = m.Styles["spear"].Attacks; // STYLES.qiang.attacks is STYLES.spear.attacks
+            m.Styles["qiang"].Combos = m.Styles["spear"].Combos; // STYLES.qiang.combos is STYLES.spear.combos
+            m.Styles["qiang"].Defences = m.Styles["spear"].Defences; // STYLES.qiang.defences is STYLES.spear.defences
+            m.Styles["qiang"].Plans = m.Styles["spear"].Plans; // STYLES.qiang.plans is STYLES.spear.plans
+            m.Styles["qiLongSpear"].Cadence = m.Styles["pike"].Cadence; // STYLES.qiLongSpear.cadence is STYLES.pike.cadence
+            m.Styles["qiLongSpear"].Stance = m.Styles["pike"].Stance; // STYLES.qiLongSpear.stance is STYLES.pike.stance
+            m.Styles["qiLongSpear"].WeaponGuard = m.Styles["pike"].WeaponGuard; // STYLES.qiLongSpear.weaponGuard is STYLES.pike.weaponGuard
+            m.Styles["qiLongSpear"].Idle = m.Styles["pike"].Idle; // STYLES.qiLongSpear.idle is STYLES.pike.idle
+            m.Styles["qiLongSpear"].Attacks = m.Styles["pike"].Attacks; // STYLES.qiLongSpear.attacks is STYLES.pike.attacks
+            m.Styles["qiLongSpear"].Combos = m.Styles["pike"].Combos; // STYLES.qiLongSpear.combos is STYLES.pike.combos
+            m.Styles["qiLongSpear"].Defences = m.Styles["pike"].Defences; // STYLES.qiLongSpear.defences is STYLES.pike.defences
+            m.Styles["qiLongSpear"].Plans = m.Styles["pike"].Plans; // STYLES.qiLongSpear.plans is STYLES.pike.plans
+            m.Styles["nagaeYari"].Cadence = m.Styles["pike"].Cadence; // STYLES.nagaeYari.cadence is STYLES.pike.cadence
+            m.Styles["nagaeYari"].Stance = m.Styles["pike"].Stance; // STYLES.nagaeYari.stance is STYLES.pike.stance
+            m.Styles["nagaeYari"].WeaponGuard = m.Styles["pike"].WeaponGuard; // STYLES.nagaeYari.weaponGuard is STYLES.pike.weaponGuard
+            m.Styles["nagaeYari"].Idle = m.Styles["pike"].Idle; // STYLES.nagaeYari.idle is STYLES.pike.idle
+            m.Styles["nagaeYari"].Attacks = m.Styles["pike"].Attacks; // STYLES.nagaeYari.attacks is STYLES.pike.attacks
+            m.Styles["nagaeYari"].Combos = m.Styles["pike"].Combos; // STYLES.nagaeYari.combos is STYLES.pike.combos
+            m.Styles["nagaeYari"].Defences = m.Styles["pike"].Defences; // STYLES.nagaeYari.defences is STYLES.pike.defences
+            m.Styles["nagaeYari"].Plans = m.Styles["pike"].Plans; // STYLES.nagaeYari.plans is STYLES.pike.plans
+            m.Styles["flintlock"].Ranged.Between = m.Styles["matchlock"].Ranged.Between; // STYLES.flintlock.ranged.between is STYLES.matchlock.ranged.between
+            m.Styles["flintlock"].Cadence = m.Styles["matchlock"].Cadence; // STYLES.flintlock.cadence is STYLES.matchlock.cadence
+            m.Styles["flintlock"].Stance = m.Styles["matchlock"].Stance; // STYLES.flintlock.stance is STYLES.matchlock.stance
+            m.Styles["flintlock"].WeaponGuard = m.Styles["matchlock"].WeaponGuard; // STYLES.flintlock.weaponGuard is STYLES.matchlock.weaponGuard
+            m.Styles["flintlock"].Idle = m.Styles["matchlock"].Idle; // STYLES.flintlock.idle is STYLES.matchlock.idle
+            m.Styles["flintlock"].Attacks = m.Styles["matchlock"].Attacks; // STYLES.flintlock.attacks is STYLES.matchlock.attacks
+            m.Styles["flintlock"].Defences = m.Styles["matchlock"].Defences; // STYLES.flintlock.defences is STYLES.matchlock.defences
+            m.Styles["flintlock"].Plans = m.Styles["matchlock"].Plans; // STYLES.flintlock.plans is STYLES.matchlock.plans
+            m.Styles["bayonet"].Cadence = m.Styles["spear"].Cadence; // STYLES.bayonet.cadence is STYLES.spear.cadence
+            m.Styles["bayonet"].Stance = m.Styles["spear"].Stance; // STYLES.bayonet.stance is STYLES.spear.stance
+            m.Styles["bayonet"].WeaponGuard = m.Styles["spear"].WeaponGuard; // STYLES.bayonet.weaponGuard is STYLES.spear.weaponGuard
+            m.Styles["bayonet"].Idle = m.Styles["spear"].Idle; // STYLES.bayonet.idle is STYLES.spear.idle
+            m.Styles["bayonet"].Combos = m.Styles["spear"].Combos; // STYLES.bayonet.combos is STYLES.spear.combos
+            m.Styles["bayonet"].Defences = m.Styles["spear"].Defences; // STYLES.bayonet.defences is STYLES.spear.defences
+            m.Styles["bayonet"].Plans = m.Styles["spear"].Plans; // STYLES.bayonet.plans is STYLES.spear.plans
+            m.Styles["spearGun"].Ranged.Between = m.Styles["matchlock"].Ranged.Between; // STYLES.spearGun.ranged.between is STYLES.matchlock.ranged.between
+            m.Styles["spearGun"].Cadence = m.Styles["matchlock"].Cadence; // STYLES.spearGun.cadence is STYLES.matchlock.cadence
+            m.Styles["spearGun"].Stance = m.Styles["matchlock"].Stance; // STYLES.spearGun.stance is STYLES.matchlock.stance
+            m.Styles["spearGun"].WeaponGuard = m.Styles["matchlock"].WeaponGuard; // STYLES.spearGun.weaponGuard is STYLES.matchlock.weaponGuard
+            m.Styles["spearGun"].Idle = m.Styles["matchlock"].Idle; // STYLES.spearGun.idle is STYLES.matchlock.idle
+            m.Styles["spearGun"].Attacks = m.Styles["matchlock"].Attacks; // STYLES.spearGun.attacks is STYLES.matchlock.attacks
+            m.Styles["spearGun"].Defences = m.Styles["matchlock"].Defences; // STYLES.spearGun.defences is STYLES.matchlock.defences
+            m.Styles["spearGun"].Plans = m.Styles["matchlock"].Plans; // STYLES.spearGun.plans is STYLES.matchlock.plans
+            m.Styles["spearGunPoint"].Cadence = m.Styles["spear"].Cadence; // STYLES.spearGunPoint.cadence is STYLES.spear.cadence
+            m.Styles["spearGunPoint"].Stance = m.Styles["spear"].Stance; // STYLES.spearGunPoint.stance is STYLES.spear.stance
+            m.Styles["spearGunPoint"].WeaponGuard = m.Styles["spear"].WeaponGuard; // STYLES.spearGunPoint.weaponGuard is STYLES.spear.weaponGuard
+            m.Styles["spearGunPoint"].Idle = m.Styles["spear"].Idle; // STYLES.spearGunPoint.idle is STYLES.spear.idle
+            m.Styles["spearGunPoint"].Combos = m.Styles["spear"].Combos; // STYLES.spearGunPoint.combos is STYLES.spear.combos
+            m.Styles["spearGunPoint"].Defences = m.Styles["spear"].Defences; // STYLES.spearGunPoint.defences is STYLES.spear.defences
+            m.Styles["spearGunPoint"].Plans = m.Styles["spear"].Plans; // STYLES.spearGunPoint.plans is STYLES.spear.plans
+            m.Styles["heavySword"].Cadence = m.Styles["joan"].Cadence; // STYLES.heavySword.cadence is STYLES.joan.cadence
+            m.Styles["heavySword"].Stance = m.Styles["joan"].Stance; // STYLES.heavySword.stance is STYLES.joan.stance
+            m.Styles["heavySword"].WeaponGuard = m.Styles["joan"].WeaponGuard; // STYLES.heavySword.weaponGuard is STYLES.joan.weaponGuard
+            m.Styles["heavySword"].Idle = m.Styles["joan"].Idle; // STYLES.heavySword.idle is STYLES.joan.idle
+            m.Styles["heavySword"].Combos = m.Styles["joan"].Combos; // STYLES.heavySword.combos is STYLES.joan.combos
+            m.Styles["heavySword"].Defences = m.Styles["joan"].Defences; // STYLES.heavySword.defences is STYLES.joan.defences
+            m.Styles["heavySword"].Plans = m.Styles["joan"].Plans; // STYLES.heavySword.plans is STYLES.joan.plans
+            m.Styles["stoneSpear"].Cadence = m.Styles["spear"].Cadence; // STYLES.stoneSpear.cadence is STYLES.spear.cadence
+            m.Styles["stoneSpear"].Stance = m.Styles["spear"].Stance; // STYLES.stoneSpear.stance is STYLES.spear.stance
+            m.Styles["stoneSpear"].WeaponGuard = m.Styles["spear"].WeaponGuard; // STYLES.stoneSpear.weaponGuard is STYLES.spear.weaponGuard
+            m.Styles["stoneSpear"].Idle = m.Styles["spear"].Idle; // STYLES.stoneSpear.idle is STYLES.spear.idle
+            m.Styles["stoneSpear"].Attacks = m.Styles["spear"].Attacks; // STYLES.stoneSpear.attacks is STYLES.spear.attacks
+            m.Styles["stoneSpear"].Combos = m.Styles["spear"].Combos; // STYLES.stoneSpear.combos is STYLES.spear.combos
+            m.Styles["stoneSpear"].Defences = m.Styles["spear"].Defences; // STYLES.stoneSpear.defences is STYLES.spear.defences
+            m.Styles["stoneSpear"].Plans = m.Styles["spear"].Plans; // STYLES.stoneSpear.plans is STYLES.spear.plans
+            m.Styles["atlatl"].Ranged.Between = m.Styles["crossbow"].Ranged.Between; // STYLES.atlatl.ranged.between is STYLES.crossbow.ranged.between
+            m.Styles["atlatl"].Cadence = m.Styles["crossbow"].Cadence; // STYLES.atlatl.cadence is STYLES.crossbow.cadence
+            m.Styles["atlatl"].Stance = m.Styles["crossbow"].Stance; // STYLES.atlatl.stance is STYLES.crossbow.stance
+            m.Styles["atlatl"].Idle = m.Styles["crossbow"].Idle; // STYLES.atlatl.idle is STYLES.crossbow.idle
+            m.Styles["atlatl"].Attacks = m.Styles["crossbow"].Attacks; // STYLES.atlatl.attacks is STYLES.crossbow.attacks
+            m.Styles["atlatl"].Defences = m.Styles["matchlock"].Defences; // STYLES.atlatl.defences is STYLES.matchlock.defences
+            m.Styles["atlatl"].Plans = m.Styles["matchlock"].Plans; // STYLES.atlatl.plans is STYLES.matchlock.plans
+            m.Styles["pilum"].Ranged.Between = m.Styles["crossbow"].Ranged.Between; // STYLES.pilum.ranged.between is STYLES.crossbow.ranged.between
+            m.Styles["pilum"].Cadence = m.Styles["crossbow"].Cadence; // STYLES.pilum.cadence is STYLES.crossbow.cadence
+            m.Styles["pilum"].Stance = m.Styles["crossbow"].Stance; // STYLES.pilum.stance is STYLES.crossbow.stance
+            m.Styles["pilum"].Idle = m.Styles["crossbow"].Idle; // STYLES.pilum.idle is STYLES.crossbow.idle
+            m.Styles["pilum"].Attacks = m.Styles["crossbow"].Attacks; // STYLES.pilum.attacks is STYLES.crossbow.attacks
+            m.Styles["pilum"].Defences = m.Styles["matchlock"].Defences; // STYLES.pilum.defences is STYLES.matchlock.defences
+            m.Styles["pilum"].Plans = m.Styles["matchlock"].Plans; // STYLES.pilum.plans is STYLES.matchlock.plans
+            m.Styles["pilum"].ShieldGuard = m.Styles["legionary"].ShieldGuard; // STYLES.pilum.shieldGuard is STYLES.legionary.shieldGuard
+            m.Styles["halberd"].Cadence = m.Styles["warhammer"].Cadence; // STYLES.halberd.cadence is STYLES.warhammer.cadence
+            m.Styles["halberd"].Stance = m.Styles["warhammer"].Stance; // STYLES.halberd.stance is STYLES.warhammer.stance
+            m.Styles["halberd"].WeaponGuard = m.Styles["warhammer"].WeaponGuard; // STYLES.halberd.weaponGuard is STYLES.warhammer.weaponGuard
+            m.Styles["halberd"].Idle = m.Styles["warhammer"].Idle; // STYLES.halberd.idle is STYLES.warhammer.idle
+            m.Styles["halberd"].Attacks = m.Styles["warhammer"].Attacks; // STYLES.halberd.attacks is STYLES.warhammer.attacks
+            m.Styles["halberd"].Combos = m.Styles["warhammer"].Combos; // STYLES.halberd.combos is STYLES.warhammer.combos
+            m.Styles["halberd"].Defences = m.Styles["warhammer"].Defences; // STYLES.halberd.defences is STYLES.warhammer.defences
+            m.Styles["halberd"].Plans = m.Styles["warhammer"].Plans; // STYLES.halberd.plans is STYLES.warhammer.plans
+            m.Styles["halberdEtched"].Cadence = m.Styles["warhammer"].Cadence; // STYLES.halberdEtched.cadence is STYLES.warhammer.cadence
+            m.Styles["halberdEtched"].Stance = m.Styles["warhammer"].Stance; // STYLES.halberdEtched.stance is STYLES.warhammer.stance
+            m.Styles["halberdEtched"].WeaponGuard = m.Styles["warhammer"].WeaponGuard; // STYLES.halberdEtched.weaponGuard is STYLES.warhammer.weaponGuard
+            m.Styles["halberdEtched"].Idle = m.Styles["warhammer"].Idle; // STYLES.halberdEtched.idle is STYLES.warhammer.idle
+            m.Styles["halberdEtched"].Attacks = m.Styles["warhammer"].Attacks; // STYLES.halberdEtched.attacks is STYLES.warhammer.attacks
+            m.Styles["halberdEtched"].Combos = m.Styles["warhammer"].Combos; // STYLES.halberdEtched.combos is STYLES.warhammer.combos
+            m.Styles["halberdEtched"].Defences = m.Styles["warhammer"].Defences; // STYLES.halberdEtched.defences is STYLES.warhammer.defences
+            m.Styles["halberdEtched"].Plans = m.Styles["warhammer"].Plans; // STYLES.halberdEtched.plans is STYLES.warhammer.plans
+            m.Styles["dangpa"].Cadence = m.Styles["spear"].Cadence; // STYLES.dangpa.cadence is STYLES.spear.cadence
+            m.Styles["dangpa"].Stance = m.Styles["spear"].Stance; // STYLES.dangpa.stance is STYLES.spear.stance
+            m.Styles["dangpa"].WeaponGuard = m.Styles["spear"].WeaponGuard; // STYLES.dangpa.weaponGuard is STYLES.spear.weaponGuard
+            m.Styles["dangpa"].Idle = m.Styles["spear"].Idle; // STYLES.dangpa.idle is STYLES.spear.idle
+            m.Styles["dangpa"].Combos = m.Styles["spear"].Combos; // STYLES.dangpa.combos is STYLES.spear.combos
+            m.Styles["dangpa"].Plans = m.Styles["spear"].Plans; // STYLES.dangpa.plans is STYLES.spear.plans
+            m.Styles["pitchfork"].Cadence = m.Styles["spear"].Cadence; // STYLES.pitchfork.cadence is STYLES.spear.cadence
+            m.Styles["pitchfork"].Stance = m.Styles["spear"].Stance; // STYLES.pitchfork.stance is STYLES.spear.stance
+            m.Styles["pitchfork"].WeaponGuard = m.Styles["spear"].WeaponGuard; // STYLES.pitchfork.weaponGuard is STYLES.spear.weaponGuard
+            m.Styles["pitchfork"].Idle = m.Styles["spear"].Idle; // STYLES.pitchfork.idle is STYLES.spear.idle
+            m.Styles["pitchfork"].Attacks = m.Styles["spear"].Attacks; // STYLES.pitchfork.attacks is STYLES.spear.attacks
+            m.Styles["pitchfork"].Combos = m.Styles["spear"].Combos; // STYLES.pitchfork.combos is STYLES.spear.combos
+            m.Styles["pitchfork"].Defences = m.Styles["spear"].Defences; // STYLES.pitchfork.defences is STYLES.spear.defences
+            m.Styles["pitchfork"].Plans = m.Styles["spear"].Plans; // STYLES.pitchfork.plans is STYLES.spear.plans
+            m.Styles["mace"].Cadence = m.Styles["maceShield"].Cadence; // STYLES.mace.cadence is STYLES.maceShield.cadence
+            m.Styles["mace"].Stance = m.Styles["maceShield"].Stance; // STYLES.mace.stance is STYLES.maceShield.stance
+            m.Styles["mace"].WeaponGuard = m.Styles["maceShield"].WeaponGuard; // STYLES.mace.weaponGuard is STYLES.maceShield.weaponGuard
+            m.Styles["mace"].Idle = m.Styles["maceShield"].Idle; // STYLES.mace.idle is STYLES.maceShield.idle
+            m.Styles["mace"].Attacks = m.Styles["maceShield"].Attacks; // STYLES.mace.attacks is STYLES.maceShield.attacks
+            m.Styles["mace"].Combos = m.Styles["maceShield"].Combos; // STYLES.mace.combos is STYLES.maceShield.combos
+            m.Styles["mace"].Plans = m.Styles["maceShield"].Plans; // STYLES.mace.plans is STYLES.maceShield.plans
+            m.Styles["kheshigBow"].Cadence = m.Styles["bow"].Cadence; // STYLES.kheshigBow.cadence is STYLES.bow.cadence
+            m.Styles["kheshigBow"].Stance = m.Styles["bow"].Stance; // STYLES.kheshigBow.stance is STYLES.bow.stance
+            m.Styles["kheshigBow"].WeaponGuard = m.Styles["bow"].WeaponGuard; // STYLES.kheshigBow.weaponGuard is STYLES.bow.weaponGuard
+            m.Styles["kheshigBow"].Idle = m.Styles["bow"].Idle; // STYLES.kheshigBow.idle is STYLES.bow.idle
+            m.Styles["kheshigBow"].Attacks = m.Styles["bow"].Attacks; // STYLES.kheshigBow.attacks is STYLES.bow.attacks
+            m.Styles["kheshigBow"].Defences = m.Styles["bow"].Defences; // STYLES.kheshigBow.defences is STYLES.bow.defences
+            m.Styles["kheshigBow"].Plans = m.Styles["bow"].Plans; // STYLES.kheshigBow.plans is STYLES.bow.plans
+            m.Styles["cumanBow"].Ranged = m.Styles["kheshigBow"].Ranged; // STYLES.cumanBow.ranged is STYLES.kheshigBow.ranged
+            m.Styles["cumanBow"].Cadence = m.Styles["bow"].Cadence; // STYLES.cumanBow.cadence is STYLES.bow.cadence
+            m.Styles["cumanBow"].Stance = m.Styles["bow"].Stance; // STYLES.cumanBow.stance is STYLES.bow.stance
+            m.Styles["cumanBow"].WeaponGuard = m.Styles["bow"].WeaponGuard; // STYLES.cumanBow.weaponGuard is STYLES.bow.weaponGuard
+            m.Styles["cumanBow"].Idle = m.Styles["bow"].Idle; // STYLES.cumanBow.idle is STYLES.bow.idle
+            m.Styles["cumanBow"].Attacks = m.Styles["bow"].Attacks; // STYLES.cumanBow.attacks is STYLES.bow.attacks
+            m.Styles["cumanBow"].Defences = m.Styles["bow"].Defences; // STYLES.cumanBow.defences is STYLES.bow.defences
+            m.Styles["cumanBow"].Plans = m.Styles["bow"].Plans; // STYLES.cumanBow.plans is STYLES.bow.plans
+            m.Styles["kilij"].Cadence = m.Styles["saber"].Cadence; // STYLES.kilij.cadence is STYLES.saber.cadence
+            m.Styles["kilij"].Stance = m.Styles["saber"].Stance; // STYLES.kilij.stance is STYLES.saber.stance
+            m.Styles["kilij"].WeaponGuard = m.Styles["saber"].WeaponGuard; // STYLES.kilij.weaponGuard is STYLES.saber.weaponGuard
+            m.Styles["kilij"].Idle = m.Styles["saber"].Idle; // STYLES.kilij.idle is STYLES.saber.idle
+            m.Styles["kilij"].Attacks = m.Styles["saber"].Attacks; // STYLES.kilij.attacks is STYLES.saber.attacks
+            m.Styles["kilij"].Combos = m.Styles["saber"].Combos; // STYLES.kilij.combos is STYLES.saber.combos
+            m.Styles["kilij"].Defences = m.Styles["saber"].Defences; // STYLES.kilij.defences is STYLES.saber.defences
+            m.Styles["kilij"].Plans = m.Styles["saber"].Plans; // STYLES.kilij.plans is STYLES.saber.plans
+            m.Styles["kilijShield"].Cadence = m.Styles["saberShield"].Cadence; // STYLES.kilijShield.cadence is STYLES.saberShield.cadence
+            m.Styles["kilijShield"].Stance = m.Styles["saberShield"].Stance; // STYLES.kilijShield.stance is STYLES.saberShield.stance
+            m.Styles["kilijShield"].WeaponGuard = m.Styles["saberShield"].WeaponGuard; // STYLES.kilijShield.weaponGuard is STYLES.saberShield.weaponGuard
+            m.Styles["kilijShield"].ShieldGuard = m.Styles["saberShield"].ShieldGuard; // STYLES.kilijShield.shieldGuard is STYLES.saberShield.shieldGuard
+            m.Styles["kilijShield"].Idle = m.Styles["saberShield"].Idle; // STYLES.kilijShield.idle is STYLES.saberShield.idle
+            m.Styles["kilijShield"].Attacks = m.Styles["saberShield"].Attacks; // STYLES.kilijShield.attacks is STYLES.saberShield.attacks
+            m.Styles["kilijShield"].Combos = m.Styles["saberShield"].Combos; // STYLES.kilijShield.combos is STYLES.saberShield.combos
+            m.Styles["kilijShield"].Defences = m.Styles["saberShield"].Defences; // STYLES.kilijShield.defences is STYLES.saberShield.defences
+            m.Styles["kilijShield"].Plans = m.Styles["saberShield"].Plans; // STYLES.kilijShield.plans is STYLES.saberShield.plans
+            m.Styles["bayaraLance"].Cadence = m.Styles["spear"].Cadence; // STYLES.bayaraLance.cadence is STYLES.spear.cadence
+            m.Styles["bayaraLance"].Stance = m.Styles["spear"].Stance; // STYLES.bayaraLance.stance is STYLES.spear.stance
+            m.Styles["bayaraLance"].Idle = m.Styles["spear"].Idle; // STYLES.bayaraLance.idle is STYLES.spear.idle
+            m.Styles["bayaraLance"].Attacks = m.Styles["spear"].Attacks; // STYLES.bayaraLance.attacks is STYLES.spear.attacks
+            m.Styles["bayaraLance"].Combos = m.Styles["spear"].Combos; // STYLES.bayaraLance.combos is STYLES.spear.combos
+            m.Styles["bayaraLance"].Defences = m.Styles["spear"].Defences; // STYLES.bayaraLance.defences is STYLES.spear.defences
+            m.Styles["bayaraLance"].Plans = m.Styles["spear"].Plans; // STYLES.bayaraLance.plans is STYLES.spear.plans
+            m.Styles["jinLance"].Cadence = m.Styles["spear"].Cadence; // STYLES.jinLance.cadence is STYLES.spear.cadence
+            m.Styles["jinLance"].Stance = m.Styles["spear"].Stance; // STYLES.jinLance.stance is STYLES.spear.stance
+            m.Styles["jinLance"].WeaponGuard = m.Styles["bayaraLance"].WeaponGuard; // STYLES.jinLance.weaponGuard is STYLES.bayaraLance.weaponGuard
+            m.Styles["jinLance"].Idle = m.Styles["spear"].Idle; // STYLES.jinLance.idle is STYLES.spear.idle
+            m.Styles["jinLance"].Attacks = m.Styles["spear"].Attacks; // STYLES.jinLance.attacks is STYLES.spear.attacks
+            m.Styles["jinLance"].Combos = m.Styles["spear"].Combos; // STYLES.jinLance.combos is STYLES.spear.combos
+            m.Styles["jinLance"].Defences = m.Styles["spear"].Defences; // STYLES.jinLance.defences is STYLES.spear.defences
+            m.Styles["jinLance"].Plans = m.Styles["spear"].Plans; // STYLES.jinLance.plans is STYLES.spear.plans
+            m.Styles["jinLance"].CouchedCharge = m.Styles["bayaraLance"].CouchedCharge; // STYLES.jinLance.couchedCharge is STYLES.bayaraLance.couchedCharge
+            m.Styles["mingLance"].Cadence = m.Styles["spear"].Cadence; // STYLES.mingLance.cadence is STYLES.spear.cadence
+            m.Styles["mingLance"].Stance = m.Styles["spear"].Stance; // STYLES.mingLance.stance is STYLES.spear.stance
+            m.Styles["mingLance"].WeaponGuard = m.Styles["bayaraLance"].WeaponGuard; // STYLES.mingLance.weaponGuard is STYLES.bayaraLance.weaponGuard
+            m.Styles["mingLance"].Idle = m.Styles["spear"].Idle; // STYLES.mingLance.idle is STYLES.spear.idle
+            m.Styles["mingLance"].Attacks = m.Styles["spear"].Attacks; // STYLES.mingLance.attacks is STYLES.spear.attacks
+            m.Styles["mingLance"].Combos = m.Styles["spear"].Combos; // STYLES.mingLance.combos is STYLES.spear.combos
+            m.Styles["mingLance"].Defences = m.Styles["spear"].Defences; // STYLES.mingLance.defences is STYLES.spear.defences
+            m.Styles["mingLance"].Plans = m.Styles["spear"].Plans; // STYLES.mingLance.plans is STYLES.spear.plans
+            m.Styles["mingLance"].CouchedCharge = m.Styles["bayaraLance"].CouchedCharge; // STYLES.mingLance.couchedCharge is STYLES.bayaraLance.couchedCharge
+            m.Styles["hanLance"].Cadence = m.Styles["spear"].Cadence; // STYLES.hanLance.cadence is STYLES.spear.cadence
+            m.Styles["hanLance"].Stance = m.Styles["spear"].Stance; // STYLES.hanLance.stance is STYLES.spear.stance
+            m.Styles["hanLance"].WeaponGuard = m.Styles["bayaraLance"].WeaponGuard; // STYLES.hanLance.weaponGuard is STYLES.bayaraLance.weaponGuard
+            m.Styles["hanLance"].Idle = m.Styles["spear"].Idle; // STYLES.hanLance.idle is STYLES.spear.idle
+            m.Styles["hanLance"].Attacks = m.Styles["spear"].Attacks; // STYLES.hanLance.attacks is STYLES.spear.attacks
+            m.Styles["hanLance"].Combos = m.Styles["spear"].Combos; // STYLES.hanLance.combos is STYLES.spear.combos
+            m.Styles["hanLance"].Defences = m.Styles["spear"].Defences; // STYLES.hanLance.defences is STYLES.spear.defences
+            m.Styles["hanLance"].Plans = m.Styles["spear"].Plans; // STYLES.hanLance.plans is STYLES.spear.plans
+            m.Styles["hanLance"].CouchedCharge = m.Styles["bayaraLance"].CouchedCharge; // STYLES.hanLance.couchedCharge is STYLES.bayaraLance.couchedCharge
+            m.Styles["hanDaoShield"].Cadence = m.Styles["swordShield"].Cadence; // STYLES.hanDaoShield.cadence is STYLES.swordShield.cadence
+            m.Styles["hanDaoShield"].Stance = m.Styles["swordShield"].Stance; // STYLES.hanDaoShield.stance is STYLES.swordShield.stance
+            m.Styles["hanDaoShield"].WeaponGuard = m.Styles["swordShield"].WeaponGuard; // STYLES.hanDaoShield.weaponGuard is STYLES.swordShield.weaponGuard
+            m.Styles["hanDaoShield"].Idle = m.Styles["swordShield"].Idle; // STYLES.hanDaoShield.idle is STYLES.swordShield.idle
+            m.Styles["hanDaoShield"].Attacks = m.Styles["swordShield"].Attacks; // STYLES.hanDaoShield.attacks is STYLES.swordShield.attacks
+            m.Styles["hanDaoShield"].Combos = m.Styles["swordShield"].Combos; // STYLES.hanDaoShield.combos is STYLES.swordShield.combos
+            m.Styles["hanDaoShield"].Defences = m.Styles["swordShield"].Defences; // STYLES.hanDaoShield.defences is STYLES.swordShield.defences
+            m.Styles["hanDaoShield"].Plans = m.Styles["swordShield"].Plans; // STYLES.hanDaoShield.plans is STYLES.swordShield.plans
+            m.Styles["langya"].Cadence = m.Styles["langyaShield"].Cadence; // STYLES.langya.cadence is STYLES.langyaShield.cadence
+            m.Styles["langya"].Stance = m.Styles["langyaShield"].Stance; // STYLES.langya.stance is STYLES.langyaShield.stance
+            m.Styles["langya"].WeaponGuard = m.Styles["langyaShield"].WeaponGuard; // STYLES.langya.weaponGuard is STYLES.langyaShield.weaponGuard
+            m.Styles["langya"].Idle = m.Styles["langyaShield"].Idle; // STYLES.langya.idle is STYLES.langyaShield.idle
+            m.Styles["langya"].Attacks = m.Styles["langyaShield"].Attacks; // STYLES.langya.attacks is STYLES.langyaShield.attacks
+            m.Styles["langya"].Combos = m.Styles["langyaShield"].Combos; // STYLES.langya.combos is STYLES.langyaShield.combos
+            m.Styles["langya"].Plans = m.Styles["langyaShield"].Plans; // STYLES.langya.plans is STYLES.langyaShield.plans
+            m.Styles["bayaraBow"].Ranged.Between = m.Styles["manchuBow"].Ranged.Between; // STYLES.bayaraBow.ranged.between is STYLES.manchuBow.ranged.between
+            m.Styles["bayaraBow"].Cadence = m.Styles["bow"].Cadence; // STYLES.bayaraBow.cadence is STYLES.bow.cadence
+            m.Styles["bayaraBow"].Stance = m.Styles["bow"].Stance; // STYLES.bayaraBow.stance is STYLES.bow.stance
+            m.Styles["bayaraBow"].WeaponGuard = m.Styles["bow"].WeaponGuard; // STYLES.bayaraBow.weaponGuard is STYLES.bow.weaponGuard
+            m.Styles["bayaraBow"].Idle = m.Styles["bow"].Idle; // STYLES.bayaraBow.idle is STYLES.bow.idle
+            m.Styles["bayaraBow"].Attacks = m.Styles["bow"].Attacks; // STYLES.bayaraBow.attacks is STYLES.bow.attacks
+            m.Styles["bayaraBow"].Defences = m.Styles["bow"].Defences; // STYLES.bayaraBow.defences is STYLES.bow.defences
+            m.Styles["bayaraBow"].Plans = m.Styles["bow"].Plans; // STYLES.bayaraBow.plans is STYLES.bow.plans
+            m.Styles["armingBuckler"].Cadence = m.Styles["templar"].Cadence; // STYLES.armingBuckler.cadence is STYLES.templar.cadence
+            m.Styles["armingBuckler"].Stance = m.Styles["templar"].Stance; // STYLES.armingBuckler.stance is STYLES.templar.stance
+            m.Styles["armingBuckler"].WeaponGuard = m.Styles["templar"].WeaponGuard; // STYLES.armingBuckler.weaponGuard is STYLES.templar.weaponGuard
+            m.Styles["armingBuckler"].Idle = m.Styles["templar"].Idle; // STYLES.armingBuckler.idle is STYLES.templar.idle
+            m.Styles["armingBuckler"].Attacks = m.Styles["templar"].Attacks; // STYLES.armingBuckler.attacks is STYLES.templar.attacks
+            m.Styles["armingBuckler"].Combos = m.Styles["templar"].Combos; // STYLES.armingBuckler.combos is STYLES.templar.combos
+            m.Styles["armingBuckler"].Plans = m.Styles["templar"].Plans; // STYLES.armingBuckler.plans is STYLES.templar.plans
+            m.Styles["spatha"].Cadence = m.Styles["joan"].Cadence; // STYLES.spatha.cadence is STYLES.joan.cadence
+            m.Styles["spatha"].Stance = m.Styles["joan"].Stance; // STYLES.spatha.stance is STYLES.joan.stance
+            m.Styles["spatha"].WeaponGuard = m.Styles["joan"].WeaponGuard; // STYLES.spatha.weaponGuard is STYLES.joan.weaponGuard
+            m.Styles["spatha"].Idle = m.Styles["joan"].Idle; // STYLES.spatha.idle is STYLES.joan.idle
+            m.Styles["spatha"].Attacks = m.Styles["joan"].Attacks; // STYLES.spatha.attacks is STYLES.joan.attacks
+            m.Styles["spatha"].Combos = m.Styles["joan"].Combos; // STYLES.spatha.combos is STYLES.joan.combos
+            m.Styles["spatha"].Defences = m.Styles["joan"].Defences; // STYLES.spatha.defences is STYLES.joan.defences
+            m.Styles["spatha"].Plans = m.Styles["joan"].Plans; // STYLES.spatha.plans is STYLES.joan.plans
+            m.Styles["spearOval"].Cadence = m.Styles["hoplomachus"].Cadence; // STYLES.spearOval.cadence is STYLES.hoplomachus.cadence
+            m.Styles["spearOval"].Stance = m.Styles["hoplomachus"].Stance; // STYLES.spearOval.stance is STYLES.hoplomachus.stance
+            m.Styles["spearOval"].WeaponGuard = m.Styles["hoplomachus"].WeaponGuard; // STYLES.spearOval.weaponGuard is STYLES.hoplomachus.weaponGuard
+            m.Styles["spearOval"].Idle = m.Styles["hoplomachus"].Idle; // STYLES.spearOval.idle is STYLES.hoplomachus.idle
+            m.Styles["spearOval"].Attacks = m.Styles["hoplomachus"].Attacks; // STYLES.spearOval.attacks is STYLES.hoplomachus.attacks
+            m.Styles["spearOval"].Defences = m.Styles["hoplomachus"].Defences; // STYLES.spearOval.defences is STYLES.hoplomachus.defences
+            m.Styles["spearOval"].Plans = m.Styles["hoplomachus"].Plans; // STYLES.spearOval.plans is STYLES.hoplomachus.plans
+            m.Styles["spathaOval"].Cadence = m.Styles["templar"].Cadence; // STYLES.spathaOval.cadence is STYLES.templar.cadence
+            m.Styles["spathaOval"].Stance = m.Styles["templar"].Stance; // STYLES.spathaOval.stance is STYLES.templar.stance
+            m.Styles["spathaOval"].WeaponGuard = m.Styles["templar"].WeaponGuard; // STYLES.spathaOval.weaponGuard is STYLES.templar.weaponGuard
+            m.Styles["spathaOval"].ShieldGuard = m.Styles["templar"].ShieldGuard; // STYLES.spathaOval.shieldGuard is STYLES.templar.shieldGuard
+            m.Styles["spathaOval"].Idle = m.Styles["templar"].Idle; // STYLES.spathaOval.idle is STYLES.templar.idle
+            m.Styles["spathaOval"].Attacks = m.Styles["templar"].Attacks; // STYLES.spathaOval.attacks is STYLES.templar.attacks
+            m.Styles["spathaOval"].Combos = m.Styles["templar"].Combos; // STYLES.spathaOval.combos is STYLES.templar.combos
+            m.Styles["spathaOval"].Defences = m.Styles["templar"].Defences; // STYLES.spathaOval.defences is STYLES.templar.defences
+            m.Styles["spathaOval"].Plans = m.Styles["templar"].Plans; // STYLES.spathaOval.plans is STYLES.templar.plans
+            m.Styles["spearRound"].Cadence = m.Styles["hoplomachus"].Cadence; // STYLES.spearRound.cadence is STYLES.hoplomachus.cadence
+            m.Styles["spearRound"].Stance = m.Styles["hoplomachus"].Stance; // STYLES.spearRound.stance is STYLES.hoplomachus.stance
+            m.Styles["spearRound"].WeaponGuard = m.Styles["hoplomachus"].WeaponGuard; // STYLES.spearRound.weaponGuard is STYLES.hoplomachus.weaponGuard
+            m.Styles["spearRound"].ShieldGuard = m.Styles["hoplomachus"].ShieldGuard; // STYLES.spearRound.shieldGuard is STYLES.hoplomachus.shieldGuard
+            m.Styles["spearRound"].Idle = m.Styles["hoplomachus"].Idle; // STYLES.spearRound.idle is STYLES.hoplomachus.idle
+            m.Styles["spearRound"].Attacks = m.Styles["hoplomachus"].Attacks; // STYLES.spearRound.attacks is STYLES.hoplomachus.attacks
+            m.Styles["spearRound"].Defences = m.Styles["hoplomachus"].Defences; // STYLES.spearRound.defences is STYLES.hoplomachus.defences
+            m.Styles["spearRound"].Plans = m.Styles["hoplomachus"].Plans; // STYLES.spearRound.plans is STYLES.hoplomachus.plans
+            m.Styles["spathaRound"].Cadence = m.Styles["templar"].Cadence; // STYLES.spathaRound.cadence is STYLES.templar.cadence
+            m.Styles["spathaRound"].Stance = m.Styles["templar"].Stance; // STYLES.spathaRound.stance is STYLES.templar.stance
+            m.Styles["spathaRound"].WeaponGuard = m.Styles["templar"].WeaponGuard; // STYLES.spathaRound.weaponGuard is STYLES.templar.weaponGuard
+            m.Styles["spathaRound"].ShieldGuard = m.Styles["templar"].ShieldGuard; // STYLES.spathaRound.shieldGuard is STYLES.templar.shieldGuard
+            m.Styles["spathaRound"].Idle = m.Styles["templar"].Idle; // STYLES.spathaRound.idle is STYLES.templar.idle
+            m.Styles["spathaRound"].Attacks = m.Styles["templar"].Attacks; // STYLES.spathaRound.attacks is STYLES.templar.attacks
+            m.Styles["spathaRound"].Combos = m.Styles["templar"].Combos; // STYLES.spathaRound.combos is STYLES.templar.combos
+            m.Styles["spathaRound"].Defences = m.Styles["templar"].Defences; // STYLES.spathaRound.defences is STYLES.templar.defences
+            m.Styles["spathaRound"].Plans = m.Styles["templar"].Plans; // STYLES.spathaRound.plans is STYLES.templar.plans
+            m.Styles["kontos"].Cadence = m.Styles["lance"].Cadence; // STYLES.kontos.cadence is STYLES.lance.cadence
+            m.Styles["kontos"].Stance = m.Styles["lance"].Stance; // STYLES.kontos.stance is STYLES.lance.stance
+            m.Styles["kontos"].WeaponGuard = m.Styles["lance"].WeaponGuard; // STYLES.kontos.weaponGuard is STYLES.lance.weaponGuard
+            m.Styles["kontos"].Idle = m.Styles["lance"].Idle; // STYLES.kontos.idle is STYLES.lance.idle
+            m.Styles["kontos"].Attacks = m.Styles["lance"].Attacks; // STYLES.kontos.attacks is STYLES.lance.attacks
+            m.Styles["kontos"].Combos = m.Styles["lance"].Combos; // STYLES.kontos.combos is STYLES.lance.combos
+            m.Styles["kontos"].Defences = m.Styles["lance"].Defences; // STYLES.kontos.defences is STYLES.lance.defences
+            m.Styles["kontos"].Plans = m.Styles["lance"].Plans; // STYLES.kontos.plans is STYLES.lance.plans
+            m.Styles["kontos"].CouchedCharge = m.Styles["lance"].CouchedCharge; // STYLES.kontos.couchedCharge is STYLES.lance.couchedCharge
+            m.TapSides.Jab.TapName = m.All["tapJabTwo"].TapName; // TAP_SIDES.jab.tapName is MOVES.tapJabTwo.tapName
+            m.TapSides.Jab.From = m.All["tapJabLeft"].From; // TAP_SIDES.jab.from is MOVES.tapJabLeft.from
+            m.TapSides.Jab.Mass = m.All["tapJabTwo"].Mass; // TAP_SIDES.jab.mass is MOVES.tapJabTwo.mass
+            m.TapSides.Jab.Zones = m.All["tapJabTwo"].Zones; // TAP_SIDES.jab.zones is MOVES.tapJabTwo.zones
+            KeysAsTheSource(m);
+        }
+
+        /// <summary>
+        /// The keys the source's objects hold as undefined, which moves.json drops (gen-moves SHARING): 36 objects, each
+        /// logged with its keys in Object.keys order, those undefined so. Of a class with no key log, not written: STYLES.mace (shield, shieldGuard); STYLES.langya (shield, shieldGuard).
+        /// </summary>
+        private static void KeysAsTheSource(Moves m)
+        {
+            m.All["wakiTsuki"].JsKeysFrom("kind", "limb", "path", "mode", "grip", "from", "windup", "extendUntil", "duration", "twist", "lean", "shift", "depth", "step", "cost", "mass", "rotation", "zones", "reach", "to", "mid"); // MOVES.wakiTsuki
+            m.All["wakiTsuki"].JsSetUndefined("to");
+            m.All["wakiTsuki"].JsSetUndefined("mid");
+            m.All["torchThrust"].JsKeysFrom("kind", "limb", "path", "mode", "grip", "from", "windup", "extendUntil", "duration", "twist", "lean", "shift", "depth", "step", "cost", "mass", "rotation", "zones", "reach", "to", "mid", "holds"); // MOVES.torchThrust
+            m.All["torchThrust"].JsSetUndefined("to");
+            m.All["torchThrust"].JsSetUndefined("mid");
+            m.All["gripLeg"].JsKeysFrom("kind", "limb", "path", "windup", "extendUntil", "duration", "twist", "shift", "cost", "mass", "rotation", "push", "shove", "harm", "contactSeconds", "zones", "reach"); // MOVES.gripLeg
+            m.All["gripLeg"].JsSetUndefined("harm");
+            m.All["overhandMirror"].JsKeysFrom("kind", "limb", "path", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "contactAt", "mirrorOf", "counterArm"); // MOVES.overhandMirror
+            m.All["overhandMirror"].JsSetUndefined("counterArm");
+            m.All["forehandMirror"].JsKeysFrom("kind", "limb", "path", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "contactAt", "mirrorOf", "counterArm"); // MOVES.forehandMirror
+            m.All["forehandMirror"].JsSetUndefined("counterArm");
+            m.All["legSwingMirror"].JsKeysFrom("kind", "limb", "path", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "dip", "shift", "cost", "mass", "rotation", "zones", "reach", "contactAt", "mirrorOf", "counterArm"); // MOVES.legSwingMirror
+            m.All["legSwingMirror"].JsSetUndefined("counterArm");
+            m.All["oberhauMirror"].JsKeysFrom("kind", "limb", "path", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "mirrorOf", "counterArm"); // MOVES.oberhauMirror
+            m.All["oberhauMirror"].JsSetUndefined("counterArm");
+            m.All["zwerchhauMirror"].JsKeysFrom("kind", "limb", "path", "mode", "grip", "sweep", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "mirrorOf", "counterArm"); // MOVES.zwerchhauMirror
+            m.All["zwerchhauMirror"].JsSetUndefined("counterArm");
+            m.All["unterhauMirror"].JsKeysFrom("kind", "limb", "path", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "mirrorOf", "counterArm"); // MOVES.unterhauMirror
+            m.All["unterhauMirror"].JsSetUndefined("counterArm");
+            m.All["yokogiriMirror"].JsKeysFrom("kind", "limb", "path", "mode", "grip", "sweep", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "mirrorOf", "counterArm"); // MOVES.yokogiriMirror
+            m.All["yokogiriMirror"].JsSetUndefined("counterArm");
+            m.All["kiriageMirror"].JsKeysFrom("kind", "limb", "path", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "mirrorOf", "counterArm"); // MOVES.kiriageMirror
+            m.All["kiriageMirror"].JsSetUndefined("counterArm");
+            m.All["kataYokoMirror"].JsKeysFrom("kind", "limb", "path", "mode", "grip", "sweep", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "mirrorOf", "counterArm"); // MOVES.kataYokoMirror
+            m.All["kataYokoMirror"].JsSetUndefined("counterArm");
+            m.All["hammerOverheadMirror"].JsKeysFrom("kind", "limb", "path", "refWeapon", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "contactAt", "mirrorOf", "counterArm"); // MOVES.hammerOverheadMirror
+            m.All["hammerOverheadMirror"].JsSetUndefined("counterArm");
+            m.All["hammerSideMirror"].JsKeysFrom("kind", "limb", "path", "refWeapon", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "contactAt", "mirrorOf", "counterArm"); // MOVES.hammerSideMirror
+            m.All["hammerSideMirror"].JsSetUndefined("counterArm");
+            m.All["naginataSweepMirror"].JsKeysFrom("kind", "limb", "path", "refWeapon", "mode", "grip", "sweep", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "contactAt", "mirrorOf", "counterArm"); // MOVES.naginataSweepMirror
+            m.All["naginataSweepMirror"].JsSetUndefined("counterArm");
+            m.All["naginataCutMirror"].JsKeysFrom("kind", "limb", "path", "refWeapon", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "contactAt", "mirrorOf", "counterArm"); // MOVES.naginataCutMirror
+            m.All["naginataCutMirror"].JsSetUndefined("counterArm");
+            m.All["naginataRisingMirror"].JsKeysFrom("kind", "limb", "path", "refWeapon", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "contactAt", "mirrorOf", "counterArm"); // MOVES.naginataRisingMirror
+            m.All["naginataRisingMirror"].JsSetUndefined("counterArm");
+            m.All["spearSweepMirror"].JsKeysFrom("kind", "limb", "path", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "contactAt", "mirrorOf", "counterArm"); // MOVES.spearSweepMirror
+            m.All["spearSweepMirror"].JsSetUndefined("counterArm");
+            m.All["gladiusCutMirror"].JsKeysFrom("kind", "limb", "path", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "mirrorOf", "counterArm"); // MOVES.gladiusCutMirror
+            m.All["gladiusCutMirror"].JsSetUndefined("counterArm");
+            m.All["staffChopMirror"].JsKeysFrom("kind", "limb", "path", "refWeapon", "mode", "grip", "lead", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "contactAt", "fits", "mirrorOf", "counterArm"); // MOVES.staffChopMirror
+            m.All["staffChopMirror"].JsSetUndefined("counterArm");
+            m.All["staffRiseMirror"].JsKeysFrom("kind", "limb", "path", "refWeapon", "mode", "grip", "lead", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "contactAt", "fits", "mirrorOf", "counterArm"); // MOVES.staffRiseMirror
+            m.All["staffRiseMirror"].JsSetUndefined("counterArm");
+            m.All["staffSweepMirror"].JsKeysFrom("kind", "limb", "path", "refWeapon", "mode", "grip", "lead", "sweep", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "dip", "shift", "step", "cost", "mass", "rotation", "zones", "reach", "contactAt", "hook", "fits", "mirrorOf", "counterArm"); // MOVES.staffSweepMirror
+            m.All["staffSweepMirror"].JsSetUndefined("counterArm");
+            m.All["maceOverheadMirror"].JsKeysFrom("kind", "limb", "path", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "contactAt", "mirrorOf", "counterArm"); // MOVES.maceOverheadMirror
+            m.All["maceOverheadMirror"].JsSetUndefined("counterArm");
+            m.All["maceSideMirror"].JsKeysFrom("kind", "limb", "path", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "contactAt", "mirrorOf", "counterArm"); // MOVES.maceSideMirror
+            m.All["maceSideMirror"].JsSetUndefined("counterArm");
+            m.All["flickCutMirror"].JsKeysFrom("kind", "limb", "path", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "contactAt", "mirrorOf", "counterArm"); // MOVES.flickCutMirror
+            m.All["flickCutMirror"].JsSetUndefined("counterArm");
+            m.All["kesagiriMirror"].JsKeysFrom("kind", "limb", "path", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "mirrorOf", "counterArm"); // MOVES.kesagiriMirror
+            m.All["kesagiriMirror"].JsSetUndefined("counterArm");
+            m.All["batSideMirror"].JsKeysFrom("kind", "limb", "path", "refWeapon", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "contactAt", "mirrorOf", "counterArm"); // MOVES.batSideMirror
+            m.All["batSideMirror"].JsSetUndefined("counterArm");
+            m.All["batOverheadMirror"].JsKeysFrom("kind", "limb", "path", "refWeapon", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "contactAt", "mirrorOf", "counterArm"); // MOVES.batOverheadMirror
+            m.All["batOverheadMirror"].JsSetUndefined("counterArm");
+            m.All["staffButtMirror"].JsKeysFrom("kind", "limb", "path", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "mirrorOf", "counterArm"); // MOVES.staffButtMirror
+            m.All["staffButtMirror"].JsSetUndefined("counterArm");
+            m.All["sicaHookMirror"].JsKeysFrom("kind", "limb", "path", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "contactAt", "mirrorOf", "counterArm"); // MOVES.sicaHookMirror
+            m.All["sicaHookMirror"].JsSetUndefined("counterArm");
+            m.All["maceOverheadLeftMirror"].JsKeysFrom("kind", "limb", "path", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "contactAt", "mirrorOf", "counterArm"); // MOVES.maceOverheadLeftMirror
+            m.All["maceOverheadLeftMirror"].JsSetUndefined("counterArm");
+            m.All["maceSideLeftMirror"].JsKeysFrom("kind", "limb", "path", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "contactAt", "mirrorOf", "counterArm"); // MOVES.maceSideLeftMirror
+            m.All["maceSideLeftMirror"].JsSetUndefined("counterArm");
+            m.All["botCutMirror"].JsKeysFrom("kind", "limb", "path", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "mirrorOf", "counterArm"); // MOVES.botCutMirror
+            m.All["botCutMirror"].JsSetUndefined("counterArm");
+            m.All["botSweepMirror"].JsKeysFrom("kind", "limb", "path", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "contactAt", "mirrorOf", "counterArm"); // MOVES.botSweepMirror
+            m.All["botSweepMirror"].JsSetUndefined("counterArm");
+            m.All["zweiMittelhauMirror"].JsKeysFrom("kind", "limb", "path", "refWeapon", "mode", "grip", "sweep", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "contactAt", "mirrorOf", "counterArm"); // MOVES.zweiMittelhauMirror
+            m.All["zweiMittelhauMirror"].JsSetUndefined("counterArm");
+            m.All["zweiUnterhauMirror"].JsKeysFrom("kind", "limb", "path", "refWeapon", "mode", "grip", "from", "mid", "to", "windup", "extendUntil", "duration", "twist", "lean", "shift", "cost", "mass", "rotation", "zones", "reach", "contactAt", "mirrorOf", "counterArm"); // MOVES.zweiUnterhauMirror
+            m.All["zweiUnterhauMirror"].JsSetUndefined("counterArm");
+        }
     }
 
     public sealed partial class MoveSpec : IJsKeyLogged
