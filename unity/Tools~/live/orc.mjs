@@ -12,7 +12,9 @@
 //   step<k>/NNN-<edge>-<phase>.json  with `walk`: every step-level boundary between (an `after` and the next `before` are one state, one file),
 //                                  so the runner can name the first phase whose world differs, and run each phase alone from the JS's world
 // and <fight>/index.json: the fight, its driver, dt, and per step its files, events before and after, the new events' kinds, worldHash before
-// and after (sim.js worldHash).
+// and after (sim.js worldHash). A dense recorder (`dense`) adds `every` and `dense`, one line per step of the fight, recorded or not:
+// { step, hash: [after the think, after the step], events: [counts before the think, after it, after the step], kinds (the new events' of
+// both halves), verdict, winner }.
 //
 //   node unity/Tools~/live/orc.mjs --fight duel-sengoku --steps 1,2,300 --out DIR [--walk | --walk-steps 1,300]   record one fight (here)
 //   node unity/Tools~/live/orc.mjs --scout --fight duel-sengoku                               its steps and the events of each, as JSON
@@ -34,14 +36,34 @@
 //                                                                                             fight's hash without the counters (exit 1 if not
 //                                                                                             the same); MECHANISMS by default
 //
+// Dense (A12, W2b: a replay fight's every step, so the chain names the first step and half that differs, not only a leg's end):
+//   node unity/Tools~/live/orc.mjs --dense --out DIR [--only a,b | --fight F] [--every 10]  each fight (DENSE by default) scouted, then recorded
+//                                                                                             to its end: index.json's `dense` holds every step's
+//                                                                                             worldHash after the think and after the step (no
+//                                                                                             file); the full records (think.json, before-begin,
+//                                                                                             after-end) at step 1, every 10th step, the last,
+//                                                                                             and each step that logs an event (in its think or
+//                                                                                             its step); the record's hashes checked against the
+//                                                                                             scout's (exit 1 if any differs); DIR/corpus.json
+//   node unity/Tools~/live/orc.mjs --dense --fight F --steps 56,57 --out DIR [--walk]         a pair on demand: those steps' records added to the
+//                                                                                             dense DIR/F (its index merged, not made afresh),
+//                                                                                             the run's every hash checked against it (exit 1)
+//   node unity/Tools~/live/orc.mjs --inert --dense [--only a,b] [--out DIR]                   the dense recorder changes no hash: each fight's two
+//                                                                                             hashes at every step with no hooks (taken by the
+//                                                                                             driver), scouting (hooks, no file) and recording
+//                                                                                             densely, and its end (hash, snapshot) with no hooks
+//                                                                                             and no hashing at all (exit 1 if any differs)
+//
 // Module API (importable alone, after the hooks are registered; C8's think parity builds on it):
-//   orcRecorder(S, { dir, fight, steps, walk, cut, driver }) -> { arm(world), think(world), step, log, done() }   S: hrpl.mjs loadSource()
+//   orcRecorder(S, { dir, fight, steps, walk, cut, driver, dense, every, keep }) -> { arm(world), think(world), step, log, done() }
+//                                                                                             S: hrpl.mjs loadSource()
 //   liveOrc(S) -> (probe, world, key) => recorder | null      (livesim's hook)
 //   chooseSteps(log, { every, most }), CORPUS, CUT
 //
 // Fights: the replays' setups (replay.mjs fights: duel, staff, 2v2, mounted, sarhu60, duel-field, duel-sengoku, duel-colosseum: made as the
 // recorder makes them, then think and step at 1/60 s), the census corpus's (probe/corpus.mjs, `corpus-<key>` with the key's `:` as `-`,
-// driven by its own driver and cut after the last step asked for), and B8's mechanisms (probe/mechanisms.mjs, `mech-<key>`, the same way).
+// driven by its own driver and cut after the last step asked for), B8's mechanisms (probe/mechanisms.mjs, `mech-<key>`, the same way), and
+// ORC's own for coverage (COVER_FIGHTS: `played-overdrawn`, a source test's set-up driven as the test drives it).
 
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -61,7 +83,9 @@ export const CUT = Symbol('orc: the last step asked for is done');
 /**
  * The recorder. `S`: the source (hrpl.mjs loadSource); `dir`: where `<fight>/` goes; `steps`: the steps to write (none: only count and log
  * events, the scout); `walk`: every step-level boundary too; `cut`: throw CUT after the last step's end. Arm it with the fight's world;
- * `think(world)` before each think; `done()` writes index.json and lets the probe go.
+ * `think(world)` before each think; `done()` writes index.json and lets the probe go. `dense`: every step's line in index.json's `dense`
+ * (`every`: the spacing its records were chosen by, kept in the index); `keep`: `<fight>/` is not made afresh, and a dense index already
+ * there is merged with this run's (its steps' lines checked equal: the same fight).
  */
 export async function orcRecorder(S, options) {
   return recorderOf(await orcContext(S), options);
@@ -75,16 +99,19 @@ async function orcContext(S) {
   return { S, probeRoot, withTables, FIELDS: readProbeFields(), PATHS: await tablePaths() };
 }
 
-function recorderOf({ S, probeRoot, withTables, FIELDS, PATHS }, { dir = null, fight, steps = [], walk = false, cut = false, driver = 'replay', dt = 1 / 60 }) {
+function recorderOf({ S, probeRoot, withTables, FIELDS, PATHS }, { dir = null, fight, steps = [], walk = false, cut = false, driver = 'replay', dt = 1 / 60, dense = false, every = null, keep = false }) {
   const wanted = new Set(steps);
   // (`walk`: true for every step written, or a list of the steps whose every boundary is written: a battle's records are large)
   const walked = walk === true ? wanted : new Set(walk || []);
   const last = steps.length ? Math.max(...steps) : Infinity;
   const record = (world, level, locals) => JSON.stringify(S.snapshotWorld(withTables(probeRoot(world, level, locals, FIELDS), PATHS)));
   const fightDir = dir ? join(dir, fight) : null;
-  if (fightDir) rmSync(fightDir, { recursive: true, force: true });
+  if (fightDir && !keep) rmSync(fightDir, { recursive: true, force: true });
   const log = [];
   const index = [];
+  // (dense: a line per step; `thinking` the events' count as the step's think began, read by think())
+  const lines = [];
+  let thinking = null;
   let world = null;
   let step = 0;
   let entry = null;
@@ -132,6 +159,13 @@ function recorderOf({ S, probeRoot, withTables, FIELDS, PATHS }, { dir = null, f
       entry.kinds = [...new Set(world.events.slice(entry.events[0]).map((event) => event.kind))];
       log.push({ step, kinds: entry.kinds, verdict: Boolean(world.verdict), winner: S.boutWinner?.(world) ?? null });
       if (wanted.has(step)) index.push(entry);
+      if (dense) {
+        // (the events the think logged count too: a focus, a style switched, a strategy; before the think is where the step before ended
+        // where no think() was called)
+        const from = thinking ?? entry.events[0];
+        lines.push({ step, hash: [...entry.hash], events: [from, ...entry.events], kinds: [...new Set(world.events.slice(from).map((event) => event.kind))], verdict: Boolean(world.verdict), winner: S.boutWinner?.(world) ?? null });
+        thinking = null;
+      }
       entry = null;
       if (cut && step >= last) throw CUT;
     }
@@ -142,18 +176,54 @@ function recorderOf({ S, probeRoot, withTables, FIELDS, PATHS }, { dir = null, f
       globalThis.__hacsProbe = probe;
     },
     /** Before the think of the next step: the world as the think finds it (Carried: what lives between steps). */
-    think(thinking) {
-      if (thinking !== world || !fightDir || !wanted.has(step + 1)) return;
+    think(thought) {
+      if (dense && thought === world) thinking = world.events.length;
+      if (thought !== world || !fightDir || !wanted.has(step + 1)) return;
       write(`step${step + 1}/think.json`, record(world, 'between', undefined));
     },
     get step() { return step; },
     log,
     done() {
       globalThis.__hacsProbe = undefined;
-      if (fightDir) writeFileSync(join(fightDir, 'index.json'), `${JSON.stringify({ version: 1, fight, driver, dt, walk, steps: index }, null, 1)}\n`);
-      return { log, index };
+      const made = { version: 1, fight, driver, dt, walk, steps: index, ...(dense ? { every, dense: lines } : {}) };
+      if (fightDir) writeFileSync(join(fightDir, 'index.json'), indexText(keep ? mergedIndex(fightDir, made) : made));
+      return { log, index, dense: dense ? lines : null };
     },
   };
+}
+
+/** index.json's text: as it always was, and a dense index's `dense` one line per step (1,500 steps of a fight stay ~150 KB). */
+function indexText(made) {
+  if (!made.dense) return `${JSON.stringify(made, null, 1)}\n`;
+  const { dense, ...rest } = made;
+  const head = JSON.stringify(rest, null, 1);
+  return `${head.slice(0, -2)},\n "dense": [\n${dense.map((line) => `  ${JSON.stringify(line)}`).join(',\n')}\n ]\n}\n`;
+}
+
+/** The steps a `walk` value walks: true, every step recorded; else its list. */
+const walkedSteps = (walk, steps) => (walk === true ? steps.map((entry) => entry.step) : walk || []);
+
+/**
+ * A run's index merged into the dense index already in `fightDir` (a pair recorded on demand): every step this run made must have the
+ * kept index's line (its hashes, events, kinds, verdict), or it was not the same fight (thrown, nothing written). The steps recorded are
+ * the union (this run's entry where both have one), the walk too; the kept `dense` lines, the whole fight's, stay.
+ */
+function mergedIndex(fightDir, made) {
+  const file = join(fightDir, 'index.json');
+  if (!existsSync(file)) return made;
+  const kept = JSON.parse(readFileSync(file, 'utf8'));
+  if (!kept.dense || !made.dense) throw new Error(`orc: ${file} is not a dense index, or this run is not dense: nothing to merge into`);
+  for (const line of made.dense) {
+    const was = kept.dense[line.step - 1];
+    if (JSON.stringify(was) !== JSON.stringify(line)) throw new Error(`orc: step ${line.step} ran otherwise than ${file} has it (${JSON.stringify(was)}, now ${JSON.stringify(line)}): not the same fight`);
+  }
+  const steps = new Map(kept.steps.map((entry) => [entry.step, entry]));
+  // (a step kept walked keeps its walked entry against one recorded now unwalked: denseOnDemand asks for no such step)
+  const keptWalked = new Set(walkedSteps(kept.walk, kept.steps));
+  const madeWalked = new Set(walkedSteps(made.walk, made.steps));
+  for (const entry of made.steps) if (madeWalked.has(entry.step) || !keptWalked.has(entry.step)) steps.set(entry.step, entry);
+  const walk = [...new Set([...keptWalked, ...madeWalked])].sort((a, b) => a - b);
+  return { ...kept, walk: walk.length ? walk : false, steps: [...steps.values()].sort((a, b) => a.step - b.step) };
 }
 
 /**
@@ -178,12 +248,74 @@ export async function liveOrc(S) {
  */
 export const MECHANISMS = ['mech-gun', 'mech-cannon', 'corpus-flame-douse', 'mech-torch', 'mech-ladder', 'mech-brush'];
 
-/** ORC's corpus: the flagship duels, the other replays' setups, a few census corpus fights (a gun, fire, an animal, riders, a played man), B8's. */
+/**
+ * W2b: what no fight above reached (W1 round 2): the lunge's stance (a jian duel: the roster's wuxia against himself) and the slump (a man
+ * played, overdrawn: COVER_FIGHTS). Each recorded at some of the steps its mechanism runs in (REACH).
+ */
+export const COVERAGE = ['corpus-mirror-wuxia', 'played-overdrawn'];
+
+/**
+ * ORC's corpus: the flagship duels, the other replays' setups, a few census corpus fights (a gun, fire, an animal, riders, a played man), B8's,
+ * the coverage fights.
+ */
 export const CORPUS = [
   'duel-sengoku', 'duel-colosseum', 'duel-field', 'duel', '2v2', 'staff', 'mounted', 'sarhu60',
   'corpus-riders-knight-saladin', 'corpus-pair-gorilla-humanoid', 'corpus-torch-pyFather', 'corpus-artillery-file', 'corpus-played-duel',
-  ...MECHANISMS,
+  ...MECHANISMS, ...COVERAGE,
 ];
+
+/**
+ * Coverage no other corpus fight gives (W1 round 2, A12-PLAN.md: no recorded step reached these; their mutations moved no cell): per fight,
+ * a test of a man as a step begins that the step runs the mechanism on him. Its scout lists the steps where one does (`reached`), and the
+ * corpus records up to REACHED_MOST of them, spread, besides chooseSteps'. `STYLES` is moves.js's.
+ */
+export const REACH = {
+  // physics.js:3522 the lunge's stance: a style with `stance.lunge` (the jian's stance: wuxia, jian) in a stroke that carries the body in
+  // (`shift` > 0: every wuxia stroke), not walking (a stroke is never a walk). The roster's wuxia against himself (corpus.mjs mirror:).
+  'corpus-mirror-wuxia': ({ STYLES }, fighter) => fighter.state === 'up' && fighter.punch?.spec?.shift > 0 && Boolean(STYLES[fighter.style]?.stance?.lunge),
+  // physics.js:3671 the slump (slumpPose, :3759): the man played below empty, up.
+  'played-overdrawn': (_, fighter) => Boolean(fighter.player) && fighter.stamina < 0 && fighter.state === 'up',
+};
+
+/** The most of a fight's `reached` steps the corpus records. */
+const REACHED_MOST = 6;
+
+/** ORC's own fights (for REACH: no replay, census or mechanism fight reaches their mechanism), each a source test's set-up and drive. */
+const COVER_FIGHTS = {
+  // The man played, overdrawn: the slump (physics.js:3671 slumpPose), its stagger past `stagger.from` of the depth, and the faint at the
+  // floor (physics/overdraft.js drawStamina's `faintDue`). test/overdraft.test.js played() (:18-24: the heavy against the sumo, seed 3, red
+  // flagged the player as the game flags him, so nobody thinks for him), settled 0.3 s with the other man thinking; his stamina set once
+  // deep in the debt (-0.75, past the stagger's 0.7 of the depth; the posture test, :310-332, sets -0.9 once and lets it run), then his
+  // blows thrown as the player throws them (throwPunch, as the tests throw them: a hook to the head every 20th step while he is up and
+  // free), each drawing him on to the floor. Scouted: slumping and staggering at steps 1-222, fainted at 223. (From empty, as :79-91 starts
+  // him, his blows take him no deeper than 0.3 of the debt before the sumo has him down: the slump without its stagger, no faint.)
+  'played-overdrawn': async (S) => {
+    const { PRESETS } = await import('../../../src/body.js');
+    let me = null;
+    const think = (current, dt) => S.thinkAll(current, dt, new Set([me.id]));
+    return {
+      driver: 'cover',
+      cut: false,
+      length: 900,
+      make: () => {
+        const world = S.createWorld([{ inputs: structuredClone(PRESETS.heavy), corner: 'red' }, { inputs: structuredClone(PRESETS.sumo), corner: 'blue' }], { seed: 3 });
+        [me] = world.fighters;
+        me.player = true;
+        S.advance(world, 0.3, think);
+        me.stamina = -0.75;
+        return world;
+      },
+      drive: (world, recorder, steps) => {
+        for (let index = 0; index < steps; index += 1) {
+          recorder.think(world);
+          think(world, 1 / 60);
+          if (index % 20 === 0 && me.state === 'up' && !me.punch) S.throwPunch(world, me, 'hook', 'head');
+          S.step(world, 1 / 60);
+        }
+      },
+    };
+  },
+};
 
 /** The fights also recorded through the sidecar (livesim.mjs, its named fights), as `live-<fight>`. */
 export const LIVE = ['duel-sengoku'];
@@ -193,6 +325,7 @@ export const LIVE = ['duel-sengoku'];
  * recorder is armed), then think and step. Corpus fights: their driver, with a source whose thinkAll tells the recorder first.
  */
 async function fightOf(S, key) {
+  if (COVER_FIGHTS[key]) return COVER_FIGHTS[key](S);
   if (key.startsWith('mech-')) {
     // B8's (probe/mechanisms.mjs): made, then driven by their own driver with a source whose thinkAll tells the recorder first, cut after the
     // last step asked for.
@@ -256,10 +389,12 @@ async function fightOf(S, key) {
       think = made.think;
       return made.world;
     },
+    // (`thought`: only --inert --dense's driver-side hashing has one, between the think and the step; a recorder takes it at before:step:begin)
     drive: (world, recorder, steps) => {
       for (let index = 0; index < steps; index += 1) {
         recorder.think(world);
         think(world, 1 / 60);
+        recorder.thought?.(world);
         S.step(world, 1 / 60);
       }
     },
@@ -272,17 +407,35 @@ async function source() {
   return loadSource();
 }
 
-/** Record (or with no steps, scout) one fight in this process. */
-async function runOne({ fight, steps, out, walk }) {
+/** Record (or with no steps, scout) one fight in this process; `dense` (a replay fight): every step's line too, returned and in the index. */
+async function runOne({ fight, steps, out, walk, dense = false, every = null, keep = false }) {
   const S = await source();
   const setup = await fightOf(S, fight);
+  if (dense && setup.driver !== 'replay') throw new Error(`orc --dense: ${fight} is not a replay fight (its driver: ${setup.driver})`);
   const world = setup.make();
-  const recorder = await orcRecorder(S, { dir: out, fight, steps, walk, cut: setup.cut && steps.length > 0, driver: setup.driver });
+  const recorder = await orcRecorder(S, { dir: out, fight, steps, walk, cut: setup.cut && steps.length > 0, driver: setup.driver, dense, every, keep });
   recorder.arm(world);
+  const reach = REACH[fight];
+  const reached = [];
+  if (reach && !steps.length) {
+    // (the scout of a REACH fight: the steps whose men, as the step begins, the mechanism will move; read after the recorder counted it)
+    const context = { STYLES: (await import('../../../src/moves.js')).STYLES };
+    const recording = globalThis.__hacsProbe;
+    globalThis.__hacsProbe = (edge, level, phase, probed, locals) => {
+      recording(edge, level, phase, probed, locals);
+      if (probed === world && edge === 'before' && level === 'step' && phase === 'begin' && world.fighters.some((fighter) => reach(context, fighter))) reached.push(recorder.step);
+    };
+  }
   const length = steps.length ? Math.max(...steps) : setup.length;
   setup.drive(world, recorder, length);
   const result = recorder.done();
-  return { fight, driver: setup.driver, length: recorder.step, hash: S.worldHash(world), log: result.log, recorded: result.index.length };
+  return { fight, driver: setup.driver, length: recorder.step, hash: S.worldHash(world), log: result.log, recorded: result.index.length, ...(dense ? { dense: result.dense } : {}), ...(reach && !steps.length ? { reached } : {}) };
+}
+
+/** Up to `most` of `list`, spread: its first, its last and evenly between. */
+function spread(list, most) {
+  if (list.length <= most) return [...list];
+  return [...new Set(Array.from({ length: most }, (_, at) => list[Math.round((at * (list.length - 1)) / (most - 1))]))];
 }
 
 /**
@@ -323,11 +476,14 @@ function recordCorpus({ out, walk, only }) {
     const scout = JSON.parse(node(['--scout', '--fight', fight]));
     // A battle: fewer steps, and the walk on three of them (sixty men's records are ~20 times a duel's).
     const battle = fight === 'sarhu60';
-    const steps = chooseSteps(scout.log, { every: battle ? 300 : 100, most: battle ? 12 : 32 });
+    const chosen = chooseSteps(scout.log, { every: battle ? 300 : 100, most: battle ? 12 : 32 });
+    // (a REACH fight: some of the steps its mechanism runs in too)
+    const reached = scout.reached ? spread(scout.reached, REACHED_MOST) : [];
+    const steps = reached.length ? [...new Set([...chosen, ...reached])].sort((a, b) => a - b) : chosen;
     const walkSteps = battle ? [steps[0], steps[Math.floor(steps.length / 2)], steps[steps.length - 1]] : steps;
     const recorded = JSON.parse(node(['--fight', fight, '--steps', steps.join(','), '--out', out, ...(walk ? ['--walk-steps', walkSteps.join(',')] : []), '--json']));
-    list.push({ fight, driver: recorded.driver, length: scout.length, steps, walk: walk ? walkSteps : [], ms: Date.now() - started });
-    console.error(`orc: ${fight}: ${scout.length} steps, recorded ${steps.length} (${steps.join(',')}) in ${((Date.now() - started) / 1000).toFixed(1)} s`);
+    list.push({ fight, driver: recorded.driver, length: scout.length, steps, walk: walk ? walkSteps : [], ms: Date.now() - started, ...(scout.reached ? { reached } : {}) });
+    console.error(`orc: ${fight}: ${scout.length} steps, recorded ${steps.length} (${steps.join(',')}) in ${((Date.now() - started) / 1000).toFixed(1)} s${scout.reached ? `; the mechanism (REACH) at ${scout.reached.length} steps, these recorded: ${reached.join(',')}` : ''}`);
   }
   // The flagship through the sidecar itself (its own world: createSim's, the sound's ear on), at the steps chosen for it in process; run twice,
   // with and without the probe, the recordings' hashes compared (exit 1 if they differ).
@@ -339,6 +495,148 @@ function recordCorpus({ out, walk, only }) {
   }
   writeFileSync(join(out, 'corpus.json'), `${JSON.stringify({ version: 1, fights: list }, null, 1)}\n`);
   return list;
+}
+
+// ---- Dense: a replay fight's every step (A12) ----------------------------------------------------------------------------------------
+
+/** Milestone (a)'s five fights (ENGINE-ROADMAP section 2, PARITY D35): the dense recorder's by default. */
+export const DENSE = ['duel-sengoku', 'duel-colosseum', 'duel-field', '2v2', 'staff'];
+
+/** The spacing of a dense fight's full records. */
+export const DENSE_EVERY = 10;
+
+/** The steps a dense fight writes whole, from its scout's lines: step 1 (the chain's start), every `every`th, the last, each with an event. */
+export function denseSteps(lines, every = DENSE_EVERY) {
+  const chosen = new Set([1, lines.length]);
+  for (let step = every; step <= lines.length; step += every) chosen.add(step);
+  for (const line of lines) if (line.kinds.length) chosen.add(line.step);
+  return [...chosen].filter((step) => step >= 1).sort((a, b) => a - b);
+}
+
+/** The first step and half where two runs' dense hashes part (null: none), with the steps both ran. */
+function hashesPart(a, b) {
+  const steps = Math.max(a.length, b.length);
+  for (let at = 0; at < steps; at += 1) {
+    for (const half of [0, 1]) {
+      if (a[at]?.[half] !== b[at]?.[half]) return { step: at + 1, half: half ? 'after the step' : 'after the think', a: a[at]?.[half] ?? null, b: b[at]?.[half] ?? null };
+    }
+  }
+  return null;
+}
+
+const bytesUnder = (dir) => filesUnder(dir).reduce((sum, file) => sum + statSync(join(dir, file)).size, 0);
+
+/** DIR/corpus.json's entry for `fight` set (made, or replaced), the others kept: the dense corpus's list, as --check reads it. */
+function corpusEntry(out, entry) {
+  const file = join(out, 'corpus.json');
+  const corpus = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { version: 1, fights: [] };
+  const at = corpus.fights.findIndex((each) => each.fight === entry.fight);
+  if (at >= 0) corpus.fights[at] = entry;
+  else corpus.fights.push(entry);
+  writeFileSync(file, `${JSON.stringify(corpus, null, 1)}\n`);
+}
+
+/**
+ * Each fight densely, each run in a process of its own: scouted (its lines, no file), the records' steps chosen from them (denseSteps), then
+ * recorded to its end; the recording's lines must be the scout's, every step (exit 1 if not: writing records moved the fight).
+ */
+function denseCorpus({ out, fights, every }) {
+  mkdirSync(out, { recursive: true });
+  let same = true;
+  for (const fight of fights) {
+    const started = Date.now();
+    const scout = JSON.parse(node(['--scout', '--dense', '--fight', fight]));
+    const steps = denseSteps(scout.dense, every);
+    node(['--fight', fight, '--steps', steps.join(','), '--out', out, '--dense-record', '--every', String(every), '--json']);
+    const index = JSON.parse(readFileSync(join(out, fight, 'index.json'), 'utf8'));
+    const part = hashesPart(scout.dense.map((line) => line.hash), index.dense.map((line) => line.hash));
+    const lines = JSON.stringify(scout.dense) === JSON.stringify(index.dense);
+    same &&= !part && lines;
+    const bytes = bytesUnder(join(out, fight));
+    const events = scout.dense.filter((line) => line.kinds.length).length;
+    corpusEntry(out, { fight, driver: index.driver, length: scout.length, steps, walk: [], every, ms: Date.now() - started, bytes });
+    console.error(`orc dense: ${fight}: ${scout.length} steps, ${scout.length * 2} hashes; records at ${steps.length} steps (${events} with an event); ${(bytes / 1e6).toFixed(1)} MB in ${((Date.now() - started) / 1000).toFixed(1)} s; the recording's lines ${lines ? 'the scout\'s' : `NOT the scout's${part ? ` (from step ${part.step}, ${part.half})` : ''}`}`);
+  }
+  return same;
+}
+
+/**
+ * A pair (or any steps) on demand: their records added to the dense `out/fight` (the walk too with --walk), the run checked against its
+ * index line by line (mergedIndex throws if the fight ran otherwise), DIR/corpus.json's entry updated. A step the index has walked is not
+ * recorded again unwalked.
+ */
+async function denseOnDemand({ fight, steps, out, walk }) {
+  const file = join(out, fight, 'index.json');
+  const kept = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+  const keptWalked = new Set(kept ? walkedSteps(kept.walk, kept.steps) : []);
+  const asked = walk ? steps : steps.filter((step) => !keptWalked.has(step));
+  if (!asked.length) return { fight, recorded: 0, note: `${steps.join(',')} already walked in ${file}` };
+  const result = await runOne({ fight, steps: asked, out, walk: walk ? asked : false, dense: true, every: kept?.every ?? DENSE_EVERY, keep: true });
+  const index = JSON.parse(readFileSync(file, 'utf8'));
+  if (existsSync(join(out, 'corpus.json'))) {
+    const corpus = JSON.parse(readFileSync(join(out, 'corpus.json'), 'utf8'));
+    const was = corpus.fights.find((each) => each.fight === fight);
+    corpusEntry(out, { ...(was ?? { fight, driver: index.driver, length: index.dense.length }), steps: index.steps.map((entry) => entry.step), walk: walkedSteps(index.walk, index.steps), every: index.every, bytes: bytesUnder(join(out, fight)) });
+  }
+  return { fight, recorded: result.recorded, steps: asked, ran: result.length, file };
+}
+
+/**
+ * --inert --dense, one fight in this process: `plain`, no hooks, worldHash taken by the driver itself after each think (`thought`) and
+ * after each step; `dense`, the hooks and the dense recorder writing its records at `steps` into `out`, its lines' hashes. Each with the
+ * end's hash and the snapshot's sha256.
+ */
+async function inertDenseRun(fight, mode, out, steps, every) {
+  let S;
+  if (mode === 'plain') {
+    const { loadSource } = await import('../hrpl.mjs');
+    S = await loadSource();
+  } else S = await source();
+  const setup = await fightOf(S, fight);
+  if (setup.driver !== 'replay') throw new Error(`orc --inert --dense: ${fight} is not a replay fight`);
+  const world = setup.make();
+  let hashes;
+  if (mode === 'dense') {
+    const recorder = await orcRecorder(S, { dir: out, fight, steps, driver: setup.driver, dense: true, every });
+    recorder.arm(world);
+    setup.drive(world, recorder, setup.length);
+    hashes = recorder.done().dense.map((line) => line.hash);
+  } else {
+    hashes = [];
+    const hashing = {
+      think() { if (hashes.length) hashes[hashes.length - 1][1] = S.worldHash(world); },
+      thought() { hashes.push([S.worldHash(world), null]); },
+    };
+    setup.drive(world, hashing, setup.length);
+    hashes[hashes.length - 1][1] = S.worldHash(world);
+  }
+  return { hashes, hash: S.worldHash(world), snapshot: sha(JSON.stringify(S.snapshotWorld(world))), hooked: Boolean(globalThis.__hacsState) };
+}
+
+/**
+ * The dense recorder changes no hash: per fight (each run a process of its own) the scout (hooks, the dense lines, no file), the dense
+ * recording (its records written into `out`), and the plain run (no hooks, hashed by the driver): their two hashes at every step the same;
+ * and the end (hash, snapshot) of those and of a bare run (no hooks, nothing hashed: --inert-run plain) the same. Exit 1 if not.
+ */
+function inertDense({ out, fights, every }) {
+  let same = true;
+  for (const fight of fights) {
+    const started = Date.now();
+    const scout = JSON.parse(node(['--scout', '--dense', '--fight', fight]));
+    const steps = denseSteps(scout.dense, every);
+    const plain = JSON.parse(node(['--inert-dense-run', fight, 'plain']));
+    const dense = JSON.parse(node(['--inert-dense-run', fight, 'dense', out, steps.join(','), String(every)]));
+    const bare = JSON.parse(node(['--inert-run', fight, String(scout.length), 'plain', out]));
+    const scouted = scout.dense.map((line) => line.hash);
+    const parts = [['plain', 'scout', hashesPart(plain.hashes, scouted)], ['plain', 'dense', hashesPart(plain.hashes, dense.hashes)]].filter(([, , part]) => part);
+    const ends = new Set([plain, dense, bare].map((run) => `${run.hash} ${run.snapshot}`));
+    const hooks = !plain.hooked && !bare.hooked && dense.hooked;
+    const ok = parts.length === 0 && plain.hashes.length === scout.length && dense.hashes.length === scout.length && ends.size === 1 && scout.hash === plain.hash && hooks;
+    same &&= ok;
+    const told = parts.map(([a, b, part]) => `${a} and ${b} part at step ${part.step}, ${part.half} (${part.a}, ${part.b})`).join('; ');
+    console.log(`${fight} ${scout.length} steps: ${plain.hashes.length * 2} hashes (after each think and each step) with no hooks, scouting and recording ${steps.length} steps' records: ${parts.length ? told : 'every one the same'}; the end ${[...ends].map((end) => `${end.slice(0, 8)} ${end.slice(9, 21)}`).join(' / ')} (no hooks, hashed by the driver; recorded; bare)${hooks ? '' : ' [HOOKS NOT AS ASKED]'}: ${ok ? 'SAME' : 'DIFFERENT'} (${((Date.now() - started) / 1000).toFixed(1)} s)`);
+  }
+  return same;
 }
 
 // ---- Inertness ---------------------------------------------------------------------------------------------------------------------
@@ -460,7 +758,9 @@ function checkCorpus({ out, only }) {
       const live = entry.driver === 'live';
       const fight = live ? entry.fight.slice('live-'.length) : entry.fight;
       const walk = entry.walk?.length ? (live ? ['--walk'] : ['--walk-steps', entry.walk.join(',')]) : [];
-      node([...(live ? ['--live'] : []), '--fight', fight, '--steps', entry.steps.join(','), '--out', scratch, ...walk, ...(live ? [] : ['--json'])]);
+      // (a dense corpus's fight, recorded densely again: its every step's line too)
+      const dense = entry.every ? ['--dense-record', '--every', String(entry.every)] : [];
+      node([...(live ? ['--live'] : []), '--fight', fight, '--steps', entry.steps.join(','), '--out', scratch, ...walk, ...dense, ...(live ? [] : ['--json'])]);
       const fresh = filesUnder(join(scratch, entry.fight));
       const kept = filesUnder(join(out, entry.fight));
       const differ = [];
@@ -557,9 +857,17 @@ async function main() {
     console.log(JSON.stringify(await inertRun(name, Number(count), mode, dir)));
     return;
   }
+  const only = argument('--only') ? argument('--only').split(',') : null;
+  const every = Number(argument('--every') ?? DENSE_EVERY);
+  if (process.argv.includes('--inert-dense-run')) {
+    const at = process.argv.indexOf('--inert-dense-run');
+    const [name, mode, dir, chosen, spacing] = process.argv.slice(at + 1);
+    console.log(JSON.stringify(await inertDenseRun(name, mode, dir, mode === 'dense' ? chosen.split(',').map(Number) : [], Number(spacing))));
+    return;
+  }
   if (process.argv.includes('--inert')) {
     const dir = out ?? join(ROOT, '..', 'orc-inert');
-    const same = inert(dir);
+    const same = process.argv.includes('--dense') ? inertDense({ out: dir, fights: only ?? (fight ? [fight] : DENSE), every }) : inert(dir);
     process.exit(same ? 0 : 1);
   }
   if (process.argv.includes('--count-run')) {
@@ -579,8 +887,20 @@ async function main() {
     process.exit(same ? 0 : 1);
   }
   if (process.argv.includes('--scout')) {
-    console.log(JSON.stringify(await runOne({ fight, steps: [], out: null, walk: false })));
+    console.log(JSON.stringify(await runOne({ fight, steps: [], out: null, walk: false, dense: process.argv.includes('--dense') })));
     return;
+  }
+  if (process.argv.includes('--dense')) {
+    if (!out) throw new Error('orc --dense: --out <dir>');
+    if (steps.length) {
+      // (a pair on demand: --fight F --steps k-1,k)
+      if (!fight) throw new Error('orc --dense --steps: --fight <name>');
+      const result = await denseOnDemand({ fight, steps, out, walk: walk === true || Array.isArray(walk) });
+      console.log(result.recorded ? `${fight}: steps ${result.steps.join(',')} recorded into ${join(out, fight)} (${result.ran} steps run, every line its index's)` : `${fight}: nothing recorded (${result.note})`);
+      return;
+    }
+    const same = denseCorpus({ out, fights: only ?? (fight ? [fight] : DENSE), every });
+    process.exit(same ? 0 : 1);
   }
   if (process.argv.includes('--live')) {
     if (!out) throw new Error('orc --live: --out <dir>');
@@ -606,8 +926,9 @@ async function main() {
     }
     return;
   }
-  if (!fight || !out || !steps.length) throw new Error('orc: --fight <name> --steps 1,2,... --out <dir> (or --scout, --corpus, --table, --inert, --live)');
-  const result = await runOne({ fight, steps, out, walk });
+  if (!fight || !out || !steps.length) throw new Error('orc: --fight <name> --steps 1,2,... --out <dir> (or --scout, --corpus, --table, --inert, --live, --dense)');
+  // (--dense-record: denseCorpus's and --check's recording of a dense fight, made afresh)
+  const result = await runOne({ fight, steps, out, walk, ...(process.argv.includes('--dense-record') ? { dense: true, every } : {}) });
   if (process.argv.includes('--json')) console.log(JSON.stringify({ fight: result.fight, driver: result.driver, length: result.length, recorded: result.recorded }));
   else console.log(`${fight}: ${result.recorded} steps recorded into ${join(out, fight)}`);
 }

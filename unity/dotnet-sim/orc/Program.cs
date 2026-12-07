@@ -5,7 +5,8 @@
 //   dotnet run -c Release --project unity/dotnet-sim/orc -- --think --corpus <dir> [--table <md>] [--fight <name>]   the think between ORC's
 //   records (Sim/Tests/Orc/ThinkParity.cs; the records chosen by unity/Tools~/golden/ai-thinkparity.mjs)
 //   dotnet run -c Release --project unity/dotnet-sim/orc -- --chain --corpus <dir> [--table <md>] [--fight <name>]   a fight thought and stepped
-//   in C# from its first record, compared at every recorded step (Sim/Tests/Orc/OrcChain.cs)
+//   in C# from its first record, compared at every recorded step (Sim/Tests/Orc/OrcChain.cs); on a dense corpus (unity/Tools~/live/orc.mjs
+//   --dense) every step's worldHash after the think and after the step too, and each fight alone from its first record
 using System;
 using System.Collections.Generic;
 using System.Globalization;
