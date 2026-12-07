@@ -2920,12 +2920,6 @@
     "compileOnly": "until the census sees it"
    },
    {
-    "path": "world.events[].big",
-    "type": "bool?",
-    "why": "physics/deflect.js:96 breakOpen `event.big = true` on its deflect event (needs/c7-3b.md)",
-    "compileOnly": "until the census sees it"
-   },
-   {
     "path": "world.debris[].piece",
     "type": "string",
     "why": "physics/armourwear.js:309 dropArmourPiece `{ id, kind: 'armour', piece, construction, owner, ... }`",

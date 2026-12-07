@@ -303,9 +303,6 @@ export const ADDED = {
     gone: { type: 'bool?', why: 'physics/armourwear.js:284 `piece.gone = true` (a hung piece whose cords are cut)' },
     debris: { type: 'double?', why: 'physics/armourwear.js:307 dropArmourPiece `piece.debris = world.debris.length`' },
   },
-  'world.events[]': {
-    big: { type: 'bool?', why: 'physics/deflect.js:96 breakOpen `event.big = true` on its deflect event (needs/c7-3b.md)' },
-  },
   'world.debris[]': {
     piece: { type: 'string', after: 'kind', why: 'physics/armourwear.js:309 dropArmourPiece `{ id, kind: \'armour\', piece, construction, owner, ... }`' },
     construction: { type: 'string', after: 'piece', why: 'physics/armourwear.js:309 (the fallen piece\'s construction)' },
