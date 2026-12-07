@@ -33,7 +33,7 @@
           "after": 2384307693
         },
         "before": "throwPunch-tick9-fighter0-before.json",
-        "after": "98705a20387b8c0f5bdb7d7f73bb3bc70dd84a90e82762b647808f3e6815f5ae"
+        "after": "85ee026623b1624557c22750740a4fa93bb4cf4c4d8e206477c2340da37e2f81"
       },
       {
         "stage": "throwPunch",
@@ -65,7 +65,7 @@
           "after": 4215873506
         },
         "before": "throwPunch-tick9-fighter1-before.json",
-        "after": "3d3d6ade977347ec34d8b2c8cd0e8db738f955d57defc587e94c5c2c2ac0205f"
+        "after": "79336edff087a0e4b8a9bd74ea56a8e5615c44541d48b46a9e3e63f3f81d9e2b"
       }
     ]
   }

@@ -7,7 +7,7 @@
     "name": "closeCut",
     "sig": "true",
     "step": 221,
-    "before": "7a79378d2c3748fa2090f5b2b68f93c40c09b1e2f249391590caf93015fbbe69",
+    "before": "b111ca12cc04db29187f2d58165b820c3fdb8a708e27e9e199331c49781301cf",
     "args": [
      {
       "p": "fighters[0]"
@@ -28,13 +28,13 @@
     "result": {
      "p": "fighters[0].punch.spec"
     },
-    "after": "7a79378d2c3748fa2090f5b2b68f93c40c09b1e2f249391590caf93015fbbe69"
+    "after": "b111ca12cc04db29187f2d58165b820c3fdb8a708e27e9e199331c49781301cf"
    },
    {
     "name": "pitchedSwing",
     "sig": "true|true",
     "step": 221,
-    "before": "7a79378d2c3748fa2090f5b2b68f93c40c09b1e2f249391590caf93015fbbe69",
+    "before": "b111ca12cc04db29187f2d58165b820c3fdb8a708e27e9e199331c49781301cf",
     "args": [
      {
       "p": "fighters[0]"
@@ -66,7 +66,7 @@
       ]
      }
     },
-    "after": "7a79378d2c3748fa2090f5b2b68f93c40c09b1e2f249391590caf93015fbbe69"
+    "after": "b111ca12cc04db29187f2d58165b820c3fdb8a708e27e9e199331c49781301cf"
    }
   ]
  }

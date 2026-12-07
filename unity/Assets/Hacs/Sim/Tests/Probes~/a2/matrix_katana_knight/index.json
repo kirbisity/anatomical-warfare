@@ -7,7 +7,7 @@
     "name": "unloadBlade",
     "sig": "-",
     "step": 3020,
-    "before": "9f325212f1241aa49780cb5bcf1dd97ac20683bd6fb9e87b0131b3abe56f9093",
+    "before": "6d052121330e917bd4eaa6416bda2d49f305943e37340d154037df4c49691dbd",
     "args": [
      {
       "p": "fighters[0]"
@@ -17,24 +17,24 @@
     "result": {
      "u": 0
     },
-    "after": "9f325212f1241aa49780cb5bcf1dd97ac20683bd6fb9e87b0131b3abe56f9093"
+    "after": "6d052121330e917bd4eaa6416bda2d49f305943e37340d154037df4c49691dbd"
    },
    {
     "name": "styleForWeapon",
     "sig": "dagger",
     "step": 3020,
-    "before": "fd27e0ee188aba6d4ef21de470529869a028dee2a981cca024ec7bd09e274e30",
+    "before": "13417879e5c8a9518342670dd42916146ba210f48b8bd0a04c8e6cf71cad9bb8",
     "args": [
      "dagger"
     ],
     "result": "dagger",
-    "after": "fd27e0ee188aba6d4ef21de470529869a028dee2a981cca024ec7bd09e274e30"
+    "after": "13417879e5c8a9518342670dd42916146ba210f48b8bd0a04c8e6cf71cad9bb8"
    },
    {
     "name": "drawForFinisher",
     "sig": "dagger|-|-",
     "step": 3020,
-    "before": "9f325212f1241aa49780cb5bcf1dd97ac20683bd6fb9e87b0131b3abe56f9093",
+    "before": "6d052121330e917bd4eaa6416bda2d49f305943e37340d154037df4c49691dbd",
     "args": [
      {
       "p": "world"
@@ -57,13 +57,13 @@
       }
      }
     },
-    "after": "88fa7459f99de1355ee09a4ed4930061e5d71142c087857604071382bca824f4"
+    "after": "4caf4f8f8f1a82ac82a3ecfa59a5b374e6f0c8847fbade9fa56058cfd1d18aac"
    },
    {
     "name": "reloadBlade",
     "sig": "-",
     "step": 3135,
-    "before": "8365fb49178932349b18995d1cc1df9a703108bce69e690ed7e3c563e470758c",
+    "before": "cac1e8fd5935d6074c24726b0a6e14a8faaadb36e478f0dc6c6cb246900e0754",
     "args": [
      {
       "p": "fighters[0]"
@@ -73,13 +73,13 @@
     "result": {
      "u": 0
     },
-    "after": "8365fb49178932349b18995d1cc1df9a703108bce69e690ed7e3c563e470758c"
+    "after": "cac1e8fd5935d6074c24726b0a6e14a8faaadb36e478f0dc6c6cb246900e0754"
    },
    {
     "name": "restoreAfterFinisher",
     "sig": "hone|-",
     "step": 3135,
-    "before": "dd002ceda117aad50a6007791ea7ad7764111bfab1d5016cd3f94fcfb5e23dd6",
+    "before": "ba1312d07d65c53d05552c0a5dffbfd8a9d753d4edd80c6f9cb70b6f8dfe5f9f",
     "args": [
      {
       "p": "fighters[0]"
@@ -101,7 +101,7 @@
     "result": {
      "u": 0
     },
-    "after": "8365fb49178932349b18995d1cc1df9a703108bce69e690ed7e3c563e470758c"
+    "after": "cac1e8fd5935d6074c24726b0a6e14a8faaadb36e478f0dc6c6cb246900e0754"
    }
   ]
  }

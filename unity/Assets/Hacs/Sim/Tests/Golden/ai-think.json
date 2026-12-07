@@ -8,7 +8,7 @@
         "step": 310,
         "phase": "debris",
         "record": "c7-4b/2v2/step310/230-before-debris.json",
-        "sha": "1e00d2c4add3f96eb93309ab49fba56c42b7a1c45caf683af99ddc0b84f16d9c",
+        "sha": "8927403b5e4027aed39df00efaff23238af482610d76601bf5041d13004d3acf",
         "reads": [
           {
             "fn": "perceptionOf",
@@ -1628,7 +1628,7 @@
                 ]
               ]
             },
-            "sha": "1b24c8bd47124f8c6d674a44720a4b94265f4cd1ec187a730db432d8d3e8710f"
+            "sha": "17b777c2e5fbc2fb54749764927e752c4efdef7e49976f1073504737ecd01c7a"
           },
           {
             "fn": "teamSpacing",
@@ -1661,7 +1661,7 @@
                 ]
               ]
             },
-            "sha": "1b24c8bd47124f8c6d674a44720a4b94265f4cd1ec187a730db432d8d3e8710f"
+            "sha": "17b777c2e5fbc2fb54749764927e752c4efdef7e49976f1073504737ecd01c7a"
           },
           {
             "fn": "teamSpacing",
@@ -1694,7 +1694,7 @@
                 ]
               ]
             },
-            "sha": "1b24c8bd47124f8c6d674a44720a4b94265f4cd1ec187a730db432d8d3e8710f"
+            "sha": "17b777c2e5fbc2fb54749764927e752c4efdef7e49976f1073504737ecd01c7a"
           },
           {
             "fn": "wayRound",
@@ -1712,7 +1712,7 @@
               ]
             ],
             "r": true,
-            "sha": "a831eadd21a79dec8d56043ba59107cca950da472563f98f589f6f5f5f7680ed"
+            "sha": "67f05ff001ece169d20a7acf8aa866574d922a35a10018e59448c07e7b2cb38c"
           },
           {
             "fn": "teamSpacing",
@@ -1745,7 +1745,7 @@
                 ]
               ]
             },
-            "sha": "1b24c8bd47124f8c6d674a44720a4b94265f4cd1ec187a730db432d8d3e8710f"
+            "sha": "17b777c2e5fbc2fb54749764927e752c4efdef7e49976f1073504737ecd01c7a"
           },
           {
             "fn": "teamSpacing",
@@ -1778,7 +1778,7 @@
                 ]
               ]
             },
-            "sha": "1b24c8bd47124f8c6d674a44720a4b94265f4cd1ec187a730db432d8d3e8710f"
+            "sha": "17b777c2e5fbc2fb54749764927e752c4efdef7e49976f1073504737ecd01c7a"
           },
           {
             "fn": "teamSpacing",
@@ -1811,7 +1811,7 @@
                 ]
               ]
             },
-            "sha": "1b24c8bd47124f8c6d674a44720a4b94265f4cd1ec187a730db432d8d3e8710f"
+            "sha": "17b777c2e5fbc2fb54749764927e752c4efdef7e49976f1073504737ecd01c7a"
           },
           {
             "fn": "wayRound",
@@ -1829,7 +1829,7 @@
               ]
             ],
             "r": true,
-            "sha": "1b24c8bd47124f8c6d674a44720a4b94265f4cd1ec187a730db432d8d3e8710f"
+            "sha": "17b777c2e5fbc2fb54749764927e752c4efdef7e49976f1073504737ecd01c7a"
           },
           {
             "fn": "teamSpacing",
@@ -1862,7 +1862,7 @@
                 ]
               ]
             },
-            "sha": "1b24c8bd47124f8c6d674a44720a4b94265f4cd1ec187a730db432d8d3e8710f"
+            "sha": "17b777c2e5fbc2fb54749764927e752c4efdef7e49976f1073504737ecd01c7a"
           },
           {
             "fn": "teamSpacing",
@@ -1895,7 +1895,7 @@
                 ]
               ]
             },
-            "sha": "1b24c8bd47124f8c6d674a44720a4b94265f4cd1ec187a730db432d8d3e8710f"
+            "sha": "17b777c2e5fbc2fb54749764927e752c4efdef7e49976f1073504737ecd01c7a"
           },
           {
             "fn": "teamSpacing",
@@ -1928,7 +1928,7 @@
                 ]
               ]
             },
-            "sha": "1b24c8bd47124f8c6d674a44720a4b94265f4cd1ec187a730db432d8d3e8710f"
+            "sha": "17b777c2e5fbc2fb54749764927e752c4efdef7e49976f1073504737ecd01c7a"
           },
           {
             "fn": "wayRound",
@@ -1946,7 +1946,7 @@
               ]
             ],
             "r": true,
-            "sha": "a8024aa56f1123e1eb68a72d017cd318504b7e59dcaf46b1cdbc90f6b4b8a3ef"
+            "sha": "a5f40b28a4d978676b99a848d9263b43324e098fcb30b4e617fe8e678c2763c1"
           },
           {
             "fn": "teamSpacing",
@@ -1979,7 +1979,7 @@
                 ]
               ]
             },
-            "sha": "1b24c8bd47124f8c6d674a44720a4b94265f4cd1ec187a730db432d8d3e8710f"
+            "sha": "17b777c2e5fbc2fb54749764927e752c4efdef7e49976f1073504737ecd01c7a"
           },
           {
             "fn": "teamSpacing",
@@ -2012,7 +2012,7 @@
                 ]
               ]
             },
-            "sha": "1b24c8bd47124f8c6d674a44720a4b94265f4cd1ec187a730db432d8d3e8710f"
+            "sha": "17b777c2e5fbc2fb54749764927e752c4efdef7e49976f1073504737ecd01c7a"
           },
           {
             "fn": "teamSpacing",
@@ -2045,7 +2045,7 @@
                 ]
               ]
             },
-            "sha": "1b24c8bd47124f8c6d674a44720a4b94265f4cd1ec187a730db432d8d3e8710f"
+            "sha": "17b777c2e5fbc2fb54749764927e752c4efdef7e49976f1073504737ecd01c7a"
           },
           {
             "fn": "wayRound",
@@ -2063,7 +2063,7 @@
               ]
             ],
             "r": false,
-            "sha": "1b24c8bd47124f8c6d674a44720a4b94265f4cd1ec187a730db432d8d3e8710f"
+            "sha": "17b777c2e5fbc2fb54749764927e752c4efdef7e49976f1073504737ecd01c7a"
           },
           {
             "fn": "sideDoctrine",
@@ -2071,7 +2071,7 @@
               "red"
             ],
             "r": null,
-            "sha": "1b24c8bd47124f8c6d674a44720a4b94265f4cd1ec187a730db432d8d3e8710f"
+            "sha": "17b777c2e5fbc2fb54749764927e752c4efdef7e49976f1073504737ecd01c7a"
           },
           {
             "fn": "sideDoctrine",
@@ -2079,7 +2079,7 @@
               "blue"
             ],
             "r": null,
-            "sha": "1b24c8bd47124f8c6d674a44720a4b94265f4cd1ec187a730db432d8d3e8710f"
+            "sha": "17b777c2e5fbc2fb54749764927e752c4efdef7e49976f1073504737ecd01c7a"
           },
           {
             "fn": "keepCommanders",
@@ -2087,7 +2087,7 @@
             "r": {
               "u": 0
             },
-            "sha": "1b24c8bd47124f8c6d674a44720a4b94265f4cd1ec187a730db432d8d3e8710f"
+            "sha": "17b777c2e5fbc2fb54749764927e752c4efdef7e49976f1073504737ecd01c7a"
           },
           {
             "fn": "keepGenerals",
@@ -2099,7 +2099,7 @@
             "r": {
               "u": 0
             },
-            "sha": "1b24c8bd47124f8c6d674a44720a4b94265f4cd1ec187a730db432d8d3e8710f"
+            "sha": "17b777c2e5fbc2fb54749764927e752c4efdef7e49976f1073504737ecd01c7a"
           },
           {
             "fn": "keepGenerals",
@@ -2113,7 +2113,7 @@
             "r": {
               "u": 0
             },
-            "sha": "1b24c8bd47124f8c6d674a44720a4b94265f4cd1ec187a730db432d8d3e8710f"
+            "sha": "17b777c2e5fbc2fb54749764927e752c4efdef7e49976f1073504737ecd01c7a"
           },
           {
             "fn": "keepLeaders",
@@ -2121,7 +2121,7 @@
             "r": {
               "u": 0
             },
-            "sha": "1b24c8bd47124f8c6d674a44720a4b94265f4cd1ec187a730db432d8d3e8710f"
+            "sha": "17b777c2e5fbc2fb54749764927e752c4efdef7e49976f1073504737ecd01c7a"
           },
           {
             "fn": "keepSides",
@@ -2129,7 +2129,7 @@
             "r": {
               "u": 0
             },
-            "sha": "164537900091980cb87eaee8658401032af4d41b65310133ca8a3fe01d2f916e"
+            "sha": "e8138584dedbd4a8212d1be6b249a78d857ce6c825bf8428f9ebf549128bc508"
           },
           {
             "fn": "keepSides",
@@ -2141,7 +2141,7 @@
             "r": {
               "u": 0
             },
-            "sha": "7ff5abb26e0dfa7bb4b26ee495df092afc009ce07d70b7e2b53eb2ffd955fcd2"
+            "sha": "c3d052b1b1b58d30706231078029c850d20c8083099f753b305000c945c93990"
           },
           {
             "fn": "springAmbush",
@@ -2149,7 +2149,7 @@
             "r": {
               "u": 0
             },
-            "sha": "7ff5abb26e0dfa7bb4b26ee495df092afc009ce07d70b7e2b53eb2ffd955fcd2"
+            "sha": "c3d052b1b1b58d30706231078029c850d20c8083099f753b305000c945c93990"
           }
         ]
       },
@@ -2158,7 +2158,7 @@
         "step": 600,
         "phase": "debris",
         "record": "c7-4b/battle-sarhu60/step600/230-before-debris.json",
-        "sha": "563812ac2f3f13108bb80c692769b97c25917e67a70850844764c947a90ecbcc",
+        "sha": "469dfce6f3f535f637a2d84792389f5c30a33916bb463ae671bce35a1c7d83d0",
         "reads": [
           {
             "fn": "perceptionOf",
@@ -7835,7 +7835,7 @@
                 ]
               ]
             },
-            "sha": "2863b954eb3610e49a3853a002de189b18892c9663b121d108a75e059c9f13b1"
+            "sha": "776fdc176ab08b3a94328ed339c74db53b1b7597e274bf3fae46b4a4b3d14ba7"
           },
           {
             "fn": "teamSpacing",
@@ -7868,7 +7868,7 @@
                 ]
               ]
             },
-            "sha": "2863b954eb3610e49a3853a002de189b18892c9663b121d108a75e059c9f13b1"
+            "sha": "776fdc176ab08b3a94328ed339c74db53b1b7597e274bf3fae46b4a4b3d14ba7"
           },
           {
             "fn": "teamSpacing",
@@ -7901,7 +7901,7 @@
                 ]
               ]
             },
-            "sha": "7de5dde60fbbb696a74c51781ba7fa82e55adec89bbc781344e57a81de7dcaa1"
+            "sha": "2f8fd8c353f0273a3bfbdc4a3b303677b4ceb745b525208d6259c31b349be58f"
           },
           {
             "fn": "wayRound",
@@ -7919,7 +7919,7 @@
               ]
             ],
             "r": true,
-            "sha": "6feafd2cb821dd2dfa29fb4159e67c74f661658ad8516e194f51fb189a4e7345"
+            "sha": "719062ee0f9c66b9c7501107366ef3af0b009fc36ef4e7f8db9c5e207cddb20a"
           },
           {
             "fn": "wayRound",
@@ -7937,7 +7937,7 @@
               ]
             ],
             "r": true,
-            "sha": "3a16944c26c4cdc9c5b7a92dcd823aec696cf1e0f271302238dda0bb59ce8e92"
+            "sha": "c4b40b8fb6931d481b9ba2e24485b7c5da0c510d1cf80a05f98c9a2c0d68b6ee"
           },
           {
             "fn": "wayRound",
@@ -7955,7 +7955,7 @@
               ]
             ],
             "r": true,
-            "sha": "0aaf349e69c204a2cf26b45247a4dff9b7db14ccc22d05123d8aa59f90fe2742"
+            "sha": "1722731a1560871c58a69cb0f03389d28d76b25ee987bf3b657f1bb6ec759311"
           },
           {
             "fn": "wayRound",
@@ -7973,7 +7973,7 @@
               ]
             ],
             "r": true,
-            "sha": "6073e23339eac809911e2ae06fe0888b2fdc23b743e874187ab38af97f1991d9"
+            "sha": "a8abbd9aac38bf93c9b229fc29e565c2b69ded54d95706fa636ba7cc4e2ea7aa"
           },
           {
             "fn": "wayRound",
@@ -7991,7 +7991,7 @@
               ]
             ],
             "r": true,
-            "sha": "3a16944c26c4cdc9c5b7a92dcd823aec696cf1e0f271302238dda0bb59ce8e92"
+            "sha": "c4b40b8fb6931d481b9ba2e24485b7c5da0c510d1cf80a05f98c9a2c0d68b6ee"
           },
           {
             "fn": "teamSpacing",
@@ -8024,7 +8024,7 @@
                 ]
               ]
             },
-            "sha": "b46bf177df4c09bdcff38591f4b8c9e908b5758a74cbff980547d3dc37ffd007"
+            "sha": "7e2f9df708767410e81976c65d207b7c61e2ef0f5fa0a3ad83ba49b7061eeea3"
           },
           {
             "fn": "teamSpacing",
@@ -8057,7 +8057,7 @@
                 ]
               ]
             },
-            "sha": "b46bf177df4c09bdcff38591f4b8c9e908b5758a74cbff980547d3dc37ffd007"
+            "sha": "7e2f9df708767410e81976c65d207b7c61e2ef0f5fa0a3ad83ba49b7061eeea3"
           },
           {
             "fn": "teamSpacing",
@@ -8090,7 +8090,7 @@
                 ]
               ]
             },
-            "sha": "9947debeb24b46c6d5a2bdc07fcfa985e8957514d4d4da7813d797417f5f4061"
+            "sha": "bbbe1e49e7949e9018aef71d25c7f636ee459b7bddd0651e17ca1146fe52887c"
           },
           {
             "fn": "wayRound",
@@ -8108,7 +8108,7 @@
               ]
             ],
             "r": true,
-            "sha": "21b5a0df1707fabb0d18822df8097ca218622e446b61df7293e2553d4cd374b5"
+            "sha": "961993faa6547cff3f59e649f55b4bc51a2b95140fb342f9307d6d5d7a77524a"
           },
           {
             "fn": "wayRound",
@@ -8126,7 +8126,7 @@
               ]
             ],
             "r": true,
-            "sha": "3a16944c26c4cdc9c5b7a92dcd823aec696cf1e0f271302238dda0bb59ce8e92"
+            "sha": "c4b40b8fb6931d481b9ba2e24485b7c5da0c510d1cf80a05f98c9a2c0d68b6ee"
           },
           {
             "fn": "wayRound",
@@ -8144,7 +8144,7 @@
               ]
             ],
             "r": true,
-            "sha": "0aaf349e69c204a2cf26b45247a4dff9b7db14ccc22d05123d8aa59f90fe2742"
+            "sha": "1722731a1560871c58a69cb0f03389d28d76b25ee987bf3b657f1bb6ec759311"
           },
           {
             "fn": "wayRound",
@@ -8162,7 +8162,7 @@
               ]
             ],
             "r": true,
-            "sha": "752dd072bac303d31d9c200d54ca35daff3245c71a529135a724bdf6fc818e13"
+            "sha": "b3e017738ad54b794d18ce2012f2a29a1db2a7475ffeca2aea827134aa7603f5"
           },
           {
             "fn": "wayRound",
@@ -8180,7 +8180,7 @@
               ]
             ],
             "r": true,
-            "sha": "3a16944c26c4cdc9c5b7a92dcd823aec696cf1e0f271302238dda0bb59ce8e92"
+            "sha": "c4b40b8fb6931d481b9ba2e24485b7c5da0c510d1cf80a05f98c9a2c0d68b6ee"
           },
           {
             "fn": "teamSpacing",
@@ -8213,7 +8213,7 @@
                 ]
               ]
             },
-            "sha": "9259d7c821daefc8ddd73c50b9d9c61f14e8aecaa2993cc328f565d1cc8357a2"
+            "sha": "2200f4babeca5ec2cacbe16c404b5287770fe33e5caf8f05c8a954598f734136"
           },
           {
             "fn": "teamSpacing",
@@ -8246,7 +8246,7 @@
                 ]
               ]
             },
-            "sha": "9259d7c821daefc8ddd73c50b9d9c61f14e8aecaa2993cc328f565d1cc8357a2"
+            "sha": "2200f4babeca5ec2cacbe16c404b5287770fe33e5caf8f05c8a954598f734136"
           },
           {
             "fn": "teamSpacing",
@@ -8279,7 +8279,7 @@
                 ]
               ]
             },
-            "sha": "480bb1d4c2b12171cedbc24b646686aa112cb5f8f0acd143dda8cd17406e927d"
+            "sha": "eb14aa4fec2a0495a05716fb68c7ea9e837551397d379a014a47fab516da8088"
           },
           {
             "fn": "wayRound",
@@ -8297,7 +8297,7 @@
               ]
             ],
             "r": true,
-            "sha": "21b5a0df1707fabb0d18822df8097ca218622e446b61df7293e2553d4cd374b5"
+            "sha": "961993faa6547cff3f59e649f55b4bc51a2b95140fb342f9307d6d5d7a77524a"
           },
           {
             "fn": "wayRound",
@@ -8315,7 +8315,7 @@
               ]
             ],
             "r": true,
-            "sha": "6feafd2cb821dd2dfa29fb4159e67c74f661658ad8516e194f51fb189a4e7345"
+            "sha": "719062ee0f9c66b9c7501107366ef3af0b009fc36ef4e7f8db9c5e207cddb20a"
           },
           {
             "fn": "wayRound",
@@ -8333,7 +8333,7 @@
               ]
             ],
             "r": true,
-            "sha": "0aaf349e69c204a2cf26b45247a4dff9b7db14ccc22d05123d8aa59f90fe2742"
+            "sha": "1722731a1560871c58a69cb0f03389d28d76b25ee987bf3b657f1bb6ec759311"
           },
           {
             "fn": "wayRound",
@@ -8351,7 +8351,7 @@
               ]
             ],
             "r": true,
-            "sha": "752dd072bac303d31d9c200d54ca35daff3245c71a529135a724bdf6fc818e13"
+            "sha": "b3e017738ad54b794d18ce2012f2a29a1db2a7475ffeca2aea827134aa7603f5"
           },
           {
             "fn": "wayRound",
@@ -8369,7 +8369,7 @@
               ]
             ],
             "r": true,
-            "sha": "8159db49e0e4dc16c03b91395dd63497107fab1e58e516668c5c58b9513c5167"
+            "sha": "c8f115ededd96b21e324eb05091cb6b4605996db478f1bcfeab1b1c2badde09a"
           },
           {
             "fn": "teamSpacing",
@@ -8402,7 +8402,7 @@
                 ]
               ]
             },
-            "sha": "657f3fab7b6234629ee8437bb4fb0473a0d7acce6a3b7b62165add57e82f826d"
+            "sha": "c8a5c53ced6d05ab09e19877ae2faf2905fca331847d01bef597f278450d0f02"
           },
           {
             "fn": "teamSpacing",
@@ -8435,7 +8435,7 @@
                 ]
               ]
             },
-            "sha": "657f3fab7b6234629ee8437bb4fb0473a0d7acce6a3b7b62165add57e82f826d"
+            "sha": "c8a5c53ced6d05ab09e19877ae2faf2905fca331847d01bef597f278450d0f02"
           },
           {
             "fn": "teamSpacing",
@@ -8468,7 +8468,7 @@
                 ]
               ]
             },
-            "sha": "9224b71ca7a6b3a42f47062f9c2313fd18922ec1110773d4c31f133d426e270b"
+            "sha": "7f3cbfb25dd5e4dc2b394e87a030e9ddcf7fc21ffda9294679e7685b38de6ad0"
           },
           {
             "fn": "wayRound",
@@ -8486,7 +8486,7 @@
               ]
             ],
             "r": true,
-            "sha": "078cb45aaf690a1b70f59f13407845a0b94de9380df951a42044f3988f9fa749"
+            "sha": "41dabe8a24534fa1c8fcc769869692328246a32886f1f44f42eaf69596881b5c"
           },
           {
             "fn": "wayRound",
@@ -8504,7 +8504,7 @@
               ]
             ],
             "r": true,
-            "sha": "6feafd2cb821dd2dfa29fb4159e67c74f661658ad8516e194f51fb189a4e7345"
+            "sha": "719062ee0f9c66b9c7501107366ef3af0b009fc36ef4e7f8db9c5e207cddb20a"
           },
           {
             "fn": "wayRound",
@@ -8522,7 +8522,7 @@
               ]
             ],
             "r": true,
-            "sha": "3a16944c26c4cdc9c5b7a92dcd823aec696cf1e0f271302238dda0bb59ce8e92"
+            "sha": "c4b40b8fb6931d481b9ba2e24485b7c5da0c510d1cf80a05f98c9a2c0d68b6ee"
           },
           {
             "fn": "wayRound",
@@ -8540,7 +8540,7 @@
               ]
             ],
             "r": true,
-            "sha": "6073e23339eac809911e2ae06fe0888b2fdc23b743e874187ab38af97f1991d9"
+            "sha": "a8abbd9aac38bf93c9b229fc29e565c2b69ded54d95706fa636ba7cc4e2ea7aa"
           },
           {
             "fn": "wayRound",
@@ -8558,7 +8558,7 @@
               ]
             ],
             "r": true,
-            "sha": "8159db49e0e4dc16c03b91395dd63497107fab1e58e516668c5c58b9513c5167"
+            "sha": "c8f115ededd96b21e324eb05091cb6b4605996db478f1bcfeab1b1c2badde09a"
           },
           {
             "fn": "teamSpacing",
@@ -8591,7 +8591,7 @@
                 ]
               ]
             },
-            "sha": "a57dcf08170fc3f51759e8fae885546f1f29360bbe76f13df945866899882458"
+            "sha": "0543e56e86b046f712eff856adbe8c1a3e5f912ceab23d2cec5e3f6e8266c6e2"
           },
           {
             "fn": "teamSpacing",
@@ -8624,7 +8624,7 @@
                 ]
               ]
             },
-            "sha": "a57dcf08170fc3f51759e8fae885546f1f29360bbe76f13df945866899882458"
+            "sha": "0543e56e86b046f712eff856adbe8c1a3e5f912ceab23d2cec5e3f6e8266c6e2"
           },
           {
             "fn": "teamSpacing",
@@ -8657,7 +8657,7 @@
                 ]
               ]
             },
-            "sha": "867a6c44d27182042db413165a71ba962e2007908b92db5cfcb9ef948e38ee4c"
+            "sha": "83b9796c5a62e684e98f4b0b6c0bb6deafd83a8a0efbd855a6fcd284c857fd14"
           },
           {
             "fn": "wayRound",
@@ -8675,7 +8675,7 @@
               ]
             ],
             "r": true,
-            "sha": "078cb45aaf690a1b70f59f13407845a0b94de9380df951a42044f3988f9fa749"
+            "sha": "41dabe8a24534fa1c8fcc769869692328246a32886f1f44f42eaf69596881b5c"
           },
           {
             "fn": "wayRound",
@@ -8693,7 +8693,7 @@
               ]
             ],
             "r": true,
-            "sha": "6feafd2cb821dd2dfa29fb4159e67c74f661658ad8516e194f51fb189a4e7345"
+            "sha": "719062ee0f9c66b9c7501107366ef3af0b009fc36ef4e7f8db9c5e207cddb20a"
           },
           {
             "fn": "wayRound",
@@ -8711,7 +8711,7 @@
               ]
             ],
             "r": true,
-            "sha": "3a16944c26c4cdc9c5b7a92dcd823aec696cf1e0f271302238dda0bb59ce8e92"
+            "sha": "c4b40b8fb6931d481b9ba2e24485b7c5da0c510d1cf80a05f98c9a2c0d68b6ee"
           },
           {
             "fn": "wayRound",
@@ -8729,7 +8729,7 @@
               ]
             ],
             "r": true,
-            "sha": "0aaf349e69c204a2cf26b45247a4dff9b7db14ccc22d05123d8aa59f90fe2742"
+            "sha": "1722731a1560871c58a69cb0f03389d28d76b25ee987bf3b657f1bb6ec759311"
           },
           {
             "fn": "wayRound",
@@ -8747,7 +8747,7 @@
               ]
             ],
             "r": true,
-            "sha": "3a16944c26c4cdc9c5b7a92dcd823aec696cf1e0f271302238dda0bb59ce8e92"
+            "sha": "c4b40b8fb6931d481b9ba2e24485b7c5da0c510d1cf80a05f98c9a2c0d68b6ee"
           },
           {
             "fn": "teamSpacing",
@@ -8780,7 +8780,7 @@
                 ]
               ]
             },
-            "sha": "e9d635f9f8e879c6b29bc7ef626dca7924c2d2e18434d8df1ec0a7ec05b21ffa"
+            "sha": "dd09f973a5cbec52fdc35b65b6b8d2d6ea950058565aff4ba943b9487518aeec"
           },
           {
             "fn": "teamSpacing",
@@ -8813,7 +8813,7 @@
                 ]
               ]
             },
-            "sha": "e9d635f9f8e879c6b29bc7ef626dca7924c2d2e18434d8df1ec0a7ec05b21ffa"
+            "sha": "dd09f973a5cbec52fdc35b65b6b8d2d6ea950058565aff4ba943b9487518aeec"
           },
           {
             "fn": "teamSpacing",
@@ -8846,7 +8846,7 @@
                 ]
               ]
             },
-            "sha": "e9ae6bda11bb87818516ce14fcf83ac67d9e2baca7ba4f496e01767d2cc82008"
+            "sha": "3cf772c345b14db8451305e8731c0c225f282c0d84cbe3b78e4fd4d8beae2ab8"
           },
           {
             "fn": "wayRound",
@@ -8864,7 +8864,7 @@
               ]
             ],
             "r": true,
-            "sha": "21b5a0df1707fabb0d18822df8097ca218622e446b61df7293e2553d4cd374b5"
+            "sha": "961993faa6547cff3f59e649f55b4bc51a2b95140fb342f9307d6d5d7a77524a"
           },
           {
             "fn": "wayRound",
@@ -8882,7 +8882,7 @@
               ]
             ],
             "r": true,
-            "sha": "6feafd2cb821dd2dfa29fb4159e67c74f661658ad8516e194f51fb189a4e7345"
+            "sha": "719062ee0f9c66b9c7501107366ef3af0b009fc36ef4e7f8db9c5e207cddb20a"
           },
           {
             "fn": "wayRound",
@@ -8900,7 +8900,7 @@
               ]
             ],
             "r": true,
-            "sha": "3a16944c26c4cdc9c5b7a92dcd823aec696cf1e0f271302238dda0bb59ce8e92"
+            "sha": "c4b40b8fb6931d481b9ba2e24485b7c5da0c510d1cf80a05f98c9a2c0d68b6ee"
           },
           {
             "fn": "wayRound",
@@ -8918,7 +8918,7 @@
               ]
             ],
             "r": true,
-            "sha": "0aaf349e69c204a2cf26b45247a4dff9b7db14ccc22d05123d8aa59f90fe2742"
+            "sha": "1722731a1560871c58a69cb0f03389d28d76b25ee987bf3b657f1bb6ec759311"
           },
           {
             "fn": "wayRound",
@@ -8936,7 +8936,7 @@
               ]
             ],
             "r": true,
-            "sha": "752dd072bac303d31d9c200d54ca35daff3245c71a529135a724bdf6fc818e13"
+            "sha": "b3e017738ad54b794d18ce2012f2a29a1db2a7475ffeca2aea827134aa7603f5"
           },
           {
             "fn": "teamSpacing",
@@ -8969,7 +8969,7 @@
                 ]
               ]
             },
-            "sha": "c07f06ba3b57992c9f858f830462bf8ba7efe8f068d8d6151650f24b2f217a38"
+            "sha": "7558b2eeadb0e18dc33bf970cd3b160141a36c40e7d46badb2ac96ef141bc7c5"
           },
           {
             "fn": "teamSpacing",
@@ -9002,7 +9002,7 @@
                 ]
               ]
             },
-            "sha": "c07f06ba3b57992c9f858f830462bf8ba7efe8f068d8d6151650f24b2f217a38"
+            "sha": "7558b2eeadb0e18dc33bf970cd3b160141a36c40e7d46badb2ac96ef141bc7c5"
           },
           {
             "fn": "teamSpacing",
@@ -9035,7 +9035,7 @@
                 ]
               ]
             },
-            "sha": "82c35df4d6e084ff63aff72e4de40e5448778d950c3964cff76d4a26db63709b"
+            "sha": "4c39f6f58ae8ac77acbf8348fe533452be627a1341d254b65d732320ee16be56"
           },
           {
             "fn": "wayRound",
@@ -9053,7 +9053,7 @@
               ]
             ],
             "r": true,
-            "sha": "442499d7ad0d891d7d56fb5ca02a38a891d2950d3073060d14d3013288c517b1"
+            "sha": "d4c5ea235be5974e59d4a77057028a5a32299cfd443c085b0f82b7810d1276d3"
           },
           {
             "fn": "wayRound",
@@ -9071,7 +9071,7 @@
               ]
             ],
             "r": true,
-            "sha": "4b4f96955feffa45a253cda4f971d9aaee689bf7725b398582c59b09351dba25"
+            "sha": "468ee85fd7476d7147d2052d2c7f518c3e8ceb3db4b0fc730598b85039c10a35"
           },
           {
             "fn": "wayRound",
@@ -9089,7 +9089,7 @@
               ]
             ],
             "r": true,
-            "sha": "3c08362b098380e0efb56909307c9fac1fb61a3b30900ff5b3b2276a39ce1113"
+            "sha": "bc81375fec724423a4db717cdeca358e1580059023ba40fa9ca9291cad4dd774"
           },
           {
             "fn": "wayRound",
@@ -9107,7 +9107,7 @@
               ]
             ],
             "r": true,
-            "sha": "6e1fa2615e7a21283db8dd7639d5d868a6e3b78e6865af4359e8153ed87600ce"
+            "sha": "41d9d635794bea6546a4f2246e66c15719429178d9687143e56cc23fcb68e534"
           },
           {
             "fn": "wayRound",
@@ -9125,7 +9125,7 @@
               ]
             ],
             "r": true,
-            "sha": "0b4275b70e02c24bbfe5798aec5e004e0bb88c3195b15885be0d074bd8950341"
+            "sha": "a26a22fe9beee376f10432c72f882bfcc5458b9bf736f44d470b6c2a5e2961ed"
           },
           {
             "fn": "teamSpacing",
@@ -9158,7 +9158,7 @@
                 ]
               ]
             },
-            "sha": "442499d7ad0d891d7d56fb5ca02a38a891d2950d3073060d14d3013288c517b1"
+            "sha": "d4c5ea235be5974e59d4a77057028a5a32299cfd443c085b0f82b7810d1276d3"
           },
           {
             "fn": "teamSpacing",
@@ -9191,7 +9191,7 @@
                 ]
               ]
             },
-            "sha": "442499d7ad0d891d7d56fb5ca02a38a891d2950d3073060d14d3013288c517b1"
+            "sha": "d4c5ea235be5974e59d4a77057028a5a32299cfd443c085b0f82b7810d1276d3"
           },
           {
             "fn": "teamSpacing",
@@ -9224,7 +9224,7 @@
                 ]
               ]
             },
-            "sha": "442499d7ad0d891d7d56fb5ca02a38a891d2950d3073060d14d3013288c517b1"
+            "sha": "d4c5ea235be5974e59d4a77057028a5a32299cfd443c085b0f82b7810d1276d3"
           },
           {
             "fn": "wayRound",
@@ -9242,7 +9242,7 @@
               ]
             ],
             "r": true,
-            "sha": "58e29eb3e492cfb2c82139e753e8f9a9696dd6bdea702c6b46b1cfa31dba78a6"
+            "sha": "8df8641d7e238709b07aef97faffed6ed25870ad02d5d23c4cf18216de22ddca"
           },
           {
             "fn": "wayRound",
@@ -9260,7 +9260,7 @@
               ]
             ],
             "r": true,
-            "sha": "4b4f96955feffa45a253cda4f971d9aaee689bf7725b398582c59b09351dba25"
+            "sha": "468ee85fd7476d7147d2052d2c7f518c3e8ceb3db4b0fc730598b85039c10a35"
           },
           {
             "fn": "wayRound",
@@ -9278,7 +9278,7 @@
               ]
             ],
             "r": true,
-            "sha": "3c08362b098380e0efb56909307c9fac1fb61a3b30900ff5b3b2276a39ce1113"
+            "sha": "bc81375fec724423a4db717cdeca358e1580059023ba40fa9ca9291cad4dd774"
           },
           {
             "fn": "wayRound",
@@ -9296,7 +9296,7 @@
               ]
             ],
             "r": true,
-            "sha": "6e1fa2615e7a21283db8dd7639d5d868a6e3b78e6865af4359e8153ed87600ce"
+            "sha": "41d9d635794bea6546a4f2246e66c15719429178d9687143e56cc23fcb68e534"
           },
           {
             "fn": "wayRound",
@@ -9314,7 +9314,7 @@
               ]
             ],
             "r": true,
-            "sha": "0b4275b70e02c24bbfe5798aec5e004e0bb88c3195b15885be0d074bd8950341"
+            "sha": "a26a22fe9beee376f10432c72f882bfcc5458b9bf736f44d470b6c2a5e2961ed"
           },
           {
             "fn": "teamSpacing",
@@ -9347,7 +9347,7 @@
                 ]
               ]
             },
-            "sha": "077c16869eef3840f642dce99f9636c83491b1d57cb8da3f6d3a75718ba9ee48"
+            "sha": "4096857a65f847c4a877631385428298d448d35636906106aa2fe396b222e02d"
           },
           {
             "fn": "teamSpacing",
@@ -9380,7 +9380,7 @@
                 ]
               ]
             },
-            "sha": "236c51a2e5f6ac0809c916525132e8f9707628f3a97754ab727a592cdd5b6c3a"
+            "sha": "27845c577c0c3cbba34cd4e963f4feb86973ad9f84e3a33916783b63a75f0934"
           },
           {
             "fn": "teamSpacing",
@@ -9413,7 +9413,7 @@
                 ]
               ]
             },
-            "sha": "459905a32c3b583431ee3d8b0202acd5804c03e0db326644593ecb3ce9f9fa94"
+            "sha": "f540a86b86cc87c352e235474fca219504bfc0631c5a7142df9199982e1d5485"
           },
           {
             "fn": "wayRound",
@@ -9431,7 +9431,7 @@
               ]
             ],
             "r": true,
-            "sha": "58e29eb3e492cfb2c82139e753e8f9a9696dd6bdea702c6b46b1cfa31dba78a6"
+            "sha": "8df8641d7e238709b07aef97faffed6ed25870ad02d5d23c4cf18216de22ddca"
           },
           {
             "fn": "wayRound",
@@ -9449,7 +9449,7 @@
               ]
             ],
             "r": true,
-            "sha": "442499d7ad0d891d7d56fb5ca02a38a891d2950d3073060d14d3013288c517b1"
+            "sha": "d4c5ea235be5974e59d4a77057028a5a32299cfd443c085b0f82b7810d1276d3"
           },
           {
             "fn": "wayRound",
@@ -9467,7 +9467,7 @@
               ]
             ],
             "r": true,
-            "sha": "3c08362b098380e0efb56909307c9fac1fb61a3b30900ff5b3b2276a39ce1113"
+            "sha": "bc81375fec724423a4db717cdeca358e1580059023ba40fa9ca9291cad4dd774"
           },
           {
             "fn": "wayRound",
@@ -9485,7 +9485,7 @@
               ]
             ],
             "r": true,
-            "sha": "6e1fa2615e7a21283db8dd7639d5d868a6e3b78e6865af4359e8153ed87600ce"
+            "sha": "41d9d635794bea6546a4f2246e66c15719429178d9687143e56cc23fcb68e534"
           },
           {
             "fn": "wayRound",
@@ -9503,7 +9503,7 @@
               ]
             ],
             "r": true,
-            "sha": "0b4275b70e02c24bbfe5798aec5e004e0bb88c3195b15885be0d074bd8950341"
+            "sha": "a26a22fe9beee376f10432c72f882bfcc5458b9bf736f44d470b6c2a5e2961ed"
           },
           {
             "fn": "teamSpacing",
@@ -9536,7 +9536,7 @@
                 ]
               ]
             },
-            "sha": "e667d9b994bef6d0a590a1645d9f46c5328cea4ee913e73623d517bd83756027"
+            "sha": "91e696be8f286440c039d7e00983cbbee1f9f8b26967e3ac896abed56f0c7689"
           },
           {
             "fn": "teamSpacing",
@@ -9569,7 +9569,7 @@
                 ]
               ]
             },
-            "sha": "e667d9b994bef6d0a590a1645d9f46c5328cea4ee913e73623d517bd83756027"
+            "sha": "91e696be8f286440c039d7e00983cbbee1f9f8b26967e3ac896abed56f0c7689"
           },
           {
             "fn": "teamSpacing",
@@ -9602,7 +9602,7 @@
                 ]
               ]
             },
-            "sha": "e667d9b994bef6d0a590a1645d9f46c5328cea4ee913e73623d517bd83756027"
+            "sha": "91e696be8f286440c039d7e00983cbbee1f9f8b26967e3ac896abed56f0c7689"
           },
           {
             "fn": "wayRound",
@@ -9620,7 +9620,7 @@
               ]
             ],
             "r": true,
-            "sha": "58e29eb3e492cfb2c82139e753e8f9a9696dd6bdea702c6b46b1cfa31dba78a6"
+            "sha": "8df8641d7e238709b07aef97faffed6ed25870ad02d5d23c4cf18216de22ddca"
           },
           {
             "fn": "wayRound",
@@ -9638,7 +9638,7 @@
               ]
             ],
             "r": true,
-            "sha": "442499d7ad0d891d7d56fb5ca02a38a891d2950d3073060d14d3013288c517b1"
+            "sha": "d4c5ea235be5974e59d4a77057028a5a32299cfd443c085b0f82b7810d1276d3"
           },
           {
             "fn": "wayRound",
@@ -9656,7 +9656,7 @@
               ]
             ],
             "r": true,
-            "sha": "4b4f96955feffa45a253cda4f971d9aaee689bf7725b398582c59b09351dba25"
+            "sha": "468ee85fd7476d7147d2052d2c7f518c3e8ceb3db4b0fc730598b85039c10a35"
           },
           {
             "fn": "wayRound",
@@ -9674,7 +9674,7 @@
               ]
             ],
             "r": true,
-            "sha": "6e1fa2615e7a21283db8dd7639d5d868a6e3b78e6865af4359e8153ed87600ce"
+            "sha": "41d9d635794bea6546a4f2246e66c15719429178d9687143e56cc23fcb68e534"
           },
           {
             "fn": "wayRound",
@@ -9692,7 +9692,7 @@
               ]
             ],
             "r": true,
-            "sha": "0b4275b70e02c24bbfe5798aec5e004e0bb88c3195b15885be0d074bd8950341"
+            "sha": "a26a22fe9beee376f10432c72f882bfcc5458b9bf736f44d470b6c2a5e2961ed"
           },
           {
             "fn": "teamSpacing",
@@ -9725,7 +9725,7 @@
                 ]
               ]
             },
-            "sha": "d98297be01be48c463a3770c1fd95e2de9213e942ca60e6528198fb3031415b1"
+            "sha": "c1d9568fb84cf4d7be35bd9b0d8d09540290551b57892dfa612441299e560872"
           },
           {
             "fn": "teamSpacing",
@@ -9758,7 +9758,7 @@
                 ]
               ]
             },
-            "sha": "d98297be01be48c463a3770c1fd95e2de9213e942ca60e6528198fb3031415b1"
+            "sha": "c1d9568fb84cf4d7be35bd9b0d8d09540290551b57892dfa612441299e560872"
           },
           {
             "fn": "teamSpacing",
@@ -9791,7 +9791,7 @@
                 ]
               ]
             },
-            "sha": "b7e9f0853597c855ebcf78623300b2d30aff641cc5ad740205bf5ac886fa3316"
+            "sha": "6913ea4787ef89d76f5178f1d446084b8dbe09e2bd4d690fab5b821bef5a6f24"
           },
           {
             "fn": "wayRound",
@@ -9809,7 +9809,7 @@
               ]
             ],
             "r": true,
-            "sha": "58e29eb3e492cfb2c82139e753e8f9a9696dd6bdea702c6b46b1cfa31dba78a6"
+            "sha": "8df8641d7e238709b07aef97faffed6ed25870ad02d5d23c4cf18216de22ddca"
           },
           {
             "fn": "wayRound",
@@ -9827,7 +9827,7 @@
               ]
             ],
             "r": true,
-            "sha": "442499d7ad0d891d7d56fb5ca02a38a891d2950d3073060d14d3013288c517b1"
+            "sha": "d4c5ea235be5974e59d4a77057028a5a32299cfd443c085b0f82b7810d1276d3"
           },
           {
             "fn": "wayRound",
@@ -9845,7 +9845,7 @@
               ]
             ],
             "r": true,
-            "sha": "4b4f96955feffa45a253cda4f971d9aaee689bf7725b398582c59b09351dba25"
+            "sha": "468ee85fd7476d7147d2052d2c7f518c3e8ceb3db4b0fc730598b85039c10a35"
           },
           {
             "fn": "wayRound",
@@ -9863,7 +9863,7 @@
               ]
             ],
             "r": true,
-            "sha": "3c08362b098380e0efb56909307c9fac1fb61a3b30900ff5b3b2276a39ce1113"
+            "sha": "bc81375fec724423a4db717cdeca358e1580059023ba40fa9ca9291cad4dd774"
           },
           {
             "fn": "wayRound",
@@ -9881,7 +9881,7 @@
               ]
             ],
             "r": true,
-            "sha": "0b4275b70e02c24bbfe5798aec5e004e0bb88c3195b15885be0d074bd8950341"
+            "sha": "a26a22fe9beee376f10432c72f882bfcc5458b9bf736f44d470b6c2a5e2961ed"
           },
           {
             "fn": "teamSpacing",
@@ -9914,7 +9914,7 @@
                 ]
               ]
             },
-            "sha": "f72dd3a6c4c01ced846a90f1bc43e392696331b1fc490921ab67ec99e99c6a9d"
+            "sha": "cb287fc554b6f7d267e50aae0b477f3bc55226c403241f326c0ee63775c3e3aa"
           },
           {
             "fn": "teamSpacing",
@@ -9947,7 +9947,7 @@
                 ]
               ]
             },
-            "sha": "f72dd3a6c4c01ced846a90f1bc43e392696331b1fc490921ab67ec99e99c6a9d"
+            "sha": "cb287fc554b6f7d267e50aae0b477f3bc55226c403241f326c0ee63775c3e3aa"
           },
           {
             "fn": "teamSpacing",
@@ -9980,7 +9980,7 @@
                 ]
               ]
             },
-            "sha": "26f11397a0063a3b14fd3e4526f576261346980b59c1ba28f382cba598ff60fa"
+            "sha": "d810d0ea359ecbd10099ee23f99387e8b2f10dd79b01ddd0c23cd364b31046c6"
           },
           {
             "fn": "wayRound",
@@ -9998,7 +9998,7 @@
               ]
             ],
             "r": true,
-            "sha": "58e29eb3e492cfb2c82139e753e8f9a9696dd6bdea702c6b46b1cfa31dba78a6"
+            "sha": "8df8641d7e238709b07aef97faffed6ed25870ad02d5d23c4cf18216de22ddca"
           },
           {
             "fn": "wayRound",
@@ -10016,7 +10016,7 @@
               ]
             ],
             "r": true,
-            "sha": "442499d7ad0d891d7d56fb5ca02a38a891d2950d3073060d14d3013288c517b1"
+            "sha": "d4c5ea235be5974e59d4a77057028a5a32299cfd443c085b0f82b7810d1276d3"
           },
           {
             "fn": "wayRound",
@@ -10034,7 +10034,7 @@
               ]
             ],
             "r": true,
-            "sha": "4b4f96955feffa45a253cda4f971d9aaee689bf7725b398582c59b09351dba25"
+            "sha": "468ee85fd7476d7147d2052d2c7f518c3e8ceb3db4b0fc730598b85039c10a35"
           },
           {
             "fn": "wayRound",
@@ -10052,7 +10052,7 @@
               ]
             ],
             "r": true,
-            "sha": "3c08362b098380e0efb56909307c9fac1fb61a3b30900ff5b3b2276a39ce1113"
+            "sha": "bc81375fec724423a4db717cdeca358e1580059023ba40fa9ca9291cad4dd774"
           },
           {
             "fn": "wayRound",
@@ -10070,7 +10070,7 @@
               ]
             ],
             "r": true,
-            "sha": "6e1fa2615e7a21283db8dd7639d5d868a6e3b78e6865af4359e8153ed87600ce"
+            "sha": "41d9d635794bea6546a4f2246e66c15719429178d9687143e56cc23fcb68e534"
           },
           {
             "fn": "sideDoctrine",
@@ -10078,7 +10078,7 @@
               "red"
             ],
             "r": null,
-            "sha": "6e1fa2615e7a21283db8dd7639d5d868a6e3b78e6865af4359e8153ed87600ce"
+            "sha": "41d9d635794bea6546a4f2246e66c15719429178d9687143e56cc23fcb68e534"
           },
           {
             "fn": "sideDoctrine",
@@ -10086,7 +10086,7 @@
               "blue"
             ],
             "r": null,
-            "sha": "6e1fa2615e7a21283db8dd7639d5d868a6e3b78e6865af4359e8153ed87600ce"
+            "sha": "41d9d635794bea6546a4f2246e66c15719429178d9687143e56cc23fcb68e534"
           },
           {
             "fn": "keepCommanders",
@@ -10094,7 +10094,7 @@
             "r": {
               "u": 0
             },
-            "sha": "6e1fa2615e7a21283db8dd7639d5d868a6e3b78e6865af4359e8153ed87600ce"
+            "sha": "41d9d635794bea6546a4f2246e66c15719429178d9687143e56cc23fcb68e534"
           },
           {
             "fn": "keepGenerals",
@@ -10106,7 +10106,7 @@
             "r": {
               "u": 0
             },
-            "sha": "6e1fa2615e7a21283db8dd7639d5d868a6e3b78e6865af4359e8153ed87600ce"
+            "sha": "41d9d635794bea6546a4f2246e66c15719429178d9687143e56cc23fcb68e534"
           },
           {
             "fn": "keepGenerals",
@@ -10120,7 +10120,7 @@
             "r": {
               "u": 0
             },
-            "sha": "6e1fa2615e7a21283db8dd7639d5d868a6e3b78e6865af4359e8153ed87600ce"
+            "sha": "41d9d635794bea6546a4f2246e66c15719429178d9687143e56cc23fcb68e534"
           },
           {
             "fn": "keepLeaders",
@@ -10128,7 +10128,7 @@
             "r": {
               "u": 0
             },
-            "sha": "5b4b216bbab1e8153eb1694576b8e8ba9e30856c336c1eb2e9fd0ff041671438"
+            "sha": "20b9ef0a096c23e0eec8bf2d1748e0ef1fc0ccdd1576e37e86bb30a6470a9fa1"
           },
           {
             "fn": "keepSides",
@@ -10136,7 +10136,7 @@
             "r": {
               "u": 0
             },
-            "sha": "28d24eeee69aa29c9999327d3974ee357079977eeb84135880998b900d797ecf"
+            "sha": "57a5c4362adb65def5a18b7f76a7dfc797d7f4481b520d2031915c82cb2c29ff"
           },
           {
             "fn": "keepSides",
@@ -10148,7 +10148,7 @@
             "r": {
               "u": 0
             },
-            "sha": "f30d1794d11a725495bc88854bbc4e7b6a8fee078cd3fc2f67222e80b2e864be"
+            "sha": "02be489bb124c970b9af7a54e7f539ef6c5b80f014ac3e3279052464715d0fc7"
           },
           {
             "fn": "springAmbush",
@@ -10156,7 +10156,7 @@
             "r": {
               "u": 0
             },
-            "sha": "f30d1794d11a725495bc88854bbc4e7b6a8fee078cd3fc2f67222e80b2e864be"
+            "sha": "02be489bb124c970b9af7a54e7f539ef6c5b80f014ac3e3279052464715d0fc7"
           }
         ]
       },
@@ -10165,7 +10165,7 @@
         "step": 820,
         "phase": "lodged",
         "record": "c7-4b/scenario-wokou/step820/246-before-lodged.json",
-        "sha": "e011197af304b08cf264ba873d99ee108e7933feb39248c828b58ae5560c314d",
+        "sha": "227d66d6e003660fd7616c054973c585ead5d966e42e3e3f88829a070fd0bf80",
         "reads": [
           {
             "fn": "perceptionOf",
@@ -15821,7 +15821,7 @@
                 ]
               ]
             },
-            "sha": "1cceb2f8a22f5a92b7d9893ef9f2a823ee61b56a280846eec70349ad33055475"
+            "sha": "085ffac47ec9b41ed9d6bf30a72552aed2afb8aa70953092137253dffb52b499"
           },
           {
             "fn": "teamSpacing",
@@ -15854,7 +15854,7 @@
                 ]
               ]
             },
-            "sha": "1cceb2f8a22f5a92b7d9893ef9f2a823ee61b56a280846eec70349ad33055475"
+            "sha": "085ffac47ec9b41ed9d6bf30a72552aed2afb8aa70953092137253dffb52b499"
           },
           {
             "fn": "teamSpacing",
@@ -15887,7 +15887,7 @@
                 ]
               ]
             },
-            "sha": "a11c11b2e7eee3a1675068b00aeb449fcce4850534b8ea3a8693f23e638cf788"
+            "sha": "827a7ac0d8c852c19504efafa1b9a36cebf931ae8514962ddee1a662b6eb9f3a"
           },
           {
             "fn": "wayRound",
@@ -15905,7 +15905,7 @@
               ]
             ],
             "r": true,
-            "sha": "aedd1ef0c9aaf841c51bf0da0c7dd5743aee89f2f63f29c7f77d5ee51de9ead3"
+            "sha": "5d22778209a15d447adc2371a4d8b75b57619d8752ac5f517220be401e8fc089"
           },
           {
             "fn": "wayRound",
@@ -15923,7 +15923,7 @@
               ]
             ],
             "r": true,
-            "sha": "b7b021d62840c1f9c60c0e135843fa69a6919df29a93f17a53c58c45d03aa55e"
+            "sha": "1c3181bb4c49f05153349993b41981c316676c7c47abb7afa6eecba16d7d19df"
           },
           {
             "fn": "wayRound",
@@ -15941,7 +15941,7 @@
               ]
             ],
             "r": true,
-            "sha": "384e0e5bcb0511deb45917c2c814219e3907be3e8f240b3172ecfa226aaaf6f8"
+            "sha": "6b78b0e590fc98c2b1dafed9182fe36adb0172b01a5b9a242fb047ce059c6bc2"
           },
           {
             "fn": "wayRound",
@@ -15959,7 +15959,7 @@
               ]
             ],
             "r": true,
-            "sha": "b7b021d62840c1f9c60c0e135843fa69a6919df29a93f17a53c58c45d03aa55e"
+            "sha": "1c3181bb4c49f05153349993b41981c316676c7c47abb7afa6eecba16d7d19df"
           },
           {
             "fn": "wayRound",
@@ -15977,7 +15977,7 @@
               ]
             ],
             "r": true,
-            "sha": "de424c466ced29c7a2be131a6bbe809d75f03f588cc9a0fd65030a7e3b7776ca"
+            "sha": "b8582523e91f9fd1190802206b1d457c578616c3c082efb5cf2abb4e83c5677e"
           },
           {
             "fn": "teamSpacing",
@@ -16010,7 +16010,7 @@
                 ]
               ]
             },
-            "sha": "1f00bffbe1a2c906b42ffaa076ef4e7f035b48770a96a46adf35b75b2f26df6e"
+            "sha": "c43a3b0982cc444d458862826e611ea3cf8add25c96aa640f5471b642f621edd"
           },
           {
             "fn": "teamSpacing",
@@ -16043,7 +16043,7 @@
                 ]
               ]
             },
-            "sha": "1f00bffbe1a2c906b42ffaa076ef4e7f035b48770a96a46adf35b75b2f26df6e"
+            "sha": "c43a3b0982cc444d458862826e611ea3cf8add25c96aa640f5471b642f621edd"
           },
           {
             "fn": "teamSpacing",
@@ -16076,7 +16076,7 @@
                 ]
               ]
             },
-            "sha": "46dc53df69892b00eb63b085cc45a695261fc87b0014d842748a46f058c3b966"
+            "sha": "914bf904ffb4e7ef1c3d1595e180358175539e16e9608227d197e666183a9489"
           },
           {
             "fn": "wayRound",
@@ -16094,7 +16094,7 @@
               ]
             ],
             "r": true,
-            "sha": "3cb6d4ff6b55e00265847aba8d7ce8ec4e38039a03b8a304f43e4ff65055a816"
+            "sha": "89c00d4f7c8fd4698c407e86e5b6968cb5e2bc3cc387691b4982aeabc85cb5a7"
           },
           {
             "fn": "wayRound",
@@ -16112,7 +16112,7 @@
               ]
             ],
             "r": true,
-            "sha": "b7b021d62840c1f9c60c0e135843fa69a6919df29a93f17a53c58c45d03aa55e"
+            "sha": "1c3181bb4c49f05153349993b41981c316676c7c47abb7afa6eecba16d7d19df"
           },
           {
             "fn": "wayRound",
@@ -16130,7 +16130,7 @@
               ]
             ],
             "r": true,
-            "sha": "384e0e5bcb0511deb45917c2c814219e3907be3e8f240b3172ecfa226aaaf6f8"
+            "sha": "6b78b0e590fc98c2b1dafed9182fe36adb0172b01a5b9a242fb047ce059c6bc2"
           },
           {
             "fn": "wayRound",
@@ -16148,7 +16148,7 @@
               ]
             ],
             "r": true,
-            "sha": "b7b021d62840c1f9c60c0e135843fa69a6919df29a93f17a53c58c45d03aa55e"
+            "sha": "1c3181bb4c49f05153349993b41981c316676c7c47abb7afa6eecba16d7d19df"
           },
           {
             "fn": "wayRound",
@@ -16166,7 +16166,7 @@
               ]
             ],
             "r": true,
-            "sha": "de424c466ced29c7a2be131a6bbe809d75f03f588cc9a0fd65030a7e3b7776ca"
+            "sha": "b8582523e91f9fd1190802206b1d457c578616c3c082efb5cf2abb4e83c5677e"
           },
           {
             "fn": "teamSpacing",
@@ -16199,7 +16199,7 @@
                 ]
               ]
             },
-            "sha": "e9d12b0c1c97bf02f9fef351a6399f454dbff6232d972ee887583072971ebb0b"
+            "sha": "e8dd113634083a3be1006c1480213a100973b8f3b0d9bc9cfe0d128495eaef55"
           },
           {
             "fn": "teamSpacing",
@@ -16232,7 +16232,7 @@
                 ]
               ]
             },
-            "sha": "e9d12b0c1c97bf02f9fef351a6399f454dbff6232d972ee887583072971ebb0b"
+            "sha": "e8dd113634083a3be1006c1480213a100973b8f3b0d9bc9cfe0d128495eaef55"
           },
           {
             "fn": "teamSpacing",
@@ -16265,7 +16265,7 @@
                 ]
               ]
             },
-            "sha": "b7b021d62840c1f9c60c0e135843fa69a6919df29a93f17a53c58c45d03aa55e"
+            "sha": "1c3181bb4c49f05153349993b41981c316676c7c47abb7afa6eecba16d7d19df"
           },
           {
             "fn": "wayRound",
@@ -16283,7 +16283,7 @@
               ]
             ],
             "r": true,
-            "sha": "3cb6d4ff6b55e00265847aba8d7ce8ec4e38039a03b8a304f43e4ff65055a816"
+            "sha": "89c00d4f7c8fd4698c407e86e5b6968cb5e2bc3cc387691b4982aeabc85cb5a7"
           },
           {
             "fn": "wayRound",
@@ -16301,7 +16301,7 @@
               ]
             ],
             "r": true,
-            "sha": "aedd1ef0c9aaf841c51bf0da0c7dd5743aee89f2f63f29c7f77d5ee51de9ead3"
+            "sha": "5d22778209a15d447adc2371a4d8b75b57619d8752ac5f517220be401e8fc089"
           },
           {
             "fn": "wayRound",
@@ -16319,7 +16319,7 @@
               ]
             ],
             "r": true,
-            "sha": "384e0e5bcb0511deb45917c2c814219e3907be3e8f240b3172ecfa226aaaf6f8"
+            "sha": "6b78b0e590fc98c2b1dafed9182fe36adb0172b01a5b9a242fb047ce059c6bc2"
           },
           {
             "fn": "wayRound",
@@ -16337,7 +16337,7 @@
               ]
             ],
             "r": true,
-            "sha": "b7b021d62840c1f9c60c0e135843fa69a6919df29a93f17a53c58c45d03aa55e"
+            "sha": "1c3181bb4c49f05153349993b41981c316676c7c47abb7afa6eecba16d7d19df"
           },
           {
             "fn": "wayRound",
@@ -16355,7 +16355,7 @@
               ]
             ],
             "r": true,
-            "sha": "de424c466ced29c7a2be131a6bbe809d75f03f588cc9a0fd65030a7e3b7776ca"
+            "sha": "b8582523e91f9fd1190802206b1d457c578616c3c082efb5cf2abb4e83c5677e"
           },
           {
             "fn": "teamSpacing",
@@ -16388,7 +16388,7 @@
                 ]
               ]
             },
-            "sha": "384e0e5bcb0511deb45917c2c814219e3907be3e8f240b3172ecfa226aaaf6f8"
+            "sha": "6b78b0e590fc98c2b1dafed9182fe36adb0172b01a5b9a242fb047ce059c6bc2"
           },
           {
             "fn": "teamSpacing",
@@ -16421,7 +16421,7 @@
                 ]
               ]
             },
-            "sha": "384e0e5bcb0511deb45917c2c814219e3907be3e8f240b3172ecfa226aaaf6f8"
+            "sha": "6b78b0e590fc98c2b1dafed9182fe36adb0172b01a5b9a242fb047ce059c6bc2"
           },
           {
             "fn": "teamSpacing",
@@ -16454,7 +16454,7 @@
                 ]
               ]
             },
-            "sha": "384e0e5bcb0511deb45917c2c814219e3907be3e8f240b3172ecfa226aaaf6f8"
+            "sha": "6b78b0e590fc98c2b1dafed9182fe36adb0172b01a5b9a242fb047ce059c6bc2"
           },
           {
             "fn": "wayRound",
@@ -16472,7 +16472,7 @@
               ]
             ],
             "r": true,
-            "sha": "aedd1ef0c9aaf841c51bf0da0c7dd5743aee89f2f63f29c7f77d5ee51de9ead3"
+            "sha": "5d22778209a15d447adc2371a4d8b75b57619d8752ac5f517220be401e8fc089"
           },
           {
             "fn": "wayRound",
@@ -16490,7 +16490,7 @@
               ]
             ],
             "r": true,
-            "sha": "3d2ef24e9a5beaf6edc37aec0cf2e751fc5eedffa71b8dd45dbe104e1566b6e4"
+            "sha": "363948be9a2a68ed3f1b5b84498b122166fce07179c918c0ed596d7f7dcb4665"
           },
           {
             "fn": "wayRound",
@@ -16508,7 +16508,7 @@
               ]
             ],
             "r": true,
-            "sha": "b7b021d62840c1f9c60c0e135843fa69a6919df29a93f17a53c58c45d03aa55e"
+            "sha": "1c3181bb4c49f05153349993b41981c316676c7c47abb7afa6eecba16d7d19df"
           },
           {
             "fn": "wayRound",
@@ -16526,7 +16526,7 @@
               ]
             ],
             "r": false,
-            "sha": "b7b021d62840c1f9c60c0e135843fa69a6919df29a93f17a53c58c45d03aa55e"
+            "sha": "1c3181bb4c49f05153349993b41981c316676c7c47abb7afa6eecba16d7d19df"
           },
           {
             "fn": "wayRound",
@@ -16544,7 +16544,7 @@
               ]
             ],
             "r": true,
-            "sha": "de424c466ced29c7a2be131a6bbe809d75f03f588cc9a0fd65030a7e3b7776ca"
+            "sha": "b8582523e91f9fd1190802206b1d457c578616c3c082efb5cf2abb4e83c5677e"
           },
           {
             "fn": "teamSpacing",
@@ -16577,7 +16577,7 @@
                 ]
               ]
             },
-            "sha": "b7b021d62840c1f9c60c0e135843fa69a6919df29a93f17a53c58c45d03aa55e"
+            "sha": "1c3181bb4c49f05153349993b41981c316676c7c47abb7afa6eecba16d7d19df"
           },
           {
             "fn": "teamSpacing",
@@ -16610,7 +16610,7 @@
                 ]
               ]
             },
-            "sha": "b7b021d62840c1f9c60c0e135843fa69a6919df29a93f17a53c58c45d03aa55e"
+            "sha": "1c3181bb4c49f05153349993b41981c316676c7c47abb7afa6eecba16d7d19df"
           },
           {
             "fn": "teamSpacing",
@@ -16643,7 +16643,7 @@
                 ]
               ]
             },
-            "sha": "b7b021d62840c1f9c60c0e135843fa69a6919df29a93f17a53c58c45d03aa55e"
+            "sha": "1c3181bb4c49f05153349993b41981c316676c7c47abb7afa6eecba16d7d19df"
           },
           {
             "fn": "wayRound",
@@ -16661,7 +16661,7 @@
               ]
             ],
             "r": true,
-            "sha": "3cb6d4ff6b55e00265847aba8d7ce8ec4e38039a03b8a304f43e4ff65055a816"
+            "sha": "89c00d4f7c8fd4698c407e86e5b6968cb5e2bc3cc387691b4982aeabc85cb5a7"
           },
           {
             "fn": "wayRound",
@@ -16679,7 +16679,7 @@
               ]
             ],
             "r": true,
-            "sha": "aedd1ef0c9aaf841c51bf0da0c7dd5743aee89f2f63f29c7f77d5ee51de9ead3"
+            "sha": "5d22778209a15d447adc2371a4d8b75b57619d8752ac5f517220be401e8fc089"
           },
           {
             "fn": "wayRound",
@@ -16697,7 +16697,7 @@
               ]
             ],
             "r": true,
-            "sha": "b7b021d62840c1f9c60c0e135843fa69a6919df29a93f17a53c58c45d03aa55e"
+            "sha": "1c3181bb4c49f05153349993b41981c316676c7c47abb7afa6eecba16d7d19df"
           },
           {
             "fn": "wayRound",
@@ -16715,7 +16715,7 @@
               ]
             ],
             "r": true,
-            "sha": "384e0e5bcb0511deb45917c2c814219e3907be3e8f240b3172ecfa226aaaf6f8"
+            "sha": "6b78b0e590fc98c2b1dafed9182fe36adb0172b01a5b9a242fb047ce059c6bc2"
           },
           {
             "fn": "wayRound",
@@ -16733,7 +16733,7 @@
               ]
             ],
             "r": true,
-            "sha": "de424c466ced29c7a2be131a6bbe809d75f03f588cc9a0fd65030a7e3b7776ca"
+            "sha": "b8582523e91f9fd1190802206b1d457c578616c3c082efb5cf2abb4e83c5677e"
           },
           {
             "fn": "teamSpacing",
@@ -16766,7 +16766,7 @@
                 ]
               ]
             },
-            "sha": "3d9c89fb5e580fda42dd8ff06e1c42192c43ce1c02d180e85d1e6405c73ee4e4"
+            "sha": "65263934d251968f31f7795571108cb1fcdea1f4c8fdfeb1b6ce0e3921fa8cc2"
           },
           {
             "fn": "teamSpacing",
@@ -16799,7 +16799,7 @@
                 ]
               ]
             },
-            "sha": "3d9c89fb5e580fda42dd8ff06e1c42192c43ce1c02d180e85d1e6405c73ee4e4"
+            "sha": "65263934d251968f31f7795571108cb1fcdea1f4c8fdfeb1b6ce0e3921fa8cc2"
           },
           {
             "fn": "teamSpacing",
@@ -16832,7 +16832,7 @@
                 ]
               ]
             },
-            "sha": "499b6b50c61a80d8b759c4d5410fe3a94ad1542d7a88a68f06a64bc707952d43"
+            "sha": "1b31350af0456e2d5c8d696a8355042bb80af79be7b71a1bc75d4110e7136d92"
           },
           {
             "fn": "wayRound",
@@ -16850,7 +16850,7 @@
               ]
             ],
             "r": true,
-            "sha": "3cb6d4ff6b55e00265847aba8d7ce8ec4e38039a03b8a304f43e4ff65055a816"
+            "sha": "89c00d4f7c8fd4698c407e86e5b6968cb5e2bc3cc387691b4982aeabc85cb5a7"
           },
           {
             "fn": "wayRound",
@@ -16868,7 +16868,7 @@
               ]
             ],
             "r": true,
-            "sha": "aedd1ef0c9aaf841c51bf0da0c7dd5743aee89f2f63f29c7f77d5ee51de9ead3"
+            "sha": "5d22778209a15d447adc2371a4d8b75b57619d8752ac5f517220be401e8fc089"
           },
           {
             "fn": "wayRound",
@@ -16886,7 +16886,7 @@
               ]
             ],
             "r": true,
-            "sha": "b7b021d62840c1f9c60c0e135843fa69a6919df29a93f17a53c58c45d03aa55e"
+            "sha": "1c3181bb4c49f05153349993b41981c316676c7c47abb7afa6eecba16d7d19df"
           },
           {
             "fn": "wayRound",
@@ -16904,7 +16904,7 @@
               ]
             ],
             "r": true,
-            "sha": "384e0e5bcb0511deb45917c2c814219e3907be3e8f240b3172ecfa226aaaf6f8"
+            "sha": "6b78b0e590fc98c2b1dafed9182fe36adb0172b01a5b9a242fb047ce059c6bc2"
           },
           {
             "fn": "wayRound",
@@ -16922,7 +16922,7 @@
               ]
             ],
             "r": true,
-            "sha": "b7b021d62840c1f9c60c0e135843fa69a6919df29a93f17a53c58c45d03aa55e"
+            "sha": "1c3181bb4c49f05153349993b41981c316676c7c47abb7afa6eecba16d7d19df"
           },
           {
             "fn": "teamSpacing",
@@ -16955,7 +16955,7 @@
                 ]
               ]
             },
-            "sha": "acf809e73231bfc9f8aedddaa3144f2ef555d902b3616661e1003c35cc3f91a9"
+            "sha": "c50a545123a197015cb30443bc0da67b74cc6d8649cf1c84adde530cd36f36e7"
           },
           {
             "fn": "teamSpacing",
@@ -16988,7 +16988,7 @@
                 ]
               ]
             },
-            "sha": "acf809e73231bfc9f8aedddaa3144f2ef555d902b3616661e1003c35cc3f91a9"
+            "sha": "c50a545123a197015cb30443bc0da67b74cc6d8649cf1c84adde530cd36f36e7"
           },
           {
             "fn": "teamSpacing",
@@ -17021,7 +17021,7 @@
                 ]
               ]
             },
-            "sha": "cc7a58d1c30942036bf3a38b0f4d678b64fce4a2f7810c345d34c456209228fe"
+            "sha": "a8a36acb70534ad4f06ec2d45db9ac6b43f8184ce3df50b1cfe4d41deabda8db"
           },
           {
             "fn": "wayRound",
@@ -17039,7 +17039,7 @@
               ]
             ],
             "r": true,
-            "sha": "0dea996b6956f97c3e9112d363b6e549039e54e34a7f0bc0dc872d2cf390e46f"
+            "sha": "89e11fb622cec225da4c2e591030e3d9b9f809766202562f51dc93b61bbe1b39"
           },
           {
             "fn": "wayRound",
@@ -17057,7 +17057,7 @@
               ]
             ],
             "r": true,
-            "sha": "384e0e5bcb0511deb45917c2c814219e3907be3e8f240b3172ecfa226aaaf6f8"
+            "sha": "6b78b0e590fc98c2b1dafed9182fe36adb0172b01a5b9a242fb047ce059c6bc2"
           },
           {
             "fn": "wayRound",
@@ -17075,7 +17075,7 @@
               ]
             ],
             "r": true,
-            "sha": "86af412958c4ac484b45a89c334b25e99fa5566fe2907457571838531702cf8b"
+            "sha": "650fa77d5cb98543144167b715097e79c78144a1cc99537db5c329a20a6b2fb4"
           },
           {
             "fn": "wayRound",
@@ -17093,7 +17093,7 @@
               ]
             ],
             "r": true,
-            "sha": "5c4acab0e89495dea36c96ce48c788d32d73932a30c7d634828f96dcee390b64"
+            "sha": "d7fcd9175c7489274546a80dc72c72657c5e647a22a88141470a07e6af157ccf"
           },
           {
             "fn": "wayRound",
@@ -17111,7 +17111,7 @@
               ]
             ],
             "r": true,
-            "sha": "73ce9a4ab02b4ed987602ab26e82f4ad3b6bbb4ce08ddfd48196af3b96edd140"
+            "sha": "923fdcc7fb1f4072b0a954ceeb45d7cc773284cecd196519cdf9865c6dde4f44"
           },
           {
             "fn": "teamSpacing",
@@ -17144,7 +17144,7 @@
                 ]
               ]
             },
-            "sha": "cb0ab0b0513f70bf54c77f4b14fbce6f7224d25cb0141dc4b9dc8b43ec2085e6"
+            "sha": "55018b24925a11c27c9b6a9cda521a0fb96816689fae3f10cc1a74c3013b5be5"
           },
           {
             "fn": "teamSpacing",
@@ -17177,7 +17177,7 @@
                 ]
               ]
             },
-            "sha": "cb0ab0b0513f70bf54c77f4b14fbce6f7224d25cb0141dc4b9dc8b43ec2085e6"
+            "sha": "55018b24925a11c27c9b6a9cda521a0fb96816689fae3f10cc1a74c3013b5be5"
           },
           {
             "fn": "teamSpacing",
@@ -17210,7 +17210,7 @@
                 ]
               ]
             },
-            "sha": "e2cd5f7ed26b57e7dbdfd556fdf0f42acec82869d1fdef18f9faa397a99d8289"
+            "sha": "d63adf689fbda31aaa7862f5a861ab63e548cf6c4881ffd0bd288d4e512743f7"
           },
           {
             "fn": "wayRound",
@@ -17228,7 +17228,7 @@
               ]
             ],
             "r": true,
-            "sha": "144c936db702bf0dee9348f6921e53f3001ec8c3d21f3b1adde32e3920968d43"
+            "sha": "8c834e990d02bc741ede054d7bd0b93457778e3c3989281ddf0330321355e861"
           },
           {
             "fn": "wayRound",
@@ -17246,7 +17246,7 @@
               ]
             ],
             "r": true,
-            "sha": "384e0e5bcb0511deb45917c2c814219e3907be3e8f240b3172ecfa226aaaf6f8"
+            "sha": "6b78b0e590fc98c2b1dafed9182fe36adb0172b01a5b9a242fb047ce059c6bc2"
           },
           {
             "fn": "wayRound",
@@ -17264,7 +17264,7 @@
               ]
             ],
             "r": true,
-            "sha": "86af412958c4ac484b45a89c334b25e99fa5566fe2907457571838531702cf8b"
+            "sha": "650fa77d5cb98543144167b715097e79c78144a1cc99537db5c329a20a6b2fb4"
           },
           {
             "fn": "wayRound",
@@ -17282,7 +17282,7 @@
               ]
             ],
             "r": true,
-            "sha": "5c4acab0e89495dea36c96ce48c788d32d73932a30c7d634828f96dcee390b64"
+            "sha": "d7fcd9175c7489274546a80dc72c72657c5e647a22a88141470a07e6af157ccf"
           },
           {
             "fn": "wayRound",
@@ -17300,7 +17300,7 @@
               ]
             ],
             "r": true,
-            "sha": "73ce9a4ab02b4ed987602ab26e82f4ad3b6bbb4ce08ddfd48196af3b96edd140"
+            "sha": "923fdcc7fb1f4072b0a954ceeb45d7cc773284cecd196519cdf9865c6dde4f44"
           },
           {
             "fn": "teamSpacing",
@@ -17333,7 +17333,7 @@
                 ]
               ]
             },
-            "sha": "a1313efb550f4ddaad4ba5f0521bff82c58a7ad03e2fc2c92867c685ebc43173"
+            "sha": "0680c2678d43023bd856ce8311427935981ba0bbde9910ff9d414ed522af7484"
           },
           {
             "fn": "teamSpacing",
@@ -17366,7 +17366,7 @@
                 ]
               ]
             },
-            "sha": "a1313efb550f4ddaad4ba5f0521bff82c58a7ad03e2fc2c92867c685ebc43173"
+            "sha": "0680c2678d43023bd856ce8311427935981ba0bbde9910ff9d414ed522af7484"
           },
           {
             "fn": "teamSpacing",
@@ -17399,7 +17399,7 @@
                 ]
               ]
             },
-            "sha": "a1313efb550f4ddaad4ba5f0521bff82c58a7ad03e2fc2c92867c685ebc43173"
+            "sha": "0680c2678d43023bd856ce8311427935981ba0bbde9910ff9d414ed522af7484"
           },
           {
             "fn": "wayRound",
@@ -17417,7 +17417,7 @@
               ]
             ],
             "r": true,
-            "sha": "8ea81571459e09ee42d89a278f9bd5406b5462a338bcd02cfb610ee36e803ec7"
+            "sha": "0941182c209d72ec32166cdad96ca3d634d1fb6025084d82d0178bc092263504"
           },
           {
             "fn": "wayRound",
@@ -17435,7 +17435,7 @@
               ]
             ],
             "r": true,
-            "sha": "0dea996b6956f97c3e9112d363b6e549039e54e34a7f0bc0dc872d2cf390e46f"
+            "sha": "89e11fb622cec225da4c2e591030e3d9b9f809766202562f51dc93b61bbe1b39"
           },
           {
             "fn": "wayRound",
@@ -17453,7 +17453,7 @@
               ]
             ],
             "r": true,
-            "sha": "86af412958c4ac484b45a89c334b25e99fa5566fe2907457571838531702cf8b"
+            "sha": "650fa77d5cb98543144167b715097e79c78144a1cc99537db5c329a20a6b2fb4"
           },
           {
             "fn": "wayRound",
@@ -17471,7 +17471,7 @@
               ]
             ],
             "r": true,
-            "sha": "5c4acab0e89495dea36c96ce48c788d32d73932a30c7d634828f96dcee390b64"
+            "sha": "d7fcd9175c7489274546a80dc72c72657c5e647a22a88141470a07e6af157ccf"
           },
           {
             "fn": "wayRound",
@@ -17489,7 +17489,7 @@
               ]
             ],
             "r": true,
-            "sha": "73ce9a4ab02b4ed987602ab26e82f4ad3b6bbb4ce08ddfd48196af3b96edd140"
+            "sha": "923fdcc7fb1f4072b0a954ceeb45d7cc773284cecd196519cdf9865c6dde4f44"
           },
           {
             "fn": "teamSpacing",
@@ -17522,7 +17522,7 @@
                 ]
               ]
             },
-            "sha": "cc73d3de4ac9e2c5aa19d586280df3bf9fbfe462321da056eb08294d6ae5aabd"
+            "sha": "a2b007c5287fb1f2099e9d5d85096481d6421a0c533cb08149460f1e5d692f91"
           },
           {
             "fn": "teamSpacing",
@@ -17555,7 +17555,7 @@
                 ]
               ]
             },
-            "sha": "cc73d3de4ac9e2c5aa19d586280df3bf9fbfe462321da056eb08294d6ae5aabd"
+            "sha": "a2b007c5287fb1f2099e9d5d85096481d6421a0c533cb08149460f1e5d692f91"
           },
           {
             "fn": "teamSpacing",
@@ -17588,7 +17588,7 @@
                 ]
               ]
             },
-            "sha": "d8cf8cd6c12502d929cf0c9c5445305961f5dc8754c86465904845b6106d3fa7"
+            "sha": "7f136a0cd880f77c04c5b3a7f73b95ccdd9af5aa230b5a45de292b64778fc0bd"
           },
           {
             "fn": "wayRound",
@@ -17606,7 +17606,7 @@
               ]
             ],
             "r": true,
-            "sha": "144c936db702bf0dee9348f6921e53f3001ec8c3d21f3b1adde32e3920968d43"
+            "sha": "8c834e990d02bc741ede054d7bd0b93457778e3c3989281ddf0330321355e861"
           },
           {
             "fn": "wayRound",
@@ -17624,7 +17624,7 @@
               ]
             ],
             "r": true,
-            "sha": "0dea996b6956f97c3e9112d363b6e549039e54e34a7f0bc0dc872d2cf390e46f"
+            "sha": "89e11fb622cec225da4c2e591030e3d9b9f809766202562f51dc93b61bbe1b39"
           },
           {
             "fn": "wayRound",
@@ -17642,7 +17642,7 @@
               ]
             ],
             "r": true,
-            "sha": "384e0e5bcb0511deb45917c2c814219e3907be3e8f240b3172ecfa226aaaf6f8"
+            "sha": "6b78b0e590fc98c2b1dafed9182fe36adb0172b01a5b9a242fb047ce059c6bc2"
           },
           {
             "fn": "wayRound",
@@ -17660,7 +17660,7 @@
               ]
             ],
             "r": true,
-            "sha": "5c4acab0e89495dea36c96ce48c788d32d73932a30c7d634828f96dcee390b64"
+            "sha": "d7fcd9175c7489274546a80dc72c72657c5e647a22a88141470a07e6af157ccf"
           },
           {
             "fn": "wayRound",
@@ -17678,7 +17678,7 @@
               ]
             ],
             "r": true,
-            "sha": "73ce9a4ab02b4ed987602ab26e82f4ad3b6bbb4ce08ddfd48196af3b96edd140"
+            "sha": "923fdcc7fb1f4072b0a954ceeb45d7cc773284cecd196519cdf9865c6dde4f44"
           },
           {
             "fn": "teamSpacing",
@@ -17711,7 +17711,7 @@
                 ]
               ]
             },
-            "sha": "c7ba19bb893ab1f7bd04a088aa7730041d3598d00a87a3a2ec3b7c6d337b3c58"
+            "sha": "1b88f0d5875a67d9cfb52d57efa564646e6618503b459afb92920d39f471618f"
           },
           {
             "fn": "teamSpacing",
@@ -17744,7 +17744,7 @@
                 ]
               ]
             },
-            "sha": "c7ba19bb893ab1f7bd04a088aa7730041d3598d00a87a3a2ec3b7c6d337b3c58"
+            "sha": "1b88f0d5875a67d9cfb52d57efa564646e6618503b459afb92920d39f471618f"
           },
           {
             "fn": "teamSpacing",
@@ -17777,7 +17777,7 @@
                 ]
               ]
             },
-            "sha": "c7ba19bb893ab1f7bd04a088aa7730041d3598d00a87a3a2ec3b7c6d337b3c58"
+            "sha": "1b88f0d5875a67d9cfb52d57efa564646e6618503b459afb92920d39f471618f"
           },
           {
             "fn": "wayRound",
@@ -17795,7 +17795,7 @@
               ]
             ],
             "r": true,
-            "sha": "144c936db702bf0dee9348f6921e53f3001ec8c3d21f3b1adde32e3920968d43"
+            "sha": "8c834e990d02bc741ede054d7bd0b93457778e3c3989281ddf0330321355e861"
           },
           {
             "fn": "wayRound",
@@ -17813,7 +17813,7 @@
               ]
             ],
             "r": true,
-            "sha": "0dea996b6956f97c3e9112d363b6e549039e54e34a7f0bc0dc872d2cf390e46f"
+            "sha": "89e11fb622cec225da4c2e591030e3d9b9f809766202562f51dc93b61bbe1b39"
           },
           {
             "fn": "wayRound",
@@ -17831,7 +17831,7 @@
               ]
             ],
             "r": true,
-            "sha": "384e0e5bcb0511deb45917c2c814219e3907be3e8f240b3172ecfa226aaaf6f8"
+            "sha": "6b78b0e590fc98c2b1dafed9182fe36adb0172b01a5b9a242fb047ce059c6bc2"
           },
           {
             "fn": "wayRound",
@@ -17849,7 +17849,7 @@
               ]
             ],
             "r": true,
-            "sha": "86af412958c4ac484b45a89c334b25e99fa5566fe2907457571838531702cf8b"
+            "sha": "650fa77d5cb98543144167b715097e79c78144a1cc99537db5c329a20a6b2fb4"
           },
           {
             "fn": "wayRound",
@@ -17867,7 +17867,7 @@
               ]
             ],
             "r": true,
-            "sha": "73ce9a4ab02b4ed987602ab26e82f4ad3b6bbb4ce08ddfd48196af3b96edd140"
+            "sha": "923fdcc7fb1f4072b0a954ceeb45d7cc773284cecd196519cdf9865c6dde4f44"
           },
           {
             "fn": "teamSpacing",
@@ -17900,7 +17900,7 @@
                 ]
               ]
             },
-            "sha": "2791aec038604084044184c5cf7d3c8762ffb623fbd8decdff0585806971c688"
+            "sha": "ad9b0e32bcc70d1ef9013d2f6933876cabe717dd1a86b21395a3e774fea544d5"
           },
           {
             "fn": "teamSpacing",
@@ -17933,7 +17933,7 @@
                 ]
               ]
             },
-            "sha": "2791aec038604084044184c5cf7d3c8762ffb623fbd8decdff0585806971c688"
+            "sha": "ad9b0e32bcc70d1ef9013d2f6933876cabe717dd1a86b21395a3e774fea544d5"
           },
           {
             "fn": "teamSpacing",
@@ -17966,7 +17966,7 @@
                 ]
               ]
             },
-            "sha": "f359c5104298d08401a817abf90ba5310902342a465494dfed4bca1d6c94d470"
+            "sha": "2a34d5031de7de58a7ec9eb553ac8659077da3daeebbc578e9fcabbc2f3f761a"
           },
           {
             "fn": "wayRound",
@@ -17984,7 +17984,7 @@
               ]
             ],
             "r": true,
-            "sha": "144c936db702bf0dee9348f6921e53f3001ec8c3d21f3b1adde32e3920968d43"
+            "sha": "8c834e990d02bc741ede054d7bd0b93457778e3c3989281ddf0330321355e861"
           },
           {
             "fn": "wayRound",
@@ -18002,7 +18002,7 @@
               ]
             ],
             "r": true,
-            "sha": "0dea996b6956f97c3e9112d363b6e549039e54e34a7f0bc0dc872d2cf390e46f"
+            "sha": "89e11fb622cec225da4c2e591030e3d9b9f809766202562f51dc93b61bbe1b39"
           },
           {
             "fn": "wayRound",
@@ -18020,7 +18020,7 @@
               ]
             ],
             "r": true,
-            "sha": "384e0e5bcb0511deb45917c2c814219e3907be3e8f240b3172ecfa226aaaf6f8"
+            "sha": "6b78b0e590fc98c2b1dafed9182fe36adb0172b01a5b9a242fb047ce059c6bc2"
           },
           {
             "fn": "wayRound",
@@ -18038,7 +18038,7 @@
               ]
             ],
             "r": true,
-            "sha": "3608be3034aec29de46c45690183ceb28cce0098ff6a879c69a24bdc130e63ab"
+            "sha": "c85552ceae595e0e6dc159020a117e698b0e88e6258d80bab42672feaaf022b9"
           },
           {
             "fn": "wayRound",
@@ -18056,7 +18056,7 @@
               ]
             ],
             "r": true,
-            "sha": "5c4acab0e89495dea36c96ce48c788d32d73932a30c7d634828f96dcee390b64"
+            "sha": "d7fcd9175c7489274546a80dc72c72657c5e647a22a88141470a07e6af157ccf"
           },
           {
             "fn": "sideDoctrine",
@@ -18064,7 +18064,7 @@
               "red"
             ],
             "r": null,
-            "sha": "5c4acab0e89495dea36c96ce48c788d32d73932a30c7d634828f96dcee390b64"
+            "sha": "d7fcd9175c7489274546a80dc72c72657c5e647a22a88141470a07e6af157ccf"
           },
           {
             "fn": "sideDoctrine",
@@ -18072,7 +18072,7 @@
               "blue"
             ],
             "r": null,
-            "sha": "5c4acab0e89495dea36c96ce48c788d32d73932a30c7d634828f96dcee390b64"
+            "sha": "d7fcd9175c7489274546a80dc72c72657c5e647a22a88141470a07e6af157ccf"
           },
           {
             "fn": "keepCommanders",
@@ -18080,7 +18080,7 @@
             "r": {
               "u": 0
             },
-            "sha": "5c4acab0e89495dea36c96ce48c788d32d73932a30c7d634828f96dcee390b64"
+            "sha": "d7fcd9175c7489274546a80dc72c72657c5e647a22a88141470a07e6af157ccf"
           },
           {
             "fn": "keepGenerals",
@@ -18092,7 +18092,7 @@
             "r": {
               "u": 0
             },
-            "sha": "5c4acab0e89495dea36c96ce48c788d32d73932a30c7d634828f96dcee390b64"
+            "sha": "d7fcd9175c7489274546a80dc72c72657c5e647a22a88141470a07e6af157ccf"
           },
           {
             "fn": "keepGenerals",
@@ -18106,7 +18106,7 @@
             "r": {
               "u": 0
             },
-            "sha": "5c4acab0e89495dea36c96ce48c788d32d73932a30c7d634828f96dcee390b64"
+            "sha": "d7fcd9175c7489274546a80dc72c72657c5e647a22a88141470a07e6af157ccf"
           },
           {
             "fn": "keepLeaders",
@@ -18114,7 +18114,7 @@
             "r": {
               "u": 0
             },
-            "sha": "4c351e2259ded616c05cd4f7cca1720e8da30f34d1ca263e280acf9cb40dbc66"
+            "sha": "5cc6adb7593997076391d6352009a5ebd130ee0d74d08de0287fa2db95c634b1"
           },
           {
             "fn": "keepSides",
@@ -18122,7 +18122,7 @@
             "r": {
               "u": 0
             },
-            "sha": "c5eb13d2297524d5a373ca3d900369bbc64bb36d455e9c041dbadb50c55ef9d6"
+            "sha": "2c637e2a255b2eb512c904c87c5ff9ac34faa71080e28b68b7024374f8ecaf16"
           },
           {
             "fn": "keepSides",
@@ -18134,7 +18134,7 @@
             "r": {
               "u": 0
             },
-            "sha": "9a981b5a87a203fa44a5569fecb27927d47abbfb64283914e246f53d56a5c670"
+            "sha": "f339113e5fa9b3e334f14681df90778755df285ac2ddac1436c091ae1bc069ed"
           },
           {
             "fn": "springAmbush",
@@ -18142,7 +18142,7 @@
             "r": {
               "u": 0
             },
-            "sha": "9a981b5a87a203fa44a5569fecb27927d47abbfb64283914e246f53d56a5c670"
+            "sha": "f339113e5fa9b3e334f14681df90778755df285ac2ddac1436c091ae1bc069ed"
           }
         ]
       },
@@ -18151,7 +18151,7 @@
         "step": 100,
         "phase": "arrows",
         "record": "c7-5c/archers/step100/232-before-arrows.json",
-        "sha": "19393154c52c3e7e8612f9e8c297690e7e406288c91a029328facb8cbabfc882",
+        "sha": "5d0f6f979487821f0d776ea3202bcfe8fc4cb45163f99ca8c9cce77516058b77",
         "reads": [
           {
             "fn": "perceptionOf",
@@ -18821,7 +18821,7 @@
                 ]
               ]
             },
-            "sha": "38aaca68b85c0b1601b448d786dc7c0231e3e9ae8031fb855e1dce7db15cb01f"
+            "sha": "8e58ae87f382a39eaeaae3627a1012de9c6ad2e550b019e3dcc7aaf9e5e746eb"
           },
           {
             "fn": "teamSpacing",
@@ -18854,7 +18854,7 @@
                 ]
               ]
             },
-            "sha": "38aaca68b85c0b1601b448d786dc7c0231e3e9ae8031fb855e1dce7db15cb01f"
+            "sha": "8e58ae87f382a39eaeaae3627a1012de9c6ad2e550b019e3dcc7aaf9e5e746eb"
           },
           {
             "fn": "teamSpacing",
@@ -18887,7 +18887,7 @@
                 ]
               ]
             },
-            "sha": "38aaca68b85c0b1601b448d786dc7c0231e3e9ae8031fb855e1dce7db15cb01f"
+            "sha": "8e58ae87f382a39eaeaae3627a1012de9c6ad2e550b019e3dcc7aaf9e5e746eb"
           },
           {
             "fn": "teamSpacing",
@@ -18920,7 +18920,7 @@
                 ]
               ]
             },
-            "sha": "38aaca68b85c0b1601b448d786dc7c0231e3e9ae8031fb855e1dce7db15cb01f"
+            "sha": "8e58ae87f382a39eaeaae3627a1012de9c6ad2e550b019e3dcc7aaf9e5e746eb"
           },
           {
             "fn": "teamSpacing",
@@ -18953,7 +18953,7 @@
                 ]
               ]
             },
-            "sha": "38aaca68b85c0b1601b448d786dc7c0231e3e9ae8031fb855e1dce7db15cb01f"
+            "sha": "8e58ae87f382a39eaeaae3627a1012de9c6ad2e550b019e3dcc7aaf9e5e746eb"
           },
           {
             "fn": "teamSpacing",
@@ -18986,7 +18986,7 @@
                 ]
               ]
             },
-            "sha": "38aaca68b85c0b1601b448d786dc7c0231e3e9ae8031fb855e1dce7db15cb01f"
+            "sha": "8e58ae87f382a39eaeaae3627a1012de9c6ad2e550b019e3dcc7aaf9e5e746eb"
           },
           {
             "fn": "sideDoctrine",
@@ -18994,7 +18994,7 @@
               "red"
             ],
             "r": null,
-            "sha": "38aaca68b85c0b1601b448d786dc7c0231e3e9ae8031fb855e1dce7db15cb01f"
+            "sha": "8e58ae87f382a39eaeaae3627a1012de9c6ad2e550b019e3dcc7aaf9e5e746eb"
           },
           {
             "fn": "sideDoctrine",
@@ -19002,7 +19002,7 @@
               "blue"
             ],
             "r": null,
-            "sha": "38aaca68b85c0b1601b448d786dc7c0231e3e9ae8031fb855e1dce7db15cb01f"
+            "sha": "8e58ae87f382a39eaeaae3627a1012de9c6ad2e550b019e3dcc7aaf9e5e746eb"
           },
           {
             "fn": "keepCommanders",
@@ -19010,7 +19010,7 @@
             "r": {
               "u": 0
             },
-            "sha": "38aaca68b85c0b1601b448d786dc7c0231e3e9ae8031fb855e1dce7db15cb01f"
+            "sha": "8e58ae87f382a39eaeaae3627a1012de9c6ad2e550b019e3dcc7aaf9e5e746eb"
           },
           {
             "fn": "keepGenerals",
@@ -19022,7 +19022,7 @@
             "r": {
               "u": 0
             },
-            "sha": "38aaca68b85c0b1601b448d786dc7c0231e3e9ae8031fb855e1dce7db15cb01f"
+            "sha": "8e58ae87f382a39eaeaae3627a1012de9c6ad2e550b019e3dcc7aaf9e5e746eb"
           },
           {
             "fn": "keepGenerals",
@@ -19036,7 +19036,7 @@
             "r": {
               "u": 0
             },
-            "sha": "38aaca68b85c0b1601b448d786dc7c0231e3e9ae8031fb855e1dce7db15cb01f"
+            "sha": "8e58ae87f382a39eaeaae3627a1012de9c6ad2e550b019e3dcc7aaf9e5e746eb"
           },
           {
             "fn": "keepLeaders",
@@ -19044,7 +19044,7 @@
             "r": {
               "u": 0
             },
-            "sha": "38aaca68b85c0b1601b448d786dc7c0231e3e9ae8031fb855e1dce7db15cb01f"
+            "sha": "8e58ae87f382a39eaeaae3627a1012de9c6ad2e550b019e3dcc7aaf9e5e746eb"
           },
           {
             "fn": "keepSides",
@@ -19052,7 +19052,7 @@
             "r": {
               "u": 0
             },
-            "sha": "baef06c9f773aea49ee2c48ee4762e4f6515a4262bd2ae1cfdda2670ed6cdabc"
+            "sha": "1988213892c930b6215ebcc7762c8898841f63f2b0326696d33c202d15868a67"
           },
           {
             "fn": "keepSides",
@@ -19064,7 +19064,7 @@
             "r": {
               "u": 0
             },
-            "sha": "556e1651ceb2f9e61f12c6912066a1bbfeff895b39d619e801ce294dd092f6ee"
+            "sha": "0fae7df165db3e4fdd83190115839e369e80885251c6caf5769cc13a0343145b"
           },
           {
             "fn": "springAmbush",
@@ -19072,7 +19072,7 @@
             "r": {
               "u": 0
             },
-            "sha": "556e1651ceb2f9e61f12c6912066a1bbfeff895b39d619e801ce294dd092f6ee"
+            "sha": "0fae7df165db3e4fdd83190115839e369e80885251c6caf5769cc13a0343145b"
           }
         ]
       },
@@ -19081,7 +19081,7 @@
         "step": 100,
         "phase": "thrown",
         "record": "c7-5c/port/step100/236-before-thrown.json",
-        "sha": "5a57ef868d82ba8a300c381a91aa6ce93b4396336e0621b6ec8ea7313670da07",
+        "sha": "913a1ad56644809c7bca46986b530e674a45d158f543a3e614bc3b3cca6478df",
         "reads": [
           {
             "fn": "perceptionOf",
@@ -23542,7 +23542,7 @@
                 ]
               ]
             },
-            "sha": "c0da4c183cf54c74190ae7ac9df5ff8112aa87eb4c3d69a583c32d813348fbe9"
+            "sha": "848cb1ddd3b5dc3aff06bdb5ae811466e400d0daf007d5c95b4212554590ecc7"
           },
           {
             "fn": "teamSpacing",
@@ -23575,7 +23575,7 @@
                 ]
               ]
             },
-            "sha": "c0da4c183cf54c74190ae7ac9df5ff8112aa87eb4c3d69a583c32d813348fbe9"
+            "sha": "848cb1ddd3b5dc3aff06bdb5ae811466e400d0daf007d5c95b4212554590ecc7"
           },
           {
             "fn": "teamSpacing",
@@ -23608,7 +23608,7 @@
                 ]
               ]
             },
-            "sha": "c0da4c183cf54c74190ae7ac9df5ff8112aa87eb4c3d69a583c32d813348fbe9"
+            "sha": "848cb1ddd3b5dc3aff06bdb5ae811466e400d0daf007d5c95b4212554590ecc7"
           },
           {
             "fn": "wayRound",
@@ -23626,7 +23626,7 @@
               ]
             ],
             "r": true,
-            "sha": "1f251c8829a7fbaeded9b4a7e0b2168a0f0f3496bab67be3335b85bcf785e172"
+            "sha": "366e148e081c3fee5828bb23d3c16e141afb2c3ac18c898af1427775f4ca83f6"
           },
           {
             "fn": "wayRound",
@@ -23644,7 +23644,7 @@
               ]
             ],
             "r": true,
-            "sha": "231607bf59f8bd8d650cff7b64a1a7d4ab4d615a2d2de4740fe642f966d284ef"
+            "sha": "d47889522ad4b89a0ccf2a0b5f070c57374242e764f4baa3d181d84536367f28"
           },
           {
             "fn": "wayRound",
@@ -23662,7 +23662,7 @@
               ]
             ],
             "r": true,
-            "sha": "1f251c8829a7fbaeded9b4a7e0b2168a0f0f3496bab67be3335b85bcf785e172"
+            "sha": "366e148e081c3fee5828bb23d3c16e141afb2c3ac18c898af1427775f4ca83f6"
           },
           {
             "fn": "teamSpacing",
@@ -23695,7 +23695,7 @@
                 ]
               ]
             },
-            "sha": "9e6ad3bdf71c97fedead8a72b6c769536b38eed72dde5e70bf19a404877d3730"
+            "sha": "c8a1e19f8b882b770b3d6414eda2c28ca7fd449f33650c365db53d47285c2f80"
           },
           {
             "fn": "teamSpacing",
@@ -23728,7 +23728,7 @@
                 ]
               ]
             },
-            "sha": "9e6ad3bdf71c97fedead8a72b6c769536b38eed72dde5e70bf19a404877d3730"
+            "sha": "c8a1e19f8b882b770b3d6414eda2c28ca7fd449f33650c365db53d47285c2f80"
           },
           {
             "fn": "teamSpacing",
@@ -23761,7 +23761,7 @@
                 ]
               ]
             },
-            "sha": "eb8dbb5109f49d1f6b9d85fcf52f6a858ce9d019f39d1f901046b9bb22008fbe"
+            "sha": "734a9ecb3773e412ba795f4e80b27b1bc3eda7cdd2842472bbae35ddfca1a74c"
           },
           {
             "fn": "wayRound",
@@ -23779,7 +23779,7 @@
               ]
             ],
             "r": true,
-            "sha": "da5e07de715b83548de90a938dd5d0a787c4c1318aa2c8813e778bb17bdf9e4e"
+            "sha": "bd1a89b73191695b1d37cd201e282fea7000d73dcf1c551c5e499d852e9884f6"
           },
           {
             "fn": "wayRound",
@@ -23797,7 +23797,7 @@
               ]
             ],
             "r": true,
-            "sha": "231607bf59f8bd8d650cff7b64a1a7d4ab4d615a2d2de4740fe642f966d284ef"
+            "sha": "d47889522ad4b89a0ccf2a0b5f070c57374242e764f4baa3d181d84536367f28"
           },
           {
             "fn": "wayRound",
@@ -23815,7 +23815,7 @@
               ]
             ],
             "r": true,
-            "sha": "3e57c424e4e4ddd602dfc39cb1f19da70f19009f340277ea38404ae8c939e281"
+            "sha": "ccb5af88e089af77c7f884c8c408cf23349b8b547bc034d9516e8d2ccb15a6cd"
           },
           {
             "fn": "teamSpacing",
@@ -23848,7 +23848,7 @@
                 ]
               ]
             },
-            "sha": "28cfb5e61cce075e6c5961bae1a0cf48b73646f0439fb880fcc56a59356135de"
+            "sha": "2a18ae5da5199f13cd55367288766d5942d6188fe7cc97d2bc27acf86578287a"
           },
           {
             "fn": "teamSpacing",
@@ -23881,7 +23881,7 @@
                 ]
               ]
             },
-            "sha": "28cfb5e61cce075e6c5961bae1a0cf48b73646f0439fb880fcc56a59356135de"
+            "sha": "2a18ae5da5199f13cd55367288766d5942d6188fe7cc97d2bc27acf86578287a"
           },
           {
             "fn": "teamSpacing",
@@ -23914,7 +23914,7 @@
                 ]
               ]
             },
-            "sha": "28cfb5e61cce075e6c5961bae1a0cf48b73646f0439fb880fcc56a59356135de"
+            "sha": "2a18ae5da5199f13cd55367288766d5942d6188fe7cc97d2bc27acf86578287a"
           },
           {
             "fn": "wayRound",
@@ -23932,7 +23932,7 @@
               ]
             ],
             "r": true,
-            "sha": "da5e07de715b83548de90a938dd5d0a787c4c1318aa2c8813e778bb17bdf9e4e"
+            "sha": "bd1a89b73191695b1d37cd201e282fea7000d73dcf1c551c5e499d852e9884f6"
           },
           {
             "fn": "wayRound",
@@ -23950,7 +23950,7 @@
               ]
             ],
             "r": true,
-            "sha": "1f251c8829a7fbaeded9b4a7e0b2168a0f0f3496bab67be3335b85bcf785e172"
+            "sha": "366e148e081c3fee5828bb23d3c16e141afb2c3ac18c898af1427775f4ca83f6"
           },
           {
             "fn": "wayRound",
@@ -23968,7 +23968,7 @@
               ]
             ],
             "r": true,
-            "sha": "3e57c424e4e4ddd602dfc39cb1f19da70f19009f340277ea38404ae8c939e281"
+            "sha": "ccb5af88e089af77c7f884c8c408cf23349b8b547bc034d9516e8d2ccb15a6cd"
           },
           {
             "fn": "teamSpacing",
@@ -24001,7 +24001,7 @@
                 ]
               ]
             },
-            "sha": "9e6ad3bdf71c97fedead8a72b6c769536b38eed72dde5e70bf19a404877d3730"
+            "sha": "c8a1e19f8b882b770b3d6414eda2c28ca7fd449f33650c365db53d47285c2f80"
           },
           {
             "fn": "teamSpacing",
@@ -24034,7 +24034,7 @@
                 ]
               ]
             },
-            "sha": "9e6ad3bdf71c97fedead8a72b6c769536b38eed72dde5e70bf19a404877d3730"
+            "sha": "c8a1e19f8b882b770b3d6414eda2c28ca7fd449f33650c365db53d47285c2f80"
           },
           {
             "fn": "teamSpacing",
@@ -24067,7 +24067,7 @@
                 ]
               ]
             },
-            "sha": "eb8dbb5109f49d1f6b9d85fcf52f6a858ce9d019f39d1f901046b9bb22008fbe"
+            "sha": "734a9ecb3773e412ba795f4e80b27b1bc3eda7cdd2842472bbae35ddfca1a74c"
           },
           {
             "fn": "wayRound",
@@ -24085,7 +24085,7 @@
               ]
             ],
             "r": true,
-            "sha": "da5e07de715b83548de90a938dd5d0a787c4c1318aa2c8813e778bb17bdf9e4e"
+            "sha": "bd1a89b73191695b1d37cd201e282fea7000d73dcf1c551c5e499d852e9884f6"
           },
           {
             "fn": "wayRound",
@@ -24103,7 +24103,7 @@
               ]
             ],
             "r": true,
-            "sha": "1f251c8829a7fbaeded9b4a7e0b2168a0f0f3496bab67be3335b85bcf785e172"
+            "sha": "366e148e081c3fee5828bb23d3c16e141afb2c3ac18c898af1427775f4ca83f6"
           },
           {
             "fn": "wayRound",
@@ -24121,7 +24121,7 @@
               ]
             ],
             "r": true,
-            "sha": "231607bf59f8bd8d650cff7b64a1a7d4ab4d615a2d2de4740fe642f966d284ef"
+            "sha": "d47889522ad4b89a0ccf2a0b5f070c57374242e764f4baa3d181d84536367f28"
           },
           {
             "fn": "teamSpacing",
@@ -24154,7 +24154,7 @@
                 ]
               ]
             },
-            "sha": "73953944c34f88de4418104e7d545745a2025d17d4d9480f5c6f898d05808162"
+            "sha": "663c81b75b67e8a41b88cf08dba54a94f686de005b23a634ae46d42517768b8e"
           },
           {
             "fn": "teamSpacing",
@@ -24187,7 +24187,7 @@
                 ]
               ]
             },
-            "sha": "73953944c34f88de4418104e7d545745a2025d17d4d9480f5c6f898d05808162"
+            "sha": "663c81b75b67e8a41b88cf08dba54a94f686de005b23a634ae46d42517768b8e"
           },
           {
             "fn": "teamSpacing",
@@ -24220,7 +24220,7 @@
                 ]
               ]
             },
-            "sha": "73953944c34f88de4418104e7d545745a2025d17d4d9480f5c6f898d05808162"
+            "sha": "663c81b75b67e8a41b88cf08dba54a94f686de005b23a634ae46d42517768b8e"
           },
           {
             "fn": "wayRound",
@@ -24238,7 +24238,7 @@
               ]
             ],
             "r": true,
-            "sha": "25bf31b027c5fb0e7db23da44b089a289b2c9c9fd9827468c87c7e4251797994"
+            "sha": "2ec587f816e59dee15c91424a65b06d9db814c863791fbd070bed88d62248ce9"
           },
           {
             "fn": "wayRound",
@@ -24256,7 +24256,7 @@
               ]
             ],
             "r": true,
-            "sha": "d7ae3d23650d4ac06dd349d8554d846bb73ecdafbee64c0895d8509f3c1207af"
+            "sha": "235a57b37ef0a1f99703c3ebe69ac6b4bf8a2b1601f927fcfaf9b5b7743fea2b"
           },
           {
             "fn": "wayRound",
@@ -24274,7 +24274,7 @@
               ]
             ],
             "r": true,
-            "sha": "d5f1bad3e8798f0aacea0d632fddd43151ec5350d1d95fd03b6bf2cb94715021"
+            "sha": "fb7b8905739eefd6787c293a427e41f648a2725d95339a7b01f4ef17d2e874d4"
           },
           {
             "fn": "wayRound",
@@ -24292,7 +24292,7 @@
               ]
             ],
             "r": true,
-            "sha": "e33117010f482750e283f1cd2f1eb2e32a26b7e76da8fcc090185470ec240d6d"
+            "sha": "0b91b6285a60adb69cbaa943e7f580662d751ceca044ce86bb5e7aa81fab862c"
           },
           {
             "fn": "wayRound",
@@ -24310,7 +24310,7 @@
               ]
             ],
             "r": true,
-            "sha": "51a1902430fb1246b5b6507be164c11f5daca78b2de59d2546c44f4109b30ba8"
+            "sha": "4e3b27b71e59d23172542b6d34c10db12a46d8c7b5bf04e7d10bbc18b45b7197"
           },
           {
             "fn": "teamSpacing",
@@ -24343,7 +24343,7 @@
                 ]
               ]
             },
-            "sha": "efb1db6c621ba96415e7ff7a00d77dcb24996db45ecd54f4c84013768b892e8c"
+            "sha": "92643d375631d67c58b0237f3c4e59e000db99852a1c6f87ea5226d54133de7f"
           },
           {
             "fn": "teamSpacing",
@@ -24376,7 +24376,7 @@
                 ]
               ]
             },
-            "sha": "efb1db6c621ba96415e7ff7a00d77dcb24996db45ecd54f4c84013768b892e8c"
+            "sha": "92643d375631d67c58b0237f3c4e59e000db99852a1c6f87ea5226d54133de7f"
           },
           {
             "fn": "teamSpacing",
@@ -24409,7 +24409,7 @@
                 ]
               ]
             },
-            "sha": "efb1db6c621ba96415e7ff7a00d77dcb24996db45ecd54f4c84013768b892e8c"
+            "sha": "92643d375631d67c58b0237f3c4e59e000db99852a1c6f87ea5226d54133de7f"
           },
           {
             "fn": "wayRound",
@@ -24427,7 +24427,7 @@
               ]
             ],
             "r": true,
-            "sha": "9bead6d5f4657a286db6f3ce1176f359e18772c36da7b7fa9bf5254826c16c3e"
+            "sha": "990eea6217b010ac16c127c9ef5a5a5fe7ec0781af357d334e0295abdc9c6a34"
           },
           {
             "fn": "wayRound",
@@ -24445,7 +24445,7 @@
               ]
             ],
             "r": true,
-            "sha": "d7ae3d23650d4ac06dd349d8554d846bb73ecdafbee64c0895d8509f3c1207af"
+            "sha": "235a57b37ef0a1f99703c3ebe69ac6b4bf8a2b1601f927fcfaf9b5b7743fea2b"
           },
           {
             "fn": "wayRound",
@@ -24463,7 +24463,7 @@
               ]
             ],
             "r": true,
-            "sha": "d5f1bad3e8798f0aacea0d632fddd43151ec5350d1d95fd03b6bf2cb94715021"
+            "sha": "fb7b8905739eefd6787c293a427e41f648a2725d95339a7b01f4ef17d2e874d4"
           },
           {
             "fn": "wayRound",
@@ -24481,7 +24481,7 @@
               ]
             ],
             "r": true,
-            "sha": "e33117010f482750e283f1cd2f1eb2e32a26b7e76da8fcc090185470ec240d6d"
+            "sha": "0b91b6285a60adb69cbaa943e7f580662d751ceca044ce86bb5e7aa81fab862c"
           },
           {
             "fn": "wayRound",
@@ -24499,7 +24499,7 @@
               ]
             ],
             "r": true,
-            "sha": "51a1902430fb1246b5b6507be164c11f5daca78b2de59d2546c44f4109b30ba8"
+            "sha": "4e3b27b71e59d23172542b6d34c10db12a46d8c7b5bf04e7d10bbc18b45b7197"
           },
           {
             "fn": "teamSpacing",
@@ -24532,7 +24532,7 @@
                 ]
               ]
             },
-            "sha": "eb8dbb5109f49d1f6b9d85fcf52f6a858ce9d019f39d1f901046b9bb22008fbe"
+            "sha": "734a9ecb3773e412ba795f4e80b27b1bc3eda7cdd2842472bbae35ddfca1a74c"
           },
           {
             "fn": "teamSpacing",
@@ -24565,7 +24565,7 @@
                 ]
               ]
             },
-            "sha": "eb8dbb5109f49d1f6b9d85fcf52f6a858ce9d019f39d1f901046b9bb22008fbe"
+            "sha": "734a9ecb3773e412ba795f4e80b27b1bc3eda7cdd2842472bbae35ddfca1a74c"
           },
           {
             "fn": "teamSpacing",
@@ -24598,7 +24598,7 @@
                 ]
               ]
             },
-            "sha": "eb8dbb5109f49d1f6b9d85fcf52f6a858ce9d019f39d1f901046b9bb22008fbe"
+            "sha": "734a9ecb3773e412ba795f4e80b27b1bc3eda7cdd2842472bbae35ddfca1a74c"
           },
           {
             "fn": "wayRound",
@@ -24616,7 +24616,7 @@
               ]
             ],
             "r": true,
-            "sha": "9bead6d5f4657a286db6f3ce1176f359e18772c36da7b7fa9bf5254826c16c3e"
+            "sha": "990eea6217b010ac16c127c9ef5a5a5fe7ec0781af357d334e0295abdc9c6a34"
           },
           {
             "fn": "wayRound",
@@ -24634,7 +24634,7 @@
               ]
             ],
             "r": true,
-            "sha": "25bf31b027c5fb0e7db23da44b089a289b2c9c9fd9827468c87c7e4251797994"
+            "sha": "2ec587f816e59dee15c91424a65b06d9db814c863791fbd070bed88d62248ce9"
           },
           {
             "fn": "wayRound",
@@ -24652,7 +24652,7 @@
               ]
             ],
             "r": true,
-            "sha": "d5f1bad3e8798f0aacea0d632fddd43151ec5350d1d95fd03b6bf2cb94715021"
+            "sha": "fb7b8905739eefd6787c293a427e41f648a2725d95339a7b01f4ef17d2e874d4"
           },
           {
             "fn": "wayRound",
@@ -24670,7 +24670,7 @@
               ]
             ],
             "r": true,
-            "sha": "e33117010f482750e283f1cd2f1eb2e32a26b7e76da8fcc090185470ec240d6d"
+            "sha": "0b91b6285a60adb69cbaa943e7f580662d751ceca044ce86bb5e7aa81fab862c"
           },
           {
             "fn": "wayRound",
@@ -24688,7 +24688,7 @@
               ]
             ],
             "r": true,
-            "sha": "51a1902430fb1246b5b6507be164c11f5daca78b2de59d2546c44f4109b30ba8"
+            "sha": "4e3b27b71e59d23172542b6d34c10db12a46d8c7b5bf04e7d10bbc18b45b7197"
           },
           {
             "fn": "teamSpacing",
@@ -24721,7 +24721,7 @@
                 ]
               ]
             },
-            "sha": "cf7f6e4ca4bb07f530bdd2ee36a5a3ad541a2466257ade59fe1692f719dd7953"
+            "sha": "e5acca851a952b5e0c1896a19e4510ba79d74e4e8c807a51624fab76683d8745"
           },
           {
             "fn": "teamSpacing",
@@ -24754,7 +24754,7 @@
                 ]
               ]
             },
-            "sha": "f3e90aafa84aa666988d2dc510bd0f85202cc209f1caec74c9ceae0279bbbe02"
+            "sha": "769eb3efa9f0ae2b0175f966371e6982bd70b83bf8dcc40a796e08a183c06328"
           },
           {
             "fn": "teamSpacing",
@@ -24787,7 +24787,7 @@
                 ]
               ]
             },
-            "sha": "f3e90aafa84aa666988d2dc510bd0f85202cc209f1caec74c9ceae0279bbbe02"
+            "sha": "769eb3efa9f0ae2b0175f966371e6982bd70b83bf8dcc40a796e08a183c06328"
           },
           {
             "fn": "wayRound",
@@ -24805,7 +24805,7 @@
               ]
             ],
             "r": true,
-            "sha": "9bead6d5f4657a286db6f3ce1176f359e18772c36da7b7fa9bf5254826c16c3e"
+            "sha": "990eea6217b010ac16c127c9ef5a5a5fe7ec0781af357d334e0295abdc9c6a34"
           },
           {
             "fn": "wayRound",
@@ -24823,7 +24823,7 @@
               ]
             ],
             "r": true,
-            "sha": "25bf31b027c5fb0e7db23da44b089a289b2c9c9fd9827468c87c7e4251797994"
+            "sha": "2ec587f816e59dee15c91424a65b06d9db814c863791fbd070bed88d62248ce9"
           },
           {
             "fn": "wayRound",
@@ -24841,7 +24841,7 @@
               ]
             ],
             "r": true,
-            "sha": "d7ae3d23650d4ac06dd349d8554d846bb73ecdafbee64c0895d8509f3c1207af"
+            "sha": "235a57b37ef0a1f99703c3ebe69ac6b4bf8a2b1601f927fcfaf9b5b7743fea2b"
           },
           {
             "fn": "wayRound",
@@ -24859,7 +24859,7 @@
               ]
             ],
             "r": true,
-            "sha": "e33117010f482750e283f1cd2f1eb2e32a26b7e76da8fcc090185470ec240d6d"
+            "sha": "0b91b6285a60adb69cbaa943e7f580662d751ceca044ce86bb5e7aa81fab862c"
           },
           {
             "fn": "wayRound",
@@ -24877,7 +24877,7 @@
               ]
             ],
             "r": true,
-            "sha": "51a1902430fb1246b5b6507be164c11f5daca78b2de59d2546c44f4109b30ba8"
+            "sha": "4e3b27b71e59d23172542b6d34c10db12a46d8c7b5bf04e7d10bbc18b45b7197"
           },
           {
             "fn": "teamSpacing",
@@ -24910,7 +24910,7 @@
                 ]
               ]
             },
-            "sha": "28cfb5e61cce075e6c5961bae1a0cf48b73646f0439fb880fcc56a59356135de"
+            "sha": "2a18ae5da5199f13cd55367288766d5942d6188fe7cc97d2bc27acf86578287a"
           },
           {
             "fn": "teamSpacing",
@@ -24943,7 +24943,7 @@
                 ]
               ]
             },
-            "sha": "28cfb5e61cce075e6c5961bae1a0cf48b73646f0439fb880fcc56a59356135de"
+            "sha": "2a18ae5da5199f13cd55367288766d5942d6188fe7cc97d2bc27acf86578287a"
           },
           {
             "fn": "teamSpacing",
@@ -24976,7 +24976,7 @@
                 ]
               ]
             },
-            "sha": "28cfb5e61cce075e6c5961bae1a0cf48b73646f0439fb880fcc56a59356135de"
+            "sha": "2a18ae5da5199f13cd55367288766d5942d6188fe7cc97d2bc27acf86578287a"
           },
           {
             "fn": "wayRound",
@@ -24994,7 +24994,7 @@
               ]
             ],
             "r": true,
-            "sha": "9bead6d5f4657a286db6f3ce1176f359e18772c36da7b7fa9bf5254826c16c3e"
+            "sha": "990eea6217b010ac16c127c9ef5a5a5fe7ec0781af357d334e0295abdc9c6a34"
           },
           {
             "fn": "wayRound",
@@ -25012,7 +25012,7 @@
               ]
             ],
             "r": true,
-            "sha": "25bf31b027c5fb0e7db23da44b089a289b2c9c9fd9827468c87c7e4251797994"
+            "sha": "2ec587f816e59dee15c91424a65b06d9db814c863791fbd070bed88d62248ce9"
           },
           {
             "fn": "wayRound",
@@ -25030,7 +25030,7 @@
               ]
             ],
             "r": true,
-            "sha": "d7ae3d23650d4ac06dd349d8554d846bb73ecdafbee64c0895d8509f3c1207af"
+            "sha": "235a57b37ef0a1f99703c3ebe69ac6b4bf8a2b1601f927fcfaf9b5b7743fea2b"
           },
           {
             "fn": "wayRound",
@@ -25048,7 +25048,7 @@
               ]
             ],
             "r": true,
-            "sha": "d5f1bad3e8798f0aacea0d632fddd43151ec5350d1d95fd03b6bf2cb94715021"
+            "sha": "fb7b8905739eefd6787c293a427e41f648a2725d95339a7b01f4ef17d2e874d4"
           },
           {
             "fn": "wayRound",
@@ -25066,7 +25066,7 @@
               ]
             ],
             "r": true,
-            "sha": "51a1902430fb1246b5b6507be164c11f5daca78b2de59d2546c44f4109b30ba8"
+            "sha": "4e3b27b71e59d23172542b6d34c10db12a46d8c7b5bf04e7d10bbc18b45b7197"
           },
           {
             "fn": "teamSpacing",
@@ -25099,7 +25099,7 @@
                 ]
               ]
             },
-            "sha": "8f95de66d95010c9fbfeac44575669688a6705780f7ebcea6620e6dba657ca83"
+            "sha": "3c0ff732dfcab3c8fc5de7056a3b96c11d0a56ae387d07d5e1573d86616d860b"
           },
           {
             "fn": "teamSpacing",
@@ -25132,7 +25132,7 @@
                 ]
               ]
             },
-            "sha": "8f95de66d95010c9fbfeac44575669688a6705780f7ebcea6620e6dba657ca83"
+            "sha": "3c0ff732dfcab3c8fc5de7056a3b96c11d0a56ae387d07d5e1573d86616d860b"
           },
           {
             "fn": "teamSpacing",
@@ -25165,7 +25165,7 @@
                 ]
               ]
             },
-            "sha": "8f95de66d95010c9fbfeac44575669688a6705780f7ebcea6620e6dba657ca83"
+            "sha": "3c0ff732dfcab3c8fc5de7056a3b96c11d0a56ae387d07d5e1573d86616d860b"
           },
           {
             "fn": "wayRound",
@@ -25183,7 +25183,7 @@
               ]
             ],
             "r": true,
-            "sha": "9bead6d5f4657a286db6f3ce1176f359e18772c36da7b7fa9bf5254826c16c3e"
+            "sha": "990eea6217b010ac16c127c9ef5a5a5fe7ec0781af357d334e0295abdc9c6a34"
           },
           {
             "fn": "wayRound",
@@ -25201,7 +25201,7 @@
               ]
             ],
             "r": true,
-            "sha": "25bf31b027c5fb0e7db23da44b089a289b2c9c9fd9827468c87c7e4251797994"
+            "sha": "2ec587f816e59dee15c91424a65b06d9db814c863791fbd070bed88d62248ce9"
           },
           {
             "fn": "wayRound",
@@ -25219,7 +25219,7 @@
               ]
             ],
             "r": true,
-            "sha": "d7ae3d23650d4ac06dd349d8554d846bb73ecdafbee64c0895d8509f3c1207af"
+            "sha": "235a57b37ef0a1f99703c3ebe69ac6b4bf8a2b1601f927fcfaf9b5b7743fea2b"
           },
           {
             "fn": "wayRound",
@@ -25237,7 +25237,7 @@
               ]
             ],
             "r": true,
-            "sha": "d5f1bad3e8798f0aacea0d632fddd43151ec5350d1d95fd03b6bf2cb94715021"
+            "sha": "fb7b8905739eefd6787c293a427e41f648a2725d95339a7b01f4ef17d2e874d4"
           },
           {
             "fn": "wayRound",
@@ -25255,7 +25255,7 @@
               ]
             ],
             "r": true,
-            "sha": "e33117010f482750e283f1cd2f1eb2e32a26b7e76da8fcc090185470ec240d6d"
+            "sha": "0b91b6285a60adb69cbaa943e7f580662d751ceca044ce86bb5e7aa81fab862c"
           },
           {
             "fn": "sideDoctrine",
@@ -25263,7 +25263,7 @@
               "red"
             ],
             "r": null,
-            "sha": "e33117010f482750e283f1cd2f1eb2e32a26b7e76da8fcc090185470ec240d6d"
+            "sha": "0b91b6285a60adb69cbaa943e7f580662d751ceca044ce86bb5e7aa81fab862c"
           },
           {
             "fn": "sideDoctrine",
@@ -25271,7 +25271,7 @@
               "blue"
             ],
             "r": null,
-            "sha": "e33117010f482750e283f1cd2f1eb2e32a26b7e76da8fcc090185470ec240d6d"
+            "sha": "0b91b6285a60adb69cbaa943e7f580662d751ceca044ce86bb5e7aa81fab862c"
           },
           {
             "fn": "keepCommanders",
@@ -25279,7 +25279,7 @@
             "r": {
               "u": 0
             },
-            "sha": "e33117010f482750e283f1cd2f1eb2e32a26b7e76da8fcc090185470ec240d6d"
+            "sha": "0b91b6285a60adb69cbaa943e7f580662d751ceca044ce86bb5e7aa81fab862c"
           },
           {
             "fn": "keepGenerals",
@@ -25291,7 +25291,7 @@
             "r": {
               "u": 0
             },
-            "sha": "e33117010f482750e283f1cd2f1eb2e32a26b7e76da8fcc090185470ec240d6d"
+            "sha": "0b91b6285a60adb69cbaa943e7f580662d751ceca044ce86bb5e7aa81fab862c"
           },
           {
             "fn": "keepGenerals",
@@ -25305,7 +25305,7 @@
             "r": {
               "u": 0
             },
-            "sha": "e33117010f482750e283f1cd2f1eb2e32a26b7e76da8fcc090185470ec240d6d"
+            "sha": "0b91b6285a60adb69cbaa943e7f580662d751ceca044ce86bb5e7aa81fab862c"
           },
           {
             "fn": "keepLeaders",
@@ -25313,7 +25313,7 @@
             "r": {
               "u": 0
             },
-            "sha": "bdba7a40014bd2cb7ad8619bbd94519cf39e17872d20b56c1083cc25d0c01057"
+            "sha": "28f107aa3ae88a9e0583569a751c204315711810daaf861bd0e47fb0c9d7b334"
           },
           {
             "fn": "keepSides",
@@ -25321,7 +25321,7 @@
             "r": {
               "u": 0
             },
-            "sha": "7384f8cd5a6f39efa35ad0e6c9018100cf32fdb4cefb5fe6c51c04f7463a7ca0"
+            "sha": "312f6b80a674efc541f10427025ba74847863a96de9baff43ed6077d1d1e3cbf"
           },
           {
             "fn": "keepSides",
@@ -25333,7 +25333,7 @@
             "r": {
               "u": 0
             },
-            "sha": "7d3d8dfd7f1805845d862916a4be77e262466a3ab35e9dad92c3fd4f44fe58f4"
+            "sha": "6dd83458e8fdd12601cf96b8a51c3b50d0638bd9d4517ad37cae54a16ae52df3"
           },
           {
             "fn": "springAmbush",
@@ -25341,7 +25341,7 @@
             "r": {
               "u": 0
             },
-            "sha": "7d3d8dfd7f1805845d862916a4be77e262466a3ab35e9dad92c3fd4f44fe58f4"
+            "sha": "6dd83458e8fdd12601cf96b8a51c3b50d0638bd9d4517ad37cae54a16ae52df3"
           }
         ]
       },
@@ -25351,7 +25351,7 @@
         "phase": "horses",
         "substep": 0,
         "record": "c7-5b/riders/step150/013-sub0-before-horses.json",
-        "sha": "b173dd355525f1caea5d031b7ab8856ba5e765e7a30504935675e946a4b6c8fa",
+        "sha": "b473f360d69351361e450216f70b813f5be1b0d88ef0282b2b0506a26ff20310",
         "reads": [
           {
             "fn": "perceptionOf",
@@ -26118,7 +26118,7 @@
                 ]
               ]
             },
-            "sha": "a1bdc62f14b242bf1840a5411ce80974b4ea99f6803a2f06aa0079459b435556"
+            "sha": "175f1d1f7d9e91561e1e97aee16d529e6608e6c0b6c0b31af57b8da0636d3805"
           },
           {
             "fn": "teamSpacing",
@@ -26151,7 +26151,7 @@
                 ]
               ]
             },
-            "sha": "a1bdc62f14b242bf1840a5411ce80974b4ea99f6803a2f06aa0079459b435556"
+            "sha": "175f1d1f7d9e91561e1e97aee16d529e6608e6c0b6c0b31af57b8da0636d3805"
           },
           {
             "fn": "teamSpacing",
@@ -26184,7 +26184,7 @@
                 ]
               ]
             },
-            "sha": "a1bdc62f14b242bf1840a5411ce80974b4ea99f6803a2f06aa0079459b435556"
+            "sha": "175f1d1f7d9e91561e1e97aee16d529e6608e6c0b6c0b31af57b8da0636d3805"
           },
           {
             "fn": "teamSpacing",
@@ -26217,7 +26217,7 @@
                 ]
               ]
             },
-            "sha": "a1bdc62f14b242bf1840a5411ce80974b4ea99f6803a2f06aa0079459b435556"
+            "sha": "175f1d1f7d9e91561e1e97aee16d529e6608e6c0b6c0b31af57b8da0636d3805"
           },
           {
             "fn": "teamSpacing",
@@ -26250,7 +26250,7 @@
                 ]
               ]
             },
-            "sha": "a1bdc62f14b242bf1840a5411ce80974b4ea99f6803a2f06aa0079459b435556"
+            "sha": "175f1d1f7d9e91561e1e97aee16d529e6608e6c0b6c0b31af57b8da0636d3805"
           },
           {
             "fn": "teamSpacing",
@@ -26283,7 +26283,7 @@
                 ]
               ]
             },
-            "sha": "a1bdc62f14b242bf1840a5411ce80974b4ea99f6803a2f06aa0079459b435556"
+            "sha": "175f1d1f7d9e91561e1e97aee16d529e6608e6c0b6c0b31af57b8da0636d3805"
           },
           {
             "fn": "sideDoctrine",
@@ -26291,7 +26291,7 @@
               "red"
             ],
             "r": null,
-            "sha": "a1bdc62f14b242bf1840a5411ce80974b4ea99f6803a2f06aa0079459b435556"
+            "sha": "175f1d1f7d9e91561e1e97aee16d529e6608e6c0b6c0b31af57b8da0636d3805"
           },
           {
             "fn": "sideDoctrine",
@@ -26299,7 +26299,7 @@
               "blue"
             ],
             "r": null,
-            "sha": "a1bdc62f14b242bf1840a5411ce80974b4ea99f6803a2f06aa0079459b435556"
+            "sha": "175f1d1f7d9e91561e1e97aee16d529e6608e6c0b6c0b31af57b8da0636d3805"
           },
           {
             "fn": "keepCommanders",
@@ -26307,7 +26307,7 @@
             "r": {
               "u": 0
             },
-            "sha": "a1bdc62f14b242bf1840a5411ce80974b4ea99f6803a2f06aa0079459b435556"
+            "sha": "175f1d1f7d9e91561e1e97aee16d529e6608e6c0b6c0b31af57b8da0636d3805"
           },
           {
             "fn": "keepGenerals",
@@ -26319,7 +26319,7 @@
             "r": {
               "u": 0
             },
-            "sha": "a1bdc62f14b242bf1840a5411ce80974b4ea99f6803a2f06aa0079459b435556"
+            "sha": "175f1d1f7d9e91561e1e97aee16d529e6608e6c0b6c0b31af57b8da0636d3805"
           },
           {
             "fn": "keepGenerals",
@@ -26333,7 +26333,7 @@
             "r": {
               "u": 0
             },
-            "sha": "a1bdc62f14b242bf1840a5411ce80974b4ea99f6803a2f06aa0079459b435556"
+            "sha": "175f1d1f7d9e91561e1e97aee16d529e6608e6c0b6c0b31af57b8da0636d3805"
           },
           {
             "fn": "keepLeaders",
@@ -26341,7 +26341,7 @@
             "r": {
               "u": 0
             },
-            "sha": "a1bdc62f14b242bf1840a5411ce80974b4ea99f6803a2f06aa0079459b435556"
+            "sha": "175f1d1f7d9e91561e1e97aee16d529e6608e6c0b6c0b31af57b8da0636d3805"
           },
           {
             "fn": "keepSides",
@@ -26349,7 +26349,7 @@
             "r": {
               "u": 0
             },
-            "sha": "ff939315ea5811fec5d33f24f05e291d14a37d7cef37ed59b24255cc9143d553"
+            "sha": "7fa84eb63bff397fc0939e68f306a24d301a4c89910e1e917898e00d5d3e6044"
           },
           {
             "fn": "keepSides",
@@ -26361,7 +26361,7 @@
             "r": {
               "u": 0
             },
-            "sha": "fa05c99db08295b33dcb9111e5d54aab71cb43048630256c268588bf609b3946"
+            "sha": "51d1a3212d135c619e50557092dc92403eb15143b01c49e6f32016c44eeca808"
           },
           {
             "fn": "springAmbush",
@@ -26369,7 +26369,7 @@
             "r": {
               "u": 0
             },
-            "sha": "fa05c99db08295b33dcb9111e5d54aab71cb43048630256c268588bf609b3946"
+            "sha": "51d1a3212d135c619e50557092dc92403eb15143b01c49e6f32016c44eeca808"
           }
         ]
       },
@@ -26378,7 +26378,7 @@
         "step": 20,
         "phase": "ladders",
         "record": "c7-5d-field/scenario-qiJiguang/step20/240-before-ladders.json.gz",
-        "sha": "0b9639b0c213bdc7c52d7a7c4ef11043547619701c8c841ffc06f46fcb1e64c2",
+        "sha": "d51ebd5f369a758f178fad3b6d438582a4c36e6055fbf06a03bc5bdf2e103532",
         "reads": [
           {
             "fn": "perceptionOf",
@@ -30909,7 +30909,7 @@
                 ]
               ]
             },
-            "sha": "493353d983b7b66786dc87cf51359b2d0da6afdab96680180586edbe032f8685"
+            "sha": "364a58455366558aa20cc7e43e79d2c66d1a4e247b933d68df967e70d16dae78"
           },
           {
             "fn": "teamSpacing",
@@ -30942,7 +30942,7 @@
                 ]
               ]
             },
-            "sha": "493353d983b7b66786dc87cf51359b2d0da6afdab96680180586edbe032f8685"
+            "sha": "364a58455366558aa20cc7e43e79d2c66d1a4e247b933d68df967e70d16dae78"
           },
           {
             "fn": "teamSpacing",
@@ -30975,7 +30975,7 @@
                 ]
               ]
             },
-            "sha": "f0a66605ab576d51e021d437107ec97eb311b2d38f66f41cdad4389f6ac7748b"
+            "sha": "c91de9980e58ce7b9c47c0f5b0b216707ae15ffd7b2a6a7a5f5fe95d330e967b"
           },
           {
             "fn": "wayRound",
@@ -30993,7 +30993,7 @@
               ]
             ],
             "r": true,
-            "sha": "b8a2a1051288e2eef9bf298d6f6e6a3ba1706937becfb27cfe1b9ac96b33380a"
+            "sha": "fa84c5ef2d020c98def38f9ca225aec6bcddbbf0872cdafd6c8fbf790dbbb74a"
           },
           {
             "fn": "wayRound",
@@ -31011,7 +31011,7 @@
               ]
             ],
             "r": true,
-            "sha": "a92c5c71b8ae0e5223d3c2963a5e357c8524a8d1d9ae5048b6e765168c9e0612"
+            "sha": "0c40f1c203210027696267d9883667557c73ac8bb1114ce8f8ca9e8133271484"
           },
           {
             "fn": "wayRound",
@@ -31029,7 +31029,7 @@
               ]
             ],
             "r": true,
-            "sha": "b8a2a1051288e2eef9bf298d6f6e6a3ba1706937becfb27cfe1b9ac96b33380a"
+            "sha": "fa84c5ef2d020c98def38f9ca225aec6bcddbbf0872cdafd6c8fbf790dbbb74a"
           },
           {
             "fn": "wayRound",
@@ -31047,7 +31047,7 @@
               ]
             ],
             "r": true,
-            "sha": "b07cbc1f417c400ca0f248f02a467dc95b58ab8ae8eb489cbf093758cf10a938"
+            "sha": "7d8ea3eda890ae81532381ec06dabb28adf5b07d2fb645aff7427dffac5eaa17"
           },
           {
             "fn": "wayRound",
@@ -31065,7 +31065,7 @@
               ]
             ],
             "r": true,
-            "sha": "a92c5c71b8ae0e5223d3c2963a5e357c8524a8d1d9ae5048b6e765168c9e0612"
+            "sha": "0c40f1c203210027696267d9883667557c73ac8bb1114ce8f8ca9e8133271484"
           },
           {
             "fn": "teamSpacing",
@@ -31098,7 +31098,7 @@
                 ]
               ]
             },
-            "sha": "b01ec8200b1e98b056a362c5866a2a456acc8e95757cbd71e24d970ad2d4f9c2"
+            "sha": "198d8352b7e846ee2f1139fa9e709591eb92bc6a1a53dade2482e36a9a7e171e"
           },
           {
             "fn": "teamSpacing",
@@ -31131,7 +31131,7 @@
                 ]
               ]
             },
-            "sha": "b01ec8200b1e98b056a362c5866a2a456acc8e95757cbd71e24d970ad2d4f9c2"
+            "sha": "198d8352b7e846ee2f1139fa9e709591eb92bc6a1a53dade2482e36a9a7e171e"
           },
           {
             "fn": "teamSpacing",
@@ -31164,7 +31164,7 @@
                 ]
               ]
             },
-            "sha": "b01ec8200b1e98b056a362c5866a2a456acc8e95757cbd71e24d970ad2d4f9c2"
+            "sha": "198d8352b7e846ee2f1139fa9e709591eb92bc6a1a53dade2482e36a9a7e171e"
           },
           {
             "fn": "wayRound",
@@ -31182,7 +31182,7 @@
               ]
             ],
             "r": true,
-            "sha": "92742fc9aa30e6863ce7ae9d64c59572ec0fb6ff18c73e34ddd262aa9a0c3593"
+            "sha": "b7c4ed3fdc7cdb18feee1263971391b0b474562d9e23e52c172675f22b36da48"
           },
           {
             "fn": "wayRound",
@@ -31200,7 +31200,7 @@
               ]
             ],
             "r": true,
-            "sha": "a92c5c71b8ae0e5223d3c2963a5e357c8524a8d1d9ae5048b6e765168c9e0612"
+            "sha": "0c40f1c203210027696267d9883667557c73ac8bb1114ce8f8ca9e8133271484"
           },
           {
             "fn": "wayRound",
@@ -31218,7 +31218,7 @@
               ]
             ],
             "r": true,
-            "sha": "b8a2a1051288e2eef9bf298d6f6e6a3ba1706937becfb27cfe1b9ac96b33380a"
+            "sha": "fa84c5ef2d020c98def38f9ca225aec6bcddbbf0872cdafd6c8fbf790dbbb74a"
           },
           {
             "fn": "wayRound",
@@ -31236,7 +31236,7 @@
               ]
             ],
             "r": true,
-            "sha": "b07cbc1f417c400ca0f248f02a467dc95b58ab8ae8eb489cbf093758cf10a938"
+            "sha": "7d8ea3eda890ae81532381ec06dabb28adf5b07d2fb645aff7427dffac5eaa17"
           },
           {
             "fn": "wayRound",
@@ -31254,7 +31254,7 @@
               ]
             ],
             "r": true,
-            "sha": "a92c5c71b8ae0e5223d3c2963a5e357c8524a8d1d9ae5048b6e765168c9e0612"
+            "sha": "0c40f1c203210027696267d9883667557c73ac8bb1114ce8f8ca9e8133271484"
           },
           {
             "fn": "teamSpacing",
@@ -31287,7 +31287,7 @@
                 ]
               ]
             },
-            "sha": "2ba67e40e68107bbfa2dc4ae8eaacc22bd2aac21b5fd76813a2c237ccf345468"
+            "sha": "e9d5a18daa5c3d80067dbca58faea852e2efee1aa69165bb775dd26ef95c443f"
           },
           {
             "fn": "teamSpacing",
@@ -31320,7 +31320,7 @@
                 ]
               ]
             },
-            "sha": "2ba67e40e68107bbfa2dc4ae8eaacc22bd2aac21b5fd76813a2c237ccf345468"
+            "sha": "e9d5a18daa5c3d80067dbca58faea852e2efee1aa69165bb775dd26ef95c443f"
           },
           {
             "fn": "teamSpacing",
@@ -31353,7 +31353,7 @@
                 ]
               ]
             },
-            "sha": "2ba67e40e68107bbfa2dc4ae8eaacc22bd2aac21b5fd76813a2c237ccf345468"
+            "sha": "e9d5a18daa5c3d80067dbca58faea852e2efee1aa69165bb775dd26ef95c443f"
           },
           {
             "fn": "wayRound",
@@ -31371,7 +31371,7 @@
               ]
             ],
             "r": true,
-            "sha": "92742fc9aa30e6863ce7ae9d64c59572ec0fb6ff18c73e34ddd262aa9a0c3593"
+            "sha": "b7c4ed3fdc7cdb18feee1263971391b0b474562d9e23e52c172675f22b36da48"
           },
           {
             "fn": "wayRound",
@@ -31389,7 +31389,7 @@
               ]
             ],
             "r": true,
-            "sha": "b8a2a1051288e2eef9bf298d6f6e6a3ba1706937becfb27cfe1b9ac96b33380a"
+            "sha": "fa84c5ef2d020c98def38f9ca225aec6bcddbbf0872cdafd6c8fbf790dbbb74a"
           },
           {
             "fn": "wayRound",
@@ -31407,7 +31407,7 @@
               ]
             ],
             "r": true,
-            "sha": "b8a2a1051288e2eef9bf298d6f6e6a3ba1706937becfb27cfe1b9ac96b33380a"
+            "sha": "fa84c5ef2d020c98def38f9ca225aec6bcddbbf0872cdafd6c8fbf790dbbb74a"
           },
           {
             "fn": "wayRound",
@@ -31425,7 +31425,7 @@
               ]
             ],
             "r": true,
-            "sha": "b07cbc1f417c400ca0f248f02a467dc95b58ab8ae8eb489cbf093758cf10a938"
+            "sha": "7d8ea3eda890ae81532381ec06dabb28adf5b07d2fb645aff7427dffac5eaa17"
           },
           {
             "fn": "wayRound",
@@ -31443,7 +31443,7 @@
               ]
             ],
             "r": true,
-            "sha": "a92c5c71b8ae0e5223d3c2963a5e357c8524a8d1d9ae5048b6e765168c9e0612"
+            "sha": "0c40f1c203210027696267d9883667557c73ac8bb1114ce8f8ca9e8133271484"
           },
           {
             "fn": "teamSpacing",
@@ -31476,7 +31476,7 @@
                 ]
               ]
             },
-            "sha": "4b471560cea45afe08497d2394d46712967880beba183b03f14fc13bd6304180"
+            "sha": "41e558ab5112582575afdd475ba685396eaac70f691ca2af1172f3d4a0c64642"
           },
           {
             "fn": "teamSpacing",
@@ -31509,7 +31509,7 @@
                 ]
               ]
             },
-            "sha": "4b471560cea45afe08497d2394d46712967880beba183b03f14fc13bd6304180"
+            "sha": "41e558ab5112582575afdd475ba685396eaac70f691ca2af1172f3d4a0c64642"
           },
           {
             "fn": "teamSpacing",
@@ -31542,7 +31542,7 @@
                 ]
               ]
             },
-            "sha": "8388702e47ef88801958c8a63cc73c2419187e3553ebb76c8edac36628ad8f84"
+            "sha": "d4ef6da3f42d3e6143a59101a05fa271fb3198cb5167986cf6c8a2721648d58b"
           },
           {
             "fn": "wayRound",
@@ -31560,7 +31560,7 @@
               ]
             ],
             "r": true,
-            "sha": "92742fc9aa30e6863ce7ae9d64c59572ec0fb6ff18c73e34ddd262aa9a0c3593"
+            "sha": "b7c4ed3fdc7cdb18feee1263971391b0b474562d9e23e52c172675f22b36da48"
           },
           {
             "fn": "wayRound",
@@ -31578,7 +31578,7 @@
               ]
             ],
             "r": true,
-            "sha": "b8a2a1051288e2eef9bf298d6f6e6a3ba1706937becfb27cfe1b9ac96b33380a"
+            "sha": "fa84c5ef2d020c98def38f9ca225aec6bcddbbf0872cdafd6c8fbf790dbbb74a"
           },
           {
             "fn": "wayRound",
@@ -31596,7 +31596,7 @@
               ]
             ],
             "r": true,
-            "sha": "a92c5c71b8ae0e5223d3c2963a5e357c8524a8d1d9ae5048b6e765168c9e0612"
+            "sha": "0c40f1c203210027696267d9883667557c73ac8bb1114ce8f8ca9e8133271484"
           },
           {
             "fn": "wayRound",
@@ -31614,7 +31614,7 @@
               ]
             ],
             "r": true,
-            "sha": "b07cbc1f417c400ca0f248f02a467dc95b58ab8ae8eb489cbf093758cf10a938"
+            "sha": "7d8ea3eda890ae81532381ec06dabb28adf5b07d2fb645aff7427dffac5eaa17"
           },
           {
             "fn": "wayRound",
@@ -31632,7 +31632,7 @@
               ]
             ],
             "r": true,
-            "sha": "a92c5c71b8ae0e5223d3c2963a5e357c8524a8d1d9ae5048b6e765168c9e0612"
+            "sha": "0c40f1c203210027696267d9883667557c73ac8bb1114ce8f8ca9e8133271484"
           },
           {
             "fn": "teamSpacing",
@@ -31665,7 +31665,7 @@
                 ]
               ]
             },
-            "sha": "1d4653775a8c2f3ef3f90b5ac7476e378f9654b0e6c081d1993879ccb18c44f1"
+            "sha": "31193c165f295f132f8f5b62f58ded0e27aaeb46dd51c4866404c425def0df6f"
           },
           {
             "fn": "teamSpacing",
@@ -31698,7 +31698,7 @@
                 ]
               ]
             },
-            "sha": "1d4653775a8c2f3ef3f90b5ac7476e378f9654b0e6c081d1993879ccb18c44f1"
+            "sha": "31193c165f295f132f8f5b62f58ded0e27aaeb46dd51c4866404c425def0df6f"
           },
           {
             "fn": "teamSpacing",
@@ -31731,7 +31731,7 @@
                 ]
               ]
             },
-            "sha": "fcd589ad8ed64fe298b99798e9d1946f0b84b2162e579cc7f0e91191e81a71bf"
+            "sha": "59ac6553e17fc9952fa6b45db9f1bdfd066cccb35a3eaafd6ec397de9330f0d9"
           },
           {
             "fn": "wayRound",
@@ -31749,7 +31749,7 @@
               ]
             ],
             "r": true,
-            "sha": "92742fc9aa30e6863ce7ae9d64c59572ec0fb6ff18c73e34ddd262aa9a0c3593"
+            "sha": "b7c4ed3fdc7cdb18feee1263971391b0b474562d9e23e52c172675f22b36da48"
           },
           {
             "fn": "wayRound",
@@ -31767,7 +31767,7 @@
               ]
             ],
             "r": true,
-            "sha": "b8a2a1051288e2eef9bf298d6f6e6a3ba1706937becfb27cfe1b9ac96b33380a"
+            "sha": "fa84c5ef2d020c98def38f9ca225aec6bcddbbf0872cdafd6c8fbf790dbbb74a"
           },
           {
             "fn": "wayRound",
@@ -31785,7 +31785,7 @@
               ]
             ],
             "r": true,
-            "sha": "a92c5c71b8ae0e5223d3c2963a5e357c8524a8d1d9ae5048b6e765168c9e0612"
+            "sha": "0c40f1c203210027696267d9883667557c73ac8bb1114ce8f8ca9e8133271484"
           },
           {
             "fn": "wayRound",
@@ -31803,7 +31803,7 @@
               ]
             ],
             "r": true,
-            "sha": "b8a2a1051288e2eef9bf298d6f6e6a3ba1706937becfb27cfe1b9ac96b33380a"
+            "sha": "fa84c5ef2d020c98def38f9ca225aec6bcddbbf0872cdafd6c8fbf790dbbb74a"
           },
           {
             "fn": "wayRound",
@@ -31821,7 +31821,7 @@
               ]
             ],
             "r": true,
-            "sha": "a92c5c71b8ae0e5223d3c2963a5e357c8524a8d1d9ae5048b6e765168c9e0612"
+            "sha": "0c40f1c203210027696267d9883667557c73ac8bb1114ce8f8ca9e8133271484"
           },
           {
             "fn": "teamSpacing",
@@ -31854,7 +31854,7 @@
                 ]
               ]
             },
-            "sha": "2ba67e40e68107bbfa2dc4ae8eaacc22bd2aac21b5fd76813a2c237ccf345468"
+            "sha": "e9d5a18daa5c3d80067dbca58faea852e2efee1aa69165bb775dd26ef95c443f"
           },
           {
             "fn": "teamSpacing",
@@ -31887,7 +31887,7 @@
                 ]
               ]
             },
-            "sha": "2ba67e40e68107bbfa2dc4ae8eaacc22bd2aac21b5fd76813a2c237ccf345468"
+            "sha": "e9d5a18daa5c3d80067dbca58faea852e2efee1aa69165bb775dd26ef95c443f"
           },
           {
             "fn": "teamSpacing",
@@ -31920,7 +31920,7 @@
                 ]
               ]
             },
-            "sha": "0bcdd0e37cc130aa1afef84718510d1c80ef7f5281c6f9a584f11b31c871c13f"
+            "sha": "40785d8be92b263643eddd880b3e3780b78fdf47c88132581ac6700e2fcf3318"
           },
           {
             "fn": "wayRound",
@@ -31938,7 +31938,7 @@
               ]
             ],
             "r": true,
-            "sha": "92742fc9aa30e6863ce7ae9d64c59572ec0fb6ff18c73e34ddd262aa9a0c3593"
+            "sha": "b7c4ed3fdc7cdb18feee1263971391b0b474562d9e23e52c172675f22b36da48"
           },
           {
             "fn": "wayRound",
@@ -31956,7 +31956,7 @@
               ]
             ],
             "r": true,
-            "sha": "b8a2a1051288e2eef9bf298d6f6e6a3ba1706937becfb27cfe1b9ac96b33380a"
+            "sha": "fa84c5ef2d020c98def38f9ca225aec6bcddbbf0872cdafd6c8fbf790dbbb74a"
           },
           {
             "fn": "wayRound",
@@ -31974,7 +31974,7 @@
               ]
             ],
             "r": true,
-            "sha": "a92c5c71b8ae0e5223d3c2963a5e357c8524a8d1d9ae5048b6e765168c9e0612"
+            "sha": "0c40f1c203210027696267d9883667557c73ac8bb1114ce8f8ca9e8133271484"
           },
           {
             "fn": "wayRound",
@@ -31992,7 +31992,7 @@
               ]
             ],
             "r": true,
-            "sha": "b8a2a1051288e2eef9bf298d6f6e6a3ba1706937becfb27cfe1b9ac96b33380a"
+            "sha": "fa84c5ef2d020c98def38f9ca225aec6bcddbbf0872cdafd6c8fbf790dbbb74a"
           },
           {
             "fn": "wayRound",
@@ -32010,7 +32010,7 @@
               ]
             ],
             "r": true,
-            "sha": "b07cbc1f417c400ca0f248f02a467dc95b58ab8ae8eb489cbf093758cf10a938"
+            "sha": "7d8ea3eda890ae81532381ec06dabb28adf5b07d2fb645aff7427dffac5eaa17"
           },
           {
             "fn": "teamSpacing",
@@ -32043,7 +32043,7 @@
                 ]
               ]
             },
-            "sha": "67f22432bfd163d18b4bb90c9bad1b2603b4fff5297eb57517a3991345b38c37"
+            "sha": "382040d2ab25f444b7c9fd170522326bbe49e5d809788622cc770854fc57a386"
           },
           {
             "fn": "teamSpacing",
@@ -32076,7 +32076,7 @@
                 ]
               ]
             },
-            "sha": "67f22432bfd163d18b4bb90c9bad1b2603b4fff5297eb57517a3991345b38c37"
+            "sha": "382040d2ab25f444b7c9fd170522326bbe49e5d809788622cc770854fc57a386"
           },
           {
             "fn": "teamSpacing",
@@ -32109,7 +32109,7 @@
                 ]
               ]
             },
-            "sha": "f73d5b138492a8e0f9abb4feb897f99606751c21bc527188f8919b18688f8989"
+            "sha": "597af2bbacef1568a616041fcadc17621a4b717ca5fc5db29b25c5278eb8510b"
           },
           {
             "fn": "wayRound",
@@ -32127,7 +32127,7 @@
               ]
             ],
             "r": true,
-            "sha": "fc5f0523452c61cc9aa821437d39c0367140213ef551ddeee2eee41450b07947"
+            "sha": "a6b428a4f1432fc9c27613bd6509d9043da9cb113f61ff33fa05ec0da2b6d75c"
           },
           {
             "fn": "wayRound",
@@ -32145,7 +32145,7 @@
               ]
             ],
             "r": true,
-            "sha": "bcab3e6619f0ebcaa2d2f8e04ef18ba2dd6c65b96e7305addff8ce716a5fa93b"
+            "sha": "253d574ca7dafdb4f94290a732370f069a528aa7c7f566555dcc88fcf277540c"
           },
           {
             "fn": "wayRound",
@@ -32163,7 +32163,7 @@
               ]
             ],
             "r": true,
-            "sha": "bcab3e6619f0ebcaa2d2f8e04ef18ba2dd6c65b96e7305addff8ce716a5fa93b"
+            "sha": "253d574ca7dafdb4f94290a732370f069a528aa7c7f566555dcc88fcf277540c"
           },
           {
             "fn": "teamSpacing",
@@ -32196,7 +32196,7 @@
                 ]
               ]
             },
-            "sha": "f73d5b138492a8e0f9abb4feb897f99606751c21bc527188f8919b18688f8989"
+            "sha": "597af2bbacef1568a616041fcadc17621a4b717ca5fc5db29b25c5278eb8510b"
           },
           {
             "fn": "teamSpacing",
@@ -32229,7 +32229,7 @@
                 ]
               ]
             },
-            "sha": "f73d5b138492a8e0f9abb4feb897f99606751c21bc527188f8919b18688f8989"
+            "sha": "597af2bbacef1568a616041fcadc17621a4b717ca5fc5db29b25c5278eb8510b"
           },
           {
             "fn": "teamSpacing",
@@ -32262,7 +32262,7 @@
                 ]
               ]
             },
-            "sha": "9431c95b57a296b2bff0fe67681795e26b3cb7b235da07f125a15ad75a78c908"
+            "sha": "9f5348a9936ecd30e55f48b4169f7b3969b05b7241f48888ab2a2612fbac9d32"
           },
           {
             "fn": "wayRound",
@@ -32280,7 +32280,7 @@
               ]
             ],
             "r": true,
-            "sha": "fc5f0523452c61cc9aa821437d39c0367140213ef551ddeee2eee41450b07947"
+            "sha": "a6b428a4f1432fc9c27613bd6509d9043da9cb113f61ff33fa05ec0da2b6d75c"
           },
           {
             "fn": "wayRound",
@@ -32298,7 +32298,7 @@
               ]
             ],
             "r": true,
-            "sha": "bcab3e6619f0ebcaa2d2f8e04ef18ba2dd6c65b96e7305addff8ce716a5fa93b"
+            "sha": "253d574ca7dafdb4f94290a732370f069a528aa7c7f566555dcc88fcf277540c"
           },
           {
             "fn": "wayRound",
@@ -32316,7 +32316,7 @@
               ]
             ],
             "r": true,
-            "sha": "bcab3e6619f0ebcaa2d2f8e04ef18ba2dd6c65b96e7305addff8ce716a5fa93b"
+            "sha": "253d574ca7dafdb4f94290a732370f069a528aa7c7f566555dcc88fcf277540c"
           },
           {
             "fn": "teamSpacing",
@@ -32349,7 +32349,7 @@
                 ]
               ]
             },
-            "sha": "0f2026bc5465534c37f7b91ed5cb5acedd77ac3153bb8517448f9a58baac22cc"
+            "sha": "3da074084ebf2bd07cca0f9b3849985ec2eeecaad8f48cb59e756ee3663c9cf4"
           },
           {
             "fn": "teamSpacing",
@@ -32382,7 +32382,7 @@
                 ]
               ]
             },
-            "sha": "0f2026bc5465534c37f7b91ed5cb5acedd77ac3153bb8517448f9a58baac22cc"
+            "sha": "3da074084ebf2bd07cca0f9b3849985ec2eeecaad8f48cb59e756ee3663c9cf4"
           },
           {
             "fn": "teamSpacing",
@@ -32415,7 +32415,7 @@
                 ]
               ]
             },
-            "sha": "0f2026bc5465534c37f7b91ed5cb5acedd77ac3153bb8517448f9a58baac22cc"
+            "sha": "3da074084ebf2bd07cca0f9b3849985ec2eeecaad8f48cb59e756ee3663c9cf4"
           },
           {
             "fn": "wayRound",
@@ -32433,7 +32433,7 @@
               ]
             ],
             "r": true,
-            "sha": "fc5f0523452c61cc9aa821437d39c0367140213ef551ddeee2eee41450b07947"
+            "sha": "a6b428a4f1432fc9c27613bd6509d9043da9cb113f61ff33fa05ec0da2b6d75c"
           },
           {
             "fn": "wayRound",
@@ -32451,7 +32451,7 @@
               ]
             ],
             "r": true,
-            "sha": "fc5f0523452c61cc9aa821437d39c0367140213ef551ddeee2eee41450b07947"
+            "sha": "a6b428a4f1432fc9c27613bd6509d9043da9cb113f61ff33fa05ec0da2b6d75c"
           },
           {
             "fn": "wayRound",
@@ -32469,7 +32469,7 @@
               ]
             ],
             "r": true,
-            "sha": "bcab3e6619f0ebcaa2d2f8e04ef18ba2dd6c65b96e7305addff8ce716a5fa93b"
+            "sha": "253d574ca7dafdb4f94290a732370f069a528aa7c7f566555dcc88fcf277540c"
           },
           {
             "fn": "teamSpacing",
@@ -32502,7 +32502,7 @@
                 ]
               ]
             },
-            "sha": "5f6d301ec89e0a58f71cf3adde09aab92c7b895fee94a1b731ebe9d056097db8"
+            "sha": "5dcee747b8e442bdcf6e54a9b7bbcb41de9f0f34cc6559a1847c4a8bc61f7617"
           },
           {
             "fn": "teamSpacing",
@@ -32535,7 +32535,7 @@
                 ]
               ]
             },
-            "sha": "5f6d301ec89e0a58f71cf3adde09aab92c7b895fee94a1b731ebe9d056097db8"
+            "sha": "5dcee747b8e442bdcf6e54a9b7bbcb41de9f0f34cc6559a1847c4a8bc61f7617"
           },
           {
             "fn": "teamSpacing",
@@ -32568,7 +32568,7 @@
                 ]
               ]
             },
-            "sha": "00ef718b4214b36f246bd3bbd4b426e49ce7aef008af2c5bfdf8525b4b802815"
+            "sha": "2486a2c9ddfeff71a3196f5338d3e7e5ab1a7afc921d18a264be89a44e9a68c8"
           },
           {
             "fn": "wayRound",
@@ -32586,7 +32586,7 @@
               ]
             ],
             "r": true,
-            "sha": "fc5f0523452c61cc9aa821437d39c0367140213ef551ddeee2eee41450b07947"
+            "sha": "a6b428a4f1432fc9c27613bd6509d9043da9cb113f61ff33fa05ec0da2b6d75c"
           },
           {
             "fn": "wayRound",
@@ -32604,7 +32604,7 @@
               ]
             ],
             "r": true,
-            "sha": "fc5f0523452c61cc9aa821437d39c0367140213ef551ddeee2eee41450b07947"
+            "sha": "a6b428a4f1432fc9c27613bd6509d9043da9cb113f61ff33fa05ec0da2b6d75c"
           },
           {
             "fn": "wayRound",
@@ -32622,7 +32622,7 @@
               ]
             ],
             "r": true,
-            "sha": "bcab3e6619f0ebcaa2d2f8e04ef18ba2dd6c65b96e7305addff8ce716a5fa93b"
+            "sha": "253d574ca7dafdb4f94290a732370f069a528aa7c7f566555dcc88fcf277540c"
           },
           {
             "fn": "sideDoctrine",
@@ -32630,7 +32630,7 @@
               "red"
             ],
             "r": null,
-            "sha": "bcab3e6619f0ebcaa2d2f8e04ef18ba2dd6c65b96e7305addff8ce716a5fa93b"
+            "sha": "253d574ca7dafdb4f94290a732370f069a528aa7c7f566555dcc88fcf277540c"
           },
           {
             "fn": "sideDoctrine",
@@ -32638,7 +32638,7 @@
               "blue"
             ],
             "r": null,
-            "sha": "bcab3e6619f0ebcaa2d2f8e04ef18ba2dd6c65b96e7305addff8ce716a5fa93b"
+            "sha": "253d574ca7dafdb4f94290a732370f069a528aa7c7f566555dcc88fcf277540c"
           },
           {
             "fn": "keepCommanders",
@@ -32646,7 +32646,7 @@
             "r": {
               "u": 0
             },
-            "sha": "bcab3e6619f0ebcaa2d2f8e04ef18ba2dd6c65b96e7305addff8ce716a5fa93b"
+            "sha": "253d574ca7dafdb4f94290a732370f069a528aa7c7f566555dcc88fcf277540c"
           },
           {
             "fn": "keepGenerals",
@@ -32658,7 +32658,7 @@
             "r": {
               "u": 0
             },
-            "sha": "bcab3e6619f0ebcaa2d2f8e04ef18ba2dd6c65b96e7305addff8ce716a5fa93b"
+            "sha": "253d574ca7dafdb4f94290a732370f069a528aa7c7f566555dcc88fcf277540c"
           },
           {
             "fn": "keepGenerals",
@@ -32672,7 +32672,7 @@
             "r": {
               "u": 0
             },
-            "sha": "bcab3e6619f0ebcaa2d2f8e04ef18ba2dd6c65b96e7305addff8ce716a5fa93b"
+            "sha": "253d574ca7dafdb4f94290a732370f069a528aa7c7f566555dcc88fcf277540c"
           },
           {
             "fn": "keepLeaders",
@@ -32680,7 +32680,7 @@
             "r": {
               "u": 0
             },
-            "sha": "1391059081585e36fd5fdb4a4ae58d4a31b7688421049c594ec8b85adbb02d26"
+            "sha": "6a2fca5f5cfee0af14de44750b57f7471e4bf6d1731dbecb1cbf3c7eaaaa3b22"
           },
           {
             "fn": "keepSides",
@@ -32688,7 +32688,7 @@
             "r": {
               "u": 0
             },
-            "sha": "02173e81d0e097c3af5aa57dfd58fc668df529f6db3c18bae81dd4c6b0c5c25b"
+            "sha": "9b78b058a059ebd9ba3a3ed5cda41aca9b30745d41eca2393febc9ca1b172e6c"
           },
           {
             "fn": "keepSides",
@@ -32700,7 +32700,7 @@
             "r": {
               "u": 0
             },
-            "sha": "a2e67bbb559000262886ff2b074c5f293465858271f1c157bb3eab42e25863a7"
+            "sha": "f0c07f2236b75168bde1a2118e9b06c626a0779778b673a76f73b909fa8884ee"
           },
           {
             "fn": "springAmbush",
@@ -32708,7 +32708,7 @@
             "r": {
               "u": 0
             },
-            "sha": "a2e67bbb559000262886ff2b074c5f293465858271f1c157bb3eab42e25863a7"
+            "sha": "f0c07f2236b75168bde1a2118e9b06c626a0779778b673a76f73b909fa8884ee"
           }
         ]
       }

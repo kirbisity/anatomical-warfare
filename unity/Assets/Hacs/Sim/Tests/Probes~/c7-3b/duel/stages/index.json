@@ -19,7 +19,7 @@
         },
         "made": true,
         "before": "throwPunch-step38-fighter0-before.json",
-        "after": "c81e5051e0bd7e7da0bde440f3195813bc1233932b62c7a5dde05fd0f163795d"
+        "after": "d9c4976ba43e408a50f754230bcc341064b352598f5a79dc795b160b97a73835"
       },
       {
         "stage": "perform",
@@ -33,7 +33,7 @@
         },
         "made": true,
         "before": "perform-step42-fighter1-before.json",
-        "after": "3396130203829e147b1e23422c0c3b41495b0780c64886c9e571d8d685a3ef1d"
+        "after": "4854073825dac63487fb241866d6a84a1fd5c0bcd67158a291329bf80168d68d"
       },
       {
         "stage": "applyDefence",
@@ -41,7 +41,7 @@
         "fighter": 1,
         "dt": "0.016666666666666666 3f91111111111111",
         "before": "applyDefence-step43-fighter1-before.json",
-        "after": "104251313cc5be3b455c23b3d22399f432a10fe18ed3aa9ac81c8733a98bf073"
+        "after": "f6134cbe3f0ecf98fd260f22f330835c810b84b286767e2afb2af3e1b7e448d2"
       },
       {
         "stage": "holdGuard",
@@ -52,7 +52,7 @@
         },
         "made": null,
         "before": "holdGuard-step323-fighter1-before.json",
-        "after": "7b6df1f8caad2a2b541a17654ecb4a23122f05fa32ba56e3216e60f47f057a5e"
+        "after": "438cabcbc813ec6396c2da1734b15d508296aa3009cdadac572b8e5f669c1894"
       }
     ]
   }

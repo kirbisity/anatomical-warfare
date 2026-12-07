@@ -7,7 +7,7 @@
     "name": "offBladeIntent",
     "sig": "-|false",
     "step": 1,
-    "before": "d10dae59880ab3012f856f8e2429889155dce0f8594236a826b6d1a7a97fa1ab",
+    "before": "3f410f251fb005d9d9d2d13c36f58f0419945cec63f59357786970a66cdc0d03",
     "args": [
      {
       "p": "world"
@@ -35,13 +35,13 @@
     "result": {
      "u": 0
     },
-    "after": "c2a56c7044e295b5e3b439670bc9bb64adba33812bdff296fa9bf84f5f5ee724"
+    "after": "f781296fe83516019b5ddae3152e6c89b5265c5945ab094c186ab3919647a249"
    },
    {
     "name": "regrip",
     "sig": "ronin",
     "step": 226,
-    "before": "5c2bf9964f380d6ad662d034aed7591750a1540c0874478abf05c39268d9ad4c",
+    "before": "8c929adfb1239d285287c7ebfb02e5900fd60a9bea7be00bc2d43707891821ea",
     "args": [
      {
       "p": "fighters[1]"
@@ -51,7 +51,7 @@
     "result": {
      "u": 0
     },
-    "after": "c7a4cadafc06ec1f3646518ebb51e048ae25e1ca56e945a9b4d1ffcf792b9232"
+    "after": "970c41d84217fb70b1b5488f56c31d8ee36a29b12a0cacdcbc6a854d7c73b59a"
    }
   ]
  }

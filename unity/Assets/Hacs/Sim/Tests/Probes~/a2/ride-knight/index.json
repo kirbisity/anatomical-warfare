@@ -7,7 +7,7 @@
     "name": "blendStance",
     "sig": "blade,crouch,width,lean,guardHeight|blade,crouch,width,lean,guardHeight,stagger,even",
     "step": 3,
-    "before": "6400b8201454360895a9001f10fa1628e3f969a369e0ef9131f96172d9cf3ad6",
+    "before": "4adfa2737ac287d051af280abdcfc305f0421478be2105afc8cda9c1253c1d40",
     "args": [
      {
       "o": {
@@ -42,26 +42,26 @@
       "even": "1 3ff0000000000000"
      }
     },
-    "after": "6400b8201454360895a9001f10fa1628e3f969a369e0ef9131f96172d9cf3ad6"
+    "after": "4adfa2737ac287d051af280abdcfc305f0421478be2105afc8cda9c1253c1d40"
    },
    {
     "name": "carryKind",
     "sig": "false|false|false|true|two|false",
     "step": 3,
-    "before": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64",
+    "before": "2c4fffd33eb5ba0caa51aa58252e45dcf1617de0fee2d4096b8116c04f3fadc5",
     "args": [
      {
       "p": "fighters[1].weapon.spec"
      }
     ],
     "result": "pole",
-    "after": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64"
+    "after": "2c4fffd33eb5ba0caa51aa58252e45dcf1617de0fee2d4096b8116c04f3fadc5"
    },
    {
     "name": "runTrunk",
     "sig": "r|true",
     "step": 3,
-    "before": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64",
+    "before": "2c4fffd33eb5ba0caa51aa58252e45dcf1617de0fee2d4096b8116c04f3fadc5",
     "args": [
      {
       "p": "fighters[1]"
@@ -87,13 +87,13 @@
       ]
      }
     },
-    "after": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64"
+    "after": "2c4fffd33eb5ba0caa51aa58252e45dcf1617de0fee2d4096b8116c04f3fadc5"
    },
    {
     "name": "carriedTargets",
     "sig": "hLtwo|r",
     "step": 3,
-    "before": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64",
+    "before": "2c4fffd33eb5ba0caa51aa58252e45dcf1617de0fee2d4096b8116c04f3fadc5",
     "args": [
      {
       "p": "fighters[1]"
@@ -130,13 +130,13 @@
       ]
      }
     },
-    "after": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64"
+    "after": "2c4fffd33eb5ba0caa51aa58252e45dcf1617de0fee2d4096b8116c04f3fadc5"
    },
    {
     "name": "halfGripped",
     "sig": "false|hLtwo|false|false",
     "step": 3,
-    "before": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64",
+    "before": "2c4fffd33eb5ba0caa51aa58252e45dcf1617de0fee2d4096b8116c04f3fadc5",
     "args": [
      {
       "p": "fighters[1]"
@@ -146,13 +146,13 @@
      }
     ],
     "result": false,
-    "after": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64"
+    "after": "2c4fffd33eb5ba0caa51aa58252e45dcf1617de0fee2d4096b8116c04f3fadc5"
    },
    {
     "name": "inRiderArc",
     "sig": "true|r",
     "step": 197,
-    "before": "8be0f300721027d5cd8678f3b8f2e5ca93ff87980e6ed59ac4e0ed597268c371",
+    "before": "62fcd494fd1ee47359ef298b1ba9f54ec0b75b7084a13e51143f05a6a7a46638",
     "args": [
      {
       "p": "fighters[0]"
@@ -165,13 +165,13 @@
      "r"
     ],
     "result": true,
-    "after": "8be0f300721027d5cd8678f3b8f2e5ca93ff87980e6ed59ac4e0ed597268c371"
+    "after": "62fcd494fd1ee47359ef298b1ba9f54ec0b75b7084a13e51143f05a6a7a46638"
    },
    {
     "name": "couchedGap",
     "sig": "false|true",
     "step": 207,
-    "before": "90a553665a62b4c5decc455f61fb119ee7109019c9ef0b14eaac40d5ed35edfd",
+    "before": "a33253029cbfbc42c4528980ae547eb8919d41246e2be3cfa772c0ee9ab2b10f",
     "args": [
      {
       "p": "world"
@@ -184,13 +184,13 @@
      }
     ],
     "result": "5.362077504978114 401572c47209fe3c",
-    "after": "90a553665a62b4c5decc455f61fb119ee7109019c9ef0b14eaac40d5ed35edfd"
+    "after": "a33253029cbfbc42c4528980ae547eb8919d41246e2be3cfa772c0ee9ab2b10f"
    },
    {
     "name": "couchedNear",
     "sig": "false|true",
     "step": 207,
-    "before": "90a553665a62b4c5decc455f61fb119ee7109019c9ef0b14eaac40d5ed35edfd",
+    "before": "a33253029cbfbc42c4528980ae547eb8919d41246e2be3cfa772c0ee9ab2b10f",
     "args": [
      {
       "p": "world"
@@ -203,13 +203,13 @@
      }
     ],
     "result": false,
-    "after": "90a553665a62b4c5decc455f61fb119ee7109019c9ef0b14eaac40d5ed35edfd"
+    "after": "a33253029cbfbc42c4528980ae547eb8919d41246e2be3cfa772c0ee9ab2b10f"
    },
    {
     "name": "releaseWeapon",
     "sig": "disarmed|main|undefined",
     "step": 227,
-    "before": "b27eac9cf083807e4dccd523cb83887b56874082475e2ef048b8ad4ed166c24d",
+    "before": "0b6232c194f1d0c94ebd3adc3c11d1df2997ef043e76bb5909c3af483cf2ba84",
     "args": [
      {
       "p": "world"
@@ -227,26 +227,26 @@
     "result": {
      "u": 0
     },
-    "after": "2038fe2b4b3dd97a1eeaaf44269f468316a4086ffce501191a5dc2e713ab3619"
+    "after": "196af270ee06c6c5e37538549ddf5d79b42a1de2b8502e7f7271ccb22053be25"
    },
    {
     "name": "carryKind",
     "sig": "false|false|false|false|one|false",
     "step": 230,
-    "before": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276",
+    "before": "1b53978813258feca5f599438aee154445c08f19adad172ce945ed920d3be86a",
     "args": [
      {
       "p": "fighters[1].weapon.spec"
      }
     ],
     "result": "waist",
-    "after": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276"
+    "after": "1b53978813258feca5f599438aee154445c08f19adad172ce945ed920d3be86a"
    },
    {
     "name": "runGait",
     "sig": "true",
     "step": 230,
-    "before": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276",
+    "before": "1b53978813258feca5f599438aee154445c08f19adad172ce945ed920d3be86a",
     "args": [
      {
       "p": "fighters[1]"
@@ -258,13 +258,13 @@
       "spread": "1 3ff0000000000000"
      }
     },
-    "after": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276"
+    "after": "1b53978813258feca5f599438aee154445c08f19adad172ce945ed920d3be86a"
    },
    {
     "name": "runHand",
     "sig": "weapon|r|true",
     "step": 230,
-    "before": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276",
+    "before": "1b53978813258feca5f599438aee154445c08f19adad172ce945ed920d3be86a",
     "args": [
      {
       "p": "fighters[1]"
@@ -277,13 +277,13 @@
      "0.6032306178088909 3fe34daa4bedec06",
      "-0.20675436236299166 bfca76ed4c53c2ce"
     ],
-    "after": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276"
+    "after": "1b53978813258feca5f599438aee154445c08f19adad172ce945ed920d3be86a"
    },
    {
     "name": "carriedTargets",
     "sig": "hone|r",
     "step": 230,
-    "before": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276",
+    "before": "1b53978813258feca5f599438aee154445c08f19adad172ce945ed920d3be86a",
     "args": [
      {
       "p": "fighters[1]"
@@ -320,13 +320,13 @@
       ]
      }
     },
-    "after": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276"
+    "after": "1b53978813258feca5f599438aee154445c08f19adad172ce945ed920d3be86a"
    },
    {
     "name": "runGait",
     "sig": "false",
     "step": 236,
-    "before": "5c8e2dc5b4e79996fffcf67f2bb2085cc5c345506160f34b8b810e02d819578b",
+    "before": "d869aeda28f9f54f0c107129058f7293958759976ff8ca768ce45ccf8749d445",
     "args": [
      {
       "p": "fighters[1]"
@@ -338,13 +338,13 @@
       "spread": "0.9917967292211731 3fefbccc7e891c50"
      }
     },
-    "after": "5c8e2dc5b4e79996fffcf67f2bb2085cc5c345506160f34b8b810e02d819578b"
+    "after": "d869aeda28f9f54f0c107129058f7293958759976ff8ca768ce45ccf8749d445"
    },
    {
     "name": "runTrunk",
     "sig": "l|true",
     "step": 236,
-    "before": "0b3d7b6d759dd01c92b51e67ad50cf74c1d5416f5fd2823b72531de397e2dad7",
+    "before": "a1269e5cdbf555e61981201574eabd2d10f02580a2c45bdb98d87605297d2b18",
     "args": [
      {
       "p": "fighters[1]"
@@ -370,13 +370,13 @@
       ]
      }
     },
-    "after": "0b3d7b6d759dd01c92b51e67ad50cf74c1d5416f5fd2823b72531de397e2dad7"
+    "after": "a1269e5cdbf555e61981201574eabd2d10f02580a2c45bdb98d87605297d2b18"
    },
    {
     "name": "runHand",
     "sig": "free|l|true",
     "step": 236,
-    "before": "0b3d7b6d759dd01c92b51e67ad50cf74c1d5416f5fd2823b72531de397e2dad7",
+    "before": "a1269e5cdbf555e61981201574eabd2d10f02580a2c45bdb98d87605297d2b18",
     "args": [
      {
       "p": "fighters[1]"
@@ -389,7 +389,7 @@
      "0.6477220784103468 3fe4ba23a6f56d42",
      "0.21309924774993363 3fcb46d60df1af71"
     ],
-    "after": "0b3d7b6d759dd01c92b51e67ad50cf74c1d5416f5fd2823b72531de397e2dad7"
+    "after": "a1269e5cdbf555e61981201574eabd2d10f02580a2c45bdb98d87605297d2b18"
    }
   ]
  }

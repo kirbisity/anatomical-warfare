@@ -8,14 +8,14 @@
         "fighter": 0,
         "dt": "0.016666666666666666 3f91111111111111",
         "before": "step300-fighter0-before.json",
-        "after": "6d6f2473a47863f658dc118fa85c8419634e0f469989e3c2f8aaad4cbb566f3e"
+        "after": "15f1945768a823ac7bf166d45d9a5e89688c7ac3388121b7e57504a5bf05dbd9"
       },
       {
         "step": 300,
         "fighter": 1,
         "dt": "0.016666666666666666 3f91111111111111",
         "before": "step300-fighter1-before.json",
-        "after": "0f664faff112c295672aa252d69b339c4e6206c30323631247353c7b39b2a55b"
+        "after": "6de2e19b0194cdb8ad3ebd378ecf21272288a5e6f28cde8cf3fd5f3ec3220bc8"
       }
     ]
   }
