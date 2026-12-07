@@ -58,7 +58,6 @@ namespace Hacs.Sim.Tests
             HashSet<string> inputs = KeysOf(typeof(BodyInputs));
             Assert.That(inputs, Does.Contain("rankUnit"), "BodyInputs no longer binds inputs.rankUnit: point this test at the type that does");
             Assert.That(inputs, Does.Not.Contain("doctrine"), "inputs.doctrine is now BodyInputs': read it in DoctrineFns.InputsDoctrineOf (doctrine.js:145)");
-            Assert.That(inputs, Does.Not.Contain("relentless"), "inputs.relentless is now BodyInputs' (A6b): read it in AiFns.InputsRelentlessOf (ai.js:3942 relentless)");
         }
 
         /// <summary>Out of Battle Mode (battleMode absent): every man may lead his side, and keepCommanders does nothing.</summary>

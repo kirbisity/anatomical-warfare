@@ -1,8 +1,7 @@
 // Slice C8d (the feet, A10): what the feet's functions call that another lane owns, or that no lane has merged on this lane's base (37d5b164).
 // Each is a private placeholder with the callee's signature, throwing NotPortedException with `<source line> <name> (<owner>)`, for the join to
-// swap for the owner's port (a duplicate member then names each one). One is not a throw: relentless (ai.js:3942, C8b6's) is one key read,
-// `inputs.relentless`, which the census never typed for a body's inputs (BodyInputs: D19, A6b), so it is read as absent, as C8b6's brief has it
-// until A6b merges (AiFeetGoldenTests.TheCensusHasNoRelentlessForABodysInputs is the tripwire; unity/Docs~/lead/needs/c8d.md).
+// swap for the owner's port (a duplicate member then names each one). (relentless, ai.js:3942, reads `inputs.relentless`: BodyInputs.Relentless
+// since A6b, AiFns.Shock.cs.)
 using Hacs.Sim.Engine;
 
 namespace Hacs.Sim.AI

@@ -343,8 +343,6 @@ namespace Hacs.Sim.Tests
         {
             ["pod"] = "doctrine.js:136 podOf (`inputs.pod`: cast.js:1149 ORDER_PODS, roster.js:301-306 the order's warriors), not ported; "
                 + "doctrineOfInputs (:145) is wired, DoctrineFns.InputsPodOf. The AI lane (C8b, doctrine) ports podOf",
-            ["relentless"] = "ai.js:3942 relentless, `Boolean(fighter.body.inputs?.relentless)` (levelmode/presets.js:184 noname, :200 vaelen): "
-                + "DecidePending.Relentless throws (C8b6), and the think's keepShock waits on it (Think.cs:79). C8b6 wires it",
             ["helmetOffOnDeath"] = "levelmode/level.js:314 dropHelmets (`!inputs.helmetOffOnDeath`: levelmode/presets.js:184 noname, his helmet off as he dies): "
                 + "level mode, unported. The level-mode lane wires it",
             ["temperament"] = "levelmode/level.js:297 giveTemper (`fighter.temperament = { work: 1, move: 1, burst: 1, mobility: 1, ...own }`: presets.js:185 noname): "

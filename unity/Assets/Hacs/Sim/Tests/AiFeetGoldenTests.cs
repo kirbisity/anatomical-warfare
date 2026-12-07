@@ -140,7 +140,6 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// ai.js:3942 relentless reads `inputs.relentless`, which BodyInputs has no field for: AiFns.FeetPending.cs reads it as absent (false).
         /// pressOn's `fighter.aiUnpinned` and couchedCharge's `fighter.couched = { backUntil }` have no field either: both throw where written.
         /// </summary>
         [Test]
@@ -148,7 +147,6 @@ namespace Hacs.Sim.Tests
         {
             HashSet<string> inputs = KeysOf(typeof(BodyInputs));
             Assert.That(inputs, Does.Contain("charging"), "BodyInputs no longer binds inputs.charging: point this test at the type that does");
-            Assert.That(inputs, Does.Not.Contain("relentless"), "inputs.relentless is now BodyInputs': read it in relentless (ai.js:3942; AiFns.FeetPending.cs stands in for it as false)");
             HashSet<string> fighters = KeysOf(typeof(Fighter));
             Assert.That(fighters, Does.Contain("couched"), "Fighter no longer binds world.fighters[].couched: point this test at the type that does");
             Assert.That(fighters, Does.Not.Contain("aiUnpinned"), "world.fighters[].aiUnpinned is now Fighter's: write it in AiFns.PressOn (ai.js:2859)");

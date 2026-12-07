@@ -1,8 +1,8 @@
 // src/ai.js's shock and recoil, the think's preamble after springAmbush (slice C8b6, A10): keepShock (ai.js:3565) and what it calls,
 // shakeComrades (:3605) and recoilFrom (:3638), with the readers beside them in the source, rageTarget (:3675) and shockFear (:3687), and
 // knowsNoFear (:3950) with relentless (:3942). Line for line in the source's order; the draws are the world's generator (world.Rng, world.random
-// in the source), drawn where and as often as the source draws. `inputs.relentless` is a key the census lacks until A6b merges: read as absent
-// (D19, AiFns.InputsRelentlessOf; AiStandInTests is its tripwire; unity/Docs~/lead/needs/c8b6.md).
+// in the source), drawn where and as often as the source draws. `inputs.relentless` is BodyInputs.Relentless (A6b), read as the source
+// reads it (AiFns.InputsRelentlessOf; wired by MRG-B1).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Body;
@@ -16,8 +16,8 @@ namespace Hacs.Sim.AI
     {
         // ---- ai.js:3942 relentless, :3950 knowsNoFear ------------------------------------------------------------------------------------
 
-        /// <summary>`inputs.relentless`: a key the census lacks (A6b binds it), read as absent: undefined (D19, AiStandInTests).</summary>
-        internal static bool InputsRelentlessOf(BodyInputs inputs) => false;
+        /// <summary>`inputs.relentless` (BodyInputs.Relentless, A6b), read as ai.js:3942 reads it: `Boolean(fighter.body.inputs?.relentless)`.</summary>
+        internal static bool InputsRelentlessOf(BodyInputs inputs) => inputs.Relentless == true;
 
         /// <summary>ai.js:3942 relentless: a relentless man (`inputs.relentless`: a boss), AI.relentless.</summary>
         public static bool Relentless(AiData d, Tables t, Fighter fighter) => fighter.Body.Inputs != null && InputsRelentlessOf(fighter.Body.Inputs);
