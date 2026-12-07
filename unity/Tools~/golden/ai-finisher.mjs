@@ -50,10 +50,18 @@ const argument = (name) => {
   return at >= 0 ? process.argv[at + 1] : undefined;
 };
 
-/** The fights and their lengths (steps): those of the corpus where a man lies helpless (the scout's, --scout). */
-const FIGHTS = { 'duel-sengoku': 1800, 'duel-colosseum': 1140, '2v2': 1500, sarhu60: 1200 };
-/** The fight of the kneeling execution: its finishTarget, startFinisher and updateFinisher kept on every call. */
-const EVERY = 'duel-sengoku';
+/**
+ * The fights and their lengths (steps). The scout (--scout, 3600 steps each; sarhu60 2400): a man lies helpless and is finished in duel-field
+ * (the plate knight kneels over the Tosei samurai from step 1680 to 1816: the duel's kneeling execution; in duel-sengoku, the same duel in the
+ * clearing, nobody goes down in 3600 steps) and in sarhu60 (man 38 over man 1, steps 642 to 751, a knife drawn); in duel-sengoku, duel-colosseum,
+ * 2v2 and staff only finishTarget, engaged and claimedNear are called (nobody helpless), kept for their sorts.
+ */
+const FIGHTS = { 'duel-field': 1820, sarhu60: 1200, 'duel-sengoku': 600, 'duel-colosseum': 600, '2v2': 600, staff: 300 };
+/**
+ * The fight of the kneeling execution: its startFinisher and updateFinisher kept on every call, and finishTarget on every call made while a man
+ * lies helpless (the calls whose answer can be a man; the rest, thousands with nobody on the floor, by their sorts: a record each is too large).
+ */
+const EVERY = 'duel-field';
 const EVERY_FNS = ['finishTarget', 'startFinisher', 'updateFinisher'];
 /** Sorts kept per function in one fight and over all; the battle's records are large, so fewer there. */
 const CAP = { fight: 4, all: 12, battle: 3 };
@@ -255,10 +263,12 @@ async function pass1(key, out) {
   const sorts = {};
   const counts = {};
   const helpless = [];
+  const everyFinish = [];
   let spares = 0;
   const { end } = await runFight(key, true, (name, fn, args, world, step, S) => {
     const n = counts[name] ?? 0;
     counts[name] = n + 1;
+    if (key === EVERY && name === 'finishTarget' && world.fighters.some((man) => loaded.finisher.helplessOnFloor(man))) everyFinish.push(n);
     const kind = kindOf(name, args, loaded.finisher);
     const before = { events: world.events.length, rng: world.rng.state };
     const spareBefore = spares;
@@ -275,7 +285,7 @@ async function pass1(key, out) {
   });
   const count = takeCounts(text.length);
   const reached = list.map((entry) => ({ ...entry, count: count(entry.offset) }));
-  writeFileSync(out, `${JSON.stringify({ fight: key, counts, sorts, helpless, reached, end })}\n`);
+  writeFileSync(out, `${JSON.stringify({ fight: key, counts, sorts, helpless, everyFinish, reached, end })}\n`);
 }
 
 async function plain(key, out) {
@@ -351,7 +361,8 @@ function sweepWorld(world, finisher, record, recordsDir, text, count, list) {
     for (const target of world.fighters) {
       if (!finisher.helplessOnFloor(target)) continue;
       for (const fighter of world.fighters) {
-        if (fighter === target || fighter.state !== 'up') continue;
+        // (A man on his feet within the farthest startFinisher takes a man from: FINISHER.tapReach, doubled by `force`.)
+        if (fighter === target || fighter.state !== 'up' || Math.hypot(fighter.x[24] - target.x[24], fighter.x[26] - target.x[26]) > 2 * finisher.FINISHER.tapReach) continue;
         for (const region of ['throat', 'face', 'armpit', 'breast', 'groin']) finisher.regionPoint(target, region, hips(fighter));
         finisher.regionPoint(target, 'armpit', hips(fighter), 'l');
         finisher.regionPoint(target, 'armpit', hips(fighter), 'r');
@@ -454,7 +465,7 @@ function child(args) {
 function choose(found) {
   const taken = new Set();
   const all = {};
-  return found.map(({ fight, sorts, counts, helpless }) => {
+  return found.map(({ fight, sorts, counts, helpless, everyFinish }) => {
     const want = {};
     const battle = fight.startsWith('sarhu');
     for (const [name, list] of Object.entries(sorts)) {
@@ -468,7 +479,10 @@ function choose(found) {
         all[name] = (all[name] ?? 0) + 1;
       }
     }
-    if (fight === EVERY) for (const name of EVERY_FNS) want[name] = Array.from({ length: counts[name] ?? 0 }, (_, n) => n);
+    if (fight === EVERY) {
+      for (const name of ['startFinisher', 'updateFinisher']) want[name] = Array.from({ length: counts[name] ?? 0 }, (_, n) => n);
+      want.finishTarget = [...(want.finishTarget ?? []), ...everyFinish];
+    }
     for (const name of Object.keys(want)) want[name] = [...new Set(want[name])].sort((a, b) => a - b);
     // (The sweeps: the first step of each helpless span, SWEEP.worlds of them.)
     const starts = helpless.filter((step, index) => index === 0 || helpless[index - 1] !== step - 1).slice(0, SWEEP.worlds);
@@ -515,15 +529,16 @@ function makeInto(dir) {
       const swept = Object.values(sweeps).flat().filter((sweep) => sweep.reached.includes(label)).length;
       return `${label} ${fights} ${rows} ${swept}`;
     });
-    return { calls, ends, counts, sorted, sweeps, returns };
+    const everyFinish = found.find(({ fight }) => fight === EVERY).everyFinish;
+    return { calls, ends, counts, sorted, sweeps, returns, everyFinish };
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
 }
 
 function golden(dir) {
-  const { calls, ends, counts, sorted, sweeps, returns } = makeInto(dir);
-  const tables = { fights: FIGHTS, every: EVERY, everyFns: EVERY_FNS, ends, counts, sorted, returns, calls, sweeps };
+  const { calls, ends, counts, sorted, sweeps, returns, everyFinish } = makeInto(dir);
+  const tables = { fights: FIGHTS, every: EVERY, everyFns: EVERY_FNS, everyFinishTarget: everyFinish, ends, counts, sorted, returns, calls, sweeps };
   mkdirSync(join(dir, 'Golden'), { recursive: true });
   writeFileSync(join(dir, 'Golden', 'ai-finisher.json'), `${JSON.stringify({ version: 1, source: 'unity/Tools~/golden/ai-finisher.mjs', tables }, null, 1)}\n`);
   const byFn = {};
