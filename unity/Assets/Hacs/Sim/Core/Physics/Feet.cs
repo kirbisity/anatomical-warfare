@@ -720,11 +720,14 @@ namespace Hacs.Sim.Physics
                 Overdraft.DrawStamina(config, fighter, leap.Cost);
                 hop = new JumpHop { Crouch = RootsFeetPlaceholders.StepoverLeapCrouch(), Up = leap.Up, Away = new[] { fighter.RootVelocity[0], fighter.RootVelocity[1] } };
                 fighter.Punch = null;
+                fighter.JsSet("punch");
                 fighter.GuardHeld = false;
             }
             else if (hop == null) Overdraft.DrawStamina(config, fighter, model.Cost);
             fighter.Defence = null;
+            fighter.JsSet("defence");
             fighter.Rush = null;
+            fighter.JsSet("rush");
             var jump = new JumpState
             {
                 // (Gathered quicker and shallower on the run: a running takeoff has little dip.)
@@ -800,6 +803,7 @@ namespace Hacs.Sim.Physics
             bool hop = kind == "hop" && !JsValueRead.Truthy(JumpNow(world, fighter).Blocked);
             Overdraft.DrawStamina(config, fighter, cost);
             fighter.Punch = null;
+            fighter.JsSet("punch");
             fighter.GuardHeld = false;
             fighter.Defence = new Defence
             {
@@ -809,6 +813,7 @@ namespace Hacs.Sim.Physics
             {
                 double[] away = V3.Add(Yaw.Rotate(new[] { -rule.Hop.Back, 0, 0 }, fighter.Yaw), Yaw.Rotate(new[] { 0, 0, side * rule.Hop.Aside }, fighter.Yaw));
                 fighter.Defence = null;
+                fighter.JsSet("defence");
                 StartJump(world, fighter, new JumpHop { Crouch = rule.Hop.Crouch, Up = rule.Hop.Up, Away = new[] { away[0], away[2] } });
             }
             // ({ time, kind: 'evade', fighter, how, from, effects }: the census has no `how` on an event, and its `from` is a point, not an id.)
@@ -845,7 +850,7 @@ namespace Hacs.Sim.Physics
                     left += bruise.R;
                 }
             }
-            if (left <= 0) fighter.LandBruise = null;
+            if (left <= 0) { fighter.LandBruise = null; fighter.JsSetUndefined("landBruise"); }
         }
 
         /// <summary>endJump(fighter) (:4782): a jump's end: the stance his again, the flight over.</summary>
@@ -854,6 +859,7 @@ namespace Hacs.Sim.Physics
             JumpState jump = JumpOf(fighter);
             if (jump == null) return;
             fighter.Jump = null;
+            fighter.JsSet("jump");
             fighter.Air = false;
             if (fighter.Arena.Terrain != null) return;
             fighter.Lift = JsValueRead.Number(jump.Base);

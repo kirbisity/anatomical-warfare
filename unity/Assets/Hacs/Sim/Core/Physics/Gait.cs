@@ -446,7 +446,11 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>stillHead(fighter): the head's spring at rest again.</summary>
-        public static void StillHead(Fighter fighter) => fighter.GaitHead = null;
+        public static void StillHead(Fighter fighter)
+        {
+            fighter.GaitHead = null;
+            fighter.JsSetUndefined("gaitHead"); // gait.js:428 `fighter.gaitHead = undefined`
+        }
 
         /// <summary>gaitPose(fighter, dt): the body over the legs in the walk and the run (WORLD.gait.pose).</summary>
         public static GaitPose GaitPoseOf(Config config, Fighter fighter, double dt)

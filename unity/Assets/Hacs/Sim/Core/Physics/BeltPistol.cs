@@ -121,6 +121,7 @@ namespace Hacs.Sim.Physics
             {
                 if (!pistolling.Dropped) LetFall(world, fighter, pistolling);
                 fighter.Pistolling = null;
+                fighter.JsSet("pistolling");
                 return;
             }
             // Which way the pistol in his hand points (its drawing, weaponview.js): down at his side as it comes out, up at the man's chest as it is raised.
@@ -153,13 +154,14 @@ namespace Hacs.Sim.Physics
                 if (pistolling.FiredAt == null && (pistolling.T > ready + spec.Hold || target == null || target.State == "out"))
                 {
                     fighter.Pistolling = null;
+                    fighter.JsSet("pistolling");
                     fighter.BeltPistol.RestUntil = world.Time + spec.Rest;
                 }
                 return;
             }
             double since = pistolling.T - pistolling.FiredAt.Value;
             if (!pistolling.Dropped && since >= spec.LetFall) LetFall(world, fighter, pistolling);
-            if (since >= spec.LetFall + (pistolling.Haft ? spec.Regrip : 0)) fighter.Pistolling = null;
+            if (since >= spec.LetFall + (pistolling.Haft ? spec.Regrip : 0)) { fighter.Pistolling = null; fighter.JsSet("pistolling"); }
         }
 
         /// <summary>The drawing arm: from the belt to pointed out at him, held there for the shot, and down as it is let fall.</summary>

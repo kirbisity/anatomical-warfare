@@ -190,7 +190,7 @@ namespace Hacs.Sim.Physics
                 // (On all fours, a gallop at the body's own pace: physics/quadruped.js quadRush.)
                 QuadRushFound galloping = RootsFeetPlaceholders.QuadRush(world, fighter);
                 if (galloping != null) drive = galloping.Speed / (w.FootSpeed * legs * fighter.Body.Gear.Foot);
-                if (fighter.Rush.T >= fighter.Rush.Duration) fighter.Rush = null;
+                if (fighter.Rush.T >= fighter.Rush.Duration) { fighter.Rush = null; fighter.JsSet("rush"); }
             }
             // A sidestep (+ to the left), slower than stepping in or out.
             double[] left = Yaw.Rotate(new double[] { 0, 0, 1 }, fighter.Yaw);

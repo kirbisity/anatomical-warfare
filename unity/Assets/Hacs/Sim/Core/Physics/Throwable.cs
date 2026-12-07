@@ -88,6 +88,7 @@ namespace Hacs.Sim.Physics
             ThrowableSpec spec = ThrowableOf(t, fighter);
             // (A shot being aimed is given up: the gun comes down for the throw.)
             fighter.Punch = null;
+            fighter.JsSet("punch");
             fighter.Throwable.Left -= 1;
             fighter.Throwing = new Throwing { Kind = fighter.Throwable.Kind, Hand = ThrowingHand(fighter), T = 0, Mark = mark, Lit = world.Time, Released = false };
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "pin", Fighter = fighter.Id, Throwable = fighter.Throwable.Kind, Effects = new List<string> { "pulls the pin of a " + spec.Name } });
@@ -104,10 +105,11 @@ namespace Hacs.Sim.Physics
             {
                 LetGo(world, fighter, throwing, null);
                 fighter.Throwing = null;
+                fighter.JsSet("throwing");
                 return;
             }
             if (!throwing.Released && throwing.T >= spec.Release) LetGo(world, fighter, throwing, throwing.Mark);
-            if (throwing.T >= spec.Seconds) fighter.Throwing = null;
+            if (throwing.T >= spec.Seconds) { fighter.Throwing = null; fighter.JsSet("throwing"); }
         }
 
         /// <summary>A standard normal number.</summary>

@@ -377,7 +377,9 @@ namespace Hacs.Sim.Physics
             LadderLeave(fighter);
             SetLadderPost(fighter, null);
             fighter.GoTo = null;
+            fighter.JsSet("goTo");
             fighter.Punch = null;
+            fighter.JsSet("punch");
         }
 
         /// <summary>ladderWish (:408): the player's way with a ladder, -1 to 1 (null for any other man).</summary>
@@ -667,11 +669,14 @@ namespace Hacs.Sim.Physics
             double apart = JsMath.Hypot(post.At[0] - fighter.Root[0], post.At[1] - fighter.Root[1]);
             bool moving = apart > LaddersSpec.Queue.Arrive;
             fighter.Punch = null;
+            fighter.JsSet("punch");
             fighter.GoTo = moving ? new[] { post.At[0], 0, post.At[1] } : null;
+            fighter.JsSet("goTo");
             fighter.Move = moving ? 1 : 0;
             fighter.Running = apart > LaddersSpec.Queue.RunFrom;
             // (His steps go the way he faces, physics.js moveRoot: to his post facing it; there, to the ladder.)
             fighter.FaceAt = moving ? null : new FaceAt { At = new[] { ladder.X, 1, ladder.Z }, Until = world.Time + LaddersSpec.Queue.Face };
+            fighter.JsSet("faceAt");
             return true;
         }
 
@@ -751,7 +756,7 @@ namespace Hacs.Sim.Physics
         {
             LadderQueue queued = LadderQueueOf(fighter);
             if (queued == null) return;
-            if (queued.Cover != null && fighter.ShieldPose == queued.Cover) fighter.ShieldPose = null;
+            if (queued.Cover != null && fighter.ShieldPose == queued.Cover) { fighter.ShieldPose = null; fighter.JsSet("shieldPose"); }
             SetLadderQueue(fighter, null);
         }
 
@@ -945,14 +950,16 @@ namespace Hacs.Sim.Physics
             double apart = JsMath.Hypot(target[0] - fighter.Root[0], target[1] - fighter.Root[1]);
             bool moving = apart > LaddersSpec.Queue.Arrive;
             fighter.GoTo = moving ? new[] { target[0], 0, target[1] } : null;
+            fighter.JsSet("goTo");
             fighter.Move = moving ? 1 : 0;
             fighter.Strafe = 0;
             fighter.Running = apart > LaddersSpec.Queue.RunFrom;
             // (His steps go the way he faces, physics.js moveRoot: to his place facing it, and there he turns to the ladder.)
             fighter.FaceAt = moving ? null : new FaceAt { At = new[] { chosen.X, 1, chosen.Z }, Until = world.Time + LaddersSpec.Queue.Face };
+            fighter.JsSet("faceAt");
             // His shield up while he waits; down to his guard as he steps up to climb.
             string cover = stepping ? null : LadderCover(world, fighter, chosen, works);
-            if (queued.Cover != null && fighter.ShieldPose == queued.Cover && cover != queued.Cover) fighter.ShieldPose = null;
+            if (queued.Cover != null && fighter.ShieldPose == queued.Cover && cover != queued.Cover) { fighter.ShieldPose = null; fighter.JsSet("shieldPose"); }
             queued.Cover = cover;
             if (cover != null) fighter.ShieldPose = cover;
             return true;

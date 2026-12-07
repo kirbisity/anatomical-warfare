@@ -407,10 +407,13 @@ namespace Hacs.Sim.Physics
             if (fighter.Net?.Held == true && style.NetGuard != null && fighter.Shield == null) Hand(intent, "lHand", V3.Scale(style.NetGuard, H));
             Weapon weapon = fighter.Weapon;
             intent.BladeDir = null;
+            intent.JsSet("bladeDir");
             IntentFns.KeyNull(intent, "bladeDir");
             intent.WeaponArms = null;
+            intent.JsSet("weaponArms");
             IntentFns.KeyNull(intent, "weaponArms");
             intent.OffArm = null;
+            intent.JsSet("offArm");
             IntentFns.KeyNull(intent, "offArm");
             if (weapon == null || !weapon.Held || style.WeaponGuard == null) return;
             Weapon off = fighter.OffWeapon != null && fighter.OffWeapon.Held ? fighter.OffWeapon : null;
@@ -511,6 +514,7 @@ namespace Hacs.Sim.Physics
                 IntentFns.Key(intent, "weaponReach");
             }
             intent.PolearmRear = weapon.Spec.LeadAhead == true && !oneHanded ? main : null;
+            intent.JsSet("polearmRear");
             IntentFns.Key(intent, "polearmRear");
             intent.WindingUp = stroke != null && (stroke.Load > 0 || stroke.T < N(stroke.Spec.Windup));
             IntentFns.Key(intent, "windingUp");
@@ -591,8 +595,10 @@ namespace Hacs.Sim.Physics
             intent.WeaponArms = new List<string> { main };
             IntentFns.Key(intent, "weaponArms");
             intent.PolearmRear = null;
+            intent.JsSet("polearmRear");
             IntentFns.KeyNull(intent, "polearmRear");
             intent.WeaponReach = null;
+            intent.JsSet("weaponReach");
             IntentFns.KeyNull(intent, "weaponReach");
             intent.WindingUp = false;
             IntentFns.Key(intent, "windingUp");

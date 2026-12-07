@@ -973,6 +973,7 @@ namespace Hacs.Sim.Physics
             fighter.Weapon.Spent = true;
             fighter.Style = next;
             fighter.AimAt = null;
+            fighter.JsSetUndefined("aimAt");
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "drew", Fighter = fighter.Id, Weapon = fighter.Weapon.Kind, Effects = new List<string> { "swings the empty gun as a club" } });
         }
 
@@ -1177,6 +1178,7 @@ namespace Hacs.Sim.Physics
                 {
                     weapon.Held = false;
                     fighter.Weapon = null;
+                    fighter.JsSet("weapon");
                     Arms.Rearm(world, fighter, weapon);
                 }
                 return;

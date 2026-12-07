@@ -108,8 +108,10 @@ namespace Hacs.Sim.Physics
                 intent.TwoHanded = false;
                 Key(intent, "twoHanded");
                 intent.WeaponArms = null;
+                intent.JsSet("weaponArms");
                 KeyNull(intent, "weaponArms");
                 intent.OffArm = null;
+                intent.JsSet("offArm");
                 KeyNull(intent, "offArm");
                 intent.GuardTight = false;
             }
@@ -123,6 +125,7 @@ namespace Hacs.Sim.Physics
             if (world.Time >= rally.Until)
             {
                 fighter.Rally = JsValue.Null;
+                fighter.JsSet("rally");
                 return;
             }
             bool busy = fighter.Punch != null || fighter.Defence != null || fighter.Crawling == true || fighter.Clinch != null || fighter.Pickup != null || fighter.Pin != null || fighter.Throwing != null
@@ -147,6 +150,7 @@ namespace Hacs.Sim.Physics
             double[] up = V3.Normalize(spec.Dir);
             SetHand(intent, "bladeDir", intent.BladeDir != null ? V3.Normalize(V3.Lerp(intent.BladeDir, up, share)) : up);
             intent.PolearmRear = null;
+            intent.JsSet("polearmRear");
             KeyNull(intent, "polearmRear");
             if (both) SetHand(intent, weapon.Off + "Hand", V3.Add(Hand(intent, key), V3.Scale(intent.BladeDir, N(Weapons.OffHandAlong(weapon.Spec, weapon.Half == true)) * PoleGrip.OffHandSide(weapon))));
         }
@@ -201,6 +205,7 @@ namespace Hacs.Sim.Physics
             SetHand(intent, "rHand", V3.Lerp(intent.RHand ?? new[] { 0.2 * H, 0.6 * H, -0.12 * H }, new[] { 0.12 * H, 0.6 * H, -0.04 * H }, share));
             SetHand(intent, "bladeDir", new[] { 0.3, -1, 0 });
             intent.OffBladeDir = null;
+            intent.JsSet("offBladeDir");
             KeyNull(intent, "offBladeDir");
         }
 
@@ -320,6 +325,7 @@ namespace Hacs.Sim.Physics
             Key(intent, "twoHanded");
             SetHand(intent, "bladeDir", new[] { -0.5, -1, -0.6 });
             intent.OffBladeDir = null;
+            intent.JsSet("offBladeDir");
             KeyNull(intent, "offBladeDir");
         }
 
@@ -346,11 +352,13 @@ namespace Hacs.Sim.Physics
             if (striking != "r")
             {
                 intent.BladeDir = null;
+                intent.JsSet("bladeDir");
                 KeyNull(intent, "bladeDir");
             }
             if (striking != "l")
             {
                 intent.OffBladeDir = null;
+                intent.JsSet("offBladeDir");
                 KeyNull(intent, "offBladeDir");
             }
             intent.GuardTight = false;
@@ -561,6 +569,7 @@ namespace Hacs.Sim.Physics
             {
                 if (defence.Name == "stepBack" || defence.Name == "sidestep" || defence.Name == "evade") fighter.Move = 0;
                 fighter.Defence = null;
+                fighter.JsSet("defence");
             }
         }
     }

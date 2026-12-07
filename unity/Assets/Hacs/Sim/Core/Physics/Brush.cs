@@ -26,7 +26,13 @@ namespace Hacs.Sim.Physics
         public static OrderedSet<string> BrushTouchesOf(World world) => world.BrushTouches;
 
         /// <summary>touchesOf (:69): `world.brushTouches ??= new Set()`.</summary>
-        private static OrderedSet<string> TouchesOf(World world) => world.BrushTouches ??= new OrderedSet<string>();
+        private static OrderedSet<string> TouchesOf(World world)
+        {
+            if (world.BrushTouches != null) return world.BrushTouches;
+            world.BrushTouches = new OrderedSet<string>();
+            world.JsSet("brushTouches");
+            return world.BrushTouches;
+        }
 
         /// <summary>`fighter.caught` (null where falsy).</summary>
         public static BrushHold CaughtOf(Fighter fighter) => fighter.Caught;
@@ -70,7 +76,9 @@ namespace Hacs.Sim.Physics
             bearer.Holding = JsValue.Of(man.Id);
             // Whatever blow he had going is stopped in the branches.
             man.Punch = null;
+            man.JsSet("punch");
             man.Defence = null;
+            man.JsSet("defence");
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "caught", Fighter = man.Id, Attacker = bearer.Id, Effects = new List<string> { "his " + blade.Spec.Label.ToLowerInvariant() + " caught in the wolf-brush" } });
         }
 
@@ -139,6 +147,7 @@ namespace Hacs.Sim.Physics
                 if (how == null) continue;
                 SetCaught(man, null);
                 bearer.Holding = JsValue.Undefined;
+                bearer.JsSetUndefined("holding");
                 if (how.Length > 0) world.Events.Add(new SimEvent { Time = world.Time, Kind = "freed", Fighter = man.Id, Attacker = bearer.Id, Effects = new List<string> { how } });
             }
         }

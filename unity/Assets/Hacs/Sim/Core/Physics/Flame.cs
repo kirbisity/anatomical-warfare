@@ -744,7 +744,9 @@ namespace Hacs.Sim.Physics
             fighter.Panics = (fighter.Panics ?? 0) + 1;
             fighter.CalmFor = 0;
             fighter.Punch = null;
+            fighter.JsSet("punch");
             fighter.Clinch = null;
+            fighter.JsSet("clinch");
             burning.Running = true;
             if (fighter.Weapon != null && fighter.Weapon.Held) Arms.DropWeapon(world, fighter, "dropped");
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "panic", Fighter = fighter.Id, Effects = new List<string> { "on fire: runs" } });
@@ -900,7 +902,12 @@ namespace Hacs.Sim.Physics
         private static CarriedLight CarriesLightOf(Fighter fighter) => fighter.CarriesLight;
 
         /// <summary>`fighter.carriesLight = light` (flame.js:407; null: `= undefined`, :403).</summary>
-        private static void SetCarriesLight(Fighter fighter, CarriedLight light) => fighter.CarriesLight = light;
+        private static void SetCarriesLight(Fighter fighter, CarriedLight light)
+        {
+            fighter.CarriesLight = light;
+            if (light == null) fighter.JsSetUndefined("carriesLight"); // :403 `fighter.carriesLight = undefined`
+            else fighter.JsSet("carriesLight"); // :407
+        }
 
         /// <summary>`fighter.suitSpent` (flame.js:519).</summary>
         private static double? SuitSpentOf(Fighter fighter) => fighter.SuitSpent;

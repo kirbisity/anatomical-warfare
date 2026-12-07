@@ -559,22 +559,30 @@ namespace Hacs.Sim.Physics
                 fighter.JoltLost = new double[] { 0, 0, 0 };
             }
             fighter.Mount = null;
+            fighter.JsSet("mount");
             fighter.Seated = null;
+            fighter.JsSet("seated");
             fighter.Carrier = null;
+            fighter.JsSet("carrier");
             fighter.Lift = 0;
             horse.Rider = null;
+            horse.JsSet("rider");
             horse.BoltUntil = world.Time + cfg.Mount.Horse.BoltSeconds;
             fighter.Root = new[] { fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2] };
             fighter.RootVelocity = new double[] { 0, 0 };
             fighter.Ride = null;
+            fighter.JsSet("ride");
             if (thrown && fighter.State == "up")
             {
                 fighter.State = "down";
                 fighter.Knock = new double[] { 0, 0, 0 };
                 Arms.ShakenLoose(world, fighter);
                 fighter.Punch = null;
+                fighter.JsSet("punch");
                 fighter.Rush = null;
+                fighter.JsSet("rush");
                 fighter.Clinch = null;
+                fighter.JsSet("clinch");
                 fighter.DownTimer = cfg.Balance.FallSeconds;
             }
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "unhorsed", Fighter = fighter.Id, Horse = horse.Id, Effects = new List<string> { reason } });

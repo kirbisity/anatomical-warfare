@@ -95,8 +95,11 @@ namespace Hacs.Sim.Physics
             Set(fighter, "brokenOpen");
             fighter.BrokenOpen = seconds;
             fighter.Punch = null;
+            fighter.JsSet("punch");
             fighter.Rush = null;
+            fighter.JsSet("rush");
             fighter.Defence = null;
+            fighter.JsSet("defence");
             fighter.GuardHeld = false;
             // (Not a stagger's length: his arms keep their strength, his blade held off as it was knocked.)
             // (event.big: SimEvent has no field for it (needs/c7-3b.md); the write throws until the census types it, D19.)

@@ -151,7 +151,9 @@ namespace Hacs.Sim.AI
             fighter.Yielded = new Yielded { Time = world.Time, To = captor.Id };
             fighter.JsSet("yielded");
             fighter.Punch = null;
+            fighter.JsSet("punch");
             fighter.Clinch = null;
+            fighter.JsSet("clinch");
             if (Held(fighter)) Arms.DropWeapon(world, fighter, "dropped");
             if (fighter.Shield != null) Arms.DropShield(world, fighter, "dropped");
             GiveUpGuard(fighter);
@@ -310,7 +312,9 @@ namespace Hacs.Sim.AI
                     fighter.Panics = (fighter.Panics ?? 0) + 1;
                     fighter.CalmFor = 0;
                     fighter.Punch = null;
+                    fighter.JsSet("punch");
                     fighter.Clinch = null;
+                    fighter.JsSet("clinch");
                     // Whatever is in his hands goes: he runs. Most throw the shield too (AI.rout flight).
                     if (Held(fighter)) Arms.DropWeapon(world, fighter, "dropped");
                     if (fighter.Shield != null && world.Rng.Next() < d.Ai.Ai.Rout.Flight.ShieldDrop) Arms.DropShield(world, fighter, "dropped");

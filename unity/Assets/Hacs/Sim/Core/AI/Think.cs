@@ -122,6 +122,7 @@ namespace Hacs.Sim.AI
                 {
                     fighter.GuardHeld = false;
                     fighter.Defence = null;
+                    fighter.JsSet("defence");
                     continue;
                 }
                 bool seen = AiFns.PerceivedBy(d, view, fighter) && (inFull == null || inFull.Contains(fighter.Id));

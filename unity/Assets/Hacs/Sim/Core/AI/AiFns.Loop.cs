@@ -105,6 +105,7 @@ namespace Hacs.Sim.AI
         {
             // (A pace the player chose for a walk is the player's: a man the AI steers goes by his own `move`.)
             fighter.WalkSpeed = null;
+            fighter.JsSet("walkSpeed");
             Decide(d, world, fighter, dt);
             RoundFallen(world, fighter);
             // Come back from a rout and not yet over it: he goes in at a hesitant walk, never a run.

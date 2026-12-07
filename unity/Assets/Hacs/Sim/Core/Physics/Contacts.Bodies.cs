@@ -65,6 +65,7 @@ namespace Hacs.Sim.Physics
         {
             if (animal.Rush == null || !RunsUnder(world, animal) || animal.Clinch != null || animal.State != "up" || !Hostile(animal, man)) return;
             animal.Rush = null;
+            animal.JsSet("rush");
             Perform(world, animal, "clinch");
         }
 

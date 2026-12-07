@@ -128,6 +128,11 @@ namespace Hacs.Sim.Engine
     // A4f (engine-review RULING-6 R6.3): one class for every stance, each holding some of its keys (Engine/Stance.cs).
     public sealed partial class Stance : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
 
+    // A5a-null: a doctrine pod's state (fighter.pod: doctrine.js:437 `{ phase, since, target: null }`, then betaFallsBack's
+    // `state.contactSince = ... : null` and `state.backUntil = ...`, doctrine.js:874, :879-880), whose keys come and hold null by the fight's
+    // history: a C# null on a key the row lacks wrote no key where the source has `contactSince: null`.
+    public sealed partial class Pod : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
+
     // A5a: MOVES' entries and the objects in them (MoveSpec, MovePlace, MoveMass, MoveFits, MoveCouched: Hacs.Sim's, so declared IJsKeyLogged
     // where gen-moves.mjs generates them, MovesTypes.g.cs OWN_KEYS, not here): each holds some of its class's keys (MOVES.lunge 19 of 66), and a
     // world holds them by reference (punch.spec), so a record writes them with their own keys; the reader logs the data's.

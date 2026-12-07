@@ -362,6 +362,7 @@ namespace Hacs.Sim.Physics
             }
             // (Its brain where the head is now: harmHorse.)
             horse.Brain = shape.Brain != null ? new Brain { At = HorsePoint(horse, Scale(shape.Brain.At, W)), Radius = (shape.Brain.Radius ?? double.NaN) * W } : null;
+            horse.JsSet("brain");
             bool flying = AirPhase(horse) == "flight";
             for (int i = 0; i < shape.Legs.Length; i++)
             {

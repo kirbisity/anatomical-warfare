@@ -130,14 +130,14 @@ namespace Hacs.Sim.AI
             if (standing.Count > 0 && worth.Count == 0)
             {
                 fighter.Focus = null;
-                fighter.JsSet("focus");
+                fighter.JsSetUndefined("focus"); // ai.js:1956, :1961, :1982 `fighter.focus = undefined`
                 return null;
             }
             standing = worth;   // (`standing.splice(0, standing.length, ...worth)`)
             if (standing.Count == 0)
             {
                 fighter.Focus = null;
-                fighter.JsSet("focus");
+                fighter.JsSetUndefined("focus"); // ai.js:1956, :1961, :1982 `fighter.focus = undefined`
                 Fighter nearest = !MayTargetAbsent(fighter) ? null : RiderReach.NearestOpponent(world, fighter);
                 return nearest?.Hidden == true || (nearest != null && PastFighting(nearest)) ? null : nearest;
             }
@@ -158,7 +158,7 @@ namespace Hacs.Sim.AI
             if (facing.Count == 0 && leftToOthers)
             {
                 fighter.Focus = null;
-                fighter.JsSet("focus");
+                fighter.JsSetUndefined("focus"); // ai.js:1956, :1961, :1982 `fighter.focus = undefined`
                 return null;
             }
             List<Fighter> pool = facing.Count > 0 ? facing : standing;

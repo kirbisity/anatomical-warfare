@@ -95,6 +95,7 @@ namespace Hacs.Sim.AI
                     fighter.InFront = Holding(fighter) && (middle != null ? RingOf(formation, fighter.Slot) >= middle.Ring - spec.FrontDepth : fighter.Slot.Ahead >= front - spec.FrontDepth);
                     // In the testudo: the front rank's shields a wall, the rest a roof. (Else his own: held up at a wall's ladder.)
                     fighter.ShieldPose = formation.Testudo == true && fighter.Shield != null ? (fighter.InFront == true ? "wall" : "roof") : fighter.LadderQueue?.Cover ?? null;
+                    fighter.JsSet("shieldPose");
                 }
                 formation.Review -= dt;
                 if (formation.Review > 0) continue;
@@ -133,6 +134,7 @@ namespace Hacs.Sim.AI
             if (held.Count == 0)
             {
                 world.Wings = null;
+                world.JsSet("wings");
                 return;
             }
             // The foot lines' fronts, along x (red stands at -x): how far apart their first men are.

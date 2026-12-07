@@ -305,8 +305,11 @@ namespace Hacs.Sim.Physics
         {
             fighter.Pain = new Pain { T = 0, Key = key };
             fighter.Punch = null;
+            fighter.JsSet("punch");
             fighter.Defence = null;
+            fighter.JsSet("defence");
             fighter.Rush = null;
+            fighter.JsSet("rush");
             fighter.Running = false;
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "pain", Fighter = fighter.Id, Effects = new List<string> { "goes to his knees with the pain" } });
         }
