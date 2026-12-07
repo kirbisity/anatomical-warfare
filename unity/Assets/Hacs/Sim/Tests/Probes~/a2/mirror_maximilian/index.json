@@ -1,0 +1,28 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-a2.mjs: mirror:maximilian",
+ "tables": {
+  "calls": [
+   {
+    "name": "withinSwing",
+    "sig": "in",
+    "step": 10,
+    "before": "5fcda14e856e3c1303be4076fec7437967f630bd082795f1d7bfcfc77bdea299",
+    "args": [
+     [
+      "0.9972684497747555 3fefe99f8623afaa",
+      "0.04560181409902114 3fa7591ef8631b48",
+      "0.05810433404432181 3fadbfd9ecf3d351"
+     ],
+     "0.3 3fd3333333333333"
+    ],
+    "result": [
+     "0.9972684497747555 3fefe99f8623afaa",
+     "0.04560181409902114 3fa7591ef8631b48",
+     "0.05810433404432181 3fadbfd9ecf3d351"
+    ],
+    "after": "5fcda14e856e3c1303be4076fec7437967f630bd082795f1d7bfcfc77bdea299"
+   }
+  ]
+ }
+}

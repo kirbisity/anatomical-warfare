@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using Hacs.Game;
+using Hacs.Game.Frames;
 using Hacs.Sim.Engine;
 using NUnit.Framework;
 
@@ -18,6 +18,9 @@ namespace Hacs.Sim.Tests.Frames
         {
             (typeof(SimEvent), "world.events[]", "kind", new[] { "big", "trunk" }, "Game/Frames/HrplEvents.cs EventCensusGap.Big, .Trunk"),
             (typeof(Horse), "world.horses[]", "breed", new[] { "caparison" }, "Game/Frames/HrplRecords.cs MountCensusGap.Caparison"),
+            // (part 2: the face's, EXPR's: command.js orderOver and faceexpr.js orderGiven read the side's and the arms' orders, chargeShare his arm)
+            (typeof(World), "world", "time", new[] { "commands", "groupCommands" }, "Game/Frames/HrplFace.cs FaceCensusGap.OrderOverKind, .OrderGiven"),
+            (typeof(Fighter), "world.fighters[]", "id", new[] { "commandArm" }, "Game/Frames/HrplFace.cs FaceCensusGap.CommandArm"),
         };
 
         private static HashSet<string> KeysOf(Type type)
@@ -50,6 +53,10 @@ namespace Hacs.Sim.Tests.Frames
             Assert.That(EventCensusGap.Trunk(e), Is.False);
             // dressrecord.mjs dressEventText on an event without `trunk`: 'joint:side'.
             Assert.That(HrplEvents.DressText(e), Is.EqualTo("elbow:l"));
+            // command.js orderOver of a world without orders: null; faceexpr.js orderGiven: null; fighter.commandArm: undefined.
+            Assert.That(FaceCensusGap.OrderOverKind(null, "red", "foot"), Is.Null);
+            Assert.That(FaceCensusGap.OrderGiven(null, null, out _, out _), Is.False);
+            Assert.That(FaceCensusGap.CommandArm(null), Is.Null);
         }
     }
 }
