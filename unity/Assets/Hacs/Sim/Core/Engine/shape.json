@@ -2330,6 +2330,7 @@
    "Turn": 1,
    "Turret": 1,
    "UnderArmourSpec": 1,
+   "VerdictLog": 1,
    "View": 1,
    "Volley": 1,
    "Wading": 1,
@@ -2350,7 +2351,6 @@
    "World": 2,
    "WorldFearMap": 1,
    "WorldPress": 1,
-   "WorldVerdictLog": 1,
    "WornStandard": 1,
    "Yielded": 1,
    "bool": 102,
@@ -8526,8 +8526,8 @@
     {
      "key": "verdictLog",
      "name": "VerdictLog",
-     "type": "WorldVerdictLog",
-     "seen": "object:WorldVerdictLog|absent"
+     "type": "VerdictLog",
+     "seen": "object:VerdictLog|absent"
     },
     {
      "key": "commands",
@@ -9230,7 +9230,7 @@
    ]
   },
   {
-   "name": "WorldVerdictLog",
+   "name": "VerdictLog",
    "path": "world.verdictLog",
    "labels": [
     "world.verdictLog"

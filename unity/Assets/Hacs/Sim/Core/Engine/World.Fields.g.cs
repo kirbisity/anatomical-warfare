@@ -89,7 +89,7 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public OrderedMap<string, double?> Commanders;
         [Js(Optional = true)] public double? ContactLook;
         [Js(Optional = true)] public OrderedMap<string, JsValue> CollapseSince;
-        [Js(Optional = true)] public WorldVerdictLog VerdictLog;
+        [Js(Optional = true)] public VerdictLog VerdictLog;
         [Js(Optional = true)] public OrderedMap<string, Command> Commands;
         [Js(Optional = true)] public OrderedMap<string, GroupCommand> GroupCommands;
         [Js(Optional = true)] public double? OrderCount;
@@ -287,7 +287,7 @@ namespace Hacs.Sim.Engine
 
     /// <summary>world.verdictLog: 4 keys.</summary>
     [JsKeys("set,cleared,reversed,lastLoser")]
-    public sealed partial class WorldVerdictLog
+    public sealed partial class VerdictLog
     {
         public double Set;
         public double Cleared;

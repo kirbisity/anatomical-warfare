@@ -9,7 +9,7 @@
 //    first two, AiFns.Generals.cs, not merged here); command.js canCommand and giveFinalCharge; finalcharge.js finalChargeMade and
 //    finalChargeTradition (finalcharge.js: tables only, FinalChargeTables.g.cs).
 //  - The world's keys: E4c's census (A6's battle:general fight runs judgeBattle each frame) typed collapseSince (a plain object of null or
-//    a number by corner: OrderedMap<string, JsValue>), verdictLog (WorldVerdictLog), contactLook and contactAt (double?), and chaseQuietSince
+//    a number by corner: OrderedMap<string, JsValue>), verdictLog (VerdictLog), contactLook and contactAt (double?), and chaseQuietSince
 //    (gen-shape's ADDED: no census fight reaches a verdict's chase), so this file reads and writes those fields, each write a key log entry
 //    (a JS object takes a new key last). Three keys the census still lacks stay stand-ins: verdict and verdictPending (no side collapses
 //    in the census's 30 s) and finalChargeAuto (tools/battlesim.js --noauto only): as C7.4b's WoundsPending does for such keys, a read is
@@ -230,11 +230,11 @@ namespace Hacs.Game
         }
 
         /// <summary>battleend.js:203 logOf: world.verdictLog, made on first use.</summary>
-        private static WorldVerdictLog LogOf(World world)
+        private static VerdictLog LogOf(World world)
         {
-            WorldVerdictLog log = VerdictLogOf(world);
+            VerdictLog log = VerdictLogOf(world);
             if (log != null) return log;
-            log = new WorldVerdictLog { Set = 0, Cleared = 0, Reversed = 0, LastLoser = JsValue.Null };
+            log = new VerdictLog { Set = 0, Cleared = 0, Reversed = 0, LastLoser = JsValue.Null };
             SetVerdictLog(world, log);
             return log;
         }
@@ -276,7 +276,7 @@ namespace Hacs.Game
                 JsValue had = since.TryGetValue(corner, out JsValue was) ? was : JsValue.Undefined;
                 since[corner] = down ? (had.IsNullish ? JsValue.Of(world.Time) : had) : JsValue.Null;
             }
-            WorldVerdictLog log = LogOf(world);
+            VerdictLog log = LogOf(world);
             // :228-236 a defeat standing: still beaten (the loosened lines), or the momentum still against it; else rallied, and cleared.
             BattleDefeat pending = PendingOf(world);
             if (pending != null)
@@ -433,7 +433,7 @@ namespace Hacs.Game
         // keeps a key written null, as `world.chaseQuietSince = null` does: present, holding null).
 
         private static OrderedMap<string, JsValue> CollapseSinceOf(World world) => world.CollapseSince;   // world.collapseSince
-        private static WorldVerdictLog VerdictLogOf(World world) => world.VerdictLog;                     // world.verdictLog
+        private static VerdictLog VerdictLogOf(World world) => world.VerdictLog;                     // world.verdictLog
         private static double? ContactAtOf(World world) => world.ContactAt;                               // world.contactAt
         private static double? ContactLookOf(World world) => world.ContactLook;                           // world.contactLook
         private static double? ChaseQuietSinceOf(World world) => world.ChaseQuietSince;                   // world.chaseQuietSince
@@ -444,7 +444,7 @@ namespace Hacs.Game
             world.JsSet("collapseSince");
         }
 
-        private static void SetVerdictLog(World world, WorldVerdictLog log)
+        private static void SetVerdictLog(World world, VerdictLog log)
         {
             world.VerdictLog = log;
             world.JsSet("verdictLog");
