@@ -137,6 +137,42 @@ namespace Hacs.Sim.Tests
                     AiFns.KeepSides(D, world);
                     return null;
                 case "springAmbush": AiFns.SpringAmbush(D, world); return null;
+                // C8b6: the rest of the preamble, each with ai-think.mjs's state variant first (`{ shockCursor: 0 }`, `{ braceLooked: 'none' }`
+                // deleted, `{ review: 'due' }` on every formation, `{ openingHoldUntil: 'none' }` deleted).
+                case "keepShock":
+                    if (a.Count > 1 && a[1].Has("shockCursor"))
+                    {
+                        world.ShockCursor = 0;
+                        world.JsSet("shockCursor");
+                    }
+                    AiFns.KeepShock(D, world, SimFiles.Double(a[0]));
+                    return null;
+                case "keepBraces":
+                    if (a.Count > 1 && a[1].Has("braceLooked"))
+                    {
+                        world.BraceLooked = null;
+                        world.JsDelete("braceLooked");
+                    }
+                    AiFns.KeepBraces(D, world, Ids(a[0]["players"]));
+                    return null;
+                case "moveFormations":
+                    if (a.Count > 1 && a[1].Has("review") && world.Formations != null)
+                        foreach (var pair in world.Formations) pair.Value.Review = 0;   // js-for-of
+                    FormationFns.MoveFormations(D, world, SimFiles.Double(a[0]), f => AiFns.HurtShare(D, world.Tables, f));
+                    return null;
+                case "moveWings": FormationFns.MoveWings(D, world, SimFiles.Double(a[0])); return null;
+                case "keepOrders":
+                    if (a.Count > 1 && a[1].Has("openingHoldUntil"))
+                    {
+                        world.OpeningHoldUntil = null;
+                        world.JsDelete("openingHoldUntil");
+                    }
+                    CommandFns.KeepOrders(D, world, SimFiles.Double(a[0]));
+                    return null;
+                case "keepDoctrine": DoctrineFns.KeepDoctrine(D, world); return null;
+                case "takeUpStandard": return AiFns.TakeUpStandard(D, world, Man(world, a[0]));
+                case "roundFallen": AiFns.RoundFallen(world, Man(world, a[0])); return null;
+                case "keepPlace": AiFns.KeepPlace(D, world, Man(world, a[0])); return null;
                 default: throw new InvalidOperationException("ai-think: no writer " + fn);
             }
         }
@@ -209,6 +245,16 @@ namespace Hacs.Sim.Tests
                 case "successorOf": return AiFns.SuccessorOf(D, world, a[0].Text(), Doubles(a[1]), a[2].IsNull ? null : Ids(a[2]["passed"]));
                 case "generalOf": return AiFns.GeneralOf(world, a[0].Text());
                 case "swingFouled": return AiFns.SwingFouled(world, Man(world, a[0]), world.Tables.Moves.All[a[1]["move"].Text()], Man(world, a[2]));
+                // C8b6's readers (standingOf outside a think: no headcount, it counts).
+                case "guardingAgainst": return AiFns.GuardingAgainst(world, Man(world, a[0]));
+                case "generalFear": return AiFns.GeneralFear(D, world, Man(world, a[0]));
+                case "generalCharging": return AiFns.GeneralCharging(world, Man(world, a[0]));
+                case "keepByGeneral": return AiFns.KeepByGeneral(D, world, Man(world, a[0]));
+                case "rageTarget": return AiFns.RageTarget(D, world, Man(world, a[0]));
+                case "shockFear": return AiFns.ShockFear(D, world, Man(world, a[0]));
+                case "knowsNoFear": return AiFns.KnowsNoFear(D, world, Man(world, a[0]));
+                case "relentless": return AiFns.Relentless(D, world.Tables, Man(world, a[0]));
+                case "standingOf": return AiFns.StandingOf(world, a[0].Text(), null);
                 default: throw new InvalidOperationException("ai-think: no call " + fn);
             }
         }
@@ -251,8 +297,8 @@ namespace Hacs.Sim.Tests
             {
                 error = thrown;
             }
-            Assert.That(error, Is.Not.Null, "the think ran whole: it waits on keepShock");
-            Assert.That(error.Message, Does.StartWith("not ported: ai.js:993 keepShock"));
+            Assert.That(error, Is.Not.Null, "the think ran whole: it waits in the first man's decide, at its first statement's callee (ai.js:5273 keepGuard, C8e)");
+            Assert.That(error.Message, Does.StartWith("not ported: ai.js:5273 keepGuard (C8e)"));
             Assert.That(liveInside, Is.SameAs(grids.Think), "inside the think, the live crowd grid is the 'think' grid");
             Assert.That(gridWorldInside, Is.SameAs(world), "inside the think, the 'think' grid is filled for this world");
             Assert.That(fieldSeenInside, Is.SameAs(world), "inside the think, fieldSeen is this world");
@@ -358,8 +404,10 @@ namespace Hacs.Sim.Tests
         /// <summary>
         /// The writers on the seven sites, after the reads (ai-think.mjs `calls`): C8b part 3's teamSpacing and wayRound (crowdNear's list left
         /// in the live grid's `found`), then C8b part 4's: each side's doctrine (the world.sideDoctrines memo), keepCommanders (no Battle Mode:
-        /// nothing), keepGenerals with nobody played and then with the first chosen man played. Each call's result, and the whole probe record
-        /// after it by sha256, are the JS's.
+        /// nothing), keepGenerals with nobody played and then with the first chosen man played; C8b parts 5 and 6's preamble (keepLeaders to
+        /// keepDoctrine, then on the states that reach their work) and each chosen man's takeUpStandard, roundFallen and keepPlace. Each call's
+        /// result, and the whole probe record after it by sha256, are the JS's; a row that stops at another lane's placeholder is Inconclusive
+        /// only where WritersInconclusive lists it (BRIEF-THINK-COMMON rule 4), and then it must be its site's last call.
         /// </summary>
         [Test]
         public void WritersOnSevenRealFights()
@@ -367,6 +415,8 @@ namespace Hacs.Sim.Tests
             DataNode sites = Golden["sites"];
             int calls = 0;
             var perFunction = new OrderedMap<string, int>();
+            var inconclusive = new List<string>();
+            var unlisted = new List<string>();
             for (int s = 0; s < sites.Count; s++)
             {
                 DataNode golden = sites[s];
@@ -382,32 +432,72 @@ namespace Hacs.Sim.Tests
                     string where = fight + " call " + i + " " + fn;
                     perFunction[fn] = (perFunction.TryGetValue(fn, out int had) ? had : 0) + 1;
                     Assert.That(row.Has("threw"), Is.False, where + ": the JS threw " + (row.Has("threw") ? row["threw"].Text() : "") + ", and no exact C# exception is named for it");
-                    Same(Write(world, fn, row["a"]), row["r"], where);
+                    string listed = InconclusiveAt(where);
+                    object result;
+                    try
+                    {
+                        result = Write(world, fn, row["a"]);
+                    }
+                    catch (NotPortedException stop)
+                    {
+                        Assert.That(i, Is.EqualTo(rows.Count - 1), where + ": stopped at a placeholder (" + stop.Message + ") before its site's last call (the C# world after it is not the JS's)");
+                        if (listed == null) unlisted.Add("\"" + where + "\", \"" + stop.Message + "\"");
+                        else Assert.That(stop.Message, Does.StartWith(listed), where + ": Inconclusive, but at another placeholder than the one listed");
+                        inconclusive.Add(where);
+                        calls++;
+                        continue;
+                    }
+                    Assert.That(listed, Is.Null, where + ": ran whole, but WritersInconclusive lists it (" + listed + "): take it off the list");
+                    Same(result, row["r"], where);
                     Assert.That(Sha256(codec.SaveProbe(world, from).ToJson()), Is.EqualTo(row["sha"].Text()), where + ": the world after it is not the JS's");
                     calls++;
                 }
             }
             var counts = new List<string>();
             foreach (var pair in perFunction) counts.Add(pair.Key + " " + pair.Value);   // js-for-of
-            TestContext.WriteLine("ai-think writers: " + calls + " calls: " + string.Join(", ", counts));
+            TestContext.WriteLine("ai-think writers: " + calls + " calls: " + string.Join(", ", counts) + "; Inconclusive " + inconclusive.Count + ": " + string.Join(", ", inconclusive));
+            Assert.That(unlisted, Is.Empty, "rows stopped at a placeholder that WritersInconclusive does not list: " + string.Join("; ", unlisted));
             Assert.That(calls, Is.EqualTo(CallsExpected), "calls");
             Assert.That(counts, Is.EqualTo(CallsPerFunction), "calls per function, in the golden's order");
+            Assert.That(inconclusive.Count, Is.EqualTo(WritersInconclusive.Length / 2), "every row WritersInconclusive lists is reached");
+        }
+
+        /// <summary>
+        /// The writer rows that stop at another lane's placeholder (BRIEF-THINK-COMMON rule 4), as pairs: "&lt;fight&gt; call &lt;n&gt; &lt;fn&gt;"
+        /// and the start of the placeholder's message. keepBraces with no look yet (ai-think.mjs: each site's last call) reaches ai.js:1882 foeOf
+        /// (C8e) wherever a horse of the other side comes on at a pace with men before it. A row that stops and is not here fails; a row here
+        /// that runs whole fails until it is taken off.
+        /// </summary>
+        private static readonly string[] WritersInconclusive =
+        {
+            // Sarhu's 60 at step 600: a rider at a pace with men on foot before him. (The riders' record runs whole and exact: no man on foot
+            // there passes the checks before foeOf.)
+            "battle-sarhu60 call 138 keepBraces", "not ported: ai.js:1882 foeOf (C8e)",
+        };
+
+        private static string InconclusiveAt(string where)
+        {
+            for (int i = 0; i + 1 < WritersInconclusive.Length; i += 2) if (WritersInconclusive[i] == where) return WritersInconclusive[i + 1];
+            return null;
         }
 
         // (Counted from the golden by scratchpad c8b5/count-golden.mjs: reads, the f64 doubles in their results, and the writers' calls.)
-        private const int CallsExpected = 427;
+        private const int CallsExpected = 605;
         private static readonly string[] CallsPerFunction =
         {
             "teamSpacing 156", "wayRound 208", "sideDoctrine 14", "keepCommanders 7", "keepGenerals 14", "keepLeaders 7", "keepSides 14", "springAmbush 7",
+            "keepShock 14", "keepBraces 14", "moveFormations 14", "moveWings 7", "keepOrders 14", "keepDoctrine 7", "takeUpStandard 52", "roundFallen 52",
+            "keepPlace 4",
         };
 
-        private const int ReadsExpected = 1755;
-        private const int DoublesExpected = 805;
+        private const int ReadsExpected = 2223;
+        private const int DoublesExpected = 961;
         private static readonly string[] ReadsPerFunction =
         {
             "perceptionOf 66", "perceivedBy 564", "pursuedByOthers 156", "brokenArms 52", "battleField 52", "outOfLine 52", "inSight 52", "heldByMyBrush 52",
             "uphillStrafe 52", "lineBlocked 104", "waitingTurn 52", "swingFouled 69", "strengthOf 52", "stillFighting 52", "strengthNow 52",
-            "fallenFromCommand 52", "isCommander 52", "doctrineOfInputs 52", "successorOf 104", "generalOf 14", "horseFailing 2",
+            "fallenFromCommand 52", "isCommander 52", "doctrineOfInputs 52", "successorOf 104", "generalOf 14", "guardingAgainst 52", "generalFear 52",
+            "generalCharging 52", "keepByGeneral 52", "rageTarget 52", "shockFear 52", "knowsNoFear 52", "relentless 52", "standingOf 52", "horseFailing 2",
         };
     }
 }

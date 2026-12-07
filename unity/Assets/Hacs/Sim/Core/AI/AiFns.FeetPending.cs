@@ -9,17 +9,7 @@ namespace Hacs.Sim.AI
 {
     public static partial class AiFns
     {
-        // ---- C8b6's (the preamble) -----------------------------------------------------------------------------------------------------------
-
-        /// <summary>ai.js:3942 relentless (C8b6): `Boolean(fighter.body.inputs?.relentless)`, the key read as absent (D19, A6b): false.</summary>
-        private static bool Relentless(Fighter fighter) => false;
-
-        /// <summary>ai.js:3950 knowsNoFear (C8b6).</summary>
-        private static bool KnowsNoFear(World world, Fighter fighter) => throw new NotPortedException("ai.js:3950 knowsNoFear (C8b6)");
-
-        /// <summary>ai.js:1500 drawAfterVolley (C8b6).</summary>
-        private static bool DrawAfterVolley(AiData d, World world, Fighter fighter, Formation formation, double distance) =>
-            throw new NotPortedException("ai.js:1500 drawAfterVolley (C8b6)");
+        // (C8b6's relentless, knowsNoFear and drawAfterVolley: ported, AiFns.Shock.cs and AiFns.Standard.cs; merged by C8b6 part 2.)
 
         // ---- C8c's (the mind) ----------------------------------------------------------------------------------------------------------------
 

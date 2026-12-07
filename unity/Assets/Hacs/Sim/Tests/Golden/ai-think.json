@@ -1545,6 +1545,322 @@
             "r": null
           },
           {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "2 4000000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "2 4000000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 2
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 2
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 2
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 2
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 2
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 2
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 2
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 2
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "1 3ff0000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 3
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 3
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 3
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 3
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 3
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 3
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 3
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 3
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "1 3ff0000000000000"
+          },
+          {
             "fn": "perceptionOf",
             "a": [
               {
@@ -2150,6 +2466,208 @@
               "u": 0
             },
             "sha": "7ff5abb26e0dfa7bb4b26ee495df092afc009ce07d70b7e2b53eb2ffd955fcd2"
+          },
+          {
+            "fn": "keepShock",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "7ff5abb26e0dfa7bb4b26ee495df092afc009ce07d70b7e2b53eb2ffd955fcd2"
+          },
+          {
+            "fn": "keepBraces",
+            "a": [
+              {
+                "players": []
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "7ff5abb26e0dfa7bb4b26ee495df092afc009ce07d70b7e2b53eb2ffd955fcd2"
+          },
+          {
+            "fn": "moveFormations",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "7ff5abb26e0dfa7bb4b26ee495df092afc009ce07d70b7e2b53eb2ffd955fcd2"
+          },
+          {
+            "fn": "moveWings",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "7ff5abb26e0dfa7bb4b26ee495df092afc009ce07d70b7e2b53eb2ffd955fcd2"
+          },
+          {
+            "fn": "keepOrders",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "7ff5abb26e0dfa7bb4b26ee495df092afc009ce07d70b7e2b53eb2ffd955fcd2"
+          },
+          {
+            "fn": "keepDoctrine",
+            "a": [],
+            "r": {
+              "u": 0
+            },
+            "sha": "7ff5abb26e0dfa7bb4b26ee495df092afc009ce07d70b7e2b53eb2ffd955fcd2"
+          },
+          {
+            "fn": "keepShock",
+            "a": [
+              "0.016666666666666666 3f91111111111111",
+              {
+                "shockCursor": 0
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "7ff5abb26e0dfa7bb4b26ee495df092afc009ce07d70b7e2b53eb2ffd955fcd2"
+          },
+          {
+            "fn": "moveFormations",
+            "a": [
+              "0.016666666666666666 3f91111111111111",
+              {
+                "review": "due"
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "7ff5abb26e0dfa7bb4b26ee495df092afc009ce07d70b7e2b53eb2ffd955fcd2"
+          },
+          {
+            "fn": "keepOrders",
+            "a": [
+              "0.016666666666666666 3f91111111111111",
+              {
+                "openingHoldUntil": "none"
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "4e6ef1f36048fa57cfc5a898eb0d3fb90205f69fbc311c3143920fc59e5f52a3"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false,
+            "sha": "4e6ef1f36048fa57cfc5a898eb0d3fb90205f69fbc311c3143920fc59e5f52a3"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "4e6ef1f36048fa57cfc5a898eb0d3fb90205f69fbc311c3143920fc59e5f52a3"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": false,
+            "sha": "4e6ef1f36048fa57cfc5a898eb0d3fb90205f69fbc311c3143920fc59e5f52a3"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "4e6ef1f36048fa57cfc5a898eb0d3fb90205f69fbc311c3143920fc59e5f52a3"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 2
+              }
+            ],
+            "r": false,
+            "sha": "4e6ef1f36048fa57cfc5a898eb0d3fb90205f69fbc311c3143920fc59e5f52a3"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 2
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "4e6ef1f36048fa57cfc5a898eb0d3fb90205f69fbc311c3143920fc59e5f52a3"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 3
+              }
+            ],
+            "r": false,
+            "sha": "4e6ef1f36048fa57cfc5a898eb0d3fb90205f69fbc311c3143920fc59e5f52a3"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 3
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "4e6ef1f36048fa57cfc5a898eb0d3fb90205f69fbc311c3143920fc59e5f52a3"
+          },
+          {
+            "fn": "keepBraces",
+            "a": [
+              {
+                "players": []
+              },
+              {
+                "braceLooked": "none"
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "4e6ef1f36048fa57cfc5a898eb0d3fb90205f69fbc311c3143920fc59e5f52a3"
           }
         ]
       },
@@ -7752,6 +8270,954 @@
             }
           },
           {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "30 403e000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "30 403e000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": "-0.06 bfaeb851eb851eb8"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "30 403e000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "30 403e000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": "-0.06 bfaeb851eb851eb8"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "30 403e000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": "-0.06 bfaeb851eb851eb8"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": true
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "30 403e000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": true
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "30 403e000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": true
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "30 403e000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": "-0.06 bfaeb851eb851eb8"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "30 403e000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": true
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "30 403e000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 50
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 50
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 50
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 50
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 50
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 50
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 50
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 50
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "30 403e000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 55
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 55
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 55
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 55
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 55
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 55
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 55
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 55
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "30 403e000000000000"
+          },
+          {
             "fn": "perceptionOf",
             "a": [
               {
@@ -10157,6 +11623,384 @@
               "u": 0
             },
             "sha": "f30d1794d11a725495bc88854bbc4e7b6a8fee078cd3fc2f67222e80b2e864be"
+          },
+          {
+            "fn": "keepShock",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "f30d1794d11a725495bc88854bbc4e7b6a8fee078cd3fc2f67222e80b2e864be"
+          },
+          {
+            "fn": "keepBraces",
+            "a": [
+              {
+                "players": []
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "f30d1794d11a725495bc88854bbc4e7b6a8fee078cd3fc2f67222e80b2e864be"
+          },
+          {
+            "fn": "moveFormations",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "f30d1794d11a725495bc88854bbc4e7b6a8fee078cd3fc2f67222e80b2e864be"
+          },
+          {
+            "fn": "moveWings",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "f30d1794d11a725495bc88854bbc4e7b6a8fee078cd3fc2f67222e80b2e864be"
+          },
+          {
+            "fn": "keepOrders",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "f30d1794d11a725495bc88854bbc4e7b6a8fee078cd3fc2f67222e80b2e864be"
+          },
+          {
+            "fn": "keepDoctrine",
+            "a": [],
+            "r": {
+              "u": 0
+            },
+            "sha": "f30d1794d11a725495bc88854bbc4e7b6a8fee078cd3fc2f67222e80b2e864be"
+          },
+          {
+            "fn": "keepShock",
+            "a": [
+              "0.016666666666666666 3f91111111111111",
+              {
+                "shockCursor": 0
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "e780831d0279de8ad4c9c0d92d804b2d61df2940741bf5fba1101963338d7fbf"
+          },
+          {
+            "fn": "moveFormations",
+            "a": [
+              "0.016666666666666666 3f91111111111111",
+              {
+                "review": "due"
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "e780831d0279de8ad4c9c0d92d804b2d61df2940741bf5fba1101963338d7fbf"
+          },
+          {
+            "fn": "keepOrders",
+            "a": [
+              "0.016666666666666666 3f91111111111111",
+              {
+                "openingHoldUntil": "none"
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false,
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": false,
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": false,
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": false,
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": false,
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": false,
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": false,
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": false,
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": false,
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": false,
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 50
+              }
+            ],
+            "r": false,
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 50
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 55
+              }
+            ],
+            "r": false,
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 55
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "784dae181f0147b438466ef631df1674d7795a4fa3bf12a61950fe2269ad02eb"
+          },
+          {
+            "fn": "keepBraces",
+            "a": [
+              {
+                "players": []
+              },
+              {
+                "braceLooked": "none"
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "3e384fac9cd2a63e02798d407b8facb8b49aebc12c8a5d474720130d46b29ac7"
           }
         ]
       },
@@ -15736,6 +17580,958 @@
             }
           },
           {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "23 4037000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": {
+              "f": 36
+            }
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": "-0.06 bfaeb851eb851eb8"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": true
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "23 4037000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "23 4037000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": "-0.06 bfaeb851eb851eb8"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "23 4037000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "23 4037000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "23 4037000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": {
+              "f": 2
+            }
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": "-0.06 bfaeb851eb851eb8"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "28 403c000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": "-0.06 bfaeb851eb851eb8"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "28 403c000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": true
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "28 403c000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": "-0.06 bfaeb851eb851eb8"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "28 403c000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 50
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 50
+              }
+            ],
+            "r": "-0.06 bfaeb851eb851eb8"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 50
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 50
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 50
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 50
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 50
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 50
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "28 403c000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 55
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 55
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 55
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 55
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 55
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 55
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 55
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 55
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "28 403c000000000000"
+          },
+          {
             "fn": "perceptionOf",
             "a": [
               {
@@ -18143,6 +20939,384 @@
               "u": 0
             },
             "sha": "9a981b5a87a203fa44a5569fecb27927d47abbfb64283914e246f53d56a5c670"
+          },
+          {
+            "fn": "keepShock",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "1c8f070865decc06364c62e75a712e111307b26e5a1d0b170b9923adda147e43"
+          },
+          {
+            "fn": "keepBraces",
+            "a": [
+              {
+                "players": []
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "1c8f070865decc06364c62e75a712e111307b26e5a1d0b170b9923adda147e43"
+          },
+          {
+            "fn": "moveFormations",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "1c8f070865decc06364c62e75a712e111307b26e5a1d0b170b9923adda147e43"
+          },
+          {
+            "fn": "moveWings",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "1c8f070865decc06364c62e75a712e111307b26e5a1d0b170b9923adda147e43"
+          },
+          {
+            "fn": "keepOrders",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "1c8f070865decc06364c62e75a712e111307b26e5a1d0b170b9923adda147e43"
+          },
+          {
+            "fn": "keepDoctrine",
+            "a": [],
+            "r": {
+              "u": 0
+            },
+            "sha": "1c8f070865decc06364c62e75a712e111307b26e5a1d0b170b9923adda147e43"
+          },
+          {
+            "fn": "keepShock",
+            "a": [
+              "0.016666666666666666 3f91111111111111",
+              {
+                "shockCursor": 0
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "120c083d3511b103b21640d6e192cce4df16e7c042e63d96e7c44fb62cd1c984"
+          },
+          {
+            "fn": "moveFormations",
+            "a": [
+              "0.016666666666666666 3f91111111111111",
+              {
+                "review": "due"
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "120c083d3511b103b21640d6e192cce4df16e7c042e63d96e7c44fb62cd1c984"
+          },
+          {
+            "fn": "keepOrders",
+            "a": [
+              "0.016666666666666666 3f91111111111111",
+              {
+                "openingHoldUntil": "none"
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false,
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": false,
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": false,
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": false,
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": false,
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": false,
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": false,
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": false,
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": false,
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": false,
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 50
+              }
+            ],
+            "r": false,
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 50
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 55
+              }
+            ],
+            "r": false,
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 55
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
+          },
+          {
+            "fn": "keepBraces",
+            "a": [
+              {
+                "players": []
+              },
+              {
+                "braceLooked": "none"
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "ec93d1ea0ff363031197f32adee8af6930484469714835f526a81dea3404e732"
           }
         ]
       },
@@ -18777,6 +21951,164 @@
             "r": null
           },
           {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "1 3ff0000000000000"
+          },
+          {
             "fn": "perceptionOf",
             "a": [
               {
@@ -19073,6 +22405,164 @@
               "u": 0
             },
             "sha": "556e1651ceb2f9e61f12c6912066a1bbfeff895b39d619e801ce294dd092f6ee"
+          },
+          {
+            "fn": "keepShock",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "556e1651ceb2f9e61f12c6912066a1bbfeff895b39d619e801ce294dd092f6ee"
+          },
+          {
+            "fn": "keepBraces",
+            "a": [
+              {
+                "players": []
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "556e1651ceb2f9e61f12c6912066a1bbfeff895b39d619e801ce294dd092f6ee"
+          },
+          {
+            "fn": "moveFormations",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "556e1651ceb2f9e61f12c6912066a1bbfeff895b39d619e801ce294dd092f6ee"
+          },
+          {
+            "fn": "moveWings",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "556e1651ceb2f9e61f12c6912066a1bbfeff895b39d619e801ce294dd092f6ee"
+          },
+          {
+            "fn": "keepOrders",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "556e1651ceb2f9e61f12c6912066a1bbfeff895b39d619e801ce294dd092f6ee"
+          },
+          {
+            "fn": "keepDoctrine",
+            "a": [],
+            "r": {
+              "u": 0
+            },
+            "sha": "556e1651ceb2f9e61f12c6912066a1bbfeff895b39d619e801ce294dd092f6ee"
+          },
+          {
+            "fn": "keepShock",
+            "a": [
+              "0.016666666666666666 3f91111111111111",
+              {
+                "shockCursor": 0
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "556e1651ceb2f9e61f12c6912066a1bbfeff895b39d619e801ce294dd092f6ee"
+          },
+          {
+            "fn": "moveFormations",
+            "a": [
+              "0.016666666666666666 3f91111111111111",
+              {
+                "review": "due"
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "556e1651ceb2f9e61f12c6912066a1bbfeff895b39d619e801ce294dd092f6ee"
+          },
+          {
+            "fn": "keepOrders",
+            "a": [
+              "0.016666666666666666 3f91111111111111",
+              {
+                "openingHoldUntil": "none"
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "06ae695ed4a8bae3cf5bc2891f587c61dff47698f9ac693732aa189376a1eb6d"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false,
+            "sha": "06ae695ed4a8bae3cf5bc2891f587c61dff47698f9ac693732aa189376a1eb6d"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "06ae695ed4a8bae3cf5bc2891f587c61dff47698f9ac693732aa189376a1eb6d"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": false,
+            "sha": "06ae695ed4a8bae3cf5bc2891f587c61dff47698f9ac693732aa189376a1eb6d"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "06ae695ed4a8bae3cf5bc2891f587c61dff47698f9ac693732aa189376a1eb6d"
+          },
+          {
+            "fn": "keepBraces",
+            "a": [
+              {
+                "players": []
+              },
+              {
+                "braceLooked": "none"
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "06ae695ed4a8bae3cf5bc2891f587c61dff47698f9ac693732aa189376a1eb6d"
           }
         ]
       },
@@ -23458,6 +26948,796 @@
             "r": null
           },
           {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "4 4010000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": "0.006166256979595557 3f7941ca010eb945"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "4 4010000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 2
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 2
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 2
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 2
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 2
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 2
+              }
+            ],
+            "r": "0.006293485508926318 3f79c732a704de2f"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 2
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 2
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "4 4010000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 3
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 3
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 3
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 3
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 3
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 3
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 3
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 3
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "4 4010000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 4
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 4
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 4
+              }
+            ],
+            "r": true
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 4
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 4
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 4
+              }
+            ],
+            "r": "0.03269767220368145 3fa0bdbfd18a4fcd"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 4
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 4
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "6 4018000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": "0.02385181088462253 3f986c9beecca064"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "6 4018000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 6
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 6
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 6
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 6
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 6
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 6
+              }
+            ],
+            "r": "0.030154253231556225 3f9ee0c1addbfe0c"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 6
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 6
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "6 4018000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 7
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 7
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 7
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 7
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 7
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 7
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 7
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 7
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "6 4018000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 8
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 8
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 8
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 8
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 8
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 8
+              }
+            ],
+            "r": "0.02118787807556348 3f95b2466d9fedcc"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 8
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 8
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "6 4018000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 9
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 9
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 9
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 9
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 9
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 9
+              }
+            ],
+            "r": "0.0121480603463199 3f88e1150f2da04d"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 9
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 9
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "6 4018000000000000"
+          },
+          {
             "fn": "perceptionOf",
             "a": [
               {
@@ -25342,6 +29622,340 @@
               "u": 0
             },
             "sha": "7d3d8dfd7f1805845d862916a4be77e262466a3ab35e9dad92c3fd4f44fe58f4"
+          },
+          {
+            "fn": "keepShock",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "12021c18aec476067db364171050ca7f7c7aca4c2bc4de053b272f6d233f1605"
+          },
+          {
+            "fn": "keepBraces",
+            "a": [
+              {
+                "players": []
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "12021c18aec476067db364171050ca7f7c7aca4c2bc4de053b272f6d233f1605"
+          },
+          {
+            "fn": "moveFormations",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "12021c18aec476067db364171050ca7f7c7aca4c2bc4de053b272f6d233f1605"
+          },
+          {
+            "fn": "moveWings",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "12021c18aec476067db364171050ca7f7c7aca4c2bc4de053b272f6d233f1605"
+          },
+          {
+            "fn": "keepOrders",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "12021c18aec476067db364171050ca7f7c7aca4c2bc4de053b272f6d233f1605"
+          },
+          {
+            "fn": "keepDoctrine",
+            "a": [],
+            "r": {
+              "u": 0
+            },
+            "sha": "12021c18aec476067db364171050ca7f7c7aca4c2bc4de053b272f6d233f1605"
+          },
+          {
+            "fn": "keepShock",
+            "a": [
+              "0.016666666666666666 3f91111111111111",
+              {
+                "shockCursor": 0
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "89eebaeeb856369ceffdaa278906f429dd2599e467332d8b2a1ca1364a8136a4"
+          },
+          {
+            "fn": "moveFormations",
+            "a": [
+              "0.016666666666666666 3f91111111111111",
+              {
+                "review": "due"
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "89eebaeeb856369ceffdaa278906f429dd2599e467332d8b2a1ca1364a8136a4"
+          },
+          {
+            "fn": "keepOrders",
+            "a": [
+              "0.016666666666666666 3f91111111111111",
+              {
+                "openingHoldUntil": "none"
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "9e8bbf2150cb39ee27eaaee6949ef56c55612e51783779415a71d56afd4b4a8d"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false,
+            "sha": "9e8bbf2150cb39ee27eaaee6949ef56c55612e51783779415a71d56afd4b4a8d"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "9e8bbf2150cb39ee27eaaee6949ef56c55612e51783779415a71d56afd4b4a8d"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": false,
+            "sha": "9e8bbf2150cb39ee27eaaee6949ef56c55612e51783779415a71d56afd4b4a8d"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "9e8bbf2150cb39ee27eaaee6949ef56c55612e51783779415a71d56afd4b4a8d"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 2
+              }
+            ],
+            "r": false,
+            "sha": "9e8bbf2150cb39ee27eaaee6949ef56c55612e51783779415a71d56afd4b4a8d"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 2
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "9e8bbf2150cb39ee27eaaee6949ef56c55612e51783779415a71d56afd4b4a8d"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 3
+              }
+            ],
+            "r": false,
+            "sha": "9e8bbf2150cb39ee27eaaee6949ef56c55612e51783779415a71d56afd4b4a8d"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 3
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "9e8bbf2150cb39ee27eaaee6949ef56c55612e51783779415a71d56afd4b4a8d"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 4
+              }
+            ],
+            "r": false,
+            "sha": "9e8bbf2150cb39ee27eaaee6949ef56c55612e51783779415a71d56afd4b4a8d"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 4
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "9e8bbf2150cb39ee27eaaee6949ef56c55612e51783779415a71d56afd4b4a8d"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": false,
+            "sha": "9e8bbf2150cb39ee27eaaee6949ef56c55612e51783779415a71d56afd4b4a8d"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "9e8bbf2150cb39ee27eaaee6949ef56c55612e51783779415a71d56afd4b4a8d"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 6
+              }
+            ],
+            "r": false,
+            "sha": "9e8bbf2150cb39ee27eaaee6949ef56c55612e51783779415a71d56afd4b4a8d"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 6
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "9e8bbf2150cb39ee27eaaee6949ef56c55612e51783779415a71d56afd4b4a8d"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 7
+              }
+            ],
+            "r": false,
+            "sha": "9e8bbf2150cb39ee27eaaee6949ef56c55612e51783779415a71d56afd4b4a8d"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 7
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "9e8bbf2150cb39ee27eaaee6949ef56c55612e51783779415a71d56afd4b4a8d"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 8
+              }
+            ],
+            "r": false,
+            "sha": "9e8bbf2150cb39ee27eaaee6949ef56c55612e51783779415a71d56afd4b4a8d"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 8
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "9e8bbf2150cb39ee27eaaee6949ef56c55612e51783779415a71d56afd4b4a8d"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 9
+              }
+            ],
+            "r": false,
+            "sha": "9e8bbf2150cb39ee27eaaee6949ef56c55612e51783779415a71d56afd4b4a8d"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 9
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "9e8bbf2150cb39ee27eaaee6949ef56c55612e51783779415a71d56afd4b4a8d"
+          },
+          {
+            "fn": "keepBraces",
+            "a": [
+              {
+                "players": []
+              },
+              {
+                "braceLooked": "none"
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "9e8bbf2150cb39ee27eaaee6949ef56c55612e51783779415a71d56afd4b4a8d"
           }
         ]
       },
@@ -26035,6 +30649,164 @@
             "r": null
           },
           {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": true
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "1 3ff0000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": true
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "1 3ff0000000000000"
+          },
+          {
             "fn": "perceptionOf",
             "a": [
               {
@@ -26370,6 +31142,164 @@
               "u": 0
             },
             "sha": "fa05c99db08295b33dcb9111e5d54aab71cb43048630256c268588bf609b3946"
+          },
+          {
+            "fn": "keepShock",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "fa05c99db08295b33dcb9111e5d54aab71cb43048630256c268588bf609b3946"
+          },
+          {
+            "fn": "keepBraces",
+            "a": [
+              {
+                "players": []
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "fa05c99db08295b33dcb9111e5d54aab71cb43048630256c268588bf609b3946"
+          },
+          {
+            "fn": "moveFormations",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "fa05c99db08295b33dcb9111e5d54aab71cb43048630256c268588bf609b3946"
+          },
+          {
+            "fn": "moveWings",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "fa05c99db08295b33dcb9111e5d54aab71cb43048630256c268588bf609b3946"
+          },
+          {
+            "fn": "keepOrders",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "fa05c99db08295b33dcb9111e5d54aab71cb43048630256c268588bf609b3946"
+          },
+          {
+            "fn": "keepDoctrine",
+            "a": [],
+            "r": {
+              "u": 0
+            },
+            "sha": "fa05c99db08295b33dcb9111e5d54aab71cb43048630256c268588bf609b3946"
+          },
+          {
+            "fn": "keepShock",
+            "a": [
+              "0.016666666666666666 3f91111111111111",
+              {
+                "shockCursor": 0
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "fa05c99db08295b33dcb9111e5d54aab71cb43048630256c268588bf609b3946"
+          },
+          {
+            "fn": "moveFormations",
+            "a": [
+              "0.016666666666666666 3f91111111111111",
+              {
+                "review": "due"
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "fa05c99db08295b33dcb9111e5d54aab71cb43048630256c268588bf609b3946"
+          },
+          {
+            "fn": "keepOrders",
+            "a": [
+              "0.016666666666666666 3f91111111111111",
+              {
+                "openingHoldUntil": "none"
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "f92fca22ecde90917d846106b1eef4b87ae5b6ab567fb94ea5f80c22fe438b21"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false,
+            "sha": "f92fca22ecde90917d846106b1eef4b87ae5b6ab567fb94ea5f80c22fe438b21"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "f92fca22ecde90917d846106b1eef4b87ae5b6ab567fb94ea5f80c22fe438b21"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": false,
+            "sha": "f92fca22ecde90917d846106b1eef4b87ae5b6ab567fb94ea5f80c22fe438b21"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 1
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "f92fca22ecde90917d846106b1eef4b87ae5b6ab567fb94ea5f80c22fe438b21"
+          },
+          {
+            "fn": "keepBraces",
+            "a": [
+              {
+                "players": []
+              },
+              {
+                "braceLooked": "none"
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "9e617499ea79ac51e2b5e3118a9e1748655066096df5e055a55eab87c6b016ab"
           }
         ]
       },
@@ -30821,6 +35751,796 @@
             }
           },
           {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "26 403a000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": "-0.06 bfaeb851eb851eb8"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": true
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "26 403a000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": "-0.06 bfaeb851eb851eb8"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": true
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "26 403a000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": "-0.06 bfaeb851eb851eb8"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": true
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "26 403a000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": true
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "26 403a000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": true
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "red"
+            ],
+            "r": "26 403a000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "24 4038000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": "-0.06 bfaeb851eb851eb8"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "24 4038000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": "-0.06 bfaeb851eb851eb8"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "24 4038000000000000"
+          },
+          {
+            "fn": "guardingAgainst",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "generalFear",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": "-0.06 bfaeb851eb851eb8"
+          },
+          {
+            "fn": "generalCharging",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "keepByGeneral",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "rageTarget",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": null
+          },
+          {
+            "fn": "shockFear",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": "0 0000000000000000"
+          },
+          {
+            "fn": "knowsNoFear",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "relentless",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": false
+          },
+          {
+            "fn": "standingOf",
+            "a": [
+              "blue"
+            ],
+            "r": "24 4038000000000000"
+          },
+          {
             "fn": "perceptionOf",
             "a": [
               {
@@ -32709,6 +38429,388 @@
               "u": 0
             },
             "sha": "a2e67bbb559000262886ff2b074c5f293465858271f1c157bb3eab42e25863a7"
+          },
+          {
+            "fn": "keepShock",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "a2e67bbb559000262886ff2b074c5f293465858271f1c157bb3eab42e25863a7"
+          },
+          {
+            "fn": "keepBraces",
+            "a": [
+              {
+                "players": []
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "a2e67bbb559000262886ff2b074c5f293465858271f1c157bb3eab42e25863a7"
+          },
+          {
+            "fn": "moveFormations",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "56dc6f73f974edd06e9356353561650b4ef19ef766419a8f4be365f68fabab91"
+          },
+          {
+            "fn": "moveWings",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "56dc6f73f974edd06e9356353561650b4ef19ef766419a8f4be365f68fabab91"
+          },
+          {
+            "fn": "keepOrders",
+            "a": [
+              "0.016666666666666666 3f91111111111111"
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "56dc6f73f974edd06e9356353561650b4ef19ef766419a8f4be365f68fabab91"
+          },
+          {
+            "fn": "keepDoctrine",
+            "a": [],
+            "r": {
+              "u": 0
+            },
+            "sha": "56dc6f73f974edd06e9356353561650b4ef19ef766419a8f4be365f68fabab91"
+          },
+          {
+            "fn": "keepShock",
+            "a": [
+              "0.016666666666666666 3f91111111111111",
+              {
+                "shockCursor": 0
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "56dc6f73f974edd06e9356353561650b4ef19ef766419a8f4be365f68fabab91"
+          },
+          {
+            "fn": "moveFormations",
+            "a": [
+              "0.016666666666666666 3f91111111111111",
+              {
+                "review": "due"
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "414cc072a17e2745a52fabe10c4e9beb0aacf7bf6b341ee41a2cf0c83a71c2d6"
+          },
+          {
+            "fn": "keepOrders",
+            "a": [
+              "0.016666666666666666 3f91111111111111",
+              {
+                "openingHoldUntil": "none"
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": false,
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 0
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": false,
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 5
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": false,
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 10
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": false,
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 15
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": false,
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 20
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": false,
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 25
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": false,
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "keepPlace",
+            "a": [
+              {
+                "f": 30
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": false,
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "keepPlace",
+            "a": [
+              {
+                "f": 35
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": false,
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "keepPlace",
+            "a": [
+              {
+                "f": 40
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "takeUpStandard",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": false,
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "roundFallen",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "keepPlace",
+            "a": [
+              {
+                "f": 45
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
+          },
+          {
+            "fn": "keepBraces",
+            "a": [
+              {
+                "players": []
+              },
+              {
+                "braceLooked": "none"
+              }
+            ],
+            "r": {
+              "u": 0
+            },
+            "sha": "a39ca4f240b086062be535f1bcb0520a226cca01e04268f7297e9d856d8c6f12"
           }
         ]
       }

@@ -75,7 +75,7 @@ namespace Hacs.Sim.AI
             Side side = null;
             if (world.Sides != null) world.Sides.TryGetValue(fighter.Corner, out side);
             bool battle = (side?.Men ?? 0) >= ai.Rout.MinSide;
-            bool exempt = !spec.On || !battle || fighter.Player == true || opponent.State != "up" || KnowsNoFear(world, fighter) || (fighter.Body.Inputs.Charging ?? 1) > 1;
+            bool exempt = !spec.On || !battle || fighter.Player == true || opponent.State != "up" || KnowsNoFear(d, world, fighter) || (fighter.Body.Inputs.Charging ?? 1) > 1;
             bool fought = world.Time - (fighter.ContactAt ?? double.NegativeInfinity) < spec.AfterContact;
             if (exempt || fought || distance <= range + ai.RangeSlack || distance > near + spec.Band)
             {
@@ -138,14 +138,14 @@ namespace Hacs.Sim.AI
                 return true;
             }
             if (CatchBreath(d, world, fighter, opponent, distance, dt)) return distance <= myRange + ai.RangeSlack;
-            bool outreaching = !wary && !Relentless(fighter) && Held(fighter) && Wounding.ReachOf(fighter) - Wounding.ReachOf(opponent) > blade.OutreachedBy;
+            bool outreaching = !wary && !Relentless(d, world.Tables, fighter) && Held(fighter) && Wounding.ReachOf(fighter) - Wounding.ReachOf(opponent) > blade.OutreachedBy;
             if (outreaching) return HoldTheRange(d, world, fighter, opponent, distance, cadence, dt);
             void Start(string name, double length)
             {
                 phase = fighter.AiCadence = new AiCadence { Name = name, T = 0, Length = length, ThrownAtStart = fighter.Stats.Thrown, BurstLeft = 0 };
                 if (name == "work" && wary) world.Events.Add(new SimEvent { Time = world.Time, Kind = "surge", Fighter = fighter.Id, Style = fighter.Style, Effects = new List<string>() });
             }
-            if (fighter.Body.Gear.Machine || Relentless(fighter))
+            if (fighter.Body.Gear.Machine || Relentless(d, world.Tables, fighter))
             {
                 wary = false;
                 if (phase?.Name != "work") Start("work", double.PositiveInfinity);
@@ -193,13 +193,13 @@ namespace Hacs.Sim.AI
             }
             double workRange = range - ai.Confidence.Closer * Js.Max(0, cadence.Nerve);
             if (distance > workRange + ai.RangeSlack) fighter.Move = approach * Js.Min(1, ai.ApproachFloor + (distance - workRange) / ai.ApproachBrake);
-            else if (distance < workRange - ai.RangeSlack * 2 && fighter.Clinch == null) fighter.Move = Relentless(fighter) ? 0 : -0.7;
+            else if (distance < workRange - ai.RangeSlack * 2 && fighter.Clinch == null) fighter.Move = Relentless(d, world.Tables, fighter) ? 0 : -0.7;
             else fighter.Move *= JsMath.Exp(-dt * 4);
             double[] away = { HipX(opponent) - HipX(fighter), HipZ(opponent) - HipZ(fighter) };
             double[] rv = opponent.RootVelocity;
             bool giving = ((rv != null && rv.Length > 0 ? rv[0] : 0) * away[0] + (rv != null && rv.Length > 1 ? rv[1] : 0) * away[1]) / Js.Max(1e-6, distance) > 0.2;
             if (pressing && giving && distance > workRange + ai.RangeSlack && distance < workRange + ai.Press.ChaseWithin) fighter.Move = Js.Max(fighter.Move, ai.Press.Chase * approach);
-            if (fighter.Stamina < 0.25 && distance < range + 0.4 && !Relentless(fighter)) fighter.Move = -0.6;
+            if (fighter.Stamina < 0.25 && distance < range + 0.4 && !Relentless(d, world.Tables, fighter)) fighter.Move = -0.6;
             if (phase.T > phase.Length && fighter.Punch == null && !(fighter.AiCombo != null && fighter.AiCombo.Count > 0)) Start("move", PhaseLength(random, cadence.Move));
             return true;
         }
@@ -209,7 +209,7 @@ namespace Hacs.Sim.AI
         /// <summary>Getting his wind (AI.breather): blown and out of danger, he stands off out of his man's reach till his stamina is back.</summary>
         public static bool CatchBreath(AiData d, World world, Fighter fighter, Fighter opponent, double distance, double dt)
         {
-            if (fighter.Body.Gear.Machine || Relentless(fighter) || fighter.Player == true) return false;
+            if (fighter.Body.Gear.Machine || Relentless(d, world.Tables, fighter) || fighter.Player == true) return false;
             var ai = d.Ai.Ai;
             var spec = ai.Breather;
             if (fighter.AiBreather != null && fighter.Stamina >= spec.Until)
@@ -375,7 +375,7 @@ namespace Hacs.Sim.AI
             Rng random = world.Rng;
             AiCadence phase = fighter.AiCadence;
             if (fighter.Body.Gear.Machine) return RestAfterAttack(d, fighter, style, random) * ai.Machine.Rest;
-            if (Relentless(fighter)) return RestAfterAttack(d, fighter, style, random) * ai.Relentless.Rest;
+            if (Relentless(d, world.Tables, fighter)) return RestAfterAttack(d, fighter, style, random) * ai.Relentless.Rest;
             if (phase != null && phase.BurstLeft > 0)
             {
                 phase.BurstLeft -= 1;
