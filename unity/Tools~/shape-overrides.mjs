@@ -254,6 +254,7 @@ export const ADDED = {
     supplied: { type: 'double?', why: 'physics/ranged.js:496 `fighter.supplied = (fighter.supplied ?? 0) + 1` (resupplyInLine, a formation\'s archer out of arrows)' },
     heatC: { type: 'double?', why: 'physics/flame.js:583 a machine\'s heat (a robot burning: test/flame.test.js:145-160)' },
     suitSpent: { type: 'double?', why: 'physics/flame.js:519 a fire suit\'s budget spent (test/firesuit.test.js)' },
+    aiUnpinned: { type: 'double?', why: 'ai.js:2859 pressOn `fighter.aiUnpinned = world.time` (a relentless man stepping out from a wall: needs/c8d.md; no source test drives one there)' },
     cannotWield: { type: 'string', why: 'physics.js:340 armFighter `fighter.cannotWield = style.weapon` (a weapon too heavy for him to hold out, handling.js canHold; needs/c7-1.md)' },
   },
   'world.horses[]': {
@@ -281,6 +282,10 @@ export const ADDED = {
   },
   'world.fighters[].beltPistol': {
     restUntil: { type: 'double?', why: 'physics/beltpistol.js:142 `fighter.beltPistol.restUntil = world.time + BELT_PISTOL.rest` (a drawn pistol put back unfired; :60 reads `restUntil ?? 0`)' },
+  },
+  // E4c: the camera's mark (sim.js:220 `world.view = ... command.view`, whose `at` the page sets: a table duel watched; ai.js:1110 perceptionOf).
+  'world.view': {
+    at: { type: 'double[]', why: 'sim.js:110 newCommand `view: { eye, ahead, half, at }` (`at`: what the camera looks at, [x, z]); ai.js:1110 `camera.at` (needs/c8b2.md)' },
   },
   world: {
     detailShare: { type: 'double?', why: 'sim.js:204 thinkStep `world.detailShare = ...` (a big battle\'s detail share, or the command\'s: C7.5e tableduel.js:85)' },
