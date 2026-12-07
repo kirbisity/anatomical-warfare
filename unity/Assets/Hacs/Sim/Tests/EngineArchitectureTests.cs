@@ -403,6 +403,7 @@ namespace Hacs.Sim.Tests
         {
             "AI/AiFns.Feet.cs | ringen handgun | S1: roles Styles.Wrestler (ai.js:2391 goForWeapon: a man who let his weapon fall to wrestle takes none up), Styles.Gun (ai.js:2418 goForWeapon: STYLES.handgun.ranged.flee, a gun's room)",
             "AI/AiFns.World.cs | brawler mix | S1: roles Strategies.Finishing (ai.js:871 chooseStrategy's finishing plans), Styles.Fallback (ai.js:2709, :2787 STYLES.mix)",
+            "AI/DoctrineFns.Ride.cs | bow pike | vocabulary: pike, a rank's word (doctrine.js:133 RANK_PODS, rankUnit's middle word, not exported so not generated); bow, a list of the doctrine's picture (doctrine.js:409 gammaPrey's picture[kind], DOCTRINE.pods.gamma.order)",
             "Armour/Coverage.cs | plate | vocabulary: an armour kind (it is also a roster key)",
             "Engine/Tables.Wounds.cs | cataphract ironPagoda oyoroi | S2: armour kinds' make table to data",
             "Gear/Loadout.cs | armingSword flangedMace gladius mace macuahuitl saladin sayf templar | S2: loadout.js drawnStyle's table to data",

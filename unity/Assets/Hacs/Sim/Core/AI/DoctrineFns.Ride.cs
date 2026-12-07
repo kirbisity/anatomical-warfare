@@ -83,7 +83,7 @@ namespace Hacs.Sim.AI
         public static Fighter LancerPrey(AiData d, World world, Fighter fighter)
         {
             Doctrine picture = PictureOf(world, fighter);
-            var prizes = new HashSet<double>();
+            var prizes = new OrderedSet<double>();
             if (picture?.Prizes != null) for (int i = 0; i < picture.Prizes.Length; i++) prizes.Add(picture.Prizes[i]);
             Fighter best = null;
             bool bestRider = false;
@@ -152,7 +152,7 @@ namespace Hacs.Sim.AI
             double[] at = DocAt(fighter);
             string[] order = spec.Order;
             double ceiling = spec.Outclass * WorthOf(world, fighter);
-            var worn = new HashSet<double>();
+            var worn = new OrderedSet<double>();
             if (picture.Worn != null) for (int i = 0; i < picture.Worn.Length; i++) worn.Add(picture.Worn[i]);
             for (int k = 0; k < order.Length; k++)
             {
