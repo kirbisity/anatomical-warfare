@@ -30,7 +30,7 @@ import { proofView } from './battles.mjs';
 export const ANCHORS = {
   // (with the proof's camera view; with no view, --no-view, the hash at step 3600 is 27d7e71f, slice P1's anchor: this battle of 74 is a large one, so the page hands it the view)
   'battle-pyongyang': { seed: 1593, step: 3600, hash: 'aa5fdf00' },
-  'battle-pyongyang-walls': { seed: 1593, step: 3600, hash: 'WALLS_HASH' },
+  'battle-pyongyang-walls': { seed: 1593, step: 3600, hash: '109d3d33' },
 };
 
 const HERE = dirname(fileURLToPath(import.meta.url));

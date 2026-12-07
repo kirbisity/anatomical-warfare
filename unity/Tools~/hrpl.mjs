@@ -325,7 +325,8 @@ export function createEncoder(S, world, { title, key, place = undefined, stride 
   const shields = { keys: [], entries: [] };
   const armViews = world.fighters.map((fighter) => armsView(fighter));
   // (v8, G5c: each man drawn in full has his face's state, created as main.js does, from his id: the viewer derives `fearParts` from the id, which is his index.)
-  const exprMen = world.fighters.map((_, index) => index).filter((index) => full[index]);
+  // (the men with a base record: those drawn in full, and with `kit` the first of each crowd colouring; the reader gives a man an EXPR slot by his base record)
+  const exprMen = world.fighters.map((_, index) => index).filter((index) => Boolean(infos[index].base));
   for (const index of exprMen) if (world.fighters[index].id !== index) throw new Error(`replay: fighter ${index} has id ${world.fighters[index].id}; the EXPR block's seeds are the indices`);
   const exprStates = exprMen.map((index) => newExpression(S.expr, world.fighters[index]));
   const exprBytesLog = [];
