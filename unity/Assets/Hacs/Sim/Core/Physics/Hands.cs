@@ -204,6 +204,12 @@ namespace Hacs.Sim.Physics
                 debris.Axis = new double[] { 0, 1, 0 };
                 debris.Half = (N(spec.Length) + N(spec.Handle)) / 2;
                 debris.Resting = false;
+                // The literal's keys, `charges`, `colour` and `wear` among them holding undefined where the weapon's do (a weapon's null there is
+                // undefined: the census never saw one null); `make` is `weapon.make ?? null`.
+                debris.JsKeysFrom("id", "kind", "weapon", "owner", "x", "loaded", "charges", "make", "colour", "wear", "v", "q", "spin", "radius", "axis", "half", "resting");
+                if (weapon.Charges == null) debris.JsSetUndefined("charges");
+                if (weapon.Colour == null) debris.JsSetUndefined("colour");
+                if (weapon.Wear == null) debris.JsSetUndefined("wear");
                 world.Debris.Add(debris);
             }
             // The stroke it was making ends; with two blades, only its own.
