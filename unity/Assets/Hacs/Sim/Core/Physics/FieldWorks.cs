@@ -612,13 +612,19 @@ namespace Hacs.Sim.Physics
                 if (fighter.Dormant == true || fighter.Mount != null)
                 {
                     fighter.Mired = null;
+                    fighter.JsSet("mired");
                     continue;
                 }
                 double x = fighter.Root[0];
                 double z = fighter.Root[1];
                 SoftSpot soft = works.Soft.Count > 0 ? SoftAt(works, x, z) : default;
                 double sink = soft.Area != null ? Sinkage(config, soft.Area, LadenKg(fighter)) * soft.Share : 0;
-                Mired mired = fighter.Mired ?? (fighter.Mired = new Mired { Sunk = 0, Footing = 1 });
+                Mired mired = fighter.Mired;
+                if (mired == null)
+                {
+                    mired = fighter.Mired = new Mired { Sunk = 0, Footing = 1 };
+                    fighter.JsSet("mired");
+                }
                 double rate = FieldWorksSpec.Mud.SinkRate * dt;
                 mired.Sunk += Js.Max(-rate, Js.Min(rate, sink - mired.Sunk));
                 mired.Footing = soft.Area != null ? 1 - (1 - soft.Area.Footing) * soft.Share : 1;
@@ -1180,7 +1186,11 @@ namespace Hacs.Sim.Physics
         private static void OfferHurdle(Horse horse, double distance, double height)
         {
             Hurdle hurdle = HurdleOf(horse);
-            if (hurdle == null || distance < hurdle.Distance) horse.Hurdle = JsValue.OfObject(new Hurdle { Distance = distance, Height = height });
+            if (hurdle == null || distance < hurdle.Distance)
+            {
+                horse.Hurdle = JsValue.OfObject(new Hurdle { Distance = distance, Height = height });
+                horse.JsSet("hurdle");
+            }
         }
 
         /// <summary>horseBalks (:984): how fast a horse is willing to go on toward what stands before it (m/s; Infinity when nothing does).</summary>
@@ -1188,6 +1198,7 @@ namespace Hacs.Sim.Physics
         {
             GridWorks works = WorksOf(world.Memo, world.Arena);
             horse.Hurdle = JsValue.Null;
+            horse.JsSet("hurdle");
             if (works == null || horse.State != FighterStates.Up) return double.PositiveInfinity;
             // (In the air, it is over whatever it jumped.)
             if (HorseAir(horse)) return double.PositiveInfinity;

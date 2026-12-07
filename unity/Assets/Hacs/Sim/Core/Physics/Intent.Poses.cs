@@ -389,11 +389,17 @@ namespace Hacs.Sim.Physics
             fighter.Crawling = true;
             fighter.JsSet("crawling");
             fighter.Punch = null;
+            fighter.JsSet("punch");
             fighter.Rush = null;
+            fighter.JsSet("rush");
             fighter.Clinch = null;
+            fighter.JsSet("clinch");
             fighter.Pin = null;
+            fighter.JsSet("pin");
             fighter.Pickup = null;
+            fighter.JsSet("pickup");
             fighter.Defence = null;
+            fighter.JsSet("defence");
             fighter.Running = false;
             fighter.JsSet("running");
             if (fighter.Weapon != null && fighter.Weapon.Held && !keep && fighter.Player != true) Hands.ReleaseWeapon(world, fighter, "dropped", new double[] { 0, 0, 0 });

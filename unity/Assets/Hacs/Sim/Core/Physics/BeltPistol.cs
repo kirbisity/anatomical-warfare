@@ -176,6 +176,7 @@ namespace Hacs.Sim.Physics
             if (side == "l") intent.LHand = place;
             else if (side == "r") intent.RHand = place;
             else throw new InvalidOperationException("intent." + (side ?? "undefined") + "Hand is no field of the intent");
+            intent.JsSet(side + "Hand");
             intent.TwoHanded = false;
         }
     }

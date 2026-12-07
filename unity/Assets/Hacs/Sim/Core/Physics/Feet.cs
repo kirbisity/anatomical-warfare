@@ -194,7 +194,9 @@ namespace Hacs.Sim.Physics
             if (!NearOf(world, fighter, out List<double> near) || (near != null && near.Count == 0))
             {
                 fighter.Crossing = null;
+                fighter.JsSet("crossing");
                 fighter.Crossed = null;
+                fighter.JsSet("crossed");
                 return;
             }
             // (crossingTools :4228: `near`, legsOf = limbShares(fighter).leg, jumpNow, startLeap = startJump with { leap: { ...leap, over: crossing.id } }.)

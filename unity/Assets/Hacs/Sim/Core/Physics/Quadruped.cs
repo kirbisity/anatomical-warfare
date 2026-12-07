@@ -325,11 +325,15 @@ namespace Hacs.Sim.Physics
             {
                 double[] local = ToLocal(fighter, placeL);
                 intent.LHand = intent.LHand != null ? V3.Lerp(intent.LHand, local, share) : share > 0.5 ? local : null;
+                if (intent.LHand != null) intent.JsSet("lHand");
+                else intent.JsSetUndefined("lHand");
             }
             if (placeR != null)
             {
                 double[] local = ToLocal(fighter, placeR);
                 intent.RHand = intent.RHand != null ? V3.Lerp(intent.RHand, local, share) : share > 0.5 ? local : null;
+                if (intent.RHand != null) intent.JsSet("rHand");
+                else intent.JsSetUndefined("rHand");
             }
         }
 

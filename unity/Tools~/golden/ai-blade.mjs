@@ -316,6 +316,12 @@ async function pass2(key, want, recordsDir, out, swept) {
     const result = fn(...args);
     const rngAfter = world.rng.state;
     const after = record();
+    // (HACS_AI_AFTER=DIR: the record after too, as <fn>-<fight>-<n>.json, for a failing C# row to be read against; the tests read the same
+    // variable. The golden keeps its sha256 only.)
+    if (process.env.HACS_AI_AFTER) {
+      mkdirSync(process.env.HACS_AI_AFTER, { recursive: true });
+      writeFileSync(join(process.env.HACS_AI_AFTER, `${name}-${key}-${n}.json`), after);
+    }
     // (senseArmour returns its `worth`: kept as its value for each of the choices, which it weighed in place: their values after, too.)
     const kept = typeof result === 'function'
       ? { worth: Object.keys(args[2]).map((choice) => [choice, tag(result(choice))]), choices: tag(args[2]) }

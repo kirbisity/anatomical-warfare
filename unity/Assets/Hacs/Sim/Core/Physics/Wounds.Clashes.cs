@@ -256,6 +256,10 @@ namespace Hacs.Sim.Physics
                     Weapon = parried.Blade.Kind, Off = parried.Blade == parried.Parrier.OffWeapon ? true : (bool?)null, Answering = Answering(parried.Parrier, parried.Blade), Point = met, Normal = normal,
                     Impulse = impulse, Energy = energy, Parts = parts, Slide = slide, Effects = new List<string> { "deflected with the " + parried.Blade.Spec.Label.ToLowerInvariant() },
                 };
+                // The literal's keys: `off` and `answering` are there holding undefined when they are not true (`... || undefined`).
+                deflect.JsKeysFrom("time", "kind", "fighter", "byPlayer", "attacker", "punch", "weapon", "off", "answering", "point", "normal", "impulse", "energy", "parts", "slide", "effects");
+                if (deflect.Off == null) deflect.JsSetUndefined("off");
+                if (deflect.Answering == null) deflect.JsSetUndefined("answering");
                 Reel(world, parried.Striker, energy, deflect);
                 if (big) ThrowDownOpen(world, parried.Striker, deflect);
                 world.Events.Add(deflect);
@@ -263,12 +267,17 @@ namespace Hacs.Sim.Physics
             else if (parried != null)
             {
                 // Parried while his other blade is on its way in: the parry and the cut together. (`energy`: what the parrier's arms soaked.)
-                world.Events.Add(new SimEvent
+                var parry = new SimEvent
                 {
                     Time = world.Time, Kind = "parry", Fighter = parried.Parrier.Id, Attacker = parried.Striker.Id, Punch = parried.Stroke.TypeValue, Weapon = parried.Blade.Kind,
                     Off = parried.Blade == parried.Parrier.OffWeapon ? true : (bool?)null, Answering = Answering(parried.Parrier, parried.Blade), Point = met, Impulse = impulse, Energy = energy,
                     Effects = new List<string> { "parried with the " + parried.Blade.Spec.Label.ToLowerInvariant() },
-                });
+                };
+                // The literal's keys: `off` and `answering` are there holding undefined when they are not true (`... || undefined`).
+                parry.JsKeysFrom("time", "kind", "fighter", "attacker", "punch", "weapon", "off", "answering", "point", "impulse", "energy", "effects");
+                if (parry.Off == null) parry.JsSetUndefined("off");
+                if (parry.Answering == null) parry.JsSetUndefined("answering");
+                world.Events.Add(parry);
             }
             // Glass against steel: the brittle one chips at each clash.
             if (Brittle(a.Spec) && !Brittle(b.Spec)) Arms.Chip(world, first);
