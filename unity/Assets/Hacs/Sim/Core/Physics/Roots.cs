@@ -44,6 +44,7 @@ namespace Hacs.Sim.Physics
                     fighter.JsSet("poseOwed"); // physics.js:5102, the key's first write (it joins Object.keys here)
                     if (!RootsFeetPlaceholders.ProxyBeat(world, fighter)) continue;
                 }
+                // (His first step's write is a new key, before chooseDetail's poseFar, physics.js:5119.)
                 fighter.PoseOwed = 0;
                 fighter.JsSet("poseOwed"); // physics.js:5105
                 Timers.UpdateTimers(world, fighter, owed);

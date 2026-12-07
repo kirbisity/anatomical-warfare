@@ -151,17 +151,20 @@ namespace Hacs.Sim.Physics
         /// <summary>A new `fighter.seated`: `{ y, v: 0, lean: 0, leanV: 0 }` (its `turn` and `reach` come later).</summary>
         private static Seated NewSeated(double y) => new Seated { Y = y, V = 0, Lean = 0, LeanV = 0 };
 
+        /// <summary>`fighter.seated ??= { y, v: 0, lean: 0, leanV: 0 }` where he has none (mounted.js:860, :876, :950): a new key of his, logged.</summary>
+        private static Seated NewSeatedOn(Fighter fighter, double y)
+        {
+            fighter.Seated = NewSeated(y);
+            fighter.JsSet("seated");
+            return fighter.Seated;
+        }
+
         /// <summary>:857 absorbMotion: the rider takes up the horse's motion, once a substep (a damped spring, WORLD.mount.motion `seatSpring`).</summary>
         private static void AbsorbMotion(World world, Fighter fighter, Horse horse, double h)
         {
             CfgWorldMountMotionSeatSpring spec = Cfg(world).Mount.Motion.SeatSpring;
             double seat = SeatOf(world, horse)[1];
-            if (fighter.Seated == null)
-            {
-                fighter.Seated = NewSeated(seat);
-                fighter.JsSet("seated"); // mounted.js:860 `??=`, the key's first write
-            }
-            Seated carry = fighter.Seated;
+            Seated carry = fighter.Seated ?? NewSeatedOn(fighter, seat);
             double omega = Math.PI * 2 * spec.Hz;
             carry.V += (omega * omega * (seat - carry.Y) - 2 * spec.Damping * omega * carry.V) * h;
             carry.Y += carry.V * h;
@@ -175,12 +178,7 @@ namespace Hacs.Sim.Physics
             Tables t = world.Tables;
             Horse horse = fighter.Mount;
             CfgWorldMountMotionLean spec = Cfg(world).Mount.Motion.Lean;
-            if (fighter.Seated == null)
-            {
-                fighter.Seated = NewSeated(SeatOf(world, horse)[1]);
-                fighter.JsSet("seated"); // mounted.js:876 `??=`
-            }
-            Seated carry = fighter.Seated;
+            Seated carry = fighter.Seated ?? NewSeatedOn(fighter, SeatOf(world, horse)[1]);
             double speed = Math.Abs(horse.Speed);
             double gait = 0;
             double[] weights = GaitWeights(t, speed);
@@ -250,12 +248,7 @@ namespace Hacs.Sim.Physics
         public static SeatedReach SaddleReach(World world, Fighter fighter, double dt)
         {
             CfgWorldMountReach spec = Cfg(world).Mount.Reach;
-            if (fighter.Seated == null)
-            {
-                fighter.Seated = NewSeated(SeatOf(world, fighter.Mount)[1]);
-                fighter.JsSet("seated"); // mounted.js:950 `??=`
-            }
-            Seated carry = fighter.Seated;
+            Seated carry = fighter.Seated ?? NewSeatedOn(fighter, SeatOf(world, fighter.Mount)[1]);
             SeatedReach reach = carry.Reach ?? (carry.Reach = new SeatedReach { Tilt = 0, V = 0, Toward = new double[] { 1, 0, 0 }, Shift = new double[] { 0, 0, 0 }, Side = "r" });
             double? wanted = ReachWanted(world, fighter, reach);
             double target = wanted ?? 0;

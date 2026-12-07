@@ -197,6 +197,7 @@ namespace Hacs.Sim.Tests.Orc
             try
             {
                 world = codec.LoadProbe(Read(step, step.Before));
+                Seed(world);
             }
             catch (Exception e)
             {
@@ -225,6 +226,12 @@ namespace Hacs.Sim.Tests.Orc
             result.Ms = clock.Elapsed.TotalMilliseconds;
             return result;
         }
+
+        /// <summary>
+        /// A loaded world's sharing with the memos the source made beside it, which no record holds, put back before the step
+        /// (Physics.Ladders.SeedLoaded: a ladder's `u` is its wall's own array).
+        /// </summary>
+        private static void Seed(World world) => Hacs.Sim.Physics.Ladders.SeedLoaded(world);
 
         private static void Fail(OrcStepResult result, OrcOutcome outcome, string where, Exception e)
         {
@@ -280,6 +287,7 @@ namespace Hacs.Sim.Tests.Orc
                 try
                 {
                     world = codec.LoadProbe(Read(step, before));
+                    Seed(world);
                 }
                 catch (Exception e)
                 {

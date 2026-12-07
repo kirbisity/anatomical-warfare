@@ -16,11 +16,10 @@ namespace Hacs.Sim.Physics
         // ---- (1) placeholders (D20) ---------------------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// physics.js:1506 blendStance(from, to, share): two stances blended, `share` of `to` (A2). Left throwing by A8b-1 on the engine
-        /// director's ruling 6: the stances become one class in lane A4f, which swaps this and the lunge's and the slump's (Intent.cs
-        /// LungeStance, Intent.Poses.cs SlumpStance) with no StanceOf / StyleStance conversion.
+        /// physics.js:1506 blendStance(from, to, share): two stances blended, `share` of `to`. A2c's port (WeaponIntentFns.BlendStance) over the
+        /// one Stance class of A4f (engine-review RULING-6): `{ ...from }` with `to`'s keys eased onto it, in `to`'s order.
         /// </summary>
-        private static Stance BlendStance(World world, Stance from, Stance to, double share) => throw new NotPortedException("physics.js:1506 blendStance (A2)");
+        private static Stance BlendStance(World world, Stance from, Stance to, double share) => WeaponIntentFns.BlendStance(from, to, share);
 
         // (fitToSaddle, coverArms, weaponIntent, pairedGun, runHand, couchedNear, inRiderArc and releaseWeapon are A2c's ports (WeaponIntentFns,
         // Hands, RiderReach), opponentFor and aimPoint TA7's (Arms), offHandSide PoleGrip's over the Weapon as IPoleWeapon: each call site calls

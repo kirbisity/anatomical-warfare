@@ -173,8 +173,34 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>:3767 blendStance({ lean: POSE.forwardLean, crouch: POSE.crouch, guardHeight: 0, ...intent.stance }, post.stance, depth).</summary>
-        private static Stance SlumpStance(World world, Stance stance, double depth) =>
-            throw new NotPortedException("physics.js:1506 blendStance (A2; physics.js:3767 blends the intent's stance with the overdraft's slump)");
+        private static Stance SlumpStance(World world, Stance stance, double depth)
+        {
+            PoseTable pose = world.Tables.Pose.Pose;
+            CfgWorldOverdraftPostureStance to = Cw(world).Overdraft.Posture.Stance;
+            // `{ lean: POSE.forwardLean, crouch: POSE.crouch, guardHeight: 0, ...intent.stance }`: the three keys first, the stance's own over
+            // them and its other keys after, in its order.
+            Stance from = stance.Copy();
+            JsKeyLog own = ((IJsKeyLogged)stance).KeyLog;
+            if (!(own != null ? own.Has("lean") : !double.IsNaN(stance.Lean))) from.Lean = pose.ForwardLean;
+            if (!(own != null ? own.Has("crouch") : !double.IsNaN(stance.Crouch))) from.Crouch = pose.Crouch;
+            if (!(own != null ? own.Has("guardHeight") : !double.IsNaN(stance.GuardHeight))) from.GuardHeight = 0;
+            if (own != null)
+            {
+                JsKeyLog keys = JsKeyLog.Of("lean", "crouch", "guardHeight");
+                for (int i = 0; i < own.Count; i++) keys.Set(own.KeyAt(i), own.UndefinedAt(i));
+                ((IJsKeyLogged)from).KeyLog = keys;
+            }
+            // blendStance(from, post.stance, depth) (physics.js:1506): `{ ...from }`, then the posture's three keys (lean, crouch, guardHeight,
+            // config.js:770), each `from`'s own (it holds all three) eased to the posture's.
+            Stance blended = from.Copy();
+            blended.Lean = from.Lean * (1 - depth) + to.Lean * depth;
+            blended.JsSet("lean");
+            blended.Crouch = from.Crouch * (1 - depth) + to.Crouch * depth;
+            blended.JsSet("crouch");
+            blended.GuardHeight = from.GuardHeight * (1 - depth) + to.GuardHeight * depth;
+            blended.JsSet("guardHeight");
+            return blended;
+        }
 
         /// <summary>physics.js:3795 tendingPose(fighter, intent): bent over a wound, the hands to it.</summary>
         private static void TendingPose(World world, Fighter fighter, Intent intent)

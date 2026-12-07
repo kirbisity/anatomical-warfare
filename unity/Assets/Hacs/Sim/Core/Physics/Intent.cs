@@ -413,7 +413,7 @@ namespace Hacs.Sim.Physics
 
         /// <summary>:3522 fitStance(blendStance(style.stance, style.stance.lunge, share), body, stamina): the lunge's stance, fitted.</summary>
         private static Stance LungeStance(World world, Stance stance, double share, Fighter fighter) =>
-            throw new NotPortedException("physics.js:1506 blendStance (A2; physics.js:3522 blends a style's stance with its lunge, fitted by stancefit.js fitStance)");
+            FitStance(world, WeaponIntentFns.BlendStance(stance, stance.Lunge, share), fighter);
 
         /// <summary>physics.js:3586-3684: every pose a state of his asks for, in the source's order, after the arms and the weapon.</summary>
         private static void StatesPose(World world, Fighter fighter, Intent intent, double runPose, double dt)

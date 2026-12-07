@@ -344,18 +344,29 @@ namespace Hacs.Sim.Physics
         /// </summary>
         private static Stance BlendStanceOn(Stance from, double blade, double crouch, double width, double share)
         {
-            return new Stance
-            {
-                Blade = from.Blade * (1 - share) + blade * share,
-                Crouch = from.Crouch * (1 - share) + crouch * share,
-                Width = from.Width * (1 - share) + width * share,
-                Lean = from.Lean * (1 - share) + 0 * share,
-                GuardHeight = from.GuardHeight * (1 - share) + 0 * share,
-                Stagger = (from.Stagger ?? 1) * (1 - share) + 0 * share,
-                Even = (from.Even ?? 0) * (1 - share) + 1 * share,
-                Weight = from.Weight,
-            };
+            // `{ ...from }` (its own keys in their order, lunge and guard with them), then `to`'s seven keys in the literal's order (:286), a
+            // new one last; `from[key] ?? defaults[key] ?? 0`.
+            JsKeyLog own = ((IJsKeyLogged)from).KeyLog;
+            Stance blended = from.Copy();
+            blended.Blade = Held(own, "blade", from.Blade) * (1 - share) + blade * share;
+            blended.JsSet("blade");
+            blended.Crouch = Held(own, "crouch", from.Crouch) * (1 - share) + crouch * share;
+            blended.JsSet("crouch");
+            blended.Width = Held(own, "width", from.Width) * (1 - share) + width * share;
+            blended.JsSet("width");
+            blended.Lean = Held(own, "lean", from.Lean) * (1 - share) + 0 * share;
+            blended.JsSet("lean");
+            blended.GuardHeight = Held(own, "guardHeight", from.GuardHeight) * (1 - share) + 0 * share;
+            blended.JsSet("guardHeight");
+            blended.Stagger = (from.Stagger ?? 1) * (1 - share) + 0 * share;
+            blended.JsSet("stagger");
+            blended.Even = (from.Even ?? 0) * (1 - share) + 1 * share;
+            blended.JsSet("even");
+            return blended;
         }
+
+        /// <summary>`from[key] ?? 0` for a core number of a stance: held by its key log where it has one, else where it is not NaN (Stance.cs).</summary>
+        private static double Held(JsKeyLog own, string key, double value) => (own != null ? own.Has(key) : !double.IsNaN(value)) ? value : 0;
 
         /// <summary>quadruped.js:313 handsBase: where his hands are on the floor as a base (world): the middle of the two.</summary>
         public static double[] HandsBase(Fighter fighter) => V3.Scale(V3.Add(Point(fighter.X, P.LHand), Point(fighter.X, P.RHand)), 0.5);
