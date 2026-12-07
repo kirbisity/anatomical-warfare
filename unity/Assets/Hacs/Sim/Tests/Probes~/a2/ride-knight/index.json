@@ -244,7 +244,7 @@
    },
    {
     "name": "runGait",
-    "sig": "",
+    "sig": "true",
     "step": 230,
     "before": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276",
     "args": [
@@ -321,6 +321,24 @@
      }
     },
     "after": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276"
+   },
+   {
+    "name": "runGait",
+    "sig": "false",
+    "step": 236,
+    "before": "5c8e2dc5b4e79996fffcf67f2bb2085cc5c345506160f34b8b810e02d819578b",
+    "args": [
+     {
+      "p": "fighters[1]"
+     }
+    ],
+    "result": {
+     "o": {
+      "swing": "-0.7572679988246558 bfe83b8a19284be2",
+      "spread": "0.9917967292211731 3fefbccc7e891c50"
+     }
+    },
+    "after": "5c8e2dc5b4e79996fffcf67f2bb2085cc5c345506160f34b8b810e02d819578b"
    },
    {
     "name": "runTrunk",

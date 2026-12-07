@@ -119,6 +119,19 @@ const setupOf = (S, key) => {
 const kindOf = (weapon) => (!weapon ? '-' : `${weapon.held ? 'h' : 'd'}${weapon.spec?.ranged ? 'R' : ''}${weapon.spec?.mounted ? 'M' : ''}${weapon.spec?.bow ? 'B' : ''}${weapon.spec?.leadAhead ? 'L' : ''}${weapon.spec?.hands ?? ''}`);
 const stroke = (s) => (!s ? '-' : `${s.spec.path}/${s.spec.mode}/${s.load > 0 ? 'load' : s.t < s.spec.windup ? 'wind' : s.t <= s.spec.extendUntil ? 'out' : 'back'}${s.spec.couched ? '/c' : ''}${s.low ? '/low' : ''}`);
 
+/** The body's particle indices (body.js P), for the signs that read a fighter's points: set as the source loads (loadAll). */
+let PARTICLE = null;
+
+/**
+ * runGait's: whether its foot spread is clamped (`Math.min(1, ...)`, physics.js:1424), which hides the arithmetic before it. The forward
+ * is yawRotate([1, 0, 0], yaw) written out (calling yawRotate would move its cached angle before the record is taken).
+ */
+function spreadClamped(f) {
+  const forward = [Math.cos(f.yaw), 0, -Math.sin(f.yaw)];
+  const ahead = (index) => (f.x[index * 3] - f.x[PARTICLE.pelvis * 3]) * forward[0] + (f.x[index * 3 + 2] - f.x[PARTICLE.pelvis * 3 + 2]) * forward[2];
+  return Math.abs(ahead(PARTICLE.rFoot) - ahead(PARTICLE.lFoot)) >= 0.5 * f.body.heightM;
+}
+
 const SIGNS = {
   goToGrips: ([, f]) => `${kindOf(f.weapon)}|${f.state}|${Boolean(f.mount)}|${Boolean(f.offWeapon?.held)}`,
   regrip: ([, key]) => key,
@@ -147,7 +160,7 @@ const SIGNS = {
   shieldOnLine: ([world, f]) => `${stroke(world.fighters[f.defence?.from]?.punch)}`,
   carryKind: ([spec]) => `${Boolean(spec.flag)}|${Boolean(spec.longGun)}|${Boolean(spec.bow)}|${Boolean(spec.leadAhead)}|${spec.hands}|${Boolean(spec.ranged)}`,
   carriedTargets: ([, weapon]) => `${kindOf(weapon)}|${weapon.main}`,
-  runGait: () => '',
+  runGait: ([f]) => `${spreadClamped(f)}`,
   runTrunk: ([f, side]) => `${side}|${Boolean(f.desired)}`,
   runHand: ([f, kind, side]) => `${kind}|${side}|${Boolean(f.desired)}`,
   blendStance: ([from, to]) => `${Object.keys(from).join(',')}|${Object.keys(to).join(',')}`,
@@ -235,6 +248,7 @@ async function loadAll() {
   const { tablePaths, withTables } = await import('./probe/identity.mjs');
   const { corpus, loadSource } = await import('./probe/corpus.mjs');
   const S = { ...(await loadSource()), corpus };
+  PARTICLE = S.body.P;
   const { STYLES, MOVES } = await import('../../src/moves.js');
   const { WEAPONS } = await import('../../src/weapons.js');
   return { S: { ...S, STYLES, MOVES, WEAPONS }, probeRoot, FIELDS: readProbeFields(), PATHS: await tablePaths(), withTables };
