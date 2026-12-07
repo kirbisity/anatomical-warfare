@@ -42,7 +42,12 @@ await generateModule({
     BodyBuild: { shoulder: { hanging: 1, level: 1, overhead: 1 } },
     // (The levels' casts, E1's widened corpus: `footStyle` loadout.js:211 a rider's foot weapon; `arms` loadout.js:262 { second, third };
     // an outfit's `sash`, `horse`, `courage`, `frenzy` and a badge's `border`, `tabard`: scenarios.js's sides.)
-    BodyInputs: { training: 1, bodyFat: 0.1, aptitude: 1, rankUnit: 'unit', polity: 'polity', simple: true, rosterKey: 'key', footStyle: 'style', arms: { second: 'w', third: 'w' } },
+    // A6b (the world-0 corpus's keys, scratchpad needs/c7-1-world0-body-keys.md; the levels' presets, the order's casts):
+    //   `aerobic` a man's own wind (levelmode/presets.js:184 noname 2, :200 vaelen 1.8; body.js:1292 reads it after the build's).
+    BodyInputs: {
+      training: 1, bodyFat: 0.1, aptitude: 1, rankUnit: 'unit', polity: 'polity', simple: true, rosterKey: 'key', footStyle: 'style', arms: { second: 'w', third: 'w' },
+      aerobic: 1,
+    },
     BodyLook: { hairDealt: true },
     BodyOutfit: {
       badge: { field: 'f', mark: 'm', color: 'c', border: 'b', tabard: true }, theme: 't', paint: { part: 'colour' }, colors: { top: 't', bottom: 'b' }, tint: { armor: 'a', lace: 'l' },

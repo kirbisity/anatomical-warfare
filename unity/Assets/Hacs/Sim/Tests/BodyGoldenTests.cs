@@ -300,8 +300,6 @@ namespace Hacs.Sim.Tests
         /// </summary>
         private static readonly Dictionary<string, string> LackedKeys = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["aerobic"] = "body.js:1292 reads `build?.aerobic ?? inputs.aerobic ?? ...`: a boss's own wind (levelmode/presets.js:184 noname 2, :200 vaelen 1.8). "
-                + "Body.cs:381 reads the build's alone, so their aerobic is wrong until it does: read inputs.aerobic between the build's and the trained wind",
             ["clothing"] = "body.js:1106-1110 normaliseInputs: an old fighter file's `clothing` ({ top, topColor, bottomColor }) made the casual outfit "
                 + "(design 2 for a hoodie, else 1, in its colours) where it has no outfit, then deleted. Body.cs:151-152 cannot be given it: port the branch",
             ["faction"] = "outfits.js:3746 factionOf (gearTraits) through IOutfitInputs.Faction: BodyInputs.Seams.cs reads null (by what he wears)",

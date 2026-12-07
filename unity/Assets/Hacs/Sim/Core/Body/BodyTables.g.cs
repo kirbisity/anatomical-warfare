@@ -1494,6 +1494,7 @@ namespace Hacs.Sim.Body
         [Js("rosterKey", Optional = true)] public string RosterKey;
         [Js("footStyle", Optional = true)] public string FootStyle;
         [Js("arms", Optional = true)] public BodyInputsArms Arms;
+        [Js("aerobic", Optional = true)] public double? Aerobic;
         [Js("makes", Optional = true)] public OrderedMap<string, string> Makes;
 
         /// <summary>An object made in code (its key list is empty: Has reads it as having none until the code that makes it says otherwise).</summary>
@@ -1538,6 +1539,7 @@ namespace Hacs.Sim.Body
                     case "rosterKey": RosterKey = v.IsNull ? null : v.Text(); break;
                     case "footStyle": FootStyle = v.IsNull ? null : v.Text(); break;
                     case "arms": Arms = global::Hacs.Sim.Body.BodyInputsArms.Read(v, links); break;
+                    case "aerobic": Aerobic = v.IsNull ? (double?)null : v.Number(); break;
                     case "makes": Makes = v.IsNull ? (OrderedMap<string, string>)null : throw new FormatException(v.Path + ": makes is made in code only (cast.js:1149 orderMan: a man's own make by weapon kind, an object of weapon kind to make key): rerun unity/Tools~/gen-body.mjs"); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
                 }
@@ -1581,6 +1583,7 @@ namespace Hacs.Sim.Body
             RosterKey = b.Has("rosterKey") ? b.RosterKey : a.RosterKey;
             FootStyle = b.Has("footStyle") ? b.FootStyle : a.FootStyle;
             Arms = b.Has("arms") ? b.Arms : a.Arms;
+            Aerobic = b.Has("aerobic") ? b.Aerobic : a.Aerobic;
             Makes = b.Has("makes") ? b.Makes : a.Makes;
         }
 
@@ -1637,6 +1640,7 @@ namespace Hacs.Sim.Body
             RosterKey = a.RosterKey;
             FootStyle = a.FootStyle;
             Arms = a.Arms;
+            Aerobic = a.Aerobic;
             Makes = a.Makes;
             for (int i = 0; i < changes.Length; i++)
             {
@@ -1674,6 +1678,7 @@ namespace Hacs.Sim.Body
                     case "rosterKey": RosterKey = u ? default : (string)v; break;
                     case "footStyle": FootStyle = u ? default : (string)v; break;
                     case "arms": Arms = u ? default : (BodyInputsArms)v; break;
+                    case "aerobic": Aerobic = u ? default : (double?)v; break;
                     case "makes": Makes = u ? default : (OrderedMap<string, string>)v; break;
                 }
             }
@@ -1714,6 +1719,7 @@ namespace Hacs.Sim.Body
                 case "rosterKey":
                 case "footStyle":
                 case "arms":
+                case "aerobic":
                 case "makes":
                     return true;
                 default: return false;
@@ -1757,6 +1763,7 @@ namespace Hacs.Sim.Body
                 case "rosterKey": return RosterKey;
                 case "footStyle": return FootStyle;
                 case "arms": return Arms;
+                case "aerobic": return Aerobic;
                 case "makes": return Makes;
                 default: return null;
             }
@@ -1808,6 +1815,7 @@ namespace Hacs.Sim.Body
                 case "rosterKey": RosterKey = default; break;
                 case "footStyle": FootStyle = default; break;
                 case "arms": Arms = default; break;
+                case "aerobic": Aerobic = default; break;
                 case "makes": Makes = default; break;
             }
             HasBuild = Build != null;

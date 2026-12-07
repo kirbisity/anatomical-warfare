@@ -12,9 +12,10 @@ namespace Hacs.Sim.Tests
     /// A6b: the body's input keys the world-0 corpus carries (scratchpad needs/c7-1-world0-body-keys.md) where the C# reads them, against the
     /// JS on the frozen source. `makes` (physics.js:390-394 weaponMakeFor, `inputs.makes?.[kind]`: Arms.MakesOf) through createFighter's
     /// arming: a JS plain object of weapon kind to make key, any kind, its keys in insertion order (an OrderedMap made with jsObjectKeys),
-    /// kept by normaliseInputs's spread by reference, and a fresh object in structuredClone's copy (BodyInputsClone).
+    /// kept by normaliseInputs's spread by reference, and a fresh object in structuredClone's copy (BodyInputsClone). `aerobic` (body.js:1292
+    /// `build?.aerobic ?? inputs.aerobic ?? ...`: Bodies.BuildBody) on the two level bosses and under a build that sets its own.
     /// The JS's values are written beside each case, as `node` gave them on the source (`createFighter(raw, { id: 0, corner: 'red', x: 0,
-    /// facing: 0, random: () =&gt; 0.5 }).weapon`).
+    /// facing: 0, random: () =&gt; 0.5 }).weapon`, `buildBody(raw).aerobic`).
     /// </summary>
     public class BodyInputKeysTests
     {
@@ -93,6 +94,54 @@ namespace Hacs.Sim.Tests
             Assert.That(((OrderedMap<string, string>)copied).JsObjectKeys, Is.True, "a JS plain object");
             Assert.That(KeysOf((OrderedMap<string, string>)copied), Is.EqualTo("flintlock:imperialArmy,matchlock:plumbLine"), "its keys and values in order");
             Assert.That(string.Join(",", copy.Keys), Is.EqualTo(string.Join(",", raw.Keys)), "the inputs' keys in order");
+        }
+
+        // ---- aerobic (body.js:1292) ------------------------------------------------------------------------------------------------------------
+
+        /// <summary>levelmode/presets.js:182-187 LEVEL_PRESETS.noname (the cesspool's champion): the keys BodyInputs holds (his relentless,
+        /// helmetOffOnDeath and temperament join with their keys; none of them is read by buildBody).</summary>
+        private static BodyInputs Noname() => BodyInputs.JsLiteral(
+            ("name", "Noname"), ("style", "longsword"), ("sex", "male"), ("heightCm", 178.0), ("frame", "medium"), ("age", 24.0), ("exercise", 0.88), ("calories", 4800.0), ("skill", 0.9),
+            ("outfit", BodyOutfit.JsLiteral(("kind", "scissor"), ("design", 4.0), ("courage", 1.0), ("balance", 2.5), ("poise", 0.6))), ("accessories", new string[0]),
+            ("aerobic", 2.0),
+            ("look", BodyLook.JsLiteral(("skinTone", "porcelain"), ("hairStyle", "long"), ("hairColor", "#16110d"), ("facialHair", "none"), ("eyeColor", "grey"))));
+
+        /// <summary>levelmode/presets.js:198-202 LEVEL_PRESETS.vaelen (Lord Vaelen, the boss): the keys BodyInputs holds.</summary>
+        private static BodyInputs Vaelen() => BodyInputs.JsLiteral(
+            ("name", "Lord Vaelen"), ("style", "warhammer"), ("sex", "male"), ("heightCm", 210.0), ("frame", "large"), ("age", 38.0), ("exercise", 0.35), ("calories", 5515.0), ("skill", 0.9),
+            ("outfit", BodyOutfit.JsLiteral(("kind", "tournament"), ("design", 1.0), ("extraMass", 0.165), ("balance", 1.5), ("poise", 0.5))), ("accessories", new string[0]),
+            ("aerobic", 1.8),
+            ("look", BodyLook.JsLiteral(("skinTone", "light"), ("hairStyle", "buzz"), ("hairColor", "#1c1c20"), ("facialHair", "beard"), ("eyeColor", "grey"))));
+
+        private static string Bits(double? x) => x.HasValue ? BitConverter.DoubleToInt64Bits(x.Value).ToString("x16") : "null";
+
+        /// <summary>
+        /// `build?.aerobic ?? inputs.aerobic ?? clamp(...)` times his own weight's share of what he carries (no pack: 1): a level boss's own wind
+        /// (presets.js:184 noname 2, :200 vaelen 1.8). The JS's `buildBody(LEVEL_PRESETS.x).aerobic`: 2 (4000000000000000), 1.8 (3ffccccccccccccd);
+        /// noname without the key, his trained wind: 0.978 (3fef4bc6a7ef9db2).
+        /// </summary>
+        [Test]
+        public void TheLevelBossesWindIsTheirOwn()
+        {
+            Assert.That(Bits(BodyFixture.Build(Noname()).Aerobic), Is.EqualTo("4000000000000000"), "noname: inputs.aerobic 2");
+            Assert.That(Bits(BodyFixture.Build(Vaelen()).Aerobic), Is.EqualTo("3ffccccccccccccd"), "vaelen: inputs.aerobic 1.8");
+            // (Without the key, his trained wind, the source's chain through the ageing's `**`: the body golden's tolerance, BodyFixture.)
+            BodyInputs without = BodyInputs.JsWith(Noname());
+            without.JsDelete("aerobic");
+            double trained = BitConverter.Int64BitsToDouble(0x3fef4bc6a7ef9db2);
+            Assert.That(BodyFixture.Build(without).Aerobic, Is.EqualTo(trained).Within(1e-9 * trained), "noname without the key: his trained wind, the JS's 0.978");
+        }
+
+        /// <summary>
+        /// A build that sets its own (body.js:997 PRESETS.humanoid, a battery: build.aerobic 1.1) still wins over the inputs': the JS's
+        /// `buildBody({ ...PRESETS.humanoid, aerobic: 2 }).aerobic` is 1.1 (3ff199999999999a), and with `aerobic: null` too.
+        /// </summary>
+        [Test]
+        public void ABuildsOwnWindWinsOverTheInputs()
+        {
+            BodyInputs humanoid = T.Body.Presets["humanoid"];
+            Assert.That(Bits(BodyFixture.Build(With(humanoid, ("aerobic", 2.0))).Aerobic), Is.EqualTo("3ff199999999999a"), "build.aerobic 1.1 over inputs.aerobic 2");
+            Assert.That(Bits(BodyFixture.Build(With(humanoid, ("aerobic", (object)null))).Aerobic), Is.EqualTo("3ff199999999999a"), "build.aerobic 1.1, inputs.aerobic null");
         }
     }
 }
