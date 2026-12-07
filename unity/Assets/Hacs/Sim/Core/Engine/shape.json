@@ -1878,14 +1878,14 @@
   "walks": 220443,
   "objectsInTheLargestWalk": 131684,
   "generatedClasses": 366,
-  "fields": 3041,
+  "fields": 3040,
   "dictionaries": 39,
   "sided": 7,
   "undecided": 61,
   "mixed": 16,
   "nullAndUndefined": 41,
   "unseen": 1,
-  "added": 31,
+  "added": 30,
   "sharedPlaces": 962,
   "fieldTypes": {
    "Aged": 1,
@@ -2296,7 +2296,7 @@
    "WornStandard": 1,
    "Yielded": 1,
    "bool": 99,
-   "bool?": 183,
+   "bool?": 182,
    "byte[]": 3,
    "double": 950,
    "double?": 482,
@@ -11689,12 +11689,6 @@
      "name": "Leg",
      "type": "string",
      "seen": "string|absent"
-    },
-    {
-     "key": "big",
-     "name": "Big",
-     "type": "bool?",
-     "seen": "never (ADDED: physics/deflect.js:96 breakOpen `event.big = true` on its deflect event (needs/c7-3b.md))"
     }
    ]
   },
