@@ -134,7 +134,7 @@ namespace Hacs.Sim.AI
         public static string SideDoctrine(AiData d, World world, string corner)
         {
             if (world == null) return null;
-            if (world.SideDoctrines == null) world.SideDoctrines = new OrderedMap<string, string>(jsObjectKeys: true);   // (`world.sideDoctrines ??= {}`)
+            if (world.SideDoctrines == null) { world.SideDoctrines = new OrderedMap<string, string>(jsObjectKeys: true); world.JsSet("sideDoctrines"); }   // (`world.sideDoctrines ??= {}`)
             if (world.SideDoctrines.TryGetValue(corner, out string kept)) return kept;
             var counts = new OrderedMap<string, double>();
             double men = 0;

@@ -272,6 +272,7 @@ namespace Hacs.Sim.Physics
             if (intoGape) simEvent.GapZone = "lacing";
             // Where the last blow met him (drawing: the hung armour near it is knocked swinging, armourwearview.js).
             defender.BlowAt = new BlowAt { Time = world.Time, Point = contactPoint, Travel = relative, Impulse = impulse };
+            defender.JsSet("blowAt"); // physics.js:10656 (a first write: the key goes last)
             // What the blow did to the armour at that spot (not where it went into a gap past it; into the lacing it went through the laces).
             if (wornSpot != null && !(intoGap && gapZone != "lacing") && !worn.Gone)
             {

@@ -20,7 +20,7 @@ namespace Hacs.Sim.Physics
             double[] to = V3.Sub(aim, hand);
             double time = Js.Max(0.15, JsMath.Hypot(to[0], to[2]) / t.Weapons.Net.Speed);
             fighter.Net.Held = false;
-            if (world.Nets == null) world.Nets = new List<NetInFlight>();
+            if (world.Nets == null) { world.Nets = new List<NetInFlight>(); world.JsSet("nets"); }
             world.Nets.Add(new NetInFlight
             {
                 Id = world.Nets.Count, Owner = fighter.Id, Corner = fighter.Corner, X = hand,

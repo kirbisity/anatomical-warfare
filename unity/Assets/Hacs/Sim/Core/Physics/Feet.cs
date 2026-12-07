@@ -235,7 +235,8 @@ namespace Hacs.Sim.Physics
             {
                 if (crossingSeen) fighter.Crossing.Told = true;
                 else fighter.Crossed.Told = true;
-                (world.Crossings ?? (world.Crossings = new Crossings { Step = 0, Leap = 0 })).Step += 1;
+                if (world.Crossings == null) { world.Crossings = new Crossings { Step = 0, Leap = 0 }; world.JsSet("crossings"); }
+                world.Crossings.Step += 1;
             }
         }
 
@@ -750,7 +751,11 @@ namespace Hacs.Sim.Physics
             };
             fighter.Jump = jump;
             if (hop != null) jump.Depth *= hop.Up;
-            if (leap != null) (world.Crossings ?? (world.Crossings = new Crossings { Step = 0, Leap = 0 })).Leap += 1;
+            if (leap != null)
+            {
+                if (world.Crossings == null) { world.Crossings = new Crossings { Step = 0, Leap = 0 }; world.JsSet("crossings"); }
+                world.Crossings.Leap += 1;
+            }
             world.Events.Add(new SimEvent
             {
                 Time = world.Time, Kind = "jump", Fighter = fighter.Id, Height = leap != null ? leap.Rise : model.Height, Leap = leap != null ? leap.Over : (double?)null,
