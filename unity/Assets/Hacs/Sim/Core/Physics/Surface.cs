@@ -29,7 +29,7 @@ namespace Hacs.Sim.Physics
     }
 
     /// <summary>
-    /// surface.js's module memos (:55-56), the world's (ENGINE-DESIGN 1.4, D7): weak as the WeakMaps. Not dumped (a probe cannot reach a
+    /// surface.js's module memos (:43-44), the world's (ENGINE-DESIGN 1.4, D7): weak as the WeakMaps. Not dumped (a probe cannot reach a
     /// module's WeakMap), as MemoTables.CompiledWorks.
     /// </summary>
     public sealed class SurfaceMemo
@@ -43,10 +43,10 @@ namespace Hacs.Sim.Physics
 
     public static partial class Surface
     {
-        // STYLE_SURFACE (:16) and PLACE_SURFACE (:28) are world.Tables.Surface's StyleSurface and PlaceSurface; WADE_FROM (:42) is WadeFrom
+        // STYLE_SURFACE (:17) and PLACE_SURFACE (:28) are world.Tables.Surface's StyleSurface and PlaceSurface; WADE_FROM (:40) is WadeFrom
         // (SurfaceTables.g.cs, generated).
 
-        /// <summary>partTop (:59): the top of a compiled floor part (physics/terrain.js) at its local u: flat, sloped or a tread's, as terrain.js has it.</summary>
+        /// <summary>partTop (:47): the top of a compiled floor part (physics/terrain.js) at its local u: flat, sloped or a tread's, as terrain.js has it.</summary>
         public static double PartTop(Solid part, double u)
         {
             if (part.Shape == SolidShape.Slab) return part.Top;
@@ -57,7 +57,7 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>
-        /// partStyles (:71): the styles of a stage terrain's parts. The terrain is compiled from the active sections' solids in order (stage.js
+        /// partStyles (:59): the styles of a stage terrain's parts. The terrain is compiled from the active sections' solids in order (stage.js
         /// activeSolids: each section's terrain, then its gates' and ladders' solids in their present states), so the part at an index is that
         /// solid. A part's style is null where its solid has none (the source's undefined).
         /// </summary>
@@ -117,7 +117,7 @@ namespace Hacs.Sim.Physics
             }
         }
 
-        /// <summary>floorPart (:87): the floor part of a terrain under (x, z): the highest top no more than a stride above y; null over the void.</summary>
+        /// <summary>floorPart (:78): the floor part of a terrain under (x, z): the highest top no more than a stride above y; null over the void.</summary>
         public static Solid FloorPart(TerrainData terrain, double x, double y, double z)
         {
             Solid best = null;
@@ -178,7 +178,7 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>
-        /// `STYLE_SURFACE[partStyles(world).get(part)]` (:112): the drawn style of a floor part (null over the void) as a ground, null where it
+        /// `STYLE_SURFACE[partStyles(world).get(part)]` (:114): the drawn style of a floor part (null over the void) as a ground, null where it
         /// names none. partStyles is asked whatever the part, as there (its memo is made on the first ask).
         /// </summary>
         public static string StyleOf(World world, Solid part)
