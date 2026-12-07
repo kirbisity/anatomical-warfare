@@ -13,17 +13,37 @@
 import { readFileSync } from 'node:fs';
 
 /**
- * The modules whose exported tables the C# Tables hold (SnapshotTables.cs TableObjects.Modules: the same list, the same order): as records,
- * and (E4a) ARMOR_KINDS as the data nodes of its JSON export (NODE_MODULES).
+ * The modules whose exported tables a world holds by reference (SnapshotTables.cs TableObjects: the same list, the same order): as records,
+ * and (E4a) ARMOR_KINDS as the data nodes of its JSON export (NODE_MODULES). The engine's own modules first (TableObjects.EngineModules),
+ * then the content pack's, which the pack registers with the Tables at Load (Content/HacsPack.cs).
+ * - E2's seven and E4a's armourkinds (the pilot's eight).
+ * - A4 (E4b part 2, PARITY D34): every module of A4c's by-reference census (unity/Tools~/census-byref.json, 384 fights: 30 modules, 3 of
+ *   them above), appended in the census' order (its section 6.1): a module comes before any module that nests one of its objects, since
+ *   tablePaths gives a shared object the path of the first module listed that reaches it (props/arenasize SUBWAY_ARENA is also
+ *   SCENARIOS.subway.arena; places/pyongyang's weather is also PYONGYANG_NIGHT's; presets before testyard-vault before testyard; the
+ *   Dunnottar parts before dunnottar). A record's bytes depend on this list alone: what the C# binds of each module can grow later with
+ *   no fixture touched, and a module the C# has no table for yet loads unfit (a new object, listed again on save), reported.
  */
-export const TABLE_MODULES = ['weapons', 'loadout', 'outfits', 'body', 'pose', 'outfitsets', 'peoples', 'armourkinds'];
+export const TABLE_MODULES = [
+  'weapons', 'loadout', 'outfits', 'body', 'pose', 'outfitsets', 'peoples', 'armourkinds',
+  'robotdogs', 'horses', 'physics/mounted', 'moves', 'physics/config', 'finisher', 'physics/artillery',
+  'armythemes', 'props/arenasize', 'levelmode/awareness', 'levelmode/presets', 'places/pyongyang', 'scenarios',
+  'story/battles/01-suppression', 'story/battles/02-wokou', 'story/battles/04-byeokjegwan', 'story/battles/06-liaodong', 'story/battles/08-hunriver',
+  'levelmode/stages/dnbuild', 'levelmode/stages/dunnottar-sewer', 'levelmode/stages/dunnottar-chapel', 'levelmode/stages/dunnottar-vault',
+  'levelmode/stages/dunnottar-light', 'levelmode/stages/dunnottar', 'levelmode/stages/pyongyang-night', 'levelmode/stages/testyard-vault',
+  'levelmode/stages/testyard',
+];
 
 /**
  * E4a: the modules of TABLE_MODULES the C# Tables hold as a data file's tree of nodes (Foundation DataNode), which has no sharing: an object
  * the JS table holds at two paths (`MAIL` in every mailed sleeve) is two nodes there. tableAliases() lists each such object's paths, so the
  * codec takes the nodes at them for one (gen-tablealiases.mjs writes the list into C#).
+ * A4: scenarios too (Content/HacsPack.cs holds SCENARIOS as scenarios.json's nodes, E4b part 2), whose exports share objects with SCENARIOS
+ * (LEGION.arena is SCENARIOS.legion.arena, WEATHER_MIST.wokou is SCENARIOS.wokou.weather.fog ...): a record lists such an object at its
+ * first path, which the data file has no node at. No other module of TABLE_MODULES is held as data nodes. The list moves no record (a
+ * record's bytes depend on TABLE_MODULES alone): it writes TableAliases.g.cs, so it can grow with the module that comes to need it.
  */
-export const NODE_MODULES = ['armourkinds'];
+export const NODE_MODULES = ['armourkinds', 'scenarios'];
 
 const isPlain = (value) => value !== null && typeof value === 'object' && (Array.isArray(value) || Object.getPrototypeOf(value) === Object.prototype);
 

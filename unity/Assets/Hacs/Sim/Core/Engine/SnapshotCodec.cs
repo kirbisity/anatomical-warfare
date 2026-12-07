@@ -51,6 +51,24 @@ namespace Hacs.Sim.Engine
         /// <summary>The path each object loaded from a listed row was listed at (a probe record's `tables`), so a save lists it again.</summary>
         private readonly OrderedMap<object, string> _tablePath = new OrderedMap<object, string>(new ReferenceComparer());
 
+        /// <summary>
+        /// Each object the loads took from a listed row (a probe record's `tables`), with the path it was listed at: the Tables' own object there, or
+        /// a new object where the place's class is not the Tables' (UnfitTableRows). E4b: the corpus test checks each against its path.
+        /// </summary>
+        public IEnumerable<KeyValuePair<object, string>> ListedObjects => _tablePath;
+
+        /// <summary>
+        /// The modules this codec resolves a probe record's table paths in, as their source files in the walk's order (SnapshotTables.cs: the
+        /// engine's own, then the ones the Tables' pack registered); none without Tables. E4b: kept in step with probe/identity.mjs TABLE_MODULES.
+        /// </summary>
+        public List<string> TableModuleFiles() => _tables == null ? new List<string>() : TableObjectsOf().ModuleFiles();
+
+        /// <summary>A4: the modules of <see cref="TableModuleFiles"/> registered with no C# table yet (NoTableYet), whose listed rows load unfit.</summary>
+        public List<string> TableModulesWithNoTableYet() => _tables == null ? new List<string>() : TableObjectsOf().NoTableYetFiles();
+
+        /// <summary>The object these Tables hold at a probe record's table path (`horses.js:HORSES.arab`); null where they hold none, or without Tables.</summary>
+        public object TableObjectAt(string path) => _tables == null ? null : TableObjectsOf().Resolve(path);
+
         /// <summary>The path a probe record's `tables` lists <paramref name="value"/> at: as loaded, else (with Tables) where the Tables hold it; null if not a table object.</summary>
         private string TablePathOf(object value)
         {
@@ -397,11 +415,25 @@ namespace Hacs.Sim.Engine
                 if (_listed != null && _listed.TryGetValue(index, out tablePath) && _codec._tables != null)
                 {
                     object table = _codec.TableObjectsOf().Resolve(tablePath);
-                    if (table == null) throw Fail("row " + index + " is listed as the table object " + tablePath + ", which these Tables do not hold");
-                    if (type == typeof(object) || type.IsInstanceOfType(table)) return BindListed(index, table, tablePath);
+                    if (table == null)
+                    {
+                        // A4: a module registered with no C# table yet (NoTableYet) loads its listed rows unfit, reported; any other path these
+                        // Tables do not hold fails.
+                        string why = _codec.TableObjectsOf().NoTableYetFor(tablePath);
+                        if (why == null) throw Fail("row " + index + " is listed as the table object " + tablePath + ", which these Tables do not hold");
+                        _codec.UnfitTableRows.Add(Path() + " = " + tablePath + ": no table on these Tables yet (" + why + ")");
+                    }
+                    else if (type == typeof(object) || type.IsInstanceOfType(table))
+                    {
+                        object bound = BindListed(index, table, tablePath);
+                        if (bound != null) return bound;
+                        // A4, KNOWN GAP: the Tables' object equals the row, but the C# table lacks the source's sharing (one JS object at two of
+                        // its paths, two C# objects: gen-moves' MOVES), so binding it would part what the world shares. It loads as a new object.
+                        _codec.UnfitTableRows.Add(Path() + " = " + tablePath + ": the Tables' " + table.GetType().Name + " lacks the source's sharing below it");
+                    }
                     // KNOWN GAP (E2): the Tables hold this JS object as another C# class than the place declares (two generators' classes
                     // for one JS kind). It loads as a new object, as without Tables; listed, so a save lists it again.
-                    _codec.UnfitTableRows.Add(Path() + " = " + tablePath + ": the Tables' " + table.GetType().Name + " where a " + type.Name + " is declared");
+                    else _codec.UnfitTableRows.Add(Path() + " = " + tablePath + ": the Tables' " + table.GetType().Name + " where a " + type.Name + " is declared");
                 }
                 if (type == typeof(DataNode)) made = MakeNode(index, row);
                 else switch (row.Kind)
@@ -446,24 +478,50 @@ namespace Hacs.Sim.Engine
 
             /// <summary>
             /// A listed row: the table object at its path, which must fit the place and equal the row through every row below it, each of those
-            /// listed as the object at its own path. Throws, naming the row's place, where any of that fails.
+            /// listed as the object at its own path. Throws, naming the row's place, where the content differs or a row below is not listed.
+            /// A4: null (the caller loads the row unfit) where the content is equal but the sharing is not: the C# table holds two objects where
+            /// the JS holds one (a row below matched to another C# object than its own path's, or already loaded as one).
             /// </summary>
             private object BindListed(int index, object table, string path)
             {
                 TableObjects tables = _codec.TableObjectsOf();
                 var pairing = new TablePairing();
-                if (!Match(index, table, pairing)) throw Fail("row " + index + " is listed as the table object " + path + " but differs from it (or from its sharing)");
+                if (!Match(index, table, pairing))
+                {
+                    if (SameContent(index, table)) return null;
+                    throw Fail("row " + index + " is listed as the table object " + path + " but differs from it");
+                }
+                for (int r = 0; r < pairing.Rows.Count; r++)
+                {
+                    int at = pairing.Rows[r];
+                    if (!_listed.TryGetValue(at, out string own)) throw Fail("row " + at + ", below the table object " + path + ", is not listed");
+                    object ownObject = tables.Resolve(own);
+                    if (ownObject == null && tables.NoTableYetFor(own) == null) throw Fail("row " + at + ", below the table object " + path + ", is listed as " + own + ", which these Tables do not hold");
+                    if (!ReferenceEquals(ownObject, pairing.ObjectOf[at])) return null;
+                }
                 for (int r = 0; r < pairing.Rows.Count; r++)
                 {
                     int at = pairing.Rows[r];
                     object paired = pairing.ObjectOf[at];
-                    if (!_listed.TryGetValue(at, out string own) || !ReferenceEquals(tables.Resolve(own), paired))
-                        throw Fail("row " + at + ", below the table object " + path + ", is " + (own == null ? "not listed" : "listed as " + own + ", another object"));
                     _made[at] = paired;
                     _tableRow[paired] = at;
-                    _codec._tablePath[paired] = own;
+                    _codec._tablePath[paired] = _listed[at];
+                    // A4: a plain class (gen-moves' MoveSpec, a census class) holds no key order of its own, as a table record does: a save
+                    // writes it in its row's, which is the source object's (the JS's table object is this row).
+                    if (IsPlainObject(paired)) _codec._memory[paired] = RowMemory(_doc.Rows[at]);
                 }
                 return table;
+            }
+
+            /// <summary>A4: an object that is neither a table record, a data node, an array, a list nor a map: a class of fields.</summary>
+            private static bool IsPlainObject(object value) => !(value is TableRecord) && !(value is DataNode) && !(value is IEnumerable) && !value.GetType().IsValueType;
+
+            /// <summary>What a load remembers of an object row (MakeObject's memory): its keys in order and which held undefined.</summary>
+            private static Memory RowMemory(SnapshotRow row)
+            {
+                var memory = new Memory { Keys = row.Keys, Kind = "Object" };
+                for (int i = 0; i < row.Values.Count; i++) Remember(memory, i, row.Values[i]);
+                return memory;
             }
 
             /// <summary>
@@ -762,18 +820,30 @@ namespace Hacs.Sim.Engine
                 return null;
             }
 
-            /// <summary>Whether row <paramref name="index"/> is <paramref name="obj"/> key for key and value for value, through the rows below it, with the sharing the same.</summary>
+            /// <summary>
+            /// Whether row <paramref name="index"/> is <paramref name="obj"/> key for key and value for value, through the rows below it, with the
+            /// sharing the same (A4: or, for a ContentOnly pairing, by content alone: SameContent).
+            /// </summary>
             private bool Match(int index, object obj, TablePairing pairing)
             {
                 if (index < 0 || index >= _made.Length) return false;
                 // (A data node: the one a snapshot takes for its JS object, which the record lists at its own path.)
                 if (obj is DataNode table) obj = _codec.CanonicalNode(table);
-                if (pairing.ObjectOf.TryGetValue(index, out object paired)) return ReferenceEquals(paired, obj);
-                if (pairing.RowOf.ContainsKey(obj)) return false;
-                if (_made[index] != null) return ReferenceEquals(_made[index], obj);
-                if (_tableRow.ContainsKey(obj)) return false;
+                if (pairing.ContentOnly)
+                {
+                    if (!pairing.Seen.TryGetValue(obj, out OrderedSet<int> rows)) pairing.Seen[obj] = rows = new OrderedSet<int>();
+                    if (rows.Contains(index)) return true;
+                    rows.Add(index);
+                }
+                else
+                {
+                    if (pairing.ObjectOf.TryGetValue(index, out object paired)) return ReferenceEquals(paired, obj);
+                    if (pairing.RowOf.ContainsKey(obj)) return false;
+                    if (_made[index] != null) return ReferenceEquals(_made[index], obj);
+                    if (_tableRow.ContainsKey(obj)) return false;
+                    pairing.Add(index, obj);
+                }
                 SnapshotRow row = _doc.Rows[index];
-                pairing.Add(index, obj);
                 if (obj is DataNode node)
                 {
                     if (node.IsObject)
@@ -797,7 +867,14 @@ namespace Hacs.Sim.Engine
                     for (int i = 0; i < array.Length; i++) if (!MatchValue(row.Values[i], array.GetValue(i), pairing)) return false;
                     return true;
                 }
-                if (!(obj is TableRecord record) || row.Kind != SnapshotRowKind.Object || row.Keys.Count != record.Keys.Count) return false;
+                if (obj is IList items)
+                {
+                    if (row.Kind != SnapshotRowKind.Array || row.Values.Count != items.Count) return false;
+                    for (int i = 0; i < items.Count; i++) if (!MatchValue(row.Values[i], items[i], pairing)) return false;
+                    return true;
+                }
+                if (!(obj is TableRecord record)) return row.Kind == SnapshotRowKind.Object && MatchFields(row, obj, pairing);
+                if (row.Kind != SnapshotRowKind.Object || row.Keys.Count != record.Keys.Count) return false;
                 Type type = obj.GetType();
                 if (IsGeneric(type, typeof(TableMap<>)))
                 {
@@ -822,6 +899,49 @@ namespace Hacs.Sim.Engine
                 }
                 return true;
             }
+
+            /// <summary>
+            /// A4: an object row against a table object that keeps no key list of its own: an OrderedMap keyed by string that is a JS object
+            /// (its entries the row's keys, in order), or a plain class (gen-moves' MoveSpec, a census class), whose fields the row's keys bind
+            /// in any order (the class holds none; a bound one is written in its row's, BindListed), every field the row lacks absent.
+            /// </summary>
+            private bool MatchFields(SnapshotRow row, object obj, TablePairing pairing)
+            {
+                Type type = obj.GetType();
+                if (IsGeneric(type, typeof(OrderedMap<,>)))
+                {
+                    if (type.GetGenericArguments()[0] != typeof(string) || !(bool)type.GetProperty("JsObjectKeys").GetValue(obj)) return false;
+                    int at = 0;
+                    foreach (object entry in (IEnumerable)obj) // js-for-of
+                    {
+                        Type pair = entry.GetType();
+                        if (at >= row.Keys.Count || row.Keys[at] != (string)pair.GetProperty("Key").GetValue(entry)) return false;
+                        if (!MatchValue(row.Values[at], pair.GetProperty("Value").GetValue(entry), pairing)) return false;
+                        at++;
+                    }
+                    return at == row.Keys.Count;
+                }
+                if (!IsPlainObject(obj)) return false;
+                TypeBinding binding = BindHere(type);
+                if (binding.ByLifetime) return false;
+                var present = new OrderedSet<string>();
+                for (int i = 0; i < row.Keys.Count; i++)
+                {
+                    if (!binding.ByKey.TryGetValue(row.Keys[i], out FieldBinding field)) return false;
+                    object held = field.Field.GetValue(obj);
+                    if (row.Values[i].Kind == SnapshotValueKind.Undefined ? !Absent(held) : !MatchValue(row.Values[i], held, pairing)) return false;
+                    present.Add(row.Keys[i]);
+                }
+                for (int f = 0; f < binding.Fields.Count; f++)
+                    if (!present.Contains(binding.Fields[f].Key) && !Absent(binding.Fields[f].Field.GetValue(obj))) return false;
+                return true;
+            }
+
+            /// <summary>A field holding no value: null, or a JsValue holding undefined.</summary>
+            private static bool Absent(object held) => held == null || held is JsValue any && any.Kind == JsKind.Undefined;
+
+            /// <summary>A4: whether row <paramref name="index"/> equals <paramref name="obj"/> through the rows below it by content alone, sharing aside.</summary>
+            private bool SameContent(int index, object obj) => Match(index, obj, new TablePairing { ContentOnly = true });
 
             private bool MatchValue(SnapshotValue value, object held, TablePairing pairing)
             {

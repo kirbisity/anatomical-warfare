@@ -64,7 +64,7 @@ namespace Hacs.Sim.Tests
 
     internal static class HorsesFixture
     {
-        public static readonly Tables T = Tables.Load(name => SimFiles.Read("Data", name));
+        public static readonly Tables T = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
         public static readonly MemoTables Memo = new MemoTables();
 
         /// <summary>A golden value as a JsValue: a number, string, bool, null, undefined; an array a List, an object an OrderedMap (the codec's untyped forms).</summary>

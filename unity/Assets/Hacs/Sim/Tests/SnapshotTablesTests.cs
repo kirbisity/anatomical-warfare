@@ -356,8 +356,10 @@ namespace Hacs.Sim.Tests
 
         /// <summary>
         /// E4b (4): the modules whose table objects a probe record lists (unity/Tools~/probe/identity.mjs TABLE_MODULES, walked in that
-        /// order) are the modules the codec resolves those paths in (Engine/SnapshotTables.cs TableObjects.Modules), in the same order: a
-        /// module listed in one and not the other makes a record's rows fail to bind, or bind at another path than the JS walk gave them.
+        /// order) are the modules the codec resolves those paths in (Engine/SnapshotTables.cs TableObjects: the engine's own, EngineModules,
+        /// then the ones a pack registers at Load, Tables.PackModules), in the same order: a module listed in one and not the other makes a
+        /// record's rows fail to bind, or bind at another path than the JS walk gave them. E4b (2): HACS's pack (Content/HacsPack.cs) registers
+        /// its modules after the engine's, so TABLE_MODULES lists the engine's first.
         /// </summary>
         [Test]
         public void TheProbesTableModulesAreTheCodecs()
@@ -368,18 +370,95 @@ namespace Hacs.Sim.Tests
                 Match list = Regex.Match(identity, @"export const " + name + @" = \[([^\]]*)\];");
                 Assert.That(list.Success, Is.True, "identity.mjs exports " + name);
                 var names = new List<string>();
-                foreach (Match m in Regex.Matches(list.Groups[1].Value, @"'(\w+)'")) names.Add(m.Groups[1].Value);
+                // (A4: a module's name has dashes too, levelmode/stages/dunnottar-sewer, story/battles/01-suppression.)
+                foreach (Match m in Regex.Matches(list.Groups[1].Value, @"'([\w/.-]+)'")) names.Add(m.Groups[1].Value);
                 return names;
             }
             List<string> probe = Listed("TABLE_MODULES");
             string tables = File.ReadAllText(Path.Combine(SimFiles.Root, "Core", "Engine", "SnapshotTables.cs"));
-            Match body = Regex.Match(tables, @"private object\[\] Modules\(\) => new object\[\]\s*\{(.*?)\};", RegexOptions.Singleline);
-            Assert.That(body.Success, Is.True, "SnapshotTables.cs declares TableObjects.Modules()");
+            Match body = Regex.Match(tables, @"private object\[\] EngineModules\(\) => new object\[\]\s*\{(.*?)\};", RegexOptions.Singleline);
+            Assert.That(body.Success, Is.True, "SnapshotTables.cs declares TableObjects.EngineModules()");
+            var engine = new List<string>();
+            foreach (Match m in Regex.Matches(body.Groups[1].Value, @"""([\w/.-]+)\.js""")) engine.Add(m.Groups[1].Value);
+            Assert.That(engine.Count, Is.GreaterThan(0));
+            Assert.That(probe.GetRange(0, Math.Min(engine.Count, probe.Count)), Is.EqualTo(engine), "TABLE_MODULES lists the engine's own modules first, in EngineModules()' order");
             var codec = new List<string>();
-            foreach (Match m in Regex.Matches(body.Groups[1].Value, @"""(\w+)\.js""")) codec.Add(m.Groups[1].Value);
-            Assert.That(codec, Is.EqualTo(probe), "identity.mjs TABLE_MODULES and SnapshotTables.cs Modules(): the same modules, in the same order");
-            Assert.That(probe.Count, Is.GreaterThan(0));
+            foreach (string file in new SnapshotCodec(Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name))).TableModuleFiles()) codec.Add(file.Substring(0, file.Length - 3));
+            Assert.That(codec, Is.EqualTo(probe), "identity.mjs TABLE_MODULES and the codec's modules with HACS's pack: the same modules, in the same order");
+            Assert.That(new SnapshotCodec(T).TableModuleFiles(), Is.EqualTo(engine.ConvertAll(file => file + ".js")), "without a pack, the engine's own");
             foreach (string node in Listed("NODE_MODULES")) Assert.That(probe, Does.Contain(node), "a NODE_MODULES module is one of TABLE_MODULES");
+        }
+
+        /// <summary>E4b (2): a pack registers modules after the engine's own; never one of the engine's, never one twice; With keeps them.</summary>
+        [Test]
+        public void APacksModulesComeAfterTheEnginesOwn()
+        {
+            Func<string, string> read = name => SimFiles.Read("Data", name);
+            Tables packed = Hacs.Content.HacsPack.LoadTables(read);
+            List<string> files = new SnapshotCodec(packed).TableModuleFiles();
+            List<string> engine = new SnapshotCodec(T).TableModuleFiles();
+            Assert.That(files.GetRange(0, engine.Count), Is.EqualTo(engine), "the engine's own first");
+            Assert.That(files.IndexOf("scenarios.js"), Is.GreaterThanOrEqualTo(engine.Count), "then the pack's (scenarios.js among them)");
+            Assert.That(new SnapshotCodec(packed.With(packed.Config.Clone())).TableModuleFiles(), Is.EqualTo(files), "With keeps the pack's modules");
+            Assert.That(new SnapshotCodec(packed).TableObjectAt("scenarios.js:SCENARIOS"), Is.Not.Null, "a pack's module resolves its paths");
+            Assert.That(new SnapshotCodec(T).TableObjectAt("scenarios.js:SCENARIOS"), Is.Null, "without the pack, no module of it");
+            Assert.Throws<ArgumentException>(() => Tables.Load(read, new TestPack("horses.js")), "an engine module");
+            Assert.Throws<ArgumentException>(() => Tables.Load(read, new TestPack("a.js", "a.js")), "twice");
+            Assert.Throws<ArgumentException>(() => Tables.Load(read, new TestPack("a")), "not a source file");
+        }
+
+        /// <summary>
+        /// A4: the identity modules registered with no C# table yet (a NoTableYet holder: their listed rows load unfit, reported). The day one
+        /// gains a table its holder changes and this list must shrink; a module may join it only with the census (identity.mjs TABLE_MODULES).
+        /// </summary>
+        [Test]
+        public void TheModulesWithNoTableYetAreTheseAndNoMore()
+        {
+            var codec = new SnapshotCodec(Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name)));
+            Assert.That(codec.TableModulesWithNoTableYet(), Is.EqualTo(new[]
+            {
+                "finisher.js", "armythemes.js", "levelmode/awareness.js", "levelmode/presets.js", "places/pyongyang.js",
+                "story/battles/01-suppression.js", "story/battles/02-wokou.js", "story/battles/04-byeokjegwan.js", "story/battles/06-liaodong.js",
+                "story/battles/08-hunriver.js", "levelmode/stages/dnbuild.js", "levelmode/stages/dunnottar-sewer.js", "levelmode/stages/dunnottar-chapel.js",
+                "levelmode/stages/dunnottar-vault.js", "levelmode/stages/dunnottar-light.js", "levelmode/stages/dunnottar.js",
+                "levelmode/stages/pyongyang-night.js", "levelmode/stages/testyard-vault.js", "levelmode/stages/testyard.js",
+            }));
+            Assert.That(new SnapshotCodec(T).TableModulesWithNoTableYet(), Is.EqualTo(new[] { "finisher.js" }), "the engine's own");
+            Assert.That(codec.TableObjectAt("finisher.js:FINISHER"), Is.Null, "a module with no table resolves no path");
+        }
+
+        /// <summary>
+        /// A4: each module bound by reference resolves its paths to the Tables' own objects, the ones the porting code reads (never a copy the
+        /// codec made): a row listed there loads as the object a ported `===` compares with.
+        /// </summary>
+        [Test]
+        public void EachBoundModuleResolvesToTheTablesOwnObjects()
+        {
+            Tables packed = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
+            var codec = new SnapshotCodec(packed);
+            Assert.That(codec.TableObjectAt("moves.js:MOVES.jab"), Is.SameAs(packed.Moves.All["jab"]));
+            Assert.That(codec.TableObjectAt("moves.js:MOVES.jab.zones"), Is.SameAs(packed.Moves.All["jab"].Zones));
+            Assert.That(codec.TableObjectAt("moves.js:STYLES.boxing.stance"), Is.SameAs(packed.Moves.Styles["boxing"].Stance));
+            Assert.That(codec.TableObjectAt("physics/config.js:WORLD.heat.climates.temperate"), Is.SameAs(packed.Config.World.Obj("heat").Obj("climates").Obj("temperate")));
+            Assert.That(codec.TableObjectAt("physics/config.js:WORLD.walk.stance"), Is.SameAs(packed.Config.World.Obj("walk").Obj("stance")));
+            Assert.That(codec.TableObjectAt("physics/artillery.js:ARTILLERY.pieces.folangji"), Is.SameAs(packed.Artillery.Pieces["folangji"]));
+            Assert.That(codec.TableObjectAt("physics/artillery.js:ARTILLERY.pieces.folangji.canister"), Is.SameAs(packed.Artillery.Pieces["folangji"].Canister));
+            Assert.That(codec.TableObjectAt("horses.js:HORSES.arabian"), Is.SameAs(packed.Horses.Horses["arabian"]));
+            Assert.That(codec.TableObjectAt("physics/mounted.js:HORSE_SHAPE"), Is.SameAs(packed.HorseShape));
+            Assert.That(codec.TableObjectAt("props/arenasize.js:SUBWAY_ARENA"), Is.InstanceOf<Hacs.Content.PlaceArena>());
+            Assert.That(codec.TableObjectAt("moves.js:MOVES.noSuchMove"), Is.Null);
+        }
+
+        private sealed class TestPack : ITablesPack
+        {
+            private readonly string[] _files;
+
+            public TestPack(params string[] files) { _files = files; }
+
+            public void RegisterIdentityModules(Action<string, object> register, Func<string, string> readData)
+            {
+                foreach (string file in _files) register(file, new object()); // js-for-of
+            }
         }
     }
 }
