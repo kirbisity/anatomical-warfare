@@ -80,6 +80,9 @@ export const NAMES = {
   'world.artillery.balls[]': 'GunBall',
   'world.artillery.pieces[].spec': 'GunPieceSpec', // ARTILLERY.pieces[kind] (artillery.js), the table object: no table generator types it yet
   'world.artillery.pieces[].spec.canister': 'GunCanisterSpec',
+  // E4c: the names C7.5e's Flame.cs gave its stand-ins for these kinds (flame.js:453 a seared part, :494 a burning mount), so they go.
+  'world.fighters[].seared<>': 'SearedPart',
+  'world.horses[].burning': 'HorseBurning',
 };
 
 /**
@@ -248,15 +251,12 @@ export const ADDED = {
   // E4a: numbers the physics slices write that no corpus fight reaches (the source's tests set them up by hand or over minutes).
   'world.fighters[]': {
     coldHarm: { type: 'double?', why: 'physics/afflictions.js:322 `fighter.coldHarm = cold.harm` (after minutes of numb hands; test/afflictions.test.js cooled)' },
-    brokenOpen: { type: 'double?', why: 'physics/deflect.js:89 `fighter.brokenOpen = seconds` (a big deflect by the man played; physics.js:6396 counts it down)' },
     supplied: { type: 'double?', why: 'physics/ranged.js:496 `fighter.supplied = (fighter.supplied ?? 0) + 1` (resupplyInLine, a formation\'s archer out of arrows)' },
     heatC: { type: 'double?', why: 'physics/flame.js:583 a machine\'s heat (a robot burning: test/flame.test.js:145-160)' },
     suitSpent: { type: 'double?', why: 'physics/flame.js:519 a fire suit\'s budget spent (test/firesuit.test.js)' },
     cannotWield: { type: 'string', why: 'physics.js:340 armFighter `fighter.cannotWield = style.weapon` (a weapon too heavy for him to hold out, handling.js canHold; needs/c7-1.md)' },
-    executableUntil: { type: 'double?', why: 'physics.js:11547 throwDownOpen `fighter.executableUntil = world.time + WORLD.deflect.big.open` (C7.4b)' },
   },
   'world.horses[]': {
-    heatC: { type: 'double?', why: 'physics/flame.js:603 a burning machine mount\'s heat' },
     clearance: { type: 'double?', why: 'physics/mounted.js:401 stepHorse `horse.clearance = mountJumpLead(...)` (a robot dog in works)' },
   },
   // The slices' needs whose source line writes a plain value no corpus fight reaches:
@@ -284,6 +284,14 @@ export const ADDED = {
   },
   world: {
     detailShare: { type: 'double?', why: 'sim.js:204 thinkStep `world.detailShare = ...` (a big battle\'s detail share, or the command\'s: C7.5e tableduel.js:85)' },
+  },
+  // E4c (REVIEW-3 G7): ai.js:942 countHeads' literal `{ world, counts, was, thinking: null }`, which lives only inside thinkEach (UNSEEN): a
+  // record taken inside a think holds it (probes-a2, C7.3b's stages), so its keys are typed from the literal, each always written.
+  'engine.ai.headcount': {
+    world: { type: 'World', present: true, why: 'ai.js:942 `world` (the world thought for, by reference)' },
+    counts: { type: 'OrderedMap<string, double>', present: true, why: 'ai.js:936, :940 `counts.set(other.corner, ...)`: men in the fight by corner (a Map)' },
+    was: { type: 'byte[]', present: true, why: 'ai.js:937 `new Uint8Array(world.fighters.length)`, 1 by id for a man counted' },
+    thinking: { type: 'Fighter', present: true, why: 'ai.js:942 `thinking: null`, then the man thinking now (ai.js recountHead)' },
   },
   // C7.4b (wounds): a standing execution, a man cut in two, a hung piece of armour falling, no corpus fight reaches.
   'world.fighters[].finisher': {
@@ -358,6 +366,8 @@ export const DICTS = [
   'world.stage.mechanisms', // levelmode/stage.js:286 `Object.fromEntries(...)`, by mechanism id (interact.js `stage.mechanisms[gate.id]`)
   'world.stage.level.spawns', // levelmode/level.js `level.spawns[fighter.spawn.id]`, by spawn id
   'world.stage.lurk', // levelmode/awareness.js:327 `world.stage.lurk[fighter.spawn.id] ??= {...}`, by spawn id
+  // E4c:
+  'world.fighters[].seared', // flame.js:453 `(man.seared ??= {})[capsule.key] ??= { rise, areal }`, by capsule key; :427 deletes an entry
 ];
 
 /** Objects that look like dictionaries to the rules but are records. */
