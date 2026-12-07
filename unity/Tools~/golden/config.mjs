@@ -2,6 +2,7 @@
 // config.js exports two tables (WORLD, SPACING) and no function: every value is dumped (a number as `f64`: text and float64 bits; Infinity and
 // the computed `Math.PI / n` leaves included), with the keys of every object in Object.keys order, and the perturbations the oracle's
 // --perturb makes (tools/oracle.js:107, run here on a fresh copy of the module with that function's own steps).
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

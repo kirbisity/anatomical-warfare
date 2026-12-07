@@ -7,6 +7,7 @@
 // the hooks are inert). There `reads`: every function on the chosen men (all of a small world; every fifth of a large one) and on each with his
 // nearest foe: its tagged arguments and its result (f64 numbers by bits). The state must be the record again after them: perceptionOf's calls
 // with a man played set world.perceiver for the call and put it back after (none, or a battle's own), so they leave the world as they found it.
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

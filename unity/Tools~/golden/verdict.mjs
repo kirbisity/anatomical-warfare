@@ -22,6 +22,7 @@
 //                 cut to 3 (the defeat reversed), the verdict, the chase.
 //     Between the writers, the reads (isBattle, battleTimeLimit, momentumOf, lastChargeDue, pursuing per corner) on the state as it stands.
 //  3. `battleEnd`: BATTLE_END's numbers by bits (the C# hand-types them: the test checks each).
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

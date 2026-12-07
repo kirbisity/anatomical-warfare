@@ -4,6 +4,7 @@
 // `path[i]`). A module's private constant is compiled alone from the module's own text (srctables.mjs moduleConst). `absent`: what the source
 // reads for a key or an index its table lacks, each by the source's own expression: {"u":0} undefined, {"throws":"TypeError"} a throw.
 // Tests/HandTypedGoldenTests claims every leaf with one C# member (by bits) and proves each lookup's absent case.
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { f64, load, writeGolden } from './run.mjs';
 import { moduleConst } from '../srctables.mjs';

@@ -6,6 +6,7 @@
 // placeholder: no limbShares (C7.2) behind it (walkStride, cornering and the run's speeds need it), no afflictions (C7.5a).
 // Encoding: a number is `f64` ("<JS text> <bits hex>"), a boolean is itself, null is null. Calls in the order listed (gaitKind keeps
 // `gaitRun` on the man; capsules caches on him).
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

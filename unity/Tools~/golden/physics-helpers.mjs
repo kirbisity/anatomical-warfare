@@ -9,6 +9,7 @@
 // Encoding: a number is `f64` ("<JS text> <bits hex>"), undefined is "u", null is null. A weapon spec is "w:<kind>", "m:<kind>:<make>"
 // (its make spread over it), "h:<hands>:<spec>" (physics.js gripSpec's `{ ...spec, hands }`), "g:<key>:<base spec>" (polegrip.js's grip
 // spec of that key over that base: rebuilt by poleGripSpec from the key). Identity is recorded as indices of first sight (`same`).
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { register } from 'node:module';
 import { readFileSync } from 'node:fs';

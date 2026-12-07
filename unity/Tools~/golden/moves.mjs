@@ -5,6 +5,7 @@
 //
 // A leaf is one string "path|kind|value": kind n (number: "<JS text> <bits hex>"), s (string), b (boolean), o ("{}": an empty object), a ("[]": an empty array).
 // Object keys give ".key", array elements "[i]"; keys with undefined values are not there (as JSON drops them).
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

@@ -12,6 +12,7 @@
 //   ops:  functions that change the world, each alone in a run of its own (a child process): its result and the sha256 of the
 //         probe record of the world after it (the C# test saves its world after the same call and compares the text's hash).
 // Numbers are f64 (run.mjs): "<JS text> <bits>". A fighter in a result is its id.
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

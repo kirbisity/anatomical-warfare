@@ -6,6 +6,7 @@
 // keys that hold undefined; then every weapon's make spread over it as physics.js madeSpec does (`{ ...spec, ...own }`), walked on with
 // the same identity map (so a spread is a new object holding the table's own nested objects).
 // Every number is `f64` (text and bits). The expectations are the JS's own results.
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { f64, load, writeGolden } from './run.mjs';
 
