@@ -17,8 +17,7 @@
     "result": {
      "u": 0
     },
-    "after": "9f325212f1241aa49780cb5bcf1dd97ac20683bd6fb9e87b0131b3abe56f9093",
-    "nafter": "192ab8af7058c76600b482bd15c4b67bc68c7a2981ea9c886195eaad7576104a"
+    "after": "9f325212f1241aa49780cb5bcf1dd97ac20683bd6fb9e87b0131b3abe56f9093"
    },
    {
     "name": "styleForWeapon",
@@ -29,8 +28,7 @@
      "dagger"
     ],
     "result": "dagger",
-    "after": "fd27e0ee188aba6d4ef21de470529869a028dee2a981cca024ec7bd09e274e30",
-    "nafter": "192ab8af7058c76600b482bd15c4b67bc68c7a2981ea9c886195eaad7576104a"
+    "after": "fd27e0ee188aba6d4ef21de470529869a028dee2a981cca024ec7bd09e274e30"
    },
    {
     "name": "drawForFinisher",
@@ -59,8 +57,7 @@
       }
      }
     },
-    "after": "88fa7459f99de1355ee09a4ed4930061e5d71142c087857604071382bca824f4",
-    "nafter": "88489e7b1bb2b2ca832818ca24b96d94ba7276e6cbbc1045b00ced1dd5c20211"
+    "after": "88fa7459f99de1355ee09a4ed4930061e5d71142c087857604071382bca824f4"
    },
    {
     "name": "reloadBlade",
@@ -76,8 +73,7 @@
     "result": {
      "u": 0
     },
-    "after": "8365fb49178932349b18995d1cc1df9a703108bce69e690ed7e3c563e470758c",
-    "nafter": "f0e408a92becad5c2c7758e78f29b605ba0b4f34d4cfa939087f09121e1c9cc0"
+    "after": "8365fb49178932349b18995d1cc1df9a703108bce69e690ed7e3c563e470758c"
    },
    {
     "name": "restoreAfterFinisher",
@@ -105,8 +101,7 @@
     "result": {
      "u": 0
     },
-    "after": "8365fb49178932349b18995d1cc1df9a703108bce69e690ed7e3c563e470758c",
-    "nafter": "f0e408a92becad5c2c7758e78f29b605ba0b4f34d4cfa939087f09121e1c9cc0"
+    "after": "8365fb49178932349b18995d1cc1df9a703108bce69e690ed7e3c563e470758c"
    }
   ]
  }

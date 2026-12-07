@@ -28,8 +28,7 @@
     "result": {
      "p": "fighters[0].punch.spec"
     },
-    "after": "7a79378d2c3748fa2090f5b2b68f93c40c09b1e2f249391590caf93015fbbe69",
-    "nafter": "310000aa002e21c5c9bc9a24c5c195bc7ee6e7f80b1647cdedaf7d707a070093"
+    "after": "7a79378d2c3748fa2090f5b2b68f93c40c09b1e2f249391590caf93015fbbe69"
    },
    {
     "name": "pitchedSwing",
@@ -67,8 +66,7 @@
       ]
      }
     },
-    "after": "7a79378d2c3748fa2090f5b2b68f93c40c09b1e2f249391590caf93015fbbe69",
-    "nafter": "310000aa002e21c5c9bc9a24c5c195bc7ee6e7f80b1647cdedaf7d707a070093"
+    "after": "7a79378d2c3748fa2090f5b2b68f93c40c09b1e2f249391590caf93015fbbe69"
    }
   ]
  }

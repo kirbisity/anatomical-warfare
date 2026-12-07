@@ -42,8 +42,7 @@
       "even": "1 3ff0000000000000"
      }
     },
-    "after": "6400b8201454360895a9001f10fa1628e3f969a369e0ef9131f96172d9cf3ad6",
-    "nafter": "d2d682a8a59e37e4507580817051b1385501f1019c3659bc5ec2fa2f63a1c6a3"
+    "after": "6400b8201454360895a9001f10fa1628e3f969a369e0ef9131f96172d9cf3ad6"
    },
    {
     "name": "carryKind",
@@ -56,8 +55,7 @@
      }
     ],
     "result": "pole",
-    "after": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64",
-    "nafter": "b33a940fc69ca81840b17cf3da0e78c53cdd86f754d80357a86a8da1eb8aa4e0"
+    "after": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64"
    },
    {
     "name": "runTrunk",
@@ -89,8 +87,7 @@
       ]
      }
     },
-    "after": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64",
-    "nafter": "b33a940fc69ca81840b17cf3da0e78c53cdd86f754d80357a86a8da1eb8aa4e0"
+    "after": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64"
    },
    {
     "name": "carriedTargets",
@@ -133,8 +130,7 @@
       ]
      }
     },
-    "after": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64",
-    "nafter": "b33a940fc69ca81840b17cf3da0e78c53cdd86f754d80357a86a8da1eb8aa4e0"
+    "after": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64"
    },
    {
     "name": "halfGripped",
@@ -150,8 +146,7 @@
      }
     ],
     "result": false,
-    "after": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64",
-    "nafter": "b33a940fc69ca81840b17cf3da0e78c53cdd86f754d80357a86a8da1eb8aa4e0"
+    "after": "2e891488c356580b63857f0694b399ceb0cad903c2c956a92c036c3d85a9bc64"
    },
    {
     "name": "inRiderArc",
@@ -170,8 +165,7 @@
      "r"
     ],
     "result": true,
-    "after": "8be0f300721027d5cd8678f3b8f2e5ca93ff87980e6ed59ac4e0ed597268c371",
-    "nafter": "e515decd280ee30729da9fd9eb887ac89f47ff62a5376d6d5b9794342b3e759b"
+    "after": "8be0f300721027d5cd8678f3b8f2e5ca93ff87980e6ed59ac4e0ed597268c371"
    },
    {
     "name": "couchedGap",
@@ -190,8 +184,7 @@
      }
     ],
     "result": "5.362077504978114 401572c47209fe3c",
-    "after": "90a553665a62b4c5decc455f61fb119ee7109019c9ef0b14eaac40d5ed35edfd",
-    "nafter": "52a1695373b25aa0fe3bf5e32a66b054c02e98899bd022cb70b758722c4277e2"
+    "after": "90a553665a62b4c5decc455f61fb119ee7109019c9ef0b14eaac40d5ed35edfd"
    },
    {
     "name": "couchedNear",
@@ -210,8 +203,7 @@
      }
     ],
     "result": false,
-    "after": "90a553665a62b4c5decc455f61fb119ee7109019c9ef0b14eaac40d5ed35edfd",
-    "nafter": "52a1695373b25aa0fe3bf5e32a66b054c02e98899bd022cb70b758722c4277e2"
+    "after": "90a553665a62b4c5decc455f61fb119ee7109019c9ef0b14eaac40d5ed35edfd"
    },
    {
     "name": "releaseWeapon",
@@ -235,8 +227,7 @@
     "result": {
      "u": 0
     },
-    "after": "2038fe2b4b3dd97a1eeaaf44269f468316a4086ffce501191a5dc2e713ab3619",
-    "nafter": "158ea03ef899605053063207381b75090895ec41fde262e58825688c17bd3638"
+    "after": "2038fe2b4b3dd97a1eeaaf44269f468316a4086ffce501191a5dc2e713ab3619"
    },
    {
     "name": "carryKind",
@@ -249,8 +240,7 @@
      }
     ],
     "result": "waist",
-    "after": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276",
-    "nafter": "1b4012ce190f821b92bdec354b15ebc5f3e5a80d3694f42b5e46ec743114e2f9"
+    "after": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276"
    },
    {
     "name": "runGait",
@@ -268,8 +258,7 @@
       "spread": "1 3ff0000000000000"
      }
     },
-    "after": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276",
-    "nafter": "1b4012ce190f821b92bdec354b15ebc5f3e5a80d3694f42b5e46ec743114e2f9"
+    "after": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276"
    },
    {
     "name": "runHand",
@@ -288,8 +277,7 @@
      "0.6032306178088909 3fe34daa4bedec06",
      "-0.20675436236299166 bfca76ed4c53c2ce"
     ],
-    "after": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276",
-    "nafter": "1b4012ce190f821b92bdec354b15ebc5f3e5a80d3694f42b5e46ec743114e2f9"
+    "after": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276"
    },
    {
     "name": "carriedTargets",
@@ -332,8 +320,7 @@
       ]
      }
     },
-    "after": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276",
-    "nafter": "1b4012ce190f821b92bdec354b15ebc5f3e5a80d3694f42b5e46ec743114e2f9"
+    "after": "07ba37290679a82d1aaa5d99efc4879653577c1a61eb729b99c8560844fea276"
    },
    {
     "name": "runTrunk",
@@ -365,8 +352,7 @@
       ]
      }
     },
-    "after": "0b3d7b6d759dd01c92b51e67ad50cf74c1d5416f5fd2823b72531de397e2dad7",
-    "nafter": "a414339dce401fc1ddf6c41d89bd2d8f5a6e5a337a1cc090ec6b21655262c8ba"
+    "after": "0b3d7b6d759dd01c92b51e67ad50cf74c1d5416f5fd2823b72531de397e2dad7"
    },
    {
     "name": "runHand",
@@ -385,8 +371,7 @@
      "0.6477220784103468 3fe4ba23a6f56d42",
      "0.21309924774993363 3fcb46d60df1af71"
     ],
-    "after": "0b3d7b6d759dd01c92b51e67ad50cf74c1d5416f5fd2823b72531de397e2dad7",
-    "nafter": "a414339dce401fc1ddf6c41d89bd2d8f5a6e5a337a1cc090ec6b21655262c8ba"
+    "after": "0b3d7b6d759dd01c92b51e67ad50cf74c1d5416f5fd2823b72531de397e2dad7"
    }
   ]
  }

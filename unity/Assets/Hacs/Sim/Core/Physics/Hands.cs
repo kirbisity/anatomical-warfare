@@ -223,7 +223,11 @@ namespace Hacs.Sim.Physics
             }
             string said = reason == "disarmed" ? spec.Label + " knocked away" : reason == "shattered" ? spec.Label + " shattered" : reason == "broken" ? spec.Label + " broken"
                 : reason == "lodged" ? spec.Label + " left in the wound" : spec.Label + " dropped";
-            world.Events.Add(new SimEvent { Time = world.Time, Kind = "disarmed", Fighter = fighter.Id, Weapon = weapon.Kind, Off = second ? true : (bool?)null, Point = hand, Effects = A2Pending.One(said) });
+            var disarmed = new SimEvent { Time = world.Time, Kind = "disarmed", Fighter = fighter.Id, Weapon = weapon.Kind, Off = second ? true : (bool?)null, Point = hand, Effects = A2Pending.One(said) };
+            // The literal's keys, `off` among them holding undefined unless it is the off hand's blade (`off: second || undefined`).
+            disarmed.JsKeysFrom("time", "kind", "fighter", "weapon", "off", "point", "effects");
+            if (!second) disarmed.JsSetUndefined("off");
+            world.Events.Add(disarmed);
         }
 
         /// <summary>quatFromBasis(x, y, z) (physics.js:736): a rotation (x, y, z, w) taking the unit axes to these three (a right-handed basis).</summary>

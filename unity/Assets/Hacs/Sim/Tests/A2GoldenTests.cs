@@ -24,16 +24,6 @@ namespace Hacs.Sim.Tests
         private static readonly Tables T = HorsesFixture.T;
         private static string Dir => Path.Combine(SimFiles.Root, "Tests", "Probes~", "a2");
 
-        /// <summary>
-        /// The writers whose record after the call holds a `disarmed` event with `off: undefined` (releaseWeapon's `off: second || undefined`,
-        /// physics.js:694; goToGrips through it, :483). SimEvent has no key log, so SnapshotCodec.KindOrderRow writes it in the census' shortest
-        /// order holding its non-nullish keys (SnapshotCodec.cs:1385): shedStandard's `time,kind,fighter,weapon,point,effects` (SimEvent.Fields.g.cs
-        /// :78), not releaseWeapon's `...weapon,off:u,point...` (:76). That one key apart, the record is the JS's: checked by `nafter`, the
-        /// record with its null and undefined keys dropped (findings/a2.md). Every other function, pairedGun's `gun.target = undefined`
-        /// included, is equal by the full hash.
-        /// </summary>
-        private static readonly string[] CodecGap = { "releaseWeapon", "goToGrips" };
-
         private static string Sha256(string text)
         {
             using (var sha = SHA256.Create())
@@ -51,24 +41,6 @@ namespace Hacs.Sim.Tests
             using (var gzip = new GZipStream(file, CompressionMode.Decompress))
             using (var reader = new StreamReader(gzip, Encoding.UTF8))
                 return reader.ReadToEnd();
-        }
-
-        /// <summary>A record's text with every object row's null and undefined keys dropped (probes-a2.mjs withoutNullish).</summary>
-        private static string WithoutNullish(string text)
-        {
-            SnapshotDoc doc = SnapshotDoc.Parse(text);
-            for (int r = 0; r < doc.Rows.Count; r++)
-            {
-                SnapshotRow row = doc.Rows[r];
-                if (row.Kind != SnapshotRowKind.Object) continue;
-                for (int k = row.Keys.Count - 1; k >= 0; k--)
-                {
-                    if (!row.Values[k].IsNullish) continue;
-                    row.Keys.RemoveAt(k);
-                    row.Values.RemoveAt(k);
-                }
-            }
-            return doc.ToJson();
         }
 
         // ---- the arguments ---------------------------------------------------------------------------------------------------------------
@@ -409,11 +381,9 @@ namespace Hacs.Sim.Tests
             var order = new List<string>();
             var inconclusive = new Dictionary<string, string>();
             var notPorted = new List<string>();
-            var gapped = new HashSet<string>();
             var failures = new List<string>();
             int calls = 0;
             int conclusive = 0;
-            int nullish = 0;
             string[] fights = Directory.GetDirectories(Dir);
             Array.Sort(fights, StringComparer.Ordinal);
             for (int fi = 0; fi < fights.Length; fi++)
@@ -487,13 +457,7 @@ namespace Hacs.Sim.Tests
                             Directory.CreateDirectory(dump);
                             File.WriteAllText(Path.Combine(dump, fight + "-" + i + "-" + name + ".json"), after);
                         }
-                        if (Sha256(after) != row["after"].Text() && Array.IndexOf(CodecGap, name) >= 0)
-                        {
-                            Eq(Sha256(WithoutNullish(after)), row["nafter"].Text(), where + ": the world after it is not the JS's (its nullish keys aside)");
-                            gapped.Add(name);
-                            nullish++;
-                        }
-                        else Eq(Sha256(after), row["after"].Text(), where + ": the world after it is not the JS's");
+                        Eq(Sha256(after), row["after"].Text(), where + ": the world after it is not the JS's");
                     }
                     catch (Mismatch e)
                     {
@@ -506,8 +470,7 @@ namespace Hacs.Sim.Tests
                 }
             }
             var report = new StringBuilder();
-            report.Append("a2: " + calls + " calls on " + texts.Count + " records, " + conclusive + " exact (" + nullish + " by the record without its nullish keys, from "
-                + gapped.Count + " codec-gap functions), " + _doubles + " doubles bit-equal; exact by function:");
+            report.Append("a2: " + calls + " calls on " + texts.Count + " records, " + conclusive + " exact, " + _doubles + " doubles bit-equal; exact by function:");
             for (int k = 0; k < order.Count; k++) report.Append(" " + order[k] + "=" + exact[order[k]]);
             report.Append("; inconclusive (first reason):");
             for (int k = 0; k < notPorted.Count; k++) report.Append(" " + notPorted[k] + " [" + inconclusive[notPorted[k]] + "]");

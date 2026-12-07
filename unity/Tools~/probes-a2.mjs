@@ -72,19 +72,6 @@ const CAP = 8;
 /** In a battle (a record of ~2 MB), at most this many per function. */
 const BATTLE_CAP = 2;
 
-/** A record's text with every object row's null and undefined keys dropped (golden/ai-world.mjs withoutNullish): `nafter`. */
-function withoutNullish(text) {
-  const doc = JSON.parse(text);
-  for (const row of doc.rows) {
-    if (!row.o) continue;
-    for (const key of Object.keys(row.o)) {
-      const value = row.o[key];
-      if (value === null || (value && typeof value === 'object' && value.u === 1 && Object.keys(value).length === 1)) delete row.o[key];
-    }
-  }
-  return JSON.stringify(doc);
-}
-
 /** The intent argument updateIntent is building, for the functions that take it: [the fighter's index, the intent's] in the arguments. */
 const SWAPS = { coverArms: [1, 2], weaponIntent: [1, 2], pairedGun: [1, 2], heldOut: [0, 2], offBladeIntent: [1, 2] };
 
@@ -341,7 +328,6 @@ async function recordFight(key, out, seenFile) {
     call.result = encoded(result);
     const after = record();
     call.after = sha(after);
-    call.nafter = sha(withoutNullish(after));
     // (A2_AFTER_DIR: each record after its call, as text, to diff against A2GoldenTests' HACS_A2_DUMP; the fixtures are the same.)
     if (process.env.A2_AFTER_DIR) {
       mkdirSync(process.env.A2_AFTER_DIR, { recursive: true });

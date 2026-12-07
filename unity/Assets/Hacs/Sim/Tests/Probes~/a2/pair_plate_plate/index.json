@@ -30,8 +30,7 @@
       ]
      }
     },
-    "after": "9448bec332d0cc83d189fbe7a8c22fb24de8fb834254ec272ca1e049412dc7de",
-    "nafter": "84690bd28c37f333f1172f94ff7a3b38e32a18af28ecb9900e431b702883d72b"
+    "after": "9448bec332d0cc83d189fbe7a8c22fb24de8fb834254ec272ca1e049412dc7de"
    },
    {
     "name": "goToGrips",
@@ -47,8 +46,7 @@
      }
     ],
     "result": true,
-    "after": "9340a8f922bf69b6b319aa73bd65d3d48ee00f40dc366278824d8a6efee9245e",
-    "nafter": "62f69ee205ddd09ffeb4bb922ab3fdee7cbd0e44acc4f0a89203b16decbaf976"
+    "after": "9340a8f922bf69b6b319aa73bd65d3d48ee00f40dc366278824d8a6efee9245e"
    }
   ]
  }

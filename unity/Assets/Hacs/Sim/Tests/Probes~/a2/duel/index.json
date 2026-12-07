@@ -19,8 +19,7 @@
     "result": {
      "u": 0
     },
-    "after": "e49fa5943d33b5aea8e1c6dd74a032c751735438f13b61755363e6243839fdc6",
-    "nafter": "11f52a1656393d9a045c43817b24d85b096b00ec70e38ce8a3cfe0cd2c99f261"
+    "after": "e49fa5943d33b5aea8e1c6dd74a032c751735438f13b61755363e6243839fdc6"
    },
    {
     "name": "coverArms",
@@ -49,8 +48,7 @@
     "result": {
      "u": 0
     },
-    "after": "ae0636e4735f876323880822ff2d5426c3be16783d8af2e401887c3d2f22ce14",
-    "nafter": "e80ab31da3fcff2463a1413ee9c3c44132568140fe6c1b1ec83ecc6c1816be5f"
+    "after": "ae0636e4735f876323880822ff2d5426c3be16783d8af2e401887c3d2f22ce14"
    },
    {
     "name": "halfGripped",
@@ -66,8 +64,7 @@
      }
     ],
     "result": false,
-    "after": "e49fa5943d33b5aea8e1c6dd74a032c751735438f13b61755363e6243839fdc6",
-    "nafter": "11f52a1656393d9a045c43817b24d85b096b00ec70e38ce8a3cfe0cd2c99f261"
+    "after": "e49fa5943d33b5aea8e1c6dd74a032c751735438f13b61755363e6243839fdc6"
    },
    {
     "name": "weaponIntent",
@@ -96,8 +93,7 @@
     "result": {
      "u": 0
     },
-    "after": "1f4b0c42312fe0a9f5fa3345af45fbe994f1ff31e473ae89d5088d6a29ff1557",
-    "nafter": "04a120b008f1a2304c4fe694e624cfbc9f58168f48593f2b706becbe3170ba87"
+    "after": "1f4b0c42312fe0a9f5fa3345af45fbe994f1ff31e473ae89d5088d6a29ff1557"
    },
    {
     "name": "pairedGun",
@@ -127,8 +123,7 @@
     "result": {
      "u": 0
     },
-    "after": "1f4b0c42312fe0a9f5fa3345af45fbe994f1ff31e473ae89d5088d6a29ff1557",
-    "nafter": "04a120b008f1a2304c4fe694e624cfbc9f58168f48593f2b706becbe3170ba87"
+    "after": "1f4b0c42312fe0a9f5fa3345af45fbe994f1ff31e473ae89d5088d6a29ff1557"
    },
    {
     "name": "fitToSaddle",
@@ -146,8 +141,7 @@
     "result": {
      "u": 0
     },
-    "after": "ba928318c872b34420d28eaabc9533d34fb17cb369daa4ffecc7541ccdd14e5d",
-    "nafter": "b99ec886aa57c258a0b36672c8ff17bcd7320bfb11f8923297eb2f6955bee356"
+    "after": "ba928318c872b34420d28eaabc9533d34fb17cb369daa4ffecc7541ccdd14e5d"
    },
    {
     "name": "halfGripped",
@@ -163,8 +157,7 @@
      }
     ],
     "result": false,
-    "after": "ba928318c872b34420d28eaabc9533d34fb17cb369daa4ffecc7541ccdd14e5d",
-    "nafter": "b99ec886aa57c258a0b36672c8ff17bcd7320bfb11f8923297eb2f6955bee356"
+    "after": "ba928318c872b34420d28eaabc9533d34fb17cb369daa4ffecc7541ccdd14e5d"
    },
    {
     "name": "weaponIntent",
@@ -193,8 +186,7 @@
     "result": {
      "u": 0
     },
-    "after": "3b58bed2ed17edb5f77cd4baa46c0e7ee9af3d50202790ae97d88412ea018865",
-    "nafter": "9cb994bb8e230ba2b7e91910d98ff485d943389d963a192757909479622dbd64"
+    "after": "3b58bed2ed17edb5f77cd4baa46c0e7ee9af3d50202790ae97d88412ea018865"
    },
    {
     "name": "inRiderArc",
@@ -212,8 +204,7 @@
      ]
     ],
     "result": true,
-    "after": "1679fb9020dfefe8f208caeb26b359249df5f5a2143019657492e73fa6815057",
-    "nafter": "7803b606bce08ea8633c936204a59e79556ebac68415d16c2009f3d723334ba5"
+    "after": "1679fb9020dfefe8f208caeb26b359249df5f5a2143019657492e73fa6815057"
    },
    {
     "name": "coverArms",
@@ -242,8 +233,7 @@
     "result": {
      "u": 0
     },
-    "after": "5330fde175a48a81e7dd35cdad7ba3867e3b33e242652f0456ca4f1961d50080",
-    "nafter": "16db7b35ecf9023bdca1b8fd87411f0af8a298b4dcbb803ccb6cdbe7e776d337"
+    "after": "5330fde175a48a81e7dd35cdad7ba3867e3b33e242652f0456ca4f1961d50080"
    },
    {
     "name": "strokeTargets",
@@ -275,8 +265,7 @@
       ]
      }
     },
-    "after": "3e51e015def873a410806f97611c78be372ad13255db54ca518674dc7fe59208",
-    "nafter": "4de33ce4b6b092297cbf0982c969d117690b7e8f047b5cedccc18099ed73daec"
+    "after": "3e51e015def873a410806f97611c78be372ad13255db54ca518674dc7fe59208"
    },
    {
     "name": "heldOut",
@@ -312,8 +301,7 @@
     "result": {
      "u": 0
     },
-    "after": "3607f6b93d51772720c6d85161b8505aec0ea48daecf1998cb54d3f2333af54c",
-    "nafter": "3e46840bc719784329016d0f5fc413fb3299ba9dd1d5cc53015e453da3739267"
+    "after": "3607f6b93d51772720c6d85161b8505aec0ea48daecf1998cb54d3f2333af54c"
    },
    {
     "name": "weaponIntent",
@@ -342,8 +330,7 @@
     "result": {
      "u": 0
     },
-    "after": "10e6f9959d535f635140ffb40d79c49e10c437c5fed3b3d526a39ce5b7b664b3",
-    "nafter": "9af8756725da94c527a0d532d1a20317632adb7dae23c45cdb9ec55ed2d4f2c4"
+    "after": "10e6f9959d535f635140ffb40d79c49e10c437c5fed3b3d526a39ce5b7b664b3"
    },
    {
     "name": "guardReading",
@@ -356,8 +343,7 @@
      }
     ],
     "result": "0.5714285714285714 3fe2492492492492",
-    "after": "7c529e5f8f1c9e96780b68080c82d61e29b3252be3407b65fa5ffa8e7d64d5fa",
-    "nafter": "5ba5bc5fc0c6c986d5f5d89d4dab406766700a63c58e4ab821e06ad9a984cf0f"
+    "after": "7c529e5f8f1c9e96780b68080c82d61e29b3252be3407b65fa5ffa8e7d64d5fa"
    },
    {
     "name": "longPoint",
@@ -373,8 +359,7 @@
      }
     ],
     "result": false,
-    "after": "b4e93420ebdf7263a630907a5311892911fb46ad6800abb4fbc93b632fce5bc2",
-    "nafter": "7e480d26f6bd88794b173d22ce8fc05572dde47e8f842ab2ddee36c782bddf01"
+    "after": "b4e93420ebdf7263a630907a5311892911fb46ad6800abb4fbc93b632fce5bc2"
    },
    {
     "name": "strokeTargets",
@@ -406,8 +391,7 @@
       ]
      }
     },
-    "after": "8a7e574e64b8c5524bf17b534d3e44194659fb5de9de68c9c4b3e9f7e5cc6de4",
-    "nafter": "f360203cde9a31d53f4bc9d6b709fb0614f1c79eb3a4815d7f2f20e5d8f95a33"
+    "after": "8a7e574e64b8c5524bf17b534d3e44194659fb5de9de68c9c4b3e9f7e5cc6de4"
    },
    {
     "name": "heldOut",
@@ -443,8 +427,7 @@
     "result": {
      "u": 0
     },
-    "after": "61252c66da919c20bc65d7d6c6b715646b1172eb0c68a98b293950fff43dfb17",
-    "nafter": "300972485dde75b77d184b9524b431412dc1a9ec84ad02c385ce99dea3f6ff4a"
+    "after": "61252c66da919c20bc65d7d6c6b715646b1172eb0c68a98b293950fff43dfb17"
    },
    {
     "name": "longPoint",
@@ -460,8 +443,7 @@
      }
     ],
     "result": false,
-    "after": "04724098bbef4ec3f8593d079cbf16cbbb414114b25b48e2d504f1b606ae4b58",
-    "nafter": "faf2cbc10aa48cb4512b49c41df9558a926b4fb93f1c31c442ad35ef07f98faa"
+    "after": "04724098bbef4ec3f8593d079cbf16cbbb414114b25b48e2d504f1b606ae4b58"
    }
   ]
  }

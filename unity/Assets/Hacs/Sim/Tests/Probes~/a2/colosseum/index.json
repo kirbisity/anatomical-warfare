@@ -17,8 +17,7 @@
      }
     ],
     "result": null,
-    "after": "7b358ffc6c44dfd27c2665a0c3c900066cc6917c9ca8e4ca17b32889a32cf290",
-    "nafter": "62aff953a36d5a03755e879704722f8d4d634a30f51e937236f7a4e2d45cbe05"
+    "after": "7b358ffc6c44dfd27c2665a0c3c900066cc6917c9ca8e4ca17b32889a32cf290"
    },
    {
     "name": "shieldOnLine",
@@ -39,8 +38,7 @@
      ]
     ],
     "result": null,
-    "after": "7b358ffc6c44dfd27c2665a0c3c900066cc6917c9ca8e4ca17b32889a32cf290",
-    "nafter": "62aff953a36d5a03755e879704722f8d4d634a30f51e937236f7a4e2d45cbe05"
+    "after": "7b358ffc6c44dfd27c2665a0c3c900066cc6917c9ca8e4ca17b32889a32cf290"
    },
    {
     "name": "halfGripped",
@@ -56,8 +54,7 @@
      }
     ],
     "result": false,
-    "after": "7b358ffc6c44dfd27c2665a0c3c900066cc6917c9ca8e4ca17b32889a32cf290",
-    "nafter": "62aff953a36d5a03755e879704722f8d4d634a30f51e937236f7a4e2d45cbe05"
+    "after": "7b358ffc6c44dfd27c2665a0c3c900066cc6917c9ca8e4ca17b32889a32cf290"
    },
    {
     "name": "blowRead",
@@ -85,8 +82,7 @@
      "0.9424248584866589 3fee28582d446773",
      "-0.5235101155708699 bfe0c098493010ee"
     ],
-    "after": "847b1834453ac605e2f87b00422178d381238ec049de4f9d9eb7764e1d4705ef",
-    "nafter": "211de6c45c12eb19e82d0616150b5107220bfa1877f6514e3722ea6c366f07c2"
+    "after": "847b1834453ac605e2f87b00422178d381238ec049de4f9d9eb7764e1d4705ef"
    },
    {
     "name": "blowComing",
@@ -121,8 +117,7 @@
       ]
      }
     },
-    "after": "847b1834453ac605e2f87b00422178d381238ec049de4f9d9eb7764e1d4705ef",
-    "nafter": "211de6c45c12eb19e82d0616150b5107220bfa1877f6514e3722ea6c366f07c2"
+    "after": "847b1834453ac605e2f87b00422178d381238ec049de4f9d9eb7764e1d4705ef"
    },
    {
     "name": "shieldOnLine",
@@ -147,8 +142,7 @@
      "0.9452151992917668 3fee3f33f2147d04",
      "-0.00507825438386128 bf74ccef87fdc240"
     ],
-    "after": "847b1834453ac605e2f87b00422178d381238ec049de4f9d9eb7764e1d4705ef",
-    "nafter": "211de6c45c12eb19e82d0616150b5107220bfa1877f6514e3722ea6c366f07c2"
+    "after": "847b1834453ac605e2f87b00422178d381238ec049de4f9d9eb7764e1d4705ef"
    },
    {
     "name": "interceptBlock",
@@ -177,8 +171,7 @@
       ]
      }
     },
-    "after": "7da5a7dbf79850cc7be2a1a21b528a9dafa02b97050ecec10ac42405f1798e42",
-    "nafter": "18144c6368cc2c8d776db6b8f0dcfa3e8b6660a5d7e3b6a9ed3337c6200ee079"
+    "after": "7da5a7dbf79850cc7be2a1a21b528a9dafa02b97050ecec10ac42405f1798e42"
    }
   ]
  }

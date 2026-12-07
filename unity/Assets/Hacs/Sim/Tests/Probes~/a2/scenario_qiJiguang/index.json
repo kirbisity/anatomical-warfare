@@ -19,8 +19,7 @@
     "result": {
      "u": 0
     },
-    "after": "29964e6d097e94c682ea2e76b0d9239c18b0d0eef3c05221a96e06f8e9e61ae3",
-    "nafter": "32cc588ffc289a7f223f853323f08b854cddc58703cff266bce452fb13e44afa"
+    "after": "29964e6d097e94c682ea2e76b0d9239c18b0d0eef3c05221a96e06f8e9e61ae3"
    },
    {
     "name": "quatFromBasis",
@@ -50,8 +49,7 @@
      "0.14322340651166846 3fc25525037ea259",
      "0.5593056059075908 3fe1e5d4debaf64f"
     ],
-    "after": "90b7843b64861ff202f7569600ea8f92beefa9fff86f6e6416fb551c5ba2c3ed",
-    "nafter": "632401c54d59fd094666714359e29213bc4d62f27bdbd82cf9a67d94bd6957af"
+    "after": "90b7843b64861ff202f7569600ea8f92beefa9fff86f6e6416fb551c5ba2c3ed"
    },
    {
     "name": "startPickup",
@@ -70,8 +68,7 @@
      }
     ],
     "result": true,
-    "after": "eb5c9eb84c6e1d511182431a160a37a7d4c23aa730448f9201dae0beb9cf9ee9",
-    "nafter": "d3601a0e1ff38510a8fccf6307bf384f7b9df03613c5eb063e75ddc7b2771699"
+    "after": "eb5c9eb84c6e1d511182431a160a37a7d4c23aa730448f9201dae0beb9cf9ee9"
    }
   ]
  }

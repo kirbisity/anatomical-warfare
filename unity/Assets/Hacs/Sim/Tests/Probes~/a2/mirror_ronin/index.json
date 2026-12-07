@@ -35,8 +35,7 @@
     "result": {
      "u": 0
     },
-    "after": "c2a56c7044e295b5e3b439670bc9bb64adba33812bdff296fa9bf84f5f5ee724",
-    "nafter": "6e47c02e1243b9e52176cb8cfaa17d6ac0fa6adbe6227144d22e7f7f10bcb7e2"
+    "after": "c2a56c7044e295b5e3b439670bc9bb64adba33812bdff296fa9bf84f5f5ee724"
    },
    {
     "name": "regrip",
@@ -52,8 +51,7 @@
     "result": {
      "u": 0
     },
-    "after": "c7a4cadafc06ec1f3646518ebb51e048ae25e1ca56e945a9b4d1ffcf792b9232",
-    "nafter": "b96945d7125652af2ce90dcf60d55b8014fb8003b5db5c4ce3650bcc662fb8d0"
+    "after": "c7a4cadafc06ec1f3646518ebb51e048ae25e1ca56e945a9b4d1ffcf792b9232"
    }
   ]
  }

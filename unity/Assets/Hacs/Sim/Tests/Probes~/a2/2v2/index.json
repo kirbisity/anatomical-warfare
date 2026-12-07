@@ -25,8 +25,7 @@
      ]
     ],
     "result": null,
-    "after": "db614d5780d856411d5a59f0e0e7fc975c606154b172a9c31c9014588a1535cd",
-    "nafter": "b6fa57d5dd8e1ae99c87f5045dc996f2e929b7eb050a4438a0c337bb650cdaa5"
+    "after": "db614d5780d856411d5a59f0e0e7fc975c606154b172a9c31c9014588a1535cd"
    },
    {
     "name": "blowComing",
@@ -42,8 +41,7 @@
      }
     ],
     "result": null,
-    "after": "db614d5780d856411d5a59f0e0e7fc975c606154b172a9c31c9014588a1535cd",
-    "nafter": "b6fa57d5dd8e1ae99c87f5045dc996f2e929b7eb050a4438a0c337bb650cdaa5"
+    "after": "db614d5780d856411d5a59f0e0e7fc975c606154b172a9c31c9014588a1535cd"
    },
    {
     "name": "interceptBlock",
@@ -59,8 +57,7 @@
      }
     ],
     "result": null,
-    "after": "db614d5780d856411d5a59f0e0e7fc975c606154b172a9c31c9014588a1535cd",
-    "nafter": "b6fa57d5dd8e1ae99c87f5045dc996f2e929b7eb050a4438a0c337bb650cdaa5"
+    "after": "db614d5780d856411d5a59f0e0e7fc975c606154b172a9c31c9014588a1535cd"
    },
    {
     "name": "blowComing",
@@ -76,8 +73,7 @@
      }
     ],
     "result": null,
-    "after": "ce815fddfcc6133427cc3bcaaf52a2d8e844667d5c36dd9dd789f86c29fa2f58",
-    "nafter": "b163a1937e85763f204cb4c74274fff332f2bba4a803a9d5ea15425abc45bd79"
+    "after": "ce815fddfcc6133427cc3bcaaf52a2d8e844667d5c36dd9dd789f86c29fa2f58"
    },
    {
     "name": "releaseWeapon",
@@ -101,8 +97,7 @@
     "result": {
      "u": 0
     },
-    "after": "45bacc440c01387c7c6c36eba1589e33a6b446a8b62dd57c06e89c340c584053",
-    "nafter": "2d57083118d53b953001a82c38f65771579268e372d0646e7e56ca76aabdbc0f"
+    "after": "45bacc440c01387c7c6c36eba1589e33a6b446a8b62dd57c06e89c340c584053"
    },
    {
     "name": "pairedGun",
@@ -132,8 +127,7 @@
     "result": {
      "u": 0
     },
-    "after": "2d4cc58d38d4e45e732526db7c10b3ab595791144585cc0434a7acd68fb2afb3",
-    "nafter": "cb264f0ecc2ea57867bb38771efbcb4a8467394cb049a24788cab4504acfab24"
+    "after": "2d4cc58d38d4e45e732526db7c10b3ab595791144585cc0434a7acd68fb2afb3"
    },
    {
     "name": "blowRead",
@@ -157,8 +151,7 @@
      ]
     ],
     "result": null,
-    "after": "83c6b648ea66d9f57275ce0b12260fdd8033140c3bbce0ebddd2395b381230ae",
-    "nafter": "011eefe742d22c2abbe31f4576414e0be5200a9b99eb790d7cb5c69bfa675b80"
+    "after": "83c6b648ea66d9f57275ce0b12260fdd8033140c3bbce0ebddd2395b381230ae"
    }
   ]
  }
