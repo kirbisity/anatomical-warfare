@@ -15,7 +15,7 @@
         },
         "made": true,
         "before": "perform-step16-fighter3-before.json",
-        "after": "46d9adc1d9b6617c0a18cf187f62bf35096c00a0548d72e2b993c6c2318e692e"
+        "after": "62cc49408d0d0b37d9c0228fca0109bdf5696ad510c17888783bb24e00af2d86"
       },
       {
         "stage": "applyDefence",
@@ -23,7 +23,7 @@
         "fighter": 3,
         "dt": "0.016666666666666666 3f91111111111111",
         "before": "applyDefence-step17-fighter3-before.json",
-        "after": "9ff422e7185b2646c175e65645aa69bbe4f42807a96bf0813ade8eb0c45b3b40"
+        "after": "c85928da5bfadc45077ad59bc5435da96683e38a626c996705a1aa838c5bdc23"
       }
     ]
   }

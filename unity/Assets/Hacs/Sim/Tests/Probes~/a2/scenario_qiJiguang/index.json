@@ -7,7 +7,7 @@
     "name": "changeHands",
     "sig": "up|wakizashi",
     "step": 222,
-    "before": "e9980558dceaafb1731a2e478be2d05fad3f108582eac8368a309bd5ce6510a7",
+    "before": "a6e5c830080701cf1fcfef4850795b672186a4a46f4bdaaafbe61b6eefb7c193",
     "args": [
      {
       "p": "world"
@@ -19,13 +19,13 @@
     "result": {
      "u": 0
     },
-    "after": "29964e6d097e94c682ea2e76b0d9239c18b0d0eef3c05221a96e06f8e9e61ae3"
+    "after": "2247801fc65c447529f07d9f123776f3ae641b9775bf45413403a2a8838bf3c7"
    },
    {
     "name": "quatFromBasis",
     "sig": "t",
     "step": 790,
-    "before": "90b7843b64861ff202f7569600ea8f92beefa9fff86f6e6416fb551c5ba2c3ed",
+    "before": "e1905f5e27fe5a603464ef216c20bece8f9ee6e2ff09d8b4b207b4bdc19beb27",
     "args": [
      [
       "-0.3548173879871226 bfd6b553fd5d3cc8",
@@ -49,13 +49,13 @@
      "0.14322340651166846 3fc25525037ea259",
      "0.5593056059075908 3fe1e5d4debaf64f"
     ],
-    "after": "90b7843b64861ff202f7569600ea8f92beefa9fff86f6e6416fb551c5ba2c3ed"
+    "after": "e1905f5e27fe5a603464ef216c20bece8f9ee6e2ff09d8b4b207b4bdc19beb27"
    },
    {
     "name": "startPickup",
     "sig": "weapon|false|-|up|true",
     "step": 1493,
-    "before": "f528e2eda7644e2f3acbff5569796f6b7c32e9208c16155559aad13b24c7643b",
+    "before": "2f4b8b7e1413db6c6ddb6ce3168209ab3b1b3ec7a4ed43caeedb2cc7b453f9d1",
     "args": [
      {
       "p": "world"
@@ -68,7 +68,7 @@
      }
     ],
     "result": true,
-    "after": "eb5c9eb84c6e1d511182431a160a37a7d4c23aa730448f9201dae0beb9cf9ee9"
+    "after": "7d6cdc7f3c71a7e5d5ca2a179be680eeb85fc1969a99e85d77181165fa15cbcf"
    }
   ]
  }

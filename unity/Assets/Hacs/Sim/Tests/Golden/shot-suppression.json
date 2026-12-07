@@ -8,7 +8,7 @@
         "step": 100,
         "phase": "arrows",
         "record": "archers/step100/232-before-arrows.json",
-        "sha": "19393154c52c3e7e8612f9e8c297690e7e406288c91a029328facb8cbabfc882",
+        "sha": "5d0f6f979487821f0d776ea3202bcfe8fc4cb45163f99ca8c9cce77516058b77",
         "men": [
           {
             "id": 0,
@@ -27,7 +27,7 @@
         "step": 100,
         "phase": "thrown",
         "record": "port/step100/236-before-thrown.json",
-        "sha": "5a57ef868d82ba8a300c381a91aa6ce93b4396336e0621b6ec8ea7313670da07",
+        "sha": "913a1ad56644809c7bca46986b530e674a45d158f543a3e614bc3b3cca6478df",
         "men": [
           {
             "id": 0,
@@ -2548,7 +2548,7 @@
                 "1.1871062193668525 3ff2fe631750f0fb"
               ]
             },
-            "after": "b40f9453f64a305bec92db34be68c2357d23f621d14031fdff76de7d88936413"
+            "after": "91f1d5ee83ad2b1e01716391728a4d827ae94f85614ce314565e13906963ac5c"
           },
           {
             "fn": "feelNearMisses",
@@ -2637,7 +2637,7 @@
               "events.19.normal": null,
               "events.19.point": null
             },
-            "after": "28f33e3bcb3be005e822ad52604016f5207376529e89676ccd035511406b5c7c"
+            "after": "dc8158622401cfdd675e0e76b58f1c4cd72f63c363516b5f21ea3c6c28691143"
           },
           {
             "fn": "flinchPose",
@@ -2646,7 +2646,7 @@
               "f0.intent.dip": "0.03580227435600698 3fa254acfaf6832a",
               "f0.intent.lean": "0.2713938442360075 3fd15e8449551467"
             },
-            "after": "0e382a77133ba080965eda54c060cfb311b4c16cc0f4f8b1d07bf0f32d5bcaf9"
+            "after": "6413ef97536fdf6ef21bdf754a2a0141dcb8a11eb8a09552943b4edcfb615b78"
           },
           {
             "fn": "addVolleyShock",
@@ -2655,7 +2655,7 @@
             "writes": {
               "f0.volleyShock": "9.622399112841698 40233eab18b56dd4"
             },
-            "after": "dd4a19145a42913c4a907de0abc3001d9a6b8eac9048c4408669df1d5b4333c1"
+            "after": "95a518a48e423503b31d8e04977135d680de261aa5966d93706073c91830ed10"
           },
           {
             "fn": "feelHit",
@@ -2672,7 +2672,7 @@
             "writes": {
               "f0.flinch": "0 0000000000000000"
             },
-            "after": "808124249dcd730576187fbc37bb921cae3f894de703df6e17bcc9462800bd63"
+            "after": "c8fec5775b27c63f0730193f2c1a27ca257cd0db2fbe5d402c2ad4f178feefc4"
           },
           {
             "fn": "feelHit",
@@ -2687,7 +2687,7 @@
               "effects": []
             },
             "writes": {},
-            "after": "808124249dcd730576187fbc37bb921cae3f894de703df6e17bcc9462800bd63"
+            "after": "c8fec5775b27c63f0730193f2c1a27ca257cd0db2fbe5d402c2ad4f178feefc4"
           },
           {
             "fn": "feelHit",
@@ -2702,7 +2702,7 @@
               "effects": []
             },
             "writes": {},
-            "after": "808124249dcd730576187fbc37bb921cae3f894de703df6e17bcc9462800bd63"
+            "after": "c8fec5775b27c63f0730193f2c1a27ca257cd0db2fbe5d402c2ad4f178feefc4"
           },
           {
             "fn": "feelHit",
@@ -2717,7 +2717,7 @@
               "effects": null
             },
             "writes": {},
-            "after": "808124249dcd730576187fbc37bb921cae3f894de703df6e17bcc9462800bd63"
+            "after": "c8fec5775b27c63f0730193f2c1a27ca257cd0db2fbe5d402c2ad4f178feefc4"
           },
           {
             "fn": "halfLifeOn",
@@ -2733,7 +2733,7 @@
             "writes": {
               "time": "5.649999999999999 4016999999999998"
             },
-            "after": "d1e4e19ef78fc6eb001865901883084c837092c9fa91e634a89794d9fd38ebed"
+            "after": "aadd1f5109516bdafa7346e88f6c0d8ef1fd9260cb2310d60b8b8c1694ac0999"
           }
         ]
       },
@@ -2788,7 +2788,7 @@
                 "0.5588249056040705 3fe1e1e4c4b85009"
               ]
             },
-            "after": "cc334138b7fa205c14d9b5f24e75da18b237fae3de3a32e9ad51a7f98beff3e6"
+            "after": "c3c269f8bec2532c251ff38a9ce849178fca0e306bb16dab37534d2078fe058e"
           },
           {
             "fn": "feelNearMisses",
@@ -2877,7 +2877,7 @@
               "events.19.normal": null,
               "events.19.point": null
             },
-            "after": "5e960626b9bb2598d4d2736316b5e12b9ab1d7dd7b053e2752d35e8eb2e080e4"
+            "after": "f9278f119a957a1cff320689ef7eb6dd49177d1f16ae9b6eab33cca474cc9ba4"
           },
           {
             "fn": "flinchPose",
@@ -2886,7 +2886,7 @@
               "f1.intent.dip": "0.03528952704118551 3fa211780910ff83",
               "f1.intent.lean": "0.3546712456242476 3fd6b2ef06326a1d"
             },
-            "after": "941e4bbda42d68add902e4a195c67e1d1f12842dada75e735b0eebb80ed908a7"
+            "after": "31dfa145937091d7d406f71aad7b1d318d826b64e00c95fbbb586642f4b36a40"
           },
           {
             "fn": "addVolleyShock",
@@ -2895,7 +2895,7 @@
             "writes": {
               "f1.volleyShock": "9.608603703778961 4023379ae797e904"
             },
-            "after": "ba2919f8117af1f57e578832d04335b6205acb3d213cffce74ebfd332bc00176"
+            "after": "e0c049736e7f1a0ae7fbf2f526719c05bd85087121a9110cb63c4e0a0dadd19f"
           },
           {
             "fn": "feelHit",
@@ -2912,7 +2912,7 @@
             "writes": {
               "f1.flinch": "0 0000000000000000"
             },
-            "after": "b692a9e97eb220129856674fb2ceef580f7e60b498cacd5c1268126a433ec936"
+            "after": "387d46e0220a5b08beea69fe06be4245a14e35a4278f99d6264490f322f5a0f8"
           },
           {
             "fn": "feelHit",
@@ -2931,7 +2931,7 @@
             "writes": {
               "f1.flinchFor": "0.9076323288087454 3fed0b52f420d403"
             },
-            "after": "f56659b5c4b56fe45c568ff755e3175ec4ad350f3f94c7bb2ab93c0af13bf947"
+            "after": "bf4f4e73b5a4fa171af3241befa6ed3780d2b91966f89fd84b36a53b0a67d070"
           },
           {
             "fn": "feelHit",
@@ -2950,7 +2950,7 @@
             "writes": {
               "f1.flinchFor": "0.22690808220218636 3fcd0b52f420d403"
             },
-            "after": "f41d08347ea3f921ec73bcdcf74ffc9fca70129e9fecbe912d0fb31a66f5381f"
+            "after": "68243d205118e8cb29ec88dc0b61593668578216db2647799103cec73162355e"
           },
           {
             "fn": "feelHit",
@@ -2967,7 +2967,7 @@
             "writes": {
               "f1.flinchFor": "0.9076323288087454 3fed0b52f420d403"
             },
-            "after": "f56659b5c4b56fe45c568ff755e3175ec4ad350f3f94c7bb2ab93c0af13bf947"
+            "after": "bf4f4e73b5a4fa171af3241befa6ed3780d2b91966f89fd84b36a53b0a67d070"
           },
           {
             "fn": "halfLifeOn",
@@ -2983,7 +2983,7 @@
             "writes": {
               "time": "5.649999999999999 4016999999999998"
             },
-            "after": "81a630d154e5114c6a17a619d67b6b0823f0298a1836f7751e5b93b2f8174777"
+            "after": "2756cc7ecb4a0f12be48f156037058bbd20c3a79776c21bdb6cf05cff04bb040"
           }
         ]
       },
@@ -3054,7 +3054,7 @@
                 "-0.3393702763399393 bfd5b83e1b875454"
               ]
             },
-            "after": "750fbd38184ee0062e17ac53cc35cf84edf98bcf3f2ba0e8d054851ce633f996"
+            "after": "5b4df21bc0eac59ae19d84bc84811f9c25ee4ccd9d143f838409051c6de0cc5e"
           },
           {
             "fn": "feelPasses",
@@ -3097,7 +3097,7 @@
               "f0.underFireAt": "1.649999999999999 3ffa666666666662",
               "underFire.red": "1.649999999999999 3ffa666666666662"
             },
-            "after": "50412c12dbeb363f4d3866cb85ad273d577a873a6837e74bb7aa666fc3d1872b"
+            "after": "22bf2d74fc867c264f00a65a5f31c012761d9aa9bfc9e9def77abb7e116f549e"
           },
           {
             "fn": "feelHit",
@@ -3169,7 +3169,7 @@
                 "-2.8083315751367364 c00677768b7c4aa6"
               ]
             },
-            "after": "cef7c50f6c4b793d542242b1ee71be400b6a83039e1a4797cc4493cb4d47b463"
+            "after": "1ce4e3672c9af3c6274b2426c7d2980218b6fa7b77e7dc4d5d486c56e0e32aaa"
           },
           {
             "fn": "feelNearMisses",
@@ -3258,7 +3258,7 @@
               "events.45.normal": null,
               "events.45.point": null
             },
-            "after": "64e168508fc93f8e654fa96ebc6b9901ce81d135ec4d5538abc8e6bd29d4a5eb"
+            "after": "d27d56e45a969830f98a292e913d55fb2a09176aee812d0d7475997e10df44d4"
           },
           {
             "fn": "flinchPose",
@@ -3267,7 +3267,7 @@
               "f0.intent.dip": "0.035788605807045876 3fa252e257057a2c",
               "f0.intent.lean": "0.20168180828867643 3fc9d0b5a1662518"
             },
-            "after": "acd95437307966f584e7a03bb2db1a0b187b2aed994e1bb4566a1a61f706387b"
+            "after": "5d14aac148bc1eb7d6781d94846335273ddf4741616e1e8bd3a598474886395c"
           },
           {
             "fn": "addVolleyShock",
@@ -3276,7 +3276,7 @@
             "writes": {
               "f0.volleyShock": "9.608603703778961 4023379ae797e904"
             },
-            "after": "e9f351221f7f095672c8a9e0efddaf08cdede48114c1194f9e32cb68d7ba2370"
+            "after": "cdbf23c77c7d54f2936226259d465810bd783562ea09f9538b1a9d1e5c52c1fb"
           },
           {
             "fn": "feelHit",
@@ -3293,7 +3293,7 @@
             "writes": {
               "f0.flinch": "0 0000000000000000"
             },
-            "after": "4f7f51b20af4dd75db83f0ea9993b90b0b4c68ebee8229d41779f84a2a52b790"
+            "after": "d1147f570562b8756b016bf324bc91cbdd7dca4bf04ad4bdc9c379a0f72a8ca2"
           },
           {
             "fn": "feelHit",
@@ -3312,7 +3312,7 @@
             "writes": {
               "f0.flinchFor": "0.8569193339251113 3feb6be218509732"
             },
-            "after": "c00ffcd9fe7371cd9d7c54f8e758e5c80f3abd44685f03e9006f71252d4e92bd"
+            "after": "cfc14f7801c4c9daa2aa41fb119a08080f2bb069cae47d5fa492368c513ef146"
           },
           {
             "fn": "feelHit",
@@ -3331,7 +3331,7 @@
             "writes": {
               "f0.flinchFor": "0.21422983348127783 3fcb6be218509732"
             },
-            "after": "60ec6847fbe09440ff5e0229af52fc3ec566140569226749491f1496c210b38d"
+            "after": "e260c2be7752fde4d8fc6a3e1899f103b6f32cb7af58a2ba7adc6d731a12a9de"
           },
           {
             "fn": "feelHit",
@@ -3348,7 +3348,7 @@
             "writes": {
               "f0.flinchFor": "0.8569193339251113 3feb6be218509732"
             },
-            "after": "c00ffcd9fe7371cd9d7c54f8e758e5c80f3abd44685f03e9006f71252d4e92bd"
+            "after": "cfc14f7801c4c9daa2aa41fb119a08080f2bb069cae47d5fa492368c513ef146"
           },
           {
             "fn": "halfLifeOn",
@@ -3364,7 +3364,7 @@
             "writes": {
               "time": "5.649999999999999 4016999999999998"
             },
-            "after": "3ceabbd1a35753d72c3869b2bc18fdb9d72d1c44ffbc7f34e0c11cb2f2590d21"
+            "after": "209e7ca061ceb38533d5afc60e379b5cd260b6c8e8dc1a3c6096d2ccb7a4297d"
           }
         ]
       },
@@ -3419,7 +3419,7 @@
                 "0.05719291528018089 3fad4863c961eee0"
               ]
             },
-            "after": "286e768f88eb429379d4d03f2ecb844fb0b50f1d346349f79cc733b10738c9fc"
+            "after": "fd60e806388ca73b7b81cd2a6e885d93905e9e3f39b7ffa5929bb7368818ecfc"
           },
           {
             "fn": "feelNearMisses",
@@ -3508,7 +3508,7 @@
               "events.45.normal": null,
               "events.45.point": null
             },
-            "after": "a73f44c583362dae6b9278df2dcea65b3b449222f91de78ee0fb156ece8239a4"
+            "after": "6eb13f7d589aa4f06a18c4870ed19086ffb3ccc7a8b49491d131d8640125be85"
           },
           {
             "fn": "flinchPose",
@@ -3517,7 +3517,7 @@
               "f1.intent.dip": "0.03718877004819717 3fa30a680e455c7b",
               "f1.intent.lean": "0.4266696910932108 3fdb4e8e645c2513"
             },
-            "after": "880b4c7429fe2c0b049c606680e42ae35e68861fae1be2755e925253a89b5873"
+            "after": "d2ce4712d24ea0c86f23d01e82ca996639a9c745813524b1850fa82e9a74a10f"
           },
           {
             "fn": "addVolleyShock",
@@ -3526,7 +3526,7 @@
             "writes": {
               "f1.volleyShock": "9.625232192831279 4023401e6f193bc1"
             },
-            "after": "8ff700a91c520c809a697f6ddbeef5993c3ba20896aac69d223e86fb4668cc23"
+            "after": "5122000d9780fc441985f34d1f1e0e8ef0793badfb22b668e025f788f6782f75"
           },
           {
             "fn": "feelHit",
@@ -3543,7 +3543,7 @@
             "writes": {
               "f1.flinch": "0 0000000000000000"
             },
-            "after": "d725c827adc48a0c3de213aa4cdf8febafa1587dfccc1d361610a162e8e87640"
+            "after": "1412b7fadbc7ebae44f8db8ca54fdfde39d77d71f7c87c4c64b5d794d5811a3d"
           },
           {
             "fn": "feelHit",
@@ -3562,7 +3562,7 @@
             "writes": {
               "f1.flinchFor": "0.8762385564631883 3fec0a2570f01dd8"
             },
-            "after": "7f71206a7344c9054b2d62aa151ff23157e69c3173624e9280ce27ecde168f58"
+            "after": "c2d274f6160fc6790f628814b6c5baa55777efc74ae07e966170c91306f6c086"
           },
           {
             "fn": "feelHit",
@@ -3581,7 +3581,7 @@
             "writes": {
               "f1.flinchFor": "0.21905963911579707 3fcc0a2570f01dd8"
             },
-            "after": "b620c4dd8088759b36ca2596967ff54abe47ea68f18d164719473f2b48fcfed1"
+            "after": "e871c534053186db591ba5d630ff08cfa6b879fbff724ecf41338bfcb7898c1c"
           },
           {
             "fn": "feelHit",
@@ -3598,7 +3598,7 @@
             "writes": {
               "f1.flinchFor": "0.8762385564631883 3fec0a2570f01dd8"
             },
-            "after": "7f71206a7344c9054b2d62aa151ff23157e69c3173624e9280ce27ecde168f58"
+            "after": "c2d274f6160fc6790f628814b6c5baa55777efc74ae07e966170c91306f6c086"
           },
           {
             "fn": "halfLifeOn",
@@ -3614,7 +3614,7 @@
             "writes": {
               "time": "5.649999999999999 4016999999999998"
             },
-            "after": "9f9dc4d5888d8b8b941059e1b72a8490251703e368430a226eeaddce7190910b"
+            "after": "a6d8550e18ae50ca1e85b7dfe5982898fcd5db064ed627df16d23a28a56402ca"
           }
         ]
       },
@@ -3669,7 +3669,7 @@
                 "2.788452977094534 40064ec06f38705b"
               ]
             },
-            "after": "879ad4f059885126b8247a3dc6773fb97de8abdfe4ccc65ae26859282b72e580"
+            "after": "75cf0d71181b7966075807bc5e536d55877b5f94fe265dca5aadc5a6227ddbb8"
           },
           {
             "fn": "feelNearMisses",
@@ -3758,7 +3758,7 @@
               "events.45.normal": null,
               "events.45.point": null
             },
-            "after": "ce820788a0931ac00bcf1eb89a784c84455a0eb5877892822f55e3f862ea01a1"
+            "after": "9750b299e24e2f3e0199bc0f33a55c059046dec1be3cdd92737c545246b2fbee"
           },
           {
             "fn": "flinchPose",
@@ -3767,7 +3767,7 @@
               "f2.intent.dip": "0.03803468408305248 3fa37948388034b6",
               "f2.intent.lean": "0.2792130128490955 3fd1dea041b37cd0"
             },
-            "after": "f7a537d8c40608776daf0be82c1464ccfe7fcabafe31eb488326146d76bd82ce"
+            "after": "eea4f8854dfd101db37f82853eeda28000c44ed506dcead47518912b0fd0dc7e"
           },
           {
             "fn": "addVolleyShock",
@@ -3776,7 +3776,7 @@
             "writes": {
               "f2.volleyShock": "9.608603703778961 4023379ae797e904"
             },
-            "after": "451ff041835ed185da5d8360c9c2a0e94155153e6e401cf010e69be3a332a93e"
+            "after": "958e66c8abf10ef029340afd5bca4ecbc4acbdcbd530e7bdf7c4f7b5a0169ec7"
           },
           {
             "fn": "feelHit",
@@ -3793,7 +3793,7 @@
             "writes": {
               "f2.flinch": "0 0000000000000000"
             },
-            "after": "70f90480a0d0848ea0684817c8ff982f7dd8747b8aa9b4111df1c0ed0ed52bed"
+            "after": "5d4348d9551ff70653e6346188928af90f188bae7c3a13d86fb9086ec12c7347"
           },
           {
             "fn": "feelHit",
@@ -3812,7 +3812,7 @@
             "writes": {
               "f2.flinchFor": "0.8591022654408292 3feb7dc408bf9ca7"
             },
-            "after": "21eedfb1c1f78c8615892562f2374aaebb61b48d2d72356db5258a2aab77a580"
+            "after": "61f0e98f70faeaed9124ceefdd3733d3a174efa57d16ec57639984178788f1a2"
           },
           {
             "fn": "feelHit",
@@ -3831,7 +3831,7 @@
             "writes": {
               "f2.flinchFor": "0.2147755663602073 3fcb7dc408bf9ca7"
             },
-            "after": "d075d98beb118ed1bd835de4c480327605342af1c6f93ee9844a1ea2d1dc82d3"
+            "after": "77fd9f2f2e4d090cea68dbce400b7f0f08235ad7ae7e45256e9d5abbb0d27558"
           },
           {
             "fn": "feelHit",
@@ -3848,7 +3848,7 @@
             "writes": {
               "f2.flinchFor": "0.8591022654408292 3feb7dc408bf9ca7"
             },
-            "after": "21eedfb1c1f78c8615892562f2374aaebb61b48d2d72356db5258a2aab77a580"
+            "after": "61f0e98f70faeaed9124ceefdd3733d3a174efa57d16ec57639984178788f1a2"
           },
           {
             "fn": "halfLifeOn",
@@ -3864,7 +3864,7 @@
             "writes": {
               "time": "5.649999999999999 4016999999999998"
             },
-            "after": "a867a5db46aec07971a1a59d0c02916f68aecde9c6ee6952f3c2cb949333e8e3"
+            "after": "aebd65222c9ccbfdb45ab4b8a81c669acf6ef954c30be3c967469792b5fa52a9"
           }
         ]
       },
@@ -3919,7 +3919,7 @@
                 "-0.3914931939391978 bfd90e397824d402"
               ]
             },
-            "after": "40f6b6f9a656cb24e2f1759133e58838a146e7ba91d87ce46b77a7092334ebe2"
+            "after": "77b3441105757c8b3007cec5950af89c07898add8782fe1f5f63404746cdb593"
           },
           {
             "fn": "feelNearMisses",
@@ -4008,7 +4008,7 @@
               "events.45.normal": null,
               "events.45.point": null
             },
-            "after": "481ff30e9dda944e2a0aae9aecf31cfdbe93a6fa9e2d59ab552b77dd56efe765"
+            "after": "43e11a298f9f6da75d993709c3cdee4e7bc5b9403cbd560f4b64f0ab5d9354ef"
           },
           {
             "fn": "flinchPose",
@@ -4017,7 +4017,7 @@
               "f3.intent.dip": "0.03529778505399062 3fa2128d20db3381",
               "f3.intent.lean": "0.4271540649964318 3fdb567e00e0d72c"
             },
-            "after": "7a164ab2bda8f9a618ba2c66c0ac2621969565d31ad3b256b14d3891a1110d1a"
+            "after": "c659497e132827534fe77acafa88ec95cb16c923a9ce0268d2619dc1b7611b2f"
           },
           {
             "fn": "addVolleyShock",
@@ -4026,7 +4026,7 @@
             "writes": {
               "f3.volleyShock": "9.608603703778961 4023379ae797e904"
             },
-            "after": "bf3feeb4adb6113f343b85b3e997b43266dced3f5b63b67d7c53d95011a7ed26"
+            "after": "c17b00cb3de332dfa1502e0c297b9b65e0779e28d3932746ae42d5bbb2163448"
           },
           {
             "fn": "feelHit",
@@ -4043,7 +4043,7 @@
             "writes": {
               "f3.flinch": "0 0000000000000000"
             },
-            "after": "5ac1a376224467ee31fbfe7c196d3bb3fee30bce2bb0b5c4ac369db6cd37d5ce"
+            "after": "1b02c14843f9b2eb1643438d2611b0d47ede399c11bdbd3137873d05cbcd40ca"
           },
           {
             "fn": "feelHit",
@@ -4062,7 +4062,7 @@
             "writes": {
               "f3.flinchFor": "0.8700289020302212 3febd746da196d44"
             },
-            "after": "b00a988300bc30058490bdec454ef632ea6e3e3a2f47a281beb8cb178aa1d9e5"
+            "after": "32723adef7fd251b1bdee90e4518248778a83c75b48a9992ab658d0df2cbcc51"
           },
           {
             "fn": "feelHit",
@@ -4081,7 +4081,7 @@
             "writes": {
               "f3.flinchFor": "0.2175072255075553 3fcbd746da196d44"
             },
-            "after": "147ef53bede055f1576c38c16e0718a4692609f157e87756dfc260e4a9f30fc6"
+            "after": "f072f3785096b54764f1cbba61deb8f4c7260d02a4188b460089d2c1ea31e61d"
           },
           {
             "fn": "feelHit",
@@ -4098,7 +4098,7 @@
             "writes": {
               "f3.flinchFor": "0.8700289020302212 3febd746da196d44"
             },
-            "after": "b00a988300bc30058490bdec454ef632ea6e3e3a2f47a281beb8cb178aa1d9e5"
+            "after": "32723adef7fd251b1bdee90e4518248778a83c75b48a9992ab658d0df2cbcc51"
           },
           {
             "fn": "halfLifeOn",
@@ -4114,7 +4114,7 @@
             "writes": {
               "time": "5.649999999999999 4016999999999998"
             },
-            "after": "2c93bf336e5e77dc1e7efdb2c2258a94dee4e3f9046843fb7114446a92ae020e"
+            "after": "c5b9c1a6a5de99c5c3c0d31b87da80af5231e0fb449ac3abd2f21ef6f89bc8d7"
           }
         ]
       },
@@ -4169,7 +4169,7 @@
                 "-3.8355979240355214 c00eaf4df6e2b457"
               ]
             },
-            "after": "11b06c03037c873f9a3cc159e5e5f969ea3ed319ab8cfa57b7d342576a7ea586"
+            "after": "2465943de9744b33c30318379f7c3df8b4741bb7f2e1aa116d89ac147175eb48"
           },
           {
             "fn": "feelNearMisses",
@@ -4258,7 +4258,7 @@
               "events.45.normal": null,
               "events.45.point": null
             },
-            "after": "5bc2cbb9a33d3c1a7be9e472d6f070b58ee62ab82788f19a0b85e523825f796f"
+            "after": "266172d4bd3ef15fc4cfe8335ecdd97e1bb1dc05c6931db6a2386dbb1e2ad565"
           },
           {
             "fn": "flinchPose",
@@ -4267,7 +4267,7 @@
               "f4.intent.dip": "0.03631582716909361 3fa297fcf40971aa",
               "f4.intent.lean": "0.37349600264393057 3fd7e75bc722b6de"
             },
-            "after": "7171d8fac7c7f1efcc12e6bdcdf4899ccfff74ed457f881fc16d299e2714ccae"
+            "after": "921e351dd25a1ae3a1e1a440bb3e6aff041bd07d3b319c5d43f9d1ad0f5c20ff"
           },
           {
             "fn": "addVolleyShock",
@@ -4276,7 +4276,7 @@
             "writes": {
               "f4.volleyShock": "10.792888510113405 402595f57b989f5b"
             },
-            "after": "9b156a93afd3c3a77c96b5324e1b0b29bf71f23628566365c0e2efbe7658b91b"
+            "after": "cc58190ef595bebf5f708173c9756c49ca786dfee8da33339a1e623d8578e005"
           },
           {
             "fn": "feelHit",
@@ -4293,7 +4293,7 @@
             "writes": {
               "f4.flinch": "0 0000000000000000"
             },
-            "after": "6d9be1d15b25cd59ea49d6b4f998a7778c76129748b6d14f111b70d9a0ff2466"
+            "after": "535e76dd19a1b86d4ed18c23313e8b77ccb2a23e1f2d05d0be5428353d706afb"
           },
           {
             "fn": "feelHit",
@@ -4312,7 +4312,7 @@
             "writes": {
               "f4.flinchFor": "0.8948504617257225 3feca29d6f7d84f0"
             },
-            "after": "b105fd14d6a01a42bed9655108a06a008070089b236c4f08b216d78a896cc791"
+            "after": "e788a6af6a836149c7d6a27dc7e9fa6b328092ae87f9b7d11c8cc9236d3c0f8d"
           },
           {
             "fn": "feelHit",
@@ -4331,7 +4331,7 @@
             "writes": {
               "f4.flinchFor": "0.22371261543143062 3fcca29d6f7d84f0"
             },
-            "after": "c391e27d1489b992d05681c2df580172e5b65cc0a04b169fc2deef2e7ff454f8"
+            "after": "cd79d02855608ad82126d40248931ce24185934c3c673d9e67f5fc681709b7ee"
           },
           {
             "fn": "feelHit",
@@ -4348,7 +4348,7 @@
             "writes": {
               "f4.flinchFor": "0.8948504617257225 3feca29d6f7d84f0"
             },
-            "after": "b105fd14d6a01a42bed9655108a06a008070089b236c4f08b216d78a896cc791"
+            "after": "e788a6af6a836149c7d6a27dc7e9fa6b328092ae87f9b7d11c8cc9236d3c0f8d"
           },
           {
             "fn": "halfLifeOn",
@@ -4364,7 +4364,7 @@
             "writes": {
               "time": "5.649999999999999 4016999999999998"
             },
-            "after": "806c87814a6a30913527f60e57b75d33dc7a7d87a3cb14a8f89b09fca6557e27"
+            "after": "9ba7663c9a1c9e4736d3d48af3b869e26b0e987b1b233702e9f8e76e3e04b8ef"
           }
         ]
       },
@@ -4419,7 +4419,7 @@
                 "-1.5975763818540742 bff98fac408ecdda"
               ]
             },
-            "after": "8c84483844116f2653abe80675e2cd963fff4344a89722cd2425825fa9b45473"
+            "after": "fc00ea12a4bd54a334106930be19ebce20a047cca0170af3617e0cbb7bcf22e1"
           },
           {
             "fn": "feelNearMisses",
@@ -4508,7 +4508,7 @@
               "events.45.normal": null,
               "events.45.point": null
             },
-            "after": "fc22975391cb984d5fec56ae096b9d15aeec32ae52f6189b25c04b261328f552"
+            "after": "285d65e389b226b3826525bda7dfbb58ba509b6b2365edfc2097f0191063657f"
           },
           {
             "fn": "flinchPose",
@@ -4517,7 +4517,7 @@
               "f5.intent.dip": "0.035089036241873366 3fa1f730ae36c957",
               "f5.intent.lean": "0.29933239094797304 3fd328430b70526c"
             },
-            "after": "6d9294f01db3f3e8eba9f0df57c710d5ef18d8e70eca747933b83b513deb03fd"
+            "after": "482158a756280f49f8f3db262533f59d65d81821099f0893f02aafde56ed11d1"
           },
           {
             "fn": "addVolleyShock",
@@ -4526,7 +4526,7 @@
             "writes": {
               "f5.volleyShock": "9.608603703778961 4023379ae797e904"
             },
-            "after": "2d905ac7225a48e02754764d8b669a152e62aee3dc6ca156a10b8a4239e3be6a"
+            "after": "aa476dad8e21abdcebbb618673a283aeec7e3ecd78f63714f41117eefb6d74a3"
           },
           {
             "fn": "feelHit",
@@ -4543,7 +4543,7 @@
             "writes": {
               "f5.flinch": "0 0000000000000000"
             },
-            "after": "1bff16fdc5642d08369c462879a59e02d6137f6f378d7443e1b6b974121eb2dd"
+            "after": "44e75feaf307cea6484973bf7b4d80109aa4f31f3ad5634ba8d21dc208a9f64f"
           },
           {
             "fn": "feelHit",
@@ -4562,7 +4562,7 @@
             "writes": {
               "f5.flinchFor": "0.9446448029401868 3fee3a87bcdedcea"
             },
-            "after": "77fc723624eff038d9183aa2476c8002b6280b2f29af4cfb6f0f9a6668992af6"
+            "after": "bccd872d108ec61b5161b286466a7eb2cb36f7a51d0a2218240027519706e59f"
           },
           {
             "fn": "feelHit",
@@ -4581,7 +4581,7 @@
             "writes": {
               "f5.flinchFor": "0.2361612007350467 3fce3a87bcdedcea"
             },
-            "after": "a53ab0bde0e3d5322c8ef961515d4552d48875463522af5cdf0f240f1decf3e5"
+            "after": "674385a33ccdb4079706d7a5a9b9472d29188a1f3631a40330d433fedcdf6759"
           },
           {
             "fn": "feelHit",
@@ -4598,7 +4598,7 @@
             "writes": {
               "f5.flinchFor": "0.9446448029401868 3fee3a87bcdedcea"
             },
-            "after": "77fc723624eff038d9183aa2476c8002b6280b2f29af4cfb6f0f9a6668992af6"
+            "after": "bccd872d108ec61b5161b286466a7eb2cb36f7a51d0a2218240027519706e59f"
           },
           {
             "fn": "halfLifeOn",
@@ -4614,7 +4614,7 @@
             "writes": {
               "time": "5.649999999999999 4016999999999998"
             },
-            "after": "db5a6b40ffd14ed8f88dedbc0d555686ab16e9c788518c8c392e646355fa1150"
+            "after": "803e4fb0842acf699dc4a27df382170918bb7d30603d4f48a4b7b6737f4dac0e"
           }
         ]
       },
@@ -4669,7 +4669,7 @@
                 "0.7674963123957917 3fe88f546d314bfb"
               ]
             },
-            "after": "95e075943e18cf9adcbe01a506448dcf5acffdfac571fe7ce909fcafc31eb480"
+            "after": "ede95c82db338594eb24b106355359bf04b027f304ff21fe911f53fb17f74aa6"
           },
           {
             "fn": "feelNearMisses",
@@ -4758,7 +4758,7 @@
               "events.45.normal": null,
               "events.45.point": null
             },
-            "after": "68e8c2f8aeb732873e5f80f591b77f1521e24993398deeb502c4b240bd54af71"
+            "after": "bfa51dd90b04f652e42ab6286ece4cf09cb9f88447b0f0c1f17449f7b722292d"
           },
           {
             "fn": "flinchPose",
@@ -4767,7 +4767,7 @@
               "f6.intent.dip": "0.03943563858314877 3fa430e87405e34b",
               "f6.intent.lean": "0.3201868062569544 3fd47df0cd5efee4"
             },
-            "after": "042198ea19c66c9311ea6bef642480d13c0fe7645ad247291889b45d1989d9c3"
+            "after": "a9bda7330943b9481a6eb19394806c8bf6f9cb9cfc38dabf7b71235163e73a25"
           },
           {
             "fn": "addVolleyShock",
@@ -4776,7 +4776,7 @@
             "writes": {
               "f6.volleyShock": "9.608603703778961 4023379ae797e904"
             },
-            "after": "0f7d8decc29c8d33b88a6e257513ace38cd964fa0de626f888bad53758d84736"
+            "after": "bdf0f3249f7716c525a03040e12bbb7cea0524f1b79da930105dd8f9d4e452fb"
           },
           {
             "fn": "feelHit",
@@ -4793,7 +4793,7 @@
             "writes": {
               "f6.flinch": "0 0000000000000000"
             },
-            "after": "758f7ae39c0d27df52d07b928c37c6745ee41d122844ee36ecc36f4e242af2f7"
+            "after": "b5e935d7557c1e32fd501baf1d86e2a4b4fc92a292f6849d11cb495f1d2dcd10"
           },
           {
             "fn": "feelHit",
@@ -4812,7 +4812,7 @@
             "writes": {
               "f6.flinchFor": "0.9784314188882568 3fef4f4f68302046"
             },
-            "after": "9891110cfc23a4932148b0e1b13249b43a2ac5269b315793ea883248106ed51a"
+            "after": "171b646426c76cf103cbd85fc3057390ec51b8a1d4b0ee026c3b4dfc7769194b"
           },
           {
             "fn": "feelHit",
@@ -4831,7 +4831,7 @@
             "writes": {
               "f6.flinchFor": "0.2446078547220642 3fcf4f4f68302046"
             },
-            "after": "36aaea7318e7c5a73dddff72357d6e3375195d49b1fe056af0756102f4fa173e"
+            "after": "758e2af2c13140c6cbb85d4c4dd7829e7916c71676b20862dde8b5e683d13ab0"
           },
           {
             "fn": "feelHit",
@@ -4848,7 +4848,7 @@
             "writes": {
               "f6.flinchFor": "0.9784314188882568 3fef4f4f68302046"
             },
-            "after": "9891110cfc23a4932148b0e1b13249b43a2ac5269b315793ea883248106ed51a"
+            "after": "171b646426c76cf103cbd85fc3057390ec51b8a1d4b0ee026c3b4dfc7769194b"
           },
           {
             "fn": "halfLifeOn",
@@ -4864,7 +4864,7 @@
             "writes": {
               "time": "5.649999999999999 4016999999999998"
             },
-            "after": "c0cb907362072efde4663773cd0c07f0f7539fe87d205525822029aa961594e6"
+            "after": "7ab6c6dbcc84abd050442ddb06e26294335115efad939d2dd67ba9031ddf2556"
           }
         ]
       },
@@ -4919,7 +4919,7 @@
                 "0.9559009884226517 3fee96bdab6fa8de"
               ]
             },
-            "after": "cc45b1559e672df787f461dbd8025607df3bef45459fec412e8f286733254f76"
+            "after": "8b7bfb957f62fb1178cd33a468a2a8fdf5cc9c6ab83e41556ba6c2dd7f00f8ba"
           },
           {
             "fn": "feelNearMisses",
@@ -5008,7 +5008,7 @@
               "events.45.normal": null,
               "events.45.point": null
             },
-            "after": "2bcd5ed468e710319ad84771ed9a7746386c3b1016f2a6fd45ff7afd3fb071e6"
+            "after": "054207c46cca1a00af8f5ab13251a62388fde30119857136e23f9c98ba5f40a9"
           },
           {
             "fn": "flinchPose",
@@ -5017,7 +5017,7 @@
               "f7.intent.dip": "0.035036404626655665 3fa1f04aa814f20c",
               "f7.intent.lean": "0.39395115620441173 3fd9367ee907a333"
             },
-            "after": "4d08c925258aa079e8e38b94614df793c224ef1679e16493b76e519a8a94bc8d"
+            "after": "4af36e0ec24118fca82efcc988c14202d225d348f15a48007bca029c0e37ffa5"
           },
           {
             "fn": "addVolleyShock",
@@ -5026,7 +5026,7 @@
             "writes": {
               "f7.volleyShock": "9.608603703778961 4023379ae797e904"
             },
-            "after": "c8bc78dd3aa85cca093227264fbe8b318a6b199002669cea1c97370d8bf42cc3"
+            "after": "beef3fd7d29cb402f4ccc324bb91bc96876630e360bc75bf777c0b549ac45e3a"
           },
           {
             "fn": "feelHit",
@@ -5043,7 +5043,7 @@
             "writes": {
               "f7.flinch": "0 0000000000000000"
             },
-            "after": "40e96e9704f72974e29aee14fee04e500419b6db777505ba13d25c28abf3c448"
+            "after": "00b176e82a9622be24cb472b6dce4df68d13a1bdd01f719c3a788b3e191c2444"
           },
           {
             "fn": "feelHit",
@@ -5062,7 +5062,7 @@
             "writes": {
               "f7.flinchFor": "0.9418199869151387 3fee2363ab50a120"
             },
-            "after": "006660319a6ede34f251da589ef9fb13f65e36f11c4ea07464f0da9ae82f6c16"
+            "after": "7e76afe9dc3433736712c9b54efe541a5a62916aacc3492100179fa28be5b20f"
           },
           {
             "fn": "feelHit",
@@ -5081,7 +5081,7 @@
             "writes": {
               "f7.flinchFor": "0.23545499672878467 3fce2363ab50a120"
             },
-            "after": "e78e5dc7d494aa24fcdc3bcb103a1e42f3fa95b3599644aa59044f82574386dc"
+            "after": "66158e6cd5c2fcfd7c3743d4d25b41b785254bed5516e74695ab8df3236a5e32"
           },
           {
             "fn": "feelHit",
@@ -5098,7 +5098,7 @@
             "writes": {
               "f7.flinchFor": "0.9418199869151387 3fee2363ab50a120"
             },
-            "after": "006660319a6ede34f251da589ef9fb13f65e36f11c4ea07464f0da9ae82f6c16"
+            "after": "7e76afe9dc3433736712c9b54efe541a5a62916aacc3492100179fa28be5b20f"
           },
           {
             "fn": "halfLifeOn",
@@ -5114,7 +5114,7 @@
             "writes": {
               "time": "5.649999999999999 4016999999999998"
             },
-            "after": "2e3723fb441bdcbc6a805204d824866454a6da791ccd40b1289d143bf0b3e011"
+            "after": "0bbebfc02f04262ab2ebb3bc04ffe79263408eedbac560042e510c18a2870d10"
           }
         ]
       },
@@ -5169,7 +5169,7 @@
                 "2.9644386419975026 4007b72b9b5305fe"
               ]
             },
-            "after": "5c2015dd4d8ab7ed786391417bc0939bb112eccdbd2d5738fbc12711d70bf80b"
+            "after": "6c93f3a00a66e32d5b92c12ca0bd1554341b3f10b04886b87eb69fda83699268"
           },
           {
             "fn": "feelNearMisses",
@@ -5258,7 +5258,7 @@
               "events.45.normal": null,
               "events.45.point": null
             },
-            "after": "06714abd43e60b1e63beb796f393f36bfee1c7756348982271208f2061ec8a85"
+            "after": "b09f087b338edd01f4cbd7d13295b1d54567973a2da83f54a2472680a32189ab"
           },
           {
             "fn": "flinchPose",
@@ -5267,7 +5267,7 @@
               "f8.intent.dip": "0.03542620020672584 3fa22362069e6e63",
               "f8.intent.lean": "0.31755629524804024 3fd452d7a3aeac15"
             },
-            "after": "cf28b1a933ebb7117e10f72934b144ecce5836a6b59cb81fdd06e9b36daf8601"
+            "after": "066faa6527a2d4272dc46d42979ec0294a715f4f95e966b56ed541a9a19f51b1"
           },
           {
             "fn": "addVolleyShock",
@@ -5276,7 +5276,7 @@
             "writes": {
               "f8.volleyShock": "9.876878746109258 4023c0f640423189"
             },
-            "after": "99d6f71fcebe6e3b94604aea0cdc11c850f344805ca299d68b4c77ef86ac0dc0"
+            "after": "65f32e1a80def4416c4f2d06746828fc04b58e9f8c798242e0b969c57493825a"
           },
           {
             "fn": "feelHit",
@@ -5293,7 +5293,7 @@
             "writes": {
               "f8.flinch": "0 0000000000000000"
             },
-            "after": "4ebc5b0fc8e5ab2869c00abddb9e2df13782908fa0ff744b6ba304f5e8966b3c"
+            "after": "7b748b75859b524ffdfbdee0bf9780605cb1ac2ffb5c2b13e75ea728284c91e1"
           },
           {
             "fn": "feelHit",
@@ -5312,7 +5312,7 @@
             "writes": {
               "f8.flinchFor": "0.9827180141071107 3fef726d0c78f6a3"
             },
-            "after": "b403d497b33efa3f6a5942419fb0e747c1e52685b698ea6d199dd05d2e8b4fbf"
+            "after": "4a7a5fe6e580bf1bfbaf0bd71d8606d5ea3c5dc98f39fd091542a900bc87d6c7"
           },
           {
             "fn": "feelHit",
@@ -5331,7 +5331,7 @@
             "writes": {
               "f8.flinchFor": "0.24567950352677767 3fcf726d0c78f6a3"
             },
-            "after": "5d458f7c9a7d8b817f00279bac1ea0635abee634952f7dabc6901b65203c792e"
+            "after": "ee72ff2ed7c7d9bc3b24b8b7e8144bdb5bbebcf38a9f9e3fa44ab78c48b96563"
           },
           {
             "fn": "feelHit",
@@ -5348,7 +5348,7 @@
             "writes": {
               "f8.flinchFor": "0.9827180141071107 3fef726d0c78f6a3"
             },
-            "after": "b403d497b33efa3f6a5942419fb0e747c1e52685b698ea6d199dd05d2e8b4fbf"
+            "after": "4a7a5fe6e580bf1bfbaf0bd71d8606d5ea3c5dc98f39fd091542a900bc87d6c7"
           },
           {
             "fn": "halfLifeOn",
@@ -5364,7 +5364,7 @@
             "writes": {
               "time": "5.649999999999999 4016999999999998"
             },
-            "after": "6c8ed8eb43d5cccf89fb7ad7c35ecb45366268aa967c38cf7b02034444d22741"
+            "after": "9e07daf92dafe1a0bb8ccf4badfed86ec509345619ed9af81c55e3096603fca8"
           }
         ]
       },
@@ -5419,7 +5419,7 @@
                 "5.486428972021973 4015f21a6fbaa525"
               ]
             },
-            "after": "d81c00463dd9d4ec5137d10e33205cf17363d589d5c45928231d684f0b7be9de"
+            "after": "7645c568126252dcfffb6179ecbcce149df2a52094f76f4ced6a998fc80b184e"
           },
           {
             "fn": "feelNearMisses",
@@ -5508,7 +5508,7 @@
               "events.45.normal": null,
               "events.45.point": null
             },
-            "after": "ff3bc25c865279983b6552c695424cded2b8506699494dd6b0a651b754d2459c"
+            "after": "6767b68b26ea0b3bae52ec040ab6109df665001162e2d344a499e863f0e8bdbf"
           },
           {
             "fn": "flinchPose",
@@ -5517,7 +5517,7 @@
               "f9.intent.dip": "0.03834293694260188 3fa3a1af7866f208",
               "f9.intent.lean": "0.2850912542445718 3fd23eef6356c9a4"
             },
-            "after": "d311439a0d930c30c4877b49ceafb39f01e564e84fedc8a92d4d4201aa291514"
+            "after": "d66faeaa641de64cd8154f3070b9b92d0ec0a0944b7897448d96fe11f3b8aa6c"
           },
           {
             "fn": "addVolleyShock",
@@ -5526,7 +5526,7 @@
             "writes": {
               "f9.volleyShock": "9.608603703778961 4023379ae797e904"
             },
-            "after": "56f01943b518e35d5bca7b99134872c4140c32b24ef05ffa649c148f1f20ef2a"
+            "after": "7c89b723025e3c73d3bd11712b51123ea84db3d4ced93f6d29121b18a1f2729d"
           },
           {
             "fn": "feelHit",
@@ -5543,7 +5543,7 @@
             "writes": {
               "f9.flinch": "0 0000000000000000"
             },
-            "after": "04b75f44565b612748a233f53334dbd421cd01ade9156a4e0d7b041a2779042e"
+            "after": "c2647e16f157d999d5f8323f0b4e27e155dbf4059ea9cc6b1db10d2201575191"
           },
           {
             "fn": "feelHit",
@@ -5562,7 +5562,7 @@
             "writes": {
               "f9.flinchFor": "0.98599563932273 3fef8d46ba1c78ba"
             },
-            "after": "6ee35736a68f67a85b562a4ea5099a34f9ddbdef7cd3c5c24bd3e7ee005de2be"
+            "after": "990d721289aec01a668631ae2a252de47c8c6a8aab2f4c4824f9d3279bff7363"
           },
           {
             "fn": "feelHit",
@@ -5581,7 +5581,7 @@
             "writes": {
               "f9.flinchFor": "0.2464989098306825 3fcf8d46ba1c78ba"
             },
-            "after": "f0f5cf1fa99a39993f343f65dfae4d5c9dfe07e9ad6178072881fb41a6203082"
+            "after": "49d74427ec38a1fc15833552d6d32379bc6689832b7792fcfd907c5f53e835fb"
           },
           {
             "fn": "feelHit",
@@ -5598,7 +5598,7 @@
             "writes": {
               "f9.flinchFor": "0.98599563932273 3fef8d46ba1c78ba"
             },
-            "after": "6ee35736a68f67a85b562a4ea5099a34f9ddbdef7cd3c5c24bd3e7ee005de2be"
+            "after": "990d721289aec01a668631ae2a252de47c8c6a8aab2f4c4824f9d3279bff7363"
           },
           {
             "fn": "halfLifeOn",
@@ -5614,7 +5614,7 @@
             "writes": {
               "time": "5.649999999999999 4016999999999998"
             },
-            "after": "e328d9b16f704e07f4bf40876475b8f1859b2f9609e5f0ecc29a2841852cb9fd"
+            "after": "fa70d73f76ae9e8580ec6cd579592f1a8284fa1d4b475efb813d79ac4dca32fb"
           }
         ]
       },
@@ -5828,7 +5828,7 @@
                 "1.284339106186176 3ff48ca729a0b22a"
               ]
             },
-            "after": "3b3f2a558d44fbf9fc97661424d7d05a5e2c2496a754877e7b9eb081346249a7"
+            "after": "0b84fa96f770e6776fdbe5fbf697906a1d27afd87bd3a0a95dfd5b858930e287"
           },
           {
             "fn": "feelPasses",
@@ -6008,7 +6008,7 @@
                 "2.8317181528726496 4006a75bd8d09ed7"
               ]
             },
-            "after": "821f0d6b64406b49c4e292030690563cb690feb67427b9e735cada47929a1888"
+            "after": "fc710663b64abf677c17d79d528ed0eddf2a79f80df9f814c14389cb17c75ffc"
           },
           {
             "fn": "feelHit",

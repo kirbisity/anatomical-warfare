@@ -3,8 +3,8 @@
   "source": "unity/Tools~/probes-c7-5e-fire-guns.mjs",
   "tables": {
     "after": {
-      "step1/239-after-artillery.json": "cb43b22aa7f56450c39e1bee93cf1cd6d0931568bbd34f49add7507cd7f05bb4",
-      "step1/243-after-flame.json": "cb43b22aa7f56450c39e1bee93cf1cd6d0931568bbd34f49add7507cd7f05bb4"
+      "step1/239-after-artillery.json": "e9903a263ea7253ccd79426a633290c95d63fc830e96255e04925a31cf83fc95",
+      "step1/243-after-flame.json": "e9903a263ea7253ccd79426a633290c95d63fc830e96255e04925a31cf83fc95"
     }
   }
 }

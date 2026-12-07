@@ -7,7 +7,7 @@
     "name": "shareAgain",
     "sig": "",
     "step": 1,
-    "before": "062476e755cc750daceb33a31db9d0ea4b3171cdedc3c2dc65398a28fca6cc26",
+    "before": "f20cbd435bcb3b86597539ba16e4bd5f04e6136cc5e8b85ceca4c889c2ed9193",
     "args": [
      {
       "p": "fighters[0]"
@@ -75,7 +75,7 @@
     "result": {
      "u": 0
     },
-    "after": "fb2e76eb6c16fe846471a718c807cc6898f4d40f9b3f7ba7c08629869034a9b9"
+    "after": "eae234d01b96941c006a84f541a72de9702f98451f4321b6cc66dd6af71ed67a"
    }
   ]
  }

@@ -7,7 +7,7 @@
     "name": "fitToSaddle",
     "sig": "hhybrid|false|false",
     "step": 1,
-    "before": "e49fa5943d33b5aea8e1c6dd74a032c751735438f13b61755363e6243839fdc6",
+    "before": "539b0f3accb7cecebe40846f1e04ddd774dc9d637df37c4b566294054a8606f5",
     "args": [
      {
       "p": "world"
@@ -19,13 +19,13 @@
     "result": {
      "u": 0
     },
-    "after": "e49fa5943d33b5aea8e1c6dd74a032c751735438f13b61755363e6243839fdc6"
+    "after": "539b0f3accb7cecebe40846f1e04ddd774dc9d637df37c4b566294054a8606f5"
    },
    {
     "name": "coverArms",
     "sig": "undefined|false|",
     "step": 1,
-    "before": "ae0636e4735f876323880822ff2d5426c3be16783d8af2e401887c3d2f22ce14",
+    "before": "15818f899bd97703654ed64fcc09aeaa57c0775bf3bef772039786da97c626df",
     "args": [
      {
       "p": "world"
@@ -48,13 +48,13 @@
     "result": {
      "u": 0
     },
-    "after": "ae0636e4735f876323880822ff2d5426c3be16783d8af2e401887c3d2f22ce14"
+    "after": "15818f899bd97703654ed64fcc09aeaa57c0775bf3bef772039786da97c626df"
    },
    {
     "name": "halfGripped",
     "sig": "false|hhybrid|false|false",
     "step": 1,
-    "before": "e49fa5943d33b5aea8e1c6dd74a032c751735438f13b61755363e6243839fdc6",
+    "before": "539b0f3accb7cecebe40846f1e04ddd774dc9d637df37c4b566294054a8606f5",
     "args": [
      {
       "p": "fighters[0]"
@@ -64,13 +64,13 @@
      }
     ],
     "result": false,
-    "after": "e49fa5943d33b5aea8e1c6dd74a032c751735438f13b61755363e6243839fdc6"
+    "after": "539b0f3accb7cecebe40846f1e04ddd774dc9d637df37c4b566294054a8606f5"
    },
    {
     "name": "weaponIntent",
     "sig": "||hhybrid||-|||||||||",
     "step": 1,
-    "before": "ae0636e4735f876323880822ff2d5426c3be16783d8af2e401887c3d2f22ce14",
+    "before": "15818f899bd97703654ed64fcc09aeaa57c0775bf3bef772039786da97c626df",
     "args": [
      {
       "p": "world"
@@ -93,13 +93,13 @@
     "result": {
      "u": 0
     },
-    "after": "1f4b0c42312fe0a9f5fa3345af45fbe994f1ff31e473ae89d5088d6a29ff1557"
+    "after": "fb31a633b75d8b0ff1c2062877733c801d786311c9e95beb9e90d6d19223ee9c"
    },
    {
     "name": "pairedGun",
     "sig": "false|up|false",
     "step": 1,
-    "before": "1f4b0c42312fe0a9f5fa3345af45fbe994f1ff31e473ae89d5088d6a29ff1557",
+    "before": "fb31a633b75d8b0ff1c2062877733c801d786311c9e95beb9e90d6d19223ee9c",
     "args": [
      {
       "p": "world"
@@ -123,13 +123,13 @@
     "result": {
      "u": 0
     },
-    "after": "1f4b0c42312fe0a9f5fa3345af45fbe994f1ff31e473ae89d5088d6a29ff1557"
+    "after": "fb31a633b75d8b0ff1c2062877733c801d786311c9e95beb9e90d6d19223ee9c"
    },
    {
     "name": "fitToSaddle",
     "sig": "htwo|false|false",
     "step": 1,
-    "before": "ba928318c872b34420d28eaabc9533d34fb17cb369daa4ffecc7541ccdd14e5d",
+    "before": "439c3e60d708160c445dc767bf452c2644a51299874528f205749e8e6f0aa0c0",
     "args": [
      {
       "p": "world"
@@ -141,13 +141,13 @@
     "result": {
      "u": 0
     },
-    "after": "ba928318c872b34420d28eaabc9533d34fb17cb369daa4ffecc7541ccdd14e5d"
+    "after": "439c3e60d708160c445dc767bf452c2644a51299874528f205749e8e6f0aa0c0"
    },
    {
     "name": "halfGripped",
     "sig": "false|htwo|false|false",
     "step": 1,
-    "before": "ba928318c872b34420d28eaabc9533d34fb17cb369daa4ffecc7541ccdd14e5d",
+    "before": "439c3e60d708160c445dc767bf452c2644a51299874528f205749e8e6f0aa0c0",
     "args": [
      {
       "p": "fighters[1]"
@@ -157,13 +157,13 @@
      }
     ],
     "result": false,
-    "after": "ba928318c872b34420d28eaabc9533d34fb17cb369daa4ffecc7541ccdd14e5d"
+    "after": "439c3e60d708160c445dc767bf452c2644a51299874528f205749e8e6f0aa0c0"
    },
    {
     "name": "weaponIntent",
     "sig": "||htwo||-|||||||||",
     "step": 1,
-    "before": "fd6930852b094ed944eb111773bc2ea1e38ed0444daf422211044de55f17b821",
+    "before": "186101cacd2cccd8663f7d3b95c9bab5240b7071b257874c89e5a757431432ec",
     "args": [
      {
       "p": "world"
@@ -186,13 +186,13 @@
     "result": {
      "u": 0
     },
-    "after": "3b58bed2ed17edb5f77cd4baa46c0e7ee9af3d50202790ae97d88412ea018865"
+    "after": "6704b8b9836dcd03251835c57f9a71630635e6a248a891e97d7f9bc289af9b91"
    },
    {
     "name": "inRiderArc",
     "sig": "false|dflt",
     "step": 38,
-    "before": "1679fb9020dfefe8f208caeb26b359249df5f5a2143019657492e73fa6815057",
+    "before": "be312eee12052ea4a39787e567665923bf6495f4340c53f3a89e88ddf98533a8",
     "args": [
      {
       "p": "fighters[1]"
@@ -204,13 +204,13 @@
      ]
     ],
     "result": true,
-    "after": "1679fb9020dfefe8f208caeb26b359249df5f5a2143019657492e73fa6815057"
+    "after": "be312eee12052ea4a39787e567665923bf6495f4340c53f3a89e88ddf98533a8"
    },
    {
     "name": "coverArms",
     "sig": "undefined|true|",
     "step": 39,
-    "before": "5330fde175a48a81e7dd35cdad7ba3867e3b33e242652f0456ca4f1961d50080",
+    "before": "5cb4951a1680e3b0263bf3829488f90381c145342e53e03cbf58fec5d3ed1e47",
     "args": [
      {
       "p": "world"
@@ -233,13 +233,13 @@
     "result": {
      "u": 0
     },
-    "after": "5330fde175a48a81e7dd35cdad7ba3867e3b33e242652f0456ca4f1961d50080"
+    "after": "5cb4951a1680e3b0263bf3829488f90381c145342e53e03cbf58fec5d3ed1e47"
    },
    {
     "name": "strokeTargets",
     "sig": "false|blade/thrust/wind|false|false",
     "step": 39,
-    "before": "3e51e015def873a410806f97611c78be372ad13255db54ca518674dc7fe59208",
+    "before": "ecfd1e1b70c8d3273fb5a94e138255d8a528529b8c0391abfd4e8716b90156d2",
     "args": [
      {
       "p": "fighters[0]"
@@ -265,13 +265,13 @@
       ]
      }
     },
-    "after": "3e51e015def873a410806f97611c78be372ad13255db54ca518674dc7fe59208"
+    "after": "ecfd1e1b70c8d3273fb5a94e138255d8a528529b8c0391abfd4e8716b90156d2"
    },
    {
     "name": "heldOut",
     "sig": "blade/thrust/wind|false|false|false",
     "step": 39,
-    "before": "3607f6b93d51772720c6d85161b8505aec0ea48daecf1998cb54d3f2333af54c",
+    "before": "39bdd2d58dc6cf7aa8cd1d03f98d1afc68083ee1b8837fb594459a5ab60e0377",
     "args": [
      {
       "p": "fighters[0]"
@@ -301,13 +301,13 @@
     "result": {
      "u": 0
     },
-    "after": "3607f6b93d51772720c6d85161b8505aec0ea48daecf1998cb54d3f2333af54c"
+    "after": "39bdd2d58dc6cf7aa8cd1d03f98d1afc68083ee1b8837fb594459a5ab60e0377"
    },
    {
     "name": "weaponIntent",
     "sig": "||hhybrid||blade/thrust/wind|||||||||",
     "step": 39,
-    "before": "5330fde175a48a81e7dd35cdad7ba3867e3b33e242652f0456ca4f1961d50080",
+    "before": "5cb4951a1680e3b0263bf3829488f90381c145342e53e03cbf58fec5d3ed1e47",
     "args": [
      {
       "p": "world"
@@ -330,26 +330,26 @@
     "result": {
      "u": 0
     },
-    "after": "10e6f9959d535f635140ffb40d79c49e10c437c5fed3b3d526a39ce5b7b664b3"
+    "after": "0269eadc0cac41d7033136a210d6f648a40f9ce3ddd985c1bfd5ed3376e1d845"
    },
    {
     "name": "guardReading",
     "sig": "false",
     "step": 42,
-    "before": "7c529e5f8f1c9e96780b68080c82d61e29b3252be3407b65fa5ffa8e7d64d5fa",
+    "before": "cbdec88a1a4f75953ea4012dc65f68b109b857b4662f2f856aabe88841651834",
     "args": [
      {
       "p": "fighters[1]"
      }
     ],
     "result": "0.5714285714285714 3fe2492492492492",
-    "after": "7c529e5f8f1c9e96780b68080c82d61e29b3252be3407b65fa5ffa8e7d64d5fa"
+    "after": "cbdec88a1a4f75953ea4012dc65f68b109b857b4662f2f856aabe88841651834"
    },
    {
     "name": "longPoint",
     "sig": "blade/thrust/wind",
     "step": 42,
-    "before": "b4e93420ebdf7263a630907a5311892911fb46ad6800abb4fbc93b632fce5bc2",
+    "before": "85f921664d22260e5200c1a980277926b8c8c0f9eed10cad4ac292fb371c8a09",
     "args": [
      {
       "p": "fighters[0]"
@@ -359,13 +359,13 @@
      }
     ],
     "result": false,
-    "after": "b4e93420ebdf7263a630907a5311892911fb46ad6800abb4fbc93b632fce5bc2"
+    "after": "85f921664d22260e5200c1a980277926b8c8c0f9eed10cad4ac292fb371c8a09"
    },
    {
     "name": "strokeTargets",
     "sig": "false|blade/thrust/out|false|false",
     "step": 44,
-    "before": "8a7e574e64b8c5524bf17b534d3e44194659fb5de9de68c9c4b3e9f7e5cc6de4",
+    "before": "026614ef9a0d3055d1e916c1c176b2364e63dcb2c081bf722cfff26494981e1e",
     "args": [
      {
       "p": "fighters[0]"
@@ -391,13 +391,13 @@
       ]
      }
     },
-    "after": "8a7e574e64b8c5524bf17b534d3e44194659fb5de9de68c9c4b3e9f7e5cc6de4"
+    "after": "026614ef9a0d3055d1e916c1c176b2364e63dcb2c081bf722cfff26494981e1e"
    },
    {
     "name": "heldOut",
     "sig": "blade/thrust/out|false|false|false",
     "step": 44,
-    "before": "61252c66da919c20bc65d7d6c6b715646b1172eb0c68a98b293950fff43dfb17",
+    "before": "8f2593ae64d41efaa505af276740cd23516a293e8358992d3bdd61d1ff9f3cef",
     "args": [
      {
       "p": "fighters[0]"
@@ -427,13 +427,13 @@
     "result": {
      "u": 0
     },
-    "after": "61252c66da919c20bc65d7d6c6b715646b1172eb0c68a98b293950fff43dfb17"
+    "after": "8f2593ae64d41efaa505af276740cd23516a293e8358992d3bdd61d1ff9f3cef"
    },
    {
     "name": "longPoint",
     "sig": "blade/thrust/back",
     "step": 73,
-    "before": "04724098bbef4ec3f8593d079cbf16cbbb414114b25b48e2d504f1b606ae4b58",
+    "before": "dcf3426325e3109f293d41882cbcba60b996fc2d06c424e9cd2c8b1a54e46afd",
     "args": [
      {
       "p": "fighters[1]"
@@ -443,7 +443,7 @@
      }
     ],
     "result": false,
-    "after": "04724098bbef4ec3f8593d079cbf16cbbb414114b25b48e2d504f1b606ae4b58"
+    "after": "dcf3426325e3109f293d41882cbcba60b996fc2d06c424e9cd2c8b1a54e46afd"
    }
   ]
  }
