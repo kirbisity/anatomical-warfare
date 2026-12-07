@@ -240,7 +240,7 @@ namespace Hacs.Sim.Physics
             if (RootsFeetPlaceholders.Ear(world)) throw new NotPortedException("physics.js:11292 soundEvent (audio)");
             if (beats)
             {
-                if (parried.Parrier.Defence != null && (Blocks(parried.Parrier.Defence.Name) || parried.Parrier.Defence.Name == "parry")) parried.Parrier.Defence = null;
+                if (parried.Parrier.Defence != null && (Blocks(parried.Parrier.Defence.Name) || parried.Parrier.Defence.Name == "parry")) { parried.Parrier.Defence = null; parried.Parrier.JsSet("defence"); }
                 world.Events.Add(new SimEvent
                 {
                     Time = world.Time, Kind = "beatenThrough", Fighter = parried.Parrier.Id, Attacker = parried.Striker.Id, Punch = parried.Stroke.TypeValue, Weapon = parried.Blade.Kind, Point = met, Impulse = impulse,

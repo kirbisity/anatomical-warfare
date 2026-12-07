@@ -114,8 +114,11 @@ namespace Hacs.Sim.Physics
             fighter.State = FighterStates.Down;
             Arms.ShakenLoose(world, fighter);
             fighter.Punch = null;
+            fighter.JsSet("punch");
             fighter.Rush = null;
+            fighter.JsSet("rush");
             fighter.Clinch = null;
+            fighter.JsSet("clinch");
             fighter.DownTimer = world.Tables.Config.World.Balance.FallSeconds;
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "fell", Fighter = fighter.Id, OnOneFoot = onOneFoot, Effects = new List<string> { reason } });
         }

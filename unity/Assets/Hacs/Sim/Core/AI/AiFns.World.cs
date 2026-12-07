@@ -287,7 +287,9 @@ namespace Hacs.Sim.AI
         {
             fighter.GuardHeld = false;
             fighter.GuardUntil = null;
+            fighter.JsSetUndefined("guardUntil");
             fighter.Defence = null;
+            fighter.JsSet("defence");
         }
 
         /// <summary>A squad's short arm leaves a man held on his side's brush to its long arms (AI.squad.longFrom).</summary>
@@ -362,6 +364,7 @@ namespace Hacs.Sim.AI
             fighter.MixFor = d.Ai.Ai.Mix.Seconds * (0.5 + world.Rng.Next());
             fighter.JsSet("mixFor");
             fighter.AiCombo = null;
+            fighter.JsSet("aiCombo");
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "styleSwitch", Fighter = fighter.Id, Style = next, Effects = new List<string> { "switches to " + t.Moves.Styles[next].Label } });
         }
 
@@ -483,11 +486,12 @@ namespace Hacs.Sim.AI
             if (lead == null)
             {
                 weapon.ChokeLead = null;
+                weapon.JsSetUndefined("chokeLead");
                 return;
             }
             double line = N(fighter.Body.Reach) + N(gripBase.StrikeFrom) + opponent.Body.Lengths.HeadRadius;
-            if (distance < line - spec.Inside) weapon.ChokeLead = lead;
-            else if (distance > line + spec.Room) weapon.ChokeLead = null;
+            if (distance < line - spec.Inside) { weapon.ChokeLead = lead; weapon.JsSet("chokeLead"); }
+            else if (distance > line + spec.Room) { weapon.ChokeLead = null; weapon.JsSetUndefined("chokeLead"); }
         }
 
         // ---- ai.js:2991 surge, :3239 grantsQuarter, :3280 fallenSeen, :3467 knotWeight, :3474 strangeness, :3622 volleyFear ----------------
@@ -584,6 +588,7 @@ namespace Hacs.Sim.AI
             fighter.RecoilUntil = Js.Min(fighter.RecoilUntil ?? 0, world.Time);
             fighter.JsSet("recoilUntil");
             fighter.Hesitant = null;
+            fighter.JsSet("hesitant");
             fighter.Fear = 0;
             fighter.JsSet("fear");
             fighter.Focus = killer.Id;
@@ -599,6 +604,7 @@ namespace Hacs.Sim.AI
             fighter.Dormant = true;
             fighter.JsSet("dormant");
             fighter.GoTo = null;
+            fighter.JsSet("goTo");
             fighter.Move = 0;
             fighter.Running = false;
             fighter.JsSet("running");
@@ -622,6 +628,7 @@ namespace Hacs.Sim.AI
             fighter.ShakyUntil = world.Time + spec.Shaky;
             fighter.JsSet("shakyUntil");
             fighter.GoTo = null;
+            fighter.JsSet("goTo");
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "rally", Fighter = fighter.Id, Effects = new List<string> { "comes back to the fight" } });
         }
 
@@ -629,6 +636,7 @@ namespace Hacs.Sim.AI
         public static void StandStill(Fighter fighter)
         {
             fighter.GoTo = null;
+            fighter.JsSet("goTo");
             fighter.Move = 0;
             fighter.Strafe = 0;
             fighter.JsSet("strafe");
@@ -742,10 +750,12 @@ namespace Hacs.Sim.AI
             if (fighter.State != "up" || fighter.GuardUp != true || !raised || timed.Striker.Punch != timed.Punch)
             {
                 fighter.AiBeat = null;
+                fighter.JsSet("aiBeat");
                 return;
             }
             if (world.Time < timed.At) return;
             fighter.AiBeat = null;
+            fighter.JsSet("aiBeat");
             fighter.GuardSince = world.Time;
         }
 
@@ -759,7 +769,9 @@ namespace Hacs.Sim.AI
             bool back = own.Age >= N(own.Spec.ExtendUntil);
             if (!back && home(incoming) + fighter.WaitsFor.Misjudged >= home(own)) return;
             fighter.Punch = null;
+            fighter.JsSet("punch");
             fighter.AiCombo = null;
+            fighter.JsSet("aiCombo");
         }
 
         /// <summary>His rest after an attack (AI.restMin, restRange): longer tired, his style's tempo, shorter in a clinch.</summary>

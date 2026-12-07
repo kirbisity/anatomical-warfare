@@ -156,7 +156,12 @@ namespace Hacs.Sim.Physics
         {
             CfgWorldMountMotionSeatSpring spec = Cfg(world).Mount.Motion.SeatSpring;
             double seat = SeatOf(world, horse)[1];
-            Seated carry = fighter.Seated ?? (fighter.Seated = NewSeated(seat));
+            if (fighter.Seated == null)
+            {
+                fighter.Seated = NewSeated(seat);
+                fighter.JsSet("seated"); // mounted.js:860 `??=`, the key's first write
+            }
+            Seated carry = fighter.Seated;
             double omega = Math.PI * 2 * spec.Hz;
             carry.V += (omega * omega * (seat - carry.Y) - 2 * spec.Damping * omega * carry.V) * h;
             carry.Y += carry.V * h;
@@ -170,7 +175,12 @@ namespace Hacs.Sim.Physics
             Tables t = world.Tables;
             Horse horse = fighter.Mount;
             CfgWorldMountMotionLean spec = Cfg(world).Mount.Motion.Lean;
-            Seated carry = fighter.Seated ?? (fighter.Seated = NewSeated(SeatOf(world, horse)[1]));
+            if (fighter.Seated == null)
+            {
+                fighter.Seated = NewSeated(SeatOf(world, horse)[1]);
+                fighter.JsSet("seated"); // mounted.js:876 `??=`
+            }
+            Seated carry = fighter.Seated;
             double speed = Math.Abs(horse.Speed);
             double gait = 0;
             double[] weights = GaitWeights(t, speed);
@@ -240,7 +250,12 @@ namespace Hacs.Sim.Physics
         public static SeatedReach SaddleReach(World world, Fighter fighter, double dt)
         {
             CfgWorldMountReach spec = Cfg(world).Mount.Reach;
-            Seated carry = fighter.Seated ?? (fighter.Seated = NewSeated(SeatOf(world, fighter.Mount)[1]));
+            if (fighter.Seated == null)
+            {
+                fighter.Seated = NewSeated(SeatOf(world, fighter.Mount)[1]);
+                fighter.JsSet("seated"); // mounted.js:950 `??=`
+            }
+            Seated carry = fighter.Seated;
             SeatedReach reach = carry.Reach ?? (carry.Reach = new SeatedReach { Tilt = 0, V = 0, Toward = new double[] { 1, 0, 0 }, Shift = new double[] { 0, 0, 0 }, Side = "r" });
             double? wanted = ReachWanted(world, fighter, reach);
             double target = wanted ?? 0;
@@ -559,22 +574,30 @@ namespace Hacs.Sim.Physics
                 fighter.JoltLost = new double[] { 0, 0, 0 };
             }
             fighter.Mount = null;
+            fighter.JsSet("mount");
             fighter.Seated = null;
+            fighter.JsSet("seated");
             fighter.Carrier = null;
+            fighter.JsSet("carrier");
             fighter.Lift = 0;
             horse.Rider = null;
+            horse.JsSet("rider");
             horse.BoltUntil = world.Time + cfg.Mount.Horse.BoltSeconds;
             fighter.Root = new[] { fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2] };
             fighter.RootVelocity = new double[] { 0, 0 };
             fighter.Ride = null;
+            fighter.JsSet("ride");
             if (thrown && fighter.State == "up")
             {
                 fighter.State = "down";
                 fighter.Knock = new double[] { 0, 0, 0 };
                 Arms.ShakenLoose(world, fighter);
                 fighter.Punch = null;
+                fighter.JsSet("punch");
                 fighter.Rush = null;
+                fighter.JsSet("rush");
                 fighter.Clinch = null;
+                fighter.JsSet("clinch");
                 fighter.DownTimer = cfg.Balance.FallSeconds;
             }
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "unhorsed", Fighter = fighter.Id, Horse = horse.Id, Effects = new List<string> { reason } });

@@ -64,6 +64,7 @@ namespace Hacs.Sim.Physics
             world.Engine.Physics.StepStamp += 1;
             MeasureNearestFoes(world);
             world.Steps = (world.Steps ?? 0) + 1;
+            world.JsSet("steps"); // physics.js:5081, the key's first write
         }
 
         /// <summary>
@@ -249,7 +250,7 @@ namespace Hacs.Sim.Physics
             if (fighter.Pain != null)
             {
                 fighter.Pain.T += dt;
-                if (fighter.State != FighterStates.Up || Whip.PainShare(world.Tables, fighter) <= 0 && fighter.Pain.T > 0.3) fighter.Pain = null;
+                if (fighter.State != FighterStates.Up || Whip.PainShare(world.Tables, fighter) <= 0 && fighter.Pain.T > 0.3) { fighter.Pain = null; fighter.JsSet("pain"); }
             }
             Ranged.Reload(world, fighter, dt);
             // A grenade on its way out of his hand (physics/throwable.js).
@@ -272,19 +273,19 @@ namespace Hacs.Sim.Physics
             {
                 fighter.BrokenOpen = Js.Max(0, fighter.BrokenOpen.Value - dt);
                 fighter.GuardHeld = false;
-                if (fighter.Punch != null && fighter.Player != true) fighter.Punch = null;
+                if (fighter.Punch != null && fighter.Player != true) { fighter.Punch = null; fighter.JsSet("punch"); }
             }
             fighter.Dazed = Js.Max(0, fighter.Dazed - dt);
             if (fighter.Clinch != null)
             {
                 fighter.Clinch.T += dt;
                 Fighter target = world.Fighters[(int)fighter.Clinch.Target];
-                if (fighter.Clinch.T >= fighter.Clinch.Duration || fighter.State != FighterStates.Up || target.State != FighterStates.Up) fighter.Clinch = null;
+                if (fighter.Clinch.T >= fighter.Clinch.Duration || fighter.State != FighterStates.Up || target.State != FighterStates.Up) { fighter.Clinch = null; fighter.JsSet("clinch"); }
             }
             if (fighter.Pin != null)
             {
                 Fighter target = world.Fighters[(int)fighter.Pin.Target];
-                if (fighter.State != FighterStates.Up || target.State == FighterStates.Out || target.State == FighterStates.Up) fighter.Pin = null;
+                if (fighter.State != FighterStates.Up || target.State == FighterStates.Out || target.State == FighterStates.Up) { fighter.Pin = null; fighter.JsSet("pin"); }
             }
             RootsFeetPlaceholders.CountPin(world, fighter, dt);
             Arms.UpdatePickup(world, fighter, dt);
@@ -360,6 +361,7 @@ namespace Hacs.Sim.Physics
                             if (fighter.Weapon != null)
                                 world.Events.Add(new SimEvent { Time = world.Time, Kind = "drew", Fighter = fighter.Id, Weapon = fighter.Weapon.Kind, Effects = new List<string> { "draws the " + fighter.Weapon.Spec.Label.ToLowerInvariant() } });
                             fighter.PendingArm = null;
+                            fighter.JsSet("pendingArm");
                         }
                         // Get up the way he lies, in stages (physics/rising.js).
                         RootsFeetPlaceholders.BeginRise(world, fighter, false);
@@ -393,7 +395,7 @@ namespace Hacs.Sim.Physics
                     for (int i = 0; i < holders.Count; i += 1)
                         bearing = bearing + RootsFeetPlaceholders.GrappleEdge(world.Tables, holders[i], fighter) * w.Pin.WeightShare * N(holders[i].Body.MassKg) * w.Gravity;
                     if (holders.Count > 0 && fighter.Body.MotorForce[P.Pelvis] * fighter.MotorScale < bearing) result = "beaten";
-                    else for (int i = 0; i < holders.Count; i += 1) holders[i].Pin = null;
+                    else for (int i = 0; i < holders.Count; i += 1) { holders[i].Pin = null; holders[i].JsSet("pin"); }
                 }
                 // Held down, if the hold kept his trunk low he did not get up; nor did he if his limbs could not lift him.
                 bool held = (result == "beaten" || result == "stood") && RootsFeetPlaceholders.PinnedBy(world, fighter).Count > 0;
@@ -414,6 +416,7 @@ namespace Hacs.Sim.Physics
                 {
                     // On his feet: any hold on him is broken, and he starts square, unsteady for a moment.
                     fighter.Wobble = fighter.Crawling == true ? null : RootsFeetPlaceholders.StandWobble(world.Tables, fighter);
+                    fighter.JsSet("wobble");
                     fighter.State = FighterStates.Up;
                     fighter.Rise = null;
                     fighter.JsSet("rise"); // physics.js:6519 `fighter.rise = null` (E4b key log)
@@ -425,7 +428,7 @@ namespace Hacs.Sim.Physics
                         fighter.CrawlWeak = false;
                     }
                     List<Fighter> fighters = world.Fighters;
-                    for (int i = 0; i < fighters.Count; i += 1) if (fighters[i].Pin != null && fighters[i].Pin.Target == fighter.Id) fighters[i].Pin = null;
+                    for (int i = 0; i < fighters.Count; i += 1) if (fighters[i].Pin != null && fighters[i].Pin.Target == fighter.Id) { fighters[i].Pin = null; fighters[i].JsSet("pin"); }
                 }
             }
             else if (fighter.State == FighterStates.Up)

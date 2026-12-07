@@ -172,6 +172,7 @@ namespace Hacs.Sim.Physics
                 IntentFns.Key(intent, "bladeDir");
             }
             intent.WeaponReach = null;
+            intent.JsSet("weaponReach");
             IntentFns.KeyNull(intent, "weaponReach");
         }
 

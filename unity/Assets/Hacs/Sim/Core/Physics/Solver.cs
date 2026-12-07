@@ -640,8 +640,11 @@ namespace Hacs.Sim.Physics
             {
                 fighter.State = FighterStates.Down;
                 fighter.Punch = null;
+                fighter.JsSet("punch");
                 fighter.Rush = null;
+                fighter.JsSet("rush");
                 fighter.Clinch = null;
+                fighter.JsSet("clinch");
                 fighter.Knockdowns = Js.Max(fighter.Knockdowns, W.KnockdownsToStop);
                 fighter.DownTimer = Js.Min(Js.Or(fighter.DownTimer, double.PositiveInfinity), W.Joint.BrokenDownSeconds);
                 SolverPending.DropWeapon(world, fighter, "dropped");
@@ -670,8 +673,11 @@ namespace Hacs.Sim.Physics
             if (fighter.Mount != null || (fighter.State != FighterStates.Up && fighter.State != FighterStates.Rising)) return;
             fighter.State = FighterStates.Down;
             fighter.Punch = null;
+            fighter.JsSet("punch");
             fighter.Rush = null;
+            fighter.JsSet("rush");
             fighter.Clinch = null;
+            fighter.JsSet("clinch");
             fighter.Rise = null;
             fighter.JsSet("rise"); // physics.js:7403 `fighter.rise = null` (E4b key log)
             fighter.Knockdowns += 1;

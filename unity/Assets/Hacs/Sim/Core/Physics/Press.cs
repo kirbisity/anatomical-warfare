@@ -19,7 +19,11 @@ namespace Hacs.Sim.Physics
         /// <summary>press.js:26 the step's contacts, kept on the world and filled by recordContact (cleared by solvePress once read).</summary>
         private static WorldPress ContactsOf(World world)
         {
-            if (world.Press == null) world.Press = new WorldPress { Pairs = new OrderedMap<double, Pair>(), ListValue = new List<Pair>() };
+            if (world.Press == null)
+            {
+                world.Press = new WorldPress { Pairs = new OrderedMap<double, Pair>(), ListValue = new List<Pair>() };
+                world.JsSet("press"); // press.js:27 `??=`, the key's first write
+            }
             return world.Press;
         }
 

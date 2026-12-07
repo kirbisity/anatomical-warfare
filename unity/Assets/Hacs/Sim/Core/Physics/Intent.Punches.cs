@@ -228,7 +228,7 @@ namespace Hacs.Sim.Physics
         {
             if (Deflect.GuardHold(world, fighter, world.Time) <= 0)
             {
-                if (IsBlock(fighter.Defence?.Name) || fighter.Defence?.Name == "parry") fighter.Defence = null;
+                if (IsBlock(fighter.Defence?.Name) || fighter.Defence?.Name == "parry") { fighter.Defence = null; fighter.JsSet("defence"); }
                 return;
             }
             double? from = striker != null && fighter.Stamina >= Cw(world).GuardHeld.SpentBelow ? striker.Id : (double?)null;

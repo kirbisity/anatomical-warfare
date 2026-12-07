@@ -195,6 +195,7 @@ namespace Hacs.Sim.Physics
             double[] post = PostOf(world.Tables, piece, fighter);
             double apart = JsMath.Hypot(post[0] - fighter.Root[0], post[1] - fighter.Root[1]);
             fighter.Punch = null;
+            fighter.JsSet("punch");
             if (apart > world.Tables.Artillery.At * 0.6)
             {
                 fighter.GoTo = new[] { post[0], 0, post[1] };
@@ -204,6 +205,7 @@ namespace Hacs.Sim.Physics
             else
             {
                 fighter.GoTo = null;
+                fighter.JsSet("goTo");
                 fighter.Move = 0;
                 fighter.FaceAt = new FaceAt { At = new[] { piece.At[0] + JsMath.Cos(piece.Bearing) * 5, 1, piece.At[1] + JsMath.Sin(piece.Bearing) * 5 }, Until = world.Time + 0.5 };
             }

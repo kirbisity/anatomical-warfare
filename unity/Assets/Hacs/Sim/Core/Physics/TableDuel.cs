@@ -285,7 +285,11 @@ namespace Hacs.Sim.Physics
         // ---- :202 leaveTable, :210 keepTable, :248 joinTable ---------------------------------------------------------------------------------
 
         /// <summary>Let a man go from the table: he thinks and fights in the physics again from where he stands (:202).</summary>
-        public static void LeaveTable(Fighter fighter) => fighter.TableDuel = null;
+        public static void LeaveTable(Fighter fighter)
+        {
+            fighter.TableDuel = null;
+            fighter.JsSetUndefined("tableDuel"); // tableduel.js:203 `fighter.tableDuel = undefined`
+        }
 
         /// <summary>
         /// For a man at the table, before his think (:210): whether he stays (rechecked every TABLE_DUEL.recheck s), and if so, held to his man;
@@ -316,6 +320,7 @@ namespace Hacs.Sim.Physics
             fighter.Running = false;
             // (`fighter.goTo = undefined`: the census types goTo, seen null, undefined and an array, as one nullable field.)
             fighter.GoTo = null;
+            fighter.JsSetUndefined("goTo");
             fighter.Focus = foe.Id;
             fighter.FaceFoe = true;
             // Each step the exchange may end: one of the two goes down.

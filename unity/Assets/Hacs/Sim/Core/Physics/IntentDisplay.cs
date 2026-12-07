@@ -39,7 +39,7 @@ namespace Hacs.Sim.Physics
             Display display = fighter.Display;
             if (display == null) return;
             display.T += dt;
-            if (display.T >= display.Seconds || fighter.State != FighterStates.Up || fighter.Punch != null || fighter.Clinch != null || fighter.Defence != null || fighter.Rush != null) fighter.Display = null;
+            if (display.T >= display.Seconds || fighter.State != FighterStates.Up || fighter.Punch != null || fighter.Clinch != null || fighter.Defence != null || fighter.Rush != null) { fighter.Display = null; fighter.JsSet("display"); }
         }
 
         /// <summary>display.js:56 displayPose(fighter, intent): the chest-beat's pose: reared up, chest out, the hands brought onto the chest in turn.</summary>

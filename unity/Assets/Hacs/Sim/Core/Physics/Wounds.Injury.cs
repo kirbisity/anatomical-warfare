@@ -36,7 +36,9 @@ namespace Hacs.Sim.Physics
             if (fighter.State != "up") return;
             double seconds = spec.Reel[0] + (spec.Reel[1] - spec.Reel[0]) * share;
             fighter.Punch = null;
+            fighter.JsSet("punch");
             fighter.Rush = null;
+            fighter.JsSet("rush");
             if (seconds > fighter.Stagger)
             {
                 fighter.Stagger = seconds;
@@ -409,8 +411,11 @@ namespace Hacs.Sim.Physics
             // Finished off where he lay, he was already counted down.
             if (standing) defender.Knockdowns += 1;
             defender.Punch = null;
+            defender.JsSet("punch");
             defender.Rush = null;
+            defender.JsSet("rush");
             defender.Clinch = null;
+            defender.JsSet("clinch");
             simEvent.Effects.Add(reason);
             simEvent.Knockout = true;
             Fighter by = FighterAt(world, simEvent.Attacker);
@@ -439,8 +444,11 @@ namespace Hacs.Sim.Physics
             Arms.ShakenLoose(world, defender);
             defender.Knockdowns += 1;
             defender.Punch = null;
+            defender.JsSet("punch");
             defender.Rush = null;
+            defender.JsSet("rush");
             defender.Clinch = null;
+            defender.JsSet("clinch");
             // A man little hurt is up sooner (WORLD.rise.freshDown of the count when fresh).
             double harmed = cfg.Rise.FreshDown + (1 - cfg.Rise.FreshDown) * BodyHarm(world.Tables, defender);
             defender.DownTimer = (cfg.DownSecondsMin + world.Rng.Next() * cfg.DownSecondsRange) * harmed + defender.Knockdowns;

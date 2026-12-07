@@ -132,6 +132,7 @@ namespace Hacs.Sim.AI
             if (fighter.Fled == true)
             {
                 fighter.GoTo = null;
+                fighter.JsSet("goTo");
                 fighter.Move = 0;
                 return;
             }
@@ -146,6 +147,7 @@ namespace Hacs.Sim.AI
             {
                 StandStill(fighter);
                 fighter.Punch = null;
+                fighter.JsSet("punch");
                 GiveUpGuard(fighter);
                 return;
             }
@@ -224,6 +226,7 @@ namespace Hacs.Sim.AI
             SwitchMix(d, world, fighter, dt);
             // A weapon on the floor, and the chance to get it.
             fighter.GoTo = null;
+            fighter.JsSet("goTo");
             // The side's standard down, and he nearest it: that first.
             if (TakeUpStandard(d, world, fighter)) return;
             // :4726 The net: thrown once he is in range of a man not already in one.
@@ -266,6 +269,7 @@ namespace Hacs.Sim.AI
             if (style.Passive == true || fighter.Panicked == true)
             {
                 fighter.Hesitant = null;
+                fighter.JsSet("hesitant");
                 KeepAway(d, world, fighter, opponent, dt);
                 return;
             }
@@ -322,6 +326,7 @@ namespace Hacs.Sim.AI
             {
                 var press = ai.Press;
                 fighter.AiGuardSeen = opponent.GuardHeld == true ? fighter.AiGuardSeen ?? world.Time : (double?)null;
+                fighter.JsSet("aiGuardSeen");
                 bool turtled = fighter.AiGuardSeen != null && world.Time - fighter.AiGuardSeen.Value >= press.GuardFor;
                 plan.Tempo *= (paced ? 1 : press.Tempo) * (turtled ? press.GuardTempo : 1);
                 if (turtled) plan.Heavy += press.GuardHeavy;
@@ -332,6 +337,7 @@ namespace Hacs.Sim.AI
             if (opponent.State != "up")
             {
                 fighter.AiCombo = null;
+                fighter.JsSet("aiCombo");
                 if (HoldDown(d, world, fighter, opponent)) return;
                 fighter.Move = distance < ai.NeutralDistance && !Relentless(d, t, fighter) ? -0.8 : 0;
                 return;
@@ -407,6 +413,7 @@ namespace Hacs.Sim.AI
                     return;
                 }
                 fighter.AiCharge = null;
+                fighter.JsSet("aiCharge");
             }
             // :4878 A man on a horse coming at him: braced with a long weapon, or out of its way (riding.js).
             if (opponent.Mount?.State == "up" && fighter.Slot == null)
@@ -652,6 +659,7 @@ namespace Hacs.Sim.AI
                     {
                         fighter.Cooldown = Js.Min(fighter.Cooldown, 0.12);
                         fighter.AiCombo = null;
+                        fighter.JsSet("aiCombo");
                     }
                 }
             }
@@ -669,6 +677,7 @@ namespace Hacs.Sim.AI
             if (spacing.Blocked || waiting)
             {
                 fighter.AiCombo = null;
+                fighter.JsSet("aiCombo");
                 return;
             }
             // :5072 The rest of a combination follows as soon as the last hand is back.
@@ -678,13 +687,14 @@ namespace Hacs.Sim.AI
                 if (SwingFouled(world, fighter, MoveAt(t, fighter.AiCombo[0]), opponent) || StrikeFouled(d, world, fighter, MoveAt(t, fighter.AiCombo[0]), opponent))
                 {
                     fighter.AiCombo = null;
+                    fighter.JsSet("aiCombo");
                     return;
                 }
                 string next = fighter.AiCombo[0];
                 fighter.AiCombo.RemoveAt(0);
                 fighter.AiComboStep = N(fighter.AiComboStep) + 1;
                 fighter.JsSet("aiComboStep");
-                if (!IntentFns.ThrowPunch(world, fighter, next, fighter.AiComboZone)) fighter.AiCombo = null;
+                if (!IntentFns.ThrowPunch(world, fighter, next, fighter.AiComboZone)) { fighter.AiCombo = null; fighter.JsSet("aiCombo"); }
                 else
                 {
                     PlantNearPoint(d, t, fighter, opponent);
@@ -877,7 +887,9 @@ namespace Hacs.Sim.AI
             {
                 PlantNearPoint(d, t, fighter, opponent);
                 fighter.AiCombo = combo;
+                fighter.JsSet("aiCombo");
                 fighter.AiComboZone = zone;
+                fighter.JsSet("aiComboZone");
                 fighter.Cooldown = combo != null ? 0 : NextGap(d, world, fighter, style, plan, cadence);
             }
         }

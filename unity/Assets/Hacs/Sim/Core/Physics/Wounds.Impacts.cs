@@ -651,7 +651,7 @@ namespace Hacs.Sim.Physics
             }
             else punch.Drove = true;
             // A block that has met its blow is done: the shield is drawn back to the guard, not pressed after the blade.
-            if (defender.Defence?.Name == "shieldBlock") defender.Defence = null;
+            if (defender.Defence?.Name == "shieldBlock") { defender.Defence = null; defender.JsSet("defence"); }
             List<double[]> recoil = striker.Weapon != null
                 ? new List<double[]> { Share(t, striker.Weapon.Main + "Hand", 1), Share(t, striker.Weapon.Main + "Elbow", 0.6) }
                 : Recoil(t, spec.Limb.Substring(1), striker.Side);

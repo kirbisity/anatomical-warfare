@@ -682,7 +682,7 @@ namespace Hacs.Sim.Physics
         private static void MireHoldLegs(Config config, Fighter fighter, SoftSpot soft, double sunk, double dt)
         {
             GearTraits gear = fighter.Body.Gear;
-            if (fighter.Wading != null && !ReferenceEquals(fighter.Wading.Gear, gear)) fighter.Wading = null;
+            if (fighter.Wading != null && !ReferenceEquals(fighter.Wading.Gear, gear)) { fighter.Wading = null; fighter.JsSet("wading"); }
             // (What stands on the mud, `water` m, is over his feet as much as the mud he is sunk in.)
             Drag drag = soft.Area != null && sunk > 0 ? WadeDrag(soft.Area, sunk + StandingWater(soft), fighter.Body.HeightM) : null;
             Drag held = drag != null && drag.Foot < 1 ? drag : null;
@@ -706,6 +706,7 @@ namespace Hacs.Sim.Physics
                     gear.Accel = wading.Base.Accel;
                 }
                 fighter.Wading = null;
+                fighter.JsSet("wading");
             }
         }
 

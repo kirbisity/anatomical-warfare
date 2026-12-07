@@ -283,6 +283,7 @@ namespace Hacs.Sim.Physics
                 Up = 1, Gait = "stand",
                 Hands = new Sided<Hand> { L = new Hand { Planted = null, Step = null }, R = new Hand { Planted = null, Step = null } },
             };
+            fighter.JsSet("quad");
             return fighter.Quad;
         }
 

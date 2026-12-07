@@ -674,9 +674,12 @@ namespace Hacs.Sim.Physics
             fighter.Rise = null;
             fighter.JsSet("rise"); // diveroll.js:564 `fighter.rise = null`: the key holds null, last if new (E4b key log)
             fighter.Punch = null;
+            fighter.JsSet("punch");
             fighter.Defence = null;
+            fighter.JsSet("defence");
             fighter.GuardHeld = false;
             fighter.Rush = null;
+            fighter.JsSet("rush");
             fighter.Move = 0;
             fighter.Strafe = 0;
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "diveRoll", Fighter = fighter.Id, Speed = model.V[0], Effects = new List<string> { reason } });

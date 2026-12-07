@@ -161,7 +161,9 @@ namespace Hacs.Sim.Physics
             {
                 // Reeling: whatever he was throwing is gone, and he stumbles to catch his feet.
                 fighter.Punch = null;
+                fighter.JsSet("punch");
                 fighter.Rush = null;
+                fighter.JsSet("rush");
                 fighter.StumbleUntil = world.Time + spec.CatchSeconds;
                 world.Events.Add(new SimEvent { Time = world.Time, Kind = "staggered", Fighter = fighter.Id, Seconds = seconds, Effects = new List<string> { "reeling for " + Js.ToFixed(seconds, 0) + " s" } });
             }

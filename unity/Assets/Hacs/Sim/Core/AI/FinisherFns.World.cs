@@ -49,7 +49,7 @@ namespace Hacs.Sim.AI
             if (harm != null && state.Mode == "swing" && harm.Has("swing")) { any = true; cut = harm.Swing.Cut ?? 0; pierce = harm.Swing.Pierce ?? 0; }
             if (harm != null && state.Mode == "thrust" && harm.Has("thrust")) { any = true; cut = harm.Thrust.Cut ?? 0; pierce = harm.Thrust.Pierce ?? 0; }
             if (!any || cut + pierce <= 0) return null;
-            FinisherProfile profile = d.Finisher.Finisher.Profile;
+            PunchFinisher profile = d.Finisher.Finisher.Profile;
             if (state.Mode == "thrust") return new ExecutionProfile { Body = profile.Body, Lean = profile.Lean, Depth = profile.Depth, Blunt = profile.Blunt, Gap = profile.Gap, Drive = profile.Drive, Zone = state.Entry.Zone };
             return new ExecutionProfile { Gap = profile.Gap, Zone = state.Entry.Zone, Blunt = 1, Lean = 0, Depth = 0 };
         }

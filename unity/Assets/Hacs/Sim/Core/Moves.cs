@@ -116,6 +116,8 @@ namespace Hacs.Sim
             foreach (var m in tables["DEFENCES"].Members) Defences[m.Key] = DefenceSpec.Read(m.Value); // js-for-of
             foreach (var m in tables["STYLES"].Members) Styles[m.Key] = StyleSpec.Read(m.Value); // js-for-of
             foreach (var m in tables["STRATEGIES"].Members) Strategies[m.Key] = StrategySpec.Read(m.Value); // js-for-of
+            // A5a-null: the objects the source's tables share (a spread's nested objects, the mirrored moves' mass and zones) one object here too.
+            MovesRead.ShareAsTheSource(this);
             foreach (var m in Styles) // js-for-of
             {
                 if (m.Value.Hidden != true) StyleKeys.Add(m.Key);

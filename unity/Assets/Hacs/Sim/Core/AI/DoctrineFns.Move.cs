@@ -38,6 +38,7 @@ namespace Hacs.Sim.AI
             if (fighter.Pod == null)
             {
                 fighter.Pod = new Pod { Phase = phase, Since = world.Time, Target = JsValue.Null };
+                fighter.Pod.JsKeysFrom("phase", "since", "target"); // doctrine.js:437 the literal's keys (Pod is key-logged: A5a-null)
                 fighter.JsSet("pod");
             }
             return fighter.Pod;
@@ -423,13 +424,16 @@ namespace Hacs.Sim.AI
                 else foes += 1;
             }
             state.ContactSince = foes != 0 ? state.ContactSince ?? world.Time : (double?)null;
+            state.JsSet("contactSince");
             if (world.Time >= (state.BackUntil ?? double.NegativeInfinity))
             {
                 bool swarmed = foes > friends + spec.Odds;
                 bool stuck = state.ContactSince != null && world.Time - state.ContactSince.Value > spec.Stuck;
                 if (!swarmed && !stuck) return false;
                 state.BackUntil = world.Time + spec.Rest;
+                state.JsSet("backUntil");
                 state.ContactSince = null;
+                state.JsSet("contactSince");
             }
             Fighter pike = null;
             double least = double.PositiveInfinity;

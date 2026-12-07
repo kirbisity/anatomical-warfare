@@ -286,6 +286,7 @@ namespace Hacs.Sim.AI
                     fighter.Reloading = true;
                     fighter.JsSet("reloading");
                     fighter.GoTo = null;
+                    fighter.JsSet("goTo");
                     fighter.Move = 0;
                     fighter.Strafe = 0;
                     fighter.JsSet("strafe");

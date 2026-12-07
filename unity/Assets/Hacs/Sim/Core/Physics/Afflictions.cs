@@ -224,6 +224,7 @@ namespace Hacs.Sim.Physics
             // `fighter.cold ??= { hands: null, harm: 0, shell: 0 }`: the hands' null (Engine.Cold.Hands is a number in every state) is `fresh`.
             bool fresh = fighter.Cold == null;
             Engine.Cold cold = fighter.Cold ??= new Engine.Cold { Hands = double.NaN, Harm = 0, Shell = 0 };
+            if (fresh) fighter.JsSet("cold");
             double blood = Js.Max(AfflictCold.PerfuseLeast, AfflictClamp(AfflictCold.PerfuseFrom + (made - dry) / AfflictCold.PerfuseWatts));
             // (The blood his hands get: the colder as his shell has cooled.)
             double warm = AfflictCold.Blood - StepShell(world, fighter, kit, made, air, dt);

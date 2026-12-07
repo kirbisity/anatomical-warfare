@@ -71,13 +71,14 @@ namespace Hacs.Sim.AI
                 return true;
             }
             // A blow already on its way is finished first; a shot not yet loosed is given up for the standard.
-            if (fighter.Punch?.Spec.Path == "aim" && fighter.Punch.Fired != true) fighter.Punch = null;
+            if (fighter.Punch?.Spec.Path == "aim" && fighter.Punch.Fired != true) { fighter.Punch = null; fighter.JsSet("punch"); }
             if (fighter.Punch != null) return false;
             Debris debris = side.Lying;
             double distance = JsMath.Hypot(debris.X[0] - HipX(fighter), debris.X[2] - HipZ(fighter));
             fighter.GoTo = debris.X;
             fighter.Strafe = 0;
             fighter.AiCombo = null;
+            fighter.JsSet("aiCombo");
             fighter.AimAt = null;
             fighter.JsSetUndefined("aimAt");
             if (distance > d.Ai.Ai.Pickup.StoopAt)

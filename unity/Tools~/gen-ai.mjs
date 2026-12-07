@@ -15,7 +15,9 @@ const MODULES = [
   { module: 'ai', moduleClass: 'AiTables', maps: ['AiPress.plans'], names: { 'AiTable.cadence': 'AiCadenceTable', 'AiTable.breather': 'AiBreatherTable' }, renames: { 'AiStopThrust.read': 'ReadShare' } },
   { module: 'command', moduleClass: 'CommandTables' },
   { module: 'formation', moduleClass: 'FormationTables' },
-  { module: 'finisher', moduleClass: 'FinisherTables' },
+  // A5a-null: FINISHER.profile is the very object a punch holds (finisher.js:759 `punch.finisher = ... : FINISHER.profile`), so it is read into the
+  // census class of that place (engine-review RULING-6, as gen-moves' and gen-config's KINDS), and the Tables hold it (Tables.Finisher).
+  { module: 'finisher', moduleClass: 'FinisherTables', kinds: { 'FinisherTable.profile': { cls: 'PunchFinisher', file: 'Engine/Fighter.Fields.g.cs', why: 'finisher.js:759 punch.finisher = FINISHER.profile itself' } } },
   { module: 'fearmap', moduleClass: 'FearMapTables' },
   { module: 'finalcharge', moduleClass: 'FinalChargeTables', maps: ['FinalChargeTable.peoples'] },
   { module: 'battlegeneral', moduleClass: 'BattleGeneralTables' },
@@ -25,7 +27,7 @@ const MODULES = [
   { module: 'doctrine', moduleClass: 'DoctrineTables' },
 ];
 
-for (const { module, moduleClass, maps = [], names = {}, renames = {} } of MODULES) {
+for (const { module, moduleClass, maps = [], names = {}, renames = {}, kinds } of MODULES) {
   await generateModule({
     generator: 'gen-ai.mjs',
     module: `src/${module}.js`,
@@ -37,5 +39,6 @@ for (const { module, moduleClass, maps = [], names = {}, renames = {} } of MODUL
     names,
     maps,
     renames,
+    kinds,
   });
 }

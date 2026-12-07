@@ -162,6 +162,7 @@ namespace Hacs.Sim.Physics
                     else if (fighter.Clinch.T > clinchSpec.ReachSeconds)
                     {
                         fighter.Clinch = null;
+                        fighter.JsSet("clinch");
                         return;
                     }
                     continue;
@@ -169,6 +170,7 @@ namespace Hacs.Sim.Physics
                 if (distance > clinchSpec.Release)
                 {
                     fighter.Clinch = null;
+                    fighter.JsSet("clinch");
                     return;
                 }
                 if (distance <= clinchSpec.LockDistance) continue;
@@ -336,7 +338,9 @@ namespace Hacs.Sim.Physics
             if (PinnedBy(world, target).Count >= world.Tables.Config.World.Pin.Pinners) return false;
             fighter.Pin = new Pin { Target = target.Id, Locked = new Sided<bool> { L = false, R = false } };
             fighter.Clinch = null;
+            fighter.JsSet("clinch");
             fighter.Rush = null;
+            fighter.JsSet("rush");
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "pinning", Attacker = fighter.Id, Defender = target.Id, Effects = new List<string>() });
             return true;
         }
@@ -444,8 +448,11 @@ namespace Hacs.Sim.Physics
             {
                 fighter.State = "out";
                 fighter.Punch = null;
+                fighter.JsSet("punch");
                 fighter.Rush = null;
+                fighter.JsSet("rush");
                 fighter.Clinch = null;
+                fighter.JsSet("clinch");
                 fighter.HeldAnnounced = false;
                 Arms.DropWeapon(world, fighter, "dropped");
                 world.Events.Add(new SimEvent
@@ -453,7 +460,7 @@ namespace Hacs.Sim.Physics
                     Time = world.Time, Kind = "pinned", Fighter = fighter.Id, Attacker = holders[0].Id,
                     Effects = new List<string> { "held down " + Js.NumberToString(spec.Seconds) + " s" },
                 });
-                for (int i = 0; i < holders.Count; i++) holders[i].Pin = null;
+                for (int i = 0; i < holders.Count; i++) { holders[i].Pin = null; holders[i].JsSet("pin"); }
             }
         }
 
@@ -489,6 +496,7 @@ namespace Hacs.Sim.Physics
             });
             world.PendingImpulses.Add(new Impulse { Fighter = fighter, Shares = TrunkShares(), Direction = V3.Scale(across, -1), ImpulseValue = impulse * 0.3, Braced = 10 });
             fighter.Clinch = null;
+            fighter.JsSet("clinch");
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "throw", Attacker = fighter.Id, Defender = target.Id, Impulse = impulse, Effects = new List<string> { "thrown" } });
             // (Heard: the heave of the throw.)
             if (HasEar(world)) SoundVoice(world, fighter, "effort", 1);
@@ -528,6 +536,7 @@ namespace Hacs.Sim.Physics
             CfgWorldShoulderThrow spec = t.Config.World.ShoulderThrow;
             ShoulderThrowOutcome throwOf = ShoulderThrowOf(world, fighter, target);
             fighter.Clinch = null;
+            fighter.JsSet("clinch");
             if (!throwOf.Lifts)
             {
                 world.Events.Add(new SimEvent { Time = world.Time, Kind = "throwFailed", Attacker = fighter.Id, Defender = target.Id, Effects = new List<string> { "cannot lift him" } });
@@ -600,6 +609,7 @@ namespace Hacs.Sim.Physics
             if (target == null || target.State != "up" || target.Mount != null)
             {
                 fighter.Rush = null;
+                fighter.JsSet("rush");
                 return;
             }
             double[] from = Point(fighter.X, P.Pelvis);
@@ -608,6 +618,7 @@ namespace Hacs.Sim.Physics
             // (Not before the level change and the step in are made, `drop` s, however close he started.)
             if (gap > spec.Contact || fighter.Rush.T < spec.Drop) return;
             fighter.Rush = null;
+            fighter.JsSet("rush");
             double shooter = GrapplingOf(t, fighter);
             bool busy = target.Punch != null && target.Punch.T < (target.Punch.Spec.ExtendUntil ?? 0) + 0.1;
             double fresh = Js.Max(0, Js.Min(1, target.Stamina));

@@ -70,7 +70,9 @@ namespace Hacs.Sim.Physics
                     other.Netted = new Netted { Net = net.Id, T = 0 };
                     // Whatever blow he had begun is caught up in it.
                     other.Punch = null;
+                    other.JsSet("punch");
                     other.Defence = null;
+                    other.JsSet("defence");
                     world.Events.Add(new SimEvent { Time = world.Time, Kind = "netted", Fighter = other.Id, Attacker = net.Owner, Effects = new List<string> { "caught in the net" } });
                     return;
                 }
@@ -94,6 +96,7 @@ namespace Hacs.Sim.Physics
             if (man.State == "out" || world.Rng.Next() < rate * dt)
             {
                 man.Netted = null;
+                man.JsSet("netted");
                 net.X = new[] { net.X[0], 0.02, net.X[2] };
                 Land(net);
                 if (man.State != "out") world.Events.Add(new SimEvent { Time = world.Time, Kind = "freed", Fighter = man.Id, Effects = new List<string> { edged ? "cuts himself free" : "throws off the net" } });

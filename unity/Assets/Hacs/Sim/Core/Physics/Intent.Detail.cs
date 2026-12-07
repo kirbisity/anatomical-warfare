@@ -268,6 +268,7 @@ namespace Hacs.Sim.Physics
             if (fighter.UnposedAt != world.Steps)
             {
                 fighter.PoseVelocityF32 = null;
+                fighter.JsSet("poseVelocity");
                 return;
             }
             if (fighter.PoseOverlapAt != world.Steps) return;

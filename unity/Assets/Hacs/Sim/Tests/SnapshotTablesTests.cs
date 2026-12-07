@@ -417,14 +417,16 @@ namespace Hacs.Sim.Tests
             var codec = new SnapshotCodec(Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name)));
             Assert.That(codec.TableModulesWithNoTableYet(), Is.EqualTo(new[]
             {
-                "finisher.js", "armythemes.js", "levelmode/awareness.js", "levelmode/presets.js", "places/pyongyang.js",
+                "armythemes.js", "levelmode/awareness.js", "levelmode/presets.js", "places/pyongyang.js",
                 "story/battles/01-suppression.js", "story/battles/02-wokou.js", "story/battles/04-byeokjegwan.js", "story/battles/06-liaodong.js",
                 "story/battles/08-hunriver.js", "levelmode/stages/dnbuild.js", "levelmode/stages/dunnottar-sewer.js", "levelmode/stages/dunnottar-chapel.js",
                 "levelmode/stages/dunnottar-vault.js", "levelmode/stages/dunnottar-light.js", "levelmode/stages/dunnottar.js",
                 "levelmode/stages/pyongyang-night.js", "levelmode/stages/testyard-vault.js", "levelmode/stages/testyard.js",
             }));
-            Assert.That(new SnapshotCodec(T).TableModulesWithNoTableYet(), Is.EqualTo(new[] { "finisher.js" }), "the engine's own");
-            Assert.That(codec.TableObjectAt("finisher.js:FINISHER"), Is.Null, "a module with no table resolves no path");
+            Assert.That(new SnapshotCodec(T).TableModulesWithNoTableYet(), Is.Empty, "the engine's own (A5a-null: finisher.js is Tables.Finisher)");
+            Assert.That(codec.TableObjectAt("armythemes.js:ARMY_THEMES"), Is.Null, "a module with no table resolves no path");
+            var tables = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
+            Assert.That(new SnapshotCodec(tables).TableObjectAt("finisher.js:FINISHER.profile"), Is.SameAs(tables.Finisher.Finisher.Profile), "A5a-null: FINISHER.profile is the Tables' own object, a PunchFinisher");
         }
 
         /// <summary>

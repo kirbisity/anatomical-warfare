@@ -208,7 +208,7 @@ namespace Hacs.Sim.Physics
             {
                 Wobble wobble = fighter.Wobble;
                 wobble.T += dt;
-                if (wobble.T >= wobble.Seconds || fighter.State != FighterStates.Up || fighter.Crawling == true) fighter.Wobble = null;
+                if (wobble.T >= wobble.Seconds || fighter.State != FighterStates.Up || fighter.Crawling == true) { fighter.Wobble = null; fighter.JsSet("wobble"); }
                 else
                 {
                     double first = w.Rise.Wobble.Hz[0];
@@ -234,7 +234,7 @@ namespace Hacs.Sim.Physics
                 intent.GuardTight = true;
             }
             // Told to hold his fire with a shot already drawn or levelled: he lets the bow down or the gun fall from his shoulder, unfired.
-            if (fighter.Punch != null && fighter.Punch.Spec.Path == "aim" && fighter.Punch.Fired != true && JsValueRead.Truthy(fighter.HoldFire) && fighter.Player != true) fighter.Punch = null;
+            if (fighter.Punch != null && fighter.Punch.Spec.Path == "aim" && fighter.Punch.Fired != true && JsValueRead.Truthy(fighter.HoldFire) && fighter.Player != true) { fighter.Punch = null; fighter.JsSet("punch"); }
             if (fighter.Punch != null && fighter.Punch.Load > 0)
             {
                 // Loading a heavy attack: sit down on the legs, turn away from it.
@@ -392,6 +392,7 @@ namespace Hacs.Sim.Physics
             if (spec.Then != null && punch.T >= (spec.ThenAt ?? duration))
             {
                 fighter.Punch = null;
+                fighter.JsSet("punch");
                 MoveSpec next = t.Moves.All[spec.Then];
                 Fighter man = punch.Target.HasValue ? world.Fighters[(int)punch.Target.Value] : null;
                 if (man != null && man.State == FighterStates.Up) ThrowPunch(world, fighter, spec.Then, next.Zones[0]);
@@ -406,6 +407,7 @@ namespace Hacs.Sim.Physics
                 }
                 Overswing(world, fighter, punch);
                 fighter.Punch = null;
+                fighter.JsSet("punch");
             }
         }
 
@@ -465,8 +467,10 @@ namespace Hacs.Sim.Physics
                 intent.TwoHanded = false;
                 Key(intent, "twoHanded");
                 intent.BladeDir = null;
+                intent.JsSet("bladeDir");
                 KeyNull(intent, "bladeDir");
                 intent.OffBladeDir = null;
+                intent.JsSet("offBladeDir");
                 KeyNull(intent, "offBladeDir");
                 double[][] points = Grappling.PinPoints(target);
                 SetHand(intent, "lHand", Fighters.ToLocal(fighter, points[0]));
@@ -492,8 +496,10 @@ namespace Hacs.Sim.Physics
                 SetHand(intent, "lHand", new[] { 0.16 * H, 0.62 * H, 1 * 0.1 * H });
                 SetHand(intent, "rHand", new[] { 0.16 * H, 0.62 * H, -1 * 0.1 * H });
                 intent.BladeDir = null;
+                intent.JsSet("bladeDir");
                 KeyNull(intent, "bladeDir");
                 intent.OffBladeDir = null;
+                intent.JsSet("offBladeDir");
                 KeyNull(intent, "offBladeDir");
             }
             // His blade caught in a wolf-brush: his weapon hand dragged to where it is held (physics/brush.js).

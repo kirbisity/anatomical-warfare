@@ -53,7 +53,7 @@ namespace Hacs.Sim.AI
         [Js("holdDown")] public readonly double HoldDown = double.NaN;
         [Js("short")] public readonly double Short = double.NaN;
         [Js("belt")] public readonly string Belt;
-        [Js("profile")] public readonly FinisherProfile Profile;
+        [Js("profile")] public readonly global::Hacs.Sim.Engine.PunchFinisher Profile;
         [Js("hand")] public readonly FinisherHand Hand;
         [Js("clear")] public readonly double Clear = double.NaN;
         [Js("spread")] public readonly double Spread = double.NaN;
@@ -96,7 +96,7 @@ namespace Hacs.Sim.AI
                     case "holdDown": HoldDown = v.Number(); break;
                     case "short": Short = v.Number(); break;
                     case "belt": Belt = v.IsNull ? null : v.Text(); break;
-                    case "profile": Profile = global::Hacs.Sim.AI.FinisherProfile.Read(v, links); break;
+                    case "profile": Profile = global::Hacs.Sim.AI.FinisherTablesKinds.ReadPunchFinisher(v, links); break;
                     case "hand": Hand = global::Hacs.Sim.AI.FinisherHand.Read(v, links); break;
                     case "clear": Clear = v.Number(); break;
                     case "spread": Spread = v.Number(); break;
@@ -228,7 +228,7 @@ namespace Hacs.Sim.AI
                     case "holdDown": HoldDown = u ? double.NaN : (double)v; break;
                     case "short": Short = u ? double.NaN : (double)v; break;
                     case "belt": Belt = u ? default : (string)v; break;
-                    case "profile": Profile = u ? default : (FinisherProfile)v; break;
+                    case "profile": Profile = u ? default : (global::Hacs.Sim.Engine.PunchFinisher)v; break;
                     case "hand": Hand = u ? default : (FinisherHand)v; break;
                     case "clear": Clear = u ? double.NaN : (double)v; break;
                     case "spread": Spread = u ? double.NaN : (double)v; break;
@@ -315,128 +315,6 @@ namespace Hacs.Sim.AI
                 case "shiftSeconds": return ShiftSeconds;
                 case "standing": return Standing;
                 case "execute": return Execute;
-                default: return null;
-            }
-        }
-    }
-
-    /// <summary>FinisherTable.profile (finisher.js).</summary>
-    public sealed partial class FinisherProfile : TableRecord
-    {
-        [Js("body")] public readonly double Body = double.NaN;
-        [Js("lean")] public readonly double Lean = double.NaN;
-        [Js("depth")] public readonly double Depth = double.NaN;
-        [Js("blunt")] public readonly double Blunt = double.NaN;
-        [Js("gap")] public readonly double Gap = double.NaN;
-        [Js("drive")] public readonly double Drive = double.NaN;
-
-        /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
-        private FinisherProfile() { }
-
-        private FinisherProfile(DataNode n, TableLinks links)
-        {
-            var keys = new string[n.Count];
-            int i = 0;
-            foreach (var m in n.Members) // js-for-of
-            {
-                DataNode v = m.Value;
-                switch (m.Key)
-                {
-                    case "body": Body = v.Number(); break;
-                    case "lean": Lean = v.Number(); break;
-                    case "depth": Depth = v.Number(); break;
-                    case "blunt": Blunt = v.Number(); break;
-                    case "gap": Gap = v.Number(); break;
-                    case "drive": Drive = v.Number(); break;
-                    default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-ai.mjs)");
-                }
-                keys[i++] = m.Key;
-            }
-            SetKeys(links.KeysOf(n, keys, out string[] undefinedKeys), undefinedKeys);
-        }
-
-        /// <summary>JS <c>{ ...a, ...b }</c>: every key of b (an undefined one too) over a's, in the spread's key order. A new object.</summary>
-        private FinisherProfile(FinisherProfile a, FinisherProfile b)
-        {
-            SetSpreadKeys(a, b);
-            Body = b.Has("body") ? b.Body : a.Body;
-            Lean = b.Has("lean") ? b.Lean : a.Lean;
-            Depth = b.Has("depth") ? b.Depth : a.Depth;
-            Blunt = b.Has("blunt") ? b.Blunt : a.Blunt;
-            Gap = b.Has("gap") ? b.Gap : a.Gap;
-            Drive = b.Has("drive") ? b.Drive : a.Drive;
-        }
-
-        /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
-        public static FinisherProfile Read(DataNode n, TableLinks links)
-        {
-            if (n.IsNull) return null;
-            if (links.TryShared(n, out FinisherProfile shared)) return shared;
-            return links.Made(n, new FinisherProfile(n, links));
-        }
-
-        /// <summary>JS <c>{ ...a, ...b }</c> (a new object).</summary>
-        public static FinisherProfile JsSpread(FinisherProfile a, FinisherProfile b) => new FinisherProfile(a, b);
-
-        /// <summary>
-        /// JS <c>{ ...a, key: value, ... }</c>: a's keys keep their places and a key a lacks goes last, in the order given (Object.keys of the
-        /// result). Each value is its field's C# type, boxed (JsValue.Undefined: the key holds undefined). A new object.
-        /// </summary>
-        public static FinisherProfile JsWith(FinisherProfile a, params (string Key, object Value)[] changes) => new FinisherProfile(a, changes);
-
-        /// <summary>A JS object literal made in code, <c>{ key: value, ... }</c>: its keys in the order given (values as JsWith's).</summary>
-        public static FinisherProfile JsLiteral(params (string Key, object Value)[] entries) => new FinisherProfile(new FinisherProfile(), entries);
-
-        private FinisherProfile(FinisherProfile a, (string Key, object Value)[] changes)
-        {
-            SetWithKeys(a, changes);
-            Body = a.Body;
-            Lean = a.Lean;
-            Depth = a.Depth;
-            Blunt = a.Blunt;
-            Gap = a.Gap;
-            Drive = a.Drive;
-            for (int i = 0; i < changes.Length; i++)
-            {
-                object v = changes[i].Value;
-                bool u = v is JsValue jv && jv.Kind == JsKind.Undefined;
-                switch (changes[i].Key)
-                {
-                    case "body": Body = u ? double.NaN : (double)v; break;
-                    case "lean": Lean = u ? double.NaN : (double)v; break;
-                    case "depth": Depth = u ? double.NaN : (double)v; break;
-                    case "blunt": Blunt = u ? double.NaN : (double)v; break;
-                    case "gap": Gap = u ? double.NaN : (double)v; break;
-                    case "drive": Drive = u ? double.NaN : (double)v; break;
-                }
-            }
-        }
-
-        protected override bool IsKey(string key)
-        {
-            switch (key)
-            {
-                case "body":
-                case "lean":
-                case "depth":
-                case "blunt":
-                case "gap":
-                case "drive":
-                    return true;
-                default: return false;
-            }
-        }
-
-        protected override object Field(string key)
-        {
-            switch (key)
-            {
-                case "body": return Body;
-                case "lean": return Lean;
-                case "depth": return Depth;
-                case "blunt": return Blunt;
-                case "gap": return Gap;
-                case "drive": return Drive;
                 default: return null;
             }
         }
@@ -697,5 +575,32 @@ namespace Hacs.Sim.AI
     {
         /// <summary>The module's tables that Sim/Data does not hold, and the links (TableLinks), in the data files' encoding.</summary>
         private const string Json = @"{""version"":1,""source"":""src/finisher.js"",""tables"":{""FINISHER"":{""reach"":1.6,""tapReach"":3.2,""threat"":2.4,""standOff"":0.5,""headward"":0.9,""bodyward"":-0.15,""approachMost"":1.5,""runFrom"":0.7,""approachPace"":1,""arrived"":0.22,""kneelSeconds"":0.28,""withdrawSeconds"":0.3,""thrustWithin"":0.8,""settledBelow"":0.4,""settleMost"":0.5,""squared"":0.25,""lost"":2.6,""holdDown"":0.5,""short"":0.65,""belt"":""knife"",""profile"":{""body"":0.15,""lean"":0.35,""depth"":0.12,""blunt"":0.3,""gap"":0.95,""drive"":4},""hand"":{""over"":0.38,""right"":0.1,""rise"":0.6},""clear"":0.05,""spread"":0.06,""alike"":0.05,""walk"":0.02,""kneelAlong"":[null,0,0.6],""shiftSeconds"":0.6,""standing"":0.45,""execute"":{""reach"":3.2,""lost"":4,""clearMost"":0.2,""settleMost"":0.15,""tries"":3,""askedFor"":0.3,""reachShare"":1,""pointFrom"":0.5,""approachMost"":0.4,""backMost"":0.8}}},""links"":{""shared"":[],""undefined"":[]}}";
+    }
+
+    /// <summary>The objects of the tables that are census classes (engine-review RULING-6): read into the class the state declares.</summary>
+    internal static class FinisherTablesKinds
+    {
+        /// <summary>FinisherTable.profile as the census PunchFinisher (finisher.js:759 punch.finisher = FINISHER.profile itself): an unknown key throws, as does an object lacking body, lean, depth, blunt, gap, drive.</summary>
+        public static global::Hacs.Sim.Engine.PunchFinisher ReadPunchFinisher(DataNode n, TableLinks links)
+        {
+            if (links.TryShared(n, out global::Hacs.Sim.Engine.PunchFinisher shared)) return shared;
+            var r = new global::Hacs.Sim.Engine.PunchFinisher();
+            foreach (var m in n.Members) // js-for-of
+            {
+                DataNode v = m.Value;
+                switch (m.Key)
+                {
+                    case "body": r.Body = v.Number(); break;
+                    case "lean": r.Lean = v.Number(); break;
+                    case "depth": r.Depth = v.Number(); break;
+                    case "blunt": r.Blunt = v.Number(); break;
+                    case "gap": r.Gap = v.Number(); break;
+                    case "drive": r.Drive = v.Number(); break;
+                    default: throw new FormatException(v.Path + ": unknown key " + m.Key + " (rerun unity/Tools~/gen-ai.mjs)");
+                }
+            }
+            if (!n.Has("body") || !n.Has("lean") || !n.Has("depth") || !n.Has("blunt") || !n.Has("gap") || !n.Has("drive")) throw new FormatException(n.Path + ": a PunchFinisher of the tables holds body, lean, depth, blunt, gap, drive (numbers the census holds always)");
+            return links.Made(n, r);
+        }
     }
 }
