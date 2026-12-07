@@ -18,7 +18,8 @@
 // The hooks are inert: the end state of passes 1 and 2 must be pass 0's (hash and snapshot), checked on every run.
 // The choice keeps a call when its sort is new (by novelty, not the first N), CAP of them a function per fight and over all; chooseDefence on
 // the two flagship duels is kept on every call at the corpus's steps (ai-thinkparity.mjs --scout's choice, rerun here), and harmThrough by
-// every (man's kit, zone, mode) it meets in each fight.
+// every (man's kit, zone, mode) it meets in each fight. Two sweeps on the world after step 1 of the five fights of SWEPT (sweep): harmThrough on
+// every zone of every kit, and fitSense for every man seeing every other (no fight calls fitSense).
 //
 // Encoding (as arms.mjs): a number is f64 "<JS text> <bits hex>"; a string itself; true/false; null; undefined {"u":0}; an array a JSON array;
 // a plain object {"o": [[key, value], ...]} in Object.keys order.
@@ -261,9 +262,20 @@ async function sweep(world, S, recordsDir, record) {
       }
     }
   }
+  // fitSense (movefit.js:29) on the same world, each man seeing each other man: no fight's think calls it in these six fights (decide's
+  // moveFit reaches it only for a move with `fits`), so this is its proof. Each row "fighter opponent inLine guardHigh", 1 or 0.
+  const { fitSense } = await import('../../../src/movefit.js');
+  const fit = [];
+  for (const fighter of world.fighters) {
+    for (const opponent of world.fighters) {
+      if (opponent === fighter) continue;
+      const sense = fitSense(fighter, opponent);
+      fit.push(`${fighter.id} ${opponent.id} ${sense.inLine ? 1 : 0} ${sense.guardHigh ? 1 : 0}`);
+    }
+  }
   const after = record(world, S).text;
-  if (world.rng.state !== rngBefore || after !== text) throw new Error('ai-blade: harmThrough drew or wrote in the sweep');
-  return { record: file, rng: rngBefore, rows };
+  if (world.rng.state !== rngBefore || after !== text) throw new Error('ai-blade: harmThrough or fitSense drew or wrote in the sweep');
+  return { record: file, rng: rngBefore, rows, fit };
 }
 
 async function pass2(key, want, recordsDir, out, swept) {
@@ -400,7 +412,9 @@ function golden(dir) {
   const byFn = {};
   for (const call of calls) byFn[call.fn] = (byFn[call.fn] ?? 0) + 1;
   const swept = Object.values(harm).reduce((sum, entry) => sum + entry.rows.length, 0);
-  console.log(`ai-blade: ${calls.length} calls (${Object.entries(byFn).map(([fn, n]) => `${fn} ${n}`).join(', ')}); harmThrough swept ${swept} times; inert in ${FIGHTS.length} fights`);
+  const fits = Object.values(harm).flatMap((entry) => entry.fit);
+  const fitTally = ['1 0', '0 1', '1 1'].map((bits) => `${bits} ${fits.filter((row) => row.endsWith(` ${bits}`)).length}`).join(', ');
+  console.log(`ai-blade: ${calls.length} calls (${Object.entries(byFn).map(([fn, n]) => `${fn} ${n}`).join(', ')}); harmThrough swept ${swept} times; fitSense ${fits.length} (inLine guardHigh: ${fitTally}); inert in ${FIGHTS.length} fights`);
 }
 
 /** Every file under `dir`, relative, sorted. */

@@ -140,8 +140,18 @@ namespace Hacs.Sim.Physics
 
         private static void StrainGrip(World world, Fighter fighter, double impulse, double[] direction, Weapon weapon) => throw new NotPortedException("physics.js:1213 strainGrip (C7.1)");
 
-        /// <summary>crowdgrid.js:133 crowdNear (ported, C4b: CrowdGridFns.CrowdNear), over the world as ICrowdWorld, which the engine's World is not yet.</summary>
-        private static List<Fighter> CrowdNear(World world, double x, double z, double radius) => throw new NotPortedException("crowdgrid.js:133 crowdNear (C7.1: the World as ICrowdWorld)");
+        /// <summary>
+        /// crowdgrid.js:133 `crowdNear(world, [[x, z, radius]])` (C4b's CrowdGridFns.CrowdNear over the World as ICrowdWorld, since A8a): the men the
+        /// live grid has near (x, z), in index order; null with no grid live (the caller walks world.fighters).
+        /// </summary>
+        private static List<Fighter> CrowdNear(World world, double x, double z, double radius)
+        {
+            List<ICrowdFighter> near = CrowdGridFns.CrowdNear(world, new[] { new[] { x, z, radius } });
+            if (near == null) return null;
+            var men = new List<Fighter>(near.Count);
+            for (int i = 0; i < near.Count; i += 1) men.Add((Fighter)near[i]);
+            return men;
+        }
 
         // (physics.js's solver (C7.2: handVelocityOf, shieldDisc, stagger), roots and feet (C7.3a: fall; footing.js partUnder, treadOn, footingOn)
         // and contacts (C7.4a: closestBetween, wholeVelocity, crashOf, fighterParty, crashBetween, crashHarm, crashHardness, groundBrace, shieldParty,
@@ -152,8 +162,8 @@ namespace Hacs.Sim.Physics
 
         // ---- placeholders: setpoint.js (C7.3b) ----------------------------------------------------------------------------------------------
 
-        /// <summary>physics/setpoint.js SET_POINT_MOVE: the move of a point set for horse.</summary>
-        private static MoveSpec SetPointMove() => throw new NotPortedException("physics/setpoint.js SET_POINT_MOVE (C7.3b)");
+        /// <summary>physics/setpoint.js:112 SET_POINT_MOVE: the move of a point set for horse (C7.3b's SetPoint.SetPointMove since A8a: a copy each call).</summary>
+        private static MoveSpec SetPointMove(World world) => SetPoint.SetPointMove(world.Tables);
 
         // ---- fieldworks.js, groundplan.js, stepover.js (C7.5d) ------------------------------------------------------------------------------
         // (horseMire, horseBalks, horseFounders, horseOnWorks (FieldWorks) and steerOnGround, horseOnSolids (GroundPlanFns) are called directly

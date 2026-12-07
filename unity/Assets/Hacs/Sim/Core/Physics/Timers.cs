@@ -334,7 +334,7 @@ namespace Hacs.Sim.Physics
                 if (fighter.DownTimer <= 0 && RootsFeetPlaceholders.RestedToRise(world.Tables, fighter, dt))
                 {
                     // A leg broken or cut off will not stand him up: he fights on from the ground, or a broken one drags himself off on his knees.
-                    if (RootsFeetPlaceholders.LegBroken(fighter) && !fighter.Broken.Contains("neck") && fighter.Crawling != true)
+                    if (RootsFeetPlaceholders.LegBroken(world, fighter) && !fighter.Broken.Contains("neck") && fighter.Crawling != true)
                     {
                         if (fighter.Panicked == true) RootsFeetPlaceholders.StartCrawl(world, fighter, "drags himself away on his knees");
                         else Solver.FightFromGround(world, fighter);
@@ -469,7 +469,7 @@ namespace Hacs.Sim.Physics
         {
             CfgWorld w = world.Tables.Config.World;
             fighter.CrawlRetryAt = JsValue.Of(world.Time + w.Rise.Rest.Most);
-            if (RootsFeetPlaceholders.LegBroken(fighter) || fighter.Netted != null || fighter.Mount != null || fighter.State != FighterStates.Up || fighter.Crawling != true) return false;
+            if (RootsFeetPlaceholders.LegBroken(world, fighter) || fighter.Netted != null || fighter.Mount != null || fighter.State != FighterStates.Up || fighter.Crawling != true) return false;
             double recovering = fighter.Hurt > 0 && JsValueRead.Truthy(fighter.HurtFor) ? 1 - (1 - w.Hurt.HurtStrength) * (fighter.Hurt.Value / fighter.HurtFor.Value) : 1;
             if (RootsFeetPlaceholders.RiseMarginStand(world, fighter, recovering) < w.Rise.RetryMargin) return false;
             fighter.Crawling = false;

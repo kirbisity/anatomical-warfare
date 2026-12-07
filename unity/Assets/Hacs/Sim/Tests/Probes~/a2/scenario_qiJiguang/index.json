@@ -1,0 +1,75 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-a2.mjs: scenario:qiJiguang",
+ "tables": {
+  "calls": [
+   {
+    "name": "changeHands",
+    "sig": "up|wakizashi",
+    "step": 222,
+    "before": "e9980558dceaafb1731a2e478be2d05fad3f108582eac8368a309bd5ce6510a7",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[2]"
+     }
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "29964e6d097e94c682ea2e76b0d9239c18b0d0eef3c05221a96e06f8e9e61ae3"
+   },
+   {
+    "name": "quatFromBasis",
+    "sig": "t",
+    "step": 790,
+    "before": "90b7843b64861ff202f7569600ea8f92beefa9fff86f6e6416fb551c5ba2c3ed",
+    "args": [
+     [
+      "-0.3548173879871226 bfd6b553fd5d3cc8",
+      "1.3877787807814457e-17 3c70000000000000",
+      "0.9349356240843514 3fedeafe1d29d82e"
+     ],
+     [
+      "-0.32042261663663163 bfd481cddcd698d6",
+      "0.9394370212408238 3fee0fde3a5c311e",
+      "-0.12160357671508658 bfbf216979116377"
+     ],
+     [
+      "-0.8783131377417338 bfec1b242747eeb7",
+      "-0.34272158251584883 bfd5ef2681227dee",
+      "-0.33332859005507215 bfd555417046eecf"
+     ]
+    ],
+    "result": [
+     "0.09883595098334114 3fb94d5019247b7c",
+     "-0.8104910547444398 bfe9ef8aefba7e47",
+     "0.14322340651166846 3fc25525037ea259",
+     "0.5593056059075908 3fe1e5d4debaf64f"
+    ],
+    "after": "90b7843b64861ff202f7569600ea8f92beefa9fff86f6e6416fb551c5ba2c3ed"
+   },
+   {
+    "name": "startPickup",
+    "sig": "weapon|false|-|up|true",
+    "step": 1493,
+    "before": "f528e2eda7644e2f3acbff5569796f6b7c32e9208c16155559aad13b24c7643b",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[43]"
+     },
+     {
+      "p": "debris[14]"
+     }
+    ],
+    "result": true,
+    "after": "eb5c9eb84c6e1d511182431a160a37a7d4c23aa730448f9201dae0beb9cf9ee9"
+   }
+  ]
+ }
+}

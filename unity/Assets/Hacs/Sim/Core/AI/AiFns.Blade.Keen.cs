@@ -44,7 +44,7 @@ namespace Hacs.Sim.AI
         {
             bool held = options?.Held ?? false;
             var spec = d.ParryKeen.ParryKeen.Timed;
-            double? reading = BladeGuardReading(world.Tables, fighter);
+            double? reading = WeaponIntentFns.GuardReading(world.Tables, fighter);
             double read = reading ?? double.NaN;
             if (reading == null || read == 0 || double.IsNaN(read) || (fighter.GuardUp == true && !held) || !Held(fighter) || fighter.Shield != null) return null;
             if (random.Next() >= spec.Chance * JsMath.Pow(read, spec.Power)) return null;

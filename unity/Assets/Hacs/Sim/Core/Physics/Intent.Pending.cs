@@ -66,7 +66,7 @@ namespace Hacs.Sim.Physics
         internal static bool Overdraws(Fighter fighter) => fighter.Player == true || fighter.Overdraw == true;
 
         /// <summary>A Fighter as IOverdraftFighter: drawStamina reads player, overdraw, stamina and faintGrace and writes stamina and faintDue (true only).</summary>
-        private sealed class StaminaOf : IOverdraftFighter
+        internal sealed class StaminaOf : IOverdraftFighter
         {
             private readonly Fighter _fighter;
 

@@ -1,6 +1,7 @@
-// Interface stub (unity/ENGINE-DESIGN.md section 2). The step, in the source's order, as one table that reads top to bottom.
+// The step, in the source's order, as one table that reads top to bottom (unity/ENGINE-DESIGN.md section 2).
 // Source: src/physics.js step :5073, stepWorld :5078-5239. The order is code here, not data and not world state.
-// The two `Run` switches and the two loops are the design itself and are written out; every phase's body throws until ported.
+// The two `Run` switches and the two loops are the design itself and are written out; each phase's body is its slice's port, and the
+// frame's own lines are here: the step's crowd grid (:5075), the substep loop (:5124-5125), the crash queue (:5190-5193), the end (:5237-5238).
 
 namespace Hacs.Sim.Engine
 {
@@ -85,10 +86,11 @@ namespace Hacs.Sim.Engine
         public const int SubstepPhaseCount = (int)SubstepPhase.CrashQueue + 1;
 
         /// <summary>
-        /// physics.js:5073 `step`: the step's crowd grid filled and live around the phases, and let go in a `finally`
-        /// (crowdgrid.js:80-92). Only here is the grid filled: a phase run alone has it as the probe dumped it.
+        /// physics.js:5073 `step`: `withCrowdGrid('step', world, () =&gt; stepWorld(world, dt))`, the step's crowd grid filled and live around the
+        /// phases, and let go in a `finally` (crowdgrid.js:80-92). Only here is the grid filled: a phase run alone has it as the probe dumped it.
+        /// The probe's calls are inside it, as the JS probe's boundaries are inside the source's.
         /// </summary>
-        public static void Step(World world, double dt, IPhaseProbe probe = null) => throw new System.NotImplementedException();
+        public static void Step(World world, double dt, IPhaseProbe probe = null) => Hacs.Sim.Physics.CrowdGridFns.WithCrowdGrid("step", world, () => StepWorld(world, dt, probe));
 
         /// <summary>physics.js:5078 `stepWorld`: every phase once, in the enum's order.</summary>
         public static void StepWorld(World world, double dt, IPhaseProbe probe = null)
@@ -174,8 +176,21 @@ namespace Hacs.Sim.Engine
         static void Prelude(World world, double dt) => Physics.Roots.Prelude(world, dt);               // :5086-5118
         static void ChooseDetail(World world) => Physics.IntentFns.ChooseDetail(world);               // :5119
         static void PhysicalMen(World world, double dt) => Physics.IntentFns.PhysicalMenPhase(world, dt); // :5120-5123
-        /// <summary>:5124 `for (substep = 0; substep &lt; WORLD.substeps; ...)`: RunSubstep with h and time from Engine.Physics.H and world.Time.</summary>
-        static void Substeps(World world, IPhaseProbe probe) => throw new System.NotImplementedException();
+        /// <summary>
+        /// :5124-5125 `for (let substep = 0; substep &lt; WORLD.substeps; substep += 1) { const time = world.time + substep * h; ... }`: each
+        /// substep's phases (RunSubstep). `h` is stepWorld's local (:5120, `dt / WORLD.substeps`), kept by PhysicalMen in Engine.Physics.H so the
+        /// loop runs alone from a probe's world; unset (no PhysicalMen ran on this world) there is no h, and that is thrown, never guessed.
+        /// </summary>
+        static void Substeps(World world, IPhaseProbe probe)
+        {
+            double h = world.Engine.Physics.H ?? throw new System.InvalidOperationException("stepWorld's h (physics.js:5120) unset before the substeps: PhysicalMen has not run on this world");
+            double substeps = world.Tables.Config.World.Substeps;
+            for (int substep = 0; substep < substeps; substep += 1)
+            {
+                double time = world.Time + substep * h;
+                RunSubstep(world, new Substep(substep, h, time), probe);
+            }
+        }
         static void Proxies(World world, double dt) => Physics.IntentFns.Proxies(world, dt);           // :5195-5207
         static void HorseTimers(World world, double dt) => Hacs.Sim.Physics.Mounted.HorseTimersPhase(world, dt); // :5208-5211
         static void Aftermath(World world) => Physics.Balance.Aftermath(world);                         // :5212-5224
@@ -190,7 +205,11 @@ namespace Hacs.Sim.Engine
         static void Brushes(World world, double dt) { if (Physics.Brush.BrushTouchesOf(world) != null) Physics.Brush.HoldBrushes(world, dt); } // :5233
         static void Lodged(World world) { if (world.Lodging == true && world.Debris.Count > 0) Physics.Lodge.CarryStuck(world); } // :5235
         static void Blocks(World world) => Physics.IntentFns.PayForBlocks(world);                     // :5236
-        static void End(World world, double dt) => throw new System.NotImplementedException();         // :5237-5238
+        static void End(World world, double dt)                                                        // :5237-5238
+        {
+            world.Time += dt;
+            world.LastDt = dt;
+        }
 
         static void Horses(World world, in Substep s) => Hacs.Sim.Physics.Mounted.HorsesPhase(world, s.Index, s.H, world.Engine.Physics.Stride.Value); // :5127-5130
         static void Select(World world, in Substep s) => Hacs.Sim.Physics.SolverPhases.Select(world, s);              // :5131-5140
@@ -217,8 +236,17 @@ namespace Hacs.Sim.Engine
         static void Finish(World world, in Substep s) => Hacs.Sim.Physics.SolverPhases.Finish(world, s);              // :5165-5187
         /// <summary>:5188-5189. An index loop re-reading Count; then `world.PendingImpulses = new List` (a new list, not a Clear).</summary>
         static void Impulses(World world) => Hacs.Sim.Physics.SolverPhases.Impulses(world);
-        /// <summary>:5190-5193. `crashQueued.length = 0` is a Clear of the same list.</summary>
-        static void CrashQueue(World world) => throw new System.NotImplementedException();
+        /// <summary>
+        /// :5190-5193 `if (world.crashQueued) { for (const fighter of world.crashQueued) fighter.crashDv = null; world.crashQueued.length = 0; }`:
+        /// `length = 0` is a Clear of the same list (the world keeps it), not a new one.
+        /// </summary>
+        static void CrashQueue(World world)
+        {
+            System.Collections.Generic.List<Fighter> queued = world.CrashQueued;
+            if (queued == null) return;
+            for (int at = 0; at < queued.Count; at += 1) queued[at].CrashDv = null; // js-for-of
+            queued.Clear();
+        }
     }
 
     /// <summary>A call into a module no slice has ported yet. Thrown, never skipped (CORE-SEAMS, C7.5).</summary>

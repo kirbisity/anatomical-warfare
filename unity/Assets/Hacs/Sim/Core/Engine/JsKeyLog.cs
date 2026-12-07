@@ -122,4 +122,17 @@ namespace Hacs.Sim.Engine
     public sealed partial class Weapon : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
     public sealed partial class Soft : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
     public sealed partial class GridWorksSoft : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
+
+    // An event whose literal holds a key as undefined (A2: releaseWeapon's `off: second || undefined`, physics.js:694). A C# null cannot
+    // say whether the JS event has the key, so an event made with no log is written in the census' shortest order holding its non-nullish
+    // keys (SnapshotCodec KindOrderRow), which for that `disarmed` is shedStandard's, without `off`. The porting code logs such a literal's
+    // keys (JsKeysFrom, then JsSetUndefined); every other event is made with no log and written as before.
+    public sealed partial class SimEvent : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
+
+    // A debris whose literal holds a key as undefined (A2: releaseWeapon's `colour: weapon.colour, wear: weapon.wear`, physics.js:685, for a
+    // weapon with no colour and no wear). A debris made with no log is written in the census' fewest-keyed order holding its non-nullish keys
+    // (SnapshotCodec KindOrderRow), which for that weapon is `id,kind,weapon,owner,x,loaded,charges,make,v,...`, without colour and wear. The
+    // porting code logs such a literal's keys (JsKeysFrom, then JsSetUndefined); a loaded debris is logged from its row, which the codec writes
+    // back as it came; every other debris is made with no log and written as before.
+    public sealed partial class Debris : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
 }

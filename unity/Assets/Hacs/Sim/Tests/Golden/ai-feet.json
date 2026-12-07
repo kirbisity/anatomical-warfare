@@ -1,0 +1,4028 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/golden/ai-feet.mjs",
+ "tables": {
+  "fights": [
+   "duel-sengoku",
+   "duel-colosseum",
+   "duel-field",
+   "2v2",
+   "staff",
+   "sarhu60",
+   "riders",
+   "douse"
+  ],
+  "inert": [
+   {
+    "fight": "duel-sengoku",
+    "worldHash": "7bb1a04c",
+    "snapshot": "b80bb85647df454d9a45fb97345467dce7427df2e9ef72c3fe9f7577e5727395"
+   },
+   {
+    "fight": "duel-colosseum",
+    "worldHash": "eef58a47",
+    "snapshot": "4f9592de831c04e075fc882bb75d912afbf9465d88250e965d208987bd0b008b"
+   },
+   {
+    "fight": "duel-field",
+    "worldHash": "d8b4dcd0",
+    "snapshot": "15200684931a4338661cb31abf06f14b13423ccab72ab853513f7ecd094e8d9d"
+   },
+   {
+    "fight": "2v2",
+    "worldHash": "ce95c111",
+    "snapshot": "eaf55b988680de9e95bc55b2146b62b563f08edce226e26a9a888b9cf09a1c90"
+   },
+   {
+    "fight": "staff",
+    "worldHash": "f5ec62cb",
+    "snapshot": "017e90b0fcbf853f2c658373926f62fb7a6e7799d76dbe1c90108529b779e820"
+   },
+   {
+    "fight": "sarhu60",
+    "worldHash": "feee276c",
+    "snapshot": "efa9c16f70f920b8e58415a8c7162fa037ed09205c77e006354c93d65be74bf1"
+   },
+   {
+    "fight": "riders",
+    "worldHash": "c2511fde",
+    "snapshot": "c411554b0457bcdff8d484319798cb5ce68dbf7de44fa239518d77dde34f4617"
+   },
+   {
+    "fight": "douse",
+    "worldHash": "05a195e0",
+    "snapshot": "d5a901f9eb5823129c67c9b22157dce0de7e392301b561681b797f609b060681"
+   }
+  ],
+  "calls": [
+   {
+    "fight": "duel-sengoku",
+    "fn": "goForWeapon",
+    "n": 0,
+    "record": "duel-sengoku/9c1e4b6d3799c243.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     2775531175,
+     2775531175
+    ],
+    "result": false,
+    "after": "ccbda26495305e39afa1dd321e5aa2e92aa2ffe919bfa8207ad98afc737eb8ea",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "crawlOnBrokenLimb",
+    "n": 0,
+    "record": "duel-sengoku/837898a52216667b.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     2775531175,
+     2775531175
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "holdRank",
+    "n": 0,
+    "record": "duel-sengoku/837898a52216667b.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "style": "longsword"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     2775531175,
+     2775531175
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "holdShort",
+    "n": 0,
+    "record": "duel-sengoku/f216301c6357b771.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "3.2007654674086012 40099b2aece57d20",
+     "1.4781387991118689 3ff7a674de9225a5",
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     2711589978,
+     2711589978
+    ],
+    "result": false,
+    "after": "7dfea72b2050658d1ce7dc094dad1c52f4a59d69fcbd65621bea2da9967da760",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "catchBreath",
+    "n": 0,
+    "record": "duel-sengoku/7dfea72b2050658d.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "3.2007654674086012 40099b2aece57d20",
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     2711589978,
+     2711589978
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "cadenceStep",
+    "n": 0,
+    "record": "duel-sengoku/7dfea72b2050658d.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "opts": [
+       [
+        "distance",
+        "3.2007654674086012 40099b2aece57d20"
+       ],
+       [
+        "range",
+        "1.4781387991118689 3ff7a674de9225a5"
+       ],
+       [
+        "wary",
+        false
+       ],
+       [
+        "cadence",
+        {
+         "plain": {
+          "o": [
+           [
+            "work",
+            "31.92836721189445 403feda9793dc3ef"
+           ],
+           [
+            "move",
+            "0.16649678705187698 3fc54fc447a37110"
+           ],
+           [
+            "burst",
+            "0.6444634418647702 3fe49f71cbc8db6d"
+           ],
+           [
+            "mobility",
+            "0.268688152771054 3fd1322fcb3e5b67"
+           ],
+           [
+            "opening",
+            "0.7 3fe6666666666666"
+           ],
+           [
+            "nerve",
+            "0.6077072059208734 3fe3725661df2875"
+           ]
+          ]
+         }
+        }
+       ],
+       [
+        "dt",
+        "0.016666666666666666 3f91111111111111"
+       ],
+       [
+        "pressing",
+        true
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     2711589978,
+     248188495
+    ],
+    "result": true,
+    "after": "0194591b3180d700722bffc7dce72ce4429e9e550260be18e3469e3e8c8b2c8e",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "pointGap",
+    "n": 0,
+    "record": "duel-sengoku/f3ed6ad572e62f76.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     248188495,
+     248188495
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "makeRoom",
+    "n": 0,
+    "record": "duel-sengoku/f3ed6ad572e62f76.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     248188495,
+     248188495
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "keepWithLeader",
+    "n": 0,
+    "record": "duel-sengoku/3327364534661225.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     2079754308,
+     2079754308
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "keepWithHisMen",
+    "n": 0,
+    "record": "duel-sengoku/3327364534661225.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     2079754308,
+     2079754308
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "cadenceStep",
+    "n": 1,
+    "record": "duel-sengoku/78d652f824766a9a.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "opts": [
+       [
+        "distance",
+        "3.2007654674086012 40099b2aece57d20"
+       ],
+       [
+        "range",
+        "1.567132297688131 3ff912f950f136b8"
+       ],
+       [
+        "wary",
+        true
+       ],
+       [
+        "cadence",
+        {
+         "plain": {
+          "o": [
+           [
+            "work",
+            "7.024637093406359 401c193a7759cb95"
+           ],
+           [
+            "move",
+            "0.48139056823767823 3fdecf1a62cbc17c"
+           ],
+           [
+            "burst",
+            "0.5444266100168903 3fe16bf15aa307b3"
+           ],
+           [
+            "mobility",
+            "1 3ff0000000000000"
+           ],
+           [
+            "opening",
+            "0.7 3fe6666666666666"
+           ],
+           [
+            "nerve",
+            "0.5352470820791267 3fe120be7d19e599"
+           ]
+          ]
+         }
+        }
+       ],
+       [
+        "dt",
+        "0.016666666666666666 3f91111111111111"
+       ],
+       [
+        "pressing",
+        true
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     2015813111,
+     3847378924
+    ],
+    "result": false,
+    "after": "bf451f8790ec1137754a01caed5e742fb6d138c5f42bf38ba44b463e87f922ca",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "goForWeapon",
+    "n": 2,
+    "step": 1,
+    "record": "duel-sengoku/e4bb4b105b6f40dc.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     3847378924,
+     3847378924
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "holdShort",
+    "n": 2,
+    "step": 1,
+    "record": "duel-sengoku/de9429d412778eb1.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "3.2006226333747367 40099ae00a097484",
+     "1.4781387991118689 3ff7a674de9225a5",
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     1383977441,
+     1383977441
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "cadenceStep",
+    "n": 2,
+    "step": 1,
+    "record": "duel-sengoku/de9429d412778eb1.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "opts": [
+       [
+        "distance",
+        "3.2006226333747367 40099ae00a097484"
+       ],
+       [
+        "range",
+        "1.4781387991118689 3ff7a674de9225a5"
+       ],
+       [
+        "wary",
+        false
+       ],
+       [
+        "cadence",
+        {
+         "plain": {
+          "o": [
+           [
+            "work",
+            "31.92836721189445 403feda9793dc3ef"
+           ],
+           [
+            "move",
+            "0.16649678705187698 3fc54fc447a37110"
+           ],
+           [
+            "burst",
+            "0.6444634418647702 3fe49f71cbc8db6d"
+           ],
+           [
+            "mobility",
+            "0.268688152771054 3fd1322fcb3e5b67"
+           ],
+           [
+            "opening",
+            "0.7 3fe6666666666666"
+           ],
+           [
+            "nerve",
+            "0.6077072059208734 3fe3725661df2875"
+           ]
+          ]
+         }
+        }
+       ],
+       [
+        "dt",
+        "0.016666666666666666 3f91111111111111"
+       ],
+       [
+        "pressing",
+        true
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     1383977441,
+     1383977441
+    ],
+    "result": true,
+    "after": "5bfe99323a1fbe5c9cc8653775a3ac5f7fec549d2bfbd265f60e4211b32e695d",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "plantNearPoint",
+    "n": 0,
+    "step": 38,
+    "record": "duel-sengoku/fb656bbc783fe4b9.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     3328273048,
+     3328273048
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "nextGap",
+    "n": 0,
+    "step": 38,
+    "record": "duel-sengoku/4654cc5ac167ec04.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "longsword"
+     },
+     {
+      "plain": {
+       "o": [
+        [
+         "label",
+         "pressure"
+        ],
+        [
+         "weight",
+         "1 3ff0000000000000"
+        ],
+        [
+         "range",
+         "-0.19115608088813102 bfc877cd6dec4b7a"
+        ],
+        [
+         "tempo",
+         "0.4279142784017443 3fdb62f291ce8609"
+        ],
+        [
+         "pressure",
+         "4.039676305189131 401028a0e7c4da8e"
+        ],
+        [
+         "defend",
+         "0.6466260206959691 3fe4b1290d7437c2"
+        ],
+        [
+         "counter",
+         "0 0000000000000000"
+        ],
+        [
+         "heavy",
+         "0.09861657647366986 3fb93eef9acc42da"
+        ],
+        [
+         "cadence",
+         {
+          "o": [
+           [
+            "work",
+            "1.6 3ff999999999999a"
+           ],
+           [
+            "move",
+            "0.5 3fe0000000000000"
+           ],
+           [
+            "burst",
+            "1.3 3ff4cccccccccccd"
+           ],
+           [
+            "mobility",
+            "0.6 3fe3333333333333"
+           ]
+          ]
+         }
+        ]
+       ]
+      }
+     },
+     {
+      "plain": {
+       "o": [
+        [
+         "work",
+         "31.92836721189445 403feda9793dc3ef"
+        ],
+        [
+         "move",
+         "0.16649678705187698 3fc54fc447a37110"
+        ],
+        [
+         "burst",
+         "0.6444634418647702 3fe49f71cbc8db6d"
+        ],
+        [
+         "mobility",
+         "0.268688152771054 3fd1322fcb3e5b67"
+        ],
+        [
+         "opening",
+         "0.7 3fe6666666666666"
+        ],
+        [
+         "nerve",
+         "0.6077072059208734 3fe3725661df2875"
+        ]
+       ]
+      }
+     }
+    ],
+    "rng": [
+     3328273048,
+     2696437378
+    ],
+    "result": "0.8749518809653093 3febff9b164a3ae3",
+    "after": "8fa2be41348d12fdeab50fb4aadfc921b222f722bf332000edbdf67e07fdb668",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "plantNearPoint",
+    "n": 1,
+    "step": 47,
+    "record": "duel-sengoku/53e4ec809c17594e.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     4144356009,
+     4144356009
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "plantNearPoint",
+    "n": 2,
+    "step": 79,
+    "record": "duel-sengoku/c2f05e8761d553d5.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     3313120448,
+     3313120448
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "nextGap",
+    "n": 4,
+    "step": 136,
+    "record": "duel-sengoku/9fdc5daccb079e79.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "longsword"
+     },
+     {
+      "plain": {
+       "o": [
+        [
+         "label",
+         "pressure"
+        ],
+        [
+         "weight",
+         "1 3ff0000000000000"
+        ],
+        [
+         "range",
+         "-0.2245564864756847 bfccbe4456c2450c"
+        ],
+        [
+         "tempo",
+         "0.38711494895563187 3fd8c67dc763a851"
+        ],
+        [
+         "pressure",
+         "5.047201528263987 4014305598f0dc34"
+        ],
+        [
+         "defend",
+         "0.584973700644066 3fe2b81ac42929d7"
+        ],
+        [
+         "counter",
+         "0 0000000000000000"
+        ],
+        [
+         "heavy",
+         "0.11643012612036517 3fbdce5d5ff4c487"
+        ],
+        [
+         "cadence",
+         {
+          "o": [
+           [
+            "work",
+            "1.6 3ff999999999999a"
+           ],
+           [
+            "move",
+            "0.5 3fe0000000000000"
+           ],
+           [
+            "burst",
+            "1.3 3ff4cccccccccccd"
+           ],
+           [
+            "mobility",
+            "0.6 3fe3333333333333"
+           ]
+          ]
+         }
+        ]
+       ]
+      }
+     },
+     {
+      "plain": {
+       "o": [
+        [
+         "work",
+         "35.68853733669451 4041d821fdcf96c4"
+        ],
+        [
+         "move",
+         "0.1489545650593841 3fc310f174c28e04"
+        ],
+        [
+         "burst",
+         "0.6444634418647702 3fe49f71cbc8db6d"
+        ],
+        [
+         "mobility",
+         "0.268688152771054 3fd1322fcb3e5b67"
+        ],
+        [
+         "opening",
+         "0.7 3fe6666666666666"
+        ],
+        [
+         "nerve",
+         "0.8303765765045646 3fea9271e5ee7313"
+        ]
+       ]
+      }
+     }
+    ],
+    "rng": [
+     2474308587,
+     3674038730
+    ],
+    "result": "1.4881037147802907 3ff7cf45d7409970",
+    "after": "acbc43a86de05de82c3fe98ccb204b30f3aa02e276d6c0b4d99db357cd4fcdf2",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "nextGap",
+    "n": 5,
+    "step": 226,
+    "record": "duel-sengoku/96ea715cbba07205.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "longsword"
+     },
+     {
+      "plain": {
+       "o": [
+        [
+         "label",
+         "pressure"
+        ],
+        [
+         "weight",
+         "1 3ff0000000000000"
+        ],
+        [
+         "range",
+         "-0.24891760591216938 bfcfdc8838654c10"
+        ],
+        [
+         "tempo",
+         "0.3598323815953294 3fd7077e65bf994e"
+        ],
+        [
+         "pressure",
+         "5.93722231210044 4017bfb734ae362a"
+        ],
+        [
+         "defend",
+         "0.5437467099662755 3fe1665f80139ba7"
+        ],
+        [
+         "counter",
+         "0 0000000000000000"
+        ],
+        [
+         "heavy",
+         "0.129422723153157 3fc090ec7da6aa46"
+        ],
+        [
+         "cadence",
+         {
+          "o": [
+           [
+            "work",
+            "1.6 3ff999999999999a"
+           ],
+           [
+            "move",
+            "0.5 3fe0000000000000"
+           ],
+           [
+            "burst",
+            "1.3 3ff4cccccccccccd"
+           ],
+           [
+            "mobility",
+            "0.6 3fe3333333333333"
+           ]
+          ]
+         }
+        ]
+       ]
+      }
+     },
+     {
+      "plain": {
+       "o": [
+        [
+         "work",
+         "38.70749636024672 40435a8f3da0a63c"
+        ],
+        [
+         "move",
+         "0.13733697749701312 3fc194421170c9d4"
+        ],
+        [
+         "burst",
+         "0.6444634418647702 3fe49f71cbc8db6d"
+        ],
+        [
+         "mobility",
+         "0.268688152771054 3fd1322fcb3e5b67"
+        ],
+        [
+         "opening",
+         "0.7 3fe6666666666666"
+        ],
+        [
+         "nerve",
+         "0.9927840394144626 3fefc4e308a8d41b"
+        ]
+       ]
+      }
+     }
+    ],
+    "rng": [
+     4219204303,
+     4219204303
+    ],
+    "result": "0.1 3fb999999999999a",
+    "after": "0364d671ff083ac4a1fe2aa4ac17132b480e5813649f7f2dc5f8d7f9c66e418a",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "keepWithLeader",
+    "n": 1007,
+    "step": 503,
+    "record": "duel-sengoku/6b629d4c98230e28.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     1048204150,
+     1048204150
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "keepWithHisMen",
+    "n": 1007,
+    "step": 503,
+    "record": "duel-sengoku/6b629d4c98230e28.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     1048204150,
+     1048204150
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "holdTheRange",
+    "n": 0,
+    "record": "duel-colosseum/06cf049d8aabd4aa.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     "3.200003828513335 4009999b9b745108",
+     {
+      "plain": {
+       "o": [
+        [
+         "work",
+         "7.3578084793779155 401d6e655894a378"
+        ],
+        [
+         "move",
+         "0.4713847495487492 3fde2b2af0c94826"
+        ],
+        [
+         "burst",
+         "0.7463163773276376 3fe7e1d2e222ecbe"
+        ],
+        [
+         "mobility",
+         "1 3ff0000000000000"
+        ],
+        [
+         "opening",
+         "0.7 3fe6666666666666"
+        ],
+        [
+         "nerve",
+         "0.031584674653628034 3fa02bddd1625f32"
+        ]
+       ]
+      }
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     184247443,
+     184247443
+    ],
+    "result": true,
+    "after": "becffd1d210810fe5ed8cab95cd76fbc8a89dccafe2f65c75834192a563ea60d",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "cadenceStep",
+    "n": 1,
+    "record": "duel-colosseum/06cf049d8aabd4aa.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "opts": [
+       [
+        "distance",
+        "3.200003828513335 4009999b9b745108"
+       ],
+       [
+        "range",
+        "1.9366497988019558 3ffefc847fda8cd2"
+       ],
+       [
+        "wary",
+        false
+       ],
+       [
+        "cadence",
+        {
+         "plain": {
+          "o": [
+           [
+            "work",
+            "7.3578084793779155 401d6e655894a378"
+           ],
+           [
+            "move",
+            "0.4713847495487492 3fde2b2af0c94826"
+           ],
+           [
+            "burst",
+            "0.7463163773276376 3fe7e1d2e222ecbe"
+           ],
+           [
+            "mobility",
+            "1 3ff0000000000000"
+           ],
+           [
+            "opening",
+            "0.7 3fe6666666666666"
+           ],
+           [
+            "nerve",
+            "0.031584674653628034 3fa02bddd1625f32"
+           ]
+          ]
+         }
+        }
+       ],
+       [
+        "dt",
+        "0.016666666666666666 3f91111111111111"
+       ],
+       [
+        "pressing",
+        true
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     184247443,
+     184247443
+    ],
+    "result": true,
+    "after": "becffd1d210810fe5ed8cab95cd76fbc8a89dccafe2f65c75834192a563ea60d",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "pointGap",
+    "n": 1,
+    "record": "duel-colosseum/fe81922949bd33b3.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     184247443,
+     184247443
+    ],
+    "result": "1.5211125000000003 3ff8567a0f9096bd",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "cadenceStep",
+    "n": 2,
+    "step": 1,
+    "record": "duel-colosseum/26788d9c0b3dca8c.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "opts": [
+       [
+        "distance",
+        "3.1984866718238933 400996802e216770"
+       ],
+       [
+        "range",
+        "1.2771475897980442 3ff46f324fa590af"
+       ],
+       [
+        "wary",
+        true
+       ],
+       [
+        "cadence",
+        {
+         "plain": {
+          "o": [
+           [
+            "work",
+            "17.12189684886107 40311f34a1c35800"
+           ],
+           [
+            "move",
+            "0.18826156011045111 3fc818f46de2587f"
+           ],
+           [
+            "burst",
+            "0.7257637117388249 3fe73974d1d156a0"
+           ],
+           [
+            "mobility",
+            "0.26168945730385573 3fd0bf852334fec0"
+           ],
+           [
+            "opening",
+            "0.7 3fe6666666666666"
+           ],
+           [
+            "nerve",
+            "0.13208580134637202 3fc0e83002863933"
+           ]
+          ]
+         }
+        }
+       ],
+       [
+        "dt",
+        "0.016666666666666666 3f91111111111111"
+       ],
+       [
+        "pressing",
+        true
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     3847379069,
+     3847379069
+    ],
+    "result": false,
+    "after": "eafc6919ed62545962cd9783df723fbd069e3ad90e447b95cdf9f454eeba9590",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "holdTheRange",
+    "n": 1,
+    "step": 1,
+    "record": "duel-colosseum/5ed51a853c1c57a1.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     "3.1984866718238933 400996802e216770",
+     {
+      "plain": {
+       "o": [
+        [
+         "work",
+         "7.3578084793779155 401d6e655894a378"
+        ],
+        [
+         "move",
+         "0.4713847495487492 3fde2b2af0c94826"
+        ],
+        [
+         "burst",
+         "0.7463163773276376 3fe7e1d2e222ecbe"
+        ],
+        [
+         "mobility",
+         "1 3ff0000000000000"
+        ],
+        [
+         "opening",
+         "0.7 3fe6666666666666"
+        ],
+        [
+         "nerve",
+         "0.031584674653628034 3fa02bddd1625f32"
+        ]
+       ]
+      }
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     3215543399,
+     3215543399
+    ],
+    "result": true,
+    "after": "7681573ba84b846adf9e540c468f1437fc53221b3203e7408bbbd8673298e222",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "cadenceStep",
+    "n": 3,
+    "step": 1,
+    "record": "duel-colosseum/5ed51a853c1c57a1.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "opts": [
+       [
+        "distance",
+        "3.1984866718238933 400996802e216770"
+       ],
+       [
+        "range",
+        "1.9366497988019558 3ffefc847fda8cd2"
+       ],
+       [
+        "wary",
+        false
+       ],
+       [
+        "cadence",
+        {
+         "plain": {
+          "o": [
+           [
+            "work",
+            "7.3578084793779155 401d6e655894a378"
+           ],
+           [
+            "move",
+            "0.4713847495487492 3fde2b2af0c94826"
+           ],
+           [
+            "burst",
+            "0.7463163773276376 3fe7e1d2e222ecbe"
+           ],
+           [
+            "mobility",
+            "1 3ff0000000000000"
+           ],
+           [
+            "opening",
+            "0.7 3fe6666666666666"
+           ],
+           [
+            "nerve",
+            "0.031584674653628034 3fa02bddd1625f32"
+           ]
+          ]
+         }
+        }
+       ],
+       [
+        "dt",
+        "0.016666666666666666 3f91111111111111"
+       ],
+       [
+        "pressing",
+        true
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     3215543399,
+     3215543399
+    ],
+    "result": true,
+    "after": "7681573ba84b846adf9e540c468f1437fc53221b3203e7408bbbd8673298e222",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "plantNearPoint",
+    "n": 0,
+    "step": 24,
+    "record": "duel-colosseum/a51106407e469446.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     4151932454,
+     4151932454
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "nextGap",
+    "n": 0,
+    "step": 24,
+    "record": "duel-colosseum/a7f4fbb3bf783c3c.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "style": "retiarius"
+     },
+     {
+      "plain": {
+       "o": [
+        [
+         "label",
+         "out-boxing"
+        ],
+        [
+         "weight",
+         "1 3ff0000000000000"
+        ],
+        [
+         "range",
+         "0.1452622988019558 3fc297f47b591c6e"
+        ],
+        [
+         "tempo",
+         "0.8503279046846363 3feb35e2ddafe51d"
+        ],
+        [
+         "pressure",
+         "0.30962662909631783 3fd3d0ec357c1f3f"
+        ],
+        [
+         "defend",
+         "1.133770539579515 3ff223ec93ca98be"
+        ],
+        [
+         "counter",
+         "0 0000000000000000"
+        ],
+        [
+         "heavy",
+         "0.02252677397229024 3f97114235fb426e"
+        ],
+        [
+         "cadence",
+         {
+          "o": [
+           [
+            "work",
+            "0.7 3fe6666666666666"
+           ],
+           [
+            "move",
+            "1.5 3ff8000000000000"
+           ],
+           [
+            "burst",
+            "0.8 3fe999999999999a"
+           ],
+           [
+            "mobility",
+            "1.5 3ff8000000000000"
+           ]
+          ]
+         }
+        ]
+       ]
+      }
+     },
+     {
+      "plain": {
+       "o": [
+        [
+         "work",
+         "7.3578084793779155 401d6e655894a378"
+        ],
+        [
+         "move",
+         "0.4713847495487492 3fde2b2af0c94826"
+        ],
+        [
+         "burst",
+         "0.7463163773276376 3fe7e1d2e222ecbe"
+        ],
+        [
+         "mobility",
+         "1 3ff0000000000000"
+        ],
+        [
+         "opening",
+         "0.7 3fe6666666666666"
+        ],
+        [
+         "nerve",
+         "0.031584674653628034 3fa02bddd1625f32"
+        ]
+       ]
+      }
+     }
+    ],
+    "rng": [
+     4151932454,
+     1056695301
+    ],
+    "result": "2.7661838119070703 40062124fa76ec82",
+    "after": "9f59a6a024acaa0b7116286672ceba1586c58fb9798c9de291db94b58f4a51ec",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "holdTheRange",
+    "n": 43,
+    "step": 43,
+    "record": "duel-colosseum/2eafffa02ed0036f.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     "1.987398122896289 3fffcc61f95f8aa6",
+     {
+      "plain": {
+       "o": [
+        [
+         "work",
+         "7.3578084793779155 401d6e655894a378"
+        ],
+        [
+         "move",
+         "0.4713847495487492 3fde2b2af0c94826"
+        ],
+        [
+         "burst",
+         "0.7463163773276376 3fe7e1d2e222ecbe"
+        ],
+        [
+         "mobility",
+         "1 3ff0000000000000"
+        ],
+        [
+         "opening",
+         "0.7 3fe6666666666666"
+        ],
+        [
+         "nerve",
+         "0.031584674653628034 3fa02bddd1625f32"
+        ]
+       ]
+      }
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     417283331,
+     417283331
+    ],
+    "result": true,
+    "after": "136f73128060f954ec56de22e864e8f0b1e6eb584705e7f7eda3eae6e7985fb1",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "plantNearPoint",
+    "n": 1,
+    "step": 44,
+    "record": "duel-colosseum/bb7337af5c3d2141.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     3384638090,
+     3384638090
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "pointGap",
+    "n": 113,
+    "step": 55,
+    "record": "duel-colosseum/7659ada76ffaffd2.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     2369155238,
+     2369155238
+    ],
+    "result": "-0.023933169054805914 bf9881efc98526c0",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "giveGround",
+    "n": 0,
+    "step": 55,
+    "record": "duel-colosseum/047dadbf36edd89f.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     2369155238,
+     2369155238
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "fdf74160c2db8c6a1a37a6377bc7c73d5704c69b9275f4f8b7c91e253af3a3d4",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "makeRoom",
+    "n": 111,
+    "step": 55,
+    "record": "duel-colosseum/7659ada76ffaffd2.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     2369155238,
+     2369155238
+    ],
+    "result": true,
+    "after": "fdf74160c2db8c6a1a37a6377bc7c73d5704c69b9275f4f8b7c91e253af3a3d4",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "makeRoom",
+    "n": 113,
+    "step": 56,
+    "record": "duel-colosseum/9179f399a2b21395.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     3568885381,
+     3568885381
+    ],
+    "result": true,
+    "after": "98c96613548c905d7def025c22b2f075b71d80155f4f6096c17d5e56409a3e11",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "makeRoom",
+    "n": 145,
+    "step": 72,
+    "record": "duel-colosseum/9436782321dd1acd.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     2489461332,
+     2489461332
+    ],
+    "result": false,
+    "after": "88a6148abb4604864315b72a49a3b94343b1b62f9e7740ef9fdfe2fe5bece33f",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "nextGap",
+    "n": 2,
+    "step": 73,
+    "record": "duel-colosseum/690db794eba2a195.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "murmillo"
+     },
+     {
+      "plain": {
+       "o": [
+        [
+         "label",
+         "pressure"
+        ],
+        [
+         "weight",
+         "1 3ff0000000000000"
+        ],
+        [
+         "range",
+         "-0.1198128702019558 bfbeac0e6728445c"
+        ],
+        [
+         "tempo",
+         "0.5300400254823481 3fe0f6167fe090ee"
+        ],
+        [
+         "pressure",
+         "2.510653710615272 400415d19cd5639e"
+        ],
+        [
+         "defend",
+         "0.8009493718399926 3fe9a16093b9be8f"
+        ],
+        [
+         "counter",
+         "0 0000000000000000"
+        ],
+        [
+         "heavy",
+         "0.06056686410770976 3faf029eb920b625"
+        ],
+        [
+         "cadence",
+         {
+          "o": [
+           [
+            "work",
+            "1.6 3ff999999999999a"
+           ],
+           [
+            "move",
+            "0.5 3fe0000000000000"
+           ],
+           [
+            "burst",
+            "1.3 3ff4cccccccccccd"
+           ],
+           [
+            "mobility",
+            "0.6 3fe3333333333333"
+           ]
+          ]
+         }
+        ]
+       ]
+      }
+     },
+     {
+      "plain": {
+       "o": [
+        [
+         "work",
+         "17.12189684886107 40311f34a1c35800"
+        ],
+        [
+         "move",
+         "0.18826156011045111 3fc818f46de2587f"
+        ],
+        [
+         "burst",
+         "0.7257637117388249 3fe73974d1d156a0"
+        ],
+        [
+         "mobility",
+         "0.26168945730385573 3fd0bf852334fec0"
+        ],
+        [
+         "opening",
+         "0.7 3fe6666666666666"
+        ],
+        [
+         "nerve",
+         "0.13208580134637202 3fc0e83002863933"
+        ]
+       ]
+      }
+     }
+    ],
+    "rng": [
+     2425520135,
+     3625250278
+    ],
+    "result": "3.688798306521317 400d82a8afc064d8",
+    "after": "cb6772e14e0878ce3d643639ef3c4a8716e195f95eea820c93538e0a111372f1",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "plantNearPoint",
+    "n": 3,
+    "step": 76,
+    "record": "duel-colosseum/fe87087a0e0cf0a4.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     2233696544,
+     2233696544
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "giveGround",
+    "n": 138,
+    "step": 424,
+    "record": "duel-colosseum/aa40a421806f9bd1.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     3360994484,
+     3360994484
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "catchBreath",
+    "n": 1252,
+    "step": 656,
+    "record": "duel-colosseum/20752855e1304b8c.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "1.0467428506437275 3ff0bf756e6d62ce",
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     2597030917,
+     2597030917
+    ],
+    "result": true,
+    "after": "970935a5f9b3cc55272a5a714512895a601dc7422dedce289804ee768878b910",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "catchBreath",
+    "n": 1254,
+    "step": 657,
+    "record": "duel-colosseum/83e3f7e718e818a8.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "1.0477818679938247 3ff0c3b6eb860117",
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     69688237,
+     69688237
+    ],
+    "result": true,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "catchBreath",
+    "n": 1440,
+    "step": 750,
+    "record": "duel-colosseum/ae547eb55591bb15.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "1.8923300030783377 3ffe46fbd347606b",
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     1934890047,
+     1934890047
+    ],
+    "result": true,
+    "after": "98ab7cbbfc1cbe204bdefa3b701e9cdaceab61b84d782f6f9411e20f14534f5d",
+    "inThink": true
+   },
+   {
+    "fight": "duel-field",
+    "fn": "cadenceStep",
+    "n": 71,
+    "step": 35,
+    "record": "duel-field/751af459e621ed28.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "opts": [
+       [
+        "distance",
+        "2.5489333460478556 400464372a87acd5"
+       ],
+       [
+        "range",
+        "1.567132297688131 3ff912f950f136b8"
+       ],
+       [
+        "wary",
+        true
+       ],
+       [
+        "cadence",
+        {
+         "plain": {
+          "o": [
+           [
+            "work",
+            "7.024637093406359 401c193a7759cb95"
+           ],
+           [
+            "move",
+            "0.48139056823767823 3fdecf1a62cbc17c"
+           ],
+           [
+            "burst",
+            "0.5444266100168903 3fe16bf15aa307b3"
+           ],
+           [
+            "mobility",
+            "1 3ff0000000000000"
+           ],
+           [
+            "opening",
+            "0.7 3fe6666666666666"
+           ],
+           [
+            "nerve",
+            "0.5352470820791267 3fe120be7d19e599"
+           ]
+          ]
+         }
+        }
+       ],
+       [
+        "dt",
+        "0.016666666666666666 3f91111111111111"
+       ],
+       [
+        "pressing",
+        true
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     2888260969,
+     2888260969
+    ],
+    "result": false,
+    "after": "51b45b0013d2cf2d975a3b5494a163a245bdd0f82603d4af942e6f573df934f2",
+    "inThink": true
+   },
+   {
+    "fight": "duel-field",
+    "fn": "cadenceStep",
+    "n": 73,
+    "step": 36,
+    "record": "duel-field/d2e2562951734932.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "opts": [
+       [
+        "distance",
+        "2.527814806245566 400438f6f8195ab1"
+       ],
+       [
+        "range",
+        "1.567132297688131 3ff912f950f136b8"
+       ],
+       [
+        "wary",
+        true
+       ],
+       [
+        "cadence",
+        {
+         "plain": {
+          "o": [
+           [
+            "work",
+            "7.024637093406359 401c193a7759cb95"
+           ],
+           [
+            "move",
+            "0.48139056823767823 3fdecf1a62cbc17c"
+           ],
+           [
+            "burst",
+            "0.5444266100168903 3fe16bf15aa307b3"
+           ],
+           [
+            "mobility",
+            "1 3ff0000000000000"
+           ],
+           [
+            "opening",
+            "0.7 3fe6666666666666"
+           ],
+           [
+            "nerve",
+            "0.5352470820791267 3fe120be7d19e599"
+           ]
+          ]
+         }
+        }
+       ],
+       [
+        "dt",
+        "0.016666666666666666 3f91111111111111"
+       ],
+       [
+        "pressing",
+        true
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     4087991112,
+     1624589629
+    ],
+    "result": true,
+    "after": "3b64134dec6e26684c961694480ccf2b867b7040c059448aa2e42666bb0e3d35",
+    "inThink": true
+   },
+   {
+    "fight": "duel-field",
+    "fn": "cadenceStep",
+    "n": 75,
+    "step": 37,
+    "record": "duel-field/6a203d98353132c1.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "opts": [
+       [
+        "distance",
+        "2.5065297503529766 40040d5f7841bc94"
+       ],
+       [
+        "range",
+        "1.567132297688131 3ff912f950f136b8"
+       ],
+       [
+        "wary",
+        true
+       ],
+       [
+        "cadence",
+        {
+         "plain": {
+          "o": [
+           [
+            "work",
+            "7.024637093406359 401c193a7759cb95"
+           ],
+           [
+            "move",
+            "0.48139056823767823 3fdecf1a62cbc17c"
+           ],
+           [
+            "burst",
+            "0.5444266100168903 3fe16bf15aa307b3"
+           ],
+           [
+            "mobility",
+            "1 3ff0000000000000"
+           ],
+           [
+            "opening",
+            "0.7 3fe6666666666666"
+           ],
+           [
+            "nerve",
+            "0.5352470820791267 3fe120be7d19e599"
+           ]
+          ]
+         }
+        }
+       ],
+       [
+        "dt",
+        "0.016666666666666666 3f91111111111111"
+       ],
+       [
+        "pressing",
+        true
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     360918289,
+     360918289
+    ],
+    "result": true,
+    "after": "cd5d4d8ef289ccebdc6c0b782598bf8fdc3954ef3f375ee58b88ebce73385315",
+    "inThink": true
+   },
+   {
+    "fight": "duel-field",
+    "fn": "plantNearPoint",
+    "n": 2,
+    "step": 79,
+    "record": "duel-field/3778cdc0a6ec113a.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     2809167172,
+     2809167172
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-field",
+    "fn": "plantNearPoint",
+    "n": 4,
+    "step": 151,
+    "record": "duel-field/0735ca2fe55f69ff.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     770625168,
+     770625168
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-field",
+    "fn": "plantNearPoint",
+    "n": 5,
+    "step": 195,
+    "record": "duel-field/c4f29ba94bebe274.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     2090661405,
+     2090661405
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-field",
+    "fn": "nextGap",
+    "n": 19,
+    "step": 785,
+    "record": "duel-field/734937b56e1f7fac.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "style": "katana"
+     },
+     {
+      "plain": {
+       "o": [
+        [
+         "label",
+         "out-boxing"
+        ],
+        [
+         "weight",
+         "1 3ff0000000000000"
+        ],
+        [
+         "range",
+         "0.04552612990760982 3fa74f336e221d8c"
+        ],
+        [
+         "tempo",
+         "0.6304371947506149 3fe42c8a9fb45914"
+        ],
+        [
+         "pressure",
+         "0.602010533063395 3fe343ab97eb5a97"
+        ],
+        [
+         "defend",
+         "0.8405829263341532 3feae60e2a45cc1b"
+        ],
+        [
+         "counter",
+         "0 0000000000000000"
+        ],
+        [
+         "heavy",
+         "0.07571939738260809 3fb36258af6e5e85"
+        ],
+        [
+         "cadence",
+         {
+          "o": [
+           [
+            "work",
+            "0.7 3fe6666666666666"
+           ],
+           [
+            "move",
+            "1.5 3ff8000000000000"
+           ],
+           [
+            "burst",
+            "0.8 3fe999999999999a"
+           ],
+           [
+            "mobility",
+            "1.5 3ff8000000000000"
+           ]
+          ]
+         }
+        ]
+       ]
+      }
+     },
+     {
+      "plain": {
+       "o": [
+        [
+         "work",
+         "7.614438496987418 401e752f5d87db80"
+        ],
+        [
+         "move",
+         "0.4441028768432836 3fdc6c2e79067da5"
+        ],
+        [
+         "burst",
+         "0.5444266100168903 3fe16bf15aa307b3"
+        ],
+        [
+         "mobility",
+         "1 3ff0000000000000"
+        ],
+        [
+         "opening",
+         "0.7 3fe6666666666666"
+        ],
+        [
+         "nerve",
+         "0.6964924672826012 3fe649aa921c73b0"
+        ]
+       ]
+      }
+     }
+    ],
+    "rng": [
+     2123382696,
+     1491547026
+    ],
+    "result": "1.2450952840386766 3ff3ebe908559962",
+    "after": "b1c37f36e85630b2b4b4769b3ec24aaa5d0a5d80a1a3d16964c55ce70a84852c",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "holdTheRange",
+    "n": 0,
+    "record": "2v2/4ddca5706fa09422.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 3
+     },
+     "2.2000055687429523 4001999c850626a0",
+     {
+      "plain": {
+       "o": [
+        [
+         "work",
+         "33.2044718690094 40409a2c225b2c77"
+        ],
+        [
+         "move",
+         "0.0522453230476421 3faabfe623b79785"
+        ],
+        [
+         "burst",
+         "1 3ff0000000000000"
+        ],
+        [
+         "mobility",
+         "0.12849449011302666 3fc07281e86035e6"
+        ],
+        [
+         "opening",
+         "0.7 3fe6666666666666"
+        ],
+        [
+         "nerve",
+         "1 3ff0000000000000"
+        ]
+       ]
+      }
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     496376983,
+     496376983
+    ],
+    "result": true,
+    "after": "3e150df8b7d4786e44d49aa34e63e0b06e5448e7e6af416dbdd789d615a6bd7c",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "cadenceStep",
+    "n": 1,
+    "record": "2v2/4ddca5706fa09422.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 3
+     },
+     {
+      "opts": [
+       [
+        "distance",
+        "2.2000055687429523 4001999c850626a0"
+       ],
+       [
+        "range",
+        "2.21531262 4001b8f5d2aa8753"
+       ],
+       [
+        "wary",
+        false
+       ],
+       [
+        "cadence",
+        {
+         "plain": {
+          "o": [
+           [
+            "work",
+            "33.2044718690094 40409a2c225b2c77"
+           ],
+           [
+            "move",
+            "0.0522453230476421 3faabfe623b79785"
+           ],
+           [
+            "burst",
+            "1 3ff0000000000000"
+           ],
+           [
+            "mobility",
+            "0.12849449011302666 3fc07281e86035e6"
+           ],
+           [
+            "opening",
+            "0.7 3fe6666666666666"
+           ],
+           [
+            "nerve",
+            "1 3ff0000000000000"
+           ]
+          ]
+         }
+        }
+       ],
+       [
+        "dt",
+        "0.016666666666666666 3f91111111111111"
+       ],
+       [
+        "pressing",
+        true
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     496376983,
+     496376983
+    ],
+    "result": true,
+    "after": "3e150df8b7d4786e44d49aa34e63e0b06e5448e7e6af416dbdd789d615a6bd7c",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "makeRoom",
+    "n": 1,
+    "record": "2v2/a4eb535cca69fd52.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 3
+     }
+    ],
+    "rng": [
+     496376983,
+     496376983
+    ],
+    "result": true,
+    "after": "e845c2229c34cd79d1b1e5060f9221ff033d9dbfed1694b1db5e9ce7e1e413dd",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "cadenceStep",
+    "n": 3,
+    "record": "2v2/98bf6169f719fc77.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 3
+     },
+     {
+      "f": 1
+     },
+     {
+      "opts": [
+       [
+        "distance",
+        "2.2000055687429523 4001999c850626a0"
+       ],
+       [
+        "range",
+        "1.5247396599999998 3ff8655569e9d398"
+       ],
+       [
+        "wary",
+        true
+       ],
+       [
+        "cadence",
+        {
+         "plain": {
+          "o": [
+           [
+            "work",
+            "5.391316202577663 401590b531d1dd28"
+           ],
+           [
+            "move",
+            "0.2406422949991744 3fcecd5de18725b6"
+           ],
+           [
+            "burst",
+            "1 3ff0000000000000"
+           ],
+           [
+            "mobility",
+            "0.36447354885729355 3fd75388dd265836"
+           ],
+           [
+            "opening",
+            "0.7 3fe6666666666666"
+           ],
+           [
+            "nerve",
+            "-1 bff0000000000000"
+           ]
+          ]
+         }
+        }
+       ],
+       [
+        "dt",
+        "0.016666666666666666 3f91111111111111"
+       ],
+       [
+        "pressing",
+        true
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     4031626215,
+     1568224732
+    ],
+    "result": false,
+    "after": "834f5142aefde727d6d8bdddb19f8e24892f98afbb5b16aeb7f90118f43fdc0c",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "holdTheRange",
+    "n": 1,
+    "step": 1,
+    "record": "2v2/485dfb992990d61c.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 3
+     },
+     "2.2006758612442696 40019afbf229204d",
+     {
+      "plain": {
+       "o": [
+        [
+         "work",
+         "33.2044718690094 40409a2c225b2c77"
+        ],
+        [
+         "move",
+         "0.0522453230476421 3faabfe623b79785"
+        ],
+        [
+         "burst",
+         "1 3ff0000000000000"
+        ],
+        [
+         "mobility",
+         "0.12849449011302666 3fc07281e86035e6"
+        ],
+        [
+         "opening",
+         "0.7 3fe6666666666666"
+        ],
+        [
+         "nerve",
+         "1 3ff0000000000000"
+        ]
+       ]
+      }
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     2767954875,
+     2767954875
+    ],
+    "result": true,
+    "after": "ae3c0e61b7fbb5a5851a7cb1433cdfb0096f2ada8c52a87c7328d48ab8807094",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "makeRoom",
+    "n": 5,
+    "step": 1,
+    "record": "2v2/ae3c0e61b7fbb5a5.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 3
+     }
+    ],
+    "rng": [
+     2767954875,
+     2767954875
+    ],
+    "result": true,
+    "after": "39915c305a81ef9c232370a048b000e198beaaea3eb0b8d41bbf1ca429f22d26",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "plantNearPoint",
+    "n": 1,
+    "step": 8,
+    "record": "2v2/8ac1f986a768b483.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 3
+     }
+    ],
+    "rng": [
+     2824319772,
+     2824319772
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "b9459b5fd1576b0953e8f0cdc1961936d27a8100bf9aee86724de75a7a6636e8",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "holdTheRange",
+    "n": 9,
+    "step": 9,
+    "record": "2v2/daf8c53016747baf.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 3
+     },
+     "2.3191263158519875 40028d92190f049d",
+     {
+      "plain": {
+       "o": [
+        [
+         "work",
+         "33.2044718690094 40409a2c225b2c77"
+        ],
+        [
+         "move",
+         "0.0522453230476421 3faabfe623b79785"
+        ],
+        [
+         "burst",
+         "1 3ff0000000000000"
+        ],
+        [
+         "mobility",
+         "0.12849449011302666 3fc07281e86035e6"
+        ],
+        [
+         "opening",
+         "0.7 3fe6666666666666"
+        ],
+        [
+         "nerve",
+         "1 3ff0000000000000"
+        ]
+       ]
+      }
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     928812762,
+     928812762
+    ],
+    "result": true,
+    "after": "1b21985dfaa46e3fb94f3e854da4e3b6491b024a0f41f9c285279173b75eba74",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "cadenceStep",
+    "n": 37,
+    "step": 9,
+    "record": "2v2/daf8c53016747baf.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 3
+     },
+     {
+      "opts": [
+       [
+        "distance",
+        "2.3191263158519875 40028d92190f049d"
+       ],
+       [
+        "range",
+        "2.21531262 4001b8f5d2aa8753"
+       ],
+       [
+        "wary",
+        false
+       ],
+       [
+        "cadence",
+        {
+         "plain": {
+          "o": [
+           [
+            "work",
+            "33.2044718690094 40409a2c225b2c77"
+           ],
+           [
+            "move",
+            "0.0522453230476421 3faabfe623b79785"
+           ],
+           [
+            "burst",
+            "1 3ff0000000000000"
+           ],
+           [
+            "mobility",
+            "0.12849449011302666 3fc07281e86035e6"
+           ],
+           [
+            "opening",
+            "0.7 3fe6666666666666"
+           ],
+           [
+            "nerve",
+            "1 3ff0000000000000"
+           ]
+          ]
+         }
+        }
+       ],
+       [
+        "dt",
+        "0.016666666666666666 3f91111111111111"
+       ],
+       [
+        "pressing",
+        true
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     928812762,
+     928812762
+    ],
+    "result": true,
+    "after": "1b21985dfaa46e3fb94f3e854da4e3b6491b024a0f41f9c285279173b75eba74",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "plantNearPoint",
+    "n": 3,
+    "step": 38,
+    "record": "2v2/8e4a41ad1d378397.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 3
+     }
+    ],
+    "rng": [
+     466071783,
+     466071783
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "4ca536df6329468f247c40bf2d3b754e99593b3ab225de7037fe1c471026aa4f",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "plantNearPoint",
+    "n": 8,
+    "step": 152,
+    "record": "2v2/36a2bb83187c5333.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 2
+     }
+    ],
+    "rng": [
+     717591068,
+     717591068
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "nextGap",
+    "n": 17,
+    "step": 467,
+    "record": "2v2/305c86cb5347a8c0.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 2
+     },
+     {
+      "style": "katana"
+     },
+     {
+      "plain": {
+       "o": [
+        [
+         "label",
+         "pressure"
+        ],
+        [
+         "weight",
+         "1 3ff0000000000000"
+        ],
+        [
+         "range",
+         "-0.19139590814098667 bfc87fa93f06e18a"
+        ],
+        [
+         "tempo",
+         "0.4276065126134154 3fdb5de7b4cecc7c"
+        ],
+        [
+         "pressure",
+         "4.046140301091393 40102f3f6730dc4a"
+        ],
+        [
+         "defend",
+         "0.6461609523936056 3fe4ad59bbcf72ae"
+        ],
+        [
+         "counter",
+         "0 0000000000000000"
+        ],
+        [
+         "heavy",
+         "0.09874448434185956 3fb947518ae89ea8"
+        ],
+        [
+         "cadence",
+         {
+          "o": [
+           [
+            "work",
+            "1.6 3ff999999999999a"
+           ],
+           [
+            "move",
+            "0.5 3fe0000000000000"
+           ],
+           [
+            "burst",
+            "1.3 3ff4cccccccccccd"
+           ],
+           [
+            "mobility",
+            "0.6 3fe3333333333333"
+           ]
+          ]
+         }
+        ]
+       ]
+      }
+     },
+     {
+      "plain": {
+       "o": [
+        [
+         "work",
+         "19.744149719334004 4033be809893ddfc"
+        ],
+        [
+         "move",
+         "0.22092793504861274 3fcc475dd7e73ecc"
+        ],
+        [
+         "burst",
+         "0.854434049966705 3feb578613a64439"
+        ],
+        [
+         "mobility",
+         "0.3751060982262358 3fd801bd021a5bb1"
+        ],
+        [
+         "opening",
+         "0.7 3fe6666666666666"
+        ],
+        [
+         "nerve",
+         "0.6093060542732445 3fe37f6f690b77e6"
+        ]
+       ]
+      }
+     }
+    ],
+    "rng": [
+     2750972863,
+     2750972863
+    ],
+    "result": "0.1 3fb999999999999a",
+    "after": "e844b6770df60971585ba5028691ab6d8fed86d7e48de23159f2ae0e25b62368",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "giveGround",
+    "n": 470,
+    "step": 719,
+    "record": "2v2/46f70ad84a6b0c85.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 2
+     }
+    ],
+    "rng": [
+     1381233323,
+     1381233323
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "e28dedf5890f3b4e4a720da5f381ac9e93ee84ad59b1455c82b8bc02e3cacdd9",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "giveGround",
+    "n": 607,
+    "step": 843,
+    "record": "2v2/22dedb3fe0fd6010.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 2
+     }
+    ],
+    "rng": [
+     2967941445,
+     2967941445
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "c1357adaa6ec7b6ab4d315cd3354cca80a5f2ac7bd88806031ea4ac631567e83",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "makeRoom",
+    "n": 2832,
+    "step": 843,
+    "record": "2v2/20731dbaa5ffcc8a.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 2
+     }
+    ],
+    "rng": [
+     2967941445,
+     2967941445
+    ],
+    "result": true,
+    "after": "c1357adaa6ec7b6ab4d315cd3354cca80a5f2ac7bd88806031ea4ac631567e83",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "catchBreath",
+    "n": 3697,
+    "step": 1250,
+    "record": "2v2/d749eaa7f455c979.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 2
+     },
+     "1.8136644063167422 3ffd04c4f7f0cb6c",
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     3218546024,
+     3218546024
+    ],
+    "result": true,
+    "after": "2426f5778db437c73b587a3c4167e8886ada9e86037c5b13213923376b9373a2",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "catchBreath",
+    "n": 3763,
+    "step": 1272,
+    "record": "2v2/10811dd287de188b.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 2
+     },
+     "1.5609426150506722 3ff8f99ef6a934a7",
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     1187580320,
+     1187580320
+    ],
+    "result": true,
+    "after": "05db036f49e3fe20f94ade4bf7d75db9e9978c745d28a727d6496008f3f37d03",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "goForWeapon",
+    "n": 4213,
+    "step": 1303,
+    "record": "2v2/6a14bc7721b2b683.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 2
+     },
+     {
+      "f": 0
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     1548498602,
+     1548498602
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "catchBreath",
+    "n": 3931,
+    "step": 1328,
+    "record": "2v2/f23155f88311416a.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 2
+     },
+     "1.2249420536782978 3ff3995cd6c0b1a0",
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     589380647,
+     589380647
+    ],
+    "result": true,
+    "after": "972120444610856a185cc8e1147bdfc7e3c4ce6c8ea1ead2889571dace283081",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "holdRank",
+    "n": 23,
+    "record": "sarhu60/d4ef4c416375308a.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 23
+     },
+     {
+      "f": 31
+     },
+     {
+      "style": "threeEyed"
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     743650759,
+     743650759
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "keepWithLeader",
+    "n": 59,
+    "record": "sarhu60/cdf5bc91ec106400.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 59
+     }
+    ],
+    "rng": [
+     3639488021,
+     3639488021
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "13f749ffc854b6f4aa18019e43ea3ba0522478ad7e680a09543ca3b2a82c365a",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "keepWithLeader",
+    "n": 1613,
+    "step": 61,
+    "record": "sarhu60/d76bcd2446ee63bb.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 37
+     }
+    ],
+    "rng": [
+     1401546126,
+     1401546126
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "a79e22e17fab3cbbc20b4ed4decb8955cc7903e08fb09d9354db2cc895eac079",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "holdTheRange",
+    "n": 6,
+    "step": 140,
+    "record": "sarhu60/8a9ff67f9e1ce0a8.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 31
+     },
+     {
+      "f": 23
+     },
+     "17.44522413944561 403171fa358e4f03",
+     {
+      "plain": {
+       "o": [
+        [
+         "work",
+         "38.81221243312429 404367f693b6d632"
+        ],
+        [
+         "move",
+         "0.13553484558381373 3fc15934b0a01d2a"
+        ],
+        [
+         "burst",
+         "0.6922674325033101 3fe6270e07d600db"
+        ],
+        [
+         "mobility",
+         "0.21961284325101174 3fcc1c460dc5b7bd"
+        ],
+        [
+         "opening",
+         "0.7 3fe6666666666666"
+        ],
+        [
+         "nerve",
+         "0.8044969133843453 3fe9be704f96ffa7"
+        ]
+       ]
+      }
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     3323112833,
+     3323112833
+    ],
+    "result": true,
+    "after": "1edc1c834518633f47dc35da8b5ed3082327384005ad47048337e6080690bdc5",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "holdTheRange",
+    "n": 15,
+    "step": 157,
+    "record": "sarhu60/37de7260cbe15589.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 47
+     },
+     {
+      "f": 23
+     },
+     "23.070655305836667 403712167753db7c",
+     {
+      "plain": {
+       "o": [
+        [
+         "work",
+         "21.034296174961767 403508c7a255d6b4"
+        ],
+        [
+         "move",
+         "0.17481713447018826 3fc6606869aa39ee"
+        ],
+        [
+         "burst",
+         "0.6071408444087846 3fe36db2a2d9a655"
+        ],
+        [
+         "mobility",
+         "0.235352276157904 3fce2005fc9194f4"
+        ],
+        [
+         "opening",
+         "0.7 3fe6666666666666"
+        ],
+        [
+         "nerve",
+         "0.8270466661715047 3fea772a91ef1e3f"
+        ]
+       ]
+      }
+     },
+     "0.19999999999999998 3fc9999999999999"
+    ],
+    "rng": [
+     1860041602,
+     1860041602
+    ],
+    "result": true,
+    "after": "dffe145a28d200536a9ad5167b6ad33d481a868e600ccf9f1a5c801999738107",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "escapePoint",
+    "n": 0,
+    "step": 497,
+    "record": "sarhu60/0cfd0794e84ce498.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 25
+     },
+     {
+      "f": 32
+     }
+    ],
+    "rng": [
+     3054611536,
+     3054611536
+    ],
+    "result": [
+     "-13.84775103650893 c02bb20c6c81e973",
+     "0 0000000000000000",
+     "-2.4671714027113665 c003bcc45c422c93"
+    ],
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "hesitancy",
+    "n": 0,
+    "step": 548,
+    "record": "sarhu60/956c311e7ceb77ca.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 4
+     },
+     {
+      "f": 33
+     }
+    ],
+    "rng": [
+     1000916932,
+     1000916932
+    ],
+    "result": "0.4718418776636878 3fde32a8465cb8ae",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "holdShort",
+    "n": 1841,
+    "step": 548,
+    "record": "sarhu60/956c311e7ceb77ca.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 4
+     },
+     {
+      "f": 33
+     },
+     "4.786452368908183 40132553c5114a1c",
+     "1.8809498216329008 3ffe185ed7154915",
+     "0.09999999999999999 3fb9999999999999"
+    ],
+    "rng": [
+     1000916932,
+     2832482745
+    ],
+    "result": false,
+    "after": "8c573b0ea190f171545ad809dc7d41b716333a16e41f7b8accf5448569f417f7",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "holdShort",
+    "n": 1867,
+    "step": 554,
+    "record": "sarhu60/d198d1212add464f.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 4
+     },
+     {
+      "f": 33
+     },
+     "4.498788475562161 4011fec267f8a50c",
+     "1.8829594145918245 3ffe209a0d15e004",
+     "0.09999999999999999 3fb9999999999999"
+    ],
+    "rng": [
+     1313046617,
+     1313046617
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "comingAt",
+    "n": 0,
+    "step": 573,
+    "record": "sarhu60/7ec88bc6d5ba17dc.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 3
+     },
+     "4.8767095000000005 401381c0229a5ebc",
+     {
+      "f": 32
+     }
+    ],
+    "rng": [
+     921823135,
+     921823135
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "makeRoom",
+    "n": 2385,
+    "step": 634,
+    "record": "sarhu60/9907931e81ba9c9d.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 32
+     },
+     {
+      "f": 3
+     }
+    ],
+    "rng": [
+     2767626842,
+     2767626842
+    ],
+    "result": false,
+    "after": "3ab9d67f2fba8562a4ddeb8a11d98808d4c2c144a8a23f222c6292df897b610f",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "keepWithHisMen",
+    "n": 9144,
+    "step": 641,
+    "record": "sarhu60/2c9f30bd4e4559d1.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     1680626493,
+     1680626493
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "goForWeapon",
+    "n": 8700,
+    "step": 694,
+    "record": "sarhu60/61d6b9ab67aa6aad.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 2
+     },
+     {
+      "f": 39
+     },
+     "0.19999999999999998 3fc9999999999999"
+    ],
+    "rng": [
+     216640556,
+     2048206369
+    ],
+    "result": false,
+    "after": "a82076c9efad7ba08f5cea383e3b4d9b329c3a64af7aa791e4a39b914ccaecb8",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "makeRoom",
+    "n": 3136,
+    "step": 696,
+    "record": "sarhu60/727c244f45663887.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 12
+     },
+     {
+      "f": 33
+     }
+    ],
+    "rng": [
+     3304301409,
+     3304301409
+    ],
+    "result": true,
+    "after": "a277d4115cb8cfe17f29e0e77d9018b30a28f216c6d0935eb1db4d4e906b08ba",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "keepAway",
+    "n": 0,
+    "step": 733,
+    "record": "sarhu60/c57a652b26d29d07.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 29
+     },
+     {
+      "f": 34
+     },
+     "0.09999999999999999 3fb9999999999999"
+    ],
+    "rng": [
+     358760844,
+     358760844
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "8dafa536923e35aa15cfd462dc3513972fcfa111f936f36a0ced060e7c1b55e4",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "goForWeapon",
+    "n": 9446,
+    "step": 739,
+    "record": "sarhu60/f05a9c05ce967b98.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 29
+     },
+     {
+      "f": 34
+     },
+     "0.09999999999999999 3fb9999999999999"
+    ],
+    "rng": [
+     3119139412,
+     655737929
+    ],
+    "result": false,
+    "after": "869057424883463761d87c57c288f240b396ff7c398ea0ca236472e9b74b45b6",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "keepAway",
+    "n": 1,
+    "step": 739,
+    "record": "sarhu60/558c4f2b957c6ab2.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 29
+     },
+     {
+      "f": 34
+     },
+     "0.09999999999999999 3fb9999999999999"
+    ],
+    "rng": [
+     655737929,
+     655737929
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "c63411eeba55056c30a43c4abbfddb8ea84e62c4d1b48a09090a27713cd57045",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "keepWithHisMen",
+    "n": 11863,
+    "step": 779,
+    "record": "sarhu60/e1922444deca34f6.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     3622177982,
+     3622177982
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "crawlAway",
+    "n": 0,
+    "step": 814,
+    "record": "sarhu60/64b78236b5511c66.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 5
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     725426014,
+     725426014
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "75bb0becca0f8c2c18ddd5ad7cc2dc2f8442ed9db9d4a6f39371feaf7bd8eceb",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "crawlAway",
+    "n": 1,
+    "step": 815,
+    "record": "sarhu60/1472fbdfd19dcf47.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 5
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     3437015985,
+     3437015985
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "dcb226ba7d1db33a1c03a25940be59bab95d7a7735f35ce596414c1ddd01f746",
+    "inThink": true
+   },
+   {
+    "fight": "riders",
+    "fn": "keepWithLeader",
+    "n": 412,
+    "step": 206,
+    "record": "riders/2024599efb26dc9f.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     560318194,
+     560318194
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "riders",
+    "fn": "keepWithLeader",
+    "n": 616,
+    "step": 308,
+    "record": "riders/9239ef323efd2d43.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     560318194,
+     560318194
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "riders",
+    "fn": "holdDown",
+    "n": 0,
+    "step": 460,
+    "record": "riders/3895947613cacb18.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     2391884007,
+     2391884007
+    ],
+    "result": true,
+    "after": "07a83a3070e8e903505e32d88c94add088f1e4435ce2580be25b86bfe23d7e23",
+    "inThink": true
+   },
+   {
+    "fight": "riders",
+    "fn": "holdDown",
+    "n": 1,
+    "step": 461,
+    "record": "riders/fc6e8db733d1a623.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     2391884007,
+     2391884007
+    ],
+    "result": true,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "douse",
+    "fn": "runFromFire",
+    "n": 0,
+    "step": 14,
+    "record": "douse/606224398c842d79.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     1632165925,
+     1632165925
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "333c0a273af757586085b98ecfe6cf7b6f4945c8199d92e220b51a2588038fcb",
+    "inThink": true
+   },
+   {
+    "fight": "douse",
+    "fn": "runFromFire",
+    "n": 1,
+    "step": 15,
+    "record": "douse/10e0a4838c8e99e0.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     368494585,
+     368494585
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "374c9566a6397feccf54ea8d6b7940b0e1cb93e4876ce5f97ce37ce20bbe96c1",
+    "inThink": true
+   }
+  ]
+ }
+}

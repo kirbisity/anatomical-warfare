@@ -436,12 +436,20 @@ namespace Hacs.Sim.Physics
 
         // ---- placeholders: other slices' code (the lead swaps in the real calls at integration) ----------------------------------------------
 
-        /// <summary>`crowdNear(world, [[x, z, radius]])` (crowdgrid.js:133, C4b's CrowdGridFns.CrowdNear): the engine's World is not yet an ICrowdWorld (the D10 seam).</summary>
-        private static IReadOnlyList<Fighter> CrowdNear(World world, double x, double z, double radius) =>
-            throw new NotPortedException("crowdgrid.js:133 crowdNear: World as ICrowdWorld, the D10 seam (C7.1)");
+        /// <summary>
+        /// `crowdNear(world, [[x, z, radius]])` (crowdgrid.js:133, C4b's CrowdGridFns.CrowdNear over the World as ICrowdWorld, since A8a): the men the
+        /// live grid has near (x, z), in index order; null with no grid live (the caller walks world.fighters).
+        /// </summary>
+        private static IReadOnlyList<Fighter> CrowdNear(World world, double x, double z, double radius)
+        {
+            List<ICrowdFighter> near = CrowdGridFns.CrowdNear(world, new[] { new[] { x, z, radius } });
+            if (near == null) return null;
+            var men = new List<Fighter>(near.Count);
+            for (int i = 0; i < near.Count; i += 1) men.Add((Fighter)near[i]);
+            return men;
+        }
 
-        /// <summary>`outfitOf(fighter.body.inputs).kind`: Outfits.OutfitOf takes an IOutfitInputs, which BodyInputs is not yet (the D10 seam, C7.1).</summary>
-        private static string OutfitKindOf(World world, Fighter fighter) =>
-            throw new NotPortedException("outfits.js:3829 outfitOf(body.inputs): BodyInputs as IOutfitInputs, the D10 seam (C7.1)");
+        /// <summary>`outfitOf(fighter.body.inputs).kind`: Outfits.OutfitOf over BodyInputs as IOutfitInputs (C6b.3's seam, since A8a), the world's memo.</summary>
+        private static string OutfitKindOf(World world, Fighter fighter) => Outfits.OutfitOf(world.Tables, world.Memo, fighter.Body.Inputs).Kind;
     }
 }

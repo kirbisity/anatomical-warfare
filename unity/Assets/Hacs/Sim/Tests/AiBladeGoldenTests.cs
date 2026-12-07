@@ -151,6 +151,41 @@ namespace Hacs.Sim.Tests
             Assert.That(Sha256(codec.SaveProbe(world, Lifetime.Step).ToJson()), Is.EqualTo(Sha256(text)), "harmThrough wrote");
         }
 
+        public static IEnumerable<TestCaseData> FitSwept()
+        {
+            foreach (KeyValuePair<string, DataNode> fight in Golden["harmSweep"].Members) yield return new TestCaseData(fight.Key).SetName("AiBladeGolden fitSense sweep " + fight.Key);
+        }
+
+        /// <summary>
+        /// movefit.js:29 fitSense for every man seeing every other man on the world after step 1 of the five fights (ai-blade.mjs sweep's `fit`): no
+        /// fight's think calls it (decide's moveFit, past decide's seam), so this is its proof. Each result as the source's, nothing drawn or written.
+        /// </summary>
+        [TestCaseSource(nameof(FitSwept))]
+        public void FitSenseOfEveryPairIsTheSources(string fight)
+        {
+            DataNode sweep = Golden["harmSweep"][fight];
+            string text = RecordText(sweep["record"].Text());
+            var codec = new SnapshotCodec(T);
+            World world = codec.LoadProbe(SnapshotDoc.Parse(text));
+            var differences = new List<string>();
+            int rows = 0;
+            foreach (DataNode row in sweep["fit"].Items)
+            {
+                string[] cells = row.Text().Split(' ');
+                Fighter fighter = world.Fighters[int.Parse(cells[0], System.Globalization.CultureInfo.InvariantCulture)];
+                Fighter opponent = world.Fighters[int.Parse(cells[1], System.Globalization.CultureInfo.InvariantCulture)];
+                Assert.That(fighter.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), Is.EqualTo(cells[0]), "the men are held in id order");
+                FitSense have = AiFns.FitSense(D, world.Tables, fighter, opponent);
+                string got = (have.InLine ? "1" : "0") + " " + (have.GuardHigh ? "1" : "0");
+                if (got != cells[2] + " " + cells[3]) differences.Add(cells[0] + " " + cells[1] + ": " + cells[2] + " " + cells[3] + ", not " + got);
+                rows += 1;
+            }
+            Assert.That(rows, Is.GreaterThan(0), fight + ": no pairs swept");
+            Assert.That(differences, Is.Empty, fight + ": " + differences.Count + " of " + rows + " senses not the source's");
+            Assert.That(world.Rng.State, Is.EqualTo((uint)sweep["rng"].Number()), "fitSense drew");
+            Assert.That(Sha256(codec.SaveProbe(world, Lifetime.Step).ToJson()), Is.EqualTo(Sha256(text)), "fitSense wrote");
+        }
+
         /// <summary>Every row of the waiting list is a row of the golden (a list that names no row is stale).</summary>
         [Test]
         public void TheWaitingListNamesRowsOfTheGolden()
@@ -468,57 +503,15 @@ namespace Hacs.Sim.Tests
             "chooseFocus sarhu60 6076 | not ported: ai.js:1297 guardingAgainst (C8b6)",
             // C8c: ai.js:3245 pastFighting (C8c)
             "closerAtHand sarhu60 5768 | not ported: ai.js:3245 pastFighting (C8c)",
-            // A2: physics.js:1252 guardReading (A2)
-            "byReading 2v2 0 | not ported: physics.js:1252 guardReading (A2)",
-            "byReading duel-sengoku 0 | not ported: physics.js:1252 guardReading (A2)",
-            "byReading duel-sengoku 2 | not ported: physics.js:1252 guardReading (A2)",
-            "byReading sarhu60 0 | not ported: physics.js:1252 guardReading (A2)",
-            "guardWill 2v2 1 | not ported: physics.js:1252 guardReading (A2)",
-            "guardWill duel-sengoku 0 | not ported: physics.js:1252 guardReading (A2)",
-            "guardWill duel-sengoku 1 | not ported: physics.js:1252 guardReading (A2)",
-            "guardWill sarhu60 0 | not ported: physics.js:1252 guardReading (A2)",
-            "guardWill sarhu60 1 | not ported: physics.js:1252 guardReading (A2)",
-            "waitsOut duel-colosseum 19 | not ported: physics.js:1252 guardReading (A2)",
-            "waitsOut duel-sengoku 0 | not ported: physics.js:1252 guardReading (A2)",
-            "timedParryAt 2v2 0 | not ported: physics.js:1252 guardReading (A2)",
-            "timedParryAt duel-colosseum 0 | not ported: physics.js:1252 guardReading (A2)",
-            "timedParryAt duel-field 1 | not ported: physics.js:1252 guardReading (A2)",
-            "timedParryAt duel-field 3 | not ported: physics.js:1252 guardReading (A2)",
-            "timedParryAt duel-field 4 | not ported: physics.js:1252 guardReading (A2)",
-            "timedParryAt duel-sengoku 0 | not ported: physics.js:1252 guardReading (A2)",
-            "timedParryAt duel-sengoku 1 | not ported: physics.js:1252 guardReading (A2)",
-            "timedParryAt sarhu60 0 | not ported: physics.js:1252 guardReading (A2)",
-            "timedParryAt sarhu60 1 | not ported: physics.js:1252 guardReading (A2)",
-            // TA7: physics.js:2828 opponentFor (TA7); ported as Arms.OpponentFor, Intent.Pending.cs not rewired to it (findings)
+            // TA7: physics.js:2828 opponentFor and :2856 aimPoint (TA7); ported as Arms.OpponentFor and Arms.AimPoint, Intent.Pending.cs not
+            // rewired to them (findings). Rewired, 2v2 115 and 118 ran exact and duel-colosseum 24 stopped at aimPoint (C8e handoff).
             "stopThrust 2v2 115 | not ported: physics.js:2828 opponentFor (TA7)",
             "stopThrust 2v2 118 | not ported: physics.js:2828 opponentFor (TA7)",
             "stopThrust duel-colosseum 24 | not ported: physics.js:2828 opponentFor (TA7)",
-            // C7.3b: physics.js:3129 blockFor (C7.3b); ported as IntentFns.BlockFor, Wounds.Injury.cs guardOverrun not rewired to it, nor to
-            // IntentFns.BeatenThrough (findings). Rewired, with longPoint (A2) ported, every chooseDefence row here ran exact (C8e handoff).
-            "chooseDefence duel-colosseum 0 | not ported: physics.js:3129 blockFor (C7.3b)",
-            "chooseDefence duel-colosseum 1 | not ported: physics.js:3129 blockFor (C7.3b)",
-            "chooseDefence duel-colosseum 5 | not ported: physics.js:3129 blockFor (C7.3b)",
-            "chooseDefence duel-colosseum 6 | not ported: physics.js:3129 blockFor (C7.3b)",
-            "chooseDefence duel-colosseum 7 | not ported: physics.js:3129 blockFor (C7.3b)",
-            "chooseDefence duel-colosseum 8 | not ported: physics.js:3129 blockFor (C7.3b)",
-            "chooseDefence duel-sengoku 0 | not ported: physics.js:3129 blockFor (C7.3b)",
-            "chooseDefence duel-sengoku 1 | not ported: physics.js:3129 blockFor (C7.3b)",
-            "chooseDefence duel-sengoku 3 | not ported: physics.js:3129 blockFor (C7.3b)",
-            "chooseDefence duel-sengoku 4 | not ported: physics.js:3129 blockFor (C7.3b)",
-            "chooseDefence duel-sengoku 5 | not ported: physics.js:3129 blockFor (C7.3b)",
-            "chooseDefence duel-sengoku 6 | not ported: physics.js:3129 blockFor (C7.3b)",
-            "chooseDefence duel-sengoku 8 | not ported: physics.js:3129 blockFor (C7.3b)",
-            "chooseDefence duel-sengoku 9 | not ported: physics.js:3129 blockFor (C7.3b)",
-            "chooseDefence duel-sengoku 10 | not ported: physics.js:3129 blockFor (C7.3b)",
-            "chooseDefence sarhu60 0 | not ported: physics.js:3129 blockFor (C7.3b)",
-            "chooseDefence sarhu60 1 | not ported: physics.js:3129 blockFor (C7.3b)",
-            "diveUnder 2v2 4 | not ported: physics.js:3129 blockFor (C7.3b)",
-            "diveUnder duel-colosseum 6 | not ported: physics.js:3129 blockFor (C7.3b)",
-            "diveUnder duel-sengoku 0 | not ported: physics.js:3129 blockFor (C7.3b)",
-            "heaviness 2v2 28 | not ported: physics.js:3129 blockFor (C7.3b)",
-            "heaviness duel-colosseum 18 | not ported: physics.js:3129 blockFor (C7.3b)",
-            "heaviness duel-sengoku 0 | not ported: physics.js:3129 blockFor (C7.3b)",
-            "heaviness sarhu60 0 | not ported: physics.js:3129 blockFor (C7.3b)",
+            // C7.1: jump.js:59 jumpOf, the IJumpFighter seam (DownUpPlaceholders.cs), past heaviness on the dive's way.
+            "diveUnder 2v2 4 | not ported: jump.js:59 jumpOf: Fighter as IJumpFighter (C7.1 seam)",
+            // (Since the pilot-next merge (94d5a871) guardReading and longPoint are A2's ports (WeaponIntentFns) and guardOverrun calls C7.3b's
+            // blockFor and beatenThrough: the 44 rows listed here for them before run.)
         };
     }
 }

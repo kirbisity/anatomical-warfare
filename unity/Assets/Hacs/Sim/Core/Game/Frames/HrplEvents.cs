@@ -7,7 +7,7 @@ using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
-namespace Hacs.Game
+namespace Hacs.Game.Frames
 {
     /// <summary>hrpl.mjs createEncoder's event state: the kind and text tables (text 0 is ''), and how many of the world's events were read.</summary>
     public sealed class HrplEventState

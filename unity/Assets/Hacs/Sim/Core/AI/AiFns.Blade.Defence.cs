@@ -28,7 +28,7 @@ namespace Hacs.Sim.AI
             double lateral = Fighters.ToLocal(fighter, PointNamed(t, attacker.X, root))[2] - head[2];
             double away = Math.Abs(lateral) > 0.02 ? -Js.Sign(lateral) : random.Next() < 0.5 ? 1 : -1;
             bool beats = IntentFns.Undeflectable(world, attacker, fighter);
-            string name = PickDefence(d, style, incoming, random, Heaviness(d, world, attacker, incoming, fighter), BladeLongPoint(world, attacker, incoming), beats, ParryKeenFns.ParryWilling(d, t, fighter));
+            string name = PickDefence(d, style, incoming, random, Heaviness(d, world, attacker, incoming, fighter), WeaponIntentFns.LongPoint(t, attacker, incoming), beats, ParryKeenFns.ParryWilling(d, t, fighter));
             return new DefenceChoice { Name = name, Side = name == "roll" ? -away : away };
         }
 
@@ -144,7 +144,7 @@ namespace Hacs.Sim.AI
             double closing = ClosingSpeed(fighter, opponent, distance);
             if (closing < spec.Closing) return false;
             WeaponSpec weapon = fighter.Weapon.Spec;
-            double near = t.Moves.PointRoomOf(new MoveFighterOf(fighter), new MoveFighterOf(opponent)) ?? 0;
+            double near = PointRoomOf(t, fighter, opponent) ?? 0;
             string bestName = null;
             double bestWeight = 0;
             MoveSpec bestMove = null;
@@ -173,26 +173,17 @@ namespace Hacs.Sim.AI
             if (!fighter.AiStop.Met) return false;
             string zone = bestMove.Zones != null ? AimZone(d, world, fighter, opponent, bestMove, world.Rng) : null;
             if (!IntentFns.ThrowPunch(world, fighter, bestName, zone, gap: AimsForGap(d, world.Tables, fighter, opponent, bestMove, zone, world.Rng))) return false;
-            BladePlantNearPoint(fighter, opponent);
+            PlantNearPoint(d, world.Tables, fighter, opponent);
             fighter.AiCombo = null;
             fighter.JsSet("aiCombo");
             fighter.AiStop.Met = false;
-            fighter.Cooldown = BladeNextGap(world, fighter, style, plan, cadence);
+            fighter.Cooldown = NextGap(d, world, fighter, style, plan, cadence);
             fighter.JsSet("cooldown");
             return true;
         }
 
-        /// <summary>
-        /// A Fighter as moves.js's IMoveFighter (the fields pointRoomOf reads: his body, the spec of the weapon he holds), read through: the
-        /// seam's note says the engine's Fighter implements it (C7.1), which it does not yet (findings). One per pointRoomOf call.
-        /// </summary>
-        private sealed class MoveFighterOf : IMoveFighter
-        {
-            private readonly Fighter _fighter;
-            public MoveFighterOf(Fighter fighter) { _fighter = fighter; }
-            public IMoveBody Body => _fighter.Body;
-            public IMoveWeapon HeldWeapon => _fighter.Weapon != null && _fighter.Weapon.Held ? new MoveWeaponOf(_fighter.Weapon.Spec) : null;
-        }
+        // (moves.js pointRoomOf on the engine's men: C8d's PointRoomOf(t, fighter, man), AiFns.Feet.Cadence.cs, through its IMoveFighter adapter;
+        // C8e's own copy of the adapter went at the pilot-next merge.)
 
         // ---- ai.js:5273 keepGuard, :5294 riposte ------------------------------------------------------------------------------------------
 
@@ -407,8 +398,8 @@ namespace Hacs.Sim.AI
             return best;
         }
 
-        /// <summary>ai.js:5426 HAND_BLOCKS: the blocks a man makes with his arms or his blade (not a shield's).</summary>
-        public static bool HandBlock(string name) => name == "guard" || name == "weaponBlock" || name == "parry";
+        // (ai.js:5426 HAND_BLOCKS, read by decide only: D1's HandBlock(name), AiFns.Decide.cs:38, the same three names; C8e's copy went at the
+        // pilot-next merge.)
 
         // ---- ai.js:5445 waitsOut, :5481 guardWorth ------------------------------------------------------------------------------------------
 
@@ -422,7 +413,7 @@ namespace Hacs.Sim.AI
             if (fighter.WaitsFor?.Punch != incoming)
             {
                 var spec = d.Ai.Ai.BreakOff;
-                double read = BladeGuardReading(t, fighter) ?? 0;
+                double read = WeaponIntentFns.GuardReading(t, fighter) ?? 0;
                 double misjudged = (spec.Error[0] + (spec.Error[1] - spec.Error[0]) * read) * (2 * random.Next() - 1);
                 fighter.WaitsFor = new WaitsFor { Punch = incoming, Misjudged = misjudged, Waits = read > 0 && random.Next() < spec.Chance * JsMath.Pow(read, spec.Power) * GuardWorth(d, t, fighter, striker, incoming) };
                 fighter.JsSet("waitsFor");

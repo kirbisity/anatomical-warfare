@@ -138,7 +138,7 @@ namespace Hacs.Sim.AI
             {
                 fighter.Focus = null;
                 fighter.JsSet("focus");
-                Fighter nearest = !MayTargetAbsent(fighter) ? null : BladeNearestOpponent(world, fighter);
+                Fighter nearest = !MayTargetAbsent(fighter) ? null : RiderReach.NearestOpponent(world, fighter);
                 return nearest?.Hidden == true || (nearest != null && BladePastFighting(nearest)) ? null : nearest;
             }
             double[] at = Fighters.Point(fighter.X, P.Pelvis);
@@ -276,7 +276,7 @@ namespace Hacs.Sim.AI
         /// <summary>ai.js:5429 guardWill: his will to meet a blow with his guard, before his kit (AI.guardIntent): `untrained` of it to all of it.</summary>
         public static double GuardWill(AiData d, Tables t, Fighter fighter)
         {
-            double read = JsMath.Pow(BladeGuardReading(t, fighter) ?? 0, t.Config.World.GuardRead.Chance.Power);
+            double read = JsMath.Pow(WeaponIntentFns.GuardReading(t, fighter) ?? 0, t.Config.World.GuardRead.Chance.Power);
             return d.Ai.Ai.GuardIntent.Untrained + (1 - d.Ai.Ai.GuardIntent.Untrained) * read;
         }
 
@@ -285,7 +285,7 @@ namespace Hacs.Sim.AI
         {
             double novice = span.Length > 0 ? span[0] : double.NaN;
             double master = span.Length > 1 ? span[1] : double.NaN;
-            return novice + (master - novice) * (BladeGuardReading(t, fighter) ?? 0);
+            return novice + (master - novice) * (WeaponIntentFns.GuardReading(t, fighter) ?? 0);
         }
 
         // ---- ai.js:5622 clashStrength -------------------------------------------------------------------------------------------------------
