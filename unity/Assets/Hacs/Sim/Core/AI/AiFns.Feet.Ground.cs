@@ -17,7 +17,7 @@ namespace Hacs.Sim.AI
             Tables t = world.Tables;
             var crawl = d.Ai.Ai.Crawl;
             if (fighter.State != "up" || fighter.Crawling == true || fighter.Mount != null) return;
-            double limbs = Js.Min(1, Js.Max(Wounding.LegShare(t, fighter), Js.Max(0, BrokenArms(t, fighter) - 1) * crawl.PerArm * 2));
+            double limbs = Js.Min(1, Js.Max(Wounding.LegShare(world, fighter), Js.Max(0, BrokenArms(t, fighter) - 1) * crawl.PerArm * 2));
             if (limbs <= crawl.LimbFrom) return;
             double rate = crawl.LimbRate * ((limbs - crawl.LimbFrom) / (1 - crawl.LimbFrom)) * (1 - crawl.Adrenaline * N(fighter.Adrenaline));
             if (world.Rng.Next() < rate * dt) IntentFns.StartCrawl(world, fighter, "goes down on his knees, the limb broken");
