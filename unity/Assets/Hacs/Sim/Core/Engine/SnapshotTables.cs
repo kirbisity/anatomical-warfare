@@ -66,15 +66,12 @@ namespace Hacs.Sim.Engine
             "robotdogs.js", _tables.RobotDogs, "horses.js", _tables.Horses, "physics/mounted.js", new MountedModule(_tables.HorseShape),
             "moves.js", _tables.Moves == null ? null : new MovesModule(_tables.Moves),
             "physics/config.js", _tables.Config == null ? null : new ConfigModule(_tables.Config),
-            "finisher.js", new NoTableYet(FinisherNotOnTables),
+            "finisher.js", _tables.Finisher,
             "physics/artillery.js", _tables.Artillery == null ? null : new ArtilleryModule(_tables.Artillery),
         };
 
-        /// <summary>
-        /// A4: finisher.js FINISHER (a punch's `finisher` is FINISHER.profile, census PunchFinisher) is the AI's table (AI/AiData.cs Finisher,
-        /// FinisherTables, C8a), which these Tables do not hold until AiData joins them (AiData.cs: a seam of the lead's).
-        /// </summary>
-        private const string FinisherNotOnTables = "FINISHER is AiData's FinisherTables (C8a), not on Tables until AiData joins them";
+        // A5a-null: finisher.js FINISHER is Tables.Finisher (gen-ai.mjs's FinisherTables; a punch's `finisher` is FINISHER.profile itself, finisher.js:759,
+        // read into the census PunchFinisher by the generator's `kinds`), so its listed rows bind by reference and a save lists the object again.
 
         /// <summary>
         /// A4: moves.js's exported tables the Tables hold (Moves.cs, gen-moves' classes), in the module's order: MOVES (Moves.All), DEFENCES,

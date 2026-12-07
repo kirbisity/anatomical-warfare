@@ -72,7 +72,12 @@ function kindOf(v, path) {
  *   widen: { 'Class.key': [values] }: values code puts at a key the tables also hold (a set's `blurb` of '' where its table's is an
  *     object): typed with the tables' values, never in the data;
  *   dispatch: true: the module class gets `RecordWith(record, changes)`, JsWith by a record's runtime class over every class here (no
- *     reflection: the sim's code paths run under IL2CPP's stripping). }
+ *     reflection: the sim's code paths run under IL2CPP's stripping);
+ *   (A5a-null, engine-review RULING-6, as gen-config's and gen-moves' KINDS:)
+ *   kinds: { slot: { cls, file, why } }: a table object the state holds by reference at a place whose census class is `cls` (gen-shape's,
+ *     declared in Core/`file`): the slot's objects are read into that class (a reader in <moduleClass>Kinds, keeping the tables' sharing),
+ *     with no class of their own here, so the Tables hold the very object the place declares. Each key must be a number field of the
+ *     census class, and a number it holds always (`double`) must be in every object, else this throws. }
  */
 export async function generateModule(spec) {
   const live = await import(pathToFileURL(join(root, spec.module)).href);
@@ -265,6 +270,33 @@ export async function generateModule(spec) {
       checkSlotFits(`${name}.${key}`, parseType(field.type, field.any, ext.enums), `${name}.${key}`, ext.generator);
     }
   }
+  // ---- census kinds (`kinds`): the slot's class is the census class; its keys checked against it (numbers only, as gen-config's KINDS)
+  const LOGGED = new Set([...readFileSync(join(coreDir, 'Engine', 'JsKeyLog.cs'), 'utf8').matchAll(/public sealed partial class (\w+) : IJsKeyLogged\b/g)].map((m) => m[1]));
+  const kindOfSlot = new Map(); // slot id -> { cls, ns, cases: [{ key, field }], required: [key], logged, why }
+  const kindClasses = new Set(); // the class names classOf gives those slots (never declared here)
+  for (const [slotId, kind] of Object.entries(spec.kinds ?? {})) {
+    const slot = slots.get(slotId);
+    if (!slot || [...slot.kinds.keys()].some((k) => k !== 'object')) throw new Error(`kinds: ${slotId} holds no objects, or not only objects, in ${spec.module}`);
+    const owner = readOwnedClasses(coreDir, [kind.file]).get(kind.cls);
+    if (!owner) throw new Error(`kinds: no class ${kind.cls} in ${kind.file}`);
+    const name = classOf(slotId);
+    const cls = classes.get(name);
+    const cases = [];
+    for (const [key] of cls.keys) {
+      const field = owner.keys.get(key);
+      if (!field) throw new Error(`kinds: ${slotId}.${key}: the census ${kind.cls} has no such key (RULING-6: the kind's one class holds every key of the kind)`);
+      const held = slots.get(`${name}.${key}`);
+      if ([...held.kinds.keys()].some((k) => k !== 'number')) throw new Error(`kinds: ${slotId}.${key}: not a number; the generator reads only numbers into a census class`);
+      if (field.type !== 'double' && field.type !== 'double?') throw new Error(`kinds: ${slotId}.${key}: a number, where the census ${kind.cls}.${field.field} is ${field.type}`);
+      cases.push({ key, field: field.field });
+    }
+    const required = [...owner.keys].filter(([, f]) => f.type === 'double').map(([key]) => key);
+    for (const key of required) if ((cls.keys.get(key) ?? 0) !== cls.instances) throw new Error(`kinds: ${slotId}: an object lacks ${key}, which the census ${kind.cls} holds as a double (never absent in a table object)`);
+    kindOfSlot.set(slotId, { cls: kind.cls, ns: owner.ns, cases, required, logged: LOGGED.has(kind.cls), why: kind.why });
+    kindClasses.add(name);
+  }
+  for (const [slotId, slot] of slots) if (kindClasses.has(classOf(slotId)) && !kindOfSlot.has(slotId) && slot.kinds.has('object')) throw new Error(`kinds: ${slotId} is a ${classOf(slotId)} too: list it in kinds`);
+
   if (subsetFailures.length) throw new Error(`${spec.generator}: external classes: ${subsetFailures.length} keys or values the owners' classes do not hold:\n  ${subsetFailures.join('\n  ')}`);
 
   // ---- types: THE RULES are jskinds.mjs's (one module with gen-shape.mjs and gen-moves.mjs, slice E1), owner 'table'. Here: a number
@@ -307,6 +339,12 @@ export async function generateModule(spec) {
       return { cs: dictType(value.cs, { owner: 'table' }), read: (n, l, d) => `TableMap<${value.cs}>.Read(${n}, ${l}, ${reader(value.read, d)})` };
     }
     const cls = classOf(slotId);
+    // A census kind (`kinds`): the census class, read by this module's reader for it.
+    const census = kindOfSlot.get(slotId);
+    if (census) {
+      const plain = spec.namespace === census.ns || spec.namespace.startsWith(`${census.ns}.`);
+      return { cs: plain ? census.cls : `global::${census.ns}.${census.cls}`, read: (n, l) => `global::${spec.namespace}.${spec.moduleClass}Kinds.Read${census.cls}(${n}, ${l})` };
+    }
     // A class another generator owns (`external`): its own reader; named plainly where its namespace encloses this one's.
     const ext = externalOf.get(cls);
     if (ext) {
@@ -342,7 +380,7 @@ export async function generateModule(spec) {
   const emit = (line = '') => out.push(line);
   const typeDescriptions = [];
   for (const cls of classes.values()) {
-    if (externalOf.has(cls.name)) continue;
+    if (externalOf.has(cls.name) || kindClasses.has(cls.name)) continue;
     const fields = [];
     const memberNames = new Set([cls.name]);
     for (const [key, count] of cls.keys) {
@@ -589,6 +627,44 @@ export async function generateModule(spec) {
   emit('        /// <summary>The module\'s tables that Sim/Data does not hold, and the links (TableLinks), in the data files\' encoding.</summary>');
   emit(`        private const string Json = @"${JSON.stringify(embedded).replace(/"/g, '""')}";`);
   emit('    }');
+  if (kindOfSlot.size) {
+    // The census kinds' readers (`kinds`): one per census class, the object's own keys in its order, shared where the tables share it.
+    const readers = new Map();
+    for (const [slotId, kind] of kindOfSlot) {
+      if (!readers.has(kind.cls)) readers.set(kind.cls, { ...kind, paths: [] });
+      readers.get(kind.cls).paths.push(slotId);
+    }
+    emit();
+    emit('    /// <summary>The objects of the tables that are census classes (engine-review RULING-6): read into the class the state declares.</summary>');
+    emit(`    internal static class ${spec.moduleClass}Kinds`);
+    emit('    {');
+    let first = true;
+    for (const [cls, kind] of readers) {
+      if (!first) emit();
+      first = false;
+      const name = kind.ns === spec.namespace || spec.namespace.startsWith(`${kind.ns}.`) ? cls : `global::${kind.ns}.${cls}`;
+      emit(`        /// <summary>${kind.paths.map((p) => p.replace(`${spec.moduleClass}.`, '')).join(', ')} as the census ${cls} (${kind.why}): an unknown key throws${kind.required.length ? `, as does an object lacking ${kind.required.join(', ')}` : ''}.</summary>`);
+      emit(`        public static ${name} Read${cls}(DataNode n, TableLinks links)`);
+      emit('        {');
+      emit(`            if (links.TryShared(n, out ${name} shared)) return shared;`);
+      emit(`            var r = new ${name}();`);
+      if (kind.logged) emit("            r.JsKeysFrom(); // (its own keys, in the data's order: its key log, JsKeyLog.cs)");
+      emit('            foreach (var m in n.Members) // js-for-of');
+      emit('            {');
+      emit('                DataNode v = m.Value;');
+      emit('                switch (m.Key)');
+      emit('                {');
+      for (const c of kind.cases) emit(`                    case "${c.key}": r.${c.field} = v.Number(); break;`);
+      emit(`                    default: throw new FormatException(v.Path + ": unknown key " + m.Key + " (rerun unity/Tools~/${spec.generator})");`);
+      emit('                }');
+      if (kind.logged) emit('                r.JsSet(m.Key);');
+      emit('            }');
+      if (kind.required.length) emit(`            if (${kind.required.map((key) => `!n.Has("${key}")`).join(' || ')}) throw new FormatException(n.Path + ": a ${cls} of the tables holds ${kind.required.join(', ')} (numbers the census holds always)");`);
+      emit('            return links.Made(n, r);');
+      emit('        }');
+    }
+    emit('    }');
+  }
   emit('}');
   writeGenerated(spec.generator, spec.out, `${out.join('\n')}\n`, `${order.length} tables, ${typeDescriptions.length} classes${externalOf.size ? ` (and ${[...externalOf.keys()].filter((name) => classes.has(name)).length} of another generator's)` : ''}, ${shared.length} shared, ${undefinedKeys.length} undefined`);
 }

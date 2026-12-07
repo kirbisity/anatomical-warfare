@@ -373,7 +373,7 @@ namespace Hacs.Sim.AI
                 {
                     if (IntentFns.ThrowPunch(world, fighter, state.Entry.Move, state.Entry.Key == "head" ? "head" : "body", at: place, man: target))
                     {
-                        fighter.Punch.Finisher = state.Standing ? FinisherPending.PunchFinisherOf(ExecutionProfileOf(d, fighter, state)) : ProfileOf(d, state.Entry.Gap == false);
+                        fighter.Punch.Finisher = state.Standing ? FinisherPending.PunchFinisherOf(ExecutionProfileOf(d, fighter, state)) : ProfileOf(world.Tables, state.Entry.Gap == false);
                         state.ThrustAt = world.Time;
                         state.Punch = fighter.Punch;
                         // An execution's blow begun: the slow motion comes now, as the point goes in (drama.js DRAMA.executionThrust).
@@ -424,13 +424,15 @@ namespace Hacs.Sim.AI
         }
 
         /// <summary>
-        /// The ground finisher's `punch.finisher`: FINISHER.profile (the table's own object in the source: here a new one of its values each time), or
-        /// `{ ...FINISHER.profile, gap: 0 }` for a place no gap is sought at.
+        /// The ground finisher's `punch.finisher` (finisher.js:759): FINISHER.profile itself, the Tables' object (A5a-null: a snapshot lists it at
+        /// `finisher.js:FINISHER.profile`; AiData's FinisherTables is another load of the same values until AiData joins the Tables), or
+        /// `{ ...FINISHER.profile, gap: 0 }` for a place no gap is sought at (a new object, the profile's keys in its order).
         /// </summary>
-        private static PunchFinisher ProfileOf(AiData d, bool noGap)
+        private static PunchFinisher ProfileOf(Tables t, bool noGap)
         {
-            FinisherProfile profile = d.Finisher.Finisher.Profile;
-            return new PunchFinisher { Body = profile.Body, Lean = profile.Lean, Depth = profile.Depth, Blunt = profile.Blunt, Gap = noGap ? 0 : profile.Gap, Drive = profile.Drive };
+            PunchFinisher profile = t.Finisher.Finisher.Profile;
+            if (!noGap) return profile;
+            return new PunchFinisher { Body = profile.Body, Lean = profile.Lean, Depth = profile.Depth, Blunt = profile.Blunt, Gap = 0, Drive = profile.Drive };
         }
 
         // ---- finisher.js:797 stepTowards, :813 turned ---------------------------------------------------------------------------------------

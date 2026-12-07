@@ -14,6 +14,12 @@ namespace Hacs.Sim.Engine
         /// <summary>formation.js's tables (DRILL, WINGS: createWorld's formUp and wings), as AiData holds them.</summary>
         public readonly FormationTables Formation;
 
+        /// <summary>
+        /// finisher.js's tables (FINISHER), as AiData holds them: the Tables' own, because a punch holds FINISHER.profile itself (finisher.js:759),
+        /// which a snapshot lists at `finisher.js:FINISHER.profile` (SnapshotTables' module finisher.js) and the finisher's blow puts there.
+        /// </summary>
+        public readonly FinisherTables Finisher;
+
         /// <summary>life.js LIFE (what lifePhases reads).</summary>
         public readonly LifeTable Life = new LifeTable();
 
