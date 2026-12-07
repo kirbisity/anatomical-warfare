@@ -67,6 +67,8 @@ namespace Hacs.Sim.Tests
                 case null: Assert.That(r.IsNull || (r.IsObject && r.Has("u")), Is.True, where + ": null or undefined, the JS " + r.ToString()); break;
                 case double d: Number(d, r, where); break;
                 case bool b: Assert.That(b, Is.EqualTo(r.Bool()), where); break;
+                case string text: Assert.That(r.IsNull ? null : r.Text(), Is.EqualTo(text), where); break;
+                case Fighter man: Assert.That(r.IsObject && r.Has("f") && r["f"].Number() == man.Id, Is.True, where + ": the man " + man.Id + ", the JS " + r.ToString()); break;
                 case double[] list:
                     Assert.That(list.Length, Is.EqualTo(r.Count), where + ": its length");
                     for (int i = 0; i < list.Length; i++) Number(list[i], r[i], where + "[" + i + "]");
@@ -100,6 +102,48 @@ namespace Hacs.Sim.Tests
         }
 
         private static Fighter Man(World world, DataNode a) => a.IsNull ? null : world.Fighters[(int)a["f"].Number()];
+
+        private static double[] Doubles(DataNode a)
+        {
+            var list = new double[a.Count];
+            for (int i = 0; i < a.Count; i++) list[i] = SimFiles.Double(a[i]);
+            return list;
+        }
+
+        private static OrderedSet<double> Ids(DataNode a)
+        {
+            var ids = new OrderedSet<double>();
+            for (int i = 0; i < a.Count; i++) ids.Add(a[i].Number());
+            return ids;
+        }
+
+        /// <summary>
+        /// A writer of ai-think.mjs's `calls`, on the world as the calls before it left it. teamSpacing and wayRound are writers: their
+        /// crowdgrid.js crowdNear leaves its list in the live grid's `found`, which the probe record holds.
+        /// </summary>
+        private static object Write(World world, string fn, DataNode a)
+        {
+            switch (fn)
+            {
+                case "teamSpacing": return Spread(AiFns.TeamSpacingOf(D, world, Man(world, a[0]), Man(world, a[1]), a[2].IsNull ? (double?)null : SimFiles.Double(a[2])));
+                case "wayRound": return AiFns.WayRound(world, Man(world, a[0]), Man(world, a[1]), Doubles(a[2]));
+                case "sideDoctrine": return DoctrineFns.SideDoctrine(D, world, a[0].Text());
+                case "keepCommanders": BattleGeneralFns.KeepCommanders(world); return null;
+                case "keepGenerals": AiFns.KeepGenerals(D, world, Ids(a[0]["players"])); return null;
+                case "keepLeaders": AiFns.KeepLeaders(D, world); return null;
+                case "keepSides":
+                    // (`{ sides: 'fresh' }`: world.sides emptied first, `world.sides = {}`, so the sides are made afresh.)
+                    if (a.Count > 0 && a[0].Has("sides")) world.Sides = new OrderedMap<string, Side>(jsObjectKeys: true);
+                    AiFns.KeepSides(D, world);
+                    return null;
+                case "springAmbush": AiFns.SpringAmbush(D, world); return null;
+                default: throw new InvalidOperationException("ai-think: no writer " + fn);
+            }
+        }
+
+        /// <summary>teamSpacing's result as the JS object, its keys in the source's order.</summary>
+        private static object Spread(TeamSpacing s) =>
+            new[] { Pair("strafe", s.Strafe), Pair("blocked", s.Blocked), Pair("kickRoom", s.KickRoom), Pair("leanOn", s.LeanOn) };
 
         /// <summary>
         /// perceptionOf with the man `perceiver` played (world.perceiver set for the call, then put back as it was), or as the world is.
@@ -148,6 +192,23 @@ namespace Hacs.Sim.Tests
                 case "battleField": return AiFns.BattleField(D, world, Man(world, a[0]));
                 case "outOfLine": return AiFns.OutOfLine(Man(world, a[0]));
                 case "inSight": return AiFns.InSight(world.Tables, Man(world, a[0]), Man(world, a[1]));
+                case "heldByMyBrush": return AiFns.HeldByMyBrush(D, world, Man(world, a[0]));
+                case "uphillStrafe": return AiFns.UphillStrafe(D, Man(world, a[0]), Man(world, a[1]));
+                case "lineBlocked": return AiFns.LineBlocked(D, world, Man(world, a[0]), Man(world, a[1]), SimFiles.Double(a[2]));
+                case "waitingTurn": return AiFns.WaitingTurn(D, world, Man(world, a[0]), Man(world, a[1]));
+                case "strengthOf": return AiFns.StrengthOf(D, world.Tables, Man(world, a[0]));
+                case "stillFighting": return AiFns.StillFighting(Man(world, a[0]));
+                case "strengthNow": return AiFns.StrengthNow(D, world.Tables, Man(world, a[0]));
+                case "fallenFromCommand": return AiFns.FallenFromCommand(Man(world, a[0]));
+                case "isCommander": return BattleGeneralFns.IsCommander(world, Man(world, a[0]));
+                case "doctrineOfInputs":
+                {
+                    Fighter man = world.Fighters[(int)a[0]["inputs"].Number()];
+                    return DoctrineFns.DoctrineOfInputs(man.Body?.Inputs ?? DoctrineFns.FighterInputsOf(man));
+                }
+                case "successorOf": return AiFns.SuccessorOf(D, world, a[0].Text(), Doubles(a[1]), a[2].IsNull ? null : Ids(a[2]["passed"]));
+                case "generalOf": return AiFns.GeneralOf(world, a[0].Text());
+                case "swingFouled": return AiFns.SwingFouled(world, Man(world, a[0]), world.Tables.Moves.All[a[1]["move"].Text()], Man(world, a[2]));
                 default: throw new InvalidOperationException("ai-think: no call " + fn);
             }
         }
@@ -190,8 +251,8 @@ namespace Hacs.Sim.Tests
             {
                 error = thrown;
             }
-            Assert.That(error, Is.Not.Null, "the think ran whole: it waits on keepGenerals");
-            Assert.That(error.Message, Does.StartWith("not ported: ai.js:989 keepGenerals"));
+            Assert.That(error, Is.Not.Null, "the think ran whole: it waits on keepShock");
+            Assert.That(error.Message, Does.StartWith("not ported: ai.js:993 keepShock"));
             Assert.That(liveInside, Is.SameAs(grids.Think), "inside the think, the live crowd grid is the 'think' grid");
             Assert.That(gridWorldInside, Is.SameAs(world), "inside the think, the 'think' grid is filled for this world");
             Assert.That(fieldSeenInside, Is.SameAs(world), "inside the think, fieldSeen is this world");
@@ -294,11 +355,59 @@ namespace Hacs.Sim.Tests
             Assert.That(counts, Is.EqualTo(ReadsPerFunction), "reads per function, in the golden's order");
         }
 
-        private const int ReadsExpected = 996;
-        private const int DoublesExpected = 649;
+        /// <summary>
+        /// The writers on the seven sites, after the reads (ai-think.mjs `calls`): C8b part 3's teamSpacing and wayRound (crowdNear's list left
+        /// in the live grid's `found`), then C8b part 4's: each side's doctrine (the world.sideDoctrines memo), keepCommanders (no Battle Mode:
+        /// nothing), keepGenerals with nobody played and then with the first chosen man played. Each call's result, and the whole probe record
+        /// after it by sha256, are the JS's.
+        /// </summary>
+        [Test]
+        public void WritersOnSevenRealFights()
+        {
+            DataNode sites = Golden["sites"];
+            int calls = 0;
+            var perFunction = new OrderedMap<string, int>();
+            for (int s = 0; s < sites.Count; s++)
+            {
+                DataNode golden = sites[s];
+                Lifetime from = golden.Has("substep") ? Lifetime.Substep : Lifetime.Step;
+                var codec = new SnapshotCodec(T);
+                World world = codec.LoadProbe(SnapshotDoc.Parse(RecordText(golden["record"].Text())));
+                string fight = golden["fight"].Text();
+                DataNode rows = golden["calls"];
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    DataNode row = rows[i];
+                    string fn = row["fn"].Text();
+                    string where = fight + " call " + i + " " + fn;
+                    perFunction[fn] = (perFunction.TryGetValue(fn, out int had) ? had : 0) + 1;
+                    Assert.That(row.Has("threw"), Is.False, where + ": the JS threw " + (row.Has("threw") ? row["threw"].Text() : "") + ", and no exact C# exception is named for it");
+                    Same(Write(world, fn, row["a"]), row["r"], where);
+                    Assert.That(Sha256(codec.SaveProbe(world, from).ToJson()), Is.EqualTo(row["sha"].Text()), where + ": the world after it is not the JS's");
+                    calls++;
+                }
+            }
+            var counts = new List<string>();
+            foreach (var pair in perFunction) counts.Add(pair.Key + " " + pair.Value);   // js-for-of
+            TestContext.WriteLine("ai-think writers: " + calls + " calls: " + string.Join(", ", counts));
+            Assert.That(calls, Is.EqualTo(CallsExpected), "calls");
+            Assert.That(counts, Is.EqualTo(CallsPerFunction), "calls per function, in the golden's order");
+        }
+
+        // (Counted from the golden by scratchpad c8b5/count-golden.mjs: reads, the f64 doubles in their results, and the writers' calls.)
+        private const int CallsExpected = 427;
+        private static readonly string[] CallsPerFunction =
+        {
+            "teamSpacing 156", "wayRound 208", "sideDoctrine 14", "keepCommanders 7", "keepGenerals 14", "keepLeaders 7", "keepSides 14", "springAmbush 7",
+        };
+
+        private const int ReadsExpected = 1755;
+        private const int DoublesExpected = 805;
         private static readonly string[] ReadsPerFunction =
         {
-            "perceptionOf 66", "perceivedBy 564", "pursuedByOthers 156", "brokenArms 52", "battleField 52", "outOfLine 52", "inSight 52", "horseFailing 2",
+            "perceptionOf 66", "perceivedBy 564", "pursuedByOthers 156", "brokenArms 52", "battleField 52", "outOfLine 52", "inSight 52", "heldByMyBrush 52",
+            "uphillStrafe 52", "lineBlocked 104", "waitingTurn 52", "swingFouled 69", "strengthOf 52", "stillFighting 52", "strengthNow 52",
+            "fallenFromCommand 52", "isCommander 52", "doctrineOfInputs 52", "successorOf 104", "generalOf 14", "horseFailing 2",
         };
     }
 }
