@@ -17,12 +17,43 @@ namespace Hacs.Sim.Tests
     /// arguments are the record's own objects (by path), table rows (by key) or values; a loose intent updateIntent is building stands in the
     /// fighter's, his own kept aside with its `bank` (call.swap, as the recorder did). Then the result (EXACT by float64 bits) and the whole
     /// record after the call (sha256: every object it touched, its key order included). A call into another slice's code (NotPortedException:
-    /// a placeholder, a census gap) is inconclusive, counted by function with its first reason; nothing else may fail.
+    /// a placeholder, a census gap) or past this harness's reach (HarnessLimit) goes unchecked only where its own list names it (Stops,
+    /// Limits), each call by itself; while any call goes unchecked the test ends Inconclusive, not Passed.
     /// </summary>
     public class A2GoldenTests
     {
         private static readonly Tables T = HorsesFixture.T;
         private static string Dir => Path.Combine(SimFiles.Root, "Tests", "Probes~", "a2");
+
+        /// <summary>
+        /// The calls allowed to stop at a placeholder (REVIEW-3 G2), by (fight, call, function) as each call's `where` begins, with the
+        /// placeholder each stops at (its NotPortedException's message, whole; the slice that owns it is in the message). A call stopping at a
+        /// placeholder no entry names fails; a listed call stopping at another fails; a listed call that reaches no placeholder now fails until
+        /// its entry is taken out.
+        /// </summary>
+        private static readonly Dictionary<string, string> Stops = new Dictionary<string, string>
+        {
+            ["ride-knight call 6 couchedGap"] = "not ported: physics.js:2856 aimPoint (C7.1, TA7)",
+            ["ride-knight call 7 couchedNear"] = "not ported: physics.js:2856 aimPoint (C7.1, TA7)",
+            ["staff call 0 nearestOpponent"] = "not ported: physics.js:3982 inFight (C7.3b)",
+        };
+
+        /// <summary>
+        /// The calls this harness cannot replay (HarnessLimit: a path it does not resolve, an argument by value it does not build, a function it
+        /// has no replay for), by (fight, call, function), with the limit each meets: kept apart from Stops, so a limit of the recorder or of
+        /// this test is never counted as a placeholder of the port, nor the other way round. The same rules as Stops.
+        /// </summary>
+        private static readonly Dictionary<string, string> Limits = new Dictionary<string, string>
+        {
+            // (The keep by value: the recorder writes restoreAfterFinisher's `keep` as plain data, not a world object; A2d (G5) records it.)
+            ["matrix_katana_knight call 4 restoreAfterFinisher"] = "a2 golden: an argument by value where a world object is wanted",
+        };
+
+        /// <summary>A limit of this harness (not of the port): see Limits.</summary>
+        private sealed class HarnessLimit : Exception
+        {
+            public HarnessLimit(string message) : base(message) { }
+        }
 
         private static string Sha256(string text)
         {
@@ -92,7 +123,7 @@ namespace Hacs.Sim.Tests
                 case "punch.with.spec": return f.Punch.With.Spec;
                 case "body": return f.Body;
                 case "desired": return f.Desired;
-                default: throw new NotPortedException("a2 golden: no path " + path);
+                default: throw new HarnessLimit("a2 golden: no path " + path);
             }
         }
 
@@ -112,7 +143,7 @@ namespace Hacs.Sim.Tests
             if (a.Has("style")) return Arms.StyleOf(T, a["style"].Text());
             if (a.Has("move")) return T.Moves.All[a["move"].Text()];
             if (a.Has("weapon")) return T.Weapons.Weapons[a["weapon"].Text()];
-            throw new NotPortedException("a2 golden: an argument by value where a world object is wanted");
+            throw new HarnessLimit("a2 golden: an argument by value where a world object is wanted");
         }
 
         private static T1 At<T1>(World world, DataNode args, int index) where T1 : class => index < args.Count ? (T1)Arg(world, args[index]) : null;
@@ -251,7 +282,7 @@ namespace Hacs.Sim.Tests
                     return a.Count > 2 && !IsUndefined(a[2])
                         ? RiderReach.InRiderArc(T, At<Fighter>(world, a, 0), (double[])Arg(world, a[1]), Text(world, a, 2))
                         : RiderReach.InRiderArc(T, At<Fighter>(world, a, 0), (double[])Arg(world, a[1]));
-                default: throw new NotPortedException("a2 golden: no replay for " + name);
+                default: throw new HarnessLimit("a2 golden: no replay for " + name);
             }
         }
 
@@ -379,8 +410,10 @@ namespace Hacs.Sim.Tests
             var roundTripped = new HashSet<string>();
             var exact = new Dictionary<string, int>();
             var order = new List<string>();
-            var inconclusive = new Dictionary<string, string>();
-            var notPorted = new List<string>();
+            var seen = new HashSet<string>();
+            var uncheckedCalls = new List<string>();
+            var stopped = new HashSet<string>();
+            var listFailures = new List<string>();
             var failures = new List<string>();
             int calls = 0;
             int conclusive = 0;
@@ -394,7 +427,9 @@ namespace Hacs.Sim.Tests
                 {
                     DataNode row = rows[i];
                     string name = row["name"].Text();
-                    string where = fight + " call " + i + " " + name + " (step " + row["step"].Number() + ", " + row["sig"].Text() + ")";
+                    string key = fight + " call " + i + " " + name;
+                    string where = key + " (step " + row["step"].Number() + ", " + row["sig"].Text() + ")";
+                    seen.Add(key);
                     string before = row["before"].Text();
                     if (!texts.TryGetValue(before, out string text))
                     {
@@ -439,11 +474,12 @@ namespace Hacs.Sim.Tests
                     }
                     catch (NotPortedException e)
                     {
-                        if (!inconclusive.ContainsKey(name))
-                        {
-                            inconclusive[name] = e.Message;
-                            notPorted.Add(name);
-                        }
+                        Stopped(Stops, "Stops", key, where, e.Message, uncheckedCalls, stopped, listFailures);
+                        continue;
+                    }
+                    catch (HarnessLimit e)
+                    {
+                        Stopped(Limits, "Limits", key, where, e.Message, uncheckedCalls, stopped, listFailures);
                         continue;
                     }
                     // (Every call is checked: a mismatch is kept and the next call runs, so one run lists them all; the test fails at the end.)
@@ -472,12 +508,40 @@ namespace Hacs.Sim.Tests
             var report = new StringBuilder();
             report.Append("a2: " + calls + " calls on " + texts.Count + " records, " + conclusive + " exact, " + _doubles + " doubles bit-equal; exact by function:");
             for (int k = 0; k < order.Count; k++) report.Append(" " + order[k] + "=" + exact[order[k]]);
-            report.Append("; inconclusive (first reason):");
-            for (int k = 0; k < notPorted.Count; k++) report.Append(" " + notPorted[k] + " [" + inconclusive[notPorted[k]] + "]");
+            report.Append("; unchecked, each listed (" + uncheckedCalls.Count + "):");
+            for (int k = 0; k < uncheckedCalls.Count; k++) report.Append(" " + uncheckedCalls[k]);
+            // (An entry stays only while its call stops where it says: one whose call ran past it, or names no call, is taken out.)
+            Stale(Stops, "Stops", seen, stopped, listFailures);
+            Stale(Limits, "Limits", seen, stopped, listFailures);
             TestContext.WriteLine(report.ToString());
             for (int k = 0; k < failures.Count; k++) TestContext.WriteLine("a2 MISMATCH " + failures[k]);
+            for (int k = 0; k < listFailures.Count; k++) TestContext.WriteLine("a2 LIST " + listFailures[k]);
             Assert.That(failures, Is.Empty, failures.Count + " calls differ from the JS");
+            Assert.That(listFailures, Is.Empty, listFailures.Count + " calls or entries break the lists of unchecked calls (Stops, Limits)");
             Assert.That(conclusive, Is.GreaterThan(0), "no call was conclusive");
+            if (uncheckedCalls.Count > 0) Assert.Inconclusive(uncheckedCalls.Count + " of " + calls + " calls unchecked, each listed: " + string.Join("; ", uncheckedCalls));
+        }
+
+        /// <summary>A call that stopped (at a placeholder, or at a limit of this harness): unchecked if its list names it there, else a failure.</summary>
+        private static void Stopped(Dictionary<string, string> list, string listName, string key, string where, string message, List<string> uncheckedCalls, HashSet<string> stopped, List<string> listFailures)
+        {
+            if (!list.TryGetValue(key, out string listed)) listFailures.Add(where + ": stops where no entry of " + listName + " names it: " + message);
+            else if (listed != message) listFailures.Add(where + ": stops at \"" + message + "\", not where its entry in " + listName + " says (\"" + listed + "\")");
+            else
+            {
+                uncheckedCalls.Add(key + " [" + listName + ": " + message + "]");
+                stopped.Add(key);
+            }
+        }
+
+        /// <summary>The entries of a list whose call did not stop where it says: it reaches no stop now, or there is no such call.</summary>
+        private static void Stale(Dictionary<string, string> list, string listName, HashSet<string> seen, HashSet<string> stopped, List<string> listFailures)
+        {
+            foreach (KeyValuePair<string, string> entry in list)
+            {
+                if (!seen.Contains(entry.Key)) listFailures.Add(entry.Key + ": an entry of " + listName + " that names no call of the fixtures");
+                else if (!stopped.Contains(entry.Key)) listFailures.Add(entry.Key + ": listed in " + listName + " as stopping at \"" + entry.Value + "\", but it reaches no stop now: take its entry out");
+            }
         }
     }
 }

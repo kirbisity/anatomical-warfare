@@ -18,13 +18,44 @@ namespace Hacs.Sim.Tests
     /// Probes~/c7-1-arms, written by unity/Tools~/golden/arms.mjs through hash-checked load hooks): each call's state loaded from the probe record
     /// taken as the source's call was entered, the call made on it with the same arguments, and the result (a reader's), the generator's state
     /// and the whole probe record after (sha256 of the save: the touched objects, key order and all) the source's, bit for bit. A call whose path
-    /// reaches another slice's placeholder (A2's hand changes, nearestOpponent) or a census gap is Inconclusive, naming it.
+    /// reaches another slice's placeholder or a census gap is Inconclusive only where Unchecked lists it, at that placeholder.
     /// </summary>
     public class ArmsGoldenTests
     {
         private static readonly Tables T = Tables.Load(name => SimFiles.Read("Data", name));
 
         private static DataNode Golden => Data.Parse(SimFiles.Read("Tests", "Golden", "arms.json"), "arms.json")["tables"];
+
+        /// <summary>
+        /// The calls allowed to end Inconclusive (REVIEW-3 G2, REVIEW-2 F2), by (function, fight, n) as each case is named, with the placeholder
+        /// each stops at (its NotPortedException's message, whole; the slice that owns it is in the message). A call stopping at a placeholder no
+        /// entry names fails; a listed call stopping at another fails; a listed call that reaches no placeholder now fails until its entry is
+        /// taken out. A listed call ends Inconclusive, never Passed.
+        /// </summary>
+        private static readonly Dictionary<string, string> Unchecked = new Dictionary<string, string>
+        {
+            ["dropWeapon duel #0"] = "not ported: physics.js:669 releaseWeapon (A2)",
+            ["opponentFor duel #4455"] = "not ported: physics.js:2835 nearestOpponent (A2)",
+            ["dropWeapon ride-knight #0"] = "not ported: physics.js:669 releaseWeapon (A2)",
+            ["strainGrip ride-knight #0"] = "not ported: physics.js:669 releaseWeapon (A2)",
+            ["afoot ride-knight #0"] = "not ported: physics.js:669 releaseWeapon (A2)",
+            ["opponentFor ride-knight #911"] = "not ported: physics.js:2835 nearestOpponent (A2)",
+            ["dropWeapon ride-knight #1"] = "not ported: physics.js:669 releaseWeapon (A2)",
+            ["dropOffWeapon mirror-ronin #0"] = "not ported: physics.js:669 releaseWeapon (A2)",
+            ["fitToHands mirror-ronin #0"] = "not ported: physics.js:669 releaseWeapon (A2)",
+            ["dropWeapon ride-tepoztopilli #0"] = "not ported: physics.js:669 releaseWeapon (A2)",
+            ["breakWeapon ride-tepoztopilli #0"] = "not ported: physics.js:669 releaseWeapon (A2)",
+            ["updatePickup ride-tepoztopilli #1417"] = "not ported: physics.js:792 styleForWeapon (A2)",
+            ["dropWeapon mirror-steppeShield #0"] = "not ported: physics.js:669 releaseWeapon (A2)",
+            ["dropShield mirror-hoplomachus #0"] = "not ported: physics.js:736 quatFromBasis (A2)",
+            ["dropShield preset-macuahuitl #0"] = "not ported: physics.js:736 quatFromBasis (A2)",
+            ["breakWeapon mirror-retiarius #0"] = "not ported: physics.js:669 releaseWeapon (A2)",
+            ["dropWeapon riders-knight-saladin #1"] = "not ported: physics.js:669 releaseWeapon (A2)",
+            ["shakenLoose riders-knight-saladin #0"] = "not ported: physics.js:669 releaseWeapon (A2)",
+        };
+
+        /// <summary>A call's name in Unchecked and in its case's: "fn fight #n".</summary>
+        private static string Key(DataNode call) => call["fn"].Text() + " " + call["fight"].Text() + " #" + call["n"].Int();
 
         private static readonly Regex F64 = new Regex("^\\S+ [0-9a-f]{16}$");
 
@@ -52,7 +83,15 @@ namespace Hacs.Sim.Tests
         {
             IReadOnlyList<DataNode> calls = Golden["calls"].Items;
             for (int i = 0; i < calls.Count; i++)
-                yield return new TestCaseData(i).SetName("ArmsGolden " + calls[i]["fn"].Text() + " " + calls[i]["fight"].Text() + " #" + calls[i]["n"].Int());
+                yield return new TestCaseData(i).SetName("ArmsGolden " + Key(calls[i]));
+        }
+
+        [Test]
+        public void EachUncheckedEntryNamesACallOfTheGolden()
+        {
+            var keys = new HashSet<string>();
+            foreach (DataNode call in Golden["calls"].Items) keys.Add(Key(call));
+            foreach (string key in Unchecked.Keys) Assert.That(keys.Contains(key), Is.True, "Unchecked names no call of arms.json: " + key);
         }
 
         [Test]
@@ -79,6 +118,8 @@ namespace Hacs.Sim.Tests
             World world = codec.LoadProbe(SnapshotDoc.Parse(text));
             Assert.That(world.Rng.State, Is.EqualTo((uint)call["rng"][0].Number()), "the generator as the call was entered");
             IReadOnlyList<DataNode> a = call["args"].Items;
+            string key = Key(call);
+            Unchecked.TryGetValue(key, out string listed);
             object result;
             Made.Clear();
             try
@@ -87,9 +128,12 @@ namespace Hacs.Sim.Tests
             }
             catch (NotPortedException e)
             {
-                Assert.Inconclusive("blocked by a placeholder: " + e.Message);
+                Assert.That(listed, Is.Not.Null, key + ": stops at a placeholder no entry of Unchecked names: " + e.Message);
+                Assert.That(e.Message, Is.EqualTo(listed), key + ": stops at another placeholder than its entry in Unchecked names");
+                Assert.Inconclusive("listed in Unchecked: blocked by a placeholder: " + e.Message);
                 return;
             }
+            Assert.That(listed, Is.Null, key + ": listed in Unchecked as stopping at \"" + listed + "\", but it reaches no placeholder now: take its entry out");
             var differences = new List<string>();
             if (!IsUndefined(call["result"])) Match(call["result"], Encode(world, result), "result", differences);
             Assert.That(differences, Is.Empty, fn + ": the result is not the source's");
