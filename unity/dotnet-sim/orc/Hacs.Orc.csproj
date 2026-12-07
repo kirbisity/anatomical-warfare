@@ -22,6 +22,7 @@
   <ItemGroup>
     <Compile Include="Program.cs" />
     <Compile Include="..\..\Assets\Hacs\Sim\Tests\Orc\OrcRunner.cs" Link="Orc\OrcRunner.cs" />
+    <Compile Include="..\..\Assets\Hacs\Sim\Tests\Orc\ThinkParity.cs" Link="Orc\ThinkParity.cs" />
     <Compile Include="..\..\Assets\Hacs\Sim\Tests\SimFiles.cs" Link="SimFiles.cs" />
     <ProjectReference Include="..\core\Hacs.Sim.csproj" />
   </ItemGroup>

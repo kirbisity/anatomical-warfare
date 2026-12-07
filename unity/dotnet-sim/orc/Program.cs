@@ -2,6 +2,8 @@
 // the report written as TABLE.md and results.json.
 //
 //   dotnet run -c Release --project unity/dotnet-sim/orc -- --corpus <dir> [--table <md>] [--json <file>] [--strict] [--no-walk] [--fight <name>]
+//   dotnet run -c Release --project unity/dotnet-sim/orc -- --think --corpus <dir> [--table <md>] [--fight <name>]   the think between ORC's
+//   records (Sim/Tests/Orc/ThinkParity.cs; the records chosen by unity/Tools~/golden/ai-thinkparity.mjs)
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -28,6 +30,8 @@ namespace Hacs.Sim.Tests.Orc
             }
             corpus = Path.GetFullPath(corpus);
             string only = Argument(args, "--fight");
+            // (C8b part 3's hook: the think between ORC's think.json and 000-before-begin.json records, Sim/Tests/Orc/ThinkParity.cs)
+            if (Array.IndexOf(args, "--think") >= 0) return ThinkParityRunner.Main(args, Tables.Load(name => SimFiles.Read("Data", name)), corpus, only, Argument(args, "--table"));
             var options = new OrcOptions { Strict = Array.IndexOf(args, "--strict") >= 0, Walk = Array.IndexOf(args, "--no-walk") < 0 };
             Tables tables = Tables.Load(name => SimFiles.Read("Data", name));
             var runner = new OrcRunner(tables, options);

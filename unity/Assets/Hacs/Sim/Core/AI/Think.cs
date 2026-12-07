@@ -1,6 +1,6 @@
 // The think's wiring (src/ai.js:896 thinkAll, :963 thinkEach, :988 thinkEachMan; slice C8b part 1): the source's order of calls, as far as
 // the ported functions reach. Each step that needs a function or a type not yet merged throws NotPortedException naming the source line
-// and the slice it waits for (no stand-ins): today thinkEachMan stops at keepGenerals (physics.js inFight, TA7). seeingField runs the think
+// and the slice it waits for (no stand-ins): today thinkEachMan runs keepGenerals (C8b part 4) and stops at keepLeaders. seeingField runs the think
 // inside the crowd grid since C8b part 2 (World is an ICrowdWorld since TA6). The ported steps between are called as the source calls them.
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -69,7 +69,9 @@ namespace Hacs.Sim.AI
         /// <summary>ai.js:988 thinkEachMan: the sides' business first, in the source's order, then each man's think on his slot.</summary>
         public static void ThinkEachMan(AiData d, World world, double dt, OrderedSet<double> playerIds)
         {
-            throw Waits("ai.js:989 keepGenerals (physics.js inFight, hostile: C7.1; census world.commanders, battleMode, guardOf), then keepLeaders :990 (C7.1),"
+            // (C8b part 4: keepGenerals, world.battleMode and world.commanders read as absent, D19.)
+            AiFns.KeepGenerals(d, world, playerIds);
+            throw Waits("ai.js:990 keepLeaders (physics.js dropWeapon: TA7; shedStandard: A2; census standard.lostAt),"
                 + " keepSides :991 (C7.1), springAmbush :992 (C7.1), keepShock :993 (C7.1), keepBraces :994 (physics/setpoint.js: C7.3b),"
                 + " moveFormations :995 (formation.js: C8b part 2), moveWings :996 (C8b part 2), keepOrders :997 (command.js: census world.commands),"
                 + " keepDoctrine :998 (armycost.js kitLevel: C9a), fightTier :999 (C7.1), perceptionOf :1000 (pose.js yawRotate), countHeads :1001 (C7.1),"

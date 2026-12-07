@@ -1,6 +1,8 @@
 // src/doctrine.js's world-bound functions that today's engine types carry (slice C8b part 1), line for line, in the source's order. Tables:
 // d.Doctrine (DOCTRINE). A pod's spec reaches inHedge and packedAbout destructured (`{ hedge, hedgeWithin }`, `{ packed, packWithin }`): the
 // numbers are the arguments here. laneClear reads DOCTRINE.pods.alpha by its name (one army's rank vocabulary: c8a/CENSUS.md).
+using System.Collections.Generic;
+using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
@@ -109,6 +111,47 @@ namespace Hacs.Sim.AI
                 if (man != except && man.Mount == null && man.Corner != fighter.Corner && man.Corner != "grey" && DocUp(man) && DocApart(at, DocAt(man)) < within) return true;
             }
             return false;
+        }
+
+        // ---- doctrine.js:144 doctrineOfInputs, :149 sideDoctrine (C8b part 4: keepGenerals' inputs) ----------------------------------------
+
+        /// <summary>`fighter.inputs` (doctrine.js:158's fallback where his body has none): a key the census never saw, read as absent (D19, AiStandInTests).</summary>
+        public static BodyInputs FighterInputsOf(Fighter fighter) => null;
+
+        /// <summary>`inputs.doctrine` (an army's): a key BodyInputs does not declare (census), read as absent (D19, AiStandInTests).</summary>
+        internal static string InputsDoctrineOf(BodyInputs inputs) => null;
+
+        /// <summary>`inputs.pod` (a man of a pod): a key BodyInputs does not declare (census), read as absent, so falsy (D19, AiStandInTests).</summary>
+        internal static bool InputsPodOf(BodyInputs inputs) => false;
+
+        /// <summary>doctrine.js:144 doctrineOfInputs: the doctrine a man is of: his army's (inputs `doctrine`), else 'pods' for a man of a pod, else null.</summary>
+        public static string DoctrineOfInputs(BodyInputs inputs) => (inputs == null ? null : InputsDoctrineOf(inputs)) ?? (inputs != null && InputsPodOf(inputs) ? "pods" : null);
+
+        /// <summary>
+        /// doctrine.js:149 sideDoctrine: the doctrine a side fights by (DOCTRINE `share` of its men of it), or null; read once a world
+        /// (world.sideDoctrines keeps it, null too).
+        /// </summary>
+        public static string SideDoctrine(AiData d, World world, string corner)
+        {
+            if (world == null) return null;
+            if (world.SideDoctrines == null) world.SideDoctrines = new OrderedMap<string, string>();
+            if (world.SideDoctrines.TryGetValue(corner, out string kept)) return kept;
+            var counts = new OrderedMap<string, double>();
+            double men = 0;
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                Fighter fighter = world.Fighters[i];
+                if (fighter.Corner != corner) continue;
+                men += 1;
+                string doctrine = DoctrineOfInputs(fighter.Body?.Inputs ?? FighterInputsOf(fighter));
+                if (!string.IsNullOrEmpty(doctrine)) counts[doctrine] = (counts.TryGetValue(doctrine, out double had) ? had : 0) + 1;
+            }
+            string found = null;
+            var names = new List<string>();
+            counts.KeysInto(names);
+            for (int i = 0; i < names.Count; i++) if (men != 0 && counts[names[i]] / men >= d.Doctrine.Doctrine.Share) found = names[i];
+            world.SideDoctrines[corner] = found;
+            return found;
         }
     }
 }
