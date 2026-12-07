@@ -1,5 +1,5 @@
-// Golden data for the tables the C# core once held hand-typed and GT2 generates (gen-downup.mjs, gen-fieldtables.mjs, gen-bodyconsts.mjs,
-// gen-intenttables.mjs, gen-physicsconsts.mjs): node unity/Tools~/golden/handtyped.mjs -> unity/Assets/Hacs/Sim/Tests/Golden/handtyped.json
+// Golden data for the tables the C# core once held hand-typed and GT2 and GT3 generate (gen-downup.mjs, gen-fieldtables.mjs, gen-bodyconsts.mjs,
+// gen-intenttables.mjs, gen-physicsconsts.mjs, gen-handlingtables.mjs): node unity/Tools~/golden/handtyped.mjs -> unity/Assets/Hacs/Sim/Tests/Golden/handtyped.json
 // Each table walked leaf by leaf in Object.keys order: [path, value], a number f64, a string or boolean itself (an array's element is a leaf
 // `path[i]`). A module's private constant is compiled alone from the module's own text (srctables.mjs moduleConst). `absent`: what the source
 // reads for a key or an index its table lacks, each by the source's own expression: {"u":0} undefined, {"throws":"TypeError"} a throw.
@@ -118,6 +118,14 @@ for (const [module, name] of singles) table(name, moduleConst(module, name).valu
 table('HILT', (await load('src/physics/hilt.js')).HILT);
 table('HORSE_HEALTH', (await load('src/physics/mounted.js')).HORSE_HEALTH);
 table('POLE_GRIP', (await load('src/physics/polegrip.js')).POLE_GRIP);
+
+// ---- handling.js, stancefit.js, crowdgrid.js (gen-handlingtables.mjs) ---------------------------------------------------------------------
+table('HANDLING', (await load('src/handling.js')).HANDLING);
+table('STANCE_FIT', (await load('src/stancefit.js')).STANCE_FIT);
+table('CROWD_GRID', (await load('src/crowdgrid.js')).CROWD_GRID);
+
+// ---- body.js ASSISTED (gen-bodyconsts.mjs): a list of particle names by part ----------------------------------------------------------------
+table('ASSISTED', moduleConst('src/body.js', 'ASSISTED').value);
 
 out.absent = absent;
 writeGolden('handtyped', out);

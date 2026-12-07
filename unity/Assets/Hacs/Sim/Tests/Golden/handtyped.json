@@ -2002,6 +2002,186 @@
         "0.01 3f847ae147ae147b"
       ]
     ],
+    "HANDLING": [
+      [
+        "HANDLING.referenceArmN",
+        "200 4069000000000000"
+      ],
+      [
+        "HANDLING.holdLever",
+        "0.35 3fd6666666666666"
+      ],
+      [
+        "HANDLING.holdShare",
+        "0.85 3feb333333333333"
+      ],
+      [
+        "HANDLING.secondHand",
+        "0.85 3feb333333333333"
+      ],
+      [
+        "HANDLING.inertiaWeight",
+        "50 4049000000000000"
+      ],
+      [
+        "HANDLING.minSpeed",
+        "0.25 3fd0000000000000"
+      ],
+      [
+        "HANDLING.maxSpeed",
+        "1.35 3ff599999999999a"
+      ],
+      [
+        "HANDLING.drawPerArmN",
+        "2.9 4007333333333333"
+      ],
+      [
+        "HANDLING.minDraw",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "HANDLING.drawEase",
+        "0.8 3fe999999999999a"
+      ],
+      [
+        "HANDLING.drawSlowest",
+        "2.5 4004000000000000"
+      ],
+      [
+        "HANDLING.drawQuickest",
+        "0.7 3fe6666666666666"
+      ],
+      [
+        "HANDLING.referencePullN",
+        "580 4082200000000000"
+      ],
+      [
+        "HANDLING.spanQuickest",
+        "0.7 3fe6666666666666"
+      ]
+    ],
+    "STANCE_FIT": [
+      [
+        "STANCE_FIT.legs.reference",
+        "0.29 3fd28f5c28f5c28f"
+      ],
+      [
+        "STANCE_FIT.legs.full",
+        "0.75 3fe8000000000000"
+      ],
+      [
+        "STANCE_FIT.legs.free",
+        "0.04 3fa47ae147ae147b"
+      ],
+      [
+        "STANCE_FIT.jointPower",
+        "1.5 3ff8000000000000"
+      ],
+      [
+        "STANCE_FIT.arms.full",
+        "4.5 4012000000000000"
+      ],
+      [
+        "STANCE_FIT.guardDrop",
+        "0.1 3fb999999999999a"
+      ],
+      [
+        "STANCE_FIT.spent",
+        "0.65 3fe4cccccccccccd"
+      ],
+      [
+        "STANCE_FIT.kick.lift",
+        "1.66 3ffa8f5c28f5c28f"
+      ],
+      [
+        "STANCE_FIT.kick.trained[0]",
+        "0.15 3fc3333333333333"
+      ],
+      [
+        "STANCE_FIT.kick.trained[1]",
+        "0.85 3feb333333333333"
+      ],
+      [
+        "STANCE_FIT.kick.legsFull",
+        "0.8 3fe999999999999a"
+      ],
+      [
+        "STANCE_FIT.kick.least",
+        "0.15 3fc3333333333333"
+      ]
+    ],
+    "CROWD_GRID": [
+      [
+        "CROWD_GRID.enabled",
+        true
+      ],
+      [
+        "CROWD_GRID.slack",
+        "2 4000000000000000"
+      ],
+      [
+        "CROWD_GRID.cell",
+        "2.5 4004000000000000"
+      ]
+    ],
+    "ASSISTED": [
+      [
+        "ASSISTED.arm[0]",
+        "lHand"
+      ],
+      [
+        "ASSISTED.arm[1]",
+        "rHand"
+      ],
+      [
+        "ASSISTED.arm[2]",
+        "lElbow"
+      ],
+      [
+        "ASSISTED.arm[3]",
+        "rElbow"
+      ],
+      [
+        "ASSISTED.trunk[0]",
+        "lShoulder"
+      ],
+      [
+        "ASSISTED.trunk[1]",
+        "rShoulder"
+      ],
+      [
+        "ASSISTED.trunk[2]",
+        "lHip"
+      ],
+      [
+        "ASSISTED.trunk[3]",
+        "rHip"
+      ],
+      [
+        "ASSISTED.trunk[4]",
+        "neck"
+      ],
+      [
+        "ASSISTED.leg[0]",
+        "lKnee"
+      ],
+      [
+        "ASSISTED.leg[1]",
+        "rKnee"
+      ],
+      [
+        "ASSISTED.leg[2]",
+        "lFoot"
+      ],
+      [
+        "ASSISTED.leg[3]",
+        "rFoot"
+      ],
+      [
+        "ASSISTED.leg[4]",
+        "pelvis"
+      ]
+    ],
     "absent": [
       [
         "AFFLICT.cold.dress",

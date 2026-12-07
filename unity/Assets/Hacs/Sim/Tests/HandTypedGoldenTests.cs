@@ -8,7 +8,7 @@ using NUnit.Framework;
 namespace Hacs.Sim.Tests
 {
     /// <summary>
-    /// The tables GT2 generated where the C# once held them hand-typed (Tools~/gen-downup.mjs and the rest, srctables.mjs), against the JS
+    /// The tables GT2 and GT3 generated where the C# once held them hand-typed (Tools~/gen-downup.mjs and the rest, srctables.mjs), against the JS
     /// (Tools~/golden/handtyped.mjs -> Tests/Golden/handtyped.json), by bits, leaf by leaf: every leaf of each source table is claimed by
     /// exactly one C# member (a field by its name, a lookup by its key), in the source's key order, or named here as held nowhere with why.
     /// A field's name is its path under the class's base, each key capitalised (`cold.shell.fat.k` -> ShellFatK) unless a rename says
@@ -291,6 +291,14 @@ namespace Hacs.Sim.Tests
             Assert.That(actual is double d && double.IsNaN(d), Is.True, where + ": undefined in the source's arithmetic, NaN");
         }
 
+        /// <summary>Whether `action` throws (a lookup past its end).</summary>
+        private static bool Thrown(Action action)
+        {
+            try { action(); }
+            catch (Exception) { return true; }
+            return false;
+        }
+
         private static object Call(Type type, string method, params object[] args)
         {
             MethodInfo m = type.GetMethod(method, Statics);
@@ -406,7 +414,7 @@ namespace Hacs.Sim.Tests
         [Test]
         public void BodyConstantsAreTheSourcesLeafByLeaf()
         {
-            var leaves = new Leaves("SHARE", "DENSITY", "LENGTH", "NECK_RISE", "RIG_STATURE", "LIMB_BIND");
+            var leaves = new Leaves("SHARE", "DENSITY", "LENGTH", "NECK_RISE", "RIG_STATURE", "LIMB_BIND", "ASSISTED");
             List<string> tissues = leaves.Keys("SHARE");
             Assert.That(tissues, Is.EqualTo(new[] { "muscle", "bone", "fat", "other" }), "SHARE's rows: MuscleShare, BoneShare, FatShare, OtherShare");
             for (int t = 0; t < tissues.Count; t++)
@@ -423,6 +431,28 @@ namespace Hacs.Sim.Tests
             leaves.Constant(typeof(Bodies), "NeckRise", "NECK_RISE");
             leaves.Constant(typeof(Bodies), "RigStature", "RIG_STATURE");
             leaves.Lookup("LIMB_BIND", kind => Call(typeof(Joints), "LimbBind", kind), (v, path) => Same(v, leaves.Leaf(path), path), (v, e) => NaN(v, e, "LIMB_BIND (absent)"));
+
+            // ASSISTED: Bodies.AssistedPart(part) (its keys in order, AssistedPartCount of them) and AssistedJoint(part, index) (each part's
+            // names, as P's indices, in its list's order, AssistedJointCount(part) of them); past either end, a throw (the source reads none).
+            List<string> parts = leaves.Keys("ASSISTED");
+            Assert.That(Const(typeof(Bodies), "AssistedPartCount"), Is.EqualTo(parts.Count), "AssistedPartCount: ASSISTED's keys");
+            for (int p = 0; p < parts.Count; p++)
+            {
+                Assert.That(Call(typeof(Bodies), "AssistedPart", p), Is.EqualTo(parts[p]), "AssistedPart(" + p + ")");
+                string list = "ASSISTED." + parts[p];
+                int count = (int)Call(typeof(Bodies), "AssistedJointCount", p);
+                Assert.That(count, Is.EqualTo(leaves.Length(list)), list + ": its length (AssistedJointCount(" + p + "))");
+                for (int j = 0; j < count; j++)
+                {
+                    string name = leaves.Leaf(list + "[" + j + "]").Text();
+                    FieldInfo index = typeof(P).GetField(Pascal(name), Statics);
+                    Assert.That(index != null && index.IsLiteral, Is.True, list + "[" + j + "]: P has no " + name);
+                    Assert.That(Call(typeof(Bodies), "AssistedJoint", p, j), Is.EqualTo((int)index.GetValue(null)), list + "[" + j + "]: " + name + " (AssistedJoint(" + p + ", " + j + "))");
+                }
+                Assert.That(Thrown(() => Call(typeof(Bodies), "AssistedJoint", p, count)), Is.True, "AssistedJoint(" + p + ", " + count + "): past the list's end");
+            }
+            Assert.That(Thrown(() => Call(typeof(Bodies), "AssistedPart", parts.Count)), Is.True, "AssistedPart past the end");
+            Assert.That(Thrown(() => Call(typeof(Bodies), "AssistedJointCount", parts.Count)), Is.True, "AssistedJointCount past the end");
             leaves.Done();
         }
 
@@ -446,6 +476,42 @@ namespace Hacs.Sim.Tests
             Same(life.BounceHzMin, leaves.Peek("LIFE.bounceHz.min"), "LifeTable.BounceHzMin");
             Same(life.BounceHzRange, leaves.Peek("LIFE.bounceHz.range"), "LifeTable.BounceHzRange");
             Same(life.FeintEvery, leaves.Peek("LIFE.feintEvery"), "LifeTable.FeintEvery");
+        }
+
+        // ---- handling.js, stancefit.js, crowdgrid.js (gen-handlingtables.mjs) -----------------------------------------------------------------
+
+        [Test]
+        public void HandlingTablesAreTheSourcesLeafByLeaf()
+        {
+            var leaves = new Leaves("HANDLING", "STANCE_FIT", "CROWD_GRID");
+            var handling = new HandlingTable();
+            Assert.That(leaves.Instance(handling, "HANDLING"), Is.Empty);
+            var fit = new StanceFitTable();
+            Assert.That(leaves.Keys("STANCE_FIT"), Is.EqualTo(new[] { "legs", "jointPower", "arms", "guardDrop", "spent", "kick" }), "STANCE_FIT's keys: Legs, Arms, Kick their classes");
+            Assert.That(leaves.Instance(fit, "STANCE_FIT", new[] { "STANCE_FIT.legs", "STANCE_FIT.arms", "STANCE_FIT.kick" }), Is.Empty);
+            Assert.That(leaves.Instance(fit.Legs, "STANCE_FIT.legs"), Is.Empty);
+            Assert.That(leaves.Instance(fit.Arms, "STANCE_FIT.arms"), Is.Empty);
+            Assert.That(leaves.Instance(fit.Kick, "STANCE_FIT.kick", new[] { "STANCE_FIT.kick.trained" }), Is.Empty);
+            Assert.That(fit.Kick.Trained.Length, Is.EqualTo(leaves.Length("STANCE_FIT.kick.trained")), "StanceFitKick.Trained: kick.trained's length");
+            for (int i = 0; i < fit.Kick.Trained.Length; i++) Same(fit.Kick.Trained[i], leaves.Leaf("STANCE_FIT.kick.trained[" + i + "]"), "STANCE_FIT.kick.trained[" + i + "]");
+            Assert.That(leaves.Instance(new CrowdGridTable(), "CROWD_GRID"), Is.Empty);
+            leaves.Done();
+
+            // A Clone holds every number of its table (each field by its bits) and shares nothing with it.
+            HandlingTable handlingCopy = handling.Clone();
+            foreach (FieldInfo f in NumberFields(typeof(HandlingTable), Instances)) Same(f.GetValue(handlingCopy), leaves.Peek("HANDLING." + char.ToLowerInvariant(f.Name[0]) + f.Name.Substring(1)), "HandlingTable.Clone()." + f.Name); // js-for-of
+            StanceFitTable fitCopy = fit.Clone();
+            Assert.That(fitCopy.Legs, Is.Not.SameAs(fit.Legs));
+            Assert.That(fitCopy.Arms, Is.Not.SameAs(fit.Arms));
+            Assert.That(fitCopy.Kick, Is.Not.SameAs(fit.Kick));
+            Assert.That(fitCopy.Kick.Trained, Is.Not.SameAs(fit.Kick.Trained));
+            var pairs = new (object Copy, object Table, string Prefix)[] { (fitCopy, fit, "STANCE_FIT"), (fitCopy.Legs, fit.Legs, "STANCE_FIT.legs"), (fitCopy.Arms, fit.Arms, "STANCE_FIT.arms"), (fitCopy.Kick, fit.Kick, "STANCE_FIT.kick") };
+            for (int p = 0; p < pairs.Length; p++)
+                foreach (FieldInfo f in NumberFields(pairs[p].Table.GetType(), Instances)) // js-for-of
+                    Same(f.GetValue(pairs[p].Copy), leaves.Peek(pairs[p].Prefix + "." + char.ToLowerInvariant(f.Name[0]) + f.Name.Substring(1)), pairs[p].Prefix + " Clone()." + f.Name);
+            for (int i = 0; i < fitCopy.Kick.Trained.Length; i++) Same(fitCopy.Kick.Trained[i], leaves.Peek("STANCE_FIT.kick.trained[" + i + "]"), "StanceFitTable.Clone().Kick.Trained[" + i + "]");
+            CrowdGridTable gridCopy = new CrowdGridTable().Clone();
+            foreach (FieldInfo f in NumberFields(typeof(CrowdGridTable), Instances)) Same(f.GetValue(gridCopy), leaves.Peek("CROWD_GRID." + char.ToLowerInvariant(f.Name[0]) + f.Name.Substring(1)), "CrowdGridTable.Clone()." + f.Name); // js-for-of
         }
 
         // ---- single module constants (gen-physicsconsts.mjs) -----------------------------------------------------------------------------------

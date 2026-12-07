@@ -1,6 +1,6 @@
 // src/body.js:200-1380 (slice C6b.3): a man's inputs completed (normaliseInputs) and his body built from them (buildBody, with boneStrength,
 // fixedComposition and particleMasses). The module's tables are gen-body's (t.Body: Core/Body/BodyTables.g.cs); its private constants (SHARE,
-// DENSITY, LENGTH, NECK_RISE, RIG_STATURE, ASSISTED) are written out below. Every expression is the source's, in its order of evaluation.
+// DENSITY, LENGTH, NECK_RISE, RIG_STATURE, ASSISTED) are gen-bodyconsts's (Body/BodyConsts.g.cs). Every expression is the source's, in its order of evaluation.
 // The module keeps no memo: physiology.js's `settledBodies` (settleComposition's) is the caller's SettleCache, passed through (null: none).
 // fighterFile (:1377, the menu's shareable file) is not ported: nothing in the simulation calls it.
 //
@@ -15,7 +15,7 @@ namespace Hacs.Sim
 {
     public static partial class Bodies
     {
-        // body.js SHARE (TissueShare, MuscleShare ..), DENSITY, LENGTH, NECK_RISE and RIG_STATURE are generated (Tools~/gen-bodyconsts.mjs, Body/BodyConsts.g.cs).
+        // body.js SHARE (TissueShare, MuscleShare ..), DENSITY, LENGTH, NECK_RISE, RIG_STATURE and ASSISTED are generated (Tools~/gen-bodyconsts.mjs, Body/BodyConsts.g.cs).
 
         /// <summary>A number the source does arithmetic on: undefined (absent) is NaN, null is 0.</summary>
         private static double Num(double? value, TableRecord owner, string key) => value ?? (owner.IsUndefined(key) ? double.NaN : 0);
@@ -286,24 +286,14 @@ namespace Hacs.Sim
             motorForce[P.Pelvis] = Allometric(B, lLeg + rLeg, B.ReferenceMuscleKg.Leg * 2) * force.Leg * 1.5 * muscleQuality;
             motorForce[P.Head] = segments["head"].Tissue.Muscle * force.Neck * (0.5 + neckIndex);
             // body.js:1077 ASSISTED: a powered frame's motors (a kit's `assist`, multiples of the wearer's own force by part) push with his
-            // muscles. By part in the table's order (arm, trunk, leg), each joint in its list's.
-            double share = Given(gear.Assist, "arm") ?? 1;
-            Assist(motorForce, strikeForce, P.LHand, share);
-            Assist(motorForce, strikeForce, P.RHand, share);
-            Assist(motorForce, strikeForce, P.LElbow, share);
-            Assist(motorForce, strikeForce, P.RElbow, share);
-            share = Given(gear.Assist, "trunk") ?? 1;
-            Assist(motorForce, strikeForce, P.LShoulder, share);
-            Assist(motorForce, strikeForce, P.RShoulder, share);
-            Assist(motorForce, strikeForce, P.LHip, share);
-            Assist(motorForce, strikeForce, P.RHip, share);
-            Assist(motorForce, strikeForce, P.Neck, share);
-            share = Given(gear.Assist, "leg") ?? 1;
-            Assist(motorForce, strikeForce, P.LKnee, share);
-            Assist(motorForce, strikeForce, P.RKnee, share);
-            Assist(motorForce, strikeForce, P.LFoot, share);
-            Assist(motorForce, strikeForce, P.RFoot, share);
-            Assist(motorForce, strikeForce, P.Pelvis, share);
+            // muscles. By part in the table's order (AssistedPart: arm, trunk, leg), each joint in its list's (AssistedJoint); both generated
+            // (Tools~/gen-bodyconsts.mjs, Body/BodyConsts.g.cs).
+            for (int part = 0; part < AssistedPartCount; part += 1)
+            {
+                double share = Given(gear.Assist, AssistedPart(part)) ?? 1;
+                int joints = AssistedJointCount(part);
+                for (int j = 0; j < joints; j += 1) Assist(motorForce, strikeForce, AssistedJoint(part, j), share);
+            }
             // Armour and tight tailoring keep the limbs from swinging as fast; so do stiff, worn joints.
             double jointFreedom = B.JointSpeedFloor + (1 - B.JointSpeedFloor) * aged.Joints;
             for (int index = 0; index < topSpeed.Length; index += 1) topSpeed[index] *= gear.Swing * jointFreedom;
