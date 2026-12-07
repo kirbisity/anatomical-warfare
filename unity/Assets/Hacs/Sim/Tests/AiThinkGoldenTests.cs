@@ -250,10 +250,10 @@ namespace Hacs.Sim.Tests
                 case "generalFear": return AiFns.GeneralFear(D, world, Man(world, a[0]));
                 case "generalCharging": return AiFns.GeneralCharging(world, Man(world, a[0]));
                 case "keepByGeneral": return AiFns.KeepByGeneral(D, world, Man(world, a[0]));
-                case "rageTarget": return AiFns.RageTarget(world, Man(world, a[0]));
+                case "rageTarget": return AiFns.RageTarget(D, world, Man(world, a[0]));
                 case "shockFear": return AiFns.ShockFear(D, world, Man(world, a[0]));
-                case "knowsNoFear": return AiFns.KnowsNoFear(world, Man(world, a[0]));
-                case "relentless": return AiFns.Relentless(Man(world, a[0]));
+                case "knowsNoFear": return AiFns.KnowsNoFear(D, world, Man(world, a[0]));
+                case "relentless": return AiFns.Relentless(D, world.Tables, Man(world, a[0]));
                 case "standingOf": return AiFns.StandingOf(world, a[0].Text(), null);
                 default: throw new InvalidOperationException("ai-think: no call " + fn);
             }
@@ -297,8 +297,8 @@ namespace Hacs.Sim.Tests
             {
                 error = thrown;
             }
-            Assert.That(error, Is.Not.Null, "the think ran whole: it waits on the first man's decide (D1)");
-            Assert.That(error.Message, Does.StartWith("not ported: ai.js:4616 decide (D1)"));
+            Assert.That(error, Is.Not.Null, "the think ran whole: it waits in the first man's decide, at its first statement's callee (ai.js:5273 keepGuard, C8e)");
+            Assert.That(error.Message, Does.StartWith("not ported: ai.js:5273 keepGuard (C8e)"));
             Assert.That(liveInside, Is.SameAs(grids.Think), "inside the think, the live crowd grid is the 'think' grid");
             Assert.That(gridWorldInside, Is.SameAs(world), "inside the think, the 'think' grid is filled for this world");
             Assert.That(fieldSeenInside, Is.SameAs(world), "inside the think, fieldSeen is this world");
@@ -472,7 +472,7 @@ namespace Hacs.Sim.Tests
         {
             // Sarhu's 60 at step 600: a rider at a pace with men on foot before him. (The riders' record runs whole and exact: no man on foot
             // there passes the checks before foeOf.)
-            "battle-sarhu60 call 138 keepBraces", "not ported: ai.js:1882 foeOf (C8e), from ai.js:3527 keepBraces",
+            "battle-sarhu60 call 138 keepBraces", "not ported: ai.js:1882 foeOf (C8e)",
         };
 
         private static string InconclusiveAt(string where)

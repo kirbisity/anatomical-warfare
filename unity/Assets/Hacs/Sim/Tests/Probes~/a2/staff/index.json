@@ -1,0 +1,26 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-a2.mjs: staff",
+ "tables": {
+  "calls": [
+   {
+    "name": "nearestOpponent",
+    "sig": "false",
+    "step": 1,
+    "before": "a7f04e8085b1cc3d6c38650d81df67c2b694763c38b1b803fc3df3ea9df47501",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[0]"
+     }
+    ],
+    "result": {
+     "p": "fighters[1]"
+    },
+    "after": "a7f04e8085b1cc3d6c38650d81df67c2b694763c38b1b803fc3df3ea9df47501"
+   }
+  ]
+ }
+}

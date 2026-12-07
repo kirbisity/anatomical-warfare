@@ -20,14 +20,14 @@ namespace Hacs.Sim.AI
         internal static bool InputsRelentlessOf(BodyInputs inputs) => false;
 
         /// <summary>ai.js:3942 relentless: a relentless man (`inputs.relentless`: a boss), AI.relentless.</summary>
-        public static bool Relentless(Fighter fighter) => fighter.Body.Inputs != null && InputsRelentlessOf(fighter.Body.Inputs);
+        public static bool Relentless(AiData d, Tables t, Fighter fighter) => fighter.Body.Inputs != null && InputsRelentlessOf(fighter.Body.Inputs);
 
         /// <summary>
         /// ai.js:3950 knowsNoFear: past fear: a machine; a relentless man; a man of a side on its own ground (world.homeGround[corner]); a man in
         /// a rage while it lasts.
         /// </summary>
-        public static bool KnowsNoFear(World world, Fighter fighter) =>
-            fighter.Body.Gear.Machine || Relentless(fighter) || (world.HomeGround != null && world.HomeGround.TryGetValue(fighter.Corner, out bool home) && home)
+        public static bool KnowsNoFear(AiData d, World world, Fighter fighter) =>
+            fighter.Body.Gear.Machine || Relentless(d, world.Tables, fighter) || (world.HomeGround != null && world.HomeGround.TryGetValue(fighter.Corner, out bool home) && home)
             || (fighter.Rage != null && world.Time < fighter.Rage.Until);
 
         // ---- ai.js:3511 keepBraces -----------------------------------------------------------------------------------------------------------
@@ -227,7 +227,7 @@ namespace Hacs.Sim.AI
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter fighter = world.Fighters[i];
-                if (fighter == victim || fighter.Corner != victim.Corner || fighter.Player == true || !IntentFns.InFight(fighter) || KnowsNoFear(world, fighter)) continue;
+                if (fighter == victim || fighter.Corner != victim.Corner || fighter.Player == true || !IntentFns.InFight(fighter) || KnowsNoFear(d, world, fighter)) continue;
                 double apart = JsMath.Hypot(HipX(fighter) - at[0], HipZ(fighter) - at[1]);
                 if (apart > spec.Within) continue;
                 double seen = apart <= spec.Near ? 1 : 1 - (apart - spec.Near) / (spec.Within - spec.Near);
@@ -246,7 +246,7 @@ namespace Hacs.Sim.AI
         // ---- ai.js:3675 rageTarget, :3687 shockFear -----------------------------------------------------------------------------------------
 
         /// <summary>ai.js:3675 rageTarget: the man he is in a rage at (AI.rage), while it lasts and that man is on his feet and in the fight; else null.</summary>
-        public static Fighter RageTarget(World world, Fighter fighter)
+        public static Fighter RageTarget(AiData d, World world, Fighter fighter)
         {
             Rage rage = fighter.Rage;
             if (rage == null || world.Time >= rage.Until) return null;

@@ -1,0 +1,178 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-a2.mjs: colosseum",
+ "tables": {
+  "calls": [
+   {
+    "name": "blowComing",
+    "sig": "shieldBlock|blade/thrust/out",
+    "step": 31,
+    "before": "7b358ffc6c44dfd27c2665a0c3c900066cc6917c9ca8e4ca17b32889a32cf290",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[0]"
+     }
+    ],
+    "result": null,
+    "after": "7b358ffc6c44dfd27c2665a0c3c900066cc6917c9ca8e4ca17b32889a32cf290"
+   },
+   {
+    "name": "shieldOnLine",
+    "sig": "blade/thrust/out",
+    "step": 31,
+    "before": "7b358ffc6c44dfd27c2665a0c3c900066cc6917c9ca8e4ca17b32889a32cf290",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[0]"
+     },
+     [
+      "0.34 3fd5c28f5c28f5c3",
+      "0.5 3fe0000000000000",
+      "0.1 3fb999999999999a"
+     ]
+    ],
+    "result": null,
+    "after": "7b358ffc6c44dfd27c2665a0c3c900066cc6917c9ca8e4ca17b32889a32cf290"
+   },
+   {
+    "name": "halfGripped",
+    "sig": "false|hone|false|false",
+    "step": 31,
+    "before": "7b358ffc6c44dfd27c2665a0c3c900066cc6917c9ca8e4ca17b32889a32cf290",
+    "args": [
+     {
+      "p": "fighters[0]"
+     },
+     {
+      "p": "fighters[0].weapon"
+     }
+    ],
+    "result": false,
+    "after": "7b358ffc6c44dfd27c2665a0c3c900066cc6917c9ca8e4ca17b32889a32cf290"
+   },
+   {
+    "name": "blowRead",
+    "sig": "false|true|thrust|false",
+    "step": 183,
+    "before": "25662acd7aaed2fdcc74cafad6dbfc5b939fefdcfffd6cf5eb73f437fc33fc35",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[0]"
+     },
+     {
+      "p": "fighters[0].seenPunch"
+     },
+     [
+      "-0.34260807393242304 bfd5ed4a6a38a8df",
+      "1.006019603457673 3ff018a802ffc4fe",
+      "-0.47549425821832547 bfde6e7f781ef174"
+     ]
+    ],
+    "result": [
+     "-0.3123878672434844 bfd3fe29ae5e96d1",
+     "0.9424248584866589 3fee28582d446773",
+     "-0.5235101155708699 bfe0c098493010ee"
+    ],
+    "after": "847b1834453ac605e2f87b00422178d381238ec049de4f9d9eb7764e1d4705ef"
+   },
+   {
+    "name": "blowComing",
+    "sig": "shieldBlock|blade/thrust/back",
+    "step": 183,
+    "before": "25662acd7aaed2fdcc74cafad6dbfc5b939fefdcfffd6cf5eb73f437fc33fc35",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[0]"
+     }
+    ],
+    "result": {
+     "o": {
+      "attacker": {
+       "p": "fighters[1]"
+      },
+      "punch": {
+       "p": "fighters[0].seenPunch"
+      },
+      "threat": [
+       "-0.3123878672434844 bfd3fe29ae5e96d1",
+       "0.9424248584866589 3fee28582d446773",
+       "-0.5235101155708699 bfe0c098493010ee"
+      ],
+      "mine": [
+       "-0.8393522700777211 bfeadbf94ab9d459",
+       "0.9996283745034722 3feffcf4a514ac78",
+       "0.08363472982489967 3fb56915ed6861a4"
+      ]
+     }
+    },
+    "after": "847b1834453ac605e2f87b00422178d381238ec049de4f9d9eb7764e1d4705ef"
+   },
+   {
+    "name": "shieldOnLine",
+    "sig": "blade/thrust/back",
+    "step": 183,
+    "before": "25662acd7aaed2fdcc74cafad6dbfc5b939fefdcfffd6cf5eb73f437fc33fc35",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[0]"
+     },
+     [
+      "0.34 3fd5c28f5c28f5c3",
+      "0.5 3fe0000000000000",
+      "0.1 3fb999999999999a"
+     ]
+    ],
+    "result": [
+     "0.8195461125081946 3fea39b8c4d92c18",
+     "0.9452151992917668 3fee3f33f2147d04",
+     "-0.00507825438386128 bf74ccef87fdc240"
+    ],
+    "after": "847b1834453ac605e2f87b00422178d381238ec049de4f9d9eb7764e1d4705ef"
+   },
+   {
+    "name": "interceptBlock",
+    "sig": "main|true",
+    "step": 307,
+    "before": "35b89a53adecd58fa7181e71850c6160bebc7a9b0ba6129e82565ac8e462a455",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[1]"
+     }
+    ],
+    "result": {
+     "o": {
+      "hand": [
+       "0.5631769227522649 3fe2058b9c22a716",
+       "1.0766780816913952 3ff13a12cbd2f3f4",
+       "0.10028575288921561 3fb9ac53bce9f691"
+      ],
+      "dir": [
+       "-0.31382606024844323 bfd415b9e65992df",
+       "0.5144957554275266 3fe076bfcd6fbecd",
+       "0.7980020811727244 3fe9893ba918db74"
+      ]
+     }
+    },
+    "after": "7da5a7dbf79850cc7be2a1a21b528a9dafa02b97050ecec10ac42405f1798e42"
+   }
+  ]
+ }
+}

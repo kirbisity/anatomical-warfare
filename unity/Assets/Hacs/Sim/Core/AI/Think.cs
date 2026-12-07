@@ -1,7 +1,7 @@
 // The think's wiring (src/ai.js:896 thinkAll, :963 thinkEach, :988 thinkEachMan; slice C8b part 1): the source's order of calls, as far as
 // the ported functions reach. Each step that needs a function or a type not yet merged throws NotPortedException naming the source line
 // and the slice it waits for (no stand-ins): thinkEachMan runs the whole preamble (C8b parts 4 and 5, C8b6) and the loop to each man's
-// think, whose decide waits (ai.js:4616, D1: AiFns.PreamblePending.cs). seeingField runs the think
+// think, whose decide (D1's AiFns.Decide.cs) waits on its callees' lanes (DecidePending.cs). seeingField runs the think
 // inside the crowd grid since C8b part 2 (World is an ICrowdWorld since TA6). The ported steps between are called as the source calls them.
 using System.Collections.Generic;
 using Hacs.Sim.Engine;

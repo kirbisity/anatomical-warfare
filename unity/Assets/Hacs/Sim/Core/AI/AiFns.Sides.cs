@@ -146,7 +146,7 @@ namespace Hacs.Sim.AI
                 // What he was worth to his side, fresh: who he was (his arms, his kit, his horse), not how he fares.
                 if (fighter.AiWorth == null && fighter.AiStrength > 0) fighter.AiWorth = fighter.AiStrength;
             }
-            for (int c = 0; c < SideCount; c++)
+            for (int c = 0; c < SideCornerCount; c++)
             {
                 string corner = SideCorner(c);
                 // (Each sum over his side's men in the order they stand in world.fighters, as a filter and a reduce made them.)
@@ -216,7 +216,7 @@ namespace Hacs.Sim.AI
                 }
                 side.Fallen = fallen;
             }
-            for (int c = 0; c < SideCount; c++)
+            for (int c = 0; c < SideCornerCount; c++)
             {
                 string corner = SideCorner(c);
                 string other = SideCorner(1 - c);
@@ -229,10 +229,14 @@ namespace Hacs.Sim.AI
             }
         }
 
-        /// <summary>keepSides' two corners, in its order (`['red', 'blue']`; the rear's pairs are red-blue, then blue-red): a method, not a static array (ArchitectureTests: no mutable static).</summary>
+        /// <summary>
+        /// keepSides' two corners, in its order (`['red', 'blue']`; the rear's pairs are red-blue, then blue-red): the c-th, c 0 or 1. A method,
+        /// not a static array, which any caller could write (Hacs.Sim holds no mutable static state: ArchitectureTests).
+        /// </summary>
         private static string SideCorner(int c) => c == 0 ? "red" : "blue";
 
-        private const int SideCount = 2;
+        /// <summary>How many corners keepSides walks (`['red', 'blue'].length`).</summary>
+        private const int SideCornerCount = 2;
 
         /// <summary>keepSides' `middle(side)`: the mean (x, z) of all a corner's men, each sum a reduce in world.fighters' order.</summary>
         private static double[] SideMiddle(World world, string corner)

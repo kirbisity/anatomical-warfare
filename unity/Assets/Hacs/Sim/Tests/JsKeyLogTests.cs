@@ -116,6 +116,67 @@ namespace Hacs.Sim.Tests
             Assert.That(KeysOf(IntentRow(codec.Save(world))).Kinds[0], Is.EqualTo(SnapshotValueKind.Null), "as a loaded key was before E4b");
         }
 
+        /// <summary>A world whose debris are <paramref name="debris"/> (each a row's JSON, none holding a reference).</summary>
+        private static string WorldWithDebris(params string[] debris)
+        {
+            var items = new List<string>();
+            for (int i = 0; i < debris.Length; i++) items.Add(@"{""r"":" + (2 + i) + "}");
+            return @"{""version"":1,""root"":0,""rows"":[{""o"":{""debris"":{""r"":1}}},{""a"":[" + string.Join(",", items) + "]}," + string.Join(",", debris) + "]}";
+        }
+
+        private static SnapshotRow DebrisRow(SnapshotDoc doc, int at)
+        {
+            SnapshotRow world = doc.Rows[doc.Root];
+            SnapshotValue list = world.Values[world.Keys.IndexOf("debris")];
+            Assert.That(list.Kind, Is.EqualTo(SnapshotValueKind.Ref));
+            SnapshotValue item = doc.Rows[list.Row].Values[at];
+            Assert.That(item.Kind, Is.EqualTo(SnapshotValueKind.Ref));
+            return doc.Rows[item.Row];
+        }
+
+        [Test]
+        public void ADebrisFromALiteralKeepsItsKeysHoldingUndefinedAndALoadedOneSavesBackAsItCame()
+        {
+            // A loaded debris (releaseWeapon's, of a weapon with no charges, colour or wear): logged from its row, saved back as it came.
+            string loaded = @"{""o"":{""id"":0,""kind"":""weapon"",""weapon"":""knife"",""owner"":0,""loaded"":false,""charges"":{""u"":1},""make"":null,"
+                + @"""colour"":{""u"":1},""wear"":{""u"":1},""radius"":0.02,""half"":0.15,""resting"":true}}";
+            var codec = new SnapshotCodec();
+            World world = codec.Load(SnapshotDoc.Parse(WorldWithDebris(loaded)));
+            Assert.That(((IJsKeyLogged)world.Debris[0]).KeyLog.Count, Is.EqualTo(12), "the codec logs a loaded debris' keys");
+
+            // releaseWeapon's literal (physics.js:683-687) for such a weapon, logged as Hands.ReleaseWeapon logs it.
+            var made = new Debris
+            {
+                Id = 1, Kind = "weapon", Weapon = "knife", Owner = 0, X = new double[] { 0, 1, 0 }, Loaded = false, Charges = null, Make = null, Colour = null, Wear = null,
+                V = new double[] { 0, 0.6, 0 }, Q = new double[] { 0, 0, 0, 1 }, Spin = new double[] { 3, -4, 5 }, Radius = 0.02, Axis = new double[] { 0, 1, 0 }, Half = 0.15,
+                Resting = false,
+            };
+            made.JsKeysFrom("id", "kind", "weapon", "owner", "x", "loaded", "charges", "make", "colour", "wear", "v", "q", "spin", "radius", "axis", "half", "resting");
+            made.JsSetUndefined("charges");
+            made.JsSetUndefined("colour");
+            made.JsSetUndefined("wear");
+            world.Debris.Add(made);
+            SnapshotDoc saved = codec.Save(world);
+
+            (List<string> keys, List<SnapshotValueKind> kinds) = KeysOf(DebrisRow(saved, 0));
+            Assert.That(keys, Is.EqualTo(new[] { "id", "kind", "weapon", "owner", "loaded", "charges", "make", "colour", "wear", "radius", "half", "resting" }), "as it came");
+            Assert.That(new[] { kinds[5], kinds[6], kinds[7], kinds[8] },
+                Is.EqualTo(new[] { SnapshotValueKind.Undefined, SnapshotValueKind.Null, SnapshotValueKind.Undefined, SnapshotValueKind.Undefined }));
+
+            (keys, kinds) = KeysOf(DebrisRow(saved, 1));
+            Assert.That(keys, Is.EqualTo(new[] { "id", "kind", "weapon", "owner", "x", "loaded", "charges", "make", "colour", "wear", "v", "q", "spin", "radius", "axis", "half", "resting" }),
+                "the literal's keys, colour and wear among them");
+            Assert.That(new[] { kinds[6], kinds[7], kinds[8], kinds[9] },
+                Is.EqualTo(new[] { SnapshotValueKind.Undefined, SnapshotValueKind.Null, SnapshotValueKind.Undefined, SnapshotValueKind.Undefined }));
+
+            // Made with no log: the census' fewest-keyed order holding its non-nullish keys, which has neither colour nor wear (A8b-0's four
+            // arms golden calls before FX1).
+            ((IJsKeyLogged)made).KeyLog = null;
+            keys = KeysOf(DebrisRow(new SnapshotCodec().Save(world), 1)).Keys;
+            Assert.That(keys, Does.Not.Contain("colour"));
+            Assert.That(keys, Does.Not.Contain("wear"));
+        }
+
         [Test]
         public void ALogWithAKeyNoFieldBindsFailsTheSave()
         {

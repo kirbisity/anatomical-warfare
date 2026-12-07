@@ -3,9 +3,8 @@
 // breakWeapon :1150, breakShield :1176, gripLoad :1199, strainGrip :1213). Each is the source's, in its order of evaluation and of draws.
 //
 // Not this slice's (the lead, 2026-12-06): the hand changes between them (regrip :555, changeHands :647, releaseWeapon :669, quatFromBasis
-// :736, styleForWeapon :792) are A2's (unity-port/a2-weapon-intent): each is a placeholder at the end of this file, named by its source site,
-// until A2 lands. Content names the source holds here (ENGINE-ARCHITECTURE rule 4, ported as they are): :507 / :726 'mix', :736 the reasons'
-// words ('dropped', 'disarmed', 'broken', 'split', 'wrenched') and the events' effects.
+// :736, styleForWeapon :792) are A2's, called in Hands.cs (A8b-0). Content names the source holds here (ENGINE-ARCHITECTURE rule 4, ported as
+// they are): :507 / :726 'mix', :736 the reasons' words ('dropped', 'disarmed', 'broken', 'split', 'wrenched') and the events' effects.
 using System.Collections.Generic;
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
@@ -73,7 +72,7 @@ namespace Hacs.Sim.Physics
                 DropWeapon(world, fighter, "too long to fight with on foot");
                 return;
             }
-            ReleaseWeapon(world, fighter, "too long to fight with on foot", new double[] { 0, 0, 0 }, fighter.Weapon);
+            Hands.ReleaseWeapon(world, fighter, "too long to fight with on foot", new double[] { 0, 0, 0 }, fighter.Weapon);
             fighter.Weapon = null;
             fighter.JsSet("weapon");
             fighter.Style = foot;
@@ -102,7 +101,7 @@ namespace Hacs.Sim.Physics
                 if (fighter.State == "out") DropOffWeapon(world, fighter, reason);
                 return;
             }
-            ReleaseWeapon(world, fighter, reason, push, fighter.Weapon);
+            Hands.ReleaseWeapon(world, fighter, reason, push, fighter.Weapon);
             if (fighter.State == "out")
             {
                 DropOffWeapon(world, fighter, reason);
@@ -111,7 +110,7 @@ namespace Hacs.Sim.Physics
             // Two blades, the long one gone: the short one is all he has, and it goes to his sword hand.
             if (Held(fighter.OffWeapon))
             {
-                ChangeHands(world, fighter);
+                Hands.ChangeHands(world, fighter);
                 return;
             }
             Rearm(world, fighter, weapon);
@@ -126,12 +125,12 @@ namespace Hacs.Sim.Physics
             push = push ?? new double[] { 0, 0, 0 };
             Weapon weapon = fighter.OffWeapon;
             if (!Held(weapon)) return;
-            ReleaseWeapon(world, fighter, reason, push, weapon);
+            Hands.ReleaseWeapon(world, fighter, reason, push, weapon);
             fighter.OffWeapon = null;
             fighter.JsSet("offWeapon");
             string single = StyleOf(world.Tables, fighter.Style)?.JsSingle;
             if (fighter.State == "out" || string.IsNullOrEmpty(single) || !Held(fighter.Weapon)) return;
-            Regrip(world, fighter, single);
+            Hands.Regrip(world, fighter, single);
         }
 
         /// <summary>
@@ -182,7 +181,7 @@ namespace Hacs.Sim.Physics
             string second = fighter.SidearmDrawn == true ? null : gear.Sidearm != weapon.Kind ? gear.Sidearm : gear.Spare;
             string third = string.IsNullOrEmpty(second) && fighter.Mount != null && !SolverPending.Truthy(fighter.SaddleDrawn) && !string.IsNullOrEmpty(gear.Saddle) && gear.Saddle != weapon.Kind ? gear.Saddle : null;
             string sidearmKind = second ?? third;
-            string sidearm = !string.IsNullOrEmpty(sidearmKind) && StyleOf(t, sidearmKind) == null ? Loadout.DrawnStyle(t.Moves, sidearmKind) ?? StyleForWeapon(t, sidearmKind) : sidearmKind;
+            string sidearm = !string.IsNullOrEmpty(sidearmKind) && StyleOf(t, sidearmKind) == null ? Loadout.DrawnStyle(t.Moves, sidearmKind) ?? Hands.StyleForWeapon(t, sidearmKind) : sidearmKind;
             string fallback = StyleOf(t, fighter.Style)?.Fallback;
             // His sword hand gone (maiming.js): nothing to draw into it; he fights with what he has left.
             string next = ArmGone(t, fighter, "r") ? "mix" : !string.IsNullOrEmpty(fallback) && fallback != "mix" ? fallback : sidearm ?? fallback ?? "mix";
@@ -243,7 +242,7 @@ namespace Hacs.Sim.Physics
                     Id = world.Debris.Count, Kind = "shield", Shield = fighter.Shield.Kind, Owner = fighter.Id, X = shield.Centre, Plate = true, Wear = fighter.Shield.Wear,
                     V = V3.Add(V3.Add(Fighters.Point(fighter.V, P.LHand), push), new[] { 0, 0.4, 0 }),
                 };
-                debris.Q = QuatFromBasis(shield.Across, shield.Up, shield.Normal);
+                debris.Q = Hands.QuatFromBasis(shield.Across, shield.Up, shield.Normal);
                 debris.Spin = Spin(random, 1, 3);
                 debris.Radius = Weapons.ShieldReach(spec) ?? double.NaN;
                 debris.Axis = new double[] { 0, 0, 1 };
@@ -307,8 +306,8 @@ namespace Hacs.Sim.Physics
                 if (world.Ear != null) throw new NotPortedException("physics.js:938 soundEvent (audio)");
                 return;
             }
-            if (Held(fighter.Weapon)) ReleaseWeapon(world, fighter, "dropped", new double[] { 0, 0, 0 }, fighter.Weapon);
-            ArmFighter(t, world.Memo, fighter, StyleForWeapon(t, debris.Weapon), world.Rng, shield: false, makeGiven: true, make: debris.Make);
+            if (Held(fighter.Weapon)) Hands.ReleaseWeapon(world, fighter, "dropped", new double[] { 0, 0, 0 }, fighter.Weapon);
+            ArmFighter(t, world.Memo, fighter, Hands.StyleForWeapon(t, debris.Weapon), world.Rng, shield: false, makeGiven: true, make: debris.Make);
             // (A hand lost: a weapon of both hands taken up in the one he has, if he can.)
             FitToHands(world, fighter);
             if (!string.IsNullOrEmpty(debris.Colour) && fighter.Weapon != null)
@@ -483,22 +482,5 @@ namespace Hacs.Sim.Physics
         /// <summary>A `drew` event: `{ time, kind: 'drew', fighter, weapon, effects: [effect] }`, the weapon his in hand unless named.</summary>
         private static void Drew(World world, Fighter fighter, string effect, string weapon = null) =>
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "drew", Fighter = fighter.Id, Weapon = weapon ?? fighter.Weapon.Kind, Effects = new List<string> { effect } });
-
-        // ---- placeholders: A2's (unity-port/a2-weapon-intent), the hand changes between these; swapped for A2's ports when it lands ----------
-
-        /// <summary>physics.js:669 releaseWeapon(world, fighter, reason, push, weapon = fighter.weapon) (A2).</summary>
-        private static void ReleaseWeapon(World world, Fighter fighter, string reason, double[] push, Weapon weapon) => throw new NotPortedException("physics.js:669 releaseWeapon (A2)");
-
-        /// <summary>physics.js:647 changeHands(world, fighter) (A2).</summary>
-        private static void ChangeHands(World world, Fighter fighter) => throw new NotPortedException("physics.js:647 changeHands (A2)");
-
-        /// <summary>physics.js:555 regrip(fighter, styleKey) (A2).</summary>
-        private static void Regrip(World world, Fighter fighter, string styleKey) => throw new NotPortedException("physics.js:555 regrip (A2)");
-
-        /// <summary>physics.js:736 quatFromBasis(x, y, z) (A2).</summary>
-        private static double[] QuatFromBasis(double[] x, double[] y, double[] z) => throw new NotPortedException("physics.js:736 quatFromBasis (A2)");
-
-        /// <summary>physics.js:792 styleForWeapon(kind) (A2).</summary>
-        private static string StyleForWeapon(Tables t, string kind) => throw new NotPortedException("physics.js:792 styleForWeapon (A2)");
     }
 }

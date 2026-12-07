@@ -1,0 +1,26 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-a2.mjs: artillery:file",
+ "tables": {
+  "calls": [
+   {
+    "name": "shedStandard",
+    "sig": "true|false",
+    "step": 3,
+    "before": "c6a6411668180a4141ad901f85a66846dc06d582142e4a0b309c74836931d399",
+    "args": [
+     {
+      "p": "world"
+     },
+     {
+      "p": "fighters[2]"
+     }
+    ],
+    "result": {
+     "p": "debris[4]"
+    },
+    "after": "70898f4be37d70d44d7d805940f395ddfae8c2cba289da34a1470b67bb285a18"
+   }
+  ]
+ }
+}
