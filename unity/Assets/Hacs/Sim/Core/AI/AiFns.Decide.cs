@@ -71,7 +71,7 @@ namespace Hacs.Sim.AI
         {
             // (A man who gave himself up and was knocked down after: his quarter was settled when he yielded.)
             if (man.Yielded != null) return man.Spared == true;
-            if (!IntentFns.CrawlingAway(man) && !DecidePending.SideBeaten(d, world, man.Corner)) return false;
+            if (!IntentFns.CrawlingAway(man) && !SideBeaten(d, world, man.Corner)) return false;
             return GrantsQuarter(d, world, fighter.Corner, man);
         }
 
@@ -85,7 +85,7 @@ namespace Hacs.Sim.AI
             var WORLD = t.Config.World;
             // :4617
             Rng random = world.Rng;
-            DecidePending.KeepGuard(d, world, fighter);
+            KeepGuard(d, world, fighter);
             TimedBeat(world, fighter);
             fighter.Strafe = 0;
             fighter.JsSet("strafe");
@@ -94,7 +94,7 @@ namespace Hacs.Sim.AI
             fighter.AimAt = null;
             fighter.JsSetUndefined("aimAt");
             // :4623 A machine has no morale whatever state it is in; nor has a man on his own ground or a relentless one.
-            if (DecidePending.KnowsNoFear(d, world, fighter))
+            if (KnowsNoFear(d, world, fighter))
             {
                 fighter.Fear = 0;
                 fighter.JsSet("fear");
@@ -106,11 +106,11 @@ namespace Hacs.Sim.AI
             {
                 fighter.Move = 0;
                 // Down with a limb just lost: the shock is felt where he lies.
-                if (fighter.State == "down" && fighter.MaimShock.HasValue && Truthy(fighter.MaimShock.Value) && fighter.Panicked != true && !DecidePending.KnowsNoFear(d, world, fighter))
+                if (fighter.State == "down" && fighter.MaimShock.HasValue && Truthy(fighter.MaimShock.Value) && fighter.Panicked != true && !KnowsNoFear(d, world, fighter))
                 {
-                    DecidePending.ChooseFocus(d, world, fighter);
-                    Fighter nearest = DecidePending.NearestOpponent(world, fighter);
-                    if (nearest != null) DecidePending.FeelFear(d, world, fighter, DecidePending.Confidence(d, fighter, nearest, world), dt, nearest);
+                    ChooseFocus(d, world, fighter);
+                    Fighter nearest = RiderReach.NearestOpponent(world, fighter);
+                    if (nearest != null) FeelFear(d, world, fighter, Confidence(d, fighter, nearest, world), dt, nearest);
                 }
                 return;
             }
@@ -118,14 +118,14 @@ namespace Hacs.Sim.AI
             if (fighter.Crawling == true)
             {
                 // A leg gone and his nerve held: he fights on from where he kneels, until he breaks.
-                if (fighter.GroundFight == true && DecidePending.GroundFight(d, world, fighter, dt)) return;
+                if (fighter.GroundFight == true && GroundFight(d, world, fighter, dt)) return;
                 // Crawled to the edge of a battle's field with nobody near: off it (AI.rout crawl).
-                if (IntentFns.CrawlingAway(fighter) && BattleField(d, world, fighter) && AtFieldEdge(d, world, fighter) && DecidePending.NearestFoeAt(d, world, fighter) > ai.Rout.ClearOf)
+                if (IntentFns.CrawlingAway(fighter) && BattleField(d, world, fighter) && AtFieldEdge(d, world, fighter) && NearestFoeAt(d, world, fighter) > ai.Rout.ClearOf)
                 {
                     LeaveField(world, fighter, "crawls off the field");
                     return;
                 }
-                DecidePending.CrawlAway(d, world, fighter, dt);
+                CrawlAway(d, world, fighter, dt);
                 return;
             }
             // :4651 Off the field: he stands well back, out of it.
@@ -162,9 +162,9 @@ namespace Hacs.Sim.AI
             }
             // :4679 His own choice, or the man the player's order sends him at (command.js); in a rage, the man who cut his comrade down.
             // (Or, on a side that fights by doctrine, the man his pod goes for: doctrine.js.)
-            Fighter chosen = DecidePending.DoctrineFocus(d, world, fighter, DecidePending.OrderedFocus(d, world, fighter, DecidePending.ChooseFocus(d, world, fighter)),
+            Fighter chosen = DecidePending.DoctrineFocus(d, world, fighter, DecidePending.OrderedFocus(d, world, fighter, ChooseFocus(d, world, fighter)),
                 new DoctrineFocusOptions { Fouled = (inWorld, shooter, foe) => DecidePending.LaneFouled(d, inWorld, shooter, foe) });
-            Fighter avenging = DecidePending.RageTarget(d, world, fighter);
+            Fighter avenging = RageTarget(d, world, fighter);
             if (avenging != null)
             {
                 fighter.Focus = avenging.Id;
@@ -191,7 +191,7 @@ namespace Hacs.Sim.AI
                 fighter.JsSet("overdraw");
             }
             // :4700 His weapon cannot hurt this man: he lets it fall and goes to grips with him (physics.js goToGrips).
-            if (DecidePending.GoesToGrips(d, world, fighter, opponent, dt)) DecidePending.GoToGrips(world, fighter);
+            if (GoesToGrips(d, world, fighter, opponent, dt)) Hands.GoToGrips(world, fighter);
             // :4703 A belt pistol (physics/beltpistol.js): drawn at a heavily armoured man coming on, fired close, let fall.
             if (BeltPistolFns.PistolChoice(world, fighter, opponent)) BeltPistolFns.StartPistol(world, fighter, opponent);
             // :4705 On horseback: the charge (riding.js).
@@ -225,7 +225,7 @@ namespace Hacs.Sim.AI
             // A weapon on the floor, and the chance to get it.
             fighter.GoTo = null;
             // The side's standard down, and he nearest it: that first.
-            if (DecidePending.TakeUpStandard(d, world, fighter)) return;
+            if (TakeUpStandard(d, world, fighter)) return;
             // :4726 The net: thrown once he is in range of a man not already in one.
             if (fighter.Net?.Held == true && opponent.State == "up" && opponent.Netted == null)
             {
@@ -244,21 +244,21 @@ namespace Hacs.Sim.AI
                 return;
             }
             // :4740
-            if (DecidePending.GoForWeapon(d, world, fighter, opponent, dt)) return;
+            if (GoForWeapon(d, world, fighter, opponent, dt)) return;
             // A bow or a gun with nothing left to shoot: let fall, the sidearm drawn (castAside).
             StyleSpec style = DecidePending.CastAside(d, world, fighter, StyleAt(t, fighter.Style));
-            double nerve = DecidePending.Confidence(d, fighter, opponent, world);
+            double nerve = Confidence(d, fighter, opponent, world);
             fighter.AiConfidence = nerve;
             fighter.JsSet("aiConfidence");
             // Fear builds and may break him; broken, or passive by choice, he only covers up and gets away.
-            DecidePending.FeelFear(d, world, fighter, nerve, dt, opponent);
+            FeelFear(d, world, fighter, nerve, dt, opponent);
             // :4747 On fire and running (physics/flame.js catchAlight): away from them while it burns.
             if (fighter.Burning?.Running == true && fighter.State == "up")
             {
-                DecidePending.RunFromFire(d, world, fighter, opponent, dt);
+                RunFromFire(d, world, fighter, opponent, dt);
                 return;
             }
-            if (fighter.Panicked == true && DecidePending.Rout(d, world, fighter, opponent, dt)) return;
+            if (fighter.Panicked == true && Rout(d, world, fighter, opponent, dt)) return;
             // :4753 A gun's crew man serves his gun while no enemy is on him (physics/artillery.js).
             if (fighter.GunCrew != null && fighter.Panicked != true && Artillery.ServeGun(world, fighter)) return;
             // :4755 A man sent to raise a scaling ladder goes to its foot and raises it while no enemy is on him (physics/ladders.js).
@@ -266,11 +266,11 @@ namespace Hacs.Sim.AI
             if (style.Passive == true || fighter.Panicked == true)
             {
                 fighter.Hesitant = null;
-                DecidePending.KeepAway(d, world, fighter, opponent, dt);
+                KeepAway(d, world, fighter, opponent, dt);
                 return;
             }
             // :4762 A man held in his wolf-brush: kept there, not struck at (holdWithBrush).
-            if (DecidePending.HoldWithBrush(d, world, fighter, opponent)) return;
+            if (HoldWithBrush(d, world, fighter, opponent)) return;
             // :4764 The player's order (command.js): to him, a charge, a hold; over his place in the ranks.
             string order = DecidePending.ObeyOrder(d, world, fighter, opponent, style, dt) ?? DecidePending.DoctrineMove(d, world, fighter, opponent);
             if (order == "obeyed") return;
@@ -278,7 +278,7 @@ namespace Hacs.Sim.AI
             bool shoots = style.Ranged != null && fighter.Weapon?.Held == true && fighter.Weapon.Spent != true;
             if (Ladders.LadderApproach(world, fighter, opponent, shoots)) return;
             // :4771 In the ranks: his place first.
-            if (order != "fight" && DecidePending.HoldRank(d, world, fighter, opponent, style, dt)) return;
+            if (order != "fight" && HoldRank(d, world, fighter, opponent, style, dt)) return;
             var bold = ai.Confidence;
             StrategySpec basePlan = ChooseStrategy(d, world, fighter, opponent, dt);
             // :4775 Confidence presses; fear is the reverse. Afraid but not broken, he hangs back (AI.morale hesitate), in a battle;
@@ -332,12 +332,12 @@ namespace Hacs.Sim.AI
             if (opponent.State != "up")
             {
                 fighter.AiCombo = null;
-                if (DecidePending.HoldDown(d, world, fighter, opponent)) return;
-                fighter.Move = distance < ai.NeutralDistance && !DecidePending.Relentless(d, t, fighter) ? -0.8 : 0;
+                if (HoldDown(d, world, fighter, opponent)) return;
+                fighter.Move = distance < ai.NeutralDistance && !Relentless(d, t, fighter) ? -0.8 : 0;
                 return;
             }
             // :4830 A couched charge (style.couchedCharge): run at him and drive it home in stride.
-            if (style.CouchedCharge != null && DecidePending.CouchedCharge(d, world, fighter, opponent, style, distance)) return;
+            if (style.CouchedCharge != null && CouchedCharge(d, world, fighter, opponent, style, distance)) return;
             // :4833 A comrade cut down beside him (AI.recoil): he flinches back, guard up, his blows held, for a moment.
             if (world.Time < (fighter.RecoilUntil ?? 0))
             {
@@ -387,7 +387,7 @@ namespace Hacs.Sim.AI
                 for (int i = 0; i < world.Fighters.Count; i++)
                 {
                     Fighter other = world.Fighters[i];
-                    if (DecidePending.FoeOf(d, t, fighter, other) && other.Punch?.Spec.Couched != null && other.Punch.Target == fighter.Id && (!fighter.Body.Gear.HeadLocked || InSight(t, fighter, other)))
+                    if (FoeOf(d, t, fighter, other) && other.Punch?.Spec.Couched != null && other.Punch.Target == fighter.Id && (!fighter.Body.Gear.HeadLocked || InSight(t, fighter, other)))
                     {
                         levelled = true;
                         break;
@@ -472,7 +472,7 @@ namespace Hacs.Sim.AI
             bool inside = fighter.AiPressure > 0;
             double reach = Wounding.ReachOf(fighter);
             // :4922 At the half-sword (keepHalfSword): close in, at the short point's reach.
-            string half = DecidePending.KeepHalfSword(d, world, fighter, opponent, distance);
+            string half = KeepHalfSword(d, world, fighter, opponent, distance);
             bool atHalf = !string.IsNullOrEmpty(half);
             double? halfRange = atHalf ? (Moves.MoveRange(MoveAt(t, half), fighter.Body, new MoveWeaponOf(fighter.Weapon.Spec)) + opponent.Body.Lengths.HeadRadius) * ai.HalfSword.CloseShare : (double?)null;
             double striking = atHalf ? halfRange.Value : inside ? reach * 0.75 : reach + opponent.Body.Lengths.HeadRadius + ai.RangeExtra + N(plan.Range) + (kicker ? ai.KickerExtra : 0);
@@ -487,7 +487,7 @@ namespace Hacs.Sim.AI
             }
             // :4933 His own cadence: spells of moving and of working, in bursts; against a longer reach or a blade, held off out of reach
             // between surges. A machine that knows no fear (`courage` 1) in plate no edge can cut (`cutProof`) walks in under the longer weapon.
-            bool fearless = (fighter.Body.Gear.Courage >= 1 && fighter.Body.Gear.CutProof) || DecidePending.Relentless(d, t, fighter);
+            bool fearless = (fighter.Body.Gear.Courage >= 1 && fighter.Body.Gear.CutProof) || Relentless(d, t, fighter);
             bool wary = !waiting && fighter.Clinch == null && !fearless && Outreached(d, fighter, opponent);
             CadenceRates cadence = CadenceOf(d, world, fighter, style, plan, nerve);
             if (pressing && !paced)
@@ -504,7 +504,7 @@ namespace Hacs.Sim.AI
             }
             if (fighter.Clinch != null && style.ClinchDrive == true) fighter.Move = 1;
             // Short of contact and stalled (AI.hesitation): his feet are holdShort's (a blow only if his man walks onto it).
-            else if (!waiting && fighter.Clinch == null && DecidePending.HoldShort(d, world, fighter, opponent, distance, range, dt)) mayAttack = true;
+            else if (!waiting && fighter.Clinch == null && HoldShort(d, world, fighter, opponent, distance, range, dt)) mayAttack = true;
             else if (waiting || fighter.Clinch != null)
             {
                 if (distance > range + ai.RangeSlack) fighter.Move = 1;
@@ -513,7 +513,7 @@ namespace Hacs.Sim.AI
             }
             else if (fighter.Defence == null || (fighter.Defence.Name != "stepBack" && fighter.Defence.Name != "sidestep"))
             {
-                mayAttack = DecidePending.CadenceStep(d, world, fighter, opponent, new CadenceStepOptions { Distance = distance, Range = range, Wary = wary, Cadence = cadence, Dt = dt, Pressing = pressing && spacing.KickRoom });
+                mayAttack = CadenceStep(d, world, fighter, opponent, distance, range, wary, cadence, dt, pressing && spacing.KickRoom);
             }
             // :4956 A comrade at his chest between him and his man: he leans in on his back and drives him on (AI.crowd leanWithin).
             if (spacing.LeanOn && fighter.Clinch == null)
@@ -527,12 +527,12 @@ namespace Hacs.Sim.AI
             // :4963 His man inside his long weapon's head: his hands up the shaft for a short point (AI.chokeUp); room first, then the
             // point (AI.pointRoom). A relentless man makes none: he strikes from where he stands.
             ChokeUp(d, t, fighter, opponent, distance);
-            bool cramped = DecidePending.Relentless(d, t, fighter) ? false : DecidePending.MakeRoom(d, world, fighter, opponent);
+            bool cramped = Relentless(d, t, fighter) ? false : MakeRoom(d, world, fighter, opponent);
             // Relentless: never a step back, and out from a wall at his back (AI.relentless).
-            if (DecidePending.Relentless(d, t, fighter)) DecidePending.PressOn(d, world, fighter, opponent);
+            if (Relentless(d, t, fighter)) PressOn(d, world, fighter, opponent);
 
             // :4970 A shot at his legs, seen a reaction's time after it starts: a blow down into the head that comes in (shotCounter).
-            if (opponent.Rush != null && opponent.Rush.Shoot == fighter.Id && opponent.Rush.Met != true && opponent.Rush.T >= ReactionTime(d, t, fighter)) DecidePending.ShotCounter(d, world, fighter, opponent, style, random);
+            if (opponent.Rush != null && opponent.Rush.Shoot == fighter.Id && opponent.Rush.Met != true && opponent.Rush.T >= ReactionTime(d, t, fighter)) ShotCounter(d, world, fighter, opponent, style, random);
             // :4972 React to a strike once it can be seen coming: after a reaction time that training shortens, and only if not busy
             // throwing one. Only a blow aimed at him; a man in a helm bolted to his breast sees only through its slit; in the saddle he
             // answers only a blow from before him (physics.js inRiderArc).
@@ -540,7 +540,7 @@ namespace Hacs.Sim.AI
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter other = world.Fighters[i];
-                if (IntentFns.Hostile(other, fighter) && other.Punch != null && other.Punch.Target == fighter.Id && (!fighter.Body.Gear.HeadLocked || InSight(t, fighter, other)) && DecidePending.InRiderArc(fighter, Fighters.Point(other.X, P.Pelvis)))
+                if (IntentFns.Hostile(other, fighter) && other.Punch != null && other.Punch.Target == fighter.Id && (!fighter.Body.Gear.HeadLocked || InSight(t, fighter, other)) && RiderReach.InRiderArc(t, fighter, Fighters.Point(other.X, P.Pelvis)))
                 {
                     striker = other;
                     break;
@@ -563,7 +563,7 @@ namespace Hacs.Sim.AI
             if (incoming != null && incoming.Spec.Couched != null && fighter.Defence == null && fighter.Move > 0) fighter.Move = 0;
             if (incoming != null && incoming.Spec.Couched != null)
             {
-                if (incoming.WatchedFrom == null && (incoming.Driven == true || DecidePending.CouchedGap(world, striker, incoming) <= ai.CouchedWatch)) incoming.WatchedFrom = incoming.Age;
+                if (incoming.WatchedFrom == null && (incoming.Driven == true || RiderReach.CouchedGap(world, striker, incoming) <= ai.CouchedWatch)) incoming.WatchedFrom = incoming.Age;
                 seenFor = incoming.WatchedFrom == null ? 0 : incoming.Age - incoming.WatchedFrom.Value;
             }
             // :4994 His guard held up (keepGuard) is his answer: it goes to meet the blow as well as he reads it. (Not against a blow
@@ -574,7 +574,7 @@ namespace Hacs.Sim.AI
                 fighter.JsSet("reacted");
                 // (Re-timed to this blow by a man who reads it, fresh again: parrykeen.js timedParryAt `held`, AI.guardIntent.)
                 double? beatAt = (fighter.Defence?.Name == "weaponBlock" || (fighter.Defence == null && IntentFns.BlockFor(world, fighter) == "weaponBlock")) && fighter.Punch == null
-                    ? DecidePending.TimedParryAt(d, world, fighter, incoming, random, new TimedParryOptions { Held = true })
+                    ? TimedParryAt(d, world, fighter, incoming, random, new TimedParryOptions { Held = true })
                     : null;
                 if (beatAt != null)
                 {
@@ -583,7 +583,7 @@ namespace Hacs.Sim.AI
                 }
             }
             // :5003 A blow seen coming: a trained man does not strike into it, and breaks off his own if it is coming home first (AI.breakOff).
-            bool waits = incoming != null && seenFor >= fighter.ReactAt && DecidePending.WaitsOut(d, t, fighter, striker, incoming, random);
+            bool waits = incoming != null && seenFor >= fighter.ReactAt && WaitsOut(d, t, fighter, striker, incoming, random);
             if (waits && fighter.Punch != null) BreakOff(d, fighter, incoming);
             if (incoming != null && fighter.Reacted != true && fighter.Punch == null && !(fighter.Committed > 0) && seenFor >= fighter.ReactAt)
             {
@@ -592,7 +592,7 @@ namespace Hacs.Sim.AI
                 // Reeling from a blow, he is slow to cover up. Flinching from a near miss (physics/suppression.js): his guard comes up the less.
                 double reeling = Knocks.StaggerShare(fighter, WORLD.Stagger.Defend) * (1 - t.Shot.NearMiss.Defend * Suppression.FlinchShare(fighter));
                 // A heavy blow is watched for, and got out of the way of, more than a light one.
-                double heavyBlow = 1 + ai.EvadeHeavy.Defend * DecidePending.Heaviness(d, t, striker, incoming, fighter);
+                double heavyBlow = 1 + ai.EvadeHeavy.Defend * Heaviness(d, world, striker, incoming, fighter);
                 // An enemy's wolf-brush between his eyes and the striker: he sees the blow late (physics/brush.js BRUSH.screen).
                 if (world.BrushBorne == null)
                 {
@@ -605,43 +605,43 @@ namespace Hacs.Sim.AI
                 if (random.Next() < Js.Min(0.97, N(style.DefendChance) * N(plan.Defend) * (0.6 + 0.6 * ReadingOf(d, fighter)) * reeling * heavyBlow * screen))
                 {
                     // A grappler answers a blow by going under it to his man (AI.grapple): the level change, and in on him (grappleUnder).
-                    if (DecidePending.GrappleUnder(d, world, fighter, style, random)) return;
-                    DefenceChoice choice = DecidePending.ChooseDefence(d, t, fighter, striker, style, incoming, random);
+                    if (GrappleUnder(d, world, fighter, style, random)) return;
+                    DefenceChoice choice = ChooseDefence(d, world, fighter, striker, style, incoming, random);
                     string name = choice.Name;
                     double side = choice.Side;
                     // Closing on a heavy blow too fast to stop: under it, rolling (AI.diveRoll).
-                    if (DecidePending.DiveUnder(d, world, fighter, striker, incoming, side, random)) return;
+                    if (DiveUnder(d, world, fighter, striker, incoming, side, random)) return;
                     // Two blades: meet it with one and cut with the other.
-                    if (style.Riposte != null && fighter.OffWeapon?.Held == true && DecidePending.Riposte(d, world, fighter, striker, style, distance)) return;
+                    if (style.Riposte != null && fighter.OffWeapon?.Held == true && Riposte(d, world, fighter, striker, style, distance)) return;
                     // :5023 A trained man answers with his guard, held up through the blows that follow, as often as he is trained to read
                     // them (WORLD.guardRead, keepGuard); a long point he still gets off the line of (AI.offLine).
                     double will = Js.Max(0, Js.Min(1, (fighter.Stamina - WORLD.GuardHeld.WillFrom) / (WORLD.GuardHeld.WillFull - WORLD.GuardHeld.WillFrom)));
                     // (And the more readily the better his blade parries, unless it is a shield he puts up: parrykeen.js parryWilling.)
                     double willing = fighter.Shield != null ? 1 : ParryKeenFns.ParryWilling(d, t, fighter);
                     // (And as much as the blow would do to him: one his own kit turns he takes on it and keeps his breath, guardWorth.)
-                    bool guards = !DecidePending.LongPoint(t, striker, incoming)
-                        && random.Next() < WORLD.GuardRead.Chance.Most * DecidePending.GuardWill(d, t, fighter) * (incoming.Spec.Art == true ? ai.Art.GuardRead : 1) * will * (incoming.Spec.Mode == "thrust" ? WORLD.GuardRead.Thrust.Chance : 1)
-                            * (1 - Wounding.GuardOverrun(world, striker, fighter)) * willing * DecidePending.GuardWorth(d, t, fighter, striker, incoming);
+                    bool guards = !WeaponIntentFns.LongPoint(t, striker, incoming)
+                        && random.Next() < WORLD.GuardRead.Chance.Most * GuardWill(d, t, fighter) * (incoming.Spec.Art == true ? ai.Art.GuardRead : 1) * will * (incoming.Spec.Mode == "thrust" ? WORLD.GuardRead.Thrust.Chance : 1)
+                            * (1 - Wounding.GuardOverrun(world, striker, fighter)) * willing * GuardWorth(d, t, fighter, striker, incoming);
                     if (guards) name = IntentFns.BlockFor(world, fighter);
                     // (His style's own block too, only as much as the blow is worth meeting, AI.guardIntent.)
-                    else if (HandBlock(name) && random.Next() >= DecidePending.GuardWorth(d, t, fighter, striker, incoming)) name = null;
+                    else if (HandBlock(name) && random.Next() >= GuardWorth(d, t, fighter, striker, incoming)) name = null;
                     // A blade coming is got away from, not blocked with an arm.
-                    else if (incoming.Spec.Path == "blade" && wary && name != "sidestep" && !DecidePending.LongPoint(t, striker, incoming) && random.Next() < ai.Blade.StepBackChance) name = "stepBack";
+                    else if (incoming.Spec.Path == "blade" && wary && name != "sidestep" && !WeaponIntentFns.LongPoint(t, striker, incoming) && random.Next() < ai.Blade.StepBackChance) name = "stepBack";
                     // A relentless man gives no ground to a blow: his guard meets it.
-                    if (DecidePending.Relentless(d, t, fighter) && name == "stepBack") name = IntentFns.BlockFor(world, fighter);
+                    if (Relentless(d, t, fighter) && name == "stepBack") name = IntentFns.BlockFor(world, fighter);
                     if (!string.IsNullOrEmpty(name)) IntentFns.Perform(world, fighter, name, side, striker.Id, guards);
                     if (guards)
                     {
                         fighter.GuardHeld = true;
                         fighter.JsSet("guardHeld");
                         // An afraid man keeps his guard up the longer after the blows stop, a confident one drops it sooner to go in.
-                        fighter.GuardLinger = DecidePending.ByReading(d, t, fighter, ai.GuardIntent.Linger) * N(plan.Defend) / Js.Max(1e-6, N(basePlan.Defend));
+                        fighter.GuardLinger = ByReading(d, t, fighter, ai.GuardIntent.Linger) * N(plan.Defend) / Js.Max(1e-6, N(basePlan.Defend));
                         fighter.JsSet("guardLinger");
                         fighter.GuardUntil = world.Time + fighter.GuardLinger;
                         fighter.JsSet("guardUntil");
                     }
                     // A trained man may time the beat of his blade on the blow, a deflect if he judges it (parrykeen.js timedParryAt).
-                    double? beatAt = name == "weaponBlock" ? DecidePending.TimedParryAt(d, world, fighter, incoming, random) : null;
+                    double? beatAt = name == "weaponBlock" ? TimedParryAt(d, world, fighter, incoming, random) : null;
                     if (beatAt != null)
                     {
                         fighter.AiBeat = new AiBeat { At = beatAt.Value, Punch = incoming, Striker = striker };
@@ -675,7 +675,7 @@ namespace Hacs.Sim.AI
             if (fighter.AiCombo != null && fighter.AiCombo.Count > 0)
             {
                 if (cramped && StrikesWithHead(t, fighter.AiCombo[0])) return;
-                if (SwingFouled(world, fighter, MoveAt(t, fighter.AiCombo[0]), opponent) || DecidePending.StrikeFouled(d, world, fighter, MoveAt(t, fighter.AiCombo[0]), opponent))
+                if (SwingFouled(world, fighter, MoveAt(t, fighter.AiCombo[0]), opponent) || StrikeFouled(d, world, fighter, MoveAt(t, fighter.AiCombo[0]), opponent))
                 {
                     fighter.AiCombo = null;
                     return;
@@ -687,8 +687,8 @@ namespace Hacs.Sim.AI
                 if (!IntentFns.ThrowPunch(world, fighter, next, fighter.AiComboZone)) fighter.AiCombo = null;
                 else
                 {
-                    DecidePending.PlantNearPoint(d, t, fighter, opponent);
-                    if (fighter.AiCombo.Count == 0) fighter.Cooldown = DecidePending.NextGap(d, world, fighter, style, plan, cadence);
+                    PlantNearPoint(d, t, fighter, opponent);
+                    if (fighter.AiCombo.Count == 0) fighter.Cooldown = NextGap(d, world, fighter, style, plan, cadence);
                 }
                 return;
             }
@@ -709,7 +709,7 @@ namespace Hacs.Sim.AI
                 fighter.Cooldown = Js.Min(fighter.Cooldown, ai.Press.Punish);
             }
             // :5099 His man coming in on his longer point: met on it (AI.stopThrust).
-            if (!atHalf && DecidePending.StopThrust(d, world, fighter, opponent, new StopThrustOptions { Style = style, Plan = plan, Cadence = cadence, Distance = distance, Cramped = cramped })) return;
+            if (!atHalf && StopThrust(d, world, fighter, opponent, new StopThrustOptions { Style = style, Plan = plan, Cadence = cadence, Distance = distance, Cramped = cramped })) return;
             if (fighter.Cooldown > 0) return;
             // (At the half-sword: not till his left hand has the blade, physics.js updateWeapon.)
             if (atHalf && !HalfGripTaken(fighter.Weapon)) return;
@@ -777,13 +777,13 @@ namespace Hacs.Sim.AI
                 if (cramped && StrikesWithHead(t, name)) continue;
                 // A swing whose wind-up would pass through a man beside or behind him cannot be made where he stands; no blow goes
                 // through a comrade standing between him and his man.
-                if (SwingFouled(world, fighter, moveSpec, opponent) || DecidePending.StrikeFouled(d, world, fighter, moveSpec, opponent)) continue;
+                if (SwingFouled(world, fighter, moveSpec, opponent) || StrikeFouled(d, world, fighter, moveSpec, opponent)) continue;
                 // (Pressing, a lunging blow is thrown from as far as its step carries him in: AI.press lunge.)
                 double moveReach = Moves.MoveRange(moveSpec, fighter.Body, held != null ? new MoveWeaponOf(held) : null) + opponent.Body.Lengths.HeadRadius + (reachOut ? LungeReach(d, moveSpec) + timed * N(moveSpec.ExtendUntil) : 0);
                 // Close-range moves only when close; long ones only when there is room. (As the moment fits it: movefit.js.)
                 if (distance <= moveReach && (moveSpec.Reach != "leg" || distance > N(fighter.Body.Reach) * 0.9))
                 {
-                    double fit = moveSpec.Fits != null ? MoveFitFns.MoveFit(d, moveSpec, fitSeen ??= DecidePending.FitSense(d, t, fighter, opponent), distance, moveReach) : 1;
+                    double fit = moveSpec.Fits != null ? MoveFitFns.MoveFit(d, moveSpec, fitSeen ??= FitSense(d, t, fighter, opponent), distance, moveReach) : 1;
                     fitOf[name] = fit;
                     choices[name] = weight * fit;
                 }
@@ -803,7 +803,7 @@ namespace Hacs.Sim.AI
             // :5164
             var drilled = new OrderedMap<string, double>(jsObjectKeys: true);
             foreach (KeyValuePair<string, double> entry in choices) drilled[entry.Key] = entry.Value; // js-for-of (`{ ...choices }`)
-            Func<string, double> worth = DecidePending.SenseArmour(d, t, fighter, opponent, choices);
+            Func<string, double> worth = SenseArmour(d, t, fighter, opponent, choices);
             string move = PickWeighted(choices, random);
             if (string.IsNullOrEmpty(move)) return;
             // Open a combination that starts with a punch that reaches from here (as often as its moves get through his kit).
@@ -872,13 +872,13 @@ namespace Hacs.Sim.AI
                 if (move == "teep" && Truthy(choices, "roundhouse")) move = "roundhouse";
             }
             MoveSpec spec = MoveAt(t, move);
-            string zone = spec.Zones != null ? DecidePending.AimZone(d, t, fighter, opponent, spec, random) : null;
-            if (IntentFns.ThrowPunch(world, fighter, move, zone, heavy: heavy, gap: DecidePending.AimsForGap(d, t, fighter, opponent, spec, zone, random)))
+            string zone = spec.Zones != null ? AimZone(d, world, fighter, opponent, spec, random) : null;
+            if (IntentFns.ThrowPunch(world, fighter, move, zone, heavy: heavy, gap: AimsForGap(d, t, fighter, opponent, spec, zone, random)))
             {
-                DecidePending.PlantNearPoint(d, t, fighter, opponent);
+                PlantNearPoint(d, t, fighter, opponent);
                 fighter.AiCombo = combo;
                 fighter.AiComboZone = zone;
-                fighter.Cooldown = combo != null ? 0 : DecidePending.NextGap(d, world, fighter, style, plan, cadence);
+                fighter.Cooldown = combo != null ? 0 : NextGap(d, world, fighter, style, plan, cadence);
             }
         }
     }

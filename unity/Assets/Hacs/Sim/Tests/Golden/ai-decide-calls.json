@@ -107,8 +107,11 @@
    "module": "ai",
    "line": 3225,
    "lane": "C8c",
-   "ported": false,
-   "cs": "DecidePending.SideBeaten",
+   "ported": true,
+   "cs": "AiFns.SideBeaten",
+   "signatures": [
+    "AiFns.SideBeaten(AiData d, World world, string corner) [AI/AiFns.Mind.cs:113]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -123,7 +126,7 @@
    "ported": true,
    "cs": "AiFns.GrantsQuarter",
    "signatures": [
-    "AiFns.GrantsQuarter(AiData d, World world, string captorCorner, Fighter man) [AI/AiFns.World.cs:514]"
+    "AiFns.GrantsQuarter(AiData d, World world, string captorCorner, Fighter man) [AI/AiFns.World.cs:520]"
    ],
    "calls": 1,
    "passed": 0,
@@ -136,8 +139,11 @@
    "module": "ai",
    "line": 5273,
    "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.KeepGuard",
+   "ported": true,
+   "cs": "AiFns.KeepGuard",
+   "signatures": [
+    "AiFns.KeepGuard(AiData d, World world, Fighter fighter) [AI/AiFns.Blade.Defence.cs:194]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -152,7 +158,7 @@
    "ported": true,
    "cs": "AiFns.TimedBeat",
    "signatures": [
-    "AiFns.TimedBeat(World world, Fighter fighter) [AI/AiFns.World.cs:704]"
+    "AiFns.TimedBeat(World world, Fighter fighter) [AI/AiFns.World.cs:730]"
    ],
    "calls": 1,
    "passed": 0,
@@ -165,8 +171,11 @@
    "module": "ai",
    "line": 3950,
    "lane": "C8b6",
-   "ported": false,
-   "cs": "DecidePending.KnowsNoFear",
+   "ported": true,
+   "cs": "AiFns.KnowsNoFear",
+   "signatures": [
+    "AiFns.KnowsNoFear(AiData d, World world, Fighter fighter) [AI/AiFns.Shock.cs:29]"
+   ],
    "calls": 2,
    "passed": 0,
    "lines": [
@@ -179,8 +188,11 @@
    "module": "ai",
    "line": 1891,
    "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.ChooseFocus",
+   "ported": true,
+   "cs": "AiFns.ChooseFocus",
+   "signatures": [
+    "AiFns.ChooseFocus(AiData d, World world, Fighter fighter) [AI/AiFns.Blade.cs:30]"
+   ],
    "calls": 2,
    "passed": 0,
    "lines": [
@@ -192,9 +204,11 @@
    "name": "nearestOpponent",
    "module": "physics",
    "line": 2835,
-   "lane": "A2",
-   "ported": false,
-   "cs": "DecidePending.NearestOpponent",
+   "ported": true,
+   "cs": "RiderReach.NearestOpponent",
+   "signatures": [
+    "RiderReach.NearestOpponent(World world, Fighter fighter) [Physics/RiderReach.cs:60]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -206,8 +220,11 @@
    "module": "ai",
    "line": 2321,
    "lane": "C8c",
-   "ported": false,
-   "cs": "DecidePending.Confidence",
+   "ported": true,
+   "cs": "AiFns.Confidence",
+   "signatures": [
+    "AiFns.Confidence(AiData d, Fighter fighter, Fighter opponent, World world = null) [AI/AiFns.Mind.cs:22]"
+   ],
    "calls": 2,
    "passed": 0,
    "lines": [
@@ -220,8 +237,11 @@
    "module": "ai",
    "line": 3958,
    "lane": "C8c",
-   "ported": false,
-   "cs": "DecidePending.FeelFear",
+   "ported": true,
+   "cs": "AiFns.FeelFear",
+   "signatures": [
+    "AiFns.FeelFear(AiData d, World world, Fighter fighter, double nerve, double dt, Fighter opponent = null) [AI/AiFns.Mind.Rout.cs:255]"
+   ],
    "calls": 2,
    "passed": 0,
    "lines": [
@@ -234,8 +254,11 @@
    "module": "ai",
    "line": 4502,
    "lane": "C8d",
-   "ported": false,
-   "cs": "DecidePending.GroundFight",
+   "ported": true,
+   "cs": "AiFns.GroundFight",
+   "signatures": [
+    "AiFns.GroundFight(AiData d, World world, Fighter fighter, double dt) [AI/AiFns.Feet.Ground.cs:65]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -279,8 +302,11 @@
    "module": "ai",
    "line": 3725,
    "lane": "C8c",
-   "ported": false,
-   "cs": "DecidePending.NearestFoeAt",
+   "ported": true,
+   "cs": "AiFns.NearestFoeAt",
+   "signatures": [
+    "AiFns.NearestFoeAt(AiData d, World world, Fighter fighter) [AI/AiFns.Mind.Rout.cs:27]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -295,7 +321,7 @@
    "ported": true,
    "cs": "AiFns.LeaveField",
    "signatures": [
-    "AiFns.LeaveField(World world, Fighter fighter, string how) [AI/AiFns.World.cs:580]"
+    "AiFns.LeaveField(World world, Fighter fighter, string how) [AI/AiFns.World.cs:595]"
    ],
    "calls": 1,
    "passed": 0,
@@ -308,8 +334,11 @@
    "module": "ai",
    "line": 4446,
    "lane": "C8d",
-   "ported": false,
-   "cs": "DecidePending.CrawlAway",
+   "ported": true,
+   "cs": "AiFns.CrawlAway",
+   "signatures": [
+    "AiFns.CrawlAway(AiData d, World world, Fighter fighter, double dt) [AI/AiFns.Feet.Ground.cs:29]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -324,7 +353,7 @@
    "ported": true,
    "cs": "AiFns.StandStill",
    "signatures": [
-    "AiFns.StandStill(Fighter fighter) [AI/AiFns.World.cs:605]"
+    "AiFns.StandStill(Fighter fighter) [AI/AiFns.World.cs:629]"
    ],
    "calls": 1,
    "passed": 0,
@@ -340,7 +369,7 @@
    "ported": true,
    "cs": "AiFns.GiveUpGuard",
    "signatures": [
-    "AiFns.GiveUpGuard(Fighter fighter) [AI/AiFns.World.cs:282]"
+    "AiFns.GiveUpGuard(Fighter fighter) [AI/AiFns.World.cs:286]"
    ],
    "calls": 1,
    "passed": 0,
@@ -445,8 +474,11 @@
    "module": "ai",
    "line": 3675,
    "lane": "C8b6",
-   "ported": false,
-   "cs": "DecidePending.RageTarget",
+   "ported": true,
+   "cs": "AiFns.RageTarget",
+   "signatures": [
+    "AiFns.RageTarget(AiData d, World world, Fighter fighter) [AI/AiFns.Shock.cs:249]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -461,7 +493,7 @@
    "ported": true,
    "cs": "AiFns.PushCost",
    "signatures": [
-    "AiFns.PushCost(Tables t, Fighter fighter, double metres) [AI/AiFns.World.cs:693]"
+    "AiFns.PushCost(Tables t, Fighter fighter, double metres) [AI/AiFns.World.cs:719]"
    ],
    "calls": 1,
    "passed": 0,
@@ -474,8 +506,11 @@
    "module": "ai",
    "line": 5403,
    "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.GoesToGrips",
+   "ported": true,
+   "cs": "AiFns.GoesToGrips",
+   "signatures": [
+    "AiFns.GoesToGrips(AiData d, World world, Fighter fighter, Fighter opponent, double dt) [AI/AiFns.Blade.Defence.cs:373]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -486,9 +521,11 @@
    "name": "goToGrips",
    "module": "physics",
    "line": 480,
-   "lane": "A2",
-   "ported": false,
-   "cs": "DecidePending.GoToGrips",
+   "ported": true,
+   "cs": "Hands.GoToGrips",
+   "signatures": [
+    "Hands.GoToGrips(World world, Fighter fighter) [Physics/Hands.cs:31]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -636,7 +673,7 @@
    "ported": true,
    "cs": "AiFns.SwitchMix",
    "signatures": [
-    "AiFns.SwitchMix(AiData d, World world, Fighter fighter, double dt) [AI/AiFns.World.cs:345]"
+    "AiFns.SwitchMix(AiData d, World world, Fighter fighter, double dt) [AI/AiFns.World.cs:349]"
    ],
    "calls": 1,
    "passed": 0,
@@ -649,8 +686,11 @@
    "module": "ai",
    "line": 1343,
    "lane": "C8b6",
-   "ported": false,
-   "cs": "DecidePending.TakeUpStandard",
+   "ported": true,
+   "cs": "AiFns.TakeUpStandard",
+   "signatures": [
+    "AiFns.TakeUpStandard(AiData d, World world, Fighter fighter) [AI/AiFns.Standard.cs:63]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -708,8 +748,11 @@
    "module": "ai",
    "line": 2381,
    "lane": "C8d",
-   "ported": false,
-   "cs": "DecidePending.GoForWeapon",
+   "ported": true,
+   "cs": "AiFns.GoForWeapon",
+   "signatures": [
+    "AiFns.GoForWeapon(AiData d, World world, Fighter fighter, Fighter opponent, double dt) [AI/AiFns.Feet.cs:201]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -734,8 +777,11 @@
    "module": "ai",
    "line": 4095,
    "lane": "C8d",
-   "ported": false,
-   "cs": "DecidePending.RunFromFire",
+   "ported": true,
+   "cs": "AiFns.RunFromFire",
+   "signatures": [
+    "AiFns.RunFromFire(AiData d, World world, Fighter fighter, Fighter opponent, double dt) [AI/AiFns.Feet.cs:403]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -747,8 +793,11 @@
    "module": "ai",
    "line": 3790,
    "lane": "C8c",
-   "ported": false,
-   "cs": "DecidePending.Rout",
+   "ported": true,
+   "cs": "AiFns.Rout",
+   "signatures": [
+    "AiFns.Rout(AiData d, World world, Fighter fighter, Fighter opponent, double dt) [AI/AiFns.Mind.Rout.cs:64]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -790,8 +839,11 @@
    "module": "ai",
    "line": 4066,
    "lane": "C8d",
-   "ported": false,
-   "cs": "DecidePending.KeepAway",
+   "ported": true,
+   "cs": "AiFns.KeepAway",
+   "signatures": [
+    "AiFns.KeepAway(AiData d, World world, Fighter fighter, Fighter opponent, double dt) [AI/AiFns.Feet.cs:360]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -803,8 +855,11 @@
    "module": "ai",
    "line": 2066,
    "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.HoldWithBrush",
+   "ported": true,
+   "cs": "AiFns.HoldWithBrush",
+   "signatures": [
+    "AiFns.HoldWithBrush(AiData d, World world, Fighter fighter, Fighter opponent) [AI/AiFns.Blade.cs:205]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -857,8 +912,11 @@
    "module": "ai",
    "line": 1519,
    "lane": "C8d",
-   "ported": false,
-   "cs": "DecidePending.HoldRank",
+   "ported": true,
+   "cs": "AiFns.HoldRank",
+   "signatures": [
+    "AiFns.HoldRank(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt) [AI/AiFns.Feet.cs:29]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -934,8 +992,11 @@
    "module": "ai",
    "line": 2951,
    "lane": "C8d",
-   "ported": false,
-   "cs": "DecidePending.HoldDown",
+   "ported": true,
+   "cs": "AiFns.HoldDown",
+   "signatures": [
+    "AiFns.HoldDown(AiData d, World world, Fighter fighter, Fighter opponent) [AI/AiFns.Feet.cs:297]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -947,8 +1008,11 @@
    "module": "ai",
    "line": 3942,
    "lane": "C8b6",
-   "ported": false,
-   "cs": "DecidePending.Relentless",
+   "ported": true,
+   "cs": "AiFns.Relentless",
+   "signatures": [
+    "AiFns.Relentless(AiData d, Tables t, Fighter fighter) [AI/AiFns.Shock.cs:23]"
+   ],
    "calls": 5,
    "passed": 0,
    "lines": [
@@ -964,8 +1028,11 @@
    "module": "ai",
    "line": 3022,
    "lane": "C8d",
-   "ported": false,
-   "cs": "DecidePending.CouchedCharge",
+   "ported": true,
+   "cs": "AiFns.CouchedCharge",
+   "signatures": [
+    "AiFns.CouchedCharge(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double distance) [AI/AiFns.Feet.cs:333]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -1011,7 +1078,7 @@
    "ported": true,
    "cs": "Arms.DropWeapon",
    "signatures": [
-    "Arms.DropWeapon(World world, Fighter fighter, string reason, double[] push = null) [Physics/Arms.Hands.cs:95]"
+    "Arms.DropWeapon(World world, Fighter fighter, string reason, double[] push = null) [Physics/Arms.Hands.cs:94]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1024,8 +1091,11 @@
    "module": "ai",
    "line": 1882,
    "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.FoeOf",
+   "ported": true,
+   "cs": "AiFns.FoeOf",
+   "signatures": [
+    "AiFns.FoeOf(AiData d, Tables t, Fighter fighter, Fighter other) [AI/AiFns.Blade.cs:20]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -1112,8 +1182,11 @@
    "module": "ai",
    "line": 5647,
    "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.KeepHalfSword",
+   "ported": true,
+   "cs": "AiFns.KeepHalfSword",
+   "signatures": [
+    "AiFns.KeepHalfSword(AiData d, World world, Fighter fighter, Fighter opponent, double distance) [AI/AiFns.Blade.Aim.cs:226]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -1144,7 +1217,7 @@
    "ported": true,
    "cs": "AiFns.Outreached",
    "signatures": [
-    "AiFns.Outreached(AiData d, Fighter fighter, Fighter opponent) [AI/AiFns.World.cs:324]"
+    "AiFns.Outreached(AiData d, Fighter fighter, Fighter opponent) [AI/AiFns.World.cs:328]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1160,7 +1233,7 @@
    "ported": true,
    "cs": "AiFns.CadenceOf",
    "signatures": [
-    "AiFns.CadenceOf(AiData d, World world, Fighter fighter, StyleSpec style, StrategySpec plan, double nerve) [AI/AiFns.World.cs:363]"
+    "AiFns.CadenceOf(AiData d, World world, Fighter fighter, StyleSpec style, StrategySpec plan, double nerve) [AI/AiFns.World.cs:369]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1173,8 +1246,11 @@
    "module": "ai",
    "line": 2572,
    "lane": "C8d",
-   "ported": false,
-   "cs": "DecidePending.HoldShort",
+   "ported": true,
+   "cs": "AiFns.HoldShort",
+   "signatures": [
+    "AiFns.HoldShort(AiData d, World world, Fighter fighter, Fighter opponent, double distance, double range, double dt) [AI/AiFns.Feet.Cadence.cs:70]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -1186,8 +1262,11 @@
    "module": "ai",
    "line": 2603,
    "lane": "C8d",
-   "ported": false,
-   "cs": "DecidePending.CadenceStep",
+   "ported": true,
+   "cs": "AiFns.CadenceStep",
+   "signatures": [
+    "AiFns.CadenceStep(AiData d, World world, Fighter fighter, Fighter opponent, double distance, double range, bool wary, CadenceRates cadence, double dt, bool pressing = false) [AI/AiFns.Feet.Cadence.cs:114]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -1202,7 +1281,7 @@
    "ported": true,
    "cs": "AiFns.ChokeUp",
    "signatures": [
-    "AiFns.ChokeUp(AiData d, Tables t, Fighter fighter, Fighter opponent, double distance) [AI/AiFns.World.cs:468]"
+    "AiFns.ChokeUp(AiData d, Tables t, Fighter fighter, Fighter opponent, double distance) [AI/AiFns.World.cs:474]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1215,8 +1294,11 @@
    "module": "ai",
    "line": 2867,
    "lane": "C8d",
-   "ported": false,
-   "cs": "DecidePending.MakeRoom",
+   "ported": true,
+   "cs": "AiFns.MakeRoom",
+   "signatures": [
+    "AiFns.MakeRoom(AiData d, World world, Fighter fighter, Fighter opponent) [AI/AiFns.Feet.Cadence.cs:341]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -1228,8 +1310,11 @@
    "module": "ai",
    "line": 2840,
    "lane": "C8d",
-   "ported": false,
-   "cs": "DecidePending.PressOn",
+   "ported": true,
+   "cs": "AiFns.PressOn",
+   "signatures": [
+    "AiFns.PressOn(AiData d, World world, Fighter fighter, Fighter opponent) [AI/AiFns.Feet.Cadence.cs:317]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -1259,8 +1344,11 @@
    "module": "ai",
    "line": 1789,
    "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.ShotCounter",
+   "ported": true,
+   "cs": "AiFns.ShotCounter",
+   "signatures": [
+    "AiFns.ShotCounter(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, Rng random) [AI/AiFns.Blade.Defence.cs:94]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -1286,9 +1374,12 @@
    "name": "inRiderArc",
    "module": "physics",
    "line": 2931,
-   "lane": "A2",
-   "ported": false,
-   "cs": "DecidePending.InRiderArc",
+   "ported": true,
+   "cs": "RiderReach.InRiderArc",
+   "signatures": [
+    "RiderReach.InRiderArc(Tables t, Fighter fighter, double[] at) [Physics/RiderReach.cs:111]",
+    "RiderReach.InRiderArc(Tables t, Fighter fighter, double[] at, string hand) [Physics/RiderReach.cs:116]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -1315,9 +1406,11 @@
    "name": "couchedGap",
    "module": "physics",
    "line": 2897,
-   "lane": "A2",
-   "ported": false,
-   "cs": "DecidePending.CouchedGap",
+   "ported": true,
+   "cs": "RiderReach.CouchedGap",
+   "signatures": [
+    "RiderReach.CouchedGap(World world, Fighter fighter, Punch punch) [Physics/RiderReach.cs:89]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -1376,9 +1469,11 @@
    "name": "timedParryAt",
    "module": "parrykeen",
    "line": 60,
-   "lane": "unowned",
-   "ported": false,
-   "cs": "DecidePending.TimedParryAt",
+   "ported": true,
+   "cs": "AiFns.TimedParryAt",
+   "signatures": [
+    "AiFns.TimedParryAt(AiData d, World world, Fighter fighter, Punch punch, Rng random, TimedParryOptions options = null) [AI/AiFns.Blade.Keen.cs:43]"
+   ],
    "calls": 2,
    "passed": 0,
    "lines": [
@@ -1391,8 +1486,11 @@
    "module": "ai",
    "line": 5445,
    "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.WaitsOut",
+   "ported": true,
+   "cs": "AiFns.WaitsOut",
+   "signatures": [
+    "AiFns.WaitsOut(AiData d, Tables t, Fighter fighter, Fighter striker, Punch incoming, Rng random) [AI/AiFns.Blade.Defence.cs:410]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -1407,7 +1505,7 @@
    "ported": true,
    "cs": "AiFns.BreakOff",
    "signatures": [
-    "AiFns.BreakOff(AiData d, Fighter fighter, Punch incoming) [AI/AiFns.World.cs:720]"
+    "AiFns.BreakOff(AiData d, Fighter fighter, Punch incoming) [AI/AiFns.World.cs:746]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1450,8 +1548,11 @@
    "module": "ai",
    "line": 1811,
    "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.Heaviness",
+   "ported": true,
+   "cs": "AiFns.Heaviness",
+   "signatures": [
+    "AiFns.Heaviness(AiData d, World world, Fighter striker, Punch incoming, Fighter defender = null) [AI/AiFns.Blade.Defence.cs:116]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -1494,8 +1595,11 @@
    "module": "ai",
    "line": 1775,
    "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.GrappleUnder",
+   "ported": true,
+   "cs": "AiFns.GrappleUnder",
+   "signatures": [
+    "AiFns.GrappleUnder(AiData d, World world, Fighter fighter, StyleSpec style, Rng random) [AI/AiFns.Blade.Defence.cs:70]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -1507,8 +1611,11 @@
    "module": "ai",
    "line": 1740,
    "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.ChooseDefence",
+   "ported": true,
+   "cs": "AiFns.ChooseDefence",
+   "signatures": [
+    "AiFns.ChooseDefence(AiData d, World world, Fighter fighter, Fighter attacker, StyleSpec style, Punch incoming, Rng random) [AI/AiFns.Blade.Defence.cs:22]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -1520,8 +1627,11 @@
    "module": "ai",
    "line": 1762,
    "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.DiveUnder",
+   "ported": true,
+   "cs": "AiFns.DiveUnder",
+   "signatures": [
+    "AiFns.DiveUnder(AiData d, World world, Fighter fighter, Fighter striker, Punch incoming, double side, Rng random) [AI/AiFns.Blade.Defence.cs:57]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -1533,8 +1643,11 @@
    "module": "ai",
    "line": 5294,
    "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.Riposte",
+   "ported": true,
+   "cs": "AiFns.Riposte",
+   "signatures": [
+    "AiFns.Riposte(AiData d, World world, Fighter fighter, Fighter striker, StyleSpec style, double distance) [AI/AiFns.Blade.Defence.cs:223]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -1561,8 +1674,11 @@
    "module": "ai",
    "line": 5429,
    "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.GuardWill",
+   "ported": true,
+   "cs": "AiFns.GuardWill",
+   "signatures": [
+    "AiFns.GuardWill(AiData d, Tables t, Fighter fighter) [AI/AiFns.Blade.cs:277]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -1574,8 +1690,11 @@
    "module": "ai",
    "line": 5481,
    "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.GuardWorth",
+   "ported": true,
+   "cs": "AiFns.GuardWorth",
+   "signatures": [
+    "AiFns.GuardWorth(AiData d, Tables t, Fighter fighter, Fighter striker, Punch incoming) [AI/AiFns.Blade.Defence.cs:425]"
+   ],
    "calls": 2,
    "passed": 0,
    "lines": [
@@ -1587,9 +1706,11 @@
    "name": "longPoint",
    "module": "physics",
    "line": 1346,
-   "lane": "A2",
-   "ported": false,
-   "cs": "DecidePending.LongPoint",
+   "ported": true,
+   "cs": "WeaponIntentFns.LongPoint",
+   "signatures": [
+    "WeaponIntentFns.LongPoint(Tables t, Fighter striker, Punch punch) [Physics/WeaponIntent.cs:172]"
+   ],
    "calls": 2,
    "passed": 0,
    "lines": [
@@ -1602,8 +1723,11 @@
    "module": "ai",
    "line": 5435,
    "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.ByReading",
+   "ported": true,
+   "cs": "AiFns.ByReading",
+   "signatures": [
+    "AiFns.ByReading(AiData d, Tables t, Fighter fighter, double[] span) [AI/AiFns.Blade.cs:284]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -1632,8 +1756,11 @@
    "module": "ai",
    "line": 2143,
    "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.StrikeFouled",
+   "ported": true,
+   "cs": "AiFns.StrikeFouled",
+   "signatures": [
+    "AiFns.StrikeFouled(AiData d, World world, Fighter fighter, MoveSpec spec, Fighter opponent) [AI/AiFns.Blade.cs:252]"
+   ],
    "calls": 2,
    "passed": 0,
    "lines": [
@@ -1680,8 +1807,11 @@
    "module": "ai",
    "line": 2921,
    "lane": "C8d",
-   "ported": false,
-   "cs": "DecidePending.PlantNearPoint",
+   "ported": true,
+   "cs": "AiFns.PlantNearPoint",
+   "signatures": [
+    "AiFns.PlantNearPoint(AiData d, Tables t, Fighter fighter, Fighter opponent) [AI/AiFns.Feet.Cadence.cs:362]"
+   ],
    "calls": 2,
    "passed": 0,
    "lines": [
@@ -1694,8 +1824,11 @@
    "module": "ai",
    "line": 2932,
    "lane": "C8d",
-   "ported": false,
-   "cs": "DecidePending.NextGap",
+   "ported": true,
+   "cs": "AiFns.NextGap",
+   "signatures": [
+    "AiFns.NextGap(AiData d, World world, Fighter fighter, StyleSpec style, StrategySpec plan, CadenceRates cadence) [AI/AiFns.Feet.Cadence.cs:372]"
+   ],
    "calls": 2,
    "passed": 0,
    "lines": [
@@ -1708,8 +1841,11 @@
    "module": "ai",
    "line": 5206,
    "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.StopThrust",
+   "ported": true,
+   "cs": "AiFns.StopThrust",
+   "signatures": [
+    "AiFns.StopThrust(AiData d, World world, Fighter fighter, Fighter opponent, StopThrustOptions options) [AI/AiFns.Blade.Defence.cs:133]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -1785,7 +1921,7 @@
    "ported": true,
    "cs": "Arms.BladeFor",
    "signatures": [
-    "Arms.BladeFor(Fighter fighter, MoveSpec spec) [Physics/Arms.Hands.cs:36]"
+    "Arms.BladeFor(Fighter fighter, MoveSpec spec) [Physics/Arms.Hands.cs:35]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1813,9 +1949,11 @@
    "name": "fitSense",
    "module": "movefit",
    "line": 29,
-   "lane": "unowned",
-   "ported": false,
-   "cs": "DecidePending.FitSense",
+   "ported": true,
+   "cs": "AiFns.FitSense",
+   "signatures": [
+    "AiFns.FitSense(AiData d, Tables t, Fighter fighter, Fighter opponent) [AI/AiFns.Blade.Keen.cs:16]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -1842,8 +1980,11 @@
    "module": "ai",
    "line": 5516,
    "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.SenseArmour",
+   "ported": true,
+   "cs": "AiFns.SenseArmour",
+   "signatures": [
+    "AiFns.SenseArmour(AiData d, Tables t, Fighter fighter, Fighter opponent, OrderedMap<string, double> choices) [AI/AiFns.Blade.Aim.cs:70]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -1855,8 +1996,11 @@
    "module": "ai",
    "line": 5540,
    "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.AimZone",
+   "ported": true,
+   "cs": "AiFns.AimZone",
+   "signatures": [
+    "AiFns.AimZone(AiData d, World world, Fighter fighter, Fighter opponent, MoveSpec spec, Rng random) [AI/AiFns.Blade.Aim.cs:105]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -1868,8 +2012,11 @@
    "module": "ai",
    "line": 5683,
    "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.AimsForGap",
+   "ported": true,
+   "cs": "AiFns.AimsForGap",
+   "signatures": [
+    "AiFns.AimsForGap(AiData d, Tables t, Fighter fighter, Fighter opponent, MoveSpec spec, string zone, Rng random) [AI/AiFns.Blade.Aim.cs:272]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [

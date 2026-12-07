@@ -88,7 +88,7 @@ namespace Hacs.Sim.AI
             }
             fighter.Move = 0;
             // Still tumbling: he waits over it.
-            if (debris.Resting) StartPickup(world, fighter, debris);
+            if (debris.Resting) Hands.StartPickup(world, fighter, debris);
             return true;
         }
 

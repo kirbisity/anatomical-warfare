@@ -55,9 +55,11 @@ namespace Hacs.Sim.AI
             AiState state = world.Engine.Ai;
             try
             {
-                if (TableDuelFns.TableOn(world) && world.Tables.Config.TableDuel.FearMap)
-                    throw Waits("ai.js:966 keepFearMap(world, AI.standing, strengthNow, inFight): ai.js:3103 strengthNow and physics.js inFight (C7.1)");
-                state.FieldMap = null;
+                // With the table on, the sides' strength over the field (fearmap.js), for the men the player does not perceive.
+                Tables t = world.Tables;
+                state.FieldMap = TableDuelFns.TableOn(world) && t.Config.TableDuel.FearMap
+                    ? FearMapFns.KeepFearMap(d, world, d.Ai.Ai.Standing, fighter => AiFns.StrengthNow(d, t, fighter), IntentFns.InFight)
+                    : null;
                 ThinkEachMan(d, world, dt, playerIds);
             }
             finally
@@ -97,8 +99,9 @@ namespace Hacs.Sim.AI
             Perception view = staggered ? AiFns.PerceptionOf(d, world) : null;
             bool everyById = true;
             for (int i = 0; i < world.Fighters.Count && everyById; i++) everyById = world.Fighters[i].Id == i;
-            // (The JS's module `headcount`: the engine's AiState.Headcount has no fields yet, census, so it is held here: AiFns.Loop.cs.)
-            AiHeadcount headcount = t.CrowdGrid.Enabled && everyById ? AiFns.CountHeads(world) : null;
+            // (The JS's module `headcount`: the engine's AiState.Headcount, cleared in thinkEach's finally.)
+            Headcount headcount = t.CrowdGrid.Enabled && everyById ? AiFns.CountHeads(world) : null;
+            world.Engine.Ai.Headcount = headcount;
             TableDuelTable table = t.Config.TableDuel;
             // With the table on, only the most telling of the men he perceives are thought for and stepped in full (tableduel.js keptInFull).
             if (TableDuelFns.TableOn(world) && view != null)
@@ -127,7 +130,7 @@ namespace Hacs.Sim.AI
                 // An exchange far off and unperceived, decided by the table (tableduel.js): held to his man, no think step by step.
                 if (TableDuelFns.TableOn(world) && TableDuelFns.KeepTable(world, fighter, dt, (loser, collapse, winner) => Wounding.OpenVessel(t, loser, collapse, winner)))
                 {
-                    if (headcount != null) AiFns.RecountHead(headcount, fighter);
+                    if (headcount != null) AiFns.RecountHead(world, fighter);
                     continue;
                 }
                 // A ghost (tableduel.js): a man on foot with no missile, unperceived and far off, is a pose and thinks on a slow beat.
@@ -160,7 +163,7 @@ namespace Hacs.Sim.AI
                     AiFns.Think(d, world, fighter, dt);
                     AiFns.KeepPlace(d, world, fighter);
                     if (TableDuelFns.TableOn(world)) TableDuelFns.JoinTable(world, fighter);
-                    if (headcount != null) AiFns.RecountHead(headcount, fighter);
+                    if (headcount != null) AiFns.RecountHead(world, fighter);
                     continue;
                 }
                 // Each on his own beat, in his own slot of it (thinkSlot); come from thinking every step, owed as if his last think had been a
@@ -171,7 +174,7 @@ namespace Hacs.Sim.AI
                 AiFns.Think(d, world, fighter, fighter.AiOwed.Value);
                 AiFns.KeepPlace(d, world, fighter);
                 if (TableDuelFns.TableOn(world)) TableDuelFns.JoinTable(world, fighter);
-                if (headcount != null) AiFns.RecountHead(headcount, fighter);
+                if (headcount != null) AiFns.RecountHead(world, fighter);
                 fighter.AiOwed = 0;
             }
         }

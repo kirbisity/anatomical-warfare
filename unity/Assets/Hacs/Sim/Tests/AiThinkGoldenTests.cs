@@ -254,7 +254,7 @@ namespace Hacs.Sim.Tests
                 case "shockFear": return AiFns.ShockFear(D, world, Man(world, a[0]));
                 case "knowsNoFear": return AiFns.KnowsNoFear(D, world, Man(world, a[0]));
                 case "relentless": return AiFns.Relentless(D, world.Tables, Man(world, a[0]));
-                case "standingOf": return AiFns.StandingOf(world, a[0].Text(), null);
+                case "standingOf": return AiFns.StandingOf(world, a[0].Text());
                 default: throw new InvalidOperationException("ai-think: no call " + fn);
             }
         }
@@ -297,8 +297,8 @@ namespace Hacs.Sim.Tests
             {
                 error = thrown;
             }
-            Assert.That(error, Is.Not.Null, "the think ran whole: it waits in the first man's decide, at its first statement's callee (ai.js:5273 keepGuard, C8e)");
-            Assert.That(error.Message, Does.StartWith("not ported: ai.js:5273 keepGuard (C8e)"));
+            Assert.That(error, Is.Not.Null, "the think ran whole: it waits in the first man's decide, at the finisher's look for a man on the floor (ai.js:4676 finishTarget, finisher.js:495: C8f)");
+            Assert.That(error.Message, Does.StartWith("not ported: finisher.js:495 finishTarget (C8e)"));
             Assert.That(liveInside, Is.SameAs(grids.Think), "inside the think, the live crowd grid is the 'think' grid");
             Assert.That(gridWorldInside, Is.SameAs(world), "inside the think, the 'think' grid is filled for this world");
             Assert.That(fieldSeenInside, Is.SameAs(world), "inside the think, fieldSeen is this world");

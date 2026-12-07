@@ -81,7 +81,7 @@ namespace Hacs.Sim.AI
             fighter.AiEventCursor = events.Count;
             fighter.JsSet("aiEventCursor");
             Fighter current = fighter.Focus == null ? null : JsObj.At(world.Fighters, fighter.Focus.Value);
-            if (hit && hitBy != fighter.Focus && Indexed(world, hitBy, "ai.js:1920 world.fighters[hitBy]").State == "up" && !BladePastFighting(Indexed(world, hitBy, "ai.js:1920")))
+            if (hit && hitBy != fighter.Focus && Indexed(world, hitBy, "ai.js:1920 world.fighters[hitBy]").State == "up" && !PastFighting(Indexed(world, hitBy, "ai.js:1920")))
             {
                 fighter.Focus = hitBy;
                 fighter.JsSet("focus");
@@ -95,7 +95,7 @@ namespace Hacs.Sim.AI
                 fighter.JsSet("focus");
                 return held;
             }
-            Fighter threat = BladeGuardingAgainst(world, fighter);
+            Fighter threat = GuardingAgainst(world, fighter);
             if (threat != null)
             {
                 if (threat.Id != fighter.Focus) FocusEvent(world, fighter, threat);
@@ -103,9 +103,9 @@ namespace Hacs.Sim.AI
                 fighter.JsSet("focus");
                 return threat;
             }
-            if (BladeFarFromFoes(world, fighter))
+            if (FarFromFoes(world, fighter))
             {
-                if (current != null && current.State == "up" && !BladePastFighting(current) && world.Time < (fighter.FocusKeptUntil ?? double.NegativeInfinity)) return current;
+                if (current != null && current.State == "up" && !PastFighting(current) && world.Time < (fighter.FocusKeptUntil ?? double.NegativeInfinity)) return current;
                 fighter.FocusKeptUntil = world.Time + t.Config.TableDuel.FocusEvery;
                 fighter.JsSet("focusKeptUntil");
             }
@@ -117,12 +117,12 @@ namespace Hacs.Sim.AI
                     crowds[mate.Focus.Value] = (crowds.TryGetValue(mate.Focus.Value, out double on) ? on : 0) + 1;
             }
             Func<Fighter, bool> chased = (other) => !PursuedByOthers(d, world, fighter, other, crowds);
-            if (current != null && current.State == "up" && !BladePastFighting(current) && chased(current) && !CloserAtHand(d, world, fighter, current) && !LeavesHeld(d, world, fighter, current)) return current;
+            if (current != null && current.State == "up" && !PastFighting(current) && chased(current) && !CloserAtHand(d, world, fighter, current) && !LeavesHeld(d, world, fighter, current)) return current;
             var standing = new List<Fighter>();
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter other = world.Fighters[i];
-                if (FoeOf(d, world.Tables, fighter, other) && other.State == "up" && !BladePastFighting(other)) standing.Add(other);
+                if (FoeOf(d, world.Tables, fighter, other) && other.State == "up" && !PastFighting(other)) standing.Add(other);
             }
             var worth = new List<Fighter>();
             for (int i = 0; i < standing.Count; i++) if (chased(standing[i])) worth.Add(standing[i]);
@@ -139,7 +139,7 @@ namespace Hacs.Sim.AI
                 fighter.Focus = null;
                 fighter.JsSet("focus");
                 Fighter nearest = !MayTargetAbsent(fighter) ? null : RiderReach.NearestOpponent(world, fighter);
-                return nearest?.Hidden == true || (nearest != null && BladePastFighting(nearest)) ? null : nearest;
+                return nearest?.Hidden == true || (nearest != null && PastFighting(nearest)) ? null : nearest;
             }
             double[] at = Fighters.Point(fighter.X, P.Pelvis);
             double shooters = fighter.Wing != null && !fighter.Wing.Held ? d.Formation.Wings.Shooters : 0;
@@ -236,7 +236,7 @@ namespace Hacs.Sim.AI
             for (int i = 0; i < world.Fighters.Count; i++) // js-for-of
             {
                 Fighter other = world.Fighters[i];
-                if (other == current || !FoeOf(d, world.Tables, fighter, other) || other.State != "up" || BladePastFighting(other)) continue;
+                if (other == current || !FoeOf(d, world.Tables, fighter, other) || other.State != "up" || PastFighting(other)) continue;
                 double distance = away(other);
                 if (distance < mine - spec.Margin && distance < mine * spec.Ratio) return true;
             }

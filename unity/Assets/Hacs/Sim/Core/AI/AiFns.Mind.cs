@@ -51,8 +51,8 @@ namespace Hacs.Sim.AI
         public static double NumbersNerve(AiData d, World world, string mine, string theirs)
         {
             AiNumbers spec = d.Ai.Ai.Numbers;
-            double ours = Js.Max(1, MindPending.StandingOf(d, world, mine));
-            double others = Js.Max(1, MindPending.StandingOf(d, world, theirs));
+            double ours = Js.Max(1, StandingOf(world, mine));
+            double others = Js.Max(1, StandingOf(world, theirs));
             if (ours == others) return 0;
             double doublings = Math.Abs(JsMath.Log2(ours / others));
             string many = ours > others ? mine : theirs;

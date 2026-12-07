@@ -35,51 +35,11 @@ namespace Hacs.Sim.Tests
         /// </summary>
         private static readonly string[][] Waits =
         {
-            new[] { "confidence", "duel-sengoku", "not ported: ai.js:955 standingOf (C8b6)", "0 120 121 510" },
-            new[] { "numbersNerve", "duel-sengoku", "not ported: ai.js:955 standingOf (C8b6)", "0" },
-            new[] { "feelFear", "duel-sengoku", "not ported: ai.js:3950 knowsNoFear (C8b6)",
-                "0 1 58 59 76 77 84 85 94 95 118 119 146 147 158 159 178 179 182 183 238 239 252 253 272 273 298 299 314 315 358 359 418 " +
-                "419 452 453 468 469 470 471 478 479 496 497 510 511 538 539 594 595 598 599 658 659 718 719 724 725 734 735 774 775 778 " +
-                "779 838 839 882 883 894 895 896 897 898 899 952 953 958 959" },
-            new[] { "fearTarget", "duel-sengoku", "not ported: ai.js:1309 generalFear (C8b6)", "0 1" },
-            new[] { "fieldFelt", "duel-sengoku", "not ported: ai.js:1309 generalFear (C8b6)", "0 2" },
-            new[] { "feelFear", "duel-colosseum", "not ported: ai.js:3950 knowsNoFear (C8b6)",
-                "0 1 48 49 58 59 60 61 88 89 96 97 118 119 146 147 150 151 152 153 178 179 216 217 238 239 276 277 298 299 340 341 354 " +
-                "355 358 359 362 363 382 383 418 419 442 443 474 475 478 479 512 513 538 539 560 561 570 571 578 579 598 599 612 613 616 " +
-                "617 658 659 662 663 668 669 676 677 718 719 740 741 754 755 778 779 796 797 802 803 836 837 838 839 850 851 864 865 894 " +
-                "895 898 899 924 925 952 953 958 959 972 973 1008 1009 1018 1019 1020 1021 1064 1065 1078 1079 1120 1121 1138 1139 1176 " +
-                "1177 1198 1199" },
-            new[] { "feelFear", "duel-field", "not ported: ai.js:3950 knowsNoFear (C8b6)",
-                "0 1 58 59 78 79 92 93 94 95 118 119 148 149 158 159 178 179 238 239 286 287 298 299 302 303 358 359 370 371 390 391 418 " +
-                "419 426 427 478 479 480 481 482 483 492 493 538 539 598 599 640 641 652 653 654 655 658 659 710 711 718 719 724 725 778 " +
-                "779 798 799 838 839 890 891 898 899 954 955 958 959 962 963 972 973 990 991 1018 1019 1060 1061 1074 1075 1076 1077 1078 " +
-                "1079 1138 1139 1148 1149 1154 1155 1186 1187 1198 1199" },
-            new[] { "confidence", "duel-field", "not ported: ai.js:955 standingOf (C8b6)", "990" },
-            new[] { "feelFear", "2v2", "not ported: ai.js:3950 knowsNoFear (C8b6)",
-                "0 1 2 3 32 33 34 35 64 65 66 67 72 73 74 75 116 117 118 119 152 153 154 155 176 177 178 179 236 237 238 239 300 301 302 " +
-                "303 324 325 326 327 356 357 358 359 452 453 454 455 476 477 478 479 480 481 482 483 504 505 506 507 596 597 598 599 600 " +
-                "601 602 603 608 609 610 611 672 673 674 675 712 713 714 715 716 717 718 719 768 769 770 771 772 773 774 775 776 777 778 " +
-                "779 836 837 838 839 844 845 846 847 872 873 874 875 900 901 902 903 944 945 946 947 956 957 958 959 1011 1072 1073 1074 " +
-                "1075 1076 1077 1078 1079 1100 1101 1102 1103 1108 1109 1110 1111 1120 1121 1122 1123 1196 1197 1198 1199 1208 1209 1210 " +
-                "1289 1290 1291 1295 1296 1297 1379 1380 1381 1469 1470 1471 1532 1533 1534 1559 1560 1561 1574 1575 1576 1649 1650 1651 " +
-                "1685 1686 1687 1700 1701 1702 1703 1704 1705 1721 1722 1723 1739 1740 1741 1769 1770 1771 1829 1830 1831 1904 1905 1906 " +
-                "1916 1917 1918 1919 1920 1921 2009 2010 2011 2069 2070 2071 2084 2085 2086 2087 2088 2089 2093 2094 2095 2099 2100 2101" },
-            new[] { "fearTarget", "2v2", "not ported: ai.js:1309 generalFear (C8b6)", "0 2 427" },
-            new[] { "confidence", "2v2", "not ported: ai.js:955 standingOf (C8b6)", "1 3 775" },
-            new[] { "numbersNerve", "2v2", "not ported: ai.js:955 standingOf (C8b6)", "1208 1210" },
-            new[] { "feelFear", "staff", "not ported: ai.js:3950 knowsNoFear (C8b6)", "0 7 29 59 63 89 106 119 141 149 179 209 227 239 269 299" },
-            new[] { "confidence", "staff", "not ported: ai.js:955 standingOf (C8b6)", "247" },
-            new[] { "confidence", "sarhu60", "not ported: ai.js:955 standingOf (C8b6)", "3867 10825 10832 10840 10843" },
-            new[] { "fieldFelt", "sarhu60", "not ported: ai.js:1309 generalFear (C8b6)", "3876" },
-            new[] { "fearTarget", "sarhu60", "not ported: ai.js:1309 generalFear (C8b6)", "9327" },
-            new[] { "feelFear", "sarhu60", "not ported: ai.js:3950 knowsNoFear (C8b6)", "9331 10825 10835" },
-            new[] { "rout", "sarhu60", "not ported: ai.js:1882 foeOf (C8e)", "0 24" },
-            new[] { "givesUp", "sarhu60", "not ported: ai.js:1882 foeOf (C8e)", "0 24" },
-            new[] { "trappedShare", "sarhu60", "not ported: ai.js:1882 foeOf (C8e)", "0 23" },
-            new[] { "numbersNerve", "rout6", "not ported: ai.js:955 standingOf (C8b6)", "0 6 1003 1005" },
-            new[] { "rout", "rout6", "not ported: ai.js:1882 foeOf (C8e)", "0 125 145 402" },
-            new[] { "trappedShare", "rout6", "not ported: ai.js:1882 foeOf (C8e)", "103" },
-            new[] { "givesUp", "rout6", "not ported: ai.js:1882 foeOf (C8e)", "125 145" },
+            // (C8j, the join: C8b6's standingOf, generalFear, shockFear and knowsNoFear, C8e's foeOf and C8d's crawlOnBrokenLimb are the ports
+            // now, and finalChargeNerve reads world.finalCharge as absent: the 590 rows listed at them run exact.)
+            // (feelFear sarhu60 #10825, the man who breaks and throws down what he holds, ai.js:4009 dropWeapon, stopped at releaseWeapon's
+            // placeholder until A8b-1b's merge. It runs now and its record after is not the source's: not listed, a red row until the
+            // mechanism is found in the drop and the rearm, Arms.DropWeapon, Hands.ReleaseWeapon; findings/c8j.md.)
         };
 
         /// <summary>Waits by row: "function fight #n" -> the placeholder it stops at.</summary>
