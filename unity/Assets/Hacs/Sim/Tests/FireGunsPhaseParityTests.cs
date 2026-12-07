@@ -101,8 +101,8 @@ namespace Hacs.Sim.Tests
         [TestCase("corpus-flame-douse", "step1", StepPhase.Flame, "flame", null)]
         [TestCase("corpus-flame-douse", "step15", StepPhase.Flame, "flame", "not ported: audio/surface.js:130 surfaceAt")]
         [TestCase("corpus-flame-douse", "step100", StepPhase.Flame, "flame", "not ported: audio/surface.js:130 surfaceAt")]
-        [TestCase("mech-torch", "step1", StepPhase.Flame, "flame", "snapshot: world.fighters[1].body.inputs.look.faceId: no field of BodyLook binds this key")]
-        [TestCase("mech-torch", "step301", StepPhase.Flame, "flame", "snapshot: world.fighters[1].body.inputs.look.faceId: no field of BodyLook binds this key")]
+        [TestCase("mech-torch", "step1", StepPhase.Flame, "flame", null)]
+        [TestCase("mech-torch", "step301", StepPhase.Flame, "flame", null)]
         public void ThePhaseAtWorkIsTheJs(string fight, string step, StepPhase phase, string name, string blocker)
         {
             string before = AtWork(fight, step, "before-" + name);
