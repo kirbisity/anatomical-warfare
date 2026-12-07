@@ -271,7 +271,7 @@ namespace Hacs.Sim.Physics
             // Heard: the blow on the horse (on its barding, or its hide), and an edge or a point in it makes it scream.
             if (Ear(world))
             {
-                Sound("mounted.js:1538 hitHorse: soundEvent 'hit'");
+                Sound("mounted.js:1538 hitHorse: soundEvent 'hit' { at, energy, impulse, striker, covering, part, braced, who, by, horse }", "horse");
                 if (cut + pierce > 0.5) HorseCry(world, horse, "neigh");
             }
             return true;

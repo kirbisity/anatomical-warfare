@@ -381,8 +381,8 @@ namespace Hacs.Sim.Physics
             // Heard: the string let go; a dart or a javelin has no string, only the arm's whoosh and the shaft's.
             if (CensusGap.Ear(world))
             {
-                if (bolt?.Dart == true || bolt?.Thrown == true) ShotPending.SoundEvent(world, "swing", "at", grip, "speed", speed, "length", bolt.Length ?? 1.5, "mass", 0.6, "head", "blunt", "who", fighter.Id);
-                else ShotPending.SoundEvent(world, "shot", "at", grip, "kind", bolt != null ? "crossbow" : "bow", "who", fighter.Id);
+                if (bolt?.Dart == true || bolt?.Thrown == true) SoundLog.SoundEvent(world, "swing", grip, SoundLog.Data(new Sound { Speed = speed, Length = bolt.Length ?? 1.5, Mass = 0.6, Head = "blunt", Who = fighter.Id }, "at", "speed", "length", "mass", "head", "who"));
+                else SoundLog.SoundEvent(world, "shot", grip, SoundLog.Data(new Sound { Kind = bolt != null ? "crossbow" : "bow", Who = fighter.Id }, "at", "kind", "who"));
             }
             // The bow kicks forward a little in the hand as the string goes.
             world.PendingImpulses.Add(new Impulse { Fighter = fighter, Shares = new List<double[]> { new double[] { Hand(weapon.Main), 1 } }, Direction = dir, ImpulseValue = 0.6 });
@@ -677,7 +677,7 @@ namespace Hacs.Sim.Physics
                 {
                     if (screen.Stops)
                     {
-                        if (CensusGap.Ear(world)) ShotPending.SoundEvent(world, "arrowhit", "at", screen.Point, "speed", V3.Length(arrow.V), "covering", screen.Wall.Cover.Material == "masonry" ? "stone" : "ground", "who", -1);
+                        if (CensusGap.Ear(world)) SoundLog.SoundEvent(world, "arrowhit", screen.Point, SoundLog.Data(new Sound { Speed = V3.Length(arrow.V), Covering = screen.Wall.Cover.Material == "masonry" ? "stone" : "ground", Who = -1 }, "at", "speed", "covering", "who"));
                         arrow.X = screen.Point;
                         arrow.Landed = true;
                         arrow.Age = 0;
@@ -688,7 +688,7 @@ namespace Hacs.Sim.Physics
                 }
                 if (horseHit != null && (hit == null || horseHit.S < hit.S))
                 {
-                    if (CensusGap.Ear(world)) ShotPending.SoundEvent(world, "arrowhit", "at", horseHit.Point, "speed", V3.Length(arrow.V), "covering", "flesh", "who", -1);
+                    if (CensusGap.Ear(world)) SoundLog.SoundEvent(world, "arrowhit", horseHit.Point, SoundLog.Data(new Sound { Speed = V3.Length(arrow.V), Covering = "flesh", Who = -1 }, "at", "speed", "covering", "who"));
                     double energy = arrow.Energy;
                     MissileInHorse(world, owner, horseHit, V3.Normalize(arrow.V), energy * spec.Joules, true, arrow.Bounce ?? spec.Bounce);
                     arrow.Done = true;
@@ -698,7 +698,7 @@ namespace Hacs.Sim.Physics
                 if (hit != null)
                 {
                     // Heard: the arrow going in, at the speed it flew, on what it met.
-                    if (CensusGap.Ear(world)) ShotPending.SoundEvent(world, "arrowhit", "at", hit.Point, "speed", V3.Length(arrow.V), "covering", hit.Target == "shield" ? SoundLog.ShieldCovering(hit.Fighter.Shield) : SoundLog.CoveringAt(world.Tables, world.Memo, hit.Fighter, hit.Capsule.Key), "who", hit.Fighter.Id);
+                    if (CensusGap.Ear(world)) SoundLog.SoundEvent(world, "arrowhit", hit.Point, SoundLog.Data(new Sound { Speed = V3.Length(arrow.V), Covering = hit.Target == "shield" ? SoundLog.ShieldCovering(hit.Fighter.Shield) : SoundLog.CoveringAt(world.Tables, world.Memo, hit.Fighter, hit.Capsule.Key), Who = hit.Fighter.Id }, "at", "speed", "covering", "who"));
                     ArrowHit(world, owner, hit, V3.Normalize(arrow.V), arrow.Energy, arrow.Bounce ?? spec.Bounce, arrow.Kg != 0 && !double.IsNaN(arrow.Kg) ? arrow.Kg * V3.Length(arrow.V) : t.Weapons.ArrowMomentum);
                     arrow.Done = true;
                     arrow.X = hit.Point;
@@ -714,7 +714,7 @@ namespace Hacs.Sim.Physics
                     if (CensusGap.Ear(world))
                     {
                         string ground = Surface.SurfaceAt(world, arrow.X[0], arrow.X[1], arrow.X[2]);
-                        ShotPending.SoundEvent(world, "arrowhit", "at", arrow.X, "speed", V3.Length(arrow.V), "covering", ground == "stone" || ground == "tile" ? "stone" : ground == "wood" ? "wood" : "ground", "who", -1);
+                        SoundLog.SoundEvent(world, "arrowhit", arrow.X, SoundLog.Data(new Sound { Speed = V3.Length(arrow.V), Covering = ground == "stone" || ground == "tile" ? "stone" : ground == "wood" ? "wood" : "ground", Who = -1 }, "at", "speed", "covering", "who"));
                     }
                     arrow.Landed = true;
                     arrow.Age = 0;
@@ -874,7 +874,7 @@ namespace Hacs.Sim.Physics
             @event.Region = region;
             @event.Pierce = harm * 60;
             // Heard: the wound, as bad as its share of what kills.
-            if (CensusGap.Ear(world) && harm > 0) ShotPending.SoundWound(world, victim, "stab", Js.Min(1, harm), hit.Point);
+            if (CensusGap.Ear(world) && harm > 0) SoundLog.SoundWound(world, victim, "stab", Js.Min(1, harm), hit.Point);
             @event.Effects.Add(intoGap ? region + ": through a gap" : meets.Pierce > 0 ? region + ": through the armour" : region);
             shooter.Stats.Landed += 1;
             if (victim.Weapon != null && victim.Weapon.Held && key.StartsWith(victim.Weapon.Main, StringComparison.Ordinal) && Arms.Blocking(key) && world.Rng.Next() < 0.3) Arms.DropWeapon(world, victim, "disarmed", dir);
@@ -1189,7 +1189,7 @@ namespace Hacs.Sim.Physics
                 return;
             }
             // Heard: the powder going off, over the whole field.
-            if (CensusGap.Ear(world)) ShotPending.SoundEvent(world, "shot", "at", ShotPending.Point(fighter.X, Hand(weapon.Main)), "kind", "matchlock", "weapon", weapon.Kind, "who", fighter.Id);
+            if (CensusGap.Ear(world)) ShotSound(world, ShotPending.Point(fighter.X, Hand(weapon.Main)), "matchlock", weapon.Kind, fighter.Id);
             // (And the horses near it start at it: physics/mounted.js startleHorses.)
             Mounted.StartleHorses(world, ShotPending.Point(fighter.X, Hand(weapon.Main)), 1, fighter);
             int handIndex = Hand(weapon.Main);
@@ -1427,7 +1427,7 @@ namespace Hacs.Sim.Physics
             @event.Plate = armour > 0 && plated && (shot == null || armour >= gun.PlatedHolds) ? kind : null;
             @event.Effects.Add(armour > 0 ? region + ": armour took " + Js.NumberToString(Js.Round(armour * 100)) + "%" : region);
             // Heard: the round's wound, as bad as its share of what kills.
-            if (CensusGap.Ear(world) && harm > 0) ShotPending.SoundWound(world, victim, "stab", Js.Min(1, harm), hit.Point);
+            if (CensusGap.Ear(world) && harm > 0) SoundLog.SoundWound(world, victim, "stab", Js.Min(1, harm), hit.Point);
             shooter.Stats.Landed += 1;
             world.PendingImpulses.Add(new Impulse { Fighter = victim, Shares = new List<double[]> { new[] { hit.Capsule.A, 0.5 }, new[] { hit.Capsule.B, 0.5 } }, Direction = dir, ImpulseValue = shot?.Impulse ?? gun.Impulse * JsMath.Sqrt(Js.Min(1, spent)) });
             // A heavy ball in an arm or a leg shatters the bone, most of the time.
@@ -1448,6 +1448,13 @@ namespace Hacs.Sim.Physics
             if (region != "limb") Knocks.Stagger(world, victim, t.Config.World.Stagger.StartAt + harm * 1.6, @event, true);
             Felt();
         }
+
+        /// <summary>
+        /// ranged.js:1140 soundEvent(world, 'shot', { at, kind: 'matchlock', weapon: weapon.kind, who }), under `world.ear` only: a census stop, not
+        /// a placeholder (audio/log.js:30 soundEvent is SoundLog.SoundEvent, but Sound has no `weapon`), as Artillery's report.
+        /// </summary>
+        private static void ShotSound(World world, double[] at, string kind, string weapon, double who) =>
+            throw SoundLog.CensusStop("ranged.js:1140 soundEvent 'shot' { at, kind, weapon, who }", "weapon");
     }
 
     /// <summary>firstHit's result: `{ fighter, target: 'shield', s, point }` or `{ fighter, capsule, target, throat, s, point, offAxis, along }`.</summary>

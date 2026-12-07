@@ -243,7 +243,7 @@ namespace Hacs.Sim.Physics
             var @event = new SimEvent { Time = world.Time, Kind = "blast", Throwable = item.Kind, Attacker = item.Owner, Point = new[] { burst[0], burst[1], burst[2] }, Felt = new List<Felt>(), Effects = new List<string> { "the " + spec.Name + " goes off" } };
             world.Events.Add(@event);
             // Heard over the whole field (audio/log.js: a blast is map-wide, as a gun's report).
-            if (CensusGap.Ear(world)) ShotPending.SoundEvent(world, "shot", "at", burst, "kind", item.Kind, "who", item.Owner);
+            if (CensusGap.Ear(world)) SoundLog.SoundEvent(world, "shot", burst, SoundLog.Data(new Sound { Kind = item.Kind, Who = item.Owner }, "at", "kind", "who"));
             bool fragments = spec.Fragments != 0 && !double.IsNaN(spec.Fragments);
             double reach = Js.Max(Js.Max(spec.Blast.Reach, fragments ? U(spec.Reach) : 0), spec.Flash != null ? spec.Flash.Stun[spec.Flash.Stun.Length - 1][0] : 0);
             List<Fighter> fighters = world.Fighters;

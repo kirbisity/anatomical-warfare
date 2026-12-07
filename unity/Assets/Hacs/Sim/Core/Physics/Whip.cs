@@ -229,7 +229,7 @@ namespace Hacs.Sim.Physics
                                 Transferred = transferred, Force = 0, HeadDeltaV = 0, Point = to, Normal = disc.Normal, Effects = new List<string> { "the lash on the shield" },
                             });
                             // Heard: the tip cracking on the shield's face.
-                            if (CensusGap.Ear(world)) ShotPending.SoundHit(world, other, fighter, "shield", to, "energy", 0.5 * tipKg * speed * speed, "impulse", tipKg * speed, "striker", "lash", "covering", SoundLog.ShieldCovering(other.Shield));
+                            if (CensusGap.Ear(world)) SoundLog.SoundHit(world, other, fighter, "shield", to, 0.5 * tipKg * speed * speed, tipKg * speed, "lash", SoundLog.ShieldCovering(other.Shield));
                             continue;
                         }
                     }
@@ -268,8 +268,8 @@ namespace Hacs.Sim.Physics
             // Heard: the thong's tip cracking on him, and the sting of it.
             if (CensusGap.Ear(world))
             {
-                ShotPending.SoundHit(world, defender, attacker, key, at, "energy", energy, "impulse", tipKg * speed, "striker", "lash");
-                if (through >= 0.5 && defender.State != "out") ShotPending.SoundVoice(world, defender, "struck", Js.Min(1, through / spec.PainSure), "striker", "lash");
+                SoundLog.SoundHit(world, defender, attacker, key, at, energy, tipKg * speed, "lash");
+                if (through >= 0.5 && defender.State != "out") SoundLog.SoundVoice(world, defender, "struck", Js.Min(1, through / spec.PainSure), SoundLog.Data(new Sound { Striker = "lash" }, "striker"));
             }
             // The thong's momentum into the part it struck, whatever he wears: the part flinches from it, and his body takes a short shove, the less
             // the heavier he is; braced in a shell (`braced` per unit of poise over 1, m/s) he takes none of that, only the flinch.

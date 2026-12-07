@@ -123,7 +123,7 @@ namespace Hacs.Sim.Physics
             fighter.Stats.Thrown += 1;
             if (heavy) world.Events.Add(new SimEvent { Time = world.Time, Kind = "heavy", Attacker = fighter.Id, Punch = type, Effects = new List<string>() });
             // Heard: a blow loaded with everything he has (a heavy one) comes with a grunt.
-            if (heavy && world.Ear != null) SoundVoice(world, fighter, "effort", 1);
+            if (heavy && world.Ear != null) SoundLog.SoundVoice(world, fighter, "effort", 1);
             return true;
         }
 
@@ -341,7 +341,7 @@ namespace Hacs.Sim.Physics
             if (spec.Kind == "rush")
             {
                 fighter.Rush = new Rush { T = 0, Duration = N(spec.Duration), Hit = false };
-                if (world.Ear != null) SoundVoice(world, fighter, "effort", 1);
+                if (world.Ear != null) SoundLog.SoundVoice(world, fighter, "effort", 1);
             }
             else if (spec.Kind == "shoot")
             {

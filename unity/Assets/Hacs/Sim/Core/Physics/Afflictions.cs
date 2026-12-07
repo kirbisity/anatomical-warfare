@@ -109,7 +109,7 @@ namespace Hacs.Sim.Physics
             {
                 state.Gagged = true;
                 state.HeaveAt = world.Time;
-                SoundVoice(world, fighter, "gag", Js.Max(smell, steeped));
+                SoundLog.SoundVoice(world, fighter, "gag", Js.Max(smell, steeped));
             }
             // His stamina over his ceiling sinks to it.
             double ceiling = StaminaCeiling(fighter);
@@ -128,7 +128,7 @@ namespace Hacs.Sim.Physics
             double loss = Js.Min(Js.Max(0, fighter.Stamina), AfflictNausea.RetchWind * state.Level);
             fighter.Stamina -= loss;
             fighter.WindDebt = fighter.WindDebt + loss;
-            SoundVoice(world, fighter, "gag", state.Level);
+            SoundLog.SoundVoice(world, fighter, "gag", state.Level);
         }
 
         /// <summary>stepNausea's `interval` (afflictions.js:202): s to the next heave, over the nausea.</summary>

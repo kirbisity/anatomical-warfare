@@ -519,7 +519,7 @@ namespace Hacs.Sim.Physics
             };
             world.Events.Add(severed);
             // (Heard: the worst cut there is, through the bone. world.ear: never on a world the census saw.)
-            if (RootsFeetPlaceholders.Ear(world)) throw new NotPortedException("physics.js:10212 soundWound (audio)");
+            if (RootsFeetPlaceholders.Ear(world)) SoundLog.SoundWound(world, defender, "cut", 1, baseAt);
             if (where.Joint == "neck")
             {
                 // Dead on the instant, as a man cut in two is: logged as a kill.

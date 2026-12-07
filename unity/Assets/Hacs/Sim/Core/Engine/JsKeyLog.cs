@@ -149,4 +149,11 @@ namespace Hacs.Sim.Engine
     // porting code logs such a literal's keys (JsKeysFrom, then JsSetUndefined); a loaded debris is logged from its row, which the codec writes
     // back as it came; every other debris is made with no log and written as before.
     public sealed partial class Debris : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
+
+    // A sound event (AUD-b: audio/log.js:42 `{ type, t, ...data, x, y, z }`, `at` deleted): its keys are its writer's data literal's, in that
+    // literal's order, a key held undefined where the literal holds one (a fist's hit has `mass: undefined`). A Sound made with no log is written
+    // in the census' fewest-keyed order holding its non-nullish keys, which writes `reach: null` on a weapon's swing (trackSwing: no census fight
+    // heard one) and puts a burn's `striker` after x, y, z; Physics/SoundLog.Writers.cs logs each literal's keys (SoundLog.Data), and a loaded
+    // sound is logged from its row.
+    public sealed partial class Sound : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
 }

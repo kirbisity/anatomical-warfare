@@ -126,7 +126,7 @@ namespace Hacs.Sim.Physics
                 Reel(world, attacker, energy, deflect);
                 if (big) ThrowDownOpen(world, attacker, deflect);
                 world.Events.Add(deflect);
-                if (RootsFeetPlaceholders.Ear(world)) throw new NotPortedException("physics.js:10484 soundEvent (audio)");
+                if (RootsFeetPlaceholders.Ear(world)) throw SoundLog.CensusStop("physics.js:10484 soundEvent 'clash' { at, speed, a, b, mass, deflect, byPlayer, big }", "a, b, deflect, byPlayer, big");
                 return false;
             }
             // The haft: round wood, no edge and no point; the pommel: all blunt. (A war hammer swung beak first: the weapon's `beak` mix.)
@@ -460,7 +460,13 @@ namespace Hacs.Sim.Physics
                     Clear = joint.Along.HasValue || joint.Joint == "neck",
                 } : null;
             }
-            if (RootsFeetPlaceholders.Ear(world)) throw new NotPortedException("physics.js:10833 soundHit, soundWound (audio)");
+            if (RootsFeetPlaceholders.Ear(world))
+            {
+                SoundLog.SoundHit(world, defender, attacker, capsule.Key, contactPoint, energy, impulse, SoundLog.WeaponStriker(mix), deltaV: blocked ? 0 : impulse / partMass);
+                // (A cut through at a joint is logged by sever; a point's severity is how near it came to running him through.)
+                if (cut > 0.5 && !through) SoundLog.SoundWound(world, defender, "cut", SoundLog.CutSeverity(cut), contactPoint);
+                if (pierce > 0.5) SoundLog.SoundWound(world, defender, "stab", Js.Min(1, pierce / (blades.LethalPierce * t.Body.Body.Toughness)), contactPoint);
+            }
             return through;
         }
 
@@ -565,7 +571,11 @@ namespace Hacs.Sim.Physics
             Arms.StrainGrip(world, defender, impulse * 0.3, new double[] { 0, 0, 0 }, weapon, along, weaponGiven: true);
             world.Events.Add(simEvent);
             // Heard: the limb driven onto the blade (the blade is what strikes it), and the cut it took.
-            if (RootsFeetPlaceholders.Ear(world)) throw new NotPortedException("physics.js:10910 soundHit, soundWound (audio)");
+            if (RootsFeetPlaceholders.Ear(world))
+            {
+                SoundLog.SoundHit(world, attacker, defender, limbKey, contactPoint, energy, impulse, "blade");
+                if (cut > 0.5) SoundLog.SoundWound(world, attacker, "cut", SoundLog.CutSeverity(cut), contactPoint);
+            }
         }
 
         /// <summary>
@@ -668,7 +678,13 @@ namespace Hacs.Sim.Physics
                 });
             if (broke != null) Arms.BreakWeapon(world, attacker, striker.Weapon, broke.Part, broke.Reason, null);
             // Heard: the blow on the shield's face, braced behind it when he meant the block.
-            if (RootsFeetPlaceholders.Ear(world)) throw new NotPortedException("physics.js:10997 soundHit (audio)");
+            if (RootsFeetPlaceholders.Ear(world))
+            {
+                string strikerKind = striker.Weapon != null
+                    ? (spec.Mode == "thrust" && (striker.Weapon.Spec.Harm?.Thrust?.Pierce ?? 0) > 0 ? "point" : SoundLog.WeaponPart(world.Tables, world.Memo, striker.Weapon, double.PositiveInfinity))
+                    : striker.Bash ? "shield" : SoundLog.LimbStriker(spec.Limb);
+                SoundLog.SoundHit(world, defender, attacker, "shield", hit.Point, energy, impulse, strikerKind, SoundLog.ShieldCovering(defender.Shield), defender.Defence?.Name == "shieldBlock");
+            }
             // Hacked apart, the board is gone from his arm.
             if (split)
             {

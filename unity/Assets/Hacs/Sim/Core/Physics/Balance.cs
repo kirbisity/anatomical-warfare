@@ -24,8 +24,8 @@ namespace Hacs.Sim.Physics
                 if (RootsFeetPlaceholders.Ear(world))
                 {
                     List<Weapon> blades = Arms.HeldBlades(fighter);
-                    for (int b = 0; b < blades.Count; b += 1) RootsFeetPlaceholders.TrackSwing(world, fighter, blades[b], Arms.StrokeOf(fighter, blades[b]));
-                    RootsFeetPlaceholders.TrackPunchSwing(world, fighter);
+                    for (int b = 0; b < blades.Count; b += 1) SoundLog.TrackSwing(world, fighter, blades[b], Arms.StrokeOf(fighter, blades[b]));
+                    SoundLog.TrackPunchSwing(world, fighter);
                 }
                 if (fighter.Mount != null) Mounted.KeepSeat(world, fighter);
                 else CheckBalance(world, fighter);

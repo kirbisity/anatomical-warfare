@@ -499,7 +499,7 @@ namespace Hacs.Sim.Physics
             fighter.JsSet("clinch");
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "throw", Attacker = fighter.Id, Defender = target.Id, Impulse = impulse, Effects = new List<string> { "thrown" } });
             // (Heard: the heave of the throw.)
-            if (HasEar(world)) SoundVoice(world, fighter, "effort", 1);
+            if (HasEar(world)) SoundLog.SoundVoice(world, fighter, "effort", 1);
         }
 
         /// <summary>
@@ -564,7 +564,7 @@ namespace Hacs.Sim.Physics
                 Time = world.Time, Kind = "throw", Attacker = fighter.Id, Defender = target.Id, Speed = throwOf.Speed, Energy = throwOf.Energy,
                 Effects = new List<string> { "thrown over the shoulder" },
             });
-            if (HasEar(world)) SoundVoice(world, fighter, "effort", 1);
+            if (HasEar(world)) SoundLog.SoundVoice(world, fighter, "effort", 1);
             return true;
         }
 
@@ -649,7 +649,7 @@ namespace Hacs.Sim.Physics
             }
             target.LastHitBy = fighter.Id;
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "takedown", Attacker = fighter.Id, Defender = target.Id, Effects = new List<string> { "taken down" } });
-            if (HasEar(world)) SoundVoice(world, fighter, "effort", 1);
+            if (HasEar(world)) SoundLog.SoundVoice(world, fighter, "effort", 1);
             int standing = 0;
             for (int i = 0; i < world.Fighters.Count; i++)
                 if (world.Fighters[i].Corner == target.Corner && world.Fighters[i].State != "out") standing++;

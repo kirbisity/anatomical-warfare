@@ -71,11 +71,8 @@ namespace Hacs.Sim.Physics
         // blunt.js (Blunt), and C7.5a's grappling.js drive (Grappling.Drive), are called directly since I1a round 2.)
 
         // ---- satellites ----
-        // audio/log.js: called only under `world.ear` (below), so never on a World; still a placeholder, not a skip.
-        private static void SoundHit(World world, Fighter struck, Fighter by, string part, double[] at, double energy, double impulse, string striker, string covering, bool braced, double deltaV) =>
-            throw new NotPortedException("audio/log.js:192 soundHit (audio)");
-        private static void SoundWound(World world, Fighter fighter, string kind, double severity, double[] at) => throw new NotPortedException("audio/log.js:204 soundWound (audio)");
-        // (audio/log.js:129 shieldCovering and :134 limbStriker, those soundHits' arguments, are AUD-a's SoundLog.ShieldCovering and SoundLog.LimbStriker.)
+        // (audio/log.js:192 soundHit and :204 soundWound are AUD-b's SoundLog.SoundHit and SoundLog.SoundWound, called under `world.ear` in
+        // Contacts.Blows and Contacts.Crashes; :129 shieldCovering and :134 limbStriker, those soundHits' arguments, AUD-a's.)
 
         // (`world.ear`, `world.stage` and `fighter.intent.check` are read from their fields since I1a round 2: E4a typed them.)
     }

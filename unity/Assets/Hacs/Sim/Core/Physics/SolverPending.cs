@@ -123,8 +123,9 @@ namespace Hacs.Sim.Physics
         // openArtery, feelShock and playerStun are called by the solver itself.
         internal static double ShockOf(Tables t, Fighter fighter, string level, bool broken) => Hacs.Sim.Body.Maiming.ShockOf(t, fighter, level, broken);
 
-        // audio/log.js (under world.ear only: no slice)
-        internal static void SoundDown(World world, Fighter fighter, string type, int index, double speed) => throw new NotPortedException("audio/log.js:225 soundDown");
-        internal static void SoundWound(World world, Fighter fighter, string kind, double severity, int index) => throw new NotPortedException("audio/log.js:204 soundWound");
+        // audio/log.js:225 soundDown and :204 soundWound (under world.ear only), ported: SoundLog.SoundDown and SoundLog.SoundWound at
+        // particleAt(fighter, index) (Ground's fall and landing, Solver's broken joint).
+        internal static void SoundDown(World world, Fighter fighter, string type, int index, double speed) => SoundLog.SoundDown(world, fighter, type, SoundLog.ParticleAt(fighter, index), speed);
+        internal static void SoundWound(World world, Fighter fighter, string kind, double severity, int index) => SoundLog.SoundWound(world, fighter, kind, severity, SoundLog.ParticleAt(fighter, index));
     }
 }
