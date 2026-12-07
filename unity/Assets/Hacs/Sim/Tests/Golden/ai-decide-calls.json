@@ -1,0 +1,3300 @@
+{
+ "source": "src/ai.js",
+ "sha256": "5d143a1994e2bf02218a2263a4b9f7a0d44394e047a6b6ecf85411d54c9d07a8",
+ "functions": {
+  "showOff": [
+   4584,
+   4593
+  ],
+  "pushCost": [
+   4596,
+   4601
+  ],
+  "sparedOnFloor": [
+   4608,
+   4613
+  ],
+  "decide": [
+   4616,
+   5200
+  ]
+ },
+ "callees": [
+  {
+   "name": "reachOf",
+   "module": "physics",
+   "line": 11663,
+   "ported": true,
+   "cs": "Wounding.ReachOf",
+   "signatures": [
+    "Wounding.ReachOf(Fighter fighter) [Physics/Wounds.Injury.cs:163]"
+   ],
+   "calls": 7,
+   "passed": 0,
+   "lines": [
+    4585,
+    4697,
+    4697,
+    4870,
+    4899,
+    4921,
+    4928
+   ]
+  },
+  {
+   "name": "pickWeighted",
+   "module": "ai",
+   "line": 885,
+   "lane": "none",
+   "ported": true,
+   "cs": "AiFns.PickWeighted",
+   "signatures": [
+    "AiFns.PickWeighted(OrderedMap<string, double> weights, Rng random) [AI/AiFns.cs:41]"
+   ],
+   "calls": 3,
+   "passed": 0,
+   "lines": [
+    4588,
+    5166,
+    5181
+   ]
+  },
+  {
+   "name": "startDisplay",
+   "module": "physics/display",
+   "line": 25,
+   "ported": true,
+   "cs": "DisplayFns.StartDisplay",
+   "signatures": [
+    "DisplayFns.StartDisplay(World world, Fighter fighter, string kind, Fighter opponent) [Physics/IntentDisplay.cs:26]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4589
+   ]
+  },
+  {
+   "name": "displayMoves",
+   "module": "physics/display",
+   "line": 46,
+   "lane": "C7.3b",
+   "ported": false,
+   "cs": "DecidePending.DisplayMoves",
+   "calls": 2,
+   "passed": 0,
+   "lines": [
+    4591,
+    4907
+   ]
+  },
+  {
+   "name": "slogCost",
+   "module": "physics/fieldworks",
+   "line": 617,
+   "ported": true,
+   "cs": "FieldWorks.SlogCost",
+   "signatures": [
+    "FieldWorks.SlogCost(Config config, Fighter fighter, double sunk) [Physics/FieldWorks.cs:761]",
+    "FieldWorks.SlogCost(Config config, Fighter fighter, double sunk, double speed) [Physics/FieldWorks.cs:768]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4600
+   ]
+  },
+  {
+   "name": "crawlingAway",
+   "module": "physics",
+   "line": 3977,
+   "ported": true,
+   "cs": "IntentFns.CrawlingAway",
+   "signatures": [
+    "IntentFns.CrawlingAway(Fighter fighter) [Physics/Intent.Poses.cs:405]"
+   ],
+   "calls": 2,
+   "passed": 0,
+   "lines": [
+    4611,
+    4643
+   ]
+  },
+  {
+   "name": "sideBeaten",
+   "module": "ai",
+   "line": 3225,
+   "lane": "C8c",
+   "ported": false,
+   "cs": "DecidePending.SideBeaten",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4611
+   ]
+  },
+  {
+   "name": "grantsQuarter",
+   "module": "ai",
+   "line": 3239,
+   "lane": "C8c",
+   "ported": true,
+   "cs": "AiFns.GrantsQuarter",
+   "signatures": [
+    "AiFns.GrantsQuarter(AiData d, World world, string captorCorner, Fighter man) [AI/AiFns.World.cs:514]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4612
+   ]
+  },
+  {
+   "name": "keepGuard",
+   "module": "ai",
+   "line": 5273,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.KeepGuard",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4618
+   ]
+  },
+  {
+   "name": "timedBeat",
+   "module": "ai",
+   "line": 5254,
+   "lane": "C8e",
+   "ported": true,
+   "cs": "AiFns.TimedBeat",
+   "signatures": [
+    "AiFns.TimedBeat(World world, Fighter fighter) [AI/AiFns.World.cs:704]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4619
+   ]
+  },
+  {
+   "name": "knowsNoFear",
+   "module": "ai",
+   "line": 3950,
+   "lane": "C8b6",
+   "ported": false,
+   "cs": "DecidePending.KnowsNoFear",
+   "calls": 2,
+   "passed": 0,
+   "lines": [
+    4624,
+    4632
+   ]
+  },
+  {
+   "name": "chooseFocus",
+   "module": "ai",
+   "line": 1891,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.ChooseFocus",
+   "calls": 2,
+   "passed": 0,
+   "lines": [
+    4633,
+    4681
+   ]
+  },
+  {
+   "name": "nearestOpponent",
+   "module": "physics",
+   "line": 2835,
+   "lane": "A2",
+   "ported": false,
+   "cs": "DecidePending.NearestOpponent",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4634
+   ]
+  },
+  {
+   "name": "confidence",
+   "module": "ai",
+   "line": 2321,
+   "lane": "C8c",
+   "ported": false,
+   "cs": "DecidePending.Confidence",
+   "calls": 2,
+   "passed": 0,
+   "lines": [
+    4635,
+    4743
+   ]
+  },
+  {
+   "name": "feelFear",
+   "module": "ai",
+   "line": 3958,
+   "lane": "C8c",
+   "ported": false,
+   "cs": "DecidePending.FeelFear",
+   "calls": 2,
+   "passed": 0,
+   "lines": [
+    4635,
+    4746
+   ]
+  },
+  {
+   "name": "groundFight",
+   "module": "ai",
+   "line": 4502,
+   "lane": "C8d",
+   "ported": false,
+   "cs": "DecidePending.GroundFight",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4641
+   ]
+  },
+  {
+   "name": "atFieldEdge",
+   "module": "ai",
+   "line": 3718,
+   "lane": "C8c",
+   "ported": true,
+   "cs": "AiFns.AtFieldEdge",
+   "signatures": [
+    "AiFns.AtFieldEdge(AiData d, World world, Fighter fighter) [AI/AiFns.Readers.cs:186]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4643
+   ]
+  },
+  {
+   "name": "battleField",
+   "module": "ai",
+   "line": 3715,
+   "lane": "C8b6",
+   "ported": true,
+   "cs": "AiFns.BattleField",
+   "signatures": [
+    "AiFns.BattleField(AiData d, World world, Fighter fighter) [AI/AiFns.Think.cs:111]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4643
+   ]
+  },
+  {
+   "name": "nearestFoeAt",
+   "module": "ai",
+   "line": 3725,
+   "lane": "C8c",
+   "ported": false,
+   "cs": "DecidePending.NearestFoeAt",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4643
+   ]
+  },
+  {
+   "name": "leaveField",
+   "module": "ai",
+   "line": 3735,
+   "lane": "C8c",
+   "ported": true,
+   "cs": "AiFns.LeaveField",
+   "signatures": [
+    "AiFns.LeaveField(World world, Fighter fighter, string how) [AI/AiFns.World.cs:580]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4644
+   ]
+  },
+  {
+   "name": "crawlAway",
+   "module": "ai",
+   "line": 4446,
+   "lane": "C8d",
+   "ported": false,
+   "cs": "DecidePending.CrawlAway",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4647
+   ]
+  },
+  {
+   "name": "standStill",
+   "module": "ai",
+   "line": 3873,
+   "lane": "C8c",
+   "ported": true,
+   "cs": "AiFns.StandStill",
+   "signatures": [
+    "AiFns.StandStill(Fighter fighter) [AI/AiFns.World.cs:605]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4663
+   ]
+  },
+  {
+   "name": "giveUpGuard",
+   "module": "ai",
+   "line": 2001,
+   "lane": "C8e",
+   "ported": true,
+   "cs": "AiFns.GiveUpGuard",
+   "signatures": [
+    "AiFns.GiveUpGuard(Fighter fighter) [AI/AiFns.World.cs:282]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4665
+   ]
+  },
+  {
+   "name": "updateFinisher",
+   "module": "finisher",
+   "line": 694,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.UpdateFinisher",
+   "calls": 2,
+   "passed": 0,
+   "lines": [
+    4673,
+    4677
+   ]
+  },
+  {
+   "name": "sparedOnFloor",
+   "module": "ai",
+   "line": 4608,
+   "lane": "D1",
+   "ported": false,
+   "cs": "AiFns.SparedOnFloor",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4675
+   ]
+  },
+  {
+   "name": "finishTarget",
+   "module": "finisher",
+   "line": 495,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.FinishTarget",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4676
+   ]
+  },
+  {
+   "name": "startFinisher",
+   "module": "finisher",
+   "line": 581,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.StartFinisher",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4677
+   ]
+  },
+  {
+   "name": "doctrineFocus",
+   "module": "doctrine",
+   "line": 433,
+   "lane": "B5",
+   "ported": false,
+   "cs": "DecidePending.DoctrineFocus",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4681
+   ]
+  },
+  {
+   "name": "laneFouled",
+   "module": "ai",
+   "line": 4191,
+   "lane": "ranged",
+   "ported": false,
+   "cs": "DecidePending.LaneFouled",
+   "calls": 0,
+   "passed": 1,
+   "lines": [
+    4681
+   ]
+  },
+  {
+   "name": "orderedFocus",
+   "module": "command",
+   "line": 1034,
+   "lane": "B5",
+   "ported": false,
+   "cs": "DecidePending.OrderedFocus",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4681
+   ]
+  },
+  {
+   "name": "rageTarget",
+   "module": "ai",
+   "line": 3675,
+   "lane": "C8b6",
+   "ported": false,
+   "cs": "DecidePending.RageTarget",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4682
+   ]
+  },
+  {
+   "name": "pushCost",
+   "module": "ai",
+   "line": 4596,
+   "lane": "D1",
+   "ported": true,
+   "cs": "AiFns.PushCost",
+   "signatures": [
+    "AiFns.PushCost(Tables t, Fighter fighter, double metres) [AI/AiFns.World.cs:693]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4698
+   ]
+  },
+  {
+   "name": "goesToGrips",
+   "module": "ai",
+   "line": 5403,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.GoesToGrips",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4702
+   ]
+  },
+  {
+   "name": "goToGrips",
+   "module": "physics",
+   "line": 480,
+   "lane": "A2",
+   "ported": false,
+   "cs": "DecidePending.GoToGrips",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4702
+   ]
+  },
+  {
+   "name": "pistolChoice",
+   "module": "physics/beltpistol",
+   "line": 59,
+   "ported": true,
+   "cs": "BeltPistolFns.PistolChoice",
+   "signatures": [
+    "BeltPistolFns.PistolChoice(World world, Fighter fighter, Fighter opponent) [Physics/BeltPistol.cs:51]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4704
+   ]
+  },
+  {
+   "name": "startPistol",
+   "module": "physics/beltpistol",
+   "line": 75,
+   "ported": true,
+   "cs": "BeltPistolFns.StartPistol",
+   "signatures": [
+    "BeltPistolFns.StartPistol(World world, Fighter fighter, Fighter opponent) [Physics/BeltPistol.cs:70]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4704
+   ]
+  },
+  {
+   "name": "horseFailing",
+   "module": "ai",
+   "line": 3628,
+   "lane": "C8b6",
+   "ported": true,
+   "cs": "AiFns.HorseFailing",
+   "signatures": [
+    "AiFns.HorseFailing(AiData d, Tables t, Horse horse) [AI/AiFns.Think.cs:102]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4708
+   ]
+  },
+  {
+   "name": "dismount",
+   "module": "physics/mounted",
+   "line": 1256,
+   "ported": true,
+   "cs": "Mounted.Dismount",
+   "signatures": [
+    "Mounted.Dismount(World world, Fighter fighter) [Physics/Mounted.Seat.cs:593]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4711
+   ]
+  },
+  {
+   "name": "dismountReady",
+   "module": "physics/mounted",
+   "line": 1250,
+   "ported": true,
+   "cs": "Mounted.DismountReady",
+   "signatures": [
+    "Mounted.DismountReady(Tables t, Fighter fighter) [Physics/Mounted.Seat.cs:586]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4711
+   ]
+  },
+  {
+   "name": "doctrineRide",
+   "module": "doctrine",
+   "line": 516,
+   "lane": "B5",
+   "ported": false,
+   "cs": "DecidePending.DoctrineRide",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4715
+   ]
+  },
+  {
+   "name": "gunfight",
+   "module": "ai",
+   "line": 4282,
+   "lane": "ranged",
+   "ported": false,
+   "cs": "DecidePending.Gunfight",
+   "calls": 1,
+   "passed": 2,
+   "lines": [
+    4715,
+    4718,
+    4850
+   ]
+  },
+  {
+   "name": "ride",
+   "module": "riding",
+   "line": 593,
+   "lane": "B5",
+   "ported": false,
+   "cs": "DecidePending.Ride",
+   "calls": 1,
+   "passed": 1,
+   "lines": [
+    4715,
+    4718
+   ]
+  },
+  {
+   "name": "holdWing",
+   "module": "riding",
+   "line": 1130,
+   "ported": true,
+   "cs": "RidingFns.HoldWing",
+   "signatures": [
+    "RidingFns.HoldWing(Fighter fighter, double now) [AI/RidingFns.World.cs:151]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4717
+   ]
+  },
+  {
+   "name": "switchMix",
+   "module": "ai",
+   "line": 2458,
+   "lane": "none",
+   "ported": true,
+   "cs": "AiFns.SwitchMix",
+   "signatures": [
+    "AiFns.SwitchMix(AiData d, World world, Fighter fighter, double dt) [AI/AiFns.World.cs:345]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4721
+   ]
+  },
+  {
+   "name": "takeUpStandard",
+   "module": "ai",
+   "line": 1343,
+   "lane": "C8b6",
+   "ported": false,
+   "cs": "DecidePending.TakeUpStandard",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4725
+   ]
+  },
+  {
+   "name": "castNet",
+   "module": "physics/net",
+   "line": 15,
+   "ported": true,
+   "cs": "NetFns.CastNet",
+   "signatures": [
+    "NetFns.CastNet(World world, Fighter fighter, Fighter target) [Physics/Net.cs:14]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4729
+   ]
+  },
+  {
+   "name": "throwChoice",
+   "module": "physics/throwable",
+   "line": 323,
+   "ported": true,
+   "cs": "ThrowableFns.ThrowChoice",
+   "signatures": [
+    "ThrowableFns.ThrowChoice(World world, Fighter fighter, double melee) [Physics/Throwable.cs:387]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4733
+   ]
+  },
+  {
+   "name": "startThrow",
+   "module": "physics/throwable",
+   "line": 82,
+   "ported": true,
+   "cs": "ThrowableFns.StartThrow",
+   "signatures": [
+    "ThrowableFns.StartThrow(World world, Fighter fighter) [Physics/Throwable.cs:81]",
+    "ThrowableFns.StartThrow(World world, Fighter fighter, double[] mark) [Physics/Throwable.cs:84]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4734
+   ]
+  },
+  {
+   "name": "goForWeapon",
+   "module": "ai",
+   "line": 2381,
+   "lane": "C8d",
+   "ported": false,
+   "cs": "DecidePending.GoForWeapon",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4740
+   ]
+  },
+  {
+   "name": "castAside",
+   "module": "ai",
+   "line": 4133,
+   "lane": "ranged",
+   "ported": false,
+   "cs": "DecidePending.CastAside",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4742
+   ]
+  },
+  {
+   "name": "runFromFire",
+   "module": "ai",
+   "line": 4095,
+   "lane": "C8d",
+   "ported": false,
+   "cs": "DecidePending.RunFromFire",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4749
+   ]
+  },
+  {
+   "name": "rout",
+   "module": "ai",
+   "line": 3790,
+   "lane": "C8c",
+   "ported": false,
+   "cs": "DecidePending.Rout",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4752
+   ]
+  },
+  {
+   "name": "serveGun",
+   "module": "physics/artillery",
+   "line": 205,
+   "ported": true,
+   "cs": "Artillery.ServeGun",
+   "signatures": [
+    "Artillery.ServeGun(World world, Fighter fighter) [Physics/Artillery.cs:191]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4754
+   ]
+  },
+  {
+   "name": "raiseLadder",
+   "module": "physics/ladders",
+   "line": 612,
+   "ported": true,
+   "cs": "Ladders.RaiseLadder",
+   "signatures": [
+    "Ladders.RaiseLadder(World world, Fighter fighter) [Physics/Ladders.cs:656]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4756
+   ]
+  },
+  {
+   "name": "keepAway",
+   "module": "ai",
+   "line": 4066,
+   "lane": "C8d",
+   "ported": false,
+   "cs": "DecidePending.KeepAway",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4759
+   ]
+  },
+  {
+   "name": "holdWithBrush",
+   "module": "ai",
+   "line": 2066,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.HoldWithBrush",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4763
+   ]
+  },
+  {
+   "name": "doctrineMove",
+   "module": "doctrine",
+   "line": 685,
+   "lane": "B5",
+   "ported": false,
+   "cs": "DecidePending.DoctrineMove",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4765
+   ]
+  },
+  {
+   "name": "obeyOrder",
+   "module": "command",
+   "line": 1076,
+   "lane": "B5",
+   "ported": false,
+   "cs": "DecidePending.ObeyOrder",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4765
+   ]
+  },
+  {
+   "name": "ladderApproach",
+   "module": "physics/ladders",
+   "line": 804,
+   "ported": true,
+   "cs": "Ladders.LadderApproach",
+   "signatures": [
+    "Ladders.LadderApproach(World world, Fighter fighter, Fighter opponent, bool shoots = false) [Physics/Ladders.cs:894]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4770
+   ]
+  },
+  {
+   "name": "holdRank",
+   "module": "ai",
+   "line": 1519,
+   "lane": "C8d",
+   "ported": false,
+   "cs": "DecidePending.HoldRank",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4772
+   ]
+  },
+  {
+   "name": "chooseStrategy",
+   "module": "ai",
+   "line": 862,
+   "lane": "none",
+   "ported": true,
+   "cs": "AiFns.ChooseStrategy",
+   "signatures": [
+    "AiFns.ChooseStrategy(AiData d, World world, Fighter fighter, Fighter opponent, double dt) [AI/AiFns.World.cs:38]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4774
+   ]
+  },
+  {
+   "name": "volleyShockShare",
+   "module": "physics/suppression",
+   "line": 176,
+   "ported": true,
+   "cs": "Suppression.VolleyShockShare",
+   "signatures": [
+    "Suppression.VolleyShockShare(World world, Fighter fighter) [Physics/Suppression.cs:111]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4793
+   ]
+  },
+  {
+   "name": "ringBout",
+   "module": "ai",
+   "line": 3896,
+   "lane": "C8c",
+   "ported": true,
+   "cs": "AiFns.RingBout",
+   "signatures": [
+    "AiFns.RingBout(World world, Fighter fighter, Fighter opponent) [AI/AiFns.Readers.cs:99]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4813
+   ]
+  },
+  {
+   "name": "point",
+   "module": "physics",
+   "line": 2801,
+   "ported": true,
+   "cs": "Fighters.Point",
+   "signatures": [
+    "Fighters.Point(double[] array, int index) [Physics/Fighters.cs:232]"
+   ],
+   "calls": 3,
+   "passed": 0,
+   "lines": [
+    4821,
+    4821,
+    4978
+   ]
+  },
+  {
+   "name": "holdDown",
+   "module": "ai",
+   "line": 2951,
+   "lane": "C8d",
+   "ported": false,
+   "cs": "DecidePending.HoldDown",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4826
+   ]
+  },
+  {
+   "name": "relentless",
+   "module": "ai",
+   "line": 3942,
+   "lane": "C8b6",
+   "ported": false,
+   "cs": "DecidePending.Relentless",
+   "calls": 5,
+   "passed": 0,
+   "lines": [
+    4827,
+    4936,
+    4966,
+    4968,
+    5039
+   ]
+  },
+  {
+   "name": "couchedCharge",
+   "module": "ai",
+   "line": 3022,
+   "lane": "C8d",
+   "ported": false,
+   "cs": "DecidePending.CouchedCharge",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4832
+   ]
+  },
+  {
+   "name": "perform",
+   "module": "physics",
+   "line": 3246,
+   "ported": true,
+   "cs": "IntentFns.Perform",
+   "signatures": [
+    "IntentFns.Perform(World world, Fighter fighter, string name, double? side = null, double? from = null, bool held = false) [Physics/Intent.Punches.cs:312]"
+   ],
+   "calls": 5,
+   "passed": 0,
+   "lines": [
+    4835,
+    4884,
+    4894,
+    5040,
+    5062
+   ]
+  },
+  {
+   "name": "switchArms",
+   "module": "ai",
+   "line": 4120,
+   "lane": "ranged",
+   "ported": false,
+   "cs": "DecidePending.SwitchArms",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4844
+   ]
+  },
+  {
+   "name": "dropWeapon",
+   "module": "physics",
+   "line": 519,
+   "ported": true,
+   "cs": "Arms.DropWeapon",
+   "signatures": [
+    "Arms.DropWeapon(World world, Fighter fighter, string reason, double[] push = null) [Physics/Arms.Hands.cs:95]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4860
+   ]
+  },
+  {
+   "name": "foeOf",
+   "module": "ai",
+   "line": 1882,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.FoeOf",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4867
+   ]
+  },
+  {
+   "name": "inSight",
+   "module": "ai",
+   "line": 5698,
+   "lane": "none",
+   "ported": true,
+   "cs": "AiFns.InSight",
+   "signatures": [
+    "AiFns.InSight(Tables t, Fighter fighter, Fighter other) [AI/AiFns.Think.cs:125]"
+   ],
+   "calls": 2,
+   "passed": 0,
+   "lines": [
+    4867,
+    4978
+   ]
+  },
+  {
+   "name": "standToRider",
+   "module": "riding",
+   "line": 1145,
+   "lane": "B5",
+   "ported": false,
+   "cs": "DecidePending.StandToRider",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4880
+   ]
+  },
+  {
+   "name": "showOff",
+   "module": "ai",
+   "line": 4584,
+   "lane": "D1",
+   "ported": false,
+   "cs": "AiFns.ShowOff",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4910
+   ]
+  },
+  {
+   "name": "teamSpacing",
+   "module": "ai",
+   "line": 2208,
+   "lane": "none",
+   "ported": true,
+   "cs": "AiFns.TeamSpacingOf",
+   "signatures": [
+    "AiFns.TeamSpacingOf(AiData d, World world, Fighter fighter, Fighter opponent, double? lineOfFireGiven = null) [AI/AiFns.Spacing.cs:164]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4911
+   ]
+  },
+  {
+   "name": "waitingTurn",
+   "module": "ai",
+   "line": 2288,
+   "lane": "none",
+   "ported": true,
+   "cs": "AiFns.WaitingTurn",
+   "signatures": [
+    "AiFns.WaitingTurn(AiData d, World world, Fighter fighter, Fighter opponent) [AI/AiFns.Spacing.cs:245]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4914
+   ]
+  },
+  {
+   "name": "keepHalfSword",
+   "module": "ai",
+   "line": 5647,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.KeepHalfSword",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4923
+   ]
+  },
+  {
+   "name": "moveRange",
+   "module": "moves",
+   "line": 2633,
+   "ported": true,
+   "cs": "Moves.MoveRange",
+   "signatures": [
+    "Moves.MoveRange(MoveSpec move, IMoveBody body, IMoveWeapon weapon = null) [Moves.cs:167]"
+   ],
+   "calls": 2,
+   "passed": 0,
+   "lines": [
+    4924,
+    5154
+   ]
+  },
+  {
+   "name": "outreached",
+   "module": "ai",
+   "line": 2365,
+   "lane": "none",
+   "ported": true,
+   "cs": "AiFns.Outreached",
+   "signatures": [
+    "AiFns.Outreached(AiData d, Fighter fighter, Fighter opponent) [AI/AiFns.World.cs:324]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4937
+   ]
+  },
+  {
+   "name": "cadenceOf",
+   "module": "ai",
+   "line": 2482,
+   "lane": "C8d",
+   "ported": true,
+   "cs": "AiFns.CadenceOf",
+   "signatures": [
+    "AiFns.CadenceOf(AiData d, World world, Fighter fighter, StyleSpec style, StrategySpec plan, double nerve) [AI/AiFns.World.cs:363]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4938
+   ]
+  },
+  {
+   "name": "holdShort",
+   "module": "ai",
+   "line": 2572,
+   "lane": "C8d",
+   "ported": false,
+   "cs": "DecidePending.HoldShort",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4948
+   ]
+  },
+  {
+   "name": "cadenceStep",
+   "module": "ai",
+   "line": 2603,
+   "lane": "C8d",
+   "ported": false,
+   "cs": "DecidePending.CadenceStep",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4954
+   ]
+  },
+  {
+   "name": "chokeUp",
+   "module": "ai",
+   "line": 2902,
+   "lane": "C8d",
+   "ported": true,
+   "cs": "AiFns.ChokeUp",
+   "signatures": [
+    "AiFns.ChokeUp(AiData d, Tables t, Fighter fighter, Fighter opponent, double distance) [AI/AiFns.World.cs:468]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4965
+   ]
+  },
+  {
+   "name": "makeRoom",
+   "module": "ai",
+   "line": 2867,
+   "lane": "C8d",
+   "ported": false,
+   "cs": "DecidePending.MakeRoom",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4966
+   ]
+  },
+  {
+   "name": "pressOn",
+   "module": "ai",
+   "line": 2840,
+   "lane": "C8d",
+   "ported": false,
+   "cs": "DecidePending.PressOn",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4968
+   ]
+  },
+  {
+   "name": "reactionTime",
+   "module": "ai",
+   "line": 1805,
+   "lane": "C8e",
+   "ported": true,
+   "cs": "AiFns.ReactionTime",
+   "signatures": [
+    "AiFns.ReactionTime(AiData d, Tables t, Fighter fighter) [AI/AiFns.Readers.cs:22]"
+   ],
+   "calls": 3,
+   "passed": 0,
+   "lines": [
+    4971,
+    4982,
+    5091
+   ]
+  },
+  {
+   "name": "shotCounter",
+   "module": "ai",
+   "line": 1789,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.ShotCounter",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4971
+   ]
+  },
+  {
+   "name": "hostile",
+   "module": "physics",
+   "line": 3991,
+   "ported": true,
+   "cs": "IntentFns.Hostile",
+   "signatures": [
+    "IntentFns.Hostile(Fighter first, Fighter second) [Physics/Intent.Poses.cs:412]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4978
+   ]
+  },
+  {
+   "name": "inRiderArc",
+   "module": "physics",
+   "line": 2931,
+   "lane": "A2",
+   "ported": false,
+   "cs": "DecidePending.InRiderArc",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4978
+   ]
+  },
+  {
+   "name": "dazedShare",
+   "module": "physics",
+   "line": 11489,
+   "ported": true,
+   "cs": "Knocks.DazedShare",
+   "signatures": [
+    "Knocks.DazedShare(Fighter fighter) [Physics/Knocks.cs:131]"
+   ],
+   "calls": 2,
+   "passed": 0,
+   "lines": [
+    4982,
+    5060
+   ]
+  },
+  {
+   "name": "couchedGap",
+   "module": "physics",
+   "line": 2897,
+   "lane": "A2",
+   "ported": false,
+   "cs": "DecidePending.CouchedGap",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4991
+   ]
+  },
+  {
+   "name": "guardOverrun",
+   "module": "physics",
+   "line": 11585,
+   "ported": true,
+   "cs": "Wounding.GuardOverrun",
+   "signatures": [
+    "Wounding.GuardOverrun(World world, Fighter attacker, Fighter defender) [Physics/Wounds.Injury.cs:58]"
+   ],
+   "calls": 2,
+   "passed": 0,
+   "lines": [
+    4997,
+    5031
+   ]
+  },
+  {
+   "name": "undeflectable",
+   "module": "physics",
+   "line": 3161,
+   "ported": true,
+   "cs": "IntentFns.Undeflectable",
+   "signatures": [
+    "IntentFns.Undeflectable(World world, Fighter attacker, Fighter defender) [Physics/Intent.Punches.cs:244]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    4997
+   ]
+  },
+  {
+   "name": "blockFor",
+   "module": "physics",
+   "line": 3129,
+   "ported": true,
+   "cs": "IntentFns.BlockFor",
+   "signatures": [
+    "IntentFns.BlockFor(World world, Fighter fighter) [Physics/Intent.Punches.cs:216]"
+   ],
+   "calls": 3,
+   "passed": 0,
+   "lines": [
+    5000,
+    5032,
+    5039
+   ]
+  },
+  {
+   "name": "timedParryAt",
+   "module": "parrykeen",
+   "line": 60,
+   "lane": "unowned",
+   "ported": false,
+   "cs": "DecidePending.TimedParryAt",
+   "calls": 2,
+   "passed": 0,
+   "lines": [
+    5000,
+    5049
+   ]
+  },
+  {
+   "name": "waitsOut",
+   "module": "ai",
+   "line": 5445,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.WaitsOut",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5004
+   ]
+  },
+  {
+   "name": "breakOff",
+   "module": "ai",
+   "line": 5463,
+   "lane": "C8e",
+   "ported": true,
+   "cs": "AiFns.BreakOff",
+   "signatures": [
+    "AiFns.BreakOff(AiData d, Fighter fighter, Punch incoming) [AI/AiFns.World.cs:720]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5005
+   ]
+  },
+  {
+   "name": "flinchShare",
+   "module": "physics/suppression",
+   "line": 200,
+   "ported": true,
+   "cs": "Suppression.FlinchShare",
+   "signatures": [
+    "Suppression.FlinchShare(Fighter fighter) [Physics/Suppression.cs:137]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5010
+   ]
+  },
+  {
+   "name": "staggerShare",
+   "module": "physics",
+   "line": 11504,
+   "ported": true,
+   "cs": "Knocks.StaggerShare",
+   "signatures": [
+    "Knocks.StaggerShare(Fighter fighter, double floor) [Physics/Knocks.cs:137]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5010
+   ]
+  },
+  {
+   "name": "heaviness",
+   "module": "ai",
+   "line": 1811,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.Heaviness",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5012
+   ]
+  },
+  {
+   "name": "brushScreens",
+   "module": "physics/brush",
+   "line": 208,
+   "ported": true,
+   "cs": "Brush.BrushScreens",
+   "signatures": [
+    "Brush.BrushScreens(World world, Fighter fighter, Fighter striker) [Physics/Brush.cs:200]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5014
+   ]
+  },
+  {
+   "name": "readingOf",
+   "module": "ai",
+   "line": 1799,
+   "lane": "C8e",
+   "ported": true,
+   "cs": "AiFns.ReadingOf",
+   "signatures": [
+    "AiFns.ReadingOf(AiData d, Fighter fighter) [AI/AiFns.Readers.cs:15]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5015
+   ]
+  },
+  {
+   "name": "grappleUnder",
+   "module": "ai",
+   "line": 1775,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.GrappleUnder",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5017
+   ]
+  },
+  {
+   "name": "chooseDefence",
+   "module": "ai",
+   "line": 1740,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.ChooseDefence",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5018
+   ]
+  },
+  {
+   "name": "diveUnder",
+   "module": "ai",
+   "line": 1762,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.DiveUnder",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5020
+   ]
+  },
+  {
+   "name": "riposte",
+   "module": "ai",
+   "line": 5294,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.Riposte",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5022
+   ]
+  },
+  {
+   "name": "parryWilling",
+   "module": "parrykeen",
+   "line": 50,
+   "ported": true,
+   "cs": "ParryKeenFns.ParryWilling",
+   "signatures": [
+    "ParryKeenFns.ParryWilling(AiData d, Tables t, Fighter fighter) [AI/ParryKeenFns.cs:30]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5029
+   ]
+  },
+  {
+   "name": "guardWill",
+   "module": "ai",
+   "line": 5429,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.GuardWill",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5031
+   ]
+  },
+  {
+   "name": "guardWorth",
+   "module": "ai",
+   "line": 5481,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.GuardWorth",
+   "calls": 2,
+   "passed": 0,
+   "lines": [
+    5031,
+    5035
+   ]
+  },
+  {
+   "name": "longPoint",
+   "module": "physics",
+   "line": 1346,
+   "lane": "A2",
+   "ported": false,
+   "cs": "DecidePending.LongPoint",
+   "calls": 2,
+   "passed": 0,
+   "lines": [
+    5031,
+    5037
+   ]
+  },
+  {
+   "name": "byReading",
+   "module": "ai",
+   "line": 5435,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.ByReading",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5045
+   ]
+  },
+  {
+   "name": "strikesWithHead",
+   "module": "ai",
+   "line": 2918,
+   "lane": "C8d",
+   "ported": true,
+   "cs": "AiFns.StrikesWithHead",
+   "signatures": [
+    "AiFns.StrikesWithHead(Tables t, string name) [AI/AiFns.cs:111]"
+   ],
+   "calls": 2,
+   "passed": 0,
+   "lines": [
+    5074,
+    5149
+   ]
+  },
+  {
+   "name": "strikeFouled",
+   "module": "ai",
+   "line": 2143,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.StrikeFouled",
+   "calls": 2,
+   "passed": 0,
+   "lines": [
+    5075,
+    5152
+   ]
+  },
+  {
+   "name": "swingFouled",
+   "module": "ai",
+   "line": 2110,
+   "lane": "C8e",
+   "ported": true,
+   "cs": "AiFns.SwingFouled",
+   "signatures": [
+    "AiFns.SwingFouled(World world, Fighter fighter, MoveSpec spec, Fighter opponent) [AI/AiFns.Spacing.cs:82]"
+   ],
+   "calls": 2,
+   "passed": 0,
+   "lines": [
+    5075,
+    5152
+   ]
+  },
+  {
+   "name": "throwPunch",
+   "module": "physics",
+   "line": 2945,
+   "ported": true,
+   "cs": "IntentFns.ThrowPunch",
+   "signatures": [
+    "IntentFns.ThrowPunch(World world, Fighter fighter, string type, string zone = null, bool heavy = false, double[] at = null, bool riposte = false, double coil = 0, bool gap = false, Fighter man = null) [Physics/Intent.Punches.cs:17]"
+   ],
+   "calls": 3,
+   "passed": 0,
+   "lines": [
+    5081,
+    5126,
+    5194
+   ]
+  },
+  {
+   "name": "plantNearPoint",
+   "module": "ai",
+   "line": 2921,
+   "lane": "C8d",
+   "ported": false,
+   "cs": "DecidePending.PlantNearPoint",
+   "calls": 2,
+   "passed": 0,
+   "lines": [
+    5083,
+    5195
+   ]
+  },
+  {
+   "name": "nextGap",
+   "module": "ai",
+   "line": 2932,
+   "lane": "C8d",
+   "ported": false,
+   "cs": "DecidePending.NextGap",
+   "calls": 2,
+   "passed": 0,
+   "lines": [
+    5084,
+    5198
+   ]
+  },
+  {
+   "name": "stopThrust",
+   "module": "ai",
+   "line": 5206,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.StopThrust",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5100
+   ]
+  },
+  {
+   "name": "halfGripTaken",
+   "module": "ai",
+   "line": 5637,
+   "lane": "C8e",
+   "ported": true,
+   "cs": "AiFns.HalfGripTaken",
+   "signatures": [
+    "AiFns.HalfGripTaken(Weapon weapon) [AI/AiFns.Readers.cs:114]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5103
+   ]
+  },
+  {
+   "name": "closingSpeed",
+   "module": "ai",
+   "line": 5239,
+   "lane": "C8e",
+   "ported": true,
+   "cs": "AiFns.ClosingSpeed",
+   "signatures": [
+    "AiFns.ClosingSpeed(Fighter fighter, Fighter opponent, double distance) [AI/AiFns.Readers.cs:206]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5109
+   ]
+  },
+  {
+   "name": "shootable",
+   "module": "physics/grappling",
+   "line": 398,
+   "ported": true,
+   "cs": "Grappling.Shootable",
+   "signatures": [
+    "Grappling.Shootable(Tables t, Fighter fighter, Fighter target) [Physics/Grappling.cs:579]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5134
+   ]
+  },
+  {
+   "name": "limbGone",
+   "module": "physics",
+   "line": 4011,
+   "ported": true,
+   "cs": "IntentFns.LimbGone",
+   "signatures": [
+    "IntentFns.LimbGone(World world, Fighter fighter, string limb) [Physics/Intent.Poses.cs:436]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5145
+   ]
+  },
+  {
+   "name": "bladeFor",
+   "module": "physics",
+   "line": 452,
+   "ported": true,
+   "cs": "Arms.BladeFor",
+   "signatures": [
+    "Arms.BladeFor(Fighter fighter, MoveSpec spec) [Physics/Arms.Hands.cs:36]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5146
+   ]
+  },
+  {
+   "name": "lungeReach",
+   "module": "ai",
+   "line": 5247,
+   "lane": "C8e",
+   "ported": true,
+   "cs": "AiFns.LungeReach",
+   "signatures": [
+    "AiFns.LungeReach(AiData d, MoveSpec spec) [AI/AiFns.cs:135]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5154
+   ]
+  },
+  {
+   "name": "fitSense",
+   "module": "movefit",
+   "line": 29,
+   "lane": "unowned",
+   "ported": false,
+   "cs": "DecidePending.FitSense",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5157
+   ]
+  },
+  {
+   "name": "moveFit",
+   "module": "movefit",
+   "line": 49,
+   "ported": true,
+   "cs": "MoveFitFns.MoveFit",
+   "signatures": [
+    "MoveFitFns.MoveFit(AiData d, MoveSpec spec, FitSense sense, double distance, double reach) [AI/MoveFitFns.cs:18]"
+   ],
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5157
+   ]
+  },
+  {
+   "name": "senseArmour",
+   "module": "ai",
+   "line": 5516,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.SenseArmour",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5165
+   ]
+  },
+  {
+   "name": "aimZone",
+   "module": "ai",
+   "line": 5540,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.AimZone",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5193
+   ]
+  },
+  {
+   "name": "aimsForGap",
+   "module": "ai",
+   "line": 5683,
+   "lane": "C8e",
+   "ported": false,
+   "cs": "DecidePending.AimsForGap",
+   "calls": 1,
+   "passed": 0,
+   "lines": [
+    5194
+   ]
+  }
+ ],
+ "locals": {
+  "random": {
+   "what": "world.random",
+   "calls": 15
+  },
+  "spare": {
+   "what": "arrow (ai.js:4675)",
+   "calls": 0
+  },
+  "openerFit": {
+   "what": "arrow (ai.js:5171)",
+   "calls": 1
+  },
+  "comboWorth": {
+   "what": "arrow (ai.js:5172)",
+   "calls": 1
+  },
+  "worth": {
+   "what": "senseArmour's result (ai.js:5165)",
+   "calls": 2
+  }
+ },
+ "members": {
+  ".filter": 2,
+  ".find": 1,
+  ".has": 1,
+  ".includes": 1,
+  ".map": 2,
+  ".match": 1,
+  ".reduce": 3,
+  ".shift": 1,
+  ".some": 2,
+  ".split": 5,
+  "Boolean": 3,
+  "Math.exp": 4,
+  "Math.hypot": 2,
+  "Math.max": 10,
+  "Math.min": 6,
+  "Math.sin": 1,
+  "Object.entries": 3,
+  "Object.fromEntries": 1,
+  "Object.keys": 3,
+  "vec.length": 1,
+  "vec.sub": 1,
+  "world.random": 3
+ },
+ "sites": [
+  {
+   "line": 4585,
+   "in": "showOff",
+   "name": "reachOf",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 4588,
+   "in": "showOff",
+   "name": "pickWeighted",
+   "how": "call",
+   "args": "{ beat: spec.beat?.weight ?? 0, strut: spec.strut?.weight ?? 0 }, world.random"
+  },
+  {
+   "line": 4589,
+   "in": "showOff",
+   "name": "startDisplay",
+   "how": "call",
+   "args": "world, fighter, kind, opponent"
+  },
+  {
+   "line": 4591,
+   "in": "showOff",
+   "name": "displayMoves",
+   "how": "call",
+   "args": "world, fighter, opponent"
+  },
+  {
+   "line": 4600,
+   "in": "pushCost",
+   "name": "slogCost",
+   "how": "call",
+   "args": "fighter, sunk, pace"
+  },
+  {
+   "line": 4611,
+   "in": "sparedOnFloor",
+   "name": "crawlingAway",
+   "how": "call",
+   "args": "man"
+  },
+  {
+   "line": 4611,
+   "in": "sparedOnFloor",
+   "name": "sideBeaten",
+   "how": "call",
+   "args": "world, man.corner"
+  },
+  {
+   "line": 4612,
+   "in": "sparedOnFloor",
+   "name": "grantsQuarter",
+   "how": "call",
+   "args": "world, fighter.corner, man"
+  },
+  {
+   "line": 4618,
+   "in": "decide",
+   "name": "keepGuard",
+   "how": "call",
+   "args": "world, fighter"
+  },
+  {
+   "line": 4619,
+   "in": "decide",
+   "name": "timedBeat",
+   "how": "call",
+   "args": "world, fighter"
+  },
+  {
+   "line": 4624,
+   "in": "decide",
+   "name": "knowsNoFear",
+   "how": "call",
+   "args": "world, fighter"
+  },
+  {
+   "line": 4632,
+   "in": "decide",
+   "name": "knowsNoFear",
+   "how": "call",
+   "args": "world, fighter"
+  },
+  {
+   "line": 4633,
+   "in": "decide",
+   "name": "chooseFocus",
+   "how": "call",
+   "args": "world, fighter"
+  },
+  {
+   "line": 4634,
+   "in": "decide",
+   "name": "nearestOpponent",
+   "how": "call",
+   "args": "world, fighter"
+  },
+  {
+   "line": 4635,
+   "in": "decide",
+   "name": "feelFear",
+   "how": "call",
+   "args": "world, fighter, confidence(fighter, opponent, world), dt, opponent"
+  },
+  {
+   "line": 4635,
+   "in": "decide",
+   "name": "confidence",
+   "how": "call",
+   "args": "fighter, opponent, world"
+  },
+  {
+   "line": 4641,
+   "in": "decide",
+   "name": "groundFight",
+   "how": "call",
+   "args": "world, fighter, dt"
+  },
+  {
+   "line": 4643,
+   "in": "decide",
+   "name": "crawlingAway",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 4643,
+   "in": "decide",
+   "name": "battleField",
+   "how": "call",
+   "args": "world, fighter"
+  },
+  {
+   "line": 4643,
+   "in": "decide",
+   "name": "atFieldEdge",
+   "how": "call",
+   "args": "world, fighter"
+  },
+  {
+   "line": 4643,
+   "in": "decide",
+   "name": "nearestFoeAt",
+   "how": "call",
+   "args": "world, fighter"
+  },
+  {
+   "line": 4644,
+   "in": "decide",
+   "name": "leaveField",
+   "how": "call",
+   "args": "world, fighter, 'crawls off the field'"
+  },
+  {
+   "line": 4647,
+   "in": "decide",
+   "name": "crawlAway",
+   "how": "call",
+   "args": "world, fighter, dt"
+  },
+  {
+   "line": 4663,
+   "in": "decide",
+   "name": "standStill",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 4665,
+   "in": "decide",
+   "name": "giveUpGuard",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 4673,
+   "in": "decide",
+   "name": "updateFinisher",
+   "how": "call",
+   "args": "world, fighter, dt"
+  },
+  {
+   "line": 4675,
+   "in": "decide",
+   "name": "sparedOnFloor",
+   "how": "call",
+   "args": "world, fighter, man"
+  },
+  {
+   "line": 4676,
+   "in": "decide",
+   "name": "finishTarget",
+   "how": "call",
+   "args": "world, fighter, { watched: true, unclaimed: true, spare }"
+  },
+  {
+   "line": 4677,
+   "in": "decide",
+   "name": "startFinisher",
+   "how": "call",
+   "args": "world, fighter, prey, { spare }"
+  },
+  {
+   "line": 4677,
+   "in": "decide",
+   "name": "updateFinisher",
+   "how": "call",
+   "args": "world, fighter, dt"
+  },
+  {
+   "line": 4681,
+   "in": "decide",
+   "name": "doctrineFocus",
+   "how": "call",
+   "args": "world, fighter, orderedFocus(world, fighter, chooseFocus(world, fighter)), { fouled: laneFouled }"
+  },
+  {
+   "line": 4681,
+   "in": "decide",
+   "name": "orderedFocus",
+   "how": "call",
+   "args": "world, fighter, chooseFocus(world, fighter)"
+  },
+  {
+   "line": 4681,
+   "in": "decide",
+   "name": "chooseFocus",
+   "how": "call",
+   "args": "world, fighter"
+  },
+  {
+   "line": 4681,
+   "in": "decide",
+   "name": "laneFouled",
+   "how": "passed"
+  },
+  {
+   "line": 4682,
+   "in": "decide",
+   "name": "rageTarget",
+   "how": "call",
+   "args": "world, fighter"
+  },
+  {
+   "line": 4697,
+   "in": "decide",
+   "name": "reachOf",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 4697,
+   "in": "decide",
+   "name": "reachOf",
+   "how": "call",
+   "args": "opponent"
+  },
+  {
+   "line": 4698,
+   "in": "decide",
+   "name": "pushCost",
+   "how": "call",
+   "args": "fighter, short"
+  },
+  {
+   "line": 4702,
+   "in": "decide",
+   "name": "goesToGrips",
+   "how": "call",
+   "args": "world, fighter, opponent, dt"
+  },
+  {
+   "line": 4702,
+   "in": "decide",
+   "name": "goToGrips",
+   "how": "call",
+   "args": "world, fighter"
+  },
+  {
+   "line": 4704,
+   "in": "decide",
+   "name": "pistolChoice",
+   "how": "call",
+   "args": "world, fighter, opponent"
+  },
+  {
+   "line": 4704,
+   "in": "decide",
+   "name": "startPistol",
+   "how": "call",
+   "args": "world, fighter, opponent"
+  },
+  {
+   "line": 4708,
+   "in": "decide",
+   "name": "horseFailing",
+   "how": "call",
+   "args": "fighter.mount"
+  },
+  {
+   "line": 4711,
+   "in": "decide",
+   "name": "dismountReady",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 4711,
+   "in": "decide",
+   "name": "dismount",
+   "how": "call",
+   "args": "world, fighter"
+  },
+  {
+   "line": 4715,
+   "in": "decide",
+   "name": "doctrineRide",
+   "how": "call",
+   "args": "world, fighter, opponent, STYLES[fighter.style] ?? STYLES.mix, dt, { ride, gunfight }"
+  },
+  {
+   "line": 4715,
+   "in": "decide",
+   "name": "ride",
+   "how": "passed"
+  },
+  {
+   "line": 4715,
+   "in": "decide",
+   "name": "gunfight",
+   "how": "passed"
+  },
+  {
+   "line": 4717,
+   "in": "decide",
+   "name": "holdWing",
+   "how": "call",
+   "args": "fighter, world.time"
+  },
+  {
+   "line": 4718,
+   "in": "decide",
+   "name": "ride",
+   "how": "call",
+   "args": "world, fighter, opponent, STYLES[fighter.style] ?? STYLES.mix, dt, { gunfight }"
+  },
+  {
+   "line": 4718,
+   "in": "decide",
+   "name": "gunfight",
+   "how": "passed"
+  },
+  {
+   "line": 4721,
+   "in": "decide",
+   "name": "switchMix",
+   "how": "call",
+   "args": "world, fighter, dt"
+  },
+  {
+   "line": 4725,
+   "in": "decide",
+   "name": "takeUpStandard",
+   "how": "call",
+   "args": "world, fighter"
+  },
+  {
+   "line": 4729,
+   "in": "decide",
+   "name": "random",
+   "how": "call",
+   "home": "local"
+  },
+  {
+   "line": 4729,
+   "in": "decide",
+   "name": "castNet",
+   "how": "call",
+   "args": "world, fighter, opponent"
+  },
+  {
+   "line": 4732,
+   "in": "decide",
+   "name": "random",
+   "how": "call",
+   "home": "local"
+  },
+  {
+   "line": 4733,
+   "in": "decide",
+   "name": "throwChoice",
+   "how": "call",
+   "args": "world, fighter, AI.throwable.melee"
+  },
+  {
+   "line": 4734,
+   "in": "decide",
+   "name": "startThrow",
+   "how": "call",
+   "args": "world, fighter, mark"
+  },
+  {
+   "line": 4740,
+   "in": "decide",
+   "name": "goForWeapon",
+   "how": "call",
+   "args": "world, fighter, opponent, dt"
+  },
+  {
+   "line": 4742,
+   "in": "decide",
+   "name": "castAside",
+   "how": "call",
+   "args": "world, fighter, STYLES[fighter.style]"
+  },
+  {
+   "line": 4743,
+   "in": "decide",
+   "name": "confidence",
+   "how": "call",
+   "args": "fighter, opponent, world"
+  },
+  {
+   "line": 4746,
+   "in": "decide",
+   "name": "feelFear",
+   "how": "call",
+   "args": "world, fighter, nerve, dt, opponent"
+  },
+  {
+   "line": 4749,
+   "in": "decide",
+   "name": "runFromFire",
+   "how": "call",
+   "args": "world, fighter, opponent, dt"
+  },
+  {
+   "line": 4752,
+   "in": "decide",
+   "name": "rout",
+   "how": "call",
+   "args": "world, fighter, opponent, dt"
+  },
+  {
+   "line": 4754,
+   "in": "decide",
+   "name": "serveGun",
+   "how": "call",
+   "args": "world, fighter"
+  },
+  {
+   "line": 4756,
+   "in": "decide",
+   "name": "raiseLadder",
+   "how": "call",
+   "args": "world, fighter"
+  },
+  {
+   "line": 4759,
+   "in": "decide",
+   "name": "keepAway",
+   "how": "call",
+   "args": "world, fighter, opponent, dt"
+  },
+  {
+   "line": 4763,
+   "in": "decide",
+   "name": "holdWithBrush",
+   "how": "call",
+   "args": "world, fighter, opponent"
+  },
+  {
+   "line": 4765,
+   "in": "decide",
+   "name": "obeyOrder",
+   "how": "call",
+   "args": "world, fighter, opponent, style, dt"
+  },
+  {
+   "line": 4765,
+   "in": "decide",
+   "name": "doctrineMove",
+   "how": "call",
+   "args": "world, fighter, opponent"
+  },
+  {
+   "line": 4770,
+   "in": "decide",
+   "name": "ladderApproach",
+   "how": "call",
+   "args": "world, fighter, opponent, { shoots }"
+  },
+  {
+   "line": 4772,
+   "in": "decide",
+   "name": "holdRank",
+   "how": "call",
+   "args": "world, fighter, opponent, style, dt"
+  },
+  {
+   "line": 4774,
+   "in": "decide",
+   "name": "chooseStrategy",
+   "how": "call",
+   "args": "world, fighter, opponent, dt"
+  },
+  {
+   "line": 4793,
+   "in": "decide",
+   "name": "volleyShockShare",
+   "how": "call",
+   "args": "world, fighter"
+  },
+  {
+   "line": 4813,
+   "in": "decide",
+   "name": "ringBout",
+   "how": "call",
+   "args": "world, fighter, opponent"
+  },
+  {
+   "line": 4821,
+   "in": "decide",
+   "name": "point",
+   "how": "call",
+   "args": "opponent.x, P.pelvis"
+  },
+  {
+   "line": 4821,
+   "in": "decide",
+   "name": "point",
+   "how": "call",
+   "args": "fighter.x, P.pelvis"
+  },
+  {
+   "line": 4826,
+   "in": "decide",
+   "name": "holdDown",
+   "how": "call",
+   "args": "world, fighter, opponent"
+  },
+  {
+   "line": 4827,
+   "in": "decide",
+   "name": "relentless",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 4832,
+   "in": "decide",
+   "name": "couchedCharge",
+   "how": "call",
+   "args": "world, fighter, opponent, style, distance"
+  },
+  {
+   "line": 4835,
+   "in": "decide",
+   "name": "perform",
+   "how": "call",
+   "args": "world, fighter, 'guard'"
+  },
+  {
+   "line": 4844,
+   "in": "decide",
+   "name": "switchArms",
+   "how": "call",
+   "args": "world, fighter, style, distance"
+  },
+  {
+   "line": 4850,
+   "in": "decide",
+   "name": "gunfight",
+   "how": "call",
+   "args": "world, fighter, opponent, distance, gun, dt"
+  },
+  {
+   "line": 4860,
+   "in": "decide",
+   "name": "dropWeapon",
+   "how": "call",
+   "args": "world, fighter, 'dropped'"
+  },
+  {
+   "line": 4867,
+   "in": "decide",
+   "name": "foeOf",
+   "how": "call",
+   "args": "fighter, other"
+  },
+  {
+   "line": 4867,
+   "in": "decide",
+   "name": "inSight",
+   "how": "call",
+   "args": "fighter, other"
+  },
+  {
+   "line": 4870,
+   "in": "decide",
+   "name": "reachOf",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 4880,
+   "in": "decide",
+   "name": "standToRider",
+   "how": "call",
+   "args": "world, fighter, opponent, style, dt"
+  },
+  {
+   "line": 4884,
+   "in": "decide",
+   "name": "perform",
+   "how": "call",
+   "args": "world, fighter, 'collarTie'"
+  },
+  {
+   "line": 4894,
+   "in": "decide",
+   "name": "perform",
+   "how": "call",
+   "args": "world, fighter, 'rush'"
+  },
+  {
+   "line": 4899,
+   "in": "decide",
+   "name": "reachOf",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 4907,
+   "in": "decide",
+   "name": "displayMoves",
+   "how": "call",
+   "args": "world, fighter, opponent"
+  },
+  {
+   "line": 4910,
+   "in": "decide",
+   "name": "showOff",
+   "how": "call",
+   "args": "world, fighter, opponent, style.display, distance, dt"
+  },
+  {
+   "line": 4911,
+   "in": "decide",
+   "name": "teamSpacing",
+   "how": "call",
+   "args": "world, fighter, opponent"
+  },
+  {
+   "line": 4914,
+   "in": "decide",
+   "name": "waitingTurn",
+   "how": "call",
+   "args": "world, fighter, opponent"
+  },
+  {
+   "line": 4915,
+   "in": "decide",
+   "name": "random",
+   "how": "call",
+   "home": "local"
+  },
+  {
+   "line": 4919,
+   "in": "decide",
+   "name": "random",
+   "how": "call",
+   "home": "local"
+  },
+  {
+   "line": 4921,
+   "in": "decide",
+   "name": "reachOf",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 4923,
+   "in": "decide",
+   "name": "keepHalfSword",
+   "how": "call",
+   "args": "world, fighter, opponent, distance"
+  },
+  {
+   "line": 4924,
+   "in": "decide",
+   "name": "moveRange",
+   "how": "call",
+   "args": "MOVES[half], fighter.body, fighter.weapon.spec"
+  },
+  {
+   "line": 4928,
+   "in": "decide",
+   "name": "reachOf",
+   "how": "call",
+   "args": "opponent"
+  },
+  {
+   "line": 4936,
+   "in": "decide",
+   "name": "relentless",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 4937,
+   "in": "decide",
+   "name": "outreached",
+   "how": "call",
+   "args": "fighter, opponent"
+  },
+  {
+   "line": 4938,
+   "in": "decide",
+   "name": "cadenceOf",
+   "how": "call",
+   "args": "world, fighter, style, plan, nerve"
+  },
+  {
+   "line": 4948,
+   "in": "decide",
+   "name": "holdShort",
+   "how": "call",
+   "args": "world, fighter, opponent, distance, range, dt"
+  },
+  {
+   "line": 4954,
+   "in": "decide",
+   "name": "cadenceStep",
+   "how": "call",
+   "args": "world, fighter, opponent, { distance, range, wary, cadence, dt, pressing: pressing && spacing.kickRoom }"
+  },
+  {
+   "line": 4965,
+   "in": "decide",
+   "name": "chokeUp",
+   "how": "call",
+   "args": "fighter, opponent, distance"
+  },
+  {
+   "line": 4966,
+   "in": "decide",
+   "name": "relentless",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 4966,
+   "in": "decide",
+   "name": "makeRoom",
+   "how": "call",
+   "args": "world, fighter, opponent"
+  },
+  {
+   "line": 4968,
+   "in": "decide",
+   "name": "relentless",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 4968,
+   "in": "decide",
+   "name": "pressOn",
+   "how": "call",
+   "args": "world, fighter, opponent"
+  },
+  {
+   "line": 4971,
+   "in": "decide",
+   "name": "reactionTime",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 4971,
+   "in": "decide",
+   "name": "shotCounter",
+   "how": "call",
+   "args": "world, fighter, opponent, style, random"
+  },
+  {
+   "line": 4978,
+   "in": "decide",
+   "name": "hostile",
+   "how": "call",
+   "args": "other, fighter"
+  },
+  {
+   "line": 4978,
+   "in": "decide",
+   "name": "inSight",
+   "how": "call",
+   "args": "fighter, other"
+  },
+  {
+   "line": 4978,
+   "in": "decide",
+   "name": "inRiderArc",
+   "how": "call",
+   "args": "fighter, point(other.x, P.pelvis)"
+  },
+  {
+   "line": 4978,
+   "in": "decide",
+   "name": "point",
+   "how": "call",
+   "args": "other.x, P.pelvis"
+  },
+  {
+   "line": 4982,
+   "in": "decide",
+   "name": "reactionTime",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 4982,
+   "in": "decide",
+   "name": "random",
+   "how": "call",
+   "home": "local"
+  },
+  {
+   "line": 4982,
+   "in": "decide",
+   "name": "dazedShare",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 4991,
+   "in": "decide",
+   "name": "couchedGap",
+   "how": "call",
+   "args": "world, striker, incoming"
+  },
+  {
+   "line": 4997,
+   "in": "decide",
+   "name": "undeflectable",
+   "how": "call",
+   "args": "striker, fighter"
+  },
+  {
+   "line": 4997,
+   "in": "decide",
+   "name": "guardOverrun",
+   "how": "call",
+   "args": "striker, fighter"
+  },
+  {
+   "line": 5000,
+   "in": "decide",
+   "name": "blockFor",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 5000,
+   "in": "decide",
+   "name": "timedParryAt",
+   "how": "call",
+   "args": "world, fighter, incoming, random, { held: true }"
+  },
+  {
+   "line": 5004,
+   "in": "decide",
+   "name": "waitsOut",
+   "how": "call",
+   "args": "fighter, striker, incoming, random"
+  },
+  {
+   "line": 5005,
+   "in": "decide",
+   "name": "breakOff",
+   "how": "call",
+   "args": "fighter, incoming"
+  },
+  {
+   "line": 5010,
+   "in": "decide",
+   "name": "staggerShare",
+   "how": "call",
+   "args": "fighter, WORLD.stagger.defend"
+  },
+  {
+   "line": 5010,
+   "in": "decide",
+   "name": "flinchShare",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 5012,
+   "in": "decide",
+   "name": "heaviness",
+   "how": "call",
+   "args": "striker, incoming, fighter"
+  },
+  {
+   "line": 5014,
+   "in": "decide",
+   "name": "brushScreens",
+   "how": "call",
+   "args": "world, fighter, striker"
+  },
+  {
+   "line": 5015,
+   "in": "decide",
+   "name": "random",
+   "how": "call",
+   "home": "local"
+  },
+  {
+   "line": 5015,
+   "in": "decide",
+   "name": "readingOf",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 5017,
+   "in": "decide",
+   "name": "grappleUnder",
+   "how": "call",
+   "args": "world, fighter, style, random"
+  },
+  {
+   "line": 5018,
+   "in": "decide",
+   "name": "chooseDefence",
+   "how": "call",
+   "args": "fighter, striker, style, incoming, random"
+  },
+  {
+   "line": 5020,
+   "in": "decide",
+   "name": "diveUnder",
+   "how": "call",
+   "args": "world, fighter, striker, incoming, side, random"
+  },
+  {
+   "line": 5022,
+   "in": "decide",
+   "name": "riposte",
+   "how": "call",
+   "args": "world, fighter, striker, style, distance"
+  },
+  {
+   "line": 5029,
+   "in": "decide",
+   "name": "parryWilling",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 5031,
+   "in": "decide",
+   "name": "longPoint",
+   "how": "call",
+   "args": "striker, incoming"
+  },
+  {
+   "line": 5031,
+   "in": "decide",
+   "name": "random",
+   "how": "call",
+   "home": "local"
+  },
+  {
+   "line": 5031,
+   "in": "decide",
+   "name": "guardWill",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 5031,
+   "in": "decide",
+   "name": "guardOverrun",
+   "how": "call",
+   "args": "striker, fighter"
+  },
+  {
+   "line": 5031,
+   "in": "decide",
+   "name": "guardWorth",
+   "how": "call",
+   "args": "fighter, striker, incoming"
+  },
+  {
+   "line": 5032,
+   "in": "decide",
+   "name": "blockFor",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 5035,
+   "in": "decide",
+   "name": "random",
+   "how": "call",
+   "home": "local"
+  },
+  {
+   "line": 5035,
+   "in": "decide",
+   "name": "guardWorth",
+   "how": "call",
+   "args": "fighter, striker, incoming"
+  },
+  {
+   "line": 5037,
+   "in": "decide",
+   "name": "longPoint",
+   "how": "call",
+   "args": "striker, incoming"
+  },
+  {
+   "line": 5037,
+   "in": "decide",
+   "name": "random",
+   "how": "call",
+   "home": "local"
+  },
+  {
+   "line": 5039,
+   "in": "decide",
+   "name": "relentless",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 5039,
+   "in": "decide",
+   "name": "blockFor",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 5040,
+   "in": "decide",
+   "name": "perform",
+   "how": "call",
+   "args": "world, fighter, name, { side, from: striker.id, held: guards }"
+  },
+  {
+   "line": 5045,
+   "in": "decide",
+   "name": "byReading",
+   "how": "call",
+   "args": "fighter, AI.guardIntent.linger"
+  },
+  {
+   "line": 5049,
+   "in": "decide",
+   "name": "timedParryAt",
+   "how": "call",
+   "args": "world, fighter, incoming, random"
+  },
+  {
+   "line": 5052,
+   "in": "decide",
+   "name": "random",
+   "how": "call",
+   "home": "local"
+  },
+  {
+   "line": 5060,
+   "in": "decide",
+   "name": "dazedShare",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 5062,
+   "in": "decide",
+   "name": "perform",
+   "how": "call",
+   "args": "world, fighter, 'guard'"
+  },
+  {
+   "line": 5064,
+   "in": "decide",
+   "name": "random",
+   "how": "call",
+   "home": "local"
+  },
+  {
+   "line": 5074,
+   "in": "decide",
+   "name": "strikesWithHead",
+   "how": "call",
+   "args": "fighter.aiCombo[0]"
+  },
+  {
+   "line": 5075,
+   "in": "decide",
+   "name": "swingFouled",
+   "how": "call",
+   "args": "world, fighter, MOVES[fighter.aiCombo[0]], opponent"
+  },
+  {
+   "line": 5075,
+   "in": "decide",
+   "name": "strikeFouled",
+   "how": "call",
+   "args": "world, fighter, MOVES[fighter.aiCombo[0]], opponent"
+  },
+  {
+   "line": 5081,
+   "in": "decide",
+   "name": "throwPunch",
+   "how": "call",
+   "args": "world, fighter, next, fighter.aiComboZone"
+  },
+  {
+   "line": 5083,
+   "in": "decide",
+   "name": "plantNearPoint",
+   "how": "call",
+   "args": "fighter, opponent"
+  },
+  {
+   "line": 5084,
+   "in": "decide",
+   "name": "nextGap",
+   "how": "call",
+   "args": "world, fighter, style, plan, cadence"
+  },
+  {
+   "line": 5091,
+   "in": "decide",
+   "name": "reactionTime",
+   "how": "call",
+   "args": "fighter"
+  },
+  {
+   "line": 5100,
+   "in": "decide",
+   "name": "stopThrust",
+   "how": "call",
+   "args": "world, fighter, opponent, { style, plan, cadence, distance, cramped }"
+  },
+  {
+   "line": 5103,
+   "in": "decide",
+   "name": "halfGripTaken",
+   "how": "call",
+   "args": "fighter.weapon"
+  },
+  {
+   "line": 5109,
+   "in": "decide",
+   "name": "closingSpeed",
+   "how": "call",
+   "args": "fighter, opponent, distance"
+  },
+  {
+   "line": 5125,
+   "in": "decide",
+   "name": "random",
+   "how": "call",
+   "home": "local"
+  },
+  {
+   "line": 5126,
+   "in": "decide",
+   "name": "throwPunch",
+   "how": "call",
+   "args": "world, fighter, name"
+  },
+  {
+   "line": 5126,
+   "in": "decide",
+   "name": "random",
+   "how": "call",
+   "home": "local"
+  },
+  {
+   "line": 5134,
+   "in": "decide",
+   "name": "shootable",
+   "how": "call",
+   "args": "fighter, opponent"
+  },
+  {
+   "line": 5145,
+   "in": "decide",
+   "name": "limbGone",
+   "how": "call",
+   "args": "fighter, spec.limb"
+  },
+  {
+   "line": 5146,
+   "in": "decide",
+   "name": "bladeFor",
+   "how": "call",
+   "args": "fighter, spec"
+  },
+  {
+   "line": 5149,
+   "in": "decide",
+   "name": "strikesWithHead",
+   "how": "call",
+   "args": "name"
+  },
+  {
+   "line": 5152,
+   "in": "decide",
+   "name": "swingFouled",
+   "how": "call",
+   "args": "world, fighter, spec, opponent"
+  },
+  {
+   "line": 5152,
+   "in": "decide",
+   "name": "strikeFouled",
+   "how": "call",
+   "args": "world, fighter, spec, opponent"
+  },
+  {
+   "line": 5154,
+   "in": "decide",
+   "name": "moveRange",
+   "how": "call",
+   "args": "spec, fighter.body, held"
+  },
+  {
+   "line": 5154,
+   "in": "decide",
+   "name": "lungeReach",
+   "how": "call",
+   "args": "spec"
+  },
+  {
+   "line": 5157,
+   "in": "decide",
+   "name": "moveFit",
+   "how": "call",
+   "args": "spec, (fitSeen ??= fitSense(fighter, opponent)), distance, reach"
+  },
+  {
+   "line": 5157,
+   "in": "decide",
+   "name": "fitSense",
+   "how": "call",
+   "args": "fighter, opponent"
+  },
+  {
+   "line": 5165,
+   "in": "decide",
+   "name": "senseArmour",
+   "how": "call",
+   "args": "fighter, opponent, choices"
+  },
+  {
+   "line": 5166,
+   "in": "decide",
+   "name": "pickWeighted",
+   "how": "call",
+   "args": "choices, random"
+  },
+  {
+   "line": 5172,
+   "in": "decide",
+   "name": "worth",
+   "how": "call",
+   "home": "local"
+  },
+  {
+   "line": 5173,
+   "in": "decide",
+   "name": "comboWorth",
+   "how": "call",
+   "home": "local"
+  },
+  {
+   "line": 5173,
+   "in": "decide",
+   "name": "openerFit",
+   "how": "call",
+   "home": "local"
+  },
+  {
+   "line": 5178,
+   "in": "decide",
+   "name": "worth",
+   "how": "call",
+   "home": "local"
+  },
+  {
+   "line": 5180,
+   "in": "decide",
+   "name": "random",
+   "how": "call",
+   "home": "local"
+  },
+  {
+   "line": 5181,
+   "in": "decide",
+   "name": "pickWeighted",
+   "how": "call",
+   "args": "openers, random"
+  },
+  {
+   "line": 5186,
+   "in": "decide",
+   "name": "random",
+   "how": "call",
+   "home": "local"
+  },
+  {
+   "line": 5193,
+   "in": "decide",
+   "name": "aimZone",
+   "how": "call",
+   "args": "fighter, opponent, spec, random"
+  },
+  {
+   "line": 5194,
+   "in": "decide",
+   "name": "throwPunch",
+   "how": "call",
+   "args": "world, fighter, move, zone, { heavy, gap: aimsForGap(fighter, opponent, spec, zone, random) }"
+  },
+  {
+   "line": 5194,
+   "in": "decide",
+   "name": "aimsForGap",
+   "how": "call",
+   "args": "fighter, opponent, spec, zone, random"
+  },
+  {
+   "line": 5195,
+   "in": "decide",
+   "name": "plantNearPoint",
+   "how": "call",
+   "args": "fighter, opponent"
+  },
+  {
+   "line": 5198,
+   "in": "decide",
+   "name": "nextGap",
+   "how": "call",
+   "args": "world, fighter, style, plan, cadence"
+  }
+ ]
+}
