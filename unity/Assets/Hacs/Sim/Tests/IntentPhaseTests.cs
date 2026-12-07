@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using Hacs.Sim.Engine;
@@ -216,6 +217,76 @@ namespace Hacs.Sim.Tests
                 List<SnapshotDifference> moved = new SnapshotDiff { Relative = 0 }.Compare(before, saved);
                 Assert.Fail(stage + ": the save is not the JS's after record; against the before record: " + (moved.Count == 0 ? "no difference by value" : string.Join("; ", moved)));
             }
+        }
+
+        /// <summary>The fights whose aimed throwPunch records the fix round wrote (Probes~/c7-3b/&lt;fight&gt;/aimed, probes-c7-3b.mjs recordAimed).</summary>
+        private static readonly string[] AimedFights = { "duel", "2v2", "staff" };
+
+        private static DataNode AimedRecords(string fight) =>
+            Data.Parse(File.ReadAllText(Path.Combine(Fixtures, fight, "aimed", "index.json")), fight + "/aimed/index.json")["tables"]["records"];
+
+        /// <summary>Each aimed record: (fight, its place in the fight's index).</summary>
+        public static IEnumerable<TestCaseData> AimedCases()
+        {
+            for (int f = 0; f < AimedFights.Length; f++)
+            {
+                DataNode records = AimedRecords(AimedFights[f]);
+                for (int r = 0; r < records.Count; r++)
+                {
+                    DataNode record = records[r];
+                    yield return new TestCaseData(AimedFights[f], r).SetName("ThrowPunchAt(" + AimedFights[f] + " step " + record["step"].Number().ToString(CultureInfo.InvariantCulture)
+                        + " man " + record["fighter"].Number().ToString(CultureInfo.InvariantCulture) + " " + record["args"]["type"].Text() + ")");
+                }
+            }
+        }
+
+        private static string Hex(double x) => System.BitConverter.DoubleToInt64Bits(x).ToString("x16", CultureInfo.InvariantCulture) + " (" + x.ToString("R", CultureInfo.InvariantCulture) + ")";
+
+        /// <summary>
+        /// physics.js:2945 throwPunch with `at` given, the path that runs today (manNear, not opponentFor; the place, not aimPoint): a blow the AI
+        /// began, made again at the start of its think on the JS's state there, `at` its mark (REVIEW-2 D1). What the blow cost, by bits: the
+        /// man's stamina after, punch.drain, and the generator's state after (the aim's scatter draws three numbers or none).
+        /// </summary>
+        [TestCaseSource(nameof(AimedCases))]
+        public void ThrowPunchAtAPlaceCostsWhatItCostsInTheJs(string fight, int at)
+        {
+            DataNode record = AimedRecords(fight)[at];
+            var codec = new SnapshotCodec(T);
+            World world = codec.LoadProbe(SnapshotDoc.Parse(File.ReadAllText(Path.Combine(Fixtures, fight, "aimed", record["before"].Text()))));
+            Fighter man = world.Fighters[(int)record["fighter"].Number()];
+            Assert.That(Hex(man.Stamina), Is.EqualTo(Hex(Bits(record["stamina"]["before"].Text()))), "stamina before (the record loaded)");
+            Assert.That(world.Rng.State, Is.EqualTo((uint)record["rng"]["before"].Number()), "rng.state before (the record loaded)");
+            DataNode a = record["args"];
+            var place = new double[a["at"].Count];
+            for (int i = 0; i < place.Length; i++) place[i] = Bits(a["at"][i].Text());
+            bool made = Physics.IntentFns.ThrowPunch(world, man, a["type"].Text(), a["zone"].IsNull ? null : a["zone"].Text(), a["heavy"].Bool(), place, a["riposte"].Bool(), Bits(a["coil"].Text()),
+                a["gap"].Bool(), a["man"].IsNull ? null : world.Fighters[(int)a["man"].Number()]);
+            Assert.That(made, Is.EqualTo(record["made"].Bool()), "throwPunch returned");
+            Assert.Multiple(() =>
+            {
+                Assert.That(Hex(man.Stamina), Is.EqualTo(Hex(Bits(record["stamina"]["after"].Text()))), "stamina after");
+                if (made) Assert.That(Hex(man.Punch.Drain), Is.EqualTo(Hex(Bits(record["drain"].Text()))), "punch.drain");
+                Assert.That(world.Rng.State, Is.EqualTo((uint)record["rng"]["after"].Number()), "rng.state after");
+            });
+        }
+
+        /// <summary>
+        /// Tripwire for the branch Intent.cs StatesPose drops: physics.js:3570-3576, a charging man's pose from `STYLES[fighter.style].charge`.
+        /// The C# takes the plain charge for every man, which is right only while no style has a top-level `charge` (a nested one, a bow's
+        /// `throws.charge` and the like, is not it). A style that gains one fails here: port the branch with it.
+        /// </summary>
+        [Test]
+        public void NoStyleHasACharge()
+        {
+            DataNode styles = Data.Parse(SimFiles.Read("Data", "moves.json"), "moves.json")["tables"]["STYLES"];
+            Assert.That(styles.Count, Is.GreaterThan(100), "the STYLES table was read");
+            var charged = new List<string>();
+            foreach (KeyValuePair<string, DataNode> style in styles.Members) // js-for-of
+                if (style.Value.Has("charge")) charged.Add(style.Key);
+            Assert.That(charged, Is.Empty, "STYLES with a `charge`: port physics.js:3570-3576 into Intent.cs StatesPose");
+            FieldInfo[] fields = typeof(StyleSpec).GetFields();
+            for (int i = 0; i < fields.Length; i++)
+                Assert.That(fields[i].GetCustomAttribute<JsAttribute>()?.Key, Is.Not.EqualTo("charge"), "StyleSpec." + fields[i].Name + " is STYLES' `charge`: port physics.js:3570-3576 into Intent.cs StatesPose");
         }
 
         /// <summary>"<JS text> <float64 bits hex>" to the double by its bits.</summary>

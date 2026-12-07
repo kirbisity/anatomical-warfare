@@ -31,7 +31,7 @@ namespace Hacs.Sim.Physics
             // A bow's draw is what the bow stores at the draw he makes (physics/effort.js bowShotCost), not the move's one price.
             Weapon bow = spec?.Path == "aim" && fighter.Weapon != null && fighter.Weapon.Held && JsValueRead.Truthy(fighter.Weapon.Spec.DrawN) ? fighter.Weapon : null;
             // (A weapon art draws none: the surge it spends pays for it, weaponarts.js.)
-            double cost = spec != null && !spec.Art == true ? (bow != null ? Effort.BowShotCost(t, bow.Spec, bow.Handling?.DrawEnergy) : N(spec.Cost) * (heavy ? w.Heavy.CostFactor : 1) * lift) : 0;
+            double cost = spec != null && spec.Art != true ? (bow != null ? Effort.BowShotCost(t, bow.Spec, bow.Handling?.DrawEnergy) : N(spec.Cost) * (heavy ? w.Heavy.CostFactor : 1) * lift) : 0;
             // An empty gun is not fired: the same button starts loading it (no mark needed).
             if (spec?.Path == "aim" && fighter.Weapon != null && fighter.Weapon.Held && fighter.Weapon.Spec.Shot != null && !fighter.Weapon.Loaded)
             {
@@ -66,7 +66,7 @@ namespace Hacs.Sim.Physics
             // His skill: how near the mark his blow goes (a point needs it most; a gun aims by its own spread).
             double laid = SkillScatter(world, fighter, spec, (Arms.StyleOf(t, fighter.Style)?.AimJitter ?? 0) + w.Weapons.HeavyAimJitter * heft) * (spec.Art == true ? w.Skill.ArtScatter : 1);
             // A point thrust by hand at a man on his feet goes `fightScatter` of a novice's way off however skilled the hand.
-            double moving = blade != null && blade.Held && spec.Mode == "thrust" && spec.Couched == null && !spec.Art == true && target?.State == FighterStates.Up ? w.Skill.AimError.Point * w.Skill.FightScatter : 0;
+            double moving = blade != null && blade.Held && spec.Mode == "thrust" && spec.Couched == null && spec.Art != true && target?.State == FighterStates.Up ? w.Skill.AimError.Point * w.Skill.FightScatter : 0;
             double jitter = Js.Max(laid, moving);
             // The weapon's line set to within an angle, its point off by that angle times how far out of the hand it is (a move `placed`: none).
             double reach = blade != null && blade.Held && spec.Placed == null ? w.Skill.HoldAngle * N(blade.Spec.Length) * Js.Min(1, 2 * (1 - (fighter.Body.Skill ?? 0.5))) : 0;
@@ -359,7 +359,7 @@ namespace Hacs.Sim.Physics
                 world.Events.Add(new SimEvent { Time = world.Time, Kind = "clinch", Attacker = fighter.Id, Defender = target.Id, Effects = new List<string>() });
             }
             else return false;
-            if (!spec.Art == true) DrawStamina(world, fighter, N(spec.Cost) / N(fighter.Body.Aerobic));
+            if (spec.Art != true) DrawStamina(world, fighter, N(spec.Cost) / N(fighter.Body.Aerobic));
             return true;
         }
 

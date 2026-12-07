@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "source": "unity/Tools~/probes-c7-3b.mjs: 2v2, throwPunch with `at` given",
+  "tables": {
+    "records": [
+      {
+        "stage": "throwPunch",
+        "tick": 9,
+        "step": 8,
+        "fighter": 0,
+        "args": {
+          "type": "lunge",
+          "zone": "body",
+          "heavy": false,
+          "at": [
+            "1.064876013985682 3ff109bb6e65d041",
+            "1.0702908339076367 3ff11fe9480d784a",
+            "0.7232501832701771 3fe724dd917f15d9"
+          ],
+          "riposte": false,
+          "coil": "0 0000000000000000",
+          "gap": true,
+          "man": null
+        },
+        "made": true,
+        "stamina": {
+          "before": "1 3ff0000000000000",
+          "after": "0.9649392647186491 3feee0c84f12f8e9"
+        },
+        "drain": "0.03506073528135085 3fa1f37b0ed07169",
+        "rng": {
+          "before": 1184577550,
+          "after": 2384307693
+        },
+        "before": "throwPunch-tick9-fighter0-before.json",
+        "after": "98705a20387b8c0f5bdb7d7f73bb3bc70dd84a90e82762b647808f3e6815f5ae"
+      },
+      {
+        "stage": "throwPunch",
+        "tick": 9,
+        "step": 8,
+        "fighter": 1,
+        "args": {
+          "type": "spearJab",
+          "zone": "body",
+          "heavy": false,
+          "at": [
+            "1.0927392951621926 3ff17bdc32fc694d",
+            "1.0880023235356735 3ff168751fd8ec75",
+            "-0.7301400923807342 bfe75d4ec148c1ec"
+          ],
+          "riposte": false,
+          "coil": "0 0000000000000000",
+          "gap": false,
+          "man": null
+        },
+        "made": true,
+        "stamina": {
+          "before": "0.997296971327009 3fefe9db5687fab4",
+          "after": "0.9772260692132992 3fef456f9b023b6a"
+        },
+        "drain": "0.020070902113709772 3f948d7770b7e942",
+        "rng": {
+          "before": 1184577550,
+          "after": 4215873506
+        },
+        "before": "throwPunch-tick9-fighter1-before.json",
+        "after": "3d3d6ade977347ec34d8b2c8cd0e8db738f955d57defc587e94c5c2c2ac0205f"
+      }
+    ]
+  }
+}
