@@ -28,7 +28,9 @@ namespace Hacs.Sim.AI
             double side = random.Next() < 0.5 ? -1 : 1;
             double pace = 1 - random.Next() * noise.Pace;
             ride.Plan = new RidePlan { Aim = aim, Side = side, Pace = pace };
+            ride.JsSet("plan");
             ride.HoldUntil = now + random.Next() * noise.Pause;
+            ride.JsSet("holdUntil");
         }
 
         /// <summary>Whether his patience with passes that come to nothing is out (RIDING.patience): counted from his last blow that did.</summary>
@@ -38,8 +40,11 @@ namespace Hacs.Sim.AI
             if (ride.Made == null || made != ride.Made.Value)
             {
                 ride.Made = made;
+                ride.JsSet("made");
                 ride.Since = world.Time;
+                ride.JsSet("since");
                 ride.Passes = 0;
+                ride.JsSet("passes");
             }
             var patience = d.Riding.Riding.Patience;
             return ride.Passes >= patience.Passes || world.Time - ride.Since > patience.Seconds;
@@ -61,7 +66,11 @@ namespace Hacs.Sim.AI
             double length = JsMath.Hypot(to[0], to[1]);
             if (length < spec.From)
             {
-                if (ride != null) ride.Flank = null;
+                if (ride != null)
+                {
+                    ride.Flank = null;
+                    ride.JsSet("flank");
+                }
                 return null;
             }
             double[] along = { to[0] / length, to[1] / length };
@@ -82,7 +91,11 @@ namespace Hacs.Sim.AI
             }
             if (!blocked)
             {
-                if (ride != null) ride.Flank = null;
+                if (ride != null)
+                {
+                    ride.Flank = null;
+                    ride.JsSet("flank");
+                }
                 return null;
             }
             Js.StableSort(across, (a, b) => a - b);
@@ -110,7 +123,11 @@ namespace Hacs.Sim.AI
             double wayLeft = edge(-1);
             double sign = Math.Abs(wayRight) <= Math.Abs(wayLeft) ? 1 : -1;
             if (kept != null && world.Time - kept.At < spec.Keep && Math.Abs(kept.Sign == 1 ? wayRight : wayLeft) < spec.Switch * Math.Abs(kept.Sign == 1 ? wayLeft : wayRight)) sign = kept.Sign;
-            if (ride != null && (kept == null || kept.Sign != sign)) ride.Flank = new Flank { Sign = sign, At = world.Time };
+            if (ride != null && (kept == null || kept.Sign != sign))
+            {
+                ride.Flank = new Flank { Sign = sign, At = world.Time };
+                ride.JsSet("flank");
+            }
             double offset = sign == 1 ? wayRight : wayLeft;
             return new[] { target[0] + left[0] * offset, 0, target[2] + left[1] * offset };
         }
