@@ -627,9 +627,11 @@
    "name": "doctrineRide",
    "module": "doctrine",
    "line": 516,
-   "lane": "B5",
-   "ported": false,
-   "cs": "DecidePending.DoctrineRide",
+   "ported": true,
+   "cs": "DoctrineFns.DoctrineRide",
+   "signatures": [
+    "DoctrineFns.DoctrineRide(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt, DoctrineRideOptions options) [AI/DoctrineFns.Ride.cs:200]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -658,9 +660,11 @@
    "name": "ride",
    "module": "riding",
    "line": 593,
-   "lane": "B5",
-   "ported": false,
-   "cs": "DecidePending.Ride",
+   "ported": true,
+   "cs": "RidingFns.Ride",
+   "signatures": [
+    "RidingFns.Ride(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt, RideOptions options) [AI/RidingFns.Ride.cs:292]"
+   ],
    "calls": 1,
    "passed": 1,
    "lines": [
@@ -1151,9 +1155,11 @@
    "name": "standToRider",
    "module": "riding",
    "line": 1145,
-   "lane": "B5",
-   "ported": false,
-   "cs": "DecidePending.StandToRider",
+   "ported": true,
+   "cs": "RidingFns.StandToRider",
+   "signatures": [
+    "RidingFns.StandToRider(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt) [AI/RidingFns.Foot.cs:32]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
