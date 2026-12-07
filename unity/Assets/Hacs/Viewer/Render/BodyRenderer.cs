@@ -184,7 +184,11 @@ namespace Hacs.Viewer
             var shapes = new Dictionary<int, KitShape>();
             var ownFrames = new BoneFrame[Rig.BoneCount];
             // (slice G4-W1d: the lofted armour's build and fit, nearly all of an armoured lead's cost at open, is made for every lead at once on worker threads while this thread lofts the skins)
-            Task<FitFinal>[] ahead = BuildArmourAhead(source, crowded, redLead, blueLead);
+            // (slice P1e: the first man of each colouring's look, read once, here on the main thread: the Sim's memo tables are for one thread)
+            int[] kitShapes = KitShapes(source, crowded, redLead, blueLead);
+            CrowdKitLooks = 0;
+            if (kitShapes != null) for (int i = 0; i < n; i++) if (kitShapes[i] == i) CrowdKitLooks++;
+            Task<FitFinal>[] ahead = BuildArmourAhead(source, crowded, redLead, blueLead, kitShapes);
             for (int i = 0; i < n; i++)
             {
                 FighterInfo info = source.Fighter(i);
@@ -249,7 +253,7 @@ namespace Hacs.Viewer
                         bool sharedNear = false;
                         if (DressCrowd && _armourShader != null && of.Body.Base != null)
                         {
-                            shapeMan = ShapeOf(source, template);
+                            shapeMan = kitShapes != null && kitShapes[template] >= 0 ? kitShapes[template] : template;
                             FighterInfo first = source.Fighter(shapeMan);
                             BaseRig kitRig = BaseRig.Shared()?[first.Body.Has(BodyRecord.Female) ? 1 : 0];
                             if (kitRig != null)
@@ -353,18 +357,36 @@ namespace Hacs.Viewer
         /// <summary>Slice P1d: the kits built for them, one a shape (crowdview.js crowdShapeKey); the other colourings are a shape's mesh in their own colours.</summary>
         public int CrowdKitShapes { get; private set; }
 
+        /// <summary>Slice P1e: the looks among the crowd's colourings in the last <see cref="Build"/> (<see cref="ArmourPipeline.LookKey"/>): a kit is built for each the pipeline makes.</summary>
+        public int CrowdKitLooks { get; private set; }
+
         /// <summary>
-        /// Slice P1d: the first man of crowd colouring <paramref name="colouring"/>'s shape (the record's template: bodyrecord.mjs crowdTemplates, the first man of his
-        /// crowdShapeKey), where that man is a colouring's first of the same sex with a base record and a dress to build the kit on; else the colouring's own man.
+        /// Slice P1e, a kit a look: for each crowd colouring's first man (<see cref="KitOf"/>), the first such man of his look (<see cref="ArmourPipeline.LookKey"/>: his
+        /// sex and his dress's pieces, whatever their colours), whose kit his colouring is drawn in; -1 for every other man. A man whose dress cannot be read is his
+        /// own. Null where no crowd is dressed. (The record's template, crowdview.js crowdShapeKey, is nearly a man a shape in a cast battle, 506 of the 510: it keeps
+        /// his aptitude, training and body fat. So the kit's girth is its look's first man's, and the others of the look are stretched to it by their bones.)
         /// </summary>
-        private static int ShapeOf(IFrameSource source, int colouring)
+        private static int[] KitShapes(IFrameSource source, bool crowded, int redLead, int blueLead)
         {
-            FighterInfo of = source.Fighter(colouring);
-            int shape = of.Template;
-            if (shape < 0 || shape >= source.FighterCount || shape == colouring) return colouring;
-            FighterInfo first = source.Fighter(shape);
-            if (first.Colouring != shape || first.Body?.Base == null || first.Dress == null) return colouring;
-            return first.Body.Has(BodyRecord.Female) == of.Body.Has(BodyRecord.Female) ? shape : colouring;
+            if (!crowded || !DressCrowd) return null;
+            int n = source.FighterCount;
+            var shapes = new int[n];
+            var firstOf = new Dictionary<string, int>();
+            for (int i = 0; i < n; i++)
+            {
+                shapes[i] = -1;
+                FighterInfo info = source.Fighter(i);
+                if (info.Body == null || i == redLead || i == blueLead || KitOf(source, i) != i) continue;
+                shapes[i] = i;
+                ArmourDress dress;
+                try { dress = ArmourPipeline.DressOf(info.Dress); }
+                catch (NotSupportedException) { continue; }
+                if (dress == null) continue;
+                string key = ArmourPipeline.LookKey(info.Body.Has(BodyRecord.Female) ? "female" : "male", dress);
+                if (firstOf.TryGetValue(key, out int first)) shapes[i] = first;
+                else firstOf.Add(key, i);
+            }
+            return shapes;
         }
 
         /// <summary>
@@ -429,7 +451,7 @@ namespace Hacs.Viewer
         /// record, his dress (made here: that reads and fills the Sim's memo tables, which are not for two threads) and the shared base rig and tables, and writes only its own arrays;
         /// the pipeline's lazily made statics are made first, here. Null: nothing started (no shader, the switch off, or one core).
         /// </summary>
-        private Task<FitFinal>[] BuildArmourAhead(IFrameSource source, bool crowded, int redLead, int blueLead)
+        private Task<FitFinal>[] BuildArmourAhead(IFrameSource source, bool crowded, int redLead, int blueLead, int[] kitShapes)
         {
             if (_armourShader == null || !ParallelArmour || SystemInfo.processorCount < 2) return null;
             BaseRig[] rigs = BaseRig.Shared();
@@ -438,11 +460,11 @@ namespace Hacs.Viewer
             Task<FitFinal>[] tasks = null;
             // (slice P1b: with a crowd in its kit, the templates' armour is made ahead too)
             bool[] isTemplate = null;
-            if (crowded && DressCrowd)
+            if (kitShapes != null)
             {
                 isTemplate = new bool[n];
                 // (slice P1d: a kit is built once a shape, on the shape's first man)
-                for (int i = 0; i < n; i++) if (source.Fighter(i).Body != null && i != redLead && i != blueLead && KitOf(source, i) is int look && look >= 0) isTemplate[ShapeOf(source, look)] = true;
+                for (int i = 0; i < n; i++) if (kitShapes[i] >= 0) isTemplate[kitShapes[i]] = true;
             }
             for (int i = 0; i < n; i++)
             {

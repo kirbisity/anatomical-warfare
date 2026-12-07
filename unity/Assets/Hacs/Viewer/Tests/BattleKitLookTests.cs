@@ -7,11 +7,13 @@ using UnityEngine;
 namespace Hacs.Viewer.Tests
 {
     /// <summary>
-    /// Slice P1d, a kit a look: a battle's crowd is dressed with one armour build a shape (crowdview.js crowdShapeKey, the record's template: the men of
-    /// one build and one outfit whatever their colours), and every other colouring of the shape is that mesh with its own colours and materials, as the
-    /// page shares a shape between its colourings (render.js shareShape). Held here against the build a colouring that slice P1b made:
-    /// - the shape: the armour built from the colouring's own dress (on the shape's man, whose body the page's shape is built on) is the shared build,
-    ///   every array bit for bit;
+    /// Slice P1d and P1e, a kit a look: a battle's crowd is dressed with one armour build a look (ArmourPipeline.LookKey: the sex and the dress's pieces,
+    /// whatever their colours; the record's template, crowdview.js crowdShapeKey, is nearly a man a shape in a cast battle), and every other colouring of
+    /// the look is that mesh with its own colours and materials, as the page shares a shape between its colourings (render.js shareShape). Held here
+    /// against the build a colouring that slice P1b made:
+    /// - the shape: the armour built from the colouring's OWN dress on the look's first man (his body record and his body's muscleKg, statureM and
+    ///   exercise, which sculpt the girths: the kit's girth is its look's first man's, and that is this slice's stated difference from a build a
+    ///   colouring) is the shared build, every array bit for bit: nothing of a dress outside the look's key shapes the armour;
     /// - the colours: the colours the renderer hands the shader for the colouring are the page's paint of that own build (ArmourSkins.Paint with no
     ///   shape: render.js paintBody's port), float for float, on the same split of the triangles, with the same materials' palette.
     /// Node needed, as <see cref="BattleKitTests"/>.
@@ -108,7 +110,12 @@ namespace Hacs.Viewer.Tests
                     FighterInfo of = bout.Fighter(bout.Fighter(skinMen[0]).Colouring), on = bout.Fighter(shape);
                     string k = fight + " " + of.Name + " (shape of " + on.Name + ")";
                     BaseRig rig = rigs[on.Body.Has(BodyRecord.Female) ? 1 : 0];
-                    FitFinal own = ArmourPipeline.Build(on.Body, ArmourPipeline.DressOf(of.Dress), rig);
+                    ArmourDress ownDress = ArmourPipeline.DressOf(of.Dress), firstDress = ArmourPipeline.DressOf(on.Dress);
+                    // (the body is the look's first man's: his record, and the three numbers of his body the sculpt reads beside it)
+                    ownDress.MuscleKg = firstDress.MuscleKg;
+                    ownDress.StatureM = firstDress.StatureM;
+                    ownDress.Exercise = firstDress.Exercise;
+                    FitFinal own = ArmourPipeline.Build(on.Body, ownDress, rig);
                     SameBuild(own, first.Paint.Final, k);
                     ArmourPaint paint = ArmourSkins.Paint(on.Body, of.Dress, rig, HexOf(of.Skin), HexOf(of.CornerColour), own);
                     Same(paint.Colors, colours, k + " colours");
@@ -122,7 +129,8 @@ namespace Hacs.Viewer.Tests
                     if (differs) differentColours++;
                     checkedColourings++;
                 }
-                TestContext.WriteLine($"{fight}: {men} men, {bodies.CrowdKits} colourings in their kit on {bodies.CrowdKitShapes} kits built, {shared} of them a shape's mesh in their own colours; {checkedColourings} built again on their own and the same, {differentColours} of those coloured otherwise than their shape's first; the bodies built in {ms} ms, {bodies.Vertices} vertices");
+                TestContext.WriteLine($"{fight}: {men} men, {bodies.CrowdKits} colourings in their kit on {bodies.CrowdKitShapes} kits built ({bodies.CrowdKitLooks} looks), {shared} of them a shape's mesh in their own colours; {checkedColourings} built again on their own and the same, {differentColours} of those coloured otherwise than their shape's first; the bodies built in {ms} ms, {bodies.Vertices} vertices");
+                Assert.LessOrEqual(bodies.CrowdKitShapes, bodies.CrowdKitLooks, "a kit a look at most");
                 Assert.Greater(shared, 0, "colourings drawn on a shape's mesh");
                 Assert.Greater(checkedColourings, 0, "colourings checked");
                 Assert.Greater(differentColours, 0, "colourings whose colours are not their shape's");

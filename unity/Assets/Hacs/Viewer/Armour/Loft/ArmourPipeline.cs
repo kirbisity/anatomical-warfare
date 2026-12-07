@@ -55,6 +55,43 @@ namespace Hacs.Viewer
             };
         }
 
+        /// <summary>
+        /// Slice P1e, a kit a look: what of a man's dress shapes his armour, as text: his sex and <paramref name="dress"/>'s outfit, faction, mail gaps and look, with every
+        /// colour of the look blanked (a string that is a '#' colour, or 'corner': his side's). Two men with one key wear the same pieces; they differ in their colours and
+        /// in their own bodies (the record's lengths and girths, and <see cref="ArmourDress.MuscleKg"/>, StatureM and Exercise, which are the body's and not in the key).
+        /// </summary>
+        public static string LookKey(string sex, ArmourDress dress)
+        {
+            var s = new System.Text.StringBuilder();
+            s.Append(sex).Append('|').Append(dress.Outfit).Append('|').Append(dress.Faction).Append('|');
+            LookKey(s, dress.MailGaps);
+            s.Append('|');
+            LookKey(s, dress.Look);
+            return s.ToString();
+        }
+
+        private static void LookKey(System.Text.StringBuilder s, DressValue v)
+        {
+            switch (v.Kind)
+            {
+                case DressKind.String:
+                    if (v.Text == "corner" || (v.Text.Length > 0 && v.Text[0] == '#')) s.Append("\"\"");
+                    else s.Append(DressJson.Write(v));
+                    break;
+                case DressKind.Array:
+                    s.Append('[');
+                    for (int i = 0; i < v.Items.Length; i++) { if (i > 0) s.Append(','); LookKey(s, v.Items[i]); }
+                    s.Append(']');
+                    break;
+                case DressKind.Object:
+                    s.Append('{');
+                    for (int i = 0; i < v.Items.Length; i++) { if (i > 0) s.Append(','); s.Append(v.Keys[i]).Append(':'); LookKey(s, v.Items[i]); }
+                    s.Append('}');
+                    break;
+                default: s.Append(DressJson.Write(v)); break;
+            }
+        }
+
         /// <summary>The man's lofted armour, built, fitted and finished: the arrays the renderer takes. <paramref name="rig"/>: his sex's base mesh.</summary>
         public static FitFinal Build(BodyRecord body, ArmourDress dress, BaseRig rig)
         {
