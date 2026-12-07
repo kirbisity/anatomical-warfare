@@ -324,7 +324,11 @@ namespace Hacs.Sim.Physics
             // When his guard went up, and whether fresh (the deflect's window: physics/deflect.js).
             RootsFeetPlaceholders.NoteGuard(world, fighter);
             // Put down or out by anything while in a roll, the roll is over.
-            if (fighter.DiveRoll != null && fighter.State != FighterStates.Rising) fighter.DiveRoll = null;
+            if (fighter.DiveRoll != null && fighter.State != FighterStates.Rising)
+            {
+                fighter.DiveRoll = null;
+                fighter.JsSet("diveRoll"); // physics.js:6446 `fighter.diveRoll = null` (E4b key log)
+            }
             if (fighter.State == FighterStates.Out) fighter.MotorScale = 0;
             else if (fighter.State == FighterStates.Down)
             {
@@ -400,6 +404,7 @@ namespace Hacs.Sim.Physics
                     fighter.MotorScale = 0;
                     fighter.RestFor = 0;
                     fighter.Rise = null;
+                    fighter.JsSet("rise"); // physics.js:6510 `fighter.rise = null` (E4b key log)
                     fighter.TriedRise = true;
                     // Held, he struggles again at once; beaten by his own weight, he lies and gets his breath first, longer each time.
                     fighter.DownTimer = w.Pin.Retry;
@@ -411,6 +416,7 @@ namespace Hacs.Sim.Physics
                     fighter.Wobble = fighter.Crawling == true ? null : RootsFeetPlaceholders.StandWobble(world.Tables, fighter);
                     fighter.State = FighterStates.Up;
                     fighter.Rise = null;
+                    fighter.JsSet("rise"); // physics.js:6519 `fighter.rise = null` (E4b key log)
                     fighter.Knock = new double[] { 0, 0, 0 };
                     if (fighter.Crawling != true)
                     {

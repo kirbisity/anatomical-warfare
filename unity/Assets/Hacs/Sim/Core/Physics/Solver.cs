@@ -673,6 +673,7 @@ namespace Hacs.Sim.Physics
             fighter.Rush = null;
             fighter.Clinch = null;
             fighter.Rise = null;
+            fighter.JsSet("rise"); // physics.js:7403 `fighter.rise = null` (E4b key log)
             fighter.Knockdowns += 1;
             fighter.DownTimer = Js.Min(Js.Or(fighter.DownTimer, double.PositiveInfinity), t.Config.World.Joint.BrokenDownSeconds);
         }
