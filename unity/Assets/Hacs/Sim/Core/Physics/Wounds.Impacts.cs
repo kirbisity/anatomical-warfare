@@ -106,7 +106,7 @@ namespace Hacs.Sim.Physics
             if (!haft || along < cfg.Haft.Slides) punch.Landed = true;
             // (A man lying on the floor: it is behind the part, backedMass.)
             double partMass = Contacts.StruckMassOf(defender, capsule, closest.T);
-            double struckMass = Contacts.BackedMass(t.Config, defender, capsule, normal, partMass);
+            double struckMass = Contacts.BackedMass(t.Config, world.Memo, defender, capsule, normal, partMass);
             double reducedMass = (strikeMass * struckMass) / (strikeMass + struckMass);
             double impulse = reducedMass * goingIn * (1 + cfg.Restitution);
             // The energy the collision takes up: what an edge or a point spends going in.

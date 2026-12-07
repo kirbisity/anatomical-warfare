@@ -115,9 +115,9 @@ namespace Hacs.Sim.Physics
         /// 1 - cos² of the angle, to as much of him as moves as one (WORLD.balance `massShare`). A man up, on his hands and knees, or
         /// still falling has nothing behind him but his weight.
         /// </summary>
-        public static double BackedMass(Config config, Fighter defender, CapsuleCacheList capsule, double[] normal, double local)
+        public static double BackedMass(Config config, MemoTables memo, Fighter defender, CapsuleCacheList capsule, double[] normal, double local)
         {
-            if (defender.State == "up" || !LyingOnFloor(config, defender, capsule.Key == "head" ? "head" : "trunk")) return local;
+            if (defender.State == "up" || !LyingOnFloor(config, memo, defender, capsule.Key == "head" ? "head" : "trunk")) return local;
             double down = Js.Max(0, normal[1]);
             return Js.Max(local, Js.Min(config.World.Balance.MassShare * N(defender.Body.MassKg), local / Js.Max(1e-6, 1 - down * down)));
         }
@@ -153,7 +153,7 @@ namespace Hacs.Sim.Physics
             double strikeMass = (((spec.Mass.Arm ?? 0) * (side == "l" ? limbs.LArm : limbs.RArm) + (spec.Mass.Leg ?? 0) * (side == "l" ? limbs.LLeg : limbs.RLeg) + (spec.Mass.Body ?? 0) * N(attacker.Body.MassKg)) * technique * (punch.Heavy ? cfg.Heavy.MassFactor : 1) * (kicking ? attacker.Body.Gear.Kick : 1) + shieldMass) * Knocks.StaggerShare(attacker, cfg.Stagger.Harm) * (punch.Weak ?? 1);
             // (The part's own mass, and with the floor behind it if he lies there: backedMass.)
             double partMass = StruckMassOf(defender, capsule);
-            double struckMass = BackedMass(world.Tables.Config, defender, capsule, normal, partMass);
+            double struckMass = BackedMass(world.Tables.Config, world.Memo, defender, capsule, normal, partMass);
             // A collision of two effective masses; flesh and padding make it largely
             // inelastic, so the impulse is the reduced mass times the closing speed.
             double reducedMass = (strikeMass * struckMass) / (strikeMass + struckMass);
@@ -178,7 +178,7 @@ namespace Hacs.Sim.Physics
             if (glanceShare < cfg.Helmet.GlancedBelow) simEvent.Effects.Add("glanced off the helmet");
             // Harm, apart from physics: what the defender wears takes some of it, and
             // a padded glove gives less. The impulse and the knockback are untouched.
-            double harm = GroundContact.HarmShare(attacker, defender, spec, capsule.Key);
+            double harm = GroundContact.HarmShare(world.Tables, attacker, defender, spec, capsule.Key);
             simEvent.Harm = harm;
             // (Pressed into the floor, the part takes the whole impulse: its own speed change is the blow's harm.)
             BluntConsequences(world, attacker, defender, capsule.Key, capsule.Neck == true, simEvent, impulse, partMass, peakForce, harm, blocked, N(spec.Rotation) * glanceTwist, side,
@@ -629,13 +629,6 @@ namespace Hacs.Sim.Physics
             CfgWorldPoise poise = config.World.Poise;
             return 1 + poise.Mass * (share - carried) + poise.Carried * carried + poise.Shell * (Arms.ProtectionAt(t, body.Gear, "trunk").Blunt ?? 0) + body.Gear.Poise;
         }
-
-        /// <summary>
-        /// physics.js:9653 poiseOf as Balance.cs:84 calls it (C7.3a's roots, not A8b-2's file), with the config alone: protectionAt (C7.1's
-        /// Arms.ProtectionAt) needs the tables, so this throws until that line passes them (`Contacts.PoiseOf(world.Tables, fighter)`: the lead's).
-        /// </summary>
-        public static double PoiseOf(Config config, Fighter fighter) =>
-            throw new NotPortedException("physics.js:9653 poiseOf: protectionAt (C7.1) needs the tables; Balance.cs:84 passes the config alone (A8b-2: the lead's line)");
 
         /// <summary>
         /// physics.js:9667 pushBack. Momentum is conserved: the struck part takes the impulse, the striking limb takes it back. Both

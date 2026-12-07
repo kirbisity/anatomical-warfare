@@ -110,14 +110,8 @@ namespace Hacs.Sim.Physics
         }
         internal static PartTarget DiveRollTarget(Tables t, Fighter fighter, int index) => DiveRoll.DiveRollTarget(t, fighter, index);
 
-        // physics/fieldworks.js (C7.5d): worksOf, floorFor, faceOutside and collideWorks are called directly since I1a pass b (GroundContact.CollideFloor).
-        /// <summary>
-        /// physics.js:7615 floorUnder on fieldworks, `looseFloor(worksOf(arena), x, z)`: FieldWorks.WorksOf keeps its compiled works in the world's
-        /// memo (MemoTables.CompiledWorks), and of floorUnder's callers the contacts, footing and feet hold only the Config (the others pass the
-        /// memo). Unreached by every probe (no probed arena has works); joined once the memo is threaded to those.
-        /// </summary>
-        internal static double LooseFloorUnder(Arena arena, double x, double z) =>
-            throw new NotPortedException("physics.js:7615 floorUnder on fieldworks: looseFloor(worksOf(arena)) needs the world's memo, which floorUnder's Config-only callers lack (I1)");
+        // physics/fieldworks.js (C7.5d): worksOf, floorFor, faceOutside and collideWorks are called directly since I1a pass b (GroundContact.CollideFloor);
+        // floorUnder's looseFloor(worksOf(arena)) too since A8b-1, its callers passing the world's memo.
 
         // (physics/polegrip.js stepPoleGrip and slidingHandAlong: WeaponPose calls PoleGrip itself since A8b-1, the Weapon an IPoleWeapon.)
         /// <summary>`STYLES[fighter.style]?.stance?.lean` (physics.js:7288): read by key (C7.1's Arms.StyleOf, Tables.Moves.Styles; no identity asked).</summary>

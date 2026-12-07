@@ -41,25 +41,6 @@ namespace Hacs.Sim.Physics
         internal static bool Overdraws(Fighter fighter) => Overdraft.Overdraws(fighter);
 
         /// <summary>
-        /// A Fighter as IOverdraftFighter, the adapter of before A8b-1: the Fighter is one himself now (Engine/Fighter.Overdraft.cs) and every
-        /// caller in this lane's files passes the man. Its last user is Contacts.Pending.cs:63 (takeWind; A8b-2's file): it goes with that line.
-        /// </summary>
-        internal sealed class StaminaOf : IOverdraftFighter
-        {
-            private readonly Fighter _fighter;
-
-            public StaminaOf(Fighter fighter) { _fighter = fighter; }
-
-            public bool Player => _fighter.Player == true;
-            public bool Overdraw => _fighter.Overdraw == true;
-            public double Stamina { get => _fighter.Stamina; set => _fighter.Stamina = value; }
-            public double? FaintGrace => _fighter.FaintGrace;
-            public bool FaintDue { get => JsTruth.Of(_fighter.FaintDue); set => _fighter.FaintDue = JsValue.Of(value); }
-            public double? WindDebt { get => _fighter.WindDebt; set => _fighter.WindDebt = value ?? double.NaN; }
-            public double? Blackout => _fighter.Blackout.Kind == JsKind.Number ? _fighter.Blackout.Number : (double?)null;
-        }
-
-        /// <summary>
         /// The census Intent as pose.js desiredPose reads it (IPoseIntent), and its Stance (IPoseStance): an adapter, as nothing on the engine's
         /// Intent or Stance implements the seams (findings/c7-3b.md, engine-gap pose). Numbers null for undefined or null; flags by their truth.
         /// </summary>

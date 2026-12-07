@@ -303,7 +303,7 @@ namespace Hacs.Sim.Physics
             if (!NearOf(world, fighter, out List<double> near) || (near != null && near.Count == 0)) return;
             double legLength = fighter.Body.Lengths.Thigh + fighter.Body.Lengths.Shank;
             int index = (int)foot.Index;
-            Underfoot under = Footing.PartUnder(world.Tables, fighters, near, foot.Planted[0], foot.Planted[2], fighter.Radius[index], other => other == fighter, legLength);
+            Underfoot under = Footing.PartUnder(world.Tables, world.Memo, fighters, near, foot.Planted[0], foot.Planted[2], fighter.Radius[index], other => other == fighter, legLength);
             if (under == null) return;
             // Not hurrying, nor broken: he sees a man lying low where he goes and steps over him. Carried in a press, he treads on him.
             CfgWorldBodyFootingStepOver over = config.World.BodyFooting.StepOver;
@@ -815,11 +815,11 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>floorBelow(fighter, x, y, z) (:4762): the floor under a foot (or any part) at (x, z), a stride above y.</summary>
-        private static double FloorBelow(Config config, Fighter fighter, double x, double y, double z)
+        private static double FloorBelow(Config config, MemoTables memo, Fighter fighter, double x, double y, double z)
         {
             TerrainData terrain = fighter.Arena.Terrain;
             if (terrain != null) return Terrain.FloorAt(terrain, x, z, y + config.World.Terrain.StepUp);
-            return GroundContact.FloorUnder(config, fighter.Arena, z, 0, 0);
+            return GroundContact.FloorUnder(config, fighter.Arena, z, 0, 0, memo);
         }
 
         /// <summary>healLandBruise(fighter, dt) (:4769): a landing's bruise heals at WORLD.jump.land.heal (leg damage per s).</summary>
@@ -880,7 +880,7 @@ namespace Hacs.Sim.Physics
                 double share = Js.Min(1, jump.T / jump.Crouch);
                 fighter.Lift = jump.Standing - jump.Depth * share * share * (3 - 2 * share);
                 // (Run off the edge while gathering: he goes from the last foot down, not on over the drop.)
-                if (share >= 1 || OverTheDrop(config, fighter, jump.Standing)) Launch(world, fighter);
+                if (share >= 1 || OverTheDrop(config, world.Memo, fighter, jump.Standing)) Launch(world, fighter);
                 return;
             }
             Sided<Foot> feet = fighter.Feet;
@@ -923,7 +923,7 @@ namespace Hacs.Sim.Physics
                 // Come to rest across a ledge on his hips or his belly, his feet hanging under its edge: the jump fell short.
                 if (jump.T > 0.15 && Math.Abs(vy) < 0.05)
                 {
-                    double hips = FloorBelow(config, fighter, fighter.X[pelvis], y - fighter.Radius[P.Pelvis], fighter.X[pelvis + 2]);
+                    double hips = FloorBelow(config, world.Memo, fighter, fighter.X[pelvis], y - fighter.Radius[P.Pelvis], fighter.X[pelvis + 2]);
                     if (y - fighter.Radius[P.Pelvis] - hips < 0.03)
                     {
                         EndJump(fighter);
@@ -963,7 +963,7 @@ namespace Hacs.Sim.Physics
                         Foot foot = s == 0 ? feet.L : feet.R;
                         int at = (int)foot.Index * 3;
                         double bottom = fighter.X[at + 1] - fighter.Radius[(int)foot.Index];
-                        double under = FloorBelow(config, fighter, fighter.X[at], bottom, fighter.X[at + 2]);
+                        double under = FloorBelow(config, world.Memo, fighter, fighter.X[at], bottom, fighter.X[at + 2]);
                         floor = Js.Max(floor, under);
                         // (A step ahead at the speed he falls: met the step before, not a step into the floor at full speed.)
                         if (bottom - under < config.World.Terrain.Touching + 0.02 + Js.Max(0, -fighter.V[at + 1]) * dt) touched = true;
@@ -987,13 +987,13 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>overTheDrop(fighter, standing) (:4903): whether both feet are over a floor well under the one he gathered on.</summary>
-        private static bool OverTheDrop(Config config, Fighter fighter, double standing)
+        private static bool OverTheDrop(Config config, MemoTables memo, Fighter fighter, double standing)
         {
             for (int s = 0; s < 2; s += 1)
             {
                 Foot foot = s == 0 ? fighter.Feet.L : fighter.Feet.R;
                 int at = (int)foot.Index * 3;
-                if (FloorBelow(config, fighter, fighter.X[at], fighter.X[at + 1] - fighter.Radius[(int)foot.Index], fighter.X[at + 2]) > standing - config.World.Terrain.ReachDown) return false;
+                if (FloorBelow(config, memo, fighter, fighter.X[at], fighter.X[at + 1] - fighter.Radius[(int)foot.Index], fighter.X[at + 2]) > standing - config.World.Terrain.ReachDown) return false;
             }
             return true;
         }
@@ -1070,7 +1070,7 @@ namespace Hacs.Sim.Physics
                 int index = (int)foot.Index;
                 int at = index * 3;
                 foot.Planted = new[] { fighter.X[at], fighter.Desired[index][1], fighter.X[at + 2] };
-                foot.Floor = terrain != null ? FloorBelow(config, fighter, fighter.X[at], fighter.X[at + 1] - fighter.Radius[index], fighter.X[at + 2]) : (double?)null;
+                foot.Floor = terrain != null ? FloorBelow(config, world.Memo, fighter, fighter.X[at], fighter.X[at + 1] - fighter.Radius[index], fighter.X[at + 2]) : (double?)null;
                 // Come down with one foot on a ledge and the other over the floor below: that foot is brought in onto the ledge.
                 if (terrain != null && foot.Floor < floor - 0.04)
                 {

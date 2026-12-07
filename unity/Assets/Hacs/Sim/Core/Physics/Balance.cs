@@ -81,7 +81,7 @@ namespace Hacs.Sim.Physics
                 bool struck = latest > world.Time - w.Stagger.HitWithin;
                 if (world.Time < (fighter.StumbleUntil ?? -1)) return;
                 // His poise takes the blow's share of it: in heavy armour a step catches him without his reeling.
-                double severity = Js.Max(pushed, overreached) / Contacts.PoiseOf(config, fighter);
+                double severity = Js.Max(pushed, overreached) / Contacts.PoiseOf(world.Tables, fighter);
                 if (struck && severity < w.Stagger.StartAt && Knocks.Armoured(world.Tables, fighter))
                 {
                     fighter.Knock = new double[] { 0, 0, 0 };

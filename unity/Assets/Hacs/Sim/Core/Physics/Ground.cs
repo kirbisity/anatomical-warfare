@@ -142,7 +142,7 @@ namespace Hacs.Sim.Physics
                     fighter.X[@base + 2] = drop.At;
                     fighter.Prev[@base + 2] = Js.Max(fighter.Prev[@base + 2], drop.At);
                 }
-                double floor = fighter.Radius[index] + (works != null ? FieldWorks.FloorFor(t.Config, works, fighter, index, fighter.X[@base], fighter.X[@base + 2]) : FloorUnder(t.Config, arena, fighter.X[@base + 2]));
+                double floor = fighter.Radius[index] + (works != null ? FieldWorks.FloorFor(t.Config, works, fighter, index, fighter.X[@base], fighter.X[@base + 2]) : FloorUnder(t.Config, arena, fighter.X[@base + 2], 0, 0, world.Memo));
                 // In a face of the works, not come down onto it from above, the part is put back out of its side, as a wall stops it.
                 if (works != null && fighter.X[@base + 1] < floor && fighter.Prev[@base + 1] < floor - 1e-4)
                 {
@@ -205,17 +205,17 @@ namespace Hacs.Sim.Physics
         /// <summary>
         /// physics.js:7608 floorUnder(arena, z, x = 0, y = 0): the floor's height: on terrain the highest within a stride of y (the sea
         /// where there is none); on fieldworks the relief, sunk into its mud; else 0, or past a drop edge (`arena.drop`, +z) the lower floor.
-        /// It reads WORLD only, so it takes the Config: footing.js and the contacts ask it where they have no more (I1a). On fieldworks,
-        /// worksOf's compiled works are the world's memo: a caller with the world passes `memo`; one without reaches a placeholder there.
+        /// It reads WORLD and, on fieldworks, worksOf's compiled works, which are the world's memo (`memo`, threaded to every caller since
+        /// A8b-1; the source's x and y defaults of 0 are passed).
         /// </summary>
-        public static double FloorUnder(Config config, Arena arena, double z, double x = 0, double y = 0, MemoTables memo = null)
+        public static double FloorUnder(Config config, Arena arena, double z, double x, double y, MemoTables memo)
         {
             if (arena?.Terrain != null)
             {
                 double floor = Terrain.FloorAt(arena.Terrain, x, z, y + config.World.Terrain.StepUp);
                 return floor == double.NegativeInfinity ? arena.Terrain.Sea : floor;
             }
-            if (arena?.Works != null) return memo != null ? FieldWorks.LooseFloor(FieldWorks.WorksOf(memo, arena), x, z) : SolverPending.LooseFloorUnder(arena, x, z);
+            if (arena?.Works != null) return FieldWorks.LooseFloor(FieldWorks.WorksOf(memo, arena), x, z);
             Drop drop = arena?.Drop;
             return drop != null && z > drop.At ? drop.Floor : 0;
         }
@@ -380,12 +380,9 @@ namespace Hacs.Sim.Physics
         /// <summary>
         /// physics.js:7740 harmShare(attacker, defender, spec, struckKey = 'trunk'): the share of a strike's harm that reaches the
         /// defender: what his gear lets through of its kind, times what the attacker's own gear lets through, times the move's `harm`.
-        /// (`spec.damageType ?? 'blunt'`: no spec in the source has a damageType, and MoveSpec has no such key: blunt.)
+        /// (`spec.damageType ?? 'blunt'`: no spec in the source has a damageType, and MoveSpec has no such key: blunt. `t`: the tables TA7's
+        /// Arms.ProtectionAt reads.)
         /// </summary>
-        public static double HarmShare(Fighter attacker, Fighter defender, MoveSpec spec, string struckKey = "trunk") =>
-            throw new NotPortedException("physics.js:969 protectionAt (C7.1) under harmShare (physics.js:7744): Arms.ProtectionAt reads the tables, which this caller does not pass (Contacts.Blows.cs:181: call HarmShare(world.Tables, ...))");
-
-        /// <summary>harmShare with the tables protectionAt reads (TA7's Arms.ProtectionAt, since A8b-1): the port; the overload above is its last caller's.</summary>
         public static double HarmShare(Tables t, Fighter attacker, Fighter defender, MoveSpec spec, string struckKey = "trunk")
         {
             const string kind = "blunt";

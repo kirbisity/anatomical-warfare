@@ -52,8 +52,8 @@ namespace Hacs.Sim.Physics
         // strokeOf, fistsOf, protectionAt, dropShield, strainGrip and BLOCKING (Arms) since A8b-2.)
         // outfits.js:4543 glovedFists(body.inputs): C6b.2's Outfits.GlovedFists over BodyInputs as IOutfitInputs (C6b.3's seam, since A8a).
         private static bool GlovedFists(World world, BodyModel body) => Outfits.GlovedFists(world.Tables, world.Memo, body.Inputs);
-        // overdraft.js:52 takeWind: C3a's Overdraft.TakeWind over C7.3b's Fighter as IOverdraftFighter (IntentFns.StaminaOf, since A8a); `world` for WORLD.wind.
-        private static void TakeWind(World world, Fighter fighter, double demand, bool push) => Overdraft.TakeWind(world.Tables.Config, new IntentFns.StaminaOf(fighter), demand, push);
+        // overdraft.js:52 takeWind: C3a's Overdraft.TakeWind over the Fighter as IOverdraftFighter (Engine/Fighter.Overdraft.cs, since A8b-1); `world` for WORLD.wind.
+        private static void TakeWind(World world, Fighter fighter, double demand, bool push) => Overdraft.TakeWind(world.Tables.Config, fighter, demand, push);
 
         // (C7.2 solver, C7.3a roots, timers, feet and footing.js, and C7.5b mounted.js seatMass are called directly since I1a.)
 

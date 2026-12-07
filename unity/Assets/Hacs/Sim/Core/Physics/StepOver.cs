@@ -119,7 +119,7 @@ namespace Hacs.Sim.Physics
                 double hz = lying.X[P.Pelvis * 3 + 2] - way.Z;
                 double along = hx * way.Dx + hz * way.Dz;
                 if (along < -w.BodyReach - back || along > within || System.Math.Abs(hz * way.Dx - hx * way.Dz) > w.BodyReach + StepOverSpec.Track) continue;
-                if (!Footing.LyingLow(world.Tables.Config, lying)) continue;
+                if (!Footing.LyingLow(world.Tables.Config, world.Memo, lying)) continue;
                 List<CapsuleCacheList> parts = Capsules.Of(world.Tables, lying);
                 for (int c = 0; c < parts.Count; c++)
                 {
