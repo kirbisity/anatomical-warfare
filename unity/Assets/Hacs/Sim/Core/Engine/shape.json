@@ -1878,14 +1878,14 @@
   "walks": 220443,
   "objectsInTheLargestWalk": 131684,
   "generatedClasses": 366,
-  "fields": 3039,
+  "fields": 3040,
   "dictionaries": 39,
   "sided": 7,
   "undecided": 61,
   "mixed": 16,
   "nullAndUndefined": 41,
   "unseen": 1,
-  "added": 29,
+  "added": 30,
   "sharedPlaces": 962,
   "fieldTypes": {
    "Aged": 1,
@@ -2298,14 +2298,14 @@
    "bool": 99,
    "bool?": 182,
    "byte[]": 3,
-   "double": 951,
-   "double?": 481,
+   "double": 950,
+   "double?": 482,
    "double[]": 317,
    "float[]": 8,
    "int": 1,
    "int?": 1,
    "int[]": 5,
-   "string": 360
+   "string": 361
   }
  },
  "review": {
@@ -2908,6 +2908,12 @@
     "compileOnly": "until the census sees it"
    },
    {
+    "path": "world.fighters[].cannotWield",
+    "type": "string",
+    "why": "physics.js:340 armFighter `fighter.cannotWield = style.weapon` (a weapon too heavy for him to hold out, handling.js canHold; needs/c7-1.md)",
+    "compileOnly": "until the census sees it"
+   },
+   {
     "path": "world.fighters[].executableUntil",
     "type": "double?",
     "why": "physics.js:11547 throwDownOpen `fighter.executableUntil = world.time + WORLD.deflect.big.open` (C7.4b)",
@@ -3182,6 +3188,11 @@
     "path": "world.fighters[].holding",
     "type": "JsValue",
     "why": "tableduel.js:160 `fighter.holding !== undefined` (null counts); brush.js:96, :156 write an id or undefined"
+   },
+   {
+    "path": "world.formations<>.volley.rank",
+    "type": "double?",
+    "why": "formation.js:349 volleyDue `formation.volley ??= { opened: -Infinity, rank: null, ranks: null }` (needs/c8b.md)"
    },
    {
     "path": "world.artillery.balls[].passed",
@@ -7821,7 +7832,7 @@
      "key": "quarter",
      "name": "Quarter",
      "type": "OrderedMap<string, double?>",
-     "seen": "object:dict"
+     "seen": "object:dict|undefined (UNDEFINED: physics.js:2489 createWorld `quarter: { red: formation.red?.quarter, blue: formation.blue?.quarter }`, undefined for a side with none (needs/c7-1.md))"
     },
     {
      "key": "artillery",
@@ -10894,6 +10905,12 @@
      "name": "SuitSpent",
      "type": "double?",
      "seen": "never (ADDED: physics/flame.js:519 a fire suit's budget spent (test/firesuit.test.js))"
+    },
+    {
+     "key": "cannotWield",
+     "name": "CannotWield",
+     "type": "string",
+     "seen": "never (ADDED: physics.js:340 armFighter `fighter.cannotWield = style.weapon` (a weapon too heavy for him to hold out, handling.js canHold; needs/c7-1.md))"
     },
     {
      "key": "executableUntil",
@@ -19141,7 +19158,7 @@
     {
      "key": "rank",
      "name": "Rank",
-     "type": "double",
+     "type": "double?",
      "seen": "number(int)"
     },
     {

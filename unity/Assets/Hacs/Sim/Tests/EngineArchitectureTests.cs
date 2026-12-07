@@ -411,6 +411,7 @@ namespace Hacs.Sim.Tests
             "Moves.cs | boxing | S1: role Styles.Fallback (physics.js:319)",
             "Physics/Afflictions.cs |  | none left: AFFLICT.cold.dress's outfit keys (commodus hoplomachus joseonCivilian lorarius maximus mexicaElite mma monkeyFur murmillo rags retiarius secutor silverback sports sumo thraex; S2: to data, afflictions.js:73-76) are generated data since GT2: Physics/AfflictionsTables.g.cs (S3)",
             "Physics/Arms.cs | boxing | S1: role Styles.Fallback (armFighter physics.js:321-322)",
+            "Physics/Arms.Hands.cs | mix | S1: role Styles.Fallback (rearm physics.js:711, the style of a man with nothing left to draw)",
             "Physics/Artillery.cs | matchlock | vocabulary: the sound's kind (artillery.js:370)",
             "Physics/Flame.cs | torch | torch: vocabulary (carriesLight.kind). FLAME.sidearm's handgun (flame.js:115, S1 role) is generated data since GT: Physics/FlameTables.g.cs (S3)",
             "Physics/Fighters.cs | boxing | S1: role Styles.Fallback (createFighter physics.js:180)",

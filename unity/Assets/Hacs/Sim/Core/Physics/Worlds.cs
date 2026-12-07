@@ -1,8 +1,7 @@
 // Slice C7.1: the world made (src/physics.js createWorld :2321-2525, arenaOnItsGround :2303, missileTroop :2317, spacedRoom :2553,
 // centreOut :2581, lineUpMounted :2592, centreGeneral :2645, rearGeneral :2670, raiseStandards :2719; sidegeneral.js SIDE_GENERAL :14,
 // defaultGeneralIndex :24; command.js recordStartPlaces :571; formation.js formUp :161, placeWings :539; the lie of an open-air place's land,
-// env/lie.js envLieOf, in EnvLie.cs). What world-0 has not reached yet throws NotPortedException where the source reaches it: a town's open
-// ground (onOpenGround) and a march before the fight (marchBefore).
+// env/lie.js envLieOf, in EnvLie.cs; a town's open ground, onOpenGround :2146; a march before the fight, marchBefore :2528).
 //
 // The content the source names here, ported as it is (ENGINE-ARCHITECTURE rule 4): the corners 'red' and 'blue' (the engine's sides).
 // The kit level a side's general is picked by (armycost.js kitLevel: HACS's prices) is the content's: WorldOptions.KitLevel; so is a
@@ -200,7 +199,7 @@ namespace Hacs.Sim.Physics
                 fighters[i].JsSet("arena");
             }
             // A battle fought among buildings: a man placed where a house stands musters on the nearest open ground.
-            if (arena.Terrain != null) throw No("physics.js:2146 onOpenGround (a town's terrain)");
+            if (arena.Terrain != null) OnOpenGround(t, memo, fighters, arena);
             // On fieldworks with relief each man stood on the ground where he is placed.
             GridWorks works = FieldWorks.WorksOf(memo, arena);
             if (works != null && works.Relief != null)
@@ -280,7 +279,13 @@ namespace Hacs.Sim.Physics
                     fighters[i].JsSet("hidden");
                 }
             }
-            for (int i = 0; i < fighters.Count; i++) if (OrderOf(formation, fighters[i].Corner)?.Marched != null && fighters[i].Mount == null) throw No("physics.js:2528 marchBefore (a side come a long way)");
+            // A side that has already come a long way over the same ground before the floor begins (`formation[corner].marched`): each man on
+            // foot arrives as that walk left him (marchBefore).
+            for (int i = 0; i < fighters.Count; i++)
+            {
+                MarchOrder march = OrderOf(formation, fighters[i].Corner)?.Marched;
+                if (march != null && fighters[i].Mount == null) MarchBefore(world, fighters[i], march);
+            }
             // A side come in worn, or taken by surprise.
             var nthOf = new OrderedMap<string, double>();
             nthOf["red"] = 0;
@@ -369,6 +374,96 @@ namespace Hacs.Sim.Physics
         }
 
         private static bool Riding(Tables t, MemoTables memo, BodyInputs inputs) => HorsesFns.IsMounted(t, memo, inputs);
+
+        // MUSTER_OPEN (physics.js:2145): how far a man placed in a house looks for open ground, and the room he needs there.
+        private const double OpenReach = 16, OpenStep = 0.5, OpenRise = 0.6, OpenFoot = 0.4, OpenRider = 1.4, OpenApart = 0.9, OpenHorses = 2.2, OpenAhead = 0.3;
+
+        /// <summary>
+        /// onOpenGround(fighters, arena, riding) (physics.js:2146): each man placed where a house stands (or off the floor) moved to the nearest
+        /// open ground by rings of MUSTER_OPEN.step out to its reach, aside or back from his place (never toward the enemy: red faces +x), each a
+        /// step clear of every other man (a rider a horse's room clear of every other rider), and stood on its floor.
+        /// </summary>
+        private static void OnOpenGround(Tables t, MemoTables memo, List<Fighter> fighters, Arena arena)
+        {
+            TerrainData terrain = arena.Terrain;
+            for (int i = 0; i < fighters.Count; i++)
+            {
+                Fighter fighter = fighters[i];
+                double room = Riding(t, memo, fighter.Body.Inputs) ? OpenRider : OpenFoot;
+                double x = fighter.Root[0];
+                double z = fighter.Root[1];
+                if (OpenAt(terrain, arena, x, z, room)) continue;
+                double[] spot = null;
+                for (double reach = OpenStep; reach <= OpenReach && spot == null; reach += OpenStep)
+                {
+                    double around = Js.Max(8, Math.Ceiling((2 * Math.PI * reach) / OpenStep));
+                    for (double k = 0; k < around; k += 1)
+                    {
+                        double angle = (k / around) * 2 * Math.PI;
+                        double sx = x + JsMath.Cos(angle) * reach;
+                        double sz = z + JsMath.Sin(angle) * reach;
+                        double forward = fighter.Corner == "red" ? sx - x : x - sx;
+                        if (forward <= OpenAhead && OpenAt(terrain, arena, sx, sz, room) && ClearOfMen(t, memo, fighters, sx, sz, fighter, room == OpenRider))
+                        {
+                            spot = new[] { sx, sz };
+                            break;
+                        }
+                    }
+                }
+                if (spot == null) continue;
+                // (terrain.js floorAt gives -Infinity, never null, where there is no floor: the source's `?? 0` never takes.)
+                Fighters.PlaceOnFloor(fighter, spot[0], spot[1], Terrain.FloorAt(terrain, spot[0], spot[1], OpenRise + 0.5), fighter.Yaw);
+            }
+        }
+
+        /// <summary>onOpenGround's `open(x, z, room)`: inside the arena by `room`, a floor within MUSTER_OPEN.rise of the line's, no solid in his room above it.</summary>
+        private static bool OpenAt(TerrainData terrain, Arena arena, double x, double z, double room)
+        {
+            if (Math.Abs(x) > arena.HalfX - room || Math.Abs(z) > arena.HalfZ - room) return false;
+            double floor = Terrain.FloorAt(terrain, x, z, OpenRise + 0.5);
+            if (floor > OpenRise || floor < -OpenRise) return false;
+            // (Asked above the floor by more than the room, or the ground he stands on is itself the solid he is in.)
+            if (Terrain.SolidAt(terrain, x, floor + room + 0.1, z, room) != null || Terrain.SolidAt(terrain, x, floor + room + 1, z, room) != null) return false;
+            return true;
+        }
+
+        /// <summary>onOpenGround's `clearOfMen(x, z, self, rider)`: a step from every other man, a rider a horse's room from every other rider.</summary>
+        private static bool ClearOfMen(Tables t, MemoTables memo, List<Fighter> fighters, double x, double z, Fighter self, bool rider)
+        {
+            for (int i = 0; i < fighters.Count; i++)
+            {
+                Fighter other = fighters[i];
+                if (other == self) continue;
+                if (!(JsMath.Hypot(x - other.Root[0], z - other.Root[1]) >= (rider && Riding(t, memo, other.Body.Inputs) ? OpenHorses : OpenApart))) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// marchBefore(world, fighter, { metres, pace }) (physics.js:2528): a walk of `metres` at `pace` m/s over the ground where he stands,
+        /// before the fight, in half-second steps: its slog through the mud there (fieldworks.js slogCost), the heat and the cost of his kit
+        /// (physics/heat.js stepHeat), and his recovery as he went; his root velocity his own again after.
+        /// </summary>
+        private static void MarchBefore(World world, Fighter fighter, MarchOrder march)
+        {
+            Config config = world.Tables.Config;
+            double metres = march.Metres ?? double.NaN;
+            double pace = march.Pace ?? double.NaN;
+            GridWorks works = FieldWorks.WorksOf(world.Memo, world.Arena);
+            double sunk = works != null ? FieldWorks.FootSink(config, works, fighter, fighter.Root[0], fighter.Root[1]) : 0;
+            double[] kept = (double[])fighter.RootVelocity.Clone();
+            fighter.RootVelocity = new[] { pace, 0 };
+            const double step = 0.5;
+            HeatFns.HeatMark(fighter);
+            for (double time = 0; time < metres / pace; time += step)
+            {
+                if (sunk > 0) fighter.Stamina = Js.Max(0, fighter.Stamina - FieldWorks.SlogCost(config, fighter, sunk) * step);
+                HeatFns.StepHeat(world, fighter, step);
+                fighter.Stamina = Js.Min(1, fighter.Stamina + config.World.StaminaRecovery * (fighter.Body.Aerobic ?? double.NaN) * HeatFns.HeatRecovery(config, fighter) * Overdraft.RecoveryShare(config, fighter.Stamina) * step);
+                HeatFns.HeatMark(fighter);
+            }
+            fighter.RootVelocity = kept;
+        }
 
         private static List<Fighter> OfCorner(List<Fighter> fighters, string corner)
         {

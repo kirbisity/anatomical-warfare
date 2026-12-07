@@ -9,7 +9,7 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
 {
-    public static class Arms
+    public static partial class Arms
     {
         /// <summary>STYLES[key], or null (JS undefined) for a key the table lacks or none.</summary>
         public static StyleSpec StyleOf(Tables t, string key) => key != null && t.Moves.Styles.TryGetValue(key, out StyleSpec style) ? style : null;
@@ -85,7 +85,8 @@ namespace Hacs.Sim.Physics
             Handling handled = HandlingFns.HandlingOf(t.Handling, fighter.Body, HandlingSpec.Of(weaponSpec));
             if (!handled.CanHold)
             {
-                RootsFeetPlaceholders.CensusGap<bool>("fighter.cannotWield", "physics.js:332 armFighter (a weapon too heavy to hold out)");
+                fighter.CannotWield = style.Weapon;
+                fighter.JsSet("cannotWield");
                 // (Two blades too much for one hand: the one in both hands, if the style says.)
                 string instead = !string.IsNullOrEmpty(style.OffWeapon) ? style.JsSingle : style.Fallback;
                 if (!string.IsNullOrEmpty(instead) && instead != styleKey) ArmFighter(t, memo, fighter, instead, random, shield: false);
