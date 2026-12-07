@@ -120,8 +120,8 @@ namespace Hacs.Sim.Physics
         /// <summary>quadruped.js:123 goesOnFours: whether a body's build takes it onto all fours (quadBody `fit`).</summary>
         public static bool GoesOnFours(World world, BodyModel body) => QuadBody(world, body).Fit;
 
-        /// <summary>`fighter.kneel` (quadruped.js:130): no field (census gap), undefined in every state.</summary>
-        private static bool Kneel(Fighter fighter) => false;
+        /// <summary>`fighter.kneel` (quadruped.js:130), its truth.</summary>
+        private static bool Kneel(Fighter fighter) => fighter.Kneel != null;
 
         /// <summary>quadruped.js:128 quadWanted: whether, now, nothing keeps him off his hands.</summary>
         public static bool QuadWanted(World world, Fighter fighter)

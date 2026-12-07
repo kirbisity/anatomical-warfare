@@ -4,6 +4,7 @@
 // Object.keys order) and every exported function (plus the private ageCurve) on a fixed-seed spread of inputs with the edges (undefined members, NaN, +-Infinity,
 // out-of-range values, unknown names). Every number is `f64` (text and bits); an input member that is undefined is left out of its object.
 // The expectations are the JS's own results. Which groups the C# test holds to the bits and which to 1e-9 relative (a transcendental in the path) is in the test.
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { f64, load, privateFunction, writeGolden } from './run.mjs';
 

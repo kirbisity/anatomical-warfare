@@ -169,7 +169,7 @@ namespace Hacs.Sim.Tests
             Assert.That(wading, Does.Not.Contain("jump"), "world.fighters[].wading.jump is now Wading's: read it in Engine/Fighter.Jump.cs (IJumpWading.Jump, jump.js:52: a number, else null) and drop this key here");
             HashSet<string> fighters = KeysOf(typeof(Fighter));
             Assert.That(fighters, Does.Contain("state"), "Fighter no longer binds world.fighters[].state: point this test at the type that does");
-            Assert.That(fighters, Does.Not.Contain("kneel"), "world.fighters[].kneel is now Fighter's: read its truth in Engine/Fighter.Jump.cs (IJumpFighter.Kneel, jump.js:125) and drop this key here");
+            // (fighter.kneel is Fighter's since A6's census (F5): IJumpFighter.Kneel reads its truth, CensusReaderFlipTests.AManKneelingIsKneelingToTheJump.)
             Assert.That(((IJumpWading)new Wading()).Jump, Is.Null, "a wading's `jump` reads absent: WORLD.jump.wade");
             Assert.That(Jump.WadeFactor(T.Config, new Fighter { Wading = new Wading() }), Is.EqualTo(T.Config.World.Jump.Wade));
             Assert.That(Jump.WadeFactor(T.Config, new Fighter()), Is.EqualTo(1));

@@ -7,6 +7,7 @@
 // a people whose `of` is no people, no ranks, an `of` chain (a base that has no figures), rounding edges, key orders, an empty `mix`, and the
 // Object.prototype names ('constructor': the one place the port deviates, recorded with JS's own result).
 // Every number is `f64` (text and bits). The expectations are the JS's own results.
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { f64, load, root, writeGolden } from './run.mjs';
 import { readFileSync } from 'node:fs';

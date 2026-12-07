@@ -104,9 +104,6 @@ namespace Hacs.Sim.Physics
         /// <summary>`horse.severed?.has(key)`.</summary>
         private static bool Severed(Horse horse, string key) => horse.Severed != null && horse.Severed.Contains(key);
 
-        /// <summary>`world.arena.ride` (a mode's own field for riders: The Last Gate's): the census' Arena has none (E4a: never seen).</summary>
-        private static bool ArenaRide(Arena arena) => false;
-
         /// <summary>`world.ear` (audio/log.js: a world being listened to).</summary>
         private static bool Ear(World world) => world.Ear != null;
 

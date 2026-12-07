@@ -1,10 +1,14 @@
 // The golden harness's shared runner (Node 22). A module's golden script imports this, runs the JS source on fixed inputs
 // and calls `writeGolden(name, data)`: the result is unity/Assets/Hacs/Sim/Tests/Golden/<name>.json, which the C# tests compare against.
 // The file has the data files' shape ({ version, source, tables }) so the C# tests read it with the Sim data loader. Stable output (2-space indent, LF, trailing newline): a re-run on the same source is byte-identical.
+// With --check (genfile.mjs's CHECK, the flag every generator reads) `writeGolden` writes nothing: it compares the text it would write with the
+// committed file byte for byte (the Golden folder is -text, so a checkout keeps the bytes as written) and the script ends on "<name>.json: up to
+// date", or "OUT OF DATE: <file>" and exit 1 (GATE-CHECK: the gate reruns every golden tool with --check).
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { CHECK } from '../genfile.mjs';
 
 export const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const outDir = join(root, 'unity', 'Assets', 'Hacs', 'Sim', 'Tests', 'Golden');
@@ -38,6 +42,50 @@ export function bits(x) {
 export const f64 = (x) => `${Object.is(x, -0) ? '-0' : String(x)} ${bits(x)}`;
 
 export function writeGolden(name, data) {
+  const text = `${JSON.stringify({ version: 1, source: `unity/Tools~/golden/${name}.mjs`, tables: data }, null, 2)}\n`;
+  if (CHECK) return checkGolden(name, text);
   mkdirSync(outDir, { recursive: true });
-  writeFileSync(join(outDir, `${name}.json`), `${JSON.stringify({ version: 1, source: `unity/Tools~/golden/${name}.mjs`, tables: data }, null, 2)}\n`, { encoding: 'utf8' });
+  writeFileSync(join(outDir, `${name}.json`), text, { encoding: 'utf8' });
+}
+
+// ---- --check: the text writeGolden would write, against the committed file; the verdict printed at exit, so it is the script's last line
+// (the gate reads the last line) after the summary a script prints once the golden is written ----
+const checked = [];
+
+function checkGolden(name, text) {
+  const file = join(outDir, `${name}.json`);
+  const built = Buffer.from(text, 'utf8');
+  let have = null;
+  try {
+    have = readFileSync(file);
+  } catch {
+    // (No committed file: out of date.)
+  }
+  const same = have !== null && have.equals(built);
+  let why = '';
+  if (have === null) why = 'missing';
+  else if (!same) why = `committed ${have.length} bytes, built ${built.length}, first difference on line ${lineOf(built, firstDifference(have, built))}`;
+  checked.push({ name, same, why, file: relative(root, file).replace(/\\/g, '/') });
+  if (!same) process.exitCode = 1;
+  if (checked.length === 1) {
+    process.once('exit', (code) => {
+      const stale = checked.filter((c) => !c.same);
+      // (A script that failed after its check says so itself: no "up to date" under its error.)
+      if (code !== 0 && stale.length === 0) return;
+      for (const c of checked) console.log(c.same ? `${c.name}.json: up to date` : `OUT OF DATE: ${c.file} (${c.why})`);
+      if (stale.length > 0) process.exitCode = 1;
+    });
+  }
+}
+
+function firstDifference(a, b) {
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i += 1) if (a[i] !== b[i]) return i;
+  return n;
+}
+
+function lineOf(buffer, at) {
+  let line = 1;
+  for (let i = 0; i < at && i < buffer.length; i += 1) if (buffer[i] === 0x0a) line += 1;
+  return line;
 }

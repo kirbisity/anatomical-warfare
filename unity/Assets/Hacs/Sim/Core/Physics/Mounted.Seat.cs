@@ -676,7 +676,7 @@ namespace Hacs.Sim.Physics
 
         /// <summary>
         /// :1330 steerInside: a heading turned back towards the middle when it would run the horse into the arena's edge (`edge` null: WORLD.mount
-        /// edge; the arena's own `ride` field is the census' none). Among buildings it is first turned round them (groundplan.js steerOnGround),
+        /// edge), or the arena's own field for riders (`ride`: its x and z bounds and its edge). Among buildings it is first turned round them (groundplan.js steerOnGround),
         /// toward `aimAt` ([x, z]) for `aimCorner` where an aim is given (null: none).
         /// </summary>
         public static double SteerInside(World world, Horse horse, double heading, double? edge = null, double[] aimAt = null, string aimCorner = null)
@@ -688,9 +688,11 @@ namespace Hacs.Sim.Physics
             double x = horse.At[0] + ahead[0] * look;
             double z = horse.At[1] + ahead[2] * look;
             Arena arena = world.Arena;
-            if (ArenaRide(arena)) throw Census("mounted.js:1336 steerInside: world.arena.ride (Engine.Arena has no `ride`)");
-            double x0 = -arena.HalfX, x1 = arena.HalfX;
-            double z0 = -arena.HalfZ, z1 = arena.HalfZ;
+            // (`world.arena.ride`: a mode's own field for riders, The Last Gate's before its wall: its bounds and its own edge.)
+            ArenaRide ride = arena.Ride;
+            if (ride != null) edgeAt = ride.Edge;
+            double x0 = ride != null ? ride.X[0] : -arena.HalfX, x1 = ride != null ? ride.X[1] : arena.HalfX;
+            double z0 = ride != null ? ride.Z[0] : -arena.HalfZ, z1 = ride != null ? ride.Z[1] : arena.HalfZ;
             if (x > x0 + edgeAt && x < x1 - edgeAt && z > z0 + edgeAt && z < z1 - edgeAt) return heading;
             return JsMath.Atan2((horse.At[1] - (z0 + z1) / 2) * 0.3, (x0 + x1) / 2 - horse.At[0]);
         }

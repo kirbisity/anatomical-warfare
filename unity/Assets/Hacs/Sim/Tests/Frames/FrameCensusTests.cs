@@ -16,7 +16,8 @@ namespace Hacs.Sim.Tests.Frames
         /// <summary>A generated type, a key it binds today (so a renamed type cannot pass by binding nothing), and the stand-ins.</summary>
         private static (Type type, string path, string known, string[] standIns, string swap)[] Kinds() => new[]
         {
-            (typeof(SimEvent), "world.events[]", "kind", new[] { "big", "trunk" }, "Game/Frames/HrplEvents.cs EventCensusGap.Big, .Trunk"),
+            // (`big`: SimEvent's since E4c, read by EventCensusGap.Big: TheStandInsReadTheSourcesAbsentValue below.)
+            (typeof(SimEvent), "world.events[]", "kind", new[] { "trunk" }, "Game/Frames/HrplEvents.cs EventCensusGap.Trunk"),
             (typeof(Horse), "world.horses[]", "breed", new[] { "caparison" }, "Game/Frames/HrplRecords.cs MountCensusGap.Caparison"),
             // (part 2: the face's, EXPR's: command.js orderOver and faceexpr.js orderGiven read the side's and the arms' orders, chargeShare his arm)
             (typeof(World), "world", "time", new[] { "commands", "groupCommands" }, "Game/Frames/HrplFace.cs FaceCensusGap.OrderOverKind, .OrderGiven"),
@@ -50,6 +51,7 @@ namespace Hacs.Sim.Tests.Frames
         {
             var e = new SimEvent { Kind = "severed", Joint = "elbow", Side = "l" };
             Assert.That(EventCensusGap.Big(e), Is.False);
+            Assert.That(EventCensusGap.Big(new SimEvent { Kind = "deflect", Big = true }), Is.True, "event.big (deflect.js:96): SimEvent.Big since E4c");
             Assert.That(EventCensusGap.Trunk(e), Is.False);
             // dressrecord.mjs dressEventText on an event without `trunk`: 'joint:side'.
             Assert.That(HrplEvents.DressText(e), Is.EqualTo("elbow:l"));

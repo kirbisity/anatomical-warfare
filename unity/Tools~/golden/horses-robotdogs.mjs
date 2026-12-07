@@ -10,6 +10,7 @@
 // array; a fresh object is {"o":{key: value}} in Object.keys order; an object the module hands out by reference is {"=":"<path>"}: the path of a table
 // object from an exported table ("HORSES/destrier", "BARDING/plate/parts/head"; the first path a walk finds).
 // Every number is `f64`. The expectations are the JS's own results.
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { f64, load, root, writeGolden } from './run.mjs';
 import { readFileSync } from 'node:fs';

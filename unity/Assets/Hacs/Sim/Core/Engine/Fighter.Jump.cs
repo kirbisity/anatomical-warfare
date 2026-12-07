@@ -2,8 +2,8 @@
 // 4.2): explicit members over the census fields, a bool the field's truth as `if (fighter.x)` reads it, so jumpOf, jumpLanding, jumpBlocked
 // and jumpBodyOf take the man himself and `fighter.jumpBody = cache` (jump.js:39) is a write to him.
 //
-// Two keys the census never saw are read as absent, each with its tripwire (FighterSeamTests; needs/a8a.md, needs/a8b1.md):
-//  - `fighter.kneel` (jump.js:125; a scene's, levelmode/ending.js): false, as IntentFns.OnKnees reads it (Intent.Poses.cs KneelOf).
+// A key the census never saw is read as absent, with its tripwire (FighterSeamTests; needs/a8a.md, needs/a8b1.md); `fighter.kneel` (jump.js:125)
+// is the census' field since A6 (F5):
 //  - `fighter.wading.jump` (jump.js:52 `typeof wading.jump === 'number'`; levelmode/level.js wadeGear): not a number, so WORLD.jump.wade.
 using Hacs.Sim.Physics;
 
@@ -37,8 +37,8 @@ namespace Hacs.Sim.Engine
         bool IJumpFighter.Pin => Pin != null;
         bool IJumpFighter.Pickup => Pickup != null;
         bool IJumpFighter.Finisher => Finisher != null;
-        /// <summary>`fighter.kneel`: a key the census never saw, read as absent (D19; the tripwires: IntentStandInTests, FighterSeamTests).</summary>
-        bool IJumpFighter.Kneel => false;
+        /// <summary>`fighter.kneel` (jump.js:125; a scene's, levelmode/ending.js), its truth.</summary>
+        bool IJumpFighter.Kneel => Kneel != null;
         bool IJumpFighter.Tending => JsTruth.Of(Tending);
         bool IJumpFighter.Punch => Punch != null;
         double? IJumpFighter.Stagger => Stagger;

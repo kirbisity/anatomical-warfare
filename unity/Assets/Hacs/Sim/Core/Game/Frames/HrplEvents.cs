@@ -1,7 +1,7 @@
 // Slice B2: the records of a frame's new events, made from the bout's event stream (IBoutView.Events): HRPL's EVENTS record and its IMPACT
 // record (hrpl.mjs collect, writeEventRecord; impactrecord.mjs impactOf, writeImpacts) and the WNDS side file's event record (hrpl.mjs
-// woundDetail, writeWoundEvent). What they read that the census lacks (an event's `big`, a severed event's `trunk`) reads as the source's
-// absent value through EventCensusGap (D19), each with its tripwire in Sim/Tests/Frames.
+// woundDetail, writeWoundEvent). An event's `big` and a severed event's `trunk` are read through EventCensusGap: `big` is SimEvent's since
+// E4c's census; `trunk`, which the census lacks, reads as the source's absent value (D19), its tripwire in Sim/Tests/Frames.
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -28,11 +28,11 @@ namespace Hacs.Game.Frames
         public double[] Point;
     }
 
-    /// <summary>Keys of an event the recorders read that the census has never seen (D19): read as absent, so false.</summary>
+    /// <summary>Keys of an event the recorders read: `big` (SimEvent's), and `trunk`, which the census has never seen (D19): read as absent, so false.</summary>
     public static class EventCensusGap
     {
-        /// <summary>`event.big` (impactrecord.mjs flags 16; control.js:888 writes it): not in the census's SimEvent.</summary>
-        public static bool Big(SimEvent e) => false;
+        /// <summary>`event.big` (impactrecord.mjs flags 16; deflect.js:96 writes it): SimEvent.Big since E4c's census.</summary>
+        public static bool Big(SimEvent e) => e.Big == true;
 
         /// <summary>`event.trunk` (a trunk cut through, physics.js:10076; dressrecord.mjs dressEventText, woundDetail's flag 64): not in the census's SimEvent.</summary>
         public static bool Trunk(SimEvent e) => false;

@@ -14,6 +14,7 @@
 //    to the callbacks.
 // Encoding: a number is `f64` ("<JS text> <bits hex>"), undefined is "u", null is null. A weapon spec is "w:<kind>" or "m:<kind>:<make>"; undefined "u", null "null".
 // The expectations are the JS's own results.
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { f64, load, writeGolden } from './run.mjs';
 

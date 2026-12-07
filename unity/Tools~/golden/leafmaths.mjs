@@ -4,6 +4,7 @@
 // same inputs from the file and compares. Each op carries `tol`: true where the result goes through a transcendental (sin, cos, atan2, exp,
 // pow, cbrt, atan: V8's fdlibm and .NET's System.Math can differ in the last ulp), compared at 1e-9 relative; false is compared by bits.
 // The inputs are the only typed values; the seed is fixed: a re-run on the same source is byte-identical.
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { f64, load, writeGolden } from './run.mjs';
 

@@ -1,8 +1,8 @@
 // src/ai.js 1297-1518 (slice C8b6, A10): the general and the standard as a man weighs them and keeps by them, and his place after his think:
 // guardingAgainst (ai.js:1297), generalFear (:1309), takeUpStandard (:1343), keepPlace (:1375), keepByGeneral (:1413), generalCharging (:1467),
-// drawAfterVolley (:1500); nearestTo (:1326) and holdsFire (:1486) are AiFns.World.cs's. Line for line in the source's order. Keys the census
-// never saw are read as absent (D19, AiStandInTests; needs/c8b6.md): fighter.guardOf and fighter.guardWay (Battle Mode's standing guard, so
-// keepByGeneral is false for every man and its duty is never reached), world.commands (generalCharging's order), formation.drill.sidearm.
+// drawAfterVolley (:1500); nearestTo (:1326) and holdsFire (:1486) are AiFns.World.cs's. Line for line in the source's order. fighter.guardOf,
+// fighter.guardWay and world.commands are the census' fields since A6 (F5): keepByGeneral is false for a man of no guard, and a standing guard's
+// duty throws NotPorted (needs/c8b6.md). formation.drill.sidearm, a key the census never saw, is read as absent (D19, AiStandInTests).
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -12,11 +12,11 @@ namespace Hacs.Sim.AI
 {
     public static partial class AiFns
     {
-        /// <summary>`fighter.guardWay`: a key the census never saw (written only by keepByGeneral's duty), read as absent (D19, AiStandInTests).</summary>
-        internal static double[] GuardWayOf(Fighter fighter) => null;
+        /// <summary>`fighter.guardWay` (written only by keepByGeneral's duty): his way back to his place round the general, or undefined (null).</summary>
+        internal static double[] GuardWayOf(Fighter fighter) => fighter.GuardWay;
 
-        /// <summary>`fighter.guardOf` (battlegeneral.js, Battle Mode): a key the census never saw, read as absent (D19, AiStandInTests).</summary>
-        internal static double? GuardOfOf(Fighter fighter) => null;
+        /// <summary>`fighter.guardOf` (battlegeneral.js, Battle Mode): the general whose standing guard he is, or undefined/null.</summary>
+        internal static double? GuardOfOf(Fighter fighter) => fighter.GuardOf;
 
         /// <summary>`formation.drill.sidearm`: a key the census never saw, read as absent (D19, AiStandInTests).</summary>
         internal static bool DrillSidearmOf(Drill drill) => false;
@@ -127,23 +127,24 @@ namespace Hacs.Sim.AI
         // ---- ai.js:1413 keepByGeneral, :1467 generalCharging ----------------------------------------------------------------------------
 
         /// <summary>
-        /// ai.js:1413 keepByGeneral: one of a general's standing guard (Battle Mode: fighter.guardOf) keeps by him after his own decision. Both
-        /// keys read absent (D19): no way back is dropped, nobody is of a guard, false; the duty itself is never reached and throws.
+        /// ai.js:1413 keepByGeneral: one of a general's standing guard (Battle Mode: fighter.guardOf) keeps by him after his own decision. A man
+        /// of no guard: false. The duty (the way back dropped and given again, his place round the general: battlegeneral.js guardSlot) is not
+        /// ported, so a guard reaches a throw.
         /// </summary>
         public static bool KeepByGeneral(AiData d, World world, Fighter fighter)
         {
-            if (GuardWayOf(fighter) != null) throw new NotPortedException("ai.js:1415 keepByGeneral: fighter.guardWay, a key the census never saw (needs/c8b6.md)");
+            if (GuardWayOf(fighter) != null) throw new NotPortedException("ai.js:1415 keepByGeneral: fighter.guardWay dropped (`= undefined`), the duty's way back (needs/c8b6.md)");
             if (GuardOfOf(fighter) == null) return false;
-            throw new NotPortedException("ai.js:1420 keepByGeneral: fighter.guardOf, a key the census never saw (Battle Mode; needs/c8b6.md)");
+            throw new NotPortedException("ai.js:1420 keepByGeneral: a standing guard's duty (Battle Mode; battlegeneral.js guardSlot; needs/c8b6.md)");
         }
 
         /// <summary>
-        /// ai.js:1467 generalCharging: a general at a run (his horse past a trot), or his own Charge over his side. world.commands reads absent
-        /// (D19): his order is none.
+        /// ai.js:1467 generalCharging: a general at a run (his horse past a trot), or his own Charge over his side.
         /// </summary>
         public static bool GeneralCharging(World world, Fighter general)
         {
-            if (CommandFns.CommandsOf(world)) throw new NotPortedException("ai.js:1468 generalCharging: world.commands, a key the census never saw (needs/c8b6.md)");
+            Command order = world.Commands != null && world.Commands.TryGetValue(general.Corner, out Command found) ? found : null;
+            if (order?.Kind == "charge" && order.By == general.Id) return true;
             if (general.Mount != null) return general.Mount.Speed > general.Mount.Paces.Trot;
             return general.Running == true && general.Move > 0;
         }

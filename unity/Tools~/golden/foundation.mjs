@@ -1,6 +1,7 @@
 // Golden data for the foundation (slice C0): node unity/Tools~/golden/foundation.mjs
 // Every expectation is computed by the JS here (the source's own functions where it has them, the language's where it is
 // a JS semantic); nothing is typed in but the inputs. Doubles are `f64` strings (text and bits), see run.mjs.
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

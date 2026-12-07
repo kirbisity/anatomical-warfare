@@ -35,26 +35,21 @@ namespace Hacs.Sim.Tests
         {
             HashSet<string> world = KeysOf(typeof(World));
             Assert.That(world, Does.Contain("standards"), "World no longer binds world.standards: point this test at the type that does");
-            Assert.That(world, Does.Not.Contain("battleMode"), "world.battleMode is now World's: read it in AiFns.BattleModeOf (battlegeneral.js, ai.js:1247) and drop this key here");
-            Assert.That(world, Does.Not.Contain("commanders"), "world.commanders is now World's: read it in AiFns.CommanderOf, write it in BattleGeneralFns.Demote and port keepCommanders' Battle Mode branch");
-            Assert.That(world, Does.Not.Contain("commands"), "world.commands is now World's: read it in CommandFns.CommandsOf (command.js:963 commandOf, keepOrders, ai.js:1468 generalCharging)");
-            Assert.That(world, Does.Not.Contain("groupCommands"), "world.groupCommands is now World's: read it in CommandFns.GroupCommandsOf (command.js:963, keepOrders; formation.js:604 moveWings)");
+            // (A6's census gained world.battleMode, world.commanders, world.commands and world.groupCommands, fighter.guardOf and
+            // fighter.guardWay, and standard.lostAt (F5): their readers read the fields, CensusReaderFlipTests.)
             HashSet<string> fighters = KeysOf(typeof(Fighter));
             Assert.That(fighters, Does.Contain("corner"), "Fighter no longer binds world.fighters[].corner: point this test at the type that does");
             Assert.That(fighters, Does.Not.Contain("inputs"), "world.fighters[].inputs is now Fighter's: read it in DoctrineFns.FighterInputsOf (doctrine.js:158)");
-            Assert.That(fighters, Does.Not.Contain("guardOf"), "world.fighters[].guardOf is now Fighter's: port keepGenerals' Battle Mode retinue (ai.js:1291) and keepCommanders', and read it in AiFns.GuardOfOf (ai.js:1420 keepByGeneral)");
-            Assert.That(fighters, Does.Not.Contain("guardWay"), "world.fighters[].guardWay is now Fighter's: read and write it in AiFns.KeepByGeneral (ai.js:1415), dropping AiFns.GuardWayOf");
             Assert.That(KeysOf(typeof(Wing)), Does.Contain("held"), "Wing no longer binds world.fighters[].wing.held: point this test at the type that does");
             Assert.That(KeysOf(typeof(Wing)), Does.Not.Contain("byOrder"), "world.fighters[].wing.byOrder is now Wing's: read it in FormationFns.WingByOrderOf (formation.js:604 moveWings)");
             Assert.That(KeysOf(typeof(Drill)), Does.Contain("advance"), "Drill no longer binds world.formations[].drill.advance: point this test at the type that does");
             Assert.That(KeysOf(typeof(Drill)), Does.Not.Contain("sidearm"), "world.formations[].drill.sidearm is now Drill's: read it in AiFns.DrillSidearmOf (ai.js:1502 drawAfterVolley) and port its rest");
             // (C8j: the tripwire turned round. The think's headcount lives in world.Engine.Ai.Headcount with ai.js:942's four keys: A6's
-            // generated fields, declared in the temporary Engine/Headcount.cs until A6 merges.)
+            // generated fields, Engine.Fields.g.cs, since C8j's temporary Engine/Headcount.cs went at A6's merge.)
             Assert.That(KeysOf(typeof(Headcount)), Is.EquivalentTo(new[] { "world", "counts", "was", "thinking" }), "engine.ai.headcount holds countHeads' literal (ai.js:942): Think.ThinkEachMan, AiFns.RecountHead and AiFns.StandingOf read these four");
             Assert.That(world, Does.Not.Contain("finalCharge"), "world.finalCharge is now World's: read it in FinalChargeFns.FinalChargeNerve (finalcharge.js:58) and port its lines 61-64");
             HashSet<string> standards = KeysOf(typeof(Standard));
             Assert.That(standards, Does.Contain("leader"), "Standard no longer binds world.standards[].leader: point this test at the type that does");
-            Assert.That(standards, Does.Not.Contain("lostAt"), "world.standards[].lostAt is now Standard's: read it in AiFns.StandardLostAtOf and write it in AiFns.KeepLeaders (ai.js:1174, :1189)");
             HashSet<string> inputs = KeysOf(typeof(BodyInputs));
             Assert.That(inputs, Does.Contain("rankUnit"), "BodyInputs no longer binds inputs.rankUnit: point this test at the type that does");
             Assert.That(inputs, Does.Not.Contain("doctrine"), "inputs.doctrine is now BodyInputs': read it in DoctrineFns.InputsDoctrineOf (doctrine.js:145)");
@@ -67,7 +62,6 @@ namespace Hacs.Sim.Tests
             var world = new World();
             Assert.That(BattleGeneralFns.IsCommander(world, new Fighter { Corner = "red", Id = 3 }), Is.True);
             Assert.DoesNotThrow(() => BattleGeneralFns.KeepCommanders(world));
-            Assert.Throws<NotPortedException>(() => BattleGeneralFns.Demote(world, "red"), "demote writes world.commanders: no field");
             Assert.That(DoctrineFns.DoctrineOfInputs(new BodyInputs()), Is.Null, "no doctrine, no pod: none");
             Assert.That(DoctrineFns.DoctrineOfInputs(null), Is.Null, "no inputs: none");
         }

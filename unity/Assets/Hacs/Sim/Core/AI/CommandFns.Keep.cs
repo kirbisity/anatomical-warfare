@@ -1,8 +1,9 @@
 // src/command.js's and doctrine.js's steps of the think's preamble and of keepPlace (slice C8b6, A10): keepOrders (command.js:974), orderKeepsPlace
 // (:1108) over orderFor (:941), keepDoctrine (doctrine.js:187), doctrineKeepsPlace (:904) over podNow (:170). Line for line in the source's order.
-// The orders live in keys the census never saw (world.commands, world.groupCommands): read as absent (D19, CommandFns.CommandsOf and
-// GroupCommandsOf; AiStandInTests is the tripwire; needs/c8b6.md), so no order lapses, marches or is obeyed, and orderFor finds none. What only a
-// side with orders or a doctrine of pods reaches throws NotPorted naming what it waits on: a man played at the first keepOrders (canCommand,
+// The orders live in world.commands and world.groupCommands, the census' fields since A6 (F5; CommandFns.CommandsOf and GroupCommandsOf):
+// with none standing nothing lapses, marches or is obeyed, and orderFor finds none; a world holding an order throws NotPorted at keepOrders
+// (command.js's orders, needs/c8b6.md). What only a side with orders or a doctrine of pods reaches throws NotPorted naming what it waits on:
+// a man played at the first keepOrders (canCommand,
 // hasShot: command.js, no lane ports them yet), a side of pods at keepDoctrine (worthOf: armycost.js kitLevel, C9a; podOf is B5's, DoctrineFns.Ride.cs).
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -12,20 +13,25 @@ namespace Hacs.Sim.AI
 {
     public static partial class CommandFns
     {
-        /// <summary>`world.commands`: a key the census never saw, read as absent: undefined (D19, AiStandInTests). Its entries' type does not exist.</summary>
-        internal static bool CommandsOf(World world) => false;
+        /// <summary>Whether `world.commands` holds an order (Command): with none, or no key, there is nothing to keep or obey.</summary>
+        internal static bool CommandsOf(World world) => world.Commands != null && world.Commands.Count > 0;
 
-        /// <summary>`world.groupCommands`: a key the census never saw, read as absent: undefined (D19, AiStandInTests).</summary>
-        internal static bool GroupCommandsOf(World world) => false;
+        /// <summary>Whether `world.groupCommands` holds an order (an arm's, GroupCommand): with none, or no key, nothing to keep or obey.</summary>
+        internal static bool GroupCommandsOf(World world)
+        {
+            if (world.GroupCommands == null) return false;
+            foreach (KeyValuePair<string, GroupCommand> arms in world.GroupCommands) if (arms.Value?.Foot != null) return true; // js-for-of (Object.values: a copy, read only)
+            return false;
+        }
 
         /// <summary>
         /// command.js:941 orderFor: the order this man is to obey now, or null. commandOf (command.js:963) reads world.groupCommands and
-        /// world.commands, both absent (D19): no order, null, and his record of it (fighter.order) is never made.
+        /// world.commands: with no order standing, null, and his record of it (fighter.order) is never made; an order standing is not ported.
         /// </summary>
         internal static bool OrderFor(World world, Fighter fighter)
         {
             if (GroupCommandsOf(world) || CommandsOf(world))
-                throw new NotPortedException("command.js:941 orderFor: an order in world.commands or world.groupCommands, keys the census never saw (needs/c8b6.md)");
+                throw new NotPortedException("command.js:941 orderFor: an order in world.commands or world.groupCommands (commandOf, hearsOrders, fighter.order; needs/c8b6.md)");
             return false;
         }
 
@@ -34,8 +40,8 @@ namespace Hacs.Sim.AI
         /// <summary>
         /// command.js:974 keepOrders: once a step after the formations have moved: the fight's opening hold (WORLD.openingHold, the first time:
         /// a man played who can give a side with shot its orders), an order whose giver is out lapses, the march moves on, a held formation's
-        /// anchor stays put, and a man of the ranks out of them on an order is in the fight. With no orders (world.commands and
-        /// world.groupCommands absent, D19) only the opening hold is written.
+        /// anchor stays put, and a man of the ranks out of them on an order is in the fight. With no order standing (world.commands and
+        /// world.groupCommands absent or empty) only the opening hold is written; with one, the rest is not ported.
         /// </summary>
         public static void KeepOrders(AiData d, World world, double dt = 0)
         {
@@ -50,9 +56,9 @@ namespace Hacs.Sim.AI
                 world.OpeningHoldUntil = giver != null ? world.Time + world.Tables.Config.World.OpeningHold : world.Time;
                 world.JsSet("openingHoldUntil");
             }
-            // (world.groupCommands and world.commands absent: nothing lapses, nothing marches.)
+            // (No order standing: nothing lapses, nothing marches.)
             if (GroupCommandsOf(world) || CommandsOf(world))
-                throw new NotPortedException("command.js:981 keepOrders: world.commands or world.groupCommands, keys the census never saw (needs/c8b6.md)");
+                throw new NotPortedException("command.js:981 keepOrders: an order standing in world.commands or world.groupCommands (lapse, marchOn, anchor; needs/c8b6.md)");
             string[] sides = { "red", "blue" };
             for (int s = 0; s < sides.Length; s++)
             {

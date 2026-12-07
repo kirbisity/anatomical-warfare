@@ -7,6 +7,7 @@
 //   passWeight, passFalloff, flinchShare, painShare, missileOf, reloadKind, loadStop, reloadProps, arrowProjectile (and its memo: one object
 //   for each speed, mass and kind), heldOver, gunFlight, spentShot (private), carriedThrowable, carriedPistol, lobVelocity, byDistance (private).
 // Encoding: a number is `f64` ("<JS text> <bits hex>"), undefined is "u", null is null. A weapon spec is named by its WEAPONS key.
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

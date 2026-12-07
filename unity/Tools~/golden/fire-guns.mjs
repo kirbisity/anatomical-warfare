@@ -8,6 +8,7 @@
 // throws NotPortedException there): ballGroundOnPath and ballGraze without works, ghostStill off its beat, keepTable and joinTable short of
 // ghostNow, fightingStrength from the man's kept strength.
 // Encoding: a number is f64 "<JS text> <bits hex>"; undefined is {"u":0}; strings, booleans, null, arrays and objects as JSON.
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { f64, load, root, writeGolden } from './run.mjs';
 import { readFileSync } from 'node:fs';

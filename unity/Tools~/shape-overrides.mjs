@@ -89,6 +89,21 @@ export const NAMES = {
   'world.artillery.balls[]': 'GunBall',
   'world.artillery.pieces[].spec': 'GunPieceSpec', // ARTILLERY.pieces[kind] (artillery.js), the table object: no table generator types it yet
   'world.artillery.pieces[].spec.canister': 'GunCanisterSpec',
+  // E4c: the names C7.5e's Flame.cs gave its stand-ins for these kinds (flame.js:453 a seared part, :494 a burning mount), so they go.
+  'world.fighters[].seared<>': 'SearedPart',
+  'world.horses[].burning': 'HorseBurning',
+  // E4c: a man's states C7.3b read through stand-ins of these names (Intent.Poses.cs; physics.js:3861 onKnees, :3869 stoopPose, :3722
+  // rallyPose, :3795 tendingPose), so they go; `KneelState` also keeps world.stage.aware.minds[].kneel's own name, Kneel.
+  'world.fighters[].kneel': 'KneelState',
+  'world.fighters[].lowStrike': 'LowStrikeState',
+  'world.fighters[].rally': 'RallyState',
+  'world.fighters[].tending': 'TendingState',
+  // E4c: names E4a's census gave by place, kept where an E4c fight's new class met first would take them (the Last Gate's `arena.ride`
+  // would rename the rider's Ride and RidePlan, which AI/RidingFns reads), and the level's bandage action, which would be named `Action`
+  // beside System.Action.
+  'world.fighters[].ride': 'Ride',
+  'world.fighters[].ride.plan': 'RidePlan',
+  'world.stage.level.action': 'LevelAction',
 };
 
 /**
@@ -214,6 +229,12 @@ export const PLACE_TYPES = {
   // The census saw a rank only; the volley starts with none (C8b's VolleyDue and volleyCalled read `=== volley.rank`):
   'world.formations<>.volley.rank': { type: 'double?', why: 'formation.js:349 volleyDue `formation.volley ??= { opened: -Infinity, rank: null, ranks: null }` (needs/c8b.md)' },
   'world.artillery.balls[].passed': { type: 'OrderedSet<JsValue>', why: 'physics/artillery.js:497 `ball.passed.add(victim.id)`, :527 `ball.passed.add(`h${hit.horse.id}`)`' },
+  // E4c: the census types these two now (a LowStrikeState, a TendingState: A6's lowstrike:kneeling and level:bandage). Each stays the JsValue
+  // E4a gave it, its object made as the class (`any`, [JsAny]), because ported lines of other slices read it as a JsValue: retyped with them.
+  'world.fighters[].lowStrike': { type: 'JsValue', any: ['LowStrikeState'], why: 'lowstrike.js:206 `fighter.lowStrike = { target, move, ... }`, :212 and finisher.js:461 `= null`; WeaponIntent.cs:612 (A8b-1: A2Pending.StoopShift(fighter, JsValue)) reads the JsValue' },
+  // E4c: a low blow's stroke (lowstrike.js:274 `fighter.punch.low = true`): the census sees a bool now; Roots.cs:139 (A8b-1's) reads the JsValue.
+  'world.fighters[].punch.low': { type: 'JsValue', why: 'lowstrike.js:274 `fighter.punch.low = true` (else undefined); Roots.cs:139 `JsValueRead.Truthy(punch.Low)` reads the JsValue E4a gave it' },
+  'world.fighters[].tending': { type: 'JsValue', any: ['TendingState'], why: 'levelmode/items.js:42 `me.tending = { t: 0, seconds }`, :64, :75, :84 `= undefined`; Quadruped.cs:133 quadWanted and A8b-1\'s IJumpFighter seam read the JsValue' },
 };
 
 /**
@@ -247,15 +268,13 @@ export const ADDED = {
   // E4a: numbers the physics slices write that no corpus fight reaches (the source's tests set them up by hand or over minutes).
   'world.fighters[]': {
     coldHarm: { type: 'double?', why: 'physics/afflictions.js:322 `fighter.coldHarm = cold.harm` (after minutes of numb hands; test/afflictions.test.js cooled)' },
-    brokenOpen: { type: 'double?', why: 'physics/deflect.js:89 `fighter.brokenOpen = seconds` (a big deflect by the man played; physics.js:6396 counts it down)' },
     supplied: { type: 'double?', why: 'physics/ranged.js:496 `fighter.supplied = (fighter.supplied ?? 0) + 1` (resupplyInLine, a formation\'s archer out of arrows)' },
     heatC: { type: 'double?', why: 'physics/flame.js:583 a machine\'s heat (a robot burning: test/flame.test.js:145-160)' },
     suitSpent: { type: 'double?', why: 'physics/flame.js:519 a fire suit\'s budget spent (test/firesuit.test.js)' },
+    aiUnpinned: { type: 'double?', why: 'ai.js:2859 pressOn `fighter.aiUnpinned = world.time` (a relentless man stepping out from a wall: needs/c8d.md; no source test drives one there)' },
     cannotWield: { type: 'string', why: 'physics.js:340 armFighter `fighter.cannotWield = style.weapon` (a weapon too heavy for him to hold out, handling.js canHold; needs/c7-1.md)' },
-    executableUntil: { type: 'double?', why: 'physics.js:11547 throwDownOpen `fighter.executableUntil = world.time + WORLD.deflect.big.open` (C7.4b)' },
   },
   'world.horses[]': {
-    heatC: { type: 'double?', why: 'physics/flame.js:603 a burning machine mount\'s heat' },
     clearance: { type: 'double?', why: 'physics/mounted.js:401 stepHorse `horse.clearance = mountJumpLead(...)` (a robot dog in works)' },
   },
   // The slices' needs whose source line writes a plain value no corpus fight reaches:
@@ -278,11 +297,43 @@ export const ADDED = {
   'world.fighters[].mired': {
     byWater: { type: 'bool?', why: 'levelmode/level.js:270 `fighter.mired = { sunk: 0, footing, byWater: true }` (a level\'s water: C7.3a)' },
   },
+  // E4c (SURF): a walk field's copy of the Last Gate's puddles (fieldworks.js:286 `{ surface: 'mud', ..., ...area }`): no corpus fight walks a
+  // field of the Last Gate. (A puddle's copy writes `depth` after `water` and these before `edge`: a C#-made one writes them last.)
+  'world.walkFields<>.grid.works.soft[]': {
+    shape: { type: 'string', why: 'lastgate.js:464 a puddle\'s `shape: \'ellipse\'`, spread by fieldworks.js:286; fieldworks.js:468 softAt reads `area.shape`' },
+    murk: { type: 'string', why: 'lastgate.js:464 `murk: \'puddle\'` (the view\'s), spread by fieldworks.js:286' },
+    bare: { type: 'bool?', why: 'lastgate.js:464 `bare: true` (the view\'s), spread by fieldworks.js:286' },
+  },
+  // E4c: a kneel the census saw only as lowstrike.test.js:36 sets it (`{ share: 1 }`); a level's lurk and its kneeling prisoners write the rest
+  // (physics.js:3894 kneelPose reads `kneel.lean ?? 0` and `kneel.hands`).
+  'world.fighters[].kneel': {
+    lean: { type: 'double?', after: 'share', why: 'levelmode/awareness.js:345 `fighter.kneel = { share: 1, lean: mind.lurk.lean }`, :1331 `{ share: 1, lean: kneel.lean ?? 0.35, ... }`' },
+    hands: { type: 'double[][]', after: 'lean', why: 'levelmode/awareness.js:1331 `...(hands ? { hands } : {})`: two points, before his face or at the rings' },
+    chained: { type: 'bool?', after: 'hands', why: 'levelmode/awareness.js:1331 `...(chained ? { chained } : {})` (his shackles heard)' },
+  },
   'world.fighters[].beltPistol': {
     restUntil: { type: 'double?', why: 'physics/beltpistol.js:142 `fighter.beltPistol.restUntil = world.time + BELT_PISTOL.rest` (a drawn pistol put back unfired; :60 reads `restUntil ?? 0`)' },
   },
+  // E4c: the camera's mark (sim.js:220 `world.view = ... command.view`, whose `at` the page sets: a table duel watched; ai.js:1110 perceptionOf).
+  'world.view': {
+    at: { type: 'double[]', why: 'sim.js:110 newCommand `view: { eye, ahead, half, at }` (`at`: what the camera looks at, [x, z]); ai.js:1110 `camera.at` (needs/c8b2.md)' },
+  },
   world: {
     detailShare: { type: 'double?', why: 'sim.js:204 thinkStep `world.detailShare = ...` (a big battle\'s detail share, or the command\'s: C7.5e tableduel.js:85)' },
+    // E4c (A11a): the verdict's one number battle:general (30 s, no side collapsed) does not reach: chaseOver runs only after a verdict.
+    chaseQuietSince: { type: 'double?', why: 'battleend.js:308 `world.chaseQuietSince = null`, :311 `world.chaseQuietSince ??= world.time` (chaseOver, each step after the verdict)' },
+  },
+  // E4c (C8b): a standard's bearer lost (no corpus fight's leader falls with no general to take the standard).
+  'world.standards<>': {
+    lostAt: { type: 'double?', why: 'ai.js:1174 keepLeaders `standard.lostAt = world.time` (a new leader takes it with no general; :1189 reads `standard.lostAt ?? -Infinity`; needs/c8b2.md)' },
+  },
+  // E4c (REVIEW-3 G7): ai.js:942 countHeads' literal `{ world, counts, was, thinking: null }`, which lives only inside thinkEach (UNSEEN): a
+  // record taken inside a think holds it (probes-a2, C7.3b's stages), so its keys are typed from the literal, each always written.
+  'engine.ai.headcount': {
+    world: { type: 'World', present: true, why: 'ai.js:942 `world` (the world thought for, by reference)' },
+    counts: { type: 'OrderedMap<string, double>', present: true, why: 'ai.js:936, :940 `counts.set(other.corner, ...)`: men in the fight by corner (a Map)' },
+    was: { type: 'byte[]', present: true, why: 'ai.js:937 `new Uint8Array(world.fighters.length)`, 1 by id for a man counted' },
+    thinking: { type: 'Fighter', present: true, why: 'ai.js:942 `thinking: null`, then the man thinking now (ai.js recountHead)' },
   },
   // C7.4b (wounds): a standing execution, a man cut in two, a hung piece of armour falling, no corpus fight reaches.
   'world.fighters[].finisher': {
@@ -357,6 +408,8 @@ export const DICTS = [
   'world.stage.mechanisms', // levelmode/stage.js:286 `Object.fromEntries(...)`, by mechanism id (interact.js `stage.mechanisms[gate.id]`)
   'world.stage.level.spawns', // levelmode/level.js `level.spawns[fighter.spawn.id]`, by spawn id
   'world.stage.lurk', // levelmode/awareness.js:327 `world.stage.lurk[fighter.spawn.id] ??= {...}`, by spawn id
+  // E4c:
+  'world.fighters[].seared', // flame.js:453 `(man.seared ??= {})[capsule.key] ??= { rise, areal }`, by capsule key; :427 deletes an entry
 ];
 
 /** Objects that look like dictionaries to the rules but are records. */

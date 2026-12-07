@@ -13,6 +13,7 @@
 //     record and must reach every state by those hashes: the touched objects, key order and all, bit for bit.
 // Arguments that are a caller's closures are named ({cb: 'hurtShare'}: ai.js hurtShare; 'stamina', 'up': plain reads), the same in C#.
 // A finisher's state is made here ({state: {...}}: no man of these fights is finishing one), its `spare` absent.
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

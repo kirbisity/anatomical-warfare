@@ -142,32 +142,25 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// The tripwire over the census stand-ins: each reads a key no World, Fighter, Horse or View field holds as absent (a constant), and
-        /// writing it throws. Once the census declares one of those keys, this fails, naming the stand-in to replace with the field (else the port
-        /// would go on reading absent while the world holds a value). E4a declared world.flame, heatC, carriesLight, suitSpent, a horse's heatC
-        /// and air, world.ear, detailShare and view, fighter.driven, and a robot dog's machine and harm: their stand-ins read the fields now
-        /// (TheStandInsE4aTypedReadTheirFields). Still absent: fighter.seared, horse.burning and world.view.at.
+        /// The census stand-ins' last three keys, the tripwire's (it read each as absent until the census declared it, then fired): E4c declared
+        /// fighter.seared (a dictionary of SearedPart), horse.burning (a HorseBurning) and world.view.at (ADDED), so Flame.SearedOf,
+        /// Flame.HorseBurningOf and TableDuelFns.ViewAtOf read the fields: each answers what its field holds. (E4a's: the test below.)
         /// </summary>
         [Test]
-        public void TheCensusStandInsStandForKeysNoEngineTypeHolds()
+        public void TheStandInsE4cTypedReadTheirFields()
         {
-            var standIns = new (string StandIn, System.Type On, string Key)[]
-            {
-                ("Flame.SearedOf", typeof(Fighter), "seared"),
-                ("Flame.HorseBurningOf", typeof(Horse), "burning"),
-                ("TableDuelFns.ViewAtOf", typeof(View), "at"),
-            };
-            // (The reflection finds a key the census does declare, read through the same rule: the tripwire can trip.)
-            Assert.That(FieldOfKey(typeof(Fighter), "gunCrew"), Is.EqualTo("GunCrew"));
-            Assert.That(FieldOfKey(typeof(World), "artillery"), Is.EqualTo("Artillery"));
-            Assert.That(FieldOfKey(typeof(View), "eye"), Is.EqualTo("Eye"));
-            var declared = new List<string>();
-            foreach (var standIn in standIns) // js-for-of
-            {
-                string field = FieldOfKey(standIn.On, standIn.Key);
-                if (field != null) declared.Add(standIn.On.Name + "." + standIn.Key + " is declared (" + field + "): replace " + standIn.StandIn + " with the field");
-            }
-            Assert.That(declared, Is.Empty);
+            Assert.That(FieldOfKey(typeof(Fighter), "seared"), Is.EqualTo("Seared"));
+            Assert.That(FieldOfKey(typeof(Horse), "burning"), Is.EqualTo("Burning"));
+            Assert.That(FieldOfKey(typeof(View), "at"), Is.EqualTo("At"));
+            var seared = new OrderedMap<string, SearedPart>(jsObjectKeys: true) { ["head"] = new SearedPart { Rise = 2, Areal = 3 } };
+            Assert.That(Accessor(typeof(Flame), "SearedOf", new Fighter { Seared = seared }), Is.SameAs(seared), "fighter.seared");
+            Assert.That(Accessor(typeof(Flame), "SearedOf", new Fighter()), Is.Null, "fighter.seared absent");
+            var burning = new HorseBurning { Fuel = 1, Heat = 2, Since = 3 };
+            Assert.That(Accessor(typeof(Flame), "HorseBurningOf", new Horse { Burning = burning }), Is.SameAs(burning), "horse.burning");
+            Assert.That(Accessor(typeof(Flame), "HorseBurningOf", new Horse()), Is.Null, "horse.burning absent");
+            double[] at = { 4, -5 };
+            Assert.That(Accessor(typeof(TableDuelFns), "ViewAtOf", new World { View = new View { At = at } }), Is.SameAs(at), "world.view.at");
+            Assert.That(Accessor(typeof(TableDuelFns), "ViewAtOf", new World()), Is.Null, "world.view absent");
         }
 
         /// <summary>The stand-ins whose keys E4a typed read the fields: each answers what the field holds (the tripwire above stood for them until it fired).</summary>

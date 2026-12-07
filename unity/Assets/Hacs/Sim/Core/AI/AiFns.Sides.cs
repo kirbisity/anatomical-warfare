@@ -1,7 +1,7 @@
 // src/ai.js's sides' business at the head of the think (slice C8b part 5): keepLeaders (ai.js:1150), keepSides (:3111), springAmbush (:3484),
 // line for line in the source's order. What is not merged throws where the source reaches it (no stand-ins): physics.js dropWeapon (TA7) and
-// shedStandard (A2), reached only when a side's leader is out with its standard; `standard.lostAt`, a key the census never saw, is written
-// only when a side with no standard and no general takes a new leader (a CensusGap throw), and read as absent (D19, AiStandInTests).
+// shedStandard (A2), reached only when a side's leader is out with its standard; `standard.lostAt` (the census' field since A6, F5) is written
+// only when a side with no standard and no general takes a new leader.
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -22,8 +22,8 @@ namespace Hacs.Sim.AI
         private static void LeaderShedsStandard(World world, Fighter fighter) =>
             throw new NotPortedException("physics.js:2768 shedStandard (A2), from ai.js:1161 keepLeaders: a worn standard comes loose");
 
-        /// <summary>`standard.lostAt`: a key the census never saw (written only at ai.js:1174), read as absent: undefined (D19, AiStandInTests).</summary>
-        internal static double? StandardLostAtOf(Standard standard) => null;
+        /// <summary>`standard.lostAt` (written only at ai.js:1174): when its bearer was lost, or undefined (null).</summary>
+        internal static double? StandardLostAtOf(Standard standard) => standard.LostAt;
 
         private static double[] PelvisOf(Fighter fighter) => Fighters.Point(fighter.X, P.Pelvis);
 
@@ -90,8 +90,7 @@ namespace Hacs.Sim.AI
                         bearer = NearestTo(up, PelvisOf(leader)) ?? leader;
                     }
                     else bearer = leader;
-                    if (bearer != leader && general == null)
-                        throw new NotPortedException("ai.js:1174 keepLeaders sets standard.lostAt, which has no field (census: never seen; needs/c8b2.md)");
+                    if (bearer != leader && general == null) standard.LostAt = world.Time;
                 }
                 if (bearer != null) standard.Leader = bearer.Id;
                 // Where they rally: the standard where it lies (taking it up comes first), else the general, the standard beside him.

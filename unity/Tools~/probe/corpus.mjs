@@ -45,6 +45,15 @@ export async function loadSource() {
     mounted: await import('../../../src/physics/mounted.js'),
     story: { ...(await import('../../../src/story/battles/index.js')), ...(await import('../../../src/story/runner.js')), ...(await import('../../../tools/storynorth.js')) },
     levels: { ...(await import('../../../src/levelmode/level.js')), ...(await import('../../../src/levelmode/presets.js')), ...(await import('../../../src/levelmode/stages.js')), night: await import('../../../src/levelmode/stages/pyongyang-night.js') },
+    // E4c (A6): the setups of the fights for the census' last keys.
+    e4c: {
+      custombattle: await import('../../../src/custombattle.js'),
+      battleend: await import('../../../src/battleend.js'),
+      lastgate: await import('../../../src/lastgate.js'),
+      stage: await import('../../../src/levelmode/stage.js'),
+      items: await import('../../../src/levelmode/items.js'),
+      testyard: (await import('../../../src/levelmode/stages/testyard.js')).TESTYARD,
+    },
   };
 }
 
@@ -303,6 +312,183 @@ export function corpus(S, only = null) {
         command.walk = { keys: index % 50 < 30 ? ['w'] : [], look: [1, 0.2], running: false };
         S.sim.stepSim(world, command, orders);
       }
+    },
+  });
+
+  // ---- E4c (A6): the census' last keys, each fight the source's own test's setup and drive ----
+  const E = S.e4c;
+  // test/battlegeneral.test.js:20-37 customBattle(20, { mounted: true, seed: 9 }) and its replay test (:348-367): a Battle Mode custom battle,
+  // the red general (on horse) played, his stick as there and his charge at step 60; then his Hold to the foot alone at step 300 (an order to
+  // one arm: test/battlegeneral.test.js:356's action with `group`); the battle judged each frame after its step, as main.js:1496 does
+  // (judgeBattle: its contact, defeat and verdict). Battle Mode's generals, guards and orders; the side's and the arms' orders; the verdict.
+  fights.push({
+    key: 'battle:general',
+    make: () => {
+      const count = 20;
+      const block = (unit, x) => Array.from({ length: count }, (_, index) => ({ unit, at: [x + (index % 2) * (x < 0 ? -1.2 : 1.2), (Math.floor(index / 2) - count / 4) * 1.1] }));
+      const red = block('plate', -6);
+      red[0] = { unit: 'plate.horse', at: [-13, 0] };
+      const battle = E.custombattle.settleBattle({ map: 'field', factions: { red: 'knights', blue: 'japanese' }, sides: { red: { men: red }, blue: { men: block('ashigaruSpear', 6) } } });
+      const muster = E.custombattle.customSetup(battle);
+      const setup = { mode: 'level', scenario: E.custombattle.CUSTOM_BATTLE.key, muster, seed: 9, place: 'field', general: { corner: 'red', index: 0 }, battleMode: true };
+      const level = S.sim.simLevel(setup);
+      const cast = level.cast();
+      setup.entries = ['red', 'blue'].flatMap((corner) => cast[corner].map((inputs) => ({ inputs, corner })));
+      return S.sim.createSim(setup, level);
+    },
+    drive: (world) => {
+      const orders = S.control.newOrders();
+      const player = world.commanders.red;
+      for (let index = 0; index < BATTLE_STEPS; index += 1) {
+        if (index === 60) S.sim.applyAction(world, { kind: 'order', fighter: player, order: 'charge', dir: [1, 0] }, orders);
+        if (index === 300) S.sim.applyAction(world, { kind: 'order', fighter: player, order: 'hold', group: 'foot' }, orders);
+        const command = S.sim.newCommand();
+        command.mode = 'level';
+        command.player = player;
+        command.stick = { keys: index % 60 < 30 ? ['w'] : [], axes: { ahead: [1, 0], right: [0, 1] }, running: false, throttle: 0 };
+        S.sim.stepSim(world, command, orders);
+        E.battleend.judgeBattle(world);
+      }
+    },
+  });
+  // The Last Gate (lastgate.js:400 createLastGate, as test/lastgate.test.js makes a run): its arena's puddles (`shape: 'ellipse'`, murk, bare),
+  // the squad and the dormant pool, fought.
+  fights.push({ key: 'lastgate:samurai', make: () => E.lastgate.createLastGate('samurai', { seed: 1 }), drive: (world) => stepOn(S, world, 300) });
+  // test/flame.test.js:40-55 douse(preset) with a robot dog's rider (test/robodogs.test.js's dogVision60): the jet's fuel on his mount
+  // (flame.js:286 igniteHorse: a machine's load is the dog's), a burning mount.
+  fights.push({
+    key: 'flame:dog',
+    make: () => {
+      const world = S.createWorld([
+        { inputs: S.flame.withTanks({ ...preset('rifle'), style: 'flamethrower' }), corner: 'red' },
+        { inputs: preset('dogVision60'), corner: 'blue' },
+      ], { seed: 3, arena: { halfX: 20, halfZ: 20 } });
+      S.placeFighter(world.fighters[0], -3, 0);
+      S.placeFighter(world.fighters[1], 3, 0);
+      world.fighters[0].aimAt = world.fighters[1].id;
+      return world;
+    },
+    drive: (world) => {
+      const [shooter] = world.fighters;
+      for (let t = 0; t < 4; t += DT) {
+        if (t < 0.6) S.flame.flamePulse(world, shooter, shooter.weapon);
+        S.step(world, DT);
+      }
+    },
+  });
+  // test/torch.test.js:31-37 held('pyFather') and :76-86 (a brief touch): the civilian's trunk held in the torch's burning head 0.4 s of the
+  // fire, then moved off and the fire stepped 4 s: his skin seared (flame.js:453 `seared`), not alight.
+  const trunkTo = (man, at) => {
+    const middle = [0, 1, 2].map((axis) => (man.x[S.body.P.pelvis * 3 + axis] + man.x[S.body.P.neck * 3 + axis]) / 2);
+    for (let index = 0; index < man.x.length; index += 3) for (let axis = 0; axis < 3; axis += 1) man.x[index + axis] += at[axis] - middle[axis];
+  };
+  fights.push({
+    key: 'torch:touch',
+    make: () => {
+      const world = S.createWorld([levels.levelPreset('torchSamurai'), levels.levelPreset('pyFather')], { seed: 3 });
+      const [bearer, man] = world.fighters;
+      const fire = { base: [0, 0, 0], tip: [0, 0, 0], top: [0, 0, 0] };
+      S.flame.torchFire(bearer, S.flame.litTorch(bearer, true), fire);
+      trunkTo(man, [(fire.base[0] + fire.tip[0]) / 2, (fire.base[1] + fire.tip[1]) / 2 - 0.05, (fire.base[2] + fire.tip[2]) / 2]);
+      return world;
+    },
+    drive: (world) => {
+      const man = world.fighters[1];
+      for (let t = 0; t < 0.4; t += DT) S.flame.stepFlame(world, DT);
+      const P = S.body.P;
+      trunkTo(man, [man.x[P.pelvis * 3] + 3, man.x[P.pelvis * 3 + 1] + 0.3, man.x[P.pelvis * 3 + 2]]);
+      for (let t = 0; t < 4; t += DT) S.flame.stepFlame(world, DT);
+    },
+  });
+  // test/deflect.test.js:8-36 pair and meet('katana', 'kesagiri', 'katana', { lead: 0.06 }) (:108-113): the man played's guard up closest of all
+  // before the blow, a big deflect (deflect.js:96 breakOpen: `event.big`, the striker `brokenOpen`).
+  fights.push({
+    key: 'deflect:big',
+    make: () => {
+      const world = S.createWorld([
+        { inputs: { ...preset('contender'), style: 'katana' }, corner: 'red' },
+        { inputs: { ...preset('contender'), style: 'katana' }, corner: 'blue' },
+      ], { seed: 1 });
+      const [striker, man] = world.fighters;
+      man.player = true;
+      const distance = S.reachOf(striker) * 0.85;
+      S.placeFighter(striker, -distance / 2, 0);
+      S.placeFighter(man, distance / 2, 0);
+      S.advance(world, 0.6);
+      return world;
+    },
+    drive: (world) => {
+      const [striker, man] = world.fighters;
+      const lead = 0.06;
+      const landAt = 0.26;
+      const guard = (current) => {
+        man.guardHeld = true;
+        S.holdGuard(current, man, striker.punch?.target === man.id ? striker : null);
+      };
+      S.throwPunch(world, striker, 'kesagiri', 'body');
+      for (let t = 0; t < landAt + 0.5; t += 1 / 120) S.advance(world, 1 / 120, (current) => (t >= landAt - lead ? guard(current) : (man.guardHeld = false)));
+    },
+  });
+  // test/lowstrike.test.js:20-52 tapAt('samurai', 'kneeling', { apart: 2.6 }) (:72-76): a man kneeling (`kneel`) low before the man played, one
+  // tap of the first pad move: he steps in and bends to it (lowstrike.js:206 `lowStrike`).
+  fights.push({
+    key: 'lowstrike:kneeling',
+    make: () => {
+      const world = S.createWorld([{ inputs: preset('samurai'), corner: 'red' }, { inputs: preset('light'), corner: 'blue' }], { seed: 1 });
+      S.placeFighter(world.fighters[0], 0, 0);
+      S.placeFighter(world.fighters[1], 2.6, 0);
+      return world;
+    },
+    drive: (world) => {
+      const orders = S.control.newOrders();
+      const [me, him] = world.fighters;
+      const step = (seconds) => S.advance(world, seconds, (w, dt) => {
+        S.thinkAll(w, dt, new Set([0, 1]));
+        S.control.directFighter(w, me, orders, dt);
+      });
+      step(0.3);
+      him.kneel = { share: 1 };
+      step(1);
+      const t0 = world.time;
+      orders.requests.push({ move: S.control.attackLayout(me.style)[0].move, zone: 'body', strength: 'quick', at: world.time });
+      let landed = null;
+      for (let index = 0; index < 150 && !landed; index += 1) {
+        step(1 / 60);
+        landed = world.events.find((event) => event.time >= t0 && (event.kind === 'landed' || event.kind === 'blocked') && event.attacker === me.id && event.defender === him.id);
+      }
+    },
+  });
+  // test/levelplayer.test.js:24-39 (the calm yard, `run`) and :107-131: the player bleeding binds his wound, a 2.5 s action (items.js:42
+  // `tending`; the level's `action`).
+  fights.push({
+    key: 'level:bandage',
+    make: () => levels.createLevelWorld({ ...E.testyard, aware: { ...E.testyard.aware, chase: false } }, levels.levelPreset('forger'), { seed: 3 }),
+    drive: (world) => {
+      const me = world.fighters[0];
+      me.bleed = 0.08;
+      levels.useItem(world, 'bandage');
+      const orders = S.control.newOrders();
+      orders.keyStick = { dir: [1, 0], amount: 1 };
+      S.advance(world, 2.6, (w, dt) => {
+        E.stage.stageThink(w, dt);
+        levels.levelThink(w, dt);
+        if (levels.levelBusy(w)) E.items.holdPlayer(me);
+        else S.control.directFighter(w, me, orders, dt);
+      });
+    },
+  });
+  // test/soundlog.test.js:20-25, :113-118: a bout of fists heard (the ear on the first man's head each frame, as the engine puts it): the
+  // blows' sounds (audio/log.js:198 soundHit: `energy`, `impulse`, `striker`, `covering` ...).
+  fights.push({
+    key: 'heard:fists',
+    make: () => S.createWorld([{ inputs: preset('heavy'), corner: 'red' }, { inputs: preset('light'), corner: 'blue' }], { seed: 7 }),
+    drive: (world) => {
+      const P = S.body.P;
+      S.advance(world, 20, (current, dt) => {
+        const fighter = current.fighters[0];
+        current.ear = { x: fighter.x[P.head * 3], y: fighter.x[P.head * 3 + 1], z: fighter.x[P.head * 3 + 2], radius: 20 };
+        S.thinkAll(current, dt);
+      });
     },
   });
   return only ? fights.filter((fight) => fight.key === only) : fights;

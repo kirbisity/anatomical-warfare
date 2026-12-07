@@ -21,6 +21,7 @@
 //   over a fixed sequence of pushes and pops with many equal keys, past its first 1024 entries: the order things come off.
 //
 // Every number is f64 "<JS text> <bits hex>" (run.mjs); null is null; strings are themselves. The seeded inputs are written too.
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden).
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
