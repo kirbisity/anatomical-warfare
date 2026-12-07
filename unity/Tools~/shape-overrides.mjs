@@ -24,6 +24,10 @@ export const NAMES = {
   'world.debris[]': 'Debris',
   // A4f (94a37bee) declares `partial class Stance : IJsKeyLogged` (Engine/Stance.cs, Engine/JsKeyLog.cs): named here, else IntentStance.
   'world.fighters[].intent.stance': 'Stance',
+  // Body/Maiming.cs (IMaimFighter, OpenArtery) and AI/AiFns.Mind.Rout.cs use FighterVessel: named here, else Vessel (A8b-1b deleted Maiming's).
+  'world.fighters[].vessels[]': 'FighterVessel',
+  // A8b-1b (d05d632c) declares `partial class Wading : IJumpWading` (Engine/Fighter.Jump.cs:49): named here, else FighterWading.
+  'world.fighters[].wading': 'Wading',
   'world.fighters[].body': 'BodyModel',
   // gearTraits' result (outfits.js:4442): the state's (C6b.2 ports gearTraits to make one); the table objects it holds are OWNED_ELSEWHERE.
   'world.fighters[].body.gear': 'GearTraits',
