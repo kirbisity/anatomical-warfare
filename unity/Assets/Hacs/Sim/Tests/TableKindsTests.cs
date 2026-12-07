@@ -8,6 +8,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 using Hacs.Sim.Physics;
@@ -220,6 +221,56 @@ namespace Hacs.Sim.Tests
             SameValues(mine.Config.World.Walk.Stance, fresh.Config.World.Walk.Stance, "WORLD.walk.stance");
             SameValues(mine.Config.World.RunMode.Stance, fresh.Config.World.RunMode.Stance, "WORLD.runMode.stance");
             Assert.That(compared, Is.EqualTo(fresh.Moves.Styles.Count + 30));
+        }
+
+        /// <summary>
+        /// R6.3, the key log on Stance: a table stance holds its keys in the data's order, and a stance code makes from one holds the JS's:
+        /// blendStance's `{ ...from }` then each of `to`'s keys (physics.js:1506-1510: a key `from` lacks goes last), fitStance's
+        /// `{ ...stance }` then its writes (stancefit.js:78-91: guardHeight last where the stance lacked it). The codec saves a new stance in
+        /// its log's order: taekwondo running is `...guardHeight, weight, guard, stagger, even`.
+        /// </summary>
+        [Test]
+        public void AStanceMadeFromTheTablesHoldsTheJsKeyOrder()
+        {
+            Stance run = T.Config.World.RunMode.Stance;
+            Stance taekwondo = T.Moves.Styles["taekwondo"].Stance;
+            Stance longsword = T.Moves.Styles["longsword"].Stance;
+            string[] core = { "blade", "crouch", "width", "lean", "guardHeight" };
+            string[] taekwondoKeys = { "blade", "crouch", "width", "lean", "guardHeight", "weight", "guard" };
+            Assert.That(KeysOf(taekwondo), Is.EqualTo(taekwondoKeys), "STYLES.taekwondo.stance, moves.js's order");
+            Assert.That(KeysOf(longsword), Is.EqualTo(core), "STYLES.longsword.stance");
+            Assert.That(KeysOf(run), Is.EqualTo(new[] { "blade", "crouch", "width", "lean", "guardHeight", "stagger", "even" }), "WORLD.runMode.stance");
+            Assert.That(KeysOf(T.Config.World.Walk.Stance), Is.EqualTo(core), "WORLD.walk.stance");
+            Stance running = WeaponIntentFns.BlendStance(taekwondo, run, 0.5);
+            Assert.That(KeysOf(running), Is.EqualTo(new[] { "blade", "crouch", "width", "lean", "guardHeight", "weight", "guard", "stagger", "even" }), "taekwondo running");
+            Assert.That(KeysOf(WeaponIntentFns.BlendStance(longsword, run, 0.5)), Is.EqualTo(new[] { "blade", "crouch", "width", "lean", "guardHeight", "stagger", "even" }), "a five-key style running");
+            Assert.That(KeysOf(taekwondo), Is.EqualTo(taekwondoKeys), "the table's own log untouched");
+            // (Saved: the duel's first man given taekwondo's running stance, a new object with its log; its guard is the table's, a reference.)
+            World world = new SnapshotCodec(T).LoadProbe(SnapshotDoc.Parse(File.ReadAllText(Path.Combine(ProbeDir, "duel", "step2", "000-before-begin.json"))));
+            world.Fighters[0].Intent.Stance = running;
+            string saved = new SnapshotCodec(T).SaveProbe(world, Lifetime.Step).ToJson();
+            const string number = "[^,{}]*";
+            string row = "\\{\"o\":\\{\"blade\":" + number + ",\"crouch\":" + number + ",\"width\":" + number + ",\"lean\":" + number + ",\"guardHeight\":" + number
+                + ",\"weight\":" + number + ",\"guard\":\\{\"r\":\\d+\\},\"stagger\":" + number + ",\"even\":" + number + "\\}\\}";
+            Assert.That(Regex.IsMatch(saved, row), Is.True, "the codec writes taekwondo's running stance in its log's order");
+            // fitStance on a stance lacking guardHeight, held by a man who cannot hold it (spent): a copy, guardHeight its last key.
+            Fighter man = world.Fighters[0];
+            var lacking = new Stance { Blade = 0.4, Crouch = 0.3, Width = 1.2, Lean = 0.06, GuardHeight = double.NaN };
+            lacking.JsKeysFrom("blade", "crouch", "width", "lean");
+            Stance fitted = StanceFitFns.FitStance(new StanceFitTable(), lacking, man.Body, -1);
+            Assert.That(fitted, Is.Not.SameAs(lacking), "spent: a copy");
+            Assert.That(KeysOf(fitted), Is.EqualTo(core), "`{ ...stance }`, then guardHeight, new, last");
+            Assert.That(KeysOf(lacking), Is.EqualTo(new[] { "blade", "crouch", "width", "lean" }), "the stance's own log untouched");
+        }
+
+        /// <summary>A stance's keys by its key log, in order (null where it has none).</summary>
+        private static string[] KeysOf(Stance stance)
+        {
+            JsKeyLog log = ((IJsKeyLogged)stance).KeyLog;
+            if (log == null) return null;
+            var keys = new string[log.Count];
+            for (int i = 0; i < keys.Length; i++) keys[i] = log.KeyAt(i);
+            return keys;
         }
 
         /// <summary>Two objects of one class equal field by field: numbers by their bits, arrays element by element, objects in turn.</summary>

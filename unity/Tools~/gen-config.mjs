@@ -29,6 +29,9 @@ const KINDS = [
 // The census files that declare the kinds' classes (gen-shape.mjs's output: read only).
 const CENSUS_FILES = ['Engine/World.Fields.g.cs', 'Engine/Fighter.Fields.g.cs'];
 const census = readOwnedClasses(coreDir, CENSUS_FILES);
+// The classes whose objects carry their JS key log (Engine/JsKeyLog.cs, E4b; RULING-6 R6.3): a kind node of one logs its own keys, in its order.
+const LOGGED = new Set([...readFileSync(join(coreDir, 'Engine', 'JsKeyLog.cs'), 'utf8').matchAll(/public sealed partial class (\w+) : IJsKeyLogged\b/g)].map((m) => m[1]));
+const keysFrom = (target, f) => (LOGGED.has(f.type) ? [`${target}.JsKeysFrom(${f.leaves.map((l) => JSON.stringify(l.key)).join(', ')});`] : []);
 const kindAt = (path) => {
   const steps = path.split('.');
   return KINDS.find((kind) => {
@@ -134,6 +137,7 @@ function describe(name, value, path) {
       L.push(`                DataNode k = n[${k}];`);
       L.push(`                if (k.Count != ${f.leaves.length}) throw new FormatException(k.Path + " has " + k.Count + " keys, expected ${f.leaves.length}");`);
       L.push(`                r.${f.id} = new ${f.type} { ${f.leaves.map((l) => `${l.field} = ${l.derived ? `Math.PI / ${l.derived}` : `k[${JSON.stringify(l.key)}].Number()`}`).join(', ')} };`);
+      for (const line of keysFrom(`r.${f.id}`, f)) L.push(`                ${line}`);
       L.push('            }');
     } else L.push(`            r.${f.id} = ${f.type}.Read(n[${k}]);`);
   }
@@ -146,7 +150,10 @@ function describe(name, value, path) {
   for (const f of fields) {
     if (f.kind === 'arr') L.push(`            c.${f.id} = (double[])${f.id}.Clone();`);
     else if (f.kind === 'obj') L.push(`            c.${f.id} = ${f.id}.Clone();`);
-    else if (f.kind === 'kind') L.push(`            c.${f.id} = new ${f.type} { ${f.leaves.map((l) => `${l.field} = ${f.id}.${l.field}`).join(', ')} };`);
+    else if (f.kind === 'kind') {
+      L.push(`            c.${f.id} = new ${f.type} { ${f.leaves.map((l) => `${l.field} = ${f.id}.${l.field}`).join(', ')} };`);
+      for (const line of keysFrom(`c.${f.id}`, f)) L.push(`            ${line}`);
+    }
   }
   L.push('            return c;');
   L.push('        }');

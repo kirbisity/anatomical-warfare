@@ -40,6 +40,8 @@ const KINDS = {
 // The census files that declare those classes (gen-shape.mjs's output: read only).
 const CENSUS_FILES = ['Engine/Fighter.Fields.g.cs'];
 const census = readOwnedClasses(coreDir, CENSUS_FILES);
+// The classes whose objects carry their JS key log (Engine/JsKeyLog.cs, E4b; RULING-6 R6.3): a reader logs each object's own keys, in the data's order.
+const LOGGED = new Set([...readFileSync(join(coreDir, 'Engine', 'JsKeyLog.cs'), 'utf8').matchAll(/public sealed partial class (\w+) : IJsKeyLogged\b/g)].map((m) => m[1]));
 
 // Keys whose PascalCase is a name the source scan bans (`\bSingle\b`: System.Single): the field is JsSingle (STYLES.*.single, a style key).
 const FIELD_NAMES = { single: 'JsSingle' };
@@ -219,6 +221,7 @@ for (const [cls, entry] of kindReaders) {
   emit(`        public static ${cls} Read${cls}(DataNode n)`);
   emit('        {');
   emit(`            var r = new ${cls}();`);
+  if (LOGGED.has(cls)) emit('            r.JsKeysFrom(); // (its own keys, in the data\'s order: its key log, JsKeyLog.cs)');
   emit('            foreach (var m in n.Members) // js-for-of');
   emit('            {');
   emit('                DataNode v = m.Value;');
@@ -227,6 +230,7 @@ for (const [cls, entry] of kindReaders) {
   for (const c of entry.cases) emit(`                    case "${c.key}": r.${c.field} = ${c.read('v')}; break;`);
   emit('                    default: throw new FormatException(v.Path + ": unknown key " + m.Key + " (rerun unity/Tools~/gen-moves.mjs)");');
   emit('                }');
+  if (LOGGED.has(cls)) emit('                r.JsSet(m.Key);');
   emit('            }');
   if (entry.required.length) emit(`            if (${entry.required.map((key) => `!n.Has("${key}")`).join(' || ')}) throw new FormatException(n.Path + ": a ${cls} of the tables holds ${entry.required.join(', ')} (numbers the census holds always)");`);
   emit('            return r;');

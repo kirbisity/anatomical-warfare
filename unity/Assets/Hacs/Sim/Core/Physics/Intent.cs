@@ -265,6 +265,7 @@ namespace Hacs.Sim.Physics
             if (width == null) return w.RunMode.Stance;
             Stance run = w.RunMode.Stance.Copy();
             run.Width = width.Value;
+            run.JsSet("width");
             return run;
         }
 

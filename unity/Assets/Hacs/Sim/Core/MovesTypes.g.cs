@@ -49,6 +49,7 @@ namespace Hacs.Sim
         public static Stance ReadStance(DataNode n)
         {
             var r = new Stance();
+            r.JsKeysFrom(); // (its own keys, in the data's order: its key log, JsKeyLog.cs)
             foreach (var m in n.Members) // js-for-of
             {
                 DataNode v = m.Value;
@@ -64,6 +65,7 @@ namespace Hacs.Sim
                     case "lunge": r.Lunge = ReadLunge(v); break;
                     default: throw new FormatException(v.Path + ": unknown key " + m.Key + " (rerun unity/Tools~/gen-moves.mjs)");
                 }
+                r.JsSet(m.Key);
             }
             if (!n.Has("blade") || !n.Has("crouch") || !n.Has("width") || !n.Has("lean") || !n.Has("guardHeight")) throw new FormatException(n.Path + ": a Stance of the tables holds blade, crouch, width, lean, guardHeight (numbers the census holds always)");
             return r;

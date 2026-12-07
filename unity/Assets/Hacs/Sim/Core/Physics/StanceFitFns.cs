@@ -111,9 +111,18 @@ namespace Hacs.Sim.Physics
             double free = t.Legs.Free;
             Stance fitted = stance.Copy();
             // (`stance.crouch > free`: an absent crouch, NaN, is not.)
-            if (stance.Crouch > free) fitted.Crouch = free + (stance.Crouch - free) * Js.Min(1, hold);
-            if (Truthy(stance.Weight)) fitted.Weight = stance.Weight.Value * Js.Min(1, hold);
+            if (stance.Crouch > free)
+            {
+                fitted.Crouch = free + (stance.Crouch - free) * Js.Min(1, hold);
+                fitted.JsSet("crouch");
+            }
+            if (Truthy(stance.Weight))
+            {
+                fitted.Weight = stance.Weight.Value * Js.Min(1, hold);
+                fitted.JsSet("weight");
+            }
             fitted.GuardHeight = (Holds(stance, "guardHeight", stance.GuardHeight) ? stance.GuardHeight : 0) - t.GuardDrop * (1 - arms);
+            fitted.JsSet("guardHeight");
             return fitted;
         }
 

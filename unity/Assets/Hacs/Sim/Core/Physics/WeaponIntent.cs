@@ -300,6 +300,14 @@ namespace Hacs.Sim.Physics
         {
             if (to.Lunge != null || to.Guard != null) throw A2Pending.CensusGap("blendStance's `to` holding an object (lunge, guard)", "physics.js:1508");
             Stance blended = CopyStance(from);
+            // (`for (const key of Object.keys(to))`: `to`'s keys in its order where it has a key log, each logged on the blend as it is set, a new
+            // one last: engine-review RULING-6 R6.3. A `to` with no log, made by code not yet logged, as before: its numbers in the census' order.)
+            JsKeyLog keys = ((IJsKeyLogged)to).KeyLog;
+            if (keys != null)
+            {
+                for (int i = 0; i < keys.Count; i++) EaseKey(blended, from, to, keys.KeyAt(i), share);
+                return blended;
+            }
             blended.Blade = Ease(from.Blade, false, to.Blade, share);
             blended.Crouch = Ease(from.Crouch, false, to.Crouch, share);
             blended.Width = Ease(from.Width, false, to.Width, share);
@@ -311,6 +319,24 @@ namespace Hacs.Sim.Physics
             return blended;
         }
 
+        /// <summary>One of `to`'s keys eased onto the blend (`out[key] = ...`), and logged there.</summary>
+        private static void EaseKey(Stance blended, Stance from, Stance to, string key, double share)
+        {
+            switch (key)
+            {
+                case "blade": blended.Blade = Ease(from.Blade, false, to.Blade, share); break;
+                case "crouch": blended.Crouch = Ease(from.Crouch, false, to.Crouch, share); break;
+                case "width": blended.Width = Ease(from.Width, false, to.Width, share); break;
+                case "lean": blended.Lean = Ease(from.Lean, false, to.Lean, share); break;
+                case "guardHeight": blended.GuardHeight = Ease(from.GuardHeight, false, to.GuardHeight, share); break;
+                case "stagger": blended.Stagger = Ease(from.Stagger, true, to.Stagger.Value, share); break;
+                case "even": blended.Even = Ease(from.Even, false, to.Even.Value, share); break;
+                case "weight": blended.Weight = Ease(from.Weight, false, to.Weight.Value, share); break;
+                default: throw A2Pending.CensusGap("blendStance's `to` holding the key " + key, "physics.js:1508");
+            }
+            blended.JsSet(key);
+        }
+
         /// <summary>
         /// blendStance(style.stance, style.stance.lunge, share) (physics.js:3522): `to` a style's lunge, the census Lunge (gen-moves reads
         /// STYLES' lunges into it, engine-review RULING-6), whose three keys a table lunge always holds, in its order: weight, crouch, lean.
@@ -319,20 +345,19 @@ namespace Hacs.Sim.Physics
         {
             Stance blended = CopyStance(from);
             blended.Weight = Ease(from.Weight, false, to.Weight, share);
+            blended.JsSet("weight");
             blended.Crouch = Ease(from.Crouch, false, to.Crouch, share);
+            blended.JsSet("crouch");
             blended.Lean = Ease(from.Lean, false, to.Lean, share);
+            blended.JsSet("lean");
             return blended;
         }
 
         /// <summary>`(from[key] ?? (key === 'stagger' ? 1 : to[key])) * (1 - share) + to[key] * share`.</summary>
         private static double Ease(double? from, bool stagger, double to, double share) => (from ?? (stagger ? 1 : to)) * (1 - share) + to * share;
 
-        /// <summary>`{ ...from }` (Stance is not key-logged: the codec orders its keys).</summary>
-        private static Stance CopyStance(Stance from) => new Stance
-        {
-            Blade = from.Blade, Crouch = from.Crouch, Width = from.Width, Lean = from.Lean, GuardHeight = from.GuardHeight,
-            Stagger = from.Stagger, Even = from.Even, Weight = from.Weight, Lunge = from.Lunge, Guard = from.Guard,
-        };
+        /// <summary>`{ ...from }`: Stance.Copy, its key log copied (engine-review RULING-6 R6.3).</summary>
+        private static Stance CopyStance(Stance from) => from.Copy();
 
         // ---- the half-sword ---------------------------------------------------------------------------------------------------------------
 
