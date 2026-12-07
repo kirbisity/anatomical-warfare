@@ -13,8 +13,7 @@ namespace Hacs.Sim.Physics
 {
     public static partial class Wounding
     {
-        /// <summary>physics.js:111 BLOCKING: the parts a man blocks with.</summary>
-        private static bool Blocking(string key) => key == "lForearm" || key == "rForearm" || key == "lUpperArm" || key == "rUpperArm";
+        // (physics.js:111 BLOCKING is Arms.Blocking since A8b-2: its copy here is dropped.)
 
         /// <summary>physics.js:3126 BLOCKS: the blocks he holds.</summary>
         private static bool Blocks(string name) => name == "guard" || name == "weaponBlock" || name == "shieldBlock";
@@ -181,7 +180,7 @@ namespace Hacs.Sim.Physics
             // (A row gaping where its laces are cut, or plates shifted: an opening there, met as often as it gapes.)
             bool intoGape = !intoGap && worn.Gape > 0 && mix.Cut + mix.Pierce > 0.2 && world.Rng.Next() < worn.Gape;
             WoundGuard protection = intoGap ? Undeflecting(Gaps.GapUnder(t, body.Gear, gapZone, covered)) : intoGape ? Undeflecting(Gaps.GapUnder(t, body.Gear, "lacing", covered)) : covered;
-            bool blocked = Blocking(capsule.Key);
+            bool blocked = Arms.Blocking(capsule.Key);
             // A brittle edge (obsidian) cuts only as well as it is still sharp.
             double sharp = weapon.Edge ?? 1;
             // A point on plate bites only if it meets it near square (BLADES.bite); slanting, it skids off. (A beak leads square to the haft.)
@@ -426,7 +425,7 @@ namespace Hacs.Sim.Physics
                     }
                 }
             }
-            if (Blocking(capsule.Key))
+            if (Arms.Blocking(capsule.Key))
             {
                 List<Weapon> held = Arms.HeldBlades(defender);
                 for (int i = 0; i < held.Count; i++)
