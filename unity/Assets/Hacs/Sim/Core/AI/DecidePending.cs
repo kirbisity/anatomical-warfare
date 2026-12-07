@@ -141,20 +141,11 @@ namespace Hacs.Sim.AI
             /// <summary>riding.js:1145 standToRider(world, fighter, opponent, style, dt).</summary>
             internal static bool StandToRider(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt) => throw No("riding.js:1145 standToRider (B5)");
 
-            /// <summary>command.js:1034 orderedFocus(world, fighter, chosen): the man the player's order sends him at, else `chosen`.</summary>
-            internal static Fighter OrderedFocus(AiData d, World world, Fighter fighter, Fighter chosen) => throw No("command.js:1034 orderedFocus (B5)");
-
-            /// <summary>command.js:1076 obeyOrder(world, fighter, opponent, style, dt): null, 'fight' or 'obeyed'.</summary>
-            internal static string ObeyOrder(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt) => throw No("command.js:1076 obeyOrder (B5)");
-
-            /// <summary>doctrine.js:433 doctrineFocus(world, fighter, chosen, { fouled = null } = {}): the man his pod goes for, else `chosen`.</summary>
-            internal static Fighter DoctrineFocus(AiData d, World world, Fighter fighter, Fighter chosen, DoctrineFocusOptions options = null) => throw No("doctrine.js:433 doctrineFocus (B5)");
+            // (command.js:1034 orderedFocus, :1076 obeyOrder: CommandFns.Orders.cs; doctrine.js:433 doctrineFocus, :685 doctrineMove:
+            // DoctrineFns.Move.cs. Swapped by C8k.)
 
             /// <summary>doctrine.js:516 doctrineRide(world, fighter, opponent, style, dt, { ride, gunfight }): whether his pod's doctrine rode him.</summary>
             internal static bool DoctrineRide(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt, DoctrineRideOptions options) => throw No("doctrine.js:516 doctrineRide (B5)");
-
-            /// <summary>doctrine.js:685 doctrineMove(world, fighter, opponent): null (undefined), 'fight' or 'obeyed', as obeyOrder.</summary>
-            internal static string DoctrineMove(AiData d, World world, Fighter fighter, Fighter opponent) => throw No("doctrine.js:685 doctrineMove (B5)");
 
             // ---- unowned: in no lane's range (the AI cluster's leaves C8a left for C8b) --------------------------------------------------
 
