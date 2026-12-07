@@ -26,6 +26,9 @@ namespace Hacs.Sim.Physics
                 case "rKnee": return intent.RKnee;
                 case "lElbow": return intent.LElbow;
                 case "rElbow": return intent.RElbow;
+                case "bladeDir": return intent.BladeDir;
+                case "offBladeDir": return intent.OffBladeDir;
+                case "headOffset": return intent.HeadOffset;
                 default: throw new NotPortedException("intent." + key + " (no Intent field for it)");
             }
         }
@@ -43,6 +46,9 @@ namespace Hacs.Sim.Physics
                 case "rKnee": intent.RKnee = value; break;
                 case "lElbow": intent.LElbow = value; break;
                 case "rElbow": intent.RElbow = value; break;
+                case "bladeDir": intent.BladeDir = value; break;
+                case "offBladeDir": intent.OffBladeDir = value; break;
+                case "headOffset": intent.HeadOffset = value; break;
                 default: throw new NotPortedException("intent." + key + " (no Intent field for it)");
             }
             intent.JsSet(key);

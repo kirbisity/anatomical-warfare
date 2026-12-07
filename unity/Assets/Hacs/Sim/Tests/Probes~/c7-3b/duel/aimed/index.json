@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "source": "unity/Tools~/probes-c7-3b.mjs: duel, throwPunch with `at` given",
+  "tables": {
+    "records": [
+      {
+        "stage": "throwPunch",
+        "tick": 39,
+        "step": 38,
+        "fighter": 0,
+        "args": {
+          "type": "lunge",
+          "zone": "body",
+          "heavy": false,
+          "at": [
+            "1.232050287337958 3ff3b67a5cb24d8c",
+            "1.0348620305647316 3ff08ecb7d125ce0",
+            "-0.3592664113629945 bfd6fe388bd6bdf5"
+          ],
+          "riposte": false,
+          "coil": "0 0000000000000000",
+          "gap": true,
+          "man": null
+        },
+        "made": true,
+        "stamina": {
+          "before": "1 3ff0000000000000",
+          "after": "0.9649392647186491 3feee0c84f12f8e9"
+        },
+        "drain": "0.03506073528135085 3fa1f37b0ed07169",
+        "rng": {
+          "before": 2192484102,
+          "after": 3392214245
+        },
+        "before": "throwPunch-tick39-fighter0-before.json",
+        "after": "77ed8b49609d4ecd8898472cfb7ea1faec561532e96094851522b122facee00d"
+      },
+      {
+        "stage": "throwPunch",
+        "tick": 48,
+        "step": 47,
+        "fighter": 1,
+        "args": {
+          "type": "tsuki",
+          "zone": "head",
+          "heavy": false,
+          "at": [
+            "-0.976577842783622 bfef40202d181fd6",
+            "1.5191197675464796 3ff84e5087851ba8",
+            "-0.03348891269833901 bfa1257571a2cc54"
+          ],
+          "riposte": false,
+          "coil": "0 0000000000000000",
+          "gap": false,
+          "man": null
+        },
+        "made": true,
+        "stamina": {
+          "before": "1 3ff0000000000000",
+          "after": "0.9725107435037277 3fef1eced9cb6dd0"
+        },
+        "drain": "0.02748925649627236 3f9c2624c692460c",
+        "rng": {
+          "before": 3008567063,
+          "after": 4208297206
+        },
+        "before": "throwPunch-tick48-fighter1-before.json",
+        "after": "b785e95ed48471bc5df21ac559bbd11090f1d02336d7582d399432b294a20d3e"
+      }
+    ]
+  }
+}
