@@ -172,7 +172,7 @@ namespace Hacs.Sim.Physics
             {
                 cold.GroundUntil = time + AfflictCold.GroundLook;
                 int at = P.Pelvis * 3;
-                cold.Ground = ShotPending.SurfaceAt(world, fighter.X[at], fighter.X[at + 1], fighter.X[at + 2]);
+                cold.Ground = Surface.SurfaceAt(world, fighter.X[at], fighter.X[at + 1], fighter.X[at + 2]);
             }
             string ground = cold.Ground;
             GroundKind kind = AfflictCold.GroundKindOf(AfflictCold.GroundSurface(ground) ?? ground);

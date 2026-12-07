@@ -38,7 +38,7 @@ namespace Hacs.Sim.Physics
         {
             MoveSpec spec = punch.Spec;
             Fighter target = FighterAt(world, U(punch.Target));
-            if (target != null && punch.Fired != true) punch.Aim = ShotPending.ToLocal(fighter, LeadFor(world, fighter, target, ShotPending.AimPoint(target, punch.Zone)));
+            if (target != null && punch.Fired != true) punch.Aim = ShotPending.ToLocal(fighter, LeadFor(world, fighter, target, Arms.AimPoint(world.Tables, world.Memo, target, punch.Zone)));
             HandDir raised = RaisedAim(world.Tables, fighter, punch.Aim);
             double up = Js.Min(1, punch.T / U(spec.Windup));
             double down = punch.T > U(spec.ExtendUntil) ? Js.Min(1, (punch.T - U(spec.ExtendUntil)) / (U(spec.Duration) - U(spec.ExtendUntil))) : 0;
@@ -141,7 +141,7 @@ namespace Hacs.Sim.Physics
             // normaliseInputs({ ...PRESETS.contender, sex: 'male', heightCm: 178, frame: 'medium', exercise: 0.4, outfit: null, accessories: [] })
             BodyInputs inputs = ShotPending.ReferenceInputs(t);
             inputs.Calories = Physiology.CaloriesForWeight(t, inputs, t.Weapons.Gun.ReferenceKg, t.Body.Frames["medium"].Lean);
-            memo.ReferenceSegments = ShotPending.BuildBody(inputs).Segments;
+            memo.ReferenceSegments = Bodies.BuildBody(t, t.Moves, world.Memo, inputs).Segments;
             return memo.ReferenceSegments;
         }
 
@@ -303,7 +303,7 @@ namespace Hacs.Sim.Physics
         {
             Weapon weapon = fighter.Weapon;
             Fighter aimed = FighterAt(world, U(fighter.AimAt));
-            double[] mark = punch?.Aim ?? (aimed != null ? ShotPending.ToLocal(fighter, ShotPending.AimPoint(aimed, "body")) : null);
+            double[] mark = punch?.Aim ?? (aimed != null ? ShotPending.ToLocal(fighter, Arms.AimPoint(world.Tables, world.Memo, aimed, "body")) : null);
             if (mark == null) return target;
             double[] shoulderAt = ShotPending.Point(fighter.X, Shoulder(weapon.Main));
             double[] shoulder = ShotPending.ToLocal(fighter, shoulderAt);
@@ -712,7 +712,7 @@ namespace Hacs.Sim.Physics
                     // Heard: into the ground (or on stone, or boards), at the speed it came down.
                     if (CensusGap.Ear(world))
                     {
-                        string ground = ShotPending.SurfaceAt(world, arrow.X[0], arrow.X[1], arrow.X[2]);
+                        string ground = Surface.SurfaceAt(world, arrow.X[0], arrow.X[1], arrow.X[2]);
                         ShotPending.SoundEvent(world, "arrowhit", "at", arrow.X, "speed", V3.Length(arrow.V), "covering", ground == "stone" || ground == "tile" ? "stone" : ground == "wood" ? "wood" : "ground", "who", -1);
                     }
                     arrow.Landed = true;
@@ -802,7 +802,7 @@ namespace Hacs.Sim.Physics
             GearTraits gear = victim.Body.Gear;
             string key = hit.Capsule.Key;
             // What it does to him wherever it ends, wounding or not: his flinch from its energy, his guard knocked out of line if it took him on a guarding arm.
-            void Felt(bool spared) => Suppression.FeelHit(world, victim, energy * arrowSpec.Joules, momentumOf, spared, ShotPending.Blocking(key) ? key.Substring(0, 1) : null, @event);
+            void Felt(bool spared) => Suppression.FeelHit(world, victim, energy * arrowSpec.Joules, momentumOf, spared, Arms.Blocking(key) ? key.Substring(0, 1) : null, @event);
             // The knock: the reference war arrow's, by this one's momentum against that one's.
             world.PendingImpulses.Add(new Impulse { Fighter = victim, Shares = new List<double[]> { new[] { hit.Capsule.A, 0.5 }, new[] { hit.Capsule.B, 0.5 } }, Direction = dir, ImpulseValue = arrowSpec.Impulse * (momentumOf / t.Weapons.ArrowMomentum) });
             // The struck surface's outward normal: off the part's axis at the point.
@@ -831,9 +831,9 @@ namespace Hacs.Sim.Physics
             string region = hit.Throat ? "head" : Weapons.BulletRegion(key);
             // (Armour hung beside a raised arm, the sode, has swung off it: physics/gaps.js hungOff.)
             HungOffResult hung = hit.Throat ? null : ShotPending.HungOff(t, victim, key);
-            PartGuard covered = hung != null && world.Rng.Next() < hung.Share ? ShotPending.GuardOf(hung.Under) : (hit.Throat ? ShotPending.ProtectionAt(gear, "trunk") : ShotPending.ProtectionAt(gear, key, ShotPending.AlongPart(victim, key, hit.Point)));
+            PartGuard covered = hung != null && world.Rng.Next() < hung.Share ? ShotPending.GuardOf(hung.Under) : PartGuard.Of(hit.Throat ? Arms.ProtectionAt(t, gear, "trunk") : Arms.ProtectionAt(t, gear, key, Arms.AlongPart(t, victim, key, hit.Point)));
             GapsView gaps = ShotPending.GapsOf(t, gear);
-            bool rigid = ShotPending.RigidAt(covered, gear);
+            bool rigid = ShotPending.RigidAt(t, covered, gear);
             string zone = !rigid ? null : hit.Throat ? (gaps.Closed != null && Array.IndexOf(gaps.Closed, "neck") >= 0 ? null : "neck") : ShotPending.GapZoneAt(world.Tables, victim, key, hit.Point, normal);
             // (A gap opened by his own raised arm is met, not found: physics/gaps.js gapExposure.)
             double opened = !string.IsNullOrEmpty(zone) && !hit.Throat ? ShotPending.GapExposure(world.Tables, victim, key, zone, hit.Point) : 0;
@@ -876,7 +876,7 @@ namespace Hacs.Sim.Physics
             if (CensusGap.Ear(world) && harm > 0) ShotPending.SoundWound(world, victim, "stab", Js.Min(1, harm), hit.Point);
             @event.Effects.Add(intoGap ? region + ": through a gap" : meets.Pierce > 0 ? region + ": through the armour" : region);
             shooter.Stats.Landed += 1;
-            if (victim.Weapon != null && victim.Weapon.Held && key.StartsWith(victim.Weapon.Main, StringComparison.Ordinal) && ShotPending.Blocking(key) && world.Rng.Next() < 0.3) ShotPending.DropWeapon(world, victim, "disarmed", dir);
+            if (victim.Weapon != null && victim.Weapon.Held && key.StartsWith(victim.Weapon.Main, StringComparison.Ordinal) && Arms.Blocking(key) && world.Rng.Next() < 0.3) Arms.DropWeapon(world, victim, "disarmed", dir);
             if (victim.Gunshot >= 1 && victim.State != "out") ShotPending.KnockOut(world, victim, @event, region == "head" ? "an arrow through the head" : "shot down by arrows", "killed");
             Felt(false);
         }
@@ -1176,7 +1176,7 @@ namespace Hacs.Sim.Physics
                 {
                     weapon.Held = false;
                     fighter.Weapon = null;
-                    ShotPending.Rearm(world, fighter, weapon);
+                    Arms.Rearm(world, fighter, weapon);
                 }
                 return;
             }
@@ -1261,7 +1261,7 @@ namespace Hacs.Sim.Physics
                 world.Events.Add(@event);
                 Knocks.Stagger(world, fighter, t.Config.World.Stagger.StartAt + recoil.Rocked * (rocking / recoil.RockedOver), @event, true);
                 // What his weight could not soak up wrenches at his hands: shot after shot, he loses the gun.
-                ShotPending.StrainGrip(world, fighter, kick * (rocking / recoil.RockedOver - 1));
+                Arms.StrainGrip(world, fighter, kick * (rocking / recoil.RockedOver - 1));
             }
         }
 
@@ -1380,7 +1380,7 @@ namespace Hacs.Sim.Physics
             string kind = outfit.Kind;
             OutfitSpec worn = outfit.Spec;
             // What it does to him wounding or not: his flinch from its energy, his guard knocked out of line if it took him on a guarding arm.
-            void Felt() => Suppression.FeelHit(world, victim, shot != null ? shot.Energy : gun.Energy * share, shot?.Impulse ?? gun.Impulse * JsMath.Sqrt(Js.Min(1, share)), false, ShotPending.Blocking(key) ? key.Substring(0, 1) : null, @event);
+            void Felt() => Suppression.FeelHit(world, victim, shot != null ? shot.Energy : gun.Energy * share, shot?.Impulse ?? gun.Impulse * JsMath.Sqrt(Js.Min(1, share)), false, Arms.Blocking(key) ? key.Substring(0, 1) : null, @event);
             // Armour stops its share of a pistol round; of a heavier ball, only as much as it is proof against. The throat only under a gorget.
             OutfitProtectionBullet bullet = victim.Body.Gear.Protection.Bullet;
             GapsView gaps = hit.Throat ? ShotPending.GapsOf(t, victim.Body.Gear) : null;
@@ -1435,7 +1435,7 @@ namespace Hacs.Sim.Physics
                 @event.Effects.Add("the bone shattered");
             }
             // A round through the gun arm takes the gun with it.
-            if (victim.Weapon != null && victim.Weapon.Held && key.StartsWith(victim.Weapon.Main, StringComparison.Ordinal) && ShotPending.Blocking(key)) ShotPending.DropWeapon(world, victim, "disarmed", dir);
+            if (victim.Weapon != null && victim.Weapon.Held && key.StartsWith(victim.Weapon.Main, StringComparison.Ordinal) && Arms.Blocking(key)) Arms.DropWeapon(world, victim, "disarmed", dir);
             if (victim.Gunshot >= 1 && victim.State != "out")
             {
                 // (A grenade's fragment says so: `killedBy`, physics/throwable.js.)

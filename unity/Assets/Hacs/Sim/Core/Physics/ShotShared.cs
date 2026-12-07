@@ -13,13 +13,21 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
 {
-    /// <summary>What a kit stops at a place (physics.js:969 protectionAt's guard; gaps.js:139 gapUnder's `{ blunt, cut, pierce }`). Provisional (C7.1, C7.4b).</summary>
+    /// <summary>
+    /// What a kit stops at a place, as the shot modules read it: protectionAt's guard (physics.js:969, C7.1's Arms.ProtectionAt, a GuardOver:
+    /// <see cref="Of"/>), an outfit's figures (hungOff's `under`) or gapUnder's `{ blunt, cut, pierce }` (gaps.js:139), with what it is made of
+    /// there (`stuff`, protectionAt's: gaps.js rigidAt reads it).
+    /// </summary>
     public sealed class PartGuard
     {
         public double? Blunt;
         public double? Cut;
         public double? Pierce;
         public bool? Deflects;
+        public string Stuff;
+
+        /// <summary>The fields the shot modules read of protectionAt's guard (each null where the guard holds none or undefined).</summary>
+        public static PartGuard Of(GuardOver guard) => new PartGuard { Blunt = guard.Blunt, Cut = guard.Cut, Pierce = guard.Pierce, Deflects = guard.Deflects, Stuff = guard.Stuff };
     }
 
     // (fieldworks.js:218 worksOf's compiled works are C7.5d's GridWorks, its screens the census Wall, since A8a: cover.js reads them there.)
@@ -33,16 +41,8 @@ namespace Hacs.Sim.Physics
         public static double[] Point(double[] array, int index) => Fighters.Point(array, index);
         public static double[] ToWorld(Fighter fighter, double[] local) => Fighters.ToWorld(fighter, local);
         public static double[] ToLocal(Fighter fighter, double[] world) => Fighters.ToLocal(fighter, world);
-        public static Fighter OpponentFor(World world, Fighter fighter) => throw Not("physics.js:2828 opponentFor (C7.1)");
-        public static double[] AimPoint(Fighter target, string zone) => throw Not("physics.js:2856 aimPoint (C7.1)");
-        public static Weapon BladeFor(Fighter fighter, MoveSpec spec) => throw Not("physics.js:452 bladeFor (C7.1)");
-        public static void DropWeapon(World world, Fighter fighter, string reason, double[] push) => throw Not("physics.js:519 dropWeapon (C7.1)");
-        public static void Rearm(World world, Fighter fighter, Weapon weapon) => throw Not("physics.js:698 rearm (C7.1)");
-        /// <summary>physics.js:111 `BLOCKING.has(key)`: the arm parts a man guards with.</summary>
-        public static bool Blocking(string key) => throw Not("physics.js:111 BLOCKING (C7.1)");
-        public static PartGuard ProtectionAt(GearTraits gear, string capsuleKey, double? along = null) => throw Not("physics.js:969 protectionAt (C7.1)");
-        public static double AlongPart(Fighter fighter, string key, double[] at) => throw Not("physics.js:1124 alongPart (C7.1)");
-        public static void StrainGrip(World world, Fighter fighter, double impulse) => throw Not("physics.js:1213 strainGrip (C7.1)");
+        // (opponentFor, aimPoint, bladeFor, dropWeapon, rearm, BLOCKING, protectionAt (its guard as a PartGuard: PartGuard.Of), alongPart and
+        // strainGrip are Arms' since A8b-2, called where they are.)
         public static bool InFight(Fighter fighter) => IntentFns.InFight(fighter);
         public static bool Hostile(Fighter first, Fighter second) => IntentFns.Hostile(first, second);
         public static void Wound(Tables t, Fighter defender, string kind, double joules, string key, Fighter attacker) => Wounding.Wound(t, defender, kind, joules, key, attacker);
@@ -52,14 +52,21 @@ namespace Hacs.Sim.Physics
         public static void KnockOut(World world, Fighter defender, SimEvent @event, string reason, string kind) => Wounding.KnockOut(world, defender, @event, reason, kind);
 
         // ---- body.js ----
-        /// <summary>body.js:1091 `normaliseInputs({ ...PRESETS.contender, sex: 'male', heightCm: 178, frame: 'medium', exercise: 0.4, outfit: null, accessories: [] })` (ranged.js:235).</summary>
-        public static BodyInputs ReferenceInputs(Tables t) => throw Not("body.js:1091 normaliseInputs (C6b.3)");
-        public static BodyModel BuildBody(BodyInputs inputs) => throw Not("body.js:1117 buildBody (C6b.3)");
+        /// <summary>
+        /// body.js:1091 `normaliseInputs({ ...PRESETS.contender, sex: 'male', heightCm: 178, frame: 'medium', exercise: 0.4, outfit: null, accessories: [] })`
+        /// (ranged.js:235): C6b.3's Bodies.NormaliseInputs over the spread (contender's keys in their places, the new ones after, in that order).
+        /// </summary>
+        public static BodyInputs ReferenceInputs(Tables t) =>
+            Bodies.NormaliseInputs(t, BodyInputs.JsWith(t.Body.Presets["contender"], ("sex", "male"), ("heightCm", 178.0), ("frame", "medium"), ("exercise", 0.4),
+                ("outfit", null), ("accessories", new string[0])));
+        // (body.js:1117 buildBody is C6b.3's Bodies.BuildBody, called by Ranged.BulletReference with the world's memo.)
         /// <summary>A body's inputs as outfits.js outfitOf reads them (IOutfitInputs, implemented on BodyInputs by C6b.3: Body/BodyInputs.Seams.cs).</summary>
         public static IOutfitInputs OutfitInputs(BodyInputs inputs) => inputs;
 
         // ---- physics/gaps.js (C7.4b) ----
-        public static bool RigidAt(PartGuard covered, GearTraits gear) => throw Not("physics/gaps.js:25 rigidAt (C7.4b)");
+        /// <summary>gaps.js:25 rigidAt: C7.4b's Gaps.RigidAt, this module's PartGuard to its guard (WoundGuard), as GapUnder does.</summary>
+        public static bool RigidAt(Tables t, PartGuard covered, GearTraits gear) =>
+            Gaps.RigidAt(t, covered == null ? null : new WoundGuard { Blunt = covered.Blunt, Cut = covered.Cut, Pierce = covered.Pierce, Deflects = covered.Deflects, Stuff = covered.Stuff }, gear);
         public static GapsView GapsOf(Tables t, GearTraits gear) => Gaps.GapsOf(t, gear);
         public static string GapZoneAt(Tables t, Fighter fighter, string key, double[] point, double[] normal) => Gaps.GapZoneAt(t, fighter, key, point, normal);
         public static double GapChance(Tables t, GearTraits gear, string zone, string mode) => Gaps.GapChance(t, gear, zone, mode);
@@ -88,7 +95,7 @@ namespace Hacs.Sim.Physics
         public static void SoundHit(World world, Fighter struck, Fighter by, string part, double[] at, params object[] options) => throw Not("audio/log.js:192 soundHit (audio)");
         public static void SoundWound(World world, Fighter fighter, string kind, double severity, double[] at) => throw Not("audio/log.js:204 soundWound (audio)");
         public static void SoundVoice(World world, Fighter fighter, string kind, double strength, params object[] more) => throw Not("audio/log.js:214 soundVoice (audio)");
-        public static string SurfaceAt(World world, double x, double y, double z) => throw Not("audio/surface.js:130 surfaceAt (audio)");
+        // (audio/surface.js:130 surfaceAt is SURF's Surface.SurfaceAt since A8b-2: Afflictions' cold ground and Ranged's arrow in the ground call it.)
     }
 
     /// <summary>
