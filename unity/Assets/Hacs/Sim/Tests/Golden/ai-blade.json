@@ -1,0 +1,7692 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/golden/ai-blade.mjs",
+ "tables": {
+  "fights": [
+   "duel-sengoku",
+   "duel-colosseum",
+   "duel-field",
+   "2v2",
+   "staff",
+   "sarhu60"
+  ],
+  "upto": 600,
+  "flagship": [
+   "duel-sengoku",
+   "duel-colosseum"
+  ],
+  "corpusSteps": {
+   "duel-sengoku": [
+    1,
+    30,
+    39,
+    43,
+    48,
+    60,
+    74,
+    80,
+    90,
+    92,
+    120,
+    127,
+    137,
+    150,
+    158,
+    180,
+    210,
+    227,
+    235,
+    236,
+    240,
+    249,
+    256,
+    270,
+    298,
+    300,
+    330,
+    360,
+    363,
+    368,
+    388,
+    390,
+    420,
+    442,
+    448,
+    449,
+    450,
+    477,
+    480,
+    504,
+    510,
+    540,
+    570,
+    600
+   ],
+   "duel-colosseum": [
+    1,
+    25,
+    30,
+    31,
+    45,
+    49,
+    60,
+    74,
+    76,
+    77,
+    90,
+    109,
+    120,
+    139,
+    150,
+    171,
+    178,
+    180,
+    182,
+    192,
+    210,
+    222,
+    238,
+    240,
+    257,
+    270,
+    281,
+    286,
+    290,
+    300,
+    307,
+    309,
+    330,
+    332,
+    335,
+    339,
+    360,
+    371,
+    378,
+    390,
+    399,
+    402,
+    419,
+    420,
+    426,
+    433,
+    448,
+    450,
+    463,
+    477,
+    480,
+    487,
+    505,
+    510,
+    511,
+    533,
+    540,
+    561,
+    570,
+    589,
+    600
+   ]
+  },
+  "ends": {
+   "duel-sengoku": {
+    "hash": "af73febf",
+    "snapshot": "4fc6f9beeb79cbc8bc25c8eeabfb4077bf8c347530aef74160fd4b528ebdeb53",
+    "steps": 600
+   },
+   "duel-colosseum": {
+    "hash": "1cd5a5ba",
+    "snapshot": "bd4a5f85ba20bcbdf7f0429a4e0a071bd376896c26213cdc38a4eb1cd51748dc",
+    "steps": 600
+   },
+   "duel-field": {
+    "hash": "38c40d82",
+    "snapshot": "8ba1c045c5829338967d569e1e2a44fb999c58c08944911255804bd1382c0bd8",
+    "steps": 600
+   },
+   "2v2": {
+    "hash": "e045ef1e",
+    "snapshot": "f61733e9fc256a54e1380cee278eec9dfbe932e6ee7bee47ea9177ec4430e29a",
+    "steps": 600
+   },
+   "staff": {
+    "hash": "f5ec62cb",
+    "snapshot": "017e90b0fcbf853f2c658373926f62fb7a6e7799d76dbe1c90108529b779e820",
+    "steps": 300
+   },
+   "sarhu60": {
+    "hash": "1ce41e1b",
+    "snapshot": "736fe0226cb977f668aa6694da6da03b3770aa663982da37ae5c3998a8532a72",
+    "steps": 600
+   }
+  },
+  "counts": {
+   "duel-sengoku": {
+    "keepGuard": 1200,
+    "chooseFocus": 1103,
+    "foeOf": 252,
+    "goesToGrips": 1006,
+    "holdWithBrush": 1006,
+    "keepHalfSword": 1006,
+    "stopThrust": 228,
+    "strikeFouled": 281,
+    "senseArmour": 62,
+    "closerAtHand": 1004,
+    "zoneWeights": 50,
+    "harmThrough": 218,
+    "aimZone": 13,
+    "aimsForGap": 13,
+    "waitsOut": 494,
+    "guardWorth": 104,
+    "heaviness": 39,
+    "grappleUnder": 12,
+    "chooseDefence": 12,
+    "diveUnder": 12,
+    "guardWill": 12,
+    "byReading": 4
+   },
+   "duel-colosseum": {
+    "keepGuard": 1200,
+    "chooseFocus": 1200,
+    "foeOf": 70,
+    "goesToGrips": 1200,
+    "holdWithBrush": 1200,
+    "keepHalfSword": 1200,
+    "stopThrust": 215,
+    "strikeFouled": 256,
+    "senseArmour": 93,
+    "closerAtHand": 1198,
+    "aimZone": 73,
+    "zoneWeights": 184,
+    "harmThrough": 926,
+    "aimsForGap": 73,
+    "waitsOut": 444,
+    "guardWorth": 383,
+    "heaviness": 27,
+    "grappleUnder": 9,
+    "chooseDefence": 9,
+    "diveUnder": 9,
+    "guardWill": 9,
+    "byReading": 4,
+    "clashStrength": 2
+   },
+   "duel-field": {
+    "keepGuard": 1200,
+    "chooseFocus": 1200,
+    "foeOf": 70,
+    "goesToGrips": 1200,
+    "holdWithBrush": 1200,
+    "keepHalfSword": 1200,
+    "stopThrust": 241,
+    "strikeFouled": 432,
+    "senseArmour": 94,
+    "closerAtHand": 1198,
+    "zoneWeights": 100,
+    "harmThrough": 467,
+    "aimZone": 36,
+    "aimsForGap": 36,
+    "waitsOut": 576,
+    "guardWorth": 185,
+    "heaviness": 38,
+    "grappleUnder": 12,
+    "chooseDefence": 12,
+    "diveUnder": 12,
+    "guardWill": 12,
+    "clashStrength": 4,
+    "byReading": 2
+   },
+   "2v2": {
+    "keepGuard": 2400,
+    "chooseFocus": 2102,
+    "foeOf": 362,
+    "goesToGrips": 2102,
+    "holdWithBrush": 2102,
+    "keepHalfSword": 2102,
+    "stopThrust": 802,
+    "strikeFouled": 1654,
+    "senseArmour": 524,
+    "closerAtHand": 2097,
+    "zoneWeights": 277,
+    "harmThrough": 697,
+    "aimZone": 73,
+    "aimsForGap": 73,
+    "waitsOut": 722,
+    "guardWorth": 62,
+    "heaviness": 63,
+    "grappleUnder": 20,
+    "chooseDefence": 20,
+    "diveUnder": 20,
+    "guardWill": 20,
+    "byReading": 2
+   },
+   "staff": {
+    "keepGuard": 300,
+    "chooseFocus": 300,
+    "closerAtHand": 300,
+    "goesToGrips": 300,
+    "holdWithBrush": 300,
+    "keepHalfSword": 300,
+    "foeOf": 16,
+    "waitsOut": 48,
+    "guardWorth": 1,
+    "harmThrough": 33,
+    "heaviness": 1,
+    "stopThrust": 42,
+    "strikeFouled": 21,
+    "senseArmour": 5,
+    "zoneWeights": 14,
+    "aimZone": 4,
+    "aimsForGap": 4
+   },
+   "sarhu60": {
+    "keepGuard": 8255,
+    "chooseFocus": 8255,
+    "foeOf": 171437,
+    "goesToGrips": 8255,
+    "holdWithBrush": 7055,
+    "keepHalfSword": 2080,
+    "closerAtHand": 8195,
+    "stopThrust": 618,
+    "strikeFouled": 1756,
+    "senseArmour": 618,
+    "waitsOut": 161,
+    "heaviness": 22,
+    "grappleUnder": 7,
+    "chooseDefence": 7,
+    "diveUnder": 7,
+    "guardWill": 7,
+    "guardWorth": 28,
+    "harmThrough": 50,
+    "byReading": 1,
+    "zoneWeights": 9,
+    "aimZone": 2,
+    "aimsForGap": 2
+   }
+  },
+  "reached": {
+   "duel-sengoku": {
+    "keepGuard": [
+     "0|up#undefined|0|",
+     "1|up#undefined|0|",
+     "0|out#undefined|0|"
+    ],
+    "foeOf": [
+     "mate|0|0#false|0|",
+     "foe|0|0#true|0|"
+    ],
+    "chooseFocus": [
+     "none|free|-#man|1|",
+     "events|free|-#man|1|",
+     "events|on|-#man|0|",
+     "none|on|-#man|0|",
+     "events|on|-#null|0|",
+     "none|free|-#null|0|"
+    ],
+    "goesToGrips": [
+     "1|up#false|0|"
+    ],
+    "holdWithBrush": [
+     "-#false|0|"
+    ],
+    "keepHalfSword": [
+     "1|-|0#null|0|",
+     "0|-|0#null|0|",
+     "0|fresh|0#null|0|"
+    ],
+    "stopThrust": [
+     "0|0|1|0#false|0|"
+    ],
+    "strikeFouled": [
+     "strike|weapon|Hand#false|0|"
+    ],
+    "senseArmour": [
+     "0#fn|0|",
+     "1#fn|0|",
+     "6#fn|0|",
+     "4#fn|0|"
+    ],
+    "closerAtHand": [
+     "look#false|0|",
+     "wait#false|0|"
+    ],
+    "harmThrough": [
+     "1|body|thrust|0|0|0|blade#n|0|",
+     "1|head|thrust|0|0|0|blade#n|0|",
+     "1|legs|thrust|0|0|0|blade#n|0|",
+     "1|body|thrust|1|0|0|blade#n|0|",
+     "0|body|thrust|0|0|0|blade#n|0|",
+     "0|head|thrust|0|0|0|blade#n|0|",
+     "0|legs|thrust|0|0|0|blade#n|0|",
+     "0|head|swing|0|0|0|blade#n|0|",
+     "0|body|swing|0|0|0|blade#n|0|",
+     "1|body|swing|0|0|0|blade#n|0|",
+     "1|head|swing|0|0|0|blade#n|0|"
+    ],
+    "zoneWeights": [
+     "3|1|1#zones,weights,through|0|",
+     "1|1|1#zones,weights,through|0|",
+     "2|1|1#zones,weights,through|0|"
+    ],
+    "aimZone": [
+     "drilled|3#body|0|drew",
+     "drilled|3#head|0|drew",
+     "drilled|1#head|0|drew",
+     "drilled|2#body|0|drew",
+     "drilled|1#body|0|drew",
+     "drilled|3#legs|0|drew"
+    ],
+    "aimsForGap": [
+     "thrust|body#true|0|drew",
+     "thrust|head#false|0|drew",
+     "swing|head#false|0|",
+     "swing|body#false|0|",
+     "thrust|legs#false|0|",
+     "thrust|body#false|0|drew"
+    ],
+    "guardWorth": [
+     "1|body|thrust#n|0|",
+     "0|head|thrust#n|0|",
+     "0|head|swing#n|0|",
+     "1|body|swing#n|0|",
+     "0|body|swing#n|0|",
+     "1|legs|thrust#n|0|"
+    ],
+    "waitsOut": [
+     "out|0|new#false|0|drew",
+     "out|0|known#false|0|",
+     "out|1|known#false|0|",
+     "back|1|known#false|0|",
+     "out|1|new#false|0|",
+     "back|1|new#false|0|",
+     "out|0|new#true|0|drew",
+     "out|0|known#true|0|"
+    ],
+    "heaviness": [
+     "1|blade|0|1#n|0|"
+    ],
+    "grappleUnder": [
+     "1|0#false|0|"
+    ],
+    "chooseDefence": [
+     "blade|body|rHand|0|1#name,side|0|drew",
+     "blade|head|rHand|0|1#name,side|0|drew",
+     "blade|legs|rHand|0|1#name,side|0|"
+    ],
+    "diveUnder": [
+     "0|1#false|0|"
+    ],
+    "guardWill": [
+     "0.7#n|0|",
+     "0.75#n|0|"
+    ],
+    "byReading": [
+     "0.75#n|0|",
+     "0.7#n|0|"
+    ]
+   },
+   "duel-colosseum": {
+    "keepGuard": [
+     "0|up#undefined|0|",
+     "1|up#undefined|0|",
+     "1|up#undefined|0|drew"
+    ],
+    "foeOf": [
+     "mate|0|0#false|0|",
+     "foe|0|0#true|0|"
+    ],
+    "chooseFocus": [
+     "none|free|-#man|1|",
+     "events|free|-#man|1|",
+     "events|on|-#man|0|",
+     "none|on|-#man|0|"
+    ],
+    "goesToGrips": [
+     "1|up#false|0|"
+    ],
+    "holdWithBrush": [
+     "-#false|0|"
+    ],
+    "keepHalfSword": [
+     "0|-|0#null|0|",
+     "0|fresh|0#null|0|"
+    ],
+    "stopThrust": [
+     "0|0|1|0#false|0|",
+     "0|0|1|0#true|0|drew",
+     "1|0|1|1#false|0|",
+     "0|0|1|1#false|0|",
+     "0|0|1|1#false|0|drew",
+     "0|0|1|1#true|0|drew"
+    ],
+    "strikeFouled": [
+     "strike|weapon|Hand#false|0|",
+     "strike|arm|Hand#false|0|"
+    ],
+    "senseArmour": [
+     "0#fn|0|",
+     "1#fn|0|",
+     "2#fn|0|",
+     "3#fn|0|"
+    ],
+    "closerAtHand": [
+     "look#false|0|",
+     "wait#false|0|"
+    ],
+    "harmThrough": [
+     "0|head|thrust|0|0|0|blade#n|0|",
+     "0|body|thrust|0|0|0|blade#1|0|",
+     "1|body|thrust|0|0|0|blade#1|0|",
+     "1|head|thrust|0|0|0|blade#1|0|",
+     "1|legs|thrust|0|0|0|blade#1|0|",
+     "0|legs|thrust|0|0|0|blade#n|0|",
+     "0|head|thrust|1|0|0|blade#n|0|",
+     "1|body|swing|0|0|0|blade#1|0|",
+     "1|head|swing|0|0|0|blade#1|0|",
+     "1|body|undefined|0|0|0|straight#1|0|",
+     "1|head|undefined|0|0|0|straight#1|0|"
+    ],
+    "zoneWeights": [
+     "2|1|1#zones,weights,through|0|",
+     "3|1|1#zones,weights,through|0|"
+    ],
+    "aimZone": [
+     "drilled|2#head|0|drew",
+     "drilled|3#body|0|drew",
+     "drilled|3#head|0|drew",
+     "drilled|3#legs|0|drew",
+     "drilled|2#body|0|drew"
+    ],
+    "aimsForGap": [
+     "thrust|head#false|0|drew",
+     "thrust|body#false|0|",
+     "thrust|head#true|0|drew",
+     "thrust|legs#false|0|",
+     "thrust|head#false|0|",
+     "swing|body#false|0|"
+    ],
+    "guardWorth": [
+     "0|head|thrust#n|0|",
+     "1|body|thrust#1|0|",
+     "0|body|thrust#1|0|",
+     "0|legs|thrust#n|0|",
+     "1|head|thrust#1|0|"
+    ],
+    "waitsOut": [
+     "out|0|new#false|0|drew",
+     "out|0|known#false|0|",
+     "out|1|known#false|0|",
+     "back|1|known#false|0|",
+     "out|0|new#true|0|drew",
+     "out|0|known#true|0|",
+     "back|0|known#false|0|",
+     "out|1|new#false|0|",
+     "back|1|new#false|0|"
+    ],
+    "heaviness": [
+     "1|blade|0|1#n|0|",
+     "1|blade|1|1#n|0|"
+    ],
+    "grappleUnder": [
+     "1|0#false|0|"
+    ],
+    "chooseDefence": [
+     "blade|head|rHand|0|1#name,side|0|drew",
+     "blade|body|rHand|0|1#name,side|0|drew",
+     "blade|body|rHand|1|1#name,side|0|drew"
+    ],
+    "diveUnder": [
+     "0|1#false|0|",
+     "1|1#false|0|"
+    ],
+    "guardWill": [
+     "0.7#n|0|"
+    ],
+    "byReading": [
+     "0.7#n|0|"
+    ],
+    "clashStrength": [
+     "1|mine#n|0|",
+     "1|his#n|0|"
+    ]
+   },
+   "duel-field": {
+    "keepGuard": [
+     "0|up#undefined|0|",
+     "1|up#undefined|0|",
+     "1|up#undefined|0|drew"
+    ],
+    "foeOf": [
+     "mate|0|0#false|0|",
+     "foe|0|0#true|0|"
+    ],
+    "chooseFocus": [
+     "none|free|-#man|1|",
+     "events|free|-#man|1|",
+     "events|on|-#man|0|",
+     "none|on|-#man|0|"
+    ],
+    "goesToGrips": [
+     "1|up#false|0|"
+    ],
+    "holdWithBrush": [
+     "-#false|0|"
+    ],
+    "keepHalfSword": [
+     "1|-|0#null|0|",
+     "0|-|0#null|0|",
+     "0|fresh|0#null|0|",
+     "1|fresh|0#null|0|",
+     "1|weighed|0#null|0|"
+    ],
+    "stopThrust": [
+     "0|0|1|0#false|0|"
+    ],
+    "strikeFouled": [
+     "strike|weapon|Hand#false|0|"
+    ],
+    "senseArmour": [
+     "0#fn|0|",
+     "1#fn|0|",
+     "6#fn|0|",
+     "4#fn|0|"
+    ],
+    "closerAtHand": [
+     "look#false|0|",
+     "wait#false|0|"
+    ],
+    "harmThrough": [
+     "1|body|thrust|0|0|0|blade#n|0|",
+     "1|head|thrust|0|0|0|blade#n|0|",
+     "1|legs|thrust|0|0|0|blade#n|0|",
+     "0|body|thrust|0|0|0|blade#n|0|",
+     "0|head|thrust|0|0|0|blade#n|0|",
+     "0|legs|thrust|0|0|0|blade#n|0|",
+     "0|head|swing|0|0|0|blade#n|0|",
+     "0|body|swing|0|0|0|blade#n|0|",
+     "1|body|swing|0|0|0|blade#n|0|",
+     "1|head|swing|0|0|0|blade#n|0|",
+     "1|body|thrust|1|0|0|blade#n|0|",
+     "1|head|thrust|1|0|0|blade#n|0|",
+     "0|body|thrust|1|0|0|blade#n|0|"
+    ],
+    "zoneWeights": [
+     "3|1|1#zones,weights,through|0|",
+     "1|1|1#zones,weights,through|0|",
+     "2|1|1#zones,weights,through|0|"
+    ],
+    "aimZone": [
+     "drilled|3#body|0|drew",
+     "drilled|2#body|0|drew",
+     "drilled|2#head|0|drew",
+     "drilled|3#legs|0|drew",
+     "drilled|3#head|0|drew",
+     "drilled|1#head|0|drew"
+    ],
+    "aimsForGap": [
+     "thrust|body#false|0|drew",
+     "swing|body#false|0|",
+     "swing|head#false|0|",
+     "thrust|body#true|0|drew",
+     "thrust|legs#false|0|",
+     "thrust|head#false|0|drew",
+     "thrust|head#true|0|drew"
+    ],
+    "guardWorth": [
+     "1|body|thrust#n|0|",
+     "0|body|thrust#n|0|",
+     "0|body|swing#n|0|",
+     "0|head|swing#n|0|",
+     "1|body|swing#n|0|",
+     "1|head|swing#n|0|",
+     "1|legs|thrust#n|0|"
+    ],
+    "waitsOut": [
+     "out|0|new#false|0|drew",
+     "out|0|known#false|0|",
+     "out|1|known#false|0|",
+     "back|1|known#false|0|",
+     "back|0|known#false|0|",
+     "out|0|new#true|0|drew",
+     "out|0|known#true|0|"
+    ],
+    "heaviness": [
+     "1|blade|0|1#n|0|"
+    ],
+    "grappleUnder": [
+     "1|0#false|0|"
+    ],
+    "chooseDefence": [
+     "blade|body|rHand|0|1#name,side|0|drew",
+     "blade|legs|rHand|0|1#name,side|0|",
+     "blade|head|rHand|0|1#name,side|0|drew"
+    ],
+    "diveUnder": [
+     "0|1#false|0|"
+    ],
+    "guardWill": [
+     "0.7#n|0|",
+     "0.75#n|0|"
+    ],
+    "clashStrength": [
+     "1|mine#n|0|",
+     "1|his#n|0|"
+    ],
+    "byReading": [
+     "0.7#n|0|",
+     "0.75#n|0|"
+    ]
+   },
+   "2v2": {
+    "keepGuard": [
+     "0|up#undefined|0|",
+     "1|up#undefined|0|",
+     "1|out#undefined|0|",
+     "0|out#undefined|0|",
+     "1|up#undefined|0|drew"
+    ],
+    "foeOf": [
+     "mate|0|0#false|0|",
+     "foe|0|0#true|0|"
+    ],
+    "chooseFocus": [
+     "none|free|-#man|1|",
+     "events|free|-#man|1|",
+     "events|on|-#man|0|",
+     "none|on|-#man|0|",
+     "events|on|-#man|1|"
+    ],
+    "goesToGrips": [
+     "1|up#false|0|"
+    ],
+    "holdWithBrush": [
+     "-#false|0|"
+    ],
+    "keepHalfSword": [
+     "1|-|0#null|0|",
+     "0|-|0#null|0|"
+    ],
+    "stopThrust": [
+     "0|0|1|0#false|0|",
+     "1|0|1|0#false|0|",
+     "0|0|1|0#false|0|drew",
+     "0|0|1|1#false|0|drew",
+     "0|0|1|1#true|0|drew",
+     "0|0|1|1#false|0|",
+     "1|0|1|1#false|0|"
+    ],
+    "strikeFouled": [
+     "strike|weapon|Hand#false|0|"
+    ],
+    "senseArmour": [
+     "0#fn|0|",
+     "1#fn|0|",
+     "2#fn|0|",
+     "6#fn|0|",
+     "4#fn|0|",
+     "3#fn|0|"
+    ],
+    "closerAtHand": [
+     "look#false|0|",
+     "wait#false|0|"
+    ],
+    "harmThrough": [
+     "2|body|thrust|0|0|0|blade#n|0|",
+     "2|head|thrust|0|0|0|blade#n|0|",
+     "2|legs|thrust|0|0|0|blade#n|0|",
+     "2|body|thrust|1|0|0|blade#n|0|",
+     "3|body|thrust|0|0|0|blade#n|0|",
+     "3|head|thrust|0|0|0|blade#n|0|",
+     "3|legs|thrust|0|0|0|blade#n|0|",
+     "0|body|thrust|0|0|0|blade#n|0|",
+     "0|head|thrust|0|0|0|blade#n|0|",
+     "0|legs|thrust|0|0|0|blade#n|0|",
+     "0|head|thrust|1|0|0|blade#n|0|",
+     "0|head|swing|0|0|0|blade#n|0|",
+     "0|body|swing|0|0|0|blade#n|0|",
+     "2|body|swing|0|0|0|blade#n|0|",
+     "2|head|swing|0|0|0|blade#n|0|",
+     "1|head|thrust|0|0|0|blade#n|0|",
+     "3|legs|swing|0|0|0|blade#1|0|",
+     "3|body|swing|0|0|0|blade#1|0|",
+     "1|body|thrust|0|0|0|blade#n|0|",
+     "2|legs|swing|0|0|0|blade#n|0|"
+    ],
+    "zoneWeights": [
+     "3|1|1#zones,weights,through|0|",
+     "1|1|1#zones,weights,through|0|",
+     "2|1|1#zones,weights,through|0|",
+     "3|0|1#zones,weights,through|0|"
+    ],
+    "aimZone": [
+     "drilled|3#body|0|drew",
+     "drilled|3#head|0|drew",
+     "drilled|1#body|0|drew",
+     "drilled|2#body|0|drew",
+     "drilled|1#head|0|drew",
+     "drilled|2#head|0|drew",
+     "drilled|3#legs|0|drew"
+    ],
+    "aimsForGap": [
+     "thrust|body#true|0|drew",
+     "thrust|body#false|0|",
+     "thrust|body#false|0|drew",
+     "thrust|head#false|0|",
+     "thrust|head#true|0|drew",
+     "swing|body#false|0|",
+     "swing|head#false|0|",
+     "thrust|head#false|0|drew",
+     "thrust|legs#false|0|"
+    ],
+    "guardWorth": [
+     "2|body|thrust#n|0|",
+     "3|body|thrust#n|0|",
+     "0|body|thrust#n|0|",
+     "3|head|thrust#n|0|",
+     "0|head|thrust#n|0|",
+     "2|body|swing#n|0|",
+     "0|head|swing#n|0|",
+     "1|head|thrust#n|0|",
+     "1|body|thrust#n|0|",
+     "2|legs|thrust#n|0|"
+    ],
+    "waitsOut": [
+     "out|0|new#false|0|drew",
+     "out|0|known#false|0|",
+     "out|1|known#false|0|",
+     "back|0|known#false|0|",
+     "back|1|known#false|0|",
+     "out|1|new#false|0|",
+     "back|1|new#false|0|",
+     "out|0|new#true|0|drew",
+     "out|0|known#true|0|"
+    ],
+    "heaviness": [
+     "1|blade|0|1#n|0|",
+     "1|blade|1|1#1|0|",
+     "1|blade|1|1#n|0|"
+    ],
+    "grappleUnder": [
+     "1|0#false|0|"
+    ],
+    "chooseDefence": [
+     "blade|body|rHand|0|1#name,side|0|drew",
+     "blade|head|rHand|0|1#name,side|0|drew",
+     "blade|body|rHand|1|1#name,side|0|drew",
+     "blade|legs|rHand|0|1#name,side|0|"
+    ],
+    "diveUnder": [
+     "0|1#false|0|",
+     "0|1#false|0|drew",
+     "1|1#false|0|"
+    ],
+    "guardWill": [
+     "0.7#n|0|",
+     "0.3#n|0|",
+     "0.75#n|0|"
+    ],
+    "byReading": [
+     "0.3#n|0|",
+     "0.75#n|0|"
+    ]
+   },
+   "staff": {
+    "keepGuard": [
+     "0|up#undefined|0|"
+    ],
+    "closerAtHand": [
+     "wait#false|0|",
+     "look#false|0|"
+    ],
+    "chooseFocus": [
+     "events|on|-#man|0|",
+     "none|on|-#man|0|"
+    ],
+    "goesToGrips": [
+     "1|up#false|0|"
+    ],
+    "holdWithBrush": [
+     "-#false|0|"
+    ],
+    "keepHalfSword": [
+     "1|-|0#null|0|",
+     "0|-|0#null|0|"
+    ],
+    "foeOf": [
+     "mate|0|0#false|0|"
+    ],
+    "harmThrough": [
+     "1|head|swing|0|0|0|blade#n|0|",
+     "0|body|thrust|0|0|0|blade#1|0|",
+     "0|head|thrust|0|0|0|blade#1|0|",
+     "0|legs|thrust|0|0|0|blade#1|0|",
+     "0|body|swing|0|0|0|blade#1|0|",
+     "0|head|swing|0|0|0|blade#1|0|"
+    ],
+    "guardWorth": [
+     "1|head|swing#n|0|"
+    ],
+    "waitsOut": [
+     "out|0|new#true|0|drew",
+     "out|0|known#true|0|",
+     "out|1|known#false|0|",
+     "back|1|known#false|0|"
+    ],
+    "heaviness": [
+     "1|blade|0|1#n|0|"
+    ],
+    "stopThrust": [
+     "0|0|1|0#false|0|"
+    ],
+    "strikeFouled": [
+     "strike|weapon|Hand#false|0|",
+     "strike|arm|Hand#false|0|",
+     "strike|close|Hand#false|0|"
+    ],
+    "zoneWeights": [
+     "3|1|1#zones,weights,through|0|",
+     "2|1|1#zones,weights,through|0|",
+     "1|1|1#zones,weights,through|0|"
+    ],
+    "senseArmour": [
+     "1#fn|0|",
+     "4#fn|0|",
+     "0#fn|0|"
+    ],
+    "aimZone": [
+     "drilled|3#body|0|drew",
+     "drilled|3#head|0|drew",
+     "drilled|2#body|0|drew"
+    ],
+    "aimsForGap": [
+     "thrust|body#false|0|",
+     "thrust|head#false|0|",
+     "swing|body#false|0|"
+    ]
+   },
+   "sarhu60": {
+    "keepGuard": [
+     "0|up#undefined|0|",
+     "1|up#undefined|0|",
+     "1|up#undefined|0|drew"
+    ],
+    "foeOf": [
+     "mate|0|0#false|0|",
+     "foe|0|0#true|0|"
+    ],
+    "chooseFocus": [
+     "none|free|-#man|1|",
+     "events|free|-#man|1|",
+     "events|on|-#man|0|",
+     "none|on|-#man|0|",
+     "events|on|-#man|1|",
+     "none|on|-#man|1|"
+    ],
+    "goesToGrips": [
+     "1|up#false|0|"
+    ],
+    "holdWithBrush": [
+     "-#false|0|"
+    ],
+    "keepHalfSword": [
+     "0|-|0#null|0|"
+    ],
+    "closerAtHand": [
+     "look#false|0|",
+     "wait#false|0|",
+     "look#true|0|"
+    ],
+    "stopThrust": [
+     "0|0|1|0#false|0|"
+    ],
+    "strikeFouled": [
+     "strike|weapon|Hand#false|0|",
+     "strike|weapon|Hand#true|0|"
+    ],
+    "senseArmour": [
+     "0#fn|0|",
+     "1#fn|0|",
+     "2#fn|0|"
+    ],
+    "waitsOut": [
+     "back|0|new#false|0|",
+     "out|0|new#false|0|drew",
+     "out|0|known#false|0|"
+    ],
+    "heaviness": [
+     "1|aim|0|1#0|0|"
+    ],
+    "grappleUnder": [
+     "1|0#false|0|"
+    ],
+    "chooseDefence": [
+     "aim|head|rHand|0|1#name,side|0|drew",
+     "aim|body|lHand|0|1#name,side|0|drew"
+    ],
+    "diveUnder": [
+     "0|1#false|0|"
+    ],
+    "guardWill": [
+     "0.5190479445115974#n|0|",
+     "0.5436802326639494#n|0|",
+     "0.4232127623942991#n|0|",
+     "0.3953021187024812#n|0|"
+    ],
+    "harmThrough": [
+     "31|head|undefined|0|0|0|aim#n|0|",
+     "23|body|undefined|0|0|0|aim#n|0|",
+     "5|body|undefined|0|0|0|aim#n|0|",
+     "32|body|thrust|0|0|0|blade#n|0|",
+     "32|head|thrust|0|0|0|blade#n|0|",
+     "32|legs|thrust|0|0|0|blade#n|0|",
+     "32|body|swing|0|0|0|blade#n|0|",
+     "32|head|swing|0|0|0|blade#n|0|",
+     "7|body|undefined|0|0|0|aim#n|0|",
+     "34|body|thrust|0|0|0|blade#n|0|",
+     "34|head|thrust|0|0|0|blade#n|0|",
+     "34|legs|thrust|0|0|0|blade#n|0|",
+     "34|body|swing|0|0|0|blade#n|0|",
+     "34|head|swing|0|0|0|blade#n|0|"
+    ],
+    "guardWorth": [
+     "31|head|undefined#n|0|",
+     "23|body|undefined#n|0|",
+     "5|body|undefined#n|0|",
+     "7|body|undefined#n|0|"
+    ],
+    "byReading": [
+     "0.5190479445115974#n|0|"
+    ],
+    "zoneWeights": [
+     "3|1|1#zones,weights,through|0|",
+     "2|1|1#zones,weights,through|0|"
+    ],
+    "aimZone": [
+     "drilled|3#head|0|drew",
+     "drilled|3#body|0|drew"
+    ],
+    "aimsForGap": [
+     "thrust|head#false|0|drew",
+     "thrust|body#false|0|drew"
+    ]
+   }
+  },
+  "calls": [
+   {
+    "fight": "duel-sengoku",
+    "fn": "keepGuard",
+    "n": 0,
+    "step": 1,
+    "record": "duel-sengoku/d1b335360544c7b6.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     2775531175,
+     2775531175
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "foeOf",
+    "n": 0,
+    "step": 1,
+    "record": "duel-sengoku/5f2407c9177ed5a6.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     2775531175,
+     2775531175
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "foeOf",
+    "n": 1,
+    "step": 1,
+    "record": "duel-sengoku/5f2407c9177ed5a6.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     2775531175,
+     2775531175
+    ],
+    "result": true,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "chooseFocus",
+    "n": 0,
+    "step": 1,
+    "record": "duel-sengoku/ce12e002fcd1fa21.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     2775531175,
+     2775531175
+    ],
+    "result": {
+     "f": 1
+    },
+    "after": "8ba94be4e44c08f1afebef3f3f38726809575b1aa6d372c4a84cf95ef9f80755",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "goesToGrips",
+    "n": 0,
+    "step": 1,
+    "record": "duel-sengoku/ba3351489c440274.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "0.016666666666666666 3f91111111111111"
+    ],
+    "rng": [
+     2775531175,
+     2775531175
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "holdWithBrush",
+    "n": 0,
+    "step": 1,
+    "record": "duel-sengoku/837898a52216667b.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     2775531175,
+     2775531175
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "keepHalfSword",
+    "n": 0,
+    "step": 1,
+    "record": "duel-sengoku/f54a9e8cae0eec06.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "3.2007654674086012 40099b2aece57d20"
+    ],
+    "rng": [
+     3975261318,
+     3975261318
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "stopThrust",
+    "n": 0,
+    "step": 1,
+    "record": "duel-sengoku/7e0c302251c79a9c.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "o": [
+       [
+        "style",
+        {
+         "style": "longsword"
+        }
+       ],
+       [
+        "plan",
+        {
+         "o": [
+          [
+           "label",
+           "pressure"
+          ],
+          [
+           "weight",
+           "1 3ff0000000000000"
+          ],
+          [
+           "range",
+           "-0.19115608088813102 bfc877cd6dec4b7a"
+          ],
+          [
+           "tempo",
+           "0.4279142784017443 3fdb62f291ce8609"
+          ],
+          [
+           "pressure",
+           "4.039676305189131 401028a0e7c4da8e"
+          ],
+          [
+           "defend",
+           "0.6466260206959691 3fe4b1290d7437c2"
+          ],
+          [
+           "counter",
+           "0 0000000000000000"
+          ],
+          [
+           "heavy",
+           "0.09861657647366986 3fb93eef9acc42da"
+          ],
+          [
+           "cadence",
+           {
+            "o": [
+             [
+              "work",
+              "1.6 3ff999999999999a"
+             ],
+             [
+              "move",
+              "0.5 3fe0000000000000"
+             ],
+             [
+              "burst",
+              "1.3 3ff4cccccccccccd"
+             ],
+             [
+              "mobility",
+              "0.6 3fe3333333333333"
+             ]
+            ]
+           }
+          ]
+         ]
+        }
+       ],
+       [
+        "cadence",
+        {
+         "o": [
+          [
+           "work",
+           "31.92836721189445 403feda9793dc3ef"
+          ],
+          [
+           "move",
+           "0.16649678705187698 3fc54fc447a37110"
+          ],
+          [
+           "burst",
+           "0.6444634418647702 3fe49f71cbc8db6d"
+          ],
+          [
+           "mobility",
+           "0.268688152771054 3fd1322fcb3e5b67"
+          ],
+          [
+           "opening",
+           "0.7 3fe6666666666666"
+          ],
+          [
+           "nerve",
+           "0.6077072059208734 3fe3725661df2875"
+          ]
+         ]
+        }
+       ],
+       [
+        "distance",
+        "3.2007654674086012 40099b2aece57d20"
+       ],
+       [
+        "cramped",
+        false
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     248188495,
+     248188495
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "strikeFouled",
+    "n": 0,
+    "step": 1,
+    "record": "duel-sengoku/7e0c302251c79a9c.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "oberhau"
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     248188495,
+     248188495
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "senseArmour",
+    "n": 0,
+    "step": 1,
+    "record": "duel-sengoku/7e0c302251c79a9c.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "o": []
+     }
+    ],
+    "rng": [
+     248188495,
+     248188495
+    ],
+    "result": {
+     "worth": [],
+     "choices": {
+      "o": []
+     }
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "chooseFocus",
+    "n": 1,
+    "step": 1,
+    "record": "duel-sengoku/e837c0a4f9d08671.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     2079754308,
+     2079754308
+    ],
+    "result": {
+     "f": 0
+    },
+    "after": "e3c33c3df829f3357d4efa7f639d80845c1d12d5648c741eaa17c9507362c70e",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "keepHalfSword",
+    "n": 1,
+    "step": 1,
+    "record": "duel-sengoku/5503b641b91d030e.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     "3.2007654674086012 40099b2aece57d20"
+    ],
+    "rng": [
+     3279484451,
+     3279484451
+    ],
+    "result": null,
+    "after": "8182b0f0717ec6c10e070018d1a09682879b19e5ecebe7cd14a63e1075b0d6b8",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "closerAtHand",
+    "n": 0,
+    "step": 2,
+    "record": "duel-sengoku/122003e23cb706f5.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     3847378924,
+     3847378924
+    ],
+    "result": false,
+    "after": "e4bb4b105b6f40dcf40e50eb82fdb25ba3a63488ca276b3e97473bde7a67410a",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "chooseFocus",
+    "n": 2,
+    "step": 2,
+    "record": "duel-sengoku/992e976f0a3c1ba1.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     3847378924,
+     3847378924
+    ],
+    "result": {
+     "f": 1
+    },
+    "after": "e4bb4b105b6f40dcf40e50eb82fdb25ba3a63488ca276b3e97473bde7a67410a",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "closerAtHand",
+    "n": 2,
+    "step": 3,
+    "record": "duel-sengoku/27afc388c69bcbf4.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     752141771,
+     752141771
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "harmThrough",
+    "n": 0,
+    "step": 39,
+    "record": "duel-sengoku/6a5ab5ae6151e536.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "move": "lunge"
+     },
+     "body"
+    ],
+    "rng": [
+     4024049915,
+     4024049915
+    ],
+    "result": "0.1710517884815073 3fc5e50666b9a629",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "harmThrough",
+    "n": 1,
+    "step": 39,
+    "record": "duel-sengoku/6a5ab5ae6151e536.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "move": "lunge"
+     },
+     "head"
+    ],
+    "rng": [
+     4024049915,
+     4024049915
+    ],
+    "result": "0.22191597601645266 3fcc67be21b9acc1",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "harmThrough",
+    "n": 2,
+    "step": 39,
+    "record": "duel-sengoku/6a5ab5ae6151e536.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "move": "lunge"
+     },
+     "legs"
+    ],
+    "rng": [
+     4024049915,
+     4024049915
+    ],
+    "result": "0.2953259615384615 3fd2e69edc9deaa3",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "zoneWeights",
+    "n": 0,
+    "step": 39,
+    "record": "duel-sengoku/6a5ab5ae6151e536.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "move": "lunge"
+     },
+     "1 3ff0000000000000"
+    ],
+    "rng": [
+     4024049915,
+     4024049915
+    ],
+    "result": {
+     "o": [
+      [
+       "zones",
+       [
+        "body",
+        "head",
+        "legs"
+       ]
+      ],
+      [
+       "weights",
+       [
+        "0.6393305548725695 3fe475655a105be9",
+        "0.18000000000000002 3fc70a3d70a3d70b",
+        "0.1 3fb999999999999a"
+       ]
+      ],
+      [
+       "through",
+       [
+        "0.1710517884815073 3fc5e50666b9a629",
+        "0.22191597601645266 3fcc67be21b9acc1",
+        "0.2953259615384615 3fd2e69edc9deaa3"
+       ]
+      ]
+     ]
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "senseArmour",
+    "n": 40,
+    "step": 39,
+    "record": "duel-sengoku/6a5ab5ae6151e536.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "o": [
+       [
+        "lunge",
+        "0.3 3fd3333333333333"
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     4024049915,
+     4024049915
+    ],
+    "result": {
+     "worth": [
+      [
+       "lunge",
+       "1 3ff0000000000000"
+      ]
+     ],
+     "choices": {
+      "o": [
+       [
+        "lunge",
+        "0.3 3fd3333333333333"
+       ]
+      ]
+     }
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "aimZone",
+    "n": 0,
+    "step": 39,
+    "record": "duel-sengoku/26b6a1e1f0263b28.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "move": "lunge"
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     2760378575,
+     296977092
+    ],
+    "result": "body",
+    "after": "45952e343e924971a153d0fbc5fc4761b488d45ec484864f2bff1ff30e793fe4",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "harmThrough",
+    "n": 6,
+    "step": 39,
+    "record": "duel-sengoku/f03b0772496b3307.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "move": "lunge"
+     },
+     "body",
+     {
+      "o": [
+       [
+        "laid",
+        true
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     2128542905,
+     2128542905
+    ],
+    "result": "0.32543157067922723 3fd4d3def049cdec",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "aimsForGap",
+    "n": 0,
+    "step": 39,
+    "record": "duel-sengoku/45952e343e924971.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "move": "lunge"
+     },
+     "body",
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     296977092,
+     2128542905
+    ],
+    "result": true,
+    "after": "f03b0772496b3307f8d339cd5f9571dba9a6a3b997c29e3102a3ebdff255a49a",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "guardWorth",
+    "n": 0,
+    "step": 43,
+    "record": "duel-sengoku/755b418a17c2a665.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "punch": 0
+     }
+    ],
+    "rng": [
+     1936719314,
+     1936719314
+    ],
+    "result": "0.1710517884815073 3fc5e50666b9a629",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "waitsOut",
+    "n": 0,
+    "step": 43,
+    "record": "duel-sengoku/145455abfb7cd067.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "punch": 0
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     2568554984,
+     1936719314
+    ],
+    "result": false,
+    "after": "32f570659601e7a2006136aae4ad4b62fe23099ebd627d40dd61bfe5aa762660",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "heaviness",
+    "n": 0,
+    "step": 43,
+    "record": "duel-sengoku/69aa88f43598fd64.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "punch": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     1936719314,
+     1936719314
+    ],
+    "result": "0.3625 3fd7333333333333",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "grappleUnder",
+    "n": 0,
+    "step": 43,
+    "record": "duel-sengoku/1dfe103d51fca913.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "style": "katana"
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     3768285127,
+     3768285127
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "chooseDefence",
+    "n": 0,
+    "step": 43,
+    "record": "duel-sengoku/1dfe103d51fca913.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "katana"
+     },
+     {
+      "punch": 0
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     3768285127,
+     1304883644
+    ],
+    "result": {
+     "o": [
+      [
+       "name",
+       "stepBack"
+      ],
+      [
+       "side",
+       "-1 bff0000000000000"
+      ]
+     ]
+    },
+    "after": "64ad6085917f41581077fa03e6dc89645c26635927d0ddb789d1024cb06903f6",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "diveUnder",
+    "n": 0,
+    "step": 43,
+    "record": "duel-sengoku/64ad6085917f4158.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "punch": 0
+     },
+     "-1 bff0000000000000",
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     1304883644,
+     1304883644
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "guardWill",
+    "n": 0,
+    "step": 43,
+    "record": "duel-sengoku/be577a4cc0e129dc.json.gz",
+    "args": [
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     3136449457,
+     3136449457
+    ],
+    "result": "0.7159796988624155 3fe6e94e41e6d91d",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "waitsOut",
+    "n": 1,
+    "step": 44,
+    "record": "duel-sengoku/054a351294e4bbb7.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "punch": 0
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     1872778117,
+     1872778117
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "harmThrough",
+    "n": 10,
+    "step": 48,
+    "record": "duel-sengoku/9419f79c5a2e3d48.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "tsuki"
+     },
+     "body"
+    ],
+    "rng": [
+     2376731393,
+     2376731393
+    ],
+    "result": "0.11629143999999994 3fbdc5469b9ad0a2",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "harmThrough",
+    "n": 11,
+    "step": 48,
+    "record": "duel-sengoku/9419f79c5a2e3d48.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "tsuki"
+     },
+     "head"
+    ],
+    "rng": [
+     2376731393,
+     2376731393
+    ],
+    "result": "0.22147209999999995 3fcc5932a13cfc08",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "harmThrough",
+    "n": 12,
+    "step": 48,
+    "record": "duel-sengoku/9419f79c5a2e3d48.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "tsuki"
+     },
+     "legs"
+    ],
+    "rng": [
+     2376731393,
+     2376731393
+    ],
+    "result": "0.11357619999999995 3fbd1354709a9ccb",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "aimZone",
+    "n": 1,
+    "step": 48,
+    "record": "duel-sengoku/30b1a0ed69799c6e.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "tsuki"
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     3576461536,
+     1113060053
+    ],
+    "result": "head",
+    "after": "b601891e1a85c654bcb11088728fc0d30fb3410dc51f6d31000a999330d18778",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "aimsForGap",
+    "n": 1,
+    "step": 48,
+    "record": "duel-sengoku/b601891e1a85c654.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "tsuki"
+     },
+     "head",
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     1113060053,
+     2944625866
+    ],
+    "result": false,
+    "after": "98dbe426efb6425a4961d1786964df88217d4ee3b4051ca30fe0cd47eb7607d0",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "guardWorth",
+    "n": 2,
+    "step": 53,
+    "record": "duel-sengoku/1fb7a9feed2fd59c.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "punch": 1
+     }
+    ],
+    "rng": [
+     4016473615,
+     4016473615
+    ],
+    "result": "0.22147209999999995 3fcc5932a13cfc08",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "waitsOut",
+    "n": 17,
+    "step": 56,
+    "record": "duel-sengoku/7ce8ef5cee6ab0ed.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "punch": 0
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     3320696748,
+     3320696748
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "chooseDefence",
+    "n": 1,
+    "step": 74,
+    "record": "duel-sengoku/cd97772e55e8d737.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "style": "longsword"
+     },
+     {
+      "punch": 1
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     473648083,
+     2305213896
+    ],
+    "result": {
+     "o": [
+      [
+       "name",
+       "weaponBlock"
+      ],
+      [
+       "side",
+       "-1 bff0000000000000"
+      ]
+     ]
+    },
+    "after": "083f4595f452e2683b7327d122792f79923fdbc0a24baff5b25d2e446968252d",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "guardWill",
+    "n": 1,
+    "step": 74,
+    "record": "duel-sengoku/b4b400e47ae00e15.json.gz",
+    "args": [
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     4136779709,
+     4136779709
+    ],
+    "result": "0.7577161975584092 3fe83f360a053602",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "byReading",
+    "n": 0,
+    "step": 74,
+    "record": "duel-sengoku/015418a839a60118.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     [
+      "1.6 3ff999999999999a",
+      "0.35 3fd6666666666666"
+     ]
+    ],
+    "rng": [
+     4136779709,
+     4136779709
+    ],
+    "result": "0.7964285714285715 3fe97c57c57c57c6",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "keepGuard",
+    "n": 148,
+    "step": 75,
+    "record": "duel-sengoku/1de98ada2cd2305b.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     2241272699,
+     2241272699
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "6ffd7d8c5446be7ce6d599fade61cd034b55212acaa4223b7fc18f21f2c25be0",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "harmThrough",
+    "n": 23,
+    "step": 80,
+    "record": "duel-sengoku/a355c2e5c11749a6.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "shomen"
+     },
+     "head"
+    ],
+    "rng": [
+     2745225975,
+     2745225975
+    ],
+    "result": "0.08941176470588236 3fb6e3b07d4a16e4",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "zoneWeights",
+    "n": 4,
+    "step": 80,
+    "record": "duel-sengoku/a355c2e5c11749a6.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "shomen"
+     },
+     "1 3ff0000000000000"
+    ],
+    "rng": [
+     2745225975,
+     2745225975
+    ],
+    "result": {
+     "o": [
+      [
+       "zones",
+       [
+        "head"
+       ]
+      ],
+      [
+       "weights",
+       [
+        "1 3ff0000000000000"
+       ]
+      ],
+      [
+       "through",
+       [
+        "0.08941176470588236 3fb6e3b07d4a16e4"
+       ]
+      ]
+     ]
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "harmThrough",
+    "n": 24,
+    "step": 80,
+    "record": "duel-sengoku/a355c2e5c11749a6.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "kesagiri"
+     },
+     "body"
+    ],
+    "rng": [
+     2745225975,
+     2745225975
+    ],
+    "result": "0.04705882352941175 3fa8181818181816",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "zoneWeights",
+    "n": 5,
+    "step": 80,
+    "record": "duel-sengoku/a355c2e5c11749a6.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "kesagiri"
+     },
+     "1 3ff0000000000000"
+    ],
+    "rng": [
+     2745225975,
+     2745225975
+    ],
+    "result": {
+     "o": [
+      [
+       "zones",
+       [
+        "body",
+        "head"
+       ]
+      ],
+      [
+       "weights",
+       [
+        "0.6779661016949152 3fe5b1e5f75270d0",
+        "0.2 3fc999999999999a"
+       ]
+      ],
+      [
+       "through",
+       [
+        "0.04705882352941175 3fa8181818181816",
+        "0.08941176470588236 3fb6e3b07d4a16e4"
+       ]
+      ]
+     ]
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "senseArmour",
+    "n": 51,
+    "step": 80,
+    "record": "duel-sengoku/a355c2e5c11749a6.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "o": [
+       [
+        "shomen",
+        "0.25 3fd0000000000000"
+       ],
+       [
+        "kesagiri",
+        "0.25 3fd0000000000000"
+       ],
+       [
+        "gyakuKesa",
+        "0.15 3fc3333333333333"
+       ],
+       [
+        "yokogiri",
+        "0.15 3fc3333333333333"
+       ],
+       [
+        "kiriage",
+        "0.1 3fb999999999999a"
+       ],
+       [
+        "tsuki",
+        "0.1 3fb999999999999a"
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     2745225975,
+     2745225975
+    ],
+    "result": {
+     "worth": [
+      [
+       "shomen",
+       "1 3ff0000000000000"
+      ],
+      [
+       "kesagiri",
+       "0.787691625319157 3fe934c511428610"
+      ],
+      [
+       "gyakuKesa",
+       "0.787691625319157 3fe934c511428610"
+      ],
+      [
+       "yokogiri",
+       "0.787691625319157 3fe934c511428610"
+      ],
+      [
+       "kiriage",
+       "0.653675523734898 3fe4eae8ee9462c9"
+      ],
+      [
+       "tsuki",
+       "1 3ff0000000000000"
+      ]
+     ],
+     "choices": {
+      "o": [
+       [
+        "shomen",
+        "0.25 3fd0000000000000"
+       ],
+       [
+        "kesagiri",
+        "0.19692290632978926 3fc934c511428610"
+       ],
+       [
+        "gyakuKesa",
+        "0.11815374379787355 3fbe3f52e1830746"
+       ],
+       [
+        "yokogiri",
+        "0.11815374379787355 3fbe3f52e1830746"
+       ],
+       [
+        "kiriage",
+        "0.0653675523734898 3fb0bbed8ba9e8a1"
+       ],
+       [
+        "tsuki",
+        "0.1 3fb999999999999a"
+       ]
+      ]
+     }
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "aimZone",
+    "n": 2,
+    "step": 80,
+    "record": "duel-sengoku/1c0739e66d9ae59f.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "shomen"
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     1481554635,
+     3313120448
+    ],
+    "result": "head",
+    "after": "a1262771dc99202d722a91a14dce916e86931e84f8c80137cf39d213cbbaa9e8",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "aimsForGap",
+    "n": 2,
+    "step": 80,
+    "record": "duel-sengoku/a1262771dc99202d.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "shomen"
+     },
+     "head",
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     3313120448,
+     3313120448
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "guardWorth",
+    "n": 9,
+    "step": 81,
+    "record": "duel-sengoku/a1c87a9c58fcf9a1.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "punch": 1
+     }
+    ],
+    "rng": [
+     3313120448,
+     3313120448
+    ],
+    "result": "0.08941176470588236 3fb6e3b07d4a16e4",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "harmThrough",
+    "n": 47,
+    "step": 92,
+    "record": "duel-sengoku/dfea5484cc44bbdf.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "move": "oberhau"
+     },
+     "body"
+    ],
+    "rng": [
+     3057355660,
+     3057355660
+    ],
+    "result": "0.10833525974025975 3fbbbbdc0d968c7b",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "harmThrough",
+    "n": 48,
+    "step": 92,
+    "record": "duel-sengoku/dfea5484cc44bbdf.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "move": "oberhau"
+     },
+     "head"
+    ],
+    "rng": [
+     3057355660,
+     3057355660
+    ],
+    "result": "0.2191269642857143 3fcc0c5a34a3b317",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "chooseDefence",
+    "n": 3,
+    "step": 137,
+    "record": "duel-sengoku/2ec6bea81e97b166.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "style": "longsword"
+     },
+     {
+      "punch": 1
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     1338519641,
+     3170085454
+    ],
+    "result": {
+     "o": [
+      [
+       "name",
+       "leanBack"
+      ],
+      [
+       "side",
+       "-1 bff0000000000000"
+      ]
+     ]
+    },
+    "after": "c1802c44dff1d3d43ce8a2248c9cac61b120e1d8abd4e5495c44ce53e093b987",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "chooseDefence",
+    "n": 4,
+    "step": 158,
+    "record": "duel-sengoku/a931acbf961c31c3.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "katana"
+     },
+     {
+      "punch": 0
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     131213198,
+     1962779011
+    ],
+    "result": {
+     "o": [
+      [
+       "name",
+       "stepBack"
+      ],
+      [
+       "side",
+       "-1 bff0000000000000"
+      ]
+     ]
+    },
+    "after": "345ba3b77075caceb1fafd99da1fdce79e7459802d369fe61a8920d1699619c4",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "chooseDefence",
+    "n": 5,
+    "step": 235,
+    "record": "duel-sengoku/3fa6a5c63acb1c45.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "katana"
+     },
+     {
+      "punch": 0
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     4027380712,
+     4027380712
+    ],
+    "result": {
+     "o": [
+      [
+       "name",
+       "stepBack"
+      ],
+      [
+       "side",
+       "-1 bff0000000000000"
+      ]
+     ]
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "chooseDefence",
+    "n": 6,
+    "step": 249,
+    "record": "duel-sengoku/d3b5e8dac975c36f.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "style": "longsword"
+     },
+     {
+      "punch": 1
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     3707674727,
+     1244273244
+    ],
+    "result": {
+     "o": [
+      [
+       "name",
+       "stepBack"
+      ],
+      [
+       "side",
+       "-1 bff0000000000000"
+      ]
+     ]
+    },
+    "after": "572bc6cbbedbadaac16a73da9ac16dfefd79132b3f4c982fc2783ecd7e769e69",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "chooseDefence",
+    "n": 8,
+    "step": 368,
+    "record": "duel-sengoku/2305853247f22f6c.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "katana"
+     },
+     {
+      "punch": 0
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     454249980,
+     2285815793
+    ],
+    "result": {
+     "o": [
+      [
+       "name",
+       "stepBack"
+      ],
+      [
+       "side",
+       "-1 bff0000000000000"
+      ]
+     ]
+    },
+    "after": "3e18a04f96546748708ebcce6cc8d69c1b1ca8e704f2be833f1e7a51731db26f",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "byReading",
+    "n": 2,
+    "step": 377,
+    "record": "duel-sengoku/88f54c2462074b31.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     [
+      "0.35 3fd6666666666666",
+      "0.03 3f9eb851eb851eb8"
+     ]
+    ],
+    "rng": [
+     2725827872,
+     2725827872
+    ],
+    "result": "0.16714285714285715 3fc564efe898231c",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "keepHalfSword",
+    "n": 753,
+    "step": 377,
+    "record": "duel-sengoku/e601af5b10840926.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     "1.4865830323789286 3ff7c90b4a2db235"
+    ],
+    "rng": [
+     262426389,
+     262426389
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "chooseDefence",
+    "n": 9,
+    "step": 448,
+    "record": "duel-sengoku/8572a651704ada7d.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "katana"
+     },
+     {
+      "punch": 0
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     4286476297,
+     1823074814
+    ],
+    "result": {
+     "o": [
+      [
+       "name",
+       "weaponBlock"
+      ],
+      [
+       "side",
+       "-1 bff0000000000000"
+      ]
+     ]
+    },
+    "after": "ee9ac0b6b5d9775c13f150a7a6f94b2026c5dd0c87b795a5b2b3eff04d6b09bf",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "chooseDefence",
+    "n": 10,
+    "step": 477,
+    "record": "duel-sengoku/07ba42b1678fa90a.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "style": "longsword"
+     },
+     {
+      "punch": 1
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     1183662844,
+     3015228657
+    ],
+    "result": {
+     "o": [
+      [
+       "name",
+       "stepBack"
+      ],
+      [
+       "side",
+       "-1 bff0000000000000"
+      ]
+     ]
+    },
+    "after": "cd0cdcbad3eb90fa37ae5050aa8cd61d88fc9804f693117408ae6a4f5666d837",
+    "inThink": true
+   },
+   {
+    "fight": "duel-sengoku",
+    "fn": "keepGuard",
+    "n": 1007,
+    "step": 504,
+    "record": "duel-sengoku/ce23aca01cc89bb0.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     1048204150,
+     1048204150
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "chooseFocus",
+    "n": 4,
+    "step": 3,
+    "record": "duel-colosseum/644b471f15c2d9fb.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     752141916,
+     752141916
+    ],
+    "result": {
+     "f": 1
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "harmThrough",
+    "n": 1,
+    "step": 25,
+    "record": "duel-colosseum/22cafd4908c0e515.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "spearHigh"
+     },
+     "body"
+    ],
+    "rng": [
+     3584037981,
+     3584037981
+    ],
+    "result": "1 3ff0000000000000",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "aimZone",
+    "n": 0,
+    "step": 25,
+    "record": "duel-colosseum/22cafd4908c0e515.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "spearHigh"
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     3584037981,
+     1120636498
+    ],
+    "result": "head",
+    "after": "3837b6b2309436092e0525300dd07823dae347077c254dfb1ea3ecc9d40b58f7",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "stopThrust",
+    "n": 24,
+    "step": 25,
+    "record": "duel-colosseum/626805914e02cf31.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "o": [
+       [
+        "style",
+        {
+         "style": "retiarius"
+        }
+       ],
+       [
+        "plan",
+        {
+         "o": [
+          [
+           "label",
+           "out-boxing"
+          ],
+          [
+           "weight",
+           "1 3ff0000000000000"
+          ],
+          [
+           "range",
+           "0.1452622988019558 3fc297f47b591c6e"
+          ],
+          [
+           "tempo",
+           "0.8503279046846363 3feb35e2ddafe51d"
+          ],
+          [
+           "pressure",
+           "0.30962662909631783 3fd3d0ec357c1f3f"
+          ],
+          [
+           "defend",
+           "1.133770539579515 3ff223ec93ca98be"
+          ],
+          [
+           "counter",
+           "0 0000000000000000"
+          ],
+          [
+           "heavy",
+           "0.02252677397229024 3f97114235fb426e"
+          ],
+          [
+           "cadence",
+           {
+            "o": [
+             [
+              "work",
+              "0.7 3fe6666666666666"
+             ],
+             [
+              "move",
+              "1.5 3ff8000000000000"
+             ],
+             [
+              "burst",
+              "0.8 3fe999999999999a"
+             ],
+             [
+              "mobility",
+              "1.5 3ff8000000000000"
+             ]
+            ]
+           }
+          ]
+         ]
+        }
+       ],
+       [
+        "cadence",
+        {
+         "o": [
+          [
+           "work",
+           "7.3578084793779155 401d6e655894a378"
+          ],
+          [
+           "move",
+           "0.4713847495487492 3fde2b2af0c94826"
+          ],
+          [
+           "burst",
+           "0.7463163773276376 3fe7e1d2e222ecbe"
+          ],
+          [
+           "mobility",
+           "1 3ff0000000000000"
+          ],
+          [
+           "opening",
+           "0.7 3fe6666666666666"
+          ],
+          [
+           "nerve",
+           "0.031584674653628034 3fa02bddd1625f32"
+          ]
+         ]
+        }
+       ],
+       [
+        "distance",
+        "2.677760519533787 40056c0db50f5736"
+       ],
+       [
+        "cramped",
+        false
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     1752472168,
+     1056695301
+    ],
+    "result": true,
+    "after": "0a3a122fa2e3e062d04c884dfbcbfaee69fcefa459f181171b5f9d600b83ff20",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "chooseDefence",
+    "n": 0,
+    "step": 31,
+    "record": "duel-colosseum/fb56fab31fb4f81e.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "style": "murmillo"
+     },
+     {
+      "punch": 1
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     3328273193,
+     864871710
+    ],
+    "result": {
+     "o": [
+      [
+       "name",
+       "shieldBlock"
+      ],
+      [
+       "side",
+       "-1 bff0000000000000"
+      ]
+     ]
+    },
+    "after": "9af2ce0217be013d5aac661a68653cfc41eda7291f40bfe35813994c102565fe",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "keepGuard",
+    "n": 80,
+    "step": 41,
+    "record": "duel-colosseum/ddfcf560675eaed5.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     1177001395,
+     3008567208
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "af189d41f589d1b9a3f11cdeedde0ddad58e586bf4e5f35a17eadf55d6184277",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "strikeFouled",
+    "n": 51,
+    "step": 45,
+    "record": "duel-colosseum/0b96dd6962a55e8f.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "shieldBash"
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     985177804,
+     985177804
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "harmThrough",
+    "n": 18,
+    "step": 45,
+    "record": "duel-colosseum/0b96dd6962a55e8f.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "move": "gladiusThrust"
+     },
+     "body"
+    ],
+    "rng": [
+     985177804,
+     985177804
+    ],
+    "result": "1 3ff0000000000000",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "harmThrough",
+    "n": 19,
+    "step": 45,
+    "record": "duel-colosseum/0b96dd6962a55e8f.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "move": "gladiusThrust"
+     },
+     "head"
+    ],
+    "rng": [
+     985177804,
+     985177804
+    ],
+    "result": "1 3ff0000000000000",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "harmThrough",
+    "n": 20,
+    "step": 45,
+    "record": "duel-colosseum/0b96dd6962a55e8f.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "move": "gladiusThrust"
+     },
+     "legs"
+    ],
+    "rng": [
+     985177804,
+     985177804
+    ],
+    "result": "1 3ff0000000000000",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "aimsForGap",
+    "n": 1,
+    "step": 45,
+    "record": "duel-colosseum/3c6be830a6bfa8b5.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "move": "gladiusThrust"
+     },
+     "body",
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     2184907947,
+     2184907947
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "waitsOut",
+    "n": 16,
+    "step": 47,
+    "record": "duel-colosseum/52b8f79f1f1e35b6.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "punch": 1
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     225459740,
+     225459740
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "guardWorth",
+    "n": 20,
+    "step": 49,
+    "record": "duel-colosseum/a21e920b703b0fcf.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "punch": 0
+     }
+    ],
+    "rng": [
+     1361248686,
+     1361248686
+    ],
+    "result": "1 3ff0000000000000",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "waitsOut",
+    "n": 19,
+    "step": 49,
+    "record": "duel-colosseum/c27de3603b9654ea.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "punch": 0
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     1993084356,
+     1361248686
+    ],
+    "result": true,
+    "after": "0eb0722313f3b098ae7ea430c434c7539530f3718e5520998b1b751cdf3835df",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "chooseDefence",
+    "n": 1,
+    "step": 49,
+    "record": "duel-colosseum/e6206a481e9302e8.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "retiarius"
+     },
+     {
+      "punch": 0
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     3192814499,
+     729413016
+    ],
+    "result": {
+     "o": [
+      [
+       "name",
+       "stepBack"
+      ],
+      [
+       "side",
+       "-1 bff0000000000000"
+      ]
+     ]
+    },
+    "after": "356afc310c71009bc817ed6c2b80d22b4c36f1f7a331d2a2a4d4ce235b8c4f01",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "waitsOut",
+    "n": 20,
+    "step": 50,
+    "record": "duel-colosseum/0113c7d8eef22ae9.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "punch": 0
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     3760708972,
+     3760708972
+    ],
+    "result": true,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "stopThrust",
+    "n": 26,
+    "step": 63,
+    "record": "duel-colosseum/7d2bc64b6dd9c856.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "o": [
+       [
+        "style",
+        {
+         "style": "retiarius"
+        }
+       ],
+       [
+        "plan",
+        {
+         "o": [
+          [
+           "label",
+           "out-boxing"
+          ],
+          [
+           "weight",
+           "1 3ff0000000000000"
+          ],
+          [
+           "range",
+           "0.1452622988019558 3fc297f47b591c6e"
+          ],
+          [
+           "tempo",
+           "0.8503279046846363 3feb35e2ddafe51d"
+          ],
+          [
+           "pressure",
+           "0.30962662909631783 3fd3d0ec357c1f3f"
+          ],
+          [
+           "defend",
+           "1.133770539579515 3ff223ec93ca98be"
+          ],
+          [
+           "counter",
+           "0 0000000000000000"
+          ],
+          [
+           "heavy",
+           "0.02252677397229024 3f97114235fb426e"
+          ],
+          [
+           "cadence",
+           {
+            "o": [
+             [
+              "work",
+              "0.7 3fe6666666666666"
+             ],
+             [
+              "move",
+              "1.5 3ff8000000000000"
+             ],
+             [
+              "burst",
+              "0.8 3fe999999999999a"
+             ],
+             [
+              "mobility",
+              "1.5 3ff8000000000000"
+             ]
+            ]
+           }
+          ]
+         ]
+        }
+       ],
+       [
+        "cadence",
+        {
+         "o": [
+          [
+           "work",
+           "7.3578084793779155 401d6e655894a378"
+          ],
+          [
+           "move",
+           "0.4713847495487492 3fde2b2af0c94826"
+          ],
+          [
+           "burst",
+           "0.7463163773276376 3fe7e1d2e222ecbe"
+          ],
+          [
+           "mobility",
+           "1 3ff0000000000000"
+          ],
+          [
+           "opening",
+           "0.7 3fe6666666666666"
+          ],
+          [
+           "nerve",
+           "0.031584674653628034 3fa02bddd1625f32"
+          ]
+         ]
+        }
+       ],
+       [
+        "distance",
+        "1.4762299101972558 3ff79ea3411ac9a6"
+       ],
+       [
+        "cramped",
+        true
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     1545495977,
+     1545495977
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "stopThrust",
+    "n": 36,
+    "step": 73,
+    "record": "duel-colosseum/88a6148abb460486.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "o": [
+       [
+        "style",
+        {
+         "style": "retiarius"
+        }
+       ],
+       [
+        "plan",
+        {
+         "o": [
+          [
+           "label",
+           "out-boxing"
+          ],
+          [
+           "weight",
+           "1 3ff0000000000000"
+          ],
+          [
+           "range",
+           "0.1452622988019558 3fc297f47b591c6e"
+          ],
+          [
+           "tempo",
+           "0.8503279046846363 3feb35e2ddafe51d"
+          ],
+          [
+           "pressure",
+           "0.30962662909631783 3fd3d0ec357c1f3f"
+          ],
+          [
+           "defend",
+           "1.133770539579515 3ff223ec93ca98be"
+          ],
+          [
+           "counter",
+           "0 0000000000000000"
+          ],
+          [
+           "heavy",
+           "0.02252677397229024 3f97114235fb426e"
+          ],
+          [
+           "cadence",
+           {
+            "o": [
+             [
+              "work",
+              "0.7 3fe6666666666666"
+             ],
+             [
+              "move",
+              "1.5 3ff8000000000000"
+             ],
+             [
+              "burst",
+              "0.8 3fe999999999999a"
+             ],
+             [
+              "mobility",
+              "1.5 3ff8000000000000"
+             ]
+            ]
+           }
+          ]
+         ]
+        }
+       ],
+       [
+        "cadence",
+        {
+         "o": [
+          [
+           "work",
+           "7.3578084793779155 401d6e655894a378"
+          ],
+          [
+           "move",
+           "0.4713847495487492 3fde2b2af0c94826"
+          ],
+          [
+           "burst",
+           "0.7463163773276376 3fe7e1d2e222ecbe"
+          ],
+          [
+           "mobility",
+           "1 3ff0000000000000"
+          ],
+          [
+           "opening",
+           "0.7 3fe6666666666666"
+          ],
+          [
+           "nerve",
+           "0.031584674653628034 3fa02bddd1625f32"
+          ]
+         ]
+        }
+       ],
+       [
+        "distance",
+        "1.39751939636009 3ff65c3d4c6e46a6"
+       ],
+       [
+        "cramped",
+        false
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     2489461332,
+     2489461332
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "senseArmour",
+    "n": 26,
+    "step": 77,
+    "record": "duel-colosseum/9a258aa2e4e8b949.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "o": [
+       [
+        "spearThrust",
+        "0.5 3fe0000000000000"
+       ],
+       [
+        "spearJab",
+        "0.5 3fe0000000000000"
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     2297637741,
+     2297637741
+    ],
+    "result": {
+     "worth": [
+      [
+       "spearThrust",
+       "1 3ff0000000000000"
+      ],
+      [
+       "spearJab",
+       "1 3ff0000000000000"
+      ]
+     ],
+     "choices": {
+      "o": [
+       [
+        "spearThrust",
+        "0.5 3fe0000000000000"
+       ],
+       [
+        "spearJab",
+        "0.5 3fe0000000000000"
+       ]
+      ]
+     }
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "guardWorth",
+    "n": 22,
+    "step": 82,
+    "record": "duel-colosseum/6767cb8f60ac31bc.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "punch": 1
+     }
+    ],
+    "rng": [
+     1473978480,
+     1473978480
+    ],
+    "result": "1 3ff0000000000000",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "harmThrough",
+    "n": 67,
+    "step": 133,
+    "record": "duel-colosseum/e38a2c5100211e92.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "spearJab"
+     },
+     "head",
+     {
+      "o": [
+       [
+        "laid",
+        true
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     4106474654,
+     4106474654
+    ],
+    "result": "0.3572698417358424 3fd6dd8253869000",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "aimsForGap",
+    "n": 5,
+    "step": 133,
+    "record": "duel-colosseum/6de6b4f499369534.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "spearJab"
+     },
+     "head",
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     2274908841,
+     4106474654
+    ],
+    "result": true,
+    "after": "e38a2c5100211e9287cf216961c6c60bcfca8f9079e68f25487d111e623bf8a0",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "chooseDefence",
+    "n": 5,
+    "step": 281,
+    "record": "duel-colosseum/ec3974515c0934fb.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "tridentTwo"
+     },
+     {
+      "punch": 0
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     1326697983,
+     3158263796
+    ],
+    "result": {
+     "o": [
+      [
+       "name",
+       "stepBack"
+      ],
+      [
+       "side",
+       "-1 bff0000000000000"
+      ]
+     ]
+    },
+    "after": "3ac4ad6d89116410c294fc9a76f7a6a353a1ed3aadb70c308f1a38a9a2af5e63",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "aimZone",
+    "n": 49,
+    "step": 281,
+    "record": "duel-colosseum/10b8d4acd9f5ebeb.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "spearThrust"
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     694862313,
+     2526428126
+    ],
+    "result": "legs",
+    "after": "eb239edf2a008178456e3e12754df6c3ba1284283472c368a37c0e40238ea84a",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "aimsForGap",
+    "n": 49,
+    "step": 281,
+    "record": "duel-colosseum/eb239edf2a008178.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "spearThrust"
+     },
+     "legs",
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     2526428126,
+     2526428126
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "guardWorth",
+    "n": 136,
+    "step": 282,
+    "record": "duel-colosseum/2049125f91a30063.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "punch": 1
+     }
+    ],
+    "rng": [
+     630921116,
+     630921116
+    ],
+    "result": "0.44493952019461247 3fdc79e39bfbc340",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "harmThrough",
+    "n": 492,
+    "step": 286,
+    "record": "duel-colosseum/258f8e66eef66d18.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "move": "gladiusCut"
+     },
+     "body"
+    ],
+    "rng": [
+     3598275875,
+     3598275875
+    ],
+    "result": "1 3ff0000000000000",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "harmThrough",
+    "n": 493,
+    "step": 286,
+    "record": "duel-colosseum/258f8e66eef66d18.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "move": "gladiusCut"
+     },
+     "head"
+    ],
+    "rng": [
+     3598275875,
+     3598275875
+    ],
+    "result": "1 3ff0000000000000",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "aimZone",
+    "n": 51,
+    "step": 287,
+    "record": "duel-colosseum/8e9b5442cb9657db.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "move": "gladiusCut"
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     3534334678,
+     1070933195
+    ],
+    "result": "body",
+    "after": "b5656ba28fa9d05ccb330cde088fca5816c53d71580f49ab7fc1f0bc03dd1585",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "heaviness",
+    "n": 18,
+    "step": 307,
+    "record": "duel-colosseum/f350954367d03a51.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "punch": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     495462422,
+     495462422
+    ],
+    "result": "0.6 3fe3333333333333",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "chooseDefence",
+    "n": 6,
+    "step": 307,
+    "record": "duel-colosseum/14cea654d095ee9a.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "tridentTwo"
+     },
+     {
+      "punch": 0
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     2327028235,
+     4158594048
+    ],
+    "result": {
+     "o": [
+      [
+       "name",
+       "stepBack"
+      ],
+      [
+       "side",
+       "-1 bff0000000000000"
+      ]
+     ]
+    },
+    "after": "b7d2e3edab4c725d7c3c3649d04e39f855027450233b3b05ebec3bfa1403de6c",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "diveUnder",
+    "n": 6,
+    "step": 307,
+    "record": "duel-colosseum/b7d2e3edab4c725d.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "punch": 0
+     },
+     "-1 bff0000000000000",
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     4158594048,
+     4158594048
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "harmThrough",
+    "n": 612,
+    "step": 332,
+    "record": "duel-colosseum/57a0ebfa144e06ad.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "move": "shieldBash"
+     },
+     "body"
+    ],
+    "rng": [
+     1687616265,
+     1687616265
+    ],
+    "result": "1 3ff0000000000000",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "harmThrough",
+    "n": 613,
+    "step": 332,
+    "record": "duel-colosseum/57a0ebfa144e06ad.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "move": "shieldBash"
+     },
+     "head"
+    ],
+    "rng": [
+     1687616265,
+     1687616265
+    ],
+    "result": "1 3ff0000000000000",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "senseArmour",
+    "n": 64,
+    "step": 332,
+    "record": "duel-colosseum/57a0ebfa144e06ad.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "o": [
+       [
+        "gladiusThrust",
+        "0.6 3fe3333333333333"
+       ],
+       [
+        "gladiusCut",
+        "0.25 3fd0000000000000"
+       ],
+       [
+        "shieldBash",
+        "0.15 3fc3333333333333"
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     1687616265,
+     1687616265
+    ],
+    "result": {
+     "worth": [
+      [
+       "gladiusThrust",
+       "1 3ff0000000000000"
+      ],
+      [
+       "gladiusCut",
+       "1 3ff0000000000000"
+      ],
+      [
+       "shieldBash",
+       "1 3ff0000000000000"
+      ]
+     ],
+     "choices": {
+      "o": [
+       [
+        "gladiusThrust",
+        "0.6 3fe3333333333333"
+       ],
+       [
+        "gladiusCut",
+        "0.25 3fd0000000000000"
+       ],
+       [
+        "shieldBash",
+        "0.15 3fc3333333333333"
+       ]
+      ]
+     }
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "chooseDefence",
+    "n": 7,
+    "step": 426,
+    "record": "duel-colosseum/038d1efe7a367b30.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "tridentTwo"
+     },
+     {
+      "punch": 0
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     2097323144,
+     3928888957
+    ],
+    "result": {
+     "o": [
+      [
+       "name",
+       "weaponBlock"
+      ],
+      [
+       "side",
+       "-1 bff0000000000000"
+      ]
+     ]
+    },
+    "after": "929cf7de68ab5640887a5360e5f25c72fe185dfacdf91d3ac87bca7e860c1959",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "chooseDefence",
+    "n": 8,
+    "step": 463,
+    "record": "duel-colosseum/fe38a1edcadb6bbe.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "style": "tridentTwo"
+     },
+     {
+      "punch": 0
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     1514276071,
+     3345841884
+    ],
+    "result": {
+     "o": [
+      [
+       "name",
+       "stepBack"
+      ],
+      [
+       "side",
+       "1 3ff0000000000000"
+      ]
+     ]
+    },
+    "after": "96a59fe317f772113a3fbb83ef67548b02e4b26fa9c600330da60efc2d567727",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "clashStrength",
+    "n": 0,
+    "step": 476,
+    "record": "duel-colosseum/6f99c33b3b00d091.json.gz",
+    "args": [
+     {
+      "event": 41
+     },
+     "0 0000000000000000"
+    ],
+    "rng": [
+     1762464559,
+     1762464559
+    ],
+    "result": "7.546267061507666 401e2f60a1f03ad3",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-colosseum",
+    "fn": "clashStrength",
+    "n": 1,
+    "step": 476,
+    "record": "duel-colosseum/213672280ebf932e.json.gz",
+    "args": [
+     {
+      "event": 41
+     },
+     "1 3ff0000000000000"
+    ],
+    "rng": [
+     3594030372,
+     3594030372
+    ],
+    "result": "0.13251585079738887 3fc0f64786b02de6",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-field",
+    "fn": "aimsForGap",
+    "n": 0,
+    "step": 40,
+    "record": "duel-field/0a4e2ba2c8267ff0.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "move": "lunge"
+     },
+     "body",
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     3328273048,
+     864871565
+    ],
+    "result": false,
+    "after": "84634a107f3845d76293224cc76f38a5038b812a80bfc98cd9e97d7a2bb3f31f",
+    "inThink": true
+   },
+   {
+    "fight": "duel-field",
+    "fn": "guardWorth",
+    "n": 2,
+    "step": 54,
+    "record": "duel-field/aa5e312de410e6e9.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "punch": 1
+     }
+    ],
+    "rng": [
+     2752802275,
+     2752802275
+    ],
+    "result": "0.11629143999999994 3fbdc5469b9ad0a2",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-field",
+    "fn": "aimsForGap",
+    "n": 2,
+    "step": 80,
+    "record": "duel-field/8c7f2f52332d3b7c.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "yokogiri"
+     },
+     "body",
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     2809167172,
+     2809167172
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-field",
+    "fn": "guardWorth",
+    "n": 4,
+    "step": 84,
+    "record": "duel-field/1a93d94cab767833.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "punch": 1
+     }
+    ],
+    "rng": [
+     3944956118,
+     3944956118
+    ],
+    "result": "0.04705882352941175 3fa8181818181816",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-field",
+    "fn": "senseArmour",
+    "n": 53,
+    "step": 152,
+    "record": "duel-field/f7ebfcfb04e325f4.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "o": [
+       [
+        "oberhau",
+        "0.3 3fd3333333333333"
+       ],
+       [
+        "zwerchhau",
+        "0.25 3fd0000000000000"
+       ],
+       [
+        "unterhau",
+        "0.15 3fc3333333333333"
+       ],
+       [
+        "lunge",
+        "0.3 3fd3333333333333"
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     202730695,
+     202730695
+    ],
+    "result": {
+     "worth": [
+      [
+       "oberhau",
+       "0.903441179115947 3fece8fd79c53499"
+      ],
+      [
+       "zwerchhau",
+       "0.903441179115947 3fece8fd79c53499"
+      ],
+      [
+       "unterhau",
+       "0.7305332646993983 3fe760874c10c4d4"
+      ],
+      [
+       "lunge",
+       "1 3ff0000000000000"
+      ]
+     ],
+     "choices": {
+      "o": [
+       [
+        "oberhau",
+        "0.27103235373478407 3fd1589815dcb928"
+       ],
+       [
+        "zwerchhau",
+        "0.22586029477898675 3fcce8fd79c53499"
+       ],
+       [
+        "unterhau",
+        "0.10957998970490974 3fbc0d6f28141f65"
+       ],
+       [
+        "lunge",
+        "0.3 3fd3333333333333"
+       ]
+      ]
+     }
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-field",
+    "fn": "guardWorth",
+    "n": 8,
+    "step": 155,
+    "record": "duel-field/3fa3b78e25f43610.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "punch": 0
+     }
+    ],
+    "rng": [
+     706683971,
+     706683971
+    ],
+    "result": "0.10833525974025975 3fbbbbdc0d968c7b",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-field",
+    "fn": "waitsOut",
+    "n": 229,
+    "step": 267,
+    "record": "duel-field/f1289a79ae9ce096.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "punch": 0
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     627590174,
+     627590174
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-field",
+    "fn": "harmThrough",
+    "n": 233,
+    "step": 307,
+    "record": "duel-field/b7a9a418a58eb163.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "move": "lunge"
+     },
+     "head",
+     {
+      "o": [
+       [
+        "laid",
+        true
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     1691861623,
+     1691861623
+    ],
+    "result": "0.3327873399099964 3fd54c63455bebda",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-field",
+    "fn": "harmThrough",
+    "n": 341,
+    "step": 328,
+    "record": "duel-field/8d7d57aab32bf240.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "tsuki"
+     },
+     "body",
+     {
+      "o": [
+       [
+        "laid",
+        true
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     2500368284,
+     2500368284
+    ],
+    "result": "0.23576199999999997 3fce2d72ffd1dcd6",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "duel-field",
+    "fn": "keepHalfSword",
+    "n": 1102,
+    "step": 552,
+    "record": "duel-field/8e3418200bce151b.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "1.6366035897379032 3ffa2f873ee70c45"
+    ],
+    "rng": [
+     863956859,
+     863956859
+    ],
+    "result": null,
+    "after": "0244b6e7f06dc13260014cbf2bc07af3cb597555cfd942cf43c481799bb6e83f",
+    "inThink": true
+   },
+   {
+    "fight": "duel-field",
+    "fn": "keepHalfSword",
+    "n": 1104,
+    "step": 553,
+    "record": "duel-field/b2e15fdf398a85e7.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 0
+     },
+     {
+      "f": 1
+     },
+     "1.6210849555985847 3ff9eff6c7455627"
+    ],
+    "rng": [
+     232121189,
+     232121189
+    ],
+    "result": null,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "stopThrust",
+    "n": 1,
+    "step": 1,
+    "record": "2v2/756ea29311e3b4a0.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 3
+     },
+     {
+      "o": [
+       [
+        "style",
+        {
+         "style": "spear"
+        }
+       ],
+       [
+        "plan",
+        {
+         "o": [
+          [
+           "label",
+           "brawling"
+          ],
+          [
+           "weight",
+           "0.6 3fe3333333333333"
+          ],
+          [
+           "range",
+           "-0.2 bfc999999999999a"
+          ],
+          [
+           "tempo",
+           "0.43039900234469697 3fdb8ba841d34bca"
+          ],
+          [
+           "pressure",
+           "4.077422742688568 40104f47e84f418f"
+          ],
+          [
+           "defend",
+           "0.3825768909730639 3fd87c23c8bbd196"
+          ],
+          [
+           "counter",
+           "0 0000000000000000"
+          ],
+          [
+           "heavy",
+           "0.22999999999999998 3fcd70a3d70a3d70"
+          ],
+          [
+           "cadence",
+           {
+            "o": [
+             [
+              "work",
+              "1.4 3ff6666666666666"
+             ],
+             [
+              "move",
+              "0.4 3fd999999999999a"
+             ],
+             [
+              "burst",
+              "1.5 3ff8000000000000"
+             ],
+             [
+              "mobility",
+              "0.3 3fd3333333333333"
+             ]
+            ]
+           }
+          ]
+         ]
+        }
+       ],
+       [
+        "cadence",
+        {
+         "o": [
+          [
+           "work",
+           "33.2044718690094 40409a2c225b2c77"
+          ],
+          [
+           "move",
+           "0.0522453230476421 3faabfe623b79785"
+          ],
+          [
+           "burst",
+           "1 3ff0000000000000"
+          ],
+          [
+           "mobility",
+           "0.12849449011302666 3fc07281e86035e6"
+          ],
+          [
+           "opening",
+           "0.7 3fe6666666666666"
+          ],
+          [
+           "nerve",
+           "1 3ff0000000000000"
+          ]
+         ]
+        }
+       ],
+       [
+        "distance",
+        "2.2000055687429523 4001999c850626a0"
+       ],
+       [
+        "cramped",
+        true
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     496376983,
+     496376983
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "harmThrough",
+    "n": 0,
+    "step": 9,
+    "record": "2v2/7658e8e3e6738688.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 2
+     },
+     {
+      "move": "lunge"
+     },
+     "body"
+    ],
+    "rng": [
+     3016143363,
+     3016143363
+    ],
+    "result": "0.1710517884815073 3fc5e50666b9a629",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "harmThrough",
+    "n": 1,
+    "step": 9,
+    "record": "2v2/7658e8e3e6738688.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 2
+     },
+     {
+      "move": "lunge"
+     },
+     "head"
+    ],
+    "rng": [
+     3016143363,
+     3016143363
+    ],
+    "result": "0.22191597601645266 3fcc67be21b9acc1",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "harmThrough",
+    "n": 2,
+    "step": 9,
+    "record": "2v2/7658e8e3e6738688.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 2
+     },
+     {
+      "move": "lunge"
+     },
+     "legs"
+    ],
+    "rng": [
+     3016143363,
+     3016143363
+    ],
+    "result": "0.2953259615384615 3fd2e69edc9deaa3",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "harmThrough",
+    "n": 6,
+    "step": 9,
+    "record": "2v2/cecb5a7b04edebd2.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 2
+     },
+     {
+      "move": "lunge"
+     },
+     "body",
+     {
+      "o": [
+       [
+        "laid",
+        true
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     3584037836,
+     3584037836
+    ],
+    "result": "0.32543157067922723 3fd4d3def049cdec",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "harmThrough",
+    "n": 8,
+    "step": 9,
+    "record": "2v2/8ca7db3f53e042c8.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 3
+     },
+     {
+      "move": "spearThrust"
+     },
+     "body"
+    ],
+    "rng": [
+     3520096639,
+     3520096639
+    ],
+    "result": "1.0000000000000002 3ff0000000000001",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "harmThrough",
+    "n": 9,
+    "step": 9,
+    "record": "2v2/8ca7db3f53e042c8.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 3
+     },
+     {
+      "move": "spearThrust"
+     },
+     "head"
+    ],
+    "rng": [
+     3520096639,
+     3520096639
+    ],
+    "result": "0.7889034693214904 3fe93eb27d0df9c7",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "harmThrough",
+    "n": 10,
+    "step": 9,
+    "record": "2v2/8ca7db3f53e042c8.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 3
+     },
+     {
+      "move": "spearThrust"
+     },
+     "legs"
+    ],
+    "rng": [
+     3520096639,
+     3520096639
+    ],
+    "result": "1.0000000000000002 3ff0000000000001",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "guardWorth",
+    "n": 0,
+    "step": 15,
+    "record": "2v2/a5a1bcade392f91b.json.gz",
+    "args": [
+     {
+      "f": 2
+     },
+     {
+      "f": 0
+     },
+     {
+      "punch": 0
+     }
+    ],
+    "rng": [
+     105153501,
+     105153501
+    ],
+    "result": "0.1710517884815073 3fc5e50666b9a629",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "guardWill",
+    "n": 1,
+    "step": 17,
+    "record": "2v2/5affad2b716c2f94.json.gz",
+    "args": [
+     {
+      "f": 3
+     }
+    ],
+    "rng": [
+     3008567063,
+     3008567063
+    ],
+    "result": "0.5 3fe0000000000000",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "aimsForGap",
+    "n": 3,
+    "step": 39,
+    "record": "2v2/8cd937204494dfff.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 3
+     },
+     {
+      "move": "spearThrust"
+     },
+     "head",
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     1729743123,
+     1729743123
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "stopThrust",
+    "n": 115,
+    "step": 73,
+    "record": "2v2/f61fcb9a7a916434.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 3
+     },
+     {
+      "o": [
+       [
+        "style",
+        {
+         "style": "spear"
+        }
+       ],
+       [
+        "plan",
+        {
+         "o": [
+          [
+           "label",
+           "brawling"
+          ],
+          [
+           "weight",
+           "0.6 3fe3333333333333"
+          ],
+          [
+           "range",
+           "-0.2 bfc999999999999a"
+          ],
+          [
+           "tempo",
+           "0.43039900234469697 3fdb8ba841d34bca"
+          ],
+          [
+           "pressure",
+           "4.077422742688568 40104f47e84f418f"
+          ],
+          [
+           "defend",
+           "0.3825768909730639 3fd87c23c8bbd196"
+          ],
+          [
+           "counter",
+           "0 0000000000000000"
+          ],
+          [
+           "heavy",
+           "0.22999999999999998 3fcd70a3d70a3d70"
+          ],
+          [
+           "cadence",
+           {
+            "o": [
+             [
+              "work",
+              "1.4 3ff6666666666666"
+             ],
+             [
+              "move",
+              "0.4 3fd999999999999a"
+             ],
+             [
+              "burst",
+              "1.5 3ff8000000000000"
+             ],
+             [
+              "mobility",
+              "0.3 3fd3333333333333"
+             ]
+            ]
+           }
+          ]
+         ]
+        }
+       ],
+       [
+        "cadence",
+        {
+         "o": [
+          [
+           "work",
+           "33.2044718690094 40409a2c225b2c77"
+          ],
+          [
+           "move",
+           "0.0522453230476421 3faabfe623b79785"
+          ],
+          [
+           "burst",
+           "1 3ff0000000000000"
+          ],
+          [
+           "mobility",
+           "0.12849449011302666 3fc07281e86035e6"
+          ],
+          [
+           "opening",
+           "0.7 3fe6666666666666"
+          ],
+          [
+           "nerve",
+           "1 3ff0000000000000"
+          ]
+         ]
+        }
+       ],
+       [
+        "distance",
+        "2.8537062559234445 4006d463f20ca787"
+       ],
+       [
+        "cramped",
+        false
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     3162509154,
+     2530673484
+    ],
+    "result": false,
+    "after": "2111db90ff2df9de06cc748482483fa8792cce74c56fddd39051795e31f327a9",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "stopThrust",
+    "n": 118,
+    "step": 74,
+    "record": "2v2/25d2f2787c7af31e.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 3
+     },
+     {
+      "o": [
+       [
+        "style",
+        {
+         "style": "spear"
+        }
+       ],
+       [
+        "plan",
+        {
+         "o": [
+          [
+           "label",
+           "brawling"
+          ],
+          [
+           "weight",
+           "0.6 3fe3333333333333"
+          ],
+          [
+           "range",
+           "-0.2 bfc999999999999a"
+          ],
+          [
+           "tempo",
+           "0.43039900234469697 3fdb8ba841d34bca"
+          ],
+          [
+           "pressure",
+           "4.077422742688568 40104f47e84f418f"
+          ],
+          [
+           "defend",
+           "0.3825768909730639 3fd87c23c8bbd196"
+          ],
+          [
+           "counter",
+           "0 0000000000000000"
+          ],
+          [
+           "heavy",
+           "0.22999999999999998 3fcd70a3d70a3d70"
+          ],
+          [
+           "cadence",
+           {
+            "o": [
+             [
+              "work",
+              "1.4 3ff6666666666666"
+             ],
+             [
+              "move",
+              "0.4 3fd999999999999a"
+             ],
+             [
+              "burst",
+              "1.5 3ff8000000000000"
+             ],
+             [
+              "mobility",
+              "0.3 3fd3333333333333"
+             ]
+            ]
+           }
+          ]
+         ]
+        }
+       ],
+       [
+        "cadence",
+        {
+         "o": [
+          [
+           "work",
+           "33.2044718690094 40409a2c225b2c77"
+          ],
+          [
+           "move",
+           "0.0522453230476421 3faabfe623b79785"
+          ],
+          [
+           "burst",
+           "1 3ff0000000000000"
+          ],
+          [
+           "mobility",
+           "0.12849449011302666 3fc07281e86035e6"
+          ],
+          [
+           "opening",
+           "0.7 3fe6666666666666"
+          ],
+          [
+           "nerve",
+           "1 3ff0000000000000"
+          ]
+         ]
+        }
+       ],
+       [
+        "distance",
+        "2.8640018797110534 4006e979d14854fe"
+       ],
+       [
+        "cramped",
+        false
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     3330804,
+     1834896617
+    ],
+    "result": false,
+    "after": "55a07161e15aa40ba8351a641f041a626ee09bbfe2a6c68411f07a0c5d9430e7",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "diveUnder",
+    "n": 4,
+    "step": 82,
+    "record": "2v2/782258c5c9ec18b5.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 3
+     },
+     {
+      "f": 1
+     },
+     {
+      "punch": 1
+     },
+     "-1 bff0000000000000",
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     1955202711,
+     3786768524
+    ],
+    "result": false,
+    "after": "fb74781e5c061a850e5d64b10fd4a25b4760045801b88038a855e20d2ed80fd9",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "aimZone",
+    "n": 16,
+    "step": 146,
+    "record": "2v2/16c8a062649ed990.json.gz",
+    "args": [
+     {
+      "f": 2
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "kiriage"
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     2428850787,
+     4260416600
+    ],
+    "result": "body",
+    "after": "577afba78fe606832b9f5fe1222a95f7d9743a2ec74198c671025dfe6b09d8b0",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "harmThrough",
+    "n": 217,
+    "step": 153,
+    "record": "2v2/87c60aa577b88873.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 2
+     },
+     {
+      "move": "oberhau"
+     },
+     "body"
+    ],
+    "rng": [
+     1981262408,
+     1981262408
+    ],
+    "result": "0.10833525974025975 3fbbbbdc0d968c7b",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "harmThrough",
+    "n": 218,
+    "step": 153,
+    "record": "2v2/87c60aa577b88873.json.gz",
+    "args": [
+     {
+      "f": 0
+     },
+     {
+      "f": 2
+     },
+     {
+      "move": "oberhau"
+     },
+     "head"
+    ],
+    "rng": [
+     1981262408,
+     1981262408
+    ],
+    "result": "0.2191269642857143 3fcc0c5a34a3b317",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "zoneWeights",
+    "n": 90,
+    "step": 179,
+    "record": "2v2/8e28e58536ad1ca2.json.gz",
+    "args": [
+     {
+      "f": 3
+     },
+     {
+      "f": 1
+     },
+     {
+      "move": "gladiusThrust"
+     },
+     "0 0000000000000000"
+    ],
+    "rng": [
+     3797675621,
+     3797675621
+    ],
+    "result": {
+     "o": [
+      [
+       "zones",
+       [
+        "body",
+        "head",
+        "legs"
+       ]
+      ],
+      [
+       "weights",
+       [
+        "0.7200000000000001 3fe70a3d70a3d70b",
+        "0.18000000000000002 3fc70a3d70a3d70b",
+        "0.1 3fb999999999999a"
+       ]
+      ],
+      [
+       "through",
+       null
+      ]
+     ]
+    },
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "harmThrough",
+    "n": 258,
+    "step": 212,
+    "record": "2v2/1bf68b5af9f5ca15.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 3
+     },
+     {
+      "move": "spearSweep"
+     },
+     "legs"
+    ],
+    "rng": [
+     3022804957,
+     3022804957
+    ],
+    "result": "1 3ff0000000000000",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "harmThrough",
+    "n": 259,
+    "step": 212,
+    "record": "2v2/1bf68b5af9f5ca15.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 3
+     },
+     {
+      "move": "spearSweep"
+     },
+     "body"
+    ],
+    "rng": [
+     3022804957,
+     3022804957
+    ],
+    "result": "1 3ff0000000000000",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "heaviness",
+    "n": 28,
+    "step": 219,
+    "record": "2v2/9efa31a01a15307d.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "punch": 1
+     },
+     {
+      "f": 3
+     }
+    ],
+    "rng": [
+     239697489,
+     239697489
+    ],
+    "result": "1 3ff0000000000000",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "byReading",
+    "n": 0,
+    "step": 276,
+    "record": "2v2/58fc08f2b22580d1.json.gz",
+    "args": [
+     {
+      "f": 3
+     },
+     [
+      "1.6 3ff999999999999a",
+      "0.35 3fd6666666666666"
+     ]
+    ],
+    "rng": [
+     393639580,
+     393639580
+    ],
+    "result": "1.6 3ff999999999999a",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "chooseFocus",
+    "n": 1209,
+    "step": 303,
+    "record": "2v2/b62f690e88f25df9.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     }
+    ],
+    "rng": [
+     3785853818,
+     3785853818
+    ],
+    "result": {
+     "f": 2
+    },
+    "after": "f55d22cc9735d35577c32cd27a6e70795347535e53218bfa987aac54d830c597",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "keepGuard",
+    "n": 1211,
+    "step": 303,
+    "record": "2v2/8939047d93ee9a4e.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 3
+     }
+    ],
+    "rng": [
+     690616665,
+     690616665
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "0a09db60bf1e91cfc1a66668e257b267dfd63309417b3f18971eaa7b5818eae9",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "waitsOut",
+    "n": 536,
+    "step": 415,
+    "record": "2v2/277bbe7b9a3a33bb.json.gz",
+    "args": [
+     {
+      "f": 2
+     },
+     {
+      "f": 0
+     },
+     {
+      "punch": 0
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     4037373103,
+     4037373103
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "waitsOut",
+    "n": 557,
+    "step": 436,
+    "record": "2v2/f2b320fa93810ea0.json.gz",
+    "args": [
+     {
+      "f": 2
+     },
+     {
+      "f": 0
+     },
+     {
+      "punch": 0
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     2638243069,
+     2638243069
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "2v2",
+    "fn": "harmThrough",
+    "n": 674,
+    "step": 590,
+    "record": "2v2/92949d556312113c.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 2
+     },
+     {
+      "move": "spearSweep"
+     },
+     "legs"
+    ],
+    "rng": [
+     354843374,
+     354843374
+    ],
+    "result": "0.44999999999999996 3fdccccccccccccc",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "staff",
+    "fn": "harmThrough",
+    "n": 2,
+    "step": 64,
+    "record": "staff/bda89af0f4ce8d9d.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "lunge"
+     },
+     "head"
+    ],
+    "rng": [
+     616683071,
+     616683071
+    ],
+    "result": "1 3ff0000000000000",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "staff",
+    "fn": "harmThrough",
+    "n": 3,
+    "step": 64,
+    "record": "staff/bda89af0f4ce8d9d.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "lunge"
+     },
+     "legs"
+    ],
+    "rng": [
+     616683071,
+     616683071
+    ],
+    "result": "1 3ff0000000000000",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "staff",
+    "fn": "harmThrough",
+    "n": 13,
+    "step": 142,
+    "record": "staff/1554867e397e7d04.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "oberhau"
+     },
+     "body"
+    ],
+    "rng": [
+     921236456,
+     921236456
+    ],
+    "result": "1 3ff0000000000000",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "staff",
+    "fn": "harmThrough",
+    "n": 14,
+    "step": 142,
+    "record": "staff/1554867e397e7d04.json.gz",
+    "args": [
+     {
+      "f": 1
+     },
+     {
+      "f": 0
+     },
+     {
+      "move": "oberhau"
+     },
+     "head"
+    ],
+    "rng": [
+     921236456,
+     921236456
+    ],
+    "result": "1 3ff0000000000000",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "staff",
+    "fn": "strikeFouled",
+    "n": 20,
+    "step": 248,
+    "record": "staff/7cfd80a168bbc3c9.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "move": "hook"
+     },
+     {
+      "f": 0
+     }
+    ],
+    "rng": [
+     4065262206,
+     4065262206
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "strikeFouled",
+    "n": 3,
+    "step": 48,
+    "record": "sarhu60/85976290f7ed4638.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 13
+     },
+     {
+      "move": "spearThrust"
+     },
+     {
+      "f": 35
+     }
+    ],
+    "rng": [
+     3744641515,
+     3744641515
+    ],
+    "result": true,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "waitsOut",
+    "n": 0,
+    "step": 135,
+    "record": "sarhu60/d9ea1df084a87a95.json.gz",
+    "args": [
+     {
+      "f": 31
+     },
+     {
+      "f": 23
+     },
+     {
+      "punch": 23
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     1371240926,
+     1371240926
+    ],
+    "result": false,
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "heaviness",
+    "n": 0,
+    "step": 135,
+    "record": "sarhu60/5dcce9fbb65953de.json.gz",
+    "args": [
+     {
+      "f": 23
+     },
+     {
+      "punch": 23
+     },
+     {
+      "f": 31
+     }
+    ],
+    "rng": [
+     1371240926,
+     1371240926
+    ],
+    "result": "0 0000000000000000",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "chooseDefence",
+    "n": 0,
+    "step": 135,
+    "record": "sarhu60/29f897a510617399.json.gz",
+    "args": [
+     {
+      "f": 31
+     },
+     {
+      "f": 23
+     },
+     {
+      "style": "qiang"
+     },
+     {
+      "punch": 23
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     3202806739,
+     739405256
+    ],
+    "result": {
+     "o": [
+      [
+       "name",
+       "stepBack"
+      ],
+      [
+       "side",
+       "-1 bff0000000000000"
+      ]
+     ]
+    },
+    "after": "015b1e9d09496760c3a03fdf73560fb2befc839636d4e0c6649580e00f00a77b",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "guardWill",
+    "n": 0,
+    "step": 135,
+    "record": "sarhu60/1706464a37eb8c03.json.gz",
+    "args": [
+     {
+      "f": 31
+     }
+    ],
+    "rng": [
+     2570971069,
+     2570971069
+    ],
+    "result": "0.5875249190276899 3fe2cd010f19e322",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "harmThrough",
+    "n": 0,
+    "step": 135,
+    "record": "sarhu60/1706464a37eb8c03.json.gz",
+    "args": [
+     {
+      "f": 23
+     },
+     {
+      "f": 31
+     },
+     {
+      "move": "fireVolley"
+     },
+     "head"
+    ],
+    "rng": [
+     2570971069,
+     2570971069
+    ],
+    "result": "0.42000000000000004 3fdae147ae147ae2",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "byReading",
+    "n": 0,
+    "step": 135,
+    "record": "sarhu60/56f73bf9e7a244d5.json.gz",
+    "args": [
+     {
+      "f": 31
+     },
+     [
+      "1.6 3ff999999999999a",
+      "0.35 3fd6666666666666"
+     ]
+    ],
+    "rng": [
+     2570971069,
+     2570971069
+    ],
+    "result": "1.2088429562292904 3ff3576bb6301381",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "harmThrough",
+    "n": 12,
+    "step": 239,
+    "record": "sarhu60/457d7101511959e1.json.gz",
+    "args": [
+     {
+      "f": 55
+     },
+     {
+      "f": 23
+     },
+     {
+      "move": "loose"
+     },
+     "body"
+    ],
+    "rng": [
+     1190324432,
+     1190324432
+    ],
+    "result": "0.42000000000000004 3fdae147ae147ae2",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "chooseDefence",
+    "n": 1,
+    "step": 239,
+    "record": "sarhu60/8c69d37d33ffe70f.json.gz",
+    "args": [
+     {
+      "f": 23
+     },
+     {
+      "f": 55
+     },
+     {
+      "style": "threeEyedClub"
+     },
+     {
+      "punch": 55
+     },
+     {
+      "random": 0
+     }
+    ],
+    "rng": [
+     3021890245,
+     558488762
+    ],
+    "result": {
+     "o": [
+      [
+       "name",
+       "weaponBlock"
+      ],
+      [
+       "side",
+       "-1 bff0000000000000"
+      ]
+     ]
+    },
+    "after": "52ddd0051c23053f6b7907dc95885b6c6cb7daaffa7caa6e9f8a5c8bb347d155",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "guardWill",
+    "n": 1,
+    "step": 239,
+    "record": "sarhu60/08ae1d20b91347f5.json.gz",
+    "args": [
+     {
+      "f": 23
+     }
+    ],
+    "rng": [
+     2390054575,
+     2390054575
+    ],
+    "result": "0.6026959685733342 3fe349490e4e8330",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "harmThrough",
+    "n": 15,
+    "step": 289,
+    "record": "sarhu60/766c452dde07fc54.json.gz",
+    "args": [
+     {
+      "f": 54
+     },
+     {
+      "f": 5
+     },
+     {
+      "move": "loose"
+     },
+     "body"
+    ],
+    "rng": [
+     3119467439,
+     3119467439
+    ],
+    "result": "0.52 3fe0a3d70a3d70a4",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "closerAtHand",
+    "n": 5768,
+    "step": 396,
+    "record": "sarhu60/87956ac4d1d0d3f9.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "f": 31
+     }
+    ],
+    "rng": [
+     3427351621,
+     3427351621
+    ],
+    "result": true,
+    "after": "c0ad56e8b48b449c0c3df56d911babfcc48bb72e2e96e43e49d19947d75a8da4",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "chooseFocus",
+    "n": 6076,
+    "step": 422,
+    "record": "sarhu60/4ff6c260ac1afad5.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 23
+     }
+    ],
+    "rng": [
+     380903065,
+     380903065
+    ],
+    "result": {
+     "f": 38
+    },
+    "after": "c5712f4476cd11f4b37e898d91bc9ac9cc5546e158c88e9b8f3698be1caa0d78",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "harmThrough",
+    "n": 25,
+    "step": 586,
+    "record": "sarhu60/0906b38d5720b4b6.json.gz",
+    "args": [
+     {
+      "f": 3
+     },
+     {
+      "f": 32
+     },
+     {
+      "move": "gladiusThrust"
+     },
+     "body"
+    ],
+    "rng": [
+     1730329796,
+     1730329796
+    ],
+    "result": "0.1710319033643073 3fc5e45f97c2dbc8",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "harmThrough",
+    "n": 26,
+    "step": 586,
+    "record": "sarhu60/0906b38d5720b4b6.json.gz",
+    "args": [
+     {
+      "f": 3
+     },
+     {
+      "f": 32
+     },
+     {
+      "move": "gladiusThrust"
+     },
+     "head"
+    ],
+    "rng": [
+     1730329796,
+     1730329796
+    ],
+    "result": "0.5518912621359224 3fe1a917dd3a4d6a",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "harmThrough",
+    "n": 27,
+    "step": 586,
+    "record": "sarhu60/0906b38d5720b4b6.json.gz",
+    "args": [
+     {
+      "f": 3
+     },
+     {
+      "f": 32
+     },
+     {
+      "move": "gladiusThrust"
+     },
+     "legs"
+    ],
+    "rng": [
+     1730329796,
+     1730329796
+    ],
+    "result": "0.16940522691362178 3fc5af120aaec78b",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "harmThrough",
+    "n": 28,
+    "step": 586,
+    "record": "sarhu60/d837af02ebac67fb.json.gz",
+    "args": [
+     {
+      "f": 3
+     },
+     {
+      "f": 32
+     },
+     {
+      "move": "gladiusCut"
+     },
+     "body"
+    ],
+    "rng": [
+     3561895609,
+     3561895609
+    ],
+    "result": "0.18474912158462803 3fc7a5dbf595d9aa",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "harmThrough",
+    "n": 29,
+    "step": 586,
+    "record": "sarhu60/d837af02ebac67fb.json.gz",
+    "args": [
+     {
+      "f": 3
+     },
+     {
+      "f": 32
+     },
+     {
+      "move": "gladiusCut"
+     },
+     "head"
+    ],
+    "rng": [
+     3561895609,
+     3561895609
+    ],
+    "result": "0.49677241379310344 3fdfcb1e85b2f78a",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "harmThrough",
+    "n": 35,
+    "step": 593,
+    "record": "sarhu60/bd0438f9d9e1bab1.json.gz",
+    "args": [
+     {
+      "f": 53
+     },
+     {
+      "f": 7
+     },
+     {
+      "move": "loose"
+     },
+     "body"
+    ],
+    "rng": [
+     899094235,
+     899094235
+    ],
+    "result": "0.52 3fe0a3d70a3d70a4",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "harmThrough",
+    "n": 38,
+    "step": 596,
+    "record": "sarhu60/a04ef631e8d5c7b8.json.gz",
+    "args": [
+     {
+      "f": 5
+     },
+     {
+      "f": 34
+     },
+     {
+      "move": "gladiusThrust"
+     },
+     "body"
+    ],
+    "rng": [
+     2978848536,
+     2978848536
+    ],
+    "result": "0.17157753588240468 3fc5f640b0abedcd",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "harmThrough",
+    "n": 39,
+    "step": 596,
+    "record": "sarhu60/a04ef631e8d5c7b8.json.gz",
+    "args": [
+     {
+      "f": 5
+     },
+     {
+      "f": 34
+     },
+     {
+      "move": "gladiusThrust"
+     },
+     "head"
+    ],
+    "rng": [
+     2978848536,
+     2978848536
+    ],
+    "result": "0.5518912621359224 3fe1a917dd3a4d6a",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "harmThrough",
+    "n": 40,
+    "step": 596,
+    "record": "sarhu60/a04ef631e8d5c7b8.json.gz",
+    "args": [
+     {
+      "f": 5
+     },
+     {
+      "f": 34
+     },
+     {
+      "move": "gladiusThrust"
+     },
+     "legs"
+    ],
+    "rng": [
+     2978848536,
+     2978848536
+    ],
+    "result": "0.16985992067870295 3fc5bdf84a1babe5",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "harmThrough",
+    "n": 41,
+    "step": 596,
+    "record": "sarhu60/a04ef631e8d5c7b8.json.gz",
+    "args": [
+     {
+      "f": 5
+     },
+     {
+      "f": 34
+     },
+     {
+      "move": "forehand"
+     },
+     "body"
+    ],
+    "rng": [
+     2978848536,
+     2978848536
+    ],
+    "result": "0.18487582177859463 3fc7aa02cc2e1aa8",
+    "after": "same",
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "harmThrough",
+    "n": 42,
+    "step": 596,
+    "record": "sarhu60/a04ef631e8d5c7b8.json.gz",
+    "args": [
+     {
+      "f": 5
+     },
+     {
+      "f": 34
+     },
+     {
+      "move": "forehand"
+     },
+     "head"
+    ],
+    "rng": [
+     2978848536,
+     2978848536
+    ],
+    "result": "0.49677241379310344 3fdfcb1e85b2f78a",
+    "after": "same",
+    "inThink": true
+   }
+  ],
+  "harmSweep": {
+   "duel-sengoku": {
+    "record": "duel-sengoku/8cfd39febbbbb3b5.json.gz",
+    "rng": 3847378924,
+    "rows": [
+     "1 0 shomen head 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 shomen body 0 0.04705882352941175 3fa8181818181816",
+     "1 0 shomen legs 0 0.04705882352941175 3fa8181818181816",
+     "1 0 shomen throat 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 shomen armpit 0 0.04705882352941175 3fa8181818181816",
+     "1 0 shomen sights 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 shomen groin 0 0.04705882352941175 3fa8181818181816",
+     "1 0 shomen thigh 0 0.04705882352941175 3fa8181818181816",
+     "1 0 kesagiri head 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 kesagiri body 0 0.04705882352941175 3fa8181818181816",
+     "1 0 kesagiri legs 0 0.04705882352941175 3fa8181818181816",
+     "1 0 kesagiri throat 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 kesagiri armpit 0 0.04705882352941175 3fa8181818181816",
+     "1 0 kesagiri sights 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 kesagiri groin 0 0.04705882352941175 3fa8181818181816",
+     "1 0 kesagiri thigh 0 0.04705882352941175 3fa8181818181816",
+     "1 0 gyakuKesa head 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 gyakuKesa body 0 0.04705882352941175 3fa8181818181816",
+     "1 0 gyakuKesa legs 0 0.04705882352941175 3fa8181818181816",
+     "1 0 gyakuKesa throat 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 gyakuKesa armpit 0 0.04705882352941175 3fa8181818181816",
+     "1 0 gyakuKesa sights 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 gyakuKesa groin 0 0.04705882352941175 3fa8181818181816",
+     "1 0 gyakuKesa thigh 0 0.04705882352941175 3fa8181818181816",
+     "1 0 yokogiri head 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 yokogiri body 0 0.04705882352941175 3fa8181818181816",
+     "1 0 yokogiri legs 0 0.04705882352941175 3fa8181818181816",
+     "1 0 yokogiri throat 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 yokogiri armpit 0 0.04705882352941175 3fa8181818181816",
+     "1 0 yokogiri sights 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 yokogiri groin 0 0.04705882352941175 3fa8181818181816",
+     "1 0 yokogiri thigh 0 0.04705882352941175 3fa8181818181816",
+     "1 0 kiriage head 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 kiriage body 0 0.04705882352941175 3fa8181818181816",
+     "1 0 kiriage legs 0 0.04705882352941175 3fa8181818181816",
+     "1 0 kiriage throat 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 kiriage armpit 0 0.04705882352941175 3fa8181818181816",
+     "1 0 kiriage sights 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 kiriage groin 0 0.04705882352941175 3fa8181818181816",
+     "1 0 kiriage thigh 0 0.04705882352941175 3fa8181818181816",
+     "1 0 tsuki head 0 0.22147209999999995 3fcc5932a13cfc08",
+     "1 0 tsuki head 1 0.28536999999999996 3fd2438088509bf9",
+     "1 0 tsuki body 0 0.11629143999999994 3fbdc5469b9ad0a2",
+     "1 0 tsuki body 1 0.23576199999999997 3fce2d72ffd1dcd6",
+     "1 0 tsuki legs 0 0.11357619999999995 3fbd1354709a9ccb",
+     "1 0 tsuki legs 1 0.11357619999999995 3fbd1354709a9ccb",
+     "1 0 tsuki throat 0 0.22147209999999995 3fcc5932a13cfc08",
+     "1 0 tsuki throat 1 0.22147209999999995 3fcc5932a13cfc08",
+     "1 0 tsuki armpit 0 0.11629143999999994 3fbdc5469b9ad0a2",
+     "1 0 tsuki armpit 1 0.11629143999999994 3fbdc5469b9ad0a2",
+     "1 0 tsuki sights 0 0.22147209999999995 3fcc5932a13cfc08",
+     "1 0 tsuki sights 1 0.22147209999999995 3fcc5932a13cfc08",
+     "1 0 tsuki groin 0 0.11629143999999994 3fbdc5469b9ad0a2",
+     "1 0 tsuki groin 1 0.11629143999999994 3fbdc5469b9ad0a2",
+     "1 0 tsuki thigh 0 0.11357619999999995 3fbd1354709a9ccb",
+     "1 0 tsuki thigh 1 0.11357619999999995 3fbd1354709a9ccb",
+     "0 1 oberhau head 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 1 oberhau body 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 1 oberhau legs 0 0.34195325757575756 3fd5e28fea831b54",
+     "0 1 oberhau throat 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 1 oberhau armpit 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 1 oberhau sights 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 1 oberhau groin 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 1 oberhau thigh 0 0.34195325757575756 3fd5e28fea831b54",
+     "0 1 zwerchhau head 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 1 zwerchhau body 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 1 zwerchhau legs 0 0.34195325757575756 3fd5e28fea831b54",
+     "0 1 zwerchhau throat 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 1 zwerchhau armpit 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 1 zwerchhau sights 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 1 zwerchhau groin 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 1 zwerchhau thigh 0 0.34195325757575756 3fd5e28fea831b54",
+     "0 1 unterhau head 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 1 unterhau body 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 1 unterhau legs 0 0.34195325757575756 3fd5e28fea831b54",
+     "0 1 unterhau throat 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 1 unterhau armpit 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 1 unterhau sights 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 1 unterhau groin 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 1 unterhau thigh 0 0.34195325757575756 3fd5e28fea831b54",
+     "0 1 lunge head 0 0.22191597601645266 3fcc67be21b9acc1",
+     "0 1 lunge head 1 0.3327873399099964 3fd54c63455bebda",
+     "0 1 lunge body 0 0.1710517884815073 3fc5e50666b9a629",
+     "0 1 lunge body 1 0.32543157067922723 3fd4d3def049cdec",
+     "0 1 lunge legs 0 0.2953259615384615 3fd2e69edc9deaa3",
+     "0 1 lunge legs 1 0.2953259615384615 3fd2e69edc9deaa3",
+     "0 1 lunge throat 0 0.22191597601645266 3fcc67be21b9acc1",
+     "0 1 lunge throat 1 0.22191597601645266 3fcc67be21b9acc1",
+     "0 1 lunge armpit 0 0.1710517884815073 3fc5e50666b9a629",
+     "0 1 lunge armpit 1 0.1710517884815073 3fc5e50666b9a629",
+     "0 1 lunge sights 0 0.22191597601645266 3fcc67be21b9acc1",
+     "0 1 lunge sights 1 0.22191597601645266 3fcc67be21b9acc1",
+     "0 1 lunge groin 0 0.1710517884815073 3fc5e50666b9a629",
+     "0 1 lunge groin 1 0.1710517884815073 3fc5e50666b9a629",
+     "0 1 lunge thigh 0 0.2953259615384615 3fd2e69edc9deaa3",
+     "0 1 lunge thigh 1 0.2953259615384615 3fd2e69edc9deaa3"
+    ]
+   },
+   "duel-colosseum": {
+    "record": "duel-colosseum/841532fabe8a253c.json.gz",
+    "rng": 2015813256,
+    "rows": [
+     "1 0 spearHigh head 0 0.24383423295801318 3fcf35f5cc1996b7",
+     "1 0 spearHigh head 1 0.3572698417358424 3fd6dd8253869000",
+     "1 0 spearHigh body 0 1 3ff0000000000000",
+     "1 0 spearHigh body 1 1 3ff0000000000000",
+     "1 0 spearHigh legs 0 0.44493952019461247 3fdc79e39bfbc340",
+     "1 0 spearHigh legs 1 0.44493952019461247 3fdc79e39bfbc340",
+     "1 0 spearHigh throat 0 0.24383423295801318 3fcf35f5cc1996b7",
+     "1 0 spearHigh throat 1 0.24383423295801318 3fcf35f5cc1996b7",
+     "1 0 spearHigh armpit 0 1 3ff0000000000000",
+     "1 0 spearHigh armpit 1 1 3ff0000000000000",
+     "1 0 spearHigh sights 0 0.24383423295801318 3fcf35f5cc1996b7",
+     "1 0 spearHigh sights 1 0.24383423295801318 3fcf35f5cc1996b7",
+     "1 0 spearHigh groin 0 1 3ff0000000000000",
+     "1 0 spearHigh groin 1 1 3ff0000000000000",
+     "1 0 spearHigh thigh 0 0.44493952019461247 3fdc79e39bfbc340",
+     "1 0 spearHigh thigh 1 0.44493952019461247 3fdc79e39bfbc340",
+     "1 0 spearLow head 0 0.24383423295801318 3fcf35f5cc1996b7",
+     "1 0 spearLow head 1 0.3572698417358424 3fd6dd8253869000",
+     "1 0 spearLow body 0 1 3ff0000000000000",
+     "1 0 spearLow body 1 1 3ff0000000000000",
+     "1 0 spearLow legs 0 0.44493952019461247 3fdc79e39bfbc340",
+     "1 0 spearLow legs 1 0.44493952019461247 3fdc79e39bfbc340",
+     "1 0 spearLow throat 0 0.24383423295801318 3fcf35f5cc1996b7",
+     "1 0 spearLow throat 1 0.24383423295801318 3fcf35f5cc1996b7",
+     "1 0 spearLow armpit 0 1 3ff0000000000000",
+     "1 0 spearLow armpit 1 1 3ff0000000000000",
+     "1 0 spearLow sights 0 0.24383423295801318 3fcf35f5cc1996b7",
+     "1 0 spearLow sights 1 0.24383423295801318 3fcf35f5cc1996b7",
+     "1 0 spearLow groin 0 1 3ff0000000000000",
+     "1 0 spearLow groin 1 1 3ff0000000000000",
+     "1 0 spearLow thigh 0 0.44493952019461247 3fdc79e39bfbc340",
+     "1 0 spearLow thigh 1 0.44493952019461247 3fdc79e39bfbc340",
+     "0 1 gladiusThrust head 0 1 3ff0000000000000",
+     "0 1 gladiusThrust head 1 1 3ff0000000000000",
+     "0 1 gladiusThrust body 0 1 3ff0000000000000",
+     "0 1 gladiusThrust body 1 1 3ff0000000000000",
+     "0 1 gladiusThrust legs 0 1 3ff0000000000000",
+     "0 1 gladiusThrust legs 1 1 3ff0000000000000",
+     "0 1 gladiusThrust throat 0 1 3ff0000000000000",
+     "0 1 gladiusThrust throat 1 1 3ff0000000000000",
+     "0 1 gladiusThrust armpit 0 1 3ff0000000000000",
+     "0 1 gladiusThrust armpit 1 1 3ff0000000000000",
+     "0 1 gladiusThrust sights 0 1 3ff0000000000000",
+     "0 1 gladiusThrust sights 1 1 3ff0000000000000",
+     "0 1 gladiusThrust groin 0 1 3ff0000000000000",
+     "0 1 gladiusThrust groin 1 1 3ff0000000000000",
+     "0 1 gladiusThrust thigh 0 1 3ff0000000000000",
+     "0 1 gladiusThrust thigh 1 1 3ff0000000000000",
+     "0 1 gladiusCut head 0 1 3ff0000000000000",
+     "0 1 gladiusCut body 0 1 3ff0000000000000",
+     "0 1 gladiusCut legs 0 1 3ff0000000000000",
+     "0 1 gladiusCut throat 0 1 3ff0000000000000",
+     "0 1 gladiusCut armpit 0 1 3ff0000000000000",
+     "0 1 gladiusCut sights 0 1 3ff0000000000000",
+     "0 1 gladiusCut groin 0 1 3ff0000000000000",
+     "0 1 gladiusCut thigh 0 1 3ff0000000000000",
+     "0 1 shieldBash head 0 1 3ff0000000000000",
+     "0 1 shieldBash body 0 1 3ff0000000000000",
+     "0 1 shieldBash legs 0 1 3ff0000000000000",
+     "0 1 shieldBash throat 0 1 3ff0000000000000",
+     "0 1 shieldBash armpit 0 1 3ff0000000000000",
+     "0 1 shieldBash sights 0 1 3ff0000000000000",
+     "0 1 shieldBash groin 0 1 3ff0000000000000",
+     "0 1 shieldBash thigh 0 1 3ff0000000000000"
+    ]
+   },
+   "duel-field": {
+    "record": "duel-field/375a1c6972740d01.json.gz",
+    "rng": 3847378924,
+    "rows": [
+     "1 0 shomen head 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 shomen body 0 0.04705882352941175 3fa8181818181816",
+     "1 0 shomen legs 0 0.04705882352941175 3fa8181818181816",
+     "1 0 shomen throat 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 shomen armpit 0 0.04705882352941175 3fa8181818181816",
+     "1 0 shomen sights 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 shomen groin 0 0.04705882352941175 3fa8181818181816",
+     "1 0 shomen thigh 0 0.04705882352941175 3fa8181818181816",
+     "1 0 kesagiri head 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 kesagiri body 0 0.04705882352941175 3fa8181818181816",
+     "1 0 kesagiri legs 0 0.04705882352941175 3fa8181818181816",
+     "1 0 kesagiri throat 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 kesagiri armpit 0 0.04705882352941175 3fa8181818181816",
+     "1 0 kesagiri sights 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 kesagiri groin 0 0.04705882352941175 3fa8181818181816",
+     "1 0 kesagiri thigh 0 0.04705882352941175 3fa8181818181816",
+     "1 0 gyakuKesa head 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 gyakuKesa body 0 0.04705882352941175 3fa8181818181816",
+     "1 0 gyakuKesa legs 0 0.04705882352941175 3fa8181818181816",
+     "1 0 gyakuKesa throat 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 gyakuKesa armpit 0 0.04705882352941175 3fa8181818181816",
+     "1 0 gyakuKesa sights 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 gyakuKesa groin 0 0.04705882352941175 3fa8181818181816",
+     "1 0 gyakuKesa thigh 0 0.04705882352941175 3fa8181818181816",
+     "1 0 yokogiri head 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 yokogiri body 0 0.04705882352941175 3fa8181818181816",
+     "1 0 yokogiri legs 0 0.04705882352941175 3fa8181818181816",
+     "1 0 yokogiri throat 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 yokogiri armpit 0 0.04705882352941175 3fa8181818181816",
+     "1 0 yokogiri sights 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 yokogiri groin 0 0.04705882352941175 3fa8181818181816",
+     "1 0 yokogiri thigh 0 0.04705882352941175 3fa8181818181816",
+     "1 0 kiriage head 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 kiriage body 0 0.04705882352941175 3fa8181818181816",
+     "1 0 kiriage legs 0 0.04705882352941175 3fa8181818181816",
+     "1 0 kiriage throat 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 kiriage armpit 0 0.04705882352941175 3fa8181818181816",
+     "1 0 kiriage sights 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "1 0 kiriage groin 0 0.04705882352941175 3fa8181818181816",
+     "1 0 kiriage thigh 0 0.04705882352941175 3fa8181818181816",
+     "1 0 tsuki head 0 0.22147209999999995 3fcc5932a13cfc08",
+     "1 0 tsuki head 1 0.28536999999999996 3fd2438088509bf9",
+     "1 0 tsuki body 0 0.11629143999999994 3fbdc5469b9ad0a2",
+     "1 0 tsuki body 1 0.23576199999999997 3fce2d72ffd1dcd6",
+     "1 0 tsuki legs 0 0.11357619999999995 3fbd1354709a9ccb",
+     "1 0 tsuki legs 1 0.11357619999999995 3fbd1354709a9ccb",
+     "1 0 tsuki throat 0 0.22147209999999995 3fcc5932a13cfc08",
+     "1 0 tsuki throat 1 0.22147209999999995 3fcc5932a13cfc08",
+     "1 0 tsuki armpit 0 0.11629143999999994 3fbdc5469b9ad0a2",
+     "1 0 tsuki armpit 1 0.11629143999999994 3fbdc5469b9ad0a2",
+     "1 0 tsuki sights 0 0.22147209999999995 3fcc5932a13cfc08",
+     "1 0 tsuki sights 1 0.22147209999999995 3fcc5932a13cfc08",
+     "1 0 tsuki groin 0 0.11629143999999994 3fbdc5469b9ad0a2",
+     "1 0 tsuki groin 1 0.11629143999999994 3fbdc5469b9ad0a2",
+     "1 0 tsuki thigh 0 0.11357619999999995 3fbd1354709a9ccb",
+     "1 0 tsuki thigh 1 0.11357619999999995 3fbd1354709a9ccb",
+     "0 1 oberhau head 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 1 oberhau body 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 1 oberhau legs 0 0.34195325757575756 3fd5e28fea831b54",
+     "0 1 oberhau throat 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 1 oberhau armpit 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 1 oberhau sights 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 1 oberhau groin 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 1 oberhau thigh 0 0.34195325757575756 3fd5e28fea831b54",
+     "0 1 zwerchhau head 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 1 zwerchhau body 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 1 zwerchhau legs 0 0.34195325757575756 3fd5e28fea831b54",
+     "0 1 zwerchhau throat 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 1 zwerchhau armpit 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 1 zwerchhau sights 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 1 zwerchhau groin 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 1 zwerchhau thigh 0 0.34195325757575756 3fd5e28fea831b54",
+     "0 1 unterhau head 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 1 unterhau body 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 1 unterhau legs 0 0.34195325757575756 3fd5e28fea831b54",
+     "0 1 unterhau throat 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 1 unterhau armpit 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 1 unterhau sights 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 1 unterhau groin 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 1 unterhau thigh 0 0.34195325757575756 3fd5e28fea831b54",
+     "0 1 lunge head 0 0.22191597601645266 3fcc67be21b9acc1",
+     "0 1 lunge head 1 0.3327873399099964 3fd54c63455bebda",
+     "0 1 lunge body 0 0.1710517884815073 3fc5e50666b9a629",
+     "0 1 lunge body 1 0.32543157067922723 3fd4d3def049cdec",
+     "0 1 lunge legs 0 0.2953259615384615 3fd2e69edc9deaa3",
+     "0 1 lunge legs 1 0.2953259615384615 3fd2e69edc9deaa3",
+     "0 1 lunge throat 0 0.22191597601645266 3fcc67be21b9acc1",
+     "0 1 lunge throat 1 0.22191597601645266 3fcc67be21b9acc1",
+     "0 1 lunge armpit 0 0.1710517884815073 3fc5e50666b9a629",
+     "0 1 lunge armpit 1 0.1710517884815073 3fc5e50666b9a629",
+     "0 1 lunge sights 0 0.22191597601645266 3fcc67be21b9acc1",
+     "0 1 lunge sights 1 0.22191597601645266 3fcc67be21b9acc1",
+     "0 1 lunge groin 0 0.1710517884815073 3fc5e50666b9a629",
+     "0 1 lunge groin 1 0.1710517884815073 3fc5e50666b9a629",
+     "0 1 lunge thigh 0 0.2953259615384615 3fd2e69edc9deaa3",
+     "0 1 lunge thigh 1 0.2953259615384615 3fd2e69edc9deaa3"
+    ]
+   },
+   "2v2": {
+    "record": "2v2/41704c1ad25472e5.json.gz",
+    "rng": 1568224732,
+    "rows": [
+     "1 0 spearThrust head 0 0.213684841025641 3fcb5a065ded9444",
+     "1 0 spearThrust head 1 0.25188102564102566 3fd01ed197e71cf6",
+     "1 0 spearThrust body 0 0.11325333333333332 3fbcfe2ba2d46428",
+     "1 0 spearThrust body 1 0.19164102564102564 3fc887b170d99cf6",
+     "1 0 spearThrust legs 0 0.11147179487179484 3fbc896a6166997a",
+     "1 0 spearThrust legs 1 0.11147179487179484 3fbc896a6166997a",
+     "1 0 spearThrust throat 0 0.213684841025641 3fcb5a065ded9444",
+     "1 0 spearThrust throat 1 0.213684841025641 3fcb5a065ded9444",
+     "1 0 spearThrust armpit 0 0.11325333333333332 3fbcfe2ba2d46428",
+     "1 0 spearThrust armpit 1 0.11325333333333332 3fbcfe2ba2d46428",
+     "1 0 spearThrust sights 0 0.213684841025641 3fcb5a065ded9444",
+     "1 0 spearThrust sights 1 0.213684841025641 3fcb5a065ded9444",
+     "1 0 spearThrust groin 0 0.11325333333333332 3fbcfe2ba2d46428",
+     "1 0 spearThrust groin 1 0.11325333333333332 3fbcfe2ba2d46428",
+     "1 0 spearThrust thigh 0 0.11147179487179484 3fbc896a6166997a",
+     "1 0 spearThrust thigh 1 0.11147179487179484 3fbc896a6166997a",
+     "1 0 spearJab head 0 0.213684841025641 3fcb5a065ded9444",
+     "1 0 spearJab head 1 0.25188102564102566 3fd01ed197e71cf6",
+     "1 0 spearJab body 0 0.11325333333333332 3fbcfe2ba2d46428",
+     "1 0 spearJab body 1 0.19164102564102564 3fc887b170d99cf6",
+     "1 0 spearJab legs 0 0.11147179487179484 3fbc896a6166997a",
+     "1 0 spearJab legs 1 0.11147179487179484 3fbc896a6166997a",
+     "1 0 spearJab throat 0 0.213684841025641 3fcb5a065ded9444",
+     "1 0 spearJab throat 1 0.213684841025641 3fcb5a065ded9444",
+     "1 0 spearJab armpit 0 0.11325333333333332 3fbcfe2ba2d46428",
+     "1 0 spearJab armpit 1 0.11325333333333332 3fbcfe2ba2d46428",
+     "1 0 spearJab sights 0 0.213684841025641 3fcb5a065ded9444",
+     "1 0 spearJab sights 1 0.213684841025641 3fcb5a065ded9444",
+     "1 0 spearJab groin 0 0.11325333333333332 3fbcfe2ba2d46428",
+     "1 0 spearJab groin 1 0.11325333333333332 3fbcfe2ba2d46428",
+     "1 0 spearJab thigh 0 0.11147179487179484 3fbc896a6166997a",
+     "1 0 spearJab thigh 1 0.11147179487179484 3fbc896a6166997a",
+     "1 0 spearSweep head 0 0.29058823529411765 3fd298ff65cc3299",
+     "1 0 spearSweep body 0 0.1529411764705882 3fc3939393939392",
+     "1 0 spearSweep legs 0 0.1529411764705882 3fc3939393939392",
+     "1 0 spearSweep throat 0 0.29058823529411765 3fd298ff65cc3299",
+     "1 0 spearSweep armpit 0 0.1529411764705882 3fc3939393939392",
+     "1 0 spearSweep sights 0 0.29058823529411765 3fd298ff65cc3299",
+     "1 0 spearSweep groin 0 0.1529411764705882 3fc3939393939392",
+     "1 0 spearSweep thigh 0 0.1529411764705882 3fc3939393939392",
+     "2 0 shomen head 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "2 0 shomen body 0 0.04705882352941175 3fa8181818181816",
+     "2 0 shomen legs 0 0.04705882352941175 3fa8181818181816",
+     "2 0 shomen throat 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "2 0 shomen armpit 0 0.04705882352941175 3fa8181818181816",
+     "2 0 shomen sights 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "2 0 shomen groin 0 0.04705882352941175 3fa8181818181816",
+     "2 0 shomen thigh 0 0.04705882352941175 3fa8181818181816",
+     "2 0 kesagiri head 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "2 0 kesagiri body 0 0.04705882352941175 3fa8181818181816",
+     "2 0 kesagiri legs 0 0.04705882352941175 3fa8181818181816",
+     "2 0 kesagiri throat 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "2 0 kesagiri armpit 0 0.04705882352941175 3fa8181818181816",
+     "2 0 kesagiri sights 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "2 0 kesagiri groin 0 0.04705882352941175 3fa8181818181816",
+     "2 0 kesagiri thigh 0 0.04705882352941175 3fa8181818181816",
+     "2 0 gyakuKesa head 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "2 0 gyakuKesa body 0 0.04705882352941175 3fa8181818181816",
+     "2 0 gyakuKesa legs 0 0.04705882352941175 3fa8181818181816",
+     "2 0 gyakuKesa throat 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "2 0 gyakuKesa armpit 0 0.04705882352941175 3fa8181818181816",
+     "2 0 gyakuKesa sights 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "2 0 gyakuKesa groin 0 0.04705882352941175 3fa8181818181816",
+     "2 0 gyakuKesa thigh 0 0.04705882352941175 3fa8181818181816",
+     "2 0 yokogiri head 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "2 0 yokogiri body 0 0.04705882352941175 3fa8181818181816",
+     "2 0 yokogiri legs 0 0.04705882352941175 3fa8181818181816",
+     "2 0 yokogiri throat 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "2 0 yokogiri armpit 0 0.04705882352941175 3fa8181818181816",
+     "2 0 yokogiri sights 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "2 0 yokogiri groin 0 0.04705882352941175 3fa8181818181816",
+     "2 0 yokogiri thigh 0 0.04705882352941175 3fa8181818181816",
+     "2 0 kiriage head 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "2 0 kiriage body 0 0.04705882352941175 3fa8181818181816",
+     "2 0 kiriage legs 0 0.04705882352941175 3fa8181818181816",
+     "2 0 kiriage throat 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "2 0 kiriage armpit 0 0.04705882352941175 3fa8181818181816",
+     "2 0 kiriage sights 0 0.08941176470588236 3fb6e3b07d4a16e4",
+     "2 0 kiriage groin 0 0.04705882352941175 3fa8181818181816",
+     "2 0 kiriage thigh 0 0.04705882352941175 3fa8181818181816",
+     "2 0 tsuki head 0 0.22147209999999995 3fcc5932a13cfc08",
+     "2 0 tsuki head 1 0.28536999999999996 3fd2438088509bf9",
+     "2 0 tsuki body 0 0.11629143999999994 3fbdc5469b9ad0a2",
+     "2 0 tsuki body 1 0.23576199999999997 3fce2d72ffd1dcd6",
+     "2 0 tsuki legs 0 0.11357619999999995 3fbd1354709a9ccb",
+     "2 0 tsuki legs 1 0.11357619999999995 3fbd1354709a9ccb",
+     "2 0 tsuki throat 0 0.22147209999999995 3fcc5932a13cfc08",
+     "2 0 tsuki throat 1 0.22147209999999995 3fcc5932a13cfc08",
+     "2 0 tsuki armpit 0 0.11629143999999994 3fbdc5469b9ad0a2",
+     "2 0 tsuki armpit 1 0.11629143999999994 3fbdc5469b9ad0a2",
+     "2 0 tsuki sights 0 0.22147209999999995 3fcc5932a13cfc08",
+     "2 0 tsuki sights 1 0.22147209999999995 3fcc5932a13cfc08",
+     "2 0 tsuki groin 0 0.11629143999999994 3fbdc5469b9ad0a2",
+     "2 0 tsuki groin 1 0.11629143999999994 3fbdc5469b9ad0a2",
+     "2 0 tsuki thigh 0 0.11357619999999995 3fbd1354709a9ccb",
+     "2 0 tsuki thigh 1 0.11357619999999995 3fbd1354709a9ccb",
+     "3 0 gladiusThrust head 0 0.19982096699029125 3fc993bbc323a27f",
+     "3 0 gladiusThrust head 1 0.23848660194174756 3fce86ba9defde71",
+     "3 0 gladiusThrust body 0 0.10498912621359222 3fbae0913f85e2fe",
+     "3 0 gladiusThrust body 1 0.17717475728155338 3fc6ada99619baaf",
+     "3 0 gladiusThrust legs 0 0.10334854368932037 3fba750cd73c1faa",
+     "3 0 gladiusThrust legs 1 0.10334854368932037 3fba750cd73c1faa",
+     "3 0 gladiusThrust throat 0 0.19982096699029125 3fc993bbc323a27f",
+     "3 0 gladiusThrust throat 1 0.19982096699029125 3fc993bbc323a27f",
+     "3 0 gladiusThrust armpit 0 0.10498912621359222 3fbae0913f85e2fe",
+     "3 0 gladiusThrust armpit 1 0.10498912621359222 3fbae0913f85e2fe",
+     "3 0 gladiusThrust sights 0 0.19982096699029125 3fc993bbc323a27f",
+     "3 0 gladiusThrust sights 1 0.19982096699029125 3fc993bbc323a27f",
+     "3 0 gladiusThrust groin 0 0.10498912621359222 3fbae0913f85e2fe",
+     "3 0 gladiusThrust groin 1 0.10498912621359222 3fbae0913f85e2fe",
+     "3 0 gladiusThrust thigh 0 0.10334854368932037 3fba750cd73c1faa",
+     "3 0 gladiusThrust thigh 1 0.10334854368932037 3fba750cd73c1faa",
+     "3 0 gladiusCut head 0 0.09172413793103446 3fb77b3bacaae6ec",
+     "3 0 gladiusCut body 0 0.048275862068965496 3fa8b79d218b79cf",
+     "3 0 gladiusCut legs 0 0.048275862068965496 3fa8b79d218b79cf",
+     "3 0 gladiusCut throat 0 0.09172413793103446 3fb77b3bacaae6ec",
+     "3 0 gladiusCut armpit 0 0.048275862068965496 3fa8b79d218b79cf",
+     "3 0 gladiusCut sights 0 0.09172413793103446 3fb77b3bacaae6ec",
+     "3 0 gladiusCut groin 0 0.048275862068965496 3fa8b79d218b79cf",
+     "3 0 gladiusCut thigh 0 0.048275862068965496 3fa8b79d218b79cf",
+     "3 0 forehand head 0 0.09172413793103446 3fb77b3bacaae6ec",
+     "3 0 forehand body 0 0.048275862068965496 3fa8b79d218b79cf",
+     "3 0 forehand legs 0 0.048275862068965496 3fa8b79d218b79cf",
+     "3 0 forehand throat 0 0.09172413793103446 3fb77b3bacaae6ec",
+     "3 0 forehand armpit 0 0.048275862068965496 3fa8b79d218b79cf",
+     "3 0 forehand sights 0 0.09172413793103446 3fb77b3bacaae6ec",
+     "3 0 forehand groin 0 0.048275862068965496 3fa8b79d218b79cf",
+     "3 0 forehand thigh 0 0.048275862068965496 3fa8b79d218b79cf",
+     "0 1 oberhau head 0 0.6080000000000001 3fe374bc6a7ef9dc",
+     "0 1 oberhau body 0 0.4115905783549783 3fda57800258163d",
+     "0 1 oberhau legs 0 1 3ff0000000000000",
+     "0 1 oberhau throat 0 0.6080000000000001 3fe374bc6a7ef9dc",
+     "0 1 oberhau armpit 0 0.4115905783549783 3fda57800258163d",
+     "0 1 oberhau sights 0 0.6080000000000001 3fe374bc6a7ef9dc",
+     "0 1 oberhau groin 0 0.4115905783549783 3fda57800258163d",
+     "0 1 oberhau thigh 0 1 3ff0000000000000",
+     "0 1 zwerchhau head 0 0.6080000000000001 3fe374bc6a7ef9dc",
+     "0 1 zwerchhau body 0 0.4115905783549783 3fda57800258163d",
+     "0 1 zwerchhau legs 0 1 3ff0000000000000",
+     "0 1 zwerchhau throat 0 0.6080000000000001 3fe374bc6a7ef9dc",
+     "0 1 zwerchhau armpit 0 0.4115905783549783 3fda57800258163d",
+     "0 1 zwerchhau sights 0 0.6080000000000001 3fe374bc6a7ef9dc",
+     "0 1 zwerchhau groin 0 0.4115905783549783 3fda57800258163d",
+     "0 1 zwerchhau thigh 0 1 3ff0000000000000",
+     "0 1 unterhau head 0 0.6080000000000001 3fe374bc6a7ef9dc",
+     "0 1 unterhau body 0 0.4115905783549783 3fda57800258163d",
+     "0 1 unterhau legs 0 1 3ff0000000000000",
+     "0 1 unterhau throat 0 0.6080000000000001 3fe374bc6a7ef9dc",
+     "0 1 unterhau armpit 0 0.4115905783549783 3fda57800258163d",
+     "0 1 unterhau sights 0 0.6080000000000001 3fe374bc6a7ef9dc",
+     "0 1 unterhau groin 0 0.4115905783549783 3fda57800258163d",
+     "0 1 unterhau thigh 0 1 3ff0000000000000",
+     "0 1 lunge head 0 0.5805384615384616 3fe293c5654c1751",
+     "0 1 lunge head 1 0.3589499296402736 3fd6f909202d36e8",
+     "0 1 lunge body 0 0.3474865454029867 3fd63d38351392ff",
+     "0 1 lunge body 1 0.4009776219479659 3fd9a99e0b2c707b",
+     "0 1 lunge legs 0 1 3ff0000000000000",
+     "0 1 lunge legs 1 1 3ff0000000000000",
+     "0 1 lunge throat 0 0.5805384615384616 3fe293c5654c1751",
+     "0 1 lunge throat 1 0.5805384615384616 3fe293c5654c1751",
+     "0 1 lunge armpit 0 0.3474865454029867 3fd63d38351392ff",
+     "0 1 lunge armpit 1 0.3474865454029867 3fd63d38351392ff",
+     "0 1 lunge sights 0 0.5805384615384616 3fe293c5654c1751",
+     "0 1 lunge sights 1 0.5805384615384616 3fe293c5654c1751",
+     "0 1 lunge groin 0 0.3474865454029867 3fd63d38351392ff",
+     "0 1 lunge groin 1 0.3474865454029867 3fd63d38351392ff",
+     "0 1 lunge thigh 0 1 3ff0000000000000",
+     "0 1 lunge thigh 1 1 3ff0000000000000",
+     "2 1 shomen head 0 0.5886345811051694 3fe2d6183064860a",
+     "2 1 shomen body 0 0.3657356390323402 3fd7683674280936",
+     "2 1 shomen legs 0 1 3ff0000000000000",
+     "2 1 shomen throat 0 0.5886345811051694 3fe2d6183064860a",
+     "2 1 shomen armpit 0 0.3657356390323402 3fd7683674280936",
+     "2 1 shomen sights 0 0.5886345811051694 3fe2d6183064860a",
+     "2 1 shomen groin 0 0.3657356390323402 3fd7683674280936",
+     "2 1 shomen thigh 0 1 3ff0000000000000",
+     "2 1 kesagiri head 0 0.5886345811051694 3fe2d6183064860a",
+     "2 1 kesagiri body 0 0.3657356390323402 3fd7683674280936",
+     "2 1 kesagiri legs 0 1 3ff0000000000000",
+     "2 1 kesagiri throat 0 0.5886345811051694 3fe2d6183064860a",
+     "2 1 kesagiri armpit 0 0.3657356390323402 3fd7683674280936",
+     "2 1 kesagiri sights 0 0.5886345811051694 3fe2d6183064860a",
+     "2 1 kesagiri groin 0 0.3657356390323402 3fd7683674280936",
+     "2 1 kesagiri thigh 0 1 3ff0000000000000",
+     "2 1 gyakuKesa head 0 0.5886345811051694 3fe2d6183064860a",
+     "2 1 gyakuKesa body 0 0.3657356390323402 3fd7683674280936",
+     "2 1 gyakuKesa legs 0 1 3ff0000000000000",
+     "2 1 gyakuKesa throat 0 0.5886345811051694 3fe2d6183064860a",
+     "2 1 gyakuKesa armpit 0 0.3657356390323402 3fd7683674280936",
+     "2 1 gyakuKesa sights 0 0.5886345811051694 3fe2d6183064860a",
+     "2 1 gyakuKesa groin 0 0.3657356390323402 3fd7683674280936",
+     "2 1 gyakuKesa thigh 0 1 3ff0000000000000",
+     "2 1 yokogiri head 0 0.5886345811051694 3fe2d6183064860a",
+     "2 1 yokogiri body 0 0.3657356390323402 3fd7683674280936",
+     "2 1 yokogiri legs 0 1 3ff0000000000000",
+     "2 1 yokogiri throat 0 0.5886345811051694 3fe2d6183064860a",
+     "2 1 yokogiri armpit 0 0.3657356390323402 3fd7683674280936",
+     "2 1 yokogiri sights 0 0.5886345811051694 3fe2d6183064860a",
+     "2 1 yokogiri groin 0 0.3657356390323402 3fd7683674280936",
+     "2 1 yokogiri thigh 0 1 3ff0000000000000",
+     "2 1 kiriage head 0 0.5886345811051694 3fe2d6183064860a",
+     "2 1 kiriage body 0 0.3657356390323402 3fd7683674280936",
+     "2 1 kiriage legs 0 1 3ff0000000000000",
+     "2 1 kiriage throat 0 0.5886345811051694 3fe2d6183064860a",
+     "2 1 kiriage armpit 0 0.3657356390323402 3fd7683674280936",
+     "2 1 kiriage sights 0 0.5886345811051694 3fe2d6183064860a",
+     "2 1 kiriage groin 0 0.3657356390323402 3fd7683674280936",
+     "2 1 kiriage thigh 0 1 3ff0000000000000",
+     "2 1 tsuki head 0 0.5849 3fe2b780346dc5d6",
+     "2 1 tsuki head 1 0.3658755236930665 3fd76a812c2aca3d",
+     "2 1 tsuki body 0 0.35790709804316795 3fd6e7f32c4681cb",
+     "2 1 tsuki body 1 0.41039248369306647 3fda43ded5ff198a",
+     "2 1 tsuki legs 0 1 3ff0000000000000",
+     "2 1 tsuki legs 1 1 3ff0000000000000",
+     "2 1 tsuki throat 0 0.5849 3fe2b780346dc5d6",
+     "2 1 tsuki throat 1 0.5849 3fe2b780346dc5d6",
+     "2 1 tsuki armpit 0 0.35790709804316795 3fd6e7f32c4681cb",
+     "2 1 tsuki armpit 1 0.35790709804316795 3fd6e7f32c4681cb",
+     "2 1 tsuki sights 0 0.5849 3fe2b780346dc5d6",
+     "2 1 tsuki sights 1 0.5849 3fe2b780346dc5d6",
+     "2 1 tsuki groin 0 0.35790709804316795 3fd6e7f32c4681cb",
+     "2 1 tsuki groin 1 0.35790709804316795 3fd6e7f32c4681cb",
+     "2 1 tsuki thigh 0 1 3ff0000000000000",
+     "2 1 tsuki thigh 1 1 3ff0000000000000",
+     "3 1 gladiusThrust head 0 0.5782330097087378 3fe280e283455570",
+     "3 1 gladiusThrust head 1 0.3127917379987373 3fd404c7a34a780c",
+     "3 1 gladiusThrust body 0 0.3390855359384892 3fd5b393d1d9c1a4",
+     "3 1 gladiusThrust body 1 0.3718940292608732 3fd7cd1c9d503314",
+     "3 1 gladiusThrust legs 0 1 3ff0000000000000",
+     "3 1 gladiusThrust legs 1 1 3ff0000000000000",
+     "3 1 gladiusThrust throat 0 0.5782330097087378 3fe280e283455570",
+     "3 1 gladiusThrust throat 1 0.5782330097087378 3fe280e283455570",
+     "3 1 gladiusThrust armpit 0 0.3390855359384892 3fd5b393d1d9c1a4",
+     "3 1 gladiusThrust armpit 1 0.3390855359384892 3fd5b393d1d9c1a4",
+     "3 1 gladiusThrust sights 0 0.5782330097087378 3fe280e283455570",
+     "3 1 gladiusThrust sights 1 0.5782330097087378 3fe280e283455570",
+     "3 1 gladiusThrust groin 0 0.3390855359384892 3fd5b393d1d9c1a4",
+     "3 1 gladiusThrust groin 1 0.3390855359384892 3fd5b393d1d9c1a4",
+     "3 1 gladiusThrust thigh 0 1 3ff0000000000000",
+     "3 1 gladiusThrust thigh 1 1 3ff0000000000000",
+     "3 1 gladiusCut head 0 0.5964137931034483 3fe315d261086764",
+     "3 1 gladiusCut body 0 0.3819838499596954 3fd8726c63cb54ff",
+     "3 1 gladiusCut legs 0 1 3ff0000000000000",
+     "3 1 gladiusCut throat 0 0.5964137931034483 3fe315d261086764",
+     "3 1 gladiusCut armpit 0 0.3819838499596954 3fd8726c63cb54ff",
+     "3 1 gladiusCut sights 0 0.5964137931034483 3fe315d261086764",
+     "3 1 gladiusCut groin 0 0.3819838499596954 3fd8726c63cb54ff",
+     "3 1 gladiusCut thigh 0 1 3ff0000000000000",
+     "3 1 forehand head 0 0.5964137931034483 3fe315d261086764",
+     "3 1 forehand body 0 0.3819838499596954 3fd8726c63cb54ff",
+     "3 1 forehand legs 0 1 3ff0000000000000",
+     "3 1 forehand throat 0 0.5964137931034483 3fe315d261086764",
+     "3 1 forehand armpit 0 0.3819838499596954 3fd8726c63cb54ff",
+     "3 1 forehand sights 0 0.5964137931034483 3fe315d261086764",
+     "3 1 forehand groin 0 0.3819838499596954 3fd8726c63cb54ff",
+     "3 1 forehand thigh 0 1 3ff0000000000000",
+     "0 2 oberhau head 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 2 oberhau body 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 2 oberhau legs 0 0.34195325757575756 3fd5e28fea831b54",
+     "0 2 oberhau throat 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 2 oberhau armpit 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 2 oberhau sights 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 2 oberhau groin 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 2 oberhau thigh 0 0.34195325757575756 3fd5e28fea831b54",
+     "0 2 zwerchhau head 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 2 zwerchhau body 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 2 zwerchhau legs 0 0.34195325757575756 3fd5e28fea831b54",
+     "0 2 zwerchhau throat 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 2 zwerchhau armpit 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 2 zwerchhau sights 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 2 zwerchhau groin 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 2 zwerchhau thigh 0 0.34195325757575756 3fd5e28fea831b54",
+     "0 2 unterhau head 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 2 unterhau body 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 2 unterhau legs 0 0.34195325757575756 3fd5e28fea831b54",
+     "0 2 unterhau throat 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 2 unterhau armpit 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 2 unterhau sights 0 0.2191269642857143 3fcc0c5a34a3b317",
+     "0 2 unterhau groin 0 0.10833525974025975 3fbbbbdc0d968c7b",
+     "0 2 unterhau thigh 0 0.34195325757575756 3fd5e28fea831b54",
+     "0 2 lunge head 0 0.22191597601645266 3fcc67be21b9acc1",
+     "0 2 lunge head 1 0.3327873399099964 3fd54c63455bebda",
+     "0 2 lunge body 0 0.1710517884815073 3fc5e50666b9a629",
+     "0 2 lunge body 1 0.32543157067922723 3fd4d3def049cdec",
+     "0 2 lunge legs 0 0.2953259615384615 3fd2e69edc9deaa3",
+     "0 2 lunge legs 1 0.2953259615384615 3fd2e69edc9deaa3",
+     "0 2 lunge throat 0 0.22191597601645266 3fcc67be21b9acc1",
+     "0 2 lunge throat 1 0.22191597601645266 3fcc67be21b9acc1",
+     "0 2 lunge armpit 0 0.1710517884815073 3fc5e50666b9a629",
+     "0 2 lunge armpit 1 0.1710517884815073 3fc5e50666b9a629",
+     "0 2 lunge sights 0 0.22191597601645266 3fcc67be21b9acc1",
+     "0 2 lunge sights 1 0.22191597601645266 3fcc67be21b9acc1",
+     "0 2 lunge groin 0 0.1710517884815073 3fc5e50666b9a629",
+     "0 2 lunge groin 1 0.1710517884815073 3fc5e50666b9a629",
+     "0 2 lunge thigh 0 0.2953259615384615 3fd2e69edc9deaa3",
+     "0 2 lunge thigh 1 0.2953259615384615 3fd2e69edc9deaa3",
+     "1 2 spearThrust head 0 0.1877310153846154 3fc80791e5c2ca36",
+     "1 2 spearThrust head 1 0.25652755244755243 3fd06af28a12401a",
+     "1 2 spearThrust body 0 0.1661679216783217 3fc544fd8ea057db",
+     "1 2 spearThrust body 1 0.25652755244755243 3fd06af28a12401a",
+     "1 2 spearThrust legs 0 0.26911 3fd139192641b329",
+     "1 2 spearThrust legs 1 0.26911 3fd139192641b329",
+     "1 2 spearThrust throat 0 0.1877310153846154 3fc80791e5c2ca36",
+     "1 2 spearThrust throat 1 0.1877310153846154 3fc80791e5c2ca36",
+     "1 2 spearThrust armpit 0 0.1661679216783217 3fc544fd8ea057db",
+     "1 2 spearThrust armpit 1 0.1661679216783217 3fc544fd8ea057db",
+     "1 2 spearThrust sights 0 0.1877310153846154 3fc80791e5c2ca36",
+     "1 2 spearThrust sights 1 0.1877310153846154 3fc80791e5c2ca36",
+     "1 2 spearThrust groin 0 0.1661679216783217 3fc544fd8ea057db",
+     "1 2 spearThrust groin 1 0.1661679216783217 3fc544fd8ea057db",
+     "1 2 spearThrust thigh 0 0.26911 3fd139192641b329",
+     "1 2 spearThrust thigh 1 0.26911 3fd139192641b329",
+     "1 2 spearJab head 0 0.1877310153846154 3fc80791e5c2ca36",
+     "1 2 spearJab head 1 0.25652755244755243 3fd06af28a12401a",
+     "1 2 spearJab body 0 0.1661679216783217 3fc544fd8ea057db",
+     "1 2 spearJab body 1 0.25652755244755243 3fd06af28a12401a",
+     "1 2 spearJab legs 0 0.26911 3fd139192641b329",
+     "1 2 spearJab legs 1 0.26911 3fd139192641b329",
+     "1 2 spearJab throat 0 0.1877310153846154 3fc80791e5c2ca36",
+     "1 2 spearJab throat 1 0.1877310153846154 3fc80791e5c2ca36",
+     "1 2 spearJab armpit 0 0.1661679216783217 3fc544fd8ea057db",
+     "1 2 spearJab armpit 1 0.1661679216783217 3fc544fd8ea057db",
+     "1 2 spearJab sights 0 0.1877310153846154 3fc80791e5c2ca36",
+     "1 2 spearJab sights 1 0.1877310153846154 3fc80791e5c2ca36",
+     "1 2 spearJab groin 0 0.1661679216783217 3fc544fd8ea057db",
+     "1 2 spearJab groin 1 0.1661679216783217 3fc544fd8ea057db",
+     "1 2 spearJab thigh 0 0.26911 3fd139192641b329",
+     "1 2 spearJab thigh 1 0.26911 3fd139192641b329",
+     "1 2 spearSweep head 0 0.2647058823529412 3fd0f0f0f0f0f0f1",
+     "1 2 spearSweep body 0 0.22941176470588237 3fcd5d5d5d5d5d5e",
+     "1 2 spearSweep legs 0 0.44999999999999996 3fdccccccccccccc",
+     "1 2 spearSweep throat 0 0.2647058823529412 3fd0f0f0f0f0f0f1",
+     "1 2 spearSweep armpit 0 0.22941176470588237 3fcd5d5d5d5d5d5e",
+     "1 2 spearSweep sights 0 0.2647058823529412 3fd0f0f0f0f0f0f1",
+     "1 2 spearSweep groin 0 0.22941176470588237 3fcd5d5d5d5d5d5e",
+     "1 2 spearSweep thigh 0 0.44999999999999996 3fdccccccccccccc",
+     "3 2 gladiusThrust head 0 0.19785732085877042 3fc95363812e6999",
+     "3 2 gladiusThrust head 1 0.2654546645617343 3fd0fd358fb7404a",
+     "3 2 gladiusThrust body 0 0.15575601605808775 3fc3efd0298ff768",
+     "3 2 gladiusThrust body 1 0.2513648587364916 3fd0165ca1e8c2d4",
+     "3 2 gladiusThrust legs 0 0.28637820388349516 3fd254053efde093",
+     "3 2 gladiusThrust legs 1 0.28637820388349516 3fd254053efde093",
+     "3 2 gladiusThrust throat 0 0.19785732085877042 3fc95363812e6999",
+     "3 2 gladiusThrust throat 1 0.19785732085877042 3fc95363812e6999",
+     "3 2 gladiusThrust armpit 0 0.15575601605808775 3fc3efd0298ff768",
+     "3 2 gladiusThrust armpit 1 0.15575601605808775 3fc3efd0298ff768",
+     "3 2 gladiusThrust sights 0 0.19785732085877042 3fc95363812e6999",
+     "3 2 gladiusThrust sights 1 0.19785732085877042 3fc95363812e6999",
+     "3 2 gladiusThrust groin 0 0.15575601605808775 3fc3efd0298ff768",
+     "3 2 gladiusThrust groin 1 0.15575601605808775 3fc3efd0298ff768",
+     "3 2 gladiusThrust thigh 0 0.28637820388349516 3fd254053efde093",
+     "3 2 gladiusThrust thigh 1 0.28637820388349516 3fd254053efde093",
+     "3 2 gladiusCut head 0 0.19842239408866996 3fc965e7aeb3d27e",
+     "3 2 gladiusCut body 0 0.07782530944917151 3fb3ec5c06e2a126",
+     "3 2 gladiusCut legs 0 0.3175715423197492 3fd453179719d4a1",
+     "3 2 gladiusCut throat 0 0.19842239408866996 3fc965e7aeb3d27e",
+     "3 2 gladiusCut armpit 0 0.07782530944917151 3fb3ec5c06e2a126",
+     "3 2 gladiusCut sights 0 0.19842239408866996 3fc965e7aeb3d27e",
+     "3 2 gladiusCut groin 0 0.07782530944917151 3fb3ec5c06e2a126",
+     "3 2 gladiusCut thigh 0 0.3175715423197492 3fd453179719d4a1",
+     "3 2 forehand head 0 0.19842239408866996 3fc965e7aeb3d27e",
+     "3 2 forehand body 0 0.07782530944917151 3fb3ec5c06e2a126",
+     "3 2 forehand legs 0 0.3175715423197492 3fd453179719d4a1",
+     "3 2 forehand throat 0 0.19842239408866996 3fc965e7aeb3d27e",
+     "3 2 forehand armpit 0 0.07782530944917151 3fb3ec5c06e2a126",
+     "3 2 forehand sights 0 0.19842239408866996 3fc965e7aeb3d27e",
+     "3 2 forehand groin 0 0.07782530944917151 3fb3ec5c06e2a126",
+     "3 2 forehand thigh 0 0.3175715423197492 3fd453179719d4a1",
+     "0 3 oberhau head 0 0.8954545454545455 3feca7904a7904a8",
+     "0 3 oberhau body 0 1 3ff0000000000000",
+     "0 3 oberhau legs 0 1 3ff0000000000000",
+     "0 3 oberhau throat 0 0.8954545454545455 3feca7904a7904a8",
+     "0 3 oberhau armpit 0 1 3ff0000000000000",
+     "0 3 oberhau sights 0 0.8954545454545455 3feca7904a7904a8",
+     "0 3 oberhau groin 0 1 3ff0000000000000",
+     "0 3 oberhau thigh 0 1 3ff0000000000000",
+     "0 3 zwerchhau head 0 0.8954545454545455 3feca7904a7904a8",
+     "0 3 zwerchhau body 0 1 3ff0000000000000",
+     "0 3 zwerchhau legs 0 1 3ff0000000000000",
+     "0 3 zwerchhau throat 0 0.8954545454545455 3feca7904a7904a8",
+     "0 3 zwerchhau armpit 0 1 3ff0000000000000",
+     "0 3 zwerchhau sights 0 0.8954545454545455 3feca7904a7904a8",
+     "0 3 zwerchhau groin 0 1 3ff0000000000000",
+     "0 3 zwerchhau thigh 0 1 3ff0000000000000",
+     "0 3 unterhau head 0 0.8954545454545455 3feca7904a7904a8",
+     "0 3 unterhau body 0 1 3ff0000000000000",
+     "0 3 unterhau legs 0 1 3ff0000000000000",
+     "0 3 unterhau throat 0 0.8954545454545455 3feca7904a7904a8",
+     "0 3 unterhau armpit 0 1 3ff0000000000000",
+     "0 3 unterhau sights 0 0.8954545454545455 3feca7904a7904a8",
+     "0 3 unterhau groin 0 1 3ff0000000000000",
+     "0 3 unterhau thigh 0 1 3ff0000000000000",
+     "0 3 lunge head 0 0.8060346614781569 3fe9cb0933cfb737",
+     "0 3 lunge head 1 0.8060346614781569 3fe9cb0933cfb737",
+     "0 3 lunge body 0 1 3ff0000000000000",
+     "0 3 lunge body 1 1 3ff0000000000000",
+     "0 3 lunge legs 0 1 3ff0000000000000",
+     "0 3 lunge legs 1 1 3ff0000000000000",
+     "0 3 lunge throat 0 0.8060346614781569 3fe9cb0933cfb737",
+     "0 3 lunge throat 1 0.8060346614781569 3fe9cb0933cfb737",
+     "0 3 lunge armpit 0 1 3ff0000000000000",
+     "0 3 lunge armpit 1 1 3ff0000000000000",
+     "0 3 lunge sights 0 0.8060346614781569 3fe9cb0933cfb737",
+     "0 3 lunge sights 1 0.8060346614781569 3fe9cb0933cfb737",
+     "0 3 lunge groin 0 1 3ff0000000000000",
+     "0 3 lunge groin 1 1 3ff0000000000000",
+     "0 3 lunge thigh 0 1 3ff0000000000000",
+     "0 3 lunge thigh 1 1 3ff0000000000000",
+     "1 3 spearThrust head 0 0.7889034693214904 3fe93eb27d0df9c7",
+     "1 3 spearThrust head 1 0.7889034693214904 3fe93eb27d0df9c7",
+     "1 3 spearThrust body 0 1.0000000000000002 3ff0000000000001",
+     "1 3 spearThrust body 1 1.0000000000000002 3ff0000000000001",
+     "1 3 spearThrust legs 0 1.0000000000000002 3ff0000000000001",
+     "1 3 spearThrust legs 1 1.0000000000000002 3ff0000000000001",
+     "1 3 spearThrust throat 0 0.7889034693214904 3fe93eb27d0df9c7",
+     "1 3 spearThrust throat 1 0.7889034693214904 3fe93eb27d0df9c7",
+     "1 3 spearThrust armpit 0 1.0000000000000002 3ff0000000000001",
+     "1 3 spearThrust armpit 1 1.0000000000000002 3ff0000000000001",
+     "1 3 spearThrust sights 0 0.7889034693214904 3fe93eb27d0df9c7",
+     "1 3 spearThrust sights 1 0.7889034693214904 3fe93eb27d0df9c7",
+     "1 3 spearThrust groin 0 1.0000000000000002 3ff0000000000001",
+     "1 3 spearThrust groin 1 1.0000000000000002 3ff0000000000001",
+     "1 3 spearThrust thigh 0 1.0000000000000002 3ff0000000000001",
+     "1 3 spearThrust thigh 1 1.0000000000000002 3ff0000000000001",
+     "1 3 spearJab head 0 0.7889034693214904 3fe93eb27d0df9c7",
+     "1 3 spearJab head 1 0.7889034693214904 3fe93eb27d0df9c7",
+     "1 3 spearJab body 0 1.0000000000000002 3ff0000000000001",
+     "1 3 spearJab body 1 1.0000000000000002 3ff0000000000001",
+     "1 3 spearJab legs 0 1.0000000000000002 3ff0000000000001",
+     "1 3 spearJab legs 1 1.0000000000000002 3ff0000000000001",
+     "1 3 spearJab throat 0 0.7889034693214904 3fe93eb27d0df9c7",
+     "1 3 spearJab throat 1 0.7889034693214904 3fe93eb27d0df9c7",
+     "1 3 spearJab armpit 0 1.0000000000000002 3ff0000000000001",
+     "1 3 spearJab armpit 1 1.0000000000000002 3ff0000000000001",
+     "1 3 spearJab sights 0 0.7889034693214904 3fe93eb27d0df9c7",
+     "1 3 spearJab sights 1 0.7889034693214904 3fe93eb27d0df9c7",
+     "1 3 spearJab groin 0 1.0000000000000002 3ff0000000000001",
+     "1 3 spearJab groin 1 1.0000000000000002 3ff0000000000001",
+     "1 3 spearJab thigh 0 1.0000000000000002 3ff0000000000001",
+     "1 3 spearJab thigh 1 1.0000000000000002 3ff0000000000001",
+     "1 3 spearSweep head 0 0.8919786096256683 3fec8b16b9a25c8a",
+     "1 3 spearSweep body 0 1 3ff0000000000000",
+     "1 3 spearSweep legs 0 1 3ff0000000000000",
+     "1 3 spearSweep throat 0 0.8919786096256683 3fec8b16b9a25c8a",
+     "1 3 spearSweep armpit 0 1 3ff0000000000000",
+     "1 3 spearSweep sights 0 0.8919786096256683 3fec8b16b9a25c8a",
+     "1 3 spearSweep groin 0 1 3ff0000000000000",
+     "1 3 spearSweep thigh 0 1 3ff0000000000000",
+     "2 3 shomen head 0 0.9127450980392157 3fed353535353535",
+     "2 3 shomen body 0 1 3ff0000000000000",
+     "2 3 shomen legs 0 1 3ff0000000000000",
+     "2 3 shomen throat 0 0.9127450980392157 3fed353535353535",
+     "2 3 shomen armpit 0 1 3ff0000000000000",
+     "2 3 shomen sights 0 0.9127450980392157 3fed353535353535",
+     "2 3 shomen groin 0 1 3ff0000000000000",
+     "2 3 shomen thigh 0 1 3ff0000000000000",
+     "2 3 kesagiri head 0 0.9127450980392157 3fed353535353535",
+     "2 3 kesagiri body 0 1 3ff0000000000000",
+     "2 3 kesagiri legs 0 1 3ff0000000000000",
+     "2 3 kesagiri throat 0 0.9127450980392157 3fed353535353535",
+     "2 3 kesagiri armpit 0 1 3ff0000000000000",
+     "2 3 kesagiri sights 0 0.9127450980392157 3fed353535353535",
+     "2 3 kesagiri groin 0 1 3ff0000000000000",
+     "2 3 kesagiri thigh 0 1 3ff0000000000000",
+     "2 3 gyakuKesa head 0 0.9127450980392157 3fed353535353535",
+     "2 3 gyakuKesa body 0 1 3ff0000000000000",
+     "2 3 gyakuKesa legs 0 1 3ff0000000000000",
+     "2 3 gyakuKesa throat 0 0.9127450980392157 3fed353535353535",
+     "2 3 gyakuKesa armpit 0 1 3ff0000000000000",
+     "2 3 gyakuKesa sights 0 0.9127450980392157 3fed353535353535",
+     "2 3 gyakuKesa groin 0 1 3ff0000000000000",
+     "2 3 gyakuKesa thigh 0 1 3ff0000000000000",
+     "2 3 yokogiri head 0 0.9127450980392157 3fed353535353535",
+     "2 3 yokogiri body 0 1 3ff0000000000000",
+     "2 3 yokogiri legs 0 1 3ff0000000000000",
+     "2 3 yokogiri throat 0 0.9127450980392157 3fed353535353535",
+     "2 3 yokogiri armpit 0 1 3ff0000000000000",
+     "2 3 yokogiri sights 0 0.9127450980392157 3fed353535353535",
+     "2 3 yokogiri groin 0 1 3ff0000000000000",
+     "2 3 yokogiri thigh 0 1 3ff0000000000000",
+     "2 3 kiriage head 0 0.9127450980392157 3fed353535353535",
+     "2 3 kiriage body 0 1 3ff0000000000000",
+     "2 3 kiriage legs 0 1 3ff0000000000000",
+     "2 3 kiriage throat 0 0.9127450980392157 3fed353535353535",
+     "2 3 kiriage armpit 0 1 3ff0000000000000",
+     "2 3 kiriage sights 0 0.9127450980392157 3fed353535353535",
+     "2 3 kiriage groin 0 1 3ff0000000000000",
+     "2 3 kiriage thigh 0 1 3ff0000000000000",
+     "2 3 tsuki head 0 0.8095824510360319 3fe9e81974d3b05c",
+     "2 3 tsuki head 1 0.8095824510360319 3fe9e81974d3b05c",
+     "2 3 tsuki body 0 1 3ff0000000000000",
+     "2 3 tsuki body 1 1 3ff0000000000000",
+     "2 3 tsuki legs 0 1 3ff0000000000000",
+     "2 3 tsuki legs 1 1 3ff0000000000000",
+     "2 3 tsuki throat 0 0.8095824510360319 3fe9e81974d3b05c",
+     "2 3 tsuki throat 1 0.8095824510360319 3fe9e81974d3b05c",
+     "2 3 tsuki armpit 0 1 3ff0000000000000",
+     "2 3 tsuki armpit 1 1 3ff0000000000000",
+     "2 3 tsuki sights 0 0.8095824510360319 3fe9e81974d3b05c",
+     "2 3 tsuki sights 1 0.8095824510360319 3fe9e81974d3b05c",
+     "2 3 tsuki groin 0 1 3ff0000000000000",
+     "2 3 tsuki groin 1 1 3ff0000000000000",
+     "2 3 tsuki thigh 0 1 3ff0000000000000",
+     "2 3 tsuki thigh 1 1 3ff0000000000000"
+    ]
+   },
+   "staff": {
+    "record": "staff/9631bfd815ec3e2d.json.gz",
+    "rng": 3087660854,
+    "rows": [
+     "1 0 oberhau head 0 1 3ff0000000000000",
+     "1 0 oberhau body 0 1 3ff0000000000000",
+     "1 0 oberhau legs 0 1 3ff0000000000000",
+     "1 0 oberhau throat 0 1 3ff0000000000000",
+     "1 0 oberhau armpit 0 1 3ff0000000000000",
+     "1 0 oberhau sights 0 1 3ff0000000000000",
+     "1 0 oberhau groin 0 1 3ff0000000000000",
+     "1 0 oberhau thigh 0 1 3ff0000000000000",
+     "1 0 zwerchhau head 0 1 3ff0000000000000",
+     "1 0 zwerchhau body 0 1 3ff0000000000000",
+     "1 0 zwerchhau legs 0 1 3ff0000000000000",
+     "1 0 zwerchhau throat 0 1 3ff0000000000000",
+     "1 0 zwerchhau armpit 0 1 3ff0000000000000",
+     "1 0 zwerchhau sights 0 1 3ff0000000000000",
+     "1 0 zwerchhau groin 0 1 3ff0000000000000",
+     "1 0 zwerchhau thigh 0 1 3ff0000000000000",
+     "1 0 unterhau head 0 1 3ff0000000000000",
+     "1 0 unterhau body 0 1 3ff0000000000000",
+     "1 0 unterhau legs 0 1 3ff0000000000000",
+     "1 0 unterhau throat 0 1 3ff0000000000000",
+     "1 0 unterhau armpit 0 1 3ff0000000000000",
+     "1 0 unterhau sights 0 1 3ff0000000000000",
+     "1 0 unterhau groin 0 1 3ff0000000000000",
+     "1 0 unterhau thigh 0 1 3ff0000000000000",
+     "1 0 lunge head 0 1 3ff0000000000000",
+     "1 0 lunge head 1 1 3ff0000000000000",
+     "1 0 lunge body 0 1 3ff0000000000000",
+     "1 0 lunge body 1 1 3ff0000000000000",
+     "1 0 lunge legs 0 1 3ff0000000000000",
+     "1 0 lunge legs 1 1 3ff0000000000000",
+     "1 0 lunge throat 0 1 3ff0000000000000",
+     "1 0 lunge throat 1 1 3ff0000000000000",
+     "1 0 lunge armpit 0 1 3ff0000000000000",
+     "1 0 lunge armpit 1 1 3ff0000000000000",
+     "1 0 lunge sights 0 1 3ff0000000000000",
+     "1 0 lunge sights 1 1 3ff0000000000000",
+     "1 0 lunge groin 0 1 3ff0000000000000",
+     "1 0 lunge groin 1 1 3ff0000000000000",
+     "1 0 lunge thigh 0 1 3ff0000000000000",
+     "1 0 lunge thigh 1 1 3ff0000000000000",
+     "0 1 staffChop head 0 0.38 3fd851eb851eb852",
+     "0 1 staffChop body 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffChop legs 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffChop throat 0 0.38 3fd851eb851eb852",
+     "0 1 staffChop armpit 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffChop sights 0 0.38 3fd851eb851eb852",
+     "0 1 staffChop groin 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffChop thigh 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffRise head 0 0.38 3fd851eb851eb852",
+     "0 1 staffRise body 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffRise legs 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffRise throat 0 0.38 3fd851eb851eb852",
+     "0 1 staffRise armpit 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffRise sights 0 0.38 3fd851eb851eb852",
+     "0 1 staffRise groin 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffRise thigh 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffThrust head 0 0.38000000000000006 3fd851eb851eb853",
+     "0 1 staffThrust head 1 0.38000000000000006 3fd851eb851eb853",
+     "0 1 staffThrust body 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffThrust body 1 0.19999999999999996 3fc9999999999998",
+     "0 1 staffThrust legs 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffThrust legs 1 0.19999999999999996 3fc9999999999998",
+     "0 1 staffThrust throat 0 0.38000000000000006 3fd851eb851eb853",
+     "0 1 staffThrust throat 1 0.38000000000000006 3fd851eb851eb853",
+     "0 1 staffThrust armpit 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffThrust armpit 1 0.19999999999999996 3fc9999999999998",
+     "0 1 staffThrust sights 0 0.38000000000000006 3fd851eb851eb853",
+     "0 1 staffThrust sights 1 0.38000000000000006 3fd851eb851eb853",
+     "0 1 staffThrust groin 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffThrust groin 1 0.19999999999999996 3fc9999999999998",
+     "0 1 staffThrust thigh 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffThrust thigh 1 0.19999999999999996 3fc9999999999998",
+     "0 1 spearJab head 0 0.38000000000000006 3fd851eb851eb853",
+     "0 1 spearJab head 1 0.38000000000000006 3fd851eb851eb853",
+     "0 1 spearJab body 0 0.19999999999999996 3fc9999999999998",
+     "0 1 spearJab body 1 0.19999999999999996 3fc9999999999998",
+     "0 1 spearJab legs 0 0.19999999999999996 3fc9999999999998",
+     "0 1 spearJab legs 1 0.19999999999999996 3fc9999999999998",
+     "0 1 spearJab throat 0 0.38000000000000006 3fd851eb851eb853",
+     "0 1 spearJab throat 1 0.38000000000000006 3fd851eb851eb853",
+     "0 1 spearJab armpit 0 0.19999999999999996 3fc9999999999998",
+     "0 1 spearJab armpit 1 0.19999999999999996 3fc9999999999998",
+     "0 1 spearJab sights 0 0.38000000000000006 3fd851eb851eb853",
+     "0 1 spearJab sights 1 0.38000000000000006 3fd851eb851eb853",
+     "0 1 spearJab groin 0 0.19999999999999996 3fc9999999999998",
+     "0 1 spearJab groin 1 0.19999999999999996 3fc9999999999998",
+     "0 1 spearJab thigh 0 0.19999999999999996 3fc9999999999998",
+     "0 1 spearJab thigh 1 0.19999999999999996 3fc9999999999998",
+     "0 1 staffSmash head 0 0.38 3fd851eb851eb852",
+     "0 1 staffSmash body 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffSmash legs 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffSmash throat 0 0.38 3fd851eb851eb852",
+     "0 1 staffSmash armpit 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffSmash sights 0 0.38 3fd851eb851eb852",
+     "0 1 staffSmash groin 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffSmash thigh 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffWheel head 0 0.38 3fd851eb851eb852",
+     "0 1 staffWheel body 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffWheel legs 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffWheel throat 0 0.38 3fd851eb851eb852",
+     "0 1 staffWheel armpit 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffWheel sights 0 0.38 3fd851eb851eb852",
+     "0 1 staffWheel groin 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffWheel thigh 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffSweep head 0 0.38 3fd851eb851eb852",
+     "0 1 staffSweep body 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffSweep legs 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffSweep throat 0 0.38 3fd851eb851eb852",
+     "0 1 staffSweep armpit 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffSweep sights 0 0.38 3fd851eb851eb852",
+     "0 1 staffSweep groin 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffSweep thigh 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffBeat head 0 0.38 3fd851eb851eb852",
+     "0 1 staffBeat body 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffBeat legs 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffBeat throat 0 0.38 3fd851eb851eb852",
+     "0 1 staffBeat armpit 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffBeat sights 0 0.38 3fd851eb851eb852",
+     "0 1 staffBeat groin 0 0.19999999999999996 3fc9999999999998",
+     "0 1 staffBeat thigh 0 0.19999999999999996 3fc9999999999998",
+     "0 1 knee head 0 0.38 3fd851eb851eb852",
+     "0 1 knee body 0 0.19999999999999996 3fc9999999999998",
+     "0 1 knee legs 0 0.19999999999999996 3fc9999999999998",
+     "0 1 knee throat 0 0.38 3fd851eb851eb852",
+     "0 1 knee armpit 0 0.19999999999999996 3fc9999999999998",
+     "0 1 knee sights 0 0.38 3fd851eb851eb852",
+     "0 1 knee groin 0 0.19999999999999996 3fc9999999999998",
+     "0 1 knee thigh 0 0.19999999999999996 3fc9999999999998"
+    ]
+   }
+  }
+ }
+}
