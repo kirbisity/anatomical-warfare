@@ -95,7 +95,7 @@
    "ported": true,
    "cs": "IntentFns.CrawlingAway",
    "signatures": [
-    "IntentFns.CrawlingAway(Fighter fighter) [Physics/Intent.Poses.cs:405]"
+    "IntentFns.CrawlingAway(Fighter fighter) [Physics/Intent.Poses.cs:411]"
    ],
    "calls": 2,
    "passed": 0,
@@ -383,9 +383,11 @@
    "name": "updateFinisher",
    "module": "finisher",
    "line": 694,
-   "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.UpdateFinisher",
+   "ported": true,
+   "cs": "FinisherFns.UpdateFinisher",
+   "signatures": [
+    "FinisherFns.UpdateFinisher(AiData d, World world, Fighter fighter, double dt) [AI/FinisherFns.Start.cs:292]"
+   ],
    "calls": 2,
    "passed": 0,
    "lines": [
@@ -410,9 +412,11 @@
    "name": "finishTarget",
    "module": "finisher",
    "line": 495,
-   "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.FinishTarget",
+   "ported": true,
+   "cs": "FinisherFns.FinishTarget",
+   "signatures": [
+    "FinisherFns.FinishTarget(AiData d, World world, Fighter fighter, FinishTargetOptions options = null) [AI/FinisherFns.Start.cs:55]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -423,9 +427,11 @@
    "name": "startFinisher",
    "module": "finisher",
    "line": 581,
-   "lane": "C8e",
-   "ported": false,
-   "cs": "DecidePending.StartFinisher",
+   "ported": true,
+   "cs": "FinisherFns.StartFinisher",
+   "signatures": [
+    "FinisherFns.StartFinisher(AiData d, World world, Fighter fighter, Fighter target, StartFinisherOptions options = null) [AI/FinisherFns.Start.cs:185]"
+   ],
    "calls": 1,
    "passed": 0,
    "lines": [
@@ -841,7 +847,7 @@
    "ported": true,
    "cs": "Ladders.RaiseLadder",
    "signatures": [
-    "Ladders.RaiseLadder(World world, Fighter fighter) [Physics/Ladders.cs:656]"
+    "Ladders.RaiseLadder(World world, Fighter fighter) [Physics/Ladders.cs:661]"
    ],
    "calls": 1,
    "passed": 0,
@@ -918,7 +924,7 @@
    "ported": true,
    "cs": "Ladders.LadderApproach",
    "signatures": [
-    "Ladders.LadderApproach(World world, Fighter fighter, Fighter opponent, bool shoots = false) [Physics/Ladders.cs:894]"
+    "Ladders.LadderApproach(World world, Fighter fighter, Fighter opponent, bool shoots = false) [Physics/Ladders.cs:899]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1384,7 +1390,7 @@
    "ported": true,
    "cs": "IntentFns.Hostile",
    "signatures": [
-    "IntentFns.Hostile(Fighter first, Fighter second) [Physics/Intent.Poses.cs:412]"
+    "IntentFns.Hostile(Fighter first, Fighter second) [Physics/Intent.Poses.cs:418]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1588,7 +1594,7 @@
    "ported": true,
    "cs": "Brush.BrushScreens",
    "signatures": [
-    "Brush.BrushScreens(World world, Fighter fighter, Fighter striker) [Physics/Brush.cs:200]"
+    "Brush.BrushScreens(World world, Fighter fighter, Fighter striker) [Physics/Brush.cs:201]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1928,7 +1934,7 @@
    "ported": true,
    "cs": "IntentFns.LimbGone",
    "signatures": [
-    "IntentFns.LimbGone(World world, Fighter fighter, string limb) [Physics/Intent.Poses.cs:436]"
+    "IntentFns.LimbGone(World world, Fighter fighter, string limb) [Physics/Intent.Poses.cs:442]"
    ],
    "calls": 1,
    "passed": 0,
