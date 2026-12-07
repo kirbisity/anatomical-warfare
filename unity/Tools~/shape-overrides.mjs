@@ -19,6 +19,9 @@ export const NAMES = {
   world: 'World',
   'world.fighters[]': 'Fighter',
   'world.events[]': 'SimEvent',
+  // FX1 (84c30a2f) declares `partial class Debris : IJsKeyLogged` (Engine/JsKeyLog.cs), so the census class of world.debris[] (and
+  // world.fighters[].lying, the same) is named here, as SimEvent is: else gen-shape reserves the name and calls it WorldDebris.
+  'world.debris[]': 'Debris',
   'world.fighters[].body': 'BodyModel',
   // gearTraits' result (outfits.js:4442): the state's (C6b.2 ports gearTraits to make one); the table objects it holds are OWNED_ELSEWHERE.
   'world.fighters[].body.gear': 'GearTraits',
