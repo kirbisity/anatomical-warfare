@@ -10,15 +10,6 @@ namespace Hacs.Sim.AI
     {
         // ---- other think lanes' functions --------------------------------------------------------------------------------------------------
 
-        /// <summary>ai.js:3245 pastFighting(fighter) (C8c): crawling away, or yielded and spared.</summary>
-        private static bool BladePastFighting(Fighter fighter) => throw new NotPortedException("ai.js:3245 pastFighting (C8c)");
-
-        /// <summary>ai.js:1297 guardingAgainst(world, fighter) (C8b6): the enemy he goes for to guard his general, or null.</summary>
-        private static Fighter BladeGuardingAgainst(World world, Fighter fighter) => throw new NotPortedException("ai.js:1297 guardingAgainst (C8b6)");
-
-        /// <summary>ai.js:981 farFromFoes(world, fighter) (C8b6): a man not perceived, far from the fighting by the map.</summary>
-        private static bool BladeFarFromFoes(World world, Fighter fighter) => throw new NotPortedException("ai.js:981 farFromFoes (C8b6)");
-
         // (Joined at the pilot-next merge: C8d's PlantNearPoint and NextGap (AiFns.Feet.Cadence.cs), A2's WeaponIntentFns.LongPoint and
         // GuardReading (Physics/WeaponIntent.cs), RiderReach.NearestOpponent (Physics/RiderReach.cs): the callers call them.)
 

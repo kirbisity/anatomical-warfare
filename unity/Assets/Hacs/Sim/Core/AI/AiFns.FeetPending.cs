@@ -35,12 +35,6 @@ namespace Hacs.Sim.AI
 
         // ---- the physics and the rest, not merged on the base --------------------------------------------------------------------------------
 
-        /// <summary>physics.js:2835 nearestOpponent (A2: Arms.Aim.cs holds its placeholder too).</summary>
-        private static Fighter NearestOpponent(World world, Fighter fighter) => throw new NotPortedException("physics.js:2835 nearestOpponent (A2)");
-
-        /// <summary>physics.js:882 startPickup (A8b).</summary>
-        private static void StartPickup(World world, Fighter fighter, Debris debris) => throw new NotPortedException("physics.js:882 startPickup (A8b)");
-
         /// <summary>riding.js:207 reinFrom (in no lane's range: riding.js).</summary>
         private static void ReinFrom(World world, Fighter fighter, double[] toward) => throw new NotPortedException("riding.js:207 reinFrom (no lane)");
 

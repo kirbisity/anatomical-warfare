@@ -52,7 +52,7 @@ namespace Hacs.Sim.Physics
                     }
                 }
                 SoundEvent(world, "horse", hoof, "hoof", gait.Name, Math.Abs(horse.Speed), Surface.SurfaceAt(world, hoof[0], hoof[1], hoof[2]), LadenMass(world, horse), horse.Id,
-                    leg.Key, bard, rider != null ? ArmourOf(rider) : null);
+                    leg.Key, bard, rider != null ? SoundLog.ArmourOf(world.Tables, world.Memo, rider) : null);
             }
         }
 

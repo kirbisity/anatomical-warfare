@@ -697,7 +697,7 @@ namespace Hacs.Sim.Physics
                 if (hit != null)
                 {
                     // Heard: the arrow going in, at the speed it flew, on what it met.
-                    if (CensusGap.Ear(world)) ShotPending.SoundEvent(world, "arrowhit", "at", hit.Point, "speed", V3.Length(arrow.V), "covering", hit.Target == "shield" ? ShotPending.ShieldCovering(hit.Fighter.Shield) : ShotPending.CoveringAt(hit.Fighter, hit.Capsule.Key), "who", hit.Fighter.Id);
+                    if (CensusGap.Ear(world)) ShotPending.SoundEvent(world, "arrowhit", "at", hit.Point, "speed", V3.Length(arrow.V), "covering", hit.Target == "shield" ? SoundLog.ShieldCovering(hit.Fighter.Shield) : SoundLog.CoveringAt(world.Tables, world.Memo, hit.Fighter, hit.Capsule.Key), "who", hit.Fighter.Id);
                     ArrowHit(world, owner, hit, V3.Normalize(arrow.V), arrow.Energy, arrow.Bounce ?? spec.Bounce, arrow.Kg != 0 && !double.IsNaN(arrow.Kg) ? arrow.Kg * V3.Length(arrow.V) : t.Weapons.ArrowMomentum);
                     arrow.Done = true;
                     arrow.X = hit.Point;

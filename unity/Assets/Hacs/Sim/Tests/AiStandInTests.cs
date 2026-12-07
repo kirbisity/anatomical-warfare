@@ -48,7 +48,10 @@ namespace Hacs.Sim.Tests
             Assert.That(KeysOf(typeof(Wing)), Does.Not.Contain("byOrder"), "world.fighters[].wing.byOrder is now Wing's: read it in FormationFns.WingByOrderOf (formation.js:604 moveWings)");
             Assert.That(KeysOf(typeof(Drill)), Does.Contain("advance"), "Drill no longer binds world.formations[].drill.advance: point this test at the type that does");
             Assert.That(KeysOf(typeof(Drill)), Does.Not.Contain("sidearm"), "world.formations[].drill.sidearm is now Drill's: read it in AiFns.DrillSidearmOf (ai.js:1502 drawAfterVolley) and port its rest");
-            Assert.That(KeysOf(typeof(Headcount)), Is.Empty, "engine.ai.headcount has fields now: keep ThinkEachMan's AiHeadcount in world.Engine.Ai.Headcount and drop StandingOf's argument (ai.js:932)");
+            // (C8j: the tripwire turned round. The think's headcount lives in world.Engine.Ai.Headcount with ai.js:942's four keys: A6's
+            // generated fields, declared in the temporary Engine/Headcount.cs until A6 merges.)
+            Assert.That(KeysOf(typeof(Headcount)), Is.EquivalentTo(new[] { "world", "counts", "was", "thinking" }), "engine.ai.headcount holds countHeads' literal (ai.js:942): Think.ThinkEachMan, AiFns.RecountHead and AiFns.StandingOf read these four");
+            Assert.That(world, Does.Not.Contain("finalCharge"), "world.finalCharge is now World's: read it in FinalChargeFns.FinalChargeNerve (finalcharge.js:58) and port its lines 61-64");
             HashSet<string> standards = KeysOf(typeof(Standard));
             Assert.That(standards, Does.Contain("leader"), "Standard no longer binds world.standards[].leader: point this test at the type that does");
             Assert.That(standards, Does.Not.Contain("lostAt"), "world.standards[].lostAt is now Standard's: read it in AiFns.StandardLostAtOf and write it in AiFns.KeepLeaders (ai.js:1174, :1189)");

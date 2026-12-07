@@ -225,7 +225,7 @@ namespace Hacs.Sim.Physics
             // Met on time by a blade put up fresh (WORLD.deflect): a deflect. (Not a stroke too heavy to deflect: undeflectable.)
             bool deflected = parried != null && !beats && WoundsPending.Deflecting(world, parried.Parrier, world.Time) && !WoundsPending.TooHeavyToDeflect(world, parried.Striker, parried.Stroke, parried.Parrier);
             // (For the picture, main.js: what of each met (`parts`), and how the faster was moving across the other (`slide`, m/s).)
-            var parts = new List<string> { WoundsPending.WeaponPart(a, one.Along), WoundsPending.WeaponPart(b, two.Along) };
+            var parts = new List<string> { SoundLog.WeaponPart(world.Tables, world.Memo, a, one.Along), SoundLog.WeaponPart(world.Tables, world.Memo, b, two.Along) };
             double[] slide = V3.Length(one.Velocity) >= V3.Length(two.Velocity) ? V3.Sub(one.Velocity, two.Velocity) : V3.Sub(two.Velocity, one.Velocity);
             double energy = 0.5 * ((massA * massB) / (massA + massB)) * JsMath.Pow(Js.Max(0, closing), 2);
             world.Events.Add(new SimEvent
@@ -314,8 +314,8 @@ namespace Hacs.Sim.Physics
         /// <summary>One side of clashWeapons' wear: `owner`'s `blade`, met at `along`, by `other`'s `against` at `otherAlong`.</summary>
         private static void WornBy(World world, Fighter owner, Weapon blade, double along, Punch stroke, Fighter other, Weapon against, double otherAlong, Punch otherStroke, double taken, List<BrokenWeapon> broken)
         {
-            string part = WoundsPending.WeaponPart(blade, along);
-            string otherPart = WoundsPending.WeaponPart(against, otherAlong);
+            string part = SoundLog.WeaponPart(world.Tables, world.Memo, blade, along);
+            string otherPart = SoundLog.WeaponPart(world.Tables, world.Memo, against, otherAlong);
             if (part == "blade") WearFns.DullEdge(world, blade, owner, world.Time, taken, WearFns.PartHardness(world, against, otherPart, other, world.Time));
             string bent = part == "haft" ? null : WearFns.StrainBlade(world, blade, owner, world.Time, taken);
             // An edge's share of the other's blow (its stroke's harm, or its swing's held still) hacks into the wood.

@@ -72,17 +72,6 @@ namespace Hacs.Sim.AI
         public GunfightFn Gunfight;
     }
 
-    /// <summary>ai.js:2603 cadenceStep's options `{ distance, range, wary, cadence, dt, pressing = false }`.</summary>
-    public sealed class CadenceStepOptions
-    {
-        public double Distance;
-        public double Range;
-        public bool Wary;
-        public CadenceRates Cadence;
-        public double Dt;
-        public bool? Pressing;
-    }
-
     /// <summary>ai.js:5206 stopThrust's options `{ style, plan, cadence, distance, cramped }`.</summary>
     public sealed class StopThrustOptions
     {
@@ -115,146 +104,11 @@ namespace Hacs.Sim.AI
 
             // ---- C8b6, the preamble's range (ai.js:1297-1518, 3511-3717, 3942-3957) -----------------------------------------------------
 
-            /// <summary>ai.js:1343 takeUpStandard(world, fighter): whether he goes for his side's fallen standard.</summary>
-            internal static bool TakeUpStandard(AiData d, World world, Fighter fighter) => throw No("ai.js:1343 takeUpStandard (C8b6)");
-
-            /// <summary>ai.js:3675 rageTarget(world, fighter): the man he is in a rage at, or null.</summary>
-            internal static Fighter RageTarget(AiData d, World world, Fighter fighter) => throw No("ai.js:3675 rageTarget (C8b6)");
-
-            /// <summary>ai.js:3942 relentless(fighter): `Boolean(fighter.body.inputs?.relentless)` (the census lacks the key: A6b).</summary>
-            internal static bool Relentless(AiData d, Tables t, Fighter fighter) => throw No("ai.js:3942 relentless (C8b6)");
-
-            /// <summary>ai.js:3950 knowsNoFear(world, fighter).</summary>
-            internal static bool KnowsNoFear(AiData d, World world, Fighter fighter) => throw No("ai.js:3950 knowsNoFear (C8b6)");
-
             // ---- C8c, the mind (ai.js:2321-2364, 3191-3483, 3718-4065) ------------------------------------------------------------------
-
-            /// <summary>ai.js:2321 confidence(fighter, opponent, world = null): his nerve against this man, -1 to 1.</summary>
-            internal static double Confidence(AiData d, Fighter fighter, Fighter opponent, World world = null) => throw No("ai.js:2321 confidence (C8c)");
-
-            /// <summary>ai.js:3225 sideBeaten(world, corner).</summary>
-            internal static bool SideBeaten(AiData d, World world, string corner) => throw No("ai.js:3225 sideBeaten (C8c)");
-
-            /// <summary>ai.js:3725 nearestFoeAt(world, fighter): how far the nearest foe is (m).</summary>
-            internal static double NearestFoeAt(AiData d, World world, Fighter fighter) => throw No("ai.js:3725 nearestFoeAt (C8c)");
-
-            /// <summary>ai.js:3790 rout(world, fighter, opponent, dt): whether the broken man's step was his rout's.</summary>
-            internal static bool Rout(AiData d, World world, Fighter fighter, Fighter opponent, double dt) => throw No("ai.js:3790 rout (C8c)");
-
-            /// <summary>ai.js:3958 feelFear(world, fighter, nerve, dt, opponent = null).</summary>
-            internal static void FeelFear(AiData d, World world, Fighter fighter, double nerve, double dt, Fighter opponent = null) => throw No("ai.js:3958 feelFear (C8c)");
 
             // ---- C8d, the feet (ai.js:1519-1739, 2381-2457, 2482-2982, 3012-3078, 4066-4119, 4410-4542) -----------------------------------
 
-            /// <summary>ai.js:1519 holdRank(world, fighter, opponent, style, dt): whether his place in the ranks was his step.</summary>
-            internal static bool HoldRank(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt) => throw No("ai.js:1519 holdRank (C8d)");
-
-            /// <summary>ai.js:2381 goForWeapon(world, fighter, opponent, dt): whether he goes for a weapon on the floor.</summary>
-            internal static bool GoForWeapon(AiData d, World world, Fighter fighter, Fighter opponent, double dt) => throw No("ai.js:2381 goForWeapon (C8d)");
-
-            /// <summary>ai.js:2572 holdShort(world, fighter, opponent, distance, range, dt): whether he is stalled short of contact (his feet are its).</summary>
-            internal static bool HoldShort(AiData d, World world, Fighter fighter, Fighter opponent, double distance, double range, double dt) => throw No("ai.js:2572 holdShort (C8d)");
-
-            /// <summary>ai.js:2603 cadenceStep(world, fighter, opponent, { distance, range, wary, cadence, dt, pressing = false }): whether he may attack.</summary>
-            internal static bool CadenceStep(AiData d, World world, Fighter fighter, Fighter opponent, CadenceStepOptions options) => throw No("ai.js:2603 cadenceStep (C8d)");
-
-            /// <summary>ai.js:2840 pressOn(world, fighter, opponent).</summary>
-            internal static void PressOn(AiData d, World world, Fighter fighter, Fighter opponent) => throw No("ai.js:2840 pressOn (C8d)");
-
-            /// <summary>ai.js:2867 makeRoom(world, fighter, opponent): whether he is cramped (his man inside his long weapon's head).</summary>
-            internal static bool MakeRoom(AiData d, World world, Fighter fighter, Fighter opponent) => throw No("ai.js:2867 makeRoom (C8d)");
-
-            /// <summary>ai.js:2921 plantNearPoint(fighter, opponent).</summary>
-            internal static void PlantNearPoint(AiData d, Tables t, Fighter fighter, Fighter opponent) => throw No("ai.js:2921 plantNearPoint (C8d)");
-
-            /// <summary>ai.js:2932 nextGap(world, fighter, style, plan, cadence): his rest after this attack (s).</summary>
-            internal static double NextGap(AiData d, World world, Fighter fighter, StyleSpec style, StrategySpec plan, CadenceRates cadence) => throw No("ai.js:2932 nextGap (C8d)");
-
-            /// <summary>ai.js:2951 holdDown(world, fighter, opponent): whether he holds the last man of a side down.</summary>
-            internal static bool HoldDown(AiData d, World world, Fighter fighter, Fighter opponent) => throw No("ai.js:2951 holdDown (C8d)");
-
-            /// <summary>ai.js:3022 couchedCharge(world, fighter, opponent, style, distance): whether the couched charge was his step.</summary>
-            internal static bool CouchedCharge(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double distance) => throw No("ai.js:3022 couchedCharge (C8d)");
-
-            /// <summary>ai.js:4066 keepAway(world, fighter, opponent, dt).</summary>
-            internal static void KeepAway(AiData d, World world, Fighter fighter, Fighter opponent, double dt) => throw No("ai.js:4066 keepAway (C8d)");
-
-            /// <summary>ai.js:4095 runFromFire(world, fighter, opponent, dt).</summary>
-            internal static void RunFromFire(AiData d, World world, Fighter fighter, Fighter opponent, double dt) => throw No("ai.js:4095 runFromFire (C8d)");
-
-            /// <summary>ai.js:4446 crawlAway(world, fighter, dt).</summary>
-            internal static void CrawlAway(AiData d, World world, Fighter fighter, double dt) => throw No("ai.js:4446 crawlAway (C8d)");
-
-            /// <summary>ai.js:4502 groundFight(world, fighter, dt): whether he fought on from his knees this step.</summary>
-            internal static bool GroundFight(AiData d, World world, Fighter fighter, double dt) => throw No("ai.js:4502 groundFight (C8d)");
-
             // ---- C8e, the blade (ai.js:1740-2010, 2056-2160, 2273-2287, 5206-5697; finisher.js's rest) -----------------------------------
-
-            /// <summary>ai.js:1740 chooseDefence(fighter, attacker, style, incoming, random): `{ name, side }`.</summary>
-            internal static DefenceChoice ChooseDefence(AiData d, Tables t, Fighter fighter, Fighter attacker, StyleSpec style, Punch incoming, Rng random) => throw No("ai.js:1740 chooseDefence (C8e)");
-
-            /// <summary>ai.js:1762 diveUnder(world, fighter, striker, incoming, side, random): whether he dived under the blow.</summary>
-            internal static bool DiveUnder(AiData d, World world, Fighter fighter, Fighter striker, Punch incoming, double side, Rng random) => throw No("ai.js:1762 diveUnder (C8e)");
-
-            /// <summary>ai.js:1775 grappleUnder(world, fighter, style, random): whether he went under the blow to his man.</summary>
-            internal static bool GrappleUnder(AiData d, World world, Fighter fighter, StyleSpec style, Rng random) => throw No("ai.js:1775 grappleUnder (C8e)");
-
-            /// <summary>ai.js:1789 shotCounter(world, fighter, opponent, style, random).</summary>
-            internal static void ShotCounter(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, Rng random) => throw No("ai.js:1789 shotCounter (C8e)");
-
-            /// <summary>ai.js:1811 heaviness(striker, incoming, defender = null): how heavy the blow is to him, 0 to 1.</summary>
-            internal static double Heaviness(AiData d, Tables t, Fighter striker, Punch incoming, Fighter defender = null) => throw No("ai.js:1811 heaviness (C8e)");
-
-            /// <summary>ai.js:1882 foeOf(fighter, other).</summary>
-            internal static bool FoeOf(AiData d, Tables t, Fighter fighter, Fighter other) => throw No("ai.js:1882 foeOf (C8e)");
-
-            /// <summary>ai.js:1891 chooseFocus(world, fighter): the man he goes for, or null.</summary>
-            internal static Fighter ChooseFocus(AiData d, World world, Fighter fighter) => throw No("ai.js:1891 chooseFocus (C8e)");
-
-            /// <summary>ai.js:2066 holdWithBrush(world, fighter, opponent): whether he keeps a man held in his wolf-brush.</summary>
-            internal static bool HoldWithBrush(AiData d, World world, Fighter fighter, Fighter opponent) => throw No("ai.js:2066 holdWithBrush (C8e)");
-
-            /// <summary>ai.js:2143 strikeFouled(world, fighter, spec, opponent) (`spec` is MOVES[name]: undefined for no such move).</summary>
-            internal static bool StrikeFouled(AiData d, World world, Fighter fighter, MoveSpec spec, Fighter opponent) => throw No("ai.js:2143 strikeFouled (C8e)");
-
-            /// <summary>ai.js:5206 stopThrust(world, fighter, opponent, { style, plan, cadence, distance, cramped }): whether the stop thrust was thrown.</summary>
-            internal static bool StopThrust(AiData d, World world, Fighter fighter, Fighter opponent, StopThrustOptions options) => throw No("ai.js:5206 stopThrust (C8e)");
-
-            /// <summary>ai.js:5273 keepGuard(world, fighter).</summary>
-            internal static void KeepGuard(AiData d, World world, Fighter fighter) => throw No("ai.js:5273 keepGuard (C8e)");
-
-            /// <summary>ai.js:5294 riposte(world, fighter, striker, style, distance): whether he met it with one blade and cut with the other.</summary>
-            internal static bool Riposte(AiData d, World world, Fighter fighter, Fighter striker, StyleSpec style, double distance) => throw No("ai.js:5294 riposte (C8e)");
-
-            /// <summary>ai.js:5403 goesToGrips(world, fighter, opponent, dt).</summary>
-            internal static bool GoesToGrips(AiData d, World world, Fighter fighter, Fighter opponent, double dt) => throw No("ai.js:5403 goesToGrips (C8e)");
-
-            /// <summary>ai.js:5429 guardWill(fighter).</summary>
-            internal static double GuardWill(AiData d, Tables t, Fighter fighter) => throw No("ai.js:5429 guardWill (C8e)");
-
-            /// <summary>ai.js:5435 byReading(fighter, [novice, master]): between the two by his reading.</summary>
-            internal static double ByReading(AiData d, Tables t, Fighter fighter, double[] span) => throw No("ai.js:5435 byReading (C8e)");
-
-            /// <summary>ai.js:5445 waitsOut(fighter, striker, incoming, random): whether he waits the blow out.</summary>
-            internal static bool WaitsOut(AiData d, Tables t, Fighter fighter, Fighter striker, Punch incoming, Rng random) => throw No("ai.js:5445 waitsOut (C8e)");
-
-            /// <summary>ai.js:5481 guardWorth(fighter, striker, incoming): how much the blow is worth meeting, 0 to 1.</summary>
-            internal static double GuardWorth(AiData d, Tables t, Fighter fighter, Fighter striker, Punch incoming) => throw No("ai.js:5481 guardWorth (C8e)");
-
-            /// <summary>
-            /// ai.js:5516 senseArmour(fighter, opponent, choices): rewrites `choices`' weights by what gets through his man's kit and returns
-            /// `worth(name)`.
-            /// </summary>
-            internal static Func<string, double> SenseArmour(AiData d, Tables t, Fighter fighter, Fighter opponent, OrderedMap<string, double> choices) => throw No("ai.js:5516 senseArmour (C8e)");
-
-            /// <summary>ai.js:5540 aimZone(fighter, opponent, spec, random): the zone he aims the move at.</summary>
-            internal static string AimZone(AiData d, Tables t, Fighter fighter, Fighter opponent, MoveSpec spec, Rng random) => throw No("ai.js:5540 aimZone (C8e)");
-
-            /// <summary>ai.js:5647 keepHalfSword(world, fighter, opponent, distance): the half-sword's thrust (a move's name) while he is at it, or null.</summary>
-            internal static string KeepHalfSword(AiData d, World world, Fighter fighter, Fighter opponent, double distance) => throw No("ai.js:5647 keepHalfSword (C8e)");
-
-            /// <summary>ai.js:5683 aimsForGap(fighter, opponent, spec, zone, random) (`zone` null for a move with no zones).</summary>
-            internal static bool AimsForGap(AiData d, Tables t, Fighter fighter, Fighter opponent, MoveSpec spec, string zone, Rng random) => throw No("ai.js:5683 aimsForGap (C8e)");
 
             /// <summary>finisher.js:495 finishTarget(world, fighter, { anyone, locked, range, watched, unclaimed, spare } = {}): the helpless man to finish, or null.</summary>
             internal static Fighter FinishTarget(AiData d, World world, Fighter fighter, FinishTargetOptions options = null) => throw No("finisher.js:495 finishTarget (C8e)");
@@ -304,31 +158,7 @@ namespace Hacs.Sim.AI
 
             // ---- unowned: in no lane's range (the AI cluster's leaves C8a left for C8b) --------------------------------------------------
 
-            /// <summary>movefit.js:29 fitSense(fighter, opponent): `{ inLine, guardHigh }`.</summary>
-            internal static Hacs.Sim.AI.FitSense FitSense(AiData d, Tables t, Fighter fighter, Fighter opponent) => throw No("movefit.js:29 fitSense (unowned)");
-
-            /// <summary>parrykeen.js:60 timedParryAt(world, fighter, punch, random, { held = false } = {}): when his beat is due (world time), or null.</summary>
-            internal static double? TimedParryAt(AiData d, World world, Fighter fighter, Punch punch, Rng random, TimedParryOptions options = null) => throw No("parrykeen.js:60 timedParryAt (unowned)");
-
             // ---- the physics (A2: physics.js; C7.3b: physics/display.js) -----------------------------------------------------------------
-
-            /// <summary>physics.js:480 goToGrips(world, fighter).</summary>
-            internal static bool GoToGrips(World world, Fighter fighter) => throw No("physics.js:480 goToGrips (A2)");
-
-            /// <summary>physics.js:1346 longPoint(striker, punch).</summary>
-            internal static bool LongPoint(Tables t, Fighter striker, Punch punch) => throw No("physics.js:1346 longPoint (A2)");
-
-            /// <summary>physics.js:2835 nearestOpponent(world, fighter) (Arms.Aim.cs has it as a private placeholder).</summary>
-            internal static Fighter NearestOpponent(World world, Fighter fighter) => throw No("physics.js:2835 nearestOpponent (A2)");
-
-            /// <summary>physics.js:2897 couchedGap(world, fighter, punch): how far the couched point is from him (m), Infinity with no target.</summary>
-            internal static double CouchedGap(World world, Fighter fighter, Punch punch) => throw No("physics.js:2897 couchedGap (A2)");
-
-            /// <summary>
-            /// physics.js:2931 inRiderArc(fighter, at, hand = fighter.weapon?.held ? fighter.weapon.main : 'r') (Intent.Pending.cs has it as a
-            /// private placeholder; a null `hand` is the absent argument: the source's default).
-            /// </summary>
-            internal static bool InRiderArc(Fighter fighter, double[] at, string hand = null) => throw No("physics.js:2931 inRiderArc (A2)");
 
             /// <summary>physics/display.js:46 displayMoves(world, fighter, opponent).</summary>
             internal static void DisplayMoves(World world, Fighter fighter, Fighter opponent) => throw No("physics/display.js:46 displayMoves (C7.3b)");

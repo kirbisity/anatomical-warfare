@@ -1,8 +1,7 @@
 // src/ai.js's per-man loop round `think` (slice C8b6, A10): countHeads (ai.js:934), recountHead (:946), standingOf (:955), farFromFoes (:981),
 // unaware (:1070), think (:4543) and roundFallen (:4561), line for line in the source's order; Think.ThinkEachMan (ai.js:988) runs the loop.
-// The think's headcount (ai.js:932 `let headcount`, module state) has no home yet: the engine's AiState.Headcount is the census' Headcount,
-// a class with no fields (census: engine.ai.headcount, E4c/A6; needs/c8b6.md). Until it has them, the loop holds its count in a local
-// AiHeadcount and standingOf takes it as an argument (null: the JS's `headcount` null, or of another world: it counts).
+// The think's headcount (ai.js:932 `let headcount`, module state) is the engine's AiState.Headcount (Engine/Headcount.cs: the census has no
+// key of it, so its four are hand-written and out of the snapshot): Think.ThinkEachMan sets it, recountHead and standingOf read it there.
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -10,23 +9,12 @@ using Hacs.Sim.Physics;
 
 namespace Hacs.Sim.AI
 {
-    /// <summary>ai.js:934 countHeads' `{ world, counts, was, thinking }`: each side's men in the fight at the think's start, and who thinks now.</summary>
-    public sealed class AiHeadcount
-    {
-        public World World;
-        /// <summary>`counts`, a Map of corner to men in the fight, in the order the corners were first counted.</summary>
-        public OrderedMap<string, double> Counts;
-        /// <summary>`was`, a Uint8Array by id: 1 for a man in the fight when counted.</summary>
-        public byte[] Was;
-        public Fighter Thinking;
-    }
-
     public static partial class AiFns
     {
         // ---- ai.js:934 countHeads, :946 recountHead, :955 standingOf ------------------------------------------------------------------------
 
         /// <summary>ai.js:934 countHeads: each side's men in the fight (inFight), counted once a think; what each man was when counted.</summary>
-        public static AiHeadcount CountHeads(World world)
+        public static Headcount CountHeads(World world)
         {
             var counts = new OrderedMap<string, double>();
             var was = new byte[world.Fighters.Count];
@@ -37,12 +25,13 @@ namespace Hacs.Sim.AI
                 was[(int)other.Id] = 1;
                 counts[other.Corner] = (counts.TryGetValue(other.Corner, out double had) ? had : 0) + 1;
             }
-            return new AiHeadcount { World = world, Counts = counts, Was = was, Thinking = null };
+            return new Headcount { World = world, Counts = counts, Was = was, Thinking = null };
         }
 
         /// <summary>ai.js:946 recountHead: after a man's think, his standing as it is now.</summary>
-        public static void RecountHead(AiHeadcount headcount, Fighter fighter)
+        public static void RecountHead(World world, Fighter fighter)
         {
+            Headcount headcount = world.Engine.Ai.Headcount;
             double now = IntentFns.InFight(fighter) ? 1 : 0;
             double before = headcount.Was[(int)fighter.Id];
             if (now != before) headcount.Counts[fighter.Corner] = (headcount.Counts.TryGetValue(fighter.Corner, out double had) ? had : 0) + now - before;
@@ -51,8 +40,9 @@ namespace Hacs.Sim.AI
         }
 
         /// <summary>ai.js:955 standingOf: how many of a side still fight: from the think's count (`headcount`), or by counting.</summary>
-        public static double StandingOf(World world, string corner, AiHeadcount headcount)
+        public static double StandingOf(World world, string corner)
         {
+            Headcount headcount = world.Engine.Ai.Headcount;
             if (headcount?.World != world || headcount.Was.Length != world.Fighters.Count)
             {
                 double standing = 0;
