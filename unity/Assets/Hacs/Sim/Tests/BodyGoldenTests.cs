@@ -300,21 +300,13 @@ namespace Hacs.Sim.Tests
         /// </summary>
         private static readonly Dictionary<string, string> LackedKeys = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["aerobic"] = "body.js:1292 reads `build?.aerobic ?? inputs.aerobic ?? ...`: a boss's own wind (levelmode/presets.js:184 noname 2, :200 vaelen 1.8). "
-                + "Body.cs:381 reads the build's alone, so their aerobic is wrong until it does: read inputs.aerobic between the build's and the trained wind",
             ["clothing"] = "body.js:1106-1110 normaliseInputs: an old fighter file's `clothing` ({ top, topColor, bottomColor }) made the casual outfit "
                 + "(design 2 for a hoodie, else 1, in its colours) where it has no outfit, then deleted. Body.cs:151-152 cannot be given it: port the branch",
             ["faction"] = "outfits.js:3746 factionOf (gearTraits) through IOutfitInputs.Faction: BodyInputs.Seams.cs reads null (by what he wears)",
             ["rideWith"] = "loadout.js:205 through ILoadoutInputs.RideWith: BodyInputs.Seams.cs reads null (Loadout.cs:16)",
             ["throwable"] = "outfits.js:4516 (`!== undefined`) through IOutfitInputs.Throwable: BodyInputs.Seams.cs reads undefined (the kit's)",
-            ["pistol"] = "outfits.js:4519 (`!== undefined`) through IOutfitInputs.Pistol: BodyInputs.Seams.cs reads undefined (the kit's)",
             ["endlessAmmo"] = "outfits.js:4531 through IOutfitInputs.EndlessAmmo: BodyInputs.Seams.cs reads false",
             ["gloves"] = "outfits.js:4544 (`!== undefined`) through IOutfitInputs.Gloves: BodyInputs.Seams.cs reads undefined (the kit's)",
-            ["pod"] = "kept by the spread (roster.js's order warriors); no reader in body.js or pose.js: take it off the warriors' `dropped` (body.mjs HELD)",
-            ["facialHair"] = "kept by the spread (roster.js kirbis, beside look.facialHair); no reader in body.js or pose.js: take it off the warriors' `dropped`",
-            ["helmetOffOnDeath"] = "kept by the spread (a level boss's, levelmode/presets.js); no reader in body.js or pose.js",
-            ["relentless"] = "kept by the spread (a level boss's, ai.js AI.relentless); no reader in body.js or pose.js",
-            ["temperament"] = "kept by the spread (a level boss's, levelmode/presets.js); no reader in body.js or pose.js",
         };
 
         /// <summary>A key the source's tables' raw inputs carry is one BodyInputs has, or a known gap (LackedKeys): a new one fails here.</summary>
@@ -339,6 +331,54 @@ namespace Hacs.Sim.Tests
         {
             foreach (KeyValuePair<string, string> gap in LackedKeys) // js-for-of
                 Assert.That(Holds(gap.Key), Is.False, "BodyInputs now has `" + gap.Key + "`: wire it (" + gap.Value + "), then take it off LackedKeys");
+        }
+
+        /// <summary>
+        /// The keys BodyInputs (or its look: "look.&lt;key&gt;") carries that no C# code reads yet: the source reads each where the port has not
+        /// reached, or through a seam that answers as if the key were absent. Each with what reads it and the lane that takes it off this list
+        /// when it wires the reader (REVIEW-2 3.1, condition 2: a key leaves LackedKeys with its note). body.js keeps each through its spread,
+        /// and so does the C#: a world's record holds it.
+        /// </summary>
+        private static readonly Dictionary<string, string> CarriedUnread = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["pod"] = "doctrine.js:136 podOf (`inputs.pod`: cast.js:1149 ORDER_PODS, roster.js:301-306 the order's warriors), not ported; "
+                + "doctrineOfInputs (:145) is wired, DoctrineFns.InputsPodOf. The AI lane (C8b, doctrine) ports podOf",
+            ["relentless"] = "ai.js:3942 relentless, `Boolean(fighter.body.inputs?.relentless)` (levelmode/presets.js:184 noname, :200 vaelen): "
+                + "DecidePending.Relentless throws (C8b6), and the think's keepShock waits on it (Think.cs:79). C8b6 wires it",
+            ["helmetOffOnDeath"] = "levelmode/level.js:314 dropHelmets (`!inputs.helmetOffOnDeath`: levelmode/presets.js:184 noname, his helmet off as he dies): "
+                + "level mode, unported. The level-mode lane wires it",
+            ["temperament"] = "levelmode/level.js:297 giveTemper (`fighter.temperament = { work: 1, move: 1, burst: 1, mobility: 1, ...own }`: presets.js:185 noname): "
+                + "level mode, unported (AiFns.World.cs CadenceOf then finds his set and draws none). The level-mode lane wires it",
+            ["look.hairNatural"] = "main.js:3352-3353, :3689, :3970, the builder's greying (a colour: levelmode/presets.js:24 the forger): the view's, "
+                + "no reader in the simulation. The Unity builder lane (the menu's character builder) wires it",
+            ["look.faceId"] = "photoface.js:264, a photographed face by its facecatalog id (levelmode/presets.js:239 pyFather, :246 pyDaughter): the view's, "
+                + "no reader in the simulation. The faces lane wires it (B8's two torch fights wait on it)",
+        };
+
+        /// <summary>Whether BodyInputs, or for "look.&lt;key&gt;" its BodyLook, has a field for this key (gen-body's census of the inputs).</summary>
+        private static bool Carries(string key)
+        {
+            if (!key.StartsWith("look.", StringComparison.Ordinal)) return Holds(key);
+            try
+            {
+                BodyLook.JsLiteral((key.Substring(5), JsValue.Undefined));
+                return true;
+            }
+            catch (ArgumentException)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>Each carried-and-unread key is carried, and on one list only: its reader's lane takes it off when it wires the reader.</summary>
+        [Test]
+        public void TheCarriedKeysAreCarriedUntilTheirReadersAreWired()
+        {
+            foreach (KeyValuePair<string, string> entry in CarriedUnread) // js-for-of
+            {
+                Assert.That(Carries(entry.Key), Is.True, "`" + entry.Key + "` is listed as carried and unread (" + entry.Value + "), but gen-body no longer declares it");
+                Assert.That(LackedKeys.ContainsKey(entry.Key), Is.False, "`" + entry.Key + "` is on both lists");
+            }
         }
     }
 }

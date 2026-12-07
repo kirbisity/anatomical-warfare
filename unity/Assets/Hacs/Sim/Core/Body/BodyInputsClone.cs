@@ -1,9 +1,9 @@
 // structuredClone (the platform's structured clone, as Node has it) over a man's inputs (slice C9a). roster.js:36 warrior clones the
 // spread of a preset and its changes before normaliseInputs; whoever hands a setup's men to createSim clones a roster entry's inputs
-// (tools/livesim.mjs NAMED, main.js newBoutSteps). What the copy shares with the original: nothing. Every record and array is new, with
+// (tools/livesim.mjs NAMED, main.js newBoutSteps). What the copy shares with the original: nothing. Every record, array and dictionary (`makes`) is new, with
 // the original's keys in their order (a key holding undefined keeps it); an object met twice in the original is one new object met twice
 // in the copy (the clone's own memo, by identity); strings, numbers and booleans are values. A JsValue holding an object (look.faceShape
-// is one; no table gives it one) is not cloned here: NotPortedException, never a shared reference.
+// and inputs.pistol are such keys; no table or cast gives either one) is not cloned here: NotPortedException, never a shared reference.
 using System;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -38,13 +38,26 @@ namespace Hacs.Sim.Body
             public BodyInputs Inputs(BodyInputs a)
             {
                 if (Seen(a, out BodyInputs seen)) return seen;
+                if (a.Pistol.Kind == JsKind.Object) throw new NotPortedException("structuredClone of inputs.pistol holding an object (BodyInputsClone)");
                 BodyInputs c = Keep(a, BodyInputs.JsWith(a));
                 c.Look = Look(a.Look);
                 c.Outfit = Outfit(a.Outfit);
                 c.Accessories = Strings(a.Accessories);
                 c.Build = Build(a.Build);
                 c.Arms = Seen(a.Arms, out BodyInputsArms arms) ? arms : Keep(a.Arms, BodyInputsArms.JsWith(a.Arms));
+                c.Temperament = Seen(a.Temperament, out BodyInputsTemperament temperament) ? temperament : Keep(a.Temperament, BodyInputsTemperament.JsWith(a.Temperament));
+                c.Makes = Makes(a.Makes);
                 return c;
+            }
+
+            /// <summary>`inputs.makes` (weapon kind to make key, a TableMap): a new plain object, its keys and values in their order.</summary>
+            private TableMap<string> Makes(TableMap<string> a)
+            {
+                if (Seen(a, out TableMap<string> seen)) return seen;
+                var keys = new string[a.Count];
+                var values = new string[a.Count];
+                for (int i = 0; i < a.Count; i++) { keys[i] = a.KeyAt(i); values[i] = a.ValueAt(i); }
+                return Keep(a, new TableMap<string>(keys, values, null));
             }
 
             private BodyLook Look(BodyLook a)

@@ -159,8 +159,8 @@ namespace Hacs.Sim.Physics
             return faction != null && makes[faction] != null ? faction : null;
         }
 
-        /// <summary>`inputs.makes?.[kind]`: BodyInputs has no `makes` (no cast the census ran gave one): undefined.</summary>
-        private static string MakesOf(BodyInputs inputs, string kind) => null;
+        /// <summary>`inputs.makes?.[kind]` (physics.js:394): his own make for this weapon kind (cast.js:1149 orderMan's), undefined where he has none.</summary>
+        private static string MakesOf(BodyInputs inputs, string kind) => inputs.Makes != null && inputs.Makes.TryGetValue(kind, out string mine) ? mine : null;
 
         /// <summary>madeSpec(kind, make) (physics.js:406): a weapon as one people made it (`{ ...spec, ...own }`), the same object each time (madeSpecs).</summary>
         internal static WeaponSpec MadeSpec(Tables t, MemoTables memo, string kind, string make)
