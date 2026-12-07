@@ -56,8 +56,9 @@ await generateModule({
       training: 1, bodyFat: 0.1, aptitude: 1, rankUnit: 'unit', polity: 'polity', simple: true, rosterKey: 'key', footStyle: 'style', arms: { second: 'w', third: 'w' },
       aerobic: 1, pistol: null, pod: 'pod', facialHair: 'f', relentless: true, helmetOffOnDeath: true, temperament: { work: 1, move: 1, burst: 1, mobility: 1 },
     },
-    // (A6b: `hairNatural` a man's own hair colour under the grey, levelmode/presets.js:24 the forger; the builder reads it, main.js:3352.)
-    BodyLook: { hairDealt: true, hairNatural: 'colour' },
+    // (A6b: `hairNatural` a man's own hair colour under the grey, levelmode/presets.js:24 the forger; the builder reads it, main.js:3352.
+    // `faceId` a photographed face, a facecatalog id, presets.js:239 pyFather, :246 pyDaughter; photoface.js:264 reads it.)
+    BodyLook: { hairDealt: true, hairNatural: 'colour', faceId: 'id' },
     BodyOutfit: {
       badge: { field: 'f', mark: 'm', color: 'c', border: 'b', tabard: true }, theme: 't', paint: { part: 'colour' }, colors: { top: 't', bottom: 'b' }, tint: { armor: 'a', lace: 'l' },
       banner: 'b', crest: { mark: 'm', color: 'c' }, under: 'u', bareHead: true, sash: 's', horse: 'h', courage: 1, frenzy: true,

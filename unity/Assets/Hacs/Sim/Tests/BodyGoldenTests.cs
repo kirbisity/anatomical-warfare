@@ -351,6 +351,8 @@ namespace Hacs.Sim.Tests
                 + "level mode, unported (AiFns.World.cs CadenceOf then finds his set and draws none). The level-mode lane wires it",
             ["look.hairNatural"] = "main.js:3352-3353, :3689, :3970, the builder's greying (a colour: levelmode/presets.js:24 the forger): the view's, "
                 + "no reader in the simulation. The Unity builder lane (the menu's character builder) wires it",
+            ["look.faceId"] = "photoface.js:264, a photographed face by its facecatalog id (levelmode/presets.js:239 pyFather, :246 pyDaughter): the view's, "
+                + "no reader in the simulation. The faces lane wires it (B8's two torch fights wait on it)",
         };
 
         /// <summary>Whether BodyInputs, or for "look.&lt;key&gt;" its BodyLook, has a field for this key (gen-body's census of the inputs).</summary>

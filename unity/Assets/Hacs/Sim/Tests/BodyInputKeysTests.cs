@@ -14,7 +14,8 @@ namespace Hacs.Sim.Tests
     /// arming: a JS plain object of weapon kind to make key, any kind, its keys in insertion order (an OrderedMap made with jsObjectKeys),
     /// kept by normaliseInputs's spread by reference, and a fresh object in structuredClone's copy (BodyInputsClone). `aerobic` (body.js:1292
     /// `build?.aerobic ?? inputs.aerobic ?? ...`: Bodies.BuildBody) on the two level bosses and under a build that sets its own. `pistol`
-    /// (outfits.js:4519 gearTraits, `!== undefined`: IOutfitInputs.Pistol), a weapon key, null and absent told apart.
+    /// (outfits.js:4519 gearTraits, `!== undefined`: IOutfitInputs.Pistol), a weapon key, null and absent told apart. structuredClone of
+    /// inputs that carry every key the corpus brought (BodyInputsClone).
     /// The JS's values are written beside each case, as `node` gave them on the source (`createFighter(raw, { id: 0, corner: 'red', x: 0,
     /// facing: 0, random: () =&gt; 0.5 }).weapon`, `buildBody(raw).aerobic`, `gearTraits(raw).pistol`).
     /// </summary>
@@ -171,6 +172,39 @@ namespace Hacs.Sim.Tests
                 if (seam == JsKind.String) Assert.That(read.Text, Is.EqualTo(gear), name + ": the weapon key");
                 Assert.That(BodyFixture.Build(inputs).Gear.Pistol, Is.EqualTo(gear), name + ": gear.pistol (the JS's)");
             }
+        }
+
+        // ---- structuredClone (BodyInputsClone) ------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// structuredClone of inputs that carry every key the world-0 corpus brought (noname's, with the order's `pod`, `makes`, `pistol`, kirbis's
+        /// `facialHair` and the look's `hairNatural` and `faceId`): each key kept, in its place, with its value; `makes`, `temperament` and the look
+        /// fresh objects with their own keys in order. A pistol held as null stays null (not absent).
+        /// </summary>
+        [Test]
+        public void StructuredCloneCarriesEveryKeyOfTheCorpus()
+        {
+            BodyInputs noname = Noname();
+            OrderedMap<string, string> makes = Makes(("matchlock", "plumbLine"));
+            BodyLook look = BodyLook.JsWith(noname.Look, ("hairNatural", "#16110d"), ("faceId", "pyFather"));
+            BodyInputs raw = With(noname, ("pod", "beta"), ("makes", (object)makes), ("pistol", JsValue.Null), ("facialHair", "beard"), ("look", look));
+            BodyInputs copy = BodyInputsClone.Of(raw);
+            Assert.That(string.Join(",", copy.Keys), Is.EqualTo(string.Join(",", raw.Keys)), "the keys in order");
+            Assert.That(copy.Pod, Is.EqualTo("beta"), "pod");
+            Assert.That(copy.FacialHair, Is.EqualTo("beard"), "facialHair");
+            Assert.That(copy.Relentless, Is.True, "relentless");
+            Assert.That(copy.HelmetOffOnDeath, Is.True, "helmetOffOnDeath");
+            Assert.That(Bits(copy.Aerobic), Is.EqualTo(Bits(2)), "aerobic");
+            Assert.That(copy.Has("pistol") && copy.Pistol.Kind == JsKind.Null, Is.True, "pistol: null, kept");
+            Assert.That(copy.Get("makes"), Is.Not.SameAs(makes), "makes: a fresh object");
+            Assert.That(KeysOf((OrderedMap<string, string>)copy.Get("makes")), Is.EqualTo("matchlock:plumbLine"), "makes: its keys");
+            Assert.That(copy.Temperament, Is.Not.Null.And.Not.SameAs(noname.Temperament), "temperament: a fresh object");
+            Assert.That(string.Join(",", copy.Temperament.Keys), Is.EqualTo("work,burst"), "temperament: its keys");
+            Assert.That(Bits(copy.Temperament.Work) + " " + Bits(copy.Temperament.Burst), Is.EqualTo(Bits(1.4) + " " + Bits(1.3)), "temperament: its numbers");
+            Assert.That(copy.Temperament.Has("move"), Is.False, "temperament: no move (giveTemper fills it)");
+            Assert.That(copy.Look, Is.Not.SameAs(look), "look: a fresh object");
+            Assert.That(string.Join(",", copy.Look.Keys), Is.EqualTo(string.Join(",", look.Keys)), "look: its keys in order");
+            Assert.That(copy.Look.HairNatural + " " + copy.Look.FaceId, Is.EqualTo("#16110d pyFather"), "look: hairNatural and faceId");
         }
     }
 }
