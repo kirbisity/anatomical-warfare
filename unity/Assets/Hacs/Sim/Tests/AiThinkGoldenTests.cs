@@ -472,7 +472,6 @@ namespace Hacs.Sim.Tests
         {
             // Sarhu's 60 at step 600: a rider at a pace with men on foot before him. (The riders' record runs whole and exact: no man on foot
             // there passes the checks before foeOf.)
-            "battle-sarhu60 call 138 keepBraces", "not ported: ai.js:1882 foeOf (C8e)",
         };
 
         private static string InconclusiveAt(string where)

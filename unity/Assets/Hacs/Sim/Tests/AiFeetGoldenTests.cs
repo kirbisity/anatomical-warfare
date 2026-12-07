@@ -40,11 +40,6 @@ namespace Hacs.Sim.Tests
             // Wounding.LegShare's own placeholder for physics.js legBroken (Wounds.Injury.cs), though IntentFns.LegBroken is ported (findings).
             // (C8b6's knowsNoFear, ported and merged by C8b6 part 2: holdShort sarhu60 #1841 and #1867 run whole now.)
             // C8e's foeOf: the enemies looked over.
-            ["comingAt sarhu60 #0"] = "not ported: ai.js:1882 foeOf (C8e)",
-            ["goForWeapon sarhu60 #8700"] = "not ported: ai.js:1882 foeOf (C8e)",
-            ["goForWeapon sarhu60 #9446"] = "not ported: ai.js:1882 foeOf (C8e)",
-            ["keepAway sarhu60 #0"] = "not ported: ai.js:1882 foeOf (C8e)",
-            ["keepAway sarhu60 #1"] = "not ported: ai.js:1882 foeOf (C8e)",
             // A2's nearestOpponent: the man crawled away from.
             ["crawlAway sarhu60 #0"] = "not ported: physics.js:2835 nearestOpponent (A2)",
             ["crawlAway sarhu60 #1"] = "not ported: physics.js:2835 nearestOpponent (A2)",
