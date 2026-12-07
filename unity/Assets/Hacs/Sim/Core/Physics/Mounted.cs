@@ -488,6 +488,7 @@ namespace Hacs.Sim.Physics
                 // In soft ground it sinks by its weight on its hooves, and its legs are held there (fieldworks.js horseMire).
                 HorseMired? mire = world.Arena.Works != null ? FieldWorks.HorseMire(world, horse) : (HorseMired?)null;
                 horse.Sunk = mire?.Sunk ?? 0;
+                horse.JsSet("sunk");
                 double top = (mire?.Pace ?? 1) * horse.Paces.Gallop * (horse.Lame == true ? 0.3 : 1) * (1 - 0.5 * Js.Min(1, horse.BloodLost / CollapseShare(t)))
                     * (1 - spec.Stamina.Slows * horse.Tire);
                 // It will not run onto stakes, a fence or a ditch before it (fieldworks.js horseBalks). (What a robot could jump it does not pull up for.)

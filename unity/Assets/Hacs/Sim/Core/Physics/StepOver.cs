@@ -273,7 +273,9 @@ namespace Hacs.Sim.Physics
                 if (behind != null) Recall(behind, held, passed);
                 if (behind != null) behind.How = behind.Seen ? "pick" : null;
                 fighter.Crossed = behind == null ? null : Passed(behind);
+                fighter.JsSet("crossed");
                 fighter.Crossing = ahead;
+                fighter.JsSet("crossing");
                 if (ahead == null) return;
                 if (!ahead.Seen && world.Time - ahead.GlanceAt >= StepOverSpec.Glance)
                 {
