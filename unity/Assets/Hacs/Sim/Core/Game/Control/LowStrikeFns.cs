@@ -40,7 +40,7 @@ namespace Hacs.Game.Control
         /// <summary>His stance's own lean (rad) and crouch (share of his height): [lean, crouch].</summary>
         private static double[] StanceOf(Tables t, Fighter fighter)
         {
-            StyleStance stance = Arms.StyleOf(t, fighter.Style)?.Stance;
+            Stance stance = Arms.StyleOf(t, fighter.Style)?.Stance;
             return new[] { stance?.Lean ?? t.Pose.Pose.ForwardLean, stance?.Crouch ?? t.Pose.Pose.Crouch };
         }
 
