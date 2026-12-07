@@ -5,7 +5,6 @@
 // in the copy (the clone's own memo, by identity); strings, numbers and booleans are values. A JsValue holding an object (look.faceShape
 // and inputs.pistol are such keys; no table or cast gives either one) is not cloned here: NotPortedException, never a shared reference.
 using System;
-using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
@@ -51,13 +50,14 @@ namespace Hacs.Sim.Body
                 return c;
             }
 
-            /// <summary>`inputs.makes` (weapon kind to make key): a new plain object (a Map stays a Map), its keys in their order.</summary>
-            private OrderedMap<string, string> Makes(OrderedMap<string, string> a)
+            /// <summary>`inputs.makes` (weapon kind to make key, a TableMap): a new plain object, its keys and values in their order.</summary>
+            private TableMap<string> Makes(TableMap<string> a)
             {
-                if (Seen(a, out OrderedMap<string, string> seen)) return seen;
-                OrderedMap<string, string> c = Keep(a, new OrderedMap<string, string>(a.JsObjectKeys));
-                foreach (KeyValuePair<string, string> entry in a) c[entry.Key] = entry.Value; // js-for-of
-                return c;
+                if (Seen(a, out TableMap<string> seen)) return seen;
+                var keys = new string[a.Count];
+                var values = new string[a.Count];
+                for (int i = 0; i < a.Count; i++) { keys[i] = a.KeyAt(i); values[i] = a.ValueAt(i); }
+                return Keep(a, new TableMap<string>(keys, values, null));
             }
 
             private BodyLook Look(BodyLook a)

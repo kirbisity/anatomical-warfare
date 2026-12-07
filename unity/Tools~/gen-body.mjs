@@ -35,7 +35,8 @@ await generateModule({
     'BodyOutfit.arms': 'BodyOutfitKit',
   },
   // (`outfit.paint`: a design's parts by name, cast.js.)
-  maps: ['BodyTables.SEGMENTS', 'BodyTables.ARM_LENGTHS', 'BodyTables.FRAMES', 'BodyTables.PRESETS', 'BodyOutfit.paint'],
+  // (A6b: `inputs.makes`, a man's own make by weapon kind: its keys are data (weapon kinds), so a dictionary, as a shield's `makes` is.)
+  maps: ['BodyTables.SEGMENTS', 'BodyTables.ARM_LENGTHS', 'BodyTables.FRAMES', 'BodyTables.PRESETS', 'BodyOutfit.paint', 'BodyInputs.makes'],
   // Keys no table holds that the source reads or the cast puts on a body's inputs (the second group: E1, the subset check of gen-shape.mjs
   // against the census of the state; cast.js and normaliseInputs make them).
   samples: {
@@ -51,10 +52,14 @@ await generateModule({
     //   `relentless` a boss who never gives ground (levelmode/presets.js:184 noname, :200 vaelen; ai.js:3942 relentless reads it);
     //   `helmetOffOnDeath` his helmet off as he dies (presets.js:184 noname; levelmode/level.js:314 dropHelmets reads it);
     //   `temperament` his own rhythm, any of four numbers (presets.js:185 noname `{ work: 1.4, burst: 1.3 }`; levelmode/level.js:297
-    //     giveTemper spreads it over `{ work: 1, move: 1, burst: 1, mobility: 1 }`, ai.js cadenceOf's).
+    //     giveTemper spreads it over `{ work: 1, move: 1, burst: 1, mobility: 1 }`, ai.js cadenceOf's);
+    //   `makes` his own make by weapon kind (cast.js:1149 orderMan `makes: { matchlock: 'plumbLine' }`; physics.js:393-394 weaponMakeFor
+    //     reads `inputs.makes?.[kind]`): a dictionary (`maps`), a TableMap of make keys, as a table record holds one (ArchitectureTests
+    //     TableRecordsHoldArraysNotLists); no code writes into it, and the codec makes one from an object row (D13).
     BodyInputs: {
       training: 1, bodyFat: 0.1, aptitude: 1, rankUnit: 'unit', polity: 'polity', simple: true, rosterKey: 'key', footStyle: 'style', arms: { second: 'w', third: 'w' },
       aerobic: 1, pistol: null, pod: 'pod', facialHair: 'f', relentless: true, helmetOffOnDeath: true, temperament: { work: 1, move: 1, burst: 1, mobility: 1 },
+      makes: { matchlock: 'make' },
     },
     // (A6b: `hairNatural` a man's own hair colour under the grey, levelmode/presets.js:24 the forger; the builder reads it, main.js:3352.
     // `faceId` a photographed face, a facecatalog id, presets.js:239 pyFather, :246 pyDaughter; photoface.js:264 reads it.)
@@ -73,11 +78,6 @@ await generateModule({
   },
   // (`design: null` is a design the source reads as 0: outfits.js:3831 `inputs.outfit?.design ?? 0`; so the key holds null as well as a number.)
   widen: { 'BodyOutfit.design': [null] },
-  // A6b (the world-0 corpus's keys, scratchpad needs/c7-1-world0-body-keys.md): `makes`, a man's own make by weapon kind (cast.js:1149
-  // orderMan `makes: { matchlock: 'plumbLine' }`; physics.js:393-394 weaponMakeFor reads `inputs.makes?.[kind]`). Its keys are data (weapon
-  // kinds), so it is a JS plain object used as a dictionary: an OrderedMap made with jsObjectKeys (the codec saves it as an object, its keys
-  // in insertion order), never a class of fixed keys.
-  codeOnly: { 'BodyInputs.makes': { type: 'OrderedMap<string, string>', why: 'cast.js:1149 orderMan: a man\'s own make by weapon kind, an object of weapon kind to make key' } },
   // (E3: a man's outfit is made and changed in place by outfits.js: setHelmSlot and setArmSlot write `outfit.helm`, `outfit.bareHead`, ...)
   mutable: { BodyInputs: { declared: C4A_DECLARED }, BodyOutfit: {} },
   // E3: `outfit.tear` is the kind of RAGS.plain (outfits.js:4604 ragTear, `{ ...RAGS.plain, ...outfit?.tear }`): gen-outfits' RagsPlain.

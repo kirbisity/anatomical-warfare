@@ -1501,7 +1501,7 @@ namespace Hacs.Sim.Body
         [Js("relentless", Optional = true)] public bool? Relentless;
         [Js("helmetOffOnDeath", Optional = true)] public bool? HelmetOffOnDeath;
         [Js("temperament", Optional = true)] public BodyInputsTemperament Temperament;
-        [Js("makes", Optional = true)] public OrderedMap<string, string> Makes;
+        [Js("makes", Optional = true)] public TableMap<string> Makes;
 
         /// <summary>An object made in code (its key list is empty: Has reads it as having none until the code that makes it says otherwise).</summary>
         public BodyInputs() { }
@@ -1552,7 +1552,7 @@ namespace Hacs.Sim.Body
                     case "relentless": Relentless = v.IsNull ? (bool?)null : v.Bool(); break;
                     case "helmetOffOnDeath": HelmetOffOnDeath = v.IsNull ? (bool?)null : v.Bool(); break;
                     case "temperament": Temperament = global::Hacs.Sim.Body.BodyInputsTemperament.Read(v, links); break;
-                    case "makes": Makes = v.IsNull ? (OrderedMap<string, string>)null : throw new FormatException(v.Path + ": makes is made in code only (cast.js:1149 orderMan: a man's own make by weapon kind, an object of weapon kind to make key): rerun unity/Tools~/gen-body.mjs"); break;
+                    case "makes": Makes = TableMap<string>.Read(v, links, (e0, l0) => e0.IsNull ? null : e0.Text()); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
                 }
                 keys[i++] = m.Key;
@@ -1709,7 +1709,7 @@ namespace Hacs.Sim.Body
                     case "relentless": Relentless = u ? default : (bool?)v; break;
                     case "helmetOffOnDeath": HelmetOffOnDeath = u ? default : (bool?)v; break;
                     case "temperament": Temperament = u ? default : (BodyInputsTemperament)v; break;
-                    case "makes": Makes = u ? default : (OrderedMap<string, string>)v; break;
+                    case "makes": Makes = u ? default : (TableMap<string>)v; break;
                 }
             }
             HasBuild = Build != null;

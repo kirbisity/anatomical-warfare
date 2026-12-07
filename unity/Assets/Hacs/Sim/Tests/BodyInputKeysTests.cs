@@ -11,7 +11,7 @@ namespace Hacs.Sim.Tests
     /// <summary>
     /// A6b: the body's input keys the world-0 corpus carries (scratchpad needs/c7-1-world0-body-keys.md) where the C# reads them, against the
     /// JS on the frozen source. `makes` (physics.js:390-394 weaponMakeFor, `inputs.makes?.[kind]`: Arms.MakesOf) through createFighter's
-    /// arming: a JS plain object of weapon kind to make key, any kind, its keys in insertion order (an OrderedMap made with jsObjectKeys),
+    /// arming: a JS plain object of weapon kind to make key, any kind, its keys in insertion order (a TableMap, as a shield's makes is),
     /// kept by normaliseInputs's spread by reference, and a fresh object in structuredClone's copy (BodyInputsClone). `aerobic` (body.js:1292
     /// `build?.aerobic ?? inputs.aerobic ?? ...`: Bodies.BuildBody) on the two level bosses and under a build that sets its own. `pistol`
     /// (outfits.js:4519 gearTraits, `!== undefined`: IOutfitInputs.Pistol), a weapon key, null and absent told apart. structuredClone of
@@ -25,19 +25,23 @@ namespace Hacs.Sim.Tests
 
         private static BodyInputs With(BodyInputs a, params (string Key, object Value)[] changes) => BodyInputs.JsWith(a, changes);
 
-        /// <summary>A JS plain object of weapon kind to make key, its keys in the order given (`{ matchlock: 'manchu', ... }`).</summary>
-        private static OrderedMap<string, string> Makes(params (string Kind, string Make)[] entries)
+        /// <summary>
+        /// A JS plain object of weapon kind to make key, its keys in the order given (`{ matchlock: 'manchu', ... }`), read from its JSON as a
+        /// table dictionary is (TableMap&lt;string&gt;.Read, as OutfitsFakes reads a shield's makes).
+        /// </summary>
+        private static TableMap<string> Makes(params (string Kind, string Make)[] entries)
         {
-            var makes = new OrderedMap<string, string>(jsObjectKeys: true);
-            for (int i = 0; i < entries.Length; i++) makes[entries[i].Kind] = entries[i].Make;
-            return makes;
+            var json = new List<string>();
+            for (int i = 0; i < entries.Length; i++) json.Add("\"" + entries[i].Kind + "\":\"" + entries[i].Make + "\"");
+            DataNode node = Data.Parse("{\"version\":1,\"value\":{" + string.Join(",", json) + "}}", "makes")["value"];   // (Data's envelope, as OutfitsFakes.Plain)
+            return TableMap<string>.Read(node, new TableLinks(), (e, l) => e.IsNull ? null : e.Text());
         }
 
-        /// <summary>`Object.keys(o)` of a JS plain object held as an OrderedMap.</summary>
-        private static string KeysOf(OrderedMap<string, string> map)
+        /// <summary>`Object.entries(o)` of a JS plain object held as a TableMap, `key:value` in its order.</summary>
+        private static string KeysOf(TableMap<string> map)
         {
             var keys = new List<string>();
-            foreach (KeyValuePair<string, string> entry in map) keys.Add(entry.Key + ":" + entry.Value); // js-for-of
+            for (int i = 0; i < map.Count; i++) keys.Add(map.KeyAt(i) + ":" + map.ValueAt(i));
             return string.Join(",", keys);
         }
 
@@ -58,7 +62,7 @@ namespace Hacs.Sim.Tests
         public void AMansOwnMakeIsHisByWeaponKind(string name, string style, string makes, string wantMake)
         {
             BodyInputs raw = With(T.Body.Presets["matchlock"], ("style", style));
-            OrderedMap<string, string> given = null;
+            TableMap<string> given = null;
             if (makes != null)
             {
                 var entries = new List<(string, string)>();
@@ -80,21 +84,21 @@ namespace Hacs.Sim.Tests
                 return;
             }
             Assert.That(kept, Is.SameAs(given), name + ": body.inputs.makes is the raw's object (the spread keeps it by reference)");
-            Assert.That(((OrderedMap<string, string>)kept).JsObjectKeys, Is.True, name + ": a JS plain object (saved as an object row)");
-            Assert.That(KeysOf((OrderedMap<string, string>)kept), Is.EqualTo(makes), name + ": its keys in insertion order");
+            Assert.That(kept, Is.InstanceOf<TableMap<string>>(), name + ": a dictionary of make keys (TableMap: saved as an object row)");
+            Assert.That(KeysOf((TableMap<string>)kept), Is.EqualTo(makes), name + ": its keys in insertion order");
         }
 
         /// <summary>structuredClone of inputs with `makes`: a fresh object, its keys and values the same in the same order.</summary>
         [Test]
         public void StructuredCloneCopiesMakesAsAFreshObject()
         {
-            OrderedMap<string, string> makes = Makes(("flintlock", "imperialArmy"), ("matchlock", "plumbLine"));
+            TableMap<string> makes = Makes(("flintlock", "imperialArmy"), ("matchlock", "plumbLine"));
             BodyInputs raw = With(T.Body.Presets["matchlock"], ("makes", (object)makes));
             BodyInputs copy = BodyInputsClone.Of(raw);
             object copied = copy.Get("makes");
             Assert.That(copied, Is.Not.Null.And.Not.SameAs(makes), "a fresh object");
-            Assert.That(((OrderedMap<string, string>)copied).JsObjectKeys, Is.True, "a JS plain object");
-            Assert.That(KeysOf((OrderedMap<string, string>)copied), Is.EqualTo("flintlock:imperialArmy,matchlock:plumbLine"), "its keys and values in order");
+            Assert.That(copied, Is.InstanceOf<TableMap<string>>(), "a dictionary of make keys (TableMap: saved as an object row)");
+            Assert.That(KeysOf((TableMap<string>)copied), Is.EqualTo("flintlock:imperialArmy,matchlock:plumbLine"), "its keys and values in order");
             Assert.That(string.Join(",", copy.Keys), Is.EqualTo(string.Join(",", raw.Keys)), "the inputs' keys in order");
         }
 
@@ -185,7 +189,7 @@ namespace Hacs.Sim.Tests
         public void StructuredCloneCarriesEveryKeyOfTheCorpus()
         {
             BodyInputs noname = Noname();
-            OrderedMap<string, string> makes = Makes(("matchlock", "plumbLine"));
+            TableMap<string> makes = Makes(("matchlock", "plumbLine"));
             BodyLook look = BodyLook.JsWith(noname.Look, ("hairNatural", "#16110d"), ("faceId", "pyFather"));
             BodyInputs raw = With(noname, ("pod", "beta"), ("makes", (object)makes), ("pistol", JsValue.Null), ("facialHair", "beard"), ("look", look));
             BodyInputs copy = BodyInputsClone.Of(raw);
@@ -197,7 +201,7 @@ namespace Hacs.Sim.Tests
             Assert.That(Bits(copy.Aerobic), Is.EqualTo(Bits(2)), "aerobic");
             Assert.That(copy.Has("pistol") && copy.Pistol.Kind == JsKind.Null, Is.True, "pistol: null, kept");
             Assert.That(copy.Get("makes"), Is.Not.SameAs(makes), "makes: a fresh object");
-            Assert.That(KeysOf((OrderedMap<string, string>)copy.Get("makes")), Is.EqualTo("matchlock:plumbLine"), "makes: its keys");
+            Assert.That(KeysOf((TableMap<string>)copy.Get("makes")), Is.EqualTo("matchlock:plumbLine"), "makes: its keys");
             Assert.That(copy.Temperament, Is.Not.Null.And.Not.SameAs(noname.Temperament), "temperament: a fresh object");
             Assert.That(string.Join(",", copy.Temperament.Keys), Is.EqualTo("work,burst"), "temperament: its keys");
             Assert.That(Bits(copy.Temperament.Work) + " " + Bits(copy.Temperament.Burst), Is.EqualTo(Bits(1.4) + " " + Bits(1.3)), "temperament: its numbers");
