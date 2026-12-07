@@ -5,7 +5,7 @@
 //     unity/Assets/Hacs/Sim/Core/Engine/shape.json         the census: every class, its fields, what each held; the lists to review
 //     unity/Assets/Hacs/Sim/Core/Engine/*.Fields.g.cs      the declarations (World, Fighter, SimEvent, Engine, Memo groups)
 //   --only <prefix>[,<prefix>...]  only the corpus fights whose key starts so (a quick look; writes to --out, never over the committed files)
-//   --jobs <n>       how many fights run at once (default: the cores less two, at most 8)
+//   --jobs <n>       how many fights run at once (default 3: each fight's process takes up to 4 GB; REVIEW-3 G7)
 //   --out <dir>      where to write (default: the paths above)
 //   --save-census <file>, --census <file>   keep the census and generate from a kept one (development: needs --out)
 //
@@ -19,7 +19,6 @@
 import './probe/register.mjs';
 import { fork } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { availableParallelism } from 'node:os';
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Census } from './probe/census.mjs';
@@ -59,14 +58,14 @@ write(out(HERE, 'probe-fields.json'), `${JSON.stringify(FIELDS, null, 2)}\n`);
 // ---- 2. the census --------------------------------------------------------------------------------------------------------------
 
 // E4a: each corpus fight runs in a process of its own (probe/censusrun.mjs: what it walks and when), as the oracle forks one per fight,
-// `--jobs` at a time (default: the cores less two, at most 8), the armies first (the longest); the censuses are merged in corpus order
+// `--jobs` at a time (default 3: a process takes up to 4 GB, E4c), the armies first (the longest); the censuses are merged in corpus order
 // (Census.merge), so a rerun is byte-identical whatever order the processes end in.
 const census = fromCensus ? Census.fromJSON(JSON.parse(readFileSync(fromCensus, 'utf8'))) : new Census();
 const ran = [];
 if (!fromCensus) {
   const S = await loadSource();
   const fights = corpus(S).filter((fight) => !only || only.split(',').some((prefix) => fight.key.startsWith(prefix)));
-  const jobs = Number(argument('--jobs') ?? Math.max(1, Math.min(8, availableParallelism() - 2)));
+  const jobs = Number(argument('--jobs') ?? 3);
   const army = (fight) => (/^(story|battle|scenario|level|custom):/.test(fight.key) ? 0 : 1);
   const order = fights.map((fight, at) => at).sort((a, b) => army(fights[a]) - army(fights[b]) || a - b);
   const results = new Array(fights.length);
@@ -451,6 +450,8 @@ function undecidedValue(path) {
 
 const addedKeys = [];
 const addedOrders = [];
+/** A key of shape-overrides ADDED as a field: optional, unless the source's literal always writes it (`present`, E4c). */
+const addedField = (key, added) => ({ key, name: pascal(key), type: added.type, attrs: added.present ? [] : ['Js(Optional = true)'], seen: `never (ADDED: ${added.why})`, integer: false, init: '', note: 'COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it' });
 /** The LATER and PLACE_TYPES paths the classes below met (one met by none is stale: the run fails). */
 const placesMet = new Set();
 // E2: the classes seen in more than one key order that their first-seen order does not hold (sourceOrder).
@@ -480,6 +481,8 @@ for (const cls of order) {
     const placed = OVERRIDES.PLACE_TYPES[fieldPath];
     let type = placed ? placed.type : like ? like.type : typeOf(slot, fieldPath, absent, flags);
     if (like) for (const t of like.any) flags.any.add(t);
+    // (E4c: a PLACE_TYPES JsValue whose objects are a census class: `any` names it, so the codec makes the class, as for a mixed place.)
+    if (placed?.any) for (const t of placed.any) flags.any.add(t);
     // A face of several owner classes (IBreed): [JsAny] lists them, so the codec makes the one that binds a row's every key.
     const face = type.replace(/^List<(.*)>$/, '$1');
     if (ownedUnions.has(face)) for (const t of ownedUnions.get(face)) flags.any.add(t);
@@ -512,7 +515,7 @@ for (const cls of order) {
   for (const [key, added] of Object.entries(OVERRIDES.ADDED[path] ?? {})) {
     if (cls.keys.has(key)) throw new Error(`overrides ADDED: ${path}.${key} is in the census now: drop it from ADDED`);
     // Compile-only: declared so the ported code that reads it compiles; no corpus record holds it, so no round trip has checked it.
-    const field = { key, name: pascal(key), type: added.type, attrs: ['Js(Optional = true)'], seen: `never (ADDED: ${added.why})`, integer: false, init: '', note: 'COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it' };
+    const field = addedField(key, added);
     const at = added.after ? fields.findIndex((f) => f.key === added.after) : fields.length - 1;
     if (at < 0) throw new Error(`overrides ADDED: ${path}.${key} after ${added.after}: no such key`);
     fields.splice(at + 1, 0, field);
@@ -624,6 +627,7 @@ function keyOrdersOf(cls, path, fields, byShape) {
 
 // A named class the corpus never showed one object of: declared without fields (the hand-written Engine types refer to it), listed
 // in review.unseen, and the codec throws on any key it meets in one. A name override that is neither seen nor UNSEEN is an error.
+// E4c: an UNSEEN class's keys the source's literal gives (shape-overrides ADDED by its label), in the literal's order: compile-only.
 const unseen = [];
 const namedSeen = new Set(names.values());
 for (const [label, name] of Object.entries(OVERRIDES.NAMES)) {
@@ -632,7 +636,11 @@ for (const [label, name] of Object.entries(OVERRIDES.NAMES)) {
   if (!why && !only) throw new Error(`gen-shape: NAMES ${label} (${name}) never seen in the census; say why in shape-overrides UNSEEN, or drop it`);
   process.stderr.write(`gen-shape: ${name} (${label}) never seen: declared without fields (${why})\n`);
   unseen.push({ name, path: label, why });
-  classes.push({ name, path: label, labels: [label], instances: 0, fields: [], unseen: why });
+  const fields = Object.entries(OVERRIDES.ADDED[label] ?? {}).map(([key, added]) => {
+    addedKeys.push({ path: `${label}.${key}`, type: added.type, why: added.why, compileOnly: 'until the census sees it' });
+    return addedField(key, added);
+  });
+  classes.push({ name, path: label, labels: [label], instances: 0, fields, unseen: why });
 }
 
 // ---- 6. output ----------------------------------------------------------------------------------------------------------------
@@ -666,7 +674,7 @@ for (const group of GROUPS) {
   members.forEach((cls, index) => {
     if (index > 0) lines.push('');
     const also = cls.labels.filter((label) => label !== cls.path).slice(0, 3);
-    if (cls.unseen) lines.push(`    /// <summary>${xml(cls.path)}: never seen in the corpus (${xml(cls.unseen)}). No fields: the codec throws on any key.</summary>`);
+    if (cls.unseen) lines.push(`    /// <summary>${xml(cls.path)}: never seen in the corpus (${xml(cls.unseen)}). ${cls.fields.length ? `${cls.fields.length} keys from the source's literal (ADDED).` : 'No fields: the codec throws on any key.'}</summary>`);
     else lines.push(`    /// <summary>${xml(cls.path || '(root)')}${also.length ? ` (also ${xml(also.join(', '))})` : ''}: ${cls.fields.length} keys.</summary>`);
     if (OVERRIDES.PROVISIONAL[cls.name]) lines.push(`    // PROVISIONAL until slice E1: ${OVERRIDES.PROVISIONAL[cls.name]}. Only Core/Engine and the tests may name it (ArchitectureTests).`);
     // The order a new object writes its keys in: the census' (SnapshotCodec; partials' declaration order is not defined).

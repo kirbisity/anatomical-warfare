@@ -109,13 +109,12 @@ namespace Hacs.Sim.Tests
             return new World(T) { Place = Text(entry["place"]), Arena = arena };
         }
 
-        /// <summary>The worlds whose arenas the engine's types cannot hold yet, by "group/name" (the places group has a `lastgate` too: its floor, no works), and the stop asserted for each.</summary>
-        private static readonly Dictionary<string, string> Blocked = new Dictionary<string, string>
-        {
-            // lastgate.js:450 lastGateArena: its puddles are ellipses (`shape`, with `murk` and `bare` for the view) and its works draw a gatehouse;
-            // the census never saw the Last Gate (Soft has no Shape: FieldWorks.ShapeOf is null, a puddle its box).
-            ["works/lastgate"] = "lastgate: arena.works.soft[0].shape, arena.works.soft[0].murk, arena.works.soft[0].bare",
-        };
+        /// <summary>
+        /// The worlds whose arenas the engine's types cannot hold yet, by "group/name", and the stop asserted for each: none since E4c. (The Last
+        /// Gate's, lastgate.js:450 lastGateArena, waited here for its puddles' `shape`, `murk` and `bare` until E4c's census bound them: Soft and
+        /// GridWorksSoft have them, FieldWorks.ShapeOf reads the ellipse, and its rows are compared with the works'.)
+        /// </summary>
+        private static readonly Dictionary<string, string> Blocked = new Dictionary<string, string>();
 
         /// <summary>Every row of a group of worlds on the flat: surfaceUnder's surface and depth (by bits) and surfaceAt; the returns the rows reach.</summary>
         private static Dictionary<string, int> Flat(string group, int count)
@@ -169,29 +168,40 @@ namespace Hacs.Sim.Tests
         [Test]
         public void ThePlacesGroundIsTheJs() => Flat("places", 33);
 
-        /// <summary>surface.mjs `works`: nine scenario levels, eight story battles, the Last Gate (blocked: below), mech-cannon and flame:douse.</summary>
+        /// <summary>surface.mjs `works`: nine scenario levels, eight story battles, the Last Gate (its puddles ellipses), mech-cannon and flame:douse.</summary>
         [Test]
         public void TheWorksGroundIsTheJs() => Flat("works", 20);
 
         /// <summary>
-        /// The Last Gate's arena holds what no engine type binds (its puddles' `shape`, the census never having seen the Last Gate): its rows wait
-        /// for Soft's shape and FieldWorks' ellipse (fieldworks.js:468 softEllipseInside). Asserted as that stop, then ignored, so the day the
-        /// census binds them this fails and its rows are compared.
+        /// The Last Gate's puddles are ellipses in their boxes (fieldworks.js:468 softAt, softEllipseInside), bound since E4c: its rows are among
+        /// the works' compared above; here, that it is compared at all (it was the one blocked world) and holds a point that only the ellipse
+        /// tells apart from the box (inside the box, outside the ellipse: not soft).
         /// </summary>
         [Test]
-        public void TheLastGateWaitsForTheEllipse()
+        public void TheLastGatesPuddlesAreEllipses()
         {
             DataNode all = Golden["works"];
             for (int e = 0; e < all.Count; e++)
             {
                 DataNode entry = all[e];
-                string name = entry["name"].Text();
-                if (!Blocked.TryGetValue("works/" + name, out string stop)) continue;
-                var thrown = Assert.Throws<FormatException>(() => FlatWorld(entry), name + " is blocked");
-                Assert.That(thrown.Message, Does.StartWith(stop), "the stop " + name + " reaches is the one listed for it");
-                Assert.Ignore("blocked: " + thrown.Message);
+                if (entry["name"].Text() != "lastgate") continue;
+                World world = FlatWorld(entry);
+                Assert.That(world.Arena.Works.Soft, Is.Not.Empty, "the Last Gate has its puddles");
+                Soft puddle = world.Arena.Works.Soft[0];
+                Assert.That(puddle.Shape, Is.EqualTo("ellipse"));
+                // A corner of the puddle's box: inside the box, outside the ellipse (|(1, 1)| > 1 of the half axes).
+                double x = puddle.X[0] + (puddle.X[1] - puddle.X[0]) * 0.02;
+                double z = puddle.Z[0] + (puddle.Z[1] - puddle.Z[0]) * 0.02;
+                SoftSpot corner = FieldWorks.SoftAt(FieldWorks.WorksOf(world.Memo, world.Arena), x, z);
+                Assert.That(corner.Area, Is.Null, "the box's corner is outside the ellipse");
+                double cx = (puddle.X[0] + puddle.X[1]) / 2;
+                double cz = (puddle.Z[0] + puddle.Z[1]) / 2;
+                SoftSpot middle = FieldWorks.SoftAt(FieldWorks.WorksOf(world.Memo, world.Arena), cx, cz);
+                Assert.That(middle.Area, Is.Not.Null, "the puddle's middle is in it");
+                Assert.That(middle.Area.Shape, Is.EqualTo("ellipse"), "the walk field's copy keeps the shape (fieldworks.js:286 `...area`)");
+                return;
             }
-            Assert.Fail("no blocked world in the golden");
+            Assert.Fail("no Last Gate in the golden's works");
         }
 
         /// <summary>

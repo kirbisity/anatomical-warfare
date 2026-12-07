@@ -56,8 +56,17 @@ namespace Hacs.Sim.Engine
         public bool Sent;
     }
 
-    /// <summary>engine.ai.headcount: never seen in the corpus (ai.js:932-942, set and cleared inside thinkEach: null at every step boundary). No fields: the codec throws on any key.</summary>
+    /// <summary>engine.ai.headcount: never seen in the corpus (ai.js:932-942, set and cleared inside thinkEach: null at every step boundary). 4 keys from the source's literal (ADDED).</summary>
+    [JsKeys("world,counts,was,thinking")]
     public sealed partial class Headcount
     {
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        public World World;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        public OrderedMap<string, double> Counts;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        public byte[] Was;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        public Fighter Thinking;
     }
 }

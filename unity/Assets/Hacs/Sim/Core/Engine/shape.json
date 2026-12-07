@@ -1872,21 +1872,61 @@
    "fight": "played:duel",
    "steps": 600,
    "walks": 608
+  },
+  {
+   "fight": "battle:general",
+   "steps": 1800,
+   "walks": 235
+  },
+  {
+   "fight": "lastgate:samurai",
+   "steps": 300,
+   "walks": 51
+  },
+  {
+   "fight": "flame:dog",
+   "steps": 241,
+   "walks": 288
+  },
+  {
+   "fight": "torch:touch",
+   "steps": 0,
+   "walks": 2
+  },
+  {
+   "fight": "deflect:big",
+   "steps": 92,
+   "walks": 267
+  },
+  {
+   "fight": "lowstrike:kneeling",
+   "steps": 147,
+   "walks": 284
+  },
+  {
+   "fight": "level:bandage",
+   "steps": 156,
+   "walks": 49
+  },
+  {
+   "fight": "heard:fists",
+   "steps": 1200,
+   "walks": 724
   }
  ],
  "totals": {
-  "walks": 220443,
+  "walks": 222343,
   "objectsInTheLargestWalk": 131684,
-  "generatedClasses": 366,
-  "fields": 3040,
-  "dictionaries": 39,
+  "generatedClasses": 384,
+  "fields": 3179,
+  "dictionaries": 47,
   "sided": 7,
-  "undecided": 61,
+  "undecided": 68,
   "mixed": 16,
-  "nullAndUndefined": 41,
+  "nullAndUndefined": 42,
   "unseen": 1,
-  "added": 30,
-  "sharedPlaces": 962,
+  "added": 41,
+  "sharedPlaces": 998,
   "fieldTypes": {
    "Aged": 1,
    "AiBeat": 1,
@@ -1905,6 +1945,7 @@
    "Ambush": 1,
    "Area": 1,
    "Arena": 2,
+   "ArenaRide": 1,
    "ArmTable": 1,
    "ArmourWear": 1,
    "ArrowProjectile": 2,
@@ -1974,7 +2015,7 @@
    "FaceAt": 1,
    "FearMap": 1,
    "FieldFear": 1,
-   "Fighter": 8,
+   "Fighter": 9,
    "FighterPress": 1,
    "Finish": 1,
    "Finisher": 1,
@@ -1990,6 +2031,7 @@
    "GaitBody": 1,
    "GaitHead": 1,
    "GateLook": 1,
+   "Gatehouse": 1,
    "Gear": 1,
    "GearTraits": 2,
    "Go": 1,
@@ -2000,6 +2042,7 @@
    "Grip": 1,
    "GroundPlan": 1,
    "GroundWay": 1,
+   "GroupCommandFoot": 1,
    "Guard": 1,
    "GunCanisterSpec": 1,
    "GunPieceSpec": 1,
@@ -2019,6 +2062,7 @@
    "Hesitant": 1,
    "Hole": 1,
    "Horse": 1,
+   "HorseBurning": 1,
    "Hud": 1,
    "IBreed": 1,
    "Inner": 1,
@@ -2029,8 +2073,8 @@
    "Intent": 1,
    "Inventory": 1,
    "Items": 1,
-   "JsFunction": 4,
-   "JsValue": 57,
+   "JsFunction": 6,
+   "JsValue": 58,
    "JumpBody": 1,
    "JumpLanding": 1,
    "JumpState": 1,
@@ -2038,8 +2082,10 @@
    "Keep": 1,
    "Kick": 1,
    "KickFrom": 1,
+   "Kills": 1,
    "Kit": 1,
    "Kneel": 2,
+   "KneelState": 1,
    "Label": 1,
    "LadderClimb": 1,
    "LadderLook": 1,
@@ -2048,9 +2094,11 @@
    "LadderStates": 1,
    "Landform": 1,
    "Landing": 1,
+   "LastGate": 1,
    "LastSeen": 1,
    "Lengths": 1,
    "Level": 1,
+   "LevelAction": 1,
    "LevelEnding": 1,
    "LevelSpawnDef": 1,
    "LevelSpawnDefBoss": 1,
@@ -2095,7 +2143,7 @@
    "List<Interior>": 1,
    "List<Item>": 1,
    "List<JointAtLimit>": 1,
-   "List<JsValue>": 12,
+   "List<JsValue>": 14,
    "List<Ladder>": 1,
    "List<Leave>": 1,
    "List<LevelAttempt>": 1,
@@ -2109,6 +2157,7 @@
    "List<NetInFlight>": 1,
    "List<Opening>": 1,
    "List<Pair>": 1,
+   "List<Pool>": 1,
    "List<Portal>": 1,
    "List<Prop>": 1,
    "List<Seal>": 1,
@@ -2155,13 +2204,16 @@
    "Net": 1,
    "Netted": 1,
    "OpensFrom": 1,
+   "Order": 1,
+   "OrderedMap<JsValue, JsValue>": 3,
    "OrderedMap<double, FlameValve>": 1,
    "OrderedMap<double, List<double>>": 1,
    "OrderedMap<double, Pair>": 1,
    "OrderedMap<double, double>": 2,
-   "OrderedMap<double, double[]>": 3,
+   "OrderedMap<double, double[]>": 4,
    "OrderedMap<string, BodyModel>": 1,
    "OrderedMap<string, CapsuleCacheList>": 1,
+   "OrderedMap<string, Command>": 1,
    "OrderedMap<string, CompanyMark>": 1,
    "OrderedMap<string, Doctrine>": 1,
    "OrderedMap<string, DoctrineVolley>": 1,
@@ -2169,14 +2221,17 @@
    "OrderedMap<string, Formation>": 1,
    "OrderedMap<string, General>": 1,
    "OrderedMap<string, GroundField>": 1,
+   "OrderedMap<string, GroupCommand>": 1,
    "OrderedMap<string, HorseLeg>": 1,
+   "OrderedMap<string, JsValue>": 1,
    "OrderedMap<string, Leader>": 1,
    "OrderedMap<string, LevelSpawn>": 1,
    "OrderedMap<string, LimbCut>": 1,
    "OrderedMap<string, List<JsValue>>": 1,
    "OrderedMap<string, Lurk>": 1,
-   "OrderedMap<string, OrderedMap<string, double[]>>": 1,
+   "OrderedMap<string, OrderedMap<string, double[]>>": 2,
    "OrderedMap<string, Piece>": 1,
+   "OrderedMap<string, SearedPart>": 1,
    "OrderedMap<string, Segment>": 1,
    "OrderedMap<string, Side>": 1,
    "OrderedMap<string, SpawnInput>": 1,
@@ -2185,9 +2240,9 @@
    "OrderedMap<string, Train>": 1,
    "OrderedMap<string, WalkField>": 1,
    "OrderedMap<string, bool>": 2,
-   "OrderedMap<string, double>": 12,
-   "OrderedMap<string, double?>": 1,
-   "OrderedMap<string, string>": 2,
+   "OrderedMap<string, double>": 13,
+   "OrderedMap<string, double?>": 2,
+   "OrderedMap<string, string>": 3,
    "OrderedSet<JsValue>": 10,
    "OrderedSet<double>": 7,
    "OrderedSet<string>": 8,
@@ -2202,6 +2257,7 @@
    "Paces": 1,
    "Pain": 1,
    "Paired": 1,
+   "Peak": 1,
    "Pen": 2,
    "Pickup": 1,
    "Pin": 1,
@@ -2209,10 +2265,11 @@
    "Place": 1,
    "Plan": 1,
    "Pod": 1,
-   "Punch": 10,
+   "Punch": 11,
    "PunchFinisher": 1,
    "Quad": 1,
    "Rage": 1,
+   "RallyState": 1,
    "Reach": 2,
    "ReachOut": 1,
    "Regions": 1,
@@ -2273,6 +2330,7 @@
    "Turn": 1,
    "Turret": 1,
    "UnderArmourSpec": 1,
+   "VerdictLog": 1,
    "View": 1,
    "Volley": 1,
    "Wading": 1,
@@ -2290,22 +2348,23 @@
    "Wobble": 1,
    "Works": 2,
    "WorksState": 1,
-   "World": 1,
+   "World": 2,
    "WorldFearMap": 1,
    "WorldPress": 1,
    "WornStandard": 1,
    "Yielded": 1,
-   "bool": 99,
-   "bool?": 182,
-   "byte[]": 3,
-   "double": 950,
-   "double?": 482,
-   "double[]": 317,
+   "bool": 102,
+   "bool?": 189,
+   "byte[]": 4,
+   "double": 998,
+   "double?": 499,
+   "double[]": 326,
+   "double[][]": 1,
    "float[]": 8,
    "int": 1,
    "int?": 1,
    "int[]": 5,
-   "string": 361
+   "string": 381
   }
  },
  "review": {
@@ -2315,11 +2374,51 @@
     "seen": "always empty"
    },
    {
-    "path": "world.fighters[].holdFire",
-    "seen": "undefined"
+    "path": "world.collapseSince<>",
+    "seen": "null"
    },
    {
-    "path": "world.fighters[].lowStrike",
+    "path": "world.verdictLog.lastLoser",
+    "seen": "null"
+   },
+   {
+    "path": "world.lastGate.over",
+    "seen": "null"
+   },
+   {
+    "path": "world.lastGate.lastHitBy<key>",
+    "seen": "always empty"
+   },
+   {
+    "path": "world.lastGate.lastHitBy<>",
+    "seen": "always empty"
+   },
+   {
+    "path": "world.lastGate.downAt<key>",
+    "seen": "always empty"
+   },
+   {
+    "path": "world.lastGate.downAt<>",
+    "seen": "always empty"
+   },
+   {
+    "path": "world.lastGate.drive<key>",
+    "seen": "always empty"
+   },
+   {
+    "path": "world.lastGate.drive<>",
+    "seen": "always empty"
+   },
+   {
+    "path": "world.lastGate.rebuilds[]",
+    "seen": "always empty"
+   },
+   {
+    "path": "world.lastGate.news[]",
+    "seen": "always empty"
+   },
+   {
+    "path": "world.fighters[].holdFire",
     "seen": "undefined"
    },
    {
@@ -2343,19 +2442,11 @@
     "seen": "undefined"
    },
    {
-    "path": "world.fighters[].rally",
-    "seen": "undefined"
-   },
-   {
     "path": "world.fighters[].handsDown",
     "seen": "undefined"
    },
    {
     "path": "world.fighters[].ease",
-    "seen": "undefined"
-   },
-   {
-    "path": "world.fighters[].tending",
     "seen": "undefined"
    },
    {
@@ -2423,10 +2514,6 @@
     "seen": "always empty"
    },
    {
-    "path": "world.stage.level.action",
-    "seen": "null"
-   },
-   {
     "path": "world.stage.level.tonics[]",
     "seen": "always empty"
    },
@@ -2439,10 +2526,6 @@
     "seen": "always empty"
    },
    {
-    "path": "world.fighters[].punch.low",
-    "seen": "undefined"
-   },
-   {
     "path": "world.fighters[].weapon.tipPrev",
     "seen": "null"
    },
@@ -2452,6 +2535,10 @@
    },
    {
     "path": "world.fighters[].pod.target",
+    "seen": "null"
+   },
+   {
+    "path": "world.fighters[].order.joined",
     "seen": "null"
    },
    {
@@ -2642,6 +2729,7 @@
    "world.fighters[].pistolling",
    "world.fighters[].climbing",
    "world.fighters[].ladderPost",
+   "world.fighters[].rally",
    "world.fighters[].aiCombo",
    "world.fighters[].aiComboZone",
    "world.fighters[].aiCadence",
@@ -2757,6 +2845,36 @@
     "keysSeen": 1
    },
    {
+    "path": "world.commanders",
+    "why": "every key a corner",
+    "keysSeen": 2
+   },
+   {
+    "path": "world.collapseSince",
+    "why": "every key a corner",
+    "keysSeen": 2
+   },
+   {
+    "path": "world.commands",
+    "why": "every key a corner",
+    "keysSeen": 1
+   },
+   {
+    "path": "world.groupCommands",
+    "why": "every key a corner",
+    "keysSeen": 1
+   },
+   {
+    "path": "world.sidePeoples",
+    "why": "every key a corner",
+    "keysSeen": 2
+   },
+   {
+    "path": "world.formPlaces",
+    "why": "every key a corner",
+    "keysSeen": 1
+   },
+   {
     "path": "world.startPlaces<>",
     "why": "a key that is not an identifier",
     "keysSeen": 600
@@ -2770,6 +2888,11 @@
     "path": "world.stage.lurk",
     "why": "override",
     "keysSeen": 1
+   },
+   {
+    "path": "world.formPlaces<>",
+    "why": "a key that is not an identifier",
+    "keysSeen": 6
    },
    {
     "path": "world.fighters[].damage",
@@ -2804,6 +2927,11 @@
    {
     "path": "world.fighters[].diveRollShapes",
     "why": "a key that is not an identifier",
+    "keysSeen": 2
+   },
+   {
+    "path": "world.fighters[].seared",
+    "why": "override",
     "keysSeen": 2
    },
    {
@@ -2878,15 +3006,21 @@
     "compileOnly": "until the census sees it"
    },
    {
-    "path": "world.fighters[].coldHarm",
+    "path": "world.chaseQuietSince",
     "type": "double?",
-    "why": "physics/afflictions.js:322 `fighter.coldHarm = cold.harm` (after minutes of numb hands; test/afflictions.test.js cooled)",
+    "why": "battleend.js:308 `world.chaseQuietSince = null`, :311 `world.chaseQuietSince ??= world.time` (chaseOver, each step after the verdict)",
     "compileOnly": "until the census sees it"
    },
    {
-    "path": "world.fighters[].brokenOpen",
+    "path": "world.view.at",
+    "type": "double[]",
+    "why": "sim.js:110 newCommand `view: { eye, ahead, half, at }` (`at`: what the camera looks at, [x, z]); ai.js:1110 `camera.at` (needs/c8b2.md)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.fighters[].coldHarm",
     "type": "double?",
-    "why": "physics/deflect.js:89 `fighter.brokenOpen = seconds` (a big deflect by the man played; physics.js:6396 counts it down)",
+    "why": "physics/afflictions.js:322 `fighter.coldHarm = cold.harm` (after minutes of numb hands; test/afflictions.test.js cooled)",
     "compileOnly": "until the census sees it"
    },
    {
@@ -2908,15 +3042,15 @@
     "compileOnly": "until the census sees it"
    },
    {
-    "path": "world.fighters[].cannotWield",
-    "type": "string",
-    "why": "physics.js:340 armFighter `fighter.cannotWield = style.weapon` (a weapon too heavy for him to hold out, handling.js canHold; needs/c7-1.md)",
+    "path": "world.fighters[].aiUnpinned",
+    "type": "double?",
+    "why": "ai.js:2859 pressOn `fighter.aiUnpinned = world.time` (a relentless man stepping out from a wall: needs/c8d.md; no source test drives one there)",
     "compileOnly": "until the census sees it"
    },
    {
-    "path": "world.fighters[].executableUntil",
-    "type": "double?",
-    "why": "physics.js:11547 throwDownOpen `fighter.executableUntil = world.time + WORLD.deflect.big.open` (C7.4b)",
+    "path": "world.fighters[].cannotWield",
+    "type": "string",
+    "why": "physics.js:340 armFighter `fighter.cannotWield = style.weapon` (a weapon too heavy for him to hold out, handling.js canHold; needs/c7-1.md)",
     "compileOnly": "until the census sees it"
    },
    {
@@ -2938,9 +3072,9 @@
     "compileOnly": "until the census sees it"
    },
    {
-    "path": "world.horses[].heatC",
+    "path": "world.standards<>.lostAt",
     "type": "double?",
-    "why": "physics/flame.js:603 a burning machine mount's heat",
+    "why": "ai.js:1174 keepLeaders `standard.lostAt = world.time` (a new leader takes it with no general; :1189 reads `standard.lostAt ?? -Infinity`; needs/c8b2.md)",
     "compileOnly": "until the census sees it"
    },
    {
@@ -3004,6 +3138,24 @@
     "compileOnly": "until the census sees it"
    },
    {
+    "path": "world.fighters[].kneel.lean",
+    "type": "double?",
+    "why": "levelmode/awareness.js:345 `fighter.kneel = { share: 1, lean: mind.lurk.lean }`, :1331 `{ share: 1, lean: kneel.lean ?? 0.35, ... }`",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.fighters[].kneel.hands",
+    "type": "double[][]",
+    "why": "levelmode/awareness.js:1331 `...(hands ? { hands } : {})`: two points, before his face or at the rings",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.fighters[].kneel.chained",
+    "type": "bool?",
+    "why": "levelmode/awareness.js:1331 `...(chained ? { chained } : {})` (his shackles heard)",
+    "compileOnly": "until the census sees it"
+   },
+   {
     "path": "world.fighters[].punch.finisher.zone",
     "type": "string",
     "why": "finisher.js:631 executionProfile `{ ...FINISHER.profile, zone }` (physics.js:10525 reads it); :632 writes `gap, zone, blunt, lean, depth`, which this declaration order does not give",
@@ -3049,6 +3201,48 @@
     "path": "world.fighters[].armourWear.pieces<>.debris",
     "type": "double?",
     "why": "physics/armourwear.js:307 dropArmourPiece `piece.debris = world.debris.length`",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.walkFields<>.grid.works.soft[].shape",
+    "type": "string",
+    "why": "lastgate.js:464 a puddle's `shape: 'ellipse'`, spread by fieldworks.js:286; fieldworks.js:468 softAt reads `area.shape`",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.walkFields<>.grid.works.soft[].murk",
+    "type": "string",
+    "why": "lastgate.js:464 `murk: 'puddle'` (the view's), spread by fieldworks.js:286",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.walkFields<>.grid.works.soft[].bare",
+    "type": "bool?",
+    "why": "lastgate.js:464 `bare: true` (the view's), spread by fieldworks.js:286",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "engine.ai.headcount.world",
+    "type": "World",
+    "why": "ai.js:942 `world` (the world thought for, by reference)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "engine.ai.headcount.counts",
+    "type": "OrderedMap<string, double>",
+    "why": "ai.js:936, :940 `counts.set(other.corner, ...)`: men in the fight by corner (a Map)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "engine.ai.headcount.was",
+    "type": "byte[]",
+    "why": "ai.js:937 `new Uint8Array(world.fighters.length)`, 1 by id for a man counted",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "engine.ai.headcount.thinking",
+    "type": "Fighter",
+    "why": "ai.js:942 `thinking: null`, then the man thinking now (ai.js recountHead)",
     "compileOnly": "until the census sees it"
    }
   ],
@@ -3198,6 +3392,21 @@
     "path": "world.artillery.balls[].passed",
     "type": "OrderedSet<JsValue>",
     "why": "physics/artillery.js:497 `ball.passed.add(victim.id)`, :527 `ball.passed.add(`h${hit.horse.id}`)`"
+   },
+   {
+    "path": "world.fighters[].lowStrike",
+    "type": "JsValue",
+    "why": "lowstrike.js:206 `fighter.lowStrike = { target, move, ... }`, :212 and finisher.js:461 `= null`; WeaponIntent.cs:612 (A8b-1: A2Pending.StoopShift(fighter, JsValue)) reads the JsValue"
+   },
+   {
+    "path": "world.fighters[].punch.low",
+    "type": "JsValue",
+    "why": "lowstrike.js:274 `fighter.punch.low = true` (else undefined); Roots.cs:139 `JsValueRead.Truthy(punch.Low)` reads the JsValue E4a gave it"
+   },
+   {
+    "path": "world.fighters[].tending",
+    "type": "JsValue",
+    "why": "levelmode/items.js:42 `me.tending = { t: 0, seconds }`, :64, :75, :84 `= undefined`; Quadruped.cs:133 quadWanted and A8b-1's IJumpFighter seam read the JsValue"
    }
   ],
   "ownedElsewhere": [
@@ -3339,17 +3548,17 @@
    {
     "name": "World",
     "path": "world",
-    "orders": 414,
-    "keySets": 389,
-    "keySetsInTwoOrders": 22,
-    "conflictingPairs": 107,
+    "orders": 441,
+    "keySets": 415,
+    "keySetsInTwoOrders": 23,
+    "conflictingPairs": 112,
     "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
    },
    {
     "name": "Arena",
     "path": "world.arena",
-    "orders": 11,
-    "keySets": 10,
+    "orders": 12,
+    "keySets": 11,
     "keySetsInTwoOrders": 1,
     "conflictingPairs": 1,
     "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
@@ -3366,17 +3575,17 @@
    {
     "name": "Fighter",
     "path": "world.fighters[]",
-    "orders": 4607,
-    "keySets": 3058,
-    "keySetsInTwoOrders": 786,
-    "conflictingPairs": 654,
+    "orders": 4750,
+    "keySets": 3173,
+    "keySetsInTwoOrders": 800,
+    "conflictingPairs": 667,
     "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
    },
    {
     "name": "Works",
     "path": "world.arena.works",
-    "orders": 9,
-    "keySets": 9,
+    "orders": 10,
+    "keySets": 10,
     "keySetsInTwoOrders": 0,
     "conflictingPairs": 1,
     "declared": "first seen; a new object writes the order of its shape ([JsKeyOrders(\"\"), ...])"
@@ -3402,8 +3611,8 @@
    {
     "name": "Horse",
     "path": "world.horses[]",
-    "orders": 95,
-    "keySets": 49,
+    "orders": 96,
+    "keySets": 50,
     "keySetsInTwoOrders": 22,
     "conflictingPairs": 19,
     "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
@@ -3420,17 +3629,17 @@
    {
     "name": "Def",
     "path": "world.stage.def",
-    "orders": 3,
-    "keySets": 3,
+    "orders": 4,
+    "keySets": 4,
     "keySetsInTwoOrders": 0,
-    "conflictingPairs": 1,
+    "conflictingPairs": 2,
     "declared": "first seen; a new object writes the order of its shape ([JsKeyOrders(\"\"), ...])"
    },
    {
     "name": "Aware",
     "path": "world.stage.aware",
-    "orders": 4,
-    "keySets": 4,
+    "orders": 6,
+    "keySets": 6,
     "keySetsInTwoOrders": 0,
     "conflictingPairs": 0,
     "declared": "every order seen, as one (no two disagree)"
@@ -3438,18 +3647,18 @@
    {
     "name": "Sound",
     "path": "world.sounds[]",
-    "orders": 3,
-    "keySets": 3,
+    "orders": 7,
+    "keySets": 7,
     "keySetsInTwoOrders": 0,
-    "conflictingPairs": 0,
-    "declared": "every order seen, as one (no two disagree)"
+    "conflictingPairs": 6,
+    "declared": "first seen; a new object writes the order of its shape ([JsKeyOrders(\"\"), ...])"
    },
    {
     "name": "Intent",
     "path": "world.fighters[].intent",
-    "orders": 160,
-    "keySets": 105,
-    "keySetsInTwoOrders": 24,
+    "orders": 162,
+    "keySets": 106,
+    "keySetsInTwoOrders": 25,
     "conflictingPairs": 55,
     "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
    },
@@ -3600,10 +3809,10 @@
    {
     "name": "Soft",
     "path": "world.arena.works.soft[]",
-    "orders": 2,
-    "keySets": 1,
+    "orders": 3,
+    "keySets": 2,
     "keySetsInTwoOrders": 1,
-    "conflictingPairs": 7,
+    "conflictingPairs": 14,
     "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
    },
    {
@@ -3787,6 +3996,10 @@
   ]
  },
  "shared": [
+  {
+   "places": "engine.audiolog.punchesHeard{}.spec",
+   "refs": 6
+  },
   {
    "places": "engine.crowdgrid.crowdGrids.step = engine.crowdgrid.liveCrowdGrid",
    "refs": 2
@@ -4576,6 +4789,10 @@
    "refs": 4
   },
   {
+   "places": "world.fighters[].aiPunished = world.fighters[].press.others[].aiPunished",
+   "refs": 3
+  },
+  {
    "places": "world.fighters[].aiPunished = world.fighters[].press.others[].seenPunch",
    "refs": 4
   },
@@ -4606,6 +4823,10 @@
   {
    "places": "world.fighters[].aiPunished.spec",
    "refs": 5
+  },
+  {
+   "places": "world.fighters[].aiPunished.spec = engine.audiolog.punchesHeard{}.spec",
+   "refs": 4
   },
   {
    "places": "world.fighters[].aiPunished.spec = world.fighters[].aiBeat.striker.blowRead.punch.spec",
@@ -4836,6 +5057,10 @@
    "refs": 2
   },
   {
+   "places": "world.fighters[].blowRead.punch = engine.audiolog.punchesHeard{}",
+   "refs": 2
+  },
+  {
    "places": "world.fighters[].blowRead.punch = world.fighters[].aiBeat.punch",
    "refs": 3
   },
@@ -4866,6 +5091,10 @@
   {
    "places": "world.fighters[].blowRead.punch.spec",
    "refs": 3
+  },
+  {
+   "places": "world.fighters[].blowRead.punch.spec = engine.audiolog.punchesHeard{}.spec",
+   "refs": 6
   },
   {
    "places": "world.fighters[].blowRead.punch.spec = world.fighters[].aiBeat.punch.spec",
@@ -5428,6 +5657,10 @@
    "refs": 2
   },
   {
+   "places": "world.fighters[].goTo = world.fighters[].guardWay",
+   "refs": 2
+  },
+  {
    "places": "world.fighters[].intent.bladeDir = world.fighters[].punch.line",
    "refs": 2
   },
@@ -5470,6 +5703,10 @@
   {
    "places": "world.fighters[].intent.stance = world.fighters[].press.others[].intent.stance",
    "refs": 17
+  },
+  {
+   "places": "world.fighters[].intent.stance = world.fighters[].press.others[].press.others[].intent.stance",
+   "refs": 12
   },
   {
    "places": "world.fighters[].intent.stance.guard",
@@ -5588,6 +5825,14 @@
    "refs": 7
   },
   {
+   "places": "world.fighters[].press.others[] = world.fighters[].press.others[].press.others[].press.others[]",
+   "refs": 6
+  },
+  {
+   "places": "world.fighters[].press.others[].aiPunished = engine.audiolog.punchesHeard{}",
+   "refs": 2
+  },
+  {
    "places": "world.fighters[].press.others[].aiPunished = world.fighters[].aiPunished",
    "refs": 3
   },
@@ -5597,7 +5842,7 @@
   },
   {
    "places": "world.fighters[].press.others[].aiPunished = world.fighters[].press.others[].blowRead.punch",
-   "refs": 2
+   "refs": 4
   },
   {
    "places": "world.fighters[].press.others[].aiPunished = world.fighters[].press.others[].waitsFor.punch",
@@ -5606,6 +5851,10 @@
   {
    "places": "world.fighters[].press.others[].aiPunished = world.fighters[].seenPunch",
    "refs": 3
+  },
+  {
+   "places": "world.fighters[].press.others[].aiPunished.spec = engine.audiolog.punchesHeard{}.spec",
+   "refs": 2
   },
   {
    "places": "world.fighters[].press.others[].aiPunished.spec = world.fighters[].blowRead.punch.spec",
@@ -5654,6 +5903,10 @@
   {
    "places": "world.fighters[].press.others[].blowRead.punch.spec = world.fighters[].press.others[].waitsFor.punch.spec",
    "refs": 2
+  },
+  {
+   "places": "world.fighters[].press.others[].blowRead.punch.spec = world.fighters[].seenPunch.spec",
+   "refs": 4
   },
   {
    "places": "world.fighters[].press.others[].blowRead.punch.spec = world.fighters[].waitsFor.punch.spec",
@@ -5852,6 +6105,66 @@
    "refs": 4
   },
   {
+   "places": "world.fighters[].press.others[].press.others[] = world.fighters[]",
+   "refs": 4
+  },
+  {
+   "places": "world.fighters[].press.others[].press.others[] = world.fighters[].press.others[]",
+   "refs": 6
+  },
+  {
+   "places": "world.fighters[].press.others[].press.others[].body = world.fighters[].press.others[].press.others[].capsuleCache.body",
+   "refs": 3
+  },
+  {
+   "places": "world.fighters[].press.others[].press.others[].capsuleCache.list[] = world.fighters[].press.others[].press.others[].capsuleCache.byKey.head",
+   "refs": 3
+  },
+  {
+   "places": "world.fighters[].press.others[].press.others[].capsuleCache.list[] = world.fighters[].press.others[].press.others[].capsuleCache.byKey.lForearm",
+   "refs": 3
+  },
+  {
+   "places": "world.fighters[].press.others[].press.others[].capsuleCache.list[] = world.fighters[].press.others[].press.others[].capsuleCache.byKey.lShank",
+   "refs": 3
+  },
+  {
+   "places": "world.fighters[].press.others[].press.others[].capsuleCache.list[] = world.fighters[].press.others[].press.others[].capsuleCache.byKey.lThigh",
+   "refs": 3
+  },
+  {
+   "places": "world.fighters[].press.others[].press.others[].capsuleCache.list[] = world.fighters[].press.others[].press.others[].capsuleCache.byKey.lUpperArm",
+   "refs": 3
+  },
+  {
+   "places": "world.fighters[].press.others[].press.others[].capsuleCache.list[] = world.fighters[].press.others[].press.others[].capsuleCache.byKey.rForearm",
+   "refs": 3
+  },
+  {
+   "places": "world.fighters[].press.others[].press.others[].capsuleCache.list[] = world.fighters[].press.others[].press.others[].capsuleCache.byKey.rShank",
+   "refs": 3
+  },
+  {
+   "places": "world.fighters[].press.others[].press.others[].capsuleCache.list[] = world.fighters[].press.others[].press.others[].capsuleCache.byKey.rThigh",
+   "refs": 3
+  },
+  {
+   "places": "world.fighters[].press.others[].press.others[].capsuleCache.list[] = world.fighters[].press.others[].press.others[].capsuleCache.byKey.rUpperArm",
+   "refs": 3
+  },
+  {
+   "places": "world.fighters[].press.others[].press.others[].capsuleCache.list[] = world.fighters[].press.others[].press.others[].capsuleCache.byKey.trunk",
+   "refs": 3
+  },
+  {
+   "places": "world.fighters[].press.others[].press.others[].seenPunch = world.fighters[].press.others[].press.others[].waitsFor.punch",
+   "refs": 3
+  },
+  {
+   "places": "world.fighters[].press.others[].punch = engine.audiolog.punchesHeard{}",
+   "refs": 2
+  },
+  {
    "places": "world.fighters[].press.others[].punch = world.fighters[].caught.stroke",
    "refs": 2
   },
@@ -5872,6 +6185,10 @@
    "refs": 2
   },
   {
+   "places": "world.fighters[].press.others[].punch.spec = world.fighters[].press.others[].aiPunished.spec",
+   "refs": 3
+  },
+  {
    "places": "world.fighters[].press.others[].punch.spec = world.fighters[].press.others[].seenPunch.spec",
    "refs": 2
   },
@@ -5884,8 +6201,12 @@
    "refs": 5
   },
   {
+   "places": "world.fighters[].press.others[].seenPunch = engine.audiolog.punchesHeard{}",
+   "refs": 2
+  },
+  {
    "places": "world.fighters[].press.others[].seenPunch = world.fighters[].press.others[].aiPunished",
-   "refs": 4
+   "refs": 5
   },
   {
    "places": "world.fighters[].press.others[].seenPunch = world.fighters[].press.others[].blowRead.punch",
@@ -5897,11 +6218,15 @@
   },
   {
    "places": "world.fighters[].press.others[].seenPunch = world.fighters[].punch",
-   "refs": 2
+   "refs": 3
   },
   {
    "places": "world.fighters[].press.others[].seenPunch.line = world.fighters[].intent.bladeDir",
    "refs": 2
+  },
+  {
+   "places": "world.fighters[].press.others[].seenPunch.spec = engine.audiolog.punchesHeard{}.spec",
+   "refs": 6
   },
   {
    "places": "world.fighters[].press.others[].seenPunch.spec = world.fighters[].aiPunished.spec",
@@ -5921,7 +6246,7 @@
   },
   {
    "places": "world.fighters[].press.others[].seenPunch.spec = world.fighters[].seenPunch.spec",
-   "refs": 11
+   "refs": 14
   },
   {
    "places": "world.fighters[].press.others[].seenPunch.spec = world.fighters[].waitsFor.punch.spec",
@@ -5930,6 +6255,10 @@
   {
    "places": "world.fighters[].press.others[].shield.spec = world.fighters[].shield.spec",
    "refs": 4
+  },
+  {
+   "places": "world.fighters[].press.others[].waitsFor.punch = engine.audiolog.punchesHeard{}",
+   "refs": 2
   },
   {
    "places": "world.fighters[].press.others[].waitsFor.punch = world.fighters[].punch",
@@ -6064,8 +6393,12 @@
    "refs": 2
   },
   {
+   "places": "world.fighters[].punch = world.fighters[].lowStrike.punch",
+   "refs": 2
+  },
+  {
    "places": "world.fighters[].punch = world.fighters[].press.others[].seenPunch",
-   "refs": 5
+   "refs": 6
   },
   {
    "places": "world.fighters[].punch = world.fighters[].seenPunch",
@@ -6084,6 +6417,10 @@
    "refs": 4
   },
   {
+   "places": "world.fighters[].punch.at = world.fighters[].faceAt.at",
+   "refs": 2
+  },
+  {
    "places": "world.fighters[].punch.finisher",
    "refs": 2
   },
@@ -6098,6 +6435,10 @@
   {
    "places": "world.fighters[].punch.spec",
    "refs": 60
+  },
+  {
+   "places": "world.fighters[].punch.spec = engine.audiolog.punchesHeard{}.spec",
+   "refs": 6
   },
   {
    "places": "world.fighters[].punch.spec = world.fighters[].aiBeat.striker.blowRead.punch.spec",
@@ -6137,7 +6478,7 @@
   },
   {
    "places": "world.fighters[].punch.spec = world.fighters[].press.others[].punch.spec",
-   "refs": 4
+   "refs": 16
   },
   {
    "places": "world.fighters[].punch.spec = world.fighters[].press.others[].seenPunch.spec",
@@ -6216,6 +6557,10 @@
    "refs": 2
   },
   {
+   "places": "world.fighters[].seenPunch = engine.audiolog.punchesHeard{}",
+   "refs": 2
+  },
+  {
    "places": "world.fighters[].seenPunch = world.fighters[].aiBeat.punch",
    "refs": 4
   },
@@ -6264,6 +6609,10 @@
    "refs": 9
   },
   {
+   "places": "world.fighters[].seenPunch.spec = engine.audiolog.punchesHeard{}.spec",
+   "refs": 7
+  },
+  {
    "places": "world.fighters[].seenPunch.spec = world.fighters[].aiBeat.striker.aiPunished.spec",
    "refs": 21
   },
@@ -6305,11 +6654,11 @@
   },
   {
    "places": "world.fighters[].seenPunch.spec = world.fighters[].press.others[].seenPunch.spec",
-   "refs": 5
+   "refs": 16
   },
   {
    "places": "world.fighters[].seenPunch.spec = world.fighters[].press.others[].waitsFor.punch.spec",
-   "refs": 2
+   "refs": 3
   },
   {
    "places": "world.fighters[].seenPunch.spec = world.fighters[].press.others[].weapon.gripStroke.spec",
@@ -6421,6 +6770,10 @@
   },
   {
    "places": "world.fighters[].spawn.pen = world.stage.def.sections[].spawns[].pen",
+   "refs": 2
+  },
+  {
+   "places": "world.fighters[].waitsFor.punch = engine.audiolog.punchesHeard{}",
    "refs": 2
   },
   {
@@ -7643,7 +7996,7 @@
    "labels": [
     "world"
    ],
-   "instances": 220443,
+   "instances": 222343,
    "fields": [
     {
      "key": "time",
@@ -8096,10 +8449,88 @@
      "seen": "string|absent"
     },
     {
+     "key": "battleMode",
+     "name": "BattleMode",
+     "type": "bool?",
+     "seen": "boolean|absent"
+    },
+    {
+     "key": "commanders",
+     "name": "Commanders",
+     "type": "OrderedMap<string, double?>",
+     "seen": "object:dict|absent"
+    },
+    {
+     "key": "contactLook",
+     "name": "ContactLook",
+     "type": "double?",
+     "seen": "number|absent"
+    },
+    {
+     "key": "collapseSince",
+     "name": "CollapseSince",
+     "type": "OrderedMap<string, JsValue>",
+     "seen": "object:dict|absent"
+    },
+    {
+     "key": "verdictLog",
+     "name": "VerdictLog",
+     "type": "VerdictLog",
+     "seen": "object:VerdictLog|absent"
+    },
+    {
+     "key": "commands",
+     "name": "Commands",
+     "type": "OrderedMap<string, Command>",
+     "seen": "object:dict|absent"
+    },
+    {
+     "key": "groupCommands",
+     "name": "GroupCommands",
+     "type": "OrderedMap<string, GroupCommand>",
+     "seen": "object:dict|absent"
+    },
+    {
+     "key": "orderCount",
+     "name": "OrderCount",
+     "type": "double?",
+     "seen": "number(int)|absent"
+    },
+    {
+     "key": "contactAt",
+     "name": "ContactAt",
+     "type": "double?",
+     "seen": "number|absent"
+    },
+    {
+     "key": "sidePeoples",
+     "name": "SidePeoples",
+     "type": "OrderedMap<string, string>",
+     "seen": "object:dict|absent"
+    },
+    {
+     "key": "formPlaces",
+     "name": "FormPlaces",
+     "type": "OrderedMap<string, OrderedMap<string, double[]>>",
+     "seen": "object:dict|absent"
+    },
+    {
+     "key": "lastGate",
+     "name": "LastGate",
+     "type": "LastGate",
+     "seen": "object:LastGate|absent"
+    },
+    {
      "key": "detailShare",
      "name": "DetailShare",
      "type": "double?",
      "seen": "never (ADDED: sim.js:204 thinkStep `world.detailShare = ...` (a big battle's detail share, or the command's: C7.5e tableduel.js:85))"
+    },
+    {
+     "key": "chaseQuietSince",
+     "name": "ChaseQuietSince",
+     "type": "double?",
+     "seen": "never (ADDED: battleend.js:308 `world.chaseQuietSince = null`, :311 `world.chaseQuietSince ??= world.time` (chaseOver, each step after the verdict))"
     }
    ]
   },
@@ -8109,7 +8540,7 @@
    "labels": [
     "world.fighters[].arena"
    ],
-   "instances": 220443,
+   "instances": 222343,
    "fields": [
     {
      "key": "halfX",
@@ -8176,6 +8607,12 @@
      "name": "Open",
      "type": "bool?",
      "seen": "boolean|absent"
+    },
+    {
+     "key": "ride",
+     "name": "Ride",
+     "type": "ArenaRide",
+     "seen": "object:ArenaRide|absent"
     }
    ]
   },
@@ -8185,7 +8622,7 @@
    "labels": [
     "world.rules"
    ],
-   "instances": 220443,
+   "instances": 222343,
    "fields": [
     {
      "key": "rain",
@@ -8213,7 +8650,7 @@
    "labels": [
     "world.climate"
    ],
-   "instances": 220443,
+   "instances": 222343,
    "fields": [
     {
      "key": "air",
@@ -8257,7 +8694,7 @@
    "labels": [
     "world.press"
    ],
-   "instances": 218965,
+   "instances": 220843,
    "fields": [
     {
      "key": "pairs",
@@ -8279,7 +8716,7 @@
    "labels": [
     "world.stepLoad"
    ],
-   "instances": 216013,
+   "instances": 217851,
    "fields": [
     {
      "key": "full",
@@ -8325,7 +8762,7 @@
    "labels": [
     "world.crossings"
    ],
-   "instances": 4342,
+   "instances": 4400,
    "fields": [
     {
      "key": "step",
@@ -8381,7 +8818,7 @@
    "labels": [
     "world.worksState"
    ],
-   "instances": 6192,
+   "instances": 6466,
    "fields": [
     {
      "key": "broken",
@@ -8433,7 +8870,7 @@
    "labels": [
     "world.contactCache"
    ],
-   "instances": 8966,
+   "instances": 9273,
    "fields": [
     {
      "key": "time",
@@ -8461,7 +8898,7 @@
    "labels": [
     "world.wings"
    ],
-   "instances": 1880,
+   "instances": 1929,
    "fields": [
     {
      "key": "release",
@@ -8551,7 +8988,7 @@
    "labels": [
     "world.flame"
    ],
-   "instances": 1439,
+   "instances": 1728,
    "fields": [
     {
      "key": "blobs",
@@ -8591,7 +9028,7 @@
    "labels": [
     "world.stage"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "def",
@@ -8698,6 +9135,12 @@
      "name": "Half",
      "type": "double",
      "seen": "number"
+    },
+    {
+     "key": "at",
+     "name": "At",
+     "type": "double[]",
+     "seen": "never (ADDED: sim.js:110 newCommand `view: { eye, ahead, half, at }` (`at`: what the camera looks at, [x, z]); ai.js:1110 `camera.at` (needs/c8b2.md))"
     }
    ]
   },
@@ -8707,13 +9150,13 @@
    "labels": [
     "world.ear"
    ],
-   "instances": 1214,
+   "instances": 1937,
    "fields": [
     {
      "key": "x",
      "name": "X",
      "type": "double",
-     "seen": "number(int)"
+     "seen": "number"
     },
     {
      "key": "y",
@@ -8725,7 +9168,7 @@
      "key": "z",
      "name": "Z",
      "type": "double",
-     "seen": "number(int)"
+     "seen": "number"
     },
     {
      "key": "radius",
@@ -8736,12 +9179,188 @@
    ]
   },
   {
+   "name": "VerdictLog",
+   "path": "world.verdictLog",
+   "labels": [
+    "world.verdictLog"
+   ],
+   "instances": 191,
+   "fields": [
+    {
+     "key": "set",
+     "name": "Set",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "cleared",
+     "name": "Cleared",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "reversed",
+     "name": "Reversed",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "lastLoser",
+     "name": "LastLoser",
+     "type": "JsValue",
+     "seen": "null"
+    }
+   ]
+  },
+  {
+   "name": "LastGate",
+   "path": "world.lastGate",
+   "labels": [
+    "world.lastGate"
+   ],
+   "instances": 51,
+   "fields": [
+    {
+     "key": "mode",
+     "name": "Mode",
+     "type": "string",
+     "seen": "string"
+    },
+    {
+     "key": "hero",
+     "name": "Hero",
+     "type": "string",
+     "seen": "string"
+    },
+    {
+     "key": "heroId",
+     "name": "HeroId",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "companions",
+     "name": "Companions",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "squad",
+     "name": "Squad",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "time",
+     "name": "Time",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "pressure",
+     "name": "Pressure",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "woken",
+     "name": "Woken",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "foesUp",
+     "name": "FoesUp",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "over",
+     "name": "Over",
+     "type": "JsValue",
+     "seen": "null"
+    },
+    {
+     "key": "kills",
+     "name": "Kills",
+     "type": "Kills",
+     "seen": "object:Kills"
+    },
+    {
+     "key": "pool",
+     "name": "Pool",
+     "type": "List<Pool>",
+     "seen": "array"
+    },
+    {
+     "key": "posts",
+     "name": "Posts",
+     "type": "OrderedMap<double, double[]>",
+     "seen": "Map"
+    },
+    {
+     "key": "random",
+     "name": "RandomValue",
+     "type": "JsFunction",
+     "seen": "function"
+    },
+    {
+     "key": "nextWake",
+     "name": "NextWake",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "eventCursor",
+     "name": "EventCursor",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "lastHitBy",
+     "name": "LastHitBy",
+     "type": "OrderedMap<JsValue, JsValue>",
+     "seen": "Map"
+    },
+    {
+     "key": "downAt",
+     "name": "DownAt",
+     "type": "OrderedMap<JsValue, JsValue>",
+     "seen": "Map"
+    },
+    {
+     "key": "drive",
+     "name": "Drive",
+     "type": "OrderedMap<JsValue, JsValue>",
+     "seen": "Map"
+    },
+    {
+     "key": "peak",
+     "name": "Peak",
+     "type": "Peak",
+     "seen": "object:Peak"
+    },
+    {
+     "key": "rebuilds",
+     "name": "Rebuilds",
+     "type": "List<JsValue>",
+     "seen": "array"
+    },
+    {
+     "key": "news",
+     "name": "News",
+     "type": "List<JsValue>",
+     "seen": "array"
+    }
+   ]
+  },
+  {
    "name": "Fighter",
    "path": "world.fighters[]",
    "labels": [
     "world.fighters[]"
    ],
-   "instances": 1083689,
+   "instances": 1099424,
    "fields": [
     {
      "key": "id",
@@ -9377,7 +9996,7 @@
      "key": "lowStrike",
      "name": "LowStrike",
      "type": "JsValue",
-     "seen": "undefined"
+     "seen": "undefined|object:LowStrikeState"
     },
     {
      "key": "focusAny",
@@ -9766,8 +10385,8 @@
     {
      "key": "rally",
      "name": "Rally",
-     "type": "JsValue",
-     "seen": "undefined"
+     "type": "RallyState",
+     "seen": "null|undefined|object:RallyState"
     },
     {
      "key": "aiRetargetAt",
@@ -10085,7 +10704,7 @@
      "key": "tending",
      "name": "Tending",
      "type": "JsValue",
-     "seen": "undefined"
+     "seen": "undefined|object:TendingState"
     },
     {
      "key": "worn",
@@ -10826,16 +11445,70 @@
      "seen": "object:NauseaState|absent"
     },
     {
-     "key": "coldHarm",
-     "name": "ColdHarm",
+     "key": "guardRing",
+     "name": "GuardRing",
      "type": "double?",
-     "seen": "never (ADDED: physics/afflictions.js:322 `fighter.coldHarm = cold.harm` (after minutes of numb hands; test/afflictions.test.js cooled))"
+     "seen": "number|absent"
+    },
+    {
+     "key": "guardOf",
+     "name": "GuardOf",
+     "type": "double?",
+     "seen": "null|number(int)|absent"
+    },
+    {
+     "key": "guardIndex",
+     "name": "GuardIndex",
+     "type": "double?",
+     "seen": "number(int)|absent"
+    },
+    {
+     "key": "commandArm",
+     "name": "CommandArm",
+     "type": "string",
+     "seen": "string|absent"
+    },
+    {
+     "key": "guardWay",
+     "name": "GuardWay",
+     "type": "double[]",
+     "seen": "undefined|array|absent"
+    },
+    {
+     "key": "order",
+     "name": "Order",
+     "type": "Order",
+     "seen": "object:Order|absent"
+    },
+    {
+     "key": "seared",
+     "name": "Seared",
+     "type": "OrderedMap<string, SearedPart>",
+     "seen": "object:dict|absent"
     },
     {
      "key": "brokenOpen",
      "name": "BrokenOpen",
      "type": "double?",
-     "seen": "never (ADDED: physics/deflect.js:89 `fighter.brokenOpen = seconds` (a big deflect by the man played; physics.js:6396 counts it down))"
+     "seen": "number|absent"
+    },
+    {
+     "key": "executableUntil",
+     "name": "ExecutableUntil",
+     "type": "double?",
+     "seen": "number|absent"
+    },
+    {
+     "key": "kneel",
+     "name": "Kneel",
+     "type": "KneelState",
+     "seen": "object:KneelState|absent"
+    },
+    {
+     "key": "coldHarm",
+     "name": "ColdHarm",
+     "type": "double?",
+     "seen": "never (ADDED: physics/afflictions.js:322 `fighter.coldHarm = cold.harm` (after minutes of numb hands; test/afflictions.test.js cooled))"
     },
     {
      "key": "supplied",
@@ -10856,16 +11529,16 @@
      "seen": "never (ADDED: physics/flame.js:519 a fire suit's budget spent (test/firesuit.test.js))"
     },
     {
+     "key": "aiUnpinned",
+     "name": "AiUnpinned",
+     "type": "double?",
+     "seen": "never (ADDED: ai.js:2859 pressOn `fighter.aiUnpinned = world.time` (a relentless man stepping out from a wall: needs/c8d.md; no source test drives one there))"
+    },
+    {
      "key": "cannotWield",
      "name": "CannotWield",
      "type": "string",
      "seen": "never (ADDED: physics.js:340 armFighter `fighter.cannotWield = style.weapon` (a weapon too heavy for him to hold out, handling.js canHold; needs/c7-1.md))"
-    },
-    {
-     "key": "executableUntil",
-     "name": "ExecutableUntil",
-     "type": "double?",
-     "seen": "never (ADDED: physics.js:11547 throwDownOpen `fighter.executableUntil = world.time + WORLD.deflect.big.open` (C7.4b))"
     }
    ]
   },
@@ -10875,7 +11548,7 @@
    "labels": [
     "world.events[]"
    ],
-   "instances": 6433756,
+   "instances": 6499365,
    "fields": [
     {
      "key": "time",
@@ -11638,6 +12311,12 @@
      "name": "Leg",
      "type": "string",
      "seen": "string|absent"
+    },
+    {
+     "key": "big",
+     "name": "Big",
+     "type": "bool?",
+     "seen": "boolean|absent"
     }
    ]
   },
@@ -11647,7 +12326,7 @@
    "labels": [
     "world.pendingImpulses[]"
    ],
-   "instances": 26529,
+   "instances": 26825,
    "fields": [
     {
      "key": "fighter",
@@ -11699,7 +12378,7 @@
    "labels": [
     "world.fighters[].arena.works"
    ],
-   "instances": 6354,
+   "instances": 6640,
    "fields": [
     {
      "key": "ground",
@@ -11748,6 +12427,12 @@
      "name": "Ladders",
      "type": "List<WorksLadder>",
      "seen": "array|absent"
+    },
+    {
+     "key": "gatehouse",
+     "name": "Gatehouse",
+     "type": "Gatehouse",
+     "seen": "object:Gatehouse|absent"
     }
    ]
   },
@@ -11786,12 +12471,40 @@
    ]
   },
   {
+   "name": "ArenaRide",
+   "path": "world.arena.ride",
+   "labels": [
+    "world.fighters[].arena.ride"
+   ],
+   "instances": 51,
+   "fields": [
+    {
+     "key": "x",
+     "name": "X",
+     "type": "double[]",
+     "seen": "array"
+    },
+    {
+     "key": "z",
+     "name": "Z",
+     "type": "double[]",
+     "seen": "array"
+    },
+    {
+     "key": "edge",
+     "name": "Edge",
+     "type": "double",
+     "seen": "number(int)"
+    }
+   ]
+  },
+  {
    "name": "Prop",
    "path": "world.props[]",
    "labels": [
     "world.props[]"
    ],
-   "instances": 114177,
+   "instances": 120182,
    "fields": [
     {
      "key": "kind",
@@ -11861,7 +12574,7 @@
    "labels": [
     "world.debris[]"
    ],
-   "instances": 161542,
+   "instances": 162215,
    "fields": [
     {
      "key": "id",
@@ -12176,7 +12889,7 @@
     "world.standards.red",
     "world.standards.blue"
    ],
-   "instances": 17742,
+   "instances": 18212,
    "fields": [
     {
      "key": "leader",
@@ -12201,6 +12914,12 @@
      "name": "Taker",
      "type": "double?",
      "seen": "number(int)|undefined|absent"
+    },
+    {
+     "key": "lostAt",
+     "name": "LostAt",
+     "type": "double?",
+     "seen": "never (ADDED: ai.js:1174 keepLeaders `standard.lostAt = world.time` (a new leader takes it with no general; :1189 reads `standard.lostAt ?? -Infinity`; needs/c8b2.md))"
     }
    ]
   },
@@ -12210,7 +12929,7 @@
    "labels": [
     "world.fighters[].mount"
    ],
-   "instances": 158494,
+   "instances": 159487,
    "fields": [
     {
      "key": "id",
@@ -12597,10 +13316,16 @@
      "seen": "object:dict|absent"
     },
     {
+     "key": "burning",
+     "name": "Burning",
+     "type": "HorseBurning",
+     "seen": "object:HorseBurning|absent"
+    },
+    {
      "key": "heatC",
      "name": "HeatC",
      "type": "double?",
-     "seen": "never (ADDED: physics/flame.js:603 a burning machine mount's heat)"
+     "seen": "number|absent"
     },
     {
      "key": "clearance",
@@ -12884,7 +13609,7 @@
     "world.leaders.red",
     "world.leaders.blue"
    ],
-   "instances": 17305,
+   "instances": 17773,
    "fields": [
     {
      "key": "leader",
@@ -12937,7 +13662,7 @@
     "world.sides.red",
     "world.sides.blue"
    ],
-   "instances": 437802,
+   "instances": 440382,
    "fields": [
     {
      "key": "men",
@@ -13078,7 +13803,7 @@
     "world.generals.red",
     "world.generals.blue"
    ],
-   "instances": 16553,
+   "instances": 17021,
    "fields": [
     {
      "key": "id",
@@ -13504,7 +14229,7 @@
    "labels": [
     "world.stage.def"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "id",
@@ -13676,7 +14401,7 @@
    "labels": [
     "world.stage.aware"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "config",
@@ -13753,8 +14478,8 @@
     {
      "key": "chaseStepAt",
      "name": "ChaseStepAt",
-     "type": "double",
-     "seen": "number"
+     "type": "double?",
+     "seen": "number|absent"
     },
     {
      "key": "fleeStepAt",
@@ -13794,7 +14519,7 @@
    "labels": [
     "world.stage.level"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "inventory",
@@ -13847,8 +14572,8 @@
     {
      "key": "action",
      "name": "Action",
-     "type": "JsValue",
-     "seen": "null"
+     "type": "LevelAction",
+     "seen": "null|object:LevelAction"
     },
     {
      "key": "tonics",
@@ -13954,7 +14679,7 @@
    "labels": [
     "world.sounds[]"
    ],
-   "instances": 2837,
+   "instances": 34538,
    "fields": [
     {
      "key": "type",
@@ -13987,22 +14712,52 @@
      "seen": "number|absent"
     },
     {
+     "key": "mass",
+     "name": "Mass",
+     "type": "double?",
+     "seen": "number|undefined|absent"
+    },
+    {
+     "key": "who",
+     "name": "Who",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "sex",
+     "name": "Sex",
+     "type": "string",
+     "seen": "string|absent"
+    },
+    {
+     "key": "age",
+     "name": "Age",
+     "type": "double?",
+     "seen": "number(int)|absent"
+    },
+    {
+     "key": "x",
+     "name": "X",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "y",
+     "name": "Y",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "z",
+     "name": "Z",
+     "type": "double",
+     "seen": "number"
+    },
+    {
      "key": "speed",
      "name": "Speed",
      "type": "double?",
      "seen": "number|absent"
-    },
-    {
-     "key": "length",
-     "name": "Length",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "mass",
-     "name": "Mass",
-     "type": "double",
-     "seen": "number"
     },
     {
      "key": "kit",
@@ -14041,6 +14796,18 @@
      "seen": "string|absent"
     },
     {
+     "key": "foot",
+     "name": "Foot",
+     "type": "string",
+     "seen": "string|absent"
+    },
+    {
+     "key": "length",
+     "name": "Length",
+     "type": "double?",
+     "seen": "number|absent"
+    },
+    {
      "key": "head",
      "name": "Head",
      "type": "string",
@@ -14053,46 +14820,176 @@
      "seen": "number|absent"
     },
     {
-     "key": "who",
-     "name": "Who",
-     "type": "double",
-     "seen": "number(int)"
+     "key": "energy",
+     "name": "Energy",
+     "type": "double?",
+     "seen": "number|absent"
     },
     {
-     "key": "sex",
-     "name": "Sex",
+     "key": "impulse",
+     "name": "Impulse",
+     "type": "double?",
+     "seen": "number|absent"
+    },
+    {
+     "key": "striker",
+     "name": "Striker",
      "type": "string",
      "seen": "string|absent"
     },
     {
-     "key": "age",
-     "name": "Age",
+     "key": "covering",
+     "name": "Covering",
+     "type": "string",
+     "seen": "string|absent"
+    },
+    {
+     "key": "part",
+     "name": "Part",
+     "type": "string",
+     "seen": "string|absent"
+    },
+    {
+     "key": "braced",
+     "name": "Braced",
+     "type": "bool?",
+     "seen": "boolean|absent"
+    },
+    {
+     "key": "by",
+     "name": "By",
      "type": "double?",
      "seen": "number(int)|absent"
     },
     {
+     "key": "severity",
+     "name": "Severity",
+     "type": "double?",
+     "seen": "number|absent"
+    }
+   ]
+  },
+  {
+   "name": "Command",
+   "path": "world.commands<>",
+   "labels": [
+    "world.commands.red"
+   ],
+   "instances": 189,
+   "fields": [
+    {
+     "key": "kind",
+     "name": "Kind",
+     "type": "string",
+     "seen": "string"
+    },
+    {
+     "key": "by",
+     "name": "By",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "at",
+     "name": "At",
+     "type": "double[]",
+     "seen": "array"
+    },
+    {
+     "key": "dir",
+     "name": "Dir",
+     "type": "double[]",
+     "seen": "array"
+    },
+    {
+     "key": "since",
+     "name": "Since",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "serial",
+     "name": "Serial",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "group",
+     "name": "Group",
+     "type": "string",
+     "seen": "string"
+    }
+   ]
+  },
+  {
+   "name": "GroupCommand",
+   "path": "world.groupCommands<>",
+   "labels": [
+    "world.groupCommands.red"
+   ],
+   "instances": 189,
+   "fields": [
+    {
      "key": "foot",
      "name": "Foot",
-     "type": "string",
-     "seen": "string|absent"
+     "type": "GroupCommandFoot",
+     "seen": "object:GroupCommandFoot|absent"
+    }
+   ]
+  },
+  {
+   "name": "Kills",
+   "path": "world.lastGate.kills",
+   "labels": [
+    "world.lastGate.kills"
+   ],
+   "instances": 51,
+   "fields": [
+    {
+     "key": "hero",
+     "name": "Hero",
+     "type": "double",
+     "seen": "number(int)"
     },
     {
-     "key": "x",
-     "name": "X",
+     "key": "squad",
+     "name": "Squad",
      "type": "double",
-     "seen": "number"
+     "seen": "number(int)"
     },
     {
-     "key": "y",
-     "name": "Y",
+     "key": "total",
+     "name": "Total",
      "type": "double",
-     "seen": "number"
+     "seen": "number(int)"
+    }
+   ]
+  },
+  {
+   "name": "Peak",
+   "path": "world.lastGate.peak",
+   "labels": [
+    "world.lastGate.peak"
+   ],
+   "instances": 51,
+   "fields": [
+    {
+     "key": "awake",
+     "name": "Awake",
+     "type": "double",
+     "seen": "number(int)"
     },
     {
-     "key": "z",
-     "name": "Z",
+     "key": "rebels",
+     "name": "Rebels",
      "type": "double",
-     "seen": "number"
+     "seen": "number(int)"
+    },
+    {
+     "key": "rung",
+     "name": "Rung",
+     "type": "double",
+     "seen": "number(int)"
     }
    ]
   },
@@ -14103,7 +15000,7 @@
     "world.fighters[].body",
     "world.fighters[].diveRollShapes.1"
    ],
-   "instances": 1092469,
+   "instances": 1109103,
    "fields": [
     {
      "key": "inputs",
@@ -14401,7 +15298,7 @@
    "labels": [
     "world.fighters[].intent"
    ],
-   "instances": 1083689,
+   "instances": 1099424,
    "fields": [
     {
      "key": "stance",
@@ -14633,7 +15530,7 @@
    "labels": [
     "world.fighters[].life"
    ],
-   "instances": 1083689,
+   "instances": 1099424,
    "fields": [
     {
      "key": "phases",
@@ -14663,7 +15560,7 @@
     "world.fighters[].seenPunch",
     "world.fighters[].aiPunished"
    ],
-   "instances": 452165,
+   "instances": 460700,
    "fields": [
     {
      "key": "type",
@@ -14855,7 +15752,7 @@
      "key": "low",
      "name": "Low",
      "type": "JsValue",
-     "seen": "undefined"
+     "seen": "boolean|undefined"
     },
     {
      "key": "rangeOff",
@@ -14908,7 +15805,7 @@
     "world.fighters[].defence",
     "world.fighters[].press.others[].defence"
    ],
-   "instances": 40302,
+   "instances": 40720,
    "fields": [
     {
      "key": "name",
@@ -15052,7 +15949,7 @@
    "labels": [
     "world.fighters[].stats"
    ],
-   "instances": 1083689,
+   "instances": 1099424,
    "fields": [
     {
      "key": "thrown",
@@ -15158,7 +16055,7 @@
     "world.fighters[].offWeapon",
     "world.fighters[].paired.weapon"
    ],
-   "instances": 994516,
+   "instances": 1006920,
    "fields": [
     {
      "key": "kind",
@@ -15424,7 +16321,7 @@
    "labels": [
     "world.fighters[].wing"
    ],
-   "instances": 27866,
+   "instances": 28101,
    "fields": [
     {
      "key": "held",
@@ -15446,7 +16343,7 @@
    "labels": [
     "world.fighters[].capsuleCache"
    ],
-   "instances": 879609,
+   "instances": 888478,
    "fields": [
     {
      "key": "body",
@@ -15608,7 +16505,7 @@
    "labels": [
     "world.fighters[].pin"
    ],
-   "instances": 5968,
+   "instances": 6014,
    "fields": [
     {
      "key": "target",
@@ -15636,7 +16533,7 @@
    "labels": [
     "world.fighters[].finisher"
    ],
-   "instances": 4379,
+   "instances": 4401,
    "fields": [
     {
      "key": "asked",
@@ -15761,12 +16658,88 @@
    ]
   },
   {
+   "name": "LowStrikeState",
+   "path": "world.fighters[].lowStrike",
+   "labels": [
+    "world.fighters[].lowStrike"
+   ],
+   "instances": 21,
+   "fields": [
+    {
+     "key": "target",
+     "name": "Target",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "move",
+     "name": "Move",
+     "type": "string",
+     "seen": "string"
+    },
+    {
+     "key": "part",
+     "name": "Part",
+     "type": "string",
+     "seen": "string"
+    },
+    {
+     "key": "zone",
+     "name": "Zone",
+     "type": "string",
+     "seen": "string"
+    },
+    {
+     "key": "heavy",
+     "name": "Heavy",
+     "type": "bool",
+     "seen": "boolean"
+    },
+    {
+     "key": "phase",
+     "name": "Phase",
+     "type": "string",
+     "seen": "string"
+    },
+    {
+     "key": "t",
+     "name": "T",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "stoop",
+     "name": "Stoop",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "need",
+     "name": "Need",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "kneels",
+     "name": "Kneels",
+     "type": "bool",
+     "seen": "boolean"
+    },
+    {
+     "key": "punch",
+     "name": "Punch",
+     "type": "Punch",
+     "seen": "null|object:Punch"
+    }
+   ]
+  },
+  {
    "name": "Rise",
    "path": "world.fighters[].rise",
    "labels": [
     "world.fighters[].rise"
    ],
-   "instances": 6921,
+   "instances": 6957,
    "fields": [
     {
      "key": "stage",
@@ -15872,7 +16845,7 @@
    "labels": [
     "world.fighters[].riseBudget"
    ],
-   "instances": 23246,
+   "instances": 23303,
    "fields": [
     {
      "key": "asked",
@@ -15900,7 +16873,7 @@
    "labels": [
     "world.fighters[].temperament"
    ],
-   "instances": 471493,
+   "instances": 482533,
    "fields": [
     {
      "key": "work",
@@ -15934,7 +16907,7 @@
    "labels": [
     "world.fighters[].wornStandard"
    ],
-   "instances": 5050,
+   "instances": 5285,
    "fields": [
     {
      "key": "kind",
@@ -16234,7 +17207,7 @@
    "labels": [
     "world.fighters[].exposure"
    ],
-   "instances": 151805,
+   "instances": 161450,
    "fields": [
     {
      "key": "at",
@@ -16307,12 +17280,34 @@
    ]
   },
   {
+   "name": "RallyState",
+   "path": "world.fighters[].rally",
+   "labels": [
+    "world.fighters[].rally"
+   ],
+   "instances": 51,
+   "fields": [
+    {
+     "key": "since",
+     "name": "Since",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "until",
+     "name": "Until",
+     "type": "double",
+     "seen": "number"
+    }
+   ]
+  },
+  {
    "name": "AiCadence",
    "path": "world.fighters[].aiCadence",
    "labels": [
     "world.fighters[].aiCadence"
    ],
-   "instances": 371811,
+   "instances": 377991,
    "fields": [
     {
      "key": "name",
@@ -16381,7 +17376,7 @@
    "labels": [
     "world.fighters[].aiBurst"
    ],
-   "instances": 20621,
+   "instances": 21389,
    "fields": [
     {
      "key": "left",
@@ -16403,7 +17398,7 @@
    "labels": [
     "world.fighters[].aiRoom"
    ],
-   "instances": 26840,
+   "instances": 28313,
    "fields": [
     {
      "key": "since",
@@ -16426,7 +17421,7 @@
     "world.fighters[].aiFelt",
     "world.fighters[].press.others[].aiFelt"
    ],
-   "instances": 65179,
+   "instances": 66075,
    "fields": [
     {
      "key": "sum",
@@ -16450,7 +17445,7 @@
     "world.fighters[].aiBeat.striker.aiDealt",
     "world.fighters[].press.others[].aiDealt"
    ],
-   "instances": 73676,
+   "instances": 74585,
    "fields": [
     {
      "key": "sum",
@@ -16562,7 +17557,7 @@
    "labels": [
     "world.fighters[].rideYaw"
    ],
-   "instances": 154427,
+   "instances": 155388,
    "fields": [
     {
      "key": "horse",
@@ -16584,7 +17579,7 @@
    "labels": [
     "world.fighters[].faceAt"
    ],
-   "instances": 84744,
+   "instances": 87439,
    "fields": [
     {
      "key": "at",
@@ -16628,7 +17623,7 @@
    "labels": [
     "world.fighters[].spawn"
    ],
-   "instances": 20000,
+   "instances": 20686,
    "fields": [
     {
      "key": "id",
@@ -16798,7 +17793,7 @@
    "labels": [
     "world.fighters[].jumpBody"
    ],
-   "instances": 29680,
+   "instances": 31389,
    "fields": [
     {
      "key": "body",
@@ -16850,7 +17845,7 @@
    "labels": [
     "world.fighters[].crossing"
    ],
-   "instances": 4487,
+   "instances": 4498,
    "fields": [
     {
      "key": "from",
@@ -16974,7 +17969,7 @@
    "labels": [
     "world.fighters[].crossed"
    ],
-   "instances": 1774,
+   "instances": 1784,
    "fields": [
     {
      "key": "from",
@@ -17087,12 +18082,34 @@
    ]
   },
   {
+   "name": "TendingState",
+   "path": "world.fighters[].tending",
+   "labels": [
+    "world.fighters[].tending"
+   ],
+   "instances": 48,
+   "fields": [
+    {
+     "key": "t",
+     "name": "T",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "seconds",
+     "name": "Seconds",
+     "type": "double",
+     "seen": "number"
+    }
+   ]
+  },
+  {
    "name": "Wobble",
    "path": "world.fighters[].wobble",
    "labels": [
     "world.fighters[].wobble"
    ],
-   "instances": 892,
+   "instances": 897,
    "fields": [
     {
      "key": "t",
@@ -17148,7 +18165,7 @@
    "labels": [
     "world.fighters[].press"
    ],
-   "instances": 889660,
+   "instances": 902339,
    "fields": [
     {
      "key": "load",
@@ -17230,7 +18247,7 @@
    "labels": [
     "world.fighters[].hesitant"
    ],
-   "instances": 15693,
+   "instances": 18504,
    "fields": [
     {
      "key": "since",
@@ -17274,7 +18291,7 @@
    "labels": [
     "world.fighters[].gaitBody"
    ],
-   "instances": 886415,
+   "instances": 898972,
    "fields": [
     {
      "key": "body",
@@ -17344,7 +18361,7 @@
    "labels": [
     "world.fighters[].gaitHead"
    ],
-   "instances": 122324,
+   "instances": 123222,
    "fields": [
     {
      "key": "was",
@@ -17385,7 +18402,7 @@
     "world.fighters[].blowRead",
     "world.fighters[].press.others[].blowRead"
    ],
-   "instances": 82991,
+   "instances": 83761,
    "fields": [
     {
      "key": "punch",
@@ -17419,7 +18436,7 @@
    "labels": [
     "world.fighters[].heat"
    ],
-   "instances": 1083689,
+   "instances": 1099424,
    "fields": [
     {
      "key": "core",
@@ -17459,7 +18476,7 @@
    "labels": [
     "world.fighters[].limbCache"
    ],
-   "instances": 319339,
+   "instances": 323710,
    "fields": [
     {
      "key": "stamp",
@@ -17505,7 +18522,7 @@
    "labels": [
     "world.fighters[].fieldFear"
    ],
-   "instances": 885472,
+   "instances": 896563,
    "fields": [
     {
      "key": "at",
@@ -17527,7 +18544,7 @@
    "labels": [
     "world.fighters[].cold"
    ],
-   "instances": 1028636,
+   "instances": 1041974,
    "fields": [
     {
      "key": "hands",
@@ -17568,7 +18585,7 @@
     "world.fighters[].waitsFor",
     "world.fighters[].press.others[].waitsFor"
    ],
-   "instances": 198351,
+   "instances": 201834,
    "fields": [
     {
      "key": "punch",
@@ -17596,7 +18613,7 @@
    "labels": [
     "world.fighters[].blowAt"
    ],
-   "instances": 158574,
+   "instances": 160004,
    "fields": [
     {
      "key": "time",
@@ -17664,7 +18681,7 @@
    "labels": [
     "world.fighters[].aiBeat"
    ],
-   "instances": 967,
+   "instances": 968,
    "fields": [
     {
      "key": "at",
@@ -17692,7 +18709,7 @@
    "labels": [
     "world.fighters[].aiBind"
    ],
-   "instances": 44064,
+   "instances": 44722,
    "fields": [
     {
      "key": "time",
@@ -17766,7 +18783,7 @@
    "labels": [
     "world.fighters[].aiStop"
    ],
-   "instances": 41767,
+   "instances": 44978,
    "fields": [
     {
      "key": "met",
@@ -17788,7 +18805,7 @@
    "labels": [
     "world.fighters[].aiGive"
    ],
-   "instances": 78913,
+   "instances": 82623,
    "fields": [
     {
      "key": "sign",
@@ -17810,7 +18827,7 @@
    "labels": [
     "world.fighters[].mired"
    ],
-   "instances": 332327,
+   "instances": 342038,
    "fields": [
     {
      "key": "sunk",
@@ -17838,7 +18855,7 @@
    "labels": [
     "world.fighters[].seated"
    ],
-   "instances": 144299,
+   "instances": 145208,
    "fields": [
     {
      "key": "y",
@@ -17884,7 +18901,7 @@
    "labels": [
     "world.fighters[].ride"
    ],
-   "instances": 134851,
+   "instances": 135267,
    "fields": [
     {
      "key": "phase",
@@ -17984,7 +19001,7 @@
    "labels": [
     "world.fighters[].brace"
    ],
-   "instances": 24662,
+   "instances": 25736,
    "fields": [
     {
      "key": "share",
@@ -18047,7 +19064,7 @@
     "world.fighters[].yielded",
     "world.fighters[].press.others[].yielded"
    ],
-   "instances": 4068,
+   "instances": 4078,
    "fields": [
     {
      "key": "time",
@@ -18319,7 +19336,7 @@
    "labels": [
     "world.fighters[].carriesLight"
    ],
-   "instances": 640,
+   "instances": 641,
    "fields": [
     {
      "key": "kind",
@@ -18372,6 +19389,92 @@
      "name": "HeaveAt",
      "type": "double",
      "seen": "number"
+    }
+   ]
+  },
+  {
+   "name": "Order",
+   "path": "world.fighters[].order",
+   "labels": [
+    "world.fighters[].order"
+   ],
+   "instances": 3613,
+   "fields": [
+    {
+     "key": "serial",
+     "name": "Serial",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "spot",
+     "name": "Spot",
+     "type": "double[]",
+     "seen": "array"
+    },
+    {
+     "key": "ranks",
+     "name": "Ranks",
+     "type": "bool",
+     "seen": "boolean"
+    },
+    {
+     "key": "target",
+     "name": "Target",
+     "type": "double?",
+     "seen": "null|number(int)"
+    },
+    {
+     "key": "retargetAt",
+     "name": "RetargetAt",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "halted",
+     "name": "Halted",
+     "type": "bool",
+     "seen": "boolean"
+    },
+    {
+     "key": "joined",
+     "name": "Joined",
+     "type": "JsValue",
+     "seen": "null"
+    }
+   ]
+  },
+  {
+   "name": "KneelState",
+   "path": "world.fighters[].kneel",
+   "labels": [
+    "world.fighters[].kneel"
+   ],
+   "instances": 30,
+   "fields": [
+    {
+     "key": "share",
+     "name": "Share",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "lean",
+     "name": "Lean",
+     "type": "double?",
+     "seen": "never (ADDED: levelmode/awareness.js:345 `fighter.kneel = { share: 1, lean: mind.lurk.lean }`, :1331 `{ share: 1, lean: kneel.lean ?? 0.35, ... }`)"
+    },
+    {
+     "key": "hands",
+     "name": "Hands",
+     "type": "double[][]",
+     "seen": "never (ADDED: levelmode/awareness.js:1331 `...(hands ? { hands } : {})`: two points, before his face or at the rings)"
+    },
+    {
+     "key": "chained",
+     "name": "Chained",
+     "type": "bool?",
+     "seen": "never (ADDED: levelmode/awareness.js:1331 `...(chained ? { chained } : {})` (his shackles heard))"
     }
    ]
   },
@@ -18440,6 +19543,40 @@
      "name": "Out",
      "type": "double",
      "seen": "number(int)"
+    }
+   ]
+  },
+  {
+   "name": "Gatehouse",
+   "path": "world.arena.works.gatehouse",
+   "labels": [
+    "world.fighters[].arena.works.gatehouse"
+   ],
+   "instances": 51,
+   "fields": [
+    {
+     "key": "x",
+     "name": "X",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "halfWidth",
+     "name": "HalfWidth",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "height",
+     "name": "Height",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "wall",
+     "name": "Wall",
+     "type": "double",
+     "seen": "number"
     }
    ]
   },
@@ -18541,7 +19678,7 @@
     "world.fighters[].offWeapon.wear",
     "world.fighters[].aiBeat.striker.offWeapon.wear"
    ],
-   "instances": 233371,
+   "instances": 236337,
    "fields": [
     {
      "key": "build",
@@ -18752,7 +19889,7 @@
    "labels": [
     "world.fighters[].mount.finish"
    ],
-   "instances": 158494,
+   "instances": 159487,
    "fields": [
     {
      "key": "style",
@@ -18792,7 +19929,7 @@
    "labels": [
     "world.fighters[].mount.paces"
    ],
-   "instances": 158494,
+   "instances": 159487,
    "fields": [
     {
      "key": "gallop",
@@ -18826,7 +19963,7 @@
    "labels": [
     "world.fighters[].mount.goal"
    ],
-   "instances": 158494,
+   "instances": 159487,
    "fields": [
     {
      "key": "heading",
@@ -18848,7 +19985,7 @@
    "labels": [
     "world.fighters[].mount.avoid"
    ],
-   "instances": 151285,
+   "instances": 152000,
    "fields": [
     {
      "key": "at",
@@ -18876,7 +20013,7 @@
    "labels": [
     "world.fighters[].mount.brain"
    ],
-   "instances": 152378,
+   "instances": 153083,
    "fields": [
     {
      "key": "at",
@@ -18898,7 +20035,7 @@
    "labels": [
     "world.fighters[].mount.hedge"
    ],
-   "instances": 151285,
+   "instances": 152221,
    "fields": [
     {
      "key": "at",
@@ -19033,6 +20170,34 @@
      "name": "Start",
      "type": "double?",
      "seen": "number|absent"
+    }
+   ]
+  },
+  {
+   "name": "HorseBurning",
+   "path": "world.horses[].burning",
+   "labels": [
+    "world.fighters[].mount.burning"
+   ],
+   "instances": 23,
+   "fields": [
+    {
+     "key": "fuel",
+     "name": "Fuel",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "heat",
+     "name": "Heat",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "since",
+     "name": "Since",
+     "type": "double",
+     "seen": "number"
     }
    ]
   },
@@ -19467,7 +20632,7 @@
    "labels": [
     "world.press.pairs<>"
    ],
-   "instances": 1809,
+   "instances": 1944,
    "fields": [
     {
      "key": "a",
@@ -19666,7 +20831,7 @@
    "labels": [
     "world.flame.blobs[]"
    ],
-   "instances": 5942,
+   "instances": 6886,
    "fields": [
     {
      "key": "x",
@@ -19712,7 +20877,7 @@
    "labels": [
     "world.flame.patches[]"
    ],
-   "instances": 134,
+   "instances": 234,
    "fields": [
     {
      "key": "x",
@@ -19752,7 +20917,7 @@
    "labels": [
     "world.flame.valves<>"
    ],
-   "instances": 1078,
+   "instances": 1365,
    "fields": [
     {
      "key": "until",
@@ -19792,7 +20957,7 @@
    "labels": [
     "world.stage.def.start"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "section",
@@ -19832,7 +20997,7 @@
    "labels": [
     "world.stage.def.followStopsAt"
    ],
-   "instances": 288,
+   "instances": 337,
    "fields": [
     {
      "key": "at",
@@ -20078,19 +21243,19 @@
    "labels": [
     "world.stage.def.aware"
    ],
-   "instances": 121,
+   "instances": 170,
    "fields": [
     {
      "key": "sightByStance",
      "name": "SightByStance",
      "type": "SightByStance",
-     "seen": "object:SightByStance"
+     "seen": "object:SightByStance|absent"
     },
     {
      "key": "sprintUnseen",
      "name": "SprintUnseen",
-     "type": "bool",
-     "seen": "boolean"
+     "type": "bool?",
+     "seen": "boolean|absent"
     },
     {
      "key": "chase",
@@ -20218,7 +21383,7 @@
    "labels": [
     "world.stage.aware.config"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "radius",
@@ -20608,7 +21773,7 @@
    "labels": [
     "world.stage.level.inventory"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "bandage",
@@ -20630,7 +21795,7 @@
    "labels": [
     "world.stage.level.startItems"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "bandage",
@@ -20647,12 +21812,64 @@
    ]
   },
   {
+   "name": "LevelAction",
+   "path": "world.stage.level.action",
+   "labels": [
+    "world.stage.level.action"
+   ],
+   "instances": 48,
+   "fields": [
+    {
+     "key": "kind",
+     "name": "Kind",
+     "type": "string",
+     "seen": "string"
+    },
+    {
+     "key": "label",
+     "name": "Label",
+     "type": "string",
+     "seen": "string"
+    },
+    {
+     "key": "seconds",
+     "name": "Seconds",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "t",
+     "name": "T",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "start",
+     "name": "Start",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "cursor",
+     "name": "Cursor",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "done",
+     "name": "Done",
+     "type": "JsFunction",
+     "seen": "function"
+    }
+   ]
+  },
+  {
    "name": "Checkpoint",
    "path": "world.stage.level.checkpoint",
    "labels": [
     "world.stage.level.checkpoint"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "id",
@@ -20710,7 +21927,7 @@
    "labels": [
     "world.stage.level.boss"
    ],
-   "instances": 288,
+   "instances": 337,
    "fields": [
     {
      "key": "id",
@@ -20732,7 +21949,7 @@
    "labels": [
     "world.stage.level.attempt"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "since",
@@ -20760,7 +21977,7 @@
    "labels": [
     "world.stage.level.team"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "fallen",
@@ -20821,12 +22038,80 @@
    ]
   },
   {
+   "name": "GroupCommandFoot",
+   "path": "world.groupCommands<>.foot",
+   "labels": [
+    "world.groupCommands.red.foot"
+   ],
+   "instances": 179,
+   "fields": [
+    {
+     "key": "kind",
+     "name": "Kind",
+     "type": "string",
+     "seen": "string"
+    },
+    {
+     "key": "by",
+     "name": "By",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "at",
+     "name": "At",
+     "type": "double[]",
+     "seen": "array"
+    },
+    {
+     "key": "dir",
+     "name": "Dir",
+     "type": "double[]",
+     "seen": "array"
+    },
+    {
+     "key": "since",
+     "name": "Since",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "serial",
+     "name": "Serial",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "group",
+     "name": "Group",
+     "type": "string",
+     "seen": "string"
+    }
+   ]
+  },
+  {
+   "name": "Pool",
+   "path": "world.lastGate.pool[]",
+   "labels": [
+    "world.lastGate.pool[]"
+   ],
+   "instances": 1224,
+   "fields": [
+    {
+     "key": "id",
+     "name": "Id",
+     "type": "double",
+     "seen": "number(int)"
+    }
+   ]
+  },
+  {
    "name": "GearTraits",
    "path": "world.fighters[].body.gear",
    "labels": [
     "world.fighters[].body.gear"
    ],
-   "instances": 1083689,
+   "instances": 1099424,
    "fields": [
     {
      "key": "foot",
@@ -21106,7 +22391,7 @@
    "labels": [
     "world.fighters[].body.bone"
    ],
-   "instances": 1083689,
+   "instances": 1099424,
    "fields": [
     {
      "key": "mineral",
@@ -21146,7 +22431,7 @@
    "labels": [
     "world.fighters[].body.composition"
    ],
-   "instances": 1083689,
+   "instances": 1099424,
    "fields": [
     {
      "key": "lean",
@@ -21210,7 +22495,7 @@
    "labels": [
     "world.fighters[].body.aged"
    ],
-   "instances": 1083689,
+   "instances": 1099424,
    "fields": [
     {
      "key": "muscle",
@@ -21262,7 +22547,7 @@
    "labels": [
     "world.fighters[].body.lengths"
    ],
-   "instances": 1083689,
+   "instances": 1099424,
    "fields": [
     {
      "key": "ankle",
@@ -21344,7 +22629,7 @@
    "labels": [
     "world.fighters[].body.limbKg"
    ],
-   "instances": 1083689,
+   "instances": 1099424,
    "fields": [
     {
      "key": "lArm",
@@ -21378,7 +22663,7 @@
    "labels": [
     "world.fighters[].body.strikeMass"
    ],
-   "instances": 1083689,
+   "instances": 1099424,
    "fields": [
     {
      "key": "jab",
@@ -21412,7 +22697,7 @@
    "labels": [
     "world.fighters[].body.fracture"
    ],
-   "instances": 1083689,
+   "instances": 1099424,
    "fields": [
     {
      "key": "face",
@@ -21464,7 +22749,7 @@
    "labels": [
     "world.fighters[].constraints[]"
    ],
-   "instances": 23841158,
+   "instances": 24187328,
    "fields": [
     {
      "key": "i",
@@ -21498,7 +22783,7 @@
    "labels": [
     "world.fighters[].intent.stance"
    ],
-   "instances": 811285,
+   "instances": 820287,
    "fields": [
     {
      "key": "blade",
@@ -21591,7 +22876,7 @@
     "world.fighters[].feet.l",
     "world.fighters[].feet.r"
    ],
-   "instances": 2167378,
+   "instances": 2198848,
    "fields": [
     {
      "key": "index",
@@ -21638,7 +22923,7 @@
     "world.fighters[].injuries[]",
     "world.fighters[].press.others[].injuries[]"
    ],
-   "instances": 23617,
+   "instances": 23759,
    "fields": [
     {
      "key": "kind",
@@ -21666,7 +22951,7 @@
    "labels": [
     "world.fighters[].punch.finisher"
    ],
-   "instances": 2530,
+   "instances": 2542,
    "fields": [
     {
      "key": "body",
@@ -21848,7 +23133,7 @@
     "world.fighters[].punch.through",
     "world.fighters[].seenPunch.through"
    ],
-   "instances": 342,
+   "instances": 344,
    "fields": [
     {
      "key": "id",
@@ -21884,7 +23169,7 @@
     "world.fighters[].weapon.saddled.handling",
     "world.fighters[].offWeapon.handling"
    ],
-   "instances": 995687,
+   "instances": 1008091,
    "fields": [
     {
      "key": "canHold",
@@ -22028,7 +23313,7 @@
    "labels": [
     "world.fighters[].weapon.grip"
    ],
-   "instances": 60137,
+   "instances": 61172,
    "fields": [
     {
      "key": "lead",
@@ -22050,7 +23335,7 @@
    "labels": [
     "world.fighters[].weapon.turret"
    ],
-   "instances": 2337,
+   "instances": 2604,
    "fields": [
     {
      "key": "pan",
@@ -22157,7 +23442,7 @@
     "world.fighters[].capsuleCache.list[]",
     "world.fighters[].capsuleCache.shoulders"
    ],
-   "instances": 9512209,
+   "instances": 9611600,
    "fields": [
     {
      "key": "key",
@@ -22243,7 +23528,7 @@
    "labels": [
     "world.fighters[].finisher.entry"
    ],
-   "instances": 4040,
+   "instances": 4062,
    "fields": [
     {
      "key": "region",
@@ -22283,7 +23568,7 @@
    "labels": [
     "world.fighters[].finisher.keep"
    ],
-   "instances": 4334,
+   "instances": 4356,
    "fields": [
     {
      "key": "weapon",
@@ -22323,7 +23608,7 @@
    "labels": [
     "world.fighters[].finisher.plan"
    ],
-   "instances": 4379,
+   "instances": 4401,
    "fields": [
     {
      "key": "entry",
@@ -22381,7 +23666,7 @@
    "labels": [
     "world.fighters[].finisher.place"
    ],
-   "instances": 4379,
+   "instances": 4401,
    "fields": [
     {
      "key": "along",
@@ -22397,7 +23682,7 @@
    "labels": [
     "world.fighters[].severed[]"
    ],
-   "instances": 7173,
+   "instances": 7259,
    "fields": [
     {
      "key": "joint",
@@ -22425,7 +23710,7 @@
    "labels": [
     "world.fighters[].vessels[]"
    ],
-   "instances": 27622,
+   "instances": 27721,
    "fields": [
     {
      "key": "level",
@@ -22466,7 +23751,7 @@
     "world.fighters[].limbCuts.rUpperArm",
     "world.fighters[].aiBeat.striker.limbCuts.rUpperArm"
    ],
-   "instances": 51584,
+   "instances": 51958,
    "fields": [
     {
      "key": "flesh",
@@ -22676,7 +23961,7 @@
     "world.fighters[].crossing.reach",
     "world.fighters[].crossed.reach"
    ],
-   "instances": 2455,
+   "instances": 2465,
    "fields": [
     {
      "key": "rise",
@@ -22698,7 +23983,7 @@
    "labels": [
     "world.fighters[].crossing.round"
    ],
-   "instances": 1989,
+   "instances": 1997,
    "fields": [
     {
      "key": "side",
@@ -22720,7 +24005,7 @@
    "labels": [
     "world.fighters[].heat.kit"
    ],
-   "instances": 1028636,
+   "instances": 1041974,
    "fields": [
     {
      "key": "key",
@@ -22778,7 +24063,7 @@
    "labels": [
     "world.fighters[].limbCache.shares"
    ],
-   "instances": 319339,
+   "instances": 323710,
    "fields": [
     {
      "key": "arm",
@@ -22800,7 +24085,7 @@
    "labels": [
     "world.fighters[].seated.turn"
    ],
-   "instances": 144299,
+   "instances": 145208,
    "fields": [
     {
      "key": "aim",
@@ -22828,7 +24113,7 @@
    "labels": [
     "world.fighters[].seated.reach"
    ],
-   "instances": 144299,
+   "instances": 145208,
    "fields": [
     {
      "key": "tilt",
@@ -22868,7 +24153,7 @@
    "labels": [
     "world.fighters[].ride.plan"
    ],
-   "instances": 134851,
+   "instances": 135267,
    "fields": [
     {
      "key": "aim",
@@ -22896,7 +24181,7 @@
    "labels": [
     "world.fighters[].ride.flank"
    ],
-   "instances": 11007,
+   "instances": 11409,
    "fields": [
     {
      "key": "sign",
@@ -23193,6 +24478,29 @@
    ]
   },
   {
+   "name": "SearedPart",
+   "path": "world.fighters[].seared<>",
+   "labels": [
+    "world.fighters[].seared.head",
+    "world.fighters[].seared.trunk"
+   ],
+   "instances": 2,
+   "fields": [
+    {
+     "key": "rise",
+     "name": "Rise",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "areal",
+     "name": "Areal",
+     "type": "double",
+     "seen": "number"
+    }
+   ]
+  },
+  {
    "name": "Felt",
    "path": "world.events[].felt[]",
    "labels": [
@@ -23226,7 +24534,7 @@
    "labels": [
     "world.fighters[].arena.works.ground[]"
    ],
-   "instances": 4017,
+   "instances": 4252,
    "fields": [
     {
      "key": "at",
@@ -23266,7 +24574,7 @@
    "labels": [
     "world.fighters[].arena.works.soft[]"
    ],
-   "instances": 1275,
+   "instances": 1938,
    "fields": [
     {
      "key": "x",
@@ -23321,6 +24629,24 @@
      "name": "Water",
      "type": "double",
      "seen": "number"
+    },
+    {
+     "key": "shape",
+     "name": "Shape",
+     "type": "string",
+     "seen": "string|absent"
+    },
+    {
+     "key": "murk",
+     "name": "Murk",
+     "type": "string",
+     "seen": "string|absent"
+    },
+    {
+     "key": "bare",
+     "name": "Bare",
+     "type": "bool?",
+     "seen": "boolean|absent"
     }
    ]
   },
@@ -23330,7 +24656,7 @@
    "labels": [
     "world.fighters[].arena.works.walls[]"
    ],
-   "instances": 2604,
+   "instances": 2757,
    "fields": [
     {
      "key": "points",
@@ -23535,7 +24861,7 @@
     "world.fighters[].offWeapon.wear.build",
     "world.fighters[].aiBeat.striker.offWeapon.wear.build"
    ],
-   "instances": 205990,
+   "instances": 208956,
    "fields": [
     {
      "key": "edge",
@@ -23581,7 +24907,7 @@
    "labels": [
     "world.fighters[].mount.capsules[]"
    ],
-   "instances": 1261523,
+   "instances": 1269179,
    "fields": [
     {
      "key": "key",
@@ -23630,7 +24956,7 @@
     "world.fighters[].mount.legs.lHind",
     "world.fighters[].mount.legs.rHind"
    ],
-   "instances": 633976,
+   "instances": 637948,
    "fields": [
     {
      "key": "root",
@@ -23977,7 +25303,7 @@
    "labels": [
     "world.stage.def.sections[]"
    ],
-   "instances": 2447,
+   "instances": 2594,
    "fields": [
     {
      "key": "id",
@@ -24431,7 +25757,7 @@
    "labels": [
     "world.stage.aware.config.hear"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "pace",
@@ -24489,7 +25815,7 @@
    "labels": [
     "world.stage.aware.config.light"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "smoulder",
@@ -24517,7 +25843,7 @@
    "labels": [
     "world.stage.aware.config.stance"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "stillUnder",
@@ -24539,7 +25865,7 @@
    "labels": [
     "world.stage.aware.config.flee"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "breath",
@@ -24573,7 +25899,7 @@
    "labels": [
     "world.stage.aware.config.follow"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "min",
@@ -24607,7 +25933,7 @@
    "labels": [
     "world.stage.aware.config.lurk"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "radius",
@@ -24641,7 +25967,7 @@
    "labels": [
     "world.stage.aware.config.mourn"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "every",
@@ -24663,7 +25989,7 @@
    "labels": [
     "world.stage.aware.config.torment"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "moves",
@@ -24709,7 +26035,7 @@
    "labels": [
     "world.stage.aware.minds[]"
    ],
-   "instances": 20000,
+   "instances": 20686,
    "fields": [
     {
      "key": "id",
@@ -24975,7 +26301,7 @@
    "labels": [
     "world.stage.aware.trail[]"
    ],
-   "instances": 2886,
+   "instances": 2935,
    "fields": [
     {
      "key": "x",
@@ -25009,7 +26335,7 @@
    "labels": [
     "world.stage.aware.log[]"
    ],
-   "instances": 20935,
+   "instances": 21765,
    "fields": [
     {
      "key": "time",
@@ -25105,7 +26431,7 @@
    "labels": [
     "world.stage.level.checkpoint.gear"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "inputs",
@@ -25127,7 +26453,7 @@
    "labels": [
     "world.stage.level.checkpoint.inventory"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "bandage",
@@ -25149,7 +26475,7 @@
    "labels": [
     "world.stage.level.attempts[]"
    ],
-   "instances": 82,
+   "instances": 83,
    "fields": [
     {
      "key": "number",
@@ -25185,7 +26511,7 @@
      "key": "killer",
      "name": "Killer",
      "type": "string",
-     "seen": "string"
+     "seen": "null|string"
     },
     {
      "key": "cause",
@@ -25225,7 +26551,7 @@
    "labels": [
     "world.stage.level.ui[]"
    ],
-   "instances": 82,
+   "instances": 83,
    "fields": [
     {
      "key": "type",
@@ -25248,7 +26574,7 @@
     "world.stage.level.spawns.guard1",
     "world.stage.level.spawns.guard2"
    ],
-   "instances": 20000,
+   "instances": 20686,
    "fields": [
     {
      "key": "def",
@@ -25277,7 +26603,7 @@
     "world.stage.level.spawnInputs.7",
     "world.stage.level.spawnInputs.8"
    ],
-   "instances": 20000,
+   "instances": 20686,
    "fields": [
     {
      "key": "name",
@@ -25471,7 +26797,7 @@
    "labels": [
     "world.fighters[].body.gear.cover"
    ],
-   "instances": 1083689,
+   "instances": 1099424,
    "fields": [
     {
      "key": "armor",
@@ -25536,7 +26862,7 @@
     "world.fighters[].body.segments.lThigh",
     "world.fighters[].body.segments.rThigh"
    ],
-   "instances": 10836890,
+   "instances": 10994240,
    "fields": [
     {
      "key": "kind",
@@ -25645,7 +26971,7 @@
     "world.fighters[].feet.l.step",
     "world.fighters[].feet.r.step"
    ],
-   "instances": 344973,
+   "instances": 351030,
    "fields": [
     {
      "key": "from",
@@ -25987,7 +27313,7 @@
    "labels": [
     "world.stage.def.sections[].rest"
    ],
-   "instances": 1289,
+   "instances": 1387,
    "fields": [
     {
      "key": "at",
@@ -26195,7 +27521,7 @@
    "labels": [
     "world.stage.aware.config.light.smoulder"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "radius",
@@ -26217,7 +27543,7 @@
    "labels": [
     "world.stage.aware.config.light.blaze"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "radius",
@@ -26239,7 +27565,7 @@
    "labels": [
     "world.stage.aware.config.light.torch"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "radius",
@@ -26409,7 +27735,7 @@
    "labels": [
     "world.stage.aware.minds[].lastSeen"
    ],
-   "instances": 279,
+   "instances": 332,
    "fields": [
     {
      "key": "x",
@@ -26471,7 +27797,7 @@
    "labels": [
     "world.stage.aware.minds[].fled"
    ],
-   "instances": 130,
+   "instances": 178,
    "fields": [
     {
      "key": "from",
@@ -26577,7 +27903,7 @@
    "labels": [
     "world.stage.level.checkpoint.gear.inputs"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "name",
@@ -26671,7 +27997,7 @@
    "labels": [
     "world.stage.def.sections[].spawns[]"
    ],
-   "instances": 20000,
+   "instances": 20686,
    "fields": [
     {
      "key": "id",
@@ -26838,7 +28164,7 @@
     "world.stage.level.spawnInputs.7.look",
     "world.stage.level.spawnInputs.8.look"
    ],
-   "instances": 20000,
+   "instances": 20686,
    "fields": [
     {
      "key": "skinTone",
@@ -26891,7 +28217,7 @@
     "world.stage.level.spawnInputs.7.outfit",
     "world.stage.level.spawnInputs.8.outfit"
    ],
-   "instances": 19214,
+   "instances": 19606,
    "fields": [
     {
      "key": "kind",
@@ -26978,7 +28304,7 @@
     "world.fighters[].body.segments.lThigh.tissue",
     "world.fighters[].body.segments.rThigh.tissue"
    ],
-   "instances": 10836890,
+   "instances": 10994240,
    "fields": [
     {
      "key": "muscle",
@@ -27013,7 +28339,7 @@
     "world.fighters[].feet.l.step.clear",
     "world.fighters[].feet.r.step.clear"
    ],
-   "instances": 693,
+   "instances": 696,
    "fields": [
     {
      "key": "to",
@@ -27295,6 +28621,24 @@
      "name": "Edge",
      "type": "double",
      "seen": "number"
+    },
+    {
+     "key": "shape",
+     "name": "Shape",
+     "type": "string",
+     "seen": "never (ADDED: lastgate.js:464 a puddle's `shape: 'ellipse'`, spread by fieldworks.js:286; fieldworks.js:468 softAt reads `area.shape`)"
+    },
+    {
+     "key": "murk",
+     "name": "Murk",
+     "type": "string",
+     "seen": "never (ADDED: lastgate.js:464 `murk: 'puddle'` (the view's), spread by fieldworks.js:286)"
+    },
+    {
+     "key": "bare",
+     "name": "Bare",
+     "type": "bool?",
+     "seen": "never (ADDED: lastgate.js:464 `bare: true` (the view's), spread by fieldworks.js:286)"
     }
    ]
   },
@@ -27304,7 +28648,7 @@
    "labels": [
     "world.stage.def.sections[].bounds[]"
    ],
-   "instances": 5005,
+   "instances": 5201,
    "fields": [
     {
      "key": "at",
@@ -27332,7 +28676,7 @@
    "labels": [
     "world.stage.def.sections[].terrain[]"
    ],
-   "instances": 326113,
+   "instances": 328955,
    "fields": [
     {
      "key": "kind",
@@ -27474,7 +28818,7 @@
    "labels": [
     "world.stage.def.sections[].portals[]"
    ],
-   "instances": 3507,
+   "instances": 3703,
    "fields": [
     {
      "key": "to",
@@ -27496,7 +28840,7 @@
    "labels": [
     "world.stage.def.sections[].items[]"
    ],
-   "instances": 6543,
+   "instances": 6935,
    "fields": [
     {
      "key": "id",
@@ -27570,7 +28914,7 @@
    "labels": [
     "world.stage.def.sections[].levers[]"
    ],
-   "instances": 131,
+   "instances": 180,
    "fields": [
     {
      "key": "id",
@@ -27604,7 +28948,7 @@
    "labels": [
     "world.stage.def.sections[].gates[]"
    ],
-   "instances": 2120,
+   "instances": 2267,
    "fields": [
     {
      "key": "id",
@@ -27680,7 +29024,7 @@
    "labels": [
     "world.stage.def.sections[].ladders[]"
    ],
-   "instances": 288,
+   "instances": 337,
    "fields": [
     {
      "key": "id",
@@ -28370,7 +29714,7 @@
    "labels": [
     "world.stage.def.sections[].gates[].states"
    ],
-   "instances": 2120,
+   "instances": 2267,
    "fields": [
     {
      "key": "closed",
@@ -28392,7 +29736,7 @@
    "labels": [
     "world.stage.level.checkpoint.gear.inputs.look"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "skinTone",
@@ -28462,7 +29806,7 @@
    "labels": [
     "world.stage.level.checkpoint.gear.inputs.outfit"
    ],
-   "instances": 409,
+   "instances": 458,
    "fields": [
     {
      "key": "kind",
@@ -28496,7 +29840,7 @@
    "labels": [
     "world.stage.def.sections[].spawns[].inputs"
    ],
-   "instances": 17591,
+   "instances": 17738,
    "fields": [
     {
      "key": "name",
@@ -28590,7 +29934,7 @@
    "labels": [
     "world.stage.def.sections[].spawns[].boss"
    ],
-   "instances": 288,
+   "instances": 337,
    "fields": [
     {
      "key": "title",
@@ -28694,7 +30038,7 @@
     "world.stage.level.spawnInputs.41.outfit.colors",
     "world.stage.level.spawnInputs.42.outfit.colors"
    ],
-   "instances": 1073,
+   "instances": 1122,
    "fields": [
     {
      "key": "top",
@@ -28793,7 +30137,7 @@
    "labels": [
     "world.stage.def.sections[].portals[].area"
    ],
-   "instances": 2565,
+   "instances": 2761,
    "fields": [
     {
      "key": "at",
@@ -28821,7 +30165,7 @@
    "labels": [
     "world.stage.def.sections[].gates[].opensFrom"
    ],
-   "instances": 916,
+   "instances": 965,
    "fields": [
     {
      "key": "at",
@@ -28901,7 +30245,7 @@
    "labels": [
     "world.stage.def.sections[].ladders[].kickFrom"
    ],
-   "instances": 288,
+   "instances": 337,
    "fields": [
     {
      "key": "at",
@@ -28929,7 +30273,7 @@
    "labels": [
     "world.stage.def.sections[].ladders[].states"
    ],
-   "instances": 288,
+   "instances": 337,
    "fields": [
     {
      "key": "up",
@@ -28985,7 +30329,7 @@
    "labels": [
     "world.stage.level.checkpoint.gear.inputs.outfit.colors"
    ],
-   "instances": 288,
+   "instances": 337,
    "fields": [
     {
      "key": "top",
@@ -29007,7 +30351,7 @@
    "labels": [
     "world.stage.def.sections[].spawns[].inputs.outfit"
    ],
-   "instances": 576,
+   "instances": 674,
    "fields": [
     {
      "key": "kind",
@@ -29053,7 +30397,7 @@
    "labels": [
     "world.stage.def.sections[].spawns[].inputs.look"
    ],
-   "instances": 262,
+   "instances": 360,
    "fields": [
     {
      "key": "skinTone",
@@ -29242,7 +30586,7 @@
    "labels": [
     "world.stage.def.sections[].gates[].states.closed[]"
    ],
-   "instances": 2120,
+   "instances": 2267,
    "fields": [
     {
      "key": "kind",
@@ -29306,7 +30650,7 @@
    "labels": [
     "world.stage.def.sections[].spawns[].inputs.outfit.colors"
    ],
-   "instances": 131,
+   "instances": 180,
    "fields": [
     {
      "key": "top",
@@ -29392,7 +30736,7 @@
    "labels": [
     "world.stage.def.sections[].ladders[].states.down[]"
    ],
-   "instances": 288,
+   "instances": 337,
    "fields": [
     {
      "key": "kind",
@@ -29474,7 +30818,7 @@
    "labels": [
     "engine.crowdgrid.crowdGrids"
    ],
-   "instances": 219698,
+   "instances": 221582,
    "fields": [
     {
      "key": "think",
@@ -29497,7 +30841,7 @@
     "engine.crowdgrid.crowdGrids.think",
     "engine.crowdgrid.crowdGrids.step"
    ],
-   "instances": 439396,
+   "instances": 443164,
    "fields": [
     {
      "key": "world",
@@ -29592,7 +30936,7 @@
     "engine.ai.nearGrid",
     "engine.ai.sightGrid"
    ],
-   "instances": 439396,
+   "instances": 443164,
    "fields": [
     {
      "key": "cell",
@@ -29673,7 +31017,32 @@
     "engine.ai.headcount"
    ],
    "instances": 0,
-   "fields": []
+   "fields": [
+    {
+     "key": "world",
+     "name": "World",
+     "type": "World",
+     "seen": "never (ADDED: ai.js:942 `world` (the world thought for, by reference))"
+    },
+    {
+     "key": "counts",
+     "name": "Counts",
+     "type": "OrderedMap<string, double>",
+     "seen": "never (ADDED: ai.js:936, :940 `counts.set(other.corner, ...)`: men in the fight by corner (a Map))"
+    },
+    {
+     "key": "was",
+     "name": "Was",
+     "type": "byte[]",
+     "seen": "never (ADDED: ai.js:937 `new Uint8Array(world.fighters.length)`, 1 by id for a man counted)"
+    },
+    {
+     "key": "thinking",
+     "name": "Thinking",
+     "type": "Fighter",
+     "seen": "never (ADDED: ai.js:942 `thinking: null`, then the man thinking now (ai.js recountHead))"
+    }
+   ]
   }
  ]
 }
