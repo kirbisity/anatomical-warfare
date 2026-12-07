@@ -130,9 +130,29 @@ namespace Hacs.Viewer.Showcase.Colosseum
             }
             _crowd?.Draw();
             _kit?.Draw(_viewer);
+            Relief(look);
             // (the arena's sun on the men's skin: the shared surface's tan, nothing where no place sets it)
             Shader.SetGlobalVector("_HacsTan", look.Kit.On ? (Vector4)look.Kit.Tan : Vector4.zero);
             if (_viewer != null && _viewer.Figures != null && _viewer.Figures.HandsFeet != null) _viewer.Figures.HandsFeet.SkinTint = look.Kit.On ? Color.Lerp(Color.white, look.Kit.Tan, look.Kit.Tan.a) : Color.white;
+        }
+
+        // (slice V3d) the bare skin's muscle relief: each man's mesh sharpened once, when it is first seen (a new bout makes new meshes), and the shade's values each frame
+        private static readonly HashSet<int> Sharpened = new HashSet<int>();
+        /// <summary>Skin vertices sharpened so far (the proof's count).</summary>
+        public int ReliefVertices { get; private set; }
+        private void Relief(ColosseumLook look)
+        {
+            bool on = look.Kit.On && look.Kit.Relief > 0f;
+            Shader.SetGlobalVector("_HacsRelief", on ? new Vector4(look.Kit.ReliefShade.r, look.Kit.ReliefShade.g, look.Kit.ReliefShade.b, 0f) : Vector4.zero);
+            BodyRenderer bodies = _viewer != null ? _viewer.Bodies : null;
+            if (!on || bodies == null || _viewer.Source == null) return;
+            for (int i = 0; i < _viewer.Source.FighterCount; i++)
+            {
+                ArmourSkin skin = bodies.ArmourOf(i);
+                if (skin == null || skin.Split == null || skin.Split.Mesh == null || !Sharpened.Add(skin.Split.Mesh.GetInstanceID())) continue;
+                foreach (SplitPart part in skin.Split.Parts)
+                    if (part.Role == SplitRole.Body) ReliefVertices += SkinRelief.Sharpen(skin.Split.Mesh, part.Submesh, look.Kit.Relief, look.Kit.ReliefPasses);
+            }
         }
 
         /// <summary>Queue the dust, once the frame's camera is where it will be drawn from.</summary>
@@ -144,6 +164,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
             _kit?.Destroy();
             _dust?.Destroy();
             Shader.SetGlobalVector("_HacsTan", Vector4.zero);
+            Shader.SetGlobalVector("_HacsRelief", Vector4.zero);
             if (_viewer != null && _viewer.Figures != null && _viewer.Figures.HandsFeet != null) _viewer.Figures.HandsFeet.SkinTint = Color.white;
             if (_arenaHidden != null) foreach (Renderer r in _arenaHidden.GetComponentsInChildren<Renderer>()) r.enabled = true;
             _arenaHidden = null;

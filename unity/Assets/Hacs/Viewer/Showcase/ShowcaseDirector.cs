@@ -961,7 +961,12 @@ namespace Hacs.Viewer.Showcase
             _artBlood ??= (at, way, count, speed) => BloodFx?.Player?.Blood.Spawn(at[0], at[1], at[2], way[0], way[1], way[2], count, speed);
             Extras?.Update(v, Live, sun, ImpactFx, _artBlood);
             Nets?.Update(v, Live);
+            // (slice V3d: the soft flesh's dent under a blow, soft.js and render.js showImpact)
+            (Dents ??= new global::Hacs.Viewer.Showcase.Fx.FleshDent()).Update(v.Source, v.Bodies, v.Playback.Time);
         }
+
+        /// <summary>Slice V3d: the flesh's dents of the live fight (Fx/Impact/FleshDent.cs).</summary>
+        public global::Hacs.Viewer.Showcase.Fx.FleshDent Dents { get; private set; }
 
         private void PlaceShot(BattleViewer v)
         {
@@ -1048,6 +1053,14 @@ namespace Hacs.Viewer.Showcase
                         // (the banner lies across the middle of the picture: the men stand under it, the wood over it)
                         aim = mid + Vector3.up * 0.9f;
                         eye = mid + side * d + Vector3.up * (0.7f + 0.2f * d);
+                        // (slice V3d: one man down, one standing: from the fallen man's side of the pair, so he lies in the foreground and the winner stands beyond him;
+                        // side on, a winner who had stepped toward the camera stood in front of the man he had felled)
+                        float drop = pa2.y - pb2.y;
+                        if (Mathf.Abs(drop) > 0.25f && Flat(pb2 - pa2).magnitude > 0.3f)
+                        {
+                            Vector3 toFallen = drop > 0f ? axis : -axis;
+                            eye = mid + (side * 0.75f + toFallen * 0.66f).normalized * d + Vector3.up * (0.7f + 0.2f * d);
+                        }
                         fov = 36f;
                     }
                     break;

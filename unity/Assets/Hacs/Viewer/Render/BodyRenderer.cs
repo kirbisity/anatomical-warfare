@@ -27,6 +27,9 @@ namespace Hacs.Viewer
         private static readonly int BonesId = Shader.PropertyToID("_Bones");
         private static readonly int BoneBaseId = Shader.PropertyToID("_BoneBase");
         private static readonly int ColourId = Shader.PropertyToID("_Color");
+        // (slice V3d) the soft flesh's dents (Showcase/Fx/Impact/FleshDent.cs; HacsUrp.hlsl _HacsDents): four rows a man, none on his rigid parts
+        private static readonly int DentsId = Shader.PropertyToID("_HacsDents");
+        private static readonly Vector4[] NoDents = new Vector4[4];
         // the armour's sway (Hacs/Armour: Kit/SWAY-HOOK.md's uniforms)
         private static readonly int SwingId = Shader.PropertyToID("_ClothSwing"), HemId = Shader.PropertyToID("_ClothHem"), ClockId = Shader.PropertyToID("_ClothClock"),
             SoftId = Shader.PropertyToID("_ClothSoft"), WetId = Shader.PropertyToID("_ClothWet"), WindTimeId = Shader.PropertyToID("_ClothWindTime"),
@@ -48,6 +51,7 @@ namespace Hacs.Viewer
             public int SwayFrame = -1;
             /// <summary>His lofted armour, drawn in place of his bare skin (slice G4-W1; null: the bare skin), or why not (<see cref="ArmourNote"/>).</summary>
             public ArmourSkin Armour;
+            public Vector4[] Dents;
             public string ArmourNote;
             /// <summary>His cloth's swing and hem per bone as the armour's shader reads them (Unity axes: z mirrored).</summary>
             public readonly Vector4[] SwingRows = new Vector4[Rig.BoneCount], HemRows = new Vector4[Rig.BoneCount];
@@ -109,6 +113,8 @@ namespace Hacs.Viewer
 
         /// <summary>Fighter <paramref name="i"/>'s lofted armour as drawn (null: his bare skin), and why a lead drawn in full has none (null where he has it, or is not a lead).</summary>
         public ArmourSkin ArmourOf(int i) => Lofted(i) ? _men[i].Armour : null;
+        /// <summary>Slice V3d: a man's dents for the frames to come (four rows: the point in his mesh's rest space and the offset along the normal, m); null, none.</summary>
+        public void SetDents(int i, Vector4[] rows) { if (Lofted(i)) _men[i].Dents = rows != null && rows.Length == NoDents.Length ? rows : null; }
         public string ArmourNote(int i) => Lofted(i) ? _men[i].ArmourNote : null;
 
         /// <summary>Whether fighter <paramref name="i"/> is drawn lofted (else as G1's figure: a source without bodies).</summary>
@@ -483,7 +489,14 @@ namespace Hacs.Viewer
                     _block.SetFloat(ClockId, (float)man.Sway.Clock);
                     _block.SetFloat(SoftId, (float)man.Sway.Soft);
                     _block.SetFloat(WetId, (float)man.Sway.Wet);
-                    for (int s = 0; s < skin.Materials.Length; s++) Graphics.DrawMeshInstanced(mesh, s, skin.Materials[s], _identity, _count, _block, shadows, true);
+                    SplitPart[] parts = man.Armour != null && man.Armour.Split != null ? man.Armour.Split.Parts : null;
+                    for (int s = 0; s < skin.Materials.Length; s++)
+                    {
+                        // (the page's soft shell holds its rigid plates still, soft.js `fixed`: the skin and the cloth give, steel, tiles and foil do not)
+                        bool soft = man.Dents != null && parts != null && s < parts.Length && (parts[s].Role == SplitRole.Body || parts[s].Role == SplitRole.Cloth || parts[s].Role == SplitRole.Worn);
+                        _block.SetVectorArray(DentsId, soft ? man.Dents : NoDents);
+                        Graphics.DrawMeshInstanced(mesh, s, skin.Materials[s], _identity, _count, _block, shadows, true);
+                    }
                 }
             }
             Instances += _count;

@@ -118,6 +118,17 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);
     d.shadowMask = half4(1, 1, 1, 1);
 
+#ifdef HACS_ARMOUR
+    if (s.skin > 0 && _HacsRelief.x + _HacsRelief.y + _HacsRelief.z > 0)
+    {
+        // (slice V3d) the muscles' relief: the vertex colour's alpha is the skin's height over its own smoothed surface (SkinRelief.cs: 0.5 level, a muscle's belly
+        // over, the furrow between two under); the furrows are shut in (darker, redder, less of the sky), the bellies catch a little more light
+        half high = half(i.color.a) * 2.0 - 1.0;
+        half furrow = saturate(-high), belly = saturate(high);
+        s.albedo *= lerp(half3(1, 1, 1), half3(0.66, 0.46, 0.40), furrow * half(_HacsRelief.x)) * (1.0 + belly * half(_HacsRelief.z));
+        s.occlusion *= 1.0 - furrow * half(_HacsRelief.y);
+    }
+#endif
     if (s.skin > 0) s.albedo *= lerp(half3(1, 1, 1), half3(_HacsTan.rgb), half(_HacsTan.a));
 
     SurfaceData sd = (SurfaceData)0;

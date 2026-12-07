@@ -103,6 +103,8 @@ float _HacsSss;         // skin: the sun let through the terminator, tinted red
 float4 _HacsTan;        // skin: the place's sun on it (rgb the albedo is multiplied by, a how much; unset, nothing: every place but the arena)
 float _HacsSweat;       // skin: a sharp specular lobe (sweat)
 float _HacsClearCoat;   // lacquer and plate: a clear coat over the paint
+float4 _HacsRelief;     // skin (slice V3d): the muscles' relief drawn out: x the furrows' shade, y their occlusion, z the bellies' lift (unset, nothing: SkinRelief.cs writes the height to the vertex colour's alpha)
+float4 _HacsDents[4];   // soft flesh (slice V3d, FleshDent.cs): a man's last blows, each its point in the mesh's rest space (xyz) and its offset along the normal now (w, m; inward negative)
 
 #ifdef HACS_ARMOUR
 #include "HacsArmourSway.g.hlsl"
@@ -111,6 +113,10 @@ float _HacsClearCoat;   // lacquer and plate: a clear coat over the paint
 void HacsSkin(Attributes a, inout float3 p, inout float3 n, inout float4 tan)
 {
 #ifdef HACS_ARMOUR
+    // (slice V3d) the flesh's dent under a blow, before the bones move the point (soft.js: each vertex along its rest normal, by the blow's falloff exp(-d^2 / spread^2), spread 0.09 m)
+    float dent = 0.0;
+    for (int k = 0; k < 4; k++) { float3 off = p - _HacsDents[k].xyz; dent += _HacsDents[k].w * exp(-dot(off, off) / (0.09 * 0.09)); }
+    p += n * dent;
     HacsArmourSkin(a, p, n, tan);
 #elif defined(HACS_SKINNED)
     int bs = (int)UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase);
