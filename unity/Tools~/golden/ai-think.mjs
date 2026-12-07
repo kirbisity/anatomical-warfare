@@ -56,6 +56,8 @@ async function atSite(index) {
   const { MOVES, STYLES } = await load('src/moves.js');
   const battlegeneral = await load('src/battlegeneral.js');
   const doctrine = await load('src/doctrine.js');
+  const formation = await load('src/formation.js');
+  const command = await load('src/command.js');
   if (!PRIVATE.ai) throw new Error('ai-think: ai.js was loaded without ai-fns-hooks.mjs');
   const P = PRIVATE;
   const FIELDS = readProbeFields();
@@ -206,6 +208,43 @@ async function atSite(index) {
       return P.ai.keepSides(world);
     });
     call('springAmbush', [], () => P.ai.springAmbush(world));
+    // C8b6: the rest of the preamble (ai.js:993-998) in its order, then each again on the state that reaches its work: keepShock with
+    // every event of the fight unread (world.shockCursor 0: the recoils, the rage draws, the comrades shaken, the guns' startle),
+    // moveFormations with every formation's review due (closeRanks and the reliefs), keepOrders afresh (world.openingHoldUntil deleted);
+    // keepBraces with no look yet comes last (below).
+    call('keepShock', [N(DT)], () => P.ai.keepShock(world, DT));
+    call('keepBraces', [{ players: [] }], () => P.ai.keepBraces(world, new Set()));
+    call('moveFormations', [N(DT)], () => formation.moveFormations(world, DT, ai.hurtShare));
+    call('moveWings', [N(DT)], () => formation.moveWings(world, DT));
+    call('keepOrders', [N(DT)], () => command.keepOrders(world, DT));
+    call('keepDoctrine', [], () => doctrine.keepDoctrine(world));
+    call('keepShock', [N(DT), { shockCursor: 0 }], () => {
+      world.shockCursor = 0;
+      return P.ai.keepShock(world, DT);
+    });
+    call('moveFormations', [N(DT), { review: 'due' }], () => {
+      for (const one of Object.values(world.formations ?? {})) one.review = 0;
+      return formation.moveFormations(world, DT, ai.hurtShare);
+    });
+    call('keepOrders', [N(DT), { openingHoldUntil: 'none' }], () => {
+      delete world.openingHoldUntil;
+      return command.keepOrders(world, DT);
+    });
+    // C8b6: each chosen man's own writers after his think (ai.js:1375 keepPlace, only for a man in the ranks: a loose man's
+    // keepWithLeader and keepWithHisMen are C8d's), and his feet round a man lying in his way (ai.js:4561 roundFallen); the standard
+    // taken up (ai.js:1343 takeUpStandard: false but for its taker).
+    for (const f of men) {
+      call('takeUpStandard', [F(f)], () => P.ai.takeUpStandard(world, f));
+      call('roundFallen', [F(f)], () => P.ai.roundFallen(world, f));
+      if (f.slot && world.formations?.[f.formation]) call('keepPlace', [F(f)], () => P.ai.keepPlace(world, f));
+    }
+    // C8b6: keepBraces with no look yet (world.braceLooked deleted), each site's last call: where a horse comes on at a pace, its work
+    // asks ai.js:1882 foeOf (C8e's) of each man before it, which the C# reaches through a placeholder until the join, so that row is
+    // Inconclusive in AiThinkGoldenTests (listed there), and the C# world after it is not the JS's: no row comes after it to compare.
+    call('keepBraces', [{ players: [] }, { braceLooked: 'none' }], () => {
+      delete world.braceLooked;
+      return P.ai.keepBraces(world, new Set());
+    });
     return rows;
   }
 
@@ -253,6 +292,18 @@ async function atSite(index) {
       add('successorOf', [f.corner, [N(f.x[0]), N(f.x[2])], { passed: [f.id] }], () => ai.successorOf(world, f.corner, [f.x[0], f.x[2]], new Set([f.id])));
     }
     for (const corner of new Set(world.fighters.map((m) => m.corner))) add('generalOf', [corner], () => ai.generalOf(world, corner));
+    // C8b6: the readers of ai.js 1297-1518, 3511-3717, 3942-3957 and 934-1101 (standingOf outside a think: no headcount, it counts).
+    for (const f of men) {
+      add('guardingAgainst', [F(f)], () => P.ai.guardingAgainst(world, f));
+      add('generalFear', [F(f)], () => ai.generalFear(world, f));
+      add('generalCharging', [F(f)], () => P.ai.generalCharging(world, f));
+      add('keepByGeneral', [F(f)], () => P.ai.keepByGeneral(world, f));
+      add('rageTarget', [F(f)], () => ai.rageTarget(world, f));
+      add('shockFear', [F(f)], () => ai.shockFear(world, f));
+      add('knowsNoFear', [F(f)], () => ai.knowsNoFear(world, f));
+      add('relentless', [F(f)], () => ai.relentless(f));
+      add('standingOf', [f.corner], () => P.ai.standingOf(world, f.corner));
+    }
     // The first man played while his stroke is at nobody: `engaged` holds null (a JS Set takes it).
     if (men.length > 0) add('perceptionOf', [{ perceiver: men[0].id, punch: { target: null } }], () => spread(strokeAtNobody(men[0], () => perceivedAs(men[0].id))));
     return rows;

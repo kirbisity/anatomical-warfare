@@ -382,7 +382,7 @@ namespace Hacs.Sim.Tests
         }
 
         private const int CallsExpected = 1064;
-        private const int ExactExpected = 311;
+        private const int ExactExpected = 343;
 
         /// <summary>
         /// A duel's path (isBattle false): judgeBattle's first lines, then boutWinner. On each duel's frames it reaches none of BattleEnd's own

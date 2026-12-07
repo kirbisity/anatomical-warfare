@@ -13,8 +13,7 @@ namespace Hacs.Sim.Physics
 {
     public static partial class Wounding
     {
-        /// <summary>physics.js:111 BLOCKING: the parts a man blocks with.</summary>
-        private static bool Blocking(string key) => key == "lForearm" || key == "rForearm" || key == "lUpperArm" || key == "rUpperArm";
+        // (physics.js:111 BLOCKING is Arms.Blocking since A8b-2: its copy here is dropped.)
 
         /// <summary>physics.js:3126 BLOCKS: the blocks he holds.</summary>
         private static bool Blocks(string name) => name == "guard" || name == "weaponBlock" || name == "shieldBlock";
@@ -158,11 +157,11 @@ namespace Hacs.Sim.Physics
             ArmourSpot wornSpot = null;
             if (!swungOff)
             {
-                Armour.CoverPiece piece = WoundsPending.ArmourPieceAt(body.Gear, capsule.Key, closest.T);
+                Armour.CoverPiece piece = Arms.ArmourPieceAt(t, body.Gear, capsule.Key, closest.T);
                 wornSpot = ArmourWearFns.ArmourSpotAt(t, defender, capsule.Key, closest.T, normal, piece != null, piece?.Slot, piece?.Material, capsule.Radius);
             }
             ArmourLeft worn = ArmourWearFns.ArmourWornAt(t, defender, wornSpot);
-            WoundGuard covered = swungOff ? GuardOf(hung.Under) : WoundsPending.WornProtection(body.Gear, capsule.Key, WoundsPending.ProtectionAt(body.Gear, capsule.Key, closest.T), worn);
+            WoundGuard covered = swungOff ? GuardOf(hung.Under) : WoundGuard.Of(Arms.WornProtection(t, body.Gear, capsule.Key, Arms.ProtectionAt(t, body.Gear, capsule.Key, closest.T), worn));
             // Into a gap in rigid armour (BLADES.gaps): only where there is one (physics/gaps.js gapZoneAt), then only what is under it.
             bool rigid = Gaps.RigidAt(t, covered, body.Gear) && mix.Cut + mix.Pierce > 0.2;
             string neckGap = capsule.Neck == true && !Contains(Gaps.GapsOf(t, body.Gear).Closed, "neck") ? "neck" : null;
@@ -181,7 +180,7 @@ namespace Hacs.Sim.Physics
             // (A row gaping where its laces are cut, or plates shifted: an opening there, met as often as it gapes.)
             bool intoGape = !intoGap && worn.Gape > 0 && mix.Cut + mix.Pierce > 0.2 && world.Rng.Next() < worn.Gape;
             WoundGuard protection = intoGap ? Undeflecting(Gaps.GapUnder(t, body.Gear, gapZone, covered)) : intoGape ? Undeflecting(Gaps.GapUnder(t, body.Gear, "lacing", covered)) : covered;
-            bool blocked = Blocking(capsule.Key);
+            bool blocked = Arms.Blocking(capsule.Key);
             // A brittle edge (obsidian) cuts only as well as it is still sharp.
             double sharp = weapon.Edge ?? 1;
             // A point on plate bites only if it meets it near square (BLADES.bite); slanting, it skids off. (A beak leads square to the haft.)
@@ -242,7 +241,7 @@ namespace Hacs.Sim.Physics
             // (An edge always glances off plate; a point that bites square does not.)
             bool glanced = skids || (turnsEdge && mix.Cut + mix.Pierce > 0.2 && !(pointLed && mix.Pierce > 0));
             // Glass on steel or hard armour chips.
-            if (Brittle(wspec) && (protection.Cut ?? 0) >= blades.ChipsOn && mix.Cut + mix.Pierce > 0.2) WoundsPending.Chip(world, attacker);
+            if (Brittle(wspec) && (protection.Cut ?? 0) >= blades.ChipsOn && mix.Cut + mix.Pierce > 0.2) Arms.Chip(world, attacker);
             // An edge dulls on what is harder than flesh, and the blade takes the jar of a blow on armour across it (physics/wear.js).
             BrokeWith broke = driven != null && driven.Snapped ? new BrokeWith { Part = driven.Part, Reason = driven.Reason, Driven = true } : null;
             if (!haft)
@@ -426,14 +425,14 @@ namespace Hacs.Sim.Physics
                     }
                 }
             }
-            if (Blocking(capsule.Key))
+            if (Arms.Blocking(capsule.Key))
             {
-                List<Weapon> held = WoundsPending.HeldBlades(defender);
+                List<Weapon> held = Arms.HeldBlades(defender);
                 for (int i = 0; i < held.Count; i++)
-                    if (capsule.Key.StartsWith(held[i].Main, System.StringComparison.Ordinal)) WoundsPending.StrainGrip(world, defender, impulse * blades.ArmHitShare, V3.Scale(normal, -1), held[i]);
+                    if (capsule.Key.StartsWith(held[i].Main, System.StringComparison.Ordinal)) Arms.StrainGrip(world, defender, impulse * blades.ArmHitShare, V3.Scale(normal, -1), held[i], weaponGiven: true);
             }
             // A weapon is jarred by what it hit (least when it cut straight through); one held fast, a couched lance, takes it along its shaft.
-            if (wspec.HeldFast != true && broke == null) WoundsPending.StrainGrip(world, attacker, impulse * (through ? 0.05 : glanced ? 0.3 : 0.15), new double[] { 0, 0, 0 }, weapon);
+            if (wspec.HeldFast != true && broke == null) Arms.StrainGrip(world, attacker, impulse * (through ? 0.05 : glanced ? 0.3 : 0.15), new double[] { 0, 0, 0 }, weapon, weaponGiven: true);
             var recoil = new List<double[]> { new double[] { main, 1 }, Share(t, weapon.Main + "Elbow", 0.7), Share(t, weapon.Main + "Shoulder", 0.35) };
             if (weapon.TwoHanded) recoil.Add(Share(t, weapon.Off + "Hand", 0.8));
             Contacts.PushBack(world, attacker, defender, capsule, closest, contactPoint, normal, blowImpulse, bluntShare, blocked, spec, recoil, time, simEvent, through ? 0.4 : 1);
@@ -448,7 +447,7 @@ namespace Hacs.Sim.Physics
                 new LodgeHit { Left = sectionLeft, Cleaving = cleaving, Pierce = pierce, Distance = distance, Travel = relative, Event = simEvent, Force = executed }))
                 punch.Stopped = true;
             // (Broken on its point, it went where it bowed: breakWeapon's `at` null.)
-            if (broke != null) WoundsPending.BreakWeapon(world, attacker, weapon, broke.Part, broke.Reason, broke.Driven ? null : contactPoint);
+            if (broke != null) Arms.BreakWeapon(world, attacker, weapon, broke.Part, broke.Reason, broke.Driven ? null : contactPoint);
             // Cut through, the blade goes on into him at the speed its energy less the work of the parting and of the armour leaves it;
             // through the trunk or the neck it is out of him on the far side (`clear`), into whatever is next there.
             if (!haft)
@@ -539,7 +538,7 @@ namespace Hacs.Sim.Physics
             string segment = striker.Shin ? "Shank" : BladeMeetsSegment(limbPart);
             string meetsJoint = striker.Shin ? (closest.S > 0.6 ? "ankle" : "knee") : BladeMeetsJoint(limbPart);
             string limbKey = side + segment;
-            double cut = energy * mix.Cut * padded * (1 - (WoundsPending.ProtectionAt(attacker.Body.Gear, limbKey).Cut ?? 0));
+            double cut = energy * mix.Cut * padded * (1 - (Arms.ProtectionAt(t, attacker.Body.Gear, limbKey).Cut ?? 0));
             double[] contactPoint = closest.OnSecond;
             var simEvent = new SimEvent
             {
@@ -563,7 +562,7 @@ namespace Hacs.Sim.Physics
             List<double[]> chain = striker.Shin ? new List<double[]> { Share(t, side + "Foot", 1), Share(t, side + "Knee", 0.7) } : Recoil(t, limbPart, side);
             world.PendingImpulses.Add(new Impulse { Fighter = attacker, Shares = chain, Direction = away, ImpulseValue = impulse });
             world.PendingImpulses.Add(new Impulse { Fighter = defender, Shares = new List<double[]> { Share(t, weapon.Main + "Hand", 1), Share(t, weapon.Main + "Elbow", 0.6) }, Direction = V3.Scale(away, -1), ImpulseValue = impulse });
-            WoundsPending.StrainGrip(world, defender, impulse * 0.3, new double[] { 0, 0, 0 }, weapon, along);
+            Arms.StrainGrip(world, defender, impulse * 0.3, new double[] { 0, 0, 0 }, weapon, along, weaponGiven: true);
             world.Events.Add(simEvent);
             // Heard: the limb driven onto the blade (the blade is what strikes it), and the cut it took.
             if (RootsFeetPlaceholders.Ear(world)) throw new NotPortedException("physics.js:10910 soundHit, soundWound (audio)");
@@ -583,7 +582,7 @@ namespace Hacs.Sim.Physics
             if (punch == null || punch.Landed || (striker.Weapon == null && punch.Spec.Path == "blade") || (!weaponStrike && punch.Spec.Limb != striker.Key)
                 || (weaponStrike ? punch.T > StrikeLiveUntil(punch.Spec) : punch.T > N(punch.Spec.ExtendUntil) + 0.06) || (weaponStrike && punch.T < N(punch.Spec.Windup))) return;
             // Obsidian on a steel shield chips.
-            if (weaponStrike && defender.Shield?.Spec.Look == "steel") WoundsPending.Chip(world, attacker);
+            if (weaponStrike && defender.Shield?.Spec.Look == "steel") Arms.Chip(world, attacker);
             MoveSpec spec = punch.Spec;
             double strikeMass;
             double[] strikeVelocity = StrikerVelocity(t, attacker, striker, hit.Along);
@@ -658,7 +657,7 @@ namespace Hacs.Sim.Physics
                 : Recoil(t, spec.Limb.Substring(1), striker.Side);
             world.PendingImpulses.Add(new Impulse { Fighter = attacker, Shares = recoil, Direction = away, ImpulseValue = impulse * (1 - gives) });
             // (A weapon held fast, a couched lance, takes the jar along its shaft.)
-            if (striker.Weapon != null && striker.Weapon.Spec.HeldFast != true && broke == null) WoundsPending.StrainGrip(world, attacker, impulse * 0.25, new double[] { 0, 0, 0 }, striker.Weapon);
+            if (striker.Weapon != null && striker.Weapon.Spec.HeldFast != true && broke == null) Arms.StrainGrip(world, attacker, impulse * 0.25, new double[] { 0, 0, 0 }, striker.Weapon, weaponGiven: true);
             world.Events.Add(simEvent);
             // (`parts`, `slide`: as the weapons' clash, for the picture: a steel edge on a board throws no sparks.)
             if (striker.Weapon != null)
@@ -667,13 +666,13 @@ namespace Hacs.Sim.Physics
                     Time = world.Time, Kind = "clash", Fighter = defender.Id, Point = hit.Point, Normal = away, Impulse = impulse,
                     Parts = new List<string> { WoundsPending.WeaponPart(striker.Weapon, double.PositiveInfinity), WoundsPending.ShieldCovering(defender.Shield) }, Slide = relative,
                 });
-            if (broke != null) WoundsPending.BreakWeapon(world, attacker, striker.Weapon, broke.Part, broke.Reason, null);
+            if (broke != null) Arms.BreakWeapon(world, attacker, striker.Weapon, broke.Part, broke.Reason, null);
             // Heard: the blow on the shield's face, braced behind it when he meant the block.
             if (RootsFeetPlaceholders.Ear(world)) throw new NotPortedException("physics.js:10997 soundHit (audio)");
             // Hacked apart, the board is gone from his arm.
             if (split)
             {
-                WoundsPending.BreakShield(world, defender);
+                Arms.BreakShield(world, defender);
                 return;
             }
             // Each blow strains the shield's hold on his arm, the more the further from the grip it lands; past it, it is torn off.
@@ -682,7 +681,7 @@ namespace Hacs.Sim.Physics
             double hold = cfg.Shield.Wrench * shield.Spec.Hold * (body.MotorForce[P.LHand] / cfg.Recoil.Reference);
             shield.Strain = (shield.Strain ?? 0) + (impulse * (1 + offCentre)) / hold;
             double armHarm = shield.Spec.ArmHarm;
-            if (shield.Strain >= 1) WoundsPending.DropShield(world, defender, "wrenched", V3.Scale(away, (-impulse * 0.3) / shield.Spec.Mass));
+            if (shield.Strain >= 1) Arms.DropShield(world, defender, "wrenched", V3.Scale(away, (-impulse * 0.3) / shield.Spec.Mass));
             // (The arm behind the board, by the bone rule of any forearm: shieldArmBreaks.)
             Contacts.ShieldArmBreaks(world, defender, impulse, armHarm, striker.Weapon != null ? striker.Weapon.Spec.ContactSeconds ?? cfg.ContactSeconds : cfg.ContactSeconds, simEvent);
         }

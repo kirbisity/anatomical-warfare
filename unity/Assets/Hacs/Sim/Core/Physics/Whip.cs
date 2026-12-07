@@ -116,7 +116,7 @@ namespace Hacs.Sim.Physics
         private static Fighter StrokeMan(World world, Fighter fighter, Rope rope, bool laid = true)
         {
             Punch punch = fighter.Punch;
-            if (punch == null || punch.Spec.Path != "blade" || ShotPending.BladeFor(fighter, punch.Spec) != fighter.Weapon || punch.Target == null) return null;
+            if (punch == null || punch.Spec.Path != "blade" || Arms.BladeFor(fighter, punch.Spec) != fighter.Weapon || punch.Target == null) return null;
             if (!ReferenceEquals(rope.Stroke, punch))
             {
                 rope.Stroke = punch;
@@ -144,7 +144,7 @@ namespace Hacs.Sim.Physics
             double[] from = { prev[at], prev[at + 1], prev[at + 2] };
             double[] root = fighter.Weapon.Tip;
             // Where it is laid: the stroke's own mark on him, as far out as the thong reaches.
-            double[] mark = ShotPending.AimPoint(man, fighter.Punch.Zone);
+            double[] mark = Arms.AimPoint(world.Tables, world.Memo, man, fighter.Punch.Zone);
             double[] @out = V3.Sub(mark, root);
             double most = spec.Length * home.Taut;
             if (V3.Length(@out) > most) mark = V3.Add(root, V3.Scale(V3.Normalize(@out), most));
@@ -174,7 +174,7 @@ namespace Hacs.Sim.Physics
             WeaponRopeHome home = world.Tables.Weapons.Whip.Home;
             WeaponRopeHomeStep step = home.Step;
             // How far he will be by the crack (`ahead` s after the drive), drawing off at the speed he goes from this man.
-            double[] @out = V3.Sub(ShotPending.AimPoint(man, punch.Zone), weapon.Tip);
+            double[] @out = V3.Sub(Arms.AimPoint(world.Tables, world.Memo, man, punch.Zone), weapon.Tip);
             double[] along = { @out[0], @out[2] };
             double flat = Js.Or(JsMath.Hypot(along[0], along[1]), 1);
             double drawing = ((man.RootVelocity[0] - fighter.RootVelocity[0]) * along[0] + (man.RootVelocity[1] - fighter.RootVelocity[1]) * along[1]) / flat;
@@ -258,7 +258,7 @@ namespace Hacs.Sim.Physics
             Tables t = world.Tables;
             WeaponRope spec = t.Weapons.Whip;
             double energy = 0.5 * tipKg * speed * speed;
-            PartGuard protection = ShotPending.ProtectionAt(defender.Body.Gear, key);
+            PartGuard protection = PartGuard.Of(Arms.ProtectionAt(t, defender.Body.Gear, key));
             double through = energy * (1 - (protection.Cut ?? 0)) * (1 - 0.5 * (protection.Blunt ?? 0));
             var @event = new SimEvent
             {
@@ -276,7 +276,7 @@ namespace Hacs.Sim.Physics
             CapsuleCacheList capsule = null;
             List<CapsuleCacheList> parts = Capsules.Of(world.Tables, defender);
             for (int c = 0; c < parts.Count; c += 1) if (parts[c].Key == key) { capsule = parts[c]; break; }
-            double poise = Contacts.PoiseOf(world.Tables.Config, defender);
+            double poise = Contacts.PoiseOf(world.Tables, defender);
             @event.Transferred = tipKg * speed * spec.Impact;
             if (capsule != null)
                 world.PendingImpulses.Add(new Impulse

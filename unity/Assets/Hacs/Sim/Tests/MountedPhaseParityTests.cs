@@ -22,14 +22,14 @@ namespace Hacs.Sim.Tests
         private static string ProbeDir => Path.Combine(SimFiles.Root, "Tests", "Probes~", "c7-5b");
 
         /// <summary>
-        /// The placeholder each blocked pair reaches first (fight/step/phase): a horse going asks fieldworks.js whether it founders (horseFounders,
-        /// C7.5d; then pose.js twoBoneIK, C6b.3, poses it); a man with a stroke going looks at his held blades (heldBlades, C7.1). A pair not
-        /// listed runs whole.
+        /// The placeholder each blocked pair reaches first (fight/step/phase); none since A8b-2 (a horse going asked fieldworks.js whether it
+        /// founders, horseFounders, C7.5d, then pose.js twoBoneIK, C6b.3, posed it; a man with a stroke going looked at his held blades, heldBlades,
+        /// C7.1). A pair not listed runs whole.
         /// </summary>
         private static readonly string[] Blocked =
         {
-            // (riders/206/horseContacts ran to crowdNear until A8a swapped it for CrowdGridFns.CrowdNear.)
-            "riderfoot/227/horseContacts", "physics.js:444 heldBlades (C7.1)",
+            // (riders/206/horseContacts ran to crowdNear until A8a swapped it for CrowdGridFns.CrowdNear; riderfoot/227/horseContacts ran to
+            // heldBlades until A8b-2 swapped it for Arms.HeldBlades.)
         };
 
         private static string BlockerOf(string pair)

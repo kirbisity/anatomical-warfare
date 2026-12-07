@@ -37,10 +37,18 @@ namespace Hacs.Sim.Tests
             Assert.That(world, Does.Contain("standards"), "World no longer binds world.standards: point this test at the type that does");
             Assert.That(world, Does.Not.Contain("battleMode"), "world.battleMode is now World's: read it in AiFns.BattleModeOf (battlegeneral.js, ai.js:1247) and drop this key here");
             Assert.That(world, Does.Not.Contain("commanders"), "world.commanders is now World's: read it in AiFns.CommanderOf, write it in BattleGeneralFns.Demote and port keepCommanders' Battle Mode branch");
+            Assert.That(world, Does.Not.Contain("commands"), "world.commands is now World's: read it in CommandFns.CommandsOf (command.js:963 commandOf, keepOrders, ai.js:1468 generalCharging)");
+            Assert.That(world, Does.Not.Contain("groupCommands"), "world.groupCommands is now World's: read it in CommandFns.GroupCommandsOf (command.js:963, keepOrders; formation.js:604 moveWings)");
             HashSet<string> fighters = KeysOf(typeof(Fighter));
             Assert.That(fighters, Does.Contain("corner"), "Fighter no longer binds world.fighters[].corner: point this test at the type that does");
             Assert.That(fighters, Does.Not.Contain("inputs"), "world.fighters[].inputs is now Fighter's: read it in DoctrineFns.FighterInputsOf (doctrine.js:158)");
-            Assert.That(fighters, Does.Not.Contain("guardOf"), "world.fighters[].guardOf is now Fighter's: port keepGenerals' Battle Mode retinue (ai.js:1291) and keepCommanders'");
+            Assert.That(fighters, Does.Not.Contain("guardOf"), "world.fighters[].guardOf is now Fighter's: port keepGenerals' Battle Mode retinue (ai.js:1291) and keepCommanders', and read it in AiFns.GuardOfOf (ai.js:1420 keepByGeneral)");
+            Assert.That(fighters, Does.Not.Contain("guardWay"), "world.fighters[].guardWay is now Fighter's: read and write it in AiFns.KeepByGeneral (ai.js:1415), dropping AiFns.GuardWayOf");
+            Assert.That(KeysOf(typeof(Wing)), Does.Contain("held"), "Wing no longer binds world.fighters[].wing.held: point this test at the type that does");
+            Assert.That(KeysOf(typeof(Wing)), Does.Not.Contain("byOrder"), "world.fighters[].wing.byOrder is now Wing's: read it in FormationFns.WingByOrderOf (formation.js:604 moveWings)");
+            Assert.That(KeysOf(typeof(Drill)), Does.Contain("advance"), "Drill no longer binds world.formations[].drill.advance: point this test at the type that does");
+            Assert.That(KeysOf(typeof(Drill)), Does.Not.Contain("sidearm"), "world.formations[].drill.sidearm is now Drill's: read it in AiFns.DrillSidearmOf (ai.js:1502 drawAfterVolley) and port its rest");
+            Assert.That(KeysOf(typeof(Headcount)), Is.Empty, "engine.ai.headcount has fields now: keep ThinkEachMan's AiHeadcount in world.Engine.Ai.Headcount and drop StandingOf's argument (ai.js:932)");
             HashSet<string> standards = KeysOf(typeof(Standard));
             Assert.That(standards, Does.Contain("leader"), "Standard no longer binds world.standards[].leader: point this test at the type that does");
             Assert.That(standards, Does.Not.Contain("lostAt"), "world.standards[].lostAt is now Standard's: read it in AiFns.StandardLostAtOf and write it in AiFns.KeepLeaders (ai.js:1174, :1189)");
@@ -48,6 +56,7 @@ namespace Hacs.Sim.Tests
             Assert.That(inputs, Does.Contain("rankUnit"), "BodyInputs no longer binds inputs.rankUnit: point this test at the type that does");
             Assert.That(inputs, Does.Not.Contain("doctrine"), "inputs.doctrine is now BodyInputs': read it in DoctrineFns.InputsDoctrineOf (doctrine.js:145)");
             Assert.That(inputs, Does.Not.Contain("pod"), "inputs.pod is now BodyInputs': read it in DoctrineFns.InputsPodOf (doctrine.js:145)");
+            Assert.That(inputs, Does.Not.Contain("relentless"), "inputs.relentless is now BodyInputs' (A6b): read it in AiFns.InputsRelentlessOf (ai.js:3942 relentless)");
         }
 
         /// <summary>Out of Battle Mode (battleMode absent): every man may lead his side, and keepCommanders does nothing.</summary>

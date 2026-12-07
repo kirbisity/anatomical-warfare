@@ -8,9 +8,9 @@ using Hacs.Sim.Engine;
 namespace Hacs.Sim.Physics
 {
     /// <summary>
-    /// physics.js:969 protectionAt's result (C7.1): the kit's guard over a part (outfits.js's `{ blunt, cut, pierce, deflects, worn, bites }`)
-    /// with what it is made of there (`stuff`). A stand-in with every field the wounds read; C7.1 settles the type (C7.4a's PartProtection
-    /// is its blunt, cut and deflects: Part() gives it that).
+    /// The guard a blow meets, as the wounds read it: protectionAt's (physics.js:969, C7.1's Arms.ProtectionAt, a GuardOver: <see cref="Of"/>),
+    /// an outfit's figures (hungOff's `under`) or gapUnder's `{ blunt, cut, pierce }` (gaps.js:139), with what it is made of there (`stuff`).
+    /// Every field the wounds and gaps.js read (C7.4a's PartProtection is its blunt, cut and deflects: Part() gives it that).
     /// </summary>
     public sealed class WoundGuard : ICutProtection
     {
@@ -25,6 +25,10 @@ namespace Hacs.Sim.Physics
         double? ICutProtection.Cut => Cut;
 
         public PartProtection Part() => new PartProtection { Blunt = Blunt, Cut = Cut, Deflects = Deflects };
+
+        /// <summary>The fields the wounds read of protectionAt's guard (each null where the guard holds none or undefined).</summary>
+        public static WoundGuard Of(GuardOver guard) =>
+            new WoundGuard { Blunt = guard.Blunt, Cut = guard.Cut, Pierce = guard.Pierce, Deflects = guard.Deflects, Worn = guard.Worn, Bites = guard.Bites, Stuff = guard.Stuff };
     }
 
     internal static class WoundsPending
@@ -52,41 +56,12 @@ namespace Hacs.Sim.Physics
         // (blunt.js:110 bluntReference, buildBody of C6b.3, is Blunt.BluntReference since I1a round 2.)
 
         // ---- (1) C7.1: fighters, their arms ----
-
-        internal static Debris DropWeapon(World world, Fighter fighter, string reason) => No<Debris>("physics.js:519 dropWeapon (C7.1)");
-
-        internal static Debris DropOffWeapon(World world, Fighter fighter, string reason) => No<Debris>("physics.js:544 dropOffWeapon (C7.1)");
-
-        internal static void DropShield(World world, Fighter fighter, string reason) => No("physics.js:760 dropShield (C7.1)");
-
-        /// <summary>physics.js:760 dropShield(world, fighter, reason, push): the shield torn off with a push (registerShieldImpact's `wrenched`).</summary>
-        internal static void DropShield(World world, Fighter fighter, string reason, double[] push) => No("physics.js:760 dropShield (C7.1)");
-
-        internal static void ShakenLoose(World world, Fighter fighter) => No("physics.js:728 shakenLoose (C7.1)");
+        // (dropWeapon, dropOffWeapon, dropShield, shakenLoose, protectionAt, armourPieceAt, wornProtection, chip, breakWeapon, breakShield,
+        // heldBlades and strainGrip are Arms' since A8b-2, called where they are: breakWeapon with its `at` (every caller passes one, null where
+        // it bowed), strainGrip with its weapon given.)
 
         /// <summary>maiming.js:117 openArtery(fighter, joint, random): the vessel opened at a cut; returns its `clamped` (C7.1's maiming seam).</summary>
         internal static bool OpenArtery(World world, Fighter fighter, string joint) => No<bool>("maiming.js:117 openArtery (C7.1 seam)");
-
-        /// <summary>physics.js:969 protectionAt(gear, capsuleKey, along = null): the kit's guard over a part (WoundGuard stands in for its type).</summary>
-        internal static WoundGuard ProtectionAt(GearTraits gear, string capsuleKey, double? along = null) => No<WoundGuard>("physics.js:969 protectionAt (C7.1)");
-
-        /// <summary>physics.js:1016 armourPieceAt(gear, capsuleKey, along): the armour piece drawn outermost there (coverage.js), or null.</summary>
-        internal static Armour.CoverPiece ArmourPieceAt(GearTraits gear, string capsuleKey, double? along) => No<Armour.CoverPiece>("physics.js:1016 armourPieceAt (C7.1)");
-
-        /// <summary>physics.js:1086 wornProtection(gear, capsuleKey, protection, worn): the guard as the blows taken there left it.</summary>
-        internal static WoundGuard WornProtection(GearTraits gear, string capsuleKey, WoundGuard protection, ArmourLeft worn) => No<WoundGuard>("physics.js:1086 wornProtection (C7.1)");
-
-        internal static void Chip(World world, Fighter fighter) => No("physics.js:1134 chip (C7.1)");
-
-        /// <summary>physics.js:1150 breakWeapon(world, fighter, weapon, part, reason, at = weapon.tip): every caller here passes `at` (null: where it bowed).</summary>
-        internal static void BreakWeapon(World world, Fighter fighter, Weapon weapon, string part, string reason, double[] at) => No("physics.js:1150 breakWeapon (C7.1)");
-
-        internal static void BreakShield(World world, Fighter fighter) => No("physics.js:1176 breakShield (C7.1)");
-
-        internal static System.Collections.Generic.List<Weapon> HeldBlades(Fighter fighter) => No<System.Collections.Generic.List<Weapon>>("physics.js:444 heldBlades (C7.1)");
-
-        /// <summary>physics.js:1213 strainGrip(world, fighter, impulse, push, weapon, along): `along` undefined where the caller gives none (null).</summary>
-        internal static void StrainGrip(World world, Fighter fighter, double impulse, double[] push, Weapon weapon, double? along = null) => No("physics.js:1213 strainGrip (C7.1)");
 
         /// <summary>outfits.js:4543 glovedFists(body.inputs): C6b.2's Outfits.GlovedFists over BodyInputs as IOutfitInputs (C6b.3's seam, since A8a).</summary>
         internal static bool GlovedFists(World world, BodyModel body) => Outfits.GlovedFists(world.Tables, world.Memo, body.Inputs);

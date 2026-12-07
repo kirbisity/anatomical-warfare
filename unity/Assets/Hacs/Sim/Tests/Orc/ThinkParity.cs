@@ -150,10 +150,20 @@ namespace Hacs.Sim.Tests.Orc
             foreach (var pair in byFight) md.Append("| ").Append(pair.Key).Append(" | ").Append(pair.Value.Count).Append(": ").Append(string.Join(",", pair.Value)).Append(" |\n");   // js-for-of
             md.Append("\n## Where the C# think stops or differs\n\n| Outcome | Reason | Core site | Steps | Which |\n|---|---|---|---:|---|\n");
             var places = new OrderedMap<string, List<string>>();
+            var thinkers = new StringBuilder();
             for (int i = 0; i < results.Count; i++)
             {
                 ThinkResult r = results[i];
-                string key = r.Outcome.ToString().ToLowerInvariant() + " | " + Cell(r.Reason ?? (r.Differences.Count > 0 ? r.Differences[0].Path : "")) + " | " + Cell(r.Site ?? "");
+                // (A stop in a man's think names him: grouped by the place, the man in the table below.)
+                string reason = r.Reason;
+                int man = reason == null ? -1 : reason.IndexOf(ThinkerMark, StringComparison.Ordinal);
+                if (man >= 0)
+                {
+                    thinkers.Append("| ").Append(r.Fight).Append(" | ").Append(r.Step.ToString(CultureInfo.InvariantCulture)).Append(" | ")
+                        .Append(Cell(reason.Substring(man + ThinkerMark.Length))).Append(" |\n");
+                    reason = reason.Substring(0, man);
+                }
+                string key = r.Outcome.ToString().ToLowerInvariant() + " | " + Cell(reason ?? (r.Differences.Count > 0 ? r.Differences[0].Path : "")) + " | " + Cell(r.Site ?? "");
                 if (!places.TryGetValue(key, out List<string> which)) places[key] = which = new List<string>();
                 which.Add(r.Fight + "@" + r.Step.ToString(CultureInfo.InvariantCulture));
             }
@@ -162,8 +172,14 @@ namespace Hacs.Sim.Tests.Orc
                 string shown = place.Value.Count <= 8 ? string.Join(" ", place.Value) : string.Join(" ", place.Value.GetRange(0, 8)) + " ...";
                 md.Append("| ").Append(place.Key).Append(" | ").Append(place.Value.Count).Append(" | ").Append(shown).Append(" |\n");
             }
+            if (thinkers.Length > 0)
+                md.Append("\n## The first man whose think stopped, step by step (the join's starting table)\n\n| Fight | Step | The man, the world's step, his dt |\n|---|---:|---|\n")
+                    .Append(thinkers);
             return md.ToString();
         }
+
+        /// <summary>Where a stop's message names the man thinking (AiFns.PreamblePending.cs Decide: ": fighter &lt;id&gt; at world.steps ...").</summary>
+        private const string ThinkerMark = ": fighter ";
 
         private static string Cell(string text)
         {

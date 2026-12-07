@@ -69,7 +69,7 @@ namespace Hacs.Sim.Physics
         public static double[] ThrowMark(World world, Fighter fighter)
         {
             ThrowTable spec = world.Tables.Weapons.Throw;
-            Fighter man = ShotPending.OpponentFor(world, fighter);
+            Fighter man = Arms.OpponentFor(world, fighter);
             double[] hips = ShotPending.Point(fighter.X, P.Pelvis);
             if (man != null && ShotPending.InFight(man) && JsMath.Hypot(man.X[P.Pelvis * 3] - hips[0], man.X[P.Pelvis * 3 + 2] - hips[2]) <= spec.Reach) return FeetOf(world, man);
             double x = hips[0] + JsMath.Cos(fighter.Yaw) * spec.Ahead;
