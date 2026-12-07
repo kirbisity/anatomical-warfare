@@ -103,7 +103,7 @@ namespace Hacs.Sim.AI
         public static void KeepPlace(AiData d, World world, Fighter fighter)
         {
             if (KeepByGeneral(d, world, fighter)) return;
-            if (CommandFns.OrderKeepsPlace(world, fighter)) return;
+            if (CommandFns.OrderKeepsPlace(d, world, fighter)) return;
             if (DoctrineFns.DoctrineKeepsPlace(d, world, fighter)) return;
             if (fighter.GunCrew != null && fighter.Panicked != true && Artillery.AtGun(world, fighter)) return;
             Formation formation = fighter.Slot != null && world.Formations != null && fighter.Formation != null && world.Formations.TryGetValue(fighter.Formation, out Formation found) ? found : null;

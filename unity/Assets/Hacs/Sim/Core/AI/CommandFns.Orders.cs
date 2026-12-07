@@ -1,26 +1,153 @@
-// src/command.js's part of `decide` (slice C8k, B5's that a foot fight reaches): orderedFocus (command.js:1034), obeyOrder (:1076) and
-// shootFromPlace (:1160), line for line in the source's order. orderKeepsPlace (:1108) is C8b6's (CommandFns.Keep.cs), withinReach (:1014)
-// and goToPlace (:1130) C8b part 1's (CommandFns.World.cs).
-// The order itself lives in keys the census never saw: world.commands' and world.groupCommands' entries (kind, by, at, dir, serial, final,
-// places, offset, engage, leash, shootWithin) and his record of it, fighter.order (serial, spot, ranks, target, retargetAt, halted, joined).
-// orderFor (C8b6) reads both maps as absent (D19) and finds no order; so each function here returns on its first line, as the source does
-// with no order, and past it throws NotPorted naming the gap (needs/c8k.md). placeFor (:1114) takes the order as its argument: no type holds
-// it, so it is not written (c8k LIST.md). shootFromPlace takes no order and is written whole; only obeyOrder past an order calls it.
+// src/command.js's part of `decide` (slice C8k, B5's that a foot fight reaches; past orderFor B5's since F5's census, fd0087d3): orderFor
+// (command.js:941) with commandOf (:964), hearsOrders (:274) and groupOf (:208); inTheWay (:1019), orderedFocus (:1034), obeyOrder (:1076),
+// orderKeepsPlace (:1108), placeFor (:1114) and shootFromPlace (:1160), line for line in the source's order. withinReach (:1014) and goToPlace
+// (:1130) are C8b part 1's (CommandFns.World.cs).
+// The order is a side's (world.commands, Command) or an arm's (world.groupCommands, GroupCommandFoot): the census holds each with the same
+// seven keys (kind, by, at, dir, since, serial, group), read alike through OrderGiven; his record of it is fighter.order (Order). The keys an
+// order holds that the census never saw are read as absent through named stand-ins (D19; needs/b5.md; tripwires
+// AiOrdersGoldenTests.TheOrderKeysTheCensusNeverSawAreStillOff): `final` (the last charge), `offset` (a march: so marchPlace, :815, is
+// never reached), `engage`, `leash`, `shootWithin` (standingHold's), and an arm's order over the shot or the horse. `places` (Formation, the
+// shapes, To me) is read by placeFor only, which throws NotPorted there: the source would read it, and no census type holds it.
+using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 using Hacs.Sim.Physics;
 
 namespace Hacs.Sim.AI
 {
+    /// <summary>
+    /// An order standing (command.js giveOrder's entry): a side's (world.commands, <see cref="Command"/>) or an arm's (world.groupCommands,
+    /// <see cref="GroupCommandFoot"/>), the census's seven keys read alike. A view: nothing that reads an order here writes it.
+    /// </summary>
+    public sealed class OrderGiven
+    {
+        public string Kind;
+        public double By;
+        public double[] At;
+        public double[] Dir;
+        public double Since;
+        public double Serial;
+        public string Group;
+
+        public static OrderGiven Of(Command c) =>
+            c == null ? null : new OrderGiven { Kind = c.Kind, By = c.By, At = c.At, Dir = c.Dir, Since = c.Since, Serial = c.Serial, Group = c.Group };
+
+        public static OrderGiven Of(GroupCommandFoot c) =>
+            c == null ? null : new OrderGiven { Kind = c.Kind, By = c.By, At = c.At, Dir = c.Dir, Since = c.Since, Serial = c.Serial, Group = c.Group };
+    }
+
     public static partial class CommandFns
     {
         private static double N(double? x) => x ?? double.NaN;
 
-        /// <summary>The order past orderFor: the keys the census never saw (D19).</summary>
-        private static NotPortedException NoOrder(string site) =>
-            new NotPortedException(site + ": the order (world.commands' or world.groupCommands' entry) and his record of it (fighter.order), keys the census never saw (needs/c8k.md)");
+        // ---- the order's keys the census never saw (D19): read as absent ------------------------------------------------------------------
 
-        // ---- command.js:1034 orderedFocus ------------------------------------------------------------------------------------------------
+        /// <summary>command.final (giveFinalCharge: the last charge): a key the census never saw, read as absent (falsy).</summary>
+        private static bool FinalOf(OrderGiven command) => false;
+
+        /// <summary>command.offset (startMarch: Advance, Fall back): a key the census never saw, read as absent (no march).</summary>
+        private static double[] OffsetOf(OrderGiven command) => null;
+
+        /// <summary>command.engage (standingHold): a key the census never saw, read as absent.</summary>
+        private static double? EngageOf(OrderGiven command) => null;
+
+        /// <summary>command.leash (standingHold): a key the census never saw, read as absent.</summary>
+        private static double? LeashOf(OrderGiven command) => null;
+
+        /// <summary>command.shootWithin (standingHold): a key the census never saw, read as absent.</summary>
+        private static double? ShootWithinOf(OrderGiven command) => null;
+
+        // ---- command.js:208 groupOf, :274 hearsOrders, :964 commandOf -----------------------------------------------------------------
+
+        /// <summary>
+        /// command.js:208 groupOf: the arm a man fights in: 'horse' while mounted, else his commandArm, set once (`??=`): 'shot' if he holds a
+        /// bow or gun, else 'foot'.
+        /// </summary>
+        public static string GroupOf(Fighter fighter)
+        {
+            if (fighter.Mount != null) return "horse";
+            if (fighter.CommandArm == null)
+            {
+                Weapon weapon = fighter.Weapon;
+                fighter.CommandArm = weapon != null && weapon.Held && (weapon.Spec.Shot != null || weapon.Spec.Ranged == true) ? "shot" : "foot";
+                fighter.JsSet("commandArm");
+            }
+            return fighter.CommandArm;
+        }
+
+        /// <summary>command.js:274 hearsOrders: everyone, unless his side's orders reach only some (world.commandMen).</summary>
+        private static bool HearsOrders(World world, Fighter fighter)
+        {
+            if (world.CommandMen == null || fighter.Corner == null || !world.CommandMen.TryGetValue(fighter.Corner, out List<JsValue> men) || men == null) return true;
+            for (int i = 0; i < men.Count; i++) if (men[i].Kind == JsKind.Number && men[i].Number == fighter.Id) return true; // js-includes
+            return false;
+        }
+
+        /// <summary>
+        /// command.js:964 commandOf: the order over his arm (its own, else his side's), whether or not he hears it. groupOf is asked (and his
+        /// commandArm set) only where world.groupCommands holds his side (the source's `?.` chain). The census's arms hold the foot only: an arm's
+        /// order over the shot or the horse is read as absent (D19).
+        /// </summary>
+        private static OrderGiven CommandOf(World world, Fighter fighter)
+        {
+            OrderGiven own = null;
+            if (world.GroupCommands != null && fighter.Corner != null && world.GroupCommands.TryGetValue(fighter.Corner, out GroupCommand arms) && arms != null)
+            {
+                string group = GroupOf(fighter);
+                own = group == "foot" ? OrderGiven.Of(arms.Foot) : null;
+            }
+            if (own != null) return own;
+            return world.Commands != null && fighter.Corner != null && world.Commands.TryGetValue(fighter.Corner, out Command side) ? OrderGiven.Of(side) : null;
+        }
+
+        private static Formation FormationNamed(World world, string key) =>
+            world.Formations != null && key != null && world.Formations.TryGetValue(key, out Formation formation) ? formation : null;
+
+        // ---- command.js:941 orderFor ------------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// command.js:941 orderFor: the order this man is to obey now, or null (none, given by him, one he does not hear, or he is in no state
+        /// to hear it). His own record of it (fighter.order) is made fresh for a new order: where it found him, whether he holds in the ranks.
+        /// </summary>
+        internal static OrderGiven OrderFor(AiData d, World world, Fighter fighter)
+        {
+            OrderGiven command = CommandOf(world, fighter);
+            if (command == null || command.By == fighter.Id || (!FinalOf(command) && !HearsOrders(world, fighter))) return null;
+            if (!InStateToHear(fighter)) return null;
+            if (fighter.Order == null || fighter.Order.Serial != command.Serial)
+            {
+                Formation formation = fighter.Slot != null ? FormationNamed(world, fighter.Formation) : null;
+                double[] slot = formation != null ? FormationFns.SlotAt(formation, fighter.Slot) : null;
+                fighter.Order = new Order
+                {
+                    Serial = command.Serial,
+                    // Where the order found him: his ground for a Hold.
+                    Spot = CommandAt(fighter),
+                    Ranks = command.Kind == "hold" && slot != null && CommandApart(slot, CommandAt(fighter)) < d.Command.Command.RanksWithin,
+                    Target = null,
+                    RetargetAt = double.NegativeInfinity,
+                    Halted = false,
+                    // (On the march, a man who was in no state to hear when it was given: his place less the march so far. `command.offset`
+                    // reads absent (OffsetOf), so `offset && ...` is falsy: null.)
+                    Joined = JsValue.Null,
+                };
+                fighter.JsSet("order");
+            }
+            return command;
+        }
+
+        // ---- command.js:1019 inTheWay, :1034 orderedFocus --------------------------------------------------------------------------------
+
+        /// <summary>command.js:1019 inTheWay: whether an enemy stands in the way a charge was given (the last charge: every way).</summary>
+        private static bool InTheWay(AiData d, OrderGiven command, Fighter other)
+        {
+            if (FinalOf(command)) return true;
+            var spec = d.Command.Command.Charge;
+            double[] offset = { other.X[P.Pelvis * 3] - command.At[0], other.X[P.Pelvis * 3 + 2] - command.At[1] };
+            double along = offset[0] * command.Dir[0] + offset[1] * command.Dir[1];
+            double across = System.Math.Abs(offset[0] * -command.Dir[1] + offset[1] * command.Dir[0]);
+            return along > -spec.Behind && across < spec.Width + Js.Max(0, along) * spec.Spread;
+        }
 
         /// <summary>
         /// command.js:1034 orderedFocus(world, fighter, chosen): the man to fight under the order, after his own choice `chosen`: on a charge,
@@ -28,10 +155,50 @@ namespace Hacs.Sim.AI
         /// </summary>
         public static Fighter OrderedFocus(AiData d, World world, Fighter fighter, Fighter chosen)
         {
-            bool command = OrderFor(world, fighter);
-            // (`!command || command.kind !== 'charge' || !chosen`: with no order, his own choice.)
-            if (!command) return chosen;
-            throw NoOrder("command.js:1035 orderedFocus");
+            OrderGiven command = OrderFor(d, world, fighter);
+            if (command == null || command.Kind != "charge" || chosen == null) return chosen;
+            Order record = fighter.Order;
+            if (WithinReach(d, fighter, chosen)) return chosen;
+            Fighter kept = record.Target == null ? null : world.Fighters[(int)record.Target.Value];
+            bool fresh = kept != null && kept.State == "up" && kept.Crawling != true;
+            if (!fresh || world.Time >= record.RetargetAt)
+            {
+                record.RetargetAt = world.Time + d.Command.Command.Charge.RetargetEvery;
+                var crowds = new OrderedMap<double, double>();
+                for (int i = 0; i < world.Fighters.Count; i++)
+                {
+                    Fighter mate = world.Fighters[i];
+                    if (mate != fighter && mate.Corner == fighter.Corner && mate.Order != null && mate.Order.Serial == record.Serial && mate.Order.Target != null)
+                        crowds[mate.Order.Target.Value] = (crowds.TryGetValue(mate.Order.Target.Value, out double count) ? count : 0) + 1;
+                }
+                double[] me = CommandAt(fighter);
+                Fighter best = null;
+                double bestScore = double.PositiveInfinity;
+                for (int i = 0; i < world.Fighters.Count; i++)
+                {
+                    Fighter other = world.Fighters[i];
+                    if (other.Corner == fighter.Corner || other.State != "up" || other.Crawling == true || !InTheWay(d, command, other)) continue;
+                    double score = CommandApart(me, CommandAt(other)) + 0.7 * (crowds.TryGetValue(other.Id, out double crowd) ? crowd : 0);
+                    if (score < bestScore)
+                    {
+                        best = other;
+                        bestScore = score;
+                    }
+                }
+                record.Target = best != null ? best.Id : (double?)null;
+            }
+            Fighter target = record.Target == null ? null : world.Fighters[(int)record.Target.Value];
+            // Nobody left in the way: he halts where he got to and holds there.
+            if (target == null)
+            {
+                if (!record.Halted) record.Spot = CommandAt(fighter);
+                record.Halted = true;
+                return chosen;
+            }
+            record.Halted = false;
+            fighter.Focus = target.Id;
+            fighter.JsSet("focus");
+            return target;
         }
 
         // ---- command.js:1076 obeyOrder ---------------------------------------------------------------------------------------------------
@@ -42,9 +209,63 @@ namespace Hacs.Sim.AI
         /// </summary>
         public static string ObeyOrder(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt)
         {
-            bool command = OrderFor(world, fighter);
-            if (!command || opponent == null) return null;
-            throw NoOrder("command.js:1078 obeyOrder");
+            OrderGiven command = OrderFor(d, world, fighter);
+            if (command == null || opponent == null) return null;
+            Order record = fighter.Order;
+            if (fighter.Clinch != null || fighter.Pin != null || fighter.Pickup != null) return "fight";
+            if (command.Kind == "hold" && record.Ranks) return null;
+            var spec = d.Command.Command;
+            if (command.Kind == "charge" && !record.Halted)
+            {
+                // A loaded shooter shoots his way in (the ordinary gunfight); anyone else runs at his man, then fights him.
+                Weapon weapon = fighter.Weapon;
+                // The last charge: the bow or the gun is done with (spent), and he runs in with the rest; a mounted man's piece stays his.
+                if (FinalOf(command) && style.Ranged != null && weapon != null && weapon.Held && weapon.Spec.Ranged == true && weapon.Spec.Mounted != true)
+                {
+                    weapon.Spent = true;
+                    weapon.JsSet("spent");
+                }
+                if (style.Ranged != null && weapon != null && weapon.Held && weapon.Spec.Ranged == true && weapon.Spent != true) return "fight";
+                double apart = CommandApart(CommandAt(fighter), CommandAt(opponent));
+                if (opponent.State != "up" || apart < Wounding.ReachOf(fighter) + Wounding.ReachOf(opponent) + spec.Charge.RunFrom) return "fight";
+                fighter.GoTo = null;
+                fighter.Move = 1;
+                fighter.Running = true;
+                fighter.JsSet("running");
+                fighter.Strafe = 0;
+                fighter.JsSet("strafe");
+                return "obeyed";
+            }
+            // A place to keep: round him (To me), or his own ground (Hold, or a charge run out of men).
+            double[] place = PlaceFor(d, world, command, fighter);
+            if (place == null) return null;
+            double away = CommandApart(place, CommandAt(fighter));
+            if (WithinReach(d, fighter, opponent, EngageOf(command) ?? spec.Engage) && away < (LeashOf(command) ?? spec.Leash)) return "fight";
+            GoToPlace(d, fighter, place, opponent);
+            if (away < spec.TurnFrom) ShootFromPlace(d, world, fighter, opponent, style, ShootWithinOf(command) ?? double.PositiveInfinity);
+            return "obeyed";
+        }
+
+        // ---- command.js:1108 orderKeepsPlace, :1114 placeFor -------------------------------------------------------------------------
+
+        /// <summary>command.js:1108 orderKeepsPlace: whether the order, not his place in the ranks or his standard, decides where he stands.</summary>
+        public static bool OrderKeepsPlace(AiData d, World world, Fighter fighter)
+        {
+            OrderGiven command = OrderFor(d, world, fighter);
+            return command != null && !(command.Kind == "hold" && fighter.Order.Ranks);
+        }
+
+        /// <summary>
+        /// command.js:1114 placeFor(world, command, fighter): his place under the order (x, z): on the march his place in its shape moved on
+        /// (no march is read: `offset` is absent); his place in the formation or a shape, or his ring's place round the giver (To me): the
+        /// order's `places`, which no census type holds (NotPorted); else his own ground, where the order found him.
+        /// </summary>
+        public static double[] PlaceFor(AiData d, World world, OrderGiven command, Fighter fighter)
+        {
+            if (OffsetOf(command) != null) throw new NotPortedException("command.js:1115 placeFor: marchPlace (:815), command.offset and command.base, keys the census never saw");
+            if (command.Kind == "form" || System.Array.IndexOf(d.Command.OrderShapes, command.Kind) >= 0 || command.Kind == "rally")
+                throw new NotPortedException("command.js:1116 placeFor: command.places (" + command.Kind + "), a key the census never saw (needs/b5.md)");
+            return fighter.Order.Spot;
         }
 
         // ---- command.js:1160 shootFromPlace ----------------------------------------------------------------------------------------------

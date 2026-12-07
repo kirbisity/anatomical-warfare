@@ -208,15 +208,15 @@ namespace Hacs.Sim.AI
                     return;
                 }
                 // His pod's doctrine (doctrine.js: the alpha's reserve and cycle charge, the gamma's ride round the flank).
-                if (DecidePending.DoctrineRide(d, world, fighter, opponent, StyleOrMix(t, fighter.Style), dt, new DoctrineRideOptions
+                if (DoctrineFns.DoctrineRide(d, world, fighter, opponent, StyleOrMix(t, fighter.Style), dt, new DoctrineRideOptions
                     {
-                        Ride = (inWorld, rider, foe, ridden, step, with) => DecidePending.Ride(d, inWorld, rider, foe, ridden, step, with),
+                        Ride = (inWorld, rider, foe, ridden, step, with) => RidingFns.Ride(d, inWorld, rider, foe, ridden, step, with),
                         Gunfight = (inWorld, shooter, foe, apartBy, piece, step) => Gunfight(d, inWorld, shooter, foe, apartBy, piece, step),
                     })) return;
                 // A wing of horse stands on the flank until it is released (formation.js moveWings).
                 if (fighter.Wing?.Held == true) RidingFns.HoldWing(fighter, world.Time);
                 else
-                    DecidePending.Ride(d, world, fighter, opponent, StyleOrMix(t, fighter.Style), dt, new RideOptions
+                    RidingFns.Ride(d, world, fighter, opponent, StyleOrMix(t, fighter.Style), dt, new RideOptions
                     {
                         Gunfight = (inWorld, shooter, foe, apartBy, piece, step) => Gunfight(d, inWorld, shooter, foe, apartBy, piece, step),
                     });
@@ -418,7 +418,7 @@ namespace Hacs.Sim.AI
             // :4878 A man on a horse coming at him: braced with a long weapon, or out of its way (riding.js).
             if (opponent.Mount?.State == "up" && fighter.Slot == null)
             {
-                DecidePending.StandToRider(d, world, fighter, opponent, style, dt);
+                RidingFns.StandToRider(d, world, fighter, opponent, style, dt);
                 return;
             }
             // :4883 Grabbed by the neck, a brawler grabs back: the mutual tie, trading.
