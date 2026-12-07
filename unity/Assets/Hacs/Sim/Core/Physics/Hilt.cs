@@ -51,10 +51,9 @@ namespace Hacs.Sim.Physics
         }
     }
 
-    public static class Hilt
+    public static partial class Hilt
     {
-        /// <summary>HILT.plane: 2/π, the mean of |cos θ| over the turns of the grip.</summary>
-        public const double Plane = 2 / Math.PI;
+        // hilt.js:12 HILT.plane: Plane, generated (Tools~/gen-physicsconsts.mjs, Physics/PhysicsConsts.g.cs).
 
         private static double N(double? x) => x ?? double.NaN;
 

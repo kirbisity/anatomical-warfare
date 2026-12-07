@@ -15,15 +15,7 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
 {
-    /// <summary>crowdgrid.js CROWD_GRID. `enabled`: false walks everyone (for comparing); `slack` m: how far a man may have moved since the fill; `cell` m: the cells' size.</summary>
-    public sealed class CrowdGridTable
-    {
-        public bool Enabled = true;
-        public double Slack = 2;
-        public double Cell = 2.5;
-
-        public CrowdGridTable Clone() => (CrowdGridTable)MemberwiseClone();
-    }
+    // crowdgrid.js:18 CROWD_GRID is CrowdGridTable, generated (Tools~/gen-handlingtables.mjs, Physics/CrowdGridTables.g.cs).
 
     /// <summary>The fighter field crowdgrid.js reads: `fighter.x`, indexed by particle * 3 + axis (a read past its end is undefined, NaN).</summary>
     // SEAM (C7.1): the engine's Fighter implements this.

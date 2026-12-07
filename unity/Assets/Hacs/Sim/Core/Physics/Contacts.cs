@@ -57,8 +57,7 @@ namespace Hacs.Sim.Physics
 
     public static partial class Contacts
     {
-        /// <summary>physics.js:8361 REACH_MARGIN: m, what a defender can be pushed in one substep's contacts, and more.</summary>
-        private const double ReachMargin = 0.1;
+        // physics.js:8361 REACH_MARGIN: ReachMargin, generated (Tools~/gen-physicsconsts.mjs, Physics/PhysicsConsts.g.cs); IntentFns reads it too.
 
         // JS arithmetic on a number field that may be undefined (an optional table number): undefined is NaN.
         private static double N(double? x) => x ?? double.NaN;

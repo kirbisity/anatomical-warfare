@@ -5,18 +5,9 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
 {
-    public static class Arts
+    public static partial class Arts
     {
-        // ---- arts.js:6 ART_MECHANICS ----
-        internal const double Lead = 0.6;
-        internal const double HiltKnobM = 0.03;
-        internal const double HiltGrip = 0.07;
-        internal const double HiltBlunt = 1;
-        internal const double CrossCrush = 0.6;
-        internal const double RangeGain = 4;
-        internal const double RangeMost = 1.6;
-        internal const double TurningGyration = 0.2;
-        internal const double HookSeconds = 0.09;
+        // arts.js:13 ART_MECHANICS: Lead .. HookSeconds, generated (Tools~/gen-intenttables.mjs, IntentTables.g.cs).
 
         private static double N(double? x) => x ?? double.NaN;
 

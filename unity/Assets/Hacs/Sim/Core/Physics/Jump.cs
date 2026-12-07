@@ -83,10 +83,9 @@ namespace Hacs.Sim.Physics
         public double Recover;
     }
 
-    public static class Jump
+    public static partial class Jump
     {
-        /// <summary>jump.js:19 G.</summary>
-        public const double G = 9.81;
+        // jump.js:19 G: G, generated (Tools~/gen-physicsconsts.mjs, Physics/PhysicsConsts.g.cs).
 
         /// <summary>
         /// jumpBody(body): one leg's force over his weight, the shortening speed, leg length, mass, the joints' spring, the gear's foot. The engine's

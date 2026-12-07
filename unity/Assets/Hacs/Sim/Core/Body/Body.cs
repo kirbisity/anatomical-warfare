@@ -1,6 +1,6 @@
 // src/body.js:200-1380 (slice C6b.3): a man's inputs completed (normaliseInputs) and his body built from them (buildBody, with boneStrength,
 // fixedComposition and particleMasses). The module's tables are gen-body's (t.Body: Core/Body/BodyTables.g.cs); its private constants (SHARE,
-// DENSITY, LENGTH, NECK_RISE, RIG_STATURE, ASSISTED) are written out below. Every expression is the source's, in its order of evaluation.
+// DENSITY, LENGTH, NECK_RISE, RIG_STATURE, ASSISTED) are gen-bodyconsts's (Body/BodyConsts.g.cs). Every expression is the source's, in its order of evaluation.
 // The module keeps no memo: physiology.js's `settledBodies` (settleComposition's) is the caller's SettleCache, passed through (null: none).
 // fighterFile (:1377, the menu's shareable file) is not ported: nothing in the simulation calls it.
 //
@@ -13,66 +13,9 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim
 {
-    public static class Bodies
+    public static partial class Bodies
     {
-        /// <summary>One tissue's row of body.js:34 SHARE: its share carried by each kind of segment.</summary>
-        private sealed class TissueShare
-        {
-            private readonly double _head, _trunk, _upperArm, _forearm, _thigh, _shank;
-
-            public TissueShare(double head, double trunk, double upperArm, double forearm, double thigh, double shank)
-            {
-                _head = head;
-                _trunk = trunk;
-                _upperArm = upperArm;
-                _forearm = forearm;
-                _thigh = thigh;
-                _shank = shank;
-            }
-
-            /// <summary>`SHARE[tissue][kind]`: undefined (NaN) for a kind the row lacks.</summary>
-            public double Of(string kind)
-            {
-                switch (kind)
-                {
-                    case "head": return _head;
-                    case "trunk": return _trunk;
-                    case "upperArm": return _upperArm;
-                    case "forearm": return _forearm;
-                    case "thigh": return _thigh;
-                    case "shank": return _shank;
-                    default: return double.NaN;
-                }
-            }
-        }
-
-        // body.js:34 SHARE: muscle and bone by Dempster's segment fractions, fat mostly on the trunk and thighs, "other" (organs, skin, blood)
-        // mostly in the trunk and head.
-        private static readonly TissueShare MuscleShare = new TissueShare(0.03, 0.44, 0.032, 0.024, 0.13, 0.073);
-        private static readonly TissueShare BoneShare = new TissueShare(0.16, 0.34, 0.035, 0.03, 0.1, 0.085);
-        private static readonly TissueShare FatShare = new TissueShare(0.02, 0.57, 0.035, 0.015, 0.11, 0.04);
-        private static readonly TissueShare OtherShare = new TissueShare(0.12, 0.74, 0.02, 0.015, 0.025, 0.015);
-
-        // body.js:40 DENSITY (kg per cubic metre).
-        private const double MuscleDensity = 1060;
-        private const double BoneDensityKg = 1850;
-        private const double FatDensity = 900;
-        private const double OtherDensity = 1050;
-
-        // body.js:43 LENGTH: fractions of standing height (Drillis & Contini 1966); the arms and shoulders are ARM_LENGTHS'.
-        private const double LengthAnkle = 0.039;
-        private const double LengthShank = 0.246;
-        private const double LengthThigh = 0.245;
-        private const double LengthTrunk = 0.27;
-        private const double LengthNeckToHead = 0.115;
-        private const double LengthHipSpan = 0.1;
-        private const double LengthHeadRadius = 0.055;
-
-        // body.js:50 NECK_RISE: the head's joint over the neck's beyond LENGTH.neckToHead, a fraction of standing height.
-        private const double NeckRise = 0.0057;
-
-        // body.js:59 RIG_STATURE: the rig's stature over the stature given, for a man drawn on the base body (no fixed `build`).
-        private const double RigStature = 0.99;
+        // body.js SHARE (TissueShare, MuscleShare ..), DENSITY, LENGTH, NECK_RISE, RIG_STATURE and ASSISTED are generated (Tools~/gen-bodyconsts.mjs, Body/BodyConsts.g.cs).
 
         /// <summary>A number the source does arithmetic on: undefined (absent) is NaN, null is 0.</summary>
         private static double Num(double? value, TableRecord owner, string key) => value ?? (owner.IsUndefined(key) ? double.NaN : 0);
@@ -343,24 +286,14 @@ namespace Hacs.Sim
             motorForce[P.Pelvis] = Allometric(B, lLeg + rLeg, B.ReferenceMuscleKg.Leg * 2) * force.Leg * 1.5 * muscleQuality;
             motorForce[P.Head] = segments["head"].Tissue.Muscle * force.Neck * (0.5 + neckIndex);
             // body.js:1077 ASSISTED: a powered frame's motors (a kit's `assist`, multiples of the wearer's own force by part) push with his
-            // muscles. By part in the table's order (arm, trunk, leg), each joint in its list's.
-            double share = Given(gear.Assist, "arm") ?? 1;
-            Assist(motorForce, strikeForce, P.LHand, share);
-            Assist(motorForce, strikeForce, P.RHand, share);
-            Assist(motorForce, strikeForce, P.LElbow, share);
-            Assist(motorForce, strikeForce, P.RElbow, share);
-            share = Given(gear.Assist, "trunk") ?? 1;
-            Assist(motorForce, strikeForce, P.LShoulder, share);
-            Assist(motorForce, strikeForce, P.RShoulder, share);
-            Assist(motorForce, strikeForce, P.LHip, share);
-            Assist(motorForce, strikeForce, P.RHip, share);
-            Assist(motorForce, strikeForce, P.Neck, share);
-            share = Given(gear.Assist, "leg") ?? 1;
-            Assist(motorForce, strikeForce, P.LKnee, share);
-            Assist(motorForce, strikeForce, P.RKnee, share);
-            Assist(motorForce, strikeForce, P.LFoot, share);
-            Assist(motorForce, strikeForce, P.RFoot, share);
-            Assist(motorForce, strikeForce, P.Pelvis, share);
+            // muscles. By part in the table's order (AssistedPart: arm, trunk, leg), each joint in its list's (AssistedJoint); both generated
+            // (Tools~/gen-bodyconsts.mjs, Body/BodyConsts.g.cs).
+            for (int part = 0; part < AssistedPartCount; part += 1)
+            {
+                double share = Given(gear.Assist, AssistedPart(part)) ?? 1;
+                int joints = AssistedJointCount(part);
+                for (int j = 0; j < joints; j += 1) Assist(motorForce, strikeForce, AssistedJoint(part, j), share);
+            }
             // Armour and tight tailoring keep the limbs from swinging as fast; so do stiff, worn joints.
             double jointFreedom = B.JointSpeedFloor + (1 - B.JointSpeedFloor) * aged.Joints;
             for (int index = 0; index < topSpeed.Length; index += 1) topSpeed[index] *= gear.Swing * jointFreedom;

@@ -42,17 +42,7 @@ namespace Hacs.Sim.Physics
 
     public static partial class Mounted
     {
-        /// <summary>:1391 SET_POINT_AGAIN: a set point strikes each part of each horse once in this many seconds.</summary>
-        private const double SetPointAgain = 1;
-
-        /// <summary>:1439 GROUND_MASS: what is behind a grounded point (kg): the earth, through the shaft.</summary>
-        private const double GroundMass = 1e5;
-
-        /// <summary>:1640 HORSE_HEALTH.lame: a lame horse is at least this far gone.</summary>
-        public const double HorseHealthLame = 0.6;
-
-        /// <summary>:1640 HORSE_HEALTH.fastBleed: bleeding this share of its blood a second or more, its bar pulses.</summary>
-        public const double HorseHealthFastBleed = 0.002;
+        // :1391 SET_POINT_AGAIN, :1439 GROUND_MASS, :1640 HORSE_HEALTH: SetPointAgain, GroundMass, HorseHealthLame, HorseHealthFastBleed, generated (Tools~/gen-physicsconsts.mjs, Physics/PhysicsConsts.g.cs).
 
         // ---- blows on the horse (:1346-1413) ------------------------------------------------------------------------------------------------
 

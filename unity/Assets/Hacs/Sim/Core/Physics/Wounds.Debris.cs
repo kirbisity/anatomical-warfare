@@ -10,8 +10,7 @@ namespace Hacs.Sim.Physics
 {
     public static partial class Wounding
     {
-        /// <summary>physics.js:11344 CLATTER_FROM: a dropped weapon meeting the floor slower than this (m/s) makes no clatter.</summary>
-        private const double ClatterFrom = 1.2;
+        // physics.js:11344 CLATTER_FROM: ClatterFrom, generated (Tools~/gen-physicsconsts.mjs, Physics/PhysicsConsts.g.cs).
 
         /// <summary>physics.js:11345 moveDebris(world, dt): loose things fall, tumble, bounce and come to rest lying flat.</summary>
         public static void MoveDebris(World world, double dt)

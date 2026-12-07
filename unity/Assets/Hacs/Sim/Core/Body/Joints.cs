@@ -32,13 +32,10 @@ namespace Hacs.Sim
         public double Outward;
     }
 
-    public static class Joints
+    public static partial class Joints
     {
         // joints.js:14 LIMB_BIND: the arm hangs 25 degrees out from the trunk in the rig's bind pose, the leg straight down; another kind is
-        // undefined there (NaN in the arithmetic).
-        private const double ArmBind = 25 * Math.PI / 180;
-
-        private static double LimbBind(string kind) => kind == "arm" ? ArmBind : kind == "leg" ? 0 : double.NaN;
+        // undefined there (NaN in the arithmetic). LimbBind(kind) is generated (Tools~/gen-bodyconsts.mjs, Body/BodyConsts.g.cs).
 
         /// <summary>The trunk's axes from its particles: up the spine, to the left along the shoulders (or the hips), forward. Null if degenerate.</summary>
         public static TrunkAxes TrunkAxes(double[] pelvis, double[] neck, double[] leftPoint, double[] rightPoint)

@@ -9,11 +9,9 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
 {
-    public static class Roots
+    public static partial class Roots
     {
-        /// <summary>physics.js:5691 PEN_LOOK, :5692 PEN_BACK.</summary>
-        private const double PenLook = 0.25;
-        private const double PenBack = 0.7;
+        // physics.js:5691 PEN_LOOK, :5692 PEN_BACK: PenLook, PenBack, generated (Tools~/gen-physicsconsts.mjs, Physics/PhysicsConsts.g.cs).
 
         private static double N(double? x) => x ?? double.NaN;
 

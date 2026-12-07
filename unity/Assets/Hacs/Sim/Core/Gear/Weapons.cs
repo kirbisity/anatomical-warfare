@@ -9,13 +9,9 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim
 {
-    public static class Weapons
+    public static partial class Weapons
     {
-        /// <summary>weapons.js:2753 SHAFT_FLEX.pulse: Math.PI.</summary>
-        public const double ShaftFlexPulse = Math.PI;
-
-        /// <summary>weapons.js:2753 SHAFT_FLEX.defaultSeconds.</summary>
-        public const double ShaftFlexDefaultSeconds = 0.005;
+        // weapons.js:2753 SHAFT_FLEX: ShaftFlexPulse, ShaftFlexDefaultSeconds, generated (Tools~/gen-physicsconsts.mjs, Gear/GearConsts.g.cs).
 
         /// <summary>Math.SQRT1_2 (weapons.js:3065), the correctly rounded √½ (the golden checks it against V8's).</summary>
         public const double Sqrt1Over2 = 0.7071067811865476;

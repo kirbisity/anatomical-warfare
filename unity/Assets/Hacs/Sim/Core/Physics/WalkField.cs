@@ -13,17 +13,7 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
 {
-    /// <summary>WALKFIELD (walkfield.js:20).</summary>
-    public static class WalkFieldSpec
-    {
-        public const double Cell = 1;
-        public const double Reach = 18;
-        public const double Every = 0.2;
-        public const double Sprint = 4.5;
-        public const double EndOff = FieldWorksSpec.Walls.Root;
-        public const double EndLinks = 2.5;
-        public const double Joined = 0.05;
-    }
+    // WALKFIELD (walkfield.js:20) is WalkFieldSpec, generated (Tools~/gen-fieldtables.mjs, FieldTables.g.cs).
 
     /// <summary>The open set of a field being made (walkfield.js:194-221: a binary heap of [walk, node] in two typed arrays), kept between fields.</summary>
     public sealed class WalkHeap
@@ -43,37 +33,9 @@ namespace Hacs.Sim.Physics
         public double Age;
     }
 
-    public static class WalkFieldFns
+    public static partial class WalkFieldFns
     {
-        /// <summary>WALK_NEAR (:48).</summary>
-        private const int WalkNear = 2;
-
-        // WALK_STEPS (:49): [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1], [1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]].
-        private const int WalkStepCount = 16;
-
-        private static int WalkStepDi(int k)
-        {
-            switch (k)
-            {
-                case 0: case 4: case 5: case 8: case 12: return 1;
-                case 1: case 6: case 7: case 10: case 14: return -1;
-                case 9: case 13: return 2;
-                case 11: case 15: return -2;
-                default: return 0;
-            }
-        }
-
-        private static int WalkStepDj(int k)
-        {
-            switch (k)
-            {
-                case 2: case 4: case 6: case 9: case 11: return 1;
-                case 3: case 5: case 7: case 13: case 15: return -1;
-                case 8: case 10: return 2;
-                case 12: case 14: return -2;
-                default: return 0;
-            }
-        }
+        // WALK_NEAR (:48) and WALK_STEPS (:49): WalkNear, WalkStepCount, WalkStepDi, WalkStepDj, generated (Tools~/gen-fieldtables.mjs, FieldTables.g.cs).
 
         /// <summary>walkGridOf (:56): the grid for this world's works as they stand (null without walls or ditches).</summary>
         private static Grid WalkGridOf(World world, GridWorks works)

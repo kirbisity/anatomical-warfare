@@ -7,26 +7,7 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
 {
-    /// <summary>handling.js HANDLING: the numbers, in the source's order. Written only on a Clone made for the purpose (a test's change, --perturb).</summary>
-    public sealed class HandlingTable
-    {
-        public double ReferenceArmN = 200;
-        public double HoldLever = 0.35;
-        public double HoldShare = 0.85;
-        public double SecondHand = 0.85;
-        public double InertiaWeight = 50;
-        public double MinSpeed = 0.25;
-        public double MaxSpeed = 1.35;
-        public double DrawPerArmN = 2.9;
-        public double MinDraw = 0.5;
-        public double DrawEase = 0.8;
-        public double DrawSlowest = 2.5;
-        public double DrawQuickest = 0.7;
-        public double ReferencePullN = 200 * 2.9;
-        public double SpanQuickest = 0.7;
-
-        public HandlingTable Clone() => (HandlingTable)MemberwiseClone();
-    }
+    // handling.js:28 HANDLING is HandlingTable, generated (Tools~/gen-handlingtables.mjs, Physics/HandlingTables.g.cs).
 
     /// <summary>The body fields handling.js reads: `body.strikeForce` (indexed by particle) and `body.reach`.</summary>
     // SEAM (C6b.3): body.js's BodyModel implements this.
@@ -129,9 +110,9 @@ namespace Hacs.Sim.Physics
         public double ReloadSeconds;
     }
 
-    public static class HandlingFns
+    public static partial class HandlingFns
     {
-        private const double StandardGravity = 9.81;
+        // handling.js:60 STANDARD_GRAVITY: StandardGravity, generated (Tools~/gen-physicsconsts.mjs, Physics/PhysicsConsts.g.cs).
 
         /// <summary>
         /// The keys the JS result object has, in the JS order, read from which optional members are set: a bow `canHold, holdLoad, speed, draw, drawEnergy, drawTime`;

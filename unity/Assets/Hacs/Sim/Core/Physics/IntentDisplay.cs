@@ -1,20 +1,14 @@
 // Slice C7.3b (intent): src/physics/display.js, a display before the fight (a style's `display`: an ape's chest-beat, its strut) and
 // src/life.js idleMotion, the small offsets of a man alive in his guard (life.js LIFE's numbers: C7.1's LifeTable holds those lifePhases
-// reads; the rest are consts here, in the source's values).
+// reads; the rest, and DISPLAY, are generated from the source: Tools~/gen-intenttables.mjs, Physics/IntentTables.g.cs).
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
 {
-    public static class DisplayFns
+    public static partial class DisplayFns
     {
-        // ---- display.js:7 DISPLAY ----
-        private const double DrawBack = 0.3;
-        private const double OnChest = 0.04;
-        private const double ChestAt = 0.72;
-        private const double Apart = 0.35;
-        private const double ChestOut = 0.12;
-        private const double HeadUp = 0.02;
+        // display.js:15 DISPLAY: DrawBack .. HeadUp, generated (IntentTables.g.cs).
 
         private static double N(double? x) => x ?? double.NaN;
 
@@ -80,47 +74,11 @@ namespace Hacs.Sim.Physics
     }
 
     /// <summary>src/life.js idleMotion and its LIFE numbers (the source's values).</summary>
-    public static class LifeFns
+    public static partial class LifeFns
     {
-        private const double BounceHzMin = 1.6;
-        private const double BounceHzRange = 0.5;
-        private const double BounceDepth = 0.016;
-        private const double RockHz = 0.95;
-        private const double RockDepth = 0.02;
-        private const double BreathHz = 0.32;
-        private const double BreathLean = 0.018;
-        private const double Sway = 0.011;
-        private const double TrunkTwist = 0.07;
-        private const double ShoulderRoll = 0.06;
-        private const double WeightShift = 0.012;
-        private const double HandDrift = 0.012;
-        private const double FeintEvery = 2.4;
-        private const double FeintReach = 0.05;
-        private const double StunnedSway = 3.2;
+        // life.js:15 LIFE: BounceHzMin .. StunnedSway and Period(index), generated (IntentTables.g.cs).
 
         private static double N(double? x) => x ?? double.NaN;
-
-        /// <summary>life.js LIFE.periods[index] (s).</summary>
-        private static double Period(int index)
-        {
-            switch (index)
-            {
-                case 0: return 1.7;
-                case 1: return 2.9;
-                case 2: return 4.3;
-                case 3: return 3.3;
-                case 4: return 2.3;
-                case 5: return 5.1;
-                case 6: return 1.9;
-                case 7: return 3.7;
-                case 8: return 2.7;
-                case 9: return 4.7;
-                case 10: return 2.1;
-                case 11: return 3.1;
-                case 12: return 6.1;
-                default: return 5.7;
-            }
-        }
 
         /// <summary>idleMotion's answer: shares of height and radians to layer over the commanded pose.</summary>
         public sealed class Idle

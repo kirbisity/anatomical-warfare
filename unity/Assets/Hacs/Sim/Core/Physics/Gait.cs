@@ -61,9 +61,9 @@ namespace Hacs.Sim.Physics
         public double[] Head;
     }
 
-    public static class GaitFns
+    public static partial class GaitFns
     {
-        private const double ReferenceLeg = 0.87;
+        // gait.js:42 REFERENCE_LEG: ReferenceLeg, generated (Tools~/gen-physicsconsts.mjs, Physics/PhysicsConsts.g.cs).
 
         private static double N(double? x) => x ?? double.NaN;
 

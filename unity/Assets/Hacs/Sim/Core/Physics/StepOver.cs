@@ -10,43 +10,7 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
 {
-    /// <summary>stepover.js:27 STEPOVER (every figure as the source has it; see the source for its grounds).</summary>
-    public static class StepOverSpec
-    {
-        public const double Look = 1, LookLeast = 1.4;
-        public const double Behind = 0.9;
-        public const double Track = 0.15;
-        public const double Toe = 0.08;
-        public const double Heap = 0.25;
-        public const double Clear = 0.1;
-        public const double Rise = 0.45, Span = 1.0, Stretch = 1.25;
-        public const double Swing = 0.4, SwingStep = 0.7;
-        public const double LeapFrom = 1.8;
-
-        public static class Leap
-        {
-            public const double Tuck = 0.3, Crouch = 0.08, Least = 0.05, Most = 0.95, Split = 0.28;
-        }
-
-        public const double Threat = 3;
-        public const double Glance = 0.4, React = 0.3;
-
-        public static class Attention
-        {
-            public const double Engaged = 0.45, EngagedWithin = 2.5, Striking = 0.25, Fleeing = 0.6;
-        }
-
-        public const double Hides = 0.35;
-        public const double Every = 0.1, Still = 0.25;
-
-        /// <summary>STEPOVER.horse: read by physics/mounted.js hoofClear (C7.5b).</summary>
-        public static class Horses
-        {
-            public const double Shift = 0.28, Shock = 0.25, Shove = 0.6;
-        }
-
-        public const double Round = 0.6, RoundInRank = 0.5;
-    }
+    // STEPOVER (stepover.js:27) is StepOverSpec, generated (Tools~/gen-fieldtables.mjs, FieldTables.g.cs).
 
     /// <summary>
     /// leapOver's result (stepover.js:229): `{ rise, up, flight, runUp, cost }`, a fresh object. physics.js's startLeap (:4228) hands it,

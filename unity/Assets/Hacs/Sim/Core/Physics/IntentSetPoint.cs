@@ -6,10 +6,9 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Physics
 {
-    public static class SetPoint
+    public static partial class SetPoint
     {
-        /// <summary>setpoint.js:7 BRACE_SWING (rad): how far the shaft swings off his line to a horse he aims at.</summary>
-        private const double BraceSwing = 0.4;
+        // setpoint.js:31 BRACE_SWING: BraceSwing, generated (Tools~/gen-intenttables.mjs, IntentTables.g.cs).
 
         private static double N(double? x) => x ?? double.NaN;
 

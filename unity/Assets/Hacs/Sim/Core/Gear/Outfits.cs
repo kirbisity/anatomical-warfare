@@ -21,17 +21,7 @@ namespace Hacs.Sim
     {
         // ---- the source's private constants -----------------------------------------------------------------------------------------------
 
-        /// <summary>outfits.js:739 HEEL_SOLE_BELOW_ANKLE.</summary>
-        public const double HeelSoleBelowAnkle = 0.0565;
-
-        /// <summary>outfits.js:740 FOOT_PER_METRE: 0.25 / 1.8.</summary>
-        public const double FootPerMetre = 0.25 / 1.8;
-
-        /// <summary>outfits.js:3876 HELM_SLOT_MIN_KG.</summary>
-        public const double HelmSlotMinKg = 0.8;
-
-        /// <summary>outfits.js:4189 HELM_SLOT_BODY_KG.</summary>
-        public const double HelmSlotBodyKg = 75;
+        // outfits.js:739 HEEL_SOLE_BELOW_ANKLE, :740 FOOT_PER_METRE, :3876 HELM_SLOT_MIN_KG, :4189 HELM_SLOT_BODY_KG: generated (Tools~/gen-physicsconsts.mjs, Gear/GearConsts.g.cs).
 
         /// <summary>outfits.js:277 GAUNTLETS[helm], or null (undefined).</summary>
         public static string GauntletsOf(string helm)

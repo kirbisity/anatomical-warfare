@@ -18,10 +18,10 @@ namespace Hacs.Sim.Physics
         public double Presented;
     }
 
-    public static class ThrowableFns
+    public static partial class ThrowableFns
     {
         // throwable.js:357 THROW_KEYS: [share of THROW's times], hand (× height: forward, up, out to his side), twist (toward the hand's side), lean.
-        public const int ThrowKeyCount = 5;
+        // Its length, ThrowKeyCount, and its hands, twists and leans are generated (Tools~/gen-shottables.mjs, Physics/ShotTables.g.cs).
 
         /// <summary>THROW_KEYS[index].at: 0 the start, 1 the pin, 2 cocked, 3 the release, 4 the end (THROW's times).</summary>
         public static double ThrowKeyAt(ThrowTable spec, int index)
